@@ -310,6 +310,45 @@ describe('spinner judgement', () => {
   });
 });
 
+describe('the spinner RPM', () => {
+  // 200 rpm in radians per millisecond, below the spinner's own speed limit.
+  const SPEED = ((200 / 60000) * 2 * Math.PI) / 1;
+  const perMinute = (rotation: number, ms: number) => (rotation / (2 * Math.PI) / ms) * 60000;
+
+  it('is 0 before the spinner starts', () => {
+    const game = makeGame(SPINNER, { mods: applied('NF') });
+    game.advance(900);
+    expect(spinnerState(game).rpm).toBe(0);
+  });
+
+  it('averages over the last 595 ms, the stillness before the start included', () => {
+    const game = makeGame(SPINNER, { mods: applied('NF') });
+    const rotations = new Map<number, number>();
+    for (let time = 1000; time <= 1800; time += 5) {
+      at(game, time, SPEED * (time - 1000));
+      rotations.set(time, spinnerState(game).totalRotation);
+      if (time === 1100) {
+        // Only 100 ms of turning, in a window that reaches back before the start.
+        expect(spinnerState(game).rpm).toBeCloseTo(perMinute(rotations.get(1100)!, 595), 6);
+      }
+    }
+    // Once the window lies inside the spinning it is the rotation of the last 595 ms.
+    const now = rotations.get(1800)!;
+    const before = rotations.get(1205)!;
+    expect(spinnerState(game).rpm).toBeCloseTo(perMinute(now - before, 595), 6);
+  });
+
+  it('keeps its last value after the spinner ends', () => {
+    const game = makeGame(SPINNER, { mods: applied('NF') });
+    turn(game, 1000, 3000, SPEED, 10);
+    const during = spinnerState(game).rpm;
+    expect(during).toBeGreaterThan(0);
+    game.endInput(3000);
+    game.advance(3500);
+    expect(spinnerState(game).rpm).toBeGreaterThan(0);
+  });
+});
+
 describe('Auto on spinners', () => {
   it('spins clockwise', () => {
     const beatmap = makeMap({ od: 0, hp: 0, hitObjects: ['256,192,1000,12,0,6000'] });

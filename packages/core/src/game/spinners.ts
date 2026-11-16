@@ -11,8 +11,12 @@ import type { Judge, MutableSpinnerState } from './judge.ts';
 import type { PlayerInput } from './player.ts';
 import type { GameEvent } from './types.ts';
 
-/** Length of the window over which a spinner's RPM is averaged. */
-export const SPINNER_RPM_WINDOW = 600;
+/**
+ * Length of the window over which a spinner's RPM is averaged: osu!lazer's
+ * `SpinnerSpmCalculator.spm_count_duration` (Copyright (c) ppy Pty Ltd, MIT
+ * Licence; see THIRD_PARTY_NOTICES.md), which reproduces stable's counter.
+ */
+export const SPINNER_RPM_WINDOW = 595;
 
 const TWO_PI = Math.PI * 2;
 
@@ -22,7 +26,11 @@ export interface SpinnerRuntime {
   readonly state: MutableSpinnerState;
   /** Next time on the update grid, `Infinity` when there is none. */
   nextUpdate: number;
-  /** History of `totalRotation` for the RPM display, oldest first. */
+  /**
+   * History of `totalRotation` for the RPM display, oldest first. It starts
+   * when the spinner appears, so that the first window is mostly the
+   * stillness before the spinner starts, as in lazer.
+   */
   readonly history: { time: number; rotation: number }[];
   /** The last sample given to the model. */
   last: SpinnerSample | null;
@@ -57,6 +65,8 @@ export class SpinnerPlay {
   readonly active: SpinnerRuntime[] = [];
   private readonly judge: Judge;
   private readonly player: PlayerInput;
+  /** How long before its start a spinner appears. */
+  private readonly preempt: number;
   /** Interval of the evaluation grid; null when only frames are evaluation points. */
   private readonly gridInterval: number | null;
 
@@ -69,6 +79,7 @@ export class SpinnerPlay {
   ) {
     this.judge = judge;
     this.player = player;
+    this.preempt = beatmap.difficulty.preempt;
     this.gridInterval = gridInterval;
     this.runtimes = beatmap.hitObjects.map((object) =>
       object.kind === 'spinner'
@@ -78,8 +89,8 @@ export class SpinnerPlay {
   }
 
   /**
-   * The spinner starts at `time`: the RPM history begins, and with a grid
-   * interval the update grid. A spinner is updated at every frame and on
+   * The spinner starts at `time`: the RPM history (begun when it appeared,
+   * with no rotation), and with a grid interval the update grid. A spinner is updated at every frame and on
    * that grid, counted from its start (see `RuleSet.evaluation`).
    */
   start(
@@ -101,7 +112,10 @@ export class SpinnerPlay {
       this.gridInterval === null ? Number.POSITIVE_INFINITY : time + this.gridInterval;
     spinner.nextUpdate =
       firstUpdate < spinner.spinner.endTime ? firstUpdate : Number.POSITIVE_INFINITY;
-    spinner.history.push({ time, rotation: spinner.model.totalRotation });
+    spinner.history.push(
+      { time: time - this.preempt, rotation: 0 },
+      { time, rotation: spinner.model.totalRotation },
+    );
     this.record(spinner, spinner.model.start(sample), time, events);
   }
 
@@ -139,7 +153,7 @@ export class SpinnerPlay {
     if (this.judge.ended) return;
     this.active.splice(this.active.indexOf(spinner), 1);
     spinner.nextUpdate = Number.POSITIVE_INFINITY;
-    spinner.state.rpm = 0;
+    // The counter keeps its last value while the spinner fades out, as in lazer and stable.
     spinner.history.length = 0;
     this.judge.judgeObject(spinner.spinner, spinner.model.result(), time, events);
   }

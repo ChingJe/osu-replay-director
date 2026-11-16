@@ -227,7 +227,7 @@ export class SpinnerView implements ObjectView<Spinner> {
       this.clear.alpha = clearState.alpha;
       this.clear.scale.set(SKIN_TO_VIRTUAL * clearState.scale);
 
-      const rpm = Math.max(0, Math.round(state.spinnerRpm));
+      const rpm = Math.max(0, Math.trunc(state.spinnerRpm));
       if (rpm !== this.shownRpm) {
         this.shownRpm = rpm;
         this.rpmText.setText(String(rpm));

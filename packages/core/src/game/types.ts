@@ -321,7 +321,8 @@ export interface SpinnerState {
   readonly cleared: boolean;
   /**
    * Current spinning speed in rotations per minute, averaged over the last
-   * `SPINNER_RPM_WINDOW` milliseconds. 0 outside the spinner's lifetime.
+   * `SPINNER_RPM_WINDOW` milliseconds. 0 before the spinner starts; after
+   * it ends the last value stays.
    */
   readonly rpm: number;
 }
