@@ -39,7 +39,7 @@
 import { Container, type RenderTexture, type Texture, WebGLRenderer } from 'pixi.js';
 import type { Anchor, HitObject, HitWindows, LayoutRect, SkinIni, StyleWarning } from '@ord/core';
 import { BackgroundView } from './background-view.ts';
-import { createRenderContext } from './context.ts';
+import { createObjectLayers, createRenderContext } from './context.ts';
 import type { RenderContext } from './context.ts';
 import { cursorSizeFor } from './cursor.ts';
 import { FlashlightOverlay } from './flashlight.ts';
@@ -253,17 +253,7 @@ export class GameRenderer {
       config.drawBackground === false ? null : new BackgroundView(backgroundTexture);
     if (this.backgroundView) this.stage.addChild(this.backgroundView.display);
 
-    const followPoints = new Container();
-    const objectLayer = new Container();
-    objectLayer.sortableChildren = true;
-    const judgements = new Container();
-    const sliderBalls = new Container();
-    sliderBalls.sortableChildren = true;
-    const approachCircles = new Container();
-    approachCircles.sortableChildren = true;
-    const missMarks = new Container();
-    this.playfield.addChild(followPoints, judgements, objectLayer, sliderBalls);
-    this.playfield.addChild(missMarks, approachCircles);
+    const layers = createObjectLayers(this.playfield, this.spinnerLayer);
     this.spinnerLayer.sortableChildren = true;
 
     this.stage.addChild(this.playfield, this.spinnerLayer);
@@ -273,15 +263,7 @@ export class GameRenderer {
       beatmap,
       skin,
       textures,
-      layers: {
-        followPoints,
-        objects: objectLayer,
-        sliderBalls,
-        missMarks,
-        approachCircles,
-        spinners: this.spinnerLayer,
-        judgements,
-      },
+      layers,
       sliderBodies: this.sliderBodies,
       comboColours: config.comboColours,
       sliderBorder: config.sliderBorder ?? null,

@@ -1,6 +1,7 @@
 /** Shared, read-only data every view of one renderer instance draws from. */
 
-import type { Container, Texture } from 'pixi.js';
+import { Container } from 'pixi.js';
+import type { Texture } from 'pixi.js';
 import type { ProcessedBeatmap, Rgb, SkinIni } from '@ord/core';
 import { OBJECT_RADIUS, comboColourOf } from '@ord/core';
 import type { SkinImageSource, SkinResolver } from '../skin/types.ts';
@@ -17,7 +18,7 @@ export interface CircleSkin {
 }
 
 /** Scene layers hit object views add their display objects to. */
-interface ObjectLayers {
+export interface ObjectLayers {
   /** osu! pixel space. */
   readonly followPoints: Container;
   /** osu! pixel space: hit300 / hit100 / hit50 / hit0 sprites, below every object. */
@@ -35,6 +36,38 @@ interface ObjectLayers {
   readonly approachCircles: Container;
   /** Virtual 640x480 screen space. */
   readonly spinners: Container;
+}
+
+/**
+ * Makes the scene layers and adds the playfield ones to `playfield`, bottom
+ * to top: follow points, judgements, objects, slider balls, the marks of
+ * missed slider points, approach circles. `spinners` is a layer of its own.
+ */
+export function createObjectLayers(playfield: Container, spinners: Container): ObjectLayers {
+  const sorted = (): Container => {
+    const layer = new Container();
+    layer.sortableChildren = true;
+    return layer;
+  };
+  const layers: ObjectLayers = {
+    followPoints: new Container(),
+    judgements: new Container(),
+    objects: sorted(),
+    sliderBalls: sorted(),
+    // The latest mark is in front, as lazer orders its judgements above objects.
+    missMarks: sorted(),
+    approachCircles: sorted(),
+    spinners,
+  };
+  playfield.addChild(
+    layers.followPoints,
+    layers.judgements,
+    layers.objects,
+    layers.sliderBalls,
+    layers.missMarks,
+    layers.approachCircles,
+  );
+  return layers;
 }
 
 export interface RenderContext {

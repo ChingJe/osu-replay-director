@@ -106,6 +106,7 @@ export class SliderMissMarks {
       circle.alpha = state.alpha;
       circle.scale.set(scale * state.scale);
       circle.position.set(position.x, position.y);
+      circle.zIndex = -mark.time;
       return true;
     }
 
@@ -113,6 +114,7 @@ export class SliderMissMarks {
     const frames = textures.animation(element);
     if (frames.length === 0) return false;
     legacyMissMark(state, elapsed, frames.length > 1);
+    // `GetAnimation("sliderendmiss", true, false)`: an animation that does not loop.
     if (state.alpha <= 0) return false;
     const { circle, sprite } = this.slot(index);
     circle.visible = false;
@@ -123,6 +125,7 @@ export class SliderMissMarks {
     sprite.alpha = state.alpha;
     sprite.scale.set(scale * state.scale);
     sprite.position.set(position.x, position.y);
+    sprite.zIndex = -mark.time;
     return true;
   }
 
