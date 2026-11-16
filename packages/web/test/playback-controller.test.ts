@@ -112,12 +112,8 @@ function setUp(skipIntro = false) {
     hudHidden: false,
     updates: [] as [number, boolean][],
     clocks: [] as (TransportClock | undefined)[],
-    speedLock: null as string | null,
     setSpeed(speed: number) {
       this.speed = speed;
-    },
-    lockSpeed(reason: string | null) {
-      this.speedLock = reason;
     },
     setHudHidden(hidden: boolean) {
       this.hudHidden = hidden;
@@ -429,7 +425,7 @@ describe('the playback controller', () => {
     expect(scheduler.pending).toBe(false);
   });
 
-  it('greys the speed control out while a delegate plays the video, and gives it back after', () => {
+  it('ignores the speed shortcut while a delegate plays the video, and takes it again after', () => {
     const { controller, playback, panel } = setUp();
     controller.attach(playback);
     const delegate = {
@@ -445,11 +441,11 @@ describe('the playback controller', () => {
       frame: () => ({ time: 0, playing: false, clock: { time: 0, end: 0 } }),
     };
     controller.setDelegate(delegate);
-    expect(panel.speedLock).toBe('The studio previews at 1×');
     controller.run({ type: 'speed', speed: 2 });
     expect(panel.speed).toBe(1);
     controller.setDelegate(null);
-    expect(panel.speedLock).toBeNull();
+    controller.run({ type: 'speed', speed: 2 });
+    expect(panel.speed).toBe(2);
   });
 
   it('stops its loop when disposed', () => {

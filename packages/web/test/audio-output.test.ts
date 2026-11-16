@@ -198,7 +198,6 @@ function setUp() {
     skipTarget: null,
     panel: {
       setSpeed() {},
-      lockSpeed() {},
       setHudHidden() {},
       update() {},
       markerJump: () => null,

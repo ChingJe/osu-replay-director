@@ -328,11 +328,6 @@ export class PlayerPanel {
     this.speedSelect.setValue(String(speed));
   }
 
-  /** Greys the speed control out with `reason` (it has no effect now); null gives it back. */
-  lockSpeed(reason: string | null): void {
-    this.speedSelect.disable(reason);
-  }
-
   setHudHidden(hidden: boolean): void {
     this.hideButton.setAttribute('aria-pressed', String(hidden));
   }

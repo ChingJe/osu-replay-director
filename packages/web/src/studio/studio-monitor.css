@@ -338,6 +338,7 @@
    only the mute button under 1500 px, the slider and the percentage from 1500 px, and the
    "not in the video" label from 1760 px. */
 .playback[data-studio] .controls .volume,
+.playback[data-studio] .controls [data-select='speed'],
 .playback:not([data-studio]) .studio-listen {
   display: none;
 }

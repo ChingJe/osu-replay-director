@@ -84,7 +84,7 @@ export interface ControlledPlayback<S extends ControlledSession, R extends Contr
   readonly skipTarget: number | null;
   readonly panel: Pick<
     PlayerPanel,
-    'setSpeed' | 'lockSpeed' | 'setHudHidden' | 'update' | 'markerJump'
+    'setSpeed' | 'setHudHidden' | 'update' | 'markerJump'
   >;
   /** A new session of the same playback that plays Auto's `frames`. */
   autoSession(frames: GameFrame[]): S;
@@ -92,7 +92,7 @@ export interface ControlledPlayback<S extends ControlledSession, R extends Contr
   readonly fail?: FailPlan;
 }
 
-/** Why the speed control does nothing while the studio plays the video. */
+/** Why the speed shortcut does nothing while the studio plays the video (the studio's transport has no speed control). */
 const STUDIO_SPEED_NOTE = 'The studio previews at 1×';
 
 /** Schedules the frame loop; the browser's animation frames by default. */
@@ -196,7 +196,6 @@ export class PlaybackController<
   /** Starts driving `playback` (loaded); from now on `current` is the one to read. */
   attach(playback: ControlledPlayback<S, R>): void {
     this.playback = { ...playback };
-    playback.panel.lockSpeed(this.delegate === null ? null : STUDIO_SPEED_NOTE);
   }
 
   /** Starts the frame loop. */
@@ -220,7 +219,6 @@ export class PlaybackController<
   setDelegate(delegate: TransportDelegate | null): void {
     if (delegate !== null) this.endFail();
     this.delegate = delegate;
-    this.playback?.panel.lockSpeed(delegate === null ? null : STUDIO_SPEED_NOTE);
     this.pendingScrub = null;
     this.resumeAfterScrub = false;
     this.wake();

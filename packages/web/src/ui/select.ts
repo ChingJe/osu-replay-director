@@ -44,8 +44,9 @@ export class Select<T extends string> {
   /** Greys the button out, with `reason` as its tooltip; `null` makes it usable again. */
   disable(reason: string | null): void {
     this.button.disabled = reason !== null;
-    if (reason === null) this.button.removeAttribute('title');
-    else this.button.title = reason;
+    // The tip is on the wrapper: a disabled button takes no pointer events.
+    if (reason === null) this.element.removeAttribute('data-tip');
+    else this.element.dataset.tip = reason;
   }
 
   constructor(config: SelectConfig<T>) {
@@ -112,7 +113,7 @@ export class Select<T extends string> {
           [icon('check'), el('span', { class: 'menu__label', text: option.label })],
         );
         // A label too long for the list is cut short; the whole of it shows on hover.
-        item.title = option.label;
+        item.dataset.tip = option.label;
         item.querySelector('svg')?.classList.add('check');
         item.addEventListener('click', () => this.pick(option.value));
         this.items.push(item);

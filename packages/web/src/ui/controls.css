@@ -258,6 +258,11 @@
   background: var(--color-surface-3);
 }
 
+.select__btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  pointer-events: none;
+}
 .select__btn[aria-expanded='true'] {
   border-color: var(--color-accent);
   box-shadow: var(--focus-ring);
