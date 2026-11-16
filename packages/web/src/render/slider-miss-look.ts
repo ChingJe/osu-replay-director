@@ -38,6 +38,11 @@ const HIT_IMAGE: Readonly<Record<MissMarkKind, string>> = {
  * look of the point: it shows no mark when it lacks the miss image, and no
  * other skin is asked. Otherwise the fallback skin's image, if any, and
  * failing that lazer's default mark.
+ *
+ * The version rule is for the selected skin only. lazer reads no version for
+ * a beatmap's own skin elements (`LegacyBeatmapSkin` returns none, which is
+ * not below 2), so a beatmap folder with a `sliderpoint` image but no miss
+ * image does not withhold the mark.
  */
 export function missMarkLook(
   missImage: SkinImageSource | null,
