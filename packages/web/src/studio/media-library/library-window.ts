@@ -111,7 +111,10 @@ class LibraryWindow {
   /** What the main process judges of the files nothing saved uses; null when it could not be read. */
   #judgement: KeepJudgement | null = null;
   #selected = new Set<string>();
+  /** Where a Shift+click starts from. */
   #anchor: string | null = null;
+  /** The row the last click or key landed on: what Space ticks. */
+  #focused: string | null = null;
   #filter: LibraryFilter = 'all';
   #search = '';
   #sort: { key: LibrarySortKey; direction: 1 | -1 } = { key: 'last', direction: -1 };
@@ -236,9 +239,8 @@ class LibraryWindow {
         this.#selected = new Set(this.#visible().map((file) => file.key));
         this.#showSelection();
       } else if (event.key === ' ' && !(event.target instanceof HTMLInputElement)) {
-        // Space ticks or clears the row the last click or key landed on.
         event.preventDefault();
-        if (this.#anchor !== null) this.#toggle(this.#anchor);
+        if (this.#focused !== null) this.#toggle(this.#focused);
       } else if (event.key === 'Delete' || event.key === 'Backspace') {
         event.preventDefault();
         void this.#run(deleteKeyAction(this.#selection()));
@@ -368,6 +370,7 @@ class LibraryWindow {
       return;
     }
     const key = row.dataset.libraryFile!;
+    this.#focused = key;
     if (event.button === 2) {
       if (!this.#selected.has(key)) {
         this.#selected = new Set([key]);
@@ -395,6 +398,7 @@ class LibraryWindow {
   #toggle(key: string): void {
     if (!this.#selected.delete(key)) this.#selected.add(key);
     this.#anchor = key;
+    this.#focused = key;
     this.#showSelection();
   }
 
@@ -420,6 +424,7 @@ class LibraryWindow {
     if (event.shiftKey && this.#anchor !== null && keys.includes(this.#anchor)) {
       const [from, to] = [keys.indexOf(this.#anchor), keys.indexOf(key)].sort((a, b) => a - b);
       for (const inRange of keys.slice(from, to! + 1)) this.#selected.add(inRange);
+      this.#focused = key;
       this.#showSelection();
     } else this.#toggle(key);
   }

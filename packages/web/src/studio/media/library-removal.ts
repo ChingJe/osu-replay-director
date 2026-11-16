@@ -56,7 +56,11 @@ function projectBox(project: RemovalProject, files: readonly RemovalFile[]): Pro
   if (!removal.ok) return { uses: 'in use', locked: removal.reason };
   const inList = removal.change.media.length !== committed.media.length;
   if (!inList && removal.uses.clips + removal.uses.elements === 0) return null;
-  return { uses: useText(removal.uses), locked: null };
+  const { clips, elements } = removal.uses;
+  return {
+    uses: clips + elements === 0 ? 'in the media list' : useText(removal.uses),
+    locked: null,
+  };
 }
 
 /** The list of the projects and layout presets that use the files. */
