@@ -362,7 +362,8 @@ describeWithLocalData('the media library window', [LOCAL_FILES.mediaSampleManife
     await page.click('dialog[data-dialog="library-remove"] [data-action="confirm"]');
     await page.waitForSelector(libraryFile(key('logo.png')), { state: 'detached' });
     expect(await inTrash()).toHaveLength(1);
-    expect(await status()).toContain('Deleted 1 file');
+    // The row leaves the list a moment before the status line says what was done.
+    await until(status, (text) => text.includes('Deleted 1 file'));
     await originalsIntact();
   });
 
@@ -422,7 +423,8 @@ describeWithLocalData('the media library window', [LOCAL_FILES.mediaSampleManife
     await page.check('dialog[data-dialog="library-remove"] [data-also-remove]');
     await page.click('dialog[data-dialog="library-remove"] [data-action="confirm"]');
     await page.waitForSelector(libraryFile(key('second.mp4')), { state: 'detached' });
-    expect(await status()).toContain('Removed 1 link');
+    // The row leaves the list a moment before the status line says what was done.
+    await until(status, (text) => text.includes('Removed 1 link'));
     await until(
       async () =>
         ((await savedProject(page)).project.media as { name: string }[]).map((m) => m.name),
@@ -454,7 +456,7 @@ describeWithLocalData('the media library window', [LOCAL_FILES.mediaSampleManife
     await page.waitForSelector(libraryFile(key('old.png')), { state: 'detached' });
     const left = (await invoke(page, 'assets.list', {})).map((a) => a.name).sort();
     expect(left).toEqual(['recording.mp4', 'spare.png', 'used.png']);
-    expect(await status()).toContain('Removed 1 unused file');
+    await until(status, (text) => text.includes('Removed 1 unused file'));
     await originalsIntact();
     await closeLibrary(page);
   });
