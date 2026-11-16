@@ -84,9 +84,14 @@ function line(text: string, mark: string, warn: boolean): HTMLElement {
 }
 
 /** The box and its note, drawn when a project is open and has something of the files. */
-function boxRows(box: ProjectBox, count: number): { rows: HTMLElement[]; input: HTMLInputElement } {
+function boxRows(
+  box: ProjectBox,
+  count: number,
+  ticked: boolean,
+): { rows: HTMLElement[]; input: HTMLInputElement } {
   const input = el('input', { attrs: { type: 'checkbox', 'data-also-remove': '' } });
   if (box.locked !== null) input.disabled = true;
+  else input.checked = ticked;
   const rows = [
     el('label', { class: 'studio-check' }, [
       input,
@@ -103,11 +108,14 @@ function boxRows(box: ProjectBox, count: number): { rows: HTMLElement[]; input: 
   return { rows, input };
 }
 
+/** How many times the confirmation is shown again because who uses the files changed. */
+const MAX_REASKS = 3;
+
 /**
  * Asks whether to take `files` out of the library (`act`: delete the copies, or remove the
  * links). With a `project` (not from the settings) the box to take them out of it too is offered.
  * Who uses the files is read again once the user confirms: when it changed meanwhile (a project
- * was saved with one of them), the dialog is shown again with what is true now. Never rejects.
+ * was saved with one of them), the dialog is shown again with what is true now, up to three times. Never rejects.
  */
 export async function askRemoval(
   act: RemovalAct,
@@ -130,13 +138,19 @@ export async function askRemoval(
     }
   };
   let facts = await read();
-  for (;;) {
+  // The box the user ticked stays ticked when the dialog is shown again.
+  let ticked = false;
+  for (let asked = 0; ; asked++) {
     if (typeof facts === 'string') return { status: 'failed', message: facts };
     const shown = facts;
-    const drawn = await confirmFacts(shown, act, files, project);
+    const drawn = await confirmFacts(shown, act, files, project, ticked);
     if (drawn === null) return { status: 'cancelled' };
+    ticked = drawn.checked();
     const now = await read();
-    if (typeof now !== 'string' && JSON.stringify(now) === JSON.stringify(shown)) {
+    // Facts that keep changing are not asked about for ever: after the last re-ask the answer
+    // stands for what was last shown.
+    const unchanged = typeof now !== 'string' && JSON.stringify(now) === JSON.stringify(shown);
+    if (unchanged || asked >= MAX_REASKS) {
       return {
         status: 'confirmed',
         affects: shown.affects,
@@ -159,6 +173,7 @@ async function confirmFacts(
   act: RemovalAct,
   files: readonly RemovalFile[],
   project: RemovalProject | null,
+  ticked: boolean,
 ): Promise<{ checked(): boolean } | null> {
   const box = project === null ? null : projectBox(project, files);
   const body: (Node | string)[] = [];
@@ -169,7 +184,7 @@ async function confirmFacts(
   if (facts.queued !== null) body.push(line(facts.queued, 'data-queued', false));
   for (const sentence of facts.fate)
     body.push(el('p', { text: sentence, attrs: { 'data-fate': '' } }));
-  const drawn = box === null ? null : boxRows(box, files.length);
+  const drawn = box === null ? null : boxRows(box, files.length, ticked);
   if (drawn !== null) body.push(...drawn.rows);
   const confirmed = await confirmDialog({
     title: facts.title,

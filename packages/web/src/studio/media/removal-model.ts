@@ -118,8 +118,14 @@ function usersOf(input: RemovalInput): RemovalUser[] {
       }
     }
   }
-  return [...found.values()].map((user) => {
-    const places = [...user.places];
+  // Sorted, so that the same facts read in another order say the same thing (the confirmation
+  // compares what it showed with what is true now).
+  const byText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+  const sorted = [...found.values()].sort(
+    (a, b) => Number(a.kind !== 'project') - Number(b.kind !== 'project') || byText(a.name, b.name) || byText(a.id, b.id),
+  );
+  return sorted.map((user) => {
+    const places = [...user.places].sort(byText);
     const shown =
       places.slice(0, MAX_PLACES).join(', ') + (places.length > MAX_PLACES ? ', …' : '');
     return {
@@ -131,7 +137,7 @@ function usersOf(input: RemovalInput): RemovalUser[] {
         user.title === '' ? null : user.title,
         shown === '' ? null : shown,
         // Which files, only when there is a choice of them.
-        input.files.length > 1 ? [...user.files].join(', ') : null,
+        input.files.length > 1 ? [...user.files].sort(byText).join(', ') : null,
       ]
         .filter((part) => part !== null)
         .join(' · '),
