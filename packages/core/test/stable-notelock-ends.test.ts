@@ -193,6 +193,7 @@ describe('a frame that comes back in time', () => {
     expect(ofType(back, 'sliderTracking')).toEqual([]);
     const next = frame(game, 1520, 100 + 0.28 * 520, 100, ['k1']);
     expect(ofType(next, 'sliderTracking')).toEqual([]);
-    expect(game.objects[0]!.tracking).toBe(true);
+    const state = game.objects[0]!;
+    expect(state.kind === 'slider' && state.tracking).toBe(true);
   });
 });
