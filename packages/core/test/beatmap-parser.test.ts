@@ -310,7 +310,8 @@ describe('parseBeatmap: synthetic input', () => {
   });
 
   describe('video events', () => {
-    const events = (...lines: string[]) => parseBeatmap(minimal(['[Events]', ...lines].join('\n'))).events;
+    const events = (...lines: string[]) =>
+      parseBeatmap(minimal(['[Events]', ...lines].join('\n'))).events;
 
     it('reads the named form with its offset', () => {
       expect(events('Video,-250,"intro.mp4"').video).toEqual({
