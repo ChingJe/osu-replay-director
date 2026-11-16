@@ -140,6 +140,8 @@ interface PlacedPart {
   readonly holders: readonly Container[];
   /** What the time line shows of it now, which the element's own place, turn, opacity and visibility give way to; null without. */
   shown: Shown | null;
+  /** Where its clip is in the element's file now (see `ElementShown.clock`); null where the video's own time stands. */
+  fileClock: number | null;
   /** Whether the part was last told to show. */
   visible: boolean;
 }
@@ -274,7 +276,15 @@ export class Hud {
           waiting = [];
         }
       }
-      parts.push({ element, part, style, holders, shown: null, visible: element.visible });
+      parts.push({
+        element,
+        part,
+        style,
+        holders,
+        shown: null,
+        fileClock: null,
+        visible: element.visible,
+      });
     }
     for (const entry of waiting) {
       entry.stack.splice(entry.stack.indexOf(entry.after) + 1, 0, entry.front);
@@ -421,7 +431,11 @@ export class Hud {
     this.follow(time);
     const clocked = state.videoTime === undefined ? (this.clock?.(time) ?? null) : null;
     const timed = clocked === null ? state : { ...state, videoTime: clocked };
-    for (const { part } of this.parts) part.update(timed, time);
+    for (const placed of this.parts) {
+      // A picture or video plays its file from where its own clip starts.
+      const { fileClock } = placed;
+      placed.part.update(fileClock === null ? timed : { ...timed, videoTime: fileClock }, time);
+    }
   }
 
   /**
@@ -434,6 +448,7 @@ export class Hud {
     if (this.timeline === null || frame === null) return;
     const shown = this.timeline(time);
     for (const placed of this.parts) {
+      placed.fileClock = shown?.get(placed.element.id)?.clock ?? null;
       const next =
         shown === null ? null : shownOf(placed, shown.get(placed.element.id), frame.frame);
       if (sameShown(next, placed.shown)) continue;

@@ -10,6 +10,7 @@ import type { Container } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import { CLASSIC_THEME, defaultLayout, defaultSkinIni } from '@ord/core';
 import type { PlacedElement } from '@ord/core';
+import type { Placement } from '@ord/core/edit';
 import { makeMp4 } from '../../../test-support/videos.ts';
 import type { Mp4Sample } from '../../../test-support/videos.ts';
 import { ElementLayers } from '../src/render/hud/element-layers.ts';
@@ -480,6 +481,64 @@ describe('the video element', () => {
     hud.destroy();
     release();
     expect(media.frameBytes).toBe(0);
+  });
+
+  it('plays the file from where its clip starts, not from the start of the video', async () => {
+    const media = new AssetMedia(NO_PICTURES, 1024 * 1024, fakeBackend().backend);
+    const layout = defaultLayout();
+    layout.elements.push({
+      id: 'custom-1',
+      type: 'video',
+      styleId: 'builtin:video.plain',
+      options: { file: HASH, fit: 'stretch', loop: false, audio: 'muted', volume: 100 },
+      rect: { x: 0, y: 0, width: 320, height: 160 },
+      anchor: 'auto',
+      rotation: 0,
+      opacity: 1,
+      locked: false,
+      name: null,
+      visible: true,
+      scenes: ['gameplay'],
+    });
+    // The time line shows the element with a clip that reads its file at 130 ms (the frame 3),
+    // while the video itself is at 5000 ms.
+    let fileClock: number | null = 130;
+    const placement: Placement = {
+      rect: null,
+      position: [0, 0],
+      scale: 1,
+      rotation: 0,
+      opacity: 1,
+      crop: [0, 0, 0, 0],
+    };
+    const hud = new Hud(
+      NO_TEXTURES,
+      defaultSkinIni(),
+      { hit300: 31.5, hit100: 75.5, hit50: 119.5, missAfter: 121 },
+      {
+        layout,
+        theme: CLASSIC_THEME,
+        media,
+        shown: () => new Map([['custom-1', { placement, opacity: 1, clock: fileClock }]]),
+      },
+    );
+    const release = await media.load([{ sha256: HASH, type: 'mp4', name: 'clip.mp4' }]);
+    hud.layout({ frame: computeLayout(1920, 1080), resolution: 1 });
+    const found: Sprite[] = [];
+    const walk = (node: Container): void => {
+      if (node instanceof Sprite) found.push(node);
+      for (const child of node.children) walk(child);
+    };
+    walk(hud.container.children.at(-1)!);
+    await media.prepare([130, 5000]);
+    hud.update({ ...STATE, videoTime: 5000 }, 0);
+    expect(label(found[0]!.texture)).toBe('frame 3');
+    // An element whose clip has no file clock follows the video's time.
+    fileClock = null;
+    hud.update({ ...STATE, videoTime: 5000 }, 16);
+    expect(label(found[0]!.texture)).toBe('frame 11');
+    hud.destroy();
+    release();
   });
 
   it("dims the video's own pixels, never its opacity", async () => {

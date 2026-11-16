@@ -36,6 +36,7 @@ export function studioTiming({ state, plans }: TimingSources): VideoTiming {
         shown.set(layer.elementId, {
           placement: layer.placement,
           opacity: layer.placement.opacity,
+          clock: layer.clock,
         });
       }
       return shown;

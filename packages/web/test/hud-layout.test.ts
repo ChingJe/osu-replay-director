@@ -351,6 +351,7 @@ describe('an element as the time line shows it', () => {
             scale: 2,
           },
           opacity: 0.5,
+          clock: null,
         },
       ],
     ]);
@@ -369,7 +370,7 @@ describe('an element as the time line shows it', () => {
 
   it('follows the clip’s turn, and takes the layout’s box for a clip without one', () => {
     const shown = new Map<string, ElementShown>([
-      ['pp', { placement: { ...REST, rotation: 10 }, opacity: 1 }],
+      ['pp', { placement: { ...REST, rotation: 10 }, opacity: 1, clock: null }],
     ]);
     const hud = followed(() => shown);
     const pp = drawnOf(hud, 'pp');
@@ -393,7 +394,7 @@ describe('an element as the time line shows it', () => {
 
   it('keeps the box the studio works the clips’ places out of (`boxes`) the layout’s', () => {
     const shown = new Map<string, ElementShown>([
-      ['pp', { placement: { ...REST, position: [500, 0] }, opacity: 1 }],
+      ['pp', { placement: { ...REST, position: [500, 0] }, opacity: 1, clock: null }],
     ]);
     const hud = followed(() => shown);
     expect(hud.boxes(frame).get('pp')).toEqual({ x: 1710, y: 134, width: 190, height: 40 });
@@ -402,12 +403,14 @@ describe('an element as the time line shows it', () => {
 
   it('moves the part it placed, and back when the clip is gone', () => {
     let shown: ReadonlyMap<string, ElementShown> | null = new Map([
-      ['pp', { placement: { ...REST, position: [100, 50] }, opacity: 1 }],
+      ['pp', { placement: { ...REST, position: [100, 50] }, opacity: 1, clock: null }],
     ]);
     const hud = followed(() => shown);
     const holder = holderOf(hud, 'pp');
     const at = holder.position.x;
-    shown = new Map([['pp', { placement: { ...REST, position: [300, 50] }, opacity: 1 }]]);
+    shown = new Map([
+      ['pp', { placement: { ...REST, position: [300, 50] }, opacity: 1, clock: null }],
+    ]);
     hud.update({ ...STATE, widgets: null }, 16);
     expect(holder.position.x).toBeCloseTo(at + 200);
     shown = null;

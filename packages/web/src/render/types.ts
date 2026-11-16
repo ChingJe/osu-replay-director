@@ -390,6 +390,13 @@ export type ElementClock = (time: number) => number | null;
 export interface ElementShown {
   readonly placement: Placement;
   readonly opacity: number;
+  /**
+   * Where a picture's animation or a video is in its file, ms, as its clip says
+   * (`media.inPoint + (t − clip start)`); null for an element that has no file clock. A
+   * clip that does not start with the video plays its file from its own start, not from the
+   * video's.
+   */
+  readonly clock: number | null;
 }
 
 /** See `VideoLook.shown`. */
