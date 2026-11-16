@@ -234,6 +234,15 @@ export function automaticCursorSizeControl(ctx: SettingsContext): HTMLElement {
   });
 }
 
+export function beatmapVideoControl(ctx: SettingsContext): HTMLElement {
+  return createSwitch({
+    label: 'Use',
+    checked: ctx.prefs().playback.beatmapVideo,
+    name: 'beatmapVideo',
+    onChange: (beatmapVideo) => ctx.update({ playback: { ...ctx.prefs().playback, beatmapVideo } }),
+  });
+}
+
 export function skipIntroControl(ctx: SettingsContext): HTMLElement {
   return createSwitch({
     label: 'Skip',

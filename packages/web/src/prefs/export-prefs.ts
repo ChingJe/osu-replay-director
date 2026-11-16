@@ -75,6 +75,11 @@ export interface PlaybackPrefs {
    * default.
    */
   readonly skipIntro: boolean;
+  /**
+   * Shows the beatmap's own video behind the gameplay: new projects get it as a clip of their
+   * own, and the player draws it. Off by default; most beatmaps with a video are large old files.
+   */
+  readonly beatmapVideo: boolean;
 }
 
 export const DEFAULT_PLAYBACK_PREFS: PlaybackPrefs = Object.freeze({
@@ -86,6 +91,7 @@ export const DEFAULT_PLAYBACK_PREFS: PlaybackPrefs = Object.freeze({
   ignoreBeatmapColours: false,
   ignoreBeatmapSkin: false,
   skipIntro: true,
+  beatmapVideo: false,
 });
 
 /**
@@ -180,6 +186,7 @@ export function parsePlaybackPrefs(value: unknown): PlaybackPrefs {
     ignoreBeatmapColours: flag(source.ignoreBeatmapColours, fallback.ignoreBeatmapColours),
     ignoreBeatmapSkin: flag(source.ignoreBeatmapSkin, fallback.ignoreBeatmapSkin),
     skipIntro: flag(source.skipIntro, fallback.skipIntro),
+    beatmapVideo: flag(source.beatmapVideo, fallback.beatmapVideo),
   };
 }
 

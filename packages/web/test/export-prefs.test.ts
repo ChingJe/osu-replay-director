@@ -37,6 +37,7 @@ describe('prefs saved before the settings screen', () => {
       ignoreBeatmapColours: false,
       ignoreBeatmapSkin: false,
       skipIntro: true,
+      beatmapVideo: false,
     });
     expect(DEFAULT_PREFS.export.video).toEqual({
       width: 1920,
@@ -153,6 +154,7 @@ describe('reading stored settings', () => {
       ignoreBeatmapColours: false,
       ignoreBeatmapSkin: false,
       skipIntro: true,
+      beatmapVideo: false,
     });
     expect(
       parsePlaybackPrefs({
@@ -168,7 +170,16 @@ describe('reading stored settings', () => {
       ignoreBeatmapColours: false,
       ignoreBeatmapSkin: true,
       skipIntro: true,
+      beatmapVideo: false,
     });
+  });
+
+  it('uses the beatmap video only when it was turned on', () => {
+    expect(DEFAULT_PLAYBACK_PREFS.beatmapVideo).toBe(false);
+    expect(parsePlaybackPrefs({}).beatmapVideo).toBe(false);
+    expect(parsePlaybackPrefs({ beatmapVideo: 1 }).beatmapVideo).toBe(false);
+    expect(parsePlaybackPrefs({ beatmapVideo: 'true' }).beatmapVideo).toBe(false);
+    expect(parsePlaybackPrefs({ beatmapVideo: true }).beatmapVideo).toBe(true);
   });
 
   it('skips the intro unless it was turned off', () => {
