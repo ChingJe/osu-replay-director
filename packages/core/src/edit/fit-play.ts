@@ -142,6 +142,12 @@ export function fitTimelineToPlay(
   const before = timeline;
   const was = before.playExtent;
   const rates = { from: before.clockRate, to: rate };
+  // The same extent at the same rate: nothing to fit. Fitting anyway moved some
+  // clips' durations by the last bit for some play lengths (the length of a DT
+  // replay, say), and a project fitted again must stay as it was.
+  if (was.start === now.start && was.end === now.end && rates.from === rates.to) {
+    return copyData(timeline) as EditTimeline;
+  }
   const after = copyData(timeline) as EditTimeline;
   after.clockRate = rate;
   after.playExtent = { ...now };

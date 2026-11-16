@@ -53,6 +53,16 @@ describe('fitTimelineToPlay', () => {
     expect(fitted).not.toBe(value);
   });
 
+  it('leaves a time line bit for bit as it was when the extent and the rate are the same', () => {
+    // A fit moved some clips' durations by the last bit for some play lengths (found with the
+    // length of a DT replay in the studio's end-to-end test); fitting again must not.
+    for (let end = 100_001.5; end < 100_041; end += 0.5) {
+      const play = { start: 1234.5, end, clockRate: 1.5 };
+      const value = built(play);
+      expect(fitTimelineToPlay(value, facts(play))).toStrictEqual(value);
+    }
+  });
+
   it('fits a new rate: gameplay lasts its range over it, what follows moves, linked clips stay together', () => {
     const value = built();
     const before = structuredClone(value);
