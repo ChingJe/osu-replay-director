@@ -1,0 +1,99 @@
+/**
+ * What the marker lane's header does: the filter menu of the kinds, and the jumps to the previous
+ * and next marker shown. Keeps the kinds shown (on this computer) and the markers in video time
+ * for as long as the timeline is the same.
+ */
+
+import type { EditTimeline } from '@ord/core/edit';
+import type { MarkerKind, TimelineMarker } from '../../playback/timeline-markers.ts';
+import {
+  adjacentLaneMarker,
+  laneCounts,
+  laneMarkers,
+  readShownKinds,
+  shownMarkers,
+  writeShownKinds,
+} from './marker-lane.ts';
+import type { LaneMarker } from './marker-lane.ts';
+import { openMarkerMenu } from './marker-menu.ts';
+import type { LaneMarks } from './view-model.ts';
+
+export interface MarkerLaneHost {
+  /** The play's markers (beatmap time). */
+  markers(): readonly TimelineMarker[];
+  timeline(): Readonly<EditTimeline>;
+  /** Moves the playhead to video time `ms`. */
+  seek(ms: number): void;
+  /** The kinds shown changed: draw the lane again. */
+  changed(): void;
+  /** Says something on the status line; null clears it. */
+  say(message: string | null): void;
+}
+
+/** The page's storage, or null where it cannot be had. */
+function storageOrNull(): Storage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+export class MarkerLaneControl {
+  private readonly host: MarkerLaneHost;
+  private readonly shown = readShownKinds(storageOrNull());
+  private cache: { timeline: unknown; markers: LaneMarker[] } | null = null;
+
+  constructor(host: MarkerLaneHost) {
+    this.host = host;
+  }
+
+  /** Every marker of the play in video time (worked out again when the timeline changes). */
+  private every(): LaneMarker[] {
+    const timeline = this.host.timeline();
+    if (this.cache?.timeline !== timeline) {
+      this.cache = { timeline, markers: laneMarkers(this.host.markers(), timeline) };
+    }
+    return this.cache.markers;
+  }
+
+  /** What the lane draws: the markers of the kinds shown, how many of each kind, the kinds shown. */
+  marks(): Pick<LaneMarks, 'markers' | 'counts' | 'shown'> {
+    const every = this.every();
+    return {
+      markers: shownMarkers(every, this.shown),
+      counts: laneCounts(every),
+      shown: this.shown as ReadonlySet<MarkerKind>,
+    };
+  }
+
+  /** Moves the playhead from `time` (video ms) to the next or previous marker shown; false when none. */
+  jump(time: number, direction: 1 | -1): boolean {
+    const target = adjacentLaneMarker(this.every(), this.shown, time, direction);
+    if (target === null) return false;
+    this.host.seek(target.at);
+    return true;
+  }
+
+  /** Runs the header button `button` if it is one of the lane's (`data-act`); whether it was. */
+  click(button: HTMLElement, time: number): boolean {
+    switch (button.dataset.act) {
+      case 'marker-filter':
+        openMarkerMenu(button, laneCounts(this.every()), this.shown, () => {
+          writeShownKinds(storageOrNull(), this.shown);
+          this.host.changed();
+        });
+        return true;
+      case 'marker-prev':
+      case 'marker-next':
+        this.host.say(
+          this.jump(time, button.dataset.act === 'marker-next' ? 1 : -1)
+            ? null
+            : 'No marker that way',
+        );
+        return true;
+      default:
+        return false;
+    }
+  }
+}

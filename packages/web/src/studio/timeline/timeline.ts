@@ -65,25 +65,7 @@ import type { LaneMarks, ViewModel } from './view-model.ts';
 import { dropSiteAt } from './drop-site.ts';
 import type { DropSite } from './drop-site.ts';
 import type { PendingBlockView } from './pending-view.ts';
-import {
-  adjacentLaneMarker,
-  laneCounts,
-  laneMarkers,
-  readShownKinds,
-  shownMarkers,
-  writeShownKinds,
-} from './marker-lane.ts';
-import type { LaneMarker } from './marker-lane.ts';
-import { openMarkerMenu } from './marker-menu.ts';
-
-/** The page's storage, or null where it cannot be had. */
-function storageOrNull(): Storage | null {
-  try {
-    return window.localStorage;
-  } catch {
-    return null;
-  }
-}
+import { MarkerLaneControl } from './marker-lane-control.ts';
 
 /** The beatmap's breaks, beatmap ms. */
 interface BreakSpan {
@@ -167,14 +149,18 @@ export class StudioTimeline {
   private hotGroup: string | null = null;
   /** The marks of the last drawing (the snap targets read them while a drag goes on). */
   private marks: LaneMarks | null = null;
-  /** The kinds of markers the lane shows (kept on this computer). */
-  private readonly shownKinds = readShownKinds(storageOrNull());
-  /** Every marker of the play in video time (worked out again when the timeline changes). */
-  private allMarkers: { timeline: unknown; markers: LaneMarker[] } | null = null;
+  private readonly markerLane: MarkerLaneControl;
   private readonly cleanup: AbortController;
 
   constructor(config: StudioTimelineConfig) {
     this.config = config;
+    this.markerLane = new MarkerLaneControl({
+      markers: () => config.markers.markers,
+      timeline: () => config.state.timeline,
+      seek: (ms) => config.seek(ms),
+      changed: () => this.render(),
+      say: (message) => config.state.say(message),
+    });
     const parts = buildTimeline(config, {
       pxPerMs: () => this.pxPerMs,
       snapping: () => this.snap,
@@ -492,41 +478,15 @@ export class StudioTimeline {
 
   // ---- Drawing --------------------------------------------------------------------------
 
-  private everyMarker(): LaneMarker[] {
-    const { timeline } = this.config.state;
-    if (this.allMarkers?.timeline !== timeline) {
-      this.allMarkers = {
-        timeline,
-        markers: laneMarkers(this.config.markers.markers, timeline),
-      };
-    }
-    return this.allMarkers.markers;
-  }
-
-  /**
-   * Moves the playhead to the next (`direction` 1) or previous (-1) marker of the kinds shown;
-   * false when there is none that way.
-   */
-  jumpToMarker(direction: 1 | -1): boolean {
-    const target = adjacentLaneMarker(
-      this.everyMarker(),
-      this.shownKinds,
-      this.playhead,
-      direction,
-    );
-    if (target === null) return false;
-    this.config.seek(target.at);
-    return true;
-  }
+  /** Moves the playhead to the next (1) or previous (-1) marker shown; false when none. */
+  jumpToMarker = (direction: 1 | -1): boolean => this.markerLane.jump(this.playhead, direction);
 
   /** The misses, breaks and the failure in video time, and the black and multi-play parts. */
   private laneMarks(): LaneMarks {
     const { timeline } = this.config.state;
     const { markers, breaks } = this.config;
     return {
-      markers: shownMarkers(this.everyMarker(), this.shownKinds),
-      counts: laneCounts(this.everyMarker()),
-      shown: this.shownKinds,
+      ...this.markerLane.marks(),
       breaks: breaks.flatMap((span) => videoSpansOf(timeline, span.start, span.end)),
       fail:
         markers.failTime === null ? null : (videoTimesOf(timeline, markers.failTime)[0] ?? null),
@@ -759,22 +719,7 @@ export class StudioTimeline {
     const button = (event.target as HTMLElement).closest<HTMLElement>('[data-act]');
     if (button === null || button.dataset.act === undefined) return;
     if (this.keys.click(button)) return;
-    switch (button.dataset.act) {
-      case 'marker-filter':
-        openMarkerMenu(button, laneCounts(this.everyMarker()), this.shownKinds, () => {
-          writeShownKinds(storageOrNull(), this.shownKinds);
-          this.render();
-        });
-        return;
-      case 'marker-prev':
-      case 'marker-next':
-        this.config.state.say(
-          this.jumpToMarker(button.dataset.act === 'marker-next' ? 1 : -1)
-            ? null
-            : 'No marker that way',
-        );
-        return;
-    }
+    if (this.markerLane.click(button, this.playhead)) return;
     if (button.dataset.act === 'solo' && button.dataset.track) {
       this.toggleSolo(button.dataset.track);
       return;
