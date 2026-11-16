@@ -105,6 +105,18 @@ export interface ObjectPlayState {
   spinnerRpm: number;
   /** Spinners: when the required spins were reached, null while not cleared. */
   spinnerClearedAt: number | null;
+  /** Spinners: the latest bonus rotation, which the bonus counter shows; null before the first. */
+  spinnerBonus: SpinnerBonus | null;
+}
+
+/** A bonus rotation of a spinner, as the spinner's bonus counter shows it. */
+export interface SpinnerBonus {
+  /** When the rotation was completed. */
+  readonly time: number;
+  /** The bonus points the spinner has given so far. */
+  readonly score: number;
+  /** True for the last bonus rotation the spinner can give. */
+  readonly max: boolean;
 }
 
 /** A fresh state: nothing judged, nothing tracked. */
@@ -122,6 +134,7 @@ export function createObjectPlayState(): ObjectPlayState {
     spinnerProgress: 0,
     spinnerRpm: 0,
     spinnerClearedAt: null,
+    spinnerBonus: null,
   };
 }
 

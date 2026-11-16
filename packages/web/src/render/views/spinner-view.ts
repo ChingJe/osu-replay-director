@@ -14,6 +14,7 @@ import { clamp01, easeOutQuad } from '../anim/easing.ts';
 import {
   spinnerAlpha,
   spinnerApproachScale,
+  spinnerBonusLook,
   spinnerClear,
   spinnerSpinAlpha,
 } from '../anim/spinner.ts';
@@ -32,6 +33,7 @@ const CENTRE_Y = (VIRTUAL_HEIGHT - PLAYFIELD_HEIGHT) / 2 + PLAYFIELD_Y_SHIFT + P
 const TOP_OFFSET = 45 - 16;
 const SPIN_Y = TOP_OFFSET + 335;
 const CLEAR_Y = TOP_OFFSET + 115;
+const BONUS_Y = TOP_OFFSET + 299;
 const RPM_BACKGROUND_X = CENTRE_X - 87;
 const RPM_BACKGROUND_Y = 445;
 const RPM_TEXT_X = CENTRE_X + 80;
@@ -42,6 +44,7 @@ const METRE_STEPS = 10;
 const GLOW_TINT = 0x0397ff;
 
 const clearState = { alpha: 0, scale: 1 };
+const bonusLook = { alpha: 0, scale: 1, absolute: false };
 
 function sprite(texture: Texture | null, parent: Container): Sprite {
   const result = new Sprite(texture ?? Texture.EMPTY);
@@ -84,6 +87,7 @@ export class SpinnerView implements ObjectView<Spinner> {
   private readonly spin: Sprite;
   private readonly clear: Sprite;
   private readonly rpmText: SpriteText;
+  private readonly bonusText: SpriteText;
   private readonly judgement: JudgementSprite;
   private object: Spinner | null = null;
   private shownRpm = -1;
@@ -162,6 +166,16 @@ export class SpinnerView implements ObjectView<Spinner> {
     this.rpmText.container.position.set(RPM_TEXT_X, RPM_TEXT_Y);
     root.addChild(this.rpmText.container);
 
+    // Drawn over the other parts of the spinner, as lazer does.
+    this.bonusText = new SpriteText({
+      glyphs: textures.font('score'),
+      overlap: context.ini.fonts.scoreOverlap,
+      originX: 0.5,
+      originY: 0.5,
+    });
+    this.bonusText.container.position.set(CENTRE_X, BONUS_Y);
+    root.addChild(this.bonusText.container);
+
     this.judgement = new JudgementSprite(context);
   }
 
@@ -231,6 +245,17 @@ export class SpinnerView implements ObjectView<Spinner> {
       if (rpm !== this.shownRpm) {
         this.shownRpm = rpm;
         this.rpmText.setText(String(rpm));
+      }
+
+      const bonus = state.spinnerBonus;
+      spinnerBonusLook(bonusLook, time, bonus?.time ?? null, bonus?.max ?? false);
+      this.bonusText.container.visible = bonusLook.alpha > 0;
+      if (bonus && bonusLook.alpha > 0) {
+        this.bonusText.setText(String(bonus.score));
+        this.bonusText.container.alpha = bonusLook.alpha;
+        this.bonusText.container.scale.set(
+          bonusLook.absolute ? bonusLook.scale : SKIN_TO_VIRTUAL * bonusLook.scale,
+        );
       }
     }
 

@@ -7,6 +7,34 @@ import { CIRCLE, SLIDER, SPINNER, makeMap } from './play-helpers.ts';
 const beatmap = makeMap([CIRCLE, SLIDER, SPINNER]);
 const slider = beatmap.hitObjects[1] as Slider;
 
+describe('spinner bonus from engine events', () => {
+  it('keeps the latest bonus rotation, with the points shown so far', () => {
+    const states = new PlayStates(beatmap, 'lazer');
+    const spin = (
+      time: number,
+      bonus: boolean,
+      bonusScore: number,
+      bonusMax = false,
+    ): GameEvent => ({
+      type: 'spinnerSpin',
+      time,
+      objectIndex: 2,
+      spins: 1,
+      requiredSpins: 1,
+      cleared: false,
+      bonus,
+      bonusScore,
+      bonusMax,
+      scoreGained: 0,
+    });
+    states.apply(spin(7000, false, 0));
+    expect(states.objects[2]!.spinnerBonus).toBeNull();
+    states.apply(spin(7100, true, 50));
+    states.apply(spin(7300, true, 100, true));
+    expect(states.objects[2]!.spinnerBonus).toEqual({ time: 7300, score: 100, max: true });
+  });
+});
+
 describe('play states from engine events', () => {
   it('starts blank', () => {
     const states = new PlayStates(beatmap, 'stable');

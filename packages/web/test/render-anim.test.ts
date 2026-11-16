@@ -52,6 +52,7 @@ import {
 import {
   spinnerAlpha,
   spinnerApproachScale,
+  spinnerBonusLook,
   spinnerClear,
   spinnerSpinAlpha,
 } from '../src/render/anim/spinner.ts';
@@ -665,6 +666,37 @@ describe('spinner', () => {
     expect(state.scale).toBe(2);
     spinnerClear(state, TIME + 1000, TIME);
     expect(state).toEqual({ alpha: 1, scale: 1 });
+  });
+});
+
+describe('spinner bonus counter', () => {
+  const look = { alpha: 0, scale: 1, absolute: false };
+
+  it('shows nothing before the first bonus', () => {
+    expect(spinnerBonusLook(look, TIME, null, false).alpha).toBe(0);
+    expect(spinnerBonusLook(look, TIME - 1, TIME, false).alpha).toBe(0);
+  });
+
+  it('pops in at twice the sprite scale and fades out over 800 ms', () => {
+    spinnerBonusLook(look, TIME, TIME, false);
+    expect(look).toEqual({ alpha: 1, scale: 2, absolute: false });
+    spinnerBonusLook(look, TIME + 400, TIME, false);
+    // OutQuad at one half is 0.75.
+    expect(look.alpha).toBeCloseTo(0.25);
+    expect(look.scale).toBeCloseTo(2 - 0.72 * 0.75);
+    spinnerBonusLook(look, TIME + 800, TIME, false);
+    expect(look.alpha).toBe(0);
+    expect(look.scale).toBeCloseTo(1.28);
+  });
+
+  it("grows and fades faster for the last possible bonus, at lazer's absolute scale", () => {
+    spinnerBonusLook(look, TIME, TIME, true);
+    expect(look).toEqual({ alpha: 1, scale: 1.4, absolute: true });
+    spinnerBonusLook(look, TIME + 500, TIME, true);
+    expect(look.alpha).toBe(0);
+    expect(look.scale).toBeCloseTo(1.4 + 0.4 * 0.75);
+    spinnerBonusLook(look, TIME + 1000, TIME, true);
+    expect(look.scale).toBeCloseTo(1.8);
   });
 });
 

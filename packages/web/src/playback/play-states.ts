@@ -75,6 +75,9 @@ export class PlayStates {
         if (state && event.cleared && state.spinnerClearedAt === null) {
           state.spinnerClearedAt = event.time;
         }
+        if (state && event.bonus) {
+          state.spinnerBonus = { time: event.time, score: event.bonusScore, max: event.bonusMax };
+        }
         return;
       }
       case 'sliderEnd':

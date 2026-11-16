@@ -1,6 +1,6 @@
 /**
  * Animations of spinners: fading in and out, the approach circle, the
- * "spin!" prompt and the "clear" text.
+ * "spin!" prompt, the "clear" text and the bonus counter.
  *
  * Pure functions of time and play state: no display objects, no allocation.
  * Functions that produce several values write into an `out` object supplied
@@ -50,5 +50,42 @@ export function spinnerClear(
   out.alpha = progress(elapsed, 0, 120);
   if (elapsed < 240) out.scale = 2 - 1.2 * easeOutQuad(elapsed / 240);
   else out.scale = 0.8 + 0.2 * progress(elapsed, 240, 160);
+  return out;
+}
+
+export interface SpinnerBonusLook {
+  alpha: number;
+  /** In multiples of the skin sprite scale, or (with `absolute`) in virtual pixels per skin pixel. */
+  scale: number;
+  /** True when `scale` is not relative to the sprite scale (lazer's max animation). */
+  absolute: boolean;
+}
+
+/**
+ * The bonus counter after a bonus rotation at `bonusAt`, as in lazer's
+ * `LegacySpinner`: the number pops in and fades out; the last possible
+ * bonus grows larger and fades faster. Its scale is relative to the
+ * sprite scale, except for the last bonus, whose 1.4 and 1.8 lazer
+ * applies as they are.
+ */
+export function spinnerBonusLook(
+  out: SpinnerBonusLook,
+  time: number,
+  bonusAt: number | null,
+  max: boolean,
+): SpinnerBonusLook {
+  out.alpha = 0;
+  out.scale = 1;
+  out.absolute = false;
+  if (bonusAt === null || time < bonusAt) return out;
+  const elapsed = time - bonusAt;
+  if (max) {
+    out.alpha = 1 - easeOutQuad(progress(elapsed, 0, 500));
+    out.scale = 1.4 + (1.8 - 1.4) * easeOutQuad(progress(elapsed, 0, 1000));
+    out.absolute = true;
+  } else {
+    out.alpha = 1 - easeOutQuad(progress(elapsed, 0, 800));
+    out.scale = 2 + (1.28 - 2) * easeOutQuad(progress(elapsed, 0, 800));
+  }
   return out;
 }
