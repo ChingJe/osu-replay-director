@@ -163,16 +163,16 @@ export function parseOsr(bytes: Uint8Array): Replay {
   const compressedScoreInfo =
     version >= FIRST_SCORE_INFO_VERSION ? reader.byteArray('the score information') : null;
 
+  const client = version >= FIRST_LAZER_VERSION ? 'lazer' : 'stable';
   const { frames, rngSeed } =
     compressedFrames && compressedFrames.length > 0
-      ? decodeFrames(decompressText(compressedFrames, 'frames'))
+      ? decodeFrames(decompressText(compressedFrames, 'frames'), client === 'lazer')
       : { frames: [], rngSeed: null };
   const lazer =
     compressedScoreInfo && compressedScoreInfo.length > 0
       ? parseLazerScoreInfo(decompressText(compressedScoreInfo, 'score information'))
       : null;
 
-  const client = version >= FIRST_LAZER_VERSION ? 'lazer' : 'stable';
   const mods =
     lazer !== null
       ? lazer.mods

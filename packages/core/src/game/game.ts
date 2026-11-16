@@ -346,7 +346,8 @@ export class Game {
     if (this.wholeFrames) {
       return this.input(
         frame.time,
-        (now, events) => this.frameStep(now, frame.position, frame.keys, events),
+        (now, events) =>
+          this.frameStep(now, frame.position, frame.keys, events, frame.recordedTime),
         between,
       );
     }
@@ -530,6 +531,7 @@ export class Game {
     position: Readonly<Vec2> | null,
     keys: readonly InputSource[],
     events: GameEvent[],
+    recordedTime?: number,
   ): void {
     if (position !== null && Number.isFinite(position.x) && Number.isFinite(position.y)) {
       this.player.moveTo(position.x, position.y);
@@ -540,7 +542,7 @@ export class Game {
     for (const source of keys) {
       if (this.player.isHeld(source)) continue;
       this.player.press(source);
-      this.clicks.click(now, source, events);
+      this.clicks.click(now, source, events, recordedTime);
       if (this.judge.ended) return;
     }
     this.player.commitKeys();

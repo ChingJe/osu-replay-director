@@ -54,6 +54,12 @@ export const AUTO_SOURCES: readonly [InputSource, InputSource] = ['auto1', 'auto
 export interface GameFrame {
   readonly time: number;
   /**
+   * The time stamp the frame was recorded with, when that is earlier than
+   * `time` (stable replays hold frames that come back in time): a click in
+   * the frame is timed by it. Absent: `time`.
+   */
+  readonly recordedTime?: number;
+  /**
    * Where the cursor is, or null when the frame has no cursor sample (only
    * key changes). A position that is not finite is ignored.
    */

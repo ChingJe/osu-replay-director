@@ -48,8 +48,13 @@ export class Clicks {
     this.filter = rules.createClickFilter?.(beatmap, hitWindows) ?? null;
   }
 
-  /** One click with `source`: it judges or shakes at most the objects the rule set says. */
-  click(time: number, source: InputSource, events: GameEvent[]): void {
+  /**
+   * One click with `source`: it judges or shakes at most the objects the rule
+   * set says. `recordedTime`: the time stamp of the frame it is in, when that
+   * is earlier than `time` (see `GameFrame.recordedTime`); the click is timed
+   * by it, and what it judges is judged at `time`.
+   */
+  click(time: number, source: InputSource, events: GameEvent[], recordedTime = time): void {
     if (this.filter !== null && !this.filter.accepts(source, time)) return;
     const objects = this.beatmap.hitObjects;
     while (this.firstPending < objects.length && !this.isPending(objects[this.firstPending]!)) {
@@ -63,7 +68,7 @@ export class Clicks {
     }
 
     const click = this.rules.resolveClick({
-      time,
+      time: recordedTime,
       source,
       cursor: this.player.cursor,
       objects,
@@ -75,7 +80,7 @@ export class Clicks {
       isPending: (object) => this.isPending(object),
       isFinished: (object) => this.isFinished(object),
     });
-    if (click) this.apply(click, source, time, events);
+    if (click) this.apply(click, source, time, events, recordedTime);
   }
 
   /** Whether the circle or slider head can still be clicked; never true for a spinner. */
@@ -94,6 +99,7 @@ export class Clicks {
     source: InputSource,
     time: number,
     events: GameEvent[],
+    recordedTime: number,
   ): void {
     const object = click.target;
     const slider = this.sliders.runtimes[object.index];
@@ -110,7 +116,9 @@ export class Clicks {
       if (this.judge.ended) return;
       if (this.isPending(missed)) this.judgeTarget(missed, 0, null, time, events);
     }
-    if (!this.judge.ended) this.judgeTarget(object, click.result, source, time, events);
+    if (!this.judge.ended) {
+      this.judgeTarget(object, click.result, source, time, events, recordedTime);
+    }
   }
 
   /** Judges a circle or a slider head with a timing result. */
@@ -120,10 +128,11 @@ export class Clicks {
     source: InputSource | null,
     time: number,
     events: GameEvent[],
+    recordedTime = time,
   ): void {
     // Only a click that hits has a timing error worth showing.
     const hit: ClickHit | undefined =
-      source !== null && result !== 0 ? { offset: time - object.time, result } : undefined;
+      source !== null && result !== 0 ? { offset: recordedTime - object.time, result } : undefined;
     const slider = this.sliders.runtimes[object.index];
     if (slider) this.sliders.judgeHead(slider, result, source, time, events, hit);
     else this.judge.judgeObject(object, result, time, events, hit);

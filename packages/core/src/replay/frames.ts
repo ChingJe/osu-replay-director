@@ -87,12 +87,14 @@ export interface DecodedFrames {
  * corrected (a second frame earlier than the first moves the first to time
  * 0 and the second to the first's time; a first frame later than the third
  * moves the first two to the third's time); stable's two frames at
- * (256, -500) at the start are removed; and a frame earlier than the frame
- * kept before it is dropped. Frames at the same time are all kept.
+ * (256, -500) at the start are removed; and, with `dropEarlier` (lazer's
+ * way), a frame earlier than the frame kept before it is dropped. Stable
+ * plays such a frame at its own time stamp, so a stable replay keeps it
+ * (see `replayFrames`). Frames at the same time are all kept.
  *
  * Throws a `ReplayParseError` (`tooLarge`) for more than `MAX_FRAMES` frames.
  */
-export function decodeFrames(text: string): DecodedFrames {
+export function decodeFrames(text: string, dropEarlier: boolean): DecodedFrames {
   const frames: MutableFrame[] = [];
   let rngSeed: number | null = null;
   let time = 0;
@@ -132,13 +134,18 @@ export function decodeFrames(text: string): DecodedFrames {
   if (frames.length >= 2 && isStartFrame(frames[1]!)) frames.splice(1, 1);
   if (frames.length >= 1 && isStartFrame(frames[0]!)) frames.shift();
 
+  return { frames: dropEarlier ? framesInOrder(frames) : frames, rngSeed };
+}
+
+/** The frames without those earlier than the frame kept before them (as lazer decodes them). */
+export function framesInOrder(frames: readonly ReplayFrame[]): ReplayFrame[] {
   const kept: ReplayFrame[] = [];
   for (const frame of frames) {
     const last = kept.at(-1);
     if (last && frame.time < last.time) continue;
     kept.push(frame);
   }
-  return { frames: kept, rngSeed };
+  return kept;
 }
 
 /**
@@ -171,19 +178,35 @@ function heldSources(buttons: number): InputSource[] {
  * stable writes at the start, which are removed anyway, so the difference
  * only shows in a hand-made replay.
  *
+ * A stable replay may hold a frame earlier than the one before it. Stable
+ * plays it at its own time stamp, after the earlier ones, so a click in it is
+ * timed by that stamp (`GameFrame.recordedTime`); the frame's `time` is the
+ * latest time so far, so that time never goes back. A key is new in a frame
+ * when it was not held in the frame before it in the file.
+ *
  * Before the first frame no source is held; the cursor should start at the
  * first frame's position (`GameOptions.cursor`).
  */
 export function replayFrames(replay: Pick<Replay, 'frames'>, timeOffset = 0): GameFrame[] {
   const frames: GameFrame[] = [];
   let held: InputSource[] = [];
+  let latest = Number.NEGATIVE_INFINITY;
   for (const frame of replay.frames) {
     const now = heldSources(frame.buttons);
     const keys = [
       ...held.filter((key) => now.includes(key)),
       ...now.filter((key) => !held.includes(key)),
     ];
-    frames.push({ time: frame.time + timeOffset, position: { x: frame.x, y: frame.y }, keys });
+    const time = frame.time + timeOffset;
+    const position = { x: frame.x, y: frame.y };
+    // A frame that comes back in time (stable replays have some) is played
+    // where the clock is; only its clicks keep the time stamp it recorded.
+    frames.push(
+      time < latest
+        ? { time: latest, position, keys, recordedTime: time }
+        : { time, position, keys },
+    );
+    latest = Math.max(latest, time);
     held = keys;
   }
   return frames;

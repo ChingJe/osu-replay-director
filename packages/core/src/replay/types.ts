@@ -33,7 +33,10 @@ export interface LifeBarPoint {
  * loads a replay (see `parseOsr`).
  */
 export interface ReplayFrame {
-  /** Integer milliseconds; never less than the previous frame's. */
+  /**
+   * Integer milliseconds; never less than the previous frame's, except in a
+   * stable replay, which keeps frames that come back in time.
+   */
   readonly time: number;
   readonly x: number;
   readonly y: number;

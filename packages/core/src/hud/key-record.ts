@@ -16,7 +16,7 @@
 import { AUTO_SOURCES } from '../game/types.ts';
 import type { GameFrame } from '../game/types.ts';
 import type { ProcessedBeatmap } from '../objects/types.ts';
-import { REPLAY_SOURCES } from '../replay/frames.ts';
+import { REPLAY_SOURCES, framesInOrder } from '../replay/frames.ts';
 import { hasMod } from '../mods.ts';
 import { ReplayButton } from '../replay/types.ts';
 import type { Replay } from '../replay/types.ts';
@@ -129,7 +129,8 @@ function countingRule(
 
 /** The keys of a replay's recorded frames (`timeOffset` as for `replayFrames`). */
 function replayKeyFrames(replay: Pick<Replay, 'frames'>, timeOffset = 0): KeyFrame[] {
-  return replay.frames.map((frame) => ({
+  // A frame that comes back in time (stable replays have some) shows no keys of its own.
+  return framesInOrder(replay.frames).map((frame) => ({
     time: frame.time + timeOffset,
     left: (frame.buttons & (ReplayButton.M1 | ReplayButton.K1)) !== 0,
     right: (frame.buttons & (ReplayButton.M2 | ReplayButton.K2)) !== 0,

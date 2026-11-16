@@ -51,6 +51,21 @@ describe('replayFrames', () => {
     expect(keys).toEqual([[left], [left], [left]]);
   });
 
+  it('plays a frame that comes back in time at the latest time, keeping its own for its clicks', () => {
+    const frames = replayFrames({
+      frames: [at(100, 0), at(150, 0), at(120, 1), at(130, 1), at(160, 1)],
+    });
+    expect(frames.map((f) => [f.time, f.recordedTime])).toEqual([
+      [100, undefined],
+      [150, undefined],
+      [150, 120],
+      [150, 130],
+      [160, undefined],
+    ]);
+    // A key is new in the frame where the frame before it in the file did not hold it.
+    expect(frames.map((f) => f.keys)).toEqual([[], [], [left], [left], [left]]);
+  });
+
   it('adds a time offset', () => {
     expect(replayFrames({ frames: [at(-10, 0), at(0, 1)] }, 24).map((f) => f.time)).toEqual([
       14, 24,

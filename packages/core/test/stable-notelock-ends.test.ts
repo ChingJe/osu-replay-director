@@ -123,3 +123,21 @@ describe('the time a slider is judged as over', () => {
     ]);
   });
 });
+
+describe('a click in a frame that comes back in time', () => {
+  // A circle at 1000. A frame at 1100 comes first; the frame after it holds
+  // the key from the time stamp 1002, so the click is timed by that stamp.
+  it('is timed by the frame time stamp, and judged at the latest time', () => {
+    const game = play({ hitObjects: ['100,100,1000,1,0'] }, NEW);
+    frame(game, 900, 400, 300, []);
+    frame(game, 1100, 400, 300, []);
+    const events = game.applyFrame({
+      time: 1100,
+      recordedTime: 1002,
+      position: { x: 100, y: 100 },
+      keys: ['k1'],
+    });
+    expect(judgements(events)).toMatchObject([{ objectIndex: 0, result: 300, time: 1100 }]);
+    expect(ofType(events, 'judgement')[0]).toMatchObject({ hitOffset: 2 });
+  });
+});

@@ -316,14 +316,28 @@ describe('parseOsr: frames', () => {
     expect(parseOsr(osrFile({ ...STABLE, frameText: '5|1|2|0' })).rngSeed).toBeNull();
   });
 
-  it('drops frames earlier than the frame kept before them, and keeps equal times', () => {
+  it('drops frames earlier than the frame kept before them in a lazer replay, keeping equal times', () => {
     // Times keep accumulating over dropped frames: 10, 20, 19 (dropped), 19
     // (dropped), 21, 21.
+    const text = '10|1|1|0,10|2|2|0,-1|3|3|0,0|4|4|0,2|5|5|0,0|6|6|1';
+    expect(
+      parseOsr(osrFile({ ...LAZER, frameText: text })).frames.map((f) => [f.time, f.x]),
+    ).toEqual([
+      [10, 1],
+      [20, 2],
+      [21, 5],
+      [21, 6],
+    ]);
+  });
+
+  it('keeps the frames that come back in time in a stable replay, in file order', () => {
     expect(
       framesOf('10|1|1|0,10|2|2|0,-1|3|3|0,0|4|4|0,2|5|5|0,0|6|6|1').map((f) => [f.time, f.x]),
     ).toEqual([
       [10, 1],
       [20, 2],
+      [19, 3],
+      [19, 4],
       [21, 5],
       [21, 6],
     ]);
