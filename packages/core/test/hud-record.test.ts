@@ -246,6 +246,55 @@ describe('recordPlay: seeking', () => {
   });
 });
 
+describe('recordPlay: the score and the combo', () => {
+  const map = {
+    hitObjects: [
+      '100,100,1000,1,0',
+      '200,100,1400,1,0',
+      '100,100,2000,2,0,L|300:100,1,200',
+      '256,192,3000,8,0,4000',
+      '300,300,4500,1,0',
+      '100,300,5000,1,0',
+    ],
+  };
+  const frames: GameFrame[] = [
+    frame(980, ['left']),
+    frame(990),
+    frame(1430, ['right'], 200, 100),
+    frame(1440, [], 200, 100),
+    frame(2060, ['left']),
+    frame(2100),
+    frame(3500, [], 256, 192),
+    frame(4700, [], 300, 300),
+    frame(4920, ['left'], 100, 300),
+    frame(4930, [], 100, 300),
+  ];
+
+  /** The value an entry list gives at `time`: its last entry at or before it, 0 before the first. */
+  function valueAt(entries: PlayRecord['scores'], time: number): number {
+    let value = 0;
+    for (const entry of entries) if (entry.time <= time) value = entry.value;
+    return value;
+  }
+
+  for (const client of ['stable', 'lazer'] as const) {
+    it(`gives at every time the score and combo an engine brought up to it shows (${client})`, () => {
+      const { record: play } = recordPlay(game(map, client, applied('NF'), frames), frames);
+      expect(play.scores.length).toBeGreaterThan(3);
+      expect(play.combos.length).toBeGreaterThan(3);
+      for (let time = 0; time <= 6000; time += 13) {
+        const fresh = game(map, client, applied('NF'), frames);
+        const due = frames.filter((entry) => entry.time <= time);
+        for (const entry of due) fresh.applyFrame(entry);
+        if (due.length === frames.length) fresh.endInput();
+        fresh.advance(time);
+        expect(valueAt(play.scores, time)).toBeCloseTo(fresh.score, 6);
+        expect(valueAt(play.combos, time)).toBe(fresh.combo);
+      }
+    });
+  }
+});
+
 /** Every press as [key, down time, counted], in the order the keys went down. */
 function pressList(record: KeyRecord): [number, number, boolean][] {
   return ([0, 1] as const)

@@ -35,6 +35,12 @@ export interface CountsEntry {
   readonly counts: Readonly<HitCounts>;
 }
 
+/** A value the play had from `time` on (a score, a combo). */
+export interface ValueEntry {
+  readonly time: number;
+  readonly value: number;
+}
+
 export interface PlayRecord {
   /**
    * The circles and slider heads hit, in time order: no misses, ticks,
@@ -52,6 +58,10 @@ export interface PlayRecord {
   readonly unstableRates: readonly number[];
   /** The 300s, 100s, 50s and misses so far, at every time they change, in time order. */
   readonly counts: readonly CountsEntry[];
+  /** The score after each judgement that changed it, in time order. */
+  readonly scores: readonly ValueEntry[];
+  /** The combo after each judgement that changed it, in time order. */
+  readonly combos: readonly ValueEntry[];
   /** Beatmap ms per real ms (DT, HT and their speed setting). */
   readonly clockRate: number;
   /** The client whose rules judged the play. */
@@ -76,13 +86,25 @@ export function recordPlay(game: Game, frames: Iterable<GameFrame>): RecordedPla
 
   const hits: HitRecord[] = [];
   const changes: { time: number; result: BaseResult }[] = [];
+  const scores: ValueEntry[] = [];
+  const combos: ValueEntry[] = [];
+  let score = 0;
   let endTime: number | null = null;
   for (const event of events) {
     if (event.type === 'completed' || event.type === 'failed') {
       endTime ??= event.time;
       continue;
     }
+    if (event.type === 'spinnerSpin') {
+      if (event.scoreGained !== 0)
+        scores.push({ time: event.time, value: (score += event.scoreGained) });
+      continue;
+    }
     if (event.type !== 'judgement' && event.type !== 'sliderPoint') continue;
+    if (event.scoreGained !== 0)
+      scores.push({ time: event.time, value: (score += event.scoreGained) });
+    if (event.combo !== (combos.at(-1)?.value ?? 0))
+      combos.push({ time: event.time, value: event.combo });
     if (isBaseResult(event.result)) changes.push({ time: event.time, result: event.result });
     if (event.hitOffset === undefined || event.hitResult === undefined) continue;
     hits.push({ time: event.time, offset: event.hitOffset, result: event.hitResult });
@@ -90,6 +112,8 @@ export function recordPlay(game: Game, frames: Iterable<GameFrame>): RecordedPla
   // `Array.prototype.sort` is stable: events of the same time keep their order.
   hits.sort((a, b) => a.time - b.time);
   changes.sort((a, b) => a.time - b.time);
+  scores.sort((a, b) => a.time - b.time);
+  combos.sort((a, b) => a.time - b.time);
 
   const rate = game.rules.client === 'lazer' && game.clockRate > 0 ? game.clockRate : 1;
   return {
@@ -98,6 +122,8 @@ export function recordPlay(game: Game, frames: Iterable<GameFrame>): RecordedPla
       hits,
       unstableRates: unstableRates(hits, rate),
       counts: cumulativeCounts(changes),
+      scores,
+      combos,
       clockRate: game.clockRate,
       client: game.rules.client,
       endTime,
