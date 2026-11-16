@@ -269,6 +269,9 @@ export class GameRenderer {
       sliderBorder: config.sliderBorder ?? null,
       sliderTrackOverride: config.sliderTrackOverride ?? null,
       hidden: config.options.hidden,
+      earlyFade: config.options.classicFade
+        ? { ok: config.hitWindows.hit100, meh: config.hitWindows.hit50 }
+        : null,
       hideHit300: config.options.hideHit300 ?? false,
       pixelsPerUnit: 1,
     });

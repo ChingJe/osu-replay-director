@@ -31,6 +31,7 @@ import { createSampleSources } from '../audio/hitsounds.ts';
 import { loadAudioBuffer } from '../audio/music-player.ts';
 import type { MusicPlayer } from '../audio/music-player.ts';
 import { SampleBank } from '../audio/sample-bank.ts';
+import { fadesEarly } from '../render/anim/circle.ts';
 import { loadHudFont } from '../render/hud/font.ts';
 import { GameRenderer } from '../render/renderer.ts';
 import type { VideoLook } from '../render/types.ts';
@@ -82,6 +83,7 @@ export async function createPlaybackRenderer(
     backgroundUrl: data.backgroundUrl,
     options: {
       hidden: hasMod(rules.mods, 'HD'),
+      classicFade: fadesEarly(rules),
       backgroundDim: look.backgroundDim / 100,
       cursorSize: look.cursorSize,
       automaticCursorSize: look.automaticCursorSize,

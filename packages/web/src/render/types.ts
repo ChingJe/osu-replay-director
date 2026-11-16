@@ -313,6 +313,11 @@ export type LookOptions = Pick<
 interface RendererOptions {
   /** Hidden mod: no approach circles, early fade-out, fading slider bodies. */
   hidden: boolean;
+  /**
+   * lazer's Classic mod without Hidden: circles and slider heads not hit fade out between their
+   * Ok and Meh windows (`earlyFadeOf`). False when absent.
+   */
+  classicFade?: boolean;
   /** Background dim, 0 (none) to 1 (black). */
   backgroundDim: number;
   /** Size of the cursor, its middle and its trail, 1 being the skin's. 1 when absent. */

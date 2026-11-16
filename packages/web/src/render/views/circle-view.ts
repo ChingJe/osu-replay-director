@@ -7,8 +7,10 @@ import {
   approachCircleScale,
   circlePiece,
   createCirclePieceState,
+  earlyFadeOf,
   shakeOffset,
 } from '../anim/circle.ts';
+import type { EarlyFade } from '../anim/circle.ts';
 import type { ObjectPlayState } from '../types.ts';
 import { CirclePiece } from './circle-piece.ts';
 import { JudgementSprite } from './judgement-sprite.ts';
@@ -23,6 +25,7 @@ export class CircleView implements ObjectView<HitCircle> {
   private readonly approach = new Sprite();
   private readonly judgement: JudgementSprite;
   private object: HitCircle | null = null;
+  private readonly fade: EarlyFade = { start: 0, duration: 0 };
 
   constructor(context: RenderContext) {
     this.context = context;
@@ -67,6 +70,7 @@ export class CircleView implements ObjectView<HitCircle> {
       judgement,
       judgedTime ?? 0,
       modernSkin,
+      earlyFadeOf(this.fade, this.context.earlyFade, object.time),
     );
     this.piece.apply(pieceState, time - appearTime);
 

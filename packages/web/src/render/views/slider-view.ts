@@ -15,8 +15,10 @@ import {
   approachCircleScale,
   circlePiece,
   createCirclePieceState,
+  earlyFadeOf,
   shakeOffset,
 } from '../anim/circle.ts';
+import type { EarlyFade } from '../anim/circle.ts';
 import { followCircle, followCircleEvents } from '../anim/follow-circle.ts';
 import {
   ARROW_FADE,
@@ -80,6 +82,8 @@ export class SliderView implements ObjectView<Slider> {
   private readonly judgement: JudgementSprite;
   /** The head's own judgement sprite (lazer without Classic), at the head. */
   private readonly headSprite: JudgementSprite;
+  /** The head's fade under Classic. */
+  private readonly headFade: EarlyFade = { start: 0, duration: 0 };
   /** What `headSprite` is given: the head's result and when it came. */
   private readonly headPlayed: { result: BaseResult | null; judgedTime: number | null } = {
     result: null,
@@ -244,6 +248,7 @@ export class SliderView implements ObjectView<Slider> {
       headJudgement,
       state.headJudgedTime ?? 0,
       modernSkin,
+      earlyFadeOf(this.headFade, context.earlyFade, slider.time),
     );
     this.head.apply(pieceState, time - appearTime);
 

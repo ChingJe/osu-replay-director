@@ -19,8 +19,11 @@ import {
   approachCircleScale,
   circlePiece,
   createCirclePieceState,
+  earlyFadeOf,
+  fadesEarly,
   shakeOffset,
 } from '../src/render/anim/circle.ts';
+import type { EarlyFade } from '../src/render/anim/circle.ts';
 import { followCircle, followCircleEvents } from '../src/render/anim/follow-circle.ts';
 import {
   followPoint,
@@ -107,7 +110,10 @@ describe('hit circle', () => {
     judgedTime: number,
     hidden = false,
     modern = true,
-  ) => ({ ...circlePiece(state, t, APPEAR, PREEMPT, FADE_IN, hidden, judged, judgedTime, modern) });
+    fade: EarlyFade | null = null,
+  ) => ({
+    ...circlePiece(state, t, APPEAR, PREEMPT, FADE_IN, hidden, judged, judgedTime, modern, fade),
+  });
 
   it('is fully shown while pending, even after its time', () => {
     expect(piece(TIME + 100, Pending, 0)).toEqual({
@@ -143,6 +149,42 @@ describe('hit circle', () => {
     expect(half.alpha).toBeCloseTo(0.5);
     expect(half.scale).toBe(1);
     expect(piece(TIME + 200, Missed, TIME + 100).alpha).toBe(0);
+  });
+
+  describe("under lazer's Classic mod", () => {
+    // Ok window 70, Meh window 110: the circle fades out from 70 to 110 ms after its time.
+    const fade: EarlyFade = { start: TIME + 70, duration: 40 };
+
+    it('fades a circle that is not hit between its Ok and Meh windows', () => {
+      expect(piece(TIME + 70, Pending, 0, false, true, fade).alpha).toBe(1);
+      expect(piece(TIME + 90, Pending, 0, false, true, fade).alpha).toBeCloseTo(0.5);
+      expect(piece(TIME + 110, Pending, 0, false, true, fade).alpha).toBe(0);
+    });
+
+    it('has nothing left to fade when the miss comes, so the miss adds no fade of its own', () => {
+      expect(piece(TIME + 110, Missed, TIME + 110, false, true, fade).alpha).toBe(0);
+      // Without the mod the same miss fades over 100 ms after it.
+      expect(piece(TIME + 160, Missed, TIME + 110).alpha).toBeCloseTo(0.5);
+    });
+
+    it('leaves a circle hit before the Ok window alone', () => {
+      expect(piece(TIME + 120, Hit, TIME, false, true, fade).alpha).toBeCloseTo(0.5);
+    });
+  });
+
+  it('has the early fade for lazer with Classic and not under Hidden or for stable', () => {
+    const lazer = (...acronyms: string[]) => ({
+      client: 'lazer' as const,
+      mods: acronyms.map((acronym) => ({ acronym })),
+    });
+    expect(fadesEarly(lazer('CL'))).toBe(true);
+    expect(fadesEarly(lazer())).toBe(false);
+    expect(fadesEarly(lazer('CL', 'HD'))).toBe(false);
+    expect(fadesEarly({ client: 'stable', mods: [{ acronym: 'CL' }] })).toBe(false);
+    const window = { ok: 70, meh: 110 };
+    const out: EarlyFade = { start: 0, duration: 0 };
+    expect(earlyFadeOf(out, window, 1000)).toEqual({ start: 1070, duration: 40 });
+    expect(earlyFadeOf(out, null, 1000)).toBeNull();
   });
 
   it('ignores a judgement that lies in the future (after seeking back)', () => {
@@ -250,9 +292,11 @@ describe('slider', () => {
     expect(state.alpha).toBe(1);
     expect(state.scale).toBeCloseTo(1, 1);
     expect(sliderTick(state, tickTime, tickTime, appear, false, Hit).alpha).toBe(0);
+    // A missed tick fades over 150 ms, quickly at first: (1 - 50/150)^5 left after 50 ms.
     expect(sliderTick(state, tickTime + 50, tickTime, appear, false, Missed).alpha).toBeCloseTo(
-      0.5,
+      (2 / 3) ** 5,
     );
+    expect(sliderTick(state, tickTime + 150, tickTime, appear, false, Missed).alpha).toBe(0);
     expect(sliderTick(state, tickTime + 50, tickTime, appear, false, Pending).alpha).toBe(1);
 
     expect(sliderTick(state, tickTime - 1, tickTime, appear, true, Pending).alpha).toBeLessThan(

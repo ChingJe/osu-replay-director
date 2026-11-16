@@ -10,6 +10,8 @@
  * (Copyright (c) ppy Pty Ltd, MIT Licence; see THIRD_PARTY_NOTICES.md).
  */
 
+import { hasMod } from '@ord/core';
+import type { RuleSet } from '@ord/core';
 import type { PointJudgement } from '../types.ts';
 import { clamp01, easeOutQuad, progress } from './easing.ts';
 
@@ -38,6 +40,41 @@ export function appearAlpha(
   const fadeInEnd = appearTime + preempt * HIDDEN_FADE_IN;
   if (time < fadeInEnd) return progress(time, appearTime, preempt * HIDDEN_FADE_IN);
   return 1 - progress(time, fadeInEnd, preempt * HIDDEN_FADE_OUT);
+}
+
+/**
+ * lazer's Classic mod fades a circle or slider head that has not been hit out between its Ok and
+ * Meh windows (`OsuModClassic.applyEarlyFading`), so it is gone before it is missed. Absolute
+ * beatmap ms.
+ */
+export interface EarlyFade {
+  /** When the fade starts: the object's time plus the Ok window. */
+  start: number;
+  /** How long it takes: the Meh window less the Ok window. */
+  duration: number;
+}
+
+/**
+ * Whether a play has the early fade: lazer's Classic mod does it, unless Hidden does its own
+ * fading (`OsuModClassic`'s `usingHiddenFading`).
+ */
+export function fadesEarly(rules: Pick<RuleSet, 'client' | 'mods'>): boolean {
+  return rules.client === 'lazer' && hasMod(rules.mods, 'CL') && !hasMod(rules.mods, 'HD');
+}
+
+/**
+ * Sets `out` to the early fade of an object due at `time`, for a play whose Ok and Meh windows are
+ * `windows`; null for a play without it.
+ */
+export function earlyFadeOf(
+  out: EarlyFade,
+  windows: Readonly<{ ok: number; meh: number }> | null,
+  time: number,
+): EarlyFade | null {
+  if (windows === null) return null;
+  out.start = time + windows.ok;
+  out.duration = windows.meh - windows.ok;
+  return out;
 }
 
 /** Approach circles start at this multiple of the circle size. */
@@ -88,6 +125,8 @@ export function createCirclePieceState(): CirclePieceState {
  * @param judgement What happened to the piece, and `judgedTime` when. A
  *   judgement later than `time` is ignored.
  * @param modernNumber True for skin versions >= 2.0 (number fades fast, no scaling).
+ * @param earlyFade Classic's fade of a piece not hit, null without it. A missed piece then
+ *   has no fade of its own after the miss: it is gone by then.
  */
 export function circlePiece(
   out: CirclePieceState,
@@ -99,9 +138,13 @@ export function circlePiece(
   judgement: PointJudgement,
   judgedTime: number,
   modernNumber: boolean,
+  earlyFade: Readonly<EarlyFade> | null,
 ): CirclePieceState {
+  const alphaAt = (t: number): number =>
+    appearAlpha(t, appearTime, preempt, fadeIn, hidden) *
+    (earlyFade === null ? 1 : 1 - progress(t, earlyFade.start, earlyFade.duration));
   if (judgement === null || time < judgedTime) {
-    const alpha = appearAlpha(time, appearTime, preempt, fadeIn, hidden);
+    const alpha = alphaAt(time);
     out.alpha = alpha;
     out.scale = 1;
     out.numberAlpha = alpha;
@@ -109,10 +152,11 @@ export function circlePiece(
     return out;
   }
 
-  const base = appearAlpha(judgedTime, appearTime, preempt, fadeIn, hidden);
+  const base = alphaAt(judgedTime);
   const elapsed = time - judgedTime;
   if (judgement === false) {
-    const alpha = base * (1 - progress(elapsed, 0, MISS_FADE_OUT));
+    const alpha =
+      earlyFade === null ? base * (1 - progress(elapsed, 0, MISS_FADE_OUT)) : alphaAt(time);
     out.alpha = alpha;
     out.scale = 1;
     out.numberAlpha = alpha;

@@ -77,6 +77,11 @@ export interface RenderContext {
   readonly layers: ObjectLayers;
   readonly sliderBodies: SliderBodyFactory;
   readonly hidden: boolean;
+  /**
+   * The Ok and Meh windows (ms) a circle or slider head not hit fades out between, under lazer's
+   * Classic mod; null without it.
+   */
+  readonly earlyFade: Readonly<{ ok: number; meh: number }> | null;
   /** Leave out the 300 judgement sprites. */
   readonly hideHit300: boolean;
   /** Circle radius in osu! pixels. */
@@ -159,6 +164,7 @@ export interface ContextInit {
   sliderBorder: Rgb | null;
   sliderTrackOverride: Rgb | null;
   hidden: boolean;
+  earlyFade: Readonly<{ ok: number; meh: number }> | null;
   hideHit300: boolean;
   pixelsPerUnit: number;
 }
@@ -180,6 +186,7 @@ export function createRenderContext(init: ContextInit): RenderContext {
     layers: init.layers,
     sliderBodies: init.sliderBodies,
     hidden: init.hidden,
+    earlyFade: init.earlyFade,
     hideHit300: init.hideHit300,
     radius: beatmap.difficulty.radius,
     circleScale: beatmap.difficulty.radius / OBJECT_RADIUS,

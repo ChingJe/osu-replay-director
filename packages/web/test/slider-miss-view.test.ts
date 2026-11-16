@@ -46,6 +46,7 @@ function setUp(skinManifest: SkinManifest) {
     sliderBorder: null,
     sliderTrackOverride: null,
     hidden: false,
+    earlyFade: null,
     hideHit300: false,
     pixelsPerUnit: 1,
   } as unknown as ContextInit);

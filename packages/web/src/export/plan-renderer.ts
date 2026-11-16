@@ -39,6 +39,7 @@ import { playedBeatmapColours } from '../playback/beatmap-overrides.ts';
 import { createPlaySession } from '../playback/playback-setup.ts';
 import type { PlayParts } from '../playback/playback-setup.ts';
 import type { WidgetFeed } from '../playback/widget-sources.ts';
+import { fadesEarly } from '../render/anim/circle.ts';
 import { loadHudFont } from '../render/hud/font.ts';
 import { describeStyleWarning } from '../render/hud/hud.ts';
 import type { ElementLayers } from '../render/hud/element-layers.ts';
@@ -410,6 +411,7 @@ export async function createPlanGame(input: PlanGameInput): Promise<GameRenderer
     drawBackground: false,
     options: {
       hidden: hasMod(rules.mods, 'HD'),
+      classicFade: fadesEarly(rules),
       // The renderer draws no background here, so its dimming is never used.
       backgroundDim: 0,
       cursorSize: look.cursorSize,
