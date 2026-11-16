@@ -141,3 +141,58 @@ describe('a click in a frame that comes back in time', () => {
     expect(ofType(events, 'judgement')[0]).toMatchObject({ hitOffset: 2 });
   });
 });
+
+describe('a slider whose points all come due in one gap between frames', () => {
+  // 350 px at 0.28 px/ms: head 1000, ticks 1500 and 2000, tail 2213 (36 ms
+  // before the end), end 2249. The next frame after the head's is at 2300,
+  // so every point is due by then; a frame judges one point of a slider, and
+  // the end waits for the points: ticks at 2300 and 2316, the tail and the
+  // end at 2332. A circle at 2400 stays locked behind the slider until that
+  // frame has judged the end.
+  const map = { hitObjects: ['100,100,1000,2,0,L|450:100,1,350', '300,300,2400,1,0'] };
+
+  it('judges the end after the last point, one frame each, and locks the next object meanwhile', () => {
+    const game = play(map, NEW);
+    frame(game, 1000, 100, 100, ['k1']);
+    frame(game, 1100, 128, 100, ['k1']);
+    const points: string[] = [];
+    let locked = 0;
+    let ended = 0;
+    // k2 goes down on the circle at every other frame, and up in between.
+    for (let time = 2300; time <= 2380; time += 16) {
+      const down = (time - 2300) % 32 === 0;
+      const events = frame(game, time, 300, 300, down ? ['k2'] : []);
+      for (const event of ofType(events, 'sliderPoint')) points.push(`${time} ${event.kind}`);
+      locked += ofType(events, 'shake').length;
+      if (judgements(events).some((event) => event.objectKind === 'slider')) ended = time;
+    }
+    expect(points).toEqual(['2300 tick', '2316 tick', '2332 tail']);
+    expect(ended).toBe(2332);
+    // The clicks at 2300, 2332 and 2364: the first two come before the end is judged
+    // (a frame judges its clicks first); without the wait the one at 2332 would hit.
+    expect(locked).toBe(2);
+    expect(game.objects[1]!.result).not.toBeNull();
+  });
+});
+
+describe('a frame that comes back in time', () => {
+  // 350 px from (100, 100): the ball is at x = 100 + 0.28 (t - 1000).
+  const map = { hitObjects: ['100,100,1000,2,0,L|450:100,1,350'] };
+
+  it('does not drop the tracking of a slider with its earlier cursor', () => {
+    const game = play(map, NEW);
+    frame(game, 1000, 100, 100, ['k1']);
+    frame(game, 1480, 100 + 0.28 * 480, 100, ['k1']);
+    // The cursor of a frame stamped 1400 is far off; it is not tracking evidence.
+    const back = game.applyFrame({
+      time: 1480,
+      recordedTime: 1400,
+      position: { x: 400, y: 380 },
+      keys: ['k1'],
+    });
+    expect(ofType(back, 'sliderTracking')).toEqual([]);
+    const next = frame(game, 1520, 100 + 0.28 * 520, 100, ['k1']);
+    expect(ofType(next, 'sliderTracking')).toEqual([]);
+    expect(game.objects[0]!.tracking).toBe(true);
+  });
+});

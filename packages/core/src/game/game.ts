@@ -524,7 +524,8 @@ export class Game {
   /**
    * A whole frame: the cursor moves, keys no longer held go up, new ones go
    * down (each a click, in order), then sliders and spinners are evaluated
-   * once with the result.
+   * once with the result. `recordedTime`: the frame comes back in time (see
+   * `GameFrame.recordedTime`).
    */
   private frameStep(
     now: number,
@@ -546,6 +547,15 @@ export class Game {
       if (this.judge.ended) return;
     }
     this.player.commitKeys();
+    // A frame that comes back in time: stable plays it at its own stamp, so
+    // its clicks are timed by that, but whatever is due was judged at the
+    // frame before it. Here it takes its clicks and moves the cursor and the
+    // keys; sliders and spinners are evaluated by the next frame that does not
+    // come back. (Evaluating them here would put the ball where it is at the
+    // latest time against the cursor of an earlier one.) The data cannot tell
+    // this from playing sliders at the stamp: no replay of the local sets
+    // differs.
+    if (recordedTime !== undefined) return;
     this.spinners.updateAll(now, this.player.cursor, this.player.anyHeld, events);
     if (this.judge.ended) return;
     this.sliders.evaluateAll(now, events);
