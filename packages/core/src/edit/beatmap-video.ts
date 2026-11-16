@@ -14,8 +14,17 @@ import { clipEnd } from './clips.ts';
 import type { EditTimeline, FailClip, PlayfieldClip } from './edit-timeline.ts';
 import { MIN_CLIP_MS } from './limits.ts';
 
-/** The name of the track the beatmap's video is put on, directly above the background's. */
+/**
+ * What the track the beatmap's video is put on, directly above the background's, is called when it
+ * is made (and the video's element). The track is told by its `role`, not by this name, which the
+ * user may change.
+ */
 export const BEATMAP_VIDEO_TRACK = 'Beatmap video';
+
+/** Whether `track` is the one the beatmap's video goes on. */
+export function isBeatmapVideoTrack(track: Readonly<{ kind: string; role?: string }>): boolean {
+  return track.kind === 'video' && track.role === 'beatmapVideo';
+}
 
 /** Where the video's clip goes and what it plays. */
 export interface BeatmapVideoSpan {

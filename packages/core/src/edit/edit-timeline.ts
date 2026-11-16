@@ -144,6 +144,12 @@ export interface VideoTrack extends TrackBase {
    * to 99 except 0. Audio tracks have none.
    */
   priority: number | null;
+  /**
+   * What the track is for when it is not an ordinary one: `beatmapVideo` marks the track the
+   * beatmap's video is put on (see `placeMedia`), whatever the user renamed it to. Absent for the
+   * others.
+   */
+  role?: 'beatmapVideo';
   /** Sorted by start, not overlapping (touching is fine); gaps are transparent. */
   clips: VideoClip[];
   /** The transitions on this track's clips, sorted by where they are (see `VideoTransition`). */

@@ -322,6 +322,10 @@ describe('checkEditTimeline', () => {
       expect(problem((v) => (v.video[1].priority = priority))).toMatch(/video\[1\]\.priority/);
     }
     expect(problem((v) => (v.video[1].priority = 99))).toBe(null);
+    // The role of the beatmap video's track: that one value, on a video track only.
+    expect(problem((v) => (v.video[1].role = 'beatmapVideo'))).toBe(null);
+    expect(problem((v) => (v.video[1].role = 'other'))).toMatch(/video\[1\]\.role/);
+    expect(problem((v) => (v.audio[0].role = 'beatmapVideo'))).toMatch(/audio\[0\]/);
     // Audio tracks and groups have none.
     expect(problem((v) => (v.audio[0].priority = 1))).toMatch(
       /audio\[0\] must be an object with the fields/,
