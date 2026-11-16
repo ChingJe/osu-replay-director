@@ -224,11 +224,6 @@ export class ElementLayers {
     return part instanceof CustomText ? part.lineBoxes() : null;
   }
 
-  /** Forgets what an earlier attempt left behind (the combo pop in flight) in element `id`. */
-  reset(id: string): void {
-    this.parts.get(id)?.part.reset?.();
-  }
-
   destroy(): void {
     for (const { part, front, under } of this.parts.values()) {
       part.destroy();

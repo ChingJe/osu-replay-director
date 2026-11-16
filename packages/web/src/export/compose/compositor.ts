@@ -100,9 +100,6 @@ export class Compositor {
   private solidColour: string | null = null;
   private readonly effects = new Map<string, FailureEffect>();
   private readonly failClips = new Map<string, FailClip>();
-  /** The elements drawn in the frame being drawn and in the one before. */
-  private elementsNow = new Set<string>();
-  private elementsBefore = new Set<string>();
   /** The playbacks the plan being composed reads, by session. */
   private shotsOfSession = new Map<string, Shot>();
   private disposed = false;
@@ -151,20 +148,16 @@ export class Compositor {
   /** Starts a frame (all its subframes). */
   beginFrame(): void {
     this.pool.beginFrame();
-    this.elementsNow = new Set();
   }
 
   /** Ends the frame: what it did not use starts fresh next time. */
   endFrame(): void {
     this.pool.endFrame();
-    this.elementsBefore = this.elementsNow;
   }
 
   /** Forgets that any frame was drawn: everything starts fresh. */
   restart(): void {
     this.pool.restart();
-    this.elementsBefore = new Set();
-    this.elementsNow = new Set();
   }
 
   /**
@@ -569,10 +562,6 @@ export class Compositor {
       return;
     }
     if (!elements.has(elementId)) return;
-    if (!this.elementsNow.has(elementId)) {
-      this.elementsNow.add(elementId);
-      if (!this.elementsBefore.has(elementId)) elements.reset(elementId);
-    }
     const box = elements.box(elementId, rect);
     const shown = elements.show(elementId, rect, data.state, data.beatmapTime, layer.clock, dry);
     // An element at no opacity (the first frame of a dissolve in) still counts as there, so that

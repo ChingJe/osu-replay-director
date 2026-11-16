@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Container, Graphics, Sprite, Texture } from 'pixi.js';
+import { Container, Sprite, Texture } from 'pixi.js';
 import { createGame, createRules, defaultSkinIni, fileIndexKey } from '@ord/core';
 import type { GameEvent, Slider } from '@ord/core';
 import { createObjectLayers, createRenderContext } from '../src/render/context.ts';
@@ -69,65 +69,50 @@ function missedSlider() {
   return { state, tail };
 }
 
-/** The default circles on show with the tint of a missed tail. */
-const greyCircles = (layer: Container) =>
-  (visible(layer, Graphics) as Graphics[]).filter((circle) => circle.tint === 0x808080);
-
-const visible = (layer: Container, type: typeof Graphics | typeof Sprite) =>
-  layer.children.filter((child) => child instanceof type && child.visible);
+const visible = (layer: Container) => layer.children.filter((child) => child.visible);
 
 describe('the marks of missed slider points in the slider view', () => {
-  it('draws the default mark of a missed tail, grey and gone later', () => {
-    const { layers, view } = setUp(skinWith(2.5, []));
+  it('draws the skin image of a missed tail at its point, gone later', () => {
+    const { layers, view } = setUp(skinWith(2.5, ['sliderendmiss', 'slidertickmiss']));
     const { state, tail } = missedSlider();
     view.update(tail.time + 50, state, Number.NEGATIVE_INFINITY);
-    const circles = visible(layers.missMarks, Graphics) as Graphics[];
-    const grey = circles.filter((circle) => circle.tint === 0x808080);
-    expect(grey).toHaveLength(1);
+    const shown = visible(layers.missMarks) as Sprite[];
+    expect(shown.length).toBeGreaterThanOrEqual(1);
     const point = slider.events[tail.eventIndex]!.stackedPosition;
-    expect([grey[0]!.x, grey[0]!.y]).toEqual([point.x, point.y]);
-    expect(visible(layers.missMarks, Sprite)).toHaveLength(0);
+    expect(shown.some((mark) => mark.x === point.x && mark.y === point.y)).toBe(true);
     view.update(tail.time + 2000, state, Number.NEGATIVE_INFINITY);
-    expect(visible(layers.missMarks, Graphics)).toHaveLength(0);
+    expect(visible(layers.missMarks)).toHaveLength(0);
   });
 
-  it('draws the skin image when the skin has sliderendmiss', () => {
-    const { layers, view } = setUp(skinWith(2.5, ['sliderendmiss']));
-    const { state, tail } = missedSlider();
-    view.update(tail.time + 50, state, Number.NEGATIVE_INFINITY);
-    expect(visible(layers.missMarks, Sprite)).toHaveLength(1);
-    expect(greyCircles(layers.missMarks)).toHaveLength(0);
-  });
-
-  it('draws the skin image of a missed repeat from slidertickmiss, the tail still by default', () => {
+  it('takes sliderendmiss for a tail and slidertickmiss for a repeat', () => {
     const { layers, view } = setUp(skinWith(2.5, ['slidertickmiss']));
     const { state, tail } = missedSlider();
     const repeat = state.sliderMisses!.find((mark) => mark.kind === 'largeTickMiss')!;
     view.update(repeat.time + 50, state, Number.NEGATIVE_INFINITY);
-    expect(visible(layers.missMarks, Sprite)).toHaveLength(1);
-    view.update(tail.time + 50, state, Number.NEGATIVE_INFINITY);
-    expect(greyCircles(layers.missMarks)).toHaveLength(1);
+    expect(visible(layers.missMarks)).toHaveLength(1);
+    // No skin has the tail's image, and nothing else is drawn in its place.
+    view.update(tail.time + 700, state, Number.NEGATIVE_INFINITY);
+    expect(visible(layers.missMarks)).toHaveLength(0);
   });
 
   it('draws nothing for a version 1 skin that has sliderpoint10 but no sliderendmiss', () => {
     const { layers, view } = setUp(skinWith(1, ['sliderpoint10']));
     const { state, tail } = missedSlider();
     view.update(tail.time + 50, state, Number.NEGATIVE_INFINITY);
-    expect(visible(layers.missMarks, Sprite)).toHaveLength(0);
-    expect(greyCircles(layers.missMarks)).toHaveLength(0);
+    expect(visible(layers.missMarks)).toHaveLength(0);
   });
 
   it('puts the latest mark in front', () => {
-    const { layers, view } = setUp(skinWith(2.5, []));
+    const { layers, view } = setUp(skinWith(2.5, ['sliderendmiss', 'slidertickmiss']));
     const { state } = missedSlider();
     const marks = [...state.sliderMisses!].sort((a, b) => a.time - b.time);
     const last = marks.at(-1)!;
     const earlier = marks.at(-2)!;
     // Both are on screen when they come within a mark's life of each other.
     view.update(Math.max(last.time, earlier.time) + 20, state, Number.NEGATIVE_INFINITY);
-    const shown = visible(layers.missMarks, Graphics) as Graphics[];
+    const shown = visible(layers.missMarks) as Sprite[];
     expect(shown.length).toBeGreaterThan(1);
-    expect(new Set(shown.map((circle) => circle.zIndex)).size).toBe(shown.length);
+    expect(new Set(shown.map((mark) => mark.zIndex)).size).toBe(shown.length);
     expect(layers.missMarks.sortableChildren).toBe(true);
     const front = shown.reduce((a, b) => (a.zIndex > b.zIndex ? a : b));
     expect(front.zIndex).toBe(-Math.min(...shown.map((s) => -s.zIndex)));

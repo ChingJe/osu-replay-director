@@ -204,7 +204,7 @@ export class SongProgressPie implements HudElement {
   }
 
   update(state: Readonly<HudState>): void {
-    const score = shownScore(state.score);
+    const score = shownScore(state);
     if (score !== this.placedFor) this.place(score);
     this.draw(state.songProgress);
   }

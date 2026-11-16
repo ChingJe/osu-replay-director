@@ -176,7 +176,6 @@ interface Rig {
   stages: { rect: unknown; target: unknown; shot: number }[];
   stage: { y: number; alpha: number; filters: unknown };
   play: { y: number; alpha: number };
-  resets: string[];
   game: { contextLost: boolean };
   shown: string[];
   /** How many shots a dry frame went through without drawing. */
@@ -188,7 +187,6 @@ function rig(extra: Partial<CompositorInput> = {}, known: string[] = []): Rig {
   const stages: Rig['stages'] = [];
   const stage = { y: 5, alpha: 0.8, filters: null as unknown };
   const playLook = { y: 0, alpha: 1 };
-  const resets: string[] = [];
   const shown: string[] = [];
   const tracked: number[] = [];
   const game = {
@@ -216,7 +214,6 @@ function rig(extra: Partial<CompositorInput> = {}, known: string[] = []): Rig {
       shown.push(id);
       return parts(id);
     },
-    reset: (id: string) => resets.push(id),
   };
   const input = {
     game,
@@ -240,7 +237,7 @@ function rig(extra: Partial<CompositorInput> = {}, known: string[] = []): Rig {
     ...extra,
   } as unknown as CompositorInput;
   const compositor = new Compositor(input);
-  return { compositor, stages, stage, play: playLook, resets, game, shown, tracked };
+  return { compositor, stages, stage, play: playLook, game, shown, tracked };
 }
 
 /** Composes `plans` as consecutive frames (`dry` the first ones given as such). */
@@ -597,51 +594,19 @@ describe('the elements', () => {
     ]);
   });
 
-  it('starts an element fresh only when it was not in the previous frame', () => {
-    const rigged = rig({}, ['hud']);
-    frame(rigged, planOf(element('hud')));
-    frame(rigged, planOf(element('hud')));
-    expect(rigged.resets).toEqual(['hud']);
-    // Out of a frame, then back in.
-    frame(rigged, planOf());
-    frame(rigged, planOf(element('hud')));
-    expect(rigged.resets).toEqual(['hud', 'hud']);
-  });
-
-  it('goes on with an element across a frame that reads the play and one that reads the result', () => {
-    const rigged = rig({}, ['hud']);
-    const live = element('hud', {
-      data: { kind: 'live', play: 0 },
-    });
-    frame(rigged, planOf(play(), live));
-    frame(rigged, planOf(element('hud')));
-    expect(rigged.resets).toEqual(['hud']);
-  });
-
-  it('starts every element fresh after a restart', () => {
-    const rigged = rig({}, ['hud']);
-    frame(rigged, planOf(element('hud')));
-    rigged.compositor.restart();
-    frame(rigged, planOf(element('hud')));
-    expect(rigged.resets).toEqual(['hud', 'hud']);
-  });
-
-  it('counts an element at no opacity as there, so that the next frame does not start it afresh', () => {
+  it('draws nothing for an element at no opacity, and draws it once it has some', () => {
     const rigged = rig({}, ['hud']);
     frame(rigged, planOf(element('hud', { placement: placement({ opacity: 0 }) })));
     expect(callsOf('drawMapped')).toEqual([]);
-    expect(rigged.resets).toEqual(['hud']);
     frame(rigged, planOf(element('hud', { placement: placement({ opacity: 0.2 }) })));
-    expect(rigged.resets).toEqual(['hud']);
     expect(callsOf('drawMapped')).toHaveLength(1);
   });
 
-  it('goes through an element in a dry frame without drawing it, and counts it as there', () => {
+  it('goes through an element in a dry frame without drawing it', () => {
     const rigged = rig({}, ['hud']);
     frame(rigged, planOf(element('hud')), true);
     expect(hoisted.calls).toEqual([]);
     frame(rigged, planOf(element('hud')));
-    expect(rigged.resets).toEqual(['hud']);
     expect(callsOf('drawMapped')).toHaveLength(1);
   });
 

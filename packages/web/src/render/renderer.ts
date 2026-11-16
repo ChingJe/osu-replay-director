@@ -705,12 +705,11 @@ export class GameRenderer {
 
   /**
    * Forgets everything accumulated from earlier frames: the shakes seen so
-   * far, the HUD's combo animation and the cursor trail. Call when the play starts over, so
-   * that nothing of the previous attempt is replayed.
+   * far and the cursor trail. Call when the play starts over, so that nothing of the previous
+   * attempt is replayed.
    */
   reset(): void {
     this.shots.resetAll();
-    this.hud.reset();
   }
 
   /**

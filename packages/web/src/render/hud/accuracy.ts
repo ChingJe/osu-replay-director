@@ -54,7 +54,7 @@ export class AccuracyCounter implements HudElement {
   }
 
   update(state: Readonly<HudState>): void {
-    const score = shownScore(state.score);
+    const score = shownScore(state);
     if (score !== this.placedFor) this.place(score);
     const text = formatSkinAccuracy(state.accuracy, state.client);
     if (text === this.shown) return;

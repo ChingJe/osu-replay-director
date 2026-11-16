@@ -27,6 +27,7 @@ import type {
   WidgetSources,
 } from '@ord/core';
 import type { Placement } from '@ord/core/edit';
+import type { ComboView } from './anim/combo-view.ts';
 import type { Filter } from 'pixi.js';
 import type { SkinResolver } from '../skin/types.ts';
 import type { MissMarkKind } from './anim/slider-miss-mark.ts';
@@ -142,6 +143,12 @@ export interface HudState {
    * which works it out from the beatmap time (see `elementTime`).
    */
   videoTime?: number;
+  /**
+   * What the skin's score and combo counters show, rolled over the play (`scoreRollAt`,
+   * `comboViewAt`). Absent when there is no history to roll over (a result screen): they then show
+   * `score` and `combo` as they are.
+   */
+  counters?: CounterViews;
   /** 0-1; shown as a percentage with two decimals. */
   accuracy: number;
   /**
@@ -180,6 +187,13 @@ export interface HudState {
    * the leaderboard's order). Absent or null as `widgets`.
    */
   widgetSources?: Readonly<WidgetSources> | null;
+}
+
+/** The skin's counters at a time, as the legacy skin animates them. */
+export interface CounterViews {
+  /** The score the counter has rolled to. */
+  score: number;
+  combo: ComboView;
 }
 
 /** The presses of the two keys over the whole play (`recordKeys`). */

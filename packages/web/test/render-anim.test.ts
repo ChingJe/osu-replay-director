@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { HitObject } from '@ord/core';
 import type { PointJudgement } from '../src/render/types.ts';
-import { formatScore, formatSkinAccuracy } from '../src/render/font-layout.ts';
+import { formatScore, formatSkinAccuracy, scoreDigits } from '../src/render/font-layout.ts';
 import {
   VIEW_LEAD_TIME,
   aliveRange,
@@ -676,10 +676,15 @@ describe('beatmap lifetimes', () => {
 
 describe('HUD text', () => {
   it('formats the score with eight digits and the accuracy with two decimals', () => {
-    expect(formatScore(0)).toBe('00000000');
-    expect(formatScore(1234.6)).toBe('00001235');
-    expect(formatScore(123456789)).toBe('123456789');
-    expect(formatScore(-5)).toBe('00000000');
+    expect(formatScore(0, 8)).toBe('00000000');
+    expect(formatScore(1234.6, 8)).toBe('00001235');
+    expect(formatScore(123456789, 8)).toBe('123456789');
+    expect(formatScore(-5, 8)).toBe('00000000');
+    // Stable pads to eight digits, lazer's standardised score to six.
+    expect(scoreDigits('stable')).toBe(8);
+    expect(scoreDigits('lazer')).toBe(6);
+    expect(formatScore(239298, scoreDigits('lazer'))).toBe('239298');
+    expect(formatScore(42, scoreDigits('lazer'))).toBe('000042');
     expect(formatSkinAccuracy(1, 'stable')).toBe('100.00%');
     expect(formatSkinAccuracy(0.98765, 'stable')).toBe('98.77%');
     expect(formatSkinAccuracy(0.98765, 'lazer')).toBe('98.76%');

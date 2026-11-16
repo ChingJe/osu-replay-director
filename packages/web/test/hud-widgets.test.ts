@@ -15,7 +15,7 @@ import {
   toFrameRect,
 } from '@ord/core';
 import type { KeyRecord, PlayRecord } from '@ord/core';
-import { applyHudRecords } from '../src/playback/hud-records.ts';
+import { applyHudRecords, createHudRecords } from '../src/playback/hud-records.ts';
 import { Hud } from '../src/render/hud/hud.ts';
 import { HUD_STYLE_IDS } from '../src/render/hud/hud-styles.ts';
 import {
@@ -288,6 +288,8 @@ describe('the values handed to the widgets', () => {
       { time: 1000, counts: { count300: 1, count100: 0, count50: 0, countMiss: 0 } },
       { time: 2000, counts: { count300: 1, count100: 1, count50: 0, countMiss: 0 } },
     ],
+    scores: [],
+    combos: [],
     clockRate,
     client: 'stable',
     endTime: 2000,
@@ -295,7 +297,7 @@ describe('the values handed to the widgets', () => {
 
   it('fades the marks over 8 seconds of real time', () => {
     const hud = { ...STATE };
-    applyHudRecords({ play: play(1), keys }, 6000, hud);
+    applyHudRecords(createHudRecords(play(1), keys), 6000, hud);
     expect(hud.hitError).toEqual({
       unstableRate: 250,
       marks: [
@@ -306,7 +308,7 @@ describe('the values handed to the widgets', () => {
     expect(hud.judgements).toEqual({ count300: 1, count100: 1, count50: 0, countMiss: 0 });
     expect(hud.keys).toEqual({ labels: ['M1', 'M2'], down: [false, false], counts: [0, 0] });
     // At 1.5 times the speed, 12 seconds of beatmap time.
-    applyHudRecords({ play: play(1.5), keys }, 10_000, hud);
+    applyHudRecords(createHudRecords(play(1.5), keys), 10_000, hud);
     expect(hud.hitError.marks.map((mark) => mark.fade)).toEqual([8000 / 12_000, 9000 / 12_000]);
   });
 });

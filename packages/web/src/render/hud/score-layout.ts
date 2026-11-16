@@ -8,7 +8,8 @@
  * THIRD_PARTY_NOTICES.md).
  */
 
-import { formatScore } from '../font-layout.ts';
+import { SCORE_DIGITS, formatScore } from '../font-layout.ts';
+import type { HudState } from '../types.ts';
 import type { GlyphMap } from '../skin-textures.ts';
 import { textHeight } from '../sprite-text.ts';
 
@@ -32,10 +33,13 @@ const ACCURACY_MARGIN_Y = 9 * ACCURACY_SCALE;
  * height depends on the font and on the digits it shows.
  */
 export function accuracyTop(scoreFont: GlyphMap, score: number): number {
-  return textHeight(scoreFont, formatScore(score)) * SCORE_SCALE + ACCURACY_MARGIN_Y;
+  return textHeight(scoreFont, formatScore(score, SCORE_DIGITS)) * SCORE_SCALE + ACCURACY_MARGIN_Y;
 }
 
-/** The score as the HUD shows it: a whole number, never negative. */
-export function shownScore(score: number): number {
-  return Math.max(0, Math.round(score));
+/**
+ * The score as the skin's counter shows it: a whole number, never negative, and where the playback
+ * keeps the roll-up of the play, the number it has rolled to.
+ */
+export function shownScore(state: Pick<HudState, 'score' | 'counters'>): number {
+  return Math.max(0, Math.round(state.counters?.score ?? state.score));
 }

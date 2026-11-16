@@ -473,11 +473,6 @@ export class Hud {
     for (const { element, part } of this.parts) if (element.id === id) part.setVisible(visible);
   }
 
-  /** Forgets what happened in an earlier attempt (the combo pop in flight). */
-  reset(): void {
-    for (const { part } of this.parts) part.reset?.();
-  }
-
   destroy(): void {
     for (const { part } of this.parts) part.destroy();
     this.container.destroy({ children: true });

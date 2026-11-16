@@ -47,7 +47,7 @@ import type { GameRenderer } from '../render/renderer.ts';
 import type { HudState, RenderFrame, RenderNotification } from '../render/types.ts';
 import { countdownAt } from './countdown.ts';
 import { flashlightAt, flashlightTimeline } from './flashlight.ts';
-import { applyHudRecords } from './hud-records.ts';
+import { applyHudRecords, createHudRecords } from './hud-records.ts';
 import type { HudRecords } from './hud-records.ts';
 import type { FlashlightTimeline } from './flashlight.ts';
 import { PlayStates } from './play-states.ts';
@@ -212,7 +212,7 @@ export class PlaybackSession {
     this.playEvents = events;
     this.playResult = recordingGame;
     this.sounds = soundTimeline(events, this.beatmap);
-    this.records = { play: record, keys: recordKeys(options.keyFrames, this.beatmap, record) };
+    this.records = createHudRecords(record, recordKeys(options.keyFrames, this.beatmap, record));
     this.engine = options.createGame();
     this.flashlight = hasMod(this.engine.mods, 'FL')
       ? flashlightTimeline(this.beatmap, options.frames, events, {

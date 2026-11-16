@@ -53,7 +53,16 @@ export function layoutGlyphs(
   return Math.max(0, x);
 }
 
-const SCORE_DIGITS = 8;
+/** The digits of a score in stable's counter, and what the layout is measured with. */
+export const SCORE_DIGITS = 8;
+
+/**
+ * How many digits the skin's score counter pads a score to: stable always writes eight, lazer's
+ * standardised score six (`GameplayScoreCounter` sets `RequiredDisplayDigits` by scoring mode).
+ */
+export function scoreDigits(client: RulesClient): number {
+  return client === 'lazer' ? 6 : SCORE_DIGITS;
+}
 
 /**
  * Formats the accuracy of the skin's counter: two decimals and a percent sign, written as the
@@ -63,7 +72,7 @@ export function formatSkinAccuracy(accuracy: number, client: RulesClient): strin
   return `${formatAccuracy(accuracy, client)}%`;
 }
 
-/** Formats the score zero-padded to eight digits. */
-export function formatScore(score: number): string {
-  return String(Math.max(0, Math.round(score))).padStart(SCORE_DIGITS, '0');
+/** Formats the score zero-padded to `digits` digits. */
+export function formatScore(score: number, digits: number): string {
+  return String(Math.max(0, Math.round(score))).padStart(digits, '0');
 }

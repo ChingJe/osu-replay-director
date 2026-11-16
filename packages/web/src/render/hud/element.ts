@@ -60,8 +60,6 @@ export interface HudElement {
   /** Shows the state at beatmap time `time`. */
   update(state: Readonly<HudState>, time: number): void;
   setVisible(visible: boolean): void;
-  /** Forgets what an earlier attempt left behind (an animation in flight). */
-  reset?(): void;
   destroy(): void;
 }
 

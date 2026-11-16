@@ -1,6 +1,7 @@
 import { Container, Texture } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import { BUILTIN_ELEMENTS, defaultSkinIni } from '@ord/core';
+import type { ComboView } from '../src/render/anim/combo-view.ts';
 import type { RenderContext } from '../src/render/context.ts';
 import { AccuracyCounter } from '../src/render/hud/accuracy.ts';
 import { ComboCounter } from '../src/render/hud/combo.ts';
@@ -165,18 +166,47 @@ describe('the HUD', () => {
     ]);
   });
 
-  it('keeps the combo pop going while the combo is hidden', () => {
-    const combo = new ComboCounter(skin);
-    combo.layout(frame);
-    combo.update(state, 1000);
-    combo.setVisible(false);
-    // Just after the combo grew, while its pop would show.
-    combo.update({ ...state, combo: 13 }, 1016);
-    expect(combo.display.visible).toBe(false);
-    combo.setVisible(true);
-    combo.update({ ...state, combo: 13 }, 1032);
-    const [pop] = combo.display.children;
-    expect(pop!.visible).toBe(true);
+  describe('the combo counter', () => {
+    /** The pop-out copy and the number, in the order the counter draws them. */
+    function copies(combo: ComboCounter): { pop: Container; number: Container } {
+      const [pop, number] = combo.display.children as [Container, Container];
+      return { pop, number };
+    }
+    const counters = (view: Partial<ComboView>): HudState => ({
+      ...state,
+      counters: { score: 0, combo: { shown: 12, alpha: 1, bump: 1, pop: null, ...view } },
+    });
+
+    it('draws the number the view shows and its copy only while the view has one', () => {
+      const combo = new ComboCounter(skin);
+      combo.layout(frame);
+      combo.update(counters({}));
+      expect(copies(combo).pop.visible).toBe(false);
+      expect(copies(combo).number.alpha).toBe(1);
+      combo.update(counters({ shown: 11, pop: { value: 12, alpha: 0.6, scale: 1.56 } }));
+      const { pop, number } = copies(combo);
+      expect(pop.visible).toBe(true);
+      expect(pop.alpha).toBeCloseTo(0.6, 9);
+      expect(pop.scale.x).toBeCloseTo(1.28 * 1.56, 9);
+      expect(number.scale.x).toBeCloseTo(1.28, 9);
+    });
+
+    it('scales the copy about a point 3 pixels in from the number’s, as lazer does', () => {
+      const combo = new ComboCounter(skin);
+      combo.layout(frame);
+      combo.update(counters({ pop: { value: 12, alpha: 0.6, scale: 1 } }));
+      const { pop, number } = copies(combo);
+      expect(pop.pivot.x - number.pivot.x).toBe(3);
+      expect(pop.pivot.y).toBeCloseTo(number.pivot.y, 9);
+    });
+
+    it('draws the plain combo with no history', () => {
+      const combo = new ComboCounter(skin);
+      combo.layout(frame);
+      combo.update({ ...state, combo: 13 });
+      expect(copies(combo).pop.visible).toBe(false);
+      expect(copies(combo).number.alpha).toBe(1);
+    });
   });
 
   it('puts the accuracy and the pie below the score, by the height of its digits', () => {

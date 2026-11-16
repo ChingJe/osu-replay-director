@@ -1,7 +1,7 @@
 /** The score counter, in the top right corner of the frame. */
 
 import { Container } from 'pixi.js';
-import { formatScore } from '../font-layout.ts';
+import { SCORE_DIGITS, formatScore, scoreDigits } from '../font-layout.ts';
 import { SpriteText, spriteTextSize } from '../sprite-text.ts';
 import type { SpriteTextOptions } from '../sprite-text.ts';
 import type { Layout } from '../layout.ts';
@@ -15,7 +15,7 @@ export class ScoreCounter implements HudElement {
   private readonly text: SpriteText;
   /** The size of a score of eight digits, in skin pixels. */
   private readonly size: { readonly width: number; readonly height: number };
-  private shown = -1;
+  private shown = '';
 
   constructor({ textures, ini }: HudSkin) {
     const options: SpriteTextOptions = {
@@ -26,7 +26,7 @@ export class ScoreCounter implements HudElement {
       fixedWidthDigits: true,
     };
     this.text = new SpriteText(options);
-    const size = spriteTextSize(options, formatScore(0));
+    const size = spriteTextSize(options, formatScore(0, SCORE_DIGITS));
     this.size = { width: size.width * SCORE_SCALE, height: size.height * SCORE_SCALE };
     this.text.container.scale.set(SCORE_SCALE);
     this.display.addChild(this.text.container);
@@ -44,10 +44,10 @@ export class ScoreCounter implements HudElement {
   }
 
   update(state: Readonly<HudState>): void {
-    const score = shownScore(state.score);
-    if (score === this.shown) return;
-    this.shown = score;
-    this.text.setText(formatScore(score));
+    const text = formatScore(shownScore(state), scoreDigits(state.client));
+    if (text === this.shown) return;
+    this.shown = text;
+    this.text.setText(text);
   }
 
   setVisible(visible: boolean): void {

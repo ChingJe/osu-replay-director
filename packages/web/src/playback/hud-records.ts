@@ -7,19 +7,37 @@
 import { countsAt, keyStateAt, recentHits, unstableRate } from '@ord/core';
 import type { KeyRecord, PlayRecord } from '@ord/core';
 import { MAX_HIT_ERROR_MARKS } from '../render/hud/hit-error-scale.ts';
+import { buildComboTrack, comboViewAt, createComboView } from '../render/anim/combo-view.ts';
+import type { ComboTrack } from '../render/anim/combo-view.ts';
+import { buildScoreRoll, scoreRollAt } from '../render/anim/rolling-counter.ts';
+import type { ScoreRoll } from '../render/anim/rolling-counter.ts';
 import { HIT_ERROR_FADE_MS } from '../render/hud/widget-hit-error.ts';
 import type { HitErrorMark, HudState } from '../render/types.ts';
 
 export interface HudRecords {
   readonly play: PlayRecord;
   readonly keys: KeyRecord;
+  /** How the skin's score counter rolls over the play. */
+  readonly scoreRoll: ScoreRoll;
+  /** What the skin's combo counter shows over the play. */
+  readonly comboTrack: ComboTrack;
+}
+
+/** The records of a play and the keys' record. */
+export function createHudRecords(play: PlayRecord, keys: KeyRecord): HudRecords {
+  return {
+    play,
+    keys,
+    scoreRoll: buildScoreRoll(play.scores),
+    comboTrack: buildComboTrack(play.combos),
+  };
 }
 
 /** Sets the widgets' part of `hud` to the values at beatmap time `time`. */
 export function applyHudRecords(
   records: HudRecords,
   time: number,
-  hud: Pick<HudState, 'keys' | 'hitError' | 'judgements'>,
+  hud: Pick<HudState, 'keys' | 'hitError' | 'judgements' | 'counters'>,
 ): void {
   const { play } = records;
   // The marks fade in real time, whatever the speed of the mods.
@@ -33,4 +51,7 @@ export function applyHudRecords(
   hud.judgements = countsAt(play, time);
   const keys = keyStateAt(records.keys, time);
   hud.keys = { labels: records.keys.labels, down: keys.down, counts: keys.counts };
+  const counters = (hud.counters ??= { score: 0, combo: createComboView() });
+  counters.score = scoreRollAt(records.scoreRoll, time);
+  comboViewAt(records.comboTrack, time, counters.combo);
 }
