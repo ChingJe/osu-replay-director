@@ -58,6 +58,8 @@ const ANIMATION_NAMES = [
   'hit50',
   'hit100',
   'hit300',
+  'sliderendmiss',
+  'slidertickmiss',
   'scorebar-colour',
   'play-skip',
 ] as const;

@@ -261,7 +261,9 @@ export class GameRenderer {
     sliderBalls.sortableChildren = true;
     const approachCircles = new Container();
     approachCircles.sortableChildren = true;
-    this.playfield.addChild(followPoints, judgements, objectLayer, sliderBalls, approachCircles);
+    const missMarks = new Container();
+    this.playfield.addChild(followPoints, judgements, objectLayer, sliderBalls);
+    this.playfield.addChild(missMarks, approachCircles);
     this.spinnerLayer.sortableChildren = true;
 
     this.stage.addChild(this.playfield, this.spinnerLayer);
@@ -275,6 +277,7 @@ export class GameRenderer {
         followPoints,
         objects: objectLayer,
         sliderBalls,
+        missMarks,
         approachCircles,
         spinners: this.spinnerLayer,
         judgements,

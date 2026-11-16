@@ -47,7 +47,7 @@ export function loopSpans(
   let lastEnd = Number.NEGATIVE_INFINITY;
   for (const object of beatmap.hitObjects) lastEnd = Math.max(lastEnd, object.endTime);
 
-  const states = new PlayStates(beatmap);
+  const states = new PlayStates(beatmap, game.rules.client);
   const spans: LoopSpan[] = [];
   let slide: { start: number; info: HitSoundInfo } | null = null;
   let spin: { start: number; rates: { time: number; rate: number }[] } | null = null;

@@ -9,7 +9,7 @@ const slider = beatmap.hitObjects[1] as Slider;
 
 describe('play states from engine events', () => {
   it('starts blank', () => {
-    const states = new PlayStates(beatmap);
+    const states = new PlayStates(beatmap, 'stable');
     expect(states.objects).toHaveLength(3);
     for (const state of states.objects) {
       expect(state.result).toBeNull();
@@ -22,7 +22,7 @@ describe('play states from engine events', () => {
 
   it('follows a perfect play step by step and ends equal to the engine state', () => {
     const game = createGame(beatmap);
-    const states = new PlayStates(beatmap);
+    const states = new PlayStates(beatmap, 'stable');
     let sawSliding = false;
     let sawSpinning = false;
     const feed = (events: GameEvent[]): void => {
@@ -77,7 +77,7 @@ describe('play states from engine events', () => {
 
   it('records misses: results, missed slider points, and the head time', () => {
     const game = createGame(beatmap, { mods: [{ acronym: 'NF' }] });
-    const states = new PlayStates(beatmap);
+    const states = new PlayStates(beatmap, 'stable');
     // No frame at all: everything happens at its own time.
     for (const event of game.endInput(20000)) states.apply(event);
 
@@ -111,7 +111,7 @@ describe('play states from engine events', () => {
   });
 
   it('ignores events for objects that do not exist', () => {
-    const states = new PlayStates(beatmap);
+    const states = new PlayStates(beatmap, 'stable');
     states.apply({
       type: 'judgement',
       time: 0,
@@ -133,7 +133,7 @@ describe('a spinner that requires no spins', () => {
 
   it('counts as cleared from its start, although the engine never reports it', () => {
     const game = createGame(short);
-    const states = new PlayStates(short);
+    const states = new PlayStates(short, 'stable');
     const before = game.objects[0]!;
     expect(before.kind === 'spinner' && before.requiredSpins).toBe(0);
     expect(before.kind === 'spinner' && before.cleared).toBe(true);
@@ -155,7 +155,7 @@ describe('a spinner that requires no spins', () => {
 
   it('keeps the time of the event for a spinner that has to be spun', () => {
     const game = createGame(beatmap);
-    const states = new PlayStates(beatmap);
+    const states = new PlayStates(beatmap, 'stable');
     let clearedEvent: number | null = null;
     for (const input of generateAutoInputs(beatmap)) {
       for (const event of game.applyInput(input)) {

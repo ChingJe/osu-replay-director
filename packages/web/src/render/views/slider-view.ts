@@ -33,6 +33,7 @@ import { rgbToTint } from '../context.ts';
 import type { ObjectPlayState, PointJudgement } from '../types.ts';
 import { CirclePiece } from './circle-piece.ts';
 import { JudgementSprite } from './judgement-sprite.ts';
+import { SliderMissMarks } from './slider-miss-marks.ts';
 import type { ObjectView } from './object-view.ts';
 
 const pieceState = createCirclePieceState();
@@ -77,6 +78,7 @@ export class SliderView implements ObjectView<Slider> {
   private readonly head: CirclePiece;
   private readonly approach: Sprite;
   private readonly judgement: JudgementSprite;
+  private readonly missMarks: SliderMissMarks;
   /**
    * Pool of span-end sprites, grown on demand up to `MAX_END_SLOTS`. Every
    * frame the visible span ends take the first `endsShown` slots in order.
@@ -114,6 +116,7 @@ export class SliderView implements ObjectView<Slider> {
     this.ball = centredSprite(null);
     this.ballContainer.addChild(this.followCircle, this.ball);
     this.judgement = new JudgementSprite(context);
+    this.missMarks = new SliderMissMarks(context);
   }
 
   attach(slider: Slider): void {
@@ -185,6 +188,7 @@ export class SliderView implements ObjectView<Slider> {
     context.layers.sliderBalls.addChild(this.ballContainer);
     context.layers.approachCircles.addChild(this.approach);
     this.judgement.attach();
+    this.missMarks.attach();
   }
 
   private createBody(): void {
@@ -255,6 +259,7 @@ export class SliderView implements ObjectView<Slider> {
 
     const end = slider.stackedEndPosition;
     this.judgement.update(time, state, end.x, end.y, slider.index);
+    this.missMarks.update(time, slider, state.sliderMisses);
   }
 
   private updateTicks(
@@ -421,6 +426,7 @@ export class SliderView implements ObjectView<Slider> {
     this.approach.removeFromParent();
     this.approach.visible = false;
     this.judgement.detach();
+    this.missMarks.detach();
   }
 
   destroy(): void {
@@ -430,5 +436,6 @@ export class SliderView implements ObjectView<Slider> {
     this.ballContainer.destroy({ children: true });
     this.approach.destroy();
     this.judgement.destroy();
+    this.missMarks.destroy();
   }
 }

@@ -5,7 +5,8 @@
  * No DOM, no audio.
  */
 
-import type { GameEvent, ObjectState, ProcessedBeatmap } from '@ord/core';
+import type { GameEvent, ObjectState, ProcessedBeatmap, RulesClient } from '@ord/core';
+import { missMarkKind } from '../render/anim/slider-miss-mark.ts';
 import { createObjectPlayStates } from '../render/types.ts';
 import type { ObjectPlayState } from '../render/types.ts';
 
@@ -13,12 +14,15 @@ export class PlayStates {
   /** One state per hit object, indexed like `beatmap.hitObjects`; handed to the renderer as is. */
   readonly objects: ObjectPlayState[];
   private readonly beatmap: ProcessedBeatmap;
+  /** Only lazer's rules show a mark for a missed tail, tick, repeat or head. */
+  private readonly showMissMarks: boolean;
   private readonly spinnerIndexes: number[] = [];
   /** Sliders being tracked right now, in the order tracking began. */
   private readonly tracked: number[] = [];
 
-  constructor(beatmap: ProcessedBeatmap) {
+  constructor(beatmap: ProcessedBeatmap, client: RulesClient) {
     this.beatmap = beatmap;
+    this.showMissMarks = client === 'lazer';
     this.objects = createObjectPlayStates(beatmap);
     beatmap.hitObjects.forEach((object, index) => {
       if (object.kind === 'spinner') this.spinnerIndexes.push(index);
@@ -42,6 +46,15 @@ export class PlayStates {
         state.sliderPoints ??= object.events.map(() => null);
         state.sliderPoints[event.eventIndex] = event.hit;
         if (event.kind === 'head') state.headJudgedTime = event.time;
+        const kind = missMarkKind(event.result);
+        if (this.showMissMarks && kind !== null) {
+          state.sliderMisses ??= [];
+          state.sliderMisses.push({
+            eventIndex: event.eventIndex,
+            kind,
+            time: event.time,
+          });
+        }
         return;
       }
       case 'sliderTracking': {

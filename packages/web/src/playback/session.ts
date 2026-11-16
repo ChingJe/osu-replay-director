@@ -221,7 +221,7 @@ export class PlaybackSession {
       : null;
     this.modsRate = this.engine.clockRate;
     this.modsPitch = musicPitch(this.engine.mods);
-    this.states = new PlayStates(this.beatmap);
+    this.states = new PlayStates(this.beatmap, this.engine.rules.client);
     this.frame = {
       time: 0,
       cursor: null,
@@ -330,7 +330,7 @@ export class PlaybackSession {
     music.pause();
     music.seek(time);
     this.engine = this.options.createGame();
-    this.states = new PlayStates(this.beatmap);
+    this.states = new PlayStates(this.beatmap, this.engine.rules.client);
     this.frame.objects = this.states.objects;
     // From the start of the playback rather than from `time`: the intro's
     // countdown reads the same wherever the playback is moved to.

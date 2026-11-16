@@ -4,7 +4,10 @@ import type { Container, Texture } from 'pixi.js';
 import type { ProcessedBeatmap, Rgb, SkinIni } from '@ord/core';
 import { OBJECT_RADIUS, comboColourOf } from '@ord/core';
 import type { SkinImageSource, SkinResolver } from '../skin/types.ts';
+import type { MissMarkKind } from './anim/slider-miss-mark.ts';
 import type { SkinTextures } from './skin-textures.ts';
+import { resolveMissMarkLook } from './slider-miss-look.ts';
+import type { MissMarkLook } from './slider-miss-look.ts';
 import type { SliderBodyFactory } from './slider-body.ts';
 
 /** Circle sprite and overlay frames of one kind of circle (hit circle, slider start, slider end). */
@@ -23,6 +26,11 @@ interface ObjectLayers {
   readonly objects: Container;
   /** osu! pixel space: slider balls and follow circles. */
   readonly sliderBalls: Container;
+  /**
+   * osu! pixel space: the marks of missed slider points, above every object
+   * and slider ball as lazer draws them (a slider's tail lies under its body).
+   */
+  readonly missMarks: Container;
   /** osu! pixel space: approach circles, above every object and slider ball. */
   readonly approachCircles: Container;
   /** Virtual 640x480 screen space. */
@@ -46,6 +54,8 @@ export interface RenderContext {
   readonly fadeIn: number;
   /** Skin version >= 2.0: changes a few animations. */
   readonly modernSkin: boolean;
+  /** What the mark of a missed slider point looks like in the skins in use. */
+  readonly missMarkLooks: Readonly<Record<MissMarkKind, MissMarkLook>>;
   readonly hitCircle: CircleSkin;
   readonly sliderStart: CircleSkin;
   readonly sliderEnd: CircleSkin;
@@ -143,6 +153,10 @@ export function createRenderContext(init: ContextInit): RenderContext {
     preempt: beatmap.difficulty.preempt,
     fadeIn: beatmap.difficulty.fadeIn,
     modernSkin: ini.general.version >= 2,
+    missMarkLooks: {
+      ignoreMiss: resolveMissMarkLook(skin, 'ignoreMiss'),
+      largeTickMiss: resolveMissMarkLook(skin, 'largeTickMiss'),
+    },
     hitCircle,
     sliderStart: resolveSliderCircle(skin, textures, 'sliderstartcircle', hitCircle),
     sliderEnd: resolveSliderCircle(skin, textures, 'sliderendcircle', hitCircle),

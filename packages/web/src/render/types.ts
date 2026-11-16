@@ -28,6 +28,7 @@ import type {
 import type { Placement } from '@ord/core/edit';
 import type { Filter } from 'pixi.js';
 import type { SkinResolver } from '../skin/types.ts';
+import type { MissMarkKind } from './anim/slider-miss-mark.ts';
 import type { FrameSize } from './layout.ts';
 import type { AssetMedia } from './media/asset-media.ts';
 
@@ -37,6 +38,16 @@ import type { AssetMedia } from './media/asset-media.ts';
  * pending, true when hit, false when missed.
  */
 export type PointJudgement = SliderState['points'][number];
+
+/** A slider point whose miss shows a mark (see `SliderMissMarks`). */
+export interface SliderMissMark {
+  /** Index into `Slider.events`; the mark is drawn at that point. */
+  readonly eventIndex: number;
+  /** A missed tail is `ignoreMiss`, any other missed point `largeTickMiss`. */
+  readonly kind: MissMarkKind;
+  /** When the point was judged (beatmap ms). */
+  readonly time: number;
+}
 
 /**
  * Play state of one hit object. All times are beatmap times in milliseconds.
@@ -67,6 +78,12 @@ export interface ObjectPlayState {
    * animated at their own event times, so only the head needs a time.
    */
   sliderPoints: PointJudgement[] | null;
+  /**
+   * Sliders judged by lazer's rules: the missed points that show a mark, in
+   * the order they were judged. Null when there are none (always for stable's
+   * rules, which show no such marks).
+   */
+  sliderMisses: SliderMissMark[] | null;
   /** Sliders: whether the ball is being tracked right now (shows the follow circle). */
   tracking: boolean;
   /** Sliders: when `tracking` last changed, null if it never did. */
@@ -89,6 +106,7 @@ export function createObjectPlayState(): ObjectPlayState {
     judgedTime: null,
     headJudgedTime: null,
     sliderPoints: null,
+    sliderMisses: null,
     tracking: false,
     trackingChangedAt: null,
     spinnerRotation: 0,
