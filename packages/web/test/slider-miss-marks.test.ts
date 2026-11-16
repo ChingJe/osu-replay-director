@@ -10,7 +10,8 @@ import {
   legacyMissMark,
   missMarkKind,
 } from '../src/render/anim/slider-miss-mark.ts';
-import { missMarkLook } from '../src/render/slider-miss-look.ts';
+import { missMarkLook, resolveMissMarkLook } from '../src/render/slider-miss-look.ts';
+import type { SkinImage, SkinImageSource, SkinResolver } from '../src/skin/types.ts';
 import { PlayStates } from '../src/playback/play-states.ts';
 import { SLIDER, makeMap } from './play-helpers.ts';
 
@@ -106,6 +107,43 @@ describe('the look a skin gives a mark', () => {
     expect(missMarkLook(null, 'fallback', 1)).toBe('default');
     expect(missMarkLook('fallback', null, 1)).toBe('texture');
     expect(missMarkLook('fallback', 'skin', 2)).toBe('texture');
+  });
+});
+
+/** A resolver whose images come from `files` (element name to where it is found). */
+function skinWith(files: Record<string, SkinImageSource>, version: number): SkinResolver {
+  const image = (name: string): SkinImage | null =>
+    files[name] === undefined ? null : { url: name, scale: 1, source: files[name]! };
+  return {
+    ini: { general: { version } },
+    image,
+    fallbackImage: image,
+    animation: (name) => {
+      const found = image(name);
+      return found === null ? [] : [found];
+    },
+    sample: () => null,
+  } as unknown as SkinResolver;
+}
+
+describe('the look of each mark in a skin', () => {
+  it('looks for sliderendmiss with sliderpoint10 and slidertickmiss with sliderpoint30', () => {
+    // A version 1 skin with only the tail's slider point image: the tail's mark is withheld, the tick's is not.
+    const skin = skinWith({ sliderpoint10: 'skin' }, 1);
+    expect(resolveMissMarkLook(skin, 'ignoreMiss')).toBe('none');
+    expect(resolveMissMarkLook(skin, 'largeTickMiss')).toBe('default');
+    const other = skinWith({ sliderpoint30: 'skin' }, 1);
+    expect(resolveMissMarkLook(other, 'ignoreMiss')).toBe('default');
+    expect(resolveMissMarkLook(other, 'largeTickMiss')).toBe('none');
+  });
+
+  it('takes sliderendmiss for a tail and slidertickmiss for a tick', () => {
+    const skin = skinWith({ sliderendmiss: 'skin' }, 2.5);
+    expect(resolveMissMarkLook(skin, 'ignoreMiss')).toBe('texture');
+    expect(resolveMissMarkLook(skin, 'largeTickMiss')).toBe('default');
+    const other = skinWith({ slidertickmiss: 'skin' }, 2.5);
+    expect(resolveMissMarkLook(other, 'ignoreMiss')).toBe('default');
+    expect(resolveMissMarkLook(other, 'largeTickMiss')).toBe('texture');
   });
 });
 
