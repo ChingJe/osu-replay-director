@@ -266,6 +266,8 @@ describe('the song preview', () => {
     await soundsSong(otherId);
     expect((await audios()).length).toBeGreaterThan(before);
     await page.click('[data-tab="beatmaps"]');
+    // Back where the next tests expect to be: the third set selected.
+    await selectSet(2);
     await waitForPhase('fade-in');
   });
 
