@@ -435,6 +435,7 @@ describe('the playback controller', () => {
       pause() {},
       step() {},
       seekTo() {},
+      jumpToMarker: () => false,
       scrubStart() {},
       scrub() {},
       scrubEnd() {},
@@ -446,6 +447,33 @@ describe('the playback controller', () => {
     controller.setDelegate(null);
     controller.run({ type: 'speed', speed: 2 });
     expect(panel.speed).toBe(2);
+  });
+
+  it('leaves the marker jump to the delegate (the studio’s own lane), and says when it finds none', () => {
+    const { controller, playback, toasts } = setUp();
+    controller.attach(playback);
+    const jumps: number[] = [];
+    controller.setDelegate({
+      playing: () => false,
+      beatmapTime: () => 0,
+      playPause() {},
+      pause() {},
+      step() {},
+      seekTo() {},
+      jumpToMarker: (direction) => {
+        jumps.push(direction);
+        return direction > 0;
+      },
+      scrubStart() {},
+      scrub() {},
+      scrubEnd() {},
+      frame: () => ({ time: 0, playing: false, clock: { time: 0, end: 0 } }),
+    });
+    controller.run({ type: 'marker', direction: 1 });
+    expect(jumps).toEqual([1]);
+    expect(toasts).toEqual([]);
+    controller.run({ type: 'marker', direction: -1 });
+    expect(toasts).toEqual(['No marker before this point.']);
   });
 
   it('stops its loop when disposed', () => {
@@ -470,6 +498,7 @@ describe('the playback controller', () => {
       pause: () => void calls.push('pause'),
       step: (action) => void calls.push(`step ${action.type}`),
       seekTo: (to) => void calls.push(`seekTo ${to}`),
+      jumpToMarker: () => false,
       scrubStart: () => void calls.push('scrubStart'),
       scrub: (to) => void calls.push(`scrub ${to}`),
       scrubEnd: () => void calls.push('scrubEnd'),
@@ -678,6 +707,7 @@ describe('a replay that failed', () => {
           pause() {},
           step() {},
           seekTo() {},
+          jumpToMarker: () => false,
           scrubStart() {},
           scrub() {},
           scrubEnd() {},

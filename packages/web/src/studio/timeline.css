@@ -273,19 +273,96 @@
 .tl-region--break {
   background: var(--color-timeline-break);
 }
-.tl-miss,
-.tl-fail {
+/* A marker: a head on a stem, in the colour and shape of its kind on the player's timeline. */
+.tl-marker {
   position: absolute;
   top: 3px;
   bottom: 3px;
+  width: 12px;
+  margin-left: -6px;
+  cursor: default;
+}
+.tl-marker::before {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 0;
+  bottom: 0;
   width: 2px;
-  margin-left: -1px;
-  background: var(--color-judge-miss);
+  background: var(--mc);
+}
+.tl-marker::after {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--mc);
+  box-shadow: 0 0 0 1.5px var(--color-timeline-track, var(--color-bg));
+  transition: transform var(--duration-fast);
+}
+.tl-marker[data-kind='sliderBreak']::after {
+  border-radius: 1px;
+  transform: rotate(45deg) scale(0.9);
+}
+.tl-marker:hover {
+  z-index: 3;
+}
+.tl-marker:hover::after {
+  transform: scale(1.35);
+  box-shadow: 0 0 0 2px var(--color-playhead);
+}
+.tl-marker[data-kind='sliderBreak']:hover::after {
+  transform: rotate(45deg) scale(1.2);
 }
 .tl-fail {
+  position: absolute;
   top: 0;
   bottom: 0;
   width: 3px;
+  margin-left: -1px;
+  background: var(--color-judge-miss);
+}
+/* The filter of the marker kinds, opened from the lane's header. */
+.tl-marker-menu {
+  position: fixed;
+  z-index: var(--z-menu);
+  min-width: 160px;
+  padding: var(--space-1) 0;
+  background: var(--color-surface-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-2);
+}
+.tl-marker-menu label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 5px var(--space-3);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+.tl-marker-menu label:hover {
+  background: var(--color-surface-3);
+}
+.tl-marker-menu .dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--mc);
+}
+.tl-marker-menu .dot[data-kind='sliderBreak'] {
+  border-radius: 1px;
+  transform: rotate(45deg) scale(0.9);
+}
+.tl-marker-menu .n {
+  margin-left: auto;
+  color: var(--color-text-3);
+  font: 11px var(--font-mono);
 }
 .tl-band {
   position: absolute;

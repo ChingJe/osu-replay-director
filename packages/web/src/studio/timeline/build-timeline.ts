@@ -278,7 +278,7 @@ export function buildTimeline(config: StudioTimelineConfig, hooks: TimelineHooks
     pxPerMs: () => hooks.pxPerMs(),
     snapping: () => hooks.snapping(),
     playhead: () => hooks.playhead(),
-    markers: () => hooks.marks()?.misses ?? [],
+    markers: () => hooks.marks()?.markers.map((marker) => marker.at) ?? [],
     timeAt: (x) => hooks.timeAt(x),
     laneAt: (y, kind) => hooks.laneAt(y, kind),
     guide: (ms) => hooks.showGuide(ms),

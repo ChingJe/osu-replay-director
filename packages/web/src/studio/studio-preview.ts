@@ -51,6 +51,8 @@ export interface PreviewOwner {
   listenGain(): number;
   /** Moves the playhead to video time `ms` and redraws what depends on it. */
   seekVideo(ms: number): void;
+  /** Moves the playhead to the next (1) or previous (-1) marker the timeline shows; false when none. */
+  jumpToMarker(direction: 1 | -1): boolean;
   /** Fits the monitor's layer to the picture (the preview's canvas came or went). */
   place(): void;
 }
@@ -260,6 +262,11 @@ export class StudioPreview {
           return;
         }
         this.studio.seekVideo(playhead.time + action.frames * config.frameMs());
+      },
+      jumpToMarker: (direction) => {
+        if (!this.studio.jumpToMarker(direction)) return false;
+        this.host.pause();
+        return true;
       },
       seekTo: (time) => {
         this.host.pause();

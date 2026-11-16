@@ -31,7 +31,8 @@ import { dropZoneNodes } from './transition-drop.ts';
 import { transitionNodes } from './transition-view.ts';
 import { groupHead, trackHead } from './view-heads.ts';
 import { pendingNodes } from './pending-view.ts';
-import type { ViewModel } from './view-model.ts';
+import type { LaneMarks, ViewModel } from './view-model.ts';
+import { MARKER_COLOURS, MARKER_KINDS } from '../../playback/timeline-markers.ts';
 import { button, place } from './view-parts.ts';
 
 /** The width of the headers, px. */
@@ -330,6 +331,24 @@ export function rulerLane(axis: TimeAxis, visible: Span): HTMLElement {
   return lane;
 }
 
+/** The marker lane's header: the filter of the kinds, and the jumps to the previous and next marker. */
+function markerHead(marks: LaneMarks): HTMLElement {
+  return el('div', { class: 'tl-head tl-head--ruler', attrs: { 'data-head': 'markers' } }, [
+    el('span', { class: 'tl-label', text: 'Markers' }),
+    el('span', { class: 'tl-spacer' }),
+    button(
+      'marker-filter',
+      'funnel',
+      'Filter markers',
+      {},
+      false,
+      `${marks.shown.size}/${MARKER_KINDS.length}`,
+    ),
+    button('marker-prev', 'chevron-left', 'Previous marker', { 'data-kbd': 'Shift+N' }),
+    button('marker-next', 'chevron-right', 'Next marker', { 'data-kbd': 'N' }),
+  ]);
+}
+
 /** The marker lane: misses, breaks, the failure, black parts and parts with several plays. */
 function markerLane(model: ViewModel): HTMLElement {
   const lane = el('div', { class: 'tl-lane tl-markers', attrs: { 'data-lane': 'markers' } });
@@ -367,10 +386,14 @@ function markerLane(model: ViewModel): HTMLElement {
       ),
     );
   }
-  for (const at of marks.misses) {
-    const miss = el('i', { class: 'tl-miss' });
-    miss.style.left = `${axis.x(at)}px`;
-    lane.append(miss);
+  for (const marker of marks.markers) {
+    const node = el('i', {
+      class: 'tl-marker',
+      attrs: { 'data-kind': marker.kind, 'data-tip': marker.tip },
+    });
+    node.style.left = `${axis.x(marker.at)}px`;
+    node.style.setProperty('--mc', MARKER_COLOURS[marker.kind]);
+    lane.append(node);
   }
   if (marks.fail !== null) {
     const fail = el('i', { class: 'tl-fail', attrs: { 'data-tip': 'The play fails here' } });
@@ -504,16 +527,7 @@ export function renderRows(model: ViewModel): HTMLElement[] {
   const ruler = rulerLane(model.axis, model.visible);
   ruler.append(...markLayer(model));
   add(row(rulerHead, ruler, ROW_H.ruler, { 'data-row': 'ruler' }, 'tl-row--sticky'));
-  add(
-    row(
-      el('div', { class: 'tl-head tl-head--ruler' }, [
-        el('span', { class: 'tl-label', text: 'Markers' }),
-      ]),
-      markerLane(model),
-      ROW_H.markers,
-      { 'data-row': 'markers' },
-    ),
-  );
+  add(row(markerHead(model.marks), markerLane(model), ROW_H.markers, { 'data-row': 'markers' }));
   const entries = timelineRows(model.timeline, model.open);
   // The places held for clips that will go on a track of their own: a row for each kind.
   const ghost = (kind: 'video' | 'audio'): HTMLElement | null => {

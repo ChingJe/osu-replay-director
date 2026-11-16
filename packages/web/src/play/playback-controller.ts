@@ -82,10 +82,7 @@ export interface ControlledPlayback<S extends ControlledSession, R extends Contr
   readonly range: TimelineRange;
   /** Where skipping the intro lands (`skipTargetTime`); null when there is nothing to skip to. */
   readonly skipTarget: number | null;
-  readonly panel: Pick<
-    PlayerPanel,
-    'setSpeed' | 'setHudHidden' | 'update' | 'markerJump'
-  >;
+  readonly panel: Pick<PlayerPanel, 'setSpeed' | 'setHudHidden' | 'update' | 'markerJump'>;
   /** A new session of the same playback that plays Auto's `frames`. */
   autoSession(frames: GameFrame[]): S;
   /** The fail of a replay that failed; absent for one that did not and for Auto. */
@@ -440,15 +437,21 @@ export class PlaybackController<
   jumpToMarker(direction: 1 | -1): void {
     const playback = this.playback;
     if (!playback) return;
-    const from = this.delegate?.beatmapTime() ?? playback.session.time;
-    const target = playback.panel.markerJump(from, direction);
-    if (target === null) {
+    let found: boolean;
+    if (this.delegate !== null) {
+      // The studio has its own marker lane (its filter, its video time).
+      this.pausedAway = false;
+      found = this.delegate.jumpToMarker(direction);
+    } else {
+      const target = playback.panel.markerJump(playback.session.time, direction);
+      found = target !== null;
+      if (target !== null) this.seekTo(target);
+    }
+    if (!found) {
       this.config.toast(
         direction > 0 ? 'No marker after this point.' : 'No marker before this point.',
       );
-      return;
     }
-    this.seekTo(target);
   }
 
   setSpeed(speed: number): void {

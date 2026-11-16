@@ -418,6 +418,7 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     solo: () => timeline.soloed,
     listenGain: () => hooks.listenGain(),
     seekVideo: (ms) => hooks.seekVideo(ms),
+    jumpToMarker: (direction) => timeline.jumpToMarker(direction),
     place: () => hooks.place(),
   });
 

@@ -45,6 +45,8 @@ export interface TransportDelegate {
   pause(): void;
   step(action: Extract<PlayerAction, { type: 'jump' | 'frame' }>): void;
   seekTo(time: number): void;
+  /** Moves to the next (1) or previous (-1) marker of the kinds the studio shows; false when there is none. */
+  jumpToMarker(direction: 1 | -1): boolean;
   scrubStart(): void;
   scrub(time: number): void;
   scrubEnd(): void;

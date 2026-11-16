@@ -11,12 +11,19 @@ import type { PointSelection } from './audio-view.ts';
 import type { ElementNames } from './labels.ts';
 import type { KeyViewModel } from './key-view.ts';
 import type { OpenKeys } from './model.ts';
+import type { MarkerKind } from '../../playback/timeline-markers.ts';
+import type { LaneMarker } from './marker-lane.ts';
 import type { Span } from './regions.ts';
 import type { PendingBlockView } from './pending-view.ts';
 
 /** What is marked on the marker lane, in video time. */
 export interface LaneMarks {
-  readonly misses: readonly number[];
+  /** The markers of the kinds shown. */
+  readonly markers: readonly LaneMarker[];
+  /** How many markers there are of each kind (shown or not). */
+  readonly counts: Readonly<Record<MarkerKind, number>>;
+  /** The kinds shown. */
+  readonly shown: ReadonlySet<MarkerKind>;
   readonly breaks: readonly Span[];
   readonly fail: number | null;
   readonly black: readonly Span[];

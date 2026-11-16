@@ -21,6 +21,14 @@ export const MARKER_LABELS: Readonly<Record<MarkerKind, string>> = Object.freeze
   hit50: '50',
 });
 
+/** The CSS colour of each kind (the tokens the player's timeline and the studio's marker lane share). */
+export const MARKER_COLOURS: Readonly<Record<MarkerKind, string>> = Object.freeze({
+  miss: 'var(--color-judge-miss)',
+  sliderBreak: 'var(--color-slider-break)',
+  hit100: 'var(--color-judge-100)',
+  hit50: 'var(--color-judge-50)',
+});
+
 /** A jump to a marker lands this long (beatmap ms) before it, so that the lead-up shows. */
 export const MARKER_LEAD_MS = 1000;
 

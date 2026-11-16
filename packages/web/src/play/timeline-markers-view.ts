@@ -12,6 +12,7 @@ import { icon } from '../ui/icons.ts';
 import { formatPlayerTime, timelineFraction } from './controls.ts';
 import type { TimelineRange } from '../playback/timeline-range.ts';
 import {
+  MARKER_COLOURS,
   MARKER_KINDS,
   MARKER_LABELS,
   adjacentMarker,
@@ -37,14 +38,6 @@ const LANES = 3;
 const FLAG_FLIP_FRACTION = 0.9;
 /** How long a marker stays highlighted after a jump to it (ms). */
 const HIGHLIGHT_MS = 1600;
-
-/** The CSS colour of each kind of marker. */
-const MARKER_COLOURS: Readonly<Record<MarkerKind, string>> = {
-  miss: 'var(--color-judge-miss)',
-  sliderBreak: 'var(--color-slider-break)',
-  hit100: 'var(--color-judge-100)',
-  hit50: 'var(--color-judge-50)',
-};
 
 export class TimelineMarkersView {
   /** The row above the timeline: the chips and the jump buttons, or Auto's note. */
