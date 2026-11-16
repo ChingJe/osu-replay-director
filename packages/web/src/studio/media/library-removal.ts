@@ -34,9 +34,10 @@ export type RemovalAnswer =
       readonly affects: string | null;
       /**
        * Takes the files out of the project as one step when the user ticked the box (nothing
-       * otherwise); null when it is done or not asked for, else why it could not be.
+       * otherwise); null when it is done or not asked for, else why it could not be. `only`
+       * limits it to the files with those hashes (the ones whose removal worked).
        */
-      removeFromProject(): string | null;
+      removeFromProject(only?: readonly string[]): string | null;
     };
 
 /** What the box of "Also remove it from this project" says, or null when there is nothing to remove. */
@@ -105,29 +106,60 @@ function boxRows(box: ProjectBox, count: number): { rows: HTMLElement[]; input: 
 /**
  * Asks whether to take `files` out of the library (`act`: delete the copies, or remove the
  * links). With a `project` (not from the settings) the box to take them out of it too is offered.
- * Never rejects.
+ * Who uses the files is read again once the user confirms: when it changed meanwhile (a project
+ * was saved with one of them), the dialog is shown again with what is true now. Never rejects.
  */
 export async function askRemoval(
   act: RemovalAct,
   files: readonly RemovalFile[],
   project: RemovalProject | null,
 ): Promise<RemovalAnswer> {
-  let judged: Awaited<ReturnType<typeof usageForRemoval>>;
-  try {
-    judged = await usageForRemoval(files.map((file) => file.sha256));
-  } catch (error) {
-    return {
-      status: 'failed',
-      message: `Could not tell where ${files.length === 1 ? `“${files[0]!.name}”` : 'the files'} ${files.length === 1 ? 'is' : 'are'} used. ${describeError(error)}`,
-    };
+  const subject = files.length === 1 ? `“${files[0]!.name}”` : 'the files';
+  const read = async (): Promise<RemovalFacts | string> => {
+    try {
+      const judged = await usageForRemoval(files.map((file) => file.sha256));
+      return describeRemoval({
+        act,
+        files,
+        usage: judged.usage,
+        held: judged.held,
+        currentProjectId: project?.projectId() ?? null,
+      });
+    } catch (error) {
+      return `Could not tell where ${subject} ${files.length === 1 ? 'is' : 'are'} used. ${describeError(error)}`;
+    }
+  };
+  let facts = await read();
+  for (;;) {
+    if (typeof facts === 'string') return { status: 'failed', message: facts };
+    const shown = facts;
+    const drawn = await confirmFacts(shown, act, files, project);
+    if (drawn === null) return { status: 'cancelled' };
+    const now = await read();
+    if (typeof now !== 'string' && JSON.stringify(now) === JSON.stringify(shown)) {
+      return {
+        status: 'confirmed',
+        affects: shown.affects,
+        removeFromProject: (only) =>
+          project === null || !drawn.checked()
+            ? null
+            : commitRemoval(
+                project.state,
+                only === undefined ? files : files.filter((file) => only.includes(file.sha256)),
+              ),
+      };
+    }
+    facts = now;
   }
-  const facts = describeRemoval({
-    act,
-    files,
-    usage: judged.usage,
-    held: judged.held,
-    currentProjectId: project?.projectId() ?? null,
-  });
+}
+
+/** Shows the confirmation of `facts`; null when cancelled, else whether the project box is ticked. */
+async function confirmFacts(
+  facts: RemovalFacts,
+  act: RemovalAct,
+  files: readonly RemovalFile[],
+  project: RemovalProject | null,
+): Promise<{ checked(): boolean } | null> {
   const box = project === null ? null : projectBox(project, files);
   const body: (Node | string)[] = [];
   if (facts.usersLead !== null) body.push(el('p', { text: facts.usersLead }), usersList(facts));
@@ -146,13 +178,7 @@ export async function askRemoval(
     body,
     confirmLabel: act === 'delete' ? [icon('trash-2'), facts.confirmLabel] : facts.confirmLabel,
   });
-  if (!confirmed) return { status: 'cancelled' };
-  return {
-    status: 'confirmed',
-    affects: facts.affects,
-    removeFromProject: () =>
-      project === null || drawn === null || !drawn.input.checked
-        ? null
-        : commitRemoval(project.state, files),
-  };
+  if (!confirmed) return null;
+  const checked = drawn?.input.checked === true;
+  return { checked: () => checked };
 }

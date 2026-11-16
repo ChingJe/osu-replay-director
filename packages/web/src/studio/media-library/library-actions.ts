@@ -73,17 +73,19 @@ async function removeLinks(
   const answer = await askRemoval('unlink', files.map(removalFile), host.project);
   if (answer.status === 'failed') host.say(answer.message, 'error');
   if (answer.status !== 'confirmed') return;
-  const edit = answer.removeFromProject();
-  if (edit !== null) {
-    host.say(edit, 'error');
-    return;
-  }
   const removed = await forgetLinks(
     { toast: (message, kind) => host.say(message, kind) },
     files.map((file) => ({ key: file.key, name: file.name })),
   );
-  if (removed > 0)
-    host.say(`Removed ${countOf(removed, 'link')}${skippedNote(skipped)}`, 'success');
+  // The clips go only for the links that were removed: a file that stayed keeps its clips.
+  const edit = answer.removeFromProject(removed);
+  if (edit !== null) host.say(edit, 'error');
+  if (removed.length > 0) {
+    host.say(
+      `Removed ${countOf(removed.length, 'link')}${removed.length < files.length ? ` (${files.length - removed.length} could not be removed)` : ''}${skippedNote(skipped)}`,
+      'success',
+    );
+  }
 }
 
 /** Moves the copies in `files` to the system's trash after asking. */
@@ -95,25 +97,23 @@ async function deleteFiles(
   const answer = await askRemoval('delete', files.map(removalFile), host.project);
   if (answer.status === 'failed') host.say(answer.message, 'error');
   if (answer.status !== 'confirmed') return;
-  const edit = answer.removeFromProject();
-  if (edit !== null) {
-    host.say(edit, 'error');
-    return;
-  }
   let freed = 0;
-  let deleted = 0;
+  const trashed: string[] = [];
   const problems: string[] = [];
   for (const file of files) {
     const problem = await trashAsset(file.key, file.name);
     if (problem === null) {
-      deleted++;
+      trashed.push(file.key);
       freed += file.onDisk;
     } else problems.push(problem);
   }
-  if (problems.length > 0) host.say(problems[0]!, 'error');
-  if (deleted > 0) {
+  // The clips go only for the files that were trashed; a file that stayed keeps its clips.
+  const edit = answer.removeFromProject(trashed);
+  if (edit !== null) host.say(edit, 'error');
+  else if (problems.length > 0) host.say(problems[0]!, 'error');
+  if (trashed.length > 0) {
     host.say(
-      `Deleted ${countOf(deleted, 'file')} · ${formatBytes(freed)} freed${skippedNote(skipped)}`,
+      `Deleted ${countOf(trashed.length, 'file')} · ${formatBytes(freed)} freed${problems.length > 0 ? ` (${problems.length} could not be deleted)` : ''}${skippedNote(skipped)}`,
       'success',
     );
   }

@@ -73,17 +73,17 @@ export async function copyIntoLibrary(
   }
 }
 
-/** Forgets the links of `files` (each that fails is told); how many were removed. */
+/** Forgets the links of `files` (each that fails is told); the keys of those removed. */
 export async function forgetLinks(
   host: LinkActionsHost,
   files: readonly { key: string; name: string }[],
-): Promise<number> {
-  let removed = 0;
+): Promise<string[]> {
+  const removed: string[] = [];
   for (const file of files) {
     try {
       await call('media.removeLink', { key: file.key });
       forgetAsset(file.key);
-      removed++;
+      removed.push(file.key);
     } catch (error) {
       host.toast(`The link to ${file.name} could not be removed. ${describeError(error)}`, 'error');
     }
@@ -119,7 +119,7 @@ export async function removeLink(
     host.toast(edit, 'error');
     return;
   }
-  if ((await forgetLinks(host, [{ key, name }])) === 1) {
+  if ((await forgetLinks(host, [{ key, name }])).length === 1) {
     host.toast(`The link to ${name} was removed.`, 'success');
   }
 }
