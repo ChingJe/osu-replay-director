@@ -1,18 +1,21 @@
 /**
  * Which look a slider miss mark gets from the skins in use, following
- * osu!lazer's `LegacySkin` and `OsuLegacySkinTransformer` (Copyright (c) ppy
- * Pty Ltd, MIT Licence; see THIRD_PARTY_NOTICES.md).
+ * osu!lazer's `LegacySkin`, `OsuLegacySkinTransformer` and the order
+ * `SkinManager` looks skins up in (the selected skin, then the classic
+ * skin) (Copyright (c) ppy Pty Ltd, MIT Licence; see THIRD_PARTY_NOTICES.md).
  */
 
 import type { SkinImageSource, SkinResolver } from '../skin/types.ts';
 import type { MissMarkKind } from './anim/slider-miss-mark.ts';
 
 /**
- * - `texture`: the skin's `sliderendmiss` / `slidertickmiss` image.
- * - `default`: no skin has the image, so the mark is lazer's own circle.
+ * - `texture`: the mark is an image of the beatmap, the selected skin or the fallback skin.
  * - `none`: nothing is shown.
+ *
+ * lazer's fallback is its classic skin, which has a mark of its own, so a skin that lacks the
+ * image still gets one: here the fallback skin's.
  */
-export type MissMarkLook = 'texture' | 'default' | 'none';
+export type MissMarkLook = 'texture' | 'none';
 
 /** The skin element that holds each kind's mark. */
 export const MISS_MARK_ELEMENT: Readonly<Record<MissMarkKind, 'sliderendmiss' | 'slidertickmiss'>> =
@@ -36,8 +39,7 @@ const HIT_IMAGE: Readonly<Record<MissMarkKind, string>> = {
  * or beatmap that has the miss image shows it. A selected skin of version
  * below 2 that has the matching `sliderpoint` image stands for stable's
  * look of the point: it shows no mark when it lacks the miss image, and no
- * other skin is asked. Otherwise the fallback skin's image, if any, and
- * failing that lazer's default mark.
+ * other skin is asked. Otherwise the fallback skin's image, if any.
  *
  * The version rule is for the selected skin only. lazer reads no version for
  * a beatmap's own skin elements (`LegacyBeatmapSkin` returns none, which is
@@ -51,7 +53,7 @@ export function missMarkLook(
 ): MissMarkLook {
   if (missImage === 'beatmap' || missImage === 'skin') return 'texture';
   if (skinVersion < 2 && sliderPointImage === 'skin') return 'none';
-  return missImage === null ? 'default' : 'texture';
+  return missImage === null ? 'none' : 'texture';
 }
 
 /** The look of a mark of `kind` for the skins `skin` resolves. */

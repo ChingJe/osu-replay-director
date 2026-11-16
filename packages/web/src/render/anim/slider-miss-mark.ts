@@ -1,21 +1,22 @@
 /**
- * Animations of the marks osu!lazer shows where a slider's tail or a tick,
+ * Animation of the marks osu!lazer shows where a slider's tail or a tick,
  * repeat or head was missed.
  *
  * Pure functions of time: no display objects, no allocation. The timings
- * follow osu!lazer's `LegacyJudgementPieceOld` (missed ticks) and
- * `DefaultJudgementPieceSliderTickMiss` (Copyright (c) ppy Pty Ltd, MIT
- * Licence; see THIRD_PARTY_NOTICES.md).
+ * follow osu!lazer's `LegacyJudgementPieceOld` (missed ticks), which draws
+ * the mark of every legacy skin, the classic skin lazer falls back to
+ * included (Copyright (c) ppy Pty Ltd, MIT Licence; see
+ * THIRD_PARTY_NOTICES.md).
  */
 
 import type { HitResult } from '@ord/core';
-import { easeInQuad, easeOutQuad, progress } from './easing.ts';
+import { easeInQuad, progress } from './easing.ts';
 import { JUDGEMENT_DURATION, createJudgementState, judgement } from './judgement.ts';
 import type { JudgementState } from './judgement.ts';
 
 /**
- * What a miss mark stands for: a missed slider tail (`ignoreMiss`, grey) or
- * a missed tick, repeat or head (`largeTickMiss`, red).
+ * What a miss mark stands for: a missed slider tail (`ignoreMiss`) or a
+ * missed tick, repeat or head (`largeTickMiss`).
  */
 export type MissMarkKind = 'ignoreMiss' | 'largeTickMiss';
 
@@ -23,12 +24,6 @@ export type MissMarkKind = 'ignoreMiss' | 'largeTickMiss';
 export function missMarkKind(result: HitResult): MissMarkKind | null {
   return result === 'ignoreMiss' || result === 'largeTickMiss' ? result : null;
 }
-
-/** Colour of a mark (`OsuColour.ForHitResult`): grey for a tail, red for a tick. */
-export const MISS_MARK_COLOUR: Readonly<Record<MissMarkKind, number>> = {
-  ignoreMiss: 0x808080,
-  largeTickMiss: 0xed1121,
-};
 
 export interface MissMarkState {
   alpha: number;
@@ -75,30 +70,5 @@ export function legacyMissMark(
   return out;
 }
 
-/** Diameter of the default mark in osu! pixels, the size of a slider tick. */
-export const DEFAULT_MISS_MARK_SIZE = 16;
-const DEFAULT_SCALE_TIME = 150;
-const DEFAULT_FADE_OUT = 600;
-/** How long a default mark is on screen. */
-export const DEFAULT_MISS_MARK_DURATION = DEFAULT_FADE_OUT;
-
-/**
- * The mark osu!lazer draws when no skin has an image for it: a circle the
- * size of a tick that shrinks from 1.4 to 1 in 150 ms (ease out) and fades
- * out over 600 ms.
- */
-export function defaultMissMark(out: MissMarkState, elapsed: number): MissMarkState {
-  out.alpha = 0;
-  out.scale = 1;
-  if (elapsed < 0 || elapsed >= DEFAULT_MISS_MARK_DURATION) return out;
-  out.alpha = 1 - progress(elapsed, 0, DEFAULT_FADE_OUT);
-  out.scale = 1.4 - 0.4 * easeOutQuad(progress(elapsed, 0, DEFAULT_SCALE_TIME));
-  return out;
-}
-
-/** The longest any mark is shown, whatever its look (a lifetime bound). */
-export const MISS_MARK_MAX_DURATION = Math.max(
-  JUDGEMENT_DURATION,
-  LEGACY_MISS_MARK_DURATION,
-  DEFAULT_MISS_MARK_DURATION,
-);
+/** The longest any mark is shown, whatever its image (a lifetime bound). */
+export const MISS_MARK_MAX_DURATION = Math.max(JUDGEMENT_DURATION, LEGACY_MISS_MARK_DURATION);
