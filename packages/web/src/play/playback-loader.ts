@@ -25,6 +25,7 @@ import { showToast } from '../ui/toast.ts';
 import type { FailPlan } from './playback-controller.ts';
 import { AutoOptions } from './auto-options.ts';
 import { mountStudio } from './mount-studio.ts';
+import { addBeatmapVideoToNewProject } from './new-project-video.ts';
 import { PlayerPanel } from './player-panel.ts';
 import { setScreenState } from './playback-chrome.ts';
 import type { Loaded, PlayContext, Resume } from './playback-types.ts';
@@ -188,6 +189,16 @@ export async function loadPlayback(
     facts,
     songLength: setup.songLength,
   };
+  // A new project gets the beatmap's video when the setting says so (it arrives when imported).
+  if (attached.origin === 'new') {
+    void addBeatmapVideoToNewProject({
+      state: attached.state,
+      data,
+      prefs: loadPrefs(),
+      gone: () => project.disposed,
+      toast: (message, kind) => showToast(message, kind),
+    });
+  }
   return { loaded, setup };
 }
 

@@ -242,8 +242,16 @@ export class ProjectHost {
     this.changed();
   }
 
+  /** Whether the screen was taken down for good (see {@link dispose}). */
+  get disposed(): boolean {
+    return this.isDisposed;
+  }
+
+  private isDisposed = false;
+
   /** Stops following the files (the screen is taken down). */
   dispose(): void {
+    this.isDisposed = true;
     // The page writes what it holds after this; what is only in memory goes with it.
     if (!this.ops.busy) this.keepOrphan();
     clearTimeout(this.checkTimer);
