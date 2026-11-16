@@ -131,6 +131,10 @@ body[data-manual='open'] .playback {
   #project-menu-button {
     display: none;
   }
+  /* The transport row is too tight for the label: the eye icon stays. */
+  .player-ctl [data-player='hideHud'] .hide-label {
+    display: none;
+  }
 }
 
 /* The volume button's popover: a labelled slider and its value per volume. */
