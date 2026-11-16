@@ -490,6 +490,9 @@ describeWithFfmpeg('picking and dragging on the monitor', () => {
     // Scaled 150 % and turned 20° (the fields are in percent and degrees).
     await setField('prop-scale', 150);
     await setField('prop-rotation', 20);
+    // The page reacts to an input on the next frame: the box, the pointer's pick and the drag
+    // are read after it, not before.
+    await nextFrames(page);
     // A member picked and dragged follows the pointer to within a pixel.
     const start = await selectionCentre();
     const press = { x: start.x, y: start.y };
@@ -497,9 +500,11 @@ describeWithFfmpeg('picking and dragging on the monitor', () => {
     await page.mouse.down();
     await page.keyboard.down('Alt');
     await page.mouse.move(press.x + 50, press.y + 25, { steps: 8 });
+    await nextFrames(page);
     const during = await selectionCentre();
     await page.mouse.up();
     await page.keyboard.up('Alt');
+    await nextFrames(page);
     expect(Math.abs(during.x - (start.x + 50))).toBeLessThanOrEqual(1);
     expect(Math.abs(during.y - (start.y + 25))).toBeLessThanOrEqual(1);
     const after = await selectionCentre();
