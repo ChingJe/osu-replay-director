@@ -12,11 +12,14 @@ import type { LaneMarker } from './marker-lane.ts';
 import { openMarkerMenu } from './marker-menu.ts';
 import type { LaneMarks } from './view-model.ts';
 
+/** The kinds shown, as kept for this computer (the studio's layout prefs). */
+export interface MarkerKindsPref {
+  get(): readonly MarkerKind[];
+  set(kinds: readonly MarkerKind[]): void;
+}
+
 export interface MarkerLaneHost {
-  /** The kinds shown, as kept for this computer. */
-  kinds(): readonly MarkerKind[];
-  /** Keeps the kinds shown for this computer. */
-  keepKinds(kinds: readonly MarkerKind[]): void;
+  readonly markerKinds: MarkerKindsPref;
   /** The play's markers (beatmap time). */
   markers(): readonly TimelineMarker[];
   timeline(): Readonly<EditTimeline>;
@@ -39,7 +42,7 @@ export class MarkerLaneControl {
 
   constructor(host: MarkerLaneHost) {
     this.host = host;
-    this.shown = new Set(host.kinds());
+    this.shown = new Set(host.markerKinds.get());
   }
 
   /** Every marker of the play in video time (worked out again when the timeline or the markers are replaced). */
@@ -75,7 +78,7 @@ export class MarkerLaneControl {
     switch (button.dataset.act) {
       case 'marker-filter':
         openMarkerMenu(button, laneCounts(this.every()), this.shown, () => {
-          this.host.keepKinds(MARKER_KINDS.filter((kind) => this.shown.has(kind)));
+          this.host.markerKinds.set(MARKER_KINDS.filter((kind) => this.shown.has(kind)));
           this.host.changed();
         });
         return true;

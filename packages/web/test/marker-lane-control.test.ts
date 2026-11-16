@@ -24,8 +24,7 @@ function control(
 ): { lane: MarkerLaneControl; seeks: number[] } {
   const seeks: number[] = [];
   const host: MarkerLaneHost = {
-    kinds: () => kinds,
-    keepKinds: () => {},
+    markerKinds: { get: () => kinds, set: () => {} },
     markers: () => markers.current,
     timeline: () => timeline,
     seek: (ms) => seeks.push(ms),
