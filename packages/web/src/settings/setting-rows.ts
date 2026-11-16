@@ -354,8 +354,7 @@ export const SETTING_ROWS: readonly SettingRow[] = [
     id: 'beatmap-video',
     category: 'playback',
     label: 'Use the beatmap’s video',
-    description:
-      'New projects get the beatmap’s video as a clip under the gameplay; the player shows it too.',
+    description: 'New projects get the beatmap’s video as a clip under the gameplay.',
     keywords: 'beatmap video background movie avi mp4 flv',
     help: 'settings-beatmap-video',
   },

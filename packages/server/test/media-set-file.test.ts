@@ -1,7 +1,8 @@
 /**
  * The file of a beatmap set that the page names by URL (how a beatmap's video is imported): only
  * `ord://` URLs of the songs of the library and the local installations are looked up, and the
- * answer is a path the page never sees.
+ * answer is a path for the main process, which names it to the page by a token (the inspection
+ * shows its path, as for any file the user picked).
  */
 
 import { NO_FFMPEG_MEDIA } from '@ord/core';

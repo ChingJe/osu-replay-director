@@ -147,8 +147,9 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     'settings-beatmap-video',
     'Use the beatmap’s video',
     [
-      'Some beatmaps come with a video that osu! plays behind the objects. With this on, a new project puts it on its own track, “Beatmap video”, right above the Background track, as a clip starting where the beatmap says; when it ends the background picture shows again. The clip is an ordinary clip: trim, move, hide or delete it. Its Dim darkens the video itself and starts at the Background dim.',
-      'The video’s sound is never used, as in osu!. Old formats (AVI, FLV and others) are converted with ffmpeg first, into the library, never into the osu! folder; the import shows its progress like any other file. A beatmap whose video is missing or cannot be converted just has no clip. Off by default.',
+      'Some beatmaps come with a video that osu! plays behind the objects. With this on, a new project puts it on its own track, “Beatmap video”, right above the Background track, as a clip starting where the beatmap says; when it ends the background picture shows again. The clip is an ordinary clip: trim, move, hide or delete it. Its Dim darkens the video itself and starts at the Background dim. The player shows it through the project’s clip, like any other.',
+      'A clip plays its file at its own speed, so under DT or HT the video does not speed up or slow down with the play: its start follows the play, its pace does not.',
+      'The video’s sound is never used, as in osu!. Old formats (AVI, FLV and others) are converted with ffmpeg first, into the library, never into the osu! folder; the import shows its progress like any other file. A beatmap whose video is missing or cannot be converted just has no clip. Off by default. Imported .osz files do not keep their videos, so the video comes from osu! stable or lazer folders read in place.',
       'Projects already made keep what they have: add the video to one from Media › Project.',
     ],
     ['beatmap', 'video', 'background', 'movie', 'avi', 'flv', 'mp4'],
