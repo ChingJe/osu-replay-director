@@ -639,12 +639,21 @@ export class LayoutsTab {
     }
     try {
       await call('layoutPresets.delete', { id: stored.id });
-      await this.config.layoutPresets.refresh();
     } catch (error) {
       this.fail(error);
       return;
     }
     this.config.toast(`Deleted ${stored.layoutPreset.manifest.name}`);
+    try {
+      await this.config.layoutPresets.refresh();
+    } catch (error) {
+      // It is gone: only the list on the screen is old, which is not told as a failed delete.
+      console.error(error);
+      this.config.toast(
+        `The list of layout presets could not be updated: ${describeError(error)}`,
+        'error',
+      );
+    }
     if (before === null) return;
     try {
       // The pictures only it used go with it: those of no other layout preset, project or job,
