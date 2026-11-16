@@ -17,7 +17,7 @@ import {
 } from '../src/render/anim/rolling-counter.ts';
 
 function view(changes: { time: number; value: number }[], time: number): ComboView {
-  return { ...comboViewAt(buildComboTrack(changes), time, createComboView()) };
+  return { ...comboViewAt(buildComboTrack(changes, 'lazer', 1), time, createComboView()) };
 }
 
 describe("the legacy combo counter's view", () => {
@@ -96,7 +96,7 @@ describe("the legacy combo counter's view", () => {
   });
 
   it('is the same at a time however it was reached', () => {
-    const track = buildComboTrack(changes);
+    const track = buildComboTrack(changes, 'lazer', 1);
     const reused = createComboView();
     const forward: number[] = [];
     for (let t = 0; t <= 4000; t += 10) forward.push(comboViewAt(track, t, reused).shown);
@@ -111,17 +111,17 @@ describe("the legacy score counter's roll-up", () => {
     { time: 1000, value: 300 },
     { time: 1400, value: 900 },
   ];
-  const roll = buildScoreRoll(changes, 'lazer');
+  const roll = buildScoreRoll(changes, 'lazer', 1);
 
   it('shows 0 before the first score and the new score after a second', () => {
     expect(scoreRollAt(roll, 999)).toBe(0);
     expect(
-      scoreRollAt(buildScoreRoll(changes.slice(0, 1), 'lazer'), 1000 + SCORE_ROLL_DURATION),
+      scoreRollAt(buildScoreRoll(changes.slice(0, 1), 'lazer', 1), 1000 + SCORE_ROLL_DURATION),
     ).toBe(300);
   });
 
   it('eases out: three quarters of the way at half the time', () => {
-    const single = buildScoreRoll([{ time: 0, value: 1000 }], 'lazer');
+    const single = buildScoreRoll([{ time: 0, value: 1000 }], 'lazer', 1);
     expect(scoreRollAt(single, 500)).toBe(750);
     expect(scoreRollAt(single, 1000)).toBe(1000);
     expect(scoreRollAt(single, 5000)).toBe(1000);
@@ -142,6 +142,7 @@ describe("the legacy score counter's roll-up", () => {
         { time: 2000, value: 400 },
       ],
       'lazer',
+      1,
     );
     expect(scoreRollAt(down, 2000)).toBe(1000);
     expect(scoreRollAt(down, 3000)).toBe(400);
@@ -149,7 +150,9 @@ describe("the legacy score counter's roll-up", () => {
 });
 
 describe("stable's score counter's roll-up", () => {
-  const roll = (changes: { time: number; value: number }[]) => buildScoreRoll(changes, 'stable');
+  const rate = 1;
+  const roll = (changes: { time: number; value: number }[]) =>
+    buildScoreRoll(changes, 'stable', rate);
 
   it('closes a gap by a fixed fraction in a fixed time, whatever its size', () => {
     for (const gap of [200, 1765, 50_000]) {
@@ -179,6 +182,45 @@ describe("stable's score counter's roll-up", () => {
   it('is much faster than lazer’s roll for the same change', () => {
     const changes = [{ time: 0, value: 10_000 }];
     expect(scoreRollAt(roll(changes), 300)).toBeGreaterThan(9900);
-    expect(scoreRollAt(buildScoreRoll(changes, 'lazer'), 300)).toBeLessThan(9200);
+    expect(scoreRollAt(buildScoreRoll(changes, 'lazer', 1), 300)).toBeLessThan(9200);
+  });
+});
+
+describe('the counters at a speed other than 1', () => {
+  const DT = 1.5;
+
+  it('keeps stable’s score roll in real time: the same gap closes in the same real ms', () => {
+    const at1 = buildScoreRoll([{ time: 0, value: 10_000 }], 'stable', 1);
+    const atDt = buildScoreRoll([{ time: 0, value: 10_000 }], 'stable', DT);
+    // 50 real ms are 75 beatmap ms at DT.
+    expect(scoreRollAt(atDt, 50 * DT)).toBe(scoreRollAt(at1, 50));
+    expect(scoreRollAt(atDt, 50)).toBeLessThan(scoreRollAt(at1, 50));
+  });
+
+  it('keeps lazer’s score roll in beatmap time, whatever the speed', () => {
+    const changes = [{ time: 0, value: 10_000 }];
+    expect(scoreRollAt(buildScoreRoll(changes, 'lazer', DT), 500)).toBe(
+      scoreRollAt(buildScoreRoll(changes, 'lazer', 1), 500),
+    );
+  });
+
+  it('keeps stable’s combo delay, pop and bump in real time', () => {
+    const changes = [{ time: 1000, value: 1 }];
+    const track = buildComboTrack(changes, 'stable', DT);
+    const read = (time: number) => ({ ...comboViewAt(track, time, createComboView()) });
+    // The number follows 138 real ms after, which is 207 beatmap ms at DT.
+    expect(read(1000 + 138 * DT - 1).shown).toBe(0);
+    expect(read(1000 + 138 * DT).shown).toBe(1);
+    // The copy has gone after 300 real ms and is half way at 150.
+    expect(read(1000 + 150 * DT).pop?.alpha).toBeCloseTo(COMBO_POP_ALPHA / 2, 9);
+    expect(read(1000 + 300 * DT).pop).toBeNull();
+    // The bump (100 real ms) peaks 50 real ms after the number followed.
+    expect(read(1000 + 138 * DT + 50 * DT).bump).toBeCloseTo(1.1, 9);
+  });
+
+  it('keeps lazer’s combo timings in beatmap time', () => {
+    const track = buildComboTrack([{ time: 1000, value: 1 }], 'lazer', DT);
+    expect(comboViewAt(track, 1000 + COMBO_FOLLOW_DELAY, createComboView()).shown).toBe(1);
+    expect(comboViewAt(track, 1000 + COMBO_POP_DURATION, createComboView()).pop).toBeNull();
   });
 });

@@ -11,7 +11,7 @@
  * the view is the same however the playback got to a time.
  */
 
-import type { ValueEntry } from '@ord/core';
+import type { RulesClient, ValueEntry } from '@ord/core';
 import { easeInQuad, easeOutQuad, clamp01, progress } from './easing.ts';
 
 /** The big pop-out copy of the new number: how long it takes to shrink and fade. */
@@ -20,8 +20,13 @@ export const COMBO_POP_DURATION = 300;
 export const COMBO_POP_SCALE = 1.56;
 /** The pop-out copy's opacity at its start. */
 export const COMBO_POP_ALPHA = 0.6;
-/** How long after a combo increase the shown number follows (`big_pop_out_duration - 140`). */
+/** How long after a combo increase lazer's shown number follows (`big_pop_out_duration - 140`). */
 export const COMBO_FOLLOW_DELAY = COMBO_POP_DURATION - 140;
+/**
+ * The same for stable: recordings of stable's counter put it near 138 ms, between the 137 ms
+ * measured on a play at normal speed and the 138 ms of one at DT.
+ */
+export const STABLE_COMBO_FOLLOW_DELAY = 138;
 /** The small bump of the number when it follows. */
 const BUMP_DURATION = 100;
 const BUMP_SCALE = 1.1;
@@ -56,6 +61,12 @@ interface Step {
 
 /** A play's combo counter, ready to be looked up by time. */
 export interface ComboTrack {
+  /**
+   * Beatmap ms per ms the counter's durations are in: 1 for lazer, whose HUD runs on the gameplay
+   * clock (rate-adjusted), the clock rate for stable, whose counter runs in real time (a play at
+   * DT showed the same delays and fades in real milliseconds).
+   */
+  readonly scale: number;
   readonly steps: readonly Step[];
   /** `steps[i].time`, for the lookup. */
   readonly stepTimes: readonly number[];
@@ -88,8 +99,18 @@ export function createComboView(): ComboView {
   return { shown: 0, alpha: 0, bump: 1, pop: null };
 }
 
-/** The combo counter's steps for a play whose combo took the values of `changes` (in time order). */
-export function buildComboTrack(changes: readonly ValueEntry[]): ComboTrack {
+/**
+ * The combo counter's steps for a play of `client` at `clockRate` whose combo took the values of
+ * `changes` (in time order).
+ */
+export function buildComboTrack(
+  changes: readonly ValueEntry[],
+  client: RulesClient,
+  clockRate: number,
+): ComboTrack {
+  const scale = client === 'stable' ? clockRate : 1;
+  const followDelay =
+    (client === 'stable' ? STABLE_COMBO_FOLLOW_DELAY : COMBO_FOLLOW_DELAY) * scale;
   const steps: Step[] = [];
   const pops: ValueEntry[] = [];
   // The counter before anything: nothing shown yet.
@@ -136,7 +157,7 @@ export function buildComboTrack(changes: readonly ValueEntry[]): ComboTrack {
         // Rolling down: from the number shown now, 20 ms per point.
         const from = rolled(time);
         displayed = from;
-        roll = { start: time, from, duration: from * ROLL_MS_PER_POINT };
+        roll = { start: time, from, duration: from * ROLL_MS_PER_POINT * scale };
         if (from === 0) {
           alpha = FADING;
           alphaAt = time;
@@ -153,7 +174,7 @@ export function buildComboTrack(changes: readonly ValueEntry[]): ComboTrack {
         if (before + 1 === value) {
           alpha = SHOWN;
           pops.push({ time, value });
-          follows.push({ time: time + COMBO_FOLLOW_DELAY, generation });
+          follows.push({ time: time + followDelay, generation });
         } else {
           display(time, value);
         }
@@ -168,6 +189,7 @@ export function buildComboTrack(changes: readonly ValueEntry[]): ComboTrack {
     }
   }
   return {
+    scale,
     steps,
     stepTimes: steps.map((step) => step.time),
     pops,
@@ -207,14 +229,16 @@ export function comboViewAt(track: ComboTrack, time: number, out: ComboView): Co
   if (step.roll !== null) {
     // Shown while above 0, then fading out from the roll's end.
     out.alpha =
-      out.shown > 0 ? 1 : 1 - progress(time, step.roll.start + step.roll.duration, FADE_OUT);
-    if (step.roll.from === 0) out.alpha = 1 - progress(time, step.alphaAt, FADE_OUT);
+      out.shown > 0
+        ? 1
+        : 1 - progress(time, step.roll.start + step.roll.duration, FADE_OUT * track.scale);
+    if (step.roll.from === 0) out.alpha = 1 - progress(time, step.alphaAt, FADE_OUT * track.scale);
   } else if (step.alpha === FADING) {
-    out.alpha = 1 - progress(time, step.alphaAt, FADE_OUT);
+    out.alpha = 1 - progress(time, step.alphaAt, FADE_OUT * track.scale);
   } else {
     out.alpha = step.alpha === SHOWN ? 1 : 0;
   }
-  const bumped = time - step.bumpAt;
+  const bumped = (time - step.bumpAt) / track.scale;
   out.bump =
     bumped < 0 || bumped >= BUMP_DURATION
       ? 1
@@ -224,10 +248,10 @@ export function comboViewAt(track: ComboTrack, time: number, out: ComboView): Co
           (BUMP_SCALE - 1) * easeOutQuad((bumped - BUMP_DURATION / 2) / (BUMP_DURATION / 2));
 
   const pop = track.pops[lastAtOrBefore(track.popTimes, time)];
-  if (pop === undefined || time - pop.time >= COMBO_POP_DURATION) {
+  if (pop === undefined || time - pop.time >= COMBO_POP_DURATION * track.scale) {
     out.pop = null;
   } else {
-    const p = (time - pop.time) / COMBO_POP_DURATION;
+    const p = (time - pop.time) / (COMBO_POP_DURATION * track.scale);
     out.pop ??= { value: 0, alpha: 0, scale: 1 };
     out.pop.value = pop.value;
     out.pop.alpha = COMBO_POP_ALPHA * (1 - p);

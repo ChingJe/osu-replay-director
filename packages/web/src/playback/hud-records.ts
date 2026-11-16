@@ -25,11 +25,12 @@ export interface HudRecords {
 
 /** The records of a play and the keys' record. */
 export function createHudRecords(play: PlayRecord, keys: KeyRecord): HudRecords {
+  const rate = play.clockRate > 0 ? play.clockRate : 1;
   return {
     play,
     keys,
-    scoreRoll: buildScoreRoll(play.scores, play.client),
-    comboTrack: buildComboTrack(play.combos),
+    scoreRoll: buildScoreRoll(play.scores, play.client, rate),
+    comboTrack: buildComboTrack(play.combos, play.client, rate),
   };
 }
 

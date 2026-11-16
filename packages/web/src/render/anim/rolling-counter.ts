@@ -30,12 +30,17 @@ export const SCORE_ROLL_DURATION = 1000;
  * score of 30 came in between, then 144 and 73).
  */
 export const STABLE_ROLL_TIME_CONSTANT = 58;
+// Stable's roll runs in real time: at DT (a recording of HDDT) the gap shrank by 0.75 every
+// 25 beatmap ms, the same 0.425 per 50 real ms as at normal speed. lazer's runs on the gameplay
+// clock, in beatmap time.
 /** Changes older than this many time constants have decayed to nothing. */
 const STABLE_REACH = 12;
 
 /** The rolls of one play: roll `i` starts at `times[i]`, from `from[i]` to `to[i]`. */
 export interface ScoreRoll {
   readonly client: RulesClient;
+  /** Stable's time constant in beatmap ms: `STABLE_ROLL_TIME_CONSTANT` real ms at the play's rate. */
+  readonly tau: number;
   readonly times: readonly number[];
   readonly from: readonly number[];
   readonly to: readonly number[];
@@ -51,7 +56,11 @@ function rollValue(from: number, to: number, start: number, time: number): numbe
  * as `client`'s counter rolls: for stable `from` is not used, the gap of each change decays on its
  * own.
  */
-export function buildScoreRoll(changes: readonly ValueEntry[], client: RulesClient): ScoreRoll {
+export function buildScoreRoll(
+  changes: readonly ValueEntry[],
+  client: RulesClient,
+  clockRate: number,
+): ScoreRoll {
   const times: number[] = [];
   const from: number[] = [];
   const to: number[] = [];
@@ -66,7 +75,7 @@ export function buildScoreRoll(changes: readonly ValueEntry[], client: RulesClie
     from.push(shown);
     to.push(change.value);
   }
-  return { client, times, from, to };
+  return { client, tau: STABLE_ROLL_TIME_CONSTANT * clockRate, times, from, to };
 }
 
 /** The number the counter shows at `time`, a whole number. */
@@ -88,9 +97,9 @@ export function scoreRollAt(roll: ScoreRoll, time: number): number {
   let gap = 0;
   for (let i = index; i >= 0; i--) {
     const age = time - roll.times[i]!;
-    if (age > STABLE_REACH * STABLE_ROLL_TIME_CONSTANT) break;
+    if (age > STABLE_REACH * roll.tau) break;
     const before = i > 0 ? roll.to[i - 1]! : 0;
-    gap += (roll.to[i]! - before) * Math.exp(-age / STABLE_ROLL_TIME_CONSTANT);
+    gap += (roll.to[i]! - before) * Math.exp(-age / roll.tau);
   }
   return Math.round(roll.to[index]! - gap);
 }
