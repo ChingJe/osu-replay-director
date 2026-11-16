@@ -96,6 +96,7 @@ describe('play states from engine events', () => {
   it('keeps the slide sound on the slider tracked last', () => {
     const states = new PlayStates(
       makeMap([SLIDER, SLIDER.replace('100,200,2000', '100,300,2100')]),
+      'stable',
     );
     const tracking = (objectIndex: number, on: boolean, time: number): void =>
       states.apply({ type: 'sliderTracking', time, objectIndex, tracking: on });
