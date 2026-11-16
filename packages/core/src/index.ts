@@ -174,6 +174,7 @@ export { replayFrames } from './replay/frames.ts';
 export { replayRulesOptions } from './replay/rules-options.ts';
 export { assistedFrames } from './assist/assist.ts';
 export type * from './hud/play-record.ts';
+export type { ValueEntry } from './hud/value-record.ts';
 export { recordPlay } from './hud/play-record.ts';
 export type * from './hud/key-record.ts';
 export { autoKeyFrames, keyOverlayFrames, recordKeys } from './hud/key-record.ts';

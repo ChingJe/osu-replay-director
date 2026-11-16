@@ -18,6 +18,8 @@ import type { GameEvent, GameFrame, TimingResult } from '../game/types.ts';
 import { hitCounts } from '../rules/results.ts';
 import type { BaseResult, HitCounts, HitResult, HitStatistics } from '../rules/results.ts';
 import type { RulesClient } from '../types.ts';
+import { recordValues } from './value-record.ts';
+import type { ValueEntry } from './value-record.ts';
 
 /** A circle or slider head hit by a click. */
 export interface HitRecord {
@@ -33,12 +35,6 @@ export interface HitRecord {
 export interface CountsEntry {
   readonly time: number;
   readonly counts: Readonly<HitCounts>;
-}
-
-/** A value the play had from `time` on (a score, a combo). */
-export interface ValueEntry {
-  readonly time: number;
-  readonly value: number;
 }
 
 export interface PlayRecord {
@@ -86,25 +82,13 @@ export function recordPlay(game: Game, frames: Iterable<GameFrame>): RecordedPla
 
   const hits: HitRecord[] = [];
   const changes: { time: number; result: BaseResult }[] = [];
-  const scores: ValueEntry[] = [];
-  const combos: ValueEntry[] = [];
-  let score = 0;
   let endTime: number | null = null;
   for (const event of events) {
     if (event.type === 'completed' || event.type === 'failed') {
       endTime ??= event.time;
       continue;
     }
-    if (event.type === 'spinnerSpin') {
-      score += event.scoreGained;
-      if (event.scoreGained !== 0) scores.push({ time: event.time, value: score });
-      continue;
-    }
     if (event.type !== 'judgement' && event.type !== 'sliderPoint') continue;
-    score += event.scoreGained;
-    if (event.scoreGained !== 0) scores.push({ time: event.time, value: score });
-    if (event.combo !== (combos.at(-1)?.value ?? 0))
-      combos.push({ time: event.time, value: event.combo });
     if (isBaseResult(event.result)) changes.push({ time: event.time, result: event.result });
     if (event.hitOffset === undefined || event.hitResult === undefined) continue;
     hits.push({ time: event.time, offset: event.hitOffset, result: event.hitResult });
@@ -112,8 +96,7 @@ export function recordPlay(game: Game, frames: Iterable<GameFrame>): RecordedPla
   // `Array.prototype.sort` is stable: events of the same time keep their order.
   hits.sort((a, b) => a.time - b.time);
   changes.sort((a, b) => a.time - b.time);
-  scores.sort((a, b) => a.time - b.time);
-  combos.sort((a, b) => a.time - b.time);
+  const { scores, combos } = recordValues(events);
 
   const rate = game.rules.client === 'lazer' && game.clockRate > 0 ? game.clockRate : 1;
   return {

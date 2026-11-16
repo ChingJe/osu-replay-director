@@ -14,6 +14,7 @@ import { countsAt, keyStateAt, recentHits, unstableRate } from '../src/hud/hud-v
 import { autoKeyFrames, keyOverlayFrames, recordKeys } from '../src/hud/key-record.ts';
 import type { KeyFrame, KeyRecord } from '../src/hud/key-record.ts';
 import { recordPlay } from '../src/hud/play-record.ts';
+import { recordValues } from '../src/hud/value-record.ts';
 import type { PlayRecord } from '../src/hud/play-record.ts';
 import { generateAutoInputs } from '../src/auto/auto.ts';
 import { framesFromInputs } from '../src/game/frames.ts';
@@ -507,5 +508,59 @@ describe('recordKeys', () => {
       const counts = keyStateAt(shown, 1e9).counts;
       expect(counts[0] + counts[1]).toBe(3);
     });
+  });
+});
+
+describe('recordValues: events out of time order', () => {
+  const sliderPoint = (time: number, scoreGained: number, combo: number): GameEvent =>
+    ({
+      type: 'sliderPoint',
+      time,
+      objectIndex: 0,
+      eventIndex: 0,
+      kind: 'tick',
+      hit: true,
+      result: 'largeTickHit',
+      position: { x: 0, y: 0 },
+      scoreGained,
+      combo,
+    }) as GameEvent;
+
+  it('keeps the running totals in report order and never dates a value earlier than the last', () => {
+    const { scores, combos } = recordValues([
+      sliderPoint(100, 30, 1),
+      sliderPoint(300, 30, 2),
+      // Reported after the one at 300 but dated before it.
+      sliderPoint(250, 30, 3),
+      sliderPoint(400, 30, 4),
+    ]);
+    expect(scores).toEqual([
+      { time: 100, value: 30 },
+      { time: 300, value: 60 },
+      { time: 300, value: 90 },
+      { time: 400, value: 120 },
+    ]);
+    expect(combos.map((entry) => entry.value)).toEqual([1, 2, 3, 4]);
+    for (const entries of [scores, combos]) {
+      for (let i = 1; i < entries.length; i++) {
+        expect(entries[i]!.time).toBeGreaterThanOrEqual(entries[i - 1]!.time);
+      }
+    }
+  });
+
+  it('leaves out events that do not change the score, and spinner rotations do not touch the combo', () => {
+    const spin = {
+      type: 'spinnerSpin',
+      time: 50,
+      objectIndex: 0,
+      spins: 1,
+      requiredSpins: 2,
+      cleared: false,
+      bonus: false,
+      scoreGained: 100,
+    } as GameEvent;
+    const { scores, combos } = recordValues([spin, sliderPoint(60, 0, 0)]);
+    expect(scores).toEqual([{ time: 50, value: 100 }]);
+    expect(combos).toEqual([]);
   });
 });
