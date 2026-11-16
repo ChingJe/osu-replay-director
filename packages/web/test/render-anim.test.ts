@@ -163,6 +163,8 @@ describe('hit circle', () => {
 
     it('has nothing left to fade when the miss comes, so the miss adds no fade of its own', () => {
       expect(piece(TIME + 110, Missed, TIME + 110, false, true, fade).alpha).toBe(0);
+      // A miss judged early goes on along the fade, not along a fade of its own from there.
+      expect(piece(TIME + 105, Missed, TIME + 90, false, true, fade).alpha).toBeCloseTo(0.125);
       // Without the mod the same miss fades over 100 ms after it.
       expect(piece(TIME + 160, Missed, TIME + 110).alpha).toBeCloseTo(0.5);
     });

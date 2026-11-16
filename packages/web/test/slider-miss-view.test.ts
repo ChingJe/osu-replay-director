@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { Container, Sprite, Texture } from 'pixi.js';
+import { Container, Texture } from 'pixi.js';
+import type { Sprite } from 'pixi.js';
 import { createGame, createRules, defaultSkinIni, fileIndexKey } from '@ord/core';
 import type { GameEvent, Slider } from '@ord/core';
 import { createObjectLayers, createRenderContext } from '../src/render/context.ts';

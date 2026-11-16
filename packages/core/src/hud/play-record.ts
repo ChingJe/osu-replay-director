@@ -96,13 +96,13 @@ export function recordPlay(game: Game, frames: Iterable<GameFrame>): RecordedPla
       continue;
     }
     if (event.type === 'spinnerSpin') {
-      if (event.scoreGained !== 0)
-        scores.push({ time: event.time, value: (score += event.scoreGained) });
+      score += event.scoreGained;
+      if (event.scoreGained !== 0) scores.push({ time: event.time, value: score });
       continue;
     }
     if (event.type !== 'judgement' && event.type !== 'sliderPoint') continue;
-    if (event.scoreGained !== 0)
-      scores.push({ time: event.time, value: (score += event.scoreGained) });
+    score += event.scoreGained;
+    if (event.scoreGained !== 0) scores.push({ time: event.time, value: score });
     if (event.combo !== (combos.at(-1)?.value ?? 0))
       combos.push({ time: event.time, value: event.combo });
     if (isBaseResult(event.result)) changes.push({ time: event.time, result: event.result });
