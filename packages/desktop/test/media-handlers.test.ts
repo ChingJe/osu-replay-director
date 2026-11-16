@@ -104,7 +104,7 @@ describe('media handlers', () => {
     expect(mediaFiles.inspect).toHaveBeenCalledWith('/songs/set1/video.avi', found.token, PREFS);
     expect(offered.path(found.token)).toBe('/songs/set1/video.avi');
     await expect(
-      handlers['media.inspectSetFile']({ url: 'ord://asset/' + 'a'.repeat(64), prefs: PREFS }),
+      handlers['media.inspectSetFile']({ url: `ord://asset/${'a'.repeat(64)}`, prefs: PREFS }),
     ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
   });
 
@@ -255,7 +255,7 @@ describe('the checks of the media requests', () => {
     ).toBe(true);
     expect(isValidRequest('media.inspectSetFile', { url: 5, prefs: PREFS })).toBe(false);
     expect(
-      isValidRequest('media.inspectSetFile', { url: 'ord://x/' + 'a'.repeat(9000), prefs: PREFS }),
+      isValidRequest('media.inspectSetFile', { url: `ord://x/${'a'.repeat(9000)}`, prefs: PREFS }),
     ).toBe(false);
     expect(isValidRequest('media.inspect', { tokens: [TOKEN], prefs: PREFS })).toBe(true);
     expect(isValidRequest('media.inspect', { tokens: ['/etc/passwd'], prefs: PREFS })).toBe(false);

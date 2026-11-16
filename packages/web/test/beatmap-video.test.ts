@@ -10,7 +10,7 @@ import { DEFAULT_BACKGROUNDS, DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import type { Prefs } from '../src/prefs/prefs.ts';
 import type { StudioProject } from '../src/project/project.ts';
-import { FACTS, newState, newTimeline } from './project-fixtures.ts';
+import { newState, newTimeline } from './project-fixtures.ts';
 
 const VIDEO = 'd'.repeat(64);
 const ASSET: AssetInfo = {

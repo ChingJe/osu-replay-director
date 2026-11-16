@@ -34,7 +34,7 @@ describe('the file of a beatmap set', () => {
   });
 
   it.each([
-    'ord://asset/' + 'a'.repeat(64),
+    `ord://asset/${'a'.repeat(64)}`,
     'ord://imported/skins/skin1/cursor.png',
     'ord://imported/replays/x.osr',
     'ord://app/index.html',
