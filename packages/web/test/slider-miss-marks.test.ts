@@ -2,11 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { createGame, createRules } from '@ord/core';
 import type { GameEvent, GameFrame } from '@ord/core';
 import {
-  DEFAULT_MISS_MARK_DURATION,
   LEGACY_MISS_MARK_DURATION,
-  MISS_MARK_COLOUR,
   createMissMarkState,
-  defaultMissMark,
   legacyMissMark,
   missMarkKind,
 } from '../src/render/anim/slider-miss-mark.ts';
@@ -32,11 +29,6 @@ describe('which results show a mark', () => {
     ] as const) {
       expect(missMarkKind(result)).toBeNull();
     }
-  });
-
-  it('colours a missed tail grey and a missed tick red', () => {
-    expect(MISS_MARK_COLOUR.ignoreMiss).toBe(0x808080);
-    expect(MISS_MARK_COLOUR.largeTickMiss).toBe(0xed1121);
   });
 });
 
@@ -70,23 +62,6 @@ describe('the mark of a skin image', () => {
   });
 });
 
-describe("lazer's own mark", () => {
-  it('shrinks from 1.4 to 1 in 150 ms and fades out over 600 ms', () => {
-    defaultMissMark(state, 0);
-    expect(state).toEqual({ alpha: 1, scale: 1.4 });
-    defaultMissMark(state, 75);
-    expect(state.scale).toBeCloseTo(1.4 - 0.4 * 0.75, 6);
-    expect(state.alpha).toBeCloseTo(1 - 75 / 600, 6);
-    defaultMissMark(state, 150);
-    expect(state.scale).toBeCloseTo(1, 12);
-    defaultMissMark(state, 300);
-    expect(state.scale).toBeCloseTo(1, 12);
-    expect(state.alpha).toBeCloseTo(0.5, 6);
-    defaultMissMark(state, DEFAULT_MISS_MARK_DURATION);
-    expect(state.alpha).toBe(0);
-  });
-});
-
 describe('the look a skin gives a mark', () => {
   it('takes the image of the beatmap or the selected skin', () => {
     expect(missMarkLook('skin', null, 2.5)).toBe('texture');
@@ -101,12 +76,18 @@ describe('the look a skin gives a mark', () => {
     expect(missMarkLook(null, 'skin', 1.9)).toBe('none');
   });
 
-  it('goes on to the fallback skin otherwise, and to the default mark after it', () => {
-    expect(missMarkLook(null, null, 1)).toBe('default');
-    expect(missMarkLook(null, 'skin', 2)).toBe('default');
-    expect(missMarkLook(null, 'fallback', 1)).toBe('default');
+  it('goes on to the fallback skin otherwise, and shows nothing when none has the image', () => {
+    expect(missMarkLook(null, null, 1)).toBe('none');
+    expect(missMarkLook(null, 'skin', 2)).toBe('none');
+    expect(missMarkLook(null, 'fallback', 1)).toBe('none');
     expect(missMarkLook('fallback', null, 1)).toBe('texture');
     expect(missMarkLook('fallback', 'skin', 2)).toBe('texture');
+  });
+
+  it("takes the classic skin's image for a skin that lacks it, like lazer", () => {
+    // A modern skin without a mark image: the built-in skin's cross is drawn, not nothing.
+    expect(missMarkLook('fallback', null, 2.7)).toBe('texture');
+    expect(missMarkLook('fallback', 'fallback', 1)).toBe('texture');
   });
 });
 
@@ -131,18 +112,18 @@ describe('the look of each mark in a skin', () => {
     // A version 1 skin with only the tail's slider point image: the tail's mark is withheld, the tick's is not.
     const skin = skinWith({ sliderpoint10: 'skin' }, 1);
     expect(resolveMissMarkLook(skin, 'ignoreMiss')).toBe('none');
-    expect(resolveMissMarkLook(skin, 'largeTickMiss')).toBe('default');
+    expect(resolveMissMarkLook(skin, 'largeTickMiss')).toBe('none');
     const other = skinWith({ sliderpoint30: 'skin' }, 1);
-    expect(resolveMissMarkLook(other, 'ignoreMiss')).toBe('default');
+    expect(resolveMissMarkLook(other, 'ignoreMiss')).toBe('none');
     expect(resolveMissMarkLook(other, 'largeTickMiss')).toBe('none');
   });
 
   it('takes sliderendmiss for a tail and slidertickmiss for a tick', () => {
     const skin = skinWith({ sliderendmiss: 'skin' }, 2.5);
     expect(resolveMissMarkLook(skin, 'ignoreMiss')).toBe('texture');
-    expect(resolveMissMarkLook(skin, 'largeTickMiss')).toBe('default');
+    expect(resolveMissMarkLook(skin, 'largeTickMiss')).toBe('none');
     const other = skinWith({ slidertickmiss: 'skin' }, 2.5);
-    expect(resolveMissMarkLook(other, 'ignoreMiss')).toBe('default');
+    expect(resolveMissMarkLook(other, 'ignoreMiss')).toBe('none');
     expect(resolveMissMarkLook(other, 'largeTickMiss')).toBe('texture');
   });
 });
@@ -152,14 +133,14 @@ describe('the marks kept for a play', () => {
   const map = makeMap([SLIDER]);
   const noInput: GameFrame[] = [{ time: 0, position: { x: 0, y: 0 }, keys: [] }];
 
-  function marksOf(client: 'lazer' | 'stable') {
-    const game = createGame(map, { rules: createRules({ client, mods: [] }) });
+  function marksOf(client: 'lazer' | 'stable', mods: { acronym: string }[] = []) {
+    const game = createGame(map, { rules: createRules({ client, mods }) });
     const states = new PlayStates(map, client);
     const events: GameEvent[] = [];
     for (const frame of noInput) events.push(...game.applyFrame(frame));
     events.push(...game.endInput(), ...game.advance(5000));
     for (const event of events) states.apply(event);
-    return { events, marks: states.objects[0]!.sliderMisses };
+    return { events, marks: states.objects[0]!.sliderMisses, state: states.objects[0]! };
   }
 
   it('has a mark for every missed point, at its time, under lazer’s rules', () => {
@@ -184,5 +165,31 @@ describe('the marks kept for a play', () => {
       events.some((event) => event.type === 'sliderPoint' && missMarkKind(event.result) !== null),
     ).toBe(true);
     expect(marks).toBeNull();
+  });
+});
+
+describe("a slider head's own result", () => {
+  const map = makeMap([SLIDER]);
+  const noInput: GameFrame[] = [{ time: 0, position: { x: 0, y: 0 }, keys: [] }];
+
+  function stateOf(client: 'lazer' | 'stable', mods: { acronym: string }[] = []) {
+    const game = createGame(map, { rules: createRules({ client, mods }) });
+    const states = new PlayStates(map, client);
+    const events: GameEvent[] = [];
+    for (const frame of noInput) events.push(...game.applyFrame(frame));
+    events.push(...game.endInput(), ...game.advance(5000));
+    for (const event of events) states.apply(event);
+    return states.objects[0]!;
+  }
+
+  it('is kept when lazer judges the head like a circle, a miss included', () => {
+    const state = stateOf('lazer');
+    expect(state.headResult).toBe(0);
+    expect(state.headJudgedTime).not.toBeNull();
+  });
+
+  it('is not kept when the head is only hit or missed: Classic, and stable', () => {
+    expect(stateOf('lazer', [{ acronym: 'CL' }]).headResult).toBeNull();
+    expect(stateOf('stable').headResult).toBeNull();
   });
 });

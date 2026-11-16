@@ -45,7 +45,10 @@ export class PlayStates {
         if (!state || !object || object.kind !== 'slider') return;
         state.sliderPoints ??= object.events.map(() => null);
         state.sliderPoints[event.eventIndex] = event.hit;
-        if (event.kind === 'head') state.headJudgedTime = event.time;
+        if (event.kind === 'head') {
+          state.headJudgedTime = event.time;
+          state.headResult = typeof event.result === 'number' ? event.result : null;
+        }
         const kind = missMarkKind(event.result);
         if (this.showMissMarks && kind !== null) {
           state.sliderMisses ??= [];

@@ -1,5 +1,5 @@
 import { Container, Sprite, Texture } from 'pixi.js';
-import type { Slider } from '@ord/core';
+import type { BaseResult, Slider } from '@ord/core';
 import {
   pathAngleAt,
   sliderProgressAt,
@@ -78,6 +78,13 @@ export class SliderView implements ObjectView<Slider> {
   private readonly head: CirclePiece;
   private readonly approach: Sprite;
   private readonly judgement: JudgementSprite;
+  /** The head's own judgement sprite (lazer without Classic), at the head. */
+  private readonly headSprite: JudgementSprite;
+  /** What `headSprite` is given: the head's result and when it came. */
+  private readonly headPlayed: { result: BaseResult | null; judgedTime: number | null } = {
+    result: null,
+    judgedTime: null,
+  };
   private readonly missMarks: SliderMissMarks;
   /**
    * Pool of span-end sprites, grown on demand up to `MAX_END_SLOTS`. Every
@@ -116,6 +123,7 @@ export class SliderView implements ObjectView<Slider> {
     this.ball = centredSprite(null);
     this.ballContainer.addChild(this.followCircle, this.ball);
     this.judgement = new JudgementSprite(context);
+    this.headSprite = new JudgementSprite(context);
     this.missMarks = new SliderMissMarks(context);
   }
 
@@ -188,6 +196,7 @@ export class SliderView implements ObjectView<Slider> {
     context.layers.sliderBalls.addChild(this.ballContainer);
     context.layers.approachCircles.addChild(this.approach);
     this.judgement.attach();
+    this.headSprite.attach();
     this.missMarks.attach();
   }
 
@@ -259,6 +268,16 @@ export class SliderView implements ObjectView<Slider> {
 
     const end = slider.stackedEndPosition;
     this.judgement.update(time, state, end.x, end.y, slider.index);
+    // Judged like a circle, the head's own sprite shows at the head and the slider has none.
+    this.headPlayed.result = state.headResult;
+    this.headPlayed.judgedTime = state.headJudgedTime;
+    this.headSprite.update(
+      time,
+      this.headPlayed,
+      slider.stackedPosition.x,
+      slider.stackedPosition.y,
+      slider.index,
+    );
     this.missMarks.update(time, slider, state.sliderMisses);
   }
 
@@ -426,6 +445,7 @@ export class SliderView implements ObjectView<Slider> {
     this.approach.removeFromParent();
     this.approach.visible = false;
     this.judgement.detach();
+    this.headSprite.detach();
     this.missMarks.detach();
   }
 
@@ -436,6 +456,7 @@ export class SliderView implements ObjectView<Slider> {
     this.ballContainer.destroy({ children: true });
     this.approach.destroy();
     this.judgement.destroy();
+    this.headSprite.destroy();
     this.missMarks.destroy();
   }
 }

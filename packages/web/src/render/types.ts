@@ -10,6 +10,7 @@
  */
 
 import type {
+  BaseResult,
   ComponentTheme,
   HitCounts,
   HitRecord,
@@ -72,6 +73,12 @@ export interface ObjectPlayState {
    */
   headJudgedTime: number | null;
   /**
+   * Sliders: the head's own result, a 300, 100, 50 or miss, when the rules judge the head like a
+   * circle (lazer without the Classic mod): its sprite shows at the head. Null while pending, and
+   * for rules that only hit or miss the head, which show the slider's result at its end instead.
+   */
+  headResult: BaseResult | null;
+  /**
    * Sliders: one judgement per entry of `Slider.events`, same order, as the
    * engine's `SliderState.points` (null pending, true hit, false missed).
    * Null is the same as all pending. Ticks, repeats and the tail are
@@ -105,6 +112,7 @@ export function createObjectPlayState(): ObjectPlayState {
     result: null,
     judgedTime: null,
     headJudgedTime: null,
+    headResult: null,
     sliderPoints: null,
     sliderMisses: null,
     tracking: false,
