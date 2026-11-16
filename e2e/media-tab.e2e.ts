@@ -136,7 +136,10 @@ describe('Library…', () => {
   it('lists every file of the library with where it is used, and adds the ones chosen without copying', async () => {
     const files = await inAssets();
     await openLibraryFromMedia(page);
-    expect(await page.locator(libraryFile(sha('spare.png'))).textContent()).toContain('Unused');
+    // Just imported, so kept for the first minutes: the list says so instead of calling it Unused.
+    expect(await page.locator(libraryFile(sha('spare.png'))).textContent()).toMatch(
+      /Kept \d+ more min/,
+    );
     expect(await page.locator(libraryFile(sha('shared.png'))).textContent()).toContain('1 project');
     // The search narrows the list.
     await page.fill('[data-library-search]', 'logo');
@@ -238,17 +241,16 @@ describe('Delete file from library…', () => {
     const files = await inAssets();
     const before = await contents();
     await openMenu('shared.png', 'delete');
-    await page.waitForSelector('dialog[data-dialog="media-delete"][open]');
-    const dialog = (await page.textContent('dialog[data-dialog="media-delete"]'))!;
-    expect(dialog).toContain('It is also used elsewhere');
+    await page.waitForSelector('dialog[data-dialog="library-remove"][open]');
+    const dialog = (await page.textContent('dialog[data-dialog="library-remove"]'))!;
+    expect(dialog).toContain('Also used by 1 other project');
     expect(await page.textContent('[data-users]')).toContain('Other cut');
     // A project file that could not be read names it too: the dialog says so.
     expect(await page.textContent('[data-unlisted]')).toContain('1 file that could not be read');
-    expect(dialog).toContain('Affects 1 other project');
     expect(await page.locator('[data-also-remove]').isChecked()).toBe(false);
     await shot('delete');
-    await page.click('dialog[data-dialog="media-delete"] [data-action="confirm"]');
-    await page.waitForSelector('dialog[data-dialog="media-delete"]', { state: 'detached' });
+    await page.click('dialog[data-dialog="library-remove"] [data-action="confirm"]');
+    await page.waitForSelector('dialog[data-dialog="library-remove"]', { state: 'detached' });
     // In the trash right away, and the clips and the preview show it as missing.
     expect(await until(inTrash, (names) => names.length > 0)).toEqual([`${sha('shared.png')}.png`]);
     await page.waitForSelector(`${row('shared.png')}[data-missing="true"]`);
@@ -283,11 +285,11 @@ describe('Delete file from library…', () => {
   it('can take the file out of this project too, which Ctrl+Z undoes but not the deletion', async () => {
     const before = await contents();
     await openMenu('logo.png', 'delete');
-    await page.waitForSelector('dialog[data-dialog="media-delete"][open]');
-    expect(await page.locator('[data-callout]').count()).toBe(0);
+    await page.waitForSelector('dialog[data-dialog="library-remove"][open]');
+    expect(await page.locator('dialog[data-dialog="library-remove"] [data-users]').count()).toBe(0);
     await page.check('[data-also-remove]');
-    await page.click('dialog[data-dialog="media-delete"] [data-action="confirm"]');
-    await page.waitForSelector('dialog[data-dialog="media-delete"]', { state: 'detached' });
+    await page.click('dialog[data-dialog="library-remove"] [data-action="confirm"]');
+    await page.waitForSelector('dialog[data-dialog="library-remove"]', { state: 'detached' });
     await until(contents, (text) => text !== before);
     expect(await mediaOf()).not.toContain('logo.png');
     await until(inTrash, (names) => names.includes(`${sha('logo.png')}.png`));

@@ -167,7 +167,9 @@ describe('deleting a layout preset', () => {
     await tab.remove(stored);
     const [done, trouble] = messages(toast);
     expect(done).toBe('Deleted Mine');
-    expect(trouble).toBe('Mine was deleted, but its files could not be checked: The request was malformed.');
+    expect(trouble).toBe(
+      'Mine was deleted, but its files could not be checked: The request was malformed.',
+    );
     expect(asks.unused).not.toHaveBeenCalled();
   });
 

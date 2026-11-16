@@ -181,6 +181,32 @@ describeWithLocalData('the media library window', [LOCAL_FILES.mediaSampleManife
     );
     expect(await page.getAttribute(libraryFile(key('spare.png')), 'data-storage')).toBe('copied');
     expect(await page.textContent(`${LIBRARY} [data-library-totals]`)).toMatch(/6 files · /);
+    // A real length and the file's own size, also for a link, which the library does not hold.
+    const linked = (await invoke(page, 'assets.list', {})).find((a) => a.name === 'recording.mp4')!;
+    const cell = (name: string, part: string): Promise<string> =>
+      page.locator(`${libraryFile(key(name))} [data-library-${part}]`).innerText();
+    const seconds = linked.durationMs! / 1000;
+    expect(linked.durationMs).toBeGreaterThan(0);
+    expect(await cell('recording.mp4', 'length')).toBe(
+      seconds < 60
+        ? `${seconds.toFixed(1)} s`
+        : `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, '0')}`,
+    );
+    const shown = await cell('recording.mp4', 'size');
+    const [amount, unit] = shown.split(' ') as [string, string];
+    expect(unit).toMatch(/^(KB|MB)$/);
+    const size = (await stat(originals.get('recording.mp4')!)).size;
+    expect(Number(amount) * (unit === 'KB' ? 1024 : 1024 * 1024)).toBeGreaterThan(size * 0.9);
+    expect(Number(amount) * (unit === 'KB' ? 1024 : 1024 * 1024)).toBeLessThan(size * 1.1);
+    expect(
+      await page.getAttribute(
+        `${libraryFile(key('recording.mp4'))} [data-library-size]`,
+        'data-tip',
+      ),
+    ).toBe('Linked · not in the library');
+    expect(
+      await page.getAttribute(`${libraryFile(key('spare.png'))} [data-library-size]`, 'data-tip'),
+    ).toBeNull();
     await shot('list');
     // Sorted by size, largest first; again, smallest first.
     await page.click(`${LIBRARY} [data-library-sort="size"]`);
@@ -212,6 +238,79 @@ describeWithLocalData('the media library window', [LOCAL_FILES.mediaSampleManife
     );
     expect(await status()).toContain('Added 1 file to the project');
     expect((await invoke(page, 'assets.list', {})).length).toBe(files);
+    await originalsIntact();
+  });
+
+  it('has a check box on every row that is the selection itself, as Ctrl+click and Shift+click are', async () => {
+    await ensureOpen();
+    const all = `${LIBRARY} input[data-library-all]`;
+    const box = (name: string): string => `${libraryFile(key(name))} input[data-library-check]`;
+    const order = (): Promise<string[]> =>
+      page.$$eval(`${LIBRARY} [data-library-file]`, (rows) =>
+        rows.map((row) => row.getAttribute('data-library-file')!),
+      );
+    /** Keys whose box is ticked, in list order; every one of them is a selected row and the other way round. */
+    const ticked = async (): Promise<string[]> => {
+      const boxes = await page.$$eval(`${LIBRARY} [data-library-file]`, (rows) =>
+        rows.map((row) => ({
+          key: row.getAttribute('data-library-file')!,
+          ticked: row.querySelector<HTMLInputElement>('input[data-library-check]')!.checked,
+          selected: row.classList.contains('is-selected'),
+        })),
+      );
+      for (const entry of boxes) expect(entry.ticked).toBe(entry.selected);
+      return boxes.filter((entry) => entry.ticked).map((entry) => entry.key);
+    };
+    const header = (): Promise<{ checked: boolean; indeterminate: boolean }> =>
+      page.$eval(all, (input: HTMLInputElement) => ({
+        checked: input.checked,
+        indeterminate: input.indeterminate,
+      }));
+    expect(await ticked()).toEqual([]);
+    expect(await header()).toEqual({ checked: false, indeterminate: false });
+    // A box ticks its row; the header shows some.
+    await page.click(box('spare.png'));
+    expect(await ticked()).toEqual([key('spare.png')]);
+    expect(await header()).toEqual({ checked: false, indeterminate: true });
+    // Ctrl+click on another row ticks its box too, and again clears it.
+    await page.click(libraryFile(key('used.png')), { modifiers: ['Control'] });
+    expect(new Set(await ticked())).toEqual(new Set([key('spare.png'), key('used.png')]));
+    await page.click(libraryFile(key('used.png')), { modifiers: ['Control'] });
+    expect(await ticked()).toEqual([key('spare.png')]);
+    // A plain click on a row selects only it.
+    await page.click(libraryFile(key('used.png')));
+    expect(await ticked()).toEqual([key('used.png')]);
+    // Shift+click ticks the rows between the last click and this one.
+    const rows = await order();
+    const [from, to] = [rows.indexOf(key('used.png')), rows.indexOf(key('recording.mp4'))].sort(
+      (a, b) => a - b,
+    ) as [number, number];
+    await page.click(libraryFile(key('recording.mp4')), { modifiers: ['Shift'] });
+    expect(await ticked()).toEqual(rows.slice(from, to + 1));
+    // Space ticks or clears the row last clicked.
+    await page.keyboard.press('Space');
+    expect(await ticked()).not.toContain(key('recording.mp4'));
+    await page.keyboard.press('Space');
+    expect(await ticked()).toContain(key('recording.mp4'));
+    // The header ticks every row shown, then clears them.
+    await page.click(all);
+    expect(await ticked()).toEqual(rows);
+    expect(await header()).toEqual({ checked: true, indeterminate: false });
+    expect(await page.textContent(`${LIBRARY} [data-library-totals]`)).toContain(
+      `${rows.length} selected`,
+    );
+    await shot('checkboxes');
+    await page.click(all);
+    expect(await ticked()).toEqual([]);
+    // A filter limits what the header covers.
+    await page.click(`${LIBRARY} [data-segmented="library-filter"] [data-value="video"]`);
+    await page.click(all);
+    expect((await ticked()).length).toBe(2);
+    await page.click(`${LIBRARY} [data-segmented="library-filter"] [data-value="all"]`);
+    expect(await header()).toEqual({ checked: false, indeterminate: true });
+    await page.click(all);
+    await page.click(all);
+    expect(await ticked()).toEqual([]);
     await originalsIntact();
   });
 
@@ -304,17 +403,31 @@ describeWithLocalData('the media library window', [LOCAL_FILES.mediaSampleManife
   it('removes a link after asking, and the original stays on disk', async () => {
     await ensureOpen();
     await page.click(libraryFile(key('second.mp4')));
+    // In the project's list, so that the question offers to take it out of the project too.
+    await page.click(libraryAction('add'));
+    await until(
+      async () =>
+        ((await savedProject(page)).project.media as { name: string }[]).map((m) => m.name),
+      (media) => media.includes('second.mp4'),
+    );
     await page.click(libraryAction('unlink'));
     await page.waitForSelector('dialog[data-dialog="library-remove"][open]');
     expect(await page.locator('dialog[data-dialog="library-remove"] h3').innerText()).toBe(
-      'Remove 1 link?',
+      'Remove the link to “second.mp4”?',
     );
     expect(await page.locator('dialog[data-dialog="library-remove"]').innerText()).toContain(
-      'The original files stay where they are.',
+      'The original file stays where it is.',
     );
+    await shot('confirm-remove-link');
+    await page.check('dialog[data-dialog="library-remove"] [data-also-remove]');
     await page.click('dialog[data-dialog="library-remove"] [data-action="confirm"]');
     await page.waitForSelector(libraryFile(key('second.mp4')), { state: 'detached' });
     expect(await status()).toContain('Removed 1 link');
+    await until(
+      async () =>
+        ((await savedProject(page)).project.media as { name: string }[]).map((m) => m.name),
+      (media) => !media.includes('second.mp4'),
+    );
     // The original is still there, byte for byte.
     expect(await stateOf('second.mp4')).toEqual(before.get('second.mp4'));
     originals.delete('second.mp4');
@@ -346,6 +459,29 @@ describeWithLocalData('the media library window', [LOCAL_FILES.mediaSampleManife
     await closeLibrary(page);
   });
 
+  it('says why a file just added stays, and Remove unused files agrees', async () => {
+    await addPicture('fresh.png', [220, 30, 30, 255]);
+    await openLibraryFromMedia(page);
+    const used = page.locator(`${libraryFile(key('fresh.png'))} [data-library-used]`);
+    await used.waitFor();
+    // Unused in the sense of nothing naming it, but kept for the first minutes: it says so.
+    expect(await used.innerText()).toMatch(/^Kept \d+ more min$/);
+    expect(await used.getAttribute('data-tip')).toContain('Remove unused files leaves it');
+    expect(await used.innerText()).not.toContain('Unused');
+    await shot('kept');
+    // Nothing is called Unused, and removing the unused files agrees: there is nothing to remove.
+    expect(
+      await page.locator(`${LIBRARY} [data-library-used]`, { hasText: 'Unused' }).count(),
+    ).toBe(0);
+    await page.click(`${LIBRARY} [data-library-unused]`);
+    await until(status, (text) => text.startsWith('No unused files'));
+    expect(await page.locator('dialog[data-dialog="library-unused"]').count()).toBe(0);
+    expect((await invoke(page, 'assets.list', {})).map((a) => a.name)).toContain('fresh.png');
+    // The row is still told as kept afterwards, not as Unused.
+    expect(await used.innerText()).toMatch(/^Kept /);
+    await closeLibrary(page);
+  });
+
   it('opens from the settings with no project: Add to project is off', async () => {
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     await page.keyboard.press('KeyE');
@@ -366,6 +502,15 @@ describeWithLocalData('the media library window', [LOCAL_FILES.mediaSampleManife
     expect(await page.getAttribute(libraryAction('add'), 'data-tip')).toBe(
       'Open a project to add files',
     );
+    // With no project open, the confirmation has no box to take the file out of one.
+    await page.click(libraryAction('delete'));
+    await page.waitForSelector('dialog[data-dialog="library-remove"][open] [data-users]');
+    expect(
+      await page.locator('dialog[data-dialog="library-remove"] [data-also-remove]').count(),
+    ).toBe(0);
+    await saveShot(page, 'media-library-confirm-from-settings');
+    await page.click('dialog[data-dialog="library-remove"] [data-action="cancel"]');
+    await page.waitForSelector('dialog[data-dialog="library-remove"]', { state: 'detached' });
     // Double-click does the same as Add to project, which is not available here.
     await page.dblclick(libraryFile(key('used.png')));
     expect(await status()).toBe('');

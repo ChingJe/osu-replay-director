@@ -164,7 +164,7 @@ describeWithLocalData('a linked file', [LOCAL_FILES.mediaSampleManifest], () => 
   it('is forgotten when its link is removed', async () => {
     await page.click(`${row()} [data-media-menu]`);
     await page.click('.menu [data-item="remove-link"]');
-    await page.click('dialog[data-dialog="remove-link"] [data-action="confirm"]');
+    await page.click('dialog[data-dialog="library-remove"] [data-action="confirm"]');
     await until(
       async () => (await invoke(page, 'assets.list', {})).some((asset) => asset.sha256 === key),
       (present) => !present,
@@ -188,7 +188,7 @@ describeWithLocalData('a linked file', [LOCAL_FILES.mediaSampleManifest], () => 
     )!;
     await page.click(`[data-media="${info.sha256}"] [data-media-menu]`);
     await page.click('.menu [data-item="remove-link"]');
-    await page.click('dialog[data-dialog="remove-link"] [data-action="confirm"]');
+    await page.click('dialog[data-dialog="library-remove"] [data-action="confirm"]');
     await until(
       async () =>
         (await invoke(page, 'assets.list', {})).some((asset) => asset.name === 'kept.mp4'),
@@ -200,3 +200,80 @@ describeWithLocalData('a linked file', [LOCAL_FILES.mediaSampleManifest], () => 
     expect(after.mtimeMs).toBe(before.mtimeMs);
   });
 });
+
+describeWithLocalData(
+  'removing the link of a file the project uses',
+  [LOCAL_FILES.mediaSampleManifest],
+  () => {
+    /** Links a copy of the sample as `name`, puts it on the timeline and returns its key and original. */
+    async function linkedAndUsed(name: string): Promise<{ key: string; file: string }> {
+      const file = path.join(launched.tempDir, 'captures', name);
+      await copyFile(path.join(LOCAL_DIR, 'media-samples', 'aac-48k.mp4'), file);
+      await aged(file);
+      await openImportPanel(launched, [file]);
+      await page.locator(`${PANEL} [data-store="link"]`).check();
+      await confirmImportPanel(page);
+      const info = await until(
+        async () => (await invoke(page, 'assets.list', {})).find((asset) => asset.name === name),
+        (found) => found !== undefined,
+        { timeoutMs: 20_000 },
+      );
+      await putRowOnTimeline(page, name);
+      await page.waitForSelector(`[data-media="${info!.sha256}"]`);
+      return { key: info!.sha256, file };
+    }
+    const clips = (): Promise<number> => page.locator('[data-clip][data-element]').count();
+    const removeLinkOf = async (key: string): Promise<void> => {
+      await page.click(`[data-media="${key}"] [data-media-menu]`);
+      await page.click('.menu [data-item="remove-link"]');
+      await page.waitForSelector('dialog[data-dialog="library-remove"][open]');
+    };
+    const confirm = async (): Promise<void> => {
+      await page.click('dialog[data-dialog="library-remove"] [data-action="confirm"]');
+      await page.waitForSelector('dialog[data-dialog="library-remove"]', { state: 'detached' });
+    };
+
+    it('takes the clips out with it when the box is ticked, and one Ctrl+Z brings them back', async () => {
+      const bare = await clips();
+      const { key: linked, file } = await linkedAndUsed('with-box.mp4');
+      const used = await until(clips, (count) => count > bare, { timeoutMs: 10_000 });
+      const before = { bytes: await readFile(file), mtimeMs: (await stat(file)).mtimeMs };
+      await removeLinkOf(linked);
+      const text = (await page.textContent('dialog[data-dialog="library-remove"]'))!;
+      expect(text).toContain('Remove the link to “with-box.mp4”?');
+      expect(text).toContain('The original file stays where it is.');
+      expect(text).toContain('Also remove it from this project (');
+      await shot('remove-link-box');
+      await page.check('dialog[data-dialog="library-remove"] [data-also-remove]');
+      await confirm();
+      await until(clips, (count) => count === bare, { timeoutMs: 10_000 });
+      await page.waitForSelector(`[data-media="${linked}"]`, { state: 'detached' });
+      // One step brings the file and every clip back; the original was never touched.
+      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+      await page.keyboard.press('Control+KeyZ');
+      await until(clips, (count) => count === used, { timeoutMs: 10_000 });
+      await page.waitForSelector(`[data-media="${linked}"]`);
+      expect((await readFile(file)).equals(before.bytes)).toBe(true);
+      expect((await stat(file)).mtimeMs).toBe(before.mtimeMs);
+    });
+
+    it('leaves the clips, showing Media offline, when the box is not ticked', async () => {
+      const bare = await clips();
+      const { key: linked } = await linkedAndUsed('without-box.mp4');
+      const used = await until(clips, (count) => count > bare, { timeoutMs: 10_000 });
+      await removeLinkOf(linked);
+      expect(
+        await page.locator('dialog[data-dialog="library-remove"] [data-also-remove]').isChecked(),
+      ).toBe(false);
+      await confirm();
+      await until(
+        async () =>
+          (await invoke(page, 'assets.list', {})).some((asset) => asset.sha256 === linked),
+        (present) => !present,
+        { timeoutMs: 10_000 },
+      );
+      expect(await clips()).toBe(used);
+      await page.waitForSelector('[data-clip][data-offline="true"]');
+    });
+  },
+);
