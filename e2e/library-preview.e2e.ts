@@ -216,16 +216,41 @@ describe('the song preview', () => {
     ).toBe(true);
   });
 
-  it('works from the search box, and does not play on the replays tab', async () => {
+  it('works from the search box', async () => {
     await page.focus('#library-search');
     await page.keyboard.press('F3');
     await page.waitForSelector(`${SWITCH}[aria-checked="false"]`);
     await page.keyboard.press('F3');
     await page.waitForSelector(`${SWITCH}[aria-checked="true"]`);
     await waitForPhase('fade-in');
+  });
+
+  it('plays the beatmap of the selected replay on the replays tab, and keeps going for the same song', async () => {
+    const result = await importFiles(page, [...library.replays]);
+    expect(result.ok).toBe(true);
+    // The sets with replays are the first and the fourth; the replay rows name their beatmap.
+    const [first, other] = [library.sets[0]!.title, library.sets[3]!.title];
+    await page.click('[data-tab="beatmaps"]');
+    const idOf = async (title: string): Promise<string> =>
+      (await page
+        .locator('#beatmap-sets [data-set-id]', { hasText: title })
+        .getAttribute('data-set-id'))!;
+    const [firstId, otherId] = [await idOf(first), await idOf(other)];
+    await page.click(`#beatmap-sets [data-set-id="${firstId}"]`);
+    await waitForPhase('playing');
+    const before = (await audios()).length;
     await page.click('[data-tab="replays"]');
-    await page.waitForSelector(`${SWITCH}:not([data-phase])`);
-    expect(await sounding()).toBeUndefined();
+    await page.waitForSelector('#replay-table [data-replay]');
+    // A replay of the same beatmap: the song goes on, no new stream.
+    await page.locator('#replay-table [data-replay]', { hasText: first }).first().click();
+    await page.waitForTimeout(QUIET_MS);
+    expect((await audios()).length).toBe(before);
+    expect(decodeURIComponent((await sounding())!.src)).toContain(firstId.replace(/^[a-z]+:/, ''));
+    // A replay of another beatmap: its song plays, the first is let go.
+    await page.locator('#replay-table [data-replay]', { hasText: other }).first().click();
+    await waitFor((shot) => shot.audios.length > before);
+    await waitForPhase('playing');
+    expect(decodeURIComponent((await sounding())!.src)).toContain(otherId.replace(/^[a-z]+:/, ''));
     await page.click('[data-tab="beatmaps"]');
     await waitForPhase('fade-in');
   });
