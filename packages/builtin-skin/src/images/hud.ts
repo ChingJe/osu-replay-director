@@ -10,7 +10,7 @@ import { BLACK, FAIL, PASS, WEIGHT, CAP, type Look, type TextPaint } from './loo
 import { drawText, glowReach, ringOf, square, type AddImage } from './paint.ts';
 
 /**
- * Draws the score and combo font. Returns its `[Fonts]` overlap in skin
+ * Draws the score and combo font and the small `scoreentry` digits. Returns its `[Fonts]` overlap in skin
  * (1x) pixels.
  */
 export function drawScoreFont(look: Look, add: AddImage): number {
@@ -36,6 +36,15 @@ export function drawScoreFont(look: Look, add: AddImage): number {
     return [suffix, glyph.surface] as const;
   });
   for (const [suffix, surface] of scoreImages) add(`score-${suffix}@2x.png`, surface);
+
+  // The small digits of the key overlay's counts and the leaderboard's entries.
+  const entryCap = 28;
+  for (let d = 0; d < 10; d++) {
+    add(
+      `scoreentry-${d}@2x.png`,
+      drawText(String(d), entryCap, scorePaint, { gap: 0.14 * entryCap, digitCell: 0.6 }).surface,
+    );
+  }
   return Math.round((scoreSpare - scoreGap) / 2);
 }
 

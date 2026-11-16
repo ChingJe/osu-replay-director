@@ -54,6 +54,8 @@ export const SKIN_IMAGES: readonly string[] = [
   'hit300',
   'hit300g',
   'hit300k',
+  'sliderendmiss',
+  'slidertickmiss',
   // Cursor
   'cursor',
   'cursortrail',
@@ -63,6 +65,7 @@ export const SKIN_IMAGES: readonly string[] = [
   'score-dot',
   'score-percent',
   'score-x',
+  ...Array.from({ length: 10 }, (_, d) => `scoreentry-${d}`),
   // HUD
   'scorebar-bg',
   'scorebar-colour',

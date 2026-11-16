@@ -3,7 +3,7 @@
  * follow points, combo numbers and judgements.
  */
 
-import { disc, ring, strokes, Surface } from '../raster.ts';
+import { disc, hex, ring, strokes, Surface } from '../raster.ts';
 import type { StyleName } from '../styles.ts';
 import {
   CAP,
@@ -189,5 +189,45 @@ export function drawJudgements(look: Look, add: AddImage): void {
     );
     s.fill(cross, JUDGEMENT[0], blur > 0 ? { glow: { colour: JUDGEMENT[0], blur } } : {});
     add('hit0@2x.png', s);
+  }
+  drawSliderMissMarks(add);
+}
+
+/** The small cross a missed slider tail, tick, repeat or head leaves, in image pixels. */
+const MISS_MARK_REACH = 9;
+const MISS_MARK_PEN = 6;
+/** The red rim of a missed tick's cross, beyond the white stroke on each side. */
+const MISS_MARK_RIM = 2;
+
+/**
+ * `sliderendmiss` (a missed tail: a plain white cross) and `slidertickmiss` (a missed tick, repeat
+ * or head: the same cross with a red rim). Every style shares them: they are small marks, not part
+ * of a style's lettering.
+ */
+function drawSliderMissMarks(add: AddImage): void {
+  const rim = hex('#ff7979');
+  for (const [name, rimmed] of [
+    ['sliderendmiss', false],
+    ['slidertickmiss', true],
+  ] as const) {
+    const s = square(MISS_MARK_REACH + MISS_MARK_PEN / 2 + MISS_MARK_RIM + 2, () => {});
+    const h = MISS_MARK_REACH;
+    const cross = (width: number) =>
+      strokes(
+        [
+          [
+            [s.cx - h, s.cy - h],
+            [s.cx + h, s.cy + h],
+          ],
+          [
+            [s.cx + h, s.cy - h],
+            [s.cx - h, s.cy + h],
+          ],
+        ],
+        width,
+      );
+    if (rimmed) s.fill(cross(MISS_MARK_PEN + 2 * MISS_MARK_RIM), rim);
+    s.fill(cross(MISS_MARK_PEN), WHITE);
+    add(`${name}@2x.png`, s);
   }
 }
