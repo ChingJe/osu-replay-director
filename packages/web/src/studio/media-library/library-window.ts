@@ -440,7 +440,9 @@ class LibraryWindow {
     for (const cell of cells) {
       const file = byKey.get(cell.dataset.libraryUsed!);
       if (file?.keep?.kind !== 'recent' || this.#usageProblem) continue;
-      cell.textContent = usedByCell(file, now).text;
+      const shown = usedByCell(file, now);
+      cell.textContent = shown.text;
+      if (shown.tip !== null) cell.dataset.tip = shown.tip;
     }
   }
 
