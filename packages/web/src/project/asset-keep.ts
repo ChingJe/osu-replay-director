@@ -10,7 +10,7 @@
  */
 
 import { assetKeysIn } from '@ord/core';
-import type { AssetChannels, AssetUsage } from '@ord/core';
+import type { AssetChannels, AssetUsage, KeptAsset } from '@ord/core';
 import { call } from '../ipc.ts';
 import { portableSettings } from '../prefs/prefs-store.ts';
 import { settleSaves } from './save-guard.ts';
@@ -50,10 +50,30 @@ export function pageAssetKeep(): Set<string> {
 /** A file removing the unused ones would remove: what it frees (0 for a linked file). */
 export type UnusedAsset = AssetChannels['assets.unused']['response']['files'][number];
 
+/** What the main process judges of the files nothing saved uses, and what the page itself holds. */
+export interface KeepJudgement {
+  /** The files removing the unused ones would remove now. */
+  readonly files: UnusedAsset[];
+  /** Why each other file stays when nothing uses it, by hash. */
+  readonly kept: ReadonlyMap<string, KeptAsset>;
+  /** The hashes what is open (or not yet written) names; those are kept whatever the files say. */
+  readonly held: ReadonlySet<string>;
+}
+
+/**
+ * Judges the files of the library: which the removal of the unused ones would take, which it
+ * keeps and why. The one place that says so, for the media library's list and for the removal.
+ */
+export async function judgeLibrary(): Promise<KeepJudgement> {
+  await savePending();
+  const held = pageAssetKeep();
+  const { files, kept } = await call('assets.unused', { keep: [...held] });
+  return { files, kept: new Map(kept.map((entry) => [entry.sha256, entry])), held };
+}
+
 /** The files removing the unused ones would remove now. */
 export async function unusedAssets(): Promise<UnusedAsset[]> {
-  await savePending();
-  return (await call('assets.unused', { keep: [...pageAssetKeep()] })).files;
+  return (await judgeLibrary()).files;
 }
 
 /** The files of `after` that `before` does not list: what a change freed (by hash). */

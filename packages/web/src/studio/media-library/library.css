@@ -37,7 +37,7 @@
 }
 .library__row {
   display: grid;
-  grid-template-columns: 58px minmax(200px, 1fr) 76px 64px 80px 150px 150px 92px;
+  grid-template-columns: 34px 58px minmax(200px, 1fr) 76px 64px 80px 150px 190px 92px;
   align-items: center;
 }
 .library__head {
@@ -103,7 +103,28 @@
   text-align: right;
 }
 .library__name {
+  display: flex;
   color: var(--color-text);
+}
+/* A long name is cut in the middle: the head takes the ellipsis, the end always shows. */
+.library__name-head {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+.library__name-tail {
+  flex: none;
+  white-space: pre;
+}
+.library__check {
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+.library__check input {
+  margin: 0;
+  cursor: pointer;
 }
 .library__file[data-offline='true'] .library__name {
   color: var(--color-text-2);

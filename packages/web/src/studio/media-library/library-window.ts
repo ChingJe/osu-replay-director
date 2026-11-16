@@ -20,20 +20,21 @@ import { el } from '../../dom.ts';
 import { call, onEvent } from '../../ipc.ts';
 import { countOf, describeError, formatBytes } from '../../messages.ts';
 import type { ToastKind } from '../../messages.ts';
-import { removeUnusedAssets, unusedAssets } from '../../project/asset-keep.ts';
-import type { StudioState } from '../../project/studio-state.ts';
+import { judgeLibrary, removeUnusedAssets } from '../../project/asset-keep.ts';
+import type { KeepJudgement } from '../../project/asset-keep.ts';
 import { onImportsChanged, runningImports } from '../media/import/import-jobs.ts';
+import type { RemovalProject } from '../media/library-removal.ts';
 import { relink } from '../media/media-links.ts';
-import { assetThumbnail } from '../../ui/asset-chooser.ts';
 import { openDialog } from '../../ui/dialog.ts';
 import { openContextMenu } from '../../ui/dropdown.ts';
 import type { DropdownItem } from '../../ui/dropdown.ts';
 import { icon } from '../../ui/icons.ts';
 import type { IconName } from '../../ui/icons.ts';
 import { Segmented } from '../../ui/segmented.ts';
-import { formatLength } from '../../ui/time-format.ts';
 import { runLibraryAction } from './library-actions.ts';
+import { usedByCell } from './library-cells.ts';
 import { confirmUnused } from './library-confirm.ts';
+import { copyText, fileRow, headRow, selectedSize } from './library-rows.ts';
 import {
   ACTION_RULES,
   actionState,
@@ -42,8 +43,6 @@ import {
   firstDirection,
   libraryFiles,
   libraryTotals,
-  usedByText,
-  usedByTip,
   visibleFiles,
 } from './library-model.ts';
 import type {
@@ -55,8 +54,8 @@ import type {
 } from './library-model.ts';
 
 export interface LibraryWindowOptions {
-  /** The project files can be added to; null from the settings, where there is none. */
-  readonly project: { readonly state: StudioState } | null;
+  /** The project files can be added to and removed from; null from the settings, where there is none. */
+  readonly project: RemovalProject | null;
 }
 
 const ACTIONS: readonly { action: LibraryAction; icon: IconName }[] = [
@@ -73,37 +72,6 @@ const FILTERS: readonly { value: LibraryFilter; label: string }[] = [
   { value: 'picture', label: 'Picture' },
   { value: 'sound', label: 'Sound' },
 ];
-
-const COLUMNS: readonly { key: LibrarySortKey | null; label: string; right?: boolean }[] = [
-  { key: null, label: '' },
-  { key: 'name', label: 'Name' },
-  { key: 'type', label: 'Type' },
-  { key: null, label: 'Length', right: true },
-  { key: 'size', label: 'Size', right: true },
-  { key: null, label: 'Storage' },
-  { key: null, label: 'Used by' },
-  { key: 'last', label: 'Last used' },
-];
-
-const KIND_LABEL = { video: 'Video', picture: 'Picture', sound: 'Sound' } as const;
-
-const STORAGE_TIP = {
-  linked: 'Linked: the library points to the original file. No disk space is used.',
-  copied: 'Copied: a private copy in the library.',
-  converted: 'Converted: made from another format on import',
-} as const;
-
-/** `2026-11-15`, in this computer's time. */
-function dayOf(ms: number): string {
-  const date = new Date(ms);
-  const two = (n: number): string => String(n).padStart(2, '0');
-  return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
-}
-
-/** What a linked file's storage cell says while it is copied into the library. */
-function copyText(ratio: number | null): string {
-  return `Copying${ratio === null ? '…' : ` ${Math.round(ratio * 100)}%`}`;
-}
 
 /** How often the state of the linked originals is asked again while the window is open, ms. */
 const LOOK_AGAIN_MS = 5000;
@@ -140,6 +108,8 @@ class LibraryWindow {
   #files: LibraryFile[] = [];
   #usageProblem = false;
   #usage: AssetUsage[] = [];
+  /** What the main process judges of the files nothing saved uses; null when it could not be read. */
+  #judgement: KeepJudgement | null = null;
   #selected = new Set<string>();
   #anchor: string | null = null;
   #filter: LibraryFilter = 'all';
@@ -242,7 +212,10 @@ class LibraryWindow {
       onEvent(window.ord, 'layoutPresets.changed', () => this.#readUsageLater()),
     );
     // A drive that was unplugged shows as offline when the window gets the focus, and every few seconds.
-    const again = (): void => void refreshLinkStatus();
+    const again = (): void => {
+      void refreshLinkStatus();
+      this.#showKept();
+    };
     window.addEventListener('focus', again);
     const timer = window.setInterval(again, LOOK_AGAIN_MS);
     this.#stops.push(() => {
@@ -250,6 +223,7 @@ class LibraryWindow {
       window.clearInterval(timer);
     });
     this.#list.addEventListener('mousedown', (event) => this.#press(event));
+    this.#list.addEventListener('click', (event) => this.#tick(event));
     this.#list.addEventListener('dblclick', (event) => {
       if (event.target instanceof Element && event.target.closest('[data-library-file]') !== null) {
         if (event.target.closest('button') === null) void this.#run('add');
@@ -261,6 +235,10 @@ class LibraryWindow {
         event.preventDefault();
         this.#selected = new Set(this.#visible().map((file) => file.key));
         this.#showSelection();
+      } else if (event.key === ' ' && !(event.target instanceof HTMLInputElement)) {
+        // Space ticks or clears the row the last click or key landed on.
+        event.preventDefault();
+        if (this.#anchor !== null) this.#toggle(this.#anchor);
       } else if (event.key === 'Delete' || event.key === 'Backspace') {
         event.preventDefault();
         void this.#run(deleteKeyAction(this.#selection()));
@@ -278,20 +256,18 @@ class LibraryWindow {
     this.#usageTimer = window.setTimeout(() => void this.#readUsage(), 250);
   }
 
-  /** Reads who uses the files again and draws the rows. */
+  /** Reads who uses the files, and what is judged of those nothing saved uses; draws the rows. */
   async #readUsage(): Promise<void> {
-    try {
-      this.#usage = await readUsage();
-      this.#usageProblem = false;
-    } catch {
-      this.#usageProblem = true;
-    }
+    const [usage, judgement] = await Promise.allSettled([readUsage(), judgeLibrary()]);
+    this.#usageProblem = usage.status === 'rejected';
+    if (usage.status === 'fulfilled') this.#usage = usage.value;
+    this.#judgement = judgement.status === 'fulfilled' ? judgement.value : null;
     this.#rebuild();
   }
 
   /** Makes the rows of the files the page knows and draws them. */
   #rebuild(): void {
-    this.#files = libraryFiles(knownAssets().values(), this.#usage, linkStatus);
+    this.#files = libraryFiles(knownAssets().values(), this.#usage, linkStatus, this.#judgement);
     const keys = new Set(this.#files.map((file) => file.key));
     this.#selected = new Set([...this.#selected].filter((key) => keys.has(key)));
     this.#draw();
@@ -341,9 +317,18 @@ class LibraryWindow {
   async #removeUnused(button: HTMLButtonElement): Promise<void> {
     button.disabled = true;
     try {
-      const files = await unusedAssets();
+      const judgement = await judgeLibrary();
+      const { files } = judgement;
+      // The list below and this removal are one judgement: show it as it is now.
+      this.#judgement = judgement;
+      this.#rebuild();
       if (files.length === 0) {
-        this.say('Every file is in use.');
+        const recent = [...judgement.kept.values()].filter((kept) => kept.reason === 'recent');
+        this.say(
+          recent.length === 0
+            ? 'No unused files.'
+            : `No unused files to remove · ${countOf(recent.length, 'file')} kept for a few minutes after being added`,
+        );
         return;
       }
       if (!(await confirmUnused(files))) return;
@@ -362,7 +347,8 @@ class LibraryWindow {
   /** A press in the list: sorts by a header, selects a row (Ctrl/Cmd toggles, Shift extends), or clears. */
   #press(event: MouseEvent): void {
     if (!(event.target instanceof Element)) return;
-    if (event.target.closest('button[data-library-relink]') !== null) return;
+    if (event.target.closest('button[data-library-relink], input[type="checkbox"]') !== null)
+      return;
     const head = event.target.closest<HTMLElement>('[data-library-sort]');
     if (head !== null) {
       const key = head.dataset.librarySort as LibrarySortKey;
@@ -403,6 +389,59 @@ class LibraryWindow {
       this.#anchor = key;
     }
     this.#showSelection();
+  }
+
+  /** Ticks or clears one row, as Ctrl+click does; its box shows it. */
+  #toggle(key: string): void {
+    if (!this.#selected.delete(key)) this.#selected.add(key);
+    this.#anchor = key;
+    this.#showSelection();
+  }
+
+  /**
+   * A click on a box: a row's box ticks or clears that row (with Shift, the rows from the last one
+   * clicked to this one are ticked too), the header's box ticks all the rows shown or clears them.
+   * The boxes are the selection, not a second state: they are redrawn from it.
+   */
+  #tick(event: MouseEvent): void {
+    if (!(event.target instanceof HTMLInputElement) || event.target.type !== 'checkbox') return;
+    const keys = this.#visible().map((file) => file.key);
+    if (event.target.hasAttribute('data-library-all')) {
+      if (keys.every((key) => this.#selected.has(key))) {
+        for (const key of keys) this.#selected.delete(key);
+      } else {
+        for (const key of keys) this.#selected.add(key);
+      }
+      this.#showSelection();
+      return;
+    }
+    const key = event.target.closest<HTMLElement>('[data-library-file]')?.dataset.libraryFile;
+    if (key === undefined) return;
+    if (event.shiftKey && this.#anchor !== null && keys.includes(this.#anchor)) {
+      const [from, to] = [keys.indexOf(this.#anchor), keys.indexOf(key)].sort((a, b) => a - b);
+      for (const inRange of keys.slice(from, to! + 1)) this.#selected.add(inRange);
+      this.#showSelection();
+    } else this.#toggle(key);
+  }
+
+  /** Brings the "Kept 7 more min" of the rows up to date, and reads the judgement again once one ran out. */
+  #showKept(): void {
+    const now = Date.now();
+    let ran = false;
+    for (const file of this.#files) {
+      if (file.keep?.kind === 'recent' && file.keep.untilMs <= now) ran = true;
+    }
+    if (ran) {
+      this.#readUsageLater();
+      return;
+    }
+    const cells = this.#list.querySelectorAll<HTMLElement>('[data-library-used]');
+    const byKey = new Map(this.#files.map((file) => [file.key, file]));
+    for (const cell of cells) {
+      const file = byKey.get(cell.dataset.libraryUsed!);
+      if (file?.keep?.kind !== 'recent' || this.#usageProblem) continue;
+      cell.textContent = usedByCell(file, now).text;
+    }
   }
 
   #menu(event: MouseEvent): void {
@@ -455,39 +494,12 @@ class LibraryWindow {
 
   #draw(): void {
     const rows = this.#visible();
-    const head = el(
-      'div',
-      { class: 'library__row library__head', attrs: { role: 'row' } },
-      COLUMNS.map((column) => {
-        const sorted = column.key !== null && this.#sort.key === column.key;
-        const cell = el(
-          'div',
-          {
-            class: `library__cell${column.right === true ? ' library__cell--right' : ''}${column.key === null ? '' : ' library__sort'}`,
-            attrs: {
-              role: 'columnheader',
-              ...(column.key === null ? {} : { 'data-library-sort': column.key }),
-              ...(column.key === null
-                ? {}
-                : {
-                    'aria-sort': sorted
-                      ? this.#sort.direction === 1
-                        ? 'ascending'
-                        : 'descending'
-                      : 'none',
-                  }),
-            },
-          },
-          [
-            column.label,
-            sorted ? icon(this.#sort.direction === 1 ? 'chevron-up' : 'chevron-down', 'sm') : null,
-          ],
-        );
-        return cell;
-      }),
+    const now = Date.now();
+    const copying = new Map(
+      runningImports().flatMap((job) => (job.copyOf === null ? [] : [[job.copyOf, job] as const])),
     );
     this.#list.replaceChildren(
-      head,
+      headRow(this.#sort),
       ...(rows.length === 0
         ? [
             el('div', {
@@ -496,7 +508,18 @@ class LibraryWindow {
                 this.#files.length === 0 ? 'The library has no files yet.' : 'No matching files',
             }),
           ]
-        : rows.map((file) => this.#row(file))),
+        : rows.map((file) =>
+            fileRow(
+              file,
+              {
+                selected: this.#selected.has(file.key),
+                copying: copying.get(file.key),
+                now,
+                relink: (target) => void this.#relink(target),
+              },
+              this.#usageProblem,
+            ),
+          )),
     );
     this.#shown.textContent =
       rows.length === this.#files.length ? '' : `${rows.length} of ${this.#files.length} shown`;
@@ -512,6 +535,16 @@ class LibraryWindow {
       const on = this.#selected.has(row.dataset.libraryFile!);
       row.classList.toggle('is-selected', on);
       row.setAttribute('aria-selected', String(on));
+      const check = row.querySelector<HTMLInputElement>('input[data-library-check]');
+      if (check !== null) check.checked = on;
+    }
+    const all = this.#list.querySelector<HTMLInputElement>('input[data-library-all]');
+    if (all !== null) {
+      const shown = this.#visible();
+      const ticked = shown.filter((file) => this.#selected.has(file.key)).length;
+      all.disabled = shown.length === 0;
+      all.checked = shown.length > 0 && ticked === shown.length;
+      all.indeterminate = ticked > 0 && ticked < shown.length;
     }
     const selected = this.#selection();
     const context = this.#context();
@@ -522,9 +555,7 @@ class LibraryWindow {
     }
     const totals = libraryTotals(this.#files);
     this.#totals.textContent = `${countOf(totals.files, 'file')} · ${formatBytes(totals.bytes)} in the library${
-      selected.length === 0
-        ? ''
-        : ` · ${selected.length} selected (${formatBytes(selected.reduce((sum, file) => sum + file.onDisk, 0))})`
+      selected.length === 0 ? '' : ` · ${selected.length} selected (${selectedSize(selected)})`
     }`;
   }
 
@@ -537,102 +568,6 @@ class LibraryWindow {
       );
       if (span !== undefined) span.textContent = copyText(job.ratio);
     }
-  }
-
-  #row(file: LibraryFile): HTMLElement {
-    const thumb = el('div', { class: 'library__thumb', attrs: { 'aria-hidden': 'true' } });
-    if (file.offline) thumb.classList.add('library__thumb--offline');
-    thumb.append(file.offline ? icon('film', 'sm') : assetThumbnail(file.key));
-    const used = usedByText(file);
-    const copying = runningImports().find((job) => job.copyOf === file.key);
-    const storage: (HTMLElement | string)[] = [];
-    if (copying !== undefined) {
-      storage.push(
-        el('span', {
-          class: 'library__progress',
-          text: copyText(copying.ratio),
-          attrs: { 'data-library-progress': file.key },
-        }),
-      );
-    } else if (file.offline) {
-      const button = el('button', {
-        class: 'btn btn--sm',
-        text: 'Relink…',
-        attrs: {
-          type: 'button',
-          'data-library-relink': file.key,
-          'data-tip': 'Point the link to the file’s new place',
-        },
-      });
-      button.addEventListener('click', () => void this.#relink(file));
-      storage.push(
-        el('span', {
-          class: 'library__badge library__badge--offline',
-          text: 'Offline',
-          attrs: {
-            'data-tip': `Offline: the original is missing${file.path === null ? '' : ` at ${file.path}`}`,
-          },
-        }),
-        button,
-      );
-    } else {
-      storage.push(
-        el('span', {
-          class: 'library__badge',
-          text: file.storage,
-          attrs: {
-            'data-tip':
-              STORAGE_TIP[file.storage] +
-              (file.convertedFrom === null ? '' : ` (${file.convertedFrom})`) +
-              (file.storage === 'linked' && file.copied ? ' The library also holds a copy.' : ''),
-          },
-        }),
-      );
-    }
-    return el(
-      'div',
-      {
-        class: `library__row library__file${this.#selected.has(file.key) ? ' is-selected' : ''}`,
-        attrs: {
-          role: 'row',
-          'aria-selected': String(this.#selected.has(file.key)),
-          'data-library-file': file.key,
-          'data-storage': file.storage,
-          'data-offline': String(file.offline),
-        },
-      },
-      [
-        el('div', { class: 'library__cell library__cell--thumb' }, [thumb]),
-        el('div', {
-          class: 'library__cell library__name',
-          text: file.name,
-          attrs: file.path === null ? {} : { 'data-tip': file.path },
-        }),
-        el('div', { class: 'library__cell library__muted', text: KIND_LABEL[file.kind] }),
-        el('div', {
-          class: 'library__cell library__cell--right library__num',
-          text: file.lengthMs === null ? '—' : formatLength(file.lengthMs / 1000),
-        }),
-        el('div', {
-          class: 'library__cell library__cell--right library__num',
-          text: formatBytes(file.onDisk),
-          attrs:
-            file.storage === 'linked' && !file.copied
-              ? { 'data-tip': `The original is ${formatBytes(file.bytes)}` }
-              : {},
-        }),
-        el('div', { class: 'library__cell library__storage' }, storage),
-        el('div', {
-          class: `library__cell${used === null ? ' library__muted' : ''}`,
-          text: this.#usageProblem ? '—' : (used ?? 'Unused'),
-          attrs: used === null ? {} : { 'data-tip': usedByTip(file) },
-        }),
-        el('div', {
-          class: 'library__cell library__num library__muted',
-          text: file.lastUsedMs > 0 ? dayOf(file.lastUsedMs) : '—',
-        }),
-      ],
-    );
   }
 }
 

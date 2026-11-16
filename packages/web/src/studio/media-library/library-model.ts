@@ -7,6 +7,7 @@
 
 import { SOUND_TYPES, VIDEO_TYPES } from '@ord/core';
 import type { AssetInfo, AssetUsage, MediaStatus } from '@ord/core';
+import type { KeepJudgement } from '../../project/asset-keep.ts';
 import { countOf } from '../../messages.ts';
 
 export type LibraryKind = 'video' | 'picture' | 'sound';
@@ -18,6 +19,19 @@ export interface LibraryUser {
   readonly id: string;
   readonly name: string;
 }
+
+/**
+ * Why a file no saved project or layout preset names is listed as it is: the removal of the
+ * unused files would take it (`unused`), or it stays (`recent`: added or used a moment ago, until
+ * `untilMs`; `open`: only what is open in the studio names it; `queued`: the export queue;
+ * `used`: something else names it).
+ */
+export type LibraryKeep =
+  | { readonly kind: 'unused' }
+  | { readonly kind: 'recent'; readonly sinceMs: number; readonly untilMs: number }
+  | { readonly kind: 'open' }
+  | { readonly kind: 'queued' }
+  | { readonly kind: 'used' };
 
 /** One file of the library as the window lists it. */
 export interface LibraryFile {
@@ -43,6 +57,13 @@ export interface LibraryFile {
   readonly lastUsedMs: number;
   readonly projects: readonly LibraryUser[];
   readonly layoutPresets: readonly LibraryUser[];
+  /** How many unfinished export jobs name it. */
+  readonly queuedJobs: number;
+  /**
+   * What nothing saved naming it means for it; null when it has users, or when the judgement is
+   * not known (reading it failed, or the file is newer than it).
+   */
+  readonly keep: LibraryKeep | null;
 }
 
 /** The kind of file a library file type is. */
@@ -54,18 +75,23 @@ export function kindOf(type: AssetInfo['type']): LibraryKind {
 /**
  * The rows of the window: every file of `assets`, with how the library holds it (`status` says
  * whether a linked original is there) and who uses it (`usage`, one entry for each file that is
- * named anywhere; a file with none is unused).
+ * named anywhere) and, for a file none of them names, why it is unused or kept (`judgement`, the
+ * one rule the removal of the unused files uses too; null when it could not be read).
  */
 export function libraryFiles(
   assets: Iterable<AssetInfo>,
   usage: readonly AssetUsage[],
   status: (key: string) => MediaStatus | null,
+  judgement: KeepJudgement | null = null,
 ): LibraryFile[] {
   const users = new Map(usage.map((entry) => [entry.sha256, entry]));
   return [...assets].map((asset) => {
     const linked = asset.linked === true;
     const look = linked ? status(asset.sha256) : null;
     const entry = users.get(asset.sha256);
+    const projects = (entry?.projects ?? []).map(({ id, name }) => ({ id, name }));
+    const layoutPresets = (entry?.layoutPresets ?? []).map(({ id, name }) => ({ id, name }));
+    const queuedJobs = entry?.queuedJobs ?? 0;
     return {
       key: asset.sha256,
       name: asset.name,
@@ -79,10 +105,32 @@ export function libraryFiles(
       path: look?.displayPath ?? null,
       convertedFrom: asset.converted ?? null,
       lastUsedMs: asset.lastUsedMs,
-      projects: (entry?.projects ?? []).map(({ id, name }) => ({ id, name })),
-      layoutPresets: (entry?.layoutPresets ?? []).map(({ id, name }) => ({ id, name })),
+      projects,
+      layoutPresets,
+      queuedJobs,
+      keep:
+        projects.length + layoutPresets.length > 0
+          ? null
+          : keepOf(asset.sha256, queuedJobs, judgement),
     };
   });
+}
+
+/** Why a file nothing saved names is unused or kept, by the `judgement`; null when it says nothing. */
+function keepOf(
+  key: string,
+  queuedJobs: number,
+  judgement: KeepJudgement | null,
+): LibraryKeep | null {
+  if (judgement === null) return null;
+  if (judgement.files.some((file) => file.sha256 === key)) return { kind: 'unused' };
+  const kept = judgement.kept.get(key);
+  if (kept === undefined) return null;
+  if (kept.reason === 'recent' && kept.sinceMs !== null && kept.untilMs !== null) {
+    return { kind: 'recent', sinceMs: kept.sinceMs, untilMs: kept.untilMs };
+  }
+  if (judgement.held.has(key)) return { kind: 'open' };
+  return queuedJobs > 0 ? { kind: 'queued' } : { kind: 'used' };
 }
 
 export type LibrarySortKey = 'name' | 'type' | 'size' | 'last';
@@ -111,7 +159,7 @@ export function visibleFiles(
       case 'type':
         return file.kind;
       case 'size':
-        return file.onDisk;
+        return file.bytes;
       case 'last':
         return file.lastUsedMs;
     }
@@ -239,37 +287,6 @@ export function usedByTip(file: LibraryFile): string {
     ...file.projects.map((project) => project.name),
     ...file.layoutPresets.map((preset) => `Layout preset: ${preset.name}`),
   ].join('\n');
-}
-
-/** One project or layout preset that uses some of the files being removed. */
-export interface AffectedUser {
-  readonly kind: 'project' | 'layoutPreset';
-  readonly id: string;
-  readonly name: string;
-  /** The names of the files it uses among those being removed. */
-  readonly files: readonly string[];
-}
-
-/** The projects and layout presets that use any of `files`, each with the files of them it uses. */
-export function affectedUsers(files: readonly LibraryFile[]): AffectedUser[] {
-  const found = new Map<string, { user: AffectedUser; files: string[] }>();
-  for (const file of files) {
-    for (const [kind, users] of [
-      ['project', file.projects],
-      ['layoutPreset', file.layoutPresets],
-    ] as const) {
-      for (const user of users) {
-        const id = `${kind}:${user.id}`;
-        const entry = found.get(id) ?? {
-          user: { kind, id: user.id, name: user.name, files: [] },
-          files: [],
-        };
-        entry.files.push(file.name);
-        found.set(id, entry);
-      }
-    }
-  }
-  return [...found.values()].map((entry) => ({ ...entry.user, files: entry.files }));
 }
 
 /** What the files that nothing uses add up to (for the confirmation of removing them). */

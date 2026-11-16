@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import {
   actionState,
   actionTargets,
-  affectedUsers,
   deleteKeyAction,
   firstDirection,
   libraryFiles,
@@ -14,6 +13,13 @@ import {
   visibleFiles,
 } from '../src/studio/media-library/library-model.ts';
 import type { ActionContext, LibraryFile } from '../src/studio/media-library/library-model.ts';
+import {
+  lengthText,
+  sizeCell,
+  splitName,
+  usedByCell,
+} from '../src/studio/media-library/library-cells.ts';
+import type { KeepJudgement } from '../src/project/asset-keep.ts';
 
 const HASH = (n: number): string => String(n).repeat(64).slice(0, 64);
 const LINK = (n: number): string => `link-${String(n).repeat(32).slice(0, 32)}`;
@@ -138,11 +144,12 @@ describe('sorting and filtering', () => {
       'recording.mkv',
       'voice.wav',
     ]);
+    // By the size shown (the file's own), not by what the library holds of it.
     expect(names(visibleFiles(files(), { ...view, key: 'size', direction: -1 }))).toEqual([
+      'recording.mkv',
       'phone.mp4',
       'logo.png',
       'voice.wav',
-      'recording.mkv',
     ]);
     expect(names(visibleFiles(files(), { ...view, key: 'last', direction: -1 }))).toEqual([
       'logo.png',
@@ -235,18 +242,6 @@ describe('a mixed selection', () => {
   });
 });
 
-describe('what a removal affects', () => {
-  it('lists each project and layout preset once with the files it uses', () => {
-    const users = affectedUsers([byName('logo.png'), byName('recording.mkv')]);
-    expect(users).toEqual([
-      { kind: 'project', id: 'p-Cut A', name: 'Cut A', files: ['logo.png', 'recording.mkv'] },
-      { kind: 'project', id: 'p-Cut B', name: 'Cut B', files: ['logo.png'] },
-      { kind: 'layoutPreset', id: 'l-Showcase', name: 'Showcase', files: ['logo.png'] },
-    ]);
-    expect(affectedUsers([byName('phone.mp4')])).toEqual([]);
-  });
-});
-
 describe('the unused files', () => {
   it('add up what removing them frees and how many only forget a link', () => {
     expect(
@@ -257,5 +252,112 @@ describe('the unused files', () => {
       ]),
     ).toEqual({ count: 3, freed: 1024, links: 1 });
     expect(unusedSummary([])).toEqual({ count: 0, freed: 0, links: 0 });
+  });
+});
+
+const KEEP: KeepJudgement = {
+  files: [{ sha256: HASH(2), name: 'phone.mp4', bytes: 9000, linked: false }],
+  kept: new Map([
+    [LINK(4), { sha256: LINK(4), reason: 'recent', sinceMs: 1_000_000, untilMs: 1_600_000 }],
+    [HASH(5), { sha256: HASH(5), reason: 'used', sinceMs: null, untilMs: null }],
+  ]),
+  held: new Set([HASH(5)]),
+};
+
+describe('what the cells say', () => {
+  const file = (patch: Partial<LibraryFile>): LibraryFile => ({ ...byName('logo.png'), ...patch });
+
+  it('reads the length in milliseconds: a 46-minute video is 46:xx, not 0.0 s', () => {
+    expect(lengthText(file({ lengthMs: 46 * 60_000 + 12_000 }))).toBe('46:12');
+    expect(lengthText(file({ lengthMs: 3500 }))).toBe('3.5 s');
+    expect(lengthText(file({ lengthMs: 0 }))).toBe('0.0 s');
+    expect(lengthText(file({ lengthMs: null }))).toBe('—');
+    // The rows built from the library's records carry the length through as it is.
+    expect(lengthText(byName('recording.mkv'))).toBe('1:00');
+  });
+
+  it('shows the file’s own size for every file, and marks a link as not held by the library', () => {
+    expect(sizeCell(byName('logo.png'))).toEqual({ text: '2.0 KB', tip: null });
+    expect(sizeCell(byName('recording.mkv'))).toEqual({
+      text: '4.8 MB',
+      tip: 'Linked · not in the library',
+    });
+    // A linked file the library also copied is held, so it is not marked.
+    expect(sizeCell(byName('voice.wav')).tip).toBeNull();
+    // The library's own total still counts only what it holds.
+    expect(libraryTotals(files()).bytes).toBe(2000 + 9000 + 700);
+  });
+
+  it('keeps the end of a long name, so that copies differ', () => {
+    const [a, b] = ['Player - Sample Artist - Sample Song (2).mp4', 'Player - Sample Artist - Sample Song (3).mp4'];
+    expect(`${splitName(a!).head}${splitName(a!).tail}`).toBe(a);
+    expect(splitName(a!).tail).not.toBe(splitName(b!).tail);
+    expect(splitName(a!).tail.endsWith('(2).mp4')).toBe(true);
+    expect(splitName('logo.png')).toEqual({ head: 'logo.png', tail: '' });
+  });
+});
+
+describe('Used by and the removal of the unused files judge as one', () => {
+  const rows = (): LibraryFile[] =>
+    libraryFiles(
+      [COPIED, CONVERTED, LINKED, LINKED_COPIED, { ...COPIED, sha256: HASH(5), name: 'held.png' }],
+      [usage(HASH(1), ['Cut A'], [])],
+      status,
+      KEEP,
+    );
+  const cell = (name: string, now = 1_300_000): string =>
+    usedByCell(
+      rows().find((row) => row.name === name)!,
+      now,
+    ).text;
+
+  it('call exactly the files the removal takes Unused', () => {
+    const unused = rows().filter((row) => usedByCell(row, 0).text === 'Unused');
+    expect(unused.map((row) => row.key)).toEqual(KEEP.files.map((entry) => entry.sha256));
+  });
+
+  it('never call a file Unused that the removal keeps, and say why', () => {
+    expect(cell('voice.wav')).toBe('Kept 5 more min');
+    expect(
+      usedByCell(
+        rows().find((row) => row.name === 'voice.wav')!,
+        1_300_000,
+      ).tip,
+    ).toContain('Added or used 5 min ago');
+    expect(cell('held.png')).toBe('Open project’s history');
+    // Not judged (the judgement could not be read): no claim either way.
+    const unknown = libraryFiles([COPIED], [], status, null);
+    expect(usedByCell(unknown[0]!, 0).text).toBe('—');
+  });
+
+  it('count a kept file’s minutes down and never below one while time is left', () => {
+    expect(cell('voice.wav', 1_599_000)).toBe('Kept 1 more min');
+    expect(cell('voice.wav', 1_000_000)).toBe('Kept 10 more min');
+  });
+
+  it('tell a file only the queue names, and one something else names', () => {
+    const queued = libraryFiles(
+      [{ ...COPIED, sha256: HASH(6) }],
+      [{ ...usage(HASH(6), [], []), queuedJobs: 2 }],
+      status,
+      {
+        ...KEEP,
+        files: [],
+        kept: new Map([
+          [HASH(6), { sha256: HASH(6), reason: 'used', sinceMs: null, untilMs: null }],
+        ]),
+      },
+    );
+    expect(usedByCell(queued[0]!, 0).text).toBe('Export queue');
+    const other = libraryFiles([{ ...COPIED, sha256: HASH(7) }], [], status, {
+      ...KEEP,
+      files: [],
+      kept: new Map([[HASH(7), { sha256: HASH(7), reason: 'used', sinceMs: null, untilMs: null }]]),
+    });
+    expect(usedByCell(other[0]!, 0).text).toBe('In use');
+  });
+
+  it('say who uses a file when saved projects name it, whatever the judgement says', () => {
+    expect(cell('logo.png')).toBe('1 project');
   });
 });
