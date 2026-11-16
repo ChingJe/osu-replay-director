@@ -482,6 +482,51 @@ describe('the video element', () => {
     expect(media.frameBytes).toBe(0);
   });
 
+  it("dims the video's own pixels, never its opacity", async () => {
+    const media = new AssetMedia(NO_PICTURES, 1024 * 1024, fakeBackend().backend);
+    const layout = defaultLayout();
+    layout.elements.push({
+      id: 'custom-1',
+      type: 'video',
+      styleId: 'builtin:video.plain',
+      options: { file: HASH, fit: 'stretch', loop: false, audio: 'muted', volume: 100, dim: 70 },
+      rect: { x: 0, y: 0, width: 1920, height: 1080 },
+      anchor: 'auto',
+      rotation: 0,
+      opacity: 1,
+      locked: false,
+      name: null,
+      visible: true,
+      scenes: ['gameplay'],
+    });
+    const hud = new Hud(
+      NO_TEXTURES,
+      defaultSkinIni(),
+      { hit300: 31.5, hit100: 75.5, hit50: 119.5, missAfter: 121 },
+      { layout, theme: CLASSIC_THEME, media },
+    );
+    const release = await media.load([{ sha256: HASH, type: 'mp4', name: 'clip.mp4' }]);
+    hud.layout({ frame: computeLayout(1920, 1080), resolution: 1 });
+    const holder = hud.container.children.at(-1)!;
+    const found: Sprite[] = [];
+    const walk = (node: Container): void => {
+      if (node instanceof Sprite) found.push(node);
+      for (const child of node.children) walk(child);
+    };
+    walk(holder);
+    await media.prepare([0]);
+    hud.update({ ...STATE, videoTime: 0 }, 0);
+    const sprite = found[0]!;
+    expect(sprite.visible).toBe(true);
+    // 30 % of the light is left (255 × 0.3 ≈ 77), and the picture is as opaque as before: what
+    // is under the video must not show through it.
+    expect(sprite.tint).toBe(0x4d4d4d);
+    expect(sprite.alpha).toBe(1);
+    expect(holder.alpha).toBe(1);
+    hud.destroy();
+    release();
+  });
+
   it('asks the media for no frame while a frame is only gone through, not drawn', async () => {
     const { backend, codec } = fakeBackend();
     const media = new AssetMedia(NO_PICTURES, 1024 * 1024, backend);

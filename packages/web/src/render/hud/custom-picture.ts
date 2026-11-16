@@ -62,11 +62,17 @@ export class FittedMedia extends Widget {
   private width = 0;
   private height = 0;
 
-  constructor(colours: WidgetColours, source: FittedSource | null, fit: PictureFit) {
+  /**
+   * `dim` (0–1) darkens the picture's own pixels towards black, as a black layer over it alone
+   * would: the sprite is tinted, so its opacity, and what shows through it, stay as they are.
+   */
+  constructor(colours: WidgetColours, source: FittedSource | null, fit: PictureFit, dim = 0) {
     super(colours);
     this.source = source;
     this.fit = fit;
     this.sprite.visible = false;
+    const light = Math.round(255 * (1 - Math.min(1, Math.max(0, dim))));
+    this.sprite.tint = (light << 16) | (light << 8) | light;
     this.root.addChild(this.sprite);
     if (fit === 'cover') {
       this.root.addChild(this.mask);

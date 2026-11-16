@@ -315,6 +315,7 @@ filling(
       c.colours,
       videoSource(c.media, String(o.file), o.loop === true),
       pictureFit(o.fit),
+      numberOption(o.dim) / 100,
     ),
 );
 

@@ -411,6 +411,18 @@ const DEFINITIONS: readonly StyleDefinition[] = [
         step: 1,
         unit: '%',
       },
+      // Darkens the video's own pixels (like a black layer over the video alone), unlike opacity,
+      // which would let what is behind it show through.
+      {
+        key: 'dim',
+        kind: 'number',
+        label: 'Dim',
+        default: 0,
+        min: 0,
+        max: 100,
+        step: 1,
+        unit: '%',
+      },
     ],
   ),
   style('logo', 'ring', 'Ring', [], LOGO_OPTIONS),
