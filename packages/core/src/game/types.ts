@@ -235,6 +235,10 @@ export interface SpinnerSpinEvent {
    * rotation well beyond the requirement).
    */
   readonly bonus: boolean;
+  /** The bonus points the spinner has given so far, as the game's counter shows them (0 unless `bonus`). */
+  readonly bonusScore: number;
+  /** True for the last bonus rotation the spinner can give (never with stable's rules). */
+  readonly bonusMax: boolean;
   /** Points added (with stable's rules: 0 or 100, or 1100 for a bonus rotation). */
   readonly scoreGained: number;
 }

@@ -128,6 +128,12 @@ describe('spinner model', () => {
       0, 100, 0, 100, 0, 100, 0, 100, 0, 100, 1100, 100, 1100, 100, 1100, 100, 1100, 100,
     ]);
     expect(spins.map((spin) => spin.cleared)).toEqual(spins.map((spin) => spin.spins === 3));
+    // The bonus counter shows 1000 for each bonus rotation so far, and never a maximum.
+    expect(spins.filter((spin) => spin.bonus).map((spin) => spin.bonusScore)).toEqual([
+      1000, 2000, 3000, 4000,
+    ]);
+    expect(spins.filter((spin) => !spin.bonus).every((spin) => spin.bonusScore === 0)).toBe(true);
+    expect(spins.some((spin) => spin.bonusMax)).toBe(false);
     expect(judgements(events)).toMatchObject([{ result: 300, time: 3000, scoreGained: 300 }]);
     expect(game.score).toBe(9 * 100 + 4 * 1100 + 300);
   });

@@ -33,7 +33,7 @@ import type { Spinner } from '../../objects/types.ts';
 import type { Vec2 } from '../../types.ts';
 import type { BaseResult } from '../results.ts';
 import type { SpinnerModel, SpinnerSample, SpinnerSpin } from '../types.ts';
-import { halfSpinScore, spinnerDuration } from './spinner.ts';
+import { SPINNER_BONUS_SCORE, halfSpinScore, spinnerDuration } from './spinner.ts';
 import type { SpinnerRequirement } from './spinner.ts';
 
 /** Fastest the spinner turns, in radians per real millisecond. */
@@ -101,6 +101,8 @@ export class StableSpinnerModel implements SpinnerModel {
   /** Counted rotation, kept in single precision. */
   private rotation = 0;
   private halfSpins = 0;
+  /** Bonus rotations so far: the game's bonus counter shows 1000 for each. */
+  private bonusRotations = 0;
   /** The spinner's own speed, rad per real millisecond (signed). */
   private speed = 0;
   /** What the speed moves towards (signed). */
@@ -210,11 +212,14 @@ export class StableSpinnerModel implements SpinnerModel {
     while (this.halfSpins < counted) {
       this.halfSpins++;
       const score = halfSpinScore(this.halfSpins, this.requirement.halfSpins);
+      if (score === 'bonus') this.bonusRotations++;
       spins.push({
         spins: this.halfSpins / 2,
         cleared: this.halfSpins === this.requirement.clearAt,
         bonus: score === 'bonus',
         result: score === 'bonus' ? 'largeBonus' : score === 'spin' ? 'smallBonus' : 'ignoreHit',
+        bonusScore: score === 'bonus' ? this.bonusRotations * SPINNER_BONUS_SCORE : 0,
+        bonusMax: false,
       });
     }
     return spins;

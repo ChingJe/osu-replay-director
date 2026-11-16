@@ -202,6 +202,8 @@ export class Judge {
       requiredSpins,
       cleared: spin.cleared,
       bonus: spin.bonus,
+      bonusScore: spin.bonusScore,
+      bonusMax: spin.bonusMax,
       scoreGained,
     });
     this.applyHealth(judgement, time, events);

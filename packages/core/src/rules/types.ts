@@ -450,6 +450,14 @@ export interface SpinnerSpin {
   readonly bonus: boolean;
   /** What it counts as: `smallBonus` or `largeBonus`. */
   readonly result: HitResult;
+  /**
+   * What the game's bonus counter shows after this rotation: the bonus
+   * points the spinner has given so far. 0 for a rotation that is not a
+   * bonus.
+   */
+  readonly bonusScore: number;
+  /** True when this bonus rotation is the last one the spinner can give. */
+  readonly bonusMax: boolean;
 }
 
 /** The cursor and keys a spinner sees at one evaluation point. */

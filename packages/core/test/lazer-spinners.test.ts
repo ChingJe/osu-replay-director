@@ -29,4 +29,25 @@ describe("lazer's spinners", () => {
     expect(game.statistics[0]).toBe(1);
     expect(game.statistics.ignoreMiss).toBe(13);
   });
+
+  it('show the bonus counter of the rotations beyond the requirement, up to the maximum', () => {
+    // 500 rpm for the whole spinner: every rotation is spun, 13 ticks.
+    const game = lazerGame(spinner);
+    const radiansPerMs = (500 * 2 * Math.PI) / 60000;
+    const frames = [];
+    for (let time = 900; time <= 3100; time += 10) {
+      const angle = radiansPerMs * (time - 1000);
+      frames.push(frame(time, 256 + 80 * Math.cos(angle), 192 + 80 * Math.sin(angle), ['left']));
+    }
+    const spins = play(game, frames).filter((event) => event.type === 'spinnerSpin');
+    const bonus = spins.filter((event) => event.bonus);
+    // Ticks 9 to 13 are the large bonuses; the counter shows 50 points for each so far.
+    expect(spins).toHaveLength(13);
+    expect(bonus.map((event) => event.bonusScore)).toEqual([50, 100, 150, 200, 250]);
+    expect(bonus.map((event) => event.bonusMax)).toEqual([false, false, false, false, true]);
+    // The two rotations between the requirement and the bonus show no bonus.
+    expect(spins.filter((event) => !event.bonus).every((event) => event.bonusScore === 0)).toBe(
+      true,
+    );
+  });
 });

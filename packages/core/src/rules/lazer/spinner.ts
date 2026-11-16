@@ -19,6 +19,8 @@ const CLEAR_RPM = [90, 150, 225] as const;
 const COMPLETE_RPM = [250, 380, 430] as const;
 /** Rotations between clearing a spinner and the first bonus rotation. */
 const BONUS_SPINS_GAP = 2;
+/** What one bonus rotation is worth: the base score of a large bonus in lazer's `ScoreProcessor`. */
+const LARGE_BONUS_SCORE = 50;
 /** Allowance for floating-point error in the duration. */
 const DURATION_ERROR = 0.0001;
 
@@ -241,11 +243,15 @@ export class LazerSpinnerModel implements SpinnerModel {
     while (this.rewarded < spins && this.rewarded < ticks) {
       this.rewarded++;
       const bonus = this.rewarded > this.requirement.smallBonusSpins;
+      // `DrawableSpinner.CurrentBonusScore`: the bonus rotations so far, each worth a large bonus.
+      const bonusSpins = bonus ? this.rewarded - this.requirement.smallBonusSpins : 0;
       rewarded.push({
         spins: this.rewarded,
         cleared: this.rewarded === this.requirement.spinsRequired,
         bonus,
         result: bonus ? 'largeBonus' : 'smallBonus',
+        bonusScore: bonusSpins * LARGE_BONUS_SCORE,
+        bonusMax: bonus && bonusSpins === this.requirement.largeBonusSpins,
       });
     }
     return rewarded;

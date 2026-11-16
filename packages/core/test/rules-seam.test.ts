@@ -520,6 +520,8 @@ describe('spinner models', () => {
           cleared: this.spins === 2,
           bonus: this.spins > 2,
           result: this.spins > 2 ? 'largeBonus' : 'smallBonus',
+          bonusScore: this.spins > 2 ? (this.spins - 2) * 50 : 0,
+          bonusMax: false,
         });
       }
       if (sample.held !== (this.heldSince !== null)) {
