@@ -39,6 +39,7 @@ import { mediaKind, mediaRows, mediaUse, useText } from './media-rows.ts';
 import { bin } from '../bin.ts';
 import type { BinState } from '../bin.ts';
 import { projectSection } from './project-section.ts';
+import type { BeatmapVideoFile } from '../beatmap-video.ts';
 import type { Prefs } from '../../prefs/prefs.ts';
 import type { FileChooser } from '../../ui/options-form.ts';
 import type { StudioState } from '../../project/studio-state.ts';
@@ -64,6 +65,10 @@ export interface MediaTabConfig extends Pick<RemovalProject, 'projectId'> {
   add(item: LibraryItem): Promise<void>;
   /** Makes `node` draggable onto a track as `item`. */
   draggable(node: HTMLElement, item: LibraryItem): void;
+  /** The beatmap's video: the Project section lists it when there is one. */
+  readonly beatmapVideo: BeatmapVideoFile;
+  /** Brings the beatmap's video in and puts it on the timeline; says why when it cannot. */
+  addBeatmapVideo(file: Extract<BeatmapVideoFile, { kind: 'found' }>): Promise<void>;
 }
 
 /** A mark on a row: Linked, Copied, Converted, Media offline or Changed. */
@@ -558,6 +563,8 @@ export class MediaTab {
         prefs: () => this.config.appPrefs(),
         add: (item) => this.config.add(item),
         draggable: (node, item) => this.config.draggable(node, item),
+        beatmapVideo: this.config.beatmapVideo,
+        addBeatmapVideo: (file) => this.config.addBeatmapVideo(file),
       }),
     ];
   }

@@ -7,18 +7,20 @@
  */
 
 import {
+  BEATMAP_VIDEO_TRACK,
   PROJECT_MEDIA,
   PROJECT_MEDIA_NAMES,
   projectMediaAvailable,
   previewPoint,
   projectMediaUses,
 } from '@ord/core/edit';
-import type { PlayFacts, ProjectMedia, ProjectMediaParams } from '@ord/core/edit';
+import type { EditTimeline, PlayFacts, ProjectMedia, ProjectMediaParams } from '@ord/core/edit';
 import { projectMediaParams } from './project-media-params.ts';
 import { el } from '../../dom.ts';
 import type { Prefs } from '../../prefs/prefs.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { formatLength, formatTenths } from '../../ui/time-format.ts';
+import type { BeatmapVideoFile } from '../beatmap-video.ts';
 import type { BinState } from '../bin.ts';
 import { bin } from '../bin.ts';
 import type { LibraryItem } from '../library-add.ts';
@@ -93,6 +95,10 @@ export interface ProjectSectionConfig {
   add(item: LibraryItem): Promise<void>;
   /** Makes `node` draggable onto a track of the timeline as `item`. */
   draggable(node: HTMLElement, item: LibraryItem): void;
+  /** The beatmap's video: listed when the beatmap has one and its file is there. */
+  readonly beatmapVideo: BeatmapVideoFile;
+  /** Brings the beatmap's video in and puts it on its track; settles once it has, or why not is said. */
+  addBeatmapVideo(file: Extract<BeatmapVideoFile, { kind: 'found' }>): Promise<void>;
 }
 
 /** One row of the section. */
@@ -142,6 +148,59 @@ function row(
   return node;
 }
 
+/** The row of the beatmap's video: pressed to Add it, never dragged (its file has to be brought in first). */
+function beatmapVideoRow(
+  config: ProjectSectionConfig,
+  file: Extract<BeatmapVideoFile, { kind: 'found' }>,
+  uses: number,
+): HTMLElement {
+  const add = el('button', {
+    class: 'btn btn--sm btn--ghost studio-media__add',
+    text: 'Add',
+    attrs: { type: 'button', 'data-project-add': 'beatmapVideo' },
+  });
+  add.addEventListener('click', () => void config.addBeatmapVideo(file));
+  return el(
+    'div',
+    {
+      class: 'studio-media studio-media--project',
+      attrs: {
+        'data-project': 'beatmapVideo',
+        'data-uses': String(uses),
+        'data-tip': 'The video the beatmap plays behind its objects, without its sound',
+        tabindex: '0',
+      },
+    },
+    [
+      el(
+        'div',
+        { class: 'studio-file__thumb studio-media__tag', attrs: { 'aria-hidden': 'true' } },
+        [el('span', { text: 'VIDEO' })],
+      ),
+      el('div', { class: 'studio-media__body' }, [
+        el('span', { class: 'studio-media__name', text: BEATMAP_VIDEO_TRACK }),
+        el('span', {
+          class: 'studio-media__detail',
+          text: file.filename.split('/').at(-1) ?? file.filename,
+        }),
+        el('span', {
+          class: `studio-media__use${uses === 0 ? ' studio-media__use--none' : ''}`,
+          text: useMark(uses),
+          attrs: { 'data-use': '' },
+        }),
+      ]),
+      add,
+    ],
+  );
+}
+
+/** How many clips are on the track of the beatmap's video (every clip of it counts, as for the other items). */
+function beatmapVideoUses(timeline: Readonly<EditTimeline>): number {
+  return timeline.video
+    .filter((track) => track.name === BEATMAP_VIDEO_TRACK)
+    .reduce((count, track) => count + track.clips.length, 0);
+}
+
 /** The section: its head and a row for each item the play has. */
 export function projectSection(config: ProjectSectionConfig): HTMLElement[] {
   const { state } = config;
@@ -152,6 +211,9 @@ export function projectSection(config: ProjectSectionConfig): HTMLElement[] {
   const rows = PROJECT_MEDIA.filter((media) => projectMediaAvailable(media, facts)).map((media) =>
     row(config, media, detailOf(media, facts, params, play), projectMediaUses(timeline, media)),
   );
+  if (config.beatmapVideo.kind === 'found') {
+    rows.push(beatmapVideoRow(config, config.beatmapVideo, beatmapVideoUses(timeline)));
+  }
   return bin(
     config.bins,
     { id: 'media-project', title: 'Project', count: rows.length, help: 'placing-media' },

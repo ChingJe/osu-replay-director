@@ -15,6 +15,8 @@ import type { ElementType, PlacedElement, VideoScene } from '@ord/core';
 import { el } from '../dom.ts';
 import { icon } from '../ui/icons.ts';
 import { bin } from './bin.ts';
+import { importBeatmapVideo, placeBeatmapVideo } from './beatmap-video.ts';
+import type { BeatmapVideoFile } from './beatmap-video.ts';
 import { addAndReport } from './library-add.ts';
 import type { LibraryItem } from './library-add.ts';
 import { ADDED_TYPES, addableBuiltins, addableTypes } from '../project/layout-edit.ts';
@@ -57,6 +59,8 @@ export interface LibraryConfig extends Omit<LayoutsTabConfig, 'changed'> {
   readonly media: {
     prefs(): MediaPrefs;
     openSettings(page: 'video'): void;
+    /** The beatmap's video, which the Media tab's Project section can add. */
+    readonly beatmapVideo: BeatmapVideoFile;
   };
 }
 
@@ -86,6 +90,7 @@ export class LibraryPanel {
       ...config.media,
       appPrefs: () => config.prefs(),
       add: (item) => this.add(item),
+      addBeatmapVideo: (file) => this.addBeatmapVideo(file),
       draggable: (node, item) => this.draggable(node, item),
     });
     this.media.start();
@@ -170,6 +175,41 @@ export class LibraryPanel {
       },
       (problem) => this.config.toast(problem, 'error'),
     );
+  }
+
+  /** Whether the beatmap's video is being brought in (a second press waits for the first). */
+  private addingVideo = false;
+
+  /**
+   * Brings the beatmap's video in (the Media tab shows the import as it does for any file) and
+   * puts it on its track, where the play puts it; says why when it cannot.
+   */
+  private async addBeatmapVideo(file: Extract<BeatmapVideoFile, { kind: 'found' }>): Promise<void> {
+    const { state } = this.config;
+    if (this.addingVideo) {
+      this.config.toast('The beatmap’s video is already being added', 'info');
+      return;
+    }
+    this.addingVideo = true;
+    try {
+      const prefs = this.config.prefs();
+      const imported = await importBeatmapVideo(file, prefs.media);
+      if (!imported.ok) {
+        this.config.toast(`The beatmap’s video could not be added: ${imported.problem}.`, 'error');
+        return;
+      }
+      const placed = await placeBeatmapVideo(
+        state,
+        imported.asset,
+        file.offsetMs,
+        projectMediaParams(state, prefs),
+      );
+      if (!placed.ok) {
+        this.config.toast(`The beatmap’s video was not added: ${placed.problem}.`, 'error');
+      }
+    } finally {
+      this.addingVideo = false;
+    }
   }
 
   /** Makes `node` a thing to drag onto the timeline or the monitor. */

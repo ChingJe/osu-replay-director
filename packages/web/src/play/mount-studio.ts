@@ -18,6 +18,7 @@ import { projectTheme, projectVideoLook } from '../playback/video-look.ts';
 import type { Prefs } from '../prefs/prefs.ts';
 import type { ToastKind } from '../messages.ts';
 import type { LayoutPresetLibrary } from '../layout-presets/layout-preset-library.ts';
+import { beatmapVideoFile } from '../studio/beatmap-video.ts';
 import { PlayScenesCache, loadPlayScenes } from '../studio/play-scenes.ts';
 import { Studio } from '../studio/studio.ts';
 import type { StudioConfig } from '../studio/studio-config.ts';
@@ -163,6 +164,7 @@ export function mountStudio(host: StudioHost): Studio {
     parts: () => setup.parts(),
     frameMs: () => host.frameMs(),
     songUrl: data.audioUrl,
+    beatmapVideo: beatmapVideoFile(data.parsed, data.manifest),
     scenes,
     theme: () => projectTheme(project.project, host.videoPrefs()),
     markers: host.markers,

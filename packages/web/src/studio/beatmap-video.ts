@@ -185,6 +185,14 @@ export async function placeBeatmapVideo(
   layout = setOption(layout, added.id, 'dim', Math.round(params.gameplayBackground.dim * 100));
   layout = updateElement(layout, added.id, { rect: { ...REFERENCE_FRAME, x: 0, y: 0 } });
   layout = renameElement(layout, added.id, BEATMAP_VIDEO_NAME);
+  // First in the layout's order, which is the back: the player (without the time line's draw
+  // order) draws it behind the playfield too, over the background picture only.
+  layout = {
+    elements: [
+      ...layout.elements.filter((element) => element.id === added.id),
+      ...layout.elements.filter((element) => element.id !== added.id),
+    ],
+  };
   const media = withMedia(base.media, [
     { sha256: asset.sha256, type: asset.type, name: asset.name },
   ]);

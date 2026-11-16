@@ -119,6 +119,8 @@ describe('putting the video on the time line', () => {
       options: { file: VIDEO, fit: 'cover', audio: 'muted', dim: 70 },
       rect: { x: 0, y: 0, width: 1920, height: 1080 },
     });
+    // First in the layout's order, behind the playfield, as the player draws it.
+    expect(state.layout.elements[0]!.id).toBe(element.id);
     // The sound of the video is not on the time line.
     expect(state.timeline.audio.flatMap((track) => track.clips)).toEqual(
       before.timeline.audio.flatMap((track) => track.clips),

@@ -309,6 +309,7 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     media: {
       prefs: () => config.prefs().media,
       openSettings: (page) => config.openSettings(page),
+      beatmapVideo: config.beatmapVideo,
     },
     bins: {
       isOpen: (id) => layout.binOpen(id),
