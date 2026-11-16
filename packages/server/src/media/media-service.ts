@@ -13,6 +13,7 @@ import {
   LAYOUT_PRESET_FILE_EXTENSION,
   PROJECT_FILE_EXTENSION,
   isLinkKey,
+  isLocalSource,
   judgeMedia,
 } from '@ord/core';
 import type {
@@ -51,6 +52,8 @@ export interface MediaServiceOptions {
   now?: () => number;
   /** For tests: where the search for a moved file looks. */
   host?: CandidateHost;
+  /** The file an `ord://` URL names (null when there is none): how a beatmap set's file is found. */
+  resolveFile?: (url: string) => Promise<string | null>;
   /** Notes a file that could not be read, with the detail (the log). */
   warn?: (message: string) => void;
   /** For tests: runs ffmpeg when it is asked to read a file. */
@@ -107,6 +110,27 @@ export class MediaService {
 
   #now(): number {
     return this.#options.now?.() ?? Date.now();
+  }
+
+  /**
+   * The file of a beatmap set that `url` names (`ord://<source>/songs/<set>/<path>`); never any
+   * other file. NOT_FOUND when the set does not have it, BAD_REQUEST for another kind of URL.
+   */
+  async setFile(url: string): Promise<string> {
+    let parsed: URL;
+    try {
+      parsed = new URL(url);
+    } catch {
+      throw new OrdError('BAD_REQUEST', 'That is not a file of a beatmap.');
+    }
+    const kind = parsed.pathname.split('/').filter((part) => part !== '')[0];
+    const source = parsed.hostname === 'imported' || isLocalSource(parsed.hostname);
+    if (parsed.protocol !== 'ord:' || !source || kind !== 'songs') {
+      throw new OrdError('BAD_REQUEST', 'That is not a file of a beatmap.');
+    }
+    const file = (await this.#options.resolveFile?.(url)) ?? null;
+    if (file === null) throw new OrdError('NOT_FOUND', 'The beatmap has no such file.');
+    return file;
   }
 
   /** What importing the file at `file`, which `token` names, would do (see the module's notes). */

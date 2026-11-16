@@ -106,6 +106,10 @@ export function createMediaHandlers(
         found.push(await context.mediaFiles.inspect(offered.path(token), token, prefs));
       return found;
     },
+    'media.inspectSetFile': async ({ url, prefs }) => {
+      const file = await context.mediaFiles.setFile(url);
+      return context.mediaFiles.inspect(file, offered.offer(file), prefs);
+    },
     'media.import': async ({ items }) => {
       // Every token is known before any job starts: a request is not half done.
       const files = items.map((item) => offered.path(item.token));

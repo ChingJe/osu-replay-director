@@ -175,6 +175,7 @@ function rejectingServiceHandlers() {
     'dialog.pickMedia': reject,
     'media.dropFiles': reject,
     'media.inspect': reject,
+    'media.inspectSetFile': reject,
     'media.import': reject,
     'media.cancelImport': reject,
     'media.status': reject,

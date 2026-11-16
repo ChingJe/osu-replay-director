@@ -9,6 +9,8 @@ const isLinkedKey = (value: unknown): boolean => typeof value === 'string' && is
 
 /** Most files one request names (a drop of several files at once). */
 const MAX_FILES = 64;
+/** The longest `ord://` URL of a beatmap's file taken (the protocol's own limit). */
+const MAX_URL = 8192;
 /** Most keys `media.status` asks about at once. */
 const MAX_STATUS_KEYS = 500;
 const QUALITIES: readonly unknown[] = ['efficient', 'balanced', 'high'];
@@ -78,6 +80,11 @@ export const MEDIA_VALIDATORS: {
     Array.isArray(value.tokens) &&
     value.tokens.length <= MAX_FILES &&
     value.tokens.every(isOfferToken) &&
+    isPrefs(value.prefs),
+  'media.inspectSetFile': (value) =>
+    hasExactKeys(value, ['url', 'prefs']) &&
+    typeof value.url === 'string' &&
+    value.url.length <= MAX_URL &&
     isPrefs(value.prefs),
   'media.import': (value) =>
     hasExactKeys(value, ['items']) &&

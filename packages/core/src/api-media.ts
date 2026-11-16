@@ -127,6 +127,17 @@ export interface MediaChannels {
     response: MediaInspection[];
   };
   /**
+   * What importing a file of a beatmap set would do (its video, from the `ord://` URL of the set's
+   * file): like `media.inspect` for a file the user chose, answered with a token that
+   * `media.import` takes. The file is only read, wherever the set lives (the osu! folders are
+   * never written; a converted file goes to the library). NOT_FOUND when the set has no such
+   * file, BAD_REQUEST for a URL that is not a file of a beatmap set.
+   */
+  'media.inspectSetFile': {
+    request: { url: string; prefs: MediaJudgePrefs };
+    response: MediaInspection;
+  };
+  /**
    * Inspects the files the tokens name again (with other settings, or after the user installed
    * ffmpeg); NOT_FOUND for a token the main process does not know (any more).
    */
@@ -197,6 +208,7 @@ export const MEDIA_IPC_CHANNELS = [
   'dialog.pickMedia',
   'media.dropFiles',
   'media.inspect',
+  'media.inspectSetFile',
   'media.import',
   'media.cancelImport',
   'media.status',

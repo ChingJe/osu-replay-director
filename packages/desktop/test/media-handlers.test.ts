@@ -23,6 +23,12 @@ function setup(chosen: string[] = ['/clips/a.mov', '/clips/b.heic']) {
   const mediaFiles = {
     removeLink: vi.fn(async () => {}),
     inspect: vi.fn(async (file: string, token: string) => inspection(token, file)),
+    setFile: vi.fn(async (url: string) => {
+      if (!url.startsWith('ord://imported/songs/')) {
+        throw new OrdError('BAD_REQUEST', 'That is not a file of a beatmap.');
+      }
+      return `/songs/${url.split('/').slice(-2).join('/')}`;
+    }),
     status: vi.fn(async (keys: readonly string[]) =>
       keys.map((key) => ({
         key,
@@ -86,6 +92,20 @@ describe('media handlers', () => {
     // The same tokens inspect the files again, and start jobs.
     await handlers['media.inspect']({ tokens: [found[1]!.token], prefs: PREFS });
     expect(mediaFiles.inspect).toHaveBeenLastCalledWith('/clips/b.heic', found[1]!.token, PREFS);
+  });
+
+  it('inspects a file of a beatmap set by its URL and names it by a token, never a path', async () => {
+    const { handlers, mediaFiles, offered } = setup();
+    const found = await handlers['media.inspectSetFile']({
+      url: 'ord://imported/songs/set1/video.avi',
+      prefs: PREFS,
+    });
+    expect(found.token).toMatch(/^[0-9a-f]{32}$/);
+    expect(mediaFiles.inspect).toHaveBeenCalledWith('/songs/set1/video.avi', found.token, PREFS);
+    expect(offered.path(found.token)).toBe('/songs/set1/video.avi');
+    await expect(
+      handlers['media.inspectSetFile']({ url: 'ord://asset/' + 'a'.repeat(64), prefs: PREFS }),
+    ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
   });
 
   it('starts one job for each token, with the choices made, and refuses a token it does not know before starting any', async () => {
@@ -230,6 +250,13 @@ describe('the checks of the media requests', () => {
       }),
     ).toBe(false);
     expect(isValidRequest('dialog.pickMedia', { multiple: true, prefs: PREFS })).toBe(true);
+    expect(
+      isValidRequest('media.inspectSetFile', { url: 'ord://stable/songs/1/a.mp4', prefs: PREFS }),
+    ).toBe(true);
+    expect(isValidRequest('media.inspectSetFile', { url: 5, prefs: PREFS })).toBe(false);
+    expect(
+      isValidRequest('media.inspectSetFile', { url: 'ord://x/' + 'a'.repeat(9000), prefs: PREFS }),
+    ).toBe(false);
     expect(isValidRequest('media.inspect', { tokens: [TOKEN], prefs: PREFS })).toBe(true);
     expect(isValidRequest('media.inspect', { tokens: ['/etc/passwd'], prefs: PREFS })).toBe(false);
     expect(isValidRequest('media.inspect', { tokens: Array(65).fill(TOKEN), prefs: PREFS })).toBe(

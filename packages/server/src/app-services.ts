@@ -383,6 +383,10 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     inspector: media,
     ffmpeg,
     folder: () => roots.assets,
+    resolveFile: async (url) => {
+      const resolution = await resolveOrdUrl(url, roots, listings);
+      return resolution.ok ? resolution.filePath : null;
+    },
     warn: (message) => log.warn(message),
     indexed: (key) =>
       stat(mediaIndexer.fileOf(key)).then(
