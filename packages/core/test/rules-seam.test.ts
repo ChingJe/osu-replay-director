@@ -701,10 +701,12 @@ describe('createRules', () => {
     expect(beatmapEndTime(map, lateTail)).toBe(2050 + 120.5);
   });
 
-  it('takes the replay version', () => {
-    const versioned = createRules({ client: 'stable', replayVersion: 20190505 });
-    expect(versioned.client).toBe('stable');
-    expect(versioned.timing).toEqual(createRules({ client: 'stable' }).timing);
+  it('takes the replay version: before build 2019-05-06 deadlines are judged between frames', () => {
+    const older = createRules({ client: 'stable', replayVersion: 20190505 });
+    expect(older.client).toBe('stable');
+    const newer = createRules({ client: 'stable', replayVersion: 20190506 });
+    expect(newer.timing).toEqual(createRules({ client: 'stable' }).timing);
+    expect(older.timing).toEqual({ ...newer.timing, deadlines: 'atTime' });
   });
 
   it('judges stable at frames only, a frame before what is due at its time', () => {

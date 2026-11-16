@@ -66,13 +66,19 @@ export const STABLE_APPROXIMATED_MODS: ReadonlySet<string> = new Set(['AP']);
 export const STABLE_UNVERIFIED_MODS: ReadonlySet<string> = new Set(['RX', 'SV2']);
 
 /**
- * Stable changed its spinners in its build of 2019-05-10. This is the only
- * version boundary the rules apply. The earlier change of 2019-05-06, to
- * when deadlines are judged (see `JudgementTiming`), is not applied: these
- * rules judge everything at frames for every version, and the replay
- * verification reports the replays from before and after it separately.
+ * Stable changed its spinners in its build of 2019-05-10: the rules of
+ * older replays have the old spinner thresholds and first frame.
  */
 const SPINNER_RULES_CHANGE = 20190510;
+
+/**
+ * Before its build of 2019-05-06 stable judged deadlines (the end of a
+ * slider or spinner, a circle's or slider head's hit window running out)
+ * between the replay's frames, at their own time; from then on only at
+ * frames. A click at a frame still comes before the deadline due at that
+ * very time, so the click finds the object unfinished.
+ */
+const FRAME_DEADLINES_CHANGE = 20190506;
 
 /**
  * Stable's rules for `mods` (already normalised), as its replays show them
@@ -81,15 +87,19 @@ const SPINNER_RULES_CHANGE = 20190510;
  * - Everything is judged at frames: a frame's clicks first, then the
  *   tracking of sliders and the turning of spinners, then the scoring
  *   points, deadlines and ends due by the frame, at most one scoring point
- *   of a slider per frame. Nothing happens between frames.
+ *   of a slider per frame. Nothing happens between frames (before build
+ *   2019-05-06, deadlines and ends do; see `FRAME_DEADLINES_CHANGE`). A
+ *   slider or spinner that ends since the last frame still locks the
+ *   objects after it for this frame's clicks, as its end is judged after them.
  * - Hit windows in whole milliseconds, stable's notelock, sliders tracked
  *   by the keys that own them and judged by the share of points hit,
  *   spinners counted in half rotations with a smoothed speed, ScoreV1 (or
  *   ScoreV2 with SV2, which also caps a slider by its head's timing), and
  *   stable's health bar.
  *
- * `replayVersion` is the game version of a replay: spinners of builds
- * before 2019-05-10 follow the old rules. `recordedFail`: see
+ * `replayVersion` is the game version of a replay: deadlines of builds
+ * before 2019-05-06 are judged between frames and spinners of builds before
+ * 2019-05-10 follow the old rules. `recordedFail`: see
  * `RulesOptions.recordedFail` (null: health decides).
  */
 export function createStableRules(
@@ -98,6 +108,7 @@ export function createStableRules(
   recordedFail: boolean | null = null,
 ): RuleSet {
   const oldSpinners = replayVersion !== undefined && replayVersion < SPINNER_RULES_CHANGE;
+  const deadlinesAtFrames = replayVersion === undefined || replayVersion >= FRAME_DEADLINES_CHANGE;
   const scoreV2 = hasMod(mods, 'SV2');
   return {
     client: 'stable',
@@ -107,7 +118,11 @@ export function createStableRules(
     failAnimation: FAIL_ANIMATION,
     recordedFail,
     inputsBeforeEvents: true,
-    timing: { scoringPoints: 'atNextFrame', deadlines: 'atNextFrame', maxPointsPerFrame: 1 },
+    timing: {
+      scoringPoints: 'atNextFrame',
+      deadlines: deadlinesAtFrames ? 'atNextFrame' : 'atTime',
+      maxPointsPerFrame: 1,
+    },
     hitWindows: (difficulty) => hitWindows(difficulty.overallDifficulty),
     resolveClick,
     slider: scoreV2 ? { ...stableSliderRules, result: scoreV2SliderResult } : stableSliderRules,
