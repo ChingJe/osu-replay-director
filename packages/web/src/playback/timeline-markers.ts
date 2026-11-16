@@ -6,12 +6,14 @@
  */
 
 import type { GameEvent } from '@ord/core';
+import { MARKER_KINDS } from '../prefs/studio-layout-prefs.ts';
+import type { MarkerKind } from '../prefs/studio-layout-prefs.ts';
 import { clampToTimeline } from './timeline-range.ts';
 import type { TimelineRange } from './timeline-range.ts';
 
 /** The kinds of markers, in the order the filter chips show them. */
-export const MARKER_KINDS = ['miss', 'sliderBreak', 'hit100', 'hit50'] as const;
-export type MarkerKind = (typeof MARKER_KINDS)[number];
+export { MARKER_KINDS };
+export type { MarkerKind };
 
 /** How the player names each kind. */
 export const MARKER_LABELS: Readonly<Record<MarkerKind, string>> = Object.freeze({

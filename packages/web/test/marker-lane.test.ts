@@ -6,9 +6,7 @@ import {
   adjacentLaneMarker,
   laneCounts,
   laneMarkers,
-  readShownKinds,
   shownMarkers,
-  writeShownKinds,
 } from '../src/studio/timeline/marker-lane.ts';
 
 /** A play clip showing beatmap time 1000..9000 from video time 5000, at rate 1 (or 2). */
@@ -92,39 +90,5 @@ describe('the jump to the next and previous marker', () => {
     expect(adjacentLaneMarker(lane, misses, 7000, 1)?.at).toBe(9000);
     expect(adjacentLaneMarker(lane, misses, 10_000, -1)?.at).toBe(9000);
     expect(adjacentLaneMarker(lane, new Set(), 0, 1)).toBeNull();
-  });
-});
-
-describe('the kinds kept on this computer', () => {
-  const memory = (): Pick<Storage, 'getItem' | 'setItem'> & { value: string | null } => ({
-    value: null,
-    getItem() {
-      return this.value;
-    },
-    setItem(_key: string, value: string) {
-      this.value = value;
-    },
-  });
-
-  it('are all of them until something is kept, and come back as kept', () => {
-    const storage = memory();
-    expect([...readShownKinds(storage)]).toEqual(['miss', 'sliderBreak', 'hit100', 'hit50']);
-    writeShownKinds(storage, new Set(['hit100', 'miss']));
-    expect([...readShownKinds(storage)]).toEqual(['miss', 'hit100']);
-  });
-
-  it('are all of them when the storage cannot be read or holds nonsense', () => {
-    const broken = {
-      getItem: () => {
-        throw new Error('blocked');
-      },
-      setItem: () => {
-        throw new Error('blocked');
-      },
-    };
-    expect(readShownKinds(broken).size).toBe(4);
-    expect(() => writeShownKinds(broken, new Set(['miss']))).not.toThrow();
-    expect(readShownKinds({ getItem: () => '{"a":1}', setItem() {} }).size).toBe(4);
-    expect(readShownKinds(null).size).toBe(4);
   });
 });

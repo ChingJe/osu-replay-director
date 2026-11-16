@@ -1,24 +1,27 @@
 /**
  * What the marker lane's header does: the filter menu of the kinds, and the jumps to the previous
- * and next marker shown. Keeps the kinds shown (on this computer) and the markers in video time
+ * and next marker shown. Keeps the kinds shown and the markers in video time
  * for as long as the timeline is the same.
  */
 
 import type { EditTimeline } from '@ord/core/edit';
+import { MARKER_KINDS } from '../../playback/timeline-markers.ts';
 import type { MarkerKind, TimelineMarker } from '../../playback/timeline-markers.ts';
 import {
   adjacentLaneMarker,
   laneCounts,
   laneMarkers,
-  readShownKinds,
   shownMarkers,
-  writeShownKinds,
 } from './marker-lane.ts';
 import type { LaneMarker } from './marker-lane.ts';
 import { openMarkerMenu } from './marker-menu.ts';
 import type { LaneMarks } from './view-model.ts';
 
 export interface MarkerLaneHost {
+  /** The kinds shown, as kept for this computer. */
+  kinds(): readonly MarkerKind[];
+  /** Keeps the kinds shown for this computer. */
+  keepKinds(kinds: readonly MarkerKind[]): void;
   /** The play's markers (beatmap time). */
   markers(): readonly TimelineMarker[];
   timeline(): Readonly<EditTimeline>;
@@ -30,22 +33,14 @@ export interface MarkerLaneHost {
   say(message: string | null): void;
 }
 
-/** The page's storage, or null where it cannot be had. */
-function storageOrNull(): Storage | null {
-  try {
-    return window.localStorage;
-  } catch {
-    return null;
-  }
-}
-
 export class MarkerLaneControl {
   private readonly host: MarkerLaneHost;
-  private readonly shown = readShownKinds(storageOrNull());
+  private readonly shown: Set<MarkerKind>;
   private cache: { timeline: unknown; markers: LaneMarker[] } | null = null;
 
   constructor(host: MarkerLaneHost) {
     this.host = host;
+    this.shown = new Set(host.kinds());
   }
 
   /** Every marker of the play in video time (worked out again when the timeline changes). */
@@ -80,7 +75,7 @@ export class MarkerLaneControl {
     switch (button.dataset.act) {
       case 'marker-filter':
         openMarkerMenu(button, laneCounts(this.every()), this.shown, () => {
-          writeShownKinds(storageOrNull(), this.shown);
+          this.host.keepKinds(MARKER_KINDS.filter((kind) => this.shown.has(kind)));
           this.host.changed();
         });
         return true;

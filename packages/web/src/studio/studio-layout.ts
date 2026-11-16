@@ -8,7 +8,7 @@
  */
 
 import { el } from '../dom.ts';
-import type { StudioLayoutPrefs } from '../prefs/studio-layout-prefs.ts';
+import type { MarkerKind, StudioLayoutPrefs } from '../prefs/studio-layout-prefs.ts';
 import { shareOfSize, sizeOfShare } from './layout-limits.ts';
 import type { Border } from './layout-limits.ts';
 
@@ -102,6 +102,16 @@ export class StudioLayout {
     if (this.binOpen(id) === open) return;
     const closed = this.layout.closedBins.filter((entry) => entry !== id);
     this.set({ ...this.layout, closedBins: open ? closed : [...closed, id] });
+  }
+
+  /** The kinds of marker the timeline's marker lane shows. */
+  get markerKinds(): readonly MarkerKind[] {
+    return this.layout.markerKinds;
+  }
+
+  /** Remembers which kinds of marker the lane shows, for this computer. */
+  setMarkerKinds(markerKinds: readonly MarkerKind[]): void {
+    this.set({ ...this.layout, markerKinds });
   }
 
   private set(next: StudioLayoutPrefs): void {

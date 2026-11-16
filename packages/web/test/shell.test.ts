@@ -307,6 +307,7 @@ describe('remembered choices', () => {
         compact: true,
         mixer: false,
         closedBins: ['media-imported'],
+        markerKinds: ['miss', 'hit100'],
       },
     };
     const { portable, machine } = splitPrefs(prefs);
@@ -338,6 +339,22 @@ describe('the studio layout prefs, the folded sections', () => {
   });
 });
 
+describe('the studio layout prefs, the marker kinds shown', () => {
+  const shown = (markerKinds: unknown): readonly string[] =>
+    parseStudioLayout({ markerKinds }).markerKinds;
+
+  it('keep the known kinds once each, in the filter order', () => {
+    expect(shown(['hit50', 'miss', 'miss', 'bogus', 7])).toEqual(['miss', 'hit50']);
+    expect(shown([])).toEqual([]);
+  });
+
+  it('are all the kinds when not a list', () => {
+    const all = ['miss', 'sliderBreak', 'hit100', 'hit50'];
+    expect(shown(undefined)).toEqual(all);
+    expect(shown('miss')).toEqual(all);
+  });
+});
+
 describe('the studio layout prefs', () => {
   it('keep valid shares and the compact flag, and default what is not valid', () => {
     expect(
@@ -348,6 +365,7 @@ describe('the studio layout prefs', () => {
         compact: true,
         mixer: true,
         closedBins: ['media-project', 'media-project', 7, 'elements-own'],
+        markerKinds: ['hit50', 'miss', 'miss', 'x'],
       }),
     ).toEqual({
       library: 0.2,
@@ -357,6 +375,7 @@ describe('the studio layout prefs', () => {
       mixer: true,
       // Each id once, and what is no id is dropped.
       closedBins: ['media-project', 'elements-own'],
+      markerKinds: ['miss', 'hit50'],
     });
     expect(
       parseStudioLayout({
@@ -366,6 +385,7 @@ describe('the studio layout prefs', () => {
         compact: 1,
         mixer: 'yes',
         closedBins: 'media-project',
+        markerKinds: 'miss',
       }),
     ).toEqual(DEFAULT_STUDIO_LAYOUT);
     expect(parseStudioLayout(null)).toEqual(DEFAULT_STUDIO_LAYOUT);

@@ -123,15 +123,12 @@ describe('the studio marker lane', () => {
     await saveShot(page, 'studio-markers-filter.png');
     await page.keyboard.press('Escape');
     await page.waitForSelector('[data-menu="markers"]', { state: 'detached' });
-    // Kept on this computer: the studio opened again draws the same.
+    // Kept in the machine prefs: the studio opened again draws the same.
     await page.keyboard.press('KeyE');
     await page.waitForSelector('.playback:not([data-studio])');
     await page.keyboard.press('KeyE');
     await page.waitForSelector('.playback[data-studio]');
     expect(await page.locator('.tl-marker[data-kind="miss"]').count()).toBe(0);
-    expect(await page.evaluate(() => window.localStorage.getItem('ord.studio.markerKinds'))).toBe(
-      JSON.stringify(['sliderBreak', 'hit100', 'hit50']),
-    );
   });
 
   it('jumps to the next shown marker with the button and the key, and back', async () => {

@@ -370,6 +370,10 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     seek: (ms) => hooks.seekVideo(ms),
     songUrl: config.songUrl,
     tools: toolbar.tools,
+    markerKinds: {
+      get: () => layout.markerKinds,
+      set: (kinds) => layout.setMarkerKinds(kinds),
+    },
     density: {
       compact: () => layout.compact,
       set: (compact) => {

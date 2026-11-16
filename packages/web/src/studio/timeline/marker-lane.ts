@@ -1,11 +1,11 @@
 /**
  * The studio's marker lane, apart from the DOM: the play's markers in video time (one per play
- * clip that shows them), which kinds are shown (kept on this computer), and the jump to the
- * previous or next one shown. Pure but for the storage, which is passed in.
+ * clip that shows them), which kinds are shown, and the jump to the
+ * previous or next one shown. Pure.
  */
 
 import type { EditTimeline } from '@ord/core/edit';
-import { MARKER_KINDS, markerTip } from '../../playback/timeline-markers.ts';
+import { markerTip } from '../../playback/timeline-markers.ts';
 import type { MarkerKind, TimelineMarker } from '../../playback/timeline-markers.ts';
 import { formatClock } from '../../ui/time-format.ts';
 import { videoTimesOf } from './regions.ts';
@@ -70,31 +70,4 @@ export function adjacentLaneMarker(
     if (direction < 0 && marker.at < time - SAME_TIME_MS) found = marker;
   }
   return found;
-}
-
-const STORAGE_KEY = 'ord.studio.markerKinds';
-
-/** What of the storage is read and written. */
-type Storage = Pick<globalThis.Storage, 'getItem' | 'setItem'>;
-
-/** The kinds shown, as last kept on this computer; all of them when nothing was kept or it cannot be read. */
-export function readShownKinds(storage: Storage | null): Set<MarkerKind> {
-  try {
-    const kept = JSON.parse(storage?.getItem(STORAGE_KEY) ?? 'null') as unknown;
-    if (Array.isArray(kept)) {
-      return new Set(MARKER_KINDS.filter((kind) => kept.includes(kind)));
-    }
-  } catch {
-    // A private window, blocked site data, a damaged value: every kind shows.
-  }
-  return new Set(MARKER_KINDS);
-}
-
-/** Keeps the kinds shown on this computer. */
-export function writeShownKinds(storage: Storage | null, shown: ReadonlySet<MarkerKind>): void {
-  try {
-    storage?.setItem(STORAGE_KEY, JSON.stringify([...shown]));
-  } catch {
-    // Not kept: the filter still works for this session.
-  }
 }

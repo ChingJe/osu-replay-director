@@ -11,7 +11,7 @@ import type { PlayFacts } from '@ord/core/edit';
 import { assetName, hasAsset, linkStatus, mediaLengths } from '../../assets/asset-catalogue.ts';
 import type { TimelineAction } from '../../keys/timeline-keys.ts';
 import type { TimelineDrag } from '../../ui/timeline-drag.ts';
-import type { MarkersContent } from '../../playback/timeline-markers.ts';
+import type { MarkerKind, MarkersContent } from '../../playback/timeline-markers.ts';
 import { openContextMenu } from '../../ui/dropdown.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import {
@@ -85,6 +85,11 @@ export interface StudioTimelineConfig {
   readonly scrub: { start(): void; move(ms: number): void; end(): void };
   /** What the studio adds to the toolbar (undo, redo, preview, the video's length). */
   readonly tools: StudioTools;
+  /** The kinds of marker the marker lane shows (kept in the prefs), and a change of them. */
+  readonly markerKinds: {
+    get(): readonly MarkerKind[];
+    set(kinds: readonly MarkerKind[]): void;
+  };
   /** The tracks' height: whether they are compact, and switching it. */
   readonly density: { compact(): boolean; set(compact: boolean): void };
   /** Whether looping is on, and a click on its button. */
@@ -155,6 +160,8 @@ export class StudioTimeline {
   constructor(config: StudioTimelineConfig) {
     this.config = config;
     this.markerLane = new MarkerLaneControl({
+      kinds: () => config.markerKinds.get(),
+      keepKinds: (kinds) => config.markerKinds.set(kinds),
       markers: () => config.markers.markers,
       timeline: () => config.state.timeline,
       seek: (ms) => config.seek(ms),

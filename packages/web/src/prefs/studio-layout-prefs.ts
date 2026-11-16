@@ -3,8 +3,12 @@
  * inspector's widths as shares of the window's width, the timeline's height as a share of its
  * height (so that they follow the window when it is resized), whether the timeline's tracks are
  * compact, which tab the timeline panel shows, and which sections of the library panel are
- * folded. A size that is null is the default.
+ * folded, and which kinds of marker the timeline's marker lane shows. A size that is null is the default.
  */
+
+/** The kinds of marker the studio's marker lane can show, in the order its filter lists them. */
+export const MARKER_KINDS = ['miss', 'sliderBreak', 'hit100', 'hit50'] as const;
+export type MarkerKind = (typeof MARKER_KINDS)[number];
 
 export interface StudioLayoutPrefs {
   readonly library: number | null;
@@ -16,6 +20,8 @@ export interface StudioLayoutPrefs {
   readonly mixer: boolean;
   /** The ids of the library panel's sections the user folded (all the others are open). */
   readonly closedBins: readonly string[];
+  /** The kinds of marker the timeline's marker lane shows, in the filter's order, each once. */
+  readonly markerKinds: readonly MarkerKind[];
 }
 
 export const DEFAULT_STUDIO_LAYOUT: StudioLayoutPrefs = Object.freeze({
@@ -25,6 +31,7 @@ export const DEFAULT_STUDIO_LAYOUT: StudioLayoutPrefs = Object.freeze({
   compact: false,
   mixer: false,
   closedBins: [],
+  markerKinds: MARKER_KINDS,
 });
 
 /** The smallest and largest share a panel may be kept at. */
@@ -43,6 +50,12 @@ function bins(value: unknown): readonly string[] {
   return [...new Set(ids)].slice(0, MAX_CLOSED_BINS);
 }
 
+/** The kinds stored: the known ones, each once, in the filter's order; all when not a list. */
+function kinds(value: unknown): readonly MarkerKind[] {
+  if (!Array.isArray(value)) return MARKER_KINDS;
+  return MARKER_KINDS.filter((kind) => value.includes(kind));
+}
+
 /** The stored layout: each field that is not valid takes its default. */
 export function parseStudioLayout(value: unknown): StudioLayoutPrefs {
   const source =
@@ -54,5 +67,6 @@ export function parseStudioLayout(value: unknown): StudioLayoutPrefs {
     compact: source.compact === true,
     mixer: source.mixer === true,
     closedBins: bins(source.closedBins),
+    markerKinds: kinds(source.markerKinds),
   };
 }
