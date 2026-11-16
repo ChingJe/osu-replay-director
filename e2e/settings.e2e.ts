@@ -334,6 +334,7 @@ describe('the settings screen', () => {
     );
     await page.click('[data-setting="ignore-beatmap-skin"] [data-switch="ignoreBeatmapSkin"]');
     await page.click('[data-setting="skip-intro"] [data-switch="skipIntro"]');
+    await page.click('[data-setting="beatmap-video"] [data-switch="beatmapVideo"]');
     expect(await page.textContent('[data-setting="audio-offset"] output')).toBe('+20 ms');
     const prefs = await stored();
     expect(prefs.showHit300).toBe(true);
@@ -346,6 +347,7 @@ describe('the settings screen', () => {
       ignoreBeatmapColours: true,
       ignoreBeatmapSkin: true,
       skipIntro: false,
+      beatmapVideo: true,
     });
     expect((prefs.volume as { master: number }).master).toBe(70);
     expect((prefs.auto as { cursor: { style: string } }).cursor.style).toBe('dancer');
