@@ -344,6 +344,19 @@ export const LOCAL_FILES = {
     'failed-replays',
   ),
   /**
+   * Stable replays whose judgement depends on when a slider's end is judged
+   * (`stable-judgement/manifest.json`): `replays[]`, each with `replayFile`
+   * (`stable:Data/r/<name>`, relative to the stable folder), the `object` (a
+   * slider) whose final `result` and `headHit` are checked.
+   */
+  stableJudgementManifest: localFile(
+    '.json',
+    'manifest',
+    'The stable judgement manifest (stable-judgement/manifest.json)',
+    false,
+    'stable-judgement',
+  ),
+  /**
    * The manifest of the replay set r1 (`r1/manifest.json`): `replays[]`, each with its
    * `replayFile` (relative to the manifest), `client`, `mods` and `osuPath` (its beatmap,
    * relative to the stable Songs folder).
