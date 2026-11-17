@@ -16,7 +16,7 @@
 // Screenshots go to test-results/e2e.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdir, rename, writeFile } from 'node:fs/promises';
+import { mkdir, rename, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { EditTimeline, ElementClip, PlayfieldClip } from '@ord/core/edit';
 import type { Page } from 'playwright';
@@ -118,6 +118,10 @@ beforeAll(async () => {
         'libmp3lame',
         path.join(folder, 'video.avi'),
       ]);
+      // A file changed a moment ago is taken as still being written and cannot be linked: the
+      // video is as old as the files of a real set.
+      const old = new Date('2020-01-01');
+      await utimes(path.join(folder, 'video.mp4'), old, old);
       await writeFile(path.join(folder, 'click.wav'), clickTrackWav(8000));
       await writeFile(
         path.join(folder, 'bg.png'),
@@ -486,6 +490,14 @@ describeWithFfmpeg('the beatmap video', () => {
   });
 
   it('only reads the osu! folder: the converted video went to the library', async () => {
-    expect(await snapshotTree(stableRoot)).toEqual(stableBefore);
+    // The offline check moved the video away and back inside the fake folder (never the application:
+    // it only reads), which changes the folder's own modification time and nothing else.
+    const withoutFolderTimes = (tree: Record<string, string>) =>
+      Object.fromEntries(
+        Object.entries(tree).map(([name, value]) => [name, value.endsWith(' dir') ? 'dir' : value]),
+      );
+    expect(withoutFolderTimes(await snapshotTree(stableRoot))).toEqual(
+      withoutFolderTimes(stableBefore),
+    );
   });
 });
