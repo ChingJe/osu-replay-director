@@ -97,13 +97,13 @@ describe('exportNeedsPerformance', () => {
   describe('with a style pack', () => {
     afterEach(() => setInstalledPacks([]));
 
-    const install = (text: string): string => {
+    const install = (text: string, type = 'score'): string => {
       const result = validateStylePack(
         {
           format: 'osu-replay-director/style',
           formatVersion: 1,
-          id: 'test:score.reads',
-          type: 'score',
+          id: `test:${type}.reads`,
+          type,
           name: 'Reads',
           version: '1.0.0',
           author: 'tester',
@@ -118,16 +118,17 @@ describe('exportNeedsPerformance', () => {
       setInstalledPacks([
         { manifest: result.pack.manifest, needs: result.pack.needs, sha256: 'a'.repeat(64) },
       ]);
-      return 'test:score.reads';
+      return `test:${type}.reads`;
     };
 
-    const layoutWith = (styleId: string): VideoLayout => {
+    const layoutWith = (styleId: string, type = 'score'): VideoLayout => {
       const layout = defaultLayout();
       for (const element of layout.elements) {
         if (element.type === 'pp' || element.type === 'leaderboard') element.visible = false;
       }
-      const score = layout.elements.find((element) => element.type === 'score')!;
-      score.styleId = styleId;
+      const target = layout.elements.find((element) => element.type === type)!;
+      target.styleId = styleId;
+      target.visible = true;
       return layout;
     };
 
@@ -138,6 +139,31 @@ describe('exportNeedsPerformance', () => {
       expect(exportNeedsPerformance(stars, timeline(stars, false))).toBe(true);
       const plain = layoutWith(install('{beat.index} {count.sliderBreak}'));
       expect(exportNeedsPerformance(plain, timeline(plain, false))).toBe(false);
+    });
+
+    it('loads what the built-in element that shows the value loads', () => {
+      // The built-in style of each kind of element shows these values: the player's profile,
+      // the leaderboard, the strain graph and the grade (which needs no calculation).
+      const cases: { type: string; text: string; performance: boolean }[] = [
+        { type: 'playerInfo', text: '{player.globalRank}', performance: false },
+        { type: 'leaderboard', text: '{leaderboard.liveRank}', performance: true },
+        { type: 'strainGraph', text: '{strains.position}', performance: true },
+        { type: 'accuracy', text: '{grade}', performance: false },
+        { type: 'stars', text: '{stars}', performance: true },
+      ];
+      for (const { type, text, performance } of cases) {
+        const layout = layoutWith(install(text, type), type);
+        expect(exportNeedsPerformance(layout, timeline(layout, false)), type).toBe(performance);
+        // The same element in its built-in style gives the same answer.
+        const builtIn = defaultLayout();
+        for (const element of builtIn.elements) {
+          if (element.type !== type && (element.type === 'pp' || element.type === 'leaderboard')) {
+            element.visible = false;
+          }
+        }
+        builtIn.elements.find((element) => element.type === type)!.visible = true;
+        expect(exportNeedsPerformance(builtIn, timeline(builtIn, false)), type).toBe(performance);
+      }
     });
   });
 });

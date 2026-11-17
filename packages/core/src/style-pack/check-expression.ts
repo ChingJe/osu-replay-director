@@ -105,7 +105,7 @@ function valueType(name: string, scope: ExprScope, usage: Usage): ExprType {
     );
   }
   usage.values.add(name);
-  if (info.need !== undefined) usage.needs.add(info.need);
+  if (info.need !== undefined) for (const need of [info.need].flat()) usage.needs.add(need);
   return info.type;
 }
 

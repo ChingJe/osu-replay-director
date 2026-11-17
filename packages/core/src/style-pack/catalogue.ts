@@ -42,14 +42,19 @@ export interface ValueInfo {
   type: ExprType;
   /** `general`, or the only element type that may read it. */
   scope: 'general' | StyledType;
-  need?: StyleNeed;
+  /** What the application prepares when a pack reads it (one need, or several). */
+  need?: StyleNeed | readonly StyleNeed[];
 }
 
-function general(type: ExprType, need?: StyleNeed): ValueInfo {
+function general(type: ExprType, need?: StyleNeed | readonly StyleNeed[]): ValueInfo {
   return need === undefined ? { type, scope: 'general' } : { type, scope: 'general', need };
 }
 
-function only(scope: StyledType, type: ExprType, need?: StyleNeed): ValueInfo {
+function only(
+  scope: StyledType,
+  type: ExprType,
+  need?: StyleNeed | readonly StyleNeed[],
+): ValueInfo {
   return need === undefined ? { type, scope } : { type, scope, need };
 }
 
@@ -102,7 +107,7 @@ export const VALUES: Readonly<Record<string, ValueInfo>> = dict<ValueInfo>({
   'progress.elapsed': general('number'),
   'progress.total': general('number'),
   'progress.intro': general('boolean'),
-  'leaderboard.liveRank': general('number', 'online'),
+  'leaderboard.liveRank': general('number', ['online', 'performance']),
   'player.globalRank': general('number', 'online'),
   'player.countryRank': general('number', 'online'),
   'player.pp': general('number', 'online'),
@@ -132,7 +137,7 @@ export const VALUES: Readonly<Record<string, ValueInfo>> = dict<ValueInfo>({
   'keys.presses': only('keys', 'list', 'keys'),
   strains: only('strainGraph', 'list', 'performance'),
   'strains.position': only('strainGraph', 'number', 'performance'),
-  'leaderboard.rows': only('leaderboard', 'list', 'online'),
+  'leaderboard.rows': only('leaderboard', 'list', ['online', 'performance']),
 });
 
 /**
