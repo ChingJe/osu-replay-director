@@ -128,13 +128,18 @@ export interface IndexedReplay {
    */
   readonly accuracy: number;
   /**
-   * The play ended early: `info.rank` is `F`, or (when `info.rank` is absent and the
+   * The play failed: `info.rank` is `F`, or (when `info.rank` is absent and the
    * difficulty is known) the header counts judge fewer objects than the difficulty has
    * (n300 + n100 + n50 + miss < `objectCount`).
    */
   readonly failed: boolean;
   /**
-   * For a failed play with a known difficulty, how far it got: judged objects ÷ `objectCount`,
+   * A failed play that went on to the end (`info.continuedAfterFail`): it did not end early,
+   * and has no progress.
+   */
+  readonly wentOn: boolean;
+  /**
+   * For a play that failed and ended early, with a known difficulty, how far it got: judged objects ÷ `objectCount`,
    * 0–1. Null otherwise.
    */
   readonly progress: number | null;
@@ -291,6 +296,8 @@ function indexReplay(
   const objects = difficulty?.info.objectCount ?? 0;
   const rank = info.rank ?? null;
   const failed = rank === 'F' || (rank === null && difficulty !== null && judged < objects);
+  // Failed, yet judged to the end (a multiplayer play): it did not end early.
+  const wentOn = info.continuedAfterFail === true;
   return {
     id: info.id,
     info,
@@ -300,8 +307,9 @@ function indexReplay(
     grade: rank ?? (failed ? 'F' : countsGrade(info)),
     accuracy: replayAccuracy(info),
     failed,
+    wentOn,
     progress:
-      failed && difficulty !== null && objects > 0
+      failed && !wentOn && difficulty !== null && objects > 0
         ? Math.min(1, Math.max(0, judged / objects))
         : null,
     starRating: knownNumber(info.starRating),

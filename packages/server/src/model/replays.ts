@@ -17,7 +17,13 @@
 import { createHash } from 'node:crypto';
 import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
-import { isMd5Hex, isReplayRank, isSettingValue, parseOsr } from '@ord/core';
+import {
+  isMd5Hex,
+  isReplayRank,
+  isSettingValue,
+  parseOsr,
+  replayContinuesAfterFail,
+} from '@ord/core';
 import type { AppliedMod, ModSettingValue, Replay, ReplayCounts, ReplayInfo } from '@ord/core';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { readReplayFile } from './replay-file.ts';
@@ -29,7 +35,7 @@ import { compareCodeUnits } from '../ordering.ts';
 const INDEX_FILENAME = 'index.json';
 
 /** Bump whenever the shape or the meaning of the index changes, to force a rebuild. */
-export const REPLAY_INDEX_VERSION = 2;
+export const REPLAY_INDEX_VERSION = 3;
 
 /** Length of a replay id in hexadecimal digits (128 bits of a SHA-256). */
 const ID_LENGTH = 32;
@@ -85,6 +91,7 @@ export function describeReplay(replay: Replay, fileName: string): StoredReplay {
     const accuracy = lazerAccuracy(replay.lazer);
     if (rank !== undefined) stored.rank = rank;
     if (accuracy !== undefined) stored.accuracy = accuracy;
+    if (replayContinuesAfterFail(replay)) stored.continuedAfterFail = true;
   }
   return stored;
 }
@@ -135,7 +142,8 @@ export function storedReplayFromJson(value: unknown): StoredReplay | null {
   if (counts === null) return null;
   const apiScoreId = apiScoreIdFromJson(value.apiScoreId);
   if (apiScoreId === null) return null;
-  const { rank, accuracy } = value;
+  const { rank, accuracy, continuedAfterFail } = value;
+  if (continuedAfterFail !== undefined && continuedAfterFail !== true) return null;
   if (rank !== undefined && !isReplayRank(rank)) return null;
   if (accuracy !== undefined && !(isFiniteNumber(accuracy) && accuracy >= 0 && accuracy <= 1)) {
     return null;
@@ -155,6 +163,7 @@ export function storedReplayFromJson(value: unknown): StoredReplay | null {
   };
   if (rank !== undefined) stored.rank = rank;
   if (accuracy !== undefined) stored.accuracy = accuracy as number;
+  if (continuedAfterFail === true) stored.continuedAfterFail = true;
   if (apiScoreId !== undefined) stored.apiScoreId = apiScoreId;
   return stored;
 }

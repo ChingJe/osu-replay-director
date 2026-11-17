@@ -335,6 +335,15 @@ describe('failed plays', () => {
     expect(unknown.replays[0]).toMatchObject({ failed: true, grade: 'F', progress: null });
   });
 
+  it('went on to the end when the file says so, and then have no progress', () => {
+    const went = indexedReplay({ rank: 'F', continuedAfterFail: true, counts: counts(150) }, 150);
+    expect(went).toMatchObject({ failed: true, wentOn: true, grade: 'F', progress: null });
+    // Without the mark the same counts are a play that ended at the last object.
+    const plain = indexedReplay({ rank: 'F', counts: counts(150) }, 150);
+    expect(plain).toMatchObject({ failed: true, wentOn: false, progress: 1 });
+    expect(indexedReplay({ rank: 'B', counts: counts(150) }, 150).wentOn).toBe(false);
+  });
+
   it('keep progress within 0 to 1', () => {
     expect(indexedReplay({ rank: 'F', counts: counts(150) }, 100).progress).toBe(1);
     expect(indexedReplay({ rank: 'F', counts: counts(0) }, 0).progress).toBeNull();

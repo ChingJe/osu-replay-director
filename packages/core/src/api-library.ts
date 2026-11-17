@@ -199,6 +199,11 @@ export interface ReplayInfo {
    */
   rank?: ReplayRank;
   /**
+   * A lazer play that failed and went on to the end, as multiplayer plays do (`rank` is `F`,
+   * yet the file judges every object). Absent otherwise.
+   */
+  continuedAfterFail?: true;
+  /**
    * Accuracy (0–1) by osu!lazer's formula, from the full judgement statistics a lazer replay
    * file carries (slider ticks and ends count). Absent for stable replays and lazer files
    * without the statistics; the renderer then computes it from `counts`.

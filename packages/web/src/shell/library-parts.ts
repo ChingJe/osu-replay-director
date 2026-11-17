@@ -77,14 +77,36 @@ export function gradeBadge(grade: ReplayRank, large = false): HTMLElement {
   });
 }
 
-/** "FAILED 63%" for a failed play (the share of the objects it got to, when known). */
-export function failedTag(replay: IndexedReplay): HTMLElement | null {
+/**
+ * What the tag of a failed play says: "FAILED 63%" for a play that ended early (the share of the
+ * objects it got to, when known), "FAILED (went on)" for one that failed and played to the end, as
+ * multiplayer plays do. Null for a play that did not fail.
+ */
+export function failedTagContent(
+  replay: Pick<IndexedReplay, 'failed' | 'wentOn' | 'progress'>,
+): { text: string; tip: string } | null {
   if (!replay.failed) return null;
+  if (replay.wentOn) {
+    return {
+      text: 'FAILED (went on)',
+      tip: 'The player failed, and the play went on to the end',
+    };
+  }
   const progress = replay.progress === null ? '' : ` ${Math.floor(replay.progress * 100)}%`;
+  return {
+    text: `FAILED${progress}`,
+    tip: 'The play ended early (the player failed or quit)',
+  };
+}
+
+/** The tag of a failed play (see `failedTagContent`). */
+export function failedTag(replay: IndexedReplay): HTMLElement | null {
+  const content = failedTagContent(replay);
+  if (content === null) return null;
   return el('span', {
     class: 'failed-tag',
-    text: `FAILED${progress}`,
-    attrs: { 'data-tip': 'The play ended early (the player failed or quit)' },
+    text: content.text,
+    attrs: { 'data-tip': content.tip },
   });
 }
 

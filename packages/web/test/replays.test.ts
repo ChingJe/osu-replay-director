@@ -3,7 +3,7 @@ import { clockRate } from '@ord/core';
 import type { ReplayInfo } from '@ord/core';
 import { replayNotices, replayRules } from '../src/playback/replay-source.ts';
 import { importSummary } from '../src/messages.ts';
-import { formatAccuracyPercent } from '../src/shell/library-parts.ts';
+import { failedTagContent, formatAccuracyPercent } from '../src/shell/library-parts.ts';
 import {
   formatReplayDate,
   modsWithSpeed,
@@ -179,5 +179,24 @@ describe('the judgement of a replay', () => {
     });
     expect(stableHt.client).toBe('stable');
     expect(clockRate(stableHt.mods)).toBe(0.75);
+  });
+});
+
+describe('the tag of a failed play', () => {
+  it('says how far a play that ended early got', () => {
+    expect(failedTagContent({ failed: true, wentOn: false, progress: 0.634 })?.text).toBe(
+      'FAILED 63%',
+    );
+    expect(failedTagContent({ failed: true, wentOn: false, progress: null })?.text).toBe('FAILED');
+  });
+
+  it('says a play that failed and went on did, without a progress', () => {
+    const tag = failedTagContent({ failed: true, wentOn: true, progress: null })!;
+    expect(tag.text).toBe('FAILED (went on)');
+    expect(tag.tip).not.toContain('ended early');
+  });
+
+  it('has none for a play that did not fail', () => {
+    expect(failedTagContent({ failed: false, wentOn: false, progress: null })).toBeNull();
   });
 });

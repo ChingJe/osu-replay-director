@@ -227,6 +227,43 @@ describe('importing replays', () => {
     expect(await byName(await open())).toEqual(expected);
   });
 
+  it('marks a lazer play that failed and went on, and keeps the mark in the index', async () => {
+    const library = await open();
+    const lazerReplay = (fileName: string, rank: string, statistics: Record<string, number>) =>
+      importBytes(
+        library,
+        tempRoot,
+        fileName,
+        osrFile({
+          version: LAZER_VERSION,
+          beatmapMd5: MD5_B,
+          score: fileName.length,
+          lazer: {
+            onlineId: null,
+            mods: [],
+            statistics,
+            maximumStatistics: { great: 10 },
+            clientVersion: '',
+            rank,
+            userId: null,
+            totalScoreWithoutMods: null,
+            pauses: [],
+          },
+        }),
+      );
+    // Rank F with a result for every one of the ten objects, against one that stopped at seven.
+    await lazerReplay('went-on.osr', 'F', { great: 6, ok: 2, miss: 2 });
+    await lazerReplay('stopped.osr', 'F', { great: 5, ok: 1, miss: 1 });
+    await lazerReplay('passed.osr', 'S', { great: 10 });
+    const marks = async (target: LibraryService) =>
+      Object.fromEntries(
+        (await target.listReplays()).map((replay) => [replay.fileName, replay.continuedAfterFail]),
+      );
+    const expected = { 'went-on.osr': true, 'stopped.osr': undefined, 'passed.osr': undefined };
+    expect(await marks(library)).toEqual(expected);
+    expect(await marks(await open())).toEqual(expected);
+  });
+
   it('keeps a beatmap MD5 that cannot match any difficulty as null', async () => {
     const library = await open();
     await importBytes(library, tempRoot, 'x.osr', stableReplay({ beatmapMd5: 'not an md5' }));
