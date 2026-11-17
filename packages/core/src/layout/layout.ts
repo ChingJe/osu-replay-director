@@ -110,7 +110,7 @@ export const BUILTIN_ELEMENTS: readonly BuiltinElement[] = Object.freeze([
   builtin('skip', 'skip', 'skin', true),
   builtin('countdown', 'countdown', 'classic', true),
   builtin('keys', 'keys', 'classic', true, box(1832, 380, 72, 160)),
-  builtin('hitError', 'hitError', 'classic', true, box(760, 1018, 400, 44)),
+  builtin('hitError', 'hitError', 'game', true, box(625, 1053, 670, 27)),
   builtin('judgements', 'judgements', 'classic', true, box(1590, 394, 200, 132)),
   builtin('score', 'score', 'classic', false, box(1560, 14, 340, 70)),
   builtin('accuracy', 'accuracy', 'classic', false, box(1700, 86, 200, 44)),

@@ -96,7 +96,7 @@ describe('the HUD', () => {
     countdown: { remainingSeconds: 3, progress: 0.5, alpha: 1 },
     songProgress: { progress: 0.5, intro: false },
     keys: { labels: ['K1', 'K2'], down: [true, false], counts: [3, 2] },
-    hitError: { unstableRate: 80, marks: [{ offset: 10, result: 300, fade: 0.5 }] },
+    hitError: { unstableRate: 80, marks: [{ offset: 10, result: 300, fade: 0.5 }], average: 0 },
     judgements: { count300: 4, count100: 1, count50: 0, countMiss: 0 },
   };
   const frame = { frame: computeLayout(1920, 1080), resolution: 1 };

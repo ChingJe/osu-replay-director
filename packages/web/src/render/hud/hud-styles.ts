@@ -56,6 +56,7 @@ import { AccuracySmall, ComboSmall, ScoreSmall } from './widget-small.ts';
 import { UrBox } from './widget-ur-box.ts';
 import { WidgetAccuracy, WidgetCombo, WidgetScore } from './widget-counters.ts';
 import { HitErrorBar } from './widget-hit-error.ts';
+import { GameHitError } from './widget-hit-error-game.ts';
 import { BpmWidget, HealthWidget, PpWidget, ProgressWidget, StarsWidget } from './widget-info.ts';
 import { JudgementCounts } from './widget-judgements.ts';
 import { KeyOverlay } from './widget-keys.ts';
@@ -137,8 +138,13 @@ anchored('builtin:skip.skin', ({ skin }) => new SkipButton(skin));
 anchored('builtin:countdown.classic', () => new Countdown());
 inBox('builtin:keys.classic', (c, o) => new KeyOverlay(c.colours, { counts: o.counts === true }));
 inBox(
+  'builtin:hitError.game',
+  (c, o) => new GameHitError(c.colours, c.hitWindows, { ur: o.ur === true }),
+);
+inBox(
   'builtin:hitError.classic',
   (c, o) => new HitErrorBar(c.colours, c.hitWindows, { ur: o.ur === true }),
+  box(760, 1018, 400, 44),
 );
 inBox('builtin:judgements.classic', (c) => new JudgementCounts(c.colours));
 inBox('builtin:score.classic', (c, _o, size) => new WidgetScore(size, c.colours));

@@ -170,6 +170,13 @@ const DEFINITIONS: readonly StyleDefinition[] = [
   style('countdown', 'classic', 'Classic'),
   style(
     'hitError',
+    'game',
+    'Game',
+    ['hits'],
+    [{ key: 'ur', kind: 'boolean', label: 'Unstable rate', default: true }],
+  ),
+  style(
+    'hitError',
     'classic',
     'Bar',
     ['hits'],

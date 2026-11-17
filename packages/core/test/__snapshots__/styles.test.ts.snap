@@ -22,6 +22,7 @@ exports[`the style registry > keeps the ids of the built-in styles (stored layou
   "builtin:keys.trail",
   "builtin:skip.skin",
   "builtin:countdown.classic",
+  "builtin:hitError.game",
   "builtin:hitError.classic",
   "builtin:hitError.ur",
   "builtin:judgements.classic",

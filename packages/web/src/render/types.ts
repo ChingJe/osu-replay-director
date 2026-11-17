@@ -241,6 +241,8 @@ export interface HitErrorState {
   unstableRate: number | null;
   /** The recent hits, the latest first. */
   marks: readonly HitErrorMark[];
+  /** Where the meter's arrow is: the moving average of the timing errors, beatmap ms. */
+  average: number;
 }
 
 /** Cursor position in osu! pixels (may lie outside the playfield). */

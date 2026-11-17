@@ -86,7 +86,7 @@ const STABLE_PLUS: BuiltinLayoutPreset = {
       element('skinCombo', 'combo', 'skin', null),
       element('skinKeys', 'keys', 'skin', null),
       ...GAME_PROMPTS,
-      element('hitError', 'hitError', 'classic', box(750, 1040, 420, 30)),
+      element('hitError', 'hitError', 'game', box(625, 1053, 670, 27)),
       element('pp', 'pp', 'plain', box(1736, 136, 170, 52), { size: 36 }),
     ],
   },

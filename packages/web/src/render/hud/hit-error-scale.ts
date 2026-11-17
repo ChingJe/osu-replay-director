@@ -9,7 +9,13 @@ import type { HitWindows } from '@ord/core';
 import type { HitErrorMark } from '../types.ts';
 
 /** The most marks shown at once. */
-export const MAX_HIT_ERROR_MARKS = 20;
+export const MAX_HIT_ERROR_MARKS = 50;
+
+/** How long a mark takes to fade out, in real ms. */
+export const HIT_ERROR_FADE_MS = 10_000;
+
+/** How long the meter's arrow takes to move to a new average, in real ms. */
+export const HIT_ERROR_ARROW_MS = 800;
 
 /** Where the scale lies: from `left`, `2 × halfWidth` pixels wide, 0 ms in the middle. */
 export interface ErrorScale {

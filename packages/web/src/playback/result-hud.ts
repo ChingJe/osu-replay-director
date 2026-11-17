@@ -38,7 +38,7 @@ export function resultHud(
     countdown: null,
     songProgress: null,
     keys: { labels: ['K1', 'K2'], down: [false, false], counts: [0, 0] },
-    hitError: { unstableRate: null, marks: [] },
+    hitError: { unstableRate: null, marks: [], average: 0 },
     judgements: { ...result.counts },
     widgets: sources === null ? null : widgetFrameAt(sources, live, time),
     widgetSources: sources,

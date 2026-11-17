@@ -4,14 +4,17 @@
  * time however the playback got there.
  */
 
-import { countsAt, keyStateAt, recentHits, unstableRate } from '@ord/core';
+import { countsAt, hitErrorAverageAt, keyStateAt, recentHits, unstableRate } from '@ord/core';
 import type { KeyRecord, PlayRecord } from '@ord/core';
-import { MAX_HIT_ERROR_MARKS } from '../render/hud/hit-error-scale.ts';
+import {
+  HIT_ERROR_ARROW_MS,
+  HIT_ERROR_FADE_MS,
+  MAX_HIT_ERROR_MARKS,
+} from '../render/hud/hit-error-scale.ts';
 import { buildComboTrack, comboViewAt, createComboView } from '../render/anim/combo-view.ts';
 import type { ComboTrack } from '../render/anim/combo-view.ts';
 import { buildScoreRoll, scoreRollAt } from '../render/anim/rolling-counter.ts';
 import type { ScoreRoll } from '../render/anim/rolling-counter.ts';
-import { HIT_ERROR_FADE_MS } from '../render/hud/widget-hit-error.ts';
 import type { HitErrorMark, HudState } from '../render/types.ts';
 
 export interface HudRecords {
@@ -41,14 +44,19 @@ export function applyHudRecords(
   hud: Pick<HudState, 'keys' | 'hitError' | 'judgements' | 'counters'>,
 ): void {
   const { play } = records;
-  // The marks fade in real time, whatever the speed of the mods.
-  const fadeMs = HIT_ERROR_FADE_MS * (play.clockRate > 0 ? play.clockRate : 1);
+  // The marks fade and the arrow moves in real time, whatever the speed of the mods.
+  const rate = play.clockRate > 0 ? play.clockRate : 1;
+  const fadeMs = HIT_ERROR_FADE_MS * rate;
   const marks: HitErrorMark[] = recentHits(play, time, fadeMs, MAX_HIT_ERROR_MARKS).map((hit) => ({
     offset: hit.offset,
     result: hit.result,
     fade: (time - hit.time) / fadeMs,
   }));
-  hud.hitError = { unstableRate: unstableRate(play, time), marks };
+  hud.hitError = {
+    unstableRate: unstableRate(play, time),
+    marks,
+    average: hitErrorAverageAt(play, time, HIT_ERROR_ARROW_MS * rate),
+  };
   hud.judgements = countsAt(play, time);
   const keys = keyStateAt(records.keys, time);
   hud.keys = { labels: records.keys.labels, down: keys.down, counts: keys.counts };

@@ -385,7 +385,9 @@ describe('the HUD widgets of a session', () => {
       keys: { labels: ['K1', 'K2'], down: [true, false], counts: [1, 0] },
       hitError: {
         unstableRate: 0,
-        marks: [{ offset: 20, result: 300, fade: 10 / 8000 }],
+        marks: [{ offset: 20, result: 300, fade: 10 / 10_000 }],
+        // The arrow has had 10 of its 800 ms towards the average, 4 (a fifth of the error).
+        average: expect.closeTo(4 * (0.0125 * 1.9875), 6),
       },
       judgements: { count300: 1, count100: 0, count50: 0, countMiss: 0 },
     });

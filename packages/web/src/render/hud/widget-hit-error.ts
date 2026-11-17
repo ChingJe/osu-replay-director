@@ -18,9 +18,6 @@ export interface HitErrorBarOptions {
   readonly ur: boolean;
 }
 
-/** How long a mark takes to fade out, in real ms. */
-export const HIT_ERROR_FADE_MS = 8000;
-
 /** The layout in pixels: the text line above the bar, the bar, the bands and the marks in it. */
 const BAR = {
   width: 400,

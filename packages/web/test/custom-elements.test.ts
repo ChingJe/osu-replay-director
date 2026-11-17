@@ -104,7 +104,7 @@ const STATE: HudState = {
   countdown: null,
   songProgress: null,
   keys: { labels: ['K1', 'K2'], down: [false, false], counts: [0, 0] },
-  hitError: { unstableRate: null, marks: [] },
+  hitError: { unstableRate: null, marks: [], average: 0 },
   judgements: { count300: 40, count100: 3, count50: 1, countMiss: 2 },
 };
 

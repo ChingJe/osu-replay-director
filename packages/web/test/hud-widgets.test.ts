@@ -23,11 +23,9 @@ import {
   formatWidgetAccuracy,
   formatWidgetScore,
 } from '../src/render/hud/widget-counters.ts';
-import {
-  HIT_ERROR_FADE_MS,
-  HitErrorBar,
-  formatUnstableRate,
-} from '../src/render/hud/widget-hit-error.ts';
+import { HIT_ERROR_FADE_MS, MAX_HIT_ERROR_MARKS } from '../src/render/hud/hit-error-scale.ts';
+import { HitErrorBar, formatUnstableRate } from '../src/render/hud/widget-hit-error.ts';
+import { GameHitError, HIT_ERROR_GAME_SIZE } from '../src/render/hud/widget-hit-error-game.ts';
 import { JudgementCounts } from '../src/render/hud/widget-judgements.ts';
 import { KeyOverlay } from '../src/render/hud/widget-keys.ts';
 import { JUDGEMENT_COLOURS, widgetColours } from '../src/render/hud/widget.ts';
@@ -53,7 +51,7 @@ const STATE: HudState = {
   countdown: null,
   songProgress: null,
   keys: { labels: ['K1', 'K2'], down: [true, false], counts: [3, 2] },
-  hitError: { unstableRate: 81.649, marks: [] },
+  hitError: { unstableRate: 81.649, marks: [], average: 0 },
   judgements: { count300: 40, count100: 3, count50: 1, countMiss: 2 },
 };
 
@@ -136,7 +134,7 @@ describe('the HUD widgets by default', () => {
     const rectOf = (id: string) => WIDGETS.find((element) => element.id === id)!.rect!;
     // 4:3 at 1440x1080: the same scale, 480 pixels narrower.
     expect(toFrameRect(rectOf('keys'), 1440, 1080).x).toBe(1832 - 480);
-    expect(toFrameRect(rectOf('hitError'), 1440, 1080).x).toBe(760 - 240);
+    expect(toFrameRect(rectOf('hitError'), 1440, 1080).x).toBe(625 - 240);
     expect(toFrameRect(rectOf('combo'), 1440, 1080).x).toBe(24);
     // Every default widget stays inside the frame.
     for (const { rect } of WIDGETS) {
@@ -206,10 +204,11 @@ describe('the hit error bar', () => {
           { offset: -59.75, result: 100, fade: 0.5 },
           { offset: 500, result: 50, fade: 0.9 },
         ],
+        average: 0,
       },
     });
     const views = marks(bar);
-    expect(views).toHaveLength(20);
+    expect(views).toHaveLength(MAX_HIT_ERROR_MARKS);
     // The oldest first, under the newer ones.
     const shown = views.filter((view) => view.visible);
     expect(shown.map((view) => view.x)).toEqual([400, 100, 200]);
@@ -223,20 +222,79 @@ describe('the hit error bar', () => {
     expect(shown[2]!.alpha).toBeCloseTo(0.95, 9);
   });
 
-  it('shows at most 20 marks: the latest', () => {
+  it('shows at most the marks it has views for: the latest', () => {
     const bar = new HitErrorBar(COLOURS, WINDOWS, { ur: true });
-    const many = Array.from({ length: 30 }, (_, index) => ({
+    const many = Array.from({ length: MAX_HIT_ERROR_MARKS + 10 }, (_, index) => ({
       offset: index,
       result: 300 as const,
       fade: 0,
     }));
-    bar.update({ ...STATE, hitError: { unstableRate: 1, marks: many } });
+    bar.update({ ...STATE, hitError: { unstableRate: 1, marks: many, average: 0 } });
     const shown = marks(bar).filter((view) => view.visible);
-    expect(shown).toHaveLength(20);
+    expect(shown).toHaveLength(MAX_HIT_ERROR_MARKS);
     // The latest (offset 0) on top.
     expect(shown.at(-1)!.x).toBe(200);
-    bar.update({ ...STATE, hitError: { unstableRate: 1, marks: [] } });
+    bar.update({ ...STATE, hitError: { unstableRate: 1, marks: [], average: 0 } });
     expect(marks(bar).some((view) => view.visible)).toBe(false);
+  });
+});
+
+describe("the game's hit error meter", () => {
+  // Backing, the three bands (50 first), the zero line, the marks, the arrow.
+  const parts = (meter: GameHitError) =>
+    meter.display.children[0]!.children.filter(
+      (child): child is Graphics => child instanceof Graphics,
+    );
+  const bandsOf = (meter: GameHitError) => parts(meter).slice(1, 4);
+
+  it('is as wide as the 50 window at 2.25 pixels a millisecond', () => {
+    const meter = new GameHitError(COLOURS, WINDOWS, { ur: false });
+    meter.update(STATE);
+    expect(texts(meter.display)).toEqual([]);
+    const [backing] = parts(meter);
+    expect(backing!.width).toBeCloseTo(2.25 * WINDOWS.hit50, 6);
+    const [fifty, hundred, great] = bandsOf(meter);
+    expect(fifty!.width / great!.width).toBeCloseTo(WINDOWS.hit50 / WINDOWS.hit300, 6);
+    expect(hundred!.width / great!.width).toBeCloseTo(WINDOWS.hit100 / WINDOWS.hit300, 6);
+  });
+
+  it('fits the box the built-in element has by default', () => {
+    const { rect } = BUILTIN_ELEMENTS.find(
+      (element) => element.styleId === 'builtin:hitError.game',
+    )!;
+    expect(rect).toMatchObject(HIT_ERROR_GAME_SIZE);
+  });
+
+  it("takes the colours of the play's client", () => {
+    const meter = new GameHitError(COLOURS, WINDOWS, { ur: false });
+    meter.update({ ...STATE, client: 'stable' });
+    expect(bandsOf(meter).map((band) => band.tint)).toEqual([0xd8ac45, 0x55e112, 0x31bae6]);
+    meter.update({ ...STATE, client: 'lazer' });
+    expect(bandsOf(meter).map((band) => band.tint)).toEqual([0xffcc22, 0x88b300, 0x66ccff]);
+  });
+
+  it('puts a mark at its error, fading from 0.4 to nothing, and the arrow at the average', () => {
+    const meter = new GameHitError(COLOURS, WINDOWS, { ur: false });
+    meter.update({
+      ...STATE,
+      hitError: {
+        unstableRate: null,
+        marks: [
+          { offset: WINDOWS.hit50 / 2, result: 100, fade: 0.5 },
+          { offset: 0, result: 300, fade: 0 },
+        ],
+        average: -WINDOWS.hit50 / 2,
+      },
+    });
+    const all = parts(meter);
+    const shown = all.slice(5, -1).filter((view) => view.visible);
+    const centre = HIT_ERROR_GAME_SIZE.width / 2;
+    const half = (2.25 * WINDOWS.hit50) / 2;
+    // The oldest first.
+    expect(shown.map((view) => view.x)).toEqual([centre, centre + half / 2]);
+    expect(shown.map((view) => view.alpha)).toEqual([0.4, 0.2]);
+    expect(shown.map((view) => view.blendMode)).toEqual(['add', 'add']);
+    expect(all.at(-1)!.x).toBeCloseTo(centre - half / 2, 6);
   });
 });
 
@@ -284,6 +342,7 @@ describe('the values handed to the widgets', () => {
       { time: 2000, offset: 40, result: 100 },
     ],
     unstableRates: [0, 250],
+    averages: [-2, 6.4],
     counts: [
       { time: 1000, counts: { count300: 1, count100: 0, count50: 0, countMiss: 0 } },
       { time: 2000, counts: { count300: 1, count100: 1, count50: 0, countMiss: 0 } },
@@ -295,7 +354,7 @@ describe('the values handed to the widgets', () => {
     endTime: 2000,
   });
 
-  it('fades the marks over 8 seconds of real time', () => {
+  it('fades the marks over 10 seconds of real time', () => {
     const hud = { ...STATE };
     applyHudRecords(createHudRecords(play(1), keys), 6000, hud);
     expect(hud.hitError).toEqual({
@@ -304,12 +363,14 @@ describe('the values handed to the widgets', () => {
         { offset: 40, result: 100, fade: 4000 / HIT_ERROR_FADE_MS },
         { offset: -10, result: 300, fade: 5000 / HIT_ERROR_FADE_MS },
       ],
+      // 4000 ms after the second hit the arrow has reached the average of the errors.
+      average: 6.4,
     });
     expect(hud.judgements).toEqual({ count300: 1, count100: 1, count50: 0, countMiss: 0 });
     expect(hud.keys).toEqual({ labels: ['M1', 'M2'], down: [false, false], counts: [0, 0] });
-    // At 1.5 times the speed, 12 seconds of beatmap time.
+    // At 1.5 times the speed, 15 seconds of beatmap time.
     applyHudRecords(createHudRecords(play(1.5), keys), 10_000, hud);
-    expect(hud.hitError.marks.map((mark) => mark.fade)).toEqual([8000 / 12_000, 9000 / 12_000]);
+    expect(hud.hitError.marks.map((mark) => mark.fade)).toEqual([8000 / 15_000, 9000 / 15_000]);
   });
 });
 

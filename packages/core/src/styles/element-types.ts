@@ -127,7 +127,10 @@ export const ELEMENT_TYPE_INFO: Readonly<Record<ElementType, Readonly<ElementTyp
   stars: info('Star rating', 'stars'),
   bpm: info('BPM', 'bpm'),
   keys: hud('Key overlay', 'keys', GAMEPLAY, 'free'),
-  hitError: hud('Hit error', 'hitError', GAMEPLAY, 'free'),
+  hitError: {
+    ...hud('Hit error', 'hitError', GAMEPLAY, 'free'),
+    defaultStyle: 'builtin:hitError.game',
+  },
   judgements: hud('Judgement counts', 'judgements'),
   health: hud('Health bar', 'health', GAMEPLAY, 'free'),
   progress: hud('Song progress', 'progress', GAMEPLAY, 'free'),

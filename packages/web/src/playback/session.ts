@@ -236,7 +236,7 @@ export class PlaybackSession {
         songProgress: null,
         keys: { labels: this.records.keys.labels, down: [false, false], counts: [0, 0] },
         keyHistory: { presses: this.records.keys.presses, clockRate: this.records.play.clockRate },
-        hitError: { unstableRate: null, marks: [] },
+        hitError: { unstableRate: null, marks: [], average: 0 },
         judgements: { count300: 0, count100: 0, count50: 0, countMiss: 0 },
       },
       objects: this.states.objects,

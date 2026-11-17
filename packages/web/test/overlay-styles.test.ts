@@ -172,7 +172,7 @@ const BASE: HudState = {
   countdown: null,
   songProgress: null,
   keys: { labels: ['K1', 'K2'], down: [true, false], counts: [3, 1] },
-  hitError: { unstableRate: 84.2, marks: [{ offset: 10, result: 300, fade: 0.2 }] },
+  hitError: { unstableRate: 84.2, marks: [{ offset: 10, result: 300, fade: 0.2 }], average: 0 },
   judgements: { count300: 10, count100: 2, count50: 0, countMiss: 1 },
 };
 

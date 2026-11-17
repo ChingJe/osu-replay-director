@@ -65,6 +65,7 @@ const DRAWN_SAMPLES: Readonly<Record<string, () => HTMLElement[]>> = {
   'builtin:pp.box': () => [part('label', 'PP'), part('num', '612'), part('rest', '/655')],
   'builtin:pp.plain': () => [part('num', '612'), part('label', 'PP')],
   'builtin:pp.fc': () => [part('num', '612'), part('rest', 'if FC 655')],
+  'builtin:hitError.game': () => [part('scale')],
   'builtin:hitError.ur': () => [part('num', '84.20'), part('scale')],
   'builtin:keys.trail': () => [
     part('lane', '', [bar(8, 10), bar(30, 22), bar(70, 8), bar(86, 12)]),
