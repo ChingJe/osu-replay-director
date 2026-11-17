@@ -77,7 +77,9 @@ function judged(
  * `StartTimeOrderedHitPolicy`: a click on an object is blocked (it shakes)
  * while the last circle or slider head that starts before it is unjudged
  * and its time has not come; objects at the same time can be hit together.
- * A click too early to count shakes too. A click that judges the object
+ * A click too early to count shakes too. A slider head that shakes shakes the
+ * whole slider with it (`DrawableSliderHead.Shake` and `DrawableSlider.Shake` in
+ * osu.Game.Rulesets.Osu of osu!lazer). A click that judges the object
  * misses every unjudged circle and slider head that starts before it.
  */
 function startTimeOrdered(
