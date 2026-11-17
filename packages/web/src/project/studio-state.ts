@@ -29,8 +29,10 @@ import type { InOut, StoredLoudness, StudioProject } from './project.ts';
  */
 export type StudioChange = 'project' | 'selection' | 'status' | 'message' | 'stored';
 
-/** What an edit of the time line came to. */
-/** What an edit gave back; `cutShort`: a speed change left a clip shorter than asked. */
+/**
+ * What an edit of the time line came to. `cutShort`: a speed change left a clip shorter than asked
+ * (the next clip or the end of its file is in the way).
+ */
 export type EditOutcome =
   { ok: true; label: string; cutShort?: true } | { ok: false; reason: string };
 
@@ -428,7 +430,11 @@ export class StudioState {
     this.draft = { project: { ...base, timeline: result.timeline }, label: result.label };
     this.say(result.label);
     this.notify('project');
-    return { ok: true, label: result.label };
+    return {
+      ok: true,
+      label: result.label,
+      ...(result.cutShort === true ? { cutShort: true as const } : {}),
+    };
   }
 
   /** Ends the edit in progress as one step called `label`; nothing when none is in progress. */

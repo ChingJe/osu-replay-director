@@ -3,7 +3,7 @@
  * timeline and the file's time where it ends (its Source out).
  */
 
-import { clipEnd } from '@ord/core/edit';
+import { clipEnd, speedOf } from '@ord/core/edit';
 import type { AudioClip, VideoClip } from '@ord/core/edit';
 
 export interface SourceRange {
@@ -26,9 +26,6 @@ export function sourceRange(
   clockRate: number,
 ): SourceRange {
   const lasts = clipEnd(clip, clockRate) - clip.start;
-  let covers = 1;
-  if (clip.kind === 'song' && clip.speed === 'play') covers = clockRate;
-  else if (clip.kind === 'media') covers = clip.speed;
-  else if (clip.kind === 'element') covers = clip.media.speed;
+  const covers = clip.kind === 'song' && clip.speed === 'play' ? clockRate : speedOf(clip);
   return { lasts, out: inPoint + lasts * covers, covers };
 }

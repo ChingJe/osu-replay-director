@@ -708,7 +708,7 @@ export class StudioTimeline {
   private contextMenu(event: MouseEvent): void {
     const target = event.target as HTMLElement;
     const key = target.closest<HTMLElement>('.tl-key');
-    const items = key ? this.keys.menu(key) : menuFor(this.menus, target);
+    const items = key ? this.keys.menu(key) : menuFor(this.menus, target, event.altKey);
     if (items === null) return;
     event.preventDefault();
     openContextMenu(items, event.clientX, event.clientY, this.element);

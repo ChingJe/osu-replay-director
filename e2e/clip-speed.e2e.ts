@@ -200,6 +200,25 @@ describeWithFfmpeg('the clip speed', () => {
     expect(videoClipOf(await savedTimeline(page)).media.speed).toBe(1.5);
   });
 
+  it('leaves the linked sound alone when Alt is held on the right-click that opens the menu', async () => {
+    const before = await savedTimeline(page);
+    await page.click(`.tl-clip[data-element="${id}"]`, { button: 'right', modifiers: ['Alt'] });
+    await page.waitForSelector('[role="menu"] [data-item="speed"]');
+    // Alt is let go before the item is chosen: it counted when the menu opened.
+    await page.click('[role="menu"] [data-item="speed"]');
+    await page.waitForSelector(`${dialog}[open]`);
+    expect(await page.textContent(`${dialog} .speed-dialog__who`)).not.toMatch(/linked sound/);
+    await page.fill(`${dialog} [data-field="Speed"]`, '200');
+    await page.click(`${dialog} [data-action="confirm"]`);
+    const after = await savedWhen(page, (timeline) => videoClipOf(timeline).media.speed === 2);
+    expect(soundOf(after)).toMatchObject({
+      speed: soundOf(before).speed,
+      duration: soundOf(before).duration,
+    });
+    await page.keyboard.press('Control+KeyZ');
+    await savedWhen(page, (timeline) => videoClipOf(timeline).media.speed === 1.5);
+  });
+
   it('refuses a speed out of range in the dialog', async () => {
     await clipNode().click();
     await page.keyboard.press('Control+KeyR');
@@ -395,6 +414,21 @@ describeWithFfmpeg('the clip speed', () => {
         .flatMap((track) => track.clips)
         .some((c) => c.id === first!.id && c.kind === 'element' && c.media.speed === 1),
     );
+    // The Inspector's drag into the next clip says so at its end, as the dialog does.
+    await page.waitForFunction(() => document.querySelectorAll('.toast').length === 0, undefined, {
+      timeout: 15_000,
+    });
+    await page.locator(`.tl-clip[data-clip="${first!.id}"]`).click();
+    const field = page.locator('[data-field="clip-speed"]');
+    await field.waitFor();
+    await dragField(page, field, [-20, -40, -80, -120]);
+    await page
+      .locator('.toast', { hasText: /ends where the next clip/ })
+      .waitFor({ timeout: 10_000 });
+    const dragged = (await savedTimeline(page)).video
+      .flatMap((track) => track.clips)
+      .find((c) => c.id === first!.id) as ElementClip;
+    expect(dragged.start + dragged.duration).toBeCloseTo(last!.start, 0);
     expect(launched.consoleErrors).toEqual([]);
     await closeOpenDialogs(page).catch(() => undefined);
   });

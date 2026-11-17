@@ -1,5 +1,6 @@
 /** The badge a clip shows next to its name when it plays its file at a speed other than 100 %. */
 
+import { speedOf } from '@ord/core/edit';
 import type { AudioClip, VideoClip } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 
@@ -10,7 +11,7 @@ export function formatPercent(speed: number): string {
 
 /** The badge of `clip`; null when it plays at its own speed or has none. */
 export function speedBadge(clip: Readonly<VideoClip | AudioClip>): HTMLElement | null {
-  const speed = clip.kind === 'element' ? clip.media.speed : clip.kind === 'media' ? clip.speed : 1;
+  const speed = speedOf(clip);
   if (Math.abs(speed - 1) < 1e-9) return null;
   return el('span', {
     class: 'tl-clip__speed',

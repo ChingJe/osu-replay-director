@@ -4,7 +4,7 @@
  * goes on past its end, which shows as hatching). Pure: the library is asked through arguments.
  */
 
-import { MEDIA_ELEMENT_TYPES, clipDuration } from '@ord/core/edit';
+import { MEDIA_ELEMENT_TYPES, clipDuration, speedOf } from '@ord/core/edit';
 import type { AudioClip, VideoClip } from '@ord/core/edit';
 import type { ElementNames } from '../timeline/labels.ts';
 
@@ -57,14 +57,11 @@ export function clipMedia(
 ): ClipMedia | null {
   let file: { sha256: string; loop: boolean } | null = null;
   let inPoint = 0;
-  let speed = 1;
   if (clip.kind === 'element') {
     file = elementFile(elements, clip.elementId);
     inPoint = clip.media.inPoint;
-    speed = clip.media.speed;
   } else if (clip.kind === 'media') {
     inPoint = clip.inPoint;
-    speed = clip.speed;
     file =
       clip.source.kind === 'asset'
         ? { sha256: clip.source.asset.sha256, loop: clip.loop }
@@ -77,7 +74,7 @@ export function clipMedia(
   let spentFrom: number | null = null;
   if (!offline && !file.loop && length !== undefined) {
     // Video ms the file lasts at the clip's speed.
-    const left = Math.max(0, length - inPoint) / speed;
+    const left = Math.max(0, length - inPoint) / speedOf(clip);
     if (left < clipDuration(clip, clockRate) - 1e-6) spentFrom = left;
   }
   return {

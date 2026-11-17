@@ -12,8 +12,7 @@ import { createSwitch } from '../../ui/switch.ts';
 import { formRow, numberField } from '../../ui/options-form.ts';
 import type { FileChooser } from '../../ui/options-form.ts';
 import { formatClock, formatLength, formatTenths } from '../../ui/time-format.ts';
-import { showToast } from '../../ui/toast.ts';
-import { CUT_SHORT_TOAST } from '../timeline/speed-dialog.ts';
+import { toastCutShort, toastIfCutShort } from '../cut-short.ts';
 import type { ClipMedia } from '../media/media-status.ts';
 import type { PanelContext } from './context.ts';
 import { button, infoRow, note, problem, section } from './parts.ts';
@@ -150,6 +149,23 @@ export function inPointRows(
   return rows;
 }
 
+/** The edit that sets a clip's speed (chained: the length follows), and its pitch when given. */
+function speedEdit(
+  clip: string,
+  percent: number,
+  keepPitch?: boolean,
+): Extract<TimelineEdit, { op: 'setClipSpeed' }> {
+  return {
+    op: 'setClipSpeed',
+    clips: [clip],
+    speed: percent / 100,
+    mode: 'chained',
+    ...(keepPitch === undefined ? {} : { keepPitch }),
+    // The pitch is the sound's own; the speed goes to what the clip is linked to.
+    alone: keepPitch !== undefined,
+  };
+}
+
 /**
  * The Speed field of a clip that plays a file at a speed (dragged or typed: the length follows,
  * as the chained Speed/Duration dialog does) and, for a sound, whether its pitch stays.
@@ -157,15 +173,8 @@ export function inPointRows(
 function speedRows(ctx: PanelContext, clip: Readonly<VideoClip | AudioClip>): HTMLElement[] {
   const { state } = ctx;
   if (!hasSpeed(state.layout, clip)) return [];
-  const speed = (percent: number, extra: Partial<TimelineEdit> = {}): TimelineEdit =>
-    ({
-      op: 'setClipSpeed',
-      clips: [clip.id],
-      speed: percent / 100,
-      mode: 'chained',
-      alone: false,
-      ...extra,
-    }) as TimelineEdit;
+  /** Whether the drag in progress was cut short by the last live result. */
+  let cutShort = false;
   const rows = [
     formRow(
       'Speed',
@@ -178,16 +187,21 @@ function speedRows(ctx: PanelContext, clip: Readonly<VideoClip | AudioClip>): HT
           min: CLIP_SPEED_LIMITS.min * 100,
           max: CLIP_SPEED_LIMITS.max * 100,
           decimals: 2,
-          live: (percent) => state.previewEdit(speed(percent)),
+          live: (percent) => {
+            const outcome = state.previewEdit(speedEdit(clip.id, percent));
+            cutShort = outcome.ok && outcome.cutShort === true;
+          },
           end: () => {
             state.finish('Change the speed of the clip');
+            if (cutShort) toastCutShort();
+            cutShort = false;
           },
-          cancel: () => state.cancel(),
+          cancel: () => {
+            cutShort = false;
+            state.cancel();
+          },
         },
-        onCommit: (percent) => {
-          const outcome = state.edit(speed(percent));
-          if (outcome.ok && outcome.cutShort === true) showToast(CUT_SHORT_TOAST, 'warning');
-        },
+        onCommit: (percent) => toastIfCutShort(state.edit(speedEdit(clip.id, percent))),
       }),
     ),
   ];
@@ -199,8 +213,7 @@ function speedRows(ctx: PanelContext, clip: Readonly<VideoClip | AudioClip>): HT
           label: 'Maintain audio pitch',
           name: 'clip-keep-pitch',
           checked: clip.keepPitch,
-          onChange: (keep) =>
-            state.edit(speed(clip.speed * 100, { keepPitch: keep, alone: true } as never)),
+          onChange: (keep) => state.edit(speedEdit(clip.id, clip.speed * 100, keep)),
         }),
       ),
     );

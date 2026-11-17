@@ -32,7 +32,7 @@ const item = (
   name: string,
   label: string,
   icon: DropdownItem['icon'],
-  run: (event: MouseEvent) => void,
+  run: () => void,
   extra: Partial<DropdownItem> = {},
 ): DropdownItem => ({ name, label, icon, run, ...extra });
 
@@ -41,8 +41,11 @@ function speedNote(reason: string | null): Partial<DropdownItem> {
   return reason === null ? {} : { disabled: true, note: reason };
 }
 
-/** The menu of the clip `id` (selected first when it is not selected). */
-export function clipMenu(host: MenuHost, id: string): DropdownItem[] {
+/**
+ * The menu of the clip `id` (selected first when it is not selected). `alone`: Alt was held when
+ * the menu was opened, so Speed/Duration leaves the clip's links alone.
+ */
+export function clipMenu(host: MenuHost, id: string, alone = false): DropdownItem[] {
   const { state } = host;
   const timeline = state.timeline;
   // A clip that is not selected is selected alone, as a click does (its link is not).
@@ -67,7 +70,7 @@ export function clipMenu(host: MenuHost, id: string): DropdownItem[] {
       'speed',
       'Speed/Duration…',
       'gauge',
-      (event) => openSpeedDialog(state, event.altKey),
+      () => openSpeedDialog(state, alone),
       speedNote(speedBlock(state)),
     ),
     item('link', 'Link', 'link', () => linkSelection(state), { disabled: clips.length < 2 }),
@@ -148,9 +151,9 @@ export function groupMenu(host: MenuHost, id: string): DropdownItem[] {
 }
 
 /** The menu of what a right-click landed on (a clip, a group row, a track header); null for none. */
-export function menuFor(host: MenuHost, target: HTMLElement): DropdownItem[] | null {
+export function menuFor(host: MenuHost, target: HTMLElement, alt = false): DropdownItem[] | null {
   const clip = target.closest<HTMLElement>('[data-clip]');
-  if (clip) return clipMenu(host, clip.dataset.clip!);
+  if (clip) return clipMenu(host, clip.dataset.clip!, alt);
   const group = target.closest<HTMLElement>('[data-group-head]');
   if (group) return groupMenu(host, group.dataset.groupHead!);
   const head = target.closest<HTMLElement>('.tl-head[data-track]');

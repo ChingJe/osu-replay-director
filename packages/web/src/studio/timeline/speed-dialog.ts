@@ -21,11 +21,8 @@ import { el } from '../../dom.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { openDialog } from '../../ui/dialog.ts';
 import { icon } from '../../ui/icons.ts';
-import { showToast } from '../../ui/toast.ts';
+import { toastIfCutShort } from '../cut-short.ts';
 import { clipName, elementNames } from './labels.ts';
-
-/** What the toast says when a speed change left a clip shorter than asked. */
-export const CUT_SHORT_TOAST = 'The clip ends where the next clip or its file ends';
 
 /** `1:05.250`: a length as the dialog's field shows it. */
 export function formatPrecise(ms: number): string {
@@ -196,8 +193,7 @@ export function openSpeedDialog(state: StudioState, alone: boolean): void {
     const asked = edit();
     if (asked.edit === null) return;
     dialog.close();
-    const outcome = state.edit(asked.edit);
-    if (outcome.ok && outcome.cutShort === true) showToast(CUT_SHORT_TOAST, 'warning');
+    toastIfCutShort(state.edit(asked.edit));
   });
   // Enter in a field applies, as OK does.
   for (const input of [speedField, lengthField]) {
