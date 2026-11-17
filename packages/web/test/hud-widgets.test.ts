@@ -289,6 +289,16 @@ describe("the game's hit error meter", () => {
     expect(bandsOf(meter).map((band) => band.tint)).toEqual([0xffcc22, 0x88b300, 0x66ccff]);
   });
 
+  it("draws the zero line as wide as the play's client does", () => {
+    const meter = new GameHitError(COLOURS, WINDOWS, { ur: false });
+    const line = parts(meter)[4]!;
+    meter.update({ ...STATE, client: 'stable' });
+    expect(line.width).toBeCloseTo(1.5 * (1080 / 768), 6);
+    meter.update({ ...STATE, client: 'lazer' });
+    expect(line.width).toBeCloseTo(1.5 * 2.25, 6);
+    expect(line.x).toBe(HIT_ERROR_GAME_SIZE.width / 2);
+  });
+
   it('puts a mark at its error, fading from 0.4 to nothing, and the arrow at the average', () => {
     const meter = new GameHitError(COLOURS, WINDOWS, { ur: false });
     meter.update({

@@ -2,8 +2,8 @@
  * The `hitError.game` style: the game's own hit error meter, a horizontal bar along the bottom
  * of the frame. The 300, 100 and 50 windows are bands on a dark backing, a white line marks
  * zero, every recent hit leaves a thin additive line at its timing error that fades over ten
- * seconds, and a white arrow above the bar glides to the moving average of the errors. There is
- * the unstable rate (option `ur`) is a small text right of the bar.
+ * seconds, and a white arrow above the bar glides to the moving average of the errors. The
+ * unstable rate (option `ur`) is a small text right of the bar.
  *
  * It is the meter osu!lazer shows with a legacy skin, which reproduces the one of osu!stable
  * (`LegacyBarHitErrorMeter`, MIT, (c) ppy Pty Ltd), with the colours of the play's client:
@@ -38,6 +38,13 @@ const UNIT = 2.25;
 /** Reference pixels per unit of lazer's UI: the 1080 px frame over its 768 px. */
 const UI = 1080 / 768;
 
+/**
+ * The zero line's width by client. Lazer's legacy meter draws it 1.5 legacy units wide (`UNIT`,
+ * 3.4 px at 1080p; a lazer recording shows 4 px); the stable recording measures about 2 px, which
+ * is 1.5 units of lazer's UI.
+ */
+const ZERO_LINE: Readonly<Record<RulesClient, number>> = { stable: 1.5 * UI, lazer: 1.5 * UNIT };
+
 /** Room either side of the bar for the unstable rate text, which sits right of the bar. */
 const TEXT_MARGIN = 110;
 
@@ -59,8 +66,6 @@ export interface GameHitErrorOptions {
 const BAR = {
   /** The colour bands' height. */
   band: 3 * UNIT,
-  /** The zero line's width. */
-  line: 1.5 * UI,
   /** A mark's width. */
   mark: 3 * UI,
   /** The arrow, pointing down from the top edge. */
@@ -78,6 +83,8 @@ export class GameHitError extends Widget {
   private readonly bands: Record<ErrorWindow, Graphics>;
   private readonly marks: Graphics[] = [];
   private readonly arrow: Graphics;
+  /** One pixel wide; scaled to the client's width. */
+  private readonly zeroLine: Graphics;
   private readonly text: Text | null;
 
   constructor(colours: WidgetColours, windows: Readonly<HitWindows>, options: GameHitErrorOptions) {
@@ -99,10 +106,8 @@ export class GameHitError extends Widget {
       band.rect(x, bandTop, bandWidth, BAR.band).fill(0xffffff);
       this.root.addChild(band);
     });
-    this.root
-      .addChild(new Graphics())
-      .rect((width - BAR.line) / 2, 0, BAR.line, height)
-      .fill(0xffffff);
+    this.zeroLine = this.root.addChild(new Graphics().rect(-0.5, 0, 1, height).fill(0xffffff));
+    this.zeroLine.x = width / 2;
 
     for (let index = 0; index < MAX_HIT_ERROR_MARKS; index++) {
       const mark = new Graphics().rect(-BAR.mark / 2, 0, BAR.mark, height).fill(0xffffff);
@@ -123,6 +128,7 @@ export class GameHitError extends Widget {
 
   update(state: Readonly<HudState>): void {
     if (this.text !== null) setText(this.text, formatUnstableRate(state.hitError.unstableRate));
+    this.zeroLine.scale.x = ZERO_LINE[state.client];
     const palette = PALETTES[state.client];
     for (const window of ['300', '100', '50'] as const) this.bands[window].tint = palette[window];
     placeMarks(this.marks, state.hitError.marks, this.halfWindow, this.scale, (view, mark) => {
