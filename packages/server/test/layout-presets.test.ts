@@ -245,7 +245,7 @@ describe('.ordlayout files', () => {
       fileName: 'Look.ordlayout',
       missingSkin: 'Some Skin',
       ffmpegReady: false,
-      unknownStyles: ['future:image.logo'],
+      unknownStyles: ['builtin:image.logo'],
     });
     expect(preview.bytes).toBe((await readFile(file)).length);
     expect(preview.sha256).toBe(await fileHash(file));
@@ -618,7 +618,7 @@ describe('a malicious or broken .ordlayout', () => {
       () =>
         makeZip([
           { name: 'layout-preset.json', data: JSON.stringify(sampleLayoutPreset()) },
-          ...Array.from({ length: MAX_ASSETS + 1 }, (_, index) => ({
+          ...Array.from({ length: MAX_ASSETS + 65 }, (_, index) => ({
             name: `assets/${index.toString(16).padStart(64, '0')}.png`,
             data: TINY_PNG,
           })),

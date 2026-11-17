@@ -676,6 +676,7 @@ describe('library files', () => {
         sha256: 'b'.repeat(64),
         parts: ['theme'],
         name: null,
+        stylePacks: {},
       },
       'projects.list': {},
       'projects.get': { id: 'a'.repeat(12) },

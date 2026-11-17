@@ -247,7 +247,7 @@ describe('checkLayoutPreset', () => {
     expect(
       check(
         edited((p) => {
-          p.parts.layout!.elements[1]!.styleId = 'pack:skip.neon';
+          p.parts.layout!.elements[1]!.styleId = 'builtin:skip.neon';
           p.parts.layout!.elements[1]!.options = { glow: 3, colour: '#ffffff' };
           // An option a newer version added to a style this one has.
           p.parts.layout!.elements[0]!.options = { warp: true };
@@ -262,7 +262,7 @@ describe('checkLayoutPreset', () => {
       ['layoutPreset must be an object', [sampleLayoutPreset()]],
       ['layoutPreset must be an object with the fields', edited((p) => (p.extra = 1))],
       ['layoutPreset.format must be', edited((p) => Object.assign(p, { format: 'zip' }))],
-      ['layoutPreset.version must be 5', edited((p) => Object.assign(p, { version: 4 }))],
+      ['layoutPreset.version must be 6', edited((p) => Object.assign(p, { version: 4 }))],
       [
         'manifest.name must be a text of 1 to 80',
         edited((p) => (p.manifest.name = 'x'.repeat(81))),
@@ -485,7 +485,7 @@ describe('checkLayoutPreset', () => {
 
   it('counts a hash among the options of an unknown style as a file it may use', () => {
     const layoutPreset = edited((p) => {
-      p.parts.layout!.elements.at(-1)!.styleId = 'pack:image.framed';
+      p.parts.layout!.elements.at(-1)!.styleId = 'builtin:image.framed';
     });
     expect(check(layoutPreset)).toBeNull();
   });
@@ -768,7 +768,7 @@ describe('the .ordlayout archive', () => {
         `${logo.name} unpacks to more than 100 times its size`,
         [json, { ...logo, size: 10_000_000, packedSize: 1000 }],
       ],
-      ['the file has more than 101 entries', Array.from({ length: 102 }, () => json)],
+      ['the file has more than 165 entries', Array.from({ length: 166 }, () => json)],
       [
         `${logo.name} has no packed size`,
         [json, { ...logo, size: 10_000_000, packedSize: Number.NaN }],

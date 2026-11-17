@@ -1,0 +1,163 @@
+import { describe, expect, it } from 'vitest';
+import { layoutPresetWithPack, sampleLayoutPreset } from '../../../test-support/layout-presets.ts';
+import {
+  archiveAssetsProblem,
+  archiveProblem,
+  stylePackEntryName,
+} from '../src/layout-preset/archive.ts';
+import type { ArchiveEntry } from '../src/layout-preset/archive.ts';
+import { checkLayoutPreset } from '../src/layout-preset/check-layout-preset.ts';
+import { LAYOUT_PRESET_LIMITS } from '../src/layout-preset/layout-preset.ts';
+import type { LayoutPreset } from '../src/layout-preset/layout-preset.ts';
+import { layoutPresetWithParts, packStyleIds } from '../src/layout-preset/layout-preset-parts.ts';
+import { assetReferences } from '../src/layout/layout-assets.ts';
+import { BUILTIN_STYLES } from '../src/styles/builtin-styles.ts';
+import { registryWithPacks } from '../src/styles/registry.ts';
+import { packStyleDefinition } from '../src/style-pack/pack-style.ts';
+import { validateStylePack } from '../src/style-pack/validate.ts';
+import { minimalPack } from './style-pack-fixtures.ts';
+
+const HASH = 'a'.repeat(64);
+const PACK = { id: 'example:combo.pop', version: '1.0.0', sha256: HASH };
+
+function edited(change: (preset: LayoutPreset) => void): LayoutPreset {
+  const preset = layoutPresetWithPack(PACK);
+  change(preset);
+  return preset;
+}
+
+describe('the style packs of a layout preset', () => {
+  it('accepts a list that matches the styles the parts use', () => {
+    expect(checkLayoutPreset(layoutPresetWithPack(PACK))).toBeNull();
+    expect(checkLayoutPreset(sampleLayoutPreset())).toBeNull();
+  });
+
+  it('finds the styles outside the application own namespace', () => {
+    expect([...packStyleIds(layoutPresetWithPack(PACK).parts)]).toEqual(['example:combo.pop']);
+    expect(packStyleIds(sampleLayoutPreset().parts).size).toBe(0);
+  });
+
+  it('refuses a pack the parts do not use, and a style pack that is not listed', () => {
+    expect(
+      checkLayoutPreset(
+        edited((p) =>
+          p.stylePacks.push({ ...PACK, id: 'example:pp.other', sha256: 'b'.repeat(64) }),
+        ),
+      ),
+    ).toBe('stylePacks[1] must be a style pack the parts use');
+    expect(checkLayoutPreset(edited((p) => (p.stylePacks = [])))).toBe(
+      'stylePacks must be a list with every style pack the parts use (example:combo.pop is missing)',
+    );
+  });
+
+  it('refuses a bad entry: id, version, hash, twice, the builtin namespace', () => {
+    expect(checkLayoutPreset(edited((p) => (p.stylePacks[0]!.id = 'nope')))).toContain(
+      'stylePacks[0].id must be',
+    );
+    expect(checkLayoutPreset(edited((p) => (p.stylePacks[0]!.version = '1')))).toContain(
+      'stylePacks[0].version',
+    );
+    expect(checkLayoutPreset(edited((p) => (p.stylePacks[0]!.sha256 = 'zz')))).toContain(
+      'stylePacks[0].sha256',
+    );
+    expect(
+      checkLayoutPreset(edited((p) => p.stylePacks.push({ ...PACK, sha256: 'c'.repeat(64) }))),
+    ).toBe('stylePacks[1].id must be a style not listed before');
+    expect(
+      checkLayoutPreset(edited((p) => p.stylePacks.push({ ...PACK, id: 'example:pp.x' }))),
+    ).toBe('stylePacks[1].sha256 must be a file not listed before');
+    const builtin = edited((p) => {
+      p.parts.layout!.elements.at(-1)!.styleId = 'builtin:combo.classic';
+      p.stylePacks = [{ ...PACK, id: 'builtin:combo.classic' }];
+    });
+    expect(checkLayoutPreset(builtin)).toContain("outside the application's own");
+    expect(checkLayoutPreset({ ...layoutPresetWithPack(PACK), stylePacks: undefined })).toContain(
+      'stylePacks must be',
+    );
+  });
+
+  it('keeps only the packs the chosen parts use when it is cut down to parts', () => {
+    const preset = layoutPresetWithPack(PACK);
+    expect(layoutPresetWithParts(preset, ['layout']).stylePacks).toEqual([PACK]);
+    expect(layoutPresetWithParts(preset, ['theme']).stylePacks).toEqual([]);
+    expect(checkLayoutPreset(layoutPresetWithParts(preset, ['theme', 'cursor']))).toBeNull();
+    const cut = layoutPresetWithParts(preset, ['layout']);
+    cut.stylePacks[0]!.version = '9.9.9';
+    expect(preset.stylePacks[0]!.version).toBe('1.0.0');
+  });
+});
+
+describe('the .ordlayout archive and style packs', () => {
+  const entry = (name: string, size = 100): ArchiveEntry => ({
+    name,
+    kind: 'file',
+    size,
+    packedSize: size,
+  });
+  const json = entry('layout-preset.json');
+  const style = entry(stylePackEntryName(HASH));
+
+  it('names a pack by its hash', () => {
+    expect(stylePackEntryName(HASH)).toBe(`styles/${HASH}.ordstyle`);
+  });
+
+  it('accepts a pack file within its limit and refuses others by name and size', () => {
+    expect(archiveProblem([json, style])).toBeNull();
+    expect(archiveProblem([json, entry(`styles/${HASH}.zip`)])).toContain('has no place');
+    expect(archiveProblem([json, entry('styles/short.ordstyle')])).toContain('has no place');
+    expect(
+      archiveProblem([
+        json,
+        entry(`styles/${HASH}.ordstyle`, LAYOUT_PRESET_LIMITS.stylePackBytes + 1),
+      ]),
+    ).toContain('is larger than');
+    expect(archiveProblem([json, { ...style, kind: 'symlink' }])).toContain('is not a plain file');
+  });
+
+  it('matches the listed packs to the archive both ways', () => {
+    const preset = layoutPresetWithPack(PACK);
+    const none = { ...preset, assets: [] };
+    expect(archiveAssetsProblem(none, [json, style])).toBeNull();
+    expect(archiveAssetsProblem(none, [json])).toBe('the style pack example:combo.pop is missing');
+    expect(archiveAssetsProblem({ ...none, stylePacks: [] }, [json, style])).toBe(
+      `${style.name} is not a file the layout preset lists`,
+    );
+  });
+});
+
+describe('library pictures chosen for a pack picture option', () => {
+  it('count as files the layout preset uses, as picture files only', () => {
+    const manifest = {
+      ...minimalPack(),
+      type: 'combo',
+      id: 'example:combo.pic',
+      params: [
+        {
+          key: 'picture',
+          kind: 'image',
+          label: 'Picture',
+          default: '',
+          choices: [],
+          library: true,
+        },
+      ],
+      root: [{ type: 'image', src: 'var(--picture)', width: 10, height: 10 }],
+    };
+    const result = validateStylePack(manifest, ['style.json']);
+    expect(result.ok, JSON.stringify(!result.ok && result.errors)).toBe(true);
+    if (!result.ok) return;
+    const registry = registryWithPacks(BUILTIN_STYLES, [
+      packStyleDefinition(result.pack.manifest, result.pack.needs, HASH),
+    ]);
+    expect(registry.get('example:combo.pic')?.options[0]).toMatchObject({
+      kind: 'image',
+      library: true,
+    });
+    const preset = layoutPresetWithPack(
+      { ...PACK, id: 'example:combo.pic' },
+      { picture: 'd'.repeat(64) },
+    );
+    const { known } = assetReferences(preset.parts.layout, registry);
+    expect(known.get('d'.repeat(64))).toEqual(['png', 'jpeg', 'webp', 'gif']);
+  });
+});

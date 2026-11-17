@@ -99,7 +99,7 @@ export function layoutPresetWithAsset(
     ...structuredClone(first),
     id: 'logo-1',
     type: 'image',
-    styleId: 'future:image.logo',
+    styleId: 'builtin:image.logo',
     options: { picture: hash },
     rect: { x: 40, y: 40, width: 200, height: 200 },
     scenes: ['gameplay'],
@@ -107,5 +107,28 @@ export function layoutPresetWithAsset(
   layoutPreset.assets = [
     { sha256: hash, type: 'png', name: 'logo.png', bytes: file.length, packed: true },
   ];
+  return layoutPreset;
+}
+
+/**
+ * {@link sampleLayoutPreset} with a combo element in the style of the pack `id` (`version`, the
+ * file whose SHA-256 is `sha256`), whose options are `options`.
+ */
+export function layoutPresetWithPack(
+  pack: { id: string; version: string; sha256: string },
+  options: Record<string, number | string | boolean> = {},
+  name = 'Look with a pack',
+): LayoutPreset {
+  const layoutPreset = sampleLayoutPreset(name);
+  const first = layoutPreset.parts.layout!.elements[0]!;
+  layoutPreset.parts.layout!.elements.push({
+    ...structuredClone(first),
+    id: 'pack-1',
+    type: 'combo',
+    styleId: pack.id,
+    options,
+    scenes: ['gameplay'],
+  });
+  layoutPreset.stylePacks = [{ ...pack }];
   return layoutPreset;
 }

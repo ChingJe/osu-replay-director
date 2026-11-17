@@ -186,10 +186,10 @@ function kindProblem(
       const choices = param.choices;
       if (
         !Array.isArray(choices) ||
-        choices.length === 0 ||
+        (choices.length === 0 && param.library !== true) ||
         choices.some((id) => typeof id !== 'string')
       ) {
-        return bad('choices', 'must be a list of images of the pack');
+        return bad('choices', 'must be a list of images of the pack (empty only with library)');
       }
       for (const [index, id] of (choices as string[]).entries()) {
         if (!context.assetIds.has(id))
@@ -224,7 +224,9 @@ function defaultProblem(spec: ReturnType<typeof paramSpec>, value: unknown): str
     case 'font':
       return 'must be a theme role, a shipped font or a font of the pack';
     case 'image':
-      return 'must be one of the choices';
+      return spec.library
+        ? 'must be one of the choices, empty, or a library picture'
+        : 'must be one of the choices';
     case 'boolean':
       return 'must be true or false';
     case 'text':

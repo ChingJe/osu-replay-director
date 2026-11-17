@@ -179,8 +179,8 @@ describe('layout preset requests', () => {
     ['layoutPresets.pickFile', {}],
     ['layoutPresets.dropFile', { path: file }],
     ['layoutPresets.previewImport', { token }],
-    ['layoutPresets.import', { token, sha256, parts: ['skin'], name: 'Mine' }],
-    ['layoutPresets.import', { token, sha256, parts: ['skin'], name: null }],
+    ['layoutPresets.import', { token, sha256, parts: ['skin'], name: 'Mine', stylePacks: {} }],
+    ['layoutPresets.import', { token, sha256, parts: ['skin'], name: null, stylePacks: {} }],
   ];
   const invalid: [string, unknown][] = [
     ['layoutPresets.list', { x: 1 }],
@@ -208,10 +208,22 @@ describe('layout preset requests', () => {
     ['layoutPresets.previewImport', { token: 'A'.repeat(32) }],
     ['layoutPresets.previewImport', { token: 'a'.repeat(31) }],
     ['layoutPresets.import', { token, sha256, parts: ['skin'] }],
-    ['layoutPresets.import', { token, parts: ['skin'], name: null }],
-    ['layoutPresets.import', { token, sha256: 'b'.repeat(63), parts: ['skin'], name: null }],
-    ['layoutPresets.import', { token, sha256, parts: ['skin'], name: '' }],
-    ['layoutPresets.import', { path: file, sha256, parts: ['skin'], name: null }],
+    ['layoutPresets.import', { token, sha256, parts: ['skin'], name: null }],
+    [
+      'layoutPresets.import',
+      { token, sha256, parts: ['skin'], name: null, stylePacks: { 'bad id': 'mine' } },
+    ],
+    [
+      'layoutPresets.import',
+      { token, sha256, parts: ['skin'], name: null, stylePacks: { 'a:b.c': 'both' } },
+    ],
+    ['layoutPresets.import', { token, parts: ['skin'], name: null, stylePacks: {} }],
+    [
+      'layoutPresets.import',
+      { token, sha256: 'b'.repeat(63), parts: ['skin'], name: null, stylePacks: {} },
+    ],
+    ['layoutPresets.import', { token, sha256, parts: ['skin'], name: '', stylePacks: {} }],
+    ['layoutPresets.import', { path: file, sha256, parts: ['skin'], name: null, stylePacks: {} }],
   ];
 
   it('accept the requests of the contract', () => {
