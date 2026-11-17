@@ -93,7 +93,8 @@ export function resolveClick(context: ClickContext): ClickResolution | null {
     }
   }
   const error = clickedAt - target.time;
-  if (Math.abs(error) >= HITTABLE_RANGE) return { target, action: 'shake', reason: 'early', silent: target.kind === 'slider' };
+  if (Math.abs(error) >= HITTABLE_RANGE)
+    return { target, action: 'shake', reason: 'early', silent: target.kind === 'slider' };
   const result = resultForTimingError(error, hitWindows);
   return { target, action: result === null ? 'miss' : 'hit', result: result ?? 0 };
 }
