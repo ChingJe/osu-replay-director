@@ -331,6 +331,23 @@ describe('the parameters and the theme of a pack', () => {
     expect(classic.get('theme.accent')).not.toEqual(director.get('theme.accent'));
     expect(classic.get('theme.body')).toBe('body');
     expect(classic.get('theme.surface')).toMatchObject({ a: CLASSIC_THEME.colours.surfaceAlpha });
-    expect([...classic.keys()]).toHaveLength(12);
+    expect([...classic.keys()]).toHaveLength(16);
+  });
+
+  it("gives how the theme draws plates and labels: the plate, the text's shadow and label style", () => {
+    const classic = themeValues(CLASSIC_THEME);
+    expect(classic.get('theme.plate')).toBe('solid');
+    expect(classic.get('theme.shadow')).toBe(CLASSIC_THEME.text.shadow);
+    expect(classic.get('theme.letterSpacing')).toBe(0);
+    expect(classic.get('theme.uppercase')).toBe(false);
+    const flat = themeValues({
+      ...CLASSIC_THEME,
+      plate: 'outline',
+      text: { shadow: 0, letterSpacing: 0.08, uppercaseLabels: true },
+    });
+    expect(flat.get('theme.plate')).toBe('outline');
+    expect(flat.get('theme.shadow')).toBe(0);
+    expect(flat.get('theme.letterSpacing')).toBe(0.08);
+    expect(flat.get('theme.uppercase')).toBe(true);
   });
 });
