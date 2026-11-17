@@ -11,13 +11,15 @@ import {
   BUILTIN_ELEMENTS,
   BUILTIN_STYLES,
   CLASSIC_THEME,
+  ELEMENT_TYPE_INFO,
   NO_KEYS,
   defaultSkinIni,
   toFrameRect,
 } from '@ord/core';
 import type { KeyRecord, PlayRecord } from '@ord/core';
 import { applyHudRecords, createHudRecords } from '../src/playback/hud-records.ts';
-import { Hud } from '../src/render/hud/hud.ts';
+import { Hud, defaultVideoLook } from '../src/render/hud/hud.ts';
+import { placeInBox } from '../src/render/hud/placement.ts';
 import { HUD_STYLE_IDS } from '../src/render/hud/hud-styles.ts';
 import {
   WidgetCombo,
@@ -135,6 +137,38 @@ describe('the HUD widgets by default', () => {
     expect(keys.scale.x).toBeCloseTo(720 / 1080, 9);
     // Text is drawn for the size it is shown at.
     expect(textNodes(keys)[0]!.resolution).toBeCloseTo((2 * 720) / 1080, 9);
+  });
+
+  it("places an element drawn by a style pack in its rectangle, as a widget's: where and how big", () => {
+    const base = defaultVideoLook();
+    for (const rect of [
+      { x: 24, y: 24, width: 460, height: 14 },
+      { x: 300, y: 200, width: 700, height: 28 },
+      { x: 40, y: 500, width: 230, height: 70 },
+    ]) {
+      const elements = base.layout.elements.map((element) =>
+        element.id === 'health'
+          ? { ...element, styleId: 'builtin:health.classic', visible: true, rect }
+          : element,
+      );
+      const look = { ...base, layout: { ...base.layout, elements } };
+      const hud = new Hud(textures, defaultSkinIni(), WINDOWS, look);
+      hud.layout(FULL_HD);
+      const expected = placeInBox(
+        { frameWidth: 1920, frameHeight: 1080, rect, anchor: 'auto', rotation: 0 },
+        { width: 460, height: 14 },
+        ELEMENT_TYPE_INFO.health.sizing === 'uniform',
+      );
+      const placed = hud.container.children.filter(
+        (child) =>
+          child.x === expected.x &&
+          child.y === expected.y &&
+          child.scale.x === expected.scaleX &&
+          child.scale.y === expected.scaleY,
+      );
+      expect(placed, JSON.stringify(rect)).toHaveLength(1);
+      expect(hud.boxes(FULL_HD.frame).get('health')).toEqual(rect);
+    }
   });
 
   it('keep their distance from the nearest edge or the centre on a frame of another shape', () => {
