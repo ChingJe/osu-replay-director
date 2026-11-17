@@ -4,6 +4,7 @@ import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import type yauzl from 'yauzl';
 import { parseBeatmap } from '@ord/core';
+import type { Beatmap } from '@ord/core';
 import { OrdError } from '../errors.ts';
 import {
   decodeEntryName,
@@ -50,6 +51,15 @@ async function readText(zip: yauzl.ZipFile, entry: yauzl.Entry): Promise<string>
   return Buffer.concat(chunks).toString('utf8');
 }
 
+/** The difficulty `text` holds, or null when it cannot be read. */
+function tryParse(text: string): Beatmap | null {
+  try {
+    return parseBeatmap(text);
+  } catch {
+    return null;
+  }
+}
+
 async function listArchive(zip: yauzl.ZipFile): Promise<ArchiveListing> {
   const listing: ArchiveListing = { videos: new Map(), difficulties: [] };
   let osuBytes = 0;
@@ -94,12 +104,8 @@ export async function findBeatmapVideos(zipPath: string): Promise<BeatmapVideos>
     const files = new Map<string, number>();
     let name: string | null = null;
     for (const { folder, text } of difficulties) {
-      let beatmap;
-      try {
-        beatmap = parseBeatmap(text);
-      } catch {
-        continue;
-      }
+      const beatmap = tryParse(text);
+      if (beatmap === null) continue;
       const filename = beatmap.events.video?.filename;
       if (filename === undefined) continue;
       const found = videos.get([...folder, filename].join('/').toLowerCase());
