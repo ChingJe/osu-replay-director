@@ -54,7 +54,7 @@ const VALUES_PACK: Manifest = {
   author: 'example',
   license: 'CC0-1.0',
   box: { width: 320, height: 200, resize: 'scale' },
-  place: { x: 0, y: 0 },
+  place: { x: 0, y: PACK_Y },
   root: [
     { width: '(beat.phase ?? 0) * 200' },
     { width: '((beat.inMeasure ?? -1) + 1) * 40' },
