@@ -222,6 +222,13 @@ export const THEME_NAMES: Readonly<Record<string, ExprType>> = dict<ExprType>({
   'theme.judgement.ok': 'colour',
   'theme.judgement.meh': 'colour',
   'theme.judgement.miss': 'colour',
+  // How the theme draws plates and labels: the plate (`solid`, `outline` or `none`), the strength
+  // of the shadow under free text (0–1), the extra space between the letters of labels (in ems)
+  // and whether labels are in capitals.
+  'theme.plate': 'text',
+  'theme.shadow': 'number',
+  'theme.letterSpacing': 'number',
+  'theme.uppercase': 'boolean',
   'theme.display': 'font',
   'theme.body': 'font',
   'theme.numbers': 'font',
