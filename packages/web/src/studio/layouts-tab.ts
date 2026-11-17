@@ -31,6 +31,7 @@ import { el } from '../dom.ts';
 import { bin } from './bin.ts';
 import type { BinState } from './bin.ts';
 import { call, dropLayoutPresetFile } from '../ipc.ts';
+import { refreshStylePacks } from './style-packs.ts';
 import { describeError } from '../messages.ts';
 import { formatReplayDate } from '../library/replay-model.ts';
 import type { Prefs } from '../prefs/prefs.ts';
@@ -719,6 +720,9 @@ export class LayoutsTab {
         name: choice.name,
         stylePacks: choice.stylePacks,
       });
+      // The import may have installed packs: the page reads them now, not when the main process's
+      // event arrives, so that applying the layout does not resolve against a registry without them.
+      await refreshStylePacks().catch((error: unknown) => console.error(error));
       await this.config.layoutPresets.refresh();
       if (stored === null) {
         const applied = this.applyParts(

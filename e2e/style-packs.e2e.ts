@@ -1,0 +1,111 @@
+// End-to-end check of style packs in the studio, on a synthetic map played by Auto: a pack with a
+// mistake is refused with the places of its problems and nothing is installed; a sound pack is
+// previewed (id, version, author, licence, what it needs), installed and used by the selected
+// combo element, its options and info show in the inspector; removing it leaves the element
+// drawn in the default style with a warning, and the pack is gone from the picker and the list.
+import { writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import type { Page } from 'playwright';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { exampleManifest, stylePackZip } from '../test-support/style-packs.ts';
+import { answerImportDialog, invoke, launchApp } from './launch.ts';
+import type { LaunchedApp } from './launch.ts';
+import { openAutoStudio, savedLayout, selectElement } from './studio-elements.ts';
+import { savedProjectWhen } from './saved.ts';
+import { saveShot } from './shots.ts';
+
+let launched: LaunchedApp;
+let page: Page;
+let comboId: string;
+
+const PACK_ID = 'example:combo.pop';
+
+beforeAll(async () => {
+  launched = await launchApp();
+  page = launched.page;
+  await openAutoStudio(launched);
+  const combo = (await savedLayout(page)).find((element) => element.type === 'combo');
+  comboId = combo!.id;
+  await selectElement(page, comboId);
+});
+
+afterAll(async () => {
+  await launched?.close();
+});
+
+/** Opens the file `file` through the "+" next to Style (the open dialog is answered by the test). */
+async function importFile(file: string): Promise<void> {
+  await answerImportDialog(launched.app, [file]);
+  await page.click('[data-studio="import-style-pack"]');
+}
+
+describe('style packs', () => {
+  it('refuses a pack with mistakes, listing where each is, and installs nothing', async () => {
+    const manifest = exampleManifest('combo-pop');
+    (manifest.params as Record<string, unknown>[])[0]!.default = 500;
+    (manifest.root as Record<string, unknown>[])[0]!.x = 'nonsense';
+    const file = path.join(launched.tempDir, 'broken.ordstyle');
+    await writeFile(file, stylePackZip(manifest));
+    await importFile(file);
+    await page.waitForSelector('dialog[data-dialog="style-pack-refused"][open]');
+    const lines = await page.locator('[data-field="pack-errors"] li').allTextContents();
+    expect(lines).toEqual([
+      'params[0].default: 500 is outside 32–90',
+      'root[0].x: "nonsense" is not a value a style pack can read',
+    ]);
+    await saveShot(page, 'style-pack-refused');
+    await page.click('dialog[data-dialog="style-pack-refused"] [data-action="cancel"]');
+    expect(await invoke(page, 'stylePacks.list', {})).toEqual([]);
+    expect(await page.locator('[data-studio="pack-styles"]').count()).toBe(0);
+  });
+
+  it('shows what a sound pack holds, installs it and uses it for the element', async () => {
+    const file = path.join(launched.tempDir, 'pop.ordstyle');
+    await writeFile(file, stylePackZip(exampleManifest('combo-pop')));
+    await importFile(file);
+    await page.waitForSelector('dialog[data-dialog="style-pack-install"][open]');
+    const summary = (await page.textContent('[data-field="pack-summary"]'))!;
+    for (const text of [PACK_ID, '1.0.0', 'example', 'CC0-1.0', 'hits', 'combo']) {
+      expect(summary).toContain(text);
+    }
+    await saveShot(page, 'style-pack-install');
+    await page.click('dialog[data-dialog="style-pack-install"] [data-action="confirm"]');
+    await page.waitForSelector(`[data-style="${PACK_ID}"][aria-pressed="true"]`);
+    const saved = await savedProjectWhen(page, (project) =>
+      project.project.layout.elements.some((element) => element.styleId === PACK_ID),
+    );
+    const element = saved.project.layout.elements.find((entry) => entry.id === comboId)!;
+    expect(element.options).toMatchObject({ size: 64, pop: 1.2, label: true });
+    expect((await invoke(page, 'stylePacks.list', {})).map((pack) => pack.manifest.id)).toEqual([
+      PACK_ID,
+    ]);
+    // The inspector: the options of the pack and its info.
+    await page.waitForSelector('[data-studio="remove-style-pack"]');
+    const inspector = (await page.textContent('[data-studio="inspector"]'))!;
+    for (const text of ['Text size', 'Pop scale', 'Reset options', 'Pack', 'CC0-1.0', 'Needs']) {
+      expect(inspector).toContain(text);
+    }
+    await saveShot(page, 'style-pack-used');
+  });
+});
+
+describe('removing a pack', () => {
+  it('leaves the element drawn in the default style, with a warning', async () => {
+    await page.waitForSelector(`[data-style="${PACK_ID}"][aria-pressed="true"]`);
+    await page.click('[data-studio="remove-style-pack"]');
+    // The element uses it: the user is asked, and told what falls back.
+    await page.waitForSelector('dialog[data-dialog="style-pack-remove"][open]');
+    expect(await page.textContent('dialog[data-dialog="style-pack-remove"]')).toContain(
+      'will fall back to the default style',
+    );
+    await page.click('dialog[data-dialog="style-pack-remove"] [data-action="confirm"]');
+    await page.waitForSelector('.studio-problem');
+    expect(await page.textContent('.studio-problem')).toContain(PACK_ID);
+    expect(await page.locator('[data-studio="pack-styles"]').count()).toBe(0);
+    expect(await invoke(page, 'stylePacks.list', {})).toEqual([]);
+    // The element still names the pack: installing it again brings it back.
+    const element = (await savedLayout(page)).find((entry) => entry.id === comboId)!;
+    expect(element.styleId).toBe(PACK_ID);
+    await saveShot(page, 'style-pack-removed');
+  });
+});

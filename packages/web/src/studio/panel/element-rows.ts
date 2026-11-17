@@ -85,17 +85,35 @@ function styleHeading(state: StudioState, element: PlacedElement, name: string):
         showToast(`${pack.manifest.name} is a style for ${pack.manifest.type} elements.`);
         return;
       }
-      editLayout(state, `Style of ${name}`, (layout) =>
-        setStyle(
+      // The element as it is now: the dialog was open while the layout could change.
+      editLayout(state, `Style of ${name}`, (layout) => {
+        const current = layout.elements.find((entry) => entry.id === element.id);
+        if (current === undefined || current.type !== pack.manifest.type) return layout;
+        return setStyle(
           layout,
-          element.id,
+          current.id,
           pack.manifest.id,
-          boxOnStyleChange(element.styleId, pack.manifest.id),
-        ),
-      );
+          boxOnStyleChange(current.styleId, pack.manifest.id),
+        );
+      });
     });
   });
   return el('div', { class: 'studio-sec studio-sec--tools' }, [el('span', { text: 'Style' }), add]);
+}
+
+/** `schema` by section title: options without a group under `ungrouped` first, then each group in order. */
+export function optionGroups(
+  schema: readonly OptionSpec[],
+  ungrouped: string,
+): [string, OptionSpec[]][] {
+  const groups = new Map<string, OptionSpec[]>();
+  for (const spec of schema) {
+    const title = spec.group ?? ungrouped;
+    const list = groups.get(title) ?? [];
+    list.push(spec);
+    groups.set(title, list);
+  }
+  return [...groups];
 }
 
 /** The options of `schema` in sections: those without a group first, then each group in turn. */
@@ -106,24 +124,21 @@ function optionSections(
   onChange: (key: string, value: OptionValue) => void,
   files: FileChooser,
 ): HTMLElement[] {
-  const groups = new Map<string, OptionSpec[]>();
-  for (const spec of schema) {
-    const title = spec.group ?? ungrouped;
-    const list = groups.get(title) ?? [];
-    list.push(spec);
-    groups.set(title, list);
-  }
-  return [...groups].flatMap(([title, specs]) => [
+  return optionGroups(schema, ungrouped).flatMap(([title, specs]) => [
     section(title),
-    ...optionRows(specs, values, onChange, files),
+    ...optionRows(specs, values, onChange, files, schema),
   ]);
 }
 
 /** What an installed pack says about itself, with the button that removes it. */
-function packSection(style: StyleDefinition): HTMLElement[] {
+function packSection(state: StudioState, style: StyleDefinition): HTMLElement[] {
   const pack = style.pack;
   if (pack === undefined) return [];
-  const remove = button('Remove pack', 'remove-style-pack', () => void removeStylePack(style.id));
+  const remove = button(
+    'Remove pack',
+    'remove-style-pack',
+    () => void removeStylePack(style.id, state.layout),
+  );
   return [
     section('Pack'),
     infoRow('Id', style.id),
@@ -215,6 +230,6 @@ export function styleRows(
       );
     }
   }
-  if (style !== undefined) parts.push(...packSection(style));
+  if (style !== undefined) parts.push(...packSection(state, style));
   return parts;
 }

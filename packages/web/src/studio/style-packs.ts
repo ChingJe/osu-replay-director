@@ -6,11 +6,18 @@
  * nothing. The page keeps the list of installed packs (`installed-packs.ts`) up to date.
  */
 
-import type { InstalledStylePack, StylePackInstallPreview } from '@ord/core';
+import type {
+  InstalledStylePack,
+  StoredLayoutPreset,
+  StylePackInstallPreview,
+  VideoLayout,
+} from '@ord/core';
 import { el } from '../dom.ts';
 import { call } from '../ipc.ts';
 import { describeError } from '../messages.ts';
 import { setInstalledPacks } from '../render/hud/installed-packs.ts';
+import { elementName } from '../project/layout-edit.ts';
+import { confirmDialog } from '../ui/confirm-dialog.ts';
 import { openDialog } from '../ui/dialog.ts';
 import { showToast } from '../ui/toast.ts';
 
@@ -128,7 +135,8 @@ export async function importStylePack(
         replace: preview.installed !== null && preview.relation !== 'same',
       })
         .then(async (pack) => {
-          await refreshStylePacks();
+          // The pack is installed whether or not the page can read the list again just now.
+          await refreshStylePacks().catch((error: unknown) => console.error(error));
           dialog.close();
           onInstalled(pack);
           showToast(`Installed ${pack.manifest.id} ${pack.manifest.version}`);
@@ -150,11 +158,68 @@ export async function importStylePack(
   }
 }
 
-/** Uninstalls the pack `id`: elements that use it are drawn in their type's default style. */
-export async function removeStylePack(id: string): Promise<void> {
+/** What would fall back to a default if the pack `id` were removed: its elements and layout presets. */
+export interface PackUse {
+  /** The names of the project's elements in the pack's style. */
+  elements: string[];
+  /** The names of the saved layout presets that carry the pack. */
+  layoutPresets: string[];
+}
+
+/** Where the pack `id` is used: by `layout`'s elements and by the saved layout presets `presets`. */
+export function packUse(
+  id: string,
+  layout: Pick<VideoLayout, 'elements'>,
+  presets: readonly Pick<StoredLayoutPreset, 'layoutPreset'>[],
+): PackUse {
+  return {
+    elements: layout.elements.filter((element) => element.styleId === id).map(elementName),
+    layoutPresets: presets
+      .filter((entry) => entry.layoutPreset.stylePacks.some((pack) => pack.id === id))
+      .map((entry) => entry.layoutPreset.manifest.name),
+  };
+}
+
+/** What the removal dialog says about `use`; null when nothing uses the pack. */
+export function removalWarning(use: PackUse): string | null {
+  const parts: string[] = [];
+  if (use.elements.length > 0) {
+    parts.push(
+      `${use.elements.join(', ')} ${use.elements.length === 1 ? 'is' : 'are'} drawn in it and will fall back to the default style`,
+    );
+  }
+  if (use.layoutPresets.length > 0) {
+    parts.push(
+      `${use.layoutPresets.join(', ')} ${use.layoutPresets.length === 1 ? 'carries' : 'carry'} it, and will have no pack file to export`,
+    );
+  }
+  return parts.length === 0 ? null : `${parts.join('; ')}.`;
+}
+
+/**
+ * Uninstalls the pack `id`: elements that use it are drawn in their type's default style. When
+ * the project's elements or saved layout presets use it, the user is asked first.
+ */
+export async function removeStylePack(
+  id: string,
+  layout: Pick<VideoLayout, 'elements'>,
+): Promise<void> {
   try {
+    const presets = await call('layoutPresets.list', {}).catch(() => []);
+    const warning = removalWarning(packUse(id, layout, presets));
+    if (
+      warning !== null &&
+      !(await confirmDialog({
+        title: 'Remove style pack',
+        name: 'style-pack-remove',
+        body: [el('p', { text: `${warning} Remove ${id} anyway?` })],
+        confirmLabel: 'Remove pack',
+      }))
+    ) {
+      return;
+    }
     await call('stylePacks.remove', { id });
-    await refreshStylePacks();
+    await refreshStylePacks().catch((error: unknown) => console.error(error));
     showToast(`Removed ${id}`);
   } catch (error) {
     showToast(describeError(error), 'error');

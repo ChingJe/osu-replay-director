@@ -5,7 +5,7 @@
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import { BUILTIN_STYLES, defaultOptions, resolveLayout } from '@ord/core';
-import type { InstalledStylePack, VideoLayout } from '@ord/core';
+import type { InstalledStylePack, OptionSpec, VideoLayout } from '@ord/core';
 import { setStyle, elementOf } from '../src/project/layout-edit.ts';
 import { installedPacksUsedBy } from '../src/layout-presets/layout-preset-look.ts';
 import { boxOnStyleChange, drawnStylesOf, resolveHudStyle } from '../src/render/hud/hud-styles.ts';
@@ -15,6 +15,9 @@ import {
   setInstalledPacks,
 } from '../src/render/hud/installed-packs.ts';
 import { defaultLayout } from '@ord/core';
+import { optionGroups } from '../src/studio/panel/element-rows.ts';
+import { packUse, removalWarning } from '../src/studio/style-packs.ts';
+import { rowEnabled } from '../src/ui/options-form.ts';
 
 const HASH = 'e'.repeat(64);
 
@@ -130,5 +133,86 @@ describe('the packs a layout preset lists', () => {
     expect(installedPacksUsedBy({ layout: chosen })).toEqual([
       { id: 'example:combo.pop', version: '2.1.0', sha256: HASH },
     ]);
+  });
+});
+
+describe('the inspector of a pack', () => {
+  const schema: OptionSpec[] = [
+    { key: 'avatar', kind: 'boolean', label: 'Avatar', default: false, group: 'Avatar' },
+    {
+      key: 'size',
+      kind: 'number',
+      label: 'Size',
+      default: 72,
+      min: 40,
+      max: 100,
+      step: 2,
+      group: 'Avatar',
+      enabledIf: 'var(--avatar)',
+    },
+    { key: 'colour', kind: 'colour', label: 'Colour', default: 'accent' },
+  ];
+
+  it('puts the options in sections, those without a group under the style name first', () => {
+    expect(
+      optionGroups(schema, 'Pop options').map(([title, specs]) => [
+        title,
+        specs.map((spec) => spec.key),
+      ]),
+    ).toEqual([
+      ['Avatar', ['avatar', 'size']],
+      ['Pop options', ['colour']],
+    ]);
+  });
+
+  it('greys a row by its enabledIf with the options the style has, a missing one at its default', () => {
+    const size = schema[1]!;
+    expect(rowEnabled(size, schema, { avatar: true })).toBe(true);
+    expect(rowEnabled(size, schema, { avatar: false })).toBe(false);
+    // The element stored no value for it: its default (false) decides.
+    expect(rowEnabled(size, schema, {})).toBe(false);
+    expect(rowEnabled(schema[0]!, schema, {})).toBe(true);
+  });
+});
+
+describe('removing a pack', () => {
+  const layout = (): VideoLayout => {
+    const base = layoutWithCombo();
+    return {
+      ...base,
+      elements: base.elements.map((element) =>
+        element.type === 'combo' ? { ...element, styleId: 'example:combo.pop' } : element,
+      ),
+    };
+  };
+  const preset = (name: string, ids: string[]) =>
+    ({
+      layoutPreset: {
+        manifest: { name },
+        stylePacks: ids.map((id) => ({ id, version: '1.0.0', sha256: HASH })),
+      },
+    }) as never;
+
+  it('finds the elements and saved layout presets that use the pack', () => {
+    const use = packUse('example:combo.pop', layout(), [
+      preset('Mine', ['example:combo.pop']),
+      preset('Other', []),
+    ]);
+    expect(use.layoutPresets).toEqual(['Mine']);
+    expect(use.elements).toHaveLength(2);
+    expect(packUse('example:combo.none', layout(), [])).toEqual({
+      elements: [],
+      layoutPresets: [],
+    });
+  });
+
+  it('says what falls back, and nothing for an unused pack', () => {
+    expect(removalWarning({ elements: [], layoutPresets: [] })).toBeNull();
+    expect(removalWarning({ elements: ['Combo'], layoutPresets: ['Mine'] })).toBe(
+      'Combo is drawn in it and will fall back to the default style; Mine carries it, and will have no pack file to export.',
+    );
+    expect(removalWarning({ elements: ['A', 'B'], layoutPresets: [] })).toContain(
+      'are drawn in it',
+    );
   });
 });

@@ -7,7 +7,7 @@
  * the user adds) is a text area. A new style needs no code here.
  */
 
-import { FONT_IDS, FONT_ROLES, isEnabled } from '@ord/core';
+import { FONT_IDS, FONT_ROLES, IMAGE_TYPES, isEnabled } from '@ord/core';
 import type { AssetType, OptionSpec, OptionValue, OptionValues } from '@ord/core';
 import { el } from '../dom.ts';
 import { Select } from './select.ts';
@@ -386,6 +386,23 @@ function control(
 }
 
 /**
+ * Whether the row of `spec` is available: its `enabledIf` is not false given every option of
+ * `schema` (an option `values` lacks counts at its default).
+ */
+export function rowEnabled(
+  spec: OptionSpec,
+  schema: readonly OptionSpec[],
+  values: OptionValues,
+): boolean {
+  if (spec.enabledIf === undefined) return true;
+  const complete = {
+    ...Object.fromEntries(schema.map((entry) => [entry.key, entry.default])),
+    ...values,
+  };
+  return isEnabled(spec.enabledIf, complete);
+}
+
+/**
  * The rows of the options of `schema` with `values`; `onChange` gets each change. Files are
  * chosen with `files` (none can be without it).
  */
@@ -394,6 +411,8 @@ export function optionRows(
   values: OptionValues,
   onChange: (key: string, value: OptionValue) => void,
   files: FileChooser | null = null,
+  /** Every option of the style, when `schema` is one section of them (`enabledIf` reads the others). */
+  all: readonly OptionSpec[] = schema,
 ): HTMLElement[] {
   return schema.map((spec) => {
     const row = formRow(
@@ -405,7 +424,7 @@ export function optionRows(
       if (label !== null) label.dataset.tip = spec.help;
     }
     // A row the other options turn off stays in place but cannot be used.
-    if (spec.enabledIf !== undefined && !isEnabled(spec.enabledIf, values)) {
+    if (!rowEnabled(spec, all, values)) {
       row.classList.add('studio-row--off');
       row.inert = true;
     }
