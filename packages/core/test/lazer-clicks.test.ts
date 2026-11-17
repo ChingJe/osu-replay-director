@@ -22,6 +22,15 @@ describe('the default hit policy', () => {
   });
 });
 
+describe('shaking a slider head', () => {
+  it('shakes a blocked slider head under lazer’s rules (stable never does)', () => {
+    // The slider's head is blocked by the circle before it; lazer shakes the head and the slider.
+    const map = { hitObjects: ['100,100,1000,1,0', '300,100,1050,2,0,L|400:100,1,100'] };
+    const events = play(lazerGame(map), tap(999, 300, 100));
+    expect(ofType(events, 'shake')).toMatchObject([{ objectIndex: 1, reason: 'notelock' }]);
+  });
+});
+
 describe("Classic's note lock", () => {
   it('lets a click on a circle right after an unfinished stacked one do nothing', () => {
     // Stacked 100 ms apart: the first is drawn 3.65 px up and left. The

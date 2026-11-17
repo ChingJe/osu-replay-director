@@ -53,6 +53,27 @@ describe('notelock', () => {
     ]);
   });
 
+  it('never shakes a slider head, locked or too early, and the click is still used up', () => {
+    // A circle at 1000 and a slider at 1100 whose head is clicked at 1000 (locked), and a
+    // slider head at 3000 clicked 500 ms early.
+    const game = makeGame(
+      {
+        hitObjects: [
+          '60,60,1000,1,0',
+          '150,60,1100,2,0,L|250:60,1,100',
+          '60,300,3000,2,0,L|160:300,1,100',
+        ],
+      },
+      NF,
+    );
+    expect(ofType(click(game, 1000, 150, 60), 'shake')).toEqual([]);
+    expect(game.objects[1]!.result).toBeNull();
+    expect(ofType(click(game, 2500, 60, 300), 'shake')).toEqual([]);
+    // A circle still shakes.
+    const circles = makeGame(circlesAt(1000, 1100), NF);
+    expect(ofType(click(circles, 1000, xOf(1), yOf(1)), 'shake')).toHaveLength(1);
+  });
+
   it('does not lock objects less than 3 ms apart behind each other', () => {
     // P at 900, then A at 1000 and B at 1003 and C at 1004, apart from each other.
     const map = {

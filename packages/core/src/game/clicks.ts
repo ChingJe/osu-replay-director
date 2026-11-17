@@ -106,6 +106,7 @@ export class Clicks {
     const slider = this.sliders.runtimes[object.index];
     if (slider) this.sliders.headClicked(slider, source, judgedAt);
     if (click.action === 'shake') {
+      if (click.silent === true) return;
       events.push({
         type: 'shake',
         time: judgedAt,

@@ -66,6 +66,9 @@ export const HITTABLE_RANGE = MISS_WINDOW;
  *
  * Precondition: `objects` is sorted by time, as `processBeatmap`
  * guarantees. Spinners take no clicks.
+ *
+ * Stable shakes only circles: a slider head that is locked or clicked too
+ * early takes the click without showing any shake (`silent`).
  */
 export function resolveClick(context: ClickContext): ClickResolution | null {
   const { clickedAt, objects, firstUnfinished, hitWindows } = context;
@@ -86,11 +89,11 @@ export function resolveClick(context: ClickContext): ClickResolution | null {
     const object = objects[j]!;
     if (context.isFinished(object)) continue;
     if (object.endTime + NOTELOCK_LENIENCY < target.time) {
-      return { target, action: 'shake', reason: 'notelock' };
+      return { target, action: 'shake', reason: 'notelock', silent: target.kind === 'slider' };
     }
   }
   const error = clickedAt - target.time;
-  if (Math.abs(error) >= HITTABLE_RANGE) return { target, action: 'shake', reason: 'early' };
+  if (Math.abs(error) >= HITTABLE_RANGE) return { target, action: 'shake', reason: 'early', silent: target.kind === 'slider' };
   const result = resultForTimingError(error, hitWindows);
   return { target, action: result === null ? 'miss' : 'hit', result: result ?? 0 };
 }

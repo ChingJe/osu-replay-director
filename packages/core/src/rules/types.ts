@@ -218,6 +218,11 @@ export type ClickResolution =
       /** The object shakes and stays unjudged; the click is used up. */
       readonly action: 'shake';
       readonly reason: ShakeReason;
+      /**
+       * True when nothing is shown: the click is used up all the same, but no
+       * shake event is made (stable never shakes a slider).
+       */
+      readonly silent?: boolean;
     };
 
 /** Decides, for one play, which clicks reach the objects. */
