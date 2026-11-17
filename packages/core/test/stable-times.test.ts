@@ -32,6 +32,49 @@ describe("stable's whole-millisecond slider times", () => {
     expect(stableSliderTime(16052.0909091)).toBe(16052);
   });
 
+  describe('at large times, where single precision is coarser', () => {
+    // Spacing of single-precision numbers: 0.03125 ms from 262 144, 0.0625
+    // from 524 288, 0.125 from 1 048 576 and 0.25 from 2 097 152, so the
+    // time that counts as a whole millisecond reaches further the later it is.
+    it('keeps exact whole milliseconds one millisecond earlier', () => {
+      expect(stableSliderTime(500000)).toBe(499999);
+      expect(stableSliderTime(2100000)).toBe(2099999);
+      expect(stableSliderTime(3600000)).toBe(3599999);
+    });
+
+    it('counts a time within rounding above a whole millisecond as that millisecond', () => {
+      expect(stableSliderTime(500000.01)).toBe(499999);
+      expect(stableSliderTime(2100000.1)).toBe(2099999);
+      expect(stableSliderTime(3600000.1)).toBe(3599999);
+    });
+
+    it('moves on once a time is past the rounding', () => {
+      expect(stableSliderTime(500000.02)).toBe(500000);
+      expect(stableSliderTime(2100000.15)).toBe(2100000);
+      expect(stableSliderTime(3600000.2)).toBe(3600000);
+    });
+
+    it('keeps a time clearly above a whole millisecond', () => {
+      expect(stableSliderTime(500000.5)).toBe(500000);
+      expect(stableSliderTime(2100000.5)).toBe(2100000);
+      expect(stableSliderTime(3600000.5)).toBe(3600000);
+    });
+
+    it('puts a time just below a whole millisecond in the millisecond before it', () => {
+      expect(stableSliderTime(499999.9)).toBe(499999);
+      expect(stableSliderTime(2099999.9)).toBe(2099999);
+      expect(stableSliderTime(3599999.9)).toBe(3599999);
+    });
+  });
+
+  it('handles zero and negative times', () => {
+    expect(stableSliderTime(0)).toBe(-1);
+    expect(stableSliderTime(-0.5)).toBe(-1);
+    expect(stableSliderTime(-5)).toBe(-6);
+    expect(stableSliderTime(-1000.0000068)).toBe(-1001);
+    expect(stableSliderTime(-1000.4)).toBe(-1001);
+  });
+
   describe('on a slider (28 px at 0.28 px/ms, starting at 1000)', () => {
     function end(length: string): { end: number; tail: number } {
       const slider = sliderOf(makeGame({ hitObjects: [`100,100,1000,2,0,L|128:100,1,${length}`] }));
@@ -41,6 +84,13 @@ describe("stable's whole-millisecond slider times", () => {
         tail: stableSliderRules.pointTiming(slider, tail).time,
       };
     }
+
+    it('does the same far into a long map (starting at 3 600 000)', () => {
+      const slider = sliderOf(
+        makeGame({ hitObjects: ['100,100,3600000,2,0,L|128:100,1,28.0000019073486'] }),
+      );
+      expect(stableSliderRules.endTime!(slider)).toBe(3600099);
+    });
 
     it('ends and checks the tail as for an exact length', () => {
       expect(end('28')).toEqual({ end: 1099, tail: 1063 });
@@ -53,6 +103,46 @@ describe("stable's whole-millisecond slider times", () => {
     it('moves to the next millisecond once the length adds a whole one', () => {
       expect(end('28.28')).toEqual({ end: 1100, tail: 1064 });
       expect(end('28.2800007')).toEqual({ end: 1100, tail: 1064 });
+    });
+
+    it('times the repeat of a slider with two spans like its end', () => {
+      const slider = sliderOf(
+        makeGame({ hitObjects: ['100,100,1000,2,0,L|128:100,2,28.0000019073486'] }),
+      );
+      const timing = (kind: string) =>
+        stableSliderRules.pointTiming(
+          slider,
+          slider.events.find((e) => e.kind === kind)!,
+        ).time;
+      // The repeat is due at 1100.0000068 and the end at 1200.0000136.
+      expect(timing('repeat')).toBe(1099);
+      expect(stableSliderRules.endTime!(slider)).toBe(1199);
+      expect(timing('tail')).toBe(1163);
+    });
+
+    it('times the ticks of a long slider on the whole milliseconds before them', () => {
+      // 280 px, two spans of 1000 ms, a tick every 500 ms: ticks at 1500
+      // and 2500, the repeat at 2000, all whole milliseconds.
+      const slider = sliderOf(makeGame({ hitObjects: ['100,100,1000,2,0,L|380:100,2,280'] }));
+      const at = stableSliderRules.pointTiming;
+      const times = slider.events.map((event) => [event.kind, at(slider, event).time]);
+      expect(times).toEqual([
+        ['head', 999],
+        ['tick', 1499],
+        ['repeat', 1999],
+        ['tick', 2499],
+        ['tail', 2963],
+      ]);
+    });
+
+    it('times a tick that is not on a whole millisecond at its truncated time', () => {
+      // 330 px in one span: ticks at 1500 and 2000, the end at 2178.57.
+      const slider = sliderOf(makeGame({ hitObjects: ['100,100,1000,2,0,L|380:100,1,330'] }));
+      const ticks = slider.events.filter((event) => event.kind === 'tick');
+      expect(ticks.map((tick) => stableSliderRules.pointTiming(slider, tick).time)).toEqual([
+        1499, 1999,
+      ]);
+      expect(stableSliderRules.endTime!(slider)).toBe(2178);
     });
 
     it('moves on for a length clearly past the whole millisecond', () => {
