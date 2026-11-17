@@ -165,11 +165,14 @@ function listedEncoders(output: string): Set<string> {
   return names;
 }
 
-/** The filter names listed by `ffmpeg -filters` (` T.. zscale  V->V …` lines). */
+/**
+ * The filter names listed by `ffmpeg -filters` (` T.. zscale  V->V …` lines). Builds before 8.0
+ * print three flag columns, later ones two (` TS bwdif  V->V …`).
+ */
 function listedFilters(output: string): Set<string> {
   const names = new Set<string>();
   for (const line of output.split(/\r?\n/)) {
-    const match = /^\s*[A-Z.]{3}\s+(\S+)\s/.exec(line);
+    const match = /^\s*[A-Z.]{2,3}\s+(\S+)\s/.exec(line);
     if (match?.[1]) names.add(match[1]);
   }
   return names;

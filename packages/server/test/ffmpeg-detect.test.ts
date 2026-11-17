@@ -156,6 +156,16 @@ describe('what ffmpeg can do for media', () => {
     expect(supportsHeic(null)).toBe(false);
   });
 
+  it('reads the two flag columns that the filter list has from ffmpeg 8.0', async () => {
+    const found = await locate({
+      version: VERSION_OUTPUT,
+      encoders: ENCODERS_OUTPUT,
+      filters:
+        'Filters:\n .. amix              N->A       Audio mixing.\n TS bwdif             V->V       Deinterlace.\n .S zscale            V->V       Resize.',
+    });
+    expect(found.media.filters).toEqual({ zscale: true, tonemap: false, bwdif: true, amix: true });
+  });
+
   it('reads a build that answers nothing to -filters as one without the filters', async () => {
     const found = await locate({ version: VERSION_OUTPUT, encoders: ENCODERS_OUTPUT });
     expect(found.found).toBe(true);
