@@ -42,7 +42,8 @@ export function hasSpeed(
   return noSpeedReason(layout, clip) === null;
 }
 
-/** File ms `clip` plays per video ms. */
-export function speedOf(clip: Readonly<SpeedClip>): number {
-  return clip.kind === 'element' ? clip.media.speed : clip.speed;
+/** File ms `clip` plays per video ms; 1 for a clip that has no speed of its own. */
+export function speedOf(clip: Readonly<VideoClip | AudioClip>): number {
+  if (clip.kind === 'element') return clip.media.speed;
+  return clip.kind === 'media' ? clip.speed : 1;
 }

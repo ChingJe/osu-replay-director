@@ -111,40 +111,62 @@ export function setClipSpeed(
   if (own.length === 0) refuse('Select a clip first');
   let cutShort = false;
   let changed = false;
+  /** Sets the pitch of a sound clip when asked; true when that changed it. */
+  const setPitch = (clip: SpeedClip): boolean => {
+    if (
+      clip.kind !== 'media' ||
+      edit.keepPitch === undefined ||
+      clip.keepPitch === edit.keepPitch
+    ) {
+      return false;
+    }
+    clip.keepPitch = edit.keepPitch;
+    return true;
+  };
   for (const unit of unitsOf(draft, own, edit.alone)) {
     const [first] = unit;
+    // The same speed asked chained changes no length: the geometry stays as it is (a clip held
+    // past the end of its file, a length off the frame grid), and only the pitch may change.
+    if (mode === 'chained' && unit.every((clip) => speedOf(clip) === speed)) {
+      for (const clip of unit) {
+        touch(draft, clip.id, own.includes(clip.id) ? 'own' : 'partner');
+        if (setPitch(clip)) changed = true;
+      }
+      continue;
+    }
     const old = endOf(draft, first!) - first!.start;
     const wanted = typeof mode === 'object' ? mode.duration : (old * speedOf(first!)) / speed;
-    let length = Math.round(wanted / frame) * frame;
+    const asked = Math.round(wanted / frame) * frame;
+    let length = asked;
     for (const clip of unit) {
-      length = Math.min(length, roomBefore(draft, clip));
+      // What is in the way only stops a clip from growing: one already past it is not cut back.
+      let cap = roomBefore(draft, clip);
       const size = fileLimit(draft, clip);
       if (size !== undefined) {
         const left = Math.max(0, size - inPointOf(clip)) / speed;
-        length = Math.min(length, Math.floor(left / frame + 1e-9) * frame);
+        cap = Math.min(cap, Math.floor(left / frame + 1e-9) * frame);
       }
+      length = Math.min(length, Math.max(cap, clip.duration));
     }
     if (length < MIN_CLIP_MS - TIME_EPSILON) {
       refuse(
-        `${quoted(draft, first!)} would be shorter than ${seconds(MIN_CLIP_MS)}: there is no room for it at that speed`,
+        `${quoted(draft, first!)} would be shorter than ${seconds(MIN_CLIP_MS)} at that speed`,
       );
     }
-    if (length < Math.round(wanted / frame) * frame - TIME_EPSILON) cutShort = true;
+    if (length < asked - TIME_EPSILON) cutShort = true;
     for (const clip of unit) {
-      const role = own.includes(clip.id) ? 'own' : 'partner';
-      touch(draft, clip.id, role);
-      if (speedOf(clip) !== speed || Math.abs(clip.duration - length) > TIME_EPSILON)
+      touch(draft, clip.id, own.includes(clip.id) ? 'own' : 'partner');
+      if (speedOf(clip) !== speed || Math.abs(clip.duration - length) > TIME_EPSILON) {
         changed = true;
-      if (clip.kind === 'element') clip.media.speed = speed;
-      else {
-        clip.speed = speed;
-        if (edit.keepPitch !== undefined) clip.keepPitch = edit.keepPitch;
       }
+      if (clip.kind === 'element') clip.media.speed = speed;
+      else clip.speed = speed;
+      setPitch(clip);
       clip.duration = length;
       fitFades(clip, length);
     }
   }
-  if (!changed && edit.keepPitch === undefined) refuse('Nothing to change');
+  if (!changed) refuse('Nothing to change');
   const name = quoted(draft, placeOf(draft, own[0]!).clip);
   return {
     label: `Speed ${percent(speed)} ${name}`,

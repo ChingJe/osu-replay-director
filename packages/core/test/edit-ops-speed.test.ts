@@ -107,13 +107,13 @@ describe('setClipSpeed', () => {
   it("stops at the next clip of the partner's track: a linked pair has one length", () => {
     const base = scenario();
     base.audio[1]!.clips.push(
-      media('m2', 33_000, 1000, { source: { kind: 'element', elementId: 'custom-video' } }),
+      media('m2', 40_000, 1000, { source: { kind: 'element', elementId: 'custom-video' } }),
     );
-    // m2 begins 3 s after the pair: the pair stops there, the video too.
+    // m2 begins 2 s after the pair ends: the pair stops there, the video too.
     const result = applyEdit(base, LAYOUT, speed(['v1'], 0.5), CTX);
     if (!result.ok) throw new Error(result.reason);
-    expect(video(result.timeline, 'v1').duration).toBe(3000);
-    expect(sound(result.timeline, 'm1').duration).toBe(3000);
+    expect(video(result.timeline, 'v1').duration).toBe(10_000);
+    expect(sound(result.timeline, 'm1').duration).toBe(10_000);
     expect(result.cutShort).toBe(true);
   });
 
@@ -165,9 +165,8 @@ describe('setClipSpeed', () => {
     expect(refused(base, speed(['v1'], 2, { duration: 10 }))).toMatch(/at least 0.10 s/);
     expect(refused(base, speed(['v1'], 1))).toBe('Nothing to change');
     expect(refused(base, speed([], 2))).toMatch(/Select a clip/);
-    const crowded = scenario();
-    crowded.video[2]!.clips.push(element('v2', 'custom-video', 30_040, 2000));
-    expect(refused(crowded, speed(['v1'], 0.5))).toMatch(/shorter than 0.10 s/);
+    expect(refused(base, speed(['v1'], 1, { duration: 50 }))).toMatch(/at least 0.10 s/);
+    expect(refused(base, speed(['v1'], 10, { duration: 80 }))).toMatch(/at least 0.10 s/);
   });
 
   it("refuses on a locked track, the partner's too", () => {
@@ -205,6 +204,49 @@ describe('setClipSpeed', () => {
     const result = ok(base, speed(['v1'], 4));
     const clip = video(result.timeline, 'v1');
     expect(clip.fadeInMs + clip.fadeOutMs).toBeLessThanOrEqual(clip.duration);
+  });
+});
+
+describe('setClipSpeed leaves the geometry alone when only the pitch or nothing changes', () => {
+  it('a pitch change alone touches no length, even one off the frame grid', () => {
+    const base = scenario();
+    video(base, 'v1').duration = 8010;
+    sound(base, 'm1').duration = 8010;
+    const result = ok(base, speed(['m1'], 1, 'chained', { keepPitch: false, alone: true }));
+    expect(sound(result.timeline, 'm1')).toMatchObject({ keepPitch: false, duration: 8010 });
+    expect(video(result.timeline, 'v1').duration).toBe(8010);
+  });
+
+  it('the same speed asked again changes no length', () => {
+    const base = scenario();
+    video(base, 'v1').media.speed = 1.5;
+    sound(base, 'm1').speed = 1.5;
+    video(base, 'v1').duration = 8010;
+    sound(base, 'm1').duration = 8010;
+    const again = refused(base, speed(['v1'], 1.5));
+    expect(again).toBe('Nothing to change');
+    const withPitch = ok(base, speed(['v1'], 1.5, 'chained', { keepPitch: false }));
+    expect(video(withPitch.timeline, 'v1').duration).toBe(8010);
+    expect(sound(withPitch.timeline, 'm1')).toMatchObject({ duration: 8010, keepPitch: false });
+  });
+
+  it('a clip held past the end of its file is not cut back by a speed that shortens it', () => {
+    // 10 s file, in point 2 s: 8 s are left, but the clip lasts 12 s (its last frame is held).
+    const base = timeline({
+      video: [
+        videoTrack('cam', [
+          element('v1', 'custom-video', 0, 12_000, { media: { inPoint: 2000, speed: 1 } }),
+        ]),
+      ],
+    });
+    const result = okOn(base, layoutWithFile(false), speed(['v1'], 2));
+    // Chained: 12 s of video show 12 s of file; at 2x they take 6 s. The 8 s of file left at 2x
+    // would last 4 s, but a clip that gets shorter is not clamped to it.
+    expect(video(result.timeline, 'v1').duration).toBe(6000);
+    expect(result.cutShort).toBeUndefined();
+    // Growing it is stopped at the end of the file.
+    const grown = okOn(base, layoutWithFile(false), speed(['v1'], 2, { duration: 20_000 }));
+    expect(video(grown.timeline, 'v1').duration).toBe(12_000);
   });
 });
 
