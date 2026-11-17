@@ -30,6 +30,8 @@ export function packFontFamily(
 
 /** How many measured texts are kept before the cache starts over. */
 const CACHE_LIMIT = 4000;
+/** How many text styles are kept. */
+const STYLE_LIMIT = 256;
 
 export class PackTextMeasurer implements TextMeasurer {
   readonly #theme: Readonly<ComponentTheme>;
@@ -53,6 +55,8 @@ export class PackTextMeasurer implements TextMeasurer {
         fontWeight: String(run.weight) as TextStyle['fontWeight'],
         letterSpacing: run.letterSpacing,
       });
+      // Sizes and spacings may animate: the styles kept are bounded, like the measured texts.
+      if (this.#styles.size >= STYLE_LIMIT) this.#styles.clear();
       this.#styles.set(key, style);
     }
     return style;

@@ -303,6 +303,7 @@ class ImageView extends NodeView {
 }
 
 class TextView extends NodeView {
+  private shadowKey = '';
   private readonly text = new Text({ text: '', style: { fontSize: 16 } });
 
   constructor() {
@@ -343,14 +344,20 @@ class TextView extends NodeView {
     if (shadow === null) {
       if (style.dropShadow) style.dropShadow = false;
     } else {
-      style.dropShadow = {
-        color: colourNumber(shadow.colour),
-        alpha: shadow.colour.a,
-        blur: shadow.blur,
-        distance: Math.hypot(shadow.x, shadow.y),
-        angle: Math.atan2(shadow.y, shadow.x),
-      };
+      // Assigning a shadow makes the text draw again, so only a different one is assigned.
+      const key = `${shadow.x}|${shadow.y}|${shadow.blur}|${shadow.colour.r}|${shadow.colour.g}|${shadow.colour.b}|${shadow.colour.a}`;
+      if (key !== this.shadowKey) {
+        this.shadowKey = key;
+        style.dropShadow = {
+          color: colourNumber(shadow.colour),
+          alpha: shadow.colour.a,
+          blur: shadow.blur,
+          distance: Math.hypot(shadow.x, shadow.y),
+          angle: Math.atan2(shadow.y, shadow.x),
+        };
+      }
     }
+    if (shadow === null) this.shadowKey = '';
   }
 }
 
