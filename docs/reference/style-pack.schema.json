@@ -157,7 +157,7 @@
         "properties": {
           "file": {
             "type": "string",
-            "pattern": "^images/[a-z0-9-]+\\.(png|webp|jpg)$"
+            "pattern": "^images/(?!(?:con|prn|aux|nul|com[0-9]|lpt[0-9])\\.)[a-z0-9-]+\\.(png|webp|jpg)$"
           },
           "slice": {
             "type": "array",
@@ -184,7 +184,7 @@
         "properties": {
           "file": {
             "type": "string",
-            "pattern": "^fonts/[a-z0-9-]+\\.(woff2|ttf|otf)$"
+            "pattern": "^fonts/(?!(?:con|prn|aux|nul|com[0-9]|lpt[0-9])\\.)[a-z0-9-]+\\.(woff2|ttf|otf)$"
           },
           "family": {
             "type": "string",

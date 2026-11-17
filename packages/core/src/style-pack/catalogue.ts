@@ -28,6 +28,16 @@ export type ExprType =
   | 'easing'
   | 'null';
 
+/**
+ * A lookup table that has only its own keys: names written in a pack (`constructor`,
+ * `__proto__`, `toString`) must find nothing in it, never an inherited member of an object.
+ */
+export function dict<T>(entries: Readonly<Record<string, T>>): Readonly<Record<string, T>> {
+  const table: Record<string, T> = Object.create(null) as Record<string, T>;
+  for (const key of Object.keys(entries)) table[key] = entries[key]!;
+  return Object.freeze(table);
+}
+
 export interface ValueInfo {
   type: ExprType;
   /** `general`, or the only element type that may read it. */
@@ -44,7 +54,7 @@ function only(scope: StyledType, type: ExprType, need?: StyleNeed): ValueInfo {
 }
 
 /** Every value a pack can read in play, by name. */
-export const VALUES: Readonly<Record<string, ValueInfo>> = {
+export const VALUES: Readonly<Record<string, ValueInfo>> = dict<ValueInfo>({
   time: general('number'),
   beatmapTime: general('number'),
   rate: general('number'),
@@ -123,14 +133,14 @@ export const VALUES: Readonly<Record<string, ValueInfo>> = {
   strains: only('strainGraph', 'list', 'performance'),
   'strains.position': only('strainGraph', 'number', 'performance'),
   'leaderboard.rows': only('leaderboard', 'list', 'online'),
-};
+});
 
 /** The fields of the items of each list value, by `item.<field>`. */
-export const LIST_FIELDS: Readonly<Record<string, Readonly<Record<string, ExprType>>>> = {
-  'hitError.marks': { offset: 'number', result: 'number', fade: 'number' },
-  'keys.presses': { key: 'number', start: 'number', end: 'number' },
-  strains: { x: 'number', aim: 'number', speed: 'number' },
-  'leaderboard.rows': {
+export const LIST_FIELDS: Readonly<Record<string, Readonly<Record<string, ExprType>>>> = dict({
+  'hitError.marks': dict<ExprType>({ offset: 'number', result: 'number', fade: 'number' }),
+  'keys.presses': dict<ExprType>({ key: 'number', start: 'number', end: 'number' }),
+  strains: dict<ExprType>({ x: 'number', aim: 'number', speed: 'number' }),
+  'leaderboard.rows': dict<ExprType>({
     rank: 'number',
     name: 'text',
     avatar: 'image',
@@ -142,13 +152,17 @@ export const LIST_FIELDS: Readonly<Record<string, Readonly<Record<string, ExprTy
     mods: 'text',
     grade: 'text',
     live: 'boolean',
-  },
-};
+  }),
+});
 
 /** What each event carries, by field; every event is open to every element in play. */
-export const EVENTS: Readonly<
-  Record<string, { fields: Readonly<Record<string, ExprType>>; need?: StyleNeed; scenes?: true }>
-> = {
+interface EventInfo {
+  fields: Readonly<Record<string, ExprType>>;
+  need?: StyleNeed;
+  scenes?: true;
+}
+
+const EVENT_LIST: Readonly<Record<string, EventInfo>> = {
   hit: { fields: { result: 'number', offset: 'number' }, need: 'hits' },
   miss: { fields: {}, need: 'hits' },
   sliderBreak: { fields: {}, need: 'hits' },
@@ -163,8 +177,17 @@ export const EVENTS: Readonly<
   'scene.exit': { fields: {}, scenes: true },
 };
 
+export const EVENTS: Readonly<Record<string, EventInfo>> = dict(
+  Object.fromEntries(
+    Object.entries(EVENT_LIST).map(([name, info]) => [
+      name,
+      { ...info, fields: dict(info.fields) },
+    ]),
+  ),
+);
+
 /** The theme entries an expression can name. */
-export const THEME_NAMES: Readonly<Record<string, ExprType>> = {
+export const THEME_NAMES: Readonly<Record<string, ExprType>> = dict<ExprType>({
   'theme.accent': 'colour',
   'theme.text': 'colour',
   'theme.muted': 'colour',
@@ -177,13 +200,13 @@ export const THEME_NAMES: Readonly<Record<string, ExprType>> = {
   'theme.display': 'font',
   'theme.body': 'font',
   'theme.numbers': 'font',
-};
+});
 
 /** The values only scenes have (`SCENE_FIELDS` in their raw form), and the scene clock. */
-export const SCENE_VALUES: Readonly<Record<string, ExprType>> = {
+export const SCENE_VALUES: Readonly<Record<string, ExprType>> = dict<ExprType>({
   'scene.time': 'number',
   'scene.length': 'number',
-};
+});
 
 export function isSceneType(type: StyledType): boolean {
   return (SCENE_KINDS as readonly string[]).includes(type);
@@ -212,7 +235,7 @@ export interface FunctionSignature {
   variadicFrom?: number;
 }
 
-export const FUNCTIONS: Readonly<Record<string, FunctionSignature>> = {
+export const FUNCTIONS: Readonly<Record<string, FunctionSignature>> = dict<FunctionSignature>({
   min: { args: ['number', 'number'], result: 'number', variadicFrom: 1 },
   max: { args: ['number', 'number'], result: 'number', variadicFrom: 1 },
   clamp: { args: ['number', 'number', 'number'], result: 'number' },
@@ -232,7 +255,7 @@ export const FUNCTIONS: Readonly<Record<string, FunctionSignature>> = {
   since: { args: ['text'], result: 'number' },
   'cubic-bezier': { args: ['number', 'number', 'number', 'number'], result: 'easing' },
   steps: { args: ['number'], result: 'easing' },
-};
+});
 
 /**
  * The call the parser makes of a gradient's colour stop with a position

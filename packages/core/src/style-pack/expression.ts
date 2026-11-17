@@ -105,6 +105,8 @@ function tokenize(source: string): Token[] {
     if (number !== null) {
       const unitMatch = UNIT.exec(rest.slice(number[0].length));
       const unit = (unitMatch?.[0] ?? null) as Unit | null;
+      if (!Number.isFinite(Number(number[0])))
+        throw new ExpressionError('has a number that is too large');
       length = number[0].length + (unitMatch?.[0].length ?? 0);
       token = {
         type: 'num',
@@ -330,6 +332,7 @@ export function parseTemplate(template: string): TemplatePart[] {
   const parts: TemplatePart[] = [];
   let literal = '';
   let at = 0;
+  let expressions = 0;
   while (at < template.length) {
     const char = template[at]!;
     if (char === '{' && template[at + 1] === '{') {
@@ -339,8 +342,11 @@ export function parseTemplate(template: string): TemplatePart[] {
       literal += '}';
       at += 2;
     } else if (char === '{') {
-      const close = template.indexOf('}', at);
+      const close = closingBrace(template, at + 1);
       if (close === -1) throw new ExpressionError('has a { that is not closed');
+      if (++expressions > MAX_TEMPLATE_EXPRESSIONS) {
+        throw new ExpressionError(`has more than ${MAX_TEMPLATE_EXPRESSIONS} {…} parts`);
+      }
       if (literal !== '') parts.push({ literal });
       literal = '';
       parts.push({ expr: parseExpression(template.slice(at + 1, close)) });
@@ -354,4 +360,18 @@ export function parseTemplate(template: string): TemplatePart[] {
   }
   if (literal !== '') parts.push({ literal });
   return parts;
+}
+
+/** Most expressions one text template may embed. */
+const MAX_TEMPLATE_EXPRESSIONS = 16;
+
+/** The index of the `}` that ends the expression starting at `from`, skipping quoted texts; -1 when none. */
+function closingBrace(template: string, from: number): number {
+  let quoted = false;
+  for (let at = from; at < template.length; at++) {
+    const char = template[at];
+    if (char === "'") quoted = !quoted;
+    else if (char === '}' && !quoted) return at;
+  }
+  return -1;
 }

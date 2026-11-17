@@ -1,4 +1,5 @@
 import { SCENE_FIELDS } from '../scenes/scene-data.ts';
+import { dict } from './catalogue.ts';
 import type { ExprType } from './catalogue.ts';
 
 const TEXT_FIELDS: ReadonlySet<string> = new Set([
@@ -22,6 +23,8 @@ const TEXT_FIELDS: ReadonlySet<string> = new Set([
  * use), by type; text fields come ready to show, the others as plain numbers to format with
  * `fixed`, `thousands` and `pad`.
  */
-export const SCENE_FIELD_TYPES: Readonly<Record<string, ExprType>> = Object.fromEntries(
-  SCENE_FIELDS.map((field) => [field, TEXT_FIELDS.has(field) ? 'text' : 'number']),
+export const SCENE_FIELD_TYPES: Readonly<Record<string, ExprType>> = dict(
+  Object.fromEntries(
+    SCENE_FIELDS.map((field) => [field, TEXT_FIELDS.has(field) ? 'text' : 'number']),
+  ),
 );

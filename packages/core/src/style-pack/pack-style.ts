@@ -4,7 +4,7 @@
  * need (derived from the pack, never declared by its author).
  */
 
-import type { OptionSpec } from '../styles/option-schema.ts';
+import type { FontValue, OptionSpec } from '../styles/option-schema.ts';
 import { STYLE_NEEDS } from '../styles/registry.ts';
 import type { StyleDefinition, StyleNeed } from '../styles/registry.ts';
 import type { StyleParam, StylePackManifest } from './types.ts';
@@ -46,7 +46,9 @@ export function paramSpec(param: StyleParam, packFonts: readonly string[]): Opti
         purpose: param.purpose as 'fileName',
       };
     case 'font':
-      return { ...common, kind: 'font', default: param.default, packFonts };
+      return packFonts.length === 0
+        ? { ...common, kind: 'font', default: param.default as FontValue }
+        : { ...common, kind: 'packFont', default: param.default, packFonts };
     case 'image':
       return {
         ...common,

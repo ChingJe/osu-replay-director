@@ -52,8 +52,9 @@ export type FontValue = FontRole | FontId;
  * - `enum`: one of `choices`.
  * - `boolean`: a switch.
  * - `text`: plain text of at most `maxLength` characters (no tokens).
- * - `font`: a {@link FontValue}; `packFonts` lists the fonts of the style's own pack it may also
- *   take.
+ * - `font`: a {@link FontValue}.
+ * - `packFont`: a {@link FontValue}, or one of the fonts of the style's own pack (`packFonts`, by
+ *   id).
  * - `image`: one of the style pack's pictures (`choices`, by id), or, with `library`, a picture of
  *   the library by its hash (empty: none chosen yet).
  * - `template`: text with tokens (see `formatTemplate`) for `purpose`.
@@ -78,7 +79,8 @@ export type OptionSpec =
     })
   | (OptionBase & { kind: 'boolean'; default: boolean })
   | (OptionBase & { kind: 'text'; default: string; maxLength: number })
-  | (OptionBase & { kind: 'font'; default: FontValue | string; packFonts?: readonly string[] })
+  | (OptionBase & { kind: 'font'; default: FontValue })
+  | (OptionBase & { kind: 'packFont'; default: string; packFonts: readonly string[] })
   | (OptionBase & { kind: 'image'; default: string; choices: readonly string[]; library: boolean })
   | (OptionBase & { kind: 'template'; default: string; maxLength: number; purpose: TextPurpose })
   | (OptionBase & { kind: 'asset'; default: ''; types: readonly AssetType[] });
@@ -120,8 +122,14 @@ export function acceptsValue(spec: OptionSpec, value: unknown): boolean {
       return (
         typeof value === 'string' &&
         ((FONT_ROLES as readonly string[]).includes(value) ||
+          (FONT_IDS as readonly string[]).includes(value))
+      );
+    case 'packFont':
+      return (
+        typeof value === 'string' &&
+        ((FONT_ROLES as readonly string[]).includes(value) ||
           (FONT_IDS as readonly string[]).includes(value) ||
-          (spec.packFonts?.includes(value) ?? false))
+          spec.packFonts.includes(value))
       );
     case 'image':
       return (

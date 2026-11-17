@@ -7,6 +7,7 @@
 
 import { isPlainObject } from '../field-checks.ts';
 import { FONT_IDS } from '../theme/theme.ts';
+import { dict } from './catalogue.ts';
 import type { ExprType } from './catalogue.ts';
 import type { ExprScope } from './check-expression.ts';
 import { fits } from './check-expression.ts';
@@ -217,13 +218,13 @@ export function checkFont(
 }
 
 /** The enum properties: keywords that cannot be expressions. */
-export const KEYWORDS: Readonly<Record<string, readonly string[]>> = {
+export const KEYWORDS: Readonly<Record<string, readonly string[]>> = dict<readonly string[]>({
   blend: ['normal', 'add', 'multiply', 'screen'],
   fit: ['fill', 'contain', 'cover', 'none'],
   align: ['left', 'center', 'right'],
   valign: ['top', 'middle', 'baseline', 'bottom'],
   close: ['none', 'path', 'bottom'],
-};
+});
 
 export function checkKeyword(
   context: PackContext,

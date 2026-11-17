@@ -94,6 +94,9 @@ describe('the options pack parameters add', () => {
     expect(acceptsValue(spec, 'numbers')).toBe(true);
     expect(acceptsValue(spec, 'inter')).toBe(true);
     expect(acceptsValue(spec, 'other')).toBe(false);
+    expect(spec.kind).toBe('packFont');
+    const plain = paramSpec({ key: 'face', kind: 'font', label: 'Font', default: 'body' }, []);
+    expect(plain.kind).toBe('font');
   });
 
   it('accepts the pack picture ids and, with library, a library hash, in an image option', () => {

@@ -5,7 +5,7 @@
  */
 
 import { isPlainObject } from '../field-checks.ts';
-import { EVENTS } from './catalogue.ts';
+import { EVENTS, dict } from './catalogue.ts';
 import type { ExprType } from './catalogue.ts';
 import type { ExprScope } from './check-expression.ts';
 import { STYLE_PACK_LIMITS } from './limits.ts';
@@ -34,7 +34,7 @@ function sharedFields(events: ReadonlySet<string>): Readonly<Record<string, Expr
             Object.entries(shared).filter(([name, type]) => fields[name] === type),
           );
   }
-  return shared;
+  return shared === undefined ? undefined : dict(shared);
 }
 
 export function checkKeyframes(context: PackContext, keyframes: unknown): void {
@@ -50,7 +50,7 @@ export function checkKeyframes(context: PackContext, keyframes: unknown): void {
     }
     const triggers = context.keyframeTriggers.get(name);
     const scope: ExprScope = context.scope({
-      ...(triggers === undefined ? {} : { event: sharedFields(triggers.events) ?? {} }),
+      ...(triggers === undefined ? {} : { event: sharedFields(triggers.events) ?? dict({}) }),
     });
     for (const [percent, properties] of entries) {
       const at = `${path}.${percent}`;

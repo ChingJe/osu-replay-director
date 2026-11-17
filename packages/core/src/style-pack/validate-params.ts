@@ -7,6 +7,7 @@
 import { isPlainObject } from '../field-checks.ts';
 import { TEXT_PURPOSES } from '../text-template.ts';
 import { OPTION_KEY, acceptsValue } from '../styles/option-schema.ts';
+import { dict } from './catalogue.ts';
 import type { ExprType } from './catalogue.ts';
 import { STYLE_PACK_LIMITS } from './limits.ts';
 import type { PackContext } from './pack-context.ts';
@@ -15,7 +16,7 @@ import type { StyleParam } from './types.ts';
 
 const COMMON_KEYS = ['key', 'kind', 'label', 'default', 'group', 'help', 'enabledIf'];
 
-const KIND_KEYS: Readonly<Record<string, readonly string[]>> = {
+const KIND_KEYS: Readonly<Record<string, readonly string[]>> = dict<readonly string[]>({
   number: ['min', 'max', 'step', 'unit'],
   colour: [],
   enum: ['choices'],
@@ -24,10 +25,10 @@ const KIND_KEYS: Readonly<Record<string, readonly string[]>> = {
   template: ['maxLength', 'purpose'],
   font: [],
   image: ['choices', 'library'],
-};
+});
 
 /** The type `var(--key)` has for a parameter of each kind. */
-const PARAM_TYPES: Readonly<Record<string, ExprType>> = {
+const PARAM_TYPES: Readonly<Record<string, ExprType>> = dict<ExprType>({
   number: 'number',
   colour: 'colour',
   enum: 'text',
@@ -36,7 +37,7 @@ const PARAM_TYPES: Readonly<Record<string, ExprType>> = {
   template: 'text',
   font: 'font',
   image: 'image',
-};
+});
 
 function text(
   context: PackContext,
@@ -222,6 +223,7 @@ function defaultProblem(spec: ReturnType<typeof paramSpec>, value: unknown): str
     case 'colour':
       return 'must be accent, text, muted or a #rrggbb colour';
     case 'font':
+    case 'packFont':
       return 'must be a theme role, a shipped font or a font of the pack';
     case 'image':
       return spec.library

@@ -19,6 +19,7 @@ import { SCENE_KINDS } from '../scene-kinds.ts';
 import { STYLE_ID } from '../styles/registry.ts';
 import type { StyleNeed } from '../styles/registry.ts';
 import { FONT_IDS, FONT_ROLES } from '../theme/theme.ts';
+import { FONT_FILE, IMAGE_FILE } from './archive.ts';
 import { STYLE_PACK_LIMITS } from './limits.ts';
 import { PackContext } from './pack-context.ts';
 import type { StylePackError } from './pack-context.ts';
@@ -60,8 +61,6 @@ const TOP_KEYS = [
 const SEMVER = /^\d+\.\d+\.\d+$/;
 const NAME_KEY = /^[a-z][a-z0-9-]{0,31}$/;
 const VAR_NAME = /^[a-z][a-zA-Z0-9]{0,31}$/;
-const IMAGE_FILE = /^images\/[a-z0-9-]+\.(png|webp|jpg)$/;
-const FONT_FILE = /^fonts\/[a-z0-9-]+\.(woff2|ttf|otf)$/;
 /** The files a pack may hold besides its images and fonts. */
 const OTHER_FILES = ['style.json', 'LICENSE.txt', 'preview.png'];
 

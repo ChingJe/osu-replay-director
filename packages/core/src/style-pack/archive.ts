@@ -16,15 +16,19 @@ export const STYLE_PACK_JSON_NAME = 'style.json';
 /** What kind of file an entry of a style pack is, by its name; null when the name has no place. */
 export type StyleEntryKind = 'json' | 'image' | 'font' | 'license' | 'preview';
 
-const IMAGE_ENTRY = /^images\/[a-z0-9-]+\.(png|webp|jpg)$/;
-const FONT_ENTRY = /^fonts\/[a-z0-9-]+\.(woff2|ttf|otf)$/;
+/** A file name Windows reserves for devices, whatever its extension (`con.png`, `com1.ttf`). */
+const NOT_RESERVED = '(?!(?:con|prn|aux|nul|com[0-9]|lpt[0-9])\\.)';
+
+/** The path of a picture and of a font inside a pack. */
+export const IMAGE_FILE = new RegExp(`^images/${NOT_RESERVED}[a-z0-9-]+\\.(png|webp|jpg)$`);
+export const FONT_FILE = new RegExp(`^fonts/${NOT_RESERVED}[a-z0-9-]+\\.(woff2|ttf|otf)$`);
 
 export function styleEntryKind(name: string): StyleEntryKind | null {
   if (name === STYLE_PACK_JSON_NAME) return 'json';
   if (name === 'LICENSE.txt') return 'license';
   if (name === 'preview.png') return 'preview';
-  if (IMAGE_ENTRY.test(name)) return 'image';
-  if (FONT_ENTRY.test(name)) return 'font';
+  if (IMAGE_FILE.test(name)) return 'image';
+  if (FONT_FILE.test(name)) return 'font';
   return null;
 }
 

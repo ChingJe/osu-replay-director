@@ -6,7 +6,7 @@
  */
 
 import { isPlainObject } from '../field-checks.ts';
-import { EASING_NAMES, EVENTS, LIST_FIELDS, VALUES, isSceneType } from './catalogue.ts';
+import { EASING_NAMES, EVENTS, LIST_FIELDS, VALUES, dict, isSceneType } from './catalogue.ts';
 import type { ExprType } from './catalogue.ts';
 import type { ExprScope } from './check-expression.ts';
 import { STYLE_PACK_LIMITS } from './limits.ts';
@@ -49,7 +49,7 @@ const COMMON = [
   'letterSpacing',
 ];
 
-const OWN: Readonly<Record<NodeType, readonly string[]>> = {
+const OWN: Readonly<Record<NodeType, readonly string[]>> = dict({
   group: ['children', 'clip', 'radius', 'layout'],
   rect: ['radius', 'fill', 'stroke', 'shadow'],
   ellipse: ['fill', 'stroke'],
@@ -57,10 +57,10 @@ const OWN: Readonly<Record<NodeType, readonly string[]>> = {
   image: ['src', 'fit', 'tint', 'radius', 'stroke'],
   text: ['text', 'align', 'valign', 'uppercase', 'tabular', 'shadow', 'maxWidth'],
   repeat: ['each', 'count', 'max', 'item'],
-};
+}) as Readonly<Record<NodeType, readonly string[]>>;
 
 /** The properties whose value is one kind of literal or expression. */
-const SIMPLE: Readonly<Record<string, PropKind>> = {
+const SIMPLE: Readonly<Record<string, PropKind>> = dict<PropKind>({
   x: 'geometry',
   y: 'geometry',
   width: 'geometry',
@@ -78,7 +78,7 @@ const SIMPLE: Readonly<Record<string, PropKind>> = {
   maxWidth: 'number',
   pointX: 'number',
   pointY: 'number',
-};
+});
 
 const NODE_ID = /^[a-z][a-z0-9-]{0,31}$/;
 
