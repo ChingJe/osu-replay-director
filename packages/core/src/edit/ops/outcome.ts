@@ -10,4 +10,6 @@ export interface Outcome {
   history?: boolean;
   /** What a placing of media did besides adding clips. */
   notes?: PlaceNotes;
+  /** A speed change left a clip shorter than asked (a clip or the file's end is in the way). */
+  cutShort?: true;
 }

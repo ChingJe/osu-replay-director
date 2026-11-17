@@ -22,6 +22,7 @@ import { setLinkFades, setMaster, setStems } from './mix.ts';
 import type { Outcome } from './outcome.ts';
 import { closeGap, rippleDelete } from './ripple.ts';
 import { setClip } from './set-clip.ts';
+import { setClipSpeed } from './speed-clip.ts';
 import { splitAll, splitClips } from './split.ts';
 import type { EditContext, EditResult, TimelineEdit } from './timeline-edit.ts';
 import { addTrack, moveTracks, removeTrack, setGroup, setTrack } from './tracks.ts';
@@ -86,6 +87,8 @@ function run(draft: Draft, edit: Readonly<TimelineEdit>): Outcome {
       return placeMedia(draft, edit);
     case 'setClip':
       return setClip(draft, edit);
+    case 'setClipSpeed':
+      return setClipSpeed(draft, edit);
     case 'addTransition':
       return addTransition(draft, edit);
     case 'setTransition':
@@ -134,6 +137,7 @@ export function applyEdit(
       ...(outcome.select === undefined ? {} : { select: outcome.select }),
       history: outcome.history ?? true,
       ...(outcome.notes === undefined ? {} : { notes: outcome.notes }),
+      ...(outcome.cutShort === undefined ? {} : { cutShort: outcome.cutShort }),
     };
   } catch (error) {
     // A value rejected by a field check is a refusal as well.

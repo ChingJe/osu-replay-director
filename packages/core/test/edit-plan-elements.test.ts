@@ -169,6 +169,22 @@ describe('framePlanAt: media elements', () => {
     expect(ofKind(layersAt(media('video', PICTURE), 1000), 'element')[0]!.clock).toBe(500);
   });
 
+  it('plays the file at the clip speed: inPoint + (t − start) × speed', () => {
+    const fast = input(
+      timeline({
+        video: [
+          videoTrack('m', [
+            element('m1', 'media', 1000, 5000, { media: { inPoint: 500, speed: 2 } }),
+          ]),
+        ],
+      }),
+      { elements: new Map([['media', { type: 'video' as const, asset: PICTURE }]]) },
+    );
+    expect(ofKind(layersAt(fast, 1700), 'element')[0]!.clock).toBe(1900);
+    expect(ofKind(layersAt(fast, 1000), 'element')[0]!.clock).toBe(500);
+    expect(ofKind(layersAt(fast, 5000), 'element')[0]!.clock).toBe(8500);
+  });
+
   it('gives other types no clock', () => {
     for (const type of ['text', 'score', 'leaderboard'] as const) {
       expect(ofKind(layersAt(media(type, null), 1700), 'element')[0]!.clock, type).toBeNull();

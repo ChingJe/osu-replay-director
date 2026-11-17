@@ -157,6 +157,22 @@ export type TimelineEdit =
     }
   | { op: 'setClip'; clip: string; patch: ClipPatch; alone: boolean }
   /**
+   * Set the speed (file ms per video ms, 0.1 to 10) of video and sound-file clips, and of what they
+   * are linked to unless `alone`; a link's clips get one length. `chained`: the clips keep what
+   * they show of their file and their length follows; `{ duration }`: the clips are that long
+   * (video ms) and show more or less of their file. Nothing is pushed: a clip ends at the next
+   * clip of its track or at its file's end (unless it loops), and the result says so (`cutShort`).
+   * `keepPitch` (sound clips only) keeps the pitch while the speed is not 1.
+   */
+  | {
+      op: 'setClipSpeed';
+      clips: string[];
+      speed: number;
+      mode: 'chained' | { duration: number };
+      keepPitch?: boolean;
+      alone: boolean;
+    }
+  /**
    * Put a transition on a clip's start, a clip's end or the cut between two clips of a video track,
    * replacing the one there; the edges must fit (`checkEditTimeline`).
    */
@@ -240,5 +256,7 @@ export type EditResult =
       history: boolean;
       /** What a placing of media did besides adding clips (see `PlaceNotes`). */
       notes?: PlaceNotes;
+      /** A speed change that left a clip shorter than asked, as the next clip or the file's end is in the way. */
+      cutShort?: true;
     }
   | { ok: false; reason: string };

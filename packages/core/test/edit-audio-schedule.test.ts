@@ -392,6 +392,40 @@ describe('audioSchedule: songs and media', () => {
     expect(sounds[1]).toMatchObject({ asset: ASSET, loop: false });
   });
 
+  it('carries the speed and keepPitch, and maps the volume line from source time through the speed', () => {
+    const value = playTimeline(RANGES);
+    value.audio.push(
+      audioTrack('m', [
+        media('fast', 1000, 4000, {
+          inPoint: 2000,
+          speed: 2,
+          keepPitch: false,
+          volume: [
+            { id: 'p1', at: 2000, db: -60 },
+            { id: 'p2', at: 6000, db: 0 },
+          ],
+        }),
+      ]),
+    );
+    const { media: sounds } = schedule(value, { elements: ELEMENTS });
+    expect(sounds[0]).toMatchObject({ speed: 2, keepPitch: false, inPoint: 2000, duration: 4000 });
+    // Source 2000 is at video 1000 (the start), source 6000 at video 3000 (two video seconds on).
+    near(levelAt(sounds[0]!.level, 1000), 0);
+    near(levelAt(sounds[0]!.level, 3000), 1);
+    near(levelAt(sounds[0]!.level, 2000), 10 ** (-30 / 20), 1);
+  });
+
+  it('moves the in-point by the cut times the speed when a range cuts into the clip', () => {
+    const value = playTimeline(RANGES);
+    value.audio.push(audioTrack('m', [media('fast', 1000, 4000, { inPoint: 2000, speed: 2 })]));
+    const { media: sounds } = schedule(value, {
+      elements: ELEMENTS,
+      range: { start: 1500, end: 20_000, fadeMs: 0 },
+    });
+    // 500 video ms are cut off the front: 1000 file ms.
+    expect(sounds[0]).toMatchObject({ at: 0, duration: 3500, inPoint: 3000, speed: 2 });
+  });
+
   it('names the sound tracks a media clip plays: its stream, or the streams it mixes', () => {
     const value = playTimeline(RANGES);
     value.audio.push(

@@ -160,7 +160,7 @@ const AUDIO_KEYS = ['gainDb', 'volume'];
 const AUDIO_CLIP_KEYS = {
   gameplayAudio: ['stems', 'part'],
   song: ['inPoint', 'duration', 'speed'],
-  media: ['source', 'inPoint', 'duration', 'stream', 'loop'],
+  media: ['source', 'inPoint', 'duration', 'stream', 'loop', 'speed', 'keepPitch'],
 } as const;
 
 function clipFields(
