@@ -5,16 +5,28 @@
  * change is one step of the studio's history.
  */
 
-import type { OptionSpec, PlacedElement } from '@ord/core';
+import { resolveStyle } from '@ord/core';
+import type {
+  OptionSpec,
+  OptionValue,
+  OptionValues,
+  PlacedElement,
+  StyleDefinition,
+} from '@ord/core';
 import { el } from '../../dom.ts';
 import { boxOnStyleChange, drawnStylesOf } from '../../render/hud/hud-styles.ts';
+import { describeStyleWarning } from '../../render/hud/hud.ts';
+import { currentStyles } from '../../render/hud/installed-packs.ts';
+import { icon } from '../../ui/icons.ts';
+import { showToast } from '../../ui/toast.ts';
+import { importStylePack, removeStylePack } from '../style-packs.ts';
 import { elementName, setOption, setStyle } from '../../project/layout-edit.ts';
 import { commitVideoLoop } from '../../project/loop-link.ts';
 import { optionRows } from '../../ui/options-form.ts';
 import type { FileChooser } from '../../ui/options-form.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { styleThumb } from '../thumbs.ts';
-import { section } from './parts.ts';
+import { actions, button, infoRow, problem, section, withTip } from './parts.ts';
 
 /** Changes the layout with `change` as one step called `label` (nothing when it comes to the same). */
 export function editLayout(
@@ -26,6 +38,105 @@ export function editLayout(
   // A field committed twice with the same text (as it is left, and drawn over) is one step.
   if (JSON.stringify(layout) === JSON.stringify(state.layout)) return;
   state.commit({ layout }, label);
+}
+
+/** The picker's button for the style `entry`. */
+function styleButton(
+  state: StudioState,
+  element: PlacedElement,
+  entry: StyleDefinition,
+  name: string,
+): HTMLElement {
+  const button = el(
+    'button',
+    {
+      class: 'studio-style',
+      attrs: {
+        type: 'button',
+        'aria-pressed': String(entry.id === element.styleId),
+        'data-style': entry.id,
+      },
+    },
+    [styleThumb(element.type, entry.id), el('span', { text: entry.name })],
+  );
+  button.addEventListener('click', () => {
+    if (entry.id === element.styleId) return;
+    const box = boxOnStyleChange(element.styleId, entry.id);
+    editLayout(state, `Style of ${name}`, (layout) => setStyle(layout, element.id, entry.id, box));
+  });
+  return button;
+}
+
+/** The "Style" heading with the "+" that installs a style pack for this element. */
+function styleHeading(state: StudioState, element: PlacedElement, name: string): HTMLElement {
+  const add = el('button', {
+    class: 'icon-btn icon-btn--sm',
+    attrs: {
+      type: 'button',
+      'aria-label': 'Import style pack…',
+      'data-tip': 'Import style pack… (.ordstyle)',
+      'data-studio': 'import-style-pack',
+    },
+  });
+  add.append(icon('plus'));
+  add.addEventListener('click', () => {
+    void importStylePack((pack) => {
+      if (pack.manifest.type !== element.type) {
+        showToast(`${pack.manifest.name} is a style for ${pack.manifest.type} elements.`);
+        return;
+      }
+      editLayout(state, `Style of ${name}`, (layout) =>
+        setStyle(
+          layout,
+          element.id,
+          pack.manifest.id,
+          boxOnStyleChange(element.styleId, pack.manifest.id),
+        ),
+      );
+    });
+  });
+  return el('div', { class: 'studio-sec studio-sec--tools' }, [el('span', { text: 'Style' }), add]);
+}
+
+/** The options of `schema` in sections: those without a group first, then each group in turn. */
+function optionSections(
+  schema: readonly OptionSpec[],
+  ungrouped: string,
+  values: OptionValues,
+  onChange: (key: string, value: OptionValue) => void,
+  files: FileChooser,
+): HTMLElement[] {
+  const groups = new Map<string, OptionSpec[]>();
+  for (const spec of schema) {
+    const title = spec.group ?? ungrouped;
+    const list = groups.get(title) ?? [];
+    list.push(spec);
+    groups.set(title, list);
+  }
+  return [...groups].flatMap(([title, specs]) => [
+    section(title),
+    ...optionRows(specs, values, onChange, files),
+  ]);
+}
+
+/** What an installed pack says about itself, with the button that removes it. */
+function packSection(style: StyleDefinition): HTMLElement[] {
+  const pack = style.pack;
+  if (pack === undefined) return [];
+  const remove = button('Remove pack', 'remove-style-pack', () => void removeStylePack(style.id));
+  return [
+    section('Pack'),
+    infoRow('Id', style.id),
+    infoRow('Version', pack.version),
+    infoRow('Author', pack.author),
+    infoRow('Licence', pack.license),
+    ...pack.fonts.map((font) => infoRow('Font', `${font.family} (${font.license})`)),
+    withTip(
+      infoRow('Needs', style.needs.length === 0 ? 'nothing' : style.needs.join(', ')),
+      'Worked out from the values and events the pack reads: what an export must load.',
+    ),
+    actions(remove),
+  ];
 }
 
 /**
@@ -43,36 +154,30 @@ export function styleRows(
   const style = styles.find((entry) => entry.id === element.styleId);
   const parts: HTMLElement[] = [];
   if (styles.length > 0) {
-    parts.push(section('Style'));
+    const builtin = styles.filter((entry) => entry.pack === undefined);
+    const packs = styles.filter((entry) => entry.pack !== undefined);
+    parts.push(styleHeading(state, element, name));
     parts.push(
       el(
         'div',
         { class: 'studio-styles', attrs: { 'data-studio': 'styles' } },
-        styles.map((entry) => {
-          const button = el(
-            'button',
-            {
-              class: 'studio-style',
-              attrs: {
-                type: 'button',
-                'aria-pressed': String(entry.id === element.styleId),
-                'data-style': entry.id,
-              },
-            },
-            [styleThumb(element.type, entry.id), el('span', { text: entry.name })],
-          );
-          button.addEventListener('click', () => {
-            if (entry.id === element.styleId) return;
-            const box = boxOnStyleChange(element.styleId, entry.id);
-            editLayout(state, `Style of ${name}`, (layout) =>
-              setStyle(layout, element.id, entry.id, box),
-            );
-          });
-          return button;
-        }),
+        builtin.map((entry) => styleButton(state, element, entry, name)),
       ),
     );
+    if (packs.length > 0) {
+      parts.push(
+        el('div', { class: 'studio-sec studio-sec--sub', text: 'Installed packs' }),
+        el(
+          'div',
+          { class: 'studio-styles', attrs: { 'data-studio': 'pack-styles' } },
+          packs.map((entry) => styleButton(state, element, entry, name)),
+        ),
+      );
+    }
   }
+  // A style the element names that is not installed: it is drawn in the type's default.
+  const { warning } = resolveStyle(currentStyles(), element.type, element.styleId);
+  if (warning !== null) parts.push(problem(describeStyleWarning(warning)));
   const schema: readonly OptionSpec[] =
     style === undefined
       ? []
@@ -80,10 +185,10 @@ export function styleRows(
         ? style.options.filter((spec) => spec.kind !== 'asset')
         : style.options;
   if (style !== undefined && schema.length > 0) {
-    parts.push(section(`${style.name} options`));
     parts.push(
-      ...optionRows(
+      ...optionSections(
         schema,
+        `${style.name} options`,
         element.options,
         (key, value) => {
           // A video's Loop and the Loop of its linked sound are one setting.
@@ -98,6 +203,18 @@ export function styleRows(
         files,
       ),
     );
+    if (style.pack !== undefined) {
+      parts.push(
+        actions(
+          button('Reset options', 'reset-style-options', () =>
+            editLayout(state, `Reset options of ${name}`, (layout) =>
+              setStyle(layout, element.id, style.id, 'keep'),
+            ),
+          ),
+        ),
+      );
+    }
   }
+  if (style !== undefined) parts.push(...packSection(style));
   return parts;
 }

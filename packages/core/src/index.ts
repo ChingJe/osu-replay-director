@@ -213,13 +213,7 @@ export {
   registryWithPacks,
   resolveStyle,
 } from './styles/registry.ts';
-export type {
-  StyleDefinition,
-  StyleNeed,
-  StylePackInfo,
-  StyleRegistry,
-  StyleWarning,
-} from './styles/registry.ts';
+export type { StyleDefinition, StyleRegistry, StyleWarning } from './styles/registry.ts';
 export {
   STYLE_ENTRY_LIMITS,
   STYLE_PACK_FILE_EXTENSION,
@@ -228,14 +222,13 @@ export {
   styleArchiveProblem,
   styleEntryKind,
 } from './style-pack/archive.ts';
-export type { StyleEntryKind } from './style-pack/archive.ts';
+export { isEnabled } from './style-pack/evaluate.ts';
 export { STYLE_PACK_LIMITS } from './style-pack/limits.ts';
 export { packStyleDefinition } from './style-pack/pack-style.ts';
 export type { StylePackError } from './style-pack/pack-context.ts';
-export { STYLE_PACK_FORMAT_VERSION } from './style-pack/types.ts';
 export type { StylePackManifest } from './style-pack/types.ts';
 export { formatStylePackError, validateStylePack } from './style-pack/validate.ts';
-export type { StylePackResult, ValidatedStylePack } from './style-pack/validate.ts';
+export type { ValidatedStylePack } from './style-pack/validate.ts';
 export type {
   InstalledStylePack,
   StylePackChannels,

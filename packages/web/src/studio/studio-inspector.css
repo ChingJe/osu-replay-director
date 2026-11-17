@@ -249,3 +249,32 @@
     600 16px/1 'Saira Semi Condensed',
     var(--font-ui);
 }
+
+.studio-row--off {
+  opacity: 0.45;
+}
+
+.studio-sec--tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.studio-sec--sub {
+  text-transform: none;
+  opacity: 0.8;
+}
+
+.studio-pack-kv {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 16px;
+}
+
+.studio-pack-errors {
+  margin: 0;
+  padding-left: 18px;
+  font-family: var(--font-mono, monospace);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}

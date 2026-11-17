@@ -7,7 +7,7 @@
  * the user adds) is a text area. A new style needs no code here.
  */
 
-import { FONT_IDS, FONT_ROLES } from '@ord/core';
+import { FONT_IDS, FONT_ROLES, isEnabled } from '@ord/core';
 import type { AssetType, OptionSpec, OptionValue, OptionValues } from '@ord/core';
 import { el } from '../dom.ts';
 import { Select } from './select.ts';
@@ -352,6 +352,34 @@ function control(
         value: value as string,
         onChange,
       }).element;
+    case 'packFont':
+      return new Select<string>({
+        label: spec.label,
+        name,
+        small: true,
+        options: [...FONT_ROLES, ...FONT_IDS, ...spec.packFonts].map((font) => ({
+          value: font,
+          label: FONT_LABELS[font] ?? font,
+        })),
+        value: value as string,
+        onChange,
+      }).element;
+    case 'image': {
+      const text = String(value);
+      // A picture of the library chosen for a pack that takes one is shown as such.
+      const options = spec.choices.map((id) => ({ value: id, label: id }));
+      if (!spec.choices.includes(text)) {
+        options.unshift({ value: text, label: text === '' ? 'None' : 'Library picture' });
+      }
+      return new Select<string>({
+        label: spec.label,
+        name,
+        small: true,
+        options,
+        value: text,
+        onChange,
+      }).element;
+    }
     case 'asset':
       return fileControl(spec, String(value), files, onChange);
   }
@@ -367,10 +395,20 @@ export function optionRows(
   onChange: (key: string, value: OptionValue) => void,
   files: FileChooser | null = null,
 ): HTMLElement[] {
-  return schema.map((spec) =>
-    formRow(
+  return schema.map((spec) => {
+    const row = formRow(
       spec.label,
       control(spec, values[spec.key] ?? spec.default, files, (value) => onChange(spec.key, value)),
-    ),
-  );
+    );
+    if (spec.help !== undefined) {
+      const label = row.querySelector<HTMLElement>('.studio-row__label');
+      if (label !== null) label.dataset.tip = spec.help;
+    }
+    // A row the other options turn off stays in place but cannot be used.
+    if (spec.enabledIf !== undefined && !isEnabled(spec.enabledIf, values)) {
+      row.classList.add('studio-row--off');
+      row.inert = true;
+    }
+    return row;
+  });
 }

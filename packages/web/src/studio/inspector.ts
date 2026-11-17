@@ -28,6 +28,7 @@ import {
   updateElement,
 } from '../project/layout-edit.ts';
 import { formRow, numberField } from '../ui/options-form.ts';
+import { installedPacks } from '../render/hud/installed-packs.ts';
 import { editLayout, styleRows } from './panel/element-rows.ts';
 import type { FileChooser } from '../ui/options-form.ts';
 import type { StudioState } from '../project/studio-state.ts';
@@ -132,6 +133,7 @@ export class Inspector {
       valued ? Math.round(this.config.playhead() / this.config.frameMs()) : null,
       timeline ? this.config.keys().selection : null,
       assetsVersion(),
+      installedPacks(),
     ];
   }
 
