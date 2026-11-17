@@ -72,6 +72,11 @@ class TimeMap {
         // The same beatmap time, within what is left of the clip.
         const beatmap = from.in + (t - from.start) * this.rates.from;
         const kept = Math.min(to.out, Math.max(to.in, beatmap));
+        // At one rate, and with nothing held back, going through beatmap time and back would only
+        // move `t` by rounding errors (a clip's length off by the last bit); shift it instead.
+        if (kept === beatmap && this.rates.from === this.rates.to) {
+          return t + (to.start - from.start) + (from.in - to.in) / this.rates.to;
+        }
         return to.start + (kept - to.in) / this.rates.to;
       }
       shift = to.end - from.end;
@@ -142,12 +147,6 @@ export function fitTimelineToPlay(
   const before = timeline;
   const was = before.playExtent;
   const rates = { from: before.clockRate, to: rate };
-  // The same extent at the same rate: nothing to fit. Fitting anyway moved some
-  // clips' durations by the last bit for some play lengths (the length of a DT
-  // replay, say), and a project fitted again must stay as it was.
-  if (was.start === now.start && was.end === now.end && rates.from === rates.to) {
-    return copyData(timeline) as EditTimeline;
-  }
   const after = copyData(timeline) as EditTimeline;
   after.clockRate = rate;
   after.playExtent = { ...now };
@@ -247,21 +246,35 @@ function fitClip(
       clip.inPoint = range.in;
       clip.outPoint = range.out;
     } else if (clip.kind === 'element' && clip.replay !== null) {
+      const was = old as ElementClip & { replay: { inPoint: number } };
+      // A range at the same rate that did not change keeps its length (the way over beatmap ms and
+      // back is not exact).
+      const kept =
+        rates.from === rates.to &&
+        range.in === was.replay.inPoint &&
+        range.out === was.replay.inPoint + was.duration * rates.from;
       clip.replay.inPoint = range.in;
-      clip.duration = (range.out - range.in) / rates.to;
+      if (!kept) clip.duration = (range.out - range.in) / rates.to;
     }
     if (!range.fits) clip.disabled = true;
     return;
   }
+  // Both edges moved by the same amount: the length is the one it was, not `end - start`, which
+  // is off by the last bit when the edges are far from zero.
+  const lengthOf = (was: number): number =>
+    Math.abs(end - start - was) <= TIME_EPSILON ? was : end - start;
   switch (clip.kind) {
     case 'scene':
-      clip.duration = Math.min(SCENE_CLIP_LIMITS.max, Math.max(SCENE_CLIP_LIMITS.min, end - start));
+      clip.duration = Math.min(
+        SCENE_CLIP_LIMITS.max,
+        Math.max(SCENE_CLIP_LIMITS.min, lengthOf(clip.duration)),
+      );
       break;
     case 'background':
     case 'element':
     case 'song':
     case 'media':
-      clip.duration = Math.max(MIN_CLIP_MS, end - start);
+      clip.duration = Math.max(MIN_CLIP_MS, lengthOf(clip.duration));
       break;
     default:
       // A failure effect and its sound keep their length.

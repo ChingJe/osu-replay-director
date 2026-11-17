@@ -54,11 +54,22 @@ describe('fitTimelineToPlay', () => {
   });
 
   it('leaves a time line bit for bit as it was when the extent and the rate are the same', () => {
-    // A fit moved some clips' durations by the last bit for some play lengths (found with the
-    // length of a DT replay in the studio's end-to-end test); fitting again must not.
-    for (let end = 100_001.5; end < 100_041; end += 0.5) {
+    // Clips inside the play, on their own tracks, at times that do not divide evenly by the rate:
+    // mapping their edges through beatmap time and back used to move them by the last bit.
+    for (let end = 100_001.5; end < 100_141; end += 0.37) {
       const play = { start: 1234.5, end, clockRate: 1.5 };
       const value = built(play);
+      const playfield = clip(value, 'playfield-1');
+      value.video.push(
+        videoTrack('plain', [
+          element('plain', 'text-1', playfield.start + 1234.567 + end / 7, 4321.123 + end / 11),
+        ]),
+        videoTrack('reading', [
+          element('reading', 'text-1', playfield.start + 100.3 + end / 13, 3333.3 + end / 17, {
+            replay: { inPoint: 2345.67 },
+          }),
+        ]),
+      );
       expect(fitTimelineToPlay(value, facts(play))).toStrictEqual(value);
     }
   });
