@@ -93,6 +93,8 @@ export class PackElement implements HudElement {
       resolution: 1,
     };
     this.display.addChild(this.view.display);
+    // A view paused on a frame draws again once the pack's pictures and fonts are there.
+    void this.resources.ready.then(() => this.media.announce());
   }
 
   /** Lays the element out in a box of `width`×`height` reference pixels (a pack that fills). */

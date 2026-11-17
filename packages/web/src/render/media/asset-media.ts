@@ -323,6 +323,14 @@ export class AssetMedia {
   };
 
   /**
+   * Tells the subscribers that something drawn from outside the media is ready (a style pack's
+   * pictures and fonts, which load once for the window), so that a view paused on a frame draws it again.
+   */
+  announce(): void {
+    this.changed();
+  }
+
+  /**
    * The picture `key` (a file's SHA-256, or a profile picture's `avatarPictureKey`), loaded on
    * first use; `release` it when done.
    */
