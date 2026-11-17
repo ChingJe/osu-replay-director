@@ -6,7 +6,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { BUILTIN_STYLES, defaultOptions, resolveLayout } from '@ord/core';
 import type { InstalledStylePack, VideoLayout } from '@ord/core';
-import { exampleManifest } from '../../../test-support/style-packs.ts';
 import { setStyle, elementOf } from '../src/project/layout-edit.ts';
 import { installedPacksUsedBy } from '../src/layout-presets/layout-preset-look.ts';
 import { boxOnStyleChange, drawnStylesOf, resolveHudStyle } from '../src/render/hud/hud-styles.ts';
@@ -19,10 +18,26 @@ import { defaultLayout } from '@ord/core';
 
 const HASH = 'e'.repeat(64);
 
+/** A combo pack (the size and place of the format's example counter, one option). */
 function pack(version = '1.0.0'): InstalledStylePack {
   return {
     sha256: HASH,
-    manifest: exampleManifest('combo-pop', version) as unknown as InstalledStylePack['manifest'],
+    manifest: {
+      format: 'osu-replay-director/style',
+      formatVersion: 1,
+      id: 'example:combo.pop',
+      type: 'combo',
+      name: 'Pop counter',
+      version,
+      author: 'example',
+      license: 'CC0-1.0',
+      box: { width: 260, height: 100, resize: 'scale' },
+      place: { x: 24, y: 960 },
+      params: [
+        { key: 'size', kind: 'number', label: 'Text size', default: 64, min: 32, max: 90, step: 1 },
+      ],
+      root: [{ type: 'text', text: '{combo}', x: 0, y: 88, size: 'var(--size)' }],
+    },
     needs: ['hits'],
   };
 }
