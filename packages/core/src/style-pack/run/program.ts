@@ -1,0 +1,363 @@
+/**
+ * Compiles a validated style pack into a {@link PackProgram}: every expression of its nodes,
+ * variables and keyframes turned into a closure once, so that drawing a frame only calls them
+ * (see `frame.ts`). The program also lists the values of the play the pack reads, so that the
+ * renderer works out only those.
+ */
+
+import { FONT_IDS } from '../../theme/theme.ts';
+import { VALUES } from '../catalogue.ts';
+import { parseExpression, parseTemplate } from '../expression.ts';
+import type { Expr } from '../expression.ts';
+import type { StyleNode, StylePackManifest } from '../types.ts';
+import { compileEasing, compileExpression } from './compile.ts';
+import type { Easing } from './easing.ts';
+import type { EvalScope, Evaluator } from './scope.ts';
+
+/** A compiled property: the value it has in a scope. Compound ones give arrays or objects. */
+export type Raw = unknown;
+export type PropEvaluator = (scope: EvalScope) => Raw;
+
+/** A whole geometry value written as a share of the parent's box (`"50%"`). */
+export interface Share {
+  readonly share: number;
+}
+
+/** A letter spacing written in ems. */
+export interface Em {
+  readonly em: number;
+}
+
+export interface CompiledAnimation {
+  readonly keyframes: string;
+  /** The event that starts it; null with `condition`. */
+  readonly on: string | null;
+  readonly condition: Evaluator | null;
+  readonly duration: Evaluator;
+  readonly delay: Evaluator | null;
+  readonly easing: (scope: EvalScope) => Easing;
+  /** `Infinity` for `"infinite"`. */
+  readonly iterations: number;
+}
+
+export interface CompiledNode {
+  readonly type: StyleNode['type'];
+  readonly id: string | null;
+  /** The node's properties that are written, by name. */
+  readonly props: ReadonlyMap<string, PropEvaluator>;
+  readonly children: readonly CompiledNode[];
+  readonly animations: readonly CompiledAnimation[];
+  /** `text`: literal parts and expressions. */
+  readonly template: readonly (string | Evaluator)[] | null;
+  /** `group`: the layout of the children. */
+  readonly layout: { readonly direction: 'row' | 'column'; readonly gap: number } | null;
+  /** `repeat`. */
+  readonly repeat: {
+    readonly each: string | null;
+    readonly count: Evaluator | null;
+    readonly max: number;
+    readonly item: CompiledNode;
+  } | null;
+  /** `polygon`. */
+  readonly points: {
+    readonly fixed: readonly (readonly [Evaluator, Evaluator])[] | null;
+    readonly each: string | null;
+    readonly pointX: Evaluator | null;
+    readonly pointY: Evaluator | null;
+  } | null;
+}
+
+/** The stops of one animated property across a keyframe set, by offset 0–1. */
+export interface PropertyStops {
+  readonly property: string;
+  readonly stops: readonly { readonly offset: number; readonly evaluate: PropEvaluator }[];
+}
+
+export interface PackProgram {
+  readonly manifest: StylePackManifest;
+  readonly root: readonly CompiledNode[];
+  readonly vars: ReadonlyMap<string, Evaluator>;
+  readonly keyframes: ReadonlyMap<string, readonly PropertyStops[]>;
+  /** Every value of the play the pack reads, by name. */
+  readonly values: readonly string[];
+}
+
+const PERCENT = /^-?\d+(?:\.\d+)?%$/;
+
+type Kind = 'number' | 'geometry' | 'colour' | 'boolean' | 'font' | 'image' | 'spacing';
+
+/** The kind of each property whose value is a single literal or expression. */
+const KIND: Readonly<Record<string, Kind>> = Object.freeze(
+  Object.assign(Object.create(null) as Record<string, Kind>, {
+    x: 'geometry',
+    y: 'geometry',
+    width: 'geometry',
+    height: 'geometry',
+    opacity: 'number',
+    rotate: 'number',
+    size: 'number',
+    weight: 'number',
+    maxWidth: 'number',
+    letterSpacing: 'spacing',
+    visible: 'boolean',
+    clip: 'boolean',
+    uppercase: 'boolean',
+    tabular: 'boolean',
+    colour: 'colour',
+    tint: 'colour',
+    fill: 'colour',
+    font: 'font',
+    src: 'image',
+  }),
+);
+
+/** The properties whose value is written as a plain keyword. */
+const KEYWORDS = ['blend', 'fit', 'align', 'valign'];
+
+/** The properties that animate (their kind, for the keyframes). */
+const COMPOUND: Readonly<Record<string, readonly string[]>> = Object.freeze(
+  Object.assign(Object.create(null) as Record<string, readonly string[]>, {
+    stroke: ['width', 'colour'],
+    shadow: ['x', 'y', 'blur', 'colour'],
+  }),
+);
+
+class Builder {
+  readonly values = new Set<string>();
+  readonly #fontIds: ReadonlySet<string>;
+  readonly #assetIds: ReadonlySet<string>;
+
+  constructor(manifest: StylePackManifest) {
+    this.#fontIds = new Set(Object.keys(manifest.fonts ?? {}));
+    this.#assetIds = new Set(Object.keys(manifest.assets ?? {}));
+  }
+
+  #collect(expr: Expr): void {
+    switch (expr.kind) {
+      case 'name':
+        if (VALUES[expr.name] !== undefined) this.values.add(expr.name);
+        return;
+      case 'unary':
+        this.#collect(expr.arg);
+        return;
+      case 'binary':
+        this.#collect(expr.left);
+        this.#collect(expr.right);
+        return;
+      case 'cond':
+        this.#collect(expr.test);
+        this.#collect(expr.then);
+        this.#collect(expr.otherwise);
+        return;
+      case 'call':
+        for (const arg of expr.args) this.#collect(arg);
+        return;
+      default:
+        return;
+    }
+  }
+
+  expression(source: string): Evaluator {
+    const expr = parseExpression(source);
+    this.#collect(expr);
+    return compileExpression(expr);
+  }
+
+  /** Compiles a property written as a literal or an expression, of kind `kind`. */
+  raw(source: unknown, kind: Kind): PropEvaluator {
+    if (Array.isArray(source)) {
+      const entries = source.map((entry) => this.raw(entry, kind));
+      return (scope) => entries.map((entry) => entry(scope));
+    }
+    if (typeof source === 'number' || typeof source === 'boolean') return () => source;
+    if (typeof source !== 'string') return () => null;
+    if (kind === 'geometry' && PERCENT.test(source)) {
+      const share: Share = { share: Number.parseFloat(source) / 100 };
+      return () => share;
+    }
+    if (kind === 'font' && (FONT_IDS as readonly string[]).includes(source)) return () => source;
+    if (kind === 'font' && this.#fontIds.has(source)) return () => source;
+    if (kind === 'image' && this.#assetIds.has(source)) {
+      const ref = { kind: 'image', source: 'pack', id: source } as const;
+      return () => ref;
+    }
+    if (kind === 'spacing') {
+      const expr = parseExpression(source);
+      if (expr.kind === 'num' && expr.unit === 'em') {
+        const em: Em = { em: expr.value };
+        return () => em;
+      }
+    }
+    return this.expression(source);
+  }
+
+  /** A compound property (`stroke`, `shadow`): its fields compiled by name. */
+  compound(source: unknown, name: string): PropEvaluator {
+    const fields = COMPOUND[name]!;
+    const object = (source ?? {}) as Record<string, unknown>;
+    const compiled = fields
+      .filter((field) => Object.hasOwn(object, field))
+      .map(
+        (field) =>
+          [field, this.raw(object[field], field === 'colour' ? 'colour' : 'number')] as const,
+      );
+    return (scope) => {
+      const result: Record<string, Raw> = {};
+      for (const [field, evaluate] of compiled) result[field] = evaluate(scope);
+      return result;
+    };
+  }
+
+  /** A property of any kind, by its name. */
+  property(name: string, source: unknown): PropEvaluator {
+    if (name === 'origin') return this.raw(source, 'geometry');
+    if (name === 'scale' || name === 'radius') return this.raw(source, 'number');
+    if (name === 'stroke' || name === 'shadow') return this.compound(source, name);
+    if (KEYWORDS.includes(name)) return () => source;
+    return this.raw(source, KIND[name] ?? 'number');
+  }
+
+  node(source: StyleNode): CompiledNode {
+    const props = new Map<string, PropEvaluator>();
+    const skip = new Set([
+      'type',
+      'id',
+      'children',
+      'animations',
+      'text',
+      'layout',
+      'each',
+      'count',
+      'max',
+      'item',
+      'points',
+      'pointX',
+      'pointY',
+      'close',
+    ]);
+    for (const [name, value] of Object.entries(source)) {
+      if (!skip.has(name)) props.set(name, this.property(name, value));
+    }
+    if (source.type === 'polygon') {
+      props.set('close', () => (source.close === undefined ? 'path' : source.close));
+    }
+    const children = Array.isArray(source.children)
+      ? (source.children as StyleNode[]).map((child) => this.node(child))
+      : [];
+    const layout = source.layout as { direction: 'row' | 'column'; gap?: number } | undefined;
+    return {
+      type: source.type,
+      id: typeof source.id === 'string' ? source.id : null,
+      props,
+      children,
+      animations: this.#animations(source.animations),
+      template: source.type === 'text' ? this.#template(String(source.text)) : null,
+      layout: layout === undefined ? null : { direction: layout.direction, gap: layout.gap ?? 0 },
+      repeat: source.type === 'repeat' ? this.#repeat(source) : null,
+      points: source.type === 'polygon' ? this.#points(source) : null,
+    };
+  }
+
+  #template(source: string): (string | Evaluator)[] {
+    return parseTemplate(source).map((part) => {
+      if ('literal' in part) return part.literal;
+      this.#collect(part.expr);
+      return compileExpression(part.expr);
+    });
+  }
+
+  #repeat(source: StyleNode): NonNullable<CompiledNode['repeat']> {
+    const each = typeof source.each === 'string' ? source.each : null;
+    if (each !== null && VALUES[each] !== undefined) this.values.add(each);
+    return {
+      each,
+      count:
+        typeof source.count === 'string' || typeof source.count === 'number'
+          ? this.#evaluator(source.count)
+          : null,
+      max: source.max as number,
+      item: this.node(source.item as StyleNode),
+    };
+  }
+
+  #evaluator(source: string | number): Evaluator {
+    if (typeof source === 'number') return () => source;
+    return this.expression(source);
+  }
+
+  #points(source: StyleNode): NonNullable<CompiledNode['points']> {
+    const each = typeof source.each === 'string' ? source.each : null;
+    if (each !== null && VALUES[each] !== undefined) this.values.add(each);
+    if (each !== null) {
+      return {
+        fixed: null,
+        each,
+        pointX: this.#evaluator(source.pointX as string | number),
+        pointY: this.#evaluator(source.pointY as string | number),
+      };
+    }
+    const points = (source.points as [string | number, string | number][]).map(
+      ([x, y]) => [this.#evaluator(x), this.#evaluator(y)] as const,
+    );
+    return { fixed: points, each: null, pointX: null, pointY: null };
+  }
+
+  #animations(source: unknown): CompiledAnimation[] {
+    if (!Array.isArray(source)) return [];
+    return source.map((entry: Record<string, unknown>) => {
+      const easing = typeof entry.easing === 'string' ? entry.easing : 'ease';
+      const easingExpr = parseExpression(easing);
+      return {
+        keyframes: entry.keyframes as string,
+        on: typeof entry.on === 'string' ? entry.on : null,
+        condition: typeof entry.while === 'string' ? this.expression(entry.while) : null,
+        duration: this.#evaluator(entry.duration as string | number),
+        delay: entry.delay === undefined ? null : this.#evaluator(entry.delay as string | number),
+        easing: compileEasing(easingExpr),
+        iterations:
+          entry.iterations === 'infinite'
+            ? Number.POSITIVE_INFINITY
+            : Number(entry.iterations ?? 1),
+      };
+    });
+  }
+
+  keyframes(source: StylePackManifest['keyframes']): Map<string, PropertyStops[]> {
+    const result = new Map<string, PropertyStops[]>();
+    for (const [name, frames] of Object.entries(source ?? {})) {
+      const byProperty = new Map<string, { offset: number; evaluate: PropEvaluator }[]>();
+      for (const [percent, properties] of Object.entries(frames)) {
+        const offset = Number.parseFloat(percent) / 100;
+        for (const [property, value] of Object.entries(properties)) {
+          const stops = byProperty.get(property) ?? [];
+          stops.push({ offset, evaluate: this.property(property, value) });
+          byProperty.set(property, stops);
+        }
+      }
+      result.set(
+        name,
+        [...byProperty].map(([property, stops]) => ({
+          property,
+          stops: stops.sort((a, b) => a.offset - b.offset),
+        })),
+      );
+    }
+    return result;
+  }
+}
+
+/** Compiles a validated pack. */
+export function compilePack(manifest: StylePackManifest): PackProgram {
+  const builder = new Builder(manifest);
+  const vars = new Map<string, Evaluator>();
+  for (const [name, source] of Object.entries(manifest.vars ?? {})) {
+    vars.set(name, builder.expression(source));
+  }
+  return {
+    manifest,
+    root: manifest.root.map((node) => builder.node(node)),
+    vars,
+    keyframes: builder.keyframes(manifest.keyframes),
+    values: [...builder.values].sort(),
+  };
+}

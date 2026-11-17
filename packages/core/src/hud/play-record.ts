@@ -63,6 +63,14 @@ export interface PlayRecord {
   readonly scores: readonly ValueEntry[];
   /** The combo after each judgement that changed it, in time order. */
   readonly combos: readonly ValueEntry[];
+  /**
+   * The health whenever it differed from the last sample, taken after each replay frame (the
+   * engine drains and rewards health as it processes them), in time order. Style packs smooth
+   * the health with it (`transition(hp, …)`).
+   */
+  readonly health: readonly ValueEntry[];
+  /** The health before the first frame. */
+  readonly initialHealth: number;
   /** Beatmap ms per real ms (DT, HT and their speed setting). */
   readonly clockRate: number;
   /** The client whose rules judged the play. */
@@ -83,7 +91,14 @@ export interface RecordedPlay {
  * and records what the HUD shows.
  */
 export function recordPlay(game: Game, frames: Iterable<GameFrame>): RecordedPlay {
-  const events = playFrames(game, frames);
+  const initialHealth = game.health;
+  const health: ValueEntry[] = [];
+  let lastHealth = initialHealth;
+  const events = playFrames(game, frames, undefined, () => {
+    if (game.health === lastHealth) return;
+    lastHealth = game.health;
+    health.push({ time: game.time, value: lastHealth });
+  });
 
   const hits: HitRecord[] = [];
   const changes: { time: number; result: BaseResult }[] = [];
@@ -113,6 +128,8 @@ export function recordPlay(game: Game, frames: Iterable<GameFrame>): RecordedPla
       counts: cumulativeCounts(changes),
       scores,
       combos,
+      health,
+      initialHealth,
       clockRate: game.clockRate,
       client: game.rules.client,
       endTime,

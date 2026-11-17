@@ -50,19 +50,24 @@ export function beatmapEndTime(
 /**
  * Feeds `frames` to `game` in order, says that no frame follows, then
  * advances to `endTime` (default: the time by which everything has been
- * judged). Returns all events in order.
+ * judged). Returns all events in order. `afterStep`, when given, is called after every frame
+ * has been applied and after the final steps, for a caller that samples the game as it goes.
  */
 export function playFrames(
   game: Game,
   frames: Iterable<GameFrame>,
   endTime: number = beatmapEndTime(game.beatmap, game.rules),
+  afterStep?: () => void,
 ): GameEvent[] {
   const events: GameEvent[] = [];
   for (const frame of frames) {
     for (const event of game.applyFrame(frame)) events.push(event);
+    afterStep?.();
   }
   for (const event of game.endInput()) events.push(event);
+  afterStep?.();
   for (const event of game.advance(endTime)) events.push(event);
+  afterStep?.();
   return events;
 }
 

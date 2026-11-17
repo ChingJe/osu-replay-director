@@ -223,6 +223,28 @@ export {
   styleEntryKind,
 } from './style-pack/archive.ts';
 export { isEnabled } from './style-pack/evaluate.ts';
+export { buildPackPlayData, PackPlayData } from './style-pack/run/play-data.ts';
+export { FrameScope } from './style-pack/run/frame-scope.ts';
+export { evaluateFrame } from './style-pack/run/frame.ts';
+export type { TextMeasurer, TextMetrics, TextRun } from './style-pack/run/frame.ts';
+export { textCorner } from './style-pack/run/frame-types.ts';
+export type {
+  FrameNode,
+  FrameShadow,
+  FrameStroke,
+  GroupFrame,
+  ImageFrame,
+  Paint,
+  PolygonFrame,
+  Radii,
+  RectFrame,
+  EllipseFrame,
+  TextFrame,
+} from './style-pack/run/frame-types.ts';
+export { compilePack } from './style-pack/run/program.ts';
+export type { PackProgram } from './style-pack/run/program.ts';
+export { colourOfHex } from './style-pack/run/values.ts';
+export type { Colour, Gradient, ImageRef, Item, Value } from './style-pack/run/values.ts';
 export { STYLE_PACK_LIMITS } from './style-pack/limits.ts';
 export { packStyleDefinition } from './style-pack/pack-style.ts';
 export type { StylePackError } from './style-pack/pack-context.ts';

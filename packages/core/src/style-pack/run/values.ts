@@ -1,0 +1,107 @@
+/**
+ * The values a style pack's expressions work with while a frame is evaluated: numbers, booleans,
+ * texts, colours, gradients, pictures and lists, and `null` for data that is not there. Every
+ * value is plain data; evaluating never keeps anything between frames.
+ */
+
+/** A colour: red, green and blue 0–255, alpha 0–1. */
+export interface Colour {
+  readonly kind: 'colour';
+  readonly r: number;
+  readonly g: number;
+  readonly b: number;
+  readonly a: number;
+}
+
+export interface GradientStop {
+  readonly colour: Colour;
+  /** 0–1 along the gradient line; null where it follows from the stops around it. */
+  readonly at: number | null;
+}
+
+/** A linear gradient; the angle is in degrees as in CSS (0 points up, 90 points right). */
+export interface Gradient {
+  readonly kind: 'gradient';
+  readonly angle: number;
+  readonly stops: readonly GradientStop[];
+}
+
+/**
+ * A picture a pack can show: one of its own images (`pack`), a picture of the library by its
+ * hash (`library`), or a player's profile picture by the hash of the picture (`avatar`).
+ */
+export interface ImageRef {
+  readonly kind: 'image';
+  readonly source: 'pack' | 'library' | 'avatar';
+  readonly id: string;
+}
+
+/** One entry of a list value (`hitError.marks`): its fields by name. */
+export type Item = Readonly<Record<string, Value>>;
+
+export type Value =
+  number | boolean | string | Colour | Gradient | ImageRef | readonly Item[] | null;
+
+export function isColour(value: unknown): value is Colour {
+  return typeof value === 'object' && value !== null && (value as Colour).kind === 'colour';
+}
+
+export function isGradient(value: unknown): value is Gradient {
+  return typeof value === 'object' && value !== null && (value as Gradient).kind === 'gradient';
+}
+
+export function isImage(value: unknown): value is ImageRef {
+  return typeof value === 'object' && value !== null && (value as ImageRef).kind === 'image';
+}
+
+const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
+
+/** The colour of `#rgb`, `#rrggbb` or `#rrggbbaa`; null for anything else. */
+export function colourOfHex(hex: string): Colour | null {
+  if (!HEX.test(hex)) return null;
+  let digits = hex.slice(1);
+  if (digits.length === 3) digits = [...digits].map((digit) => digit + digit).join('');
+  const channel = (at: number): number => Number.parseInt(digits.slice(at, at + 2), 16);
+  return {
+    kind: 'colour',
+    r: channel(0),
+    g: channel(2),
+    b: channel(4),
+    a: digits.length === 8 ? channel(6) / 255 : 1,
+  };
+}
+
+/** `colour` with its alpha multiplied by `factor` (kept between 0 and 1). */
+export function withAlpha(colour: Colour, factor: number): Colour {
+  return { ...colour, a: Math.min(1, Math.max(0, colour.a * factor)) };
+}
+
+/** The colour `t` of the way from `a` to `b`, channel by channel (alpha too). */
+export function mixColours(a: Colour, b: Colour, t: number): Colour {
+  const k = Math.min(1, Math.max(0, t));
+  return {
+    kind: 'colour',
+    r: a.r + (b.r - a.r) * k,
+    g: a.g + (b.g - a.g) * k,
+    b: a.b + (b.b - a.b) * k,
+    a: a.a + (b.a - a.a) * k,
+  };
+}
+
+function byte(value: number): number {
+  return Math.min(255, Math.max(0, Math.round(value)));
+}
+
+/** The colour as `0xrrggbb` (alpha dropped). */
+export function colourNumber(colour: Colour): number {
+  return (byte(colour.r) << 16) | (byte(colour.g) << 8) | byte(colour.b);
+}
+
+/** Whether two values are equal: colours by channel, everything else as JavaScript's `===`. */
+export function sameValue(a: Value, b: Value): boolean {
+  if (isColour(a) && isColour(b)) {
+    return a.r === b.r && a.g === b.g && a.b === b.b && a.a === b.a;
+  }
+  if (isImage(a) && isImage(b)) return a.source === b.source && a.id === b.id;
+  return a === b;
+}

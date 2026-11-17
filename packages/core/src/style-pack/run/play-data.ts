@@ -1,0 +1,197 @@
+/**
+ * What a style pack can know of the play's past: when each event happened, and how the numbers
+ * it smooths with `transition()` changed. The whole play is run once in advance, so a frame
+ * looks its past up by time (`lastEvent`, `transitioned`): the answer depends on the time alone,
+ * however the playback got there, and an export draws what the preview shows.
+ *
+ * Times are beatmap ms; durations the pack writes (animations, `transition`, `since`) are real
+ * ms, which is the beatmap's divided by the clock rate (DT plays 1.5 beatmap ms per real ms).
+ */
+
+import type { GameEvent } from '../../game/types.ts';
+import type { KeyRecord } from '../../hud/key-record.ts';
+import type { PlayRecord } from '../../hud/play-record.ts';
+import type { ValueEntry } from '../../hud/value-record.ts';
+import type { Easing } from './easing.ts';
+import type { Item } from './values.ts';
+
+/** One time an event happened. */
+export interface PackEvent {
+  /** Beatmap ms. */
+  readonly time: number;
+  /** What the event carries (`event.lost` of a combo break). */
+  readonly data: Item;
+}
+
+/** A number over time: it is `initial` until the first entry, then each entry's value in turn. */
+export interface ValueTrack {
+  readonly initial: number;
+  readonly times: readonly number[];
+  readonly values: readonly number[];
+}
+
+const NO_DATA: Item = Object.freeze({});
+
+/** How many entries of `times` are at or before `time`. */
+function countUpTo(times: readonly number[], time: number): number {
+  let low = 0;
+  let high = times.length;
+  while (low < high) {
+    const middle = (low + high) >>> 1;
+    if (times[middle]! <= time) low = middle + 1;
+    else high = middle;
+  }
+  return low;
+}
+
+/**
+ * How far behind its track the number is at `time` when `transition()` smooths it: every change
+ * of the track is spread over `windowMs` (beatmap ms) with `easing`, so the lag is the part of
+ * each recent change that has not happened yet. A step glides to its new value (the lag runs
+ * from the whole step to 0), a steady drift passes through nearly as it is, and the lag is 0
+ * once `windowMs` has passed since the last change.
+ */
+export function transitionLag(
+  track: ValueTrack,
+  time: number,
+  windowMs: number,
+  easing: Easing,
+): number {
+  if (!(windowMs > 0)) return 0;
+  let lag = 0;
+  for (let i = countUpTo(track.times, time) - 1; i >= 0 && time - track.times[i]! < windowMs; i--) {
+    const before = i === 0 ? track.initial : track.values[i - 1]!;
+    lag += (track.values[i]! - before) * (1 - easing((time - track.times[i]!) / windowMs));
+  }
+  return lag;
+}
+
+export class PackPlayData {
+  /** Beatmap ms per real ms. */
+  readonly clockRate: number;
+  readonly #events: ReadonlyMap<string, readonly PackEvent[]>;
+  readonly #tracks: ReadonlyMap<string, ValueTrack>;
+  /** When the play failed (beatmap ms); null when it did not. */
+  readonly failTime: number | null;
+
+  constructor(
+    clockRate: number,
+    events: ReadonlyMap<string, readonly PackEvent[]>,
+    tracks: ReadonlyMap<string, ValueTrack>,
+    failTime: number | null,
+  ) {
+    this.clockRate = clockRate > 0 ? clockRate : 1;
+    this.#events = events;
+    this.#tracks = tracks;
+    this.failTime = failTime;
+  }
+
+  /** The latest happening of event `name` at or before `time`; null when there is none. */
+  lastEvent(name: string, time: number): PackEvent | null {
+    const list = this.#events.get(name);
+    if (list === undefined || list.length === 0) return null;
+    let low = 0;
+    let high = list.length;
+    while (low < high) {
+      const middle = (low + high) >>> 1;
+      if (list[middle]!.time <= time) low = middle + 1;
+      else high = middle;
+    }
+    return low === 0 ? null : list[low - 1]!;
+  }
+
+  /** Real ms since event `name` last happened; null when it has not. */
+  since(name: string, time: number): number | null {
+    const event = this.lastEvent(name, time);
+    return event === null ? null : (time - event.time) / this.clockRate;
+  }
+
+  /**
+   * How far behind its value `name` is at `time` when smoothed over `durationMs` real ms (see
+   * `transitionLag`); 0 for a number without a history.
+   */
+  lag(name: string, time: number, durationMs: number, easing: Easing): number {
+    const track = this.#tracks.get(name);
+    return track === undefined
+      ? 0
+      : transitionLag(track, time, durationMs * this.clockRate, easing);
+  }
+}
+
+/** The play's tracks and events as they are named in the format (see the value catalogue). */
+export interface PackPlayInput {
+  readonly record: PlayRecord;
+  readonly keys: KeyRecord;
+  /** Every event of the play, in the order the engine reported them. */
+  readonly events: readonly GameEvent[];
+}
+
+function trackOf(entries: readonly ValueEntry[], initial: number): ValueTrack {
+  return {
+    initial,
+    times: entries.map((entry) => entry.time),
+    values: entries.map((entry) => entry.value),
+  };
+}
+
+function byTime(a: PackEvent, b: PackEvent): number {
+  return a.time - b.time;
+}
+
+/** Builds what a pack can know of the play: its events and the tracks of its numbers. */
+export function buildPackPlayData(input: PackPlayInput): PackPlayData {
+  const { record, keys, events: gameEvents } = input;
+  const events = new Map<string, PackEvent[]>();
+  const add = (name: string, time: number, data: Item = NO_DATA): void => {
+    const list = events.get(name) ?? [];
+    list.push({ time, data });
+    events.set(name, list);
+  };
+  for (const hit of record.hits) add('hit', hit.time, { result: hit.result, offset: hit.offset });
+  let misses = 0;
+  for (const entry of record.counts) {
+    if (entry.counts.countMiss <= misses) continue;
+    misses = entry.counts.countMiss;
+    add('miss', entry.time);
+    add('hit', entry.time, { result: 0, offset: null });
+  }
+  let combo = 0;
+  for (const entry of record.combos) {
+    if (entry.value > combo) add('combo.increase', entry.time, { value: entry.value });
+    else if (entry.value < combo) add('combo.break', entry.time, { lost: combo });
+    combo = entry.value;
+  }
+  keys.presses.forEach((presses, index) => {
+    for (const press of presses) {
+      add('key.down', press.down, { key: index + 1 });
+      if (Number.isFinite(press.up)) add('key.up', press.up, { key: index + 1 });
+    }
+  });
+  const failure = gameEvents.find(
+    (event) => event.type === 'failed' || event.type === 'markedFailed',
+  );
+  if (failure !== undefined) add('fail', failure.time);
+  for (const list of events.values()) list.sort(byTime);
+
+  const tracks = new Map<string, ValueTrack>([
+    ['hp', trackOf(record.health, record.initialHealth)],
+    ['combo', trackOf(record.combos, 0)],
+    ['score', trackOf(record.scores, 0)],
+  ]);
+  const counts: readonly [string, (counts: PlayRecord['counts'][number]['counts']) => number][] = [
+    ['count.great', (c) => c.count300],
+    ['count.ok', (c) => c.count100],
+    ['count.meh', (c) => c.count50],
+    ['count.miss', (c) => c.countMiss],
+  ];
+  for (const [name, pick] of counts) {
+    tracks.set(
+      name,
+      trackOf(
+        record.counts.map((entry) => ({ time: entry.time, value: pick(entry.counts) })),
+        0,
+      ),
+    );
+  }
+  return new PackPlayData(record.clockRate, events, tracks, failure?.time ?? null);
+}
