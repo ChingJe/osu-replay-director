@@ -1,0 +1,351 @@
+/**
+ * The application's own styles that are style packs: each is a sound pack, the registry lists its
+ * options and needs as the style has always had them (so saved projects keep working), and the
+ * frame each draws follows the play's values, the client and the theme.
+ */
+import { describe, expect, it } from 'vitest';
+import { BUILTIN_PACKS } from '../src/style-pack/builtin/index.ts';
+import type { GroupFrame, RectFrame, TextFrame } from '../src/style-pack/run/frame-types.ts';
+import { colourOfHex } from '../src/style-pack/run/values.ts';
+import type { Value } from '../src/style-pack/run/values.ts';
+import { BUILTIN_STYLES } from '../src/styles/builtin-styles.ts';
+import { CLASSIC_THEME, DIRECTOR_THEME } from '../src/theme/theme.ts';
+import type { ComponentTheme } from '../src/theme/theme.ts';
+import { validateStylePack } from '../src/style-pack/validate.ts';
+import { frameOf } from './style-pack-run-fixtures.ts';
+
+const pack = (id: string) => BUILTIN_PACKS.find((entry) => entry.manifest.id === id)!;
+
+/** The theme's names as the renderer gives them to a pack. */
+function themeValues(theme: Readonly<ComponentTheme>): Record<string, Value> {
+  const colour = (hex: string, alpha = 1): Value => ({ ...colourOfHex(hex)!, a: alpha });
+  const { colours } = theme;
+  return {
+    'theme.accent': colour(theme.accent),
+    'theme.text': colour(colours.text),
+    'theme.muted': colour(colours.muted),
+    'theme.surface': colour(colours.surface, colours.surfaceAlpha),
+    'theme.border': colour(colours.border, colours.borderAlpha),
+    'theme.judgement.great': colour(colours.judgement.great),
+    'theme.judgement.ok': colour(colours.judgement.ok),
+    'theme.judgement.meh': colour(colours.judgement.meh),
+    'theme.judgement.miss': colour(colours.judgement.miss),
+    'theme.plate': theme.plate,
+    'theme.shadow': theme.text.shadow,
+    'theme.letterSpacing': theme.text.letterSpacing,
+    'theme.uppercase': theme.text.uppercaseLabels,
+    'theme.body': 'body',
+    'theme.numbers': 'numbers',
+    'theme.display': 'display',
+  };
+}
+
+const CLASSIC = themeValues(CLASSIC_THEME);
+const DIRECTOR = themeValues(DIRECTOR_THEME);
+
+const WINDOWS = { 'windows.hit300': 40, 'windows.hit100': 80, 'windows.hit50': 120 };
+
+const byId = <T extends { id: string | null }>(nodes: readonly T[], id: string): T | undefined =>
+  nodes.find((node) => node.id === id);
+
+describe('the built-in style packs', () => {
+  it('are sound packs of the builtin namespace', () => {
+    expect(BUILTIN_PACKS.map((entry) => entry.manifest.id)).toEqual([
+      'builtin:health.classic',
+      'builtin:combo.classic',
+      'builtin:combo.small',
+      'builtin:hitError.game',
+      'builtin:hitError.classic',
+      'builtin:hitError.ur',
+    ]);
+    for (const { manifest } of BUILTIN_PACKS) {
+      const result = validateStylePack(manifest, ['style.json'], { allowBuiltin: true });
+      expect(result.ok, manifest.id).toBe(true);
+      // A user's pack may not take the namespace.
+      expect(validateStylePack(manifest, ['style.json']).ok, manifest.id).toBe(false);
+    }
+  });
+
+  it('are the styles of the registry, with the options and needs the styles have always had', () => {
+    const ur = { key: 'ur', kind: 'boolean', label: 'Unstable rate', default: true };
+    const expected = {
+      'builtin:health.classic': { name: 'Classic', needs: [], options: [] },
+      'builtin:combo.classic': { name: 'Classic', needs: ['hits'], options: [] },
+      'builtin:combo.small': {
+        name: 'Small text',
+        needs: ['hits'],
+        options: [
+          {
+            key: 'size',
+            kind: 'number',
+            label: 'Text size',
+            default: 30,
+            min: 12,
+            max: 64,
+            step: 1,
+            unit: 'px',
+          },
+        ],
+      },
+      'builtin:hitError.game': { name: 'Game', needs: ['hits'], options: [ur] },
+      'builtin:hitError.classic': { name: 'Bar', needs: ['hits'], options: [ur] },
+      'builtin:hitError.ur': {
+        name: 'UR box',
+        needs: ['hits'],
+        options: [
+          { key: 'counts', kind: 'boolean', label: 'Miss and 100 counts', default: true },
+        ],
+      },
+    } as const;
+    for (const [id, style] of Object.entries(expected)) {
+      const found = BUILTIN_STYLES.get(id)!;
+      expect(found, id).toBeDefined();
+      expect({ name: found.name, needs: found.needs, options: found.options }, id).toEqual(style);
+      expect(found.pack, id).toBeUndefined();
+    }
+  });
+});
+
+describe('the health bar', () => {
+  const frame = (hp: number) =>
+    frameOf(pack('builtin:health.classic').manifest, { values: { hp }, theme: CLASSIC });
+
+  it('fills a share of its track, by the half pixel, in the accent', () => {
+    const [track, fill] = frame(0.5) as RectFrame[];
+    expect(track).toMatchObject({ width: 460, height: 14, radius: [7, 7, 7, 7] });
+    expect(fill).toMatchObject({ width: 230, height: 14 });
+    expect(fill!.fill).toMatchObject(colourOfHex(CLASSIC_THEME.accent)!);
+    expect((frame(0.33) as RectFrame[])[1]!.width).toBe(152);
+    expect((frame(0.3335) as RectFrame[])[1]!.width).toBe(153.5);
+    expect((frame(1.2) as RectFrame[])[1]!.width).toBe(460);
+    expect((frame(-1) as RectFrame[])[1]!.width).toBe(0);
+  });
+});
+
+describe('the classic combo', () => {
+  const frame = (combo: number) =>
+    frameOf(pack('builtin:combo.classic').manifest, { values: { combo }, theme: CLASSIC });
+
+  it('shows the label, the number and the x on one baseline', () => {
+    const [label, number] = frame(12) as [TextFrame, GroupFrame];
+    expect(label).toMatchObject({ text: 'COMBO', size: 13, weight: 700 });
+    const [value, suffix] = number.children as TextFrame[];
+    expect(value).toMatchObject({ text: '12', size: 64, tabular: true });
+    expect(suffix).toMatchObject({ text: 'x', size: 36, opacity: 0.9 });
+    // The two tops are 75.25 px down less the ascent each (ascent is 0.8 of the size here).
+    expect(value!.y).toBe(13.25);
+    expect(suffix!.y).toBe(40.375);
+  });
+
+  it('puts the x after the digits, however many there are', () => {
+    const suffixAt = (combo: number) =>
+      ((frame(combo)[1] as GroupFrame).children[1] as TextFrame).x;
+    expect(suffixAt(1234)).toBeCloseTo(suffixAt(12) * 2, 9);
+  });
+});
+
+describe('the small combo', () => {
+  const frame = (theme: Record<string, Value>, size = 30) =>
+    frameOf(pack('builtin:combo.small').manifest, {
+      values: { combo: 12 },
+      params: { size },
+      theme,
+    });
+  const texts = (nodes: ReturnType<typeof frame>) =>
+    (nodes[0] as GroupFrame).children as TextFrame[];
+
+  it('shows the combo with its x, then the label beside it', () => {
+    const [value, label] = texts(frame(CLASSIC));
+    expect(value).toMatchObject({ text: '12x', size: 30, y: 17, valign: 'middle' });
+    expect(label).toMatchObject({ text: 'Combo', size: 13 });
+    expect(label!.x).toBe(value!.textWidth + 8);
+    // The smaller label sits lower so that the two share a baseline.
+    expect(label!.y).toBeCloseTo(17 + (30 - 13) * 0.22, 9);
+    expect(texts(frame(CLASSIC, 44))[0]!.size).toBe(44);
+  });
+
+  it("follows the theme's label style and shadow", () => {
+    const [value, label] = texts(frame(CLASSIC));
+    expect(label).toMatchObject({ uppercase: false, letterSpacing: 0 });
+    expect(value!.shadow!.colour.a).toBeCloseTo(0.7, 9);
+    const [directorValue, directorLabel] = texts(frame(DIRECTOR));
+    expect(directorLabel).toMatchObject({ uppercase: true, text: 'COMBO' });
+    expect(directorLabel!.letterSpacing).toBeCloseTo(13 * 0.08, 9);
+    expect(directorValue!.shadow!.colour.a).toBe(0);
+  });
+});
+
+/** The marks of a hit error meter: the oldest first, as the pack reads them. */
+const MARKS = [
+  { offset: 120, result: 50, fade: 0.9 },
+  { offset: -60, result: 100, fade: 0.5 },
+  { offset: 0, result: 300, fade: 0 },
+];
+
+describe('the bar hit error meter', () => {
+  const frame = (values: Record<string, Value> = {}, ur = true) =>
+    frameOf(pack('builtin:hitError.classic').manifest, {
+      values: { ...WINDOWS, 'hitError.marks': [], 'hitError.ur': 81.6497, ...values },
+      params: { ur },
+      theme: CLASSIC,
+    });
+
+  it('shows the unstable rate with two decimals, 0.00 before the first hit, when asked', () => {
+    expect((byId(frame(), 'ur') as TextFrame).text).toBe('UR 81.65');
+    expect((byId(frame({ 'hitError.ur': null }), 'ur') as TextFrame).text).toBe('UR 0.00');
+    expect(byId(frame({}, false), 'ur')).toBeUndefined();
+  });
+
+  it('draws the bands across the bar from the windows', () => {
+    const nodes = frame();
+    const widths = ['band-50', 'band-100', 'band-300'].map(
+      (id) => (byId(nodes, id) as RectFrame).width,
+    );
+    expect(widths).toEqual([400, 400 * (80 / 120), 400 * (40 / 120)]);
+    expect((byId(nodes, 'centre') as RectFrame).x).toBe(198.5);
+  });
+
+  it('puts a mark at its error (the 50 window at either end), in its colour, fading', () => {
+    const group = byId(frame({ 'hitError.marks': MARKS }), 'marks') as GroupFrame;
+    const marks = group.children as RectFrame[];
+    expect(marks.map((mark) => mark.x + 1.5)).toEqual([400, 100, 200]);
+    expect(marks.map((mark) => mark.opacity)).toEqual(
+      [0.1, 0.5, 1].map((alpha) => expect.closeTo(alpha * 0.95, 9)),
+    );
+    expect(marks.map((mark) => (mark.fill as { g: number }).g)).toEqual(
+      ['meh', 'ok', 'great'].map((name) => (CLASSIC[`theme.judgement.${name}`] as { g: number }).g),
+    );
+  });
+
+  it('shows at most 50 marks', () => {
+    const many = Array.from({ length: 60 }, (_, index) => ({ offset: index, result: 300, fade: 0 }));
+    const group = byId(frame({ 'hitError.marks': many }), 'marks') as GroupFrame;
+    expect(group.children).toHaveLength(50);
+  });
+});
+
+describe("the game's hit error meter", () => {
+  const frame = (client: string, values: Record<string, Value> = {}, ur = true) =>
+    frameOf(pack('builtin:hitError.game').manifest, {
+      values: {
+        ...WINDOWS,
+        client,
+        'hitError.marks': [],
+        'hitError.average': 0,
+        'hitError.ur': 91.234,
+        ...values,
+      },
+      params: { ur },
+      theme: CLASSIC,
+    });
+
+  it('is as wide as the 50 window at 2.25 pixels a millisecond, centred in its box', () => {
+    const nodes = frame('stable');
+    const backing = byId(nodes, 'backing') as RectFrame;
+    expect(backing.width).toBeCloseTo(2.25 * 120, 9);
+    expect(backing.x).toBeCloseTo((670 - 2.25 * 120) / 2, 9);
+    const [fifty, hundred, great] = ['band-50', 'band-100', 'band-300'].map(
+      (id) => byId(nodes, id) as RectFrame,
+    );
+    expect(fifty!.width / great!.width).toBeCloseTo(120 / 40, 9);
+    expect(hundred!.width / great!.width).toBeCloseTo(80 / 40, 9);
+  });
+
+  it("takes the colours of the play's client", () => {
+    const colours = (client: string) =>
+      ['band-50', 'band-100', 'band-300'].map((id) => {
+        const { r, g, b } = (byId(frame(client), id) as RectFrame).fill as {
+          r: number;
+          g: number;
+          b: number;
+        };
+        return (r << 16) | (g << 8) | b;
+      });
+    expect(colours('stable')).toEqual([0xd8ac45, 0x55e112, 0x31bae6]);
+    expect(colours('lazer')).toEqual([0xffcc22, 0x88b300, 0x66ccff]);
+  });
+
+  it("draws the zero line as wide as the play's client does, at the middle", () => {
+    const stable = byId(frame('stable'), 'zero') as RectFrame;
+    const lazer = byId(frame('lazer'), 'zero') as RectFrame;
+    expect(stable.width).toBeCloseTo(1.5 * (1080 / 768), 9);
+    expect(lazer.width).toBeCloseTo(1.5 * 2.25, 9);
+    expect(stable.x + stable.width / 2).toBe(335);
+    expect(lazer.x + lazer.width / 2).toBe(335);
+  });
+
+  it('puts a mark at its error, fading from 0.4, added to what is under it, and the arrow at the average', () => {
+    const nodes = frame('lazer', {
+      'hitError.marks': [
+        { offset: 60, result: 100, fade: 0.5 },
+        { offset: 0, result: 300, fade: 0 },
+      ],
+      'hitError.average': -60,
+    });
+    const marks = (byId(nodes, 'marks') as GroupFrame).children as RectFrame[];
+    const half = (2.25 * 120) / 2;
+    expect(marks.map((mark) => mark.x + (3 * 1080) / 768 / 2)).toEqual([
+      expect.closeTo(335 + half / 2, 9),
+      expect.closeTo(335, 9),
+    ]);
+    expect(marks.map((mark) => mark.opacity)).toEqual([0.2, 0.4]);
+    expect(marks.map((mark) => mark.blend)).toEqual(['add', 'add']);
+    expect(byId(nodes, 'arrow')!.x).toBeCloseTo(335 - half / 2, 9);
+  });
+
+  it('shows the unstable rate only when asked', () => {
+    expect((byId(frame('lazer'), 'ur') as TextFrame).text).toBe('UR 91.23');
+    expect(byId(frame('lazer', {}, false), 'ur')).toBeUndefined();
+  });
+});
+
+describe('the UR box', () => {
+  const frame = (theme: Record<string, Value>, values: Record<string, Value> = {}, counts = true) =>
+    frameOf(pack('builtin:hitError.ur').manifest, {
+      values: {
+        ...WINDOWS,
+        'hitError.marks': [],
+        'hitError.ur': 84.2,
+        'count.miss': 2,
+        'count.ok': 3,
+        ...values,
+      },
+      params: { counts },
+      theme,
+    });
+  const textOf = (nodes: ReturnType<typeof frame>, id: string) =>
+    (byId((byId(nodes, id) as GroupFrame).children, `${id}-value`) as TextFrame).text;
+
+  it('shows the unstable rate, with — before the first hit', () => {
+    expect(textOf(frame(CLASSIC), 'ur')).toBe('84.20');
+    expect(textOf(frame(CLASSIC, { 'hitError.ur': null }), 'ur')).toBe('—');
+  });
+
+  it('shows the misses and the 100s either side of it when asked', () => {
+    const nodes = frame(CLASSIC);
+    expect(textOf(nodes, 'misses')).toBe('2');
+    expect(textOf(nodes, 'hundreds')).toBe('3');
+    const without = frame(CLASSIC, {}, false);
+    expect(byId(without, 'misses')).toBeUndefined();
+    expect(byId(without, 'hundreds')).toBeUndefined();
+    expect(byId(without, 'ur')).toBeDefined();
+  });
+
+  it("draws the theme's plate: a surface with a rule, the rule alone, or nothing", () => {
+    const plates = (plate: string) => {
+      const nodes = frame({ ...CLASSIC, 'theme.plate': plate });
+      return [byId(nodes, 'plate-fill') !== undefined, byId(nodes, 'plate-rule') !== undefined];
+    };
+    expect(plates('solid')).toEqual([true, true]);
+    expect(plates('outline')).toEqual([false, true]);
+    expect(plates('none')).toEqual([false, false]);
+  });
+
+  it('puts the bar of marks along the bottom, a tick for each hit', () => {
+    const nodes = frame(CLASSIC, { 'hitError.marks': MARKS });
+    const marks = (byId(nodes, 'marks') as GroupFrame).children as RectFrame[];
+    // 120 px either side of the middle (140), the mark 2 px wide.
+    expect(marks.map((mark) => mark.x + 1)).toEqual([260, 80, 140]);
+    expect(marks.map((mark) => mark.opacity)).toEqual([expect.closeTo(0.1, 9), 0.5, 1]);
+  });
+});
