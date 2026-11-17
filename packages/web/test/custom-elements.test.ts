@@ -3,6 +3,7 @@
  * frame chosen by the element's time whatever the order frames are drawn in), the generated
  * logos, and how the HUD lays them out in their boxes.
  */
+import { NO_KEYS } from '@ord/core';
 import { Sprite, Text, Texture } from 'pixi.js';
 import type { Container } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
@@ -103,7 +104,7 @@ const STATE: HudState = {
   showSkip: false,
   countdown: null,
   songProgress: null,
-  keys: { labels: ['K1', 'K2'], down: [false, false], counts: [0, 0] },
+  keys: { ...NO_KEYS, labels: ['K1', 'K2'], down: [false, false], counts: [0, 0] },
   hitError: { unstableRate: null, marks: [], average: 0 },
   judgements: { count300: 40, count100: 3, count50: 1, countMiss: 2 },
 };

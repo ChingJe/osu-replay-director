@@ -79,23 +79,48 @@ export function countsAt(record: PlayRecord, time: number): Readonly<HitCounts> 
   return count === 0 ? NO_COUNTS : record.counts[count - 1]!.counts;
 }
 
-/** The keys at a time: which are held, and the presses counted so far. */
-export interface KeyState {
+/** A pair of keys at a time: which are held, the presses counted so far, which were ever pressed. */
+export interface KeyPairState {
   readonly down: readonly [boolean, boolean];
   readonly counts: readonly [number, number];
+  /** A key that was pressed shows its count, even 0 when no press was counted, not its name. */
+  readonly pressed: readonly [boolean, boolean];
 }
+
+/** The keys at a time: the play's two keys and the other pair. */
+export interface KeyState extends KeyPairState {
+  readonly other: KeyPairState;
+}
+
+const NO_PAIR: KeyPairState = Object.freeze({
+  down: [false, false],
+  counts: [0, 0],
+  pressed: [false, false],
+} as const);
+
+/** Nothing held or pressed (before the play, and the result screen). */
+export const NO_KEYS: KeyState = Object.freeze({ ...NO_PAIR, other: NO_PAIR });
 
 const pressTime = (press: KeyPress): number => press.down;
 
-/** The keys at `time`: a key is held from its press up to, not with, its release. */
-export function keyStateAt(record: KeyRecord, time: number): KeyState {
-  const state = (presses: readonly KeyPress[]): [boolean, number] => {
-    const count = countUpTo(presses, time, pressTime);
-    if (count === 0) return [false, 0];
-    const last = presses[count - 1]!;
-    return [time < last.up, last.count];
+/** The keys of `presses` at `time`: a key is held from its press up to, not with, its release. */
+function pairStateAt(presses: KeyRecord['presses'], time: number): KeyPairState {
+  const state = (list: readonly KeyPress[]): [boolean, number, boolean] => {
+    const count = countUpTo(list, time, pressTime);
+    if (count === 0) return [false, 0, false];
+    const last = list[count - 1]!;
+    return [time < last.up, last.count, true];
   };
-  const [leftDown, leftCount] = state(record.presses[0]);
-  const [rightDown, rightCount] = state(record.presses[1]);
-  return { down: [leftDown, rightDown], counts: [leftCount, rightCount] };
+  const [leftDown, leftCount, leftPressed] = state(presses[0]);
+  const [rightDown, rightCount, rightPressed] = state(presses[1]);
+  return {
+    down: [leftDown, rightDown],
+    counts: [leftCount, rightCount],
+    pressed: [leftPressed, rightPressed],
+  };
+}
+
+/** The keys at `time`. */
+export function keyStateAt(record: KeyRecord, time: number): KeyState {
+  return { ...pairStateAt(record.presses, time), other: pairStateAt(record.other, time) };
 }

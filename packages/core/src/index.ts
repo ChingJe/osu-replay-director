@@ -178,7 +178,9 @@ export type { ValueEntry } from './hud/value-record.ts';
 export { recordPlay } from './hud/play-record.ts';
 export type * from './hud/key-record.ts';
 export { autoKeyFrames, keyOverlayFrames, recordKeys } from './hud/key-record.ts';
+export type { KeyPairState, KeyState } from './hud/hud-values.ts';
 export {
+  NO_KEYS,
   countsAt,
   hitErrorAverageAt,
   keyStateAt,

@@ -382,7 +382,12 @@ describe('the HUD widgets of a session', () => {
     session.start(-1000);
     run(1030);
     expect(widgets(renderer.last!)).toEqual({
-      keys: { labels: ['K1', 'K2'], down: [true, false], counts: [1, 0] },
+      keys: expect.objectContaining({
+        labels: ['K1', 'K2'],
+        down: [true, false],
+        counts: [1, 0],
+        pressed: [true, false],
+      }),
       hitError: {
         unstableRate: 0,
         marks: [{ offset: 20, result: 300, fade: 10 / 10_000 }],
@@ -396,7 +401,7 @@ describe('the HUD widgets of a session', () => {
     expect(end.judgements).toEqual(session.game.counts);
     // Errors 20 and -30: mean -5, deviation 25.
     expect(end.hitError.unstableRate).toBeCloseTo(250, 10);
-    expect(end.keys).toEqual({ labels: ['K1', 'K2'], down: [false, false], counts: [1, 1] });
+    expect(end.keys).toMatchObject({ labels: ['K1', 'K2'], down: [false, false], counts: [1, 1] });
   });
 
   it('shows the same at a time whether played or moved there', () => {

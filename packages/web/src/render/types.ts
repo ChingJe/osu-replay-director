@@ -17,6 +17,7 @@ import type {
   HitResult,
   HitWindows,
   KeyRecord,
+  KeyState,
   LayoutRect,
   ProcessedBeatmap,
   Rgb,
@@ -218,13 +219,9 @@ export interface KeyHistory {
 }
 
 /** The two keys of the key overlay. */
-export interface KeyOverlayState {
+export interface KeyOverlayState extends KeyState {
   /** `K1`, `K2` or `M1`, `M2`. */
   labels: readonly [string, string];
-  /** Which keys are held. */
-  down: readonly [boolean, boolean];
-  /** The presses counted so far. */
-  counts: readonly [number, number];
 }
 
 /** One mark of the hit error bar: a recent hit. */

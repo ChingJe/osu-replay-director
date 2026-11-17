@@ -67,6 +67,12 @@ export function exposePlaybackHook(
             labels: [...current.hud.keys.labels],
             down: [...current.hud.keys.down],
             counts: [...current.hud.keys.counts],
+            pressed: [...current.hud.keys.pressed],
+            other: {
+              down: [...current.hud.keys.other.down],
+              counts: [...current.hud.keys.other.counts],
+              pressed: [...current.hud.keys.other.pressed],
+            },
           },
         },
         widgets: current.hud.widgets ? structuredClone(current.hud.widgets) : null,

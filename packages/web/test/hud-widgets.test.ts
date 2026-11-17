@@ -11,6 +11,7 @@ import {
   BUILTIN_ELEMENTS,
   BUILTIN_STYLES,
   CLASSIC_THEME,
+  NO_KEYS,
   defaultSkinIni,
   toFrameRect,
 } from '@ord/core';
@@ -50,7 +51,13 @@ const STATE: HudState = {
   showSkip: false,
   countdown: null,
   songProgress: null,
-  keys: { labels: ['K1', 'K2'], down: [true, false], counts: [3, 2] },
+  keys: {
+    ...NO_KEYS,
+    labels: ['K1', 'K2'],
+    down: [true, false],
+    counts: [3, 2],
+    pressed: [true, true],
+  },
   hitError: { unstableRate: 81.649, marks: [], average: 0 },
   judgements: { count300: 40, count100: 3, count50: 1, countMiss: 2 },
 };
@@ -164,7 +171,16 @@ describe('the key overlay', () => {
     const [k1, , k2] = textNodes(keys.display);
     expect(k1!.tint).toBe(0x0b1220);
     expect(k2!.tint).toBe(0xffffff);
-    keys.update({ ...STATE, keys: { labels: ['M1', 'M2'], down: [false, true], counts: [3, 3] } });
+    keys.update({
+      ...STATE,
+      keys: {
+        ...NO_KEYS,
+        labels: ['M1', 'M2'],
+        down: [false, true],
+        counts: [3, 3],
+        pressed: [true, true],
+      },
+    });
     expect(texts(keys.display)).toEqual(['M1', '3', 'M2', '3']);
     expect([lit(0), lit(1)]).toEqual([false, true]);
   });
@@ -335,7 +351,7 @@ describe("the widgets' score, accuracy and combo", () => {
 });
 
 describe('the values handed to the widgets', () => {
-  const keys: KeyRecord = { presses: [[], []], labels: ['M1', 'M2'] };
+  const keys: KeyRecord = { presses: [[], []], other: [[], []], labels: ['M1', 'M2'] };
   const play = (clockRate: number): PlayRecord => ({
     hits: [
       { time: 1000, offset: -10, result: 300 },
@@ -367,7 +383,7 @@ describe('the values handed to the widgets', () => {
       average: 6.4,
     });
     expect(hud.judgements).toEqual({ count300: 1, count100: 1, count50: 0, countMiss: 0 });
-    expect(hud.keys).toEqual({ labels: ['M1', 'M2'], down: [false, false], counts: [0, 0] });
+    expect(hud.keys).toEqual({ ...NO_KEYS, labels: ['M1', 'M2'] });
     // At 1.5 times the speed, 15 seconds of beatmap time.
     applyHudRecords(createHudRecords(play(1.5), keys), 10_000, hud);
     expect(hud.hitError.marks.map((mark) => mark.fade)).toEqual([8000 / 15_000, 9000 / 15_000]);

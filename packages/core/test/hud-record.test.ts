@@ -354,10 +354,20 @@ function pressList(record: KeyRecord): [number, number, boolean][] {
 }
 
 describe('recordKeys', () => {
-  /** A key frame with the left (L), right (R) or no key at `time`. */
+  /** A key frame with the left (L), right (R) or no key of the keyboard (or the mouse) at `time`. */
   function keys(time: number, held: '' | 'L' | 'R' | 'LR', keyboard = true): KeyFrame {
-    return { time, left: held.includes('L'), right: held.includes('R'), keyboard };
+    const left = held.includes('L');
+    const right = held.includes('R');
+    return {
+      time,
+      k1: keyboard && left,
+      k2: keyboard && right,
+      m1: !keyboard && left,
+      m2: !keyboard && right,
+    };
   }
+  /** A frame that also has the mouse's left button held (a click in a play on the keyboard). */
+  const withClick = (frame: KeyFrame): KeyFrame => ({ ...frame, m1: true });
 
   // The first object at 4000 with preempt 600: counting starts at 2000. A
   // break from 5000 to 8000 stops it from 5000 to 7675; one of 600 ms
@@ -366,9 +376,9 @@ describe('recordKeys', () => {
     events: ['2,5000,8000', '2,8500,9100'],
     hitObjects: ['100,100,4000,1,0', '100,100,8200,1,0', '100,100,9500,1,0'],
   };
-  const play: Pick<PlayRecord, 'client' | 'endTime'> = { client: 'stable', endTime: 9500 };
+  const play: Pick<PlayRecord, 'client' | 'endTime'> = { client: 'lazer', endTime: 9500 };
 
-  it('counts only from the start of the gameplay, outside breaks and up to the end', () => {
+  it('counts for lazer only from the start of the gameplay, outside breaks and up to the end', () => {
     const beatmap = makeMap(BREAKS);
     const times = [1999, 2000, 4990, 5000, 6000, 7675, 7676, 8600, 8800, 9500, 9501];
     const frames = times.flatMap((time) => [keys(time, 'L'), keys(time + 0.5, '')]);
@@ -410,13 +420,16 @@ describe('recordKeys', () => {
       keys(9000, 'R'),
     ];
     const record = recordKeys(frames, beatmap, play);
-    expect(keyStateAt(record, 0)).toEqual({ down: [false, false], counts: [0, 0] });
-    expect(keyStateAt(record, 1600)).toEqual({ down: [true, true], counts: [0, 0] });
-    expect(keyStateAt(record, 1700)).toEqual({ down: [false, false], counts: [0, 0] });
-    expect(keyStateAt(record, 3050)).toEqual({ down: [true, false], counts: [1, 0] });
-    expect(keyStateAt(record, 6050)).toEqual({ down: [false, true], counts: [1, 0] });
-    expect(keyStateAt(record, 6100)).toEqual({ down: [false, false], counts: [1, 0] });
-    expect(keyStateAt(record, 1e9)).toEqual({ down: [false, true], counts: [1, 1] });
+    expect(keyStateAt(record, 0)).toMatchObject({ down: [false, false], counts: [0, 0] });
+    // A key pressed while nothing counts shows its count (0), not its name.
+    expect(keyStateAt(record, 0).pressed).toEqual([false, false]);
+    expect(keyStateAt(record, 1600).pressed).toEqual([true, true]);
+    expect(keyStateAt(record, 1600)).toMatchObject({ down: [true, true], counts: [0, 0] });
+    expect(keyStateAt(record, 1700)).toMatchObject({ down: [false, false], counts: [0, 0] });
+    expect(keyStateAt(record, 3050)).toMatchObject({ down: [true, false], counts: [1, 0] });
+    expect(keyStateAt(record, 6050)).toMatchObject({ down: [false, true], counts: [1, 0] });
+    expect(keyStateAt(record, 6100)).toMatchObject({ down: [false, false], counts: [1, 0] });
+    expect(keyStateAt(record, 1e9)).toMatchObject({ down: [false, true], counts: [1, 1] });
 
     // Played through in order, a key counter that counts a press while
     // counting is on shows the same at every time.
@@ -427,14 +440,62 @@ describe('recordKeys', () => {
       const held: [boolean, boolean] = [false, false];
       for (const entry of frames) {
         if (entry.time > time) break;
-        const now = [entry.left, entry.right] as const;
+        const now = [entry.k1, entry.k2] as const;
         for (const key of [0, 1] as const) {
           if (now[key] && !held[key] && counted(entry.time)) shown[key]++;
           held[key] = now[key];
         }
       }
-      expect(keyStateAt(record, time)).toEqual({ down: held, counts: shown });
+      expect(keyStateAt(record, time)).toMatchObject({ down: held, counts: shown });
     }
+  });
+
+  it('counts for stable from the first object appearing, outside breaks, to the end', () => {
+    const beatmap = makeMap(BREAKS);
+    const stable = { client: 'stable', endTime: 9500 } as const;
+    // The preempt is 600: the first object appears at 3400.
+    const times = [2000, 3399, 3400, 5000, 7675, 7676, 9501, 20_000];
+    const frames = times.flatMap((time) => [keys(time, 'L'), keys(time + 0.5, '')]);
+    expect(
+      pressList(recordKeys(frames, beatmap, stable)).map(([, down, counted]) => [down, counted]),
+    ).toEqual([
+      [2000, false],
+      [3399, false],
+      [3400, true],
+      [5000, false],
+      [7675, false],
+      [7676, true],
+      [9501, true],
+      [20_000, true],
+    ]);
+  });
+
+  it('keeps the mouse clicks of a play on the keyboard apart, uncounted ones too', () => {
+    const beatmap = makeMap(BREAKS);
+    const stable = { client: 'stable', endTime: 9500 } as const;
+    const frames = [
+      { ...keys(1000, ''), m1: true },
+      keys(1100, ''),
+      withClick(keys(3500, 'L')),
+      keys(3600, ''),
+      { ...keys(6000, ''), m1: true },
+      keys(6100, ''),
+    ];
+    const record = recordKeys(frames, beatmap, stable);
+    expect(record.labels).toEqual(['K1', 'K2']);
+    // The K1 press (with the click at once) is the main key's; the clicks are M1's.
+    expect(record.presses[0].map((press) => press.down)).toEqual([3500]);
+    expect(record.other[0].map((press) => [press.down, press.count])).toEqual([
+      [1000, 0],
+      [3500, 1],
+      [6000, 1],
+    ]);
+    expect(keyStateAt(record, 1050).other).toEqual({
+      down: [true, false],
+      counts: [0, 0],
+      pressed: [true, false],
+    });
+    expect(keyStateAt(record, 500).other.pressed).toEqual([false, false]);
   });
 
   it('labels K1 and K2 when a stable replay uses the keyboard, M1 and M2 when not', () => {
@@ -449,7 +510,7 @@ describe('recordKeys', () => {
     expect(recordKeys(mouse, beatmap, lazer).labels).toEqual(['K1', 'K2']);
   });
 
-  it('reads the keys of replay frames, K1 and M1 as one key', () => {
+  it('reads the keys of replay frames, K1 with M1 as the keyboard key, M1 alone as a click', () => {
     const frames = keyOverlayFrames(
       {
         client: 'stable',
@@ -464,9 +525,9 @@ describe('recordKeys', () => {
       { timeOffset: 24, showAssistClicks: true },
     );
     expect(frames).toEqual([
-      { time: 34, left: true, right: false, keyboard: true },
-      { time: 44, left: false, right: true, keyboard: false },
-      { time: 54, left: false, right: false, keyboard: false },
+      { time: 34, k1: true, k2: false, m1: false, m2: false },
+      { time: 44, k1: false, k2: false, m1: false, m2: true },
+      { time: 54, k1: false, k2: false, m1: false, m2: false },
     ]);
   });
 
@@ -494,7 +555,7 @@ describe('recordKeys', () => {
       keyOverlayFrames({ client, mods: applied(...mods), frames: recorded }, played, {
         timeOffset: 0,
         showAssistClicks,
-      }).map((entry) => [entry.time, entry.left, entry.right]);
+      }).map((entry) => [entry.time, entry.k1 || entry.m1, entry.k2 || entry.m2]);
     const asRecorded = [
       [1000, true, false],
       [1050, false, false],

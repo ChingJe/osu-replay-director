@@ -1,6 +1,6 @@
 import { Container, Texture } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
-import { BUILTIN_ELEMENTS, defaultSkinIni } from '@ord/core';
+import { BUILTIN_ELEMENTS, NO_KEYS, defaultSkinIni } from '@ord/core';
 import type { ComboView } from '../src/render/anim/combo-view.ts';
 import type { RenderContext } from '../src/render/context.ts';
 import { AccuracyCounter } from '../src/render/hud/accuracy.ts';
@@ -95,7 +95,7 @@ describe('the HUD', () => {
     showSkip: true,
     countdown: { remainingSeconds: 3, progress: 0.5, alpha: 1 },
     songProgress: { progress: 0.5, intro: false },
-    keys: { labels: ['K1', 'K2'], down: [true, false], counts: [3, 2] },
+    keys: { ...NO_KEYS, labels: ['K1', 'K2'], down: [true, false], counts: [3, 2] },
     hitError: { unstableRate: 80, marks: [{ offset: 10, result: 300, fade: 0.5 }], average: 0 },
     judgements: { count300: 4, count100: 1, count50: 0, countMiss: 0 },
   };

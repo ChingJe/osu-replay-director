@@ -59,7 +59,7 @@ export function applyHudRecords(
   };
   hud.judgements = countsAt(play, time);
   const keys = keyStateAt(records.keys, time);
-  hud.keys = { labels: records.keys.labels, down: keys.down, counts: keys.counts };
+  hud.keys = { labels: records.keys.labels, ...keys };
   hud.counters ??= { score: 0, combo: createComboView() };
   const counters = hud.counters;
   counters.score = scoreRollAt(records.scoreRoll, time);

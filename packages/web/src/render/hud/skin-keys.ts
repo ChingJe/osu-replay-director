@@ -6,7 +6,8 @@
  * skin's `InputOverlayText` colour. A held key is tinted (yellow for the keyboard, pink for the mouse) and shrinks.
  *
  * The overlay has the play's two keys (left and right, `HudState.keys`): they are K1 and K2 or
- * M1 and M2 by their labels, and the other pair stays unpressed. Not shown by default (the
+ * M1 and M2 by their labels, and the other pair is the mouse buttons clicked in a play on the
+ * keyboard (`HudState.keys.other`). Not shown by default (the
  * application's own key overlay is), and not at all when the skin has no key image.
  *
  * The arrangement follows osu!lazer's `LegacyKeyCounterDisplay` and `LegacyKeyCounter`
@@ -45,18 +46,18 @@ const KEY_TEXT_SIZE = 14;
 const COUNT_OVERLAP = 1;
 
 /**
- * What each of the four keys shows for the play's two keys: whether it is held, and its text
- * (its name until it was first pressed, then the count).
+ * What each of the four keys shows: whether it is held, and its text (its name until it was
+ * first pressed, then its count, 0 when none of its presses was counted). The play's two keys are
+ * the keyboard's or the mouse's by their labels; the other pair is the other kind.
  */
 export function skinKeyStates(
   keys: HudState['keys'],
 ): readonly { readonly held: boolean; readonly text: string }[] {
   const mouse = keys.labels[0].startsWith('M');
   return SKIN_KEY_NAMES.map((name, index) => {
-    const own = index >= 2 === mouse;
+    const pair = index >= 2 === mouse ? keys : keys.other;
     const key = (index % 2) as 0 | 1;
-    const count = own ? keys.counts[key] : 0;
-    return { held: own && keys.down[key], text: count > 0 ? String(count) : name };
+    return { held: pair.down[key], text: pair.pressed[key] ? String(pair.counts[key]) : name };
   });
 }
 

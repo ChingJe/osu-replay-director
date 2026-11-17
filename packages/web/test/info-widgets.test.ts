@@ -16,6 +16,7 @@ import { describe, expect, it } from 'vitest';
 import {
   BUILTIN_ELEMENTS,
   CLASSIC_THEME,
+  NO_KEYS,
   defaultLayout,
   defaultSkinIni,
   toFrameRect,
@@ -113,7 +114,7 @@ const BASE: HudState = {
   showSkip: false,
   countdown: null,
   songProgress: null,
-  keys: { labels: ['K1', 'K2'], down: [false, false], counts: [0, 0] },
+  keys: { ...NO_KEYS, labels: ['K1', 'K2'], down: [false, false], counts: [0, 0] },
   hitError: { unstableRate: null, marks: [], average: 0 },
   judgements: { count300: 0, count100: 0, count50: 0, countMiss: 0 },
 };
@@ -442,17 +443,47 @@ const FAKE_KEY_TEXTURES = {
 
 describe("the skin's key overlay", () => {
   it('gives the play’s two keys to K1 and K2 or to M1 and M2 by their labels', () => {
-    expect(skinKeyStates({ labels: ['K1', 'K2'], down: [true, false], counts: [3, 0] })).toEqual([
+    const keyboard = {
+      ...NO_KEYS,
+      labels: ['K1', 'K2'],
+      down: [true, false],
+      counts: [3, 0],
+      pressed: [true, false],
+    } as const;
+    expect(skinKeyStates(keyboard)).toEqual([
       { held: true, text: '3' },
       { held: false, text: 'K2' },
       { held: false, text: 'M1' },
       { held: false, text: 'M2' },
     ]);
-    expect(skinKeyStates({ labels: ['M1', 'M2'], down: [false, true], counts: [1, 2] })).toEqual([
+    const mouse = {
+      ...NO_KEYS,
+      labels: ['M1', 'M2'],
+      down: [false, true],
+      counts: [1, 2],
+      pressed: [true, true],
+    } as const;
+    expect(skinKeyStates(mouse)).toEqual([
       { held: false, text: 'K1' },
       { held: false, text: 'K2' },
       { held: false, text: '1' },
       { held: true, text: '2' },
+    ]);
+  });
+
+  it('shows a pressed key’s count, 0 when none of its presses counted, and the other pair', () => {
+    const state = {
+      ...NO_KEYS,
+      labels: ['K1', 'K2'],
+      counts: [5, 0],
+      pressed: [true, true],
+      other: { down: [true, false], counts: [0, 0], pressed: [true, false] },
+    } as const;
+    expect(skinKeyStates(state)).toEqual([
+      { held: false, text: '5' },
+      { held: false, text: '0' },
+      { held: true, text: '0' },
+      { held: false, text: 'M2' },
     ]);
   });
 
@@ -467,7 +498,16 @@ describe("the skin's key overlay", () => {
   it('tints and shrinks a held key', () => {
     const keys = new SkinKeyOverlay({ textures: FAKE_KEY_TEXTURES, ini: defaultSkinIni() });
     keys.layout(FULL_HD);
-    keys.update({ ...BASE, keys: { labels: ['M1', 'M2'], down: [true, false], counts: [1, 0] } });
+    keys.update({
+      ...BASE,
+      keys: {
+        ...NO_KEYS,
+        labels: ['M1', 'M2'],
+        down: [true, false],
+        counts: [1, 0],
+        pressed: [true, true],
+      },
+    });
     const root = keys.display.children[0]!;
     // The background, then the four keys.
     const boxes = root.children.slice(1) as Container[];
@@ -491,7 +531,16 @@ describe("the skin's key overlay counts", () => {
   it('writes a count in the skin’s digits and its name until the key was pressed', () => {
     const keys = new SkinKeyOverlay({ textures: FAKE_KEY_TEXTURES, ini: defaultSkinIni() });
     keys.layout(FULL_HD);
-    keys.update({ ...BASE, keys: { labels: ['K1', 'K2'], down: [false, false], counts: [12, 0] } });
+    keys.update({
+      ...BASE,
+      keys: {
+        ...NO_KEYS,
+        labels: ['K1', 'K2'],
+        down: [false, false],
+        counts: [12, 0],
+        pressed: [true, false],
+      },
+    });
     const boxes = keys.display.children[0]!.children.slice(1) as Container[];
     const first = parts(boxes[0]!);
     expect(first.name.visible).toBe(false);
@@ -508,7 +557,16 @@ describe("the skin's key overlay counts", () => {
     ini.colours.inputOverlayText = { r: 255, g: 128, b: 0 };
     const keys = new SkinKeyOverlay({ textures: FAKE_KEY_TEXTURES, ini });
     keys.layout(FULL_HD);
-    keys.update({ ...BASE, keys: { labels: ['K1', 'K2'], down: [false, false], counts: [3, 0] } });
+    keys.update({
+      ...BASE,
+      keys: {
+        ...NO_KEYS,
+        labels: ['K1', 'K2'],
+        down: [false, false],
+        counts: [3, 0],
+        pressed: [true, true],
+      },
+    });
     const boxes = keys.display.children[0]!.children.slice(1) as Container[];
     expect(parts(boxes[1]!).name.style.fill).toBe(0xff8000);
     // What the renderer draws each digit with (as a BGR number): the tint of its container

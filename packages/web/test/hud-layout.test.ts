@@ -6,7 +6,13 @@
 import { Text } from 'pixi.js';
 import type { Container } from 'pixi.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CLASSIC_THEME, OUTPUT_RESOLUTIONS, defaultLayout, defaultSkinIni } from '@ord/core';
+import {
+  CLASSIC_THEME,
+  NO_KEYS,
+  OUTPUT_RESOLUTIONS,
+  defaultLayout,
+  defaultSkinIni,
+} from '@ord/core';
 import type { PlacedElement, VideoLayout } from '@ord/core';
 import { Hud } from '../src/render/hud/hud.ts';
 import { placeAnchored, placeInBox } from '../src/render/hud/placement.ts';
@@ -31,7 +37,7 @@ const STATE: HudState = {
   showSkip: false,
   countdown: null,
   songProgress: null,
-  keys: { labels: ['K1', 'K2'], down: [false, false], counts: [0, 0] },
+  keys: { ...NO_KEYS, labels: ['K1', 'K2'], down: [false, false], counts: [0, 0] },
   hitError: { unstableRate: null, marks: [], average: 0 },
   judgements: { count300: 0, count100: 0, count50: 0, countMiss: 0 },
 };

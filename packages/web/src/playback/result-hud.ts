@@ -5,7 +5,7 @@
  * so it is the same in the preview and in every export of the play.
  */
 
-import { widgetFrameAt } from '@ord/core';
+import { NO_KEYS, widgetFrameAt } from '@ord/core';
 import type { Game, WidgetSources } from '@ord/core';
 import type { HudState } from '../render/types.ts';
 
@@ -37,7 +37,7 @@ export function resultHud(
     showSkip: false,
     countdown: null,
     songProgress: null,
-    keys: { labels: ['K1', 'K2'], down: [false, false], counts: [0, 0] },
+    keys: { labels: ['K1', 'K2'], ...NO_KEYS },
     hitError: { unstableRate: null, marks: [], average: 0 },
     judgements: { ...result.counts },
     widgets: sources === null ? null : widgetFrameAt(sources, live, time),

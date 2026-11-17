@@ -5,6 +5,7 @@
  * exactly the frames it draws. A fake decoder stands for WebCodecs: it holds frames back as a
  * decoder of B-frames does, and refuses a delta frame that does not follow its key frame.
  */
+import { NO_KEYS } from '@ord/core';
 import { Sprite, Texture } from 'pixi.js';
 import type { Container } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
@@ -421,7 +422,7 @@ describe('the video element', () => {
     showSkip: false,
     countdown: null,
     songProgress: null,
-    keys: { labels: ['K1', 'K2'], down: [false, false], counts: [0, 0] },
+    keys: { ...NO_KEYS, labels: ['K1', 'K2'], down: [false, false], counts: [0, 0] },
     hitError: { unstableRate: null, marks: [], average: 0 },
     judgements: { count300: 0, count100: 0, count50: 0, countMiss: 0 },
   };

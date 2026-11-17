@@ -5,6 +5,7 @@
  * draws without the play's widget values, a leaderboard, a layout preset or the key history (offline,
  * no osu! API, no helper) without throwing.
  */
+import { NO_KEYS } from '@ord/core';
 import { Text } from 'pixi.js';
 import type { Container, Graphics } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
@@ -171,7 +172,7 @@ const BASE: HudState = {
   showSkip: false,
   countdown: null,
   songProgress: null,
-  keys: { labels: ['K1', 'K2'], down: [true, false], counts: [3, 1] },
+  keys: { ...NO_KEYS, labels: ['K1', 'K2'], down: [true, false], counts: [3, 1] },
   hitError: { unstableRate: 84.2, marks: [{ offset: 10, result: 300, fade: 0.2 }], average: 0 },
   judgements: { count300: 10, count100: 2, count50: 0, countMiss: 1 },
 };
