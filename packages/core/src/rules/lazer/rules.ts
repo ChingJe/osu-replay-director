@@ -160,6 +160,8 @@ export const MIN_DISPLAY_INTERVAL = 0.1;
  * - Rules that changed with a release follow the one `hints` or the score
  *   version tell of (see `lazerRelease`); the current rules when they
  *   tell nothing.
+ * - `recordedFail` false: a play that kept going after its fail (see
+ *   `RulesOptions.recordedFail`); its health never fails it.
  * - Spinners turned by the cursor without a speed limit, standardised
  *   scoring with the mod multipliers of the play (the rebalanced ones
  *   for score version 30000017 on, from release 2026.620.0 on, and when
@@ -172,6 +174,7 @@ export function createLazerRules(
   replayVersion?: number,
   hints: ReleaseHints = {},
   displayInterval: number = LAZER_DISPLAY_INTERVAL,
+  recordedFail: false | null = null,
 ): RuleSet {
   if (!(displayInterval >= MIN_DISPLAY_INTERVAL) || !Number.isFinite(displayInterval)) {
     throw new RangeError(
@@ -195,7 +198,7 @@ export function createLazerRules(
     // The display's interval is real time; the clock runs `rate` times as fast.
     updates: { kind: 'display', interval: displayInterval * rate },
     failAnimation: 0,
-    recordedFail: null,
+    recordedFail,
     inputsBeforeEvents: true,
     timing: {
       scoringPoints: 'atNextFrame',
@@ -251,6 +254,7 @@ export function createLazerRules(
         failOnSliderTail: booleanSetting(findMod(mods, 'SD'), 'fail_on_slider_tail', false),
         perfect: hasMod(mods, 'PF'),
         failOverrides: failOverrides(mods),
+        continuesAfterFail: recordedFail === false,
         accuracyChallenge: accuracyChallenge(mods),
         spinnerRequirement: (spinner) =>
           lazerSpinnerRequirement(spinner, beatmap.difficulty.overallDifficulty),

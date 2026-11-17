@@ -41,12 +41,17 @@ export interface RulesOptions {
    */
   readonly displayInterval?: number;
   /**
-   * For stable's rules: whether the play failed, as the replay records it
-   * (`replayRulesOptions` reads it from stable's life bar graph). Stable's
-   * health bar can only be approximated, and near 0 the approximation
-   * decides wrongly now and then; the replay knows. When given, the play
-   * fails at its last frame (true) or not at all (false) whatever health
-   * does. Default: health decides.
+   * Whether the play failed, as the replay records it (`replayRulesOptions`
+   * reads it from the replay). Default: health decides.
+   *
+   * Stable's rules: stable's health bar can only be approximated, and near 0
+   * the approximation decides wrongly now and then; the replay's life bar
+   * graph knows. When given, the play fails at its last frame (true) or not
+   * at all (false) whatever health does.
+   *
+   * Lazer's rules: only false is used. A play that lazer marked as failed
+   * (rank F) but kept judging to the end, as it does in multiplayer, does
+   * not stop where health runs out: health never fails it.
    */
   readonly recordedFail?: boolean;
 }
@@ -66,6 +71,7 @@ export function createRules(options: RulesOptions): RuleSet {
           ...(options.clientVersion !== undefined ? { clientVersion: options.clientVersion } : {}),
         },
         options.displayInterval,
+        options.recordedFail === false ? false : null,
       );
   }
 }

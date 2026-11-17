@@ -42,6 +42,13 @@ export interface LazerHealthOptions {
    */
   readonly failOverrides: readonly LazerFailOverride[];
   /**
+   * The play goes on after it fails: lazer's multiplayer only marks the
+   * score as failed (`MultiplayerPlayer.PerformFail`) and keeps applying the
+   * judgements that follow (`ScoreProcessor.ApplyNewJudgementsWhenFailed`).
+   * Health is still worked out, but never fails the player.
+   */
+  readonly continuesAfterFail: boolean;
+  /**
    * Accuracy Challenge: fail once the accuracy (or, with
    * `maximumAchievable`, the best accuracy still possible) is below
    * `minimum`. Null without the mod.
@@ -256,7 +263,7 @@ export class LazerHealthProcessor implements HealthProcessor {
       (!isBonus(info.maxResult) && info.result !== 'ignoreHit' && this.health < FAIL_EPSILON) ||
       this.failsByMods(info.judged, info.result, info.maxResult) ||
       failsChallenge;
-    return fails && !this.overridesFail();
+    return fails && !this.options.continuesAfterFail && !this.overridesFail();
   }
 
   /**
