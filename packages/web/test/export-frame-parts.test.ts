@@ -2,12 +2,13 @@
  * The pure parts of drawing an export: the progress it reports, and whether an export asks for
  * pp at all.
  */
-import { describe, expect, it } from 'vitest';
-import { defaultLayout } from '@ord/core';
+import { afterEach, describe, expect, it } from 'vitest';
+import { defaultLayout, validateStylePack } from '@ord/core';
 import type { VideoLayout } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES, buildEditTimeline } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts } from '@ord/core/edit';
 import { exportNeedsPerformance } from '../src/export/export-load.ts';
+import { setInstalledPacks } from '../src/render/hud/installed-packs.ts';
 import { ProgressMeter } from '../src/export/progress-meter.ts';
 
 describe('ProgressMeter', () => {
@@ -91,5 +92,52 @@ describe('exportNeedsPerformance', () => {
     // Only in a scene the time line does not have: no clip, so nothing is drawn over the play.
     layout.elements.find((element) => element.id === 'stars')!.scenes = ['results'];
     expect(exportNeedsPerformance(layout, timeline(layout, false))).toBe(false);
+  });
+
+  describe('with a style pack', () => {
+    afterEach(() => setInstalledPacks([]));
+
+    const install = (text: string): string => {
+      const result = validateStylePack(
+        {
+          format: 'osu-replay-director/style',
+          formatVersion: 1,
+          id: 'test:score.reads',
+          type: 'score',
+          name: 'Reads',
+          version: '1.0.0',
+          author: 'tester',
+          license: 'CC0-1.0',
+          box: { width: 300, height: 80, resize: 'scale' },
+          place: { x: 10, y: 10 },
+          root: [{ type: 'text', text, x: 0, y: 40, size: 40 }],
+        },
+        ['style.json'],
+      );
+      if (!result.ok) throw new Error(result.errors.map((e) => e.message).join('\n'));
+      setInstalledPacks([
+        { manifest: result.pack.manifest, needs: result.pack.needs, sha256: 'a'.repeat(64) },
+      ]);
+      return 'test:score.reads';
+    };
+
+    const layoutWith = (styleId: string): VideoLayout => {
+      const layout = defaultLayout();
+      for (const element of layout.elements) {
+        if (element.type === 'pp' || element.type === 'leaderboard') element.visible = false;
+      }
+      const score = layout.elements.find((element) => element.type === 'score')!;
+      score.styleId = styleId;
+      return layout;
+    };
+
+    it('asks for pp when the pack reads a value that needs them, and not otherwise', () => {
+      const reading = layoutWith(install('{pp}'));
+      expect(exportNeedsPerformance(reading, timeline(reading, false))).toBe(true);
+      const stars = layoutWith(install('{beatmap.stars}'));
+      expect(exportNeedsPerformance(stars, timeline(stars, false))).toBe(true);
+      const plain = layoutWith(install('{beat.index} {count.sliderBreak}'));
+      expect(exportNeedsPerformance(plain, timeline(plain, false))).toBe(false);
+    });
   });
 });
