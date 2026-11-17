@@ -160,60 +160,63 @@ class FrameBuilder {
     return result;
   }
 
-  /** The values the node's running animations give its properties, by property name. */
-  #animated(
-    node: CompiledNode,
-    parent: Parent,
-    own: (name: string) => Raw,
-  ): Map<string, Raw> | null {
-    if (node.animations.length === 0) return null;
+  /**
+   * Replaces in `values` (the node's written properties, evaluated) the properties its running
+   * animations give; a keyframe set that does not write the start or end uses the node's own value.
+   */
+  #animate(node: CompiledNode, parent: Parent, values: Map<string, Raw>): void {
+    if (node.animations.length === 0) return;
     const scope = this.#scope;
-    let overrides: Map<string, Raw> | null = null;
+    const animated = new Map<string, Raw>();
     for (const animation of node.animations) {
       const stops = this.#program.keyframes.get(animation.keyframes);
       const state = stops === undefined ? null : animationState(animation, scope);
       if (stops === undefined || state === null) continue;
       const before = scope.event;
-      scope.event = state.event;
-      const easing = animation.easing(scope);
-      overrides ??= new Map();
-      for (const property of stops) {
-        const dimension =
-          property.property === 'x' || property.property === 'width' ? parent.width : parent.height;
-        const base = resolveShare(own(property.property), dimension);
-        overrides.set(
-          property.property,
-          sampleProperty(property, state.progress, easing, base, dimension, scope),
-        );
+      try {
+        scope.event = state.event;
+        const easing = animation.easing(scope);
+        for (const property of stops) {
+          const dimension =
+            property.property === 'x' || property.property === 'width'
+              ? parent.width
+              : parent.height;
+          const own = values.get(property.property);
+          const base = resolveShare(
+            own === undefined ? DEFAULTS[property.property] : own,
+            dimension,
+          );
+          animated.set(
+            property.property,
+            sampleProperty(property, state.progress, easing, base, dimension, scope),
+          );
+        }
+      } finally {
+        scope.event = before;
       }
-      scope.event = before;
     }
-    return overrides;
+    for (const [name, value] of animated) values.set(name, value);
   }
 
   node(node: CompiledNode, parent: Parent): FrameNode | null {
     const scope = this.#scope;
-    const written = (name: string): Raw => node.props.get(name)?.(scope);
-    const overrides = this.#animated(node, parent, (name) => {
-      const own = written(name);
-      return own === undefined ? DEFAULTS[name] : own;
-    });
-    const read = (name: string): Raw =>
-      overrides?.has(name) ? overrides.get(name) : written(name);
+    // Each written property is evaluated once; the running animations then replace some.
+    const values = new Map<string, Raw>();
+    for (const [name, evaluate] of node.props) values.set(name, evaluate(scope));
+    this.#animate(node, parent, values);
     // A property with no value leaves the node out; so does `visible: false`.
-    for (const name of node.props.keys()) if (hasNull(read(name))) return null;
-    if (overrides !== null) for (const value of overrides.values()) if (hasNull(value)) return null;
-    if (read('visible') === false) return null;
+    for (const value of values.values()) if (hasNull(value)) return null;
+    if (values.get('visible') === false) return null;
 
-    const x = number(resolveShare(read('x'), parent.width), 0);
-    const y = number(resolveShare(read('y'), parent.height), 0);
-    const width = number(resolveShare(read('width'), parent.width), 0);
-    const height = number(resolveShare(read('height'), parent.height), 0);
-    const origin = read('origin');
+    const x = number(resolveShare(values.get('x'), parent.width), 0);
+    const y = number(resolveShare(values.get('y'), parent.height), 0);
+    const width = number(resolveShare(values.get('width'), parent.width), 0);
+    const height = number(resolveShare(values.get('height'), parent.height), 0);
+    const origin = values.get('origin');
     const originRaw = Array.isArray(origin) ? origin : [];
     const originX = number(resolveShare(originRaw[0], width), width / 2);
     const originY = number(resolveShare(originRaw[1], height), height / 2);
-    const scaleRaw = read('scale');
+    const scaleRaw = values.get('scale');
     const scaleX = Array.isArray(scaleRaw) ? number(scaleRaw[0], 1) : number(scaleRaw, 1);
     const scaleY = Array.isArray(scaleRaw) ? number(scaleRaw[1], 1) : number(scaleRaw, 1);
     const base = {
@@ -224,21 +227,21 @@ class FrameBuilder {
       height,
       originX,
       originY,
-      rotation: number(read('rotate'), 0),
+      rotation: number(values.get('rotate'), 0),
       scaleX,
       scaleY,
-      opacity: Math.min(1, Math.max(0, number(read('opacity'), 1))),
-      blend: keyword<BlendMode>(read('blend'), BLENDS, 'normal'),
+      opacity: Math.min(1, Math.max(0, number(values.get('opacity'), 1))),
+      blend: keyword<BlendMode>(values.get('blend'), BLENDS, 'normal'),
     };
 
-    const size = number(read('size'), parent.inherited.size);
-    const spacing = read('letterSpacing');
-    const font = read('font');
+    const size = number(values.get('size'), parent.inherited.size);
+    const spacing = values.get('letterSpacing');
+    const font = values.get('font');
     const inherited: Inherited = {
-      colour: colourOf(read('colour')) ?? parent.inherited.colour,
+      colour: colourOf(values.get('colour')) ?? parent.inherited.colour,
       font: typeof font === 'string' ? font : parent.inherited.font,
       size,
-      weight: number(read('weight'), parent.inherited.weight),
+      weight: number(values.get('weight'), parent.inherited.weight),
       letterSpacing:
         spacing === undefined
           ? parent.inherited.letterSpacing
@@ -256,8 +259,8 @@ class FrameBuilder {
         return {
           ...base,
           type: 'group',
-          clip: read('clip') === true,
-          radius: radiiOf(read('radius'), width, height),
+          clip: values.get('clip') === true,
+          radius: radiiOf(values.get('radius'), width, height),
           children: node.layout === null ? children : this.#laidOut(node.layout, children),
         };
       }
@@ -265,17 +268,17 @@ class FrameBuilder {
         return {
           ...base,
           type: 'rect',
-          radius: radiiOf(read('radius'), width, height),
-          fill: paintOf(read('fill')),
-          stroke: strokeOf(read('stroke')),
-          shadow: shadowOf(read('shadow')),
+          radius: radiiOf(values.get('radius'), width, height),
+          fill: paintOf(values.get('fill')),
+          stroke: strokeOf(values.get('stroke')),
+          shadow: shadowOf(values.get('shadow')),
         };
       case 'ellipse':
         return {
           ...base,
           type: 'ellipse',
-          fill: paintOf(read('fill')),
-          stroke: strokeOf(read('stroke')),
+          fill: paintOf(values.get('fill')),
+          stroke: strokeOf(values.get('stroke')),
         };
       case 'polygon': {
         const points = this.#points(node);
@@ -284,33 +287,33 @@ class FrameBuilder {
           ...base,
           type: 'polygon',
           points,
-          closed: read('close') !== 'none',
-          fill: paintOf(read('fill')),
-          stroke: strokeOf(read('stroke')),
+          closed: values.get('close') !== 'none',
+          fill: paintOf(values.get('fill')),
+          stroke: strokeOf(values.get('stroke')),
         };
       }
       case 'image': {
-        const src = read('src');
+        const src = values.get('src');
         if (!isImage(src)) return null;
         return {
           ...base,
           type: 'image',
           src,
-          fit: keyword<ImageFit>(read('fit'), FITS, 'fill'),
-          tint: colourOf(read('tint')),
-          radius: radiiOf(read('radius'), width, height),
-          stroke: strokeOf(read('stroke')),
+          fit: keyword<ImageFit>(values.get('fit'), FITS, 'fill'),
+          tint: colourOf(values.get('tint')),
+          radius: radiiOf(values.get('radius'), width, height),
+          stroke: strokeOf(values.get('stroke')),
         };
       }
       case 'text':
-        return this.#text(node, base, read, inherited);
+        return this.#text(node, base, values, inherited);
     }
   }
 
   #text(
     node: CompiledNode,
     base: FrameBase,
-    read: (name: string) => Raw,
+    values: ReadonlyMap<string, Raw>,
     inherited: Inherited,
   ): FrameNode | null {
     let text = '';
@@ -323,9 +326,9 @@ class FrameBuilder {
       if (value === null) return null;
       text += typeof value === 'number' ? numberText(value) : String(value);
     }
-    if (read('uppercase') === true) text = text.toUpperCase();
+    if (values.get('uppercase') === true) text = text.toUpperCase();
     text = text.slice(0, STYLE_PACK_LIMITS.textChars);
-    const tabular = read('tabular') === true;
+    const tabular = values.get('tabular') === true;
     const metrics = this.#measurer.measure({
       text,
       font: inherited.font,
@@ -334,7 +337,7 @@ class FrameBuilder {
       letterSpacing: inherited.letterSpacing,
       tabular,
     });
-    const maxWidth = read('maxWidth');
+    const maxWidth = values.get('maxWidth');
     const shrink =
       typeof maxWidth === 'number' && maxWidth > 0 && metrics.width > maxWidth
         ? maxWidth / metrics.width
@@ -348,11 +351,11 @@ class FrameBuilder {
       weight: inherited.weight,
       letterSpacing: inherited.letterSpacing,
       colour: inherited.colour,
-      align: keyword<TextAlign>(read('align'), ALIGNS, 'left'),
-      valign: keyword<TextVAlign>(read('valign'), VALIGNS, 'top'),
-      uppercase: read('uppercase') === true,
+      align: keyword<TextAlign>(values.get('align'), ALIGNS, 'left'),
+      valign: keyword<TextVAlign>(values.get('valign'), VALIGNS, 'top'),
+      uppercase: values.get('uppercase') === true,
       tabular,
-      shadow: shadowOf(read('shadow')),
+      shadow: shadowOf(values.get('shadow')),
       textWidth: metrics.width * shrink,
       ascent: metrics.ascent,
       descent: metrics.descent,
@@ -373,16 +376,19 @@ class FrameBuilder {
     );
     const { item, index, count } = scope;
     const children: FrameNode[] = [];
-    for (let at = 0; at < total; at++) {
-      scope.item = repeat.each === null ? null : items[at]!;
-      scope.index = at;
-      scope.count = total;
-      const resolved = this.node(repeat.item, parent);
-      if (resolved !== null) children.push(resolved);
+    try {
+      for (let at = 0; at < total; at++) {
+        scope.item = repeat.each === null ? null : items[at]!;
+        scope.index = at;
+        scope.count = total;
+        const resolved = this.node(repeat.item, parent);
+        if (resolved !== null) children.push(resolved);
+      }
+    } finally {
+      scope.item = item;
+      scope.index = index;
+      scope.count = count;
     }
-    scope.item = item;
-    scope.index = index;
-    scope.count = count;
     return children;
   }
 
@@ -404,15 +410,18 @@ class FrameBuilder {
     const items = Array.isArray(list) ? (list as readonly Item[]) : [];
     const { item, index, count } = scope;
     let ok = true;
-    for (let at = 0; at < items.length && ok; at++) {
-      scope.item = items[at]!;
-      scope.index = at;
-      scope.count = items.length;
-      ok = push(points.pointX!(scope), points.pointY!(scope));
+    try {
+      for (let at = 0; at < items.length && ok; at++) {
+        scope.item = items[at]!;
+        scope.index = at;
+        scope.count = items.length;
+        ok = push(points.pointX!(scope), points.pointY!(scope));
+      }
+    } finally {
+      scope.item = item;
+      scope.index = index;
+      scope.count = count;
     }
-    scope.item = item;
-    scope.index = index;
-    scope.count = count;
     return ok ? flat : null;
   }
 

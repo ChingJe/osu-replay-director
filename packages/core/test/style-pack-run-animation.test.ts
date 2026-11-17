@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { compilePack } from '../src/style-pack/run/program.ts';
 import { cubicBezier, namedEasing, steps } from '../src/style-pack/run/easing.ts';
 import { buildPackPlayData, transitionLag } from '../src/style-pack/run/play-data.ts';
 import type { ValueTrack } from '../src/style-pack/run/play-data.ts';
@@ -294,6 +295,8 @@ describe('the history built from a play', () => {
     scores: [{ time: 100, value: 300 }],
     health: [{ time: 300, value: 0.8 }],
     initialHealth: 1,
+    accuracy: [{ time: 300, value: 0.75 }],
+    initialAccuracy: 1,
     clockRate: 1,
   } as unknown as PlayRecord;
   const keys = {
@@ -324,5 +327,56 @@ describe('the history built from a play', () => {
     expect(data.lastEvent('sliderBreak', 1e9)).toBeNull();
     expect(data.lag('hp', 300, 100, (t) => t)).toBeCloseTo(-0.2);
     expect(data.lag('unknown', 300, 100, (t) => t)).toBe(0);
+    expect(data.lag('accuracy', 300, 100, (t) => t)).toBeCloseTo(-0.25);
+    expect(data.lag('combo.max', 300, 100, (t) => t)).toBeCloseTo(0);
+    expect(data.lag('k2.count', 300, 100, (t) => t)).toBeCloseTo(0.5);
+  });
+});
+
+describe('what transition() accepts', () => {
+  it('smooths the values that change in steps and refuses those that change continuously', () => {
+    for (const name of [
+      'hp',
+      'combo',
+      'combo.max',
+      'score',
+      'accuracy',
+      'count.miss',
+      'k1.count',
+    ]) {
+      expect(() =>
+        packWith(
+          {
+            vars: { shown: `transition(${name}, 100ms, linear)` },
+            root: [{ type: 'text', text: '{var(--shown)}' }],
+          },
+          'health',
+        ),
+      ).not.toThrow();
+    }
+    expect(() =>
+      packWith(
+        {
+          vars: { shown: 'transition(progress, 100ms, linear)' },
+          root: [{ type: 'text', text: '{var(--shown)}' }],
+        },
+        'health',
+      ),
+    ).toThrow(/transition\(\) on progress, which changes continuously/);
+  });
+});
+
+describe("whether a pack needs the play's history", () => {
+  it('is known from what it reads', () => {
+    const plain = packWith({ root: [{ type: 'text', text: '{combo}' }] }, 'combo');
+    expect(compilePack(plain).needsPlay).toBe(false);
+    expect(compilePack(packWith(POP, 'combo')).needsPlay).toBe(true);
+    expect(
+      compilePack(packWith({ root: [{ type: 'text', text: '{since(miss)}' }] }, 'combo')).needsPlay,
+    ).toBe(true);
+    expect(
+      compilePack(packWith({ root: [{ type: 'text', text: "{failed ? 'x' : 'y'}" }] }, 'combo'))
+        .needsPlay,
+    ).toBe(true);
   });
 });

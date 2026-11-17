@@ -13,7 +13,7 @@ import { avatarOf } from '../../media/avatars.ts';
 import { starColor } from '../../star-colors.ts';
 import type { HudState } from '../../types.ts';
 
-/** How far back the key presses of `keys.presses` reach, real ms. */
+/** How far back the key presses of `keys.presses` reach, real ms. Their `start` and `end` are real ms of the play too, like `time`. */
 const PRESS_WINDOW_MS = 10_000;
 
 /** What a value is read from, at one frame. */
@@ -195,12 +195,14 @@ export function readPackValues(
   state: Readonly<HudState>,
   hitWindows: Readonly<HitWindows>,
   time: number,
+  play: PackPlayData | null,
 ): void {
   into.clear();
   const sources = state.widgetSources ?? null;
-  const play = state.packPlay ?? null;
   const rate =
-    play?.clockRate ?? (sources !== null && sources.clockRate > 0 ? sources.clockRate : 1);
+    play?.clockRate ??
+    state.keyHistory?.clockRate ??
+    (sources !== null && sources.clockRate > 0 ? sources.clockRate : 1);
   const frame: Frame = {
     state,
     widgets: state.widgets ?? null,

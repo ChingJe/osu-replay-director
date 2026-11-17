@@ -377,6 +377,8 @@ describe('the values handed to the widgets', () => {
     combos: [],
     health: [],
     initialHealth: 1,
+    accuracy: [],
+    initialAccuracy: 1,
     clockRate,
     client: 'stable',
     endTime: 2000,

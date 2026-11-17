@@ -15,8 +15,8 @@ import { cubicBezier, namedEasing, steps } from './easing.ts';
 import type { Easing } from './easing.ts';
 import { fixed, pad, thousands } from './format.ts';
 import type { EvalScope, Evaluator } from './scope.ts';
-import { isColour, mixColours, sameValue, withAlpha } from './values.ts';
-import type { Colour, GradientStop, Value } from './values.ts';
+import { colourOfHex, isColour, mixColours, sameValue, withAlpha } from './values.ts';
+import type { GradientStop, Value } from './values.ts';
 
 const NUMERIC: Readonly<Record<string, (...numbers: number[]) => number>> = Object.freeze(
   Object.assign(Object.create(null) as Record<string, (...numbers: number[]) => number>, {
@@ -100,7 +100,7 @@ function compile(expr: Expr): Evaluator {
     case 'str':
       return constant(expr.value);
     case 'colour':
-      return constant(parseColour(expr.value));
+      return constant(colourOfHex(expr.value)!);
     case 'bool':
       return constant(expr.value);
     case 'null':
@@ -124,18 +124,6 @@ function compile(expr: Expr): Evaluator {
     case 'call':
       return compileCall(expr);
   }
-}
-
-function parseColour(hex: string): Colour {
-  const digits = hex.length === 4 ? [...hex.slice(1)].map((d) => d + d).join('') : hex.slice(1);
-  const channel = (at: number): number => Number.parseInt(digits.slice(at, at + 2), 16);
-  return {
-    kind: 'colour',
-    r: channel(0),
-    g: channel(2),
-    b: channel(4),
-    a: digits.length === 8 ? channel(6) / 255 : 1,
-  };
 }
 
 function compileName(name: string): Evaluator {

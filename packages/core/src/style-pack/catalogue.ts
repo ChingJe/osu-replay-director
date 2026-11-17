@@ -135,6 +135,25 @@ export const VALUES: Readonly<Record<string, ValueInfo>> = dict<ValueInfo>({
   'leaderboard.rows': only('leaderboard', 'list', 'online'),
 });
 
+/**
+ * The number values `transition()` can smooth: those that change in steps (a hit, a press), whose
+ * history the application records. A value that changes continuously (`progress`, `hitError.average`,
+ * which is already smoothed) has no steps to glide between.
+ */
+export const TRANSITION_VALUES: ReadonlySet<string> = new Set([
+  'hp',
+  'combo',
+  'combo.max',
+  'score',
+  'accuracy',
+  'count.great',
+  'count.ok',
+  'count.meh',
+  'count.miss',
+  'k1.count',
+  'k2.count',
+]);
+
 /** The fields of the items of each list value, by `item.<field>`. */
 export const LIST_FIELDS: Readonly<Record<string, Readonly<Record<string, ExprType>>>> = dict({
   'hitError.marks': dict<ExprType>({ offset: 'number', result: 'number', fade: 'number' }),

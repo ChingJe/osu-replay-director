@@ -71,6 +71,10 @@ export interface PlayRecord {
   readonly health: readonly ValueEntry[];
   /** The health before the first frame. */
   readonly initialHealth: number;
+  /** The accuracy whenever it differed from the last sample, taken like `health`. */
+  readonly accuracy: readonly ValueEntry[];
+  /** The accuracy before the first frame. */
+  readonly initialAccuracy: number;
   /** Beatmap ms per real ms (DT, HT and their speed setting). */
   readonly clockRate: number;
   /** The client whose rules judged the play. */
@@ -94,10 +98,18 @@ export function recordPlay(game: Game, frames: Iterable<GameFrame>): RecordedPla
   const initialHealth = game.health;
   const health: ValueEntry[] = [];
   let lastHealth = initialHealth;
+  const initialAccuracy = game.accuracy;
+  const accuracy: ValueEntry[] = [];
+  let lastAccuracy = initialAccuracy;
   const events = playFrames(game, frames, undefined, () => {
-    if (game.health === lastHealth) return;
-    lastHealth = game.health;
-    health.push({ time: game.time, value: lastHealth });
+    if (game.health !== lastHealth) {
+      lastHealth = game.health;
+      health.push({ time: game.time, value: lastHealth });
+    }
+    if (game.accuracy !== lastAccuracy) {
+      lastAccuracy = game.accuracy;
+      accuracy.push({ time: game.time, value: lastAccuracy });
+    }
   });
 
   const hits: HitRecord[] = [];
@@ -130,6 +142,8 @@ export function recordPlay(game: Game, frames: Iterable<GameFrame>): RecordedPla
       combos,
       health,
       initialHealth,
+      accuracy,
+      initialAccuracy,
       clockRate: game.clockRate,
       client: game.rules.client,
       endTime,

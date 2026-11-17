@@ -134,6 +134,15 @@ function trackOf(entries: readonly ValueEntry[], initial: number): ValueTrack {
   };
 }
 
+/** The highest value so far at each entry. */
+function runningMaxima(entries: readonly ValueEntry[]): ValueEntry[] {
+  let highest = 0;
+  return entries.map((entry) => {
+    highest = Math.max(highest, entry.value);
+    return { time: entry.time, value: highest };
+  });
+}
+
 function byTime(a: PackEvent, b: PackEvent): number {
   return a.time - b.time;
 }
@@ -177,7 +186,18 @@ export function buildPackPlayData(input: PackPlayInput): PackPlayData {
     ['hp', trackOf(record.health, record.initialHealth)],
     ['combo', trackOf(record.combos, 0)],
     ['score', trackOf(record.scores, 0)],
+    ['accuracy', trackOf(record.accuracy, record.initialAccuracy)],
+    ['combo.max', trackOf(runningMaxima(record.combos), 0)],
   ]);
+  keys.presses.forEach((presses, index) => {
+    tracks.set(
+      `k${index + 1}.count`,
+      trackOf(
+        presses.map((press) => ({ time: press.down, value: press.count })),
+        0,
+      ),
+    );
+  });
   const counts: readonly [string, (counts: PlayRecord['counts'][number]['counts']) => number][] = [
     ['count.great', (c) => c.count300],
     ['count.ok', (c) => c.count100],
@@ -194,4 +214,19 @@ export function buildPackPlayData(input: PackPlayInput): PackPlayData {
     );
   }
   return new PackPlayData(record.clockRate, events, tracks, failure?.time ?? null);
+}
+
+/** The history of a play, built when a pack first needs it (most packs never do). */
+export class LazyPackPlay {
+  readonly #build: () => PackPlayData;
+  #value: PackPlayData | null = null;
+
+  constructor(build: () => PackPlayData) {
+    this.#build = build;
+  }
+
+  get(): PackPlayData {
+    this.#value ??= this.#build();
+    return this.#value;
+  }
 }

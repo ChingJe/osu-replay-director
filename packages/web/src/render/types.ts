@@ -19,7 +19,7 @@ import type {
   KeyRecord,
   KeyState,
   LayoutRect,
-  PackPlayData,
+  LazyPackPlay,
   ProcessedBeatmap,
   Rgb,
   RulesClient,
@@ -208,7 +208,7 @@ export interface HudState {
    * of a playback. Absent or null without a play to look at (a result screen): events then
    * never happened.
    */
-  packPlay?: PackPlayData | null;
+  packPlay?: LazyPackPlay | null;
 }
 
 /** The skin's counters at a time, as the legacy skin animates them. */

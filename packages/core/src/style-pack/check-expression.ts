@@ -14,6 +14,7 @@ import {
   SCENE_VALUES,
   STOP_FUNCTION,
   THEME_NAMES,
+  TRANSITION_VALUES,
   VALUES,
   isSceneType,
 } from './catalogue.ts';
@@ -235,6 +236,11 @@ function checkCall(
     ) {
       throw new ExpressionError(
         'calls transition() on something that is not a number value of the element',
+      );
+    }
+    if (!TRANSITION_VALUES.has(value.name)) {
+      throw new ExpressionError(
+        `calls transition() on ${value.name}, which changes continuously (allowed: ${[...TRANSITION_VALUES].join(', ')})`,
       );
     }
   }

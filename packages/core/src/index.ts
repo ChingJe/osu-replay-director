@@ -223,7 +223,7 @@ export {
   styleEntryKind,
 } from './style-pack/archive.ts';
 export { isEnabled } from './style-pack/evaluate.ts';
-export { buildPackPlayData, PackPlayData } from './style-pack/run/play-data.ts';
+export { buildPackPlayData, LazyPackPlay, PackPlayData } from './style-pack/run/play-data.ts';
 export { FrameScope } from './style-pack/run/frame-scope.ts';
 export { evaluateFrame } from './style-pack/run/frame.ts';
 export type { TextMeasurer, TextMetrics, TextRun } from './style-pack/run/frame.ts';

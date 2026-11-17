@@ -80,6 +80,8 @@ export interface PackProgram {
   readonly keyframes: ReadonlyMap<string, readonly PropertyStops[]>;
   /** Every value of the play the pack reads, by name. */
   readonly values: readonly string[];
+  /** Whether it reads the play's history (events, `since`, `transition`, `failed`). */
+  readonly needsPlay: boolean;
 }
 
 const PERCENT = /^-?\d+(?:\.\d+)?%$/;
@@ -124,6 +126,7 @@ const COMPOUND: Readonly<Record<string, readonly string[]>> = Object.freeze(
 
 class Builder {
   readonly values = new Set<string>();
+  usesPlay = false;
   readonly #fontIds: ReadonlySet<string>;
   readonly #assetIds: ReadonlySet<string>;
 
@@ -136,6 +139,7 @@ class Builder {
     switch (expr.kind) {
       case 'name':
         if (VALUES[expr.name] !== undefined) this.values.add(expr.name);
+        if (expr.name === 'failed') this.usesPlay = true;
         return;
       case 'unary':
         this.#collect(expr.arg);
@@ -150,6 +154,7 @@ class Builder {
         this.#collect(expr.otherwise);
         return;
       case 'call':
+        if (expr.name === 'since' || expr.name === 'transition') this.usesPlay = true;
         for (const arg of expr.args) this.#collect(arg);
         return;
       default:
@@ -305,6 +310,7 @@ class Builder {
   #animations(source: unknown): CompiledAnimation[] {
     if (!Array.isArray(source)) return [];
     return source.map((entry: Record<string, unknown>) => {
+      if (typeof entry.on === 'string') this.usesPlay = true;
       const easing = typeof entry.easing === 'string' ? entry.easing : 'ease';
       const easingExpr = parseExpression(easing);
       return {
@@ -359,5 +365,6 @@ export function compilePack(manifest: StylePackManifest): PackProgram {
     vars,
     keyframes: builder.keyframes(manifest.keyframes),
     values: [...builder.values].sort(),
+    needsPlay: builder.usesPlay,
   };
 }

@@ -82,6 +82,7 @@ export class PackElement implements HudElement {
     this.media = init.media;
     this.hitWindows = init.hitWindows;
     this.resources = packResources(pack);
+    this.resources.acquire();
     this.scope = new FrameScope(this.program.vars);
     this.scope.params = paramValues(pack.manifest, init.options, theme);
     this.scope.theme = themeValues(theme);
@@ -128,9 +129,10 @@ export class PackElement implements HudElement {
   private draw(state: Readonly<HudState>, time: number): void {
     const { scope, program } = this;
     scope.beginFrame();
-    readPackValues(scope.values, program.values, state, this.hitWindows, time);
+    // The history of the play is built the first time a pack that reads it is drawn.
+    scope.play = program.needsPlay ? (state.packPlay?.get() ?? null) : null;
+    readPackValues(scope.values, program.values, state, this.hitWindows, time, scope.play);
     scope.time = time;
-    scope.play = state.packPlay ?? null;
     this.pictureTime = elementTime(state, time);
     this.context.resolution = this.resolution;
     const nodes = evaluateFrame(program, scope, this.context.measurer, {
@@ -163,5 +165,6 @@ export class PackElement implements HudElement {
     this.held.clear();
     this.view.destroy();
     this.display.destroy({ children: true });
+    this.resources.release();
   }
 }

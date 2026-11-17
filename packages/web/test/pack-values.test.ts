@@ -47,7 +47,7 @@ const STATE = {
 
 function read(names: string[], state: Partial<HudState> = {}, time = 30_000): Map<string, Value> {
   const into = new Map<string, Value>();
-  readPackValues(into, names, { ...STATE, ...state } as HudState, WINDOWS, time);
+  readPackValues(into, names, { ...STATE, ...state } as HudState, WINDOWS, time, null);
   return into;
 }
 
@@ -100,13 +100,13 @@ describe('the values a style pack reads of a frame', () => {
       { key: 1, start: 20_000, end: 20_100 },
       { key: 2, start: 25_000, end: 30_000 },
     ]);
-    // The same list at half the speed: the window is ten real seconds of the play.
+    // At half the speed ten real seconds are 5000 beatmap ms: the press at 20 s is out of reach.
     const slow = read(
       ['keys.presses'],
       { keyHistory: { ...STATE.keyHistory!, clockRate: 0.5 } },
       30_000,
     );
-    expect((slow.get('keys.presses') as unknown as unknown[]).length).toBe(2);
+    expect((slow.get('keys.presses') as unknown as unknown[]).length).toBe(1);
   });
 
   it('reads the widgets when they are loaded, and no value when they are not', () => {
@@ -172,7 +172,7 @@ describe('the values a style pack reads of a frame', () => {
 
   it('is empty after each read, and leaves out a name that is not in the catalogue', () => {
     const into = new Map<string, Value>([['old', 1]]);
-    readPackValues(into, ['hp', 'constructor', '__proto__'], STATE, WINDOWS, 0);
+    readPackValues(into, ['hp', 'constructor', '__proto__'], STATE, WINDOWS, 0, null);
     expect([...into.keys()]).toEqual(['hp']);
   });
 });
