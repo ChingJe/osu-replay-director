@@ -178,7 +178,13 @@ export type { ValueEntry } from './hud/value-record.ts';
 export { recordPlay } from './hud/play-record.ts';
 export type * from './hud/key-record.ts';
 export { autoKeyFrames, keyOverlayFrames, recordKeys } from './hud/key-record.ts';
-export { countsAt, keyStateAt, recentHits, unstableRate } from './hud/hud-values.ts';
+export {
+  countsAt,
+  hitErrorAverageAt,
+  keyStateAt,
+  recentHits,
+  unstableRate,
+} from './hud/hud-values.ts';
 export * from './widgets/widget-data.ts';
 export * from './scenes/scene-data.ts';
 export {

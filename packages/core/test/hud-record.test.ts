@@ -10,7 +10,13 @@ import { assistedFrames } from '../src/assist/assist.ts';
 import { createGame } from '../src/game/game.ts';
 import type { Game } from '../src/game/game.ts';
 import type { GameEvent, GameFrame } from '../src/game/types.ts';
-import { countsAt, keyStateAt, recentHits, unstableRate } from '../src/hud/hud-values.ts';
+import {
+  countsAt,
+  hitErrorAverageAt,
+  keyStateAt,
+  recentHits,
+  unstableRate,
+} from '../src/hud/hud-values.ts';
 import { autoKeyFrames, keyOverlayFrames, recordKeys } from '../src/hud/key-record.ts';
 import type { KeyFrame, KeyRecord } from '../src/hud/key-record.ts';
 import { recordPlay } from '../src/hud/play-record.ts';
@@ -173,6 +179,44 @@ describe('recordPlay: hits and unstable rate', () => {
     // A hit exactly `windowMs` old is out: the window is open at its far end.
     expect(recentHits(play, 6502, 2500, 20).map((hit) => hit.offset)).toEqual([5, 4, 3]);
     expect(recentHits(play, 6503, 2500, 20).map((hit) => hit.offset)).toEqual([5, 4]);
+  });
+});
+
+describe('the hit error meter arrow', () => {
+  const map = {
+    hitObjects: Array.from({ length: 6 }, (_, index) => `100,100,${1000 + index * 1000},1,0`),
+  };
+  const { record: play } = record(map, taps(1000, 2001, 3002, 4003, 5004, 6005));
+
+  it('keeps a moving average of the errors: each hit weighs a fifth', () => {
+    // The errors are 0, 1, 2, 3, 4 and 5.
+    expect(play.averages).toHaveLength(6);
+    [0, 0.2, 0.56, 1.048, 1.6384, 2.31072].forEach((average, index) => {
+      expect(play.averages[index]).toBeCloseTo(average, 9);
+    });
+  });
+
+  it('moves from where it is to the new average over the move time, easing out', () => {
+    expect(hitErrorAverageAt(play, 999, 800)).toBe(0);
+    // The sixth hit just came: the arrow is still at the fifth's average.
+    expect(hitErrorAverageAt(play, 6005, 800)).toBeCloseTo(1.6384, 9);
+    // Half way: the ease-out curve is at three quarters.
+    expect(hitErrorAverageAt(play, 6405, 800)).toBeCloseTo(1.6384 + 0.75 * (2.31072 - 1.6384), 9);
+    expect(hitErrorAverageAt(play, 6805, 800)).toBeCloseTo(2.31072, 9);
+    expect(hitErrorAverageAt(play, 9000, 800)).toBeCloseTo(2.31072, 9);
+  });
+
+  it('starts a move from the middle of the one before when hits come close together', () => {
+    const close = record(
+      { hitObjects: ['100,100,1000,1,0', '100,100,1300,1,0'] },
+      taps(1010, 1303),
+    ).record;
+    expect(close.averages[0]).toBeCloseTo(2, 9);
+    expect(close.averages[1]).toBeCloseTo(2.2, 9);
+    const out = (progress: number): number => progress * (2 - progress);
+    // The first move has run for 293 ms when the second starts, 400 ms before the time asked.
+    const from = 2 * out(293 / 800);
+    expect(hitErrorAverageAt(close, 1703, 800)).toBeCloseTo(from + (2.2 - from) * out(0.5), 9);
   });
 });
 

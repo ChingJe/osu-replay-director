@@ -52,6 +52,11 @@ export interface PlayRecord {
    * rate.
    */
   readonly unstableRates: readonly number[];
+  /**
+   * The hit error meter's moving average once `hits[i]` is in, for every `i` (beatmap ms,
+   * negative when early): each hit moves it a fifth of the way to the hit's timing error.
+   */
+  readonly averages: readonly number[];
   /** The 300s, 100s, 50s and misses so far, at every time they change, in time order. */
   readonly counts: readonly CountsEntry[];
   /** The score after each judgement that changed it, in time order. */
@@ -104,6 +109,7 @@ export function recordPlay(game: Game, frames: Iterable<GameFrame>): RecordedPla
     record: {
       hits,
       unstableRates: unstableRates(hits, rate),
+      averages: movingAverages(hits),
       counts: cumulativeCounts(changes),
       scores,
       combos,
@@ -137,6 +143,21 @@ function unstableRates(hits: readonly HitRecord[], rate: number): number[] {
     rates.push(10 * Math.sqrt(sumOfSquares / count));
   }
   return rates;
+}
+
+/**
+ * The moving average of the timing errors after each hit, as the hit error meters of osu!lazer
+ * keep it (`BarHitErrorMeter`, `LegacyBarHitErrorMeter`): it starts at zero and each hit weighs a
+ * fifth.
+ */
+function movingAverages(hits: readonly HitRecord[]): number[] {
+  const averages: number[] = [];
+  let average = 0;
+  for (const hit of hits) {
+    average = average * 0.8 + hit.offset * 0.2;
+    averages.push(average);
+  }
+  return averages;
 }
 
 /** The counts after each change, in time order. */

@@ -49,6 +49,23 @@ export function recentHits(
   return recent;
 }
 
+/**
+ * Where the hit error meter's arrow is at `time` (beatmap ms, negative when early): each hit sends
+ * it from where it is towards the moving average of the errors so far (`PlayRecord.averages`),
+ * taking `moveMs` (beatmap ms) with an ease-out curve, as osu!lazer's `MoveToX(..., Easing.Out)`.
+ */
+export function hitErrorAverageAt(record: PlayRecord, time: number, moveMs: number): number {
+  const arrowAfter = (index: number, at: number): number => {
+    if (index < 0) return 0;
+    const target = record.averages[index]!;
+    const progress = moveMs > 0 ? (at - record.hits[index]!.time) / moveMs : 1;
+    if (progress >= 1) return target;
+    const from = arrowAfter(index - 1, record.hits[index]!.time);
+    return from + (target - from) * (progress * (2 - progress));
+  };
+  return arrowAfter(countUpTo(record.hits, time, hitTime) - 1, time);
+}
+
 const NO_COUNTS: Readonly<HitCounts> = Object.freeze({
   count300: 0,
   count100: 0,
