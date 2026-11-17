@@ -145,7 +145,7 @@ export { Game, createGame, skipTargetTime } from './game/game.ts';
 export { countdownSections } from './game/countdown-sections.ts';
 export type { CountdownSection } from './game/countdown-sections.ts';
 export { framesFromInputs } from './game/frames.ts';
-export { beatmapEndTime, lastObjectEnd } from './game/playback.ts';
+export { beatmapEndTime, lastObjectEnd, playableLength } from './game/playback.ts';
 export { framesWithUpdates } from './game/updates.ts';
 export type { FrameIterator, FrameSequence } from './game/updates.ts';
 export { generateAutoInputs } from './auto/auto.ts';
@@ -178,7 +178,7 @@ export type { ValueEntry } from './hud/value-record.ts';
 export { recordPlay } from './hud/play-record.ts';
 export type * from './hud/key-record.ts';
 export { autoKeyFrames, keyOverlayFrames, recordKeys } from './hud/key-record.ts';
-export { comboBreaksOf } from './game/combo-breaks.ts';
+export { comboBreaksOf, failTime } from './game/combo-breaks.ts';
 export type { KeyState } from './hud/hud-values.ts';
 export {
   NO_KEYS,

@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { createGame, framesFromInputs, framesWithUpdates, recordPlay } from '@ord/core';
+import { createGame, failTime, framesFromInputs, framesWithUpdates, recordPlay } from '@ord/core';
 import type { GameEvent, GameInput, HitResult } from '@ord/core';
 import {
   MARKER_LEAD_MS,
   adjacentMarker,
-  failTime,
   markedFailTime,
   markerCounts,
   markerTarget,

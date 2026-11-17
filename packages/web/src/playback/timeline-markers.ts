@@ -5,7 +5,7 @@
  * tested.
  */
 
-import { comboBreaksOf } from '@ord/core';
+import { comboBreaksOf, failTime } from '@ord/core';
 import type { GameEvent } from '@ord/core';
 import { MARKER_KINDS } from '../prefs/studio-layout-prefs.ts';
 import type { MarkerKind } from '../prefs/studio-layout-prefs.ts';
@@ -117,15 +117,6 @@ export function timelineMarkers(events: readonly GameEvent[]): TimelineMarker[] 
   return markers
     .sort((a, b) => a.marker.time - b.marker.time || a.order - b.order)
     .map(({ marker }) => marker);
-}
-
-/**
- * When the player failed and the play stopped (the engine's `failed` event); null for a play
- * that did not stop. The replay, the failure effect and the pp end here.
- */
-export function failTime(events: readonly GameEvent[]): number | null {
-  for (const event of events) if (event.type === 'failed') return event.time;
-  return null;
 }
 
 /**

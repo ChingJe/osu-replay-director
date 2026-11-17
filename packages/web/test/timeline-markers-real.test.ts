@@ -21,12 +21,12 @@ import {
   replayRulesOptions,
   unsupportedMods,
 } from '@ord/core';
+import { failTime } from '@ord/core';
 import type { GameEvent, JudgementEvent, Replay } from '@ord/core';
 import { expect, it } from 'vitest';
 import { LOCAL_FILES, describeWithLocalData, localPath } from '../../../test-support/local-data.ts';
 import { stableBeatmapIndex } from '../../../test-support/osu-songs.ts';
 import {
-  failTime,
   markerCounts,
   markersBeforeFail,
   timelineMarkers,

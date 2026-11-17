@@ -54,3 +54,14 @@ export function comboBreaksOf(events: readonly GameEvent[]): ComboBreakInfo[] {
 export function sliderBreaksOf(events: readonly GameEvent[]): ComboBreakInfo[] {
   return comboBreaksOf(events).filter((info) => !info.byMiss);
 }
+
+/**
+ * When the player failed and the play stopped (the engine's `failed` event); null for a play
+ * that did not stop. The replay, the failure effect and the pp end here, and so do the markers
+ * and the count of slider breaks: after a fail the engine still misses what falls due during
+ * the fail animation, which the replay does not show.
+ */
+export function failTime(events: readonly GameEvent[]): number | null {
+  for (const event of events) if (event.type === 'failed') return event.time;
+  return null;
+}

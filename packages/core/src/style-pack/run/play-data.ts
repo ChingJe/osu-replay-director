@@ -8,7 +8,7 @@
  * ms, which is the beatmap's divided by the clock rate (DT plays 1.5 beatmap ms per real ms).
  */
 
-import { sliderBreaksOf } from '../../game/combo-breaks.ts';
+import { failTime, sliderBreaksOf } from '../../game/combo-breaks.ts';
 import type { GameEvent } from '../../game/types.ts';
 import type { KeyRecord } from '../../hud/key-record.ts';
 import type { PlayRecord } from '../../hud/play-record.ts';
@@ -196,9 +196,8 @@ export function buildPackPlayData(input: PackPlayInput): PackPlayData {
     add('break.start', period.startTime);
     add('break.end', period.endTime);
   }
-  // The time line's markers stop at the fail: the engine goes on to miss what falls due while
-  // the fail animation plays, and the replay does not.
-  const stoppedAt = gameEvents.find((event) => event.type === 'failed')?.time ?? Infinity;
+  // The time line's markers stop at the fail, and so does this count (see `failTime`).
+  const stoppedAt = failTime(gameEvents) ?? Infinity;
   const sliderBreaks = sliderBreaksOf(gameEvents).filter((info) => info.time <= stoppedAt);
   for (const info of sliderBreaks) add('sliderBreak', info.time);
   for (const list of events.values()) list.sort(byTime);

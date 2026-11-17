@@ -9,6 +9,7 @@
 import {
   beatmapEndTime,
   clockRate,
+  failTime,
   findListed,
   framesWithUpdates,
   jobDifficulty,
@@ -26,7 +27,6 @@ import { createPlayGame, playFrames, playRange } from '../playback/playback-setu
 import type { PlayParts } from '../playback/playback-setup.ts';
 import { loadReplay, replayRules } from '../playback/replay-source.ts';
 import { playExtent, playbackStart } from '../playback/start-time.ts';
-import { failTime } from '../playback/timeline-markers.ts';
 
 export interface ExportPlay {
   readonly job: PlaySpec;
