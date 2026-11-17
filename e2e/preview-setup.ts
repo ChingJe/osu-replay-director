@@ -31,8 +31,11 @@ function backgroundPng(): Uint8Array {
 /** The length of the map the tests share, ms: its last circle is at this time. */
 export const DEFAULT_MAP_MS = 40_000;
 
+/** The timing of the map the tests share: 120 BPM in 4/4. */
+export const DEFAULT_TIMING: readonly string[] = ['0,500,4,1,0,70,1,0'];
+
 /** Circles every 400 ms from 1 s to `lastMs`, with a break from 18 s to 24 s. */
-function longOsuFile(lastMs: number): string {
+function longOsuFile(lastMs: number, timingPoints: readonly string[]): string {
   const hitObjects: string[] = [];
   for (let time = 1000; time <= lastMs; time += 400) {
     if (time > 17_000 && time < 24_000) continue;
@@ -49,7 +52,7 @@ function longOsuFile(lastMs: number): string {
     },
     difficulty: { HPDrainRate: 4, CircleSize: 4, OverallDifficulty: 6, ApproachRate: 8 },
     events: ['0,0,"bg.png",0,0', '2,18000,24000'],
-    timingPoints: ['0,500,4,1,0,70,1,0'],
+    timingPoints,
     hitObjects,
   });
 }
@@ -64,10 +67,12 @@ export interface PreviewApp {
  * Launches the app with the long synthetic map in its library. `before` runs on the fresh page
  * first (to set the user's settings). `lastMs` is the time of the map's last circle (a map of
  * 20 minutes or more is a long project; its sound is then a quiet, low-rate file to stay small).
+ * `timingPoints` are the lines of the map's `[TimingPoints]`.
  */
 export async function launchWithLongMap(
   before: (launched: LaunchedApp) => Promise<void> = async () => {},
   lastMs: number = DEFAULT_MAP_MS,
+  timingPoints: readonly string[] = DEFAULT_TIMING,
 ): Promise<PreviewApp> {
   const launched = await launchApp();
   const { page } = launched;
@@ -82,7 +87,7 @@ export async function launchWithLongMap(
     makeZip([
       {
         name: 'Synthetic Artist - Preview Song (Test Mapper) [Long].osu',
-        data: longOsuFile(lastMs),
+        data: longOsuFile(lastMs, timingPoints),
       },
       {
         name: 'click.wav',
