@@ -5,7 +5,6 @@
  * `StudioHooks`.
  */
 
-import { BUILTIN_STYLES } from '@ord/core';
 import type { PlacedElement } from '@ord/core';
 import { el } from '../dom.ts';
 import type { StudioAction } from '../keys/shortcuts.ts';
@@ -49,10 +48,11 @@ import type { VideoTiming } from '../playback/video-look.ts';
 import type { StudioConfig } from './studio-config.ts';
 import { Mixer } from './mixer/mixer-panel.ts';
 import { StudioTimeline } from './timeline/timeline.ts';
+import { currentStyles } from '../render/hud/installed-packs.ts';
 
 /** The name of the style an element is drawn in. */
 function styleName(element: Readonly<PlacedElement>): string {
-  return BUILTIN_STYLES.get(element.styleId)?.name ?? element.styleId;
+  return currentStyles().get(element.styleId)?.name ?? element.styleId;
 }
 
 /** What the parts ask of the studio itself. */

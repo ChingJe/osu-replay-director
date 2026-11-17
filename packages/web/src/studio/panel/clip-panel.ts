@@ -7,7 +7,6 @@
  * history. A clip whose file is gone says so in its first row.
  */
 
-import { BUILTIN_STYLES } from '@ord/core';
 import type { OptionSpec, PlacedElement } from '@ord/core';
 import {
   BACKGROUND_LIMITS,
@@ -49,6 +48,7 @@ import { curveRows } from './curve-rows.ts';
 import { editLayout, styleRows } from './element-rows.ts';
 import { actions, button, head, note, section } from './parts.ts';
 import { clipPropertyRows } from './property-row.ts';
+import { currentStyles } from '../../render/hud/installed-packs.ts';
 
 /** The place of a clip on its track: the track's name, or its number (V3). */
 function trackName(place: ClipPlace): string {
@@ -72,9 +72,9 @@ function mediaOf(ctx: PanelContext, clip: ClipPlace['clip']): ClipMedia | null {
 
 /** The option of `element`'s style that chooses its file; undefined for an element without one. */
 function fileOption(element: PlacedElement): Extract<OptionSpec, { kind: 'asset' }> | undefined {
-  const spec = BUILTIN_STYLES.get(element.styleId)?.options.find(
-    (option) => option.kind === 'asset',
-  );
+  const spec = currentStyles()
+    .get(element.styleId)
+    ?.options.find((option) => option.kind === 'asset');
   return spec?.kind === 'asset' ? spec : undefined;
 }
 

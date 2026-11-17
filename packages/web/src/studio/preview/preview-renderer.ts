@@ -11,6 +11,7 @@
  * draw, never in the middle of one.
  */
 
+import { installedPacks } from '../../render/hud/installed-packs.ts';
 import type {
   AssetRef,
   ComponentTheme,
@@ -371,5 +372,6 @@ function lookKey(project: PreviewProject): string {
     project.assets.map((asset) => asset.sha256),
     [...project.absent],
     [...project.offline],
+    installedPacks().map((pack) => pack.sha256),
   ]);
 }

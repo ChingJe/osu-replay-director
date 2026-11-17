@@ -68,6 +68,7 @@ import type {
 import type { ExportPrefs } from '../prefs/export-prefs.ts';
 import { PlayLoadError } from '../playback/load.ts';
 import type { ProjectScenes } from '../playback/video-look.ts';
+import { currentStyles } from '../render/hud/installed-packs.ts';
 
 /** The video times of the project's In and Out marks (null: not set). */
 export interface InOut {
@@ -133,7 +134,7 @@ function copyScenes(scenes: Readonly<ProjectScenes>): ProjectScenes {
 function readLayout(value: unknown): VideoLayout | null {
   try {
     checkVideoLayout(value, 'layout', null);
-    return resolveLayout(value as VideoLayout, BUILTIN_STYLES).layout;
+    return resolveLayout(value as VideoLayout, currentStyles()).layout;
   } catch {
     return null;
   }

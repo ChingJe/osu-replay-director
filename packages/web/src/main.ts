@@ -54,6 +54,7 @@ import { AudioOutput } from './audio/output.ts';
 import { noteVolume, setVolumeHost } from './audio/volume-sync.ts';
 import type { VolumeSettings } from './audio/volume.ts';
 import { call, onEvent } from './ipc.ts';
+import { refreshStylePacks } from './studio/style-packs.ts';
 import { setShortcutOverrides, setTimelineKeymap } from './keys/shortcuts.ts';
 import { mountPlayback } from './play/playback-view.ts';
 import type { MountedPlayback } from './play/playback-types.ts';
@@ -345,6 +346,11 @@ async function start(): Promise<void> {
   setShortcutOverrides(prefs.shortcuts);
   setTimelineKeymap(prefs.keymap);
   void layoutPresets.refresh();
+  // The installed style packs are known before a project is opened: its layout is read against them.
+  await refreshStylePacks().catch((error: unknown) => console.error(error));
+  onEvent(window.ord, 'stylePacks.changed', () => {
+    void refreshStylePacks().catch((error: unknown) => console.error(error));
+  });
   installTooltips();
   setVolumeHost({ volume: () => prefs.volume, apply: applyVolume });
   mountVolumeOverlay();

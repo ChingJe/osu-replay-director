@@ -7,7 +7,7 @@
  * file name (`formatFileName`) and length (`timelineEnd`) before it is queued.
  */
 
-import { BUILTIN_STYLES, EXPORT_JOB_VERSION, resolveSceneLooks } from '@ord/core';
+import { BUILTIN_STYLES, EXPORT_JOB_VERSION, resolveLayout, resolveSceneLooks } from '@ord/core';
 import { ALWAYS_SEEN, reconcileElementClips } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import type { AssetInfo, ExportJob, ExportLoudness, ExportOnline, ExportSource } from '@ord/core';
@@ -43,7 +43,12 @@ export interface ExportJobInput {
 export function buildExportJob(input: ExportJobInput): ExportJob {
   const { prefs, project } = input;
   const defaults = prefs.export;
-  const layout = shownLayout(project.layout, input.hudHidden === true);
+  // The job names only styles the application has: an element in a style pack's style is drawn
+  // in its type's default style until packs are drawn in exports.
+  const layout = resolveLayout(
+    shownLayout(project.layout, input.hudHidden === true),
+    BUILTIN_STYLES,
+  ).layout;
   // The HUD hidden in the player is hidden in the video: its clips are disabled with the elements
   // (no clip is made, so nothing needs to say when an element is seen).
   const timeline =

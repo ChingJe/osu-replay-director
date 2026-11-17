@@ -5,7 +5,7 @@
  * added or removed.
  */
 
-import { BUILTIN_STYLES, jobAssetTypes, partsAssetHashes, planPacking } from '@ord/core';
+import { jobAssetTypes, partsAssetHashes, planPacking } from '@ord/core';
 import type {
   AssetInfo,
   AssetRef,
@@ -19,6 +19,7 @@ import { timelineAssets } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { call } from '../ipc.ts';
 import { assetContentChanged } from '../render/media/asset-content.ts';
+import { currentStyles } from '../render/hud/installed-packs.ts';
 
 let known = new Map<string, AssetInfo>();
 /** How the files the library points to are now (`media.status`), by key. A file not listed is taken as there. */
@@ -234,7 +235,7 @@ export function layoutAssets(
   const sounds = new Map(
     (timeline === null ? [] : timelineAssets(timeline)).map((a) => [a.sha256, a]),
   );
-  const accepted = jobAssetTypes(layout, BUILTIN_STYLES);
+  const accepted = jobAssetTypes(layout, currentStyles());
   const hashes = new Set([...accepted.keys(), ...sounds.keys()]);
   return [...hashes].sort().map((sha256) => {
     const asset = assets.get(sha256);
@@ -261,7 +262,7 @@ export function layoutPresetAssets(
   unpacked: ReadonlySet<string> = new Set(),
 ): LayoutPresetAsset[] | null {
   const listed: LayoutPresetAsset[] = [];
-  for (const sha256 of [...partsAssetHashes(parts, BUILTIN_STYLES)].sort()) {
+  for (const sha256 of [...partsAssetHashes(parts, currentStyles())].sort()) {
     const asset = assets.get(sha256);
     if (asset === undefined) return null;
     listed.push({ sha256, type: asset.type, name: asset.name, bytes: asset.bytes, packed: true });

@@ -7,7 +7,6 @@
 
 import {
   BUILTIN_ELEMENTS,
-  BUILTIN_STYLES,
   ELEMENT_TYPES,
   ELEMENT_TYPE_INFO,
   MAX_ADDED_ELEMENTS,
@@ -24,6 +23,7 @@ import type {
   VideoLayout,
   VideoScene,
 } from '@ord/core';
+import { currentStyles } from '../render/hud/installed-packs.ts';
 
 /** A handle of the selection box: a corner or the middle of an edge. */
 export type Handle = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w';
@@ -102,7 +102,7 @@ export function setStyle(
   styleId: string,
   box: 'keep' | 'own' | { readonly width: number; readonly height: number },
 ): VideoLayout {
-  const style = BUILTIN_STYLES.get(styleId);
+  const style = currentStyles().get(styleId);
   const element = elementOf(layout, id);
   if (style === undefined || style.type !== element.type) {
     throw new Error(`Style ${styleId} is not one of a ${element.type}.`);
@@ -183,7 +183,7 @@ export function resetElement(layout: Readonly<VideoLayout>, id: string): VideoLa
       visible: true,
     });
   }
-  const style = BUILTIN_STYLES.get(element.styleId);
+  const style = currentStyles().get(element.styleId);
   return updateElement(layout, id, {
     options: style === undefined ? {} : defaultOptions(style.options),
     rect: null,
@@ -211,7 +211,7 @@ export function addableTypes(layout: Readonly<VideoLayout>): ElementType[] {
   return ELEMENT_TYPES.filter(
     (type) =>
       !ELEMENT_TYPE_INFO[type].userAdded &&
-      BUILTIN_STYLES.defaultOf(type) !== null &&
+      currentStyles().defaultOf(type) !== null &&
       !BUILTIN_ELEMENTS.some((builtin) => builtin.type === type) &&
       !layout.elements.some(
         (element) =>
@@ -237,7 +237,7 @@ export function addElementOfType(
       : ['gameplay', ...hidden.scenes];
     return { layout: updateElement(layout, hidden.id, { visible: true, scenes }), id: hidden.id };
   }
-  const style = BUILTIN_STYLES.defaultOf(type);
+  const style = currentStyles().defaultOf(type);
   if (style === null) throw new Error(`No style draws a ${type}.`);
   const taken = new Set(layout.elements.map((element) => element.id));
   let id: string = type;
@@ -344,7 +344,7 @@ export function addCustomElement(
   shape: Readonly<{ width: number; height: number }> | null = null,
 ): { layout: VideoLayout; id: string } | null {
   if (layout.elements.filter(canDelete).length >= MAX_ADDED_ELEMENTS) return null;
-  const style = BUILTIN_STYLES.defaultOf(type);
+  const style = currentStyles().defaultOf(type);
   if (style === null) throw new Error(`No style draws a ${type}.`);
   const taken = new Set(layout.elements.map((element) => element.id));
   let n = 1;

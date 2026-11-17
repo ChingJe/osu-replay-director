@@ -4,12 +4,13 @@
  * once, with how much of the project uses it.
  */
 
-import { BUILTIN_STYLES, SOUND_TYPES, VIDEO_TYPES, jobAssetHashes } from '@ord/core';
+import { SOUND_TYPES, VIDEO_TYPES, jobAssetHashes } from '@ord/core';
 import type { AssetInfo, AssetRef, VideoLayout } from '@ord/core';
 import { assetUses, timelineAssets } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { countOf } from '../../messages.ts';
 import type { StudioProject } from '../../project/project.ts';
+import { currentStyles } from '../../render/hud/installed-packs.ts';
 
 /** The parts of a project the Media tab reads. */
 export type MediaProject = Pick<StudioProject, 'layout' | 'timeline' | 'media'>;
@@ -33,7 +34,7 @@ function usedFiles(
     used.push(ref);
   };
   for (const element of layout.elements) {
-    for (const sha256 of jobAssetHashes({ elements: [element] }, BUILTIN_STYLES)) {
+    for (const sha256 of jobAssetHashes({ elements: [element] }, currentStyles())) {
       const known = assets.get(sha256);
       add({ sha256, type: known?.type ?? 'png', name: known?.name ?? nameOf(sha256) });
     }

@@ -16,6 +16,7 @@ import {
   BUILTIN_ELEMENTS,
   BUILTIN_STYLES,
   createStyleRegistry,
+  registryWithPacks,
   resolveOptions,
   resolveStyle,
 } from '@ord/core';
@@ -27,10 +28,13 @@ import type {
   OptionValues,
   PlacedElement,
   StyleDefinition,
+  StyleRegistry,
   StyledType,
   StyleWarning,
 } from '@ord/core';
 import type { AssetMedia } from '../media/asset-media.ts';
+import { currentStyles, installedPacks } from './installed-packs.ts';
+import { PackPlaceholder } from './pack-placeholder.ts';
 import { AccuracyCounter } from './accuracy.ts';
 import { ComboCounter } from './combo.ts';
 import { CustomLogo } from './custom-logo.ts';
@@ -326,16 +330,71 @@ filling(
 );
 
 /** Core's styles the renderer draws: what an element's style is resolved against. */
-const DRAWN_STYLES = createStyleRegistry(
+const DRAWN_BUILTIN = createStyleRegistry(
   BUILTIN_STYLES.styles.filter((style) => STYLES.has(style.id)),
 );
+
+/**
+ * The styles of the installed packs: each is drawn as a placeholder box (the pack's own
+ * drawing is not done yet), in a box of the pack's natural size or filling the element's, as its
+ * `box.resize` says. Made again when the packs change.
+ */
+let packRegistry: {
+  source: StyleRegistry;
+  drawn: StyleRegistry;
+  styles: Map<string, HudStyle>;
+} | null = null;
+
+function drawnWithPacks(): { drawn: StyleRegistry; styles: Map<string, HudStyle> } {
+  const source = currentStyles();
+  if (packRegistry?.source === source) return packRegistry;
+  const packs = installedPacks();
+  const styles = new Map<string, HudStyle>();
+  for (const { manifest } of packs) {
+    const defaultBox = {
+      x: manifest.place.x,
+      y: manifest.place.y,
+      width: manifest.box.width,
+      height: manifest.box.height,
+    };
+    styles.set(
+      manifest.id,
+      manifest.box.resize === 'fill'
+        ? {
+            placement: 'fill',
+            defaultBox,
+            create: (c) => new PackPlaceholder(c.colours, manifest.name),
+          }
+        : {
+            placement: 'box',
+            defaultBox,
+            create: (c, _o, size) => {
+              const placeholder = new PackPlaceholder(c.colours, manifest.name);
+              placeholder.resize(size.width, size.height);
+              return placeholder;
+            },
+          },
+    );
+  }
+  const drawn = registryWithPacks(
+    DRAWN_BUILTIN,
+    source.styles.filter((style) => styles.has(style.id)),
+  );
+  packRegistry = { source, drawn, styles };
+  return packRegistry;
+}
+
+/** The style `id` as the renderer draws it, whether built in or a pack's. */
+function hudStyleOf(id: string): HudStyle | undefined {
+  return STYLES.get(id) ?? drawnWithPacks().styles.get(id);
+}
 
 /**
  * The ids of the styles drawn, in core's order.
  *
  * @internal The tests check it against core's element styles.
  */
-export const HUD_STYLE_IDS: readonly string[] = DRAWN_STYLES.styles.map((style) => style.id);
+export const HUD_STYLE_IDS: readonly string[] = DRAWN_BUILTIN.styles.map((style) => style.id);
 
 /** An element's style as the renderer draws it. */
 export interface ResolvedHudStyle {
@@ -354,10 +413,10 @@ export interface ResolvedHudStyle {
 export function resolveHudStyle(
   element: Readonly<PlacedElement>,
 ): ResolvedHudStyle | { readonly warning: StyleWarning } {
-  const { style, warning } = resolveStyle(DRAWN_STYLES, element.type, element.styleId);
+  const { style, warning } = resolveStyle(drawnWithPacks().drawn, element.type, element.styleId);
   if (style === null) return { warning: warning! };
   const options = resolveOptions(style.options, warning === null ? element.options : {}).values;
-  return { id: style.id, style: STYLES.get(style.id)!, options, warning };
+  return { id: style.id, style: hudStyleOf(style.id)!, options, warning };
 }
 
 /**
@@ -373,7 +432,7 @@ export function styleDefaultBox(element: Readonly<PlacedElement>): LayoutRect | 
 
 /** The styles of `type` the renderer draws, in core's order: what the studio offers. */
 export function drawnStylesOf(type: StyledType): StyleDefinition[] {
-  return DRAWN_STYLES.stylesOf(type);
+  return drawnWithPacks().drawn.stylesOf(type);
 }
 
 /**
@@ -388,8 +447,8 @@ export function boxOnStyleChange(
   from: string,
   to: string,
 ): 'keep' | 'own' | { readonly width: number; readonly height: number } {
-  const a = STYLES.get(from);
-  const b = STYLES.get(to);
+  const a = hudStyleOf(from);
+  const b = hudStyleOf(to);
   if (a === undefined || b === undefined || a.placement !== b.placement) return 'own';
   if (a.placement !== 'box' || b.placement !== 'box') return 'keep';
   const { width, height } = b.defaultBox;
