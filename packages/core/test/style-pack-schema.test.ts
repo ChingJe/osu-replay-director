@@ -1,0 +1,152 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import { schemaAccepts } from '../../../test-support/json-schema.ts';
+import { PACK_TYPES, validateStylePack } from '../src/style-pack/validate.ts';
+import { EXAMPLE_PACKS, examplePack, minimalPack } from './style-pack-fixtures.ts';
+
+const SCHEMA = JSON.parse(
+  readFileSync(
+    fileURLToPath(new URL('../../../docs/reference/style-pack.schema.json', import.meta.url)),
+    'utf8',
+  ),
+) as Record<string, unknown>;
+
+type Json = Record<string, unknown>;
+
+function change(edit: (pack: Json) => void): Json {
+  const pack = minimalPack();
+  edit(pack);
+  return pack;
+}
+
+describe('the JSON Schema of style.json', () => {
+  it('accepts the example packs the validator accepts', () => {
+    for (const name of EXAMPLE_PACKS) {
+      expect(schemaAccepts(SCHEMA, SCHEMA, examplePack(name)), name).toBe(true);
+    }
+    expect(schemaAccepts(SCHEMA, SCHEMA, minimalPack())).toBe(true);
+  });
+
+  it('lists the same element types as the validator', () => {
+    const listed = ((SCHEMA.properties as Json).type as { enum: string[] }).enum;
+    expect([...listed].sort()).toEqual([...PACK_TYPES].sort());
+  });
+
+  // Each of these is wrong in shape: the schema and the validator must both refuse it.
+  const SHAPE_ERRORS: [string, Json][] = [
+    ['an unknown top-level key', change((p) => (p.extra = 1))],
+    ['no root', change((p) => delete p.root)],
+    ['an empty root', change((p) => (p.root = []))],
+    ['a bad id', change((p) => (p.id = 'Bad'))],
+    ['a long name', change((p) => (p.name = 'x'.repeat(41)))],
+    ['a bad version', change((p) => (p.version = '1'))],
+    ['a bad format', change((p) => (p.format = 'x'))],
+    ['a newer format version', change((p) => (p.formatVersion = 2))],
+    ['a box with no height', change((p) => (p.box = { width: 1 }))],
+    ['a place with an extra key', change((p) => (p.place = { x: 1, y: 1, z: 1 }))],
+    ['an unknown node type', change((p) => (p.root = [{ type: 'blob' }]))],
+    ['a property of another node type', change((p) => (p.root = [{ type: 'rect', src: 'x' }]))],
+    ['a text node without text', change((p) => (p.root = [{ type: 'text' }]))],
+    [
+      'a repeat without max',
+      change((p) => (p.root = [{ type: 'repeat', count: 1, item: { type: 'rect' } }])),
+    ],
+    [
+      'a repeat with max over 200',
+      change((p) => (p.root = [{ type: 'repeat', count: 1, max: 201, item: { type: 'rect' } }])),
+    ],
+    ['a bad blend', change((p) => (p.root = [{ type: 'rect', blend: 'burn' }]))],
+    ['a shadow without colour', change((p) => (p.root = [{ type: 'rect', shadow: { blur: 1 } }]))],
+    [
+      'a blur over 32',
+      change((p) => (p.root = [{ type: 'rect', shadow: { blur: 33, colour: '#000' } }])),
+    ],
+    [
+      'an expression over 512 characters',
+      change((p) => (p.root = [{ type: 'rect', x: '1'.repeat(513) }])),
+    ],
+    [
+      'a bad parameter key',
+      change((p) => (p.params = [{ key: 'Bad', kind: 'boolean', label: 'x', default: true }])),
+    ],
+    [
+      'an unknown parameter kind',
+      change((p) => (p.params = [{ key: 'a', kind: 'odd', label: 'x', default: true }])),
+    ],
+    [
+      'a number parameter without a range',
+      change((p) => (p.params = [{ key: 'a', kind: 'number', label: 'x', default: 1 }])),
+    ],
+    [
+      'an enum with one choice',
+      change(
+        (p) =>
+          (p.params = [
+            {
+              key: 'a',
+              kind: 'enum',
+              label: 'x',
+              default: 'a',
+              choices: [{ value: 'a', label: 'A' }],
+            },
+          ]),
+      ),
+    ],
+    ['a bad variable name', change((p) => (p.vars = { Bad: '1' }))],
+    ['a variable that is not a text', change((p) => (p.vars = { a: 1 }))],
+    ['an image path outside images/', change((p) => (p.assets = { a: { file: 'x/a.png' } }))],
+    [
+      'a font without a licence',
+      change((p) => (p.fonts = { a: { file: 'fonts/a.ttf', family: 'A' } })),
+    ],
+    ['a keyframe percentage over 100', change((p) => (p.keyframes = { a: { '101%': { x: 1 } } }))],
+    [
+      'an animation with neither on nor while',
+      change((p) => (p.root = [{ type: 'rect', animations: [{ keyframes: 'a', duration: 1 }] }])),
+    ],
+    [
+      'more than eight animations',
+      change(
+        (p) =>
+          (p.root = [
+            {
+              type: 'rect',
+              animations: new Array(9).fill({ keyframes: 'a', on: 'miss', duration: 1 }),
+            },
+          ]),
+      ),
+    ],
+  ];
+
+  it.each(SHAPE_ERRORS)('refuses %s, as the validator does', (_name, pack) => {
+    expect(schemaAccepts(SCHEMA, SCHEMA, pack)).toBe(false);
+    expect(validateStylePack(pack, ['style.json']).ok).toBe(false);
+  });
+
+  // The schema only checks shape: these are sound in shape and are refused by the validator.
+  const SEMANTIC_ERRORS: [string, Json][] = [
+    ['a name nothing provides', change((p) => (p.root = [{ type: 'rect', x: 'nonsense' }]))],
+    ['a type mismatch', change((p) => (p.root = [{ type: 'rect', x: 'hp + theme.accent' }]))],
+    [
+      'a parameter default out of range',
+      change(
+        (p) =>
+          (p.params = [
+            { key: 'a', kind: 'number', label: 'x', default: 5, min: 0, max: 1, step: 1 },
+          ]),
+      ),
+    ],
+    ['an id that disagrees with the type', change((p) => (p.type = 'combo'))],
+    ['a variable loop', change((p) => (p.vars = { a: 'var(--b)', b: 'var(--a)' }))],
+    [
+      'a URL as image source',
+      change((p) => (p.root = [{ type: 'image', src: 'https://example.com/a.png' }])),
+    ],
+  ];
+
+  it.each(SEMANTIC_ERRORS)('accepts %s in shape; only the validator refuses it', (_name, pack) => {
+    expect(schemaAccepts(SCHEMA, SCHEMA, pack)).toBe(true);
+    expect(validateStylePack(pack, ['style.json']).ok).toBe(false);
+  });
+});
