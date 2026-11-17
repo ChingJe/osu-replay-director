@@ -28,6 +28,7 @@ import type {
 } from '@ord/core';
 import { OrdError } from '../errors.ts';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
+import { hashFile } from '../fs/file-hash.ts';
 import { readStylePackArchive } from './archive.ts';
 
 const INDEX_NAME = 'index.json';
@@ -93,10 +94,16 @@ export class StylePackService {
   }
 
   async #readIndex(): Promise<Index> {
+    const file = path.join(this.#options.folder(), INDEX_NAME);
+    let text: string;
     try {
-      const parsed = JSON.parse(
-        await readFile(path.join(this.#options.folder(), INDEX_NAME), 'utf-8'),
-      ) as Index;
+      text = await readFile(file, 'utf-8');
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return { version: 1, installed: {} };
+      return this.#rebuildIndex(file, error);
+    }
+    try {
+      const parsed = JSON.parse(text) as Index;
       const valid =
         parsed.version === 1 &&
         typeof parsed.installed === 'object' &&
@@ -105,16 +112,41 @@ export class StylePackService {
           (hash) => typeof hash === 'string' && SHA256.test(hash),
         );
       if (valid) return parsed;
-      this.#options.warn('The list of installed style packs is not readable; it starts empty.');
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
-        this.#options.warn(
-          'The list of installed style packs is not readable; it starts empty.',
-          error,
-        );
+    } catch {
+      // Falls through: the list is not readable.
+    }
+    return this.#rebuildIndex(file);
+  }
+
+  /**
+   * The list of installed packs could not be read: it is kept beside as `index.json.bad` and
+   * a new one is made from the packs the folder holds (the newest version of each id).
+   */
+  async #rebuildIndex(file: string, cause?: unknown): Promise<Index> {
+    this.#options.warn(
+      'The list of installed style packs is not readable; it is kept as index.json.bad and made again from the packs kept.',
+      cause,
+    );
+    await rm(`${file}.bad`, { recursive: true, force: true });
+    await rename(file, `${file}.bad`).catch(() => {});
+    const index: Index = { version: 1, installed: {} };
+    const newest = new Map<string, InstalledStylePack>();
+    for (const name of await readdir(this.#options.folder()).catch(() => [])) {
+      if (!SHA256.test(name)) continue;
+      const pack = await this.#load(name);
+      const best = pack === null ? undefined : newest.get(pack.manifest.id);
+      if (
+        pack !== null &&
+        (best === undefined || compareVersions(pack.manifest.version, best.manifest.version) > 0)
+      ) {
+        newest.set(pack.manifest.id, pack);
       }
     }
-    return { version: 1, installed: {} };
+    for (const [id, pack] of newest) index.installed[id] = pack.sha256;
+    await this.#writeIndex(index).catch((error: unknown) =>
+      this.#options.warn('The list of installed style packs could not be written.', error),
+    );
+    return index;
   }
 
   async #writeIndex(index: Index): Promise<void> {
@@ -164,6 +196,11 @@ export class StylePackService {
     for (const [id, sha256] of Object.entries(index.installed)) {
       const pack = await this.#load(sha256);
       if (pack !== null && pack.manifest.id === id) packs.push(pack);
+      else if (pack !== null) {
+        this.#options.warn(
+          `The style pack listed as ${id} is ${pack.manifest.id}; it is not used.`,
+        );
+      }
     }
     return packs.sort(
       (a, b) =>
@@ -273,9 +310,40 @@ export class StylePackService {
     );
     if (!archived) {
       const temporary = `${archive}.${SCRATCH_PREFIX}${randomBytes(6).toString('hex')}`;
-      await copyFile(file, temporary);
-      await rename(temporary, archive);
+      try {
+        await copyFile(file, temporary);
+        // The file may have changed since it was read: what is kept must be what was checked.
+        if ((await hashFile(temporary)).sha256 !== sha256) {
+          throw new OrdError(
+            'BAD_REQUEST',
+            'That style pack file changed while it was installed; install it again.',
+          );
+        }
+        await rename(temporary, archive);
+      } catch (error) {
+        await rm(temporary, { force: true });
+        throw error;
+      }
     }
+  }
+
+  /**
+   * Puts the installed pack of `id` back to `previous` (a hash kept here), or uninstalls it when
+   * null: the undo of an install that a later step of a bigger job could not follow.
+   */
+  revert(id: string, previous: string | null): Promise<void> {
+    return this.#serial(async () => {
+      const index = await this.#readIndex();
+      if (previous === null) delete index.installed[id];
+      else index.installed[id] = previous;
+      await this.#writeIndex(index);
+      this.#options.onChange();
+    });
+  }
+
+  /** The hash of the pack installed under `id`; null when none is. */
+  async installedHash(id: string): Promise<string | null> {
+    return (await this.#readIndex()).installed[id] ?? null;
   }
 
   /** Uninstalls the pack `id`; its files stay for the layout presets and jobs that name them. NOT_FOUND when it is not installed. */

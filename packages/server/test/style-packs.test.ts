@@ -1,6 +1,6 @@
-import { mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, open, readFile, readdir, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { STYLE_PACK_LIMITS } from '@ord/core';
 import { makeGif, solidPng } from '../../../test-support/images.ts';
 import {
@@ -19,11 +19,40 @@ function sha256Hex(bytes: Uint8Array): string {
   return createHash('sha256').update(bytes).digest('hex');
 }
 
+const hooks = vi.hoisted(() => ({
+  afterCopy: null as null | ((to: string) => Promise<void>),
+  beforeIndexWrite: null as null | (() => void),
+}));
+
+vi.mock('node:fs/promises', async (original) => {
+  const actual = await original<typeof import('node:fs/promises')>();
+  return {
+    ...actual,
+    copyFile: async (from: string, to: string, mode?: number) => {
+      await actual.copyFile(from, to, mode);
+      await hooks.afterCopy?.(to);
+    },
+  };
+});
+
+vi.mock('../src/fs/atomic-write.ts', async (original) => {
+  const actual = await original<typeof import('../src/fs/atomic-write.ts')>();
+  return {
+    ...actual,
+    writeFileAtomic: (...args: Parameters<typeof actual.writeFileAtomic>) => {
+      hooks.beforeIndexWrite?.();
+      return actual.writeFileAtomic(...args);
+    },
+  };
+});
+
 let root: string;
 let changes: number;
 let warnings: string[];
 
 beforeEach(async () => {
+  hooks.afterCopy = null;
+  hooks.beforeIndexWrite = null;
   root = await makeTempRoot();
   changes = 0;
   warnings = [];
@@ -428,5 +457,126 @@ describe('a damaged store', () => {
     expect(() => packs.archiveFile('abc')).toThrow();
     await mkdir(path.join(root, 'styles'), { recursive: true });
     await expect(packs.get('0'.repeat(64))).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+});
+
+describe('a file that is too large, or that changes while it is installed', () => {
+  it('is refused by its size before it is read', async () => {
+    const packs = service();
+    const file = path.join(root, 'big.ordstyle');
+    const handle = await open(file, 'w');
+    await handle.truncate(STYLE_PACK_LIMITS.zipBytes + 1);
+    await handle.close();
+    const preview = await packs.preview(file);
+    expect(preview).toMatchObject({
+      ok: false,
+      errors: [expect.stringContaining('is larger than')],
+    });
+  });
+
+  it('is not kept when the copy differs from the file that was checked', async () => {
+    const packs = service();
+    const file = await write('a.ordstyle', stylePackZip(exampleManifest('combo-pop')));
+    const preview = await packs.preview(file);
+    if (!preview.ok) throw new Error('bad');
+    hooks.afterCopy = async (to) => appendFile(to, 'tampered');
+    await expect(packs.install(file, preview.sha256, false)).rejects.toMatchObject({
+      code: 'BAD_REQUEST',
+      message: expect.stringContaining('changed while'),
+    });
+    hooks.afterCopy = null;
+    expect(await packs.list()).toEqual([]);
+    await expectNoLeftovers();
+  });
+});
+
+/** The folder holds no scratch folder or temporary file. */
+async function expectNoLeftovers(): Promise<void> {
+  const names = await readdir(path.join(root, 'styles')).catch(() => []);
+  expect(names.filter((name) => name.includes('.tmp-'))).toEqual([]);
+}
+
+describe('an install that fails part way', () => {
+  it('leaves the list as it was and no scratch files when the copy fails', async () => {
+    const packs = service();
+    await installFile(
+      packs,
+      await write('a.ordstyle', stylePackZip(exampleManifest('combo-pop', '1.0.0'))),
+    );
+    const before = await readFile(path.join(root, 'styles', 'index.json'), 'utf-8');
+    const file = await write('b.ordstyle', stylePackZip(exampleManifest('combo-pop', '2.0.0')));
+    const preview = await packs.preview(file);
+    if (!preview.ok) throw new Error('bad');
+    hooks.afterCopy = async () => {
+      throw new Error('disk full');
+    };
+    await expect(packs.install(file, preview.sha256, true)).rejects.toThrow('disk full');
+    hooks.afterCopy = null;
+    expect(await readFile(path.join(root, 'styles', 'index.json'), 'utf-8')).toBe(before);
+    expect((await packs.list())[0]!.manifest.version).toBe('1.0.0');
+    await expectNoLeftovers();
+  });
+
+  it('leaves the list as it was when the list cannot be written', async () => {
+    const packs = service();
+    await installFile(
+      packs,
+      await write('a.ordstyle', stylePackZip(exampleManifest('combo-pop', '1.0.0'))),
+    );
+    const before = await readFile(path.join(root, 'styles', 'index.json'), 'utf-8');
+    const file = await write('b.ordstyle', stylePackZip(exampleManifest('combo-pop', '2.0.0')));
+    const preview = await packs.preview(file);
+    if (!preview.ok) throw new Error('bad');
+    hooks.beforeIndexWrite = () => {
+      throw new Error('no space');
+    };
+    await expect(packs.install(file, preview.sha256, true)).rejects.toThrow('no space');
+    hooks.beforeIndexWrite = null;
+    expect(await readFile(path.join(root, 'styles', 'index.json'), 'utf-8')).toBe(before);
+    expect((await packs.list())[0]!.manifest.version).toBe('1.0.0');
+    await expectNoLeftovers();
+  });
+});
+
+describe('a list that cannot be read', () => {
+  it('is kept as index.json.bad and made again from the packs kept', async () => {
+    const packs = service();
+    await installFile(
+      packs,
+      await write('a.ordstyle', stylePackZip(exampleManifest('combo-pop', '1.0.0'))),
+    );
+    const newer = await installFile(
+      packs,
+      await write('b.ordstyle', stylePackZip(exampleManifest('combo-pop', '1.2.0'))),
+      true,
+    );
+    const hit = await installFile(
+      packs,
+      await write('h.ordstyle', stylePackZip(exampleManifest('hit-error-game'))),
+    );
+    const index = path.join(root, 'styles', 'index.json');
+    await writeFile(index, 'garbage');
+    const listed = await packs.list();
+    expect(listed.map((pack) => pack.sha256).sort()).toEqual([newer.sha256, hit.sha256].sort());
+    expect(await readFile(`${index}.bad`, 'utf-8')).toBe('garbage');
+    expect(JSON.parse(await readFile(index, 'utf-8')).installed['example:combo.pop']).toBe(
+      newer.sha256,
+    );
+    expect(warnings.some((message) => message.includes('index.json.bad'))).toBe(true);
+  });
+
+  it('warns about a list entry that is another pack than its id says', async () => {
+    const packs = service();
+    const a = await installFile(
+      packs,
+      await write('a.ordstyle', stylePackZip(exampleManifest('combo-pop'))),
+    );
+    const index = path.join(root, 'styles', 'index.json');
+    await writeFile(
+      index,
+      JSON.stringify({ version: 1, installed: { 'example:pp.other': a.sha256 } }),
+    );
+    expect(await packs.list()).toEqual([]);
+    expect(warnings.some((message) => message.includes('example:pp.other'))).toBe(true);
   });
 });

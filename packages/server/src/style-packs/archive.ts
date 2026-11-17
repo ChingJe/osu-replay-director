@@ -15,7 +15,7 @@
  * file too large) refuse it with one.
  */
 
-import { mkdir, open } from 'node:fs/promises';
+import { mkdir, open, stat } from 'node:fs/promises';
 import path from 'node:path';
 import {
   MAX_COMPRESSION_RATIO,
@@ -83,10 +83,11 @@ export async function readStylePackArchive(
   stage: string | null,
 ): Promise<StyleArchiveRead> {
   await existingFile(file, MISSING);
-  const { sha256, bytes } = await hashFile(file);
-  if (bytes > STYLE_PACK_LIMITS.zipBytes) {
+  // The size is checked before the file is read at all.
+  if ((await stat(file)).size > STYLE_PACK_LIMITS.zipBytes) {
     return archiveError(`the file is larger than ${STYLE_PACK_LIMITS.zipBytes} bytes`);
   }
+  const { sha256, bytes } = await hashFile(file);
   let zip: yauzl.ZipFile;
   try {
     zip = await openZip(file);
