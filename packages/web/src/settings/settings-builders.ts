@@ -42,6 +42,7 @@ import {
   versionControl,
 } from './system-rows.ts';
 import { autoLoadLeaderboardControl } from './online-rows.ts';
+import { importVideosControl, importVideosNote } from './import-rows.ts';
 import { libraryUseControl, settingsFileControl } from './portability-rows.ts';
 import {
   audioCodecControl,
@@ -83,7 +84,15 @@ type Builder = (ctx: SettingsContext) => HTMLElement;
 
 /** Each row's controls; a row whose `shown` says no is left out (the codec with ffmpeg, say). */
 export const BUILDERS: Readonly<
-  Record<string, { build: Builder; shown?: (ctx: SettingsContext) => boolean }>
+  Record<
+    string,
+    {
+      build: Builder;
+      shown?: (ctx: SettingsContext) => boolean;
+      /** The line under the row's name, when it depends on the settings. */
+      describe?: (ctx: SettingsContext) => (Node | string)[];
+    }
+  >
 > = {
   version: { build: versionControl },
   'data-folder': { build: dataFolderControl },
@@ -96,6 +105,7 @@ export const BUILDERS: Readonly<
   },
   'library-location': { build: locationControl },
   'library-use': { build: libraryUseControl },
+  'import-beatmap-videos': { build: importVideosControl, describe: importVideosNote },
   'settings-file': { build: settingsFileControl },
   'disk-usage': { build: usageControl },
   'media-library': { build: mediaLibraryControl },

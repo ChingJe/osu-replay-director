@@ -173,6 +173,16 @@ export const SETTING_ROWS: readonly SettingRow[] = [
     wide: true,
   },
   {
+    id: 'import-beatmap-videos',
+    category: 'library',
+    group: 'Import',
+    label: 'Import beatmap videos',
+    description:
+      'Keep the videos of the beatmaps in the .osz files you import. They can be large. Beatmaps read from the osu! folders always have theirs.',
+    keywords: 'beatmap video osz import ask prompt dialog movie size',
+    help: 'settings-import-videos',
+  },
+  {
     id: 'settings-file',
     category: 'library',
     group: 'Settings file',

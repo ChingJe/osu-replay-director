@@ -81,12 +81,14 @@ describe('the screen state and the prefs', () => {
     expect(state.filter.text).toBe('alpha');
     const prefs = libraryPrefsOf(
       { ...state, selection: { setId: 'imported:a', md5: md5('a-hard') } },
-      false,
+      { confirmDelete: false, importBeatmapVideos: true, askBeatmapVideos: false },
     );
     expect(prefs.filter.text).toBe('');
     expect(prefs.filter.ranges.ar.min).toEqual({ value: 8, inclusive: true });
     expect(prefs.selection).toEqual({ setId: 'imported:a', md5: md5('a-hard') });
     expect(prefs.confirmDelete).toBe(false);
+    expect(prefs.importBeatmapVideos).toBe(true);
+    expect(prefs.askBeatmapVideos).toBe(false);
   });
 
   it('keeps the scroll position of each tab apart', () => {

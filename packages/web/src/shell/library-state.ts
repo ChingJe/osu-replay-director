@@ -60,14 +60,19 @@ export function initialState(prefs: LibraryPrefs): ScreenState {
 }
 
 /** What is remembered of `state` for the next start: everything but the search box's free text. */
-export function libraryPrefsOf(state: ScreenState, confirmDelete: boolean): LibraryPrefs {
+export function libraryPrefsOf(
+  state: ScreenState,
+  settings: Pick<LibraryPrefs, 'confirmDelete' | 'importBeatmapVideos' | 'askBeatmapVideos'>,
+): LibraryPrefs {
   return {
     tab: state.tab,
     filter: { ...state.filter, text: '' },
     beatmapSort: state.beatmapSort,
     replaySort: state.replaySort,
     selection: state.selection,
-    confirmDelete,
+    confirmDelete: settings.confirmDelete,
+    importBeatmapVideos: settings.importBeatmapVideos,
+    askBeatmapVideos: settings.askBeatmapVideos,
   };
 }
 

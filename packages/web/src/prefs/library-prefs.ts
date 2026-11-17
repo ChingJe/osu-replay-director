@@ -49,6 +49,17 @@ export interface LibraryPrefs {
    * confirmation. True by default.
    */
   readonly confirmDelete: boolean;
+  /**
+   * Keeps the videos of the beatmaps in imported `.osz` files. Off by default: they are large.
+   * It is what an import does when it does not ask (`askBeatmapVideos`), and the dialog's
+   * default button.
+   */
+  readonly importBeatmapVideos: boolean;
+  /**
+   * Asks before importing beatmap sets that have videos; false once the user ticks "Don't ask
+   * again" in the question (the setting then keeps the answer). True by default.
+   */
+  readonly askBeatmapVideos: boolean;
 }
 
 export const DEFAULT_LIBRARY_PREFS: LibraryPrefs = Object.freeze({
@@ -58,6 +69,8 @@ export const DEFAULT_LIBRARY_PREFS: LibraryPrefs = Object.freeze({
   replaySort: DEFAULT_REPLAY_SORT,
   selection: null,
   confirmDelete: true,
+  importBeatmapVideos: false,
+  askBeatmapVideos: true,
 });
 
 /** Longest stored difficulty name or player name kept; longer ones are dropped. */
@@ -67,6 +80,10 @@ function record(value: unknown): Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : {};
+}
+
+function flag(value: unknown, fallback: boolean): boolean {
+  return typeof value === 'boolean' ? value : fallback;
 }
 
 function oneOf<T extends string>(options: readonly T[], value: unknown, fallback: T): T {
@@ -147,9 +164,11 @@ export function parseLibraryPrefs(value: unknown): LibraryPrefs {
     beatmapSort: parseSort(BEATMAP_SORT_KEYS, source.beatmapSort, DEFAULT_BEATMAP_SORT),
     replaySort: parseSort(REPLAY_SORT_KEYS, source.replaySort, DEFAULT_REPLAY_SORT),
     selection: parseSelection(source.selection),
-    confirmDelete:
-      typeof source.confirmDelete === 'boolean'
-        ? source.confirmDelete
-        : DEFAULT_LIBRARY_PREFS.confirmDelete,
+    confirmDelete: flag(source.confirmDelete, DEFAULT_LIBRARY_PREFS.confirmDelete),
+    importBeatmapVideos: flag(
+      source.importBeatmapVideos,
+      DEFAULT_LIBRARY_PREFS.importBeatmapVideos,
+    ),
+    askBeatmapVideos: flag(source.askBeatmapVideos, DEFAULT_LIBRARY_PREFS.askBeatmapVideos),
   };
 }

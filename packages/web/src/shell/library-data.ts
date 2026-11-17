@@ -26,6 +26,11 @@ export interface LibraryDataHost {
   onListed(firstShow: boolean): void;
   /** Files were imported. */
   onImported(results: readonly ImportResult[]): void;
+  /**
+   * Whether importing the files `tokens` name keeps the videos of the beatmap sets in them;
+   * null when the user cancels the import.
+   */
+  chooseVideos(tokens: readonly string[]): Promise<boolean | null>;
   /** Selects a beatmap set that the results list. */
   selectSet(setId: string): void;
 }
@@ -79,8 +84,10 @@ export class LibraryData {
   /** Imports the files `tokens` name (from the import dialog or `library.dropFiles`). */
   async importFiles(tokens: string[]): Promise<void> {
     if (tokens.length === 0 || this.moving) return;
+    const videos = await this.host.chooseVideos(tokens);
+    if (videos === null || this.disposed) return;
     const refreshesBefore = this.refreshesStarted;
-    const results: ImportResult[] = await call('library.import', { tokens });
+    const results: ImportResult[] = await call('library.import', { tokens, videos });
     if (this.disposed) return;
     this.host.onImported(results);
     // The main process announces the change, and the refresh that follows selects the new

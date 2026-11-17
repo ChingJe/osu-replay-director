@@ -72,6 +72,8 @@ export class SettingsPage {
     if (row.description) label.dataset.tip = row.description;
     if (row.inline)
       text.append(el('p', { class: 'setting__desc' }, this.#marked(row.inline, words)));
+    const described = builder.describe?.(this.#ctx);
+    if (described) text.append(el('p', { class: 'setting__desc' }, described));
     return el(
       'div',
       {

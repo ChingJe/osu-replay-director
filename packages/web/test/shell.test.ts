@@ -128,6 +128,8 @@ describe('remembered choices', () => {
         replaySort: { key: 'date', direction: 'desc' },
         selection: null,
         confirmDelete: true,
+        importBeatmapVideos: false,
+        askBeatmapVideos: true,
       },
       songSelect: { musicPreview: true, autoLoadLeaderboard: false },
       appearance: {
@@ -263,6 +265,8 @@ describe('remembered choices', () => {
         replaySort: { key: 'pp', direction: 'asc' },
         selection: { setId: 'stable:1', md5: 'a'.repeat(32) },
         confirmDelete: false,
+        importBeatmapVideos: true,
+        askBeatmapVideos: false,
       },
       songSelect: { musicPreview: false, autoLoadLeaderboard: true },
       appearance: {

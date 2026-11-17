@@ -23,6 +23,8 @@ import { LibraryDetail } from './library-detail-view.ts';
 import { listenFileDrops, listenLibraryKeys } from './library-input.ts';
 import { pickSkin } from './library-model.ts';
 import { LibrarySelection } from './library-selection.ts';
+import { askImportVideos } from './import-videos-dialog.ts';
+import { chooseImportVideos } from './import-videos.ts';
 import { initialState, libraryPrefsOf, withScroll } from './library-state.ts';
 import type { ScreenState } from './library-state.ts';
 import { LibraryTabs } from './library-tabs.ts';
@@ -85,6 +87,7 @@ export class LibraryScreen {
         for (const message of importSummary(results)) showToast(message.text, message.kind);
       },
       selectSet: (setId) => this.selection.selectSet(setId),
+      chooseVideos: (tokens) => this.#chooseVideos(tokens),
     });
     this.preview = new PreviewPlayer({
       volume: () => audibleVolume(this.prefs.volume, currentMutes()),
@@ -183,12 +186,21 @@ export class LibraryScreen {
     );
   }
 
+  /** Whether an import of `tokens` keeps the videos; null when the user cancels it. */
+  #chooseVideos(tokens: readonly string[]): Promise<boolean | null> {
+    return chooseImportVideos(this.prefs.library, tokens, {
+      list: (listed) => call('library.listImportVideos', { tokens: [...listed] }),
+      ask: askImportVideos,
+      save: (settings) => this.update({ library: { ...this.prefs.library, ...settings } }),
+    });
+  }
+
   savePrefs(): void {
     window.clearTimeout(this.#saveTimer);
     this.#saveTimer = 0;
     this.prefs = {
       ...this.prefs,
-      library: libraryPrefsOf(this.state, this.prefs.library.confirmDelete),
+      library: libraryPrefsOf(this.state, this.prefs.library),
     };
     this.options.onPrefsChange(this.prefs);
   }
@@ -237,7 +249,12 @@ export class LibraryScreen {
     const appearanceChanged = next.appearance !== this.prefs.appearance;
     const autoChanged = next.auto !== this.prefs.auto;
     const wasAutoLoad = this.prefs.songSelect.autoLoadLeaderboard;
-    this.prefs = { ...next, library: this.prefs.library };
+    // The screen keeps its own part of the library prefs; the import settings are the settings'.
+    const { importBeatmapVideos, askBeatmapVideos } = next.library;
+    this.prefs = {
+      ...next,
+      library: { ...this.prefs.library, importBeatmapVideos, askBeatmapVideos },
+    };
     if (appearanceChanged) {
       this.backdrop.setSettings(currentBackdrop(this.prefs.appearance));
       setList.relayout();

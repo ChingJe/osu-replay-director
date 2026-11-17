@@ -32,6 +32,8 @@ describe('prefs saved before the library, appearance and Auto mods existed', () 
       replaySort: { key: 'date', direction: 'desc' },
       selection: null,
       confirmDelete: true,
+      importBeatmapVideos: false,
+      askBeatmapVideos: true,
     });
     expect(DEFAULT_PREFS.appearance).toMatchObject({
       theme: 'c',
@@ -65,6 +67,8 @@ describe('library prefs', () => {
       replaySort: { key: 'pp', direction: 'sideways' },
       selection: { setId: 'stable:12', md5: MD5 },
       confirmDelete: false,
+      importBeatmapVideos: true,
+      askBeatmapVideos: false,
     });
     expect(parsed).toEqual({
       tab: 'replays',
@@ -86,8 +90,13 @@ describe('library prefs', () => {
       replaySort: { key: 'date', direction: 'desc' },
       selection: { setId: 'stable:12', md5: MD5 },
       confirmDelete: false,
+      importBeatmapVideos: true,
+      askBeatmapVideos: false,
     });
     expect(parseLibraryPrefs({ confirmDelete: 'no' }).confirmDelete).toBe(true);
+    const odd = parseLibraryPrefs({ importBeatmapVideos: 1, askBeatmapVideos: 'no' });
+    expect(odd.importBeatmapVideos).toBe(false);
+    expect(odd.askBeatmapVideos).toBe(true);
   });
 
   it('fall back entirely for anything that is not an object', () => {
