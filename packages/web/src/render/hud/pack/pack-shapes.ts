@@ -1,0 +1,236 @@
+/**
+ * Draws the shapes of a style pack's frame (rectangles, ellipses and polygons) into a Pixi
+ * `Graphics`: solid and gradient fills, borders drawn inside the box (like `box-sizing:
+ * border-box`), corner radii that are different per corner, and a single soft shadow. Like the
+ * rest of the HUD these are drawn without antialiasing.
+ */
+
+import { FillGradient } from 'pixi.js';
+import type { Graphics } from 'pixi.js';
+import { colourNumber } from '@ord/core';
+import type {
+  Colour,
+  EllipseFrame,
+  FrameShadow,
+  FrameStroke,
+  Gradient,
+  Paint,
+  PolygonFrame,
+  Radii,
+  RectFrame,
+} from '@ord/core';
+
+export function cssColour(colour: Colour): string {
+  return `rgba(${Math.round(colour.r)}, ${Math.round(colour.g)}, ${Math.round(colour.b)}, ${colour.a})`;
+}
+
+/** The stops of a gradient with every position filled in (those without are spread evenly). */
+function spreadStops(gradient: Gradient): { offset: number; color: string }[] {
+  const { stops } = gradient;
+  const last = stops.length - 1;
+  const positions = stops.map(
+    (stop, index) => stop.at ?? (index === 0 ? 0 : index === last ? 1 : null),
+  );
+  for (let i = 0; i < positions.length; i++) {
+    if (positions[i] !== null) continue;
+    let next = i + 1;
+    while (positions[next] === null) next++;
+    const from = positions[i - 1]!;
+    const to = positions[next]!;
+    for (let k = i; k < next; k++)
+      positions[k] = from + ((to - from) * (k - i + 1)) / (next - i + 1);
+  }
+  return stops.map((stop, index) => ({ offset: positions[index]!, color: cssColour(stop.colour) }));
+}
+
+/** A fill of `gradient` over a box of `width`×`height` (CSS's line: 0° up, 90° right). */
+function gradientFill(gradient: Gradient, width: number, height: number): FillGradient {
+  const radians = (gradient.angle * Math.PI) / 180;
+  const dx = Math.sin(radians);
+  const dy = -Math.cos(radians);
+  const length = Math.abs(width * dx) + Math.abs(height * dy);
+  const half = length / 2;
+  return new FillGradient({
+    type: 'linear',
+    start: { x: 0.5 - (dx * half) / width, y: 0.5 - (dy * half) / height },
+    end: { x: 0.5 + (dx * half) / width, y: 0.5 + (dy * half) / height },
+    colorStops: spreadStops(gradient),
+    textureSpace: 'local',
+  });
+}
+
+/** Applies `paint` as the fill of the shape just drawn; returns a gradient made, for the caller to keep and destroy. */
+function fill(
+  graphics: Graphics,
+  paint: Paint,
+  width: number,
+  height: number,
+): FillGradient | null {
+  if (paint.kind === 'colour') {
+    if (paint.a > 0) graphics.fill({ color: colourNumber(paint), alpha: paint.a });
+    return null;
+  }
+  if (width <= 0 || height <= 0) return null;
+  const gradient = gradientFill(paint, width, height);
+  graphics.fill(gradient);
+  return gradient;
+}
+
+const uniform = (radii: Radii): boolean =>
+  radii[0] === radii[1] && radii[1] === radii[2] && radii[2] === radii[3];
+
+/** A rectangle with these corner radii as the current path. */
+function roundedRect(
+  graphics: Graphics,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  radii: Radii,
+): void {
+  if (uniform(radii)) {
+    if (radii[0] > 0) graphics.roundRect(x, y, width, height, radii[0]);
+    else graphics.rect(x, y, width, height);
+    return;
+  }
+  const [tl, tr, br, bl] = radii;
+  const half = Math.PI / 2;
+  graphics.moveTo(x + tl, y).lineTo(x + width - tr, y);
+  if (tr > 0) graphics.arc(x + width - tr, y + tr, tr, -half, 0);
+  graphics.lineTo(x + width, y + height - br);
+  if (br > 0) graphics.arc(x + width - br, y + height - br, br, 0, half);
+  graphics.lineTo(x + bl, y + height);
+  if (bl > 0) graphics.arc(x + bl, y + height - bl, bl, half, Math.PI);
+  graphics.lineTo(x, y + tl);
+  if (tl > 0) graphics.arc(x + tl, y + tl, tl, Math.PI, Math.PI + half);
+  graphics.closePath();
+}
+
+/** The radii of the border's inner edge: each corner less half the border's width. */
+function inset(radii: Radii, by: number): Radii {
+  return [
+    Math.max(0, radii[0] - by),
+    Math.max(0, radii[1] - by),
+    Math.max(0, radii[2] - by),
+    Math.max(0, radii[3] - by),
+  ];
+}
+
+/**
+ * A soft shadow: the outline offset by the shadow's `x` and `y` and grown by up to half the
+ * blur in a few translucent layers, so that it is strongest at the middle and fades out to half
+ * the blur beyond the edge.
+ */
+function drawShadow(
+  graphics: Graphics,
+  shadow: FrameShadow,
+  width: number,
+  height: number,
+  radii: Radii,
+): void {
+  const layers = Math.max(1, Math.min(8, Math.round(shadow.blur / 2)));
+  for (let layer = 0; layer < layers; layer++) {
+    const spread = shadow.blur === 0 ? 0 : -shadow.blur / 2 + (shadow.blur * (layer + 1)) / layers;
+    if (width + 2 * spread <= 0 || height + 2 * spread <= 0) continue;
+    const grown = radii.map((radius) => Math.max(0, radius + spread)) as unknown as Radii;
+    roundedRect(
+      graphics,
+      shadow.x - spread,
+      shadow.y - spread,
+      width + 2 * spread,
+      height + 2 * spread,
+      grown,
+    );
+    graphics.fill({ color: colourNumber(shadow.colour), alpha: shadow.colour.a / layers });
+  }
+}
+
+/** What a draw made that has to be destroyed when the shape is drawn again. */
+export type Made = FillGradient | null;
+
+export function drawRect(graphics: Graphics, node: RectFrame): Made {
+  graphics.clear();
+  const { width, height, radius } = node;
+  if (width <= 0 || height <= 0) return null;
+  if (node.shadow !== null) drawShadow(graphics, node.shadow, width, height, radius);
+  let made: Made = null;
+  if (node.fill !== null) {
+    roundedRect(graphics, 0, 0, width, height, radius);
+    made = fill(graphics, node.fill, width, height);
+  }
+  if (node.stroke !== null) strokeRect(graphics, node.stroke, width, height, radius);
+  return made;
+}
+
+function strokeRect(
+  graphics: Graphics,
+  stroke: FrameStroke,
+  width: number,
+  height: number,
+  radius: Radii,
+): void {
+  const w = Math.min(stroke.width, width / 2, height / 2);
+  roundedRect(graphics, w / 2, w / 2, width - w, height - w, inset(radius, w / 2));
+  graphics.stroke({ width: w, color: colourNumber(stroke.colour), alpha: stroke.colour.a });
+}
+
+export function drawEllipse(graphics: Graphics, node: EllipseFrame): Made {
+  graphics.clear();
+  const { width, height } = node;
+  if (width <= 0 || height <= 0) return null;
+  let made: Made = null;
+  if (node.fill !== null) {
+    graphics.ellipse(width / 2, height / 2, width / 2, height / 2);
+    made = fill(graphics, node.fill, width, height);
+  }
+  if (node.stroke !== null) {
+    const w = Math.min(node.stroke.width, width / 2, height / 2);
+    graphics.ellipse(width / 2, height / 2, width / 2 - w / 2, height / 2 - w / 2);
+    graphics.stroke({
+      width: w,
+      color: colourNumber(node.stroke.colour),
+      alpha: node.stroke.colour.a,
+    });
+  }
+  return made;
+}
+
+export function drawPolygon(graphics: Graphics, node: PolygonFrame): Made {
+  graphics.clear();
+  if (node.points.length < 4) return null;
+  let made: Made = null;
+  if (node.fill !== null && node.closed) {
+    graphics.poly([...node.points], true);
+    made = fill(graphics, node.fill, node.width, node.height);
+  }
+  if (node.stroke !== null) {
+    graphics.poly([...node.points], node.closed);
+    graphics.stroke({
+      width: node.stroke.width,
+      color: colourNumber(node.stroke.colour),
+      alpha: node.stroke.colour.a,
+    });
+  }
+  return made;
+}
+
+/** A rounded-rectangle mask over a box of `width`×`height`. */
+export function drawMask(graphics: Graphics, width: number, height: number, radii: Radii): void {
+  graphics.clear();
+  if (width <= 0 || height <= 0) return;
+  roundedRect(graphics, 0, 0, width, height, radii);
+  graphics.fill(0xffffff);
+}
+
+/** A border over a box (an image's). */
+export function drawBorder(
+  graphics: Graphics,
+  stroke: FrameStroke | null,
+  width: number,
+  height: number,
+  radii: Radii,
+): void {
+  graphics.clear();
+  if (stroke === null || width <= 0 || height <= 0) return;
+  strokeRect(graphics, stroke, width, height, radii);
+}

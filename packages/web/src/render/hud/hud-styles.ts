@@ -34,7 +34,7 @@ import type {
 } from '@ord/core';
 import type { AssetMedia } from '../media/asset-media.ts';
 import { currentStyles, installedPacks } from './installed-packs.ts';
-import { PackPlaceholder } from './pack-placeholder.ts';
+import { PackElement } from './pack-element.ts';
 import { AccuracyCounter } from './accuracy.ts';
 import { ComboCounter } from './combo.ts';
 import { CustomLogo } from './custom-logo.ts';
@@ -335,9 +335,9 @@ const DRAWN_BUILTIN = createStyleRegistry(
 );
 
 /**
- * The styles of the installed packs: each is drawn as a placeholder box (the pack's own
- * drawing is not done yet), in a box of the pack's natural size or filling the element's, as its
- * `box.resize` says. Made again when the packs change.
+ * The styles of the installed packs: each is drawn by a `PackElement`, in a box of the pack's
+ * natural size or filling the element's, as its `box.resize` says. Made again when the packs
+ * change.
  */
 let packRegistry: {
   source: StyleRegistry;
@@ -350,30 +350,27 @@ function drawnWithPacks(): { drawn: StyleRegistry; styles: Map<string, HudStyle>
   if (packRegistry?.source === source) return packRegistry;
   const packs = installedPacks();
   const styles = new Map<string, HudStyle>();
-  for (const { manifest } of packs) {
+  for (const pack of packs) {
+    const { manifest } = pack;
     const defaultBox = {
       x: manifest.place.x,
       y: manifest.place.y,
       width: manifest.box.width,
       height: manifest.box.height,
     };
+    const make = (c: HudStyleContext, options: OptionValues): PackElement =>
+      new PackElement({
+        pack,
+        options,
+        theme: c.theme,
+        hitWindows: c.hitWindows,
+        media: c.media,
+      });
     styles.set(
       manifest.id,
       manifest.box.resize === 'fill'
-        ? {
-            placement: 'fill',
-            defaultBox,
-            create: (c) => new PackPlaceholder(c.colours, manifest.name),
-          }
-        : {
-            placement: 'box',
-            defaultBox,
-            create: (c, _o, size) => {
-              const placeholder = new PackPlaceholder(c.colours, manifest.name);
-              placeholder.resize(size.width, size.height);
-              return placeholder;
-            },
-          },
+        ? { placement: 'fill', defaultBox, create: make }
+        : { placement: 'box', defaultBox, create: make },
     );
   }
   const drawn = registryWithPacks(

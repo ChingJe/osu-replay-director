@@ -19,6 +19,7 @@ import type {
   KeyRecord,
   KeyState,
   LayoutRect,
+  PackPlayData,
   ProcessedBeatmap,
   Rgb,
   RulesClient,
@@ -201,6 +202,13 @@ export interface HudState {
    * the leaderboard's order). Absent or null as `widgets`.
    */
   widgetSources?: Readonly<WidgetSources> | null;
+  /**
+   * What the elements in a style pack's style know of the play's past (when events happened,
+   * how smoothed numbers changed): worked out once for the play, the same object on every frame
+   * of a playback. Absent or null without a play to look at (a result screen): events then
+   * never happened.
+   */
+  packPlay?: PackPlayData | null;
 }
 
 /** The skin's counters at a time, as the legacy skin animates them. */

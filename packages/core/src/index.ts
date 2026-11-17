@@ -99,6 +99,7 @@ export { parseExportJob } from './export/parse-job.ts';
 export { findOfflineMedia, offlineWarning } from './export/offline-media.ts';
 export type { OfflineMedia } from './export/offline-media.ts';
 export { jobElements } from './export/job-elements.ts';
+export { jobStyles } from './export/job-packs.ts';
 export { isIpcChannel, isIpcEventName, isPlainObject } from './api.ts';
 export {
   DEFAULT_SKIN_ID,
@@ -243,7 +244,7 @@ export type {
 } from './style-pack/run/frame-types.ts';
 export { compilePack } from './style-pack/run/program.ts';
 export type { PackProgram } from './style-pack/run/program.ts';
-export { colourOfHex } from './style-pack/run/values.ts';
+export { colourNumber, colourOfHex } from './style-pack/run/values.ts';
 export type { Colour, Gradient, ImageRef, Item, Value } from './style-pack/run/values.ts';
 export { STYLE_PACK_LIMITS } from './style-pack/limits.ts';
 export { packStyleDefinition } from './style-pack/pack-style.ts';
@@ -257,6 +258,7 @@ export type {
   StylePackInstallPreview,
   StylePackRelation,
 } from './api-style-packs.ts';
+export type { FontRole } from './theme/theme.ts';
 export {
   CLASSIC_THEME,
   FONT_IDS,

@@ -1,0 +1,78 @@
+/**
+ * Measures the text of a style pack with the fonts the page has, and names the CSS families a
+ * pack's `font` values stand for: a role of the theme, a shipped font, or one of the pack's own
+ * fonts (by the family `PackResources` added it under; one that failed to load falls back to the
+ * theme's body font).
+ */
+
+import { CanvasTextMetrics, TextStyle } from 'pixi.js';
+import type { ComponentTheme, FontRole, TextMeasurer, TextMetrics, TextRun } from '@ord/core';
+import { FONT_IDS, FONT_ROLES } from '@ord/core';
+import type { FontId } from '@ord/core';
+import { HUD_FONT_FAMILY, videoFontFamily } from '../font.ts';
+import type { PackResources } from './pack-resources.ts';
+
+/** The CSS font list for the pack's `font` value `font`. */
+export function packFontFamily(
+  font: string,
+  theme: Readonly<ComponentTheme>,
+  resources: PackResources,
+): string[] {
+  if ((FONT_ROLES as readonly string[]).includes(font)) {
+    return videoFontFamily(theme.fonts[font as FontRole]);
+  }
+  if ((FONT_IDS as readonly string[]).includes(font)) return videoFontFamily(font as FontId);
+  const own = resources.fonts.get(font);
+  return own === undefined
+    ? videoFontFamily(theme.fonts.body)
+    : [own.family, HUD_FONT_FAMILY, 'sans-serif'];
+}
+
+/** How many measured texts are kept before the cache starts over. */
+const CACHE_LIMIT = 4000;
+
+export class PackTextMeasurer implements TextMeasurer {
+  readonly #theme: Readonly<ComponentTheme>;
+  readonly #resources: PackResources;
+  readonly #cache = new Map<string, TextMetrics>();
+  readonly #styles = new Map<string, TextStyle>();
+
+  constructor(theme: Readonly<ComponentTheme>, resources: PackResources) {
+    this.#theme = theme;
+    this.#resources = resources;
+  }
+
+  /** The Pixi text style a run is drawn and measured in (without a fill). */
+  style(run: Pick<TextRun, 'font' | 'size' | 'weight' | 'letterSpacing'>): TextStyle {
+    const key = `${run.font}|${run.size}|${run.weight}|${run.letterSpacing}`;
+    let style = this.#styles.get(key);
+    if (style === undefined) {
+      style = new TextStyle({
+        fontFamily: packFontFamily(run.font, this.#theme, this.#resources),
+        fontSize: run.size,
+        fontWeight: String(run.weight) as TextStyle['fontWeight'],
+        letterSpacing: run.letterSpacing,
+      });
+      this.#styles.set(key, style);
+    }
+    return style;
+  }
+
+  measure(run: TextRun): TextMetrics {
+    // Tabular digits: every digit is measured as a zero, so a changing number keeps its width.
+    const text = run.tabular ? run.text.replace(/[0-9]/g, '0') : run.text;
+    const key = `${run.font}|${run.size}|${run.weight}|${run.letterSpacing}|${text}`;
+    let metrics = this.#cache.get(key);
+    if (metrics === undefined) {
+      const measured = CanvasTextMetrics.measureText(text, this.style(run));
+      metrics = {
+        width: measured.width,
+        ascent: measured.fontProperties.ascent,
+        descent: measured.fontProperties.descent,
+      };
+      if (this.#cache.size >= CACHE_LIMIT) this.#cache.clear();
+      this.#cache.set(key, metrics);
+    }
+    return metrics;
+  }
+}

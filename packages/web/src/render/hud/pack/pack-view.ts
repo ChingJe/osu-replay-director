@@ -1,0 +1,363 @@
+/**
+ * Puts a resolved frame of a style pack (`FrameNode`s) on the screen: a tree of Pixi display
+ * objects that is kept from frame to frame and brought up to date, so that only what changed is
+ * drawn again. A node is matched to the object at its place in the tree; when the kind of node
+ * at a place changes (a `repeat` that now has fewer items) the object is made again.
+ */
+
+import { Container, Graphics, NineSliceSprite, Sprite, Text } from 'pixi.js';
+import type { Texture } from 'pixi.js';
+import { colourNumber, textCorner } from '@ord/core';
+import type {
+  EllipseFrame,
+  FrameNode,
+  ImageFrame,
+  ImageRef,
+  PolygonFrame,
+  RectFrame,
+  TextFrame,
+} from '@ord/core';
+import type { Made } from './pack-shapes.ts';
+import { drawBorder, drawEllipse, drawMask, drawPolygon, drawRect } from './pack-shapes.ts';
+import type { PackTextMeasurer } from './pack-text.ts';
+
+/** A picture ready to draw, with its nine-slice borders when the pack declared some. */
+export interface DrawablePicture {
+  readonly texture: Texture;
+  readonly slice: readonly [number, number, number, number] | null;
+}
+
+/** What drawing a frame needs besides the nodes. */
+export interface ViewContext {
+  readonly measurer: PackTextMeasurer;
+  /** The picture an image node shows now; null while there is none to draw. */
+  picture(ref: ImageRef): DrawablePicture | null;
+  /** Device pixels per reference pixel at which text is rasterised. */
+  readonly resolution: number;
+}
+
+abstract class NodeView {
+  readonly display = new Container();
+
+  /** Whether this view can show `node` (the same kind of node, drawn the same way). */
+  abstract matches(node: FrameNode, context: ViewContext): boolean;
+  abstract update(node: FrameNode, context: ViewContext): void;
+
+  /** The node's box, turn, scale, opacity and blending. */
+  protected place(node: FrameNode): void {
+    const { display } = this;
+    display.position.set(node.x + node.originX, node.y + node.originY);
+    display.pivot.set(node.originX, node.originY);
+    display.rotation = (node.rotation * Math.PI) / 180;
+    display.scale.set(node.scaleX, node.scaleY);
+    display.alpha = node.opacity;
+    display.blendMode = node.blend;
+  }
+
+  destroy(): void {
+    this.display.destroy({ children: true });
+  }
+}
+
+class GroupView extends NodeView {
+  private readonly content = new Container();
+  private mask: Graphics | null = null;
+  private readonly children: NodeView[] = [];
+  private maskKey = '';
+
+  constructor() {
+    super();
+    this.display.addChild(this.content);
+  }
+
+  matches(node: FrameNode): boolean {
+    return node.type === 'group';
+  }
+
+  update(node: FrameNode, context: ViewContext): void {
+    if (node.type !== 'group') return;
+    this.place(node);
+    this.#clip(node);
+    reconcile(this.content, this.children, node.children, context);
+  }
+
+  #clip(node: Extract<FrameNode, { type: 'group' }>): void {
+    if (!node.clip) {
+      if (this.mask !== null) {
+        this.display.mask = null;
+        this.mask.destroy();
+        this.mask = null;
+        this.maskKey = '';
+      }
+      return;
+    }
+    if (this.mask === null) {
+      this.mask = new Graphics();
+      this.display.addChild(this.mask);
+      this.display.mask = this.mask;
+    }
+    const key = `${node.width}|${node.height}|${node.radius.join(',')}`;
+    if (key === this.maskKey) return;
+    this.maskKey = key;
+    drawMask(this.mask, node.width, node.height, node.radius);
+  }
+}
+
+/** What a shape looks like: all that is needed to draw it again, and nothing of where it is. */
+function shapeKey(node: RectFrame | EllipseFrame | PolygonFrame): string {
+  const common = [node.width, node.height, node.fill, node.stroke];
+  if (node.type === 'rect') return JSON.stringify([...common, node.radius, node.shadow]);
+  if (node.type === 'polygon') return JSON.stringify([...common, node.points, node.closed]);
+  return JSON.stringify(common);
+}
+
+class ShapeView extends NodeView {
+  private readonly graphics = new Graphics();
+  private readonly kind: 'rect' | 'ellipse' | 'polygon';
+  private key = '';
+  private made: Made = null;
+
+  constructor(kind: 'rect' | 'ellipse' | 'polygon') {
+    super();
+    this.kind = kind;
+    this.display.addChild(this.graphics);
+  }
+
+  matches(node: FrameNode): boolean {
+    return node.type === this.kind;
+  }
+
+  update(node: FrameNode): void {
+    if (node.type !== 'rect' && node.type !== 'ellipse' && node.type !== 'polygon') return;
+    this.place(node);
+    const key = shapeKey(node);
+    if (key === this.key) return;
+    this.key = key;
+    this.made?.destroy();
+    this.made =
+      node.type === 'rect'
+        ? drawRect(this.graphics, node)
+        : node.type === 'ellipse'
+          ? drawEllipse(this.graphics, node)
+          : drawPolygon(this.graphics, node);
+  }
+
+  override destroy(): void {
+    this.made?.destroy();
+    super.destroy();
+  }
+}
+
+class ImageView extends NodeView {
+  private sprite: Sprite | NineSliceSprite | null = null;
+  private readonly mask = new Graphics();
+  private readonly border = new Graphics();
+  private masked = false;
+  private maskKey = '';
+  private borderKey = '';
+
+  constructor() {
+    super();
+    this.display.addChild(this.mask, this.border);
+  }
+
+  matches(node: FrameNode): boolean {
+    return node.type === 'image';
+  }
+
+  update(node: FrameNode, context: ViewContext): void {
+    if (node.type !== 'image') return;
+    this.place(node);
+    const picture = context.picture(node.src);
+    if (picture === null || node.width <= 0 || node.height <= 0) {
+      if (this.sprite !== null) this.sprite.visible = false;
+      return;
+    }
+    const sliced = picture.slice !== null;
+    if (this.sprite === null || sliced !== this.sprite instanceof NineSliceSprite) {
+      this.sprite?.destroy();
+      this.sprite = sliced
+        ? new NineSliceSprite({ texture: picture.texture })
+        : new Sprite(picture.texture);
+      this.display.addChildAt(this.sprite, 0);
+    }
+    const sprite = this.sprite;
+    sprite.visible = true;
+    sprite.texture = picture.texture;
+    sprite.tint = node.tint === null ? 0xffffff : colourNumber(node.tint);
+    sprite.alpha = node.tint === null ? 1 : node.tint.a;
+    if (sprite instanceof NineSliceSprite) this.#slice(sprite, picture, node);
+    else this.#fit(sprite, picture.texture, node);
+    this.#cut(sprite, node);
+    const border = `${node.stroke?.width}|${node.stroke?.colour.r}|${node.stroke?.colour.g}|${node.stroke?.colour.b}|${node.stroke?.colour.a}|${node.width}|${node.height}|${node.radius.join(',')}`;
+    if (border !== this.borderKey) {
+      this.borderKey = border;
+      drawBorder(this.border, node.stroke, node.width, node.height, node.radius);
+    }
+  }
+
+  #slice(sprite: NineSliceSprite, picture: DrawablePicture, node: ImageFrame): void {
+    const [top, right, bottom, left] = picture.slice!;
+    sprite.topHeight = top;
+    sprite.rightWidth = right;
+    sprite.bottomHeight = bottom;
+    sprite.leftWidth = left;
+    sprite.width = node.width;
+    sprite.height = node.height;
+    sprite.position.set(0, 0);
+  }
+
+  /** Fits the picture into the box like CSS's `object-fit`, centred. */
+  #fit(sprite: Sprite, texture: Texture, node: ImageFrame): void {
+    const { width, height } = node;
+    let scaleX = width / texture.width;
+    let scaleY = height / texture.height;
+    if (node.fit === 'none') {
+      scaleX = 1;
+      scaleY = 1;
+    } else if (node.fit !== 'fill') {
+      const scale = node.fit === 'contain' ? Math.min(scaleX, scaleY) : Math.max(scaleX, scaleY);
+      scaleX = scale;
+      scaleY = scale;
+    }
+    sprite.scale.set(scaleX, scaleY);
+    sprite.position.set(
+      (width - texture.width * scaleX) / 2,
+      (height - texture.height * scaleY) / 2,
+    );
+  }
+
+  /** Cuts the picture to the box when it overflows it or has rounded corners. */
+  #cut(sprite: Sprite | NineSliceSprite, node: ImageFrame): void {
+    const rounded = node.radius.some((radius) => radius > 0);
+    const overflows = node.fit === 'cover' || node.fit === 'none';
+    const wanted = rounded || overflows;
+    if (!wanted) {
+      if (this.masked) {
+        sprite.mask = null;
+        this.masked = false;
+        this.maskKey = '';
+        this.mask.clear();
+      }
+      return;
+    }
+    const key = `${node.width}|${node.height}|${node.radius.join(',')}`;
+    if (key !== this.maskKey) {
+      this.maskKey = key;
+      drawMask(this.mask, node.width, node.height, node.radius);
+    }
+    if (!this.masked) {
+      sprite.mask = this.mask;
+      this.masked = true;
+    }
+  }
+}
+
+class TextView extends NodeView {
+  private readonly text = new Text({ text: '', style: { fontSize: 16 } });
+
+  constructor() {
+    super();
+    this.display.addChild(this.text);
+  }
+
+  matches(node: FrameNode): boolean {
+    return node.type === 'text';
+  }
+
+  update(node: FrameNode, context: ViewContext): void {
+    if (node.type !== 'text') return;
+    this.place(node);
+    const { text } = this;
+    this.#style(node, context);
+    if (text.text !== node.text) text.text = node.text;
+    const resolution = Math.max(1, context.resolution);
+    if (text.resolution !== resolution) text.resolution = resolution;
+    text.scale.x = node.shrink;
+    const corner = textCorner(node);
+    // The display's origin is the node's top left corner; the corner is in the parent's space.
+    text.position.set(corner.x - node.x, corner.y - node.y);
+    text.alpha = node.colour.a;
+  }
+
+  #style(node: TextFrame, context: ViewContext): void {
+    const style = this.text.style;
+    const base = context.measurer.style(node);
+    const family = base.fontFamily;
+    if (style.fontFamily !== family) style.fontFamily = family;
+    if (style.fontSize !== node.size) style.fontSize = node.size;
+    if (style.fontWeight !== base.fontWeight) style.fontWeight = base.fontWeight;
+    if (style.letterSpacing !== node.letterSpacing) style.letterSpacing = node.letterSpacing;
+    const fill = colourNumber(node.colour);
+    if (style.fill !== fill) style.fill = fill;
+    const shadow = node.shadow;
+    if (shadow === null) {
+      if (style.dropShadow) style.dropShadow = false;
+    } else {
+      style.dropShadow = {
+        color: colourNumber(shadow.colour),
+        alpha: shadow.colour.a,
+        blur: shadow.blur,
+        distance: Math.hypot(shadow.x, shadow.y),
+        angle: Math.atan2(shadow.y, shadow.x),
+      };
+    }
+  }
+}
+
+function create(node: FrameNode): NodeView {
+  switch (node.type) {
+    case 'group':
+      return new GroupView();
+    case 'image':
+      return new ImageView();
+    case 'text':
+      return new TextView();
+    default:
+      return new ShapeView(node.type);
+  }
+}
+
+/** Brings `views` (the children of `parent`) to show `nodes`, making and dropping views as needed. */
+function reconcile(
+  parent: Container,
+  views: NodeView[],
+  nodes: readonly FrameNode[],
+  context: ViewContext,
+): void {
+  nodes.forEach((node, index) => {
+    let view = views[index];
+    if (view !== undefined && !view.matches(node, context)) {
+      view.destroy();
+      view = undefined;
+    }
+    if (view === undefined) {
+      view = create(node);
+      views[index] = view;
+      parent.addChildAt(view.display, index);
+    }
+    view.update(node, context);
+  });
+  for (const view of views.splice(nodes.length)) view.destroy();
+}
+
+/** The tree of Pixi objects of one pack element. */
+export class PackView {
+  readonly display = new Container();
+  private readonly views: NodeView[] = [];
+
+  /** Brings the tree to show `nodes`. */
+  update(nodes: readonly FrameNode[], context: ViewContext): void {
+    reconcile(this.display, this.views, nodes, context);
+  }
+
+  /** Removes everything drawn. */
+  clear(): void {
+    for (const view of this.views.splice(0)) view.destroy();
+  }
+
+  destroy(): void {
+    this.clear();
+    this.display.destroy({ children: true });
+  }
+}
