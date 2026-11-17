@@ -125,11 +125,11 @@ describe('ffmpegExportArgs', () => {
     }
   });
 
-  it('passes frames in the encoder’s own YUV layout through without a filter', () => {
+  it('passes frames in the encoder’s own YUV layout through, only labelled as BT.709 limited range', () => {
     for (const encoder of FFMPEG_VIDEO_ENCODERS) {
       const layout = encoderYuvLayout(encoder);
       const list = args(encoder, 'balanced', { ...FRAME, pixelFormat: layout });
-      expect(list, encoder).not.toContain('-vf');
+      expect(option(list, '-vf'), encoder).toBe('setparams=range=tv:colorspace=bt709');
       const input = list.indexOf('rawvideo');
       expect(list.slice(input, input + 5)).toEqual([
         'rawvideo',

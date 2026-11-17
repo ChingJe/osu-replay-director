@@ -81,12 +81,14 @@ function encoderOptions(family: FfmpegEncoderFamily, quality: QualityPreset): st
 }
 
 /**
- * The filter that brings the frames to BT.709 limited range in the encoder's pixel format: none
- * when they come in that format already (frames packed on the GPU are BT.709 limited range),
- * the colour conversion for `rgba`, and a repacking for the other YUV layout.
+ * The filter that brings the frames to BT.709 limited range in the encoder's pixel format: only a
+ * label when they come in that format already (frames packed on the GPU are BT.709 limited
+ * range; raw video carries no tags, and ffmpeg 8 takes untagged YUV for full range and squeezes
+ * its levels to limited range again), the colour conversion for `rgba`, and a repacking for the
+ * other YUV layout.
  */
 function colourFilter(input: RawFrameFormat['pixelFormat'], output: YuvLayout): string[] {
-  if (input === output) return [];
+  if (input === output) return ['-vf', 'setparams=range=tv:colorspace=bt709'];
   const from = input === 'rgba' ? '' : 'in_color_matrix=bt709:in_range=tv:';
   return ['-vf', `scale=${from}out_color_matrix=bt709:out_range=tv,format=${output}`];
 }
