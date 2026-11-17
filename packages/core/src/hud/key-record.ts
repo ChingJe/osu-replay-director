@@ -29,6 +29,7 @@
 
 import { AUTO_SOURCES } from '../game/types.ts';
 import type { GameFrame } from '../game/types.ts';
+import { MIN_BREAK_DURATION, effectiveBreaks } from '../objects/breaks.ts';
 import type { ProcessedBeatmap } from '../objects/types.ts';
 import { REPLAY_SOURCES, dropFramesBackInTime } from '../replay/frames.ts';
 import { hasMod } from '../mods.ts';
@@ -79,8 +80,6 @@ type MutablePress = { -readonly [K in keyof KeyPress]: KeyPress[K] };
 
 /** Lazer's gameplay starts this long before the first object, or its preempt when longer. */
 const LAZER_GAMEPLAY_LEAD = 2000;
-/** Shorter breaks do not stop the counting (lazer's `BreakPeriod.MIN_BREAK_DURATION`). */
-const MIN_BREAK_DURATION = 650;
 /** A break stops counting until this long before its end (lazer's `BREAK_FADE_DURATION`). */
 const BREAK_FADE_DURATION = MIN_BREAK_DURATION / 2;
 
@@ -149,9 +148,10 @@ function countingRule(
   // Lazer resumes counting as a break fades out; stable's recordings show it still not counting
   // a click 240 ms before a break's end.
   const fade = play.client === 'stable' ? 0 : BREAK_FADE_DURATION;
-  const breaks = beatmap.breaks
-    .filter((period) => period.endTime - period.startTime >= MIN_BREAK_DURATION)
-    .map((period) => ({ start: period.startTime, end: period.endTime - fade }));
+  const breaks = effectiveBreaks(beatmap.breaks).map((period) => ({
+    start: period.startTime,
+    end: period.endTime - fade,
+  }));
   return (time) =>
     time >= start &&
     (end === null || time <= end) &&

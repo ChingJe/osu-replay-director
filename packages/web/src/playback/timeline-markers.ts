@@ -5,6 +5,7 @@
  * tested.
  */
 
+import { comboBreaksOf } from '@ord/core';
 import type { GameEvent } from '@ord/core';
 import { MARKER_KINDS } from '../prefs/studio-layout-prefs.ts';
 import type { MarkerKind } from '../prefs/studio-layout-prefs.ts';
@@ -94,37 +95,28 @@ export function timelineMarkers(events: readonly GameEvent[]): TimelineMarker[] 
       order,
     });
   });
-  events.forEach((event, order) => {
-    if (event.type !== 'comboBreak') return;
-    const misses = missesAt.get(event.time);
-    if (misses !== undefined) {
-      const miss = misses.find((candidate) => candidate.comboBefore === undefined);
-      if (miss !== undefined) miss.comboBefore = event.combo;
-      return;
+  for (const info of comboBreaksOf(events)) {
+    if (info.byMiss) {
+      const miss = missesAt
+        .get(info.time)
+        ?.find((candidate) => candidate.comboBefore === undefined);
+      if (miss !== undefined) miss.comboBefore = info.combo;
+      continue;
     }
     markers.push({
       marker: {
-        time: event.time,
+        time: info.time,
         kind: 'sliderBreak',
-        objectIndex: breakingObject(events, order),
-        comboBefore: event.combo,
+        objectIndex: info.objectIndex,
+        comboBefore: info.combo,
       },
-      order,
+      order: info.order,
     });
-  });
+  }
   for (const misses of missesAt.values()) for (const miss of misses) miss.comboBefore ??= 0;
   return markers
     .sort((a, b) => a.marker.time - b.marker.time || a.order - b.order)
     .map(({ marker }) => marker);
-}
-
-/** The object whose judgement broke the combo at `events[index]`: the nearest one before it. */
-function breakingObject(events: readonly GameEvent[], index: number): number {
-  for (let k = index - 1; k >= 0; k--) {
-    const event = events[k]!;
-    if ('objectIndex' in event) return event.objectIndex;
-  }
-  return -1;
 }
 
 /**
