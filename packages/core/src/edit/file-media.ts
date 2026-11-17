@@ -55,7 +55,10 @@ export type FileItem =
       kind: 'element';
       elementId: string;
       inPoint: number;
+      /** Video ms the clip lasts (the file plays `duration × speed` ms). */
       duration: number;
+      /** File ms played per video ms; absent: 1. */
+      speed?: number;
       sounds: readonly SoundPick[];
       /**
        * `beatmapVideo`: the beatmap's own video, which goes on its own track right above the
@@ -99,6 +102,7 @@ function soundClip(
   start: number,
   inPoint: number,
   duration: number,
+  speed = 1,
 ): NewClip {
   return {
     kind: 'media',
@@ -111,7 +115,7 @@ function soundClip(
     stream: pick.stream,
     ...(pick.streams === undefined ? {} : { streams: [...pick.streams] }),
     loop: false,
-    speed: 1,
+    speed,
     keepPitch: true,
   };
 }
@@ -147,10 +151,12 @@ export function fileMediaClips(
         elementId: item.elementId,
         duration: item.duration,
         replay: null,
-        media: { inPoint: item.inPoint, speed: 1 },
+        media: { inPoint: item.inPoint, speed: item.speed ?? 1 },
         transform: restingTransform(element.rect, element.rotation, element.opacity),
       },
     ],
-    audio: item.sounds.map((pick) => [soundClip(pick, source, at, item.inPoint, item.duration)]),
+    audio: item.sounds.map((pick) => [
+      soundClip(pick, source, at, item.inPoint, item.duration, item.speed),
+    ]),
   };
 }

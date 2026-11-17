@@ -5,9 +5,9 @@
  * playfield clip gives that beatmap time, and cut to the play it is under. It is an ordinary
  * video clip afterwards (on a track of its own, see `BEATMAP_VIDEO_TRACK`).
  *
- * A clip plays its file at its own speed, whatever the rate of the play (the time line has no clip
- * speed), so under DT the video's own length is the clip's length; only its start follows the
- * play's clock.
+ * The clip's speed is the play's clock rate (DT 1.5, HT 0.75, a custom rate), as osu! plays the
+ * video with the music: the file's rest divided by the speed is the clip's length. It is an
+ * ordinary clip speed afterwards, which the user may change.
  */
 
 import { clipEnd } from './clips.ts';
@@ -32,9 +32,11 @@ export function isBeatmapVideoTrack(
 export interface BeatmapVideoSpan {
   /** Video time the clip starts at, ms. */
   start: number;
-  /** Where in the file the clip starts, ms (the part before it is cut away). */
+  /** Where in the file the clip starts, file ms (the part before it is cut away). */
   inPoint: number;
-  /** How long the clip lasts, ms: the file's length cut to the play. */
+  /** File ms played per video ms: the play's clock rate. */
+  speed: number;
+  /** How long the clip lasts, video ms: the file's rest at that speed, cut to the play. */
   duration: number;
 }
 
@@ -79,8 +81,8 @@ export function beatmapVideoSpan(
   const firstFrame = play.start + (video.offsetMs - play.inPoint) / rate;
   const start = Math.max(play.start, firstFrame);
   // A video that began before the play's start is cut there: its frame at that moment is the first.
-  const inPoint = Math.max(0, start - firstFrame);
-  const duration = Math.min(video.lengthMs - inPoint, playEnd - start);
+  const inPoint = Math.max(0, start - firstFrame) * rate;
+  const duration = Math.min((video.lengthMs - inPoint) / rate, playEnd - start);
   if (!(duration >= MIN_CLIP_MS)) return null;
-  return { start, inPoint, duration };
+  return { start, inPoint, speed: rate, duration };
 }

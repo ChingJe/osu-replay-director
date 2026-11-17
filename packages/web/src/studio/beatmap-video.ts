@@ -156,6 +156,7 @@ export async function placeBeatmapVideo(
         kind: 'element',
         elementId: added.id,
         inPoint: span.inPoint,
+        speed: span.speed,
         duration: span.duration,
         sounds: [],
         track: 'beatmapVideo',

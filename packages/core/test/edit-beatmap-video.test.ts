@@ -65,6 +65,7 @@ describe('the span of the beatmap video', () => {
     expect(beatmapVideoSpan(timeline, { offsetMs: 11_000, lengthMs: 20_000 })).toEqual({
       start: 20_000,
       inPoint: 0,
+      speed: 1,
       duration: 20_000,
     });
   });
@@ -74,6 +75,7 @@ describe('the span of the beatmap video', () => {
     expect(beatmapVideoSpan(timeline, { offsetMs: -1500, lengthMs: 30_000 })).toEqual({
       start: 10_000,
       inPoint: 2500,
+      speed: 1,
       duration: 27_500,
     });
   });
@@ -86,16 +88,25 @@ describe('the span of the beatmap video', () => {
     expect(span.start + span.duration).toBe(clipEnd(play, timeline.clockRate));
   });
 
-  it('maps the start through the clock rate of the play and keeps the file at its own speed', () => {
+  it('maps the start through the clock rate and plays the file at that speed', () => {
     const timeline = project({ clockRate: 1.5, end: 91_000 });
-    // Ten beatmap seconds into the play are 6.67 video seconds at DT.
+    // Ten beatmap seconds into the play are 6.67 video seconds at DT; the 20 s file lasts 13.33 s.
     const span = beatmapVideoSpan(timeline, { offsetMs: 11_000, lengthMs: 20_000 })!;
     expect(span.start).toBeCloseTo(10_000 + 10_000 / 1.5, 6);
-    expect(span.duration).toBe(20_000);
-    // A video that began before the play: the cut is in video time.
+    expect(span.speed).toBe(1.5);
+    expect(span.duration).toBeCloseTo(20_000 / 1.5, 6);
+    // A video that began before the play: 3000 file ms are cut, which are 2000 video ms.
     const early = beatmapVideoSpan(timeline, { offsetMs: -2000, lengthMs: 60_000 })!;
-    expect(early.inPoint).toBeCloseTo(3000 / 1.5, 6);
+    expect(early.inPoint).toBeCloseTo(3000, 6);
     expect(early.start).toBe(10_000);
+    expect(early.duration).toBeCloseTo(57_000 / 1.5, 6);
+  });
+
+  it('plays at half speed under HT', () => {
+    const timeline = project({ clockRate: 0.75, end: 91_000 });
+    const span = beatmapVideoSpan(timeline, { offsetMs: 1000, lengthMs: 12_000 })!;
+    expect(span.speed).toBe(0.75);
+    expect(span.duration).toBeCloseTo(16_000, 6);
   });
 
   it('lasts through the failure effect of a failed play', () => {
@@ -142,6 +153,12 @@ describe('placing the beatmap video', () => {
     return result;
   }
 
+  it('puts the speed of the span on the clip', () => {
+    const result = place(project(), 12_000, { ...item(), speed: 1.5 });
+    const clip = result.timeline.video.flatMap((t) => t.clips).find((c) => c.kind === 'element');
+    expect((clip as ElementClip).media.speed).toBe(1.5);
+  });
+
   it('makes a track of its own right above the background, under the play', () => {
     const before = project();
     const result = place(before, 12_000);
@@ -154,7 +171,7 @@ describe('placing the beatmap video', () => {
     expect(track.clips).toHaveLength(1);
     const clip = track.clips[0] as ElementClip;
     expect(clip).toMatchObject({ kind: 'element', elementId: 'custom-1', start: 12_000 });
-    expect(clip.media).toEqual({ inPoint: 0 });
+    expect(clip.media).toEqual({ inPoint: 0, speed: 1 });
     // Nothing is in the sound: no audio clip came with it.
     expect(result.timeline.audio.flatMap((t) => t.clips)).toHaveLength(
       before.audio.flatMap((t) => t.clips).length,
