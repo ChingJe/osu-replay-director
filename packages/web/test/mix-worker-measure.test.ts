@@ -60,8 +60,17 @@ function planOf(): MixPlan {
     sounds: [],
     master: [],
     media: [
-      { at: 0, duration: 25_000, sample: KEY, from: 1000, level: LEVEL },
-      { at: 20_000, duration: 20_500, sample: KEY, from: 3000, period: 30_000, level: LEVEL },
+      { at: 0, duration: 25_000, sample: KEY, from: 1000, speed: 1, keepPitch: true, level: LEVEL },
+      {
+        at: 20_000,
+        duration: 20_500,
+        sample: KEY,
+        from: 3000,
+        speed: 1,
+        keepPitch: true,
+        period: 30_000,
+        level: LEVEL,
+      },
     ],
   };
 }

@@ -76,6 +76,10 @@ export interface MediaCue extends Metered {
   readonly from: number;
   /** Where the file's time wraps, ms; absent when it does not loop. */
   readonly period?: number;
+  /** File ms played per video ms (1: at its own speed). */
+  readonly speed: number;
+  /** At another speed: whether the pitch stays (time-stretched); otherwise it follows the speed. */
+  readonly keepPitch: boolean;
   readonly level: Level;
 }
 

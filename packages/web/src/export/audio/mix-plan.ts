@@ -169,7 +169,7 @@ function planMedia(
   if (file === undefined) return null;
   let { duration } = item;
   // Not looping, nothing sounds past the file's end.
-  if (!item.loop) duration = Math.min(duration, file.durationMs - item.inPoint);
+  if (!item.loop) duration = Math.min(duration, (file.durationMs - item.inPoint) / item.speed);
   if (!(duration > 0)) return null;
   const fade = Math.min(MEDIA_FADE_MS, duration / 2);
   const edges = minCurve(
@@ -182,6 +182,8 @@ function planMedia(
     duration,
     sample: file.sample,
     from: item.inPoint,
+    speed: item.speed,
+    keepPitch: item.keepPitch,
     ...(item.loop && file.durationMs > 0 ? { period: file.durationMs } : {}),
     level: scaled(
       item.level,

@@ -528,7 +528,18 @@ describe('the sound of media in a mix', () => {
   const media = (cue: Partial<MixPlan['media'][number]>): MixPlan =>
     plan({
       durationMs: 3000,
-      media: [{ at: 500, duration: 2000, sample: 'video', from: 250, level: level(0.5), ...cue }],
+      media: [
+        {
+          at: 500,
+          duration: 2000,
+          sample: 'video',
+          from: 250,
+          speed: 1,
+          keepPitch: true,
+          level: level(0.5),
+          ...cue,
+        },
+      ],
     });
   const frame = (ms: number): number => Math.round((ms * OUT) / 1000);
 

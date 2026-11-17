@@ -16,6 +16,8 @@ import { TempoStretcher } from '../../audio/time-stretch.ts';
 import type { PcmSource } from '../../audio/time-stretch.ts';
 import { SparsePcm } from '../../render/media/sparse-pcm.ts';
 import { downmixFrame, downmixed } from './downmix.ts';
+import { MediaSpeedVoice } from './media-speed.ts';
+import type { FrameReader } from './media-speed.ts';
 import type { MediaCue, MixPlan, MixSound, MusicCue, Pcm, SoundCue } from './mix-types.ts';
 import type { MixAssets } from './mixer.ts';
 import { TrackBuses } from './mix-meter.ts';
@@ -257,6 +259,8 @@ interface MediaEntry {
   /** The frame of the (resampled) sound at `first`, and where it wraps (0: it does not). */
   from: number;
   period: number;
+  /** Plays the file at a speed other than 1; made when the cue first sounds. */
+  voice?: MediaSpeedVoice;
 }
 
 /** Renders a mix plan block by block; see the file's comment. */
@@ -528,6 +532,10 @@ export class MixRenderer {
       const count = to - from;
       if (count <= 0) continue;
       const sparse = this.sparseOf(entry.cue.sample);
+      if (entry.cue.speed !== 1) {
+        this.renderSpeed(out, entry, first, from, count);
+        continue;
+      }
       if (sparse !== null) {
         this.renderSparse(out, entry, sparse, first, from, count);
         continue;
@@ -550,6 +558,52 @@ export class MixRenderer {
           bus[0][offset + i]! += left[at]! * g;
           bus[1][offset + i]! += right[at]! * g;
         }
+      }
+    }
+  }
+
+  /** `renderMedia` for a cue that plays its file at a speed other than 1 (see `MediaSpeedVoice`). */
+  private renderSpeed(
+    out: Stereo,
+    entry: MediaEntry,
+    first: number,
+    from: number,
+    count: number,
+  ): void {
+    const { gainBuffer } = this;
+    const { cue } = entry;
+    if (entry.voice === undefined) {
+      const sparse = this.sparseOf(cue.sample);
+      const sample = sparse === null ? this.sampleOf(cue.sample) : null;
+      if (sparse === null && sample === null) return;
+      const read: FrameReader =
+        sparse !== null
+          ? (index, into) => sparse.read(index, into)
+          : (index, into) => {
+              into[0] = sample![0][index]!;
+              into[1] = sample![1][index]!;
+            };
+      const length = sparse !== null ? sparse.length : sample![0].length;
+      entry.voice = new MediaSpeedVoice(
+        read,
+        length,
+        entry.period,
+        entry.from,
+        cue.speed,
+        cue.keepPitch,
+      );
+    }
+    const [left, right] = entry.voice.render(from - entry.first, count);
+    fillLevel(cue.level, from, gainBuffer, this.levelScratch, count);
+    const offset = from - first;
+    const bus = this.buses?.of(cue.track) ?? null;
+    for (let i = 0; i < count; i++) {
+      const g = gainBuffer[i]!;
+      out[0][offset + i]! += left[i]! * g;
+      out[1][offset + i]! += right[i]! * g;
+      if (bus !== null) {
+        bus[0][offset + i]! += left[i]! * g;
+        bus[1][offset + i]! += right[i]! * g;
       }
     }
   }

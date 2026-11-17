@@ -51,6 +51,8 @@ function plan(cue: Partial<MediaCue>, durationMs: number): MixPlan {
         duration: durationMs,
         sample: 'file',
         from: 0,
+        speed: 1,
+        keepPitch: true,
         level: { constant: 1, curves: [] },
         ...cue,
       },

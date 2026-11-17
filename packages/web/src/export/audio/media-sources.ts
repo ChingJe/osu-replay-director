@@ -26,6 +26,7 @@ import { assetBytes } from '../../render/media/asset-bytes.ts';
 import { MediaFile } from '../../render/media/media-file.ts';
 import { SparsePcm } from '../../render/media/sparse-pcm.ts';
 import { SoundWindows, soundProblem } from '../../render/media/sound-windows.ts';
+import { SLAB_MS, slabMarginMs } from './media-speed.ts';
 import { mediaKey } from './mix-plan.ts';
 import type { MediaCue, MixPlan, MixSound } from './mix-types.ts';
 
@@ -157,8 +158,15 @@ export function cueFrames(
   const end = Math.min(cue.at + cue.duration, to);
   if (!(end > start)) return [];
   const toFrames = (ms: number): number => (ms * sampleRate) / 1000;
-  const first = cue.from + (start - cue.at);
-  const last = cue.from + (end - cue.at);
+  let first = cue.from + (start - cue.at) * cue.speed;
+  let last = cue.from + (end - cue.at) * cue.speed;
+  if (cue.speed !== 1) {
+    // A cue at a speed reads whole slabs of the file (`MediaSpeedVoice`): the cells of the file's
+    // time it plays in, and the margin of each slab beyond them.
+    const margin = slabMarginMs(cue.speed);
+    first = Math.floor(first / SLAB_MS) * SLAB_MS - margin;
+    last = (Math.floor(last / SLAB_MS) + 1) * SLAB_MS + margin;
+  }
   const margin = 4 + sampleRate / EXPORT_SAMPLE_RATE;
   const range = (a: number, b: number): [number, number] => [
     Math.max(0, Math.floor(toFrames(a) - margin)),
@@ -167,7 +175,7 @@ export function cueFrames(
   const period = cue.period ?? 0;
   if (period <= 0) return [range(first, last)];
   if (last - first >= period) return [range(0, period)];
-  const wrapped = first % period;
+  const wrapped = ((first % period) + period) % period;
   const stop = wrapped + (last - first);
   return stop <= period
     ? [range(wrapped, stop)]

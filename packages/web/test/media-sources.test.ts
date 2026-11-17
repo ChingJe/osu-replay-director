@@ -81,6 +81,8 @@ const cue: MediaCue = {
   duration: 1000,
   sample: `ord://asset/${HASH}`,
   from: 0,
+  speed: 1,
+  keepPitch: true,
   level: { constant: 1, curves: [] },
 };
 

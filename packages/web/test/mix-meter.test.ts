@@ -61,9 +61,26 @@ function plan(): MixPlan {
     sounds,
     master: [],
     media: [
-      { track: 'a3', at: 1500, duration: 500, sample: 'voice', from: 0, level: level(0.7) },
+      {
+        track: 'a3',
+        at: 1500,
+        duration: 500,
+        sample: 'voice',
+        from: 0,
+        speed: 1,
+        keepPitch: true,
+        level: level(0.7),
+      },
       // A cue that belongs to no track still sounds.
-      { at: 2500, duration: 200, sample: 'voice', from: 0, level: level(0.2) },
+      {
+        at: 2500,
+        duration: 200,
+        sample: 'voice',
+        from: 0,
+        speed: 1,
+        keepPitch: true,
+        level: level(0.2),
+      },
     ],
   };
 }
