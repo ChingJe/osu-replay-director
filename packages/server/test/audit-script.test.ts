@@ -110,6 +110,19 @@ describe('judgeAudit', () => {
   });
 });
 
+/**
+ * The environment with `npm_execpath` pointing at `npm`. On Windows variable names are
+ * case-insensitive, and a test runner started by npm may carry the name in capitals; a copy with
+ * both spellings would let the old one win.
+ */
+function withNpmExecpath(npm: string): NodeJS.ProcessEnv {
+  const env: NodeJS.ProcessEnv = {};
+  for (const [name, value] of Object.entries(process.env))
+    if (name.toLowerCase() !== 'npm_execpath') env[name] = value;
+  env.npm_execpath = npm;
+  return env;
+}
+
 describe('scripts/audit.mjs', () => {
   const scratch = mkdtempSync(path.join(os.tmpdir(), 'ord-audit-'));
   afterAll(() => rmSync(scratch, { recursive: true, force: true }));
@@ -121,7 +134,7 @@ describe('scripts/audit.mjs', () => {
     writeFileSync(fake, `process.stdout.write(${JSON.stringify(JSON.stringify(report))});`);
     return spawnSync(process.execPath, [entry], {
       encoding: 'utf8',
-      env: { ...process.env, npm_execpath: fake },
+      env: withNpmExecpath(fake),
     });
   }
 
@@ -139,7 +152,7 @@ describe('scripts/audit.mjs', () => {
     writeFileSync(fake, 'setTimeout(() => {}, 30000);');
     const slow = spawnSync(process.execPath, [script], {
       encoding: 'utf8',
-      env: { ...process.env, npm_execpath: fake, ORD_AUDIT_TIMEOUT_MS: '300' },
+      env: { ...withNpmExecpath(fake), ORD_AUDIT_TIMEOUT_MS: '300' },
     });
     expect(slow.status).toBe(0);
     expect(slow.stderr).toContain('no answer');
@@ -154,7 +167,7 @@ describe('scripts/audit.mjs', () => {
     );
     const asked = spawnSync(process.execPath, [script], {
       encoding: 'utf8',
-      env: { ...process.env, npm_execpath: fake },
+      env: withNpmExecpath(fake),
     });
     expect(asked.stderr).toContain('audit --audit-level=high --json --fetch-retries=1');
   });
