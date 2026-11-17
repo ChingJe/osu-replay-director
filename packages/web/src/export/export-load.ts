@@ -9,7 +9,7 @@
  * where it would show and its sound is silent (`findOfflineMedia`).
  */
 
-import { BUILTIN_STYLES, findOfflineMedia, frameCount, offlineWarning } from '@ord/core';
+import { findOfflineMedia, frameCount, offlineWarning } from '@ord/core';
 import { timelineEnd } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts } from '@ord/core/edit';
 import type {
@@ -24,6 +24,8 @@ import type {
 import { isAudioType } from '../assets/audio-files.ts';
 import { call } from '../ipc.ts';
 import { skinName } from '../library/skin-name.ts';
+import { currentStyles, setInstalledPacks } from '../render/hud/installed-packs.ts';
+import { preparePacks } from '../render/hud/pack/pack-resources.ts';
 import { MissingPicture, windowAssetMedia } from '../render/media/asset-media.ts';
 import { leaderboardOrder, loadWidgetSources } from '../playback/widget-sources.ts';
 import { avatarOf, avatarPictureUrl } from '../render/media/avatars.ts';
@@ -88,7 +90,7 @@ export function exportNeedsPerformance(
   const needs = layout.elements.some(
     (element) =>
       shown.has(element.id) &&
-      BUILTIN_STYLES.get(element.styleId)?.needs.includes('performance') === true,
+      currentStyles().get(element.styleId)?.needs.includes('performance') === true,
   );
   return needs || hasClip(timeline, 'scene');
 }
@@ -206,6 +208,9 @@ async function loadPictures(job: ExportJob): Promise<LoadedPictures> {
  * which frames it draws and which files are missing.
  */
 export async function loadExport(job: ExportJob): Promise<LoadedExport> {
+  // The render window draws the packs the job carries, whatever is installed in the studio.
+  setInstalledPacks(job.look.stylePacks);
+  await preparePacks(job.look.stylePacks);
   const pictures = await loadPictures(job);
   try {
     const offline = findOfflineMedia(job, (hash) => !pictures.absent.has(hash));

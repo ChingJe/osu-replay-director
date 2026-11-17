@@ -10,17 +10,12 @@
  * missing file.
  */
 
-import {
-  BUILTIN_STYLES,
-  EXPORT_SAMPLE_RATE,
-  jobElements,
-  resolveOptions,
-  resolveStyle,
-} from '@ord/core';
+import { EXPORT_SAMPLE_RATE, jobElements, resolveOptions, resolveStyle } from '@ord/core';
 import type { AssetRef, VideoLayout } from '@ord/core';
 import type { EditTimeline } from '@ord/core/edit';
 
 import { volumeGain } from '../../audio/volume.ts';
+import { currentStyles } from '../../render/hud/installed-packs.ts';
 import { decodeSound, isAudioType } from '../../assets/audio-files.ts';
 import { assetBytes } from '../../render/media/asset-bytes.ts';
 import { MediaFile } from '../../render/media/media-file.ts';
@@ -229,7 +224,7 @@ export async function mixMediaOf(
         asset = elements.get(source.elementId)?.asset ?? null;
         const placed = job.look.layout.elements.find((e) => e.id === source.elementId);
         if (placed !== undefined) {
-          const { style, warning } = resolveStyle(BUILTIN_STYLES, placed.type, placed.styleId);
+          const { style, warning } = resolveStyle(currentStyles(), placed.type, placed.styleId);
           const options =
             style === null
               ? {}

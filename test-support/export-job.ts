@@ -76,6 +76,7 @@ export function sampleExportJob(): ExportJob {
         ignoreBeatmapSkin: false,
       },
       layout,
+      stylePacks: [],
       theme: classicThemeWithAccent(DEFAULT_SCENE_STYLE.accent),
       scenes: builtinSceneLooks(DEFAULT_SCENE_STYLE),
       assets: [],

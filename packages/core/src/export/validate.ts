@@ -11,6 +11,7 @@
  */
 
 import { checkAssetRefs } from '../asset-refs.ts';
+import type { InstalledStylePack } from '../api-style-packs.ts';
 import type { AssetRef } from '../asset-refs.ts';
 import { checkEditTimeline } from '../edit/check-edit-timeline.ts';
 import { timelineEnd } from '../edit/clips.ts';
@@ -22,7 +23,6 @@ import { checkVideoLayout } from '../layout/check-layout.ts';
 import type { VideoLayout } from '../layout/layout.ts';
 import { assetReferences } from '../layout/layout-assets.ts';
 import { checkSceneLooks } from '../scenes/check-template.ts';
-import { BUILTIN_STYLES } from '../styles/builtin-styles.ts';
 import { checkComponentTheme } from '../theme/theme.ts';
 import {
   MAX_TEMPLATE_LENGTH,
@@ -32,20 +32,40 @@ import {
   checkVideo,
 } from './check-job-parts.ts';
 import { EXPORT_JOB_VERSION } from './job.ts';
+import { checkJobStylePacks, jobStyles } from './job-packs.ts';
 import { checkExportOnline } from './online.ts';
 
 const MAX_PATH_LENGTH = 32_767;
 
 /** Throws at the first problem of `look` other than its files, which depend on the time line. */
-function checkLook(value: unknown, path: string): { layout: VideoLayout; assets: AssetRef[] } {
-  const fields = object(value, path, ['skinId', 'gameplay', 'layout', 'theme', 'scenes', 'assets']);
+function checkLook(
+  value: unknown,
+  path: string,
+): { layout: VideoLayout; assets: AssetRef[]; packs: InstalledStylePack[] } {
+  const fields = object(value, path, [
+    'skinId',
+    'gameplay',
+    'layout',
+    'stylePacks',
+    'theme',
+    'scenes',
+    'assets',
+  ]);
   checkLibraryId(fields.skinId, `${path}.skinId`);
   checkGameplayLook(fields.gameplay, `${path}.gameplay`);
-  checkVideoLayout(fields.layout, `${path}.layout`, BUILTIN_STYLES);
+  // The packs are checked first: the layout may name their styles.
+  const layoutForPacks = fields.layout as Pick<VideoLayout, 'elements'>;
+  const packs = checkJobStylePacks(
+    fields.stylePacks,
+    `${path}.stylePacks`,
+    Array.isArray(layoutForPacks?.elements) ? layoutForPacks : { elements: [] },
+  );
+  const styles = jobStyles(packs);
+  checkVideoLayout(fields.layout, `${path}.layout`, styles);
   checkComponentTheme(fields.theme, `${path}.theme`);
-  checkSceneLooks(fields.scenes, `${path}.scenes`, BUILTIN_STYLES);
+  checkSceneLooks(fields.scenes, `${path}.scenes`, styles);
   checkAssetRefs(fields.assets, `${path}.assets`);
-  return { layout: fields.layout as VideoLayout, assets: fields.assets as AssetRef[] };
+  return { layout: fields.layout as VideoLayout, assets: fields.assets as AssetRef[], packs };
 }
 
 /**
@@ -57,8 +77,9 @@ function checkAssetList(
   assets: readonly AssetRef[],
   timeline: EditTimeline,
   path: string,
+  packs: readonly InstalledStylePack[],
 ): void {
-  const { known } = assetReferences(layout, BUILTIN_STYLES);
+  const { known } = assetReferences(layout, jobStyles(packs));
   const sounds = new Set<string>();
   for (const track of timeline.audio) {
     for (const clip of track.clips) {
@@ -125,9 +146,9 @@ export function checkExportJob(value: unknown): string | null {
       fail('job.version', String(EXPORT_JOB_VERSION));
     }
     checkSource(fields.source, 'source');
-    const { layout, assets } = checkLook(fields.look, 'look');
+    const { layout, assets, packs } = checkLook(fields.look, 'look');
     checkEditTimeline(fields.timeline, 'timeline', { layout, assets });
-    checkAssetList(layout, assets, fields.timeline as EditTimeline, 'look.assets');
+    checkAssetList(layout, assets, fields.timeline as EditTimeline, 'look.assets', packs);
     checkVideo(fields.video, 'video');
     checkOutput(
       fields.output,

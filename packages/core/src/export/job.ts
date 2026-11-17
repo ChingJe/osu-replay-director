@@ -24,13 +24,14 @@ import type { VideoLayout } from '../layout/layout.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import type { SceneLook } from '../scenes/scene-styles.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
+import type { InstalledStylePack } from '../api-style-packs.ts';
 import type { ExportOnline } from './online.ts';
 
 /**
  * The version of the job format. `parseExportJob` reads only this version; a job of any other
  * version is rejected.
  */
-export const EXPORT_JOB_VERSION = 5;
+export const EXPORT_JOB_VERSION = 6;
 
 // ---------------------------------------------------------------------------
 // What is played
@@ -116,8 +117,16 @@ export interface ExportLook {
   /** Library id of the skin. */
   skinId: string;
   gameplay: GameplayLook;
-  /** Every style registered (`BUILTIN_STYLES`), every option valid (see `resolveLayout`). */
+  /**
+   * Every style registered (the application's, and those of `stylePacks`), every option valid
+   * (see `resolveLayout`).
+   */
   layout: VideoLayout;
+  /**
+   * The style packs the layout's elements use, each as it was installed when the job was made
+   * (see `job-packs.ts`); empty when every element is in a style of the application's own.
+   */
+  stylePacks: InstalledStylePack[];
   theme: ComponentTheme;
   /** Each scene's style and the template it draws. */
   scenes: Record<SceneKind, SceneLook>;

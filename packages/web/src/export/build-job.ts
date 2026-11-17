@@ -17,6 +17,7 @@ import type { ProjectVideo } from '../playback/video-look.ts';
 import { gameplayLook } from '../prefs/gameplay-look.ts';
 import type { Prefs } from '../prefs/prefs.ts';
 import { NO_ONLINE } from '../playback/online-play.ts';
+import { currentStyles, installedPacks } from '../render/hud/installed-packs.ts';
 import { drawnAvatars } from './job-online.ts';
 
 export interface ExportJobInput {
@@ -43,11 +44,11 @@ export interface ExportJobInput {
 export function buildExportJob(input: ExportJobInput): ExportJob {
   const { prefs, project } = input;
   const defaults = prefs.export;
-  // The job names only styles the application has: an element in a style pack's style is drawn
-  // in its type's default style until packs are drawn in exports.
+  // The job names the styles the application has and the packs installed now; it carries the
+  // packs its layout uses, so that the export draws them as the preview does.
   const layout = resolveLayout(
     shownLayout(project.layout, input.hudHidden === true),
-    BUILTIN_STYLES,
+    currentStyles(),
   ).layout;
   // The HUD hidden in the player is hidden in the video: its clips are disabled with the elements
   // (no clip is made, so nothing needs to say when an element is seen).
@@ -65,6 +66,9 @@ export function buildExportJob(input: ExportJobInput): ExportJob {
       skinId: prefs.skinId,
       gameplay: gameplayLook(prefs),
       layout,
+      stylePacks: installedPacks().filter((pack) =>
+        layout.elements.some((element) => element.styleId === pack.manifest.id),
+      ),
       theme: projectTheme(project, prefs),
       scenes: resolveSceneLooks(project.scenes, BUILTIN_STYLES).scenes,
       assets: layoutAssets(layout, input.assets ?? new Map(), timeline),
