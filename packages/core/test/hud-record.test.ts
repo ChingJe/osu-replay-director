@@ -72,6 +72,28 @@ function plainUnstableRate(offsets: readonly number[]): number {
   return 10 * Math.sqrt(variance);
 }
 
+describe('recordPlay: the health track', () => {
+  it('samples the health when it changes, equal to what the engine had at each frame', () => {
+    const frames = [...taps(1000), frame(2500), ...taps(3000)];
+    const { record: play } = record(THREE, frames);
+    expect(play.initialHealth).toBe(1);
+    expect(play.health.length).toBeGreaterThan(0);
+    // Time order, and a sample only where the value differs from the one before.
+    let before = play.initialHealth;
+    let time = Number.NEGATIVE_INFINITY;
+    for (const entry of play.health) {
+      expect(entry.time).toBeGreaterThanOrEqual(time);
+      expect(entry.value).not.toBe(before);
+      before = entry.value;
+      time = entry.time;
+    }
+    // The track ends where the engine ended.
+    const engine = game(THREE, 'stable', applied(), frames);
+    recordPlay(engine, frames);
+    expect(play.health.at(-1)!.value).toBe(engine.health);
+  });
+});
+
 describe('recordPlay: hits and unstable rate', () => {
   it('records each hit circle with its timing error and result', () => {
     const { record: play } = record(THREE, taps(990, 2050, 3100));
