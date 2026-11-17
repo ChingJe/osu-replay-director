@@ -237,17 +237,15 @@ class Parser {
   }
 
   #unary(): Expr {
-    return this.#nested(() => {
-      if (this.#isOp('not')) {
-        this.#next();
-        return { kind: 'unary', op: 'not', arg: this.#unary() };
-      }
-      if (this.#isOp('-')) {
-        this.#next();
-        return { kind: 'unary', op: '-', arg: this.#unary() };
-      }
-      return this.#primary();
-    });
+    if (this.#isOp('not')) {
+      this.#next();
+      return { kind: 'unary', op: 'not', arg: this.#unary() };
+    }
+    if (this.#isOp('-')) {
+      this.#next();
+      return { kind: 'unary', op: '-', arg: this.#unary() };
+    }
+    return this.#primary();
   }
 
   #primary(): Expr {

@@ -29,6 +29,26 @@ export interface StoredLayoutPreset {
   layoutPreset: LayoutPreset;
 }
 
+/**
+ * A style pack an `.ordlayout` file carries, and what the importing user has of it: `new` (not
+ * installed: importing installs it), `same` (installed, the same file), or `conflict` (another
+ * version or file under the same id: the user chooses which the layout preset uses).
+ */
+export interface LayoutPresetImportStylePack {
+  id: string;
+  /** The pack's name for the dialog. */
+  name: string;
+  /** The version the file carries. */
+  version: string;
+  sha256: string;
+  state: 'new' | 'same' | 'conflict';
+  /** The version installed under the id; null unless `state` is `conflict` or `same`. */
+  installedVersion: string | null;
+}
+
+/** What the user chose for a style pack whose id is installed in another version. */
+export type StylePackChoice = 'preset' | 'mine';
+
 /** What an `.ordlayout` file holds, read and checked, for the user to choose what to import. */
 export interface LayoutPresetImportPreview {
   /** The file's name (without its folder). */
@@ -44,10 +64,15 @@ export interface LayoutPresetImportPreview {
   /** Whether ffmpeg is set up (the layout preset's export settings may ask for it). */
   ffmpegReady: boolean;
   /**
-   * The styles the layout preset names that this version does not have (by id, each once): their
-   * elements and scenes show in their type's default style.
+   * The application's own styles the layout preset names that this version does not have (by
+   * id, each once): their elements and scenes show in their type's default style.
    */
   unknownStyles: string[];
+  /**
+   * The style packs the file carries (each checked as an install checks it): the import
+   * installs the new ones the chosen parts use.
+   */
+  stylePacks: LayoutPresetImportStylePack[];
 }
 
 /** What an import wrote. */
@@ -110,12 +135,20 @@ export interface LayoutPresetChannels {
     response: LayoutPresetImportPreview;
   };
   /**
-   * Reads and checks the file again, then writes the files the chosen `parts` use and, unless
-   * `name` is null, a new layout preset of those parts named `name`. BAD_REQUEST when the file is no
-   * longer the one previewed (`sha256` is the preview's).
+   * Reads and checks the file again, then installs the style packs the chosen `parts` use that
+   * are not installed (and, for a pack installed in another version, the one `stylePacks[id]`
+   * chooses), writes the files the parts use and, unless `name` is null, a new layout preset of
+   * those parts named `name`. BAD_REQUEST when the file is no longer the one previewed (`sha256`
+   * is the preview's), or a pack in `conflict` has no choice.
    */
   'layoutPresets.import': {
-    request: { token: string; sha256: string; parts: LayoutPresetPart[]; name: string | null };
+    request: {
+      token: string;
+      sha256: string;
+      parts: LayoutPresetPart[];
+      name: string | null;
+      stylePacks: Record<string, StylePackChoice>;
+    };
     response: LayoutPresetImportResult;
   };
 }

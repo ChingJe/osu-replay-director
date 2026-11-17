@@ -49,6 +49,8 @@ import type { MediaChannels, MediaEvents } from './api-media.ts';
 import type { AssetChannels } from './api-assets.ts';
 import { LAYOUT_PRESET_IPC_CHANNELS } from './api-layout-presets.ts';
 import type { LayoutPresetChannels, LayoutPresetEvents } from './api-layout-presets.ts';
+import { STYLE_PACK_IPC_CHANNELS } from './api-style-packs.ts';
+import type { StylePackChannels, StylePackEvents } from './api-style-packs.ts';
 import { PROJECT_IPC_CHANNELS } from './api-projects.ts';
 import type { ProjectChannels, ProjectEvents } from './api-projects.ts';
 import { SETTINGS_IPC_CHANNELS } from './api-settings.ts';
@@ -172,6 +174,7 @@ export interface IpcContract
     OsuApiChannels,
     WindowChannels,
     LayoutPresetChannels,
+    StylePackChannels,
     ProjectChannels,
     AssetChannels,
     MediaChannels,
@@ -387,6 +390,7 @@ export const IPC_CHANNELS = [
   ...OSU_API_IPC_CHANNELS,
   ...WINDOW_IPC_CHANNELS,
   ...LAYOUT_PRESET_IPC_CHANNELS,
+  ...STYLE_PACK_IPC_CHANNELS,
   ...PROJECT_IPC_CHANNELS,
   ...ASSET_IPC_CHANNELS,
   ...MEDIA_IPC_CHANNELS,
@@ -414,7 +418,14 @@ export function isIpcChannel(value: unknown): value is IpcChannel {
  * channels, events may be added but an existing payload must not change.
  */
 export interface IpcEvents
-  extends ExportEvents, OsuApiEvents, WindowEvents, LayoutPresetEvents, MediaEvents, ProjectEvents {
+  extends
+    ExportEvents,
+    OsuApiEvents,
+    WindowEvents,
+    LayoutPresetEvents,
+    StylePackEvents,
+    MediaEvents,
+    ProjectEvents {
   /** Items were added to, replaced in or removed from the library; lists of these kinds are stale. */
   'library.changed': { kinds: LibraryKind[] };
   /** Progress of reading a local installation; at most every 100 ms per source. */
@@ -443,6 +454,7 @@ export const IPC_EVENTS = [
   'exportWorker.wake',
   'osuApi.changed',
   'layoutPresets.changed',
+  'stylePacks.changed',
   'projects.changed',
   ...MEDIA_IPC_EVENTS,
 ] as const satisfies readonly IpcEventName[];

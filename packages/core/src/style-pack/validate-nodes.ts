@@ -548,12 +548,9 @@ function checkEasing(context: PackContext, easing: unknown, path: string): void 
     return;
   }
   if ((EASING_NAMES as readonly string[]).includes(easing)) return;
-  const type = context.expression(path, easing, { ...context.scope(), paramsOnly: true });
-  if (type === null) return;
-  if (type !== 'easing' || !/^(?:cubic-bezier|steps)\(/.test(easing)) {
-    context.report(
-      path,
-      `must be ${EASING_NAMES.join(', ')}, cubic-bezier(a, b, c, d) or steps(n)`,
-    );
+  if (/^(?:cubic-bezier|steps)\(/.test(easing)) {
+    context.expression(path, easing, context.scope({ paramsOnly: true }));
+    return;
   }
+  context.report(path, `must be ${EASING_NAMES.join(', ')}, cubic-bezier(a, b, c, d) or steps(n)`);
 }

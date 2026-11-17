@@ -207,8 +207,41 @@ export type { ElementType, StyledType, VideoScene } from './styles/element-types
 export { defaultOptions, resolveOptions } from './styles/option-schema.ts';
 export type { OptionSpec, OptionValue, OptionValues } from './styles/option-schema.ts';
 export { BUILTIN_STYLES } from './styles/builtin-styles.ts';
-export { createStyleRegistry, resolveStyle } from './styles/registry.ts';
-export type { StyleDefinition, StyleWarning } from './styles/registry.ts';
+export {
+  STYLE_ID,
+  createStyleRegistry,
+  registryWithPacks,
+  resolveStyle,
+} from './styles/registry.ts';
+export type {
+  StyleDefinition,
+  StyleNeed,
+  StylePackInfo,
+  StyleRegistry,
+  StyleWarning,
+} from './styles/registry.ts';
+export {
+  STYLE_ENTRY_LIMITS,
+  STYLE_PACK_FILE_EXTENSION,
+  STYLE_PACK_JSON_NAME,
+  fontBytesMatch,
+  styleArchiveProblem,
+  styleEntryKind,
+} from './style-pack/archive.ts';
+export type { StyleEntryKind } from './style-pack/archive.ts';
+export { STYLE_PACK_LIMITS } from './style-pack/limits.ts';
+export { packStyleDefinition } from './style-pack/pack-style.ts';
+export type { StylePackError } from './style-pack/pack-context.ts';
+export { STYLE_PACK_FORMAT_VERSION } from './style-pack/types.ts';
+export type { StylePackManifest } from './style-pack/types.ts';
+export { formatStylePackError, validateStylePack } from './style-pack/validate.ts';
+export type { StylePackResult, ValidatedStylePack } from './style-pack/validate.ts';
+export type {
+  InstalledStylePack,
+  StylePackChannels,
+  StylePackInstallPreview,
+  StylePackRelation,
+} from './api-style-packs.ts';
 export {
   CLASSIC_THEME,
   FONT_IDS,
@@ -229,6 +262,7 @@ export type {
   LayoutPresetAsset,
   LayoutPresetPart,
   LayoutPresetParts,
+  LayoutPresetStylePack,
 } from './layout-preset/layout-preset.ts';
 export { checkLayoutPreset } from './layout-preset/check-layout-preset.ts';
 export { packingBlock, packingBlockText, planPacking } from './layout-preset/packing.ts';
@@ -236,15 +270,18 @@ export { readLayoutPresetJson } from './layout-preset/read-layout-preset.ts';
 export {
   LAYOUT_PRESET_FILE_EXTENSION,
   LAYOUT_PRESET_JSON_NAME,
+  MAX_COMPRESSION_RATIO,
   archiveAssetsProblem,
   archiveProblem,
   assetEntryHash,
   assetEntryName,
   shownName,
+  stylePackEntryName,
 } from './layout-preset/archive.ts';
 export type { ArchiveEntry } from './layout-preset/archive.ts';
 export {
   applyLayoutPresetToJob,
+  packStyleIds,
   partsAssetHashes,
   layoutPresetWithParts,
   skinByName,
