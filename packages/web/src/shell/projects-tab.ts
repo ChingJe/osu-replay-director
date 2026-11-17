@@ -13,7 +13,7 @@ import { beatmapSetFileUrl } from '../library/files.ts';
 import type { LibraryIndex } from '../library/library-index.ts';
 import { formatReplayDate } from '../library/replay-model.ts';
 import { ago } from '../time-ago.ts';
-import { attachDropdown, openContextMenu } from '../ui/dropdown.ts';
+import { attachDropdown, keepingOpenMenu, openContextMenu } from '../ui/dropdown.ts';
 import type { DropdownItem } from '../ui/dropdown.ts';
 import { icon } from '../ui/icons.ts';
 import { formatLength } from './library-model.ts';
@@ -122,9 +122,11 @@ export class ProjectsTab {
       this.list.replaceChildren(this.empty(all.length > 0));
       return;
     }
-    this.list.replaceChildren(
-      ...groups.map((group) => this.group(group)),
-      ...(unreadable.length === 0 ? [] : [this.unreadable(unreadable)]),
+    keepingOpenMenu(this.list, () =>
+      this.list.replaceChildren(
+        ...groups.map((group) => this.group(group)),
+        ...(unreadable.length === 0 ? [] : [this.unreadable(unreadable)]),
+      ),
     );
     this.setSelection(this.selectedId);
     const key = takeRevealed();

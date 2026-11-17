@@ -173,6 +173,54 @@ describeWithLocalData('a linked file', [LOCAL_FILES.mediaSampleManifest], () => 
     await page.waitForSelector(`${row()}[data-missing="true"]`);
   });
 
+  it('keeps its menu open when the row is drawn again meanwhile (the file changes under the pointer)', async () => {
+    const watched = path.join(launched.tempDir, 'captures', 'watched.mp4');
+    await copyFile(path.join(LOCAL_DIR, 'media-samples', 'aac-44k.mp4'), watched);
+    await aged(watched);
+    await openImportPanel(launched, [watched]);
+    await page.locator(`${PANEL} [data-store="link"]`).check();
+    await confirmImportPanel(page);
+    const info = await until(
+      async () =>
+        (await invoke(page, 'assets.list', {})).find((asset) => asset.name === 'watched.mp4'),
+      (found) => found !== undefined,
+      { timeoutMs: 20_000 },
+    );
+    const watchedRow = `[data-media="${info!.sha256}"]`;
+    await page.waitForSelector(`${watchedRow}[data-state="ok"]`);
+    await page.click(`${watchedRow} [data-media-menu]`);
+    await page.waitForSelector('.menu [data-item="remove-link"]');
+    const menu = await page.evaluateHandle(() => document.querySelector('.menu'));
+    // The file changes while the menu is open: the row is drawn again (amber).
+    const bytes = await readFile(watched);
+    bytes[bytes.length - 40] = ~bytes[bytes.length - 40]! & 0xff;
+    await writeFile(watched, bytes);
+    await aged(watched);
+    await until(
+      async () => {
+        await lookAgain();
+        return page.locator(`${watchedRow}[data-state="changed"]`).count();
+      },
+      (count) => count === 1,
+      { timeoutMs: 20_000, intervalMs: 300 },
+    );
+    // The same menu node is still open, and its button (now in the redrawn row) says so.
+    expect(await menu.evaluate((node) => node?.isConnected)).toBe(true);
+    expect(
+      await page.locator(`${watchedRow} [data-media-menu][aria-expanded="true"]`).count(),
+    ).toBe(1);
+    await page.keyboard.press('Escape');
+    await page.click(`${watchedRow} [data-media-menu]`);
+    await page.click('.menu [data-item="remove-link"]');
+    await page.click('dialog[data-dialog="library-remove"] [data-action="confirm"]');
+    await until(
+      async () =>
+        (await invoke(page, 'assets.list', {})).some((asset) => asset.name === 'watched.mp4'),
+      (present) => !present,
+      { timeoutMs: 10_000 },
+    );
+  });
+
   it('is never written to: a file linked, used, taken out and unlinked is as it was to the byte and the time', async () => {
     const kept = path.join(launched.tempDir, 'captures', 'kept.mp4');
     await copyFile(path.join(LOCAL_DIR, 'media-samples', 'aac-44k.mp4'), kept);

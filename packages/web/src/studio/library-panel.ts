@@ -13,6 +13,7 @@
 import { BUILTIN_ELEMENTS, ELEMENT_TYPE_INFO } from '@ord/core';
 import type { ElementType, PlacedElement, VideoScene } from '@ord/core';
 import { el } from '../dom.ts';
+import { keepingOpenMenu } from '../ui/dropdown.ts';
 import { icon } from '../ui/icons.ts';
 import { bin } from './bin.ts';
 import { addBeatmapVideo, describeAdded } from './beatmap-video.ts';
@@ -150,11 +151,15 @@ export class LibraryPanel {
         return button;
       }),
     );
-    if (this.tab === 'layouts') this.body.replaceChildren(...this.layouts.render());
-    else if (this.tab === 'elements') this.body.replaceChildren(...this.elements());
-    else if (this.tab === 'transitions')
-      this.body.replaceChildren(...transitionsTab(this.config.bins));
-    else this.body.replaceChildren(...this.media.render());
+    // Background updates (a file's state, a thumbnail) redraw the panel while a row's menu may be
+    // open: the menu stays, and its button moves into the redrawn row.
+    keepingOpenMenu(this.body, () => {
+      if (this.tab === 'layouts') this.body.replaceChildren(...this.layouts.render());
+      else if (this.tab === 'elements') this.body.replaceChildren(...this.elements());
+      else if (this.tab === 'transitions')
+        this.body.replaceChildren(...transitionsTab(this.config.bins));
+      else this.body.replaceChildren(...this.media.render());
+    });
     if (foldId !== undefined) {
       this.body.querySelector<HTMLElement>(`[data-bin-fold="${CSS.escape(foldId)}"]`)?.focus();
     }
