@@ -48,6 +48,8 @@ const DIFFICULTIES = {
   gone: { version: 'Gone', event: 'Video,0,"missing.mp4"' },
   /** A second MP4 map, for a project made with the setting off. */
   off: { version: 'Off', event: 'Video,0,"video.mp4"' },
+  /** An MP4 map played with DT: the video plays at the play's 1.5 rate. */
+  dt: { version: 'Dt', event: 'Video,0,"video.mp4"' },
 } as const;
 type Which = keyof typeof DIFFICULTIES;
 
@@ -151,14 +153,18 @@ afterAll(async () => {
   await launched?.close();
 });
 
-/** Plays `which` with Auto in the studio, paused. */
-async function openStudio(which: Which): Promise<void> {
+/** Plays `which` with Auto (and the mods toggled in `mods`, such as DT) in the studio, paused. */
+async function openStudio(which: Which, mods: readonly string[] = []): Promise<void> {
   if (await page.isVisible('.playback')) {
     await page.click('[data-tip="Back to the library"]');
   }
   await page.waitForSelector('#beatmap-sets[data-state="ready"]');
   await page.click(`#beatmap-sets [data-set-id="stable:${FOLDER}"]`);
   await page.click(`#detail [data-md5="${md5Of(which)}"]`);
+  if (mods.length > 0) {
+    await page.click('[data-subtab="auto"]');
+    for (const mod of mods) await page.click(`[data-auto-mod="${mod}"]`);
+  }
   await page.click('#play-button');
   await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
   await waitForPlayback(page, (now) => now.playing);
@@ -174,13 +180,17 @@ const gameplayOf = (timeline: EditTimeline): PlayfieldClip =>
     .flatMap((track) => track.clips)
     .find((clip) => clip.kind === 'playfield') as PlayfieldClip;
 
-/** Where the clip of a video whose first frame is at beatmap time `offset` starts, and where in its file. */
+/**
+ * Where the clip of a video whose first frame is at beatmap time `offset` starts, where in its
+ * file (file ms), how long it lasts (video ms: the rest of the file at the play's rate) and its speed.
+ */
 function expectedSpan(timeline: EditTimeline, offset: number) {
   const play = gameplayOf(timeline);
-  const first = play.start + (offset - play.inPoint) / timeline.clockRate;
+  const rate = timeline.clockRate;
+  const first = play.start + (offset - play.inPoint) / rate;
   const start = Math.max(play.start, first);
-  const inPoint = Math.max(0, start - first);
-  return { start, inPoint, duration: Math.min(VIDEO_MS - inPoint, 1e9) };
+  const inPoint = Math.max(0, start - first) * rate;
+  return { start, inPoint, speed: rate, duration: (VIDEO_MS - inPoint) / rate };
 }
 
 /** The clip of the video, once the project has it; fails after a while. */
@@ -360,6 +370,34 @@ describeWithFfmpeg('the beatmap video', () => {
         .some((entry) => entry.kind === 'media'),
     ).toBe(false);
     expect(launched.consoleErrors).toEqual([]);
+  });
+
+  it('plays at the clock rate of the play: a DT play puts the video at 150 %', async () => {
+    await openStudio('dt', ['DT']);
+    const clip = await clipOf();
+    const timeline = await savedTimeline(page);
+    expect(timeline.clockRate).toBe(1.5);
+    const wanted = expectedSpan(timeline, 0);
+    expect(clip.media.speed).toBe(1.5);
+    expect(clip.start).toBeCloseTo(wanted.start, 0);
+    expect(clip.media.inPoint).toBeCloseTo(wanted.inPoint, 0);
+    // The rest of the 2 s file at 150 %: 1.33 s, not the file's own length.
+    expect(clip.duration).toBeCloseTo(VIDEO_MS / 1.5, -1);
+    // The picture follows the source time: red until the file's 0.5 s, which is 0.33 s of the clip.
+    expect(darkRed(await monitorColour(clip.start + 150))).toBe(true);
+    // Then green (dimmed: ffmpeg's green is 128 at full strength).
+    const [r, g, b] = await monitorColour(clip.start + SEGMENT_MS / 1.5 + 100);
+    expect(g).toBeGreaterThanOrEqual(20);
+    expect(r).toBeLessThan(20);
+    expect(b).toBeLessThan(20);
+    expect(await page.locator('.tl-clip__speed').first().textContent()).toBe('150%');
+    // Back to a normal rate for what follows.
+    await page.click('[data-tip="Back to the library"]');
+    await page.waitForSelector('#beatmap-sets[data-state="ready"]');
+    await page.click(`#beatmap-sets [data-set-id="stable:${FOLDER}"]`);
+    await page.click(`#detail [data-md5="${md5Of('dt')}"]`);
+    await page.click('[data-subtab="auto"]');
+    await page.click('[data-auto-mod="DT"]');
   });
 
   it('has no clip, only a note, for a video the set does not hold', async () => {

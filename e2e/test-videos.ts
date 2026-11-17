@@ -140,3 +140,33 @@ export function decodeAudio(file: string): Float32Array {
   const bytes = run.stdout as Buffer;
   return new Float32Array(new Uint8Array(bytes).buffer, 0, bytes.length / 4);
 }
+
+/** The frequency in `low`–`high` Hz (1 Hz steps) with the most energy in `samples` (48 kHz) between ms `from` and `to`. */
+export function dominantFrequency(
+  samples: Float32Array,
+  from: number,
+  to: number,
+  low: number,
+  high: number,
+): number {
+  const a = Math.round((from / 1000) * 48_000);
+  const b = Math.min(samples.length, Math.round((to / 1000) * 48_000));
+  let best = low;
+  let bestPower = -1;
+  for (let frequency = low; frequency <= high; frequency++) {
+    const coefficient = 2 * Math.cos((2 * Math.PI * frequency) / 48_000);
+    let s1 = 0;
+    let s2 = 0;
+    for (let i = a; i < b; i++) {
+      const s0 = samples[i]! + coefficient * s1 - s2;
+      s2 = s1;
+      s1 = s0;
+    }
+    const power = s1 * s1 + s2 * s2 - coefficient * s1 * s2;
+    if (power > bestPower) {
+      bestPower = power;
+      best = frequency;
+    }
+  }
+  return best;
+}
