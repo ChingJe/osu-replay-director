@@ -173,7 +173,7 @@ function randomEdit(r: Rng, timeline: EditTimeline): TimelineEdit {
           elementId: pick(r, ['custom-text', 'custom-video']),
           duration: 1000 + whole(r, 40) * 20,
           replay: null,
-          media: { inPoint: 0 },
+          media: { inPoint: 0, speed: 1 },
           transform: {
             rect: null,
             position: { value: [0, 0], keys: [] },

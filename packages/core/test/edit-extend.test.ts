@@ -132,7 +132,11 @@ describe('a video lengthened past the end of its file', () => {
   const long = (loop: boolean) =>
     input(
       timeline({
-        video: [videoTrack('v', [element('v1', 'clip', 1000, 10_000, { media: { inPoint: 0 } })])],
+        video: [
+          videoTrack('v', [
+            element('v1', 'clip', 1000, 10_000, { media: { inPoint: 0, speed: 1 } }),
+          ]),
+        ],
       }),
       { elements: new Map([['clip', { type: 'video' as const, asset: PICTURE, loop }]]) },
     );

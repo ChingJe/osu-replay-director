@@ -67,7 +67,7 @@ function jobWithMedia(): ExportJob {
     elementId,
     duration: 5000,
     replay: null,
-    media: { inPoint: 0 },
+    media: { inPoint: 0, speed: 1 },
     transform: transform(null),
     ...extra,
   });
@@ -112,6 +112,8 @@ function jobWithMedia(): ExportJob {
     duration: 3000,
     stream: 0,
     loop: false,
+    speed: 1,
+    keepPitch: true,
   };
   job.timeline.audio.push({
     id: 'voice-track',
@@ -293,6 +295,8 @@ describe('findOfflineMedia', () => {
       duration: 1000,
       stream: 0,
       loop: false,
+      speed: 1,
+      keepPitch: true,
     });
     const found = findOfflineMedia(job, (hash) => hash !== VIDEO_FILE.sha256);
     expect(found.files).toHaveLength(1);

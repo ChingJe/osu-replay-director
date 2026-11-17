@@ -115,7 +115,7 @@ export function cutSchedule(
       ...sound,
       at: span.start - from,
       duration: span.length,
-      inPoint: sound.inPoint + span.moved,
+      inPoint: sound.inPoint + span.moved * sound.speed,
       level: shiftLevel(sound.level, from),
     });
   }

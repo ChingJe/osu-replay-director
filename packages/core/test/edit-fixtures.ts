@@ -127,7 +127,7 @@ export function element(
     elementId,
     duration,
     replay: null,
-    media: { inPoint: 0 },
+    media: { inPoint: 0, speed: 1 },
     transform: transform(),
     ...extra,
   };
@@ -182,6 +182,8 @@ export function media(
     duration,
     stream: 0,
     loop: false,
+    speed: 1,
+    keepPitch: true,
     ...extra,
   };
 }

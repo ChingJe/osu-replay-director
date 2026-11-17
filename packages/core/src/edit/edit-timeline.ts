@@ -292,12 +292,15 @@ export interface ElementClip extends ClipBase {
   replay: { inPoint: number } | null;
   /**
    * Where in its file a picture's animation or a video starts. Media have no clock option: at
-   * video time t the file plays at `inPoint + (t − start)`, as a clip in a video editor. Looping
-   * and holding the last frame are the element's options. Other types do not draw from it, but
-   * it is still the clip's content anchor: trimming the start and splitting advance it, so the
-   * clip's origin (and a link's offset) does not change.
+   * video time t the file plays at `inPoint + (t − start) × speed`, as a clip in a video editor.
+   * Looping and holding the last frame are the element's options. Other types do not draw from
+   * it, but it is still the clip's content anchor: trimming the start and splitting advance it,
+   * so the clip's origin (and a link's offset) does not change.
+   *
+   * `speed` is how many file ms play per video ms (1 = 100 %, 0.1 to 10); only a video has
+   * another value than 1.
    */
-  media: { inPoint: number };
+  media: { inPoint: number; speed: number };
   transform: ClipTransform;
 }
 
@@ -441,6 +444,10 @@ export interface MediaAudioClip extends AudioClipBase {
    * absent for a clip of one track. At least two different tracks, the first being `stream`.
    */
   streams?: readonly number[];
-  /** No clock option: at video time t the file plays at `inPoint + (t − start)`, looping when `loop`. */
+  /** No clock option: at video time t the file plays at `inPoint + (t − start) × speed`, looping when `loop`. */
   loop: boolean;
+  /** File ms played per video ms (1 = 100 %, 0.1 to 10). */
+  speed: number;
+  /** Whether the pitch stays when `speed` is not 1; otherwise it changes with the speed. */
+  keepPitch: boolean;
 }

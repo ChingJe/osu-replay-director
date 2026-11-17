@@ -23,7 +23,10 @@ export function refuseClip(draft: Draft, clip: Readonly<AnyClip>, role: Role, te
   );
 }
 
-/** Source ms a clip plays per video ms: the play's rate for the play and the song at its speed, else 1. */
+/**
+ * Source ms a clip plays per video ms: the play's rate for the play and the song at its speed,
+ * the speed of a file's clip, else 1.
+ */
 export function sourceRate(clip: Readonly<AnyClip>, clockRate: number): number {
   switch (clip.kind) {
     case 'playfield':
@@ -33,7 +36,9 @@ export function sourceRate(clip: Readonly<AnyClip>, clockRate: number): number {
     case 'song':
       return clip.speed === 'play' ? clockRate : 1;
     case 'element':
-      return clip.replay === null ? 1 : clockRate;
+      return clip.replay === null ? clip.media.speed : clockRate;
+    case 'media':
+      return clip.speed;
     default:
       return 1;
   }
@@ -154,7 +159,7 @@ export function trimClip(
       // start trim never changes its origin and a link to a sound keeps its offset. Without a
       // file there is no source to run out of, so the anchor may go below 0 (within the bound).
       if (edge === 'start') {
-        const inPoint = clip.media.inPoint + dv;
+        const inPoint = clip.media.inPoint + dv * clip.media.speed;
         if (hasMedia(draft, clip.elementId) ? inPoint < 0 : inPoint < -MAX_SOURCE_MS) {
           fail('cannot start earlier: its file begins there');
         }

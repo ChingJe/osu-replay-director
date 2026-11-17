@@ -189,6 +189,8 @@ function addElementSound(
     duration: clip.duration,
     stream: 0,
     loop: false,
+    speed: clip.media.speed,
+    keepPitch: true,
   };
   const audio: AudioTrack = {
     id: newId(draft, 'audio', taken),

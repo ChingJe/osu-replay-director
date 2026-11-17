@@ -26,6 +26,7 @@ import type { EditCheckContext, Unique } from '../edit/check-refs.ts';
 import type { LayoutPresetElementClip } from '../edit/preset-tracks.ts';
 import type { MediaAudioClip } from '../edit/edit-timeline.ts';
 import {
+  CLIP_SPEED_LIMITS,
   EDIT_LIMITS,
   MAX_SOURCE_MS,
   MAX_VIDEO_MS,
@@ -86,8 +87,9 @@ function checkElementClip(
     const replay = object(fields.replay, `${path}.replay`, ['offset']);
     number(replay.offset, `${path}.replay.offset`, -MAX_SOURCE_MS, MAX_SOURCE_MS);
   }
-  const media = object(fields.media, `${path}.media`, ['inPoint']);
+  const media = object(fields.media, `${path}.media`, ['inPoint', 'speed']);
   number(media.inPoint, `${path}.media.inPoint`, -MAX_SOURCE_MS, MAX_SOURCE_MS);
+  number(media.speed, `${path}.media.speed`, CLIP_SPEED_LIMITS.min, CLIP_SPEED_LIMITS.max);
   checkTransform(fields.transform, `${path}.transform`, counts);
   return value as LayoutPresetElementClip;
 }
@@ -96,7 +98,7 @@ function checkMediaClip(value: unknown, path: string): MediaAudioClip {
   const fields = object(
     value,
     path,
-    [...CLIP_KEYS, 'gainDb', 'volume', 'source', 'inPoint', 'stream', 'loop'],
+    [...CLIP_KEYS, 'gainDb', 'volume', 'source', 'inPoint', 'stream', 'loop', 'speed', 'keepPitch'],
     ['streams'],
   );
   oneOf(fields.kind, `${path}.kind`, ['media']);
@@ -107,6 +109,8 @@ function checkMediaClip(value: unknown, path: string): MediaAudioClip {
   number(fields.inPoint, `${path}.inPoint`, 0, MAX_SOURCE_MS);
   checkStreams(fields, path);
   boolean(fields.loop, `${path}.loop`);
+  number(fields.speed, `${path}.speed`, CLIP_SPEED_LIMITS.min, CLIP_SPEED_LIMITS.max);
+  boolean(fields.keepPitch, `${path}.keepPitch`);
   return value as MediaAudioClip;
 }
 

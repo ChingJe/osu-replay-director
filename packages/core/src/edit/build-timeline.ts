@@ -237,6 +237,8 @@ export function buildEditTimeline(
         duration: clip.duration,
         stream: 0,
         loop: element.options.loop !== false,
+        speed: clip.media.speed,
+        keepPitch: true,
       };
       link(clip, sound);
       return sound;

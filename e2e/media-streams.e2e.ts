@@ -94,6 +94,8 @@ function clip(
     stream,
     ...(streams === undefined ? {} : { streams }),
     loop: false,
+    speed: 1,
+    keepPitch: true,
   };
 }
 

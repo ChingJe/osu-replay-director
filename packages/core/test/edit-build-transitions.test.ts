@@ -167,7 +167,7 @@ describe('transitions in a layout preset’s tracks', () => {
       elementId: 'custom-text',
       duration: 4000,
       replay: null,
-      media: { inPoint: 0 },
+      media: { inPoint: 0, speed: 1 },
       transform: base.video[0]!.clips[0]!.transform,
     });
     const timeline = structuredClone(base);

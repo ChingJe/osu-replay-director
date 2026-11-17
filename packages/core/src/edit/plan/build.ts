@@ -63,11 +63,11 @@ export function buildFramePlan(
    * first or last frame, unless the element loops and goes on.
    */
   const mediaClock = (clip: Extract<VideoClip, { kind: 'element' }>, loops: boolean): number => {
-    const { inPoint } = clip.media;
-    const clock = inPoint + (time - clip.start);
+    const { inPoint, speed } = clip.media;
+    const clock = inPoint + (time - clip.start) * speed;
     const outside = frameTime < clip.start || frameTime >= clip.start + clip.duration;
     if (loops || !outside) return clock;
-    const last = inPoint + Math.max(0, clip.duration - input.frameMs);
+    const last = inPoint + Math.max(0, clip.duration - input.frameMs) * speed;
     return Math.min(Math.max(clock, inPoint), last);
   };
 

@@ -137,7 +137,7 @@ describe('placeMedia: a picture or a video of the user', () => {
       start: 12_000,
       duration: 5000,
       replay: null,
-      media: { inPoint: 0 },
+      media: { inPoint: 0, speed: 1 },
     });
     // It shows the element as the layout has it.
     expect(
@@ -157,7 +157,11 @@ describe('placeMedia: a picture or a video of the user', () => {
     const base = project();
     const result = placed(base, video('custom-1', 8000, [], 61_000), 12_010);
     const [only] = added(base, result.timeline);
-    expect(only!.clip).toMatchObject({ start: 12_020, media: { inPoint: 61_000 }, duration: 8000 });
+    expect(only!.clip).toMatchObject({
+      start: 12_020,
+      media: { inPoint: 61_000, speed: 1 },
+      duration: 8000,
+    });
   });
 
   it('puts a clip on each sound track of a video, all linked to it, on tracks of their own', () => {
@@ -380,6 +384,8 @@ describe('placeMedia: a sound file', () => {
       duration: 15_000,
       stream: 0,
       loop: false,
+      speed: 1,
+      keepPitch: true,
     });
     expect(result.timeline.audio.at(-1)!.id).toBe(only!.track.id);
     expect(only!.track.name).toBe('');

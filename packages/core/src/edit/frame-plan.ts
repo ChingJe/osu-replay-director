@@ -137,7 +137,7 @@ export type ClipLayer =
       track: number;
       elementId: string;
       placement: Placement;
-      /** A picture's animation or a video's file time, ms: `media.inPoint + (t − clip start)`; null for other types. */
+      /** A picture's animation or a video's file time, ms: `media.inPoint + (t − clip start) × media.speed`; null for other types. */
       clock: number | null;
       /** The file's name when it is missing (a "Media offline" placeholder is drawn instead); null otherwise. */
       offline: { fileName: string } | null;

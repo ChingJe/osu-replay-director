@@ -464,7 +464,7 @@ describe('buildEditTimeline', () => {
         start: 10_000,
         duration: 60_000,
         replay: { inPoint: 1000 },
-        media: { inPoint: 0 },
+        media: { inPoint: 0, speed: 1 },
       });
     }
     const pp = tracks.find(
@@ -588,6 +588,8 @@ describe('buildEditTimeline', () => {
         inPoint: 0,
         stream: 0,
         loop: true,
+        speed: 1,
+        keepPitch: true,
         source: { kind: 'element', elementId: 'custom-video' },
       },
     ]);

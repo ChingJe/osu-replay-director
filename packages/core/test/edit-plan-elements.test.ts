@@ -134,7 +134,7 @@ const across = () =>
 
 describe('framePlanAt: a subframe of a frame', () => {
   it('reads the media clock at its own time', () => {
-    const clip = element('m1', 'media', 1000, 5000, { media: { inPoint: 500 } });
+    const clip = element('m1', 'media', 1000, 5000, { media: { inPoint: 500, speed: 1 } });
     const media = input(timeline({ video: [videoTrack('m', [clip])] }), {
       elements: new Map([['media', { type: 'video' as const, asset: PICTURE }]]),
     });
@@ -153,7 +153,11 @@ describe('framePlanAt: media elements', () => {
   const media = (type: ElementType, asset: AssetRef | null) =>
     input(
       timeline({
-        video: [videoTrack('m', [element('m1', 'media', 1000, 5000, { media: { inPoint: 500 } })])],
+        video: [
+          videoTrack('m', [
+            element('m1', 'media', 1000, 5000, { media: { inPoint: 500, speed: 1 } }),
+          ]),
+        ],
       }),
       { elements: new Map([['media', { type, asset }]]) },
     );

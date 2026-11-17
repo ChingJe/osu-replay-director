@@ -155,6 +155,8 @@ describe('checkLayoutPresetTracks', () => {
       inPoint: 0,
       stream: 0,
       loop: false,
+      speed: 1,
+      keepPitch: true,
     };
     return {
       video: [
@@ -179,7 +181,7 @@ describe('checkLayoutPresetTracks', () => {
               fadeOutMs: 0,
               elementId: 'custom-video',
               replay: null,
-              media: { inPoint: 300 },
+              media: { inPoint: 300, speed: 1 },
               transform: transform(),
               timing: {
                 start: { to: 'gameplayStart', offset: 0 },

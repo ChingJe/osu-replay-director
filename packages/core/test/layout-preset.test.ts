@@ -69,6 +69,8 @@ function sampleTracks(): LayoutPresetTracks {
     inPoint: 0,
     stream: 0,
     loop: false,
+    speed: 1,
+    keepPitch: true,
   };
   const timing = { start: { to: 'gameplayStart', offset: 0 }, end: { duration: 4000 } } as const;
   return {
@@ -92,7 +94,7 @@ function sampleTracks(): LayoutPresetTracks {
             fadeOutMs: 0,
             elementId: 'custom-1',
             replay: null,
-            media: { inPoint: 0 },
+            media: { inPoint: 0, speed: 1 },
             transform: transform(),
             timing,
           },

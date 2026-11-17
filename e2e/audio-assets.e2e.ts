@@ -204,6 +204,8 @@ describeWithFfmpeg('sound files as assets', () => {
         duration: TONE_MS,
         stream: 0,
         loop: false,
+        speed: 1,
+        keepPitch: true,
       })),
     });
     expect(
@@ -263,6 +265,8 @@ describeWithFfmpeg('sound files as assets', () => {
           duration: TONE_MS,
           stream: 0,
           loop: false,
+          speed: 1,
+          keepPitch: true,
         },
       ],
     });

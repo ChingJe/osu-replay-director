@@ -24,6 +24,7 @@ import { TRACK_ID } from './edit-timeline.ts';
 import type { AudioClip, VideoClip } from './edit-timeline.ts';
 import {
   BACKGROUND_LIMITS,
+  CLIP_SPEED_LIMITS,
   EDIT_LIMITS,
   FAIL_CLIP_LIMITS,
   MAX_KEYS_PER_PROPERTY,
@@ -250,9 +251,10 @@ export function checkVideoClip(
         const replay = object(fields.replay, `${path}.replay`, ['inPoint']);
         number(replay.inPoint, `${path}.replay.inPoint`, -MAX_SOURCE_MS, MAX_SOURCE_MS);
       }
-      const media = object(fields.media, `${path}.media`, ['inPoint']);
+      const media = object(fields.media, `${path}.media`, ['inPoint', 'speed']);
       // Negative only for an element without a file; `checkElementRefs` holds the others to 0.
       number(media.inPoint, `${path}.media.inPoint`, -MAX_SOURCE_MS, MAX_SOURCE_MS);
+      number(media.speed, `${path}.media.speed`, CLIP_SPEED_LIMITS.min, CLIP_SPEED_LIMITS.max);
       break;
     }
   }
@@ -359,6 +361,8 @@ export function checkAudioClip(value: unknown, path: string, clockRate: number):
       length = number(fields.duration, `${path}.duration`, MIN_CLIP_MS, MAX_VIDEO_MS);
       checkStreams(fields, path);
       boolean(fields.loop, `${path}.loop`);
+      number(fields.speed, `${path}.speed`, CLIP_SPEED_LIMITS.min, CLIP_SPEED_LIMITS.max);
+      boolean(fields.keepPitch, `${path}.keepPitch`);
   }
   checkFades(fields, path, length);
   return value as AudioClip;

@@ -117,6 +117,8 @@ describe('mediaRows', () => {
           duration: 1000,
           stream: 0,
           loop: false,
+          speed: 1,
+          keepPitch: true,
         },
       ],
     });

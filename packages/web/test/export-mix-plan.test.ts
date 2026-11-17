@@ -272,6 +272,8 @@ describe('planMix media', () => {
           inPoint: 2000,
           streams: [0],
           loop: false,
+          speed: 1,
+          keepPitch: true,
           level: { constant: 0.5, curves: [] },
           ...extra,
         },

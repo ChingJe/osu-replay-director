@@ -188,8 +188,8 @@ describe('transitions in the frame plan', () => {
             videoTrack(
               'v',
               [
-                element('e1', 'cam', 0, 5000, { media: { inPoint: 2000 } }),
-                element('e2', 'cam', 5000, 5000, { media: { inPoint: 0 } }),
+                element('e1', 'cam', 0, 5000, { media: { inPoint: 2000, speed: 1 } }),
+                element('e2', 'cam', 5000, 5000, { media: { inPoint: 0, speed: 1 } }),
               ],
               {
                 transitions: [

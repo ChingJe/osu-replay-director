@@ -117,6 +117,9 @@ export interface AudioSchedule {
     /** The file's sound tracks the clip plays, mixed (one for most clips). */
     streams: number[];
     loop: boolean;
+    /** File ms played per video ms, and whether the pitch stays when it is not 1. */
+    speed: number;
+    keepPitch: boolean;
     level: Level;
   }[];
 }

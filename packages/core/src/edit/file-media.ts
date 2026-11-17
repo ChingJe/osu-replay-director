@@ -111,6 +111,8 @@ function soundClip(
     stream: pick.stream,
     ...(pick.streams === undefined ? {} : { streams: [...pick.streams] }),
     loop: false,
+    speed: 1,
+    keepPitch: true,
   };
 }
 
@@ -145,7 +147,7 @@ export function fileMediaClips(
         elementId: item.elementId,
         duration: item.duration,
         replay: null,
-        media: { inPoint: item.inPoint },
+        media: { inPoint: item.inPoint, speed: 1 },
         transform: restingTransform(element.rect, element.rotation, element.opacity),
       },
     ],

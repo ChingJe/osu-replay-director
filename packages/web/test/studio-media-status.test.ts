@@ -96,6 +96,8 @@ describe('replacing a file', () => {
       duration: 3000,
       stream: 0,
       loop: true,
+      speed: 1,
+      keepPitch: true,
     };
     const timeline = newTimeline();
     const withSound: EditTimeline = {

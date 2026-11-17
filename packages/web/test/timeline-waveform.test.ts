@@ -332,6 +332,8 @@ describe('where a clip’s sound comes from', () => {
       duration: 1000,
       stream: 0,
       loop: false,
+      speed: 1,
+      keepPitch: true,
     } as unknown as AudioClip;
     expect(waveSourceOf(file, env)!.key).toContain(asset.sha256);
   });
@@ -346,6 +348,8 @@ describe('where a clip’s sound comes from', () => {
         duration: 1000,
         stream: 0,
         loop: false,
+        speed: 1,
+        keepPitch: true,
       }) as unknown as AudioClip;
     expect(waveSourceOf(element('cam'), env)!.key).toContain(video.sha256);
     expect(waveSourceOf(element('plain'), env)).toBeNull();
@@ -378,6 +382,8 @@ describe('where a clip’s sound comes from', () => {
         duration: 1,
         stream: 0,
         loop: false,
+        speed: 1,
+        keepPitch: true,
       } as unknown as AudioClip,
       env,
     )!.key;

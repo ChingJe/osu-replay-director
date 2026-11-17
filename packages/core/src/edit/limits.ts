@@ -34,6 +34,9 @@ export const MAX_VIDEO_MS = 6 * 60 * 60 * 1000;
  */
 export const MAX_SOURCE_MS = 24 * 60 * 60 * 1000;
 
+/** What a file clip's speed may be: file ms per video ms, 10 % to 1000 %. */
+export const CLIP_SPEED_LIMITS = Object.freeze({ min: 0.1, max: 10 });
+
 /** The shortest element, song and media clip, ms. */
 export const MIN_CLIP_MS = 100;
 /**

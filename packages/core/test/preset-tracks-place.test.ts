@@ -224,7 +224,7 @@ describe('placing clips', () => {
         fadeOutMs: 0,
         elementId: 'custom-note',
         replay: null,
-        media: { inPoint: 0 },
+        media: { inPoint: 0, speed: 1 },
         transform: structuredClone(clipOf(build(null), 'element-25-1').transform),
         timing: { start: gameplayStart, end: { duration: 1000 } },
         ...clip,

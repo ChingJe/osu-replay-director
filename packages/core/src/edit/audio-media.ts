@@ -24,7 +24,7 @@ export function addMedia(
   if (asset === null || options.offline.has(asset.sha256)) return;
   const end = clip.start + clip.duration;
   const span = { start: clip.start, end, at: clip.start, last: end };
-  const toVideo = (time: number): number => clip.start + (time - clip.inPoint);
+  const toVideo = (time: number): number => clip.start + (time - clip.inPoint) / clip.speed;
   out.media.push({
     clipId: clip.id,
     track: track.id,
@@ -34,6 +34,8 @@ export function addMedia(
     inPoint: clip.inPoint,
     streams: clip.streams === undefined ? [clip.stream] : [...clip.streams],
     loop: clip.loop,
+    speed: clip.speed,
+    keepPitch: clip.keepPitch,
     level: clipLevel(ctx, track, clip, span, toVideo, []),
   });
 }

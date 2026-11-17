@@ -120,6 +120,8 @@ describeWithFfmpeg('a sound of six minutes from a media file', () => {
       duration: SECONDS * 1000,
       stream: 0,
       loop: false,
+      speed: 1,
+      keepPitch: true,
     };
     job.timeline.audio.push({
       id: 'recording',

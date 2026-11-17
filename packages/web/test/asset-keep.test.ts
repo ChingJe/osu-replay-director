@@ -95,6 +95,8 @@ describe('the files a saved project names', () => {
       duration: 1000,
       stream: 0,
       loop: false,
+      speed: 1,
+      keepPitch: true,
     } as never);
     expect(savedHashes({ ...base, timeline })).toEqual(new Set([hash('d')]));
   });

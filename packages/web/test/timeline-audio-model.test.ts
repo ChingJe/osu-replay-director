@@ -45,6 +45,8 @@ const media = {
   duration: 2000,
   stream: 0,
   loop: false,
+  speed: 1,
+  keepPitch: true,
 } as unknown as AudioClip;
 const fail = {
   ...common,

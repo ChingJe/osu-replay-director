@@ -193,7 +193,7 @@ describe('a group row', () => {
               elementId: 'pp',
               duration: 2000,
               replay: null,
-              media: { inPoint: 0 },
+              media: { inPoint: 0, speed: 1 },
               transform: {
                 rect: null,
                 position: { value: [0, 0], keys: [] },

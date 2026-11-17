@@ -265,6 +265,8 @@ describe('a long sound file', () => {
             duration: 8000,
             stream: 0,
             loop: false,
+            speed: 1,
+            keepPitch: true,
           },
         ],
       } as never);

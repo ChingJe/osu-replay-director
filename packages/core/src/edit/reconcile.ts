@@ -159,6 +159,8 @@ function addSound(
       duration: clip.duration,
       stream: 0,
       loop: element.options.loop !== false,
+      speed: clip.media.speed,
+      keepPitch: true,
     };
     const link: Link = {
       id: uniqueId(taken, `link-${clip.id}`),

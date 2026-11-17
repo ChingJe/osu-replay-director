@@ -163,7 +163,7 @@ export function elementClips(
     elementId: element.id,
     duration: run.end - run.start,
     replay: run.replay,
-    media: { inPoint: 0 },
+    media: { inPoint: 0, speed: 1 },
     transform: restingTransform(element.rect, element.rotation, element.opacity),
   }));
 }
