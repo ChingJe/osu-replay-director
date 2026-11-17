@@ -10,8 +10,8 @@
       "folders": ["model", "assets", "helper", "ffmpeg", "media", "settings"]
     },
     {
-      "name": "import, installs and osu-api",
-      "folders": ["import", "installs", "osu-api"]
+      "name": "import, installs, osu-api and style-packs",
+      "folders": ["import", "installs", "osu-api", "style-packs"]
     },
     {
       "name": "library",

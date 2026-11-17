@@ -81,9 +81,9 @@ export function checkOrigin(
     context.report(path, 'must be [x, y]');
     return;
   }
-  value.forEach((entry, index) =>
-    checkValue(context, `${path}[${index}]`, entry, 'geometry', scope),
-  );
+  value.forEach((entry, index) => {
+    checkValue(context, `${path}[${index}]`, entry, 'geometry', scope);
+  });
 }
 
 /** `scale`: a number, or `[sx, sy]`. */
@@ -98,9 +98,9 @@ export function checkScale(
       context.report(path, 'must be a number or [sx, sy]');
       return;
     }
-    value.forEach((entry, index) =>
-      checkValue(context, `${path}[${index}]`, entry, 'number', scope),
-    );
+    value.forEach((entry, index) => {
+      checkValue(context, `${path}[${index}]`, entry, 'number', scope);
+    });
     return;
   }
   checkValue(context, path, value, 'number', scope);
@@ -118,9 +118,9 @@ export function checkRadius(
       context.report(path, 'must be a number or four corners');
       return;
     }
-    value.forEach((entry, index) =>
-      checkValue(context, `${path}[${index}]`, entry, 'number', scope),
-    );
+    value.forEach((entry, index) => {
+      checkValue(context, `${path}[${index}]`, entry, 'number', scope);
+    });
     return;
   }
   checkValue(context, path, value, 'number', scope);

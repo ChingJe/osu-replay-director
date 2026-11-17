@@ -52,8 +52,7 @@ import {
   LAYOUT_PRESET_LIMITS,
   LAYOUT_PRESET_PARTS,
 } from './layout-preset.ts';
-import type { LayoutPresetParts } from './layout-preset.ts';
-import type { LayoutPresetAsset, LayoutPresetStylePack } from './layout-preset.ts';
+import type { LayoutPresetAsset, LayoutPresetParts } from './layout-preset.ts';
 import { packStyleIds } from './layout-preset-parts.ts';
 
 const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/;

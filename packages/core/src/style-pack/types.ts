@@ -6,15 +6,10 @@
  */
 
 import type { StyledType } from '../styles/element-types.ts';
-import type { OptionValue } from '../styles/option-schema.ts';
 
 export const STYLE_PACK_FORMAT = 'osu-replay-director/style';
 /** The newest version of the format this program reads; a newer file is refused. */
 export const STYLE_PACK_FORMAT_VERSION = 1;
-
-/** A number, or an expression (or `"50%"` of the parent's box for a geometry value). */
-export type NumberValue = number | string;
-export type BooleanValue = boolean | string;
 
 export interface StyleParamBase {
   key: string;
@@ -53,29 +48,7 @@ export interface StyleFont {
   license: string;
 }
 
-export interface StyleAnimation {
-  keyframes: string;
-  on?: string;
-  while?: string;
-  duration: NumberValue;
-  delay?: NumberValue;
-  easing?: string;
-  iterations?: number | 'infinite';
-}
-
 export type StyleKeyframes = Record<string, Record<string, unknown>>;
-
-export interface StyleShadow {
-  x?: NumberValue;
-  y?: NumberValue;
-  blur?: NumberValue;
-  colour: string;
-}
-
-export interface StyleStroke {
-  width: NumberValue;
-  colour: string;
-}
 
 /** The node types a pack's frame is made of. */
 export const NODE_TYPES = [
@@ -122,6 +95,3 @@ export interface StylePackManifest {
   keyframes?: Record<string, StyleKeyframes>;
   root: StyleNode[];
 }
-
-/** A value a parameter can hold (what the inspector stores). */
-export type StyleParamValue = OptionValue;

@@ -369,9 +369,9 @@ function checkPolygon(
           context.report(`${path}.points[${index}]`, 'must be [x, y]');
           return;
         }
-        point.forEach((entry: unknown, axis) =>
-          checkValue(context, `${path}.points[${index}][${axis}]`, entry, 'number', scope),
-        );
+        point.forEach((entry: unknown, axis) => {
+          checkValue(context, `${path}.points[${index}][${axis}]`, entry, 'number', scope);
+        });
       });
     }
   }

@@ -28,7 +28,7 @@ import {
   styleEntryKind,
   validateStylePack,
 } from '@ord/core';
-import type { ArchiveEntry, StylePackError, ValidatedStylePack } from '@ord/core';
+import type { ArchiveEntry, ImageInfo, StylePackError, ValidatedStylePack } from '@ord/core';
 import type yauzl from 'yauzl';
 import { checkImage } from '../assets/image-check.ts';
 import { OrdError } from '../errors.ts';
@@ -41,6 +41,7 @@ import {
   streamEntry,
   utf8Strict,
 } from '../fs/zip.ts';
+import type { Streamed } from '../fs/zip.ts';
 
 /** What reading a `.ordstyle` file gave. */
 export type StyleArchiveRead =
@@ -142,7 +143,7 @@ async function readOpened(zip: yauzl.ZipFile, stage: string | null): Promise<Ope
     const limit = STYLE_ENTRY_LIMITS[kind];
     const chunks: Buffer[] = [];
     const sink = stage === null ? null : await openStaged(stage, name);
-    let streamed;
+    let streamed: Streamed;
     try {
       const keep = kind === 'license' ? null : chunks;
       streamed = await streamEntry(zip, byName.get(name)!, limit, sink, keep, (message) =>
@@ -174,7 +175,7 @@ async function readOpened(zip: yauzl.ZipFile, stage: string | null): Promise<Ope
   }
   const fileNames = entries.map((entry) => entry.name);
   const result = json === undefined ? null : validateStylePack(json, fileNames);
-  if (result !== null && result.ok && problems.length === 0) {
+  if (result?.ok && problems.length === 0) {
     return { ok: true, pack: result.pack, fileNames };
   }
   const found = result === null || result.ok ? [] : result.errors;
@@ -199,7 +200,7 @@ async function imageProblem(
   name: string,
   preview: boolean,
 ): Promise<string | null> {
-  let info;
+  let info: ImageInfo;
   try {
     info = await checkImage(content);
   } catch (error) {

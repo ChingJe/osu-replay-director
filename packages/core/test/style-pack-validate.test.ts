@@ -107,7 +107,10 @@ describe('the shape', () => {
       'but the id says "score"',
     );
     expectProblem(
-      packWith((p) => ((p.type = 'video'), (p.id = 'test:video.x'))),
+      packWith((p) => {
+        p.type = 'video';
+        p.id = 'test:video.x';
+      }),
       'type',
       'cannot be styled',
     );
@@ -284,7 +287,10 @@ describe('parameters', () => {
       'another parameter',
     );
     expectProblem(
-      packWith((p) => ((p.params = [flag('a')]), (p.vars = { a: '1' }))),
+      packWith((p) => {
+        p.params = [flag('a')];
+        p.vars = { a: '1' };
+      }),
       'params[0].key',
       'name of a variable',
     );
@@ -310,21 +316,17 @@ describe('parameters', () => {
     };
     expect(
       problems(
-        packWith(
-          (p) => (
-            (p.params = [flag, size]),
-            (p.root = [{ type: 'text', text: 'x', size: 'var(--size)', visible: 'var(--show)' }])
-          ),
-        ),
+        packWith((p) => {
+          p.params = [flag, size];
+          p.root = [{ type: 'text', text: 'x', size: 'var(--size)', visible: 'var(--show)' }];
+        }),
       ),
     ).toEqual([]);
     expectProblem(
-      packWith(
-        (p) => (
-          (p.params = [flag, size]),
-          (p.root = [{ type: 'text', text: 'x', size: 'var(--show)' }])
-        ),
-      ),
+      packWith((p) => {
+        p.params = [flag, size];
+        p.root = [{ type: 'text', text: 'x', size: 'var(--show)' }];
+      }),
       'root[0].size',
       'boolean, where number',
     );
@@ -416,22 +418,18 @@ describe('expressions in a pack', () => {
 
   it('refuses a variable loop and reports a variable error once', () => {
     expectProblem(
-      packWith(
-        (p) => (
-          (p.vars = { a: 'var(--b) + 1', b: 'var(--a) + 1' }),
-          (p.root = [{ type: 'rect', x: 'var(--a)', width: 1, height: 1 }])
-        ),
-      ),
+      packWith((p) => {
+        p.vars = { a: 'var(--b) + 1', b: 'var(--a) + 1' };
+        p.root = [{ type: 'rect', x: 'var(--a)', width: 1, height: 1 }];
+      }),
       'vars.b',
       'loop',
     );
     const found = problems(
-      packWith(
-        (p) => (
-          (p.vars = { bad: 'nonsense + 1' }),
-          (p.root = [{ type: 'rect', x: 'var(--bad)', y: 'var(--bad)', width: 1, height: 1 }])
-        ),
-      ),
+      packWith((p) => {
+        p.vars = { bad: 'nonsense + 1' };
+        p.root = [{ type: 'rect', x: 'var(--bad)', y: 'var(--bad)', width: 1, height: 1 }];
+      }),
     );
     expect(found).toHaveLength(1);
     expect(found[0]).toContain('vars.bad');
@@ -821,17 +819,15 @@ describe('animations and keyframes', () => {
     );
     expectProblem(animated(on, sets), 'keyframes', 'at most 32');
     expectProblem(
-      packWith(
-        (p) => (
-          (p.root = [
-            {
-              type: 'rect',
-              animations: new Array(9).fill({ keyframes: 'pop', on: 'miss', duration: 1 }),
-            },
-          ]),
-          (p.keyframes = { pop: { '0%': { x: 1 } } })
-        ),
-      ),
+      packWith((p) => {
+        p.root = [
+          {
+            type: 'rect',
+            animations: new Array(9).fill({ keyframes: 'pop', on: 'miss', duration: 1 }),
+          },
+        ];
+        p.keyframes = { pop: { '0%': { x: 1 } } };
+      }),
       'root[0].animations',
       'at most 8',
     );

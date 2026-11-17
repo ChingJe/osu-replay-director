@@ -98,7 +98,8 @@
   //      the application's log file;
   //   2. model, assets, helper, ffmpeg, media, settings: the storage model of the library, the media
   //      assets, the helper's client, FFmpeg, the inspection of media files and the settings store;
-  //   3. import, installs, osu-api: the importer, the local osu! installations, the osu! API;
+  //   3. import, installs, osu-api, style-packs: the importer, the local osu! installations, the osu! API,
+  //      the installed style packs;
   //   4. library: composes the model, the importer and the installations;
   //   5. performance, export, layout-presets, projects: the services built on the library.
   // The modules at the top of src import no folder; app-services.ts and index.ts are the entries.
@@ -1124,13 +1125,14 @@
                       "**/import/**",
                       "**/installs/**",
                       "**/osu-api/**",
+                      "**/style-packs/**",
                       "**/library/**",
                       "**/performance/**",
                       "**/export/**",
                       "**/layout-presets/**",
                       "**/projects/**",
                     ],
-                    "message": "Code in fs may not import model, assets, helper, ffmpeg, media, settings, import, installs, osu-api, library, performance, export, layout-presets and projects: those are built on it (the layering is described at the top of this file).",
+                    "message": "Code in fs may not import model, assets, helper, ffmpeg, media, settings, import, installs, osu-api, style-packs, library, performance, export, layout-presets and projects: those are built on it (the layering is described at the top of this file).",
                   },
                 ],
               },
@@ -1180,6 +1182,7 @@
                       "**/import/**",
                       "**/installs/**",
                       "**/osu-api/**",
+                      "**/style-packs/**",
                       "**/library/**",
                       "**/performance/**",
                       "**/export/**",
@@ -1201,6 +1204,7 @@
         "packages/server/src/import/**",
         "packages/server/src/installs/**",
         "packages/server/src/osu-api/**",
+        "packages/server/src/style-packs/**",
       ],
       "linter": {
         "rules": {
@@ -1336,6 +1340,7 @@
                       "**/import/**",
                       "**/installs/**",
                       "**/osu-api/**",
+                      "**/style-packs/**",
                       "**/library/**",
                       "**/performance/**",
                       "**/export/**",

@@ -165,7 +165,7 @@ Inside `server` the folders are layered the same way
 file locks, hashing, zip and JSON guards) and `logging/` (the application's log file); `model/` (how the library stores
 beatmap sets, skins and replays), `assets/` (the media files a user adds),
 `helper/`, `ffmpeg/`, `media/` (the inspection of media files in a worker thread) and `settings/`; `import/`, `installs/` (the local osu!
-installations) and `osu-api/`; `library/`, which composes the model, the
+installations), `osu-api/` and `style-packs/` (the installed style packs); `library/`, which composes the model, the
 importer and the installations; then the services `performance/`, `export/`,
 `layout-presets/` and `projects/`. The modules at the top of
 `packages/server/src` (`data-dir.ts`, `errors.ts`, `ord-url.ts`, ...) import no

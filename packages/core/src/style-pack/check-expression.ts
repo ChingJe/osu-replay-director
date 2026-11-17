@@ -11,7 +11,6 @@ import {
   EASING_NAMES,
   EVENTS,
   FUNCTIONS,
-  LIST_FIELDS,
   SCENE_VALUES,
   STOP_FUNCTION,
   THEME_NAMES,
@@ -280,9 +279,4 @@ function checkGradient(args: readonly Expr[], scope: ExprScope, usage: Usage): E
 /** The type of `expr` in `scope`; throws {@link ExpressionError} when it is not sound. */
 export function typeOf(expr: Expr, scope: ExprScope, usage: Usage): ExprType {
   return check(expr, scope, usage);
-}
-
-/** The fields of the items of the list value `name`; undefined when it is not a list value. */
-export function listFields(name: string): Readonly<Record<string, ExprType>> | undefined {
-  return LIST_FIELDS[name];
 }
