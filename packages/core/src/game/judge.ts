@@ -33,39 +33,41 @@ export type MutableObjectState = MutableCircleState | MutableSliderState | Mutab
 /**
  * The rule set's health processor, which the judge can also hold for good:
  * a play that fails as its replay records it fails with whatever health is
- * left, and the bar shows empty from then on, whatever is judged after; a
- * play that goes on after failing keeps the bar where it failed (lazer's
- * `HealthProcessor` changes nothing once failed).
+ * left, and the bar shows empty from then on, whatever is judged after; in a
+ * play that goes on after failing the judgements no longer change health,
+ * which goes on draining (`drainTo` is not held), as lazer's `HealthProcessor` does once failed.
  */
 export class JudgedHealth implements HealthProcessor {
   private readonly processor: HealthProcessor;
-  /** The value the bar is held at; null while it follows the processor. */
-  private held: number | null = null;
+  /** Empty for good: nothing changes it. */
+  private emptied = false;
+  /** Failed and going on: judgements no longer change it, drain does. */
+  private gainsStopped = false;
 
   constructor(processor: HealthProcessor) {
     this.processor = processor;
   }
 
   get value(): number {
-    return this.held ?? this.processor.value;
+    return this.emptied ? 0 : this.processor.value;
   }
 
   apply(judgement: Judgement, time: number): boolean {
-    return this.held === null && this.processor.apply(judgement, time);
+    return !this.emptied && !this.gainsStopped && this.processor.apply(judgement, time);
   }
 
   drainTo(time: number, notBefore: number): number | null {
-    return this.held === null ? this.processor.drainTo(time, notBefore) : null;
+    return this.emptied ? null : this.processor.drainTo(time, notBefore);
   }
 
   /** Empties the bar for good: later judgements and drain change nothing. */
   empty(): void {
-    this.held = 0;
+    this.emptied = true;
   }
 
-  /** Keeps the bar where it is for good: later judgements and drain change nothing. */
-  hold(): void {
-    this.held = this.processor.value;
+  /** From now on judgements change nothing, but health goes on draining. */
+  stopGains(): void {
+    this.gainsStopped = true;
   }
 }
 
@@ -79,6 +81,8 @@ export class Judge {
   private readonly afterFail: (time: number, events: GameEvent[]) => void;
   private judgedCount = 0;
   private hasFailed = false;
+  /** The play failed, whether or not that ended it (lazer's rank F). */
+  private hasMarkedFailed = false;
   private hasFinished = false;
   /**
    * The replay recorded a fail (`RuleSet.recordedFail`): the play never
@@ -107,6 +111,11 @@ export class Judge {
 
   get failed(): boolean {
     return this.hasFailed;
+  }
+
+  /** Marked failed: the play failed (its grade is F), also when it went on. */
+  get markedFailed(): boolean {
+    return this.hasMarkedFailed;
   }
 
   get finished(): boolean {
@@ -221,9 +230,10 @@ export class Judge {
   }
 
   fail(time: number, events: GameEvent[]): void {
+    this.hasMarkedFailed = true;
     if (!this.failEndsPlay) {
       // The play only gets marked, once (the held health no longer fails), and goes on.
-      this.healthProcessor.hold();
+      this.healthProcessor.stopGains();
       events.push({ type: 'markedFailed', time });
       return;
     }

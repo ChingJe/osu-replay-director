@@ -43,6 +43,7 @@ const RANK_OF_GRADE: Readonly<Record<Grade, ReplayRank>> = Object.freeze({
   B: 'B',
   C: 'C',
   D: 'D',
+  F: 'F',
 });
 
 /** The replay file name of a grade the rules computed. */

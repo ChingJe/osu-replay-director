@@ -33,6 +33,14 @@ function failedGame(extra: string[], rules: RulesOptions = { client: 'stable' })
 }
 
 describe("stable's fail animation", () => {
+  it('marks the play failed, so that its grade is F', () => {
+    const game = failedGame([]);
+    expect(game.failed).toBe(true);
+    expect(game.markedFailed).toBe(true);
+    expect(game.grade).toBe('F');
+    expect(makeGame({ hitObjects: TEN }).grade).not.toBe('F');
+  });
+
   it('lasts 1240 ms of real time', () => {
     expect(createRules({ client: 'stable' }).failAnimation).toBe(1240);
   });

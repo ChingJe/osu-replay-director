@@ -344,6 +344,19 @@ export const LOCAL_FILES = {
     'failed-replays',
   ),
   /**
+   * Failed osu!lazer plays (`multiplayer-fail/manifest.json`): `replays[]`, each with its
+   * `replayFile` and `beatmapFile` (relative to the manifest), the header's `statistics`
+   * (great, ok, meh, miss), how many results it `judged` and `judgeable`, and whether it
+   * `continued` after failing (a multiplayer play) or stopped (a single-player one).
+   */
+  multiplayerFailManifest: localFile(
+    '.json',
+    'manifest',
+    'The failed lazer plays manifest (multiplayer-fail/manifest.json)',
+    false,
+    'multiplayer-fail',
+  ),
+  /**
    * Stable replays whose judgement depends on when a slider's end is judged
    * (`stable-judgement/manifest.json`): `replays[]`, each with `replayFile`
    * (`stable:Data/r/<name>`, relative to the stable folder), the `object` (a

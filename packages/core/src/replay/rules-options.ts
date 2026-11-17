@@ -14,7 +14,7 @@ export function replayRulesOptions(
 ): RulesOptions {
   const clientVersion = replay.lazer?.clientVersion;
   const recordedFail = recordedFailOf(replay);
-  const continuesAfterFail = continuesAfterFailOf(replay);
+  const continuesAfterFail = replayContinuesAfterFail(replay);
   return {
     client: replay.client,
     mods: replay.mods,
@@ -48,10 +48,14 @@ function recordedFailOf(replay: Pick<Replay, 'client' | 'mods' | 'lifeBar'>): bo
  * A failed multiplayer play only gets the rank F and goes on, its statistics
  * counting every judgement. So a replay of rank F whose statistics count as
  * many results as the beatmap has judged objects (`maximum_statistics`) did
- * not stop at its fail. A play that failed at its very last judgement looks
- * the same, and is judged the same either way.
+ * not stop at its fail.
+ *
+ * A single-player play that failed on its very last judgement has the same
+ * header: it is taken as one that went on. Its judgements, score and grade
+ * are the same either way; only the effects of a play that stops (the
+ * failure effect, its sound and the flag on the timeline) are not shown.
  */
-function continuesAfterFailOf(replay: Pick<Replay, 'client' | 'lazer'>): boolean {
+export function replayContinuesAfterFail(replay: Pick<Replay, 'client' | 'lazer'>): boolean {
   const { lazer } = replay;
   return replay.client === 'lazer' && lazer?.rank === 'F' && countsEveryJudgement(lazer);
 }

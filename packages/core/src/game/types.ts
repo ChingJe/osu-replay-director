@@ -366,8 +366,12 @@ export interface GameSnapshot extends HitCounts {
   readonly accuracy: number;
   /** 0 to 1. */
   readonly health: number;
+  /** `F` once `markedFailed`. */
   readonly grade: Grade;
+  /** The play ended because the player failed. */
   readonly failed: boolean;
+  /** The play failed (its grade is F), also when it went on after failing. */
+  readonly markedFailed: boolean;
   /** True once every object has been judged. Never true together with `failed`. */
   readonly finished: boolean;
   /** Whether any click source is held. */

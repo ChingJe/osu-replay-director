@@ -239,9 +239,17 @@ export class Game {
     return hitCounts(this.scoreProcessor.statistics);
   }
 
-  /** Grade of the results so far. */
+  /** Grade of the results so far: `F` once the play is marked failed. */
   get grade(): Grade {
-    return this.scoreProcessor.grade;
+    return this.judge.markedFailed ? 'F' : this.scoreProcessor.grade;
+  }
+
+  /**
+   * The play failed (lazer's rank F), whether that ended it (`failed`) or it went on after
+   * failing (`RuleSet.failEndsPlay`).
+   */
+  get markedFailed(): boolean {
+    return this.judge.markedFailed;
   }
 
   get failed(): boolean {
@@ -293,6 +301,7 @@ export class Game {
       grade: this.grade,
       ...hitCounts(statistics),
       failed: this.failed,
+      markedFailed: this.markedFailed,
       finished: this.finished,
       held: this.held,
       cursor: { ...this.player.cursor },

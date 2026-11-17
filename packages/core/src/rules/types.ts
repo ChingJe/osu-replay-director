@@ -22,8 +22,11 @@ import type { InputSource, RulesClient, Vec2 } from '../types.ts';
 import type { AppliedMod } from '../mods.ts';
 import type { BaseResult, HitResult, HitStatistics } from './results.ts';
 
-/** `SSH` and `SH` are the silver SS and S shown when Hidden is on. */
-export type Grade = 'SSH' | 'SS' | 'SH' | 'S' | 'A' | 'B' | 'C' | 'D';
+/**
+ * `SSH` and `SH` are the silver SS and S shown when Hidden is on. `F` is a play marked failed:
+ * the engine's `Game` gives it, the score processors never do (they grade by accuracy).
+ */
+export type Grade = 'SSH' | 'SS' | 'SH' | 'S' | 'A' | 'B' | 'C' | 'D' | 'F';
 
 /**
  * One-sided hit windows in milliseconds. A hit with timing error `e` earns a
@@ -573,6 +576,7 @@ export interface ScoreProcessor {
   readonly statistics: Readonly<HitStatistics>;
   /** 0 to 1; 1 before the first judgement. */
   readonly accuracy: number;
+  /** By accuracy and misses: never `F`, which is the game's (`Game.grade`). */
   readonly grade: Grade;
   /** Scores a judgement, in the order the engine makes them. */
   apply(judgement: Judgement): ScoreChange;

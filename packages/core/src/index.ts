@@ -171,7 +171,7 @@ export type * from './replay/types.ts';
 export { parseOsr } from './replay/osr.ts';
 export { ReplayParseError } from './replay/reader.ts';
 export { replayFrames } from './replay/frames.ts';
-export { replayRulesOptions } from './replay/rules-options.ts';
+export { replayContinuesAfterFail, replayRulesOptions } from './replay/rules-options.ts';
 export { assistedFrames } from './assist/assist.ts';
 export type * from './hud/play-record.ts';
 export type { ValueEntry } from './hud/value-record.ts';
