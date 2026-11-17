@@ -23,7 +23,7 @@ import {
 } from '../src/layout-presets/archive.ts';
 import { AssetLibrary } from '../src/assets/asset-library.ts';
 import { LayoutPresetService } from '../src/layout-presets/service.ts';
-import { makeTempRoot, makeZip, removeTempRoot } from './helpers.ts';
+import { makeTempRoot, makeZip, removeTempRoot, testStylePacks } from './helpers.ts';
 
 let root: string;
 let library: string;
@@ -35,6 +35,7 @@ const LAYOUT_PRESET_FORMAT_VERSION = sampleLayoutPreset().version;
 
 function service(): LayoutPresetService {
   return new LayoutPresetService({
+    stylePacks: testStylePacks(root),
     libraryDir: () => library,
     skins: async () => skins,
     ffmpegReady: async () => false,
@@ -289,6 +290,7 @@ describe('.ordlayout files', () => {
       now: () => Date.now() + later,
     });
     const layoutPresets = new LayoutPresetService({
+      stylePacks: testStylePacks(root),
       assets,
       libraryDir: () => library,
       skins: async () => skins,

@@ -10,7 +10,7 @@ import { stat } from 'node:fs/promises';
 import path from 'node:path';
 import { OSU_API_REQUESTS_PER_MINUTE, isFinishedItem, isLinkKey } from '@ord/core';
 import type { AssetUsage, IpcEventName, IpcEvents, LibraryKind } from '@ord/core';
-import { dataPaths } from './data-dir.ts';
+import { dataPaths, stylesDir } from './data-dir.ts';
 import { DirectoryListings } from './directory-listings.ts';
 import { describeExportJob } from './export/describe-job.ts';
 import { ExportQueue, isRunningItem } from './export/queue.ts';
@@ -45,6 +45,7 @@ import { PerformanceService, performanceCacheFile } from './performance/service.
 import { AssetLibrary } from './assets/asset-library.ts';
 import { assetUsage } from './assets/asset-usage.ts';
 import { LayoutPresetService } from './layout-presets/service.ts';
+import { StylePackService } from './style-packs/service.ts';
 import { ProjectService } from './projects/service.ts';
 import { PORTABLE_SETTINGS_FILE, SettingsStore } from './settings/store.ts';
 import { apiCacheDir, avatarsDir, createStorageService } from './storage-usage.ts';
@@ -128,6 +129,8 @@ export interface AppServices {
   storage: StorageService;
   /** The layout presets of the library (`layoutPresets.*`). */
   layoutPresets: LayoutPresetService;
+  /** The installed style packs (`stylePacks.*`). */
+  stylePacks: StylePackService;
   /** The studio's projects (`projects.*`). */
   projects: ProjectService;
   /** The files of the elements the user adds (`assets.*`). */
@@ -218,6 +221,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     replays: paths.replays,
     assets: paths.assets,
     avatars: avatarsDir(cacheDir),
+    styles: stylesDir(settingsDir),
     builtinSkins: options.builtinSkins,
     app: options.webDist ?? null,
     local,
@@ -416,7 +420,13 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     onChange: () => emit('projects.changed', {}),
     warn: (message, error) => log.warn(message, error),
   });
+  const stylePacks = new StylePackService({
+    folder: () => stylesDir(settingsDir),
+    onChange: () => emit('stylePacks.changed', {}),
+    warn: (message, error) => log.warn(message, error),
+  });
   const layoutPresets = new LayoutPresetService({
+    stylePacks,
     assets,
     libraryDir: () => libraryLocation.path,
     skins: () => library.listSkins(),
@@ -445,6 +455,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     apiCache,
     storage,
     layoutPresets,
+    stylePacks,
     projects,
     assets,
     assetUsage: (sha256, places) =>
@@ -480,6 +491,9 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
       if (libraryPerformance) performance.update();
       // The old folder of a library move the application ended in is removed in the background.
       void libraryLocation.removeLeftover();
+      void stylePacks
+        .removeStaleTemporaries()
+        .catch((error: unknown) => log.warn('The style packs folder could not be tidied.', error));
       // Temporary files of writes a crash cut short.
       void projects
         .removeStaleTemporaries()

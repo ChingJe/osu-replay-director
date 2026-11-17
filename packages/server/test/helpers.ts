@@ -5,7 +5,7 @@ import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import type { ImportResult } from '@ord/core';
-import { dataPaths, openLibrary } from '../src/index.ts';
+import { StylePackService, dataPaths, openLibrary } from '../src/index.ts';
 import type { LibraryService } from '../src/index.ts';
 import type { ImportLimits } from '../src/model/limits.ts';
 
@@ -137,4 +137,13 @@ export function autoLazerFolder(home: string, platform = process.platform): stri
   if (platform === 'win32') return path.win32.join(home, 'AppData', 'Roaming', 'osu');
   if (platform === 'darwin') return path.posix.join(home, 'Library', 'Application Support', 'osu');
   return path.posix.join(home, '.local', 'share', 'osu');
+}
+
+/** The installed style packs of a test, kept in a `styles` folder of `root`. */
+export function testStylePacks(root: string, onChange: () => void = () => {}): StylePackService {
+  return new StylePackService({
+    folder: () => path.join(root, 'styles'),
+    onChange,
+    warn: () => {},
+  });
 }

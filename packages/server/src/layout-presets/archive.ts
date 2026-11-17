@@ -34,9 +34,15 @@ import {
   archiveProblem,
   assetEntryName,
   readLayoutPresetJson,
+  stylePackEntryName,
   shownName,
 } from '@ord/core';
-import type { ArchiveEntry, LayoutPreset, LayoutPresetAsset } from '@ord/core';
+import type {
+  ArchiveEntry,
+  LayoutPreset,
+  LayoutPresetAsset,
+  LayoutPresetStylePack,
+} from '@ord/core';
 import type yauzl from 'yauzl';
 import { OrdError } from '../errors.ts';
 import { hashFile } from '../fs/file-hash.ts';
@@ -59,6 +65,12 @@ import {
  */
 export type AssetTarget = (asset: LayoutPresetAsset, layoutPreset: LayoutPreset) => string | null;
 
+/**
+ * Where a reader wants each style pack file of the layout preset (checked to be the file its hash
+ * names) written as it is read (a file that must not exist yet); null to only check it.
+ */
+export type StylePackTarget = (pack: LayoutPresetStylePack) => string | null;
+
 const MISSING = 'That layout preset file was not found.';
 
 /** Why a file is refused; the message names no path. */
@@ -75,6 +87,7 @@ export async function readLayoutPresetArchive(
   file: string,
   target?: AssetTarget,
   media: MediaChecks = inProcessChecks,
+  styleTarget?: StylePackTarget,
 ): Promise<LayoutPreset> {
   await existingFile(file, MISSING);
   let zip: yauzl.ZipFile;
@@ -84,7 +97,7 @@ export async function readLayoutPresetArchive(
     throw refused('it is not a zip archive', error);
   }
   try {
-    const raw = await listEntries(zip, 1 + MAX_ASSETS, refused);
+    const raw = await listEntries(zip, 1 + MAX_ASSETS + LAYOUT_PRESET_LIMITS.stylePacks, refused);
     const byName = new Map<string, yauzl.Entry>();
     const entries: ArchiveEntry[] = [];
     for (const entry of raw) {
@@ -141,12 +154,49 @@ export async function readLayoutPresetArchive(
       if (total > LAYOUT_PRESET_LIMITS.totalBytes)
         throw refused('its files are larger than they may be');
     }
+    for (const pack of layoutPreset.stylePacks) {
+      total += await readStylePackFile(
+        zip,
+        byName.get(stylePackEntryName(pack.sha256))!,
+        pack,
+        styleTarget,
+      );
+      if (total > LAYOUT_PRESET_LIMITS.totalBytes)
+        throw refused('its files are larger than they may be');
+    }
     return layoutPreset;
   } catch (error) {
     if (error instanceof OrdError) throw error;
     throw refused('it is damaged', error);
   } finally {
     zip.close();
+  }
+}
+
+/** Streams a style pack's file out of the archive, checking it is the file its hash names. */
+async function readStylePackFile(
+  zip: yauzl.ZipFile,
+  entry: yauzl.Entry,
+  pack: LayoutPresetStylePack,
+  styleTarget: StylePackTarget | undefined,
+): Promise<number> {
+  const place = styleTarget?.(pack) ?? null;
+  const sink = place === null ? null : await open(place, 'wx');
+  try {
+    const streamed = await streamEntry(
+      zip,
+      entry,
+      LAYOUT_PRESET_LIMITS.stylePackBytes,
+      sink,
+      null,
+      refused,
+    );
+    if (streamed.sha256 !== pack.sha256) {
+      throw refused(`the style pack ${shownName(pack.id)} is not the file its hash says`);
+    }
+    return streamed.length;
+  } finally {
+    await sink?.close();
   }
 }
 
@@ -165,6 +215,9 @@ export async function writeLayoutPresetArchive(
   file: string,
   layoutPreset: Readonly<LayoutPreset>,
   source: (asset: LayoutPresetAsset) => string,
+  styleSource: (pack: LayoutPresetStylePack) => string = (pack) => {
+    throw new OrdError('NOT_FOUND', `The style pack ${shownName(pack.id)} is not at hand.`);
+  },
 ): Promise<void> {
   const target = path.resolve(file);
   const temporary = `${target}.ord-tmp-${randomBytes(6).toString('hex')}`;
@@ -183,6 +236,18 @@ export async function writeLayoutPresetArchive(
         throw new OrdError(
           'NOT_FOUND',
           `The file ${shownName(asset.name)} is not in the library.`,
+          error,
+        );
+      }
+    }
+    for (const pack of layoutPreset.stylePacks) {
+      try {
+        await zip.addStoredFile(stylePackEntryName(pack.sha256), styleSource(pack));
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+        throw new OrdError(
+          'NOT_FOUND',
+          `The style pack ${shownName(pack.id)} is no longer installed.`,
           error,
         );
       }

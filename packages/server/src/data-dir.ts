@@ -132,3 +132,8 @@ export function dataPaths(dataDir: string): DataPaths {
     scratch: path.join(dataDir, '.ord-import-tmp'),
   };
 }
+
+/** The installed style packs: in the user's settings folder, not in the library (see `style-packs/service.ts`). */
+export function stylesDir(settingsDir: string): string {
+  return path.join(settingsDir, 'styles');
+}

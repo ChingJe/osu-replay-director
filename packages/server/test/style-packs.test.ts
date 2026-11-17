@@ -1,0 +1,432 @@
+import { mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { STYLE_PACK_LIMITS } from '@ord/core';
+import { makeGif, solidPng } from '../../../test-support/images.ts';
+import {
+  exampleManifest,
+  fakeFont,
+  framedPack,
+  packPicture,
+  stylePackZip,
+} from '../../../test-support/style-packs.ts';
+import { StylePackService } from '../src/index.ts';
+import { resolveOrdUrl } from '../src/ord-url.ts';
+import { createHash } from 'node:crypto';
+import { makeTempRoot, removeTempRoot } from './helpers.ts';
+
+function sha256Hex(bytes: Uint8Array): string {
+  return createHash('sha256').update(bytes).digest('hex');
+}
+
+let root: string;
+let changes: number;
+let warnings: string[];
+
+beforeEach(async () => {
+  root = await makeTempRoot();
+  changes = 0;
+  warnings = [];
+});
+
+afterEach(() => removeTempRoot(root));
+
+function service(): StylePackService {
+  return new StylePackService({
+    folder: () => path.join(root, 'styles'),
+    onChange: () => changes++,
+    warn: (message) => warnings.push(message),
+  });
+}
+
+async function write(name: string, bytes: Uint8Array): Promise<string> {
+  const file = path.join(root, name);
+  await writeFile(file, bytes);
+  return file;
+}
+
+async function installFile(packs: StylePackService, file: string, replace = false) {
+  const preview = await packs.preview(file);
+  if (!preview.ok) throw new Error(preview.errors.join('; '));
+  return packs.install(file, preview.sha256, replace);
+}
+
+/** The messages of a refused file. */
+async function refusal(packs: StylePackService, bytes: Uint8Array): Promise<string[]> {
+  const preview = await packs.preview(await write('bad.ordstyle', bytes));
+  if (preview.ok) throw new Error('the file was accepted');
+  return preview.errors;
+}
+
+describe('installing a style pack', () => {
+  it('installs the example packs, lists them by name and derives their needs', async () => {
+    const packs = service();
+    const combo = await write('combo.ordstyle', stylePackZip(exampleManifest('combo-pop')));
+    const hit = await write('hit.ordstyle', stylePackZip(exampleManifest('hit-error-game')));
+    const installed = await installFile(packs, combo);
+    await installFile(packs, hit);
+    expect(installed.needs).toEqual(['hits']);
+    expect(changes).toBe(2);
+    expect((await packs.list()).map((pack) => pack.manifest.id)).toEqual([
+      'example:hitError.game',
+      'example:combo.pop',
+    ]);
+    // Kept by content: the file itself and its unpacked folder.
+    const kept = await readdir(path.join(root, 'styles'));
+    expect(kept).toContain(`${installed.sha256}.ordstyle`);
+    expect(kept).toContain(installed.sha256);
+    expect(kept).toContain('index.json');
+    expect(await packs.get(installed.sha256)).toEqual(installed);
+  });
+
+  it('previews without writing anything', async () => {
+    const packs = service();
+    const file = await write('a.ordstyle', stylePackZip(exampleManifest('combo-pop')));
+    const preview = await packs.preview(file);
+    expect(preview).toMatchObject({
+      ok: true,
+      fileName: 'a.ordstyle',
+      relation: 'new',
+      installed: null,
+      needs: ['hits'],
+    });
+    await expect(stat(path.join(root, 'styles'))).rejects.toMatchObject({ code: 'ENOENT' });
+  });
+
+  it('keeps the pictures and fonts, served as ord://style', async () => {
+    const packs = service();
+    const { manifest, files } = framedPack();
+    const installed = await installFile(
+      packs,
+      await write('f.ordstyle', stylePackZip(manifest, files)),
+    );
+    const roots = { styles: path.join(root, 'styles') } as never;
+    const image = await resolveOrdUrl(`ord://style/${installed.sha256}/images/frame.png`, roots);
+    expect(image).toMatchObject({ ok: true });
+    const font = await resolveOrdUrl(`ord://style/${installed.sha256}/fonts/headline.woff2`, roots);
+    expect(font).toMatchObject({ ok: true });
+    for (const bad of [
+      `ord://style/${installed.sha256}/style.json`,
+      `ord://style/${installed.sha256}/images/../style.json`,
+      `ord://style/${installed.sha256}/images/nothing.png`,
+      `ord://style/${installed.sha256}`,
+      'ord://style/abc/images/frame.png',
+      `ord://style/${installed.sha256}/other/frame.png`,
+    ]) {
+      expect(await resolveOrdUrl(bad, roots), bad).toMatchObject({ ok: false });
+    }
+    expect(
+      await resolveOrdUrl(`ord://style/${installed.sha256}/images/frame.png`, {} as never),
+    ).toMatchObject({ ok: false });
+  });
+
+  it('refuses a pack that is not sound, listing every problem with its place', async () => {
+    const packs = service();
+    const manifest = exampleManifest('combo-pop');
+    (manifest.params as Record<string, unknown>[])[0]!.default = 500;
+    (manifest.root as Record<string, unknown>[])[0]!.x = 'nonsense';
+    const errors = await refusal(packs, stylePackZip(manifest));
+    expect(errors).toEqual([
+      'params[0].default: 500 is outside 32–90',
+      'root[0].x: "nonsense" is not a value a style pack can read',
+    ]);
+    expect(await packs.list()).toEqual([]);
+  });
+
+  it('refuses text that is not JSON, and an archive that is not a zip', async () => {
+    const packs = service();
+    expect(await refusal(packs, stylePackZip({}, [], '{ nope'))).toEqual([
+      'style.json: is not valid JSON text',
+    ]);
+    expect(await refusal(packs, new TextEncoder().encode('not a zip'))).toEqual([
+      '(file): it is not a zip archive',
+    ]);
+  });
+
+  it('refuses names a pack may not have: other files, folders, paths that escape', async () => {
+    const packs = service();
+    const manifest = exampleManifest('combo-pop');
+    for (const name of [
+      '../evil.png',
+      '/etc/passwd',
+      'images/../../x.png',
+      'scripts/run.js',
+      'images/',
+      'images\\a.png',
+      'README.md',
+    ]) {
+      const errors = await refusal(packs, stylePackZip(manifest, [{ name, data: 'x' }]));
+      expect(errors, name).toHaveLength(1);
+      expect(errors[0], name).toMatch(/^\(file\): /);
+    }
+    await expect(readdir(path.join(root, 'styles'))).rejects.toMatchObject({ code: 'ENOENT' });
+    expect(await readdir(root)).toEqual(['bad.ordstyle']);
+  });
+
+  it('refuses symbolic links, encrypted entries and a name used twice', async () => {
+    const packs = service();
+    const manifest = exampleManifest('combo-pop');
+    expect(
+      (
+        await refusal(
+          packs,
+          stylePackZip(manifest, [
+            { name: 'LICENSE.txt', data: 'x', externalAttributes: 0o120777 << 16 },
+          ]),
+        )
+      )[0],
+    ).toContain('is not a plain file');
+    expect(
+      (
+        await refusal(
+          packs,
+          stylePackZip(manifest, [{ name: 'LICENSE.txt', data: 'x', flags: 1, deflate: true }]),
+        )
+      )[0],
+    ).toContain('encrypted');
+    expect(
+      (
+        await refusal(
+          packs,
+          stylePackZip(manifest, [
+            { name: 'LICENSE.txt', data: 'x' },
+            { name: 'LICENSE.txt', data: 'y' },
+          ]),
+        )
+      )[0],
+    ).toContain('listed twice');
+  });
+
+  it('refuses sizes beyond the limits and a lie about the size', async () => {
+    const packs = service();
+    const manifest = exampleManifest('combo-pop');
+    const huge = await refusal(
+      packs,
+      stylePackZip(manifest, [
+        {
+          name: 'LICENSE.txt',
+          data: 'x',
+          deflate: true,
+          declaredSize: STYLE_PACK_LIMITS.jsonBytes + 1,
+        },
+      ]),
+    );
+    expect(huge[0]).toContain('is larger than');
+    const lie = await refusal(
+      packs,
+      stylePackZip(manifest, [
+        { name: 'LICENSE.txt', data: 'x'.repeat(100), deflate: true, declaredSize: 50 },
+      ]),
+    );
+    expect(lie).toHaveLength(1);
+    const bomb = await refusal(
+      packs,
+      stylePackZip(manifest, [{ name: 'LICENSE.txt', data: 'a'.repeat(200_000), deflate: true }]),
+    );
+    expect(bomb[0]).toContain('unpacks to more than 100 times');
+    const json = await refusal(
+      packs,
+      stylePackZip({}, [], ' '.repeat(STYLE_PACK_LIMITS.jsonBytes + 1)),
+    );
+    expect(json[0]).toContain('is larger than');
+  });
+
+  it('refuses more entries than a pack may have', async () => {
+    const packs = service();
+    const files = Array.from({ length: 33 }, (_, index) => ({
+      name: `images/a${index}.png`,
+      data: packPicture(),
+    }));
+    const errors = await refusal(packs, stylePackZip(exampleManifest('combo-pop'), files));
+    expect(errors[0]).toContain('more than 32 images');
+  });
+
+  it('checks the pictures: structure, kind, size, still', async () => {
+    const packs = service();
+    const base = framedPack();
+    const withImage = (data: Uint8Array, name = 'images/frame.png') =>
+      stylePackZip(base.manifest, [{ name, data }, base.files[1]!]);
+    expect(await refusal(packs, withImage(new TextEncoder().encode('not a picture')))).toEqual([
+      expect.stringMatching(/^images\/frame\.png: /),
+    ]);
+    const colours = [
+      [0, 0, 0, 255],
+      [255, 255, 255, 255],
+      [255, 0, 0, 255],
+      [0, 0, 255, 255],
+    ] as const;
+    const gif = makeGif(2, 2, colours, [{ delayMs: 100, pixels: () => 1 }]);
+    expect((await refusal(packs, withImage(gif)))[0]).toBe(
+      'images/frame.png: is a gif picture, not a .png file',
+    );
+    // A PNG named .jpg.
+    const renamed = framedPack();
+    (renamed.manifest.assets as Record<string, { file: string }>).frame!.file = 'images/frame.jpg';
+    expect(
+      await refusal(
+        packs,
+        stylePackZip(renamed.manifest, [
+          { name: 'images/frame.jpg', data: packPicture() },
+          renamed.files[1]!,
+        ]),
+      ),
+    ).toEqual(['images/frame.jpg: is a png picture, not a .jpg file']);
+    // Too large a picture.
+    const wide = solidPng(STYLE_PACK_LIMITS.imageSide + 1, 1, [0, 0, 0, 255]);
+    expect((await refusal(packs, withImage(wide)))[0]).toMatch(
+      /larger than 4096×4096|is larger|exceeds|too large/i,
+    );
+  });
+
+  it('checks the fonts by their first bytes', async () => {
+    const packs = service();
+    const base = framedPack();
+    const errors = await refusal(
+      packs,
+      stylePackZip(base.manifest, [
+        base.files[0]!,
+        { name: 'fonts/headline.woff2', data: fakeFont('ttf') },
+      ]),
+    );
+    expect(errors).toEqual(['fonts/headline.woff2: is not a woff2 font file']);
+  });
+
+  it('accepts a preview picture of at most 640×360 and refuses a larger one', async () => {
+    const packs = service();
+    const manifest = exampleManifest('combo-pop');
+    expect(
+      (
+        await packs.preview(
+          await write(
+            'p.ordstyle',
+            stylePackZip(manifest, [
+              { name: 'preview.png', data: solidPng(640, 360, [0, 0, 0, 255]) },
+            ]),
+          ),
+        )
+      ).ok,
+    ).toBe(true);
+    expect(
+      (
+        await refusal(
+          packs,
+          stylePackZip(manifest, [
+            { name: 'preview.png', data: solidPng(641, 360, [0, 0, 0, 255]) },
+          ]),
+        )
+      )[0],
+    ).toContain('larger than 640×360');
+  });
+});
+
+describe('versions and replacing', () => {
+  it('compares the file with the installed pack', async () => {
+    const packs = service();
+    const v1 = await write('v1.ordstyle', stylePackZip(exampleManifest('combo-pop', '1.1.0')));
+    await installFile(packs, v1);
+    const relation = async (version: string, tweak?: (m: Record<string, unknown>) => void) => {
+      const manifest = exampleManifest('combo-pop', version);
+      tweak?.(manifest);
+      const preview = await packs.preview(
+        await write(`${version}.ordstyle`, stylePackZip(manifest)),
+      );
+      return preview.ok ? [preview.relation, preview.installed?.version] : preview.errors;
+    };
+    expect(await relation('1.1.0')).toEqual(['same', '1.1.0']);
+    expect(await relation('1.2.0')).toEqual(['newer', '1.1.0']);
+    expect(await relation('1.0.9')).toEqual(['older', '1.1.0']);
+    expect(await relation('1.1.0', (m) => (m.name = 'Pop 2'))).toEqual(['other', '1.1.0']);
+    expect(await relation('1.10.0')).toEqual(['newer', '1.1.0']);
+  });
+
+  it('needs replace to take the place of another version, and keeps the old files', async () => {
+    const packs = service();
+    const old = await installFile(
+      packs,
+      await write('old.ordstyle', stylePackZip(exampleManifest('combo-pop', '1.0.0'))),
+    );
+    const file = await write('new.ordstyle', stylePackZip(exampleManifest('combo-pop', '2.0.0')));
+    const preview = await packs.preview(file);
+    if (!preview.ok) throw new Error('bad');
+    await expect(packs.install(file, preview.sha256, false)).rejects.toMatchObject({
+      code: 'BAD_REQUEST',
+    });
+    expect((await packs.list())[0]!.manifest.version).toBe('1.0.0');
+    const replaced = await packs.install(file, preview.sha256, true);
+    expect((await packs.list()).map((pack) => pack.manifest.version)).toEqual(['2.0.0']);
+    // The older version stays, for a layout preset or a queued job that names its hash.
+    expect((await packs.get(old.sha256)).manifest.version).toBe('1.0.0');
+    expect(replaced.sha256).not.toBe(old.sha256);
+  });
+
+  it('installing the same file again changes nothing', async () => {
+    const packs = service();
+    const file = await write('a.ordstyle', stylePackZip(exampleManifest('combo-pop')));
+    const first = await installFile(packs, file);
+    expect(await installFile(packs, file)).toEqual(first);
+    expect(await packs.list()).toHaveLength(1);
+  });
+
+  it('refuses a file that changed after its preview, installing nothing', async () => {
+    const packs = service();
+    const file = await write('a.ordstyle', stylePackZip(exampleManifest('combo-pop')));
+    const preview = await packs.preview(file);
+    if (!preview.ok) throw new Error('bad');
+    await writeFile(file, stylePackZip(exampleManifest('combo-pop', '9.0.0')));
+    await expect(packs.install(file, preview.sha256, false)).rejects.toMatchObject({
+      code: 'BAD_REQUEST',
+      message: expect.stringContaining('changed after'),
+    });
+    expect(await packs.list()).toEqual([]);
+    expect(
+      (await readdir(path.join(root, 'styles'))).filter((name) => name.startsWith('.tmp-')),
+    ).toEqual([]);
+  });
+
+  it('installs nothing from a bad file even when previewed as sound before it changed', async () => {
+    const packs = service();
+    const file = await write('a.ordstyle', stylePackZip({}, [], '{'));
+    await expect(packs.install(file, sha256Hex(await readFile(file)), false)).rejects.toMatchObject(
+      { code: 'BAD_REQUEST' },
+    );
+    expect(await packs.list()).toEqual([]);
+  });
+});
+
+describe('removing a pack', () => {
+  it('uninstalls it and keeps its files for what names its hash', async () => {
+    const packs = service();
+    const installed = await installFile(
+      packs,
+      await write('a.ordstyle', stylePackZip(exampleManifest('combo-pop'))),
+    );
+    await packs.remove('example:combo.pop');
+    expect(await packs.list()).toEqual([]);
+    expect(changes).toBe(2);
+    expect((await packs.get(installed.sha256)).manifest.id).toBe('example:combo.pop');
+    await expect(packs.remove('example:combo.pop')).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+});
+
+describe('a damaged store', () => {
+  it('starts with no packs when the list is unreadable, and skips a pack whose files are gone', async () => {
+    const packs = service();
+    const installed = await installFile(
+      packs,
+      await write('a.ordstyle', stylePackZip(exampleManifest('combo-pop'))),
+    );
+    await writeFile(path.join(root, 'styles', `${installed.sha256}`, 'style.json'), '{');
+    expect(await packs.list()).toEqual([]);
+    expect(warnings.some((message) => message.includes('could not be read'))).toBe(true);
+    await writeFile(path.join(root, 'styles', 'index.json'), 'nonsense');
+    expect(await packs.list()).toEqual([]);
+  });
+
+  it('refuses a hash that is not one', async () => {
+    const packs = service();
+    expect(() => packs.directory('../x')).toThrow();
+    expect(() => packs.archiveFile('abc')).toThrow();
+    await mkdir(path.join(root, 'styles'), { recursive: true });
+    await expect(packs.get('0'.repeat(64))).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+});

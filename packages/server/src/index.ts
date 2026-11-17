@@ -32,6 +32,7 @@ export { ExportQueue } from './export/queue.ts';
 export type { StorageService } from './storage-usage.ts';
 /** The layout presets of the library; the desktop tests make one of their own. */
 export { LayoutPresetService } from './layout-presets/service.ts';
+export { StylePackService } from './style-packs/service.ts';
 export { AssetLibrary } from './assets/asset-library.ts';
 /** The settings; the desktop tests make one of their own. */
 export { SettingsStore } from './settings/store.ts';

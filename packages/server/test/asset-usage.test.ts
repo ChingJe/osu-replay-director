@@ -12,7 +12,7 @@ import { assetUsage } from '../src/assets/asset-usage.ts';
 import type { AssetUsageSources } from '../src/assets/asset-usage.ts';
 import { LayoutPresetService } from '../src/layout-presets/service.ts';
 import { ProjectService } from '../src/projects/service.ts';
-import { makeTempRoot, removeTempRoot } from './helpers.ts';
+import { makeTempRoot, removeTempRoot, testStylePacks } from './helpers.ts';
 import { sleep } from '../../../test-support/timing.ts';
 
 let root: string;
@@ -55,6 +55,7 @@ async function sources() {
     warn: () => {},
   });
   const layoutPresets = new LayoutPresetService({
+    stylePacks: testStylePacks(root),
     assets,
     libraryDir: () => root,
     skins: async () => [],

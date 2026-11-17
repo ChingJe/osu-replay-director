@@ -5,7 +5,8 @@
  * checks it again before it writes the files the chosen parts use and the new layout preset.
  */
 
-import { stat } from 'node:fs/promises';
+import { mkdtemp, rm, stat } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import {
   BUILTIN_STYLES,
@@ -21,6 +22,9 @@ import type {
   LayoutPreset,
   LayoutPresetAsset,
   LayoutPresetImportPreview,
+  LayoutPresetImportStylePack,
+  LayoutPresetStylePack,
+  StylePackChoice,
   LayoutPresetImportResult,
   LayoutPresetPart,
   SkinInfo,
@@ -30,11 +34,15 @@ import { dataPaths } from '../data-dir.ts';
 import { OrdError } from '../errors.ts';
 import type { TrashItem } from '../fs/trash.ts';
 import { fileSha256, readLayoutPresetArchive, writeLayoutPresetArchive } from './archive.ts';
+import type { StylePackTarget } from './archive.ts';
 import { AssetLibrary } from '../assets/asset-library.ts';
 import { usesOf } from '../projects/uses.ts';
 import { LayoutPresetStore } from './store.ts';
+import type { StylePackService } from '../style-packs/service.ts';
 
 export interface LayoutPresetServiceOptions {
+  /** The installed style packs: layout presets carry the packs their elements use. */
+  stylePacks: StylePackService;
   /** The library folder (it can move): layout presets go in `layoutPresets`, their files in `assets`. */
   libraryDir(): string;
   /** The library's skins (a layout preset names its skin). */
@@ -51,7 +59,10 @@ export interface LayoutPresetServiceOptions {
   assets?: AssetLibrary;
 }
 
-/** The styles `layoutPreset` names that `BUILTIN_STYLES` does not have, each once. */
+/**
+ * The application's own styles (the `builtin` namespace) `layoutPreset` names that
+ * `BUILTIN_STYLES` does not have, each once; styles of style packs are carried by the file.
+ */
 function unknownStyles(layoutPreset: Readonly<LayoutPreset>): string[] {
   const ids = new Set<string>();
   for (const element of layoutPreset.parts.layout?.elements ?? []) ids.add(element.styleId);
@@ -59,7 +70,14 @@ function unknownStyles(layoutPreset: Readonly<LayoutPreset>): string[] {
     const scene = layoutPreset.parts.scenes?.[kind];
     if (scene !== undefined) ids.add(scene.styleId);
   }
-  return [...ids].filter((id) => BUILTIN_STYLES.get(id) === undefined).sort();
+  return [...ids]
+    .filter((id) => id.startsWith('builtin:') && BUILTIN_STYLES.get(id) === undefined)
+    .sort();
+}
+
+/** Where the file of a style pack read from an archive is kept while the archive is handled. */
+function packFile(scratch: string, pack: Pick<LayoutPresetStylePack, 'sha256'>): string {
+  return path.join(scratch, `${pack.sha256}.ordstyle`);
 }
 
 /** `name` as a layout preset's name: trimmed, 1–80 characters. */
@@ -155,6 +173,16 @@ export class LayoutPresetService {
           );
         }
       }
+      for (const pack of layoutPreset.stylePacks) {
+        // Exporting the layout preset later needs the pack's file.
+        const there = await stat(this.#options.stylePacks.archiveFile(pack.sha256)).then(
+          () => true,
+          () => false,
+        );
+        if (!there) {
+          throw new OrdError('NOT_FOUND', `The style pack ${shownName(pack.id)} is not installed.`);
+        }
+      }
       return this.#store.save(id, layoutPreset);
     });
     this.#options.onChange();
@@ -207,12 +235,32 @@ export class LayoutPresetService {
     if (problem !== null) {
       throw new OrdError('BAD_REQUEST', `That layout preset cannot be exported: ${problem}`);
     }
-    await writeLayoutPresetArchive(file, chosen, (asset) => this.#assets.files.file(asset));
+    await writeLayoutPresetArchive(
+      file,
+      chosen,
+      (asset) => this.#assets.files.file(asset),
+      (pack) => this.#options.stylePacks.archiveFile(pack.sha256),
+    );
   }
 
   /** What the `.ordlayout` file `file` holds; writes nothing. */
   async previewImport(file: string): Promise<LayoutPresetImportPreview> {
-    const layoutPreset = await readLayoutPresetArchive(file, undefined, this.#assets.media);
+    const scratch = await mkdtemp(path.join(tmpdir(), 'ord-layout-styles-'));
+    try {
+      return await this.#preview(file, scratch);
+    } finally {
+      await rm(scratch, { recursive: true, force: true });
+    }
+  }
+
+  async #preview(file: string, scratch: string): Promise<LayoutPresetImportPreview> {
+    const layoutPreset = await readLayoutPresetArchive(
+      file,
+      undefined,
+      this.#assets.media,
+      (pack) => packFile(scratch, pack),
+    );
+    const stylePacks = await this.#packStatuses(layoutPreset.stylePacks, scratch);
     const skin = layoutPreset.parts.skin;
     const missingSkin =
       skin === undefined || skinByName(await this.#options.skins(), skin.name) !== null
@@ -227,7 +275,98 @@ export class LayoutPresetService {
       missingSkin,
       ffmpegReady: await this.#options.ffmpegReady(),
       unknownStyles: unknownStyles(layoutPreset),
+      stylePacks: stylePacks.map((entry) => entry.status),
     };
+  }
+
+  /**
+   * The style packs of a layout preset read from a file (their files in `scratch`), each checked
+   * as an install checks it and compared with what is installed.
+   */
+  async #packStatuses(
+    packs: readonly LayoutPresetStylePack[],
+    scratch: string,
+  ): Promise<
+    {
+      pack: LayoutPresetStylePack;
+      status: LayoutPresetImportStylePack;
+      installed: { version: string; sha256: string } | null;
+    }[]
+  > {
+    const statuses = [];
+    for (const pack of packs) {
+      const preview = await this.#options.stylePacks.preview(packFile(scratch, pack));
+      const shown = shownName(pack.id);
+      if (!preview.ok) {
+        throw new OrdError(
+          'INVALID_ARCHIVE',
+          `This is not a usable layout preset: the style pack ${shown} in it is not usable (${preview.errors[0]}).`,
+        );
+      }
+      if (preview.manifest.id !== pack.id || preview.manifest.version !== pack.version) {
+        throw new OrdError(
+          'INVALID_ARCHIVE',
+          `This is not a usable layout preset: the style pack ${shown} is not the one its list says.`,
+        );
+      }
+      statuses.push({
+        pack,
+        installed: preview.installed,
+        status: {
+          id: pack.id,
+          name: preview.manifest.name,
+          version: pack.version,
+          sha256: pack.sha256,
+          state:
+            preview.relation === 'new'
+              ? ('new' as const)
+              : preview.relation === 'same'
+                ? ('same' as const)
+                : ('conflict' as const),
+          installedVersion: preview.installed?.version ?? null,
+        },
+      });
+    }
+    return statuses;
+  }
+
+  /**
+   * Installs the style packs of `chosen` (read from a file whose packs are in `scratch`) that
+   * the user does not have, and resolves the ones installed in another version by `choices`;
+   * the layout preset's list then names what is installed. BAD_REQUEST when a pack in conflict
+   * has no choice, nothing installed for it.
+   */
+  async #installPacks(
+    chosen: LayoutPreset,
+    scratch: string,
+    choices: Readonly<Record<string, StylePackChoice>>,
+  ): Promise<void> {
+    const statuses = await this.#packStatuses(chosen.stylePacks, scratch);
+    for (const { status } of statuses) {
+      if (status.state === 'conflict' && choices[status.id] === undefined) {
+        throw new OrdError(
+          'BAD_REQUEST',
+          `Choose which version of the style pack ${shownName(status.name)} to use.`,
+        );
+      }
+    }
+    const used: LayoutPresetStylePack[] = [];
+    for (const { pack, status, installed } of statuses) {
+      const choice = choices[status.id];
+      if (status.state === 'new' || (status.state === 'conflict' && choice === 'preset')) {
+        await this.#options.stylePacks.install(
+          packFile(scratch, pack),
+          pack.sha256,
+          status.state === 'conflict',
+        );
+        used.push(pack);
+      } else if (status.state === 'conflict' && installed !== null) {
+        used.push({ id: pack.id, version: installed.version, sha256: installed.sha256 });
+      } else {
+        used.push(pack);
+      }
+    }
+    chosen.stylePacks = used;
   }
 
   /**
@@ -240,8 +379,25 @@ export class LayoutPresetService {
     sha256: string,
     parts: readonly LayoutPresetPart[],
     name: string | null,
+    stylePacks: Readonly<Record<string, StylePackChoice>> = {},
   ): Promise<LayoutPresetImportResult> {
     const newName = name === null ? null : layoutPresetName(name);
+    const scratch = await mkdtemp(path.join(tmpdir(), 'ord-layout-styles-'));
+    try {
+      return await this.#import(file, sha256, parts, newName, stylePacks, scratch);
+    } finally {
+      await rm(scratch, { recursive: true, force: true });
+    }
+  }
+
+  async #import(
+    file: string,
+    sha256: string,
+    parts: readonly LayoutPresetPart[],
+    newName: string | null,
+    stylePacks: Readonly<Record<string, StylePackChoice>>,
+    scratch: string,
+  ): Promise<LayoutPresetImportResult> {
     // The files are added and the layout preset written in one turn of the asset folder, so that no
     // removal of unused files comes between. Files only applied (no layout preset written) are kept
     // for a while after they were added, for the page to refer to them.
@@ -254,8 +410,10 @@ export class LayoutPresetService {
             (used) => used.sha256 === asset.sha256,
           ),
         sha256,
+        (pack) => packFile(scratch, pack),
       );
       const chosen = layoutPresetWithParts(read, parts);
+      await this.#installPacks(chosen, scratch, stylePacks);
       if (newName === null) return { layoutPreset: chosen, stored: null };
       chosen.manifest.name = newName;
       return { layoutPreset: chosen, stored: await this.#store.save(null, chosen) };
@@ -274,6 +432,7 @@ export class LayoutPresetService {
     file: string,
     wanted: (asset: LayoutPresetAsset, layoutPreset: LayoutPreset) => boolean,
     sha256: string | null = null,
+    styleTarget?: StylePackTarget,
   ): Promise<LayoutPreset> {
     const adding = await this.#assets.begin();
     try {
@@ -281,6 +440,7 @@ export class LayoutPresetService {
         file,
         (asset, layoutPreset) => (wanted(asset, layoutPreset) ? adding.target(asset) : null),
         this.#assets.media,
+        styleTarget,
       );
       if (sha256 !== null && (await fileSha256(file)) !== sha256) {
         throw new OrdError(
@@ -312,8 +472,28 @@ export class LayoutPresetService {
       const layoutPreset = await readLayoutPresetArchive(nameOrFile, undefined, this.#assets.media);
       const sha256 = await fileSha256(nameOrFile);
       await accept(layoutPreset);
-      // Its files are kept for a while after they were added, for the export to draw them.
-      return this.#assets.exclusive(async () => this.#readAdding(nameOrFile, () => true, sha256));
+      // Its files are kept for a while after they were added, for the export to draw them. Its
+      // style packs the user does not have are installed; one installed in another version
+      // stays as it is.
+      const scratch = await mkdtemp(path.join(tmpdir(), 'ord-layout-styles-'));
+      try {
+        const read = await this.#assets.exclusive(async () =>
+          this.#readAdding(
+            nameOrFile,
+            () => true,
+            sha256,
+            (pack) => packFile(scratch, pack),
+          ),
+        );
+        await this.#installPacks(
+          read,
+          scratch,
+          Object.fromEntries(read.stylePacks.map((pack) => [pack.id, 'mine' as const])),
+        );
+        return read;
+      } finally {
+        await rm(scratch, { recursive: true, force: true });
+      }
     }
     const layoutPresets = await this.#store.list();
     const exact = layoutPresets.filter((entry) => entry.layoutPreset.manifest.name === nameOrFile);

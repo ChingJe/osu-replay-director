@@ -11,6 +11,9 @@
  * | `ord://asset/<sha256>`                   | `<assets>/<sha256>.<ext>`             |
  * | `ord://asset/link-<hex>`                 | the file linked under that key (see below) |
  * | `ord://avatar/<sha256>`                  | `<avatars>/<sha256>.<ext>` (pictures) |
+ * | `ord://style/<sha256>/images/<name>`     | `<styles>/<sha256>/images/<name>` (a style pack's picture) |
+ * | `ord://style/<sha256>/fonts/<name>`      | `<styles>/<sha256>/fonts/<name>` (a style pack's font) |
+ * | `ord://style/<sha256>/preview.png`       | `<styles>/<sha256>/preview.png`       |
  * | `ord://media-index/<key>`                | `<cache>/media-index/<key>.ordidx`    |
  * | `ord://media-peaks/<key>/<track>`        | `<cache>/media-peaks/<key>-<track>.peaks` |
  *
@@ -83,6 +86,11 @@ export interface OrdRoots {
    * by its SHA-256, served by the hash alone under `ord://avatar/`.
    */
   avatars: string;
+  /**
+   * The installed style packs, one folder per pack named by the SHA-256 of its file; only its
+   * `images/`, `fonts/` and `preview.png` are served. Null when they are not served.
+   */
+  styles?: string | null;
   /**
    * The media indexes (`ord://media-index/<sha256>`): the cache folder that holds them, and what
    * makes the index of a file of the asset folder that has none yet (it resolves when it is
@@ -192,6 +200,7 @@ export async function resolveOrdUrl(
   }
   if (host === 'media-index') return resolveMediaIndex(segments, roots);
   if (host === 'media-peaks') return resolveMediaPeaks(segments, roots);
+  if (host === 'style') return resolveStyleFile(segments, roots.styles ?? null);
   if (host === 'avatar') return resolveByHash(segments, roots.avatars, IMAGE_TYPES);
   if (host === 'imported' && segments[0] === 'replays') {
     // A replay is a single file directly in its folder, never a folder.
@@ -242,6 +251,27 @@ async function resolveByHash(
     if (resolution.ok || resolution.status !== 404) return resolution;
   }
   return fail(404, 'not found');
+}
+
+/** The picture or font of an installed style pack: `<sha256>/images|fonts/<name>`, or its preview. */
+async function resolveStyleFile(
+  segments: readonly string[],
+  folder: string | null,
+): Promise<OrdResolution> {
+  const [sha256, kind, name] = segments;
+  const isPreview = segments.length === 2 && kind === 'preview.png';
+  const isFile = segments.length === 3 && (kind === 'images' || kind === 'fonts');
+  if (
+    folder === null ||
+    sha256 === undefined ||
+    !SHA256_HEX.test(sha256) ||
+    !(isPreview || isFile)
+  ) {
+    return fail(404, 'unknown style path');
+  }
+  if (isFile && !/^[a-z0-9-]+\.[a-z0-9]+$/.test(name ?? '')) return fail(404, 'unknown style path');
+  // Looked up afresh: packs are installed at any time.
+  return resolveBelow(folder, segments, new DirectoryListings());
 }
 
 /** The file linked under `key`, when it is the file that was linked. */
