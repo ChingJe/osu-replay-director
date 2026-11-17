@@ -64,7 +64,8 @@ export function waveSourceOf(clip: Readonly<AudioClip>, env: WaveEnvironment): W
         const shown = {
           stream: clip.stream,
           inPoint: clip.inPoint,
-          duration: clip.duration,
+          // The file time the clip shows: its length at its speed.
+          duration: clip.duration * clip.speed,
           loop: clip.loop,
         };
         return {

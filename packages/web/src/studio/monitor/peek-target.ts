@@ -59,7 +59,7 @@ export function peekTarget(
       const at = clip.media.inPoint;
       targets.push({ sha256, clip: id, kind: 'In-point', at, frame: at });
     } else if (clip.duration !== old.duration) {
-      const at = clip.media.inPoint + clip.duration;
+      const at = clip.media.inPoint + clip.duration * clip.media.speed;
       targets.push({ sha256, clip: id, kind: 'Out-point', at, frame: Math.max(0, at - frameMs) });
     }
   }

@@ -57,11 +57,14 @@ export function clipMedia(
 ): ClipMedia | null {
   let file: { sha256: string; loop: boolean } | null = null;
   let inPoint = 0;
+  let speed = 1;
   if (clip.kind === 'element') {
     file = elementFile(elements, clip.elementId);
     inPoint = clip.media.inPoint;
+    speed = clip.media.speed;
   } else if (clip.kind === 'media') {
     inPoint = clip.inPoint;
+    speed = clip.speed;
     file =
       clip.source.kind === 'asset'
         ? { sha256: clip.source.asset.sha256, loop: clip.loop }
@@ -73,7 +76,8 @@ export function clipMedia(
   const length = media.lengths.get(file.sha256);
   let spentFrom: number | null = null;
   if (!offline && !file.loop && length !== undefined) {
-    const left = Math.max(0, length - inPoint);
+    // Video ms the file lasts at the clip's speed.
+    const left = Math.max(0, length - inPoint) / speed;
     if (left < clipDuration(clip, clockRate) - 1e-6) spentFrom = left;
   }
   return {

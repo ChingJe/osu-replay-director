@@ -27,7 +27,7 @@ export function sourceRate(clip: Readonly<AudioClip>, clockRate: number): number
     case 'song':
       return clip.speed === 'play' ? clockRate : 1;
     case 'media':
-      return 1;
+      return clip.speed;
   }
 }
 

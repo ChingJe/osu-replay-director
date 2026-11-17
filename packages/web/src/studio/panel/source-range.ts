@@ -11,11 +11,14 @@ export interface SourceRange {
   readonly lasts: number;
   /** The time in the file where the clip ends, ms. */
   readonly out: number;
+  /** File ms played per video ms. */
+  readonly covers: number;
 }
 
 /**
  * The range of `clip`, which starts at `inPoint` in its file. A song played at the play's speed
- * covers that much more of its file in the time it lasts; the rest play the file at its own speed.
+ * and a file's clip at its speed cover that much more of the file in the time they last; the
+ * rest play the file at its own speed.
  */
 export function sourceRange(
   clip: Readonly<VideoClip | AudioClip>,
@@ -23,6 +26,9 @@ export function sourceRange(
   clockRate: number,
 ): SourceRange {
   const lasts = clipEnd(clip, clockRate) - clip.start;
-  const covers = clip.kind === 'song' && clip.speed === 'play' ? clockRate : 1;
-  return { lasts, out: inPoint + lasts * covers };
+  let covers = 1;
+  if (clip.kind === 'song' && clip.speed === 'play') covers = clockRate;
+  else if (clip.kind === 'media') covers = clip.speed;
+  else if (clip.kind === 'element') covers = clip.media.speed;
+  return { lasts, out: inPoint + lasts * covers, covers };
 }

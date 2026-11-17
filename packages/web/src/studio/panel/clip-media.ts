@@ -114,7 +114,7 @@ export function inPointRows(
   length: number | undefined,
 ): HTMLElement[] {
   const { state, playhead } = ctx;
-  const { lasts, out } = sourceRange(clip, inPoint, state.timeline.clockRate);
+  const { lasts, out, covers } = sourceRange(clip, inPoint, state.timeline.clockRate);
   const rows: HTMLElement[] = [section('Source'), infoRow('Source in', formatClock(inPoint))];
   if (length !== undefined) {
     rows.push(
@@ -124,7 +124,7 @@ export function inPointRows(
   }
   const end = clip.start + lasts;
   if (playhead >= clip.start && playhead < end) {
-    const at = inPoint + (playhead - clip.start);
+    const at = inPoint + (playhead - clip.start) * covers;
     rows.push(
       infoRow(
         'At playhead',
