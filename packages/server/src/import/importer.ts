@@ -10,10 +10,15 @@ import { scanSkin } from '../model/skins.ts';
 import type { SkinLibrary } from '../model/skins.ts';
 import { describeReplay, replayFileName, replayIdOf } from '../model/replays.ts';
 import type { ReplayLibrary } from '../model/replays.ts';
+import { buildFileIndex } from '../model/file-index.ts';
 import { isOwnFile, scanBeatmapSet, writeMeta } from '../model/songs.ts';
 import type { SongLibrary } from '../model/songs.ts';
-import { archiveMatchesFolder } from './archive-match.ts';
-import { extractArchive } from './extract.ts';
+import { compareArchiveToFolder } from './archive-match.ts';
+import type { MissingVideo } from './archive-match.ts';
+import { extractArchive, NO_VIDEOS } from './extract.ts';
+import type { KeptVideos } from './extract.ts';
+import { extractVideos, findBeatmapVideos, keptVideos } from './beatmap-videos.ts';
+import type { BeatmapVideos } from './beatmap-videos.ts';
 import type { ImportLimits } from '../model/limits.ts';
 import { moveWithRetry } from './move.ts';
 import { parseReplay, readReplayFile, replayTooLarge } from '../model/replay-file.ts';
@@ -132,6 +137,15 @@ export interface ImporterOptions {
   warn(message: string, error: unknown): void;
 }
 
+/** What a single import is asked to do beyond the defaults. */
+export interface ImportOptions {
+  /**
+   * Keep the videos the beatmaps of a `.osz` name (they are left out otherwise). Importing a set
+   * the library already holds adds the videos it lacks and changes nothing else.
+   */
+  videos?: boolean;
+}
+
 export interface ImportOutcome {
   type: ImportKind;
   id: string;
@@ -163,7 +177,7 @@ export class Importer {
    * Imports one `.osz`, `.osk` or `.osr` file. Rejects with an
    * {@link OrdError} for problems with the file.
    */
-  async importFile(filePath: string): Promise<ImportOutcome> {
+  async importFile(filePath: string, options: ImportOptions = {}): Promise<ImportOutcome> {
     const target: ImportTarget | 'replay' =
       importKindOf(filePath) === 'replay' ? 'replay' : resolveImportTarget(filePath);
     await checkSourceFile(filePath);
@@ -177,7 +191,7 @@ export class Importer {
           const bytes = await readReplayFile(filePath, limits.maxReplayBytes);
           return await this.installReplay(bytes, baseNameOf(filePath), workDir);
         }
-        return await this.install(target, filePath, workDir);
+        return await this.install(target, filePath, workDir, options.videos === true);
       } catch (error) {
         // Replaced data that could not be put back is still parked in the
         // work folder; keep it so that the next start restores it.
@@ -187,6 +201,21 @@ export class Importer {
         if (!keepWorkDir) await rm(workDir, { recursive: true, force: true });
       }
     });
+  }
+
+  /**
+   * The videos the beatmaps of the `.osz` file `filePath` name (see {@link findBeatmapVideos}),
+   * or null when it is no `.osz` or cannot be read: nothing is extracted, and the problem is
+   * left for the import to report.
+   */
+  async beatmapVideos(filePath: string): Promise<BeatmapVideos | null> {
+    try {
+      if (importKindOf(filePath) !== 'beatmapset') return null;
+      await checkSourceFile(filePath);
+    } catch {
+      return null;
+    }
+    return findBeatmapVideos(filePath);
   }
 
   /**
@@ -230,14 +259,25 @@ export class Importer {
     target: ImportTarget,
     archivePath: string,
     workDir: string,
+    videos: boolean,
   ): Promise<ImportOutcome> {
     const { limits, songs, skins } = this.options;
-    if (await this.isStored(target, archivePath)) {
+    // The videos the beatmaps name are not kept unless asked for, but one that is stored is not
+    // a difference either: importing the set again without videos does not remove it.
+    const named =
+      target.kind === 'beatmapset' ? keptVideos(await findBeatmapVideos(archivePath)) : NO_VIDEOS;
+    const lacking = await this.lackedVideos(target, archivePath, named);
+    if (lacking !== null && (lacking.length === 0 || !videos)) {
       return { type: target.kind, id: target.id, change: 'unchanged' };
     }
+    if (lacking !== null) {
+      await this.addVideos(target.id, archivePath, lacking, workDir);
+      return { type: target.kind, id: target.id, change: 'updated' };
+    }
+    const kept = videos ? named : NO_VIDEOS;
     const contentDir = path.join(workDir, 'content');
     await mkdir(contentDir);
-    await extractArchive(archivePath, contentDir, limits);
+    await extractArchive(archivePath, contentDir, limits, kept);
     // Skipped files were never written, so they do not count as top-level files here.
     const rootDir = await unwrapSingleFolder(contentDir);
 
@@ -264,27 +304,69 @@ export class Importer {
   }
 
   /**
-   * Whether the library already holds exactly what `archivePath` contains under the id of
-   * `target`, spelt the same: importing it again would change nothing, so it is left as it is
-   * instead of being extracted and swapped in (slow for a large skin). The stored set keeps
-   * the date it was added.
+   * Whether the library already holds what `archivePath` contains under the id of `target`,
+   * spelt the same: importing it again would change nothing, so it is left as it is instead of
+   * being extracted and swapped in (slow for a large skin). The stored set keeps the date it was
+   * added. The answer is null when it does not; otherwise the videos of `kept` the stored copy
+   * lacks (none when it has them all, or no video is kept).
    */
-  private async isStored(target: ImportTarget, archivePath: string): Promise<boolean> {
+  private async lackedVideos(
+    target: ImportTarget,
+    archivePath: string,
+    kept: KeptVideos,
+  ): Promise<MissingVideo[] | null> {
     const { limits, paths, songs, skins } = this.options;
     const library: LibraryDirName = target.kind === 'beatmapset' ? 'songs' : 'skins';
     const listed =
       target.kind === 'beatmapset'
         ? songs.get(target.id)?.id === target.id
         : skins.manifest(target.id) !== undefined;
-    if (!listed) return false;
+    if (!listed) return null;
     const variants = await nameVariants(paths[library], target.id);
-    if (variants.length !== 1 || variants[0] !== target.id) return false;
-    return archiveMatchesFolder(
+    if (variants.length !== 1 || variants[0] !== target.id) return null;
+    return compareArchiveToFolder(
       archivePath,
       path.join(paths[library], target.id),
       limits,
       target.kind === 'beatmapset' ? isOwnFile : undefined,
+      kept,
     );
+  }
+
+  /**
+   * Puts the videos `lacking` from the archive into the stored set `id`, and nothing else: each
+   * is written in the work folder first, so a failure leaves no half-written file in the set.
+   */
+  private async addVideos(
+    id: string,
+    archivePath: string,
+    lacking: readonly MissingVideo[],
+    workDir: string,
+  ): Promise<void> {
+    const { limits, paths, songs } = this.options;
+    const folder = path.join(paths.songs, id);
+    const staged = lacking.map(({ archivePath: from, folderPath }, index) => ({
+      from,
+      staged: path.join(workDir, 'videos', String(index)),
+      target: path.join(folder, ...folderPath.split('/')),
+    }));
+    await extractVideos(
+      archivePath,
+      new Map(staged.map(({ from, staged: file }) => [from, file])),
+      limits.maxExtractedBytes,
+    );
+    try {
+      for (const { staged: file, target } of staged) {
+        await mkdir(path.dirname(target), { recursive: true });
+        await moveWithRetry(file, target);
+      }
+    } finally {
+      // Some may be in place even when a later one failed: list what is there.
+      const stored = songs.get(id);
+      if (stored) {
+        songs.set(id, { ...stored.value, files: await buildFileIndex(folder, isOwnFile) });
+      }
+    }
   }
 
   /**

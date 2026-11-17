@@ -4,7 +4,8 @@ import path from 'node:path';
 import { Readable } from 'node:stream';
 import { crc32 } from 'node:zlib';
 import yauzl from 'yauzl';
-import { extractedSegments, readEntries } from './extract.ts';
+import { NO_VIDEOS, extractedSegments, readEntries } from './extract.ts';
+import type { KeptVideos } from './extract.ts';
 import type { ImportLimits } from '../model/limits.ts';
 
 /** How much of the archive one read fetches ahead, so the directory is read in few calls. */
@@ -81,6 +82,7 @@ async function folderFiles(
 async function extractedEntries(
   handle: FileHandle,
   limits: ImportLimits,
+  kept: KeptVideos,
 ): Promise<Map<string, yauzl.Entry> | null> {
   const { size } = await handle.stat();
   const zip = await yauzl.fromRandomAccessReaderPromise(new WindowedReader(handle), size, {
@@ -93,7 +95,7 @@ async function extractedEntries(
   let doubtful = false;
   try {
     await readEntries(zip, async (entry) => {
-      const segments = extractedSegments(entry);
+      const segments = extractedSegments(entry, kept);
       if (segments === null || doubtful) return;
       const key = segments.join('/');
       // An entry spelt twice, or one whose data cannot be read back: let the import decide.
@@ -109,20 +111,42 @@ async function extractedEntries(
   return doubtful || !withinLimits ? null : entries;
 }
 
+/** An archive entry under the path it has once extracted, and whether it is a kept video. */
+interface ArchivedFile {
+  entry: yauzl.Entry;
+  /** The path of the entry in the archive. */
+  archivePath: string;
+  video: boolean;
+}
+
 /**
  * The entries under the paths they have once a single top-level folder that holds them all
  * is unwrapped (one level, as the import does).
  */
-function unwrapped(entries: Map<string, yauzl.Entry>): Map<string, yauzl.Entry> {
+function unwrapped(entries: Map<string, yauzl.Entry>, kept: KeptVideos): Map<string, ArchivedFile> {
   const names = [...entries.keys()];
   const first = names[0]?.split('/')[0];
-  if (first === undefined || !names.every((name) => name.startsWith(`${first}/`))) return entries;
-  return new Map([...entries].map(([name, entry]) => [name.slice(first.length + 1), entry]));
+  const wrapped = first !== undefined && names.every((name) => name.startsWith(`${first}/`));
+  return new Map(
+    [...entries].map(([name, entry]) => [
+      wrapped ? name.slice(first.length + 1) : name,
+      { entry, archivePath: name, video: kept.has(name) },
+    ]),
+  );
+}
+
+/** A kept video that the folder lacks: where it is in the archive and where it belongs in the folder. */
+export interface MissingVideo {
+  archivePath: string;
+  /** `/`-separated, relative to the folder. */
+  folderPath: string;
 }
 
 /**
  * Whether extracting the archive `zipPath` would give the files below `dir` (apart from those
- * `ignore` names), without extracting it: an archive imported again is recognised quickly.
+ * `ignore` names), without extracting it: an archive imported again is recognised quickly. The
+ * folder may lack some of the videos in `kept`; they are the answer (empty when it holds exactly
+ * what extraction gives). Null when it differs in any other way, or when there is any doubt.
  * Mirrors `extractArchive` followed by unwrapping a single top-level folder.
  *
  * Only the archive's directory is read. Every file must be there under the same name and
@@ -131,34 +155,38 @@ function unwrapped(entries: Map<string, yauzl.Entry>): Map<string, yauzl.Entry> 
  * happen by accident, and the import would only keep the stored copy of the user's own item.
  *
  * Any doubt (an unsafe name, an entry spelt twice, the limits exceeded, a read error) answers
- * false, so the caller falls back to the full import, which reports the problem.
+ * null, so the caller falls back to the full import, which reports the problem.
  */
-export async function archiveMatchesFolder(
+export async function compareArchiveToFolder(
   zipPath: string,
   dir: string,
   limits: ImportLimits,
   ignore: (relativePath: string) => boolean = () => false,
-): Promise<boolean> {
+  kept: KeptVideos = NO_VIDEOS,
+): Promise<MissingVideo[] | null> {
   let handle: FileHandle | undefined;
   try {
     handle = await open(zipPath, 'r');
-    const entries = await extractedEntries(handle, limits);
-    if (entries === null) return false;
-    const archived = unwrapped(entries);
+    const entries = await extractedEntries(handle, limits, kept);
+    if (entries === null) return null;
+    const archived = unwrapped(entries, kept);
     const stored = await folderFiles(dir, ignore);
-    if (archived.size !== stored.size) return false;
-    const files = [...archived].map(([name, entry]) => ({
-      file: path.join(dir, ...name.split('/')),
-      entry,
-      listed: stored.has(name),
-    }));
-    if (!files.every(({ listed }) => listed)) return false;
-    return await everyInParallel(files, async ({ file, entry }) => {
+    // Nothing may be in the folder that the archive does not hold.
+    if (![...stored].every((name) => archived.has(name))) return null;
+    const missing: MissingVideo[] = [];
+    const present: { file: string; entry: yauzl.Entry }[] = [];
+    for (const [name, { entry, archivePath, video }] of archived) {
+      if (stored.has(name)) present.push({ file: path.join(dir, ...name.split('/')), entry });
+      else if (video) missing.push({ archivePath, folderPath: name });
+      else return null;
+    }
+    const same = await everyInParallel(present, async ({ file, entry }) => {
       const data = await readFile(file);
       return data.length === entry.uncompressedSize && crc32(data) === entry.crc32;
     });
+    return same ? missing : null;
   } catch {
-    return false;
+    return null;
   } finally {
     await handle?.close();
   }

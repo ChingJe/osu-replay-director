@@ -16,7 +16,12 @@ const SKIPPED_EXTENSIONS: ReadonlySet<string> = new Set([
   '.json',
   // Storyboards
   '.osb',
-  // Videos
+]);
+
+/**
+ * Videos are left out too (they are large), except those a caller keeps: see {@link KeptVideos}.
+ */
+const VIDEO_EXTENSIONS: ReadonlySet<string> = new Set([
   '.mp4',
   '.m4v',
   '.avi',
@@ -30,6 +35,20 @@ const SKIPPED_EXTENSIONS: ReadonlySet<string> = new Set([
   '.ogv',
   '.3gp',
 ]);
+
+/** Whether a file with this name is a video, which extraction leaves out unless it is kept. */
+export function isVideoFileName(fileName: string): boolean {
+  return VIDEO_EXTENSIONS.has(path.extname(fileName).toLowerCase());
+}
+
+/**
+ * The videos extraction keeps: the archive paths (as {@link extractedSegments} spells them,
+ * joined with `/`) of the files that beatmaps of the archive name as their video.
+ */
+export type KeptVideos = ReadonlySet<string>;
+
+/** No video is kept. */
+export const NO_VIDEOS: KeptVideos = new Set();
 
 export interface ExtractResult {
   fileCount: number;
@@ -116,7 +135,7 @@ const utf8Strict = new TextDecoder('utf-8', { fatal: true });
  * anything that is not valid UTF-8 is read as Latin-1 so it still maps to a
  * deterministic, harmless name.
  */
-function decodeEntryName(raw: Buffer): string {
+export function decodeEntryName(raw: Buffer): string {
   try {
     return utf8Strict.decode(raw);
   } catch {
@@ -124,7 +143,7 @@ function decodeEntryName(raw: Buffer): string {
   }
 }
 
-function openZip(zipPath: string): Promise<yauzl.ZipFile> {
+export function openZip(zipPath: string): Promise<yauzl.ZipFile> {
   return new Promise((resolve, reject) => {
     yauzl.open(
       zipPath,
@@ -146,7 +165,10 @@ function openZip(zipPath: string): Promise<yauzl.ZipFile> {
   });
 }
 
-function openEntryStream(zip: yauzl.ZipFile, entry: yauzl.Entry): Promise<NodeJS.ReadableStream> {
+export function openEntryStream(
+  zip: yauzl.ZipFile,
+  entry: yauzl.Entry,
+): Promise<NodeJS.ReadableStream> {
   return new Promise((resolve, reject) => {
     zip.openReadStream(entry, (err, stream) => {
       if (err) reject(err);
@@ -157,17 +179,23 @@ function openEntryStream(zip: yauzl.ZipFile, entry: yauzl.Entry): Promise<NodeJS
 
 /**
  * The path segments an entry is extracted to, or null for an entry that is not
- * written (a directory entry, or a file with a skipped extension). Throws like
- * {@link safeEntrySegments} for an unsafe name.
+ * written (a directory entry, a file with a skipped extension, or a video that is not in
+ * `kept`). Throws like {@link safeEntrySegments} for an unsafe name.
  */
-export function extractedSegments(entry: yauzl.Entry): string[] | null {
+export function extractedSegments(
+  entry: yauzl.Entry,
+  kept: KeptVideos = NO_VIDEOS,
+): string[] | null {
   // With decodeStrings off, yauzl hands out the name as a Buffer.
   const entryName = decodeEntryName(entry.fileName as unknown as Buffer);
   const segments = safeEntrySegments(entryName);
   // Directory entries carry no data; directories are created on demand.
   if (/[/\\]$/.test(entryName) || segments.length === 0) return null;
   const fileName = segments[segments.length - 1]!;
-  return SKIPPED_EXTENSIONS.has(path.extname(fileName).toLowerCase()) ? null : segments;
+  const extension = path.extname(fileName).toLowerCase();
+  if (SKIPPED_EXTENSIONS.has(extension)) return null;
+  if (VIDEO_EXTENSIONS.has(extension) && !kept.has(segments.join('/'))) return null;
+  return segments;
 }
 
 /** Calls `visit` for every entry of `zip` in turn, waiting for each before reading the next. */
@@ -190,8 +218,8 @@ export function readEntries(
  * archive itself is only read.
  *
  * - Any entry with an absolute path or a `..` segment rejects the whole archive.
- * - Entries with a skipped extension are not written and do not count
- *   towards the limits.
+ * - Entries with a skipped extension (and the videos not in `kept`) are not written and do
+ *   not count towards the limits.
  * - Exceeding the file-count or total-size limit rejects the whole archive.
  *
  * On rejection the destination may contain partial output; the caller owns
@@ -201,6 +229,7 @@ export async function extractArchive(
   zipPath: string,
   destDir: string,
   limits: ImportLimits,
+  kept: KeptVideos = NO_VIDEOS,
 ): Promise<ExtractResult> {
   let zip: yauzl.ZipFile;
   try {
@@ -214,7 +243,7 @@ export async function extractArchive(
   let totalBytes = 0;
 
   const writeEntry = async (entry: yauzl.Entry): Promise<void> => {
-    const segments = extractedSegments(entry);
+    const segments = extractedSegments(entry, kept);
     if (segments === null) return;
 
     const target = path.join(root, ...segments);

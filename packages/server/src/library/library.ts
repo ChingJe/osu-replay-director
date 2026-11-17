@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { LOCAL_SOURCES, formatLibraryId, isLocalSource, parseLibraryId } from '@ord/core';
 import type {
   BeatmapSetInfo,
@@ -21,6 +22,7 @@ import { mergeBeatmapSets, mergeReplays } from '../installs/merge.ts';
 import type { LocalSources, SourceConfiguration } from '../installs/sources.ts';
 import { deleteImportedItems } from './delete-items.ts';
 import type { TrashItem } from '../fs/trash.ts';
+import type { ImportOptions } from '../import/importer.ts';
 import { importedItemPath, openImportedItems, rereadImportedItems } from './imported.ts';
 import { BuiltinSkinLibrary } from '../model/skins.ts';
 
@@ -71,7 +73,12 @@ export interface LibraryService {
    * Imports `.osz` / `.osk` archives and `.osr` replays; one result per path, in order, with the
    * library id of each imported item. Never rejects for a single bad file.
    */
-  importPaths(paths: readonly string[]): Promise<ImportResult[]>;
+  importPaths(paths: readonly string[], options?: ImportOptions): Promise<ImportResult[]>;
+  /**
+   * What `library.listImportVideos` answers for `paths`: for each path, in order, the name of the
+   * `.osz` set and the size of the videos its beatmaps name, or null when it holds none.
+   */
+  listImportVideos(paths: readonly string[]): Promise<({ name: string; bytes: number } | null)[]>;
   /**
    * Imports a replay downloaded from the osu! website for the score `apiScoreId` (listed with
    * `ReplayInfo.apiScoreId`), as importing it from a file named `fileName` would; the result's
@@ -282,7 +289,17 @@ export async function openLibrary(options: LibraryOptions): Promise<LibraryServi
       return kinds;
     },
     checkSources: async () => (local === null ? [] : local.check()),
-    importPaths: async (filePaths) => {
+    listImportVideos: async (filePaths) => {
+      const offers: ({ name: string; bytes: number } | null)[] = [];
+      for (const filePath of filePaths) {
+        const found = await imported.importer.beatmapVideos(filePath);
+        const bytes = found === null ? 0 : [...found.files.values()].reduce((a, b) => a + b, 0);
+        const name = found?.name ?? path.basename(filePath.replaceAll('\\', '/'), '.osz');
+        offers.push(found === null || found.files.size === 0 ? null : { name, bytes });
+      }
+      return offers;
+    },
+    importPaths: async (filePaths, importOptions) => {
       const results: ImportResult[] = [];
       for (const filePath of filePaths) {
         try {
@@ -290,7 +307,7 @@ export async function openLibrary(options: LibraryOptions): Promise<LibraryServi
             type,
             id,
             change: result,
-          } = await change(() => imported.importer.importFile(filePath));
+          } = await change(() => imported.importer.importFile(filePath, importOptions));
           options.onChange?.();
           results.push({ path: filePath, ok: true, type, id: importedId(id), change: result });
         } catch (error) {
