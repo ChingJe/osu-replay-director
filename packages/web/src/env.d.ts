@@ -49,6 +49,14 @@ interface OrdPlaybackSnapshot {
       readonly labels: string[];
       readonly down: boolean[];
       readonly counts: number[];
+      /** Which keys were ever pressed: a pressed key shows its count, even 0, not its name. */
+      readonly pressed: boolean[];
+      /** The second pair of keys, with the same three lists. */
+      readonly other: {
+        readonly down: boolean[];
+        readonly counts: number[];
+        readonly pressed: boolean[];
+      };
     };
   };
   /** What each element of the layout, and the playfield, is drawn as (its box before the turn, reference pixels). */
