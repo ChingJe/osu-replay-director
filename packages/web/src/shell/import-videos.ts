@@ -30,7 +30,8 @@ export async function chooseImportVideos(
   io: ImportVideosIo,
 ): Promise<boolean | null> {
   if (!settings.askBeatmapVideos) return settings.importBeatmapVideos;
-  const offers = await io.list(tokens);
+  // A listing that fails is no reason to stop: `library.import` reports what is wrong itself.
+  const offers = await io.list(tokens).catch((): ImportVideoOffer[] => []);
   if (offers.length === 0) return settings.importBeatmapVideos;
   const answer = await io.ask(offers, settings.importBeatmapVideos);
   if (answer === null) return null;

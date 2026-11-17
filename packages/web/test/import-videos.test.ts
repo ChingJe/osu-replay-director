@@ -60,6 +60,14 @@ describe('the question of an import with videos', () => {
     expect(fake.save).toHaveBeenCalledWith({ importBeatmapVideos: true, askBeatmapVideos: false });
   });
 
+  it('follows the setting when the listing fails', async () => {
+    const fake = io([OFFER], null);
+    fake.list.mockRejectedValue(new Error('no'));
+    const settings = { importBeatmapVideos: true, askBeatmapVideos: true };
+    expect(await chooseImportVideos(settings, ['a'], fake)).toBe(true);
+    expect(fake.ask).not.toHaveBeenCalled();
+  });
+
   it('cancels the import when the question is dismissed', async () => {
     const fake = io([OFFER], null);
     const settings = { importBeatmapVideos: false, askBeatmapVideos: true };

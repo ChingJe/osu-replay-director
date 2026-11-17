@@ -41,6 +41,8 @@ export class LibraryScreen {
   /** The state of the local osu! folders, once the sources bar knows it. */
   statuses: readonly LocalSourceStatus[] | null = null;
   disposed = false;
+  /** The question of the import asked last; the next one waits for it. */
+  #asking: Promise<unknown> = Promise.resolve();
   readonly lifetime = new AbortController();
   readonly data: LibraryData;
   readonly preview: PreviewPlayer;
@@ -186,13 +188,21 @@ export class LibraryScreen {
     );
   }
 
-  /** Whether an import of `tokens` keeps the videos; null when the user cancels it. */
+  /**
+   * Whether an import of `tokens` keeps the videos; null when the user cancels it. Imports are
+   * asked one after another: a drop while the question is open waits for the answer, which may
+   * settle it ("Don't ask again").
+   */
   #chooseVideos(tokens: readonly string[]): Promise<boolean | null> {
-    return chooseImportVideos(this.prefs.library, tokens, {
-      list: (listed) => call('library.listImportVideos', { tokens: [...listed] }),
-      ask: askImportVideos,
-      save: (settings) => this.update({ library: { ...this.prefs.library, ...settings } }),
-    });
+    const ask = (): Promise<boolean | null> =>
+      chooseImportVideos(this.prefs.library, tokens, {
+        list: (listed) => call('library.listImportVideos', { tokens: [...listed] }),
+        ask: askImportVideos,
+        save: (settings) => this.update({ library: { ...this.prefs.library, ...settings } }),
+      });
+    const answer = this.#asking.then(ask, ask);
+    this.#asking = answer.catch(() => undefined);
+    return answer;
   }
 
   savePrefs(): void {
