@@ -9,10 +9,14 @@ import { Container, Graphics, NineSliceSprite, Sprite, Text } from 'pixi.js';
 import type { Texture } from 'pixi.js';
 import { colourNumber, textCorner } from '@ord/core';
 import type {
+  Colour,
   EllipseFrame,
   FrameNode,
+  FrameShadow,
+  FrameStroke,
   ImageFrame,
   ImageRef,
+  Paint,
   PolygonFrame,
   RectFrame,
   TextFrame,
@@ -103,18 +107,64 @@ class GroupView extends NodeView {
   }
 }
 
-/** What a shape looks like: all that is needed to draw it again, and nothing of where it is. */
-function shapeKey(node: RectFrame | EllipseFrame | PolygonFrame): string {
-  const common = [node.width, node.height, node.fill, node.stroke];
-  if (node.type === 'rect') return JSON.stringify([...common, node.radius, node.shadow]);
-  if (node.type === 'polygon') return JSON.stringify([...common, node.points, node.closed]);
-  return JSON.stringify(common);
+type ShapeNode = RectFrame | EllipseFrame | PolygonFrame;
+
+function samePaint(a: Paint | null, b: Paint | null): boolean {
+  if (a === b) return true;
+  if (a === null || b === null) return false;
+  if (a.kind === 'colour' && b.kind === 'colour') return sameColour(a, b);
+  return a.kind === 'gradient' && b.kind === 'gradient' && JSON.stringify(a) === JSON.stringify(b);
+}
+
+function sameColour(a: Colour, b: Colour): boolean {
+  return a.r === b.r && a.g === b.g && a.b === b.b && a.a === b.a;
+}
+
+function sameStroke(a: FrameStroke | null, b: FrameStroke | null): boolean {
+  if (a === b) return true;
+  return a !== null && b !== null && a.width === b.width && sameColour(a.colour, b.colour);
+}
+
+function sameShadow(a: FrameShadow | null, b: FrameShadow | null): boolean {
+  if (a === b) return true;
+  return (
+    a !== null &&
+    b !== null &&
+    a.x === b.x &&
+    a.y === b.y &&
+    a.blur === b.blur &&
+    sameColour(a.colour, b.colour)
+  );
+}
+
+function sameNumbers(a: readonly number[], b: readonly number[]): boolean {
+  return a.length === b.length && a.every((value, index) => value === b[index]);
+}
+
+/** Whether two nodes look the same as shapes: all that is needed to draw one again, and nothing of where it is. */
+function sameShape(a: ShapeNode, b: ShapeNode): boolean {
+  if (
+    a.type !== b.type ||
+    a.width !== b.width ||
+    a.height !== b.height ||
+    !samePaint(a.fill, b.fill) ||
+    !sameStroke(a.stroke, b.stroke)
+  ) {
+    return false;
+  }
+  if (a.type === 'rect' && b.type === 'rect') {
+    return sameNumbers(a.radius, b.radius) && sameShadow(a.shadow, b.shadow);
+  }
+  if (a.type === 'polygon' && b.type === 'polygon') {
+    return a.closed === b.closed && sameNumbers(a.points, b.points);
+  }
+  return true;
 }
 
 class ShapeView extends NodeView {
   private readonly graphics = new Graphics();
   private readonly kind: 'rect' | 'ellipse' | 'polygon';
-  private key = '';
+  private last: ShapeNode | null = null;
   private made: Made = null;
 
   constructor(kind: 'rect' | 'ellipse' | 'polygon') {
@@ -130,9 +180,8 @@ class ShapeView extends NodeView {
   update(node: FrameNode): void {
     if (node.type !== 'rect' && node.type !== 'ellipse' && node.type !== 'polygon') return;
     this.place(node);
-    const key = shapeKey(node);
-    if (key === this.key) return;
-    this.key = key;
+    if (this.last !== null && sameShape(this.last, node)) return;
+    this.last = node;
     this.made?.destroy();
     this.made =
       node.type === 'rect'

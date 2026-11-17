@@ -200,10 +200,10 @@ class FrameBuilder {
     });
     const read = (name: string): Raw =>
       overrides?.has(name) ? overrides.get(name) : written(name);
-    const names = new Set([...node.props.keys(), ...(overrides?.keys() ?? [])]);
-    for (const name of names) if (hasNull(read(name))) return null;
-    const visible = read('visible');
-    if (visible === false) return null;
+    // A property with no value leaves the node out; so does `visible: false`.
+    for (const name of node.props.keys()) if (hasNull(read(name))) return null;
+    if (overrides !== null) for (const value of overrides.values()) if (hasNull(value)) return null;
+    if (read('visible') === false) return null;
 
     const x = number(resolveShare(read('x'), parent.width), 0);
     const y = number(resolveShare(read('y'), parent.height), 0);
@@ -233,9 +233,10 @@ class FrameBuilder {
 
     const size = number(read('size'), parent.inherited.size);
     const spacing = read('letterSpacing');
+    const font = read('font');
     const inherited: Inherited = {
       colour: colourOf(read('colour')) ?? parent.inherited.colour,
-      font: typeof read('font') === 'string' ? (read('font') as string) : parent.inherited.font,
+      font: typeof font === 'string' ? font : parent.inherited.font,
       size,
       weight: number(read('weight'), parent.inherited.weight),
       letterSpacing:

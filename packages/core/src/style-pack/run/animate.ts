@@ -71,7 +71,9 @@ export function interpolate(a: Raw, b: Raw, t: number): Raw {
     !Array.isArray(a) &&
     !isColour(a)
   ) {
-    const result: Record<string, Raw> = {};
+    // Fields only one side has (a keyframe that writes the border's colour but not its width)
+    // keep the value of the side that has them.
+    const result: Record<string, Raw> = { ...(a as Record<string, Raw>) };
     for (const key of Object.keys(b)) {
       const from = (a as Record<string, Raw>)[key];
       result[key] =
