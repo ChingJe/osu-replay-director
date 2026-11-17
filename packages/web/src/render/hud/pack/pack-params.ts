@@ -5,13 +5,7 @@
  */
 
 import { colourOfHex } from '@ord/core';
-import type {
-  ComponentTheme,
-  Colour,
-  OptionValues,
-  StylePackManifest,
-  Value,
-} from '@ord/core';
+import type { ComponentTheme, Colour, OptionValues, StylePackManifest, Value } from '@ord/core';
 
 function themeColour(hex: string, alpha = 1): Colour {
   const colour = colourOfHex(hex)!;

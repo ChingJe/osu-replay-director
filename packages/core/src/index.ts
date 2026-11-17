@@ -99,7 +99,6 @@ export { parseExportJob } from './export/parse-job.ts';
 export { findOfflineMedia, offlineWarning } from './export/offline-media.ts';
 export type { OfflineMedia } from './export/offline-media.ts';
 export { jobElements } from './export/job-elements.ts';
-export { jobStyles } from './export/job-packs.ts';
 export { isIpcChannel, isIpcEventName, isPlainObject } from './api.ts';
 export {
   DEFAULT_SKIN_ID,
@@ -233,7 +232,6 @@ export type {
   FrameNode,
   FrameShadow,
   FrameStroke,
-  GroupFrame,
   ImageFrame,
   Paint,
   PolygonFrame,
