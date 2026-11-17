@@ -134,9 +134,9 @@ export interface LayoutPreset {
    */
   assets: LayoutPresetAsset[];
   /**
-   * The style packs the parts use, each once: every style of the layout's elements and the
-   * scenes outside the application's own `builtin` namespace is one of these, and each of these
-   * is used by one.
+   * The style packs the parts use, each once: each of these is used by a style of the layout's
+   * elements or of the scenes. A style outside the application's own `builtin` namespace whose
+   * pack is not listed was not installed where the layout preset was made.
    */
   stylePacks: LayoutPresetStylePack[];
 }

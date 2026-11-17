@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { layoutPresetArchive } from '../../../test-support/layout-preset-archives.ts';
@@ -69,16 +69,16 @@ async function exported(from: Awaited<ReturnType<typeof user>>, version: string)
 }
 
 describe('a layout preset that uses a style pack', () => {
-  it('is saved only while the pack is installed, and exports the pack file as it is', async () => {
+  it('is saved without a pack that is not installed, and exports the pack file as it is', async () => {
     const author = await user('author');
     const preset = layoutPresetWithPack({
       id: 'example:combo.pop',
       version: '1.0.0',
       sha256: sha(Buffer.from('x')),
     });
-    await expect(author.layoutPresets.save(null, preset)).rejects.toMatchObject({
-      code: 'NOT_FOUND',
-    });
+    // A pack that is not installed is left out of the list (its element falls back to the default).
+    const saved = await author.layoutPresets.save(null, preset);
+    expect(saved.layoutPreset.stylePacks).toEqual([]);
     const { file, pack } = await exported(author, '1.0.0');
     const preview = await author.layoutPresets.previewImport(file);
     expect(preview.layoutPreset.stylePacks).toEqual([
@@ -102,22 +102,17 @@ describe('a layout preset that uses a style pack', () => {
     );
   });
 
-  it('is refused to export when the pack was lost', async () => {
+  it('is exported without a pack that was lost since', async () => {
     const author = await user('author');
     await exported(author, '1.0.0');
     const stored = (await author.layoutPresets.list())[0]!;
-    await readdir(path.join(root, 'author'));
-    const { rm } = await import('node:fs/promises');
     const [archive] = (await readdir(path.join(root, 'author', 'styles'))).filter((name) =>
       name.endsWith('.ordstyle'),
     );
     await rm(path.join(root, 'author', 'styles', archive!));
-    await expect(
-      author.layoutPresets.exportFile(stored.id, ['layout'], '', path.join(root, 'out.ordlayout')),
-    ).rejects.toMatchObject({
-      code: 'NOT_FOUND',
-      message: expect.stringContaining('no longer installed'),
-    });
+    const out = path.join(root, 'out.ordlayout');
+    await author.layoutPresets.exportFile(stored.id, ['layout'], '', out);
+    expect((await author.layoutPresets.previewImport(out)).layoutPreset.stylePacks).toEqual([]);
   });
 });
 
@@ -299,5 +294,25 @@ describe('importing a layout preset with a style pack', () => {
     const read = await reader.layoutPresets.forCommandLine(file);
     expect(read.stylePacks[0]!.sha256).toBe(installed.sha256);
     expect(await reader.stylePacks.list()).toHaveLength(1);
+  });
+
+  it('puts the packs back when the import cannot be finished', async () => {
+    const author = await user('author');
+    const { file } = await exported(author, '2.0.0');
+    const reader = await user('reader');
+    const mine = await install(
+      reader.stylePacks,
+      stylePackZip(exampleManifest('combo-pop', '1.1.0')),
+      'mine.ordstyle',
+    );
+    const preview = await reader.layoutPresets.previewImport(file);
+    // The layout presets folder cannot be made: saving fails after the pack was installed.
+    await writeFile(path.join(root, 'reader', 'library', 'layout-presets'), 'in the way');
+    await expect(
+      reader.layoutPresets.import(file, preview.sha256, ['layout'], 'Used', {
+        'example:combo.pop': 'preset',
+      }),
+    ).rejects.toBeTruthy();
+    expect((await reader.stylePacks.list()).map((pack) => pack.sha256)).toEqual([mine.sha256]);
   });
 });

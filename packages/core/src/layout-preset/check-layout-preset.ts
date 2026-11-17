@@ -221,7 +221,11 @@ function checkAssetUse(
 
 const SEMVER = /^\d+\.\d+\.\d+$/;
 
-/** The shape of the list of style packs, and that it agrees with the styles the parts use. */
+/**
+ * The shape of the list of style packs, and that every pack listed is used by the parts. A style
+ * outside the application's own namespace that is not listed is allowed (its pack is not
+ * installed where the layout preset was made: its elements fall back to their type's default).
+ */
 function checkStylePacks(value: unknown, path: string, parts: LayoutPresetParts): void {
   const packs = list(value, path, LAYOUT_PRESET_LIMITS.stylePacks);
   const listed = new Set<string>();
@@ -240,10 +244,6 @@ function checkStylePacks(value: unknown, path: string, parts: LayoutPresetParts)
     hashes.add(sha256);
     if (!used.has(id)) fail(at, 'a style pack the parts use');
   });
-  for (const id of used) {
-    if (!listed.has(id))
-      fail(path, `a list with every style pack the parts use (${id} is missing)`);
-  }
 }
 
 /**

@@ -37,7 +37,7 @@ describe('the style packs of a layout preset', () => {
     expect(packStyleIds(sampleLayoutPreset().parts).size).toBe(0);
   });
 
-  it('refuses a pack the parts do not use, and a style pack that is not listed', () => {
+  it('refuses a pack the parts do not use, and allows a style whose pack is not listed', () => {
     expect(
       checkLayoutPreset(
         edited((p) =>
@@ -45,9 +45,8 @@ describe('the style packs of a layout preset', () => {
         ),
       ),
     ).toBe('stylePacks[1] must be a style pack the parts use');
-    expect(checkLayoutPreset(edited((p) => (p.stylePacks = [])))).toBe(
-      'stylePacks must be a list with every style pack the parts use (example:combo.pop is missing)',
-    );
+    // A style whose pack is not listed was not installed where the preset was made: allowed.
+    expect(checkLayoutPreset(edited((p) => (p.stylePacks = [])))).toBeNull();
   });
 
   it('refuses a bad entry: id, version, hash, twice, the builtin namespace', () => {

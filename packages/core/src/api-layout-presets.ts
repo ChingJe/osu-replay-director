@@ -64,8 +64,8 @@ export interface LayoutPresetImportPreview {
   /** Whether ffmpeg is set up (the layout preset's export settings may ask for it). */
   ffmpegReady: boolean;
   /**
-   * The application's own styles the layout preset names that this version does not have (by
-   * id, each once): their elements and scenes show in their type's default style.
+   * The styles the layout preset names that this version does not have and no pack in the file
+   * provides (by id, each once): their elements and scenes show in their type's default style.
    */
   unknownStyles: string[];
   /**

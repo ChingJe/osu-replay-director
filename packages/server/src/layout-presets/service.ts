@@ -60,8 +60,8 @@ export interface LayoutPresetServiceOptions {
 }
 
 /**
- * The application's own styles (the `builtin` namespace) `layoutPreset` names that
- * `BUILTIN_STYLES` does not have, each once; styles of style packs are carried by the file.
+ * The styles `layoutPreset` names that `BUILTIN_STYLES` does not have and no pack it carries
+ * provides, each once.
  */
 function unknownStyles(layoutPreset: Readonly<LayoutPreset>): string[] {
   const ids = new Set<string>();
@@ -173,20 +173,32 @@ export class LayoutPresetService {
           );
         }
       }
-      for (const pack of layoutPreset.stylePacks) {
-        // Exporting the layout preset later needs the pack's file.
-        const there = await stat(this.#options.stylePacks.archiveFile(pack.sha256)).then(
-          () => true,
-          () => false,
-        );
-        if (!there) {
-          throw new OrdError('NOT_FOUND', `The style pack ${shownName(pack.id)} is not installed.`);
-        }
-      }
-      return this.#store.save(id, layoutPreset);
+      return this.#store.save(id, await this.#withInstalledPacks(layoutPreset));
     });
     this.#options.onChange();
     return saved;
+  }
+
+  /**
+   * `layoutPreset` without the style packs that are no longer installed (exporting it needs each
+   * pack's file): their elements already fall back to their type's default style.
+   */
+  async #withInstalledPacks(layoutPreset: LayoutPreset): Promise<LayoutPreset> {
+    const stylePacks: LayoutPresetStylePack[] = [];
+    for (const pack of layoutPreset.stylePacks) {
+      const there = await stat(this.#options.stylePacks.archiveFile(pack.sha256)).then(
+        () => true,
+        () => false,
+      );
+      if (there) stylePacks.push(pack);
+      else
+        this.#options.warn(
+          `The style pack ${shownName(pack.id)} is no longer installed; it is left out.`,
+        );
+    }
+    return stylePacks.length === layoutPreset.stylePacks.length
+      ? layoutPreset
+      : { ...layoutPreset, stylePacks };
   }
 
   async rename(id: string, name: string): Promise<StoredLayoutPreset> {
@@ -228,7 +240,7 @@ export class LayoutPresetService {
     file: string,
   ): Promise<void> {
     const { layoutPreset } = await this.#store.get(id);
-    const chosen = layoutPresetWithParts(layoutPreset, parts);
+    const chosen = await this.#withInstalledPacks(layoutPresetWithParts(layoutPreset, parts));
     chosen.manifest.author = author.trim().slice(0, LAYOUT_PRESET_LIMITS.author);
     // Only a file that can be imported again is written.
     const problem = checkLayoutPreset(chosen);
@@ -340,7 +352,7 @@ export class LayoutPresetService {
     chosen: LayoutPreset,
     scratch: string,
     choices: Readonly<Record<string, StylePackChoice>>,
-  ): Promise<void> {
+  ): Promise<() => Promise<void>> {
     const statuses = await this.#packStatuses(chosen.stylePacks, scratch);
     for (const { status } of statuses) {
       if (status.state === 'conflict' && choices[status.id] === undefined) {
@@ -351,22 +363,39 @@ export class LayoutPresetService {
       }
     }
     const used: LayoutPresetStylePack[] = [];
-    for (const { pack, status, installed } of statuses) {
-      const choice = choices[status.id];
-      if (status.state === 'new' || (status.state === 'conflict' && choice === 'preset')) {
-        await this.#options.stylePacks.install(
-          packFile(scratch, pack),
-          pack.sha256,
-          status.state === 'conflict',
-        );
-        used.push(pack);
-      } else if (status.state === 'conflict' && installed !== null) {
-        used.push({ id: pack.id, version: installed.version, sha256: installed.sha256 });
-      } else {
-        used.push(pack);
+    // What each pack installed here replaced, to put it back if the import cannot finish.
+    const before: [string, string | null][] = [];
+    const undo = async (): Promise<void> => {
+      for (const [id, previous] of before.reverse()) {
+        await this.#options.stylePacks.revert(id, previous).catch((error: unknown) => {
+          this.#options.warn(`The style pack ${shownName(id)} could not be put back.`, error);
+        });
       }
+    };
+    try {
+      for (const { pack, status, installed } of statuses) {
+        const choice = choices[status.id];
+        if (status.state === 'new' || (status.state === 'conflict' && choice === 'preset')) {
+          const previous = await this.#options.stylePacks.installedHash(status.id);
+          await this.#options.stylePacks.install(
+            packFile(scratch, pack),
+            pack.sha256,
+            status.state === 'conflict',
+          );
+          before.push([status.id, previous]);
+          used.push(pack);
+        } else if (status.state === 'conflict' && installed !== null) {
+          used.push({ id: pack.id, version: installed.version, sha256: installed.sha256 });
+        } else {
+          used.push(pack);
+        }
+      }
+    } catch (error) {
+      await undo();
+      throw error;
     }
     chosen.stylePacks = used;
+    return undo;
   }
 
   /**
@@ -413,10 +442,16 @@ export class LayoutPresetService {
         (pack) => packFile(scratch, pack),
       );
       const chosen = layoutPresetWithParts(read, parts);
-      await this.#installPacks(chosen, scratch, stylePacks);
+      const undo = await this.#installPacks(chosen, scratch, stylePacks);
       if (newName === null) return { layoutPreset: chosen, stored: null };
       chosen.manifest.name = newName;
-      return { layoutPreset: chosen, stored: await this.#store.save(null, chosen) };
+      try {
+        return { layoutPreset: chosen, stored: await this.#store.save(null, chosen) };
+      } catch (error) {
+        // All or nothing: the packs this import installed go back to what they were.
+        await undo();
+        throw error;
+      }
     });
     if (result.stored !== null) this.#options.onChange();
     return result;
