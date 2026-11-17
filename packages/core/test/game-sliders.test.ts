@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { comboBreaksOf } from '../src/game/combo-breaks.ts';
 import type { Game } from '../src/game/game.ts';
 import type { GameEvent } from '../src/game/types.ts';
 import { sliderBallPositionAt } from '../src/objects/slider.ts';
@@ -466,6 +467,31 @@ describe('slider: when points are judged', () => {
     follow(game, 2004, 2996);
     expect(summary(follow(game, 3000, 3001))).toEqual([['tick', true, 3000]]);
     expect(summary(follow(game, 3004, 3005))).toEqual([['tail', true, 3004]]);
+  });
+});
+
+describe('slider: slider breaks under stable', () => {
+  it('a missed tick is a slider break, a missed tail (which keeps the combo) is none', () => {
+    const tick = makeGame(LONG, { mods: applied('NF') });
+    clickAndFollow(tick, 1400);
+    const tickEvents = follow(tick, 1400, 1504, []);
+    expect(comboBreaksOf(tickEvents)).toEqual([
+      { order: 2, time: 1500, combo: 1, objectIndex: 0, byMiss: false },
+    ]);
+    const tail = makeGame({ hitObjects: [...LONG.hitObjects, '300,300,3000,1,0'] });
+    clickAndFollow(tail, 2100);
+    const tailEvents = [...follow(tail, 2100, 2252, []), ...frame(tail, 2252, 0, 0)];
+    expect(comboBreaksOf(tailEvents)).toEqual([]);
+  });
+
+  it('a missed head is a combo break of the slider head, not of a missed object', () => {
+    const game = makeGame(
+      { hitObjects: ['300,300,500,1,0', ...LONG.hitObjects] },
+      { mods: applied('NF') },
+    );
+    click(game, 500, 300, 300);
+    const events = frame(game, 1121, 0, 0);
+    expect(comboBreaksOf(events).map((info) => info.byMiss)).toEqual([false]);
   });
 });
 
