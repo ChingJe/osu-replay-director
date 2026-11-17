@@ -27,9 +27,21 @@ interface OptionBase {
   key: string;
   /** What the inspector calls it, in English. */
   label: string;
+  /** The inspector's section title for it; none: the style's own section. */
+  group?: string;
+  /** A hint shown on the label. */
+  help?: string;
+  /**
+   * An expression of the style's options only (`var(--avatar)`, see the style pack format); the
+   * row is greyed out while it is false.
+   */
+  enabledIf?: string;
 }
 
-/** A font option's value: a role of the theme (follows it), or one shipped font. */
+/**
+ * A font option's value: a role of the theme (follows it), or one shipped font. A style pack's
+ * font option also accepts the ids of the pack's own fonts (see `packFonts`).
+ */
 export type FontValue = FontRole | FontId;
 
 /**
@@ -40,7 +52,10 @@ export type FontValue = FontRole | FontId;
  * - `enum`: one of `choices`.
  * - `boolean`: a switch.
  * - `text`: plain text of at most `maxLength` characters (no tokens).
- * - `font`: a {@link FontValue}.
+ * - `font`: a {@link FontValue}; `packFonts` lists the fonts of the style's own pack it may also
+ *   take.
+ * - `image`: one of the style pack's pictures (`choices`, by id), or, with `library`, a picture of
+ *   the library by its hash (empty: none chosen yet).
  * - `template`: text with tokens (see `formatTemplate`) for `purpose`.
  * - `asset`: a file of the library (a picture, a video) by the SHA-256 of its content, of one of
  *   the `types` (empty: none chosen yet). Layout presets pack the files their asset options
@@ -63,7 +78,8 @@ export type OptionSpec =
     })
   | (OptionBase & { kind: 'boolean'; default: boolean })
   | (OptionBase & { kind: 'text'; default: string; maxLength: number })
-  | (OptionBase & { kind: 'font'; default: FontValue })
+  | (OptionBase & { kind: 'font'; default: FontValue | string; packFonts?: readonly string[] })
+  | (OptionBase & { kind: 'image'; default: string; choices: readonly string[]; library: boolean })
   | (OptionBase & { kind: 'template'; default: string; maxLength: number; purpose: TextPurpose })
   | (OptionBase & { kind: 'asset'; default: ''; types: readonly AssetType[] });
 
@@ -104,7 +120,13 @@ export function acceptsValue(spec: OptionSpec, value: unknown): boolean {
       return (
         typeof value === 'string' &&
         ((FONT_ROLES as readonly string[]).includes(value) ||
-          (FONT_IDS as readonly string[]).includes(value))
+          (FONT_IDS as readonly string[]).includes(value) ||
+          (spec.packFonts?.includes(value) ?? false))
+      );
+    case 'image':
+      return (
+        typeof value === 'string' &&
+        (spec.choices.includes(value) || (spec.library && (value === '' || ASSET_KEY.test(value))))
       );
   }
 }
@@ -210,6 +232,9 @@ export function schemaProblem(schema: OptionSchema): string | null {
     }
     if (spec.kind === 'template' && !TEXT_PURPOSES.includes(spec.purpose)) {
       return `option ${spec.key} has no purpose`;
+    }
+    if (spec.kind === 'image' && spec.choices.length === 0 && !spec.library) {
+      return `option ${spec.key} offers no picture`;
     }
     if (spec.kind === 'asset' && spec.types.length === 0) {
       return `option ${spec.key} accepts no kind of file`;

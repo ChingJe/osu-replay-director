@@ -29,6 +29,19 @@ export const STYLE_ID = /^[a-z][a-z0-9-]{0,31}:[a-z][a-zA-Z0-9]{0,31}\.[a-z0-9][
 export const STYLE_NEEDS = ['skin', 'performance', 'online', 'keys', 'hits'] as const;
 export type StyleNeed = (typeof STYLE_NEEDS)[number];
 
+/** What an installed style pack tells about itself (the install summary and the pack's panel). */
+export interface StylePackInfo {
+  /** The SHA-256 of the `.ordstyle` file: the pack's content, and where it is stored. */
+  sha256: string;
+  version: string;
+  author: string;
+  license: string;
+  description: string | null;
+  notice: string | null;
+  /** The licence the pack declares for each font it carries. */
+  fonts: { family: string; license: string }[];
+}
+
 export interface StyleDefinition {
   id: string;
   type: StyledType;
@@ -36,6 +49,8 @@ export interface StyleDefinition {
   name: string;
   options: OptionSchema;
   needs: readonly StyleNeed[];
+  /** Set for the style of an installed style pack; the application's own styles have none. */
+  pack?: StylePackInfo;
 }
 
 /** The default style of each scene. */
@@ -87,6 +102,18 @@ export function createStyleRegistry(definitions: readonly StyleDefinition[]): St
     stylesOf: (type) => styles.filter((style) => style.type === type),
     defaultOf: (type) => byId.get(defaultStyleId(type)) ?? null,
   };
+}
+
+/**
+ * `base` and the styles of installed packs in one registry, the packs after the application's
+ * own styles. Throws like {@link createStyleRegistry}; a pack in the `builtin` namespace, or
+ * with the id of another style, is a programming error here (the installer refuses them).
+ */
+export function registryWithPacks(
+  base: StyleRegistry,
+  packs: readonly StyleDefinition[],
+): StyleRegistry {
+  return createStyleRegistry([...base.styles, ...packs]);
 }
 
 /**

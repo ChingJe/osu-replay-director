@@ -1,0 +1,559 @@
+/**
+ * Checks the frame of a style pack (`root`) and its animations: which properties each node type
+ * has, their values, the limits on nodes, depth and cost, `repeat` and the animations that
+ * start keyframes. Keyframes themselves are checked afterwards (see `validate-keyframes.ts`)
+ * because what the events that start them carry decides what `event.…` may read there.
+ */
+
+import { isPlainObject } from '../field-checks.ts';
+import { EASING_NAMES, EVENTS, LIST_FIELDS, VALUES, isSceneType } from './catalogue.ts';
+import type { ExprType } from './catalogue.ts';
+import type { ExprScope } from './check-expression.ts';
+import { STYLE_PACK_LIMITS } from './limits.ts';
+import type { PackContext } from './pack-context.ts';
+import {
+  checkAngle,
+  checkFont,
+  checkKeyword,
+  checkLetterSpacing,
+  checkOrigin,
+  checkRadius,
+  checkScale,
+  checkShadow,
+  checkStroke,
+  checkValue,
+} from './properties.ts';
+import type { PropKind } from './properties.ts';
+import { NODE_TYPES } from './types.ts';
+import type { NodeType } from './types.ts';
+
+/** The properties every node has. */
+const COMMON = [
+  'type',
+  'id',
+  'x',
+  'y',
+  'width',
+  'height',
+  'origin',
+  'rotate',
+  'scale',
+  'opacity',
+  'visible',
+  'blend',
+  'animations',
+  'colour',
+  'font',
+  'size',
+  'weight',
+  'letterSpacing',
+];
+
+const OWN: Readonly<Record<NodeType, readonly string[]>> = {
+  group: ['children', 'clip', 'radius', 'layout'],
+  rect: ['radius', 'fill', 'stroke', 'shadow'],
+  ellipse: ['fill', 'stroke'],
+  polygon: ['points', 'each', 'pointX', 'pointY', 'close', 'fill', 'stroke'],
+  image: ['src', 'fit', 'tint', 'radius', 'stroke'],
+  text: ['text', 'align', 'valign', 'uppercase', 'tabular', 'shadow', 'maxWidth'],
+  repeat: ['each', 'count', 'max', 'item'],
+};
+
+/** The properties whose value is one kind of literal or expression. */
+const SIMPLE: Readonly<Record<string, PropKind>> = {
+  x: 'geometry',
+  y: 'geometry',
+  width: 'geometry',
+  height: 'geometry',
+  opacity: 'number',
+  visible: 'boolean',
+  colour: 'colour',
+  size: 'number',
+  weight: 'number',
+  fill: 'fill',
+  tint: 'colour',
+  clip: 'boolean',
+  uppercase: 'boolean',
+  tabular: 'boolean',
+  maxWidth: 'number',
+  pointX: 'number',
+  pointY: 'number',
+};
+
+const NODE_ID = /^[a-z][a-z0-9-]{0,31}$/;
+
+/** The running totals of one frame's budget. */
+interface Budget {
+  nodes: number;
+  ids: Set<string>;
+}
+
+/** What a node is checked in: the scope of its expressions and how deep it is. */
+interface Place {
+  scope: ExprScope;
+  depth: number;
+}
+
+/** Checks `root` and returns how many shapes a frame draws at most. */
+export function checkRoot(context: PackContext, root: unknown): number {
+  if (!Array.isArray(root) || root.length === 0) {
+    context.report('root', 'must be a list of at least one node');
+    return 0;
+  }
+  const budget: Budget = { nodes: 0, ids: new Set() };
+  const place: Place = { scope: context.scope(), depth: 1 };
+  let primitives = 0;
+  root.forEach((node, index) => {
+    primitives += checkNode(context, node, `root[${index}]`, place, budget);
+  });
+  if (budget.nodes > STYLE_PACK_LIMITS.nodes) {
+    context.report('root', `has ${budget.nodes} nodes, more than ${STYLE_PACK_LIMITS.nodes}`);
+  }
+  if (primitives > STYLE_PACK_LIMITS.primitives) {
+    context.report(
+      'root',
+      `could draw ${primitives} shapes in one frame, more than ${STYLE_PACK_LIMITS.primitives}`,
+    );
+  }
+  return primitives;
+}
+
+/** Checks one node and what is under it; returns the shapes it draws at most. */
+function checkNode(
+  context: PackContext,
+  node: unknown,
+  path: string,
+  place: Place,
+  budget: Budget,
+): number {
+  budget.nodes++;
+  if (budget.nodes > STYLE_PACK_LIMITS.nodes + 1) return 0;
+  if (place.depth > STYLE_PACK_LIMITS.depth) {
+    context.report(path, `is nested deeper than ${STYLE_PACK_LIMITS.depth} levels`);
+    return 0;
+  }
+  if (!isPlainObject(node)) {
+    context.report(path, 'must be an object');
+    return 0;
+  }
+  const type = node.type;
+  if (typeof type !== 'string' || !(NODE_TYPES as readonly string[]).includes(type)) {
+    context.report(`${path}.type`, `must be one of ${NODE_TYPES.join(', ')}`);
+    return 0;
+  }
+  const nodeType = type as NodeType;
+  const allowed = new Set([...COMMON, ...OWN[nodeType]]);
+  for (const key of Object.keys(node)) {
+    if (!allowed.has(key))
+      context.report(`${path}.${key}`, `is not a property of a ${nodeType} node`);
+  }
+  checkId(context, node.id, path, budget);
+  checkCommon(context, node, path, place.scope);
+  switch (nodeType) {
+    case 'group':
+      return checkGroup(context, node, path, place, budget);
+    case 'repeat':
+      return checkRepeat(context, node, path, place, budget);
+    case 'rect':
+    case 'ellipse':
+      checkShape(context, node, path, place.scope);
+      return 1;
+    case 'polygon':
+      checkPolygon(context, node, path, place.scope);
+      return 1;
+    case 'image':
+      checkImage(context, node, path, place.scope);
+      return 1;
+    case 'text':
+      checkText(context, node, path, place.scope);
+      return 1;
+  }
+}
+
+function checkId(context: PackContext, id: unknown, path: string, budget: Budget): void {
+  if (id === undefined) return;
+  if (typeof id !== 'string' || !NODE_ID.test(id)) {
+    context.report(
+      `${path}.id`,
+      'must be lower-case letters, digits and dashes, starting with a letter',
+    );
+    return;
+  }
+  if (budget.ids.has(id)) context.report(`${path}.id`, `"${id}" is used by another node`);
+  budget.ids.add(id);
+}
+
+/** The properties every node has. */
+function checkCommon(
+  context: PackContext,
+  node: Record<string, unknown>,
+  path: string,
+  scope: ExprScope,
+): void {
+  for (const [key, value] of Object.entries(node)) {
+    const at = `${path}.${key}`;
+    switch (key) {
+      case 'origin':
+        checkOrigin(context, at, value, scope);
+        break;
+      case 'rotate':
+        checkAngle(context, at, value, scope);
+        break;
+      case 'scale':
+        checkScale(context, at, value, scope);
+        break;
+      case 'letterSpacing':
+        checkLetterSpacing(context, at, value, scope);
+        break;
+      case 'font':
+        checkFont(context, at, value, scope);
+        break;
+      case 'blend':
+        checkKeyword(context, at, key, value);
+        break;
+      case 'animations':
+        checkAnimations(context, value, at, scope);
+        break;
+      case 'weight':
+        checkValue(context, at, value, 'number', scope);
+        if (typeof value === 'number' && (value < 100 || value > 900)) {
+          context.report(at, `${value} is outside 100–900`);
+        }
+        break;
+      default: {
+        const kind = SIMPLE[key];
+        // Properties of one node type are checked with that type.
+        if (kind !== undefined && COMMON.includes(key)) checkValue(context, at, value, kind, scope);
+      }
+    }
+  }
+}
+
+function checkGroup(
+  context: PackContext,
+  node: Record<string, unknown>,
+  path: string,
+  place: Place,
+  budget: Budget,
+): number {
+  if (Object.hasOwn(node, 'clip'))
+    checkValue(context, `${path}.clip`, node.clip, 'boolean', place.scope);
+  if (Object.hasOwn(node, 'radius'))
+    checkRadius(context, `${path}.radius`, node.radius, place.scope);
+  if (Object.hasOwn(node, 'layout')) checkLayout(context, node.layout, `${path}.layout`);
+  const children = node.children;
+  if (!Array.isArray(children)) {
+    context.report(`${path}.children`, 'must be a list of nodes');
+    return 0;
+  }
+  let primitives = 0;
+  children.forEach((child, index) => {
+    primitives += checkNode(
+      context,
+      child,
+      `${path}.children[${index}]`,
+      { scope: place.scope, depth: place.depth + 1 },
+      budget,
+    );
+  });
+  return primitives;
+}
+
+function checkLayout(context: PackContext, layout: unknown, path: string): void {
+  if (!isPlainObject(layout)) {
+    context.report(path, 'must be { direction, gap }');
+    return;
+  }
+  for (const key of Object.keys(layout)) {
+    if (key !== 'direction' && key !== 'gap')
+      context.report(`${path}.${key}`, 'is not a layout property');
+  }
+  if (layout.direction !== 'row' && layout.direction !== 'column') {
+    context.report(`${path}.direction`, 'must be row or column');
+  }
+  if (
+    Object.hasOwn(layout, 'gap') &&
+    (typeof layout.gap !== 'number' || !Number.isFinite(layout.gap))
+  ) {
+    context.report(`${path}.gap`, 'must be a number');
+  }
+}
+
+function checkRepeat(
+  context: PackContext,
+  node: Record<string, unknown>,
+  path: string,
+  place: Place,
+  budget: Budget,
+): number {
+  const hasEach = Object.hasOwn(node, 'each');
+  const hasCount = Object.hasOwn(node, 'count');
+  if (hasEach === hasCount) context.report(path, 'needs exactly one of each and count');
+  const max = node.max;
+  if (
+    typeof max !== 'number' ||
+    !Number.isInteger(max) ||
+    max < 1 ||
+    max > STYLE_PACK_LIMITS.repeatMax
+  ) {
+    context.report(
+      `${path}.max`,
+      `must be a whole number from 1 to ${STYLE_PACK_LIMITS.repeatMax}`,
+    );
+  }
+  let item: Readonly<Record<string, ExprType>> | null = null;
+  if (hasEach) item = checkEach(context, node.each, `${path}.each`, place.scope);
+  if (hasCount) checkValue(context, `${path}.count`, node.count, 'number', place.scope);
+  if (!Object.hasOwn(node, 'item')) {
+    context.report(`${path}.item`, 'is required');
+    return 0;
+  }
+  const inner: Place = {
+    scope: { ...place.scope, repeat: { item } },
+    depth: place.depth + 1,
+  };
+  const each = checkNode(context, node.item, `${path}.item`, inner, budget);
+  return (typeof max === 'number' && Number.isInteger(max) ? max : 1) * each;
+}
+
+/** The list value `each` names and the fields of its items; null when it is not one. */
+function checkEach(
+  context: PackContext,
+  each: unknown,
+  path: string,
+  scope: ExprScope,
+): Readonly<Record<string, ExprType>> | null {
+  if (typeof each !== 'string') {
+    context.report(path, 'must be the name of a list value');
+    return null;
+  }
+  const info = VALUES[each];
+  if (info === undefined || info.type !== 'list') {
+    context.report(path, `"${each}" is not a list value (${Object.keys(LIST_FIELDS).join(', ')})`);
+    return null;
+  }
+  // Reading it as an expression applies the element-type rule and records the need.
+  context.expression(path, each, scope);
+  return LIST_FIELDS[each] ?? null;
+}
+
+function checkShape(
+  context: PackContext,
+  node: Record<string, unknown>,
+  path: string,
+  scope: ExprScope,
+): void {
+  if (Object.hasOwn(node, 'fill')) checkValue(context, `${path}.fill`, node.fill, 'fill', scope);
+  if (Object.hasOwn(node, 'radius')) checkRadius(context, `${path}.radius`, node.radius, scope);
+  if (Object.hasOwn(node, 'stroke')) checkStroke(context, `${path}.stroke`, node.stroke, scope);
+  if (Object.hasOwn(node, 'shadow')) checkShadow(context, `${path}.shadow`, node.shadow, scope);
+}
+
+function checkPolygon(
+  context: PackContext,
+  node: Record<string, unknown>,
+  path: string,
+  scope: ExprScope,
+): void {
+  checkShape(context, node, path, scope);
+  const hasPoints = Object.hasOwn(node, 'points');
+  const hasEach = Object.hasOwn(node, 'each');
+  if (hasPoints === hasEach) context.report(path, 'needs exactly one of points and each');
+  if (hasPoints) {
+    const points = node.points;
+    if (!Array.isArray(points) || points.length < 2 || points.length > 64) {
+      context.report(`${path}.points`, 'must be a list of 2 to 64 [x, y] points');
+    } else {
+      points.forEach((point: unknown, index) => {
+        if (!Array.isArray(point) || point.length !== 2) {
+          context.report(`${path}.points[${index}]`, 'must be [x, y]');
+          return;
+        }
+        point.forEach((entry: unknown, axis) =>
+          checkValue(context, `${path}.points[${index}][${axis}]`, entry, 'number', scope),
+        );
+      });
+    }
+  }
+  if (hasEach) {
+    const fields = checkEach(context, node.each, `${path}.each`, scope);
+    const inner: ExprScope = { ...scope, repeat: { item: fields } };
+    for (const axis of ['pointX', 'pointY'] as const) {
+      if (!Object.hasOwn(node, axis)) context.report(`${path}.${axis}`, 'is required with each');
+      else checkValue(context, `${path}.${axis}`, node[axis], 'number', inner);
+    }
+  } else {
+    for (const axis of ['pointX', 'pointY']) {
+      if (Object.hasOwn(node, axis)) context.report(`${path}.${axis}`, 'is only used with each');
+    }
+  }
+  if (Object.hasOwn(node, 'close')) checkKeyword(context, `${path}.close`, 'close', node.close);
+}
+
+/** The `src` of an image: one of the pack's images, an image parameter, or an image value. */
+function checkImage(
+  context: PackContext,
+  node: Record<string, unknown>,
+  path: string,
+  scope: ExprScope,
+): void {
+  if (Object.hasOwn(node, 'fit')) checkKeyword(context, `${path}.fit`, 'fit', node.fit);
+  if (Object.hasOwn(node, 'tint')) checkValue(context, `${path}.tint`, node.tint, 'colour', scope);
+  if (Object.hasOwn(node, 'radius')) checkRadius(context, `${path}.radius`, node.radius, scope);
+  if (Object.hasOwn(node, 'stroke')) checkStroke(context, `${path}.stroke`, node.stroke, scope);
+  checkSource(context, node.src, `${path}.src`, scope);
+}
+
+/** What looks like an address or a file path rather than a name. */
+const LOOKS_LIKE_ADDRESS = /(?:^[a-z][a-z0-9+.-]*:)|[/\\]|\.(?:png|jpe?g|webp|gif|svg|bmp)$/i;
+
+function checkSource(context: PackContext, src: unknown, path: string, scope: ExprScope): void {
+  if (typeof src !== 'string') {
+    context.report(path, 'must be an image of the pack, an image parameter or an image value');
+    return;
+  }
+  if (context.assetIds.has(src)) {
+    context.usedAssets.add(src);
+    return;
+  }
+  if (LOOKS_LIKE_ADDRESS.test(src)) {
+    context.report(path, 'only images inside the pack: no URLs or paths');
+    return;
+  }
+  const type = context.expression(path, src, scope);
+  if (type !== null && type !== 'image' && type !== 'null') {
+    context.report(
+      path,
+      `is ${type}, where an image is wanted (an image of the pack, an image parameter or an image value)`,
+    );
+  }
+}
+
+function checkText(
+  context: PackContext,
+  node: Record<string, unknown>,
+  path: string,
+  scope: ExprScope,
+): void {
+  if (typeof node.text !== 'string') context.report(`${path}.text`, 'must be a text template');
+  else context.template(`${path}.text`, node.text, scope);
+  for (const key of ['align', 'valign'] as const) {
+    if (Object.hasOwn(node, key)) checkKeyword(context, `${path}.${key}`, key, node[key]);
+  }
+  for (const key of ['uppercase', 'tabular'] as const) {
+    if (Object.hasOwn(node, key))
+      checkValue(context, `${path}.${key}`, node[key], 'boolean', scope);
+  }
+  if (Object.hasOwn(node, 'maxWidth'))
+    checkValue(context, `${path}.maxWidth`, node.maxWidth, 'number', scope);
+  if (Object.hasOwn(node, 'shadow')) checkShadow(context, `${path}.shadow`, node.shadow, scope);
+}
+
+/** Checks a node's `animations` and records which events start which keyframes. */
+function checkAnimations(
+  context: PackContext,
+  animations: unknown,
+  path: string,
+  scope: ExprScope,
+): void {
+  if (!Array.isArray(animations) || animations.length > STYLE_PACK_LIMITS.animationsPerNode) {
+    context.report(
+      path,
+      `must be a list of at most ${STYLE_PACK_LIMITS.animationsPerNode} animations`,
+    );
+    return;
+  }
+  animations.forEach((animation: unknown, index) => {
+    const at = `${path}[${index}]`;
+    if (!isPlainObject(animation)) {
+      context.report(at, 'must be an object');
+      return;
+    }
+    const known = ['keyframes', 'on', 'while', 'duration', 'delay', 'easing', 'iterations'];
+    for (const key of Object.keys(animation)) {
+      if (!known.includes(key)) context.report(`${at}.${key}`, 'is not an animation property');
+    }
+    const name = animation.keyframes;
+    if (typeof name !== 'string' || !context.keyframeNames.has(name)) {
+      context.report(`${at}.keyframes`, `"${String(name)}" is not a keyframe set of the pack`);
+    }
+    const trigger = typeof name === 'string' ? triggersOf(context, name) : null;
+    checkTrigger(context, animation, at, scope, trigger);
+    checkValue(context, `${at}.duration`, animation.duration, 'number', scope);
+    if (!Object.hasOwn(animation, 'duration')) context.report(`${at}.duration`, 'is required');
+    if (Object.hasOwn(animation, 'delay'))
+      checkValue(context, `${at}.delay`, animation.delay, 'number', scope);
+    if (Object.hasOwn(animation, 'easing')) checkEasing(context, animation.easing, `${at}.easing`);
+    const iterations = animation.iterations;
+    if (
+      iterations !== undefined &&
+      iterations !== 'infinite' &&
+      !(typeof iterations === 'number' && Number.isInteger(iterations) && iterations >= 1)
+    ) {
+      context.report(`${at}.iterations`, 'must be a whole number from 1, or "infinite"');
+    }
+  });
+}
+
+function triggersOf(
+  context: PackContext,
+  name: string,
+): { events: Set<string>; usedByWhile: boolean } {
+  let triggers = context.keyframeTriggers.get(name);
+  if (triggers === undefined) {
+    triggers = { events: new Set(), usedByWhile: false };
+    context.keyframeTriggers.set(name, triggers);
+  }
+  return triggers;
+}
+
+function checkTrigger(
+  context: PackContext,
+  animation: Record<string, unknown>,
+  at: string,
+  scope: ExprScope,
+  trigger: { events: Set<string>; usedByWhile: boolean } | null,
+): void {
+  const hasOn = Object.hasOwn(animation, 'on');
+  if (hasOn === Object.hasOwn(animation, 'while')) {
+    context.report(at, 'needs exactly one of on and while');
+    return;
+  }
+  if (hasOn) {
+    const event = animation.on;
+    const info = typeof event === 'string' ? EVENTS[event] : undefined;
+    if (typeof event !== 'string' || info === undefined) {
+      context.report(
+        `${at}.on`,
+        `"${String(event)}" is not an event (${Object.keys(EVENTS).join(', ')})`,
+      );
+      return;
+    }
+    if (info.scenes === true && !isSceneType(context.elementType)) {
+      context.report(`${at}.on`, `${event} only happens in scenes`);
+      return;
+    }
+    context.usage.events.add(event);
+    if (info.need !== undefined) context.usage.needs.add(info.need);
+    trigger?.events.add(event);
+    return;
+  }
+  if (trigger !== null) trigger.usedByWhile = true;
+  checkValue(context, `${at}.while`, animation.while, 'boolean', scope);
+}
+
+function checkEasing(context: PackContext, easing: unknown, path: string): void {
+  if (typeof easing !== 'string') {
+    context.report(path, 'must be an easing');
+    return;
+  }
+  if ((EASING_NAMES as readonly string[]).includes(easing)) return;
+  const type = context.expression(path, easing, { ...context.scope(), paramsOnly: true });
+  if (type === null) return;
+  if (type !== 'easing' || !/^(?:cubic-bezier|steps)\(/.test(easing)) {
+    context.report(
+      path,
+      `must be ${EASING_NAMES.join(', ')}, cubic-bezier(a, b, c, d) or steps(n)`,
+    );
+  }
+}

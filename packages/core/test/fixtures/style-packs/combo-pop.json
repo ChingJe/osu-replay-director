@@ -1,0 +1,45 @@
+{
+  "format": "osu-replay-director/style",
+  "formatVersion": 1,
+  "id": "example:combo.pop",
+  "type": "combo",
+  "name": "Pop counter",
+  "version": "1.0.0",
+  "author": "example",
+  "license": "CC0-1.0",
+  "description": "The combo with a small pop on every increase and a red shake when it breaks.",
+  "box": { "width": 260, "height": 100, "resize": "scale" },
+  "place": { "x": 24, "y": 960 },
+  "params": [
+    { "key": "size", "kind": "number", "label": "Text size", "default": 64, "min": 32, "max": 90, "step": 1, "unit": "px" },
+    { "key": "colour", "kind": "colour", "label": "Colour", "default": "text" },
+    { "key": "font", "kind": "font", "label": "Font", "default": "numbers" },
+    { "key": "pop", "kind": "number", "label": "Pop scale", "default": 1.2, "min": 1, "max": 1.6, "step": 0.05 },
+    { "key": "popMs", "kind": "number", "label": "Pop length", "default": 150, "min": 50, "max": 400, "step": 10, "unit": "ms" },
+    { "key": "breakColour", "kind": "colour", "label": "Break colour", "default": "#ff6b78" },
+    { "key": "label", "kind": "boolean", "label": "Label", "default": true }
+  ],
+  "keyframes": {
+    "pop": { "50%": { "scale": "var(--pop)" } },
+    "break": {
+      "0%": { "colour": "var(--breakColour)", "x": -8 },
+      "25%": { "x": 8 }, "50%": { "x": -4 }, "75%": { "x": 2 },
+      "100%": { "colour": "var(--colour)", "x": 0 }
+    }
+  },
+  "root": [
+    { "type": "text", "id": "label", "visible": "var(--label)", "text": "COMBO", "x": 0, "y": 6,
+      "font": "theme.body", "size": 14, "weight": 700, "letterSpacing": "0.14em", "colour": "theme.accent" },
+    { "type": "group", "id": "number", "x": 0, "y": 88, "origin": [0, 0],
+      "layout": { "direction": "row", "gap": 2 },
+      "font": "var(--font)", "weight": 700, "colour": "var(--colour)",
+      "animations": [
+        { "keyframes": "pop", "on": "combo.increase", "duration": "var(--popMs)", "easing": "out-quad" },
+        { "keyframes": "break", "on": "combo.break", "duration": "400ms", "easing": "out-cubic" }
+      ],
+      "children": [
+        { "type": "text", "text": "{combo}", "size": "var(--size)", "valign": "baseline", "tabular": true },
+        { "type": "text", "text": "x", "size": "var(--size) * 0.56", "valign": "baseline", "opacity": 0.9 }
+      ] }
+  ]
+}

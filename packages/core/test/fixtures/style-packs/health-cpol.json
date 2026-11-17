@@ -1,0 +1,60 @@
+{
+  "format": "osu-replay-director/style",
+  "formatVersion": 1,
+  "id": "builtin:health.cpol",
+  "type": "health",
+  "name": "Top bar with avatar",
+  "version": "1.0.0",
+  "author": "osu-replay-director",
+  "license": "MIT",
+  "description": "Two bars that drain towards the player's avatar at the top centre.",
+  "box": { "width": 1000, "height": 140, "resize": "scale" },
+  "place": { "x": 460, "y": 0 },
+  "params": [
+    { "key": "fill", "kind": "colour", "label": "Bar colour", "default": "accent", "group": "Bar" },
+    { "key": "danger", "kind": "colour", "label": "Low colour", "default": "#ff6b78", "group": "Bar",
+      "help": "The bars take this colour below the threshold." },
+    { "key": "dangerAt", "kind": "number", "label": "Low below", "default": 25, "min": 0, "max": 50, "step": 1, "unit": "%", "group": "Bar" },
+    { "key": "thickness", "kind": "number", "label": "Thickness", "default": 10, "min": 4, "max": 24, "step": 1, "unit": "px", "group": "Bar" },
+    { "key": "radius", "kind": "number", "label": "Corner radius", "default": 3, "min": 0, "max": 12, "step": 1, "unit": "px", "group": "Bar" },
+    { "key": "track", "kind": "number", "label": "Track opacity", "default": 25, "min": 0, "max": 100, "step": 5, "unit": "%", "group": "Bar" },
+    { "key": "avatar", "kind": "boolean", "label": "Avatar", "default": true, "group": "Avatar",
+      "help": "Needs the osu! API; without it the bars close up." },
+    { "key": "shape", "kind": "enum", "label": "Shape", "default": "circle", "group": "Avatar", "enabledIf": "var(--avatar)",
+      "choices": [ { "value": "circle", "label": "Circle" }, { "value": "square", "label": "Square" } ] },
+    { "key": "avatarSize", "kind": "number", "label": "Size", "default": 72, "min": 40, "max": 100, "step": 2, "unit": "px", "group": "Avatar", "enabledIf": "var(--avatar)" },
+    { "key": "name", "kind": "boolean", "label": "Player name", "default": true, "group": "Avatar" }
+  ],
+  "vars": {
+    "shown": "transition(hp, 200ms, out-quint)",
+    "colour": "hp < var(--dangerAt) / 100 ? var(--danger) : var(--fill)",
+    "showAvatar": "var(--avatar) and player.avatar != null",
+    "gap": "var(--showAvatar) ? var(--avatarSize) / 2 + 12 : 4",
+    "half": "box.width / 2 - var(--gap)",
+    "barY": "var(--showAvatar) ? 10 + var(--avatarSize) / 2 - var(--thickness) / 2 : 14"
+  },
+  "keyframes": {
+    "flash": { "0%": { "fill": "#ffffff" }, "100%": { "fill": "var(--colour)" } },
+    "shake": { "20%": { "rotate": "-8deg" }, "50%": { "rotate": "6deg" }, "80%": { "rotate": "-3deg" } }
+  },
+  "root": [
+    { "type": "rect", "id": "track-left", "x": 0, "y": "var(--barY)", "width": "var(--half)", "height": "var(--thickness)",
+      "radius": "var(--radius)", "fill": "alpha(#ffffff, var(--track) / 100)" },
+    { "type": "rect", "id": "track-right", "x": "box.width - var(--half)", "y": "var(--barY)", "width": "var(--half)", "height": "var(--thickness)",
+      "radius": "var(--radius)", "fill": "alpha(#ffffff, var(--track) / 100)" },
+    { "type": "rect", "id": "fill-left", "x": "var(--half) * (1 - var(--shown))", "y": "var(--barY)",
+      "width": "var(--half) * var(--shown)", "height": "var(--thickness)", "radius": "var(--radius)", "fill": "var(--colour)",
+      "animations": [ { "keyframes": "flash", "on": "miss", "duration": "250ms", "easing": "out-cubic" } ] },
+    { "type": "rect", "id": "fill-right", "x": "box.width - var(--half)", "y": "var(--barY)",
+      "width": "var(--half) * var(--shown)", "height": "var(--thickness)", "radius": "var(--radius)", "fill": "var(--colour)",
+      "animations": [ { "keyframes": "flash", "on": "miss", "duration": "250ms", "easing": "out-cubic" } ] },
+    { "type": "image", "id": "avatar", "visible": "var(--showAvatar)", "src": "player.avatar", "fit": "cover",
+      "x": "box.width / 2 - var(--avatarSize) / 2", "y": 10, "width": "var(--avatarSize)", "height": "var(--avatarSize)",
+      "radius": "var(--shape) == 'circle' ? var(--avatarSize) / 2 : 6", "stroke": { "width": 3, "colour": "var(--colour)" },
+      "animations": [ { "keyframes": "shake", "on": "miss", "duration": "300ms", "easing": "ease-out" } ] },
+    { "type": "text", "id": "name", "visible": "var(--name)", "text": "{player.name}",
+      "x": "box.width / 2", "y": "var(--showAvatar) ? 18 + var(--avatarSize) : var(--barY) + var(--thickness) + 8",
+      "align": "center", "font": "theme.body", "size": 20, "weight": 600, "colour": "theme.text",
+      "shadow": { "y": 2, "blur": 6, "colour": "#000000b3" } }
+  ]
+}

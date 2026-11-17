@@ -1,0 +1,427 @@
+/**
+ * Validates a style pack: its `style.json` and the names of the files beside it. One pass
+ * finds every problem, each with its place (`root[2].text`, `params[0].default`), and the
+ * install lists them all (up to {@link STYLE_PACK_LIMITS.errorsShown}). A pack with any problem is
+ * not installed at all. When it is sound, the result holds what the application derives from
+ * it: what it needs, and the values and events it reads.
+ *
+ * The checks follow the format: the shape of every object (unknown keys are refused), the
+ * identity (`id` and `type` agree, the namespace `builtin` is the application's), parameters,
+ * variables (no loops), images and fonts (every one used, none missing), the frame and its
+ * animations, and the limits on size and cost. Reading the files themselves (decoding images,
+ * loading fonts) is the installer's.
+ */
+
+import { ELEMENT_TYPES } from '../styles/element-types.ts';
+import type { StyledType } from '../styles/element-types.ts';
+import { isPlainObject } from '../field-checks.ts';
+import { SCENE_KINDS } from '../scene-kinds.ts';
+import { STYLE_ID } from '../styles/registry.ts';
+import type { StyleNeed } from '../styles/registry.ts';
+import { FONT_IDS, FONT_ROLES } from '../theme/theme.ts';
+import { STYLE_PACK_LIMITS } from './limits.ts';
+import { PackContext } from './pack-context.ts';
+import type { StylePackError } from './pack-context.ts';
+import { orderedNeeds } from './pack-style.ts';
+import { STYLE_PACK_FORMAT, STYLE_PACK_FORMAT_VERSION } from './types.ts';
+import type { StylePackManifest } from './types.ts';
+import { checkKeyframes } from './validate-keyframes.ts';
+import { checkRoot } from './validate-nodes.ts';
+import { checkEnabledIf, checkParams, registerParams } from './validate-params.ts';
+
+/** The element types a pack can style: not the playfield and videos, which are drawn by the program. */
+export const PACK_TYPES: readonly StyledType[] = [
+  ...ELEMENT_TYPES.filter((type) => type !== 'playfield' && type !== 'video'),
+  ...SCENE_KINDS,
+];
+
+const TOP_KEYS = [
+  '$schema',
+  'format',
+  'formatVersion',
+  'id',
+  'type',
+  'name',
+  'version',
+  'author',
+  'license',
+  'description',
+  'notice',
+  'box',
+  'place',
+  'params',
+  'vars',
+  'assets',
+  'fonts',
+  'keyframes',
+  'root',
+];
+
+const SEMVER = /^\d+\.\d+\.\d+$/;
+const NAME_KEY = /^[a-z][a-z0-9-]{0,31}$/;
+const VAR_NAME = /^[a-z][a-zA-Z0-9]{0,31}$/;
+const IMAGE_FILE = /^images\/[a-z0-9-]+\.(png|webp|jpg)$/;
+const FONT_FILE = /^fonts\/[a-z0-9-]+\.(woff2|ttf|otf)$/;
+/** The files a pack may hold besides its images and fonts. */
+const OTHER_FILES = ['style.json', 'LICENSE.txt', 'preview.png'];
+
+/** A sound pack, and what the application derives from it. */
+export interface ValidatedStylePack {
+  manifest: StylePackManifest;
+  /** What the application must load to draw it, derived from the values and events it reads. */
+  needs: StyleNeed[];
+  /** Every value the pack reads, sorted. */
+  values: string[];
+  /** Every event it reacts to or measures, sorted. */
+  events: string[];
+}
+
+export type StylePackResult =
+  { ok: true; pack: ValidatedStylePack } | { ok: false; errors: StylePackError[]; omitted: number };
+
+export interface ValidateOptions {
+  /** Accept the `builtin` namespace (the application's own packs, in tests). */
+  allowBuiltin?: boolean;
+}
+
+function boundedText(
+  context: PackContext,
+  path: string,
+  value: unknown,
+  max: number,
+  required: boolean,
+): void {
+  if (value === undefined && !required) return;
+  if (typeof value !== 'string' || value.trim() === '' || value.length > max) {
+    context.report(path, `must be a text of 1 to ${max} characters`);
+  }
+}
+
+function checkIdentity(
+  context: PackContext,
+  json: Record<string, unknown>,
+  options: ValidateOptions,
+): void {
+  if (json.format !== STYLE_PACK_FORMAT) {
+    context.report('format', `must be "${STYLE_PACK_FORMAT}"`);
+  }
+  const version = json.formatVersion;
+  if (typeof version !== 'number' || !Number.isInteger(version) || version < 1) {
+    context.report('formatVersion', 'must be a whole number from 1');
+  } else if (version > STYLE_PACK_FORMAT_VERSION) {
+    context.report('formatVersion', 'This style pack needs a newer version of osu-replay-director');
+  }
+  const { id, type } = json;
+  if (typeof id !== 'string' || !STYLE_ID.test(id)) {
+    context.report('id', 'must look like namespace:type.name (for example mine:health.slim)');
+  } else {
+    if (id.startsWith('builtin:') && options.allowBuiltin !== true) {
+      context.report('id', 'the namespace "builtin" belongs to the application');
+    }
+    const idType = id.slice(id.indexOf(':') + 1, id.indexOf('.'));
+    if (typeof type === 'string' && idType !== type) {
+      context.report('type', `is "${type}", but the id says "${idType}"`);
+    }
+  }
+  if (typeof type !== 'string' || !(PACK_TYPES as readonly string[]).includes(type)) {
+    context.report(
+      'type',
+      type === 'video' || type === 'playfield'
+        ? `"${type}" elements cannot be styled by a pack`
+        : `must be one of ${PACK_TYPES.join(', ')}`,
+    );
+  }
+  boundedText(context, 'name', json.name, STYLE_PACK_LIMITS.nameChars, true);
+  if (typeof json.version !== 'string' || !SEMVER.test(json.version)) {
+    context.report('version', 'must be a version such as 1.0.0');
+  }
+  boundedText(context, 'author', json.author, STYLE_PACK_LIMITS.authorChars, true);
+  boundedText(context, 'license', json.license, STYLE_PACK_LIMITS.licenseChars, true);
+  boundedText(context, 'description', json.description, STYLE_PACK_LIMITS.descriptionChars, false);
+  boundedText(context, 'notice', json.notice, STYLE_PACK_LIMITS.noticeChars, false);
+  if (json.$schema !== undefined && typeof json.$schema !== 'string') {
+    context.report('$schema', 'must be a text');
+  }
+}
+
+function checkBox(context: PackContext, json: Record<string, unknown>): void {
+  const { box, place } = json;
+  if (!isPlainObject(box)) {
+    context.report('box', 'must be { width, height }');
+  } else {
+    for (const key of Object.keys(box)) {
+      if (!['width', 'height', 'resize', 'minWidth', 'minHeight'].includes(key)) {
+        context.report(`box.${key}`, 'is not a property of box');
+      }
+    }
+    const sides = [
+      ['width', STYLE_PACK_LIMITS.boxWidth],
+      ['height', STYLE_PACK_LIMITS.boxHeight],
+    ] as const;
+    for (const [key, max] of sides) {
+      const value = box[key];
+      if (typeof value !== 'number' || !(value > 0) || value > max) {
+        context.report(`box.${key}`, `must be a number above 0 and at most ${max}`);
+      }
+    }
+    if (box.resize !== undefined && box.resize !== 'scale' && box.resize !== 'fill') {
+      context.report('box.resize', 'must be scale or fill');
+    }
+    for (const key of ['minWidth', 'minHeight']) {
+      const value = box[key];
+      if (value === undefined) continue;
+      if (box.resize !== 'fill') context.report(`box.${key}`, 'is only for resize "fill"');
+      else if (typeof value !== 'number' || !(value >= 1))
+        context.report(`box.${key}`, 'must be a number from 1');
+    }
+  }
+  if (!isPlainObject(place) || Object.keys(place).some((key) => key !== 'x' && key !== 'y')) {
+    context.report('place', 'must be { x, y }');
+  } else {
+    for (const key of ['x', 'y']) {
+      if (typeof place[key] !== 'number' || !Number.isFinite(place[key])) {
+        context.report(`place.${key}`, 'must be a number');
+      }
+    }
+  }
+}
+
+function checkVars(context: PackContext, vars: unknown): void {
+  if (vars === undefined) return;
+  if (!isPlainObject(vars) || Object.keys(vars).length > STYLE_PACK_LIMITS.vars) {
+    context.report('vars', `must be an object of at most ${STYLE_PACK_LIMITS.vars} expressions`);
+    return;
+  }
+  for (const [name, source] of Object.entries(vars)) {
+    if (!VAR_NAME.test(name)) {
+      context.report(
+        `vars.${name}`,
+        'is not a name (letters and digits, starting with a lower-case letter)',
+      );
+    } else if (typeof source !== 'string') {
+      context.report(`vars.${name}`, 'must be an expression written as a text');
+    } else {
+      context.varSources.set(name, source);
+    }
+  }
+}
+
+/** Registers the images and fonts (ids only) and checks their entries. */
+function checkFiles(
+  context: PackContext,
+  json: Record<string, unknown>,
+  fileNames: readonly string[],
+): { images: Map<string, string>; fonts: Map<string, string> } {
+  const present = new Set(fileNames);
+  const images = new Map<string, string>();
+  const fonts = new Map<string, string>();
+  const { assets, fonts: fontEntries } = json;
+  if (assets !== undefined) {
+    if (!isPlainObject(assets) || Object.keys(assets).length > STYLE_PACK_LIMITS.images) {
+      context.report('assets', `must be an object of at most ${STYLE_PACK_LIMITS.images} images`);
+    } else {
+      for (const [id, entry] of Object.entries(assets)) {
+        checkAsset(context, id, entry, present, images);
+      }
+    }
+  }
+  if (fontEntries !== undefined) {
+    if (!isPlainObject(fontEntries) || Object.keys(fontEntries).length > STYLE_PACK_LIMITS.fonts) {
+      context.report('fonts', `must be an object of at most ${STYLE_PACK_LIMITS.fonts} fonts`);
+    } else {
+      for (const [id, entry] of Object.entries(fontEntries)) {
+        checkFont(context, id, entry, present, fonts);
+      }
+    }
+  }
+  return { images, fonts };
+}
+
+function checkAsset(
+  context: PackContext,
+  id: string,
+  entry: unknown,
+  present: ReadonlySet<string>,
+  images: Map<string, string>,
+): void {
+  const path = `assets.${id}`;
+  context.assetIds.add(id);
+  if (!NAME_KEY.test(id))
+    context.report(path, 'is not a name (lower-case letters, digits and dashes)');
+  if (!isPlainObject(entry) || typeof entry.file !== 'string') {
+    context.report(path, 'must be { file }');
+    return;
+  }
+  for (const key of Object.keys(entry)) {
+    if (key !== 'file' && key !== 'slice')
+      context.report(`${path}.${key}`, 'is not a property of an image');
+  }
+  if (!IMAGE_FILE.test(entry.file)) {
+    context.report(`${path}.file`, 'must be images/<name>.png, .webp or .jpg inside the pack');
+  } else if (!present.has(entry.file)) {
+    context.report(`${path}.file`, `${entry.file} is not in the pack`);
+  } else {
+    const other = images.get(entry.file);
+    if (other !== undefined) context.report(`${path}.file`, `is the same file as assets.${other}`);
+    images.set(entry.file, id);
+  }
+  const { slice } = entry;
+  if (
+    slice !== undefined &&
+    !(
+      Array.isArray(slice) &&
+      slice.length === 4 &&
+      slice.every((side) => typeof side === 'number' && Number.isFinite(side) && side >= 0)
+    )
+  ) {
+    context.report(`${path}.slice`, 'must be [top, right, bottom, left], pixels of the picture');
+  }
+}
+
+function checkFont(
+  context: PackContext,
+  id: string,
+  entry: unknown,
+  present: ReadonlySet<string>,
+  fonts: Map<string, string>,
+): void {
+  const path = `fonts.${id}`;
+  context.fontIds.add(id);
+  if (!NAME_KEY.test(id))
+    context.report(path, 'is not a name (lower-case letters, digits and dashes)');
+  if (
+    (FONT_IDS as readonly string[]).includes(id) ||
+    (FONT_ROLES as readonly string[]).includes(id)
+  ) {
+    context.report(path, `"${id}" is the name of a font the program has`);
+  }
+  if (!isPlainObject(entry) || typeof entry.file !== 'string') {
+    context.report(path, 'must be { file, family, license }');
+    return;
+  }
+  for (const key of Object.keys(entry)) {
+    if (!['file', 'family', 'weight', 'style', 'license'].includes(key)) {
+      context.report(`${path}.${key}`, 'is not a property of a font');
+    }
+  }
+  if (!FONT_FILE.test(entry.file)) {
+    context.report(`${path}.file`, 'must be fonts/<name>.woff2, .ttf or .otf inside the pack');
+  } else if (!present.has(entry.file)) {
+    context.report(`${path}.file`, `${entry.file} is not in the pack`);
+  } else {
+    const other = fonts.get(entry.file);
+    if (other !== undefined) context.report(`${path}.file`, `is the same file as fonts.${other}`);
+    fonts.set(entry.file, id);
+  }
+  boundedText(context, `${path}.family`, entry.family, 80, true);
+  boundedText(context, `${path}.license`, entry.license, STYLE_PACK_LIMITS.licenseChars, true);
+  const { weight } = entry;
+  if (
+    weight !== undefined &&
+    !(typeof weight === 'number' && Number.isInteger(weight) && weight >= 100 && weight <= 900)
+  ) {
+    context.report(`${path}.weight`, 'must be a whole number from 100 to 900');
+  }
+  if (entry.style !== undefined && entry.style !== 'normal' && entry.style !== 'italic') {
+    context.report(`${path}.style`, 'must be normal or italic');
+  }
+}
+
+function checkKeyframeNames(context: PackContext, keyframes: unknown): void {
+  if (keyframes === undefined) return;
+  if (!isPlainObject(keyframes) || Object.keys(keyframes).length > STYLE_PACK_LIMITS.keyframeSets) {
+    context.report(
+      'keyframes',
+      `must be an object of at most ${STYLE_PACK_LIMITS.keyframeSets} sets`,
+    );
+    return;
+  }
+  for (const [name, frames] of Object.entries(keyframes)) {
+    context.keyframeNames.add(name);
+    if (!NAME_KEY.test(name))
+      context.report(`keyframes.${name}`, 'is not a name (lower-case letters, digits and dashes)');
+    if (!isPlainObject(frames))
+      context.report(`keyframes.${name}`, 'must be an object of percentages');
+  }
+}
+
+/** What in the pack is unused: images and fonts nothing refers to, files no entry names. */
+function checkUnused(
+  context: PackContext,
+  files: { images: Map<string, string>; fonts: Map<string, string> },
+  fileNames: readonly string[],
+): void {
+  for (const id of context.assetIds) {
+    if (!context.usedAssets.has(id)) context.report(`assets.${id}`, 'is not used by the pack');
+  }
+  for (const id of context.fontIds) {
+    if (!context.usedFonts.has(id)) context.report(`fonts.${id}`, 'is not used by the pack');
+  }
+  for (const name of fileNames) {
+    if (OTHER_FILES.includes(name)) continue;
+    const known = name.startsWith('images/')
+      ? files.images
+      : name.startsWith('fonts/')
+        ? files.fonts
+        : null;
+    if (known === null) context.report(name, 'has no place in a style pack');
+    else if (!known.has(name)) context.report(name, 'is not listed in style.json');
+  }
+}
+
+/**
+ * Validates `json` (the parsed `style.json`) against the names of the files in the archive
+ * (`fileNames`, as stored, such as `images/frame.png`).
+ */
+export function validateStylePack(
+  json: unknown,
+  fileNames: readonly string[],
+  options: ValidateOptions = {},
+): StylePackResult {
+  if (!isPlainObject(json)) {
+    return {
+      ok: false,
+      errors: [{ path: '(root)', message: 'must be a JSON object' }],
+      omitted: 0,
+    };
+  }
+  const elementType = typeof json.type === 'string' ? (json.type as StyledType) : 'text';
+  const context = new PackContext(elementType);
+  for (const key of Object.keys(json)) {
+    if (!TOP_KEYS.includes(key)) context.report(key, 'is not a property of a style pack');
+  }
+  checkIdentity(context, json, options);
+  checkBox(context, json);
+  checkVars(context, json.vars);
+  registerParams(context, json.params);
+  const files = checkFiles(context, json, fileNames);
+  checkKeyframeNames(context, json.keyframes);
+  checkParams(context, json.params);
+  context.checkVariables();
+  checkEnabledIf(context, json.params);
+  checkRoot(context, json.root);
+  checkKeyframes(context, json.keyframes);
+  checkUnused(context, files, fileNames);
+  const { errors } = context;
+  if (errors.length > 0) {
+    return {
+      ok: false,
+      errors: errors.slice(0, STYLE_PACK_LIMITS.errorsShown),
+      omitted: Math.max(0, errors.length - STYLE_PACK_LIMITS.errorsShown),
+    };
+  }
+  return {
+    ok: true,
+    pack: {
+      manifest: json as unknown as StylePackManifest,
+      needs: orderedNeeds(context.usage.needs),
+      values: [...context.usage.values].sort(),
+      events: [...context.usage.events].sort(),
+    },
+  };
+}
+
+/** The line an install lists for `error`. */
+export function formatStylePackError(error: StylePackError): string {
+  return `${error.path}: ${error.message}`;
+}

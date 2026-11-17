@@ -1,0 +1,141 @@
+/**
+ * What the pieces of the validator share while one pack is checked: the errors found (each with
+ * its place in `style.json`), the pack's parameters, variables, images, fonts and keyframes, the
+ * values and events its expressions read, and the compiled expressions.
+ */
+
+import type { StyledType } from '../styles/element-types.ts';
+import { newUsage, typeOf } from './check-expression.ts';
+import type { ExprScope, Usage } from './check-expression.ts';
+import type { ExprType } from './catalogue.ts';
+import { ExpressionError, parseExpression, parseTemplate } from './expression.ts';
+import type { Expr, TemplatePart } from './expression.ts';
+import { STYLE_PACK_LIMITS } from './limits.ts';
+
+/** One thing wrong in a pack: where in `style.json` (or which file), and what. */
+export interface StylePackError {
+  /** A JSON path such as `root[2].style.width`, or an archive path such as `images/frame.png`. */
+  path: string;
+  message: string;
+}
+
+export class PackContext {
+  readonly errors: StylePackError[] = [];
+  readonly usage: Usage = newUsage();
+  /** Every expression of the pack, compiled, by the path of the property it is in. */
+  readonly compiled = new Map<string, Expr | TemplatePart[]>();
+  readonly params = new Map<string, ExprType>();
+  readonly varSources = new Map<string, string>();
+  readonly assetIds = new Set<string>();
+  readonly fontIds = new Set<string>();
+  readonly keyframeNames = new Set<string>();
+  /** The pack's images and fonts that something refers to. */
+  readonly usedAssets = new Set<string>();
+  readonly usedFonts = new Set<string>();
+  /** The events that start each keyframe set (`on`), and whether a `while` uses it. */
+  readonly keyframeTriggers = new Map<string, { events: Set<string>; usedByWhile: boolean }>();
+  readonly #varTypes = new Map<string, ExprType | null>();
+  readonly #resolving = new Set<string>();
+  readonly elementType: StyledType;
+
+  constructor(elementType: StyledType) {
+    this.elementType = elementType;
+  }
+
+  report(path: string, message: string): void {
+    this.errors.push({ path, message });
+  }
+
+  /** The base scope of expressions at the top level of the pack; `extra` narrows or widens it. */
+  scope(extra: Partial<ExprScope> = {}): ExprScope {
+    return {
+      elementType: this.elementType,
+      params: this.params,
+      variable: (name) => this.variableType(name),
+      ...extra,
+    };
+  }
+
+  /**
+   * The type of the variable `name`: undefined when there is none, null when it is wrong (the
+   * problem is reported once, at the variable, whoever reads it first).
+   */
+  variableType(name: string): ExprType | null | undefined {
+    const source = this.varSources.get(name);
+    if (source === undefined) return undefined;
+    const known = this.#varTypes.get(name);
+    if (known !== undefined) return known;
+    if (this.#resolving.has(name)) {
+      throw new ExpressionError(`"--${name}" is part of a loop of variables`);
+    }
+    this.#resolving.add(name);
+    let type: ExprType | null = null;
+    try {
+      type = typeOf(this.#compile(`vars.${name}`, source), this.scope(), this.usage);
+    } catch (error) {
+      if (!(error instanceof ExpressionError)) throw error;
+      this.report(`vars.${name}`, error.message);
+    } finally {
+      this.#resolving.delete(name);
+    }
+    this.#varTypes.set(name, type);
+    return type;
+  }
+
+  /** Checks every variable once, in the order written. */
+  checkVariables(): void {
+    for (const name of this.varSources.keys()) this.variableType(name);
+  }
+
+  #compile(path: string, source: string): Expr {
+    const expr = parseExpression(source);
+    this.compiled.set(path, expr);
+    return expr;
+  }
+
+  /**
+   * Parses and type-checks the expression `source` at `path`; reports a problem (once) and gives
+   * null when there is one. The type of a sound expression is returned for the caller to compare.
+   */
+  expression(path: string, source: string, scope: ExprScope = this.scope()): ExprType | null {
+    try {
+      return typeOf(this.#compile(path, source), scope, this.usage);
+    } catch (error) {
+      if (!(error instanceof ExpressionError)) throw error;
+      this.report(path, error.message);
+      return null;
+    }
+  }
+
+  /** Same for a text template: every `{…}` part must be a text, number or no value. */
+  template(path: string, source: string, scope: ExprScope = this.scope()): void {
+    let parts: TemplatePart[];
+    try {
+      parts = parseTemplate(source);
+    } catch (error) {
+      if (!(error instanceof ExpressionError)) throw error;
+      this.report(path, error.message);
+      return;
+    }
+    this.compiled.set(path, parts);
+    let literals = 0;
+    for (const [index, part] of parts.entries()) {
+      if ('literal' in part) {
+        literals += part.literal.length;
+        continue;
+      }
+      try {
+        const type = typeOf(part.expr, scope, this.usage);
+        if (type !== 'number' && type !== 'text' && type !== 'null') {
+          this.report(path, `has a {…} part (#${index + 1}) that is ${type}, not text or a number`);
+        }
+      } catch (error) {
+        if (!(error instanceof ExpressionError)) throw error;
+        this.report(path, error.message);
+      }
+    }
+    if (literals > STYLE_PACK_LIMITS.textChars) {
+      this.report(path, `has more than ${STYLE_PACK_LIMITS.textChars} characters of fixed text`);
+    }
+  }
+}

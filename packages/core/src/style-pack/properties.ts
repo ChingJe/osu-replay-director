@@ -1,0 +1,238 @@
+/**
+ * Checks of single style properties (the CSS subset of the format): each takes the value as
+ * written in `style.json`, the path it is at and the scope its expressions are read in, and
+ * reports what is wrong with the pack context. A property is a literal of its kind or an
+ * expression (a text) that gives that kind.
+ */
+
+import { isPlainObject } from '../field-checks.ts';
+import { FONT_IDS } from '../theme/theme.ts';
+import type { ExprType } from './catalogue.ts';
+import type { ExprScope } from './check-expression.ts';
+import { fits } from './check-expression.ts';
+import { STYLE_PACK_LIMITS } from './limits.ts';
+import type { PackContext } from './pack-context.ts';
+
+/** A whole geometry value as a share of the parent's box: `"50%"`. */
+const PERCENT = /^-?\d+(?:\.\d+)?%$/;
+
+/** A property kind: the type an expression must give, and whether a literal of it is allowed. */
+export type PropKind = 'number' | 'geometry' | 'boolean' | 'colour' | 'fill' | 'text';
+
+function finite(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value);
+}
+
+/** Checks a number, boolean, colour, fill or text property written as a literal or an expression. */
+export function checkValue(
+  context: PackContext,
+  path: string,
+  value: unknown,
+  kind: PropKind,
+  scope: ExprScope,
+): void {
+  const wanted: ExprType = kind === 'geometry' ? 'number' : kind === 'fill' ? 'gradient' : kind;
+  if (kind === 'number' || kind === 'geometry') {
+    if (finite(value)) return;
+    if (kind === 'geometry' && typeof value === 'string' && PERCENT.test(value)) return;
+  } else if (kind === 'boolean') {
+    if (typeof value === 'boolean') return;
+  }
+  if (typeof value !== 'string') {
+    context.report(path, `must be ${articleFor(wanted)} or an expression`);
+    return;
+  }
+  const type = context.expression(path, value, scope);
+  if (type !== null && !fits(type, wanted)) {
+    context.report(
+      path,
+      `is ${type}, where ${wanted === 'gradient' ? 'a colour or gradient' : wanted} is wanted`,
+    );
+  }
+}
+
+function articleFor(type: ExprType): string {
+  if (type === 'number') return 'a number';
+  if (type === 'boolean') return 'true or false';
+  if (type === 'colour') return 'a colour';
+  if (type === 'gradient') return 'a colour or gradient';
+  return `a ${type}`;
+}
+
+/** `rotate`: a number of degrees, `"-8deg"`, or an expression. */
+export function checkAngle(
+  context: PackContext,
+  path: string,
+  value: unknown,
+  scope: ExprScope,
+): void {
+  checkValue(context, path, value, 'number', scope);
+}
+
+/** `origin`: `[x, y]`, each a number (px), a percentage or an expression. */
+export function checkOrigin(
+  context: PackContext,
+  path: string,
+  value: unknown,
+  scope: ExprScope,
+): void {
+  if (!Array.isArray(value) || value.length !== 2) {
+    context.report(path, 'must be [x, y]');
+    return;
+  }
+  value.forEach((entry, index) =>
+    checkValue(context, `${path}[${index}]`, entry, 'geometry', scope),
+  );
+}
+
+/** `scale`: a number, or `[sx, sy]`. */
+export function checkScale(
+  context: PackContext,
+  path: string,
+  value: unknown,
+  scope: ExprScope,
+): void {
+  if (Array.isArray(value)) {
+    if (value.length !== 2) {
+      context.report(path, 'must be a number or [sx, sy]');
+      return;
+    }
+    value.forEach((entry, index) =>
+      checkValue(context, `${path}[${index}]`, entry, 'number', scope),
+    );
+    return;
+  }
+  checkValue(context, path, value, 'number', scope);
+}
+
+/** `radius`: a number, or `[top-left, top-right, bottom-right, bottom-left]`. */
+export function checkRadius(
+  context: PackContext,
+  path: string,
+  value: unknown,
+  scope: ExprScope,
+): void {
+  if (Array.isArray(value)) {
+    if (value.length !== 4) {
+      context.report(path, 'must be a number or four corners');
+      return;
+    }
+    value.forEach((entry, index) =>
+      checkValue(context, `${path}[${index}]`, entry, 'number', scope),
+    );
+    return;
+  }
+  checkValue(context, path, value, 'number', scope);
+}
+
+/** `letterSpacing`: pixels, or `"0.14em"`. */
+export function checkLetterSpacing(
+  context: PackContext,
+  path: string,
+  value: unknown,
+  scope: ExprScope,
+): void {
+  checkValue(context, path, value, 'number', scope);
+}
+
+/** Checks `{ width, colour }`. */
+export function checkStroke(
+  context: PackContext,
+  path: string,
+  value: unknown,
+  scope: ExprScope,
+  colourOnly = false,
+): void {
+  if (!isPlainObject(value)) {
+    context.report(path, 'must be an object');
+    return;
+  }
+  for (const key of Object.keys(value)) {
+    if (key !== 'colour' && (colourOnly || key !== 'width')) {
+      context.report(`${path}.${key}`, 'is not a property of a stroke');
+    }
+  }
+  if (!colourOnly) {
+    if (Object.hasOwn(value, 'width'))
+      checkValue(context, `${path}.width`, value.width, 'number', scope);
+    else context.report(`${path}.width`, 'is required');
+  }
+  if (Object.hasOwn(value, 'colour'))
+    checkValue(context, `${path}.colour`, value.colour, 'colour', scope);
+  else if (!colourOnly) context.report(`${path}.colour`, 'is required');
+}
+
+/** Checks `{ x, y, blur, colour }` (one layer); `blur` is at most 32 px. */
+export function checkShadow(
+  context: PackContext,
+  path: string,
+  value: unknown,
+  scope: ExprScope,
+): void {
+  if (!isPlainObject(value)) {
+    context.report(path, 'must be an object');
+    return;
+  }
+  for (const key of Object.keys(value)) {
+    if (!['x', 'y', 'blur', 'colour'].includes(key)) {
+      context.report(`${path}.${key}`, 'is not a property of a shadow');
+    }
+  }
+  for (const key of ['x', 'y', 'blur'] as const) {
+    if (!Object.hasOwn(value, key)) continue;
+    checkValue(context, `${path}.${key}`, value[key], 'number', scope);
+    const entry = value[key];
+    if (key === 'blur' && finite(entry) && (entry < 0 || entry > STYLE_PACK_LIMITS.shadowBlur)) {
+      context.report(`${path}.blur`, `${entry} is outside 0–${STYLE_PACK_LIMITS.shadowBlur}`);
+    }
+  }
+  if (Object.hasOwn(value, 'colour'))
+    checkValue(context, `${path}.colour`, value.colour, 'colour', scope);
+  else context.report(`${path}.colour`, 'is required');
+}
+
+/** `font`: a role of the theme, a shipped font, one of the pack's fonts, or a font parameter. */
+export function checkFont(
+  context: PackContext,
+  path: string,
+  value: unknown,
+  scope: ExprScope,
+): void {
+  if (typeof value !== 'string') {
+    context.report(path, 'must be a font');
+    return;
+  }
+  if ((FONT_IDS as readonly string[]).includes(value)) return;
+  if (context.fontIds.has(value)) {
+    context.usedFonts.add(value);
+    return;
+  }
+  const type = context.expression(path, value, scope);
+  if (type !== null && !fits(type, 'font')) {
+    context.report(
+      path,
+      `is ${type}, where a font is wanted (a theme font, a shipped font, or a font of the pack)`,
+    );
+  }
+}
+
+/** The enum properties: keywords that cannot be expressions. */
+export const KEYWORDS: Readonly<Record<string, readonly string[]>> = {
+  blend: ['normal', 'add', 'multiply', 'screen'],
+  fit: ['fill', 'contain', 'cover', 'none'],
+  align: ['left', 'center', 'right'],
+  valign: ['top', 'middle', 'baseline', 'bottom'],
+  close: ['none', 'path', 'bottom'],
+};
+
+export function checkKeyword(
+  context: PackContext,
+  path: string,
+  key: string,
+  value: unknown,
+): void {
+  const allowed = KEYWORDS[key]!;
+  if (typeof value !== 'string' || !allowed.includes(value)) {
+    context.report(path, `must be one of ${allowed.join(', ')}`);
+  }
+}
