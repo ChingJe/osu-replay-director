@@ -22,6 +22,11 @@ export function sliderLastPoint(slider: Slider): number {
   return last;
 }
 
+/** The length of a play in beatmap ms: from the first object's time to the end of the last. */
+export function playableLength(firstObjectTime: number, lastEnd: number): number {
+  return Math.max(0, lastEnd - firstObjectTime);
+}
+
 /** The end of the last object (a slider's or spinner's end, a circle's time); 0 without any. */
 export function lastObjectEnd(objects: readonly { readonly endTime: number }[]): number {
   return objects.reduce((end, object) => Math.max(end, object.endTime), 0);

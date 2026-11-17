@@ -4,7 +4,14 @@
  * and rate, and the result of one run of the whole play (at its end, or at the fail).
  */
 
-import { beatmapTempo, circleRadius, clockRate, lastObjectEnd, rankOfGrade } from '@ord/core';
+import {
+  beatmapTempo,
+  circleRadius,
+  clockRate,
+  lastObjectEnd,
+  playableLength,
+  rankOfGrade,
+} from '@ord/core';
 import type { Game, Replay, SceneData } from '@ord/core';
 import type { SceneDataInput } from '../scenes/build-scene-data.ts';
 import type { ExportPlay } from './export-play.ts';
@@ -40,7 +47,7 @@ export function playSceneInput(loaded: {
       odMs: rules.hitWindows(difficulty).hit300 / rate,
       csPx: circleRadius(difficulty.circleSize),
       bpm: { main: heard(tempo.main), min: heard(tempo.min), max: heard(tempo.max) },
-      lengthMs: (last - first) / rate,
+      lengthMs: playableLength(first, last) / rate,
       backgroundUrl: data.backgroundUrl,
     },
     play: playResult(result, replay, { client: rules.client, mods: [...rules.mods] }),

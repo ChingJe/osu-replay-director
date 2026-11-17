@@ -21,6 +21,7 @@ import type { GameEvent } from '../game/types.ts';
 import type { ProcessedBeatmap } from '../objects/types.ts';
 import type { ReplayRank } from '../api-library.ts';
 import type { AvatarRef } from '../asset-refs.ts';
+import { playableLength } from '../game/playback.ts';
 import { rankOfGrade } from '../grades.ts';
 import type { AppliedMod } from '../mods.ts';
 import type { Grade } from '../rules/types.ts';
@@ -210,7 +211,7 @@ export function widgetFrameAt(sources: WidgetSources, live: LiveValues, time: nu
 function progressAt(sources: WidgetSources, time: number): WidgetFrame['progress'] {
   const { firstObjectTime: first, lastObjectEnd: last } = sources;
   const rate = sources.clockRate > 0 ? sources.clockRate : 1;
-  const span = Math.max(0, last - first);
+  const span = playableLength(first, last);
   const elapsed = Math.min(span, Math.max(0, time - first));
   return {
     fraction: time < first ? 0 : span === 0 || time >= last ? 1 : elapsed / span,
