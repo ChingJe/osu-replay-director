@@ -2,7 +2,8 @@
  * Stable replays whose result depends on when stable judges the end of a slider: one that ends
  * between two replay frames still locks the object after it for the click of the frame that
  * judges it, so a head clicked there is shaken and missed; a missed head expires after a scoring
- * point due that millisecond; a frame that comes back in time is played at its own time stamp.
+ * point due that millisecond; a frame that comes back in time is played at its own time stamp;
+ * a slider whose end is a hair above a whole millisecond ends the millisecond before it.
  * Each replay's counts, max combo and score must match its header, and the object the manifest
  * names must end with the recorded result. The replays, beatmaps and manifest are local data
  * (`stable-judgement/manifest.json`).
