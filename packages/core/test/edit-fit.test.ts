@@ -70,7 +70,33 @@ describe('fitTimelineToPlay', () => {
           }),
         ]),
       );
+      value.video.push(
+        videoTrack('whole', [
+          // Over the whole play, as a HUD element is: its range ends where the play does, give or take a bit.
+          element('whole', 'text-1', playfield.start, (end - 1234.5) / 1.5, {
+            replay: { inPoint: 1234.5 },
+          }),
+        ]),
+        videoTrack('held', [
+          // Held at the last state: its range ends past the play's.
+          element('held', 'text-1', playfield.start + 100.7 + end / 19, 99_999.1 + end / 23, {
+            replay: { inPoint: end - 3000.3 },
+          }),
+        ]),
+      );
       expect(fitTimelineToPlay(value, facts(play))).toStrictEqual(value);
+    }
+  });
+
+  it('leaves a time line as it was for whole-ms plays, whose built lengths are off by a bit', () => {
+    // A clip over the whole play at 1.5x is built with a length that is not exactly its range over
+    // the rate; fitting it again must not move it to the nearest number.
+    for (const start of [0, 1234]) {
+      for (let end = 90_000; end < 90_120; end += 1) {
+        const play = { start, end, clockRate: 1.5 };
+        const value = built(play);
+        expect(fitTimelineToPlay(value, facts(play))).toStrictEqual(value);
+      }
     }
   });
 

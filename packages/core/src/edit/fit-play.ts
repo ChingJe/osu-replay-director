@@ -247,12 +247,12 @@ function fitClip(
       clip.outPoint = range.out;
     } else if (clip.kind === 'element' && clip.replay !== null) {
       const was = old as ElementClip & { replay: { inPoint: number } };
-      // A range at the same rate that did not change keeps its length (the way over beatmap ms and
-      // back is not exact).
+      // A range at the same rate that did not change (an edge on the extent's end may differ from
+      // the clip's own by the last bit) keeps its length: the way over beatmap ms and back is not exact.
       const kept =
         rates.from === rates.to &&
-        range.in === was.replay.inPoint &&
-        range.out === was.replay.inPoint + was.duration * rates.from;
+        Math.abs(range.in - was.replay.inPoint) <= TIME_EPSILON &&
+        Math.abs(range.out - (was.replay.inPoint + was.duration * rates.from)) <= TIME_EPSILON;
       clip.replay.inPoint = range.in;
       if (!kept) clip.duration = (range.out - range.in) / rates.to;
     }
