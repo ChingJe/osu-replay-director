@@ -11,6 +11,14 @@ import type { AssetRef, AssetType } from './asset-refs.ts';
 import type { SoundChoice } from './media/inspection.ts';
 
 /** A file of the asset folder. */
+/** Where a library file was found as a beatmap's own video: the beatmap's name and the game it came from. */
+export interface BeatmapVideoOrigin {
+  /** `Artist - Title [Difficulty]`; it is also the file's name in the library. */
+  title: string;
+  /** Where the beatmap's set is: a local osu! installation, or the application's own library (an imported set). */
+  source: 'stable' | 'lazer' | 'imported';
+}
+
 export interface AssetInfo extends AssetRef {
   /** Its size, bytes. */
   bytes: number;
@@ -26,6 +34,8 @@ export interface AssetInfo extends AssetRef {
   copied?: true;
   /** What converting made this file from, e.g. `HEVC HDR MOV → H.264 SDR MP4`; absent for a file kept as it was. */
   converted?: string;
+  /** Set when the file is a beatmap's video (linked, or converted from an old format); see {@link BeatmapVideoOrigin}. */
+  beatmapVideo?: BeatmapVideoOrigin;
   /** The sound tracks chosen when the file was imported; absent when none was recorded. */
   sounds?: SoundChoice;
   /**

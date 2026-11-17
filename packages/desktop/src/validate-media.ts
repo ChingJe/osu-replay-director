@@ -1,5 +1,11 @@
 /** Request checks of the media channels (`MediaChannels` in `@ord/core`). */
-import { MAX_PEAK_WINDOWS, MEDIA_LIMITS, PEAKS_PER_WINDOW, isLinkKey } from '@ord/core';
+import {
+  MAX_PEAK_WINDOWS,
+  MEDIA_LIMITS,
+  PEAKS_PER_WINDOW,
+  isLinkKey,
+  isPlainObject,
+} from '@ord/core';
 import type { MediaChannels } from '@ord/core';
 import { isOfferToken } from './offered-paths.ts';
 import { hasExactKeys, isAssetKey, isEmptyRequest, isIntegerIn, isPath } from './request-shapes.ts';
@@ -49,7 +55,28 @@ function isPrefs(value: unknown): boolean {
   );
 }
 
+/** The longest title of a beatmap video (a name in the library is at most 255 characters). */
+const MAX_TITLE = 255;
+
+function isBeatmapVideo(value: unknown): boolean {
+  return (
+    hasExactKeys(value, ['title', 'source']) &&
+    typeof value.title === 'string' &&
+    value.title.length >= 1 &&
+    value.title.length <= MAX_TITLE &&
+    (value.source === 'stable' || value.source === 'lazer' || value.source === 'imported')
+  );
+}
+
 function isImportItem(value: unknown): boolean {
+  if (isPlainObject(value) && Object.hasOwn(value, 'beatmapVideo')) {
+    const { beatmapVideo, ...rest } = value;
+    return isBeatmapVideo(beatmapVideo) && isImportItemBase(rest);
+  }
+  return isImportItemBase(value);
+}
+
+function isImportItemBase(value: unknown): boolean {
   return (
     hasExactKeys(value, ['token', 'store', 'quality', 'size', 'sounds']) &&
     isOfferToken(value.token) &&

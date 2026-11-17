@@ -358,6 +358,7 @@ export class MediaTab {
     const kind = known === undefined ? 'Missing' : mediaKind(asset.type);
     const detail = [
       kind,
+      known?.beatmapVideo === undefined ? null : `from ${known.beatmapVideo.source}`,
       length === undefined ? null : formatLength(length),
       known === undefined ? null : formatBytes(known.bytes),
       status !== null && !status.indexed ? 'Indexing…' : null,
@@ -518,19 +519,25 @@ export class MediaTab {
   /** The tab's content for the project now. */
   render(): HTMLElement[] {
     const { state } = this.config;
-    const assets = mediaRows(state.project, knownAssets(), assetName);
+    const listed = mediaRows(state.project, knownAssets(), assetName);
+    // A beatmap's video has its own section, next to the files the user brought.
+    const isBeatmapVideo = (asset: AssetRef): boolean =>
+      knownAssets().get(asset.sha256)?.beatmapVideo !== undefined;
+    const assets = listed.filter((asset) => !isBeatmapVideo(asset));
+    const videos = listed.filter(isBeatmapVideo);
     // A selection of a file that is gone from the list is none.
-    if (this.selected !== null && !assets.some((asset) => asset.sha256 === this.selected)) {
+    if (this.selected !== null && !listed.some((asset) => asset.sha256 === this.selected)) {
       this.selected = null;
     }
     this.keyboardInRow = document.activeElement?.closest('[data-media]') != null;
     const jobs = runningImports().map((job) => this.jobRow(job));
     if (jobs.length > 0) queueMicrotask(() => this.paintJobs());
     const rows = assets.map((asset) => this.row(asset));
+    const videoRows = videos.map((asset) => this.row(asset));
     if (this.keyboardInRow) {
       // The panel is drawn again whenever the project changes; the keyboard stays where it was.
       queueMicrotask(() => {
-        const selected = rows.find((row) => row.dataset.media === this.selected);
+        const selected = [...rows, ...videoRows].find((row) => row.dataset.media === this.selected);
         if (selected?.isConnected === true && !selected.contains(document.activeElement)) {
           selected.focus();
         }
@@ -557,6 +564,13 @@ export class MediaTab {
               ]),
         ],
       ),
+      ...(videos.length === 0
+        ? []
+        : bin(
+            this.config.bins,
+            { id: 'media-beatmap-videos', title: 'Beatmap videos', count: videos.length },
+            videoRows,
+          )),
       ...projectSection({
         state,
         bins: this.config.bins,

@@ -236,6 +236,16 @@ describe('the checks of the media requests', () => {
     sounds: { tracks: [0, 1], mix: false },
   };
 
+  it('takes a beatmap video mark on an import item, and only a whole one', () => {
+    const marked = (beatmapVideo: unknown) =>
+      isValidRequest('media.import', { items: [{ ...item, beatmapVideo }] });
+    expect(marked({ title: 'A - B [C]', source: 'stable' })).toBe(true);
+    expect(marked({ title: '', source: 'stable' })).toBe(false);
+    expect(marked({ title: 'A - B [C]', source: 'web' })).toBe(false);
+    expect(marked({ title: 'A - B [C]' })).toBe(false);
+    expect(marked('A - B [C]')).toBe(false);
+  });
+
   it('accepts what the contract describes and nothing else', () => {
     expect(isValidRequest('dialog.pickMedia', { multiple: true, prefs: PREFS })).toBe(true);
     expect(isValidRequest('dialog.pickMedia', { multiple: true })).toBe(false);

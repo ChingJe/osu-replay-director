@@ -7,7 +7,7 @@
  * events.
  */
 
-import type { AssetInfo } from './api-assets.ts';
+import type { AssetInfo, BeatmapVideoOrigin } from './api-assets.ts';
 import type { EmptyRequest, IpcError } from './api.ts';
 import type { ConvertQuality, LinkMode, MediaInspection, SoundChoice } from './media/inspection.ts';
 
@@ -68,6 +68,8 @@ export interface MediaImportItem {
   size: 'full' | 'half';
   /** Which sound tracks of the file to bring (the file keeps them all; the choice is kept with the file). */
   sounds: SoundChoice;
+  /** Marks the file as a beatmap's video (the Media tab lists it in its own section, under this title). */
+  beatmapVideo?: BeatmapVideoOrigin;
 }
 
 /** The state of a linked file: its original is where it was, is not there, or is not the file that was linked. */

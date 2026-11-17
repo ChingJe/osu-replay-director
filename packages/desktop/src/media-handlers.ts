@@ -122,6 +122,7 @@ export function createMediaHandlers(
             quality: item.quality,
             size: item.size,
             sounds: item.sounds,
+            ...(item.beatmapVideo === undefined ? {} : { beatmapVideo: item.beatmapVideo }),
           }),
         })),
       };

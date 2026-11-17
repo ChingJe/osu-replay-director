@@ -1,4 +1,4 @@
-import { appendFile, readdir, writeFile } from 'node:fs/promises';
+import { appendFile, readdir, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { NO_FFMPEG_MEDIA } from '@ord/core';
 import type { FfmpegInfo, ImportDone, ImportProgress } from '@ord/core';
@@ -113,6 +113,24 @@ describe('import jobs', () => {
     await jobs.idle();
     expect(done.map((entry) => entry.asset?.sha256)).toEqual([sha256Hex(bytes), sha256Hex(bytes)]);
     expect(await folderEntries()).toEqual([`${sha256Hex(bytes)}.mp4`]);
+  });
+
+  it('links a beatmap video under the beatmap’s name, once however often it is imported', async () => {
+    const { jobs, assets } = setup();
+    const { file } = await video('0123abcd.mp4');
+    // A file changed a moment ago is taken as still being written, and not linked.
+    await utimes(file, new Date('2020-01-01'), new Date('2020-01-01'));
+    const beatmapVideo = { title: 'Artist - Title [Hard]', source: 'lazer' } as const;
+    jobs.start({ file, ...COPY, store: 'link', beatmapVideo });
+    await jobs.idle();
+    jobs.start({ file, ...COPY, store: 'link', beatmapVideo });
+    await jobs.idle();
+    const [first, second] = done.map((entry) => entry.asset);
+    expect(first).toMatchObject({ name: 'Artist - Title [Hard]', linked: true, beatmapVideo });
+    expect(second?.sha256).toBe(first?.sha256);
+    expect(await assets.list()).toHaveLength(1);
+    // Nothing was copied into the library.
+    expect(await folderEntries()).toEqual([]);
   });
 
   it('ends a file that is not media with the reason', async () => {

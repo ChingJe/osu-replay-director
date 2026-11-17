@@ -8,6 +8,7 @@
 import { removeAssetUses } from '@ord/core/edit';
 import type { AssetClipUse, AssetUses } from '@ord/core/edit';
 import type { AssetRef } from '@ord/core';
+import { knownAssets } from '../../assets/asset-catalogue.ts';
 import { el } from '../../dom.ts';
 import { confirmDialog } from '../../ui/confirm-dialog.ts';
 import { UNDO_OFFER_MS, showToast } from '../../ui/toast.ts';
@@ -67,8 +68,17 @@ function usesList(uses: AssetUses): HTMLElement {
   ]);
 }
 
+/** What is said of a beatmap's video taken out of the project: adding the beatmap's video again brings it back. */
+const COMES_BACK =
+  'It comes back when the beatmap’s video is added again from the Project section.';
+
 /** Tells what removing `asset` takes along; resolves to whether the user agreed. */
-function confirmRemoval(asset: AssetRef, uses: AssetUses, thumbnail: boolean): Promise<boolean> {
+function confirmRemoval(
+  asset: AssetRef,
+  uses: AssetUses,
+  thumbnail: boolean,
+  beatmapVideo: boolean,
+): Promise<boolean> {
   const items = uses.clips.length + uses.elements.length;
   const note = thumbnail ? el('p', { class: 'faint', text: 'The thumbnail still uses it.' }) : null;
   return confirmDialog({
@@ -83,6 +93,7 @@ function confirmRemoval(asset: AssetRef, uses: AssetUses, thumbnail: boolean): P
       ]),
       usesList(uses),
       ...(note === null ? [] : [note]),
+      ...(beatmapVideo ? [el('p', { class: 'faint', text: COMES_BACK })] : []),
       el('p', {
         class: 'faint',
         text: 'The file stays in your library and in other projects. You can undo this with Ctrl+Z.',
@@ -172,8 +183,16 @@ export async function removeFromProject(state: StudioState, asset: AssetRef): Pr
     return false;
   }
   const { uses } = first;
+  const beatmapVideo = knownAssets().get(asset.sha256)?.beatmapVideo !== undefined;
   if (uses.clips.length + uses.elements.length > 0) {
-    if (!(await confirmRemoval(asset, uses, thumbnailUses(state.committed, asset.sha256)))) {
+    if (
+      !(await confirmRemoval(
+        asset,
+        uses,
+        thumbnailUses(state.committed, asset.sha256),
+        beatmapVideo,
+      ))
+    ) {
       return false;
     }
   }
@@ -184,16 +203,20 @@ export async function removeFromProject(state: StudioState, asset: AssetRef): Pr
     return false;
   }
   const made = state.undoStep;
-  showToast(`Removed “${asset.name}” from the project`, 'info', {
-    durationMs: UNDO_OFFER_MS,
-    action: {
-      label: 'Undo',
-      // Only the step this made: after other edits Undo would take back something else.
-      run: () => {
-        if (state.undoStep === made) state.undo();
-        else showToast('That step is not the last one any more, so Undo leaves it.', 'info');
+  showToast(
+    `Removed “${asset.name}” from the project${beatmapVideo ? `. ${COMES_BACK}` : ''}`,
+    'info',
+    {
+      durationMs: UNDO_OFFER_MS,
+      action: {
+        label: 'Undo',
+        // Only the step this made: after other edits Undo would take back something else.
+        run: () => {
+          if (state.undoStep === made) state.undo();
+          else showToast('That step is not the last one any more, so Undo leaves it.', 'info');
+        },
       },
     },
-  });
+  );
   return true;
 }

@@ -271,7 +271,7 @@ export class AssetLibrary {
       const record = records.get(asset.sha256);
       assets.push({
         ...asset,
-        name: names[asset.sha256] ?? entry,
+        name: record?.beatmapVideo?.title ?? names[asset.sha256] ?? entry,
         bytes,
         lastUsedMs,
         durationMs: await this.#lengthOf(asset),
@@ -280,6 +280,7 @@ export class AssetLibrary {
           : {
               ...(record.converted === null ? {} : { converted: record.converted }),
               sounds: record.sounds,
+              ...(record.beatmapVideo === undefined ? {} : { beatmapVideo: record.beatmapVideo }),
             }),
       });
     }
@@ -287,13 +288,14 @@ export class AssetLibrary {
       assets.push({
         sha256: key,
         type: link.type,
-        name: link.name,
+        name: link.beatmapVideo?.title ?? link.name,
         bytes: link.bytes,
         lastUsedMs: Date.parse(link.linkedAt) || 0,
         durationMs: link.durationMs,
         linked: true,
         ...(link.copy === null ? {} : { copied: true as const }),
         sounds: link.sounds,
+        ...(link.beatmapVideo === undefined ? {} : { beatmapVideo: link.beatmapVideo }),
       });
     }
     return assets.sort((a, b) => a.name.localeCompare(b.name) || a.sha256.localeCompare(b.sha256));

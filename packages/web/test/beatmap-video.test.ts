@@ -86,10 +86,16 @@ const MANIFEST: BeatmapSetManifest = {
     'video/clip.avi': 'Video/Clip.avi',
     'video/other.avi': 'Video/Other.avi',
     'video/third.avi': 'Video/Third.avi',
+    'video/l1.avi': 'Video/L1.avi',
+    'video/l2.avi': 'Video/L2.avi',
+    'video/l3.avi': 'Video/L3.avi',
   },
 };
 const parsedWith = (video: { filename: string; offset: number } | null) =>
-  ({ events: { background: null, breaks: [], video } }) as never;
+  ({
+    events: { background: null, breaks: [], video },
+    metadata: { artist: 'Artist', title: 'Title', version: 'Hard' },
+  }) as never;
 
 describe('the beatmap’s video file', () => {
   it('is none without a video event, missing when the set lacks the file, found by any case', () => {
@@ -105,6 +111,7 @@ describe('the beatmap’s video file', () => {
       url: 'ord://imported/songs/set1/Video/Clip.avi',
       filename: 'video/CLIP.avi',
       offsetMs: -300,
+      origin: { title: 'Artist - Title [Hard]', source: 'imported' },
     });
   });
 });
@@ -316,6 +323,33 @@ describe('a new project', () => {
     });
     expect(calls[1]!.request).toMatchObject({
       items: [{ store: 'copy', sounds: { tracks: [], mix: false } }],
+    });
+  });
+
+  it('links a file that is read as it is, under the beatmap’s name, and converts an old format', async () => {
+    const lazer = { id: 'lazer:set1', files: MANIFEST.files };
+    const tracked = async (name: string, outcome: Record<string, unknown>, manifest = lazer) => {
+      inspection = outcome;
+      calls.length = 0;
+      const file = beatmapVideoFile(parsedWith({ filename: name, offset: 0 }), manifest);
+      const state = newState(project());
+      await addBeatmapVideo(state, file, {
+        ...HERE,
+        prefs: () => DEFAULT_PREFS.media,
+      });
+      return calls.find((entry) => entry.channel === 'media.import')!.request;
+    };
+    expect(await tracked('video/l1.avi', { outcome: 'ready' })).toMatchObject({
+      items: [{ store: 'link', beatmapVideo: { title: 'Artist - Title [Hard]', source: 'lazer' } }],
+    });
+    expect(
+      await tracked('video/l2.avi', { outcome: 'convert', conversion: { label: 'x' } }),
+    ).toMatchObject({
+      items: [{ store: 'copy', beatmapVideo: { source: 'lazer' } }],
+    });
+    // A set the application keeps itself may be removed: its video is copied.
+    expect(await tracked('video/l3.avi', { outcome: 'ready' }, MANIFEST)).toMatchObject({
+      items: [{ store: 'copy', beatmapVideo: { source: 'imported' } }],
     });
   });
 

@@ -27,8 +27,8 @@ import { realpath as realpathCallback } from 'node:fs';
 import { mkdir, open, readFile, rename, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
-import { LINK_KEY, SHA256_HEX } from '@ord/core';
-import type { AssetType, LinkState, SoundChoice } from '@ord/core';
+import { LINK_KEY, SHA256_HEX, isLinkKey } from '@ord/core';
+import type { AssetType, BeatmapVideoOrigin, LinkState, SoundChoice } from '@ord/core';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { sizeText } from './disk-space.ts';
 import { isRecord } from '../fs/json-guards.ts';
@@ -60,6 +60,8 @@ export interface FileRecord {
   sounds: SoundChoice;
   /** For a converted file: what it was converted from and how, so that the same import again is not converted again. */
   source: { bytes: number; head: string; tail: string; options: string } | null;
+  /** Set when the file is a beatmap's video (see `setBeatmapVideo`). */
+  beatmapVideo?: BeatmapVideoOrigin;
 }
 
 /** The fingerprint of a file's content: its size and the hashes of its two ends. */
@@ -86,6 +88,8 @@ export interface LinkRecord extends Fingerprint {
   copyShared?: boolean;
   /** Whether the file has a picture (a Matroska file may be either); absent in a record made before it was kept. */
   video?: boolean;
+  /** Set when the file is a beatmap's video (see `setBeatmapVideo`). */
+  beatmapVideo?: BeatmapVideoOrigin;
 }
 
 interface RegistryData {
@@ -455,6 +459,17 @@ export class LinkRegistry {
               converted: before.converted ?? record.converted,
               source: before.source ?? record.source,
             };
+    });
+  }
+
+  /**
+   * Marks the file `key` (a link key or the SHA-256 of a held file) as a beatmap's video; a later
+   * import of the same beatmap's video says it again, and the latest says it.
+   */
+  async setBeatmapVideo(key: string, origin: BeatmapVideoOrigin): Promise<void> {
+    await this.#change((data) => {
+      const record = isLinkKey(key) ? data.links[key] : data.files[key];
+      if (record !== undefined) record.beatmapVideo = { ...origin };
     });
   }
 

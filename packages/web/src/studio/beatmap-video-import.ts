@@ -1,8 +1,11 @@
 /**
- * Finding the beatmap's own video in its set and bringing it into the library like any file the
- * user adds: copied as it is when the application can read it, converted by ffmpeg into the
- * library's folder when it cannot (old AVI, FLV and WMV files; never written next to the
- * beatmap). Putting it on the time line is `beatmap-video.ts`.
+ * Finding the beatmap's own video in its set and bringing it into the library: linked where it is
+ * when the application can read it (as a file the user links: never written, "Media offline" when
+ * it goes, no copy), converted by ffmpeg into the library's folder when it cannot (old AVI, FLV and
+ * WMV files; never written next to the beatmap). A set the application keeps itself (an imported
+ * one) is copied instead, as it may be removed from the library. The library lists the file under
+ * the beatmap's name, in the Media tab's own section. Putting it on the time line is
+ * `beatmap-video.ts`.
  *
  * The video's sound is never brought in: osu! plays none, so the import keeps no sound track.
  *
@@ -12,7 +15,14 @@
  * placing does itself, so this keeps its own short copy.
  */
 
-import type { AssetInfo, Beatmap, BeatmapSetManifest, MediaInspection } from '@ord/core';
+import { parseLibraryId } from '@ord/core';
+import type {
+  AssetInfo,
+  Beatmap,
+  BeatmapSetManifest,
+  BeatmapVideoOrigin,
+  MediaInspection,
+} from '@ord/core';
 import { hasAsset, rememberAsset } from '../assets/asset-catalogue.ts';
 import { call } from '../ipc.ts';
 import { beatmapSetFileUrlByName } from '../library/files.ts';
@@ -35,18 +45,31 @@ export type BeatmapVideoFile =
       readonly filename: string;
       /** Beatmap time of the video's first frame, ms. */
       readonly offsetMs: number;
+      /** What the library calls the file: the beatmap's name, and where its set is. */
+      readonly origin: BeatmapVideoOrigin;
     };
 
 /** The beatmap's video: its file in the set `manifest` and its offset. */
 export function beatmapVideoFile(
-  parsed: Pick<Beatmap, 'events'>,
+  parsed: Pick<Beatmap, 'events' | 'metadata'>,
   manifest: BeatmapSetManifest,
 ): BeatmapVideoFile {
   const { video } = parsed.events;
   if (video === null) return { kind: 'none' };
   const url = beatmapSetFileUrlByName(manifest, video.filename);
   if (url === null) return { kind: 'missing', filename: video.filename };
-  return { kind: 'found', url, filename: video.filename, offsetMs: video.offset };
+  const { artist, title, version } = parsed.metadata;
+  const source = parseLibraryId(manifest.id)?.source;
+  return {
+    kind: 'found',
+    url,
+    filename: video.filename,
+    offsetMs: video.offset,
+    origin: {
+      title: `${artist} - ${title} [${version}]`,
+      source: source === 'stable' || source === 'lazer' ? source : 'imported',
+    },
+  };
 }
 
 /** How bringing the video into the library came out. */
@@ -70,10 +93,10 @@ function describeProblem(inspection: MediaInspection): string {
 }
 
 async function importFile(
-  url: string,
-  filename: string,
+  file: Extract<BeatmapVideoFile, { kind: 'found' }>,
   prefs: Readonly<MediaPrefs>,
 ): Promise<VideoImport> {
+  const { url, origin } = file;
   try {
     // No sound is judged or kept: only the picture is used.
     const inspection = await call('media.inspectSetFile', {
@@ -85,8 +108,10 @@ async function importFile(
       items: [
         {
           token: inspection.token,
-          // A copy: the project must not depend on the osu! folder, and a converted file is kept.
-          store: 'copy',
+          // A file read as it is stays where it is (the same file linked again is the same item);
+          // a converted file is made into the library, and an imported set's file is copied.
+          store: inspection.outcome === 'ready' && origin.source !== 'imported' ? 'link' : 'copy',
+          beatmapVideo: origin,
           quality: prefs.quality,
           size: 'full',
           sounds: { tracks: [], mix: false },
@@ -99,9 +124,14 @@ async function importFile(
       trackImport(
         {
           jobId: job.jobId,
-          // The file's own name: a lazer set stores it under its hash.
-          name: filename,
-          kind: inspection.outcome === 'convert' ? 'convert' : 'copy',
+          // The file's own name differs from the beatmap's (a lazer set stores it under its hash).
+          name: origin.title,
+          kind:
+            inspection.outcome === 'convert'
+              ? 'convert'
+              : origin.source === 'imported'
+                ? 'copy'
+                : 'link',
           copyOf: null,
           label: inspection.outcome === 'convert' ? (inspection.conversion?.label ?? null) : null,
         },
@@ -135,7 +165,7 @@ export async function importBeatmapVideo(
     if (known.ok && !hasAsset(known.asset.sha256)) pending = undefined;
   }
   if (pending === undefined) {
-    pending = importFile(file.url, file.filename, prefs);
+    pending = importFile(file, prefs);
     imports.set(file.url, pending);
     // A failure is tried again next time (ffmpeg may have been installed since).
     void pending.then((result) => {
