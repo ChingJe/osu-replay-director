@@ -77,6 +77,7 @@ async function setup(extra: Partial<Pick<HandlerContext, 'allowsNextJob' | 'pick
     answerClose: () => {},
     emit: <E extends IpcEventName>(_event: E, _payload: IpcEvents[E]) => {},
     layoutPresets: {} as LayoutPresetService,
+    stylePacks: {} as never,
     projects: {} as ProjectService,
     assets: {} as AssetLibrary,
     peaks: {} as never,

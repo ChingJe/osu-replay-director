@@ -84,7 +84,7 @@ export function createLayoutPresetHandlers(
     'layoutPresets.dropFile': async ({ path: file }) => offered.offer(file),
     'layoutPresets.previewImport': async ({ token }) =>
       layoutPresets.previewImport(offered.path(token)),
-    'layoutPresets.import': async ({ token, sha256, parts, name }) =>
-      layoutPresets.import(offered.path(token), sha256, parts, name),
+    'layoutPresets.import': async ({ token, sha256, parts, name, stylePacks }) =>
+      layoutPresets.import(offered.path(token), sha256, parts, name, stylePacks),
   };
 }

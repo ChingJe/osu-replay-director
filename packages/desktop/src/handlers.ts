@@ -41,6 +41,8 @@ import type { MediaHandlerContext } from './media-handlers.ts';
 import { createOsuApiHandlers } from './osu-api-handlers.ts';
 import { createLayoutPresetHandlers } from './layout-preset-handlers.ts';
 import type { LayoutPresetHandlerContext } from './layout-preset-handlers.ts';
+import { createStylePackHandlers } from './style-pack-handlers.ts';
+import type { StylePackHandlerContext } from './style-pack-handlers.ts';
 import { createProjectHandlers } from './project-handlers.ts';
 import type { ProjectHandlerContext } from './project-handlers.ts';
 import { createSettingsHandlers } from './settings-handlers.ts';
@@ -70,6 +72,7 @@ export interface HandlerContext
   extends
     ExportHandlerContext,
     LayoutPresetHandlerContext,
+    StylePackHandlerContext,
     ProjectHandlerContext,
     AssetHandlerContext,
     MediaHandlerContext,
@@ -452,6 +455,8 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
     ...createOsuApiHandlers(context),
     // Layout presets (LayoutPresetChannels).
     ...createLayoutPresetHandlers(context),
+    // Style packs (StylePackChannels).
+    ...createStylePackHandlers(context),
     // The studio's projects (ProjectChannels).
     ...createProjectHandlers(context),
     // The library's asset folder (AssetChannels).

@@ -11,6 +11,7 @@ import { APP_VALIDATORS } from './validate-app.ts';
 import { ASSET_VALIDATORS } from './validate-assets.ts';
 import { EXPORT_VALIDATORS } from './validate-export.ts';
 import { LAYOUT_PRESET_VALIDATORS } from './validate-layout-presets.ts';
+import { STYLE_PACK_VALIDATORS } from './validate-style-packs.ts';
 import { LIBRARY_VALIDATORS } from './validate-library.ts';
 import { MEDIA_VALIDATORS } from './validate-media.ts';
 import { OSU_API_VALIDATORS } from './validate-osu-api.ts';
@@ -30,6 +31,7 @@ const VALIDATORS: { readonly [C in IpcChannel]: (request: unknown) => boolean } 
   ...EXPORT_VALIDATORS,
   ...OSU_API_VALIDATORS,
   ...LAYOUT_PRESET_VALIDATORS,
+  ...STYLE_PACK_VALIDATORS,
   ...PROJECT_VALIDATORS,
   ...ASSET_VALIDATORS,
   ...MEDIA_VALIDATORS,

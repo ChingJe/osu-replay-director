@@ -341,6 +341,7 @@ function setup() {
     mediaFiles: {} as never,
     assetUsage: async () => [],
     settings: {} as SettingsStore,
+    stylePacks: {} as never,
     showSaveDialog: async () => null,
   };
   return createDispatcher(createHandlers(context));

@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { LayoutPresetService } from '@ord/server';
+import { LayoutPresetService, StylePackService } from '@ord/server';
 import { layoutPresetArchive } from '../../../test-support/layout-preset-archives.ts';
 import { sampleLayoutPreset } from '../../../test-support/layout-presets.ts';
 import { createDispatcher, isValidRequest } from '../src/dispatcher.ts';
@@ -30,6 +30,11 @@ function setupWith(context: LayoutPresetHandlerContext) {
 
 function setup(saveAs: string | null) {
   const layoutPresets = new LayoutPresetService({
+    stylePacks: new StylePackService({
+      folder: () => path.join(root, 'styles'),
+      onChange: () => {},
+      warn: () => {},
+    }),
     libraryDir: () => root,
     skins: async () => [],
     ffmpegReady: async () => true,
@@ -123,6 +128,7 @@ describe('layout preset handlers', () => {
       sha256: preview.sha256,
       parts: ['theme'],
       name: 'Mine',
+      stylePacks: {},
     });
     expect(stored!.layoutPreset.manifest.name).toBe('Mine');
 

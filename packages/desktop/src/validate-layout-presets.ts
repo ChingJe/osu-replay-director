@@ -8,8 +8,10 @@ import {
   LAYOUT_PRESET_ID,
   LAYOUT_PRESET_LIMITS,
   LAYOUT_PRESET_PARTS,
+  STYLE_ID,
   checkLayoutPreset,
   hasControlCharacters,
+  isPlainObject,
 } from '@ord/core';
 import type { LayoutPresetChannels } from '@ord/core';
 import { isLocalPath, isOfferToken } from './offered-paths.ts';
@@ -47,6 +49,21 @@ function isAuthor(value: unknown): boolean {
   );
 }
 
+/** The choices for style packs installed in another version: ids of the style id form. */
+function isPackChoices(value: unknown): boolean {
+  if (!isPlainObject(value)) return false;
+  const keys = Reflect.ownKeys(value);
+  return (
+    keys.length <= LAYOUT_PRESET_LIMITS.stylePacks &&
+    keys.every(
+      (key) =>
+        typeof key === 'string' &&
+        STYLE_ID.test(key) &&
+        (value[key] === 'preset' || value[key] === 'mine'),
+    )
+  );
+}
+
 export const LAYOUT_PRESET_VALIDATORS: {
   readonly [C in keyof LayoutPresetChannels]: (request: unknown) => boolean;
 } = {
@@ -70,9 +87,10 @@ export const LAYOUT_PRESET_VALIDATORS: {
   'layoutPresets.previewImport': (value) =>
     hasExactKeys(value, ['token']) && isOfferToken(value.token),
   'layoutPresets.import': (value) =>
-    hasExactKeys(value, ['token', 'sha256', 'parts', 'name']) &&
+    hasExactKeys(value, ['token', 'sha256', 'parts', 'name', 'stylePacks']) &&
     isOfferToken(value.token) &&
     isSha256(value.sha256) &&
     isParts(value.parts) &&
-    (value.name === null || isName(value.name)),
+    (value.name === null || isName(value.name)) &&
+    isPackChoices(value.stylePacks),
 };

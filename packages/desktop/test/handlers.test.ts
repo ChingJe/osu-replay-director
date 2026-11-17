@@ -163,6 +163,7 @@ function setup(results: ImportResult[] = []) {
     osuApi: {} as OsuApiService,
     avatars: { download: vi.fn(async () => []) },
     layoutPresets: {} as LayoutPresetService,
+    stylePacks: {} as never,
     projects: {} as ProjectService,
     assets: {} as AssetLibrary,
     peaks: {} as never,

@@ -469,6 +469,7 @@ app
       exports: started.exports,
       storage: started.storage,
       layoutPresets: started.layoutPresets,
+      stylePacks: started.stylePacks,
       projects: started.projects,
       assets: started.assets,
       peaks: started.peaks,
