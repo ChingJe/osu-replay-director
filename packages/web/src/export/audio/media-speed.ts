@@ -8,11 +8,15 @@
  * held a few at a time (and a looping file wraps), so the voice copies the part of the file it is
  * playing into a slab and renders from that. Slabs lie on a fixed grid of the file's time, and
  * each reaches `margin` past the grid cell it serves, so where a slab ends does not depend on how
- * the mix is cut into blocks, and rendering in one go or in blocks gives the same bits.
+ * the mix is cut into blocks, and rendering in one go or in blocks gives the same bits. Going from
+ * one slab to the next, the renderer keeps its state (`MusicRenderer.rebase`): the sound has no
+ * seam, and is what one renderer over the whole file would give.
  */
 
 import { EXPORT_SAMPLE_RATE } from '@ord/core';
 import { MusicRenderer } from '../../audio/music-render.ts';
+import { analysisFactor } from '../../audio/time-stretch.ts';
+import type { PcmSource } from '../../audio/time-stretch.ts';
 
 /** How much of the file one slab serves, ms. */
 export const SLAB_MS = 8000;
@@ -22,10 +26,23 @@ export function slabMarginMs(speed: number): number {
   return 250 * Math.max(1, speed);
 }
 
-const msToFrames = (ms: number): number => Math.round((ms * EXPORT_SAMPLE_RATE) / 1000);
+/** The stretcher's decimation: slabs start at multiples of it, so that its search sees the same samples in each. */
+const GRID = analysisFactor(EXPORT_SAMPLE_RATE);
+
+/** `ms` as frames, rounded up to a multiple of `GRID`. */
+const msToFrames = (ms: number): number =>
+  Math.ceil((ms * EXPORT_SAMPLE_RATE) / 1000 / GRID) * GRID;
 
 /** Reads frame `index` of the sound (at the output rate) into `out`. */
 export type FrameReader = (index: number, out: [number, number]) => void;
+
+/** A stretch of the file copied for rendering, and the renderer working on it. */
+interface Slab {
+  readonly index: number;
+  /** The file frame its first frame is. */
+  readonly start: number;
+  readonly renderer: MusicRenderer;
+}
 
 export class MediaSpeedVoice {
   private readonly read: FrameReader;
@@ -36,7 +53,7 @@ export class MediaSpeedVoice {
   private readonly keepPitch: boolean;
   private readonly cell = msToFrames(SLAB_MS);
   private readonly margin: number;
-  private slab: { index: number; start: number; renderer: MusicRenderer } | null = null;
+  private slab: Slab | null = null;
   /** The output frame the renderer produces next; a render from another frame seeks. */
   private next = -1;
   private left = new Float32Array(0);
@@ -64,7 +81,8 @@ export class MediaSpeedVoice {
     this.margin = msToFrames(slabMarginMs(speed));
   }
 
-  private build(index: number): { index: number; start: number; renderer: MusicRenderer } {
+  /** The part of the file slab `index` holds, as a source for a renderer. */
+  private copy(index: number): { start: number; source: PcmSource } {
     const start = index * this.cell - this.margin;
     const size = this.cell + 2 * this.margin;
     const left = new Float32Array(size);
@@ -79,11 +97,29 @@ export class MediaSpeedVoice {
       left[i] = frame[0];
       right[i] = frame[1];
     }
-    const renderer = new MusicRenderer(
-      { channels: [left, right], sampleRate: EXPORT_SAMPLE_RATE },
-      { rate: this.speed, pitch: this.keepPitch ? 1 : this.speed },
-    );
-    return { index, start, renderer };
+    return { start, source: { channels: [left, right], sampleRate: EXPORT_SAMPLE_RATE } };
+  }
+
+  /**
+   * Slab `index`, to render the frame `frame` from: the renderer of the slab before it goes on
+   * when this is the frame after the last it rendered, else a new one starts.
+   */
+  private slabFor(index: number, frame: number): Slab {
+    const { start, source } = this.copy(index);
+    const before = this.slab;
+    if (before !== null && this.next === frame) {
+      before.renderer.rebase(source, start - before.start);
+      return { index, start, renderer: before.renderer };
+    }
+    this.next = -1;
+    return {
+      index,
+      start,
+      renderer: new MusicRenderer(source, {
+        rate: this.speed,
+        pitch: this.keepPitch ? 1 : this.speed,
+      }),
+    };
   }
 
   /**
@@ -100,10 +136,7 @@ export class MediaSpeedVoice {
       const frame = first + done;
       const at = this.from + frame * this.speed;
       const index = Math.floor(at / this.cell);
-      if (this.slab === null || this.slab.index !== index) {
-        this.slab = this.build(index);
-        this.next = -1;
-      }
+      if (this.slab === null || this.slab.index !== index) this.slab = this.slabFor(index, frame);
       // The output frames the slab serves: until the file time reaches the next cell.
       const cellEnd = Math.ceil(((index + 1) * this.cell - this.from) / this.speed);
       const chunk = Math.max(1, Math.min(count - done, cellEnd - frame));

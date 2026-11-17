@@ -32,12 +32,14 @@ export function needsStretch(speed: MusicSpeed): boolean {
 /** A source of frames that can start anywhere: the source itself or a stretched stream. */
 interface FrameStream {
   seek(position: number): void;
+  /** Goes on from another array that starts `delta` source frames later (see `TempoStretcher.rebase`). */
+  rebase(source: PcmSource, delta: number): void;
   read(out: readonly Float32Array[], offset: number, count: number): void;
 }
 
 /** The source as it is; silence outside it. */
 class SourceStream implements FrameStream {
-  private readonly channels: readonly Float32Array[];
+  private channels: readonly Float32Array[];
   private position = 0;
 
   constructor(channels: readonly Float32Array[]) {
@@ -46,6 +48,11 @@ class SourceStream implements FrameStream {
 
   seek(position: number): void {
     this.position = position;
+  }
+
+  rebase(source: PcmSource, delta: number): void {
+    this.channels = source.channels;
+    this.position -= delta;
   }
 
   read(out: readonly Float32Array[], offset: number, count: number): void {
@@ -105,6 +112,15 @@ export class MusicRenderer {
     this.resample = Math.abs(speed.pitch - 1) > UNITY_TOLERANCE;
     this.history = source.channels.map(() => new Float32Array(0));
     this.seek(0);
+  }
+
+  /**
+   * Goes on from `source`, which holds the same audio as the source being read but starts `delta`
+   * frames later (a multiple of the stretcher's decimation, `analysisFactor`): the output goes on
+   * without a seam, as if the whole audio had been one array.
+   */
+  rebase(source: PcmSource, delta: number): void {
+    this.stream.rebase(source, delta);
   }
 
   /** Restarts the output at source frame `position`. */

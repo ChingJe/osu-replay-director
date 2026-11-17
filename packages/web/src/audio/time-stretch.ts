@@ -47,6 +47,11 @@ const COARSE_RATE = 11_025;
 /** Keeps the normalised similarity finite on silence. */
 const ENERGY_FLOOR = 1e-12;
 
+/** The decimation of the coarse search for a source at `sampleRate`: every this many samples are one. */
+export function analysisFactor(sampleRate: number): number {
+  return Math.max(1, Math.round(sampleRate / COARSE_RATE));
+}
+
 /** Audio to read from: one array per channel, all of the same length. */
 export interface PcmSource {
   readonly channels: readonly Float32Array[];
@@ -106,14 +111,14 @@ function hann(length: number): Float32Array {
  * silence.
  */
 export class TempoStretcher {
-  private readonly channels: readonly Float32Array[];
-  private readonly sourceLength: number;
+  private channels: readonly Float32Array[];
+  private sourceLength: number;
   private readonly tempo: number;
   private readonly frame: number;
   private readonly hop: number;
   private readonly search: number;
   private readonly window: Float32Array;
-  private readonly analysis: Analysis;
+  private analysis: Analysis;
 
   /** Frames being overlapped, per channel; `frame` samples from the next output position. */
   private readonly overlap: Float32Array[];
@@ -137,9 +142,23 @@ export class TempoStretcher {
     this.frame = 2 * this.hop;
     this.search = Math.round(source.sampleRate * SEARCH_SECONDS);
     this.window = hann(this.frame);
-    this.analysis = analysisOf(source, Math.max(1, Math.round(source.sampleRate / COARSE_RATE)));
+    this.analysis = analysisOf(source, analysisFactor(source.sampleRate));
     this.overlap = source.channels.map(() => new Float32Array(this.frame));
     this.seek(0);
+  }
+
+  /**
+   * Goes on reading from `source`, which holds the same audio as the array being read but starts
+   * `delta` frames later (`delta` a multiple of `analysisFactor`, so that the coarse search
+   * sees the same samples): the stream goes on as if it had never changed, no frame of it moves.
+   * The new array must hold what the next frames read.
+   */
+  rebase(source: PcmSource, delta: number): void {
+    this.channels = source.channels;
+    this.sourceLength = source.channels[0]?.length ?? 0;
+    this.analysis = analysisOf(source, this.analysis.factor);
+    this.origin -= delta;
+    this.previousStart -= delta;
   }
 
   /** Restarts the stream so that its next output frame is source frame `position`. */

@@ -7,6 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MediaCue, MixPlan, Pcm } from '../src/export/audio/mix-types.ts';
 import { neededWindows } from '../src/export/audio/media-sources.ts';
+import { MusicRenderer } from '../src/audio/music-render.ts';
 import { MixRenderer } from '../src/export/audio/mix-render.ts';
 import { mix } from '../src/export/audio/mixer.ts';
 import { SparsePcm, WINDOW_FRAMES } from '../src/render/media/sparse-pcm.ts';
@@ -184,4 +185,42 @@ describe('a media sound at a speed', () => {
     // The loop keeps sounding past the file's 3 s.
     expect(rms(total[0], 4000, 5000)).toBeGreaterThan(0.01);
   });
+
+  it.each([
+    [1.5, true],
+    [0.75, true],
+    [1.5, false],
+    [0.6, false],
+  ])(
+    'speed %s, keepPitch %s: crosses the 8 s slab seams as one renderer over the whole file would',
+    async (speed, keepPitch) => {
+      // A tone with a slow wobble, so that an alignment jump at a seam would show.
+      const wobble = Float32Array.from(
+        { length: 24 * OUT },
+        (_, i) =>
+          0.5 *
+          Math.sin((2 * Math.PI * 440 * i) / OUT + 3 * Math.sin((2 * Math.PI * 0.7 * i) / OUT)),
+      );
+      const source = { channels: [wobble, wobble.slice()], sampleRate: OUT };
+      const durationMs = 14_000;
+      const frames = Math.round((durationMs / 1000) * OUT);
+      const mixer = new MixRenderer(
+        plan(durationMs, [cue({ duration: durationMs, speed, keepPitch })]),
+        {
+          music: null,
+          samples: new Map([['file', source]]),
+        },
+      );
+      const mixed = mixer.render(frames)[0];
+      const reference = new MusicRenderer(source, {
+        rate: speed,
+        pitch: keepPitch ? 1 : speed,
+      }).render(frames)[0]!;
+      expect(mixed.length).toBe(frames);
+      // The file's time passes two seams (8 s and 16 s) at these speeds, or one (0.75).
+      let worst = 0;
+      for (let i = 0; i < frames; i++) worst = Math.max(worst, Math.abs(mixed[i]! - reference[i]!));
+      expect(worst).toBeLessThan(1e-6);
+    },
+  );
 });
