@@ -717,6 +717,7 @@ export class LayoutsTab {
         sha256,
         parts: choice.parts,
         name: choice.name,
+        stylePacks: choice.stylePacks,
       });
       await this.config.layoutPresets.refresh();
       if (stored === null) {

@@ -8,7 +8,12 @@
  */
 
 import { LAYOUT_PRESET_LIMITS, LAYOUT_PRESET_PARTS, layoutPresetWithParts } from '@ord/core';
-import type { LayoutPresetImportPreview, LayoutPresetPart } from '@ord/core';
+import type {
+  LayoutPresetImportPreview,
+  LayoutPresetImportStylePack,
+  LayoutPresetPart,
+  StylePackChoice,
+} from '@ord/core';
 import { el } from '../dom.ts';
 import { openDialog } from '../ui/dialog.ts';
 import { icon } from '../ui/icons.ts';
@@ -22,6 +27,52 @@ export interface ImportChoice {
   name: string | null;
   /** Whether to apply the new layout preset at once. */
   apply: boolean;
+  /** For each style pack the user has in another version: which one to use. */
+  stylePacks: Record<string, StylePackChoice>;
+}
+
+/**
+ * One style pack the file carries: what it is and what happens to it (installed with the layout
+ * preset, already installed, or installed in another version: then the user chooses). The
+ * choice is read from the radio buttons named after the pack (`data-pack`).
+ */
+function packRow(pack: LayoutPresetImportStylePack): HTMLElement {
+  const label = `${pack.name} ${pack.version}`;
+  const head = el('div', { class: 'layout-preset-pack__head' }, [
+    el('b', { text: label }),
+    el('span', { class: 'faint', text: ` ${pack.id}` }),
+  ]);
+  if (pack.state !== 'conflict') {
+    return el('div', { class: 'layout-preset-pack', attrs: { 'data-pack': pack.id } }, [
+      head,
+      el('small', {
+        class: 'faint',
+        text: pack.state === 'new' ? 'Will be installed' : 'Already installed',
+      }),
+    ]);
+  }
+  const radio = (value: StylePackChoice, text: string): HTMLElement =>
+    el('label', { class: 'layout-preset-mode' }, [
+      el('input', {
+        attrs: {
+          type: 'radio',
+          name: `pack-${pack.id}`,
+          value,
+          'data-pack-choice': pack.id,
+          ...(value === 'mine' ? { checked: '' } : {}),
+        },
+      }),
+      text,
+    ]);
+  return el('div', { class: 'layout-preset-pack', attrs: { 'data-pack': pack.id } }, [
+    head,
+    el('small', {
+      class: 'faint',
+      text: `You have version ${pack.installedVersion ?? '?'} installed.`,
+    }),
+    radio('preset', `Use the layout preset's (${pack.version})`),
+    radio('mine', `Keep mine (${pack.installedVersion ?? '?'})`),
+  ]);
 }
 
 function note(kind: 'warn' | 'info', text: string): HTMLElement {
@@ -164,6 +215,14 @@ export function openImportDialog(
       { class: 'layout-preset-parts' },
       rows.map((entry) => entry.row),
     ),
+    ...(preview.stylePacks.length === 0
+      ? []
+      : [
+          el('div', { class: 'layout-preset-packs', attrs: { 'data-field': 'style-packs' } }, [
+            el('div', { class: 'studio-sec', text: 'Style packs' }),
+            ...preview.stylePacks.map(packRow),
+          ]),
+        ]),
     el('div', { class: 'layout-preset-modes' }, [
       el('label', { class: 'layout-preset-mode' }, [asNew, 'Import as a new layout preset']),
       el('span', { class: 'input input--sm' }, [name]),
@@ -218,6 +277,18 @@ export function openImportDialog(
       parts: chosen(),
       name: merge.checked ? null : name.value.trim(),
       apply: merge.checked || applyBox.checked,
+      stylePacks: Object.fromEntries(
+        preview.stylePacks
+          .filter((pack) => pack.state === 'conflict')
+          .map((pack) => [
+            pack.id,
+            dialog.body.querySelector<HTMLInputElement>(
+              `input[data-pack-choice="${pack.id}"]:checked`,
+            )?.value === 'preset'
+              ? 'preset'
+              : 'mine',
+          ]),
+      ) as Record<string, StylePackChoice>,
     };
     run(choice).then(
       () => dialog.close(),

@@ -19,11 +19,18 @@ import {
   resolveLayout,
   resolveSceneLooks,
   layoutPresetWithParts,
+  packStyleIds,
   sameData,
   sceneChoices,
   skinByName,
 } from '@ord/core';
-import type { LayoutPreset, LayoutPresetAsset, LayoutPresetParts, SkinInfo } from '@ord/core';
+import type {
+  LayoutPreset,
+  LayoutPresetAsset,
+  LayoutPresetParts,
+  LayoutPresetStylePack,
+  SkinInfo,
+} from '@ord/core';
 import {
   applyTimelineRules,
   reconcileElementClips,
@@ -39,6 +46,7 @@ import { gameplayLook } from '../prefs/gameplay-look.ts';
 import type { Prefs } from '../prefs/prefs.ts';
 import { layingNotes, timelineWithCardBackgrounds } from '../project/project.ts';
 import type { StudioProject } from '../project/project.ts';
+import { currentStyles, installedPacks } from '../render/hud/installed-packs.ts';
 
 /** What of the application makes the look: the project, the settings and the skin's name. */
 export interface LookSources {
@@ -104,7 +112,7 @@ export function lookFromParts(
 ): LookFromParts {
   const look: LookFromParts = {};
   if (parts.layout !== undefined) {
-    look.layout = resolveLayout(structuredClone(parts.layout), BUILTIN_STYLES).layout;
+    look.layout = resolveLayout(structuredClone(parts.layout), currentStyles()).layout;
   }
   if (parts.theme !== undefined) {
     const classic = classicThemeWithAccent(prefs.export.scenes.accent);
@@ -254,9 +262,22 @@ export function layoutPresetSavedTo(
   const listed = new Map(layoutPreset.assets.map((asset) => [asset.sha256, asset]));
   for (const asset of assets) listed.set(asset.sha256, asset);
   return layoutPresetWithParts(
-    { ...layoutPreset, parts, assets: [...listed.values()] },
+    {
+      ...layoutPreset,
+      parts,
+      assets: [...listed.values()],
+      stylePacks: installedPacksUsedBy(parts),
+    },
     LAYOUT_PRESET_PARTS,
   );
+}
+
+/** The installed packs the layout and scenes of `parts` use (a style that is not installed is left out). */
+export function installedPacksUsedBy(parts: Readonly<LayoutPresetParts>): LayoutPresetStylePack[] {
+  const used = packStyleIds(parts);
+  return installedPacks()
+    .filter((pack) => used.has(pack.manifest.id))
+    .map((pack) => ({ id: pack.manifest.id, version: pack.manifest.version, sha256: pack.sha256 }));
 }
 
 /**
@@ -284,5 +305,6 @@ export function newLayoutPreset(
     },
     parts,
     assets: assets.map((asset) => ({ ...asset })),
+    stylePacks: installedPacksUsedBy(parts),
   };
 }

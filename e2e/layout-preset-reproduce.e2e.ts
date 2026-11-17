@@ -160,6 +160,7 @@ describeWithFfmpeg('A layout preset imported into another installation', () => {
       sha256: preview.sha256,
       parts: [...LAYOUT_PRESET_PARTS],
       name: 'Channel look',
+      stylePacks: {},
     });
     expect(stored!.layoutPreset.parts).toEqual(saved.layoutPreset.parts);
     const skin = skinByName(
