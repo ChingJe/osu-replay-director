@@ -104,13 +104,16 @@ async function importFile(
       prefs: judgePrefsOf({ ...prefs, sounds: 'none' }),
     });
     if (!importable(inspection)) return { ok: false, problem: describeProblem(inspection) };
+    // A file read as it is stays where it is (the same file linked again is the same item) unless it
+    // cannot be linked now (on a network share, or still being written); a converted file is made
+    // into the library, and an imported set's file is copied as the library may remove the set.
+    const link =
+      inspection.outcome === 'ready' && inspection.linkable && origin.source !== 'imported';
     const { jobs } = await call('media.import', {
       items: [
         {
           token: inspection.token,
-          // A file read as it is stays where it is (the same file linked again is the same item);
-          // a converted file is made into the library, and an imported set's file is copied.
-          store: inspection.outcome === 'ready' && origin.source !== 'imported' ? 'link' : 'copy',
+          store: link ? 'link' : 'copy',
           beatmapVideo: origin,
           quality: prefs.quality,
           size: 'full',
@@ -126,12 +129,7 @@ async function importFile(
           jobId: job.jobId,
           // The file's own name differs from the beatmap's (a lazer set stores it under its hash).
           name: origin.title,
-          kind:
-            inspection.outcome === 'convert'
-              ? 'convert'
-              : origin.source === 'imported'
-                ? 'copy'
-                : 'link',
+          kind: inspection.outcome === 'convert' ? 'convert' : link ? 'link' : 'copy',
           copyOf: null,
           label: inspection.outcome === 'convert' ? (inspection.conversion?.label ?? null) : null,
         },

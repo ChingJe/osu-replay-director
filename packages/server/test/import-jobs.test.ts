@@ -133,6 +133,23 @@ describe('import jobs', () => {
     expect(await folderEntries()).toEqual([]);
   });
 
+  it('leaves a link the user made by hand as it is when the beatmap video is imported later', async () => {
+    const { jobs } = setup();
+    const { file } = await video('mine.mp4');
+    await utimes(file, new Date('2020-01-01'), new Date('2020-01-01'));
+    jobs.start({ file, ...COPY, store: 'link' });
+    await jobs.idle();
+    jobs.start({
+      file,
+      ...COPY,
+      store: 'link',
+      beatmapVideo: { title: 'Artist - Title [Hard]', source: 'stable' },
+    });
+    await jobs.idle();
+    expect(done[1]?.asset).toMatchObject({ name: 'mine.mp4', linked: true });
+    expect(done[1]?.asset?.beatmapVideo).toBeUndefined();
+  });
+
   it('ends a file that is not media with the reason', async () => {
     const { jobs } = setup();
     const file = path.join(root, 'notes.mp4');

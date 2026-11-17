@@ -389,14 +389,25 @@ describeWithFfmpeg('the beatmap video', () => {
     await row.locator('[data-mark="offline"]').waitFor({ state: 'detached', timeout: 20_000 });
   });
 
-  it('says that a removed beatmap video comes back when the beatmap’s video is added again', async () => {
+  it('says the same in the library confirmation of Remove link', async () => {
+    const row = page.locator('[data-bin-body="media-beatmap-videos"] [data-media]');
+    await row.hover();
+    await row.locator('[data-media-menu]').click();
+    await page.click('.menu [data-item="remove-link"]');
+    const dialog = 'dialog[data-dialog="library-remove"]';
+    await page.waitForSelector(`${dialog}[open]`);
+    expect(await page.textContent(`${dialog} [data-beatmap-video]`)).toContain('comes back');
+    await page.click(`${dialog} [data-action="cancel"]`);
+  });
+
+  it('says that a removed beatmap video comes back when the beatmap’s video is placed again', async () => {
     const row = page.locator('[data-bin-body="media-beatmap-videos"] [data-media]');
     await row.focus();
     await page.keyboard.press('Delete');
     const dialog = 'dialog[data-dialog="media-remove"]';
     await page.waitForSelector(`${dialog}[open]`);
     expect(await page.textContent(dialog)).toContain(
-      'comes back when the beatmap’s video is added',
+      'comes back when the beatmap’s video is placed',
     );
     await page.click(`${dialog} [data-action="confirm"]`);
     await page.locator('.toast', { hasText: /comes back when the beatmap’s video/ }).waitFor();

@@ -14,6 +14,7 @@ import { confirmDialog } from '../../ui/confirm-dialog.ts';
 import { UNDO_OFFER_MS, showToast } from '../../ui/toast.ts';
 import { withoutMedia } from './media-list.ts';
 import { useText } from './media-rows.ts';
+import { BEATMAP_VIDEO_COMES_BACK } from './removal-model.ts';
 import type { StudioProject } from '../../project/project.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { formatSeconds } from '../../ui/time-format.ts';
@@ -68,10 +69,6 @@ function usesList(uses: AssetUses): HTMLElement {
   ]);
 }
 
-/** What is said of a beatmap's video taken out of the project: adding the beatmap's video again brings it back. */
-const COMES_BACK =
-  'It comes back when the beatmap’s video is added again from the Project section.';
-
 /** Tells what removing `asset` takes along; resolves to whether the user agreed. */
 function confirmRemoval(
   asset: AssetRef,
@@ -93,7 +90,7 @@ function confirmRemoval(
       ]),
       usesList(uses),
       ...(note === null ? [] : [note]),
-      ...(beatmapVideo ? [el('p', { class: 'faint', text: COMES_BACK })] : []),
+      ...(beatmapVideo ? [el('p', { class: 'faint', text: BEATMAP_VIDEO_COMES_BACK })] : []),
       el('p', {
         class: 'faint',
         text: 'The file stays in your library and in other projects. You can undo this with Ctrl+Z.',
@@ -204,7 +201,7 @@ export async function removeFromProject(state: StudioState, asset: AssetRef): Pr
   }
   const made = state.undoStep;
   showToast(
-    `Removed “${asset.name}” from the project${beatmapVideo ? `. ${COMES_BACK}` : ''}`,
+    `Removed “${asset.name}” from the project${beatmapVideo ? `. ${BEATMAP_VIDEO_COMES_BACK}` : ''}`,
     'info',
     {
       durationMs: UNDO_OFFER_MS,

@@ -56,7 +56,7 @@ export interface ImportRequest {
   quality: ConvertQuality;
   size: 'full' | 'half';
   sounds: SoundChoice;
-  /** Marks the result as a beatmap's video (set on a link, a copy, or a conversion made before). */
+  /** Marks a file this job adds to the library as a beatmap's video; a file the library has already keeps what it was. */
   beatmapVideo?: BeatmapVideoOrigin;
 }
 
@@ -236,17 +236,8 @@ export class ImportJobs {
     const { signal } = job.controller;
     // Reading the file's structure, and what takes the disk of the choices that are not a conversion.
     const planned = await this.#disk.run(() => this.#plan(job, request), signal);
-    const asset =
-      planned.convert === null ? planned.asset : await this.#convert(job, request, planned.convert);
-    return this.#markBeatmapVideo(asset, request);
-  }
-
-  /** Records that the imported file is a beatmap's video, and returns the file as listed then. */
-  async #markBeatmapVideo(asset: AssetInfo, request: ImportRequest): Promise<AssetInfo> {
-    if (request.beatmapVideo === undefined) return asset;
-    const { assets } = this.#options;
-    await assets.links.setBeatmapVideo(asset.sha256, request.beatmapVideo);
-    return assets.info(asset.sha256);
+    if (planned.convert === null) return planned.asset;
+    return this.#convert(job, request, planned.convert);
   }
 
   /** Inspects and judges the file, then copies or links it; a file that has to be converted is handed back. */
@@ -351,6 +342,7 @@ export class ImportJobs {
       converted: null,
       sounds: request.sounds,
       source: null,
+      ...(request.beatmapVideo === undefined ? {} : { beatmapVideo: request.beatmapVideo }),
     });
     if (request.copyOf !== undefined) {
       await assets.links.setCopy(request.copyOf, copy.sha256, existed);
@@ -371,6 +363,7 @@ export class ImportJobs {
       durationMs: facts.durationMs,
       sounds: request.sounds,
       video: facts.video !== null,
+      ...(request.beatmapVideo === undefined ? {} : { beatmapVideo: request.beatmapVideo }),
     });
     // The page reads containers a part at a time through their index.
     if (hasIndex(type)) {
@@ -467,6 +460,7 @@ export class ImportJobs {
       converted: work.label,
       sounds: convertedSounds(converting),
       source,
+      ...(request.beatmapVideo === undefined ? {} : { beatmapVideo: request.beatmapVideo }),
     });
     const asset = await assets.info(added.sha256);
     return asset;

@@ -6,6 +6,7 @@
  * `removal-model.ts`; this reads who uses the files, draws it and answers.
  */
 
+import { knownAssets } from '../../assets/asset-catalogue.ts';
 import { el } from '../../dom.ts';
 import { describeError } from '../../messages.ts';
 import { usageForRemoval } from '../../project/asset-keep.ts';
@@ -14,7 +15,7 @@ import { confirmDialog } from '../../ui/confirm-dialog.ts';
 import { icon } from '../../ui/icons.ts';
 import { commitRemoval, projectWithoutAll } from './media-remove.ts';
 import { useText } from './media-rows.ts';
-import { describeRemoval } from './removal-model.ts';
+import { BEATMAP_VIDEO_COMES_BACK, describeRemoval } from './removal-model.ts';
 import type { RemovalAct, RemovalFacts, RemovalFile } from './removal-model.ts';
 
 /** The project the confirmation is asked from. */
@@ -184,6 +185,9 @@ async function confirmFacts(
   if (facts.queued !== null) body.push(line(facts.queued, 'data-queued', false));
   for (const sentence of facts.fate)
     body.push(el('p', { text: sentence, attrs: { 'data-fate': '' } }));
+  if (files.some((file) => knownAssets().get(file.sha256)?.beatmapVideo !== undefined)) {
+    body.push(line(BEATMAP_VIDEO_COMES_BACK, 'data-beatmap-video', false));
+  }
   const drawn = box === null ? null : boxRows(box, files.length, ticked);
   if (drawn !== null) body.push(...drawn.rows);
   const confirmed = await confirmDialog({

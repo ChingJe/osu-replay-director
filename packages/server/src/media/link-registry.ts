@@ -27,7 +27,7 @@ import { realpath as realpathCallback } from 'node:fs';
 import { mkdir, open, readFile, rename, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
-import { LINK_KEY, SHA256_HEX, isLinkKey } from '@ord/core';
+import { LINK_KEY, SHA256_HEX } from '@ord/core';
 import type { AssetType, BeatmapVideoOrigin, LinkState, SoundChoice } from '@ord/core';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { sizeText } from './disk-space.ts';
@@ -60,7 +60,7 @@ export interface FileRecord {
   sounds: SoundChoice;
   /** For a converted file: what it was converted from and how, so that the same import again is not converted again. */
   source: { bytes: number; head: string; tail: string; options: string } | null;
-  /** Set when the file is a beatmap's video (see `setBeatmapVideo`). */
+  /** Set when the file is a beatmap's video (recorded when the file is first added; a later import does not change it). */
   beatmapVideo?: BeatmapVideoOrigin;
 }
 
@@ -88,7 +88,7 @@ export interface LinkRecord extends Fingerprint {
   copyShared?: boolean;
   /** Whether the file has a picture (a Matroska file may be either); absent in a record made before it was kept. */
   video?: boolean;
-  /** Set when the file is a beatmap's video (see `setBeatmapVideo`). */
+  /** Set when the file is a beatmap's video (recorded when the file is first added; a later import does not change it). */
   beatmapVideo?: BeatmapVideoOrigin;
 }
 
@@ -458,18 +458,8 @@ export class LinkRegistry {
               ...before,
               converted: before.converted ?? record.converted,
               source: before.source ?? record.source,
+              // `...before` keeps the first record's mark: a file the user added first stays theirs.
             };
-    });
-  }
-
-  /**
-   * Marks the file `key` (a link key or the SHA-256 of a held file) as a beatmap's video; a later
-   * import of the same beatmap's video says it again, and the latest says it.
-   */
-  async setBeatmapVideo(key: string, origin: BeatmapVideoOrigin): Promise<void> {
-    await this.#change((data) => {
-      const record = isLinkKey(key) ? data.links[key] : data.files[key];
-      if (record !== undefined) record.beatmapVideo = { ...origin };
     });
   }
 
@@ -514,7 +504,13 @@ export class LinkRegistry {
    */
   async add(
     file: string,
-    details: { type: AssetType; durationMs: number | null; sounds: SoundChoice; video: boolean },
+    details: {
+      type: AssetType;
+      durationMs: number | null;
+      sounds: SoundChoice;
+      video: boolean;
+      beatmapVideo?: BeatmapVideoOrigin;
+    },
   ): Promise<{ key: string; existing: boolean }> {
     const real = await this.realPath(file);
     const print = await fingerprintOf(real);
@@ -537,6 +533,7 @@ export class LinkRegistry {
       sounds: details.sounds,
       copy: null,
       video: details.video,
+      ...(details.beatmapVideo === undefined ? {} : { beatmapVideo: details.beatmapVideo }),
     };
     await this.#change((data) => {
       data.links[key] = record;

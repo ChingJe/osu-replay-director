@@ -89,6 +89,7 @@ const MANIFEST: BeatmapSetManifest = {
     'video/l1.avi': 'Video/L1.avi',
     'video/l2.avi': 'Video/L2.avi',
     'video/l3.avi': 'Video/L3.avi',
+    'video/l4.avi': 'Video/L4.avi',
   },
 };
 const parsedWith = (video: { filename: string; offset: number } | null) =>
@@ -260,7 +261,7 @@ describe('putting the video on the time line while things happen', () => {
       parsedWith({ filename: 'video/third.avi', offset: 0 }),
       MANIFEST,
     ) as Extract<ReturnType<typeof beatmapVideoFile>, { kind: 'found' }>;
-    inspection = { outcome: 'ready' };
+    inspection = { outcome: 'ready', linkable: true };
     calls.length = 0;
     const [auto, row] = await Promise.all([
       addBeatmapVideo(state, file, { ...HERE, select: false, prefs: () => DEFAULT_PREFS.media }),
@@ -339,7 +340,7 @@ describe('a new project', () => {
       });
       return calls.find((entry) => entry.channel === 'media.import')!.request;
     };
-    expect(await tracked('video/l1.avi', { outcome: 'ready' })).toMatchObject({
+    expect(await tracked('video/l1.avi', { outcome: 'ready', linkable: true })).toMatchObject({
       items: [{ store: 'link', beatmapVideo: { title: 'Artist - Title [Hard]', source: 'lazer' } }],
     });
     expect(
@@ -347,8 +348,14 @@ describe('a new project', () => {
     ).toMatchObject({
       items: [{ store: 'copy', beatmapVideo: { source: 'lazer' } }],
     });
+    // A file that cannot be linked now (on a share, still being written) is copied.
+    expect(await tracked('video/l4.avi', { outcome: 'ready', linkable: false })).toMatchObject({
+      items: [{ store: 'copy' }],
+    });
     // A set the application keeps itself may be removed: its video is copied.
-    expect(await tracked('video/l3.avi', { outcome: 'ready' }, MANIFEST)).toMatchObject({
+    expect(
+      await tracked('video/l3.avi', { outcome: 'ready', linkable: true }, MANIFEST),
+    ).toMatchObject({
       items: [{ store: 'copy', beatmapVideo: { source: 'imported' } }],
     });
   });

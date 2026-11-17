@@ -10,15 +10,15 @@ import type { EmptyRequest } from './api.ts';
 import type { AssetRef, AssetType } from './asset-refs.ts';
 import type { SoundChoice } from './media/inspection.ts';
 
-/** A file of the asset folder. */
 /** Where a library file was found as a beatmap's own video: the beatmap's name and the game it came from. */
 export interface BeatmapVideoOrigin {
-  /** `Artist - Title [Difficulty]`; it is also the file's name in the library. */
+  /** `Artist - Title [Difficulty]`: what the library shows as the file's name (a linked file keeps its own name on disk). */
   title: string;
   /** Where the beatmap's set is: a local osu! installation, or the application's own library (an imported set). */
   source: 'stable' | 'lazer' | 'imported';
 }
 
+/** A file of the asset folder. */
 export interface AssetInfo extends AssetRef {
   /** Its size, bytes. */
   bytes: number;

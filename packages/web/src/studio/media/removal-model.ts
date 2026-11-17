@@ -11,6 +11,9 @@ import { countOf, formatBytes } from '../../messages.ts';
 /** Delete a copy from the library (to the system's trash), or remove a linked file's link. */
 export type RemovalAct = 'delete' | 'unlink';
 
+/** What is said of a beatmap's video the user takes out: placing the beatmap's video again brings it back. */
+export const BEATMAP_VIDEO_COMES_BACK = 'It comes back when the beatmap’s video is placed again.';
+
 /** A file the user is taking out of the library. */
 export interface RemovalFile {
   /** The SHA-256 of a copy, or the `link-…` key of a linked file. */
