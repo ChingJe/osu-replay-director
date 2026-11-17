@@ -133,7 +133,7 @@ describe('the span of the beatmap video', () => {
 });
 
 describe('placing the beatmap video', () => {
-  const item = (duration = 20_000): FileItem => ({
+  const item = (duration = 20_000): Extract<FileItem, { kind: 'element' }> => ({
     kind: 'element',
     elementId: 'custom-1',
     inPoint: 0,
