@@ -314,7 +314,8 @@ export interface IpcContract
    * are being imported into the library. While it runs, these channels fail with
    * `LIBRARY_MOVING`: `library.listBeatmapSets`, `library.listSkins`,
    * `library.beatmapSetManifest`, `library.skinManifest`, `library.listReplays`,
-   * `library.import`, `library.listImportVideos`, `library.delete`, `shell.showItem`, `shell.openLibraryFolder`,
+   * `library.import`, `library.listImportVideos`, `library.delete`, `shell.showItem`,
+   * `shell.openLibraryFolder`,
    * `library.move`, `library.resetLocation`, `pp.difficulty`, `pp.play` and the `layoutPresets.*`
    * channels but `layoutPresets.pickFile`; `ord://` requests
    * for imported files fail. The others (`app.info`, `dialog.*`, `sources.*`,
