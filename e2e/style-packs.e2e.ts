@@ -7,6 +7,8 @@ import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { layoutPresetArchive, sha256Hex } from '../test-support/layout-preset-archives.ts';
+import { layoutPresetWithPack } from '../test-support/layout-presets.ts';
 import { exampleManifest, stylePackZip } from '../test-support/style-packs.ts';
 import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
@@ -40,6 +42,16 @@ async function importFile(file: string): Promise<void> {
 }
 
 describe('style packs', () => {
+  it('changes nothing when the open dialog is cancelled', async () => {
+    const before = await savedLayout(page);
+    await answerImportDialog(launched.app, []);
+    await page.click('[data-studio="import-style-pack"]');
+    await page.waitForTimeout(500);
+    expect(await page.locator('dialog[open]').count()).toBe(0);
+    expect(await invoke(page, 'stylePacks.list', {})).toEqual([]);
+    expect(await savedLayout(page)).toEqual(before);
+  });
+
   it('refuses a pack with mistakes, listing where each is, and installs nothing', async () => {
     const manifest = exampleManifest('combo-pop');
     (manifest.params as Record<string, unknown>[])[0]!.default = 500;
@@ -107,5 +119,43 @@ describe('removing a pack', () => {
     const element = (await savedLayout(page)).find((entry) => entry.id === comboId)!;
     expect(element.styleId).toBe(PACK_ID);
     await saveShot(page, 'style-pack-removed');
+  });
+});
+
+describe('a layout preset file that carries a pack the app does not have', () => {
+  it('installs it on import and keeps the pack style on the element in the project', async () => {
+    expect(await invoke(page, 'stylePacks.list', {})).toEqual([]);
+    const zip = stylePackZip(exampleManifest('combo-pop', '1.2.0'));
+    const preset = layoutPresetWithPack({ id: PACK_ID, version: '1.2.0', sha256: sha256Hex(zip) });
+    // Only the layout part, so that nothing else of the player changes.
+    const layoutOnly = { ...preset, parts: { layout: preset.parts.layout } };
+    const file = path.join(launched.tempDir, 'with-pack.ordlayout');
+    await writeFile(
+      file,
+      layoutPresetArchive(layoutOnly, new Map(), [], new Map([[sha256Hex(zip), zip]])),
+    );
+    await page.click('[data-tab="layouts"]');
+    await answerImportDialog(launched.app, [file]);
+    await page.click('[data-studio="import-layout-preset"]');
+    await page.waitForSelector('dialog[data-dialog="layout-preset-import"][open]');
+    const packs = (await page.textContent('[data-field="style-packs"]'))!;
+    expect(packs).toContain('Pop counter');
+    expect(packs).toContain('Will be installed');
+    // Nothing is installed before Import.
+    expect(await invoke(page, 'stylePacks.list', {})).toEqual([]);
+    await page.check('[data-field="mode-merge"]');
+    await page.click('dialog[data-dialog="layout-preset-import"] [data-action="confirm"]');
+    await page.waitForSelector('dialog[data-dialog="layout-preset-import"]', { state: 'detached' });
+    expect((await invoke(page, 'stylePacks.list', {})).map((pack) => pack.manifest.id)).toEqual([
+      PACK_ID,
+    ]);
+    // The page's registry had the pack when the layout was applied: the element keeps its style.
+    const saved = await savedProjectWhen(page, (project) =>
+      project.project.layout.elements.some(
+        (element) => element.id === 'pack-1' && element.styleId === PACK_ID,
+      ),
+    );
+    const element = saved.project.layout.elements.find((entry) => entry.id === 'pack-1')!;
+    expect(element.type).toBe('combo');
   });
 });
