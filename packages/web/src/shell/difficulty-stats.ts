@@ -4,7 +4,15 @@
  * for the Auto tab, the mods Auto plays with and the settings they give. Pure.
  */
 
-import { approachPreempt, beatmapTempo, clockRate, lastObjectEnd, processBeatmap } from '@ord/core';
+import {
+  approachPreempt,
+  approachRateOfPreempt,
+  overallDifficultyOfWindow,
+  beatmapTempo,
+  clockRate,
+  lastObjectEnd,
+  processBeatmap,
+} from '@ord/core';
 import type { AppliedMod, Beatmap } from '@ord/core';
 import { AUTO_MOD_CONFLICTS, AUTO_SPEED_RANGES, normalizeAutoMods } from '../library/auto-mods.ts';
 import type { AutoModAcronym } from '../library/auto-mods.ts';
@@ -57,16 +65,6 @@ export interface ModdedSettings {
   readonly rate: number;
 }
 
-/** The approach rate whose preempt is `preempt` ms (1800 at 0, 1200 at 5, 450 at 10). */
-function approachRateOf(preempt: number): number {
-  return preempt > 1200 ? (1800 - preempt) / 120 : 5 + (1200 - preempt) / 150;
-}
-
-/** The overall difficulty whose 300 window is `window` ms (80 at 0, 50 at 5, 20 at 10). */
-function overallDifficultyOf(window: number): number {
-  return (80 - window) / 6;
-}
-
 /** The settings of `beatmap` under `mods`: HR and EZ from core, the speed as it looks. */
 export function moddedSettings(
   beatmap: Beatmap,
@@ -78,8 +76,8 @@ export function moddedSettings(
   const window = 80 - 6 * difficulty.overallDifficulty;
   return {
     cs: difficulty.circleSize,
-    ar: approachRateOf(approachPreempt(difficulty.approachRate) / rate),
-    od: overallDifficultyOf(window / rate),
+    ar: approachRateOfPreempt(approachPreempt(difficulty.approachRate) / rate),
+    od: overallDifficultyOfWindow(window / rate),
     hp: difficulty.hpDrainRate,
     bpm: base.bpm === null ? null : Math.round(base.bpm * rate * 100) / 100,
     lengthMs: base.lengthMs / rate,

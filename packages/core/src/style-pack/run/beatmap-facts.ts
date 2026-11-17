@@ -8,9 +8,14 @@
  * lengths in milliseconds (`beat.length`) are real time, the beatmap's divided by the clock rate.
  */
 
+import {
+  approachPreempt,
+  approachRateOfPreempt,
+  overallDifficultyOfWindow,
+} from '../../beatmap/difficulty.ts';
 import { effectiveBreaks } from '../../objects/breaks.ts';
 import type { ProcessedBeatmap } from '../../objects/types.ts';
-import { lastObjectEnd } from '../../game/playback.ts';
+import { lastObjectEnd, playableLength } from '../../game/playback.ts';
 
 /** The beat at one time. */
 export interface BeatAt {
@@ -31,6 +36,7 @@ const BEAT_EPSILON = 1e-9;
 
 export class PackBeatmap {
   readonly #beatmap: ProcessedBeatmap;
+  #last: { time: number; rate: number; beat: BeatAt } | null = null;
   readonly #breaks: readonly { readonly startTime: number; readonly endTime: number }[];
 
   constructor(beatmap: ProcessedBeatmap) {
@@ -48,6 +54,15 @@ export class PackBeatmap {
    * index is the beats since the line in effect, so it starts again from 0 at a tempo change.
    */
   beatAt(time: number, rate: number): BeatAt {
+    // A frame reads several beat values at one time: the last answer is kept.
+    const last = this.#last;
+    if (last !== null && last.time === time && last.rate === rate) return last.beat;
+    const beat = this.#beatAt(time, rate);
+    this.#last = { time, rate, beat };
+    return beat;
+  }
+
+  #beatAt(time: number, rate: number): BeatAt {
     const { timing } = this.#beatmap;
     const section = timing.timingPointAt(time);
     const length = section.beatLength / rate;
@@ -76,13 +91,18 @@ export class PackBeatmap {
     return this.#breaks.some((period) => time >= period.startTime && time < period.endTime);
   }
 
-  /** Circle size, approach rate, overall difficulty and HP drain under the play's mods. */
-  get settings(): { cs: number; ar: number; od: number; hp: number } {
+  /**
+   * Circle size, approach rate, overall difficulty and HP drain under the play's mods. The
+   * approach rate and overall difficulty are those the clock rate `rate` makes the play feel
+   * like (the preempt and the 300 window shrink with it), as the Auto tab shows them; circle
+   * size and HP drain do not depend on the speed.
+   */
+  settings(rate: number): { cs: number; ar: number; od: number; hp: number } {
     const { difficulty } = this.#beatmap;
     return {
       cs: difficulty.circleSize,
-      ar: difficulty.approachRate,
-      od: difficulty.overallDifficulty,
+      ar: approachRateOfPreempt(approachPreempt(difficulty.approachRate) / rate),
+      od: overallDifficultyOfWindow((80 - 6 * difficulty.overallDifficulty) / rate),
       hp: difficulty.hpDrainRate,
     };
   }
@@ -96,6 +116,6 @@ export class PackBeatmap {
   lengthMs(rate: number): number {
     const { hitObjects } = this.#beatmap;
     const first = hitObjects[0]?.time ?? 0;
-    return Math.max(0, lastObjectEnd(hitObjects) - first) / rate;
+    return playableLength(first, lastObjectEnd(hitObjects)) / rate;
   }
 }

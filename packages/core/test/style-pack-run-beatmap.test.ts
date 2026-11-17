@@ -113,20 +113,39 @@ describe('the settings of a beatmap under mods', () => {
   const plain = { hp: 5, cs: 4, od: 8, ar: 9, hitObjects: OBJECTS };
 
   it('gives the file settings without mods', () => {
-    expect(facts(plain).settings).toEqual({ cs: 4, ar: 9, od: 8, hp: 5 });
+    expect(facts(plain).settings(1)).toEqual({ cs: 4, ar: 9, od: 8, hp: 5 });
   });
 
   it('applies Hard Rock and Easy', () => {
-    const hard = facts(plain, [{ acronym: 'HR' }]).settings;
+    const hard = facts(plain, [{ acronym: 'HR' }]).settings(1);
     expect(hard.cs).toBeCloseTo(5.2, 5);
     expect(hard.ar).toBe(10);
     expect(hard.od).toBeCloseTo(10, 5);
     expect(hard.hp).toBeCloseTo(7, 5);
-    const easy = facts(plain, [{ acronym: 'EZ' }]).settings;
+    const easy = facts(plain, [{ acronym: 'EZ' }]).settings(1);
     expect(easy.cs).toBeCloseTo(2, 5);
     expect(easy.ar).toBeCloseTo(4.5, 5);
     expect(easy.od).toBeCloseTo(4, 5);
     expect(easy.hp).toBeCloseTo(2.5, 5);
+  });
+
+  it('gives the approach rate and overall difficulty the speed makes of them', () => {
+    // AR 9 has a preempt of 600 ms and OD 8 a 300 window of 32 ms; the speed divides both.
+    const fast = facts(plain).settings(1.5);
+    expect(fast.ar).toBeCloseTo(5 + (1200 - 400) / 150, 9);
+    expect(fast.od).toBeCloseTo((80 - 32 / 1.5) / 6, 9);
+    expect(fast.cs).toBe(4);
+    expect(fast.hp).toBe(5);
+    const slow = facts(plain).settings(0.75);
+    expect(slow.ar).toBeCloseTo(5 + (1200 - 800) / 150, 9);
+    expect(slow.od).toBeCloseTo((80 - 32 / 0.75) / 6, 9);
+    // With mods that change the settings too: HR first, then the speed.
+    const hard = facts(plain, [{ acronym: 'HR' }]).settings(1.5);
+    expect(hard.cs).toBeCloseTo(5.2, 5);
+    expect(hard.ar).toBeGreaterThan(10.2);
+    const easy = facts(plain, [{ acronym: 'EZ' }]).settings(0.75);
+    expect(easy.ar).toBeLessThan(slow.ar);
+    expect(easy.od).toBeLessThan(slow.od);
   });
 
   it('measures the length in real time', () => {
@@ -178,6 +197,30 @@ describe('slider breaks', () => {
     expect(comboBreaksOf(events)).toEqual([
       { order: 2, time: 2500, combo: 12, objectIndex: 1, byMiss: false },
     ]);
+  });
+});
+
+describe('slider breaks under the rules of lazer', () => {
+  const tick = (time: number, result: string): GameEvent =>
+    ({ type: 'sliderPoint', time, objectIndex: 1, result }) as unknown as GameEvent;
+
+  it('counts a missed large tick, and a missed tail under strict tracking, as slider breaks', () => {
+    const events = [
+      tick(2000, 'largeTickMiss'),
+      comboBreak(2000, 9),
+      tick(3000, 'largeTickMiss'),
+      comboBreak(3000, 4),
+    ];
+    expect(comboBreaksOf(events).map((info) => info.byMiss)).toEqual([false, false]);
+  });
+
+  it('counts nothing for a missed tail that ignores the miss, which keeps the combo', () => {
+    expect(comboBreaksOf([tick(2000, 'ignoreMiss')])).toEqual([]);
+  });
+
+  it('is a miss, not a slider break, when the head is judged a miss at the break', () => {
+    const events = [judged(2000, 1, 0), comboBreak(2000, 9)];
+    expect(comboBreaksOf(events).map((info) => info.byMiss)).toEqual([true]);
   });
 });
 

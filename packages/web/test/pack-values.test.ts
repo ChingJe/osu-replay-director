@@ -244,8 +244,8 @@ describe('the values a style pack reads of a frame', () => {
       );
       expect([...values]).toEqual([
         ['beatmap.cs', 4],
-        ['beatmap.ar', 9],
-        ['beatmap.od', 8],
+        ['beatmap.ar', 11],
+        ['beatmap.od', expect.closeTo(64 / 6, 9)],
         ['beatmap.hp', 5],
         ['beatmap.length', 9250],
         ['beatmap.maxCombo', 2],

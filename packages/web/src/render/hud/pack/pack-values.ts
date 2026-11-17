@@ -181,10 +181,11 @@ const READERS: Readonly<Record<string, Reader>> = Object.freeze(
     'beatmap.stars': (f: Frame) => f.widgets?.stars ?? null,
     'beatmap.bpm': (f: Frame) => f.widgets?.bpm ?? null,
     'beatmap.length': (f: Frame) => f.beatmap?.lengthMs(f.rate) ?? null,
-    'beatmap.cs': (f: Frame) => f.beatmap?.settings.cs ?? null,
-    'beatmap.ar': (f: Frame) => f.beatmap?.settings.ar ?? null,
-    'beatmap.od': (f: Frame) => f.beatmap?.settings.od ?? null,
-    'beatmap.hp': (f: Frame) => f.beatmap?.settings.hp ?? null,
+    'beatmap.cs': (f: Frame) => f.beatmap?.settings(f.rate).cs ?? null,
+    'beatmap.ar': (f: Frame) => f.beatmap?.settings(f.rate).ar ?? null,
+    'beatmap.od': (f: Frame) => f.beatmap?.settings(f.rate).od ?? null,
+    'beatmap.hp': (f: Frame) => f.beatmap?.settings(f.rate).hp ?? null,
+    // Null until the renderer has loaded the picture (or without one).
     'beatmap.background': (f: Frame): Value =>
       f.hasBackground ? { kind: 'image', source: 'beatmap', id: 'background' } : null,
     'play.mods': (f: Frame) => f.sources?.playText?.mods ?? null,

@@ -73,6 +73,16 @@ export function approachPreempt(approachRate: number): number {
   return PREEMPT_AR5;
 }
 
+/** The approach rate whose preempt is `preempt` ms (1800 at 0, 1200 at 5, 450 at 10). */
+export function approachRateOfPreempt(preempt: number): number {
+  return preempt > 1200 ? (1800 - preempt) / 120 : 5 + (1200 - preempt) / 150;
+}
+
+/** The overall difficulty whose 300 window is `window` ms (80 at 0, 50 at 5, 20 at 10). */
+export function overallDifficultyOfWindow(window: number): number {
+  return (80 - window) / 6;
+}
+
 /** Duration of an object's fade-in, starting at `time - preempt`. */
 export function approachFadeIn(preempt: number): number {
   return 400 * Math.min(1, preempt / 450);
