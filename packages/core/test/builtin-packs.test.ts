@@ -92,9 +92,7 @@ describe('the built-in style packs', () => {
       'builtin:hitError.ur': {
         name: 'UR box',
         needs: ['hits'],
-        options: [
-          { key: 'counts', kind: 'boolean', label: 'Miss and 100 counts', default: true },
-        ],
+        options: [{ key: 'counts', kind: 'boolean', label: 'Miss and 100 counts', default: true }],
       },
     } as const;
     for (const [id, style] of Object.entries(expected)) {
@@ -218,7 +216,11 @@ describe('the bar hit error meter', () => {
   });
 
   it('shows at most 50 marks', () => {
-    const many = Array.from({ length: 60 }, (_, index) => ({ offset: index, result: 300, fade: 0 }));
+    const many = Array.from({ length: 60 }, (_, index) => ({
+      offset: index,
+      result: 300,
+      fade: 0,
+    }));
     const group = byId(frame({ 'hitError.marks': many }), 'marks') as GroupFrame;
     expect(group.children).toHaveLength(50);
   });

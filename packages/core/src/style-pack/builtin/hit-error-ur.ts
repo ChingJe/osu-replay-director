@@ -1,7 +1,7 @@
 import type { StyleNode, StylePackManifest } from '../types.ts';
 
 /** The theme's plate behind a box: its surface and a one-pixel rule, the rule alone, or none. */
-export const PLATE_NODES: StyleNode[] = [
+const PLATE_NODES: StyleNode[] = [
   {
     type: 'rect',
     id: 'plate-fill',

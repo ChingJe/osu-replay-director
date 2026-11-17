@@ -35,7 +35,9 @@ function checkedPacks(): readonly BuiltinPack[] {
     const result = validateStylePack(manifest, ['style.json'], { allowBuiltin: true });
     if (!result.ok) {
       const first = result.errors[0]!;
-      throw new Error(`The built-in style ${manifest.id} is unsound: ${first.path} ${first.message}`);
+      throw new Error(
+        `The built-in style ${manifest.id} is unsound: ${first.path} ${first.message}`,
+      );
     }
     return { manifest: result.pack.manifest, needs: result.pack.needs };
   });

@@ -402,7 +402,9 @@ function drawnWithPacks(): { drawn: StyleRegistry; styles: Map<string, HudStyle>
 
 /** The style `id` as the renderer draws it, whether built in or a pack's. */
 function hudStyleOf(id: string): HudStyle | undefined {
-  return (nativeOn() ? NATIVE.get(id) : undefined) ?? STYLES.get(id) ?? drawnWithPacks().styles.get(id);
+  return (
+    (nativeOn() ? NATIVE.get(id) : undefined) ?? STYLES.get(id) ?? drawnWithPacks().styles.get(id)
+  );
 }
 
 /**
