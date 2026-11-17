@@ -179,7 +179,6 @@ export { recordPlay } from './hud/play-record.ts';
 export type * from './hud/key-record.ts';
 export { autoKeyFrames, keyOverlayFrames, recordKeys } from './hud/key-record.ts';
 export { comboBreaksOf } from './game/combo-breaks.ts';
-export type { ComboBreakInfo } from './game/combo-breaks.ts';
 export type { KeyState } from './hud/hud-values.ts';
 export {
   NO_KEYS,
@@ -226,7 +225,6 @@ export {
 } from './style-pack/archive.ts';
 export { isEnabled } from './style-pack/evaluate.ts';
 export { PackBeatmap } from './style-pack/run/beatmap-facts.ts';
-export type { BeatAt } from './style-pack/run/beatmap-facts.ts';
 export { buildPackPlayData, LazyPackPlay, PackPlayData } from './style-pack/run/play-data.ts';
 export { FrameScope } from './style-pack/run/frame-scope.ts';
 export { evaluateFrame } from './style-pack/run/frame.ts';

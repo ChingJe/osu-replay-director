@@ -87,6 +87,8 @@ export class GameRenderer {
   private readonly renderer: WebGLRenderer;
   private readonly textures: SkinTextures;
   private readonly backgroundTexture: Texture | null;
+  /** What a style pack that shows the background reads it with. */
+  private readonly background = (): Texture | null => this.backgroundTexture;
   private readonly sliderBodies: SliderBodyFactory;
   private readonly context: RenderContext;
   private readonly objects: readonly HitObject[];
@@ -277,14 +279,7 @@ export class GameRenderer {
       pixelsPerUnit: 1,
     });
 
-    this.hud = new Hud(
-      textures,
-      skin.ini,
-      config.hitWindows,
-      video,
-      'gameplay',
-      () => this.backgroundTexture,
-    );
+    this.hud = new Hud(textures, skin.ini, config.hitWindows, video, 'gameplay', this.background);
     // Elements before the playfield in the layout's order are behind it.
     this.stage.addChildAt(this.hud.below, this.stage.getChildIndex(this.playfield));
     this.circleSize = beatmap.difficulty.circleSize;
@@ -344,7 +339,7 @@ export class GameRenderer {
         this.hitWindows,
         video,
         'gameplay',
-        () => this.backgroundTexture,
+        this.background,
       );
       hud.setShown(old.container.visible);
       this.stage.addChildAt(hud.below, this.stage.getChildIndex(old.below));
@@ -476,7 +471,7 @@ export class GameRenderer {
       this.hitWindows,
       look,
       only,
-      () => this.backgroundTexture,
+      this.background,
     );
   }
 
