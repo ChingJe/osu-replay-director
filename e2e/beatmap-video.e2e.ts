@@ -6,7 +6,9 @@
 //   Project section lists the video and Add puts it on a track of its own, "Beatmap video",
 //   directly above the Background track, as one step the undo takes back;
 // - with it on a new project gets the clip by itself, starting where the play maps the video's
-//   first frame; the osu! folder is only read; an AVI is converted into the library (never written beside the beatmap) and the
+//   first frame; the osu! folder is only read; an MP4 is linked where it is (no copy), listed in the
+//   Media tab's Beatmap videos section under the beatmap's name, and "Media offline" when the file
+//   goes; an AVI is converted into the library (never written beside the beatmap) and the
 //   clip is the same;
 // - the clip has no sound, the studio's monitor and the player draw its frames, and its dim darkens
 //   the video itself: over the white background picture the video's red stays dark red;
@@ -14,7 +16,7 @@
 // Screenshots go to test-results/e2e.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { EditTimeline, ElementClip, PlayfieldClip } from '@ord/core/edit';
 import type { Page } from 'playwright';
@@ -244,7 +246,12 @@ describeWithFfmpeg('the beatmap video', () => {
     expect(clip.duration).toBeCloseTo(VIDEO_MS, -1);
     // No sound: the library file keeps no sound track, and no clip plays it.
     const [video] = await assets();
-    expect(video).toMatchObject({ type: 'mp4', name: 'video.mp4' });
+    expect(video).toMatchObject({
+      type: 'mp4',
+      name: 'Synthetic Artist - Video Song [Off]',
+      linked: true,
+      beatmapVideo: { title: 'Synthetic Artist - Video Song [Off]', source: 'stable' },
+    });
     expect(video!.sounds?.tracks ?? []).toEqual([]);
     const element = (await savedProject(page)).project.layout.elements.find(
       (entry) => entry.id === clip.elementId,
@@ -258,6 +265,18 @@ describeWithFfmpeg('the beatmap video', () => {
       timeline.audio.flatMap((track) => track.clips).some((entry) => entry.kind === 'media'),
     ).toBe(false);
     expect((await page.textContent(`${row} [data-use]`))!.trim()).toBe('used · 1 clip');
+  });
+
+  it('lists the linked video in the Beatmap videos section, not among the imported files', async () => {
+    await page.waitForSelector('[data-bin="media-beatmap-videos"]');
+    expect(await page.locator('[data-bin-body="media-imported"] [data-media]').count()).toBe(0);
+    const row = page.locator('[data-bin-body="media-beatmap-videos"] [data-media]');
+    expect(await row.count()).toBe(1);
+    expect(await row.locator('.studio-media__name').textContent()).toBe(
+      'Synthetic Artist - Video Song [Off]',
+    );
+    expect(await row.locator('.studio-media__detail').textContent()).toContain('from stable');
+    expect(await row.locator('[data-mark="linked"]').count()).toBe(1);
   });
 
   it('draws the video in the monitor, its dim on the video and the white picture under it not showing through', async () => {
@@ -316,8 +335,9 @@ describeWithFfmpeg('the beatmap video', () => {
     const wanted = expectedSpan(timeline, 500);
     expect(clip.start).toBeCloseTo(wanted.start, 0);
     expect(clip.media.inPoint).toBeCloseTo(wanted.inPoint, 0);
-    // The same file as the first project's (the library keeps it once).
-    expect((await assets()).filter((asset) => asset.name === 'video.mp4')).toHaveLength(1);
+    // The same file as the first project's: linked once, not a second item.
+    expect((await assets()).filter((asset) => asset.beatmapVideo !== undefined)).toHaveLength(1);
+    expect((await assets()).filter((asset) => asset.linked === true)).toHaveLength(1);
     expect(darkRed(await monitorColour(clip.start + SEGMENT_MS / 2))).toBe(true);
   });
 
@@ -351,6 +371,44 @@ describeWithFfmpeg('the beatmap video', () => {
     await page.waitForSelector('.playback[data-studio]');
   });
 
+  it('shows Media offline when the video file goes, and back when it is there again', async () => {
+    await page.click('[data-tab="media"]');
+    const row = page.locator('[data-bin-body="media-beatmap-videos"] [data-media]');
+    await row.waitFor();
+    const file = path.join(stableRoot, 'Songs', FOLDER, 'video.mp4');
+    const away = `${file}.away`;
+    // The fake folder is put back as it was before the check at the end.
+    await rename(file, away);
+    try {
+      await row.locator('[data-mark="offline"]').waitFor({ timeout: 20_000 });
+      expect(await row.getAttribute('data-state')).toBe('offline');
+      expect(await row.locator('[data-media-relink]').count()).toBe(1);
+    } finally {
+      await rename(away, file);
+    }
+    await row.locator('[data-mark="offline"]').waitFor({ state: 'detached', timeout: 20_000 });
+  });
+
+  it('says that a removed beatmap video comes back when the beatmap’s video is added again', async () => {
+    const row = page.locator('[data-bin-body="media-beatmap-videos"] [data-media]');
+    await row.focus();
+    await page.keyboard.press('Delete');
+    const dialog = 'dialog[data-dialog="media-remove"]';
+    await page.waitForSelector(`${dialog}[open]`);
+    expect(await page.textContent(dialog)).toContain(
+      'comes back when the beatmap’s video is added',
+    );
+    await page.click(`${dialog} [data-action="confirm"]`);
+    await page.locator('.toast', { hasText: /comes back when the beatmap’s video/ }).waitFor();
+    expect(await page.locator('[data-bin="media-beatmap-videos"]').count()).toBe(0);
+    // Added again from the Project section: the same link, the same single item.
+    await page.click('[data-project="beatmapVideo"] [data-project-add]');
+    await page.waitForSelector('[data-bin-body="media-beatmap-videos"] [data-media]');
+    expect(await assets().then((all) => all.filter((asset) => asset.linked === true))).toHaveLength(
+      1,
+    );
+  });
+
   it('converts an AVI into the library and puts the converted video on the track', async () => {
     await openStudio('avi');
     const clip = await clipOf();
@@ -361,6 +419,11 @@ describeWithFfmpeg('the beatmap video', () => {
     const converted = all.find((asset) => asset.converted !== undefined);
     expect(converted, JSON.stringify(all)).toBeDefined();
     expect(converted?.converted).toMatch(/AVI|MPEG/i);
+    expect(converted).toMatchObject({
+      name: 'Synthetic Artist - Video Song [Avi]',
+      beatmapVideo: { source: 'stable' },
+    });
+    expect(converted!.linked).toBeUndefined();
     expect(converted).toMatchObject({ type: 'mp4' });
     expect(converted!.sounds?.tracks ?? []).toEqual([]);
     expect(darkRed(await monitorColour(clip.start + SEGMENT_MS / 2))).toBe(true);

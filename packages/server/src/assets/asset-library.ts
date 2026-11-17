@@ -275,13 +275,9 @@ export class AssetLibrary {
         bytes,
         lastUsedMs,
         durationMs: await this.#lengthOf(asset),
-        ...(record === undefined
-          ? {}
-          : {
-              ...(record.converted === null ? {} : { converted: record.converted }),
-              sounds: record.sounds,
-              ...(record.beatmapVideo === undefined ? {} : { beatmapVideo: record.beatmapVideo }),
-            }),
+        ...(record === undefined ? {} : { sounds: record.sounds }),
+        ...(record?.converted == null ? {} : { converted: record.converted }),
+        ...(record?.beatmapVideo === undefined ? {} : { beatmapVideo: record.beatmapVideo }),
       });
     }
     for (const [key, link] of links) {
