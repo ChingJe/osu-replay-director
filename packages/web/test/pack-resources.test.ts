@@ -61,6 +61,7 @@ describe('the fonts and pictures of a pack', () => {
     );
     expect(warnings.find((text) => text.includes('image frame'))).toContain('HTTP 404');
     expect(resources.images.size).toBe(0);
+    expect(resources.problems).toEqual(warnings);
   });
 
   it("names the font a pack text uses: its own, or the theme's body font when it did not load", async () => {

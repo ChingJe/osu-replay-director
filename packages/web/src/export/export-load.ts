@@ -210,7 +210,7 @@ async function loadPictures(job: ExportJob): Promise<LoadedPictures> {
 export async function loadExport(job: ExportJob): Promise<LoadedExport> {
   // The render window draws the packs the job carries, whatever is installed in the studio.
   setInstalledPacks(job.look.stylePacks);
-  await preparePacks(job.look.stylePacks);
+  const packProblems = await preparePacks(job.look.stylePacks);
   const pictures = await loadPictures(job);
   try {
     const offline = findOfflineMedia(job, (hash) => !pictures.absent.has(hash));
@@ -218,7 +218,7 @@ export async function loadExport(job: ExportJob): Promise<LoadedExport> {
     const missing = offlineWarning(offline);
     return {
       ...parts,
-      warnings: missing === null ? pictures.warnings : [missing, ...pictures.warnings],
+      warnings: [...(missing === null ? [] : [missing]), ...pictures.warnings, ...packProblems],
       releasePictures: pictures.release,
     };
   } catch (error) {

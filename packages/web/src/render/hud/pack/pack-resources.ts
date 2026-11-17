@@ -33,11 +33,16 @@ export class PackResources {
   readonly images = new Map<string, LoadedImage>();
   /** By the font's id in the pack; a font that failed is missing. */
   readonly fonts = new Map<string, LoadedFont>();
-  readonly #faces: FontFace[] = [];
+  /** What could not be loaded, as sentences (a failed font draws in the theme's body font). */
+  readonly problems: string[] = [];
 
   constructor(pack: Readonly<InstalledStylePack>, warn: (message: string) => void) {
     this.sha256 = pack.sha256;
-    this.ready = this.#load(pack, warn).finally(() => {
+    const report = (message: string): void => {
+      this.problems.push(message);
+      warn(message);
+    };
+    this.ready = this.#load(pack, report).finally(() => {
       this.loaded = true;
     });
   }
@@ -81,7 +86,6 @@ export class PackResources {
             });
             await face.load();
             document.fonts.add(face);
-            this.#faces.push(face);
             this.fonts.set(id, { family });
           } catch (error) {
             warn(
@@ -114,7 +118,14 @@ export function packResources(pack: Readonly<InstalledStylePack>): PackResources
   return resources;
 }
 
-/** Waits until the resources of every pack in `packs` have loaded (an export's first frame needs them). */
-export async function preparePacks(packs: readonly Readonly<InstalledStylePack>[]): Promise<void> {
-  await Promise.all(packs.map((pack) => packResources(pack).ready));
+/**
+ * Waits until the resources of every pack in `packs` have loaded (an export's first frame needs
+ * them); resolves to what could not be loaded, for the user.
+ */
+export async function preparePacks(
+  packs: readonly Readonly<InstalledStylePack>[],
+): Promise<string[]> {
+  const loaded = packs.map((pack) => packResources(pack));
+  await Promise.all(loaded.map((resources) => resources.ready));
+  return loaded.flatMap((resources) => resources.problems);
 }
