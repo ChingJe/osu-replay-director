@@ -210,7 +210,14 @@ async function loadPictures(job: ExportJob): Promise<LoadedPictures> {
 export async function loadExport(job: ExportJob): Promise<LoadedExport> {
   // The render window draws the packs the job carries, whatever is installed in the studio.
   setInstalledPacks(job.look.stylePacks);
-  const packProblems = await preparePacks(job.look.stylePacks);
+  const prepared = await preparePacks(job.look.stylePacks);
+  if (prepared.missing.length > 0) {
+    // A pack removed since the job was queued: the video would draw its elements wrongly.
+    throw new ExportFailure(
+      `The files of a style pack this job uses are no longer kept (${prepared.missing.join(', ')}); install the pack again to export it.`,
+    );
+  }
+  const packProblems = prepared.problems;
   const pictures = await loadPictures(job);
   try {
     const offline = findOfflineMedia(job, (hash) => !pictures.absent.has(hash));

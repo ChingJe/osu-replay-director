@@ -35,6 +35,14 @@ export class PackResources {
   readonly fonts = new Map<string, LoadedFont>();
   /** What could not be loaded, as sentences (a failed font draws in the theme's body font). */
   readonly problems: string[] = [];
+  /** The files the store no longer has (a pack removed since a job was queued), by name. */
+  readonly missing: string[] = [];
+  /** The elements drawing from these resources, and whether the pack is no longer installed. */
+  #users = 0;
+  #retired = false;
+  #disposed = false;
+  readonly #faces: FontFace[] = [];
+  readonly #bitmaps: ImageBitmap[] = [];
 
   constructor(pack: Readonly<InstalledStylePack>, warn: (message: string) => void) {
     this.sha256 = pack.sha256;
@@ -56,8 +64,10 @@ export class PackResources {
         (async () => {
           try {
             const response = await fetch(url(asset.file));
+            if (response.status === 404) this.missing.push(asset.file);
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
             const bitmap = await createImageBitmap(await response.blob());
+            this.#bitmaps.push(bitmap);
             const texture = new Texture({
               source: new ImageSource({
                 resource: bitmap,
@@ -80,12 +90,16 @@ export class PackResources {
         (async () => {
           const family = `ord-${sha256.slice(0, 12)}-${font.family}`;
           try {
-            const face = new FontFace(family, `url(${url(font.file)})`, {
+            const response = await fetch(url(font.file));
+            if (response.status === 404) this.missing.push(font.file);
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            const face = new FontFace(family, await response.arrayBuffer(), {
               weight: String(font.weight ?? 400),
               style: font.style ?? 'normal',
             });
             await face.load();
             document.fonts.add(face);
+            this.#faces.push(face);
             this.fonts.set(id, { family });
           } catch (error) {
             warn(
@@ -96,6 +110,37 @@ export class PackResources {
       );
     }
     await Promise.all(work);
+    // The pack went while it loaded: nothing is left to draw from it.
+    if (this.#retired && this.#users === 0) this.dispose();
+  }
+
+  /** An element starts drawing from the resources. */
+  acquire(): void {
+    this.#users++;
+  }
+
+  /** An element stops; the resources of a pack that is no longer installed go with the last. */
+  release(): void {
+    this.#users--;
+    if (this.#retired && this.#users <= 0 && this.loaded) this.dispose();
+  }
+
+  /** Marks the pack as no longer installed (or installed again). */
+  retire(retired: boolean): void {
+    this.#retired = retired;
+    if (retired && this.#users <= 0 && this.loaded) this.dispose();
+  }
+
+  /** Frees the textures, bitmaps and fonts, and forgets the entry. */
+  dispose(): void {
+    if (this.#disposed) return;
+    this.#disposed = true;
+    for (const { texture } of this.images.values()) texture.destroy(true);
+    for (const bitmap of this.#bitmaps) bitmap.close();
+    for (const face of this.#faces) document.fonts.delete(face);
+    this.images.clear();
+    this.fonts.clear();
+    if (loaded.get(this.sha256) === this) loaded.delete(this.sha256);
   }
 }
 
@@ -111,6 +156,7 @@ function warnOnce(message: string): void {
 /** The resources of `pack`, loading them the first time they are asked for. */
 export function packResources(pack: Readonly<InstalledStylePack>): PackResources {
   let resources = loaded.get(pack.sha256);
+  resources?.retire(false);
   if (resources === undefined) {
     resources = new PackResources(pack, warnOnce);
     loaded.set(pack.sha256, resources);
@@ -120,12 +166,26 @@ export function packResources(pack: Readonly<InstalledStylePack>): PackResources
 
 /**
  * Waits until the resources of every pack in `packs` have loaded (an export's first frame needs
- * them); resolves to what could not be loaded, for the user.
+ * them). Resolves to what could not be loaded, for the user, and the files the store lacks.
  */
 export async function preparePacks(
   packs: readonly Readonly<InstalledStylePack>[],
-): Promise<string[]> {
-  const loaded = packs.map((pack) => packResources(pack));
-  await Promise.all(loaded.map((resources) => resources.ready));
-  return loaded.flatMap((resources) => resources.problems);
+): Promise<{ problems: string[]; missing: string[] }> {
+  const loaded = packs.map((pack) => ({ pack, resources: packResources(pack) }));
+  await Promise.all(loaded.map(({ resources }) => resources.ready));
+  return {
+    problems: loaded.flatMap(({ resources }) => resources.problems),
+    missing: loaded.flatMap(({ pack, resources }) =>
+      resources.missing.map((file) => `${pack.manifest.id}: ${file}`),
+    ),
+  };
+}
+/**
+ * Lets go of the resources of every pack not in `installed` (hashes) that no element draws from;
+ * one still in use goes when its last element does.
+ */
+export function retainPackResources(installed: ReadonlySet<string>): void {
+  for (const [sha256, resources] of [...loaded]) {
+    if (!installed.has(sha256)) resources.retire(true);
+  }
 }

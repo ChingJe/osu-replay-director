@@ -9,6 +9,7 @@
 
 import { BUILTIN_STYLES, packStyleDefinition, registryWithPacks } from '@ord/core';
 import type { InstalledStylePack, StyleRegistry } from '@ord/core';
+import { retainPackResources } from './pack/pack-resources.ts';
 
 let packs: readonly InstalledStylePack[] = [];
 let registry: StyleRegistry = BUILTIN_STYLES;
@@ -16,6 +17,7 @@ let registry: StyleRegistry = BUILTIN_STYLES;
 /** Replaces the list of installed packs; the registry is made again. */
 export function setInstalledPacks(next: readonly InstalledStylePack[]): void {
   packs = next;
+  retainPackResources(new Set(next.map((pack) => pack.sha256)));
   registry = registryWithPacks(
     BUILTIN_STYLES,
     next.map((pack) => packStyleDefinition(pack.manifest, pack.needs, pack.sha256)),
