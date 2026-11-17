@@ -454,7 +454,7 @@ describe('recordKeys', () => {
     const beatmap = makeMap(BREAKS);
     const stable = { client: 'stable', endTime: 9500 } as const;
     // The preempt is 600: the first object appears at 3400.
-    const times = [2000, 3399, 3400, 5000, 7675, 7676, 9501, 20_000];
+    const times = [2000, 3399, 3400, 5000, 7676, 8000, 8001, 9501, 20_000];
     const frames = times.flatMap((time) => [keys(time, 'L'), keys(time + 0.5, '')]);
     expect(
       pressList(recordKeys(frames, beatmap, stable)).map(([, down, counted]) => [down, counted]),
@@ -463,8 +463,9 @@ describe('recordKeys', () => {
       [3399, false],
       [3400, true],
       [5000, false],
-      [7675, false],
-      [7676, true],
+      [7676, false],
+      [8000, false],
+      [8001, true],
       [9501, true],
       [20_000, true],
     ]);

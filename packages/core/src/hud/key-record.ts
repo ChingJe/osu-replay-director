@@ -23,7 +23,8 @@
  * the first object does not count, one a few milliseconds before the first
  * object does, and one after the last object does. Stable's counting starts
  * when the first object appears, so that is where it starts here (lazer's
- * start is earlier), and does not stop at the end.
+ * start is earlier), does not stop at the end, and stays off until a break's
+ * end (lazer resumes earlier, as the break fades out).
  */
 
 import { AUTO_SOURCES } from '../game/types.ts';
@@ -145,9 +146,12 @@ function countingRule(
   const start = first === undefined ? 0 : first.time - lead;
   // Stable counts the presses after the last object (the end of the replay's frames).
   const end = play.client === 'stable' ? null : play.endTime;
+  // Lazer resumes counting as a break fades out; stable's recordings show it still not counting
+  // a click 240 ms before a break's end.
+  const fade = play.client === 'stable' ? 0 : BREAK_FADE_DURATION;
   const breaks = beatmap.breaks
     .filter((period) => period.endTime - period.startTime >= MIN_BREAK_DURATION)
-    .map((period) => ({ start: period.startTime, end: period.endTime - BREAK_FADE_DURATION }));
+    .map((period) => ({ start: period.startTime, end: period.endTime - fade }));
   return (time) =>
     time >= start &&
     (end === null || time <= end) &&
