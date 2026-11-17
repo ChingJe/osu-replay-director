@@ -231,11 +231,9 @@ describe('slider: head', () => {
     expect(game.objects[0]).toMatchObject({ headJudgedTime: 800 });
   });
 
-  it('only shakes on a click 400 ms or more early', () => {
+  it('shows nothing for a click 400 ms or more early: stable never shakes a slider head', () => {
     const game = makeGame(LONG);
-    expect(click(game, 600, 100, 100)).toEqual([
-      { type: 'shake', time: 600, objectIndex: 0, reason: 'early' },
-    ]);
+    expect(click(game, 600, 100, 100)).toEqual([]);
   });
 
   it('does not lock an object during the slider, but one after its end', () => {
@@ -271,10 +269,10 @@ describe('slider: head', () => {
   });
 
   it('counts a head unjudged at the end as missed in the result', () => {
-    // The key goes down 400 ms early (a shake) and stays down on the ball:
+    // The key goes down 400 ms early (nothing shows) and stays down on the ball:
     // the tail is hit, the head never: 1 of 2 points, a 100.
     const game = makeGame({ hitObjects: ['100,100,1000,2,0,L|128:100,1,28'] });
-    expect(frame(game, 600, 100, 100, ['k1'])).toMatchObject([{ type: 'shake' }]);
+    expect(frame(game, 600, 100, 100, ['k1'])).toEqual([]);
     const events = [...follow(game, 1000, 1100, ['k1']), ...frame(game, 1104, 128, 100, ['k1'])];
     expect(summary(events)).toEqual([
       ['tracking', true, 1000],
@@ -344,11 +342,11 @@ describe('slider: tracking', () => {
   });
 
   it('is lost by the key that clicked the head when another one was held all along', () => {
-    // k1 is held from 500 (only a shake, far too early); k2 clicks the head
+    // k1 is held from 500 (nothing shows, far too early); k2 clicks the head
     // and owns the slider. Letting go of k2 leaves k1 held as before k2 went
     // down: that does not keep the slider.
     const game = makeGame(LONG);
-    expect(frame(game, 500, 100, 100, ['k1'])).toMatchObject([{ type: 'shake' }]);
+    expect(frame(game, 500, 100, 100, ['k1'])).toEqual([]);
     expect(summary(frame(game, 1000, 100, 100, ['k1', 'k2']))).toEqual([
       ['head', true, 1000],
       ['tracking', true, 1000],
@@ -405,8 +403,8 @@ describe('slider: tracking', () => {
 
   it('tracks from the start when a key is already held on the head', () => {
     const game = makeGame(LONG, { mods: applied('NF') });
-    // 600 ms early: only a shake, but the key stays down.
-    expect(frame(game, 400, 100, 100, ['k1'])).toMatchObject([{ type: 'shake' }]);
+    // 600 ms early: nothing shows, but the key stays down.
+    expect(frame(game, 400, 100, 100, ['k1'])).toEqual([]);
     const events = [...follow(game, 1000, 2250), ...game.endInput(2300)];
     expect(summary(events)).toEqual([
       ['tracking', true, 1000],
