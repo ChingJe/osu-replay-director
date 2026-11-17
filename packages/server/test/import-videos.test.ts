@@ -208,4 +208,82 @@ describe('importing a set again', () => {
       'other audio',
     );
   });
+
+  it('keeps the stored video when a changed archive replaces the set without videos', async () => {
+    await library.importPaths([await archive('Set.osz', setWithVideo())], { videos: true });
+    const changed = makeZip([
+      { name: 'a [Easy].osu', data: difficulty('Easy', ['Video,0,"intro.mp4"']) },
+      { name: 'audio.mp3', data: 'other audio' },
+      { name: 'intro.mp4', data: 'a different video' },
+      { name: 'unused.avi', data: 'u' },
+    ]);
+    const [result] = await library.importPaths([await archive('Set.osz', changed)]);
+    expect(result).toMatchObject({ ok: true, change: 'updated' });
+    const folder = path.join(dataDir, 'songs', 'Set');
+    expect(await readFile(path.join(folder, 'audio.mp3'), 'utf8')).toBe('other audio');
+    // The stored video stays; the one the archive holds is not imported, nor is the unnamed one.
+    expect(await readFile(path.join(folder, 'intro.mp4'), 'utf8')).toBe(VIDEO);
+    expect(await songs()).not.toContain('Set/unused.avi');
+  });
+});
+
+describe('what an archive can make the listing do', () => {
+  it("finds no video for a Video event that leaves the beatmap's folder", async () => {
+    for (const named of ['../x.mp4', '/x.mp4', 'C:\\x.mp4', '..\\x.mp4']) {
+      const file = await archive(
+        'Out.osz',
+        makeZip([
+          { name: 'F/a [Easy].osu', data: difficulty('Easy', [`Video,0,"${named}"`]) },
+          { name: 'x.mp4', data: VIDEO },
+          { name: 'F/x.mp4', data: VIDEO },
+        ]),
+      );
+      // `F/x.mp4` exists, but a path out of the folder does not name it.
+      const [offer] = await library.listImportVideos([file]);
+      expect(offer, named).toBeNull();
+    }
+  });
+
+  it('finds no video in an archive with an unsafe name, and the import reports it', async () => {
+    const file = await archive(
+      'Unsafe.osz',
+      makeZip([
+        { name: 'a [Easy].osu', data: difficulty('Easy', ['Video,0,"intro.mp4"']) },
+        { name: 'intro.mp4', data: VIDEO },
+        { name: '../evil.mp4', data: VIDEO },
+      ]),
+    );
+    expect(await library.listImportVideos([file])).toEqual([null]);
+    expect(await library.importPaths([file], { videos: true })).toMatchObject([
+      { ok: false, error: { code: 'UNSAFE_PATH' } },
+    ]);
+    expect(await songs()).toEqual([]);
+  });
+
+  it('does not read a difficulty larger than 8 MiB', async () => {
+    const big = `${difficulty('Easy', ['Video,0,"intro.mp4"'])}\n// ${'x'.repeat(8 * 1024 * 1024)}\n`;
+    const file = await archive(
+      'Big.osz',
+      makeZip([
+        { name: 'a [Easy].osu', data: big, deflate: true },
+        { name: 'intro.mp4', data: VIDEO },
+      ]),
+    );
+    expect(await library.listImportVideos([file])).toEqual([null]);
+  });
+
+  it('holds the videos added to a stored set to the size limit of an import', async () => {
+    const plain = [
+      { name: 'a [Easy].osu', data: difficulty('Easy', ['Video,0,"intro.mp4"']) },
+      { name: 'audio.mp3', data: 'audio' },
+    ];
+    const limit = plain.reduce((sum, entry) => sum + entry.data.length, 0) + 100;
+    library = (await openTestLibrary(dataDir, { limits: { maxExtractedBytes: limit } })).library;
+    const file = await archive('Set.osz', makeZip([...plain, { name: 'intro.mp4', data: VIDEO }]));
+    expect(await library.importPaths([file])).toMatchObject([{ ok: true, change: 'added' }]);
+    expect(await library.importPaths([file], { videos: true })).toMatchObject([
+      { ok: false, error: { code: 'ARCHIVE_TOO_LARGE' } },
+    ]);
+    expect(await songs()).not.toContain('Set/intro.mp4');
+  });
 });

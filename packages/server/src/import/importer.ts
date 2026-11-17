@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import type { Stats } from 'node:fs';
-import { mkdir, readdir, rm, stat, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { ImportChange, ImportKind } from '@ord/core';
 import type { DataPaths } from '../data-dir.ts';
@@ -264,9 +264,13 @@ export class Importer {
     const { limits, songs, skins } = this.options;
     // The videos the beatmaps name are not kept unless asked for, but one that is stored is not
     // a difference either: importing the set again without videos does not remove it.
+    const stored = await this.isListed(target);
+    // Without videos asked for, a set that is not stored has nothing to compare or carry over.
     const named =
-      target.kind === 'beatmapset' ? keptVideos(await findBeatmapVideos(archivePath)) : NO_VIDEOS;
-    const lacking = await this.lackedVideos(target, archivePath, named);
+      target.kind === 'beatmapset' && (videos || stored)
+        ? keptVideos(await findBeatmapVideos(archivePath))
+        : NO_VIDEOS;
+    const lacking = stored ? await this.lackedVideos(target, archivePath, named) : null;
     if (lacking !== null && (lacking.length === 0 || !videos)) {
       return { type: target.kind, id: target.id, change: 'unchanged' };
     }
@@ -282,6 +286,9 @@ export class Importer {
     const rootDir = await unwrapSingleFolder(contentDir);
 
     if (target.kind === 'beatmapset') {
+      // Replacing a stored set does not take its video away when not asked for videos: the ones
+      // the new archive's beatmaps still name are carried over.
+      if (!videos) await this.carryOverVideos(target.id, named, contentDir, rootDir);
       const scanned = await scanBeatmapSet(rootDir);
       if (!scanned) {
         throw new OrdError(
@@ -315,13 +322,9 @@ export class Importer {
     archivePath: string,
     kept: KeptVideos,
   ): Promise<MissingVideo[] | null> {
-    const { limits, paths, songs, skins } = this.options;
+    const { limits, paths } = this.options;
     const library: LibraryDirName = target.kind === 'beatmapset' ? 'songs' : 'skins';
-    const listed =
-      target.kind === 'beatmapset'
-        ? songs.get(target.id)?.id === target.id
-        : skins.manifest(target.id) !== undefined;
-    if (!listed) return null;
+    if (!(await this.isListed(target))) return null;
     const variants = await nameVariants(paths[library], target.id);
     if (variants.length !== 1 || variants[0] !== target.id) return null;
     return compareArchiveToFolder(
@@ -331,6 +334,40 @@ export class Importer {
       target.kind === 'beatmapset' ? isOwnFile : undefined,
       kept,
     );
+  }
+
+  /** Whether the library lists an item under exactly the id of `target`. */
+  private async isListed(target: ImportTarget): Promise<boolean> {
+    const { songs, skins } = this.options;
+    return target.kind === 'beatmapset'
+      ? songs.get(target.id) !== undefined && songs.get(target.id)?.id === target.id
+      : skins.manifest(target.id) !== undefined;
+  }
+
+  /**
+   * Copies the stored set's files that are among the videos `named` (archive paths) into the
+   * extracted set at `rootDir`, so that replacing the set keeps them. `contentDir` is where the
+   * archive was extracted: `rootDir` is it or the one folder in it.
+   */
+  private async carryOverVideos(
+    id: string,
+    named: KeptVideos,
+    contentDir: string,
+    rootDir: string,
+  ): Promise<void> {
+    if (named.size === 0) return;
+    const { paths } = this.options;
+    const [variant] = await nameVariants(paths.songs, id);
+    if (variant === undefined) return;
+    const strip = rootDir === contentDir ? 0 : 1;
+    for (const archived of named) {
+      const relative = archived.split('/').slice(strip);
+      const from = path.join(paths.songs, variant, ...relative);
+      const to = path.join(rootDir, ...relative);
+      if (!existsSync(from)) continue;
+      await mkdir(path.dirname(to), { recursive: true });
+      await copyFile(from, to);
+    }
   }
 
   /**
