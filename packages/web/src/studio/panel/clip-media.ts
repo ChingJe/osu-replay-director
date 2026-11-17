@@ -5,10 +5,15 @@
  * shows at the playhead. Replacing a file changes nothing else of the clips.
  */
 
-import type { AudioClip, VideoClip } from '@ord/core/edit';
+import { CLIP_SPEED_LIMITS, hasSpeed, speedOf } from '@ord/core/edit';
+import type { AudioClip, TimelineEdit, VideoClip } from '@ord/core/edit';
 import { el } from '../../dom.ts';
+import { createSwitch } from '../../ui/switch.ts';
+import { formRow, numberField } from '../../ui/options-form.ts';
 import type { FileChooser } from '../../ui/options-form.ts';
 import { formatClock, formatLength, formatTenths } from '../../ui/time-format.ts';
+import { showToast } from '../../ui/toast.ts';
+import { CUT_SHORT_TOAST } from '../timeline/speed-dialog.ts';
 import type { ClipMedia } from '../media/media-status.ts';
 import type { PanelContext } from './context.ts';
 import { button, infoRow, note, problem, section } from './parts.ts';
@@ -122,6 +127,7 @@ export function inPointRows(
       infoRow('Length', `${formatClock(lasts)} of ${formatClock(length)}`),
     );
   }
+  rows.push(...speedRows(ctx, clip));
   const end = clip.start + lasts;
   if (playhead >= clip.start && playhead < end) {
     const at = inPoint + (playhead - clip.start) * covers;
@@ -138,6 +144,64 @@ export function inPointRows(
     rows.push(
       note(
         `The file plays out ${formatLength(media.spentFrom)} into the clip; the rest of the clip is hatched on the timeline.`,
+      ),
+    );
+  }
+  return rows;
+}
+
+/**
+ * The Speed field of a clip that plays a file at a speed (dragged or typed: the length follows,
+ * as the chained Speed/Duration dialog does) and, for a sound, whether its pitch stays.
+ */
+function speedRows(ctx: PanelContext, clip: Readonly<VideoClip | AudioClip>): HTMLElement[] {
+  const { state } = ctx;
+  if (!hasSpeed(state.layout, clip)) return [];
+  const speed = (percent: number, extra: Partial<TimelineEdit> = {}): TimelineEdit =>
+    ({
+      op: 'setClipSpeed',
+      clips: [clip.id],
+      speed: percent / 100,
+      mode: 'chained',
+      alone: false,
+      ...extra,
+    }) as TimelineEdit;
+  const rows = [
+    formRow(
+      'Speed',
+      numberField({
+        value: speedOf(clip) * 100,
+        name: 'clip-speed',
+        unit: '%',
+        scrub: {
+          perPixel: 1,
+          min: CLIP_SPEED_LIMITS.min * 100,
+          max: CLIP_SPEED_LIMITS.max * 100,
+          decimals: 2,
+          live: (percent) => state.previewEdit(speed(percent)),
+          end: () => {
+            state.finish('Change the speed of the clip');
+          },
+          cancel: () => state.cancel(),
+        },
+        onCommit: (percent) => {
+          const outcome = state.edit(speed(percent));
+          if (outcome.ok && outcome.cutShort === true) showToast(CUT_SHORT_TOAST, 'warning');
+        },
+      }),
+    ),
+  ];
+  if (clip.kind === 'media') {
+    rows.push(
+      formRow(
+        'Pitch',
+        createSwitch({
+          label: 'Maintain audio pitch',
+          name: 'clip-keep-pitch',
+          checked: clip.keepPitch,
+          onChange: (keep) =>
+            state.edit(speed(clip.speed * 100, { keepPitch: keep, alone: true } as never)),
+        }),
       ),
     );
   }

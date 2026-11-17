@@ -20,6 +20,7 @@ import { clipMedia } from '../media/media-status.ts';
 import { AXIS_PAD, rulerSteps } from './axis.ts';
 import type { TimeAxis } from './axis.ts';
 import { clipName, clipTag } from './labels.ts';
+import { speedBadge } from './speed-badge.ts';
 import { formatLength, formatTick } from '../../ui/time-format.ts';
 import { audioDecor } from './audio-view.ts';
 import { pictureFadeDecor } from './fade-view.ts';
@@ -161,6 +162,7 @@ function clipNode(
             ? `Missing: ${file.name}`
             : name,
     }),
+    speedBadge(clip),
   ]);
   if (clip.kind === 'element') node.dataset.element = clip.elementId;
   if (file?.offline === true) {

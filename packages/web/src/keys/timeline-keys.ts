@@ -44,6 +44,7 @@ export type TimelineAction =
   | { readonly type: 'renameProject' }
   | { readonly type: 'loop' }
   | { readonly type: 'link' }
+  | { readonly type: 'speed' }
   | { readonly type: 'group' }
   | { readonly type: 'ungroup' }
   | { readonly type: 'collapse' }
@@ -264,6 +265,12 @@ const ROWS: readonly TimelineRow[] = [
     action: { type: 'link' },
     premiere: [k('C+KeyL')],
     resolve: [k('C+A+KeyL')],
+  },
+  {
+    id: 'studio.speed',
+    text: 'Speed/Duration… of the selected clip',
+    action: { type: 'speed' },
+    ...same(k('C+KeyR')),
   },
   {
     id: 'studio.group',

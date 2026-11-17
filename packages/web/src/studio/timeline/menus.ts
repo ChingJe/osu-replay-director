@@ -6,6 +6,7 @@
 import { clipPlaces, linkOf } from '@ord/core/edit';
 import type { DropdownItem } from '../../ui/dropdown.ts';
 import type { StudioState } from '../../project/studio-state.ts';
+import { openSpeedDialog, speedBlock } from './speed-dialog.ts';
 import {
   deleteSelection,
   groupSelection,
@@ -31,9 +32,14 @@ const item = (
   name: string,
   label: string,
   icon: DropdownItem['icon'],
-  run: () => void,
+  run: (event: MouseEvent) => void,
   extra: Partial<DropdownItem> = {},
 ): DropdownItem => ({ name, label, icon, run, ...extra });
+
+/** The disabled state of the Speed/Duration item, with the reason as its note. */
+function speedNote(reason: string | null): Partial<DropdownItem> {
+  return reason === null ? {} : { disabled: true, note: reason };
+}
 
 /** The menu of the clip `id` (selected first when it is not selected). */
 export function clipMenu(host: MenuHost, id: string): DropdownItem[] {
@@ -57,6 +63,13 @@ export function clipMenu(host: MenuHost, id: string): DropdownItem[] {
     item('ripple', 'Ripple delete', 'trash-2', () => deleteSelection(state, true, false), {
       danger: true,
     }),
+    item(
+      'speed',
+      'Speed/Duration…',
+      'gauge',
+      (event) => openSpeedDialog(state, event.altKey),
+      speedNote(speedBlock(state)),
+    ),
     item('link', 'Link', 'link', () => linkSelection(state), { disabled: clips.length < 2 }),
     item('unlink', 'Unlink', 'unlink', () => unlinkSelection(state), { disabled: !linked }),
   ];

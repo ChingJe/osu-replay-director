@@ -30,7 +30,9 @@ import type { InOut, StoredLoudness, StudioProject } from './project.ts';
 export type StudioChange = 'project' | 'selection' | 'status' | 'message' | 'stored';
 
 /** What an edit of the time line came to. */
-export type EditOutcome = { ok: true; label: string } | { ok: false; reason: string };
+/** What an edit gave back; `cutShort`: a speed change left a clip shorter than asked. */
+export type EditOutcome =
+  { ok: true; label: string; cutShort?: true } | { ok: false; reason: string };
 
 /** A stretch of empty time on a track, selected (Delete closes it). */
 export interface GapSelection {
@@ -385,7 +387,11 @@ export class StudioState {
     if (result.select !== undefined) this.selectResult(result.select, result.timeline);
     this.dropMissingSelection();
     this.notify('project');
-    return { ok: true, label: result.label };
+    return {
+      ok: true,
+      label: result.label,
+      ...(result.cutShort === true ? { cutShort: true as const } : {}),
+    };
   }
 
   /** Selects what an edit says it made or changed: ids of clips, tracks, a group or a transition. */

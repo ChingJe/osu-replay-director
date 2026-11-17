@@ -15,6 +15,7 @@ import {
   updateElement,
 } from '../project/layout-edit.ts';
 import type { StudioState } from '../project/studio-state.ts';
+import { openSpeedDialog } from './timeline/speed-dialog.ts';
 
 export interface StudioActionHost {
   readonly state: StudioState;
@@ -100,6 +101,9 @@ export function runStudioAction(action: TimelineAction, host: StudioActionHost):
       return true;
     case 'mixerTab':
       host.toggleMixer();
+      return true;
+    case 'speed':
+      openSpeedDialog(state, false);
       return true;
     default:
       return false;
