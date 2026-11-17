@@ -9,39 +9,21 @@
  */
 
 import { TIME_EPSILON, fitFades } from '../clips.ts';
-import type { ElementClip, MediaAudioClip } from '../edit-timeline.ts';
+import { hasSpeed, noSpeedReason, speedOf } from '../clip-speed.ts';
+import type { SpeedClip } from '../clip-speed.ts';
 import { CLIP_SPEED_LIMITS, MIN_CLIP_MS } from '../limits.ts';
 import { endOf, partnersOf, placeOf, quoted, refuse, touch } from './draft.ts';
-import type { AnyClip, Draft } from './draft.ts';
+import type { Draft } from './draft.ts';
 import { seconds } from './geometry.ts';
 import type { Outcome } from './outcome.ts';
 import type { TimelineEdit } from './timeline-edit.ts';
 
-/** A clip that plays a file at a speed: a video element's clip or a media sound clip. */
-type FileClip = ElementClip | MediaAudioClip;
-
-/** The video element `clip` shows, or undefined when it is no clip of a video. */
-function videoElement(draft: Draft, clip: Readonly<ElementClip>) {
-  const element = draft.layout.elements.find((candidate) => candidate.id === clip.elementId);
-  return element?.type === 'video' ? element : undefined;
-}
-
-/** Whether `clip` plays a file at a speed of its own (the others have none). */
-function isFileClip(draft: Draft, clip: Readonly<AnyClip>): clip is FileClip {
-  if (clip.kind === 'media') return true;
-  return clip.kind === 'element' && videoElement(draft, clip) !== undefined;
-}
-
-function speedOf(clip: Readonly<FileClip>): number {
-  return clip.kind === 'element' ? clip.media.speed : clip.speed;
-}
-
-function inPointOf(clip: Readonly<FileClip>): number {
+function inPointOf(clip: Readonly<SpeedClip>): number {
   return clip.kind === 'element' ? clip.media.inPoint : clip.inPoint;
 }
 
 /** The video element behind a clip's file: the clip's own, or the one a media sound plays the sound of. */
-function elementOf(draft: Draft, clip: Readonly<FileClip>) {
+function elementOf(draft: Draft, clip: Readonly<SpeedClip>) {
   const id =
     clip.kind === 'element'
       ? clip.elementId
@@ -52,7 +34,7 @@ function elementOf(draft: Draft, clip: Readonly<FileClip>) {
 }
 
 /** The file ms a clip's file has, or undefined when it is not known or the clip loops (no end to reach). */
-function fileLimit(draft: Draft, clip: Readonly<FileClip>): number | undefined {
+function fileLimit(draft: Draft, clip: Readonly<SpeedClip>): number | undefined {
   const element = elementOf(draft, clip);
   const loops =
     clip.kind === 'media' ? clip.loop : element === undefined || element.options['loop'] !== false;
@@ -64,7 +46,7 @@ function fileLimit(draft: Draft, clip: Readonly<FileClip>): number | undefined {
 }
 
 /** How long `clip` may be without passing the next clip of its track, video ms. */
-function roomBefore(draft: Draft, clip: Readonly<FileClip>): number {
+function roomBefore(draft: Draft, clip: Readonly<SpeedClip>): number {
   const { track } = placeOf(draft, clip.id);
   let next = Number.POSITIVE_INFINITY;
   for (const other of track.clips) {
@@ -76,21 +58,21 @@ function roomBefore(draft: Draft, clip: Readonly<FileClip>): number {
 }
 
 /** The file clips of `ids` and of what they are linked to (not when `alone`), grouped by link. */
-function unitsOf(draft: Draft, ids: readonly string[], alone: boolean): FileClip[][] {
+function unitsOf(draft: Draft, ids: readonly string[], alone: boolean): SpeedClip[][] {
   const seen = new Set<string>();
-  const units: FileClip[][] = [];
+  const units: SpeedClip[][] = [];
   for (const id of ids) {
     if (seen.has(id)) continue;
     const own = placeOf(draft, id).clip;
-    if (!isFileClip(draft, own)) {
-      refuse(`${quoted(draft, own)} has no speed: only a video and a sound file play at a speed`);
+    if (!hasSpeed(draft.layout, own)) {
+      refuse(`${quoted(draft, own)} has no speed: ${noSpeedReason(draft.layout, own)}`);
     }
-    const unit: FileClip[] = [own];
+    const unit: SpeedClip[] = [own];
     seen.add(id);
     if (!alone) {
       for (const partner of partnersOf(draft, id)) {
         const clip = placeOf(draft, partner).clip;
-        if (seen.has(partner) || !isFileClip(draft, clip)) continue;
+        if (seen.has(partner) || !hasSpeed(draft.layout, clip)) continue;
         seen.add(partner);
         unit.push(clip);
       }
