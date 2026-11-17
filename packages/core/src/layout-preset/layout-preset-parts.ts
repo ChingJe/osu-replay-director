@@ -7,6 +7,7 @@
 import type { SkinInfo } from '../api-library.ts';
 import type { ExportJob } from '../export/job.ts';
 import { copyData } from '../field-checks.ts';
+import { SCENE_KINDS } from '../scene-kinds.ts';
 import { resolveSceneLooks, sceneChoices } from '../scenes/scene-styles.ts';
 import { BUILTIN_STYLES } from '../styles/builtin-styles.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
@@ -31,6 +32,17 @@ export function partsAssetHashes(
   ]);
 }
 
+/** The ids of the styles outside the `builtin` namespace that the layout and the scenes of `parts` use. */
+export function packStyleIds(parts: Readonly<LayoutPresetParts>): Set<string> {
+  const ids = new Set<string>();
+  for (const element of parts.layout?.elements ?? []) ids.add(element.styleId);
+  for (const kind of SCENE_KINDS) {
+    const scene = parts.scenes?.[kind];
+    if (scene !== undefined) ids.add(scene.styleId);
+  }
+  return new Set([...ids].filter((id) => !id.startsWith('builtin:')));
+}
+
 /**
  * `layoutPreset` with only those of `parts` it has, and only the files they still use (a copy that
  * shares nothing with it). The tracks go only with the layout they show the elements of. The
@@ -49,6 +61,7 @@ export function layoutPresetWithParts(
   }
   if (kept.layout === undefined) delete kept.tracks;
   const used = partsAssetHashes(kept, registry);
+  const packIds = packStyleIds(kept);
   return {
     format: layoutPreset.format,
     version: layoutPreset.version,
@@ -57,6 +70,9 @@ export function layoutPresetWithParts(
     assets: layoutPreset.assets
       .filter((asset) => used.has(asset.sha256))
       .map((asset) => ({ ...asset })),
+    stylePacks: layoutPreset.stylePacks
+      .filter((pack) => packIds.has(pack.id))
+      .map((pack) => ({ ...pack })),
   };
 }
 

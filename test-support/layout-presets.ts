@@ -69,6 +69,7 @@ export function sampleLayoutPreset(name = 'Sample look'): LayoutPreset {
       youtube: { title: '{player} | {title}', description: 'Rendered locally.' },
     },
     assets: [],
+    stylePacks: [],
   };
 }
 

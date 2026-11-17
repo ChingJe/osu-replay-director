@@ -5,6 +5,7 @@
  */
 
 import { ASSET_KEY } from '../asset-refs.ts';
+import { IMAGE_TYPES } from '../images/image-info.ts';
 import type { AssetType } from '../asset-refs.ts';
 import { BUILTIN_STYLES } from '../styles/builtin-styles.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
@@ -34,6 +35,15 @@ export function assetReferences(
         known.set(
           value,
           before === undefined ? spec.types : before.filter((type) => spec.types.includes(type)),
+        );
+      } else if (spec?.kind === 'image' && spec.library && ASSET_KEY.test(value)) {
+        // A picture of the library chosen for a style pack's picture option.
+        const before = known.get(value);
+        known.set(
+          value,
+          before === undefined
+            ? IMAGE_TYPES
+            : before.filter((type) => (IMAGE_TYPES as readonly AssetType[]).includes(type)),
         );
       } else if (spec === undefined && ASSET_KEY.test(value)) {
         possible.add(value);

@@ -31,7 +31,7 @@ export const LAYOUT_PRESET_FORMAT = 'osu-replay-director/layout-preset';
  * The version of the layout preset format (not of the application). Only this version is read
  * (`readLayoutPresetJson`); any other is refused.
  */
-export const LAYOUT_PRESET_FORMAT_VERSION = 5;
+export const LAYOUT_PRESET_FORMAT_VERSION = 6;
 
 /**
  * The parts a layout preset can have:
@@ -111,6 +111,18 @@ export interface LayoutPresetAsset {
   packed: boolean;
 }
 
+/**
+ * A style pack a layout preset's elements or scenes use: which pack (`id`, the `version` the
+ * author gave it) and which file (`sha256` of its `.ordstyle`, carried in the `.ordlayout` file
+ * as `styles/<sha256>.ordstyle`). Importing installs the packs the user does not have; when the
+ * user has another version of the same id, the user chooses which one the layout preset uses.
+ */
+export interface LayoutPresetStylePack {
+  id: string;
+  version: string;
+  sha256: string;
+}
+
 export interface LayoutPreset {
   format: typeof LAYOUT_PRESET_FORMAT;
   version: typeof LAYOUT_PRESET_FORMAT_VERSION;
@@ -121,6 +133,12 @@ export interface LayoutPreset {
    * the thumbnail), each once; those marked `packed` go alongside.
    */
   assets: LayoutPresetAsset[];
+  /**
+   * The style packs the parts use, each once: every style of the layout's elements and the
+   * scenes outside the application's own `builtin` namespace is one of these, and each of these
+   * is used by one.
+   */
+  stylePacks: LayoutPresetStylePack[];
 }
 
 /** The limits of a layout preset; data beyond them is refused, never cut. */
@@ -134,6 +152,10 @@ export const LAYOUT_PRESET_LIMITS = Object.freeze({
   youtubeDescription: YOUTUBE_TEMPLATE_LIMITS.description,
   /** `layout-preset.json`, bytes. */
   jsonBytes: 4 * 1024 * 1024,
+  /** One style pack file, bytes (a pack's own limit; see the style pack format). */
+  stylePackBytes: 20 * 1024 * 1024,
+  /** Most style packs one layout preset carries. */
+  stylePacks: 64,
   /** One packed file, and all of them, bytes. */
   assetBytes: 300 * 1024 * 1024,
   totalBytes: 1024 * 1024 * 1024,

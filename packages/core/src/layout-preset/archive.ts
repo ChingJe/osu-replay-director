@@ -1,6 +1,7 @@
 /**
- * The `.ordlayout` file: a zip archive holding `layout-preset.json` and the files the layout preset packs,
- * each as `assets/<sha256>.<ext>`, and nothing else. This module holds the rules every reader
+ * The `.ordlayout` file: a zip archive holding `layout-preset.json`, the files the layout preset
+ * packs, each as `assets/<sha256>.<ext>`, and the style packs its elements use, each as
+ * `styles/<sha256>.ordstyle` (the `.ordstyle` file as it is), and nothing else. This module holds the rules every reader
  * and writer applies (names, sizes, what must be there); reading and writing the zip itself is
  * the main process's, which already reads zip archives for imports. Reading applies
  * `archiveProblem` to the directory, counts the unpacked bytes of every entry against the same
@@ -62,6 +63,11 @@ export function assetEntryName(asset: Pick<LayoutPresetAsset, 'sha256' | 'type'>
   return `assets/${asset.sha256}.${ASSET_EXTENSIONS[asset.type]}`;
 }
 
+/** The name a packed style pack has in the archive. */
+export function stylePackEntryName(sha256: string): string {
+  return `styles/${sha256}.ordstyle`;
+}
+
 /** One entry of an archive as its directory lists it. */
 export interface ArchiveEntry {
   /** As stored (forward slashes). */
@@ -77,6 +83,8 @@ const ASSET_ENTRY = new RegExp(
   `^assets/([0-9a-f]{64})\\.(${Object.values(ASSET_EXTENSIONS).join('|')})$`,
 );
 
+const STYLE_ENTRY = /^styles\/([0-9a-f]{64})\.ordstyle$/;
+
 /**
  * What is wrong with an archive's directory, before anything is unpacked: an entry that is not
  * a plain file, a name other than `layout-preset.json` and `assets/<sha256>.<ext>` (so no folders,
@@ -87,7 +95,8 @@ const ASSET_ENTRY = new RegExp(
  * counts the bytes it unpacks and stops at the same limits.
  */
 export function archiveProblem(entries: readonly ArchiveEntry[]): string | null {
-  if (entries.length > 1 + MAX_ASSETS) return `the file has more than ${1 + MAX_ASSETS} entries`;
+  const most = 1 + MAX_ASSETS + LAYOUT_PRESET_LIMITS.stylePacks;
+  if (entries.length > most) return `the file has more than ${most} entries`;
   const names = new Set<string>();
   let total = 0;
   for (const entry of entries) {
@@ -95,9 +104,14 @@ export function archiveProblem(entries: readonly ArchiveEntry[]): string | null 
     if (names.has(entry.name)) return `${shownName(entry.name)} is listed twice`;
     names.add(entry.name);
     const isJson = entry.name === LAYOUT_PRESET_JSON_NAME;
-    if (!isJson && !ASSET_ENTRY.test(entry.name))
+    const isStyle = STYLE_ENTRY.test(entry.name);
+    if (!isJson && !isStyle && !ASSET_ENTRY.test(entry.name))
       return `${shownName(entry.name)} has no place in a layout preset`;
-    const limit = isJson ? LAYOUT_PRESET_LIMITS.jsonBytes : LAYOUT_PRESET_LIMITS.assetBytes;
+    const limit = isJson
+      ? LAYOUT_PRESET_LIMITS.jsonBytes
+      : isStyle
+        ? LAYOUT_PRESET_LIMITS.stylePackBytes
+        : LAYOUT_PRESET_LIMITS.assetBytes;
     if (!Number.isSafeInteger(entry.size) || entry.size < 0 || entry.size > limit) {
       return `${shownName(entry.name)} is larger than ${limit} bytes`;
     }
@@ -117,11 +131,12 @@ export function archiveProblem(entries: readonly ArchiveEntry[]): string | null 
 
 /**
  * What is wrong between a checked layout preset and the archive's files: a file its `assets` lists
- * as packed that the archive does not have (or of another size), or a file the archive has that
- * the layout preset does not list as packed. Null when they match.
+ * as packed that the archive does not have (or of another size), a style pack it lists that
+ * the archive does not have, or a file the archive has that the layout preset does not list.
+ * Null when they match.
  */
 export function archiveAssetsProblem(
-  layoutPreset: Pick<LayoutPreset, 'assets'>,
+  layoutPreset: Pick<LayoutPreset, 'assets' | 'stylePacks'>,
   entries: readonly ArchiveEntry[],
 ): string | null {
   const files = new Map(
@@ -134,6 +149,11 @@ export function archiveAssetsProblem(
     if (entry === undefined) return `the file ${shownName(asset.name)} is missing`;
     if (entry.size !== asset.bytes)
       return `the file ${shownName(asset.name)} is not the size listed`;
+    files.delete(entry.name);
+  }
+  for (const pack of layoutPreset.stylePacks) {
+    const entry = files.get(stylePackEntryName(pack.sha256));
+    if (entry === undefined) return `the style pack ${shownName(pack.id)} is missing`;
     files.delete(entry.name);
   }
   const [extra] = files.keys();

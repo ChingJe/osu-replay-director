@@ -11,7 +11,7 @@
  * style has are checked against its schema.
  */
 
-import { ASSET_KEY, ASSET_TYPES, MAX_ASSETS, isLinkKey } from '../asset-refs.ts';
+import { ASSET_KEY, ASSET_TYPES, MAX_ASSETS, SHA256_HEX, isLinkKey } from '../asset-refs.ts';
 import type { AssetType } from '../asset-refs.ts';
 import {
   checkAutoCursor,
@@ -39,6 +39,7 @@ import { assetReferences } from '../layout/layout-assets.ts';
 import { checkSceneLooks } from '../scenes/check-template.ts';
 import { BUILTIN_STYLES } from '../styles/builtin-styles.ts';
 import { acceptsValue } from '../styles/option-schema.ts';
+import { STYLE_ID } from '../styles/registry.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import { checkComponentTheme } from '../theme/theme.ts';
 import { checkThumbnailDesign, thumbnailAssetTypes } from '../thumbnail/check-design.ts';
@@ -51,7 +52,9 @@ import {
   LAYOUT_PRESET_LIMITS,
   LAYOUT_PRESET_PARTS,
 } from './layout-preset.ts';
-import type { LayoutPresetAsset } from './layout-preset.ts';
+import type { LayoutPresetParts } from './layout-preset.ts';
+import type { LayoutPresetAsset, LayoutPresetStylePack } from './layout-preset.ts';
+import { packStyleIds } from './layout-preset-parts.ts';
 
 const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/;
 const PRESET_ID = /^[a-z][a-z0-9-]{0,31}:[a-z0-9][a-z0-9-]{0,47}$/;
@@ -216,6 +219,33 @@ function checkAssetUse(
   }
 }
 
+const SEMVER = /^\d+\.\d+\.\d+$/;
+
+/** The shape of the list of style packs, and that it agrees with the styles the parts use. */
+function checkStylePacks(value: unknown, path: string, parts: LayoutPresetParts): void {
+  const packs = list(value, path, LAYOUT_PRESET_LIMITS.stylePacks);
+  const listed = new Set<string>();
+  const hashes = new Set<string>();
+  const used = packStyleIds(parts);
+  packs.forEach((pack, index) => {
+    const at = `${path}[${index}]`;
+    const fields = object(pack, at, ['id', 'version', 'sha256']);
+    const id = pattern(fields.id, `${at}.id`, STYLE_ID, 'a style id');
+    if (id.startsWith('builtin:')) fail(`${at}.id`, "a style outside the application's own");
+    pattern(fields.version, `${at}.version`, SEMVER, 'a version such as 1.0.0');
+    const sha256 = pattern(fields.sha256, `${at}.sha256`, SHA256_HEX, 'a SHA-256');
+    if (listed.has(id)) fail(`${at}.id`, 'a style not listed before');
+    if (hashes.has(sha256)) fail(`${at}.sha256`, 'a file not listed before');
+    listed.add(id);
+    hashes.add(sha256);
+    if (!used.has(id)) fail(at, 'a style pack the parts use');
+  });
+  for (const id of used) {
+    if (!listed.has(id))
+      fail(path, `a list with every style pack the parts use (${id} is missing)`);
+  }
+}
+
 /**
  * Null when `value` is a valid `LayoutPreset` of the current format version; otherwise what is wrong
  * with the first bad field, starting with its path. `registry` (the built-in styles by default)
@@ -232,6 +262,7 @@ export function checkLayoutPreset(
       'manifest',
       'parts',
       'assets',
+      'stylePacks',
     ]);
     if (fields.format !== LAYOUT_PRESET_FORMAT) fail('layoutPreset.format', LAYOUT_PRESET_FORMAT);
     if (fields.version !== LAYOUT_PRESET_FORMAT_VERSION)
@@ -241,5 +272,6 @@ export function checkLayoutPreset(
     const assets = checkAssetList(fields.assets, 'assets');
     const parts = checkParts(fields.parts, 'parts', registry, assets);
     checkAssetUse(assets, 'assets', parts, registry);
+    checkStylePacks(fields.stylePacks, 'stylePacks', fields.parts as LayoutPresetParts);
   });
 }

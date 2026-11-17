@@ -186,6 +186,7 @@ function sampleLayoutPreset(): LayoutPreset {
       { sha256: HASH_E, type: 'webp', name: 'face.webp', bytes: 99, packed: true },
       { sha256: HASH_S, type: 'wav', name: 'voice.wav', bytes: 5000, packed: true },
     ],
+    stylePacks: [],
   };
 }
 
