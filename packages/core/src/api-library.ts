@@ -286,6 +286,18 @@ export type ImportResult =
   | { path: string; ok: false; error: IpcError };
 
 /**
+ * A beatmap set in files to import whose beatmaps name a video the archive holds (see
+ * `library.listImportVideos`): the token of its `.osz`, what to call it, and the size the
+ * videos take once extracted.
+ */
+export interface ImportVideoOffer {
+  token: string;
+  /** "Artist - Title" of the set, or the file's name when its beatmaps say none. */
+  name: string;
+  bytes: number;
+}
+
+/**
  * What `library.dropFiles` answers for one dropped path: a token for `library.import`, or why
  * the path is refused, with the name of the file (without its folder) to tell the user.
  */

@@ -111,10 +111,17 @@ function isTokenRequest(key: string): (value: unknown) => boolean {
 }
 
 /** `{ tokens }` with at most `MAX_IMPORT_PATHS` tokens. */
-function isImportRequest(value: unknown): boolean {
+function isTokensRequest(value: unknown): boolean {
   if (!hasExactKeys(value, ['tokens'])) return false;
   const { tokens } = value;
   return Array.isArray(tokens) && tokens.length <= MAX_IMPORT_PATHS && tokens.every(isOfferToken);
+}
+
+/** `{ tokens }` as for {@link isTokensRequest}, and `videos` (a boolean) when it has one. */
+function isImportRequest(value: unknown): boolean {
+  if (!hasExactKeys(value, ['tokens', 'videos'])) return isTokensRequest(value);
+  const { videos, ...rest } = value;
+  return typeof videos === 'boolean' && isTokensRequest(rest);
 }
 
 /**
@@ -151,6 +158,7 @@ export const LIBRARY_VALIDATORS: { readonly [C in LibraryChannel]: (request: unk
     'library.skinManifest': isIdRequest,
     'library.listReplays': isListReplaysRequest,
     'library.import': isImportRequest,
+    'library.listImportVideos': isTokensRequest,
     'library.dropFiles': isDropRequest,
     'dialog.openImportFiles': isEmptyRequest,
     'sources.status': isEmptyRequest,

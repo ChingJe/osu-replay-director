@@ -147,6 +147,7 @@ describe('channelAllowed', () => {
     }
     for (const channel of [
       'library.import',
+      'library.listImportVideos',
       'library.dropFiles',
       'media.dropFiles',
       'dialog.openImportFiles',

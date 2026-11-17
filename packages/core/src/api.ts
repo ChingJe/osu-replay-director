@@ -16,6 +16,7 @@ import type {
   BeatmapSetManifest,
   DroppedFile,
   ImportResult,
+  ImportVideoOffer,
   LibraryKind,
   ReplayInfo,
   SkinInfo,
@@ -204,7 +205,15 @@ export interface IpcContract
    * `library.dropFiles`): one result per token, in the same order. A token the main process
    * does not know (any more) gives a NOT_FOUND result; the page never sends a path here.
    */
-  'library.import': { request: { tokens: string[] }; response: ImportResult[] };
+  'library.import': { request: { tokens: string[]; videos?: boolean }; response: ImportResult[] };
+  /**
+   * Which of the `.osz` files the tokens name hold the video a beatmap names (its `Video`
+   * event), and what the videos take once extracted, without extracting anything. Only those
+   * with a video are listed, in the order of the tokens; a token that is no `.osz` or cannot be
+   * read is left out (`library.import` reports it). `library.import` with `videos` keeps the
+   * videos; without it they are left out, as every other video in the archive always is.
+   */
+  'library.listImportVideos': { request: { tokens: string[] }; response: ImportVideoOffer[] };
   /**
    * Shows the open dialog for files to import; a token for each file the user picked (for
    * `library.import`), an empty array when the dialog was cancelled.
@@ -305,7 +314,7 @@ export interface IpcContract
    * are being imported into the library. While it runs, these channels fail with
    * `LIBRARY_MOVING`: `library.listBeatmapSets`, `library.listSkins`,
    * `library.beatmapSetManifest`, `library.skinManifest`, `library.listReplays`,
-   * `library.import`, `library.delete`, `shell.showItem`, `shell.openLibraryFolder`,
+   * `library.import`, `library.listImportVideos`, `library.delete`, `shell.showItem`, `shell.openLibraryFolder`,
    * `library.move`, `library.resetLocation`, `pp.difficulty`, `pp.play` and the `layoutPresets.*`
    * channels but `layoutPresets.pickFile`; `ord://` requests
    * for imported files fail. The others (`app.info`, `dialog.*`, `sources.*`,
@@ -353,6 +362,7 @@ export const IPC_CHANNELS = [
   'library.skinManifest',
   'library.listReplays',
   'library.import',
+  'library.listImportVideos',
   'library.dropFiles',
   'dialog.openImportFiles',
   'sources.status',

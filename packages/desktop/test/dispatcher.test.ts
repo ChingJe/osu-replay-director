@@ -44,6 +44,7 @@ function handlers(overrides: Partial<IpcHandlers> = {}): IpcHandlers {
         id: 'x',
         change: 'added' as const,
       })),
+    'library.listImportVideos': async () => [],
     'dialog.openImportFiles': async () => [],
     'library.dropFiles': async ({ paths }) => paths.map(() => ({ ok: true, token: TOKEN })),
     'sources.status': async () => [],
@@ -311,6 +312,8 @@ describe('request validation', () => {
       isValidRequest('library.listReplays', { beatmapMd5: '0123456789abcdef'.repeat(2) }),
     ).toBe(true);
     expect(isValidRequest('library.import', { tokens: [TOKEN, TOKEN] })).toBe(true);
+    expect(isValidRequest('library.import', { tokens: [TOKEN], videos: true })).toBe(true);
+    expect(isValidRequest('library.listImportVideos', { tokens: [TOKEN] })).toBe(true);
     expect(isValidRequest('library.dropFiles', { paths: local })).toBe(true);
     expect(
       isValidRequest('library.import', { tokens: [] }) &&
@@ -362,6 +365,8 @@ describe('request validation', () => {
       { tokens: TOKEN },
       { tokens: [1] },
       { tokens: [TOKEN], extra: true },
+      { tokens: [TOKEN], videos: 'yes' },
+      { videos: true },
       { tokens: Array.from({ length: 1001 }, () => TOKEN) },
     ];
     for (const request of imports) expect(isValidRequest('library.import', request)).toBe(false);

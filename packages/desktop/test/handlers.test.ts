@@ -65,6 +65,11 @@ function setup(results: ImportResult[] = []) {
   const events: Array<[IpcEventName, unknown]> = [];
   const library = {
     importPaths: vi.fn(async () => results),
+    // The first of the files asked about has no video.
+    listImportVideos: vi.fn(async (): Promise<({ name: string; bytes: number } | null)[]> => [
+      null,
+      { name: 'A - B', bytes: 40 },
+    ]),
     listBeatmapSets: vi.fn(async () => []),
     listReplays: vi.fn(async () => []),
     sources: vi.fn(async () => []),
@@ -217,7 +222,7 @@ describe('library.dropFiles', () => {
     const second = answered[1]!;
     const token = second.ok ? second.token : '';
     await handlers['library.import']({ tokens: [token] });
-    expect(library.importPaths).toHaveBeenCalledWith([local]);
+    expect(library.importPaths).toHaveBeenCalledWith([local], { videos: false });
   });
 });
 
@@ -227,7 +232,7 @@ describe('library.import', () => {
     const { handlers, library, events } = setup(results);
     const tokens = await dropTokens(handlers, ['/a', '/b', '/c']);
     expect(await handlers['library.import']({ tokens })).toEqual(results);
-    expect(library.importPaths).toHaveBeenCalledWith(['/a', '/b', '/c']);
+    expect(library.importPaths).toHaveBeenCalledWith(['/a', '/b', '/c'], { videos: false });
     expect(events).toEqual([['library.changed', { kinds: ['songs', 'skins'] }]]);
   });
 
@@ -244,7 +249,7 @@ describe('library.import', () => {
     expect(tokens).toHaveLength(1);
     expect(tokens[0]).toMatch(/^[0-9a-f]{32}$/);
     await handlers['library.import']({ tokens });
-    expect(library.importPaths).toHaveBeenCalledWith(['/picked.osz']);
+    expect(library.importPaths).toHaveBeenCalledWith(['/picked.osz'], { videos: false });
   });
 
   it('fails a token it never gave in its place, and imports the others', async () => {
@@ -252,7 +257,7 @@ describe('library.import', () => {
     const { handlers, library } = setup(results);
     const [a, b] = await dropTokens(handlers, ['/a', '/b']);
     const answered = await handlers['library.import']({ tokens: [a!, UNKNOWN_TOKEN, b!] });
-    expect(library.importPaths).toHaveBeenCalledWith(['/a', '/b']);
+    expect(library.importPaths).toHaveBeenCalledWith(['/a', '/b'], { videos: false });
     expect(answered[0]).toEqual(results[0]);
     expect(answered[1]).toMatchObject({ path: '', ok: false, error: { code: 'NOT_FOUND' } });
     expect(answered[2]).toEqual(results[1]);
@@ -263,7 +268,25 @@ describe('library.import', () => {
     const folder = await handlers['dialog.pickFolder']({ title: 'Pick' });
     const [result] = await handlers['library.import']({ tokens: [folder!.token] });
     expect(result).toMatchObject({ ok: false, error: { code: 'NOT_FOUND' } });
-    expect(library.importPaths).toHaveBeenCalledWith([]);
+    expect(library.importPaths).toHaveBeenCalledWith([], { videos: false });
+  });
+
+  it('keeps the videos when asked to', async () => {
+    const { handlers, library } = setup([ok('beatmapset', 'b')]);
+    const tokens = await dropTokens(handlers, ['/a.osz']);
+    await handlers['library.import']({ tokens, videos: true });
+    expect(library.importPaths).toHaveBeenCalledWith(['/a.osz'], { videos: true });
+  });
+});
+
+describe('library.listImportVideos', () => {
+  it('answers with the token of each set that has a video, and skips the others', async () => {
+    const { handlers, library } = setup();
+    const [first, second] = await dropTokens(handlers, ['/a.osz', '/b.osz']);
+    expect(
+      await handlers['library.listImportVideos']({ tokens: [first!, UNKNOWN_TOKEN, second!] }),
+    ).toEqual([{ token: second, name: 'A - B', bytes: 40 }]);
+    expect(library.listImportVideos).toHaveBeenCalledWith(['/a.osz', '/b.osz']);
   });
 });
 
@@ -629,6 +652,7 @@ describe('library files', () => {
       'library.skinManifest': { id: 'imported:a' },
       'library.listReplays': {},
       'library.import': { tokens: [UNKNOWN_TOKEN] },
+      'library.listImportVideos': { tokens: [UNKNOWN_TOKEN] },
       'library.delete': { items: [{ kind: 'songs', id: 'imported:a' }] },
       'shell.showItem': { kind: 'songs', id: 'imported:a' },
       'shell.openLibraryFolder': {},

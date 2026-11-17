@@ -154,6 +154,7 @@ export const REFUSED_WHILE_MOVING = [
   'library.skinManifest',
   'library.listReplays',
   'library.import',
+  'library.listImportVideos',
   'library.delete',
   'shell.showItem',
   'shell.openLibraryFolder',
@@ -319,7 +320,22 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
     'library.beatmapSetManifest': ({ id }) => library.beatmapSetManifest(id),
     'library.skinManifest': ({ id }) => library.skinManifest(id),
     'library.listReplays': ({ beatmapMd5 }) => library.listReplays(beatmapMd5),
-    'library.import': async ({ tokens }) => {
+    'library.listImportVideos': async ({ tokens }) => {
+      const files: { token: string; path: string }[] = [];
+      for (const token of tokens) {
+        try {
+          files.push({ token, path: imports.path(token) });
+        } catch {
+          // A token that is not known any more: `library.import` reports it.
+        }
+      }
+      const found = await library.listImportVideos(files.map((file) => file.path));
+      return files.flatMap(({ token }, index) => {
+        const offer = found[index];
+        return offer ? [{ token, ...offer }] : [];
+      });
+    },
+    'library.import': async ({ tokens, videos }) => {
       const known = tokens.map((token) => {
         try {
           return imports.path(token);
@@ -328,7 +344,7 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
         }
       });
       const paths = known.filter((entry) => typeof entry === 'string');
-      const imported = await library.importPaths(paths);
+      const imported = await library.importPaths(paths, { videos: videos === true });
       // One result per token, in order: those the store no longer knows fail on their own.
       let next = 0;
       const results = known.map((entry): ImportResult =>
