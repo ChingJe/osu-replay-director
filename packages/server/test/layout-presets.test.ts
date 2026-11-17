@@ -743,8 +743,10 @@ describe('a large .ordlayout', () => {
       }
       return peak - before;
     };
-    // Holding the file needs all of its size; chunks waiting for the collector stay well below.
-    const bounded = SIZE / 2;
+    // Holding the file needs all of its size; chunks waiting for the collector stay below that, by
+    // an amount that depends on when the collector runs (about 50 MB on Linux, up to 68 MB on
+    // Windows, for a file of 134 MB).
+    const bounded = (SIZE * 3) / 4;
 
     expect(
       await measured(() => writeLayoutPresetArchive(file, layoutPreset, () => big)),
