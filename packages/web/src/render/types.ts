@@ -330,6 +330,11 @@ interface RendererOptions {
    * Ok and Meh windows (`earlyFadeOf`). False when absent.
    */
   classicFade?: boolean;
+  /**
+   * lazer's look of a missed slider tick: it fades out after its time. Stable's tick is gone at
+   * its time, hit or missed (the game shows only the sound). False when absent.
+   */
+  fadeMissedTicks?: boolean;
   /** Background dim, 0 (none) to 1 (black). */
   backgroundDim: number;
   /** Size of the cursor, its middle and its trail, 1 being the skin's. 1 when absent. */

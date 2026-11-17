@@ -272,6 +272,7 @@ export class GameRenderer {
       earlyFade: config.options.classicFade
         ? { ok: config.hitWindows.hit100, meh: config.hitWindows.hit50 }
         : null,
+      fadeMissedTicks: config.options.fadeMissedTicks ?? false,
       hideHit300: config.options.hideHit300 ?? false,
       pixelsPerUnit: 1,
     });

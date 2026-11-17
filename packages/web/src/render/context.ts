@@ -82,6 +82,8 @@ export interface RenderContext {
    * Classic mod; null without it.
    */
   readonly earlyFade: Readonly<{ ok: number; meh: number }> | null;
+  /** A missed slider tick fades out (lazer) rather than being gone at its time (stable). */
+  readonly fadeMissedTicks: boolean;
   /** Leave out the 300 judgement sprites. */
   readonly hideHit300: boolean;
   /** Circle radius in osu! pixels. */
@@ -165,6 +167,7 @@ export interface ContextInit {
   sliderTrackOverride: Rgb | null;
   hidden: boolean;
   earlyFade: Readonly<{ ok: number; meh: number }> | null;
+  fadeMissedTicks: boolean;
   hideHit300: boolean;
   pixelsPerUnit: number;
 }
@@ -187,6 +190,7 @@ export function createRenderContext(init: ContextInit): RenderContext {
     sliderBodies: init.sliderBodies,
     hidden: init.hidden,
     earlyFade: init.earlyFade,
+    fadeMissedTicks: init.fadeMissedTicks,
     hideHit300: init.hideHit300,
     radius: beatmap.difficulty.radius,
     circleScale: beatmap.difficulty.radius / OBJECT_RADIUS,

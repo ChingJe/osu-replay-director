@@ -48,6 +48,7 @@ function setUp(skinManifest: SkinManifest) {
     sliderTrackOverride: null,
     hidden: false,
     earlyFade: null,
+    fadeMissedTicks: true,
     hideHit300: false,
     pixelsPerUnit: 1,
   } as unknown as ContextInit);

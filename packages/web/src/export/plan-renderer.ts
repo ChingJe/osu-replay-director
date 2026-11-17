@@ -412,6 +412,7 @@ export async function createPlanGame(input: PlanGameInput): Promise<GameRenderer
     options: {
       hidden: hasMod(rules.mods, 'HD'),
       classicFade: fadesEarly(rules),
+      fadeMissedTicks: rules.client === 'lazer',
       // The renderer draws no background here, so its dimming is never used.
       backgroundDim: 0,
       cursorSize: look.cursorSize,

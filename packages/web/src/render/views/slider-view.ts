@@ -291,7 +291,7 @@ export class SliderView implements ObjectView<Slider> {
     slider: Slider,
     points: readonly PointJudgement[] | null,
   ): void {
-    const { hidden, circleScale } = this.context;
+    const { hidden, circleScale, fadeMissedTicks } = this.context;
     for (let n = 0; n < this.tickCount; n++) {
       const sprite = this.ticks[n]!;
       const eventIndex = this.tickEvent[n]!;
@@ -302,6 +302,7 @@ export class SliderView implements ObjectView<Slider> {
         this.tickAppear[n]!,
         hidden,
         points?.[eventIndex] ?? null,
+        fadeMissedTicks,
       );
       sprite.visible = tickState.alpha > 0;
       if (sprite.visible) {

@@ -286,28 +286,32 @@ describe('slider', () => {
     expect(appear).toBeCloseTo(tickTime - (150 + PREEMPT * 0.66));
     expect(sliderTickAppearTime(tickTime + 400, TIME + 400, 1, PREEMPT)).toBe(tickTime + 400 - 350);
 
-    expect(sliderTick(state, appear - 1, tickTime, appear, false, Pending).alpha).toBe(0);
-    sliderTick(state, appear, tickTime, appear, false, Pending);
+    expect(sliderTick(state, appear - 1, tickTime, appear, false, Pending, true).alpha).toBe(0);
+    sliderTick(state, appear, tickTime, appear, false, Pending, true);
     expect(state.scale).toBeCloseTo(0.5);
-    sliderTick(state, appear + 75, tickTime, appear, false, Pending);
+    sliderTick(state, appear + 75, tickTime, appear, false, Pending, true);
     expect(state.alpha).toBeCloseTo(0.5);
-    sliderTick(state, tickTime - 1, tickTime, appear, false, Hit);
+    sliderTick(state, tickTime - 1, tickTime, appear, false, Hit, true);
     expect(state.alpha).toBe(1);
     expect(state.scale).toBeCloseTo(1, 1);
-    expect(sliderTick(state, tickTime, tickTime, appear, false, Hit).alpha).toBe(0);
+    expect(sliderTick(state, tickTime, tickTime, appear, false, Hit, true).alpha).toBe(0);
     // A missed tick fades over 150 ms, quickly at first: (1 - 50/150)^5 left after 50 ms.
-    expect(sliderTick(state, tickTime + 50, tickTime, appear, false, Missed).alpha).toBeCloseTo(
-      (2 / 3) ** 5,
-    );
-    expect(sliderTick(state, tickTime + 150, tickTime, appear, false, Missed).alpha).toBe(0);
-    expect(sliderTick(state, tickTime + 50, tickTime, appear, false, Pending).alpha).toBe(1);
+    expect(
+      sliderTick(state, tickTime + 50, tickTime, appear, false, Missed, true).alpha,
+    ).toBeCloseTo((2 / 3) ** 5);
+    expect(sliderTick(state, tickTime + 150, tickTime, appear, false, Missed, true).alpha).toBe(0);
+    expect(sliderTick(state, tickTime + 50, tickTime, appear, false, Pending, true).alpha).toBe(1);
+    // Stable shows nothing of a missed tick after its time, like a hit one.
+    expect(sliderTick(state, tickTime - 1, tickTime, appear, false, Missed, false).alpha).toBe(1);
+    expect(sliderTick(state, tickTime, tickTime, appear, false, Missed, false).alpha).toBe(0);
+    expect(sliderTick(state, tickTime + 50, tickTime, appear, false, Missed, false).alpha).toBe(0);
 
-    expect(sliderTick(state, tickTime - 1, tickTime, appear, true, Pending).alpha).toBeLessThan(
-      0.01,
-    );
-    expect(sliderTick(state, appear + 200, tickTime, appear, true, Pending).alpha).toBeGreaterThan(
-      0.5,
-    );
+    expect(
+      sliderTick(state, tickTime - 1, tickTime, appear, true, Pending, true).alpha,
+    ).toBeLessThan(0.01);
+    expect(
+      sliderTick(state, appear + 200, tickTime, appear, true, Pending, true).alpha,
+    ).toBeGreaterThan(0.5);
   });
 
   it('span end under Hidden: the circle follows the head fade, the arrow is not hidden', () => {
