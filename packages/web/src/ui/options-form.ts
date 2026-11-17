@@ -371,7 +371,7 @@ function control(
       if (!spec.choices.includes(text)) {
         options.unshift({ value: text, label: text === '' ? 'None' : 'Library picture' });
       }
-      return new Select<string>({
+      const select = new Select<string>({
         label: spec.label,
         name,
         small: true,
@@ -379,6 +379,15 @@ function control(
         value: text,
         onChange,
       }).element;
+      if (!spec.library || files === null) return select;
+      // A picture of the library: the same picker as the pictures the user adds.
+      const library = fileControl(
+        { key: spec.key, kind: 'asset', label: spec.label, default: '', types: IMAGE_TYPES },
+        spec.choices.includes(text) ? '' : text,
+        files,
+        onChange,
+      );
+      return el('div', { class: 'studio-image-choice' }, [select, library]);
     }
     case 'asset':
       return fileControl(spec, String(value), files, onChange);
