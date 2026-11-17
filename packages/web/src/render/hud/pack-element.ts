@@ -15,6 +15,7 @@
  */
 
 import { Container } from 'pixi.js';
+import type { Texture } from 'pixi.js';
 import { FrameScope, colourOfHex, compilePack, evaluateFrame, referenceScale } from '@ord/core';
 import type {
   ComponentTheme,
@@ -56,6 +57,8 @@ export interface PackElementInit {
   readonly theme: Readonly<ComponentTheme>;
   readonly hitWindows: Readonly<HitWindows>;
   readonly media: AssetMedia;
+  /** The beatmap's background as loaded; null without one. Read as it is drawn. */
+  readonly background: () => Texture | null;
 }
 
 export class PackElement implements HudElement {
@@ -67,6 +70,7 @@ export class PackElement implements HudElement {
   private readonly view = new PackView();
   private readonly context: { measurer: PackTextMeasurer; resolution: number } & ViewContext;
   private readonly media: AssetMedia;
+  private readonly background: () => Texture | null;
   private readonly hitWindows: Readonly<HitWindows>;
   private readonly root: { colour: NonNullable<ReturnType<typeof colourOfHex>> };
   /** The pictures of the library and the players that the pack shows, by `source:id`. */
@@ -80,6 +84,7 @@ export class PackElement implements HudElement {
     this.pack = pack;
     this.program = programOf(pack);
     this.media = init.media;
+    this.background = init.background;
     this.hitWindows = init.hitWindows;
     this.resources = packResources(pack);
     this.resources.acquire();
@@ -131,7 +136,16 @@ export class PackElement implements HudElement {
     scope.beginFrame();
     // The history of the play is built the first time a pack that reads it is drawn.
     scope.play = program.needsPlay ? (state.packPlay?.get() ?? null) : null;
-    readPackValues(scope.values, program.values, state, this.hitWindows, time, scope.play);
+    readPackValues(
+      scope.values,
+      program.values,
+      state,
+      this.hitWindows,
+      time,
+      scope.play,
+      state.packBeatmap ?? null,
+      this.background() !== null,
+    );
     scope.time = time;
     this.pictureTime = elementTime(state, time);
     this.context.resolution = this.resolution;
@@ -146,6 +160,10 @@ export class PackElement implements HudElement {
 
   private pictureOf(ref: ImageRef): DrawablePicture | null {
     if (ref.source === 'pack') return this.resources.images.get(ref.id) ?? null;
+    if (ref.source === 'beatmap') {
+      const texture = this.background();
+      return texture === null ? null : { texture, slice: null };
+    }
     const key = `${ref.source}:${ref.id}`;
     let picture = this.held.get(key);
     if (picture === undefined) {

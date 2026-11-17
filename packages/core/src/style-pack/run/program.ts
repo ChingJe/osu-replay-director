@@ -124,6 +124,9 @@ const COMPOUND: Readonly<Record<string, readonly string[]>> = Object.freeze(
   }),
 );
 
+/** The values that are read from the play's history rather than from the frame's state. */
+const HISTORY_VALUES: ReadonlySet<string> = new Set(['failed', 'count.sliderBreak']);
+
 class Builder {
   readonly values = new Set<string>();
   usesPlay = false;
@@ -139,7 +142,7 @@ class Builder {
     switch (expr.kind) {
       case 'name':
         if (VALUES[expr.name] !== undefined) this.values.add(expr.name);
-        if (expr.name === 'failed') this.usesPlay = true;
+        if (HISTORY_VALUES.has(expr.name)) this.usesPlay = true;
         return;
       case 'unary':
         this.#collect(expr.arg);

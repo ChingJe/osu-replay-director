@@ -231,6 +231,7 @@ function made(element: PlacedElement, theme: ComponentTheme = CLASSIC_THEME) {
       theme,
       colours: { accent: 0, judgement: { 300: 0, 100: 0, 50: 0, miss: 0 } },
       media: new AssetMedia(),
+      background: () => null,
     },
     resolved.options,
     resolved.style.defaultBox,

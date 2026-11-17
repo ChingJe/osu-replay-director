@@ -28,11 +28,12 @@ export interface Gradient {
 
 /**
  * A picture a pack can show: one of its own images (`pack`), a picture of the library by its
- * hash (`library`), or a player's profile picture by the hash of the picture (`avatar`).
+ * hash (`library`), a player's profile picture by the hash of the picture (`avatar`), or the
+ * beatmap's background (`beatmap`, whose id is `background`).
  */
 export interface ImageRef {
   readonly kind: 'image';
-  readonly source: 'pack' | 'library' | 'avatar';
+  readonly source: 'pack' | 'library' | 'avatar' | 'beatmap';
   readonly id: string;
 }
 

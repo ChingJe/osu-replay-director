@@ -8,10 +8,12 @@
  * ms, which is the beatmap's divided by the clock rate (DT plays 1.5 beatmap ms per real ms).
  */
 
+import { sliderBreaksOf } from '../../game/combo-breaks.ts';
 import type { GameEvent } from '../../game/types.ts';
 import type { KeyRecord } from '../../hud/key-record.ts';
 import type { PlayRecord } from '../../hud/play-record.ts';
 import type { ValueEntry } from '../../hud/value-record.ts';
+import type { PackBeatmap } from './beatmap-facts.ts';
 import type { Easing } from './easing.ts';
 import type { Item } from './values.ts';
 
@@ -106,6 +108,14 @@ export class PackPlayData {
     return event === null ? null : (time - event.time) / this.clockRate;
   }
 
+  /** The number `name` has at `time`; null for a number without a history. */
+  valueAt(name: string, time: number): number | null {
+    const track = this.#tracks.get(name);
+    if (track === undefined) return null;
+    const count = countUpTo(track.times, time);
+    return count === 0 ? track.initial : track.values[count - 1]!;
+  }
+
   /**
    * How far behind its value `name` is at `time` when smoothed over `durationMs` real ms (see
    * `transitionLag`); 0 for a number without a history.
@@ -122,6 +132,8 @@ export class PackPlayData {
 export interface PackPlayInput {
   readonly record: PlayRecord;
   readonly keys: KeyRecord;
+  /** The beatmap's breaks (`break.start` and `break.end` happen at their ends). */
+  readonly beatmap: PackBeatmap;
   /** Every event of the play, in the order the engine reported them. */
   readonly events: readonly GameEvent[];
 }
@@ -149,7 +161,7 @@ function byTime(a: PackEvent, b: PackEvent): number {
 
 /** Builds what a pack can know of the play: its events and the tracks of its numbers. */
 export function buildPackPlayData(input: PackPlayInput): PackPlayData {
-  const { record, keys, events: gameEvents } = input;
+  const { record, keys, beatmap, events: gameEvents } = input;
   const events = new Map<string, PackEvent[]>();
   const add = (name: string, time: number, data: Item = NO_DATA): void => {
     const list = events.get(name) ?? [];
@@ -180,6 +192,15 @@ export function buildPackPlayData(input: PackPlayInput): PackPlayData {
     (event) => event.type === 'failed' || event.type === 'markedFailed',
   );
   if (failure !== undefined) add('fail', failure.time);
+  for (const period of beatmap.breaks) {
+    add('break.start', period.startTime);
+    add('break.end', period.endTime);
+  }
+  // The time line's markers stop at the fail: the engine goes on to miss what falls due while
+  // the fail animation plays, and the replay does not.
+  const stoppedAt = gameEvents.find((event) => event.type === 'failed')?.time ?? Infinity;
+  const sliderBreaks = sliderBreaksOf(gameEvents).filter((info) => info.time <= stoppedAt);
+  for (const info of sliderBreaks) add('sliderBreak', info.time);
   for (const list of events.values()) list.sort(byTime);
 
   const tracks = new Map<string, ValueTrack>([
@@ -198,6 +219,16 @@ export function buildPackPlayData(input: PackPlayInput): PackPlayData {
       ),
     );
   });
+  tracks.set(
+    'count.sliderBreak',
+    trackOf(
+      sliderBreaks
+        .map((info) => info.time)
+        .sort((a, b) => a - b)
+        .map((time, index) => ({ time, value: index + 1 })),
+      0,
+    ),
+  );
   const counts: readonly [string, (counts: PlayRecord['counts'][number]['counts']) => number][] = [
     ['count.great', (c) => c.count300],
     ['count.ok', (c) => c.count100],

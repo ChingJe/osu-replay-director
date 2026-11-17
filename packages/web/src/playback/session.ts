@@ -27,6 +27,7 @@ import {
   framesWithUpdates,
   hasMod,
   LazyPackPlay,
+  PackBeatmap,
   NO_KEYS,
   musicPitch,
   recordKeys,
@@ -225,6 +226,7 @@ export class PlaybackSession {
     this.modsRate = this.engine.clockRate;
     this.modsPitch = musicPitch(this.engine.mods);
     this.states = new PlayStates(this.beatmap, this.engine.rules.client);
+    const packBeatmap = new PackBeatmap(this.beatmap);
     this.frame = {
       time: 0,
       cursor: null,
@@ -240,8 +242,9 @@ export class PlaybackSession {
         keys: { labels: this.records.keys.labels, ...NO_KEYS },
         keyHistory: { presses: this.records.keys.presses, clockRate: this.records.play.clockRate },
         packPlay: new LazyPackPlay(() =>
-          buildPackPlayData({ record, keys: this.records.keys, events }),
+          buildPackPlayData({ record, keys: this.records.keys, beatmap: packBeatmap, events }),
         ),
+        packBeatmap,
         hitError: { unstableRate: null, marks: [], average: 0 },
         judgements: { count300: 0, count100: 0, count50: 0, countMiss: 0 },
       },

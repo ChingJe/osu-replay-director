@@ -10,6 +10,7 @@
 import { ELEMENT_TYPE_INFO, referenceScale } from '@ord/core';
 import type { HitWindows, LayoutRect, PlacedElement, SkinIni, StyleWarning } from '@ord/core';
 import { Container } from 'pixi.js';
+import type { Texture } from 'pixi.js';
 import { windowAssetMedia } from '../media/asset-media.ts';
 import type { SkinTextures } from '../skin-textures.ts';
 import type { HudState, VideoLook } from '../types.ts';
@@ -61,6 +62,7 @@ export class ElementLayers {
     hitWindows: Readonly<HitWindows>,
     look: Readonly<VideoLook>,
     only: ReadonlySet<string>,
+    background: () => Texture | null = () => null,
   ) {
     const context = {
       skin: { textures, ini },
@@ -68,6 +70,7 @@ export class ElementLayers {
       theme: look.theme,
       colours: widgetColours(look.theme),
       media: look.media ?? windowAssetMedia(),
+      background,
     };
     const warnings: StyleWarning[] = [];
     for (const element of look.layout.elements) {

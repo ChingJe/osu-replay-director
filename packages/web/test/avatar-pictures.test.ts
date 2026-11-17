@@ -146,6 +146,7 @@ function made(styleId: string, media: AssetMedia): HudElement {
       theme: CLASSIC_THEME,
       colours: { accent: 0, judgement: { 300: 0, 100: 0, 50: 0, miss: 0 } },
       media,
+      background: () => null,
     },
     resolved.options,
     resolved.style.defaultBox,

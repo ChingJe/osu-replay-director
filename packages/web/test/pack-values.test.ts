@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { CLASSIC_THEME, classicThemeWithAccent } from '@ord/core';
-import type { HitWindows, StylePackManifest, Value, WidgetFrame, WidgetSources } from '@ord/core';
+import { PackBeatmap, parseBeatmap, processBeatmap } from '@ord/core';
+import type {
+  HitWindows,
+  PackPlayData,
+  StylePackManifest,
+  Value,
+  WidgetFrame,
+  WidgetSources,
+} from '@ord/core';
+import { osuFile } from '../../../test-support/osu-file.ts';
 import { paramValues, themeValues } from '../src/render/hud/pack/pack-params.ts';
 import { readPackValues } from '../src/render/hud/pack/pack-values.ts';
 import type { HudState } from '../src/render/types.ts';
@@ -110,15 +119,7 @@ describe('the values a style pack reads of a frame', () => {
   });
 
   it('reads the widgets when they are loaded, and no value when they are not', () => {
-    const names = [
-      'pp',
-      'stars',
-      'bpm',
-      'grade',
-      'progress',
-      'leaderboard.liveRank',
-      'beatmap.maxCombo',
-    ];
+    const names = ['pp', 'stars', 'beatmap.bpm', 'grade', 'progress', 'leaderboard.liveRank'];
     const without = read(names);
     expect(without.get('pp')).toBeNull();
     expect(without.get('stars')).toBeNull();
@@ -132,18 +133,17 @@ describe('the values a style pack reads of a frame', () => {
       progress: { fraction: 0.5, elapsedMs: 10, totalMs: 20, intro: false },
       leaderboard: { rows: [], liveRank: 7 },
     } as unknown as WidgetFrame;
-    const sources = { clockRate: 1, difficulty: { maxCombo: 500 } } as unknown as WidgetSources;
+    const sources = { clockRate: 1 } as unknown as WidgetSources;
     const withWidgets = read(names, { widgets, widgetSources: sources });
     expect(withWidgets.get('pp')).toBe(120.5);
     expect(withWidgets.get('stars')).toBe(6.5);
-    expect(withWidgets.get('bpm')).toBe(180);
+    expect(withWidgets.get('beatmap.bpm')).toBe(180);
     expect(withWidgets.get('grade')).toBe('SS');
     expect(withWidgets.get('progress')).toBe(0.5);
     expect(withWidgets.get('leaderboard.liveRank')).toBe(7);
-    expect(withWidgets.get('beatmap.maxCombo')).toBe(500);
   });
 
-  it('gives the neutral value for what the application does not compute yet', () => {
+  it('gives no value, false or 0 for what is not there to read', () => {
     const values = read([
       'inBreak',
       'kiai',
@@ -151,23 +151,129 @@ describe('the values a style pack reads of a frame', () => {
       'beat.index',
       'beat.length',
       'beat.inMeasure',
+      'bpm',
       'count.sliderBreak',
       'beatmap.cs',
+      'beatmap.ar',
+      'beatmap.od',
+      'beatmap.hp',
+      'beatmap.length',
+      'beatmap.maxCombo',
+      'beatmap.background',
       'player.avatar',
     ]);
     expect(values.get('inBreak')).toBe(false);
     expect(values.get('kiai')).toBe(false);
     expect(values.get('count.sliderBreak')).toBe(0);
-    for (const name of [
-      'beat.phase',
-      'beat.index',
-      'beat.length',
-      'beat.inMeasure',
-      'beatmap.cs',
-      'player.avatar',
-    ]) {
-      expect(values.get(name)).toBeNull();
+    for (const name of [...values.keys()]) {
+      if (!['inBreak', 'kiai', 'count.sliderBreak'].includes(name)) {
+        expect(values.get(name), name).toBeNull();
+      }
     }
+  });
+
+  describe('of the beatmap', () => {
+    const beatmap = new PackBeatmap(
+      processBeatmap(
+        parseBeatmap(
+          osuFile({
+            difficulty: { HPDrainRate: 5, CircleSize: 4, OverallDifficulty: 8, ApproachRate: 9 },
+            timingPoints: ['1000,500,4,1,0,100,1,0', '11000,400,3,1,0,100,1,1'],
+            events: ['2,6000,8000'],
+            hitObjects: ['256,192,1500,1,0', '256,192,20000,1,0'],
+          }),
+        ),
+      ),
+    );
+    const readAt = (names: string[], time: number, rate = 1, background = false) => {
+      const into = new Map<string, Value>();
+      const state = { ...STATE, keyHistory: { ...STATE.keyHistory!, clockRate: rate } };
+      readPackValues(into, names, state as HudState, WINDOWS, time, null, beatmap, background);
+      return into;
+    };
+
+    it('reads the beat, the tempo, kiai and the break at a time', () => {
+      const names = [
+        'beat.index',
+        'beat.phase',
+        'beat.length',
+        'beat.inMeasure',
+        'bpm',
+        'kiai',
+        'inBreak',
+      ];
+      expect([...readAt(names, 1750)]).toEqual([
+        ['beat.index', 1],
+        ['beat.phase', 0.5],
+        ['beat.length', 500],
+        ['beat.inMeasure', 1],
+        ['bpm', 120],
+        ['kiai', false],
+        ['inBreak', false],
+      ]);
+      const later = readAt(names, 11200);
+      expect(later.get('beat.index')).toBe(0);
+      expect(later.get('kiai')).toBe(true);
+      expect(later.get('bpm')).toBeCloseTo(150, 9);
+      expect(readAt(['inBreak'], 7000).get('inBreak')).toBe(true);
+      expect(
+        readAt(['beat.index', 'beat.phase', 'beat.inMeasure'], 500).get('beat.phase'),
+      ).toBeNull();
+    });
+
+    it('applies the clock rate to the tempo and the beat length only', () => {
+      const fast = readAt(['beat.length', 'bpm', 'beat.phase', 'beat.index'], 1750, 1.5);
+      expect(fast.get('beat.length')).toBeCloseTo(500 / 1.5, 9);
+      expect(fast.get('bpm')).toBeCloseTo(180, 9);
+      expect(fast.get('beat.phase')).toBe(0.5);
+      expect(fast.get('beat.index')).toBe(1);
+    });
+
+    it('reads the settings, the length and the combo of the beatmap', () => {
+      const values = readAt(
+        [
+          'beatmap.cs',
+          'beatmap.ar',
+          'beatmap.od',
+          'beatmap.hp',
+          'beatmap.length',
+          'beatmap.maxCombo',
+        ],
+        0,
+        2,
+      );
+      expect([...values]).toEqual([
+        ['beatmap.cs', 4],
+        ['beatmap.ar', 9],
+        ['beatmap.od', 8],
+        ['beatmap.hp', 5],
+        ['beatmap.length', 9250],
+        ['beatmap.maxCombo', 2],
+      ]);
+    });
+
+    it('gives the background as a picture only when the beatmap has one', () => {
+      expect(readAt(['beatmap.background'], 0).get('beatmap.background')).toBeNull();
+      expect(readAt(['beatmap.background'], 0, 1, true).get('beatmap.background')).toEqual({
+        kind: 'image',
+        source: 'beatmap',
+        id: 'background',
+      });
+    });
+
+    it('reads the slider breaks so far from the history of the play', () => {
+      const into = new Map<string, Value>();
+      const play = {
+        clockRate: 1,
+        failTime: null,
+        valueAt: (name: string, time: number) =>
+          name === 'count.sliderBreak' && time >= 500 ? 2 : 0,
+      } as unknown as PackPlayData;
+      readPackValues(into, ['count.sliderBreak'], STATE, WINDOWS, 400, play);
+      expect(into.get('count.sliderBreak')).toBe(0);
+      readPackValues(into, ['count.sliderBreak'], STATE, WINDOWS, 600, play);
+      expect(into.get('count.sliderBreak')).toBe(2);
+    });
   });
 
   it('is empty after each read, and leaves out a name that is not in the catalogue', () => {

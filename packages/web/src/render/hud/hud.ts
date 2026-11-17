@@ -14,6 +14,7 @@
  */
 
 import { Container } from 'pixi.js';
+import type { Texture } from 'pixi.js';
 import { CLASSIC_THEME, ELEMENT_TYPE_INFO, defaultLayout, referenceScale } from '@ord/core';
 import type {
   HitWindows,
@@ -221,6 +222,7 @@ export class Hud {
     hitWindows: Readonly<HitWindows>,
     look: Readonly<VideoLook> = defaultVideoLook(),
     scene: VideoScene = 'gameplay',
+    background: () => Texture | null = () => null,
   ) {
     this.scene = scene;
     this.structure = structureOf(look, scene);
@@ -232,6 +234,7 @@ export class Hud {
       theme: look.theme,
       colours: widgetColours(look.theme),
       media: look.media ?? windowAssetMedia(),
+      background,
     };
     const warnings: StyleWarning[] = [];
     const parts: PlacedPart[] = [];

@@ -277,7 +277,14 @@ export class GameRenderer {
       pixelsPerUnit: 1,
     });
 
-    this.hud = new Hud(textures, skin.ini, config.hitWindows, video);
+    this.hud = new Hud(
+      textures,
+      skin.ini,
+      config.hitWindows,
+      video,
+      'gameplay',
+      () => this.backgroundTexture,
+    );
     // Elements before the playfield in the layout's order are behind it.
     this.stage.addChildAt(this.hud.below, this.stage.getChildIndex(this.playfield));
     this.circleSize = beatmap.difficulty.circleSize;
@@ -331,7 +338,14 @@ export class GameRenderer {
     this.playfieldAnchor = playfieldOf(video)?.anchor;
     if (!this.hud.retarget(video)) {
       const old = this.hud;
-      const hud = new Hud(this.textures, this.skinIni, this.hitWindows, video);
+      const hud = new Hud(
+        this.textures,
+        this.skinIni,
+        this.hitWindows,
+        video,
+        'gameplay',
+        () => this.backgroundTexture,
+      );
       hud.setShown(old.container.visible);
       this.stage.addChildAt(hud.below, this.stage.getChildIndex(old.below));
       this.stage.addChildAt(hud.container, this.stage.getChildIndex(old.container));
@@ -456,7 +470,14 @@ export class GameRenderer {
 
   /** The parts that draw `look`'s elements `only` (not the playfield) in this skin (`ElementLayers`). */
   elementLayers(look: Readonly<VideoLook>, only: ReadonlySet<string>): ElementLayers {
-    return new ElementLayers(this.textures, this.skinIni, this.hitWindows, look, only);
+    return new ElementLayers(
+      this.textures,
+      this.skinIni,
+      this.hitWindows,
+      look,
+      only,
+      () => this.backgroundTexture,
+    );
   }
 
   /**

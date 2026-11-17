@@ -165,6 +165,7 @@ function widget(id: (typeof INFO_IDS)[number], options: OptionValues = {}) {
     theme: CLASSIC_THEME,
     colours: widgetColours(CLASSIC_THEME),
     media: new AssetMedia(),
+    background: () => null,
   };
   const made = resolved.style.create(context, resolved.options, resolved.style.defaultBox);
   made.layout(FULL_HD);

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { compilePack } from '../src/style-pack/run/program.ts';
 import { cubicBezier, namedEasing, steps } from '../src/style-pack/run/easing.ts';
+import { PackBeatmap } from '../src/style-pack/run/beatmap-facts.ts';
+import { makeMap } from './game-helpers.ts';
 import { buildPackPlayData, transitionLag } from '../src/style-pack/run/play-data.ts';
 import type { ValueTrack } from '../src/style-pack/run/play-data.ts';
 import { frameOf, only, packWith, playData } from './style-pack-run-fixtures.ts';
@@ -312,6 +314,7 @@ describe('the history built from a play', () => {
     const data = buildPackPlayData({
       record,
       keys,
+      beatmap: new PackBeatmap(makeMap({ hitObjects: ['256,192,1000,1,0'] })),
       events: [{ type: 'failed', time: 400 }],
     });
     expect(data.lastEvent('combo.increase', 250)).toEqual({ time: 200, data: { value: 2 } });

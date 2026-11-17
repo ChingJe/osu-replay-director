@@ -150,6 +150,7 @@ export const TRANSITION_VALUES: ReadonlySet<string> = new Set([
   'count.ok',
   'count.meh',
   'count.miss',
+  'count.sliderBreak',
   'k1.count',
   'k2.count',
 ]);

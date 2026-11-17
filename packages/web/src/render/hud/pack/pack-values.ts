@@ -1,14 +1,23 @@
 /**
  * The values of the play a style pack reads (`hp`, `combo`, `hitError.marks`, …) as the HUD has
  * them at a frame: each name of the format's catalogue is read from the frame's `HudState`
- * (and its widget frame and sources). Only the names a pack reads are worked out. A name the
- * application does not compute yet reads as the neutral value the format documents: false for
- * `inBreak` and `kiai`, 0 for `count.sliderBreak`, and no value (null) for the beat values and
- * the details of the beatmap that are not known here.
+ * (and its widget frame and sources). Only the names a pack reads are worked out. The values of
+ * the beatmap's own timing and settings (the beat, kiai, breaks, difficulty) come from
+ * `PackBeatmap`, the slider breaks from the play's history; a value whose data is not there (no
+ * beatmap to look at, a calculation that has not loaded) reads as no value (null), a state as
+ * false and a count as 0.
  */
 
 import { formatAccuracy, gradeLetter, colourOfHex } from '@ord/core';
-import type { HitWindows, Item, PackPlayData, Value, WidgetFrame, WidgetSources } from '@ord/core';
+import type {
+  HitWindows,
+  Item,
+  PackBeatmap,
+  PackPlayData,
+  Value,
+  WidgetFrame,
+  WidgetSources,
+} from '@ord/core';
 import { avatarOf } from '../../media/avatars.ts';
 import { starColor } from '../../star-colors.ts';
 import type { HudState } from '../../types.ts';
@@ -22,6 +31,9 @@ interface Frame {
   readonly widgets: WidgetFrame | null;
   readonly sources: Readonly<WidgetSources> | null;
   readonly play: PackPlayData | null;
+  readonly beatmap: PackBeatmap | null;
+  /** Whether the beatmap has a background picture to show. */
+  readonly hasBackground: boolean;
   readonly hitWindows: Readonly<HitWindows>;
   /** Beatmap ms, and beatmap ms per real ms. */
   readonly time: number;
@@ -29,9 +41,6 @@ interface Frame {
 }
 
 type Reader = (frame: Frame) => Value;
-
-const NEUTRAL_FALSE: Reader = () => false;
-const NO_VALUE: Reader = () => null;
 
 function avatarRef(sources: Readonly<WidgetSources> | null, userId: number | null): Value {
   const sha256 = avatarOf(sources, userId);
@@ -104,20 +113,20 @@ const READERS: Readonly<Record<string, Reader>> = Object.freeze(
     rate: (f: Frame) => f.rate,
     client: (f: Frame) => f.state.client,
     failed: (f: Frame) => f.play?.failTime != null && f.time >= f.play.failTime,
-    inBreak: NEUTRAL_FALSE,
-    'beat.index': NO_VALUE,
-    'beat.phase': NO_VALUE,
-    'beat.length': NO_VALUE,
-    'beat.inMeasure': NO_VALUE,
-    bpm: (f: Frame) => f.widgets?.bpm ?? null,
-    kiai: NEUTRAL_FALSE,
+    inBreak: (f: Frame) => f.beatmap?.inBreakAt(f.time) ?? false,
+    'beat.index': (f: Frame) => f.beatmap?.beatAt(f.time, f.rate).index ?? null,
+    'beat.phase': (f: Frame) => f.beatmap?.beatAt(f.time, f.rate).phase ?? null,
+    'beat.length': (f: Frame) => f.beatmap?.beatAt(f.time, f.rate).length ?? null,
+    'beat.inMeasure': (f: Frame) => f.beatmap?.beatAt(f.time, f.rate).inMeasure ?? null,
+    bpm: (f: Frame) => f.beatmap?.beatAt(f.time, f.rate).bpm ?? null,
+    kiai: (f: Frame) => f.beatmap?.kiaiAt(f.time) ?? false,
     'player.name': (f: Frame) => f.sources?.playerName ?? null,
     'player.avatar': (f: Frame) => avatarRef(f.sources, f.sources?.player?.userId ?? null),
     'player.country': (f: Frame) => f.sources?.player?.countryCode ?? null,
     hp: (f: Frame) => f.state.health,
     combo: (f: Frame) => f.state.combo,
     'combo.max': (f: Frame) => f.state.maxCombo ?? f.state.combo,
-    'beatmap.maxCombo': (f: Frame) => f.sources?.difficulty?.maxCombo ?? null,
+    'beatmap.maxCombo': (f: Frame) => f.beatmap?.maxCombo ?? null,
     score: (f: Frame) => f.state.score,
     accuracy: (f: Frame) => f.state.accuracy,
     'accuracy.text': (f: Frame) => formatAccuracy(f.state.accuracy, f.state.client),
@@ -136,7 +145,7 @@ const READERS: Readonly<Record<string, Reader>> = Object.freeze(
     'count.ok': (f: Frame) => f.state.judgements.count100,
     'count.meh': (f: Frame) => f.state.judgements.count50,
     'count.miss': (f: Frame) => f.state.judgements.countMiss,
-    'count.sliderBreak': () => 0,
+    'count.sliderBreak': (f: Frame) => f.play?.valueAt('count.sliderBreak', f.time) ?? 0,
     pp: (f: Frame) => f.widgets?.pp.current ?? null,
     'pp.fc': (f: Frame) => f.widgets?.pp.fc ?? null,
     'pp.ss': (f: Frame) => f.widgets?.pp.ss ?? null,
@@ -171,12 +180,13 @@ const READERS: Readonly<Record<string, Reader>> = Object.freeze(
     'beatmap.creator': (f: Frame) => f.sources?.playText?.mapper ?? null,
     'beatmap.stars': (f: Frame) => f.widgets?.stars ?? null,
     'beatmap.bpm': (f: Frame) => f.widgets?.bpm ?? null,
-    'beatmap.length': (f: Frame) => f.widgets?.progress.totalMs ?? null,
-    'beatmap.cs': NO_VALUE,
-    'beatmap.ar': NO_VALUE,
-    'beatmap.od': NO_VALUE,
-    'beatmap.hp': NO_VALUE,
-    'beatmap.background': NO_VALUE,
+    'beatmap.length': (f: Frame) => f.beatmap?.lengthMs(f.rate) ?? null,
+    'beatmap.cs': (f: Frame) => f.beatmap?.settings.cs ?? null,
+    'beatmap.ar': (f: Frame) => f.beatmap?.settings.ar ?? null,
+    'beatmap.od': (f: Frame) => f.beatmap?.settings.od ?? null,
+    'beatmap.hp': (f: Frame) => f.beatmap?.settings.hp ?? null,
+    'beatmap.background': (f: Frame): Value =>
+      f.hasBackground ? { kind: 'image', source: 'beatmap', id: 'background' } : null,
     'play.mods': (f: Frame) => f.sources?.playText?.mods ?? null,
     'countdown.active': (f: Frame) => f.state.countdown !== null,
     'countdown.seconds': (f: Frame) => f.state.countdown?.remainingSeconds ?? null,
@@ -196,6 +206,8 @@ export function readPackValues(
   hitWindows: Readonly<HitWindows>,
   time: number,
   play: PackPlayData | null,
+  beatmap: PackBeatmap | null = null,
+  hasBackground = false,
 ): void {
   into.clear();
   const sources = state.widgetSources ?? null;
@@ -208,6 +220,8 @@ export function readPackValues(
     widgets: state.widgets ?? null,
     sources,
     play,
+    beatmap,
+    hasBackground,
     hitWindows,
     time,
     rate,

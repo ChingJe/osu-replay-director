@@ -12,6 +12,7 @@
  * left out, with a warning too.
  */
 
+import type { Texture } from 'pixi.js';
 import {
   BUILTIN_ELEMENTS,
   BUILTIN_STYLES,
@@ -78,6 +79,8 @@ export interface HudStyleContext {
   readonly theme: Readonly<ComponentTheme>;
   readonly colours: WidgetColours;
   readonly media: AssetMedia;
+  /** The beatmap's background as loaded (a style pack may show it); null without one. */
+  readonly background: () => Texture | null;
 }
 
 /** An element that draws itself into its box at the box's size (see `HudStyle`). */
@@ -365,6 +368,7 @@ function drawnWithPacks(): { drawn: StyleRegistry; styles: Map<string, HudStyle>
         theme: c.theme,
         hitWindows: c.hitWindows,
         media: c.media,
+        background: c.background,
       });
     styles.set(
       manifest.id,

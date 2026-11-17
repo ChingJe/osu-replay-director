@@ -20,6 +20,7 @@ import type {
   KeyState,
   LayoutRect,
   LazyPackPlay,
+  PackBeatmap,
   ProcessedBeatmap,
   Rgb,
   RulesClient,
@@ -209,6 +210,11 @@ export interface HudState {
    * never happened.
    */
   packPlay?: LazyPackPlay | null;
+  /**
+   * What a style pack reads of the beatmap (its beat, kiai, breaks and settings); the same
+   * object on every frame of a playback. Absent or null without a beatmap to look at.
+   */
+  packBeatmap?: PackBeatmap | null;
 }
 
 /** The skin's counters at a time, as the legacy skin animates them. */
