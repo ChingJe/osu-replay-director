@@ -397,8 +397,13 @@ export class ProjectTransfer {
         }
         const notices: string[] = [];
         const changed = new Set<LibraryKind>();
-        const importFile = async (from: string, what: string, kind: LibraryKind): Promise<void> => {
-          const [result] = await library.importPaths([from]);
+        const importFile = async (
+          from: string,
+          what: string,
+          kind: LibraryKind,
+          videos = false,
+        ): Promise<void> => {
+          const [result] = await library.importPaths([from], { videos });
           if (result?.ok === true) {
             if (result.change !== 'unchanged') changed.add(kind);
           } else {
@@ -413,7 +418,8 @@ export class ProjectTransfer {
         if (archive.beatmapSet !== null) {
           // Only a beatmap the library lacks is imported: the one it has is the user's.
           const have = md5 !== null && setWith(await library.listBeatmapSets(), md5) !== undefined;
-          if (!have) await importFile(beatmapSetFile, 'beatmap set', 'songs');
+          // The archive holds every file of the set, its video too, which the project's clip uses.
+          if (!have) await importFile(beatmapSetFile, 'beatmap set', 'songs', true);
         }
         const { id, name } = await this.#addVersion(archive.meta, archive.project);
         this.#options.onChange();
