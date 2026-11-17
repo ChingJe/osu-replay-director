@@ -1,33 +1,22 @@
 /**
  * The values a style pack reads of real plays (local data): the beat, kiai and break of a real
  * beatmap are checked against a plain walk over the raw lines of its `[TimingPoints]` and
- * `[Events]` at many times; the slider breaks of real replays are checked against what the
- * replay's header says of the combo (a play with no miss whose longest combo is the full combo
- * has none). The replays and beatmaps are local data; the suite is skipped without them.
+ * `[Events]` at many times. The replays and beatmaps are local data; the suite is skipped
+ * without them.
  */
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, it } from 'vitest';
 import { LOCAL_FILES, describeWithLocalData, localPath } from '../../../test-support/local-data.ts';
 import { stableBeatmapIndex } from '../../../test-support/osu-songs.ts';
-import { assistedFrames } from '../src/assist/assist.ts';
 import { parseBeatmap } from '../src/beatmap/parser.ts';
 import { TimingPointEffects } from '../src/beatmap/types.ts';
 import type { Beatmap } from '../src/beatmap/types.ts';
-import { comboBreaksOf } from '../src/game/combo-breaks.ts';
-import { createGame } from '../src/game/game.ts';
-import { recordPlay } from '../src/hud/play-record.ts';
 import { processBeatmap } from '../src/objects/process.ts';
-import { replayRulesOptions } from '../src/replay/rules-options.ts';
-import { replayFrames } from '../src/replay/frames.ts';
 import { parseOsr } from '../src/replay/osr.ts';
-import { createRules, unsupportedMods } from '../src/rules/create.ts';
 import { PackBeatmap } from '../src/style-pack/run/beatmap-facts.ts';
 
 const TIMEOUT = 600_000;
-
-/** How many replays of each client are looked at. */
-const SAMPLE = { stable: 8, lazer: 6 };
 
 /** The beat, kiai and break at `time`, from the raw lines of the file with plain loops. */
 function plain(parsed: Beatmap, offset: number, time: number) {

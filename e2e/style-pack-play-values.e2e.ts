@@ -36,6 +36,8 @@ const TIMING = [
 const BREAK = { start: 18_000, end: 24_000 };
 
 const BAR = '#ff00ff';
+/** Where the pack is placed: the left edge, below the HUD's own elements at the top left. */
+const PACK_Y = 300;
 const ROW_HEIGHT = 20;
 const ROW_STEP = 26;
 /** What each bar's length (pixels) is made of, in the order the rows are drawn. */
@@ -136,7 +138,7 @@ function usePack(project: Awaited<ReturnType<typeof savedProject>>['project'], m
   const box = manifest.box as { width: number; height: number };
   element.styleId = manifest.id;
   element.options = {} as never;
-  element.rect = { x: 0, y: 0, width: box.width, height: box.height };
+  element.rect = { x: 0, y: PACK_Y, width: box.width, height: box.height };
   element.visible = true;
 }
 
@@ -170,7 +172,7 @@ async function atBeatmapTime(beatmapMs: number): Promise<{ video: number; beatma
 
 /** The length of the bar of `row`: the run of bar-coloured pixels from the left edge. */
 function barLength(frame: Buffer, row: number): number {
-  const y = 4 + row * ROW_STEP + ROW_HEIGHT / 2;
+  const y = PACK_Y + 4 + row * ROW_STEP + ROW_HEIGHT / 2;
   let length = 0;
   for (let x = 0; x < 320; x++) {
     const at = (y * 1920 + x) * 4;
