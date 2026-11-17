@@ -26,8 +26,8 @@ const OSU_TEXT = syntheticOsuFile('click.wav');
  * What the widgets show, worked out by hand from the replay's frames. The
  * first circle is hit with K1 at its time (error 0), the second is missed,
  * the third is hit with K2 70 ms late (a 100 at OD 6), and Auto's frames hit
- * the slider's head at its time. Counting starts long before the first
- * object, so every press counts.
+ * the slider's head at its time. Counting starts when the first object appears,
+ * before the first press, so every press counts.
  */
 const EXPECTED = {
   afterFirstCircle: {
@@ -36,7 +36,13 @@ const EXPECTED = {
       unstableRate: 0,
       marks: 1,
       judgements: { count300: 1, count100: 0, count50: 0, countMiss: 0 },
-      keys: { labels: ['K1', 'K2'], down: [false, false], counts: [1, 0] },
+      keys: {
+        labels: ['K1', 'K2'],
+        down: [false, false],
+        counts: [1, 0],
+        pressed: [true, false],
+        other: { down: [false, false], counts: [0, 0], pressed: [false, false] },
+      },
     },
   },
   afterThirdCircle: {
@@ -46,7 +52,13 @@ const EXPECTED = {
       unstableRate: 350,
       marks: 2,
       judgements: { count300: 1, count100: 1, count50: 0, countMiss: 1 },
-      keys: { labels: ['K1', 'K2'], down: [false, false], counts: [1, 1] },
+      keys: {
+        labels: ['K1', 'K2'],
+        down: [false, false],
+        counts: [1, 1],
+        pressed: [true, true],
+        other: { down: [false, false], counts: [0, 0], pressed: [false, false] },
+      },
     },
   },
 } as const;
