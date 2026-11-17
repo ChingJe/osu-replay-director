@@ -840,7 +840,6 @@ describe('the information widgets of a session', () => {
     player: null,
     playerName: 'Auto',
     avatars: [],
-    failTime: null,
     markedFailTime: null,
   });
 
@@ -861,9 +860,39 @@ describe('the information widgets of a session', () => {
       stars: 2,
       pp: { current: 5, fc: 5, ss: 5 },
       health: session.game.health,
-      failed: false,
     });
     expect(hud.widgets!.progress.fraction).toBeCloseTo(3000 / 11000, 10);
+  });
+
+  it('show the rank F from where a play that goes on is marked failed, and not before', () => {
+    const rank = createRules({ client: 'lazer', continuesAfterFail: true });
+    const map = makeMap(
+      Array.from({ length: 12 }, (_, i) => `100,100,${1000 + 200 * i},1,0,0:0:0:0:`),
+    );
+    const feed = new WidgetFeed();
+    const { session, run, renderer, introStart } = setup({
+      beatmap: map,
+      inputs: [],
+      rules: rank,
+      widgets: feed,
+    });
+    feed.sources = sources(introStart);
+    session.start(0);
+    let markedAt: number | null = null;
+    for (let time = 500; time <= 5000; time += 100) {
+      run(time);
+      const grade = renderer.last!.hud.widgets!.grade;
+      if (session.game.markedFailed) markedAt ??= time;
+      expect(grade === 'F', `at ${time}`).toBe(session.game.markedFailed);
+    }
+    // It was marked part-way, and went on: nothing stopped it.
+    expect(markedAt).not.toBeNull();
+    expect(markedAt!).toBeGreaterThan(1000);
+    expect(session.game.failed).toBe(false);
+    // Moved back before the mark, the rank is the play's own again.
+    session.moveTo(1000);
+    session.update();
+    expect(renderer.last!.hud.widgets!.grade).not.toBe('F');
   });
 
   it('show the same at a time whether played or moved there', () => {

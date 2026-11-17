@@ -259,7 +259,6 @@ async function loadExportParts(
       replay !== null ? replay.timestamp : job.source.kind === 'auto' ? job.source.playedAt : null,
     utcOffset: job.source.utcOffset,
     skinName: await skinName(job.look.skinId),
-    failTime: play.extent.failTime,
     online,
     performance: exportNeedsPerformance(job.look.layout, timeline),
     leaderboardOrder: leaderboardOrder(job.look.layout),

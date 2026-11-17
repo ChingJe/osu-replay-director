@@ -117,7 +117,6 @@ function input(bridge: Pick<OrdBridge, 'invoke'>, extra: Extra = {}): WidgetSour
     playedAt: null,
     utcOffset: null,
     skinName: 'Clean',
-    failTime: null,
     online: Promise.resolve(NO_PARTS),
   };
   const { online = true, ...rest } = extra;
@@ -162,7 +161,7 @@ describe('loadWidgetSources', () => {
       leaderboard: { scores: [], order: 'pp' },
       player: USER,
       playerName: 'Someone',
-      failTime: null,
+      markedFailTime: null,
     });
     expect(sources.lastObjectEnd).toBeGreaterThan(2000);
     const request = (channel: IpcChannel) =>
@@ -181,14 +180,14 @@ describe('loadWidgetSources', () => {
   it('knows where the play was marked failed from its events', async () => {
     const { bridge } = fakeBridge({});
     const stopped = await loadWidgetSources(
-      input(bridge, { events: [{ type: 'failed', time: 1800 }], failTime: 1800 }),
+      input(bridge, { events: [{ type: 'failed', time: 1800 }] }),
     );
-    expect(stopped).toMatchObject({ failTime: 1800, markedFailTime: 1800 });
-    // A play that goes on after failing is marked, and not stopped.
+    expect(stopped.markedFailTime).toBe(1800);
+    // A play that goes on after failing is marked as well.
     const goesOn = await loadWidgetSources(
       input(bridge, { events: [{ type: 'markedFailed', time: 1500 }] }),
     );
-    expect(goesOn).toMatchObject({ failTime: null, markedFailTime: 1500 });
+    expect(goesOn.markedFailTime).toBe(1500);
     const passed = await loadWidgetSources(input(bridge, { events: [] }));
     expect(passed.markedFailTime).toBeNull();
   });

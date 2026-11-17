@@ -78,7 +78,6 @@ const FRAME: WidgetFrame = {
     rows: [row(1, 'Alpha', 400), row(2, 'Bravo', 300), row(3, 'Player', 123, true)],
     liveRank: 3,
   },
-  failed: false,
 };
 
 const SOURCES: WidgetSources = {
@@ -102,7 +101,6 @@ const SOURCES: WidgetSources = {
   player: null,
   playerName: 'Player',
   avatars: [],
-  failTime: null,
   markedFailTime: null,
 };
 

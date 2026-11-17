@@ -92,11 +92,10 @@ export interface WidgetSources {
    * known.
    */
   playText?: TextValues;
-  /** When the play failed and stopped; null when it did not. */
-  failTime: number | null;
   /**
-   * When the play was marked failed (grade F): where `failTime` is, and also where a play that
-   * goes on after failing (lazer's multiplayer) ran out of health; null when it was not.
+   * When the play was marked failed (its grade is F): where the player failed, whether the
+   * play stopped there or went on (lazer's multiplayer); null when it did not fail. The pp and
+   * the stars stop here, since the website gives a failed play none.
    */
   markedFailTime: number | null;
 }
@@ -168,29 +167,26 @@ export interface WidgetFrame {
    * itself is `difficulty.strains`.
    */
   strainPosition: number | null;
-  /** The play's grade so far (`F` once the play is marked failed). */
+  /** The play's grade so far (`F` once the engine marks the play failed). */
   grade: ReplayRank;
   /** null without a leaderboard. */
   leaderboard: { rows: LeaderboardRow[]; liveRank: number } | null;
-  /** The play is marked failed (its grade is F), whether or not it stopped. */
-  failed: boolean;
 }
 
 /**
  * Everything the information widgets show at beatmap time `time`. Pure; cheap enough to call
  * every frame (binary searches over the sources).
  *
- * The pp and the stars stop where a failed play stopped (nothing is judged after it), and
- * progress runs on with the clock. The grade is F from where the play is marked failed.
+ * The pp and the stars stop where the play is marked failed, and progress runs on with the
+ * clock. The grade is the engine's (`live.grade`), which is F from where the play is marked failed.
  */
 export function widgetFrameAt(sources: WidgetSources, live: LiveValues, time: number): WidgetFrame {
-  const stopped = sources.failTime !== null && time >= sources.failTime;
-  const judged = stopped && sources.failTime !== null ? sources.failTime : time;
-  const failed = sources.markedFailTime !== null && time >= sources.markedFailTime;
+  const failedAt = sources.markedFailTime;
+  const judged = failedAt !== null && time >= failedAt ? failedAt : time;
   const { performance, difficulty } = sources;
   const point = performance === null ? null : lastAtOrBefore(performance.points, judged);
   const currentPp = performance === null ? null : (point?.pp ?? 0);
-  const grade = failed ? 'F' : rankOfGrade(live.grade);
+  const grade = rankOfGrade(live.grade);
   return {
     time,
     progress: progressAt(sources, time),
@@ -208,7 +204,6 @@ export function widgetFrameAt(sources: WidgetSources, live: LiveValues, time: nu
       sources.leaderboard === null
         ? null
         : liveLeaderboard(sources.leaderboard, sources, live, currentPp, grade),
-    failed,
   };
 }
 

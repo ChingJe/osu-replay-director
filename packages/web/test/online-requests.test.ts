@@ -162,7 +162,6 @@ function exportInput(bridge: Pick<OrdBridge, 'invoke'>, job: ExportJob): WidgetS
     playedAt: null,
     utcOffset: null,
     skinName: 'Skin',
-    failTime: null,
     online: job.online!,
     performance: false,
   };

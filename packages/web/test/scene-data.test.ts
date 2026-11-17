@@ -171,7 +171,6 @@ function widgetSources(overrides: Partial<WidgetSources> = {}): WidgetSources {
     player: SAMPLE_USER,
     playerName: 'Sample Player',
     avatars: [],
-    failTime: null,
     markedFailTime: null,
     ...overrides,
   };
@@ -195,7 +194,7 @@ function dataInput(
   void [stars, maxCombo, strains, online];
   return {
     widgets,
-    play: { ...play, grade: failed ? 'B' : play.grade },
+    play,
     beatmap,
     playedAt: SAMPLE_PLAYED_AT,
     ...website,
@@ -267,15 +266,15 @@ describe('buildSceneData', () => {
   });
 
   it('is just as failed when the play was marked failed and went on', async () => {
-    // Health ran out at the same time, but the play was not stopped (`failTime` is null).
-    const widgets = widgetSources({ markedFailTime: 135_820, failTime: null });
+    // Health ran out, and the play was not stopped: only the marking matters here.
+    const widgets = widgetSources({ markedFailTime: 135_820 });
     const data = await buildSceneData(dataInput(widgets, true));
     expect(data.play.grade).toBe('F');
     expect(data.play.pp).toBeNull();
     expect(data.online?.leaderboardRank).toBeNull();
     expect(data.play.failed).toEqual({ atMs: 89_880, fraction: 0.7 });
     // A play not marked failed has no fail, whatever else the sources say.
-    const passed = await buildSceneData(dataInput(widgetSources({ failTime: null })));
+    const passed = await buildSceneData(dataInput(widgetSources()));
     expect(passed.play.failed).toBeNull();
     expect(passed.play.pp).not.toBeNull();
   });

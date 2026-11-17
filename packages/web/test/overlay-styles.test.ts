@@ -186,7 +186,6 @@ const FRAME: WidgetFrame = {
   grade: 'S',
   strainPosition: 0.4,
   leaderboard: null,
-  failed: false,
 };
 
 /** The small text styles, which no built-in preset uses: on the default layout's elements. */

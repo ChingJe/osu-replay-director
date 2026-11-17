@@ -33,6 +33,9 @@ const LIVE: LiveValues = {
   grade: 'A',
 };
 
+/** The engine's values once the play is marked failed. */
+const LIVE_FAILED: LiveValues = { ...LIVE, grade: 'F' };
+
 const DIFFICULTY: DifficultyPerformance = {
   starRating: 5.5,
   maxCombo: 300,
@@ -76,7 +79,6 @@ function sources(overrides: Partial<WidgetSources> = {}): WidgetSources {
     player: null,
     playerName: 'Player',
     avatars: [],
-    failTime: null,
     markedFailTime: null,
     ...overrides,
   };
@@ -153,45 +155,42 @@ describe('widgetFrameAt: pp and stars', () => {
     expect(frame.strainPosition).toBeNull();
   });
 
-  it('stops where the play failed, while the clock and the progress run on', () => {
-    const failed = sources({ performance: null, failTime: 2500, markedFailTime: 2500 });
-    expect(widgetFrameAt(failed, LIVE, 2499)).toMatchObject({ failed: false, grade: 'A' });
-    const after = widgetFrameAt(failed, LIVE, 2900);
-    expect(after.failed).toBe(true);
+  it('stops the pp and the stars where the play is marked failed, while the clock runs on', () => {
+    const failed = sources({ performance: null, markedFailTime: 2500 });
+    const after = widgetFrameAt(failed, LIVE_FAILED, 2900);
     expect(after.grade).toBe('F');
-    // The live leaderboard row says the same.
-    const board = widgetFrameAt(
-      sources({
-        failTime: 2500,
-        markedFailTime: 2500,
-        leaderboard: { scores: SCORES, order: 'pp' },
-      }),
-      LIVE,
-      2900,
-    ).leaderboard!;
-    expect(board.rows.find((row) => row.live)!.grade).toBe('F');
     // The difficulty would say 3.4 → 5.5 at 3000; the stars stay at what was played.
-    expect(widgetFrameAt(failed, LIVE, 3500).stars).toBe(3.4);
+    expect(widgetFrameAt(failed, LIVE_FAILED, 3500).stars).toBe(3.4);
     expect(after.progress.fraction).toBe(0.95);
-    const withPlay = sources({ failTime: 2500, markedFailTime: 2500 });
-    expect(widgetFrameAt(withPlay, LIVE, 3500).pp.current).toBe(40);
+    // Before the mark, and for a play that never failed, they follow the clock.
+    expect(widgetFrameAt(failed, LIVE, 2499).stars).toBe(3.4);
+    expect(widgetFrameAt(sources({ performance: null }), LIVE, 3500).stars).toBe(5.5);
+    const withPlay = sources({ markedFailTime: 2500 });
+    expect(widgetFrameAt(withPlay, LIVE_FAILED, 3500).pp.current).toBe(40);
+    expect(widgetFrameAt(sources(), LIVE, 3500).pp.current).toBe(120);
   });
 
-  it('shows F from where a play that goes on was marked failed, and keeps judging', () => {
-    // Marked failed at 2500, never stopped: the grade drops, the pp and the stars go on.
+  it('keeps the live leaderboard row where the play was marked failed', () => {
+    // A play that went on: the clock runs past the mark, the row's pp does not, so it cannot
+    // overtake entries while the results say it has no place.
+    const board = (time: number) =>
+      widgetFrameAt(
+        sources({ markedFailTime: 2500, leaderboard: { scores: SCORES, order: 'pp' } }),
+        LIVE_FAILED,
+        time,
+      ).leaderboard!;
+    const row = (time: number) => board(time).rows.find((entry) => entry.live)!;
+    expect(row(2900).grade).toBe('F');
+    expect(row(3500).pp).toBe(row(2900).pp);
+    expect(row(3500).pp).toBe(40);
+    expect(board(3500).liveRank).toBe(board(2900).liveRank);
+  });
+
+  it('takes the grade from the engine, not from the time of the fail', () => {
+    // F is the engine's mark (`Game.grade`); the sources only say where the pp stop.
     const marked = sources({ markedFailTime: 2500 });
-    expect(widgetFrameAt(marked, LIVE, 2499)).toMatchObject({ failed: false, grade: 'A' });
-    const after = widgetFrameAt(marked, LIVE, 3500);
-    expect(after.failed).toBe(true);
-    expect(after.grade).toBe('F');
-    expect(after.pp.current).toBe(widgetFrameAt(sources(), LIVE, 3500).pp.current);
-    expect(after.stars).toBe(widgetFrameAt(sources(), LIVE, 3500).stars);
-    const board = widgetFrameAt(
-      sources({ markedFailTime: 2500, leaderboard: { scores: SCORES, order: 'pp' } }),
-      LIVE,
-      3500,
-    ).leaderboard!;
-    expect(board.rows.find((row) => row.live)!.grade).toBe('F');
+    expect(widgetFrameAt(marked, LIVE, 3500).grade).toBe('A');
+    expect(widgetFrameAt(marked, LIVE_FAILED, 2499).grade).toBe('F');
   });
 });
 

@@ -78,7 +78,6 @@ const SOURCES = {
     { userId: PLAYER, sha256: PLAYER_PICTURE },
     { userId: RIVAL, sha256: RIVAL_PICTURE },
   ],
-  failTime: null,
   markedFailTime: null,
 } satisfies WidgetSources;
 
@@ -105,7 +104,6 @@ const FRAME: WidgetFrame = {
     ],
     liveRank: 3,
   },
-  failed: false,
 };
 
 const STATE: HudState = {

@@ -40,7 +40,7 @@ export function buildSceneData(input: SceneDataInput): Promise<SceneData> {
   const failed = failedAt !== null;
   const difficulty = widgets.difficulty;
   const performance = widgets.performance;
-  // The website gives a failed play no pp, and no grade but F.
+  // The website gives a failed play no pp (its grade, F, is the engine's: `play.grade`).
   const pp = failed ? null : (performance?.finalPp ?? null);
   const leaderboard = widgets.leaderboard?.scores ?? null;
   return Promise.resolve({
@@ -55,7 +55,6 @@ export function buildSceneData(input: SceneDataInput): Promise<SceneData> {
     play: {
       ...input.play,
       failed: failedAt,
-      grade: failed ? 'F' : input.play.grade,
       pp,
       fcPp: failed ? null : (performance?.fcPp ?? null),
       ssPp: performance?.ssPp ?? difficulty?.ssPp ?? null,
