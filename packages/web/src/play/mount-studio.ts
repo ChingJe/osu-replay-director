@@ -114,7 +114,6 @@ export function mountStudio(host: StudioHost): Studio {
       loadPlayScenes({
         setup,
         target: host.target,
-        extent: facts.play,
         signal,
         session: () => controller.current?.session ?? null,
       }),

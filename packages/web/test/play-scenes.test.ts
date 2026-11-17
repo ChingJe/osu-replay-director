@@ -91,7 +91,6 @@ describe('the play’s scene data', () => {
     const made = loadPlayScenes({
       setup: { data: null, rules: null, replay: null } as never,
       target: {} as never,
-      extent: {} as never,
       signal: abort.signal,
       session: () => null,
     });

@@ -89,6 +89,7 @@ export function soundActionFor(event: GameEvent, beatmap: ProcessedBeatmap): Sou
       return { type: 'skin', name: 'failsound' };
     case 'sliderTracking':
     case 'shake':
+    case 'markedFailed':
     case 'completed':
       return null;
   }

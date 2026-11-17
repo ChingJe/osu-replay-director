@@ -79,7 +79,11 @@ export interface SceneData {
     ssPp: number | null;
     /** The calculator's version, for the "pp source" note. */
     calculator: string | null;
-    /** For a failed play: when (real ms into the play) and how much of it was played (0–1). */
+    /**
+     * For a play marked failed (its grade is F; it stopped there, or went on as lazer's
+     * multiplayer plays do): when health ran out (real ms into the play) and how much of the
+     * beatmap that was (0–1).
+     */
     failed: { atMs: number; fraction: number } | null;
   };
   /** null without the API. */

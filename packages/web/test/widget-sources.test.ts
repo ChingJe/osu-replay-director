@@ -178,6 +178,21 @@ describe('loadWidgetSources', () => {
     expect(request('osuApi.user')).toEqual({ username: 'Someone' });
   });
 
+  it('knows where the play was marked failed from its events', async () => {
+    const { bridge } = fakeBridge({});
+    const stopped = await loadWidgetSources(
+      input(bridge, { events: [{ type: 'failed', time: 1800 }], failTime: 1800 }),
+    );
+    expect(stopped).toMatchObject({ failTime: 1800, markedFailTime: 1800 });
+    // A play that goes on after failing is marked, and not stopped.
+    const goesOn = await loadWidgetSources(
+      input(bridge, { events: [{ type: 'markedFailed', time: 1500 }] }),
+    );
+    expect(goesOn).toMatchObject({ failTime: null, markedFailTime: 1500 });
+    const passed = await loadWidgetSources(input(bridge, { events: [] }));
+    expect(passed.markedFailTime).toBeNull();
+  });
+
   it('fixes the date, the skin and the beatmap page of the text the user adds', async () => {
     const { bridge, calls } = fakeBridge({
       'osuApi.beatmap': { ...ONLINE_BEATMAP, beatmapsetId: 7 },

@@ -6,7 +6,7 @@
  * again until the playback session changes.
  */
 
-import type { PlayExtent, SceneData } from '@ord/core';
+import type { SceneData } from '@ord/core';
 import { playSceneInput } from '../export/scene-play.ts';
 import { call } from '../ipc.ts';
 import type { PlayTarget } from '../playback/load.ts';
@@ -34,7 +34,6 @@ const SOURCES_POLL_MS = 100;
 export async function loadPlayScenes(parts: {
   readonly setup: Pick<PlaybackSetup, 'data' | 'rules' | 'replay'>;
   readonly target: PlayTarget;
-  readonly extent: PlayExtent;
   readonly signal: AbortSignal;
   session(): PlaybackSession | null;
 }): Promise<PlayScenes | null> {
@@ -69,7 +68,6 @@ export async function loadPlayScenes(parts: {
     ...playSceneInput({
       play: { data, rules, replay },
       result: session.result,
-      extent: parts.extent,
     }),
     onlineBeatmap,
     topPlays,

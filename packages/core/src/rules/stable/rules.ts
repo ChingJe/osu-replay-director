@@ -122,6 +122,7 @@ export function createStableRules(
     updates: { kind: 'frames' },
     failAnimation: FAIL_ANIMATION,
     recordedFail,
+    failEndsPlay: true,
     inputsBeforeEvents: true,
     timing: {
       scoringPoints: 'atNextFrame',

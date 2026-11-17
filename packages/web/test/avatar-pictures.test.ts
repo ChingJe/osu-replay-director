@@ -79,6 +79,7 @@ const SOURCES = {
     { userId: RIVAL, sha256: RIVAL_PICTURE },
   ],
   failTime: null,
+  markedFailTime: null,
 } satisfies WidgetSources;
 
 function row(rank: number, userId: number, username: string, live = false): LeaderboardRow {

@@ -16,7 +16,7 @@ export interface SceneDataInput {
   /** The widgets' sources of the same play (pp, leaderboard, layout preset are shared). */
   widgets: WidgetSources;
   /** What the rest of the play contributes; filled in by the player or the export. */
-  play: Omit<SceneData['play'], 'pp' | 'fcPp' | 'ssPp' | 'calculator'>;
+  play: Omit<SceneData['play'], 'pp' | 'fcPp' | 'ssPp' | 'calculator' | 'failed'>;
   beatmap: Omit<SceneData['beatmap'], 'stars' | 'maxCombo' | 'strains' | 'online'>;
   playedAt: number | null;
   /**
@@ -35,7 +35,9 @@ export interface SceneDataInput {
 
 export function buildSceneData(input: SceneDataInput): Promise<SceneData> {
   const { widgets } = input;
-  const failed = input.play.failed !== null;
+  // Marked failed (grade F): where the play stopped, or where health ran out in a play that went on.
+  const failedAt = failedPlay(widgets);
+  const failed = failedAt !== null;
   const difficulty = widgets.difficulty;
   const performance = widgets.performance;
   // The website gives a failed play no pp, and no grade but F.
@@ -52,6 +54,7 @@ export function buildSceneData(input: SceneDataInput): Promise<SceneData> {
     },
     play: {
       ...input.play,
+      failed: failedAt,
       grade: failed ? 'F' : input.play.grade,
       pp,
       fcPp: failed ? null : (performance?.fcPp ?? null),
@@ -67,4 +70,19 @@ export function buildSceneData(input: SceneDataInput): Promise<SceneData> {
       failed,
     }),
   });
+}
+
+/**
+ * When a play marked failed failed (real ms into the play) and how much of it was played
+ * (0–1), by the widgets' sources; null for a play that is not marked failed.
+ */
+function failedPlay(widgets: WidgetSources): SceneData['play']['failed'] {
+  const at = widgets.markedFailTime;
+  if (at === null) return null;
+  const { firstObjectTime: first, lastObjectEnd: last, clockRate } = widgets;
+  const rate = clockRate > 0 ? clockRate : 1;
+  return {
+    atMs: Math.max(0, at - first) / rate,
+    fraction: last > first ? Math.min(1, Math.max(0, (at - first) / (last - first))) : 0,
+  };
 }

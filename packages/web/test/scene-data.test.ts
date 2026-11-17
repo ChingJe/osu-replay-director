@@ -172,6 +172,7 @@ function widgetSources(overrides: Partial<WidgetSources> = {}): WidgetSources {
     playerName: 'Sample Player',
     avatars: [],
     failTime: null,
+    markedFailTime: null,
     ...overrides,
   };
 }
@@ -188,8 +189,8 @@ function dataInput(
   },
 ): SceneDataInput {
   const data = sampleSceneData({ online: false, failed });
-  const { pp, fcPp, ssPp, calculator, ...play } = data.play;
-  void [pp, fcPp, ssPp, calculator];
+  const { pp, fcPp, ssPp, calculator, failed: markedFailed, ...play } = data.play;
+  void [pp, fcPp, ssPp, calculator, markedFailed];
   const { stars, maxCombo, strains, online, ...beatmap } = data.beatmap;
   void [stars, maxCombo, strains, online];
   return {
@@ -256,13 +257,27 @@ describe('buildSceneData', () => {
   });
 
   it('has no pp, F and no place for a failed play', async () => {
-    const data = await buildSceneData(dataInput(widgetSources(), true));
+    const data = await buildSceneData(dataInput(widgetSources({ markedFailTime: 135_820 }), true));
     expect(data.play.grade).toBe('F');
     expect(data.play.pp).toBeNull();
     expect(data.play.fcPp).toBeNull();
     expect(data.play.ssPp).toBe(702.9);
     expect(data.online?.leaderboardRank).toBeNull();
     expect(data.play.failed).toEqual({ atMs: 89_880, fraction: 0.7 });
+  });
+
+  it('is just as failed when the play was marked failed and went on', async () => {
+    // Health ran out at the same time, but the play was not stopped (`failTime` is null).
+    const widgets = widgetSources({ markedFailTime: 135_820, failTime: null });
+    const data = await buildSceneData(dataInput(widgets, true));
+    expect(data.play.grade).toBe('F');
+    expect(data.play.pp).toBeNull();
+    expect(data.online?.leaderboardRank).toBeNull();
+    expect(data.play.failed).toEqual({ atMs: 89_880, fraction: 0.7 });
+    // A play not marked failed has no fail, whatever else the sources say.
+    const passed = await buildSceneData(dataInput(widgetSources({ failTime: null })));
+    expect(passed.play.failed).toBeNull();
+    expect(passed.play.pp).not.toBeNull();
   });
 
   it('leaves the total pp unknown without the best scores', async () => {

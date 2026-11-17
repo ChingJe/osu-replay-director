@@ -135,6 +135,8 @@ describe('sound of an engine event', () => {
       name: 'failsound',
     });
     expect(soundActionFor({ type: 'completed', time: 0 }, beatmap)).toBeNull();
+    // A play that goes on after failing is only marked: no failure sound.
+    expect(soundActionFor({ type: 'markedFailed', time: 0 }, beatmap)).toBeNull();
     expect(
       soundActionFor({ type: 'shake', time: 0, objectIndex: 0, reason: 'early' }, beatmap),
     ).toBeNull();

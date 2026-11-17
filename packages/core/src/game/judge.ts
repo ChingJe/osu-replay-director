@@ -31,33 +31,41 @@ export type MutableSpinnerState = Mutable<SpinnerState>;
 export type MutableObjectState = MutableCircleState | MutableSliderState | MutableSpinnerState;
 
 /**
- * The rule set's health processor, which the judge can also empty for good:
+ * The rule set's health processor, which the judge can also hold for good:
  * a play that fails as its replay records it fails with whatever health is
- * left, and the bar shows empty from then on, whatever is judged after.
+ * left, and the bar shows empty from then on, whatever is judged after; a
+ * play that goes on after failing keeps the bar where it failed (lazer's
+ * `HealthProcessor` changes nothing once failed).
  */
 export class JudgedHealth implements HealthProcessor {
   private readonly processor: HealthProcessor;
-  private emptied = false;
+  /** The value the bar is held at; null while it follows the processor. */
+  private held: number | null = null;
 
   constructor(processor: HealthProcessor) {
     this.processor = processor;
   }
 
   get value(): number {
-    return this.emptied ? 0 : this.processor.value;
+    return this.held ?? this.processor.value;
   }
 
   apply(judgement: Judgement, time: number): boolean {
-    return !this.emptied && this.processor.apply(judgement, time);
+    return this.held === null && this.processor.apply(judgement, time);
   }
 
   drainTo(time: number, notBefore: number): number | null {
-    return this.emptied ? null : this.processor.drainTo(time, notBefore);
+    return this.held === null ? this.processor.drainTo(time, notBefore) : null;
   }
 
   /** Empties the bar for good: later judgements and drain change nothing. */
   empty(): void {
-    this.emptied = true;
+    this.held = 0;
+  }
+
+  /** Keeps the bar where it is for good: later judgements and drain change nothing. */
+  hold(): void {
+    this.held = this.processor.value;
   }
 }
 
@@ -78,6 +86,8 @@ export class Judge {
    * fails it at that frame instead.
    */
   private readonly recordedFail: boolean;
+  /** See `RuleSet.failEndsPlay`. */
+  private readonly failEndsPlay: boolean;
 
   constructor(
     rules: RuleSet,
@@ -92,6 +102,7 @@ export class Judge {
     this.onFail = onFail;
     this.afterFail = afterFail;
     this.recordedFail = rules.recordedFail === true;
+    this.failEndsPlay = rules.failEndsPlay;
   }
 
   get failed(): boolean {
@@ -210,6 +221,12 @@ export class Judge {
   }
 
   fail(time: number, events: GameEvent[]): void {
+    if (!this.failEndsPlay) {
+      // The play only gets marked, once (the held health no longer fails), and goes on.
+      this.healthProcessor.hold();
+      events.push({ type: 'markedFailed', time });
+      return;
+    }
     this.hasFailed = true;
     this.onFail(time, events);
     events.push({ type: 'failed', time });

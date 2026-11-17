@@ -127,9 +127,24 @@ function breakingObject(events: readonly GameEvent[], index: number): number {
   return -1;
 }
 
-/** When the player failed (the engine's `failed` event); null for a play that did not fail. */
+/**
+ * When the player failed and the play stopped (the engine's `failed` event); null for a play
+ * that did not stop. The replay, the failure effect and the pp end here.
+ */
 export function failTime(events: readonly GameEvent[]): number | null {
   for (const event of events) if (event.type === 'failed') return event.time;
+  return null;
+}
+
+/**
+ * When the play was marked failed, so that its grade is F from there: where it stopped
+ * (`failTime`), or, for a play that goes on after failing (lazer's multiplayer), where its
+ * health ran out (the `markedFailed` event). Null for a play that did not fail.
+ */
+export function markedFailTime(events: readonly GameEvent[]): number | null {
+  for (const event of events) {
+    if (event.type === 'failed' || event.type === 'markedFailed') return event.time;
+  }
   return null;
 }
 

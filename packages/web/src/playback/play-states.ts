@@ -84,6 +84,7 @@ export class PlayStates {
       case 'shake':
       case 'comboBreak':
       case 'failed':
+      case 'markedFailed':
       case 'completed':
         return;
     }

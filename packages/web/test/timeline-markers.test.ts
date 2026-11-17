@@ -5,10 +5,12 @@ import {
   MARKER_LEAD_MS,
   adjacentMarker,
   failTime,
+  markedFailTime,
   markerCounts,
   markerTarget,
   markerTip,
   markersBeforeFail,
+  markersOf,
   timelineMarkers,
 } from '../src/playback/timeline-markers.ts';
 import type { MarkerKind, TimelineMarker } from '../src/playback/timeline-markers.ts';
@@ -176,6 +178,26 @@ describe('the fail', () => {
   it('is at the time of the failed event', () => {
     expect(failTime([judgement(1000, 0, 0), { type: 'failed', time: 1200 }])).toBe(1200);
     expect(failTime([{ type: 'completed', time: 900 }])).toBeNull();
+  });
+
+  it('is only a stop: a play marked failed that goes on has none', () => {
+    const events: GameEvent[] = [
+      judgement(1000, 0, 100),
+      { type: 'markedFailed', time: 1200 },
+      judgement(1500, 1, 0),
+    ];
+    expect(failTime(events)).toBeNull();
+    // Nothing ends the markers: every judgement of the play is there.
+    expect(markersOf(events).failTime).toBeNull();
+    expect(markersOf(events).markers.map((marker) => marker.time)).toEqual([1000, 1500]);
+  });
+
+  it('is marked where the play stops, or where a play that goes on ran out of health', () => {
+    expect(markedFailTime([judgement(1000, 0, 0), { type: 'failed', time: 1200 }])).toBe(1200);
+    expect(markedFailTime([judgement(1000, 0, 0), { type: 'markedFailed', time: 1100 }])).toBe(
+      1100,
+    );
+    expect(markedFailTime([{ type: 'completed', time: 900 }])).toBeNull();
   });
 
   it('ends the markers: the misses of the fail animation are left out', () => {

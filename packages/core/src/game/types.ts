@@ -257,6 +257,17 @@ export interface FailedEvent {
   readonly time: number;
 }
 
+/**
+ * Health reached 0 in a play that goes on after failing (lazer's
+ * multiplayer, `RuleSet.failEndsPlay`): the play is marked failed, so its grade
+ * is F from here on, and everything after this is still judged. Once per play,
+ * never together with `FailedEvent`.
+ */
+export interface MarkedFailedEvent {
+  readonly type: 'markedFailed';
+  readonly time: number;
+}
+
 /** The last object was judged. The engine ignores everything after this. */
 export interface CompletedEvent {
   readonly type: 'completed';
@@ -272,6 +283,7 @@ export type GameEvent =
   | SpinnerSpinEvent
   | ComboBreakEvent
   | FailedEvent
+  | MarkedFailedEvent
   | CompletedEvent;
 
 export interface CircleState {

@@ -46,7 +46,7 @@ import type { Ask, OnlineParts } from './online-play.ts';
 import { skinName } from '../library/skin-name.ts';
 import type { HudState } from '../render/types.ts';
 import type { PlayData, PlayTarget } from './load.ts';
-import { failTime } from './timeline-markers.ts';
+import { failTime, markedFailTime } from './timeline-markers.ts';
 
 /** Most snapshots `pp.play` takes in one request. */
 const MAX_SNAPSHOTS = 100_000;
@@ -154,6 +154,7 @@ export async function loadWidgetSources(input: WidgetSourceInput): Promise<Widge
     // The page of the beatmap when the `.osu` does not say: the website's.
     playText: playText(input, online.beatmap),
     failTime: input.failTime,
+    markedFailTime: markedFailTime(input.events),
   };
 }
 

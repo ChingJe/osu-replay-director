@@ -641,6 +641,12 @@ export interface RuleSet {
    * it does not fail at all. See `RulesOptions.recordedFail`.
    */
   readonly recordedFail: boolean | null;
+  /**
+   * Whether a fail ends the play. False: when health says the player fails,
+   * the play is only marked failed (grade F; `GameEvent` `markedFailed`) and
+   * goes on, every judgement after it counting (lazer's multiplayer).
+   */
+  readonly failEndsPlay: boolean;
   /** Hit windows of circles and slider heads for the beatmap's OD. */
   hitWindows(difficulty: ProcessedDifficulty): HitWindows;
   /**

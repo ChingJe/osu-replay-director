@@ -13,9 +13,8 @@ import type { ExportPlay } from './export-play.ts';
 export function playSceneInput(loaded: {
   readonly play: Pick<ExportPlay['play'], 'data' | 'rules' | 'replay'>;
   readonly result: ExportPlay['result'];
-  readonly extent: ExportPlay['extent'];
 }): Pick<SceneDataInput, 'play' | 'beatmap' | 'playedAt'> {
-  const { play, result, extent } = loaded;
+  const { play, result } = loaded;
   const { data, rules, replay } = play;
   const { beatmap, parsed } = data;
   const rate = clockRate(rules.mods);
@@ -26,7 +25,6 @@ export function playSceneInput(loaded: {
   // The play's mods do not move its objects in time: `last` is the unmodded one.
   const tempo = beatmapTempo(parsed.timingPoints, last);
   const heard = (bpm: number | null): number => (bpm ?? 0) * rate;
-  const fail = extent.failTime;
   return {
     playedAt: replay?.timestamp ?? null,
     beatmap: {
@@ -45,18 +43,7 @@ export function playSceneInput(loaded: {
       lengthMs: (last - first) / rate,
       backgroundUrl: data.backgroundUrl,
     },
-    play: playResult(result, replay, {
-      client: rules.client,
-      mods: [...rules.mods],
-      failed:
-        fail === null
-          ? null
-          : {
-              atMs: Math.max(0, fail - first) / rate,
-              fraction:
-                last > first ? Math.min(1, Math.max(0, (fail - first) / (last - first))) : 0,
-            },
-    }),
+    play: playResult(result, replay, { client: rules.client, mods: [...rules.mods] }),
   };
 }
 
@@ -77,7 +64,7 @@ export function resultScore(
 function playResult(
   game: Game,
   replay: Pick<Replay, 'score'> | null,
-  rest: Pick<SceneData['play'], 'client' | 'mods' | 'failed'>,
+  rest: Pick<SceneData['play'], 'client' | 'mods'>,
 ): SceneDataInput['play'] {
   return {
     ...rest,

@@ -456,6 +456,20 @@ describe('a session in which the player fails', () => {
     expect(hitSounds.calls).not.toContain('failsound');
   });
 
+  it('goes on to judge everything, without the fail sound, when the play was marked failed only', () => {
+    const rules = createRules({ client: 'lazer', continuesAfterFail: true });
+    const { session, run, hitSounds, completed } = setup({ beatmap: map, inputs: [], rules });
+    session.start(0);
+    run(5000);
+    expect(session.game.failed).toBe(false);
+    expect(session.game.counts.countMiss).toBe(12);
+    expect(session.game.health).toBe(0);
+    expect(hitSounds.calls).not.toContain('failsound');
+    // It ends with its last object, as a play that passed does.
+    expect(session.status).toBe('completed');
+    expect(completed()).toBe(1);
+  });
+
   it('ends as soon as it begins when moved past the fail', () => {
     const { session, completed } = setup({ beatmap: map, inputs: [] });
     session.moveTo(5000);
@@ -827,6 +841,7 @@ describe('the information widgets of a session', () => {
     playerName: 'Auto',
     avatars: [],
     failTime: null,
+    markedFailTime: null,
   });
 
   it('show nothing until the sources are loaded, then the values at the frame’s time', () => {
