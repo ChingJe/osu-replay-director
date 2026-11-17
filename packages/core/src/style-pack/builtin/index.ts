@@ -1,0 +1,45 @@
+/**
+ * The application's own styles that are style packs: the same format a user's pack is written
+ * in, in the `builtin` namespace. Each is checked when the program starts (`builtinPacks`).
+ */
+
+import type { StyleNeed } from '../../styles/registry.ts';
+import type { StylePackManifest } from '../types.ts';
+import { validateStylePack } from '../validate.ts';
+import { COMBO_CLASSIC } from './combo-classic.ts';
+import { COMBO_SMALL } from './combo-small.ts';
+import { HEALTH_CLASSIC } from './health-classic.ts';
+import { HIT_ERROR_CLASSIC } from './hit-error-classic.ts';
+import { HIT_ERROR_GAME } from './hit-error-game.ts';
+import { HIT_ERROR_UR } from './hit-error-ur.ts';
+
+/** A built-in pack: its manifest and what the application derives from it. */
+export interface BuiltinPack {
+  readonly manifest: StylePackManifest;
+  /** What it needs, derived from the values it reads. */
+  readonly needs: readonly StyleNeed[];
+}
+
+const MANIFESTS: readonly StylePackManifest[] = [
+  HEALTH_CLASSIC,
+  COMBO_CLASSIC,
+  COMBO_SMALL,
+  HIT_ERROR_GAME,
+  HIT_ERROR_CLASSIC,
+  HIT_ERROR_UR,
+];
+
+/** The built-in packs, checked as a user's pack is; throws on the first one that is unsound. */
+function checkedPacks(): readonly BuiltinPack[] {
+  return MANIFESTS.map((manifest) => {
+    const result = validateStylePack(manifest, ['style.json'], { allowBuiltin: true });
+    if (!result.ok) {
+      const first = result.errors[0]!;
+      throw new Error(`The built-in style ${manifest.id} is unsound: ${first.path} ${first.message}`);
+    }
+    return { manifest: result.pack.manifest, needs: result.pack.needs };
+  });
+}
+
+/** The built-in packs, in the order the registry lists their styles. */
+export const BUILTIN_PACKS: readonly BuiltinPack[] = checkedPacks();

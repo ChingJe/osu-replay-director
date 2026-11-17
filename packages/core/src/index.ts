@@ -248,6 +248,8 @@ export { colourNumber, colourOfHex } from './style-pack/run/values.ts';
 export type { Colour, Gradient, ImageRef, Item, Value } from './style-pack/run/values.ts';
 export { STYLE_PACK_LIMITS } from './style-pack/limits.ts';
 export { packStyleDefinition } from './style-pack/pack-style.ts';
+export { BUILTIN_PACKS } from './style-pack/builtin/index.ts';
+export type { BuiltinPack } from './style-pack/builtin/index.ts';
 export type { StylePackError } from './style-pack/pack-context.ts';
 export type { StylePackManifest } from './style-pack/types.ts';
 export { formatStylePackError, validateStylePack } from './style-pack/validate.ts';

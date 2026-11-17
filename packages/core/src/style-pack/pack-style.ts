@@ -92,3 +92,18 @@ export function packStyleDefinition(
     },
   };
 }
+
+/** The registry's style for a built-in pack: like an installed one, without an archive behind it. */
+export function builtinPackStyle(
+  manifest: StylePackManifest,
+  needs: readonly StyleNeed[],
+): StyleDefinition {
+  const fonts = Object.keys(manifest.fonts ?? {});
+  return {
+    id: manifest.id,
+    type: manifest.type,
+    name: manifest.name,
+    options: (manifest.params ?? []).map((param) => paramSpec(param, fonts)),
+    needs,
+  };
+}

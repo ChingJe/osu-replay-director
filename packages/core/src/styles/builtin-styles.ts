@@ -9,6 +9,8 @@
 
 import type { ElementType, StyledType } from './element-types.ts';
 import type { OptionSchema, OptionSpec } from './option-schema.ts';
+import { BUILTIN_PACKS } from '../style-pack/builtin/index.ts';
+import { builtinPackStyle } from '../style-pack/pack-style.ts';
 import { createStyleRegistry } from './registry.ts';
 import type { StyleDefinition, StyleNeed } from './registry.ts';
 
@@ -105,6 +107,13 @@ const LOGO_OPTIONS: OptionSchema = [
   { key: 'colour', kind: 'colour', label: 'Colour', default: 'accent' },
 ];
 
+/** The style of the built-in pack `id`: its options and needs come from the pack itself. */
+function packStyle(id: string): StyleDefinition {
+  const pack = BUILTIN_PACKS.find((entry) => entry.manifest.id === id);
+  if (pack === undefined) throw new Error(`There is no built-in style pack ${id}`);
+  return builtinPackStyle(pack.manifest, pack.needs);
+}
+
 const DEFINITIONS: readonly StyleDefinition[] = [
   style('playfield', 'stable', 'Stable', ['skin', 'hits']),
   skin('score', 'Skin digits'),
@@ -114,8 +123,8 @@ const DEFINITIONS: readonly StyleDefinition[] = [
   style('accuracy', 'classic', 'Classic'),
   style('accuracy', 'small', 'Small text', [], [textSize(24)]),
   skin('combo', 'Skin digits', ['hits']),
-  style('combo', 'classic', 'Classic', ['hits']),
-  style('combo', 'small', 'Small text', ['hits'], [textSize(30)]),
+  packStyle('builtin:combo.classic'),
+  packStyle('builtin:combo.small'),
   style(
     'combo',
     'box',
@@ -126,7 +135,7 @@ const DEFINITIONS: readonly StyleDefinition[] = [
   skin('progress', 'Skin pie'),
   style('progress', 'classic', 'Classic'),
   skin('health', 'Skin bar'),
-  style('health', 'classic', 'Classic'),
+  packStyle('builtin:health.classic'),
   skin('keys', 'Skin keys', ['keys']),
   style(
     'keys',
@@ -168,21 +177,9 @@ const DEFINITIONS: readonly StyleDefinition[] = [
   ),
   skin('skip', 'Skin button'),
   style('countdown', 'classic', 'Classic'),
-  style(
-    'hitError',
-    'game',
-    'Game',
-    ['hits'],
-    [{ key: 'ur', kind: 'boolean', label: 'Unstable rate', default: true }],
-  ),
-  style(
-    'hitError',
-    'classic',
-    'Bar',
-    ['hits'],
-    [{ key: 'ur', kind: 'boolean', label: 'Unstable rate', default: true }],
-  ),
-  style('hitError', 'ur', 'UR box', ['hits'], [toggle('counts', 'Miss and 100 counts', true)]),
+  packStyle('builtin:hitError.game'),
+  packStyle('builtin:hitError.classic'),
+  packStyle('builtin:hitError.ur'),
   style('judgements', 'classic', 'Classic', ['hits']),
   style(
     'pp',
