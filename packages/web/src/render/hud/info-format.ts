@@ -1,7 +1,5 @@
 /** How the information widgets write their numbers. */
 
-import { formatClockTime } from '@ord/core';
-
 /** A whole number with thousands separators: `1,234,567`. */
 export function groupDigits(value: number): string {
   const whole = Math.round(Math.abs(value));
@@ -18,11 +16,6 @@ export function formatPp(pp: number | null): string {
 export function formatStars(stars: number): string {
   // The small allowance keeps a value like 4.35 (434.999... after scaling) at 4.35.
   return (Math.floor(Math.max(0, stars) * 100 + 1e-7) / 100).toFixed(2);
-}
-
-/** A duration as `m:ss` (whole seconds, rounded down). */
-export function formatClock(ms: number): string {
-  return formatClockTime(ms / 1000, 'floor');
 }
 
 /** A CSS colour `#rrggbb` as a number Pixi takes; white for anything else. */

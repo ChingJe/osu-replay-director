@@ -27,7 +27,6 @@ import { AssetMedia } from '../src/render/media/asset-media.ts';
 import { resolveHudStyle } from '../src/render/hud/hud-styles.ts';
 import {
   colourNumber,
-  formatClock,
   formatPp,
   formatStars,
   groupDigits,
@@ -185,9 +184,6 @@ describe('the numbers of the information widgets', () => {
     expect(formatStars(5.999)).toBe('5.99');
     expect(formatStars(4.35)).toBe('4.35');
     expect(formatStars(-1)).toBe('0.00');
-    expect(formatClock(0)).toBe('0:00');
-    expect(formatClock(65_999)).toBe('1:05');
-    expect(formatClock(3_600_000)).toBe('60:00');
     expect(colourNumber('#4fc0ff')).toBe(0x4fc0ff);
     expect(colourNumber('red')).toBe(0xffffff);
   });
@@ -235,12 +231,6 @@ describe('the information widgets', () => {
     expect(texts(bpm.display)).toEqual(['180', 'BPM']);
     bpm.update(state({ ...FRAME, bpm: null }), 0);
     expect(texts(bpm.display)).toEqual([]);
-  });
-
-  it('progress: the time played and the length', () => {
-    const progress = widget('progress');
-    progress.update(state(FRAME), 0);
-    expect(texts(progress.display)).toEqual(['1:05', '4:01']);
   });
 
   it('strain graph: needs the peaks and a position', () => {

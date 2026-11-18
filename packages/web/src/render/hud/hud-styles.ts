@@ -55,11 +55,8 @@ import type { WidgetColours } from './widget.ts';
 import { optionColour, panelLook } from './panel.ts';
 import { CardBoard } from './widget-board-cards.ts';
 import { AvatarBoard, CompactBoard } from './widget-board-rows.ts';
-import { KeyTrail } from './widget-key-trail.ts';
 import { MapInfoBar } from './widget-map-info.ts';
 import { StrainArea } from './widget-strain-area.ts';
-import { ProgressWidget } from './widget-info.ts';
-import { KeyOverlay } from './widget-keys.ts';
 import { LeaderboardWidget } from './widget-leaderboard.ts';
 import { PlayerInfoWidget } from './widget-player.ts';
 import { StrainGraphWidget } from './widget-strain.ts';
@@ -138,7 +135,6 @@ anchored('builtin:combo.skin', ({ skin }) => new ComboCounter(skin));
 anchored('builtin:keys.skin', ({ skin }) => new SkinKeyOverlay(skin));
 anchored('builtin:skip.skin', ({ skin }) => new SkipButton(skin));
 anchored('builtin:countdown.classic', () => new Countdown());
-inBox('builtin:keys.classic', (c, o) => new KeyOverlay(c.colours, { counts: o.counts === true }));
 inBox('builtin:strainGraph.classic', (c, _o, size) => new StrainGraphWidget(size, c.colours));
 inBox(
   'builtin:leaderboard.classic',
@@ -148,7 +144,6 @@ inBox(
   'builtin:playerInfo.classic',
   (c, _o, size) => new PlayerInfoWidget(size, c.colours, c.media),
 );
-inBox('builtin:progress.classic', (c, _o, size) => new ProgressWidget(size, c.colours));
 
 // The styles that are style packs of the application.
 for (const { manifest } of BUILTIN_PACKS) {
@@ -170,17 +165,6 @@ const colourOption = (context: HudStyleContext, value: OptionValue | undefined):
 // The flat overlay styles, drawn from the theme. Each box is the style's own: its natural size
 // (what stored layouts are scaled from, so it must not change) at the place the built-in
 // presets put it.
-inBox(
-  'builtin:keys.trail',
-  (c, o, size) =>
-    new KeyTrail(c.theme, size, {
-      speed: numberOption(o.speed),
-      colours: [colourOption(c, o.k1), colourOption(c, o.k2)],
-      fade: numberOption(o.fade),
-      counts: o.counts === true,
-    }),
-  box(1540, 400, 360, 96),
-);
 inBox(
   'builtin:strainGraph.area',
   (c, o, size) =>
