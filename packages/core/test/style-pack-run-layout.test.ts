@@ -120,6 +120,40 @@ describe('the layout of a pack frame', () => {
     expect(text).toMatchObject({ text: 'ABC', letterSpacing: 5 });
   });
 
+  it('starts, centres or ends a row in its group, from the group\u2019s own length', () => {
+    const group = (align: string, width = 100) => ({
+      type: 'group',
+      width,
+      layout: { direction: 'row', gap: 4, align },
+      children: [
+        { type: 'text', text: 'abcd', size: 10 },
+        { type: 'rect', width: 6, height: 3, fill: '#ffffff' },
+      ],
+    });
+    const manifest = packWith({
+      root: [
+        group('start'),
+        group('center'),
+        group('end'),
+        // Longer than the group: it runs out of the group from the point it is aligned to.
+        group('end', 20),
+        {
+          type: 'group',
+          height: 50,
+          layout: { direction: 'column', align: 'end' },
+          children: [{ type: 'rect', width: 6, height: 10, fill: '#ffffff' }],
+        },
+      ],
+    });
+    const [start, centre, end, tight, column] = frameOf(manifest) as GroupFrame[];
+    // The row is 20 + 4 + 6 = 30 px long.
+    expect(start!.children.map((child) => child.x)).toEqual([0, 24]);
+    expect(centre!.children.map((child) => child.x)).toEqual([35, 59]);
+    expect(end!.children.map((child) => child.x)).toEqual([70, 94]);
+    expect(tight!.children.map((child) => child.x)).toEqual([-10, 14]);
+    expect(column!.children.map((child) => child.y)).toEqual([40]);
+  });
+
   it('lays a row out along its main axis with the gap, a column the other way', () => {
     const manifest = packWith({
       root: [

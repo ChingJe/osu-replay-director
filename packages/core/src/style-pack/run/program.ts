@@ -50,7 +50,11 @@ export interface CompiledNode {
   /** `text`: literal parts and expressions. */
   readonly template: readonly (string | Evaluator)[] | null;
   /** `group`: the layout of the children. */
-  readonly layout: { readonly direction: 'row' | 'column'; readonly gap: number } | null;
+  readonly layout: {
+    readonly direction: 'row' | 'column';
+    readonly gap: number;
+    readonly align: 'start' | 'center' | 'end';
+  } | null;
   /** `repeat`. */
   readonly repeat: {
     readonly each: string | null;
@@ -252,7 +256,8 @@ class Builder {
     const children = Array.isArray(source.children)
       ? (source.children as StyleNode[]).map((child) => this.node(child))
       : [];
-    const layout = source.layout as { direction: 'row' | 'column'; gap?: number } | undefined;
+    const layout = source.layout as
+      { direction: 'row' | 'column'; gap?: number; align?: 'start' | 'center' | 'end' } | undefined;
     return {
       type: source.type,
       id: typeof source.id === 'string' ? source.id : null,
@@ -260,7 +265,10 @@ class Builder {
       children,
       animations: this.#animations(source.animations),
       template: source.type === 'text' ? this.#template(String(source.text)) : null,
-      layout: layout === undefined ? null : { direction: layout.direction, gap: layout.gap ?? 0 },
+      layout:
+        layout === undefined
+          ? null
+          : { direction: layout.direction, gap: layout.gap ?? 0, align: layout.align ?? 'start' },
       repeat: source.type === 'repeat' ? this.#repeat(source) : null,
       points: source.type === 'polygon' ? this.#points(source) : null,
     };

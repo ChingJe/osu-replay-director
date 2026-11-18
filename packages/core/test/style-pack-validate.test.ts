@@ -533,6 +533,22 @@ describe('nodes', () => {
     ).toEqual([]);
   });
 
+  it('checks the alignment of a layout: a known value, and a length to align in', () => {
+    const aligned = (layout: Record<string, unknown>, node: Record<string, unknown> = {}) =>
+      only({ type: 'group', children: [], layout: { direction: 'row', ...layout }, ...node });
+    expectProblem(aligned({ align: 'left' }), 'root[0].layout.align', 'start, center or end');
+    expectProblem(aligned({ align: 'end' }), 'root[0].layout', "needs the group's width");
+    expectProblem(
+      aligned({ direction: 'column', align: 'center' }, { width: 10 }),
+      'root[0].layout',
+      "needs the group's height",
+    );
+    expect(problems(aligned({ align: 'end' }, { width: 'box.width - 4' }))).toEqual([]);
+    expect(problems(aligned({ direction: 'column', align: 'center' }, { height: 10 }))).toEqual([]);
+    // Starting at the start needs no length.
+    expect(problems(aligned({ align: 'start' }))).toEqual([]);
+  });
+
   it('checks polygons: points, each with pointX/pointY, close', () => {
     expect(
       problems(

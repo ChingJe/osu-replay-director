@@ -261,7 +261,14 @@ class FrameBuilder {
           type: 'group',
           clip: values.get('clip') === true,
           radius: radiiOf(values.get('radius'), width, height),
-          children: node.layout === null ? children : this.#laidOut(node.layout, children),
+          children:
+            node.layout === null
+              ? children
+              : this.#laidOut(
+                  node.layout,
+                  children,
+                  node.layout.direction === 'row' ? width : height,
+                ),
         };
       }
       case 'rect':
@@ -425,24 +432,32 @@ class FrameBuilder {
     return ok ? flat : null;
   }
 
-  /** Puts the children one after another along the layout's axis, `gap` apart. */
+  /**
+   * Puts the children one after another along the layout's axis, `gap` apart, and starts the row
+   * at the start, middle or end of the group's own length on that axis.
+   */
   #laidOut(
-    layout: { readonly direction: 'row' | 'column'; readonly gap: number },
+    layout: CompiledNode['layout'] & object,
     children: readonly FrameNode[],
+    length: number,
   ): FrameNode[] {
-    let cursor = 0;
-    return children.map((child) => {
-      const row = layout.direction === 'row';
+    const row = layout.direction === 'row';
+    const sizes = children.map((child) => {
       const text = child.type === 'text';
-      const size = row
+      return row
         ? text
           ? child.textWidth
           : child.width
         : text
           ? child.ascent + child.descent
           : child.height;
+    });
+    const total = sizes.reduce((sum, size) => sum + size, 0) + layout.gap * (sizes.length - 1);
+    const slack = length - total;
+    let cursor = layout.align === 'center' ? slack / 2 : layout.align === 'end' ? slack : 0;
+    return children.map((child, index) => {
       const placed = row ? { ...child, x: cursor } : { ...child, y: cursor };
-      cursor += size + layout.gap;
+      cursor += sizes[index]! + layout.gap;
       return placed;
     });
   }

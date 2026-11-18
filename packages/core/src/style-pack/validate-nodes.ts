@@ -240,7 +240,7 @@ function checkGroup(
     checkValue(context, `${path}.clip`, node.clip, 'boolean', place.scope);
   if (Object.hasOwn(node, 'radius'))
     checkRadius(context, `${path}.radius`, node.radius, place.scope);
-  if (Object.hasOwn(node, 'layout')) checkLayout(context, node.layout, `${path}.layout`);
+  if (Object.hasOwn(node, 'layout')) checkLayout(context, node, node.layout, `${path}.layout`);
   const children = node.children;
   if (!Array.isArray(children)) {
     context.report(`${path}.children`, 'must be a list of nodes');
@@ -259,15 +259,21 @@ function checkGroup(
   return primitives;
 }
 
-function checkLayout(context: PackContext, layout: unknown, path: string): void {
+function checkLayout(
+  context: PackContext,
+  node: Record<string, unknown>,
+  layout: unknown,
+  path: string,
+): void {
   if (!isPlainObject(layout)) {
-    context.report(path, 'must be { direction, gap }');
+    context.report(path, 'must be { direction, gap, align }');
     return;
   }
   for (const key of Object.keys(layout)) {
-    if (key !== 'direction' && key !== 'gap')
+    if (key !== 'direction' && key !== 'gap' && key !== 'align')
       context.report(`${path}.${key}`, 'is not a layout property');
   }
+  const mainSize = layout.direction === 'column' ? 'height' : 'width';
   if (layout.direction !== 'row' && layout.direction !== 'column') {
     context.report(`${path}.direction`, 'must be row or column');
   }
@@ -276,6 +282,13 @@ function checkLayout(context: PackContext, layout: unknown, path: string): void 
     (typeof layout.gap !== 'number' || !Number.isFinite(layout.gap))
   ) {
     context.report(`${path}.gap`, 'must be a number');
+  }
+  if (Object.hasOwn(layout, 'align')) {
+    if (layout.align !== 'start' && layout.align !== 'center' && layout.align !== 'end') {
+      context.report(`${path}.align`, 'must be start, center or end');
+    } else if (layout.align !== 'start' && !Object.hasOwn(node, mainSize)) {
+      context.report(path, `align ${layout.align} needs the group's ${mainSize}`);
+    }
   }
 }
 

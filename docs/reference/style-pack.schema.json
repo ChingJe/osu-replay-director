@@ -486,6 +486,9 @@
             },
             "gap": {
               "type": "number"
+            },
+            "align": {
+              "enum": ["start", "center", "end"]
             }
           }
         }
