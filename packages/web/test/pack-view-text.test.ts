@@ -2,7 +2,8 @@
  * Where a style pack's text sits: where its box and alignment say, whether or not it has a shadow
  * (PixiJS counts a shadow's distance in the size of the text it anchors).
  */
-import { Text, TextStyle } from 'pixi.js';
+import { TextStyle } from 'pixi.js';
+import type { Text } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import type { TextFrame } from '@ord/core';
 import { PackView } from '../src/render/hud/pack/pack-view.ts';
