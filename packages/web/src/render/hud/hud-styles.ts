@@ -25,7 +25,6 @@ import {
 import type {
   ComponentTheme,
   HitWindows,
-  InstalledStylePack,
   LayoutRect,
   OptionValue,
   OptionValues,
@@ -38,6 +37,7 @@ import type {
 import type { AssetMedia } from '../media/asset-media.ts';
 import { currentStyles, installedPacks } from './installed-packs.ts';
 import { PackElement } from './pack-element.ts';
+import type { PackSource } from './pack/pack-resources.ts';
 import { AccuracyCounter } from './accuracy.ts';
 import { ComboCounter } from './combo.ts';
 import { CustomLogo } from './custom-logo.ts';
@@ -161,8 +161,8 @@ inBox(
 inBox('builtin:progress.classic', (c, _o, size) => new ProgressWidget(size, c.colours));
 
 // The styles that are style packs of the application.
-for (const { manifest, needs } of BUILTIN_PACKS) {
-  STYLES.set(manifest.id, packHudStyle({ sha256: manifest.id, manifest, needs: [...needs] }));
+for (const { manifest } of BUILTIN_PACKS) {
+  STYLES.set(manifest.id, packHudStyle({ sha256: null, manifest }));
 }
 
 /** A box of the reference frame. */
@@ -332,7 +332,7 @@ let packRegistry: {
 } | null = null;
 
 /** How a pack is drawn: in a box of its natural size, or filling the element's rectangle. */
-function packHudStyle(pack: Readonly<InstalledStylePack>): HudStyle {
+function packHudStyle(pack: Readonly<PackSource>): HudStyle {
   const { manifest } = pack;
   const defaultBox = {
     x: manifest.place.x,

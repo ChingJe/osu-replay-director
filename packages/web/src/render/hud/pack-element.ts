@@ -17,14 +17,7 @@
 import { Container } from 'pixi.js';
 import type { Texture } from 'pixi.js';
 import { FrameScope, colourOfHex, compilePack, evaluateFrame, referenceScale } from '@ord/core';
-import type {
-  ComponentTheme,
-  HitWindows,
-  ImageRef,
-  InstalledStylePack,
-  OptionValues,
-  PackProgram,
-} from '@ord/core';
+import type { ComponentTheme, HitWindows, ImageRef, OptionValues, PackProgram } from '@ord/core';
 import type { AssetMedia, Picture } from '../media/asset-media.ts';
 import { avatarPictureKey } from '../media/avatars.ts';
 import type { HudState } from '../types.ts';
@@ -32,16 +25,16 @@ import { elementTime } from './custom-picture.ts';
 import type { FrameLayout, HudElement } from './element.ts';
 import { paramValues, themeValues } from './pack/pack-params.ts';
 import { packResources } from './pack/pack-resources.ts';
-import type { PackResources } from './pack/pack-resources.ts';
+import type { PackResources, PackSource } from './pack/pack-resources.ts';
 import { PackTextMeasurer } from './pack/pack-text.ts';
 import { readPackValues } from './pack/pack-values.ts';
 import { PackView } from './pack/pack-view.ts';
 import type { DrawablePicture, ViewContext } from './pack/pack-view.ts';
 
-const programs = new WeakMap<InstalledStylePack['manifest'], PackProgram>();
+const programs = new WeakMap<PackSource['manifest'], PackProgram>();
 
 /** The compiled program of a pack, made once per installed manifest. */
-function programOf(pack: Readonly<InstalledStylePack>): PackProgram {
+function programOf(pack: Readonly<PackSource>): PackProgram {
   let program = programs.get(pack.manifest);
   if (program === undefined) {
     program = compilePack(pack.manifest);
@@ -51,7 +44,7 @@ function programOf(pack: Readonly<InstalledStylePack>): PackProgram {
 }
 
 export interface PackElementInit {
-  readonly pack: Readonly<InstalledStylePack>;
+  readonly pack: Readonly<PackSource>;
   /** The element's option values, every one given. */
   readonly options: OptionValues;
   readonly theme: Readonly<ComponentTheme>;
@@ -63,7 +56,7 @@ export interface PackElementInit {
 
 export class PackElement implements HudElement {
   readonly display = new Container();
-  private readonly pack: Readonly<InstalledStylePack>;
+  private readonly pack: Readonly<PackSource>;
   private readonly program: PackProgram;
   private readonly scope: FrameScope;
   private readonly resources: PackResources;

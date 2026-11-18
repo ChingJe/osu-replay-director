@@ -22,7 +22,7 @@ import { Hud, defaultVideoLook } from '../src/render/hud/hud.ts';
 import { placeInBox } from '../src/render/hud/placement.ts';
 import { HUD_STYLE_IDS } from '../src/render/hud/hud-styles.ts';
 import { formatWidgetAccuracy, formatWidgetScore } from '../src/render/hud/widget-counters.ts';
-import { HIT_ERROR_FADE_MS } from '../src/render/hud/hit-error-scale.ts';
+import { HIT_ERROR_FADE_MS } from '../src/render/hud/hit-error-timing.ts';
 import { JudgementCounts } from '../src/render/hud/widget-judgements.ts';
 import { KeyOverlay } from '../src/render/hud/widget-keys.ts';
 import { JUDGEMENT_COLOURS, widgetColours } from '../src/render/hud/widget.ts';

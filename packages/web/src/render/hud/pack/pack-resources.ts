@@ -10,7 +10,7 @@
  */
 
 import { ImageSource, Texture } from 'pixi.js';
-import type { InstalledStylePack } from '@ord/core';
+import type { StylePackManifest } from '@ord/core';
 
 /** A font of the pack as the page knows it. */
 export interface LoadedFont {
@@ -25,8 +25,20 @@ export interface LoadedImage {
   readonly slice: readonly [number, number, number, number] | null;
 }
 
+/**
+ * A pack to draw: its manifest, and the SHA-256 of the archive its images and fonts are read
+ * from. The application's own packs come with none (`null`): they ship no files.
+ */
+export interface PackSource {
+  readonly manifest: StylePackManifest;
+  readonly sha256: string | null;
+}
+
+/** What `loaded` keeps a pack's resources under. */
+const keyOf = (pack: Readonly<PackSource>): string => pack.sha256 ?? `builtin:${pack.manifest.id}`;
+
 export class PackResources {
-  readonly sha256: string;
+  readonly key: string;
   /** Settles when every image and font has loaded or failed. */
   readonly ready: Promise<void>;
   loaded = false;
@@ -44,8 +56,8 @@ export class PackResources {
   readonly #faces: FontFace[] = [];
   readonly #bitmaps: ImageBitmap[] = [];
 
-  constructor(pack: Readonly<InstalledStylePack>, warn: (message: string) => void) {
-    this.sha256 = pack.sha256;
+  constructor(pack: Readonly<PackSource>, warn: (message: string) => void) {
+    this.key = keyOf(pack);
     const report = (message: string): void => {
       this.problems.push(message);
       warn(message);
@@ -55,8 +67,9 @@ export class PackResources {
     });
   }
 
-  async #load(pack: Readonly<InstalledStylePack>, warn: (message: string) => void): Promise<void> {
+  async #load(pack: Readonly<PackSource>, warn: (message: string) => void): Promise<void> {
     const { manifest, sha256 } = pack;
+    if (sha256 === null) return;
     const url = (file: string): string => `ord://style/${sha256}/${file}`;
     const work: Promise<void>[] = [];
     for (const [id, asset] of Object.entries(manifest.assets ?? {})) {
@@ -140,7 +153,7 @@ export class PackResources {
     for (const face of this.#faces) document.fonts.delete(face);
     this.images.clear();
     this.fonts.clear();
-    if (loaded.get(this.sha256) === this) loaded.delete(this.sha256);
+    if (loaded.get(this.key) === this) loaded.delete(this.key);
   }
 }
 
@@ -154,12 +167,12 @@ function warnOnce(message: string): void {
 }
 
 /** The resources of `pack`, loading them the first time they are asked for. */
-export function packResources(pack: Readonly<InstalledStylePack>): PackResources {
-  let resources = loaded.get(pack.sha256);
+export function packResources(pack: Readonly<PackSource>): PackResources {
+  let resources = loaded.get(keyOf(pack));
   resources?.retire(false);
   if (resources === undefined) {
     resources = new PackResources(pack, warnOnce);
-    loaded.set(pack.sha256, resources);
+    loaded.set(keyOf(pack), resources);
   }
   return resources;
 }
@@ -169,7 +182,7 @@ export function packResources(pack: Readonly<InstalledStylePack>): PackResources
  * them). Resolves to what could not be loaded, for the user, and the files the store lacks.
  */
 export async function preparePacks(
-  packs: readonly Readonly<InstalledStylePack>[],
+  packs: readonly Readonly<PackSource>[],
 ): Promise<{ problems: string[]; missing: string[] }> {
   const loaded = packs.map((pack) => ({ pack, resources: packResources(pack) }));
   await Promise.all(loaded.map(({ resources }) => resources.ready));

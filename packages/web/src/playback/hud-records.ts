@@ -10,7 +10,7 @@ import {
   HIT_ERROR_ARROW_MS,
   HIT_ERROR_FADE_MS,
   MAX_HIT_ERROR_MARKS,
-} from '../render/hud/hit-error-scale.ts';
+} from '../render/hud/hit-error-timing.ts';
 import { buildComboTrack, comboViewAt, createComboView } from '../render/anim/combo-view.ts';
 import type { ComboTrack } from '../render/anim/combo-view.ts';
 import { buildScoreRoll, scoreRollAt } from '../render/anim/rolling-counter.ts';
