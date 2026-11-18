@@ -105,7 +105,11 @@ function gradeColourOf(grade: ReplayRank): Value {
   return colourOfHex(`#${gradeColour(grade).toString(16).padStart(6, '0')}`);
 }
 
-/** The play's mods that say something about it: Classic is on every stable replay. */
+/**
+ * The play's mods that say something about it: Classic is on every stable replay, so it goes
+ * from a stable play's list. A leaderboard row has no client of its own (the website's scores
+ * may be either), so its mods lose Classic whichever play it is.
+ */
 function shownMods(acronyms: readonly string[], stable: boolean): string[] {
   return acronyms.filter((acronym) => !(stable && acronym === 'CL'));
 }
