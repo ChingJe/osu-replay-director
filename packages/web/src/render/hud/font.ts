@@ -13,17 +13,6 @@ import interUrl from '../../fonts/InterVariable.woff2?url';
 export const HUD_FONT_FAMILY = 'Inter';
 
 /**
- * Inter's measures in ems: the ascent and descent of a line (its baseline)
- * and the advance of every digit, the same at every weight. Text can be
- * laid out with them without measuring it.
- */
-export const HUD_FONT_METRICS = {
-  ascent: 0.96875,
-  descent: 0.2421875,
-  digitAdvance: 0.64453125,
-} as const;
-
-/**
  * The CSS families of the fonts a component theme can name, all shipped with the application
  * (Outfit and Saira Semi Condensed are declared in `fonts.css`).
  */

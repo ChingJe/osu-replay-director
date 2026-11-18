@@ -29,7 +29,6 @@ import type {
 import { Hud } from '../src/render/hud/hud.ts';
 import { AssetMedia } from '../src/render/media/asset-media.ts';
 import { boxOnStyleChange, resolveHudStyle } from '../src/render/hud/hud-styles.ts';
-import { formatPpDecimals } from '../src/render/hud/info-format.ts';
 import { MIN_BAR_WIDTH, trailBarsAt, trailPixelsPerMs } from '../src/render/hud/key-trail.ts';
 import { mixColour, optionColour, panelLook, placeholderTone } from '../src/render/hud/panel.ts';
 import { cardOffsets } from '../src/render/hud/widget-board-cards.ts';
@@ -107,13 +106,7 @@ describe('the key trail', () => {
 });
 
 describe('the overlay numbers', () => {
-  it('write pp with decimals cut, ranks and board values', () => {
-    expect(formatPpDecimals(1234.56, 0)).toBe('1,235');
-    expect(formatPpDecimals(1234.56, 1)).toBe('1,234.5');
-    expect(formatPpDecimals(99.999, 2)).toBe('99.99');
-    expect(formatPpDecimals(null, 2)).toBe('—');
-    expect(formatPpDecimals(-3.4, 0)).toBe('0');
-    expect(formatPpDecimals(-3.4, 1)).toBe('0.0');
+  it('write ranks and board values', () => {
     expect(formatRank(1284)).toBe('#1,284');
     expect(formatRank(null)).toBe('—');
     expect(formatRank(undefined)).toBe('—');
@@ -281,9 +274,9 @@ describe('the overlay styles', () => {
       return texts(part.display);
     };
     expect(shown('builtin:score.small')).toContain('6,412,830');
-    expect(shown('builtin:accuracy.small')).toEqual(['98.42%', 'Acc']);
+    expect(shown('builtin:accuracy.small')).toEqual(['Acc', '98.42%']);
     expect(shown('builtin:combo.small')).toEqual(['412x', 'Combo']);
-    expect(shown('builtin:pp.plain')).toEqual(['PP', '612']);
+    expect(shown('builtin:pp.plain')).toEqual(['612', 'PP']);
     expect(shown('builtin:hitError.ur')).toEqual(['Miss', '1', 'UR', '84.20', '100', '2']);
     // Without the difficulty's max combo the combo box writes an `x`.
     expect(shown('builtin:combo.box')).toEqual(['Combo', '412', 'x']);

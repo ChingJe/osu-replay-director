@@ -21,9 +21,7 @@ import { applyHudRecords, createHudRecords } from '../src/playback/hud-records.t
 import { Hud, defaultVideoLook } from '../src/render/hud/hud.ts';
 import { placeInBox } from '../src/render/hud/placement.ts';
 import { HUD_STYLE_IDS } from '../src/render/hud/hud-styles.ts';
-import { formatWidgetAccuracy, formatWidgetScore } from '../src/render/hud/widget-counters.ts';
 import { HIT_ERROR_FADE_MS } from '../src/render/hud/hit-error-timing.ts';
-import { JudgementCounts } from '../src/render/hud/widget-judgements.ts';
 import { KeyOverlay } from '../src/render/hud/widget-keys.ts';
 import { JUDGEMENT_COLOURS, widgetColours } from '../src/render/hud/widget.ts';
 import { computeLayout } from '../src/render/layout.ts';
@@ -217,32 +215,6 @@ describe('the key overlay', () => {
     const keys = new KeyOverlay(COLOURS, { counts: false });
     keys.update(STATE);
     expect(texts(keys.display)).toEqual(['K1', 'K2']);
-  });
-});
-
-describe('the judgement counts', () => {
-  it('lists the 300s, 100s, 50s and misses', () => {
-    const counts = new JudgementCounts(COLOURS);
-    counts.update(STATE);
-    expect(texts(counts.display)).toEqual(['300', '40', '100', '3', '50', '1', 'Miss', '2']);
-  });
-});
-
-describe("the widgets' score, accuracy and combo", () => {
-  it('shows the score with eight digits', () => {
-    expect(formatWidgetScore(0)).toBe('00000000');
-    expect(formatWidgetScore(123456)).toBe('00123456');
-    expect(formatWidgetScore(1_000_000)).toBe('01000000');
-    expect(formatWidgetScore(123_456_789)).toBe('123456789');
-  });
-
-  it('writes the accuracy with two decimals as the play’s client does', () => {
-    expect(formatWidgetAccuracy(1, 'lazer')).toBe('100.00%');
-    expect(formatWidgetAccuracy(0.99999, 'lazer')).toBe('99.99%');
-    expect(formatWidgetAccuracy(0.98765, 'lazer')).toBe('98.76%');
-    expect(formatWidgetAccuracy(0.98765, 'stable')).toBe('98.77%');
-    expect(formatWidgetAccuracy(0.29, 'lazer')).toBe('29.00%');
-    expect(formatWidgetAccuracy(0, 'stable')).toBe('0.00%');
   });
 });
 

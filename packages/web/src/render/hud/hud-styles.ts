@@ -53,16 +53,12 @@ import { SkinKeyOverlay } from './skin-keys.ts';
 import { SkipButton } from './skip.ts';
 import type { WidgetColours } from './widget.ts';
 import { optionColour, panelLook } from './panel.ts';
-import { ComboBox, PpBox, PpFc, PpPlain } from './widget-boxes.ts';
 import { CardBoard } from './widget-board-cards.ts';
 import { AvatarBoard, CompactBoard } from './widget-board-rows.ts';
 import { KeyTrail } from './widget-key-trail.ts';
 import { MapInfoBar } from './widget-map-info.ts';
 import { StrainArea } from './widget-strain-area.ts';
-import { AccuracySmall, ScoreSmall } from './widget-small.ts';
-import { WidgetAccuracy, WidgetScore } from './widget-counters.ts';
-import { BpmWidget, PpWidget, ProgressWidget, StarsWidget } from './widget-info.ts';
-import { JudgementCounts } from './widget-judgements.ts';
+import { ProgressWidget } from './widget-info.ts';
 import { KeyOverlay } from './widget-keys.ts';
 import { LeaderboardWidget } from './widget-leaderboard.ts';
 import { PlayerInfoWidget } from './widget-player.ts';
@@ -143,12 +139,6 @@ anchored('builtin:keys.skin', ({ skin }) => new SkinKeyOverlay(skin));
 anchored('builtin:skip.skin', ({ skin }) => new SkipButton(skin));
 anchored('builtin:countdown.classic', () => new Countdown());
 inBox('builtin:keys.classic', (c, o) => new KeyOverlay(c.colours, { counts: o.counts === true }));
-inBox('builtin:judgements.classic', (c) => new JudgementCounts(c.colours));
-inBox('builtin:score.classic', (c, _o, size) => new WidgetScore(size, c.colours));
-inBox('builtin:accuracy.classic', (c, _o, size) => new WidgetAccuracy(size, c.colours));
-inBox('builtin:pp.classic', (c, o, size) => new PpWidget(size, c.colours, o.showFc === true));
-inBox('builtin:stars.classic', (c, _o, size) => new StarsWidget(size, c.colours));
-inBox('builtin:bpm.classic', (c, _o, size) => new BpmWidget(size, c.colours));
 inBox('builtin:strainGraph.classic', (c, _o, size) => new StrainGraphWidget(size, c.colours));
 inBox(
   'builtin:leaderboard.classic',
@@ -181,21 +171,6 @@ const colourOption = (context: HudStyleContext, value: OptionValue | undefined):
 // (what stored layouts are scaled from, so it must not change) at the place the built-in
 // presets put it.
 inBox(
-  'builtin:score.small',
-  (c, o, size) => new ScoreSmall(c.theme, size, numberOption(o.size)),
-  box(1676, 22, 220, 34),
-);
-inBox(
-  'builtin:accuracy.small',
-  (c, o, size) => new AccuracySmall(c.theme, size, numberOption(o.size)),
-  box(1716, 62, 180, 30),
-);
-inBox(
-  'builtin:combo.box',
-  (c, o, size) => new ComboBox(c.theme, size, o.max === true),
-  box(580, 996, 220, 64),
-);
-inBox(
   'builtin:keys.trail',
   (c, o, size) =>
     new KeyTrail(c.theme, size, {
@@ -205,26 +180,6 @@ inBox(
       counts: o.counts === true,
     }),
   box(1540, 400, 360, 96),
-);
-inBox(
-  'builtin:pp.plain',
-  (c, o, size) =>
-    new PpPlain(c.theme, size, {
-      size: numberOption(o.size),
-      decimals: numberOption(o.decimals),
-      plate: o.plate === true,
-    }),
-  box(1736, 136, 170, 52),
-);
-inBox(
-  'builtin:pp.fc',
-  (c, o, size) => new PpFc(c.theme, size, numberOption(o.size), String(o.fcLabel)),
-  box(1680, 130, 220, 72),
-);
-inBox(
-  'builtin:pp.box',
-  (c, o, size) => new PpBox(c.theme, size, String(o.label), o.fc === true),
-  box(1120, 996, 220, 64),
 );
 inBox(
   'builtin:strainGraph.area',

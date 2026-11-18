@@ -1,21 +1,10 @@
 /**
- * The information widgets: pp, stars, BPM, strain graph, the beatmap's live leaderboard, player
- * info, health and progress. Like the other widgets they are `Widget`s placed by a rectangle of
- * the 1920x1080 frame and drawn in the widgets' look (white text, soft shadow, the theme's
- * accent). They draw only from the frame's state: `HudState.widgets` (`widgetFrameAt`) and the
- * fixed `HudState.widgetSources` it was worked out from, so the preview and the video show the
- * same; nothing shows while they are null.
+ * The base of the information widgets (the strain graph, the beatmap's live leaderboard, player
+ * info, map info) and the progress widget. Like the other widgets they are `Widget`s placed by a
+ * rectangle of the 1920x1080 frame. They draw only from the frame's state: `HudState.widgets`
+ * (`widgetFrameAt`) and the fixed `HudState.widgetSources` it was worked out from, so the
+ * preview and the video show the same; nothing shows while they are null.
  *
- * - `pp`: the current pp (`123pp`), with the FC pp below when it differs (`FC 140`); `—` when
- *   unknown.
- * - `stars`: the star rating so far, two decimals, in its star colour (`starColor`).
- * - `bpm`: the BPM as heard, rounded.
- * - `strainGraph`: the strain peaks as a filled curve (the skills summed, smoothed over 3
- *   sections), the played part tinted with the accent up to `strainPosition`.
- * - `leaderboard`: up to `rows` rows (5 by default) around the live row: rank, name, pp (or
- *   score), the live row highlighted; a row moving up slides over 300 ms.
- * - `playerInfo`: a badge with the profile picture (or the initial), name, country, global rank,
- *   the play's mods.
  * - `progress`: elapsed / total time and a bar (the skin's pie is separate).
  */
 
@@ -23,9 +12,7 @@ import { Graphics } from 'pixi.js';
 import type { Text } from 'pixi.js';
 import type { WidgetFrame } from '@ord/core';
 import type { HudState } from '../types.ts';
-import { starColor } from '../star-colors.ts';
-import { HUD_FONT_METRICS } from './font.ts';
-import { colourNumber, formatClock, formatPp, formatStars } from './info-format.ts';
+import { formatClock } from './info-format.ts';
 import { MUTED_TEXT_COLOUR, Widget, setText, widgetText } from './widget.ts';
 import type { WidgetColours, WidgetSize } from './widget.ts';
 
@@ -48,59 +35,6 @@ export abstract class InfoWidget extends Widget {
   protected abstract show(values: WidgetFrame, state: Readonly<HudState>, time: number): boolean;
 }
 
-/** The small uppercase unit after a value (`PP`, `BPM`), in the accent colour. */
-function unit(text: string, anchorX: 0 | 1, colour: number): Text {
-  const label = widgetText({
-    size: 16,
-    weight: '600',
-    fill: colour,
-    letterSpacing: 16 * 0.08,
-    anchorX,
-    anchorY: 0.5,
-  });
-  label.text = text;
-  return label;
-}
-
-/** Room for the `PP` unit and the gap before it, right of the number. */
-const PP_UNIT_WIDTH = 30;
-
-/** The play's pp so far, right-aligned, with the FC pp below when it differs. */
-export class PpWidget extends InfoWidget {
-  private readonly value: Text;
-  private readonly fc: Text | null;
-
-  constructor(size: WidgetSize, colours: WidgetColours, showFc: boolean) {
-    super(colours);
-    this.value = this.addText(widgetText({ size: 26, weight: '600', anchorX: 1, anchorY: 0.5 }));
-    this.value.position.set(size.width - PP_UNIT_WIDTH, 20);
-    this.addText(unit('PP', 1, colours.accent)).position.set(size.width, 21);
-    this.fc = showFc
-      ? this.addText(
-          widgetText({
-            size: 15,
-            weight: '600',
-            fill: MUTED_TEXT_COLOUR,
-            anchorX: 1,
-            anchorY: 0.5,
-          }),
-        )
-      : null;
-    this.fc?.position.set(size.width, 50);
-  }
-
-  protected show({ pp }: WidgetFrame): boolean {
-    const current = formatPp(pp.current);
-    setText(this.value, current);
-    if (this.fc !== null) {
-      const fc = pp.fc === null || pp.current === null ? null : formatPp(pp.fc);
-      this.fc.visible = fc !== null && fc !== current;
-      if (fc !== null) setText(this.fc, `FC ${fc}`);
-    }
-    return true;
-  }
-}
-
 /** The points of a five-pointed star of `radius` around (0, 0), the first at the top. */
 export function starPoints(radius: number): number[] {
   const points: number[] = [];
@@ -110,56 +44,6 @@ export function starPoints(radius: number): number[] {
     points.push(r * Math.cos(angle), r * Math.sin(angle));
   }
   return points;
-}
-
-/** The star rating so far: a star and the rating, both in the rating's colour. */
-export class StarsWidget extends InfoWidget {
-  private readonly star = new Graphics();
-  private readonly value: Text;
-
-  constructor(size: WidgetSize, colours: WidgetColours) {
-    super(colours);
-    // The star is white; a tint gives it the rating's colour.
-    this.star.poly(starPoints(11)).fill(0xffffff);
-    this.star.position.set(12, size.height / 2);
-    this.root.addChild(this.star);
-    this.value = this.addText(widgetText({ size: 26, weight: '600', anchorX: 0, anchorY: 0.5 }));
-    this.value.position.set(30, size.height / 2);
-  }
-
-  protected show({ stars }: WidgetFrame): boolean {
-    if (stars === null) return false;
-    const text = formatStars(stars);
-    setText(this.value, text);
-    const colour = colourNumber(starColor(Number(text)));
-    this.value.tint = colour;
-    this.star.tint = colour;
-    return true;
-  }
-}
-
-/** The tempo as heard, rounded, with its unit. */
-export class BpmWidget extends InfoWidget {
-  private readonly value: Text;
-  private readonly unit: Text;
-
-  constructor(size: WidgetSize, colours: WidgetColours) {
-    super(colours);
-    const y = size.height / 2;
-    this.value = this.addText(widgetText({ size: 26, weight: '600', anchorX: 0, anchorY: 0.5 }));
-    this.value.position.set(0, y);
-    this.unit = this.addText(unit('BPM', 0, colours.accent));
-    this.unit.y = y + 1;
-  }
-
-  protected show({ bpm }: WidgetFrame): boolean {
-    if (bpm === null) return false;
-    const text = String(Math.round(bpm));
-    setText(this.value, text);
-    // After the number: its digits are all as wide.
-    this.unit.x = text.length * HUD_FONT_METRICS.digitAdvance * 26 + 6;
-    return true;
-  }
 }
 
 /** A rounded bar: its track, and the fill drawn over it up to a fraction. */
