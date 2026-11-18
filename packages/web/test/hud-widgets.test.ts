@@ -1,12 +1,16 @@
 /**
  * The application's own HUD widgets: which show by default, where they
- * are, and what each shows for a state, plus the formats of their numbers and the values the
+ * are, and what each shows for a state (texts, lit keys, the marks of the
+ * hit error bar), plus the formats of their numbers and the values the
  * playback hands them from the play's records.
  */
+import { Text } from 'pixi.js';
+import type { Container } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import {
   BUILTIN_ELEMENTS,
   BUILTIN_STYLES,
+  CLASSIC_THEME,
   ELEMENT_TYPE_INFO,
   NO_KEYS,
   defaultSkinIni,
@@ -18,7 +22,8 @@ import { Hud, defaultVideoLook } from '../src/render/hud/hud.ts';
 import { placeInBox } from '../src/render/hud/placement.ts';
 import { HUD_STYLE_IDS } from '../src/render/hud/hud-styles.ts';
 import { HIT_ERROR_FADE_MS } from '../src/render/hud/hit-error-timing.ts';
-import { JUDGEMENT_COLOURS } from '../src/render/hud/widget.ts';
+import { KeyOverlay } from '../src/render/hud/widget-keys.ts';
+import { JUDGEMENT_COLOURS, widgetColours } from '../src/render/hud/widget.ts';
 import { computeLayout } from '../src/render/layout.ts';
 import type { SkinTextures } from '../src/render/skin-textures.ts';
 import type { HudState } from '../src/render/types.ts';
@@ -26,6 +31,7 @@ import tokensCss from '../src/ui/tokens.css?raw';
 
 const WINDOWS = { hit300: 31.5, hit100: 75.5, hit50: 119.5, missAfter: 121 };
 const FULL_HD = { frame: computeLayout(1920, 1080), resolution: 1 };
+const COLOURS = widgetColours(CLASSIC_THEME);
 
 /** The application's widgets of the default layout, with their boxes and visibility. */
 const WIDGETS = BUILTIN_ELEMENTS.filter((element) => element.rect !== null);
@@ -49,6 +55,27 @@ const STATE: HudState = {
   hitError: { unstableRate: 81.649, marks: [], average: 0 },
   judgements: { count300: 40, count100: 3, count50: 1, countMiss: 2 },
 };
+
+/** Every text a widget shows, top to bottom in its tree. */
+function texts(container: Container): string[] {
+  const found: string[] = [];
+  const walk = (node: Container) => {
+    if (node instanceof Text) found.push(node.text);
+    for (const child of node.children) walk(child);
+  };
+  walk(container);
+  return found;
+}
+
+function textNodes(container: Container): Text[] {
+  const found: Text[] = [];
+  const walk = (node: Container) => {
+    if (node instanceof Text) found.push(node);
+    for (const child of node.children) walk(child);
+  };
+  walk(container);
+  return found;
+}
 
 describe('the HUD widgets by default', () => {
   const textures = {
@@ -100,6 +127,8 @@ describe('the HUD widgets by default', () => {
     expect(keys.x).toBeCloseTo((1832 * 1280) / 1920, 9);
     expect(keys.y).toBeCloseTo(380 * (720 / 1080), 9);
     expect(keys.scale.x).toBeCloseTo(720 / 1080, 9);
+    // Text is drawn for the size it is shown at.
+    expect(textNodes(keys)[0]!.resolution).toBeCloseTo((2 * 720) / 1080, 9);
   });
 
   it("places an element drawn by a style pack in its rectangle, as a widget's: where and how big", () => {
@@ -154,6 +183,38 @@ describe('the HUD widgets by default', () => {
         expect(x + rect.width * scale).toBeLessThanOrEqual(width);
       }
     }
+  });
+});
+
+describe('the key overlay', () => {
+  it('fills a held key and shows the labels and counts', () => {
+    const keys = new KeyOverlay(COLOURS, { counts: true });
+    keys.update(STATE);
+    expect(texts(keys.display)).toEqual(['K1', '3', 'K2', '2']);
+    const [root] = keys.display.children;
+    const lit = (index: number) => (root!.children[index * 3] as Container).children[1]!.visible;
+    expect([lit(0), lit(1)]).toEqual([true, false]);
+    const [k1, , k2] = textNodes(keys.display);
+    expect(k1!.tint).toBe(0x0b1220);
+    expect(k2!.tint).toBe(0xffffff);
+    keys.update({
+      ...STATE,
+      keys: {
+        ...NO_KEYS,
+        labels: ['M1', 'M2'],
+        down: [false, true],
+        counts: [3, 3],
+        pressed: [true, true],
+      },
+    });
+    expect(texts(keys.display)).toEqual(['M1', '3', 'M2', '3']);
+    expect([lit(0), lit(1)]).toEqual([false, true]);
+  });
+
+  it('leaves out the counts when asked to', () => {
+    const keys = new KeyOverlay(COLOURS, { counts: false });
+    keys.update(STATE);
+    expect(texts(keys.display)).toEqual(['K1', 'K2']);
   });
 });
 
