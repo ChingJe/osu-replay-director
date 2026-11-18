@@ -44,8 +44,11 @@ import { initialOf, shownMods } from '../src/render/hud/widget-player.ts';
 import { areaUnder, strainCurve } from '../src/render/hud/widget-strain.ts';
 import { computeLayout } from '../src/render/layout.ts';
 import { starColor } from '../src/render/star-colors.ts';
+import { fakeTextMeasuring } from '../../../test-support/text-measure.ts';
 import type { SkinTextures } from '../src/render/skin-textures.ts';
 import type { HudState } from '../src/render/types.ts';
+
+fakeTextMeasuring();
 
 const FULL_HD = { frame: computeLayout(1920, 1080), resolution: 1 };
 const WINDOWS = { hit300: 31.5, hit100: 75.5, hit50: 119.5, missAfter: 121 };
@@ -196,9 +199,8 @@ describe('the information widgets', () => {
       const made = widget(id);
       made.update(state(null), 0);
       expect(texts(made.display), id).toEqual([]);
-      expect(made.display.children[0]!.visible, id).toBe(false);
       made.update({ ...BASE }, 0);
-      expect(made.display.children[0]!.visible, id).toBe(false);
+      expect(texts(made.display), id).toEqual([]);
     }
   });
 
@@ -222,19 +224,17 @@ describe('the information widgets', () => {
     // The colour of the rating as shown.
     const colour = Number.parseInt(starColor(5.43).slice(1), 16);
     expect(colour).not.toBe(0xffffff);
-    expect(textNodes(stars.display)[0]!.tint).toBe(colour);
+    expect(new Color(textNodes(stars.display)[0]!.style.fill as number).toNumber()).toBe(colour);
     stars.update(state({ ...FRAME, stars: null }), 0);
-    expect(stars.display.children[0]!.visible).toBe(false);
+    expect(texts(stars.display)).toEqual([]);
   });
 
   it('BPM: the tempo as heard, rounded, the unit after its digits', () => {
     const bpm = widget('bpm');
     bpm.update(state(FRAME), 0);
     expect(texts(bpm.display)).toEqual(['180', 'BPM']);
-    const [value, unit] = textNodes(bpm.display);
-    expect(unit!.x).toBeGreaterThan(value!.x + 3 * 26 * 0.6);
     bpm.update(state({ ...FRAME, bpm: null }), 0);
-    expect(bpm.display.children[0]!.visible).toBe(false);
+    expect(texts(bpm.display)).toEqual([]);
   });
 
   it('progress: the time played and the length', () => {

@@ -17,6 +17,7 @@ import type { PlacedElement, VideoLayout } from '@ord/core';
 import { Hud } from '../src/render/hud/hud.ts';
 import { placeAnchored, placeInBox } from '../src/render/hud/placement.ts';
 import { computeLayout } from '../src/render/layout.ts';
+import { fakeTextMeasuring } from '../../../test-support/text-measure.ts';
 import type { SkinTextures } from '../src/render/skin-textures.ts';
 import type { ElementShown, HudState } from '../src/render/types.ts';
 import type { Placement } from '@ord/core/edit';
@@ -79,6 +80,8 @@ function texts(node: Container): Text[] {
   if (node instanceof Text) return [node];
   return node.children.flatMap((child) => texts(child as Container));
 }
+
+fakeTextMeasuring();
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -183,7 +186,7 @@ describe('placing an element that places itself', () => {
 });
 
 describe('the HUD from a layout', () => {
-  it('moves, scales, turns and fades a widget as its element says', () => {
+  it('moves, scales, turns and fades a widget as its element says', async () => {
     const hud = hudOf(
       layoutWith({
         judgements: {
@@ -199,6 +202,9 @@ describe('the HUD from a layout', () => {
     expect(holder.rotation).toBeCloseTo(Math.PI / 2, 9);
     expect(holder.alpha).toBe(0.5);
     // Its texts are drawn for the size they are shown at.
+    // A pack draws once its resources (none, for this one) have settled.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    hud.update(STATE, 0);
     expect(texts(holder)[0]!.resolution).toBeCloseTo(1.5, 9);
     // The other elements are as they were.
     const keys = holderOf(hud, 'keys');
@@ -284,9 +290,9 @@ describe('the HUD from a layout', () => {
       },
     ]);
     expect(warn).toHaveBeenCalledTimes(1);
-    // The pp in the classic style with its default options (the FC pp line).
+    // The pp in the classic style, which shows nothing until the play's values are known.
     hud.update({ ...STATE, widgets: null }, 0);
-    expect(texts(holderOf(hud, 'pp')).map((text) => text.text)).toEqual(['', 'PP', '']);
+    expect(texts(holderOf(hud, 'pp'))).toEqual([]);
   });
 
   it('takes new places without making the parts again, and only when nothing else changed', () => {
