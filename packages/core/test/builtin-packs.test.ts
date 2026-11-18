@@ -5,7 +5,12 @@
  */
 import { describe, expect, it } from 'vitest';
 import { BUILTIN_PACKS } from '../src/style-pack/builtin/index.ts';
-import type { GroupFrame, RectFrame, TextFrame } from '../src/style-pack/run/frame-types.ts';
+import type {
+  FrameNode,
+  GroupFrame,
+  RectFrame,
+  TextFrame,
+} from '../src/style-pack/run/frame-types.ts';
 import { colourOfHex } from '../src/style-pack/run/values.ts';
 import type { Value } from '../src/style-pack/run/values.ts';
 import { BUILTIN_STYLES } from '../src/styles/builtin-styles.ts';
@@ -57,6 +62,18 @@ describe('the built-in style packs', () => {
       'builtin:hitError.game',
       'builtin:hitError.classic',
       'builtin:hitError.ur',
+      'builtin:accuracy.classic',
+      'builtin:accuracy.small',
+      'builtin:bpm.classic',
+      'builtin:combo.box',
+      'builtin:judgements.classic',
+      'builtin:pp.box',
+      'builtin:pp.classic',
+      'builtin:pp.fc',
+      'builtin:pp.plain',
+      'builtin:score.classic',
+      'builtin:score.small',
+      'builtin:stars.classic',
     ]);
     for (const { manifest } of BUILTIN_PACKS) {
       const result = validateStylePack(manifest, ['style.json'], { allowBuiltin: true });
@@ -68,7 +85,68 @@ describe('the built-in style packs', () => {
 
   it('are the styles of the registry, with the options and needs the styles have always had', () => {
     const ur = { key: 'ur', kind: 'boolean', label: 'Unstable rate', default: true };
+    const size = (fallback: number, max = 64) => ({
+      key: 'size',
+      kind: 'number',
+      label: 'Text size',
+      default: fallback,
+      min: 12,
+      max,
+      step: 1,
+      unit: 'px',
+    });
     const expected = {
+      'builtin:score.classic': { name: 'Classic', needs: [], options: [] },
+      'builtin:score.small': { name: 'Small text', needs: [], options: [size(30)] },
+      'builtin:accuracy.classic': { name: 'Classic', needs: [], options: [] },
+      'builtin:accuracy.small': { name: 'Small text', needs: [], options: [size(24)] },
+      // The beatmap's max combo needs no calculation, so the box needs only the hits.
+      'builtin:combo.box': {
+        name: 'Info box',
+        needs: ['hits'],
+        options: [{ key: 'max', kind: 'boolean', label: 'Show max combo', default: true }],
+      },
+      'builtin:judgements.classic': { name: 'Classic', needs: ['hits'], options: [] },
+      'builtin:pp.classic': {
+        name: 'Classic',
+        needs: ['performance'],
+        options: [{ key: 'showFc', kind: 'boolean', label: 'Show FC pp', default: true }],
+      },
+      'builtin:pp.plain': {
+        name: 'Number',
+        needs: ['performance'],
+        options: [
+          size(34, 96),
+          {
+            key: 'decimals',
+            kind: 'number',
+            label: 'Decimals',
+            default: 0,
+            min: 0,
+            max: 2,
+            step: 1,
+          },
+          { key: 'plate', kind: 'boolean', label: 'Plate', default: true },
+        ],
+      },
+      'builtin:pp.fc': {
+        name: 'Number + FC',
+        needs: ['performance'],
+        options: [
+          size(34, 96),
+          { key: 'fcLabel', kind: 'text', label: 'FC label', default: 'if FC', maxLength: 24 },
+        ],
+      },
+      'builtin:pp.box': {
+        name: 'Info box',
+        needs: ['performance'],
+        options: [
+          { key: 'label', kind: 'text', label: 'Label', default: 'PP', maxLength: 24 },
+          { key: 'fc', kind: 'boolean', label: 'Show FC pp', default: true },
+        ],
+      },
+      'builtin:stars.classic': { name: 'Classic', needs: ['performance'], options: [] },
+      'builtin:bpm.classic': { name: 'Classic', needs: [], options: [] },
       'builtin:health.classic': { name: 'Classic', needs: [], options: [] },
       'builtin:combo.classic': { name: 'Classic', needs: ['hits'], options: [] },
       'builtin:combo.small': {
@@ -390,5 +468,234 @@ describe('the UR box', () => {
     // 120 px either side of the middle (140), the mark 2 px wide.
     expect(marks.map((mark) => mark.x + 1)).toEqual([260, 80, 140]);
     expect(marks.map((mark) => mark.opacity)).toEqual([expect.closeTo(0.1, 9), 0.5, 1]);
+  });
+});
+
+/** The text frame `id` anywhere in the frame. */
+function textById(nodes: readonly FrameNode[], id: string): TextFrame | undefined {
+  for (const node of nodes) {
+    if (node.type === 'text' && node.id === id) return node;
+    if (node.type === 'group') {
+      const found = textById(node.children, id);
+      if (found !== undefined) return found;
+    }
+  }
+  return undefined;
+}
+
+/** The group frame `id` anywhere in the frame. */
+function groupById(nodes: readonly FrameNode[], id: string): GroupFrame | undefined {
+  for (const node of nodes) {
+    if (node.type !== 'group') continue;
+    if (node.id === id) return node;
+    const found = groupById(node.children, id);
+    if (found !== undefined) return found;
+  }
+  return undefined;
+}
+
+/** The pack's frame with the values of a play whose pp, score and rating are known. */
+function widgetFrame(
+  id: string,
+  values: Record<string, Value> = {},
+  params: Record<string, Value> = {},
+  theme: Record<string, Value> = CLASSIC,
+): FrameNode[] {
+  return frameOf(pack(id).manifest, {
+    values: { 'progress.total': 1000, ...values },
+    params,
+    theme,
+  });
+}
+
+describe('the score and accuracy', () => {
+  it('writes the score with eight digits, and small with thousands separators', () => {
+    const digits = (score: number) =>
+      textById(widgetFrame('builtin:score.classic', { score }), 'value')!.text;
+    expect([0, 123456, 1_000_000, 123_456_789].map(digits)).toEqual([
+      '00000000',
+      '00123456',
+      '01000000',
+      '123456789',
+    ]);
+    const small = (score: number) =>
+      textById(widgetFrame('builtin:score.small', { score }, { size: 30 }), 'value')!.text;
+    expect(small(6_412_830)).toBe('6,412,830');
+    expect(small(-5)).toBe('0');
+  });
+
+  it("writes the accuracy as the play's client does", () => {
+    const text = (id: string, accuracyText: string) =>
+      textById(widgetFrame(id, { 'accuracy.text': accuracyText }, { size: 24 }), 'value')!.text;
+    expect(text('builtin:accuracy.classic', '98.76')).toBe('98.76%');
+    expect(text('builtin:accuracy.small', '100.00')).toBe('100.00%');
+  });
+
+  it('puts the label of the small accuracy before the number, the two 8 px apart', () => {
+    const line = widgetFrame(
+      'builtin:accuracy.small',
+      { 'accuracy.text': '98.42' },
+      { size: 24 },
+    )[0] as GroupFrame;
+    const [label, gap, value] = line.children as [TextFrame, GroupFrame, TextFrame];
+    // A row that ends at the right edge less the shadow's 1 px.
+    expect(line.width).toBe(179);
+    expect(gap.width).toBe(9);
+    expect(label.x + label.textWidth + gap.width).toBe(value.x);
+    expect(value.x + value.textWidth).toBe(179);
+    expect(value.text).toBe('98.42%');
+  });
+});
+
+describe('the pp styles', () => {
+  const pp = (
+    id: string,
+    values: Record<string, Value>,
+    params: Record<string, Value> = {},
+    theme: Record<string, Value> = CLASSIC,
+  ) => widgetFrame(id, values, params, theme);
+
+  it('write the pp rounded, and — until the calculation has answered', () => {
+    const value = (current: number | null) =>
+      textById(pp('builtin:pp.classic', { pp: current }, { showFc: true }), 'value')!.text;
+    expect(value(1499.4)).toBe('1,499');
+    expect(value(123.5)).toBe('124');
+    expect(value(null)).toBe('\u2014');
+  });
+
+  it('show nothing until the play\u2019s values are known', () => {
+    expect(
+      frameOf(pack('builtin:pp.classic').manifest, {
+        values: { pp: 5, 'progress.total': null },
+        params: { showFc: true },
+        theme: CLASSIC,
+      }),
+    ).toEqual([]);
+  });
+
+  it('show the FC pp below only when it differs', () => {
+    const fc = (current: number, full: number | null, showFc = true) =>
+      textById(pp('builtin:pp.classic', { pp: current, 'pp.fc': full }, { showFc }), 'fc');
+    expect(fc(612.4, 655)!.text).toBe('FC 655');
+    expect(fc(655.2, 655.4)).toBeUndefined();
+    expect(fc(612, null)).toBeUndefined();
+    expect(fc(612.4, 655, false)).toBeUndefined();
+  });
+
+  it('write the number with its decimals cut, never rounded up', () => {
+    const text = (value: number | null, decimals: number) => {
+      const line = (
+        pp('builtin:pp.plain', { pp: value }, { size: 34, decimals, plate: true })[2] as GroupFrame
+      ).children[0] as TextFrame;
+      return line.text;
+    };
+    expect(text(1234.56, 0)).toBe('1,235');
+    expect(text(1234.56, 1)).toBe('1,234.5');
+    expect(text(99.999, 2)).toBe('99.99');
+    expect(text(null, 2)).toBe('\u2014');
+    expect(text(-3.4, 0)).toBe('0');
+    expect(text(-3.4, 1)).toBe('0.0');
+    expect(text(1234.5, 2)).toBe('1,234.50');
+  });
+
+  it('give the plain number the theme\u2019s shadow only without its plate', () => {
+    const value = (plate: boolean, theme: Record<string, Value>) => {
+      const line = pp('builtin:pp.plain', { pp: 1 }, { size: 34, decimals: 0, plate }, theme).find(
+        (node) => node.id === 'line',
+      ) as GroupFrame;
+      return line.children[0] as TextFrame;
+    };
+    expect(value(false, CLASSIC).shadow!.y).toBe(1);
+    expect(value(true, CLASSIC).shadow!.colour.a).toBe(0);
+    expect(value(false, DIRECTOR).shadow!.colour.a).toBe(0);
+  });
+
+  it('put the FC label before its number, the gap only when there is a label', () => {
+    const fcLine = (fcLabel: string) =>
+      groupById(pp('builtin:pp.fc', { pp: 10, 'pp.fc': 20 }, { size: 34, fcLabel }), 'fc-line')!;
+    const [label, gap, number] = fcLine('if FC').children as [TextFrame, GroupFrame, TextFrame];
+    expect([label.text, gap.width, number.text]).toEqual(['if FC', 6, '20']);
+    expect((fcLine('').children[1] as GroupFrame).width).toBe(0);
+  });
+
+  it('write the box with its label, and the FC pp after the number when asked', () => {
+    const numbers = (values: Record<string, Value>, show: boolean) => {
+      const nodes = pp('builtin:pp.box', values, { label: 'Perf', fc: show });
+      return [
+        textById(nodes, 'label')!.text,
+        textById(nodes, 'value')!.text,
+        textById(nodes, 'rest')!.text,
+      ];
+    };
+    expect(numbers({ pp: 612.4, 'pp.fc': 655 }, true)).toEqual(['Perf', '612', ' / 655']);
+    expect(numbers({ pp: 612.4, 'pp.fc': 655 }, false)).toEqual(['Perf', '612', '']);
+    expect(numbers({ pp: null, 'pp.fc': 655 }, true)).toEqual(['Perf', '\u2014', '']);
+  });
+});
+
+describe('the combo box', () => {
+  const box = (values: Record<string, Value>, max = true) =>
+    frameOf(pack('builtin:combo.box').manifest, { values, params: { max }, theme: CLASSIC });
+
+  it('ends its numbers at the right padding, the combo then the smaller max combo', () => {
+    const nodes = box({ combo: 412, 'beatmap.maxCombo': 1402 });
+    const numbers = nodes.find((node) => node.id === 'numbers') as GroupFrame;
+    const [value, rest] = numbers.children as [TextFrame, TextFrame];
+    expect([value.text, rest.text]).toEqual(['412', ' / 1,402x']);
+    // Each is half its size per character wide here: the row ends at 220 - 16 = 204.
+    expect(rest.x + rest.textWidth).toBe(204);
+    expect(value.x + value.textWidth).toBe(rest.x);
+  });
+
+  it('writes only an x without the max combo, or when it is not asked for', () => {
+    const rest = (values: Record<string, Value>, max: boolean) =>
+      textById(box(values, max), 'rest')!.text;
+    expect(rest({ combo: 1, 'beatmap.maxCombo': null }, true)).toBe('x');
+    expect(rest({ combo: 1, 'beatmap.maxCombo': 500 }, false)).toBe('x');
+  });
+});
+
+describe('the star rating and the tempo', () => {
+  it('writes the rating rounded down to two decimals, in the rating\u2019s colour', () => {
+    const rating = (stars: number) =>
+      textById(
+        widgetFrame('builtin:stars.classic', { stars, 'stars.colour': colourOfHex('#4fc0ff')! }),
+        'value',
+      )!;
+    expect(rating(5.999).text).toBe('5.99');
+    expect(rating(4.35).text).toBe('4.35');
+    expect(rating(-1).text).toBe('0.00');
+    expect(rating(4.35).colour).toMatchObject({ r: 0x4f, g: 0xc0, b: 0xff });
+  });
+
+  it('show nothing without a rating or a tempo', () => {
+    expect(widgetFrame('builtin:stars.classic', { stars: null })).toEqual([]);
+    expect(widgetFrame('builtin:bpm.classic', { 'beatmap.bpm': null })).toEqual([]);
+  });
+
+  it('write the tempo rounded, and put the unit after its digits', () => {
+    const unitX = (bpm: number) => {
+      const nodes = widgetFrame('builtin:bpm.classic', { 'beatmap.bpm': bpm });
+      return [textById(nodes, 'value')!.text, textById(nodes, 'unit')!.x];
+    };
+    expect(unitX(175.4)).toEqual(['175', 3 * 0.64453125 * 26 + 6]);
+    expect(unitX(99.5)).toEqual(['100', 3 * 0.64453125 * 26 + 6]);
+    expect(unitX(99.4)).toEqual(['99', 2 * 0.64453125 * 26 + 6]);
+    expect(unitX(1000)[1]).toBe(4 * 0.64453125 * 26 + 6);
+  });
+});
+
+describe('the judgement counts', () => {
+  it('list the 300s, 100s, 50s and misses with their counts', () => {
+    const nodes = widgetFrame('builtin:judgements.classic', {
+      'count.great': 40,
+      'count.ok': 3,
+      'count.meh': 1,
+      'count.miss': 2,
+    });
+    const texts = nodes
+      .filter((node): node is TextFrame => node.type === 'text')
+      .map((node) => node.text);
+    expect(texts).toEqual(['300', '40', '100', '3', '50', '1', 'Miss', '2']);
   });
 });

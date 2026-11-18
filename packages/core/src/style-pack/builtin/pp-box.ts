@@ -1,0 +1,88 @@
+import { builtinManifest, plateNodes, themeLabel } from './shared.ts';
+import type { StyleNode } from '../types.ts';
+
+/** The length of the corner marks' strokes, and how thick they are. */
+const CORNER = 14;
+const STROKE = 2;
+
+/** Corner marks in the accent: at each corner two strokes that meet there. */
+function cornerNodes(): StyleNode[] {
+  const mark = (id: string, x: number | string, y: number | string, w: number, h: number) =>
+    ({ type: 'rect', id, x, y, width: w, height: h, fill: 'theme.accent' }) as StyleNode;
+  const right = `box.width - ${CORNER}`;
+  const rightStroke = `box.width - ${STROKE}`;
+  const bottom = `box.height - ${CORNER}`;
+  const bottomStroke = `box.height - ${STROKE}`;
+  return [
+    mark('corner-tl-h', 0, 0, CORNER, STROKE),
+    mark('corner-tl-v', 0, 0, STROKE, CORNER),
+    mark('corner-tr-h', right, 0, CORNER, STROKE),
+    mark('corner-tr-v', rightStroke, 0, STROKE, CORNER),
+    mark('corner-bl-h', 0, bottomStroke, CORNER, STROKE),
+    mark('corner-bl-v', 0, bottom, STROKE, CORNER),
+    mark('corner-br-h', right, bottomStroke, CORNER, STROKE),
+    mark('corner-br-v', rightStroke, bottom, STROKE, CORNER),
+  ];
+}
+
+/**
+ * An info box on the theme's plate, framed by corner marks in the accent: a label on the left,
+ * the pp so far on the right, and (as an option) ` / <the FC pp>` after it in the muted colour.
+ */
+export const PP_BOX = builtinManifest({
+  styleId: 'pp.box',
+  type: 'pp',
+  name: 'Info box',
+  description: 'The pp so far in a framed box, with the full-combo pp after it.',
+  box: { width: 220, height: 64 },
+  place: { x: 1120, y: 996 },
+  params: [
+    { key: 'label', kind: 'text', label: 'Label', default: 'PP', maxLength: 24 },
+    { key: 'fc', kind: 'boolean', label: 'Show FC pp', default: true },
+  ],
+  vars: { show: 'var(--fc) and pp != null and pp.fc != null' },
+  root: [
+    {
+      type: 'group',
+      id: 'known',
+      visible: 'progress.total != null',
+      width: 'box.width',
+      height: 'box.height',
+      children: [
+        ...plateNodes(),
+        ...cornerNodes(),
+        { ...themeLabel({ id: 'label', text: '{var(--label)}', y: 32, size: 13 }), x: 16 },
+        {
+          type: 'group',
+          id: 'numbers',
+          width: 'box.width - 16',
+          layout: { direction: 'row', align: 'end' },
+          children: [
+            {
+              type: 'text',
+              id: 'value',
+              text: "{pp == null ? '—' : thousands(pp)}",
+              y: 32,
+              valign: 'middle',
+              font: 'theme.numbers',
+              size: 32,
+              weight: 600,
+              colour: 'theme.text',
+            },
+            {
+              type: 'text',
+              id: 'rest',
+              text: "{var(--show) ? ' / ' : ''}{var(--show) ? thousands(pp.fc ?? 0) : ''}",
+              y: 34.2,
+              valign: 'middle',
+              font: 'theme.numbers',
+              size: 22,
+              weight: 600,
+              colour: 'theme.muted',
+            },
+          ],
+        },
+      ],
+    },
+  ],
+});

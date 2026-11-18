@@ -1,0 +1,55 @@
+import { builtinManifest, plateNodes, themeLabel } from './shared.ts';
+
+/** The padding of the box: the label starts, and the numbers end, this far from the edges. */
+const PADDING = 16;
+
+/**
+ * An info box on the theme's plate: `COMBO` on the left, the combo on the right, and (as an
+ * option) ` / <the beatmap's max combo>x` after it in the muted colour. The numbers are in a row
+ * that ends at the right padding.
+ */
+export const COMBO_BOX = builtinManifest({
+  styleId: 'combo.box',
+  type: 'combo',
+  name: 'Info box',
+  description: 'The combo in a box, with the beatmap’s highest combo after it.',
+  box: { width: 220, height: 64 },
+  place: { x: 580, y: 996 },
+  params: [{ key: 'max', kind: 'boolean', label: 'Show max combo', default: true }],
+  vars: { show: 'var(--max) and beatmap.maxCombo != null' },
+  root: [
+    ...plateNodes(),
+    { ...themeLabel({ id: 'label', text: 'Combo', y: 32, size: 13 }), x: PADDING },
+    {
+      type: 'group',
+      id: 'numbers',
+      width: `box.width - ${PADDING}`,
+      layout: { direction: 'row', align: 'end' },
+      children: [
+        {
+          type: 'text',
+          id: 'value',
+          text: '{combo}',
+          y: 32,
+          valign: 'middle',
+          font: 'theme.numbers',
+          size: 32,
+          weight: 600,
+          colour: 'theme.text',
+        },
+        {
+          // The smaller number sits a little lower, so that the two share a baseline.
+          type: 'text',
+          id: 'rest',
+          text: "{var(--show) ? ' / ' : ''}{var(--show) ? thousands(beatmap.maxCombo ?? 0) : ''}x",
+          y: 34.2,
+          valign: 'middle',
+          font: 'theme.numbers',
+          size: 22,
+          weight: 600,
+          colour: 'theme.muted',
+        },
+      ],
+    },
+  ],
+});

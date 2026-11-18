@@ -1,29 +1,5 @@
 import type { StyleNode, StylePackManifest } from '../types.ts';
-
-/** The theme's plate behind a box: its surface and a one-pixel rule, the rule alone, or none. */
-const PLATE_NODES: StyleNode[] = [
-  {
-    type: 'rect',
-    id: 'plate-fill',
-    visible: "theme.plate == 'solid'",
-    x: 0.5,
-    y: 0.5,
-    width: 'box.width - 1',
-    height: 'box.height - 1',
-    radius: 3,
-    fill: 'theme.surface',
-  },
-  {
-    // Radius 3.5 so that the rule, drawn half a pixel inside the box, runs on a 3 px corner.
-    type: 'rect',
-    id: 'plate-rule',
-    visible: "theme.plate != 'none'",
-    width: 'box.width',
-    height: 'box.height',
-    radius: 3.5,
-    stroke: { width: 1, colour: 'theme.border' },
-  },
-];
+import { plateNodes } from './shared.ts';
 
 /** A small label in the theme's body font and label style, centred on `x`. */
 function cell(
@@ -98,7 +74,7 @@ export const HIT_ERROR_UR: StylePackManifest = {
     w300: '120 * min(1, windows.hit300 / windows.hit50)',
   },
   root: [
-    ...PLATE_NODES,
+    ...plateNodes(),
     cell(
       'misses',
       'Miss',

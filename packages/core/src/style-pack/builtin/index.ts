@@ -6,6 +6,18 @@
 import type { StyleNeed } from '../../styles/registry.ts';
 import type { StylePackManifest } from '../types.ts';
 import { validateStylePack } from '../validate.ts';
+import { ACCURACY_CLASSIC } from './accuracy-classic.ts';
+import { ACCURACY_SMALL } from './accuracy-small.ts';
+import { BPM_CLASSIC } from './bpm-classic.ts';
+import { COMBO_BOX } from './combo-box.ts';
+import { JUDGEMENTS_CLASSIC } from './judgements-classic.ts';
+import { PP_BOX } from './pp-box.ts';
+import { PP_CLASSIC } from './pp-classic.ts';
+import { PP_FC } from './pp-fc.ts';
+import { PP_PLAIN } from './pp-plain.ts';
+import { SCORE_CLASSIC } from './score-classic.ts';
+import { SCORE_SMALL } from './score-small.ts';
+import { STARS_CLASSIC } from './stars-classic.ts';
 import { COMBO_CLASSIC } from './combo-classic.ts';
 import { COMBO_SMALL } from './combo-small.ts';
 import { HEALTH_CLASSIC } from './health-classic.ts';
@@ -27,6 +39,18 @@ const MANIFESTS: readonly StylePackManifest[] = [
   HIT_ERROR_GAME,
   HIT_ERROR_CLASSIC,
   HIT_ERROR_UR,
+  ACCURACY_CLASSIC,
+  ACCURACY_SMALL,
+  BPM_CLASSIC,
+  COMBO_BOX,
+  JUDGEMENTS_CLASSIC,
+  PP_BOX,
+  PP_CLASSIC,
+  PP_FC,
+  PP_PLAIN,
+  SCORE_CLASSIC,
+  SCORE_SMALL,
+  STARS_CLASSIC,
 ];
 
 /** The built-in packs, checked as a user's pack is; throws on the first one that is unsound. */
