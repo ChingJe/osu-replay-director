@@ -17,6 +17,9 @@ export const HEALTH_CLASSIC: StylePackManifest = {
     {
       type: 'rect',
       id: 'track',
+      // Nothing shows until the play's values are known (the length of the play is one of them),
+      // as with the application's other information widgets.
+      visible: 'progress.total != null',
       width: 'box.width',
       height: 'box.height',
       radius: 'box.height / 2',
@@ -26,6 +29,7 @@ export const HEALTH_CLASSIC: StylePackManifest = {
       // The fill moves by the half pixel, as the bar always has.
       type: 'rect',
       id: 'fill',
+      visible: 'progress.total != null',
       width: 'round(clamp(hp, 0, 1) * box.width * 2) / 2',
       height: 'box.height',
       radius: 'box.height / 2',

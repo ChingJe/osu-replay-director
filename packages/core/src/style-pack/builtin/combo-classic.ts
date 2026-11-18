@@ -1,6 +1,5 @@
 import type { StylePackManifest } from '../types.ts';
-
-const SHADOW = { y: 2, blur: 6, colour: 'alpha(#000000, 0.7)' };
+import { WIDGET_TEXT_SHADOW } from './shared.ts';
 
 /** A `COMBO` label in the accent over the combo number and a smaller `x` after it. */
 export const COMBO_CLASSIC: StylePackManifest = {
@@ -25,14 +24,16 @@ export const COMBO_CLASSIC: StylePackManifest = {
       id: 'label',
       text: 'COMBO',
       x: 0,
-      y: 9,
+      // The old drawing centred this line on 9 counting its shadow's 2 px in its height, which
+      // put it 1 px higher than its box says; the offset keeps the pixels.
+      y: 8,
       valign: 'middle',
       font: 'inter',
       size: 13,
       weight: 700,
       letterSpacing: '0.14em',
       colour: 'theme.accent',
-      shadow: SHADOW,
+      shadow: WIDGET_TEXT_SHADOW,
     },
     {
       // The number and its `x` share a baseline 75.25 px down: the number is 64 px high and the
@@ -45,7 +46,7 @@ export const COMBO_CLASSIC: StylePackManifest = {
       size: 64,
       weight: 700,
       colour: '#ffffff',
-      shadow: SHADOW,
+      shadow: WIDGET_TEXT_SHADOW,
     },
     {
       // The `x` follows the digits, each 0.64453125 of the size wide (Inter's digits are all as
@@ -60,7 +61,7 @@ export const COMBO_CLASSIC: StylePackManifest = {
       weight: 700,
       colour: '#ffffff',
       opacity: 0.9,
-      shadow: SHADOW,
+      shadow: WIDGET_TEXT_SHADOW,
     },
   ],
 };

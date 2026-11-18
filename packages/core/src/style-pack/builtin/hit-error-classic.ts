@@ -1,4 +1,5 @@
 import type { StylePackManifest } from '../types.ts';
+import { WIDGET_TEXT_SHADOW } from './shared.ts';
 
 /**
  * A bar across the whole width: the 50, 100 and 300 windows as soft bands, a white centre line
@@ -29,15 +30,17 @@ export const HIT_ERROR_CLASSIC: StylePackManifest = {
       id: 'ur',
       visible: 'var(--ur)',
       text: 'UR {fixed(hitError.ur ?? 0, 2)}',
-      x: 'var(--half)',
-      y: 12,
+      // The old drawing centred this line on (200, 12) counting its shadow's 2 px in its width and
+      // height, 1 px up and left of its box; the offsets keep the pixels.
+      x: 'var(--half) - 1',
+      y: 11,
       align: 'center',
       valign: 'middle',
       font: 'inter',
       size: 17,
       weight: 600,
       colour: '#ffffff',
-      shadow: { y: 2, blur: 6, colour: 'alpha(#000000, 0.7)' },
+      shadow: WIDGET_TEXT_SHADOW,
     },
     {
       type: 'rect',

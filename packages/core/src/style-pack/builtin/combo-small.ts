@@ -27,8 +27,8 @@ export const COMBO_SMALL: StylePackManifest = {
   ],
   vars: {
     shadow: 'alpha(#000000, min(1, theme.shadow * 2))',
-    // The shadow's distance: 1 px under the theme's shadow, none without one. Where there is none
-    // the text must have none either, as the shadow's distance counts in its size.
+    // The shadow's distance: 1 px under the theme's shadow, none without one. The old drawing
+    // counted it in the height and width of its texts, which the offsets below keep.
     grow: 'theme.shadow > 0 ? 1 : 0',
   },
   root: [
@@ -41,7 +41,7 @@ export const COMBO_SMALL: StylePackManifest = {
           type: 'text',
           id: 'value',
           text: '{combo}x',
-          y: 'box.height / 2',
+          y: 'box.height / 2 - var(--grow) / 2',
           valign: 'middle',
           font: 'theme.numbers',
           size: 'var(--size)',
@@ -60,7 +60,7 @@ export const COMBO_SMALL: StylePackManifest = {
               id: 'label-text',
               text: 'Combo',
               x: 'var(--grow)',
-              y: 'box.height / 2 + (var(--size) - 13) * 0.22',
+              y: 'box.height / 2 + (var(--size) - 13) * 0.22 - var(--grow) / 2',
               valign: 'middle',
               font: 'theme.body',
               size: 13,

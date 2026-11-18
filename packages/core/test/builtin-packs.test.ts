@@ -106,7 +106,10 @@ describe('the built-in style packs', () => {
 
 describe('the health bar', () => {
   const frame = (hp: number) =>
-    frameOf(pack('builtin:health.classic').manifest, { values: { hp }, theme: CLASSIC });
+    frameOf(pack('builtin:health.classic').manifest, {
+      values: { hp, 'progress.total': 1000 },
+      theme: CLASSIC,
+    });
 
   it('fills a share of its track, by the half pixel, in the accent', () => {
     const [track, fill] = frame(0.5) as RectFrame[];
@@ -117,6 +120,15 @@ describe('the health bar', () => {
     expect((frame(0.3335) as RectFrame[])[1]!.width).toBe(153.5);
     expect((frame(1.2) as RectFrame[])[1]!.width).toBe(460);
     expect((frame(-1) as RectFrame[])[1]!.width).toBe(0);
+  });
+});
+
+describe('the health bar before the play\u2019s values are known', () => {
+  it('shows nothing', () => {
+    const manifest = pack('builtin:health.classic').manifest;
+    expect(
+      frameOf(manifest, { values: { hp: 1, 'progress.total': null }, theme: CLASSIC }),
+    ).toEqual([]);
   });
 });
 
@@ -178,10 +190,14 @@ describe('the small combo', () => {
 
   it('centres the number on the middle of the box, and the label on its baseline', () => {
     const { value, label } = parts(frame(CLASSIC));
-    expect(value.y).toBe(17);
-    expect(label.y).toBeCloseTo(17 + (30 - 13) * 0.22, 9);
-    // Without a shadow the label has no more room than the number's own width.
-    expect(parts(frame(DIRECTOR)).label.x).toBe(0);
+    // The old drawing counted the shadow's 1 px in the height of its texts, so each is half of
+    // it above the middle its box says.
+    expect(value.y).toBe(16.5);
+    expect(label.y).toBeCloseTo(17 + (30 - 13) * 0.22 - 0.5, 9);
+    // Without a shadow there is no such offset.
+    const flat = parts(frame(DIRECTOR));
+    expect(flat.value.y).toBe(17);
+    expect(flat.label.x).toBe(0);
   });
 
   it("follows the theme's label style and shadow", () => {

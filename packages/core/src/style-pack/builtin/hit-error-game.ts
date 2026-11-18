@@ -1,4 +1,5 @@
 import type { StylePackManifest } from '../types.ts';
+import { WIDGET_TEXT_SHADOW } from './shared.ts';
 
 /**
  * The game's own hit error meter, in the colours of the play's client: the 300, 100 and 50
@@ -119,13 +120,15 @@ export const HIT_ERROR_GAME: StylePackManifest = {
       visible: 'var(--ur)',
       text: 'UR {fixed(hitError.ur ?? 0, 2)}',
       x: 'var(--left) + var(--bar) + 10',
-      y: 'box.height - 10',
+      // The old drawing centred this line on 10 above the bottom counting its shadow's 2 px in its
+      // height, 1 px higher than its box says; the offset keeps the pixels.
+      y: 'box.height - 11',
       valign: 'middle',
       font: 'inter',
       size: 15,
       weight: 600,
       colour: '#ffffff',
-      shadow: { y: 2, blur: 6, colour: 'alpha(#000000, 0.7)' },
+      shadow: WIDGET_TEXT_SHADOW,
     },
   ],
 };
