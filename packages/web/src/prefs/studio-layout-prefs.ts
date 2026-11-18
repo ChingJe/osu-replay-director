@@ -3,7 +3,8 @@
  * inspector's widths as shares of the window's width, the timeline's height as a share of its
  * height (so that they follow the window when it is resized), whether the timeline's tracks are
  * compact, which tab the timeline panel shows, and which sections of the library panel are
- * folded, and which kinds of marker the timeline's marker lane shows. A size that is null is the default.
+ * folded, which parts of the inspector's style picker are open or folded for each element type,
+ * and which kinds of marker the timeline's marker lane shows. A size that is null is the default.
  */
 
 /** The kinds of marker the studio's marker lane can show, in the order its filter lists them. */
@@ -20,6 +21,11 @@ export interface StudioLayoutPrefs {
   readonly mixer: boolean;
   /** The ids of the library panel's sections the user folded (all the others are open). */
   readonly closedBins: readonly string[];
+  /**
+   * Whether a part of the inspector's style picker is open (true) or folded (false), by the part's
+   * key (see `style-fold.ts`); a part that is not listed takes its default.
+   */
+  readonly styleFolds: Readonly<Record<string, boolean>>;
   /** The kinds of marker the timeline's marker lane shows, in the filter's order, each once. */
   readonly markerKinds: readonly MarkerKind[];
 }
@@ -31,6 +37,7 @@ export const DEFAULT_STUDIO_LAYOUT: StudioLayoutPrefs = Object.freeze({
   compact: false,
   mixer: false,
   closedBins: [],
+  styleFolds: {},
   markerKinds: MARKER_KINDS,
 });
 
@@ -50,6 +57,20 @@ function bins(value: unknown): readonly string[] {
   return [...new Set(ids)].slice(0, MAX_CLOSED_BINS);
 }
 
+/** The most picker parts that are remembered (an element type has two). */
+const MAX_STYLE_FOLDS = 40;
+
+/** The remembered picker parts: keys of at most 40 characters with a true or false. */
+function styleFolds(value: unknown): Readonly<Record<string, boolean>> {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return {};
+  const kept: Record<string, boolean> = {};
+  for (const [key, open] of Object.entries(value)) {
+    if (Object.keys(kept).length >= MAX_STYLE_FOLDS) break;
+    if (typeof open === 'boolean' && key.length <= 40) kept[key] = open;
+  }
+  return kept;
+}
+
 /** The kinds stored: the known ones, each once, in the filter's order; all when not a list. */
 function kinds(value: unknown): readonly MarkerKind[] {
   if (!Array.isArray(value)) return MARKER_KINDS;
@@ -67,6 +88,7 @@ export function parseStudioLayout(value: unknown): StudioLayoutPrefs {
     compact: source.compact === true,
     mixer: source.mixer === true,
     closedBins: bins(source.closedBins),
+    styleFolds: styleFolds(source.styleFolds),
     markerKinds: kinds(source.markerKinds),
   };
 }

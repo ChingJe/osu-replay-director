@@ -26,6 +26,13 @@ import { optionRows } from '../../ui/options-form.ts';
 import type { FileChooser } from '../../ui/options-form.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { styleThumb } from '../thumbs.ts';
+import {
+  packsFoldKey,
+  packsOpenByDefault,
+  pickerView,
+  styleFoldKey,
+} from '../style-fold.ts';
+import type { StyleFolds } from '../style-fold.ts';
 import { actions, button, infoRow, problem, section, withTip } from './parts.ts';
 
 /** Changes the layout with `change` as one step called `label` (nothing when it comes to the same). */
@@ -67,8 +74,25 @@ function styleButton(
   return button;
 }
 
+/** A heading with an arrow that folds what is under it; `name` is its `data-studio`. */
+function foldHeading(label: string, name: string, open: boolean, sub: boolean): HTMLButtonElement {
+  return el(
+    'button',
+    {
+      class: `studio-sec studio-sec--fold${sub ? ' studio-sec--sub' : ''}`,
+      attrs: { type: 'button', 'aria-expanded': String(open), 'data-studio': name },
+    },
+    [icon('chevron-down', 'sm'), el('span', { text: label })],
+  );
+}
+
 /** The "Style" heading with the "+" that installs a style pack for this element. */
-function styleHeading(state: StudioState, element: PlacedElement, name: string): HTMLElement {
+function styleHeading(
+  state: StudioState,
+  element: PlacedElement,
+  name: string,
+  fold: HTMLElement,
+): HTMLElement {
   const add = el('button', {
     class: 'icon-btn icon-btn--sm',
     attrs: {
@@ -98,7 +122,63 @@ function styleHeading(state: StudioState, element: PlacedElement, name: string):
       });
     });
   });
-  return el('div', { class: 'studio-sec studio-sec--tools' }, [el('span', { text: 'Style' }), add]);
+  return el('div', { class: 'studio-sec studio-sec--tools' }, [fold, add]);
+}
+
+/**
+ * The style picker: its heading, the tiles of the built-in styles, and the group of installed
+ * packs. The picker and the group fold (see `style-fold.ts`); it draws itself again when one does.
+ */
+function stylePicker(
+  state: StudioState,
+  element: PlacedElement,
+  name: string,
+  styles: readonly StyleDefinition[],
+  folds: StyleFolds,
+): HTMLElement {
+  const builtin = styles.filter((entry) => entry.pack === undefined);
+  const packs = styles.filter((entry) => entry.pack !== undefined);
+  const styleKey = styleFoldKey(element.type);
+  const packsKey = packsFoldKey(element.type);
+  const picker = el('div', { attrs: { 'data-studio': 'style-picker' } });
+  const draw = (): void => {
+    const styleOpen = folds.isOpen(styleKey, true);
+    const packsOpen = folds.isOpen(packsKey, packsOpenByDefault(packs.length));
+    const view = pickerView(
+      builtin.map((entry) => entry.id),
+      packs.map((entry) => entry.id),
+      element.styleId,
+      styleOpen,
+      packsOpen,
+    );
+    const tiles = (list: readonly StyleDefinition[], shown: readonly string[], key: string) =>
+      el(
+        'div',
+        { class: 'studio-styles', attrs: { 'data-studio': key } },
+        list
+          .filter((entry) => shown.includes(entry.id))
+          .map((entry) => styleButton(state, element, entry, name)),
+      );
+    const styleFold = foldHeading('Style', 'fold-style', styleOpen, false);
+    styleFold.addEventListener('click', () => {
+      folds.setOpen(styleKey, !styleOpen);
+      draw();
+    });
+    const parts = [styleHeading(state, element, name, styleFold)];
+    if (view.builtin.length > 0) parts.push(tiles(builtin, view.builtin, 'styles'));
+    if (view.packsHeading) {
+      const packsFold = foldHeading('Installed packs', 'fold-style-packs', packsOpen, true);
+      packsFold.addEventListener('click', () => {
+        folds.setOpen(packsKey, !packsOpen);
+        draw();
+      });
+      parts.push(packsFold);
+    }
+    if (view.packs.length > 0) parts.push(tiles(packs, view.packs, 'pack-styles'));
+    picker.replaceChildren(...parts);
+  };
+  draw();
+  return picker;
 }
 
 /** `schema` by section title: options without a group under `ungrouped` first, then each group in order. */
@@ -155,13 +235,14 @@ function packSection(state: StudioState, style: StyleDefinition): HTMLElement[] 
 }
 
 /**
- * The style picker and the style's options of `element`. `skipFiles` leaves out the options that
+ * The style picker and the style's options of `element`; `folds` keeps what the picker has folded. `skipFiles` leaves out the options that
  * choose a file (a clip's panel has its own row for replacing it).
  */
 export function styleRows(
   state: StudioState,
   element: PlacedElement,
   files: FileChooser,
+  folds: StyleFolds,
   skipFiles = false,
 ): HTMLElement[] {
   const name = elementName(element);
@@ -169,26 +250,7 @@ export function styleRows(
   const style = styles.find((entry) => entry.id === element.styleId);
   const parts: HTMLElement[] = [];
   if (styles.length > 0) {
-    const builtin = styles.filter((entry) => entry.pack === undefined);
-    const packs = styles.filter((entry) => entry.pack !== undefined);
-    parts.push(styleHeading(state, element, name));
-    parts.push(
-      el(
-        'div',
-        { class: 'studio-styles', attrs: { 'data-studio': 'styles' } },
-        builtin.map((entry) => styleButton(state, element, entry, name)),
-      ),
-    );
-    if (packs.length > 0) {
-      parts.push(
-        el('div', { class: 'studio-sec studio-sec--sub', text: 'Installed packs' }),
-        el(
-          'div',
-          { class: 'studio-styles', attrs: { 'data-studio': 'pack-styles' } },
-          packs.map((entry) => styleButton(state, element, entry, name)),
-        ),
-      );
-    }
+    parts.push(stylePicker(state, element, name, styles, folds));
   }
   // A style the element names that is not installed: it is drawn in the type's default.
   const { warning } = resolveStyle(currentStyles(), element.type, element.styleId);

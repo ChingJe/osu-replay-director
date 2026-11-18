@@ -278,3 +278,24 @@
   font-size: 12px;
   overflow-wrap: anywhere;
 }
+
+/* A heading with an arrow that folds what is under it (the style picker). */
+.studio-sec--fold {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  border: 0;
+  background: none;
+  cursor: pointer;
+  text-align: left;
+}
+.studio-sec--tools .studio-sec--fold {
+  padding: 0;
+}
+.studio-sec--fold > .icon {
+  flex: none;
+  transition: transform 0.12s;
+}
+.studio-sec--fold[aria-expanded='false'] > .icon {
+  transform: rotate(-90deg);
+}

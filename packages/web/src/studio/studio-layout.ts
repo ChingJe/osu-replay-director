@@ -104,6 +104,17 @@ export class StudioLayout {
     this.set({ ...this.layout, closedBins: open ? closed : [...closed, id] });
   }
 
+  /** Whether the style picker's part `key` is open: the user's choice, else `fallback`. */
+  styleFoldOpen(key: string, fallback: boolean): boolean {
+    return this.layout.styleFolds[key] ?? fallback;
+  }
+
+  /** Opens or folds the style picker's part `key`, and remembers it for this computer. */
+  setStyleFoldOpen(key: string, open: boolean): void {
+    if (this.layout.styleFolds[key] === open) return;
+    this.set({ ...this.layout, styleFolds: { ...this.layout.styleFolds, [key]: open } });
+  }
+
   /** The kinds of marker the timeline's marker lane shows. */
   get markerKinds(): readonly MarkerKind[] {
     return this.layout.markerKinds;

@@ -160,7 +160,7 @@ function elementRows(
   if (element === undefined) return [];
   const rows: HTMLElement[] = [
     ...elementSourceRows(ctx, place, element),
-    ...styleRows(state, element, ctx.files, fileOption(element) !== undefined),
+    ...styleRows(state, element, ctx.files, ctx.styleFolds, fileOption(element) !== undefined),
   ];
   if (media !== null) {
     rows.push(

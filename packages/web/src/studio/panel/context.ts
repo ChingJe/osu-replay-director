@@ -7,6 +7,7 @@
 import type { PlayFacts } from '@ord/core/edit';
 import type { FileChooser } from '../../ui/options-form.ts';
 import type { StudioState } from '../../project/studio-state.ts';
+import type { StyleFolds } from '../style-fold.ts';
 import type { KeyController } from '../timeline/key-controller.ts';
 import type { ElementNames } from '../timeline/labels.ts';
 
@@ -28,6 +29,8 @@ export interface PanelContext {
   readonly elements: ElementNames;
   /** How files of the library are chosen and shown. */
   readonly files: FileChooser;
+  /** What the style picker has folded. */
+  readonly styleFolds: StyleFolds;
   /** Brings the timeline's row of the track or group `id` into view (a member listed in the panel). */
   reveal(id: string): void;
   /** Shows the Mixer tab of the timeline panel. */

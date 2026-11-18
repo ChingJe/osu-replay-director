@@ -273,6 +273,10 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     facts: () => config.facts,
     frameMs: () => config.frameMs(),
     files: libraryFileChooser((message, kind) => config.toast(message, kind)),
+    styleFolds: {
+      isOpen: (key, fallback) => layout.styleFoldOpen(key, fallback),
+      setOpen: (key, open) => layout.setStyleFoldOpen(key, open),
+    },
     playhead: () => playhead.time,
     seek: (ms) => hooks.seekVideo(ms),
     play: () => {

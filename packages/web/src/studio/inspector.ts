@@ -30,6 +30,7 @@ import {
 import { formRow, numberField } from '../ui/options-form.ts';
 import { installedPacks } from '../render/hud/installed-packs.ts';
 import { editLayout, styleRows } from './panel/element-rows.ts';
+import type { StyleFolds } from './style-fold.ts';
 import type { FileChooser } from '../ui/options-form.ts';
 import type { StudioState } from '../project/studio-state.ts';
 import { isScrubbing } from '../ui/number-scrub.ts';
@@ -66,6 +67,8 @@ export interface InspectorConfig {
   frameMs(): number;
   /** How pictures are chosen for the elements the user adds. */
   readonly files: FileChooser;
+  /** What the style picker has folded. */
+  readonly styleFolds: StyleFolds;
   /** The playhead, video ms. */
   playhead(): number;
   /** Moves the playhead to video time `ms`. */
@@ -186,6 +189,7 @@ export class Inspector {
       keys: this.config.keys(),
       elements: elementNames(state.layout),
       files: this.config.files,
+      styleFolds: this.config.styleFolds,
       reveal: (id) => this.config.reveal(id),
       refreshFiles: () => this.config.refreshFiles(),
       openMixer: () => this.config.openMixer(),
@@ -266,7 +270,7 @@ export class Inspector {
       ]),
       this.nameRow(element),
       this.lockRow(element),
-      ...styleRows(this.config.state, element, this.config.files),
+      ...styleRows(this.config.state, element, this.config.files, this.config.styleFolds),
     ];
     parts.push(section('Transform'), ...this.transformRows(element, name));
     const scenes = info.scenes;

@@ -312,6 +312,7 @@ describe('remembered choices', () => {
         compact: true,
         mixer: false,
         closedBins: ['media-imported'],
+        styleFolds: { 'style:hp': false, 'packs:hp': true },
         markerKinds: ['miss', 'hit100'],
       },
     };
@@ -341,6 +342,27 @@ describe('the studio layout prefs, the folded sections', () => {
     const many = Array.from({ length: 60 }, (_, index) => `bin-${index}`);
     expect(closed(many)).toEqual(many.slice(0, 40));
     expect(closed(['x'.repeat(40), 'x'.repeat(41)])).toEqual(['x'.repeat(40)]);
+  });
+});
+
+describe('the studio layout prefs, the style picker folds', () => {
+  const folds = (styleFolds: unknown): Readonly<Record<string, boolean>> =>
+    parseStudioLayout({ styleFolds }).styleFolds;
+
+  it('keep the keys with a true or false and drop the rest', () => {
+    expect(folds({ 'style:hp': false, 'packs:hp': true, bad: 1, worse: 'yes' })).toEqual({
+      'style:hp': false,
+      'packs:hp': true,
+    });
+    expect(folds('style:hp')).toEqual({});
+    expect(folds([true])).toEqual({});
+    expect(folds(undefined)).toEqual({});
+  });
+
+  it('keep at most 40 keys, each at most 40 characters long', () => {
+    const many = Object.fromEntries(Array.from({ length: 60 }, (_, index) => [`k${index}`, true]));
+    expect(Object.keys(folds(many))).toHaveLength(40);
+    expect(Object.keys(folds({ ['x'.repeat(41)]: true }))).toEqual([]);
   });
 });
 
