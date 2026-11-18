@@ -162,49 +162,48 @@ describe('a layout preset file that carries a pack the app does not have', () =>
 
 describe('folding the style picker', () => {
   const tiles = '[data-studio="style-picker"] [data-style]';
+  const folded = (): Promise<string | null> =>
+    page.getAttribute('[data-studio="fold-style"]', 'aria-expanded');
+  const only = (count: number) =>
+    page.waitForFunction(
+      ([selector, wanted]) => document.querySelectorAll(selector as string).length === wanted,
+      [tiles, count] as const,
+    );
 
+  // The layout preset above left two combo elements: "combo" in a built-in style and "pack-1"
+  // in the pack's.
   it('shows only the style in use, and stays folded for another element of the type', async () => {
-    await selectElement(page, comboId);
+    await selectElement(page, 'pack-1');
     await page.waitForSelector(`[data-style="${PACK_ID}"][aria-pressed="true"]`);
     expect(await page.locator(tiles).count()).toBeGreaterThan(1);
     await page.click('[data-studio="fold-style"]');
-    await page.waitForFunction(
-      (selector) => document.querySelectorAll(selector).length === 1,
-      tiles,
-    );
-    expect(await page.getAttribute('[data-studio="fold-style"]', 'aria-expanded')).toBe('false');
+    await only(1);
+    expect(await folded()).toBe('false');
     expect(await page.getAttribute(tiles, 'data-style')).toBe(PACK_ID);
     expect(await page.getAttribute(tiles, 'aria-pressed')).toBe('true');
     await saveShot(page, 'style-picker-folded');
-    // Another combo element (the one the layout preset brought): the picker is folded for the type.
-    await selectElement(page, 'pack-1');
-    await page.waitForFunction(
-      (selector) => document.querySelectorAll(selector).length === 1,
-      tiles,
-    );
-    expect(await page.getAttribute('[data-studio="fold-style"]', 'aria-expanded')).toBe('false');
-    expect(await page.getAttribute(tiles, 'data-style')).toBe(PACK_ID);
+    // Another combo element: the picker is folded for the type, and shows that element's style.
+    await selectElement(page, 'combo');
+    await only(1);
+    expect(await folded()).toBe('false');
+    expect(await page.getAttribute(tiles, 'data-style')).toBe('builtin:combo.box');
     // Opened again it shows every style, and that is remembered too.
     await page.click('[data-studio="fold-style"]');
     expect(await page.locator(tiles).count()).toBeGreaterThan(1);
-    await selectElement(page, comboId);
-    expect(await page.getAttribute('[data-studio="fold-style"]', 'aria-expanded')).toBe('true');
+    await selectElement(page, 'pack-1');
+    await page.waitForSelector(`[data-style="${PACK_ID}"][aria-pressed="true"]`);
+    expect(await folded()).toBe('true');
   });
 
   it('folds the group of installed packs, which keeps showing the pack in use', async () => {
-    expect(await page.getAttribute('[data-studio="fold-style-packs"]', 'aria-expanded')).toBe(
-      'true',
-    );
-    await page.click('[data-studio="fold-style-packs"]');
-    expect(await page.getAttribute('[data-studio="fold-style-packs"]', 'aria-expanded')).toBe(
-      'false',
-    );
+    const group = '[data-studio="fold-style-packs"]';
+    expect(await page.getAttribute(group, 'aria-expanded')).toBe('true');
+    await page.click(group);
+    expect(await page.getAttribute(group, 'aria-expanded')).toBe('false');
     expect(await page.getAttribute('[data-studio="pack-styles"] [data-style]', 'data-style')).toBe(
       PACK_ID,
     );
-    await page.click('[data-studio="fold-style-packs"]');
-    expect(await page.getAttribute('[data-studio="fold-style-packs"]', 'aria-expanded')).toBe(
-      'true',
-    );
+    await page.click(group);
+    expect(await page.getAttribute(group, 'aria-expanded')).toBe('true');
   });
 });
