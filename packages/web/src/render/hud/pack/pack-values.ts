@@ -73,9 +73,9 @@ function strainItems(frame: Frame): Value {
 /**
  * The recent presses of the two keys, oldest first. `start` and `end` are real ms of the play;
  * `beatmapStart` and `beatmapEnd` are the same instants in beatmap ms (a press still held ends
- * at the frame's time). At most the newest `STYLE_PACK_LIMITS.repeatMax` presses are listed, so
- * that a `repeat` over the list (which takes the first items up to its maximum) never drops the
- * newest ones.
+ * at the frame's time). At most the newest `STYLE_PACK_LIMITS.keyPresses` presses are listed. A
+ * `repeat` draws the first items of a list up to its maximum, so a pack that wants the newest
+ * ones cuts the list with `slice(keys.presses, -n)`.
  */
 function pressItems(frame: Frame): Value {
   const history = frame.state.keyHistory;
@@ -97,7 +97,7 @@ function pressItems(frame: Frame): Value {
     }
   });
   items.sort((a, b) => (a.start as number) - (b.start as number));
-  return items.slice(-STYLE_PACK_LIMITS.repeatMax);
+  return items.slice(-STYLE_PACK_LIMITS.keyPresses);
 }
 
 /** A grade's colour as the HUD draws it (`grade-colors.ts`). */

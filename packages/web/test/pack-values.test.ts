@@ -134,9 +134,9 @@ describe('the values a style pack reads of a frame', () => {
     expect((slow.get('keys.presses') as unknown as unknown[]).length).toBe(1);
   });
 
-  it('lists at most the newest 200 presses, oldest first', () => {
-    // 260 presses of one key, 20 ms apart, all inside the window.
-    const presses = Array.from({ length: 260 }, (_, at) => ({
+  it('lists at most the newest 400 presses, oldest first', () => {
+    // 460 presses of one key, 20 ms apart, all inside the window.
+    const presses = Array.from({ length: 460 }, (_, at) => ({
       down: 20_000 + at * 20,
       up: 20_000 + at * 20 + 10,
       count: at + 1,
@@ -144,10 +144,10 @@ describe('the values a style pack reads of a frame', () => {
     const listed = read(
       ['keys.presses'],
       { keyHistory: { ...STATE.keyHistory!, presses: [presses, []] } },
-      26_000,
+      30_000,
     ).get('keys.presses') as unknown as { beatmapStart: number }[];
-    expect(listed).toHaveLength(200);
-    expect(listed.at(-1)!.beatmapStart).toBe(20_000 + 259 * 20);
+    expect(listed).toHaveLength(400);
+    expect(listed.at(-1)!.beatmapStart).toBe(20_000 + 459 * 20);
     expect(listed[0]!.beatmapStart).toBe(20_000 + 60 * 20);
   });
 

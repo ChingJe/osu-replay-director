@@ -45,7 +45,7 @@ function lane(index: 1 | 2): StyleNode {
       {
         type: 'repeat',
         id: `bars-${index}`,
-        each: 'keys.presses',
+        each: 'var(--shown)',
         max: 200,
         item: {
           type: 'rect',
@@ -153,6 +153,8 @@ export const KEYS_TRAIL = builtinManifest({
     { key: 'counts', kind: 'boolean', label: 'Show counts', default: true },
   ],
   vars: {
+    // The most a lane can draw: the newest of the presses the list holds.
+    shown: 'slice(keys.presses, -200)',
     laneHeight: `(box.height - ${GAP}) / 2`,
     trackWidth: `box.width - ${LABEL.width} - ${LABEL.gap}`,
     // The speed is in pixels per real second and the bars drift over beatmap time, so the rate
