@@ -169,8 +169,9 @@ export const TRANSITION_VALUES: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * The fields of the items of each list value, by `item.<field>`. A list holds at most as many
- * items as a `repeat` can draw (`STYLE_PACK_LIMITS.repeatMax`); `keys.presses` keeps the newest.
+ * The fields of the items of each list value, by `item.<field>`. A list holds a bounded number of
+ * items (`STYLE_PACK_LIMITS`); `keys.presses` keeps the newest, and a `repeat` draws at most
+ * `repeatMax` of a list (see `take` and `slice` to choose which).
  */
 export const LIST_FIELDS: Readonly<Record<string, Readonly<Record<string, ExprType>>>> = dict({
   'hitError.marks': dict<ExprType>({ offset: 'number', result: 'number', fade: 'number' }),
@@ -316,6 +317,13 @@ export const FUNCTIONS: Readonly<Record<string, FunctionSignature>> = dict<Funct
   // `length` also counts the items of a list value (checked by hand, see `checkCall`).
   length: { args: ['text'], result: 'number' },
   slice: { args: ['text', 'number', 'number'], result: 'text', minArgs: 2 },
+  // Lists (checked by hand, see `checkCall`): `slice` also cuts a list value, `take(list, n)`
+  // keeps its first `n` items (with a boolean field's name as a third argument, the first item
+  // with that field true stays among them), and `indexOf(list, 'field')` is the place of the
+  // first item with that field true. `slice` and `take` build a list, which only a variable
+  // and the `each` of a `repeat` or `polygon` may hold.
+  take: { args: ['list', 'number', 'text'], result: 'list', minArgs: 2 },
+  indexOf: { args: ['list', 'text'], result: 'number' },
   ellipsis: { args: ['text', 'number'], result: 'text' },
   initial: { args: ['text'], result: 'text' },
   initials: { args: ['text', 'number'], result: 'text' },

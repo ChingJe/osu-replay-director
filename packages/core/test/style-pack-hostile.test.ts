@@ -47,7 +47,7 @@ describe('names that exist on every JavaScript object', () => {
     (name) => {
       expect(
         problems(withRoot({ type: 'repeat', each: name, max: 1, item: { type: 'rect' } }))[0],
-      ).toMatch(/not a list value/);
+      ).toMatch(/not a value a style pack can read/);
       expect(
         problems({
           ...minimalPack(),

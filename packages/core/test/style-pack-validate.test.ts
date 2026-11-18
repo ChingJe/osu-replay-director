@@ -694,8 +694,8 @@ describe('repeat', () => {
     expectProblem(marksWithout('max'), 'root[0].max', 'from 1 to 200');
     expectProblem(marks({ count: 3 }), 'root[0]', 'exactly one of each and count');
     expectProblem(marksWithout('item'), 'root[0].item', 'required');
-    expectProblem(marks({ each: 'hp' }), 'root[0].each', 'not a list value');
-    expectProblem(marks({ each: 'nope' }), 'root[0].each', 'not a list value');
+    expectProblem(marks({ each: 'hp' }), 'root[0].each', 'where a list is wanted');
+    expectProblem(marks({ each: 'nope' }), 'root[0].each', 'is not a value a style pack can read');
   });
 
   it('refuses unknown item fields and item reads in a count repeat', () => {

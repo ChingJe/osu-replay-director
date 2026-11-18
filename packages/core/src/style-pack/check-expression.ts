@@ -11,6 +11,7 @@ import {
   EASING_NAMES,
   EVENTS,
   FUNCTIONS,
+  LIST_FIELDS,
   SCENE_VALUES,
   STOP_FUNCTION,
   THEME_NAMES,
@@ -38,6 +39,13 @@ export interface ExprScope {
   event?: Readonly<Record<string, ExprType>>;
   /** Only parameters may be read (`enabledIf`). */
   paramsOnly?: boolean;
+  /**
+   * The list value variable `name` holds (see `listSource`); null when it holds no list. Resolves
+   * the variable on demand like `variable`.
+   */
+  variableList?(name: string): string | null;
+  /** Whether an expression here may build a list (`slice`, `take`): variables and `each`. */
+  lists?: boolean;
 }
 
 /** What the expressions read, collected across a pack. */
@@ -155,6 +163,7 @@ function check(expr: Expr, scope: ExprScope, usage: Usage): ExprType {
           `has branches of different types (${describe(then)} and ${describe(otherwise)})`,
         );
       }
+      if (joined === 'list') joinSources(expr.then, expr.otherwise, scope);
       return joined;
     }
     case 'binary':
@@ -176,6 +185,7 @@ function checkBinary(
     const joined = unify(left, right);
     if (joined === null)
       throw new ExpressionError(`uses "??" on ${describe(left)} and ${describe(right)}`);
+    if (joined === 'list') joinSources(expr.left, expr.right, scope);
     return joined;
   }
   if (op === 'and' || op === 'or') {
@@ -256,6 +266,9 @@ function checkCall(
   }
   if (name === 'pick') return checkPick(args, scope, usage);
   if (name === 'length') return checkLength(args, scope, usage);
+  if (name === 'slice') return checkSlice(args, scope, usage);
+  if (name === 'take') return checkTake(args, scope, usage);
+  if (name === 'indexOf') return checkIndexOf(args, scope, usage);
   const max =
     signature.variadicFrom === undefined ? signature.args.length : Number.POSITIVE_INFINITY;
   if (args.length < (signature.minArgs ?? signature.args.length) || args.length > max) {
@@ -309,6 +322,92 @@ function checkLength(args: readonly Expr[], scope: ExprScope, usage: Usage): Exp
   return 'number';
 }
 
+/** Checks that argument `index` of `name()` (a call's argument list `args`) is a number. */
+function checkNumberArg(
+  name: string,
+  args: readonly Expr[],
+  index: number,
+  scope: ExprScope,
+  usage: Usage,
+): void {
+  const got = check(args[index]!, scope, usage);
+  if (!fits(got, 'number')) {
+    throw new ExpressionError(
+      `calls ${name}() with ${describe(got)} where number is wanted (argument ${index + 1})`,
+    );
+  }
+}
+
+/** Refuses a list-building call where the expression may not hold a list. */
+function requireListScope(name: string, scope: ExprScope): void {
+  if (scope.lists !== true) {
+    throw new ExpressionError(
+      `calls ${name}() on a list here; a list can only be built in a variable or in the each of a repeat or polygon`,
+    );
+  }
+}
+
+/** The first argument of a list function: a list value (a null literal is let through). */
+function checkListArg(name: string, args: readonly Expr[], scope: ExprScope, usage: Usage): void {
+  const type = check(args[0]!, scope, usage);
+  if (type !== 'list' && type !== 'null') {
+    throw new ExpressionError(`calls ${name}() with ${describe(type)} where a list is wanted`);
+  }
+}
+
+/**
+ * The boolean field of the list that the text literal `expr` names (the third argument of `take`,
+ * the second of `indexOf`).
+ */
+function checkFieldName(name: string, list: Expr, expr: Expr, scope: ExprScope): void {
+  if (expr.kind !== 'str') {
+    throw new ExpressionError(`calls ${name}() with a field name that is not a text written out`);
+  }
+  const source = listSource(list, scope);
+  const fields = source === null ? undefined : LIST_FIELDS[source];
+  if (fields === undefined || fields[expr.value] !== 'boolean') {
+    throw new ExpressionError(
+      `calls ${name}() with "${expr.value}", which is not a boolean field of the list`,
+    );
+  }
+}
+
+/** `slice(x, start, end?)`: a text, or a list value (a list is built, see `requireListScope`). */
+function checkSlice(args: readonly Expr[], scope: ExprScope, usage: Usage): ExprType {
+  if (args.length < 2 || args.length > 3) {
+    throw new ExpressionError(`calls slice() with ${args.length} arguments`);
+  }
+  const type = check(args[0]!, scope, usage);
+  if (type !== 'text' && type !== 'list' && type !== 'null') {
+    throw new ExpressionError(
+      `calls slice() with ${describe(type)} where text or a list is wanted`,
+    );
+  }
+  if (type === 'list') requireListScope('slice', scope);
+  for (let at = 1; at < args.length; at++) checkNumberArg('slice', args, at, scope, usage);
+  return type === 'list' ? 'list' : 'text';
+}
+
+/** `take(list, n, 'field'?)`: the first `n` items, the first with the field true kept among them. */
+function checkTake(args: readonly Expr[], scope: ExprScope, usage: Usage): ExprType {
+  if (args.length < 2 || args.length > 3) {
+    throw new ExpressionError(`calls take() with ${args.length} arguments`);
+  }
+  requireListScope('take', scope);
+  checkListArg('take', args, scope, usage);
+  checkNumberArg('take', args, 1, scope, usage);
+  if (args.length === 3) checkFieldName('take', args[0]!, args[2]!, scope);
+  return 'list';
+}
+
+/** `indexOf(list, 'field')`: where the first item with the boolean field true is. */
+function checkIndexOf(args: readonly Expr[], scope: ExprScope, usage: Usage): ExprType {
+  if (args.length !== 2) throw new ExpressionError(`calls indexOf() with ${args.length} arguments`);
+  checkListArg('indexOf', args, scope, usage);
+  checkFieldName('indexOf', args[0]!, args[1]!, scope);
+  return 'number';
+}
+
 /** `pick(i, a, b, …)`: an index and 2 to `STYLE_PACK_LIMITS.pickCandidates` candidates of one type. */
 function checkPick(args: readonly Expr[], scope: ExprScope, usage: Usage): ExprType {
   if (args.length < 3 || args.length > STYLE_PACK_LIMITS.pickCandidates + 1) {
@@ -353,6 +452,44 @@ function checkGradient(args: readonly Expr[], scope: ExprScope, usage: Usage): E
     }
   }
   return 'gradient';
+}
+
+/**
+ * The list value a list-typed expression comes from (`leaderboard.rows`): lists only come from
+ * list values, so the fields of their items are the fields of that value (`LIST_FIELDS`). A
+ * list value, a variable that holds one, `slice` and `take` of one, and a condition or `??`
+ * between lists of one value have a source; anything else (or an expression that is not a
+ * list) has none.
+ */
+export function listSource(expr: Expr, scope: ExprScope): string | null {
+  switch (expr.kind) {
+    case 'name':
+      return VALUES[expr.name]?.type === 'list' ? expr.name : null;
+    case 'var':
+      return scope.params.has(expr.name) ? null : (scope.variableList?.(expr.name) ?? null);
+    case 'cond':
+      return joinSources(expr.then, expr.otherwise, scope);
+    case 'binary':
+      return expr.op === '??' ? joinSources(expr.left, expr.right, scope) : null;
+    case 'call':
+      return (expr.name === 'slice' || expr.name === 'take') && expr.args[0] !== undefined
+        ? listSource(expr.args[0], scope)
+        : null;
+    default:
+      return null;
+  }
+}
+
+/** The source of two lists that a condition or `??` chooses between: they must be one value's. */
+function joinSources(a: Expr, b: Expr, scope: ExprScope): string | null {
+  const first = listSource(a, scope);
+  const second = listSource(b, scope);
+  if (first !== null && second !== null && first !== second) {
+    throw new ExpressionError(
+      `chooses between the lists ${first} and ${second}; both must be the same list`,
+    );
+  }
+  return first ?? second;
 }
 
 /** The type of `expr` in `scope`; throws {@link ExpressionError} when it is not sound. */

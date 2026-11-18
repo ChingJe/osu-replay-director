@@ -6,7 +6,7 @@
  */
 
 import { isPlainObject } from '../field-checks.ts';
-import { EASING_NAMES, EVENTS, LIST_FIELDS, VALUES, dict, isSceneType } from './catalogue.ts';
+import { EASING_NAMES, EVENTS, LIST_FIELDS, dict, isSceneType } from './catalogue.ts';
 import type { ExprType } from './catalogue.ts';
 import type { ExprScope } from './check-expression.ts';
 import { STYLE_PACK_LIMITS } from './limits.ts';
@@ -329,7 +329,10 @@ function checkRepeat(
   return (typeof max === 'number' && Number.isInteger(max) ? max : 1) * each;
 }
 
-/** The list value `each` names and the fields of its items; null when it is not one. */
+/**
+ * The fields of the items of the list `each` gives (a list value, or an expression that gives
+ * one: a variable, `take(…)`, `slice(…)`); null when it is not a list.
+ */
 function checkEach(
   context: PackContext,
   each: unknown,
@@ -337,17 +340,12 @@ function checkEach(
   scope: ExprScope,
 ): Readonly<Record<string, ExprType>> | null {
   if (typeof each !== 'string') {
-    context.report(path, 'must be the name of a list value');
+    context.report(path, 'must be a list value or an expression that gives a list');
     return null;
   }
-  const info = VALUES[each];
-  if (info === undefined || info.type !== 'list') {
-    context.report(path, `"${each}" is not a list value (${Object.keys(LIST_FIELDS).join(', ')})`);
-    return null;
-  }
-  // Reading it as an expression applies the element-type rule and records the need.
-  context.expression(path, each, scope);
-  return LIST_FIELDS[each] ?? null;
+  const source = context.listExpression(path, each, scope);
+  if (source === null) return null;
+  return LIST_FIELDS[source] ?? null;
 }
 
 function checkShape(

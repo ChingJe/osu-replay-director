@@ -25,8 +25,9 @@ import {
   sliceText,
   upper,
 } from './text-functions.ts';
+import { indexOfItem, sliceList, takeItems } from './list-functions.ts';
 import { colourOfHex, isColour, mixColours, sameValue, withAlpha } from './values.ts';
-import type { GradientStop, Value } from './values.ts';
+import type { GradientStop, Item, Value } from './values.ts';
 
 const NUMERIC: Readonly<Record<string, (...numbers: number[]) => number>> = Object.freeze(
   Object.assign(Object.create(null) as Record<string, (...numbers: number[]) => number>, {
@@ -59,7 +60,12 @@ const TEXT_FUNCTIONS: Readonly<Record<string, (args: readonly Value[]) => Value>
     length: (a: readonly Value[]) =>
       Array.isArray(a[0]) ? (a[0] as readonly unknown[]).length : lengthOf(a[0] as string),
     slice: (a: readonly Value[]) =>
-      sliceText(a[0] as string, a[1] as number, a[2] as number | undefined),
+      Array.isArray(a[0])
+        ? sliceList(a[0] as readonly Item[], a[1] as number, a[2] as number | undefined)
+        : sliceText(a[0] as string, a[1] as number, a[2] as number | undefined),
+    take: (a: readonly Value[]) =>
+      takeItems(a[0] as readonly Item[], a[1] as number, a[2] as string | undefined),
+    indexOf: (a: readonly Value[]) => indexOfItem(a[0] as readonly Item[], a[1] as string),
     ellipsis: (a: readonly Value[]) => ellipsis(a[0] as string, a[1] as number),
     initial: (a: readonly Value[]) => initial(a[0] as string),
     initials: (a: readonly Value[]) => initials(a[0] as string, a[1] as number),

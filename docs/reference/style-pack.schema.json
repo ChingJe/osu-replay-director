@@ -745,7 +745,8 @@
           }
         },
         "each": {
-          "type": "string"
+          "type": "string",
+          "description": "The list the items come from: a list value (such as hitError.marks, keys.presses, leaderboard.rows, play.modList), a variable that holds a list (var(--shown)), or an expression that builds one: slice(list, start, end?) (JavaScript's slice: negative indexes count from the end) and take(list, n, 'field'?) (the first n items; with the name of a boolean field of the items, the first item with that field true is kept among them, in place of the last, when it would fall outside the first n). length(list) and indexOf(list, 'field') (the place of the first item with the boolean field true; no value when none) can be used in any expression. A list can only be built in a variable or here."
         },
         "pointX": {
           "$ref": "#/$defs/expr"
@@ -1039,7 +1040,8 @@
           "$ref": "#/$defs/num"
         },
         "each": {
-          "type": "string"
+          "type": "string",
+          "description": "The list the items come from: a list value (such as hitError.marks, keys.presses, leaderboard.rows, play.modList), a variable that holds a list (var(--shown)), or an expression that builds one: slice(list, start, end?) (JavaScript's slice: negative indexes count from the end) and take(list, n, 'field'?) (the first n items; with the name of a boolean field of the items, the first item with that field true is kept among them, in place of the last, when it would fall outside the first n). length(list) and indexOf(list, 'field') (the place of the first item with the boolean field true; no value when none) can be used in any expression. A list can only be built in a variable or here."
         },
         "count": {
           "$ref": "#/$defs/num"

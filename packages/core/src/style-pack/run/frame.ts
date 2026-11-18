@@ -383,7 +383,7 @@ class FrameBuilder {
     const { repeat } = node;
     if (repeat === null) return [];
     const scope = this.#scope;
-    const list = repeat.each === null ? null : scope.values.get(repeat.each);
+    const list = repeat.each === null ? null : repeat.each(scope);
     const items = Array.isArray(list) ? (list as readonly Item[]) : [];
     const counted = repeat.count?.(scope);
     const total = Math.min(
@@ -422,7 +422,7 @@ class FrameBuilder {
       for (const [px, py] of points.fixed) if (!push(px(scope), py(scope))) return null;
       return flat;
     }
-    const list = scope.values.get(points.each!);
+    const list = points.each!(scope);
     const items = Array.isArray(list) ? (list as readonly Item[]) : [];
     const { item, index, count } = scope;
     let ok = true;

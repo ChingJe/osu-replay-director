@@ -57,7 +57,8 @@ export interface CompiledNode {
   } | null;
   /** `repeat`. */
   readonly repeat: {
-    readonly each: string | null;
+    /** The list the items are of; null with `count`. */
+    readonly each: Evaluator | null;
     readonly count: Evaluator | null;
     readonly max: number;
     readonly item: CompiledNode;
@@ -65,7 +66,7 @@ export interface CompiledNode {
   /** `polygon`. */
   readonly points: {
     readonly fixed: readonly (readonly [Evaluator, Evaluator])[] | null;
-    readonly each: string | null;
+    readonly each: Evaluator | null;
     readonly pointX: Evaluator | null;
     readonly pointY: Evaluator | null;
   } | null;
@@ -283,10 +284,8 @@ class Builder {
   }
 
   #repeat(source: StyleNode): NonNullable<CompiledNode['repeat']> {
-    const each = typeof source.each === 'string' ? source.each : null;
-    if (each !== null && VALUES[each] !== undefined) this.values.add(each);
     return {
-      each,
+      each: typeof source.each === 'string' ? this.expression(source.each) : null,
       count:
         typeof source.count === 'string' || typeof source.count === 'number'
           ? this.#evaluator(source.count)
@@ -302,12 +301,10 @@ class Builder {
   }
 
   #points(source: StyleNode): NonNullable<CompiledNode['points']> {
-    const each = typeof source.each === 'string' ? source.each : null;
-    if (each !== null && VALUES[each] !== undefined) this.values.add(each);
-    if (each !== null) {
+    if (typeof source.each === 'string') {
       return {
         fixed: null,
-        each,
+        each: this.expression(source.each),
         pointX: this.#evaluator(source.pointX as string | number),
         pointY: this.#evaluator(source.pointY as string | number),
       };

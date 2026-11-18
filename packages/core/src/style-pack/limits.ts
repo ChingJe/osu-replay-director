@@ -38,6 +38,8 @@ export const STYLE_PACK_LIMITS = Object.freeze({
   textValueChars: 2000,
   /** Items of the longer list values (see `LIST_FIELDS`). */
   modListItems: 32,
+  /** The key presses `keys.presses` lists: the newest of the last 10 seconds. */
+  keyPresses: 400,
   leaderboardRows: 100,
   /** The most candidates `pick()` takes. */
   pickCandidates: 32,

@@ -5,7 +5,7 @@
  */
 
 import type { StyledType } from '../styles/element-types.ts';
-import { newUsage, typeOf } from './check-expression.ts';
+import { listSource, newUsage, typeOf } from './check-expression.ts';
 import type { ExprScope, Usage } from './check-expression.ts';
 import type { ExprType } from './catalogue.ts';
 import { ExpressionError, parseExpression, parseTemplate } from './expression.ts';
@@ -35,6 +35,8 @@ export class PackContext {
   /** The events that start each keyframe set (`on`), and whether a `while` uses it. */
   readonly keyframeTriggers = new Map<string, { events: Set<string>; usedByWhile: boolean }>();
   readonly #varTypes = new Map<string, ExprType | null>();
+  /** The list value each variable that holds a list comes from (see `listSource`). */
+  readonly #varLists = new Map<string, string | null>();
   readonly #resolving = new Set<string>();
   readonly elementType: StyledType;
 
@@ -52,6 +54,10 @@ export class PackContext {
       elementType: this.elementType,
       params: this.params,
       variable: (name) => this.variableType(name),
+      variableList: (name) => {
+        this.variableType(name);
+        return this.#varLists.get(name) ?? null;
+      },
       ...extra,
     };
   }
@@ -71,7 +77,10 @@ export class PackContext {
     this.#resolving.add(name);
     let type: ExprType | null = null;
     try {
-      type = typeOf(this.#compile(`vars.${name}`, source), this.scope(), this.usage);
+      const scope = this.scope({ lists: true });
+      const expr = this.#compile(`vars.${name}`, source);
+      type = typeOf(expr, scope, this.usage);
+      if (type === 'list') this.#varLists.set(name, listSource(expr, scope));
     } catch (error) {
       if (!(error instanceof ExpressionError)) throw error;
       this.report(`vars.${name}`, error.message);
@@ -100,6 +109,28 @@ export class PackContext {
   expression(path: string, source: string, scope: ExprScope = this.scope()): ExprType | null {
     try {
       return typeOf(this.#compile(path, source), scope, this.usage);
+    } catch (error) {
+      if (!(error instanceof ExpressionError)) throw error;
+      this.report(path, error.message);
+      return null;
+    }
+  }
+
+  /**
+   * Same for the `each` of a `repeat` or `polygon`: a list expression (a list may be built in
+   * it). Gives the list value the items come from; null, with the problem reported, when the
+   * expression is not a sound list.
+   */
+  listExpression(path: string, source: string, scope: ExprScope): string | null {
+    try {
+      const listScope: ExprScope = { ...scope, lists: true };
+      const expr = this.#compile(path, source);
+      const type = typeOf(expr, listScope, this.usage);
+      if (type !== 'list') {
+        this.report(path, `is ${type === 'null' ? 'no value' : type}, where a list is wanted`);
+        return null;
+      }
+      return listSource(expr, listScope);
     } catch (error) {
       if (!(error instanceof ExpressionError)) throw error;
       this.report(path, error.message);
