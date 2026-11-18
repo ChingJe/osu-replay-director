@@ -3,8 +3,12 @@
 // it warns and passes, so that checking offline still works.
 //
 // Usage: node scripts/audit.mjs
+import { readFileSync } from 'node:fs';
 import { judgeAudit } from './audit-report.mjs';
 import { captureNpm } from './lib.mjs';
+
+/** Advisories that may be skipped for a while (see `audit-report.mjs`). */
+const EXCEPTIONS = new URL('./audit-exceptions.json', import.meta.url);
 
 /** The longest the audit may take before the registry counts as out of reach, ms (tests shorten it). */
 const TIMEOUT_MS = Number(process.env.ORD_AUDIT_TIMEOUT_MS) || 60_000;
@@ -15,9 +19,20 @@ async function main() {
     ['audit', '--audit-level=high', '--json', '--fetch-retries=1'],
     { timeoutMs: TIMEOUT_MS },
   );
-  const { verdict, lines } = timedOut
-    ? { verdict: 'offline', lines: [`npm audit: no answer in ${TIMEOUT_MS / 1000} s`] }
-    : judgeAudit(stdout);
+  let exceptions;
+  try {
+    exceptions = readFileSync(EXCEPTIONS, 'utf8');
+  } catch (error) {
+    if (error?.code !== 'ENOENT') throw error;
+  }
+  const { verdict, lines, warnings } = timedOut
+    ? {
+        verdict: 'offline',
+        lines: [`npm audit: no answer in ${TIMEOUT_MS / 1000} s`],
+        warnings: [],
+      }
+    : judgeAudit(stdout, exceptions);
+  for (const warning of warnings) console.warn(warning);
   if (verdict === 'pass') {
     console.log('npm audit: no high or critical vulnerabilities.');
     return 0;

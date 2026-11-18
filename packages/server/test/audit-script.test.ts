@@ -13,11 +13,12 @@ import { afterAll, describe, expect, it } from 'vitest';
 interface Judged {
   verdict: 'pass' | 'offline' | 'fail' | 'error';
   lines: string[];
+  warnings: string[];
 }
 const { judgeAudit } = (await import(
   new URL('../../../scripts/audit-report.mjs', import.meta.url).href
 )) as {
-  judgeAudit: (output: string) => Judged;
+  judgeAudit: (output: string, exceptions?: string, now?: Date) => Judged;
 };
 
 const vulnerability = (severity: string, extra: object = {}) => ({
@@ -107,6 +108,82 @@ describe('judgeAudit', () => {
     };
     expect(judgeAudit(JSON.stringify(other)).verdict).toBe('error');
     expect(judgeAudit('not json').verdict).toBe('error');
+  });
+});
+
+describe('judgeAudit exceptions', () => {
+  const id = 'GHSA-aaaa-bbbb-cccc';
+  const advisory = (extra: object = {}) => ({
+    title: 'Slow glob',
+    url: `https://github.com/advisories/${id}`,
+    severity: 'high',
+    ...extra,
+  });
+  const exception = (extra: object = {}) => ({
+    advisory: id,
+    package: 'glob',
+    reason: 'no fix exists',
+    until: '2026-12-18',
+    ...extra,
+  });
+  const today = new Date('2026-11-18T12:00:00Z');
+  const judge = (vulnerabilities: object, list: unknown = [exception()]) =>
+    judgeAudit(JSON.stringify({ vulnerabilities }), JSON.stringify(list), today);
+  const glob = { name: 'glob', severity: 'high', range: '<=1', via: [advisory()] };
+
+  it('skips a listed advisory and warns with the reason and the date', () => {
+    const judged = judge({ glob });
+    expect(judged.verdict).toBe('pass');
+    expect(judged.warnings).toEqual([
+      `npm audit: skipped ${id} (glob) until 2026-12-18: no fix exists`,
+    ]);
+  });
+
+  it('skips a package that only passes the skipped advisory on', () => {
+    const vite = { name: 'vite', severity: 'high', range: '*', via: ['glob'] };
+    expect(judge({ glob, vite }).verdict).toBe('pass');
+  });
+
+  it('still fails a package with another high advisory', () => {
+    const other = advisory({ url: 'https://github.com/advisories/GHSA-dddd-eeee-ffff' });
+    const both = { ...glob, via: [advisory(), other] };
+    expect(judge({ glob: both }).verdict).toBe('fail');
+    const vite = { name: 'vite', severity: 'high', range: '*', via: ['glob', other] };
+    const judged = judge({ glob, vite });
+    expect(judged.verdict).toBe('fail');
+    expect(judged.lines[0]).toBe('high: vite *');
+  });
+
+  it('fails again once the exception has expired, and says so', () => {
+    const judged = judge({ glob }, [exception({ until: '2026-11-17' })]);
+    expect(judged.verdict).toBe('fail');
+    expect(judged.warnings[0]).toContain('expired on 2026-11-17');
+    expect(judge({ glob }, [exception({ until: '2026-11-18' })]).verdict).toBe('pass');
+  });
+
+  it('warns about an exception that npm no longer reports', () => {
+    const judged = judge({}, [exception()]);
+    expect(judged.verdict).toBe('pass');
+    expect(judged.warnings[0]).toContain('remove this exception');
+  });
+
+  it('fails with a clear message on a malformed list', () => {
+    const bad: [unknown, string][] = [
+      [{}, 'must be an array'],
+      [[exception({ reason: '' })], 'needs a non-empty "reason"'],
+      [[{ advisory: id, package: 'glob', reason: 'x' }], 'needs a non-empty "until"'],
+      [[exception({ until: '2026-02-30' })], 'YYYY-MM-DD'],
+      [[exception({ advisory: 'CVE-1' })], 'not a GHSA'],
+      [['x'], 'must be an object'],
+    ];
+    for (const [list, message] of bad) {
+      const judged = judge({}, list);
+      expect(judged.verdict, message).toBe('error');
+      expect(judged.lines[0]).toContain(message);
+    }
+    const text = judgeAudit('{"vulnerabilities":{}}', 'not json', today);
+    expect(text.verdict).toBe('error');
+    expect(text.lines[0]).toContain('not valid JSON');
   });
 });
 
