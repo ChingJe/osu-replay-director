@@ -187,10 +187,13 @@ describe('the small combo', () => {
   it("follows the theme's label style and shadow", () => {
     const { value, label } = parts(frame(CLASSIC));
     expect(label).toMatchObject({ uppercase: false, letterSpacing: 0 });
+    expect(value.shadow).toMatchObject({ y: 1, blur: 4 });
     expect(value.shadow!.colour.a).toBeCloseTo(0.7, 9);
     const director = parts(frame(DIRECTOR));
     expect(director.label).toMatchObject({ uppercase: true, text: 'COMBO' });
     expect(director.label.letterSpacing).toBeCloseTo(13 * 0.08, 9);
+    // Without a shadow the text has none of its distance either: it counts in its size.
+    expect(director.value.shadow).toMatchObject({ y: 0 });
     expect(director.value.shadow!.colour.a).toBe(0);
   });
 });

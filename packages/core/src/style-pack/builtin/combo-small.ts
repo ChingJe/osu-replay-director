@@ -27,8 +27,8 @@ export const COMBO_SMALL: StylePackManifest = {
   ],
   vars: {
     shadow: 'alpha(#000000, min(1, theme.shadow * 2))',
-    // A shadow adds its 1 px to the size of the line it is under, which the line is centred and
-    // followed by the label by.
+    // The shadow's distance: 1 px under the theme's shadow, none without one. Where there is none
+    // the text must have none either, as the shadow's distance counts in its size.
     grow: 'theme.shadow > 0 ? 1 : 0',
   },
   root: [
@@ -47,7 +47,7 @@ export const COMBO_SMALL: StylePackManifest = {
           size: 'var(--size)',
           weight: 600,
           colour: 'theme.text',
-          shadow: { y: 1, blur: 4, colour: 'var(--shadow)' },
+          shadow: { y: 'var(--grow)', blur: 4, colour: 'var(--shadow)' },
         },
         {
           // Both texts are centred on the box's middle; the smaller label sits a little lower so
@@ -68,7 +68,7 @@ export const COMBO_SMALL: StylePackManifest = {
               letterSpacing: 'theme.letterSpacing * 13',
               colour: 'theme.muted',
               uppercase: 'theme.uppercase',
-              shadow: { y: 1, blur: 4, colour: 'var(--shadow)' },
+              shadow: { y: 'var(--grow)', blur: 4, colour: 'var(--shadow)' },
             },
           ],
         },
