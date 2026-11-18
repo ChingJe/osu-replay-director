@@ -1,6 +1,6 @@
 /**
- * The flat overlay styles (the leaderboard rows and cards, the strain area, the map info bar): the
- * numbers they write, the theme's colours, and that every style
+ * The flat overlay styles (the strain area and the styles that are style packs): the numbers they
+ * write, the theme's colours, and that every style
  * draws without the play's widget values, a leaderboard, a layout preset or the key history (offline,
  * no osu! API, no helper) without throwing.
  */
@@ -17,19 +17,11 @@ import {
   defaultOptions,
   defaultSkinIni,
 } from '@ord/core';
-import type {
-  ComponentTheme,
-  LeaderboardRow,
-  PlacedElement,
-  WidgetFrame,
-  WidgetSources,
-} from '@ord/core';
+import type { ComponentTheme, PlacedElement, WidgetFrame, WidgetSources } from '@ord/core';
 import { Hud } from '../src/render/hud/hud.ts';
 import { AssetMedia } from '../src/render/media/asset-media.ts';
 import { boxOnStyleChange, resolveHudStyle } from '../src/render/hud/hud-styles.ts';
-import { mixColour, optionColour, panelLook, placeholderTone } from '../src/render/hud/panel.ts';
-import { cardOffsets } from '../src/render/hud/widget-board-cards.ts';
-import { boardValue } from '../src/render/hud/board-value.ts';
+import { mixColour, optionColour, panelLook } from '../src/render/hud/panel.ts';
 import { curveUpTo, skillCurves } from '../src/render/hud/widget-strain-area.ts';
 import { computeLayout } from '../src/render/layout.ts';
 import type { SkinTextures } from '../src/render/skin-textures.ts';
@@ -48,18 +40,6 @@ const NO_TEXTURES = {
 } as unknown as SkinTextures;
 
 describe('the overlay numbers', () => {
-  it('write ranks and board values', () => {
-    const row = { pp: 612.4, score: 6_412_830 } as LeaderboardRow;
-    expect(boardValue(row, 'pp')).toBe('612');
-    expect(boardValue(row, 'score')).toBe('6,412,830');
-  });
-
-  it('step the cards in from the live one', () => {
-    const rows = [false, false, true, false].map((live) => ({ live }) as LeaderboardRow);
-    expect(cardOffsets(rows, 18)).toEqual([36, 18, 0, 18]);
-    expect(cardOffsets(rows.slice(0, 2), 18)).toEqual([0, 0]);
-  });
-
   it('scale the aim and speed curves together and cut them where the play is', () => {
     const strains = { sectionMs: 400, startTime: 0, skills: { aim: [0, 4, 0], speed: [2, 2, 2] } };
     const { aim, speed } = skillCurves(strains, 300, 100);
@@ -85,10 +65,6 @@ describe("the overlays' theme", () => {
     expect(look.body[0]).toBe('Saira Semi Condensed');
     expect(look.uppercase).toBe(true);
     expect(look.letterSpacing).toBeGreaterThan(0);
-  });
-
-  it('gives a player always the same stand-in picture', () => {
-    expect(placeholderTone('Player')).toBe(placeholderTone('Player'));
   });
 });
 
@@ -200,7 +176,7 @@ describe('the overlay styles', () => {
     expect(shown).toContain('S');
     const board = made(layoutPresetElements().find((element) => element.type === 'leaderboard')!);
     board.update({ ...BASE, widgets: FRAME }, 2000);
-    expect(board.display.children[0]!.visible).toBe(false);
+    expect(texts(board.display)).toEqual([]);
   });
 
   it('write the play as the presets show it', () => {

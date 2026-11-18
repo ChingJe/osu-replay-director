@@ -1,9 +1,6 @@
 /**
- * The building blocks of the flat overlay styles (the small texts, the info boxes, the key
- * trail, the leaderboard rows and cards, the strain area, the map info bar): everything they take
- * from the component theme (its colours, plate, fonts and label style), thin-ruled plates, the
- * corner marks that frame what is live, and their two kinds of text: numbers in the theme's
- * numbers font and small labels in its body font.
+ * The building blocks the drawn (not style-pack) overlay styles take from the component theme: its
+ * colours, plate, fonts and label style, thin-ruled plates and small labels in its body font.
  *
  * Like every widget they draw at their natural size in reference pixels (see `widget.ts`).
  */
@@ -98,34 +95,6 @@ export function drawPlate(
   return graphics.stroke({ color: look.border, alpha: look.borderAlpha, width: 1 });
 }
 
-/** Corner marks around the box: at each corner two strokes `length` long, `stroke` thick. */
-export function drawCorners(
-  graphics: Graphics,
-  box: { x: number; y: number; width: number; height: number },
-  length: number,
-  stroke: number,
-  colour: number,
-): Graphics {
-  const { x, y, width, height } = box;
-  const right = x + width;
-  const bottom = y + height;
-  for (const [cx, sx] of [
-    [x, 1],
-    [right, -1],
-  ] as const) {
-    for (const [cy, sy] of [
-      [y, 1],
-      [bottom, -1],
-    ] as const) {
-      const left = sx > 0 ? cx : cx - length;
-      const top = sy > 0 ? cy : cy - length;
-      graphics.rect(left, sy > 0 ? cy : cy - stroke, length, stroke);
-      graphics.rect(sx > 0 ? cx : cx - stroke, top, stroke, length);
-    }
-  }
-  return graphics.fill(colour);
-}
-
 export interface PanelTextOptions {
   readonly size: number;
   readonly fill?: number;
@@ -162,11 +131,6 @@ function panelText(look: PanelLook, family: string[], options: PanelTextOptions,
   return text;
 }
 
-/** A number (or a name) in the theme's numbers font. */
-export function numberText(look: PanelLook, options: PanelTextOptions): Text {
-  return panelText(look, look.numbers, options, 0);
-}
-
 /** A small label in the theme's body font and label style; `content` is set once. */
 export function labelText(look: PanelLook, content: string, options: PanelTextOptions): Text {
   const text = panelText(
@@ -182,27 +146,6 @@ export function labelText(look: PanelLook, content: string, options: PanelTextOp
 /** A label's text as the theme writes labels. */
 export function labelCase(look: PanelLook, content: string): string {
   return look.uppercase ? content.toUpperCase() : content;
-}
-
-/** The muted tones a stand-in profile picture is drawn in. */
-const PLACEHOLDER_TONES = [
-  0x4f6a8a, 0x5a7a62, 0x76608a, 0x8a5a68, 0x5a8580, 0x8a845a, 0x8a6a4f,
-] as const;
-
-/**
- * The tone of a player's stand-in profile picture (the overlays draw no pictures fetched from the
- * website): always the same for the same name.
- */
-export function placeholderTone(name: string): number {
-  let hash = 0x811c9dc5;
-  for (let i = 0; i < name.length; i++) hash = Math.imul(hash ^ name.charCodeAt(i), 0x01000193);
-  return PLACEHOLDER_TONES[(hash >>> 0) % PLACEHOLDER_TONES.length]!;
-}
-
-/** The letter on a stand-in profile picture: the name's first character, in capitals; `?` without a name. */
-export function initialOf(name: string): string {
-  const first = [...name.trim()][0];
-  return first === undefined ? '?' : first.toUpperCase();
 }
 
 /** A widget's whole box from its top left corner. */

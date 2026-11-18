@@ -53,8 +53,6 @@ import { SkinKeyOverlay } from './skin-keys.ts';
 import { SkipButton } from './skip.ts';
 import type { WidgetColours } from './widget.ts';
 import { optionColour, panelLook } from './panel.ts';
-import { CardBoard } from './widget-board-cards.ts';
-import { AvatarBoard, CompactBoard } from './widget-board-rows.ts';
 import { StrainArea } from './widget-strain-area.ts';
 import { LeaderboardWidget } from './widget-leaderboard.ts';
 import { StrainGraphWidget } from './widget-strain.ts';
@@ -168,38 +166,6 @@ inBox(
       progress: o.progress === true,
     }),
   box(14, 180, 320, 200),
-);
-inBox(
-  'builtin:leaderboard.compact',
-  (c, o, size) =>
-    new CompactBoard(c.theme, size, numberOption(o.rows), colourOption(c, o.highlight)),
-  box(24, 290, 300, 230),
-);
-inBox(
-  'builtin:leaderboard.avatar',
-  (c, o, size) =>
-    new AvatarBoard(
-      c.theme,
-      size,
-      {
-        rows: numberOption(o.rows),
-        avatar: o.avatar === true,
-        stats: o.stats === true,
-        footer: o.footer === true,
-      },
-      c.media,
-    ),
-  box(6, 396, 340, 440),
-);
-inBox(
-  'builtin:leaderboard.card',
-  (c, o, size) =>
-    new CardBoard(c.theme, size, {
-      rows: numberOption(o.rows),
-      stagger: numberOption(o.stagger),
-      fill: colourOption(c, o.fill),
-    }),
-  box(24, 290, 420, 420),
 );
 /** Where an element the user adds goes when it is added, and when its rectangle is lost. */
 export const ADDED_ELEMENT_BOX: Readonly<LayoutRect> = box(760, 440, 400, 200);

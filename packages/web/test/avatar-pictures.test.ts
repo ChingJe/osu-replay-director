@@ -1,9 +1,8 @@
 /**
- * The players' profile pictures in the widgets: the leaderboard's rows (`leaderboard.avatar`),
+ * The players' profile pictures in the style packs: the leaderboard's rows (`leaderboard.avatar`),
  * the player info and the map info bar draw the picture the widgets' sources hold for a player,
  * from the window's media, in place of the stand-in (the initial on a tone), which stays for the
- * players without one; the pictures are held while the sources are the same, and let go of with
- * the widget.
+ * players without one; the pictures are let go of with the element.
  */
 import { NO_KEYS } from '@ord/core';
 import { Sprite, Text, Texture } from 'pixi.js';
@@ -21,7 +20,6 @@ import {
 import type { LeaderboardRow, OsuUser, PlacedElement, WidgetFrame, WidgetSources } from '@ord/core';
 import { solidPng } from '../../../test-support/images.ts';
 import { fakeTextMeasuring } from '../../../test-support/text-measure.ts';
-import { AvatarPictures, AvatarSprite } from '../src/render/hud/avatar-picture.ts';
 import type { HudElement } from '../src/render/hud/element.ts';
 import { resolveHudStyle } from '../src/render/hud/hud-styles.ts';
 import { computeLayout } from '../src/render/layout.ts';
@@ -191,14 +189,14 @@ describe('the profile pictures of the widgets', () => {
   it('replace the stand-in of each player who has one on the leaderboard', async () => {
     const { media, fetched } = fakeMedia();
     const board = made('builtin:leaderboard.avatar', media);
+    // A pack draws once its resources are loaded, and asks for a picture when it draws it.
     board.update(STATE, 500);
-    // While loading: the stand-ins and their initials.
-    expect(pictures(board.display)).toHaveLength(0);
-    expect(texts(board.display)).toEqual(expect.arrayContaining(['F', 'S']));
+    await loaded();
+    board.update(STATE, 500);
     await loaded();
     board.update(STATE, 500);
     expect(pictures(board.display)).toHaveLength(2);
-    // The rival without a picture keeps their stand-in: one initial is left, theirs.
+    // The rival without a picture keeps their initial; the two with one show the picture.
     const initials = texts(board.display).filter((text) => text.length === 1 && text !== 'A');
     expect(initials).toEqual(['F']);
     expect(fetched.sort()).toEqual(
@@ -207,19 +205,20 @@ describe('the profile pictures of the widgets', () => {
     board.destroy();
   });
 
-  it('are let go of when the next play has no leaderboard', async () => {
-    const { media, fetched } = fakeMedia();
+  it('are shown again when the sources change, and not drawn without a leaderboard', async () => {
+    const { media } = fakeMedia();
     const board = made('builtin:leaderboard.avatar', media);
-    board.update(STATE, 500);
-    await loaded();
+    for (let i = 0; i < 3; i++) {
+      board.update(STATE, 500);
+      await loaded();
+    }
     board.update(STATE, 500);
     expect(pictures(board.display)).toHaveLength(2);
-    const before = fetched.length;
     const noBoard = { ...STATE, widgets: { ...FRAME, leaderboard: null } };
     board.update({ ...noBoard, widgetSources: { ...SOURCES, leaderboard: null } }, 500);
-    // Forgotten by the media: asked for again, each is read again.
-    media.release(media.use(avatarPictureKey(PLAYER_PICTURE)));
-    expect(fetched.length).toBe(before + 1);
+    expect(pictures(board.display)).toHaveLength(0);
+    board.update(STATE, 500);
+    expect(pictures(board.display)).toHaveLength(2);
     board.destroy();
   });
 
@@ -241,35 +240,5 @@ describe('the profile pictures of the widgets', () => {
       expect(texts(part.display), styleId).toContain('S');
       part.destroy();
     }
-  });
-
-  it('are held while the sources are the same, and let go of after', async () => {
-    const { media, fetched } = fakeMedia();
-    const held = new AvatarPictures(media);
-    expect(held.textureOf(STATE, PLAYER, 0)).toBeNull();
-    await loaded();
-    const texture = held.textureOf(STATE, PLAYER, 0);
-    expect(texture).not.toBeNull();
-    expect(held.textureOf(STATE, OTHER, 0)).toBeNull();
-    expect(held.textureOf(STATE, null, 0)).toBeNull();
-    // Other sources (another play): the pictures held are let go of, and read again.
-    const other = { ...STATE, widgetSources: { ...SOURCES } };
-    expect(held.textureOf(other, PLAYER, 0)).toBeNull();
-    held.release();
-    expect(fetched).toEqual([avatarPictureKey(PLAYER_PICTURE), avatarPictureKey(PLAYER_PICTURE)]);
-  });
-
-  it('fill their square, cut to the middle of a picture that is not square', () => {
-    const sprite = new AvatarSprite(50, 'circle');
-    expect(sprite.show(null)).toBe(false);
-    expect(sprite.display.visible).toBe(false);
-    const wide = new Texture();
-    Object.defineProperty(wide, 'width', { value: 200 });
-    Object.defineProperty(wide, 'height', { value: 100 });
-    expect(sprite.show(wide)).toBe(true);
-    const [picture] = sprite.display.children as Sprite[];
-    expect(picture!.scale.x).toBe(0.5);
-    expect(picture!.position.x).toBe(-25);
-    expect(picture!.position.y).toBe(0);
   });
 });
