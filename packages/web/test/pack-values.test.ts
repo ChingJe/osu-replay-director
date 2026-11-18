@@ -143,7 +143,7 @@ describe('the values a style pack reads of a frame', () => {
     }));
     const listed = read(
       ['keys.presses'],
-      { keyHistory: { ...STATE.keyHistory!, presses: [presses, []] } as HudState['keyHistory'] },
+      { keyHistory: { ...STATE.keyHistory!, presses: [presses, []] } },
       26_000,
     ).get('keys.presses') as unknown as { beatmapStart: number }[];
     expect(listed).toHaveLength(200);
