@@ -392,6 +392,7 @@ describe('the studio layout prefs', () => {
         compact: true,
         mixer: true,
         closedBins: ['media-project', 'media-project', 7, 'elements-own'],
+        styleFolds: { 'style:hp': false, 'packs:hp': 'yes' },
         markerKinds: ['hit50', 'miss', 'miss', 'x'],
       }),
     ).toEqual({
@@ -402,6 +403,7 @@ describe('the studio layout prefs', () => {
       mixer: true,
       // Each id once, and what is no id is dropped.
       closedBins: ['media-project', 'elements-own'],
+      styleFolds: { 'style:hp': false },
       markerKinds: ['miss', 'hit50'],
     });
     expect(
