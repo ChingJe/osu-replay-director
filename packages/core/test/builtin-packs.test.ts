@@ -15,44 +15,14 @@ import type {
 import { colourOfHex } from '../src/style-pack/run/values.ts';
 import type { Value } from '../src/style-pack/run/values.ts';
 import { BUILTIN_STYLES } from '../src/styles/builtin-styles.ts';
-import { CLASSIC_THEME, DIRECTOR_THEME } from '../src/theme/theme.ts';
-import type { ComponentTheme } from '../src/theme/theme.ts';
 import { validateStylePack } from '../src/style-pack/validate.ts';
+import { CLASSIC_THEME } from '../src/theme/theme.ts';
+import { CLASSIC, DIRECTOR, byId } from './builtin-pack-fixtures.ts';
 import { frameOf } from './style-pack-run-fixtures.ts';
 
 const pack = (id: string) => BUILTIN_PACKS.find((entry) => entry.manifest.id === id)!;
 
-/** The theme's names as the renderer gives them to a pack. */
-function themeValues(theme: Readonly<ComponentTheme>): Record<string, Value> {
-  const colour = (hex: string, alpha = 1): Value => ({ ...colourOfHex(hex)!, a: alpha });
-  const { colours } = theme;
-  return {
-    'theme.accent': colour(theme.accent),
-    'theme.text': colour(colours.text),
-    'theme.muted': colour(colours.muted),
-    'theme.surface': colour(colours.surface, colours.surfaceAlpha),
-    'theme.border': colour(colours.border, colours.borderAlpha),
-    'theme.judgement.great': colour(colours.judgement.great),
-    'theme.judgement.ok': colour(colours.judgement.ok),
-    'theme.judgement.meh': colour(colours.judgement.meh),
-    'theme.judgement.miss': colour(colours.judgement.miss),
-    'theme.plate': theme.plate,
-    'theme.shadow': theme.text.shadow,
-    'theme.letterSpacing': theme.text.letterSpacing,
-    'theme.uppercase': theme.text.uppercaseLabels,
-    'theme.body': 'body',
-    'theme.numbers': 'numbers',
-    'theme.display': 'display',
-  };
-}
-
-const CLASSIC = themeValues(CLASSIC_THEME);
-const DIRECTOR = themeValues(DIRECTOR_THEME);
-
 const WINDOWS = { 'windows.hit300': 40, 'windows.hit100': 80, 'windows.hit50': 120 };
-
-const byId = <T extends { id: string | null }>(nodes: readonly T[], id: string): T | undefined =>
-  nodes.find((node) => node.id === id);
 
 describe('the built-in style packs', () => {
   it('are sound packs of the builtin namespace', () => {
@@ -80,6 +50,9 @@ describe('the built-in style packs', () => {
       'builtin:keys.trail',
       'builtin:playerInfo.classic',
       'builtin:mapInfo.broadcast',
+      'builtin:leaderboard.compact',
+      'builtin:leaderboard.avatar',
+      'builtin:leaderboard.card',
     ]);
     for (const { manifest } of BUILTIN_PACKS) {
       const result = validateStylePack(manifest, ['style.json'], { allowBuiltin: true });
@@ -102,6 +75,25 @@ describe('the built-in style packs', () => {
       step: 1,
       unit: 'px',
     });
+    const rowsOption = (fallback: number, max: number, label: string) => ({
+      key: 'rows',
+      kind: 'number',
+      label,
+      default: fallback,
+      min: 3,
+      max,
+      step: 1,
+    });
+    const sortBy = {
+      key: 'order',
+      kind: 'enum',
+      label: 'Sort by',
+      default: 'pp',
+      choices: [
+        { value: 'pp', label: 'pp' },
+        { value: 'score', label: 'Score' },
+      ],
+    };
     const expected = {
       'builtin:score.classic': { name: 'Classic', needs: [], options: [] },
       'builtin:score.small': { name: 'Small text', needs: [], options: [size(30)] },
@@ -198,6 +190,45 @@ describe('the built-in style packs', () => {
         options: [
           { key: 'corners', kind: 'boolean', label: 'Frame corners', default: true },
           { key: 'player', kind: 'boolean', label: 'Player name', default: true },
+        ],
+      },
+      'builtin:leaderboard.compact': {
+        name: 'Compact rows',
+        needs: ['performance', 'online'],
+        options: [
+          rowsOption(7, 10, 'Rows'),
+          sortBy,
+          { key: 'highlight', kind: 'colour', label: 'Highlight', default: 'accent' },
+        ],
+      },
+      'builtin:leaderboard.avatar': {
+        name: 'Avatar + grade',
+        needs: ['performance', 'online'],
+        options: [
+          rowsOption(7, 10, 'Rows'),
+          sortBy,
+          { key: 'avatar', kind: 'boolean', label: 'Avatars', default: true },
+          { key: 'stats', kind: 'boolean', label: 'Score and combo line', default: true },
+          { key: 'footer', kind: 'boolean', label: 'Sort order footer', default: true },
+        ],
+      },
+      'builtin:leaderboard.card': {
+        name: 'Showcase cards',
+        needs: ['performance', 'online'],
+        options: [
+          rowsOption(6, 8, 'Cards'),
+          sortBy,
+          {
+            key: 'stagger',
+            kind: 'number',
+            label: 'Stagger',
+            default: 18,
+            min: 0,
+            max: 40,
+            step: 1,
+            unit: 'px',
+          },
+          { key: 'fill', kind: 'colour', label: 'Live card colour', default: '#232328' },
         ],
       },
       'builtin:health.classic': { name: 'Classic', needs: [], options: [] },

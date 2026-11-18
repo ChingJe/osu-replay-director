@@ -47,23 +47,6 @@ function toggle(key: string, label: string, fallback: boolean): OptionSpec {
   return { key, kind: 'boolean', label, default: fallback };
 }
 
-/** How many leaderboard rows show (the live row is always one of them). */
-function rows(fallback: number, max = 10, label = 'Rows'): OptionSpec {
-  return { key: 'rows', kind: 'number', label, default: fallback, min: 3, max, step: 1 };
-}
-
-/** What the leaderboard ranks the play by; the playback reads it (`leaderboardOrder`). */
-const LEADERBOARD_ORDER: OptionSpec = {
-  key: 'order',
-  kind: 'enum',
-  label: 'Sort by',
-  default: 'pp',
-  choices: [
-    { value: 'pp', label: 'pp' },
-    { value: 'score', label: 'Score' },
-  ],
-};
-
 /** The kinds of picture an image or logo element can show. */
 const PICTURE_TYPES = ['png', 'jpeg', 'webp', 'gif'] as const;
 
@@ -185,51 +168,9 @@ const DEFINITIONS: readonly StyleDefinition[] = [
       },
     ],
   ),
-  style(
-    'leaderboard',
-    'compact',
-    'Compact rows',
-    ['online', 'performance'],
-    [
-      rows(7),
-      LEADERBOARD_ORDER,
-      { key: 'highlight', kind: 'colour', label: 'Highlight', default: 'accent' },
-    ],
-  ),
-  style(
-    'leaderboard',
-    'avatar',
-    'Avatar + grade',
-    ['online', 'performance'],
-    [
-      rows(7),
-      LEADERBOARD_ORDER,
-      toggle('avatar', 'Avatars', true),
-      toggle('stats', 'Score and combo line', true),
-      toggle('footer', 'Sort order footer', true),
-    ],
-  ),
-  style(
-    'leaderboard',
-    'card',
-    'Showcase cards',
-    ['online', 'performance'],
-    [
-      rows(6, 8, 'Cards'),
-      LEADERBOARD_ORDER,
-      {
-        key: 'stagger',
-        kind: 'number',
-        label: 'Stagger',
-        default: 18,
-        min: 0,
-        max: 40,
-        step: 1,
-        unit: 'px',
-      },
-      { key: 'fill', kind: 'colour', label: 'Live card colour', default: '#232328' },
-    ],
-  ),
+  packStyle('builtin:leaderboard.compact'),
+  packStyle('builtin:leaderboard.avatar'),
+  packStyle('builtin:leaderboard.card'),
   packStyle('builtin:playerInfo.classic'),
   packStyle('builtin:mapInfo.broadcast'),
   style('playerCard', 'centred', 'Centred', ['online']),

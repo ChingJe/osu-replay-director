@@ -1,0 +1,111 @@
+import {
+  BOARD_VARS,
+  ORDER_PARAM,
+  SHORT_NAME,
+  boardRoot,
+  rowsParam,
+  valueColumn,
+} from './leaderboard-shared.ts';
+import { builtinManifest, plateNodes, themeLabel } from './shared.ts';
+
+/** The layout in pixels: a row's height at most, the margins, the name's place, the unit's gap. */
+const ROW = { height: 30, padding: 10, nameX: 34, unitGap: 4, inset: 4, mark: 3 } as const;
+
+/**
+ * Thin rows of rank, name and pp (or score) on the theme's plate; the live row tinted with the
+ * highlight colour and marked by a bar on its left. Rows get less high when many are shown.
+ */
+export const LEADERBOARD_COMPACT = builtinManifest({
+  styleId: 'leaderboard.compact',
+  type: 'leaderboard',
+  name: 'Compact rows',
+  description: 'Thin rows of rank, name and pp, the play being shown highlighted.',
+  box: { width: 300, height: 230 },
+  place: { x: 24, y: 290 },
+  params: [
+    rowsParam(7),
+    ORDER_PARAM,
+    { key: 'highlight', kind: 'colour', label: 'Highlight', default: 'accent' },
+  ],
+  vars: {
+    ...BOARD_VARS,
+    rowHeight: `min(${ROW.height}, (box.height - ${2 * ROW.inset}) / var(--rows))`,
+    text: 'min(18, round(var(--rowHeight) * 0.6))',
+    middle: 'var(--rowHeight) / 2',
+  },
+  root: boardRoot([
+    ...plateNodes(undefined, {
+      width: 'box.width',
+      height: `length(var(--shown)) * var(--rowHeight) + ${2 * ROW.inset}`,
+    }),
+    {
+      type: 'repeat',
+      id: 'rows',
+      each: 'var(--shown)',
+      max: 10,
+      item: {
+        type: 'group',
+        id: 'row',
+        y: `${ROW.inset} + index * var(--rowHeight)`,
+        width: 'box.width',
+        height: 'var(--rowHeight)',
+        children: [
+          {
+            type: 'rect',
+            id: 'tint',
+            visible: 'item.live',
+            width: 'box.width',
+            height: 'var(--rowHeight)',
+            fill: 'alpha(var(--highlight), 0.14)',
+          },
+          {
+            type: 'rect',
+            id: 'mark',
+            visible: 'item.live',
+            width: ROW.mark,
+            height: 'var(--rowHeight)',
+            fill: 'var(--highlight)',
+          },
+          {
+            ...themeLabel({ id: 'rank', text: '{item.rank}', y: 'var(--middle)', size: 11 }),
+            x: ROW.padding,
+          },
+          {
+            type: 'text',
+            id: 'name',
+            text: SHORT_NAME,
+            x: ROW.nameX,
+            y: 'var(--middle)',
+            valign: 'middle',
+            font: 'theme.numbers',
+            size: 'var(--text)',
+            weight: 600,
+            // White text tinted, as the drawing it replaces coloured it.
+            colour: '#ffffff',
+            tint: 'item.live ? theme.text : mix(theme.text, theme.muted, 0.5)',
+          },
+          valueColumn({
+            right: `box.width - ${ROW.padding}`,
+            gap: ROW.unitGap,
+            value: {
+              type: 'text',
+              text: '',
+              y: 'var(--middle)',
+              valign: 'middle',
+              font: 'theme.numbers',
+              size: 'var(--text)',
+              weight: 600,
+              colour: 'theme.text',
+            },
+            unit: themeLabel({
+              id: 'unit',
+              text: 'pp',
+              y: 'var(--middle) + (var(--text) - 11) * 0.22',
+              size: 11,
+            }),
+          }),
+        ],
+      },
+    },
+  ]),
+});

@@ -13,6 +13,9 @@ import { COMBO_BOX } from './combo-box.ts';
 import { JUDGEMENTS_CLASSIC } from './judgements-classic.ts';
 import { KEYS_CLASSIC } from './keys-classic.ts';
 import { KEYS_TRAIL } from './keys-trail.ts';
+import { LEADERBOARD_AVATAR } from './leaderboard-avatar.ts';
+import { LEADERBOARD_CARD } from './leaderboard-card.ts';
+import { LEADERBOARD_COMPACT } from './leaderboard-compact.ts';
 import { MAP_INFO_BROADCAST } from './map-info-broadcast.ts';
 import { PLAYER_INFO_CLASSIC } from './player-info-classic.ts';
 import { PROGRESS_CLASSIC } from './progress-classic.ts';
@@ -61,6 +64,9 @@ const MANIFESTS: readonly StylePackManifest[] = [
   KEYS_TRAIL,
   PLAYER_INFO_CLASSIC,
   MAP_INFO_BROADCAST,
+  LEADERBOARD_COMPACT,
+  LEADERBOARD_AVATAR,
+  LEADERBOARD_CARD,
 ];
 
 /** The built-in packs, checked as a user's pack is; throws on the first one that is unsound. */

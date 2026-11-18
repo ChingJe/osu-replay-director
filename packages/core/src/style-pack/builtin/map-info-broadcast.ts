@@ -2,6 +2,7 @@ import type { StyleNode } from '../types.ts';
 import {
   FREE_TEXT_SHADOW,
   FREE_TEXT_VARS,
+  PLACEHOLDER_TONES,
   builtinManifest,
   cornerMarks,
   plateNodes,
@@ -22,17 +23,6 @@ const BAR = {
   pictureY: 6,
   nameSize: 22,
 } as const;
-
-/** The muted tones a stand-in profile picture is drawn in, one for each name by its hash. */
-const PLACEHOLDER_TONES = [
-  '#4f6a8a',
-  '#5a7a62',
-  '#76608a',
-  '#8a5a68',
-  '#5a8580',
-  '#8a845a',
-  '#8a6a4f',
-] as const;
 
 /** A small label above an item, held by its left (`left`) or right edge at `x`. */
 function label(text: string, x: number | string, align: 'left' | 'right'): StyleNode {

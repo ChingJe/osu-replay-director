@@ -59,6 +59,17 @@ export function widgetText(spec: WidgetTextSpec): StyleNode {
   };
 }
 
+/** The muted tones a stand-in profile picture is drawn in, one for each name by its hash. */
+export const PLACEHOLDER_TONES = [
+  '#4f6a8a',
+  '#5a7a62',
+  '#76608a',
+  '#8a5a68',
+  '#5a8580',
+  '#8a845a',
+  '#8a6a4f',
+] as const;
+
 /** The variables of the styles whose text stands on its own: the theme's shadow, if it has one. */
 export const FREE_TEXT_VARS = {
   shadow: 'alpha(#000000, var(--grow) * min(1, theme.shadow * 2))',
