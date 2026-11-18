@@ -7,10 +7,10 @@ import type { StyleNode, StylePackManifest } from '../types.ts';
 export const WIDGET_TEXT_SHADOW = { y: 2, blur: 6, colour: 'alpha(#000000, 0.7)' } as const;
 
 /**
- * A text drawn with a shadow is measured by PixiJS with the
- * shadow's distance added to its width and height, and placed by its anchor times that size. The
- * pack format places a text by its own box, so the offsets below keep the pixels of drawings that
- * were placed by an anchor.
+ * The distance of the widgets' text shadow. PixiJS adds a shadow's distance to the width and
+ * height of a text and places the text by its anchor times that size, while the pack format
+ * places a text by its own box; `widgetText` offsets positions by this distance so that the text
+ * lands where an anchored text would.
  */
 const SHADOW_DISTANCE = 2;
 
@@ -58,8 +58,8 @@ export function widgetText(spec: WidgetTextSpec): StyleNode {
 /** The variables of the styles whose text stands on its own: the theme's shadow, if it has one. */
 export const FREE_TEXT_VARS = {
   shadow: 'alpha(#000000, var(--grow) * min(1, theme.shadow * 2))',
-  // The shadow's distance: 1 px under the theme's shadow, none without one. The old drawing
-  // counted it in the height and width of its texts, which the offsets of the styles keep.
+  // The shadow's distance in px: 1 when the theme has a text shadow, else 0. It is counted in the
+  // size PixiJS gives a text, so the styles offset their texts by it (see `SHADOW_DISTANCE`).
   grow: 'theme.shadow > 0 ? 1 : 0',
 } as const;
 

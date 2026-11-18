@@ -488,6 +488,7 @@
               "type": "number"
             },
             "align": {
+              "description": "Where the row (or column) of children starts in the group along the main axis: at its start, middle or end. Needs the group's width (row) or height (column). In a row, a text is held by its alignment inside its own slot (its x is the slot's start, middle or end). Children longer than the group run out of it from the aligned point.",
               "enum": ["start", "center", "end"]
             }
           }

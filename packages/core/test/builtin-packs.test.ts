@@ -1,7 +1,8 @@
 /**
  * The application's own styles that are style packs: each is a sound pack, the registry lists its
- * options and needs as the style has always had them (so saved projects keep working), and the
- * frame each draws follows the play's values, the client and the theme.
+ * options and the needs derived from the values it reads, and the frame each draws follows the
+ * play's values, the client and the theme. The combo box deliberately needs only the hits: the
+ * beatmap's max combo needs no performance calculation.
  */
 import { describe, expect, it } from 'vitest';
 import { BUILTIN_PACKS } from '../src/style-pack/builtin/index.ts';
