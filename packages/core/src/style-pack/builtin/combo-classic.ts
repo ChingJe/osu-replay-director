@@ -15,14 +15,17 @@ export const COMBO_CLASSIC: StylePackManifest = {
   description: 'The combo as a large number with a small label above it.',
   box: { width: 220, height: 86, resize: 'scale' },
   place: { x: 24, y: 970 },
+  vars: {
+    digits:
+      '1 + (combo >= 10 ? 1 : 0) + (combo >= 100 ? 1 : 0) + (combo >= 1000 ? 1 : 0) + (combo >= 10000 ? 1 : 0) + (combo >= 100000 ? 1 : 0) + (combo >= 1000000 ? 1 : 0)',
+  },
   root: [
     {
       type: 'text',
       id: 'label',
       text: 'COMBO',
       x: 0,
-      // Centred on 9, less the half of the shadow's 2 px that the line is taller by.
-      y: 8,
+      y: 9,
       valign: 'middle',
       font: 'inter',
       size: 13,
@@ -34,32 +37,30 @@ export const COMBO_CLASSIC: StylePackManifest = {
     {
       // The number and its `x` share a baseline 75.25 px down: the number is 64 px high and the
       // `x` 36 px, each placed by the top of its line.
-      type: 'group',
-      id: 'number',
-      layout: { direction: 'row', gap: 0 },
+      type: 'text',
+      id: 'value',
+      text: '{combo}',
+      y: 13.25,
       font: 'inter',
+      size: 64,
       weight: 700,
       colour: '#ffffff',
-      children: [
-        {
-          type: 'text',
-          id: 'value',
-          text: '{combo}',
-          y: 13.25,
-          size: 64,
-          tabular: true,
-          shadow: SHADOW,
-        },
-        {
-          type: 'text',
-          id: 'suffix',
-          text: 'x',
-          y: 40.375,
-          size: 36,
-          opacity: 0.9,
-          shadow: SHADOW,
-        },
-      ],
+      shadow: SHADOW,
+    },
+    {
+      // The `x` follows the digits, each 0.64453125 of the size wide (Inter's digits are all as
+      // wide at every weight), so that it does not move as the digits change.
+      type: 'text',
+      id: 'suffix',
+      text: 'x',
+      x: 'var(--digits) * 0.64453125 * 64',
+      y: 40.375,
+      font: 'inter',
+      size: 36,
+      weight: 700,
+      colour: '#ffffff',
+      opacity: 0.9,
+      shadow: SHADOW,
     },
   ],
 };

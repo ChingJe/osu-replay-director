@@ -122,23 +122,34 @@ describe('the health bar', () => {
 
 describe('the classic combo', () => {
   const frame = (combo: number) =>
-    frameOf(pack('builtin:combo.classic').manifest, { values: { combo }, theme: CLASSIC });
+    frameOf(pack('builtin:combo.classic').manifest, {
+      values: { combo },
+      theme: CLASSIC,
+    }) as TextFrame[];
 
   it('shows the label, the number and the x on one baseline', () => {
-    const [label, number] = frame(12) as [TextFrame, GroupFrame];
+    const [label, value, suffix] = frame(12);
     expect(label).toMatchObject({ text: 'COMBO', size: 13, weight: 700 });
-    const [value, suffix] = number.children as TextFrame[];
-    expect(value).toMatchObject({ text: '12', size: 64, tabular: true });
+    expect(value).toMatchObject({ text: '12', size: 64 });
     expect(suffix).toMatchObject({ text: 'x', size: 36, opacity: 0.9 });
-    // The two tops are 75.25 px down less the ascent each (ascent is 0.8 of the size here).
+    // The tops are 75.25 px down less the ascent of each line (0.96875 of its size).
     expect(value!.y).toBe(13.25);
     expect(suffix!.y).toBe(40.375);
   });
 
-  it('puts the x after the digits, however many there are', () => {
-    const suffixAt = (combo: number) =>
-      ((frame(combo)[1] as GroupFrame).children[1] as TextFrame).x;
-    expect(suffixAt(1234)).toBeCloseTo(suffixAt(12) * 2, 9);
+  it('puts the x after the digits, 0.64453125 of the size for each, however many there are', () => {
+    const suffixAt = (combo: number) => frame(combo)[2]!.x;
+    for (const [combo, digits] of [
+      [0, 1],
+      [9, 1],
+      [10, 2],
+      [365, 3],
+      [1234, 4],
+      [99_999, 5],
+      [123_456, 6],
+    ] as const) {
+      expect(suffixAt(combo), String(combo)).toBe(digits * 0.64453125 * 64);
+    }
   });
 });
 
@@ -167,13 +178,10 @@ describe('the small combo', () => {
 
   it('centres the number on the middle of the box, and the label on its baseline', () => {
     const { value, label } = parts(frame(CLASSIC));
-    // The middle is 17; a shadow makes the line 1 px taller, which half of is taken off.
-    expect(value.y).toBe(16.5);
-    expect(label.y).toBeCloseTo(17 + (30 - 13) * 0.22 - 0.5, 9);
-    // Without a shadow the line is not taller.
-    const flat = parts(frame(DIRECTOR));
-    expect(flat.value.y).toBe(17);
-    expect(flat.label.x).toBe(0);
+    expect(value.y).toBe(17);
+    expect(label.y).toBeCloseTo(17 + (30 - 13) * 0.22, 9);
+    // Without a shadow the label has no more room than the number's own width.
+    expect(parts(frame(DIRECTOR)).label.x).toBe(0);
   });
 
   it("follows the theme's label style and shadow", () => {

@@ -29,9 +29,8 @@ export const HIT_ERROR_CLASSIC: StylePackManifest = {
       id: 'ur',
       visible: 'var(--ur)',
       text: 'UR {fixed(hitError.ur ?? 0, 2)}',
-      // Centred on (200, 12), less the half of the shadow's 2 px that the line is wider and taller by.
-      x: 'var(--half) - 1',
-      y: 11,
+      x: 'var(--half)',
+      y: 12,
       align: 'center',
       valign: 'middle',
       font: 'inter',
