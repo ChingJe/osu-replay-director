@@ -456,12 +456,19 @@ class FrameBuilder {
     const slack = length - total;
     let cursor = layout.align === 'center' ? slack / 2 : layout.align === 'end' ? slack : 0;
     return children.map((child, index) => {
-      const placed = row ? { ...child, x: cursor } : { ...child, y: cursor };
-      cursor += sizes[index]! + layout.gap;
+      const size = sizes[index]!;
+      // A text's `x` (or `y`) is the point its alignment holds it by, so in the slot the row
+      // gives it, that is the slot's start, middle or end.
+      const held = row && child.type === 'text' ? ANCHOR_SHARE[child.align] : 0;
+      const placed = row ? { ...child, x: cursor + size * held } : { ...child, y: cursor };
+      cursor += size + layout.gap;
       return placed;
     });
   }
 }
+
+/** How far along its slot a text with each alignment is held. */
+const ANCHOR_SHARE = { left: 0, center: 0.5, right: 1 } as const;
 
 /** What an animated property starts and ends at when the node does not write it. */
 const DEFAULTS: Readonly<Record<string, Raw>> = Object.freeze(

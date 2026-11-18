@@ -154,6 +154,25 @@ describe('the layout of a pack frame', () => {
     expect(column!.children.map((child) => child.y)).toEqual([40]);
   });
 
+  it('holds a text in a row by its alignment, at the start, middle or end of its slot', () => {
+    const manifest = packWith({
+      root: [
+        {
+          type: 'group',
+          layout: { direction: 'row', gap: 4 },
+          children: [
+            { type: 'text', text: 'abcd', size: 10 },
+            { type: 'text', text: 'abcd', size: 10, align: 'center' },
+            { type: 'text', text: 'abcd', size: 10, align: 'right' },
+          ],
+        },
+      ],
+    });
+    const [row] = frameOf(manifest) as GroupFrame[];
+    // Each slot is 20 px: they start at 0, 24 and 48.
+    expect(row!.children.map((child) => child.x)).toEqual([0, 34, 68]);
+  });
+
   it('lays a row out along its main axis with the gap, a column the other way', () => {
     const manifest = packWith({
       root: [

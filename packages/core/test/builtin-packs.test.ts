@@ -541,8 +541,9 @@ describe('the score and accuracy', () => {
     // A row that ends at the right edge less the shadow's 1 px.
     expect(line.width).toBe(179);
     expect(gap.width).toBe(9);
-    expect(label.x + label.textWidth + gap.width).toBe(value.x);
-    expect(value.x + value.textWidth).toBe(179);
+    // Each text is held by its right edge.
+    expect(value.x).toBe(179);
+    expect(label.x).toBe(179 - value.textWidth - gap.width);
     expect(value.text).toBe('98.42%');
   });
 });
@@ -642,9 +643,9 @@ describe('the combo box', () => {
     const numbers = nodes.find((node) => node.id === 'numbers') as GroupFrame;
     const [value, rest] = numbers.children as [TextFrame, TextFrame];
     expect([value.text, rest.text]).toEqual(['412', ' / 1,402x']);
-    // Each is half its size per character wide here: the row ends at 220 - 16 = 204.
-    expect(rest.x + rest.textWidth).toBe(204);
-    expect(value.x + value.textWidth).toBe(rest.x);
+    // Each text is held by its right edge: the row ends at 220 - 16 = 204.
+    expect(rest!.x).toBe(204);
+    expect(value!.x).toBe(204 - rest!.textWidth);
   });
 
   it('writes only an x without the max combo, or when it is not asked for', () => {
