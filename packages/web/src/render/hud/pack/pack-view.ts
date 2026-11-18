@@ -328,15 +328,18 @@ class TextView extends NodeView {
     const resolution = Math.max(1, context.resolution);
     if (text.resolution !== resolution) text.resolution = resolution;
     text.scale.x = node.shrink;
-    // The text is aligned by PixiJS's anchor, as the application's own overlays always were. The
-    // anchor counts the distance of a shadow in the text's size, so a shadowed text that is
-    // centred, right or bottom aligned sits (half of, when centred) that much closer to the top
-    // left than its box says. A baseline is the text's top less its ascent.
-    text.anchor.set(ANCHOR_X[node.align], node.valign === 'baseline' ? 0 : ANCHOR_Y[node.valign]);
+    // The text is placed by PixiJS's anchor (which the application's own overlays always used), so
+    // that a centred text is centred as drawn. The anchor counts the distance of a shadow in the
+    // size it multiplies; that is added back here, so that a shadow never moves the text: it sits
+    // where its box and alignment say. A baseline is the text's top less its ascent.
+    const grow = node.shadow === null ? 0 : Math.hypot(node.shadow.x, node.shadow.y);
+    const ax = ANCHOR_X[node.align];
+    const ay = node.valign === 'baseline' ? 0 : ANCHOR_Y[node.valign];
+    text.anchor.set(ax, ay);
     // The display's origin is the node's top left corner.
     text.position.set(
-      node.align === 'left' ? 0 : node.width * ANCHOR_X[node.align],
-      node.valign === 'baseline' ? node.height - node.ascent : node.height * ANCHOR_Y[node.valign],
+      node.width * ax + grow * ax,
+      node.valign === 'baseline' ? node.height - node.ascent : node.height * ay + grow * ay,
     );
     text.alpha = node.colour.a;
   }

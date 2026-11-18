@@ -1,0 +1,97 @@
+/**
+ * Where a style pack's text sits: where its box and alignment say, whether or not it has a shadow
+ * (PixiJS counts a shadow's distance in the size of the text it anchors).
+ */
+import { Text, TextStyle } from 'pixi.js';
+import { describe, expect, it } from 'vitest';
+import type { TextFrame } from '@ord/core';
+import { PackView } from '../src/render/hud/pack/pack-view.ts';
+import type { PackTextMeasurer } from '../src/render/hud/pack/pack-text.ts';
+
+const MEASURER = { style: () => new TextStyle({ fontSize: 16 }) } as unknown as PackTextMeasurer;
+const CONTEXT = { measurer: MEASURER, picture: () => null, resolution: 1 };
+
+function textFrame(change: Partial<TextFrame>): TextFrame {
+  return {
+    type: 'text',
+    id: null,
+    x: 100,
+    y: 50,
+    width: 40,
+    height: 20,
+    originX: 0,
+    originY: 0,
+    rotation: 0,
+    scaleX: 1,
+    scaleY: 1,
+    opacity: 1,
+    blend: 'normal',
+    text: 'abcd',
+    font: 'body',
+    size: 10,
+    weight: 400,
+    letterSpacing: 0,
+    colour: { kind: 'colour', r: 255, g: 255, b: 255, a: 1 },
+    align: 'left',
+    valign: 'top',
+    uppercase: false,
+    tabular: false,
+    shadow: null,
+    textWidth: 20,
+    ascent: 8,
+    descent: 2,
+    shrink: 1,
+    ...change,
+  };
+}
+
+/** The Pixi text a pack's text node is drawn with. */
+function drawn(node: TextFrame): Text {
+  const view = new PackView();
+  view.update([node], CONTEXT);
+  return view.display.children[0]!.children[0] as Text;
+}
+
+const SHADOW = {
+  x: 0,
+  y: 2,
+  blur: 6,
+  colour: { kind: 'colour', r: 0, g: 0, b: 0, a: 0.7 },
+} as const;
+
+/** Where the text's top left corner is, from its position, anchor and the size Pixi counts. */
+function corner(text: Text, width: number, height: number, distance: number) {
+  return {
+    x: text.position.x - text.anchor.x * (width + distance),
+    y: text.position.y - text.anchor.y * (height + distance),
+  };
+}
+
+describe('the position of a pack text', () => {
+  const cases = [
+    { align: 'centre', valign: 'middle', x: 100 + 20 - 10, y: 50 + 10 - 5 },
+    { align: 'right', valign: 'bottom', x: 100 + 40 - 20, y: 50 + 20 - 10 },
+    { align: 'left', valign: 'top', x: 100, y: 50 },
+  ] as const;
+
+  for (const { align, valign, x, y } of cases) {
+    for (const shadow of [null, SHADOW]) {
+      it(`${align} ${valign} sits where its box says, ${shadow === null ? 'without' : 'with'} a shadow`, () => {
+        const text = drawn(
+          textFrame({ align: align === 'centre' ? 'center' : align, valign, shadow }),
+        );
+        const distance = shadow === null ? 0 : 2;
+        // The size Pixi anchors by is the text's own (20 by 10) and the shadow's distance.
+        const at = corner(text, 20, 10, distance);
+        expect(at.x).toBeCloseTo(x - 100, 9);
+        expect(at.y).toBeCloseTo(y - 50, 9);
+      });
+    }
+  }
+
+  it('puts the baseline on the box bottom', () => {
+    const text = drawn(textFrame({ valign: 'baseline', shadow: SHADOW }));
+    expect(text.position.y).toBe(20 - 8);
+    expect(text.anchor.y).toBe(0);
+  });
+});
