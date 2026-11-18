@@ -4,7 +4,8 @@
  * canvas here is a stand-in whose glyph widths depend on the font and its size, so the test is
  * about how the measurer asks Pixi, whatever the real fonts measure.
  */
-import { DOMAdapter, Text } from 'pixi.js';
+import { DOMAdapter } from 'pixi.js';
+import type { Text } from 'pixi.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CLASSIC_THEME } from '@ord/core';
 import type { TextFrame } from '@ord/core';
