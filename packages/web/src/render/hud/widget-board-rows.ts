@@ -32,11 +32,11 @@ import {
   mixColour,
   numberText,
   panelLook,
+  initialOf,
   placeholderTone,
 } from './panel.ts';
 import type { PanelLook } from './panel.ts';
 import { setText } from './widget.ts';
-import { initialOf } from './widget-player.ts';
 import type { WidgetSize } from './widget.ts';
 import { InfoWidget } from './widget-info.ts';
 import { shortName, visibleRows } from './widget-leaderboard.ts';

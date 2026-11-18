@@ -55,10 +55,8 @@ import type { WidgetColours } from './widget.ts';
 import { optionColour, panelLook } from './panel.ts';
 import { CardBoard } from './widget-board-cards.ts';
 import { AvatarBoard, CompactBoard } from './widget-board-rows.ts';
-import { MapInfoBar } from './widget-map-info.ts';
 import { StrainArea } from './widget-strain-area.ts';
 import { LeaderboardWidget } from './widget-leaderboard.ts';
-import { PlayerInfoWidget } from './widget-player.ts';
 import { StrainGraphWidget } from './widget-strain.ts';
 
 /**
@@ -140,10 +138,6 @@ inBox(
   'builtin:leaderboard.classic',
   (c, o, size) => new LeaderboardWidget(size, c.colours, Number(o.rows)),
 );
-inBox(
-  'builtin:playerInfo.classic',
-  (c, _o, size) => new PlayerInfoWidget(size, c.colours, c.media),
-);
 
 // The styles that are style packs of the application.
 for (const { manifest } of BUILTIN_PACKS) {
@@ -207,18 +201,6 @@ inBox(
     }),
   box(24, 290, 420, 420),
 );
-inBox(
-  'builtin:mapInfo.broadcast',
-  (c, o, size) =>
-    new MapInfoBar(
-      c.theme,
-      size,
-      { corners: o.corners === true, player: o.player === true },
-      c.media,
-    ),
-  box(460, 0, 1000, 120),
-);
-
 /** Where an element the user adds goes when it is added, and when its rectangle is lost. */
 export const ADDED_ELEMENT_BOX: Readonly<LayoutRect> = box(760, 440, 400, 200);
 

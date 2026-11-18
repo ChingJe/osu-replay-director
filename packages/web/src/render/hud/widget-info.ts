@@ -29,14 +29,3 @@ export abstract class InfoWidget extends Widget {
   /** Draws `values`; returns whether there is anything to show. */
   protected abstract show(values: WidgetFrame, state: Readonly<HudState>, time: number): boolean;
 }
-
-/** The points of a five-pointed star of `radius` around (0, 0), the first at the top. */
-export function starPoints(radius: number): number[] {
-  const points: number[] = [];
-  for (let i = 0; i < 10; i++) {
-    const r = i % 2 === 0 ? radius : radius * 0.45;
-    const angle = -Math.PI / 2 + (i * Math.PI) / 5;
-    points.push(r * Math.cos(angle), r * Math.sin(angle));
-  }
-  return points;
-}

@@ -30,7 +30,6 @@ import { boxOnStyleChange, resolveHudStyle } from '../src/render/hud/hud-styles.
 import { mixColour, optionColour, panelLook, placeholderTone } from '../src/render/hud/panel.ts';
 import { cardOffsets } from '../src/render/hud/widget-board-cards.ts';
 import { boardValue } from '../src/render/hud/board-value.ts';
-import { formatRank } from '../src/render/hud/widget-map-info.ts';
 import { curveUpTo, skillCurves } from '../src/render/hud/widget-strain-area.ts';
 import { computeLayout } from '../src/render/layout.ts';
 import type { SkinTextures } from '../src/render/skin-textures.ts';
@@ -50,9 +49,6 @@ const NO_TEXTURES = {
 
 describe('the overlay numbers', () => {
   it('write ranks and board values', () => {
-    expect(formatRank(1284)).toBe('#1,284');
-    expect(formatRank(null)).toBe('—');
-    expect(formatRank(undefined)).toBe('—');
     const row = { pp: 612.4, score: 6_412_830 } as LeaderboardRow;
     expect(boardValue(row, 'pp')).toBe('612');
     expect(boardValue(row, 'score')).toBe('6,412,830');

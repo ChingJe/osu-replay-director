@@ -17,8 +17,3 @@ export function formatStars(stars: number): string {
   // The small allowance keeps a value like 4.35 (434.999... after scaling) at 4.35.
   return (Math.floor(Math.max(0, stars) * 100 + 1e-7) / 100).toFixed(2);
 }
-
-/** A CSS colour `#rrggbb` as a number Pixi takes; white for anything else. */
-export function colourNumber(css: string): number {
-  return /^#[0-9a-f]{6}$/i.test(css) ? Number.parseInt(css.slice(1), 16) : 0xffffff;
-}

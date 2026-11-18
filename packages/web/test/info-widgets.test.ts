@@ -25,7 +25,7 @@ import type { LeaderboardRow, OptionValues, OsuUser, WidgetFrame, WidgetSources 
 import { Hud } from '../src/render/hud/hud.ts';
 import { AssetMedia } from '../src/render/media/asset-media.ts';
 import { resolveHudStyle } from '../src/render/hud/hud-styles.ts';
-import { colourNumber, formatPp, formatStars, groupDigits } from '../src/render/hud/info-format.ts';
+import { formatPp, formatStars, groupDigits } from '../src/render/hud/info-format.ts';
 import { SKIN_KEY_COLOURS, SkinKeyOverlay, skinKeyStates } from '../src/render/hud/skin-keys.ts';
 import {
   LeaderboardWidget,
@@ -178,8 +178,6 @@ describe('the numbers of the information widgets', () => {
     expect(formatStars(5.999)).toBe('5.99');
     expect(formatStars(4.35)).toBe('4.35');
     expect(formatStars(-1)).toBe('0.00');
-    expect(colourNumber('#4fc0ff')).toBe(0x4fc0ff);
-    expect(colourNumber('red')).toBe(0xffffff);
   });
 });
 

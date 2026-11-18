@@ -199,6 +199,12 @@ export function placeholderTone(name: string): number {
   return PLACEHOLDER_TONES[(hash >>> 0) % PLACEHOLDER_TONES.length]!;
 }
 
+/** The letter on a stand-in profile picture: the name's first character, in capitals; `?` without a name. */
+export function initialOf(name: string): string {
+  const first = [...name.trim()][0];
+  return first === undefined ? '?' : first.toUpperCase();
+}
+
 /** A widget's whole box from its top left corner. */
 export function boxOf(size: { readonly width: number; readonly height: number }): {
   x: number;
