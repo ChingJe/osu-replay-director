@@ -115,24 +115,3 @@ export interface TextFrame extends FrameBase {
 
 export type FrameNode =
   GroupFrame | RectFrame | EllipseFrame | PolygonFrame | ImageFrame | TextFrame;
-
-/** Where the top left corner of a text node's text is, in its parent's coordinates. */
-export function textCorner(node: TextFrame): { x: number; y: number } {
-  const wide = node.textWidth;
-  const left =
-    node.align === 'left'
-      ? node.x
-      : node.align === 'center'
-        ? node.x + node.width / 2 - wide / 2
-        : node.x + node.width - wide;
-  const height = node.ascent + node.descent;
-  const top =
-    node.valign === 'top'
-      ? node.y
-      : node.valign === 'middle'
-        ? node.y + node.height / 2 - height / 2
-        : node.valign === 'baseline'
-          ? node.y + node.height - node.ascent
-          : node.y + node.height - height;
-  return { x: left, y: top };
-}

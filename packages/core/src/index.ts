@@ -229,7 +229,6 @@ export { buildPackPlayData, LazyPackPlay, PackPlayData } from './style-pack/run/
 export { FrameScope } from './style-pack/run/frame-scope.ts';
 export { evaluateFrame } from './style-pack/run/frame.ts';
 export type { TextMeasurer, TextMetrics, TextRun } from './style-pack/run/frame.ts';
-export { textCorner } from './style-pack/run/frame-types.ts';
 export type {
   FrameNode,
   FrameShadow,

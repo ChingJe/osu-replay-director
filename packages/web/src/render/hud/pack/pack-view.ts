@@ -7,7 +7,7 @@
 
 import { Container, Graphics, NineSliceSprite, Sprite, Text } from 'pixi.js';
 import type { Texture } from 'pixi.js';
-import { colourNumber, textCorner } from '@ord/core';
+import { colourNumber } from '@ord/core';
 import type {
   Colour,
   EllipseFrame,
@@ -302,6 +302,10 @@ class ImageView extends NodeView {
   }
 }
 
+/** Where in the text its anchor is, by its alignment (`baseline` is placed by its ascent instead). */
+const ANCHOR_X = { left: 0, center: 0.5, right: 1 } as const;
+const ANCHOR_Y = { top: 0, middle: 0.5, baseline: 0, bottom: 1 } as const;
+
 class TextView extends NodeView {
   private shadowKey = '';
   private readonly text = new Text({ text: '', style: { fontSize: 16 } });
@@ -324,9 +328,16 @@ class TextView extends NodeView {
     const resolution = Math.max(1, context.resolution);
     if (text.resolution !== resolution) text.resolution = resolution;
     text.scale.x = node.shrink;
-    const corner = textCorner(node);
-    // The display's origin is the node's top left corner; the corner is in the parent's space.
-    text.position.set(corner.x - node.x, corner.y - node.y);
+    // The text is aligned by PixiJS's anchor, as the application's own overlays always were. The
+    // anchor counts the distance of a shadow in the text's size, so a shadowed text that is
+    // centred, right or bottom aligned sits (half of, when centred) that much closer to the top
+    // left than its box says. A baseline is the text's top less its ascent.
+    text.anchor.set(ANCHOR_X[node.align], node.valign === 'baseline' ? 0 : ANCHOR_Y[node.valign]);
+    // The display's origin is the node's top left corner.
+    text.position.set(
+      node.align === 'left' ? 0 : node.width * ANCHOR_X[node.align],
+      node.valign === 'baseline' ? node.height - node.ascent : node.height * ANCHOR_Y[node.valign],
+    );
     text.alpha = node.colour.a;
   }
 

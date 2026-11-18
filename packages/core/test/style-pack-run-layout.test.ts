@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { textCorner } from '../src/style-pack/run/frame-types.ts';
 import type { GroupFrame, TextFrame } from '../src/style-pack/run/frame-types.ts';
 import { frameOf, only, packWith } from './style-pack-run-fixtures.ts';
 
@@ -83,9 +82,25 @@ describe('the layout of a pack frame', () => {
       ],
     });
     const [right, centre] = frameOf(manifest) as TextFrame[];
-    // The text is 20 wide, 8 above the baseline and 2 below it.
-    expect(textCorner(right!)).toEqual({ x: 80, y: 42 });
-    expect(textCorner(centre!)).toEqual({ x: 110, y: 50 + 10 - 5 });
+    // The text is 20 wide, 8 above the baseline and 2 below it; the view aligns it by these.
+    expect(right).toMatchObject({
+      x: 100,
+      y: 50,
+      align: 'right',
+      valign: 'baseline',
+      textWidth: 20,
+      ascent: 8,
+      descent: 2,
+    });
+    expect(centre).toMatchObject({
+      x: 100,
+      y: 50,
+      width: 40,
+      height: 20,
+      align: 'center',
+      valign: 'middle',
+      textWidth: 20,
+    });
   });
 
   it('shrinks text that is wider than maxWidth, without a line break', () => {
