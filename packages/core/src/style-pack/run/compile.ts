@@ -15,6 +15,16 @@ import { cubicBezier, namedEasing, steps } from './easing.ts';
 import type { Easing } from './easing.ts';
 import { fixed, pad, thousands } from './format.ts';
 import type { EvalScope, Evaluator } from './scope.ts';
+import {
+  ellipsis,
+  hashOf,
+  initial,
+  initials,
+  joinTexts,
+  lengthOf,
+  sliceText,
+  upper,
+} from './text-functions.ts';
 import { colourOfHex, isColour, mixColours, sameValue, withAlpha } from './values.ts';
 import type { GradientStop, Value } from './values.ts';
 
@@ -37,6 +47,23 @@ const TEXTUAL: Readonly<Record<string, (...numbers: number[]) => string>> = Obje
     fixed,
     thousands,
     pad,
+  }),
+);
+
+/**
+ * The functions of texts: each gets its arguments (all given, none null) and gives a value, null
+ * where it is not defined. The checker has fixed the arguments' types.
+ */
+const TEXT_FUNCTIONS: Readonly<Record<string, (args: readonly Value[]) => Value>> = Object.freeze(
+  Object.assign(Object.create(null) as Record<string, (args: readonly Value[]) => Value>, {
+    length: (a: readonly Value[]) => lengthOf(a[0] as string),
+    slice: (a: readonly Value[]) =>
+      sliceText(a[0] as string, a[1] as number, a[2] as number | undefined),
+    ellipsis: (a: readonly Value[]) => ellipsis(a[0] as string, a[1] as number),
+    initial: (a: readonly Value[]) => initial(a[0] as string),
+    initials: (a: readonly Value[]) => initials(a[0] as string, a[1] as number),
+    upper: (a: readonly Value[]) => upper(a[0] as string),
+    hash: (a: readonly Value[]) => hashOf(a[0] as string),
   }),
 );
 
@@ -183,22 +210,29 @@ function compileArithmetic(
   left: Evaluator,
   right: Evaluator,
 ): Evaluator {
+  if (op === '+') {
+    // Two numbers add and two texts join; the checker allows nothing else (and null).
+    return (scope) => {
+      const a = left(scope);
+      const b = right(scope);
+      if (typeof a === 'string' && typeof b === 'string') return joinTexts(a, b);
+      return typeof a === 'number' && typeof b === 'number' ? finite(a + b) : null;
+    };
+  }
   const apply: (a: number, b: number) => Value =
-    op === '+'
-      ? (a, b) => finite(a + b)
-      : op === '-'
-        ? (a, b) => finite(a - b)
-        : op === '*'
-          ? (a, b) => finite(a * b)
-          : op === '/'
-            ? (a, b) => (b === 0 ? null : finite(a / b))
-            : op === '<'
-              ? (a, b) => a < b
-              : op === '<='
-                ? (a, b) => a <= b
-                : op === '>'
-                  ? (a, b) => a > b
-                  : (a, b) => a >= b;
+    op === '-'
+      ? (a, b) => finite(a - b)
+      : op === '*'
+        ? (a, b) => finite(a * b)
+        : op === '/'
+          ? (a, b) => (b === 0 ? null : finite(a / b))
+          : op === '<'
+            ? (a, b) => a < b
+            : op === '<='
+              ? (a, b) => a <= b
+              : op === '>'
+                ? (a, b) => a > b
+                : (a, b) => a >= b;
   return (scope) => {
     const a = left(scope);
     const b = right(scope);
@@ -214,6 +248,9 @@ function compileCall(expr: Extract<Expr, { kind: 'call' }>): Evaluator {
   const compiled = args.map(compile);
   const numeric = NUMERIC[name];
   if (numeric !== undefined) return numberCall(compiled, (numbers) => finite(numeric(...numbers)));
+  const text = TEXT_FUNCTIONS[name];
+  if (text !== undefined) return valueCall(compiled, text);
+  if (name === 'pick') return compilePick(compiled);
   const textual = TEXTUAL[name];
   if (textual !== undefined) return numberCall(compiled, (numbers) => textual(...numbers));
   if (name === 'alpha') {
@@ -251,6 +288,34 @@ function numberCall<T extends Value>(
       numbers.push(value);
     }
     return call(numbers);
+  };
+}
+
+/** A call whose arguments must all be there; a missing one makes the result null. */
+function valueCall(
+  args: readonly Evaluator[],
+  call: (values: readonly Value[]) => Value,
+): Evaluator {
+  return (scope) => {
+    const values: Value[] = [];
+    for (const arg of args) {
+      const value = arg(scope);
+      if (value === null) return null;
+      values.push(value);
+    }
+    return call(values);
+  };
+}
+
+/** `pick(i, a, b, …)`: only the chosen candidate is worked out; none for an index out of range. */
+function compilePick(args: readonly Evaluator[]): Evaluator {
+  const [index, ...candidates] = args;
+  return (scope) => {
+    const at = index!(scope);
+    if (typeof at !== 'number' || !Number.isInteger(at) || at < 0 || at >= candidates.length) {
+      return null;
+    }
+    return candidates[at]!(scope);
   };
 }
 

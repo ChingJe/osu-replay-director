@@ -32,8 +32,13 @@ export const STYLE_PACK_LIMITS = Object.freeze({
   expressionChars: 512,
   expressionTokens: 200,
   expressionDepth: 32,
-  /** A text a frame formats, characters. */
+  /** A text a frame draws, characters. */
   textChars: 200,
+  /** A text an expression gives (a function's result, a join), characters; a longer one is cut. */
+  textValueChars: 2000,
+  /** Items of the longer list values (see `LIST_FIELDS`). */
+  modListItems: 32,
+  leaderboardRows: 100,
   shadowBlur: 32,
   nameChars: 40,
   authorChars: 80,

@@ -11,6 +11,7 @@ import {
   EASING_NAMES,
   EVENTS,
   FUNCTIONS,
+  PICK_MAX_CANDIDATES,
   SCENE_VALUES,
   STOP_FUNCTION,
   THEME_NAMES,
@@ -191,6 +192,15 @@ function checkBinary(
     }
     return 'boolean';
   }
+  if (op === '+' && (left === 'text' || right === 'text')) {
+    // Joining texts; a number is never turned into text implicitly (`fixed`, `thousands`, `pad`).
+    if (!fits(left, 'text') || !fits(right, 'text')) {
+      throw new ExpressionError(
+        `uses "+" on ${describe(left)} and ${describe(right)}; write a number as text first (fixed, thousands, pad)`,
+      );
+    }
+    return 'text';
+  }
   if (!fits(left, 'number') || !fits(right, 'number')) {
     throw new ExpressionError(
       `uses "${op}" on ${describe(left)} and ${describe(right)}, not numbers`,
@@ -244,11 +254,13 @@ function checkCall(
       );
     }
   }
+  if (name === 'pick') return checkPick(args, scope, usage);
   const max =
     signature.variadicFrom === undefined ? signature.args.length : Number.POSITIVE_INFINITY;
-  if (args.length < signature.args.length || args.length > max) {
+  if (args.length < (signature.minArgs ?? signature.args.length) || args.length > max) {
     throw new ExpressionError(`calls ${name}() with ${args.length} arguments`);
   }
+  checkConstantCount(name, args);
   args.forEach((arg, index) => {
     const want = signature.args[Math.min(index, signature.args.length - 1)]!;
     const got = check(arg, scope, usage);
@@ -259,6 +271,53 @@ function checkCall(
     }
   });
   return signature.result;
+}
+
+/** The number a literal argument is (a minus sign included); null for anything else. */
+function literalNumber(expr: Expr | undefined): number | null {
+  if (expr?.kind === 'num') return expr.value;
+  if (expr?.kind === 'unary' && expr.op === '-' && expr.arg.kind === 'num') return -expr.arg.value;
+  return null;
+}
+
+/** A count written as a number in the pack must be one the function can use. */
+function checkConstantCount(name: string, args: readonly Expr[]): void {
+  if (name !== 'ellipsis' && name !== 'initials') return;
+  const count = literalNumber(args[1]);
+  if (count === null) return;
+  const [low, high] = name === 'initials' ? [1, 8] : [1, Number.POSITIVE_INFINITY];
+  if (!Number.isInteger(count) || count < low || count > high) {
+    throw new ExpressionError(
+      high === Number.POSITIVE_INFINITY
+        ? `calls ${name}() with a length that is not a whole number of 1 or more`
+        : `calls ${name}() with a count that is not a whole number from ${low} to ${high}`,
+    );
+  }
+}
+
+/** `pick(i, a, b, …)`: an index and 2 to {@link PICK_MAX_CANDIDATES} candidates of one type. */
+function checkPick(args: readonly Expr[], scope: ExprScope, usage: Usage): ExprType {
+  if (args.length < 3 || args.length > PICK_MAX_CANDIDATES + 1) {
+    throw new ExpressionError(
+      `calls pick() with ${args.length} arguments (an index and 2 to ${PICK_MAX_CANDIDATES} candidates)`,
+    );
+  }
+  const [index, ...candidates] = args;
+  if (!fits(check(index!, scope, usage), 'number')) {
+    throw new ExpressionError('calls pick() with an index that is not a number');
+  }
+  let joined: ExprType = 'null';
+  for (const candidate of candidates) {
+    const type = check(candidate, scope, usage);
+    const next = unify(joined, type);
+    if (next === null) {
+      throw new ExpressionError(
+        `calls pick() with candidates of different types (${describe(joined)} and ${describe(type)})`,
+      );
+    }
+    joined = next;
+  }
+  return joined;
 }
 
 function checkGradient(args: readonly Expr[], scope: ExprScope, usage: Usage): ExprType {

@@ -274,6 +274,8 @@ export interface FunctionSignature {
   result: ExprType;
   /** Arguments from this index on may repeat the last type. */
   variadicFrom?: number;
+  /** The fewest arguments (all of them when left out). */
+  minArgs?: number;
 }
 
 export const FUNCTIONS: Readonly<Record<string, FunctionSignature>> = dict<FunctionSignature>({
@@ -294,9 +296,27 @@ export const FUNCTIONS: Readonly<Record<string, FunctionSignature>> = dict<Funct
   'linear-gradient': { args: [], result: 'gradient' },
   transition: { args: ['number', 'number', 'easing'], result: 'number' },
   since: { args: ['text'], result: 'number' },
+  // Texts. Characters are Unicode code points; a text is at most `textValueChars` long. A
+  // missing argument gives no value, and so does a call outside what a function is defined for
+  // (`ellipsis` below 1 character, `initial` of an empty text, an index `pick` has no argument
+  // for). `hash` is the 32-bit FNV-1a of the text's UTF-16 code units: start at 2166136261, for
+  // each unit xor it in and multiply by 16777619 modulo 2^32; the result is 0 to 4294967295.
+  length: { args: ['text'], result: 'number' },
+  slice: { args: ['text', 'number', 'number'], result: 'text', minArgs: 2 },
+  ellipsis: { args: ['text', 'number'], result: 'text' },
+  initial: { args: ['text'], result: 'text' },
+  initials: { args: ['text', 'number'], result: 'text' },
+  upper: { args: ['text'], result: 'text' },
+  hash: { args: ['text'], result: 'number' },
+  // `pick(i, a, b, …)`: the argument after `i` that is numbered `i` from 0; its type is the
+  // type of the candidates, which must all be of one type (checked by hand, see `checkCall`).
+  pick: { args: ['number', 'null', 'null'], result: 'null', variadicFrom: 2 },
   'cubic-bezier': { args: ['number', 'number', 'number', 'number'], result: 'easing' },
   steps: { args: ['number'], result: 'easing' },
 });
+
+/** The most candidates `pick()` takes. */
+export const PICK_MAX_CANDIDATES = 32;
 
 /**
  * The call the parser makes of a gradient's colour stop with a position
