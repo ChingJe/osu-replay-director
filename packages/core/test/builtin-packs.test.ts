@@ -149,27 +149,41 @@ describe('the small combo', () => {
       params: { size },
       theme,
     });
-  const texts = (nodes: ReturnType<typeof frame>) =>
-    (nodes[0] as GroupFrame).children as TextFrame[];
+  const line = (nodes: ReturnType<typeof frame>) => (nodes[0] as GroupFrame).children;
+  const parts = (nodes: ReturnType<typeof frame>) => {
+    const [value, label] = line(nodes) as [TextFrame, GroupFrame];
+    return { value, place: label, label: label.children[0] as TextFrame };
+  };
 
   it('shows the combo with its x, then the label beside it', () => {
-    const [value, label] = texts(frame(CLASSIC));
-    expect(value).toMatchObject({ text: '12x', size: 30, y: 17, valign: 'middle' });
+    const { value, place, label } = parts(frame(CLASSIC));
+    expect(value).toMatchObject({ text: '12x', size: 30, valign: 'middle' });
     expect(label).toMatchObject({ text: 'Combo', size: 13 });
-    expect(label!.x).toBe(value!.textWidth + 8);
-    // The smaller label sits lower so that the two share a baseline.
-    expect(label!.y).toBeCloseTo(17 + (30 - 13) * 0.22, 9);
-    expect(texts(frame(CLASSIC, 44))[0]!.size).toBe(44);
+    // The label follows the number's own width and its 8 px gap, and the shadow's 1 px.
+    expect(place.x).toBe(value.textWidth + 8);
+    expect(label.x).toBe(1);
+    expect(parts(frame(CLASSIC, 44)).value.size).toBe(44);
+  });
+
+  it('centres the number on the middle of the box, and the label on its baseline', () => {
+    const { value, label } = parts(frame(CLASSIC));
+    // The middle is 17; a shadow makes the line 1 px taller, which half of is taken off.
+    expect(value.y).toBe(16.5);
+    expect(label.y).toBeCloseTo(17 + (30 - 13) * 0.22 - 0.5, 9);
+    // Without a shadow the line is not taller.
+    const flat = parts(frame(DIRECTOR));
+    expect(flat.value.y).toBe(17);
+    expect(flat.label.x).toBe(0);
   });
 
   it("follows the theme's label style and shadow", () => {
-    const [value, label] = texts(frame(CLASSIC));
+    const { value, label } = parts(frame(CLASSIC));
     expect(label).toMatchObject({ uppercase: false, letterSpacing: 0 });
-    expect(value!.shadow!.colour.a).toBeCloseTo(0.7, 9);
-    const [directorValue, directorLabel] = texts(frame(DIRECTOR));
-    expect(directorLabel).toMatchObject({ uppercase: true, text: 'COMBO' });
-    expect(directorLabel!.letterSpacing).toBeCloseTo(13 * 0.08, 9);
-    expect(directorValue!.shadow!.colour.a).toBe(0);
+    expect(value.shadow!.colour.a).toBeCloseTo(0.7, 9);
+    const director = parts(frame(DIRECTOR));
+    expect(director.label).toMatchObject({ uppercase: true, text: 'COMBO' });
+    expect(director.label.letterSpacing).toBeCloseTo(13 * 0.08, 9);
+    expect(director.value.shadow!.colour.a).toBe(0);
   });
 });
 

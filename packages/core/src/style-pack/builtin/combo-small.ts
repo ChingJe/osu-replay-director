@@ -27,6 +27,9 @@ export const COMBO_SMALL: StylePackManifest = {
   ],
   vars: {
     shadow: 'alpha(#000000, min(1, theme.shadow * 2))',
+    // A shadow adds its 1 px to the size of the line it is under, which the line is centred and
+    // followed by the label by.
+    grow: 'theme.shadow > 0 ? 1 : 0',
   },
   root: [
     {
@@ -38,7 +41,7 @@ export const COMBO_SMALL: StylePackManifest = {
           type: 'text',
           id: 'value',
           text: '{combo}x',
-          y: 'box.height / 2',
+          y: 'box.height / 2 - var(--grow) / 2',
           valign: 'middle',
           font: 'theme.numbers',
           size: 'var(--size)',
@@ -48,19 +51,26 @@ export const COMBO_SMALL: StylePackManifest = {
         },
         {
           // Both texts are centred on the box's middle; the smaller label sits a little lower so
-          // that the two share a baseline.
-          type: 'text',
+          // that the two share a baseline, and a little right of the number's shadow.
+          type: 'group',
           id: 'label',
-          text: 'Combo',
-          y: 'box.height / 2 + (var(--size) - 13) * 0.22',
-          valign: 'middle',
-          font: 'theme.body',
-          size: 13,
-          weight: 600,
-          letterSpacing: 'theme.letterSpacing * 13',
-          colour: 'theme.muted',
-          uppercase: 'theme.uppercase',
-          shadow: { y: 1, blur: 4, colour: 'var(--shadow)' },
+          children: [
+            {
+              type: 'text',
+              id: 'label-text',
+              text: 'Combo',
+              x: 'var(--grow)',
+              y: 'box.height / 2 + (var(--size) - 13) * 0.22 - var(--grow) / 2',
+              valign: 'middle',
+              font: 'theme.body',
+              size: 13,
+              weight: 600,
+              letterSpacing: 'theme.letterSpacing * 13',
+              colour: 'theme.muted',
+              uppercase: 'theme.uppercase',
+              shadow: { y: 1, blur: 4, colour: 'var(--shadow)' },
+            },
+          ],
         },
       ],
     },

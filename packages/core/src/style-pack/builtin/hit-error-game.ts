@@ -119,7 +119,9 @@ export const HIT_ERROR_GAME: StylePackManifest = {
       visible: 'var(--ur)',
       text: 'UR {fixed(hitError.ur ?? 0, 2)}',
       x: 'var(--left) + var(--bar) + 10',
-      y: 'box.height - 10',
+      // Centred on 10 above the bottom edge, less the half of the shadow's 2 px that the line is
+      // taller by.
+      y: 'box.height - 11',
       valign: 'middle',
       font: 'inter',
       size: 15,

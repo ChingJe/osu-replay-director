@@ -21,7 +21,8 @@ export const COMBO_CLASSIC: StylePackManifest = {
       id: 'label',
       text: 'COMBO',
       x: 0,
-      y: 9,
+      // Centred on 9, less the half of the shadow's 2 px that the line is taller by.
+      y: 8,
       valign: 'middle',
       font: 'inter',
       size: 13,
