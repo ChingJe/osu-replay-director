@@ -956,6 +956,9 @@
         "shadow": {
           "$ref": "#/$defs/shadow"
         },
+        "tint": {
+          "$ref": "#/$defs/expr"
+        },
         "maxWidth": {
           "$ref": "#/$defs/num"
         }

@@ -42,6 +42,7 @@ function textFrame(change: Partial<TextFrame>): TextFrame {
     ascent: 8,
     descent: 2,
     shrink: 1,
+    tint: null,
     ...change,
   };
 }
@@ -94,5 +95,23 @@ describe('the position of a pack text', () => {
     const text = drawn(textFrame({ valign: 'baseline', shadow: SHADOW }));
     expect(text.position.y).toBe(20 - 8);
     expect(text.anchor.y).toBe(0);
+  });
+});
+
+describe('the tint of a pack text', () => {
+  it('multiplies the drawn text, and its alpha joins the colour\'s', () => {
+    const plain = drawn(textFrame({}));
+    expect(plain.tint).toBe(0xffffff);
+    expect(plain.alpha).toBe(1);
+    const tinted = drawn(
+      textFrame({
+        colour: { kind: 'colour', r: 255, g: 255, b: 255, a: 0.5 },
+        tint: { kind: 'colour', r: 255, g: 128, b: 0, a: 0.5 },
+      }),
+    );
+    expect(tinted.tint).toBe(0xff8000);
+    expect(tinted.alpha).toBe(0.25);
+    // The colour of the text itself is not the tint's.
+    expect(tinted.style.fill).toBe(0xffffff);
   });
 });

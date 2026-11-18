@@ -367,6 +367,7 @@ class FrameBuilder {
       ascent: metrics.ascent,
       descent: metrics.descent,
       shrink,
+      tint: colourOf(values.get('tint')),
     };
   }
 

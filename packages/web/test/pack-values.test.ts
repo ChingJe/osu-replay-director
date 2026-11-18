@@ -104,10 +104,22 @@ describe('the values a style pack reads of a frame', () => {
       key: number;
       start: number;
       end: number;
+      beatmapStart: number;
+      beatmapEnd: number;
     }[];
     expect(presses).toEqual([
-      { key: 1, start: 20_000, end: 20_100 },
-      { key: 2, start: 25_000, end: 30_000 },
+      { key: 1, start: 20_000, end: 20_100, beatmapStart: 20_000, beatmapEnd: 20_100 },
+      { key: 2, start: 25_000, end: 30_000, beatmapStart: 25_000, beatmapEnd: 30_000 },
+    ]);
+    // At twice the speed the real times are halved; the beatmap times are the press's own.
+    const fast = read(
+      ['keys.presses'],
+      { keyHistory: { ...STATE.keyHistory!, clockRate: 2 } },
+      30_000,
+    ).get('keys.presses') as unknown as { start: number; beatmapStart: number; beatmapEnd: number }[];
+    expect(fast.map((item) => [item.start, item.beatmapStart, item.beatmapEnd])).toEqual([
+      [10_000, 20_000, 20_100],
+      [12_500, 25_000, 30_000],
     ]);
     // At half the speed ten real seconds are 5000 beatmap ms: the press at 20 s is out of reach.
     const slow = read(

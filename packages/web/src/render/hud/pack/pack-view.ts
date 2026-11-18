@@ -341,7 +341,10 @@ class TextView extends NodeView {
       node.width * ax + grow * ax,
       node.valign === 'baseline' ? node.height - node.ascent : node.height * ay + grow * ay,
     );
-    text.alpha = node.colour.a;
+    // A tint multiplies the drawn text, so a white text tinted differs at the glyph edges from
+    // the same text filled with that colour.
+    text.tint = node.tint === null ? 0xffffff : colourNumber(node.tint);
+    text.alpha = node.tint === null ? node.colour.a : node.colour.a * node.tint.a;
   }
 
   #style(node: TextFrame, context: ViewContext): void {

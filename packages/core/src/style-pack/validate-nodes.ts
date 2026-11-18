@@ -55,7 +55,7 @@ const OWN: Readonly<Record<NodeType, readonly string[]>> = dict({
   ellipse: ['fill', 'stroke'],
   polygon: ['points', 'each', 'pointX', 'pointY', 'close', 'fill', 'stroke'],
   image: ['src', 'fit', 'tint', 'radius', 'stroke'],
-  text: ['text', 'align', 'valign', 'uppercase', 'tabular', 'shadow', 'maxWidth'],
+  text: ['text', 'align', 'valign', 'uppercase', 'tabular', 'shadow', 'maxWidth', 'tint'],
   repeat: ['each', 'count', 'max', 'item'],
 }) as Readonly<Record<NodeType, readonly string[]>>;
 
@@ -459,6 +459,7 @@ function checkText(
   }
   if (Object.hasOwn(node, 'maxWidth'))
     checkValue(context, `${path}.maxWidth`, node.maxWidth, 'number', scope);
+  if (Object.hasOwn(node, 'tint')) checkValue(context, `${path}.tint`, node.tint, 'colour', scope);
   if (Object.hasOwn(node, 'shadow')) checkShadow(context, `${path}.shadow`, node.shadow, scope);
 }
 

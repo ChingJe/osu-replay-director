@@ -111,6 +111,8 @@ export interface TextFrame extends FrameBase {
   readonly descent: number;
   /** The horizontal shrink `maxWidth` asks for (1: none). */
   readonly shrink: number;
+  /** A colour the drawn text (its glyphs and shadow) is multiplied by; null: none. */
+  readonly tint: Colour | null;
 }
 
 export type FrameNode =

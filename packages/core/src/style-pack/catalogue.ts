@@ -163,7 +163,13 @@ export const TRANSITION_VALUES: ReadonlySet<string> = new Set([
 /** The fields of the items of each list value, by `item.<field>`. */
 export const LIST_FIELDS: Readonly<Record<string, Readonly<Record<string, ExprType>>>> = dict({
   'hitError.marks': dict<ExprType>({ offset: 'number', result: 'number', fade: 'number' }),
-  'keys.presses': dict<ExprType>({ key: 'number', start: 'number', end: 'number' }),
+  'keys.presses': dict<ExprType>({
+    key: 'number',
+    start: 'number',
+    end: 'number',
+    beatmapStart: 'number',
+    beatmapEnd: 'number',
+  }),
   strains: dict<ExprType>({ x: 'number', aim: 'number', speed: 'number' }),
   'leaderboard.rows': dict<ExprType>({
     rank: 'number',

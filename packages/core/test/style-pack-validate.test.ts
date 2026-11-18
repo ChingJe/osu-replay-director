@@ -360,6 +360,15 @@ describe('expressions in a pack', () => {
     expectProblem(rootWith({ x: 'strains.position' }), 'root[0].x', 'strainGraph');
   });
 
+  it('takes a colour as the tint of a text, and refuses another type', () => {
+    expect(problems(rootWith({ type: 'text', text: 'a', tint: 'theme.accent' }))).toEqual([]);
+    expectProblem(
+      rootWith({ type: 'text', text: 'a', tint: 'hp' }),
+      'root[0].tint',
+      'number, where colour',
+    );
+  });
+
   it('refuses type errors', () => {
     expectProblem(rootWith({ x: 'hp + theme.accent' }), 'root[0].x', 'not numbers');
     expectProblem(rootWith({ fill: 'hp' }), 'root[0].fill', 'number, where a colour or gradient');

@@ -112,6 +112,19 @@ describe('the layout of a pack frame', () => {
     expect(text.shrink).toBeCloseTo(0.5);
   });
 
+  it('carries a text\'s tint beside its colour, a colour of the text or none', () => {
+    const manifest = packWith({
+      root: [
+        { type: 'text', text: 'a', colour: '#ffffff', tint: '#ff8000' },
+        { type: 'text', text: 'b' },
+      ],
+    });
+    const [tinted, plain] = frameOf(manifest) as TextFrame[];
+    expect(tinted!.colour).toMatchObject({ r: 255, g: 255, b: 255 });
+    expect(tinted!.tint).toMatchObject({ r: 255, g: 128, b: 0, a: 1 });
+    expect(plain!.tint).toBeNull();
+  });
+
   it('upper-cases text and counts letter spacing in ems', () => {
     const manifest = packWith({
       root: [{ type: 'text', text: 'abc', size: 10, uppercase: true, letterSpacing: '0.5em' }],

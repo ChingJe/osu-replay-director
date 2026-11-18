@@ -68,7 +68,11 @@ function strainItems(frame: Frame): Value {
   return items;
 }
 
-/** The recent presses of the two keys, oldest first; times are real ms of the play. */
+/**
+ * The recent presses of the two keys, oldest first. `start` and `end` are real ms of the play;
+ * `beatmapStart` and `beatmapEnd` are the same instants in beatmap ms (a press still held ends
+ * at the frame's time).
+ */
 function pressItems(frame: Frame): Value {
   const history = frame.state.keyHistory;
   if (history == null) return null;
@@ -83,6 +87,8 @@ function pressItems(frame: Frame): Value {
         key: index + 1,
         start: press.down / frame.rate,
         end: Math.min(press.up, frame.time) / frame.rate,
+        beatmapStart: press.down,
+        beatmapEnd: Math.min(press.up, frame.time),
       });
     }
   });
