@@ -70,6 +70,12 @@ export const FREE_TEXT_VARS = {
 /** The shadow of a text that stands on its own (see `FREE_TEXT_VARS`). */
 export const FREE_TEXT_SHADOW = { y: 'var(--grow)', blur: 4, colour: 'var(--shadow)' } as const;
 
+/** `value` moved by `by`: a number as a number, an expression as an expression. */
+function offset(value: number | string, by: number): number | string {
+  if (typeof value === 'number') return value + by;
+  return by < 0 ? `${value} - ${-by}` : `${value} + ${by}`;
+}
+
 /** A box of a pack: where it is and how large, as numbers or expressions. */
 interface PlateBox {
   readonly x?: number | string;
@@ -88,17 +94,15 @@ export function plateNodes(when?: string, box?: PlateBox, prefix = 'plate'): Sty
   const at = { x: box?.x ?? 0, y: box?.y ?? 0 };
   const width = box?.width ?? 'box.width';
   const height = box?.height ?? 'box.height';
-  const inset = (value: number | string, by: number): number | string =>
-    typeof value === 'number' ? value + by : `${value} + ${by}`;
   return [
     {
       type: 'rect',
       id: `${prefix}-fill`,
       visible: `${on}theme.plate == 'solid'`,
-      x: inset(at.x, 0.5),
-      y: inset(at.y, 0.5),
-      width: typeof width === 'number' ? width - 1 : `${width} - 1`,
-      height: typeof height === 'number' ? height - 1 : `${height} - 1`,
+      x: offset(at.x, 0.5),
+      y: offset(at.y, 0.5),
+      width: offset(width, -1),
+      height: offset(height, -1),
       radius: 3,
       fill: 'theme.surface',
     },
@@ -132,8 +136,6 @@ export function cornerMarks(
   prefix = 'corner',
 ): StyleNode[] {
   const { length, stroke, colour } = spec;
-  const far = (size: number | string, by: number): number | string =>
-    typeof size === 'number' ? size - by : `${size} - ${by}`;
   const nodes: StyleNode[] = [];
   for (const [side, sx] of [
     ['left', 0],
@@ -147,8 +149,8 @@ export function cornerMarks(
         {
           type: 'rect',
           id: `${prefix}-${edge}-${side}-h`,
-          x: sx === 0 ? 0 : far(spec.width, length),
-          y: sy === 0 ? 0 : far(spec.height, stroke),
+          x: sx === 0 ? 0 : offset(spec.width, -length),
+          y: sy === 0 ? 0 : offset(spec.height, -stroke),
           width: length,
           height: stroke,
           fill: colour,
@@ -156,8 +158,8 @@ export function cornerMarks(
         {
           type: 'rect',
           id: `${prefix}-${edge}-${side}-v`,
-          x: sx === 0 ? 0 : far(spec.width, stroke),
-          y: sy === 0 ? 0 : far(spec.height, length),
+          x: sx === 0 ? 0 : offset(spec.width, -stroke),
+          y: sy === 0 ? 0 : offset(spec.height, -length),
           width: stroke,
           height: length,
           fill: colour,

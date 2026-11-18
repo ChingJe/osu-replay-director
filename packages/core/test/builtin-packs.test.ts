@@ -883,6 +883,57 @@ describe('the key trail', () => {
     );
   });
 
+  it('lays the bars out bit for bit as the drawing it replaces did', () => {
+    // The native order: pixels per ms is speed / 1000 / rate; the distances are differences of
+    // beatmap times; the opacity is (fade / 100) * ((W - right) / W). A bar's colour depends on
+    // every one of these to the last step (a real-time difference or another grouping of the
+    // factors differs in the last bits).
+    const width = 290;
+    const reference = (
+      press: { start: number; end: number },
+      time: number,
+      speed: number,
+      fade: number,
+      rate: number,
+    ) => {
+      const [begin, end, now] = [press.start * rate, press.end * rate, time * rate];
+      const pixelsPerMs = speed / 1000 / rate;
+      const right = width - (now - end) * pixelsPerMs;
+      const start = Math.max(0, width - (now - begin) * pixelsPerMs);
+      const left = Math.max(0, Math.min(start, right - 2));
+      const opacity = Math.max(0, Math.min(1, 1 - (fade / 100) * ((width - right) / width)));
+      return { left, right: left + (right - left), opacity };
+    };
+    // A fixed pseudo-random walk over rates, speeds, fades and times: the last-bit differences
+    // between orders of arithmetic show in a minority of the cases only.
+    let seed = 12345;
+    const next = (): number => {
+      seed = (Math.imul(seed, 1103515245) + 12345) >>> 0;
+      return seed / 2 ** 32;
+    };
+    const rates = [1.5, 0.75, 1, 4 / 3, 0.9];
+    let checked = 0;
+    for (let at = 0; at < 600; at++) {
+      const rate = rates[at % rates.length]!;
+      const speed = 100 + Math.floor(next() * 1400);
+      const fade = Math.floor(next() * 101);
+      const time = 1000 + next() * 60000;
+      const end = time - next() * 400;
+      const start = end - next() * 500;
+      const [bar] = bars([{ key: 1, start, end }], time, { speed, fade }, rate);
+      const expected = reference({ start, end }, time, speed, fade, rate);
+      if (expected.right <= 0 || expected.opacity <= 0) {
+        expect(bar).toBeUndefined();
+        continue;
+      }
+      expect(bar!.left).toBe(expected.left);
+      expect(bar!.right).toBe(expected.right);
+      expect(bar!.opacity).toBe(expected.opacity);
+      checked++;
+    }
+    expect(checked).toBeGreaterThan(200);
+  });
+
   it('drifts at the speed of real time whatever the rate of the play', () => {
     // Twice the speed: the same real moments, the same bars.
     expect(bars([{ key: 1, start: 2000, end: 2300 }], 2400, {}, 2)).toEqual([

@@ -154,7 +154,7 @@ export const KEYS_TRAIL = builtinManifest({
   ],
   vars: {
     laneHeight: `(box.height - ${GAP}) / 2`,
-    trackWidth: `box.width - ${LABEL.width + LABEL.gap}`,
+    trackWidth: `box.width - ${LABEL.width} - ${LABEL.gap}`,
     // The speed is in pixels per real second and the bars drift over beatmap time, so the rate
     // divides it, in this order.
     pxPerMs: 'var(--speed) / 1000 / rate',

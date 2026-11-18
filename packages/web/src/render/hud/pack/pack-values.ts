@@ -222,6 +222,8 @@ export function readPackValues(
 ): void {
   into.clear();
   const sources = state.widgetSources ?? null;
+  // The play's rate and the key history's come from the same record of the session, so a pack
+  // that lays out presses by `rate` agrees with the history's own clock rate.
   const rate =
     play?.clockRate ??
     state.keyHistory?.clockRate ??
