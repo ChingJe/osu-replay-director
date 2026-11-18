@@ -227,6 +227,9 @@ describe('the profile pictures of the widgets', () => {
     const { media } = fakeMedia();
     for (const styleId of ['builtin:playerInfo.classic', 'builtin:mapInfo.broadcast']) {
       const part = made(styleId, media);
+      // A pack draws once its resources are loaded, and asks for a picture when it draws it.
+      part.update(STATE, 500);
+      await loaded();
       part.update(STATE, 500);
       await loaded();
       part.update(STATE, 500);

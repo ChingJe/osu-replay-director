@@ -34,7 +34,6 @@ import {
   visibleRows,
 } from '../src/render/hud/widget-leaderboard.ts';
 import { widgetColours } from '../src/render/hud/widget.ts';
-import { initialOf, shownMods } from '../src/render/hud/widget-player.ts';
 import { areaUnder, strainCurve } from '../src/render/hud/widget-strain.ts';
 import { computeLayout } from '../src/render/layout.ts';
 import { starColor } from '../src/render/star-colors.ts';
@@ -398,22 +397,24 @@ describe('the player info', () => {
     globalRank: 1284,
   } as OsuUser;
 
-  it('takes the initial and leaves Classic out of a stable play’s mods', () => {
-    expect(initialOf(' example name')).toBe('E');
-    expect(initialOf('')).toBe('?');
-    expect(shownMods(['HD', 'CL'], true)).toEqual(['HD']);
-    expect(shownMods(['HD', 'CL'], false)).toEqual(['HD', 'CL']);
-  });
-
   it('shows the name and the mods without the API, country and rank with it', () => {
     const info = widget('playerInfo');
     info.update(state(FRAME), 0);
     expect(texts(info.display)).toEqual(['P', 'Player', 'HD', 'DT']);
     info.update(state(FRAME, { ...SOURCES, player: PLAYER }), 0);
-    // In the tree, the rank comes before the mods; it is drawn after them.
-    expect(texts(info.display)).toEqual(['E', 'Example Name', 'TW', '#1,284', 'HD', 'DT']);
+    // The name is the replay's, not the one the website has for the player now.
+    expect(texts(info.display)).toEqual(['P', 'Player', 'TW', 'HD', 'DT', '#1,284']);
     info.update(state(FRAME, null), 0);
-    expect(info.display.children[0]!.visible).toBe(false);
+    expect(texts(info.display)).toEqual([]);
+  });
+
+  it('leaves Classic out of a stable play’s mods and keeps it in a lazer play’s', () => {
+    const mods = [{ acronym: 'HD' }, { acronym: 'CL' }];
+    const info = widget('playerInfo');
+    info.update(state(FRAME, { ...SOURCES, client: 'stable', mods }), 0);
+    expect(texts(info.display)).toEqual(['P', 'Player', 'HD']);
+    info.update(state(FRAME, { ...SOURCES, client: 'lazer', mods }), 0);
+    expect(texts(info.display)).toEqual(['P', 'Player', 'HD', 'CL']);
   });
 });
 
