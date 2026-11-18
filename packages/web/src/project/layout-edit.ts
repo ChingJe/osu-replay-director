@@ -229,17 +229,22 @@ export type AddableRow =
 
 /**
  * What the library offers to put in the video, one row for each element type and never two for
- * one type: the type's default element when `layout` lacks it (the one in the type's default
+ * one type, and none for a type the video already shows: the type's default element when
+ * `layout` lacks it (the one in the type's default
  * style first, then any other the layout lacks, such as the skin's own), else, for a type with no
  * default element, a new one. Each row carries the style the element will have.
  */
 export function addableRows(layout: Readonly<VideoLayout>): AddableRow[] {
   const missing = new Set(addableBuiltins(layout));
+  const shown = (type: string): boolean =>
+    layout.elements.some(
+      (element) => element.type === type && element.visible && element.scenes.includes('gameplay'),
+    );
   const rows: AddableRow[] = [];
   const seen = new Set<string>();
   for (const candidate of BUILTIN_ELEMENTS) {
     const type = candidate.type as ElementType;
-    if (seen.has(type) || !missing.has(candidate.id)) continue;
+    if (seen.has(type) || !missing.has(candidate.id) || shown(type)) continue;
     seen.add(type);
     const gone = BUILTIN_ELEMENTS.filter((other) => other.type === type && missing.has(other.id));
     const defaultStyle = ELEMENT_TYPE_INFO[type].defaultStyle;

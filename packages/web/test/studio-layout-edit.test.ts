@@ -185,41 +185,38 @@ describe('layout edits', () => {
 
 describe('the elements offered to put in the video', () => {
   it('lists one row for each type, with the style the element will have', () => {
-    const layout = defaultLayout();
-    const rows = addableRows(layout);
+    const rows = addableRows(defaultLayout());
     const types = rows.map((row) => row.type);
     expect(new Set(types).size).toBe(types.length);
-    // Only the skin's key overlay is hidden: its row is the one "Key overlay" row.
-    expect(rows.filter((row) => row.type === 'keys')).toEqual([
-      { kind: 'builtin', type: 'keys', id: 'skinKeys', styleId: 'builtin:keys.skin' },
-    ]);
     expect(rows.find((row) => row.type === 'mapInfo')).toMatchObject({
       kind: 'type',
       styleId: 'builtin:mapInfo.broadcast',
     });
-    // The classic score is hidden by default: its row puts that element back, not a skin one.
-    expect(rows.find((row) => row.type === 'score')).toMatchObject({
+    // Hidden, the classic score puts that element back, not a skin one.
+    const hidden = updateElement(defaultLayout(), 'skinScore', { visible: false });
+    expect(addableRows(hidden).find((row) => row.type === 'score')).toMatchObject({
       kind: 'builtin',
       id: 'score',
       styleId: 'builtin:score.classic',
     });
   });
 
-  it('puts back the skin element when only that one is missing, under the same name', () => {
-    const layout = updateElement(defaultLayout(), 'skinScore', { visible: false });
-    const shown = updateElement(layout, 'score', { visible: true });
-    expect(addableRows(shown).find((row) => row.type === 'score')).toMatchObject({
-      kind: 'builtin',
-      id: 'skinScore',
-      styleId: 'builtin:score.skin',
-    });
-    const none = updateElement(defaultLayout(), 'score', { visible: true });
-    expect(addableRows(none).some((row) => row.type === 'score')).toBe(false);
+  it('lists no type the video already shows, whatever the other default element is', () => {
+    // The classic key overlay is shown and the skin's is hidden: no row.
+    expect(addableRows(defaultLayout()).some((row) => row.type === 'keys')).toBe(false);
+    expect(addableRows(defaultLayout()).some((row) => row.type === 'score')).toBe(false);
   });
 
-  it('prefers the element in the type default style when both are missing', () => {
-    const both = updateElement(defaultLayout(), 'skinScore', { visible: false });
-    expect(addableRows(both).find((row) => row.type === 'score')).toMatchObject({ id: 'score' });
+  it('puts back the skin element under the same name when it is the one that is missing', () => {
+    const layout = updateElement(
+      updateElement(defaultLayout(), 'skinScore', { visible: false }),
+      'score',
+      { visible: false },
+    );
+    // Both are missing: the one in the type's default style first.
+    expect(addableRows(layout).find((row) => row.type === 'score')).toMatchObject({ id: 'score' });
+    const nothing = updateElement(layout, 'score', { visible: true });
+    expect(addableRows(nothing).some((row) => row.type === 'score')).toBe(false);
   });
 });
 

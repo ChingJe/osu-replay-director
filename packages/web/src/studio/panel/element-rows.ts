@@ -26,12 +26,7 @@ import { optionRows } from '../../ui/options-form.ts';
 import type { FileChooser } from '../../ui/options-form.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { styleThumb } from '../thumbs.ts';
-import {
-  packsFoldKey,
-  packsOpenByDefault,
-  pickerView,
-  styleFoldKey,
-} from '../style-fold.ts';
+import { packsFoldKey, packsOpenByDefault, pickerView, styleFoldKey } from '../style-fold.ts';
 import type { StyleFolds } from '../style-fold.ts';
 import { actions, button, infoRow, problem, section, withTip } from './parts.ts';
 
