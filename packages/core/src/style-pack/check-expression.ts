@@ -11,7 +11,6 @@ import {
   EASING_NAMES,
   EVENTS,
   FUNCTIONS,
-  PICK_MAX_CANDIDATES,
   SCENE_VALUES,
   STOP_FUNCTION,
   THEME_NAMES,
@@ -20,6 +19,7 @@ import {
   isSceneType,
 } from './catalogue.ts';
 import type { ExprType } from './catalogue.ts';
+import { STYLE_PACK_LIMITS } from './limits.ts';
 import { ExpressionError } from './expression.ts';
 import type { Expr } from './expression.ts';
 import { SCENE_FIELD_TYPES } from './scene-values.ts';
@@ -286,7 +286,8 @@ function checkConstantCount(name: string, args: readonly Expr[]): void {
   if (name !== 'ellipsis' && name !== 'initials') return;
   const count = literalNumber(args[1]);
   if (count === null) return;
-  const [low, high] = name === 'initials' ? [1, 8] : [1, Number.POSITIVE_INFINITY];
+  const [low, high] =
+    name === 'initials' ? [1, STYLE_PACK_LIMITS.initialsMax] : [1, Number.POSITIVE_INFINITY];
   if (!Number.isInteger(count) || count < low || count > high) {
     throw new ExpressionError(
       high === Number.POSITIVE_INFINITY
@@ -308,11 +309,11 @@ function checkLength(args: readonly Expr[], scope: ExprScope, usage: Usage): Exp
   return 'number';
 }
 
-/** `pick(i, a, b, …)`: an index and 2 to {@link PICK_MAX_CANDIDATES} candidates of one type. */
+/** `pick(i, a, b, …)`: an index and 2 to `STYLE_PACK_LIMITS.pickCandidates` candidates of one type. */
 function checkPick(args: readonly Expr[], scope: ExprScope, usage: Usage): ExprType {
-  if (args.length < 3 || args.length > PICK_MAX_CANDIDATES + 1) {
+  if (args.length < 3 || args.length > STYLE_PACK_LIMITS.pickCandidates + 1) {
     throw new ExpressionError(
-      `calls pick() with ${args.length} arguments (an index and 2 to ${PICK_MAX_CANDIDATES} candidates)`,
+      `calls pick() with ${args.length} arguments (an index and 2 to ${STYLE_PACK_LIMITS.pickCandidates} candidates)`,
     );
   }
   const [index, ...candidates] = args;

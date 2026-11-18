@@ -39,6 +39,10 @@ export const STYLE_PACK_LIMITS = Object.freeze({
   /** Items of the longer list values (see `LIST_FIELDS`). */
   modListItems: 32,
   leaderboardRows: 100,
+  /** The most candidates `pick()` takes. */
+  pickCandidates: 32,
+  /** The most words `initials()` takes. */
+  initialsMax: 8,
   shadowBlur: 32,
   nameChars: 40,
   authorChars: 80,

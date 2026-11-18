@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { STYLE_PACK_LIMITS } from '../src/style-pack/limits.ts';
 import { validateStylePack } from '../src/style-pack/validate.ts';
-import { clipText, hashOf, joinTexts } from '../src/style-pack/run/text-functions.ts';
+import {
+  clipText,
+  hashOf,
+  joinTexts,
+  sliceText,
+  upper,
+} from '../src/style-pack/run/text-functions.ts';
 import { colourOfHex } from '../src/style-pack/run/values.ts';
 import type { Value } from '../src/style-pack/run/values.ts';
 import { minimalPack } from './style-pack-fixtures.ts';
@@ -88,7 +94,10 @@ describe('the text functions', () => {
     expect(hashOf('foobar')).toBe(3214735720);
     expect(text("hash('foobar')")).toBe('3214735720');
     // A letter outside the basic plane is two code units, not one code point.
-    expect(hashOf('😀')).toBe(hashOf('😀'));
+    // Reference values worked out by hand from the algorithm over UTF-16 code units: 0xe9, and the
+    // pair 0xd83d 0xde00 (not the code point 0x1f600).
+    expect(hashOf('é')).toBe(1812687940);
+    expect(hashOf('😀')).toBe(3409036472);
     expect(hashOf('😀')).not.toBe(hashOf('\ud83d'));
     expect(hashOf('abc')).toBeGreaterThanOrEqual(0);
     expect(hashOf('abc')).toBeLessThanOrEqual(0xffffffff);
@@ -137,6 +146,15 @@ describe('the text functions', () => {
   });
 });
 
+describe('the longest text', () => {
+  it('cuts the results of slice and upper at 2,000 characters', () => {
+    const max = STYLE_PACK_LIMITS.textValueChars;
+    expect(sliceText('x'.repeat(5000), 0, 4000)).toHaveLength(max);
+    expect(upper('ß'.repeat(1500))).toHaveLength(max);
+    expect(sliceText('😀'.repeat(3000), 0, 3000)).toBe('😀'.repeat(max / 2));
+  });
+});
+
 describe('pick', () => {
   it('chooses the argument the index names, counted from 0', () => {
     expect(text("pick(0, 'a', 'b', 'c')")).toBe('a');
@@ -171,9 +189,10 @@ describe('pick', () => {
     }
   });
 
-  it('picks texts, numbers and booleans too, and works only the one it picks out', () => {
+  it('picks numbers as well as texts', () => {
     expect(text('pick(1, 10, 20, 30)')).toBe('20');
-    expect(text("pick(1, upper(beatmap.title), 'b')", { 'beatmap.title': null })).toBe('b');
+    // A candidate with no value is a result like any other.
+    expect(text("pick(0, upper(beatmap.title), 'b')", { 'beatmap.title': null })).toBeNull();
   });
 });
 

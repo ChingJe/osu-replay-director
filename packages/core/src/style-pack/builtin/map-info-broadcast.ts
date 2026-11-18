@@ -98,6 +98,7 @@ export const MAP_INFO_BROADCAST = builtinManifest({
   root: [
     {
       type: 'group',
+      // Nothing shows until the play's values are known, as the old bar did.
       id: 'known',
       visible: 'progress.total != null',
       width: 'box.width',

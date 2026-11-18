@@ -328,9 +328,6 @@ export const FUNCTIONS: Readonly<Record<string, FunctionSignature>> = dict<Funct
   steps: { args: ['number'], result: 'easing' },
 });
 
-/** The most candidates `pick()` takes. */
-export const PICK_MAX_CANDIDATES = 32;
-
 /**
  * The call the parser makes of a gradient's colour stop with a position
  * (`#ffffff00 80%`); it is not a function an author writes.

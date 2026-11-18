@@ -66,10 +66,10 @@ export function initial(text: string): string | null {
 
 /**
  * The first character of each of the first `count` words (a word ends at a space), in capitals
- * and joined; null when the text has no word or `count` is not a whole number from 1 to 8.
+ * and joined; null when the text has no word or `count` is not a whole number from 1 to `initialsMax`.
  */
 export function initials(text: string, count: number): string | null {
-  if (!Number.isInteger(count) || count < 1 || count > 8) return null;
+  if (!Number.isInteger(count) || count < 1 || count > STYLE_PACK_LIMITS.initialsMax) return null;
   const trimmed = text.trim();
   if (trimmed === '') return null;
   return trimmed

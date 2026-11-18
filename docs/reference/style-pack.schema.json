@@ -940,7 +940,7 @@
         "text": {
           "type": "string",
           "maxLength": 512,
-          "description": "The text, with {expression} parts. Texts join with +; numbers are written as text first (fixed, thousands, pad). Text functions count characters as Unicode code points: length(t), slice(t, start, end?) (negative indexes count from the end), ellipsis(t, n), initial(t), initials(t, n), upper(t) and hash(t). hash is the 32-bit FNV-1a of the text's UTF-16 code units: start at 2166136261; for each unit xor it in, then multiply by 16777619 modulo 2^32; the result is a whole number from 0 to 4294967295. pick(i, a, b, ...) gives the i-th candidate counted from 0 (no value when i is out of range). A text an expression gives is cut at 2000 characters."
+          "description": "The text, with {expression} parts. In any expression (here and in every property that takes one): texts join with +; numbers are written as text first (fixed, thousands, pad). Text functions count characters as Unicode code points: length(t), slice(t, start, end?) (negative indexes count from the end), ellipsis(t, n), initial(t), initials(t, n), upper(t) and hash(t). hash is the 32-bit FNV-1a of the text's UTF-16 code units: start at 2166136261; for each unit xor it in, then multiply by 16777619 modulo 2^32; the result is a whole number from 0 to 4294967295. pick(i, a, b, ...) gives the i-th candidate counted from 0 (no value when i is out of range). A text an expression gives is cut at 2000 characters."
         },
         "align": {
           "enum": ["left", "center", "right"]
