@@ -12,10 +12,14 @@ import type { StylePackManifest } from '../src/style-pack/types.ts';
 import { validateStylePack } from '../src/style-pack/validate.ts';
 import { minimalPack } from './style-pack-fixtures.ts';
 
-/** Every character is half the font size wide; the ascent is 0.8 of it and the descent 0.2. */
+/**
+ * Every character is half the font size wide, and a shadow adds its distance to the width as
+ * PixiJS does; the ascent is 0.8 of the size and the descent 0.2.
+ */
 export const MEASURER: TextMeasurer = {
   measure: (run) => ({
-    width: run.text.length * run.size * 0.5 + run.text.length * run.letterSpacing,
+    width:
+      run.text.length * run.size * 0.5 + run.text.length * run.letterSpacing + run.shadowDistance,
     ascent: run.size * 0.8,
     descent: run.size * 0.2,
   }),

@@ -44,9 +44,18 @@ export class PackTextMeasurer implements TextMeasurer {
     this.#resources = resources;
   }
 
-  /** The Pixi text style a run is drawn and measured in (without a fill). */
-  style(run: Pick<TextRun, 'font' | 'size' | 'weight' | 'letterSpacing'>): TextStyle {
-    const key = `${run.font}|${run.size}|${run.weight}|${run.letterSpacing}`;
+  /**
+   * The Pixi text style a run is drawn and measured in (without a fill). With a `shadowDistance`
+   * the style has a shadow that far away, which is what makes PixiJS count the distance in the
+   * width it measures; the shadow's look is the view's to set.
+   */
+  style(
+    run: Pick<TextRun, 'font' | 'size' | 'weight' | 'letterSpacing'> & {
+      readonly shadowDistance?: number;
+    },
+  ): TextStyle {
+    const distance = run.shadowDistance ?? 0;
+    const key = `${run.font}|${run.size}|${run.weight}|${run.letterSpacing}|${distance}`;
     let style = this.#styles.get(key);
     if (style === undefined) {
       style = new TextStyle({
@@ -54,6 +63,8 @@ export class PackTextMeasurer implements TextMeasurer {
         fontSize: run.size,
         fontWeight: String(run.weight) as TextStyle['fontWeight'],
         letterSpacing: run.letterSpacing,
+        dropShadow:
+          distance > 0 ? { color: 0x000000, alpha: 0, blur: 0, distance, angle: 0 } : false,
       });
       // Sizes and spacings may animate: the styles kept are bounded, like the measured texts.
       if (this.#styles.size >= STYLE_LIMIT) this.#styles.clear();
@@ -65,7 +76,7 @@ export class PackTextMeasurer implements TextMeasurer {
   measure(run: TextRun): TextMetrics {
     // Tabular digits: every digit is measured as a zero, so a changing number keeps its width.
     const text = run.tabular ? run.text.replace(/[0-9]/g, '0') : run.text;
-    const key = `${run.font}|${run.size}|${run.weight}|${run.letterSpacing}|${text}`;
+    const key = `${run.font}|${run.size}|${run.weight}|${run.letterSpacing}|${run.shadowDistance}|${text}`;
     let metrics = this.#cache.get(key);
     if (metrics === undefined) {
       const measured = CanvasTextMetrics.measureText(text, this.style(run));

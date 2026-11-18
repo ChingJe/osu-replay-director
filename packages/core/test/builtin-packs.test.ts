@@ -313,9 +313,10 @@ describe('the small combo', () => {
     const { value, place, label } = parts(frame(CLASSIC));
     expect(value).toMatchObject({ text: '12x', size: 30, valign: 'middle' });
     expect(label).toMatchObject({ text: 'Combo', size: 13 });
-    // The label follows the number's own width and its 8 px gap, and the shadow's 1 px.
+    // The label follows the number's width (its shadow's 1 px included) and the 8 px gap.
     expect(place.x).toBe(value.textWidth + 8);
-    expect(label.x).toBe(1);
+    expect(value.textWidth).toBe('12x'.length * 15 + 1);
+    expect(label.x).toBe(0);
     expect(parts(frame(CLASSIC, 44)).value.size).toBe(44);
   });
 
@@ -591,9 +592,9 @@ describe('the score and accuracy', () => {
       { size: 24 },
     )[0] as GroupFrame;
     const [label, gap, value] = line.children as [TextFrame, GroupFrame, TextFrame];
-    // A row that ends at the right edge less the shadow's 1 px.
+    // A row that ends at the right edge less the shadow's 1 px; a text's width counts the shadow.
     expect(line.width).toBe(179);
-    expect(gap.width).toBe(9);
+    expect(gap.width).toBe(8);
     // Each text is held by its right edge.
     expect(value.x).toBe(179);
     expect(label.x).toBe(179 - value.textWidth - gap.width);

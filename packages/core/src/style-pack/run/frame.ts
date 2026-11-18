@@ -37,9 +37,15 @@ export interface TextRun {
   readonly weight: number;
   readonly letterSpacing: number;
   readonly tabular: boolean;
+  /**
+   * How far the text's shadow is from it (0: no shadow). PixiJS counts that distance in the width
+   * of a text it draws with a shadow, so the width measured is the one drawn.
+   */
+  readonly shadowDistance: number;
 }
 
 export interface TextMetrics {
+  /** The width the text is drawn with: its glyphs, and the distance of its shadow. */
   readonly width: number;
   readonly ascent: number;
   readonly descent: number;
@@ -336,6 +342,7 @@ class FrameBuilder {
     if (values.get('uppercase') === true) text = text.toUpperCase();
     text = text.slice(0, STYLE_PACK_LIMITS.textChars);
     const tabular = values.get('tabular') === true;
+    const shadow = shadowOf(values.get('shadow'));
     const metrics = this.#measurer.measure({
       text,
       font: inherited.font,
@@ -343,6 +350,7 @@ class FrameBuilder {
       weight: inherited.weight,
       letterSpacing: inherited.letterSpacing,
       tabular,
+      shadowDistance: shadow === null ? 0 : Math.hypot(shadow.x, shadow.y),
     });
     const maxWidth = values.get('maxWidth');
     const shrink =
@@ -362,7 +370,7 @@ class FrameBuilder {
       valign: keyword<TextVAlign>(values.get('valign'), VALIGNS, 'top'),
       uppercase: values.get('uppercase') === true,
       tabular,
-      shadow: shadowOf(values.get('shadow')),
+      shadow,
       textWidth: metrics.width * shrink,
       ascent: metrics.ascent,
       descent: metrics.descent,

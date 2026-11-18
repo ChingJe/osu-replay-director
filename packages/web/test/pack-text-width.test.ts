@@ -1,0 +1,146 @@
+/**
+ * The width a style pack's text is laid out with (`TextFrame.textWidth`, what `layout: row` adds
+ * up) is the width PixiJS draws it with, which counts the distance of the text's shadow. The
+ * canvas here is a stand-in whose glyph widths depend on the font and its size, so the test is
+ * about how the measurer asks Pixi, whatever the real fonts measure.
+ */
+import { DOMAdapter, Text } from 'pixi.js';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { CLASSIC_THEME } from '@ord/core';
+import type { TextFrame } from '@ord/core';
+import { PackView } from '../src/render/hud/pack/pack-view.ts';
+import { PackTextMeasurer } from '../src/render/hud/pack/pack-text.ts';
+import type { PackResources } from '../src/render/hud/pack/pack-resources.ts';
+
+const adapter = DOMAdapter.get();
+
+/** A context that measures a text as 0.4 to 0.7 of its font size per character, by the family. */
+function standInContext() {
+  const context: Record<string, unknown> = {
+    font: '',
+    letterSpacing: '0px',
+    textBaseline: 'alphabetic',
+    fillStyle: '',
+    measureText(text: string) {
+      const font = String(context.font);
+      const size = Number(/(\d+(?:\.\d+)?)px/.exec(font)?.[1] ?? 10);
+      const family = [...font].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 4;
+      const width = [...text].length * size * (0.4 + family * 0.1);
+      return {
+        width,
+        actualBoundingBoxAscent: size * 0.8,
+        actualBoundingBoxDescent: size * 0.2,
+        fontBoundingBoxAscent: size * 0.8,
+        fontBoundingBoxDescent: size * 0.2,
+      };
+    },
+    clearRect() {},
+    fillRect() {},
+    fillText() {},
+    getImageData: (_x: number, _y: number, w: number, h: number) => ({
+      data: new Uint8ClampedArray(w * h * 4),
+    }),
+  };
+  return context;
+}
+
+beforeAll(() => {
+  DOMAdapter.set({
+    ...adapter,
+    getCanvasRenderingContext2D: () => class {} as unknown as typeof CanvasRenderingContext2D,
+    createCanvas: (width = 10, height = 10) =>
+      ({ width, height, getContext: () => standInContext() }) as unknown as HTMLCanvasElement,
+  });
+});
+
+afterAll(() => {
+  DOMAdapter.set(adapter);
+});
+
+const RESOURCES = { fonts: new Map() } as unknown as PackResources;
+
+const SHADOWS = [
+  null,
+  { x: 0, y: 2, blur: 6, colour: { kind: 'colour', r: 0, g: 0, b: 0, a: 0.7 } },
+  { x: 0, y: 1, blur: 4, colour: { kind: 'colour', r: 0, g: 0, b: 0, a: 0.5 } },
+  { x: 3, y: 4, blur: 0, colour: { kind: 'colour', r: 0, g: 0, b: 0, a: 1 } },
+] as const;
+
+function frame(change: Partial<TextFrame>): TextFrame {
+  return {
+    type: 'text',
+    id: null,
+    x: 0,
+    y: 0,
+    width: 0,
+    height: 0,
+    originX: 0,
+    originY: 0,
+    rotation: 0,
+    scaleX: 1,
+    scaleY: 1,
+    opacity: 1,
+    blend: 'normal',
+    text: '',
+    font: 'body',
+    size: 16,
+    weight: 400,
+    letterSpacing: 0,
+    colour: { kind: 'colour', r: 255, g: 255, b: 255, a: 1 },
+    align: 'left',
+    valign: 'top',
+    uppercase: false,
+    tabular: false,
+    shadow: null,
+    textWidth: 0,
+    ascent: 0,
+    descent: 0,
+    shrink: 1,
+    tint: null,
+    ...change,
+  };
+}
+
+describe('the width the measurer gives a pack text', () => {
+  const measurer = new PackTextMeasurer(CLASSIC_THEME, RESOURCES);
+  const fonts = ['body', 'numbers', 'display', 'inter'];
+  const sizes = [11, 13, 15, 16, 22, 28, 32, 40];
+
+  for (const font of fonts) {
+    for (const size of sizes) {
+      it(`is the width Pixi draws, in ${font} at ${size} px, with and without a shadow`, () => {
+        for (const shadow of SHADOWS) {
+          for (const text of ['#1,234', 'S', 'Stars', '98.76%']) {
+            const letterSpacing = size * 0.04;
+            const measured = measurer.measure({
+              text,
+              font,
+              size,
+              weight: 600,
+              letterSpacing,
+              tabular: false,
+              shadowDistance: shadow === null ? 0 : Math.hypot(shadow.x, shadow.y),
+            });
+            const view = new PackView();
+            view.update([frame({ text, font, size, weight: 600, letterSpacing, shadow })], {
+              measurer,
+              picture: () => null,
+              resolution: 1,
+            });
+            const drawn = view.display.children[0]!.children[0] as Text;
+            expect(measured.width).toBeCloseTo(drawn.width, 9);
+            view.destroy();
+          }
+        }
+      });
+    }
+  }
+
+  it('is longer by the shadow’s distance than the same text without one', () => {
+    const base = { text: 'Score', font: 'body', size: 20, weight: 400, letterSpacing: 0 };
+    const plain = measurer.measure({ ...base, tabular: false, shadowDistance: 0 });
+    const shadowed = measurer.measure({ ...base, tabular: false, shadowDistance: 2 });
+    expect(shadowed.width - plain.width).toBeCloseTo(2, 9);
+    expect(shadowed.ascent).toBe(plain.ascent);
+  });
+});

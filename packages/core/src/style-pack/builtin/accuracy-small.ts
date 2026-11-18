@@ -23,8 +23,8 @@ export const ACCURACY_SMALL = builtinManifest({
   vars: FREE_TEXT_VARS,
   root: [
     {
-      // A row that ends at the right edge less the shadow's distance. The label's gap to the
-      // number is 8 px beside the distance the shadow adds to each of the two.
+      // A row that ends at the right edge less the shadow's distance (a shadow adds its distance to
+      // the width of a text, so the texts hold their gap of 8 px between their glyphs).
       type: 'group',
       id: 'line',
       width: 'box.width - var(--grow)',
@@ -40,7 +40,7 @@ export const ACCURACY_SMALL = builtinManifest({
           align: 'right',
           shadow: FREE_TEXT_SHADOW,
         },
-        { type: 'group', id: 'gap', width: '8 + var(--grow)', children: [] },
+        { type: 'group', id: 'gap', width: 8, children: [] },
         {
           type: 'text',
           id: 'value',

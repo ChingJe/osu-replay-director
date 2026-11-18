@@ -39,7 +39,7 @@ export const PP_PLAIN = builtinManifest({
     ...plateNodes('var(--plate)'),
     {
       // The row ends 12 px from the right edge, less the shadow's distance that the unit's width
-      // counted; the gap to the number is 6 px beside the distance the number's width counted.
+      // counts; the number is 6 px from the unit's glyphs.
       type: 'group',
       id: 'line',
       width: 'box.width - 12 - var(--grow)',
@@ -58,7 +58,7 @@ export const PP_PLAIN = builtinManifest({
           colour: 'theme.text',
           shadow: FREE_TEXT_SHADOW,
         },
-        { type: 'group', id: 'gap', width: '6 + var(--grow)', children: [] },
+        { type: 'group', id: 'gap', width: 6, children: [] },
         {
           ...themeLabel({
             id: 'unit',
