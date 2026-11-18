@@ -185,13 +185,13 @@ export const MAP_INFO_BROADCAST = builtinManifest({
               radius: 2,
             },
             {
+              // The rule is drawn inside its node, half its width in: the old drawing ruled the
+              // path inset by that half pixel from the picture's edge.
               type: 'rect',
               id: 'frame',
-              x: 0.5,
-              y: 0.5,
-              width: BAR.picture - 1,
-              height: BAR.picture - 1,
-              radius: 2,
+              width: BAR.picture,
+              height: BAR.picture,
+              radius: 2.5,
               stroke: { width: 1, colour: 'theme.border' },
             },
             {

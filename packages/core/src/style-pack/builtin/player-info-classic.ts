@@ -34,14 +34,23 @@ function tag(
     ...extra,
     children: [
       {
+        // The fill and the rule of the old drawing share one path inset by half the rule's width;
+        // a rule is drawn inside its node, so it takes a node of its own, a half pixel larger.
         type: 'rect',
-        id: `${id}-frame`,
+        id: `${id}-fill`,
         x: 0.5,
         y: 0.5,
         width: TAG.width - 1,
         height: TAG.height - 1,
         radius: TAG.radius,
         fill: look.fill,
+      },
+      {
+        type: 'rect',
+        id: `${id}-rule`,
+        width: TAG.width,
+        height: TAG.height,
+        radius: TAG.radius + 0.5,
         stroke: { width: 1, colour: look.border },
       },
       {
@@ -107,12 +116,12 @@ export const PLAYER_INFO_CLASSIC = builtinManifest({
           radius: AVATAR.size / 2,
         },
         {
+          // A ring is drawn inside its node: the node is the badge's, the ring on its edge.
           type: 'ellipse',
           id: 'ring',
-          x: AVATAR.ring / 2,
-          y: CENTRE_Y - AVATAR.size / 2 + AVATAR.ring / 2,
-          width: AVATAR.size - AVATAR.ring,
-          height: AVATAR.size - AVATAR.ring,
+          y: CENTRE_Y - AVATAR.size / 2,
+          width: AVATAR.size,
+          height: AVATAR.size,
           stroke: { width: AVATAR.ring, colour: 'alpha(#ffffff, 0.85)' },
         },
         {
