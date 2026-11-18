@@ -106,10 +106,10 @@ function judgeReport(output, exceptions, today) {
     return { verdict: 'error', lines: ['npm audit printed a report without its vulnerabilities.'] };
   }
   const warnings = [];
-  const reported = new Set();
+  const reported = new Map();
   for (const entry of Object.values(vulnerabilities))
     for (const via of entry.via ?? [])
-      if (typeof via === 'object') reported.add(advisoryId(via.url));
+      if (typeof via === 'object') reported.set(advisoryId(via.url), via.name);
   const active = new Map();
   for (const item of exceptions) {
     if (!reported.has(item.advisory)) {
