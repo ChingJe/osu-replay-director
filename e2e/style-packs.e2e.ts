@@ -164,6 +164,8 @@ describe('folding the style picker', () => {
   const tiles = '[data-studio="style-picker"] [data-style]';
 
   it('shows only the style in use, and stays folded for another element of the type', async () => {
+    await selectElement(page, comboId);
+    await page.waitForSelector(`[data-style="${PACK_ID}"][aria-pressed="true"]`);
     expect(await page.locator(tiles).count()).toBeGreaterThan(1);
     await page.click('[data-studio="fold-style"]');
     await page.waitForFunction(
