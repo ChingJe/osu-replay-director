@@ -11,6 +11,8 @@ import { ACCURACY_SMALL } from './accuracy-small.ts';
 import { BPM_CLASSIC } from './bpm-classic.ts';
 import { COMBO_BOX } from './combo-box.ts';
 import { JUDGEMENTS_CLASSIC } from './judgements-classic.ts';
+import { KEYS_CLASSIC } from './keys-classic.ts';
+import { KEYS_TRAIL } from './keys-trail.ts';
 import { PROGRESS_CLASSIC } from './progress-classic.ts';
 import { PP_BOX } from './pp-box.ts';
 import { PP_CLASSIC } from './pp-classic.ts';
@@ -53,6 +55,8 @@ const MANIFESTS: readonly StylePackManifest[] = [
   SCORE_SMALL,
   STARS_CLASSIC,
   PROGRESS_CLASSIC,
+  KEYS_CLASSIC,
+  KEYS_TRAIL,
 ];
 
 /** The built-in packs, checked as a user's pack is; throws on the first one that is unsound. */

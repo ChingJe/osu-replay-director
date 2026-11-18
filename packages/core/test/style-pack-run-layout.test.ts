@@ -112,7 +112,7 @@ describe('the layout of a pack frame', () => {
     expect(text.shrink).toBeCloseTo(0.5);
   });
 
-  it('carries a text\'s tint beside its colour, a colour of the text or none', () => {
+  it("carries a text's tint beside its colour, a colour of the text or none", () => {
     const manifest = packWith({
       root: [
         { type: 'text', text: 'a', colour: '#ffffff', tint: '#ff8000' },

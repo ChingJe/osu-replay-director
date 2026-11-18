@@ -99,7 +99,7 @@ describe('the position of a pack text', () => {
 });
 
 describe('the tint of a pack text', () => {
-  it('multiplies the drawn text, and its alpha joins the colour\'s', () => {
+  it("multiplies the drawn text, and its alpha joins the colour's", () => {
     const plain = drawn(textFrame({}));
     expect(plain.tint).toBe(0xffffff);
     expect(plain.alpha).toBe(1);

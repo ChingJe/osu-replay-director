@@ -76,6 +76,8 @@ describe('the built-in style packs', () => {
       'builtin:score.small',
       'builtin:stars.classic',
       'builtin:progress.classic',
+      'builtin:keys.classic',
+      'builtin:keys.trail',
     ]);
     for (const { manifest } of BUILTIN_PACKS) {
       const result = validateStylePack(manifest, ['style.json'], { allowBuiltin: true });
@@ -87,6 +89,7 @@ describe('the built-in style packs', () => {
 
   it('are the styles of the registry, with the options and needs the styles have always had', () => {
     const ur = { key: 'ur', kind: 'boolean', label: 'Unstable rate', default: true };
+    const counts = { key: 'counts', kind: 'boolean', label: 'Show counts', default: true };
     const size = (fallback: number, max = 64) => ({
       key: 'size',
       kind: 'number',
@@ -150,6 +153,40 @@ describe('the built-in style packs', () => {
       'builtin:stars.classic': { name: 'Classic', needs: ['performance'], options: [] },
       'builtin:bpm.classic': { name: 'Classic', needs: [], options: [] },
       'builtin:progress.classic': { name: 'Classic', needs: [], options: [] },
+      'builtin:keys.classic': {
+        name: 'Classic',
+        needs: ['keys'],
+        options: [counts],
+      },
+      'builtin:keys.trail': {
+        name: 'Trail',
+        needs: ['keys'],
+        options: [
+          {
+            key: 'speed',
+            kind: 'number',
+            label: 'Scroll speed',
+            default: 600,
+            min: 100,
+            max: 1500,
+            step: 10,
+            unit: 'px/s',
+          },
+          { key: 'k1', kind: 'colour', label: 'First key colour', default: 'accent' },
+          { key: 'k2', kind: 'colour', label: 'Second key colour', default: 'muted' },
+          {
+            key: 'fade',
+            kind: 'number',
+            label: 'Fade out',
+            default: 60,
+            min: 0,
+            max: 100,
+            step: 1,
+            unit: '%',
+          },
+          counts,
+        ],
+      },
       'builtin:health.classic': { name: 'Classic', needs: [], options: [] },
       'builtin:combo.classic': { name: 'Classic', needs: ['hits'], options: [] },
       'builtin:combo.small': {
@@ -669,7 +706,8 @@ describe('the star rating and the tempo', () => {
     expect(rating(5.999).text).toBe('5.99');
     expect(rating(4.35).text).toBe('4.35');
     expect(rating(-1).text).toBe('0.00');
-    expect(rating(4.35).colour).toMatchObject({ r: 0x4f, g: 0xc0, b: 0xff });
+    // The text is white, multiplied by the rating's colour.
+    expect(rating(4.35).tint).toMatchObject({ r: 0x4f, g: 0xc0, b: 0xff });
   });
 
   it('show nothing without a rating or a tempo', () => {
@@ -734,5 +772,125 @@ describe('the progress widget', () => {
 
   it('shows nothing before the play is known', () => {
     expect(frame({ 'progress.elapsed': null, 'progress.total': null, progress: null })).toEqual([]);
+  });
+});
+
+describe('the key overlay', () => {
+  const frame = (values: Record<string, Value>, counts = true) =>
+    frameOf(pack('builtin:keys.classic').manifest, {
+      values: {
+        'k1.label': 'K1',
+        'k2.label': 'K2',
+        'k1.count': 3,
+        'k2.count': 2,
+        'k1.pressed': true,
+        'k2.pressed': false,
+        ...values,
+      },
+      params: { counts },
+      theme: CLASSIC,
+    }) as GroupFrame[];
+
+  it('lights the held key and darkens its text', () => {
+    const [first, second] = frame({});
+    const lit = (key: GroupFrame, index: number) =>
+      byId(key.children, `lit-${index}-fill`) !== undefined;
+    expect([lit(first!, 1), lit(second!, 2)]).toEqual([true, false]);
+    const text = (key: GroupFrame, id: string) => byId(key.children, id) as TextFrame;
+    expect(text(first!, 'label-1')).toMatchObject({ text: 'K1' });
+    // The text is white and tinted, so that its edges are those of a white text multiplied.
+    expect(text(first!, 'label-1').colour).toMatchObject(colourOfHex('#ffffff')!);
+    expect(text(first!, 'label-1').tint).toMatchObject(colourOfHex('#0b1220')!);
+    expect(text(second!, 'label-2').tint).toMatchObject(colourOfHex('#ffffff')!);
+    expect(text(first!, 'count-1').tint).toMatchObject(colourOfHex('#0b1220')!);
+    expect([first!.y, second!.y]).toEqual([0, 88]);
+  });
+
+  it('shows the counts under the labels, or centres the labels without them', () => {
+    const [first] = frame({});
+    expect((byId(first!.children, 'count-1') as TextFrame).text).toBe('3');
+    expect((byId(first!.children, 'label-1') as TextFrame).y).toBe(25);
+    const [alone] = frame({}, false);
+    expect(byId(alone!.children, 'count-1')).toBeUndefined();
+    expect((byId(alone!.children, 'label-1') as TextFrame).y).toBe(36);
+  });
+});
+
+describe('the key trail', () => {
+  /** The first key's bars at real time `time` (ms), as the left and right edges in its lane. */
+  const bars = (
+    presses: { key: number; start: number; end: number }[],
+    time: number,
+    params: Record<string, Value> = {},
+    rate = 1,
+  ): { left: number; right: number; opacity: number }[] => {
+    const nodes = frameOf(pack('builtin:keys.trail').manifest, {
+      values: {
+        'k1.label': 'K1',
+        'k2.label': 'K2',
+        'k1.count': 0,
+        'k2.count': 0,
+        'k1.pressed': false,
+        'k2.pressed': false,
+        // The presses are in real ms; the bars are laid out in beatmap ms.
+        'keys.presses': presses.map((press) => ({
+          ...press,
+          beatmapStart: press.start * rate,
+          beatmapEnd: press.end * rate,
+        })),
+        time,
+        beatmapTime: time * rate,
+        rate,
+      },
+      params: { speed: 600, fade: 0, counts: true, k1: colourOfHex('#ff0000')!, ...params },
+      theme: CLASSIC,
+    }) as GroupFrame[];
+    const group = byId(nodes[0]!.children, 'bars-1') as GroupFrame;
+    return (group.children as RectFrame[]).map((bar) => ({
+      left: bar.x,
+      right: bar.x + bar.width,
+      opacity: bar.opacity,
+    }));
+  };
+
+  it('drifts each press left from the lane\u2019s right edge as long as it was held', () => {
+    // The lane is 290 px; at 600 px/s a press held for 300 ms is 180 px long.
+    expect(bars([{ key: 1, start: 2000, end: 2300 }], 2300)).toEqual([
+      { left: 110, right: 290, opacity: 1 },
+    ]);
+    // Released 100 ms ago: it has drifted 60 px.
+    expect(bars([{ key: 1, start: 2000, end: 2300 }], 2400)).toEqual([
+      { left: 50, right: 230, opacity: 1 },
+    ]);
+    // A tap of no length leaves the narrowest bar; one gone from the lane is not drawn; the other
+    // key's presses are not in this lane.
+    expect(bars([{ key: 1, start: 2000, end: 2000 }], 2000)).toEqual([
+      { left: 288, right: 290, opacity: 1 },
+    ]);
+    expect(bars([{ key: 1, start: 100, end: 200 }], 2000)).toEqual([]);
+    expect(bars([{ key: 2, start: 1900, end: 2000 }], 2000)).toEqual([]);
+  });
+
+  it('cuts a bar at the left edge and fades it with its distance from now', () => {
+    expect(bars([{ key: 1, start: 0, end: 2000 }], 2000)).toEqual([
+      { left: 0, right: 290, opacity: 1 },
+    ]);
+    const [drifted] = bars([{ key: 1, start: 2000, end: 2300 }], 2400, { fade: 60 });
+    expect(drifted!.opacity).toBeCloseTo(1 - 0.6 * (60 / 290), 12);
+    expect(bars([{ key: 1, start: 2000, end: 2300 }], 2400, { fade: 100 })[0]!.opacity).toBeCloseTo(
+      1 - 60 / 290,
+      12,
+    );
+  });
+
+  it('drifts at the speed of real time whatever the rate of the play', () => {
+    // Twice the speed: the same real moments, the same bars.
+    expect(bars([{ key: 1, start: 2000, end: 2300 }], 2400, {}, 2)).toEqual([
+      { left: 50, right: 230, opacity: 1 },
+    ]);
+    // (Beatmap times at a rate that is not a power of two are not exact in floating point.)
+    const [slow] = bars([{ key: 1, start: 2000, end: 2300 }], 2400, {}, 0.75);
+    expect(slow!.left).toBeCloseTo(50, 9);
+    expect(slow!.right).toBeCloseTo(230, 9);
   });
 });

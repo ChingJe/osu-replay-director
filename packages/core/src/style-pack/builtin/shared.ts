@@ -24,7 +24,10 @@ interface WidgetTextSpec {
   readonly align?: 'left' | 'center' | 'right';
   readonly size: number;
   readonly weight: number;
+  /** The text's colour (white when left out). */
   readonly colour?: string;
+  /** A colour the drawn text is multiplied by: white text tinted, as the drawing it replaces did. */
+  readonly tint?: string;
   readonly letterSpacing?: string;
   readonly visible?: string;
 }
@@ -51,6 +54,7 @@ export function widgetText(spec: WidgetTextSpec): StyleNode {
     weight: spec.weight,
     ...(spec.letterSpacing === undefined ? {} : { letterSpacing: spec.letterSpacing }),
     colour: spec.colour ?? '#ffffff',
+    ...(spec.tint === undefined ? {} : { tint: spec.tint }),
     shadow: WIDGET_TEXT_SHADOW,
   };
 }
@@ -66,35 +70,102 @@ export const FREE_TEXT_VARS = {
 /** The shadow of a text that stands on its own (see `FREE_TEXT_VARS`). */
 export const FREE_TEXT_SHADOW = { y: 'var(--grow)', blur: 4, colour: 'var(--shadow)' } as const;
 
+/** A box of a pack: where it is and how large, as numbers or expressions. */
+interface PlateBox {
+  readonly x?: number | string;
+  readonly y?: number | string;
+  readonly width: number | string;
+  readonly height: number | string;
+}
+
 /**
- * The theme's plate behind a box: its surface and a one-pixel rule, the rule alone, or none.
- * `when` (an expression) switches the whole plate off.
+ * The theme's plate behind a box (the pack's own when `box` is left out): its surface and a
+ * one-pixel rule, the rule alone, or none. `when` (an expression) switches the whole plate off;
+ * `prefix` names its two nodes.
  */
-export function plateNodes(when?: string): StyleNode[] {
+export function plateNodes(when?: string, box?: PlateBox, prefix = 'plate'): StyleNode[] {
   const on = when === undefined ? '' : `${when} and `;
+  const at = { x: box?.x ?? 0, y: box?.y ?? 0 };
+  const width = box?.width ?? 'box.width';
+  const height = box?.height ?? 'box.height';
+  const inset = (value: number | string, by: number): number | string =>
+    typeof value === 'number' ? value + by : `${value} + ${by}`;
   return [
     {
       type: 'rect',
-      id: 'plate-fill',
+      id: `${prefix}-fill`,
       visible: `${on}theme.plate == 'solid'`,
-      x: 0.5,
-      y: 0.5,
-      width: 'box.width - 1',
-      height: 'box.height - 1',
+      x: inset(at.x, 0.5),
+      y: inset(at.y, 0.5),
+      width: typeof width === 'number' ? width - 1 : `${width} - 1`,
+      height: typeof height === 'number' ? height - 1 : `${height} - 1`,
       radius: 3,
       fill: 'theme.surface',
     },
     {
       // Radius 3.5 so that the rule, drawn half a pixel inside the box, runs on a 3 px corner.
       type: 'rect',
-      id: 'plate-rule',
+      id: `${prefix}-rule`,
       visible: `${on}theme.plate != 'none'`,
-      width: 'box.width',
-      height: 'box.height',
+      ...(box?.x === undefined ? {} : { x: box.x }),
+      ...(box?.y === undefined ? {} : { y: box.y }),
+      width,
+      height,
       radius: 3.5,
       stroke: { width: 1, colour: 'theme.border' },
     },
   ];
+}
+
+/**
+ * Corner marks round the box: at each corner two strokes `length` long and `stroke` thick, in
+ * `colour`. The box is `width` by `height` from the origin of the group they are put in.
+ */
+export function cornerMarks(
+  spec: {
+    readonly width: number | string;
+    readonly height: number | string;
+    readonly length: number;
+    readonly stroke: number;
+    readonly colour: string;
+  },
+  prefix = 'corner',
+): StyleNode[] {
+  const { length, stroke, colour } = spec;
+  const far = (size: number | string, by: number): number | string =>
+    typeof size === 'number' ? size - by : `${size} - ${by}`;
+  const nodes: StyleNode[] = [];
+  for (const [side, sx] of [
+    ['left', 0],
+    ['right', 1],
+  ] as const) {
+    for (const [edge, sy] of [
+      ['top', 0],
+      ['bottom', 1],
+    ] as const) {
+      nodes.push(
+        {
+          type: 'rect',
+          id: `${prefix}-${edge}-${side}-h`,
+          x: sx === 0 ? 0 : far(spec.width, length),
+          y: sy === 0 ? 0 : far(spec.height, stroke),
+          width: length,
+          height: stroke,
+          fill: colour,
+        },
+        {
+          type: 'rect',
+          id: `${prefix}-${edge}-${side}-v`,
+          x: sx === 0 ? 0 : far(spec.width, stroke),
+          y: sy === 0 ? 0 : far(spec.height, length),
+          width: stroke,
+          height: length,
+          fill: colour,
+        },
+      );
+    }
+  }
+  return nodes;
 }
 
 /** A small label in the theme's body font and label style, `size` px high. */

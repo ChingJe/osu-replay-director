@@ -43,7 +43,7 @@ export const STARS_CLASSIC = builtinManifest({
             y: 18,
             size: 26,
             weight: 600,
-            colour: 'stars.colour',
+            tint: 'stars.colour',
           }),
         },
       ],

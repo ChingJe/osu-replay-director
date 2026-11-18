@@ -116,7 +116,11 @@ describe('the values a style pack reads of a frame', () => {
       ['keys.presses'],
       { keyHistory: { ...STATE.keyHistory!, clockRate: 2 } },
       30_000,
-    ).get('keys.presses') as unknown as { start: number; beatmapStart: number; beatmapEnd: number }[];
+    ).get('keys.presses') as unknown as {
+      start: number;
+      beatmapStart: number;
+      beatmapEnd: number;
+    }[];
     expect(fast.map((item) => [item.start, item.beatmapStart, item.beatmapEnd])).toEqual([
       [10_000, 20_000, 20_100],
       [12_500, 25_000, 30_000],
