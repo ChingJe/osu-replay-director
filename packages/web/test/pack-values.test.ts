@@ -442,7 +442,10 @@ describe('the parameters and the theme of a pack', () => {
     expect(classic.get('theme.accent')).not.toEqual(director.get('theme.accent'));
     expect(classic.get('theme.body')).toBe('body');
     expect(classic.get('theme.surface')).toMatchObject({ a: CLASSIC_THEME.colours.surfaceAlpha });
-    expect([...classic.keys()]).toHaveLength(16);
+    // The solid surface has no opacity; the opacity is a number of its own.
+    expect(classic.get('theme.surfaceSolid')).toMatchObject({ a: 1 });
+    expect(classic.get('theme.surfaceAlpha')).toBe(CLASSIC_THEME.colours.surfaceAlpha);
+    expect([...classic.keys()]).toHaveLength(18);
   });
 
   it("gives how the theme draws plates and labels: the plate, the text's shadow and label style", () => {

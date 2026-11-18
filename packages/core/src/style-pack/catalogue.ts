@@ -239,6 +239,12 @@ export const THEME_NAMES: Readonly<Record<string, ExprType>> = dict<ExprType>({
   'theme.text': 'colour',
   'theme.muted': 'colour',
   'theme.surface': 'colour',
+  // The surface as a solid colour (without the theme's opacity) and that opacity as a number
+  // from 0 to 1: a plate takes `theme.surface`, a shade mixed from the surface or a swatch
+  // standing on the plate takes `theme.surfaceSolid`, and a colour that is to look like the
+  // plate is `alpha(colour, theme.surfaceAlpha)`.
+  'theme.surfaceSolid': 'colour',
+  'theme.surfaceAlpha': 'number',
   'theme.border': 'colour',
   'theme.judgement.great': 'colour',
   'theme.judgement.ok': 'colour',
