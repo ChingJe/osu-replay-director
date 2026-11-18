@@ -82,7 +82,10 @@ export const VALUES: Readonly<Record<string, ValueInfo>> = dict<ValueInfo>({
   score: general('number'),
   accuracy: general('number'),
   'accuracy.text': general('text'),
+  // The letter the play shows (`SS`, `S`, `A`…, `F`): silver and gold SS and S are one letter;
+  // `grade.colour` tells them apart.
   grade: general('text'),
+  'grade.colour': general('colour'),
   'hitError.ur': general('number', 'hits'),
   'windows.hit300': general('number'),
   'windows.hit100': general('number'),
@@ -108,6 +111,9 @@ export const VALUES: Readonly<Record<string, ValueInfo>> = dict<ValueInfo>({
   'progress.total': general('number'),
   'progress.intro': general('boolean'),
   'leaderboard.liveRank': general('number', ['online', 'performance']),
+  // How the leaderboards rank the play, `pp` or `score` (every leaderboard follows the first
+  // one's setting); no value without a leaderboard.
+  'leaderboard.order': general('text', ['online', 'performance']),
   'player.globalRank': general('number', 'online'),
   'player.countryRank': general('number', 'online'),
   'player.pp': general('number', 'online'),
@@ -127,9 +133,11 @@ export const VALUES: Readonly<Record<string, ValueInfo>> = dict<ValueInfo>({
   'beatmap.hp': general('number'),
   'beatmap.background': general('image'),
   'play.mods': general('text'),
+  'play.modList': general('list'),
   'countdown.active': general('boolean'),
   'countdown.seconds': general('number'),
   'countdown.progress': general('number'),
+  'countdown.opacity': general('number'),
   'skip.visible': general('boolean'),
   // Specific: lists and an element's own smoothed or laid-out data.
   'hitError.average': only('hitError', 'number', 'hits'),
@@ -185,8 +193,12 @@ export const LIST_FIELDS: Readonly<Record<string, Readonly<Record<string, ExprTy
     misses: 'number',
     mods: 'text',
     grade: 'text',
+    gradeColour: 'colour',
+    accuracyText: 'text',
     live: 'boolean',
   }),
+  // The mods of the play, without Classic on a stable play; at most `modListItems`.
+  'play.modList': dict<ExprType>({ acronym: 'text' }),
 });
 
 /** What each event carries, by field; every event is open to every element in play. */

@@ -185,6 +185,75 @@ describe('the values a style pack reads of a frame', () => {
     expect(read(['stars.colour']).get('stars.colour')).toBeNull();
   });
 
+  it('lists the mods of the play, without Classic on a stable play', () => {
+    const mods = [{ acronym: 'HD' }, { acronym: 'CL' }, { acronym: 'DT' }];
+    const list = (client: string) =>
+      read(['play.modList'], {
+        widgetSources: { clockRate: 1, client, mods } as unknown as WidgetSources,
+      }).get('play.modList');
+    expect(list('stable')).toEqual([{ acronym: 'HD' }, { acronym: 'DT' }]);
+    expect(list('lazer')).toEqual([{ acronym: 'HD' }, { acronym: 'CL' }, { acronym: 'DT' }]);
+    expect(read(['play.modList']).get('play.modList')).toBeNull();
+    const many = Array.from({ length: 40 }, (_, at) => ({ acronym: `M${at}` }));
+    const capped = read(['play.modList'], {
+      widgetSources: { clockRate: 1, client: 'lazer', mods: many } as unknown as WidgetSources,
+    }).get('play.modList') as unknown[];
+    expect(capped).toHaveLength(32);
+  });
+
+  it('gives the grade colour, the order of the leaderboards and the countdown opacity', () => {
+    const colour = (grade: string) =>
+      read(['grade.colour'], { widgets: { grade } as unknown as WidgetFrame }).get('grade.colour');
+    // The silver and the gold SS differ though both show as `SS`.
+    expect(colour('XH')).not.toEqual(colour('X'));
+    expect(colour('SH')).not.toEqual(colour('S'));
+    expect(colour('XH')).toMatchObject({ kind: 'colour', r: 0xd5, g: 0xdb, b: 0xe6 });
+    expect(read(['grade.colour']).get('grade.colour')).toBeNull();
+    const board = { rows: [], liveRank: 1 };
+    const order = (source: unknown) =>
+      read(['leaderboard.order'], {
+        widgets: { leaderboard: board } as unknown as WidgetFrame,
+        widgetSources: { clockRate: 1, leaderboard: source } as unknown as WidgetSources,
+      }).get('leaderboard.order');
+    expect(order({ order: 'score' })).toBe('score');
+    expect(order(null)).toBe('pp');
+    expect(read(['leaderboard.order']).get('leaderboard.order')).toBeNull();
+    expect(read(['countdown.opacity']).get('countdown.opacity')).toBe(1);
+    expect(read(['countdown.opacity'], { countdown: null }).get('countdown.opacity')).toBeNull();
+  });
+
+  it('gives the rows of the leaderboard their grade colour, accuracy text and mods without Classic', () => {
+    const row = {
+      rank: 1,
+      username: 'a',
+      userId: null,
+      pp: 1,
+      score: 2,
+      accuracy: 0.98765,
+      maxCombo: 3,
+      misses: 0,
+      mods: ['HD', 'CL'],
+      grade: 'SH',
+      live: false,
+    };
+    const rows = read(['leaderboard.rows'], {
+      widgets: { leaderboard: { rows: [row], liveRank: 1 } } as unknown as WidgetFrame,
+      widgetSources: { clockRate: 1 } as unknown as WidgetSources,
+    }).get('leaderboard.rows') as Record<string, Value>[];
+    expect(rows[0]).toMatchObject({
+      mods: 'HD',
+      grade: 'S',
+      accuracyText: '98.76',
+      gradeColour: { kind: 'colour', r: 0xd5, g: 0xdb, b: 0xe6 },
+    });
+    const long = Array.from({ length: 150 }, () => row);
+    const capped = read(['leaderboard.rows'], {
+      widgets: { leaderboard: { rows: long, liveRank: 1 } } as unknown as WidgetFrame,
+      widgetSources: { clockRate: 1 } as unknown as WidgetSources,
+    }).get('leaderboard.rows') as unknown[];
+    expect(capped).toHaveLength(100);
+  });
+
   it('gives no value, false or 0 for what is not there to read', () => {
     const values = read([
       'inBreak',

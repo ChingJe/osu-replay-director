@@ -14,11 +14,13 @@ import type {
   Item,
   PackBeatmap,
   PackPlayData,
+  ReplayRank,
   Value,
   WidgetFrame,
   WidgetSources,
 } from '@ord/core';
 import { avatarOf } from '../../media/avatars.ts';
+import { gradeColour } from '../../grade-colors.ts';
 import { starColor } from '../../star-colors.ts';
 import { formatStars } from '../info-format.ts';
 import type { HudState } from '../../types.ts';
@@ -98,10 +100,32 @@ function pressItems(frame: Frame): Value {
   return items.slice(-STYLE_PACK_LIMITS.repeatMax);
 }
 
+/** A grade's colour as the HUD draws it (`grade-colors.ts`). */
+function gradeColourOf(grade: ReplayRank): Value {
+  return colourOfHex(`#${gradeColour(grade).toString(16).padStart(6, '0')}`);
+}
+
+/** The play's mods that say something about it: Classic is on every stable replay. */
+function shownMods(acronyms: readonly string[], stable: boolean): string[] {
+  return acronyms.filter((acronym) => !(stable && acronym === 'CL'));
+}
+
+/** The play's mods, one item each (`acronym`), at most `STYLE_PACK_LIMITS.modListItems`. */
+function modItems(frame: Frame): Value {
+  const sources = frame.sources;
+  if (sources === null) return null;
+  return shownMods(
+    sources.mods.map((mod) => mod.acronym),
+    sources.client === 'stable',
+  )
+    .slice(0, STYLE_PACK_LIMITS.modListItems)
+    .map((acronym): Item => ({ acronym }));
+}
+
 function leaderboardItems(frame: Frame): Value {
   const board = frame.widgets?.leaderboard;
   if (board == null) return null;
-  return board.rows.map((row): Item => ({
+  return board.rows.slice(0, STYLE_PACK_LIMITS.leaderboardRows).map((row): Item => ({
     rank: row.rank,
     name: row.username,
     avatar: avatarRef(frame.sources, row.userId),
@@ -110,8 +134,10 @@ function leaderboardItems(frame: Frame): Value {
     accuracy: row.accuracy,
     combo: row.maxCombo,
     misses: row.misses,
-    mods: row.mods.join(''),
+    mods: row.mods.filter((mod) => mod !== 'CL').join(''),
     grade: gradeLetter(row.grade),
+    gradeColour: gradeColourOf(row.grade),
+    accuracyText: formatAccuracy(row.accuracy, frame.state.client),
     live: row.live,
   }));
 }
@@ -141,6 +167,7 @@ const READERS: Readonly<Record<string, Reader>> = Object.freeze(
     accuracy: (f: Frame) => f.state.accuracy,
     'accuracy.text': (f: Frame) => formatAccuracy(f.state.accuracy, f.state.client),
     grade: (f: Frame) => (f.widgets === null ? null : gradeLetter(f.widgets.grade)),
+    'grade.colour': (f: Frame) => (f.widgets === null ? null : gradeColourOf(f.widgets.grade)),
     'hitError.ur': (f: Frame) => f.state.hitError.unstableRate,
     'hitError.average': (f: Frame) => f.state.hitError.average,
     'hitError.marks': (f: Frame) =>
@@ -181,6 +208,8 @@ const READERS: Readonly<Record<string, Reader>> = Object.freeze(
     'strains.position': (f: Frame) => f.widgets?.strainPosition ?? null,
     'leaderboard.rows': leaderboardItems,
     'leaderboard.liveRank': (f: Frame) => f.widgets?.leaderboard?.liveRank ?? null,
+    'leaderboard.order': (f: Frame) =>
+      f.widgets?.leaderboard == null ? null : (f.sources?.leaderboard?.order ?? 'pp'),
     'player.globalRank': (f: Frame) => f.sources?.player?.globalRank ?? null,
     'player.countryRank': (f: Frame) => f.sources?.player?.countryRank ?? null,
     'player.pp': (f: Frame) => f.sources?.player?.pp ?? null,
@@ -202,9 +231,11 @@ const READERS: Readonly<Record<string, Reader>> = Object.freeze(
     'beatmap.background': (f: Frame): Value =>
       f.hasBackground ? { kind: 'image', source: 'beatmap', id: 'background' } : null,
     'play.mods': (f: Frame) => f.sources?.playText?.mods ?? null,
+    'play.modList': modItems,
     'countdown.active': (f: Frame) => f.state.countdown !== null,
     'countdown.seconds': (f: Frame) => f.state.countdown?.remainingSeconds ?? null,
     'countdown.progress': (f: Frame) => f.state.countdown?.progress ?? null,
+    'countdown.opacity': (f: Frame) => f.state.countdown?.alpha ?? null,
     'skip.visible': (f: Frame) => f.state.showSkip,
   }),
 );
