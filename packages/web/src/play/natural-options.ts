@@ -172,7 +172,7 @@ const anticipation: NaturalOption = {
   players: null,
   playersNote: `Players (10th / median / 90th): at most ${spread(NATURAL_TUNING_PLAYERS.progressCap, percent)} of the way; ${spread(NATURAL_TUNING_PLAYERS.nearAway, radii)} away from a near object`,
   defaultPosition: 0,
-  limit: `Waits only: the last move to the object is planned separately. At the right end the cap is ${NATURAL_PRESETS.players.progressCap} and near objects may be left by up to ${NATURAL_PRESETS.players.nearAway} radii (the Like players preset).`,
+  limit: `Waits only: the last move to the object is planned separately. At the right end the cap is ${NATURAL_PRESETS.players.progressCap} and near objects may be left by up to ${NATURAL_PRESETS.players.nearAway} radii (the Like players cursor feel).`,
 };
 
 const followSlack: FieldOption = {
