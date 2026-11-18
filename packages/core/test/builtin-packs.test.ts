@@ -759,10 +759,8 @@ describe('the progress widget', () => {
 
   it('fills a share of its track by the half pixel, and nothing while it is empty', () => {
     const fillAt = (progress: number) =>
-      byId(
-        known(frame({ 'progress.elapsed': 0, 'progress.total': 1, progress })),
-        'fill',
-      ) as RectFrame | undefined;
+      byId(known(frame({ 'progress.elapsed': 0, 'progress.total': 1, progress })), 'fill') as
+        RectFrame | undefined;
     expect(fillAt(0.25)).toMatchObject({ width: 85, y: 22, height: 6 });
     expect(fillAt(0.3333)!.width).toBe(113.5);
     // A short fill's corners shrink with it.
@@ -772,9 +770,7 @@ describe('the progress widget', () => {
   });
 
   it('shows nothing before the play is known', () => {
-    expect(frame({ 'progress.elapsed': null, 'progress.total': null, progress: null })).toEqual(
-      [],
-    );
+    expect(frame({ 'progress.elapsed': null, 'progress.total': null, progress: null })).toEqual([]);
   });
 });
 

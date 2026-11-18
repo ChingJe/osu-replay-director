@@ -70,7 +70,10 @@ function lane(index: 1 | 2): StyleNode {
             radius: 3.5,
             stroke: { width: 1, colour },
           },
-          ...cornerMarks({ width: LABEL.width, height: LANE_HEIGHT, length: 9, stroke: 2, colour }, `corner-${index}`),
+          ...cornerMarks(
+            { width: LABEL.width, height: LANE_HEIGHT, length: 9, stroke: 2, colour },
+            `corner-${index}`,
+          ),
         ],
       },
       {

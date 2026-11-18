@@ -25,12 +25,7 @@ import type { LeaderboardRow, OptionValues, OsuUser, WidgetFrame, WidgetSources 
 import { Hud } from '../src/render/hud/hud.ts';
 import { AssetMedia } from '../src/render/media/asset-media.ts';
 import { resolveHudStyle } from '../src/render/hud/hud-styles.ts';
-import {
-  colourNumber,
-  formatPp,
-  formatStars,
-  groupDigits,
-} from '../src/render/hud/info-format.ts';
+import { colourNumber, formatPp, formatStars, groupDigits } from '../src/render/hud/info-format.ts';
 import { SKIN_KEY_COLOURS, SkinKeyOverlay, skinKeyStates } from '../src/render/hud/skin-keys.ts';
 import {
   LeaderboardWidget,

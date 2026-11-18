@@ -119,12 +119,12 @@ export function plateNodes(when?: string, box?: PlateBox, prefix = 'plate'): Sty
  */
 export function cornerMarks(
   spec: {
-  readonly width: number | string;
-  readonly height: number | string;
-  readonly length: number;
-  readonly stroke: number;
-  readonly colour: string;
-},
+    readonly width: number | string;
+    readonly height: number | string;
+    readonly length: number;
+    readonly stroke: number;
+    readonly colour: string;
+  },
   prefix = 'corner',
 ): StyleNode[] {
   const { length, stroke, colour } = spec;
