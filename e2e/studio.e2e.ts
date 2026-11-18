@@ -471,7 +471,7 @@ describe('the studio', () => {
       () => document.querySelector('[data-studio="toggle-element"]')?.textContent === 'Show',
     );
     await page.click('[data-tab="elements"]');
-    await page.click('[data-add-type="mapInfo"]');
+    await page.click('[data-add="mapInfo"]');
     job = await exportedJob();
     expect(elementOf(job.look.layout, 'mapInfo')).toMatchObject({ visible: true });
   });

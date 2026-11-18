@@ -10,7 +10,7 @@
  * - **Transitions**: the transitions to drag onto a clip's edge or a cut (see `transitions-tab.ts`).
  */
 
-import { BUILTIN_ELEMENTS, ELEMENT_TYPE_INFO } from '@ord/core';
+import { ELEMENT_TYPE_INFO } from '@ord/core';
 import type { ElementType, PlacedElement, VideoScene } from '@ord/core';
 import { el } from '../dom.ts';
 import { keepingOpenMenu } from '../ui/dropdown.ts';
@@ -20,7 +20,7 @@ import { addBeatmapVideo, describeAdded } from './beatmap-video.ts';
 import type { BeatmapVideoFile } from './beatmap-video-import.ts';
 import { addAndReport } from './library-add.ts';
 import type { LibraryItem } from './library-add.ts';
-import { ADDED_TYPES, addableBuiltins, addableTypes } from '../project/layout-edit.ts';
+import { ADDED_TYPES, addableRows } from '../project/layout-edit.ts';
 import { MediaTab } from './media/media-tab.ts';
 import { projectMediaParams } from './media/project-media-params.ts';
 import { LayoutsTab } from './layouts-tab.ts';
@@ -253,32 +253,15 @@ export class LibraryPanel {
         info.name,
       );
     });
-    const addable = addableBuiltins(state.layout);
-    const rows = BUILTIN_ELEMENTS.filter((builtin) => addable.includes(builtin.id)).map(
-      (builtin) => {
-        const info = ELEMENT_TYPE_INFO[builtin.type];
-        const skin = builtin.styleId.endsWith('.skin');
-        return this.addable(
-          { kind: 'builtin', id: builtin.id },
-          { 'data-add': builtin.id },
-          builtin.type as ElementType,
-          builtin.styleId,
-          skin ? `${info.name} (skin)` : info.name,
-        );
-      },
+    const rows = addableRows(state.layout).map((row) =>
+      this.addable(
+        row.kind === 'builtin' ? { kind: 'builtin', id: row.id } : { kind: 'type', type: row.type },
+        { 'data-add': row.type },
+        row.type,
+        row.styleId,
+        ELEMENT_TYPE_INFO[row.type].name,
+      ),
     );
-    for (const type of addableTypes(state.layout)) {
-      const info = ELEMENT_TYPE_INFO[type];
-      rows.push(
-        this.addable(
-          { kind: 'type', type },
-          { 'data-add-type': type },
-          type,
-          info.defaultStyle,
-          info.name,
-        ),
-      );
-    }
     return [
       ...bin(
         this.config.bins,

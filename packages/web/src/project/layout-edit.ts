@@ -220,6 +220,38 @@ export function addableTypes(layout: Readonly<VideoLayout>): ElementType[] {
   );
 }
 
+/** One row of the library's list of elements that are not in the video: one per element type. */
+export type AddableRow =
+  /** A default element of the layout that is hidden or gone: pressing the row puts it back. */
+  | { kind: 'builtin'; type: ElementType; id: string; styleId: string }
+  /** A type with no default element: pressing the row shows or adds one in the type's default style. */
+  | { kind: 'type'; type: ElementType; styleId: string };
+
+/**
+ * What the library offers to put in the video, one row for each element type and never two for
+ * one type: the type's default element when `layout` lacks it (the one in the type's default
+ * style first, then any other the layout lacks, such as the skin's own), else, for a type with no
+ * default element, a new one. Each row carries the style the element will have.
+ */
+export function addableRows(layout: Readonly<VideoLayout>): AddableRow[] {
+  const missing = new Set(addableBuiltins(layout));
+  const rows: AddableRow[] = [];
+  const seen = new Set<string>();
+  for (const candidate of BUILTIN_ELEMENTS) {
+    const type = candidate.type as ElementType;
+    if (seen.has(type) || !missing.has(candidate.id)) continue;
+    seen.add(type);
+    const gone = BUILTIN_ELEMENTS.filter((other) => other.type === type && missing.has(other.id));
+    const defaultStyle = ELEMENT_TYPE_INFO[type].defaultStyle;
+    const chosen = gone.find((other) => other.styleId === defaultStyle) ?? gone[0]!;
+    rows.push({ kind: 'builtin', type, id: chosen.id, styleId: chosen.styleId });
+  }
+  for (const type of addableTypes(layout)) {
+    rows.push({ kind: 'type', type, styleId: ELEMENT_TYPE_INFO[type].defaultStyle });
+  }
+  return rows;
+}
+
 /**
  * `layout` with an element of `type` shown in the gameplay: one already there (hidden, or only in
  * other scenes) is shown where it is, in the gameplay too; otherwise one is added on top, in the
