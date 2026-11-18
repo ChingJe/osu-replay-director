@@ -8,7 +8,7 @@
  * false and a count as 0.
  */
 
-import { formatAccuracy, gradeLetter, colourOfHex } from '@ord/core';
+import { formatAccuracy, gradeLetter, colourOfHex, STYLE_PACK_LIMITS } from '@ord/core';
 import type {
   HitWindows,
   Item,
@@ -71,7 +71,9 @@ function strainItems(frame: Frame): Value {
 /**
  * The recent presses of the two keys, oldest first. `start` and `end` are real ms of the play;
  * `beatmapStart` and `beatmapEnd` are the same instants in beatmap ms (a press still held ends
- * at the frame's time).
+ * at the frame's time). At most the newest `STYLE_PACK_LIMITS.repeatMax` presses are listed, so
+ * that a `repeat` over the list (which takes the first items up to its maximum) never drops the
+ * newest ones.
  */
 function pressItems(frame: Frame): Value {
   const history = frame.state.keyHistory;
@@ -92,7 +94,8 @@ function pressItems(frame: Frame): Value {
       });
     }
   });
-  return items.sort((a, b) => (a.start as number) - (b.start as number));
+  items.sort((a, b) => (a.start as number) - (b.start as number));
+  return items.slice(-STYLE_PACK_LIMITS.repeatMax);
 }
 
 function leaderboardItems(frame: Frame): Value {

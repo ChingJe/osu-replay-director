@@ -160,7 +160,10 @@ export const TRANSITION_VALUES: ReadonlySet<string> = new Set([
   'k2.count',
 ]);
 
-/** The fields of the items of each list value, by `item.<field>`. */
+/**
+ * The fields of the items of each list value, by `item.<field>`. A list holds at most as many
+ * items as a `repeat` can draw (`STYLE_PACK_LIMITS.repeatMax`); `keys.presses` keeps the newest.
+ */
 export const LIST_FIELDS: Readonly<Record<string, Readonly<Record<string, ExprType>>>> = dict({
   'hitError.marks': dict<ExprType>({ offset: 'number', result: 'number', fade: 'number' }),
   'keys.presses': dict<ExprType>({
