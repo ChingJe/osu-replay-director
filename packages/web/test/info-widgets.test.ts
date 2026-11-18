@@ -1,5 +1,5 @@
 /**
- * The information widgets (pp, stars, BPM, strain graph, leaderboard, player info, health,
+ * The information widgets (pp, stars, BPM, strain graph, leaderboard, player info,
  * progress) and the skin's key overlay: what each shows for the play's widget values, that
  * nothing shows before those are known, the formats of their numbers, and the HUD placing and
  * showing every element as the layout asks.
@@ -143,7 +143,6 @@ const INFO_IDS = [
   'strainGraph',
   'leaderboard',
   'playerInfo',
-  'health',
   'progress',
 ] as const;
 
@@ -242,12 +241,6 @@ describe('the information widgets', () => {
     const progress = widget('progress');
     progress.update(state(FRAME), 0);
     expect(texts(progress.display)).toEqual(['1:05', '4:01']);
-  });
-
-  it('health: a bar, shown while the values are known', () => {
-    const health = widget('health');
-    health.update(state(FRAME), 0);
-    expect(health.display.children[0]!.visible).toBe(true);
   });
 
   it('strain graph: needs the peaks and a position', () => {
