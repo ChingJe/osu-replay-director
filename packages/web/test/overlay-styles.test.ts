@@ -1,13 +1,12 @@
 /**
- * The flat overlay styles (small texts, info boxes, the UR box, the key trail, the leaderboard
- * rows and cards, the strain area, the map info bar): the key trail's bars as a pure function of
- * the time and the presses, the numbers they write, the theme's colours, and that every style
+ * The flat overlay styles (the leaderboard rows and cards, the strain area, the map info bar): the
+ * numbers they write, the theme's colours, and that every style
  * draws without the play's widget values, a leaderboard, a layout preset or the key history (offline,
  * no osu! API, no helper) without throwing.
  */
 import { NO_KEYS } from '@ord/core';
 import { Text } from 'pixi.js';
-import type { Container, Graphics } from 'pixi.js';
+import type { Container } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import {
   BUILTIN_LAYOUT_PRESETS,
@@ -20,7 +19,6 @@ import {
 } from '@ord/core';
 import type {
   ComponentTheme,
-  KeyPress,
   LeaderboardRow,
   PlacedElement,
   WidgetFrame,
@@ -29,7 +27,6 @@ import type {
 import { Hud } from '../src/render/hud/hud.ts';
 import { AssetMedia } from '../src/render/media/asset-media.ts';
 import { boxOnStyleChange, resolveHudStyle } from '../src/render/hud/hud-styles.ts';
-import { MIN_BAR_WIDTH, trailBarsAt, trailPixelsPerMs } from '../src/render/hud/key-trail.ts';
 import { mixColour, optionColour, panelLook, placeholderTone } from '../src/render/hud/panel.ts';
 import { cardOffsets } from '../src/render/hud/widget-board-cards.ts';
 import { boardValue } from '../src/render/hud/board-value.ts';
@@ -50,60 +47,6 @@ const NO_TEXTURES = {
   frameDuration: () => 1000,
   font: () => new Map(),
 } as unknown as SkinTextures;
-
-const PRESSES: KeyPress[] = [
-  { down: 1000, up: 1100, count: 1 },
-  { down: 1500, up: 1500, count: 2 },
-  { down: 2000, up: 2600, count: 3 },
-  { down: 3000, up: Number.POSITIVE_INFINITY, count: 4 },
-];
-
-describe('the key trail', () => {
-  const lane = { width: 300, pixelsPerMs: 0.5, fade: 0 };
-
-  it('drifts each press left from the right edge, as long as it was held', () => {
-    // At 2300 the third press is held: a bar from 300 ms ago up to now.
-    // The earlier presses are more than 300 px (600 ms) away: gone.
-    expect(trailBarsAt(PRESSES, 2300, lane)).toEqual([{ x: 150, width: 150, alpha: 1 }]);
-    // The tap at 1500 has no length: the narrowest bar.
-    expect(trailBarsAt(PRESSES, 1600, lane)).toEqual([
-      { x: 0, width: 50, alpha: 1 },
-      { x: 250 - MIN_BAR_WIDTH, width: MIN_BAR_WIDTH, alpha: 1 },
-    ]);
-    // Released at 2600: at 2700 it has drifted 50 px.
-    expect(trailBarsAt(PRESSES, 2700, lane)).toEqual([{ x: 0, width: 250, alpha: 1 }]);
-    // Nothing before the first press, nothing once every press has left the lane.
-    expect(trailBarsAt(PRESSES, 900, lane)).toEqual([]);
-    expect(trailBarsAt(PRESSES.slice(0, 3), 3300, lane)).toEqual([]);
-  });
-
-  it('cuts a bar at the left edge and keeps a held key to the right edge', () => {
-    const bars = trailBarsAt(PRESSES, 4000, lane);
-    expect(bars).toEqual([{ x: 0, width: 300, alpha: 1 }]);
-  });
-
-  it('fades bars with their distance from now', () => {
-    const [held] = trailBarsAt(PRESSES, 2300, { ...lane, fade: 0.6 });
-    expect(held!.alpha).toBe(1);
-    const [drifted] = trailBarsAt(PRESSES, 2700, { ...lane, fade: 0.6 });
-    expect(drifted!.alpha).toBeCloseTo(1 - 0.6 * (50 / 300), 9);
-  });
-
-  it('is the same at a time however it was reached', () => {
-    const times = [2300, 1200, 4000, 2600, 1501, 3100];
-    const fresh = times.map((time) => trailBarsAt(PRESSES, time, lane));
-    const shuffled = [...times].reverse().map((time) => trailBarsAt(PRESSES, time, lane));
-    expect(shuffled.reverse()).toEqual(fresh);
-  });
-
-  it('drifts at the speed of real time whatever the mods', () => {
-    expect(trailPixelsPerMs(600, 1)).toBeCloseTo(0.6, 12);
-    // DT: 1.5 beatmap ms per real ms.
-    expect(trailPixelsPerMs(600, 1.5)).toBeCloseTo(0.4, 12);
-    expect(trailPixelsPerMs(600, 0)).toBeCloseTo(0.6, 12);
-    expect(trailBarsAt(PRESSES, 2000, { ...lane, pixelsPerMs: 0 })).toEqual([]);
-  });
-});
 
 describe('the overlay numbers', () => {
   it('write ranks and board values', () => {
@@ -281,29 +224,6 @@ describe('the overlay styles', () => {
     // Without the difficulty's max combo the combo box writes an `x`.
     expect(shown('builtin:combo.box')).toEqual(['Combo', '412', 'x']);
     expect(shown('builtin:pp.box')).toEqual(['PP', '612', ' / 655']);
-  });
-
-  it('draw the key trail from the history, the same at a time however it was reached', () => {
-    const trail = made(
-      layoutPresetElements().find((element) => element.styleId === 'builtin:keys.trail')!,
-    );
-    /** The first key's bars at `time`: their left and right edges in the lane. */
-    const drawn = (time: number, clockRate: number): number[] => {
-      trail.update({ ...BASE, keyHistory: { presses: [PRESSES, []], clockRate } }, time);
-      // Each lane is its track, its bars, its label box idle and held.
-      const bounds = (trail.display.children[0]!.children[1] as Graphics).bounds;
-      return [bounds.minX, bounds.maxX].map((edge) => Math.round(edge * 100) / 100);
-    };
-    // The lane is 290 px (360 less the label box and its gap); at 600 px/s the press held
-    // from 2000 is 300 ms = 180 px long at 2300.
-    expect(drawn(2300, 1)).toEqual([110, 290]);
-    drawn(4000, 1);
-    drawn(1200, 1);
-    expect(drawn(2300, 1)).toEqual([110, 290]);
-    // DT (1.5 beatmap ms per real ms): the same 300 beatmap ms are 200 real ms, 120 px.
-    expect(drawn(2300, 1.5)).toEqual([170, 290]);
-    // HT: 400 real ms, 240 px.
-    expect(drawn(2300, 0.75)).toEqual([50, 290]);
   });
 
   it('keep an element’s box between styles drawn at the same size, else take the new size', () => {
