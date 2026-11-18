@@ -57,7 +57,8 @@ export function parseExceptions(text) {
  */
 
 /** The advisory id at the end of an advisory url, or undefined. */
-const advisoryId = (url) => (typeof url === 'string' ? /GHSA(-[0-9a-z]{4}){3}$/.exec(url)?.[0] : undefined);
+const advisoryId = (url) =>
+  typeof url === 'string' ? /GHSA(-[0-9a-z]{4}){3}$/.exec(url)?.[0] : undefined;
 
 /**
  * What to do with the output of `npm audit --json`: `pass`, `offline` (the registry could not be
@@ -107,7 +108,8 @@ function judgeReport(output, exceptions, today) {
   const warnings = [];
   const reported = new Set();
   for (const entry of Object.values(vulnerabilities))
-    for (const via of entry.via ?? []) if (typeof via === 'object') reported.add(advisoryId(via.url));
+    for (const via of entry.via ?? [])
+      if (typeof via === 'object') reported.add(advisoryId(via.url));
   const active = new Map();
   for (const item of exceptions) {
     if (!reported.has(item.advisory)) {
@@ -118,7 +120,15 @@ function judgeReport(output, exceptions, today) {
       warnings.push(
         `npm audit: the exception for ${item.advisory} (${item.package}) expired on ${item.until}.`,
       );
-    } else active.set(item.advisory, item);
+    } else {
+      active.set(item.advisory, item);
+      const named = reported.get(item.advisory);
+      if (typeof named === 'string' && named !== item.package) {
+        warnings.push(
+          `npm audit: ${item.advisory} is listed for ${item.package}, but npm reports it for ${named}.`,
+        );
+      }
+    }
   }
   const skipped = skippedPackages(vulnerabilities, active);
   for (const item of active.values()) {
@@ -160,7 +170,7 @@ function skippedPackages(vulnerabilities, active) {
     typeof via === 'object'
       ? FAILING.includes(via.severity) && !active.has(advisoryId(via.url))
       : !skipped.has(via) && FAILING.includes(vulnerabilities[via]?.severity);
-  for (let grew = true; grew; ) {
+  for (let grew = true; grew;) {
     grew = false;
     for (const entry of entries) {
       if (skipped.has(entry.name) || !FAILING.includes(entry.severity)) continue;

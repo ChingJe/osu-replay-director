@@ -114,6 +114,7 @@ describe('judgeAudit', () => {
 describe('judgeAudit exceptions', () => {
   const id = 'GHSA-aaaa-bbbb-cccc';
   const advisory = (extra: object = {}) => ({
+    name: 'glob',
     title: 'Slow glob',
     url: `https://github.com/advisories/${id}`,
     severity: 'high',
@@ -159,6 +160,15 @@ describe('judgeAudit exceptions', () => {
     expect(judged.verdict).toBe('fail');
     expect(judged.warnings[0]).toContain('expired on 2026-11-17');
     expect(judge({ glob }, [exception({ until: '2026-11-18' })]).verdict).toBe('pass');
+  });
+
+  it('warns when the listed package is not the one npm reports', () => {
+    const judged = judge({ glob }, [exception({ package: 'blog' })]);
+    expect(judged.verdict).toBe('pass');
+    expect(judged.warnings).toContain(
+      `npm audit: ${id} is listed for blog, but npm reports it for glob.`,
+    );
+    expect(judge({ glob }).warnings.some((line) => line.includes('is listed for'))).toBe(false);
   });
 
   it('warns about an exception that npm no longer reports', () => {
