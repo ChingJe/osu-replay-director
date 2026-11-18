@@ -36,7 +36,6 @@ import { cardOffsets } from '../src/render/hud/widget-board-cards.ts';
 import { boardValue } from '../src/render/hud/board-value.ts';
 import { formatRank } from '../src/render/hud/widget-map-info.ts';
 import { curveUpTo, skillCurves } from '../src/render/hud/widget-strain-area.ts';
-import { formatUrValue } from '../src/render/hud/widget-ur-box.ts';
 import { computeLayout } from '../src/render/layout.ts';
 import type { SkinTextures } from '../src/render/skin-textures.ts';
 import type { HudState } from '../src/render/types.ts';
@@ -108,7 +107,7 @@ describe('the key trail', () => {
 });
 
 describe('the overlay numbers', () => {
-  it('write pp with decimals cut, ranks, the UR and board values', () => {
+  it('write pp with decimals cut, ranks and board values', () => {
     expect(formatPpDecimals(1234.56, 0)).toBe('1,235');
     expect(formatPpDecimals(1234.56, 1)).toBe('1,234.5');
     expect(formatPpDecimals(99.999, 2)).toBe('99.99');
@@ -118,8 +117,6 @@ describe('the overlay numbers', () => {
     expect(formatRank(1284)).toBe('#1,284');
     expect(formatRank(null)).toBe('—');
     expect(formatRank(undefined)).toBe('—');
-    expect(formatUrValue(null)).toBe('—');
-    expect(formatUrValue(84.2)).toBe('84.20');
     const row = { pp: 612.4, score: 6_412_830 } as LeaderboardRow;
     expect(boardValue(row, 'pp')).toBe('612');
     expect(boardValue(row, 'score')).toBe('6,412,830');

@@ -16,7 +16,6 @@
  *   score), the live row highlighted; a row moving up slides over 300 ms.
  * - `playerInfo`: a badge with the profile picture (or the initial), name, country, global rank,
  *   the play's mods.
- * - `health`: a bar of the engine's health (the skin's health bar is a separate element).
  * - `progress`: elapsed / total time and a bar (the skin's pie is separate).
  */
 
@@ -192,22 +191,6 @@ class Bar {
         .roundRect(0, 0, width, this.height, Math.min(this.height, width) / 2)
         .fill(this.colour);
     }
-  }
-}
-
-/** The engine's health as a bar in the accent colour. */
-export class HealthWidget extends InfoWidget {
-  private readonly bar: Bar;
-
-  constructor(size: WidgetSize, colours: WidgetColours) {
-    super(colours);
-    this.bar = new Bar(size.width, size.height, 0.14, colours.accent);
-    this.root.addChild(this.bar.track, this.bar.fill);
-  }
-
-  protected show({ health }: WidgetFrame): boolean {
-    this.bar.set(health);
-    return true;
   }
 }
 

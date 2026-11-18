@@ -59,12 +59,9 @@ import { AvatarBoard, CompactBoard } from './widget-board-rows.ts';
 import { KeyTrail } from './widget-key-trail.ts';
 import { MapInfoBar } from './widget-map-info.ts';
 import { StrainArea } from './widget-strain-area.ts';
-import { AccuracySmall, ComboSmall, ScoreSmall } from './widget-small.ts';
-import { UrBox } from './widget-ur-box.ts';
-import { WidgetAccuracy, WidgetCombo, WidgetScore } from './widget-counters.ts';
-import { HitErrorBar } from './widget-hit-error.ts';
-import { GameHitError } from './widget-hit-error-game.ts';
-import { BpmWidget, HealthWidget, PpWidget, ProgressWidget, StarsWidget } from './widget-info.ts';
+import { AccuracySmall, ScoreSmall } from './widget-small.ts';
+import { WidgetAccuracy, WidgetScore } from './widget-counters.ts';
+import { BpmWidget, PpWidget, ProgressWidget, StarsWidget } from './widget-info.ts';
 import { JudgementCounts } from './widget-judgements.ts';
 import { KeyOverlay } from './widget-keys.ts';
 import { LeaderboardWidget } from './widget-leaderboard.ts';
@@ -133,15 +130,6 @@ function inBox(styleId: string, create: CreateBoxed, defaultBox = builtinBox(sty
   STYLES.set(styleId, { placement: 'box', defaultBox, create });
 }
 
-/** TEMPORARY: the drawing modules the packs replace, kept to compare the two. */
-const NATIVE = new Map<string, HudStyle>();
-const nativeOn = (): boolean =>
-  (globalThis as { __ORD_NATIVE_STYLES__?: boolean }).__ORD_NATIVE_STYLES__ === true;
-
-function nativeBox(styleId: string, create: CreateBoxed, defaultBox = builtinBox(styleId)): void {
-  NATIVE.set(styleId, { placement: 'box', defaultBox, create });
-}
-
 function anchored(styleId: string, create: CreateElement): void {
   STYLES.set(styleId, { placement: 'anchored', create });
 }
@@ -155,19 +143,9 @@ anchored('builtin:keys.skin', ({ skin }) => new SkinKeyOverlay(skin));
 anchored('builtin:skip.skin', ({ skin }) => new SkipButton(skin));
 anchored('builtin:countdown.classic', () => new Countdown());
 inBox('builtin:keys.classic', (c, o) => new KeyOverlay(c.colours, { counts: o.counts === true }));
-nativeBox(
-  'builtin:hitError.game',
-  (c, o) => new GameHitError(c.colours, c.hitWindows, { ur: o.ur === true }),
-);
-nativeBox(
-  'builtin:hitError.classic',
-  (c, o) => new HitErrorBar(c.colours, c.hitWindows, { ur: o.ur === true }),
-  box(760, 1018, 400, 44),
-);
 inBox('builtin:judgements.classic', (c) => new JudgementCounts(c.colours));
 inBox('builtin:score.classic', (c, _o, size) => new WidgetScore(size, c.colours));
 inBox('builtin:accuracy.classic', (c, _o, size) => new WidgetAccuracy(size, c.colours));
-nativeBox('builtin:combo.classic', (c) => new WidgetCombo(c.colours));
 inBox('builtin:pp.classic', (c, o, size) => new PpWidget(size, c.colours, o.showFc === true));
 inBox('builtin:stars.classic', (c, _o, size) => new StarsWidget(size, c.colours));
 inBox('builtin:bpm.classic', (c, _o, size) => new BpmWidget(size, c.colours));
@@ -180,7 +158,6 @@ inBox(
   'builtin:playerInfo.classic',
   (c, _o, size) => new PlayerInfoWidget(size, c.colours, c.media),
 );
-nativeBox('builtin:health.classic', (c, _o, size) => new HealthWidget(size, c.colours));
 inBox('builtin:progress.classic', (c, _o, size) => new ProgressWidget(size, c.colours));
 
 // The styles that are style packs of the application.
@@ -213,11 +190,6 @@ inBox(
   (c, o, size) => new AccuracySmall(c.theme, size, numberOption(o.size)),
   box(1716, 62, 180, 30),
 );
-nativeBox(
-  'builtin:combo.small',
-  (c, o, size) => new ComboSmall(c.theme, size, numberOption(o.size)),
-  box(28, 1020, 160, 34),
-);
 inBox(
   'builtin:combo.box',
   (c, o, size) => new ComboBox(c.theme, size, o.max === true),
@@ -233,11 +205,6 @@ inBox(
       counts: o.counts === true,
     }),
   box(1540, 400, 360, 96),
-);
-nativeBox(
-  'builtin:hitError.ur',
-  (c, o, size) => new UrBox(c.theme, size, c.hitWindows, o.counts === true),
-  box(820, 972, 280, 92),
 );
 inBox(
   'builtin:pp.plain',
@@ -402,9 +369,7 @@ function drawnWithPacks(): { drawn: StyleRegistry; styles: Map<string, HudStyle>
 
 /** The style `id` as the renderer draws it, whether built in or a pack's. */
 function hudStyleOf(id: string): HudStyle | undefined {
-  return (
-    (nativeOn() ? NATIVE.get(id) : undefined) ?? STYLES.get(id) ?? drawnWithPacks().styles.get(id)
-  );
+  return STYLES.get(id) ?? drawnWithPacks().styles.get(id);
 }
 
 /**

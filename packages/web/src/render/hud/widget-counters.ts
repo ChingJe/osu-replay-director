@@ -1,15 +1,13 @@
 /**
- * The application's own score, accuracy and combo counters (the skin's are
- * `score.ts`, `accuracy.ts` and `combo.ts`): plain numbers in Inter, the
- * score and the combo under a small label in the theme's accent. Not shown by
- * default.
+ * The application's own score and accuracy counters (the skin's are `score.ts` and
+ * `accuracy.ts`): plain numbers in Inter, the score under a small label in the theme's accent.
+ * Not shown by default.
  */
 
 import type { Text } from 'pixi.js';
 import { formatAccuracy } from '@ord/core';
 import type { RulesClient } from '@ord/core';
 import type { HudState } from '../types.ts';
-import { HUD_FONT_METRICS } from './font.ts';
 import { Widget, setText, widgetText } from './widget.ts';
 import type { WidgetColours, WidgetSize } from './widget.ts';
 
@@ -70,39 +68,5 @@ export class WidgetAccuracy extends Widget {
 
   update(state: Readonly<HudState>): void {
     setText(this.value, formatWidgetAccuracy(state.accuracy, state.client));
-  }
-}
-
-/** The font sizes of the combo's number and its `x`. */
-const COMBO_SIZES = { value: 64, suffix: 36 } as const;
-
-/** The combo: a label, the number and a smaller `x` on its baseline. */
-export class WidgetCombo extends Widget {
-  private readonly value: Text;
-  private readonly suffix: Text;
-
-  constructor(colours: WidgetColours) {
-    super(colours);
-    this.addText(label('COMBO', 0, colours.accent)).position.set(0, 9);
-    const valueSize = COMBO_SIZES.value;
-    const suffixSize = COMBO_SIZES.suffix;
-    const baseline = 52 + valueSize * ((HUD_FONT_METRICS.ascent - HUD_FONT_METRICS.descent) / 2);
-    this.value = this.addText(
-      widgetText({ size: valueSize, weight: '700', anchorX: 0, anchorY: 0 }),
-    );
-    this.value.position.set(0, baseline - valueSize * HUD_FONT_METRICS.ascent);
-    this.suffix = this.addText(
-      widgetText({ size: suffixSize, weight: '700', anchorX: 0, anchorY: 0 }),
-    );
-    this.suffix.text = 'x';
-    this.suffix.alpha = 0.9;
-    this.suffix.y = baseline - suffixSize * HUD_FONT_METRICS.ascent;
-  }
-
-  update(state: Readonly<HudState>): void {
-    const combo = String(state.combo);
-    setText(this.value, combo);
-    // After the number: its digits are all as wide.
-    this.suffix.x = combo.length * HUD_FONT_METRICS.digitAdvance * COMBO_SIZES.value;
   }
 }

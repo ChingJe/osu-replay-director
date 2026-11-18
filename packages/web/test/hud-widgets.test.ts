@@ -4,7 +4,7 @@
  * hit error bar), plus the formats of their numbers and the values the
  * playback hands them from the play's records.
  */
-import { Graphics, Text } from 'pixi.js';
+import { Text } from 'pixi.js';
 import type { Container } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import {
@@ -21,14 +21,8 @@ import { applyHudRecords, createHudRecords } from '../src/playback/hud-records.t
 import { Hud, defaultVideoLook } from '../src/render/hud/hud.ts';
 import { placeInBox } from '../src/render/hud/placement.ts';
 import { HUD_STYLE_IDS } from '../src/render/hud/hud-styles.ts';
-import {
-  WidgetCombo,
-  formatWidgetAccuracy,
-  formatWidgetScore,
-} from '../src/render/hud/widget-counters.ts';
-import { HIT_ERROR_FADE_MS, MAX_HIT_ERROR_MARKS } from '../src/render/hud/hit-error-scale.ts';
-import { HitErrorBar, formatUnstableRate } from '../src/render/hud/widget-hit-error.ts';
-import { GameHitError, HIT_ERROR_GAME_SIZE } from '../src/render/hud/widget-hit-error-game.ts';
+import { formatWidgetAccuracy, formatWidgetScore } from '../src/render/hud/widget-counters.ts';
+import { HIT_ERROR_FADE_MS } from '../src/render/hud/hit-error-scale.ts';
 import { JudgementCounts } from '../src/render/hud/widget-judgements.ts';
 import { KeyOverlay } from '../src/render/hud/widget-keys.ts';
 import { JUDGEMENT_COLOURS, widgetColours } from '../src/render/hud/widget.ts';
@@ -226,138 +220,6 @@ describe('the key overlay', () => {
   });
 });
 
-describe('the hit error bar', () => {
-  const marks = (bar: HitErrorBar) =>
-    bar.display.children[0]!.children.filter(
-      (child): child is Graphics => child instanceof Graphics,
-    ).slice(1);
-
-  it('shows the unstable rate with two decimals, 0.00 before the first hit', () => {
-    expect(formatUnstableRate(null)).toBe('UR 0.00');
-    expect(formatUnstableRate(81.6497)).toBe('UR 81.65');
-    const bar = new HitErrorBar(COLOURS, WINDOWS, { ur: true });
-    bar.update(STATE);
-    expect(texts(bar.display)).toEqual(['UR 81.65']);
-    const hidden = new HitErrorBar(COLOURS, WINDOWS, { ur: false });
-    hidden.update(STATE);
-    expect(texts(hidden.display)).toEqual([]);
-  });
-
-  it('puts a mark at its error, the 50 window at either end, in its colour, fading', () => {
-    const bar = new HitErrorBar(COLOURS, WINDOWS, { ur: true });
-    bar.update({
-      ...STATE,
-      hitError: {
-        unstableRate: 1,
-        marks: [
-          { offset: 0, result: 300, fade: 0 },
-          { offset: -59.75, result: 100, fade: 0.5 },
-          { offset: 500, result: 50, fade: 0.9 },
-        ],
-        average: 0,
-      },
-    });
-    const views = marks(bar);
-    expect(views).toHaveLength(MAX_HIT_ERROR_MARKS);
-    // The oldest first, under the newer ones.
-    const shown = views.filter((view) => view.visible);
-    expect(shown.map((view) => view.x)).toEqual([400, 100, 200]);
-    expect(shown.map((view) => view.tint)).toEqual([
-      JUDGEMENT_COLOURS[50],
-      JUDGEMENT_COLOURS[100],
-      JUDGEMENT_COLOURS[300],
-    ]);
-    expect(shown[0]!.alpha).toBeCloseTo(0.095, 9);
-    expect(shown[1]!.alpha).toBeCloseTo(0.475, 9);
-    expect(shown[2]!.alpha).toBeCloseTo(0.95, 9);
-  });
-
-  it('shows at most the marks it has views for: the latest', () => {
-    const bar = new HitErrorBar(COLOURS, WINDOWS, { ur: true });
-    const many = Array.from({ length: MAX_HIT_ERROR_MARKS + 10 }, (_, index) => ({
-      offset: index,
-      result: 300 as const,
-      fade: 0,
-    }));
-    bar.update({ ...STATE, hitError: { unstableRate: 1, marks: many, average: 0 } });
-    const shown = marks(bar).filter((view) => view.visible);
-    expect(shown).toHaveLength(MAX_HIT_ERROR_MARKS);
-    // The latest (offset 0) on top.
-    expect(shown.at(-1)!.x).toBe(200);
-    bar.update({ ...STATE, hitError: { unstableRate: 1, marks: [], average: 0 } });
-    expect(marks(bar).some((view) => view.visible)).toBe(false);
-  });
-});
-
-describe("the game's hit error meter", () => {
-  // Backing, the three bands (50 first), the zero line, the marks, the arrow.
-  const parts = (meter: GameHitError) =>
-    meter.display.children[0]!.children.filter(
-      (child): child is Graphics => child instanceof Graphics,
-    );
-  const bandsOf = (meter: GameHitError) => parts(meter).slice(1, 4);
-
-  it('is as wide as the 50 window at 2.25 pixels a millisecond', () => {
-    const meter = new GameHitError(COLOURS, WINDOWS, { ur: false });
-    meter.update(STATE);
-    expect(texts(meter.display)).toEqual([]);
-    const [backing] = parts(meter);
-    expect(backing!.width).toBeCloseTo(2.25 * WINDOWS.hit50, 6);
-    const [fifty, hundred, great] = bandsOf(meter);
-    expect(fifty!.width / great!.width).toBeCloseTo(WINDOWS.hit50 / WINDOWS.hit300, 6);
-    expect(hundred!.width / great!.width).toBeCloseTo(WINDOWS.hit100 / WINDOWS.hit300, 6);
-  });
-
-  it('fits the box the built-in element has by default', () => {
-    const { rect } = BUILTIN_ELEMENTS.find(
-      (element) => element.styleId === 'builtin:hitError.game',
-    )!;
-    expect(rect).toMatchObject(HIT_ERROR_GAME_SIZE);
-  });
-
-  it("takes the colours of the play's client", () => {
-    const meter = new GameHitError(COLOURS, WINDOWS, { ur: false });
-    meter.update({ ...STATE, client: 'stable' });
-    expect(bandsOf(meter).map((band) => band.tint)).toEqual([0xd8ac45, 0x55e112, 0x31bae6]);
-    meter.update({ ...STATE, client: 'lazer' });
-    expect(bandsOf(meter).map((band) => band.tint)).toEqual([0xffcc22, 0x88b300, 0x66ccff]);
-  });
-
-  it("draws the zero line as wide as the play's client does", () => {
-    const meter = new GameHitError(COLOURS, WINDOWS, { ur: false });
-    const line = parts(meter)[4]!;
-    meter.update({ ...STATE, client: 'stable' });
-    expect(line.width).toBeCloseTo(1.5 * (1080 / 768), 6);
-    meter.update({ ...STATE, client: 'lazer' });
-    expect(line.width).toBeCloseTo(1.5 * 2.25, 6);
-    expect(line.x).toBe(HIT_ERROR_GAME_SIZE.width / 2);
-  });
-
-  it('puts a mark at its error, fading from 0.4 to nothing, and the arrow at the average', () => {
-    const meter = new GameHitError(COLOURS, WINDOWS, { ur: false });
-    meter.update({
-      ...STATE,
-      hitError: {
-        unstableRate: null,
-        marks: [
-          { offset: WINDOWS.hit50 / 2, result: 100, fade: 0.5 },
-          { offset: 0, result: 300, fade: 0 },
-        ],
-        average: -WINDOWS.hit50 / 2,
-      },
-    });
-    const all = parts(meter);
-    const shown = all.slice(5, -1).filter((view) => view.visible);
-    const centre = HIT_ERROR_GAME_SIZE.width / 2;
-    const half = (2.25 * WINDOWS.hit50) / 2;
-    // The oldest first.
-    expect(shown.map((view) => view.x)).toEqual([centre, centre + half / 2]);
-    expect(shown.map((view) => view.alpha)).toEqual([0.4, 0.2]);
-    expect(shown.map((view) => view.blendMode)).toEqual(['add', 'add']);
-    expect(all.at(-1)!.x).toBeCloseTo(centre - half / 2, 6);
-  });
-});
-
 describe('the judgement counts', () => {
   it('lists the 300s, 100s, 50s and misses', () => {
     const counts = new JudgementCounts(COLOURS);
@@ -381,16 +243,6 @@ describe("the widgets' score, accuracy and combo", () => {
     expect(formatWidgetAccuracy(0.98765, 'stable')).toBe('98.77%');
     expect(formatWidgetAccuracy(0.29, 'lazer')).toBe('29.00%');
     expect(formatWidgetAccuracy(0, 'stable')).toBe('0.00%');
-  });
-
-  it('puts the x of the combo after its digits', () => {
-    const combo = new WidgetCombo(COLOURS);
-    combo.update(STATE);
-    expect(texts(combo.display)).toEqual(['COMBO', '12', 'x']);
-    const suffix = textNodes(combo.display)[2]!;
-    const twoDigits = suffix.x;
-    combo.update({ ...STATE, combo: 1234 });
-    expect(suffix.x).toBeCloseTo(twoDigits * 2, 9);
   });
 });
 

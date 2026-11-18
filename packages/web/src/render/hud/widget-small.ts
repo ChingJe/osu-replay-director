@@ -1,11 +1,10 @@
 /**
- * The small text styles of the score, the accuracy and the combo: one number in the theme's
+ * The small text styles of the score and the accuracy: one number in the theme's
  * numbers font at the size the `size` option gives, with a small label beside it, and no plate,
  * so that they keep out of the way of the play.
  *
  * - `score.small`: the score with thousands separators, right-aligned.
  * - `accuracy.small`: `ACC` and the accuracy in the secondary text colour, right-aligned.
- * - `combo.small`: the combo with its `x`, then `COMBO`, from the left.
  */
 
 import type { Text } from 'pixi.js';
@@ -85,15 +84,5 @@ export class AccuracySmall extends SmallText {
 
   protected content(state: Readonly<HudState>): string {
     return formatWidgetAccuracy(state.accuracy, state.client);
-  }
-}
-
-export class ComboSmall extends SmallText {
-  constructor(theme: Readonly<ComponentTheme>, size: WidgetSize, textSize: number) {
-    super(theme, size, textSize, 'Combo', false);
-  }
-
-  protected content(state: Readonly<HudState>): string {
-    return `${state.combo}x`;
   }
 }
