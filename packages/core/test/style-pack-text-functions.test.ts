@@ -228,3 +228,14 @@ describe('the checker for the text functions', () => {
     expect(errorsOf("pick('x', 'a', 'b')")[0]).toContain('index that is not a number');
   });
 });
+
+describe('length of a list', () => {
+  it('counts the items of a list value and is not a text length', () => {
+    const list = (items: Value) => text('length(play.modList)', { 'play.modList': items });
+    expect(list([{ acronym: 'HD' }, { acronym: 'DT' }])).toBe('2');
+    expect(list([])).toBe('0');
+    expect(list(null)).toBeNull();
+    expect(errorsOf('length(play.modList)')).toEqual([]);
+    expect(errorsOf('length(combo)')[0]).toContain('text or a list');
+  });
+});

@@ -230,14 +230,8 @@ const DEFINITIONS: readonly StyleDefinition[] = [
       { key: 'fill', kind: 'colour', label: 'Live card colour', default: '#232328' },
     ],
   ),
-  style('playerInfo', 'classic', 'Classic', ['online']),
-  style(
-    'mapInfo',
-    'broadcast',
-    'Broadcast bar',
-    ['performance', 'online', 'hits'],
-    [toggle('corners', 'Frame corners', true), toggle('player', 'Player name', true)],
-  ),
+  packStyle('builtin:playerInfo.classic'),
+  packStyle('builtin:mapInfo.broadcast'),
   style('playerCard', 'centred', 'Centred', ['online']),
   style('playerCard', 'left', 'Left-aligned', ['online']),
   style(

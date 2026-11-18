@@ -313,6 +313,7 @@ export const FUNCTIONS: Readonly<Record<string, FunctionSignature>> = dict<Funct
   // (`ellipsis` below 1 character, `initial` of an empty text, an index `pick` has no argument
   // for). `hash` is the 32-bit FNV-1a of the text's UTF-16 code units: start at 2166136261, for
   // each unit xor it in and multiply by 16777619 modulo 2^32; the result is 0 to 4294967295.
+  // `length` also counts the items of a list value (checked by hand, see `checkCall`).
   length: { args: ['text'], result: 'number' },
   slice: { args: ['text', 'number', 'number'], result: 'text', minArgs: 2 },
   ellipsis: { args: ['text', 'number'], result: 'text' },

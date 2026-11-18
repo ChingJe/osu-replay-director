@@ -78,6 +78,8 @@ describe('the built-in style packs', () => {
       'builtin:progress.classic',
       'builtin:keys.classic',
       'builtin:keys.trail',
+      'builtin:playerInfo.classic',
+      'builtin:mapInfo.broadcast',
     ]);
     for (const { manifest } of BUILTIN_PACKS) {
       const result = validateStylePack(manifest, ['style.json'], { allowBuiltin: true });
@@ -185,6 +187,17 @@ describe('the built-in style packs', () => {
             unit: '%',
           },
           counts,
+        ],
+      },
+      'builtin:playerInfo.classic': { name: 'Classic', needs: ['online'], options: [] },
+      // The old drawing also listed `hits`; nothing loads for it, and what the bar reads (the
+      // score, the accuracy, the grade) is the engine's own, so the pack's reads give none.
+      'builtin:mapInfo.broadcast': {
+        name: 'Broadcast bar',
+        needs: ['performance', 'online'],
+        options: [
+          { key: 'corners', kind: 'boolean', label: 'Frame corners', default: true },
+          { key: 'player', kind: 'boolean', label: 'Player name', default: true },
         ],
       },
       'builtin:health.classic': { name: 'Classic', needs: [], options: [] },
@@ -943,5 +956,156 @@ describe('the key trail', () => {
     const [slow] = bars([{ key: 1, start: 2000, end: 2300 }], 2400, {}, 0.75);
     expect(slow!.left).toBeCloseTo(50, 9);
     expect(slow!.right).toBeCloseTo(230, 9);
+  });
+});
+
+describe('the player info', () => {
+  const manifest = pack('builtin:playerInfo.classic').manifest;
+  const KNOWN = { 'progress.total': 1000, 'player.name': 'example name' };
+  const frame = (values: Record<string, Value>) =>
+    (frameOf(manifest, { values: { ...KNOWN, ...values }, theme: CLASSIC })[0] as GroupFrame)
+      .children;
+  const texts = (nodes: readonly FrameNode[]) =>
+    nodes.flatMap((node): string[] =>
+      node.type === 'text' ? [node.text] : node.type === 'group' ? texts(node.children) : [],
+    );
+  const mods = (...acronyms: string[]): Value => acronyms.map((acronym) => ({ acronym }));
+
+  it('shows nothing before the play is known', () => {
+    expect(frameOf(manifest, { values: { 'player.name': 'x' }, theme: CLASSIC })).toEqual([]);
+    expect(frameOf(manifest, { values: { 'progress.total': 5 }, theme: CLASSIC })).toEqual([]);
+  });
+
+  it('shows the initial, the name and the mods without the osu! API', () => {
+    const nodes = frame({
+      'player.avatar': null,
+      'player.country': null,
+      'play.modList': mods('HD'),
+    });
+    expect(texts(nodes)).toEqual(['E', 'example name', 'HD']);
+    const [tag] = nodes.filter((node) => node.id === 'mods') as GroupFrame[];
+    expect(tag!.children[0]).toMatchObject({ x: 76, y: 45 });
+  });
+
+  it('lays the country, the mods and the rank out left to right, at most six mods', () => {
+    const nodes = frame({
+      'player.country': 'JP',
+      'player.globalRank': 1234,
+      'play.modList': mods('HD', 'DT', 'HR', 'FL', 'SO', 'NF', 'EZ'),
+    });
+    const country = nodes.find((node) => node.id === 'country') as GroupFrame;
+    expect(country.x).toBe(76);
+    const tags = (nodes.find((node) => node.id === 'mods') as GroupFrame).children as GroupFrame[];
+    expect(tags.map((tag) => tag.x)).toEqual([112, 148, 184, 220, 256, 292]);
+    const rank = nodes.find((node) => node.id === 'rank') as TextFrame;
+    expect(rank).toMatchObject({ text: '#1,234', x: 76 + 36 * 7 });
+  });
+
+  it('starts the rank after the tags there are, and omits what is not known', () => {
+    const rank = (values: Record<string, Value>) =>
+      frame(values).find((node) => node.id === 'rank') as TextFrame | undefined;
+    expect(
+      rank({ 'player.globalRank': 5, 'player.country': null, 'play.modList': mods() })!.x,
+    ).toBe(76);
+    expect(
+      rank({ 'player.globalRank': 5, 'player.country': 'JP', 'play.modList': mods('HD') })!.x,
+    ).toBe(148);
+    expect(rank({ 'player.globalRank': null })).toBeUndefined();
+  });
+
+  it('shows the initial only while there is no profile picture', () => {
+    const initial = (avatar: Value) =>
+      frame({ 'player.avatar': avatar }).find((node) => node.id === 'initial');
+    expect(initial(null)).toBeDefined();
+    expect(initial({ kind: 'image', source: 'avatar', id: 'a' })).toBeUndefined();
+  });
+});
+
+describe('the broadcast map info bar', () => {
+  const manifest = pack('builtin:mapInfo.broadcast').manifest;
+  const VALUES = {
+    'progress.total': 1000,
+    score: 1_234_567,
+    'accuracy.text': '98.76',
+    grade: 'S',
+    'grade.colour': colourOfHex('#f2c94c')!,
+    'player.name': 'example name',
+  };
+  const frame = (
+    values: Record<string, Value> = {},
+    params: Record<string, Value> = { corners: true, player: true },
+  ) =>
+    (
+      frameOf(manifest, {
+        values: { ...VALUES, ...values },
+        params,
+        theme: DIRECTOR,
+      })[0] as GroupFrame
+    ).children;
+  const text = (nodes: readonly FrameNode[], id: string) =>
+    nodes.find((node) => node.id === id) as TextFrame | undefined;
+
+  it('writes what is not known as a dash and the known values as the old bar did', () => {
+    const unknown = frame({ stars: null, 'beatmap.bpm': null });
+    expect(text(unknown, 'stars')!.text).toBe('—');
+    expect(text(unknown, 'bpm')!.text).toBe('—');
+    expect(text(unknown, 'global')!.text).toBe('—');
+    expect(text(unknown, 'map')!.text).toBe('—');
+    const known = frame({
+      stars: 6.999,
+      'beatmap.bpm': 179.6,
+      'player.globalRank': 1284,
+      'leaderboard.liveRank': 3,
+    });
+    expect(text(known, 'stars')!.text).toBe('6.99');
+    expect(text(known, 'bpm')!.text).toBe('180');
+    expect(text(known, 'global')!.text).toBe('#1,284');
+    expect(text(known, 'map')!.text).toBe('#3');
+    expect(text(known, 'score')!.text).toBe('1,234,567');
+    const result = known.find((node) => node.id === 'result') as GroupFrame;
+    expect((result.children as TextFrame[]).map((node) => node.text)).toEqual(['98.76%', 'S']);
+    expect((result.children[1] as TextFrame).tint).toEqual(colourOfHex('#f2c94c'));
+  });
+
+  it('ends the accuracy 10 px before the grade, whatever the grade is', () => {
+    const [accuracy, grade] = (frame().find((node) => node.id === 'result') as GroupFrame)
+      .children as TextFrame[];
+    // Texts are held by their right edge at the end of their slot.
+    expect(grade!.x).toBe(960);
+    expect(accuracy!.x).toBe(960 - grade!.textWidth - 10);
+  });
+
+  it('colours the star by the rating, muted when it is not known', () => {
+    const star = (values: Record<string, Value>) =>
+      frame(values).find((node) => node.id === 'star') as { fill: unknown };
+    expect(star({ stars: 5, 'stars.colour': colourOfHex('#ff0000')! }).fill).toEqual(
+      colourOfHex('#ff0000'),
+    );
+    expect(star({ stars: null, 'stars.colour': null }).fill).toMatchObject({
+      kind: 'colour',
+    });
+  });
+
+  it('draws the stand-in picture in a tone of the name, and the initial over it', () => {
+    const picture = (name: string) =>
+      (frame({ 'player.name': name }).find((node) => node.id === 'picture') as GroupFrame).children;
+    const tone = (name: string) => (picture(name)[0] as RectFrame).fill;
+    expect(tone('example name')).toEqual(tone('example name'));
+    const tones = new Set(
+      ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i'].map((name) => JSON.stringify(tone(name))),
+    );
+    expect(tones.size).toBeGreaterThan(3);
+    expect(picture('')[picture('').length - 1]).toMatchObject({ text: '?', opacity: 0.8 });
+  });
+
+  it('draws the corner marks and the name only when the options ask for them', () => {
+    const ids = (params: Record<string, Value>) =>
+      frame({}, params).flatMap((node) =>
+        node.id === 'picture' ? (node as GroupFrame).children.map((child) => child.id) : [node.id],
+      );
+    expect(ids({ corners: true, player: true })).toContain('corners');
+    expect(ids({ corners: false, player: true })).not.toContain('corners');
+    expect(ids({ corners: true, player: true })).toContain('name');
+    expect(ids({ corners: true, player: false })).not.toContain('name');
   });
 });

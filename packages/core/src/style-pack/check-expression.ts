@@ -255,6 +255,7 @@ function checkCall(
     }
   }
   if (name === 'pick') return checkPick(args, scope, usage);
+  if (name === 'length') return checkLength(args, scope, usage);
   const max =
     signature.variadicFrom === undefined ? signature.args.length : Number.POSITIVE_INFINITY;
   if (args.length < (signature.minArgs ?? signature.args.length) || args.length > max) {
@@ -293,6 +294,18 @@ function checkConstantCount(name: string, args: readonly Expr[]): void {
         : `calls ${name}() with a count that is not a whole number from ${low} to ${high}`,
     );
   }
+}
+
+/** `length(x)`: the characters of a text, or the items of a list value. */
+function checkLength(args: readonly Expr[], scope: ExprScope, usage: Usage): ExprType {
+  if (args.length !== 1) throw new ExpressionError(`calls length() with ${args.length} arguments`);
+  const type = check(args[0]!, scope, usage);
+  if (type !== 'text' && type !== 'list' && type !== 'null') {
+    throw new ExpressionError(
+      `calls length() with ${describe(type)} where text or a list is wanted`,
+    );
+  }
+  return 'number';
 }
 
 /** `pick(i, a, b, …)`: an index and 2 to {@link PICK_MAX_CANDIDATES} candidates of one type. */

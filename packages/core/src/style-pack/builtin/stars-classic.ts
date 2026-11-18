@@ -1,15 +1,4 @@
-import { builtinManifest, widgetText } from './shared.ts';
-
-/** The points of a five-pointed star of `radius` around (0, 0), the first at the top. */
-function starPoints(radius: number): [number, number][] {
-  const points: [number, number][] = [];
-  for (let i = 0; i < 10; i++) {
-    const r = i % 2 === 0 ? radius : radius * 0.45;
-    const angle = -Math.PI / 2 + (i * Math.PI) / 5;
-    points.push([r * Math.cos(angle), r * Math.sin(angle)]);
-  }
-  return points;
-}
+import { builtinManifest, starPoints, widgetText } from './shared.ts';
 
 /** The star rating so far: a star and the rating, both in the rating's colour. */
 export const STARS_CLASSIC = builtinManifest({

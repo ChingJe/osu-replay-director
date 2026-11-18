@@ -56,7 +56,8 @@ const TEXTUAL: Readonly<Record<string, (...numbers: number[]) => string>> = Obje
  */
 const TEXT_FUNCTIONS: Readonly<Record<string, (args: readonly Value[]) => Value>> = Object.freeze(
   Object.assign(Object.create(null) as Record<string, (args: readonly Value[]) => Value>, {
-    length: (a: readonly Value[]) => lengthOf(a[0] as string),
+    length: (a: readonly Value[]) =>
+      Array.isArray(a[0]) ? (a[0] as readonly unknown[]).length : lengthOf(a[0] as string),
     slice: (a: readonly Value[]) =>
       sliceText(a[0] as string, a[1] as number, a[2] as number | undefined),
     ellipsis: (a: readonly Value[]) => ellipsis(a[0] as string, a[1] as number),

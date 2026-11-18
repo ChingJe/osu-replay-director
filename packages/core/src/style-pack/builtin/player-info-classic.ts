@@ -1,0 +1,170 @@
+import type { StyleNode } from '../types.ts';
+import { builtinManifest, widgetText } from './shared.ts';
+
+/** The badge with the profile picture, its ring, and where the text starts. */
+const AVATAR = { size: 64, ring: 3 } as const;
+const TEXT_X = AVATAR.size + 12;
+/** The middle of the badge, and the heights of the name and the line below it. */
+const CENTRE_Y = 36;
+const NAME_Y = 24;
+const DETAILS_Y = 54;
+/** A tag on the second line (the country code, a mod): its size and the gap after it. */
+const TAG = { width: 30, height: 18, radius: 4, gap: 6 } as const;
+/** Mod tags shown at most; more would run past the box. */
+const MAX_MODS = 6;
+const AVATAR_TEXT = '#0b1220';
+const MOD_TAG = { fill: '#3a2a4a', border: '#8a5cc8', text: '#e7d6ff' } as const;
+const COUNTRY_TAG = { fill: '#1e2430', border: '#cfd4de', text: '#ffffff' } as const;
+
+/** A tag's frame and its text; `x` is where its left edge is (an expression or a number). */
+function tag(
+  id: string,
+  x: string | number,
+  text: string,
+  look: { fill: string; border: string; text: string },
+  extra: Partial<StyleNode> = {},
+): StyleNode {
+  return {
+    type: 'group',
+    id,
+    x,
+    y: DETAILS_Y - TAG.height / 2,
+    width: TAG.width,
+    height: TAG.height,
+    ...extra,
+    children: [
+      {
+        type: 'rect',
+        id: `${id}-frame`,
+        x: 0.5,
+        y: 0.5,
+        width: TAG.width - 1,
+        height: TAG.height - 1,
+        radius: TAG.radius,
+        fill: look.fill,
+        stroke: { width: 1, colour: look.border },
+      },
+      {
+        type: 'text',
+        id: `${id}-text`,
+        text,
+        x: TAG.width / 2,
+        y: TAG.height / 2,
+        align: 'center',
+        valign: 'middle',
+        font: 'inter',
+        size: 11,
+        weight: 700,
+        letterSpacing: 11 * 0.04,
+        colour: look.text,
+      },
+    ],
+  };
+}
+
+/**
+ * A round badge with the player's profile picture (their initial while there is none), the
+ * player's name, and below it their country (as its code), the play's mods and their global rank.
+ * Without the osu! API only the initial, the name and the mods show.
+ */
+export const PLAYER_INFO_CLASSIC = builtinManifest({
+  styleId: 'playerInfo.classic',
+  type: 'playerInfo',
+  name: 'Classic',
+  description: 'The player with a round profile picture, their name, country, mods and rank.',
+  box: { width: 300, height: 72 },
+  place: { x: 24, y: 126 },
+  vars: {
+    // Tags are laid left to right after the text starts: the country (when known), then the mods,
+    // then the rank.
+    lead: 'player.country != null ? 1 : 0',
+    mods: `min(length(play.modList) ?? 0, ${MAX_MODS})`,
+  },
+  root: [
+    {
+      type: 'group',
+      id: 'known',
+      visible: 'progress.total != null and player.name != null',
+      width: 'box.width',
+      height: 'box.height',
+      children: [
+        {
+          type: 'ellipse',
+          id: 'badge',
+          y: CENTRE_Y - AVATAR.size / 2,
+          width: AVATAR.size,
+          height: AVATAR.size,
+          fill: 'theme.accent',
+        },
+        {
+          type: 'image',
+          id: 'picture',
+          y: CENTRE_Y - AVATAR.size / 2,
+          width: AVATAR.size,
+          height: AVATAR.size,
+          src: 'player.avatar',
+          fit: 'cover',
+          radius: AVATAR.size / 2,
+        },
+        {
+          type: 'ellipse',
+          id: 'ring',
+          x: AVATAR.ring / 2,
+          y: CENTRE_Y - AVATAR.size / 2 + AVATAR.ring / 2,
+          width: AVATAR.size - AVATAR.ring,
+          height: AVATAR.size - AVATAR.ring,
+          stroke: { width: AVATAR.ring, colour: 'alpha(#ffffff, 0.85)' },
+        },
+        {
+          type: 'text',
+          id: 'initial',
+          visible: 'player.avatar == null',
+          text: "{initial(player.name) ?? '?'}",
+          x: AVATAR.size / 2,
+          y: CENTRE_Y,
+          align: 'center',
+          valign: 'middle',
+          font: 'inter',
+          size: 24,
+          weight: 800,
+          colour: AVATAR_TEXT,
+        },
+        widgetText({
+          id: 'name',
+          text: '{player.name}',
+          x: TEXT_X,
+          y: NAME_Y,
+          size: 24,
+          weight: 700,
+        }),
+        tag('country', TEXT_X, '{player.country}', COUNTRY_TAG, {
+          visible: 'player.country != null',
+        }),
+        {
+          type: 'repeat',
+          id: 'mods',
+          each: 'play.modList',
+          max: MAX_MODS,
+          item: tag(
+            'mod',
+            `${TEXT_X} + ${TAG.width + TAG.gap} * (var(--lead) + index)`,
+            '{item.acronym}',
+            MOD_TAG,
+          ),
+        },
+        {
+          ...widgetText({
+            id: 'rank',
+            text: "{'#' + thousands(player.globalRank)}",
+            x: TEXT_X,
+            y: DETAILS_Y,
+            size: 15,
+            weight: 500,
+            colour: '#cfd4de',
+          }),
+          x: `${TEXT_X} + ${TAG.width + TAG.gap} * (var(--lead) + var(--mods))`,
+        },
+      ],
+    },
+  ],
+});
