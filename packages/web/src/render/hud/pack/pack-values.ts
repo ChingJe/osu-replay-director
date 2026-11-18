@@ -20,6 +20,7 @@ import type {
 } from '@ord/core';
 import { avatarOf } from '../../media/avatars.ts';
 import { starColor } from '../../star-colors.ts';
+import { formatStars } from '../info-format.ts';
 import type { HudState } from '../../types.ts';
 
 /** How far back the key presses of `keys.presses` reach, real ms. Their `start` and `end` are real ms of the play too, like `time`. */
@@ -150,8 +151,11 @@ const READERS: Readonly<Record<string, Reader>> = Object.freeze(
     'pp.fc': (f: Frame) => f.widgets?.pp.fc ?? null,
     'pp.ss': (f: Frame) => f.widgets?.pp.ss ?? null,
     stars: (f: Frame) => f.widgets?.stars ?? null,
+    // The colour of the rating as it is written (rounded down to two decimals).
     'stars.colour': (f: Frame) =>
-      f.widgets?.stars == null ? null : colourOfHex(starColor(f.widgets.stars)),
+      f.widgets?.stars == null
+        ? null
+        : colourOfHex(starColor(Number(formatStars(f.widgets.stars)))),
     'k1.pressed': (f: Frame) => f.state.keys.down[0],
     'k2.pressed': (f: Frame) => f.state.keys.down[1],
     'k1.count': (f: Frame) => f.state.keys.counts[0],

@@ -143,6 +143,15 @@ describe('the values a style pack reads of a frame', () => {
     expect(withWidgets.get('leaderboard.liveRank')).toBe(7);
   });
 
+  it('gives the star colour of the rating as it is written, rounded down to two decimals', () => {
+    const colour = (stars: number) =>
+      read(['stars.colour'], { widgets: { stars } as unknown as WidgetFrame }).get('stars.colour');
+    // 4.996 is written 4.99: the colour of 4.99, not of 5.00.
+    expect(colour(4.996)).toEqual(colour(4.99));
+    expect(colour(4.996)).not.toEqual(colour(5));
+    expect(read(['stars.colour']).get('stars.colour')).toBeNull();
+  });
+
   it('gives no value, false or 0 for what is not there to read', () => {
     const values = read([
       'inBreak',
