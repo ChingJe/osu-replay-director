@@ -50,7 +50,7 @@ Auto plays in one of three cursor styles: lazer's straight moves, a curving
 "dancer", or a natural cursor modelled on measurements of top players'
 replays. In the player, **Auto options** opens the natural cursor's panel:
 
-- **Style preset**: Conservative (the default), Like players, Smooth, Snappy
+- **Cursor feel**: Conservative (the default), Like players, Smooth, Snappy
   or Loose. Changing any option shows the preset as Custom, with a reset.
 - **Keys and seed**: Hybrid, Single tap or Alternate; each seed is one
   virtual player.

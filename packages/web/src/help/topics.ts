@@ -448,7 +448,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     id: 'natural-cursor',
     title: 'Natural cursor options',
     body: [
-      'With the Natural cursor, “Auto options” in the player’s top bar opens its panel. A style preset sets every option at once; the sliders then fine-tune it.',
+      'With the Natural cursor, “Auto options” in the player’s top bar opens its panel. A cursor feel sets every option at once; the sliders then fine-tune it.',
       'Key style chooses how the keys are pressed (hybrid, single tap or alternate). The seed picks one virtual player: the same seed always gives the same play, “New” tries another.',
       '“Reset all” goes back to the defaults. Advanced holds the finer options of each movement.',
     ],

@@ -1,5 +1,5 @@
 /**
- * The natural cursor's options panel: the style preset (shown as changed,
+ * The natural cursor's options panel: the cursor feel (shown as changed,
  * with a reset, once any option differs from it), the key style and the
  * seed, the main options and the advanced ones (folded away). Each slider
  * shows where players are (the band from the 10th to the 90th percentile
@@ -81,7 +81,7 @@ export class NaturalPanel {
     this.settings = config.settings;
 
     this.presetSelect = new Select<NaturalPresetId>({
-      label: 'Style preset',
+      label: 'Cursor feel',
       name: 'natural-preset',
       options: NATURAL_PRESET_INFO.map((info) => ({
         value: info.id,
@@ -184,7 +184,7 @@ export class NaturalPanel {
         ]),
         el('div', { class: 'natural-panel__body' }, [
           el('section', {}, [
-            el('h3', { class: 'section-label', text: 'Style preset' }),
+            el('h3', { class: 'section-label', text: 'Cursor feel' }),
             el('div', { class: 'natural-panel__row' }, [
               this.presetSelect.element,
               this.presetReset,
