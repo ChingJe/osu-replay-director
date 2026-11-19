@@ -199,6 +199,7 @@ export function sampleOnline(): ExportOnline {
 export const EMPTY_ONLINE: ExportOnline = Object.freeze({
   beatmap: null,
   leaderboard: null,
+  leaderboardIncomplete: false,
   player: null,
   topPlays: null,
   avatars: [],
