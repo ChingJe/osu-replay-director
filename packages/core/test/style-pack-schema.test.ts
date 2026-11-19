@@ -282,4 +282,23 @@ describe('the JSON Schema of style.json', () => {
     expect(schemaAccepts(SCHEMA, SCHEMA, pack)).toBe(true);
     expect(validateStylePack(pack, ['style.json']).ok).toBe(false);
   });
+
+  it('takes the same text lengths as the validator for a text that wraps', () => {
+    const textPack = (text: string, wrap: boolean) =>
+      change(
+        (p) => (p.root = [{ type: 'text', text, width: 100, ...(wrap ? { wrap: true } : {}) }]),
+      );
+    // 2,000 fixed characters of a wrapped text: both take it.
+    const long = textPack('x'.repeat(2000), true);
+    expect(schemaAccepts(SCHEMA, SCHEMA, long)).toBe(true);
+    expect(validateStylePack(long, ['style.json']).ok).toBe(true);
+    // The schema has no way to count a text's fixed characters (an expression in it may be
+    // longer), so what is over the limit is the validator's to refuse.
+    for (const [text, wrap] of [
+      ['x'.repeat(2001), true],
+      ['x'.repeat(201), false],
+    ] as const) {
+      expect(validateStylePack(textPack(text, wrap), ['style.json']).ok).toBe(false);
+    }
+  });
 });
