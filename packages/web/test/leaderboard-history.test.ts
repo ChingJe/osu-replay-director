@@ -92,7 +92,7 @@ describe('the leaderboard history', () => {
       ['Alpha', 'Player', 'Bravo'],
       ['Player', 'Alpha', 'Bravo'],
     ]);
-    expect(history.states[2]![0]).toMatchObject({ rank: 1, live: true, mods: '', combo: 0 });
+    expect(history.states[2]![0]).toMatchObject({ rank: 1, live: true, mods: '', 'combo.max': 0 });
   });
 
   it('is none without a leaderboard', () => {
