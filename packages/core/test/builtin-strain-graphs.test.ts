@@ -255,7 +255,7 @@ describe('strain graphs in other boxes and at odd positions', () => {
     expect(aim.points).toEqual([59.5, 127, 178.5, 0, 297.5, 127, 416.5, 254]);
   });
 
-  it('keeps a single section's line to one point, which the renderer does not draw', () => {
+  it('keeps the line of a single section to one point, which the renderer does not draw', () => {
     const one = [{ x: 0.5, aim: 1, speed: 1, total: 1 }];
     const nodes = frameOf(manifestOf('builtin:strainGraph.area'), {
       values: { strains: one, 'strains.position': 1 },
