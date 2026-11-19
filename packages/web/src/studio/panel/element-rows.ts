@@ -5,7 +5,7 @@
  * change is one step of the studio's history.
  */
 
-import { resolveStyle } from '@ord/core';
+import { isLeaderboardFilterKey, resolveStyle } from '@ord/core';
 import type {
   OptionSpec,
   OptionValue,
@@ -28,19 +28,9 @@ import type { StudioState } from '../../project/studio-state.ts';
 import { styleThumb } from '../thumbs.ts';
 import { packsFoldKey, packsOpenByDefault, pickerView, styleFoldKey } from '../style-fold.ts';
 import type { StyleFolds } from '../style-fold.ts';
+import { editLayout } from './edit-layout.ts';
+import { leaderboardDataRows } from './leaderboard-data.ts';
 import { actions, button, infoRow, problem, section, withTip } from './parts.ts';
-
-/** Changes the layout with `change` as one step called `label` (nothing when it comes to the same). */
-export function editLayout(
-  state: StudioState,
-  label: string,
-  change: (layout: StudioState['layout']) => StudioState['layout'],
-): void {
-  const layout = change(state.layout);
-  // A field committed twice with the same text (as it is left, and drawn over) is one step.
-  if (JSON.stringify(layout) === JSON.stringify(state.layout)) return;
-  state.commit({ layout }, label);
-}
 
 /** The picker's button for the style `entry`. */
 function styleButton(
@@ -230,14 +220,17 @@ function packSection(state: StudioState, style: StyleDefinition): HTMLElement[] 
 }
 
 /**
- * The style picker and the style's options of `element`; `folds` keeps what the picker has folded. `skipFiles` leaves out the options that
- * choose a file (a clip's panel has its own row for replacing it).
+ * The style picker and the style's options of `element`; `folds` keeps what the picker has
+ * folded. A leaderboard's data settings (its order and the mods filter) are drawn in a section
+ * of their own (`replayMods`: what "Same as replay" lists). `skipFiles` leaves out the options
+ * that choose a file (a clip's panel has its own row for replacing it).
  */
 export function styleRows(
   state: StudioState,
   element: PlacedElement,
   files: FileChooser,
   folds: StyleFolds,
+  replayMods: readonly string[],
   skipFiles = false,
 ): HTMLElement[] {
   const name = elementName(element);
@@ -250,12 +243,26 @@ export function styleRows(
   // A style the element names that is not installed: it is drawn in the type's default.
   const { warning } = resolveStyle(currentStyles(), element.type, element.styleId);
   if (warning !== null) parts.push(problem(describeStyleWarning(warning)));
+  const ownsData = element.type === 'leaderboard' && style !== undefined;
+  // The leaderboard's data settings have a section of their own.
   const schema: readonly OptionSpec[] =
     style === undefined
       ? []
-      : skipFiles
-        ? style.options.filter((spec) => spec.kind !== 'asset')
-        : style.options;
+      : style.options.filter(
+          (spec) =>
+            !(skipFiles && spec.kind === 'asset') &&
+            !(ownsData && (spec.key === 'order' || isLeaderboardFilterKey(spec.key))),
+        );
+  if (ownsData) {
+    parts.push(
+      ...leaderboardDataRows(
+        state,
+        element,
+        replayMods,
+        style.options.some((spec) => spec.key === 'order'),
+      ),
+    );
+  }
   if (style !== undefined && schema.length > 0) {
     parts.push(
       ...optionSections(

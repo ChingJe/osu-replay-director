@@ -45,7 +45,8 @@ import type { Replacement } from './clip-media.ts';
 import type { PanelContext } from './context.ts';
 import { elementSourceRows, playfieldSourceRows } from './clip-replay.ts';
 import { curveRows } from './curve-rows.ts';
-import { editLayout, styleRows } from './element-rows.ts';
+import { editLayout } from './edit-layout.ts';
+import { styleRows } from './element-rows.ts';
 import { actions, button, head, note, section } from './parts.ts';
 import { clipPropertyRows } from './property-row.ts';
 import { currentStyles } from '../../render/hud/pack/installed-packs.ts';
@@ -160,7 +161,14 @@ function elementRows(
   if (element === undefined) return [];
   const rows: HTMLElement[] = [
     ...elementSourceRows(ctx, place, element),
-    ...styleRows(state, element, ctx.files, ctx.styleFolds, fileOption(element) !== undefined),
+    ...styleRows(
+      state,
+      element,
+      ctx.files,
+      ctx.styleFolds,
+      ctx.replayMods,
+      fileOption(element) !== undefined,
+    ),
   ];
   if (media !== null) {
     rows.push(

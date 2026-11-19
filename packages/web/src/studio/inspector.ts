@@ -29,7 +29,8 @@ import {
 } from '../project/layout-edit.ts';
 import { formRow, numberField } from '../ui/options-form.ts';
 import { installedPacks } from '../render/hud/pack/installed-packs.ts';
-import { editLayout, styleRows } from './panel/element-rows.ts';
+import { editLayout } from './panel/edit-layout.ts';
+import { styleRows } from './panel/element-rows.ts';
 import type { StyleFolds } from './style-fold.ts';
 import type { FileChooser } from '../ui/options-form.ts';
 import type { StudioState } from '../project/studio-state.ts';
@@ -69,6 +70,8 @@ export interface InspectorConfig {
   readonly files: FileChooser;
   /** What the style picker has folded. */
   readonly styleFolds: StyleFolds;
+  /** The acronyms of the replay's mods. */
+  replayMods(): readonly string[];
   /** The playhead, video ms. */
   playhead(): number;
   /** Moves the playhead to video time `ms`. */
@@ -190,6 +193,7 @@ export class Inspector {
       elements: elementNames(state.layout),
       files: this.config.files,
       styleFolds: this.config.styleFolds,
+      replayMods: this.config.replayMods(),
       reveal: (id) => this.config.reveal(id),
       refreshFiles: () => this.config.refreshFiles(),
       openMixer: () => this.config.openMixer(),
@@ -270,7 +274,13 @@ export class Inspector {
       ]),
       this.nameRow(element),
       this.lockRow(element),
-      ...styleRows(this.config.state, element, this.config.files, this.config.styleFolds),
+      ...styleRows(
+        this.config.state,
+        element,
+        this.config.files,
+        this.config.styleFolds,
+        this.config.replayMods(),
+      ),
     ];
     parts.push(section('Transform'), ...this.transformRows(element, name));
     const scenes = info.scenes;

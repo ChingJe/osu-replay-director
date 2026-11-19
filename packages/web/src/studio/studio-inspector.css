@@ -299,3 +299,47 @@
 .studio-sec--fold[aria-expanded='false'] > .icon {
   transform: rotate(-90deg);
 }
+
+/* A leaderboard's mods filter: the combinations chosen and the number of requests they take. */
+.studio-combo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 18px;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 26px;
+  padding: 0 var(--space-1-5);
+  border-radius: var(--radius-xs);
+}
+.studio-combo:hover {
+  background: var(--color-hover-layer);
+}
+.studio-combo--add {
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding-top: var(--space-1);
+  padding-bottom: var(--space-1);
+}
+.studio-combo__name,
+.studio-combo__current {
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-2);
+}
+.studio-combo__count {
+  font-family: var(--font-mono);
+  color: var(--color-text-3);
+}
+.studio-requests {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: var(--space-2) var(--space-1-5) 0;
+  padding: var(--space-1-5) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-field);
+  font-family: var(--font-mono);
+  color: var(--color-text-3);
+}
+.studio-requests b {
+  color: var(--color-text);
+  font-weight: var(--weight-semibold);
+}

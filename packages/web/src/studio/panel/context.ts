@@ -31,6 +31,8 @@ export interface PanelContext {
   readonly files: FileChooser;
   /** What the style picker has folded. */
   readonly styleFolds: StyleFolds;
+  /** The acronyms of the replay's mods (a leaderboard's "Same as replay"). */
+  readonly replayMods: readonly string[];
   /** Brings the timeline's row of the track or group `id` into view (a member listed in the panel). */
   reveal(id: string): void;
   /** Shows the Mixer tab of the timeline panel. */
