@@ -95,6 +95,17 @@ function objectAccepts(root: Schema, s: Schema, value: Record<string, unknown>):
     !keys.every((key) => schemaAccepts(root, s.propertyNames, key))
   )
     return false;
+  if (isObject(s.dependentRequired)) {
+    for (const [key, needed] of Object.entries(s.dependentRequired)) {
+      if (
+        Object.hasOwn(value, key) &&
+        Array.isArray(needed) &&
+        !needed.every((other) => Object.hasOwn(value, other as string))
+      ) {
+        return false;
+      }
+    }
+  }
   const properties = isObject(s.properties) ? s.properties : {};
   for (const key of keys) {
     if (Object.hasOwn(properties, key)) {

@@ -4,10 +4,19 @@
  * each frame by the renderer; nothing in it outlives the frame.
  */
 
-import type { PackPlayData } from './play-data.ts';
+import type { MoveTable } from './moves.ts';
+import type { ListHistory, PackPlayData } from './play-data.ts';
 import type { Item, Value } from './values.ts';
 
+/** The glides worked out for each repeat that moves its items, kept for as long as the history is the same. */
+export type MoveTables = Map<
+  object,
+  { readonly history: ListHistory; readonly table: MoveTable | null }
+>;
+
 export interface EvalScope {
+  /** Kept between frames by the renderer (nothing a frame evaluates changes it). */
+  readonly moveTables?: MoveTables;
   /** The values the pack reads, by name (`hp`, `windows.hit50`, …). */
   readonly values: ReadonlyMap<string, Value>;
   /** The parameters, by key. */
@@ -25,6 +34,8 @@ export interface EvalScope {
   item: Item | null;
   index: number;
   count: number;
+  /** Inside a `repeat` that moves its items: where the item is now, in places (see `moves.ts`). */
+  slot: number;
   /** Inside keyframes started by an event: what the event carries. */
   event: Item | null;
 }

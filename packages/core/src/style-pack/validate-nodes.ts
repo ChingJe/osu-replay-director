@@ -6,7 +6,7 @@
  */
 
 import { isPlainObject } from '../field-checks.ts';
-import { EASING_NAMES, EVENTS, LIST_FIELDS, dict, isSceneType } from './catalogue.ts';
+import { EASING_NAMES, EVENTS, LIST_FIELDS, MOVE_LISTS, dict, isSceneType } from './catalogue.ts';
 import type { ExprType } from './catalogue.ts';
 import type { ExprScope } from './check-expression.ts';
 import { STYLE_PACK_LIMITS } from './limits.ts';
@@ -56,7 +56,7 @@ const OWN: Readonly<Record<NodeType, readonly string[]>> = dict({
   polygon: ['points', 'each', 'pointX', 'pointY', 'close', 'fill', 'stroke'],
   image: ['src', 'fit', 'tint', 'radius', 'stroke'],
   text: ['text', 'align', 'valign', 'uppercase', 'tabular', 'shadow', 'maxWidth', 'tint'],
-  repeat: ['each', 'count', 'max', 'item'],
+  repeat: ['each', 'count', 'max', 'item', 'key', 'move'],
 }) as Readonly<Record<NodeType, readonly string[]>>;
 
 /** The properties whose value is one kind of literal or expression. */
@@ -314,38 +314,114 @@ function checkRepeat(
       `must be a whole number from 1 to ${STYLE_PACK_LIMITS.repeatMax}`,
     );
   }
-  let item: Readonly<Record<string, ExprType>> | null = null;
-  if (hasEach) item = checkEach(context, node.each, `${path}.each`, place.scope);
+  let each: { source: string; fields: Readonly<Record<string, ExprType>> } | null = null;
+  if (hasEach) each = checkEach(context, node.each, `${path}.each`, place.scope);
   if (hasCount) checkValue(context, `${path}.count`, node.count, 'number', place.scope);
+  const moves = checkMoves(context, node, path, each);
   if (!Object.hasOwn(node, 'item')) {
     context.report(`${path}.item`, 'is required');
     return 0;
   }
   const inner: Place = {
-    scope: { ...place.scope, repeat: { item } },
+    scope: { ...place.scope, repeat: { item: each?.fields ?? null, slot: moves } },
     depth: place.depth + 1,
   };
-  const each = checkNode(context, node.item, `${path}.item`, inner, budget);
-  return (typeof max === 'number' && Number.isInteger(max) ? max : 1) * each;
+  const items = checkNode(context, node.item, `${path}.item`, inner, budget);
+  return (typeof max === 'number' && Number.isInteger(max) ? max : 1) * items;
 }
 
 /**
- * The fields of the items of the list `each` gives (a list value, or an expression that gives
- * one: a variable, `take(…)`, `slice(…)`); null when it is not a list.
+ * The list `each` gives: the list value its items come from and the fields of those items; null
+ * when it is not a list.
  */
 function checkEach(
   context: PackContext,
   each: unknown,
   path: string,
   scope: ExprScope,
-): Readonly<Record<string, ExprType>> | null {
+): { source: string; fields: Readonly<Record<string, ExprType>> } | null {
   if (typeof each !== 'string') {
     context.report(path, 'must be a list value or an expression that gives a list');
     return null;
   }
   const source = context.listExpression(path, each, scope);
-  if (source === null) return null;
-  return LIST_FIELDS[source] ?? null;
+  const fields = source === null ? undefined : LIST_FIELDS[source];
+  return source === null || fields === undefined ? null : { source, fields };
+}
+
+/**
+ * Checks `key` and `move` (a repeat whose items change places and glide there): they come
+ * together, need a list that has a record of its changes, and what places the items depends on
+ * that record alone. Returns whether the items move (`slot` can be read in the item).
+ */
+function checkMoves(
+  context: PackContext,
+  node: Record<string, unknown>,
+  path: string,
+  each: { source: string; fields: Readonly<Record<string, ExprType>> } | null,
+): boolean {
+  const hasKey = Object.hasOwn(node, 'key');
+  const hasMove = Object.hasOwn(node, 'move');
+  if (!hasKey && !hasMove) return false;
+  if (hasKey !== hasMove) {
+    context.report(path, 'needs key and move together');
+    return false;
+  }
+  if (!Object.hasOwn(node, 'each')) {
+    context.report(path, 'moves items only of a list (each)');
+    return false;
+  }
+  checkMove(context, node.move, `${path}.move`);
+  if (each === null) return false;
+  const fields = MOVE_LISTS[each.source];
+  if (fields === undefined) {
+    context.report(
+      `${path}.each`,
+      `"${each.source}" has no record of how it changes, so its items cannot move (${Object.keys(MOVE_LISTS).join(', ')})`,
+    );
+    return false;
+  }
+  if (typeof node.each === 'string') {
+    context.historyExpression(`${path}.each`, node.each, context.historyScope(each.source));
+  }
+  if (typeof node.key !== 'string') {
+    context.report(`${path}.key`, 'must be an expression that gives text or a number');
+    return true;
+  }
+  const identity = Object.fromEntries(
+    Object.entries(each.fields).filter(([field]) => fields.includes(field)),
+  );
+  const type = context.historyExpression(
+    `${path}.key`,
+    node.key,
+    context.historyScope(each.source, { repeat: { item: identity } }),
+  );
+  if (type !== null && type !== 'text' && type !== 'number') {
+    context.report(`${path}.key`, `is ${type}, where text or a number is wanted`);
+  }
+  return true;
+}
+
+/** `move: { duration, easing }`: how long (real ms) and how an item glides to its new place. */
+function checkMove(context: PackContext, move: unknown, path: string): void {
+  if (!isPlainObject(move)) {
+    context.report(path, 'must be { duration, easing }');
+    return;
+  }
+  for (const key of Object.keys(move)) {
+    if (key !== 'duration' && key !== 'easing')
+      context.report(`${path}.${key}`, 'is not a move property');
+  }
+  if (!Object.hasOwn(move, 'duration')) context.report(`${path}.duration`, 'is required');
+  else
+    checkValue(
+      context,
+      `${path}.duration`,
+      move.duration,
+      'number',
+      context.scope({ paramsOnly: true }),
+    );
+  if (Object.hasOwn(move, 'easing')) checkEasing(context, move.easing, `${path}.easing`);
 }
 
 function checkShape(
@@ -387,7 +463,7 @@ function checkPolygon(
     }
   }
   if (hasEach) {
-    const fields = checkEach(context, node.each, `${path}.each`, scope);
+    const fields = checkEach(context, node.each, `${path}.each`, scope)?.fields ?? null;
     const inner: ExprScope = { ...scope, repeat: { item: fields } };
     for (const axis of ['pointX', 'pointY'] as const) {
       if (!Object.hasOwn(node, axis)) context.report(`${path}.${axis}`, 'is required with each');

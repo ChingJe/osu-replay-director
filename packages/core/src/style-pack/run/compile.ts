@@ -124,6 +124,7 @@ const EMPTY_SCOPE: EvalScope = {
   item: null,
   index: 0,
   count: 0,
+  slot: 0,
   event: null,
 };
 
@@ -165,6 +166,7 @@ function compileName(name: string): Evaluator {
   if (name === 'box.height') return (scope) => scope.box.height;
   if (name === 'index') return (scope) => scope.index;
   if (name === 'count') return (scope) => scope.count;
+  if (name === 'slot') return (scope) => scope.slot;
   if (name.startsWith('theme.')) return (scope) => scope.theme.get(name) ?? null;
   if (name.startsWith('item.')) {
     const field = name.slice('item.'.length);

@@ -33,8 +33,11 @@ export interface ExprScope {
   params: ReadonlyMap<string, ExprType>;
   /** The type of each variable, by name; the checker resolves them on demand. */
   variable(name: string): ExprType | null | undefined;
-  /** Inside a `repeat`: the fields of an item (`item.offset`); null when `index`/`count` only. */
-  repeat?: { item: Readonly<Record<string, ExprType>> | null };
+  /**
+   * Inside a `repeat`: the fields of an item (`item.offset`); null when `index`/`count` only.
+   * `slot` is for a `repeat` that moves its items (`slot` is readable in its item).
+   */
+  repeat?: { item: Readonly<Record<string, ExprType>> | null; slot?: boolean };
   /** Inside keyframes: what the events that trigger them carry, by field. */
   event?: Readonly<Record<string, ExprType>>;
   /** Only parameters may be read (`enabledIf`). */
@@ -46,6 +49,12 @@ export interface ExprScope {
   variableList?(name: string): string | null;
   /** Whether an expression here may build a list (`slice`, `take`): variables and `each`. */
   lists?: boolean;
+  /**
+   * The places of a moving list are worked out from the list's record alone, so the `each` and
+   * `key` of a `repeat` that moves its items (and the variables they read) may read only that
+   * list value (`list`) and the parameters. Checks a variable the same way, once.
+   */
+  history?: { list: string; checkVariable(name: string): void };
 }
 
 /** What the expressions read, collected across a pack. */
@@ -79,9 +88,21 @@ function valueType(name: string, scope: ExprScope, usage: Usage): ExprType {
   if (scope.paramsOnly === true) {
     throw new ExpressionError(`reads "${name}", but only parameters can be read here`);
   }
+  const own = name.startsWith('item.') || name === 'index' || name === 'count' || name === 'slot';
+  if (scope.history !== undefined && !own && name !== scope.history.list) {
+    throw new ExpressionError(
+      `reads "${name}", but the places of a moving list can only depend on ${scope.history.list} and the parameters`,
+    );
+  }
   if (name === 'box.width' || name === 'box.height') return 'number';
   const theme = THEME_NAMES[name];
   if (theme !== undefined) return theme;
+  if (name === 'slot') {
+    if (scope.repeat?.slot !== true) {
+      throw new ExpressionError('reads "slot" outside the item of a repeat that moves its items');
+    }
+    return 'number';
+  }
   if (name.startsWith('item.') || name === 'index' || name === 'count') {
     if (scope.repeat === undefined) throw new ExpressionError(`reads "${name}" outside a repeat`);
     if (name === 'index' || name === 'count') return 'number';
@@ -142,6 +163,7 @@ function check(expr: Expr, scope: ExprScope, usage: Usage): ExprType {
       if (variable === undefined) {
         throw new ExpressionError(`"--${expr.name}" is not a parameter or a variable of the pack`);
       }
+      scope.history?.checkVariable(expr.name);
       return variable ?? 'null';
     }
     case 'unary': {
@@ -231,7 +253,10 @@ function checkCall(
   const signature = FUNCTIONS[name];
   if (signature === undefined)
     throw new ExpressionError(`"${name}" is not a function a style pack can call`);
-  if (scope.paramsOnly === true && (name === 'transition' || name === 'since')) {
+  if (
+    (scope.paramsOnly === true || scope.history !== undefined) &&
+    (name === 'transition' || name === 'since')
+  ) {
     throw new ExpressionError(`calls ${name}(), which is not available here`);
   }
   if (name === 'linear-gradient') return checkGradient(args, scope, usage);

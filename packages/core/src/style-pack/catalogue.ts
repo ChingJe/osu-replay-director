@@ -202,6 +202,17 @@ export const LIST_FIELDS: Readonly<Record<string, Readonly<Record<string, ExprTy
   'play.modList': dict<ExprType>({ acronym: 'text' }),
 });
 
+/**
+ * The list values whose items a `repeat` may move (`key` and `move`), with the fields the `key`
+ * of an item may read. The application records how such a list changes over the whole play, so
+ * that the place of an item at any time is known without keeping anything between frames; the
+ * fields listed are the ones every state of that record has right (who an item is and where it
+ * stands), whatever else it holds.
+ */
+export const MOVE_LISTS: Readonly<Record<string, readonly string[]>> = dict<readonly string[]>({
+  'leaderboard.rows': ['name', 'live', 'rank'],
+});
+
 /** What each event carries, by field; every event is open to every element in play. */
 interface EventInfo {
   fields: Readonly<Record<string, ExprType>>;

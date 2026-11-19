@@ -7,6 +7,8 @@
 
 import { FONT_IDS } from '../../theme/theme.ts';
 import { VALUES } from '../catalogue.ts';
+import { listSource } from '../check-expression.ts';
+import type { ExprScope } from '../check-expression.ts';
 import { parseExpression, parseTemplate } from '../expression.ts';
 import type { Expr } from '../expression.ts';
 import type { StyleNode, StylePackManifest } from '../types.ts';
@@ -62,6 +64,14 @@ export interface CompiledNode {
     readonly count: Evaluator | null;
     readonly max: number;
     readonly item: CompiledNode;
+    /** The items' identity and how they glide to a new place; null when they do not move. */
+    readonly move: {
+      /** The list value whose record of changes the places are worked out from. */
+      readonly list: string;
+      readonly key: Evaluator;
+      readonly duration: Evaluator;
+      readonly easing: (scope: EvalScope) => Easing;
+    } | null;
   } | null;
   /** `polygon`. */
   readonly points: {
@@ -135,10 +145,12 @@ const HISTORY_VALUES: ReadonlySet<string> = new Set(['failed', 'count.sliderBrea
 class Builder {
   readonly values = new Set<string>();
   usesPlay = false;
+  readonly #manifest: StylePackManifest;
   readonly #fontIds: ReadonlySet<string>;
   readonly #assetIds: ReadonlySet<string>;
 
   constructor(manifest: StylePackManifest) {
+    this.#manifest = manifest;
     this.#fontIds = new Set(Object.keys(manifest.fonts ?? {}));
     this.#assetIds = new Set(Object.keys(manifest.assets ?? {}));
   }
@@ -243,6 +255,8 @@ class Builder {
       'count',
       'max',
       'item',
+      'key',
+      'move',
       'points',
       'pointX',
       'pointY',
@@ -292,7 +306,37 @@ class Builder {
           : null,
       max: source.max as number,
       item: this.node(source.item as StyleNode),
+      move: this.#move(source),
     };
+  }
+
+  #move(source: StyleNode): NonNullable<CompiledNode['repeat']>['move'] {
+    const move = source.move as { duration: string | number; easing?: string } | undefined;
+    if (move === undefined || typeof source.key !== 'string' || typeof source.each !== 'string') {
+      return null;
+    }
+    // The places of the items are read from the record of the list's changes.
+    this.usesPlay = true;
+    return {
+      list: this.#listOf(source.each),
+      key: this.expression(source.key),
+      duration: this.#evaluator(move.duration),
+      easing: compileEasing(parseExpression(move.easing ?? 'ease')),
+    };
+  }
+
+  /** The list value the expression `each` comes from (the checker has fixed that it is one). */
+  #listOf(each: string): string {
+    const scope: ExprScope = {
+      elementType: this.#manifest.type,
+      params: new Map((this.#manifest.params ?? []).map((param) => [param.key, 'null'])),
+      variable: () => 'null',
+      variableList: (name) => {
+        const source = this.#manifest.vars?.[name];
+        return source === undefined ? null : listSource(parseExpression(source), scope);
+      },
+    };
+    return listSource(parseExpression(each), scope) ?? '';
   }
 
   #evaluator(source: string | number): Evaluator {

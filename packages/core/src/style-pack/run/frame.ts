@@ -11,6 +11,8 @@
 
 import { STYLE_PACK_LIMITS } from '../limits.ts';
 import { animationState, resolveShare, sampleProperty } from './animate.ts';
+import { FrameScope } from './frame-scope.ts';
+import { MoveTable, itemKey } from './moves.ts';
 import type {
   BlendMode,
   FrameBase,
@@ -390,13 +392,24 @@ class FrameBuilder {
       repeat.max,
       repeat.each === null ? Math.max(0, Math.floor(number(counted, 0))) : items.length,
     );
-    const { item, index, count } = scope;
+    const table = this.#moves(repeat);
+    const keys = new Set<string | number>();
+    const { item, index, count, slot } = scope;
     const children: FrameNode[] = [];
     try {
       for (let at = 0; at < total; at++) {
         scope.item = repeat.each === null ? null : items[at]!;
         scope.index = at;
         scope.count = total;
+        scope.slot = at;
+        if (table !== null && repeat.move !== null) {
+          // A key that comes twice moves only for its first item.
+          const key = itemKey(repeat.move.key, scope);
+          if (key !== null && !keys.has(key)) {
+            keys.add(key);
+            scope.slot = table.slotAt(key, scope.time, at);
+          }
+        }
         const resolved = this.node(repeat.item, parent);
         if (resolved !== null) children.push(resolved);
       }
@@ -404,8 +417,44 @@ class FrameBuilder {
       scope.item = item;
       scope.index = index;
       scope.count = count;
+      scope.slot = slot;
     }
     return children;
+  }
+
+  /**
+   * The glides of a repeat that moves its items, worked out from the list's record the first time
+   * they are needed and kept while the record is the same; null without the record (the website's
+   * answers are not in yet) or a duration that is not a length of time.
+   */
+  #moves(repeat: NonNullable<CompiledNode['repeat']>): MoveTable | null {
+    const { move } = repeat;
+    const scope = this.#scope;
+    if (move === null || repeat.each === null) return null;
+    const history = scope.play?.listHistory(move.list) ?? null;
+    if (history === null) return null;
+    const cached = scope.moveTables?.get(repeat);
+    if (cached !== undefined && cached.history === history) return cached.table;
+    const duration = move.duration(scope);
+    let table: MoveTable | null = null;
+    if (typeof duration === 'number' && duration > 0) {
+      const work = new FrameScope(this.#program.vars);
+      work.params = scope.params;
+      table = new MoveTable(
+        history,
+        {
+          each: repeat.each,
+          key: move.key,
+          duration,
+          easing: move.easing(scope),
+          list: move.list,
+        },
+        work,
+        scope.play?.clockRate ?? 1,
+      );
+    }
+    scope.moveTables?.set(repeat, { history, table });
+    return table;
   }
 
   #points(node: CompiledNode): number[] | null {

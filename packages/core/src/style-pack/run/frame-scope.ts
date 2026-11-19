@@ -1,4 +1,4 @@
-import type { EvalScope, Evaluator } from './scope.ts';
+import type { EvalScope, Evaluator, MoveTables } from './scope.ts';
 import type { PackPlayData } from './play-data.ts';
 import type { Item, Value } from './values.ts';
 
@@ -17,7 +17,9 @@ export class FrameScope implements EvalScope {
   item: Item | null = null;
   index = 0;
   count = 0;
+  slot = 0;
   event: Item | null = null;
+  readonly moveTables: MoveTables = new Map();
   readonly #vars: ReadonlyMap<string, Evaluator>;
   readonly #cache = new Map<string, Value>();
   readonly #working = new Set<string>();

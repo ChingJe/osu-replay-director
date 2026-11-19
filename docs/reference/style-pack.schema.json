@@ -1051,6 +1051,25 @@
           "minimum": 1,
           "maximum": 200
         },
+        "key": {
+          "$ref": "#/$defs/expr",
+          "description": "With move: who an item is, text or a number (for the rows of the leaderboard: item.live ? 'live' : item.name). It can read the item's name, live and rank fields and the parameters."
+        },
+        "move": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["duration"],
+          "description": "With key: items that change place glide to their new place. The record of how the list changed over the play (only leaderboard.rows has one) is put through each, and an item whose place changed, by its key, glides from the old place to the new one in duration, starting when the list changed; slot, readable in the item, is the place it is at now (index when it is not gliding). A glide that is interrupted goes on from where the item is; an item new to the list stands at its place. The each of such a repeat (and the variables it reads) can read only the list value and the parameters.",
+          "properties": {
+            "duration": {
+              "$ref": "#/$defs/num",
+              "description": "Real milliseconds (so a faster clock covers more of the beatmap in it); a number, or an expression of parameters."
+            },
+            "easing": {
+              "type": "string"
+            }
+          }
+        },
         "item": {
           "$ref": "#/$defs/node"
         }
@@ -1062,7 +1081,11 @@
         {
           "required": ["count"]
         }
-      ]
+      ],
+      "dependentRequired": {
+        "key": ["move", "each"],
+        "move": ["key", "each"]
+      }
     },
     "node": {
       "type": "object",

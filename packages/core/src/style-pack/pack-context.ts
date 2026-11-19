@@ -38,6 +38,8 @@ export class PackContext {
   /** The list value each variable that holds a list comes from (see `listSource`). */
   readonly #varLists = new Map<string, string | null>();
   readonly #resolving = new Set<string>();
+  /** The variables already checked for what the places of a moving list may read, by `list|name`. */
+  readonly #historyVars = new Set<string>();
   readonly elementType: StyledType;
 
   constructor(elementType: StyledType) {
@@ -60,6 +62,32 @@ export class PackContext {
       },
       ...extra,
     };
+  }
+
+  /**
+   * The scope of what the places of the moving list `list` depend on (a repeat's `each` and
+   * `key`, and the variables they read): see `ExprScope.history`.
+   */
+  historyScope(list: string, extra: Partial<ExprScope> = {}): ExprScope {
+    return this.scope({
+      lists: true,
+      history: { list, checkVariable: (name) => this.#checkHistoryVariable(name, list) },
+      ...extra,
+    });
+  }
+
+  #checkHistoryVariable(name: string, list: string): void {
+    const key = `${list}|${name}`;
+    if (this.#historyVars.has(key)) return;
+    this.#historyVars.add(key);
+    const source = this.varSources.get(name);
+    if (source === undefined) return;
+    try {
+      typeOf(parseExpression(source), this.historyScope(list), newUsage());
+    } catch (error) {
+      if (!(error instanceof ExpressionError)) throw error;
+      throw new ExpressionError(`reads "--${name}", whose expression ${error.message}`);
+    }
   }
 
   /**
@@ -131,6 +159,20 @@ export class PackContext {
         return null;
       }
       return listSource(expr, listScope);
+    } catch (error) {
+      if (!(error instanceof ExpressionError)) throw error;
+      this.report(path, error.message);
+      return null;
+    }
+  }
+
+  /**
+   * Checks again, in the scope of what the places of a moving list depend on, the expression
+   * `source` (the `each` or `key` of a repeat that moves its items); reports a problem once.
+   */
+  historyExpression(path: string, source: string, scope: ExprScope): ExprType | null {
+    try {
+      return typeOf(parseExpression(source), scope, newUsage());
     } catch (error) {
       if (!(error instanceof ExpressionError)) throw error;
       this.report(path, error.message);

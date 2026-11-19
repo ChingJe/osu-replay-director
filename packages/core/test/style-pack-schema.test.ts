@@ -56,6 +56,46 @@ describe('the JSON Schema of style.json', () => {
       'a repeat with max over 200',
       change((p) => (p.root = [{ type: 'repeat', count: 1, max: 201, item: { type: 'rect' } }])),
     ],
+    [
+      'a repeat with a key and no move',
+      change(
+        (p) =>
+          (p.root = [
+            { type: 'repeat', each: 'hitError.marks', max: 3, key: 'x', item: { type: 'rect' } },
+          ]),
+      ),
+    ],
+    [
+      'a repeat with a move and no key',
+      change(
+        (p) =>
+          (p.root = [
+            {
+              type: 'repeat',
+              each: 'hitError.marks',
+              max: 3,
+              move: { duration: 1 },
+              item: { type: 'rect' },
+            },
+          ]),
+      ),
+    ],
+    [
+      'a move with an unknown property',
+      change(
+        (p) =>
+          (p.root = [
+            {
+              type: 'repeat',
+              each: 'hitError.marks',
+              max: 3,
+              key: 'x',
+              move: { duration: 1, delay: 3 },
+              item: { type: 'rect' },
+            },
+          ]),
+      ),
+    ],
     ['a bad blend', change((p) => (p.root = [{ type: 'rect', blend: 'burn' }]))],
     ['a shadow without colour', change((p) => (p.root = [{ type: 'rect', shadow: { blur: 1 } }]))],
     [
@@ -138,6 +178,22 @@ describe('the JSON Schema of style.json', () => {
       ),
     ],
     ['an id that disagrees with the type', change((p) => (p.type = 'combo'))],
+    [
+      'a moving list that has no record',
+      change(
+        (p) =>
+          (p.root = [
+            {
+              type: 'repeat',
+              each: 'play.modList',
+              max: 3,
+              key: 'item.acronym',
+              move: { duration: 300 },
+              item: { type: 'rect' },
+            },
+          ]),
+      ),
+    ],
     ['a variable loop', change((p) => (p.vars = { a: 'var(--b)', b: 'var(--a)' }))],
     [
       'a URL as image source',

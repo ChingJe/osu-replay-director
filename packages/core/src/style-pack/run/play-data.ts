@@ -34,6 +34,19 @@ export interface ValueTrack {
 
 const NO_DATA: Item = Object.freeze({});
 
+/**
+ * How a list value changed over the play: the list is `states[i]` from `times[i]` (beatmap ms,
+ * ascending) until the next time. A `repeat` that moves its items works out from it where each
+ * item was and where it went, and when (see `moves.ts`).
+ */
+export interface ListHistory {
+  readonly times: readonly number[];
+  readonly states: readonly (readonly Item[])[];
+}
+
+/** Gives the history of a list value; null while what it is made from is not known yet. */
+export type ListHistorySource = () => ListHistory | null;
+
 /** How many entries of `times` are at or before `time`. */
 function countUpTo(times: readonly number[], time: number): number {
   let low = 0;
@@ -75,17 +88,28 @@ export class PackPlayData {
   readonly #tracks: ReadonlyMap<string, ValueTrack>;
   /** When the play failed (beatmap ms); null when it did not. */
   readonly failTime: number | null;
+  readonly #lists: ReadonlyMap<string, ListHistorySource>;
 
   constructor(
     clockRate: number,
     events: ReadonlyMap<string, readonly PackEvent[]>,
     tracks: ReadonlyMap<string, ValueTrack>,
     failTime: number | null,
+    lists: ReadonlyMap<string, ListHistorySource> = new Map(),
   ) {
     this.clockRate = clockRate > 0 ? clockRate : 1;
     this.#events = events;
     this.#tracks = tracks;
     this.failTime = failTime;
+    this.#lists = lists;
+  }
+
+  /**
+   * How the list value `name` changed over the play; null for a list without a record, or while
+   * what it is made from (the website's answers) is not known yet.
+   */
+  listHistory(name: string): ListHistory | null {
+    return this.#lists.get(name)?.() ?? null;
   }
 
   /** The latest happening of event `name` at or before `time`; null when there is none. */
@@ -136,6 +160,8 @@ export interface PackPlayInput {
   readonly beatmap: PackBeatmap;
   /** Every event of the play, in the order the engine reported them. */
   readonly events: readonly GameEvent[];
+  /** How the lists that may move their items changed over the play (see `MOVE_LISTS`), by name. */
+  readonly lists?: Readonly<Record<string, ListHistorySource>>;
 }
 
 function trackOf(entries: readonly ValueEntry[], initial: number): ValueTrack {
@@ -161,7 +187,7 @@ function byTime(a: PackEvent, b: PackEvent): number {
 
 /** Builds what a pack can know of the play: its events and the tracks of its numbers. */
 export function buildPackPlayData(input: PackPlayInput): PackPlayData {
-  const { record, keys, beatmap, events: gameEvents } = input;
+  const { record, keys, beatmap, events: gameEvents, lists = {} } = input;
   const events = new Map<string, PackEvent[]>();
   const add = (name: string, time: number, data: Item = NO_DATA): void => {
     const list = events.get(name) ?? [];
@@ -243,7 +269,13 @@ export function buildPackPlayData(input: PackPlayInput): PackPlayData {
       ),
     );
   }
-  return new PackPlayData(record.clockRate, events, tracks, failure?.time ?? null);
+  return new PackPlayData(
+    record.clockRate,
+    events,
+    tracks,
+    failure?.time ?? null,
+    new Map(Object.entries(lists)),
+  );
 }
 
 /** The history of a play, built when a pack first needs it (most packs never do). */
