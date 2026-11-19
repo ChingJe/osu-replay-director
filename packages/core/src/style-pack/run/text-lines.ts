@@ -43,4 +43,3 @@ export function wrappedLines(
     height: metrics.lineHeight,
   }));
 }
-

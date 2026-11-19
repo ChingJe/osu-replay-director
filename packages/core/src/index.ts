@@ -242,7 +242,6 @@ export type {
   RectFrame,
   EllipseFrame,
   TextFrame,
-  TextLine,
 } from './style-pack/run/frame-types.ts';
 export { compilePack } from './style-pack/run/program.ts';
 export type { PackProgram } from './style-pack/run/program.ts';

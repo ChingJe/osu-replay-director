@@ -133,8 +133,3 @@ export abstract class Widget implements HudElement {
     this.display.destroy({ children: true });
   }
 }
-
-/** Sets a text's content when it changed (a new content redraws its texture). */
-export function setText(text: Text, content: string): void {
-  if (text.text !== content) text.text = content;
-}

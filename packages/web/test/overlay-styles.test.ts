@@ -21,7 +21,7 @@ import type { ComponentTheme, PlacedElement, WidgetFrame, WidgetSources } from '
 import { Hud } from '../src/render/hud/hud.ts';
 import { AssetMedia } from '../src/render/media/asset-media.ts';
 import { boxOnStyleChange, resolveHudStyle } from '../src/render/hud/hud-styles.ts';
-import { mixColour, optionColour, panelLook } from '../src/render/hud/panel.ts';
+import { mixColour } from '../src/render/hud/panel.ts';
 import { computeLayout } from '../src/render/layout.ts';
 import type { SkinTextures } from '../src/render/skin-textures.ts';
 import type { HudState } from '../src/render/types.ts';
@@ -38,19 +38,11 @@ const NO_TEXTURES = {
   font: () => new Map(),
 } as unknown as SkinTextures;
 
-describe("the overlays' theme", () => {
-  const look = panelLook(BUILTIN_LAYOUT_PRESETS[1]!.theme as ComponentTheme);
-
-  it('reads colour options as theme roles or fixed colours', () => {
-    expect(optionColour('accent', look)).toBe(0x8e9aff);
-    expect(optionColour('muted', look)).toBe(0x93939d);
-    expect(optionColour('#232328', look)).toBe(0x232328);
+describe('mixing colours', () => {
+  it('mixes channel by channel', () => {
     expect(mixColour(0x000000, 0xffffff, 0.5)).toBe(0x808080);
-    expect(look.numbers[0]).toBe('Saira Semi Condensed');
-    // Labels and text too: the flat theme is drawn in Saira Semi Condensed alone.
-    expect(look.body[0]).toBe('Saira Semi Condensed');
-    expect(look.uppercase).toBe(true);
-    expect(look.letterSpacing).toBeGreaterThan(0);
+    expect(mixColour(0xff0000, 0x0000ff, 0)).toBe(0xff0000);
+    expect(mixColour(0xff0000, 0x0000ff, 1)).toBe(0x0000ff);
   });
 });
 

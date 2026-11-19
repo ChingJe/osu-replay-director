@@ -72,7 +72,7 @@ function element(options: OptionValues): PlacedElement {
 
 /** The element in a box of `width`×`height`, laid out, with its first frame drawn. */
 async function made(
-  options: Partial<OptionValues>,
+  options: OptionValues,
   box = { width: 400, height: 100 },
   theme: ComponentTheme = CLASSIC_THEME,
   state: HudState = STATE,
@@ -110,7 +110,7 @@ function textOf(container: Container): Text {
 }
 
 /** The text shown and the widths of its lines. */
-async function lines(options: Partial<OptionValues>, box?: { width: number; height: number }) {
+async function lines(options: OptionValues, box?: { width: number; height: number }) {
   const part = await made(options, box);
   const node = textOf(part.display);
   const widths = part.lineBoxes!().map((line) => line.width);
@@ -202,7 +202,7 @@ describe('the text the style draws', () => {
     const filled = await made({ text: everyToken, size: 8 }, box, CLASSIC_THEME, {
       ...STATE,
       widgetSources: sources,
-    });
+    } as HudState);
     const text = textOf(filled.display).text;
     // What the frame itself knows (the play's state so far) wins over the play's text values.
     const own = { acc: '98.76', combo: '345', misses: '2', status: '2 MISSES' } as Record<

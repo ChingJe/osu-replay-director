@@ -187,7 +187,8 @@ export class PackElement implements HudElement {
       this.background() !== null,
     );
     scope.time = time;
-    if (this.liveParams.length > 0) fillTemplates(this.params, this.liveParams, liveTextValues(state));
+    if (this.liveParams.length > 0)
+      fillTemplates(this.params, this.liveParams, liveTextValues(state));
     this.pictureTime = elementTime(state, time);
     this.context.resolution = this.resolution;
     const nodes = evaluateFrame(program, scope, this.context.measurer, {

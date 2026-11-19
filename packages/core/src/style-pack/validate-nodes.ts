@@ -66,17 +66,7 @@ const OWN: Readonly<Record<NodeType, readonly string[]>> = dict({
     'stroke',
   ],
   image: ['src', 'fit', 'tint', 'radius', 'stroke'],
-  text: [
-    'text',
-    'wrap',
-    'align',
-    'valign',
-    'uppercase',
-    'tabular',
-    'shadow',
-    'maxWidth',
-    'tint',
-  ],
+  text: ['text', 'wrap', 'align', 'valign', 'uppercase', 'tabular', 'shadow', 'maxWidth', 'tint'],
   repeat: ['each', 'count', 'max', 'item', 'key', 'move'],
 }) as Readonly<Record<NodeType, readonly string[]>>;
 
@@ -604,7 +594,10 @@ function checkWrapBox(context: PackContext, node: Record<string, unknown>, path:
     context.report(`${path}.width`, 'must be larger than 0 when wrap is on');
   }
   if (Object.hasOwn(node, 'maxWidth')) {
-    context.report(`${path}.maxWidth`, 'cannot be used with wrap: a wrapped text breaks at its width');
+    context.report(
+      `${path}.maxWidth`,
+      'cannot be used with wrap: a wrapped text breaks at its width',
+    );
   }
 }
 

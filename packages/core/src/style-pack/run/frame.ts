@@ -354,10 +354,7 @@ class FrameBuilder {
     }
     if (values.get('uppercase') === true) text = text.toUpperCase();
     const wrap = values.get('wrap') === true;
-    text = text.slice(
-      0,
-      wrap ? STYLE_PACK_LIMITS.wrappedTextChars : STYLE_PACK_LIMITS.textChars,
-    );
+    text = text.slice(0, wrap ? STYLE_PACK_LIMITS.wrappedTextChars : STYLE_PACK_LIMITS.textChars);
     const tabular = values.get('tabular') === true;
     const shadow = shadowOf(values.get('shadow'));
     const metrics = this.#measurer.measure({
