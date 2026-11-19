@@ -18,10 +18,12 @@ function rowText(id: string, text: string, props: Record<string, unknown>): Styl
     valign: 'middle',
     font: 'inter',
     colour: '#ffffff',
-    tint: 'item.live ? #ffffff : #cfd4de',
     ...props,
   };
 }
+
+/** The tint of the rank and the value: white on the live row, light grey on the others. */
+const ROW_TINT = 'item.live ? #ffffff : #cfd4de';
 
 /**
  * The beatmap's live leaderboard: a few rows of the website's scores with the play being shown
@@ -80,7 +82,13 @@ export const LEADERBOARD_CLASSIC = builtinManifest({
             radius: ROW.radius,
             stroke: { width: 2, colour: 'theme.accent' },
           },
-          rowText('rank', '#{item.rank}', { x: ROW.padding, size: 17, weight: 700 }),
+          rowText('rank', '#{item.rank}', {
+            x: ROW.padding,
+            size: 17,
+            weight: 700,
+            tint: ROW_TINT,
+          }),
+          // The name stays white on every row; the rank and the value are tinted.
           rowText('name', SHORT_NAME, {
             x: ROW.padding + ROW.rankWidth + ROW.columnGap,
             size: 17,
@@ -89,7 +97,13 @@ export const LEADERBOARD_CLASSIC = builtinManifest({
           rowText(
             'value',
             "{var(--byPp) ? (item.pp == null ? '—' : thousands(item.pp)) + 'pp' : thousands(item.score)}",
-            { x: `box.width - ${ROW.padding}`, align: 'right', size: 15, weight: 600 },
+            {
+              x: `box.width - ${ROW.padding}`,
+              align: 'right',
+              size: 15,
+              weight: 600,
+              tint: ROW_TINT,
+            },
           ),
         ],
       },
