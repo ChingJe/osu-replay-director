@@ -2,19 +2,22 @@
  * The inspector's "Data" section of a leaderboard element: how it ranks the play (Order) and
  * which scores it lists (Mods: all, those with the replay's mods, or the combinations picked),
  * with the number of requests the osu! website is asked for. The mods filter is stored in the
- * element's options (`MODS_OPTION_KEYS`), like every other setting of the element.
+ * element's options (`MODS_OPTION_KEYS`), like every other setting of the element. Every edit is
+ * made from the layout as it is when it is applied, never from what the panel was drawn with.
  */
 
 import {
   COMBINATION_MODS,
   MAX_COMBINATIONS,
   MAX_LEADERBOARD_REQUESTS,
+  MODS_MODE_LABELS,
   combinationName,
   combinationOf,
   combinationRefusal,
   combinationRequests,
   modsFilterFromOptions,
   modsFilterToOptions,
+  modsOfCombination,
   requestCount,
 } from '@ord/core';
 import type { LeaderboardModsFilter, LeaderboardModsMode, PlacedElement } from '@ord/core';
@@ -28,11 +31,8 @@ import { createSwitch } from '../../ui/switch.ts';
 import { editLayout } from './edit-layout.ts';
 import { section, withTip } from './parts.ts';
 
-const MODE_LABELS: Readonly<Record<LeaderboardModsMode, string>> = {
-  global: 'Global',
-  replay: 'Same as replay',
-  custom: 'Custom',
-};
+/** Mods that cannot be in one combination: choosing one turns the other off, as in osu!. */
+const EXCLUSIVE: Readonly<Record<string, string>> = { EZ: 'HR', HR: 'EZ', HT: 'DT', DT: 'HT' };
 
 const VARIANTS = [
   ['hd', 'HD'],
@@ -40,11 +40,23 @@ const VARIANTS = [
   ['pf', 'PF'],
 ] as const;
 
+/** The request count above which the line that shows it turns amber. */
+const MANY_REQUESTS = 12;
+
+/** What the SD and PF switches do, for their tooltips. */
+const KEEP_TIPS = {
+  sd: 'Keep the scores set with SD. The website lists them with the plain mods and cannot leave them out, so when this is off they are dropped here.',
+  pf: 'Keep the scores set with PF. The website lists them with the plain mods and cannot leave them out, so when this is off they are dropped here.',
+} as const;
+
 const REFUSALS = {
   duplicate: 'This combination is in the list already.',
   full: `At most ${MAX_COMBINATIONS} combinations.`,
   requests: `The website would be asked for more than ${MAX_LEADERBOARD_REQUESTS} requests.`,
 } as const;
+
+/** Changes the filter the layout has now: `change` gets it and gives the one to store. */
+type FilterEdit = (change: (current: LeaderboardModsFilter) => LeaderboardModsFilter) => void;
 
 /** A row with its label above the control (the control needs the whole width). */
 function stackRow(label: string, control: HTMLElement, tip?: string): HTMLElement {
@@ -73,13 +85,18 @@ export function leaderboardDataRows(
 ): HTMLElement[] {
   const name = elementName(element);
   const filter = modsFilterFromOptions(element.options);
-  const edit = (next: LeaderboardModsFilter): void =>
-    editLayout(state, `Mods of ${name}`, (layout) =>
-      Object.entries(modsFilterToOptions(next)).reduce(
+  // The filter is read from the layout again when the edit is applied: two controls used before
+  // the panel is drawn again each change their own part.
+  const edit: FilterEdit = (change) =>
+    editLayout(state, `Mods of ${name}`, (layout) => {
+      const now = layout.elements.find((candidate) => candidate.id === element.id);
+      if (now === undefined) return layout;
+      const next = change(modsFilterFromOptions(now.options));
+      return Object.entries(modsFilterToOptions(next)).reduce(
         (changed, [key, value]) => setOption(changed, element.id, key, value),
         layout,
-      ),
-    );
+      );
+    });
   const rows: HTMLElement[] = [section('Data')];
 
   if (hasOrder) {
@@ -102,12 +119,12 @@ export function leaderboardDataRows(
   const mode = new Segmented<LeaderboardModsMode>({
     label: 'Mods',
     name: 'leaderboard-mods-mode',
-    options: (Object.keys(MODE_LABELS) as LeaderboardModsMode[]).map((value) => ({
+    options: (Object.keys(MODS_MODE_LABELS) as LeaderboardModsMode[]).map((value) => ({
       value,
-      label: MODE_LABELS[value],
+      label: MODS_MODE_LABELS[value],
     })),
     value: filter.mode,
-    onChange: (value) => edit({ ...filter, mode: value }),
+    onChange: (value) => edit((current) => ({ ...current, mode: value })),
   });
   rows.push(
     stackRow(
@@ -129,10 +146,7 @@ export function leaderboardDataRows(
  * button that removes it. The mods picked for the next combination are only drawn here: they
  * are not part of the layout until the combination is added.
  */
-function combinationRows(
-  filter: LeaderboardModsFilter,
-  edit: (next: LeaderboardModsFilter) => void,
-): HTMLElement[] {
+function combinationRows(filter: LeaderboardModsFilter, edit: FilterEdit): HTMLElement[] {
   const picks = new Set<string>();
   const nm = el('button', {
     class: 'btn btn--sm studio-scene',
@@ -178,14 +192,22 @@ function combinationRows(
   for (const button of buttons) {
     button.addEventListener('click', () => {
       const mod = button.dataset.mod!;
-      if (!picks.delete(mod)) picks.add(mod);
+      if (!picks.delete(mod)) {
+        picks.add(mod);
+        // Easy Hard Rock and Half Time Double Time cannot be played: the new pick replaces the old.
+        const opposite = EXCLUSIVE[mod];
+        if (opposite !== undefined) picks.delete(opposite);
+      }
       draw();
     });
   }
   add.addEventListener('click', () => {
     const combination = combinationOf(picks);
-    if (combinationRefusal(filter, combination) !== null) return;
-    edit({ ...filter, combos: [...filter.combos, combination] });
+    edit((current) =>
+      combinationRefusal(current, combination) === null
+        ? { ...current, combos: [...current.combos, combination] }
+        : current,
+    );
   });
   draw();
 
@@ -193,7 +215,7 @@ function combinationRows(
     filter.combos.length === 0
       ? [el('div', { class: 'studio-note', text: 'No combinations' })]
       : filter.combos.map((combination) => {
-          const requests = combinationRequests(filter, combination.match(/../g) ?? []);
+          const requests = combinationRequests(filter, modsOfCombination(combination));
           const remove = el('button', {
             class: 'icon-btn icon-btn--sm',
             attrs: {
@@ -205,7 +227,10 @@ function combinationRows(
           });
           remove.append(icon('x'));
           remove.addEventListener('click', () =>
-            edit({ ...filter, combos: filter.combos.filter((other) => other !== combination) }),
+            edit((current) => ({
+              ...current,
+              combos: current.combos.filter((other) => other !== combination),
+            })),
           );
           return el(
             'div',
@@ -236,33 +261,43 @@ function combinationRows(
 }
 
 /**
- * The three switches that also list the scores with HD, SD or PF. One that is off stays off when
- * turning it on would take more requests than the limit lets through.
+ * The three switches that also list the scores with HD, SD or PF. HD is one more request for
+ * each combination, so it stays off when turning it on would take more requests than the limit
+ * lets through. SD and PF are not asked for (the website ignores them): they only keep or drop
+ * the scores that carry them, whatever the number of requests.
  */
 function variantRows(
   filter: LeaderboardModsFilter,
   replayMods: readonly string[],
-  edit: (next: LeaderboardModsFilter) => void,
+  edit: FilterEdit,
 ): HTMLElement[] {
   return [
     section('Variants'),
     ...VARIANTS.map(([key, mod]) => {
-      const row = createSwitch({
-        label: `Include ${mod} variants`,
-        name: `leaderboard-${key}`,
-        checked: filter[key],
-        onChange: (checked) => edit({ ...filter, [key]: checked }),
-      });
+      const label = `Include ${mod} variants`;
+      const row = formRow(
+        label,
+        createSwitch({
+          label,
+          stateText: { on: 'On', off: 'Off' },
+          name: `leaderboard-${key}`,
+          checked: filter[key],
+          onChange: (checked) => edit((current) => ({ ...current, [key]: checked })),
+        }),
+      );
       const over =
-        !filter[key] &&
-        requestCount({ ...filter, [key]: true }, replayMods) > MAX_LEADERBOARD_REQUESTS;
+        key === 'hd' &&
+        !filter.hd &&
+        requestCount({ ...filter, hd: true }, replayMods) > MAX_LEADERBOARD_REQUESTS;
       const control = row.querySelector('button');
       if (over && control !== null) control.disabled = true;
       return withTip(
         row,
-        over
-          ? `${REFUSALS.requests}`
-          : `${mod} does not change the difficulty. Also list the scores of each combination with ${mod}.`,
+        key !== 'hd'
+          ? KEEP_TIPS[key]
+          : over
+            ? REFUSALS.requests
+            : 'HD does not change the difficulty. Also list the scores of each combination with HD (one more request each).',
       );
     }),
   ];
@@ -272,10 +307,14 @@ function variantRows(
 function requestsRow(filter: LeaderboardModsFilter, replayMods: readonly string[]): HTMLElement {
   const count = requestCount(filter, replayMods);
   return withTip(
-    el('div', { class: 'studio-requests', attrs: { 'data-studio': 'leaderboard-requests' } }, [
-      el('span', { text: 'Website requests' }),
-      el('b', { text: requestsText(count) }),
-    ]),
-    'The website lists scores by the exact combination, so each variant is one request. Answers are kept, and the application sends at most 30 requests a minute. NC counts as DT.',
+    el(
+      'div',
+      {
+        class: `studio-requests${count > MANY_REQUESTS ? ' studio-requests--many' : ''}`,
+        attrs: { 'data-studio': 'leaderboard-requests' },
+      },
+      [el('span', { text: 'Website requests' }), el('b', { text: requestsText(count) })],
+    ),
+    `The website lists scores by the exact combination: each combination takes a request with and without HD, and NC counts as DT. SD and PF are not asked for. Answers are kept, and the application sends at most ${MAX_LEADERBOARD_REQUESTS} requests a minute.`,
   );
 }

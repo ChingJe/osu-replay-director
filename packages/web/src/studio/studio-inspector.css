@@ -345,3 +345,6 @@
   color: var(--color-text);
   font-weight: var(--weight-semibold);
 }
+.studio-requests--many b {
+  color: var(--color-warning);
+}
