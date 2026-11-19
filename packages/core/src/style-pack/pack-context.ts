@@ -5,7 +5,8 @@
  */
 
 import type { StyledType } from '../styles/element-types.ts';
-import { listSource, newUsage, typeOf } from './check-expression.ts';
+import { listSource } from './check-lists.ts';
+import { newUsage, typeOf } from './check-expression.ts';
 import type { ExprScope, Usage } from './check-expression.ts';
 import type { ExprType } from './catalogue.ts';
 import { ExpressionError, parseExpression, parseTemplate } from './expression.ts';

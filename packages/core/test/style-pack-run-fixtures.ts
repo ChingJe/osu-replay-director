@@ -1,7 +1,7 @@
 import { expect } from 'vitest';
 import { FrameScope } from '../src/style-pack/run/frame-scope.ts';
 import { evaluateFrame } from '../src/style-pack/run/frame.ts';
-import type { TextMeasurer } from '../src/style-pack/run/frame.ts';
+import type { TextMeasurer } from '../src/style-pack/run/text-measure.ts';
 import type { FrameNode } from '../src/style-pack/run/frame-types.ts';
 import { PackPlayData } from '../src/style-pack/run/play-data.ts';
 import type { PackEvent, ValueTrack } from '../src/style-pack/run/play-data.ts';

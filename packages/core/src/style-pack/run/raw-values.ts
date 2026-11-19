@@ -1,0 +1,73 @@
+/**
+ * What a node's evaluated properties (`Raw`) are read as when a frame is drawn: a number with a
+ * fallback, a keyword, a colour or paint, corner radii, a stroke and a shadow. A value of the
+ * wrong kind reads as the fallback or as none.
+ */
+
+import { STYLE_PACK_LIMITS } from '../limits.ts';
+import type { FrameShadow, FrameStroke, Paint, Radii } from './frame-types.ts';
+import type { Raw } from './program.ts';
+import { isColour, isGradient, isImage } from './values.ts';
+import type { Colour } from './values.ts';
+
+export function hasNull(raw: Raw): boolean {
+  if (raw === null || raw === undefined) return raw === null;
+  if (Array.isArray(raw)) return raw.some(hasNull);
+  if (typeof raw === 'object' && !isColour(raw) && !isImage(raw) && !isGradient(raw)) {
+    return Object.values(raw as Record<string, Raw>).some(hasNull);
+  }
+  return false;
+}
+
+export function number(raw: Raw, fallback: number): number {
+  return typeof raw === 'number' && Number.isFinite(raw) ? raw : fallback;
+}
+
+export function keyword<T extends string>(raw: Raw, allowed: readonly string[], fallback: T): T {
+  return typeof raw === 'string' && allowed.includes(raw) ? (raw as T) : fallback;
+}
+
+export function colourOf(raw: Raw): Colour | null {
+  return isColour(raw) ? raw : null;
+}
+
+export function paintOf(raw: Raw): Paint | null {
+  return isColour(raw) || isGradient(raw) ? raw : null;
+}
+
+export function radiiOf(raw: Raw, width: number, height: number): Radii {
+  const limit = Math.max(0, Math.min(width, height) / 2);
+  const corner = (value: Raw): number => Math.min(limit, Math.max(0, number(value, 0)));
+  if (Array.isArray(raw) && raw.length === 4) {
+    return [corner(raw[0]), corner(raw[1]), corner(raw[2]), corner(raw[3])];
+  }
+  const all = corner(raw);
+  return [all, all, all, all];
+}
+
+export function strokeOf(raw: Raw): FrameStroke | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const { width, colour } = raw as Record<string, Raw>;
+  const paint = colourOf(colour);
+  const w = number(width, 0);
+  return paint === null || w <= 0 ? null : { width: w, colour: paint };
+}
+
+export function shadowOf(raw: Raw): FrameShadow | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const { x, y, blur, colour } = raw as Record<string, Raw>;
+  const paint = colourOf(colour);
+  return paint === null
+    ? null
+    : {
+        x: number(x, 0),
+        y: number(y, 0),
+        blur: Math.min(STYLE_PACK_LIMITS.shadowBlur, Math.max(0, number(blur, 0))),
+        colour: paint,
+      };
+}
+
+/** A number written in a template, as a viewer reads it. */
+export function numberText(value: number): string {
+  return Number.isInteger(value) ? String(value) : String(Number(value.toFixed(6)));
+}

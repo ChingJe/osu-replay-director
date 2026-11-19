@@ -1,12 +1,12 @@
 /**
- * Checks the frame of a style pack (`root`) and its animations: which properties each node type
- * has, their values, the limits on nodes, depth and cost, `repeat` and the animations that
- * start keyframes. Keyframes themselves are checked afterwards (see `validate-keyframes.ts`)
+ * Checks the frame of a style pack (`root`): which properties each node type has, their values,
+ * the limits on nodes, depth and cost, and `repeat`. Its animations are checked by
+ * `validate-animations.ts`; keyframes themselves afterwards (see `validate-keyframes.ts`)
  * because what the events that start them carry decides what `event.…` may read there.
  */
 
 import { isPlainObject } from '../field-checks.ts';
-import { EASING_NAMES, EVENTS, LIST_FIELDS, MOVE_LISTS, dict, isSceneType } from './catalogue.ts';
+import { LIST_FIELDS, MOVE_LISTS, dict } from './catalogue.ts';
 import type { ExprType } from './catalogue.ts';
 import type { ExprScope } from './check-expression.ts';
 import { STYLE_PACK_LIMITS } from './limits.ts';
@@ -24,6 +24,7 @@ import {
   checkValue,
 } from './properties.ts';
 import type { PropKind } from './properties.ts';
+import { checkAnimations, checkEasing } from './validate-animations.ts';
 import { NODE_TYPES } from './types.ts';
 import type { NodeType } from './types.ts';
 
@@ -599,110 +600,4 @@ function checkWrapBox(context: PackContext, node: Record<string, unknown>, path:
       'cannot be used with wrap: a wrapped text breaks at its width',
     );
   }
-}
-
-/** Checks a node's `animations` and records which events start which keyframes. */
-function checkAnimations(
-  context: PackContext,
-  animations: unknown,
-  path: string,
-  scope: ExprScope,
-): void {
-  if (!Array.isArray(animations) || animations.length > STYLE_PACK_LIMITS.animationsPerNode) {
-    context.report(
-      path,
-      `must be a list of at most ${STYLE_PACK_LIMITS.animationsPerNode} animations`,
-    );
-    return;
-  }
-  animations.forEach((animation: unknown, index) => {
-    const at = `${path}[${index}]`;
-    if (!isPlainObject(animation)) {
-      context.report(at, 'must be an object');
-      return;
-    }
-    const known = ['keyframes', 'on', 'while', 'duration', 'delay', 'easing', 'iterations'];
-    for (const key of Object.keys(animation)) {
-      if (!known.includes(key)) context.report(`${at}.${key}`, 'is not an animation property');
-    }
-    const name = animation.keyframes;
-    if (typeof name !== 'string' || !context.keyframeNames.has(name)) {
-      context.report(`${at}.keyframes`, `"${String(name)}" is not a keyframe set of the pack`);
-    }
-    const trigger = typeof name === 'string' ? triggersOf(context, name) : null;
-    checkTrigger(context, animation, at, scope, trigger);
-    checkValue(context, `${at}.duration`, animation.duration, 'number', scope);
-    if (!Object.hasOwn(animation, 'duration')) context.report(`${at}.duration`, 'is required');
-    if (Object.hasOwn(animation, 'delay'))
-      checkValue(context, `${at}.delay`, animation.delay, 'number', scope);
-    if (Object.hasOwn(animation, 'easing')) checkEasing(context, animation.easing, `${at}.easing`);
-    const iterations = animation.iterations;
-    if (
-      iterations !== undefined &&
-      iterations !== 'infinite' &&
-      !(typeof iterations === 'number' && Number.isInteger(iterations) && iterations >= 1)
-    ) {
-      context.report(`${at}.iterations`, 'must be a whole number from 1, or "infinite"');
-    }
-  });
-}
-
-function triggersOf(
-  context: PackContext,
-  name: string,
-): { events: Set<string>; usedByWhile: boolean } {
-  let triggers = context.keyframeTriggers.get(name);
-  if (triggers === undefined) {
-    triggers = { events: new Set(), usedByWhile: false };
-    context.keyframeTriggers.set(name, triggers);
-  }
-  return triggers;
-}
-
-function checkTrigger(
-  context: PackContext,
-  animation: Record<string, unknown>,
-  at: string,
-  scope: ExprScope,
-  trigger: { events: Set<string>; usedByWhile: boolean } | null,
-): void {
-  const hasOn = Object.hasOwn(animation, 'on');
-  if (hasOn === Object.hasOwn(animation, 'while')) {
-    context.report(at, 'needs exactly one of on and while');
-    return;
-  }
-  if (hasOn) {
-    const event = animation.on;
-    const info = typeof event === 'string' ? EVENTS[event] : undefined;
-    if (typeof event !== 'string' || info === undefined) {
-      context.report(
-        `${at}.on`,
-        `"${String(event)}" is not an event (${Object.keys(EVENTS).join(', ')})`,
-      );
-      return;
-    }
-    if (info.scenes === true && !isSceneType(context.elementType)) {
-      context.report(`${at}.on`, `${event} only happens in scenes`);
-      return;
-    }
-    context.usage.events.add(event);
-    if (info.need !== undefined) context.usage.needs.add(info.need);
-    trigger?.events.add(event);
-    return;
-  }
-  if (trigger !== null) trigger.usedByWhile = true;
-  checkValue(context, `${at}.while`, animation.while, 'boolean', scope);
-}
-
-function checkEasing(context: PackContext, easing: unknown, path: string): void {
-  if (typeof easing !== 'string') {
-    context.report(path, 'must be an easing');
-    return;
-  }
-  if ((EASING_NAMES as readonly string[]).includes(easing)) return;
-  if (/^(?:cubic-bezier|steps)\(/.test(easing)) {
-    context.expression(path, easing, context.scope({ paramsOnly: true }));
-    return;
-  }
-  context.report(path, `must be ${EASING_NAMES.join(', ')}, cubic-bezier(a, b, c, d) or steps(n)`);
 }

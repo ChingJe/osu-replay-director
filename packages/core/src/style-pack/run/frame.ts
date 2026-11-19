@@ -9,74 +9,28 @@
  * out with everything under it.
  */
 
-import { STYLE_PACK_LIMITS } from '../limits.ts';
 import { animationState, resolveShare, sampleProperty } from './animate.ts';
 import { FrameScope } from './frame-scope.ts';
+import { textNode } from './frame-text.ts';
+import type { Inherited } from './frame-text.ts';
+import type { BlendMode, FrameBase, FrameNode, ImageFit } from './frame-types.ts';
 import { MoveTable, itemKey } from './moves.ts';
 import { cutAfter, pushPoint } from './polygon-points.ts';
-import { cutText } from './text-functions.ts';
-import { wrappedLines } from './text-lines.ts';
-import type {
-  BlendMode,
-  FrameBase,
-  FrameNode,
-  FrameShadow,
-  FrameStroke,
-  ImageFit,
-  Paint,
-  Radii,
-  TextAlign,
-  TextVAlign,
-} from './frame-types.ts';
 import type { CompiledNode, Em, PackProgram, Raw } from './program.ts';
+import {
+  colourOf,
+  hasNull,
+  keyword,
+  number,
+  paintOf,
+  radiiOf,
+  shadowOf,
+  strokeOf,
+} from './raw-values.ts';
 import type { EvalScope } from './scope.ts';
-import { isColour, isGradient, isImage } from './values.ts';
-import type { Colour, Item } from './values.ts';
-
-/** What the renderer measures: a run of text in a font, in pixels. */
-export interface TextRun {
-  readonly text: string;
-  /** A role of the theme, a shipped font or a font of the pack, by id. */
-  readonly font: string;
-  readonly size: number;
-  readonly weight: number;
-  readonly letterSpacing: number;
-  readonly tabular: boolean;
-  /**
-   * How far the text's shadow is from it (0: no shadow). PixiJS counts that distance in the width
-   * of a text it draws with a shadow, so the width measured is the one drawn.
-   */
-  readonly shadowDistance: number;
-  /**
-   * The width to break the text at, if it wraps: at spaces, and inside a word that is longer
-   * than the width, between characters.
-   */
-  readonly wrapWidth?: number;
-}
-
-export interface TextMetrics {
-  /** The width the text is drawn with: its glyphs, and the distance of its shadow. */
-  readonly width: number;
-  readonly ascent: number;
-  readonly descent: number;
-  /** The width of each line of the text as drawn (one for a text that does not wrap). */
-  readonly lines: readonly number[];
-  /** The distance from one line to the next. */
-  readonly lineHeight: number;
-}
-
-export interface TextMeasurer {
-  measure(run: TextRun): TextMetrics;
-}
-
-/** The text properties a node passes to the nodes under it. */
-interface Inherited {
-  readonly colour: Colour;
-  readonly font: string;
-  readonly size: number;
-  readonly weight: number;
-  readonly letterSpacing: number;
-}
+import type { TextMeasurer } from './text-measure.ts';
+import { isImage } from './values.ts';
+import type { Item } from './values.ts';
 
 interface Parent {
   readonly width: number;
@@ -86,70 +40,6 @@ interface Parent {
 
 const BLENDS: readonly string[] = ['normal', 'add', 'multiply', 'screen'];
 const FITS: readonly string[] = ['fill', 'contain', 'cover', 'none'];
-const ALIGNS: readonly string[] = ['left', 'center', 'right'];
-const VALIGNS: readonly string[] = ['top', 'middle', 'baseline', 'bottom'];
-
-function hasNull(raw: Raw): boolean {
-  if (raw === null || raw === undefined) return raw === null;
-  if (Array.isArray(raw)) return raw.some(hasNull);
-  if (typeof raw === 'object' && !isColour(raw) && !isImage(raw) && !isGradient(raw)) {
-    return Object.values(raw as Record<string, Raw>).some(hasNull);
-  }
-  return false;
-}
-
-function number(raw: Raw, fallback: number): number {
-  return typeof raw === 'number' && Number.isFinite(raw) ? raw : fallback;
-}
-
-function keyword<T extends string>(raw: Raw, allowed: readonly string[], fallback: T): T {
-  return typeof raw === 'string' && allowed.includes(raw) ? (raw as T) : fallback;
-}
-
-function colourOf(raw: Raw): Colour | null {
-  return isColour(raw) ? raw : null;
-}
-
-function paintOf(raw: Raw): Paint | null {
-  return isColour(raw) || isGradient(raw) ? raw : null;
-}
-
-function radiiOf(raw: Raw, width: number, height: number): Radii {
-  const limit = Math.max(0, Math.min(width, height) / 2);
-  const corner = (value: Raw): number => Math.min(limit, Math.max(0, number(value, 0)));
-  if (Array.isArray(raw) && raw.length === 4) {
-    return [corner(raw[0]), corner(raw[1]), corner(raw[2]), corner(raw[3])];
-  }
-  const all = corner(raw);
-  return [all, all, all, all];
-}
-
-function strokeOf(raw: Raw): FrameStroke | null {
-  if (typeof raw !== 'object' || raw === null) return null;
-  const { width, colour } = raw as Record<string, Raw>;
-  const paint = colourOf(colour);
-  const w = number(width, 0);
-  return paint === null || w <= 0 ? null : { width: w, colour: paint };
-}
-
-function shadowOf(raw: Raw): FrameShadow | null {
-  if (typeof raw !== 'object' || raw === null) return null;
-  const { x, y, blur, colour } = raw as Record<string, Raw>;
-  const paint = colourOf(colour);
-  return paint === null
-    ? null
-    : {
-        x: number(x, 0),
-        y: number(y, 0),
-        blur: Math.min(STYLE_PACK_LIMITS.shadowBlur, Math.max(0, number(blur, 0))),
-        colour: paint,
-      };
-}
-
-/** A number written in a template, as a viewer reads it. */
-function numberText(value: number): string {
-  return Number.isInteger(value) ? String(value) : String(Number(value.toFixed(6)));
-}
 
 class FrameBuilder {
   readonly #program: PackProgram;
@@ -333,70 +223,8 @@ class FrameBuilder {
         };
       }
       case 'text':
-        return this.#text(node, base, values, inherited);
+        return textNode(node, base, values, inherited, this.#scope, this.#measurer);
     }
-  }
-
-  #text(
-    node: CompiledNode,
-    base: FrameBase,
-    values: ReadonlyMap<string, Raw>,
-    inherited: Inherited,
-  ): FrameNode | null {
-    let text = '';
-    for (const part of node.template ?? []) {
-      if (typeof part === 'string') {
-        text += part;
-        continue;
-      }
-      const value = part(this.#scope);
-      if (value === null) return null;
-      text += typeof value === 'number' ? numberText(value) : String(value);
-    }
-    if (values.get('uppercase') === true) text = text.toUpperCase();
-    const wrap = values.get('wrap') === true;
-    text = cutText(text, wrap ? STYLE_PACK_LIMITS.wrappedTextChars : STYLE_PACK_LIMITS.textChars);
-    const tabular = values.get('tabular') === true;
-    const shadow = shadowOf(values.get('shadow'));
-    const metrics = this.#measurer.measure({
-      text,
-      font: inherited.font,
-      size: inherited.size,
-      weight: inherited.weight,
-      letterSpacing: inherited.letterSpacing,
-      tabular,
-      shadowDistance: shadow === null ? 0 : Math.hypot(shadow.x, shadow.y),
-      ...(wrap ? { wrapWidth: Math.max(1, base.width) } : {}),
-    });
-    const align = keyword<TextAlign>(values.get('align'), ALIGNS, 'left');
-    const valign = keyword<TextVAlign>(values.get('valign'), VALIGNS, 'top');
-    const maxWidth = values.get('maxWidth');
-    const shrink =
-      typeof maxWidth === 'number' && maxWidth > 0 && metrics.width > maxWidth
-        ? maxWidth / metrics.width
-        : 1;
-    return {
-      ...base,
-      type: 'text',
-      text,
-      font: inherited.font,
-      size: inherited.size,
-      weight: inherited.weight,
-      letterSpacing: inherited.letterSpacing,
-      colour: inherited.colour,
-      align,
-      valign,
-      uppercase: values.get('uppercase') === true,
-      tabular,
-      wrap,
-      lines: wrap ? wrappedLines(metrics, align, valign, base) : [],
-      shadow,
-      textWidth: metrics.width * shrink,
-      ascent: metrics.ascent,
-      descent: metrics.descent,
-      shrink,
-      tint: colourOf(values.get('tint')),
-    };
   }
 
   #repeated(node: CompiledNode, parent: Parent): FrameNode[] {
