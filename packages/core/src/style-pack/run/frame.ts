@@ -13,7 +13,7 @@ import { animationState, resolveShare, sampleProperty } from './animate.ts';
 import { FrameScope } from './frame-scope.ts';
 import { textNode } from './frame-text.ts';
 import type { Inherited } from './frame-text.ts';
-import type { BlendMode, FrameBase, FrameNode, ImageFit } from './frame-types.ts';
+import type { BlendMode, FrameNode, ImageFit } from './frame-types.ts';
 import { MoveTable, itemKey } from './moves.ts';
 import { cutAfter, pushPoint } from './polygon-points.ts';
 import type { CompiledNode, Em, PackProgram, Raw } from './program.ts';
@@ -30,7 +30,7 @@ import {
 import type { EvalScope } from './scope.ts';
 import type { TextMeasurer } from './text-measure.ts';
 import { isImage } from './values.ts';
-import type { Item } from './values.ts';
+import type { Colour, Item } from './values.ts';
 
 interface Parent {
   readonly width: number;

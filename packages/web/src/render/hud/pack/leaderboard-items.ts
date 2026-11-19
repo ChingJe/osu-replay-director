@@ -1,7 +1,14 @@
 /** The rows of a leaderboard as the items of `leaderboard.rows`. */
 
 import { colourOfHex, formatAccuracy, gradeLetter, STYLE_PACK_LIMITS } from '@ord/core';
-import type { Item, LeaderboardRow, ReplayRank, RulesClient, Value, WidgetSources } from '@ord/core';
+import type {
+  Item,
+  LeaderboardRow,
+  ReplayRank,
+  RulesClient,
+  Value,
+  WidgetSources,
+} from '@ord/core';
 import { avatarOf } from '../../media/avatars.ts';
 import { gradeColour } from '../../grade-colors.ts';
 

@@ -65,7 +65,7 @@ describe('the JSON Schema of style.json', () => {
     const found: [string, string, number][] = [];
     const walk = (value: unknown, path: string[]): void => {
       if (Array.isArray(value)) {
-        value.forEach((item, index) => walk(item, [...path, String(index)]));
+        for (const [index, item] of value.entries()) walk(item, [...path, String(index)]);
       } else if (value !== null && typeof value === 'object') {
         for (const [key, inner] of Object.entries(value)) {
           if (typeof inner === 'number') found.push([path.join('.'), key, inner]);

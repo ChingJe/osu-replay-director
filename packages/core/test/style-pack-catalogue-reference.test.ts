@@ -1,21 +1,31 @@
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { catalogueReference } from '../../../scripts/generate-catalogue-reference.mjs';
-import { EVENTS, FUNCTIONS, LIST_FIELDS, THEME_NAMES, VALUES } from '../src/style-pack/catalogue.ts';
+import {
+  EVENTS,
+  FUNCTIONS,
+  LIST_FIELDS,
+  THEME_NAMES,
+  VALUES,
+} from '../src/style-pack/catalogue.ts';
 import { STYLE_PACK_LIMITS } from '../src/style-pack/limits.ts';
 
 const REFERENCE = fileURLToPath(
   new URL('../../../docs/reference/style-pack-catalogue.md', import.meta.url),
 );
+const GENERATOR = fileURLToPath(
+  new URL('../../../scripts/generate-catalogue-reference.mjs', import.meta.url),
+);
 
 describe('the generated catalogue reference', () => {
-  const text = catalogueReference();
+  // A checkout with Windows line endings reads like any other.
+  const text = readFileSync(REFERENCE, 'utf8').replace(/\r\n/g, '\n');
 
-  it('is the file in docs/reference (run `npm run generate:catalogue` after a change)', () => {
-    // A checkout with Windows line endings reads like any other.
-    const committed = readFileSync(REFERENCE, 'utf8').replace(/\r\n/g, '\n');
-    expect(committed).toBe(text);
+  it('is what the tables give (run `npm run generate:catalogue` after a change)', () => {
+    const run = spawnSync(process.execPath, [GENERATOR, '--check'], { encoding: 'utf8' });
+    expect(run.stderr).toBe('');
+    expect(run.status).toBe(0);
   });
 
   it('names every value, list field, event, theme entry, function and limit', () => {

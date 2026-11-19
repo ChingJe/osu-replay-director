@@ -127,7 +127,10 @@ function themeSection() {
     '',
     table(
       ['Name', 'Type'],
-      Object.keys(catalogue.THEME_NAMES).map((name) => [code(name), code(catalogue.THEME_NAMES[name])]),
+      Object.keys(catalogue.THEME_NAMES).map((name) => [
+        code(name),
+        code(catalogue.THEME_NAMES[name]),
+      ]),
     ),
   ].join('\n');
 }
@@ -137,10 +140,9 @@ function sceneSection() {
     code(name),
     code(catalogue.SCENE_VALUES[name]),
   ]);
-  const fields = Object.keys(SCENE_FIELD_TYPES).sort(byCodePoint).map((name) => [
-    code(name),
-    code(SCENE_FIELD_TYPES[name]),
-  ]);
+  const fields = Object.keys(SCENE_FIELD_TYPES)
+    .sort(byCodePoint)
+    .map((name) => [code(name), code(SCENE_FIELD_TYPES[name])]);
   return [
     '## Scenes',
     '',
@@ -198,7 +200,7 @@ function limitsSection() {
 }
 
 /** The whole reference as markdown text. */
-export function catalogueReference() {
+function catalogueReference() {
   return `${[
     '# Style pack catalogue',
     '',

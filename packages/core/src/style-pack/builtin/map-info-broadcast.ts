@@ -99,12 +99,7 @@ export const MAP_INFO_BROADCAST = builtinManifest({
       children: [
         ...plateNodes(undefined, { width: 'box.width', height: BAR.band }),
         label('Stars', BAR.edge, 'left'),
-        value(
-          'stars',
-          "{stars.text ?? '—'}",
-          BAR.edge + 26,
-          'left',
-        ),
+        value('stars', "{stars.text ?? '—'}", BAR.edge + 26, 'left'),
         {
           type: 'polygon',
           id: 'star',
