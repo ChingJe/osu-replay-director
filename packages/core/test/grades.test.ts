@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
   REPLAY_RANKS,
   formatAccuracy,
+  formatStars,
   gradeLetter,
   isReplayRank,
   rankOfGrade,
   replayAccuracy,
   replayHitCounts,
+  shownStars,
 } from '../src/grades.ts';
 
 const counts = { n300: 90, n100: 8, n50: 1, geki: 20, katu: 3, miss: 1 };
@@ -117,6 +119,30 @@ describe('formatAccuracy', () => {
     for (const client of ['stable', 'lazer'] as const) {
       expect(formatAccuracy(2, client)).toBe('100.00');
       expect(formatAccuracy(-1, client)).toBe('0.00');
+    }
+  });
+});
+
+/** The rounding the star rating had before it was kept in one place (a text, and a number for the colour). */
+function referenceStarsText(stars: number): string {
+  return (Math.floor(Math.max(0, stars) * 100 + 1e-7) / 100).toFixed(2);
+}
+
+describe('the shown star rating', () => {
+  it('rounds down to two decimals as osu! shows it', () => {
+    expect(formatStars(5.999)).toBe('5.99');
+    expect(formatStars(4.35)).toBe('4.35');
+    expect(formatStars(-1)).toBe('0.00');
+    expect(shownStars(5.999)).toBe(5.99);
+  });
+
+  it('gives the text and the number of the colour exactly as before for 0.000 to 20.000', () => {
+    for (let thousandths = 0; thousandths <= 20_000; thousandths++) {
+      const stars = thousandths / 1000;
+      const text = formatStars(stars);
+      expect(text, String(stars)).toBe(referenceStarsText(stars));
+      // The colour used to be taken from the number read back from the text.
+      expect(shownStars(stars), String(stars)).toBe(Number(referenceStarsText(stars)));
     }
   });
 });

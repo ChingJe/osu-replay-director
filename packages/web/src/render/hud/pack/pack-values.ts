@@ -8,7 +8,14 @@
  * false and a count as 0.
  */
 
-import { formatAccuracy, gradeLetter, colourOfHex, STYLE_PACK_LIMITS } from '@ord/core';
+import {
+  formatAccuracy,
+  formatStars,
+  gradeLetter,
+  colourOfHex,
+  shownStars,
+  STYLE_PACK_LIMITS,
+} from '@ord/core';
 import type {
   HitWindows,
   Item,
@@ -24,7 +31,6 @@ import type {
 import { avatarOf } from '../../media/avatars.ts';
 import { gradeColour } from '../../grade-colors.ts';
 import { starColor } from '../../star-colors.ts';
-import { formatStars } from '../info-format.ts';
 import { strainItems } from './strain-items.ts';
 import type { HudState } from '../../types.ts';
 
@@ -182,11 +188,10 @@ const READERS: Readonly<Record<string, Reader>> = Object.freeze(
     'pp.fc': (f: Frame) => f.widgets?.pp.fc ?? null,
     'pp.ss': (f: Frame) => f.widgets?.pp.ss ?? null,
     stars: (f: Frame) => f.widgets?.stars ?? null,
-    // The colour of the rating as it is written (rounded down to two decimals).
+    // The text and the colour come from the same rounded rating, so they always agree.
+    'stars.text': (f: Frame) => (f.widgets?.stars == null ? null : formatStars(f.widgets.stars)),
     'stars.colour': (f: Frame) =>
-      f.widgets?.stars == null
-        ? null
-        : colourOfHex(starColor(Number(formatStars(f.widgets.stars)))),
+      f.widgets?.stars == null ? null : colourOfHex(starColor(shownStars(f.widgets.stars))),
     'k1.pressed': (f: Frame) => f.state.keys.down[0],
     'k2.pressed': (f: Frame) => f.state.keys.down[1],
     'k1.count': (f: Frame) => f.state.keys.counts[0],

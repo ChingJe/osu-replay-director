@@ -98,7 +98,7 @@ export const MAP_INFO_BROADCAST = builtinManifest({
         label('Stars', BAR.edge, 'left'),
         value(
           'stars',
-          "{stars == null ? '—' : fixed(floor(max(0, stars) * 100 + 0.0000001) / 100, 2)}",
+          "{stars.text ?? '—'}",
           BAR.edge + 26,
           'left',
         ),

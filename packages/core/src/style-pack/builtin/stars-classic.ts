@@ -27,7 +27,7 @@ export const STARS_CLASSIC = builtinManifest({
         {
           ...widgetText({
             id: 'value',
-            text: '{fixed(floor(max(0, stars ?? 0) * 100 + 0.0000001) / 100, 2)}',
+            text: '{stars.text}',
             x: 30,
             y: 18,
             size: 26,

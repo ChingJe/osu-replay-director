@@ -185,6 +185,15 @@ describe('the values a style pack reads of a frame', () => {
     expect(read(['stars.colour']).get('stars.colour')).toBeNull();
   });
 
+  it('writes the stars as osu! shows them, from the same rounded rating as the colour', () => {
+    const text = (stars: number) =>
+      read(['stars.text'], { widgets: { stars } as unknown as WidgetFrame }).get('stars.text');
+    expect(text(5.999)).toBe('5.99');
+    expect(text(4.35)).toBe('4.35');
+    expect(text(-1)).toBe('0.00');
+    expect(read(['stars.text']).get('stars.text')).toBeNull();
+  });
+
   it('lists the strains of the beatmap smoothed, nothing without the calculation', () => {
     const strains = { sectionMs: 400, startTime: 0, skills: { aim: [0, 4, 0], speed: [0, 0, 0] } };
     const widgetSources = (difficulty: unknown) =>

@@ -26,7 +26,6 @@ import { Hud } from '../src/render/hud/hud.ts';
 import { widgetColours } from '../src/render/hud/widget.ts';
 import { AssetMedia } from '../src/render/media/asset-media.ts';
 import { resolveHudStyle } from '../src/render/hud/hud-styles.ts';
-import { formatStars } from '../src/render/hud/info-format.ts';
 import { SKIN_KEY_COLOURS, SkinKeyOverlay, skinKeyStates } from '../src/render/hud/skin-keys.ts';
 import { computeLayout } from '../src/render/layout.ts';
 import { starColor } from '../src/render/star-colors.ts';
@@ -159,14 +158,6 @@ function widget(id: (typeof INFO_IDS)[number], options: OptionValues = {}) {
   made.layout(FULL_HD);
   return made;
 }
-
-describe('the numbers of the information widgets', () => {
-  it('rounds stars down as osu! shows them', () => {
-    expect(formatStars(5.999)).toBe('5.99');
-    expect(formatStars(4.35)).toBe('4.35');
-    expect(formatStars(-1)).toBe('0.00');
-  });
-});
 
 describe('the information widgets', () => {
   it('show nothing before the play’s values are known', () => {

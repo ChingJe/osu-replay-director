@@ -99,6 +99,8 @@ export const VALUES: Readonly<Record<string, ValueInfo>> = dict<ValueInfo>({
   'pp.fc': general('number', 'performance'),
   'pp.ss': general('number', 'performance'),
   stars: general('number', 'performance'),
+  // The rating as written, rounded down to two decimals; `stars.colour` is the colour of this number.
+  'stars.text': general('text', 'performance'),
   'stars.colour': general('colour', 'performance'),
   'k1.pressed': general('boolean', 'keys'),
   'k2.pressed': general('boolean', 'keys'),
