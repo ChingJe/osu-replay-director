@@ -253,6 +253,7 @@
       "pattern": "^var\\(--[a-z][a-zA-Z0-9]{0,31}\\)$"
     },
     "expr": {
+      "description": "An expression: numbers, texts, colours, booleans, the values and functions listed in style-pack-catalogue.md, and var(--name) for a parameter or variable. transition(value, ms, easing) gives a number value of the play that changes in steps (hp, combo, score, accuracy, a count) gliding to each new value over ms real milliseconds with the easing; since(event) gives the real milliseconds since the event last happened, and no value before it has.",
       "type": "string",
       "minLength": 1,
       "maxLength": 512

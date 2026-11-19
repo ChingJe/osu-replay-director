@@ -28,6 +28,7 @@
     "lint:layers": "node scripts/check-folder-layers.mjs",
     "audit:deps": "node scripts/audit.mjs",
     "format": "prettier --write .",
+    "generate:catalogue": "node scripts/generate-catalogue-reference.mjs",
     "check": "npm run typecheck && npm run lint && npm run audit:deps && npm run test:helper && npm test"
   },
   "devDependencies": {
