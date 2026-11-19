@@ -92,7 +92,31 @@ describe('layout edits', () => {
     expect(elementOf(moved, 'score').rect).toBeNull();
     expect(() => setStyle(layout, 'score', 'builtin:pp.classic', 'keep')).toThrow();
     const option = setOption(layout, 'leaderboard', 'rows', 8);
-    expect(elementOf(option, 'leaderboard').options).toEqual({ rows: 8, order: 'score' });
+    expect(elementOf(option, 'leaderboard').options).toMatchObject({ rows: 8, order: 'score' });
+  });
+
+  it('keeps a leaderboard’s order and mods filter when its style changes, and no other option', () => {
+    let board = setOption(layout, 'leaderboard', 'rows', 9);
+    board = setOption(board, 'leaderboard', 'order', 'pp');
+    board = setOption(board, 'leaderboard', 'modsMode', 'custom');
+    board = setOption(board, 'leaderboard', 'modsCombos', 'NM,DT');
+    board = setOption(board, 'leaderboard', 'modsSd', false);
+    const next = setStyle(board, 'leaderboard', 'builtin:leaderboard.compact', 'keep');
+    expect(elementOf(next, 'leaderboard').options).toMatchObject({
+      rows: 7,
+      order: 'pp',
+      modsMode: 'custom',
+      modsCombos: 'NM,DT',
+      modsHd: true,
+      modsSd: false,
+      modsPf: true,
+    });
+    // Choosing the style it has again starts its options over, the filter too.
+    const reset = setStyle(next, 'leaderboard', 'builtin:leaderboard.compact', 'keep');
+    expect(elementOf(reset, 'leaderboard').options).toMatchObject({
+      order: 'score',
+      modsMode: 'global',
+    });
   });
 
   it('resizes a box where it is: by its near edge in an outer third, else by its middle', () => {

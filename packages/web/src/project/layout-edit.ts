@@ -13,6 +13,7 @@ import {
   MAX_ELEMENT_NAME,
   REFERENCE_FRAME,
   defaultOptions,
+  isLeaderboardFilterKey,
   placedBuiltin,
 } from '@ord/core';
 import type {
@@ -92,7 +93,8 @@ export function resizedInPlace(
 
 /**
  * `layout` with the element `id` drawn in the style `styleId`, its options at the new style's
- * defaults. Its box: kept (`keep`), the new style's own place (`own`), or resized to a size given
+ * defaults (a leaderboard keeps its order and mods filter when the style changes: the leaderboards
+ * of a project share them). Its box: kept (`keep`), the new style's own place (`own`), or resized to a size given
  * where it is (see {@link resizedInPlace}; an element at its style's own place goes to the new
  * style's).
  */
@@ -113,7 +115,16 @@ export function setStyle(
       : box === 'own' || element.rect === null
         ? null
         : resizedInPlace(element.rect, box);
-  return updateElement(layout, id, { styleId, options: defaultOptions(style.options), rect });
+  const options: Record<string, OptionValue> = defaultOptions(style.options);
+  if (element.type === 'leaderboard' && element.styleId !== styleId) {
+    for (const spec of style.options) {
+      const kept = element.options[spec.key];
+      if ((spec.key === 'order' || isLeaderboardFilterKey(spec.key)) && kept !== undefined) {
+        options[spec.key] = kept;
+      }
+    }
+  }
+  return updateElement(layout, id, { styleId, options, rect });
 }
 
 /** `layout` with option `key` of the element `id` set to `value`. */
