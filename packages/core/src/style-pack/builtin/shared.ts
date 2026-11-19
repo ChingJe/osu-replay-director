@@ -82,8 +82,9 @@ export const FREE_TEXT_VARS = {
 } as const;
 
 /**
- * The shadow colour of a text whose distance is not tied to the theme's shadow (`pp.plain` sets
- * its own `grow`); `FREE_TEXT_VARS.grow` is the distance everywhere else.
+ * The shadow colour of `FREE_TEXT_VARS` without the `grow` factor: the colour is the same
+ * whatever the distance, which a style that takes its distance from elsewhere (`combo.small`
+ * shares `FREE_TEXT_VARS.grow`) writes next to its own `grow`.
  */
 export const SHADOW_COLOUR_WITHOUT_GROW = `alpha(#000000, ${SHADOW_STRENGTH})`;
 
