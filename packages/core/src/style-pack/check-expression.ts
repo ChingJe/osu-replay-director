@@ -10,6 +10,7 @@ import {
   ENDS,
   EVENTS,
   FUNCTIONS,
+  OWN_VALUES,
   SCENE_VALUES,
   STOP_FUNCTION,
   THEME_NAMES,
@@ -51,7 +52,7 @@ function valueType(name: string, scope: ExprScope, usage: Usage): ExprType {
       `reads "${name}", but the places of a moving list can only depend on ${scope.history.list} and the parameters`,
     );
   }
-  if (name === 'box.width' || name === 'box.height') return 'number';
+  if (name.startsWith('box.') && OWN_VALUES[name] !== undefined) return OWN_VALUES[name].type;
   if (ENDS.includes(name)) {
     if (scope.ends !== true) {
       throw new ExpressionError(`reads "${name}" outside the before and after points of a polygon`);

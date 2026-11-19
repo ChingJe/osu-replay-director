@@ -1,15 +1,23 @@
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
+  ENDS,
+  ENDS_INFO,
   EVENTS,
   FUNCTIONS,
+  LIST_FIELD_INFO,
   LIST_FIELDS,
-  THEME_NAMES,
+  OWN_VALUES,
+  SCENE_VALUE_INFO,
+  THEME_INFO,
   VALUES,
 } from '../src/style-pack/catalogue.ts';
-import { STYLE_PACK_LIMITS } from '../src/style-pack/limits.ts';
+import { STYLE_PACK_LIMIT_INFO, STYLE_PACK_LIMITS } from '../src/style-pack/limits.ts';
+import { SCENE_FIELD_NOTES, SCENE_FIELD_TYPES } from '../src/style-pack/scene-values.ts';
 
 const REFERENCE = fileURLToPath(
   new URL('../../../docs/reference/style-pack-catalogue.md', import.meta.url),
@@ -18,26 +26,76 @@ const GENERATOR = fileURLToPath(
   new URL('../../../scripts/generate-catalogue-reference.mjs', import.meta.url),
 );
 
+function check(...args: string[]) {
+  return spawnSync(process.execPath, [GENERATOR, '--check', ...args], { encoding: 'utf8' });
+}
+
 describe('the generated catalogue reference', () => {
   // A checkout with Windows line endings reads like any other.
   const text = readFileSync(REFERENCE, 'utf8').replace(/\r\n/g, '\n');
 
   it('is what the tables give (run `npm run generate:catalogue` after a change)', () => {
-    const run = spawnSync(process.execPath, [GENERATOR, '--check'], { encoding: 'utf8' });
-    expect(run.stderr).toBe('');
+    const run = check();
+    // Node may print a warning about running a `.ts` file; only the check's own verdict counts.
+    expect(run.stderr).not.toContain('out of date');
     expect(run.status).toBe(0);
   });
 
-  it('names every value, list field, event, theme entry, function and limit', () => {
+  it('fails for a file that is out of date', () => {
+    const folder = mkdtempSync(path.join(tmpdir(), 'catalogue-reference-'));
+    try {
+      const stale = path.join(folder, 'reference.md');
+      writeFileSync(stale, `${text}\nA hand-written line.\n`);
+      const run = check('--file', stale);
+      expect(run.status).toBe(1);
+      expect(run.stderr).toContain('out of date');
+      writeFileSync(stale, text);
+      expect(check('--file', stale).status).toBe(0);
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
+  });
+
+  it('names every value, list field, event, theme entry, function, scene value and limit', () => {
     const names = [
       ...Object.keys(VALUES),
       ...Object.values(LIST_FIELDS).flatMap((fields) => Object.keys(fields)),
       ...Object.keys(EVENTS),
-      ...Object.keys(THEME_NAMES),
+      ...Object.values(EVENTS).flatMap((event) => Object.keys(event.fields)),
+      ...Object.keys(THEME_INFO),
       ...Object.keys(FUNCTIONS).filter((name) => name !== 'stop'),
+      ...Object.keys(SCENE_VALUE_INFO),
+      ...Object.keys(SCENE_FIELD_TYPES),
       ...Object.keys(STYLE_PACK_LIMITS),
+      // The names a pack reads that are not values of the play.
+      ...Object.keys(OWN_VALUES),
+      ...ENDS,
     ];
     for (const name of names) expect(text, name).toContain(`\`${name}`);
+  });
+
+  it('says what each of them is', () => {
+    const notes = [
+      ...Object.values(VALUES).map((info) => info.description),
+      ...Object.values(LIST_FIELD_INFO).flatMap((fields) =>
+        Object.values(fields).map((info) => info.description),
+      ),
+      ...Object.values(EVENTS).flatMap((event) => [
+        event.description,
+        ...Object.values(event.fieldInfo).map((info) => info.description),
+      ]),
+      ...Object.values(THEME_INFO).map((info) => info.description),
+      ...Object.values(FUNCTIONS).map((info) => info.description),
+      ...Object.values(SCENE_VALUE_INFO).map((info) => info.description),
+      ...Object.values(SCENE_FIELD_NOTES).map((info) => info.description),
+      ...Object.values(STYLE_PACK_LIMIT_INFO).map((info) => info.description),
+      ...Object.values(OWN_VALUES).map((info) => info.description),
+      ...Object.values(ENDS_INFO).map((info) => info.description),
+    ];
+    for (const note of notes) {
+      expect(note.length, note).toBeGreaterThan(8);
+      expect(text, note).toContain(note);
+    }
   });
 
   it('describes transition() and since() like any other function', () => {

@@ -90,8 +90,9 @@ describe('the beat of a beatmap', () => {
 
   it('gives the default tempo for a beatmap without timing points', () => {
     const none = new PackBeatmap(makeMap({ timingPoints: [], hitObjects: OBJECTS }));
-    expect(none.beatAt(5000, 1)).toMatchObject({ index: null, length: 500, bpm: 120 });
-    expect(none.beatAt(5000, 1.5).bpm).toBe((60_000 / 500) * 1.5);
+    // The default beat is 1000 ms long.
+    expect(none.beatAt(5000, 1)).toMatchObject({ index: null, length: 1000, bpm: 60 });
+    expect(none.beatAt(5000, 1.5).bpm).toBe((60_000 / 1000) * 1.5);
   });
 
   it('is the same when asked in any order', () => {

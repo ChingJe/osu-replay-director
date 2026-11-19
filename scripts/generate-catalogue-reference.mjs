@@ -5,21 +5,27 @@
 //   node scripts/generate-catalogue-reference.mjs           # rewrite the file
 //   node scripts/generate-catalogue-reference.mjs --check   # fail when the file is out of date
 //
+// `--file <path>` writes or checks another file than the reference (the test of `--check` uses it).
+//
 // A unit test (packages/core/test/style-pack-catalogue-reference.test.ts) runs the same check.
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { root } from './lib.mjs';
 
-const REFERENCE = path.join(root, 'docs', 'reference', 'style-pack-catalogue.md');
+const fileArgument = process.argv.indexOf('--file');
+const REFERENCE =
+  fileArgument >= 0
+    ? path.resolve(process.argv[fileArgument + 1] ?? '')
+    : path.join(root, 'docs', 'reference', 'style-pack-catalogue.md');
 
 const catalogue = await import(
   pathToFileURL(path.join(root, 'packages/core/src/style-pack/catalogue.ts')).href
 );
-const { STYLE_PACK_LIMITS } = await import(
+const { STYLE_PACK_LIMIT_INFO } = await import(
   pathToFileURL(path.join(root, 'packages/core/src/style-pack/limits.ts')).href
 );
-const { SCENE_FIELD_TYPES } = await import(
+const { SCENE_FIELD_TYPES, SCENE_FIELD_NOTES } = await import(
   pathToFileURL(path.join(root, 'packages/core/src/style-pack/scene-values.ts')).href
 );
 
@@ -39,24 +45,28 @@ function needsOf(need) {
   return [need].flat().map(code).join(', ');
 }
 
+/** The unit column of a row: the unit, or a dash. */
+const unitOf = (info) => info.unit ?? '-';
+
 function valuesSection() {
   const general = [];
   const specific = [];
   for (const name of Object.keys(catalogue.VALUES)) {
     const info = catalogue.VALUES[name];
-    const row = [code(name), code(info.type), needsOf(info.need)];
+    const row = [code(name), code(info.type), unitOf(info), needsOf(info.need), info.description];
     if (info.scope === 'general') general.push([name, row]);
-    else specific.push([name, [...row.slice(0, 1), code(info.scope), ...row.slice(1)]]);
+    else specific.push([name, [row[0], code(info.scope), ...row.slice(1)]]);
   }
   const byName = (a, b) => byCodePoint(a[0], b[0]);
   return [
     '## Values',
     '',
     'What a pack reads in play. A **general** value can be read by any element; the application',
-    'prepares what it needs (`needs`) only when a pack reads a value that depends on it.',
+    'prepares what it needs (`needs`) only when a pack reads a value that depends on it. A',
+    'value with no data is no value (`null`); a pack decides what to show then.',
     '',
     table(
-      ['Name', 'Type', 'Needs'],
+      ['Name', 'Type', 'Unit', 'Needs', 'Meaning'],
       general.sort(byName).map(([, row]) => row),
     ),
     '',
@@ -65,13 +75,38 @@ function valuesSection() {
     'Lists and an element’s own layout data, open only to the element named.',
     '',
     table(
-      ['Name', 'Type', 'Element', 'Needs'],
+      ['Name', 'Element', 'Type', 'Unit', 'Needs', 'Meaning'],
       specific.sort(byName).map(([, row]) => row),
     ),
     '',
     '### Values `transition()` can smooth',
     '',
     [...catalogue.TRANSITION_VALUES].map(code).join(', '),
+    '',
+    '### Names that are not play values',
+    '',
+    'Read like values, but from the element itself, not from the play. `--name` reads a parameter',
+    'or variable of the pack, and an easing name (see Easings) is a value of type `easing`.',
+    '',
+    table(
+      ['Name', 'Type', 'Unit', 'Open in', 'Meaning'],
+      [
+        ...Object.keys(catalogue.OWN_VALUES).map((name) => {
+          const info = catalogue.OWN_VALUES[name];
+          return [code(name), code(info.type), unitOf(info), info.where, info.description];
+        }),
+        ...Object.keys(catalogue.ENDS_INFO).map((name) => {
+          const info = catalogue.ENDS_INFO[name];
+          return [
+            code(name),
+            code(info.type),
+            unitOf(info),
+            'the `before` and `after` points of a polygon',
+            info.description,
+          ];
+        }),
+      ],
+    ),
   ].join('\n');
 }
 
@@ -81,15 +116,20 @@ function listsSection() {
     '',
     'The fields of the items of each list value, read as `item.<field>` inside a `repeat`.',
   ];
-  for (const list of Object.keys(catalogue.LIST_FIELDS)) {
-    const fields = catalogue.LIST_FIELDS[list];
+  for (const list of Object.keys(catalogue.LIST_FIELD_INFO)) {
+    const fields = catalogue.LIST_FIELD_INFO[list];
     parts.push(
       '',
       `### ${code(list)}`,
       '',
       table(
-        ['Field', 'Type'],
-        Object.keys(fields).map((field) => [code(field), code(fields[field])]),
+        ['Field', 'Type', 'Unit', 'Meaning'],
+        Object.keys(fields).map((field) => [
+          code(field),
+          code(fields[field].type),
+          unitOf(fields[field]),
+          fields[field].description,
+        ]),
       ),
     );
     const key = catalogue.MOVE_LISTS[list];
@@ -103,10 +143,19 @@ function listsSection() {
 function eventsSection() {
   const rows = Object.keys(catalogue.EVENTS).map((name) => {
     const info = catalogue.EVENTS[name];
-    const fields = Object.keys(info.fields);
+    const fields = Object.keys(info.fieldInfo);
     return [
       code(name),
-      fields.length === 0 ? '-' : fields.map((f) => `${code(f)} (${info.fields[f]})`).join(', '),
+      info.description,
+      fields.length === 0
+        ? '-'
+        : fields
+            .map((f) => {
+              const one = info.fieldInfo[f];
+              const unit = one.unit === undefined ? '' : `, ${one.unit}`;
+              return `${code(f)} (${one.type}${unit}): ${one.description}`;
+            })
+            .join('<br>'),
       needsOf(info.need),
       info.scenes === true ? 'scenes only' : 'every element',
     ];
@@ -117,7 +166,7 @@ function eventsSection() {
     'Start an animation (`on`), give `since()` its time and are read as `event.<field>` in the',
     'keyframes they start.',
     '',
-    table(['Name', 'Fields', 'Needs', 'Open to'], rows),
+    table(['Name', 'When', 'Fields', 'Needs', 'Open to'], rows),
   ].join('\n');
 }
 
@@ -126,29 +175,34 @@ function themeSection() {
     '## Theme',
     '',
     table(
-      ['Name', 'Type'],
-      Object.keys(catalogue.THEME_NAMES).map((name) => [
-        code(name),
-        code(catalogue.THEME_NAMES[name]),
-      ]),
+      ['Name', 'Type', 'Unit', 'Meaning'],
+      Object.keys(catalogue.THEME_INFO).map((name) => {
+        const info = catalogue.THEME_INFO[name];
+        return [code(name), code(info.type), unitOf(info), info.description];
+      }),
     ),
   ].join('\n');
 }
 
 function sceneSection() {
-  const fixed = Object.keys(catalogue.SCENE_VALUES).map((name) => [
-    code(name),
-    code(catalogue.SCENE_VALUES[name]),
-  ]);
+  const fixed = Object.keys(catalogue.SCENE_VALUE_INFO).map((name) => {
+    const info = catalogue.SCENE_VALUE_INFO[name];
+    return [code(name), code(info.type), unitOf(info), info.description];
+  });
   const fields = Object.keys(SCENE_FIELD_TYPES)
     .sort(byCodePoint)
-    .map((name) => [code(name), code(SCENE_FIELD_TYPES[name])]);
+    .map((name) => {
+      const note = SCENE_FIELD_NOTES[name];
+      return [code(name), code(SCENE_FIELD_TYPES[name]), unitOf(note), note.description];
+    });
   return [
     '## Scenes',
     '',
-    'A pack for a scene reads the scene’s own values instead of the play’s.',
+    'A pack for a scene reads the scene’s own values below, and the general play values. Where a',
+    'scene field has the name of a play value (`beatmap.bpm`, `play.mods`), a scene reads the scene',
+    'field, which is fixed for the whole scene; the tempo that changes during a play is `beat.bpm`.',
     '',
-    table(['Name', 'Type'], [...fixed, ...fields]),
+    table(['Name', 'Type', 'Unit', 'Meaning'], [...fixed, ...fields]),
   ].join('\n');
 }
 
@@ -160,7 +214,7 @@ function functionsSection() {
       const rest = signature.variadicFrom !== undefined && index >= signature.variadicFrom;
       return `${type}${open ? '?' : ''}${rest ? '...' : ''}`;
     });
-    return [code(`${name}(${args.join(', ')})`), code(signature.result)];
+    return [code(`${name}(${args.join(', ')})`), code(signature.result), signature.description];
   });
   return [
     '## Functions',
@@ -168,7 +222,7 @@ function functionsSection() {
     'An argument marked `?` may be left out, `...` may repeat. A function called with a missing',
     'argument gives no value.',
     '',
-    table(['Call', 'Result'], rows),
+    table(['Call', 'Result', 'Meaning'], rows),
     '',
     `A colour stop with a position inside \`linear-gradient\` is written \`#rrggbb 80%\` (the program reads it as a call of \`${catalogue.STOP_FUNCTION}\`, which is not a function a pack writes).`,
     '',
@@ -179,23 +233,17 @@ function functionsSection() {
 }
 
 function limitsSection() {
-  const unitOf = (name) => {
-    if (name.endsWith('Bytes')) return 'bytes';
-    if (name.endsWith('Chars')) return 'characters';
-    if (/(Width|Height|Side)$/.test(name)) return 'pixels';
-    return '';
-  };
-  const rows = Object.keys(STYLE_PACK_LIMITS).map((name) => [
-    code(name),
-    String(STYLE_PACK_LIMITS[name]),
-    unitOf(name) || '-',
-  ]);
+  const rows = Object.keys(STYLE_PACK_LIMIT_INFO).map((name) => {
+    const info = STYLE_PACK_LIMIT_INFO[name];
+    return [code(name), String(info.value), unitOf(info), info.description];
+  });
   return [
     '## Limits',
     '',
-    'A pack beyond any of them is refused whole when it is installed, never cut.',
+    'A pack beyond any of them is refused whole when it is installed, never cut. A limit with no',
+    'unit counts things.',
     '',
-    table(['Name', 'Value', 'Unit'], rows),
+    table(['Name', 'Value', 'Unit', 'Limits'], rows),
   ].join('\n');
 }
 
@@ -236,7 +284,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     const current = readFileSync(REFERENCE, 'utf8').replace(/\r\n/g, '\n');
     if (current !== text) {
       console.error(
-        'docs/reference/style-pack-catalogue.md is out of date: run `npm run generate:catalogue`.',
+        `${path.relative(root, REFERENCE)} is out of date: run \`npm run generate:catalogue\`.`,
       );
       process.exit(1);
     }

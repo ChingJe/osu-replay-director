@@ -13,101 +13,120 @@ for a pack that reads the value: `performance` (the pp calculation), `online` (t
 ## Values
 
 What a pack reads in play. A **general** value can be read by any element; the application
-prepares what it needs (`needs`) only when a pack reads a value that depends on it.
+prepares what it needs (`needs`) only when a pack reads a value that depends on it. A
+value with no data is no value (`null`); a pack decides what to show then.
 
-| Name | Type | Needs |
-| --- | --- | --- |
-| `accuracy` | `number` | - |
-| `accuracy.text` | `text` | - |
-| `beat.inMeasure` | `number` | - |
-| `beat.index` | `number` | - |
-| `beat.length` | `number` | - |
-| `beat.phase` | `number` | - |
-| `beatmap.ar` | `number` | - |
-| `beatmap.artist` | `text` | - |
-| `beatmap.background` | `image` | - |
-| `beatmap.bpm` | `number` | - |
-| `beatmap.creator` | `text` | - |
-| `beatmap.cs` | `number` | - |
-| `beatmap.hp` | `number` | - |
-| `beatmap.length` | `number` | - |
-| `beatmap.maxCombo` | `number` | - |
-| `beatmap.od` | `number` | - |
-| `beatmap.title` | `text` | - |
-| `beatmap.version` | `text` | - |
-| `beatmapTime` | `number` | - |
-| `client` | `text` | - |
-| `combo` | `number` | `hits` |
-| `combo.max` | `number` | `hits` |
-| `count.great` | `number` | `hits` |
-| `count.meh` | `number` | `hits` |
-| `count.miss` | `number` | `hits` |
-| `count.ok` | `number` | `hits` |
-| `count.sliderBreak` | `number` | `hits` |
-| `countdown.active` | `boolean` | - |
-| `countdown.opacity` | `number` | - |
-| `countdown.progress` | `number` | - |
-| `countdown.seconds` | `number` | - |
-| `failed` | `boolean` | - |
-| `grade` | `text` | - |
-| `grade.colour` | `colour` | - |
-| `hitWindow.great` | `number` | - |
-| `hitWindow.meh` | `number` | - |
-| `hitWindow.ok` | `number` | - |
-| `hp` | `number` | - |
-| `inBreak` | `boolean` | - |
-| `k1.count` | `number` | `keys` |
-| `k1.label` | `text` | `keys` |
-| `k1.pressed` | `boolean` | `keys` |
-| `k2.count` | `number` | `keys` |
-| `k2.label` | `text` | `keys` |
-| `k2.pressed` | `boolean` | `keys` |
-| `kiai` | `boolean` | - |
-| `leaderboard.liveRank` | `number` | `online`, `performance` |
-| `leaderboard.order` | `text` | `online`, `performance` |
-| `play.modList` | `list` | - |
-| `play.mods` | `text` | - |
-| `player.accuracy` | `number` | `online` |
-| `player.avatar` | `image` | `online` |
-| `player.country` | `text` | `online` |
-| `player.countryRank` | `number` | `online` |
-| `player.globalRank` | `number` | `online` |
-| `player.level` | `number` | `online` |
-| `player.name` | `text` | - |
-| `player.playCount` | `number` | `online` |
-| `player.pp` | `number` | `online` |
-| `pp` | `number` | `performance` |
-| `pp.fc` | `number` | `performance` |
-| `pp.ss` | `number` | `performance` |
-| `progress` | `number` | - |
-| `progress.elapsed` | `number` | - |
-| `progress.intro` | `boolean` | - |
-| `progress.total` | `number` | - |
-| `rate` | `number` | - |
-| `score` | `number` | - |
-| `skip.visible` | `boolean` | - |
-| `stars` | `number` | `performance` |
-| `stars.colour` | `colour` | `performance` |
-| `stars.text` | `text` | `performance` |
-| `time` | `number` | - |
-| `unstableRate` | `number` | `hits` |
+| Name | Type | Unit | Needs | Meaning |
+| --- | --- | --- | --- | --- |
+| `accuracy` | `number` | - | - | Accuracy so far, from 0 to 1. |
+| `accuracy.text` | `text` | - | - | Accuracy written as the client writes it (`98.76%`): stable rounds to the nearest hundredth, lazer down. |
+| `beat.bpm` | `number` | BPM | - | Tempo as heard: the tempo of the red line in effect times the clock rate (a line of 120 at rate 1.5 is 180), from the same line as `beat.length`. `beatmap.bpm` is the value of the BPM widget instead; without timing points it has no value, and this gives the default of 60. |
+| `beat.inMeasure` | `number` | - | - | Beat of the measure, from 0 (the red line’s meter); no value before the first red line. |
+| `beat.index` | `number` | - | - | Whole beats since the red line in effect (counts again from 0 at a tempo change); no value before the first red line. |
+| `beat.length` | `number` | ms | - | Length of one beat as heard: the red line’s divided by the clock rate. Before the first red line, the first one’s. |
+| `beat.phase` | `number` | - | - | Where the time is inside the beat, from 0 up to (not including) 1; no value before the first red line. |
+| `beatmap.ar` | `number` | - | - | Approach rate under the play’s mods, as the clock rate makes it feel. |
+| `beatmap.artist` | `text` | - | - | Artist of the beatmap. |
+| `beatmap.background` | `image` | - | - | The beatmap’s background picture; no value without one. |
+| `beatmap.bpm` | `number` | BPM | - | Tempo as heard, as the BPM widget shows it (it ignores a line with a beat length of 0 or less); no value without timing points. In a scene the name is the scene field of the same name (see Scenes). |
+| `beatmap.creator` | `text` | - | - | Mapper of the beatmap. |
+| `beatmap.cs` | `number` | - | - | Circle size under the play’s mods. |
+| `beatmap.hp` | `number` | - | - | HP drain under the play’s mods. |
+| `beatmap.length` | `number` | ms | - | Length from the first object to the end of the last, in real time. |
+| `beatmap.maxCombo` | `number` | - | - | Combo of a full combo on this beatmap. |
+| `beatmap.od` | `number` | - | - | Overall difficulty under the play’s mods, as the clock rate makes it feel. |
+| `beatmap.title` | `text` | - | - | Title of the beatmap. |
+| `beatmap.version` | `text` | - | - | Difficulty name of the beatmap. |
+| `beatmapTime` | `number` | ms | - | Time in the beatmap (real time times the clock rate). |
+| `client` | `text` | - | - | The game the play is judged by: `stable` or `lazer`. |
+| `combo` | `number` | - | `hits` | Current combo. |
+| `combo.max` | `number` | - | `hits` | Highest combo of the play so far. |
+| `count.great` | `number` | - | `hits` | Number of 300s so far. |
+| `count.meh` | `number` | - | `hits` | Number of 50s so far. |
+| `count.miss` | `number` | - | `hits` | Number of misses so far. |
+| `count.ok` | `number` | - | `hits` | Number of 100s so far. |
+| `count.sliderBreak` | `number` | - | `hits` | Number of slider breaks so far. |
+| `countdown.active` | `boolean` | - | - | True while an intro or break countdown shows. |
+| `countdown.opacity` | `number` | - | - | Opacity the countdown is drawn with, 0 to 1. |
+| `countdown.progress` | `number` | - | - | Fraction of the countdown that is left, from 1 down to 0. |
+| `countdown.seconds` | `number` | s | - | Whole seconds left of the countdown, at least 1. |
+| `failed` | `boolean` | - | - | True once the play has failed. |
+| `grade` | `text` | - | - | Grade so far as a letter (`SS`, `S`, `A`, `B`, `C`, `D`, `F`); silver and gold are one letter. |
+| `grade.colour` | `colour` | - | - | The colour the grade is drawn in (tells silver and gold apart). |
+| `hitError.unstableRate` | `number` | - | `hits` | Unstable rate of the hits so far; no value before the first hit. |
+| `hitWindow.great` | `number` | ms | - | Half-width of the window of a 300 under the play’s mods. |
+| `hitWindow.meh` | `number` | ms | - | Half-width of the window of a 50 under the play’s mods. |
+| `hitWindow.ok` | `number` | ms | - | Half-width of the window of a 100 under the play’s mods. |
+| `hp` | `number` | - | - | Health, from 0 (empty) to 1 (full). |
+| `inBreak` | `boolean` | - | - | True inside a break of the beatmap. |
+| `k1.count` | `number` | - | `keys` | Presses of the first key so far. |
+| `k1.label` | `text` | - | `keys` | Label of the first key (`K1`). |
+| `k1.pressed` | `boolean` | - | `keys` | True while the first key is down. |
+| `k2.count` | `number` | - | `keys` | Presses of the second key so far. |
+| `k2.label` | `text` | - | `keys` | Label of the second key (`K2`). |
+| `k2.pressed` | `boolean` | - | `keys` | True while the second key is down. |
+| `kiai` | `boolean` | - | - | True while the timing point in effect has kiai time on. |
+| `leaderboard.liveRank` | `number` | - | `online`, `performance` | Rank of the play on the leaderboard right now. |
+| `leaderboard.order` | `text` | - | `online`, `performance` | How the leaderboard ranks: `pp` or `score`; no value without a leaderboard. |
+| `play.modList` | `list` | - | - | The mods of the play, one item each. |
+| `play.mods` | `text` | - | - | The mods as acronyms (`HDDT`); `NM` for none. |
+| `player.accuracy` | `number` | - | `online` | Ranked accuracy of the player, from the osu! API. |
+| `player.avatar` | `image` | - | `online` | The player’s avatar; no value without the osu! API. |
+| `player.country` | `text` | - | `online` | The player’s country code (`JP`), from the osu! API. |
+| `player.countryRank` | `number` | - | `online` | Country rank of the player, from the osu! API. |
+| `player.globalRank` | `number` | - | `online` | Global rank of the player, from the osu! API. |
+| `player.level` | `number` | - | `online` | Level of the player, from the osu! API. |
+| `player.name` | `text` | - | - | Name of the player of the replay (Auto’s name for Auto). |
+| `player.playCount` | `number` | - | `online` | Play count of the player, from the osu! API. |
+| `player.pp` | `number` | pp | `online` | Total pp of the player, from the osu! API. |
+| `pp` | `number` | pp | `performance` | The pp of the play so far. |
+| `pp.fc` | `number` | pp | `performance` | The pp of the play if it were a full combo with its accuracy. |
+| `pp.ss` | `number` | pp | `performance` | The pp of a perfect play of the beatmap with the same mods. |
+| `progress` | `number` | - | - | Song progress from the first object to the end of the last, 0 to 1. |
+| `progress.elapsed` | `number` | ms | - | Time since the first object, in real time. |
+| `progress.intro` | `boolean` | - | - | True before the first object. |
+| `progress.total` | `number` | ms | - | Time from the first object to the end of the last, in real time. |
+| `rate` | `number` | - | - | Clock rate of the play: 1.5 with DT, 0.75 with HT, 1 otherwise. |
+| `score` | `number` | - | - | Score so far. |
+| `skip.visible` | `boolean` | - | - | True while the skip button shows. |
+| `stars` | `number` | - | `performance` | Star rating of the beatmap under the play’s mods, so far. |
+| `stars.colour` | `colour` | - | `performance` | The colour of the star rating, from the number `stars.text` shows. |
+| `stars.text` | `text` | - | `performance` | The star rating as written, rounded down to two decimals (`5.99`). |
+| `time` | `number` | ms | - | Time of the play in real time (the beatmap time divided by the clock rate). |
 
 ### Values of one element
 
 Lists and an element’s own layout data, open only to the element named.
 
-| Name | Type | Element | Needs |
-| --- | --- | --- | --- |
-| `hitError.average` | `hitError` | `number` | `hits` |
-| `hitError.marks` | `hitError` | `list` | `hits` |
-| `keys.presses` | `keys` | `list` | `keys` |
-| `leaderboard.rows` | `leaderboard` | `list` | `online`, `performance` |
-| `strains` | `strainGraph` | `list` | `performance` |
-| `strains.position` | `strainGraph` | `number` | `performance` |
+| Name | Element | Type | Unit | Needs | Meaning |
+| --- | --- | --- | --- | --- | --- |
+| `hitError.average` | `hitError` | `number` | ms | `hits` | Mean hit error, smoothed. |
+| `hitError.marks` | `hitError` | `list` | - | `hits` | The recent hits as marks, oldest first. |
+| `keys.presses` | `keys` | `list` | - | `keys` | The key presses of the last 10 seconds, oldest first. |
+| `leaderboard.rows` | `leaderboard` | `list` | - | `online`, `performance` | The rows of the live leaderboard, best first. |
+| `strains` | `strainGraph` | `list` | - | `performance` | The strain graph, one item per section. |
+| `strains.position` | `strainGraph` | `number` | - | `performance` | Where the time is on the strain graph, 0 to 1 of its width. |
 
 ### Values `transition()` can smooth
 
 `hp`, `combo`, `combo.max`, `score`, `accuracy`, `count.great`, `count.ok`, `count.meh`, `count.miss`, `count.sliderBreak`, `k1.count`, `k2.count`
+
+### Names that are not play values
+
+Read like values, but from the element itself, not from the play. `--name` reads a parameter
+or variable of the pack, and an easing name (see Easings) is a value of type `easing`.
+
+| Name | Type | Unit | Open in | Meaning |
+| --- | --- | --- | --- | --- |
+| `box.width` | `number` | reference px | every element | Width of the pack’s natural box (the element’s actual box when the pack fills it). |
+| `box.height` | `number` | reference px | every element | Height of the pack’s natural box (the element’s actual box when the pack fills it). |
+| `index` | `number` | - | inside a `repeat` | Place of the item in the `repeat`, from 0. |
+| `count` | `number` | - | inside a `repeat` | Number of items the `repeat` draws. |
+| `slot` | `number` | - | the item of a `repeat` that moves | Place the moving item stands at, from 0 (a `repeat` that moves its items). |
+| `first.x` | `number` | px | the `before` and `after` points of a polygon | Horizontal place of the polygon’s first point. |
+| `first.y` | `number` | px | the `before` and `after` points of a polygon | Vertical place of the polygon’s first point. |
+| `last.x` | `number` | px | the `before` and `after` points of a polygon | Horizontal place of the polygon’s last point. |
+| `last.y` | `number` | px | the `before` and `after` points of a polygon | Vertical place of the polygon’s last point. |
 
 ## List fields
 
@@ -115,193 +134,195 @@ The fields of the items of each list value, read as `item.<field>` inside a `rep
 
 ### `hitError.marks`
 
-| Field | Type |
-| --- | --- |
-| `offset` | `number` |
-| `result` | `number` |
-| `fade` | `number` |
+| Field | Type | Unit | Meaning |
+| --- | --- | --- | --- |
+| `offset` | `number` | ms | How early (negative) or late (positive) the hit was. |
+| `result` | `number` | - | What the hit was: 300, 100 or 50. |
+| `fade` | `number` | - | How far the mark has faded, from 0 (new) to just under 1. |
 
 ### `keys.presses`
 
-| Field | Type |
-| --- | --- |
-| `key` | `number` |
-| `start` | `number` |
-| `end` | `number` |
-| `beatmapStart` | `number` |
-| `beatmapEnd` | `number` |
+| Field | Type | Unit | Meaning |
+| --- | --- | --- | --- |
+| `key` | `number` | - | Which key: 1 or 2. |
+| `start` | `number` | ms | When the key went down, in real time of the play. |
+| `end` | `number` | ms | When the key came up (the frame’s time while still held), in real time. |
+| `beatmapStart` | `number` | ms | When the key went down, in beatmap time. |
+| `beatmapEnd` | `number` | ms | When the key came up (the frame’s time while still held), in beatmap time. |
 
 ### `strains`
 
-| Field | Type |
-| --- | --- |
-| `x` | `number` |
-| `aim` | `number` |
-| `speed` | `number` |
-| `total` | `number` |
+| Field | Type | Unit | Meaning |
+| --- | --- | --- | --- |
+| `x` | `number` | - | Middle of the section, 0 to 1 of the graph’s width. |
+| `aim` | `number` | - | Aim strain of the section, smoothed, 0 to 1 (1 is the highest of aim and speed). |
+| `speed` | `number` | - | Speed strain of the section, smoothed, 0 to 1 (1 is the highest of aim and speed). |
+| `total` | `number` | - | All strains of the section added and smoothed, 0 to 1 of its own highest. |
 
 ### `leaderboard.rows`
 
-| Field | Type |
-| --- | --- |
-| `rank` | `number` |
-| `name` | `text` |
-| `avatar` | `image` |
-| `pp` | `number` |
-| `score` | `number` |
-| `accuracy` | `number` |
-| `combo.max` | `number` |
-| `count.miss` | `number` |
-| `mods` | `text` |
-| `grade` | `text` |
-| `grade.colour` | `colour` |
-| `accuracy.text` | `text` |
-| `live` | `boolean` |
+| Field | Type | Unit | Meaning |
+| --- | --- | --- | --- |
+| `rank` | `number` | - | Place of the row, from 1. |
+| `name` | `text` | - | Player’s name. |
+| `avatar` | `image` | - | Player’s avatar; no value without one. |
+| `pp` | `number` | pp | pp of the score; no value for the live row of Auto. |
+| `score` | `number` | - | Score, in the units of the leaderboard’s `order`. |
+| `accuracy` | `number` | - | Accuracy, 0 to 1. |
+| `combo.max` | `number` | - | Highest combo of the score. |
+| `count.miss` | `number` | - | Misses of the score. |
+| `mods` | `text` | - | Mods as acronyms written together (`HDDT`), without Classic. |
+| `grade` | `text` | - | Grade letter of the score (`F` once the live play failed). |
+| `grade.colour` | `colour` | - | The colour the grade is drawn in. |
+| `accuracy.text` | `text` | - | Accuracy as the client writes it (`98.76%`). |
+| `live` | `boolean` | - | True for the row of the play being shown. |
 
 Moves: the `key` of a moving item may read `name`, `live`, `rank`.
 
 ### `play.modList`
 
-| Field | Type |
-| --- | --- |
-| `acronym` | `text` |
+| Field | Type | Unit | Meaning |
+| --- | --- | --- | --- |
+| `acronym` | `text` | - | The mod’s acronym (`HD`). |
 
 ## Events
 
 Start an animation (`on`), give `since()` its time and are read as `event.<field>` in the
 keyframes they start.
 
-| Name | Fields | Needs | Open to |
-| --- | --- | --- | --- |
-| `hit` | `result` (number), `offset` (number) | `hits` | every element |
-| `miss` | - | `hits` | every element |
-| `sliderBreak` | - | `hits` | every element |
-| `combo.increase` | `value` (number) | `hits` | every element |
-| `combo.break` | `lost` (number) | `hits` | every element |
-| `fail` | - | - | every element |
-| `break.start` | - | - | every element |
-| `break.end` | - | - | every element |
-| `key.down` | `key` (number) | `keys` | every element |
-| `key.up` | `key` (number) | `keys` | every element |
-| `scene.enter` | - | - | scenes only |
-| `scene.exit` | - | - | scenes only |
+| Name | When | Fields | Needs | Open to |
+| --- | --- | --- | --- | --- |
+| `hit` | A hit was judged. | `result` (number): What the hit was: 300, 100 or 50.<br>`offset` (number, ms): How early (negative) or late (positive) the hit was. | `hits` | every element |
+| `miss` | A miss was judged. | - | `hits` | every element |
+| `sliderBreak` | A slider was broken. | - | `hits` | every element |
+| `combo.increase` | The combo grew by one. | `value` (number): The combo now. | `hits` | every element |
+| `combo.break` | The combo was broken. | `lost` (number): The combo that was lost. | `hits` | every element |
+| `fail` | The play failed. | - | - | every element |
+| `break.start` | A break began. | - | - | every element |
+| `break.end` | A break ended. | - | - | every element |
+| `key.down` | A key went down. | `key` (number): Which key: 1 or 2. | `keys` | every element |
+| `key.up` | A key came up. | `key` (number): Which key: 1 or 2. | `keys` | every element |
+| `scene.enter` | The scene starts. | - | - | scenes only |
+| `scene.exit` | The scene ends. | - | - | scenes only |
 
 ## Theme
 
-| Name | Type |
-| --- | --- |
-| `theme.accent` | `colour` |
-| `theme.text` | `colour` |
-| `theme.muted` | `colour` |
-| `theme.surface` | `colour` |
-| `theme.surfaceSolid` | `colour` |
-| `theme.surfaceAlpha` | `number` |
-| `theme.border` | `colour` |
-| `theme.judgement.great` | `colour` |
-| `theme.judgement.ok` | `colour` |
-| `theme.judgement.meh` | `colour` |
-| `theme.judgement.miss` | `colour` |
-| `theme.plate` | `text` |
-| `theme.shadow` | `number` |
-| `theme.letterSpacing` | `number` |
-| `theme.uppercase` | `boolean` |
-| `theme.display` | `font` |
-| `theme.body` | `font` |
-| `theme.numbers` | `font` |
+| Name | Type | Unit | Meaning |
+| --- | --- | --- | --- |
+| `theme.accent` | `colour` | - | The accent colour. |
+| `theme.text` | `colour` | - | The colour of text. |
+| `theme.muted` | `colour` | - | The colour of less important text. |
+| `theme.surface` | `colour` | - | The colour of plates, with the theme’s opacity. |
+| `theme.surfaceSolid` | `colour` | - | The colour of plates without the opacity: for a shade mixed from the surface, or a swatch standing on a plate. |
+| `theme.surfaceAlpha` | `number` | - | The opacity of plates, 0 to 1: `alpha(colour, theme.surfaceAlpha)` looks like a plate. |
+| `theme.border` | `colour` | - | The colour of borders. |
+| `theme.judgement.great` | `colour` | - | The colour of a 300. |
+| `theme.judgement.ok` | `colour` | - | The colour of a 100. |
+| `theme.judgement.meh` | `colour` | - | The colour of a 50. |
+| `theme.judgement.miss` | `colour` | - | The colour of a miss. |
+| `theme.plate` | `text` | - | How the theme draws plates: `solid`, `outline` or `none`. |
+| `theme.shadow` | `number` | - | Strength of the shadow under free text, 0 to 1. |
+| `theme.letterSpacing` | `number` | em | Extra space between the letters of labels. |
+| `theme.uppercase` | `boolean` | - | True when labels are in capitals. |
+| `theme.display` | `font` | - | The font of titles. |
+| `theme.body` | `font` | - | The font of running text. |
+| `theme.numbers` | `font` | - | The font of numbers. |
 
 ## Scenes
 
-A pack for a scene reads the scene’s own values instead of the play’s.
+A pack for a scene reads the scene’s own values below, and the general play values. Where a
+scene field has the name of a play value (`beatmap.bpm`, `play.mods`), a scene reads the scene
+field, which is fixed for the whole scene; the tempo that changes during a play is `beat.bpm`.
 
-| Name | Type |
-| --- | --- |
-| `scene.time` | `number` |
-| `scene.length` | `number` |
-| `beatmap.ar` | `number` |
-| `beatmap.arMs` | `number` |
-| `beatmap.artist` | `text` |
-| `beatmap.bpm` | `number` |
-| `beatmap.creator` | `text` |
-| `beatmap.cs` | `number` |
-| `beatmap.csPx` | `number` |
-| `beatmap.favourites` | `number` |
-| `beatmap.hp` | `number` |
-| `beatmap.length` | `number` |
-| `beatmap.maxCombo` | `number` |
-| `beatmap.od` | `number` |
-| `beatmap.odMs` | `number` |
-| `beatmap.passRate` | `number` |
-| `beatmap.playCount` | `number` |
-| `beatmap.rankedDate` | `text` |
-| `beatmap.stars` | `number` |
-| `beatmap.status` | `text` |
-| `beatmap.title` | `text` |
-| `beatmap.version` | `text` |
-| `online.leaderboardRank` | `number` |
-| `online.totalPp` | `number` |
-| `play.accuracy` | `number` |
-| `play.calculator` | `text` |
-| `play.count100` | `number` |
-| `play.count300` | `number` |
-| `play.count50` | `number` |
-| `play.countMiss` | `number` |
-| `play.failedAt` | `number` |
-| `play.failedFraction` | `number` |
-| `play.fcPp` | `number` |
-| `play.grade` | `text` |
-| `play.maxCombo` | `number` |
-| `play.mods` | `text` |
-| `play.pp` | `number` |
-| `play.score` | `number` |
-| `play.ssPp` | `number` |
-| `player.accuracy` | `number` |
-| `player.badges` | `text` |
-| `player.country` | `text` |
-| `player.countryRank` | `number` |
-| `player.globalRank` | `number` |
-| `player.level` | `number` |
-| `player.name` | `text` |
-| `player.playCount` | `number` |
-| `player.playTime` | `number` |
-| `player.playedAt` | `text` |
-| `player.pp` | `number` |
+| Name | Type | Unit | Meaning |
+| --- | --- | --- | --- |
+| `scene.time` | `number` | ms | Time since the scene started. |
+| `scene.length` | `number` | ms | How long the scene lasts. |
+| `beatmap.ar` | `number` | - | Approach rate under the play’s mods. |
+| `beatmap.arMs` | `number` | ms | Approach time at the play’s rate. |
+| `beatmap.artist` | `text` | - | Artist of the beatmap. |
+| `beatmap.bpm` | `number` | BPM | Tempo as heard, the main one. Fixed for the scene, unlike `beat.bpm` of a play. |
+| `beatmap.creator` | `text` | - | Mapper of the beatmap. |
+| `beatmap.cs` | `number` | - | Circle size under the play’s mods. |
+| `beatmap.csPx` | `number` | osu! px | Circle radius at the play’s mods. |
+| `beatmap.favourites` | `number` | - | Favourites of the beatmap on the website. |
+| `beatmap.hp` | `number` | - | HP drain under the play’s mods. |
+| `beatmap.length` | `number` | ms | Length from the first object to the end of the last, in real time. |
+| `beatmap.maxCombo` | `number` | - | Combo of a full combo. |
+| `beatmap.od` | `number` | - | Overall difficulty under the play’s mods. |
+| `beatmap.odMs` | `number` | ms | Half-width of the 300 window at the play’s rate. |
+| `beatmap.passRate` | `number` | - | Share of plays of the beatmap on the website that passed. |
+| `beatmap.playCount` | `number` | - | Play count of the beatmap on the website. |
+| `beatmap.rankedDate` | `text` | - | The date the beatmap was ranked. |
+| `beatmap.stars` | `number` | - | Star rating under the play’s mods. Not the `stars` of a play pack, which follows the play. |
+| `beatmap.status` | `text` | - | Ranked status of the beatmap on the website. |
+| `beatmap.title` | `text` | - | Title of the beatmap. |
+| `beatmap.version` | `text` | - | Difficulty name of the beatmap. |
+| `online.leaderboardRank` | `number` | - | Where the play would place on the beatmap’s leaderboard. |
+| `online.totalPp` | `number` | pp | The player’s total pp with this play. |
+| `play.accuracy` | `number` | - | Accuracy at the end of the play. |
+| `play.calculator` | `text` | - | Version of the pp calculator. |
+| `play.count100` | `number` | - | Number of 100s. |
+| `play.count300` | `number` | - | Number of 300s. |
+| `play.count50` | `number` | - | Number of 50s. |
+| `play.countMiss` | `number` | - | Number of misses. |
+| `play.failedAt` | `number` | ms | When health ran out of a failed play; no value otherwise. |
+| `play.failedFraction` | `number` | - | How much of the beatmap a failed play got through, 0 to 1; no value otherwise. |
+| `play.fcPp` | `number` | pp | pp of the play if it were a full combo. |
+| `play.grade` | `text` | - | Grade letter of the play. |
+| `play.maxCombo` | `number` | - | Highest combo of the play. |
+| `play.mods` | `text` | - | The mods as acronyms. |
+| `play.pp` | `number` | pp | pp of the play. |
+| `play.score` | `number` | - | Score at the end of the play. |
+| `play.ssPp` | `number` | pp | pp of a perfect play with the same mods. |
+| `player.accuracy` | `number` | - | Ranked accuracy of the player. |
+| `player.badges` | `text` | - | Number of badges of the player. |
+| `player.country` | `text` | - | The player’s country code. |
+| `player.countryRank` | `number` | - | Country rank of the player. |
+| `player.globalRank` | `number` | - | Global rank of the player. |
+| `player.level` | `number` | - | Level of the player. |
+| `player.name` | `text` | - | Name of the player. |
+| `player.playCount` | `number` | - | Play count of the player. |
+| `player.playTime` | `number` | - | Time the player has played. |
+| `player.playedAt` | `text` | - | The date the play was set; no value for Auto. |
+| `player.pp` | `number` | pp | Total pp of the player. |
 
 ## Functions
 
 An argument marked `?` may be left out, `...` may repeat. A function called with a missing
 argument gives no value.
 
-| Call | Result |
-| --- | --- |
-| `min(number, number...)` | `number` |
-| `max(number, number...)` | `number` |
-| `clamp(number, number, number)` | `number` |
-| `abs(number)` | `number` |
-| `round(number)` | `number` |
-| `floor(number)` | `number` |
-| `ceil(number)` | `number` |
-| `mod(number, number)` | `number` |
-| `lerp(number, number, number)` | `number` |
-| `fixed(number, number)` | `text` |
-| `thousands(number)` | `text` |
-| `pad(number, number)` | `text` |
-| `alpha(colour, number)` | `colour` |
-| `mix(colour, colour, number)` | `colour` |
-| `linear-gradient()` | `gradient` |
-| `transition(number, number, easing)` | `number` |
-| `since(text)` | `number` |
-| `length(text)` | `number` |
-| `slice(text, number, number?)` | `text` |
-| `take(list, number, text?)` | `list` |
-| `indexOf(list, text)` | `number` |
-| `ellipsis(text, number)` | `text` |
-| `initial(text)` | `text` |
-| `initials(text, number)` | `text` |
-| `upper(text)` | `text` |
-| `hash(text)` | `number` |
-| `pick(number, null, null...)` | `null` |
-| `cubic-bezier(number, number, number, number)` | `easing` |
-| `steps(number)` | `easing` |
+| Call | Result | Meaning |
+| --- | --- | --- |
+| `min(number, number...)` | `number` | The smallest of the numbers. |
+| `max(number, number...)` | `number` | The largest of the numbers. |
+| `clamp(number, number, number)` | `number` | `clamp(x, low, high)`: x held between low and high. |
+| `abs(number)` | `number` | The number without its sign. |
+| `round(number)` | `number` | The nearest whole number. |
+| `floor(number)` | `number` | The whole number at or below. |
+| `ceil(number)` | `number` | The whole number at or above. |
+| `mod(number, number)` | `number` | `mod(a, b)`: the remainder of a divided by b, with the sign of b. |
+| `lerp(number, number, number)` | `number` | `lerp(a, b, t)`: a at t = 0, b at t = 1. |
+| `fixed(number, number)` | `text` | `fixed(x, n)`: the number written with n decimals. |
+| `thousands(number)` | `text` | The number rounded to a whole number and written with thousands separators (`1,284`). |
+| `pad(number, number)` | `text` | `pad(x, n)`: the whole number written with leading zeros to n digits. |
+| `alpha(colour, number)` | `colour` | `alpha(colour, a)`: the colour with its opacity multiplied by a (0 to 1). |
+| `mix(colour, colour, number)` | `colour` | `mix(a, b, t)`: the colour a at t = 0, b at t = 1. |
+| `linear-gradient()` | `gradient` | A gradient: an angle, then colour stops (`linear-gradient(90deg, #fff, #000 80%)`). |
+| `transition(number, number, easing)` | `number` | `transition(value, ms, easing)`: the value glides to each change over ms (only the values listed under Values `transition()` can smooth). |
+| `since(text)` | `number` | `since(event)`: milliseconds since the event last happened; no value if it has not. |
+| `length(text)` | `number` | The number of characters of a text, or of items of a list. |
+| `slice(text, number, number?)` | `text` | `slice(text or list, from, to)`: the part from `from` up to `to`; a negative index counts from the end. |
+| `take(list, number, text?)` | `list` | `take(list, n, field)`: the first n items; with a boolean field, the first item that has it true stays among them. |
+| `indexOf(list, text)` | `number` | `indexOf(list, field)`: the place of the first item with the boolean field true. |
+| `ellipsis(text, number)` | `text` | `ellipsis(text, n)`: the text as it is when it has at most n characters, else its first n - 1 and … |
+| `initial(text)` | `text` | The first character of the text, in capitals. |
+| `initials(text, number)` | `text` | `initials(text, n)`: the first letters of the first n words (1 to 8), in capitals. |
+| `upper(text)` | `text` | The text in capitals. |
+| `hash(text)` | `number` | The 32-bit FNV-1a hash of the text, 0 to 4294967295: the same text gives the same number on every computer. |
+| `pick(number, null, null...)` | `null` | `pick(i, a, b, …)`: the candidate numbered i from 0. |
+| `cubic-bezier(number, number, number, number)` | `easing` | An easing curve, for an animation or `transition()`. |
+| `steps(number)` | `easing` | An easing that jumps in n equal steps. |
 
 A colour stop with a position inside `linear-gradient` is written `#rrggbb 80%` (the program reads it as a call of `stop`, which is not a function a pack writes).
 
@@ -311,50 +332,51 @@ A colour stop with a position inside `linear-gradient` is written `#rrggbb 80%` 
 
 ## Limits
 
-A pack beyond any of them is refused whole when it is installed, never cut.
+A pack beyond any of them is refused whole when it is installed, never cut. A limit with no
+unit counts things.
 
-| Name | Value | Unit |
-| --- | --- | --- |
-| `zipBytes` | 20971520 | bytes |
-| `unpackedBytes` | 67108864 | bytes |
-| `entries` | 64 | - |
-| `jsonBytes` | 262144 | bytes |
-| `previewWidth` | 640 | pixels |
-| `previewHeight` | 360 | pixels |
-| `images` | 32 | - |
-| `imageSide` | 4096 | pixels |
-| `imageBytes` | 8388608 | bytes |
-| `fonts` | 4 | - |
-| `fontBytes` | 4194304 | bytes |
-| `nodes` | 500 | - |
-| `depth` | 16 | - |
-| `repeatItems` | 200 | - |
-| `primitives` | 2000 | - |
-| `params` | 32 | - |
-| `vars` | 64 | - |
-| `keyframeSets` | 32 | - |
-| `keyframesPerSet` | 16 | - |
-| `animationsPerNode` | 8 | - |
-| `expressionChars` | 512 | characters |
-| `expressionTokens` | 200 | - |
-| `expressionDepth` | 32 | - |
-| `textChars` | 200 | characters |
-| `wrappedTextChars` | 2000 | characters |
-| `textValueChars` | 2000 | characters |
-| `mods` | 32 | - |
-| `keyPresses` | 400 | - |
-| `leaderboardRows` | 100 | - |
-| `strainSections` | 4000 | - |
-| `historyStates` | 1000 | - |
-| `pickCandidates` | 32 | - |
-| `initialsWords` | 8 | - |
-| `shadowBlur` | 32 | - |
-| `nameChars` | 40 | characters |
-| `authorChars` | 80 | characters |
-| `licenseChars` | 80 | characters |
-| `descriptionChars` | 300 | characters |
-| `noticeChars` | 500 | characters |
-| `helpChars` | 160 | characters |
-| `boxWidth` | 3840 | pixels |
-| `boxHeight` | 2160 | pixels |
-| `errors` | 20 | - |
+| Name | Value | Unit | Limits |
+| --- | --- | --- | --- |
+| `zipBytes` | 20971520 | bytes | The `.ordstyle` file. |
+| `unpackedBytes` | 67108864 | bytes | All entries of the archive unpacked, together. |
+| `entries` | 64 | - | Entries of the archive. |
+| `jsonBytes` | 262144 | bytes | The `style.json` file. |
+| `previewWidth` | 640 | px | Width of the preview picture. |
+| `previewHeight` | 360 | px | Height of the preview picture. |
+| `images` | 32 | - | Images in the archive. |
+| `imageSide` | 4096 | px | The longest side of an image. |
+| `imageBytes` | 8388608 | bytes | One image file. |
+| `fonts` | 4 | - | Fonts in the archive. |
+| `fontBytes` | 4194304 | bytes | One font file. |
+| `nodes` | 500 | - | Nodes of the pack’s tree. |
+| `depth` | 16 | - | Levels of nesting of the tree. |
+| `repeatItems` | 200 | - | The items a `repeat` draws, and the most its `max` may be. |
+| `primitives` | 2000 | - | The shapes one frame may expand to (a `repeat` multiplies the shapes of its item). |
+| `params` | 32 | - | Parameters of the pack. |
+| `vars` | 64 | - | Variables of the pack. |
+| `keyframeSets` | 32 | - | Sets of keyframes of the pack. |
+| `keyframesPerSet` | 16 | - | Keyframes in one set. |
+| `animationsPerNode` | 8 | - | Animations on one node. |
+| `expressionChars` | 512 | characters | One expression. |
+| `expressionTokens` | 200 | - | Tokens (names, numbers, operators) of one expression. |
+| `expressionDepth` | 32 | - | Levels of nesting (brackets, calls) of one expression. |
+| `textChars` | 200 | characters | A text a frame draws. |
+| `wrappedTextChars` | 2000 | characters | A text that wraps, and a `template` parameter. |
+| `textValueChars` | 2000 | characters | A text an expression gives (a function’s result, a join); a longer one is cut. |
+| `mods` | 32 | - | The mods `play.modList` lists. |
+| `keyPresses` | 400 | - | The key presses `keys.presses` lists: the newest of the last 10 seconds. |
+| `leaderboardRows` | 100 | - | The rows `leaderboard.rows` lists. |
+| `strainSections` | 4000 | - | Sections of the strain graph `strains` lists (the first of a longer map). |
+| `historyStates` | 1000 | - | The states the record of a moving list’s changes holds; later changes are not recorded. |
+| `pickCandidates` | 32 | - | The most candidates `pick()` takes. |
+| `initialsWords` | 8 | - | The most words `initials()` takes. |
+| `shadowBlur` | 32 | px | The blur of a shadow. |
+| `nameChars` | 40 | characters | The pack’s name. |
+| `authorChars` | 80 | characters | The pack’s author. |
+| `licenseChars` | 80 | characters | The pack’s license. |
+| `descriptionChars` | 300 | characters | The pack’s description. |
+| `noticeChars` | 500 | characters | The pack’s notice. |
+| `helpChars` | 160 | characters | The help text of a parameter. |
+| `boxWidth` | 3840 | reference px | Width of the pack’s natural box. |
+| `boxHeight` | 2160 | reference px | Height of the pack’s natural box. |
+| `errors` | 20 | - | How many errors an install lists. |
