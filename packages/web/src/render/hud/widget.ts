@@ -17,12 +17,6 @@ import type { FrameLayout, HudElement } from './element.ts';
 import { HUD_FONT_FAMILY } from './font.ts';
 import type { HudState } from '../types.ts';
 
-/** A widget's natural size, in pixels of the reference frame. */
-export interface WidgetSize {
-  readonly width: number;
-  readonly height: number;
-}
-
 /** The colours of the component theme the widgets use, as Pixi numbers. */
 export interface WidgetColours {
   /** The accent: labels, units, held keys, bars, the live leaderboard row. */

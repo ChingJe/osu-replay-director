@@ -14,7 +14,6 @@
 
 import type { Texture } from 'pixi.js';
 import {
-  BUILTIN_ELEMENTS,
   BUILTIN_PACKS,
   BUILTIN_STYLES,
   createStyleRegistry,
@@ -52,9 +51,6 @@ import { ScoreCounter } from './score.ts';
 import { SkinKeyOverlay } from './skin-keys.ts';
 import { SkipButton } from './skip.ts';
 import type { WidgetColours } from './widget.ts';
-import { optionColour, panelLook } from './panel.ts';
-import { StrainArea } from './widget-strain-area.ts';
-import { StrainGraphWidget } from './widget-strain.ts';
 
 /**
  * What an element is made from: the skin, the play's hit windows, the theme and its colours as
@@ -107,17 +103,6 @@ export type HudStyle =
 
 const STYLES = new Map<string, HudStyle>();
 
-/** The default box of a built-in element in style `styleId`. */
-function builtinBox(styleId: string): Readonly<LayoutRect> {
-  const rect = BUILTIN_ELEMENTS.find((element) => element.styleId === styleId)?.rect;
-  if (rect == null) throw new Error(`${styleId} is not the style of a widget of the layout`);
-  return rect;
-}
-
-function inBox(styleId: string, create: CreateBoxed, defaultBox = builtinBox(styleId)): void {
-  STYLES.set(styleId, { placement: 'box', defaultBox, create });
-}
-
 function anchored(styleId: string, create: CreateElement): void {
   STYLES.set(styleId, { placement: 'anchored', create });
 }
@@ -130,7 +115,6 @@ anchored('builtin:combo.skin', ({ skin }) => new ComboCounter(skin));
 anchored('builtin:keys.skin', ({ skin }) => new SkinKeyOverlay(skin));
 anchored('builtin:skip.skin', ({ skin }) => new SkipButton(skin));
 anchored('builtin:countdown.classic', () => new Countdown());
-inBox('builtin:strainGraph.classic', (c, _o, size) => new StrainGraphWidget(size, c.colours));
 // The styles that are style packs of the application.
 for (const { manifest } of BUILTIN_PACKS) {
   STYLES.set(manifest.id, packHudStyle({ sha256: null, manifest }));
@@ -141,26 +125,6 @@ function box(x: number, y: number, width: number, height: number): Readonly<Layo
   return Object.freeze({ x, y, width, height });
 }
 
-/** A number option's value. */
-const numberOption = (value: OptionValue | undefined): number => Number(value);
-
-/** A colour option's value in the theme of `context`. */
-const colourOption = (context: HudStyleContext, value: OptionValue | undefined): number =>
-  optionColour(value ?? 'text', panelLook(context.theme));
-
-// The flat overlay styles, drawn from the theme. Each box is the style's own: its natural size
-// (what stored layouts are scaled from, so it must not change) at the place the built-in
-// presets put it.
-inBox(
-  'builtin:strainGraph.area',
-  (c, o, size) =>
-    new StrainArea(c.theme, size, {
-      aim: colourOption(c, o.aim),
-      speed: colourOption(c, o.speed),
-      progress: o.progress === true,
-    }),
-  box(14, 180, 320, 200),
-);
 /** Where an element the user adds goes when it is added, and when its rectangle is lost. */
 export const ADDED_ELEMENT_BOX: Readonly<LayoutRect> = box(760, 440, 400, 200);
 
@@ -170,6 +134,9 @@ function filling(
 ): void {
   STYLES.set(styleId, { placement: 'fill', defaultBox: ADDED_ELEMENT_BOX, create });
 }
+
+/** A number option's value. */
+const numberOption = (value: OptionValue | undefined): number => Number(value);
 
 const pictureFit = (value: OptionValue | undefined): PictureFit =>
   value === 'cover' || value === 'stretch' ? value : 'contain';

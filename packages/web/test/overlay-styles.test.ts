@@ -22,7 +22,6 @@ import { Hud } from '../src/render/hud/hud.ts';
 import { AssetMedia } from '../src/render/media/asset-media.ts';
 import { boxOnStyleChange, resolveHudStyle } from '../src/render/hud/hud-styles.ts';
 import { mixColour, optionColour, panelLook } from '../src/render/hud/panel.ts';
-import { curveUpTo, skillCurves } from '../src/render/hud/widget-strain-area.ts';
 import { computeLayout } from '../src/render/layout.ts';
 import type { SkinTextures } from '../src/render/skin-textures.ts';
 import type { HudState } from '../src/render/types.ts';
@@ -38,19 +37,6 @@ const NO_TEXTURES = {
   frameDuration: () => 1000,
   font: () => new Map(),
 } as unknown as SkinTextures;
-
-describe('the overlay numbers', () => {
-  it('scale the aim and speed curves together and cut them where the play is', () => {
-    const strains = { sectionMs: 400, startTime: 0, skills: { aim: [0, 4, 0], speed: [2, 2, 2] } };
-    const { aim, speed } = skillCurves(strains, 300, 100);
-    expect(aim.map((point) => point.x)).toEqual([50, 150, 250]);
-    // Aim's middle (smoothed 2) is the highest: it reaches the top.
-    expect(aim[1]!.y).toBeCloseTo(0, 9);
-    expect(speed[1]!.y).toBeCloseTo(0, 9);
-    expect(curveUpTo(aim, 100)).toEqual([50, 50, 100, 25]);
-    expect(skillCurves({ ...strains, skills: {} }, 300, 100)).toEqual({ aim: [], speed: [] });
-  });
-});
 
 describe("the overlays' theme", () => {
   const look = panelLook(BUILTIN_LAYOUT_PRESETS[1]!.theme as ComponentTheme);

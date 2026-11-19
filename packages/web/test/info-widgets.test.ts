@@ -28,7 +28,6 @@ import { AssetMedia } from '../src/render/media/asset-media.ts';
 import { resolveHudStyle } from '../src/render/hud/hud-styles.ts';
 import { formatStars } from '../src/render/hud/info-format.ts';
 import { SKIN_KEY_COLOURS, SkinKeyOverlay, skinKeyStates } from '../src/render/hud/skin-keys.ts';
-import { areaUnder, strainCurve } from '../src/render/hud/widget-strain.ts';
 import { computeLayout } from '../src/render/layout.ts';
 import { starColor } from '../src/render/star-colors.ts';
 import { fakeTextMeasuring } from '../../../test-support/text-measure.ts';
@@ -214,56 +213,6 @@ describe('the information widgets', () => {
     expect(texts(bpm.display)).toEqual(['180', 'BPM']);
     bpm.update(state({ ...FRAME, bpm: null }), 0);
     expect(texts(bpm.display)).toEqual([]);
-  });
-
-  it('strain graph: needs the peaks and a position', () => {
-    const graph = widget('strainGraph');
-    graph.update(state(FRAME), 0);
-    expect(graph.display.children[0]!.visible).toBe(true);
-    graph.update(state({ ...FRAME, strainPosition: null }), 0);
-    expect(graph.display.children[0]!.visible).toBe(false);
-    graph.update(state(FRAME, { ...SOURCES, difficulty: null }), 0);
-    expect(graph.display.children[0]!.visible).toBe(false);
-  });
-});
-
-describe('the strain curve', () => {
-  const strains = {
-    sectionMs: 400,
-    startTime: 0,
-    skills: {
-      aim: [1, 2, 4, 2],
-      speed: [1, 2, 0, 2],
-      aimNoSliders: [9, 9, 9, 9],
-      other: [50, 50, 50, 50],
-    },
-  };
-
-  it('sums aim and speed, smooths over three sections and fills the height', () => {
-    // Sums 2, 4, 4, 4; smoothed 2, 3.5, 4, 3.
-    const curve = strainCurve(strains, 800, 60);
-    expect(curve.map((point) => point.x)).toEqual([100, 300, 500, 700]);
-    const y = (value: number) => 58 - (value / 4) * 52;
-    [2, 3.5, 4, 3].forEach((value, index) => {
-      expect(curve[index]!.y).toBeCloseTo(y(value), 9);
-    });
-  });
-
-  it('is empty without sections and flat without strain', () => {
-    expect(strainCurve({ sectionMs: 400, startTime: 0, skills: {} }, 800, 60)).toEqual([]);
-    const flat = strainCurve({ sectionMs: 400, startTime: 0, skills: { aim: [0, 0] } }, 800, 60);
-    expect(flat.map((point) => point.y)).toEqual([58, 58]);
-  });
-
-  it('outlines the area under the curve up to a point, cut where it ends', () => {
-    const curve = [
-      { x: 100, y: 40 },
-      { x: 300, y: 20 },
-    ];
-    expect(areaUnder(curve, 200, 60)).toEqual([0, 60, 0, 40, 100, 40, 200, 30, 200, 60]);
-    expect(areaUnder(curve, 800, 60)).toEqual([0, 60, 0, 40, 100, 40, 300, 20, 800, 20, 800, 60]);
-    expect(areaUnder(curve, 0, 60)).toEqual([]);
-    expect(areaUnder([], 400, 60)).toEqual([]);
   });
 });
 
