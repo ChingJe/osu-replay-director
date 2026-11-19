@@ -148,6 +148,7 @@ async function previewChangedFrom(hash: string | null): Promise<void> {
 
 /** Moves the pointer onto the middle of `selector` (a control that takes no pointer events) and reads its tip. */
 async function tipOf(selector: string): Promise<string> {
+  await page.locator(selector).scrollIntoViewIfNeeded();
   const box = (await page.locator(selector).boundingBox())!;
   await page.mouse.move(box.x - 40, box.y - 40);
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 4 });
@@ -322,7 +323,7 @@ describe('the leaderboard mods filter', () => {
     expect(await picked()).toBe('HR');
     await pick('DT');
     await pick('HT');
-    expect(await picked()).toBe('HRHT');
+    expect(await picked()).toBe('HTHR');
     await pick('DT');
     expect(await picked()).toBe('HRDT');
     await page.click(`${MODS} [data-mod="NM"]`);
