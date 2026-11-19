@@ -14,7 +14,7 @@
  * unit is normalised: time to milliseconds, `%` to a fraction (`50%` is 0.5).
  */
 
-import { STOP_FUNCTION } from './catalogue.ts';
+import { STOP_FUNCTION } from './catalogue-functions.ts';
 import { STYLE_PACK_LIMITS } from './limits.ts';
 
 export type BinaryOp =

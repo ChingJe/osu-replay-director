@@ -5,7 +5,8 @@
  */
 
 import { isPlainObject } from '../field-checks.ts';
-import { EASING_NAMES, EVENTS, isSceneType } from './catalogue.ts';
+import { EVENTS, isSceneType } from './catalogue.ts';
+import { EASING_NAMES } from './catalogue-functions.ts';
 import type { ExprScope } from './check-scope.ts';
 import { STYLE_PACK_LIMITS } from './limits.ts';
 import type { PackContext } from './pack-context.ts';

@@ -1,6 +1,6 @@
 // Writes docs/reference/style-pack-catalogue.md, the list of everything a style pack may read or
-// call, from the tables the program checks packs against (packages/core/src/style-pack/catalogue.ts
-// and limits.ts), so the reference cannot drift from the code:
+// call, from the tables the program checks packs against (packages/core/src/style-pack/catalogue.ts,
+// catalogue-functions.ts and limits.ts), so the reference cannot drift from the code:
 //
 //   node scripts/generate-catalogue-reference.mjs           # rewrite the file
 //   node scripts/generate-catalogue-reference.mjs --check   # fail when the file is out of date
@@ -21,6 +21,9 @@ const REFERENCE =
 
 const catalogue = await import(
   pathToFileURL(path.join(root, 'packages/core/src/style-pack/catalogue.ts')).href
+);
+const functions = await import(
+  pathToFileURL(path.join(root, 'packages/core/src/style-pack/catalogue-functions.ts')).href
 );
 const { STYLE_PACK_LIMIT_INFO } = await import(
   pathToFileURL(path.join(root, 'packages/core/src/style-pack/limits.ts')).href
@@ -207,8 +210,8 @@ function sceneSection() {
 }
 
 function functionsSection() {
-  const rows = Object.keys(catalogue.FUNCTIONS).map((name) => {
-    const signature = catalogue.FUNCTIONS[name];
+  const rows = Object.keys(functions.FUNCTIONS).map((name) => {
+    const signature = functions.FUNCTIONS[name];
     const args = signature.args.map((type, index) => {
       const open = signature.minArgs !== undefined && index >= signature.minArgs;
       const rest = signature.variadicFrom !== undefined && index >= signature.variadicFrom;
@@ -224,11 +227,11 @@ function functionsSection() {
     '',
     table(['Call', 'Result', 'Meaning'], rows),
     '',
-    `A colour stop with a position inside \`linear-gradient\` is written \`#rrggbb 80%\` (the program reads it as a call of \`${catalogue.STOP_FUNCTION}\`, which is not a function a pack writes).`,
+    `A colour stop with a position inside \`linear-gradient\` is written \`#rrggbb 80%\` (the program reads it as a call of \`${functions.STOP_FUNCTION}\`, which is not a function a pack writes).`,
     '',
     '### Easings',
     '',
-    `${catalogue.EASING_NAMES.map(code).join(', ')}, \`cubic-bezier(a, b, c, d)\` and \`steps(n)\`.`,
+    `${functions.EASING_NAMES.map(code).join(', ')}, \`cubic-bezier(a, b, c, d)\` and \`steps(n)\`.`,
   ].join('\n');
 }
 
@@ -253,9 +256,9 @@ function catalogueReference() {
     '# Style pack catalogue',
     '',
     'Everything a style pack may read or call, with the limits it has to stay within. This file is',
-    'generated from the tables the program checks packs against (`catalogue.ts` and `limits.ts` in',
-    '`packages/core/src/style-pack`); do not edit it. After a change to those tables, run',
-    '`npm run generate:catalogue`.',
+    'generated from the tables the program checks packs against (`catalogue.ts`,',
+    '`catalogue-functions.ts` and `limits.ts` in `packages/core/src/style-pack`); do not edit it.',
+    'After a change to those tables, run `npm run generate:catalogue`.',
     '',
     'Types are `number`, `boolean`, `text`, `colour`, `gradient`, `image`, `list`, `font` and',
     '`easing`; no data (`null`) is a value of every type. `needs` name what the application loads',

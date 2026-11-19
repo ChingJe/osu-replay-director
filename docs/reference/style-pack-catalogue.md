@@ -1,9 +1,9 @@
 # Style pack catalogue
 
 Everything a style pack may read or call, with the limits it has to stay within. This file is
-generated from the tables the program checks packs against (`catalogue.ts` and `limits.ts` in
-`packages/core/src/style-pack`); do not edit it. After a change to those tables, run
-`npm run generate:catalogue`.
+generated from the tables the program checks packs against (`catalogue.ts`,
+`catalogue-functions.ts` and `limits.ts` in `packages/core/src/style-pack`); do not edit it.
+After a change to those tables, run `npm run generate:catalogue`.
 
 Types are `number`, `boolean`, `text`, `colour`, `gradient`, `image`, `list`, `font` and
 `easing`; no data (`null`) is a value of every type. `needs` name what the application loads

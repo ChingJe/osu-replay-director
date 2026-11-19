@@ -8,7 +8,6 @@ import {
   ENDS,
   ENDS_INFO,
   EVENTS,
-  FUNCTIONS,
   LIST_FIELD_INFO,
   LIST_FIELDS,
   OWN_VALUES,
@@ -16,6 +15,7 @@ import {
   THEME_INFO,
   VALUES,
 } from '../src/style-pack/catalogue.ts';
+import { FUNCTIONS } from '../src/style-pack/catalogue-functions.ts';
 import { STYLE_PACK_LIMIT_INFO, STYLE_PACK_LIMITS } from '../src/style-pack/limits.ts';
 import { SCENE_FIELD_NOTES, SCENE_FIELD_TYPES } from '../src/style-pack/scene-values.ts';
 

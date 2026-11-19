@@ -9,7 +9,8 @@
  * null. A condition that is not true takes the `otherwise` branch.
  */
 
-import { ENDS, EVENTS, EASING_NAMES, STOP_FUNCTION } from '../catalogue.ts';
+import { ENDS, EVENTS } from '../catalogue.ts';
+import { EASING_NAMES, STOP_FUNCTION } from '../catalogue-functions.ts';
 import type { Expr } from '../expression.ts';
 import { cubicBezier, namedEasing, steps } from './easing.ts';
 import type { Easing } from './easing.ts';

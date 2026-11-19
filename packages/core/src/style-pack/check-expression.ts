@@ -6,19 +6,17 @@
  */
 
 import {
-  EASING_NAMES,
   ENDS,
   EVENTS,
-  FUNCTIONS,
   OWN_VALUES,
   SCENE_VALUES,
-  STOP_FUNCTION,
   THEME_NAMES,
   TRANSITION_VALUES,
   VALUES,
   isSceneType,
 } from './catalogue.ts';
 import type { ExprType } from './catalogue.ts';
+import { EASING_NAMES, FUNCTIONS, STOP_FUNCTION } from './catalogue-functions.ts';
 import { STYLE_PACK_LIMITS } from './limits.ts';
 import { checkFieldName, joinSources, requireListScope } from './check-lists.ts';
 import type { ExprScope, Usage } from './check-scope.ts';
