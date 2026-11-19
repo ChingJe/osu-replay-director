@@ -15,6 +15,7 @@ import { KEYS_CLASSIC } from './keys-classic.ts';
 import { KEYS_TRAIL } from './keys-trail.ts';
 import { LEADERBOARD_AVATAR } from './leaderboard-avatar.ts';
 import { LEADERBOARD_CARD } from './leaderboard-card.ts';
+import { LEADERBOARD_CLASSIC } from './leaderboard-classic.ts';
 import { LEADERBOARD_COMPACT } from './leaderboard-compact.ts';
 import { MAP_INFO_BROADCAST } from './map-info-broadcast.ts';
 import { PLAYER_INFO_CLASSIC } from './player-info-classic.ts';
@@ -64,6 +65,7 @@ const MANIFESTS: readonly StylePackManifest[] = [
   KEYS_TRAIL,
   PLAYER_INFO_CLASSIC,
   MAP_INFO_BROADCAST,
+  LEADERBOARD_CLASSIC,
   LEADERBOARD_COMPACT,
   LEADERBOARD_AVATAR,
   LEADERBOARD_CARD,

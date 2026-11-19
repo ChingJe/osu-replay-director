@@ -140,34 +140,7 @@ const DEFINITIONS: readonly StyleDefinition[] = [
       toggle('progress', 'Played portion', true),
     ],
   ),
-  style(
-    'leaderboard',
-    'classic',
-    'Classic',
-    ['online', 'performance'],
-    [
-      {
-        key: 'rows',
-        kind: 'number',
-        label: 'Rows',
-        // As the leaderboard widget draws them (`LEADERBOARD_ROWS` of the renderer).
-        default: 5,
-        min: 3,
-        max: 10,
-        step: 1,
-      },
-      {
-        key: 'order',
-        kind: 'enum',
-        label: 'Sort by',
-        default: 'pp',
-        choices: [
-          { value: 'pp', label: 'pp' },
-          { value: 'score', label: 'Score' },
-        ],
-      },
-    ],
-  ),
+  packStyle('builtin:leaderboard.classic'),
   packStyle('builtin:leaderboard.compact'),
   packStyle('builtin:leaderboard.avatar'),
   packStyle('builtin:leaderboard.card'),

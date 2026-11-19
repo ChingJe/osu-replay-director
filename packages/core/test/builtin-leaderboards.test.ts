@@ -102,7 +102,9 @@ const NAMES = (nodes: readonly FrameNode[]) =>
   (nodes as GroupFrame[]).map((card) => text(card.children, 'name').text);
 
 describe('every leaderboard style', () => {
-  const STYLES = ['compact', 'avatar', 'card'].map((name) => `builtin:leaderboard.${name}`);
+  const STYLES = ['classic', 'compact', 'avatar', 'card'].map(
+    (name) => `builtin:leaderboard.${name}`,
+  );
 
   it('draws nothing without a leaderboard', () => {
     for (const id of STYLES) expect(drawn(id, null, {}), id).toEqual([]);
@@ -144,6 +146,73 @@ describe('every leaderboard style', () => {
       const shown = inside(drawn(id, long, {}), id.endsWith('card') ? 'cards' : 'rows');
       expect(text((shown[0] as GroupFrame).children, 'name').text, id).toBe('Quite A Long …');
     }
+  });
+});
+
+describe('the classic rows', () => {
+  const id = 'builtin:leaderboard.classic';
+  const frame = (live: number | null, options: Options = {}, rows = board(live)) =>
+    inside(drawn(id, rows, { rows: 5, ...options }), 'rows') as GroupFrame[];
+
+  it('stacks the rows 44 px apart without a record of the list moving', () => {
+    expect(frame(0).map((one) => one.y)).toEqual([0, 44, 88, 132, 176]);
+    expect(frame(0, { rows: 3 }).map((one) => one.y)).toEqual([0, 44, 88]);
+    expect(frame(0).map((one) => [one.width, one.height])).toEqual(Array(5).fill([280, 40]));
+  });
+
+  it('writes the rank, the name and the value of each row in the board’s order', () => {
+    const texts = (one: GroupFrame) =>
+      ['rank', 'name', 'value'].map((name) => text(one.children, name).text);
+    expect(texts(frame(null)[1]!)).toEqual(['#2', 'Bx', '610pp']);
+    expect(texts(frame(null, { order: 'score' })[1]!)).toEqual(['#2', 'Bx', '6,410,830']);
+    const unknown = frame(0, {}, [row(1, 'A', true, { pp: null })]);
+    expect(text(unknown[0]!.children, 'value').text).toBe('—pp');
+  });
+
+  it('draws the live row filled and framed in the accent, the others plain', () => {
+    const rows = frame(2);
+    const flags = (one: GroupFrame) =>
+      ['plain', 'live-fill', 'live-rule'].map((id) => byId(one.children, id) !== undefined);
+    expect(rows.map(flags)).toEqual([
+      [true, false, false],
+      [true, false, false],
+      [false, true, true],
+      [true, false, false],
+      [true, false, false],
+    ]);
+    const live = rows[2]!;
+    expect((byId(live.children, 'live-fill') as RectFrame).fill).toMatchObject({
+      r: 0x2e,
+      g: 0x45,
+      b: 0x5a,
+      a: 0.8,
+    });
+    expect((byId(live.children, 'live-rule') as RectFrame).stroke).toEqual({
+      width: 2,
+      colour: CLASSIC['theme.accent'],
+    });
+    expect((byId(rows[0]!.children, 'plain') as RectFrame).fill).toMatchObject({ a: 0.55 });
+    expect(byId(live.children, 'plain')).toBeUndefined();
+  });
+
+  it('tints the texts white for the live row and light grey for the others', () => {
+    const rows = frame(1);
+    expect(text(rows[1]!.children, 'name').tint).toMatchObject({ r: 255, g: 255, b: 255 });
+    expect(text(rows[0]!.children, 'name').tint).toMatchObject({ r: 0xcf, g: 0xd4, b: 0xde });
+  });
+
+  it('holds the value at the right edge and puts the texts on the old drawing’s places', () => {
+    const [first] = frame(0);
+    expect(text(first!.children, 'rank')).toMatchObject({ x: 10, y: 20, size: 17, weight: 700 });
+    expect(text(first!.children, 'name')).toMatchObject({ x: 52, y: 20, size: 17, weight: 600 });
+    expect(text(first!.children, 'value')).toMatchObject({
+      x: 270,
+      y: 20,
+      size: 15,
+      align: 'right',
+    });
+    // Inter and no shadow, as the other classic widgets' texts but without their soft shadow.
+    expect(text(first!.children, 'name')).toMatchObject({ font: 'inter', shadow: null });
   });
 });
 

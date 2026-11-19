@@ -50,6 +50,7 @@ describe('the built-in style packs', () => {
       'builtin:keys.trail',
       'builtin:playerInfo.classic',
       'builtin:mapInfo.broadcast',
+      'builtin:leaderboard.classic',
       'builtin:leaderboard.compact',
       'builtin:leaderboard.avatar',
       'builtin:leaderboard.card',
@@ -191,6 +192,11 @@ describe('the built-in style packs', () => {
           { key: 'corners', kind: 'boolean', label: 'Frame corners', default: true },
           { key: 'player', kind: 'boolean', label: 'Player name', default: true },
         ],
+      },
+      'builtin:leaderboard.classic': {
+        name: 'Classic',
+        needs: ['performance', 'online'],
+        options: [rowsOption(5, 10, 'Rows'), sortBy],
       },
       'builtin:leaderboard.compact': {
         name: 'Compact rows',
