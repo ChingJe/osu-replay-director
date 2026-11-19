@@ -8,7 +8,14 @@
  * false and a count as 0.
  */
 
-import { formatAccuracy, formatStars, gradeLetter, colourOfHex, shownStars } from '@ord/core';
+import {
+  formatAccuracy,
+  formatStars,
+  gradeLetter,
+  colourOfHex,
+  keyBpmAt,
+  shownStars,
+} from '@ord/core';
 import type {
   HitWindows,
   Item,
@@ -100,6 +107,10 @@ const READERS: Readonly<Record<string, Reader>> = Object.freeze(
     'k2.pressed': (f: Frame) => f.state.keys.down[1],
     'k1.count': (f: Frame) => f.state.keys.counts[0],
     'k2.count': (f: Frame) => f.state.keys.counts[1],
+    'k1.bpm': (f: Frame) =>
+      f.state.keyHistory == null ? null : keyBpmAt(f.state.keyHistory.presses, 0, f.time, f.rate),
+    'k2.bpm': (f: Frame) =>
+      f.state.keyHistory == null ? null : keyBpmAt(f.state.keyHistory.presses, 1, f.time, f.rate),
     'k1.label': (f: Frame) => f.state.keys.labels[0],
     'k2.label': (f: Frame) => f.state.keys.labels[1],
     'keys.presses': (f: Frame) => pressItems(f.state.keyHistory, f.time, f.rate),

@@ -191,6 +191,7 @@ export {
   unstableRate,
 } from './hud/hud-values.ts';
 export * from './widgets/widget-data.ts';
+export { keyBpmAt } from './widgets/key-bpm.ts';
 export { leaderboardMoments } from './widgets/leaderboard-moments.ts';
 export * from './widgets/leaderboard-filter.ts';
 export { mergeLeaderboards, rankingOrder } from './widgets/leaderboard-merge.ts';

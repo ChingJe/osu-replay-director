@@ -59,9 +59,11 @@ value with no data is no value (`null`); a pack decides what to show then.
 | `hitWindow.ok` | `number` | ms | - | Half-width of the window of a 100 under the play’s mods. |
 | `hp` | `number` | - | - | Health, from 0 (empty) to 1 (full). |
 | `inBreak` | `boolean` | - | - | True inside a break of the beatmap. |
+| `k1.bpm` | `number` | BPM | `keys` | How fast the first key is pressed, in half-beat BPM: the presses per minute (60000 divided by the mean of the last 4 intervals between its presses, in real ms, so a speed mod shows the speed heard), halved. It is 0 with fewer than 2 presses in a run (presses more than 1,000 ms apart start a new run) and once the key has been idle for more than 1,000 ms; before that it falls continuously, the time since the last press counting as the interval once it is longer than the usual one. Two keys alternating 1/4 notes at 200 BPM show 200 each, as does one key tapping 1/2 notes at 200 BPM. |
 | `k1.count` | `number` | - | `keys` | Presses of the first key so far. |
 | `k1.label` | `text` | - | `keys` | Label of the first key (`K1`). |
 | `k1.pressed` | `boolean` | - | `keys` | True while the first key is down. |
+| `k2.bpm` | `number` | BPM | `keys` | How fast the second key is pressed (see `k1.bpm`). |
 | `k2.count` | `number` | - | `keys` | Presses of the second key so far. |
 | `k2.label` | `text` | - | `keys` | Label of the second key (`K2`). |
 | `k2.pressed` | `boolean` | - | `keys` | True while the second key is down. |

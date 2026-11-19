@@ -134,6 +134,38 @@ describe('the values a style pack reads of a frame', () => {
     expect((slow.get('keys.presses') as unknown as unknown[]).length).toBe(1);
   });
 
+  it('reads how fast each key is pressed, in real time, and no value without the presses', () => {
+    // The first key every 300 beatmap ms (a note every 150 ms real at 2x), the second every 600.
+    const first = Array.from({ length: 6 }, (_, at) => ({
+      down: 1000 + at * 300,
+      up: 1050 + at * 300,
+      count: at + 1,
+    }));
+    const second = Array.from({ length: 6 }, (_, at) => ({
+      down: 1100 + at * 600,
+      up: 1150 + at * 600,
+      count: at + 1,
+    }));
+    const state = (clockRate: number) => ({
+      keyHistory: { clockRate, presses: [first, second] as unknown as never },
+    });
+    const at = (clockRate: number, time: number) =>
+      read(['k1.bpm', 'k2.bpm'], state(clockRate), time);
+    // At 1x: 300 ms and 600 ms apart are 100 and 50 half-beat BPM.
+    expect(at(1, 2500).get('k1.bpm')).toBeCloseTo(100, 9);
+    expect(at(1, 4100).get('k2.bpm')).toBeCloseTo(50, 9);
+    // At 2x the same presses are 150 ms and 300 ms apart in real time.
+    expect(at(2, 2500).get('k1.bpm')).toBeCloseTo(200, 9);
+    expect(at(2, 4100).get('k2.bpm')).toBeCloseTo(100, 9);
+    // A key that has not been pressed for a second reads 0, and one not yet pressed reads 0.
+    expect(at(1, 9000).get('k1.bpm')).toBe(0);
+    expect(at(1, 500).get('k1.bpm')).toBe(0);
+    // Without a record of the presses there is no value.
+    const none = read(['k1.bpm', 'k2.bpm'], { keyHistory: null });
+    expect(none.get('k1.bpm')).toBeNull();
+    expect(none.get('k2.bpm')).toBeNull();
+  });
+
   it('lists at most the newest 400 presses, oldest first', () => {
     // 460 presses of one key, 20 ms apart, all inside the window.
     const presses = Array.from({ length: 460 }, (_, at) => ({
