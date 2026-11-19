@@ -27,8 +27,6 @@ export interface BeatAt {
   readonly inMeasure: number | null;
   /** One beat in real ms (before the first red line: the first one's). */
   readonly length: number;
-  /** The tempo as heard (BPM × clock rate; before the first red line: the first one's). */
-  readonly bpm: number;
 }
 
 /** Absorbs the rounding of a time that is exactly on a beat (0.9999999999 beats is one). */
@@ -66,9 +64,8 @@ export class PackBeatmap {
     const { timing } = this.#beatmap;
     const section = timing.timingPointAt(time);
     const length = section.beatLength / rate;
-    const bpm = (60_000 / section.beatLength) * rate;
     if (timing.timing.length === 0 || time < timing.timing[0]!.time) {
-      return { index: null, phase: null, inMeasure: null, length, bpm };
+      return { index: null, phase: null, inMeasure: null, length };
     }
     const beats = Math.max(0, (time - section.time) / section.beatLength);
     const index = Math.floor(beats + BEAT_EPSILON);
@@ -77,7 +74,6 @@ export class PackBeatmap {
       phase: Math.min(1 - BEAT_EPSILON, Math.max(0, beats - index)),
       inMeasure: index % section.meter,
       length,
-      bpm,
     };
   }
 

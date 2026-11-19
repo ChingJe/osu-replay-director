@@ -70,7 +70,6 @@ export const VALUES: Readonly<Record<string, ValueInfo>> = dict<ValueInfo>({
   'beat.phase': general('number'),
   'beat.length': general('number'),
   'beat.inMeasure': general('number'),
-  bpm: general('number'),
   kiai: general('boolean'),
   'player.name': general('text'),
   'player.avatar': general('image', 'online'),
@@ -86,10 +85,10 @@ export const VALUES: Readonly<Record<string, ValueInfo>> = dict<ValueInfo>({
   // `grade.colour` tells them apart.
   grade: general('text'),
   'grade.colour': general('colour'),
-  'hitError.ur': general('number', 'hits'),
-  'windows.hit300': general('number'),
-  'windows.hit100': general('number'),
-  'windows.hit50': general('number'),
+  unstableRate: general('number', 'hits'),
+  'hitWindow.great': general('number'),
+  'hitWindow.ok': general('number'),
+  'hitWindow.meh': general('number'),
   'count.great': general('number', 'hits'),
   'count.ok': general('number', 'hits'),
   'count.meh': general('number', 'hits'),
@@ -126,7 +125,6 @@ export const VALUES: Readonly<Record<string, ValueInfo>> = dict<ValueInfo>({
   'beatmap.artist': general('text'),
   'beatmap.version': general('text'),
   'beatmap.creator': general('text'),
-  'beatmap.stars': general('number', 'performance'),
   'beatmap.bpm': general('number'),
   'beatmap.length': general('number'),
   'beatmap.cs': general('number'),
@@ -176,7 +174,7 @@ export const ENDS: readonly string[] = ['first.x', 'first.y', 'last.x', 'last.y'
 /**
  * The fields of the items of each list value, by `item.<field>`. A list holds a bounded number of
  * items (`STYLE_PACK_LIMITS`); `keys.presses` keeps the newest, and a `repeat` draws at most
- * `repeatMax` of a list (see `take` and `slice` to choose which).
+ * `repeatItems` of a list (see `take` and `slice` to choose which).
  */
 export const LIST_FIELDS: Readonly<Record<string, Readonly<Record<string, ExprType>>>> = dict({
   'hitError.marks': dict<ExprType>({ offset: 'number', result: 'number', fade: 'number' }),
@@ -195,15 +193,15 @@ export const LIST_FIELDS: Readonly<Record<string, Readonly<Record<string, ExprTy
     pp: 'number',
     score: 'number',
     accuracy: 'number',
-    combo: 'number',
-    misses: 'number',
+    'combo.max': 'number',
+    'count.miss': 'number',
     mods: 'text',
     grade: 'text',
-    gradeColour: 'colour',
-    accuracyText: 'text',
+    'grade.colour': 'colour',
+    'accuracy.text': 'text',
     live: 'boolean',
   }),
-  // The mods of the play, without Classic on a stable play; at most `modListItems`.
+  // The mods of the play, without Classic on a stable play; at most `STYLE_PACK_LIMITS.mods`.
   'play.modList': dict<ExprType>({ acronym: 'text' }),
 });
 

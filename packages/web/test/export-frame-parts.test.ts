@@ -135,7 +135,7 @@ describe('exportNeedsPerformance', () => {
     it('asks for pp when the pack reads a value that needs them, and not otherwise', () => {
       const reading = layoutWith(install('{pp}'));
       expect(exportNeedsPerformance(reading, timeline(reading, false))).toBe(true);
-      const stars = layoutWith(install('{beatmap.stars}'));
+      const stars = layoutWith(install('{stars}'));
       expect(exportNeedsPerformance(stars, timeline(stars, false))).toBe(true);
       const plain = layoutWith(install('{beat.index} {count.sliderBreak}'));
       expect(exportNeedsPerformance(plain, timeline(plain, false))).toBe(false);

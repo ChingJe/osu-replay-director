@@ -15,13 +15,13 @@
   "vars": {
     "unit": "2.25",
     "ui": "1080 / 768",
-    "bar": "min(box.width - 220, var(--unit) * windows.hit50)",
+    "bar": "min(box.width - 220, var(--unit) * hitWindow.meh)",
     "left": "(box.width - var(--bar)) / 2",
     "half": "var(--bar) / 2",
     "band": "3 * var(--unit)",
     "bandY": "(box.height - var(--band)) / 2",
-    "w100": "var(--half) * min(1, windows.hit100 / windows.hit50)",
-    "w300": "var(--half) * min(1, windows.hit300 / windows.hit50)",
+    "w100": "var(--half) * min(1, hitWindow.ok / hitWindow.meh)",
+    "w300": "var(--half) * min(1, hitWindow.great / hitWindow.meh)",
     "mark": "3 * var(--ui)",
     "zero": "client == 'stable' ? 1.5 * var(--ui) : 1.5 * var(--unit)",
     "c300": "client == 'stable' ? #31bae6 : #66ccff",
@@ -85,7 +85,7 @@
         "y": 0,
         "width": "var(--mark)",
         "height": "box.height",
-        "x": "var(--left) + var(--half) * (1 + clamp(item.offset / windows.hit50, -1, 1)) - var(--mark) / 2",
+        "x": "var(--left) + var(--half) * (1 + clamp(item.offset / hitWindow.meh, -1, 1)) - var(--mark) / 2",
         "fill": "item.result == 300 ? var(--c300) : item.result == 100 ? var(--c100) : var(--c50)",
         "opacity": "(1 - item.fade) * 0.4"
       }
@@ -95,7 +95,7 @@
       "id": "arrow",
       "y": 0,
       "fill": "#ffffff",
-      "x": "var(--left) + var(--half) * (1 + clamp(hitError.average / windows.hit50, -1, 1))",
+      "x": "var(--left) + var(--half) * (1 + clamp(hitError.average / hitWindow.meh, -1, 1))",
       "points": [
         ["-5.1 * var(--ui)", 0],
         ["5.1 * var(--ui)", 0],
@@ -106,7 +106,7 @@
       "type": "text",
       "id": "ur",
       "visible": "var(--ur)",
-      "text": "UR {fixed(hitError.ur ?? 0, 2)}",
+      "text": "UR {fixed(unstableRate ?? 0, 2)}",
       "x": "var(--left) + var(--bar) + 10",
       "y": "box.height - 10",
       "valign": "middle",

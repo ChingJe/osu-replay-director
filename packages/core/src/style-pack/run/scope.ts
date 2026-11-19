@@ -23,7 +23,7 @@ export interface Point {
 export interface EvalScope {
   /** Kept between frames by the renderer (nothing a frame evaluates changes it). */
   readonly moveTables?: MoveTables;
-  /** The values the pack reads, by name (`hp`, `windows.hit50`, …). */
+  /** The values the pack reads, by name (`hp`, `hitWindow.meh`, …). */
   readonly values: ReadonlyMap<string, Value>;
   /** The parameters, by key. */
   readonly params: ReadonlyMap<string, Value>;

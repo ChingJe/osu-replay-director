@@ -76,9 +76,9 @@ describe('the values a style pack reads of a frame', () => {
   it('gives the hit error marks oldest first, the windows, the judgements and the keys', () => {
     const values = read([
       'hitError.marks',
-      'hitError.ur',
+      'unstableRate',
       'hitError.average',
-      'windows.hit50',
+      'hitWindow.meh',
       'count.great',
       'count.miss',
       'k1.pressed',
@@ -89,9 +89,9 @@ describe('the values a style pack reads of a frame', () => {
       { offset: -20, result: 100, fade: 0.6 },
       { offset: 5, result: 300, fade: 0.1 },
     ]);
-    expect(values.get('hitError.ur')).toBe(88.5);
+    expect(values.get('unstableRate')).toBe(88.5);
     expect(values.get('hitError.average')).toBe(-3);
-    expect(values.get('windows.hit50')).toBe(120);
+    expect(values.get('hitWindow.meh')).toBe(120);
     expect(values.get('count.great')).toBe(10);
     expect(values.get('count.miss')).toBe(3);
     expect(values.get('k1.pressed')).toBe(true);
@@ -267,8 +267,8 @@ describe('the values a style pack reads of a frame', () => {
     expect(rows[0]).toMatchObject({
       mods: 'HD',
       grade: 'S',
-      accuracyText: '98.76',
-      gradeColour: { kind: 'colour', r: 0xd5, g: 0xdb, b: 0xe6 },
+      'accuracy.text': '98.76',
+      'grade.colour': { kind: 'colour', r: 0xd5, g: 0xdb, b: 0xe6 },
     });
     const long = Array.from({ length: 150 }, () => row);
     const capped = read(['leaderboard.rows'], {
@@ -286,7 +286,6 @@ describe('the values a style pack reads of a frame', () => {
       'beat.index',
       'beat.length',
       'beat.inMeasure',
-      'bpm',
       'count.sliderBreak',
       'beatmap.cs',
       'beatmap.ar',
@@ -327,13 +326,12 @@ describe('the values a style pack reads of a frame', () => {
       return into;
     };
 
-    it('reads the beat, the tempo, kiai and the break at a time', () => {
+    it('reads the beat, kiai and the break at a time', () => {
       const names = [
         'beat.index',
         'beat.phase',
         'beat.length',
         'beat.inMeasure',
-        'bpm',
         'kiai',
         'inBreak',
       ];
@@ -342,24 +340,22 @@ describe('the values a style pack reads of a frame', () => {
         ['beat.phase', 0.5],
         ['beat.length', 500],
         ['beat.inMeasure', 1],
-        ['bpm', 120],
         ['kiai', false],
         ['inBreak', false],
       ]);
       const later = readAt(names, 11200);
       expect(later.get('beat.index')).toBe(0);
       expect(later.get('kiai')).toBe(true);
-      expect(later.get('bpm')).toBeCloseTo(150, 9);
+      expect(later.get('beat.length')).toBeCloseTo(400, 9);
       expect(readAt(['inBreak'], 7000).get('inBreak')).toBe(true);
       expect(
         readAt(['beat.index', 'beat.phase', 'beat.inMeasure'], 500).get('beat.phase'),
       ).toBeNull();
     });
 
-    it('applies the clock rate to the tempo and the beat length only', () => {
-      const fast = readAt(['beat.length', 'bpm', 'beat.phase', 'beat.index'], 1750, 1.5);
+    it('applies the clock rate to the beat length only', () => {
+      const fast = readAt(['beat.length', 'beat.phase', 'beat.index'], 1750, 1.5);
       expect(fast.get('beat.length')).toBeCloseTo(500 / 1.5, 9);
-      expect(fast.get('bpm')).toBeCloseTo(180, 9);
       expect(fast.get('beat.phase')).toBe(0.5);
       expect(fast.get('beat.index')).toBe(1);
     });

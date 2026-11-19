@@ -728,7 +728,7 @@ describe('nodes', () => {
 
   it('checks text templates: parts, braces, fixed text length', () => {
     expect(
-      problems(only({ type: 'text', text: 'UR {fixed(hitError.ur ?? 0, 2)} {{braces}}' })),
+      problems(only({ type: 'text', text: 'UR {fixed(unstableRate ?? 0, 2)} {{braces}}' })),
     ).toEqual([]);
     expectProblem(only({ type: 'text', text: '{hp' }), 'root[0].text', 'not closed');
     expectProblem(only({ type: 'text', text: 'a}' }), 'root[0].text', 'without a {');

@@ -187,14 +187,14 @@ export const LEADERBOARD_AVATAR = builtinManifest({
                 size: 16,
                 weight: 600,
                 colour: '#ffffff',
-                tint: 'item.gradeColour',
+                tint: 'item.grade.colour',
               },
             ],
           },
           {
             ...themeLabel({
               id: 'stats',
-              text: "{thousands(item.combo) + 'x' + (item.mods == '' ? '' : ' · ' + item.mods)}",
+              text: "{thousands(item.combo.max) + 'x' + (item.mods == '' ? '' : ' · ' + item.mods)}",
               y: 'var(--middle) + 12',
               size: 12,
             }),
@@ -219,7 +219,7 @@ export const LEADERBOARD_AVATAR = builtinManifest({
           {
             ...themeLabel({
               id: 'accuracy',
-              text: '{item.accuracyText}%',
+              text: '{item.accuracy.text}%',
               y: 'var(--middle) + 12',
               size: 12,
             }),

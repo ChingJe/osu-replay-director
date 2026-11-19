@@ -19,7 +19,7 @@ export const HIT_ERROR_GAME = builtinManifest({
   vars: {
     unit: '2.25',
     ui: '1080 / 768',
-    bar: 'min(box.width - 220, var(--unit) * windows.hit50)',
+    bar: 'min(box.width - 220, var(--unit) * hitWindow.meh)',
     left: '(box.width - var(--bar)) / 2',
     half: 'var(--bar) / 2',
     band: '3 * var(--unit)',
@@ -111,7 +111,7 @@ export const HIT_ERROR_GAME = builtinManifest({
       type: 'text',
       id: 'ur',
       visible: 'var(--ur)',
-      text: 'UR {fixed(hitError.ur ?? 0, 2)}',
+      text: 'UR {fixed(unstableRate ?? 0, 2)}',
       x: 'var(--left) + var(--bar) + 10',
       // The old drawing centred this line on 10 above the bottom counting its shadow's 2 px in its
       // height, 1 px higher than its box says; the offset keeps the pixels.

@@ -334,7 +334,7 @@ function checkConstantCount(name: string, args: readonly Expr[]): void {
   const count = literalNumber(args[1]);
   if (count === null) return;
   const [low, high] =
-    name === 'initials' ? [1, STYLE_PACK_LIMITS.initialsMax] : [1, Number.POSITIVE_INFINITY];
+    name === 'initials' ? [1, STYLE_PACK_LIMITS.initialsWords] : [1, Number.POSITIVE_INFINITY];
   if (!Number.isInteger(count) || count < low || count > high) {
     throw new ExpressionError(
       high === Number.POSITIVE_INFINITY

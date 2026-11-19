@@ -28,12 +28,12 @@ export function leaderboardRowItems(
     pp: row.pp,
     score: row.score,
     accuracy: row.accuracy,
-    combo: row.maxCombo,
-    misses: row.misses,
+    'combo.max': row.maxCombo,
+    'count.miss': row.misses,
     mods: row.mods.filter((mod) => mod !== 'CL').join(''),
     grade: gradeLetter(row.grade),
-    gradeColour: gradeColourOf(row.grade),
-    accuracyText: formatAccuracy(row.accuracy, client),
+    'grade.colour': gradeColourOf(row.grade),
+    'accuracy.text': formatAccuracy(row.accuracy, client),
     live: row.live,
   }));
 }

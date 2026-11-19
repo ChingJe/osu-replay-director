@@ -120,14 +120,14 @@ export const PP_TEXT = "{pp == null ? '—' : thousands(pp)}";
  */
 export function hitWindowVars(half: string): { readonly w100: string; readonly w300: string } {
   return {
-    w100: `${half} * min(1, windows.hit100 / windows.hit50)`,
-    w300: `${half} * min(1, windows.hit300 / windows.hit50)`,
+    w100: `${half} * min(1, hitWindow.ok / hitWindow.meh)`,
+    w300: `${half} * min(1, hitWindow.great / hitWindow.meh)`,
   };
 }
 
 /** Where a hit of `offset` ms lands on a bar whose half width is the 50 window, from -1 to 1. */
 export function windowShare(offset: string): string {
-  return `clamp(${offset} / windows.hit50, -1, 1)`;
+  return `clamp(${offset} / hitWindow.meh, -1, 1)`;
 }
 
 /** `value` moved by `by`: a number as a number, an expression as an expression. */

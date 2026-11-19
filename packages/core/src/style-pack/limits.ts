@@ -1,6 +1,10 @@
 /**
  * The limits of a style pack: what an archive, its `style.json` and the picture a frame draws
  * may hold. A pack beyond any of them is refused whole at install, never cut.
+ *
+ * Names: a limit on how many there may be is the plural of what is counted (`images`,
+ * `keyPresses`); a limit on a size is the thing and its unit (`imageBytes`, `nameChars`,
+ * `boxWidth`).
  */
 export const STYLE_PACK_LIMITS = Object.freeze({
   /** The `.ordstyle` file, bytes. */
@@ -21,7 +25,8 @@ export const STYLE_PACK_LIMITS = Object.freeze({
   fontBytes: 4 * 1024 * 1024,
   nodes: 500,
   depth: 16,
-  repeatMax: 200,
+  /** The items a `repeat` draws, and the most its `max` may be. */
+  repeatItems: 200,
   /** The shapes one frame may expand to (`repeat` multiplies its item's shapes). */
   primitives: 2000,
   params: 32,
@@ -38,10 +43,11 @@ export const STYLE_PACK_LIMITS = Object.freeze({
   wrappedTextChars: 2000,
   /** A text an expression gives (a function's result, a join), characters; a longer one is cut. */
   textValueChars: 2000,
-  /** Items of the longer list values (see `LIST_FIELDS`). */
-  modListItems: 32,
+  /** The mods `play.modList` lists. */
+  mods: 32,
   /** The key presses `keys.presses` lists: the newest of the last 10 seconds. */
   keyPresses: 400,
+  /** The rows `leaderboard.rows` lists. */
   leaderboardRows: 100,
   /** Sections of the strain graph `strains` lists (the first of a longer map). */
   strainSections: 4000,
@@ -50,7 +56,7 @@ export const STYLE_PACK_LIMITS = Object.freeze({
   /** The most candidates `pick()` takes. */
   pickCandidates: 32,
   /** The most words `initials()` takes. */
-  initialsMax: 8,
+  initialsWords: 8,
   shadowBlur: 32,
   nameChars: 40,
   authorChars: 80,
@@ -62,5 +68,5 @@ export const STYLE_PACK_LIMITS = Object.freeze({
   boxWidth: 3840,
   boxHeight: 2160,
   /** How many errors an install lists. */
-  errorsShown: 20,
+  errors: 20,
 });

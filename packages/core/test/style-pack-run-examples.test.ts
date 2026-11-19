@@ -174,12 +174,12 @@ describe('the three example packs', () => {
     const manifest = examplePack('hit-error-game');
     const values = (client: string, marks: Value): Record<string, Value> => ({
       client,
-      'windows.hit300': 40,
-      'windows.hit100': 80,
-      'windows.hit50': 120,
+      'hitWindow.great': 40,
+      'hitWindow.ok': 80,
+      'hitWindow.meh': 120,
       'hitError.marks': marks,
       'hitError.average': -12,
-      'hitError.ur': 91.234,
+      'unstableRate': 91.234,
     });
     const frame = (client: string, marks: Value, ur = true) =>
       frameOf(manifest, { values: values(client, marks), params: { ur }, theme: THEME });

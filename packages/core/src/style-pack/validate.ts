@@ -1,7 +1,7 @@
 /**
  * Validates a style pack: its `style.json` and the names of the files beside it. One pass
  * finds every problem, each with its place (`root[2].text`, `params[0].default`), and the
- * install lists them all (up to {@link STYLE_PACK_LIMITS.errorsShown}). A pack with any problem is
+ * install lists them all (up to {@link STYLE_PACK_LIMITS.errors}). A pack with any problem is
  * not installed at all. When it is sound, the result holds what the application derives from
  * it: what it needs, and the values and events it reads.
  *
@@ -405,8 +405,8 @@ export function validateStylePack(
   if (errors.length > 0) {
     return {
       ok: false,
-      errors: errors.slice(0, STYLE_PACK_LIMITS.errorsShown),
-      omitted: Math.max(0, errors.length - STYLE_PACK_LIMITS.errorsShown),
+      errors: errors.slice(0, STYLE_PACK_LIMITS.errors),
+      omitted: Math.max(0, errors.length - STYLE_PACK_LIMITS.errors),
     };
   }
   return {

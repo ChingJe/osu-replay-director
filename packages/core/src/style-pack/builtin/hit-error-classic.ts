@@ -22,7 +22,7 @@ export const HIT_ERROR_CLASSIC = builtinManifest({
       type: 'text',
       id: 'ur',
       visible: 'var(--ur)',
-      text: 'UR {fixed(hitError.ur ?? 0, 2)}',
+      text: 'UR {fixed(unstableRate ?? 0, 2)}',
       // The old drawing centred this line on (200, 12) counting its shadow's 2 px in its width and
       // height, 1 px up and left of its box; the offsets keep the pixels.
       x: 'var(--half) - 1',

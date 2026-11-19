@@ -12,13 +12,13 @@ function shownMods(acronyms: readonly string[], stable: boolean): string[] {
   return acronyms.filter((acronym) => !(stable && acronym === 'CL'));
 }
 
-/** The play's mods, one item each (`acronym`), at most `STYLE_PACK_LIMITS.modListItems`. */
+/** The play's mods, one item each (`acronym`), at most `STYLE_PACK_LIMITS.mods`. */
 export function modItems(sources: Readonly<WidgetSources> | null): Value {
   if (sources === null) return null;
   return shownMods(
     sources.mods.map((mod) => mod.acronym),
     sources.client === 'stable',
   )
-    .slice(0, STYLE_PACK_LIMITS.modListItems)
+    .slice(0, STYLE_PACK_LIMITS.mods)
     .map((acronym): Item => ({ acronym }));
 }

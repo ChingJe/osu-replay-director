@@ -180,7 +180,7 @@ async function readOpened(zip: yauzl.ZipFile, stage: string | null): Promise<Ope
   }
   const found = result === null || result.ok ? [] : result.errors;
   const all = [...found, ...problems];
-  const errors = all.slice(0, STYLE_PACK_LIMITS.errorsShown);
+  const errors = all.slice(0, STYLE_PACK_LIMITS.errors);
   const omitted = (result === null || result.ok ? 0 : result.omitted) + all.length - errors.length;
   return { ok: false, errors, omitted };
 }

@@ -83,7 +83,7 @@ export const HIT_ERROR_UR = builtinManifest({
       'UR',
       'var(--middle)',
       30,
-      "{hitError.ur == null ? '—' : fixed(hitError.ur, 2)}",
+      "{unstableRate == null ? '—' : fixed(unstableRate, 2)}",
       'theme.text',
     ),
     cell(

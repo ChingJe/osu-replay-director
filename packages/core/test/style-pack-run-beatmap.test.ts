@@ -35,18 +35,17 @@ describe('the beat of a beatmap', () => {
     expect(beat.beatAt(11000, 1)).toMatchObject({ index: 0, phase: 0, inMeasure: 0 });
     expect(beat.beatAt(11000 + 400 * 4 + 100, 1)).toMatchObject({ index: 4, inMeasure: 1 });
     expect(beat.beatAt(11200, 1).phase).toBeCloseTo(0.5, 9);
-    expect(beat.beatAt(11000, 1).bpm).toBeCloseTo(150, 9);
-    expect(beat.beatAt(1000, 1).bpm).toBeCloseTo(120, 9);
+    expect(beat.beatAt(11000, 1).length).toBeCloseTo(400, 9);
+    expect(beat.beatAt(1000, 1).length).toBeCloseTo(500, 9);
   });
 
-  it('has no beat before the first red line, but still a tempo and a beat length', () => {
+  it('has no beat before the first red line, but still a beat length', () => {
     const beat = facts();
     expect(beat.beatAt(999, 1)).toEqual({
       index: null,
       phase: null,
       inMeasure: null,
       length: 500,
-      bpm: 120,
     });
   });
 
@@ -61,14 +60,13 @@ describe('the beat of a beatmap', () => {
     }
   });
 
-  it('runs on the beatmap clock, and gives the lengths and the tempo as heard', () => {
+  it('runs on the beatmap clock, and gives the beat length as heard', () => {
     const beat = facts();
     const fast = beat.beatAt(1250, 1.5);
     // The phase follows the beatmap time, whatever the speed.
     expect(fast).toMatchObject({ index: 0, phase: 0.5 });
     expect(fast.length).toBeCloseTo(500 / 1.5, 9);
-    expect(fast.bpm).toBeCloseTo(180, 9);
-    expect(beat.beatAt(1250, 0.75).bpm).toBeCloseTo(90, 9);
+    expect(beat.beatAt(1250, 0.75).length).toBeCloseTo(500 / 0.75, 9);
   });
 
   it('is the same when asked in any order', () => {

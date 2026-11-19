@@ -59,7 +59,6 @@ const READERS: Readonly<Record<string, Reader>> = Object.freeze(
     'beat.phase': (f: Frame) => f.beatmap?.beatAt(f.time, f.rate).phase ?? null,
     'beat.length': (f: Frame) => f.beatmap?.beatAt(f.time, f.rate).length ?? null,
     'beat.inMeasure': (f: Frame) => f.beatmap?.beatAt(f.time, f.rate).inMeasure ?? null,
-    bpm: (f: Frame) => f.beatmap?.beatAt(f.time, f.rate).bpm ?? null,
     kiai: (f: Frame) => f.beatmap?.kiaiAt(f.time) ?? false,
     'player.name': (f: Frame) => f.sources?.playerName ?? null,
     'player.avatar': (f: Frame) => avatarRef(f.sources, f.sources?.player?.userId ?? null),
@@ -73,16 +72,16 @@ const READERS: Readonly<Record<string, Reader>> = Object.freeze(
     'accuracy.text': (f: Frame) => formatAccuracy(f.state.accuracy, f.state.client),
     grade: (f: Frame) => (f.widgets === null ? null : gradeLetter(f.widgets.grade)),
     'grade.colour': (f: Frame) => (f.widgets === null ? null : gradeColourOf(f.widgets.grade)),
-    'hitError.ur': (f: Frame) => f.state.hitError.unstableRate,
+    unstableRate: (f: Frame) => f.state.hitError.unstableRate,
     'hitError.average': (f: Frame) => f.state.hitError.average,
     'hitError.marks': (f: Frame) =>
       // The state has the latest first; a pack draws the oldest first, so the newest is on top.
       f.state.hitError.marks
         .map((mark): Item => ({ offset: mark.offset, result: mark.result, fade: mark.fade }))
         .reverse(),
-    'windows.hit300': (f: Frame) => f.hitWindows.hit300,
-    'windows.hit100': (f: Frame) => f.hitWindows.hit100,
-    'windows.hit50': (f: Frame) => f.hitWindows.hit50,
+    'hitWindow.great': (f: Frame) => f.hitWindows.hit300,
+    'hitWindow.ok': (f: Frame) => f.hitWindows.hit100,
+    'hitWindow.meh': (f: Frame) => f.hitWindows.hit50,
     'count.great': (f: Frame) => f.state.judgements.count300,
     'count.ok': (f: Frame) => f.state.judgements.count100,
     'count.meh': (f: Frame) => f.state.judgements.count50,
@@ -124,7 +123,6 @@ const READERS: Readonly<Record<string, Reader>> = Object.freeze(
     'beatmap.artist': (f: Frame) => f.sources?.playText?.artist ?? null,
     'beatmap.version': (f: Frame) => f.sources?.playText?.diff ?? null,
     'beatmap.creator': (f: Frame) => f.sources?.playText?.mapper ?? null,
-    'beatmap.stars': (f: Frame) => f.widgets?.stars ?? null,
     'beatmap.bpm': (f: Frame) => f.widgets?.bpm ?? null,
     'beatmap.length': (f: Frame) => f.beatmap?.lengthMs(f.rate) ?? null,
     'beatmap.cs': (f: Frame) => f.beatmap?.settings(f.rate).cs ?? null,

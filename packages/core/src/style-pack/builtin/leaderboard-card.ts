@@ -147,7 +147,7 @@ export const LEADERBOARD_CARD = builtinManifest({
             y: MIDDLE,
             align: 'center',
             colour: '#ffffff',
-            tint: 'item.gradeColour',
+            tint: 'item.grade.colour',
           }),
           numbers('name', SHORT_NAME, 'item.live ? 24 : 19', {
             x: TEXT_X,
@@ -157,7 +157,7 @@ export const LEADERBOARD_CARD = builtinManifest({
           {
             ...themeLabel({
               id: 'detail',
-              text: '#{item.rank} · {item.accuracyText}%',
+              text: '#{item.rank} · {item.accuracy.text}%',
               y: `${MIDDLE} + 13`,
               size: 12,
             }),

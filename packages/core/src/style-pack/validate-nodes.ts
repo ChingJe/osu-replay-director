@@ -319,11 +319,11 @@ function checkRepeat(
     typeof max !== 'number' ||
     !Number.isInteger(max) ||
     max < 1 ||
-    max > STYLE_PACK_LIMITS.repeatMax
+    max > STYLE_PACK_LIMITS.repeatItems
   ) {
     context.report(
       `${path}.max`,
-      `must be a whole number from 1 to ${STYLE_PACK_LIMITS.repeatMax}`,
+      `must be a whole number from 1 to ${STYLE_PACK_LIMITS.repeatItems}`,
     );
   }
   let each: { source: string; fields: Readonly<Record<string, ExprType>> } | null = null;
