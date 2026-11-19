@@ -3,8 +3,10 @@
 // each draws; a frame is the same however the playhead reached it (seek elsewhere and back); an
 // export of the same project draws exactly what the preview does; a parameter changed in the
 // inspector changes the frame; and a pack whose font cannot be loaded is drawn in the theme's body
-// font, with a warning. The pictures of the run are kept in the shots folder.
-import { writeFile } from 'node:fs/promises';
+// font, with a warning. A pack of the later additions to the format (a trimmed line with round
+// caps and joins, italic Newsreader, a separator in thousands() and bins() of a list) is drawn
+// and read back pixel by pixel. The pictures of the run are kept in the shots folder.
+import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { PlacedElement } from '@ord/core';
 import type { Page } from 'playwright';
@@ -246,5 +248,242 @@ describe('a pack whose font cannot be loaded', () => {
     );
     expect(warnings.join('\n')).toContain('its text is drawn in the theme');
     expect(bright(frame, { x: 60, y: 30, width: 240, height: 70 })).toBeGreaterThan(20);
+  });
+});
+
+/** Where the bars of the binned list sit, and how many bins the pack asks for. */
+const BIN_SLOTS = 6;
+
+/** A pack of the additions to the format, of the type of the hit error bar (its marks are the list). */
+const NEW_FORMAT: Manifest = {
+  format: 'osu-replay-director/style',
+  formatVersion: 1,
+  id: 'example:hitError.new-format',
+  type: 'hitError',
+  name: 'New format',
+  version: '1.0.0',
+  author: 'example',
+  license: 'CC0-1.0',
+  box: { width: 360, height: 270, resize: 'scale' },
+  place: { x: 1540, y: 120 },
+  params: [
+    {
+      key: 'separator',
+      kind: 'enum',
+      label: 'Separator',
+      default: 'space',
+      choices: [
+        { value: 'space', label: 'Space' },
+        { value: 'dash', label: 'Dash' },
+      ],
+    },
+  ],
+  root: [
+    {
+      type: 'text',
+      id: 'upright',
+      text: "Hxl {thousands(1234567, var(--separator) == 'space' ? ' ' : '–')}",
+      font: 'newsreader',
+      size: 40,
+      weight: 500,
+      colour: '#ffffff',
+      x: 8,
+      y: 0,
+    },
+    {
+      type: 'group',
+      italic: true,
+      children: [
+        {
+          type: 'text',
+          id: 'slanted',
+          text: "Hxl {thousands(1234567, var(--separator) == 'space' ? ' ' : '–')}",
+          font: 'newsreader',
+          size: 40,
+          weight: 500,
+          colour: '#ffffff',
+          x: 8,
+          y: 56,
+        },
+      ],
+    },
+    {
+      type: 'polygon',
+      id: 'line',
+      close: 'none',
+      points: [
+        [10, 140],
+        [110, 140],
+        [110, 190],
+        [210, 190],
+        [210, 140],
+        [310, 140],
+      ],
+      trimStart: 0.1,
+      trimEnd: 0.7,
+      stroke: { width: 14, colour: '#ffd200', cap: 'round', join: 'round' },
+    },
+    {
+      type: 'repeat',
+      id: 'bins',
+      each: 'bins(hitError.marks, 6)',
+      max: 6,
+      item: {
+        type: 'rect',
+        id: 'bin',
+        x: 'index * 40 + 10',
+        y: '262 - (10 + (1 - item.fade) * 50)',
+        width: 30,
+        height: '10 + (1 - item.fade) * 50',
+        fill: '#4aa3df',
+      },
+    },
+  ],
+};
+
+/** Saves the preview's frame as the screenshot `name`, as the 1920×1080 picture the video has. */
+async function saveFrame(name: string): Promise<void> {
+  const url = await page.evaluate(() => window.__ordTestPreview!.png());
+  const png = Buffer.from(url!.split(',')[1]!, 'base64');
+  const folder = process.env.ORD_E2E_SHOTS_DIR;
+  if (folder) {
+    await mkdir(folder, { recursive: true });
+    await writeFile(path.join(folder, `${name}.png`), png);
+  }
+}
+
+/** The horizontal middle of the white pixels in the rows `y0` up to `y1` of the box at (`x`, `y`). */
+function whiteCentre(frame: Buffer, x: number, y: number, y0: number, y1: number): number {
+  let sum = 0;
+  let count = 0;
+  for (let row = y + y0; row < y + y1; row++) {
+    for (let column = x; column < x + 360; column++) {
+      const [r, g, b] = pixel(frame, column, row);
+      if (r > 200 && g > 200 && b > 200) {
+        sum += column;
+        count++;
+      }
+    }
+  }
+  return count === 0 ? Number.NaN : sum / count;
+}
+
+describe('a pack of the later additions to the format', () => {
+  let frame: Buffer;
+  const { x: boxX, y: boxY } = NEW_FORMAT.place as { x: number; y: number };
+
+  beforeAll(async () => {
+    await install('new-format', stylePackZip(NEW_FORMAT));
+    await openStudioWith(
+      page,
+      false,
+      () => undefined,
+      (project) => {
+        usePack(project, 'hitError', NEW_FORMAT);
+      },
+    );
+    await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
+    frame = await previewPixels(page, await moment(5000));
+    await saveFrame('ss1-new-format');
+    await saveShot(page, 'pack-draw-new-format');
+  }, 300_000);
+
+  it('loads Newsreader, upright and italic, and Nunito, before it draws', async () => {
+    const faces = await page.evaluate(() =>
+      [...document.fonts]
+        .filter((face) => ['Newsreader', 'Nunito'].includes(face.family.replace(/["']/g, '')))
+        .map((face) => `${face.family.replace(/["']/g, '')}/${face.style}/${face.status}`)
+        .sort(),
+    );
+    expect(faces).toEqual([
+      'Newsreader/italic/loaded',
+      'Newsreader/italic/loaded',
+      'Newsreader/normal/loaded',
+      'Newsreader/normal/loaded',
+      'Nunito/normal/loaded',
+      'Nunito/normal/loaded',
+    ]);
+  });
+
+  it('draws the text in italic: the top of its letters leans right of the bottom', () => {
+    // The two texts are the same words; the italic one's ink is further right at the top.
+    const lean = (y: number): number => {
+      const top = whiteCentre(frame, boxX, boxY, y + 4, y + 16);
+      const bottom = whiteCentre(frame, boxX, boxY, y + 28, y + 40);
+      return top - bottom;
+    };
+    const upright = lean(0);
+    const slanted = lean(56);
+    expect(Number.isNaN(upright) || Number.isNaN(slanted)).toBe(false);
+    expect(slanted).toBeGreaterThan(upright + 1.5);
+  });
+
+  it('writes the thousands with the separator asked for', async () => {
+    // A space leaves the gap between the groups empty; a dash puts ink there.
+    const ink = (picture: Buffer): number => {
+      let count = 0;
+      for (let row = boxY + 4; row < boxY + 44; row++) {
+        for (let column = boxX; column < boxX + 360; column++) {
+          const [r, g, b] = pixel(picture, column, row);
+          if (r > 200 && g > 200 && b > 200) count++;
+        }
+      }
+      return count;
+    };
+    const spaced = ink(frame);
+    expect(spaced).toBeGreaterThan(300);
+    const element = (await savedProject(page)).project.layout.elements.find(
+      (entry) => entry.type === 'hitError',
+    )!;
+    await selectElement(page, element.id);
+    const choose = async (value: string): Promise<void> => {
+      await page.selectOption('[data-field="option-separator"]', value);
+      await savedProjectWhen(page, (project) =>
+        project.project.layout.elements.some(
+          (entry) => entry.id === element.id && entry.options.separator === value,
+        ),
+      );
+      await waitForPreview(page, (now) => now.ready && now.exact, 60_000);
+    };
+    await choose('dash');
+    const dashed = ink(await previewPixels(page, await moment(5000)));
+    expect(dashed).toBeGreaterThan(spaced + 60);
+    await choose('space');
+    expect(ink(await previewPixels(page, await moment(5000)))).toBe(spaced);
+  });
+
+  it('draws the line trimmed to 10–70 % of its length, with round caps and joins', () => {
+    const yellow = (x: number, y: number): boolean => {
+      const [r, g, b] = pixel(frame, boxX + x, boxY + y);
+      return r > 220 && g > 170 && b < 80;
+    };
+    // The line is 400 long: it is drawn from 40 (x 50 on the first run) to 280 (y 160 going up the
+    // fourth run, that is 30 above its start at (210, 190)).
+    expect(yellow(80, 140)).toBe(true);
+    expect(yellow(110, 165)).toBe(true);
+    expect(yellow(160, 190)).toBe(true);
+    expect(yellow(210, 175)).toBe(true);
+    // Before the start (x 50, its round cap reaches back to x 43) and after the end (y 160).
+    expect(yellow(30, 140)).toBe(false);
+    expect(yellow(210, 145)).toBe(false);
+    expect(yellow(260, 140)).toBe(false);
+    // The round cap goes 7 px beyond the end; a butt cap would stop at the cut.
+    expect(yellow(210, 156)).toBe(true);
+    expect(yellow(210, 150)).toBe(false);
+    // The round join at the corner (110, 140) has no corner: a mitre would fill (116, 134).
+    expect(yellow(113, 137)).toBe(true);
+    expect(yellow(116, 134)).toBe(false);
+    // The start's cap (x 43 to 50) is round too: no pixel beyond its radius above the cut.
+    expect(yellow(46, 140)).toBe(true);
+    expect(yellow(44, 134)).toBe(false);
+  });
+
+  it('draws a bar for each of the bins of the list, and no more', () => {
+    const bar = (slot: number): boolean => {
+      const [r, , b] = pixel(frame, boxX + slot * 40 + 25, boxY + 259);
+      return b > 180 && r < 120;
+    };
+    for (let slot = 0; slot < BIN_SLOTS; slot++) expect(bar(slot), `bin ${slot}`).toBe(true);
+    expect(bar(BIN_SLOTS)).toBe(false);
   });
 });
