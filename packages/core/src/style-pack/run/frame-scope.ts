@@ -19,6 +19,7 @@ export class FrameScope implements EvalScope {
   count = 0;
   slot = 0;
   event: Item | null = null;
+  ends: EvalScope['ends'] = null;
   readonly moveTables: MoveTables = new Map();
   readonly #vars: ReadonlyMap<string, Evaluator>;
   readonly #cache = new Map<string, Value>();

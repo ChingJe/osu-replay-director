@@ -598,7 +598,7 @@ describe('nodes', () => {
           each: 'strains',
           pointX: 'item.x * box.width',
           pointY: 'box.height - item.aim * box.height',
-          close: 'bottom',
+          close: 'path',
         },
       ];
     });

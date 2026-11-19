@@ -168,6 +168,9 @@ export const TRANSITION_VALUES: ReadonlySet<string> = new Set([
   'k2.count',
 ]);
 
+/** What the `before` and `after` points of a polygon may read: its first and last point. */
+export const ENDS: readonly string[] = ['first.x', 'first.y', 'last.x', 'last.y'];
+
 /**
  * The fields of the items of each list value, by `item.<field>`. A list holds a bounded number of
  * items (`STYLE_PACK_LIMITS`); `keys.presses` keeps the newest, and a `repeat` draws at most
@@ -182,7 +185,7 @@ export const LIST_FIELDS: Readonly<Record<string, Readonly<Record<string, ExprTy
     beatmapStart: 'number',
     beatmapEnd: 'number',
   }),
-  strains: dict<ExprType>({ x: 'number', aim: 'number', speed: 'number' }),
+  strains: dict<ExprType>({ x: 'number', aim: 'number', speed: 'number', total: 'number' }),
   'leaderboard.rows': dict<ExprType>({
     rank: 'number',
     name: 'text',

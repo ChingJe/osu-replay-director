@@ -13,6 +13,7 @@ import { STYLE_PACK_LIMITS } from '../limits.ts';
 import { animationState, resolveShare, sampleProperty } from './animate.ts';
 import { FrameScope } from './frame-scope.ts';
 import { MoveTable, itemKey } from './moves.ts';
+import { cutAfter, pushPoint } from './polygon-points.ts';
 import type {
   BlendMode,
   FrameBase,
@@ -464,13 +465,8 @@ class FrameBuilder {
     if (points === null) return null;
     const scope = this.#scope;
     const flat: number[] = [];
-    const push = (x: unknown, y: unknown): boolean => {
-      if (typeof x !== 'number' || typeof y !== 'number') return false;
-      flat.push(x, y);
-      return true;
-    };
     if (points.fixed !== null) {
-      for (const [px, py] of points.fixed) if (!push(px(scope), py(scope))) return null;
+      for (const [px, py] of points.fixed) if (!pushPoint(flat, px(scope), py(scope))) return null;
       return flat;
     }
     const list = points.each!(scope);
@@ -482,14 +478,39 @@ class FrameBuilder {
         scope.item = items[at]!;
         scope.index = at;
         scope.count = items.length;
-        ok = push(points.pointX!(scope), points.pointY!(scope));
+        ok = pushPoint(flat, points.pointX!(scope), points.pointY!(scope));
       }
     } finally {
       scope.item = item;
       scope.index = index;
       scope.count = count;
     }
-    return ok ? flat : null;
+    if (!ok) return null;
+    if (points.untilX !== null) {
+      const until = points.untilX(scope);
+      if (typeof until !== 'number') return null;
+      cutAfter(flat, until);
+    }
+    // With no point left there is nothing for `before` and `after` to join: nothing is drawn.
+    if (flat.length === 0) return null;
+    const outline: number[] = [];
+    const { ends } = scope;
+    scope.ends = {
+      first: { x: flat[0]!, y: flat[1]! },
+      last: { x: flat[flat.length - 2]!, y: flat[flat.length - 1]! },
+    };
+    try {
+      for (const [px, py] of points.before) {
+        if (!pushPoint(outline, px(scope), py(scope))) return null;
+      }
+      outline.push(...flat);
+      for (const [px, py] of points.after) {
+        if (!pushPoint(outline, px(scope), py(scope))) return null;
+      }
+    } finally {
+      scope.ends = ends;
+    }
+    return outline;
   }
 
   /**

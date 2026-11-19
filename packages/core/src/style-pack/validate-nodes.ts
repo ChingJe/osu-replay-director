@@ -53,7 +53,18 @@ const OWN: Readonly<Record<NodeType, readonly string[]>> = dict({
   group: ['children', 'clip', 'radius', 'layout'],
   rect: ['radius', 'fill', 'stroke', 'shadow'],
   ellipse: ['fill', 'stroke'],
-  polygon: ['points', 'each', 'pointX', 'pointY', 'close', 'fill', 'stroke'],
+  polygon: [
+    'points',
+    'each',
+    'pointX',
+    'pointY',
+    'untilX',
+    'before',
+    'after',
+    'close',
+    'fill',
+    'stroke',
+  ],
   image: ['src', 'fit', 'tint', 'radius', 'stroke'],
   text: ['text', 'align', 'valign', 'uppercase', 'tabular', 'shadow', 'maxWidth', 'tint'],
   repeat: ['each', 'count', 'max', 'item', 'key', 'move'],
@@ -436,6 +447,31 @@ function checkShape(
   if (Object.hasOwn(node, 'shadow')) checkShadow(context, `${path}.shadow`, node.shadow, scope);
 }
 
+/** The most points a polygon's `before` or `after` adds. */
+const EXTRA_POINTS = 8;
+
+/** `before` / `after`: up to `EXTRA_POINTS` [x, y] points that may read `first.*` and `last.*`. */
+function checkExtraPoints(
+  context: PackContext,
+  points: unknown,
+  path: string,
+  scope: ExprScope,
+): void {
+  if (!Array.isArray(points) || points.length > EXTRA_POINTS) {
+    context.report(path, `must be a list of at most ${EXTRA_POINTS} [x, y] points`);
+    return;
+  }
+  points.forEach((point: unknown, index) => {
+    if (!Array.isArray(point) || point.length !== 2) {
+      context.report(`${path}[${index}]`, 'must be [x, y]');
+      return;
+    }
+    point.forEach((entry: unknown, axis) => {
+      checkValue(context, `${path}[${index}][${axis}]`, entry, 'number', scope);
+    });
+  });
+}
+
 function checkPolygon(
   context: PackContext,
   node: Record<string, unknown>,
@@ -469,9 +505,16 @@ function checkPolygon(
       if (!Object.hasOwn(node, axis)) context.report(`${path}.${axis}`, 'is required with each');
       else checkValue(context, `${path}.${axis}`, node[axis], 'number', inner);
     }
+    if (Object.hasOwn(node, 'untilX')) {
+      checkValue(context, `${path}.untilX`, node.untilX, 'number', scope);
+    }
+    const ends: ExprScope = { ...scope, ends: true };
+    for (const side of ['before', 'after'] as const) {
+      if (Object.hasOwn(node, side)) checkExtraPoints(context, node[side], `${path}.${side}`, ends);
+    }
   } else {
-    for (const axis of ['pointX', 'pointY']) {
-      if (Object.hasOwn(node, axis)) context.report(`${path}.${axis}`, 'is only used with each');
+    for (const name of ['pointX', 'pointY', 'untilX', 'before', 'after']) {
+      if (Object.hasOwn(node, name)) context.report(`${path}.${name}`, 'is only used with each');
     }
   }
   if (Object.hasOwn(node, 'close')) checkKeyword(context, `${path}.close`, 'close', node.close);

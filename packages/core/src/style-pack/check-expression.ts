@@ -9,6 +9,7 @@ import type { StyledType } from '../styles/element-types.ts';
 import type { StyleNeed } from '../styles/registry.ts';
 import {
   EASING_NAMES,
+  ENDS,
   EVENTS,
   FUNCTIONS,
   LIST_FIELDS,
@@ -38,6 +39,8 @@ export interface ExprScope {
    * `slot` is for a `repeat` that moves its items (`slot` is readable in its item).
    */
   repeat?: { item: Readonly<Record<string, ExprType>> | null; slot?: boolean };
+  /** In the `before` and `after` points of a polygon: its first and last point (`first.x`). */
+  ends?: boolean;
   /** Inside keyframes: what the events that trigger them carry, by field. */
   event?: Readonly<Record<string, ExprType>>;
   /** Only parameters may be read (`enabledIf`). */
@@ -95,6 +98,12 @@ function valueType(name: string, scope: ExprScope, usage: Usage): ExprType {
     );
   }
   if (name === 'box.width' || name === 'box.height') return 'number';
+  if (ENDS.includes(name)) {
+    if (scope.ends !== true) {
+      throw new ExpressionError(`reads "${name}" outside the before and after points of a polygon`);
+    }
+    return 'number';
+  }
   const theme = THEME_NAMES[name];
   if (theme !== undefined) return theme;
   if (name === 'slot') {

@@ -223,7 +223,7 @@ export const KEYWORDS: Readonly<Record<string, readonly string[]>> = dict<readon
   fit: ['fill', 'contain', 'cover', 'none'],
   align: ['left', 'center', 'right'],
   valign: ['top', 'middle', 'baseline', 'bottom'],
-  close: ['none', 'path', 'bottom'],
+  close: ['none', 'path'],
 });
 
 export function checkKeyword(

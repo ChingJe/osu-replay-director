@@ -79,6 +79,11 @@ export interface CompiledNode {
     readonly each: Evaluator | null;
     readonly pointX: Evaluator | null;
     readonly pointY: Evaluator | null;
+    /** Points further right than this are cut off; null keeps them all. */
+    readonly untilX: Evaluator | null;
+    /** Points put before and after the list's own, which may read its first and last point. */
+    readonly before: readonly (readonly [Evaluator, Evaluator])[];
+    readonly after: readonly (readonly [Evaluator, Evaluator])[];
   } | null;
 }
 
@@ -260,6 +265,9 @@ class Builder {
       'points',
       'pointX',
       'pointY',
+      'untilX',
+      'before',
+      'after',
       'close',
     ]);
     for (const [name, value] of Object.entries(source)) {
@@ -344,6 +352,12 @@ class Builder {
     return this.expression(source);
   }
 
+  #pairs(source: unknown): readonly (readonly [Evaluator, Evaluator])[] {
+    return ((source ?? []) as [string | number, string | number][]).map(
+      ([x, y]) => [this.#evaluator(x), this.#evaluator(y)] as const,
+    );
+  }
+
   #points(source: StyleNode): NonNullable<CompiledNode['points']> {
     if (typeof source.each === 'string') {
       return {
@@ -351,12 +365,21 @@ class Builder {
         each: this.expression(source.each),
         pointX: this.#evaluator(source.pointX as string | number),
         pointY: this.#evaluator(source.pointY as string | number),
+        untilX:
+          source.untilX === undefined ? null : this.#evaluator(source.untilX as string | number),
+        before: this.#pairs(source.before),
+        after: this.#pairs(source.after),
       };
     }
-    const points = (source.points as [string | number, string | number][]).map(
-      ([x, y]) => [this.#evaluator(x), this.#evaluator(y)] as const,
-    );
-    return { fixed: points, each: null, pointX: null, pointY: null };
+    return {
+      fixed: this.#pairs(source.points),
+      each: null,
+      pointX: null,
+      pointY: null,
+      untilX: null,
+      before: [],
+      after: [],
+    };
   }
 
   #animations(source: unknown): CompiledAnimation[] {

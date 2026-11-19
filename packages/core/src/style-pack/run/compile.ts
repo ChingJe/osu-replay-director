@@ -9,7 +9,7 @@
  * null. A condition that is not true takes the `otherwise` branch.
  */
 
-import { EVENTS, EASING_NAMES, STOP_FUNCTION } from '../catalogue.ts';
+import { ENDS, EVENTS, EASING_NAMES, STOP_FUNCTION } from '../catalogue.ts';
 import type { Expr } from '../expression.ts';
 import { cubicBezier, namedEasing, steps } from './easing.ts';
 import type { Easing } from './easing.ts';
@@ -126,6 +126,7 @@ const EMPTY_SCOPE: EvalScope = {
   count: 0,
   slot: 0,
   event: null,
+  ends: null,
 };
 
 function compile(expr: Expr): Evaluator {
@@ -167,6 +168,10 @@ function compileName(name: string): Evaluator {
   if (name === 'index') return (scope) => scope.index;
   if (name === 'count') return (scope) => scope.count;
   if (name === 'slot') return (scope) => scope.slot;
+  if (ENDS.includes(name)) {
+    const [end, axis] = name.split('.') as ['first' | 'last', 'x' | 'y'];
+    return (scope) => scope.ends?.[end][axis] ?? null;
+  }
   if (name.startsWith('theme.')) return (scope) => scope.theme.get(name) ?? null;
   if (name.startsWith('item.')) {
     const field = name.slice('item.'.length);

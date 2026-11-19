@@ -14,6 +14,12 @@ export type MoveTables = Map<
   { readonly history: ListHistory; readonly table: MoveTable | null }
 >;
 
+/** A point of a polygon. */
+export interface Point {
+  readonly x: number;
+  readonly y: number;
+}
+
 export interface EvalScope {
   /** Kept between frames by the renderer (nothing a frame evaluates changes it). */
   readonly moveTables?: MoveTables;
@@ -36,6 +42,8 @@ export interface EvalScope {
   count: number;
   /** Inside a `repeat` that moves its items: where the item is now, in places (see `moves.ts`). */
   slot: number;
+  /** In the `before` and `after` points of a polygon: its first and last point. */
+  ends: { readonly first: Point; readonly last: Point } | null;
   /** Inside keyframes started by an event: what the event carries. */
   event: Item | null;
 }
