@@ -155,7 +155,7 @@ describe('the style registry', () => {
       if (styles.length > 0) expect(BUILTIN_STYLES.defaultOf(type)?.id).toBe(defaultStyleId(type));
     }
     for (const kind of SCENE_KINDS) expect(BUILTIN_STYLES.defaultOf(kind)).not.toBeNull();
-    for (const type of ['text', 'image', 'video', 'logo'] as const) {
+    for (const type of ['text', 'image', 'video'] as const) {
       expect(BUILTIN_STYLES.defaultOf(type)?.id).toBe(ELEMENT_TYPE_INFO[type].defaultStyle);
     }
     expect(isElementType('playerCard')).toBe(false);
@@ -200,14 +200,38 @@ describe('the style registry', () => {
     expect(acceptsValue(text, 'x'.repeat(2000))).toBe(true);
     expect(acceptsValue(text, 'x'.repeat(2001))).toBe(false);
     expect(options('builtin:image.plain')).toEqual({ file: '', fit: 'contain' });
-    expect(options('builtin:logo.ring')).toEqual({ channel: 'My Channel', colour: 'accent' });
-    expect(options('builtin:logo.picture')).toEqual({ file: '' });
-    for (const id of ['builtin:image.plain', 'builtin:logo.picture']) {
-      const file = BUILTIN_STYLES.get(id)!.options[0]!;
-      expect(file).toMatchObject({ kind: 'asset', types: ['png', 'jpeg', 'webp', 'gif'] });
-      expect(acceptsValue(file, 'a'.repeat(64))).toBe(true);
-      expect(acceptsValue(file, '../x.png')).toBe(false);
-    }
+    // The picture style is a style pack; its options are those the native style had, the fit
+    // value stretch being named fill.
+    expect(BUILTIN_STYLES.get('builtin:image.plain')).toEqual({
+      id: 'builtin:image.plain',
+      type: 'image',
+      name: 'Picture',
+      needs: [],
+      options: [
+        {
+          key: 'file',
+          kind: 'asset',
+          label: 'Picture',
+          default: '',
+          types: ['png', 'jpeg', 'webp', 'gif'],
+        },
+        {
+          key: 'fit',
+          kind: 'enum',
+          label: 'Fit',
+          default: 'contain',
+          choices: [
+            { value: 'contain', label: 'Contain' },
+            { value: 'cover', label: 'Cover' },
+            { value: 'fill', label: 'Stretch' },
+          ],
+        },
+      ],
+    });
+    const file = BUILTIN_STYLES.get('builtin:image.plain')!.options[0]!;
+    expect(file).toMatchObject({ kind: 'asset', types: ['png', 'jpeg', 'webp', 'gif'] });
+    expect(acceptsValue(file, 'a'.repeat(64))).toBe(true);
+    expect(acceptsValue(file, '../x.png')).toBe(false);
   });
 
   it('keeps the ids of the built-in styles (stored layouts name them)', () => {

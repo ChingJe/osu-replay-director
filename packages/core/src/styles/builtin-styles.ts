@@ -2,8 +2,7 @@
  * The application's own styles (namespace `builtin`): the skin's HUD (`*.skin`), the application's
  * first widgets (`*.classic`), the flat overlay styles drawn from the component theme (small text,
  * info boxes, the leaderboard rows and cards, the strain area, the map info bar),
- * the elements the user adds (text, a picture, a channel logo drawn from its name or a picture of
- * the user's) and the scene cards. Layouts and layout presets may name styles this version does not have (made by a
+ * the elements the user adds (text, a picture, a video) and the scene cards. Layouts and layout presets may name styles this version does not have (made by a
  * newer one); those fall back to their type's default (see `resolveStyle`).
  */
 
@@ -47,18 +46,6 @@ function toggle(key: string, label: string, fallback: boolean): OptionSpec {
   return { key, kind: 'boolean', label, default: fallback };
 }
 
-/** The kinds of picture an image or logo element can show. */
-const PICTURE_TYPES = ['png', 'jpeg', 'webp', 'gif'] as const;
-
-/** A picture of the library, by its hash. */
-const PICTURE: OptionSpec = {
-  key: 'file',
-  kind: 'asset',
-  label: 'Picture',
-  default: '',
-  types: PICTURE_TYPES,
-};
-
 /** A video of the library, by its hash. */
 const VIDEO: OptionSpec = {
   key: 'file',
@@ -83,12 +70,6 @@ const FIT: OptionSpec = {
 
 /** The longest text of a text element, characters. */
 export const MAX_TEXT_ELEMENT = 2000;
-
-/** The options of a generated channel logo: its name (the initials come from it) and colour. */
-const LOGO_OPTIONS: OptionSchema = [
-  { key: 'channel', kind: 'text', label: 'Channel', default: 'My Channel', maxLength: 40 },
-  { key: 'colour', kind: 'colour', label: 'Colour', default: 'accent' },
-];
 
 /** The style of the built-in pack `id`: its options and needs come from the pack itself. */
 function packStyle(id: string): StyleDefinition {
@@ -207,7 +188,7 @@ const DEFINITIONS: readonly StyleDefinition[] = [
       { key: 'font', kind: 'font', label: 'Font', default: 'display' },
     ],
   ),
-  style('image', 'plain', 'Picture', [], [PICTURE, FIT]),
+  packStyle('builtin:image.plain'),
   style(
     'video',
     'plain',
@@ -251,9 +232,6 @@ const DEFINITIONS: readonly StyleDefinition[] = [
       },
     ],
   ),
-  style('logo', 'ring', 'Ring', [], LOGO_OPTIONS),
-  style('logo', 'badge', 'Badge', [], LOGO_OPTIONS),
-  style('logo', 'picture', 'Own picture', [], [PICTURE]),
 ];
 
 /** The registry of the application's own styles. */

@@ -39,8 +39,7 @@ import { PackElement } from './pack-element.ts';
 import type { PackSource } from './pack/pack-resources.ts';
 import { AccuracyCounter } from './accuracy.ts';
 import { ComboCounter } from './combo.ts';
-import { CustomLogo } from './custom-logo.ts';
-import { FittedMedia, pictureSource, videoSource } from './custom-picture.ts';
+import { FittedMedia, videoSource } from './custom-picture.ts';
 import type { PictureFit } from './custom-picture.ts';
 import { CustomText } from './custom-text.ts';
 import { Countdown } from './countdown.ts';
@@ -142,16 +141,6 @@ const pictureFit = (value: OptionValue | undefined): PictureFit =>
   value === 'cover' || value === 'fill' ? value : 'contain';
 
 filling('builtin:text.plain', (c, o) => new CustomText(c.theme, o));
-filling(
-  'builtin:image.plain',
-  (c, o) => new FittedMedia(c.colours, pictureSource(c.media, String(o.file)), pictureFit(o.fit)),
-);
-filling('builtin:logo.ring', (c, o) => new CustomLogo(c.theme, o, 'ring'));
-filling('builtin:logo.badge', (c, o) => new CustomLogo(c.theme, o, 'badge'));
-filling(
-  'builtin:logo.picture',
-  (c, o) => new FittedMedia(c.colours, pictureSource(c.media, String(o.file)), 'contain'),
-);
 filling(
   'builtin:video.plain',
   (c, o) =>

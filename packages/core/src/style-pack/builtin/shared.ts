@@ -234,6 +234,6 @@ export function builtinManifest(spec: BuiltinSpec): StylePackManifest {
     author: 'osu-replay-director',
     license: 'MIT',
     ...rest,
-    box: { ...spec.box, resize: 'scale' },
+    box: { resize: 'scale', ...spec.box },
   };
 }

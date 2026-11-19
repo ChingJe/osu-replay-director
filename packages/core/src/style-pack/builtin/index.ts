@@ -35,6 +35,7 @@ import { HEALTH_CLASSIC } from './health-classic.ts';
 import { HIT_ERROR_CLASSIC } from './hit-error-classic.ts';
 import { HIT_ERROR_GAME } from './hit-error-game.ts';
 import { HIT_ERROR_UR } from './hit-error-ur.ts';
+import { IMAGE_PLAIN } from './image-plain.ts';
 
 /** A built-in pack: its manifest and what the application derives from it. */
 export interface BuiltinPack {
@@ -73,6 +74,7 @@ const MANIFESTS: readonly StylePackManifest[] = [
   LEADERBOARD_CARD,
   STRAIN_GRAPH_CLASSIC,
   STRAIN_GRAPH_AREA,
+  IMAGE_PLAIN,
 ];
 
 /** The built-in packs, checked as a user's pack is; throws on the first one that is unsound. */

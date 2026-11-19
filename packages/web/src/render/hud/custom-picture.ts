@@ -1,10 +1,9 @@
 /**
- * Pictures and videos the user adds: the `image.plain` style (a picture of the library fitted
- * into its box: whole and centred, `contain`; filling it and cut to it, `cover`; or stretched to
- * it), the `logo.picture` style (the user's own logo, whole and centred) and the `video.plain`
- * style (a video of the library fitted the same ways, looping or holding its last frame). They
- * are drawn from the window's asset media (`asset-media.ts`): an animation or a video shows the
- * frame of the element's time.
+ * The `video.plain` style: a video of the library fitted into its box (whole and centred,
+ * `contain`; filling it and cut to it, `cover`; or stretched to it), looping or holding its last
+ * frame. It is drawn from the window's asset media (`asset-media.ts`): the video shows the frame
+ * of the element's time. (A picture is the `image.plain` style pack, which shares
+ * {@link elementTime}.)
  *
  * An element whose file is not chosen yet, or not loaded yet, draws nothing.
  */
@@ -35,13 +34,6 @@ export type PictureFit = 'contain' | 'cover' | 'fill';
 export interface FittedSource {
   textureAt(time: number): Texture | null;
   release(): void;
-}
-
-/** The picture `file` of `media` (none for ''). */
-export function pictureSource(media: AssetMedia, file: string): FittedSource | null {
-  if (file === '') return null;
-  const picture = media.use(file);
-  return { textureAt: (time) => picture.textureAt(time), release: () => media.release(picture) };
 }
 
 /** The video `file` of `media` (none for ''), looping or not. */

@@ -1,7 +1,6 @@
 /**
  * The elements the user adds: their text with tokens, their pictures (still and animated, the
- * frame chosen by the element's time whatever the order frames are drawn in), the generated
- * logos, and how the HUD lays them out in their boxes.
+ * frame chosen by the element's time whatever the order frames are drawn in), and how the HUD lays them out in their boxes.
  */
 import { NO_KEYS } from '@ord/core';
 import { Sprite, Text, Texture } from 'pixi.js';
@@ -10,7 +9,6 @@ import { describe, expect, it } from 'vitest';
 import { CLASSIC_THEME, defaultLayout, defaultSkinIni } from '@ord/core';
 import type { ImageInfo, PlacedElement } from '@ord/core';
 import { makeGif, solidPng } from '../../../test-support/images.ts';
-import { channelInitials } from '../src/render/hud/custom-logo.ts';
 import { elementTime } from '../src/render/hud/custom-picture.ts';
 import { CustomText, liveTextValues } from '../src/render/hud/custom-text.ts';
 import { Hud } from '../src/render/hud/hud.ts';
@@ -357,33 +355,13 @@ describe('the text the user adds', () => {
   });
 });
 
-describe('the generated logo', () => {
-  it("shows the channel's initials", () => {
-    expect(channelInitials('kiseki replays tv')).toBe('KR');
-    expect(channelInitials('  Ödön ')).toBe('Ö');
-    expect(channelInitials('')).toBe('');
-  });
-});
-
 describe('the HUD with added elements', () => {
   const layout = () => {
     const base = defaultLayout();
     base.elements.push(
       added('custom-1', 'text', 'builtin:text.plain', { text: 'Hello {player}' }),
       added('custom-2', 'image', 'builtin:image.plain', { file: STILL_HASH, fit: 'contain' }),
-      added(
-        'custom-3',
-        'logo',
-        'builtin:logo.badge',
-        { channel: 'Some Channel' },
-        {
-          x: 1700,
-          y: 900,
-          width: 150,
-          height: 150,
-        },
-      ),
-      added('custom-4', 'image', 'builtin:image.plain', { file: '' }),
+      added('custom-3', 'image', 'builtin:image.plain', { file: '' }),
     );
     return base;
   };
@@ -398,11 +376,14 @@ describe('the HUD with added elements', () => {
     expect(hud.warnings).toEqual([]);
     const boxes = hud.boxes(FULL_HD.frame);
     expect(boxes.get('custom-1')).toEqual({ x: 100, y: 200, width: 400, height: 100 });
-    expect(boxes.get('custom-3')).toEqual({ x: 1700, y: 900, width: 150, height: 150 });
     hud.layout(FULL_HD);
     await sleep(0);
+    // The first frame asks the pictures of the library to load; the next one draws them.
     hud.update(STATE, 0);
-    const holders = hud.container.children.slice(-4);
+    await sleep(0);
+    await media.prepare([0]);
+    hud.update(STATE, 0);
+    const holders = hud.container.children.slice(-3);
     // Drawn at the box's size: a placement without any scaling at 1080p.
     for (const holder of holders) expect(holder.scale.x).toBeCloseTo(1, 9);
     expect(holders[0]!.position.x).toBeCloseTo(100, 9);
@@ -412,9 +393,8 @@ describe('the HUD with added elements', () => {
     expect(picture!.visible).toBe(true);
     expect(picture!.scale.x).toBeCloseTo(5, 9);
     expect(picture!.position.x).toBeCloseTo(100, 9);
-    expect(texts(holders[2]!).map((text) => text.text)).toEqual(['SC', 'SOME CHANNEL']);
     // No picture chosen: nothing.
-    expect(sprites(holders[3]!).every((sprite) => !sprite.visible)).toBe(true);
+    expect(sprites(holders[2]!).every((sprite) => !sprite.visible)).toBe(true);
     hud.destroy();
   });
 });
@@ -438,6 +418,9 @@ describe('the clock of the pictures in the preview', () => {
     await sleep(0);
     /** The frame shown at beatmap time `time`, the frame of element time `at` decoded first. */
     const shownAt = async (state: HudState, time: number, at: number): Promise<string> => {
+      // The first update asks for the picture (an export holds it before its first frame).
+      hud.update(state, time);
+      await sleep(0);
       await media.prepare([at]);
       hud.update(state, time);
       const [sprite] = sprites(hud.container.children.at(-1) as Container);
