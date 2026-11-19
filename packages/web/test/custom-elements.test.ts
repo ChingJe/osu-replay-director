@@ -438,3 +438,36 @@ describe('the clock of the pictures in the preview', () => {
     hud.destroy();
   });
 });
+
+describe("the first frame of an export's pictures", () => {
+  it('shows a still picture and the first frame of an animation in the first draw', async () => {
+    const media = new AssetMedia(fakeDecoder());
+    const base = defaultLayout();
+    base.elements.push(
+      added('custom-1', 'image', 'builtin:image.plain', { file: STILL_HASH, fit: 'contain' }),
+      added('custom-2', 'image', 'builtin:image.plain', { file: ANIMATION_HASH, fit: 'contain' }),
+    );
+    // As an export does before its first frame: the files are loaded and held, then the frames
+    // of the clocks it will draw are decoded.
+    const release = await media.load([
+      { sha256: STILL_HASH, type: 'png', name: 'still.png' },
+      { sha256: ANIMATION_HASH, type: 'gif', name: 'walker.gif' },
+    ]);
+    await media.prepare([0]);
+    const hud = new Hud(NO_TEXTURES, defaultSkinIni(), WINDOWS, {
+      layout: base,
+      theme: CLASSIC_THEME,
+      media,
+    });
+    hud.layout(FULL_HD);
+    await sleep(0);
+    // One draw, none before it.
+    hud.update({ ...STATE, videoTime: 0 }, 0);
+    const [still] = sprites(hud.container.children.at(-2) as Container);
+    const [walker] = sprites(hud.container.children.at(-1) as Container);
+    expect(still!.visible && label(still!)).toBe('still');
+    expect(walker!.visible && label(walker!)).toBe('frame 0');
+    hud.destroy();
+    release();
+  });
+});

@@ -104,6 +104,14 @@ describe('checkVideoLayout', () => {
     expect(strict(layoutWith(custom()))).toBeNull();
   });
 
+  it('reports an element of a type this version no longer has, without throwing', () => {
+    const old = layoutWith(
+      custom({ type: 'logo' as never, styleId: 'builtin:logo.ring', options: {} }),
+    );
+    expect(strict(old)).toMatch(/type must be one of/);
+    expect(stored(old)).toMatch(/type must be one of/);
+  });
+
   it('rejects duplicate ids, a missing or hidden playfield, and bad fields', () => {
     expect(strict(layoutWith(custom({ id: 'pp' })))).toBe(
       'layout.elements[23].id must be different from the other elements',
@@ -162,6 +170,16 @@ describe('checkVideoLayout', () => {
 });
 
 describe('resolveLayout', () => {
+  it('leaves out an element of a type this version no longer has, as a stored layout loads', () => {
+    const layout = layoutWith(
+      custom({ id: 'old', type: 'logo' as never, styleId: 'builtin:logo.ring', options: {} }),
+    );
+    const { layout: resolved, warnings } = resolveLayout(layout, BUILTIN_STYLES);
+    expect(resolved.elements.some((element) => element.id === 'old')).toBe(false);
+    expect(warnings).toContainEqual(expect.objectContaining({ elementId: 'old', dropped: true }));
+    expect(firstProblem(() => checkVideoLayout(resolved, 'layout', BUILTIN_STYLES))).toBeNull();
+  });
+
   it('falls back to default styles, drops options not used, and leaves out styleless types', () => {
     const layout = layoutWith(
       custom({ id: 'a', styleId: 'builtin:pp.neon', options: { label: 'PP' } }),

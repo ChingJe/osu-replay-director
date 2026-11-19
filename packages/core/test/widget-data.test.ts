@@ -327,6 +327,21 @@ describe('widgetFrameAt: the live leaderboard', () => {
     expect(at(0).rows.map((row) => row.rank)).toEqual([1, 2, 3, 4]);
   });
 
+  it('leaves only the live row on a stable play whose website scores are all lazer-only', () => {
+    const lazerOnly = SCORES.map((score) => ({ ...score, legacyTotalScore: null }));
+    const frame = widgetFrameAt(
+      sources({
+        client: 'stable',
+        leaderboard: { scores: lazerOnly, order: 'score' },
+        player: PLAYER,
+      }),
+      LIVE,
+      2000,
+    );
+    expect(names(frame.leaderboard!.rows)).toEqual(['Player']);
+    expect(frame.leaderboard!.liveRank).toBe(1);
+  });
+
   it("ranks a lazer play by the website's standardised scores", () => {
     // Every score has a standardised total, a stable one's included, whatever its legacy total.
     const rows = board('score', 2000, { ...LIVE, score: 750_000 }, 'lazer').rows;
