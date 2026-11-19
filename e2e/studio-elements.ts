@@ -78,10 +78,7 @@ export async function savedLayout(page: Page): Promise<PlacedElement[]> {
 }
 
 /** Adds an element of `type` from the Elements tab; resolves to its id. */
-export async function addElement(
-  page: Page,
-  type: 'text' | 'image' | 'logo' | 'video',
-): Promise<string> {
+export async function addElement(page: Page, type: 'text' | 'image' | 'video'): Promise<string> {
   const before = await page
     .locator('.studio-insp__kind')
     .textContent({ timeout: 100 })

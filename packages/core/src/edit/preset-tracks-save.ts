@@ -222,7 +222,7 @@ function settledTransform(transform: Readonly<ClipTransform>): ClipTransform {
  * Puts the places of the structure's video tracks that `video` lacks (`structure` says which)
  * where a new time line has them, bottom to top: the background first, the playfield over it, the
  * cards over the playfield and the elements of the skin, the game and the application, under the
- * user's own (text, pictures, videos, logos).
+ * user's own (text, pictures, videos).
  */
 function placeMissingRoles(
   video: LayoutPresetTracks['video'],

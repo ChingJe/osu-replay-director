@@ -71,8 +71,8 @@ export interface ProjectMediaParams {
  * The kind of track a clip goes on, by what is on it: the tracks of one sort are kept apart from
  * the others, as a new project keeps the cards, the play and the background on tracks of their
  * own. The failure effect is of the playfield's sort (a new project has it after the play on that
- * track), its sound of the game sound's. `overlay` and `sound` are the user's: a picture, a video,
- * a text or a logo of the layout's own category (`overlays`), and the sound of a file. The
+ * track), its sound of the game sound's. `overlay` and `sound` are the user's: a picture, a video
+ * or a text of the layout's own category (`overlays`), and the sound of a file. The
  * beatmap's video is a clip of an element like those, but is kept on a track of its own under the
  * play (`beatmapVideo`, which only a placing of it asks for: a clip does not tell it).
  */

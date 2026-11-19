@@ -162,8 +162,8 @@ describe('framePlanAt: media elements', () => {
       { elements: new Map([['media', { type, asset }]]) },
     );
 
-  it('gives pictures, videos and logos the file time inPoint + (t − start)', () => {
-    for (const type of ['image', 'video', 'logo'] as const) {
+  it('gives pictures and videos the file time inPoint + (t − start)', () => {
+    for (const type of ['image', 'video'] as const) {
       expect(ofKind(layersAt(media(type, PICTURE), 1700), 'element')[0]!.clock, type).toBe(1200);
     }
     expect(ofKind(layersAt(media('video', PICTURE), 1000), 'element')[0]!.clock).toBe(500);

@@ -101,7 +101,7 @@ export const TEXT_MARGIN = 4;
 /** How near (CSS pixels) a second click must be to the first to go a layer deeper. */
 export const SAME_SPOT = 4;
 
-const MEDIA_TYPES: readonly ElementType[] = ['image', 'logo', 'video'];
+const MEDIA_TYPES: readonly ElementType[] = ['image', 'video'];
 
 /** The part of `box` that a crop (fractions of the box from each side) leaves. */
 export function croppedRect(

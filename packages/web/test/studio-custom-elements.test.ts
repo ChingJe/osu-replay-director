@@ -63,21 +63,21 @@ function withPicture(): VideoLayout {
 describe('adding the elements of the user', () => {
   it('adds each kind on top, at the middle, in its default style, with an id of its own', () => {
     const text = addCustomElement(defaultLayout(), 'text')!;
-    const logo = addCustomElement(text.layout, 'logo')!;
-    expect([text.id, logo.id]).toEqual(['custom-1', 'custom-2']);
-    expect(logo.layout.elements.at(-1)).toMatchObject({
+    const image = addCustomElement(text.layout, 'image')!;
+    expect([text.id, image.id]).toEqual(['custom-1', 'custom-2']);
+    expect(image.layout.elements.at(-1)).toMatchObject({
       id: 'custom-2',
-      type: 'logo',
-      styleId: 'builtin:logo.ring',
-      options: { channel: 'My Channel', colour: 'accent' },
-      rect: { x: 885, y: 465, width: 150, height: 150 },
+      type: 'image',
+      styleId: 'builtin:image.plain',
+      options: { file: '', fit: 'contain' },
+      rect: { x: 800, y: 450, width: 320, height: 180 },
       scenes: ['gameplay'],
       visible: true,
     });
     expect(elementOf(text.layout, 'custom-1').options.text).toBe('New text');
     // A freed id is taken again.
-    const image = addCustomElement(deleteElement(logo.layout, 'custom-1'), 'image')!;
-    expect(image.id).toBe('custom-1');
+    const again = addCustomElement(deleteElement(image.layout, 'custom-1'), 'image')!;
+    expect(again.id).toBe('custom-1');
   });
 
   it('adds one to the scene the monitor shows, which it can then show in any scene', () => {
@@ -149,7 +149,7 @@ describe('adding the elements of the user', () => {
   it(`refuses more than ${MAX_ADDED_ELEMENTS}`, () => {
     let layout = defaultLayout();
     for (let n = 0; n < MAX_ADDED_ELEMENTS; n++) layout = addCustomElement(layout, 'text')!.layout;
-    expect(addCustomElement(layout, 'logo')).toBeNull();
+    expect(addCustomElement(layout, 'image')).toBeNull();
   });
 
   it('deletes only them: a built-in element is hidden instead', () => {

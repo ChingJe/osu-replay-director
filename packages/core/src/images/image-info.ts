@@ -1,5 +1,5 @@
 /**
- * Pictures the user adds to a video (the image and logo elements): which kinds are taken, how
+ * Pictures the user adds to a video (the image elements): which kinds are taken, how
  * large they may be, and what reading one tells about it. A picture is read by the structure of
  * its file alone (see `probeImage`), never by running a decoder of the system, so that a file
  * that is too large or damaged is refused before anything decodes it.

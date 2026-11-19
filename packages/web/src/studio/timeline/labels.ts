@@ -41,7 +41,6 @@ export function clipTag(clip: Readonly<VideoClip | AudioClip>, elements: Element
       if (type === 'text') return 'TXT';
       if (type === 'image') return 'IMG';
       if (type === 'video') return 'VID';
-      if (type === 'logo') return 'LOGO';
       return 'HUD';
     }
     case 'gameplayAudio':

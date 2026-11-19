@@ -179,7 +179,6 @@ export interface PickSurfaceHost {
 }
 
 function fitOf(element: Readonly<PlacedElement>): Fit {
-  if (element.styleId === 'builtin:logo.picture') return 'contain';
   const { fit } = element.options;
   return fit === 'cover' || fit === 'fill' ? fit : 'contain';
 }

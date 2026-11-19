@@ -2,7 +2,7 @@
  * The studio's library, beside the monitor, in four tabs:
  * - **Layouts**: the built-in presets and the user's layout presets, each a whole look in one
  *   click (see `layouts-tab.ts`).
- * - **Elements**: elements of the user's own (text, a picture, a video, a channel logo), and the
+ * - **Elements**: elements of the user's own (text, a picture, a video), and the
  *   built-in elements the video does not show (hidden, or left out by a layout preset), to add: a press
  *   on one adds it where the rules put it, a drag puts it on a track of the timeline.
  * - **Media**: the files the project uses (pictures, videos and sound files; a missing one is

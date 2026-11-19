@@ -5,7 +5,9 @@
 import { Container, TextStyle } from 'pixi.js';
 import type { Text } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
-import type { GroupFrame, TextFrame } from '@ord/core';
+import type { FrameNode, TextFrame } from '@ord/core';
+
+type GroupFrame = Extract<FrameNode, { type: 'group' }>;
 import { PackView } from '../src/render/hud/pack/pack-view.ts';
 import type { PackTextMeasurer } from '../src/render/hud/pack/pack-text.ts';
 

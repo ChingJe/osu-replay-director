@@ -1,6 +1,6 @@
 /**
  * Putting what the library offers on the time line: an element (a built-in one the video does not
- * show, a text, a picture, a video or a logo of the user's), the project's own media, or a file of
+ * show, a text, a picture or a video of the user's), the project's own media, or a file of
  * the library (see `place-file.ts`). Pressing a button adds it where the rules put it; dropping it
  * on a track puts its clip on that track at the pointer's time, on the monitor at the playhead
  * (a picture or element at the pointer). Each is one step of the history, and each is worked out

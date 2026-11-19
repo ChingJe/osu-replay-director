@@ -210,7 +210,7 @@ export const SETTING_ROWS: readonly SettingRow[] = [
     description:
       'Every picture, video and sound the library holds or points to, with the projects and layout presets that use it. Delete files, remove links, copy linked files into the library, or remove the files nothing uses. A linked original is never touched.',
     keywords:
-      'remove delete clean unused files pictures images videos sounds logo custom elements assets media manage links',
+      'remove delete clean unused files pictures images videos sounds custom elements assets media manage links',
     help: 'settings-disk-usage',
   },
   // ---- Media

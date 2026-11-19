@@ -243,10 +243,10 @@ export function timeline(extra: Partial<EditTimeline> = {}): EditTimeline {
 /** An element the user adds, at its defaults. */
 export function addedElement(
   id: string,
-  type: 'text' | 'image' | 'video' | 'logo',
+  type: 'text' | 'image' | 'video',
   extra: Partial<PlacedElement> = {},
 ): PlacedElement {
-  const style = { text: 'plain', image: 'plain', video: 'plain', logo: 'ring' }[type];
+  const style = { text: 'plain', image: 'plain', video: 'plain' }[type];
   return {
     id,
     type,

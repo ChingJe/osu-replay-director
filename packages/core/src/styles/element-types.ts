@@ -38,7 +38,6 @@ export const ELEMENT_TYPES = [
   'text',
   'image',
   'video',
-  'logo',
 ] as const;
 export type ElementType = (typeof ELEMENT_TYPES)[number];
 
@@ -51,7 +50,7 @@ export type StyledType = ElementType | SceneKind;
 /**
  * Where an element type belongs in the library: `gameplay` (the playfield), `hud` (what the
  * game shows during play: counters, keys, the skip button), `info` (the application's
- * information widgets), `custom` (what the user adds: text, pictures, videos, a logo).
+ * information widgets), `custom` (what the user adds: text, pictures, videos).
  */
 export type ElementGroup = 'gameplay' | 'hud' | 'info' | 'custom';
 
@@ -143,7 +142,6 @@ export const ELEMENT_TYPE_INFO: Readonly<Record<ElementType, Readonly<ElementTyp
   text: custom('Text', 'builtin:text.plain'),
   image: custom('Image', 'builtin:image.plain'),
   video: custom('Video', 'builtin:video.plain'),
-  logo: custom('Logo', 'builtin:logo.ring'),
 };
 
 export function isElementType(value: unknown): value is ElementType {

@@ -453,28 +453,28 @@ describe('checkLayoutPreset', () => {
 
   it('requires a file named by several options to suit all of them, in any order', () => {
     const narrow = createStyleRegistry([
-      ...REGISTRY.styles.filter((style) => style.id !== 'builtin:logo.picture'),
+      ...REGISTRY.styles,
       {
-        id: 'builtin:logo.picture',
-        type: 'logo',
-        name: 'Picture logo',
+        id: 'builtin:image.narrow',
+        type: 'image',
+        name: 'Narrow picture',
         needs: [],
         options: [{ key: 'asset', kind: 'asset', label: 'File', default: '', types: ['webp'] }],
       },
     ]);
-    for (const order of ['logo first', 'image first']) {
+    for (const order of ['narrow first', 'plain first']) {
       const layoutPreset = edited((p) => {
         const image = p.parts.layout!.elements.at(-1)!;
-        const logo = {
+        const second = {
           ...image,
           id: 'custom-2',
-          type: 'logo' as const,
-          styleId: 'builtin:logo.picture',
+          type: 'image' as const,
+          styleId: 'builtin:image.narrow',
         };
-        if (order === 'logo first') p.parts.layout!.elements.splice(1, 0, logo);
-        else p.parts.layout!.elements.push(logo);
+        if (order === 'narrow first') p.parts.layout!.elements.splice(1, 0, second);
+        else p.parts.layout!.elements.push(second);
       });
-      // The image takes png and webp, the logo webp only: png suits one, webp both.
+      // The plain picture takes png and webp, the narrow one webp only: png suits one, webp both.
       expect(checkLayoutPreset(layoutPreset, narrow), order).toBe(
         'assets[0].type must be a kind of file its option takes',
       );

@@ -163,7 +163,7 @@ function backgroundClips(
  * draws before the playfield, a track each; the "Playfield" track with the whole play and, for a
  * failed play, the failure effect; the HUD and widget elements, a track each; the "Cards" track
  * with the enabled intro cards and the results when the rules have them; the user's elements
- * (text, pictures, videos, logos). Each shown element other than the playfield gets a track named
+ * (text, pictures, videos). Each shown element other than the playfield gets a track named
  * after it, in the layout's order, with a clip over each run of the playfield and the cards of its
  * scenes (`elementClips`): the clip that is over the play reads the replay from where the
  * playfield is, the one over a card shows the result. Element tracks of a category (`elementCategory`)

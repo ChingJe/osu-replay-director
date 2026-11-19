@@ -25,8 +25,8 @@ import type { BeatmapSpan } from './play-facts.ts';
 
 /**
  * The folders a new time line puts element tracks in, by category: the skin's HUD (elements drawn
- * in a style of the skin), the application's widgets, and what the user adds (text, pictures,
- * videos, logos).
+ * in a style of the skin), the application's widgets, and what the user adds (text, pictures and
+ * videos).
  */
 export const ELEMENT_CATEGORIES = ['skinHud', 'widgets', 'overlays'] as const;
 export type ElementCategory = (typeof ELEMENT_CATEGORIES)[number];

@@ -1,6 +1,6 @@
 // End-to-end check of the elements the user adds, on a synthetic map played by Auto: in the
 // studio a text with tokens, a picture (a PNG made by the test, chosen through the open dialog,
-// which the test answers), an animated GIF and a generated channel logo are added, and an SVG is
+// which the test answers), an animated GIF and a second text are added, and an SVG is
 // refused. The export job the player queues lists the pictures; the render window draws it
 // twice with the same pixels in every frame, and the pictures show where they were put. A job
 // whose picture is gone fails, naming it. The look is saved as a layout preset, exported with its
@@ -59,7 +59,7 @@ const shot = (name: string, target: Page = page): Promise<unknown> =>
   saveShot(target, name, { stable: ['.playback-stage canvas', '[data-studio="library"]'] });
 
 /** Adds an element of `type` from the Elements tab; resolves to its id. */
-const add = (type: 'text' | 'image' | 'logo'): Promise<string> => addElement(page, type);
+const add = (type: 'text' | 'image'): Promise<string> => addElement(page, type);
 
 /** Chooses `file` for the selected element's picture, through the open dialog. */
 const choosePicture = (file: string, name: string): Promise<void> =>
@@ -87,9 +87,9 @@ afterAll(async () => {
 describeWithFfmpeg('elements of the user', () => {
   let job: ExportJob;
   let drawn: string[];
-  let ids: { text: string; banner: string; walker: string; logo: string };
+  let ids: { text: string; banner: string; walker: string; label: string };
 
-  it('add a text with tokens, pictures and a logo in the studio', async () => {
+  it('add a text with tokens, pictures and a second text in the studio', async () => {
     const text = await add('text');
     await place(text, 760, 300);
     await page.fill('[data-field="option-text"]', 'Played by {player} · {acc}%');
@@ -117,53 +117,53 @@ describeWithFfmpeg('elements of the user', () => {
     expect(await page.textContent('.toast')).toContain('not a PNG, JPEG, WebP or GIF');
     expect(await page.textContent('[data-field="option-file-name"]')).toBe('walker.gif');
 
-    const logo = await add('logo');
-    await place(logo, 1720, 860);
+    const label = await add('text');
+    await place(label, 1720, 860);
     // Typing in a field while the inspector is about to be drawn again (a change just committed
     // from another field, drawn on the next frame) keeps what was typed, and the focus.
     const typed = await page.evaluate(async () => {
       const width = document.querySelector('[data-field="transform-width"]') as HTMLInputElement;
       width.value = '160';
       width.dispatchEvent(new Event('change'));
-      const channel = document.querySelector('[data-field="option-channel"]') as HTMLInputElement;
+      const channel = document.querySelector('[data-field="option-text"]') as HTMLInputElement;
       channel.focus();
       channel.value = 'Typed before the redraw';
       channel.dispatchEvent(new Event('input', { bubbles: true }));
       for (let frame = 0; frame < 3; frame++) {
         await new Promise((resolve) => requestAnimationFrame(resolve));
       }
-      const now = document.querySelector('[data-field="option-channel"]') as HTMLInputElement;
+      const now = document.querySelector('[data-field="option-text"]') as HTMLInputElement;
       return { value: now.value, focused: document.activeElement === now };
     });
     expect(typed).toEqual({ value: 'Typed before the redraw', focused: true });
     // Committed as it would have been without the redraw.
-    await page.press('[data-field="option-channel"]', 'Enter');
+    await page.press('[data-field="option-text"]', 'Enter');
     await savedProjectWhen(page, (saved) =>
       JSON.stringify(saved.project).includes('Typed before the redraw'),
     );
-    await page.fill('[data-field="option-channel"]', 'Synthetic Channel');
-    await page.press('[data-field="option-channel"]', 'Enter');
+    await page.fill('[data-field="option-text"]', 'Synthetic Channel');
+    await page.press('[data-field="option-text"]', 'Enter');
     await savedProjectWhen(page, (saved) =>
       JSON.stringify(saved.project).includes('Synthetic Channel'),
     );
-    await shot('custom-logo');
+    await shot('custom-label');
 
-    ids = { text, banner, walker, logo };
+    ids = { text, banner, walker, label };
     const elements = await savedLayout(page);
     const of = (id: string) => elements.find((element) => element.id === id)!;
     expect(of(text)).toMatchObject({ type: 'text', styleId: 'builtin:text.plain' });
     expect(of(banner).options.file).toMatch(/^[0-9a-f]{64}$/);
     expect(of(walker).options.file).toMatch(/^[0-9a-f]{64}$/);
     expect(of(walker).rect).toMatchObject({ x: 300, y: 700 });
-    expect(of(logo).options).toMatchObject({ channel: 'Synthetic Channel' });
-    // The timeline has a clip for each, and undo takes the logo back.
-    for (const id of [text, banner, walker, logo]) {
+    expect(of(label).options).toMatchObject({ text: 'Synthetic Channel' });
+    // The timeline has a clip for each, and undo takes the second text back.
+    for (const id of [text, banner, walker, label]) {
       await page.waitForSelector(`[data-clip][data-element="${id}"]`);
     }
     // Its names, its size, its place and its adding are undone one step at a time, and redone.
     let undone = 0;
     // Counted by the project kept (the timeline is drawn on the next frame).
-    while ((await savedLayout(page)).some((element) => element.id === logo)) {
+    while ((await savedLayout(page)).some((element) => element.id === label)) {
       expect(undone).toBeLessThan(10);
       const before = JSON.stringify((await savedProject(page)).project);
       await page.keyboard.press('Control+KeyZ');
@@ -171,9 +171,9 @@ describeWithFfmpeg('elements of the user', () => {
       undone++;
     }
     expect(undone).toBe(6);
-    await page.waitForSelector(`[data-clip][data-element="${logo}"]`, { state: 'detached' });
+    await page.waitForSelector(`[data-clip][data-element="${label}"]`, { state: 'detached' });
     for (let step = 0; step < undone; step++) await page.keyboard.press('Control+Shift+KeyZ');
-    await page.waitForSelector(`[data-clip][data-element="${logo}"]`);
+    await page.waitForSelector(`[data-clip][data-element="${label}"]`);
     await savedProjectWhen(page, (saved) =>
       JSON.stringify(saved.project).includes('Synthetic Channel'),
     );

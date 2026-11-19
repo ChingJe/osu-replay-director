@@ -175,15 +175,15 @@ describe('fitTimelineToPlay', () => {
 
   it('keeps an element at the same beatmap time inside the play', () => {
     const layout = defaultLayout();
-    layout.elements.push(addedElement('custom-logo', 'logo'));
+    layout.elements.push(addedElement('custom-clip', 'video'));
     const value = built({}, layout);
-    const logo = value.video
+    const moving = value.video
       .flatMap((t) => t.clips)
-      .find((c) => c.kind === 'element' && c.elementId === 'custom-logo')!;
+      .find((c) => c.kind === 'element' && c.elementId === 'custom-clip')!;
     // From 5 s into the play (beatmap 6,000) for 3 s.
-    Object.assign(logo, { start: 15_000, duration: 3000 });
+    Object.assign(moving, { start: 15_000, duration: 3000 });
     const fitted = fitTimelineToPlay(value, facts({ clockRate: 2 }));
-    const moved = clip(fitted, logo.id);
+    const moved = clip(fitted, moving.id);
     expect(moved.start).toBe(12_500);
     expect(moved.duration).toBe(1500);
     expect(valid(fitted, layout)).toBe(null);
@@ -304,19 +304,19 @@ describe('fitTimelineToPlay', () => {
 
   it('moves a clip that comes after the replay as a whole and a clip inside it with its beatmap time', () => {
     const layout = layoutWithMedia();
-    layout.elements.push(addedElement('custom-logo', 'logo'), addedElement('custom-end', 'image'));
+    layout.elements.push(addedElement('custom-clip', 'video'), addedElement('custom-end', 'image'));
     const value = built({}, layout);
     const find = (elementId: string) =>
       value.video
         .flatMap((t) => t.clips)
         .find((c) => c.kind === 'element' && c.elementId === elementId)!;
-    // The image sits 3 s after the results began; the logo is inside the replay.
+    // The image sits 3 s after the results began; the video is inside the replay.
     Object.assign(find('custom-end'), { start: 73_000, duration: 2000 });
-    Object.assign(find('custom-logo'), { start: 15_000, duration: 3000 });
+    Object.assign(find('custom-clip'), { start: 15_000, duration: 3000 });
     const fitted = fitTimelineToPlay(value, facts({ clockRate: 2 }));
     // The play is 30 s now, not 60: what was after it is 30 s earlier.
     expect(clip(fitted, find('custom-end').id)).toMatchObject({ start: 43_000, duration: 2000 });
-    expect(clip(fitted, find('custom-logo').id)).toMatchObject({ start: 12_500, duration: 1500 });
+    expect(clip(fitted, find('custom-clip').id)).toMatchObject({ start: 12_500, duration: 1500 });
   });
 
   it('refuses facts without a play to show', () => {

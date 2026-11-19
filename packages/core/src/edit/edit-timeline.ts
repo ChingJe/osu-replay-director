@@ -286,8 +286,8 @@ export interface ElementClip extends ClipBase {
    * Where in the replay it reads, for the elements that read the replay (`REPLAY_ELEMENT_TYPES`):
    * at video time t it shows the replay as it is at beatmap time `inPoint + (t − start) × clockRate`,
    * as a media clip plays its file from its source in-point. Null: it shows the replay's
-   * result (the card's leaderboard, the final score), or reads nothing (a picture, a video, a
-   * logo, which are always null).
+   * result (the card's leaderboard, the final score), or reads nothing (a picture or a video,
+   * which are always null).
    */
   replay: { inPoint: number } | null;
   /**

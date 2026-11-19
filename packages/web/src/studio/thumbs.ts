@@ -32,7 +32,6 @@ const SAMPLES: Readonly<Record<ElementType, string>> = {
   text: 'Text',
   image: 'Image',
   video: 'Video',
-  logo: 'Logo',
 };
 
 /** The look a style's thumbnail takes, by the style's name part (`skin`, `classic`…). */

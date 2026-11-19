@@ -20,11 +20,11 @@ import type { ElementType } from '../styles/element-types.ts';
 export const TIME_EPSILON = 1e-6;
 
 /** Element types that draw from a file, so `media.inPoint` says where in it a clip starts. */
-export const MEDIA_ELEMENT_TYPES: readonly ElementType[] = ['image', 'video', 'logo'];
+export const MEDIA_ELEMENT_TYPES: readonly ElementType[] = ['image', 'video'];
 
 /**
  * Element types that read the replay (`ElementClip.replay`): the game's HUD, the application's
- * information widgets and text, whose tokens read the play's state. Pictures, videos and logos
+ * information widgets and text, whose tokens read the play's state. Pictures and videos
  * read nothing of it.
  */
 export const REPLAY_ELEMENT_TYPES: readonly ElementType[] = ELEMENT_TYPES.filter(

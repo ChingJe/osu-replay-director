@@ -21,7 +21,7 @@ import type { OptionValues } from '../styles/option-schema.ts';
 export const ELEMENT_ID = /^[A-Za-z0-9_-]{1,64}$/;
 /** Most elements a layout holds (built-in and added, in every scene). */
 export const MAX_LAYOUT_ELEMENTS = 200;
-/** Most elements of the kinds the user adds (text, pictures, videos, logos) a layout holds. */
+/** Most elements of the kinds the user adds (text, pictures, videos) a layout holds. */
 export const MAX_ADDED_ELEMENTS = 100;
 /** Longest name of an element in the layers list, characters. */
 export const MAX_ELEMENT_NAME = 80;

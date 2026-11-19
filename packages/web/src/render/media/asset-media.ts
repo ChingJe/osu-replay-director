@@ -1,5 +1,5 @@
 /**
- * The pictures of the library's asset folder as the renderer draws them (the image and logo
+ * The pictures of the library's asset folder as the renderer draws them (the image
  * elements), and the players' profile pictures (the leaderboard, the player info): each loaded
  * once per window from `ord://asset/<sha256>` (`ord://avatar/<sha256>`), read again by core's
  * `probeImage` (its kind, size, frame durations and loop count) and decoded by the browser: a
