@@ -37,7 +37,7 @@ import { checkVideoLayout } from '../layout/check-layout.ts';
 import type { VideoLayout } from '../layout/layout.ts';
 import { assetReferences } from '../layout/layout-assets.ts';
 import { checkSceneLooks } from '../scenes/check-template.ts';
-import { BUILTIN_STYLES } from '../styles/builtin-styles.ts';
+import { BUILTIN_STYLES } from '../style-pack/builtin-styles.ts';
 import { acceptsValue } from '../styles/option-schema.ts';
 import { STYLE_ID } from '../styles/registry.ts';
 import type { StyleRegistry } from '../styles/registry.ts';

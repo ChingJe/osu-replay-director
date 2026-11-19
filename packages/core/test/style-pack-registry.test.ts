@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BUILTIN_STYLES } from '../src/styles/builtin-styles.ts';
+import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
 import {
   acceptsValue,
   defaultOptions,

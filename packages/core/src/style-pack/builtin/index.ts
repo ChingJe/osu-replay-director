@@ -46,37 +46,37 @@ export interface BuiltinPack {
 }
 
 const MANIFESTS: readonly StylePackManifest[] = [
-  HEALTH_CLASSIC,
+  SCORE_CLASSIC,
+  SCORE_SMALL,
+  ACCURACY_CLASSIC,
+  ACCURACY_SMALL,
   COMBO_CLASSIC,
   COMBO_SMALL,
+  COMBO_BOX,
+  PROGRESS_CLASSIC,
+  HEALTH_CLASSIC,
+  KEYS_CLASSIC,
+  KEYS_TRAIL,
   HIT_ERROR_GAME,
   HIT_ERROR_CLASSIC,
   HIT_ERROR_UR,
-  ACCURACY_CLASSIC,
-  ACCURACY_SMALL,
-  BPM_CLASSIC,
-  COMBO_BOX,
   JUDGEMENTS_CLASSIC,
-  PP_BOX,
   PP_CLASSIC,
-  PP_FC,
   PP_PLAIN,
-  SCORE_CLASSIC,
-  SCORE_SMALL,
+  PP_FC,
+  PP_BOX,
   STARS_CLASSIC,
-  PROGRESS_CLASSIC,
-  KEYS_CLASSIC,
-  KEYS_TRAIL,
-  PLAYER_INFO_CLASSIC,
-  MAP_INFO_BROADCAST,
+  BPM_CLASSIC,
+  STRAIN_GRAPH_CLASSIC,
+  STRAIN_GRAPH_AREA,
   LEADERBOARD_CLASSIC,
   LEADERBOARD_COMPACT,
   LEADERBOARD_AVATAR,
   LEADERBOARD_CARD,
-  STRAIN_GRAPH_CLASSIC,
-  STRAIN_GRAPH_AREA,
-  IMAGE_PLAIN,
+  PLAYER_INFO_CLASSIC,
+  MAP_INFO_BROADCAST,
   TEXT_PLAIN,
+  IMAGE_PLAIN,
 ];
 
 /** The built-in packs, checked as a user's pack is; throws on the first one that is unsound. */
@@ -93,5 +93,5 @@ function checkedPacks(): readonly BuiltinPack[] {
   });
 }
 
-/** The built-in packs, in the order the registry lists their styles. */
+/** The built-in packs, in the order the registry lists their styles: the one list of them. */
 export const BUILTIN_PACKS: readonly BuiltinPack[] = checkedPacks();

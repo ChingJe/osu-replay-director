@@ -6,7 +6,7 @@
 
 import { ASSET_KEY } from '../asset-refs.ts';
 import type { AssetType } from '../asset-refs.ts';
-import { BUILTIN_STYLES } from '../styles/builtin-styles.ts';
+import { BUILTIN_STYLES } from '../style-pack/builtin-styles.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import type { VideoLayout } from './layout.ts';
 

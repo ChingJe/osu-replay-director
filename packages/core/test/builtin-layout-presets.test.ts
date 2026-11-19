@@ -5,7 +5,7 @@ import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-preset/builtin-layout-pres
 import { applyBuiltinLayoutPreset } from '../src/layout-preset/builtin-layout-preset.ts';
 import { SCENE_KINDS } from '../src/scene-kinds.ts';
 import { checkSceneLooks } from '../src/scenes/check-template.ts';
-import { BUILTIN_STYLES } from '../src/styles/builtin-styles.ts';
+import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
 import { BUILTIN_THEMES, checkComponentTheme } from '../src/theme/theme.ts';
 
 describe('the built-in presets', () => {

@@ -24,7 +24,7 @@ import {
   LAYOUT_PRESET_PARTS,
 } from '../src/layout-preset/layout-preset.ts';
 import type { LayoutPreset, LayoutPresetPart } from '../src/layout-preset/layout-preset.ts';
-import { BUILTIN_STYLES } from '../src/styles/builtin-styles.ts';
+import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
 import { createStyleRegistry } from '../src/styles/registry.ts';
 import { templateDesign } from '../src/thumbnail/templates.ts';
 import type { ImageElement } from '../src/thumbnail/design.ts';

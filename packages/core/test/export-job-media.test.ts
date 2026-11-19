@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { sampleExportJob } from '../../../test-support/export-job.ts';
 import type { AssetRef } from '../src/asset-refs.ts';
-import { BUILTIN_STYLES } from '../src/styles/builtin-styles.ts';
+import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
 import { defaultOptions } from '../src/styles/option-schema.ts';
 import { EXPORT_JOB_VERSION } from '../src/export/job.ts';
 import type { ExportJob } from '../src/export/job.ts';

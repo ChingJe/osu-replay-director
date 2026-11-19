@@ -10,7 +10,7 @@
 import { copyData } from '../field-checks.ts';
 import { jobAssetHashes } from '../layout/layout-assets.ts';
 import type { PlacedElement, VideoLayout } from '../layout/layout.ts';
-import { BUILTIN_STYLES } from '../styles/builtin-styles.ts';
+import { BUILTIN_STYLES } from '../style-pack/builtin-styles.ts';
 import { ELEMENT_TYPE_INFO } from '../styles/element-types.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import { clipEnd } from './clips.ts';

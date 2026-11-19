@@ -13,7 +13,7 @@
 
 import type { Anchor, LayoutRect } from './resolution.ts';
 import type { ElementType, VideoScene } from '../styles/element-types.ts';
-import { BUILTIN_STYLES } from '../styles/builtin-styles.ts';
+import { BUILTIN_STYLES } from '../style-pack/builtin-styles.ts';
 import { defaultOptions } from '../styles/option-schema.ts';
 import type { OptionValues } from '../styles/option-schema.ts';
 

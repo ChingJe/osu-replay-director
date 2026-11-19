@@ -6,7 +6,7 @@
 
 import { isPlainObject } from '../field-checks.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
-import { BUILTIN_STYLES } from '../styles/builtin-styles.ts';
+import { BUILTIN_STYLES } from '../style-pack/builtin-styles.ts';
 import { checkLayoutPreset } from './check-layout-preset.ts';
 import {
   LAYOUT_PRESET_FORMAT,

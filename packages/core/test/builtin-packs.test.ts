@@ -14,7 +14,7 @@ import type {
 } from '../src/style-pack/run/frame-types.ts';
 import { colourOfHex } from '../src/style-pack/run/values.ts';
 import type { Value } from '../src/style-pack/run/values.ts';
-import { BUILTIN_STYLES } from '../src/styles/builtin-styles.ts';
+import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
 import { validateStylePack } from '../src/style-pack/validate.ts';
 import { CLASSIC_THEME } from '../src/theme/theme.ts';
 import { CLASSIC, DIRECTOR, byId } from './builtin-pack-fixtures.ts';

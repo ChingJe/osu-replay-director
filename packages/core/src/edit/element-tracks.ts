@@ -5,7 +5,7 @@
  */
 
 import type { PlacedElement } from '../layout/layout.ts';
-import { BUILTIN_STYLES } from '../styles/builtin-styles.ts';
+import { BUILTIN_STYLES } from '../style-pack/builtin-styles.ts';
 import { ELEMENT_TYPE_INFO } from '../styles/element-types.ts';
 import { resolveStyle } from '../styles/registry.ts';
 import { playfieldVideoSpans } from './appearance.ts';

@@ -11,7 +11,7 @@ import {
   sceneChoices,
   sceneStyleTemplate,
 } from '../src/scenes/scene-styles.ts';
-import { BUILTIN_STYLES } from '../src/styles/builtin-styles.ts';
+import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
 
 const check = (value: unknown) => firstProblem(() => checkSceneTemplate(value, 'template'));
 

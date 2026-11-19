@@ -11,7 +11,7 @@ import { LAYOUT_PRESET_LIMITS } from '../src/layout-preset/layout-preset.ts';
 import type { LayoutPreset } from '../src/layout-preset/layout-preset.ts';
 import { layoutPresetWithParts, packStyleIds } from '../src/layout-preset/layout-preset-parts.ts';
 import { assetReferences } from '../src/layout/layout-assets.ts';
-import { BUILTIN_STYLES } from '../src/styles/builtin-styles.ts';
+import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
 import { registryWithPacks } from '../src/styles/registry.ts';
 import { packStyleDefinition } from '../src/style-pack/pack-style.ts';
 import { validateStylePack } from '../src/style-pack/validate.ts';

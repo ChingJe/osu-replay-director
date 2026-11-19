@@ -210,7 +210,7 @@ export { ELEMENT_TYPES, ELEMENT_TYPE_INFO, VIDEO_SCENES } from './styles/element
 export type { ElementType, StyledType, VideoScene } from './styles/element-types.ts';
 export { defaultOptions, resolveOptions } from './styles/option-schema.ts';
 export type { OptionSpec, OptionValue, OptionValues } from './styles/option-schema.ts';
-export { BUILTIN_STYLES } from './styles/builtin-styles.ts';
+export { BUILTIN_STYLES } from './style-pack/builtin-styles.ts';
 export {
   STYLE_ID,
   createStyleRegistry,

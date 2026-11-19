@@ -7,12 +7,12 @@
  * their type's default (see `resolveStyle`).
  */
 
-import type { ElementType, StyledType } from './element-types.ts';
-import type { OptionSchema, OptionSpec } from './option-schema.ts';
-import { BUILTIN_PACKS } from '../style-pack/builtin/index.ts';
-import { builtinPackStyle } from '../style-pack/pack-style.ts';
-import { createStyleRegistry } from './registry.ts';
-import type { StyleDefinition, StyleNeed } from './registry.ts';
+import type { ElementType, StyledType } from '../styles/element-types.ts';
+import type { OptionSchema, OptionSpec } from '../styles/option-schema.ts';
+import { createStyleRegistry } from '../styles/registry.ts';
+import type { StyleDefinition, StyleNeed } from '../styles/registry.ts';
+import { BUILTIN_PACKS } from './builtin/index.ts';
+import { builtinPackStyle } from './pack-style.ts';
 
 function style(
   type: StyledType,
@@ -55,52 +55,20 @@ const FIT: OptionSpec = {
   ],
 };
 
-/** The style of the built-in pack `id`: its options and needs come from the pack itself. */
-function packStyle(id: string): StyleDefinition {
-  const pack = BUILTIN_PACKS.find((entry) => entry.manifest.id === id);
-  if (pack === undefined) throw new Error(`There is no built-in style pack ${id}`);
-  return builtinPackStyle(pack.manifest, pack.needs);
-}
-
-const DEFINITIONS: readonly StyleDefinition[] = [
+/**
+ * The styles that are not style packs: the skin's own looks, the playfield, the countdown, the
+ * scene cards and the video. The packs' styles come after them (see `DEFINITIONS`).
+ */
+const NATIVE_STYLES: readonly StyleDefinition[] = [
   style('playfield', 'stable', 'Stable', ['skin', 'hits']),
   skin('score', 'Skin digits'),
-  packStyle('builtin:score.classic'),
-  packStyle('builtin:score.small'),
   skin('accuracy', 'Skin digits'),
-  packStyle('builtin:accuracy.classic'),
-  packStyle('builtin:accuracy.small'),
   skin('combo', 'Skin digits', ['hits']),
-  packStyle('builtin:combo.classic'),
-  packStyle('builtin:combo.small'),
-  packStyle('builtin:combo.box'),
   skin('progress', 'Skin pie'),
-  packStyle('builtin:progress.classic'),
   skin('health', 'Skin bar'),
-  packStyle('builtin:health.classic'),
   skin('keys', 'Skin keys', ['keys']),
-  packStyle('builtin:keys.classic'),
-  packStyle('builtin:keys.trail'),
   skin('skip', 'Skin button'),
   style('countdown', 'classic', 'Classic'),
-  packStyle('builtin:hitError.game'),
-  packStyle('builtin:hitError.classic'),
-  packStyle('builtin:hitError.ur'),
-  packStyle('builtin:judgements.classic'),
-  packStyle('builtin:pp.classic'),
-  packStyle('builtin:pp.plain'),
-  packStyle('builtin:pp.fc'),
-  packStyle('builtin:pp.box'),
-  packStyle('builtin:stars.classic'),
-  packStyle('builtin:bpm.classic'),
-  packStyle('builtin:strainGraph.classic'),
-  packStyle('builtin:strainGraph.area'),
-  packStyle('builtin:leaderboard.classic'),
-  packStyle('builtin:leaderboard.compact'),
-  packStyle('builtin:leaderboard.avatar'),
-  packStyle('builtin:leaderboard.card'),
-  packStyle('builtin:playerInfo.classic'),
-  packStyle('builtin:mapInfo.broadcast'),
   style('playerCard', 'centred', 'Centred', ['online']),
   style('playerCard', 'left', 'Left-aligned', ['online']),
   style(
@@ -132,8 +100,6 @@ const DEFINITIONS: readonly StyleDefinition[] = [
       toggle('ppSource', 'pp source', true),
     ],
   ),
-  packStyle('builtin:text.plain'),
-  packStyle('builtin:image.plain'),
   style(
     'video',
     'plain',
@@ -177,6 +143,16 @@ const DEFINITIONS: readonly StyleDefinition[] = [
       },
     ],
   ),
+];
+
+/**
+ * Every built-in style: the native ones, then one for each built-in pack, in the order of
+ * `BUILTIN_PACKS` (the only list of the packs). Within a type the picker lists the skin's style
+ * first and the packs' after it, in that order.
+ */
+const DEFINITIONS: readonly StyleDefinition[] = [
+  ...NATIVE_STYLES,
+  ...BUILTIN_PACKS.map((pack) => builtinPackStyle(pack.manifest, pack.needs)),
 ];
 
 /** The registry of the application's own styles. */

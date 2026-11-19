@@ -10,7 +10,7 @@
 import type { InstalledStylePack } from '../api-style-packs.ts';
 import { fail, isPlainObject, list } from '../field-checks.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
-import { BUILTIN_STYLES } from '../styles/builtin-styles.ts';
+import { BUILTIN_STYLES } from '../style-pack/builtin-styles.ts';
 import { packStyleDefinition } from '../style-pack/pack-style.ts';
 import { validateStylePack, formatStylePackError } from '../style-pack/validate.ts';
 import { registryWithPacks } from '../styles/registry.ts';

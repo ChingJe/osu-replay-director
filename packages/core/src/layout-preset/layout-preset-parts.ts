@@ -9,7 +9,7 @@ import type { ExportJob } from '../export/job.ts';
 import { copyData } from '../field-checks.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import { resolveSceneLooks, sceneChoices } from '../scenes/scene-styles.ts';
-import { BUILTIN_STYLES } from '../styles/builtin-styles.ts';
+import { BUILTIN_STYLES } from '../style-pack/builtin-styles.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import { timelineAssets } from '../edit/media-assets.ts';
 import { layoutAssetHashes } from '../layout/layout-assets.ts';

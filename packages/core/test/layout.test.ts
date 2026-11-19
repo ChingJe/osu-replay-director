@@ -11,7 +11,7 @@ import {
   resolvedAnchor,
   toFrameRect,
 } from '../src/layout/resolution.ts';
-import { BUILTIN_STYLES } from '../src/styles/builtin-styles.ts';
+import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
 import { createStyleRegistry } from '../src/styles/registry.ts';
 import { ELEMENT_TYPE_INFO } from '../src/styles/element-types.ts';
 
