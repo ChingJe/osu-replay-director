@@ -40,6 +40,10 @@
   min-height: 28px;
   padding: 1px var(--space-1-5);
 }
+/* A row with a switch: the label takes the width, the switch is at the right end. */
+.studio-row--switch {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
 /* A row whose control needs the whole width: its label is above it. */
 .studio-row--stack {
   grid-template-columns: minmax(0, 1fr);

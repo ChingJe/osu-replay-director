@@ -279,12 +279,14 @@ function variantRows(
         label,
         createSwitch({
           label,
-          stateText: { on: 'On', off: 'Off' },
+          stateText: { on: '', off: '' },
           name: `leaderboard-${key}`,
           checked: filter[key],
           onChange: (checked) => edit((current) => ({ ...current, [key]: checked })),
         }),
       );
+      // The label takes the width the row has and the switch sits at its right end, as in the demo.
+      row.classList.add('studio-row--switch');
       const over =
         key === 'hd' &&
         !filter.hd &&
