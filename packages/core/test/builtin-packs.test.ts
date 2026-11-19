@@ -54,6 +54,8 @@ describe('the built-in style packs', () => {
       'builtin:leaderboard.compact',
       'builtin:leaderboard.avatar',
       'builtin:leaderboard.card',
+      'builtin:strainGraph.classic',
+      'builtin:strainGraph.area',
     ]);
     for (const { manifest } of BUILTIN_PACKS) {
       const result = validateStylePack(manifest, ['style.json'], { allowBuiltin: true });
@@ -191,6 +193,16 @@ describe('the built-in style packs', () => {
         options: [
           { key: 'corners', kind: 'boolean', label: 'Frame corners', default: true },
           { key: 'player', kind: 'boolean', label: 'Player name', default: true },
+        ],
+      },
+      'builtin:strainGraph.classic': { name: 'Classic', needs: ['performance'], options: [] },
+      'builtin:strainGraph.area': {
+        name: 'Area',
+        needs: ['performance'],
+        options: [
+          { key: 'aim', kind: 'colour', label: 'Aim colour', default: 'accent' },
+          { key: 'speed', kind: 'colour', label: 'Speed colour', default: 'muted' },
+          { key: 'progress', kind: 'boolean', label: 'Played portion', default: true },
         ],
       },
       'builtin:leaderboard.classic': {
