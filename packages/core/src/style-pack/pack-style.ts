@@ -4,7 +4,7 @@
  * need (derived from the pack, never declared by its author).
  */
 
-import { LEADERBOARD_FILTER_OPTIONS } from '../styles/leaderboard-filter-options.ts';
+import { LEADERBOARD_FILTER_OPTIONS } from './leaderboard-filter-options.ts';
 import type { FontValue, OptionSpec } from '../styles/option-schema.ts';
 import { STYLE_NEEDS } from '../styles/registry.ts';
 import type { StyleDefinition, StyleNeed } from '../styles/registry.ts';

@@ -7,7 +7,7 @@
 import { isPlainObject } from '../field-checks.ts';
 import { IMAGE_TYPES } from '../images/image-info.ts';
 import { TEXT_PURPOSES } from '../text-template.ts';
-import { isLeaderboardFilterKey } from '../styles/leaderboard-filter-options.ts';
+import { isLeaderboardFilterKey } from './leaderboard-filter-options.ts';
 import { OPTION_KEY, acceptsValue } from '../styles/option-schema.ts';
 import { dict } from './catalogue.ts';
 import type { ExprType } from './catalogue.ts';

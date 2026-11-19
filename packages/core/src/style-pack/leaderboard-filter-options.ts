@@ -12,7 +12,7 @@ import {
   MODS_MODES,
   MODS_OPTION_KEYS,
 } from '../widgets/leaderboard-filter.ts';
-import type { OptionSpec } from './option-schema.ts';
+import type { OptionSpec } from '../styles/option-schema.ts';
 
 /** Longest text of the combinations option: the longest combination and a comma, each. */
 const COMBOS_MAX_LENGTH = MAX_COMBINATIONS * (2 * 7 + 1);

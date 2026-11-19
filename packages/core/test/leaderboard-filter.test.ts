@@ -84,7 +84,7 @@ describe('the stored form', () => {
   });
 
   it('keeps at most eight combinations', () => {
-    const many = COMBINATION_MODS.map((mod) => mod).concat(['EZHR', 'NFDT']);
+    const many: string[] = [...COMBINATION_MODS, 'EZHR', 'NFDT'];
     const read = modsFilterFromOptions({ [MODS_OPTION_KEYS.combos]: many.join(',') });
     expect(read.combos).toHaveLength(MAX_COMBINATIONS);
     expect(read.combos).toEqual(many.slice(0, MAX_COMBINATIONS));

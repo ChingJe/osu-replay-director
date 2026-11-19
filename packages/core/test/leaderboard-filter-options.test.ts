@@ -10,7 +10,7 @@ import { validateStylePack } from '../src/style-pack/validate.ts';
 import {
   LEADERBOARD_FILTER_OPTIONS,
   isLeaderboardFilterKey,
-} from '../src/styles/leaderboard-filter-options.ts';
+} from '../src/style-pack/leaderboard-filter-options.ts';
 import { acceptsValue, defaultOptions, schemaProblem } from '../src/styles/option-schema.ts';
 import { modsFilterFromOptions } from '../src/widgets/leaderboard-filter.ts';
 import { minimalPack } from './style-pack-fixtures.ts';
