@@ -6,6 +6,7 @@
 import type { OsuScore } from '../api-osu.ts';
 import type { ReplayRank } from '../api-library.ts';
 import type {
+  LeaderboardOrder,
   LeaderboardRow,
   LeaderboardSource,
   LiveValues,
@@ -18,12 +19,12 @@ import type {
  * (legacy) total, which a score set only in lazer lacks (stable's own leaderboard shows no such
  * score), and a lazer play with the standardised total.
  */
-function scoreValue(
+export function scoreValue(
   score: OsuScore,
-  source: LeaderboardSource,
+  order: LeaderboardOrder,
   stablePlay: boolean,
 ): number | null {
-  if (source.order === 'pp') return score.pp ?? 0;
+  if (order === 'pp') return score.pp ?? 0;
   return stablePlay ? score.legacyTotalScore : score.totalScore;
 }
 
@@ -73,7 +74,7 @@ function sortedWebsiteRows(
     return cached.rows;
   }
   const rows = source.scores.flatMap((score) => {
-    const value = scoreValue(score, source, stablePlay);
+    const value = scoreValue(score, source.order, stablePlay);
     return value === null ? [] : [websiteRow(score, value)];
   });
   // A stable sort: equal values stay in the website's order.
