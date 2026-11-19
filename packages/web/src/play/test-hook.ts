@@ -79,6 +79,16 @@ export function exposePlaybackHook(
         elements: elements().map((element) => ({ ...element, box: { ...element.box } })),
         text: liveTextValues(current.hud),
         avatars: current.widgetSources?.avatars.map((avatar) => ({ ...avatar })) ?? null,
+        leaderboard:
+          current.widgetSources?.leaderboard == null
+            ? null
+            : {
+                filter: current.widgetSources.leaderboard.filter,
+                order: current.widgetSources.leaderboard.order,
+                players: current.widgetSources.leaderboard.scores.map(
+                  (score) => score.user.username,
+                ),
+              },
       };
     },
   };

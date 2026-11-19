@@ -29,8 +29,10 @@ export function avatarAddress(userId: number): string {
 }
 
 /**
- * The made-up scores of a filtered leaderboard, by the mods asked for (their acronyms written
- * together as the request lists them: `DT`, `DTHD`, `NC`): players and their pp, best first.
+ * The made-up records of a difficulty, by the mods they were set with (their acronyms written
+ * together: `DT`, `DTHD`, `DTSD`, `DTCL`): players and their pp. Like the website, a request for
+ * mods answers every record whose mods are the same once CL, SD and PF are ignored: a request for
+ * `DT` lists the `DT`, `DTSD`, `DTPF` and `DTCL` records, which the page then merges and filters.
  */
 export type FakeFilteredBoards = Readonly<Record<string, readonly (readonly [string, number])[]>>;
 
@@ -39,17 +41,18 @@ export type FakeFilteredBoards = Readonly<Record<string, readonly (readonly [str
  * other channel as before. The pp of the play grows by `PP_PER_OBJECT` per judged object. With
  * `avatars`, every player has a profile picture on the image host (`avatarAddress`), which
  * `osuApi.avatars` downloads as it does (see `fakeImageHost`); without, none has. With `boards`,
- * a leaderboard asked for with mods is answered from them (none for mods they do not list), the
- * cache never has one, and the mods asked for are kept (`leaderboardAsks`).
+ * a leaderboard asked for with mods is answered from them as the website does, the cache has the
+ * ones that answered before, and the mods asked for are kept (`leaderboardAsks`); a request listed in `failing`
+ * (its mods written together) fails as one over the rate limit does.
  */
 export async function fakeOnlineAnswers(
   launchedApp: LaunchedApp,
-  options: { avatars?: boolean; boards?: FakeFilteredBoards } = {},
+  options: { avatars?: boolean; boards?: FakeFilteredBoards; failing?: readonly string[] } = {},
 ): Promise<void> {
   const avatar = (userId: number) => (options.avatars ? avatarAddress(userId) : null);
   const avatars = [...LEADERBOARD.map((_, index) => avatar(index + 1)), avatar(PLAYER_ID)];
   await launchedApp.app.evaluate(
-    ({ ipcMain }, { leaderboard, perObject, avatars, playerId, boards }) => {
+    ({ ipcMain }, { leaderboard, perObject, avatars, playerId, boards, failing }) => {
       type Handler = (event: unknown, ...args: unknown[]) => unknown;
       const handlers = (ipcMain as unknown as { _invokeHandlers: Map<string, Handler> })
         ._invokeHandlers;
@@ -66,6 +69,61 @@ export async function fakeOnlineAnswers(
         sliderTailHit: 0,
       };
       const mineAsks: string[] = [];
+      const failingNow = [...failing];
+      (globalThis as { __ordLeaderboardFailing?: string[] }).__ordLeaderboardFailing = failingNow;
+      const kept = new Set<string>();
+      (globalThis as { __ordLeaderboardKept?: Set<string> }).__ordLeaderboardKept = kept;
+      /** The records the website lists for a request for `mods` (see `FakeFilteredBoards`). */
+      const filtered = (mods: string[]) => {
+        const all = boards ?? {};
+        const ignored = ['CL', 'SD', 'PF'];
+        const same = (list: readonly string[]): string =>
+          list
+            .filter((mod) => !ignored.includes(mod))
+            .sort()
+            .join(',');
+        const asked = same(mods);
+        const names = [...new Set(Object.values(all).flatMap((list) => list.map(([n]) => n)))];
+        const records = Object.keys(all).flatMap((recordKey, keyIndex) => {
+          const recordMods = recordKey.match(/../g) ?? [];
+          if (same(recordMods) !== asked) return [];
+          return all[recordKey]!.map(([username, pp], index) => ({
+            username,
+            pp,
+            recordMods,
+            id: 5000 + keyIndex * 100 + index,
+          }));
+        });
+        return {
+          beatmapId: 1,
+          mods,
+          fetchedAt: 0,
+          scores: records
+            .sort((x, y) => y.pp - x.pp)
+            .map(({ username, pp, recordMods, id }) => ({
+              scoreId: id,
+              legacyScoreId: null,
+              user: {
+                userId: 100 + names.indexOf(username),
+                username,
+                countryCode: 'NZ',
+                avatarUrl: null,
+              },
+              beatmapId: 1,
+              mods: recordMods.map((acronym) => ({ acronym })),
+              statistics,
+              maxCombo: 8,
+              accuracy: 0.98,
+              rank: 'S',
+              pp,
+              totalScore: Math.round(pp * 1000),
+              legacyTotalScore: Math.round(pp * 1000),
+              endedAt: 0,
+              passed: true,
+              hasReplay: false,
+            })),
+        };
+      };
       const answer = (channel: string, request: Record<string, unknown>): unknown => {
         switch (channel) {
           case 'pp.difficulty':
@@ -122,43 +180,22 @@ export async function fakeOnlineAnswers(
               favouriteCount: 1,
               rankedDate: null,
             };
-          case 'osuApi.cachedLeaderboard':
-            return boards === null ? undefined : null;
+          case 'osuApi.cachedLeaderboard': {
+            // What the API client kept: a filtered request that answered before.
+            const mods = (request.mods as string[] | undefined) ?? [];
+            if (boards === null) return undefined;
+            return kept.has(mods.join('')) ? filtered(mods) : null;
+          }
           case 'osuApi.leaderboard': {
             const mods = (request.mods as string[] | undefined) ?? [];
             if (boards !== null && mods.length > 0) {
               const key = mods.join('');
               mineAsks.push(key);
-              const names = [
-                ...new Set(Object.values(boards).flatMap((list) => list.map(([n]) => n))),
-              ];
-              return {
-                beatmapId: 1,
-                mods,
-                fetchedAt: 0,
-                scores: (boards[key] ?? []).map(([username, pp], index) => ({
-                  scoreId: 5000 + names.indexOf(username) * 100 + index,
-                  legacyScoreId: null,
-                  user: {
-                    userId: 100 + names.indexOf(username),
-                    username,
-                    countryCode: 'NZ',
-                    avatarUrl: null,
-                  },
-                  beatmapId: 1,
-                  mods: key.match(/../g)!.map((acronym) => ({ acronym })),
-                  statistics,
-                  maxCombo: 8,
-                  accuracy: 0.98,
-                  rank: 'S',
-                  pp,
-                  totalScore: Math.round(pp * 1000),
-                  legacyTotalScore: Math.round(pp * 1000),
-                  endedAt: 0,
-                  passed: true,
-                  hasReplay: false,
-                })),
-              };
+              if (failingNow.includes(key)) {
+                return { __error: { code: 'API_RATE_LIMITED', message: 'over the limit' } };
+              }
+              kept.add(key);
+              return filtered(mods);
             }
             return {
               beatmapId: 1,
@@ -213,7 +250,9 @@ export async function fakeOnlineAnswers(
           asks.push(String(channel));
         }
         const value = answer(String(channel), (request ?? {}) as Record<string, unknown>);
-        return value === undefined ? original(event, channel, request) : { ok: true, value };
+        if (value === undefined) return original(event, channel, request);
+        const failure = (value as { __error?: unknown } | null)?.__error;
+        return failure === undefined ? { ok: true, value } : { ok: false, error: failure };
       });
     },
     {
@@ -222,6 +261,7 @@ export async function fakeOnlineAnswers(
       avatars,
       playerId: PLAYER_ID,
       boards: options.boards ?? null,
+      failing: [...(options.failing ?? [])],
     },
   );
 }
@@ -256,7 +296,14 @@ export async function fakeOnlineOf(
     input.topPlays && player !== null
       ? await asked('osuApi.userBest', { userId: player.userId, limit: TOP_PLAYS_SIZE })
       : null;
-  return { beatmap, leaderboard: board?.scores ?? null, player, topPlays, avatars: [] };
+  return {
+    beatmap,
+    leaderboard: board?.scores ?? null,
+    leaderboardIncomplete: false,
+    player,
+    topPlays,
+    avatars: [],
+  };
 }
 
 /** The mods of the filtered leaderboards asked for since `fakeOnlineAnswers` (with `boards`), in order. */
@@ -264,6 +311,26 @@ export function leaderboardAsks(launchedApp: LaunchedApp): Promise<string[]> {
   return launchedApp.app.evaluate(() => [
     ...((globalThis as { __ordLeaderboardAsks?: string[] }).__ordLeaderboardAsks ?? []),
   ]);
+}
+
+/**
+ * Makes the filtered requests for these mods (each written together, `NC`) fail from now on (none:
+ * all answer), and forgets their answers in the fake API cache, as if they had expired.
+ */
+export function failLeaderboardRequests(
+  launchedApp: LaunchedApp,
+  keys: readonly string[],
+): Promise<void> {
+  return launchedApp.app.evaluate(
+    (_, wanted) => {
+      const list = (globalThis as { __ordLeaderboardFailing?: string[] }).__ordLeaderboardFailing;
+      if (list === undefined) throw new Error('fakeOnlineAnswers was not called.');
+      list.splice(0, list.length, ...wanted);
+      const kept = (globalThis as { __ordLeaderboardKept?: Set<string> }).__ordLeaderboardKept;
+      for (const key of wanted) kept?.delete(key);
+    },
+    [...keys],
+  );
 }
 
 /** The `osuApi.*` channels (but `osuApi.avatars`) asked since `fakeOnlineAnswers`, in order. */

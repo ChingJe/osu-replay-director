@@ -2,21 +2,27 @@
 // leaderboard (Order, Mods: Global, Same as replay, Custom; the NM toggle, "Add combination", the
 // chosen combinations with their request counts, the variant switches, the number of website
 // requests and the limit of 30), and what the playback then draws: a leaderboard of the records of
-// the combinations chosen only, asked for as the filter names them. The website is stood in for
-// by made-up answers in the main process (`fakeOnlineAnswers`); the players are fictional.
+// the combinations chosen only, asked for as the filter names them (HD variants and NC, never SD,
+// PF or CL), with the SD and PF switches applied to what the website answers. The leaderboard
+// follows the inspector without reopening the playback, an export made after a change carries the
+// board of the layout, and a board with failed requests is told to the user and to the export.
+// The website is stood in for by made-up answers in the main process (`fakeOnlineAnswers`), which
+// ignore CL, SD and PF in a request as the website does; the players are fictional.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
-import { fakeOnlineAnswers, leaderboardAsks } from './fake-online.ts';
+import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
+import { failLeaderboardRequests, fakeOnlineAnswers, leaderboardAsks } from './fake-online.ts';
 import type { FakeFilteredBoards } from './fake-online.ts';
-import { answerImportDialog, launchApp } from './launch.ts';
+import { exportEnd } from './export-run.ts';
+import { answerImportDialog, invoke, launchApp, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForPlayback } from './player.ts';
 import { savedProjectWhen } from './saved.ts';
 import { saveShot } from './shots.ts';
-import { selectElement } from './studio-elements.ts';
+import { playerJob, quickJob, selectElement } from './studio-elements.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { syntheticReplayFile } from './synthetic-replay.ts';
 
@@ -36,6 +42,10 @@ const BOARDS: FakeFilteredBoards = {
     ['Fake DT A', 320],
     ['Fake HD D', 100],
   ],
+  // The website lists these under a request for DT (it ignores SD, PF and CL).
+  DTSD: [['Fake SD E', 400]],
+  DTPF: [['Fake PF F', 350]],
+  DTCL: [['Fake CL G', 150]],
   // Asked for only by "same as replay": the replay has no mods.
   NM: [['Fake NM E', 150]],
   HD: [['Fake HD F', 90]],
@@ -43,24 +53,35 @@ const BOARDS: FakeFilteredBoards = {
   HR: [['Fake HR G', 500]],
 };
 
-/** The requests of a custom filter with `DT` and the three variants, in the order they are sent. */
-const DT_REQUESTS = [
-  'DT',
-  'DTSD',
-  'DTPF',
-  'DTHD',
-  'DTHDSD',
-  'DTHDPF',
-  'NC',
-  'NCSD',
-  'NCPF',
-  'NCHD',
-  'NCHDSD',
-  'NCHDPF',
+/** The requests of a custom filter with `DT` and HD, in the order they are sent. */
+const DT_REQUESTS = ['DT', 'DTHD', 'NC', 'NCHD'];
+
+/** The players of a custom filter with `DT`, best first, by what the switches keep. */
+const EVERYONE = [
+  'Fake SD E',
+  'Fake PF F',
+  'Fake DT A',
+  'Fake NC C',
+  'Fake DT B',
+  'Fake CL G',
+  'Fake HD D',
+];
+const WITHOUT_SD = EVERYONE.filter((name) => name !== 'Fake SD E');
+const WITHOUT_PF = EVERYONE.filter((name) => name !== 'Fake PF F');
+const WITHOUT_BOTH = WITHOUT_SD.filter((name) => name !== 'Fake PF F');
+const GLOBAL_PLAYERS = [
+  'Fake Rival A',
+  'Fake Rival B',
+  'Fake Rival C',
+  'Fake Rival D',
+  'Fake Rival E',
+  'Fake Rival F',
 ];
 
 const MODE = '[data-segmented="leaderboard-mods-mode"]';
 const ROWS = '[data-studio="inspector"]';
+const ADD = '[data-studio="leaderboard-add"]';
+const MODS = '[data-studio="leaderboard-mods"]';
 
 /** The mode button of the Mods control. */
 const mode = (value: 'global' | 'replay' | 'custom'): string => `${MODE} [data-value="${value}"]`;
@@ -77,8 +98,8 @@ async function expectRequests(text: string): Promise<void> {
 
 /** Picks `mods` in the combination builder (a toggle each) and adds the combination. */
 async function addCombination(...mods: string[]): Promise<void> {
-  for (const mod of mods) await page.click(`[data-studio="leaderboard-mods"] [data-mod="${mod}"]`);
-  await page.click('[data-studio="leaderboard-add"]');
+  for (const mod of mods) await page.click(`${MODS} [data-mod="${mod}"]`);
+  await page.click(ADD);
   // The panel is drawn again from the layout: the combination is in the list.
   await page.waitForSelector(`[data-combo="${mods.join('') || 'NM'}"]`);
 }
@@ -86,10 +107,53 @@ async function addCombination(...mods: string[]): Promise<void> {
 const isPressed = async (selector: string): Promise<boolean> =>
   (await page.getAttribute(selector, 'aria-pressed')) === 'true';
 
+/** The leaderboard the playback draws from now: its players best first, filter text and order. */
+async function board() {
+  const state = await waitForPlayback(page, (now) => now.leaderboard != null);
+  return state.leaderboard!;
+}
+
+/** Waits until the leaderboard the playback draws has exactly `players`, best first. */
+async function waitForBoard(players: readonly string[]): Promise<void> {
+  const wanted = JSON.stringify(players);
+  const state = await waitForPlayback(
+    page,
+    (now) => JSON.stringify(now.leaderboard?.players) === wanted,
+    20_000,
+  ).catch(async (error: unknown) => {
+    throw new Error(`The board is ${JSON.stringify((await board()).players)}, not ${wanted}`, {
+      cause: error,
+    });
+  });
+  expect(state.leaderboard!.players).toEqual(players);
+}
+
 /** The names of the leaderboard's rows but the play's own, as the playback draws them. */
 async function drawnPlayers(): Promise<string[]> {
   const state = await waitForPlayback(page, (now) => now.widgets?.leaderboard != null);
   return state.widgets!.leaderboard!.rows.filter((row) => !row.live).map((row) => row.username);
+}
+
+/** A hash of the studio preview's picture (what the monitor draws of the video). */
+const previewHash = (): Promise<string | null> =>
+  page.evaluate(() => window.__ordTestPreview?.snapshot().hash ?? null);
+
+/** Waits until the studio preview's picture is not the one with `hash` any more. */
+async function previewChangedFrom(hash: string | null): Promise<void> {
+  await until(previewHash, (now) => now !== null && now !== hash, {
+    timeoutMs: 20_000,
+    intervalMs: 200,
+  });
+}
+
+/** Moves the pointer onto the middle of `selector` (a control that takes no pointer events) and reads its tip. */
+async function tipOf(selector: string): Promise<string> {
+  const box = (await page.locator(selector).boundingBox())!;
+  await page.mouse.move(box.x - 40, box.y - 40);
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 4 });
+  const tip = page.locator('.tooltip.is-open');
+  await tip.waitFor({ timeout: 5000 });
+  return (await tip.textContent()) ?? '';
 }
 
 /** Leaves the studio and plays the replay again, so that the leaderboard is loaded as the layout says. */
@@ -147,9 +211,8 @@ describe('the leaderboard mods filter', () => {
   });
 
   it('draws the global leaderboard before any filter is chosen', async () => {
-    const players = await drawnPlayers();
-    expect(players).toHaveLength(6);
-    expect(players.every((name) => name.startsWith('Fake Rival'))).toBe(true);
+    expect(await drawnPlayers()).toEqual(GLOBAL_PLAYERS);
+    expect((await board()).filter).toBe('');
     // The global leaderboard is one request without mods: none of the filtered ones.
     expect(await leaderboardAsks(launched)).toEqual([]);
   });
@@ -168,7 +231,7 @@ describe('the leaderboard mods filter', () => {
     expect(await page.getAttribute(mode('global'), 'aria-checked')).toBe('true');
     await expectRequests('1 request');
     // Global has no combinations and no variants; the generic form no longer draws the filter.
-    expect(await page.isVisible('[data-studio="leaderboard-mods"]')).toBe(false);
+    expect(await page.isVisible(MODS)).toBe(false);
     expect(await page.isVisible('[data-switch="leaderboard-hd"]')).toBe(false);
     expect(await page.isVisible('[data-field="option-modsMode"]')).toBe(false);
     expect(await page.isVisible('[data-field="option-order"]')).toBe(false);
@@ -178,11 +241,11 @@ describe('the leaderboard mods filter', () => {
 
   it('keeps every row of the section inside the panel', async () => {
     await page.click(mode('custom'));
-    await page.waitForSelector('[data-studio="leaderboard-mods"]');
+    await page.waitForSelector(MODS);
     await addCombination('DT');
     const panel = (await page.locator('[data-studio="inspector"]').boundingBox())!;
     const parts = page.locator(
-      '[data-studio="leaderboard-mods"], .studio-combo, .studio-requests, [data-segmented^="leaderboard"], [data-switch^="leaderboard"]',
+      `${MODS}, .studio-combo, .studio-requests, [data-segmented^="leaderboard"], [data-switch^="leaderboard"], .studio-row`,
     );
     expect(await parts.count()).toBeGreaterThan(6);
     for (const box of await parts.evaluateAll((nodes) =>
@@ -197,36 +260,41 @@ describe('the leaderboard mods filter', () => {
     await page.click('[data-combo="DT"] [data-studio="leaderboard-remove"]');
     await page.waitForSelector('[data-combo="DT"]', { state: 'detached' });
     await page.click(mode('global'));
-    await page.waitForSelector('[data-studio="leaderboard-mods"]', { state: 'detached' });
+    await page.waitForSelector(MODS, { state: 'detached' });
+    await waitForBoard(GLOBAL_PLAYERS);
   });
 
   it('counts the requests of "same as replay" and shows the three variant switches', async () => {
     await page.click(mode('replay'));
     await page.waitForSelector('[data-switch="leaderboard-hd"]');
-    // The replay has no mods: NM, each without and with HD, without, with SD or PF.
-    await expectRequests('6 requests');
+    // The replay has no mods: NM, without and with HD. SD and PF are not asked for.
+    await expectRequests('2 requests');
     for (const key of ['hd', 'sd', 'pf']) {
       expect(await page.getAttribute(`[data-switch="leaderboard-${key}"]`, 'aria-checked')).toBe(
         'true',
       );
     }
     await page.click('[data-switch="leaderboard-hd"]');
-    await expectRequests('3 requests');
+    await expectRequests('1 request');
     await page.click('[data-switch="leaderboard-hd"]');
-    await expectRequests('6 requests');
-    expect(await page.isVisible('[data-studio="leaderboard-mods"]')).toBe(false);
+    await expectRequests('2 requests');
+    // The SD and PF switches never change how many requests the website is asked for.
+    for (const key of ['sd', 'pf']) {
+      await page.click(`[data-switch="leaderboard-${key}"]`);
+      await expectRequests('2 requests');
+      await page.click(`[data-switch="leaderboard-${key}"]`);
+    }
+    expect(await page.isVisible(MODS)).toBe(false);
   });
 
   it('builds combinations: NM first, any other mod ends NM, NM clears the others', async () => {
     await page.click(mode('custom'));
-    await page.waitForSelector('[data-studio="leaderboard-mods"]');
-    const toggles = await page
-      .locator('[data-studio="leaderboard-mods"] [data-mod]')
-      .allTextContents();
+    await page.waitForSelector(MODS);
+    const toggles = await page.locator(`${MODS} [data-mod]`).allTextContents();
     expect(toggles).toEqual(['NM', 'EZ', 'NF', 'HT', 'HR', 'DT', 'FL', 'SO']);
-    const nm = '[data-studio="leaderboard-mods"] [data-mod="NM"]';
-    const dt = '[data-studio="leaderboard-mods"] [data-mod="DT"]';
-    const hr = '[data-studio="leaderboard-mods"] [data-mod="HR"]';
+    const nm = `${MODS} [data-mod="NM"]`;
+    const dt = `${MODS} [data-mod="DT"]`;
+    const hr = `${MODS} [data-mod="HR"]`;
     expect(await isPressed(nm)).toBe(true);
     expect(await page.textContent('[data-studio="leaderboard-picked"]')).toBe('NM');
     await page.click(hr);
@@ -243,34 +311,49 @@ describe('the leaderboard mods filter', () => {
     await expectRequests('0 requests');
   });
 
+  it('cannot hold Easy with Hard Rock or Half Time with Double Time', async () => {
+    const pick = (mod: string) => page.click(`${MODS} [data-mod="${mod}"]`);
+    const picked = () => page.textContent('[data-studio="leaderboard-picked"]');
+    await pick('HR');
+    await pick('EZ');
+    expect(await picked()).toBe('EZ');
+    expect(await isPressed(`${MODS} [data-mod="HR"]`)).toBe(false);
+    await pick('HR');
+    expect(await picked()).toBe('HR');
+    await pick('DT');
+    await pick('HT');
+    expect(await picked()).toBe('HRHT');
+    await pick('DT');
+    expect(await picked()).toBe('HRDT');
+    await page.click(`${MODS} [data-mod="NM"]`);
+  });
+
   it('adds and removes combinations, with the requests each takes', async () => {
     await addCombination();
     await page.waitForSelector('[data-combo="NM"]');
-    expect(await page.textContent('[data-combo="NM"] .studio-combo__count')).toBe('6 requests');
+    expect(await page.textContent('[data-combo="NM"] .studio-combo__count')).toBe('2 requests');
     // NM is in the list: it cannot be added twice.
-    expect(await page.isDisabled('[data-studio="leaderboard-add"]')).toBe(true);
-    expect(await page.getAttribute('[data-studio="leaderboard-add"]', 'data-tip')).toContain(
-      'in the list already',
-    );
+    expect(await page.isDisabled(ADD)).toBe(true);
+    expect(await page.getAttribute(ADD, 'data-tip')).toContain('in the list already');
     await addCombination('HR');
     await addCombination('DT');
     await page.waitForSelector('[data-combo="DT"]');
-    expect(await page.textContent('[data-combo="DT"] .studio-combo__count')).toBe('12 requests');
-    expect(await page.textContent('[data-combo="HR"] .studio-combo__count')).toBe('6 requests');
-    await expectRequests('24 requests');
+    expect(await page.textContent('[data-combo="DT"] .studio-combo__count')).toBe('4 requests');
+    expect(await page.textContent('[data-combo="HR"] .studio-combo__count')).toBe('2 requests');
+    await expectRequests('8 requests');
     await page.click('[data-combo="NM"] [data-studio="leaderboard-remove"]');
     await page.waitForSelector('[data-combo="NM"]', { state: 'detached' });
-    await expectRequests('18 requests');
+    await expectRequests('6 requests');
     await page.click('[data-combo="HR"] [data-studio="leaderboard-remove"]');
     await page.waitForSelector('[data-combo="HR"]', { state: 'detached' });
-    await expectRequests('12 requests');
+    await expectRequests('4 requests');
     const kept = await savedProjectWhen(page, (saved) =>
       saved.project.layout.elements.some(
         (element) => element.id === 'leaderboard' && element.options.modsCombos === 'DT',
       ),
     );
-    const board = kept.project.layout.elements.find((element) => element.id === 'leaderboard')!;
-    expect(board.options).toMatchObject({
+    const saved = kept.project.layout.elements.find((element) => element.id === 'leaderboard')!;
+    expect(saved.options).toMatchObject({
       modsMode: 'custom',
       modsCombos: 'DT',
       modsHd: true,
@@ -279,34 +362,116 @@ describe('the leaderboard mods filter', () => {
     });
   });
 
-  it('stops at 30 requests: Add and a switch that would pass it are off, with the reason', async () => {
-    await addCombination('HR');
-    await addCombination('EZ');
-    await addCombination('NF');
-    await page.waitForSelector('[data-combo="NF"]');
-    // 12 + 6 + 6 + 6.
-    await expectRequests('30 requests');
-    await page.click('[data-studio="leaderboard-mods"] [data-mod="FL"]');
-    expect(await page.isDisabled('[data-studio="leaderboard-add"]')).toBe(true);
-    expect(await page.getAttribute('[data-studio="leaderboard-add"]', 'data-tip')).toContain(
-      'more than 30',
-    );
-    // With PF off the combinations take fewer requests; another can be added, and turning PF on
-    // again would pass the limit.
+  it('shows the leaderboard of the filter at once, without opening the playback again', async () => {
+    // The edits of the combinations loaded it already: DT and NC, each without and with HD, and the
+    // records the website lists under them (SD, PF and CL included).
+    await waitForBoard(EVERYONE);
+    expect((await board()).filter).toBe('DT');
+    const asked = await leaderboardAsks(launched);
+    for (const request of DT_REQUESTS) expect(asked).toContain(request);
+    // SD, PF and CL are never asked for.
+    expect(asked.filter((mods) => /SD|PF|CL/.test(mods))).toEqual([]);
+  });
+
+  it('applies the SD and PF switches to the records the website answered, asking nothing new', async () => {
+    const asks = (await leaderboardAsks(launched)).length;
+    const hash = await previewHash();
+    await page.click('[data-switch="leaderboard-sd"]');
+    await waitForBoard(WITHOUT_SD);
+    // The drawn picture follows too: the studio's monitor shows the new board.
+    await previewChangedFrom(hash);
     await page.click('[data-switch="leaderboard-pf"]');
-    await expectRequests('20 requests');
-    await addCombination('FL');
-    await addCombination('SO');
+    await waitForBoard(WITHOUT_BOTH);
+    // CL is never left out.
+    expect(WITHOUT_BOTH).toContain('Fake CL G');
+    await page.click('[data-switch="leaderboard-sd"]');
+    await waitForBoard(WITHOUT_PF);
+    await page.click('[data-switch="leaderboard-pf"]');
+    await waitForBoard(EVERYONE);
+    // Every change came from what the API client kept: the website was not asked again.
+    expect((await leaderboardAsks(launched)).length).toBe(asks);
+  });
+
+  it('follows the order and the mods in the inspector as they change', async () => {
+    await page.click('[data-segmented="leaderboard-order"] [data-value="pp"]');
+    await until(board, (now) => now.order === 'pp', { timeoutMs: 20_000, intervalMs: 200 });
+    expect((await board()).players).toEqual(EVERYONE);
+    await page.click('[data-segmented="leaderboard-order"] [data-value="score"]');
+    await until(board, (now) => now.order === 'score', { timeoutMs: 20_000, intervalMs: 200 });
+    // Another mode: the global leaderboard again, with no filter text.
+    await page.click(mode('global'));
+    await waitForBoard(GLOBAL_PLAYERS);
+    expect((await board()).filter).toBe('');
+    await page.click(mode('custom'));
+    await page.waitForSelector(MODS);
+    await waitForBoard(EVERYONE);
+    expect((await board()).filter).toBe('DT');
+  });
+
+  it('makes an export of the layout from the board of the layout, changed a moment ago', async () => {
+    await page.click(mode('replay'));
+    await page.waitForSelector('[data-switch="leaderboard-hd"]');
+    await page.click('[data-switch="leaderboard-sd"]');
+    // At once, before the preview has caught up: the job still carries the board of the layout.
+    const job = await playerJob(page);
+    const names = job.online!.leaderboard!.map((score) => score.user.username);
+    // Same as replay: NM and HD (no record of these has SD).
+    expect(names).toEqual(['Fake NM E', 'Fake HD F']);
+    expect(job.online!.leaderboardIncomplete).toBe(false);
+    const options = job.look.layout.elements.find(
+      (element) => element.id === 'leaderboard',
+    )!.options;
+    expect(options).toMatchObject({ modsMode: 'replay', modsSd: false });
+    await waitForBoard(['Fake NM E', 'Fake HD F']);
+    await page.click('[data-switch="leaderboard-sd"]');
+    await page.click(mode('custom'));
+    await waitForBoard(EVERYONE);
+  });
+
+  it('stops at 30 requests: Add and the HD switch that would pass it are off, with the reason', async () => {
+    // Seven combinations with DT take 28 requests.
+    for (const mods of [
+      ['HR', 'DT'],
+      ['EZ', 'DT'],
+      ['NF', 'DT'],
+      ['EZ', 'NF', 'DT'],
+      ['HR', 'DT', 'FL'],
+      ['DT', 'SO'],
+    ]) {
+      await addCombination(...mods);
+    }
     await expectRequests('28 requests');
-    expect(await page.isDisabled('[data-switch="leaderboard-pf"]')).toBe(true);
-    expect(await page.getAttribute('[data-switch="leaderboard-pf"]', 'aria-checked')).toBe('false');
+    // The count is amber from 13 requests on (8 earlier, 28 now).
+    expect(await page.locator('.studio-requests--many').count()).toBe(1);
+    // An eighth would take 32.
+    await page.click(`${MODS} [data-mod="HR"]`);
+    await page.click(`${MODS} [data-mod="DT"]`);
+    await page.click(`${MODS} [data-mod="SO"]`);
+    expect(await page.isDisabled(ADD)).toBe(true);
+    expect(await page.getAttribute(ADD, 'data-tip')).toContain('more than 30');
+    // The reason shows when the pointer rests on the disabled button.
+    expect(await tipOf(ADD)).toContain('more than 30');
+    // SD and PF never come near it. With HD off the combinations take half the requests: the
+    // eighth can be added, and HD cannot be turned on again.
+    await page.click('[data-switch="leaderboard-hd"]');
+    await expectRequests('14 requests');
+    await addCombination('HR', 'DT', 'SO');
+    await expectRequests('16 requests');
+    expect(await page.isDisabled('[data-switch="leaderboard-hd"]')).toBe(true);
+    expect(await page.getAttribute('[data-switch="leaderboard-hd"]', 'aria-checked')).toBe('false');
+    expect(await page.isDisabled('[data-switch="leaderboard-sd"]')).toBe(false);
+    expect(await page.isDisabled('[data-switch="leaderboard-pf"]')).toBe(false);
+    // The disabled switch says why too.
+    expect(await tipOf('[data-switch="leaderboard-hd"]')).toContain('more than 30');
     // Leaving the list at DT alone.
-    for (const combination of ['HR', 'EZ', 'NF', 'FL', 'SO']) {
+    for (const combination of ['HRDT', 'EZDT', 'NFDT', 'EZNFDT', 'HRDTFL', 'DTSO', 'HRDTSO']) {
       await page.click(`[data-combo="${combination}"] [data-studio="leaderboard-remove"]`);
       await page.waitForSelector(`[data-combo="${combination}"]`, { state: 'detached' });
     }
-    await page.click('[data-switch="leaderboard-pf"]');
-    await expectRequests('12 requests');
+    await page.click('[data-switch="leaderboard-hd"]');
+    await expectRequests('4 requests');
+    expect(await page.locator('.studio-requests--many').count()).toBe(0);
+    await waitForBoard(EVERYONE);
   });
 
   it('keeps the filter when the leaderboard is drawn in another style', async () => {
@@ -314,44 +479,62 @@ describe('the leaderboard mods filter', () => {
     await page.click('[data-style="builtin:leaderboard.compact"]');
     await page.waitForSelector('[data-style="builtin:leaderboard.compact"][aria-pressed="true"]');
     expect(await page.getAttribute(mode('custom'), 'aria-checked')).toBe('true');
-    await expectRequests('12 requests');
+    await expectRequests('4 requests');
     await page.click('[data-style="builtin:leaderboard.classic"]');
     await page.waitForSelector('[data-style="builtin:leaderboard.classic"][aria-pressed="true"]');
-    await expectRequests('12 requests');
+    await expectRequests('4 requests');
+    await waitForBoard(EVERYONE);
   });
 
-  it('draws only the records of the combination chosen, asked for as the filter names them', async () => {
+  it('draws the same board when the playback is opened again', async () => {
+    const asks = (await leaderboardAsks(launched)).length;
     await reopenPlayback();
-    const players = await drawnPlayers();
-    // One row per player, by their better record, best first: DT A has two (300 and 320).
-    expect(players).toEqual(['Fake DT A', 'Fake NC C', 'Fake DT B', 'Fake HD D']);
-    expect(await leaderboardAsks(launched)).toEqual(DT_REQUESTS);
-  });
-
-  it('draws the records of the replay’s own combination for "same as replay"', async () => {
+    await waitForBoard(EVERYONE);
+    expect(await drawnPlayers()).toEqual(EVERYONE);
+    // What the API client kept answers: nothing is asked of the website again.
+    expect((await leaderboardAsks(launched)).length).toBe(asks);
     await page.keyboard.press('KeyE');
     await page.waitForSelector('.playback[data-studio]');
     await selectElement(page, 'leaderboard');
-    await page.click(mode('replay'));
-    await page.waitForSelector('[data-switch="leaderboard-hd"]');
-    await savedProjectWhen(page, (saved) =>
-      saved.project.layout.elements.some(
-        (element) => element.id === 'leaderboard' && element.options.modsMode === 'replay',
-      ),
-    );
-    await reopenPlayback();
-    expect(await drawnPlayers()).toEqual(['Fake NM E', 'Fake HD F']);
-    expect((await leaderboardAsks(launched)).slice(DT_REQUESTS.length)).toEqual([
-      'NM',
-      'SD',
-      'PF',
-      'HD',
-      'HDSD',
-      'HDPF',
-    ]);
+  });
+
+  it('tells the user when some requests failed, and the export too', async () => {
+    await failLeaderboardRequests(launched, ['NC']);
+    // Another order asks again, and the website does not answer NC.
+    await page.click('[data-segmented="leaderboard-order"] [data-value="pp"]');
+    await page.locator('.toast', { hasText: /leaderboard is incomplete/ }).waitFor({
+      timeout: 20_000,
+    });
+    // What the other requests listed.
+    const missing = EVERYONE.filter((name) => name !== 'Fake NC C');
+    await waitForBoard(missing);
+    const job = await playerJob(page);
+    expect(job.online!.leaderboardIncomplete).toBe(true);
+    expect(job.online!.leaderboard!.map((score) => score.user.username)).toEqual(missing);
+    // The request answers again: the board is whole, and the job says so.
+    await failLeaderboardRequests(launched, []);
+    await page.click('[data-segmented="leaderboard-order"] [data-value="score"]');
+    await waitForBoard(EVERYONE);
+    expect((await playerJob(page)).online!.leaderboardIncomplete).toBe(false);
   });
 
   it('logged no console errors', async () => {
     expect(launched.consoleErrors).toEqual([]);
   });
+});
+
+describeWithFfmpeg('an export of a leaderboard that is not complete', () => {
+  it('warns that the board lacks scores, and draws', async () => {
+    await failLeaderboardRequests(launched, ['NC']);
+    await page.click('[data-segmented="leaderboard-order"] [data-value="pp"]');
+    await waitForBoard(EVERYONE.filter((name) => name !== 'Fake NC C'));
+    const job = quickJob(await playerJob(page), launched.tempDir, 'incomplete-board');
+    expect(job.online!.leaderboardIncomplete).toBe(true);
+    job.output.range = { start: 0, end: 500, fadeMs: 0 };
+    const queued = await invoke(page, 'export.enqueue', { job });
+    const done = await exportEnd(page, queued.id);
+    expect(done.error).toBeNull();
+    expect(done.warnings?.join(' ')).toContain('The leaderboard is incomplete');
+    await failLeaderboardRequests(launched, []);
+  }, 300_000);
 });
