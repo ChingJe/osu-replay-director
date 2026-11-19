@@ -4,6 +4,7 @@
  * need (derived from the pack, never declared by its author).
  */
 
+import { LEADERBOARD_FILTER_OPTIONS } from '../styles/leaderboard-filter-options.ts';
 import type { FontValue, OptionSpec } from '../styles/option-schema.ts';
 import { STYLE_NEEDS } from '../styles/registry.ts';
 import type { StyleDefinition, StyleNeed } from '../styles/registry.ts';
@@ -61,6 +62,15 @@ export function paramSpec(param: StyleParam, packFonts: readonly string[]): Opti
   }
 }
 
+/**
+ * The options of the style a manifest describes: its parameters, and for a leaderboard the
+ * mods filter every leaderboard has.
+ */
+function styleOptions(manifest: StylePackManifest, fonts: readonly string[]): OptionSpec[] {
+  const own = (manifest.params ?? []).map((param) => paramSpec(param, fonts));
+  return manifest.type === 'leaderboard' ? [...own, ...LEADERBOARD_FILTER_OPTIONS] : own;
+}
+
 /** The needs in the order `STYLE_NEEDS` lists them. */
 export function orderedNeeds(needs: ReadonlySet<StyleNeed>): StyleNeed[] {
   return STYLE_NEEDS.filter((need) => needs.has(need));
@@ -77,7 +87,7 @@ export function packStyleDefinition(
     id: manifest.id,
     type: manifest.type,
     name: manifest.name,
-    options: (manifest.params ?? []).map((param) => paramSpec(param, fonts)),
+    options: styleOptions(manifest, fonts),
     needs,
     pack: {
       sha256,
@@ -104,7 +114,7 @@ export function builtinPackStyle(
     id: manifest.id,
     type: manifest.type,
     name: manifest.name,
-    options: (manifest.params ?? []).map((param) => paramSpec(param, fonts)),
+    options: styleOptions(manifest, fonts),
     needs,
   };
 }

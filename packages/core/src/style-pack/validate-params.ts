@@ -7,6 +7,7 @@
 import { isPlainObject } from '../field-checks.ts';
 import { IMAGE_TYPES } from '../images/image-info.ts';
 import { TEXT_PURPOSES } from '../text-template.ts';
+import { isLeaderboardFilterKey } from '../styles/leaderboard-filter-options.ts';
 import { OPTION_KEY, acceptsValue } from '../styles/option-schema.ts';
 import { dict } from './catalogue.ts';
 import type { ExprType } from './catalogue.ts';
@@ -108,6 +109,8 @@ function checkParam(
     );
   } else if (keys.has(key)) {
     context.report(`${path}.key`, `"${key}" is used by another parameter`);
+  } else if (context.elementType === 'leaderboard' && isLeaderboardFilterKey(key)) {
+    context.report(`${path}.key`, `"${key}" is a setting every leaderboard has already`);
   } else if (context.varSources.has(key)) {
     context.report(`${path}.key`, `"${key}" is also the name of a variable`);
   } else {

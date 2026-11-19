@@ -91,6 +91,11 @@ describe('the built-in elements', () => {
     expect(layout.elements.find((element) => element.id === 'leaderboard')!.options).toEqual({
       rows: 5,
       order: 'score',
+      modsMode: 'global',
+      modsCombos: '',
+      modsHd: true,
+      modsSd: true,
+      modsPf: true,
     });
   });
 });

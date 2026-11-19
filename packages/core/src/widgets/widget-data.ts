@@ -48,6 +48,11 @@ export interface LeaderboardSource {
    * a lazer play the `totalScore` (standardised).
    */
   order: LeaderboardOrder;
+  /**
+   * What the mods filter names (the `leaderboard.filter` value): the combinations joined by
+   * ", ", empty for the global leaderboard; empty when absent.
+   */
+  filter?: string;
 }
 
 /** What is known about the play before it is drawn; fixed for the whole playback. */

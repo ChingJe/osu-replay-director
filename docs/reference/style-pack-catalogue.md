@@ -66,6 +66,7 @@ value with no data is no value (`null`); a pack decides what to show then.
 | `k2.label` | `text` | - | `keys` | Label of the second key (`K2`). |
 | `k2.pressed` | `boolean` | - | `keys` | True while the second key is down. |
 | `kiai` | `boolean` | - | - | True while the timing point in effect has kiai time on. |
+| `leaderboard.filter` | `text` | - | `online`, `performance` | The mods the leaderboard lists, as combinations joined by `, ` (`NM` for none); empty for all scores; no value without a leaderboard. |
 | `leaderboard.liveRank` | `number` | - | `online`, `performance` | Rank of the play on the leaderboard right now. |
 | `leaderboard.order` | `text` | - | `online`, `performance` | How the leaderboard ranks: `pp` or `score`; no value without a leaderboard. |
 | `play.modList` | `list` | - | - | The mods of the play, one item each. |

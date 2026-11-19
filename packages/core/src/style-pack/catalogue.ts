@@ -216,6 +216,15 @@ export const VALUES: Readonly<Record<string, ValueInfo>> = dict<ValueInfo>({
       need: ['online', 'performance'],
     },
   ),
+  // What the mods filter names: the combinations joined by ", " (NM written out), empty for the
+  // global leaderboard; no value without a leaderboard.
+  'leaderboard.filter': general(
+    'text',
+    'The mods the leaderboard lists, as combinations joined by `, ` (`NM` for none); empty for all scores; no value without a leaderboard.',
+    {
+      need: ['online', 'performance'],
+    },
+  ),
   'player.globalRank': general('number', 'Global rank of the player, from the osu! API.', {
     need: 'online',
   }),

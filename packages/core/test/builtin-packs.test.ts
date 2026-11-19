@@ -16,6 +16,7 @@ import type {
 import { colourOfHex } from '../src/style-pack/run/values.ts';
 import type { Value } from '../src/style-pack/run/values.ts';
 import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
+import { LEADERBOARD_FILTER_OPTIONS } from '../src/styles/leaderboard-filter-options.ts';
 import { validateStylePack } from '../src/style-pack/validate.ts';
 import { CLASSIC_THEME } from '../src/theme/theme.ts';
 import { CLASSIC, DIRECTOR, byId } from './builtin-pack-fixtures.ts';
@@ -282,7 +283,12 @@ describe('the built-in style packs', () => {
     for (const [id, style] of Object.entries(expected)) {
       const found = BUILTIN_STYLES.get(id)!;
       expect(found, id).toBeDefined();
-      expect({ name: found.name, needs: found.needs, options: found.options }, id).toEqual(style);
+      // Every leaderboard also has the mods filter (see leaderboard-filter-options.test.ts).
+      const filter = id.startsWith('builtin:leaderboard.') ? LEADERBOARD_FILTER_OPTIONS : [];
+      expect({ name: found.name, needs: found.needs, options: found.options }, id).toEqual({
+        ...style,
+        options: [...style.options, ...filter],
+      });
       expect(found.pack, id).toBeUndefined();
     }
   });

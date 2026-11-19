@@ -192,6 +192,13 @@ export {
 } from './hud/hud-values.ts';
 export * from './widgets/widget-data.ts';
 export { leaderboardMoments } from './widgets/leaderboard-moments.ts';
+export * from './widgets/leaderboard-filter.ts';
+export { mergeLeaderboards, rankingOrder } from './widgets/leaderboard-merge.ts';
+export type { MergedLeaderboard } from './widgets/leaderboard-merge.ts';
+export {
+  LEADERBOARD_FILTER_OPTIONS,
+  isLeaderboardFilterKey,
+} from './styles/leaderboard-filter-options.ts';
 export * from './scenes/scene-data.ts';
 export {
   BUILTIN_ELEMENTS,
