@@ -5,7 +5,14 @@
  */
 
 /** The keyword properties that may read an enum parameter. */
-export const PARAMETRIC_KEYWORDS: readonly string[] = ['blend', 'fit', 'align', 'valign'];
+export const PARAMETRIC_KEYWORDS: readonly string[] = [
+  'blend',
+  'fit',
+  'align',
+  'valign',
+  'cap',
+  'join',
+];
 
 /** A keyword property that reads one parameter: `var(--key)`; the key is the first group. */
 export const PARAMETER_REFERENCE = /^var\(--([a-z][a-zA-Z0-9]{0,31})\)$/;

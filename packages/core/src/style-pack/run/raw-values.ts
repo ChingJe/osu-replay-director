@@ -5,7 +5,15 @@
  */
 
 import { STYLE_PACK_LIMITS } from '../limits.ts';
-import type { FrameShadow, FrameStroke, Paint, Radii } from './frame-types.ts';
+import type {
+  FrameShadow,
+  FrameStroke,
+  LineStroke,
+  Paint,
+  Radii,
+  StrokeCap,
+  StrokeJoin,
+} from './frame-types.ts';
 import type { Raw } from './program.ts';
 import { isColour, isGradient, isImage } from './values.ts';
 import type { Colour } from './values.ts';
@@ -51,6 +59,23 @@ export function strokeOf(raw: Raw): FrameStroke | null {
   const paint = colourOf(colour);
   const w = number(width, 0);
   return paint === null || w <= 0 ? null : { width: w, colour: paint };
+}
+
+const CAPS: readonly string[] = ['butt', 'round', 'square'];
+const JOINS: readonly string[] = ['miter', 'round', 'bevel'];
+
+/** The stroke of a polygon: the plain stroke with its `cap` and `join` where they are not the default. */
+export function lineStrokeOf(raw: Raw): LineStroke | null {
+  const stroke = strokeOf(raw);
+  if (stroke === null) return null;
+  const { cap, join } = raw as Record<string, Raw>;
+  const capped = keyword<StrokeCap>(cap, CAPS, 'butt');
+  const joined = keyword<StrokeJoin>(join, JOINS, 'miter');
+  return {
+    ...stroke,
+    ...(capped === 'butt' ? {} : { cap: capped }),
+    ...(joined === 'miter' ? {} : { join: joined }),
+  };
 }
 
 export function shadowOf(raw: Raw): FrameShadow | null {

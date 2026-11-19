@@ -353,6 +353,26 @@
         }
       }
     },
+    "line-stroke": {
+      "description": "The stroke of a polygon: the width and colour, and how the ends of the line are capped and its corners joined.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["width", "colour"],
+      "properties": {
+        "width": {
+          "$ref": "#/$defs/num"
+        },
+        "colour": {
+          "$ref": "#/$defs/expr"
+        },
+        "cap": {
+          "anyOf": [{ "enum": ["butt", "round", "square"] }, { "$ref": "#/$defs/enum-param" }]
+        },
+        "join": {
+          "anyOf": [{ "enum": ["miter", "round", "bevel"] }, { "$ref": "#/$defs/enum-param" }]
+        }
+      }
+    },
     "shadow": {
       "type": "object",
       "additionalProperties": false,
@@ -807,11 +827,19 @@
         "close": {
           "enum": ["none", "path"]
         },
+        "trimStart": {
+          "$ref": "#/$defs/num",
+          "description": "Where the drawn part of the line starts, 0 to 1 of its total length (0 by default); numbers written out are held to 0–1, and an expression is held to it when drawn. Only with close: \"none\" and a stroke. Applied after untilX, before and after. With trimStart at or past trimEnd nothing is drawn. Both can be animated."
+        },
+        "trimEnd": {
+          "$ref": "#/$defs/num",
+          "description": "Where the drawn part of the line ends, 0 to 1 of its total length (1 by default). See trimStart."
+        },
         "fill": {
           "$ref": "#/$defs/expr"
         },
         "stroke": {
-          "$ref": "#/$defs/stroke"
+          "$ref": "#/$defs/line-stroke"
         }
       },
       "oneOf": [

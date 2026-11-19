@@ -137,21 +137,31 @@ export function checkLetterSpacing(
   checkValue(context, path, value, 'number', scope);
 }
 
-/** Checks `{ width, colour }`. */
+/**
+ * Checks `{ width, colour }`; the stroke of a polygon (`line`) may also have a `cap` and a
+ * `join`, and one that is animated (`colourOnly`) has only a colour.
+ */
 export function checkStroke(
   context: PackContext,
   path: string,
   value: unknown,
   scope: ExprScope,
-  colourOnly = false,
+  how: 'box' | 'line' | 'colourOnly' = 'box',
 ): void {
   if (!isPlainObject(value)) {
     context.report(path, 'must be an object');
     return;
   }
+  const colourOnly = how === 'colourOnly';
   for (const key of Object.keys(value)) {
-    if (key !== 'colour' && (colourOnly || key !== 'width')) {
+    const line = how === 'line' && (key === 'cap' || key === 'join');
+    if (key !== 'colour' && !line && (colourOnly || key !== 'width')) {
       context.report(`${path}.${key}`, 'is not a property of a stroke');
+    }
+  }
+  if (how === 'line') {
+    for (const key of ['cap', 'join'] as const) {
+      if (Object.hasOwn(value, key)) checkKeyword(context, `${path}.${key}`, key, value[key]);
     }
   }
   if (!colourOnly) {
@@ -225,6 +235,8 @@ export const KEYWORDS: Readonly<Record<string, readonly string[]>> = dict<readon
   align: ['left', 'center', 'right'],
   valign: ['top', 'middle', 'baseline', 'bottom'],
   close: ['none', 'path'],
+  cap: ['butt', 'round', 'square'],
+  join: ['miter', 'round', 'bevel'],
 });
 
 /**

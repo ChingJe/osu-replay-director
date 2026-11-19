@@ -139,7 +139,7 @@ const KIND: Readonly<Record<string, Kind>> = Object.freeze(
 /** The properties that animate (their kind, for the keyframes). */
 const COMPOUND: Readonly<Record<string, readonly string[]>> = Object.freeze(
   Object.assign(Object.create(null) as Record<string, readonly string[]>, {
-    stroke: ['width', 'colour'],
+    stroke: ['width', 'colour', 'cap', 'join'],
     shadow: ['x', 'y', 'blur', 'colour'],
   }),
 );
@@ -221,6 +221,16 @@ class Builder {
     return this.expression(source);
   }
 
+  /**
+   * A keyword is written as it is, or as `var(--key)` of an enum parameter (already checked to
+   * offer keywords only).
+   */
+  keyword(source: unknown): PropEvaluator {
+    return typeof source === 'string' && PARAMETER_REFERENCE.test(source)
+      ? this.expression(source)
+      : () => source as Raw;
+  }
+
   /** A compound property (`stroke`, `shadow`): its fields compiled by name. */
   compound(source: unknown, name: string): PropEvaluator {
     const fields = COMPOUND[name]!;
@@ -229,7 +239,12 @@ class Builder {
       .filter((field) => Object.hasOwn(object, field))
       .map(
         (field) =>
-          [field, this.raw(object[field], field === 'colour' ? 'colour' : 'number')] as const,
+          [
+            field,
+            PARAMETRIC_KEYWORDS.includes(field)
+              ? this.keyword(object[field])
+              : this.raw(object[field], field === 'colour' ? 'colour' : 'number'),
+          ] as const,
       );
     return (scope) => {
       const result: Record<string, Raw> = {};
@@ -243,13 +258,7 @@ class Builder {
     if (name === 'origin') return this.raw(source, 'geometry');
     if (name === 'scale' || name === 'radius') return this.raw(source, 'number');
     if (name === 'stroke' || name === 'shadow') return this.compound(source, name);
-    // A keyword is written as it is, or as `var(--key)` of an enum parameter (already checked to
-    // offer keywords only).
-    if (PARAMETRIC_KEYWORDS.includes(name)) {
-      return typeof source === 'string' && PARAMETER_REFERENCE.test(source)
-        ? this.expression(source)
-        : () => source;
-    }
+    if (PARAMETRIC_KEYWORDS.includes(name)) return this.keyword(source);
     return this.raw(source, KIND[name] ?? 'number');
   }
 

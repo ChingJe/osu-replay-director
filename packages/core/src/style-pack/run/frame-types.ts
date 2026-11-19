@@ -14,6 +14,16 @@ export interface FrameStroke {
   readonly colour: Colour;
 }
 
+/** How the ends of a line are capped, and its corners joined (as in CSS and SVG). */
+export type StrokeCap = 'butt' | 'round' | 'square';
+export type StrokeJoin = 'miter' | 'round' | 'bevel';
+
+/** The stroke of a polygon: a `cap` or `join` is left out when it is the default (`butt`, `miter`). */
+export interface LineStroke extends FrameStroke {
+  readonly cap?: StrokeCap;
+  readonly join?: StrokeJoin;
+}
+
 export interface FrameShadow {
   readonly x: number;
   readonly y: number;
@@ -73,7 +83,7 @@ export interface PolygonFrame extends FrameBase {
   readonly points: readonly number[];
   readonly closed: boolean;
   readonly fill: Paint | null;
-  readonly stroke: FrameStroke | null;
+  readonly stroke: LineStroke | null;
 }
 
 export type ImageFit = 'fill' | 'contain' | 'cover' | 'none';

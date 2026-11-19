@@ -15,7 +15,7 @@ import { textNode } from './frame-text.ts';
 import type { Inherited } from './frame-text.ts';
 import type { BlendMode, FrameNode, ImageFit } from './frame-types.ts';
 import { MoveTable, itemKey } from './moves.ts';
-import { cutAfter, pushPoint } from './polygon-points.ts';
+import { cutAfter, pushPoint, trimPoints } from './polygon-points.ts';
 import type { CompiledNode, Em, PackProgram, Raw } from './program.ts';
 import {
   colourOf,
@@ -25,6 +25,7 @@ import {
   paintOf,
   radiiOf,
   shadowOf,
+  lineStrokeOf,
   strokeOf,
 } from './raw-values.ts';
 import type { EvalScope } from './scope.ts';
@@ -200,15 +201,21 @@ class FrameBuilder {
           stroke: strokeOf(values.get('stroke')),
         };
       case 'polygon': {
-        const points = this.#points(node);
+        const drawn = this.#points(node);
+        if (drawn === null) return null;
+        const closed = values.get('close') !== 'none';
+        // Only an open line is trimmed; the trim comes after the cut and the extra points.
+        const points = closed
+          ? drawn
+          : trimPoints(drawn, number(values.get('trimStart'), 0), number(values.get('trimEnd'), 1));
         if (points === null) return null;
         return {
           ...base,
           type: 'polygon',
           points,
-          closed: values.get('close') !== 'none',
+          closed,
           fill: paintOf(values.get('fill')),
-          stroke: strokeOf(values.get('stroke')),
+          stroke: lineStrokeOf(values.get('stroke')),
         };
       }
       case 'image': {
@@ -410,6 +417,8 @@ const DEFAULTS: Readonly<Record<string, Raw>> = Object.freeze(
     scale: 1,
     radius: 0,
     letterSpacing: 0,
+    trimStart: 0,
+    trimEnd: 1,
   }),
 );
 

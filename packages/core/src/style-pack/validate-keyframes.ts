@@ -85,6 +85,8 @@ function checkKeyframeProperty(
       break;
     case 'opacity':
     case 'size':
+    case 'trimStart':
+    case 'trimEnd':
       checkValue(context, path, value, 'number', scope);
       break;
     case 'rotate':
@@ -106,7 +108,7 @@ function checkKeyframeProperty(
       checkValue(context, path, value, 'colour', scope);
       break;
     case 'stroke':
-      checkStroke(context, path, value, scope, true);
+      checkStroke(context, path, value, scope, 'colourOnly');
       break;
     default:
       context.report(path, `${property} cannot be animated`);

@@ -51,6 +51,9 @@ const COMMON = [
   'letterSpacing',
 ];
 
+/** The properties that cut a stroked line to a part of its length. */
+const TRIM = ['trimStart', 'trimEnd'];
+
 const OWN: Readonly<Record<NodeType, readonly string[]>> = dict({
   group: ['children', 'clip', 'radius', 'layout'],
   rect: ['radius', 'fill', 'stroke', 'shadow'],
@@ -64,6 +67,8 @@ const OWN: Readonly<Record<NodeType, readonly string[]>> = dict({
     'before',
     'after',
     'close',
+    'trimStart',
+    'trimEnd',
     'fill',
     'stroke',
   ],
@@ -443,10 +448,13 @@ function checkShape(
   node: Record<string, unknown>,
   path: string,
   scope: ExprScope,
+  line = false,
 ): void {
   if (Object.hasOwn(node, 'fill')) checkValue(context, `${path}.fill`, node.fill, 'fill', scope);
   if (Object.hasOwn(node, 'radius')) checkRadius(context, `${path}.radius`, node.radius, scope);
-  if (Object.hasOwn(node, 'stroke')) checkStroke(context, `${path}.stroke`, node.stroke, scope);
+  if (Object.hasOwn(node, 'stroke')) {
+    checkStroke(context, `${path}.stroke`, node.stroke, scope, line ? 'line' : 'box');
+  }
   if (Object.hasOwn(node, 'shadow')) checkShadow(context, `${path}.shadow`, node.shadow, scope);
 }
 
@@ -475,13 +483,39 @@ function checkExtraPoints(
   });
 }
 
+/**
+ * `trimStart` and `trimEnd`: how much of the length of an open, stroked line is drawn, 0 to 1
+ * (a number written out is held to that range).
+ */
+function checkTrim(
+  context: PackContext,
+  node: Record<string, unknown>,
+  path: string,
+  scope: ExprScope,
+): void {
+  const used = TRIM.filter((name) => Object.hasOwn(node, name));
+  if (used.length === 0) return;
+  if (node.close !== 'none') {
+    context.report(`${path}.${used[0]}`, 'is only used with close: "none"');
+  }
+  if (!Object.hasOwn(node, 'stroke')) context.report(`${path}.${used[0]}`, 'needs a stroke');
+  for (const name of used) {
+    const value = node[name];
+    checkValue(context, `${path}.${name}`, value, 'number', scope);
+    if (typeof value === 'number' && (value < 0 || value > 1)) {
+      context.report(`${path}.${name}`, `${value} is outside 0–1`);
+    }
+  }
+}
+
 function checkPolygon(
   context: PackContext,
   node: Record<string, unknown>,
   path: string,
   scope: ExprScope,
 ): void {
-  checkShape(context, node, path, scope);
+  checkShape(context, node, path, scope, true);
+  checkTrim(context, node, path, scope);
   const hasPoints = Object.hasOwn(node, 'points');
   const hasEach = Object.hasOwn(node, 'each');
   if (hasPoints === hasEach) context.report(path, 'needs exactly one of points and each');

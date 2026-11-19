@@ -209,6 +209,8 @@ export function drawPolygon(graphics: Graphics, node: PolygonFrame): Made {
       width: node.stroke.width,
       color: colourNumber(node.stroke.colour),
       alpha: node.stroke.colour.a,
+      cap: node.stroke.cap ?? 'butt',
+      join: node.stroke.join ?? 'miter',
     });
   }
   return made;

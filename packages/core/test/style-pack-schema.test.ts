@@ -36,6 +36,33 @@ describe('the JSON Schema of style.json', () => {
     }
   });
 
+  it('accepts a trimmed, capped and joined line and italic text', () => {
+    const pack = change((p) => {
+      p.root = [
+        {
+          type: 'group',
+          italic: true,
+          children: [
+            {
+              type: 'polygon',
+              close: 'none',
+              points: [
+                [0, 0],
+                [10, 10],
+              ],
+              trimStart: 0.1,
+              trimEnd: 'hp',
+              stroke: { width: 2, colour: '#fff', cap: 'round', join: 'bevel' },
+            },
+            { type: 'text', text: 'a', italic: false },
+          ],
+        },
+      ];
+    });
+    expect(schemaAccepts(SCHEMA, SCHEMA, pack)).toBe(true);
+    expect(validateStylePack(pack, ['style.json']).ok).toBe(true);
+  });
+
   it('has the maxima of the limits table', () => {
     // Each entry: the places of the schema that state a maximum, as paths that end the way the
     // listed pattern does, the keyword, and the limit that must equal it.
@@ -220,6 +247,49 @@ describe('the JSON Schema of style.json', () => {
       ),
     ],
     [
+      'a stroke cap that is no keyword',
+      change(
+        (p) =>
+          (p.root = [
+            {
+              type: 'polygon',
+              points: [
+                [0, 0],
+                [1, 1],
+              ],
+              stroke: { width: 1, colour: '#fff', cap: 'pointy' },
+            },
+          ]),
+      ),
+    ],
+    [
+      'a stroke join that is no keyword',
+      change(
+        (p) =>
+          (p.root = [
+            {
+              type: 'polygon',
+              points: [
+                [0, 0],
+                [1, 1],
+              ],
+              stroke: { width: 1, colour: '#fff', join: 'butt' },
+            },
+          ]),
+      ),
+    ],
+    [
+      'a stroke cap on a rect',
+      change(
+        (p) => (p.root = [{ type: 'rect', stroke: { width: 1, colour: '#fff', cap: 'round' } }]),
+      ),
+    ],
+    ['a trim on a rect', change((p) => (p.root = [{ type: 'rect', trimEnd: 0.5 }]))],
+    [
+      'an italic that is not a switch',
+      change((p) => (p.root = [{ type: 'text', text: 'a', italic: 3 }])),
+    ],
+    [
       'an image fit that is no keyword',
       change((p) => (p.root = [{ type: 'image', fit: 'stretch' }])),
     ],
@@ -320,6 +390,58 @@ describe('the JSON Schema of style.json', () => {
               key: 'item.acronym',
               move: { duration: 300 },
               item: { type: 'rect' },
+            },
+          ]),
+      ),
+    ],
+    [
+      'a trim on a closed polygon',
+      change(
+        (p) =>
+          (p.root = [
+            {
+              type: 'polygon',
+              points: [
+                [0, 0],
+                [1, 1],
+              ],
+              trimEnd: 0.5,
+              stroke: { width: 1, colour: '#fff' },
+            },
+          ]),
+      ),
+    ],
+    [
+      'a trim on a polygon without a stroke',
+      change(
+        (p) =>
+          (p.root = [
+            {
+              type: 'polygon',
+              close: 'none',
+              points: [
+                [0, 0],
+                [1, 1],
+              ],
+              trimEnd: 0.5,
+            },
+          ]),
+      ),
+    ],
+    [
+      'a trim beyond 1',
+      change(
+        (p) =>
+          (p.root = [
+            {
+              type: 'polygon',
+              close: 'none',
+              points: [
+                [0, 0],
+                [1, 1],
+              ],
+              trimEnd: 1.5,
+              stroke: { width: 1, colour: '#fff' },
             },
           ]),
       ),
