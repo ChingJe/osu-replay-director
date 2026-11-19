@@ -15,7 +15,7 @@ import type { AssetRef, VideoLayout } from '@ord/core';
 import type { EditTimeline } from '@ord/core/edit';
 
 import { volumeGain } from '../../audio/volume.ts';
-import { currentStyles } from '../../render/hud/installed-packs.ts';
+import { currentStyles } from '../../render/hud/pack/installed-packs.ts';
 import { decodeSound, isAudioType } from '../../assets/audio-files.ts';
 import { assetBytes } from '../../render/media/asset-bytes.ts';
 import { MediaFile } from '../../render/media/media-file.ts';

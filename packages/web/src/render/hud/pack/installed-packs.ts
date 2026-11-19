@@ -9,7 +9,7 @@
 
 import { BUILTIN_STYLES, packStyleDefinition, registryWithPacks } from '@ord/core';
 import type { InstalledStylePack, StyleRegistry } from '@ord/core';
-import { retainPackResources } from './pack/pack-resources.ts';
+import { retainPackResources } from './pack-resources.ts';
 
 let packs: readonly InstalledStylePack[] = [];
 let registry: StyleRegistry = BUILTIN_STYLES;

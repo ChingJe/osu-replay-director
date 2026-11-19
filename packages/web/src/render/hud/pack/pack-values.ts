@@ -8,34 +8,22 @@
  * false and a count as 0.
  */
 
-import {
-  formatAccuracy,
-  formatStars,
-  gradeLetter,
-  colourOfHex,
-  shownStars,
-  STYLE_PACK_LIMITS,
-} from '@ord/core';
+import { formatAccuracy, formatStars, gradeLetter, colourOfHex, shownStars } from '@ord/core';
 import type {
   HitWindows,
   Item,
-  LeaderboardRow,
-  RulesClient,
   PackBeatmap,
   PackPlayData,
-  ReplayRank,
   Value,
   WidgetFrame,
   WidgetSources,
 } from '@ord/core';
-import { avatarOf } from '../../media/avatars.ts';
-import { gradeColour } from '../../grade-colors.ts';
 import { starColor } from '../../star-colors.ts';
+import { avatarRef, gradeColourOf, leaderboardRowItems } from './leaderboard-items.ts';
+import { modItems } from './mod-items.ts';
+import { pressItems } from './press-items.ts';
 import { strainItems } from './strain-items.ts';
 import type { HudState } from '../../types.ts';
-
-/** How far back the key presses of `keys.presses` reach, real ms. Their `start` and `end` are real ms of the play too, like `time`. */
-const PRESS_WINDOW_MS = 10_000;
 
 /** What a value is read from, at one frame. */
 interface Frame {
@@ -53,90 +41,6 @@ interface Frame {
 }
 
 type Reader = (frame: Frame) => Value;
-
-function avatarRef(sources: Readonly<WidgetSources> | null, userId: number | null): Value {
-  const sha256 = avatarOf(sources, userId);
-  return sha256 === null ? null : { kind: 'image', source: 'avatar', id: sha256 };
-}
-
-/**
- * The recent presses of the two keys, oldest first. `start` and `end` are real ms of the play;
- * `beatmapStart` and `beatmapEnd` are the same instants in beatmap ms (a press still held ends
- * at the frame's time). At most the newest `STYLE_PACK_LIMITS.keyPresses` presses are listed. A
- * `repeat` draws the first items of a list up to its maximum, so a pack that wants the newest
- * ones cuts the list with `slice(keys.presses, -n)`.
- */
-function pressItems(frame: Frame): Value {
-  const history = frame.state.keyHistory;
-  if (history == null) return null;
-  const from = frame.time - PRESS_WINDOW_MS * frame.rate;
-  const items: Item[] = [];
-  history.presses.forEach((presses, index) => {
-    for (let at = presses.length - 1; at >= 0; at--) {
-      const press = presses[at]!;
-      if (press.down > frame.time) continue;
-      if (press.up < from) break;
-      items.push({
-        key: index + 1,
-        start: press.down / frame.rate,
-        end: Math.min(press.up, frame.time) / frame.rate,
-        beatmapStart: press.down,
-        beatmapEnd: Math.min(press.up, frame.time),
-      });
-    }
-  });
-  items.sort((a, b) => (a.start as number) - (b.start as number));
-  return items.slice(-STYLE_PACK_LIMITS.keyPresses);
-}
-
-/** A grade's colour as the HUD draws it (`grade-colors.ts`). */
-function gradeColourOf(grade: ReplayRank): Value {
-  return colourOfHex(`#${gradeColour(grade).toString(16).padStart(6, '0')}`);
-}
-
-/**
- * The play's mods that say something about it: Classic is on every stable replay, so it goes
- * from a stable play's list. A leaderboard row has no client of its own (the website's scores
- * may be either), so its mods lose Classic whichever play it is.
- */
-function shownMods(acronyms: readonly string[], stable: boolean): string[] {
-  return acronyms.filter((acronym) => !(stable && acronym === 'CL'));
-}
-
-/** The play's mods, one item each (`acronym`), at most `STYLE_PACK_LIMITS.modListItems`. */
-function modItems(frame: Frame): Value {
-  const sources = frame.sources;
-  if (sources === null) return null;
-  return shownMods(
-    sources.mods.map((mod) => mod.acronym),
-    sources.client === 'stable',
-  )
-    .slice(0, STYLE_PACK_LIMITS.modListItems)
-    .map((acronym): Item => ({ acronym }));
-}
-
-/** The rows of a leaderboard as the items of `leaderboard.rows`, at most `leaderboardRows` of them. */
-export function leaderboardRowItems(
-  rows: readonly LeaderboardRow[],
-  sources: Readonly<WidgetSources> | null,
-  client: RulesClient,
-): Item[] {
-  return rows.slice(0, STYLE_PACK_LIMITS.leaderboardRows).map((row): Item => ({
-    rank: row.rank,
-    name: row.username,
-    avatar: avatarRef(sources, row.userId),
-    pp: row.pp,
-    score: row.score,
-    accuracy: row.accuracy,
-    combo: row.maxCombo,
-    misses: row.misses,
-    mods: row.mods.filter((mod) => mod !== 'CL').join(''),
-    grade: gradeLetter(row.grade),
-    gradeColour: gradeColourOf(row.grade),
-    accuracyText: formatAccuracy(row.accuracy, client),
-    live: row.live,
-  }));
-}
 
 function leaderboardItems(frame: Frame): Value {
   const board = frame.widgets?.leaderboard;
@@ -198,7 +102,7 @@ const READERS: Readonly<Record<string, Reader>> = Object.freeze(
     'k2.count': (f: Frame) => f.state.keys.counts[1],
     'k1.label': (f: Frame) => f.state.keys.labels[0],
     'k2.label': (f: Frame) => f.state.keys.labels[1],
-    'keys.presses': pressItems,
+    'keys.presses': (f: Frame) => pressItems(f.state.keyHistory, f.time, f.rate),
     progress: (f: Frame) => f.widgets?.progress.fraction ?? f.state.songProgress?.progress ?? null,
     'progress.elapsed': (f: Frame) => f.widgets?.progress.elapsedMs ?? null,
     'progress.total': (f: Frame) => f.widgets?.progress.totalMs ?? null,
@@ -231,7 +135,7 @@ const READERS: Readonly<Record<string, Reader>> = Object.freeze(
     'beatmap.background': (f: Frame): Value =>
       f.hasBackground ? { kind: 'image', source: 'beatmap', id: 'background' } : null,
     'play.mods': (f: Frame) => f.sources?.playText?.mods ?? null,
-    'play.modList': modItems,
+    'play.modList': (f: Frame) => modItems(f.sources),
     'countdown.active': (f: Frame) => f.state.countdown !== null,
     'countdown.seconds': (f: Frame) => f.state.countdown?.remainingSeconds ?? null,
     'countdown.progress': (f: Frame) => f.state.countdown?.progress ?? null,

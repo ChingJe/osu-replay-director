@@ -48,7 +48,7 @@ import type { VideoTiming } from '../playback/video-look.ts';
 import type { StudioConfig } from './studio-config.ts';
 import { Mixer } from './mixer/mixer-panel.ts';
 import { StudioTimeline } from './timeline/timeline.ts';
-import { currentStyles } from '../render/hud/installed-packs.ts';
+import { currentStyles } from '../render/hud/pack/installed-packs.ts';
 
 /** The name of the style an element is drawn in. */
 function styleName(element: Readonly<PlacedElement>): string {

@@ -7,7 +7,7 @@
 
 import { leaderboardMoments, widgetFrameAt } from '@ord/core';
 import type { ListHistory, ListHistorySource, PlayRecord, WidgetSources } from '@ord/core';
-import { leaderboardRowItems } from './pack-values.ts';
+import { leaderboardRowItems } from './leaderboard-items.ts';
 
 /** The rows of the leaderboard at each moment the live row has a new place; null without one. */
 export function leaderboardHistory(

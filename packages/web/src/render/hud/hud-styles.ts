@@ -34,8 +34,8 @@ import type {
   StyleWarning,
 } from '@ord/core';
 import type { AssetMedia } from '../media/asset-media.ts';
-import { currentStyles, installedPacks } from './installed-packs.ts';
-import { PackElement } from './pack-element.ts';
+import { currentStyles, installedPacks } from './pack/installed-packs.ts';
+import { PackElement } from './pack/pack-element.ts';
 import type { PackSource } from './pack/pack-resources.ts';
 import { AccuracyCounter } from './accuracy.ts';
 import { ComboCounter } from './combo.ts';

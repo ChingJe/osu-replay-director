@@ -48,7 +48,7 @@ import { curveRows } from './curve-rows.ts';
 import { editLayout, styleRows } from './element-rows.ts';
 import { actions, button, head, note, section } from './parts.ts';
 import { clipPropertyRows } from './property-row.ts';
-import { currentStyles } from '../../render/hud/installed-packs.ts';
+import { currentStyles } from '../../render/hud/pack/installed-packs.ts';
 
 /** The place of a clip on its track: the track's name, or its number (V3). */
 function trackName(place: ClipPlace): string {

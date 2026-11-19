@@ -8,7 +8,7 @@
 import { SOUND_TYPES, VIDEO_TYPES } from '@ord/core';
 import type { AssetRef, AssetType, VideoLayout } from '@ord/core';
 import type { EditTimeline } from '@ord/core/edit';
-import { currentStyles } from '../render/hud/installed-packs.ts';
+import { currentStyles } from '../render/hud/pack/installed-packs.ts';
 
 /** The kind of file a file of `type` is replaced by: its own kind (an animation is a picture). */
 export function replacementTypes(type: AssetType): readonly AssetType[] {

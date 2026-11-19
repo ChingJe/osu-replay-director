@@ -46,7 +46,7 @@ import { gameplayLook } from '../prefs/gameplay-look.ts';
 import type { Prefs } from '../prefs/prefs.ts';
 import { layingNotes, timelineWithCardBackgrounds } from '../project/project.ts';
 import type { StudioProject } from '../project/project.ts';
-import { currentStyles, installedPacks } from '../render/hud/installed-packs.ts';
+import { currentStyles, installedPacks } from '../render/hud/pack/installed-packs.ts';
 
 /** What of the application makes the look: the project, the settings and the skin's name. */
 export interface LookSources {

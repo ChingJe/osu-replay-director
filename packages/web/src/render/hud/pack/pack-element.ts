@@ -27,20 +27,20 @@ import type {
   PackProgram,
   Value,
 } from '@ord/core';
-import type { AssetMedia, Picture } from '../media/asset-media.ts';
-import { avatarPictureKey } from '../media/avatars.ts';
-import type { HudState } from '../types.ts';
-import { elementTime } from './custom-picture.ts';
-import type { FrameLayout, HudElement } from './element.ts';
-import { liveTextValues } from './live-text.ts';
-import { fillTemplates, liveTemplates, paramValues, themeValues } from './pack/pack-params.ts';
-import type { LiveTemplate } from './pack/pack-params.ts';
-import { packResources } from './pack/pack-resources.ts';
-import type { PackResources, PackSource } from './pack/pack-resources.ts';
-import { PackTextMeasurer } from './pack/pack-text.ts';
-import { readPackValues } from './pack/pack-values.ts';
-import { PackView } from './pack/pack-view.ts';
-import type { DrawablePicture, ViewContext } from './pack/pack-view.ts';
+import type { AssetMedia, Picture } from '../../media/asset-media.ts';
+import { avatarPictureKey } from '../../media/avatars.ts';
+import type { HudState } from '../../types.ts';
+import { elementTime } from '../custom-picture.ts';
+import type { FrameLayout, HudElement } from '../element.ts';
+import { liveTextValues } from '../live-text.ts';
+import { fillTemplates, liveTemplates, paramValues, themeValues } from './pack-params.ts';
+import type { LiveTemplate } from './pack-params.ts';
+import { packResources } from './pack-resources.ts';
+import type { PackResources, PackSource } from './pack-resources.ts';
+import { PackTextMeasurer } from './pack-text.ts';
+import { readPackValues } from './pack-values.ts';
+import { PackView } from './pack-view.ts';
+import type { DrawablePicture, ViewContext } from './pack-view.ts';
 
 const programs = new WeakMap<PackSource['manifest'], PackProgram>();
 

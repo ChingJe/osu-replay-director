@@ -8,7 +8,7 @@ import type { VideoLayout } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES, buildEditTimeline } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts } from '@ord/core/edit';
 import { exportNeedsPerformance } from '../src/export/export-load.ts';
-import { setInstalledPacks } from '../src/render/hud/installed-packs.ts';
+import { setInstalledPacks } from '../src/render/hud/pack/installed-packs.ts';
 import { ProgressMeter } from '../src/export/progress-meter.ts';
 
 describe('ProgressMeter', () => {

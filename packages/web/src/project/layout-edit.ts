@@ -23,7 +23,7 @@ import type {
   VideoLayout,
   VideoScene,
 } from '@ord/core';
-import { currentStyles } from '../render/hud/installed-packs.ts';
+import { currentStyles } from '../render/hud/pack/installed-packs.ts';
 
 /** A handle of the selection box: a corner or the middle of an edge. */
 export type Handle = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w';

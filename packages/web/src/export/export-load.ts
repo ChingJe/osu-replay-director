@@ -24,7 +24,7 @@ import type {
 import { isAudioType } from '../assets/audio-files.ts';
 import { call } from '../ipc.ts';
 import { skinName } from '../library/skin-name.ts';
-import { currentStyles, setInstalledPacks } from '../render/hud/installed-packs.ts';
+import { currentStyles, setInstalledPacks } from '../render/hud/pack/installed-packs.ts';
 import { preparePacks } from '../render/hud/pack/pack-resources.ts';
 import { MissingPicture, windowAssetMedia } from '../render/media/asset-media.ts';
 import { leaderboardOrder, loadWidgetSources } from '../playback/widget-sources.ts';

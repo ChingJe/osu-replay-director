@@ -19,7 +19,7 @@ import { timelineAssets } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { call } from '../ipc.ts';
 import { assetContentChanged } from '../render/media/asset-content.ts';
-import { currentStyles } from '../render/hud/installed-packs.ts';
+import { currentStyles } from '../render/hud/pack/installed-packs.ts';
 
 let known = new Map<string, AssetInfo>();
 /** How the files the library points to are now (`media.status`), by key. A file not listed is taken as there. */

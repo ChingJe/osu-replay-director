@@ -68,7 +68,7 @@ import type {
 import type { ExportPrefs } from '../prefs/export-prefs.ts';
 import { PlayLoadError } from '../playback/load.ts';
 import type { ProjectScenes } from '../playback/video-look.ts';
-import { currentStyles } from '../render/hud/installed-packs.ts';
+import { currentStyles } from '../render/hud/pack/installed-packs.ts';
 
 /** The video times of the project's In and Out marks (null: not set). */
 export interface InOut {
