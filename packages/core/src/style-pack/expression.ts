@@ -324,7 +324,7 @@ export function parseExpression(source: string): Expr {
 export type TemplatePart = { literal: string } | { expr: Expr };
 
 /**
- * The parts of a text `template` such as `"UR {fixed(unstableRate ?? 0, 2)}"`; `{{` and `}}`
+ * The parts of a text `template` such as `"UR {fixed(hitError.unstableRate ?? 0, 2)}"`; `{{` and `}}`
  * write a brace. Throws {@link ExpressionError} for an unclosed brace or a part that is not an
  * expression.
  */

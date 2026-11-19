@@ -111,7 +111,7 @@ export const HIT_ERROR_GAME = builtinManifest({
       type: 'text',
       id: 'ur',
       visible: 'var(--ur)',
-      text: 'UR {fixed(unstableRate ?? 0, 2)}',
+      text: 'UR {fixed(hitError.unstableRate ?? 0, 2)}',
       x: 'var(--left) + var(--bar) + 10',
       // The old drawing centred this line on 10 above the bottom counting its shadow's 2 px in its
       // height, 1 px higher than its box says; the offset keeps the pixels.

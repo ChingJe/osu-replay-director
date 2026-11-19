@@ -409,14 +409,16 @@ const MARKS = [
 describe('the bar hit error meter', () => {
   const frame = (values: Record<string, Value> = {}, ur = true) =>
     frameOf(pack('builtin:hitError.classic').manifest, {
-      values: { ...WINDOWS, 'hitError.marks': [], unstableRate: 81.6497, ...values },
+      values: { ...WINDOWS, 'hitError.marks': [], 'hitError.unstableRate': 81.6497, ...values },
       params: { ur },
       theme: CLASSIC,
     });
 
   it('shows the unstable rate with two decimals, 0.00 before the first hit, when asked', () => {
     expect((byId(frame(), 'ur') as TextFrame).text).toBe('UR 81.65');
-    expect((byId(frame({ unstableRate: null }), 'ur') as TextFrame).text).toBe('UR 0.00');
+    expect((byId(frame({ 'hitError.unstableRate': null }), 'ur') as TextFrame).text).toBe(
+      'UR 0.00',
+    );
     expect(byId(frame({}, false), 'ur')).toBeUndefined();
   });
 
@@ -460,7 +462,7 @@ describe("the game's hit error meter", () => {
         client,
         'hitError.marks': [],
         'hitError.average': 0,
-        unstableRate: 91.234,
+        'hitError.unstableRate': 91.234,
         ...values,
       },
       params: { ur },
@@ -533,7 +535,7 @@ describe('the UR box', () => {
       values: {
         ...WINDOWS,
         'hitError.marks': [],
-        unstableRate: 84.2,
+        'hitError.unstableRate': 84.2,
         'count.miss': 2,
         'count.ok': 3,
         ...values,
@@ -546,7 +548,7 @@ describe('the UR box', () => {
 
   it('shows the unstable rate, with — before the first hit', () => {
     expect(textOf(frame(CLASSIC), 'ur')).toBe('84.20');
-    expect(textOf(frame(CLASSIC, { unstableRate: null }), 'ur')).toBe('—');
+    expect(textOf(frame(CLASSIC, { 'hitError.unstableRate': null }), 'ur')).toBe('—');
   });
 
   it('shows the misses and the 100s either side of it when asked', () => {

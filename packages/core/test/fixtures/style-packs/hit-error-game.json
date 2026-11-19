@@ -106,7 +106,7 @@
       "type": "text",
       "id": "ur",
       "visible": "var(--ur)",
-      "text": "UR {fixed(unstableRate ?? 0, 2)}",
+      "text": "UR {fixed(hitError.unstableRate ?? 0, 2)}",
       "x": "var(--left) + var(--bar) + 10",
       "y": "box.height - 10",
       "valign": "middle",

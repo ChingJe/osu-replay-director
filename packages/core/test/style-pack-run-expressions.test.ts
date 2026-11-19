@@ -54,7 +54,9 @@ describe('style pack expressions at run time', () => {
   });
 
   it('leaves out a text with a part that has no value, and a node with a property that has none', () => {
-    expect(textOf('UR {fixed(unstableRate, 2)}', { values: { unstableRate: null } })).toBeNull();
+    expect(
+      textOf('UR {fixed(hitError.unstableRate, 2)}', { values: { 'hitError.unstableRate': null } }),
+    ).toBeNull();
     const manifest = packWith({
       root: [{ type: 'rect', width: 10, height: 10, x: 'pp', fill: '#ffffff' }],
     });

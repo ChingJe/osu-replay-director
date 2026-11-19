@@ -107,7 +107,7 @@ describe('the expression parser', () => {
 
 describe('text templates', () => {
   it('splits literal text and expressions', () => {
-    const parts = parseTemplate('UR {fixed(unstableRate ?? 0, 2)} ms');
+    const parts = parseTemplate('UR {fixed(hitError.unstableRate ?? 0, 2)} ms');
     expect(parts).toHaveLength(3);
     expect(parts[0]).toEqual({ literal: 'UR ' });
     expect(parts[2]).toEqual({ literal: ' ms' });

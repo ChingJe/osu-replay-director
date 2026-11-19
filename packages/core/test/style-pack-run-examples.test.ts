@@ -179,7 +179,7 @@ describe('the three example packs', () => {
       'hitWindow.meh': 120,
       'hitError.marks': marks,
       'hitError.average': -12,
-      unstableRate: 91.234,
+      'hitError.unstableRate': 91.234,
     });
     const frame = (client: string, marks: Value, ur = true) =>
       frameOf(manifest, { values: values(client, marks), params: { ur }, theme: THEME });

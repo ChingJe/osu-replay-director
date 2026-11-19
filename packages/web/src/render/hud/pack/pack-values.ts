@@ -73,7 +73,7 @@ const READERS: Readonly<Record<string, Reader>> = Object.freeze(
     'accuracy.text': (f: Frame) => formatAccuracy(f.state.accuracy, f.state.client),
     grade: (f: Frame) => (f.widgets === null ? null : gradeLetter(f.widgets.grade)),
     'grade.colour': (f: Frame) => (f.widgets === null ? null : gradeColourOf(f.widgets.grade)),
-    unstableRate: (f: Frame) => f.state.hitError.unstableRate,
+    'hitError.unstableRate': (f: Frame) => f.state.hitError.unstableRate,
     'hitError.average': (f: Frame) => f.state.hitError.average,
     'hitError.marks': (f: Frame) =>
       // The state has the latest first; a pack draws the oldest first, so the newest is on top.

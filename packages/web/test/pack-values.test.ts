@@ -76,7 +76,7 @@ describe('the values a style pack reads of a frame', () => {
   it('gives the hit error marks oldest first, the windows, the judgements and the keys', () => {
     const values = read([
       'hitError.marks',
-      'unstableRate',
+      'hitError.unstableRate',
       'hitError.average',
       'hitWindow.meh',
       'count.great',
@@ -89,7 +89,7 @@ describe('the values a style pack reads of a frame', () => {
       { offset: -20, result: 100, fade: 0.6 },
       { offset: 5, result: 300, fade: 0.1 },
     ]);
-    expect(values.get('unstableRate')).toBe(88.5);
+    expect(values.get('hitError.unstableRate')).toBe(88.5);
     expect(values.get('hitError.average')).toBe(-3);
     expect(values.get('hitWindow.meh')).toBe(120);
     expect(values.get('count.great')).toBe(10);
