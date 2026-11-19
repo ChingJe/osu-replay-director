@@ -225,7 +225,7 @@ describe('the values a style pack reads of a frame', () => {
     expect(capped).toHaveLength(32);
   });
 
-  it('gives the grade colour, the order of the leaderboards and the countdown opacity', () => {
+  it('gives the grade colour, the order and filter of the leaderboards and the countdown opacity', () => {
     const colour = (grade: string) =>
       read(['grade.colour'], { widgets: { grade } as unknown as WidgetFrame }).get('grade.colour');
     // The silver and the gold SS differ though both show as `SS`.
@@ -242,6 +242,15 @@ describe('the values a style pack reads of a frame', () => {
     expect(order({ order: 'score' })).toBe('score');
     expect(order(null)).toBe('pp');
     expect(read(['leaderboard.order']).get('leaderboard.order')).toBeNull();
+    const filter = (source: unknown) =>
+      read(['leaderboard.filter'], {
+        widgets: { leaderboard: board } as unknown as WidgetFrame,
+        widgetSources: { clockRate: 1, leaderboard: source } as unknown as WidgetSources,
+      }).get('leaderboard.filter');
+    expect(filter({ order: 'score', filter: 'HRDT, NM' })).toBe('HRDT, NM');
+    // A leaderboard without a filter (the global one) names none; without a leaderboard, no value.
+    expect(filter({ order: 'score' })).toBe('');
+    expect(read(['leaderboard.filter']).get('leaderboard.filter')).toBeNull();
     expect(read(['countdown.opacity']).get('countdown.opacity')).toBe(1);
     expect(read(['countdown.opacity'], { countdown: null }).get('countdown.opacity')).toBeNull();
   });

@@ -18,6 +18,8 @@ import {
   fixedPlayTokens,
   isMd5Hex,
   lastObjectEnd,
+  modsFilterFromOptions,
+  modsFilterLabel,
   modsToken,
   scoreSnapshots,
   widgetFrameAt,
@@ -27,7 +29,6 @@ import type {
   AvatarRef,
   Beatmap,
   GameEvent,
-  LeaderboardOrder,
   LiveValues,
   OrdBridge,
   OsuBeatmap,
@@ -41,8 +42,14 @@ import type {
 } from '@ord/core';
 import { call } from '../ipc.ts';
 import { apiCacheGeneration } from './api-cache.ts';
-import { askOnlineParts, askThrough, leaderboardSource, loadAvatars } from './online-play.ts';
-import type { Ask, OnlineParts } from './online-play.ts';
+import {
+  DEFAULT_LEADERBOARD_QUERY,
+  askOnlineParts,
+  askThrough,
+  leaderboardSource,
+  loadAvatars,
+} from './online-play.ts';
+import type { Ask, LeaderboardQuery, OnlineParts } from './online-play.ts';
 import { skinName } from '../library/skin-name.ts';
 import type { HudState } from '../render/types.ts';
 import type { PlayData, PlayTarget } from './load.ts';
@@ -88,37 +95,44 @@ export interface WidgetSourceInput {
    * strains stay null. True when absent.
    */
   performance?: boolean;
-  /** How the leaderboard ranks the play (`leaderboardOrder`); by score when absent. */
-  leaderboardOrder?: LeaderboardOrder;
+  /** Which scores the leaderboard lists and how it ranks them (`leaderboardQuery`); global, by score when absent. */
+  leaderboard?: Readonly<LeaderboardQuery>;
 }
 
 /**
- * How the layout's leaderboard ranks the play: the `order` option of the first leaderboard that
- * shows in the gameplay, else of the first that shows in another scene (the results); by score
- * without one. The widgets share one leaderboard, so leaderboards that disagree are drawn in the
- * first one's order, with a warning.
+ * What the layout's leaderboard lists and how it ranks the play: the `order` and the mods filter
+ * of the first leaderboard that shows in the gameplay, else of the first that shows in another
+ * scene (the results); the global leaderboard by score without one. The widgets share one
+ * leaderboard, so leaderboards that disagree are drawn as the first one says, with a warning.
  */
-export function leaderboardOrder(layout: Readonly<VideoLayout>): LeaderboardOrder {
+export function leaderboardQuery(layout: Readonly<VideoLayout>): LeaderboardQuery {
   const shown = layout.elements.filter(
     (element) => element.type === 'leaderboard' && element.visible,
   );
   const inGameplay = (element: (typeof shown)[number]): boolean =>
     element.scenes.includes('gameplay');
-  const orders = [
+  const queries = [
     ...shown.filter(inGameplay),
     ...shown.filter((element) => !inGameplay(element)),
-  ].map((element) => (element.options.order === 'pp' ? 'pp' : 'score'));
-  const [order = 'score'] = orders;
-  if (orders.some((other) => other !== order)) {
-    console.warn(`The leaderboards are sorted differently; all are sorted by ${order}.`);
+  ].map((element): LeaderboardQuery => ({
+    order: element.options.order === 'pp' ? 'pp' : 'score',
+    mods: modsFilterFromOptions(element.options),
+  }));
+  const [query = { ...DEFAULT_LEADERBOARD_QUERY }] = queries;
+  if (queries.some((other) => other.order !== query.order)) {
+    console.warn(`The leaderboards are sorted differently; all are sorted by ${query.order}.`);
   }
-  return order;
+  if (queries.some((other) => JSON.stringify(other.mods) !== JSON.stringify(query.mods))) {
+    console.warn('The leaderboards filter mods differently; all follow the first one.');
+  }
+  return query;
 }
 
 export async function loadWidgetSources(input: WidgetSourceInput): Promise<WidgetSources> {
   const { beatmap } = input;
   const ask = askThrough(input.bridge);
   const mods = [...input.mods];
+  const query = input.leaderboard ?? DEFAULT_LEADERBOARD_QUERY;
   const key = { setId: input.beatmapKey.setId, md5: input.beatmapKey.md5 };
   // Without the difficulty's MD5 nothing can be asked about it.
   const known = isMd5Hex(key.md5);
@@ -146,7 +160,14 @@ export async function loadWidgetSources(input: WidgetSourceInput): Promise<Widge
     })),
     difficulty,
     performance,
-    leaderboard: leaderboardSource(online.leaderboard, input.leaderboardOrder ?? 'score'),
+    leaderboard: leaderboardSource(
+      online.leaderboard,
+      query.order,
+      modsFilterLabel(
+        query.mods,
+        mods.map((mod) => mod.acronym),
+      ),
+    ),
     player: online.player,
     playerName: input.playerName,
     avatars: online.avatars.map((avatar) => ({ ...avatar })),
@@ -293,8 +314,8 @@ export interface WidgetPlay {
   readonly startTime: number;
   /** When the play was played (`PlaybackSetup.playedAt`). */
   readonly playedAt: number;
-  /** How the leaderboard ranks the play (`leaderboardOrder`); by score when absent. */
-  readonly leaderboardOrder?: LeaderboardOrder;
+  /** Which scores the leaderboard lists and how it ranks them (`leaderboardQuery`). */
+  readonly leaderboard?: Readonly<LeaderboardQuery>;
 }
 
 /**
@@ -324,7 +345,14 @@ export function feedWidgets(
       skinName(play.target.skinId),
     ]);
     const playerName = replay === null ? 'Auto' : (replay.playerName ?? '');
-    const parts = askOnlineParts(ask, { md5: md5 ?? '', playerName, online });
+    const parts = askOnlineParts(ask, {
+      md5: md5 ?? '',
+      playerName,
+      online,
+      replayMods: rules.mods.map((mod) => mod.acronym),
+      client: rules.client,
+      query: play.leaderboard ?? DEFAULT_LEADERBOARD_QUERY,
+    });
     const sources = await loadWidgetSources({
       bridge: window.ord!,
       beatmapKey: { setId: play.target.setId, md5: md5 ?? '' },
@@ -340,7 +368,7 @@ export function feedWidgets(
       utcOffset: null,
       skinName: skin,
       online: parts,
-      leaderboardOrder: play.leaderboardOrder ?? 'score',
+      leaderboard: play.leaderboard ?? DEFAULT_LEADERBOARD_QUERY,
     });
     const known = await parts;
     feed.show(sources, known, ask);

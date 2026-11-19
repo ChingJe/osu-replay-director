@@ -9,13 +9,23 @@
  * what it was told (`ExportJob.online`), so that the video asks nothing again.
  */
 
-import { LEADERBOARD_SIZE, MAX_AVATARS_PER_REQUEST, TOP_PLAYS_SIZE, isMd5Hex } from '@ord/core';
+import {
+  DEFAULT_MODS_FILTER,
+  LEADERBOARD_SIZE,
+  MAX_AVATARS_PER_REQUEST,
+  TOP_PLAYS_SIZE,
+  isMd5Hex,
+  leaderboardRequests,
+  mergeLeaderboards,
+  rankingOrder,
+} from '@ord/core';
 import type {
   AvatarRef,
   ExportOnline,
   IpcChannel,
   IpcRequest,
   IpcResponse,
+  LeaderboardModsFilter,
   LeaderboardOrder,
   LeaderboardSource,
   OrdBridge,
@@ -23,6 +33,7 @@ import type {
   OsuRankStatus,
   OsuScore,
   OsuUser,
+  RulesClient,
 } from '@ord/core';
 
 /** The website's states whose difficulties have a leaderboard. */
@@ -54,8 +65,30 @@ export function askThrough(bridge: Pick<OrdBridge, 'invoke'>): Ask {
   };
 }
 
+/** Which scores the leaderboard lists and how it ranks them (the layout's leaderboard elements). */
+export interface LeaderboardQuery {
+  order: LeaderboardOrder;
+  mods: LeaderboardModsFilter;
+}
+
+/** The global leaderboard ranked by score: what a layout without a leaderboard asks for. */
+export const DEFAULT_LEADERBOARD_QUERY: Readonly<LeaderboardQuery> = Object.freeze({
+  order: 'score',
+  mods: DEFAULT_MODS_FILTER,
+});
+
+/** What a leaderboard is asked for beside the difficulty: the play's mods and client, and the query. */
+export interface LeaderboardAsk {
+  /** The acronyms of the play's mods ("same as replay" asks for those). */
+  replayMods: readonly string[];
+  /** The play's client: a stable play is ranked by stable's score. */
+  client: RulesClient;
+  /** Absent: the global leaderboard ranked by score. */
+  query?: Readonly<LeaderboardQuery>;
+}
+
 /** Whose play it is, on what. */
-export interface OnlinePlayInput {
+export interface OnlinePlayInput extends LeaderboardAsk {
   /** The MD5 of the difficulty's `.osu`; nothing is asked of a difficulty without one. */
   md5: string;
   /** The replay's player name; "Auto" (or none) names nobody to look up. */
@@ -97,7 +130,7 @@ export async function askOnlineParts(ask: Ask, input: OnlinePlayInput): Promise<
   const name = input.playerName;
   const [beatmap, leaderboard, player] = await Promise.all([
     website,
-    website.then((found) => loadLeaderboard(ask, found)),
+    website.then((found) => loadLeaderboard(ask, found, input)),
     // Auto has no account, and a replay without a player name names nobody to look up.
     input.online && name !== AUTO_NAME && name.trim() !== ''
       ? ask('osuApi.user', { username: name })
@@ -106,15 +139,47 @@ export async function askOnlineParts(ask: Ask, input: OnlinePlayInput): Promise<
   return { beatmap, leaderboard, player, avatars: [] };
 }
 
-/** The scores of the leaderboard of `online` (the difficulty on the website); null without one. */
-async function loadLeaderboard(ask: Ask, online: OsuBeatmap | null): Promise<OsuScore[] | null> {
+/**
+ * The scores of the leaderboard of `online` (the difficulty on the website) that `play`'s query
+ * names; null without one, or when none of the requests could be answered.
+ */
+async function loadLeaderboard(
+  ask: Ask,
+  online: OsuBeatmap | null,
+  play: LeaderboardAsk,
+): Promise<OsuScore[] | null> {
   if (online === null || !hasLeaderboard(online.status)) return null;
-  const board = await ask('osuApi.leaderboard', {
+  const query = play.query ?? DEFAULT_LEADERBOARD_QUERY;
+  const request = (mods: string[]) => ({
     beatmapId: online.beatmapId,
-    mods: [],
+    mods,
     limit: LEADERBOARD_SIZE,
   });
-  return board?.scores ?? null;
+  if (query.mods.mode === 'global') {
+    const board = await ask('osuApi.leaderboard', request([]));
+    return board?.scores ?? null;
+  }
+  const requests = leaderboardRequests(query.mods, play.replayMods);
+  // A custom filter without a combination lists nothing: no request to send.
+  if (requests.length === 0) return [];
+  const boards: (readonly OsuScore[] | null)[] = [];
+  // What the API client kept first: it answers at once, whatever the limit has left.
+  for (const mods of requests) {
+    boards.push((await ask('osuApi.cachedLeaderboard', request(mods)))?.scores ?? null);
+  }
+  // The rest in turn, as the client's limit of requests per minute lets them through.
+  for (const [index, mods] of requests.entries()) {
+    if (boards[index] === null)
+      boards[index] = (await ask('osuApi.leaderboard', request(mods)))?.scores ?? null;
+  }
+  const answered = boards.filter((board): board is readonly OsuScore[] => board !== null);
+  if (answered.length === 0) return null;
+  if (answered.length < requests.length) {
+    console.warn(
+      `The leaderboard is incomplete: ${requests.length - answered.length} of ${requests.length} requests failed.`,
+    );
+  }
+  return mergeLeaderboards(answered, query.order, play.client).scores;
 }
 
 /**
@@ -125,13 +190,13 @@ async function loadLeaderboard(ask: Ask, online: OsuBeatmap | null): Promise<Osu
 export function leaderboardSource(
   scores: readonly OsuScore[] | null,
   order: LeaderboardOrder,
+  filter = '',
 ): LeaderboardSource | null {
   if (scores === null) return null;
-  if (order === 'score' && !scores.every((score) => Number.isFinite(score.totalScore))) {
+  const ranked = rankingOrder(scores, order);
+  if (ranked !== order)
     console.warn('The leaderboard has scores without a total: it is ranked by pp.');
-    return { scores: [...scores], order: 'pp' };
-  }
-  return { scores: [...scores], order };
+  return { scores: [...scores], order: ranked, filter };
 }
 
 /**

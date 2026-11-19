@@ -14,11 +14,18 @@
  */
 
 import { EXPORT_AUDIO_CHANNELS, EXPORT_SAMPLE_RATE, MAX_EXPORT_WARNINGS } from '@ord/core';
-import type { ExportOnline, ExportPageApi, ExportWork, PeakLimitedLoudness } from '@ord/core';
+import type {
+  ExportOnline,
+  ExportPageApi,
+  ExportWork,
+  PeakLimitedLoudness,
+  VideoLayout,
+} from '@ord/core';
 import type { EditTimeline } from '@ord/core/edit';
 import { IpcCallError, bridge, call, onEvent } from '../ipc.ts';
 import { PlayLoadError } from '../playback/load.ts';
 import { askThrough, loadPlayOnline } from '../playback/online-play.ts';
+import { leaderboardQuery } from '../playback/widget-sources.ts';
 import { timelineNeedsScenes } from './job-online.ts';
 import { gameplayLook } from '../prefs/gameplay-look.ts';
 import { initPrefs, loadPrefs } from '../prefs/prefs-store.ts';
@@ -204,15 +211,19 @@ async function replayOnline(
   replayId: string,
   md5: string,
   timeline: Readonly<EditTimeline>,
+  layout: Readonly<VideoLayout>,
 ): Promise<ExportOnline> {
   const [replays, status] = await Promise.all([
     call('library.listReplays', {}),
     call('osuApi.status', {}).catch(() => null),
   ]);
-  const playerName = replays.find((replay) => replay.id === replayId)?.playerName ?? '';
+  const replay = replays.find((candidate) => candidate.id === replayId);
   return loadPlayOnline(askThrough(bridge()), {
     md5,
-    playerName,
+    playerName: replay?.playerName ?? '',
+    replayMods: (replay?.mods ?? []).map((mod) => mod.acronym),
+    client: replay?.client ?? 'lazer',
+    query: leaderboardQuery(layout),
     online: status?.state === 'connected',
     topPlays: timelineNeedsScenes(timeline),
     avatars: true,
@@ -269,7 +280,7 @@ export async function startExportPage(): Promise<void> {
       }
       const [assets, online] = await Promise.all([
         refreshAssets(),
-        replayOnline(replayId, beatmap.md5, project.timeline),
+        replayOnline(replayId, beatmap.md5, project.timeline, project.layout),
       ]);
       try {
         return buildExportJob({

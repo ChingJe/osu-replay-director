@@ -6,6 +6,7 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import {
+  DEFAULT_MODS_FILTER,
   createGame,
   createRules,
   defaultLayout,
@@ -29,11 +30,11 @@ import type {
 } from '@ord/core';
 import {
   applyWidgetFrame,
-  leaderboardOrder,
+  leaderboardQuery,
   loadWidgetSources,
 } from '../src/playback/widget-sources.ts';
 import { askOnlineParts, askThrough, loadAvatars } from '../src/playback/online-play.ts';
-import type { OnlineParts } from '../src/playback/online-play.ts';
+import type { LeaderboardQuery, OnlineParts } from '../src/playback/online-play.ts';
 import type { WidgetSourceInput } from '../src/playback/widget-sources.ts';
 import type { HudState } from '../src/render/types.ts';
 import { osuFile } from '../../../test-support/osu-file.ts';
@@ -59,6 +60,8 @@ const PERFORMANCE: PlayPerformance = {
 
 const ONLINE_BEATMAP = { beatmapId: 42, status: 'ranked' } as OsuBeatmap;
 const LEADERBOARD = { beatmapId: 42, mods: [], scores: [], fetchedAt: 0 } as OsuLeaderboard;
+/** The query of a leaderboard ranked by `order`, global. */
+const query = (order: 'pp' | 'score'): LeaderboardQuery => ({ order, mods: DEFAULT_MODS_FILTER });
 const USER = { userId: 7, username: 'Someone' } as OsuUser;
 
 type Answers = Partial<Record<IpcChannel, unknown>>;
@@ -70,7 +73,8 @@ function fakeBridge(answers: Answers) {
     invoke: async <C extends IpcChannel>(channel: C, request: IpcRequest<C>) => {
       calls.push({ channel, request });
       if (channel in answers) {
-        const value = answers[channel];
+        const answer = answers[channel];
+        const value = typeof answer === 'function' ? answer(request) : answer;
         if (value instanceof Error) throw value;
         return { ok: true, value } as IpcResult<never>;
       }
@@ -127,6 +131,9 @@ function input(bridge: Pick<OrdBridge, 'invoke'>, extra: Extra = {}): WidgetSour
     md5: asked.beatmapKey.md5,
     playerName: asked.playerName,
     online,
+    replayMods: asked.mods.map((mod) => mod.acronym),
+    client: asked.client,
+    ...(asked.leaderboard === undefined ? {} : { query: asked.leaderboard }),
   });
   return {
     ...asked,
@@ -232,7 +239,7 @@ describe('loadWidgetSources', () => {
       } as unknown as OsuLeaderboard,
     };
     const byScore = await loadWidgetSources(
-      input(fakeBridge(answers).bridge, { leaderboardOrder: 'score' }),
+      input(fakeBridge(answers).bridge, { leaderboard: query('score') }),
     );
     expect(byScore.leaderboard?.order).toBe('score');
     // Without every score's total it cannot rank by score: by pp, with a warning.
@@ -246,7 +253,7 @@ describe('loadWidgetSources', () => {
             scores: [{ pp: 10, user: { userId: 1, avatarUrl: null } }],
           },
         }).bridge,
-        { leaderboardOrder: 'score' },
+        { leaderboard: query('score') },
       ),
     );
     expect(missing.leaderboard?.order).toBe('pp');
@@ -254,23 +261,52 @@ describe('loadWidgetSources', () => {
     warn.mockRestore();
   });
 
-  it('reads the order of the leaderboard the layout shows', () => {
+  it('reads what the layout’s leaderboard asks for', () => {
     const layout = defaultLayout();
-    expect(leaderboardOrder(layout)).toBe('score');
+    expect(leaderboardQuery(layout)).toEqual(query('score'));
     const board = layout.elements.find((element) => element.id === 'leaderboard')!;
-    board.options = { ...board.options, order: 'pp' };
-    expect(leaderboardOrder(layout)).toBe('pp');
-    // A hidden one is not drawn: by score.
+    board.options = { ...board.options, order: 'pp', modsMode: 'custom', modsCombos: 'DT' };
+    const asked = leaderboardQuery(layout);
+    expect(asked.order).toBe('pp');
+    expect(asked.mods).toMatchObject({ mode: 'custom', combos: ['DT'] });
+    // A hidden one is not drawn: the global leaderboard by score.
     board.visible = false;
-    expect(leaderboardOrder(layout)).toBe('score');
+    expect(leaderboardQuery(layout)).toEqual(query('score'));
     // One of the results only, before or after the gameplay's: the gameplay's comes first.
     const results = { ...board, id: 'results-board', visible: true, scenes: ['results' as const] };
     layout.elements.unshift(results);
-    expect(leaderboardOrder(layout)).toBe('pp');
+    expect(leaderboardQuery(layout).order).toBe('pp');
     board.visible = true;
-    board.options = { ...board.options, order: 'score' };
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
-    expect(leaderboardOrder(layout)).toBe('score');
+    board.options = { ...board.options, order: 'score', modsMode: 'replay' };
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const first = leaderboardQuery(layout);
+    expect(first.order).toBe('score');
+    expect(first.mods.mode).toBe('replay');
+    // The two leaderboards disagree in the order and in the filter: one warning each.
+    expect(warn.mock.calls.map(([message]) => String(message))).toEqual([
+      expect.stringContaining('sorted differently'),
+      expect.stringContaining('filter mods differently'),
+    ]);
+    warn.mockRestore();
+  });
+
+  it('names the filter of the leaderboard it draws', async () => {
+    const answers = {
+      'osuApi.beatmap': ONLINE_BEATMAP,
+      'osuApi.leaderboard': {
+        ...LEADERBOARD,
+        scores: [{ totalScore: 1000, pp: 10, user: { userId: 1, avatarUrl: null } }],
+      } as unknown as OsuLeaderboard,
+      'osuApi.cachedLeaderboard': null,
+    };
+    const mods: LeaderboardQuery['mods'] = { ...DEFAULT_MODS_FILTER, mode: 'replay' };
+    const sources = await loadWidgetSources(
+      input(fakeBridge(answers).bridge, { leaderboard: { order: 'score', mods } }),
+    );
+    // The replay's mods are Classic only: they are not asked for, so the combination is NM.
+    expect(sources.leaderboard?.filter).toBe('NM');
+    const global = await loadWidgetSources(input(fakeBridge(answers).bridge));
+    expect(global.leaderboard?.filter).toBe('');
   });
 
   it('goes on with nulls while the channels are not there (INTERNAL) or fail', async () => {
@@ -382,11 +418,11 @@ describe('the profile pictures of the widgets’ sources', () => {
     };
     const { bridge, channels } = fakeBridge({});
     const sources = await loadWidgetSources(
-      input(bridge, { online: given, leaderboardOrder: 'score' }),
+      input(bridge, { online: given, leaderboard: query('score') }),
     );
     expect(sources.avatars).toEqual(given.avatars);
     expect(sources.avatars).not.toBe(given.avatars);
-    expect(sources.leaderboard).toEqual({ scores: given.leaderboard, order: 'score' });
+    expect(sources.leaderboard).toEqual({ scores: given.leaderboard, order: 'score', filter: '' });
     expect(sources.player).toBe(given.player);
     expect(sources.playText?.beatmap_url).toBe('https://osu.ppy.sh/beatmapsets/7#osu/42');
     expect(channels().filter((channel) => channel.startsWith('osuApi.'))).toEqual([]);

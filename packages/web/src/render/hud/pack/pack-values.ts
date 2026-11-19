@@ -114,6 +114,8 @@ const READERS: Readonly<Record<string, Reader>> = Object.freeze(
     'leaderboard.liveRank': (f: Frame) => f.widgets?.leaderboard?.liveRank ?? null,
     'leaderboard.order': (f: Frame) =>
       f.widgets?.leaderboard == null ? null : (f.sources?.leaderboard?.order ?? 'pp'),
+    'leaderboard.filter': (f: Frame) =>
+      f.widgets?.leaderboard == null ? null : (f.sources?.leaderboard?.filter ?? ''),
     'player.globalRank': (f: Frame) => f.sources?.player?.globalRank ?? null,
     'player.countryRank': (f: Frame) => f.sources?.player?.countryRank ?? null,
     'player.pp': (f: Frame) => f.sources?.player?.pp ?? null,

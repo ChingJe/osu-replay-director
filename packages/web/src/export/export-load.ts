@@ -27,7 +27,7 @@ import { skinName } from '../library/skin-name.ts';
 import { currentStyles, setInstalledPacks } from '../render/hud/pack/installed-packs.ts';
 import { preparePacks } from '../render/hud/pack/pack-resources.ts';
 import { MissingPicture, windowAssetMedia } from '../render/media/asset-media.ts';
-import { leaderboardOrder, loadWidgetSources } from '../playback/widget-sources.ts';
+import { leaderboardQuery, loadWidgetSources } from '../playback/widget-sources.ts';
 import { avatarOf, avatarPictureUrl } from '../render/media/avatars.ts';
 import { buildSceneData } from '../scenes/build-scene-data.ts';
 import { ExportFailure } from './export-failure.ts';
@@ -273,7 +273,7 @@ async function loadExportParts(
     skinName: await skinName(job.look.skinId),
     online,
     performance: exportNeedsPerformance(job.look.layout, timeline),
-    leaderboardOrder: leaderboardOrder(job.look.layout),
+    leaderboard: leaderboardQuery(job.look.layout),
   });
   let scenes: SceneData | null = null;
   let avatarUrl: string | null = null;

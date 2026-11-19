@@ -46,7 +46,7 @@ import type { ReplayNotice } from './replay-source.ts';
 import { PlaybackSession } from './session.ts';
 import type { SessionOptions } from './session.ts';
 import { playStartTime } from './start-time.ts';
-import { WidgetFeed, feedWidgets, leaderboardOrder } from './widget-sources.ts';
+import { WidgetFeed, feedWidgets, leaderboardQuery } from './widget-sources.ts';
 
 /** How a playback's renderer is made. */
 export interface RendererSettings {
@@ -295,7 +295,7 @@ export async function setUpPlayback(options: PlaybackSetupOptions): Promise<Play
         replay,
         startTime,
         playedAt,
-        leaderboardOrder: leaderboardOrder(options.renderer.video().layout),
+        leaderboard: leaderboardQuery(options.renderer.video().layout),
       });
       return session;
     };
