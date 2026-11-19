@@ -32,7 +32,7 @@ function pointsOf(
     'strainGraph',
   );
   const nodes = frameOf(manifest, { values: { strains }, params: { until } });
-  return nodes.length === 0 ? null : only(nodes, 'polygon').points;
+  return nodes.length === 0 ? null : [...only(nodes, 'polygon').points];
 }
 
 const AREA = {

@@ -289,7 +289,10 @@ describe('strain graphs in other boxes and at odd positions', () => {
 
   it('cuts the curve as the drawing it replaces did, at every half pixel', () => {
     // The old outline: along the baseline, up the left edge, over the curve, down at `right`.
-    const curve = STRAINS.map((item, i) => ({ x: ((i + 0.5) * 800) / 4, y: 58 - item.total * 52 }));
+    const curve = STRAINS.map((item, i) => ({
+      x: ((i + 0.5) * 800) / 4,
+      y: 58 - (item.total as number) * 52,
+    }));
     const outline = (right: number): number[] => {
       const out = [0, 60, 0, curve[0]!.y];
       let previous = { x: 0, y: curve[0]!.y };
