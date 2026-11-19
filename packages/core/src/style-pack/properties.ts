@@ -9,7 +9,7 @@ import { isPlainObject } from '../field-checks.ts';
 import { FONT_IDS } from '../theme/theme.ts';
 import { dict } from './catalogue.ts';
 import type { ExprType } from './catalogue.ts';
-import type { ExprScope } from './check-expression.ts';
+import type { ExprScope } from './check-scope.ts';
 import { fits } from './check-expression.ts';
 import { STYLE_PACK_LIMITS } from './limits.ts';
 import { PARAMETER_REFERENCE, PARAMETRIC_KEYWORDS } from './keyword-parameters.ts';

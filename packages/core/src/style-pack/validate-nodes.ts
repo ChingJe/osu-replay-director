@@ -8,7 +8,7 @@
 import { isPlainObject } from '../field-checks.ts';
 import { LIST_FIELDS, MOVE_LISTS, dict } from './catalogue.ts';
 import type { ExprType } from './catalogue.ts';
-import type { ExprScope } from './check-expression.ts';
+import type { ExprScope } from './check-scope.ts';
 import { STYLE_PACK_LIMITS } from './limits.ts';
 import type { PackContext } from './pack-context.ts';
 import {

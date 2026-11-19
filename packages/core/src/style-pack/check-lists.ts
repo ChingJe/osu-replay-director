@@ -6,7 +6,7 @@
  */
 
 import { LIST_FIELDS, VALUES } from './catalogue.ts';
-import type { ExprScope } from './check-expression.ts';
+import type { ExprScope } from './check-scope.ts';
 import { ExpressionError } from './expression.ts';
 import type { Expr } from './expression.ts';
 

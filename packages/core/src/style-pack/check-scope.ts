@@ -1,0 +1,53 @@
+/**
+ * The shapes the type check of an expression shares between its files: what an expression is
+ * checked against (`ExprScope`) and what the expressions of a pack are found to read (`Usage`).
+ */
+
+import type { StyledType } from '../styles/element-types.ts';
+import type { StyleNeed } from '../styles/registry.ts';
+import type { ExprType } from './catalogue.ts';
+
+/** What an expression is checked against. */
+export interface ExprScope {
+  /** The kind of element (or scene) the pack is for. */
+  elementType: StyledType;
+  /** The type of each parameter, by key. */
+  params: ReadonlyMap<string, ExprType>;
+  /** The type of each variable, by name; the checker resolves them on demand. */
+  variable(name: string): ExprType | null | undefined;
+  /**
+   * Inside a `repeat`: the fields of an item (`item.offset`); null when `index`/`count` only.
+   * `slot` is for a `repeat` that moves its items (`slot` is readable in its item).
+   */
+  repeat?: { item: Readonly<Record<string, ExprType>> | null; slot?: boolean };
+  /** In the `before` and `after` points of a polygon: its first and last point (`first.x`). */
+  ends?: boolean;
+  /** Inside keyframes: what the events that trigger them carry, by field. */
+  event?: Readonly<Record<string, ExprType>>;
+  /** Only parameters may be read (`enabledIf`). */
+  paramsOnly?: boolean;
+  /**
+   * The list value variable `name` holds (see `listSource`); null when it holds no list. Resolves
+   * the variable on demand like `variable`.
+   */
+  variableList?(name: string): string | null;
+  /** Whether an expression here may build a list (`slice`, `take`): variables and `each`. */
+  lists?: boolean;
+  /**
+   * The places of a moving list are worked out from the list's record alone, so the `each` and
+   * `key` of a `repeat` that moves its items (and the variables they read) may read only that
+   * list value (`list`) and the parameters. Checks a variable the same way, once.
+   */
+  history?: { list: string; checkVariable(name: string): void };
+}
+
+/** What the expressions read, collected across a pack. */
+export interface Usage {
+  values: Set<string>;
+  events: Set<string>;
+  needs: Set<StyleNeed>;
+}
+
+export function newUsage(): Usage {
+  return { values: new Set(), events: new Set(), needs: new Set() };
+}

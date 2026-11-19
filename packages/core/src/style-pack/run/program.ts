@@ -8,7 +8,7 @@
 import { FONT_IDS } from '../../theme/theme.ts';
 import { VALUES } from '../catalogue.ts';
 import { listSource } from '../check-lists.ts';
-import type { ExprScope } from '../check-expression.ts';
+import type { ExprScope } from '../check-scope.ts';
 import { parseExpression, parseTemplate } from '../expression.ts';
 import type { Expr } from '../expression.ts';
 import { PARAMETER_REFERENCE, PARAMETRIC_KEYWORDS } from '../keyword-parameters.ts';
