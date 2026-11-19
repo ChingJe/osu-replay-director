@@ -86,6 +86,19 @@ function placeOf(rows: readonly LeaderboardRow[], value: number): number {
 }
 
 /**
+ * Where the live row goes among the website's scores when the play's value (its pp, or its
+ * score, as the leaderboard's order says) is `value`: the number of scores that rank above it,
+ * which is its 0-based place in the rows.
+ */
+export function livePlace(
+  source: LeaderboardSource,
+  sources: Pick<WidgetSources, 'client'>,
+  value: number,
+): number {
+  return placeOf(sortedWebsiteRows(source, sources.client === 'stable'), value);
+}
+
+/**
  * The rows of the leaderboard with the live row placed: the website's scores in the order's
  * value (best first; equal values keep the website's order), the live row above every score
  * lower than its own and below those equal or higher (a tie does not overtake). Ranks are

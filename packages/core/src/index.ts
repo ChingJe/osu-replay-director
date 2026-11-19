@@ -189,6 +189,7 @@ export {
   unstableRate,
 } from './hud/hud-values.ts';
 export * from './widgets/widget-data.ts';
+export { leaderboardMoments } from './widgets/leaderboard-moments.ts';
 export * from './scenes/scene-data.ts';
 export {
   BUILTIN_ELEMENTS,
@@ -226,6 +227,7 @@ export {
 export { isEnabled } from './style-pack/evaluate.ts';
 export { PackBeatmap } from './style-pack/run/beatmap-facts.ts';
 export { buildPackPlayData, LazyPackPlay, PackPlayData } from './style-pack/run/play-data.ts';
+export type { ListHistory, ListHistorySource } from './style-pack/run/play-data.ts';
 export { FrameScope } from './style-pack/run/frame-scope.ts';
 export { evaluateFrame } from './style-pack/run/frame.ts';
 export type { TextMeasurer, TextMetrics, TextRun } from './style-pack/run/frame.ts';

@@ -59,6 +59,7 @@ import { songProgressAt, songProgressBounds } from './song-progress.ts';
 import type { SongProgressBounds } from './song-progress.ts';
 import { playSoundAction, soundTimeline, spinnerSpinRate } from './sounds.ts';
 import type { TimedSound } from './sounds.ts';
+import { leaderboardHistorySource } from '../render/hud/pack/leaderboard-history.ts';
 import { applyWidgetFrame } from './widget-sources.ts';
 import { WidgetFeed } from './widget-sources.ts';
 
@@ -242,7 +243,15 @@ export class PlaybackSession {
         keys: { labels: this.records.keys.labels, ...NO_KEYS },
         keyHistory: { presses: this.records.keys.presses, clockRate: this.records.play.clockRate },
         packPlay: new LazyPackPlay(() =>
-          buildPackPlayData({ record, keys: this.records.keys, beatmap: packBeatmap, events }),
+          buildPackPlayData({
+            record,
+            keys: this.records.keys,
+            beatmap: packBeatmap,
+            events,
+            lists: {
+              'leaderboard.rows': leaderboardHistorySource(() => this.widgetSources, record),
+            },
+          }),
         ),
         packBeatmap,
         hitError: { unstableRate: null, marks: [], average: 0 },

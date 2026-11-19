@@ -185,8 +185,7 @@ export function widgetFrameAt(sources: WidgetSources, live: LiveValues, time: nu
   const failedAt = sources.markedFailTime;
   const judged = failedAt !== null && time >= failedAt ? failedAt : time;
   const { performance, difficulty } = sources;
-  const point = performance === null ? null : lastAtOrBefore(performance.points, judged);
-  const currentPp = performance === null ? null : (point?.pp ?? 0);
+  const currentPp = ppAt(sources, time);
   const grade = rankOfGrade(live.grade);
   return {
     time,
@@ -206,6 +205,17 @@ export function widgetFrameAt(sources: WidgetSources, live: LiveValues, time: nu
         ? null
         : liveLeaderboard(sources.leaderboard, sources, live, currentPp, grade),
   };
+}
+
+/**
+ * The play's pp at `time`: that of the last point at or before it (0 before the first); null
+ * when the pp is not known. It stops where the play is marked failed.
+ */
+export function ppAt(sources: WidgetSources, time: number): number | null {
+  const { performance, markedFailTime: failedAt } = sources;
+  if (performance === null) return null;
+  const judged = failedAt !== null && time >= failedAt ? failedAt : time;
+  return lastAtOrBefore(performance.points, judged)?.pp ?? 0;
 }
 
 function progressAt(sources: WidgetSources, time: number): WidgetFrame['progress'] {

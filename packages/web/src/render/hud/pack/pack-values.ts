@@ -12,6 +12,8 @@ import { formatAccuracy, gradeLetter, colourOfHex, STYLE_PACK_LIMITS } from '@or
 import type {
   HitWindows,
   Item,
+  LeaderboardRow,
+  RulesClient,
   PackBeatmap,
   PackPlayData,
   ReplayRank,
@@ -126,13 +128,16 @@ function modItems(frame: Frame): Value {
     .map((acronym): Item => ({ acronym }));
 }
 
-function leaderboardItems(frame: Frame): Value {
-  const board = frame.widgets?.leaderboard;
-  if (board == null) return null;
-  return board.rows.slice(0, STYLE_PACK_LIMITS.leaderboardRows).map((row): Item => ({
+/** The rows of a leaderboard as the items of `leaderboard.rows`, at most `leaderboardRows` of them. */
+export function leaderboardRowItems(
+  rows: readonly LeaderboardRow[],
+  sources: Readonly<WidgetSources> | null,
+  client: RulesClient,
+): Item[] {
+  return rows.slice(0, STYLE_PACK_LIMITS.leaderboardRows).map((row): Item => ({
     rank: row.rank,
     name: row.username,
-    avatar: avatarRef(frame.sources, row.userId),
+    avatar: avatarRef(sources, row.userId),
     pp: row.pp,
     score: row.score,
     accuracy: row.accuracy,
@@ -141,9 +146,14 @@ function leaderboardItems(frame: Frame): Value {
     mods: row.mods.filter((mod) => mod !== 'CL').join(''),
     grade: gradeLetter(row.grade),
     gradeColour: gradeColourOf(row.grade),
-    accuracyText: formatAccuracy(row.accuracy, frame.state.client),
+    accuracyText: formatAccuracy(row.accuracy, client),
     live: row.live,
   }));
+}
+
+function leaderboardItems(frame: Frame): Value {
+  const board = frame.widgets?.leaderboard;
+  return board == null ? null : leaderboardRowItems(board.rows, frame.sources, frame.state.client);
 }
 
 const READERS: Readonly<Record<string, Reader>> = Object.freeze(
