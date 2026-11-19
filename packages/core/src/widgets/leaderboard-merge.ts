@@ -9,6 +9,12 @@ import type { RulesClient } from '../types.ts';
 import { scoreValue } from './leaderboard.ts';
 import type { LeaderboardOrder } from './widget-data.ts';
 
+/** Which scores with SD or PF a merged leaderboard keeps. */
+export interface VariantSwitches {
+  sd: boolean;
+  pf: boolean;
+}
+
 /** The merged leaderboard and the order it is ranked in. */
 export interface MergedLeaderboard {
   /** Best first, at most {@link LEADERBOARD_SIZE}. */
@@ -33,19 +39,28 @@ export function rankingOrder(
     : order;
 }
 
+function keptByVariants(score: OsuScore, keep: VariantSwitches): boolean {
+  const has = (acronym: string): boolean => score.mods.some((mod) => mod.acronym === acronym);
+  return (keep.sd || !has('SD')) && (keep.pf || !has('PF'));
+}
+
 /**
  * The scores of `boards` (each best first) as one leaderboard ranked by `order` for a play of
  * `client`: a stable play is ranked by stable's score (a score without one, set only in lazer,
- * is left out), a lazer play by the total score. Each player keeps their best score (the one
- * met first when equal), then the first {@link LEADERBOARD_SIZE} are kept; equal values keep the
- * order the boards list them in.
+ * is left out), a lazer play by the total score. The website cannot filter SD and PF away, so a
+ * score with SD (or PF) is dropped here when `keep.sd` (or `keep.pf`) is off, before the best
+ * score of each player is chosen: a player whose better score has SD falls back to their other
+ * one. CL is never dropped. Each player keeps their best score (the one met first when equal),
+ * then the first {@link LEADERBOARD_SIZE} are kept; equal values keep the order in which the
+ * kept scores are met in `boards`.
  */
 export function mergeLeaderboards(
   boards: readonly (readonly OsuScore[])[],
   order: LeaderboardOrder,
   client: RulesClient,
+  keep: VariantSwitches,
 ): MergedLeaderboard {
-  const all = boards.flat();
+  const all = boards.flat().filter((score) => keptByVariants(score, keep));
   const ranked = rankingOrder(all, order);
   const stablePlay = client === 'stable';
   const best = new Map<number, { score: OsuScore; value: number }>();
@@ -53,9 +68,12 @@ export function mergeLeaderboards(
     const value = scoreValue(score, ranked, stablePlay);
     if (value === null) continue;
     const kept = best.get(score.user.userId);
-    if (kept === undefined || value > kept.value) best.set(score.user.userId, { score, value });
+    if (kept !== undefined && value <= kept.value) continue;
+    // Setting a key again would keep the place of the replaced score; the new one takes its own.
+    best.delete(score.user.userId);
+    best.set(score.user.userId, { score, value });
   }
-  // `Map` keeps the order players were first met in and `sort` is stable: ties stay in it.
+  // `Map` keeps the order the kept scores were met in and `sort` is stable: ties stay in it.
   const scores = [...best.values()]
     .sort((a, b) => b.value - a.value)
     .slice(0, LEADERBOARD_SIZE)

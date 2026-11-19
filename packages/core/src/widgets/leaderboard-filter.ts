@@ -1,9 +1,10 @@
 /**
  * Which scores a leaderboard element lists: all of them (global), those with the mods of the
  * replay, or those with mod combinations the user picks. The osu! website filters by the exact
- * combination, so one combination takes several requests: with and without the mods that do not
- * change the difficulty (HD, SD, PF), and, for a combination with DT, as NC too (the website
- * lists the two apart). This module works out those requests and the text that names the filter.
+ * combination but ignores CL, SD and PF, so one combination takes a few requests: with and
+ * without HD, and, for a combination with DT, as NC too (the website may list the two apart).
+ * SD and PF cannot be asked for or against; whether their scores are kept is decided when the
+ * boards are merged. This module works out those requests and the text that names the filter.
  *
  * The filter is stored as the plain option values of the element (`MODS_OPTION_KEYS`), shared by
  * every leaderboard style.
@@ -26,6 +27,13 @@ export const MAX_LEADERBOARD_REQUESTS = 30;
 export const MODS_MODES = ['global', 'replay', 'custom'] as const;
 export type LeaderboardModsMode = (typeof MODS_MODES)[number];
 
+/** What the user sees for each mode. */
+export const MODS_MODE_LABELS: Readonly<Record<LeaderboardModsMode, string>> = Object.freeze({
+  global: 'Global',
+  replay: 'Same as replay',
+  custom: 'Custom',
+});
+
 /** The option keys the filter is stored under (every leaderboard style has them). */
 export const MODS_OPTION_KEYS = {
   mode: 'modsMode',
@@ -41,26 +49,27 @@ export interface LeaderboardModsFilter {
    * The combinations of a custom filter, each written from `COMBINATION_MODS` in their order
    * (`'DT'`, `'HRDT'`); the empty text is NM. No combination twice.
    */
-  combos: string[];
-  /** Whether to list the scores with HD, SD or PF on top of a combination too. */
+  combos: readonly string[];
+  /** Whether to list the scores with HD on top of a combination too (one more request). */
   hd: boolean;
+  /** Whether to keep the scores with SD or PF; the website cannot filter them, the merge does. */
   sd: boolean;
   pf: boolean;
 }
 
 export const DEFAULT_MODS_FILTER: Readonly<LeaderboardModsFilter> = Object.freeze({
   mode: 'global',
-  combos: [],
+  combos: Object.freeze([] as string[]),
   hd: true,
   sd: true,
   pf: true,
 });
 
-/** The mods that do not change the difficulty, which the filter treats as variants. */
-const VARIANT_MODS = ['HD', 'SD', 'PF'] as const;
+/** The mod that does not change the difficulty, which the filter asks for apart. */
+const VARIANT_MOD = 'HD';
 
-/** The mods the website filter ignores: they are not sent. */
-const IGNORED_MODS: ReadonlySet<string> = new Set(['CL']);
+/** The mods the website filter ignores: they are never sent. */
+const IGNORED_MODS: ReadonlySet<string> = new Set(['CL', 'SD', 'PF']);
 
 /** The text of a combination as the stored list writes it; NM for none. */
 export function combinationName(combination: string): string {
@@ -130,7 +139,7 @@ export function modsFilterToOptions(filter: LeaderboardModsFilter): Record<strin
 }
 
 /** The mods of a combination text, one acronym each. */
-function modsOfCombination(combination: string): string[] {
+export function modsOfCombination(combination: string): string[] {
   return combination.match(/../g) ?? [];
 }
 
@@ -141,18 +150,16 @@ function modsOfCombination(combination: string): string[] {
 export function replayCombination(replayMods: readonly string[]): string[] {
   const kept = replayMods
     .map((acronym) => acronym.toUpperCase())
-    .filter((acronym) => !(VARIANT_MODS as readonly string[]).includes(acronym))
-    .filter((acronym) => !IGNORED_MODS.has(acronym))
+    .filter((acronym) => acronym !== VARIANT_MOD && !IGNORED_MODS.has(acronym))
     .map((acronym) => (acronym === 'NC' ? 'DT' : acronym));
   return sortedMods([...new Set(kept)]);
 }
 
-/** The place of an acronym in a request's list: the seven, others by name, then the variants. */
+/** The place of an acronym in a request's list: the seven, others by name, then HD. */
 function requestOrder(acronym: string): [number, string] {
   const base = acronym === 'NC' ? 'DT' : acronym;
   const seven = COMBINATION_MODS.indexOf(base as (typeof COMBINATION_MODS)[number]);
-  const variant = VARIANT_MODS.indexOf(acronym as (typeof VARIANT_MODS)[number]);
-  if (variant >= 0) return [COMBINATION_MODS.length + 1, String(variant)];
+  if (acronym === VARIANT_MOD) return [COMBINATION_MODS.length + 1, ''];
   return seven >= 0 ? [seven, ''] : [COMBINATION_MODS.length, acronym];
 }
 
@@ -164,17 +171,13 @@ function sortedMods(mods: string[]): string[] {
   });
 }
 
-function requestKey(mods: readonly string[]): string {
-  return [...mods].sort().join(',');
-}
-
 /**
  * The requests that list the scores of `combination` (acronyms; none for NM): the combination as
- * it is, and as NC where it has DT, each without and (`filter.hd`) with HD and without, with SD
- * (`filter.sd`) or with PF (`filter.pf`). NM without any is the website's `NM`.
+ * it is, and as NC where it has DT, each without and (`filter.hd`) with HD. NM without HD is
+ * the website's `NM`. SD and PF are not asked for: the website lists them under the plain mods.
  */
 export function combinationRequests(
-  filter: Pick<LeaderboardModsFilter, 'hd' | 'sd' | 'pf'>,
+  filter: Pick<LeaderboardModsFilter, 'hd'>,
   combination: readonly string[],
 ): string[][] {
   const forms = [[...combination]];
@@ -184,14 +187,8 @@ export function combinationRequests(
   const requests: string[][] = [];
   for (const form of forms) {
     for (const hd of filter.hd ? [false, true] : [false]) {
-      const extras: (string | null)[] = [null];
-      if (filter.sd) extras.push('SD');
-      if (filter.pf) extras.push('PF');
-      for (const extra of extras) {
-        const mods = [...form, ...(hd ? ['HD'] : []), ...(extra === null ? [] : [extra])];
-        sortedMods(mods);
-        requests.push(mods.length === 0 ? ['NM'] : mods);
-      }
+      const mods = sortedMods([...form, ...(hd ? [VARIANT_MOD] : [])]);
+      requests.push(mods.length === 0 ? ['NM'] : mods);
     }
   }
   return requests;
@@ -207,22 +204,17 @@ function combinationsOf(
   return [];
 }
 
-/** Every request the filter names, none repeated, without the cap. */
+/**
+ * Every request the filter names, without the cap. None repeats: a combination is stored once
+ * and two combinations never produce the same request.
+ */
 function allRequests(
   filter: Readonly<LeaderboardModsFilter>,
   replayMods: readonly string[],
 ): string[][] {
-  const seen = new Set<string>();
-  const requests: string[][] = [];
-  for (const combination of combinationsOf(filter, replayMods)) {
-    for (const request of combinationRequests(filter, combination)) {
-      const key = requestKey(request);
-      if (seen.has(key)) continue;
-      seen.add(key);
-      requests.push(request);
-    }
-  }
-  return requests;
+  return combinationsOf(filter, replayMods).flatMap((combination) =>
+    combinationRequests(filter, combination),
+  );
 }
 
 /**

@@ -7,15 +7,17 @@
  */
 
 import {
+  COMBINATION_MODS,
   DEFAULT_MODS_FILTER,
   MAX_COMBINATIONS,
   MODS_MODES,
+  MODS_MODE_LABELS,
   MODS_OPTION_KEYS,
 } from '../widgets/leaderboard-filter.ts';
 import type { OptionSpec } from '../styles/option-schema.ts';
 
 /** Longest text of the combinations option: the longest combination and a comma, each. */
-const COMBOS_MAX_LENGTH = MAX_COMBINATIONS * (2 * 7 + 1);
+const COMBOS_MAX_LENGTH = MAX_COMBINATIONS * (2 * COMBINATION_MODS.length + 1);
 
 export const LEADERBOARD_FILTER_OPTIONS: readonly OptionSpec[] = Object.freeze([
   {
@@ -25,7 +27,7 @@ export const LEADERBOARD_FILTER_OPTIONS: readonly OptionSpec[] = Object.freeze([
     default: DEFAULT_MODS_FILTER.mode,
     choices: MODS_MODES.map((value) => ({
       value,
-      label: { global: 'Global', replay: 'Same as replay', custom: 'Custom' }[value],
+      label: MODS_MODE_LABELS[value],
     })),
   },
   {

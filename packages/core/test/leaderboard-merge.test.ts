@@ -51,6 +51,9 @@ function score(fake: Fake, id = 0): OsuScore {
   };
 }
 
+/** Every score is kept. */
+const ALL = { sd: true, pf: true };
+
 const users = (merged: { scores: OsuScore[] }): number[] =>
   merged.scores.map((entry) => entry.user.userId);
 
@@ -63,17 +66,17 @@ describe('mergeLeaderboards', () => {
       ],
       [score({ user: 1, total: 950_000, pp: 150 }, 3)],
     ];
-    const byScore = mergeLeaderboards(boards, 'score', 'lazer');
+    const byScore = mergeLeaderboards(boards, 'score', 'lazer', ALL);
     expect(users(byScore)).toEqual([1, 2]);
     expect(byScore.scores[0]!.scoreId).toBe(3);
-    const byPp = mergeLeaderboards(boards, 'pp', 'lazer');
+    const byPp = mergeLeaderboards(boards, 'pp', 'lazer', ALL);
     expect(users(byPp)).toEqual([2, 1]);
     expect(byPp.scores[1]!.scoreId).toBe(1);
   });
 
   it('keeps the score met first when a player has two of the same value', () => {
     const boards = [[score({ user: 1, total: 500 }, 1)], [score({ user: 1, total: 500 }, 2)]];
-    expect(mergeLeaderboards(boards, 'score', 'lazer').scores[0]!.scoreId).toBe(1);
+    expect(mergeLeaderboards(boards, 'score', 'lazer', ALL).scores[0]!.scoreId).toBe(1);
   });
 
   it('keeps equal scores of different players in the order the boards list them', () => {
@@ -81,7 +84,7 @@ describe('mergeLeaderboards', () => {
       [score({ user: 3, total: 500 }), score({ user: 1, total: 500 })],
       [score({ user: 2, total: 500 })],
     ];
-    expect(users(mergeLeaderboards(boards, 'score', 'lazer'))).toEqual([3, 1, 2]);
+    expect(users(mergeLeaderboards(boards, 'score', 'lazer', ALL))).toEqual([3, 1, 2]);
   });
 
   it('ranks a lazer play by the total score', () => {
@@ -92,7 +95,7 @@ describe('mergeLeaderboards', () => {
         score({ user: 3, total: 200, legacy: 100 }),
       ],
     ];
-    expect(users(mergeLeaderboards(boards, 'score', 'lazer'))).toEqual([2, 3, 1]);
+    expect(users(mergeLeaderboards(boards, 'score', 'lazer', ALL))).toEqual([2, 3, 1]);
   });
 
   it("ranks a stable play by stable's score and leaves out scores without one", () => {
@@ -103,7 +106,7 @@ describe('mergeLeaderboards', () => {
         score({ user: 3, total: 200, legacy: 1000 }),
       ],
     ];
-    expect(users(mergeLeaderboards(boards, 'score', 'stable'))).toEqual([3, 1]);
+    expect(users(mergeLeaderboards(boards, 'score', 'stable', ALL))).toEqual([3, 1]);
   });
 
   it('lets a stable play keep a player by the score they set in stable', () => {
@@ -112,7 +115,7 @@ describe('mergeLeaderboards', () => {
       [score({ user: 1, total: 900, legacy: null }, 1)],
       [score({ user: 1, total: 100, legacy: 700 }, 2)],
     ];
-    const merged = mergeLeaderboards(boards, 'score', 'stable');
+    const merged = mergeLeaderboards(boards, 'score', 'stable', ALL);
     expect(merged.scores.map((entry) => entry.scoreId)).toEqual([2]);
   });
 
@@ -125,7 +128,7 @@ describe('mergeLeaderboards', () => {
       ],
     ];
     for (const client of ['stable', 'lazer'] as const) {
-      expect(users(mergeLeaderboards(boards, 'pp', client))).toEqual([3, 2, 1]);
+      expect(users(mergeLeaderboards(boards, 'pp', client, ALL))).toEqual([3, 2, 1]);
     }
   });
 
@@ -137,7 +140,7 @@ describe('mergeLeaderboards', () => {
         score({ user: 3, total: 900, pp: 5 }),
       ],
     ];
-    const merged = mergeLeaderboards(boards, 'score', 'lazer');
+    const merged = mergeLeaderboards(boards, 'score', 'lazer', ALL);
     expect(merged.order).toBe('pp');
     expect(users(merged)).toEqual([2, 1, 3]);
     expect(rankingOrder(boards[0]!, 'score')).toBe('pp');
@@ -149,18 +152,62 @@ describe('mergeLeaderboards', () => {
     const board = Array.from({ length: 80 }, (_, index) =>
       score({ user: index + 1, total: 1_000_000 - index }),
     );
-    const merged = mergeLeaderboards([board.slice(0, 40), board.slice(30)], 'score', 'lazer');
+    const merged = mergeLeaderboards([board.slice(0, 40), board.slice(30)], 'score', 'lazer', ALL);
     expect(merged.scores).toHaveLength(LEADERBOARD_SIZE);
     expect(users(merged)).toEqual(Array.from({ length: LEADERBOARD_SIZE }, (_, i) => i + 1));
   });
 
   it('is empty without boards or scores', () => {
-    expect(mergeLeaderboards([], 'score', 'lazer')).toEqual({ scores: [], order: 'score' });
-    expect(mergeLeaderboards([[], []], 'pp', 'stable').scores).toEqual([]);
+    expect(mergeLeaderboards([], 'score', 'lazer', ALL)).toEqual({ scores: [], order: 'score' });
+    expect(mergeLeaderboards([[], []], 'pp', 'stable', ALL).scores).toEqual([]);
   });
 
-  it('merges the boards that answered when others failed (the caller leaves those out)', () => {
-    const merged = mergeLeaderboards([[score({ user: 1 })]], 'score', 'lazer');
-    expect(users(merged)).toEqual([1]);
+  it('puts a replaced score where the better one was met when values tie', () => {
+    const boards = [
+      [score({ user: 1, total: 500 }, 1)],
+      [score({ user: 2, total: 700 }, 2)],
+      [score({ user: 1, total: 700 }, 3)],
+    ];
+    expect(users(mergeLeaderboards(boards, 'score', 'lazer', ALL))).toEqual([2, 1]);
+  });
+});
+
+describe('mergeLeaderboards with the SD and PF switches', () => {
+  const boards = [
+    [
+      score({ user: 1, total: 900, mods: ['DT', 'SD'] }, 1),
+      score({ user: 2, total: 800, mods: ['DT', 'PF'] }, 2),
+      score({ user: 3, total: 700, mods: ['DT', 'CL'] }, 3),
+    ],
+    [
+      score({ user: 4, total: 600, mods: ['DT'] }, 4),
+      score({ user: 1, total: 100, mods: ['DT'] }, 5),
+    ],
+  ];
+  const ids = (merged: { scores: OsuScore[] }): number[] => merged.scores.map((s) => s.scoreId);
+
+  it('keeps every score with both switches on', () => {
+    expect(ids(mergeLeaderboards(boards, 'score', 'lazer', ALL))).toEqual([1, 2, 3, 4]);
+  });
+
+  it('leaves out the scores with SD when SD is off', () => {
+    const merged = mergeLeaderboards(boards, 'score', 'lazer', { sd: false, pf: true });
+    // Player 1 falls back to their other score instead of vanishing.
+    expect(ids(merged)).toEqual([2, 3, 4, 5]);
+  });
+
+  it('leaves out the scores with PF when PF is off', () => {
+    const merged = mergeLeaderboards(boards, 'score', 'lazer', { sd: true, pf: false });
+    expect(ids(merged)).toEqual([1, 3, 4]);
+  });
+
+  it('leaves out both when both are off, and never leaves out CL', () => {
+    const merged = mergeLeaderboards(boards, 'score', 'lazer', { sd: false, pf: false });
+    expect(ids(merged)).toEqual([3, 4, 5]);
+  });
+
+  it('leaves out a player whose only score has SD', () => {
+    const only = [[score({ user: 9, mods: ['SD'] }, 9)]];
+    expect(mergeLeaderboards(only, 'score', 'lazer', { sd: false, pf: true }).scores).toEqual([]);
   });
 });

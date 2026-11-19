@@ -194,6 +194,7 @@ export * from './widgets/widget-data.ts';
 export { leaderboardMoments } from './widgets/leaderboard-moments.ts';
 export * from './widgets/leaderboard-filter.ts';
 export { mergeLeaderboards, rankingOrder } from './widgets/leaderboard-merge.ts';
+export type { VariantSwitches } from './widgets/leaderboard-merge.ts';
 export { isLeaderboardFilterKey } from './style-pack/leaderboard-filter-options.ts';
 export * from './scenes/scene-data.ts';
 export {

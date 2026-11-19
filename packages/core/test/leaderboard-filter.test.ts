@@ -1,7 +1,7 @@
 /**
  * The mods filter of a leaderboard: the combinations it can name, the requests it asks the
- * website for (by exact combination, with HD/SD/PF variants and NC beside DT), its text, and the
- * choices the inspector refuses.
+ * website for (by exact combination, with and without HD, and NC beside DT; never SD, PF or CL),
+ * its text, and the choices the inspector refuses.
  */
 import { describe, expect, it } from 'vitest';
 import {
@@ -63,6 +63,8 @@ describe('the stored form', () => {
 
   it('reads the default from missing options', () => {
     expect(modsFilterFromOptions({})).toEqual(DEFAULT_MODS_FILTER);
+    expect(Object.isFrozen(DEFAULT_MODS_FILTER)).toBe(true);
+    expect(Object.isFrozen(DEFAULT_MODS_FILTER.combos)).toBe(true);
     expect(DEFAULT_MODS_FILTER).toEqual({
       mode: 'global',
       combos: [],
@@ -92,68 +94,34 @@ describe('the stored form', () => {
 });
 
 describe('combinationRequests', () => {
-  it('asks for DT with every variant, and for NC likewise', () => {
-    // The example of the design: DT and NC, each without and with HD, without, with SD or PF.
+  it('asks for DT and NC, each without and with HD', () => {
     const requests = texts(combinationRequests(custom(['DT']), ['DT']));
-    expect(requests).toHaveLength(12);
-    expect(requests.sort()).toEqual(
-      [
-        'DT',
-        'DTSD',
-        'DTPF',
-        'DTHD',
-        'DTHDSD',
-        'DTHDPF',
-        'NC',
-        'NCSD',
-        'NCPF',
-        'NCHD',
-        'NCHDSD',
-        'NCHDPF',
-      ].sort(),
-    );
+    expect(requests).toHaveLength(4);
+    expect(requests.sort()).toEqual(['DT', 'DTHD', 'NC', 'NCHD'].sort());
   });
 
-  it('asks for one request per variant of a combination without DT', () => {
-    expect(texts(combinationRequests(custom(['HR']), ['HR'])).sort()).toEqual(
-      ['HR', 'HRSD', 'HRPF', 'HRHD', 'HRHDSD', 'HRHDPF'].sort(),
-    );
+  it('asks for a combination without DT with and without HD', () => {
+    expect(texts(combinationRequests(custom(['HR']), ['HR']))).toEqual(['HR', 'HRHD']);
   });
 
-  it('asks for the combination alone with every variant off', () => {
+  it('asks for the combination alone with HD off', () => {
     expect(texts(combinationRequests(custom(['HR'], OFF), ['HR']))).toEqual(['HR']);
     expect(texts(combinationRequests(custom(['DT'], OFF), ['DT']))).toEqual(['DT', 'NC']);
   });
 
-  it('switches each variant on its own', () => {
-    expect(texts(combinationRequests(custom(['HR'], { ...OFF, hd: true }), ['HR']))).toEqual([
-      'HR',
-      'HRHD',
-    ]);
-    expect(texts(combinationRequests(custom(['HR'], { ...OFF, sd: true }), ['HR']))).toEqual([
-      'HR',
-      'HRSD',
-    ]);
-    expect(texts(combinationRequests(custom(['HR'], { ...OFF, pf: true }), ['HR']))).toEqual([
-      'HR',
-      'HRPF',
-    ]);
-  });
-
-  it('never asks for SD and PF together', () => {
-    for (const request of combinationRequests(custom(['HR']), ['HR'])) {
-      expect(request.includes('SD') && request.includes('PF')).toBe(false);
+  it('is not changed by the SD and PF switches', () => {
+    const asked = texts(combinationRequests(custom(['DT']), ['DT']));
+    for (const flags of [{ sd: false }, { pf: false }, { sd: false, pf: false }]) {
+      expect(texts(combinationRequests(custom(['DT'], flags), ['DT']))).toEqual(asked);
     }
   });
 
   it('writes NM as the website does, and NM with a variant as that mod', () => {
     expect(combinationRequests(custom([], OFF), [])).toEqual([['NM']]);
-    expect(texts(combinationRequests(custom(['']), [])).sort()).toEqual(
-      ['NM', 'SD', 'PF', 'HD', 'HDSD', 'HDPF'].sort(),
-    );
+    expect(texts(combinationRequests(custom(['']), []))).toEqual(['NM', 'HD']);
   });
 
-  it('lists the mods in the order of the seven, then the variants', () => {
+  it('lists the mods in the order of the seven, then HD', () => {
     const requests = combinationRequests(custom(['EZNFHTHRDTFLSO']), [
       'EZ',
       'NF',
@@ -164,12 +132,12 @@ describe('combinationRequests', () => {
       'SO',
     ]);
     expect(requests[0]).toEqual(['EZ', 'NF', 'HT', 'HR', 'DT', 'FL', 'SO']);
-    expect(requests.at(-1)).toEqual(['EZ', 'NF', 'HT', 'HR', 'NC', 'FL', 'SO', 'HD', 'PF']);
+    expect(requests.at(-1)).toEqual(['EZ', 'NF', 'HT', 'HR', 'NC', 'FL', 'SO', 'HD']);
   });
 
-  it('never sends CL', () => {
+  it('never sends SD, PF or CL', () => {
     for (const request of combinationRequests(custom(['DT']), ['DT'])) {
-      expect(request).not.toContain('CL');
+      for (const ignored of ['SD', 'PF', 'CL']) expect(request).not.toContain(ignored);
     }
   });
 });
@@ -204,7 +172,7 @@ describe('leaderboardRequests', () => {
   it('asks as the replay for "same as replay"', () => {
     const filter: LeaderboardModsFilter = { ...DEFAULT_MODS_FILTER, mode: 'replay' };
     const requests = texts(leaderboardRequests(filter, ['HD', 'NC', 'CL']));
-    expect(requests).toHaveLength(12);
+    expect(requests).toHaveLength(4);
     expect(requests).toContain('DT');
     expect(requests).toContain('NCHD');
     // The replay's own HD is a variant, not part of the combination.
@@ -222,18 +190,17 @@ describe('leaderboardRequests', () => {
     expect(leaderboardRequests(filter, ['HD', 'CL'])).toEqual([['NM']]);
   });
 
-  it('asks once for a request that two combinations share', () => {
-    // NM with HD and HD alone are the same request, as are DT's NC form and the NC of HT-less ones.
+  it('asks for NM with HD as HD, and never repeats a request', () => {
     const requests = texts(leaderboardRequests(custom([''], { ...OFF, hd: true }), []));
     expect(requests).toEqual(['NM', 'HD']);
-    const twice = texts(leaderboardRequests(custom(['HR', 'HR']), []));
-    expect(twice).toHaveLength(6);
+    const many = texts(leaderboardRequests(custom(['HR', 'DT', 'HRDT']), []));
+    expect(new Set(many).size).toBe(many.length);
   });
 
   it('does not ask for more than the limit of one minute', () => {
-    // Three combinations with DT take 36 requests.
-    const filter = custom(['DT', 'HRDT', 'EZDT']);
-    expect(requestCount(filter, [])).toBe(36);
+    // Eight combinations with DT would take 32 requests.
+    const filter = custom(['DT', 'HRDT', 'EZDT', 'NFDT', 'EZNFDT', 'HRDTFL', 'DTSO', 'HRDTSO']);
+    expect(requestCount(filter, [])).toBe(32);
     expect(leaderboardRequests(filter, [])).toHaveLength(MAX_LEADERBOARD_REQUESTS);
   });
 
@@ -249,9 +216,9 @@ describe('requestCount', () => {
   });
 
   it('counts the requests of each mode', () => {
-    expect(requestCount(custom(['HR']), [])).toBe(6);
+    expect(requestCount(custom(['HR']), [])).toBe(2);
     expect(requestCount(custom([]), [])).toBe(0);
-    expect(requestCount({ ...DEFAULT_MODS_FILTER, mode: 'replay' }, ['HR', 'DT'])).toBe(12);
+    expect(requestCount({ ...DEFAULT_MODS_FILTER, mode: 'replay' }, ['HR', 'DT'])).toBe(4);
   });
 });
 
@@ -292,9 +259,12 @@ describe('the choices of the inspector', () => {
   });
 
   it('refuses a combination that takes the requests past the limit', () => {
-    // 6 + 12 = 18 now; adding another DT takes it to 30 (allowed), a third to 42.
-    expect(combinationRefusal(custom(['HR', 'DT']), 'EZDT')).toBeNull();
-    expect(combinationRefusal(custom(['HR', 'DT', 'EZDT']), 'NFDT')).toBe('requests');
-    expect(combinationRefusal(custom(['DT', 'HRDT']), 'EZDT')).toBe('requests');
+    // Seven combinations with DT take 28 requests (allowed); the eighth would take 32.
+    const seven = ['DT', 'HRDT', 'EZDT', 'NFDT', 'EZNFDT', 'HRDTFL', 'DTSO'];
+    expect(requestCount(custom(seven), [])).toBe(28);
+    expect(combinationRefusal(custom(seven), 'HRDTSO')).toBe('requests');
+    expect(combinationRefusal(custom(seven.slice(0, 6)), 'DTSO')).toBeNull();
+    // With HD off nothing comes near the limit.
+    expect(combinationRefusal(custom(seven, OFF), 'HRDTSO')).toBeNull();
   });
 });
