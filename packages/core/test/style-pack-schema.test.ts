@@ -2,7 +2,9 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { schemaAccepts } from '../../../test-support/json-schema.ts';
+import { STYLE_PACK_LIMITS } from '../src/style-pack/limits.ts';
 import { PACK_TYPES, validateStylePack } from '../src/style-pack/validate.ts';
+import { BUILTIN_PACKS } from '../src/style-pack/builtin/index.ts';
 import { EXAMPLE_PACKS, examplePack, minimalPack } from './style-pack-fixtures.ts';
 
 const SCHEMA = JSON.parse(
@@ -26,6 +28,57 @@ describe('the JSON Schema of style.json', () => {
       expect(schemaAccepts(SCHEMA, SCHEMA, examplePack(name)), name).toBe(true);
     }
     expect(schemaAccepts(SCHEMA, SCHEMA, minimalPack())).toBe(true);
+  });
+
+  it('accepts every built-in pack', () => {
+    for (const { manifest } of BUILTIN_PACKS) {
+      expect(schemaAccepts(SCHEMA, SCHEMA, manifest), manifest.id).toBe(true);
+    }
+  });
+
+  it('has the maxima of the limits table', () => {
+    // Each entry: the places of the schema that state a maximum, as paths that end the way the
+    // listed pattern does, the keyword, and the limit that must equal it.
+    const L = STYLE_PACK_LIMITS;
+    const MAXIMA: [RegExp, string, number][] = [
+      [/^properties\.name$/, 'maxLength', L.nameChars],
+      [/^properties\.author$/, 'maxLength', L.authorChars],
+      [/^properties\.license$/, 'maxLength', L.licenseChars],
+      [/^properties\.description$/, 'maxLength', L.descriptionChars],
+      [/^properties\.notice$/, 'maxLength', L.noticeChars],
+      [/^properties\.box\.properties\.width$/, 'maximum', L.boxWidth],
+      [/^properties\.box\.properties\.height$/, 'maximum', L.boxHeight],
+      [/^properties\.params$/, 'maxItems', L.params],
+      [/^properties\.vars$/, 'maxProperties', L.vars],
+      [/^properties\.assets$/, 'maxProperties', L.images],
+      [/^properties\.fonts$/, 'maxProperties', L.fonts],
+      [/^properties\.keyframes$/, 'maxProperties', L.keyframeSets],
+      [/^properties\.keyframes\.additionalProperties$/, 'maxProperties', L.keyframesPerSet],
+      [/^\$defs\.expr$/, 'maxLength', L.expressionChars],
+      [/^\$defs\.node-\w+\.properties\.animations$/, 'maxItems', L.animationsPerNode],
+      [/^\$defs\.shadow\.properties\.blur\.oneOf\.0$/, 'maximum', L.shadowBlur],
+      [/^\$defs\.node-repeat\.properties\.max$/, 'maximum', L.repeatItems],
+      [/^\$defs\.param\.oneOf\.\d+\.properties\.help$/, 'maxLength', L.helpChars],
+      [/^\$defs\.param\.oneOf\.4\.properties\.maxLength$/, 'maximum', L.textChars],
+      [/^\$defs\.param\.oneOf\.5\.properties\.maxLength$/, 'maximum', L.wrappedTextChars],
+    ];
+    const found: [string, string, number][] = [];
+    const walk = (value: unknown, path: string[]): void => {
+      if (Array.isArray(value)) {
+        value.forEach((item, index) => walk(item, [...path, String(index)]));
+      } else if (value !== null && typeof value === 'object') {
+        for (const [key, inner] of Object.entries(value)) {
+          if (typeof inner === 'number') found.push([path.join('.'), key, inner]);
+          else walk(inner, [...path, key]);
+        }
+      }
+    };
+    walk(SCHEMA, []);
+    for (const [pattern, keyword, limit] of MAXIMA) {
+      const places = found.filter(([path, key]) => pattern.test(path) && key === keyword);
+      expect(places.length, `${pattern} ${keyword} is in the schema`).toBeGreaterThan(0);
+      for (const [path, , value] of places) expect(value, `${path} ${keyword}`).toBe(limit);
+    }
   });
 
   it('lists the same element types as the validator', () => {
