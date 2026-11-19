@@ -56,6 +56,14 @@ describe('the strains list', () => {
     expect(only.map((item) => item.total)).toEqual([1.25 / 1.75, 1]);
   });
 
+  it('smooths each skill over its own sections and counts the longest', () => {
+    const items = itemsOf(peaks({ aim: [2, 2, 2], speed: [2, 2] }));
+    expect(items).toHaveLength(3);
+    // Speed smoothed over its two sections: 1.5, 1.5; nothing past its end. Aim: 1.5, 2, 1.5.
+    expect(items.map((item) => item.speed)).toEqual([0.75, 0.75, 0]);
+    expect(items.map((item) => item.aim)).toEqual([0.75, 1, 0.75]);
+  });
+
   it('counts a peak that is not a positive number as 0', () => {
     const items = itemsOf(peaks({ aim: [Number.NaN, 4, -3, Number.POSITIVE_INFINITY, 4] }));
     // Cleaned 0, 4, 0, 0, 4: smoothed 1, 2, 1, 1, 2.

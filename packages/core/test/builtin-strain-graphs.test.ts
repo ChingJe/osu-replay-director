@@ -224,3 +224,98 @@ describe('the area strain graph', () => {
     expect(area(null).length).toBe(1);
   });
 });
+
+describe('strain graphs in other boxes and at odd positions', () => {
+  const at = (id: string, position: number | null, box: { width: number; height: number }) =>
+    frameOf(manifestOf(id), {
+      values: { strains: STRAINS, 'strains.position': position },
+      params: { aim: ACCENT, speed: ACCENT, progress: true },
+      theme: CLASSIC,
+      box,
+    });
+
+  it('draws the classic graph in the box it is given', () => {
+    const group = at('builtin:strainGraph.classic', 0.5, {
+      width: 400,
+      height: 100,
+    })[0] as GroupFrame;
+    // Heights 98 - total * 92; sections at 50, 150, 250, 350.
+    expect(polygon(group, 'all')!.points).toEqual([
+      ...[0, 100, 0, 52, 50, 52, 150, 6, 250, 6, 350, 52, 400, 52, 400, 100],
+    ]);
+    expect(polygon(group, 'played')!.points.slice(-4)).toEqual([200, 6, 200, 100]);
+  });
+
+  it('draws the area graph in the box it is given', () => {
+    const nodes = at('builtin:strainGraph.area', 0.5, { width: 500, height: 300 });
+    const graph = byId((nodes[0] as GroupFrame).children, 'graph') as GroupFrame;
+    expect(graph).toMatchObject({ width: 476, height: 254 });
+    const ahead = byId(graph.children, 'ahead') as GroupFrame;
+    const aim = byId(ahead.children, 'ahead-aim') as PolygonFrame;
+    expect(aim.points).toEqual([59.5, 127, 178.5, 0, 297.5, 127, 416.5, 254]);
+  });
+
+  it('keeps a single section's line to one point, which the renderer does not draw', () => {
+    const one = [{ x: 0.5, aim: 1, speed: 1, total: 1 }];
+    const nodes = frameOf(manifestOf('builtin:strainGraph.area'), {
+      values: { strains: one, 'strains.position': 1 },
+      params: { aim: ACCENT, speed: ACCENT, progress: true },
+      theme: CLASSIC,
+    });
+    const ahead = byId(
+      ((nodes[0] as GroupFrame).children.at(-1) as GroupFrame).children,
+      'ahead',
+    ) as GroupFrame;
+    // The line is one point: the renderer draws a polygon of fewer than two points as nothing.
+    expect((byId(ahead.children, 'ahead-aim') as PolygonFrame).points).toHaveLength(2);
+  });
+
+  it('draws no played part for a position before the start or one that is not a number', () => {
+    for (const position of [-0.5, Number.NaN]) {
+      const group = at('builtin:strainGraph.classic', position, {
+        width: 800,
+        height: 60,
+      })[0] as GroupFrame;
+      expect(polygon(group, 'played'), String(position)).toBeUndefined();
+      expect(polygon(group, 'played-lead'), String(position)).toBeUndefined();
+      const area = at('builtin:strainGraph.area', position, { width: 320, height: 200 });
+      const played = byId(
+        (byId((area[0] as GroupFrame).children, 'graph') as GroupFrame).children,
+        'played',
+      ) as GroupFrame;
+      expect(played.children, String(position)).toEqual([]);
+    }
+  });
+
+  it('cuts the curve as the drawing it replaces did, at every half pixel', () => {
+    // The old outline: along the baseline, up the left edge, over the curve, down at `right`.
+    const curve = STRAINS.map((item, i) => ({ x: ((i + 0.5) * 800) / 4, y: 58 - item.total * 52 }));
+    const outline = (right: number): number[] => {
+      const out = [0, 60, 0, curve[0]!.y];
+      let previous = { x: 0, y: curve[0]!.y };
+      for (const point of curve) {
+        if (point.x >= right) {
+          const t = point.x === previous.x ? 0 : (right - previous.x) / (point.x - previous.x);
+          return [...out, right, previous.y + (point.y - previous.y) * t, right, 60];
+        }
+        out.push(point.x, point.y);
+        previous = point;
+      }
+      return [...out, right, previous.y, right, 60];
+    };
+    const unique = (points: readonly number[]): number[] => {
+      const kept: number[] = [];
+      for (let i = 0; i < points.length; i += 2) {
+        if (kept.length >= 2 && kept.at(-2) === points[i] && kept.at(-1) === points[i + 1])
+          continue;
+        kept.push(points[i]!, points[i + 1]!);
+      }
+      return kept;
+    };
+    for (let right = 0.5; right <= 800; right += 0.5) {
+      const group = known(classic(right / 800));
+      const drawn = polygon(group, 'played') ?? polygon(group, 'played-lead');
+      expect(unique(drawn!.points), String(right)).toEqual(unique(outline(right)));
+    }
+  });
+});

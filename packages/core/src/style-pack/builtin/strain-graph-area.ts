@@ -66,8 +66,8 @@ export const STRAIN_GRAPH_AREA = builtinManifest({
     { key: 'progress', kind: 'boolean', label: 'Played portion', default: true },
   ],
   vars: {
-    graphWidth: `box.width - ${2 * GRAPH.margin}`,
-    graphHeight: `box.height - ${GRAPH.top + GRAPH.bottom}`,
+    graphWidth: `box.width - 2 * ${GRAPH.margin}`,
+    graphHeight: `box.height - ${GRAPH.top} - ${GRAPH.bottom}`,
     // The played part and the line move by the half pixel.
     right: 'round((strains.position ?? 0) * var(--graphWidth) * 2) / 2',
   },

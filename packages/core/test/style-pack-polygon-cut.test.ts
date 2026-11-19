@@ -85,6 +85,10 @@ describe('a polygon cut at untilX', () => {
     expect(pointsOf({ ...AREA }, 5)).toBeNull();
   });
 
+  it('draws nothing when untilX is not a number', () => {
+    expect(pointsOf({}, Number.NaN)).toBeNull();
+  });
+
   it('draws nothing for an empty list', () => {
     expect(pointsOf({ ...AREA }, 15, [])).toBeNull();
   });

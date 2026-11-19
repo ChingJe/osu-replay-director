@@ -488,7 +488,7 @@ class FrameBuilder {
     if (!ok) return null;
     if (points.untilX !== null) {
       const until = points.untilX(scope);
-      if (typeof until !== 'number') return null;
+      if (typeof until !== 'number' || Number.isNaN(until)) return null;
       cutAfter(flat, until);
     }
     // With no point left there is nothing for `before` and `after` to join: nothing is drawn.
