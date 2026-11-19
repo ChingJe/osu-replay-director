@@ -27,6 +27,7 @@ import { PP_PLAIN } from './pp-plain.ts';
 import { SCORE_CLASSIC } from './score-classic.ts';
 import { SCORE_SMALL } from './score-small.ts';
 import { STARS_CLASSIC } from './stars-classic.ts';
+import { TEXT_PLAIN } from './text-plain.ts';
 import { STRAIN_GRAPH_AREA } from './strain-graph-area.ts';
 import { STRAIN_GRAPH_CLASSIC } from './strain-graph-classic.ts';
 import { COMBO_CLASSIC } from './combo-classic.ts';
@@ -75,6 +76,7 @@ const MANIFESTS: readonly StylePackManifest[] = [
   STRAIN_GRAPH_CLASSIC,
   STRAIN_GRAPH_AREA,
   IMAGE_PLAIN,
+  TEXT_PLAIN,
 ];
 
 /** The built-in packs, checked as a user's pack is; throws on the first one that is unsound. */

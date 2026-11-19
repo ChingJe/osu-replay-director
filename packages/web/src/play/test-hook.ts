@@ -8,7 +8,7 @@
 import type { GameFrame, ProcessedBeatmap, ProjectMeta } from '@ord/core';
 import type { TimelineRange } from '../playback/timeline-range.ts';
 import type { PlaybackSession } from '../playback/session.ts';
-import { liveTextValues } from '../render/hud/custom-text.ts';
+import { liveTextValues } from '../render/hud/live-text.ts';
 import type { DrawnElement } from '../render/hud/hud.ts';
 
 /** How often Auto was generated again in the playback (a change of its cursor), and the latest frames. */

@@ -29,20 +29,6 @@ function skin(type: ElementType, label: string, needs: readonly StyleNeed[] = []
   return style(type, 'skin', label, ['skin', ...needs]);
 }
 
-/** A text size option, in reference pixels. */
-function textSize(fallback: number, min = 12, max = 64): OptionSpec {
-  return {
-    key: 'size',
-    kind: 'number',
-    label: 'Text size',
-    default: fallback,
-    min,
-    max,
-    step: 1,
-    unit: 'px',
-  };
-}
-
 function toggle(key: string, label: string, fallback: boolean): OptionSpec {
   return { key, kind: 'boolean', label, default: fallback };
 }
@@ -68,9 +54,6 @@ const FIT: OptionSpec = {
     { value: 'fill', label: 'Stretch' },
   ],
 };
-
-/** The longest text of a text element, characters. */
-export const MAX_TEXT_ELEMENT = 2000;
 
 /** The style of the built-in pack `id`: its options and needs come from the pack itself. */
 function packStyle(id: string): StyleDefinition {
@@ -149,46 +132,7 @@ const DEFINITIONS: readonly StyleDefinition[] = [
       toggle('ppSource', 'pp source', true),
     ],
   ),
-  style(
-    'text',
-    'plain',
-    'Text',
-    [],
-    [
-      {
-        key: 'text',
-        kind: 'template',
-        label: 'Text',
-        default: 'New text',
-        maxLength: MAX_TEXT_ELEMENT,
-        purpose: 'scene',
-      },
-      textSize(40, 8, 200),
-      { key: 'colour', kind: 'colour', label: 'Colour', default: 'text' },
-      {
-        key: 'weight',
-        kind: 'enum',
-        label: 'Weight',
-        default: 'bold',
-        choices: [
-          { value: 'regular', label: 'Regular' },
-          { value: 'bold', label: 'Bold' },
-        ],
-      },
-      {
-        key: 'align',
-        kind: 'enum',
-        label: 'Align',
-        default: 'center',
-        choices: [
-          { value: 'left', label: 'Left' },
-          { value: 'center', label: 'Centre' },
-          { value: 'right', label: 'Right' },
-        ],
-      },
-      { key: 'font', kind: 'font', label: 'Font', default: 'display' },
-    ],
-  ),
+  packStyle('builtin:text.plain'),
   packStyle('builtin:image.plain'),
   style(
     'video',

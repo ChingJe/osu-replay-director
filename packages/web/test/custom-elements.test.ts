@@ -11,7 +11,7 @@ import { CLASSIC_THEME, defaultLayout, defaultSkinIni } from '@ord/core';
 import type { ImageInfo, PlacedElement } from '@ord/core';
 import { makeGif, solidPng } from '../../../test-support/images.ts';
 import { elementTime } from '../src/render/hud/custom-picture.ts';
-import { CustomText, liveTextValues } from '../src/render/hud/custom-text.ts';
+import { liveTextValues } from '../src/render/hud/live-text.ts';
 import { Hud } from '../src/render/hud/hud.ts';
 import { computeLayout } from '../src/render/layout.ts';
 import { AssetMedia, MissingPicture } from '../src/render/media/asset-media.ts';
@@ -135,16 +135,6 @@ function sprites(container: Container): Sprite[] {
   const found: Sprite[] = [];
   const walk = (node: Container) => {
     if (node instanceof Sprite && !(node instanceof Text)) found.push(node);
-    for (const child of node.children) walk(child);
-  };
-  walk(container);
-  return found;
-}
-
-function texts(container: Container): Text[] {
-  const found: Text[] = [];
-  const walk = (node: Container) => {
-    if (node instanceof Text) found.push(node);
     for (const child of node.children) walk(child);
   };
   walk(container);
@@ -337,22 +327,6 @@ describe('the text the user adds', () => {
     ).toBe('FC');
     // The accuracy is written as the play's client writes it: 98.765% is 98.77 on stable.
     expect(liveTextValues({ ...state, client: 'stable' }).acc).toBe('98.77');
-    const text = new CustomText(CLASSIC_THEME, {
-      text: '{player} | {acc}% {{pp}} {unknown} {date}{beatmap_url}',
-      size: 40,
-      colour: 'accent',
-      weight: 'bold',
-      align: 'right',
-      font: 'display',
-    });
-    text.resize(500, 80);
-    text.update(state);
-    const [node] = texts(text.display);
-    expect(node!.text).toBe('Someone | 98.76% {pp} {unknown} ');
-    expect(node!.anchor.x).toBe(1);
-    expect(node!.position.x).toBe(500);
-    expect(node!.style.wordWrapWidth).toBe(500);
-    expect(node!.style.fontWeight).toBe('700');
   });
 });
 

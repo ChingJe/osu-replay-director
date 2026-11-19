@@ -41,7 +41,6 @@ import { AccuracyCounter } from './accuracy.ts';
 import { ComboCounter } from './combo.ts';
 import { FittedMedia, videoSource } from './custom-picture.ts';
 import type { PictureFit } from './custom-picture.ts';
-import { CustomText } from './custom-text.ts';
 import { Countdown } from './countdown.ts';
 import type { HudElement, HudSkin } from './element.ts';
 import { HealthBar } from './health.ts';
@@ -140,7 +139,6 @@ const numberOption = (value: OptionValue | undefined): number => Number(value);
 const pictureFit = (value: OptionValue | undefined): PictureFit =>
   value === 'cover' || value === 'fill' ? value : 'contain';
 
-filling('builtin:text.plain', (c, o) => new CustomText(c.theme, o));
 filling(
   'builtin:video.plain',
   (c, o) =>
