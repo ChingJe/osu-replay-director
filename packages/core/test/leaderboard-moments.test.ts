@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import type { OsuScore } from '../src/api-osu.ts';
 import type { PlayRecord } from '../src/hud/play-record.ts';
+import { STYLE_PACK_LIMITS } from '../src/style-pack/limits.ts';
 import { leaderboardMoments } from '../src/widgets/leaderboard-moments.ts';
 import type { WidgetSources } from '../src/widgets/widget-data.ts';
 import { widgetFrameAt } from '../src/widgets/widget-data.ts';
@@ -96,6 +97,19 @@ const RECORD = {
 } as unknown as PlayRecord;
 
 describe('the moments the live row changes its place', () => {
+  it('are never more than the limit, however often the place changes', () => {
+    // The pp swings above and below a score at every point.
+    const points = Array.from({ length: 5000 }, (_, i) => ({
+      time: i,
+      starRating: 1,
+      pp: i % 2 === 0 ? 10 : 200,
+    }));
+    const swing = sources({
+      performance: { ...sources().performance!, points },
+    });
+    expect(leaderboardMoments(swing, RECORD)).toHaveLength(STYLE_PACK_LIMITS.historyStates);
+  });
+
   it('start with the place before anything is judged, at minus infinity', () => {
     const [first] = leaderboardMoments(sources(), RECORD);
     expect(first).toMatchObject({ time: Number.NEGATIVE_INFINITY });

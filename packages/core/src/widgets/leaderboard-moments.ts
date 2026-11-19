@@ -8,6 +8,7 @@
 
 import type { PlayRecord } from '../hud/play-record.ts';
 import type { ValueEntry } from '../hud/value-record.ts';
+import { STYLE_PACK_LIMITS } from '../style-pack/limits.ts';
 import { livePlace } from './leaderboard.ts';
 import { lastAtOrBefore } from './timed.ts';
 import { ppAt } from './widget-data.ts';
@@ -27,7 +28,8 @@ function valueAt(entries: readonly ValueEntry[], time: number, initial: number):
 
 /**
  * The moments the live row of `sources`' leaderboard takes a new place, in time order, the first
- * being the place before anything is judged; none without a leaderboard. `live` holds what the
+ * being the place before anything is judged; none without a leaderboard. At most
+ * `STYLE_PACK_LIMITS.historyStates` of them. `live` holds what the
  * record has of the play then (the score, accuracy, combo and health); the grade is not in the
  * record and reads `A`, so that a row made from it is right in its place and name but not in its
  * grade.
@@ -54,6 +56,8 @@ export function leaderboardMoments(
     const value = board.order === 'pp' ? (ppAt(sources, time) ?? 0) : score;
     const here = livePlace(board, sources, value);
     if (here === place) continue;
+    // A bound on the work however the pp moves: the changes after it are not recorded.
+    if (moments.length >= STYLE_PACK_LIMITS.historyStates) break;
     place = here;
     // The highest combo so far: the combo track up to this time.
     while (combos < record.combos.length && record.combos[combos]!.time <= time) {
