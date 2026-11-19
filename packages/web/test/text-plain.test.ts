@@ -6,10 +6,11 @@
 import { CanvasTextMetrics, Text } from 'pixi.js';
 import type { Container } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
-import { BUILTIN_STYLES, CLASSIC_THEME, defaultSkinIni } from '@ord/core';
+import { BUILTIN_STYLES, CLASSIC_THEME, defaultSkinIni, validateStylePack } from '@ord/core';
 import type { ComponentTheme, OptionValues, PlacedElement } from '@ord/core';
 import { TEXT_TOKENS } from '../../core/src/text-template.ts';
 import { fakeTextMeasuring } from '../../../test-support/text-measure.ts';
+import { PackElement } from '../src/render/hud/pack-element.ts';
 import { resolveHudStyle } from '../src/render/hud/hud-styles.ts';
 import { liveTemplates, paramValues } from '../src/render/hud/pack/pack-params.ts';
 import { AssetMedia } from '../src/render/media/asset-media.ts';
@@ -281,5 +282,63 @@ describe('the text the style draws', () => {
     const part = await made({ size: 8, text: 'x'.repeat(2500) });
     // The option is cut where it is set; the frame cuts again at the limit it shows.
     expect(textOf(part.display).text.length).toBeLessThanOrEqual(2000);
+  });
+});
+
+describe('the lines of a pack element', () => {
+  it('are in the element, with the groups the text is in applied (a scale about the origin)', async () => {
+    const result = validateStylePack(
+      {
+        format: 'osu-replay-director/style',
+        formatVersion: 1,
+        id: 'test:text.lines',
+        type: 'text',
+        name: 'Lines',
+        version: '1.0.0',
+        author: 'a',
+        license: 'MIT',
+        box: { width: 200, height: 100, resize: 'scale' },
+        place: { x: 0, y: 0 },
+        root: [
+          {
+            type: 'group',
+            x: 100,
+            y: 50,
+            width: 100,
+            height: 40,
+            origin: [0, 0],
+            scale: 2,
+            children: [
+              { type: 'text', text: 'abc', size: 10, wrap: true, width: 100, height: 40 },
+              { type: 'text', text: 'not wrapped', size: 10, width: 100, height: 40 },
+            ],
+          },
+        ],
+      },
+      ['style.json'],
+    );
+    if (!result.ok) throw new Error(result.errors.map((e) => e.message).join('\n'));
+    const element = new PackElement({
+      pack: { sha256: null, manifest: result.pack.manifest },
+      options: {},
+      theme: CLASSIC_THEME,
+      hitWindows: { hit300: 31.5, hit100: 75.5, hit50: 119.5, missAfter: 121 },
+      media: new AssetMedia(),
+      background: () => null,
+    });
+    element.layout(FRAME);
+    expect(element.lineBoxes()).toEqual([]);
+    await sleep(0);
+    element.update(STATE, 0);
+    // One line of three 5 px characters, as high as the font size, at the group's corner and
+    // twice as large.
+    const [line, ...rest] = element.lineBoxes();
+    expect(rest).toEqual([]);
+    expect(line!.x).toBe(100);
+    expect(line!.y).toBe(50);
+    // Three 5 px characters, doubled.
+    expect(line!.width).toBe(30);
+    expect(line!.height).toBeGreaterThan(0);
+    element.destroy();
   });
 });
