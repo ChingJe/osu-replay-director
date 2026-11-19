@@ -10,7 +10,7 @@
  */
 
 import { Container, Text } from 'pixi.js';
-import { CLASSIC_THEME, referenceScale } from '@ord/core';
+import { referenceScale } from '@ord/core';
 import type { ComponentTheme } from '@ord/core';
 import type { TextStyleFontWeight } from 'pixi.js';
 import type { FrameLayout, HudElement } from './element.ts';
@@ -48,13 +48,6 @@ export function widgetColours(theme: Readonly<ComponentTheme>): WidgetColours {
     },
   };
 }
-
-/**
- * The judgement colours of the classic theme: the design system's `--color-judge-*` in
- * `ui/tokens.css`, which Pixi cannot read (a test keeps the two equal). The scenes use them
- * until they take the video's theme.
- */
-export const JUDGEMENT_COLOURS = widgetColours(CLASSIC_THEME).judgement;
 
 export interface WidgetTextOptions {
   readonly size: number;

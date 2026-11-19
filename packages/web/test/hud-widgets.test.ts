@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
+  CLASSIC_THEME,
   BUILTIN_ELEMENTS,
   BUILTIN_STYLES,
   ELEMENT_TYPE_INFO,
@@ -18,7 +19,7 @@ import { Hud, defaultVideoLook } from '../src/render/hud/hud.ts';
 import { placeInBox } from '../src/render/hud/placement.ts';
 import { HUD_STYLE_IDS } from '../src/render/hud/hud-styles.ts';
 import { HIT_ERROR_FADE_MS } from '../src/render/hud/hit-error-timing.ts';
-import { JUDGEMENT_COLOURS } from '../src/render/hud/widget.ts';
+import { widgetColours } from '../src/render/hud/widget.ts';
 import { computeLayout } from '../src/render/layout.ts';
 import type { SkinTextures } from '../src/render/skin-textures.ts';
 import type { HudState } from '../src/render/types.ts';
@@ -209,7 +210,7 @@ describe('the judgement colours', () => {
       if (!match) throw new Error(`--color-judge-${name} not found in tokens.css`);
       return Number.parseInt(match[1]!, 16);
     };
-    expect(JUDGEMENT_COLOURS).toEqual({
+    expect(widgetColours(CLASSIC_THEME).judgement).toEqual({
       300: token('300'),
       100: token('100'),
       50: token('50'),

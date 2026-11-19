@@ -3,8 +3,11 @@
  * with HD or FL, then A to D, and F in the failure colour (the theme's miss colour).
  */
 
+import { CLASSIC_THEME } from '@ord/core';
 import type { ReplayRank } from '@ord/core';
-import { JUDGEMENT_COLOURS } from './hud/widget.ts';
+
+/** The failure colour: the classic theme's miss colour (the video's theme does not change grades). */
+const FAILURE = Number.parseInt(CLASSIC_THEME.colours.judgement.miss.slice(1), 16);
 
 const GRADE_COLOURS: Readonly<Record<ReplayRank, number>> = {
   XH: 0xd5dbe6,
@@ -15,7 +18,7 @@ const GRADE_COLOURS: Readonly<Record<ReplayRank, number>> = {
   B: 0x5aa9f2,
   C: 0xb783f5,
   D: 0xef5f6f,
-  F: JUDGEMENT_COLOURS.miss,
+  F: FAILURE,
 };
 
 export function gradeColour(grade: ReplayRank): number {
