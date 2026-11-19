@@ -985,12 +985,11 @@
         },
         "text": {
           "type": "string",
-          "maxLength": 512,
           "description": "The text, with {expression} parts. In any expression (here and in every property that takes one): texts join with +; numbers are written as text first (fixed, thousands, pad). Text functions count characters as Unicode code points: length(t), slice(t, start, end?) (negative indexes count from the end), ellipsis(t, n), initial(t), initials(t, n), upper(t) and hash(t). hash is the 32-bit FNV-1a of the text's UTF-16 code units: start at 2166136261; for each unit xor it in, then multiply by 16777619 modulo 2^32; the result is a whole number from 0 to 4294967295. pick(i, a, b, ...) gives the i-th candidate counted from 0 (no value when i is out of range). A text an expression gives is cut at 2000 characters."
         },
         "wrap": {
           "$ref": "#/$defs/bool",
-          "description": "Break the text into lines at the node's width: at spaces, and between characters inside a word that is longer than the width. Each line is aligned by align and the block of lines is placed by valign (baseline is the first line's). A line is as high as the font's size. The node needs a width larger than 0 and cannot have a maxWidth; a text that wraps may be 2000 characters long, any other text 200."
+          "description": "Break the text into lines at the node's width: at spaces, and between characters inside a word that is longer than the width. Each line is aligned by align and the block of lines is placed by valign (baseline is the first line's). A line is as high as the font's line height. The node needs a width larger than 0 and cannot have a maxWidth; a text that wraps may be 2000 characters long, any other text 200."
         },
         "align": {
           "anyOf": [{ "enum": ["left", "center", "right"] }, { "$ref": "#/$defs/enum-param" }]
@@ -1005,7 +1004,8 @@
           "$ref": "#/$defs/bool"
         },
         "tabular": {
-          "$ref": "#/$defs/bool"
+          "$ref": "#/$defs/bool",
+          "description": "Measure every digit as a zero, so a changing number keeps its width. Ignored in a text that wraps: its lines are broken from the real text."
         },
         "shadow": {
           "$ref": "#/$defs/shadow"
@@ -1385,6 +1385,7 @@
           }
         },
         {
+          "description": "A text parameter that takes the tokens of the play. In an expression var(--key) gives the text with the tokens filled in as the play goes ({player}, {acc}, ...; {{ and }} are single braces, and a token with no value writes nothing). It reads whatever the pack's needs say, unchanged.",
           "type": "object",
           "additionalProperties": false,
           "required": ["key", "kind", "label", "default", "maxLength", "purpose"],

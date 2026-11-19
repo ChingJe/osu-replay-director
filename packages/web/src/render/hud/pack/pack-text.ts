@@ -79,7 +79,10 @@ export class PackTextMeasurer implements TextMeasurer {
 
   measure(run: TextRun): TextMetrics {
     // Tabular digits: every digit is measured as a zero, so a changing number keeps its width.
-    const text = run.tabular ? run.text.replace(/[0-9]/g, '0') : run.text;
+    // Not in a text that breaks into lines: the lines are drawn from the real text, so they
+    // must be broken from it too, or the measured lines would not be the drawn ones.
+    const zeroed = run.tabular === true && (run.wrapWidth ?? 0) <= 0;
+    const text = zeroed ? run.text.replace(/[0-9]/g, '0') : run.text;
     const key = `${run.font}|${run.size}|${run.weight}|${run.letterSpacing}|${run.shadowDistance}|${run.wrapWidth ?? 0}|${text}`;
     let metrics = this.#cache.get(key);
     if (metrics === undefined) {

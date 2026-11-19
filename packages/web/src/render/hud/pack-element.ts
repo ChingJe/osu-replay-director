@@ -164,6 +164,7 @@ export class PackElement implements HudElement {
       this.failed = false;
     } catch (error) {
       this.view.clear();
+      this.nodes = [];
       if (!this.failed) {
         console.warn(`The style pack ${this.pack.manifest.id} could not be drawn.`, error);
       }
