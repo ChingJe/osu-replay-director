@@ -137,12 +137,12 @@ describeWithFfmpeg('elements of the user', () => {
     });
     expect(typed).toEqual({ value: 'Typed before the redraw', focused: true });
     // Committed as it would have been without the redraw.
-    await page.press('[data-field="option-text"]', 'Enter');
+    await page.locator('[data-field="option-text"]').blur();
     await savedProjectWhen(page, (saved) =>
       JSON.stringify(saved.project).includes('Typed before the redraw'),
     );
     await page.fill('[data-field="option-text"]', 'Synthetic Channel');
-    await page.press('[data-field="option-text"]', 'Enter');
+    await page.locator('[data-field="option-text"]').blur();
     await savedProjectWhen(page, (saved) =>
       JSON.stringify(saved.project).includes('Synthetic Channel'),
     );

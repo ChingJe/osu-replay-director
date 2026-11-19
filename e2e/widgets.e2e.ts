@@ -110,9 +110,10 @@ describe('the information widgets', () => {
       const board = widgets.leaderboard!;
       const live = board.rows.find((row) => row.live)!;
       expect(live.username).toBe('Synthetic Player');
-      // Below every made-up score with at least the play's pp.
-      const above = LEADERBOARD.filter(([, pp]) => pp >= state.judged * PP_PER_OBJECT).length;
+      // The board ranks by score (its default): below every made-up score at least the play's.
+      const above = board.rows.filter((row) => !row.live && row.score >= live.score).length;
       expect(board.liveRank).toBe(above + 1);
+      expect(board.rows.filter((row) => !row.live)).toHaveLength(LEADERBOARD.length);
       expect(widgets.progress.intro).toBe(false);
       expect(widgets.progress.fraction).toBeGreaterThan(0);
       expect(widgets.progress.fraction).toBeLessThan(1);

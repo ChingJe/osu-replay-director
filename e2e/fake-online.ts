@@ -130,7 +130,8 @@ export async function fakeOnlineAnswers(
                 rank: 'S',
                 pp,
                 totalScore: 1_000_000 - index * 1000,
-                legacyTotalScore: null,
+                // A score set on stable too, so that a stable play is ranked against it.
+                legacyTotalScore: 1_000_000 - index * 1000,
                 endedAt: 0,
                 passed: true,
                 hasReplay: false,
