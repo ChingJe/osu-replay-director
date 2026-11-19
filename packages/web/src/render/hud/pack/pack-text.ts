@@ -50,20 +50,22 @@ export class PackTextMeasurer implements TextMeasurer {
    * width it measures; the shadow's look is the view's to set.
    */
   style(
-    run: Pick<TextRun, 'font' | 'size' | 'weight' | 'letterSpacing'> & {
+    run: Pick<TextRun, 'font' | 'size' | 'weight' | 'italic' | 'letterSpacing'> & {
       readonly shadowDistance?: number;
       readonly wrapWidth?: number;
     },
   ): TextStyle {
     const distance = run.shadowDistance ?? 0;
     const wrapWidth = run.wrapWidth ?? 0;
-    const key = `${run.font}|${run.size}|${run.weight}|${run.letterSpacing}|${distance}|${wrapWidth}`;
+    const italic = run.italic === true;
+    const key = `${run.font}|${run.size}|${run.weight}|${italic}|${run.letterSpacing}|${distance}|${wrapWidth}`;
     let style = this.#styles.get(key);
     if (style === undefined) {
       style = new TextStyle({
         fontFamily: packFontFamily(run.font, this.#theme, this.#resources),
         fontSize: run.size,
         fontWeight: String(run.weight) as TextStyle['fontWeight'],
+        fontStyle: italic ? 'italic' : 'normal',
         letterSpacing: run.letterSpacing,
         // Lines break at spaces, and inside a word that is longer than the line.
         ...(wrapWidth > 0 ? { wordWrap: true, breakWords: true, wordWrapWidth: wrapWidth } : {}),
@@ -83,7 +85,7 @@ export class PackTextMeasurer implements TextMeasurer {
     // must be broken from it too, or the measured lines would not be the drawn ones.
     const zeroed = run.tabular === true && (run.wrapWidth ?? 0) <= 0;
     const text = zeroed ? run.text.replace(/[0-9]/g, '0') : run.text;
-    const key = `${run.font}|${run.size}|${run.weight}|${run.letterSpacing}|${run.shadowDistance}|${run.wrapWidth ?? 0}|${text}`;
+    const key = `${run.font}|${run.size}|${run.weight}|${run.italic === true}|${run.letterSpacing}|${run.shadowDistance}|${run.wrapWidth ?? 0}|${text}`;
     let metrics = this.#cache.get(key);
     if (metrics === undefined) {
       const measured = CanvasTextMetrics.measureText(text, this.style(run));

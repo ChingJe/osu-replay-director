@@ -139,6 +139,36 @@ describe('the width the measurer gives a pack text', () => {
     }
   }
 
+  it('is the width Pixi draws an italic text with, and the text is drawn in italic', () => {
+    const view = new PackView();
+    const context = { measurer, picture: () => null, resolution: 1 };
+    for (const italic of [true, false]) {
+      const base = { text: 'Rank 12', font: 'display', size: 20, weight: 500, letterSpacing: 0 };
+      const measured = measurer.measure({
+        ...base,
+        ...(italic ? { italic } : {}),
+        tabular: false,
+        shadowDistance: 0,
+      });
+      view.update([frame({ ...base, ...(italic ? { italic } : {}) })], context);
+      const drawn = view.display.children[0]!.children[0] as Text;
+      expect(drawn.style.fontStyle).toBe(italic ? 'italic' : 'normal');
+      expect(measured.width).toBeCloseTo(drawn.width, 9);
+    }
+    // The stand-in measures by the font string, so italic and upright differ.
+    const upright = { text: 'Rank 12', font: 'display', size: 20, weight: 500, letterSpacing: 0 };
+    const slanted = measurer.measure({
+      ...upright,
+      italic: true,
+      tabular: false,
+      shadowDistance: 0,
+    });
+    expect(slanted.width).not.toBe(
+      measurer.measure({ ...upright, tabular: false, shadowDistance: 0 }).width,
+    );
+    view.destroy();
+  });
+
   it('is longer by the shadow’s distance than the same text without one', () => {
     const base = { text: 'Score', font: 'body', size: 20, weight: 400, letterSpacing: 0 };
     const plain = measurer.measure({ ...base, tabular: false, shadowDistance: 0 });

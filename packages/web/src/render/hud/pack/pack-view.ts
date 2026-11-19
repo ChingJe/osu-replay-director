@@ -366,6 +366,7 @@ class TextView extends NodeView {
     if (style.fontFamily !== family) style.fontFamily = family;
     if (style.fontSize !== node.size) style.fontSize = node.size;
     if (style.fontWeight !== base.fontWeight) style.fontWeight = base.fontWeight;
+    if (style.fontStyle !== base.fontStyle) style.fontStyle = base.fontStyle;
     if (style.letterSpacing !== node.letterSpacing) style.letterSpacing = node.letterSpacing;
     // A text that wraps breaks into lines at its box's width (inside a word that is longer than
     // that) and aligns them as it is aligned; it is measured the same way (`PackTextMeasurer`).

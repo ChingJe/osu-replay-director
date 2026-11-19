@@ -64,6 +64,8 @@ export interface FrameInput {
   time?: number;
   play?: PackPlayData | null;
   box?: { width: number; height: number };
+  /** What measures the texts; the fixed-width {@link MEASURER} when left out. */
+  measurer?: TextMeasurer;
 }
 
 /** A pack made of `parts` laid over the smallest sound pack; it must pass the validator. */
@@ -103,7 +105,7 @@ export function frameOf(manifest: StylePackManifest, input: FrameInput = {}): Fr
   scope.time = input.time ?? 0;
   scope.play = input.play ?? null;
   scope.beginFrame();
-  return evaluateFrame(program, scope, MEASURER, {
+  return evaluateFrame(program, scope, input.measurer ?? MEASURER, {
     colour: colourOfHex('#ffffff')!,
     font: 'body',
     size: 16,

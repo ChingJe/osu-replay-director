@@ -23,6 +23,7 @@ export interface Inherited {
   readonly font: string;
   readonly size: number;
   readonly weight: number;
+  readonly italic: boolean;
   readonly letterSpacing: number;
 }
 
@@ -54,6 +55,7 @@ export function textNode(
     font: inherited.font,
     size: inherited.size,
     weight: inherited.weight,
+    ...(inherited.italic ? { italic: true } : {}),
     letterSpacing: inherited.letterSpacing,
     tabular,
     shadowDistance: shadow === null ? 0 : Math.hypot(shadow.x, shadow.y),
@@ -73,6 +75,7 @@ export function textNode(
     font: inherited.font,
     size: inherited.size,
     weight: inherited.weight,
+    ...(inherited.italic ? { italic: true } : {}),
     letterSpacing: inherited.letterSpacing,
     colour: inherited.colour,
     align,

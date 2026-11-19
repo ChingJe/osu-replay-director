@@ -7,6 +7,8 @@ export interface TextRun {
   readonly font: string;
   readonly size: number;
   readonly weight: number;
+  /** Drawn in italic (a face without an italic is slanted, as CSS does); absent: upright. */
+  readonly italic?: boolean;
   readonly letterSpacing: number;
   readonly tabular: boolean;
   /**

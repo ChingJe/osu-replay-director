@@ -105,6 +105,8 @@ export interface TextFrame extends FrameBase {
   readonly font: string;
   readonly size: number;
   readonly weight: number;
+  /** Drawn in italic; left out (not false) of a text that is upright. */
+  readonly italic?: boolean;
   /** Pixels. */
   readonly letterSpacing: number;
   readonly colour: Colour;

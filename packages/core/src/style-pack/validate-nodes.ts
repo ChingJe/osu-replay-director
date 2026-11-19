@@ -47,6 +47,7 @@ const COMMON = [
   'font',
   'size',
   'weight',
+  'italic',
   'letterSpacing',
 ];
 
@@ -82,6 +83,7 @@ const SIMPLE: Readonly<Record<string, PropKind>> = dict<PropKind>({
   colour: 'colour',
   size: 'number',
   weight: 'number',
+  italic: 'boolean',
   fill: 'fill',
   tint: 'colour',
   clip: 'boolean',

@@ -147,11 +147,13 @@ class FrameBuilder {
     const size = number(values.get('size'), parent.inherited.size);
     const spacing = values.get('letterSpacing');
     const font = values.get('font');
+    const italic = values.get('italic');
     const inherited: Inherited = {
       colour: colourOf(values.get('colour')) ?? parent.inherited.colour,
       font: typeof font === 'string' ? font : parent.inherited.font,
       size,
       weight: number(values.get('weight'), parent.inherited.weight),
+      italic: typeof italic === 'boolean' ? italic : parent.inherited.italic,
       letterSpacing:
         spacing === undefined
           ? parent.inherited.letterSpacing
@@ -433,6 +435,6 @@ export function evaluateFrame(
   return builder.nodes(program.root, {
     width: scope.box.width,
     height: scope.box.height,
-    inherited: { ...root, letterSpacing: 0 },
+    inherited: { ...root, italic: false, letterSpacing: 0 },
   });
 }
