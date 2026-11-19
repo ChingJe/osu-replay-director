@@ -1,3 +1,4 @@
+/// <reference types="node" />
 /**
  * The fonts shipped with the application: each font a theme can name has its faces declared in
  * the style sheet, every font file is used and starts like a WOFF2 file, and every font has its
