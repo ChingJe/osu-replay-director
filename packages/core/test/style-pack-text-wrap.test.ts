@@ -131,6 +131,26 @@ describe('the frame of a text that wraps', () => {
     ]);
   });
 
+  it.each([
+    ['left', 'top', 0, 0],
+    ['left', 'middle', 0, 5],
+    ['left', 'bottom', 0, 10],
+    ['left', 'baseline', 0, 32],
+    ['center', 'top', 37.5, 0],
+    ['center', 'middle', 37.5, 5],
+    ['center', 'bottom', 37.5, 10],
+    ['center', 'baseline', 37.5, 32],
+    ['right', 'top', 75, 0],
+    ['right', 'middle', 75, 5],
+    ['right', 'bottom', 75, 10],
+    ['right', 'baseline', 75, 32],
+  ])('puts a %s %s text where its alignment says', (align, valign, shortX, firstY) => {
+    // Lines of 100, 100 and 25: the shortest is at the side, the first line at the vertical place.
+    const { lines } = wrapped({ text: 'x'.repeat(45), align, valign });
+    expect(lines.map((line) => line.x)).toEqual([0, 0, shortX]);
+    expect(lines.map((line) => line.y)).toEqual([firstY, firstY + 10, firstY + 20]);
+  });
+
   it('places the block by its widest line when that is narrower than the box', () => {
     const node = wrapped(
       { text: 'abcd efgh', align: 'right', valign: 'top' },
