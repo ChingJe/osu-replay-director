@@ -41,6 +41,8 @@ export const STYLE_PACK_LIMITS = Object.freeze({
   /** The key presses `keys.presses` lists: the newest of the last 10 seconds. */
   keyPresses: 400,
   leaderboardRows: 100,
+  /** Sections of the strain graph `strains` lists (the first of a longer map). */
+  strainSections: 4000,
   /** The states a list's record of changes holds (`leaderboardMoments`); later changes are not recorded. */
   historyStates: 1000,
   /** The most candidates `pick()` takes. */

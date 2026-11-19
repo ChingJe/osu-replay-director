@@ -25,6 +25,7 @@ import { avatarOf } from '../../media/avatars.ts';
 import { gradeColour } from '../../grade-colors.ts';
 import { starColor } from '../../star-colors.ts';
 import { formatStars } from '../info-format.ts';
+import { strainItems } from './strain-items.ts';
 import type { HudState } from '../../types.ts';
 
 /** How far back the key presses of `keys.presses` reach, real ms. Their `start` and `end` are real ms of the play too, like `time`. */
@@ -50,26 +51,6 @@ type Reader = (frame: Frame) => Value;
 function avatarRef(sources: Readonly<WidgetSources> | null, userId: number | null): Value {
   const sha256 = avatarOf(sources, userId);
   return sha256 === null ? null : { kind: 'image', source: 'avatar', id: sha256 };
-}
-
-/** The strain peaks as a list normalised to 0–1: aim and speed by the highest of either. */
-function strainItems(frame: Frame): Value {
-  const skills = frame.sources?.difficulty?.strains.skills;
-  if (skills === undefined) return null;
-  const aim = skills.aim ?? [];
-  const speed = skills.speed ?? [];
-  const count = Math.max(aim.length, speed.length);
-  const highest = Math.max(0, ...aim, ...speed);
-  if (count === 0 || highest === 0) return [];
-  const items: Item[] = [];
-  for (let i = 0; i < count; i++) {
-    items.push({
-      x: count === 1 ? 0 : i / (count - 1),
-      aim: (aim[i] ?? 0) / highest,
-      speed: (speed[i] ?? 0) / highest,
-    });
-  }
-  return items;
 }
 
 /**
@@ -218,7 +199,7 @@ const READERS: Readonly<Record<string, Reader>> = Object.freeze(
     'progress.total': (f: Frame) => f.widgets?.progress.totalMs ?? null,
     'progress.intro': (f: Frame) =>
       f.widgets?.progress.intro ?? f.state.songProgress?.intro ?? false,
-    strains: strainItems,
+    strains: (f: Frame) => strainItems(f.sources?.difficulty?.strains),
     'strains.position': (f: Frame) => f.widgets?.strainPosition ?? null,
     'leaderboard.rows': leaderboardItems,
     'leaderboard.liveRank': (f: Frame) => f.widgets?.leaderboard?.liveRank ?? null,
