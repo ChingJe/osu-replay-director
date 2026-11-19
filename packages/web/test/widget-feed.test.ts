@@ -101,11 +101,7 @@ function bridge(options: { leaderboard?: (request: { mods: string[] }) => unknow
 }
 
 /** Feeds a play of the made-up player into a new feed. */
-function feed(
-  ord: Pick<OrdBridge, 'invoke'>,
-  notice?: (message: string) => void,
-  play: { mods?: { acronym: string }[] } = {},
-): WidgetFeed {
+function feed(ord: Pick<OrdBridge, 'invoke'>, notice?: (message: string) => void): WidgetFeed {
   vi.stubGlobal('window', { ord });
   const parsed = parseBeatmap(osuFile({ hitObjects: ['100,100,1000,1,0'] }));
   const rules = createRules({ client: 'stable', mods: [] });

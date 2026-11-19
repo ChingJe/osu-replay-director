@@ -10,7 +10,7 @@ import { scoreValue } from './leaderboard.ts';
 import type { LeaderboardOrder } from './widget-data.ts';
 
 /** Which scores with SD or PF a merged leaderboard keeps. */
-export interface VariantSwitches {
+interface VariantSwitches {
   sd: boolean;
   pf: boolean;
 }
