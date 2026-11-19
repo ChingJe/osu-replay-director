@@ -14,8 +14,9 @@ function themeColour(hex: string, alpha = 1): Colour {
 
 /**
  * The theme's names as values: colours (the plate's `surface` and `border` with their opacity,
- * as the widgets' plates have them, and the surface without it and its opacity on its own) and the three font roles, which stand for the role itself
- * (the drawing resolves a role to the theme's font).
+ * as the widgets' plates have them, and the surface without it and its opacity on its own) and
+ * the three font roles, which stand for the role itself (the drawing resolves a role to the
+ * theme's font).
  */
 export function themeValues(theme: Readonly<ComponentTheme>): Map<string, Value> {
   const { colours } = theme;

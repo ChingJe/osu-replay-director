@@ -393,7 +393,7 @@ class FrameBuilder {
       repeat.each === null ? Math.max(0, Math.floor(number(counted, 0))) : items.length,
     );
     const table = this.#moves(repeat);
-    const keys = new Set<string | number>();
+    const keys = table === null ? null : new Set<string | number>();
     const { item, index, count, slot } = scope;
     const children: FrameNode[] = [];
     try {
@@ -405,8 +405,8 @@ class FrameBuilder {
         if (table !== null && repeat.move !== null) {
           // A key that comes twice moves only for its first item.
           const key = itemKey(repeat.move.key, scope);
-          if (key !== null && !keys.has(key)) {
-            keys.add(key);
+          if (key !== null && !keys!.has(key)) {
+            keys!.add(key);
             scope.slot = table.slotAt(key, scope.time, at);
           }
         }
@@ -425,7 +425,9 @@ class FrameBuilder {
   /**
    * The glides of a repeat that moves its items, worked out from the list's record the first time
    * they are needed and kept while the record is the same; null without the record (the website's
-   * answers are not in yet) or a duration that is not a length of time.
+   * answers are not in yet) or a duration that is not a length of time. The table depends on the
+   * record and on the pack's parameters, and the parameters of an element never change (the
+   * element is made again when its options do), so the record's identity is enough to keep it by.
    */
   #moves(repeat: NonNullable<CompiledNode['repeat']>): MoveTable | null {
     const { move } = repeat;
