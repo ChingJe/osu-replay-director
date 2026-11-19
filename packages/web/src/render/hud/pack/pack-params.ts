@@ -4,8 +4,16 @@
  * as the runtime's values.
  */
 
-import { colourOfHex } from '@ord/core';
-import type { ComponentTheme, Colour, OptionValues, StylePackManifest, Value } from '@ord/core';
+import { colourOfHex, formatTemplate } from '@ord/core';
+import type {
+  ComponentTheme,
+  Colour,
+  OptionValues,
+  StylePackManifest,
+  TextPurpose,
+  TextValues,
+  Value,
+} from '@ord/core';
 
 function themeColour(hex: string, alpha = 1): Colour {
   const colour = colourOfHex(hex)!;
@@ -68,6 +76,9 @@ function paramValue(
       const id = String(value);
       return id === '' ? null : { kind: 'image', source: 'library', id };
     }
+    case 'template':
+      // Without values: what a template that has no token to fill in comes to (`{{` is a brace).
+      return formatTemplate(String(value), {}, { purpose: param.purpose as TextPurpose }).text;
     case 'number':
       return Number(value);
     case 'boolean':
@@ -89,4 +100,44 @@ export function paramValues(
     values.set(param.key, paramValue(param, options[param.key], theme, assets));
   }
   return values;
+}
+
+/** A template parameter with a token in it, which gets its value as the play goes. */
+export interface LiveTemplate {
+  readonly key: string;
+  readonly template: string;
+  readonly purpose: TextPurpose;
+}
+
+/** A group `{name}` that is not an escaped brace. */
+const TOKEN_GROUP = /\{[^{}]*\}/;
+
+/**
+ * The template parameters of `manifest` that need filling in every frame: those whose value has
+ * a `{…}` group. The others come to the same text every frame (`paramValues`).
+ */
+export function liveTemplates(
+  manifest: Readonly<StylePackManifest>,
+  options: OptionValues,
+): LiveTemplate[] {
+  const live: LiveTemplate[] = [];
+  for (const param of manifest.params ?? []) {
+    if (param.kind !== 'template') continue;
+    const template = String(options[param.key] ?? param.default);
+    if (TOKEN_GROUP.test(template.replace(/\{\{|\}\}/g, ''))) {
+      live.push({ key: param.key, template, purpose: param.purpose as TextPurpose });
+    }
+  }
+  return live;
+}
+
+/** Sets the live templates' values in `params`, filled in with the tokens' `values`. */
+export function fillTemplates(
+  params: Map<string, Value>,
+  live: readonly LiveTemplate[],
+  values: TextValues,
+): void {
+  for (const { key, template, purpose } of live) {
+    params.set(key, formatTemplate(template, values, { purpose }).text);
+  }
 }

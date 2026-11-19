@@ -39,6 +39,8 @@ function textFrame(change: Partial<TextFrame>): TextFrame {
     valign: 'top',
     uppercase: false,
     tabular: false,
+    wrap: false,
+    lines: [],
     shadow: null,
     textWidth: 20,
     ascent: 8,

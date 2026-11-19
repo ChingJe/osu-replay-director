@@ -15,7 +15,6 @@ import { windowAssetMedia } from '../media/asset-media.ts';
 import type { SkinTextures } from '../skin-textures.ts';
 import type { HudState, VideoLook } from '../types.ts';
 import type { FrameLayout, HudElement } from './element.ts';
-import { CustomText } from './custom-text.ts';
 import { describeStyleWarning } from './hud.ts';
 import { resolveHudStyle } from './hud-styles.ts';
 import type { FillingElement, HudStyle } from './hud-styles.ts';
@@ -219,12 +218,12 @@ export class ElementLayers {
   }
 
   /**
-   * The lines of the text element `id` as drawn, in its own coordinates (see `CustomText.lineBoxes`);
-   * null for an element that is no text, or has no part.
+   * The lines of the text element `id` as drawn, in its own coordinates (see
+   * `HudElement.lineBoxes`); null for an element with no wrapping text, or no part.
    */
   textLines(id: string): LayoutRect[] | null {
-    const part = this.parts.get(id)?.part;
-    return part instanceof CustomText ? part.lineBoxes() : null;
+    const lines = this.parts.get(id)?.part.lineBoxes?.() ?? [];
+    return lines.length === 0 ? null : lines;
   }
 
   destroy(): void {

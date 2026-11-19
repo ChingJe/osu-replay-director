@@ -92,6 +92,8 @@ function frame(change: Partial<TextFrame>): TextFrame {
     valign: 'top',
     uppercase: false,
     tabular: false,
+    wrap: false,
+    lines: [],
     shadow: null,
     textWidth: 0,
     ascent: 0,

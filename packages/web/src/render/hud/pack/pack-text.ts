@@ -52,10 +52,12 @@ export class PackTextMeasurer implements TextMeasurer {
   style(
     run: Pick<TextRun, 'font' | 'size' | 'weight' | 'letterSpacing'> & {
       readonly shadowDistance?: number;
+      readonly wrapWidth?: number;
     },
   ): TextStyle {
     const distance = run.shadowDistance ?? 0;
-    const key = `${run.font}|${run.size}|${run.weight}|${run.letterSpacing}|${distance}`;
+    const wrapWidth = run.wrapWidth ?? 0;
+    const key = `${run.font}|${run.size}|${run.weight}|${run.letterSpacing}|${distance}|${wrapWidth}`;
     let style = this.#styles.get(key);
     if (style === undefined) {
       style = new TextStyle({
@@ -63,6 +65,8 @@ export class PackTextMeasurer implements TextMeasurer {
         fontSize: run.size,
         fontWeight: String(run.weight) as TextStyle['fontWeight'],
         letterSpacing: run.letterSpacing,
+        // Lines break at spaces, and inside a word that is longer than the line.
+        ...(wrapWidth > 0 ? { wordWrap: true, breakWords: true, wordWrapWidth: wrapWidth } : {}),
         dropShadow:
           distance > 0 ? { color: 0x000000, alpha: 0, blur: 0, distance, angle: 0 } : false,
       });
@@ -76,7 +80,7 @@ export class PackTextMeasurer implements TextMeasurer {
   measure(run: TextRun): TextMetrics {
     // Tabular digits: every digit is measured as a zero, so a changing number keeps its width.
     const text = run.tabular ? run.text.replace(/[0-9]/g, '0') : run.text;
-    const key = `${run.font}|${run.size}|${run.weight}|${run.letterSpacing}|${run.shadowDistance}|${text}`;
+    const key = `${run.font}|${run.size}|${run.weight}|${run.letterSpacing}|${run.shadowDistance}|${run.wrapWidth ?? 0}|${text}`;
     let metrics = this.#cache.get(key);
     if (metrics === undefined) {
       const measured = CanvasTextMetrics.measureText(text, this.style(run));
@@ -84,6 +88,8 @@ export class PackTextMeasurer implements TextMeasurer {
         width: measured.width,
         ascent: measured.fontProperties.ascent,
         descent: measured.fontProperties.descent,
+        lines: measured.lineWidths,
+        lineHeight: measured.lineHeight,
       };
       if (this.#cache.size >= CACHE_LIMIT) this.#cache.clear();
       this.#cache.set(key, metrics);

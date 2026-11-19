@@ -17,13 +17,24 @@
 import { Container } from 'pixi.js';
 import type { Texture } from 'pixi.js';
 import { FrameScope, colourOfHex, compilePack, evaluateFrame, referenceScale } from '@ord/core';
-import type { ComponentTheme, HitWindows, ImageRef, OptionValues, PackProgram } from '@ord/core';
+import type {
+  ComponentTheme,
+  FrameNode,
+  HitWindows,
+  ImageRef,
+  LayoutRect,
+  OptionValues,
+  PackProgram,
+  Value,
+} from '@ord/core';
 import type { AssetMedia, Picture } from '../media/asset-media.ts';
 import { avatarPictureKey } from '../media/avatars.ts';
 import type { HudState } from '../types.ts';
 import { elementTime } from './custom-picture.ts';
 import type { FrameLayout, HudElement } from './element.ts';
-import { paramValues, themeValues } from './pack/pack-params.ts';
+import { liveTextValues } from './live-text.ts';
+import { fillTemplates, liveTemplates, paramValues, themeValues } from './pack/pack-params.ts';
+import type { LiveTemplate } from './pack/pack-params.ts';
 import { packResources } from './pack/pack-resources.ts';
 import type { PackResources, PackSource } from './pack/pack-resources.ts';
 import { PackTextMeasurer } from './pack/pack-text.ts';
@@ -54,6 +65,35 @@ export interface PackElementInit {
   readonly background: () => Texture | null;
 }
 
+/** The lines of the wrapping texts under `nodes`, placed by the groups' offsets and scales. */
+function collectLines(
+  nodes: readonly FrameNode[],
+  left: number,
+  top: number,
+  scaleX: number,
+  scaleY: number,
+  into: LayoutRect[],
+): void {
+  for (const node of nodes) {
+    // A node's scale keeps its origin fixed.
+    const x = left + (node.x + node.originX * (1 - node.scaleX)) * scaleX;
+    const y = top + (node.y + node.originY * (1 - node.scaleY)) * scaleY;
+    const sx = scaleX * node.scaleX;
+    const sy = scaleY * node.scaleY;
+    if (node.type === 'group') collectLines(node.children, x, y, sx, sy, into);
+    else if (node.type === 'text') {
+      for (const line of node.lines) {
+        into.push({
+          x: x + line.x * sx,
+          y: y + line.y * sy,
+          width: line.width * sx,
+          height: line.height * sy,
+        });
+      }
+    }
+  }
+}
+
 export class PackElement implements HudElement {
   readonly display = new Container();
   private readonly pack: Readonly<PackSource>;
@@ -68,6 +108,11 @@ export class PackElement implements HudElement {
   private readonly root: { colour: NonNullable<ReturnType<typeof colourOfHex>> };
   /** The pictures of the library and the players that the pack shows, by `source:id`. */
   private readonly held = new Map<string, Picture>();
+  /** The template parameters that are filled in again every frame, and their values. */
+  private readonly liveParams: readonly LiveTemplate[];
+  private readonly params: Map<string, Value>;
+  /** The frame as last drawn: what the element's text lines are read from. */
+  private nodes: readonly FrameNode[] = [];
   private pictureTime = 0;
   private failed = false;
   private resolution = 1;
@@ -82,7 +127,9 @@ export class PackElement implements HudElement {
     this.resources = packResources(pack);
     this.resources.acquire();
     this.scope = new FrameScope(this.program.vars);
-    this.scope.params = paramValues(pack.manifest, init.options, theme);
+    this.params = paramValues(pack.manifest, init.options, theme);
+    this.liveParams = liveTemplates(pack.manifest, init.options);
+    this.scope.params = this.params;
     this.scope.theme = themeValues(theme);
     this.scope.box = { width: pack.manifest.box.width, height: pack.manifest.box.height };
     this.root = { colour: colourOfHex(theme.colours.text)! };
@@ -140,6 +187,7 @@ export class PackElement implements HudElement {
       this.background() !== null,
     );
     scope.time = time;
+    if (this.liveParams.length > 0) fillTemplates(this.params, this.liveParams, liveTextValues(state));
     this.pictureTime = elementTime(state, time);
     this.context.resolution = this.resolution;
     const nodes = evaluateFrame(program, scope, this.context.measurer, {
@@ -148,7 +196,19 @@ export class PackElement implements HudElement {
       size: 16,
       weight: 400,
     });
+    this.nodes = nodes;
     this.view.update(nodes, this.context);
+  }
+
+  /**
+   * The lines of every text of the pack that wraps, as last drawn, in the element's coordinates
+   * (reference pixels from its top left; the groups' offsets and scales are applied, their
+   * rotations are not). Empty for a pack without such a text.
+   */
+  lineBoxes(): LayoutRect[] {
+    const boxes: LayoutRect[] = [];
+    collectLines(this.nodes, 0, 0, 1, 1, boxes);
+    return boxes;
   }
 
   private pictureOf(ref: ImageRef): DrawablePicture | null {

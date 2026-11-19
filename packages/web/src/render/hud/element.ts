@@ -5,7 +5,7 @@
  */
 
 import type { Container } from 'pixi.js';
-import type { SkinIni } from '@ord/core';
+import type { LayoutRect, SkinIni } from '@ord/core';
 import type { Layout } from '../layout.ts';
 import type { SkinTextures } from '../skin-textures.ts';
 import type { HudState } from '../types.ts';
@@ -57,6 +57,11 @@ export interface HudElement {
    * there (see {@link SkinBox}). Absent for a widget, which draws in its own box.
    */
   naturalBox?(frame: Layout): SkinBox;
+  /**
+   * The lines of the text the element draws that wraps, as last drawn, in the element's own
+   * coordinates (reference pixels from its top left); absent for an element with no such text.
+   */
+  lineBoxes?(): LayoutRect[];
   /** Shows the state at beatmap time `time`. */
   update(state: Readonly<HudState>, time: number): void;
   setVisible(visible: boolean): void;

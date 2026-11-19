@@ -367,6 +367,16 @@ class TextView extends NodeView {
     if (style.fontSize !== node.size) style.fontSize = node.size;
     if (style.fontWeight !== base.fontWeight) style.fontWeight = base.fontWeight;
     if (style.letterSpacing !== node.letterSpacing) style.letterSpacing = node.letterSpacing;
+    // A text that wraps breaks into lines at its box's width (inside a word that is longer than
+    // that) and aligns them as it is aligned; it is measured the same way (`PackTextMeasurer`).
+    const lineWidth = Math.max(1, node.width);
+    if (style.wordWrap !== node.wrap) style.wordWrap = node.wrap;
+    if (node.wrap) {
+      if (!style.breakWords) style.breakWords = true;
+      if (style.wordWrapWidth !== lineWidth) style.wordWrapWidth = lineWidth;
+    }
+    const lineAlign = node.wrap ? node.align : 'left';
+    if (style.align !== lineAlign) style.align = lineAlign;
     const fill = colourNumber(node.colour);
     if (style.fill !== fill) style.fill = fill;
     const shadow = node.shadow;
