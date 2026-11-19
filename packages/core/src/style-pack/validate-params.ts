@@ -182,13 +182,11 @@ function kindProblem(
     case 'text':
     case 'template': {
       const max = param.maxLength;
-      if (
-        typeof max !== 'number' ||
-        !Number.isInteger(max) ||
-        max < 1 ||
-        max > STYLE_PACK_LIMITS.textChars
-      ) {
-        return bad('maxLength', `must be a whole number from 1 to ${STYLE_PACK_LIMITS.textChars}`);
+      // A template may hold the text of a node that wraps; a plain text only what one line shows.
+      const most =
+        kind === 'template' ? STYLE_PACK_LIMITS.wrappedTextChars : STYLE_PACK_LIMITS.textChars;
+      if (typeof max !== 'number' || !Number.isInteger(max) || max < 1 || max > most) {
+        return bad('maxLength', `must be a whole number from 1 to ${most}`);
       }
       if (kind === 'template' && !(TEXT_PURPOSES as readonly unknown[]).includes(param.purpose)) {
         return bad('purpose', `must be one of ${TEXT_PURPOSES.join(', ')}`);

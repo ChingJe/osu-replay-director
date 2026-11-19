@@ -90,6 +90,14 @@ export interface ImageFrame extends FrameBase {
 export type TextAlign = 'left' | 'center' | 'right';
 export type TextVAlign = 'top' | 'middle' | 'baseline' | 'bottom';
 
+/** One line of a text that wraps, in the text node's own coordinates. */
+export interface TextLine {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
 export interface TextFrame extends FrameBase {
   readonly type: 'text';
   readonly text: string;
@@ -104,6 +112,10 @@ export interface TextFrame extends FrameBase {
   readonly valign: TextVAlign;
   readonly uppercase: boolean;
   readonly tabular: boolean;
+  /** Whether the text breaks into lines at the node's width (then `lines` is set). */
+  readonly wrap: boolean;
+  /** The lines of a text that wraps as drawn: where and how large; empty without `wrap`. */
+  readonly lines: readonly TextLine[];
   readonly shadow: FrameShadow | null;
   /** The text's width as drawn (after `maxWidth` shrank it), and the font's measures. */
   readonly textWidth: number;

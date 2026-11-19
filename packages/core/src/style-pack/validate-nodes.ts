@@ -66,7 +66,17 @@ const OWN: Readonly<Record<NodeType, readonly string[]>> = dict({
     'stroke',
   ],
   image: ['src', 'fit', 'tint', 'radius', 'stroke'],
-  text: ['text', 'align', 'valign', 'uppercase', 'tabular', 'shadow', 'maxWidth', 'tint'],
+  text: [
+    'text',
+    'wrap',
+    'align',
+    'valign',
+    'uppercase',
+    'tabular',
+    'shadow',
+    'maxWidth',
+    'tint',
+  ],
   repeat: ['each', 'count', 'max', 'item', 'key', 'move'],
 }) as Readonly<Record<NodeType, readonly string[]>>;
 
@@ -565,8 +575,15 @@ function checkText(
   path: string,
   scope: ExprScope,
 ): void {
+  // A text that wraps may be longer, for it fills several lines.
+  const wraps = Object.hasOwn(node, 'wrap') && node.wrap !== false;
   if (typeof node.text !== 'string') context.report(`${path}.text`, 'must be a text template');
-  else context.template(`${path}.text`, node.text, scope);
+  else {
+    const most = wraps ? STYLE_PACK_LIMITS.wrappedTextChars : STYLE_PACK_LIMITS.textChars;
+    context.template(`${path}.text`, node.text, scope, most);
+  }
+  if (Object.hasOwn(node, 'wrap')) checkValue(context, `${path}.wrap`, node.wrap, 'boolean', scope);
+  if (wraps) checkWrapBox(context, node, path);
   for (const key of ['align', 'valign'] as const) {
     if (Object.hasOwn(node, key)) checkKeyword(context, `${path}.${key}`, key, node[key]);
   }
@@ -578,6 +595,17 @@ function checkText(
     checkValue(context, `${path}.maxWidth`, node.maxWidth, 'number', scope);
   if (Object.hasOwn(node, 'tint')) checkValue(context, `${path}.tint`, node.tint, 'colour', scope);
   if (Object.hasOwn(node, 'shadow')) checkShadow(context, `${path}.shadow`, node.shadow, scope);
+}
+
+/** A text that wraps breaks at its width: it must have one, and it is not also shrunk to fit. */
+function checkWrapBox(context: PackContext, node: Record<string, unknown>, path: string): void {
+  if (!Object.hasOwn(node, 'width')) context.report(`${path}.width`, 'is required when wrap is on');
+  else if (typeof node.width === 'number' && node.width <= 0) {
+    context.report(`${path}.width`, 'must be larger than 0 when wrap is on');
+  }
+  if (Object.hasOwn(node, 'maxWidth')) {
+    context.report(`${path}.maxWidth`, 'cannot be used with wrap: a wrapped text breaks at its width');
+  }
 }
 
 /** Checks a node's `animations` and records which events start which keyframes. */

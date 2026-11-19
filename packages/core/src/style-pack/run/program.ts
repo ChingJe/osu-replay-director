@@ -126,6 +126,7 @@ const KIND: Readonly<Record<string, Kind>> = Object.freeze(
     clip: 'boolean',
     uppercase: 'boolean',
     tabular: 'boolean',
+    wrap: 'boolean',
     colour: 'colour',
     tint: 'colour',
     fill: 'colour',

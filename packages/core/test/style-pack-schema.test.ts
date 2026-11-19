@@ -96,6 +96,26 @@ describe('the JSON Schema of style.json', () => {
           ]),
       ),
     ],
+    [
+      'a wrap that is not a switch',
+      change((p) => (p.root = [{ type: 'text', text: 'a', wrap: 3 }])),
+    ],
+    [
+      'a template parameter over 2000 characters',
+      change(
+        (p) =>
+          (p.params = [
+            {
+              key: 'a',
+              kind: 'template',
+              label: 'x',
+              default: '',
+              maxLength: 2001,
+              purpose: 'scene',
+            },
+          ]),
+      ),
+    ],
     ['a bad blend', change((p) => (p.root = [{ type: 'rect', blend: 'burn' }]))],
     ['a shadow without colour', change((p) => (p.root = [{ type: 'rect', shadow: { blur: 1 } }]))],
     [

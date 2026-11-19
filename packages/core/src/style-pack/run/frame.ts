@@ -14,6 +14,7 @@ import { animationState, resolveShare, sampleProperty } from './animate.ts';
 import { FrameScope } from './frame-scope.ts';
 import { MoveTable, itemKey } from './moves.ts';
 import { cutAfter, pushPoint } from './polygon-points.ts';
+import { wrappedLines } from './text-lines.ts';
 import type {
   BlendMode,
   FrameBase,
@@ -45,6 +46,11 @@ export interface TextRun {
    * of a text it draws with a shadow, so the width measured is the one drawn.
    */
   readonly shadowDistance: number;
+  /**
+   * The width to break the text at, if it wraps: at spaces, and inside a word that is longer
+   * than the width, between characters.
+   */
+  readonly wrapWidth?: number;
 }
 
 export interface TextMetrics {
@@ -52,6 +58,10 @@ export interface TextMetrics {
   readonly width: number;
   readonly ascent: number;
   readonly descent: number;
+  /** The width of each line of the text as drawn (one for a text that does not wrap). */
+  readonly lines: readonly number[];
+  /** The distance from one line to the next. */
+  readonly lineHeight: number;
 }
 
 export interface TextMeasurer {
@@ -343,7 +353,11 @@ class FrameBuilder {
       text += typeof value === 'number' ? numberText(value) : String(value);
     }
     if (values.get('uppercase') === true) text = text.toUpperCase();
-    text = text.slice(0, STYLE_PACK_LIMITS.textChars);
+    const wrap = values.get('wrap') === true;
+    text = text.slice(
+      0,
+      wrap ? STYLE_PACK_LIMITS.wrappedTextChars : STYLE_PACK_LIMITS.textChars,
+    );
     const tabular = values.get('tabular') === true;
     const shadow = shadowOf(values.get('shadow'));
     const metrics = this.#measurer.measure({
@@ -354,7 +368,10 @@ class FrameBuilder {
       letterSpacing: inherited.letterSpacing,
       tabular,
       shadowDistance: shadow === null ? 0 : Math.hypot(shadow.x, shadow.y),
+      ...(wrap ? { wrapWidth: Math.max(1, base.width) } : {}),
     });
+    const align = keyword<TextAlign>(values.get('align'), ALIGNS, 'left');
+    const valign = keyword<TextVAlign>(values.get('valign'), VALIGNS, 'top');
     const maxWidth = values.get('maxWidth');
     const shrink =
       typeof maxWidth === 'number' && maxWidth > 0 && metrics.width > maxWidth
@@ -369,10 +386,12 @@ class FrameBuilder {
       weight: inherited.weight,
       letterSpacing: inherited.letterSpacing,
       colour: inherited.colour,
-      align: keyword<TextAlign>(values.get('align'), ALIGNS, 'left'),
-      valign: keyword<TextVAlign>(values.get('valign'), VALIGNS, 'top'),
+      align,
+      valign,
       uppercase: values.get('uppercase') === true,
       tabular,
+      wrap,
+      lines: wrap ? wrappedLines(metrics, align, valign, base) : [],
       shadow,
       textWidth: metrics.width * shrink,
       ascent: metrics.ascent,

@@ -89,7 +89,7 @@ export * from './export/file-name.ts';
 export { clampUnit } from './math.ts';
 export { formatClockTime, localDateToken } from './text.ts';
 export { formatTemplate, tokensFor } from './text-template.ts';
-export type { TextToken, TextValues } from './text-template.ts';
+export type { TextPurpose, TextToken, TextValues } from './text-template.ts';
 export { localUtcOffset, modsToken, playFileNameValues } from './export/play-file-name.ts';
 export { jobDifficulty, jobReplay } from './export/job-library.ts';
 export { MAX_TEMPLATE_LENGTH } from './export/check-job-parts.ts';
@@ -242,6 +242,7 @@ export type {
   RectFrame,
   EllipseFrame,
   TextFrame,
+  TextLine,
 } from './style-pack/run/frame-types.ts';
 export { compilePack } from './style-pack/run/program.ts';
 export type { PackProgram } from './style-pack/run/program.ts';

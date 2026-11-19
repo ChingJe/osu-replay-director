@@ -34,6 +34,8 @@ export const STYLE_PACK_LIMITS = Object.freeze({
   expressionDepth: 32,
   /** A text a frame draws, characters. */
   textChars: 200,
+  /** A text that wraps, and a `template` parameter, characters. */
+  wrappedTextChars: 2000,
   /** A text an expression gives (a function's result, a join), characters; a longer one is cut. */
   textValueChars: 2000,
   /** Items of the longer list values (see `LIST_FIELDS`). */

@@ -182,8 +182,16 @@ export class PackContext {
     }
   }
 
-  /** Same for a text template: every `{…}` part must be a text, number or no value. */
-  template(path: string, source: string, scope: ExprScope = this.scope()): void {
+  /**
+   * Same for a text template: every `{…}` part must be a text, number or no value, and the fixed
+   * text at most `maxLiterals` characters.
+   */
+  template(
+    path: string,
+    source: string,
+    scope: ExprScope = this.scope(),
+    maxLiterals: number = STYLE_PACK_LIMITS.textChars,
+  ): void {
     let parts: TemplatePart[];
     try {
       parts = parseTemplate(source);
@@ -209,8 +217,8 @@ export class PackContext {
         this.report(path, error.message);
       }
     }
-    if (literals > STYLE_PACK_LIMITS.textChars) {
-      this.report(path, `has more than ${STYLE_PACK_LIMITS.textChars} characters of fixed text`);
+    if (literals > maxLiterals) {
+      this.report(path, `has more than ${maxLiterals} characters of fixed text`);
     }
   }
 }
