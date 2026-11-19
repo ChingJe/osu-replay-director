@@ -158,7 +158,7 @@ describe('loadWidgetSources', () => {
       ],
       difficulty: DIFFICULTY,
       performance: PERFORMANCE,
-      leaderboard: { scores: [], order: 'pp' },
+      leaderboard: { scores: [], order: 'score' },
       player: USER,
       playerName: 'Someone',
       markedFailTime: null,
@@ -256,21 +256,21 @@ describe('loadWidgetSources', () => {
 
   it('reads the order of the leaderboard the layout shows', () => {
     const layout = defaultLayout();
-    expect(leaderboardOrder(layout)).toBe('pp');
-    const board = layout.elements.find((element) => element.id === 'leaderboard')!;
-    board.options = { ...board.options, order: 'score' };
     expect(leaderboardOrder(layout)).toBe('score');
-    // A hidden one is not drawn: by pp.
-    board.visible = false;
+    const board = layout.elements.find((element) => element.id === 'leaderboard')!;
+    board.options = { ...board.options, order: 'pp' };
     expect(leaderboardOrder(layout)).toBe('pp');
+    // A hidden one is not drawn: by score.
+    board.visible = false;
+    expect(leaderboardOrder(layout)).toBe('score');
     // One of the results only, before or after the gameplay's: the gameplay's comes first.
     const results = { ...board, id: 'results-board', visible: true, scenes: ['results' as const] };
     layout.elements.unshift(results);
-    expect(leaderboardOrder(layout)).toBe('score');
-    board.visible = true;
-    board.options = { ...board.options, order: 'pp' };
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
     expect(leaderboardOrder(layout)).toBe('pp');
+    board.visible = true;
+    board.options = { ...board.options, order: 'score' };
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect(leaderboardOrder(layout)).toBe('score');
   });
 
   it('goes on with nulls while the channels are not there (INTERNAL) or fail', async () => {

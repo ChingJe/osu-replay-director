@@ -88,13 +88,13 @@ export interface WidgetSourceInput {
    * strains stay null. True when absent.
    */
   performance?: boolean;
-  /** How the leaderboard ranks the play (`leaderboardOrder`); by pp when absent. */
+  /** How the leaderboard ranks the play (`leaderboardOrder`); by score when absent. */
   leaderboardOrder?: LeaderboardOrder;
 }
 
 /**
  * How the layout's leaderboard ranks the play: the `order` option of the first leaderboard that
- * shows in the gameplay, else of the first that shows in another scene (the results); by pp
+ * shows in the gameplay, else of the first that shows in another scene (the results); by score
  * without one. The widgets share one leaderboard, so leaderboards that disagree are drawn in the
  * first one's order, with a warning.
  */
@@ -107,8 +107,8 @@ export function leaderboardOrder(layout: Readonly<VideoLayout>): LeaderboardOrde
   const orders = [
     ...shown.filter(inGameplay),
     ...shown.filter((element) => !inGameplay(element)),
-  ].map((element) => (element.options.order === 'score' ? 'score' : 'pp'));
-  const [order = 'pp'] = orders;
+  ].map((element) => (element.options.order === 'pp' ? 'pp' : 'score'));
+  const [order = 'score'] = orders;
   if (orders.some((other) => other !== order)) {
     console.warn(`The leaderboards are sorted differently; all are sorted by ${order}.`);
   }
@@ -146,7 +146,7 @@ export async function loadWidgetSources(input: WidgetSourceInput): Promise<Widge
     })),
     difficulty,
     performance,
-    leaderboard: leaderboardSource(online.leaderboard, input.leaderboardOrder ?? 'pp'),
+    leaderboard: leaderboardSource(online.leaderboard, input.leaderboardOrder ?? 'score'),
     player: online.player,
     playerName: input.playerName,
     avatars: online.avatars.map((avatar) => ({ ...avatar })),
@@ -293,7 +293,7 @@ export interface WidgetPlay {
   readonly startTime: number;
   /** When the play was played (`PlaybackSetup.playedAt`). */
   readonly playedAt: number;
-  /** How the leaderboard ranks the play (`leaderboardOrder`); by pp when absent. */
+  /** How the leaderboard ranks the play (`leaderboardOrder`); by score when absent. */
   readonly leaderboardOrder?: LeaderboardOrder;
 }
 
@@ -340,7 +340,7 @@ export function feedWidgets(
       utcOffset: null,
       skinName: skin,
       online: parts,
-      leaderboardOrder: play.leaderboardOrder ?? 'pp',
+      leaderboardOrder: play.leaderboardOrder ?? 'score',
     });
     const known = await parts;
     feed.show(sources, known, ask);

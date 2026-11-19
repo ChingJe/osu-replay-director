@@ -56,6 +56,7 @@ describe('the built-in style packs', () => {
       'builtin:leaderboard.card',
       'builtin:strainGraph.classic',
       'builtin:strainGraph.area',
+      'builtin:image.plain',
     ]);
     for (const { manifest } of BUILTIN_PACKS) {
       const result = validateStylePack(manifest, ['style.json'], { allowBuiltin: true });
@@ -91,7 +92,7 @@ describe('the built-in style packs', () => {
       key: 'order',
       kind: 'enum',
       label: 'Sort by',
-      default: 'pp',
+      default: 'score',
       choices: [
         { value: 'pp', label: 'pp' },
         { value: 'score', label: 'Score' },

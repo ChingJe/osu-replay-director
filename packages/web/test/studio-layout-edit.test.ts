@@ -92,7 +92,7 @@ describe('layout edits', () => {
     expect(elementOf(moved, 'score').rect).toBeNull();
     expect(() => setStyle(layout, 'score', 'builtin:pp.classic', 'keep')).toThrow();
     const option = setOption(layout, 'leaderboard', 'rows', 8);
-    expect(elementOf(option, 'leaderboard').options).toEqual({ rows: 8, order: 'pp' });
+    expect(elementOf(option, 'leaderboard').options).toEqual({ rows: 8, order: 'score' });
   });
 
   it('resizes a box where it is: by its near edge in an outer third, else by its middle', () => {

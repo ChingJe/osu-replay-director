@@ -10,7 +10,7 @@ export const ORDER_PARAM: StyleParam = {
   key: 'order',
   kind: 'enum',
   label: 'Sort by',
-  default: 'pp',
+  default: 'score',
   choices: [
     { value: 'pp', label: 'pp' },
     { value: 'score', label: 'Score' },

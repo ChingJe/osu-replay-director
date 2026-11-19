@@ -90,7 +90,7 @@ describe('the built-in elements', () => {
     expect(resolved).toEqual(layout);
     expect(layout.elements.find((element) => element.id === 'leaderboard')!.options).toEqual({
       rows: 5,
-      order: 'pp',
+      order: 'score',
     });
   });
 });

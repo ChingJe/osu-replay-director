@@ -93,7 +93,7 @@ describe('the sample jobs', () => {
       expect(checkExportJob(job)).toBeNull();
     const job = sampleExportJob();
     const options = Object.fromEntries(job.look.layout.elements.map((e) => [e.id, e.options]));
-    expect(options.leaderboard).toEqual({ rows: 5, order: 'pp' });
+    expect(options.leaderboard).toEqual({ rows: 5, order: 'score' });
     expect(options.pp).toEqual({ showFc: true });
     expect(options.keys).toEqual({ counts: true });
     expect(options.hitError).toEqual({ ur: true });
