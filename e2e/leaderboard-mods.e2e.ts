@@ -409,6 +409,23 @@ describe('the leaderboard mods filter', () => {
     expect((await board()).filter).toBe('DT');
   });
 
+  it('makes the play’s scene data again when the board changes', async () => {
+    const name = (): Promise<number | null> => page.evaluate(() => window.__ordTestPlayScenes!());
+    await until(name, (now) => now !== null, { timeoutMs: 30_000, intervalMs: 300 });
+    const before = await name();
+    // The same board: the same data.
+    expect(await name()).toBe(before);
+    await page.click('[data-segmented="leaderboard-order"] [data-value="pp"]');
+    await until(board, (now) => now.order === 'pp', { timeoutMs: 20_000, intervalMs: 200 });
+    // What the results scene and the thumbnail show is made from the board now shown.
+    await until(name, (now) => now !== null && now !== before, {
+      timeoutMs: 30_000,
+      intervalMs: 300,
+    });
+    await page.click('[data-segmented="leaderboard-order"] [data-value="score"]');
+    await until(board, (now) => now.order === 'score', { timeoutMs: 20_000, intervalMs: 200 });
+  });
+
   it('makes an export of the layout from the board of the layout, changed a moment ago', async () => {
     await page.click(mode('replay'));
     await page.waitForSelector('[data-switch="leaderboard-hd"]');
@@ -497,6 +514,19 @@ describe('the leaderboard mods filter', () => {
     await page.keyboard.press('KeyE');
     await page.waitForSelector('.playback[data-studio]');
     await selectElement(page, 'leaderboard');
+  });
+
+  it('shows the board of the layout after the studio is left within a moment of a change', async () => {
+    await page.click('[data-segmented="leaderboard-order"] [data-value="pp"]');
+    // Leaves before the delay of the live reload has passed.
+    await reopenPlayback();
+    await until(board, (now) => now.order === 'pp', { timeoutMs: 20_000, intervalMs: 200 });
+    await waitForBoard(EVERYONE);
+    await page.keyboard.press('KeyE');
+    await page.waitForSelector('.playback[data-studio]');
+    await selectElement(page, 'leaderboard');
+    await page.click('[data-segmented="leaderboard-order"] [data-value="score"]');
+    await until(board, (now) => now.order === 'score', { timeoutMs: 20_000, intervalMs: 200 });
   });
 
   it('tells the user when some requests failed, and the export too', async () => {
