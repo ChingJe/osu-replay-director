@@ -88,7 +88,7 @@ export * from './export/frame-clock.ts';
 export * from './export/file-name.ts';
 export { clampUnit } from './math.ts';
 export { formatClockTime, localDateToken } from './text.ts';
-export { formatTemplate, tokensFor } from './text-template.ts';
+export { formatTemplate, hasTokens, tokensFor } from './text-template.ts';
 export type { TextPurpose, TextToken, TextValues } from './text-template.ts';
 export { localUtcOffset, modsToken, playFileNameValues } from './export/play-file-name.ts';
 export { jobDifficulty, jobReplay } from './export/job-library.ts';

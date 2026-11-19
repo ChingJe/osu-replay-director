@@ -128,6 +128,24 @@ export function tokensFor(purpose: TextPurpose): TextToken[] {
   ).map((token) => token.name);
 }
 
+/** The scanner `formatTemplate` reads a template with: a fresh one, for it keeps a position. */
+function templateSyntax(purpose: TextPurpose): RegExp {
+  // File names do not escape braces; every other purpose reads `{{` and `}}` as one brace.
+  return purpose === 'fileName' ? /\{([^{}]*)\}/g : /\{\{|\}\}|\{([^{}]*)\}/g;
+}
+
+/**
+ * Whether `template` has a `{…}` group that `formatTemplate` reads as a token or field (rather
+ * than an escaped brace), by the same scan: in `{acc}}` the `{acc}` is a group and the last
+ * brace stands alone, so it has one. A template without one comes to the same text every time.
+ */
+export function hasTokens(template: string, purpose: TextPurpose): boolean {
+  for (const match of template.matchAll(templateSyntax(purpose))) {
+    if (match[1] !== undefined) return true;
+  }
+  return false;
+}
+
 /**
  * Fills in `template` for `options.purpose`: each short token (exact case) becomes its value
  * (nothing when it has none, unless `keepTokensWithoutValue`), each field token its field's text. File names do not escape
@@ -141,25 +159,26 @@ export function formatTemplate(
 ): FormattedText {
   const unknownTokens: string[] = [];
   const missingFields: string[] = [];
-  const escapes = options.purpose !== 'fileName';
-  const syntax = escapes ? /\{\{|\}\}|\{([^{}]*)\}/g : /\{([^{}]*)\}/g;
-  const text = template.replace(syntax, (group: string, name: string | undefined) => {
-    if (name === undefined) return group[0]!;
-    const token = tokenOf(name, options.purpose);
-    if (token !== null) {
-      const value = values[token];
-      if (value !== undefined) return value;
-      if (!options.keepTokensWithoutValue) return '';
-    } else if (name.includes('.') && options.field !== undefined) {
-      const field = options.field(name);
-      if (field === null) {
-        missingFields.push(name);
-        return '';
+  const text = template.replace(
+    templateSyntax(options.purpose),
+    (group: string, name: string | undefined) => {
+      if (name === undefined) return group[0]!;
+      const token = tokenOf(name, options.purpose);
+      if (token !== null) {
+        const value = values[token];
+        if (value !== undefined) return value;
+        if (!options.keepTokensWithoutValue) return '';
+      } else if (name.includes('.') && options.field !== undefined) {
+        const field = options.field(name);
+        if (field === null) {
+          missingFields.push(name);
+          return '';
+        }
+        if (field !== undefined) return field;
       }
-      if (field !== undefined) return field;
-    }
-    unknownTokens.push(group);
-    return group;
-  });
+      unknownTokens.push(group);
+      return group;
+    },
+  );
   return { text, unknownTokens, missingFields };
 }

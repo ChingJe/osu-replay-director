@@ -4,7 +4,7 @@
  * as the runtime's values.
  */
 
-import { colourOfHex, formatTemplate } from '@ord/core';
+import { colourOfHex, formatTemplate, hasTokens } from '@ord/core';
 import type {
   ComponentTheme,
   Colour,
@@ -109,9 +109,6 @@ export interface LiveTemplate {
   readonly purpose: TextPurpose;
 }
 
-/** A group `{name}` that is not an escaped brace. */
-const TOKEN_GROUP = /\{[^{}]*\}/;
-
 /**
  * The template parameters of `manifest` that need filling in every frame: those whose value has
  * a `{…}` group. The others come to the same text every frame (`paramValues`).
@@ -124,9 +121,8 @@ export function liveTemplates(
   for (const param of manifest.params ?? []) {
     if (param.kind !== 'template') continue;
     const template = String(options[param.key] ?? param.default);
-    if (TOKEN_GROUP.test(template.replace(/\{\{|\}\}/g, ''))) {
-      live.push({ key: param.key, template, purpose: param.purpose as TextPurpose });
-    }
+    const purpose = param.purpose as TextPurpose;
+    if (hasTokens(template, purpose)) live.push({ key: param.key, template, purpose });
   }
   return live;
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FILE_NAME_TOKENS, formatFileName } from '../src/index.ts';
 import type { FileNameValues } from '../src/index.ts';
-import { TEXT_TOKENS, formatTemplate, tokensFor } from '../src/text-template.ts';
+import { TEXT_TOKENS, formatTemplate, hasTokens, tokensFor } from '../src/text-template.ts';
 import type { TextValues } from '../src/text-template.ts';
 
 const values: TextValues = {
@@ -122,5 +122,26 @@ describe('file names through the registry', () => {
       unknownTokens: [],
       removedCharacters: false,
     });
+  });
+});
+
+describe('hasTokens', () => {
+  it('reads a template the way formatTemplate does', () => {
+    // A token with a stray brace after it is still a token.
+    expect(hasTokens('{acc}}', 'scene')).toBe(true);
+    expect(hasTokens('Score {acc}}%', 'scene')).toBe(true);
+    expect(hasTokens('{{{acc}}}', 'scene')).toBe(true);
+    expect(hasTokens('{{acc}}', 'scene')).toBe(false);
+    expect(hasTokens('plain text', 'scene')).toBe(false);
+    expect(hasTokens('', 'scene')).toBe(false);
+    // File names do not escape braces, so there `{{acc}}` has the group `{acc}`.
+    expect(hasTokens('{{acc}}', 'fileName')).toBe(true);
+    // Whatever it says, the filled text agrees: a template without a token is its own text.
+    for (const template of ['{acc}}', '{{{acc}}}', '{{acc}}', 'a}}b{{c']) {
+      const filled = formatTemplate(template, { acc: '1' }, { purpose: 'scene' }).text;
+      expect(hasTokens(template, 'scene'), template).toBe(
+        filled !== formatTemplate(template, {}, { purpose: 'scene' }).text,
+      );
+    }
   });
 });
