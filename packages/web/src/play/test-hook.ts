@@ -110,3 +110,20 @@ export function exposeProjectHook(
   if (!__ORD_TEST_HOOKS__) return;
   window.__ordTestProject = () => read();
 }
+
+/**
+ * Exposes the play's scene data on screen as `window.__ordTestPlayScenes`: a number that names
+ * the scene data now made (the same number while it is the same data, another when it was made
+ * again), or null when it cannot be made. Does nothing outside test builds.
+ */
+export function exposeScenesHook(scenes: { playScenes(): Promise<object | null> }): void {
+  if (!__ORD_TEST_HOOKS__) return;
+  const names = new WeakMap<object, number>();
+  let count = 0;
+  window.__ordTestPlayScenes = async () => {
+    const made = await scenes.playScenes();
+    if (made === null) return null;
+    if (!names.has(made)) names.set(made, ++count);
+    return names.get(made)!;
+  };
+}

@@ -25,8 +25,12 @@ const SCENES: PlayScenes = {
   avatarUrl: null,
 };
 
-function cache(load: (signal: AbortSignal) => Promise<PlayScenes | null>, source = () => 1) {
-  const config = { load: vi.fn(load), source: vi.fn(source) };
+function cache(
+  load: (signal: AbortSignal) => Promise<PlayScenes | null>,
+  source = () => 1,
+  board: () => unknown = () => 'board',
+) {
+  const config = { load: vi.fn(load), source: vi.fn(source), board: vi.fn(board) };
   return { scenes: new PlayScenesCache(config), config };
 }
 
@@ -36,6 +40,41 @@ describe('the play’s scene data cache', () => {
     expect(await scenes.playScenes()).toBe(SCENES);
     expect(await scenes.playScenes()).toBe(SCENES);
     expect(config.load).toHaveBeenCalledTimes(1);
+  });
+
+  it('makes the data again when the leaderboard shown is another', async () => {
+    let board = 'a';
+    let made = 0;
+    const { scenes, config } = cache(
+      async () => ({ ...SCENES, avatarUrl: `made ${++made}` }),
+      () => 1,
+      () => board,
+    );
+    expect((await scenes.playScenes())?.avatarUrl).toBe('made 1');
+    expect((await scenes.playScenes())?.avatarUrl).toBe('made 1');
+    board = 'b';
+    expect((await scenes.playScenes())?.avatarUrl).toBe('made 2');
+    expect((await scenes.playScenes())?.avatarUrl).toBe('made 2');
+    expect(config.load).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps the newer data when an older load of another board fails late', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    let board = 'a';
+    const old = deferred<PlayScenes | null>();
+    const loads = [old.promise, Promise.resolve(SCENES)];
+    const { scenes, config } = cache(
+      () => loads.shift()!,
+      () => 1,
+      () => board,
+    );
+    const first = scenes.playScenes();
+    board = 'b';
+    expect(await scenes.playScenes()).toBe(SCENES);
+    old.resolve(null);
+    await first;
+    expect(await scenes.playScenes()).toBe(SCENES);
+    expect(config.load).toHaveBeenCalledTimes(2);
   });
 
   it('does not ask for the data again until the session changes', async () => {

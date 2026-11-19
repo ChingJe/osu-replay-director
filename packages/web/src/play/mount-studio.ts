@@ -20,6 +20,7 @@ import type { ToastKind } from '../messages.ts';
 import type { LayoutPresetLibrary } from '../layout-presets/layout-preset-library.ts';
 import { beatmapVideoFile } from '../studio/beatmap-video-import.ts';
 import { PlayScenesCache, loadPlayScenes } from '../studio/play-scenes.ts';
+import { exposeScenesHook } from './test-hook.ts';
 import { Studio } from '../studio/studio.ts';
 import type { StudioConfig } from '../studio/studio-config.ts';
 import type { StudioState } from '../project/studio-state.ts';
@@ -118,7 +119,9 @@ export function mountStudio(host: StudioHost): Studio {
         session: () => controller.current?.session ?? null,
       }),
     source: () => controller.current?.session ?? null,
+    board: () => controller.current?.session.widgetSources?.leaderboard ?? null,
   });
+  exposeScenesHook(scenes);
   // The studio, once there is one (it draws the video while it is made).
   let made: Studio | null = null;
   const studio: Studio = new Studio({

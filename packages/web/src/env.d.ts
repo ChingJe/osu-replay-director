@@ -216,6 +216,8 @@ declare global {
       play(): void;
       pause(): void;
     };
+    /** Only in builds made with `ORD_TEST_HOOKS=1`: names the play's scene data now made (another name when it was made again); null when it cannot be made. */
+    __ordTestPlayScenes?: () => Promise<number | null>;
     /** Only in builds made with `ORD_TEST_HOOKS=1`: writes the prefs and projects still waiting. */
     __ordTestFlush?: () => Promise<void>;
     /** Only in builds made with `ORD_TEST_HOOKS=1`: the project of the play opened last, as the studio has it now (a file only once it is changed). */

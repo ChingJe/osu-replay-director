@@ -3,7 +3,8 @@
  * when it is first asked for, from the playback's run of the whole play, the widgets' sources (the
  * pp, the player's profile) and, with the osu! API, the website's beatmap, the player's best
  * scores and avatar, as an export of the play gets them. Data that could not be made is not tried
- * again until the playback session changes.
+ * again until the playback session changes; data made is made again when the leaderboard shown
+ * changes (the scenes show the rank and the board).
  */
 
 import type { SceneData } from '@ord/core';
@@ -84,11 +85,15 @@ export interface PlayScenesCacheConfig {
   load(signal: AbortSignal): Promise<PlayScenes | null>;
   /** What the scene data is made from now (the playback session), compared by identity. */
   source(): unknown;
+  /** The leaderboard the scene data shows now, compared by identity: made again when it is another. */
+  board(): unknown;
 }
 
 export class PlayScenesCache {
   private readonly config: PlayScenesCacheConfig;
   private scenes: Promise<PlayScenes | null> | null = null;
+  /** The leaderboard `scenes` was started with. */
+  private board: unknown = null;
   /** The source the scene data last failed to be made from; it is not tried again from it. */
   private failed: { readonly source: unknown } | null = null;
   private readonly abort = new AbortController();
@@ -103,15 +108,17 @@ export class PlayScenesCache {
    * they cannot be (now, or from this source).
    */
   playScenes(): Promise<PlayScenes | null> {
-    if (this.scenes !== null) return this.scenes;
+    if (this.scenes !== null && this.board === this.config.board()) return this.scenes;
     const source = this.config.source();
     if (this.failed !== null && this.failed.source === source) return Promise.resolve(null);
+    this.board = this.config.board();
     const failed = (): null => {
       this.failed = { source };
-      this.scenes = null;
+      // Only the load that is current: one a newer board replaced leaves the newer alone.
+      if (this.scenes === made) this.scenes = null;
       return null;
     };
-    this.scenes = this.config.load(this.abort.signal).then(
+    const made: Promise<PlayScenes | null> = this.config.load(this.abort.signal).then(
       (scenes) => {
         if (this.destroyed) return null;
         return scenes === null ? failed() : scenes;
@@ -121,7 +128,8 @@ export class PlayScenesCache {
         return failed();
       },
     );
-    return this.scenes;
+    this.scenes = made;
+    return made;
   }
 
   destroy(): void {
