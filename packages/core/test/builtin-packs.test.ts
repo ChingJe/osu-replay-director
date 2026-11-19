@@ -57,6 +57,7 @@ describe('the built-in style packs', () => {
       'builtin:strainGraph.classic',
       'builtin:strainGraph.area',
       'builtin:image.plain',
+      'builtin:text.plain',
     ]);
     for (const { manifest } of BUILTIN_PACKS) {
       const result = validateStylePack(manifest, ['style.json'], { allowBuiltin: true });
