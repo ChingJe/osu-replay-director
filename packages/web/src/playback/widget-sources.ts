@@ -15,6 +15,7 @@
 import {
   beatmapBpm,
   clockRate,
+  effectiveModsFilter,
   fixedPlayTokens,
   isMd5Hex,
   lastObjectEnd,
@@ -32,6 +33,7 @@ import type {
   LiveValues,
   OrdBridge,
   OsuBeatmap,
+  OsuScore,
   ProcessedBeatmap,
   Replay,
   RuleSet,
@@ -48,8 +50,10 @@ import {
   askThrough,
   leaderboardSource,
   loadAvatars,
+  loadLeaderboard,
 } from './online-play.ts';
-import type { Ask, LeaderboardQuery, OnlineParts } from './online-play.ts';
+import type { Ask, LeaderboardAsk, LeaderboardQuery, OnlineParts } from './online-play.ts';
+import { LeaderboardLoads } from './leaderboard-reload.ts';
 import { skinName } from '../library/skin-name.ts';
 import type { HudState } from '../render/types.ts';
 import type { PlayData, PlayTarget } from './load.ts';
@@ -99,13 +103,20 @@ export interface WidgetSourceInput {
   leaderboard?: Readonly<LeaderboardQuery>;
 }
 
+/** What {@link readLeaderboardQuery} found: the query and what is wrong with the layout's leaderboards. */
+interface ReadQuery {
+  query: LeaderboardQuery;
+  problems: string[];
+}
+
 /**
  * What the layout's leaderboard lists and how it ranks the play: the `order` and the mods filter
  * of the first leaderboard that shows in the gameplay, else of the first that shows in another
  * scene (the results); the global leaderboard by score without one. The widgets share one
- * leaderboard, so leaderboards that disagree are drawn as the first one says, with a warning.
+ * leaderboard, so leaderboards that disagree are drawn as the first one says (`problems` says
+ * so). Quiet: it can be asked on every change of the layout.
  */
-export function leaderboardQuery(layout: Readonly<VideoLayout>): LeaderboardQuery {
+export function readLeaderboardQuery(layout: Readonly<VideoLayout>): ReadQuery {
   const shown = layout.elements.filter(
     (element) => element.type === 'leaderboard' && element.visible,
   );
@@ -119,12 +130,22 @@ export function leaderboardQuery(layout: Readonly<VideoLayout>): LeaderboardQuer
     mods: modsFilterFromOptions(element.options),
   }));
   const [query = { ...DEFAULT_LEADERBOARD_QUERY }] = queries;
+  const problems: string[] = [];
   if (queries.some((other) => other.order !== query.order)) {
-    console.warn(`The leaderboards are sorted differently; all are sorted by ${query.order}.`);
+    problems.push(`The leaderboards are sorted differently; all are sorted by ${query.order}.`);
   }
-  if (queries.some((other) => JSON.stringify(other.mods) !== JSON.stringify(query.mods))) {
-    console.warn('The leaderboards filter mods differently; all follow the first one.');
+  // Only what decides the scores listed counts: a global filter has no use for its switches.
+  const listed = JSON.stringify(effectiveModsFilter(query.mods));
+  if (queries.some((other) => JSON.stringify(effectiveModsFilter(other.mods)) !== listed)) {
+    problems.push('The leaderboards filter mods differently; all follow the first one.');
   }
+  return { query, problems };
+}
+
+/** {@link readLeaderboardQuery}, with what is wrong with the layout's leaderboards on the console. */
+export function leaderboardQuery(layout: Readonly<VideoLayout>): LeaderboardQuery {
+  const { query, problems } = readLeaderboardQuery(layout);
+  for (const problem of problems) console.warn(problem);
   return query;
 }
 
@@ -206,6 +227,17 @@ function playText(
   };
 }
 
+/** What a reloaded leaderboard is made of: its scores and the pictures of the players on it. */
+interface LoadedBoard {
+  scores: OsuScore[] | null;
+  incomplete: boolean;
+  avatars: AvatarRef[];
+}
+
+/** What the feed shows when the website could not answer every request of a leaderboard. */
+export const INCOMPLETE_LEADERBOARD_MESSAGE =
+  'The leaderboard is incomplete: some of its requests to the osu! website failed.';
+
 /**
  * Where a playback's session finds the widget sources (null until `loadWidgetSources` has
  * answered: the widgets show nothing until then) and what the website told of the play, which
@@ -224,8 +256,18 @@ export class WidgetFeed {
   private generation = apiCacheGeneration();
   /** The pictures being downloaded again for `generation`, which callers meanwhile wait for. */
   private refresh: { generation: number; pending: Promise<void> } | null = null;
+  /** What a leaderboard is loaded for besides its query; known once the sources show. */
+  private play: Pick<LeaderboardAsk, 'replayMods' | 'client'> | null = null;
+  private readonly boards = new LeaderboardLoads<LoadedBoard>(
+    (query) => this.loadBoard(query),
+    (query, board) => this.showBoard(query, board),
+  );
 
-  constructor() {
+  private readonly notice: ((message: string) => void) | undefined;
+
+  /** `notice` is told what the user should know of the leaderboard (it lists less than it should). */
+  constructor(notice?: (message: string) => void) {
+    this.notice = notice;
     this.settled = new Promise((resolve) => {
       this.finish = resolve;
     });
@@ -239,10 +281,13 @@ export class WidgetFeed {
   /**
    * What the website told of the play, once settled, with the pictures as they are kept now:
    * downloaded again when the API cache was cleared since (which deleted them), so that a job
-   * made of it names pictures that are there.
+   * made of it names pictures that are there. With `query` (what the layout asks of the
+   * leaderboard now) the leaderboard is the one that query names: it waits for a load that is
+   * running and loads it if the one shown is another.
    */
-  async current(): Promise<OnlineParts | null> {
+  async current(query?: Readonly<LeaderboardQuery>): Promise<OnlineParts | null> {
     await this.settled;
+    if (query !== undefined) await this.reloadLeaderboard(query);
     const generation = apiCacheGeneration();
     if (this.online !== null && this.ask !== null && generation !== this.generation) {
       // One download for every caller meanwhile: each gets the pictures as downloaded again.
@@ -254,7 +299,7 @@ export class WidgetFeed {
             if (this.refresh !== refresh) return;
             this.generation = generation;
             this.refresh = null;
-            this.showAvatars(avatars);
+            this.showAvatarsOf(online, avatars);
           },
           // Not had: the next caller asks again (an export draws the initials of what is lost).
           () => {
@@ -269,15 +314,80 @@ export class WidgetFeed {
     return this.online;
   }
 
-  /** The website's answers are in: the widgets show them (with initials until the pictures). */
-  show(sources: WidgetSources, online: OnlineParts, ask: Ask): void {
+  /**
+   * The website's answers are in: the widgets show them (with initials until the pictures).
+   * `play` is what they were loaded for: the leaderboard of the same play is loaded again from it.
+   */
+  show(
+    sources: WidgetSources,
+    online: OnlineParts,
+    ask: Ask,
+    play: Pick<LeaderboardAsk, 'replayMods' | 'client'> & { query: Readonly<LeaderboardQuery> },
+  ): void {
     this.sources = sources;
     this.online = online;
     this.ask = ask;
+    this.play = play;
+    this.boards.loadedFor(play.query);
+    if (online.leaderboardIncomplete) this.notice?.(INCOMPLETE_LEADERBOARD_MESSAGE);
+  }
+
+  /**
+   * Shows the leaderboard that `query` names, loading it again when it is not the one shown (the
+   * layout's order or mods filter changed); what the API client kept answers at once. Resolves
+   * when the newest ask is shown, so that an older, slower load never overwrites a newer one.
+   */
+  async reloadLeaderboard(query: Readonly<LeaderboardQuery>): Promise<void> {
+    await this.settled;
+    // Nothing was loaded (no API, no window): nothing to bring up to date.
+    if (this.online === null || this.play === null) return;
+    await this.boards.request(query);
+  }
+
+  private async loadBoard(query: Readonly<LeaderboardQuery>): Promise<LoadedBoard> {
+    const { ask, online, play } = this;
+    if (ask === null || online === null || play === null) {
+      return { scores: null, incomplete: false, avatars: [] };
+    }
+    const board = await loadLeaderboard(ask, online.beatmap, { ...play, query });
+    const avatars = await loadAvatars(ask, { leaderboard: board.scores, player: online.player });
+    return { ...board, avatars };
+  }
+
+  private showBoard(query: Readonly<LeaderboardQuery>, board: LoadedBoard): void {
+    if (this.online === null || this.sources === null || this.play === null) return;
+    const label = modsFilterLabel(query.mods, this.play.replayMods);
+    this.online = {
+      ...this.online,
+      leaderboard: board.scores,
+      leaderboardIncomplete: board.incomplete,
+      avatars: board.avatars,
+    };
+    this.sources = {
+      ...this.sources,
+      leaderboard: leaderboardSource(board.scores, query.order, label),
+      avatars: board.avatars.map((avatar) => ({ ...avatar })),
+    };
+    if (board.incomplete) this.notice?.(INCOMPLETE_LEADERBOARD_MESSAGE);
+  }
+
+  /** Downloads the pictures of what is shown now and shows them (the initials stand in until then). */
+  async loadPictures(): Promise<void> {
+    const { ask, online } = this;
+    if (ask === null || online === null) return;
+    this.showAvatarsOf(online, await loadAvatars(ask, online));
+  }
+
+  /**
+   * The pictures of the players of `online` are in. A leaderboard loaded meanwhile (the layout
+   * changed its filter) came with the pictures of its own players: these are not for it.
+   */
+  private showAvatarsOf(online: OnlineParts, avatars: AvatarRef[]): void {
+    if (this.online?.leaderboard === online.leaderboard) this.showAvatars(avatars);
   }
 
   /** The pictures are in: the widgets draw them. */
-  showAvatars(avatars: AvatarRef[]): void {
+  private showAvatars(avatars: AvatarRef[]): void {
     // None before and none now: nothing to draw again.
     if (avatars.length === 0 && (this.online?.avatars.length ?? 0) === 0) return;
     if (this.online !== null) this.online = { ...this.online, avatars };
@@ -371,9 +481,13 @@ export function feedWidgets(
       leaderboard: play.leaderboard ?? DEFAULT_LEADERBOARD_QUERY,
     });
     const known = await parts;
-    feed.show(sources, known, ask);
+    feed.show(sources, known, ask, {
+      replayMods: rules.mods.map((mod) => mod.acronym),
+      client: rules.client,
+      query: play.leaderboard ?? DEFAULT_LEADERBOARD_QUERY,
+    });
     // The pictures after: the widgets draw the players' initials until then.
-    feed.showAvatars(await loadAvatars(ask, known));
+    await feed.loadPictures();
   })()
     .catch((error: unknown) => {
       console.error('The widgets cannot be loaded:', error);

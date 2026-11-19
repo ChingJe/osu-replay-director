@@ -9,6 +9,7 @@ import { previewOnline } from '../export/job-online.ts';
 import { loadPrefs } from '../prefs/prefs-store.ts';
 import { describeError } from '../messages.ts';
 import { askThrough } from '../playback/online-play.ts';
+import { leaderboardQuery } from '../playback/widget-sources.ts';
 import { showToast } from '../ui/toast.ts';
 import type { PlayContext } from './playback-types.ts';
 
@@ -37,7 +38,11 @@ export function exportVideoOf(ctx: PlayContext): () => Promise<void> {
         askThrough(window.ord!),
         asked.session?.widgetFeed ?? null,
         project.state!.committed.timeline,
-        { waiting: () => showToast('Preparing online data…'), open },
+        {
+          waiting: () => showToast('Preparing online data…'),
+          open,
+          leaderboard: leaderboardQuery(project.state!.committed.layout),
+        },
       );
       if (online === 'closed') return;
       if (online === 'loading') {

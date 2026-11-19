@@ -27,7 +27,11 @@ import { skinName } from '../library/skin-name.ts';
 import { currentStyles, setInstalledPacks } from '../render/hud/pack/installed-packs.ts';
 import { preparePacks } from '../render/hud/pack/pack-resources.ts';
 import { MissingPicture, windowAssetMedia } from '../render/media/asset-media.ts';
-import { leaderboardQuery, loadWidgetSources } from '../playback/widget-sources.ts';
+import {
+  INCOMPLETE_LEADERBOARD_MESSAGE,
+  leaderboardQuery,
+  loadWidgetSources,
+} from '../playback/widget-sources.ts';
 import { avatarOf, avatarPictureUrl } from '../render/media/avatars.ts';
 import { buildSceneData } from '../scenes/build-scene-data.ts';
 import { ExportFailure } from './export-failure.ts';
@@ -225,7 +229,12 @@ export async function loadExport(job: ExportJob): Promise<LoadedExport> {
     const missing = offlineWarning(offline);
     return {
       ...parts,
-      warnings: [...(missing === null ? [] : [missing]), ...pictures.warnings, ...packProblems],
+      warnings: [
+        ...(missing === null ? [] : [missing]),
+        ...pictures.warnings,
+        ...packProblems,
+        ...(job.online.leaderboardIncomplete ? [INCOMPLETE_LEADERBOARD_MESSAGE] : []),
+      ],
       releasePictures: pictures.release,
     };
   } catch (error) {

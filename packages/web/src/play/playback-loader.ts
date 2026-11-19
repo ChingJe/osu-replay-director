@@ -118,6 +118,7 @@ export async function loadPlayback(
     audio: options.output.context,
     master: options.master,
     music: ctx.music,
+    notice: (message) => showToast(message, 'warning'),
   });
   const { data, replay, playedAt, rules, notices, bank, range, audioMissing } = setup;
   const panel = createPanel(ctx, setup);

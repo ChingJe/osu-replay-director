@@ -41,7 +41,7 @@ import { sampleScore } from '../../../test-support/scene-data.ts';
 import { buildExportJob } from '../src/export/build-job.ts';
 import { previewOnline } from '../src/export/job-online.ts';
 import type { PlayData } from '../src/playback/load.ts';
-import { askThrough } from '../src/playback/online-play.ts';
+import { DEFAULT_LEADERBOARD_QUERY, askThrough } from '../src/playback/online-play.ts';
 import type { ProjectVideo } from '../src/playback/video-look.ts';
 import { WidgetFeed, feedWidgets, loadWidgetSources } from '../src/playback/widget-sources.ts';
 import type { WidgetSourceInput } from '../src/playback/widget-sources.ts';
@@ -215,6 +215,7 @@ describe('the API requests of a typical play', () => {
     const online = await previewOnline(askThrough(bridge), fed, project.timeline!, {
       waiting: () => {},
       open: () => true,
+      leaderboard: DEFAULT_LEADERBOARD_QUERY,
     });
     if (online === 'loading' || online === 'closed') throw new Error('not settled');
     const job = buildExportJob({

@@ -201,6 +201,8 @@ export interface PlaybackSetupOptions {
   readonly audio: AudioContext;
   readonly master: AudioNode;
   readonly music: MusicPlayer;
+  /** Told what the user should know of the online data (a leaderboard that lists less than it should). */
+  readonly notice?: (message: string) => void;
 }
 
 export interface PlaybackSetup {
@@ -278,7 +280,7 @@ export async function setUpPlayback(options: PlaybackSetupOptions): Promise<Play
     );
     let current: PlayParts = { data, rules, replay, frames, keyFrames, startTime };
     const sessionOf = (played: GameFrame[], keys: KeyFrame[]): PlaybackSession => {
-      const widgets = new WidgetFeed();
+      const widgets = new WidgetFeed(options.notice);
       current = { data, rules, replay, frames: played, keyFrames: keys, startTime };
       const session = createPlaySession(current, {
         // The renderer of a session made later is set by its owner (it may have been replaced).

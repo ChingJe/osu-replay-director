@@ -127,8 +127,9 @@ describe('the global leaderboard', () => {
 describe('a leaderboard with a mods filter', () => {
   it('asks the cache for every request first, then the website for the others in turn', async () => {
     const requests = leaderboardRequests(custom('DT').mods, []).map((mods) => mods.join(''));
-    expect(requests).toHaveLength(12);
-    const kept = [requests[3]!, requests[7]!];
+    // DT and NC, each without and with HD.
+    expect(requests).toHaveLength(4);
+    const kept = [requests[1]!, requests[3]!];
     const { bridge, calls } = bridgeOf({}, kept);
     await load(bridge, custom('DT'));
     expect(boardCalls(calls, 'osuApi.cachedLeaderboard')).toEqual(requests);
@@ -140,7 +141,12 @@ describe('a leaderboard with a mods filter', () => {
     expect(boardCalls(calls, 'osuApi.leaderboard')).toEqual(
       requests.filter((text) => !kept.includes(text)),
     );
-    expect(calls.every((call) => !call.mods.includes('CL') && call.mods.length > 0)).toBe(true);
+    expect(
+      calls.every(
+        (call) =>
+          call.mods.length > 0 && !call.mods.some((mod) => ['CL', 'SD', 'PF'].includes(mod)),
+      ),
+    ).toBe(true);
   });
 
   it('asks for the limit every leaderboard of the application shares', async () => {
@@ -194,23 +200,29 @@ describe('a leaderboard with a mods filter', () => {
 
   it('keeps what came back when some requests fail, with a warning', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const { bridge } = bridgeOf(
-      { DT: [score(1, 900)], NC: [score(2, 800)] },
-      [],
-      ['NC', 'DTHD', 'DTSD'],
-    );
+    const { bridge } = bridgeOf({ DT: [score(1, 900)], NC: [score(2, 800)] }, [], ['NC', 'DTHD']);
     const parts = await load(bridge, custom('DT'));
     expect(parts.leaderboard?.map((entry) => entry.user.userId)).toEqual([1]);
     expect(warn).toHaveBeenCalledOnce();
     expect(String(warn.mock.calls[0]![0])).toContain('The leaderboard is incomplete');
+    // The user is told too: the parts say it, for the studio and for the export job.
+    expect(parts.leaderboardIncomplete).toBe(true);
+  });
+
+  it('is complete when every request answered', async () => {
+    const { bridge } = bridgeOf({ DT: [score(1, 900)] });
+    expect((await load(bridge, custom('DT'))).leaderboardIncomplete).toBe(false);
+    expect((await load(bridge)).leaderboardIncomplete).toBe(false);
   });
 
   it('has no leaderboard when every request fails', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const failing = leaderboardRequests(custom('DT').mods, []).map((mods) => mods.join(''));
     const { bridge } = bridgeOf({}, [], failing);
-    expect((await load(bridge, custom('DT'))).leaderboard).toBeNull();
-    expect(warn).not.toHaveBeenCalled();
+    const parts = await load(bridge, custom('DT'));
+    expect(parts.leaderboard).toBeNull();
+    expect(parts.leaderboardIncomplete).toBe(true);
+    expect(warn).toHaveBeenCalledOnce();
   });
 
   it('counts a kept answer as an answer when the website is not asked', async () => {
@@ -226,5 +238,62 @@ describe('a leaderboard with a mods filter', () => {
     const parts = await load(bridge, { order: 'score', mods });
     expect(parts.leaderboard).toHaveLength(1);
     expect(boardCalls(calls, 'osuApi.leaderboard')).toEqual([]);
+  });
+});
+
+describe('SD and PF in a leaderboard with a mods filter', () => {
+  /** A score of `user` with `mods`, as the website lists it under the plain mods. */
+  const withMods = (user: number, total: number, mods: string[]): OsuScore => ({
+    ...score(user, total),
+    mods: mods.map((acronym) => ({ acronym })),
+  });
+  /** What the website answers to a request for `DT` (it ignores SD and PF) and for `DTHD`. */
+  const answers = {
+    DT: [withMods(1, 900, ['DT', 'SD']), withMods(2, 800, ['DT', 'PF']), withMods(3, 700, ['DT'])],
+    DTHD: [withMods(1, 600, ['DT', 'HD'])],
+  };
+  const switches = (sd: boolean, pf: boolean): LeaderboardQuery => ({
+    order: 'score',
+    mods: { ...custom('DT').mods, sd, pf },
+  });
+
+  it('never asks for them, and keeps their scores while the switches are on', async () => {
+    const { bridge, calls } = bridgeOf(answers);
+    const parts = await load(bridge, switches(true, true));
+    expect(parts.leaderboard?.map((entry) => entry.user.userId)).toEqual([1, 2, 3]);
+    const asked = boardCalls(calls, 'osuApi.leaderboard');
+    expect(asked).toEqual(['DT', 'DTHD', 'NC', 'NCHD']);
+  });
+
+  it('drops the scores with SD when SD is off, a player falling back to another score', async () => {
+    const { bridge } = bridgeOf(answers);
+    const parts = await load(bridge, switches(false, true));
+    expect(parts.leaderboard?.map((entry) => [entry.user.userId, entry.totalScore])).toEqual([
+      [2, 800],
+      [3, 700],
+      [1, 600],
+    ]);
+  });
+
+  it('drops the scores with PF when PF is off, and with both off the rest stay', async () => {
+    const { bridge } = bridgeOf(answers);
+    const noPf = await load(bridge, switches(true, false));
+    expect(noPf.leaderboard?.map((entry) => entry.user.userId)).toEqual([1, 3]);
+    const neither = await load(bridge, switches(false, false));
+    expect(neither.leaderboard?.map((entry) => entry.user.userId)).toEqual([3, 1]);
+  });
+
+  it('asks the same requests whatever the switches say', async () => {
+    const asked: string[][] = [];
+    for (const [sd, pf] of [
+      [true, true],
+      [false, true],
+      [false, false],
+    ] as const) {
+      const { bridge, calls } = bridgeOf({});
+      await load(bridge, switches(sd, pf));
+      asked.push(boardCalls(calls, 'osuApi.leaderboard').slice());
+    }
+    expect(new Set(asked.map((list) => list.join(','))).size).toBe(1);
   });
 });

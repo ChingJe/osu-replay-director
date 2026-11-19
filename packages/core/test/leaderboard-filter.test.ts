@@ -13,6 +13,7 @@ import {
   combinationOf,
   combinationRefusal,
   combinationRequests,
+  effectiveModsFilter,
   leaderboardRequests,
   modsFilterFromOptions,
   modsFilterLabel,
@@ -44,6 +45,30 @@ describe('parseCombination', () => {
     for (const bad of ['HD', 'DTHR', 'DTDT', 'DTH', 'dt', 'NC', 'CL', 'DT HR', 'NMDT']) {
       expect(parseCombination(bad)).toBeNull();
     }
+  });
+});
+
+describe('effectiveModsFilter', () => {
+  it('resets what the mode has no use for', () => {
+    const stray = { ...custom(['DT', 'HR'], { sd: false, hd: false }) };
+    expect(effectiveModsFilter({ ...stray, mode: 'global' })).toEqual({
+      ...DEFAULT_MODS_FILTER,
+      combos: [],
+    });
+    expect(effectiveModsFilter({ ...stray, mode: 'replay' })).toEqual({
+      mode: 'replay',
+      combos: [],
+      hd: false,
+      sd: false,
+      pf: true,
+    });
+    expect(effectiveModsFilter(stray)).toEqual(stray);
+  });
+
+  it('gives a copy: the filter it is given is not changed through it', () => {
+    const effective = effectiveModsFilter(DEFAULT_MODS_FILTER);
+    expect(effective).not.toBe(DEFAULT_MODS_FILTER);
+    expect(effective.combos).not.toBe(DEFAULT_MODS_FILTER.combos);
   });
 });
 

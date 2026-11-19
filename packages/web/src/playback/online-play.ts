@@ -105,6 +105,8 @@ export interface OnlinePlayInput extends LeaderboardAsk {
 export interface OnlineParts {
   beatmap: OsuBeatmap | null;
   leaderboard: OsuScore[] | null;
+  /** Whether some requests of a filtered leaderboard failed, so that it lists less than it should. */
+  leaderboardIncomplete: boolean;
   player: OsuUser | null;
   avatars: AvatarRef[];
 }
@@ -113,6 +115,7 @@ export interface OnlineParts {
 export const NO_ONLINE: Readonly<ExportOnline> = Object.freeze({
   beatmap: null,
   leaderboard: null,
+  leaderboardIncomplete: false,
   player: null,
   topPlays: null,
   avatars: [],
@@ -128,7 +131,7 @@ export async function askOnlineParts(ask: Ask, input: OnlinePlayInput): Promise<
       ? ask('osuApi.beatmap', { md5: input.md5 })
       : Promise.resolve(null);
   const name = input.playerName;
-  const [beatmap, leaderboard, player] = await Promise.all([
+  const [beatmap, board, player] = await Promise.all([
     website,
     website.then((found) => loadLeaderboard(ask, found, input)),
     // Auto has no account, and a replay without a player name names nobody to look up.
@@ -136,19 +139,34 @@ export async function askOnlineParts(ask: Ask, input: OnlinePlayInput): Promise<
       ? ask('osuApi.user', { username: name })
       : Promise.resolve(null),
   ]);
-  return { beatmap, leaderboard, player, avatars: [] };
+  return {
+    beatmap,
+    leaderboard: board.scores,
+    leaderboardIncomplete: board.incomplete,
+    player,
+    avatars: [],
+  };
+}
+
+/** A leaderboard as loaded: its scores, and whether some of the requests behind it failed. */
+export interface LoadedLeaderboard {
+  /** Null without a leaderboard, or when none of the requests could be answered. */
+  scores: OsuScore[] | null;
+  /** Some (or all) requests of a filtered leaderboard failed: it lists less than it should. */
+  incomplete: boolean;
 }
 
 /**
  * The scores of the leaderboard of `online` (the difficulty on the website) that `play`'s query
- * names; null without one, or when none of the requests could be answered.
+ * names. The website ignores SD and PF when it filters, so the query's switches for them are
+ * applied here, when the answers are merged.
  */
-async function loadLeaderboard(
+export async function loadLeaderboard(
   ask: Ask,
   online: OsuBeatmap | null,
   play: LeaderboardAsk,
-): Promise<OsuScore[] | null> {
-  if (online === null || !hasLeaderboard(online.status)) return null;
+): Promise<LoadedLeaderboard> {
+  if (online === null || !hasLeaderboard(online.status)) return { scores: null, incomplete: false };
   const query = play.query ?? DEFAULT_LEADERBOARD_QUERY;
   const request = (mods: string[]) => ({
     beatmapId: online.beatmapId,
@@ -157,11 +175,11 @@ async function loadLeaderboard(
   });
   if (query.mods.mode === 'global') {
     const board = await ask('osuApi.leaderboard', request([]));
-    return board?.scores ?? null;
+    return { scores: board?.scores ?? null, incomplete: false };
   }
   const requests = leaderboardRequests(query.mods, play.replayMods);
   // A custom filter without a combination lists nothing: no request to send.
-  if (requests.length === 0) return [];
+  if (requests.length === 0) return { scores: [], incomplete: false };
   const boards: (readonly OsuScore[] | null)[] = [];
   // What the API client kept first: it answers at once, whatever the limit has left.
   for (const mods of requests) {
@@ -173,13 +191,15 @@ async function loadLeaderboard(
       boards[index] = (await ask('osuApi.leaderboard', request(mods)))?.scores ?? null;
   }
   const answered = boards.filter((board): board is readonly OsuScore[] => board !== null);
-  if (answered.length === 0) return null;
-  if (answered.length < requests.length) {
+  const incomplete = answered.length < requests.length;
+  if (incomplete) {
     console.warn(
       `The leaderboard is incomplete: ${requests.length - answered.length} of ${requests.length} requests failed.`,
     );
   }
-  return mergeLeaderboards(answered, query.order, play.client).scores;
+  if (answered.length === 0) return { scores: null, incomplete };
+  const merged = mergeLeaderboards(answered, query.order, play.client, query.mods);
+  return { scores: merged.scores, incomplete };
 }
 
 /**

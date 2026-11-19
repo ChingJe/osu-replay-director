@@ -32,6 +32,7 @@ import {
   applyWidgetFrame,
   leaderboardQuery,
   loadWidgetSources,
+  readLeaderboardQuery,
 } from '../src/playback/widget-sources.ts';
 import { askOnlineParts, askThrough, loadAvatars } from '../src/playback/online-play.ts';
 import type { LeaderboardQuery, OnlineParts } from '../src/playback/online-play.ts';
@@ -141,7 +142,13 @@ function input(bridge: Pick<OrdBridge, 'invoke'>, extra: Extra = {}): WidgetSour
   };
 }
 
-const NO_PARTS: OnlineParts = { beatmap: null, leaderboard: null, player: null, avatars: [] };
+const NO_PARTS: OnlineParts = {
+  beatmap: null,
+  leaderboard: null,
+  leaderboardIncomplete: false,
+  player: null,
+  avatars: [],
+};
 
 describe('loadWidgetSources', () => {
   it('asks for the pp and the online data and keeps what came back', async () => {
@@ -290,6 +297,47 @@ describe('loadWidgetSources', () => {
     warn.mockRestore();
   });
 
+  it('does not call two filters different when they list the same scores', () => {
+    const layout = defaultLayout();
+    const board = layout.elements.find((element) => element.id === 'leaderboard')!;
+    // A global filter has no use for its combinations and switches: they may be left over.
+    board.options = { ...board.options, modsMode: 'global', modsCombos: 'NM,DT', modsSd: false };
+    const other: typeof board = {
+      ...board,
+      id: 'other-board',
+      options: { ...board.options, modsCombos: '' },
+    };
+    other.options = { ...other.options, modsSd: true, modsHd: false };
+    layout.elements.push(other);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    leaderboardQuery(layout);
+    expect(warn).not.toHaveBeenCalled();
+    // Custom ones do differ by their switches.
+    for (const element of [board, other]) {
+      element.options = { ...element.options, modsMode: 'custom', modsCombos: 'DT' };
+    }
+    leaderboardQuery(layout);
+    expect(warn).toHaveBeenCalledOnce();
+    expect(String(warn.mock.calls[0]![0])).toContain('filter mods differently');
+    warn.mockRestore();
+  });
+
+  it('reads the layout quietly for readLeaderboardQuery, naming what is wrong', () => {
+    const layout = defaultLayout();
+    const board = layout.elements.find((element) => element.id === 'leaderboard')!;
+    layout.elements.push({
+      ...board,
+      id: 'other-board',
+      options: { ...board.options, order: 'pp' },
+    });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { query: read, problems } = readLeaderboardQuery(layout);
+    expect(read.order).toBe('score');
+    expect(problems).toEqual([expect.stringContaining('sorted differently')]);
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
   it('names the filter of the leaderboard it draws', async () => {
     const answers = {
       'osuApi.beatmap': ONLINE_BEATMAP,
@@ -413,6 +461,7 @@ describe('the profile pictures of the widgets’ sources', () => {
     const given: OnlineParts = {
       beatmap: { ...ONLINE_BEATMAP, beatmapsetId: 7 },
       leaderboard: board(3).scores,
+      leaderboardIncomplete: false,
       player: { ...USER, avatarUrl: picture(7) },
       avatars: [{ userId: 100, sha256: hash(1) }],
     };

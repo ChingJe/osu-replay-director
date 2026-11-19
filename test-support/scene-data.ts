@@ -185,6 +185,7 @@ export function sampleOnline(): ExportOnline {
   return copy({
     beatmap: scene.beatmap.online,
     leaderboard: [rival, sampleScore(650, { beatmapId: 9001 })],
+    leaderboardIncomplete: false,
     player: SAMPLE_USER,
     topPlays: TOP_PLAYS,
     avatars: [

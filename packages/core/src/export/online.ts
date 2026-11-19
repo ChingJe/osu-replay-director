@@ -36,6 +36,11 @@ export interface ExportOnline {
   beatmap: OsuBeatmap | null;
   /** Its global leaderboard, best first; null when it has none or it is not known. */
   leaderboard: OsuScore[] | null;
+  /**
+   * Whether some requests of a filtered leaderboard failed, so that it lists less than it
+   * should; the export tells the user.
+   */
+  leaderboardIncomplete: boolean;
   /** The player's profile; null for Auto, without the API, or when not found. */
   player: OsuUser | null;
   /**
@@ -225,11 +230,19 @@ function checkScores(value: unknown, path: string): number[] {
 
 /** Throws `Invalid` at the first field of `value` that is not right for an `ExportOnline`. */
 export function checkExportOnline(value: unknown, path: string): void {
-  const fields = object(value, path, ['beatmap', 'leaderboard', 'player', 'topPlays', 'avatars']);
+  const fields = object(value, path, [
+    'beatmap',
+    'leaderboard',
+    'leaderboardIncomplete',
+    'player',
+    'topPlays',
+    'avatars',
+  ]);
   nullable(fields.beatmap, (beatmap) => checkBeatmap(beatmap, `${path}.beatmap`));
   const players = new Set<number>(
     nullable(fields.leaderboard, (scores) => checkScores(scores, `${path}.leaderboard`)) ?? [],
   );
+  boolean(fields.leaderboardIncomplete, `${path}.leaderboardIncomplete`);
   const player = nullable(fields.player, (user) => checkUser(user, `${path}.player`));
   if (player !== null) players.add(player);
   nullable(fields.topPlays, (scores) => checkScores(scores, `${path}.topPlays`));

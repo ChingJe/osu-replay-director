@@ -13,6 +13,7 @@ import {
   BUILTIN_STYLES,
   createRules,
   defaultLayout,
+  modsFilterFromOptions,
   parseBeatmap,
   processBeatmap,
 } from '@ord/core';
@@ -21,7 +22,8 @@ import { osuFile } from '../../../test-support/osu-file.ts';
 import { SAMPLE_USER, sampleScore } from '../../../test-support/scene-data.ts';
 import { drawnAvatars, jobOnline, previewOnline } from '../src/export/job-online.ts';
 import { apiCacheCleared } from '../src/playback/api-cache.ts';
-import { askThrough } from '../src/playback/online-play.ts';
+import { DEFAULT_LEADERBOARD_QUERY, askThrough } from '../src/playback/online-play.ts';
+import type { LeaderboardQuery } from '../src/playback/online-play.ts';
 import type { PlayData } from '../src/playback/load.ts';
 import { WidgetFeed, feedWidgets } from '../src/playback/widget-sources.ts';
 import { newTimeline } from './project-fixtures.ts';
@@ -35,11 +37,14 @@ const RIVAL: OsuScore = (() => {
 })();
 const TOP: OsuScore[] = [sampleScore(800, { beatmapId: 1 })];
 
+/** What a bridge's `leaderboard` answers for a request that fails. */
+const FAILS = Symbol('fails');
+
 /**
  * A bridge with the website's answers for the play; the pictures come when `release` is called.
  * `asked` lists the channels asked, in order.
  */
-function bridge() {
+function bridge(options: { leaderboard?: (request: { mods: string[] }) => unknown } = {}) {
   const asked: { channel: IpcChannel; request: unknown }[] = [];
   let release = () => {};
   let pictures = new Promise<void>((resolve) => {
@@ -48,7 +53,13 @@ function bridge() {
   const answers: Partial<Record<IpcChannel, (request: never) => unknown>> = {
     'osuApi.status': () => ({ state: 'connected' }),
     'osuApi.beatmap': () => ({ beatmapId: 9001, beatmapsetId: 3001, status: 'ranked' }),
-    'osuApi.leaderboard': () => ({ beatmapId: 9001, mods: [], scores: [RIVAL], fetchedAt: 0 }),
+    'osuApi.leaderboard': (request: { mods: string[] }) =>
+      options.leaderboard?.(request) ?? {
+        beatmapId: 9001,
+        mods: [],
+        scores: [RIVAL],
+        fetchedAt: 0,
+      },
     'osuApi.user': () => PLAYER,
     'osuApi.userBest': () => TOP,
     'library.listSkins': () => [],
@@ -68,7 +79,11 @@ function bridge() {
       if (answer === undefined) {
         return { ok: false, error: { code: 'INTERNAL', message: 'not here' } } as IpcResult<never>;
       }
-      return { ok: true, value: answer(request as never) } as IpcResult<never>;
+      const value = answer(request as never);
+      if (value === FAILS) {
+        return { ok: false, error: { code: 'API_RATE_LIMITED', message: 'x' } } as IpcResult<never>;
+      }
+      return { ok: true, value } as IpcResult<never>;
     },
   };
   return {
@@ -86,11 +101,15 @@ function bridge() {
 }
 
 /** Feeds a play of the made-up player into a new feed. */
-function feed(ord: Pick<OrdBridge, 'invoke'>): WidgetFeed {
+function feed(
+  ord: Pick<OrdBridge, 'invoke'>,
+  notice?: (message: string) => void,
+  play: { mods?: { acronym: string }[] } = {},
+): WidgetFeed {
   vi.stubGlobal('window', { ord });
   const parsed = parseBeatmap(osuFile({ hitObjects: ['100,100,1000,1,0'] }));
   const rules = createRules({ client: 'stable', mods: [] });
-  const fed = new WidgetFeed();
+  const fed = new WidgetFeed(notice);
   feedWidgets(fed, [], {
     data: { parsed, beatmap: processBeatmap(parsed, { mods: [] }) } as PlayData,
     rules,
@@ -176,15 +195,31 @@ describe('a job’s online data', () => {
     const ask = askThrough(website.ord);
     const waiting = vi.fn();
     const open = () => true;
-    expect(await previewOnline(ask, fed, NO_SCENES, { waiting, open, waitMs: 50 })).toBe('loading');
+    expect(
+      await previewOnline(ask, fed, NO_SCENES, {
+        waiting,
+        open,
+        leaderboard: DEFAULT_LEADERBOARD_QUERY,
+        waitMs: 50,
+      }),
+    ).toBe('loading');
     expect(waiting).toHaveBeenCalledOnce();
-    const later = previewOnline(ask, fed, NO_SCENES, { waiting, open, waitMs: 10_000 });
+    const later = previewOnline(ask, fed, NO_SCENES, {
+      waiting,
+      open,
+      leaderboard: DEFAULT_LEADERBOARD_QUERY,
+      waitMs: 10_000,
+    });
     website.release();
     const online = await later;
     expect(online).toMatchObject({ leaderboard: [RIVAL], player: PLAYER, topPlays: null });
     expect(typeof online === 'object' && online.avatars).toHaveLength(2);
     // Settled: nothing to say.
-    await previewOnline(ask, fed, NO_SCENES, { waiting, open });
+    await previewOnline(ask, fed, NO_SCENES, {
+      waiting,
+      open,
+      leaderboard: DEFAULT_LEADERBOARD_QUERY,
+    });
     expect(waiting).toHaveBeenCalledTimes(2);
   });
 
@@ -193,19 +228,28 @@ describe('a job’s online data', () => {
     const fed = feed(website.ord);
     const ask = askThrough(website.ord);
     let open = true;
-    const later = previewOnline(ask, fed, NO_SCENES, { waiting: () => {}, open: () => open });
+    const later = previewOnline(ask, fed, NO_SCENES, {
+      waiting: () => {},
+      open: () => open,
+      leaderboard: DEFAULT_LEADERBOARD_QUERY,
+    });
     open = false;
     website.release();
     expect(await later).toBe('closed');
     // Without a feed too, and on time running out.
     expect(
-      await previewOnline(ask, null, NO_SCENES, { waiting: () => {}, open: () => false }),
+      await previewOnline(ask, null, NO_SCENES, {
+        waiting: () => {},
+        open: () => false,
+        leaderboard: DEFAULT_LEADERBOARD_QUERY,
+      }),
     ).toBe('closed');
     const slow = feed(bridge().ord);
     expect(
       await previewOnline(ask, slow, NO_SCENES, {
         waiting: () => {},
         open: () => false,
+        leaderboard: DEFAULT_LEADERBOARD_QUERY,
         waitMs: 10,
       }),
     ).toBe('closed');
@@ -214,7 +258,13 @@ describe('a job’s online data', () => {
   it('keeps the best scores only for a video with scenes', async () => {
     const website = bridge();
     const ask = askThrough(website.ord);
-    const parts = { beatmap: null, leaderboard: [RIVAL], player: PLAYER, avatars: [] };
+    const parts = {
+      beatmap: null,
+      leaderboard: [RIVAL],
+      leaderboardIncomplete: false,
+      player: PLAYER,
+      avatars: [],
+    };
     expect((await jobOnline(ask, parts, NO_SCENES)).topPlays).toBeNull();
     expect(website.channels()).toEqual([]);
     const scenes = WITH_SCENES;
@@ -222,6 +272,7 @@ describe('a job’s online data', () => {
     expect(await jobOnline(ask, null, scenes)).toEqual({
       beatmap: null,
       leaderboard: null,
+      leaderboardIncomplete: false,
       player: null,
       topPlays: null,
       avatars: [],
@@ -257,5 +308,167 @@ describe('a job’s online data', () => {
     expect(drawnAvatars(online, layout, NO_SCENES)).toEqual([]);
     const scenes = WITH_SCENES;
     expect(drawnAvatars(online, layout, scenes)).toEqual([online.avatars[0]]);
+  });
+});
+
+describe('the leaderboard follows the layout', () => {
+  /** The website's answer for a request: a player per mods asked, so that boards differ by filter. */
+  const boardFor = (request: { mods: string[] }) => {
+    const text = request.mods.join('');
+    const user = [...text].reduce((sum, char) => sum + char.charCodeAt(0), 500);
+    const score = sampleScore(900, { userId: user, username: `Fake ${text}`, beatmapId: 9001 });
+    return {
+      beatmapId: 9001,
+      mods: request.mods,
+      scores: [
+        {
+          ...score,
+          legacyTotalScore: 900,
+          mods: request.mods.map((acronym) => ({ acronym })),
+        },
+      ],
+      fetchedAt: 0,
+    };
+  };
+  const dt = (extra: Record<string, boolean> = {}): LeaderboardQuery => ({
+    order: 'score',
+    mods: modsFilterFromOptions({ modsMode: 'custom', modsCombos: 'DT', ...extra }),
+  });
+  const names = (fed: WidgetFeed): string[] | undefined =>
+    fed.sources?.leaderboard?.scores.map((score) => score.user.username);
+
+  it('loads the leaderboard again for another filter, with its filter text and pictures', async () => {
+    const website = bridge({
+      leaderboard: (request) => (request.mods.length === 0 ? undefined : boardFor(request)),
+    });
+    website.release();
+    const fed = feed(website.ord);
+    await fed.settled;
+    expect(names(fed)).toEqual(['Fake Rival']);
+    expect(fed.sources?.leaderboard?.filter).toBe('');
+    await fed.reloadLeaderboard(dt());
+    // DT and NC, each without and with HD: the four boards of one player each.
+    expect(names(fed)?.sort()).toEqual(['Fake DT', 'Fake DTHD', 'Fake NC', 'Fake NCHD'].sort());
+    expect(fed.sources?.leaderboard?.filter).toBe('DT');
+    expect(fed.online?.leaderboard).toHaveLength(4);
+    // The sources and what a job keeps are the same board.
+    expect(fed.sources?.leaderboard?.scores).toEqual(fed.online?.leaderboard);
+  });
+
+  it('merges SD and PF away from what it holds, asking the website nothing new', async () => {
+    const website = bridge({
+      leaderboard: (request) => {
+        if (request.mods.length === 0) return undefined;
+        const board = boardFor(request);
+        const withSd = { ...board.scores[0]!, mods: [...board.scores[0]!.mods, { acronym: 'SD' }] };
+        return { ...board, scores: [withSd] };
+      },
+    });
+    website.release();
+    const fed = feed(website.ord);
+    await fed.settled;
+    await fed.reloadLeaderboard(dt());
+    expect(fed.sources?.leaderboard?.scores).toHaveLength(4);
+    await fed.reloadLeaderboard(dt({ modsSd: false }));
+    // Every record has SD: none is kept.
+    expect(fed.sources?.leaderboard?.scores).toEqual([]);
+    await fed.reloadLeaderboard(dt({ modsSd: true }));
+    expect(fed.sources?.leaderboard?.scores).toHaveLength(4);
+  });
+
+  it('never shows an older load over a newer one', async () => {
+    let releaseOld = () => {};
+    const old = new Promise<void>((resolve) => {
+      releaseOld = resolve;
+    });
+    const website = bridge({
+      leaderboard: (request) => (request.mods.length === 0 ? undefined : boardFor(request)),
+    });
+    website.release();
+    const fed = feed(website.ord);
+    await fed.settled;
+    // The first reload is held at its first request to the website: it answers last.
+    const invoke = website.ord.invoke.bind(website.ord);
+    let held = false;
+    (website.ord as { invoke: typeof invoke }).invoke = async (channel, request) => {
+      const filtered = (request as { mods?: string[] }).mods?.length;
+      if (!held && channel === 'osuApi.leaderboard' && filtered) {
+        held = true;
+        await old;
+      }
+      return invoke(channel, request);
+    };
+    const slow = fed.reloadLeaderboard(dt());
+    const quick = fed.reloadLeaderboard({ order: 'pp', mods: modsFilterFromOptions({}) });
+    await quick;
+    releaseOld();
+    await slow;
+    // The newer ask was the global leaderboard by pp.
+    expect(names(fed)).toEqual(['Fake Rival']);
+    expect(fed.sources?.leaderboard?.order).toBe('pp');
+  });
+
+  it('tells the user when some requests of the filter failed', async () => {
+    const website = bridge({
+      leaderboard: (request) => {
+        if (request.mods.length === 0) return undefined;
+        return request.mods.join('') === 'NC' ? FAILS : boardFor(request);
+      },
+    });
+    website.release();
+    const notice = vi.fn();
+    const fed = feed(website.ord, notice);
+    await fed.settled;
+    expect(notice).not.toHaveBeenCalled();
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await fed.reloadLeaderboard(dt());
+    // The three requests that answered are listed, and the board says it is not complete.
+    expect(names(fed)).toHaveLength(3);
+    expect(fed.online?.leaderboardIncomplete).toBe(true);
+    expect(notice).toHaveBeenCalledOnce();
+    expect(notice.mock.calls[0]![0]).toContain('incomplete');
+    // A job made of it keeps that, so that the export can say so.
+    const job = await previewOnline(askThrough(website.ord), fed, NO_SCENES, {
+      waiting: () => {},
+      open: () => true,
+      leaderboard: dt(),
+    });
+    if (job === 'loading' || job === 'closed') throw new Error('not settled');
+    expect(job.leaderboardIncomplete).toBe(true);
+    vi.restoreAllMocks();
+  });
+
+  it('gives a job the board of the layout of now: it loads it when it is another', async () => {
+    const website = bridge({
+      leaderboard: (request) => (request.mods.length === 0 ? undefined : boardFor(request)),
+    });
+    website.release();
+    const fed = feed(website.ord);
+    await fed.settled;
+    const ask = askThrough(website.ord);
+    const online = await previewOnline(ask, fed, NO_SCENES, {
+      waiting: () => {},
+      open: () => true,
+      leaderboard: dt(),
+    });
+    if (online === 'loading' || online === 'closed') throw new Error('not settled');
+    expect(online.leaderboard).toHaveLength(4);
+    expect(online.leaderboard).toEqual(fed.sources?.leaderboard?.scores);
+  });
+
+  it('shows a job the board as it is when the layout still asks for it', async () => {
+    const website = bridge();
+    website.release();
+    const fed = feed(website.ord);
+    await fed.settled;
+    const before = website.channels().length;
+    const online = await previewOnline(askThrough(website.ord), fed, NO_SCENES, {
+      waiting: () => {},
+      open: () => true,
+      leaderboard: DEFAULT_LEADERBOARD_QUERY,
+    });
+    if (online === 'loading' || online === 'closed') throw new Error('not settled');
+    expect(online.leaderboard).toEqual([RIVAL]);
+    expect(website.channels().slice(before)).not.toContain('osuApi.leaderboard');
   });
 });

@@ -48,6 +48,7 @@ import type { VideoTiming } from '../playback/video-look.ts';
 import type { StudioConfig } from './studio-config.ts';
 import { Mixer } from './mixer/mixer-panel.ts';
 import { StudioTimeline } from './timeline/timeline.ts';
+import { LeaderboardFollow } from './leaderboard-follow.ts';
 import { currentStyles } from '../render/hud/pack/installed-packs.ts';
 
 /** The name of the style an element is drawn in. */
@@ -145,6 +146,7 @@ interface WiredParts {
   readonly zoom: MonitorZoom;
   readonly monitor: Monitor;
   readonly preview: StudioPreview;
+  readonly follow: LeaderboardFollow;
 }
 
 /** Puts the panels on the screen and listens to the project, the volume and the keys. */
@@ -156,7 +158,7 @@ function wireStudio(
 ): Pick<StudioParts, 'keys' | 'unsubscribe' | 'resizeObserver'> {
   const { state } = config;
   const { layout, nudging, listen, library, monitorHead, inspector, timeline } = parts;
-  const { workspaces, zoom, monitor, preview } = parts;
+  const { workspaces, zoom, monitor, preview, follow } = parts;
   config.screen.append(
     library.element,
     monitorHead.element,
@@ -164,7 +166,12 @@ function wireStudio(
     timeline.element,
     ...layout.borders,
   );
-  const unsubscribe = state.subscribe((change) => hooks.changed(change));
+  const unsubscribe = state.subscribe((change) => {
+    hooks.changed(change);
+    // A new order or mods filter of the leaderboard: the playback loads the leaderboard again.
+    if (change === 'project') follow.changed();
+  });
+  lifetime.signal.addEventListener('abort', () => follow.dispose());
   // The listening volume and its mute also change from outside (the volume display's keys).
   followVolume(() => {
     listen.update();
@@ -488,6 +495,10 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     zoom,
     monitor,
     preview,
+    follow: new LeaderboardFollow({
+      layout: () => state.layout,
+      feed: () => config.controller.current?.session.widgetFeed ?? null,
+    }),
   });
   return {
     layout,

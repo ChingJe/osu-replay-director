@@ -71,6 +71,19 @@ const VARIANT_MOD = 'HD';
 /** The mods the website filter ignores: they are never sent. */
 const IGNORED_MODS: ReadonlySet<string> = new Set(['CL', 'SD', 'PF']);
 
+/**
+ * What decides the scores `filter` lists: the fields its mode does not use are set to their
+ * defaults (the combinations of a global or replay filter, the switches of a global one), so
+ * that two filters that list the same scores are equal.
+ */
+export function effectiveModsFilter(
+  filter: Readonly<LeaderboardModsFilter>,
+): LeaderboardModsFilter {
+  const { mode } = filter;
+  if (mode === 'global') return { ...DEFAULT_MODS_FILTER, combos: [] };
+  return { ...filter, combos: mode === 'custom' ? [...filter.combos] : [] };
+}
+
 /** The text of a combination as the stored list writes it; NM for none. */
 export function combinationName(combination: string): string {
   return combination === '' ? 'NM' : combination;
