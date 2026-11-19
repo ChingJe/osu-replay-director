@@ -193,7 +193,7 @@ export interface ProjectExportPlan {
     /** The name the asset folder shows for it. */
     name: string;
     bytes: number;
-    /** Where the project uses it ("Element Logo", "Clip Long sound"), at most a few. */
+    /** Where the project uses it ("Element Banner", "Clip Long sound"), at most a few. */
     usedBy: string[];
   }[];
   /** The replay file; null for the project of Auto, or when it cannot be read. */

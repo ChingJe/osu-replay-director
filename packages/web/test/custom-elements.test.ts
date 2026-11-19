@@ -1,6 +1,7 @@
 /**
  * The elements the user adds: their text with tokens, their pictures (still and animated, the
- * frame chosen by the element's time whatever the order frames are drawn in), and how the HUD lays them out in their boxes.
+ * frame chosen by the element's time whatever the order frames are drawn in), and how the HUD
+ * lays them out in their boxes.
  */
 import { NO_KEYS } from '@ord/core';
 import { Sprite, Text, Texture } from 'pixi.js';

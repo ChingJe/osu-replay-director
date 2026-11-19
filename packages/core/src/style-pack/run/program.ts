@@ -11,6 +11,7 @@ import { listSource } from '../check-expression.ts';
 import type { ExprScope } from '../check-expression.ts';
 import { parseExpression, parseTemplate } from '../expression.ts';
 import type { Expr } from '../expression.ts';
+import { PARAMETER_REFERENCE, PARAMETRIC_KEYWORDS } from '../keyword-parameters.ts';
 import type { StyleNode, StylePackManifest } from '../types.ts';
 import { compileEasing, compileExpression } from './compile.ts';
 import type { Easing } from './easing.ts';
@@ -133,12 +134,6 @@ const KIND: Readonly<Record<string, Kind>> = Object.freeze(
   }),
 );
 
-/** The properties whose value is written as a plain keyword. */
-const KEYWORDS = ['blend', 'fit', 'align', 'valign'];
-
-/** A keyword property that reads an enum parameter: `var(--key)`. */
-const PARAMETER_REFERENCE = /^var\(--[a-z][a-zA-Z0-9]{0,31}\)$/;
-
 /** The properties that animate (their kind, for the keyframes). */
 const COMPOUND: Readonly<Record<string, readonly string[]>> = Object.freeze(
   Object.assign(Object.create(null) as Record<string, readonly string[]>, {
@@ -248,7 +243,7 @@ class Builder {
     if (name === 'stroke' || name === 'shadow') return this.compound(source, name);
     // A keyword is written as it is, or as `var(--key)` of an enum parameter (already checked to
     // offer keywords only).
-    if (KEYWORDS.includes(name)) {
+    if (PARAMETRIC_KEYWORDS.includes(name)) {
       return typeof source === 'string' && PARAMETER_REFERENCE.test(source)
         ? this.expression(source)
         : () => source;

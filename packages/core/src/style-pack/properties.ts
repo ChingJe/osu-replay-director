@@ -12,6 +12,7 @@ import type { ExprType } from './catalogue.ts';
 import type { ExprScope } from './check-expression.ts';
 import { fits } from './check-expression.ts';
 import { STYLE_PACK_LIMITS } from './limits.ts';
+import { PARAMETER_REFERENCE, PARAMETRIC_KEYWORDS } from './keyword-parameters.ts';
 import type { PackContext } from './pack-context.ts';
 
 /** A whole geometry value as a share of the parent's box: `"50%"`. */
@@ -225,12 +226,6 @@ export const KEYWORDS: Readonly<Record<string, readonly string[]>> = dict<readon
   valign: ['top', 'middle', 'baseline', 'bottom'],
   close: ['none', 'path'],
 });
-
-/** The keyword properties whose value may be an enum parameter (`var(--fit)`). */
-const PARAMETRIC_KEYWORDS: readonly string[] = ['blend', 'fit', 'align', 'valign'];
-
-/** A keyword property that reads one parameter: `var(--key)`. */
-const PARAMETER_REFERENCE = /^var\(--([a-z][a-zA-Z0-9]{0,31})\)$/;
 
 /**
  * Checks a keyword property: one of its keywords, or (for the properties in

@@ -2,8 +2,9 @@
  * The application's own styles (namespace `builtin`): the skin's HUD (`*.skin`), the application's
  * first widgets (`*.classic`), the flat overlay styles drawn from the component theme (small text,
  * info boxes, the leaderboard rows and cards, the strain area, the map info bar),
- * the elements the user adds (text, a picture, a video) and the scene cards. Layouts and layout presets may name styles this version does not have (made by a
- * newer one); those fall back to their type's default (see `resolveStyle`).
+ * the elements the user adds (text, a picture, a video) and the scene cards. Layouts and layout
+ * presets may name styles this version does not have (made by a newer one); those fall back to
+ * their type's default (see `resolveStyle`).
  */
 
 import type { ElementType, StyledType } from './element-types.ts';
