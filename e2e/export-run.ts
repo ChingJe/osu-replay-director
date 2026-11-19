@@ -71,25 +71,16 @@ export async function importRealPlays(
   plays: readonly RealPlay[],
 ): Promise<ImportedPlay[]> {
   const { page } = launched;
+  const folders = [...new Set(plays.map((play) => path.dirname(play.beatmapFile)))];
   const picked = path.join(launched.tempDir, 'picked');
   await mkdir(picked, { recursive: true });
-  const folders = [...new Set(plays.map((play) => path.dirname(play.beatmapFile)))];
-  const files: string[] = [];
-  for (const [i, folder] of folders.entries()) {
-    const osz = path.join(picked, `set-${i}.osz`);
-    await writeFile(osz, makeZip(await folderEntries(folder)));
-    files.push(osz);
-  }
+  const copies: string[] = [];
   for (const [i, play] of plays.entries()) {
     const osr = path.join(picked, `play-${i}.osr`);
     await writeFile(osr, await readFile(play.replayFile));
-    files.push(osr);
+    copies.push(osr);
   }
-  await answerImportDialog(launched.app, files);
-  await page.waitForSelector('#beatmap-sets[data-state="ready"]');
-  await page.click('#import-button');
-  await page.click('[data-item="import-files"]');
-  await page.waitForSelector(`#beatmap-sets[data-count="${folders.length}"]`);
+  await importFolders(launched, folders, copies);
 
   const imported: ImportedPlay[] = [];
   for (const play of plays) {
@@ -110,6 +101,57 @@ export async function importRealPlays(
     imported.push({ beatmap, replay });
   }
   return imported;
+}
+
+/**
+ * Imports beatmap set folders (each packed into an .osz in the app's temporary folder) and the
+ * replay files `replays` through the import dialog, and waits until the library lists the sets.
+ */
+export async function importFolders(
+  launched: LaunchedApp,
+  folders: readonly string[],
+  replays: readonly string[] = [],
+): Promise<void> {
+  const { page } = launched;
+  const picked = path.join(launched.tempDir, 'picked');
+  await mkdir(picked, { recursive: true });
+  const files: string[] = [];
+  for (const [i, folder] of folders.entries()) {
+    const osz = path.join(picked, `set-${i}.osz`);
+    await writeFile(osz, makeZip(await folderEntries(folder)));
+    files.push(osz);
+  }
+  await answerImportDialog(launched.app, [...files, ...replays]);
+  await page.waitForSelector('#beatmap-sets[data-state="ready"]');
+  await page.click('#import-button');
+  await page.click('[data-item="import-files"]');
+  await finishImport(page, folders.length);
+}
+
+/** The question an import asks when a beatmap set in it has a video. */
+const VIDEO_QUESTION = 'dialog[data-dialog="import-videos"]';
+
+/**
+ * Waits until the library lists `sets` beatmap sets. An import of a set with a video asks first
+ * whether to keep the video (the dialog stays exercised); the answer here is "without", which
+ * keeps the import small. Fails with a message of its own when the import neither asks nor ends.
+ */
+async function finishImport(page: Page, sets: number): Promise<void> {
+  const done = `#beatmap-sets[data-count="${sets}"]`;
+  const timeout = 120_000;
+  const first = await Promise.race([
+    page.waitForSelector(VIDEO_QUESTION, { timeout }).then(() => 'question' as const),
+    page.waitForSelector(done, { timeout }).then(() => 'done' as const),
+  ]).catch(() => null);
+  if (first === null) {
+    throw new Error(
+      `The import of ${sets} beatmap set(s) neither asked about videos nor finished within ${timeout / 1000} s`,
+    );
+  }
+  if (first === 'question') {
+    await page.click(`${VIDEO_QUESTION} [data-action="without-videos"]`);
+    await page.waitForSelector(done, { timeout });
+  }
 }
 
 /**
