@@ -181,6 +181,32 @@ describe('the frame of a text that wraps', () => {
     expect(plain.lines).toEqual([]);
   });
 
+  it('cuts by characters, never in the middle of a pair', () => {
+    const params = [
+      { key: 't', kind: 'template', label: 'T', default: 'a', maxLength: 2000, purpose: 'scene' },
+    ];
+    const cut = (wrap: boolean, text: string) =>
+      only(
+        frameOf(
+          packWith({
+            params,
+            root: [{ type: 'text', text: '{var(--t)}', wrap, width: 100, height: 10 }],
+          }),
+          { params: { t: text } },
+        ),
+        'text',
+      ).text;
+    // A letter outside the basic plane is one character: 2,000 of them are kept whole.
+    const pairs = '\u{1d4d0}'.repeat(2100);
+    expect(Array.from(cut(true, pairs))).toHaveLength(2000);
+    expect(cut(true, pairs)).toBe('\u{1d4d0}'.repeat(2000));
+    expect(cut(false, `x${pairs}`)).toBe(`x${'\u{1d4d0}'.repeat(199)}`);
+    // The cut falls between two units of a pair when the text is counted in units.
+    const shifted = `x${pairs}`;
+    expect(Array.from(cut(true, shifted))).toHaveLength(2000);
+    expect(cut(true, shifted)).not.toMatch(/[\ud800-\udbff]$/);
+  });
+
   it('measures at the width of the box, at least 1', () => {
     expect(wrapped({ text: 'abc', width: 'box.width * 0' }).lines.length).toBeGreaterThan(1);
   });

@@ -14,6 +14,7 @@ import { animationState, resolveShare, sampleProperty } from './animate.ts';
 import { FrameScope } from './frame-scope.ts';
 import { MoveTable, itemKey } from './moves.ts';
 import { cutAfter, pushPoint } from './polygon-points.ts';
+import { cutText } from './text-functions.ts';
 import { wrappedLines } from './text-lines.ts';
 import type {
   BlendMode,
@@ -354,7 +355,7 @@ class FrameBuilder {
     }
     if (values.get('uppercase') === true) text = text.toUpperCase();
     const wrap = values.get('wrap') === true;
-    text = text.slice(0, wrap ? STYLE_PACK_LIMITS.wrappedTextChars : STYLE_PACK_LIMITS.textChars);
+    text = cutText(text, wrap ? STYLE_PACK_LIMITS.wrappedTextChars : STYLE_PACK_LIMITS.textChars);
     const tabular = values.get('tabular') === true;
     const shadow = shadowOf(values.get('shadow'));
     const metrics = this.#measurer.measure({

@@ -18,6 +18,12 @@ export function clipText(text: string): string {
   return text.slice(0, last >= 0xd800 && last <= 0xdbff ? max - 1 : max);
 }
 
+/** The first `max` characters of `text` (code points, so never half of a pair). */
+export function cutText(text: string, max: number): string {
+  // A text of at most `max` units has at most `max` characters.
+  return text.length <= max ? text : characters(text).slice(0, max).join('');
+}
+
 /** Two texts joined (`a + b`). */
 export function joinTexts(a: string, b: string): string {
   return clipText(a + b);
