@@ -316,17 +316,19 @@ describe('widgetFrameAt: the live leaderboard', () => {
     expect(widgetFrameAt(tie, LIVE, 10).leaderboard!.liveRank).toBe(3);
   });
 
-  it("ranks a stable play by stable's scores, a lazer score by its own", () => {
+  it("ranks a stable play by stable's scores only: a score set only in lazer is left out", () => {
     const at = (score: number) => board('score', 2000, { ...LIVE, score });
-    // Alpha 9,000,000; Bravo (lazer) 800,000; Charlie 600,000; Delta 500,000.
-    expect(names(at(0).rows)).toEqual(['Alpha', 'Bravo', 'Charlie', 'Delta', 'Player']);
-    expect(at(650_000).liveRank).toBe(3);
+    // Alpha 9,000,000; Charlie 600,000; Delta 500,000; Bravo (lazer only) has no stable score.
+    expect(names(at(0).rows)).toEqual(['Alpha', 'Charlie', 'Delta', 'Player']);
+    expect(at(650_000).liveRank).toBe(2);
     expect(at(1_000_000).liveRank).toBe(2);
     expect(at(10_000_000).liveRank).toBe(1);
-    expect(at(650_000).rows[2]).toMatchObject({ score: 650_000, live: true });
+    expect(at(650_000).rows[1]).toMatchObject({ score: 650_000, live: true });
+    expect(at(0).rows.map((row) => row.rank)).toEqual([1, 2, 3, 4]);
   });
 
   it("ranks a lazer play by the website's standardised scores", () => {
+    // Every score has a standardised total, a stable one's included, whatever its legacy total.
     const rows = board('score', 2000, { ...LIVE, score: 750_000 }, 'lazer').rows;
     expect(names(rows)).toEqual(['Alpha', 'Bravo', 'Player', 'Charlie', 'Delta']);
     expect(rows[0]!.score).toBe(900_000);

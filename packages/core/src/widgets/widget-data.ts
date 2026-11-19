@@ -43,8 +43,9 @@ export interface LeaderboardSource {
   scores: OsuScore[];
   /**
    * `pp` (default): the player's live pp against the scores' pp, comparable between stable and
-   * lazer scores. `score`: live total score against `legacyTotalScore` for a stable play, else
-   * `totalScore` (a lazer play's standardised score).
+   * lazer scores. `score`: the live score against the scores of the play's own client: for a
+   * stable play the `legacyTotalScore` (scores set only in lazer have none and are left out), for
+   * a lazer play the `totalScore` (standardised).
    */
   order: LeaderboardOrder;
 }

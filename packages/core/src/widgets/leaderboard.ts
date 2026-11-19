@@ -12,11 +12,19 @@ import type {
   WidgetSources,
 } from './widget-data.ts';
 
-/** A website score's value in the leaderboard's order. */
-function scoreValue(score: OsuScore, source: LeaderboardSource, stablePlay: boolean): number {
+/**
+ * A website score's value in the leaderboard's order; null for a score the board leaves out.
+ * By score a play is compared with scores of its own client: a stable play with stable's
+ * (legacy) total, which a score set only in lazer lacks (stable's own leaderboard shows no such
+ * score), and a lazer play with the standardised total.
+ */
+function scoreValue(
+  score: OsuScore,
+  source: LeaderboardSource,
+  stablePlay: boolean,
+): number | null {
   if (source.order === 'pp') return score.pp ?? 0;
-  // A stable play is compared with stable's scores; a lazer score has none, so its own is used.
-  return stablePlay ? (score.legacyTotalScore ?? score.totalScore) : score.totalScore;
+  return stablePlay ? score.legacyTotalScore : score.totalScore;
 }
 
 function websiteRow(score: OsuScore, value: number): LeaderboardRow {
@@ -64,9 +72,10 @@ function sortedWebsiteRows(
   ) {
     return cached.rows;
   }
-  const rows = source.scores.map((score) =>
-    websiteRow(score, scoreValue(score, source, stablePlay)),
-  );
+  const rows = source.scores.flatMap((score) => {
+    const value = scoreValue(score, source, stablePlay);
+    return value === null ? [] : [websiteRow(score, value)];
+  });
   // A stable sort: equal values stay in the website's order.
   rows.sort((a, b) => b.score - a.score);
   sortedCache.set(source, { scores: source.scores, order: source.order, stablePlay, rows });
