@@ -1,5 +1,5 @@
 import { builtinManifest } from './shared.ts';
-import { HAS_SECTIONS, curveNode } from './strain-shared.ts';
+import { HAS_SECTIONS, curveNode, leadNode } from './strain-shared.ts';
 
 /** Room left above the highest peak and below the curve's baseline, in pixels. */
 const MARGIN = { top: 6, bottom: 2 } as const;
@@ -46,6 +46,14 @@ export const STRAIN_GRAPH_CLASSIC = builtinManifest({
           until: 'var(--right)',
           bottom: 'box.height',
           paint: { fill: 'alpha(theme.accent, 0.45)' },
+        }),
+        leadNode({
+          id: 'played-lead',
+          width: 'box.width',
+          y: 'var(--baseline) - item.total * var(--range)',
+          until: 'var(--right)',
+          bottom: 'box.height',
+          fill: 'alpha(theme.accent, 0.45)',
         }),
         {
           type: 'rect',

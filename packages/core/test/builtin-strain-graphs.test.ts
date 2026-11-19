@@ -93,8 +93,23 @@ describe('the classic strain graph', () => {
     );
   });
 
-  it('draws no played part before the first section, nor at the start', () => {
-    expect(polygon(known(classic(0)), 'played')).toBeUndefined();
+  it('draws the played part as the first section\u2019s height before the first section', () => {
+    // The first section is at x = 100: the curve is taken to be flat to its left.
+    const lead = polygon(known(classic(0.05)), 'played-lead')!;
+    expect(lead.points).toEqual([0, 60, 0, 32, 40, 32, 40, 32, 40, 60]);
+    expect(lead.fill).toMatchObject({ ...THEME_ACCENT, a: 0.45 });
+    // The cut curve has no point there; from the first section on the lead gives way to it.
+    expect(polygon(known(classic(0.05)), 'played')).toBeUndefined();
+    expect(polygon(known(classic(0.125)), 'played-lead')).toBeUndefined();
+    expect(polygon(known(classic(0.125)), 'played')!.points).toEqual([
+      ...[0, 60, 0, 32, 100, 32, 100, 32, 100, 32, 100, 60],
+    ]);
+  });
+
+  it('draws no played part at the start', () => {
+    const start = known(classic(0));
+    expect(polygon(start, 'played')).toBeUndefined();
+    expect(polygon(start, 'played-lead')).toBeUndefined();
   });
 
   it('is flat on the baseline without strain', () => {
@@ -165,10 +180,14 @@ describe('the area strain graph', () => {
     expect(marker).toMatchObject({ x: 147, y: -4, width: 2, height: 162 });
   });
 
-  it('draws only a line for the played part before the aim curve starts, and no marker at the ends', () => {
-    // Position 0.1 is x = 29.6 -> 29.5, before the first section at x = 37.
+  it('draws the played area before the aim curve starts, and no marker at the ends', () => {
+    // Position 0.1 is x = 29.6 -> 29.5, before the first section at x = 37: the area is the
+    // height of the first section, the lines are not there yet.
     const nodes = area(0.1);
     expect(byId(part(nodes, 'played').children, 'played-aim')).toBeUndefined();
+    const lead = byId(part(nodes, 'played').children, 'played-lead') as PolygonFrame;
+    expect(lead.points).toEqual([0, 154, 0, 77, 29.5, 77, 29.5, 77, 29.5, 154]);
+    expect(byId(part(area(0), 'played').children, 'played-lead')).toBeUndefined();
     expect(byId(graph(area(0)).children, 'marker')).toBeUndefined();
     expect(byId(graph(area(1)).children, 'marker')).toBeUndefined();
   });

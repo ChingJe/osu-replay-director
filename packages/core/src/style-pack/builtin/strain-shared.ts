@@ -41,3 +41,36 @@ export function curveNode(spec: {
     ],
   };
 }
+
+/**
+ * The area under the curve up to `until` when `until` is before the first section's middle: the
+ * curve is flat at the first section's height from the left edge, so the area is a rectangle.
+ * (A list polygon cut before its first point has no point left, so it draws nothing; this draws
+ * the first section alone as the one point at `until`.)
+ */
+export function leadNode(spec: {
+  readonly id: string;
+  readonly width: string;
+  readonly y: string;
+  readonly until: string;
+  readonly bottom: string;
+  readonly fill: string;
+}): StyleNode {
+  return {
+    type: 'polygon',
+    id: spec.id,
+    each: 'take(strains, 1)',
+    visible: `${spec.until} > 0 and ${spec.until} < 0.5 * ${spec.width} / length(strains)`,
+    pointX: spec.until,
+    pointY: spec.y,
+    before: [
+      [0, spec.bottom],
+      [0, 'first.y'],
+    ],
+    after: [
+      [spec.until, 'last.y'],
+      [spec.until, spec.bottom],
+    ],
+    fill: spec.fill,
+  };
+}

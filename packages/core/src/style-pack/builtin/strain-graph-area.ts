@@ -1,5 +1,5 @@
 import { builtinManifest, plateNodes, themeLabel } from './shared.ts';
-import { HAS_SECTIONS, curveNode } from './strain-shared.ts';
+import { HAS_SECTIONS, curveNode, leadNode } from './strain-shared.ts';
 import type { StyleNode } from '../types.ts';
 
 /** The layout in pixels: the margins, the graph's top below the legend, the bottom margin. */
@@ -31,6 +31,18 @@ function curves(spec: {
       bottom: 'var(--graphHeight)',
       paint: { fill: `alpha(var(--aim), ${spec.areaAlpha})` },
     }),
+    ...(spec.until === undefined
+      ? []
+      : [
+          leadNode({
+            id: `${spec.id}-lead`,
+            width: 'var(--graphWidth)',
+            y: 'var(--graphHeight) - item.aim * var(--graphHeight)',
+            until: spec.until,
+            bottom: 'var(--graphHeight)',
+            fill: `alpha(var(--aim), ${spec.areaAlpha})`,
+          }),
+        ]),
     line('aim'),
     line('speed'),
   ];
