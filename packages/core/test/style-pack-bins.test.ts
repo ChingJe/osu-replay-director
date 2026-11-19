@@ -8,7 +8,8 @@ import { binItems } from '../src/style-pack/run/list-functions.ts';
 import type { Item } from '../src/style-pack/run/values.ts';
 import { formatStylePackError, validateStylePack } from '../src/style-pack/validate.ts';
 import { minimalPack } from './style-pack-fixtures.ts';
-import { frameOf, packWith } from './style-pack-run-fixtures.ts';
+import type { FrameNode, RectFrame } from '../src/style-pack/run/frame-types.ts';
+import { frameOf, only, packWith } from './style-pack-run-fixtures.ts';
 
 const numbers = (length: number): Item[] =>
   Array.from({ length }, (_, index) => ({ x: (index + 0.5) / length, aim: index }));
@@ -131,11 +132,14 @@ const strains = (length: number): Item[] =>
     total: 0,
   }));
 
+/** The children (bars) of the one group a repeat makes. */
+const barsOf = (nodes: readonly FrameNode[]): readonly RectFrame[] =>
+  only(nodes, 'group').children as RectFrame[];
+
 describe('bins() in a pack', () => {
   it('draws a bar for each bin, with the peak of its sections', () => {
     const manifest = packWith({ root: [BARS] }, 'strainGraph');
-    const [group] = frameOf(manifest, { values: { strains: strains(12) } });
-    const bars = (group as { children: { height: number }[] }).children;
+    const bars = barsOf(frameOf(manifest, { values: { strains: strains(12) } }));
     // aim by index: 0 .7 .4 .1 .8 .5 .2 .9 .6 .3 0 .7; bins of 3.
     expect(bars.map((bar) => bar.height)).toEqual([7, 8, 9, 7]);
   });
@@ -149,8 +153,7 @@ describe('bins() in a pack', () => {
       'strainGraph',
     );
     const count = (length: number) =>
-      (frameOf(manifest, { values: { strains: strains(length) } })[0] as { children: unknown[] })
-        .children.length;
+      barsOf(frameOf(manifest, { values: { strains: strains(length) } })).length;
     expect(count(400)).toBe(4);
     expect(count(3)).toBe(3);
     expect(count(0)).toBe(0);
@@ -158,8 +161,7 @@ describe('bins() in a pack', () => {
 
   it('draws nothing for a list that has no value', () => {
     const manifest = packWith({ root: [BARS] }, 'strainGraph');
-    const nodes = frameOf(manifest, { values: { strains: null } });
-    expect((nodes[0] as { children: unknown[] }).children).toEqual([]);
+    expect(barsOf(frameOf(manifest, { values: { strains: null } }))).toEqual([]);
   });
 
   it('keeps a bin count that is an expression of parameters', () => {
@@ -173,11 +175,7 @@ describe('bins() in a pack', () => {
       'strainGraph',
     );
     const count = (bars: number) =>
-      (
-        frameOf(manifest, { values: { strains: strains(1000) }, params: { bars } })[0] as {
-          children: unknown[];
-        }
-      ).children.length;
+      barsOf(frameOf(manifest, { values: { strains: strains(1000) }, params: { bars } })).length;
     expect(count(6)).toBe(6);
     expect(count(200)).toBe(200);
     // A count the function has no value for draws nothing.

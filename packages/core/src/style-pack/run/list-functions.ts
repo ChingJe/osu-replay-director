@@ -49,7 +49,7 @@ export function binItems(items: readonly Item[], n: number): readonly Item[] | n
     const from = Math.floor((bin * length) / n);
     const to = Math.floor(((bin + 1) * length) / n);
     const first = items[from]!;
-    const merged: Item = {};
+    const merged: Record<string, Value> = {};
     for (const field of Object.keys(first)) {
       merged[field] = binField(items, from, to, field);
     }
