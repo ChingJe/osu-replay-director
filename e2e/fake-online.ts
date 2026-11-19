@@ -29,19 +29,27 @@ export function avatarAddress(userId: number): string {
 }
 
 /**
+ * The made-up scores of a filtered leaderboard, by the mods asked for (their acronyms written
+ * together as the request lists them: `DT`, `DTHD`, `NC`): players and their pp, best first.
+ */
+export type FakeFilteredBoards = Readonly<Record<string, readonly (readonly [string, number])[]>>;
+
+/**
  * Answers the pp channels and the osu! API in the main process with made-up data, and every
  * other channel as before. The pp of the play grows by `PP_PER_OBJECT` per judged object. With
  * `avatars`, every player has a profile picture on the image host (`avatarAddress`), which
- * `osuApi.avatars` downloads as it does (see `fakeImageHost`); without, none has.
+ * `osuApi.avatars` downloads as it does (see `fakeImageHost`); without, none has. With `boards`,
+ * a leaderboard asked for with mods is answered from them (none for mods they do not list), the
+ * cache never has one, and the mods asked for are kept (`leaderboardAsks`).
  */
 export async function fakeOnlineAnswers(
   launchedApp: LaunchedApp,
-  options: { avatars?: boolean } = {},
+  options: { avatars?: boolean; boards?: FakeFilteredBoards } = {},
 ): Promise<void> {
   const avatar = (userId: number) => (options.avatars ? avatarAddress(userId) : null);
   const avatars = [...LEADERBOARD.map((_, index) => avatar(index + 1)), avatar(PLAYER_ID)];
   await launchedApp.app.evaluate(
-    ({ ipcMain }, { leaderboard, perObject, avatars, playerId }) => {
+    ({ ipcMain }, { leaderboard, perObject, avatars, playerId, boards }) => {
       type Handler = (event: unknown, ...args: unknown[]) => unknown;
       const handlers = (ipcMain as unknown as { _invokeHandlers: Map<string, Handler> })
         ._invokeHandlers;
@@ -57,6 +65,7 @@ export async function fakeOnlineAnswers(
         smallTickMiss: 0,
         sliderTailHit: 0,
       };
+      const mineAsks: string[] = [];
       const answer = (channel: string, request: Record<string, unknown>): unknown => {
         switch (channel) {
           case 'pp.difficulty':
@@ -113,7 +122,44 @@ export async function fakeOnlineAnswers(
               favouriteCount: 1,
               rankedDate: null,
             };
-          case 'osuApi.leaderboard':
+          case 'osuApi.cachedLeaderboard':
+            return boards === null ? undefined : null;
+          case 'osuApi.leaderboard': {
+            const mods = (request.mods as string[] | undefined) ?? [];
+            if (boards !== null && mods.length > 0) {
+              const key = mods.join('');
+              mineAsks.push(key);
+              const names = [
+                ...new Set(Object.values(boards).flatMap((list) => list.map(([n]) => n))),
+              ];
+              return {
+                beatmapId: 1,
+                mods,
+                fetchedAt: 0,
+                scores: (boards[key] ?? []).map(([username, pp], index) => ({
+                  scoreId: 5000 + names.indexOf(username) * 100 + index,
+                  legacyScoreId: null,
+                  user: {
+                    userId: 100 + names.indexOf(username),
+                    username,
+                    countryCode: 'NZ',
+                    avatarUrl: null,
+                  },
+                  beatmapId: 1,
+                  mods: key.match(/../g)!.map((acronym) => ({ acronym })),
+                  statistics,
+                  maxCombo: 8,
+                  accuracy: 0.98,
+                  rank: 'S',
+                  pp,
+                  totalScore: Math.round(pp * 1000),
+                  legacyTotalScore: Math.round(pp * 1000),
+                  endedAt: 0,
+                  passed: true,
+                  hasReplay: false,
+                })),
+              };
+            }
             return {
               beatmapId: 1,
               mods: [],
@@ -137,6 +183,7 @@ export async function fakeOnlineAnswers(
                 hasReplay: false,
               })),
             };
+          }
           case 'osuApi.user':
             return {
               userId: playerId,
@@ -160,6 +207,7 @@ export async function fakeOnlineAnswers(
       };
       const asks: string[] = [];
       (globalThis as { __ordOnlineAsks?: string[] }).__ordOnlineAsks = asks;
+      (globalThis as { __ordLeaderboardAsks?: string[] }).__ordLeaderboardAsks = mineAsks;
       handlers.set('ord:invoke', (event, channel, request) => {
         if (String(channel).startsWith('osuApi.') && channel !== 'osuApi.avatars') {
           asks.push(String(channel));
@@ -168,7 +216,13 @@ export async function fakeOnlineAnswers(
         return value === undefined ? original(event, channel, request) : { ok: true, value };
       });
     },
-    { leaderboard: LEADERBOARD, perObject: PP_PER_OBJECT, avatars, playerId: PLAYER_ID },
+    {
+      leaderboard: LEADERBOARD,
+      perObject: PP_PER_OBJECT,
+      avatars,
+      playerId: PLAYER_ID,
+      boards: options.boards ?? null,
+    },
   );
 }
 
@@ -203,6 +257,13 @@ export async function fakeOnlineOf(
       ? await asked('osuApi.userBest', { userId: player.userId, limit: TOP_PLAYS_SIZE })
       : null;
   return { beatmap, leaderboard: board?.scores ?? null, player, topPlays, avatars: [] };
+}
+
+/** The mods of the filtered leaderboards asked for since `fakeOnlineAnswers` (with `boards`), in order. */
+export function leaderboardAsks(launchedApp: LaunchedApp): Promise<string[]> {
+  return launchedApp.app.evaluate(() => [
+    ...((globalThis as { __ordLeaderboardAsks?: string[] }).__ordLeaderboardAsks ?? []),
+  ]);
 }
 
 /** The `osuApi.*` channels (but `osuApi.avatars`) asked since `fakeOnlineAnswers`, in order. */

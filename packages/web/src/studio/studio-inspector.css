@@ -46,9 +46,11 @@
   gap: var(--space-1);
   padding-bottom: var(--space-1);
 }
+.studio-row > .segmented,
 .studio-row--stack .segmented {
   display: flex;
 }
+.studio-row > .segmented button,
 .studio-row--stack .segmented button {
   flex: 1;
 }

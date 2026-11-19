@@ -22,6 +22,7 @@ import { el } from '../../dom.ts';
 import { elementName, setOption } from '../../project/layout-edit.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { icon } from '../../ui/icons.ts';
+import { formRow } from '../../ui/options-form.ts';
 import { Segmented } from '../../ui/segmented.ts';
 import { createSwitch } from '../../ui/switch.ts';
 import { editLayout } from './edit-layout.ts';
@@ -95,7 +96,7 @@ export function leaderboardDataRows(
           setOption(layout, element.id, 'order', value),
         ),
     });
-    rows.push(stackRow('Order', order.element));
+    rows.push(formRow('Order', order.element));
   }
 
   const mode = new Segmented<LeaderboardModsMode>({
