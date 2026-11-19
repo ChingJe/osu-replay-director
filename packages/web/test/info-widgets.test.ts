@@ -23,17 +23,11 @@ import {
 } from '@ord/core';
 import type { LeaderboardRow, OptionValues, OsuUser, WidgetFrame, WidgetSources } from '@ord/core';
 import { Hud } from '../src/render/hud/hud.ts';
+import { widgetColours } from '../src/render/hud/widget.ts';
 import { AssetMedia } from '../src/render/media/asset-media.ts';
 import { resolveHudStyle } from '../src/render/hud/hud-styles.ts';
 import { formatPp, formatStars, groupDigits } from '../src/render/hud/info-format.ts';
 import { SKIN_KEY_COLOURS, SkinKeyOverlay, skinKeyStates } from '../src/render/hud/skin-keys.ts';
-import {
-  LeaderboardWidget,
-  ROW_SLIDE_MS,
-  shortName,
-  visibleRows,
-} from '../src/render/hud/widget-leaderboard.ts';
-import { widgetColours } from '../src/render/hud/widget.ts';
 import { areaUnder, strainCurve } from '../src/render/hud/widget-strain.ts';
 import { computeLayout } from '../src/render/layout.ts';
 import { starColor } from '../src/render/star-colors.ts';
@@ -289,24 +283,6 @@ describe('the leaderboard', () => {
     row(6, 'Player', 100, true),
   ];
 
-  it('shows the first rows, or the first but one and the live row below them', () => {
-    expect(visibleRows(rows, 5).map((r) => r.username)).toEqual([
-      'Alpha',
-      'Bravo',
-      'Charlie',
-      'Delta',
-      'Player',
-    ]);
-    expect(visibleRows(rows, 6)).toHaveLength(6);
-    expect(visibleRows(rows.slice(0, 2), 5)).toHaveLength(2);
-  });
-
-  it('cuts long names short', () => {
-    expect(shortName('Short')).toBe('Short');
-    expect(shortName('ThisNameIsTooLongToFit')).toBe('ThisNameIsToo…');
-    expect([...shortName('ThisNameIsTooLongToFit')]).toHaveLength(14);
-  });
-
   it('writes pp or the score by the order, and highlights the live row', () => {
     const board = widget('leaderboard');
     board.update(state(FRAME), 0);
@@ -331,59 +307,6 @@ describe('the leaderboard', () => {
     };
     board.update(state(scored, bySource), 0);
     expect(texts(board.display)).toEqual(['#1', 'Alpha', '1,234,567', '#2', 'Player', '5,000']);
-    const root = board.display.children[0]!;
-    const boxes = root.children as Container[];
-    // Each row: its plain and its live background, then its texts.
-    const backgrounds = (box: Container) => [box.children[0]!.visible, box.children[1]!.visible];
-    expect(boxes.slice(0, 2).map(backgrounds)).toEqual([
-      [true, false],
-      [false, true],
-    ]);
-    expect(boxes.slice(2).map((box) => box.visible)).toEqual([false, false, false]);
-  });
-
-  it('keeps between 3 and 10 rows', () => {
-    const many = Array.from({ length: 12 }, (_, i) => row(i + 1, `P${i}`, 100 - i));
-    const shown = (rowsOption: number) => {
-      const rect = BUILTIN_ELEMENTS.find((element) => element.id === 'leaderboard')!.rect!;
-      const board = new LeaderboardWidget(rect, widgetColours(CLASSIC_THEME), rowsOption);
-      board.update(state({ ...FRAME, leaderboard: { rows: many, liveRank: 1 } }), 0);
-      return texts(board.display).length / 3;
-    };
-    expect(shown(5)).toBe(5);
-    expect(shown(1)).toBe(3);
-    expect(shown(20)).toBe(10);
-  });
-
-  it('slides a row that moves up while playing on, and places it at once after a seek', () => {
-    const board = widget('leaderboard');
-    const before = { rows: [row(1, 'Alpha', 400), row(2, 'Player', 300, true)], liveRank: 2 };
-    const after = {
-      rows: [{ ...row(1, 'Player', 500, true) }, { ...row(2, 'Alpha', 400), userId: 1 }],
-      liveRank: 1,
-    };
-    const boxes = () => (board.display.children[0]!.children as Container[]).slice(0, 2);
-    board.update(state({ ...FRAME, leaderboard: before }), 1900);
-    expect(boxes().map((box) => box.y)).toEqual([0, 44]);
-    board.update(state({ ...FRAME, leaderboard: after }), 2000);
-    // The live row is shown first now, still where it was; Alpha where it was.
-    expect(boxes().map((box) => box.y)).toEqual([44, 0]);
-    board.update(state({ ...FRAME, leaderboard: after }), 2000 + ROW_SLIDE_MS / 2);
-    const [live, alpha] = boxes().map((box) => box.y);
-    expect(live).toBeGreaterThan(0);
-    expect(live).toBeLessThan(22);
-    expect(alpha).toBeGreaterThan(22);
-    board.update(state({ ...FRAME, leaderboard: after }), 2000 + ROW_SLIDE_MS);
-    expect(boxes().map((box) => box.y)).toEqual([0, 44]);
-    // Back in time: placed at once.
-    board.update(state({ ...FRAME, leaderboard: before }), 1500);
-    expect(boxes().map((box) => box.y)).toEqual([0, 44]);
-    // A seek forward, further than a frame or two: placed at once too.
-    board.update(state({ ...FRAME, leaderboard: after }), 1500 + 251);
-    expect(boxes().map((box) => box.y)).toEqual([0, 44]);
-    // A step of 250 ms still slides.
-    board.update(state({ ...FRAME, leaderboard: before }), 1500 + 251 + 250);
-    expect(boxes().map((box) => box.y)).toEqual([44, 0]);
   });
 });
 

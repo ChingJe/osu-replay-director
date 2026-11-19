@@ -54,7 +54,6 @@ import { SkipButton } from './skip.ts';
 import type { WidgetColours } from './widget.ts';
 import { optionColour, panelLook } from './panel.ts';
 import { StrainArea } from './widget-strain-area.ts';
-import { LeaderboardWidget } from './widget-leaderboard.ts';
 import { StrainGraphWidget } from './widget-strain.ts';
 
 /**
@@ -132,11 +131,6 @@ anchored('builtin:keys.skin', ({ skin }) => new SkinKeyOverlay(skin));
 anchored('builtin:skip.skin', ({ skin }) => new SkipButton(skin));
 anchored('builtin:countdown.classic', () => new Countdown());
 inBox('builtin:strainGraph.classic', (c, _o, size) => new StrainGraphWidget(size, c.colours));
-inBox(
-  'builtin:leaderboard.classic',
-  (c, o, size) => new LeaderboardWidget(size, c.colours, Number(o.rows)),
-);
-
 // The styles that are style packs of the application.
 for (const { manifest } of BUILTIN_PACKS) {
   STYLES.set(manifest.id, packHudStyle({ sha256: null, manifest }));
