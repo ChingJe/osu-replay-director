@@ -24,6 +24,21 @@ export function tipKeyAttrs(key: TipKey): Record<string, string> {
 const SHOW_DELAY_MS = 500;
 const CHAIN_MS = 300;
 
+/**
+ * Whether `control` can be seen at the point (x, y) of the window: it is not hidden, and no
+ * ancestor that clips its content has the point outside. Reads only what is above the control.
+ */
+function visibleAt(control: HTMLElement, x: number, y: number): boolean {
+  if (!control.checkVisibility({ checkVisibilityCSS: true })) return false;
+  for (let node = control.parentElement; node !== null; node = node.parentElement) {
+    const { overflowX, overflowY } = getComputedStyle(node);
+    if (overflowX === 'visible' && overflowY === 'visible') continue;
+    const { left, right, top, bottom } = node.getBoundingClientRect();
+    if (x < left || x >= right || y < top || y >= bottom) return false;
+  }
+  return true;
+}
+
 const INTERACTIVE = 'button, a, input, select, textarea, [role="button"]';
 
 /** A control that is off: it still shows the tip that says why. */
@@ -123,7 +138,9 @@ export function installTooltips(): void {
           event.clientX >= left &&
           event.clientX < right &&
           event.clientY >= top &&
-          event.clientY < bottom
+          event.clientY < bottom &&
+          // Only a control that is hit is asked more: one that is hidden or clipped has no tip.
+          visibleAt(control, event.clientX, event.clientY)
         );
       }) ?? null;
     if (hit === onDisabled) return;
