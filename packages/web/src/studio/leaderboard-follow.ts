@@ -2,22 +2,27 @@
  * Makes the playback's leaderboard follow the project's layout while the studio edits it: when
  * the order or the mods filter of the leaderboard changes, the leaderboard is loaded again
  * (`WidgetFeed.reloadLeaderboard`) shortly after the last change, without reopening the
- * playback.
+ * playback. What is compared is what the feed shows, not what the layout asked last: a load that
+ * was dropped (no playback yet) or failed is tried again at the next change, and a playback
+ * opened with another layout is brought to the studio's.
  */
 
 import type { VideoLayout } from '@ord/core';
-import { debounced, leaderboardQueryKey } from '../playback/leaderboard-reload.ts';
+import { debounced } from '../playback/leaderboard-reload.ts';
 import { readLeaderboardQuery } from '../playback/widget-sources.ts';
 import type { WidgetFeed } from '../playback/widget-sources.ts';
 
 /** How long after the last change the leaderboard is loaded again, ms. */
 export const LEADERBOARD_RELOAD_DELAY_MS = 400;
 
+/** How many times a load waits for a playback to appear, one delay apart. */
+const FEED_WAIT_TRIES = 50;
+
 export interface LeaderboardFollowParts {
   /** The layout as the project has it now. */
   layout(): Readonly<VideoLayout>;
   /** The feed of the playback that is shown now; null when there is none. */
-  feed(): Pick<WidgetFeed, 'reloadLeaderboard'> | null;
+  feed(): Pick<WidgetFeed, 'reloadLeaderboard' | 'leaderboardAsked'> | null;
   /** Called with what a load that failed threw. */
   failed?(error: unknown): void;
   /** Defaults to {@link LEADERBOARD_RELOAD_DELAY_MS}. */
@@ -25,23 +30,24 @@ export interface LeaderboardFollowParts {
 }
 
 export class LeaderboardFollow {
-  /** The key of the query the layout asked for at the last change. */
-  private seen: string;
   private readonly reload: ReturnType<typeof debounced>;
   private readonly parts: LeaderboardFollowParts;
+  /** How many times a load found no playback to load for. */
+  private waited = 0;
 
   constructor(parts: LeaderboardFollowParts) {
     this.parts = parts;
-    this.seen = leaderboardQueryKey(readLeaderboardQuery(parts.layout()).query);
     this.reload = debounced(() => this.run(), parts.delayMs ?? LEADERBOARD_RELOAD_DELAY_MS);
   }
 
-  /** The project changed: asks for the leaderboard again when what it lists or its order did. */
+  /**
+   * The project changed (or the studio was built): asks for the leaderboard again when the one
+   * the playback shows is not the one the layout names.
+   */
   changed(): void {
-    const { query } = readLeaderboardQuery(this.parts.layout());
-    const key = leaderboardQueryKey(query);
-    if (key === this.seen) return;
-    this.seen = key;
+    const feed = this.parts.feed();
+    if (feed?.leaderboardAsked(readLeaderboardQuery(this.parts.layout()).query)) return;
+    this.waited = 0;
     this.reload();
   }
 
@@ -51,11 +57,15 @@ export class LeaderboardFollow {
   }
 
   private run(): void {
+    const feed = this.parts.feed();
+    if (feed === null) {
+      // The playback is being replaced: looks again shortly, so that the load is not lost.
+      if (++this.waited < FEED_WAIT_TRIES) this.reload();
+      return;
+    }
     const { query, problems } = readLeaderboardQuery(this.parts.layout());
+    if (feed.leaderboardAsked(query)) return;
     for (const problem of problems) console.warn(problem);
-    this.parts
-      .feed()
-      ?.reloadLeaderboard(query)
-      .catch(this.parts.failed ?? console.error);
+    feed.reloadLeaderboard(query).catch(this.parts.failed ?? console.error);
   }
 }

@@ -172,6 +172,8 @@ function wireStudio(
     if (change === 'project') follow.changed();
   });
   lifetime.signal.addEventListener('abort', () => follow.dispose());
+  // The playback may have been opened with another layout than the project's.
+  follow.changed();
   // The listening volume and its mute also change from outside (the volume display's keys).
   followVolume(() => {
     listen.update();
@@ -498,6 +500,11 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     follow: new LeaderboardFollow({
       layout: () => state.layout,
       feed: () => config.controller.current?.session.widgetFeed ?? null,
+      failed: (error) => {
+        console.error(error);
+        const reason = error instanceof Error ? error.message : String(error);
+        config.toast(`The leaderboard could not be loaded for its filter: ${reason}`, 'warning');
+      },
     }),
   });
   return {

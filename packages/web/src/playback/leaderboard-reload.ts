@@ -46,6 +46,16 @@ export class LeaderboardLoads<R> {
   }
 
   /**
+   * Whether the leaderboard is, or is being loaded to be, the one `query` names: nothing more
+   * needs asking for it. A load of another query in flight does not count (asking again
+   * replaces it).
+   */
+  isAsked(query: Readonly<LeaderboardQuery>): boolean {
+    const key = leaderboardQueryKey(query);
+    return this.running === null ? this.shown === key : this.running.key === key;
+  }
+
+  /**
    * Brings the leaderboard to `query`. Resolves when the newest ask is shown: an ask that a newer
    * one replaced resolves with that one's result, never shows its own. Asking for what is shown,
    * or what is being loaded, loads nothing more.

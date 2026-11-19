@@ -13,6 +13,7 @@ import {
   debounced,
   leaderboardQueryKey,
 } from '../src/playback/leaderboard-reload.ts';
+import { readLeaderboardQuery } from '../src/playback/widget-sources.ts';
 import { LeaderboardFollow } from '../src/studio/leaderboard-follow.ts';
 
 const global = (order: 'score' | 'pp' = 'score'): LeaderboardQuery => ({
@@ -199,21 +200,40 @@ describe('LeaderboardFollow', () => {
     return layout;
   }
 
-  function follow(initial: VideoLayout) {
+  /**
+   * A follow over a fake feed that shows what it was last asked for (`showing`) unless a load
+   * fails (`fail`); `present` false stands for no playback.
+   */
+  function follow(initial: VideoLayout, shown?: VideoLayout) {
     let layout = initial;
     const asked: LeaderboardQuery[] = [];
+    const failures: unknown[] = [];
+    const state = {
+      showing: leaderboardQueryKey(readLeaderboardQuery(shown ?? initial).query),
+      fail: false,
+      present: true,
+    };
     const parts = new LeaderboardFollow({
       layout: () => layout,
-      feed: () => ({
-        reloadLeaderboard: (query) => {
-          asked.push(query);
-          return Promise.resolve();
-        },
-      }),
+      feed: () =>
+        state.present
+          ? {
+              leaderboardAsked: (query) => leaderboardQueryKey(query) === state.showing,
+              reloadLeaderboard: (query) => {
+                asked.push(query);
+                if (state.fail) return Promise.reject(new Error('down'));
+                state.showing = leaderboardQueryKey(query);
+                return Promise.resolve();
+              },
+            }
+          : null,
+      failed: (error) => failures.push(error),
     });
     return {
       parts,
       asked,
+      failures,
+      state,
       set(next: VideoLayout) {
         layout = next;
         parts.changed();
@@ -244,6 +264,45 @@ describe('LeaderboardFollow', () => {
     expect(asked).toEqual([]);
   });
 
+  it('loads at once for a playback that shows another board than the layout names', () => {
+    const { asked, parts } = follow(layoutWith({ order: 'pp' }), layoutWith({}));
+    parts.changed();
+    vi.advanceTimersByTime(400);
+    expect(asked).toHaveLength(1);
+    expect(asked[0]).toMatchObject({ order: 'pp' });
+  });
+
+  it('tries again at the next change after a load failed, and tells of the failure', async () => {
+    const { asked, set, state, failures } = follow(layoutWith({}));
+    state.fail = true;
+    set(layoutWith({ order: 'pp' }));
+    await vi.advanceTimersByTimeAsync(400);
+    expect(asked).toHaveLength(1);
+    expect(failures).toHaveLength(1);
+    // The same layout again (the user clicks the same value): the board is still the old one.
+    state.fail = false;
+    set(layoutWith({ order: 'pp' }));
+    await vi.advanceTimersByTimeAsync(400);
+    expect(asked).toHaveLength(2);
+    expect(failures).toHaveLength(1);
+    // Shown now: nothing more to load.
+    set(layoutWith({ order: 'pp' }));
+    await vi.advanceTimersByTimeAsync(400);
+    expect(asked).toHaveLength(2);
+  });
+
+  it('loads when the playback appears after the layout changed', async () => {
+    const { asked, set, state } = follow(layoutWith({}));
+    state.present = false;
+    set(layoutWith({ order: 'pp' }));
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(asked).toEqual([]);
+    state.present = true;
+    await vi.advanceTimersByTimeAsync(400);
+    expect(asked).toHaveLength(1);
+    expect(asked[0]).toMatchObject({ order: 'pp' });
+  });
+
   it('is quiet once disposed', () => {
     const { asked, set, parts } = follow(layoutWith({}));
     set(layoutWith({ order: 'pp' }));
@@ -252,12 +311,12 @@ describe('LeaderboardFollow', () => {
     expect(asked).toEqual([]);
   });
 
-  it('has nothing to ask while there is no playback', () => {
+  it('gives up waiting for a playback after a while', () => {
     const parts = new LeaderboardFollow({
       layout: () => layoutWith({ order: 'pp' }),
       feed: () => null,
     });
     parts.changed();
-    expect(() => vi.advanceTimersByTime(1000)).not.toThrow();
+    expect(() => vi.advanceTimersByTime(60_000)).not.toThrow();
   });
 });
