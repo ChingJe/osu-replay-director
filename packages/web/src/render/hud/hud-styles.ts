@@ -139,7 +139,7 @@ function filling(
 const numberOption = (value: OptionValue | undefined): number => Number(value);
 
 const pictureFit = (value: OptionValue | undefined): PictureFit =>
-  value === 'cover' || value === 'stretch' ? value : 'contain';
+  value === 'cover' || value === 'fill' ? value : 'contain';
 
 filling('builtin:text.plain', (c, o) => new CustomText(c.theme, o));
 filling(

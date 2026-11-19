@@ -25,6 +25,8 @@ export class PackContext {
   /** Every expression of the pack, compiled, by the path of the property it is in. */
   readonly compiled = new Map<string, Expr | TemplatePart[]>();
   readonly params = new Map<string, ExprType>();
+  /** The values each enum parameter offers, by key (a keyword property may read one). */
+  readonly enumChoices = new Map<string, readonly string[]>();
   readonly varSources = new Map<string, string>();
   readonly assetIds = new Set<string>();
   readonly fontIds = new Set<string>();

@@ -5,6 +5,7 @@
  */
 
 import { isPlainObject } from '../field-checks.ts';
+import { IMAGE_TYPES } from '../images/image-info.ts';
 import { TEXT_PURPOSES } from '../text-template.ts';
 import { OPTION_KEY, acceptsValue } from '../styles/option-schema.ts';
 import { dict } from './catalogue.ts';
@@ -24,7 +25,8 @@ const KIND_KEYS: Readonly<Record<string, readonly string[]>> = dict<readonly str
   text: ['maxLength'],
   template: ['maxLength', 'purpose'],
   font: [],
-  image: ['choices', 'library'],
+  image: ['choices'],
+  asset: ['types'],
 });
 
 /** The type `var(--key)` has for a parameter of each kind. */
@@ -37,6 +39,7 @@ const PARAM_TYPES: Readonly<Record<string, ExprType>> = dict<ExprType>({
   template: 'text',
   font: 'font',
   image: 'image',
+  asset: 'image',
 });
 
 function text(
@@ -52,6 +55,14 @@ function text(
   }
 }
 
+/** The values of an enum parameter's choices that are texts (what a malformed list leaves). */
+function enumValues(choices: unknown): string[] {
+  if (!Array.isArray(choices)) return [];
+  return choices.flatMap((choice) =>
+    isPlainObject(choice) && typeof choice.value === 'string' ? [choice.value] : [],
+  );
+}
+
 /** First pass: registers every parameter's key and type, so that expressions can read them. */
 export function registerParams(context: PackContext, params: unknown): void {
   if (!Array.isArray(params)) return;
@@ -60,6 +71,7 @@ export function registerParams(context: PackContext, params: unknown): void {
     const { key, kind } = param;
     if (typeof key === 'string' && typeof kind === 'string' && PARAM_TYPES[kind] !== undefined) {
       context.params.set(key, PARAM_TYPES[kind]!);
+      if (kind === 'enum') context.enumChoices.set(key, enumValues(param.choices));
     }
   }
 }
@@ -187,20 +199,31 @@ function kindProblem(
       const choices = param.choices;
       if (
         !Array.isArray(choices) ||
-        (choices.length === 0 && param.library !== true) ||
+        choices.length === 0 ||
         choices.some((id) => typeof id !== 'string')
       ) {
-        return bad('choices', 'must be a list of images of the pack (empty only with library)');
+        return bad('choices', 'must be a non-empty list of images of the pack');
       }
       for (const [index, id] of (choices as string[]).entries()) {
         if (!context.assetIds.has(id))
           return bad(`choices[${index}]`, `"${id}" is not an image of the pack`);
         context.usedAssets.add(id);
       }
-      if (param.library !== undefined && typeof param.library !== 'boolean') {
-        return bad('library', 'must be true or false');
-      }
       return null;
+    }
+    case 'asset': {
+      const types = param.types;
+      const valid =
+        Array.isArray(types) &&
+        types.length > 0 &&
+        new Set(types).size === types.length &&
+        types.every((type) => (IMAGE_TYPES as readonly unknown[]).includes(type));
+      if (!valid) {
+        return bad('types', `must be a list of one or more of ${IMAGE_TYPES.join(', ')}`);
+      }
+      return !Object.hasOwn(param, 'default') || param.default === ''
+        ? null
+        : bad('default', "must be '' (no file is chosen yet)");
     }
     case 'font':
       for (const id of context.fontIds) context.usedFonts.add(id);
@@ -226,9 +249,7 @@ function defaultProblem(spec: ReturnType<typeof paramSpec>, value: unknown): str
     case 'packFont':
       return 'must be a theme role, a shipped font or a font of the pack';
     case 'image':
-      return spec.library
-        ? 'must be one of the choices, empty, or a library picture'
-        : 'must be one of the choices';
+      return 'must be one of the choices';
     case 'boolean':
       return 'must be true or false';
     case 'text':

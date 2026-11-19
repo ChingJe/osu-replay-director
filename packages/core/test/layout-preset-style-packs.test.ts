@@ -124,7 +124,7 @@ describe('the .ordlayout archive and style packs', () => {
   });
 });
 
-describe('library pictures chosen for a pack picture option', () => {
+describe('library pictures chosen for a pack asset parameter', () => {
   it('count as files the layout preset uses, as picture files only', () => {
     const manifest = {
       ...minimalPack(),
@@ -133,11 +133,10 @@ describe('library pictures chosen for a pack picture option', () => {
       params: [
         {
           key: 'picture',
-          kind: 'image',
+          kind: 'asset',
           label: 'Picture',
           default: '',
-          choices: [],
-          library: true,
+          types: ['png', 'jpeg', 'webp', 'gif'],
         },
       ],
       root: [{ type: 'image', src: 'var(--picture)', width: 10, height: 10 }],
@@ -149,8 +148,8 @@ describe('library pictures chosen for a pack picture option', () => {
       packStyleDefinition(result.pack.manifest, result.pack.needs, HASH),
     ]);
     expect(registry.get('example:combo.pic')?.options[0]).toMatchObject({
-      kind: 'image',
-      library: true,
+      kind: 'asset',
+      types: ['png', 'jpeg', 'webp', 'gif'],
     });
     const preset = layoutPresetWithPack(
       { ...PACK, id: 'example:combo.pic' },

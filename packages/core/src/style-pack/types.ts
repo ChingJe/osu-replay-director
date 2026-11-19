@@ -6,6 +6,7 @@
  */
 
 import type { StyledType } from '../styles/element-types.ts';
+import type { ImageType } from '../images/image-info.ts';
 
 export const STYLE_PACK_FORMAT = 'osu-replay-director/style';
 /** The newest version of the format this program reads; a newer file is refused. */
@@ -31,7 +32,8 @@ export type StyleParam = StyleParamBase &
     | { kind: 'text'; default: string; maxLength: number }
     | { kind: 'template'; default: string; maxLength: number; purpose: string }
     | { kind: 'font'; default: string }
-    | { kind: 'image'; default: string; choices: string[]; library?: boolean }
+    | { kind: 'image'; default: string; choices: string[] }
+    | { kind: 'asset'; default: string; types: ImageType[] }
   );
 
 export interface StyleAsset {

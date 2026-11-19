@@ -264,6 +264,16 @@ describe('parameters', () => {
       'params[0].choices[0]',
       'not an image of the pack',
     );
+    bad(
+      { key: 'i', kind: 'image', label: 'I', default: '', choices: [] },
+      'params[0].choices',
+      'non-empty',
+    );
+    bad(
+      { key: 'i', kind: 'image', label: 'I', default: '', choices: [], library: true },
+      'params[0].library',
+      'not a property',
+    );
     bad({ key: 'Bad', kind: 'boolean', label: 'B', default: true }, 'params[0].key', 'lower-case');
     bad(
       { key: 'x', kind: 'boolean', label: 'B', default: true, min: 1 },
@@ -454,6 +464,112 @@ describe('expressions in a pack', () => {
       packWith((p) => (p.vars = { a: 5 })),
       'vars.a',
       'written as a text',
+    );
+  });
+});
+
+describe('asset parameters', () => {
+  const asset = { key: 'file', kind: 'asset', label: 'File', default: '', types: ['png', 'gif'] };
+  const withParams = (...params: Json[]) => packWith((p) => (p.params = params));
+
+  it('accepts a picture file parameter read as an image', () => {
+    const pack = packWith((p) => {
+      p.params = [asset];
+      p.root = [{ type: 'image', src: 'var(--file)', width: 10, height: 10 }];
+    });
+    expect(problems(pack)).toEqual([]);
+  });
+
+  it('needs types: a non-empty list of picture kinds, each once', () => {
+    expectProblem(withParams({ ...asset, types: undefined }), 'params[0].types', 'one or more of');
+    expectProblem(withParams({ ...asset, types: [] }), 'params[0].types', 'one or more of');
+    expectProblem(withParams({ ...asset, types: ['mp4'] }), 'params[0].types', 'one or more of');
+    expectProblem(
+      withParams({ ...asset, types: ['png', 'png'] }),
+      'params[0].types',
+      'one or more',
+    );
+    expectProblem(withParams({ ...asset, types: 'png' }), 'params[0].types', 'one or more of');
+  });
+
+  it("must default to '' and takes no other fields", () => {
+    expectProblem(
+      withParams({ ...asset, default: 'a'.repeat(64) }),
+      'params[0].default',
+      "must be ''",
+    );
+    expectProblem(withParams({ ...asset, choices: [] }), 'params[0].choices', 'not a property');
+    expectProblem(
+      withParams({ key: 'file', kind: 'asset', label: 'File', types: ['png'] }),
+      'params[0].default',
+      'required',
+    );
+  });
+});
+
+describe('keyword properties that read an enum parameter', () => {
+  const choice = (values: string[]) => ({
+    key: 'mode',
+    kind: 'enum',
+    label: 'Mode',
+    default: values[0],
+    choices: values.map((value) => ({ value, label: value })),
+  });
+  const node = (property: string, value: string, type = 'text'): Json =>
+    type === 'text'
+      ? { type: 'text', text: 'a', [property]: value }
+      : { type: 'image', src: 'beatmap.background', [property]: value };
+  const using = (param: Json, root: Json) =>
+    packWith((p) => {
+      p.params = [param];
+      p.root = [root];
+    });
+
+  it('accepts fit, align, valign and blend', () => {
+    const cases: [string, string[], string][] = [
+      ['fit', ['fill', 'contain', 'cover'], 'image'],
+      ['align', ['left', 'right'], 'text'],
+      ['valign', ['top', 'baseline'], 'text'],
+      ['blend', ['normal', 'add'], 'text'],
+    ];
+    for (const [property, values, type] of cases) {
+      expect(problems(using(choice(values), node(property, 'var(--mode)', type)))).toEqual([]);
+    }
+  });
+
+  it('refuses a choice that is not a keyword of the property', () => {
+    expectProblem(
+      using(choice(['contain', 'stretch']), node('fit', 'var(--mode)', 'image')),
+      'root[0].fit',
+      'stretch',
+    );
+  });
+
+  it('refuses a parameter that is not an enum, a variable and an expression', () => {
+    const number = { key: 'mode', kind: 'number', label: 'N', default: 1, min: 0, max: 2, step: 1 };
+    expectProblem(using(number, node('align', 'var(--mode)')), 'root[0].align', 'not an enum');
+    expectProblem(
+      using(choice(['left', 'right']), node('align', 'var(--nope)')),
+      'root[0].align',
+      'not an enum',
+    );
+    const variable = packWith((p) => {
+      p.vars = { side: "'left'" };
+      p.root = [node('align', 'var(--side)')];
+    });
+    expectProblem(variable, 'root[0].align', 'not an enum');
+    expectProblem(
+      using(choice(['left', 'right']), node('align', "var(--mode) == 'left' ? 'left' : 'right'")),
+      'root[0].align',
+      'must be one of',
+    );
+  });
+
+  it('does not extend to close', () => {
+    expectProblem(
+      using(choice(['none', 'path']), { type: 'polygon', points: [[0, 0]], close: 'var(--mode)' }),
+      'root[0].close',
+      'must be one of',
     );
   });
 });

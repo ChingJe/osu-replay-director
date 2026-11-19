@@ -424,7 +424,7 @@ describe('the clock of the pictures in the preview', () => {
     const media = new AssetMedia(fakeDecoder());
     const base = defaultLayout();
     base.elements.push(
-      added('custom-1', 'image', 'builtin:image.plain', { file: ANIMATION_HASH, fit: 'stretch' }),
+      added('custom-1', 'image', 'builtin:image.plain', { file: ANIMATION_HASH, fit: 'fill' }),
     );
     // A clock as across a cut: beatmap time 10,000 is element time 120 (the second frame).
     const clock = (time: number): number | null => (time >= 10_000 ? time - 9_880 : null);

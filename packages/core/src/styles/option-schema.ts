@@ -55,8 +55,7 @@ export type FontValue = FontRole | FontId;
  * - `font`: a {@link FontValue}.
  * - `packFont`: a {@link FontValue}, or one of the fonts of the style's own pack (`packFonts`, by
  *   id).
- * - `image`: one of the style pack's pictures (`choices`, by id), or, with `library`, a picture of
- *   the library by its hash (empty: none chosen yet).
+ * - `image`: one of the style pack's pictures (`choices`, by id).
  * - `template`: text with tokens (see `formatTemplate`) for `purpose`.
  * - `asset`: a file of the library (a picture, a video) by the SHA-256 of its content, of one of
  *   the `types` (empty: none chosen yet). Layout presets pack the files their asset options
@@ -81,7 +80,7 @@ export type OptionSpec =
   | (OptionBase & { kind: 'text'; default: string; maxLength: number })
   | (OptionBase & { kind: 'font'; default: FontValue })
   | (OptionBase & { kind: 'packFont'; default: string; packFonts: readonly string[] })
-  | (OptionBase & { kind: 'image'; default: string; choices: readonly string[]; library: boolean })
+  | (OptionBase & { kind: 'image'; default: string; choices: readonly string[] })
   | (OptionBase & { kind: 'template'; default: string; maxLength: number; purpose: TextPurpose })
   | (OptionBase & { kind: 'asset'; default: ''; types: readonly AssetType[] });
 
@@ -132,10 +131,7 @@ export function acceptsValue(spec: OptionSpec, value: unknown): boolean {
           spec.packFonts.includes(value))
       );
     case 'image':
-      return (
-        typeof value === 'string' &&
-        (spec.choices.includes(value) || (spec.library && (value === '' || ASSET_KEY.test(value))))
-      );
+      return typeof value === 'string' && spec.choices.includes(value);
   }
 }
 
@@ -241,7 +237,7 @@ export function schemaProblem(schema: OptionSchema): string | null {
     if (spec.kind === 'template' && !TEXT_PURPOSES.includes(spec.purpose)) {
       return `option ${spec.key} has no purpose`;
     }
-    if (spec.kind === 'image' && spec.choices.length === 0 && !spec.library) {
+    if (spec.kind === 'image' && spec.choices.length === 0) {
       return `option ${spec.key} offers no picture`;
     }
     if (spec.kind === 'asset' && spec.types.length === 0) {

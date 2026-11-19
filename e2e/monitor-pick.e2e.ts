@@ -707,7 +707,7 @@ describeWithFfmpeg('picking and dragging on the monitor', () => {
       }
     });
     await page.click('[data-select="option-fit"] .select__btn');
-    await page.click('[data-select="option-fit"] [role="option"][data-value="stretch"]');
+    await page.click('[data-select="option-fit"] [role="option"][data-value="fill"]');
     await placeElement(page, id, 160, 100);
     const clip = await clipOfElement(id);
     await seekVideo(clip.start + 500);

@@ -61,7 +61,11 @@ function paramValue(
     }
     case 'image': {
       const id = String(value);
-      if (assets.has(id)) return { kind: 'image', source: 'pack', id };
+      return assets.has(id) ? { kind: 'image', source: 'pack', id } : null;
+    }
+    case 'asset': {
+      // A file of the user's library by its hash; none while no file is chosen.
+      const id = String(value);
       return id === '' ? null : { kind: 'image', source: 'library', id };
     }
     case 'number':

@@ -99,7 +99,7 @@ describe('the options pack parameters add', () => {
     expect(plain.kind).toBe('font');
   });
 
-  it('accepts the pack picture ids and, with library, a library hash, in an image option', () => {
+  it('accepts the pack picture ids in an image option, and a library file in an asset one', () => {
     const own = paramSpec(
       { key: 'picture', kind: 'image', label: 'P', default: 'frame', choices: ['frame'] },
       [],
@@ -107,9 +107,10 @@ describe('the options pack parameters add', () => {
     expect(acceptsValue(own, 'frame')).toBe(true);
     expect(acceptsValue(own, 'b'.repeat(64))).toBe(false);
     const library = paramSpec(
-      { key: 'picture', kind: 'image', label: 'P', default: '', choices: ['frame'], library: true },
+      { key: 'picture', kind: 'asset', label: 'P', default: '', types: ['png', 'gif'] },
       [],
     );
+    expect(library).toMatchObject({ kind: 'asset', default: '', types: ['png', 'gif'] });
     expect(acceptsValue(library, '')).toBe(true);
     expect(acceptsValue(library, 'b'.repeat(64))).toBe(true);
     expect(acceptsValue(library, 'bad')).toBe(false);

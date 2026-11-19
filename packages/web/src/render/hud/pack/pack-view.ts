@@ -36,7 +36,10 @@ export interface ViewContext {
   readonly measurer: PackTextMeasurer;
   /** The picture an image node shows now; null while there is none to draw. */
   picture(ref: ImageRef): DrawablePicture | null;
-  /** Device pixels per reference pixel at which text is rasterised. */
+  /**
+   * Device pixels per reference pixel at which text is rasterised, before the scale of the groups
+   * the text is in (see `GroupView`): a text is drawn at least at one pixel per pixel.
+   */
   readonly resolution: number;
 }
 
@@ -82,7 +85,7 @@ class GroupView extends NodeView {
     if (node.type !== 'group') return;
     this.place(node);
     this.#clip(node);
-    reconcile(this.content, this.children, node.children, context);
+    reconcile(this.content, this.children, node.children, enlarged(context, node));
   }
 
   #clip(node: Extract<FrameNode, { type: 'group' }>): void {
@@ -105,6 +108,15 @@ class GroupView extends NodeView {
     this.maskKey = key;
     drawMask(this.mask, node.width, node.height, node.radius);
   }
+}
+
+/**
+ * The context of what is in `group`: a group scaled up draws its text at a higher resolution, so
+ * that the text stays sharp at its scale. A group scaled down leaves it as it is.
+ */
+function enlarged(context: ViewContext, group: FrameNode): ViewContext {
+  const scale = Math.max(1, Math.abs(group.scaleX), Math.abs(group.scaleY));
+  return scale === 1 ? context : { ...context, resolution: context.resolution * scale };
 }
 
 type ShapeNode = RectFrame | EllipseFrame | PolygonFrame;

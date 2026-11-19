@@ -85,8 +85,8 @@ describe('the numbers of a drag', () => {
     // Covered: 800×400 about the middle, its left part cut off.
     expect(pictureSpot({ ...box, x: 0, y: 200 }, picture, 'cover')).toEqual({ x: 25, y: 25 });
     // Stretched: the whole box is the picture.
-    expect(pictureSpot({ ...box, x: 100, y: 100 }, picture, 'stretch')).toEqual({ x: 25, y: 12.5 });
-    expect(pictureSpot({ ...box, x: 400, y: 0 }, picture, 'stretch')).toBeNull();
+    expect(pictureSpot({ ...box, x: 100, y: 100 }, picture, 'fill')).toEqual({ x: 25, y: 12.5 });
+    expect(pictureSpot({ ...box, x: 400, y: 0 }, picture, 'fill')).toBeNull();
   });
 });
 

@@ -106,7 +106,7 @@ export class PackElement implements HudElement {
   }
 
   layout({ frame, resolution }: FrameLayout): void {
-    this.resolution = Math.max(1, referenceScale(frame.height) * resolution);
+    this.resolution = referenceScale(frame.height) * resolution;
   }
 
   update(state: Readonly<HudState>, time: number): void {

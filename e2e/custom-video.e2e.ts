@@ -365,7 +365,7 @@ describeWithFfmpeg('the video element', () => {
       ...structuredClone(base),
       id: elementId,
       rect: { x: 0, y: 0, width: 1920, height: 1080 },
-      options: { ...base.options, file: open.sha256, fit: 'stretch', loop, audio: 'muted' },
+      options: { ...base.options, file: open.sha256, fit: 'fill', loop, audio: 'muted' },
     });
     const withVideo = (elements: PlacedElement[]): ExportJob => {
       const copy = withLayout(job, (layout) => {

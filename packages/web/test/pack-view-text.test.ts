@@ -2,10 +2,10 @@
  * Where a style pack's text sits: where its box and alignment say, whether or not it has a shadow
  * (PixiJS counts a shadow's distance in the size of the text it anchors).
  */
-import { TextStyle } from 'pixi.js';
+import { Container, TextStyle } from 'pixi.js';
 import type { Text } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
-import type { TextFrame } from '@ord/core';
+import type { GroupFrame, TextFrame } from '@ord/core';
 import { PackView } from '../src/render/hud/pack/pack-view.ts';
 import type { PackTextMeasurer } from '../src/render/hud/pack/pack-text.ts';
 
@@ -113,5 +113,74 @@ describe('the tint of a pack text', () => {
     expect(tinted.alpha).toBe(0.25);
     // The colour of the text itself is not the tint's.
     expect(tinted.style.fill).toBe(0xffffff);
+  });
+});
+
+function groupFrame(scale: [number, number], children: TextFrame[]): GroupFrame {
+  const { x, y, width, height, originX, originY, rotation, opacity, blend } = textFrame({});
+  return {
+    type: 'group',
+    id: null,
+    x,
+    y,
+    width,
+    height,
+    originX,
+    originY,
+    rotation,
+    scaleX: scale[0],
+    scaleY: scale[1],
+    opacity,
+    blend,
+    clip: false,
+    radius: [0, 0, 0, 0],
+    children,
+  };
+}
+
+/** The first Pixi text under `container`, or null. */
+function findText(container: Container): Text | null {
+  for (const child of container.children) {
+    if ('anchor' in child) return child as Text;
+    const found = child instanceof Container ? findText(child) : null;
+    if (found !== null) return found;
+  }
+  return null;
+}
+
+/** The resolution of the text at the end of `depth` nested groups, each scaled by `scale`. */
+function resolutionIn(scale: [number, number], resolution: number, depth = 1): number {
+  let node: GroupFrame = groupFrame(scale, [textFrame({})]);
+  for (let level = 1; level < depth; level++) node = groupFrame(scale, [node as never]);
+  const view = new PackView();
+  view.update([node], { ...CONTEXT, resolution });
+  const shown = findText(view.display);
+  if (shown === null) throw new Error('no text drawn');
+  return shown.resolution;
+}
+
+describe('the resolution of a pack text', () => {
+  it('is the element resolution, at least one', () => {
+    expect(drawn(textFrame({})).resolution).toBe(1);
+    const view = new PackView();
+    view.update([textFrame({})], { ...CONTEXT, resolution: 0.5 });
+    expect((view.display.children[0]!.children[0] as Text).resolution).toBe(1);
+    view.update([textFrame({})], { ...CONTEXT, resolution: 1.5 });
+    expect((view.display.children[0]!.children[0] as Text).resolution).toBe(1.5);
+  });
+
+  it('counts the scale of the groups the text is in, as the larger of the two axes', () => {
+    expect(resolutionIn([3, 3], 1)).toBe(3);
+    expect(resolutionIn([2, 4], 1.5)).toBe(6);
+    expect(resolutionIn([-2.5, 1], 1)).toBe(2.5);
+    // Nested scaled groups multiply.
+    expect(resolutionIn([2, 2], 1.5, 2)).toBe(6);
+  });
+
+  it('is not lowered by a group scaled down, and is clamped after the scaling', () => {
+    expect(resolutionIn([0.25, 0.25], 1)).toBe(1);
+    expect(resolutionIn([0.25, 0.25], 2)).toBe(2);
+    // An element resolution below one is enlarged by the scale before it is clamped.
+    expect(resolutionIn([4, 4], 0.5)).toBe(2);
   });
 });

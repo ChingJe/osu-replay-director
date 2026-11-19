@@ -226,6 +226,17 @@ export const KEYWORDS: Readonly<Record<string, readonly string[]>> = dict<readon
   close: ['none', 'path'],
 });
 
+/** The keyword properties whose value may be an enum parameter (`var(--fit)`). */
+const PARAMETRIC_KEYWORDS: readonly string[] = ['blend', 'fit', 'align', 'valign'];
+
+/** A keyword property that reads one parameter: `var(--key)`. */
+const PARAMETER_REFERENCE = /^var\(--([a-z][a-zA-Z0-9]{0,31})\)$/;
+
+/**
+ * Checks a keyword property: one of its keywords, or (for the properties in
+ * {@link PARAMETRIC_KEYWORDS}) `var(--key)` of an enum parameter each of whose choices is one of
+ * the keywords, so that every value the property can take is known when the pack is installed.
+ */
 export function checkKeyword(
   context: PackContext,
   path: string,
@@ -233,7 +244,30 @@ export function checkKeyword(
   value: unknown,
 ): void {
   const allowed = KEYWORDS[key]!;
+  if (typeof value === 'string' && PARAMETRIC_KEYWORDS.includes(key)) {
+    const reference = PARAMETER_REFERENCE.exec(value);
+    if (reference !== null) {
+      const choices = context.enumChoices.get(reference[1]!);
+      if (choices === undefined) {
+        context.report(path, `"${reference[1]}" is not an enum parameter of the pack`);
+      } else {
+        const stray = choices.filter((choice) => !allowed.includes(choice));
+        if (stray.length > 0) {
+          context.report(
+            path,
+            `reads an enum parameter with choices that are not keywords of ${key}: ${stray.join(', ')} (allowed: ${allowed.join(', ')})`,
+          );
+        }
+      }
+      return;
+    }
+  }
   if (typeof value !== 'string' || !allowed.includes(value)) {
-    context.report(path, `must be one of ${allowed.join(', ')}`);
+    context.report(
+      path,
+      PARAMETRIC_KEYWORDS.includes(key)
+        ? `must be one of ${allowed.join(', ')}, or var(--key) of an enum parameter`
+        : `must be one of ${allowed.join(', ')}`,
+    );
   }
 }

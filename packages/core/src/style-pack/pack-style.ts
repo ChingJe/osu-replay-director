@@ -55,8 +55,9 @@ export function paramSpec(param: StyleParam, packFonts: readonly string[]): Opti
         kind: 'image',
         default: param.default,
         choices: param.choices,
-        library: param.library ?? false,
       };
+    case 'asset':
+      return { ...common, kind: 'asset', default: '', types: param.types };
   }
 }
 

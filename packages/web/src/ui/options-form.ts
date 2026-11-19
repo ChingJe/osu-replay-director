@@ -7,7 +7,7 @@
  * the user adds) is a text area. A new style needs no code here.
  */
 
-import { FONT_IDS, FONT_ROLES, IMAGE_TYPES, isEnabled } from '@ord/core';
+import { FONT_IDS, FONT_ROLES, isEnabled } from '@ord/core';
 import type { AssetType, OptionSpec, OptionValue, OptionValues } from '@ord/core';
 import { el } from '../dom.ts';
 import { Select } from './select.ts';
@@ -364,31 +364,15 @@ function control(
         value: value as string,
         onChange,
       }).element;
-    case 'image': {
-      const text = String(value);
-      // A picture of the library chosen for a pack that takes one is shown as such.
-      const options = spec.choices.map((id) => ({ value: id, label: id }));
-      if (!spec.choices.includes(text)) {
-        options.unshift({ value: text, label: text === '' ? 'None' : 'Library picture' });
-      }
-      const select = new Select<string>({
+    case 'image':
+      return new Select<string>({
         label: spec.label,
         name,
         small: true,
-        options,
-        value: text,
+        options: spec.choices.map((id) => ({ value: id, label: id })),
+        value: String(value),
         onChange,
       }).element;
-      if (!spec.library || files === null) return select;
-      // A picture of the library: the same picker as the pictures the user adds.
-      const library = fileControl(
-        { key: spec.key, kind: 'asset', label: spec.label, default: '', types: IMAGE_TYPES },
-        spec.choices.includes(text) ? '' : text,
-        files,
-        onChange,
-      );
-      return el('div', { class: 'studio-image-choice' }, [select, library]);
-    }
     case 'asset':
       return fileControl(spec, String(value), files, onChange);
   }

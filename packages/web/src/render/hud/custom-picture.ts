@@ -29,7 +29,7 @@ export function elementTime(state: Readonly<HudState>, time: number): number {
   return (time - sources.introStart) / rate;
 }
 
-export type PictureFit = 'contain' | 'cover' | 'stretch';
+export type PictureFit = 'contain' | 'cover' | 'fill';
 
 /** What a fitted element shows: a texture for each element time, and its release when done. */
 export interface FittedSource {
@@ -108,7 +108,7 @@ export class FittedMedia extends Widget {
     if (texture.width <= 0 || texture.height <= 0 || width <= 0 || height <= 0) return;
     let scaleX = width / texture.width;
     let scaleY = height / texture.height;
-    if (this.fit !== 'stretch') {
+    if (this.fit !== 'fill') {
       const scale = this.fit === 'contain' ? Math.min(scaleX, scaleY) : Math.max(scaleX, scaleY);
       scaleX = scale;
       scaleY = scale;

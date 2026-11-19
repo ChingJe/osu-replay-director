@@ -423,8 +423,8 @@ describe('the parameters and the theme of a pack', () => {
         label: 'I',
         default: 'frame',
         choices: ['frame'],
-        library: true,
       },
+      { key: 'photo', kind: 'asset', label: 'P', default: '', types: ['png', 'gif'] },
       { key: 'type', kind: 'font', label: 'Y', default: 'body' },
     ],
     assets: { frame: { file: 'images/frame.png' } },
@@ -433,7 +433,7 @@ describe('the parameters and the theme of a pack', () => {
   it('turns options into values, with theme roles resolved and a picture by where it is from', () => {
     const values = paramValues(
       manifest,
-      { size: 55, tone: 'muted', face: 'a'.repeat(64), on: false },
+      { size: 55, tone: 'muted', photo: 'a'.repeat(64), on: false },
       CLASSIC_THEME,
     );
     expect(values.get('size')).toBe(55);
@@ -442,13 +442,11 @@ describe('the parameters and the theme of a pack', () => {
     expect(values.get('type')).toBe('body');
     expect(values.get('tone')).toMatchObject({ kind: 'colour', r: 0xa9, g: 0xb1, b: 0xc2 });
     expect(values.get('fixed')).toMatchObject({ r: 0x10, g: 0x20, b: 0x30 });
-    expect(values.get('face')).toEqual({ kind: 'image', source: 'library', id: 'a'.repeat(64) });
-    expect(paramValues(manifest, {}, CLASSIC_THEME).get('face')).toEqual({
-      kind: 'image',
-      source: 'pack',
-      id: 'frame',
-    });
-    expect(paramValues(manifest, { face: '' }, CLASSIC_THEME).get('face')).toBeNull();
+    expect(values.get('photo')).toEqual({ kind: 'image', source: 'library', id: 'a'.repeat(64) });
+    expect(values.get('face')).toEqual({ kind: 'image', source: 'pack', id: 'frame' });
+    // An asset parameter that has no file chosen is no picture, so nothing is drawn.
+    expect(paramValues(manifest, {}, CLASSIC_THEME).get('photo')).toBeNull();
+    expect(paramValues(manifest, { photo: '' }, CLASSIC_THEME).get('photo')).toBeNull();
   });
 
   it('follows the theme: another theme gives other colours, the font roles stand for themselves', () => {

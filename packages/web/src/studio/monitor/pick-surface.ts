@@ -142,7 +142,7 @@ function alphaOfPixel(image: CanvasImageSource, x: number, y: number): number | 
 }
 
 /** How a picture is fitted into its element's box. */
-type Fit = 'contain' | 'cover' | 'stretch';
+type Fit = 'contain' | 'cover' | 'fill';
 
 /**
  * Where the point (`x`, `y`) of a box `width`×`height` is in a picture of `picture`'s size fitted
@@ -157,7 +157,7 @@ export function pictureSpot(
   if (picture.width <= 0 || picture.height <= 0) return null;
   let scaleX = query.width / picture.width;
   let scaleY = query.height / picture.height;
-  if (fit !== 'stretch') {
+  if (fit !== 'fill') {
     const scale = fit === 'contain' ? Math.min(scaleX, scaleY) : Math.max(scaleX, scaleY);
     scaleX = scale;
     scaleY = scale;
@@ -181,7 +181,7 @@ export interface PickSurfaceHost {
 function fitOf(element: Readonly<PlacedElement>): Fit {
   if (element.styleId === 'builtin:logo.picture') return 'contain';
   const { fit } = element.options;
-  return fit === 'cover' || fit === 'stretch' ? fit : 'contain';
+  return fit === 'cover' || fit === 'fill' ? fit : 'contain';
 }
 
 /** The texture an element shows `clock` ms into its file; null when none is there yet. */

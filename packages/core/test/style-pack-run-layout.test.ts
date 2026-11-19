@@ -330,4 +330,43 @@ describe('the layout of a pack frame', () => {
     expect(nodes[0]).toMatchObject({ stroke: { width: 2 } });
     expect(nodes[1]).toMatchObject({ src: { source: 'pack', id: 'frame' }, fit: 'cover' });
   });
+
+  it('reads fit, align, valign and blend from an enum parameter, and a picture from an asset one', () => {
+    const choice = (key: string, values: string[]) => ({
+      key,
+      kind: 'enum',
+      label: key,
+      default: values[0],
+      choices: values.map((value) => ({ value, label: value })),
+    });
+    const manifest = packWith({
+      params: [
+        choice('fit', ['fill', 'cover']),
+        choice('side', ['left', 'right']),
+        choice('level', ['top', 'bottom']),
+        choice('mix', ['normal', 'add']),
+        { key: 'file', kind: 'asset', label: 'File', default: '', types: ['png'] },
+      ],
+      root: [
+        { type: 'image', src: 'var(--file)', width: 10, height: 10, fit: 'var(--fit)' },
+        {
+          type: 'text',
+          text: 'a',
+          align: 'var(--side)',
+          valign: 'var(--level)',
+          blend: 'var(--mix)',
+        },
+      ],
+    });
+    const picture = { kind: 'image', source: 'library', id: 'a'.repeat(64) } as const;
+    const params = { fit: 'cover', side: 'right', level: 'bottom', mix: 'add', file: picture };
+    const [image, text] = frameOf(manifest, { params });
+    expect(image).toMatchObject({ src: picture, fit: 'cover' });
+    expect(text).toMatchObject({ align: 'right', valign: 'bottom', blend: 'add' });
+    // No file chosen: no picture, so no image; the keywords follow the parameters' defaults.
+    const defaults = { fit: 'fill', side: 'left', level: 'top', mix: 'normal', file: null };
+    const [none, first] = frameOf(manifest, { params: defaults });
+    expect(none).toMatchObject({ type: 'text', align: 'left', valign: 'top', blend: 'normal' });
+    expect(first).toBeUndefined();
+  });
 });

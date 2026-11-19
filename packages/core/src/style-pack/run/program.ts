@@ -136,6 +136,9 @@ const KIND: Readonly<Record<string, Kind>> = Object.freeze(
 /** The properties whose value is written as a plain keyword. */
 const KEYWORDS = ['blend', 'fit', 'align', 'valign'];
 
+/** A keyword property that reads an enum parameter: `var(--key)`. */
+const PARAMETER_REFERENCE = /^var\(--[a-z][a-zA-Z0-9]{0,31}\)$/;
+
 /** The properties that animate (their kind, for the keyframes). */
 const COMPOUND: Readonly<Record<string, readonly string[]>> = Object.freeze(
   Object.assign(Object.create(null) as Record<string, readonly string[]>, {
@@ -243,7 +246,13 @@ class Builder {
     if (name === 'origin') return this.raw(source, 'geometry');
     if (name === 'scale' || name === 'radius') return this.raw(source, 'number');
     if (name === 'stroke' || name === 'shadow') return this.compound(source, name);
-    if (KEYWORDS.includes(name)) return () => source;
+    // A keyword is written as it is, or as `var(--key)` of an enum parameter (already checked to
+    // offer keywords only).
+    if (KEYWORDS.includes(name)) {
+      return typeof source === 'string' && PARAMETER_REFERENCE.test(source)
+        ? this.expression(source)
+        : () => source;
+    }
     return this.raw(source, KIND[name] ?? 'number');
   }
 

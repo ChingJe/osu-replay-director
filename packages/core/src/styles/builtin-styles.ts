@@ -77,7 +77,7 @@ const FIT: OptionSpec = {
   choices: [
     { value: 'contain', label: 'Contain' },
     { value: 'cover', label: 'Cover' },
-    { value: 'stretch', label: 'Stretch' },
+    { value: 'fill', label: 'Stretch' },
   ],
 };
 

@@ -119,6 +119,38 @@ describe('the JSON Schema of style.json', () => {
       change((p) => (p.params = [{ key: 'a', kind: 'number', label: 'x', default: 1 }])),
     ],
     [
+      'an asset parameter with no types',
+      change((p) => (p.params = [{ key: 'a', kind: 'asset', label: 'x', default: '' }])),
+    ],
+    [
+      'an asset parameter that takes a video',
+      change(
+        (p) => (p.params = [{ key: 'a', kind: 'asset', label: 'x', default: '', types: ['mp4'] }]),
+      ),
+    ],
+    [
+      'an asset parameter with a default file',
+      change(
+        (p) =>
+          (p.params = [
+            { key: 'a', kind: 'asset', label: 'x', default: 'a'.repeat(64), types: ['png'] },
+          ]),
+      ),
+    ],
+    [
+      'an image parameter with library',
+      change(
+        (p) =>
+          (p.params = [
+            { key: 'a', kind: 'image', label: 'x', default: '', choices: ['b'], library: true },
+          ]),
+      ),
+    ],
+    [
+      'an image fit that is no keyword',
+      change((p) => (p.root = [{ type: 'image', fit: 'stretch' }])),
+    ],
+    [
       'an enum with one choice',
       change(
         (p) =>
@@ -176,6 +208,31 @@ describe('the JSON Schema of style.json', () => {
             { key: 'a', kind: 'number', label: 'x', default: 5, min: 0, max: 1, step: 1 },
           ]),
       ),
+    ],
+    [
+      'a keyword that reads a parameter that is no enum',
+      change((p) => {
+        p.params = [{ key: 'a', kind: 'boolean', label: 'x', default: true }];
+        p.root = [{ type: 'image', src: 'beatmap.background', fit: 'var(--a)' }];
+      }),
+    ],
+    [
+      'a keyword that reads an enum with a choice that is no keyword',
+      change((p) => {
+        p.params = [
+          {
+            key: 'a',
+            kind: 'enum',
+            label: 'x',
+            default: 'fill',
+            choices: [
+              { value: 'fill', label: 'Fill' },
+              { value: 'stretch', label: 'Stretch' },
+            ],
+          },
+        ];
+        p.root = [{ type: 'image', src: 'beatmap.background', fit: 'var(--a)' }];
+      }),
     ],
     ['an id that disagrees with the type', change((p) => (p.type = 'combo'))],
     [
