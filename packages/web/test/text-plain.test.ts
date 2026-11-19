@@ -5,10 +5,15 @@
  */
 import { CanvasTextMetrics, Text } from 'pixi.js';
 import type { Container } from 'pixi.js';
-import { describe, expect, it } from 'vitest';
-import { BUILTIN_STYLES, CLASSIC_THEME, defaultSkinIni, validateStylePack } from '@ord/core';
+import { describe, expect, it, vi } from 'vitest';
+import {
+  BUILTIN_STYLES,
+  CLASSIC_THEME,
+  defaultSkinIni,
+  tokensFor,
+  validateStylePack,
+} from '@ord/core';
 import type { ComponentTheme, OptionValues, PlacedElement } from '@ord/core';
-import { TEXT_TOKENS } from '../../core/src/text-template.ts';
 import { fakeTextMeasuring } from '../../../test-support/text-measure.ts';
 import { PackElement } from '../src/render/hud/pack-element.ts';
 import { resolveHudStyle } from '../src/render/hud/hud-styles.ts';
@@ -192,9 +197,7 @@ describe('the text the style draws', () => {
   });
 
   it('fills in every token of the list, and writes nothing for one without a value', async () => {
-    const scene = TEXT_TOKENS.filter((token) =>
-      (token.purposes as readonly string[]).includes('scene'),
-    ).map((token) => token.name);
+    const scene: string[] = tokensFor('scene');
     const everyToken = scene.map((name) => `${name}=[{${name}}]`).join(' ');
     const values = Object.fromEntries(scene.map((name) => [name, `<${name}>`]));
     const sources = { playText: values } as unknown as HudState['widgetSources'];
@@ -255,6 +258,38 @@ describe('the text the style draws', () => {
     expect(widths).toEqual([390, 100]);
   });
 
+  it('keeps a joined emoji whole and a double space inside a line', async () => {
+    const family = '\u{1f468}\u200d\u{1f469}\u200d\u{1f467}';
+    const part = await made({ size: 20, text: family.repeat(20) });
+    const node = textOf(part.display);
+    const shown = CanvasTextMetrics.measureText(node.text, node.style).lines;
+    // No line starts with a joiner, and every one holds whole emoji.
+    expect(shown.length).toBeGreaterThan(1);
+    for (const line of shown) {
+      expect(line.startsWith('\u200d')).toBe(false);
+      expect(Array.from(line).length % 5).toBe(0);
+    }
+    expect(shown.join('')).toBe(family.repeat(20));
+    // The double space stays in the line that holds it.
+    const spaced = await lines({ size: 20, text: 'aa  bb' });
+    expect(spaced.text).toBe('aa  bb');
+    expect(spaced.widths).toEqual([60]);
+  });
+
+  it('fills the tokens in again every frame, and a text without one does not change', async () => {
+    const live = await made({ text: 'Combo {combo}, {acc}% {{x}}' });
+    const node = textOf(live.display);
+    expect(node.text).toBe('Combo 345, 98.76% {x}');
+    live.update({ ...STATE, maxCombo: 7, accuracy: 0.5 } as HudState, 0);
+    expect(node.text).toBe('Combo 7, 50.00% {x}');
+    live.update({ ...STATE, maxCombo: 1000, accuracy: 1 } as HudState, 0);
+    expect(node.text).toBe('Combo 1000, 100.00% {x}');
+    const fixed = await made({ text: 'Fixed {{x}}' });
+    const fixedNode = textOf(fixed.display);
+    fixed.update({ ...STATE, maxCombo: 7 } as HudState, 0);
+    expect(fixedNode.text).toBe('Fixed {x}');
+  });
+
   it('places the lines by the alignment, and the block in the middle of the box', async () => {
     const left = (await made({ size: 20, align: 'left', text: `${'a'.repeat(40)} bb` }))
       .lineBoxes!();
@@ -278,67 +313,166 @@ describe('the text the style draws', () => {
     expect(right.map((line) => line.x)).toEqual([-grow, 380 - grow]);
   });
 
-  it('cuts a text at 2,000 characters', async () => {
-    const part = await made({ size: 8, text: 'x'.repeat(2500) });
-    // The option is cut where it is set; the frame cuts again at the limit it shows.
-    expect(textOf(part.display).text.length).toBeLessThanOrEqual(2000);
+  it('takes a text of 2,000 characters, and no more', async () => {
+    const part = await made({ size: 8, text: 'x'.repeat(2000) });
+    expect(textOf(part.display).text).toBe('x'.repeat(2000));
+    // A longer text is not an option's value: the option keeps its default.
+    const over = await made({ size: 8, text: 'x'.repeat(2001) });
+    expect(textOf(over.display).text).toBe('New text');
   });
 });
 
+type Json = Record<string, unknown>;
+
+/** A pack element for a pack of `root` (a box of 200×100), with its first frame drawn. */
+async function packElementOf(root: Json[], state: HudState = STATE): Promise<PackElement> {
+  const result = validateStylePack(
+    {
+      format: 'osu-replay-director/style',
+      formatVersion: 1,
+      id: 'test:text.lines',
+      type: 'text',
+      name: 'Lines',
+      version: '1.0.0',
+      author: 'a',
+      license: 'MIT',
+      box: { width: 200, height: 100, resize: 'scale' },
+      place: { x: 0, y: 0 },
+      root,
+    },
+    ['style.json'],
+  );
+  if (!result.ok) throw new Error(result.errors.map((e) => e.message).join('\n'));
+  const element = new PackElement({
+    pack: { sha256: null, manifest: result.pack.manifest },
+    options: {},
+    theme: CLASSIC_THEME,
+    hitWindows: { hit300: 31.5, hit100: 75.5, hit50: 119.5, missAfter: 121 },
+    media: new AssetMedia(),
+    background: () => null,
+  });
+  element.layout(FRAME);
+  expect(element.lineBoxes()).toEqual([]);
+  await sleep(0);
+  element.update(state, 0);
+  return element;
+}
+
 describe('the lines of a pack element', () => {
   it('are in the element, with the groups the text is in applied (a scale about the origin)', async () => {
-    const result = validateStylePack(
+    const element = await packElementOf([
       {
-        format: 'osu-replay-director/style',
-        formatVersion: 1,
-        id: 'test:text.lines',
-        type: 'text',
-        name: 'Lines',
-        version: '1.0.0',
-        author: 'a',
-        license: 'MIT',
-        box: { width: 200, height: 100, resize: 'scale' },
-        place: { x: 0, y: 0 },
-        root: [
-          {
-            type: 'group',
-            x: 100,
-            y: 50,
-            width: 100,
-            height: 40,
-            origin: [0, 0],
-            scale: 2,
-            children: [
-              { type: 'text', text: 'abc', size: 10, wrap: true, width: 100, height: 40 },
-              { type: 'text', text: 'not wrapped', size: 10, width: 100, height: 40 },
-            ],
-          },
+        type: 'group',
+        x: 100,
+        y: 50,
+        width: 100,
+        height: 40,
+        origin: [0, 0],
+        scale: 2,
+        children: [
+          { type: 'text', text: 'abc', size: 10, wrap: true, width: 100, height: 40 },
+          { type: 'text', text: 'not wrapped', size: 10, width: 100, height: 40 },
         ],
       },
-      ['style.json'],
-    );
-    if (!result.ok) throw new Error(result.errors.map((e) => e.message).join('\n'));
-    const element = new PackElement({
-      pack: { sha256: null, manifest: result.pack.manifest },
-      options: {},
-      theme: CLASSIC_THEME,
-      hitWindows: { hit300: 31.5, hit100: 75.5, hit50: 119.5, missAfter: 121 },
-      media: new AssetMedia(),
-      background: () => null,
-    });
-    element.layout(FRAME);
-    expect(element.lineBoxes()).toEqual([]);
-    await sleep(0);
-    element.update(STATE, 0);
-    // One line of three 5 px characters, as high as the font size, at the group's corner and
-    // twice as large.
+    ]);
+    // One line of three 5 px characters (doubled, 30 wide), as high as twice the line height,
+    // at the group's corner.
     const [line, ...rest] = element.lineBoxes();
     expect(rest).toEqual([]);
     expect(line!.x).toBe(100);
     expect(line!.y).toBe(50);
-    // Three 5 px characters, doubled.
     expect(line!.width).toBe(30);
-    expect(line!.height).toBeGreaterThan(0);
+    expect(line!.height).toBe(20);
     element.destroy();
+  });
+
+  it('keep the origin of a scaled group fixed, and place a right-aligned text in it', async () => {
+    const element = await packElementOf([
+      {
+        type: 'group',
+        x: 100,
+        y: 50,
+        width: 100,
+        height: 40,
+        origin: [10, 20],
+        scale: 2,
+        children: [
+          {
+            type: 'text',
+            text: 'abc',
+            x: 4,
+            y: 6,
+            size: 10,
+            align: 'right',
+            wrap: true,
+            width: 100,
+            height: 40,
+          },
+        ],
+      },
+    ]);
+    // The group's corner moves to (90, 30) so that its origin stays at (100, 50); the text's
+    // corner is at (4, 6) in the group, doubled; the line is at the right of the text's 100 px
+    // (15 px wide, so at 85), doubled; a line is 10 px high, doubled.
+    expect(element.lineBoxes()).toEqual([{ x: 90 + 8 + 170, y: 30 + 12, width: 30, height: 20 }]);
+    element.destroy();
+  });
+
+  it('are those of the frame drawn last, and none after a frame that failed', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const measure = vi.spyOn(CanvasTextMetrics, 'measureText');
+    try {
+      const element = await packElementOf([
+        { type: 'text', text: '{accuracy.text}', size: 10, wrap: true, width: 100, height: 40 },
+      ]);
+      expect(element.lineBoxes()).toHaveLength(1);
+      measure.mockImplementation(() => {
+        throw new Error('no fonts');
+      });
+      // A text not measured before, so that the measuring is called.
+      element.update({ ...STATE, accuracy: 0.5 }, 0);
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(element.lineBoxes()).toEqual([]);
+      element.destroy();
+    } finally {
+      measure.mockRestore();
+      warn.mockRestore();
+    }
+  });
+
+  it('follow a wrap that an expression gives, as the box is', async () => {
+    const wrapAt = (limit: number) =>
+      packElementOf([
+        {
+          type: 'text',
+          text: 'abcd efgh ijkl',
+          size: 10,
+          wrap: `box.width > ${limit}`,
+          width: 30,
+          height: 40,
+        },
+      ]);
+    const wrapping = await wrapAt(150);
+    expect(wrapping.lineBoxes().length).toBeGreaterThan(1);
+    const notWrapping = await wrapAt(250);
+    expect(notWrapping.lineBoxes()).toEqual([]);
+    wrapping.destroy();
+    notWrapping.destroy();
+  });
+
+  it('break a wrapped text with tabular digits where the real text breaks', async () => {
+    const measure = vi.spyOn(CanvasTextMetrics, 'measureText');
+    try {
+      const element = await packElementOf([
+        { type: 'text', text: '1234 5678 9012', size: 10, tabular: true, wrap: true, width: 30 },
+      ]);
+      // Measured as written, not with its digits as zeros.
+      expect(measure.mock.calls.some(([text]) => text === '1234 5678 9012')).toBe(true);
+      expect(measure.mock.calls.every(([text]) => !/^0000/.test(text))).toBe(true);
+      expect(element.lineBoxes().length).toBeGreaterThan(1);
+      element.destroy();
+    } finally {
+      measure.mockRestore();
+    }
   });
 });
