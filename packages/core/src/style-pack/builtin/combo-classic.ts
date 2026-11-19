@@ -1,18 +1,12 @@
-import type { StylePackManifest } from '../types.ts';
-import { WIDGET_TEXT_SHADOW } from './shared.ts';
+import { WIDGET_TEXT_SHADOW, builtinManifest } from './shared.ts';
 
 /** A `COMBO` label in the accent over the combo number and a smaller `x` after it. */
-export const COMBO_CLASSIC: StylePackManifest = {
-  format: 'osu-replay-director/style',
-  formatVersion: 1,
-  id: 'builtin:combo.classic',
+export const COMBO_CLASSIC = builtinManifest({
+  styleId: 'combo.classic',
   type: 'combo',
   name: 'Classic',
-  version: '1.0.0',
-  author: 'osu-replay-director',
-  license: 'MIT',
   description: 'The combo as a large number with a small label above it.',
-  box: { width: 220, height: 86, resize: 'scale' },
+  box: { width: 220, height: 86 },
   place: { x: 24, y: 970 },
   vars: {
     digits:
@@ -64,4 +58,4 @@ export const COMBO_CLASSIC: StylePackManifest = {
       shadow: WIDGET_TEXT_SHADOW,
     },
   ],
-};
+});

@@ -1,5 +1,5 @@
-import type { StyleNode, StylePackManifest } from '../types.ts';
-import { plateNodes } from './shared.ts';
+import type { StyleNode } from '../types.ts';
+import { builtinManifest, hitWindowVars, plateNodes, windowShare } from './shared.ts';
 
 /** A small label in the theme's body font and label style, centred on `x`. */
 function cell(
@@ -53,25 +53,19 @@ function cell(
  * either side of it in their judgement colours, and a thin hit error bar along the bottom: the
  * windows as bands, a tick at the centre and a tick for every recent hit.
  */
-export const HIT_ERROR_UR: StylePackManifest = {
-  format: 'osu-replay-director/style',
-  formatVersion: 1,
-  id: 'builtin:hitError.ur',
+export const HIT_ERROR_UR = builtinManifest({
+  styleId: 'hitError.ur',
   type: 'hitError',
   name: 'UR box',
-  version: '1.0.0',
-  author: 'osu-replay-director',
-  license: 'MIT',
   description: 'The unstable rate in a plate, with a thin bar of the hits below it.',
-  box: { width: 280, height: 92, resize: 'scale' },
+  box: { width: 280, height: 92 },
   place: { x: 820, y: 972 },
   params: [{ key: 'counts', kind: 'boolean', label: 'Miss and 100 counts', default: true }],
   vars: {
     middle: 'box.width / 2',
     left: 'var(--middle) - 120',
     barY: 'box.height - 14 - 4',
-    w100: '120 * min(1, windows.hit100 / windows.hit50)',
-    w300: '120 * min(1, windows.hit300 / windows.hit50)',
+    ...hitWindowVars('120'),
   },
   root: [
     ...plateNodes(),
@@ -144,7 +138,7 @@ export const HIT_ERROR_UR: StylePackManifest = {
       max: 50,
       item: {
         type: 'rect',
-        x: 'var(--left) + 120 * (1 + clamp(item.offset / windows.hit50, -1, 1)) - 1',
+        x: `var(--left) + 120 * (1 + ${windowShare('item.offset')}) - 1`,
         y: 'var(--barY) - 4',
         width: 2,
         height: 12,
@@ -153,4 +147,4 @@ export const HIT_ERROR_UR: StylePackManifest = {
       },
     },
   ],
-};
+});

@@ -1,28 +1,21 @@
-import type { StylePackManifest } from '../types.ts';
-import { WIDGET_TEXT_SHADOW } from './shared.ts';
+import { WIDGET_TEXT_SHADOW, builtinManifest, hitWindowVars, windowShare } from './shared.ts';
 
 /**
  * A bar across the whole width: the 50, 100 and 300 windows as soft bands, a white centre line
  * and a mark for every recent hit in the colour of its result, with (as an option) the unstable
  * rate above it.
  */
-export const HIT_ERROR_CLASSIC: StylePackManifest = {
-  format: 'osu-replay-director/style',
-  formatVersion: 1,
-  id: 'builtin:hitError.classic',
+export const HIT_ERROR_CLASSIC = builtinManifest({
+  styleId: 'hitError.classic',
   type: 'hitError',
   name: 'Bar',
-  version: '1.0.0',
-  author: 'osu-replay-director',
-  license: 'MIT',
   description: 'A full-width bar with the windows as bands and a mark for every hit.',
-  box: { width: 400, height: 44, resize: 'scale' },
+  box: { width: 400, height: 44 },
   place: { x: 760, y: 1018 },
   params: [{ key: 'ur', kind: 'boolean', label: 'Unstable rate', default: true }],
   vars: {
     half: 'box.width / 2',
-    w100: 'var(--half) * min(1, windows.hit100 / windows.hit50)',
-    w300: 'var(--half) * min(1, windows.hit300 / windows.hit50)',
+    ...hitWindowVars('var(--half)'),
   },
   root: [
     {
@@ -88,7 +81,7 @@ export const HIT_ERROR_CLASSIC: StylePackManifest = {
       max: 50,
       item: {
         type: 'rect',
-        x: 'var(--half) * (1 + clamp(item.offset / windows.hit50, -1, 1)) - 1.5',
+        x: `var(--half) * (1 + ${windowShare('item.offset')}) - 1.5`,
         y: 23,
         width: 3,
         height: 18,
@@ -98,4 +91,4 @@ export const HIT_ERROR_CLASSIC: StylePackManifest = {
       },
     },
   ],
-};
+});

@@ -1,4 +1,13 @@
-import { FREE_TEXT_SHADOW, FREE_TEXT_VARS, builtinManifest, themeLabel } from './shared.ts';
+import {
+  ACCURACY_TEXT,
+  FREE_TEXT_SHADOW,
+  FREE_TEXT_VARS,
+  SECONDARY_TEXT,
+  SMALL_TEXT_BASELINE,
+  TEXT_CENTRE_Y,
+  builtinManifest,
+  themeLabel,
+} from './shared.ts';
 
 /** The accuracy in the theme's numbers font, right-aligned, with a small `ACC` before it. */
 export const ACCURACY_SMALL = builtinManifest({
@@ -34,7 +43,7 @@ export const ACCURACY_SMALL = builtinManifest({
           ...themeLabel({
             id: 'label',
             text: 'Acc',
-            y: 'box.height / 2 + (var(--size) - 13) * 0.22 - var(--grow) / 2',
+            y: SMALL_TEXT_BASELINE,
             size: 13,
           }),
           align: 'right',
@@ -44,14 +53,14 @@ export const ACCURACY_SMALL = builtinManifest({
         {
           type: 'text',
           id: 'value',
-          text: '{accuracy.text}%',
-          y: 'box.height / 2 - var(--grow) / 2',
+          text: ACCURACY_TEXT,
+          y: TEXT_CENTRE_Y,
           align: 'right',
           valign: 'middle',
           font: 'theme.numbers',
           size: 'var(--size)',
           weight: 600,
-          colour: 'mix(theme.text, theme.muted, 0.5)',
+          colour: SECONDARY_TEXT,
           shadow: FREE_TEXT_SHADOW,
         },
       ],

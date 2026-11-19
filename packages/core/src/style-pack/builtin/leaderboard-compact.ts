@@ -6,7 +6,7 @@ import {
   rowsParam,
   valueColumn,
 } from './leaderboard-shared.ts';
-import { builtinManifest, plateNodes, themeLabel } from './shared.ts';
+import { SECONDARY_TEXT, builtinManifest, plateNodes, themeLabel } from './shared.ts';
 
 /** The layout in pixels: a row's height at most, the margins, the name's place, the unit's gap. */
 const ROW = { height: 30, padding: 10, nameX: 34, unitGap: 4, inset: 4, mark: 3 } as const;
@@ -82,7 +82,7 @@ export const LEADERBOARD_COMPACT = builtinManifest({
             weight: 600,
             // White text tinted, as the drawing it replaces coloured it.
             colour: '#ffffff',
-            tint: 'item.live ? theme.text : mix(theme.text, theme.muted, 0.5)',
+            tint: `item.live ? theme.text : ${SECONDARY_TEXT}`,
           },
           valueColumn({
             right: `box.width - ${ROW.padding}`,

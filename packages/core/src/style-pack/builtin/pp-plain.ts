@@ -1,4 +1,12 @@
-import { FREE_TEXT_SHADOW, builtinManifest, plateNodes, themeLabel } from './shared.ts';
+import {
+  FREE_TEXT_SHADOW,
+  FREE_TEXT_VARS,
+  SMALL_TEXT_BASELINE,
+  TEXT_CENTRE_Y,
+  builtinManifest,
+  plateNodes,
+  themeLabel,
+} from './shared.ts';
 
 /** The pp so far as one number with a `PP` unit, on the theme's plate or on its own. */
 export const PP_PLAIN = builtinManifest({
@@ -25,7 +33,7 @@ export const PP_PLAIN = builtinManifest({
   vars: {
     // On a plate the text has no shadow; on its own it has the theme's.
     grow: 'not var(--plate) and theme.shadow > 0 ? 1 : 0',
-    shadow: 'alpha(#000000, var(--grow) * min(1, theme.shadow * 2))',
+    shadow: FREE_TEXT_VARS.shadow,
     // The pp in units of its last decimal, cut (never rounded up: 99.99 is not 100.0).
     scale: 'var(--decimals) == 0 ? 1 : (var(--decimals) == 1 ? 10 : 100)',
     units: 'floor(max(0, pp ?? 0) * var(--scale) + 0.0000001)',
@@ -49,7 +57,7 @@ export const PP_PLAIN = builtinManifest({
           type: 'text',
           id: 'value',
           text: '{var(--whole)}{var(--dot)}{var(--fraction)}',
-          y: 'box.height / 2 - var(--grow) / 2',
+          y: TEXT_CENTRE_Y,
           align: 'right',
           valign: 'middle',
           font: 'theme.numbers',
@@ -63,7 +71,7 @@ export const PP_PLAIN = builtinManifest({
           ...themeLabel({
             id: 'unit',
             text: 'PP',
-            y: 'box.height / 2 + (var(--size) - 13) * 0.22 - var(--grow) / 2',
+            y: SMALL_TEXT_BASELINE,
             size: 13,
           }),
           align: 'right',

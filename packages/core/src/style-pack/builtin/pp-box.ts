@@ -1,4 +1,4 @@
-import { builtinManifest, plateNodes, themeLabel } from './shared.ts';
+import { PP_TEXT, READY, builtinManifest, plateNodes, themeLabel } from './shared.ts';
 import type { StyleNode } from '../types.ts';
 
 /** The length of the corner marks' strokes, and how thick they are. */
@@ -45,7 +45,7 @@ export const PP_BOX = builtinManifest({
     {
       type: 'group',
       id: 'known',
-      visible: 'progress.total != null',
+      visible: READY,
       width: 'box.width',
       height: 'box.height',
       children: [
@@ -61,7 +61,7 @@ export const PP_BOX = builtinManifest({
             {
               type: 'text',
               id: 'value',
-              text: "{pp == null ? '—' : thousands(pp)}",
+              text: PP_TEXT,
               y: 32,
               align: 'right',
               valign: 'middle',

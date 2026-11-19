@@ -1,8 +1,11 @@
 import type { StyleNode } from '../types.ts';
 import {
+  ACCURACY_TEXT,
   FREE_TEXT_SHADOW,
   FREE_TEXT_VARS,
   PLACEHOLDER_TONES,
+  READY,
+  SECONDARY_TEXT,
   builtinManifest,
   cornerMarks,
   plateNodes,
@@ -90,7 +93,7 @@ export const MAP_INFO_BROADCAST = builtinManifest({
       type: 'group',
       // Nothing shows until the play's values are known, as the old bar did.
       id: 'known',
-      visible: 'progress.total != null',
+      visible: READY,
       width: 'box.width',
       height: 'box.height',
       children: [
@@ -123,7 +126,7 @@ export const MAP_INFO_BROADCAST = builtinManifest({
           rank('player.globalRank'),
           `box.width / 2 - ${BAR.middleGap}`,
           'right',
-          'mix(theme.text, theme.muted, 0.5)',
+          SECONDARY_TEXT,
         ),
         label('Map', `box.width / 2 + ${BAR.middleGap}`, 'left'),
         value(
@@ -131,7 +134,7 @@ export const MAP_INFO_BROADCAST = builtinManifest({
           rank('leaderboard.liveRank'),
           `box.width / 2 + ${BAR.middleGap}`,
           'left',
-          'mix(theme.text, theme.muted, 0.5)',
+          SECONDARY_TEXT,
         ),
         label('Score', `box.width - ${BAR.second}`, 'right'),
         value('score', '{thousands(max(0, score))}', `box.width - ${BAR.second}`, 'right'),
@@ -143,7 +146,7 @@ export const MAP_INFO_BROADCAST = builtinManifest({
           width: `box.width - ${BAR.edge}`,
           layout: { direction: 'row', gap: 10, align: 'end' },
           children: [
-            value('accuracy', '{accuracy.text}%', 0, 'right'),
+            value('accuracy', ACCURACY_TEXT, 0, 'right'),
             {
               ...value('grade', '{grade}', 0, 'right', '#ffffff'),
               tint: 'grade.colour',

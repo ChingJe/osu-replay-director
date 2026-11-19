@@ -1,4 +1,11 @@
-import { builtinManifest, plateNodes, themeLabel } from './shared.ts';
+import {
+  PP_TEXT,
+  READY,
+  SECONDARY_TEXT,
+  builtinManifest,
+  plateNodes,
+  themeLabel,
+} from './shared.ts';
 
 /** The pp so far at a large size on the theme's plate, and below it the pp as a full combo. */
 export const PP_FC = builtinManifest({
@@ -25,7 +32,7 @@ export const PP_FC = builtinManifest({
     {
       type: 'group',
       id: 'known',
-      visible: 'progress.total != null',
+      visible: READY,
       width: 'box.width',
       height: 'box.height',
       children: [
@@ -40,7 +47,7 @@ export const PP_FC = builtinManifest({
             {
               type: 'text',
               id: 'value',
-              text: "{pp == null ? '—' : thousands(pp)}",
+              text: PP_TEXT,
               y: 26,
               valign: 'middle',
               font: 'theme.numbers',
@@ -73,7 +80,7 @@ export const PP_FC = builtinManifest({
               font: 'theme.numbers',
               size: 16,
               weight: 600,
-              colour: 'mix(theme.text, theme.muted, 0.5)',
+              colour: SECONDARY_TEXT,
             },
           ],
         },

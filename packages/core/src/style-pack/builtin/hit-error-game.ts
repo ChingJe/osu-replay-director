@@ -1,5 +1,4 @@
-import type { StylePackManifest } from '../types.ts';
-import { WIDGET_TEXT_SHADOW } from './shared.ts';
+import { WIDGET_TEXT_SHADOW, builtinManifest, hitWindowVars, windowShare } from './shared.ts';
 
 /**
  * The game's own hit error meter, in the colours of the play's client: the 300, 100 and 50
@@ -8,18 +7,13 @@ import { WIDGET_TEXT_SHADOW } from './shared.ts';
  * rate beside the bar. Sizes follow the legacy meter of osu!lazer, scaled from its 768 px high
  * interface to the 1080 px reference frame: a window of `w` ms is `2.25 * w` pixels wide.
  */
-export const HIT_ERROR_GAME: StylePackManifest = {
-  format: 'osu-replay-director/style',
-  formatVersion: 1,
-  id: 'builtin:hitError.game',
+export const HIT_ERROR_GAME = builtinManifest({
+  styleId: 'hitError.game',
   type: 'hitError',
   name: 'Game',
-  version: '1.0.0',
-  author: 'osu-replay-director',
-  license: 'MIT',
   notice: "Sizes follow osu!lazer's LegacyBarHitErrorMeter (MIT, (c) ppy Pty Ltd).",
   description: "The game's own hit error meter, in the colours of the play's client.",
-  box: { width: 670, height: 27, resize: 'scale' },
+  box: { width: 670, height: 27 },
   place: { x: 625, y: 1053 },
   params: [{ key: 'ur', kind: 'boolean', label: 'Unstable rate', default: true }],
   vars: {
@@ -30,8 +24,7 @@ export const HIT_ERROR_GAME: StylePackManifest = {
     half: 'var(--bar) / 2',
     band: '3 * var(--unit)',
     bandY: '(box.height - var(--band)) / 2',
-    w100: 'var(--half) * min(1, windows.hit100 / windows.hit50)',
-    w300: 'var(--half) * min(1, windows.hit300 / windows.hit50)',
+    ...hitWindowVars('var(--half)'),
     mark: '3 * var(--ui)',
     // The zero line is 1.5 legacy units wide in lazer's own scale, and 1.5 interface units in
     // stable's.
@@ -97,7 +90,7 @@ export const HIT_ERROR_GAME: StylePackManifest = {
         y: 0,
         width: 'var(--mark)',
         height: 'box.height',
-        x: 'var(--left) + var(--half) * (1 + clamp(item.offset / windows.hit50, -1, 1)) - var(--mark) / 2',
+        x: `var(--left) + var(--half) * (1 + ${windowShare('item.offset')}) - var(--mark) / 2`,
         fill: 'item.result == 300 ? var(--c300) : item.result == 100 ? var(--c100) : var(--c50)',
         opacity: '(1 - item.fade) * 0.4',
       },
@@ -107,7 +100,7 @@ export const HIT_ERROR_GAME: StylePackManifest = {
       id: 'arrow',
       y: 0,
       fill: '#ffffff',
-      x: 'var(--left) + var(--half) * (1 + clamp(hitError.average / windows.hit50, -1, 1))',
+      x: `var(--left) + var(--half) * (1 + ${windowShare('hitError.average')})`,
       points: [
         ['-5.1 * var(--ui)', 0],
         ['5.1 * var(--ui)', 0],
@@ -131,4 +124,4 @@ export const HIT_ERROR_GAME: StylePackManifest = {
       shadow: WIDGET_TEXT_SHADOW,
     },
   ],
-};
+});

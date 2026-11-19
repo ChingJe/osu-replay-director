@@ -70,16 +70,65 @@ export const PLACEHOLDER_TONES = [
   '#8a6a4f',
 ] as const;
 
+/** How strong the theme's shadow is, 0 to 1: its `shadow` entry doubled. */
+const SHADOW_STRENGTH = 'min(1, theme.shadow * 2)';
+
 /** The variables of the styles whose text stands on its own: the theme's shadow, if it has one. */
 export const FREE_TEXT_VARS = {
-  shadow: 'alpha(#000000, var(--grow) * min(1, theme.shadow * 2))',
+  shadow: `alpha(#000000, var(--grow) * ${SHADOW_STRENGTH})`,
   // The shadow's distance in px: 1 when the theme has a text shadow, else 0. It is counted in the
   // size PixiJS gives a text, so the styles offset their texts by it (see `SHADOW_DISTANCE`).
   grow: 'theme.shadow > 0 ? 1 : 0',
 } as const;
 
+/**
+ * The shadow colour of a text whose distance is not tied to the theme's shadow (`pp.plain` sets
+ * its own `grow`); `FREE_TEXT_VARS.grow` is the distance everywhere else.
+ */
+export const SHADOW_COLOUR_WITHOUT_GROW = `alpha(#000000, ${SHADOW_STRENGTH})`;
+
 /** The shadow of a text that stands on its own (see `FREE_TEXT_VARS`). */
 export const FREE_TEXT_SHADOW = { y: 'var(--grow)', blur: 4, colour: 'var(--shadow)' } as const;
+
+/**
+ * Nothing shows until the play's values are known (the length of the play is one of them), as
+ * with the application's other information widgets.
+ */
+export const READY = 'progress.total != null';
+
+/** The `y` of a line of text centred in the box, less the shadow's distance that its height counts. */
+export const TEXT_CENTRE_Y = 'box.height / 2 - var(--grow) / 2';
+
+/**
+ * The `y` of a 13 px label that shares the baseline of a larger number of `size` px in the same
+ * row: both are centred on the box's middle, so the smaller one sits a little lower.
+ */
+export const SMALL_TEXT_BASELINE = 'box.height / 2 + (var(--size) - 13) * 0.22 - var(--grow) / 2';
+
+/** The colour of a number that stands back from the main one: half way between text and muted. */
+export const SECONDARY_TEXT = 'mix(theme.text, theme.muted, 0.5)';
+
+/** The accuracy as the HUD writes it. */
+export const ACCURACY_TEXT = '{accuracy.text}%';
+
+/** The pp with thousands separators, a dash while there is no value. */
+export const PP_TEXT = "{pp == null ? '—' : thousands(pp)}";
+
+/**
+ * The variables of a hit error meter that draw the 100 and 300 windows as a share of the 50
+ * window's half width `half` (an expression): `w100` and `w300`.
+ */
+export function hitWindowVars(half: string): { readonly w100: string; readonly w300: string } {
+  return {
+    w100: `${half} * min(1, windows.hit100 / windows.hit50)`,
+    w300: `${half} * min(1, windows.hit300 / windows.hit50)`,
+  };
+}
+
+/** Where a hit of `offset` ms lands on a bar whose half width is the 50 window, from -1 to 1. */
+export function windowShare(offset: string): string {
+  return `clamp(${offset} / windows.hit50, -1, 1)`;
+}
 
 /** `value` moved by `by`: a number as a number, an expression as an expression. */
 function offset(value: number | string, by: number): number | string {
@@ -217,7 +266,7 @@ export function starPoints(radius: number): [number, number][] {
 
 /** The part of a manifest every built-in style shares. */
 type BuiltinSpec = Pick<StylePackManifest, 'type' | 'name' | 'description' | 'box' | 'place'> &
-  Partial<Pick<StylePackManifest, 'params' | 'vars'>> & {
+  Partial<Pick<StylePackManifest, 'params' | 'vars' | 'notice'>> & {
     /** The style's id without the namespace (`score.classic`). */
     readonly styleId: string;
     readonly root: StyleNode[];

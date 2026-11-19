@@ -1,5 +1,5 @@
 import type { StyleNode } from '../types.ts';
-import { builtinManifest, widgetText } from './shared.ts';
+import { READY, builtinManifest, widgetText } from './shared.ts';
 
 /** The badge with the profile picture, its ring, and where the text starts. */
 const AVATAR = { size: 64, ring: 3 } as const;
@@ -93,7 +93,7 @@ export const PLAYER_INFO_CLASSIC = builtinManifest({
     {
       type: 'group',
       id: 'known',
-      visible: 'progress.total != null and player.name != null',
+      visible: `${READY} and player.name != null`,
       width: 'box.width',
       height: 'box.height',
       children: [

@@ -1,7 +1,4 @@
-import { builtinManifest, widgetText } from './shared.ts';
-
-/** Nothing shows until the play's values are known. */
-const KNOWN = 'progress.total != null';
+import { PP_TEXT, READY, builtinManifest, widgetText } from './shared.ts';
 
 /** The pp so far with a `PP` unit, right-aligned, and (as an option) the FC pp below it. */
 export const PP_CLASSIC = builtinManifest({
@@ -16,13 +13,13 @@ export const PP_CLASSIC = builtinManifest({
     {
       type: 'group',
       id: 'known',
-      visible: KNOWN,
+      visible: READY,
       width: 'box.width',
       height: 'box.height',
       children: [
         widgetText({
           id: 'value',
-          text: "{pp == null ? '—' : thousands(pp)}",
+          text: PP_TEXT,
           x: 160,
           y: 20,
           align: 'right',

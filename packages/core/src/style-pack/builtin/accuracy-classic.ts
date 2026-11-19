@@ -1,4 +1,4 @@
-import { builtinManifest, widgetText } from './shared.ts';
+import { ACCURACY_TEXT, builtinManifest, widgetText } from './shared.ts';
 
 /** The accuracy as a percentage, right-aligned. */
 export const ACCURACY_CLASSIC = builtinManifest({
@@ -11,7 +11,7 @@ export const ACCURACY_CLASSIC = builtinManifest({
   root: [
     widgetText({
       id: 'value',
-      text: '{accuracy.text}%',
+      text: ACCURACY_TEXT,
       x: 200,
       y: 22,
       align: 'right',

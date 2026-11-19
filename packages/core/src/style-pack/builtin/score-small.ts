@@ -1,4 +1,4 @@
-import { FREE_TEXT_SHADOW, FREE_TEXT_VARS, builtinManifest } from './shared.ts';
+import { FREE_TEXT_SHADOW, FREE_TEXT_VARS, TEXT_CENTRE_Y, builtinManifest } from './shared.ts';
 
 /** The score with thousands separators in the theme's numbers font, right-aligned, on no plate. */
 export const SCORE_SMALL = builtinManifest({
@@ -27,7 +27,7 @@ export const SCORE_SMALL = builtinManifest({
       id: 'value',
       text: '{thousands(max(0, score))}',
       x: 'box.width - var(--grow)',
-      y: 'box.height / 2 - var(--grow) / 2',
+      y: TEXT_CENTRE_Y,
       align: 'right',
       valign: 'middle',
       font: 'theme.numbers',

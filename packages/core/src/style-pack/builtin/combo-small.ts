@@ -1,17 +1,18 @@
-import type { StylePackManifest } from '../types.ts';
+import {
+  FREE_TEXT_VARS,
+  SHADOW_COLOUR_WITHOUT_GROW,
+  SMALL_TEXT_BASELINE,
+  TEXT_CENTRE_Y,
+  builtinManifest,
+} from './shared.ts';
 
 /** The combo with its `x` in the theme's numbers font, then a small `Combo` label beside it. */
-export const COMBO_SMALL: StylePackManifest = {
-  format: 'osu-replay-director/style',
-  formatVersion: 1,
-  id: 'builtin:combo.small',
+export const COMBO_SMALL = builtinManifest({
+  styleId: 'combo.small',
   type: 'combo',
   name: 'Small text',
-  version: '1.0.0',
-  author: 'osu-replay-director',
-  license: 'MIT',
   description: 'The combo as plain text with a small label, without a plate.',
-  box: { width: 160, height: 34, resize: 'scale' },
+  box: { width: 160, height: 34 },
   place: { x: 28, y: 1020 },
   params: [
     {
@@ -25,12 +26,7 @@ export const COMBO_SMALL: StylePackManifest = {
       unit: 'px',
     },
   ],
-  vars: {
-    shadow: 'alpha(#000000, min(1, theme.shadow * 2))',
-    // The shadow's distance: 1 px under the theme's shadow, none without one. PixiJS counts it in
-    // the height of a text, which the offsets below keep (and in its width, which a row takes).
-    grow: 'theme.shadow > 0 ? 1 : 0',
-  },
+  vars: { shadow: SHADOW_COLOUR_WITHOUT_GROW, grow: FREE_TEXT_VARS.grow },
   root: [
     {
       type: 'group',
@@ -41,7 +37,7 @@ export const COMBO_SMALL: StylePackManifest = {
           type: 'text',
           id: 'value',
           text: '{combo}x',
-          y: 'box.height / 2 - var(--grow) / 2',
+          y: TEXT_CENTRE_Y,
           valign: 'middle',
           font: 'theme.numbers',
           size: 'var(--size)',
@@ -59,7 +55,7 @@ export const COMBO_SMALL: StylePackManifest = {
               type: 'text',
               id: 'label-text',
               text: 'Combo',
-              y: 'box.height / 2 + (var(--size) - 13) * 0.22 - var(--grow) / 2',
+              y: SMALL_TEXT_BASELINE,
               valign: 'middle',
               font: 'theme.body',
               size: 13,
@@ -74,4 +70,4 @@ export const COMBO_SMALL: StylePackManifest = {
       ],
     },
   ],
-};
+});
