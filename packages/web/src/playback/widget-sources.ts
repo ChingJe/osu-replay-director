@@ -53,7 +53,7 @@ import {
   loadLeaderboard,
 } from './online-play.ts';
 import type { Ask, LeaderboardAsk, LeaderboardQuery, OnlineParts } from './online-play.ts';
-import { LeaderboardLoads } from './leaderboard-reload.ts';
+import { LeaderboardLoads, leaderboardQueryKey } from './leaderboard-reload.ts';
 import { skinName } from '../library/skin-name.ts';
 import type { HudState } from '../render/types.ts';
 import type { PlayData, PlayTarget } from './load.ts';
@@ -264,6 +264,8 @@ export class WidgetFeed {
   );
 
   private readonly notice: ((message: string) => void) | undefined;
+  /** The query of the incomplete board the user was told of last; null once a complete one shows. */
+  private noticed: string | null = null;
 
   /** `notice` is told what the user should know of the leaderboard (it lists less than it should). */
   constructor(notice?: (message: string) => void) {
@@ -329,7 +331,34 @@ export class WidgetFeed {
     this.ask = ask;
     this.play = play;
     this.boards.loadedFor(play.query);
-    if (online.leaderboardIncomplete) this.notice?.(INCOMPLETE_LEADERBOARD_MESSAGE);
+    this.tellIfIncomplete(play.query, online.leaderboardIncomplete === true);
+  }
+
+  /** Tells the user of an incomplete board once: not again while the same board is loaded again. */
+  private tellIfIncomplete(query: Readonly<LeaderboardQuery>, incomplete: boolean): void {
+    if (!incomplete) {
+      this.noticed = null;
+      return;
+    }
+    const key = leaderboardQueryKey(query);
+    if (this.noticed === key) return;
+    this.noticed = key;
+    this.notice?.(INCOMPLETE_LEADERBOARD_MESSAGE);
+  }
+
+  /**
+   * Whether the leaderboard is, or is being loaded to be, the one `query` names. True when nothing
+   * was loaded for the play (there is nothing to bring up to date); false until the sources are in.
+   */
+  leaderboardAsked(query: Readonly<LeaderboardQuery>): boolean {
+    if (this.play === null) return this.done;
+    return this.boards.isAsked(query);
+  }
+
+  /** Whether {@link current} with `query` has something to wait for: sources not in, or a leaderboard to load. */
+  waitsFor(query: Readonly<LeaderboardQuery>): boolean {
+    if (!this.done) return true;
+    return this.play !== null && !this.boards.isShown(query);
   }
 
   /**
@@ -368,7 +397,7 @@ export class WidgetFeed {
       leaderboard: leaderboardSource(board.scores, query.order, label),
       avatars: board.avatars.map((avatar) => ({ ...avatar })),
     };
-    if (board.incomplete) this.notice?.(INCOMPLETE_LEADERBOARD_MESSAGE);
+    this.tellIfIncomplete(query, board.incomplete);
   }
 
   /** Downloads the pictures of what is shown now and shows them (the initials stand in until then). */

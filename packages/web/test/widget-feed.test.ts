@@ -434,6 +434,65 @@ describe('the leaderboard follows the layout', () => {
     vi.restoreAllMocks();
   });
 
+  it('tells of an incomplete board once, not again when the same board is loaded again', async () => {
+    const website = bridge({
+      leaderboard: (request) => {
+        if (request.mods.length === 0) return undefined;
+        return request.mods.join('') === 'NC' ? FAILS : boardFor(request);
+      },
+    });
+    website.release();
+    const notice = vi.fn();
+    const fed = feed(website.ord, notice);
+    await fed.settled;
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await fed.reloadLeaderboard(dt());
+    expect(notice).toHaveBeenCalledOnce();
+    // Another board, then the incomplete one again after a complete one: told each time it is new.
+    await fed.reloadLeaderboard({ order: 'pp', mods: modsFilterFromOptions({}) });
+    await fed.reloadLeaderboard(dt());
+    expect(notice).toHaveBeenCalledTimes(2);
+    // The same board again (asked for what is shown): nothing more is said.
+    await fed.reloadLeaderboard(dt());
+    expect(notice).toHaveBeenCalledTimes(2);
+    vi.restoreAllMocks();
+  });
+
+  it('waits for a leaderboard to load, and says so, when the one shown is another', async () => {
+    const website = bridge({
+      leaderboard: (request) => (request.mods.length === 0 ? undefined : boardFor(request)),
+    });
+    website.release();
+    const fed = feed(website.ord);
+    await fed.settled;
+    expect(fed.waitsFor({ order: 'score', mods: modsFilterFromOptions({}) })).toBe(false);
+    expect(fed.waitsFor(dt())).toBe(true);
+    const waiting = vi.fn();
+    await previewOnline(askThrough(website.ord), fed, NO_SCENES, {
+      waiting,
+      open: () => true,
+      leaderboard: dt(),
+    });
+    expect(waiting).toHaveBeenCalledOnce();
+  });
+
+  it('names the leaderboard when a job cannot load it', async () => {
+    const website = bridge({
+      leaderboard: (request) => (request.mods.length === 0 ? undefined : boardFor(request)),
+    });
+    website.release();
+    const fed = feed(website.ord);
+    await fed.settled;
+    vi.spyOn(fed, 'reloadLeaderboard').mockRejectedValue(new Error('offline'));
+    await expect(
+      previewOnline(askThrough(website.ord), fed, NO_SCENES, {
+        waiting: () => {},
+        open: () => true,
+        leaderboard: dt(),
+      }),
+    ).rejects.toThrow('The leaderboard could not be loaded for its filter: offline');
+  });
+
   it('gives a job the board of the layout of now: it loads it when it is another', async () => {
     const website = bridge({
       leaderboard: (request) => (request.mods.length === 0 ? undefined : boardFor(request)),

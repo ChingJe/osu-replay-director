@@ -97,7 +97,7 @@ export interface PreviewWait {
  */
 export async function previewOnline(
   ask: Ask,
-  feed: Pick<WidgetFeed, 'isSettled' | 'current'> | null,
+  feed: Pick<WidgetFeed, 'waitsFor' | 'current'> | null,
   timeline: Readonly<EditTimeline>,
   { waiting, open, leaderboard, waitMs = ONLINE_WAIT_MS }: PreviewWait,
 ): Promise<ExportOnline | 'loading' | 'closed'> {
@@ -105,13 +105,23 @@ export async function previewOnline(
     const online = await jobOnline(ask, null, timeline);
     return open() ? online : 'closed';
   }
-  if (!feed.isSettled) waiting();
+  // The sources not in yet, or a leaderboard to load for the layout: the wait can take a while.
+  if (feed.waitsFor(leaderboard)) waiting();
   let timer: ReturnType<typeof setTimeout> | undefined;
   const late = new Promise<'loading'>((resolve) => {
     timer = setTimeout(() => resolve('loading'), waitMs);
   });
   try {
-    const parts = await Promise.race([feed.current(leaderboard), late]);
+    const parts = await Promise.race([
+      feed.current(leaderboard).catch((error: unknown) => {
+        // Not exported from the board of another filter: the video would not show what was chosen.
+        const reason = error instanceof Error ? error.message : String(error);
+        throw new Error(`The leaderboard could not be loaded for its filter: ${reason}`, {
+          cause: error,
+        });
+      }),
+      late,
+    ]);
     if (!open()) return 'closed';
     if (parts === 'loading') return parts;
     const online = await jobOnline(ask, parts, timeline);
