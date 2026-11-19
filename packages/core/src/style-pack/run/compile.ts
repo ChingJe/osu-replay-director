@@ -25,7 +25,7 @@ import {
   sliceText,
   upper,
 } from './text-functions.ts';
-import { indexOfItem, sliceList, takeItems } from './list-functions.ts';
+import { binItems, indexOfItem, sliceList, takeItems } from './list-functions.ts';
 import { colourOfHex, isColour, mixColours, sameValue, withAlpha } from './values.ts';
 import type { GradientStop, Item, Value } from './values.ts';
 
@@ -64,6 +64,7 @@ const TEXT_FUNCTIONS: Readonly<Record<string, (args: readonly Value[]) => Value>
         : sliceText(a[0] as string, a[1] as number, a[2] as number | undefined),
     take: (a: readonly Value[]) =>
       takeItems(a[0] as readonly Item[], a[1] as number, a[2] as string | undefined),
+    bins: (a: readonly Value[]) => binItems(a[0] as readonly Item[], a[1] as number),
     indexOf: (a: readonly Value[]) => indexOfItem(a[0] as readonly Item[], a[1] as string),
     ellipsis: (a: readonly Value[]) => ellipsis(a[0] as string, a[1] as number),
     initial: (a: readonly Value[]) => initial(a[0] as string),

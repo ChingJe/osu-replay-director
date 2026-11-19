@@ -75,6 +75,7 @@ export const STYLE_PACK_LIMIT_INFO = Object.freeze({
   ),
   pickCandidates: count(32, 'The most candidates `pick()` takes.'),
   initialsWords: count(8, 'The most words `initials()` takes.'),
+  bins: count(200, 'The most bins `bins()` cuts a list into.'),
   separatorChars: size(2, 'characters', 'The separator `thousands()` puts between thousands.'),
   shadowBlur: size(32, 'px', 'The blur of a shadow.'),
   nameChars: size(40, 'characters', 'The pack’s name.'),

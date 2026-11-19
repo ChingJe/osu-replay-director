@@ -412,7 +412,7 @@ export const OWN_VALUES: Readonly<Record<string, NameInfo & { where: string }>> 
 /**
  * The fields of the items of each list value, by `item.<field>`. A list holds a bounded number of
  * items (`STYLE_PACK_LIMITS`); `keys.presses` keeps the newest, and a `repeat` draws at most
- * `repeatItems` of a list (see `take` and `slice` to choose which).
+ * `repeatItems` of a list (see `take`, `slice` and `bins` to choose which).
  */
 export const LIST_FIELD_INFO: Readonly<Record<string, Readonly<Record<string, NameInfo>>>> = dict({
   'hitError.marks': fields({
@@ -730,14 +730,21 @@ export const FUNCTIONS: Readonly<Record<string, FunctionSignature>> = dict<Funct
   // Lists (checked by hand, see `checkCall`): `slice` also cuts a list value, `take(list, n)`
   // keeps its first `n` items (with a boolean field's name as a third argument, the first item
   // with that field true stays among them), and `indexOf(list, 'field')` is the place of the
-  // first item with that field true. `slice` and `take` build a list, which only a variable
-  // and the `each` of a `repeat` or `polygon` may hold.
+  // first item with that field true. `bins(list, n)` merges a longer list into `n` items (the
+  // peak of each stretch). `slice`, `take` and `bins` build a list, which only a variable and
+  // the `each` of a `repeat` or `polygon` may hold.
   take: {
     description:
       '`take(list, n, field)`: the first n items; with a boolean field, the first item that has it true stays among them.',
     args: ['list', 'number', 'text'],
     result: 'list',
     minArgs: 2,
+  },
+  bins: {
+    description:
+      '`bins(list, n)`: the list cut into n (1 to 200) bins when it has more than n items, as it is otherwise; a bin is one item whose number fields are the largest of the bin’s and whose other fields are the first item’s.',
+    args: ['list', 'number'],
+    result: 'list',
   },
   indexOf: {
     description: '`indexOf(list, field)`: the place of the first item with the boolean field true.',

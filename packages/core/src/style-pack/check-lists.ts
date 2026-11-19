@@ -38,7 +38,7 @@ export function checkFieldName(name: string, list: Expr, expr: Expr, scope: Expr
 /**
  * The list value a list-typed expression comes from (`leaderboard.rows`): lists only come from
  * list values, so the fields of their items are the fields of that value (`LIST_FIELDS`). A
- * list value, a variable that holds one, `slice` and `take` of one, and a condition or `??`
+ * list value, a variable that holds one, `slice`, `take` and `bins` of one, and a condition or `??`
  * between lists of one value have a source; anything else (or an expression that is not a
  * list) has none.
  */
@@ -53,7 +53,8 @@ export function listSource(expr: Expr, scope: ExprScope): string | null {
     case 'binary':
       return expr.op === '??' ? joinSources(expr.left, expr.right, scope) : null;
     case 'call':
-      return (expr.name === 'slice' || expr.name === 'take') && expr.args[0] !== undefined
+      return (expr.name === 'slice' || expr.name === 'take' || expr.name === 'bins') &&
+        expr.args[0] !== undefined
         ? listSource(expr.args[0], scope)
         : null;
     default:

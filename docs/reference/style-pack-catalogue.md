@@ -315,6 +315,7 @@ argument gives no value.
 | `length(text)` | `number` | The number of characters of a text, or of items of a list. |
 | `slice(text, number, number?)` | `text` | `slice(text or list, from, to)`: the part from `from` up to `to`; a negative index counts from the end. |
 | `take(list, number, text?)` | `list` | `take(list, n, field)`: the first n items; with a boolean field, the first item that has it true stays among them. |
+| `bins(list, number)` | `list` | `bins(list, n)`: the list cut into n (1 to 200) bins when it has more than n items, as it is otherwise; a bin is one item whose number fields are the largest of the bin’s and whose other fields are the first item’s. |
 | `indexOf(list, text)` | `number` | `indexOf(list, field)`: the place of the first item with the boolean field true. |
 | `ellipsis(text, number)` | `text` | `ellipsis(text, n)`: the text as it is when it has at most n characters, else its first n - 1 and … |
 | `initial(text)` | `text` | The first character of the text, in capitals. |
@@ -371,6 +372,7 @@ unit counts things.
 | `historyStates` | 1000 | - | The states the record of a moving list’s changes holds; later changes are not recorded. |
 | `pickCandidates` | 32 | - | The most candidates `pick()` takes. |
 | `initialsWords` | 8 | - | The most words `initials()` takes. |
+| `bins` | 200 | - | The most bins `bins()` cuts a list into. |
 | `separatorChars` | 2 | characters | The separator `thousands()` puts between thousands. |
 | `shadowBlur` | 32 | px | The blur of a shadow. |
 | `nameChars` | 40 | characters | The pack’s name. |

@@ -257,6 +257,7 @@ function checkCall(
   if (name === 'length') return checkLength(args, scope, usage);
   if (name === 'slice') return checkSlice(args, scope, usage);
   if (name === 'take') return checkTake(args, scope, usage);
+  if (name === 'bins') return checkBins(args, scope, usage);
   if (name === 'indexOf') return checkIndexOf(args, scope, usage);
   const max =
     signature.variadicFrom === undefined ? signature.args.length : Number.POSITIVE_INFINITY;
@@ -373,6 +374,21 @@ function checkTake(args: readonly Expr[], scope: ExprScope, usage: Usage): ExprT
   checkListArg('take', args, scope, usage);
   checkNumberArg('take', args, 1, scope, usage);
   if (args.length === 3) checkFieldName('take', args[0]!, args[2]!, scope);
+  return 'list';
+}
+
+/** `bins(list, n)`: the list cut into at most `n` bins (a list is built, see `requireListScope`). */
+function checkBins(args: readonly Expr[], scope: ExprScope, usage: Usage): ExprType {
+  if (args.length !== 2) throw new ExpressionError(`calls bins() with ${args.length} arguments`);
+  requireListScope('bins', scope);
+  checkListArg('bins', args, scope, usage);
+  checkNumberArg('bins', args, 1, scope, usage);
+  const count = literalNumber(args[1]);
+  if (count !== null && (!Number.isInteger(count) || count < 1 || count > STYLE_PACK_LIMITS.bins)) {
+    throw new ExpressionError(
+      `calls bins() with a count that is not a whole number from 1 to ${STYLE_PACK_LIMITS.bins}`,
+    );
+  }
   return 'list';
 }
 
