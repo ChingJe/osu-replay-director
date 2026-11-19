@@ -283,8 +283,20 @@ function literalNumber(expr: Expr | undefined): number | null {
   return null;
 }
 
-/** A count written as a number in the pack must be one the function can use. */
+/** A count or a separator written out in the pack must be one the function can use. */
 function checkConstantCount(name: string, args: readonly Expr[]): void {
+  if (name === 'thousands') {
+    const separator = args[1];
+    if (
+      separator?.kind === 'str' &&
+      Array.from(separator.value).length > STYLE_PACK_LIMITS.separatorChars
+    ) {
+      throw new ExpressionError(
+        `calls thousands() with a separator of more than ${STYLE_PACK_LIMITS.separatorChars} characters`,
+      );
+    }
+    return;
+  }
   if (name !== 'ellipsis' && name !== 'initials') return;
   const count = literalNumber(args[1]);
   if (count === null) return;

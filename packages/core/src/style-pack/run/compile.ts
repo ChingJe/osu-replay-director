@@ -46,7 +46,6 @@ const NUMERIC: Readonly<Record<string, (...numbers: number[]) => number>> = Obje
 const TEXTUAL: Readonly<Record<string, (...numbers: number[]) => string>> = Object.freeze(
   Object.assign(Object.create(null) as Record<string, (...numbers: number[]) => string>, {
     fixed,
-    thousands,
     pad,
   }),
 );
@@ -71,6 +70,7 @@ const TEXT_FUNCTIONS: Readonly<Record<string, (args: readonly Value[]) => Value>
     initials: (a: readonly Value[]) => initials(a[0] as string, a[1] as number),
     upper: (a: readonly Value[]) => upper(a[0] as string),
     hash: (a: readonly Value[]) => hashOf(a[0] as string),
+    thousands: (a: readonly Value[]) => thousands(a[0] as number, a[1] as string | undefined),
   }),
 );
 

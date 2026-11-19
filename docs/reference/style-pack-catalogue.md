@@ -305,7 +305,7 @@ argument gives no value.
 | `mod(number, number)` | `number` | `mod(a, b)`: the remainder of a divided by b, with the sign of b. |
 | `lerp(number, number, number)` | `number` | `lerp(a, b, t)`: a at t = 0, b at t = 1. |
 | `fixed(number, number)` | `text` | `fixed(x, n)`: the number written with n decimals. |
-| `thousands(number)` | `text` | The number rounded to a whole number and written with thousands separators (`1,284`). |
+| `thousands(number, text?)` | `text` | `thousands(x, sep)`: the number rounded to a whole number and written with sep (at most 2 characters; a comma when left out) between thousands: `1,284`, or `1 284` with a space. |
 | `pad(number, number)` | `text` | `pad(x, n)`: the whole number written with leading zeros to n digits. |
 | `alpha(colour, number)` | `colour` | `alpha(colour, a)`: the colour with its opacity multiplied by a (0 to 1). |
 | `mix(colour, colour, number)` | `colour` | `mix(a, b, t)`: the colour a at t = 0, b at t = 1. |
@@ -371,6 +371,7 @@ unit counts things.
 | `historyStates` | 1000 | - | The states the record of a moving list’s changes holds; later changes are not recorded. |
 | `pickCandidates` | 32 | - | The most candidates `pick()` takes. |
 | `initialsWords` | 8 | - | The most words `initials()` takes. |
+| `separatorChars` | 2 | characters | The separator `thousands()` puts between thousands. |
 | `shadowBlur` | 32 | px | The blur of a shadow. |
 | `nameChars` | 40 | characters | The pack’s name. |
 | `authorChars` | 80 | characters | The pack’s author. |

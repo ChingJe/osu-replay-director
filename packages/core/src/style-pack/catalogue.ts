@@ -671,9 +671,10 @@ export const FUNCTIONS: Readonly<Record<string, FunctionSignature>> = dict<Funct
   },
   thousands: {
     description:
-      'The number rounded to a whole number and written with thousands separators (`1,284`).',
-    args: ['number'],
+      '`thousands(x, sep)`: the number rounded to a whole number and written with sep (at most 2 characters; a comma when left out) between thousands: `1,284`, or `1 284` with a space.',
+    args: ['number', 'text'],
     result: 'text',
+    minArgs: 1,
   },
   pad: {
     description: '`pad(x, n)`: the whole number written with leading zeros to n digits.',
