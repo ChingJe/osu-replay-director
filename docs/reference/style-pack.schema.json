@@ -469,6 +469,10 @@
         "weight": {
           "$ref": "#/$defs/num"
         },
+        "italic": {
+          "$ref": "#/$defs/bool",
+          "description": "Draw text in italic: the text of this node and of the nodes under it, unless they write italic themselves (like colour, font, size and weight). A font without an italic face is slanted by the renderer."
+        },
         "letterSpacing": {
           "$ref": "#/$defs/num"
         },
@@ -576,6 +580,9 @@
         "weight": {
           "$ref": "#/$defs/num"
         },
+        "italic": {
+          "$ref": "#/$defs/bool"
+        },
         "letterSpacing": {
           "$ref": "#/$defs/num"
         },
@@ -666,6 +673,9 @@
         "weight": {
           "$ref": "#/$defs/num"
         },
+        "italic": {
+          "$ref": "#/$defs/bool"
+        },
         "letterSpacing": {
           "$ref": "#/$defs/num"
         },
@@ -749,6 +759,9 @@
         },
         "weight": {
           "$ref": "#/$defs/num"
+        },
+        "italic": {
+          "$ref": "#/$defs/bool"
         },
         "letterSpacing": {
           "$ref": "#/$defs/num"
@@ -883,6 +896,9 @@
         "weight": {
           "$ref": "#/$defs/num"
         },
+        "italic": {
+          "$ref": "#/$defs/bool"
+        },
         "letterSpacing": {
           "$ref": "#/$defs/num"
         },
@@ -980,6 +996,10 @@
         },
         "weight": {
           "$ref": "#/$defs/num"
+        },
+        "italic": {
+          "$ref": "#/$defs/bool",
+          "description": "Draw the text in italic; a group above it can set it for all the texts under it. A font without an italic face is slanted by the renderer."
         },
         "letterSpacing": {
           "$ref": "#/$defs/num"
@@ -1091,6 +1111,9 @@
         },
         "weight": {
           "$ref": "#/$defs/num"
+        },
+        "italic": {
+          "$ref": "#/$defs/bool"
         },
         "letterSpacing": {
           "$ref": "#/$defs/num"
