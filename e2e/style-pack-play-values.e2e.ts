@@ -1,9 +1,9 @@
 // End-to-end check of the play values a style pack reads from the beatmap's own timing: a pack
 // draws a bar for each of `beat.phase`, `beat.inMeasure`, `beat.index`, `kiai`, `inBreak` and
-// the tempo (from `beat.length`) on a synthetic map whose timing changes tempo and meter, turns
-// kiai on and off, and has a break. The frames of the preview are read at known moments of the
-// map and each bar's length is compared with what the map's own timing lines give (worked out
-// here from the lines, not by the application's code); an export of the same project draws what the preview does, and calculates
+// `beat.bpm` on a synthetic map whose timing changes tempo and meter, turns kiai on and off, and
+// has a break. The frames of the preview are read at known moments of the map and each bar's
+// length is compared with what the map's own timing lines give (worked out here from the lines,
+// not by the application's code); an export of the same project draws what the preview does, and calculates
 // the pp because the pack reads them. The pictures of the run are kept in the shots folder.
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -61,8 +61,7 @@ const VALUES_PACK: Manifest = {
     { width: '(beat.index ?? 0) * 8' },
     { width: '120', visible: 'kiai' },
     { width: '120', visible: 'inBreak' },
-    // The tempo (half of it in px): 60,000 / the beat length in ms, halved.
-    { width: '30000 / beat.length' },
+    { width: 'beat.bpm / 2' },
   ].map((bar, row) => ({
     type: 'rect',
     x: 0,

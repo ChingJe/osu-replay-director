@@ -1,11 +1,12 @@
 /**
  * What a style pack can read of the beatmap itself, as a pure function of the beatmap time: the
- * beat (`beat.index`, `beat.phase`, `beat.length`, `beat.inMeasure`), the tempo, kiai, whether
+ * beat (`beat.index`, `beat.phase`, `beat.length`, `beat.inMeasure`, `beat.bpm`), kiai, whether
  * the time is in a break, and the beatmap's settings under the play's mods. None of it depends on
  * anything but the time, so a frame is the same however the playback reached it.
  *
  * The beat follows the beatmap's clock, so with DT the beats come faster in real time; the
- * lengths in milliseconds (`beat.length`) are real time, the beatmap's divided by the clock rate.
+ * lengths in milliseconds (`beat.length`) are real time, the beatmap's divided by the clock rate,
+ * and the tempo (`beat.bpm`) is the beats per minute as heard, the beatmap's times the rate.
  */
 
 import {
@@ -27,6 +28,8 @@ export interface BeatAt {
   readonly inMeasure: number | null;
   /** One beat in real ms (before the first red line: the first one's). */
   readonly length: number;
+  /** The tempo as heard in beats per minute: the red line's times the clock rate. */
+  readonly bpm: number;
 }
 
 /** Absorbs the rounding of a time that is exactly on a beat (0.9999999999 beats is one). */
@@ -64,8 +67,9 @@ export class PackBeatmap {
     const { timing } = this.#beatmap;
     const section = timing.timingPointAt(time);
     const length = section.beatLength / rate;
+    const bpm = (60_000 / section.beatLength) * rate;
     if (timing.timing.length === 0 || time < timing.timing[0]!.time) {
-      return { index: null, phase: null, inMeasure: null, length };
+      return { index: null, phase: null, inMeasure: null, length, bpm };
     }
     const beats = Math.max(0, (time - section.time) / section.beatLength);
     const index = Math.floor(beats + BEAT_EPSILON);
@@ -74,6 +78,7 @@ export class PackBeatmap {
       phase: Math.min(1 - BEAT_EPSILON, Math.max(0, beats - index)),
       inMeasure: index % section.meter,
       length,
+      bpm,
     };
   }
 

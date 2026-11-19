@@ -46,6 +46,7 @@ describe('the beat of a beatmap', () => {
       phase: null,
       inMeasure: null,
       length: 500,
+      bpm: 120,
     });
   });
 
@@ -67,6 +68,30 @@ describe('the beat of a beatmap', () => {
     expect(fast).toMatchObject({ index: 0, phase: 0.5 });
     expect(fast.length).toBeCloseTo(500 / 1.5, 9);
     expect(beat.beatAt(1250, 0.75).length).toBeCloseTo(500 / 0.75, 9);
+  });
+
+  it('gives the tempo as heard exactly as the beatmap times the rate', () => {
+    // What the tempo was before it became `beat.bpm`: (60000 / beat length) * rate, the beat
+    // length being that of the red line in effect.
+    const old = (beatLength: number, rate: number) => (60_000 / beatLength) * rate;
+    const beat = facts();
+    for (const rate of [1, 1.5, 0.75]) {
+      expect(beat.beatAt(1000, rate).bpm).toBe(old(500, rate));
+      expect(beat.beatAt(10999, rate).bpm).toBe(old(500, rate));
+      expect(beat.beatAt(11000, rate).bpm).toBe(old(400, rate));
+      expect(beat.beatAt(30000, rate).bpm).toBe(old(400, rate));
+      // Before the first red line the first one's tempo is given.
+      expect(beat.beatAt(0, rate).bpm).toBe(old(500, rate));
+    }
+    expect(beat.beatAt(11000, 1).bpm).toBe(150);
+    expect(beat.beatAt(1000, 1.5).bpm).toBe(180);
+    expect(beat.beatAt(1000, 0.75).bpm).toBe(90);
+  });
+
+  it('gives the default tempo for a beatmap without timing points', () => {
+    const none = new PackBeatmap(makeMap({ timingPoints: [], hitObjects: OBJECTS }));
+    expect(none.beatAt(5000, 1)).toMatchObject({ index: null, length: 500, bpm: 120 });
+    expect(none.beatAt(5000, 1.5).bpm).toBe((60_000 / 500) * 1.5);
   });
 
   it('is the same when asked in any order', () => {

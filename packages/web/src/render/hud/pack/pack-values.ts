@@ -59,6 +59,7 @@ const READERS: Readonly<Record<string, Reader>> = Object.freeze(
     'beat.phase': (f: Frame) => f.beatmap?.beatAt(f.time, f.rate).phase ?? null,
     'beat.length': (f: Frame) => f.beatmap?.beatAt(f.time, f.rate).length ?? null,
     'beat.inMeasure': (f: Frame) => f.beatmap?.beatAt(f.time, f.rate).inMeasure ?? null,
+    'beat.bpm': (f: Frame) => f.beatmap?.beatAt(f.time, f.rate).bpm ?? null,
     kiai: (f: Frame) => f.beatmap?.kiaiAt(f.time) ?? false,
     'player.name': (f: Frame) => f.sources?.playerName ?? null,
     'player.avatar': (f: Frame) => avatarRef(f.sources, f.sources?.player?.userId ?? null),

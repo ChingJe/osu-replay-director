@@ -286,6 +286,7 @@ describe('the values a style pack reads of a frame', () => {
       'beat.index',
       'beat.length',
       'beat.inMeasure',
+      'beat.bpm',
       'count.sliderBreak',
       'beatmap.cs',
       'beatmap.ar',
@@ -353,9 +354,10 @@ describe('the values a style pack reads of a frame', () => {
       ).toBeNull();
     });
 
-    it('applies the clock rate to the beat length only', () => {
-      const fast = readAt(['beat.length', 'beat.phase', 'beat.index'], 1750, 1.5);
+    it('applies the clock rate to the beat length and the tempo only', () => {
+      const fast = readAt(['beat.length', 'beat.bpm', 'beat.phase', 'beat.index'], 1750, 1.5);
       expect(fast.get('beat.length')).toBeCloseTo(500 / 1.5, 9);
+      expect(fast.get('beat.bpm')).toBe(180);
       expect(fast.get('beat.phase')).toBe(0.5);
       expect(fast.get('beat.index')).toBe(1);
     });

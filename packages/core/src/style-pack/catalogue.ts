@@ -70,6 +70,7 @@ export const VALUES: Readonly<Record<string, ValueInfo>> = dict<ValueInfo>({
   'beat.phase': general('number'),
   'beat.length': general('number'),
   'beat.inMeasure': general('number'),
+  'beat.bpm': general('number'),
   kiai: general('boolean'),
   'player.name': general('text'),
   'player.avatar': general('image', 'online'),
