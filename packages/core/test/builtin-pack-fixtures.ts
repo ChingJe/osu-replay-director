@@ -32,6 +32,7 @@ export function themeValues(theme: Readonly<ComponentTheme>): Record<string, Val
 export const CLASSIC = themeValues(CLASSIC_THEME);
 export const DIRECTOR = themeValues(DIRECTOR_THEME);
 
-export const byId = <T extends { id: string | null }>(nodes: readonly T[], id: string): T | undefined =>
-  nodes.find((node) => node.id === id);
-
+export const byId = <T extends { id: string | null }>(
+  nodes: readonly T[],
+  id: string,
+): T | undefined => nodes.find((node) => node.id === id);

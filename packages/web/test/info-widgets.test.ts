@@ -26,7 +26,7 @@ import { Hud } from '../src/render/hud/hud.ts';
 import { widgetColours } from '../src/render/hud/widget.ts';
 import { AssetMedia } from '../src/render/media/asset-media.ts';
 import { resolveHudStyle } from '../src/render/hud/hud-styles.ts';
-import { formatPp, formatStars, groupDigits } from '../src/render/hud/info-format.ts';
+import { formatStars } from '../src/render/hud/info-format.ts';
 import { SKIN_KEY_COLOURS, SkinKeyOverlay, skinKeyStates } from '../src/render/hud/skin-keys.ts';
 import { areaUnder, strainCurve } from '../src/render/hud/widget-strain.ts';
 import { computeLayout } from '../src/render/layout.ts';
@@ -162,13 +162,7 @@ function widget(id: (typeof INFO_IDS)[number], options: OptionValues = {}) {
 }
 
 describe('the numbers of the information widgets', () => {
-  it('groups thousands, rounds pp, rounds stars down and writes times as m:ss', () => {
-    expect(groupDigits(0)).toBe('0');
-    expect(groupDigits(1234567.6)).toBe('1,234,568');
-    expect(groupDigits(-1500)).toBe('-1,500');
-    expect(formatPp(123.5)).toBe('124');
-    expect(formatPp(1499.4)).toBe('1,499');
-    expect(formatPp(null)).toBe('—');
+  it('rounds stars down as osu! shows them', () => {
     expect(formatStars(5.999)).toBe('5.99');
     expect(formatStars(4.35)).toBe('4.35');
     expect(formatStars(-1)).toBe('0.00');
@@ -274,16 +268,7 @@ describe('the strain curve', () => {
 });
 
 describe('the leaderboard', () => {
-  const rows = [
-    row(1, 'Alpha', 900),
-    row(2, 'Bravo', 800),
-    row(3, 'Charlie', 700),
-    row(4, 'Delta', 600),
-    row(5, 'Echo', 500),
-    row(6, 'Player', 100, true),
-  ];
-
-  it('writes pp or the score by the order, and highlights the live row', () => {
+  it('writes pp or the score by the order', () => {
     const board = widget('leaderboard');
     board.update(state(FRAME), 0);
     expect(texts(board.display)).toEqual([

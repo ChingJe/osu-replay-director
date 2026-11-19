@@ -62,9 +62,6 @@ export function widgetColours(theme: Readonly<ComponentTheme>): WidgetColours {
  */
 export const JUDGEMENT_COLOURS = widgetColours(CLASSIC_THEME).judgement;
 
-/** Muted text: the names next to the judgement counts. */
-export const MUTED_TEXT_COLOUR = 0xcfd4de;
-
 export interface WidgetTextOptions {
   readonly size: number;
   readonly weight: TextStyleFontWeight;
