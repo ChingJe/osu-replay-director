@@ -5,6 +5,7 @@
  * beatmap's max combo needs no performance calculation.
  */
 import { describe, expect, it } from 'vitest';
+import { formatStars } from '../src/grades.ts';
 import { BUILTIN_PACKS } from '../src/style-pack/builtin/index.ts';
 import type {
   FrameNode,
@@ -26,38 +27,39 @@ const WINDOWS = { 'hitWindow.great': 40, 'hitWindow.ok': 80, 'hitWindow.meh': 12
 
 describe('the built-in style packs', () => {
   it('are sound packs of the builtin namespace', () => {
+    // In the order the registry lists them: by type, a type's packs as its picker shows them.
     expect(BUILTIN_PACKS.map((entry) => entry.manifest.id)).toEqual([
-      'builtin:health.classic',
+      'builtin:score.classic',
+      'builtin:score.small',
+      'builtin:accuracy.classic',
+      'builtin:accuracy.small',
       'builtin:combo.classic',
       'builtin:combo.small',
+      'builtin:combo.box',
+      'builtin:progress.classic',
+      'builtin:health.classic',
+      'builtin:keys.classic',
+      'builtin:keys.trail',
       'builtin:hitError.game',
       'builtin:hitError.classic',
       'builtin:hitError.ur',
-      'builtin:accuracy.classic',
-      'builtin:accuracy.small',
-      'builtin:bpm.classic',
-      'builtin:combo.box',
       'builtin:judgements.classic',
-      'builtin:pp.box',
       'builtin:pp.classic',
-      'builtin:pp.fc',
       'builtin:pp.plain',
-      'builtin:score.classic',
-      'builtin:score.small',
+      'builtin:pp.fc',
+      'builtin:pp.box',
       'builtin:stars.classic',
-      'builtin:progress.classic',
-      'builtin:keys.classic',
-      'builtin:keys.trail',
-      'builtin:playerInfo.classic',
-      'builtin:mapInfo.broadcast',
+      'builtin:bpm.classic',
+      'builtin:strainGraph.classic',
+      'builtin:strainGraph.area',
       'builtin:leaderboard.classic',
       'builtin:leaderboard.compact',
       'builtin:leaderboard.avatar',
       'builtin:leaderboard.card',
-      'builtin:strainGraph.classic',
-      'builtin:strainGraph.area',
-      'builtin:image.plain',
+      'builtin:playerInfo.classic',
+      'builtin:mapInfo.broadcast',
       'builtin:text.plain',
+      'builtin:image.plain',
     ]);
     for (const { manifest } of BUILTIN_PACKS) {
       const result = validateStylePack(manifest, ['style.json'], { allowBuiltin: true });
@@ -407,14 +409,14 @@ const MARKS = [
 describe('the bar hit error meter', () => {
   const frame = (values: Record<string, Value> = {}, ur = true) =>
     frameOf(pack('builtin:hitError.classic').manifest, {
-      values: { ...WINDOWS, 'hitError.marks': [], 'unstableRate': 81.6497, ...values },
+      values: { ...WINDOWS, 'hitError.marks': [], unstableRate: 81.6497, ...values },
       params: { ur },
       theme: CLASSIC,
     });
 
   it('shows the unstable rate with two decimals, 0.00 before the first hit, when asked', () => {
     expect((byId(frame(), 'ur') as TextFrame).text).toBe('UR 81.65');
-    expect((byId(frame({ 'unstableRate': null }), 'ur') as TextFrame).text).toBe('UR 0.00');
+    expect((byId(frame({ unstableRate: null }), 'ur') as TextFrame).text).toBe('UR 0.00');
     expect(byId(frame({}, false), 'ur')).toBeUndefined();
   });
 
@@ -458,7 +460,7 @@ describe("the game's hit error meter", () => {
         client,
         'hitError.marks': [],
         'hitError.average': 0,
-        'unstableRate': 91.234,
+        unstableRate: 91.234,
         ...values,
       },
       params: { ur },
@@ -531,7 +533,7 @@ describe('the UR box', () => {
       values: {
         ...WINDOWS,
         'hitError.marks': [],
-        'unstableRate': 84.2,
+        unstableRate: 84.2,
         'count.miss': 2,
         'count.ok': 3,
         ...values,
@@ -544,7 +546,7 @@ describe('the UR box', () => {
 
   it('shows the unstable rate, with — before the first hit', () => {
     expect(textOf(frame(CLASSIC), 'ur')).toBe('84.20');
-    expect(textOf(frame(CLASSIC, { 'unstableRate': null }), 'ur')).toBe('—');
+    expect(textOf(frame(CLASSIC, { unstableRate: null }), 'ur')).toBe('—');
   });
 
   it('shows the misses and the 100s either side of it when asked', () => {
@@ -765,7 +767,11 @@ describe('the star rating and the tempo', () => {
   it('writes the rating rounded down to two decimals, in the rating\u2019s colour', () => {
     const rating = (stars: number) =>
       textById(
-        widgetFrame('builtin:stars.classic', { stars, 'stars.colour': colourOfHex('#4fc0ff')! }),
+        widgetFrame('builtin:stars.classic', {
+          stars,
+          'stars.text': formatStars(stars),
+          'stars.colour': colourOfHex('#4fc0ff')!,
+        }),
         'value',
       )!;
     expect(rating(5.999).text).toBe('5.99');
@@ -1098,13 +1104,14 @@ describe('the broadcast map info bar', () => {
     nodes.find((node) => node.id === id) as TextFrame | undefined;
 
   it('writes what is not known as a dash and the known values as the old bar did', () => {
-    const unknown = frame({ stars: null, 'beatmap.bpm': null });
+    const unknown = frame({ stars: null, 'stars.text': null, 'beatmap.bpm': null });
     expect(text(unknown, 'stars')!.text).toBe('—');
     expect(text(unknown, 'bpm')!.text).toBe('—');
     expect(text(unknown, 'global')!.text).toBe('—');
     expect(text(unknown, 'map')!.text).toBe('—');
     const known = frame({
       stars: 6.999,
+      'stars.text': formatStars(6.999),
       'beatmap.bpm': 179.6,
       'player.globalRank': 1284,
       'leaderboard.liveRank': 3,
