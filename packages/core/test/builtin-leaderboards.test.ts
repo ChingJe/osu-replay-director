@@ -195,10 +195,14 @@ describe('the classic rows', () => {
     expect(byId(live.children, 'plain')).toBeUndefined();
   });
 
-  it('tints the texts white for the live row and light grey for the others', () => {
+  it('tints the rank and the value white for the live row and light grey for the others, not the name', () => {
     const rows = frame(1);
-    expect(text(rows[1]!.children, 'name').tint).toMatchObject({ r: 255, g: 255, b: 255 });
-    expect(text(rows[0]!.children, 'name').tint).toMatchObject({ r: 0xcf, g: 0xd4, b: 0xde });
+    for (const id of ['rank', 'value']) {
+      expect(text(rows[1]!.children, id).tint).toMatchObject({ r: 255, g: 255, b: 255 });
+      expect(text(rows[0]!.children, id).tint).toMatchObject({ r: 0xcf, g: 0xd4, b: 0xde });
+    }
+    expect(text(rows[0]!.children, 'name').tint).toBeNull();
+    expect(text(rows[1]!.children, 'name').tint).toBeNull();
   });
 
   it('holds the value at the right edge and puts the texts on the old drawing’s places', () => {
@@ -379,8 +383,8 @@ describe('the avatar rows', () => {
     expect((nodes[1] as TextFrame).text).toBe('E');
     const ref = { kind: 'image', source: 'avatar', id: 'a' } as const;
     // With a picture, the initial is not drawn.
+    // With a picture only the picture is drawn: neither the tone nor the initial shows through it.
     expect(picture([row(1, 'example', true, { avatar: ref })]).map((node) => node.type)).toEqual([
-      'rect',
       'image',
     ]);
     expect((picture([row(1, 'example', true)])[0] as RectFrame).fill).toEqual(

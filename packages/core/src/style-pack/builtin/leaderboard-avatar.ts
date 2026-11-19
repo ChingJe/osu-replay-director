@@ -39,6 +39,8 @@ function pictureNodes(): StyleNode {
       {
         type: 'rect',
         id: 'stand-in',
+        // Under a picture the tone would show through its transparent pixels.
+        visible: 'item.avatar == null',
         width: 'var(--side)',
         height: 'var(--side)',
         radius: 2,
