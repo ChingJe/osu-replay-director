@@ -1,4 +1,4 @@
-/** Colour mixing for the overlays' and the scenes' drawing, on Pixi's 0xrrggbb numbers. */
+/** Colour mixing on Pixi's 0xrrggbb numbers, for the overlays' and the scenes' drawing. */
 
 /** `a` mixed with `b`, `t` of the way (0–1), channel by channel. */
 export function mixColour(a: number, b: number, t: number): number {

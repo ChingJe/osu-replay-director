@@ -21,7 +21,7 @@ import type { ComponentTheme, PlacedElement, WidgetFrame, WidgetSources } from '
 import { Hud } from '../src/render/hud/hud.ts';
 import { AssetMedia } from '../src/render/media/asset-media.ts';
 import { boxOnStyleChange, resolveHudStyle } from '../src/render/hud/hud-styles.ts';
-import { mixColour } from '../src/render/hud/panel.ts';
+import { mixColour } from '../src/render/hud/colour-mix.ts';
 import { computeLayout } from '../src/render/layout.ts';
 import type { SkinTextures } from '../src/render/skin-textures.ts';
 import type { HudState } from '../src/render/types.ts';

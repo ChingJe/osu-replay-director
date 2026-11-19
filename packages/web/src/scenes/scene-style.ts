@@ -10,7 +10,7 @@ import type { TextStyleFontWeight, Texture } from 'pixi.js';
 import { CLASSIC_THEME, clampUnit } from '@ord/core';
 import type { ComponentTheme, SceneData, SceneTextStyle } from '@ord/core';
 import { videoFontFamily } from '../render/hud/font.ts';
-import { mixColour } from '../render/hud/panel.ts';
+import { mixColour } from '../render/hud/colour-mix.ts';
 import { colourOf, widgetColours } from '../render/hud/widget.ts';
 import { starColor } from '../render/star-colors.ts';
 import { easeOut } from './scene-timing.ts';
