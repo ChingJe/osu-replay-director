@@ -174,6 +174,8 @@ const FONT_LABELS: Readonly<Record<string, string>> = {
   inter: 'Inter',
   outfit: 'Outfit',
   'saira-semi-condensed': 'Saira Semi Condensed',
+  nunito: 'Nunito',
+  newsreader: 'Newsreader',
 };
 
 /** How the form chooses files of the library (`asset` options). */

@@ -43,4 +43,19 @@ describe('loadHudFont', () => {
     const inter = [...set].find((face) => face.family === 'Inter');
     expect(inter?.loaded).toBe(true);
   });
+
+  it('loads the faces of Nunito and of Newsreader, upright and italic', async () => {
+    const declared = [
+      new FakeFace('Nunito'),
+      new FakeFace('Newsreader'),
+      new FakeFace('Newsreader', '', { style: 'italic' }),
+      new FakeFace('Thumbnail Rounded'),
+    ];
+    vi.stubGlobal('FontFace', FakeFace);
+    vi.stubGlobal('document', { fonts: new Set<FakeFace>(declared) });
+    // The loader loads once per module: take a fresh one.
+    vi.resetModules();
+    await (await import('../src/render/hud/font.ts')).loadHudFont();
+    expect(declared.map((face) => face.loaded)).toEqual([true, true, true, false]);
+  });
 });

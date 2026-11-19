@@ -22,7 +22,13 @@ import {
 } from '../field-checks.ts';
 
 /** The fonts shipped with the application (SIL Open Font License); no others can be chosen. */
-export const FONT_IDS = ['inter', 'outfit', 'saira-semi-condensed'] as const;
+export const FONT_IDS = [
+  'inter',
+  'outfit',
+  'saira-semi-condensed',
+  'nunito',
+  'newsreader',
+] as const;
 export type FontId = (typeof FONT_IDS)[number];
 
 /**

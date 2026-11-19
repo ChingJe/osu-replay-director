@@ -14,12 +14,14 @@ export const HUD_FONT_FAMILY = 'Inter';
 
 /**
  * The CSS families of the fonts a component theme can name, all shipped with the application
- * (Outfit and Saira Semi Condensed are declared in `fonts.css`).
+ * (every one but Inter is declared in `fonts.css`).
  */
 const VIDEO_FONT_FAMILIES: Readonly<Record<FontId, string>> = {
   inter: HUD_FONT_FAMILY,
   outfit: 'Outfit',
   'saira-semi-condensed': 'Saira Semi Condensed',
+  nunito: 'Nunito',
+  newsreader: 'Newsreader',
 };
 
 /** The font list of text in the theme's font `id`: the font, then Inter in its place. */

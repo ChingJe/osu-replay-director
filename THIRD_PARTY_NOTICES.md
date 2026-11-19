@@ -247,11 +247,29 @@ Copyright 2016 The Saira Project Authors (omnibus.type@gmail.com), with reserved
   (`@fontsource-variable/nunito` 5.3.0, Latin and Latin Extended, variable weight)
 - License: SIL Open Font License 1.1 (the same text as Inter's above)
 - Used in: `packages/web/src/fonts/Nunito-latin.woff2`, `Nunito-latin-ext.woff2` (the
-  rounded text of thumbnails); the license text is also next to the font, in
-  `Nunito-LICENSE.txt`
+  rounded text of thumbnails, and a font a theme or a style pack can choose); the license
+  text is also next to the font, in `Nunito-LICENSE.txt`
 
 ```
 Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)
+```
+
+### Newsreader
+
+- Source: <https://github.com/productiontype/Newsreader> at commit
+  `cfcb4f7af0e52c25e8df2a2431814c8e5fe2e155`, the variable fonts
+  `fonts/variable/ttf/Newsreader[opsz,wght].ttf` and
+  `fonts/variable/ttf/Newsreader-Italic[opsz,wght].ttf` (font version 1.003), cut down to the
+  Latin and Latin Extended subsets (every variation axis kept: weight and optical size) and
+  converted to WOFF2 with `subset-font` 2.4.0 (HarfBuzz)
+- License: SIL Open Font License 1.1 (the same text as Inter's above)
+- Used in: `packages/web/src/fonts/Newsreader-latin.woff2`, `Newsreader-latin-ext.woff2`,
+  `Newsreader-Italic-latin.woff2`, `Newsreader-Italic-latin-ext.woff2` (a font a theme or a
+  style pack can choose); the license text is also next to the fonts, in
+  `Newsreader-LICENSE.txt`
+
+```
+Copyright 2020 The Newsreader Project Authors (http://github.com/productiontype/Newsreader)
 ```
 
 ## Icons
