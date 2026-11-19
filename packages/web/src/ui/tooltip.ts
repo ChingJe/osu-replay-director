@@ -5,7 +5,8 @@
  * element with `data-tip` (and optionally `data-kbd`) gets one; this replaces
  * the native `title`, which cannot be styled. A key the user can rebind is
  * named by its shortcut row instead (`data-tip-shortcut`), and read when the
- * tooltip shows, so it follows the settings.
+ * tooltip shows, so it follows the settings. A disabled control shows its tip too (the reason it
+ * is disabled): one that takes no pointer events is found by where the pointer is.
  */
 
 import { el } from '../dom.ts';
@@ -25,17 +26,28 @@ const CHAIN_MS = 300;
 
 const INTERACTIVE = 'button, a, input, select, textarea, [role="button"]';
 
+/** A control that is off: it still shows the tip that says why. */
+const DISABLED = ':disabled, .is-disabled, [aria-disabled="true"]';
+/** The tipped controls that are off. The stylesheet takes their pointer events away. */
+const DISABLED_TIPPED = `[data-tip]:is(${DISABLED})`;
+
 /**
  * The element whose tip is shown for the pointer on `node`: the nearest one with `data-tip`, unless
  * an interactive element without a tip of its own is in between (a Delete button in a row that has
- * a tip does not show the row's).
+ * a tip does not show the row's). A control that is disabled does not count as one in between:
+ * the tip of its row says why it is off.
  */
 export function tipTarget(node: EventTarget | null): HTMLElement | null {
   if (!(node instanceof Element)) return null;
   const tipped = node.closest<HTMLElement>('[data-tip]');
   if (tipped === null) return null;
   const control = node.closest<HTMLElement>(INTERACTIVE);
-  return control !== null && control !== tipped && tipped.contains(control) ? null : tipped;
+  const between =
+    control !== null &&
+    control !== tipped &&
+    tipped.contains(control) &&
+    !control.matches(DISABLED);
+  return between ? null : tipped;
 }
 
 let installed = false;
@@ -80,14 +92,45 @@ export function installTooltips(): void {
     tip.classList.remove('is-open');
   };
   const targetOf = tipTarget;
+  const schedule = (target: HTMLElement): void => {
+    const delay = performance.now() - hiddenAt < CHAIN_MS ? 0 : SHOW_DELAY_MS;
+    timer = window.setTimeout(() => show(target), delay);
+  };
+  // The tipped disabled controls inside the element the pointer is over, and the one it is on.
+  // Such a control takes no pointer events, so the pointer is over what is behind it.
+  let disabled: HTMLElement[] = [];
+  let onDisabled: HTMLElement | null = null;
 
   document.addEventListener('pointerover', (event) => {
+    disabled =
+      event.target instanceof Element
+        ? [...event.target.querySelectorAll<HTMLElement>(DISABLED_TIPPED)]
+        : [];
+    onDisabled = null;
     const target = targetOf(event.target);
     if (target === current) return;
     hide();
     if (target === null) return;
-    const delay = performance.now() - hiddenAt < CHAIN_MS ? 0 : SHOW_DELAY_MS;
-    timer = window.setTimeout(() => show(target), delay);
+    schedule(target);
+  });
+  document.addEventListener('pointermove', (event) => {
+    if (disabled.length === 0 && onDisabled === null) return;
+    const hit =
+      disabled.find((control) => {
+        if (!control.isConnected) return false;
+        const { left, right, top, bottom } = control.getBoundingClientRect();
+        return (
+          event.clientX >= left &&
+          event.clientX < right &&
+          event.clientY >= top &&
+          event.clientY < bottom
+        );
+      }) ?? null;
+    if (hit === onDisabled) return;
+    onDisabled = hit;
+    hide();
+    const target = hit ?? targetOf(event.target);
+    if (target !== null) schedule(target);
   });
   document.addEventListener('focusin', (event) => {
     const target = targetOf(event.target);

@@ -95,7 +95,7 @@ describe('layout edits', () => {
     expect(elementOf(option, 'leaderboard').options).toMatchObject({ rows: 8, order: 'score' });
   });
 
-  it('keeps a leaderboard’s order and mods filter when its style changes, and no other option', () => {
+  it('keeps a leaderboard’s order and mods filter when its style is set, and no other option', () => {
     let board = setOption(layout, 'leaderboard', 'rows', 9);
     board = setOption(board, 'leaderboard', 'order', 'pp');
     board = setOption(board, 'leaderboard', 'modsMode', 'custom');
@@ -111,11 +111,16 @@ describe('layout edits', () => {
       modsSd: false,
       modsPf: true,
     });
-    // Choosing the style it has again starts its options over, the filter too.
-    const reset = setStyle(next, 'leaderboard', 'builtin:leaderboard.compact', 'keep');
+    // Choosing the style it has again (also what "Reset options" and importing the same pack
+    // again do) starts the look's options over; the order and the filter are data and stay.
+    const again = setOption(next, 'leaderboard', 'rows', 9);
+    const reset = setStyle(again, 'leaderboard', 'builtin:leaderboard.compact', 'keep');
     expect(elementOf(reset, 'leaderboard').options).toMatchObject({
-      order: 'score',
-      modsMode: 'global',
+      rows: 7,
+      order: 'pp',
+      modsMode: 'custom',
+      modsCombos: 'NM,DT',
+      modsSd: false,
     });
   });
 

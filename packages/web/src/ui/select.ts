@@ -44,9 +44,8 @@ export class Select<T extends string> {
   /** Greys the button out, with `reason` as its tooltip; `null` makes it usable again. */
   disable(reason: string | null): void {
     this.button.disabled = reason !== null;
-    // The tip is on the wrapper: a disabled button takes no pointer events.
-    if (reason === null) this.element.removeAttribute('data-tip');
-    else this.element.dataset.tip = reason;
+    if (reason === null) this.button.removeAttribute('data-tip');
+    else this.button.dataset.tip = reason;
   }
 
   constructor(config: SelectConfig<T>) {

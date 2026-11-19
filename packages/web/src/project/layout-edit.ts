@@ -116,7 +116,9 @@ export function setStyle(
         ? null
         : resizedInPlace(element.rect, box);
   const options: Record<string, OptionValue> = defaultOptions(style.options);
-  if (element.type === 'leaderboard' && element.styleId !== styleId) {
+  // The order and the mods filter are data, not look: they stay whatever the style does,
+  // choosing the same style again, "Reset options" and importing the same pack again included.
+  if (element.type === 'leaderboard') {
     for (const spec of style.options) {
       const kept = element.options[spec.key];
       if ((spec.key === 'order' || isLeaderboardFilterKey(spec.key)) && kept !== undefined) {
