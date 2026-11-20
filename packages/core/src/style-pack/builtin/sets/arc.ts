@@ -109,6 +109,7 @@ export const ARC_TOKENS: SetTokens = {
   units: { bpm: 'bpm', pp: 'pp' },
   scoreSeparator: 'space',
   capitals: false,
+  displayFace: false,
   palette: {
     standIn: '#3c4148',
     standInInk: '#d0d4d8',

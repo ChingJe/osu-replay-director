@@ -54,7 +54,7 @@ export interface TopRowTokens {
   readonly middle: number;
   /** The gap between the accuracy and the grade after it. */
   readonly gradeGap: number;
-  readonly shape: TopRowPlain | TopRowBlocks;
+  readonly shape: TopRowPlain | TopRowBlocks | TopRowStacked;
 }
 
 /** The star before the star rating: the centre's x and the radius; then where the number starts. */
@@ -80,6 +80,17 @@ export interface TopRowBlocks {
   readonly star: TopRowStar;
   readonly accuracyWidth: number;
   readonly gradeInk: string;
+}
+
+/**
+ * Each number under a small label that names it, both centred in the box: the label's middle
+ * line is `labelY`, and the grade after the accuracy is written `gradeWeight` heavy. A star, a
+ * unit or a block would repeat what the label says, so there are none.
+ */
+export interface TopRowStacked {
+  readonly kind: 'stacked';
+  readonly labelY: number;
+  readonly gradeWeight: number;
 }
 
 /** The bar drawn as bands: the 50 window in the colour of the 50, the 100 and the 300 over it. */
@@ -186,7 +197,7 @@ export interface PlayerInfoTokens {
   readonly nameY: number;
   readonly nameSize: number;
   readonly nameWeight: number;
-  readonly shape: PlayerPlain | PlayerBlocks;
+  readonly shape: PlayerPlain | PlayerBlocks | PlayerStacked;
 }
 
 /**
@@ -203,6 +214,19 @@ export interface PlayerPlain {
     readonly radius: number;
     readonly codeSize: number;
   };
+}
+
+/**
+ * The ranks each a number (`numberSize` px, on the line `numberY`) under a small label that
+ * names it (on the line `labelY`), centred `offset` px either side of the picture's middle; the
+ * country code is part of its label. The picture has no frame and the name stands on nothing.
+ */
+export interface PlayerStacked {
+  readonly kind: 'stacked';
+  readonly offset: number;
+  readonly labelY: number;
+  readonly numberY: number;
+  readonly numberSize: number;
 }
 
 /**
@@ -472,4 +496,9 @@ export interface SetTokens {
   readonly scoreSeparator: 'space' | 'comma';
   /** Whether names are set in capitals. */
   readonly capitals: boolean;
+  /**
+   * Whether the player's name is written in the theme's display font, slanted (a set whose theme
+   * has a serif there): the ranks of the leaderboard and its footer are too.
+   */
+  readonly displayFace: boolean;
 }

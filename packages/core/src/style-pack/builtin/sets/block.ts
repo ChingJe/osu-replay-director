@@ -114,6 +114,7 @@ export const BLOCK_TOKENS: SetTokens = {
   units: { bpm: ' BPM', pp: ' PP' },
   scoreSeparator: 'comma',
   capitals: true,
+  displayFace: false,
   palette: {
     standIn: '#3a3a40',
     standInInk: '#f4f4f0',

@@ -2,7 +2,7 @@ import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { READY, standInPicture } from '../shared.ts';
 import { boxAndPlace } from './geometry.ts';
 import { platePalette, setLabel, setManifest, setText } from './tokens.ts';
-import type { PlayerBlocks, PlayerPlain, SetTokens } from './token-types.ts';
+import type { PlayerBlocks, PlayerPlain, PlayerStacked, SetTokens } from './token-types.ts';
 
 /** A small tag (the country code): a plate and its text, `width` by 16. */
 function countryTag(tokens: SetTokens, shape: PlayerPlain): StyleNode {
@@ -199,6 +199,65 @@ function blockRanks(tokens: SetTokens, shape: PlayerBlocks, frame: Frame): Style
   ];
 }
 
+/** One rank of a set with labels: its label over its number, centred on `x`. */
+function stackedRank(
+  tokens: SetTokens,
+  shape: PlayerStacked,
+  spec: {
+    readonly id: string;
+    readonly x: number;
+    readonly visible: string;
+    readonly label: string;
+    readonly number: string;
+  },
+): StyleNode {
+  return {
+    type: 'group',
+    id: spec.id,
+    visible: spec.visible,
+    children: [
+      setLabel(tokens, {
+        id: `${spec.id}-label`,
+        text: spec.label,
+        x: spec.x,
+        y: shape.labelY,
+        align: 'center',
+        maxWidth: 2 * shape.offset - 40,
+      }),
+      setText(tokens, {
+        id: `${spec.id}-number`,
+        text: spec.number,
+        x: spec.x,
+        y: shape.numberY,
+        align: 'center',
+        size: shape.numberSize,
+        weight: tokens.numberWeight,
+        maxWidth: 2 * shape.offset - 40,
+      }),
+    ],
+  };
+}
+
+/** The ranks of a set with labels: each under its name, either side of the picture. */
+function stackedRanks(tokens: SetTokens, shape: PlayerStacked, centre: number): StyleNode[] {
+  return [
+    stackedRank(tokens, shape, {
+      id: 'country-rank',
+      x: centre - shape.offset,
+      visible: 'var(--ranks) and player.countryRank != null',
+      label: "Country{var(--country) and player.country != null ? ' · ' + player.country : ''}",
+      number: "{'#' + thousands(player.countryRank)}",
+    }),
+    stackedRank(tokens, shape, {
+      id: 'global-rank',
+      x: centre + shape.offset,
+      visible: 'var(--ranks) and player.globalRank != null',
+      label: 'Global',
+      number: "{'#' + thousands(player.globalRank)}",
+    }),
+  ];
+}
+
 /**
  * The player at the top centre: a square profile picture (the initial on a plate while there is
  * none) that shakes on a miss, the name under it, the country rank and the country code to its
@@ -214,13 +273,14 @@ export function playerInfoSet(tokens: SetTokens): StylePackManifest {
   const name = setText(tokens, {
     id: 'name',
     text: '{ellipsis(player.name, 18)}',
-    ...(shape.kind === 'plain' ? { visible: 'var(--name) and player.name != null' } : {}),
+    ...(shape.kind !== 'blocks' ? { visible: 'var(--name) and player.name != null' } : {}),
     x: centre,
     y: nameY,
     align: 'center',
     size: nameSize,
     weight: nameWeight,
     ...(tokens.capitals ? { uppercase: true } : {}),
+    ...(tokens.displayFace ? { font: 'theme.display' as const, italic: true } : {}),
   });
   return setManifest(tokens, 'playerInfo', {
     description: 'A square profile picture with the name under it and the ranks either side.',
@@ -264,7 +324,7 @@ export function playerInfoSet(tokens: SetTokens): StylePackManifest {
             origin: ['50%', '50%'],
             animations: [{ keyframes: 'shake', on: 'miss', duration: '300ms', easing: 'ease-out' }],
             children: [
-              ...(shape.kind === 'plain'
+              ...(shape.kind !== 'blocks'
                 ? []
                 : [
                     {
@@ -297,7 +357,7 @@ export function playerInfoSet(tokens: SetTokens): StylePackManifest {
               }),
             ],
           },
-          ...(shape.kind === 'plain'
+          ...(shape.kind !== 'blocks'
             ? [name]
             : [
                 {
@@ -330,7 +390,9 @@ export function playerInfoSet(tokens: SetTokens): StylePackManifest {
               ]),
           ...(shape.kind === 'plain'
             ? plainRanks(tokens, shape, frame)
-            : blockRanks(tokens, shape, frame)),
+            : shape.kind === 'stacked'
+              ? stackedRanks(tokens, shape, centre)
+              : blockRanks(tokens, shape, frame)),
         ],
       },
     ],

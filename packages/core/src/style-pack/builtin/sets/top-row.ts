@@ -1,8 +1,11 @@
 import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
 import { READY, starPoints } from '../shared.ts';
 import { boxAndPlace } from './geometry.ts';
-import { platePalette, setManifest, setText } from './tokens.ts';
-import type { SetTokens, TopRowBlocks } from './token-types.ts';
+import { platePalette, setLabel, setManifest, setText } from './tokens.ts';
+import type { SetTokens, TopRowBlocks, TopRowStacked, TopRowTokens } from './token-types.ts';
+
+/** How the numbers of the top row are drawn. */
+type TopRowShape = TopRowTokens['shape'];
 
 /** The switch of the set's hard shadow: an option of the packs that have one. */
 const SHADOW_PARAM: StyleParam = { key: 'shadow', kind: 'boolean', label: 'Shadow', default: true };
@@ -33,10 +36,52 @@ function number(
   });
 }
 
+/** A number of the top row under its label, both centred in the box. */
+function stacked(
+  tokens: SetTokens,
+  shape: TopRowStacked,
+  label: string,
+  value: Parameters<typeof number>[1],
+): StyleNode[] {
+  return [
+    setLabel(tokens, {
+      id: 'label',
+      text: label,
+      x: 'box.width / 2',
+      y: shape.labelY,
+      align: 'center',
+    }),
+    number(tokens, { ...value, x: 'box.width / 2', align: 'center' }),
+  ];
+}
+
+/** The parts of the stars: a star and the rating on a block or not, or the rating under its label. */
+function starsChildren(tokens: SetTokens, shape: TopRowShape): StyleNode[] {
+  if (shape.kind === 'stacked') {
+    return stacked(tokens, shape, 'Stars', { id: 'value', text: '{stars.text}' });
+  }
+  const plain = shape.kind === 'plain';
+  return [
+    ...(plain ? [] : [block('block', 'theme.accent')]),
+    {
+      type: 'polygon',
+      id: 'star',
+      x: shape.star.x,
+      y: tokens.topRow.middle,
+      fill: plain ? 'theme.accent' : platePalette(tokens).onLight,
+      points: starPoints(shape.star.radius),
+    },
+    number(tokens, {
+      id: 'value',
+      text: '{stars.text}',
+      x: shape.star.numberX,
+      ...(plain ? {} : { colour: platePalette(tokens).onLight }),
+    }),
+  ];
+}
+
 /** The star rating so far: a star in the accent and the rating. */
 export function starsSet(tokens: SetTokens): StylePackManifest {
-  const { shape } = tokens.topRow;
-  const plain = shape.kind === 'plain';
   return setManifest(tokens, 'stars', {
     description: 'The star rating of the beatmap so far, with a star before it.',
     ...boxAndPlace('stars'),
@@ -48,31 +93,30 @@ export function starsSet(tokens: SetTokens): StylePackManifest {
         visible: `${READY} and stars != null`,
         width: 'box.width',
         height: 'box.height',
-        children: [
-          ...(plain ? [] : [block('block', 'theme.accent')]),
-          {
-            type: 'polygon',
-            id: 'star',
-            x: shape.star.x,
-            y: tokens.topRow.middle,
-            fill: plain ? 'theme.accent' : platePalette(tokens).onLight,
-            points: starPoints(shape.star.radius),
-          },
-          number(tokens, {
-            id: 'value',
-            text: '{stars.text}',
-            x: shape.star.numberX,
-            ...(plain ? {} : { colour: platePalette(tokens).onLight }),
-          }),
-        ],
+        children: starsChildren(tokens, tokens.topRow.shape),
       },
     ],
   });
 }
 
+/** The parts of the tempo: its number with the unit after it, or the number under its label. */
+function bpmChildren(tokens: SetTokens, shape: TopRowShape): StyleNode[] {
+  const text = `{round(beatmap.bpm ?? 0)}${tokens.units.bpm}`;
+  if (shape.kind === 'stacked') return stacked(tokens, shape, 'BPM', { id: 'value', text });
+  const plain = shape.kind === 'plain';
+  return [
+    ...(plain ? [] : [block('block', 'theme.surface')]),
+    number(tokens, {
+      id: 'value',
+      text,
+      x: plain ? 'box.width' : 'box.width / 2',
+      align: plain ? 'right' : 'center',
+    }),
+  ];
+}
+
 /** The tempo as heard, rounded, with `bpm` after it, ending at the box's inner edge. */
 export function bpmSet(tokens: SetTokens): StylePackManifest {
-  const plain = tokens.topRow.shape.kind === 'plain';
   return setManifest(tokens, 'bpm', {
     description: 'The tempo of the beatmap.',
     ...boxAndPlace('bpm'),
@@ -84,15 +128,7 @@ export function bpmSet(tokens: SetTokens): StylePackManifest {
         visible: `${READY} and beatmap.bpm != null`,
         width: 'box.width',
         height: 'box.height',
-        children: [
-          ...(plain ? [] : [block('block', 'theme.surface')]),
-          number(tokens, {
-            id: 'value',
-            text: `{round(beatmap.bpm ?? 0)}${tokens.units.bpm}`,
-            x: plain ? 'box.width' : 'box.width / 2',
-            align: plain ? 'right' : 'center',
-          }),
-        ],
+        children: bpmChildren(tokens, tokens.topRow.shape),
       },
     ],
   });
@@ -100,7 +136,15 @@ export function bpmSet(tokens: SetTokens): StylePackManifest {
 
 /** The score, written with a separator between its thousands that the user chooses. */
 export function scoreSet(tokens: SetTokens): StylePackManifest {
-  const plain = tokens.topRow.shape.kind === 'plain';
+  const { shape } = tokens.topRow;
+  const plain = shape.kind === 'plain';
+  const value = {
+    id: 'value',
+    text: '{thousands(max(0, score), var(--mark))}',
+    tabular: true,
+    // A score of ten digits is wider than the box: the text is squeezed to fit it.
+    maxWidth: 'box.width',
+  };
   return setManifest(tokens, 'score', {
     description: 'The score with a separator between its thousands.',
     ...boxAndPlace('score'),
@@ -129,17 +173,16 @@ export function scoreSet(tokens: SetTokens): StylePackManifest {
         visible: READY,
         width: 'box.width',
         height: 'box.height',
-        children: [
-          ...(plain ? [] : [block('block', 'theme.surface')]),
-          number(tokens, {
-            id: 'value',
-            text: '{thousands(max(0, score), var(--mark))}',
-            ...(plain ? {} : { x: 'box.width / 2', align: 'center' as const }),
-            tabular: true,
-            // A score of ten digits is wider than the box: the text is squeezed to fit it.
-            maxWidth: 'box.width',
-          }),
-        ],
+        children:
+          shape.kind === 'stacked'
+            ? stacked(tokens, shape, 'Score', value)
+            : [
+                ...(plain ? [] : [block('block', 'theme.surface')]),
+                number(tokens, {
+                  ...value,
+                  ...(plain ? {} : { x: 'box.width / 2', align: 'center' as const }),
+                }),
+              ],
       },
     ],
   });
@@ -164,6 +207,38 @@ function accuracyLine(tokens: SetTokens): StyleNode {
       }),
     ],
   };
+}
+
+/**
+ * The accuracy of a set with labels: under its label, the number, the percent sign in the
+ * accent and the grade in the ink, in a row that is centred in the box.
+ */
+function accuracyStacked(tokens: SetTokens, shape: TopRowStacked): StyleNode[] {
+  return [
+    setLabel(tokens, {
+      id: 'label',
+      text: 'Accuracy',
+      x: 'box.width / 2',
+      y: shape.labelY,
+      align: 'center',
+    }),
+    {
+      type: 'group',
+      id: 'line',
+      width: 'box.width',
+      layout: { direction: 'row', gap: 0, align: 'center' },
+      children: [
+        number(tokens, { id: 'value', text: '{accuracy.text}', tabular: true }),
+        number(tokens, { id: 'percent', text: '%', colour: 'theme.accent' }),
+        number(tokens, {
+          id: 'grade',
+          visible: 'var(--grade)',
+          text: ' {grade}',
+          weight: shape.gradeWeight,
+        }),
+      ],
+    },
+  ];
 }
 
 /**
@@ -223,7 +298,12 @@ export function accuracySet(tokens: SetTokens): StylePackManifest {
         visible: READY,
         width: 'box.width',
         height: 'box.height',
-        children: shape.kind === 'plain' ? [accuracyLine(tokens)] : accuracyBlocks(tokens, shape),
+        children:
+          shape.kind === 'stacked'
+            ? accuracyStacked(tokens, shape)
+            : shape.kind === 'plain'
+              ? [accuracyLine(tokens)]
+              : accuracyBlocks(tokens, shape),
       },
     ],
   });
