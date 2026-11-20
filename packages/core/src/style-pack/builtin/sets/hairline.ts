@@ -32,10 +32,10 @@ export const HAIRLINE_TOKENS: SetTokens = {
     panelBar: { y: 26, height: 6 },
     freeBar: { y: 24, height: 8, unstableRateY: 10 },
     countInk: 'text',
-    // Mixing in this much of the ink pulls the green, the yellow and the red of the labels to
-    // a contrast of at least 3 against a light background when the ink is dark (0.35 gives only
-    // 2.7 for the green and the yellow). On the default light ink the labels stay light, a pale
-    // green, yellow and red.
+    // With a dark ink this much of it is mixed into the labels, which pulls the green, the
+    // yellow and the red to a contrast of at least 3 against a light background (0.35 gives only
+    // 2.7 for the green and the yellow). The share falls to 0 as the ink gets lighter, so the
+    // default light ink leaves the labels in the judgement colours.
     labelInk: 0.45,
     countFit: { label: 0.42, value: 0.46 },
     bar: {

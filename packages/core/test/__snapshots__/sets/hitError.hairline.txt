@@ -28,13 +28,13 @@ group#known 0,0 288x56
     rect#divider-2 143.5,39 1x14 fill #f2efe8@0.25
     rect#divider-3 209,39 2x14 fill #f2efe8@0.25
     group#ok 12,0 66x0
-      text#ok-label 7.4,47.76 0x0 "100" body 12 w500 left/middle #b3e5b4
+      text#ok-label 7.4,47.76 0x0 "100" body 12 w500 left/middle #7fdc8a
       text#ok-value 38.6,46 0x0 "14" numbers 20 w300 left/middle #f2efe8
     group#meh 78,0 66x0
-      text#meh-label 16.6,47.76 0x0 "50" body 12 w500 left/middle #edd688
+      text#meh-label 16.6,47.76 0x0 "50" body 12 w500 left/middle #e8c23a
       text#meh-value 39.4,46 0x0 "2" numbers 20 w300 left/middle #f2efe8
     group#miss 144,0 66x0
-      text#miss-label 11.14,47.76 0x0 "MISS" body 12 w500 left/middle #f9a6a3
+      text#miss-label 11.14,47.76 0x0 "MISS" body 12 w500 left/middle #ff6b6b
       text#miss-value 44.86,46 0x0 "1" numbers 20 w300 left/middle #f2efe8
     group#break 210,0 66x0
       text#break-label 16.6,47.76 0x0 "SB" body 12 w500 left/middle #f2efe8
@@ -70,13 +70,13 @@ group#known 0,0 288x56
     rect#divider-2 143.5,39 1x14 fill #f2efe8@0.25
     rect#divider-3 209,39 2x14 fill #f2efe8@0.25
     group#ok 12,0 66x0
-      text#ok-label 7.4,47.76 0x0 "100" body 12 w500 left/middle #b3e5b4
+      text#ok-label 7.4,47.76 0x0 "100" body 12 w500 left/middle #7fdc8a
       text#ok-value 38.6,46 0x0 "14" numbers 20 w300 left/middle #f2efe8
     group#meh 78,0 66x0
-      text#meh-label 16.6,47.76 0x0 "50" body 12 w500 left/middle #edd688
+      text#meh-label 16.6,47.76 0x0 "50" body 12 w500 left/middle #e8c23a
       text#meh-value 39.4,46 0x0 "2" numbers 20 w300 left/middle #f2efe8
     group#miss 144,0 66x0
-      text#miss-label 11.14,47.76 0x0 "MISS" body 12 w500 left/middle #f9a6a3
+      text#miss-label 11.14,47.76 0x0 "MISS" body 12 w500 left/middle #ff6b6b
       text#miss-value 44.86,46 0x0 "1" numbers 20 w300 left/middle #f2efe8
     group#break 210,0 66x0
       text#break-label 16.6,47.76 0x0 "SB" body 12 w500 left/middle #f2efe8
@@ -112,13 +112,13 @@ group#known 0,0 288x56
     rect#divider-2 143.5,39 1x14 fill #f2efe8@0.25
     rect#divider-3 209,39 2x14 fill #f2efe8@0.25
     group#ok 12,0 66x0
-      text#ok-label 7.4,47.76 0x0 "100" body 12 w500 left/middle #b3e5b4
+      text#ok-label 7.4,47.76 0x0 "100" body 12 w500 left/middle #7fdc8a
       text#ok-value 38.6,46 0x0 "14" numbers 20 w300 left/middle #f2efe8
     group#meh 78,0 66x0
-      text#meh-label 16.6,47.76 0x0 "50" body 12 w500 left/middle #edd688
+      text#meh-label 16.6,47.76 0x0 "50" body 12 w500 left/middle #e8c23a
       text#meh-value 39.4,46 0x0 "2" numbers 20 w300 left/middle #f2efe8
     group#miss 144,0 66x0
-      text#miss-label 11.14,47.76 0x0 "MISS" body 12 w500 left/middle #f9a6a3
+      text#miss-label 11.14,47.76 0x0 "MISS" body 12 w500 left/middle #ff6b6b
       text#miss-value 44.86,46 0x0 "2" numbers 20 w300 left/middle #f2efe8
     group#break 210,0 66x0
       text#break-label 16.6,47.76 0x0 "SB" body 12 w500 left/middle #f2efe8
@@ -154,13 +154,13 @@ group#known 0,0 288x56
     rect#divider-2 143.5,39 1x14 fill #f2efe8@0.25
     rect#divider-3 209,39 2x14 fill #f2efe8@0.25
     group#ok 12,0 66x0
-      text#ok-label 7.4,47.76 0x0 "100" body 12 w500 left/middle #b3e5b4
+      text#ok-label 7.4,47.76 0x0 "100" body 12 w500 left/middle #7fdc8a
       text#ok-value 38.6,46 0x0 "14" numbers 20 w300 left/middle #f2efe8
     group#meh 78,0 66x0
-      text#meh-label 16.6,47.76 0x0 "50" body 12 w500 left/middle #edd688
+      text#meh-label 16.6,47.76 0x0 "50" body 12 w500 left/middle #e8c23a
       text#meh-value 39.4,46 0x0 "2" numbers 20 w300 left/middle #f2efe8
     group#miss 144,0 66x0
-      text#miss-label 11.14,47.76 0x0 "MISS" body 12 w500 left/middle #f9a6a3
+      text#miss-label 11.14,47.76 0x0 "MISS" body 12 w500 left/middle #ff6b6b
       text#miss-value 44.86,46 0x0 "1" numbers 20 w300 left/middle #f2efe8
     group#break 210,0 66x0
       text#break-label 16.6,47.76 0x0 "SB" body 12 w500 left/middle #f2efe8
@@ -196,13 +196,13 @@ group#known 0,0 288x56
     rect#divider-2 143.5,39 1x14 fill #f2efe8@0.25
     rect#divider-3 209,39 2x14 fill #f2efe8@0.25
     group#ok 12,0 66x0
-      text#ok-label 7.4,47.76 0x0 "100" body 12 w500 left/middle #b3e5b4
+      text#ok-label 7.4,47.76 0x0 "100" body 12 w500 left/middle #7fdc8a
       text#ok-value 38.6,46 0x0 "14" numbers 20 w300 left/middle #f2efe8
     group#meh 78,0 66x0
-      text#meh-label 16.6,47.76 0x0 "50" body 12 w500 left/middle #edd688
+      text#meh-label 16.6,47.76 0x0 "50" body 12 w500 left/middle #e8c23a
       text#meh-value 39.4,46 0x0 "2" numbers 20 w300 left/middle #f2efe8
     group#miss 144,0 66x0
-      text#miss-label 11.14,47.76 0x0 "MISS" body 12 w500 left/middle #f9a6a3
+      text#miss-label 11.14,47.76 0x0 "MISS" body 12 w500 left/middle #ff6b6b
       text#miss-value 44.86,46 0x0 "1" numbers 20 w300 left/middle #f2efe8
     group#break 210,0 66x0
       text#break-label 16.6,47.76 0x0 "SB" body 12 w500 left/middle #f2efe8
@@ -238,13 +238,13 @@ group#known 0,0 288x56
     rect#divider-2 143.5,39 1x14 fill #f2efe8@0.25
     rect#divider-3 209,39 2x14 fill #f2efe8@0.25
     group#ok 12,0 66x0
-      text#ok-label 7.4,47.76 0x0 "100" body 12 w500 left/middle #b3e5b4
+      text#ok-label 7.4,47.76 0x0 "100" body 12 w500 left/middle #7fdc8a
       text#ok-value 38.6,46 0x0 "14" numbers 20 w300 left/middle #f2efe8
     group#meh 78,0 66x0
-      text#meh-label 16.6,47.76 0x0 "50" body 12 w500 left/middle #edd688
+      text#meh-label 16.6,47.76 0x0 "50" body 12 w500 left/middle #e8c23a
       text#meh-value 39.4,46 0x0 "2" numbers 20 w300 left/middle #f2efe8
     group#miss 144,0 66x0
-      text#miss-label 11.14,47.76 0x0 "MISS" body 12 w500 left/middle #f9a6a3
+      text#miss-label 11.14,47.76 0x0 "MISS" body 12 w500 left/middle #ff6b6b
       text#miss-value 44.86,46 0x0 "1" numbers 20 w300 left/middle #f2efe8
     group#break 210,0 66x0
       text#break-label 16.6,47.76 0x0 "SB" body 12 w500 left/middle #f2efe8
@@ -277,13 +277,13 @@ group#known 0,0 288x56
     rect#divider-2 143.5,39 1x14 fill #f2efe8@0.25
     rect#divider-3 215,39 2x14 fill #f2efe8@0.25
     group#ok 0,0 72x0
-      text#ok-label 10.4,47.76 0x0 "100" body 12 w500 left/middle #b3e5b4
+      text#ok-label 10.4,47.76 0x0 "100" body 12 w500 left/middle #7fdc8a
       text#ok-value 41.6,46 0x0 "14" numbers 20 w300 left/middle #f2efe8
     group#meh 72,0 72x0
-      text#meh-label 19.6,47.76 0x0 "50" body 12 w500 left/middle #edd688
+      text#meh-label 19.6,47.76 0x0 "50" body 12 w500 left/middle #e8c23a
       text#meh-value 42.4,46 0x0 "2" numbers 20 w300 left/middle #f2efe8
     group#miss 144,0 72x0
-      text#miss-label 12.88,47.76 0x0 "MISS" body 12 w500 left/middle #f9a6a3
+      text#miss-label 12.88,47.76 0x0 "MISS" body 12 w500 left/middle #ff6b6b
       text#miss-value 49.12,46 0x0 "1" numbers 20 w300 left/middle #f2efe8
     group#break 216,0 72x0
       text#break-label 19.6,47.76 0x0 "SB" body 12 w500 left/middle #f2efe8

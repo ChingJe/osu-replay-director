@@ -4,10 +4,17 @@ import { boxAndPlace } from './geometry.ts';
 import { baselineDrop, inkText, setLabel, setManifest, setText } from './tokens.ts';
 import type { SetTokens } from './token-types.ts';
 
-/** The colour of a count's label for a judgement `colour`: the set's mix of it with the ink. */
+/**
+ * The colour of a count's label for a judgement `colour`: with a dark ink (a light background)
+ * the set's mix of it with the ink, with a light ink the colour as it is. The share of the ink
+ * falls from `labelInk` for a black ink to 0 at a luminance of 0.5, so the ink in the default
+ * light theme leaves the judgement colours exactly as they are.
+ */
 function labelColour(tokens: SetTokens, colour: string): string {
   const { labelInk } = tokens.hitError;
-  return labelInk === 0 ? colour : `mix(${colour}, ${inkText(tokens)}, ${labelInk})`;
+  if (labelInk === 0) return colour;
+  const ink = inkText(tokens);
+  return `mix(${colour}, ${ink}, ${labelInk} * clamp(1 - 2 * luma(${ink}), 0, 1))`;
 }
 
 /** A cell of the count row: its name and its number in `colour`, centred in the cell. */

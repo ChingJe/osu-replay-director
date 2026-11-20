@@ -122,9 +122,11 @@ export interface HitErrorTokens {
   /** What colour the number of a count is: its judgement's, or the text colour. */
   readonly countInk: 'judgement' | 'text';
   /**
-   * How much of the ink (0–1) is mixed into the colour of a count's label, so that the labels,
-   * which are the only judgement colours a set with an ink writes, stay readable when the ink is
-   * set dark or light: 0 keeps the judgement colours. Only a set with an ink can mix them.
+   * The most of the ink (0–1) that is mixed into the colour of a count's label, so that the
+   * labels, which are the only judgement colours a set with an ink writes, stay readable when
+   * the ink is set dark for a light background: the share is this much for a black ink and falls
+   * to 0 as the ink's luminance rises to 0.5, so a light ink leaves the judgement colours as
+   * they are. 0 keeps the judgement colours with any ink. Only a set with an ink can mix them.
    */
   readonly labelInk: number;
   /**

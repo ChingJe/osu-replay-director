@@ -309,19 +309,36 @@ describe('the hit error module', () => {
     expect(find<RectFrame>(frames, 'mean-tick')!.fill).toEqual(hex('#ff4f1f'));
   });
 
-  it('writes the counts in the ink under labels in the judgement colours with a share of the ink', () => {
+  it('writes the counts in the ink under labels in the exact judgement colours with the default ink', () => {
     const counts = draw('hitError');
     const ink = hex('#f2efe8')!;
-    const share = HAIRLINE_TOKENS.hitError.labelInk;
-    expect(share).toBe(0.45);
-    expect(find<TextFrame>(counts, 'miss-label')!.colour).toEqual(
-      mixColours(hex('#ff6b6b')!, ink, share),
-    );
-    expect(find<TextFrame>(counts, 'ok-label')!.colour).toEqual(
-      mixColours(hex('#7fdc8a')!, ink, share),
-    );
+    expect(find<TextFrame>(counts, 'miss-label')!.colour).toEqual(hex('#ff6b6b'));
+    expect(find<TextFrame>(counts, 'ok-label')!.colour).toEqual(hex('#7fdc8a'));
+    expect(find<TextFrame>(counts, 'meh-label')!.colour).toEqual(hex('#e8c23a'));
     expect(find<TextFrame>(counts, 'miss-value')!.colour).toEqual(ink);
     expect(find<TextFrame>(counts, 'break-label')!.colour).toEqual(ink);
+  });
+
+  it('mixes a share of a dark ink into the labels, the more the darker the ink is', () => {
+    const labels = (inkHex: string): Colour => {
+      const theme = { ...HAIRLINE_THEME, colours: { ...HAIRLINE_THEME.colours, text: inkHex } };
+      const frame = frameIn(pack('hitError'), state('normal'), theme);
+      return find<TextFrame>(frame, 'ok-label')!.colour;
+    };
+    const share = HAIRLINE_TOKENS.hitError.labelInk;
+    expect(share).toBe(0.45);
+    const green = hex('#7fdc8a')!;
+    // Nearly black: almost the whole share (1 - 2 * luminance of #161616 is 0.984).
+    const dark = labels(DARK_INK);
+    const expected = mixColours(green, hex(DARK_INK)!, share * (1 - 2 * 0.008023));
+    expect(dark.r).toBeCloseTo(expected.r, 2);
+    expect(dark.g).toBeCloseTo(expected.g, 2);
+    expect(dark.b).toBeCloseTo(expected.b, 2);
+    // A mid grey (luminance 0.216) mixes less than the black does; a light grey (above 0.5) none.
+    const grey = labels('#808080');
+    expect(grey.g).toBeGreaterThan(dark.g);
+    expect(grey.g).toBeLessThan(green.g);
+    expect(labels('#c0c0c0')).toEqual(green);
   });
 });
 
