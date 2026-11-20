@@ -16,7 +16,7 @@ import type {
 import type { Page } from 'playwright';
 import { FFMPEG } from '../test-support/ffmpeg.ts';
 import { drawnFrameHashes, exportEnd, exportedPicture, keepExportFrames } from './export-run.ts';
-import { invoke, screenshotDir, sleep, until } from './launch.ts';
+import { invoke, screenshotDir, sleep } from './launch.ts';
 import { saveShot } from './shots.ts';
 
 /** The frame rate the preview and the export are compared at: the video's default. */
