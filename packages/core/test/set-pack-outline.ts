@@ -4,6 +4,7 @@
  * frame does not depend on the platform or on the graphics card, so the text is the same on
  * every computer; a picture of it would not be.
  */
+import { createHash } from 'node:crypto';
 import type {
   FrameNode,
   FrameShadow,
@@ -66,7 +67,12 @@ function line(node: FrameNode): string {
       const count = points.length / 2;
       const first = `${num(points[0]!)},${num(points[1]!)}`;
       const last = `${num(points[points.length - 2]!)},${num(points[points.length - 1]!)}`;
-      return `${head} ${count} points ${first}..${last}${node.closed ? ' closed' : ' open'} fill ${paint(node.fill)}${stroke(node.stroke)}${transform(node)}`;
+      // Every point goes into the digest, so a moved point of a curve changes the line.
+      const digest = createHash('sha1')
+        .update(points.map(num).join(' '))
+        .digest('hex')
+        .slice(0, 10);
+      return `${head} ${count} points ${first}..${last} #${digest}${node.closed ? ' closed' : ' open'} fill ${paint(node.fill)}${stroke(node.stroke)}${transform(node)}`;
     }
     case 'image':
       return `${head} ${node.src.source}:${node.src.id} ${node.fit}${stroke(node.stroke)}${transform(node)}`;
