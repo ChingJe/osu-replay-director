@@ -17,7 +17,9 @@ function cell(
   return setText(tokens, {
     ...rest,
     weight: weight ?? 600,
-    ...(muted === true ? { opacity: `item.live ? 1 : ${tokens.leaderboard.dimmed}` } : {}),
+    ...(muted === true && tokens.leaderboard.blocks === null
+      ? { opacity: `item.live ? 1 : ${tokens.leaderboard.dimmed}` }
+      : {}),
   });
 }
 
@@ -55,8 +57,35 @@ function pictureNodes(tokens: SetTokens): StyleNode {
 
 /** One row's content at full size, in a group the row shrinks when many rows are shown. */
 function content(tokens: SetTokens): StyleNode {
-  const { row, upper, lower, fromRight, mods, rank } = tokens.leaderboard;
+  const { row, upper, lower, fromRight, mods, rank, blocks } = tokens.leaderboard;
   const right = (from: number): string => `var(--contentWidth) - ${from}`;
+  // On blocks the play's row turns them over: its ink goes dark where the others' is light.
+  const ink = (role: string, live: string | undefined): string =>
+    blocks === null ? role : `item.live ? ${live} : ${role}`;
+  const text = ink('theme.text', tokens.palette.onLight);
+  const muted = ink('theme.muted', blocks?.liveMuted);
+  const plates: StyleNode[] =
+    blocks === null
+      ? []
+      : [
+          {
+            type: 'rect',
+            id: 'rank-block',
+            y: (row.height - blocks.height) / 2,
+            width: blocks.rank,
+            height: blocks.height,
+            fill: `item.live ? theme.accent : ${tokens.palette.raised}`,
+          },
+          {
+            type: 'rect',
+            id: 'body-block',
+            x: blocks.rank,
+            y: (row.height - blocks.height) / 2,
+            width: `var(--contentWidth) - ${blocks.rank}`,
+            height: blocks.height,
+            fill: 'item.live ? theme.text : theme.surface',
+          },
+        ];
   return {
     type: 'group',
     id: 'content',
@@ -67,6 +96,7 @@ function content(tokens: SetTokens): StyleNode {
     scale: 'var(--shrink)',
     origin: [0, 0],
     children: [
+      ...plates,
       cell(tokens, {
         id: 'rank',
         text: '{item.rank}',
@@ -75,7 +105,7 @@ function content(tokens: SetTokens): StyleNode {
         align: 'center',
         size: rank.size,
         weight: 800,
-        colour: 'theme.muted',
+        colour: blocks === null ? 'theme.muted' : text,
       }),
       pictureNodes(tokens),
       cell(tokens, {
@@ -96,6 +126,8 @@ function content(tokens: SetTokens): StyleNode {
         y: upper,
         size: 17,
         weight: 700,
+        colour: text,
+        ...(tokens.capitals ? { uppercase: true } : {}),
         muted: true,
       }),
       cell(tokens, {
@@ -104,7 +136,7 @@ function content(tokens: SetTokens): StyleNode {
         x: 'var(--nameX)',
         y: lower,
         size: 14,
-        colour: 'theme.muted',
+        colour: muted,
         tabular: true,
       }),
       cell(tokens, {
@@ -114,7 +146,7 @@ function content(tokens: SetTokens): StyleNode {
         y: lower,
         align: 'right',
         size: 14,
-        colour: 'theme.muted',
+        colour: muted,
         tabular: true,
       }),
       cell(tokens, {
@@ -138,6 +170,7 @@ function content(tokens: SetTokens): StyleNode {
         align: 'right',
         size: 18,
         weight: 800,
+        colour: text,
         tabular: true,
         muted: true,
       }),
@@ -148,7 +181,7 @@ function content(tokens: SetTokens): StyleNode {
         y: lower,
         align: 'right',
         size: 14,
-        colour: 'theme.muted',
+        colour: muted,
         tabular: true,
       }),
       {
@@ -184,7 +217,7 @@ function content(tokens: SetTokens): StyleNode {
  * when a rank changes, and the footer says how the board is sorted.
  */
 export function leaderboardSet(tokens: SetTokens): StylePackManifest {
-  const { row, footer, nameX, markHeight, rank, grade } = tokens.leaderboard;
+  const { row, footer, nameX, markHeight, rank, grade, footerItalic, blocks } = tokens.leaderboard;
   return setManifest(tokens, 'leaderboard', {
     description: 'Plain rows with a profile picture, the grade, the pp and the accuracy.',
     ...boxAndPlace('leaderboard'),
@@ -224,19 +257,36 @@ export function leaderboardSet(tokens: SetTokens): StylePackManifest {
           width: 'box.width',
           height: 'var(--rowHeight)',
           children: [
-            {
-              type: 'rect',
-              id: 'mark',
-              visible: 'item.live',
-              y: `(var(--rowHeight) - ${markHeight} * var(--shrink)) / 2`,
-              width: row.mark,
-              height: `${markHeight} * var(--shrink)`,
-              fill: 'theme.accent',
-            },
+            ...(blocks === null
+              ? [
+                  {
+                    type: 'rect',
+                    id: 'mark',
+                    visible: 'item.live',
+                    y: `(var(--rowHeight) - ${markHeight} * var(--shrink)) / 2`,
+                    width: row.mark,
+                    height: `${markHeight} * var(--shrink)`,
+                    fill: 'theme.accent',
+                  } satisfies StyleNode,
+                ]
+              : []),
             content(tokens),
           ],
         },
       },
+      ...(blocks === null
+        ? []
+        : [
+            {
+              type: 'rect',
+              id: 'footer-block',
+              visible: 'var(--footer) and leaderboard.order != null',
+              y: 'length(var(--shown)) * var(--rowHeight)',
+              width: 'box.width',
+              height: footer,
+              fill: 'theme.surface',
+            } satisfies StyleNode,
+          ]),
       setLabel(tokens, {
         id: 'footer',
         visible: 'var(--footer) and leaderboard.order != null',
@@ -245,7 +295,7 @@ export function leaderboardSet(tokens: SetTokens): StylePackManifest {
         y: `length(var(--shown)) * var(--rowHeight) + ${footer / 2}`,
         align: 'center',
         size: 14,
-        italic: true,
+        italic: footerItalic,
       }),
     ]),
   });
