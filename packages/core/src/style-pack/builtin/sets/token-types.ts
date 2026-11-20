@@ -365,18 +365,25 @@ export interface StrainAreas {
 }
 
 /**
- * The strain cut into bars on the surface: `count` of them (the option's default), `inset` px in
- * from the edges, `gap` apart, with a `title` strip above (the legend), the bars not played yet
- * in `unplayed` and a line `playhead` wide in the accent where the play is.
+ * The strain cut into bars in the ink: `count` of them (the option's default), `inset` px in from
+ * the edges, `gap` apart, with a `title` strip above (the legend), the bars not played yet in
+ * `unplayed` and a line in the accent where the play is.
  */
 export interface StrainBars {
   readonly kind: 'bars';
   readonly count: number;
   readonly inset: { readonly x: number; readonly y: number };
   readonly gap: number;
-  readonly title: number;
-  readonly playhead: number;
+  /** The title strip's height, where its words start and their size. */
+  readonly title: { readonly height: number; readonly x: number; readonly size: number };
+  /** The playhead's width, and how far it stops short of the chart's top and bottom. */
+  readonly playhead: { readonly width: number; readonly inset: number };
   readonly unplayed: string;
+  /**
+   * Whether the chart and the title stand on plates of the surface, the title with a mark in the
+   * accent before it; without them the bars stand on nothing.
+   */
+  readonly plates: boolean;
 }
 
 /**

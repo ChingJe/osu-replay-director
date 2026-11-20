@@ -1,7 +1,7 @@
 import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
 import { HAS_SECTIONS, curveNode } from '../strain-shared.ts';
 import { boxAndPlace } from './geometry.ts';
-import { setLabel, setManifest, setText } from './tokens.ts';
+import { inkText, setLabel, setManifest, setText } from './tokens.ts';
 import type { SetTokens, StrainBars } from './token-types.ts';
 
 /** A legend entry: a swatch in the skill's colour and its name, from `x`. */
@@ -33,12 +33,12 @@ function legendEntry(
   ];
 }
 
-/** The chart of a set with bars: the strain of the beatmap as bars on the surface, and its title. */
+/** The chart of a set with bars: the strain of the beatmap as bars, and its title. */
 function barsGraph(
   tokens: SetTokens,
   bars: StrainBars,
 ): { params: StyleParam[]; vars: Record<string, string>; children: StyleNode[] } {
-  const { inset, gap, title, playhead } = bars;
+  const { inset, gap, title, playhead, plates } = bars;
   const position = '(strains.position ?? 0)';
   const width = `box.width - ${2 * inset.x}`;
   return {
@@ -58,7 +58,7 @@ function barsGraph(
     vars: {
       shown: 'bins(strains, var(--bars))',
       // The chart starts under the title, when there is one.
-      top: `var(--legend) ? ${title} : 0`,
+      top: `var(--legend) ? ${title.height} : 0`,
       slot: `(${width}) / length(var(--shown))`,
     },
     children: [
@@ -67,44 +67,62 @@ function barsGraph(
         id: 'title',
         visible: 'var(--legend)',
         children: [
-          {
-            type: 'rect',
-            id: 'title-block',
-            width: 'box.width',
-            height: title,
-            fill: 'theme.surface',
-          },
-          { type: 'rect', id: 'title-mark', width: 5, height: title, fill: 'theme.accent' },
+          ...(plates
+            ? [
+                {
+                  type: 'rect',
+                  id: 'title-block',
+                  width: 'box.width',
+                  height: title.height,
+                  fill: 'theme.surface',
+                } satisfies StyleNode,
+                {
+                  type: 'rect',
+                  id: 'title-mark',
+                  width: 5,
+                  height: title.height,
+                  fill: 'theme.accent',
+                } satisfies StyleNode,
+              ]
+            : []),
           {
             type: 'group',
             id: 'title-words',
-            x: 14,
-            width: 'box.width - 14',
+            x: title.x,
+            width: `box.width - ${title.x}`,
             layout: { direction: 'row', gap: 14, align: 'start' },
             children: [
               setText(tokens, {
                 id: 'title-name',
                 text: 'Strain',
-                y: title / 2,
-                size: tokens.ramp.label + 1,
-                weight: 800,
+                y: title.height / 2,
+                size: title.size,
+                weight: tokens.labelWeight,
                 font: 'theme.body',
                 uppercase: true,
-                letterSpacing: `theme.letterSpacing * ${tokens.ramp.label + 1}`,
+                letterSpacing: `theme.letterSpacing * ${title.size}`,
               }),
-              setLabel(tokens, { id: 'title-skills', text: 'Aim + speed', y: title / 2 + 0.5 }),
+              setLabel(tokens, {
+                id: 'title-skills',
+                text: 'Aim + speed',
+                y: title.height / 2 + 0.5,
+              }),
             ],
           },
         ],
       },
-      {
-        type: 'rect',
-        id: 'chart',
-        y: 'var(--top)',
-        width: 'box.width',
-        height: 'box.height - var(--top)',
-        fill: 'theme.surface',
-      },
+      ...(plates
+        ? [
+            {
+              type: 'rect',
+              id: 'chart',
+              y: 'var(--top)',
+              width: 'box.width',
+              height: 'box.height - var(--top)',
+              fill: 'theme.surface',
+            } satisfies StyleNode,
+          ]
+        : []),
       {
         type: 'repeat',
         id: 'bars',
@@ -116,17 +134,17 @@ function barsGraph(
           y: `box.height - ${inset.y} - max(1, item.total * (box.height - var(--top) - ${2 * inset.y}))`,
           width: `max(1, var(--slot) - ${gap})`,
           height: `max(1, item.total * (box.height - var(--top) - ${2 * inset.y}))`,
-          fill: `(not var(--dim) or (index + 0.5) / count <= ${position}) ? theme.text : ${bars.unplayed}`,
+          fill: `(not var(--dim) or (index + 0.5) / count <= ${position}) ? ${inkText(tokens)} : ${bars.unplayed}`,
         },
       },
       {
         type: 'rect',
         id: 'playhead',
         visible: 'strains.position != null',
-        x: `${inset.x} + ${position} * (${width}) - ${playhead / 2}`,
-        y: 'var(--top) + 4',
-        width: playhead,
-        height: 'box.height - var(--top) - 8',
+        x: `${inset.x} + ${position} * (${width}) - ${playhead.width / 2}`,
+        y: `var(--top) + ${playhead.inset}`,
+        width: playhead.width,
+        height: `box.height - var(--top) - ${2 * playhead.inset}`,
         fill: 'theme.accent',
       },
     ],
