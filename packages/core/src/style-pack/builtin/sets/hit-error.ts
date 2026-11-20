@@ -37,7 +37,7 @@ function countCell(
         y: tokens.hitError.countY,
         size: secondary,
         weight: tokens.numberWeight,
-        colour: spec.colour,
+        colour: tokens.hitError.countInk === 'judgement' ? spec.colour : 'theme.text',
         tabular: true,
       }),
     ],
