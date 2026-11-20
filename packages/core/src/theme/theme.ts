@@ -238,6 +238,30 @@ export const HAIRLINE_THEME: Readonly<ComponentTheme> = Object.freeze({
   motion: DIRECTOR_THEME.motion,
 }) as Readonly<ComponentTheme>;
 
+/**
+ * The theme of the Arcade set of styles: slanted black plates, a lime accent, Nunito for
+ * everything, labels in lightly spaced lower case, no rounding and no theme shadows (the set's own
+ * packs draw a hard shadow under their text).
+ */
+export const ARCADE_THEME: Readonly<ComponentTheme> = Object.freeze({
+  baseId: 'arcade',
+  accent: '#c6f432',
+  colours: Object.freeze({
+    text: '#ffffff',
+    muted: '#cfcfcf',
+    surface: '#111111',
+    surfaceAlpha: 1,
+    border: DIRECTOR_THEME.colours.border,
+    borderAlpha: DIRECTOR_THEME.colours.borderAlpha,
+    judgement: SET_JUDGEMENT,
+  }),
+  fonts: Object.freeze({ display: 'nunito', body: 'nunito', numbers: 'nunito' }),
+  plate: 'solid',
+  card: Object.freeze({ radius: 0, plate: 'solid', shadow: 0 }),
+  text: Object.freeze({ shadow: 0, letterSpacing: 0.04, uppercaseLabels: false }),
+  motion: DIRECTOR_THEME.motion,
+}) as Readonly<ComponentTheme>;
+
 /** The classic theme with another accent (a copy that shares nothing with it). */
 export function classicThemeWithAccent(accent: string): ComponentTheme {
   return copyData({ ...CLASSIC_THEME, accent }) as ComponentTheme;
