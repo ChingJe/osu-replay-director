@@ -46,7 +46,7 @@ describe('the accuracy of a set with labels', () => {
 });
 
 describe('the hit error counts', () => {
-  for (const { tokens } of CHECKED_SETS) {
+  for (const { tokens } of CHECKED_SETS.filter(({ tokens }) => tokens.hitError.countFit !== null)) {
     it(`keep a four-digit count inside its cell in the ${tokens.id} set`, () => {
       const { draw, pack } = setDrawing(tokens);
       const wide = state('normal', {

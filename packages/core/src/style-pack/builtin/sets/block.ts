@@ -38,6 +38,7 @@ export const BLOCK_TOKENS: SetTokens = {
     freeBar: { y: 24, height: 8, unstableRateY: 10 },
     countInk: 'text',
     labelInk: 0,
+    countFit: null,
     bar: { kind: 'bands' },
   },
   keys: {

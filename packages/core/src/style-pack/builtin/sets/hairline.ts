@@ -37,6 +37,7 @@ export const HAIRLINE_TOKENS: SetTokens = {
     // 2.7 for the green and the yellow). On the default light ink the labels stay light, a pale
     // green, yellow and red.
     labelInk: 0.45,
+    countFit: { label: 0.42, value: 0.46 },
     bar: {
       kind: 'line',
       thickness: 1,

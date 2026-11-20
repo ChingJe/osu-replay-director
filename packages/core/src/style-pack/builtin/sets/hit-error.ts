@@ -23,6 +23,7 @@ function countCell(
   },
 ): StyleNode {
   const { secondary, label } = tokens.ramp;
+  const { countFit } = tokens.hitError;
   return {
     type: 'group',
     id: spec.id,
@@ -39,7 +40,7 @@ function countCell(
         text: spec.label,
         y: tokens.hitError.countY + (secondary - label) * 0.22,
         colour: spec.colour,
-        maxWidth: 'var(--cellWidth) * 0.42',
+        ...(countFit === null ? {} : { maxWidth: `var(--cellWidth) * ${countFit.label}` }),
       }),
       setText(tokens, {
         id: `${spec.id}-value`,
@@ -49,7 +50,7 @@ function countCell(
         weight: tokens.numberWeight,
         colour: tokens.hitError.countInk === 'judgement' ? spec.colour : inkText(tokens),
         tabular: true,
-        maxWidth: 'var(--cellWidth) * 0.46',
+        ...(countFit === null ? {} : { maxWidth: `var(--cellWidth) * ${countFit.value}` }),
       }),
     ],
   };
