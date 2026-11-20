@@ -632,14 +632,16 @@ export interface StrainBars {
   readonly inset: { readonly x: number; readonly y: number };
   readonly gap: number;
   /**
-   * The title strip's height, where its words start and their size, and the side of the square
-   * in the accent between the two words (null: none).
+   * The title strip's height, where its words start and their size, the side of the square in
+   * the accent between the two words (null: none), and whether the skills after it are always in
+   * capitals like the name (otherwise they follow the theme's letter case).
    */
   readonly title: {
     readonly height: number;
     readonly x: number;
     readonly size: number;
     readonly swatch: number | null;
+    readonly capitalSkills: boolean;
   };
   /** The playhead's width, and how far it stops short of the chart's top and bottom. */
   readonly playhead: { readonly width: number; readonly inset: number };

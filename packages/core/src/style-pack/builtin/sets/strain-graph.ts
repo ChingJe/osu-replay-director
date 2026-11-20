@@ -115,13 +115,13 @@ function barsGraph(
                     } satisfies StyleNode,
                   ]),
               {
-                // Both words of the title are in capitals, whatever the theme does to labels.
                 ...setLabel(tokens, {
                   id: 'title-skills',
                   text: 'Aim + speed',
                   y: title.height / 2 + 0.5,
                 }),
-                uppercase: true,
+                // The skills follow the theme's letter case, or are in capitals like the name.
+                ...(title.capitalSkills ? { uppercase: true as const } : {}),
               },
             ],
           },

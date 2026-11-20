@@ -125,7 +125,7 @@ export const ARCADE_TOKENS: SetTokens = {
       count: 60,
       inset: { x: 2, y: 6 },
       gap: 2,
-      title: { height: 22, x: 0, size: 13, swatch: 7 },
+      title: { height: 22, x: 0, size: 13, swatch: 7, capitalSkills: true },
       playhead: { width: 3, inset: 0 },
       fill: 'theme.accent',
       unplayed: 'alpha(#000000, 0.6)',

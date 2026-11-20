@@ -107,7 +107,7 @@ export const BLOCK_TOKENS: SetTokens = {
       count: 60,
       inset: { x: 10, y: 8 },
       gap: 1,
-      title: { height: 26, x: 14, size: 14, swatch: null },
+      title: { height: 26, x: 14, size: 14, swatch: null, capitalSkills: false },
       playhead: { width: 2, inset: 4 },
       fill: 'theme.text',
       unplayed: '#3a3a40',
