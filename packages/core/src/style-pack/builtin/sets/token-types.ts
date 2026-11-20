@@ -113,6 +113,20 @@ export interface HitErrorLine {
   readonly tick: string;
 }
 
+/**
+ * The bar drawn as a base `base.height` px high in `base.colour` along the bottom of the bar and
+ * a tick `width` px wide, as high as the bar, at the edge of each window (the 300, the 100 and
+ * the 50, on either side), in the colours `great`, `ok` and `meh` (colour expressions).
+ */
+export interface HitErrorTicks {
+  readonly kind: 'ticks';
+  readonly width: number;
+  readonly base: { readonly height: number; readonly colour: string };
+  readonly great: string;
+  readonly ok: string;
+  readonly meh: string;
+}
+
 /** The places in the hit error module, in px of its box (the bar is the module's centre). */
 export interface HitErrorTokens {
   /** The padding of the panel, and the middle lines of its header and of the count row. */
@@ -140,7 +154,7 @@ export interface HitErrorTokens {
    */
   readonly countFit: { readonly label: number; readonly value: number } | null;
   /** How the bar shows the hit windows. */
-  readonly bar: HitErrorBands | HitErrorLine;
+  readonly bar: HitErrorBands | HitErrorLine | HitErrorTicks;
 }
 
 /** The places in a keys row, in px of its box: the trail, the speed, the key's bar and the count. */

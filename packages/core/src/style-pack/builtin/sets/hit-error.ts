@@ -107,17 +107,37 @@ function unstableRate(
   };
 }
 
-/** A tick of the line bar at `at` (an expression, the bar's x for a hit), 1 px wide. */
-function tick(id: string, at: string, colour: string): StyleNode {
+/** A tick of the bar at `at` (an expression, the bar's x for a hit), `width` px wide. */
+function tick(id: string, at: string, colour: string, width = 1): StyleNode {
   return {
     type: 'rect',
     id,
     x: at,
     y: 'var(--barY)',
-    width: 1,
+    width,
     height: 'var(--barHeight)',
     fill: colour,
   };
+}
+
+/**
+ * A tick at the edge of each window, on either side, in the colour `colours` gives for it (the
+ * outer ticks, of the 50 window, stand against the bar's ends, inside it).
+ */
+function windowTicks(
+  colours: { readonly great: string; readonly ok: string; readonly meh: string },
+  width: number,
+): StyleNode[] {
+  const middle = 'var(--x0) + var(--half)';
+  const inside = width / 2;
+  return [
+    tick('tick-50-early', 'var(--x0)', colours.meh, width),
+    tick('tick-100-early', `${middle} - var(--w100) - ${inside}`, colours.ok, width),
+    tick('tick-300-early', `${middle} - var(--w300) - ${inside}`, colours.great, width),
+    tick('tick-300-late', `${middle} + var(--w300) - ${inside}`, colours.great, width),
+    tick('tick-100-late', `${middle} + var(--w100) - ${inside}`, colours.ok, width),
+    tick('tick-50-late', `var(--x0) + var(--bw) - ${width}`, colours.meh, width),
+  ];
 }
 
 /**
@@ -128,7 +148,6 @@ function windowBar(tokens: SetTokens): StyleNode[] {
   const { bar } = tokens.hitError;
   const half = 'var(--half)';
   if (bar.kind === 'line') {
-    const middle = `var(--x0) + ${half}`;
     return [
       {
         type: 'rect',
@@ -139,12 +158,21 @@ function windowBar(tokens: SetTokens): StyleNode[] {
         height: bar.thickness,
         fill: bar.line,
       },
-      tick('tick-50-early', 'var(--x0)', bar.tick),
-      tick('tick-100-early', `${middle} - var(--w100) - 0.5`, bar.tick),
-      tick('tick-300-early', `${middle} - var(--w300) - 0.5`, bar.tick),
-      tick('tick-300-late', `${middle} + var(--w300) - 0.5`, bar.tick),
-      tick('tick-100-late', `${middle} + var(--w100) - 0.5`, bar.tick),
-      tick('tick-50-late', 'var(--x0) + var(--bw) - 1', bar.tick),
+      ...windowTicks({ great: bar.tick, ok: bar.tick, meh: bar.tick }, 1),
+    ];
+  }
+  if (bar.kind === 'ticks') {
+    return [
+      {
+        type: 'rect',
+        id: 'base',
+        x: 'var(--x0)',
+        y: `var(--barY) + var(--barHeight) - ${bar.base.height}`,
+        width: 'var(--bw)',
+        height: bar.base.height,
+        fill: bar.base.colour,
+      },
+      ...windowTicks(bar, bar.width),
     ];
   }
   return [
