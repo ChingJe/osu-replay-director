@@ -201,6 +201,19 @@ describe('the player', () => {
     expect(find(offline, 'global-rank')).toBeUndefined();
   });
 
+  it('keeps a six- or seven-digit rank inside the element’s box', () => {
+    const frames = draw(
+      'playerInfo',
+      state('normal', { values: { 'player.globalRank': 1234567, 'player.countryRank': 1234567 } }),
+    );
+    const width = find<GroupFrame>(frames, 'known')!.width;
+    const country = find<TextFrame>(frames, 'country-number')!;
+    const global = find<TextFrame>(frames, 'global-number')!;
+    // The country rank is right-aligned on its x, the global rank left-aligned.
+    expect(country.x - country.textWidth).toBeGreaterThanOrEqual(0);
+    expect(global.x + global.textWidth).toBeLessThanOrEqual(width);
+  });
+
   it('shakes the picture on a miss for 300 ms, and not when it is switched off', () => {
     const events = { miss: [{ time: 10_000, data: {} }] };
     const turn = (at: number, shake = true): number =>

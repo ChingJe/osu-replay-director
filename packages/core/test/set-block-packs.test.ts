@@ -129,6 +129,29 @@ describe('the player', () => {
     expect(right.x).toBe(152 + 76 + 4);
   });
 
+  it('keeps a rank of six or seven digits and its label inside the rank block', () => {
+    const wide = state('normal', {
+      values: {
+        'player.globalRank': 1234567,
+        'player.countryRank': 123456,
+        'player.country': 'XXX',
+      },
+    });
+    const frames = draw('playerInfo', wide);
+    for (const id of ['country-rank', 'global-rank']) {
+      const block = find<RectFrame>(frames, `${id}-block`)!;
+      const number = find<TextFrame>(frames, `${id}-number`)!;
+      const label = find<TextFrame>(frames, `${id}-label`)!;
+      // The line sits in a group at the block's left, so its children are in the block's own px.
+      expect(number.x).toBeGreaterThanOrEqual(0);
+      expect(number.x + number.textWidth + 6).toBeLessThanOrEqual(label.x);
+      expect(label.x + label.textWidth).toBeLessThanOrEqual(block.width);
+    }
+    // The seven-digit global rank is squeezed; the shorter country rank is not.
+    expect(find<TextFrame>(frames, 'global-rank-number')!.shrink).toBeLessThan(1);
+    expect(find<TextFrame>(frames, 'country-rank-number')!.shrink).toBe(1);
+  });
+
   it('shows only the picture and the name without the API', () => {
     const offline = draw('playerInfo', state('no-api'));
     expect(text(offline, 'name')).toBe('PLAYER');

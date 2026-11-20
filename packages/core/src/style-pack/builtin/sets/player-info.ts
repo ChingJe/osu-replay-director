@@ -123,11 +123,16 @@ function rankBlock(
     readonly number: string;
     readonly label: string;
     readonly labelVisible?: string;
+    /** The most the label may be wide: its text is squeezed to it, and the number gets the rest. */
+    readonly labelWidth: number;
   },
 ): StyleNode {
-  const { width, y, height } = blocks.rank;
+  const { width, y, height, gap, pad } = blocks.rank;
   const middle = y + height / 2;
   const { secondary, label } = tokens.ramp;
+  // A rank above 99,999 is the usual case, so the number is squeezed to what the label leaves of
+  // the block rather than left to overhang it.
+  const numberWidth = width - 2 * pad - gap - spec.labelWidth;
   return {
     type: 'group',
     id: spec.id,
@@ -147,7 +152,7 @@ function rankBlock(
         id: `${spec.id}-line`,
         x: spec.x,
         width,
-        layout: { direction: 'row', gap: 6, align: 'center' },
+        layout: { direction: 'row', gap, align: 'center' },
         children: [
           setText(tokens, {
             id: `${spec.id}-number`,
@@ -155,11 +160,13 @@ function rankBlock(
             y: middle,
             size: secondary,
             weight: tokens.numberWeight,
+            maxWidth: numberWidth,
           }),
           setLabel(tokens, {
             id: `${spec.id}-label`,
             text: spec.label,
             y: middle + (secondary - label) * 0.22,
+            maxWidth: spec.labelWidth,
             ...(spec.labelVisible === undefined ? {} : { visible: spec.labelVisible }),
           }),
         ],
@@ -182,6 +189,7 @@ function blockRanks(
       visible: 'var(--ranks) and player.countryRank != null',
       number: "{'#' + thousands(player.countryRank)}",
       label: '{player.country}',
+      labelWidth: blocks.rank.labels.country,
       labelVisible: 'var(--country) and player.country != null',
     }),
     rankBlock(tokens, blocks, {
@@ -190,6 +198,7 @@ function blockRanks(
       visible: 'var(--ranks) and player.globalRank != null',
       number: "{'#' + thousands(player.globalRank)}",
       label: 'Global',
+      labelWidth: blocks.rank.labels.global,
     }),
   ];
 }

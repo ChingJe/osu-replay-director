@@ -152,7 +152,16 @@ export interface PlayerInfoTokens {
     readonly pad: number;
     readonly bar: number;
     readonly name: { readonly width: number; readonly height: number };
-    readonly rank: { readonly width: number; readonly y: number; readonly height: number };
+    readonly rank: {
+      readonly width: number;
+      readonly y: number;
+      readonly height: number;
+      /** The gap between the number and its label, and the padding at either end of the block. */
+      readonly gap: number;
+      readonly pad: number;
+      /** What the labels may take of the block (the number is squeezed to the rest). */
+      readonly labels: { readonly country: number; readonly global: number };
+    };
   } | null;
 }
 
@@ -438,6 +447,7 @@ export function setLabel(
     readonly visible?: string;
     readonly weight?: number;
     readonly italic?: boolean;
+    readonly maxWidth?: number | string;
   },
 ): StyleNode {
   const size = spec.size ?? tokens.ramp.label;
