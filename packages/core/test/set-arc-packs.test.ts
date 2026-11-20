@@ -178,9 +178,17 @@ describe('the score', () => {
     expect(written('none')).toBe('6369594');
   });
 
-  it('is squeezed into its box when it is wider', () => {
+  it('is squeezed into its box when it is wider, and only then', () => {
     const value = find<TextFrame>(draw('score'), 'value')!;
     expect(value.tabular).toBe(true);
+    expect(value.shrink).toBe(1);
+    // Twelve digits and their separators do not fit the 160 px box: the text is squeezed.
+    const wide = find<TextFrame>(
+      draw('score', state('normal', { values: { score: 123_456_789_012 } })),
+      'value',
+    )!;
+    expect(wide.shrink).toBeLessThan(1);
+    expect(wide.shrink).toBeGreaterThan(0.5);
   });
 });
 
