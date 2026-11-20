@@ -7,12 +7,16 @@ import {
   themeLabel,
 } from './shared.ts';
 
-/** The pp so far at a large size on the theme's plate, and below it the pp as a full combo. */
+/**
+ * The pp so far at a large size on the theme's plate, and below it the pp the play would have as
+ * a full combo from here on (`pp.fcNow`: it falls with each 100 and 50, never with a miss).
+ */
 export const PP_FC = builtinManifest({
   styleId: 'pp.fc',
   type: 'pp',
   name: 'Number + FC',
-  description: 'The pp so far, with the pp the play would have as a full combo below it.',
+  description:
+    'The pp so far, with the pp the play would have as a full combo below it; that figure falls with each 100 and 50.',
   box: { width: 220, height: 72 },
   place: { x: 1680, y: 130 },
   params: [
@@ -74,7 +78,7 @@ export const PP_FC = builtinManifest({
             {
               type: 'text',
               id: 'fc',
-              text: "{pp == null or pp.fc == null ? '—' : thousands(pp.fc)}",
+              text: "{pp == null or pp.fcNow == null ? '—' : thousands(pp.fcNow)}",
               y: 56,
               valign: 'middle',
               font: 'theme.numbers',

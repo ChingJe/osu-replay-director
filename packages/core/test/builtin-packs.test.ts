@@ -728,10 +728,21 @@ describe('the pp styles', () => {
 
   it('put the FC label before its number, the gap only when there is a label', () => {
     const fcLine = (fcLabel: string) =>
-      groupById(pp('builtin:pp.fc', { pp: 10, 'pp.fc': 20 }, { size: 34, fcLabel }), 'fc-line')!;
+      groupById(
+        pp('builtin:pp.fc', { pp: 10, 'pp.fc': 99, 'pp.fcNow': 20 }, { size: 34, fcLabel }),
+        'fc-line',
+      )!;
     const [label, gap, number] = fcLine('if FC').children as [TextFrame, GroupFrame, TextFrame];
     expect([label.text, gap.width, number.text]).toEqual(['if FC', 6, '20']);
     expect((fcLine('').children[1] as GroupFrame).width).toBe(0);
+  });
+
+  it('show the live FC pp, not the figure at the end of the play, and a dash without it', () => {
+    const fcText = (values: Record<string, Value>) =>
+      textById(pp('builtin:pp.fc', values, { size: 34, fcLabel: 'if FC' }), 'fc')!.text;
+    expect(fcText({ pp: 10, 'pp.fc': 655, 'pp.fcNow': 700 })).toBe('700');
+    expect(fcText({ pp: 10, 'pp.fc': 655, 'pp.fcNow': null })).toBe('\u2014');
+    expect(fcText({ pp: null, 'pp.fc': 655, 'pp.fcNow': 700 })).toBe('\u2014');
   });
 
   it('write the box with its label, and the FC pp after the number when asked', () => {

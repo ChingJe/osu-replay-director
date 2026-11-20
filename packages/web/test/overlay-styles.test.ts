@@ -65,7 +65,7 @@ const FRAME: WidgetFrame = {
   progress: { fraction: 0.5, elapsedMs: 1000, totalMs: 2000, intro: false },
   bpm: null,
   stars: null,
-  pp: { current: 612.4, fc: 655, ss: 700 },
+  pp: { current: 612.4, fc: 655, ss: 700, fcNow: 660 },
   health: 1,
   grade: 'S',
   strainPosition: 0.4,

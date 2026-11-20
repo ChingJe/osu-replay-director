@@ -91,7 +91,7 @@ const FRAME: WidgetFrame = {
   progress: { fraction: 0.5, elapsedMs: 500, totalMs: 1000, intro: false },
   bpm: null,
   stars: null,
-  pp: { current: 100, fc: 100, ss: 100 },
+  pp: { current: 100, fc: 100, ss: 100, fcNow: 100 },
   health: 1,
   grade: 'A',
   strainPosition: 0.5,

@@ -184,14 +184,23 @@ describe('the values a style pack reads of a frame', () => {
   });
 
   it('reads the widgets when they are loaded, and no value when they are not', () => {
-    const names = ['pp', 'stars', 'beatmap.bpm', 'grade', 'progress', 'leaderboard.liveRank'];
+    const names = [
+      'pp',
+      'pp.fcNow',
+      'stars',
+      'beatmap.bpm',
+      'grade',
+      'progress',
+      'leaderboard.liveRank',
+    ];
     const without = read(names);
     expect(without.get('pp')).toBeNull();
+    expect(without.get('pp.fcNow')).toBeNull();
     expect(without.get('stars')).toBeNull();
     expect(without.get('grade')).toBeNull();
     expect(without.get('progress')).toBe(0.25);
     const widgets = {
-      pp: { current: 120.5, fc: 130, ss: 140 },
+      pp: { current: 120.5, fc: 130, ss: 140, fcNow: 135 },
       stars: 6.5,
       bpm: 180,
       grade: 'XH',
@@ -201,6 +210,7 @@ describe('the values a style pack reads of a frame', () => {
     const sources = { clockRate: 1 } as unknown as WidgetSources;
     const withWidgets = read(names, { widgets, widgetSources: sources });
     expect(withWidgets.get('pp')).toBe(120.5);
+    expect(withWidgets.get('pp.fcNow')).toBe(135);
     expect(withWidgets.get('stars')).toBe(6.5);
     expect(withWidgets.get('beatmap.bpm')).toBe(180);
     expect(withWidgets.get('grade')).toBe('SS');

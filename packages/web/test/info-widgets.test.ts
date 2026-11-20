@@ -59,7 +59,7 @@ const FRAME: WidgetFrame = {
   progress: { fraction: 0.25, elapsedMs: 65_400, totalMs: 241_000, intro: false },
   bpm: 179.6,
   stars: 5.437,
-  pp: { current: 123.4, fc: 140.2, ss: 300 },
+  pp: { current: 123.4, fc: 140.2, ss: 300, fcNow: 150 },
   health: 0.5,
   grade: 'A',
   strainPosition: 0.5,
@@ -174,9 +174,9 @@ describe('the information widgets', () => {
     const pp = widget('pp');
     pp.update(state(FRAME), 0);
     expect(texts(pp.display)).toEqual(['123', 'PP', 'FC 140']);
-    pp.update(state({ ...FRAME, pp: { current: 140.4, fc: 140.2, ss: 300 } }), 0);
+    pp.update(state({ ...FRAME, pp: { current: 140.4, fc: 140.2, ss: 300, fcNow: 150 } }), 0);
     expect(texts(pp.display)).toEqual(['140', 'PP']);
-    pp.update(state({ ...FRAME, pp: { current: null, fc: null, ss: null } }), 0);
+    pp.update(state({ ...FRAME, pp: { current: null, fc: null, ss: null, fcNow: null } }), 0);
     expect(texts(pp.display)).toEqual(['—', 'PP']);
     const plain = widget('pp', { showFc: false });
     plain.update(state(FRAME), 0);

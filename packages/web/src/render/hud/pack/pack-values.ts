@@ -97,6 +97,7 @@ const READERS: Readonly<Record<string, Reader>> = Object.freeze(
     'count.sliderBreak': (f: Frame) => f.play?.valueAt('count.sliderBreak', f.time) ?? 0,
     pp: (f: Frame) => f.widgets?.pp.current ?? null,
     'pp.fc': (f: Frame) => f.widgets?.pp.fc ?? null,
+    'pp.fcNow': (f: Frame) => f.widgets?.pp.fcNow ?? null,
     'pp.ss': (f: Frame) => f.widgets?.pp.ss ?? null,
     stars: (f: Frame) => f.widgets?.stars ?? null,
     // The text and the colour come from the same rounded rating, so they always agree.
