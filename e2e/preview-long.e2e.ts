@@ -170,6 +170,7 @@ describeWithFfmpeg('the exact frame of a long project', () => {
     await waitForPreview(page, (now) => now.ready && now.exact, EXACT_WAIT);
     const { unequal, identical } = await comparePreviewWithExport(page, from, {
       span: 2000,
+      exactWaitMs: EXACT_WAIT,
       scenarios: [
         { name: 'long play start of range', at: 0 },
         { name: 'long play middle of range', at: 1000 },

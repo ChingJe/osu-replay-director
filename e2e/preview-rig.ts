@@ -58,12 +58,15 @@ export async function waitForPreview(
   return state!;
 }
 
-/** The preview's pixels at video time `ms`, once the frame is exactly the video's. */
-export async function previewHash(page: Page, ms: number): Promise<string> {
+/**
+ * The preview's pixels at video time `ms`, once the frame is exactly the video's; `timeout` is
+ * how long that may take, ms.
+ */
+export async function previewHash(page: Page, ms: number, timeout = 60_000): Promise<string> {
   const index = Math.round(ms / FRAME_MS);
   const asked = Date.now();
   await page.evaluate((frame) => window.__ordTestPreview!.seekFrame(frame), index);
-  const state = await waitForPreview(page, (now) => now.exact && now.frame === index);
+  const state = await waitForPreview(page, (now) => now.exact && now.frame === index, timeout);
   exactAfterMs.push(Date.now() - asked);
   return state.hash!;
 }
@@ -248,6 +251,8 @@ export interface Comparison {
   readonly span: number;
   /** What a frame may differ by and still count as equal; none by default: bit for bit. */
   readonly tolerance?: { readonly pixels: number; readonly worst: number };
+  /** How long the preview may take to show a compared frame exactly, ms; the default of `previewHash` without it. */
+  readonly exactWaitMs?: number;
 }
 
 /** The scenarios of the time line `scenarioTimeline` makes. */
@@ -312,7 +317,7 @@ export async function comparePreviewWithExport(
   let identical = 0;
   for (const scenario of scenarios) {
     const ms = start + scenario.at;
-    const hash = await previewHash(page, ms);
+    const hash = await previewHash(page, ms, comparison.exactWaitMs);
     const index = Math.round(ms / FRAME_MS);
     if (hash === exported[index - first]) identical++;
     else {
