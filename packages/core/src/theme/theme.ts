@@ -213,6 +213,31 @@ export const BLOCK_THEME: Readonly<ComponentTheme> = Object.freeze({
   motion: DIRECTOR_THEME.motion,
 }) as Readonly<ComponentTheme>;
 
+/**
+ * The theme of the Hairline set of styles: no plates under the elements, a vermilion accent, a
+ * serif (Newsreader) for names and ranks and Outfit for the rest, labels in widely spaced
+ * capitals, no rounding and no theme shadows. The text colour is the set's ink: on a light
+ * background it is set dark.
+ */
+export const HAIRLINE_THEME: Readonly<ComponentTheme> = Object.freeze({
+  baseId: 'hairline',
+  accent: '#ff4f1f',
+  colours: Object.freeze({
+    text: '#f2efe8',
+    muted: '#a8a59f',
+    surface: '#000000',
+    surfaceAlpha: 0,
+    border: DIRECTOR_THEME.colours.border,
+    borderAlpha: DIRECTOR_THEME.colours.borderAlpha,
+    judgement: SET_JUDGEMENT,
+  }),
+  fonts: Object.freeze({ display: 'newsreader', body: 'outfit', numbers: 'outfit' }),
+  plate: 'none',
+  card: Object.freeze({ radius: 0, plate: 'solid', shadow: 0 }),
+  text: Object.freeze({ shadow: 0, letterSpacing: 0.2, uppercaseLabels: true }),
+  motion: DIRECTOR_THEME.motion,
+}) as Readonly<ComponentTheme>;
+
 /** The classic theme with another accent (a copy that shares nothing with it). */
 export function classicThemeWithAccent(accent: string): ComponentTheme {
   return copyData({ ...CLASSIC_THEME, accent }) as ComponentTheme;
