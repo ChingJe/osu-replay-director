@@ -151,6 +151,30 @@ export const DIRECTOR_THEME: Readonly<ComponentTheme> = Object.freeze({
   motion: CLASSIC_THEME.motion,
 }) as Readonly<ComponentTheme>;
 
+/**
+ * The theme of the Arc set of styles: near-black plates, a blue accent, Nunito for everything,
+ * labels in spaced lower case, and no theme shadows (the set's own packs draw a short hard shadow
+ * under their text).
+ */
+export const ARC_THEME: Readonly<ComponentTheme> = Object.freeze({
+  baseId: 'arc',
+  accent: '#4aa3df',
+  colours: Object.freeze({
+    text: '#f0f0f0',
+    muted: '#9aa0a6',
+    surface: '#16181b',
+    surfaceAlpha: 0.92,
+    border: DIRECTOR_THEME.colours.border,
+    borderAlpha: DIRECTOR_THEME.colours.borderAlpha,
+    judgement: Object.freeze({ great: '#62b8ff', ok: '#7fdc8a', meh: '#e8c23a', miss: '#ff6b6b' }),
+  }),
+  fonts: Object.freeze({ display: 'nunito', body: 'nunito', numbers: 'nunito' }),
+  plate: 'solid',
+  card: Object.freeze({ radius: 4, plate: 'solid', shadow: 0 }),
+  text: Object.freeze({ shadow: 0, letterSpacing: 0.06, uppercaseLabels: false }),
+  motion: DIRECTOR_THEME.motion,
+}) as Readonly<ComponentTheme>;
+
 /** The classic theme with another accent (a copy that shares nothing with it). */
 export function classicThemeWithAccent(accent: string): ComponentTheme {
   return copyData({ ...CLASSIC_THEME, accent }) as ComponentTheme;
@@ -164,6 +188,7 @@ export function classicThemeWithAccent(accent: string): ComponentTheme {
 export const BUILTIN_THEMES: Readonly<Record<string, Readonly<ComponentTheme>>> = Object.freeze({
   classic: CLASSIC_THEME,
   director: DIRECTOR_THEME,
+  arc: ARC_THEME,
 });
 
 /** Whether `value` is a colour option's value: a theme role or `#rrggbb` in lower case. */
