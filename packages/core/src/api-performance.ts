@@ -134,6 +134,13 @@ export interface PlayPerformancePoint {
   starRating: number;
   /** pp of the play so far, against that cut beatmap. */
   pp: number;
+  /**
+   * pp the play would get if it were a full combo from here on, against the whole beatmap: the
+   * judgements so far with misses (and slider breaks) turned into 300s, the 100s and 50s kept,
+   * and every object not yet judged a perfect hit. Starts at the SS pp and only falls, with
+   * each 100 and 50. With every object judged it is `PlayPerformance.fcPp`.
+   */
+  fcPp: number;
 }
 
 /** The answer of `pp.play`: a play's pp over time, for the snapshots it was given. */

@@ -145,6 +145,7 @@ export async function fakeOnlineAnswers(
               time: snapshot.time,
               starRating: 1 + snapshot.objects * 0.5,
               pp: snapshot.objects * perObject,
+              fcPp: 160 - Math.min(snapshot.objects, 8) * 2,
             }));
             const last = points.at(-1)?.pp ?? 0;
             return {

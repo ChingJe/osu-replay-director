@@ -146,7 +146,11 @@ internal sealed record DifficultyPerformance(
     StrainPeaks Strains,
     string CalculatorVersion);
 
-internal sealed record PlayPerformancePoint(double Time, double StarRating, double Pp);
+/// <param name="FcPp">
+/// The pp the whole play would get if it were a full combo from here on: the judgements so far
+/// with misses turned into 300s and everything not yet judged perfect, against the whole beatmap.
+/// </param>
+internal sealed record PlayPerformancePoint(double Time, double StarRating, double Pp, double FcPp);
 
 internal sealed record PlayPerformance(
     IReadOnlyList<PlayPerformancePoint> Points,

@@ -83,7 +83,7 @@ function handlers(overrides: Partial<IpcHandlers> = {}): IpcHandlers {
     'library.use': async ({ token }) => ({ ...location, path: token, isDefault: false }),
     'pp.difficulty': async () => difficulty,
     'pp.play': async ({ snapshots }) => ({
-      points: snapshots.map(({ time }) => ({ time, starRating: 1, pp: 1 })),
+      points: snapshots.map(({ time }) => ({ time, starRating: 1, pp: 1, fcPp: 1 })),
       finalPp: 1,
       fcPp: 1,
       ssPp: 1,

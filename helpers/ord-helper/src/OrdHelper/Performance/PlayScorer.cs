@@ -84,6 +84,28 @@ internal sealed class PlayScorer(WorkingBeatmap beatmap, Mod[] mods)
             SliderTailHit = Math.Max(statistics.SliderTailHit, maximum.GetValueOrDefault(HitResult.SliderTailHit)),
         };
 
+    /// <summary>
+    /// The counts of the whole play with full combo, from the judgements made so far: as
+    /// <see cref="FullCombo"/> against the whole beatmap's <paramref name="whole"/> maximum, and
+    /// every hit object not yet judged (<paramref name="whole"/> minus <paramref name="judged"/>,
+    /// the maximum of the objects judged so far) counted as a perfect hit. With every object
+    /// judged this is <see cref="FullCombo"/>.
+    /// </summary>
+    public static ScoreStatisticsParams ProjectedFullCombo(
+        ScoreStatisticsParams statistics,
+        IReadOnlyDictionary<HitResult, int> judged,
+        IReadOnlyDictionary<HitResult, int> whole)
+    {
+        int Remaining(HitResult result) => whole.GetValueOrDefault(result) - judged.GetValueOrDefault(result);
+        var full = FullCombo(statistics, whole);
+        return full with
+        {
+            Great = full.Great + Remaining(HitResult.Great),
+            LargeTickHit = full.LargeTickHit + Remaining(HitResult.LargeTickHit),
+            SmallTickHit = full.SmallTickHit + Remaining(HitResult.SmallTickHit),
+        };
+    }
+
     /// <summary>Rejects negative counts and combos.</summary>
     public static void Validate(ScoreStatisticsParams statistics, int maxCombo, string method)
     {

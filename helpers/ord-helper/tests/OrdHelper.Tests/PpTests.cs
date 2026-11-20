@@ -337,6 +337,104 @@ public sealed class PpTests : IDisposable
         Assert.Equal(0, empty.GetProperty("fcPp").GetDouble());
     }
 
+    private enum Hit
+    {
+        Great,
+        Ok,
+        Miss,
+    }
+
+    /// <summary>
+    /// The snapshots of a play of the Jumps beatmap that judges the objects in order, each as
+    /// <paramref name="hitAt"/> says (misses only on circles): a circle adds one judgement; a
+    /// slider also 3 large ticks and a tail, all hit. Only the first <paramref name="count"/>
+    /// objects are judged (a play that failed there).
+    /// </summary>
+    private static List<object> JumpsSnapshots(JsonElement[] timedStars, int count, Func<int, Hit> hitAt, long? legacyTotalScore = null)
+    {
+        var snapshots = new List<object>();
+        int great = 0, ok = 0, miss = 0, ticks = 0, tails = 0, combo = 0, best = 0;
+        for (var i = 0; i < count; i++)
+        {
+            var slider = i % 4 == 3 && i < timedStars.Length - 1;
+            var hit = hitAt(i);
+            Assert.True(hit == Hit.Great || !slider, "only circles can be missed or 100s here");
+            great += hit == Hit.Great ? 1 : 0;
+            ok += hit == Hit.Ok ? 1 : 0;
+            miss += hit == Hit.Miss ? 1 : 0;
+            ticks += slider ? 3 : 0;
+            tails += slider ? 1 : 0;
+            combo = hit == Hit.Miss ? 0 : combo + (slider ? 5 : 1);
+            best = Math.Max(best, combo);
+            snapshots.Add(new
+            {
+                time = timedStars[i].GetProperty("time").GetDouble(),
+                objects = i + 1,
+                maxCombo = best,
+                statistics = Statistics(great: great, ok: ok, miss: miss, largeTickHit: ticks, sliderTailHit: tails),
+                legacyTotalScore,
+            });
+        }
+        return snapshots;
+    }
+
+    private static double[] FcNow(JsonElement play) =>
+        [.. play.GetProperty("points").EnumerateArray().Select(point => point.GetProperty("fcPp").GetDouble())];
+
+    [Fact]
+    public void ComputesTheFullComboPpOfEverySnapshotAgainstTheWholeBeatmap()
+    {
+        const int groups = 6;
+        var path = Write("jumps.osu", SyntheticBeatmaps.Jumps(groups));
+        var objects = SyntheticBeatmaps.JumpsObjects(groups);
+        var difficulty = Result("pp.difficulty", new { path, mods = NoMods });
+        var timedStars = difficulty.GetProperty("timedStars").EnumerateArray().ToArray();
+        var ssPp = difficulty.GetProperty("ssPp").GetDouble();
+        JsonElement Play(IEnumerable<object> snapshots, object[]? mods = null) =>
+            Result("pp.play", new { path, mods = mods ?? NoMods, snapshots });
+
+        // A perfect play is worth the SS pp from the first judgement on: the part not yet judged
+        // counts as perfect (without it the unjudged slider ticks and tails would pull it down).
+        var perfect = Play(JumpsSnapshots(timedStars, objects, _ => Hit.Great));
+        Assert.All(FcNow(perfect), value => Assert.Equal(ssPp, value, 6));
+
+        // A miss is a 300 in the FC pp, so it neither lowers it nor, by breaking the combo, the
+        // whole beatmap's maximum combo it is given.
+        var missed = Play(JumpsSnapshots(timedStars, objects, i => i == 2 ? Hit.Miss : Hit.Great));
+        Assert.All(FcNow(missed), value => Assert.Equal(ssPp, value, 6));
+        Assert.True(missed.GetProperty("finalPp").GetDouble() < ssPp);
+
+        // Only 100s lower it, once each, and it never rises again.
+        var oks = new HashSet<int> { 4, 9, 14 };
+        var withOks = FcNow(Play(JumpsSnapshots(timedStars, objects, i => oks.Contains(i) ? Hit.Ok : Hit.Great)));
+        Assert.Equal(ssPp, withOks[3], 6);
+        Assert.True(withOks[4] < withOks[3]);
+        Assert.Equal(withOks[4], withOks[8], 9);
+        Assert.True(withOks[9] < withOks[8]);
+        Assert.True(withOks[14] < withOks[13]);
+        Assert.Equal(withOks[14], withOks[^1], 9);
+        for (var i = 1; i < withOks.Length; i++)
+            Assert.True(withOks[i] <= withOks[i - 1] + 1e-9, $"rises at {i}");
+
+        // With every object judged the last value is the play's FC pp, whichever mods and
+        // however the accuracy is counted (a stable play has a total score).
+        foreach (var (mods, legacyTotalScore) in new (object[], long?)[] { (NoMods, null), (new object[] { new { acronym = "CL" } }, 400_000L) })
+        {
+            var play = Play(JumpsSnapshots(timedStars, objects, i => i % 5 == 4 ? Hit.Ok : i == 2 ? Hit.Miss : Hit.Great, legacyTotalScore), mods);
+            Assert.Equal(play.GetProperty("fcPp").GetDouble(), FcNow(play)[^1], 9);
+            Assert.True(FcNow(play)[^1] < play.GetProperty("ssPp").GetDouble());
+        }
+
+        // A play that failed after 9 objects: the FC pp of its last point is still the whole
+        // beatmap's (the SS pp when only 300s were hit), while its `fcPp` is the cut beatmap's.
+        var failed = Play(JumpsSnapshots(timedStars, 9, _ => Hit.Great));
+        Assert.Equal(ssPp, FcNow(failed)[^1], 6);
+        Assert.True(failed.GetProperty("fcPp").GetDouble() < ssPp);
+        var failedWithOk = Play(JumpsSnapshots(timedStars, 9, i => i == 8 ? Hit.Ok : Hit.Great));
+        Assert.True(FcNow(failedWithOk)[^1] < ssPp);
+        Assert.True(FcNow(failedWithOk)[^1] > failedWithOk.GetProperty("finalPp").GetDouble());
+    }
+
     [Fact]
     public void ComputesTheAccuracyAgainstTheMaximumStatisticsOfTheReplay()
     {
