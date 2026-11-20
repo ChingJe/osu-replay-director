@@ -1,5 +1,5 @@
 // End-to-end check of the built-in presets' styles in real exports: the synthetic replay is
-// exported in the Stable+, Showcase, Arc and No HUD presets, with the intro cards and the results, with
+// exported in every built-in preset, with the intro cards and the results, with
 // the pp channels and the osu! API answered by made-up data (see fake-online.ts), and every element
 // and scene must be drawn in the style its preset names (the export reports no style warnings),
 // the same pixels on a second export.
