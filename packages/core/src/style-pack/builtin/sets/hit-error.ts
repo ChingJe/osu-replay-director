@@ -8,8 +8,6 @@ import type { SetTokens } from './tokens.ts';
 const PADDING = 12;
 const HEADER_Y = 14;
 const COUNT_Y = 46;
-/** What the neutral count (slider breaks) is written in. */
-const NEUTRAL = '#c9ced4';
 
 /** A cell of the count row: its name and its number in `colour`, centred in the cell. */
 function countCell(
@@ -52,7 +50,7 @@ function countCell(
 }
 
 /** A thin line between two cells of the count row; `width` is 2 before the neutral count. */
-function divider(index: number, width: number, visible?: string): StyleNode {
+function divider(tokens: SetTokens, index: number, width: number, visible?: string): StyleNode {
   return {
     type: 'rect',
     id: `divider-${index}`,
@@ -61,7 +59,7 @@ function divider(index: number, width: number, visible?: string): StyleNode {
     y: COUNT_Y - 7,
     width,
     height: 14,
-    fill: 'alpha(#ffffff, 0.18)',
+    fill: tokens.palette.divider,
   };
 }
 
@@ -202,7 +200,7 @@ export function hitErrorSet(tokens: SetTokens): StylePackManifest {
               y: 'var(--barY) - 2',
               width: 2,
               height: 'var(--barHeight) + 4',
-              fill: '#ffffffcc',
+              fill: tokens.palette.mark,
               opacity: '1 - item.fade',
             },
           },
@@ -214,16 +212,16 @@ export function hitErrorSet(tokens: SetTokens): StylePackManifest {
             y: 'var(--barY) - 4',
             width: 3,
             height: 'var(--barHeight) + 8',
-            fill: '#ffffff',
+            fill: tokens.palette.mean,
           },
           {
             type: 'group',
             id: 'counts',
             visible: 'var(--counts)',
             children: [
-              divider(1, 1),
-              divider(2, 1),
-              divider(3, 2, 'var(--sliderBreaks)'),
+              divider(tokens, 1, 1),
+              divider(tokens, 2, 1),
+              divider(tokens, 3, 2, 'var(--sliderBreaks)'),
               countCell(tokens, 0, {
                 id: 'ok',
                 label: '100',
@@ -246,7 +244,7 @@ export function hitErrorSet(tokens: SetTokens): StylePackManifest {
                 id: 'break',
                 label: 'SB',
                 value: 'count.sliderBreak',
-                colour: NEUTRAL,
+                colour: tokens.palette.neutral,
                 visible: 'var(--sliderBreaks)',
               }),
             ],

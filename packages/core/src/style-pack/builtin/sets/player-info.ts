@@ -22,7 +22,7 @@ function countryTag(tokens: SetTokens): StyleNode {
     width: 26,
     height: 16,
     children: [
-      { type: 'rect', id: 'tag', width: 26, height: 16, radius: 2, fill: '#2a2d31' },
+      { type: 'rect', id: 'tag', width: 26, height: 16, radius: 2, fill: tokens.palette.raised },
       setText(tokens, {
         id: 'code',
         text: '{player.country}',
@@ -31,7 +31,7 @@ function countryTag(tokens: SetTokens): StyleNode {
         align: 'center',
         size: 11,
         weight: 800,
-        colour: '#dddddd',
+        colour: tokens.palette.smallInk,
       }),
     ],
   };
@@ -115,7 +115,7 @@ export function playerInfoSet(tokens: SetTokens): StylePackManifest {
               avatar: 'player.avatar',
               side: AVATAR.side,
               radius: AVATAR.radius,
-              fill: '#3c4148',
+              fill: tokens.palette.standIn,
               pictureId: 'picture',
               initial: setText(tokens, {
                 id: 'initial',
@@ -126,7 +126,7 @@ export function playerInfoSet(tokens: SetTokens): StylePackManifest {
                 align: 'center',
                 size: 34,
                 weight: 900,
-                colour: '#d0d4d8',
+                colour: tokens.palette.standInInk,
               }),
             }),
           },

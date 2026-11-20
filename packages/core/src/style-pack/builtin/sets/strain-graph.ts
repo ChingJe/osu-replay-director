@@ -99,7 +99,7 @@ export function strainGraphSet(tokens: SetTokens): StylePackManifest {
             x: 'var(--right) - 1',
             width: 2,
             height: 'var(--graphHeight)',
-            fill: '#eeeeee',
+            fill: tokens.palette.playhead,
           },
           {
             type: 'group',

@@ -68,7 +68,7 @@ function pictureNodes(tokens: SetTokens): StyleNode {
         align: 'center',
         size: 17,
         weight: 800,
-        colour: '#dddddd',
+        colour: tokens.palette.smallInk,
       }),
     }),
   };
@@ -179,7 +179,7 @@ function content(tokens: SetTokens): StyleNode {
         width: MODS_BOX.width,
         height: MODS_BOX.height,
         children: [
-          { type: 'rect', id: 'mods-plate', ...MODS_BOX, fill: '#2a2d31' },
+          { type: 'rect', id: 'mods-plate', ...MODS_BOX, fill: tokens.palette.raised },
           setText(tokens, {
             id: 'mods-text',
             text: '{slice(item.mods, 0, 4)}',
@@ -188,7 +188,7 @@ function content(tokens: SetTokens): StyleNode {
             align: 'center',
             size: 10,
             weight: 800,
-            colour: '#c9ced4',
+            colour: tokens.palette.neutral,
           }),
         ],
       },

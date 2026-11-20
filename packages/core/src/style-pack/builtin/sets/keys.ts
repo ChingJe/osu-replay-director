@@ -11,9 +11,6 @@ const TRAIL = { width: 188, inset: 9, minimum: 10 } as const;
 const BPM_RIGHT = 266;
 const BAR = { x: 272, width: 5 } as const;
 const COUNT = { x: 282, width: 38 } as const;
-/** The colour of a block of the trail that has been let go, and of a key bar at rest. */
-const BLOCK = '#3a4048';
-const BAR_REST = '#2c3036';
 
 /** Where a press's block ends on the trail (the right edge is now) and where it starts. */
 const RIGHT = `${TRAIL.width} - (beatmapTime - item.beatmapEnd) * var(--pxPerMs)`;
@@ -47,7 +44,7 @@ function row(tokens: SetTokens, index: 1 | 2): StyleNode {
           width: `${RIGHT} - ${LEFT}`,
           height: ROW.height - 2 * TRAIL.inset,
           radius: 2,
-          fill: `item.beatmapEnd >= beatmapTime ? theme.accent : ${BLOCK}`,
+          fill: `item.beatmapEnd >= beatmapTime ? theme.accent : ${tokens.palette.spent}`,
           opacity: `clamp(${FADE}, 0, 1)`,
         },
       },
@@ -68,7 +65,7 @@ function row(tokens: SetTokens, index: 1 | 2): StyleNode {
         x: BAR.x,
         width: BAR.width,
         height: ROW.height,
-        fill: `${held} ? theme.accent : ${BAR_REST}`,
+        fill: `${held} ? theme.accent : ${tokens.palette.rest}`,
       },
       setText(tokens, {
         id: `count-${index}`,

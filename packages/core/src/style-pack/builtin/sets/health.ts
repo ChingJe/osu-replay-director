@@ -59,7 +59,7 @@ export function healthSet(tokens: SetTokens): StylePackManifest {
         unit: '%',
         group: 'Bar',
       },
-      { key: 'track', kind: 'colour', label: 'Track colour', default: '#23272c', group: 'Bar' },
+      { key: 'track', kind: 'colour', label: 'Track colour', default: tokens.palette.track, group: 'Bar' },
       {
         key: 'thickness',
         kind: 'number',
