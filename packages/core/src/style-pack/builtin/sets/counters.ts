@@ -38,14 +38,16 @@ function counterRoot(
       width: 'box.width',
       height: 'box.height',
       children: [
-        slantedPlate(tokens, {
-          id: 'plate',
-          side: spec.side,
-          width: spec.width,
-          height: spec.height,
-          fill: 'theme.surface',
+        {
+          ...slantedPlate(tokens, {
+            id: 'plate',
+            side: spec.side,
+            width: spec.width,
+            height: spec.height,
+            fill: 'theme.surface',
+          }),
           ...spec.plate,
-        }),
+        },
         {
           type: 'rect',
           id: 'rule',
