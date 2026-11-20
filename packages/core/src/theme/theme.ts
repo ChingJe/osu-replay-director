@@ -180,11 +180,10 @@ export function classicThemeWithAccent(accent: string): ComponentTheme {
   return copyData({ ...CLASSIC_THEME, accent }) as ComponentTheme;
 }
 
-/** The built-in themes by id; a set of styles has the theme under the set's id. */
+/** The built-in themes by id; the themes of the sets of styles are on their tokens. */
 export const BUILTIN_THEMES: Readonly<Record<string, Readonly<ComponentTheme>>> = Object.freeze({
   classic: CLASSIC_THEME,
   director: DIRECTOR_THEME,
-  arc: ARC_THEME,
 });
 
 /** Whether `value` is a colour option's value: a theme role or `#rrggbb` in lower case. */

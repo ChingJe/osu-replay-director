@@ -6,7 +6,7 @@ import { applyBuiltinLayoutPreset } from '../src/layout-preset/builtin-layout-pr
 import { SCENE_KINDS } from '../src/scene-kinds.ts';
 import { checkSceneLooks } from '../src/scenes/check-template.ts';
 import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
-import { BUILTIN_THEMES, checkComponentTheme } from '../src/theme/theme.ts';
+import { ARC_THEME, BUILTIN_THEMES, checkComponentTheme } from '../src/theme/theme.ts';
 
 describe('the built-in presets', () => {
   it('are Stable+, Showcase, Arc and No HUD, with stored layouts that keep the playfield', () => {
@@ -96,7 +96,7 @@ describe('the built-in presets', () => {
     expect(shown.warnings.elements).toEqual([]);
     expect(shown.warnings.scenes).toEqual([]);
     expect(shown.scenes.results.styleId).toBe('builtin:results.showcase');
-    expect(shown.theme).toEqual(BUILTIN_THEMES.arc);
+    expect(shown.theme).toEqual(ARC_THEME);
 
     // No HUD: the playfield (with the cursor) and the beatmap's countdown, nothing else.
     const bare = applyBuiltinLayoutPreset(noHud!, BUILTIN_STYLES);

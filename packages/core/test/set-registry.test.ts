@@ -7,7 +7,6 @@ import { describe, expect, it } from 'vitest';
 import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-preset/builtin-layout-presets.ts';
 import { SET_BOXES } from '../src/style-pack/builtin/sets/geometry.ts';
 import { SETS, SET_MANIFESTS, setManifests } from '../src/style-pack/builtin/sets/index.ts';
-import { BUILTIN_THEMES } from '../src/theme/theme.ts';
 import { CHECKED_SETS, checkedPacks } from './set-pack-states.ts';
 
 describe('the sets of styles', () => {
@@ -15,8 +14,8 @@ describe('the sets of styles', () => {
     expect(SETS.length).toBeGreaterThan(0);
     expect(CHECKED_SETS.map(({ tokens }) => tokens.id)).toEqual(SETS.map((tokens) => tokens.id));
     for (const { tokens, theme } of CHECKED_SETS) {
-      expect(theme, tokens.id).toBe(BUILTIN_THEMES[tokens.id]);
-      expect(theme, tokens.id).toBeDefined();
+      expect(theme, tokens.id).toBe(tokens.theme);
+      expect(theme.baseId, tokens.id).toBe(tokens.id);
     }
   });
 
@@ -26,7 +25,7 @@ describe('the sets of styles', () => {
       const preset = BUILTIN_LAYOUT_PRESETS.find((entry) => entry.id === `builtin:${tokens.id}`);
       expect(preset, tokens.id).toBeDefined();
       expect(preset!.name).toBe(tokens.name);
-      expect(preset!.theme).toBe(BUILTIN_THEMES[tokens.id]);
+      expect(preset!.theme).toBe(tokens.theme);
       const own = preset!.layout.elements.filter((element) =>
         element.styleId.endsWith(`.${tokens.id}`),
       );

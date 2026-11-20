@@ -31,7 +31,7 @@ import { SET_BOXES } from '../style-pack/builtin/sets/geometry.ts';
 import type { SetElementType } from '../style-pack/builtin/sets/geometry.ts';
 import { SETS } from '../style-pack/builtin/sets/index.ts';
 import type { SetTokens } from '../style-pack/builtin/sets/tokens.ts';
-import { BUILTIN_THEMES, CLASSIC_THEME, DIRECTOR_THEME } from '../theme/theme.ts';
+import { CLASSIC_THEME, DIRECTOR_THEME } from '../theme/theme.ts';
 import type { BuiltinLayoutPreset } from './builtin-layout-preset.ts';
 
 function element(
@@ -149,11 +149,9 @@ function setElement(tokens: SetTokens, type: SetElementType): PlacedElement {
 
 /**
  * The layout preset of a set: its twelve packs in their boxes, the flat scenes and the theme
- * the set comes with (`BUILTIN_THEMES` under the set's id).
+ * the set comes with.
  */
 function setPreset(tokens: SetTokens): BuiltinLayoutPreset {
-  const theme = BUILTIN_THEMES[tokens.id];
-  if (theme === undefined) throw new Error(`The set "${tokens.id}" has no theme.`);
   return {
     id: `builtin:${tokens.id}`,
     name: tokens.name,
@@ -166,7 +164,7 @@ function setPreset(tokens: SetTokens): BuiltinLayoutPreset {
       ],
     },
     scenes: FLAT_SCENES,
-    theme,
+    theme: tokens.theme,
   };
 }
 

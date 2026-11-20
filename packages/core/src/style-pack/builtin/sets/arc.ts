@@ -1,3 +1,4 @@
+import { ARC_THEME } from '../../../theme/theme.ts';
 import type { SetTokens } from './tokens.ts';
 
 /** Arc: near-black plates leaning to the centre, a thin accent rule and a short hard shadow. */
@@ -6,6 +7,7 @@ export const ARC_TOKENS: SetTokens = {
   name: 'Arc',
   description:
     'Information along the top and bottom and in the side columns, clear of the playfield.',
+  theme: ARC_THEME,
   shadow: { x: 1, y: 2 },
   slant: 14,
   rule: 3,

@@ -9,6 +9,7 @@
 
 import type { StyledType } from '../../../styles/element-types.ts';
 import type { StyleNode, StylePackManifest } from '../../types.ts';
+import type { ComponentTheme } from '../../../theme/theme.ts';
 import { builtinManifest } from '../shared.ts';
 
 /** The three sizes of text of the bottom row: a label, a secondary number, a primary number. */
@@ -219,6 +220,8 @@ export interface SetTokens {
   readonly name: string;
   /** What the set's layout preset says about itself. */
   readonly description: string;
+  /** The component theme the set comes with (its `baseId` is the set's id). */
+  readonly theme: Readonly<ComponentTheme>;
   /**
    * The hard shadow under the set's text, offset right and down and not blurred; null for a set
    * whose text stands without one. The theme's own text shadow is off in the set's theme.

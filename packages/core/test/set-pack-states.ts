@@ -15,14 +15,14 @@ import type { PackEvent } from '../src/style-pack/run/play-data.ts';
 import { colourOfHex } from '../src/style-pack/run/values.ts';
 import type { Item, Value } from '../src/style-pack/run/values.ts';
 import type { StylePackManifest } from '../src/style-pack/types.ts';
-import { BUILTIN_THEMES, CLASSIC_THEME } from '../src/theme/theme.ts';
+import { CLASSIC_THEME } from '../src/theme/theme.ts';
 import type { ComponentTheme } from '../src/theme/theme.ts';
 import { themeValues } from './builtin-pack-fixtures.ts';
 import { frameOf } from './style-pack-run-fixtures.ts';
 
 /** The sets that are checked, all of `SETS`: their tokens and the theme they come with. */
 export const CHECKED_SETS: readonly { tokens: SetTokens; theme: Readonly<ComponentTheme> }[] =
-  SETS.map((tokens) => ({ tokens, theme: BUILTIN_THEMES[tokens.id]! }));
+  SETS.map((tokens) => ({ tokens, theme: tokens.theme }));
 
 const colour = (hex: string): Value => colourOfHex(hex);
 
