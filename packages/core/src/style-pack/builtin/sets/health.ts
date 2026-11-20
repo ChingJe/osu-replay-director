@@ -1,7 +1,7 @@
 import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
 import { READY, cubicPoints } from '../shared.ts';
 import { boxAndPlace } from './geometry.ts';
-import { setManifest } from './tokens.ts';
+import { inkText, setManifest } from './tokens.ts';
 import type { HealthCurve, HealthFrame, SetTokens } from './token-types.ts';
 
 /**
@@ -47,7 +47,7 @@ function curveBars(shape: HealthCurve): StyleNode[] {
  * The bars of the framed shape: a frame (the track's colour) on either side of the gap in the
  * middle, and in each a fill that stands at the inner end and shortens from the outer one.
  */
-function frameBars(shape: HealthFrame): StyleNode[] {
+function frameBars(shape: HealthFrame, track: string): StyleNode[] {
   const { y, height, edge, inset } = shape;
   const frame = (id: string, x: string): StyleNode => ({
     type: 'rect',
@@ -56,7 +56,7 @@ function frameBars(shape: HealthFrame): StyleNode[] {
     y,
     width: 'var(--frameWidth)',
     height,
-    fill: 'var(--track)',
+    fill: track,
   });
   const fill = (id: string, x: string): StyleNode => ({
     type: 'rect',
@@ -82,7 +82,10 @@ function frameBars(shape: HealthFrame): StyleNode[] {
  * warning colour. The bars run along a curve or stand in frames, as the set's tokens say.
  */
 export function healthSet(tokens: SetTokens): StylePackManifest {
-  const { fill, danger, dangerAt, shape } = tokens.health;
+  const { fill, danger, dangerAt, trackAlpha, shape } = tokens.health;
+  // A set with an ink draws the bar in it, and has no separate option for the bar's colour.
+  const bar = fill === 'ink' ? inkText(tokens) : 'var(--fill)';
+  const track = trackAlpha === 1 ? 'var(--track)' : `alpha(var(--track), ${trackAlpha})`;
   const options: StyleParam[] =
     shape.kind === 'curve'
       ? [
@@ -111,6 +114,10 @@ export function healthSet(tokens: SetTokens): StylePackManifest {
             group: 'Bar',
           },
         ];
+  const fillOption: StyleParam[] =
+    fill === 'ink'
+      ? []
+      : [{ key: 'fill', kind: 'colour', label: 'Bar colour', default: fill, group: 'Bar' }];
   return setManifest(tokens, 'health', {
     description:
       shape.kind === 'curve'
@@ -118,7 +125,7 @@ export function healthSet(tokens: SetTokens): StylePackManifest {
         : 'Two bars in frames that shorten from the outside towards the profile picture.',
     ...boxAndPlace('health'),
     params: [
-      { key: 'fill', kind: 'colour', label: 'Bar colour', default: fill, group: 'Bar' },
+      ...fillOption,
       { key: 'danger', kind: 'colour', label: 'Low colour', default: danger, group: 'Bar' },
       {
         key: 'dangerAt',
@@ -142,7 +149,7 @@ export function healthSet(tokens: SetTokens): StylePackManifest {
     ],
     vars: {
       shown: 'transition(hp, 200ms, out-quint)',
-      colour: 'hp < var(--dangerAt) / 100 ? var(--danger) : var(--fill)',
+      colour: `hp < var(--dangerAt) / 100 ? var(--danger) : ${bar}`,
       ...(shape.kind === 'frame'
         ? {
             level: 'clamp(var(--shown), 0, 1)',
@@ -159,7 +166,7 @@ export function healthSet(tokens: SetTokens): StylePackManifest {
         visible: READY,
         width: 'box.width',
         height: 'box.height',
-        children: shape.kind === 'curve' ? curveBars(shape) : frameBars(shape),
+        children: shape.kind === 'curve' ? curveBars(shape) : frameBars(shape, track),
       },
     ],
   });

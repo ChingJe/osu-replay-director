@@ -78,6 +78,7 @@ export const ARC_TOKENS: SetTokens = {
     fill: 'accent',
     danger: '#ff6b78',
     dangerAt: 30,
+    trackAlpha: 1,
     shape: {
       kind: 'curve',
       thickness: 8,

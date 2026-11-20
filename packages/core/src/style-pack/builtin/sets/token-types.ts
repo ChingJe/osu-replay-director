@@ -308,11 +308,13 @@ export interface CounterTokens {
 
 /** The health element: its bars' default colours, and how they are drawn (`shape`). */
 export interface HealthTokens {
-  /** The colour of the bar: a role of the theme. */
-  readonly fill: 'accent' | 'text';
+  /** The colour of the bar: a role of the theme (the option's default), or the set's ink. */
+  readonly fill: 'accent' | 'text' | 'ink';
   /** The colour below the threshold, and the threshold in per cent. */
   readonly danger: string;
   readonly dangerAt: number;
+  /** How strong the track shows, 0–1: it is the track option's colour at that opacity. */
+  readonly trackAlpha: number;
   readonly shape: HealthCurve | HealthFrame;
 }
 

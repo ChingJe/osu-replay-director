@@ -95,6 +95,7 @@ export const BLOCK_TOKENS: SetTokens = {
     fill: 'text',
     danger: '#ff3b30',
     dangerAt: 30,
+    trackAlpha: 1,
     shape: { kind: 'frame', y: 14, height: 22, edge: 10, inset: { x: 4, y: 4 }, gap: 120 },
   },
   strainGraph: {
