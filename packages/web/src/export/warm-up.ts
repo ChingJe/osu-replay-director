@@ -1,53 +1,49 @@
 /**
  * What an export that starts in the middle of a video has to go through first. A frame depends
  * on the frames before it only through what goes on from one frame to the next (a play's
- * session, an element's animation state), so the first frame to go through is the earliest one
+ * session: the elements show a function of it and the time), so the first frame to go through is the earliest one
  * from which every such thing the first drawn frame has was in every frame up to it.
  */
 
-import { clipLayers } from '@ord/core/edit';
-import type { Layer } from '@ord/core/edit';
-
 /**
- * The keys of what `layers` draws that goes on from one frame to the next: the playbacks (by
- * session) and every element (by element id), whatever it reads: the compositor goes on with an
- * element that was in the previous frame wherever its data comes from, so one that reads the play
- * in one frame and the result on a card in the next is the same run.
+ * What the search for the first frame to go through knows of the frames: the keys of what a frame
+ * draws that goes on from one frame to the next (a playback, by session), and where a run of
+ * frames with the same keys begins.
  */
-export function continuingKeys(layers: readonly Layer[]): Set<string> {
-  const keys = new Set<string>();
-  for (const layer of clipLayers(layers)) {
-    if (layer.kind === 'play') keys.add(`session:${layer.session}`);
-    else if (layer.kind === 'fail') keys.add(`session:fail:${layer.clipId}`);
-    else if (layer.kind === 'element') {
-      keys.add(`element:${layer.elementId}`);
-      if (layer.data.kind === 'replay') keys.add(`session:${layer.data.session}`);
-    }
-  }
-  return keys;
+export interface FrameKeys {
+  /** The keys of frame `frame`. */
+  keysAt(frame: number): ReadonlySet<string>;
+  /**
+   * The first frame, `floor` or later, from which every frame up to `frame` has the keys `frame`
+   * has: `frame` itself when that is not known to be more.
+   */
+  runFrom(frame: number, floor: number): number;
 }
 
 /**
  * The search for the first frame to go through (without drawing it) before drawing frame
  * `index`, as steps: the earliest frame from which every key of `index` is in every frame up to
- * `index`. `keysAt` gives the keys of a frame (see `continuingKeys`). `limit` stops the search that
- * many frames before `index`: a quicker start for a caller that can do with a frame that may
- * differ a little from the exact one. Each step is one frame looked at (it yields how many have
- * been), and the result is the generator's return value.
+ * `index`. `limit` stops the search that many frames before `index`: a quicker start for a caller
+ * that can do with a frame that may differ a little from the exact one. Each step is a run of
+ * frames with the same keys looked at (it yields how many frames have been), and the result is
+ * the generator's return value.
  */
 function* scanStart(
   index: number,
-  keysAt: (frame: number) => ReadonlySet<string>,
+  frames: FrameKeys,
   limit: number,
 ): Generator<number, number, void> {
-  const remaining = new Set(keysAt(index));
+  const remaining = new Set(frames.keysAt(index));
   let start = index;
   const earliest = Math.max(0, index - limit);
-  for (let at = index - 1; at >= earliest && remaining.size > 0; at--) {
-    const present = keysAt(at);
+  for (let at = index - 1; at >= earliest && remaining.size > 0;) {
+    const present = frames.keysAt(at);
     for (const key of [...remaining]) if (!present.has(key)) remaining.delete(key);
-    start = remaining.size === 0 ? at + 1 : at;
-    yield index - at;
+    // The frames of the run have the keys `at` has: none of them takes anything more away.
+    const first = remaining.size === 0 ? at : frames.runFrom(at, earliest);
+    start = remaining.size === 0 ? at + 1 : first;
+    at = first - 1;
+    yield index - first;
   }
   return start;
 }
@@ -71,12 +67,12 @@ export interface LoopControl {
  */
 export async function warmUpStartPaced(
   index: number,
-  keysAt: (frame: number) => ReadonlySet<string>,
+  frames: FrameKeys,
   limit: number,
   control: LoopControl,
 ): Promise<number | null> {
   const total = Math.min(limit, index);
-  const steps = scanStart(index, keysAt, limit);
+  const steps = scanStart(index, frames, limit);
   for (;;) {
     if (control.stop()) return null;
     const step = steps.next();
@@ -154,7 +150,7 @@ function yieldToMain(): Promise<void> {
 
 /**
  * Where a warm-up for frame `index` can go on from instead of starting over: `next` is the frame
- * the renderer's playbacks and elements are exactly at (they went through every frame of the
+ * the renderer's playbacks are exactly at (they went through every frame of the
  * video before it, and none after), null when they are not exactly anywhere. Only a frame at or
  * after `next` can go on from it, and only when that is no more than `limit` frames (an exact
  * warm-up has no limit; a quick one has its own short start, which this one is no longer than).

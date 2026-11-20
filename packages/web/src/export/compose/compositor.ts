@@ -16,8 +16,8 @@
  * - **An element** is a part of the layout (`ElementLayers`) brought to the state of the play it
  *   reads or of the play's result, and drawn under its clip's transform. An element whose file is missing is
  *   replaced by the "Media offline" card.
- * - **Going on and starting over**: a session or an element that was in the previous frame goes
- *   on; any other starts fresh (see `ShotPool`). `advanceFrame` goes through a frame doing only
+ * - **Going on and starting over**: a session that was in the previous frame goes on; any other
+ *   starts fresh (see `ShotPool`). `advanceFrame` goes through a frame doing only
  *   what later frames depend on (the sessions, the cursor trails and shakes; the elements show
  *   a function of those and the time, so they are left alone), which is how an export that
  *   starts in the middle of a video comes to draw the same frames.
@@ -31,6 +31,7 @@ import type {
   ClipLayer,
   EditTimeline,
   FailClip,
+  FrameAdvance,
   FramePlan,
   Layer,
   PlayFacts,
@@ -211,29 +212,28 @@ export class Compositor {
   }
 
   /**
-   * Goes through `plan`'s frame at the instant `time` without drawing it: only what later frames
-   * depend on moves on. That is each playback the plan reads (its engine and the notifications
+   * Goes through a frame at the instant `time` without drawing it (`step`: what its plan reads of
+   * the replay): only what later frames depend on moves on. That is each playback the plan reads (its engine and the notifications
    * the shakes take), and for a play or a failure effect the cursor's trail and the shakes. The
    * elements, the background, the scenes and everything else that shows are a function of that
    * state and the time alone, so they are not brought along: the first frame drawn after this
    * shows them as they would be had every frame before it been drawn.
    */
-  advanceFrame(plan: Readonly<FramePlan>, time: number): void {
+  advanceFrame(step: Readonly<FrameAdvance>, time: number): void {
     if (this.disposed) throw new Error('The compositor was disposed.');
-    const clips = clipLayers(plan.layers);
     this.shotsOfSession = new Map();
-    for (const [session, at] of this.sessionReads(clips)) {
+    for (const { session, time: at } of step.reads) {
       const shot = this.bring(this.pool.use(session), at);
       shot.session.advance();
       this.shotsOfSession.set(session, shot);
     }
-    for (const layer of clips) {
-      if (layer.kind === 'play') {
-        this.trackStage(this.shotsOfSession.get(layer.session)!, layer.placement.rect, time);
-      } else if (layer.kind === 'fail') {
-        const shot = this.bring(this.pool.use(`fail:${layer.clipId}`), this.failTimeOf(layer));
+    for (const stage of step.stages) {
+      if (stage.kind === 'play') {
+        this.trackStage(this.shotsOfSession.get(stage.session)!, stage.rect, time);
+      } else {
+        const shot = this.bring(this.pool.use(`fail:${stage.clipId}`), this.failTimeOf(stage));
         shot.session.advance();
-        this.trackStage(shot, layer.placement.rect, time);
+        this.trackStage(shot, stage.rect, time);
       }
     }
   }
@@ -469,7 +469,7 @@ export class Compositor {
   }
 
   /** The beatmap time the playback of a failure effect's clip shows at the layer's progress. */
-  private failTimeOf(layer: FailLayer): number {
+  private failTimeOf(layer: Pick<FailLayer, 'style' | 'clipId' | 'progress'>): number {
     const { facts } = this.input;
     const effect = this.effectFor(layer.style);
     const failAt = facts.play.failTime ?? playEnd(facts.play);

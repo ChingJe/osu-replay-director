@@ -1,17 +1,17 @@
 /**
  * How a frame renderer gets from one frame to the next that it is asked for: in order (each frame
- * follows the last), by a jump (the playbacks and elements the frame draws are gone through the
+ * follows the last), by a jump (the playbacks the frame draws are gone through the
  * frames they have been running over first, drawing nothing: the warm-up), or from where a
  * warm-up left them. It knows nothing of the compositor: `FrameSteps` is what it does with the
  * frames, so that the order of the work is tested without a graphics card.
  *
- * `exactNext` is what makes a jump forward cheap: the frame the playbacks and elements are exactly
+ * `exactNext` is what makes a jump forward cheap: the frame the playbacks are exactly
  * at (they went through every frame of the video before it, and none after), null when they are
  * not exactly anywhere. A frame at or after it goes on from there instead of starting over.
  */
 
 import { createPace, goThrough, resumeFrom, warmUpStartPaced } from './warm-up.ts';
-import type { LoopControl } from './warm-up.ts';
+import type { FrameKeys, LoopControl } from './warm-up.ts';
 
 /** A frame was not drawn because the caller moved on (`RunOptions.abandon`) or the renderer was let go. */
 export class Abandoned extends Error {
@@ -19,11 +19,9 @@ export class Abandoned extends Error {
 }
 
 /** What a run does with the frames. */
-export interface FrameSteps {
-  /** Forgets what the playbacks and elements went through. */
+export interface FrameSteps extends FrameKeys {
+  /** Forgets what the playbacks went through. */
   restart(): void;
-  /** The keys of what frame `index` draws that goes on from one frame to the next (`continuingKeys`). */
-  keysAt(index: number): ReadonlySet<string>;
   /** Goes through frame `index` drawing nothing. */
   advance(index: number): void;
   /** Draws frame `index`; `wait`: for the frames of its pictures and videos to be decoded. */
@@ -108,7 +106,7 @@ export class FrameRun {
   }
 
   /**
-   * Gets the playbacks and elements ready for frame `index`, drawing nothing: from where they are
+   * Gets the playbacks ready for frame `index`, drawing nothing: from where they are
    * when they are exactly at a frame before it, else afresh, going through the frames before it
    * that they have been running over. True when they are exactly where the video has them.
    */
@@ -133,12 +131,7 @@ export class FrameRun {
     if (start === null) {
       this.exactNext = null;
       steps.restart();
-      start = await warmUpStartPaced(
-        index,
-        (at) => steps.keysAt(at),
-        limit,
-        control(SEARCH_SHARE, 0),
-      );
+      start = await warmUpStartPaced(index, steps, limit, control(SEARCH_SHARE, 0));
       if (start === null) throw new Abandoned();
     } else {
       searched = 0;

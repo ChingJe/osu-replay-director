@@ -8,8 +8,6 @@
 import { describe, expect, it } from 'vitest';
 import { Abandoned, FrameRun } from '../src/export/frame-run.ts';
 import type { FrameSteps, RunOptions } from '../src/export/frame-run.ts';
-import { continuingKeys } from '../src/export/warm-up.ts';
-import type { Layer } from '@ord/core/edit';
 
 /** The first frame the play (the thing that goes on from frame to frame) is in. */
 const PLAY_FROM = 10;
@@ -31,10 +29,8 @@ function world() {
       log.push('restart');
       state.value = 0;
     },
-    keysAt: (frame) =>
-      continuingKeys(
-        frame >= PLAY_FROM ? [{ kind: 'play', session: 'main' } as unknown as Layer] : [],
-      ),
+    keysAt: (frame) => new Set(frame >= PLAY_FROM ? ['session:main'] : []),
+    runFrom: (frame) => frame,
     advance: (frame) => {
       if (frame === fails.advanceAt) throw new Error('the frame went wrong');
       log.push(`advance ${frame}`);

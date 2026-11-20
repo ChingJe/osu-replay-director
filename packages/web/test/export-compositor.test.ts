@@ -1,7 +1,8 @@
 // The compositor with a recording draw kit and fakes for the renderer and the elements: what it asks the kit to draw (with which map, opacity, crop and target) for the
 // layers of a plan. Drawing itself needs a GPU; the e2e tests export real frames with it.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { FramePlan, Layer, Placement } from '@ord/core/edit';
+import { clipLayers } from '@ord/core/edit';
+import type { FrameAdvance, FramePlan, Layer, Placement } from '@ord/core/edit';
 import { IDENTITY, croppedBox, placementMap } from '../src/geometry/affine.ts';
 import { Compositor } from '../src/export/compose/compositor.ts';
 import type { CompositorInput } from '../src/export/compose/compositor.ts';
@@ -249,10 +250,32 @@ function rig(extra: Partial<CompositorInput> = {}, known: string[] = []): Rig {
   return { compositor, stages, stage, play: playLook, game, shown, tracked, steps };
 }
 
+/** What going through `plan`'s frame needs of it: the playbacks it reads and its plays and failure effects. */
+function advanceOf(plan: FramePlan): FrameAdvance {
+  const reads: FrameAdvance['reads'] = [];
+  const stages: FrameAdvance['stages'] = [];
+  for (const layer of clipLayers(plan.layers)) {
+    const read =
+      layer.kind === 'play'
+        ? { session: layer.session, time: layer.time }
+        : layer.kind === 'element' && layer.data.kind === 'replay'
+          ? layer.data
+          : null;
+    if (read !== null && !reads.some((known) => known.session === read.session)) reads.push(read);
+    if (layer.kind === 'play') {
+      stages.push({ kind: 'play', session: layer.session, rect: layer.placement.rect });
+    } else if (layer.kind === 'fail') {
+      const { clipId, style, progress } = layer;
+      stages.push({ kind: 'fail', clipId, style, progress, rect: layer.placement.rect });
+    }
+  }
+  return { reads, stages };
+}
+
 /** Composes `plan` as a frame, or with `advanceOnly` only goes through it. */
 function frame(rigged: Rig, plan: FramePlan, advanceOnly = false): void {
   rigged.compositor.beginFrame();
-  if (advanceOnly) rigged.compositor.advanceFrame(plan, 0);
+  if (advanceOnly) rigged.compositor.advanceFrame(advanceOf(plan), 0);
   else rigged.compositor.compose(plan, 0, null);
   rigged.compositor.endFrame();
 }
