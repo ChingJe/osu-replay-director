@@ -4,10 +4,6 @@ import { boxAndPlace } from './geometry.ts';
 import { setLabel, setManifest, setText } from './tokens.ts';
 import type { SetTokens } from './tokens.ts';
 
-/** The padding of the panel, and the middle lines of its header and of the count row. */
-const PADDING = 12;
-const HEADER_Y = 14;
-const COUNT_Y = 46;
 
 /** A cell of the count row: its name and its number in `colour`, centred in the cell. */
 function countCell(
@@ -33,15 +29,15 @@ function countCell(
       setLabel(tokens, {
         id: `${spec.id}-label`,
         text: spec.label,
-        y: COUNT_Y + (secondary - label) * 0.22,
+        y: tokens.hitError.countY + (secondary - label) * 0.22,
         colour: spec.colour,
       }),
       setText(tokens, {
         id: `${spec.id}-value`,
         text: `{${spec.value}}`,
-        y: COUNT_Y,
+        y: tokens.hitError.countY,
         size: secondary,
-        weight: 700,
+        weight: tokens.numberWeight,
         colour: spec.colour,
         tabular: true,
       }),
@@ -56,7 +52,7 @@ function divider(tokens: SetTokens, index: number, width: number, visible?: stri
     id: `divider-${index}`,
     ...(visible === undefined ? {} : { visible }),
     x: `var(--x0) + ${index} * var(--cellWidth) - ${width / 2}`,
-    y: COUNT_Y - 7,
+    y: tokens.hitError.countY - 7,
     width,
     height: 14,
     fill: tokens.palette.divider,
@@ -86,7 +82,7 @@ function unstableRate(
         text: "{hitError.unstableRate == null ? '—' : fixed(hitError.unstableRate, 2)}",
         y,
         size: secondary,
-        weight: 700,
+        weight: tokens.numberWeight,
         tabular: true,
       }),
     ],
@@ -101,6 +97,7 @@ function unstableRate(
  */
 export function hitErrorSet(tokens: SetTokens): StylePackManifest {
   const { width, height } = boxAndPlace('hitError').box;
+  const { padding, headerY, panelBar, freeBar } = tokens.hitError;
   const half = 'var(--half)';
   const barX = (share: string): string => `var(--x0) + ${half} * (1 + ${share})`;
   return setManifest(tokens, 'hitError', {
@@ -121,11 +118,11 @@ export function hitErrorSet(tokens: SetTokens): StylePackManifest {
     ],
     vars: {
       // Where the bar starts and how wide it is: inside the panel's padding, or the box's width.
-      x0: `var(--panel) ? ${PADDING} : 0`,
-      bw: `var(--panel) ? ${width - 2 * PADDING} : ${width}`,
+      x0: `var(--panel) ? ${padding} : 0`,
+      bw: `var(--panel) ? ${width - 2 * padding} : ${width}`,
       half: 'var(--bw) / 2',
-      barY: 'var(--panel) ? 28 : 24',
-      barHeight: 'var(--panel) ? 6 : 8',
+      barY: `var(--panel) ? ${panelBar.y} : ${freeBar.y}`,
+      barHeight: `var(--panel) ? ${panelBar.height} : ${freeBar.height}`,
       cells: 'var(--sliderBreaks) ? 4 : 3',
       cellWidth: 'var(--bw) / var(--cells)',
       ...hitWindowVars('var(--half)'),
@@ -147,19 +144,19 @@ export function hitErrorSet(tokens: SetTokens): StylePackManifest {
             children: [
               { type: 'rect', id: 'plate', width, height, fill: 'theme.surface' },
               { type: 'rect', id: 'rule', width, height: tokens.rule, fill: 'theme.accent' },
-              unstableRate(tokens, 'ur', HEADER_Y, PADDING, 'start'),
+              unstableRate(tokens, 'ur', headerY, padding, 'start'),
               setLabel(tokens, {
                 id: 'mean',
                 visible: 'var(--average) and hitError.average != null',
                 text: "{(hitError.average >= 0 ? '+' : '') + fixed(hitError.average, 1)} ms",
-                x: width - PADDING,
-                y: HEADER_Y + 1.5,
+                x: width - padding,
+                y: headerY + 1.5,
                 align: 'right',
               }),
             ],
           },
           {
-            ...unstableRate(tokens, 'ur-free', 10, 0, 'center'),
+            ...unstableRate(tokens, 'ur-free', freeBar.unstableRateY, 0, 'center'),
             visible: 'var(--ur) and not var(--panel)',
           },
           {

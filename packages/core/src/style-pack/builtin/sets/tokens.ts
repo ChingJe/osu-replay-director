@@ -58,6 +58,18 @@ export interface TopRowTokens {
   readonly gradeGap: number;
 }
 
+/** The places in the hit error module, in px of its box (the bar is the module's centre). */
+export interface HitErrorTokens {
+  /** The padding of the panel, and the middle lines of its header and of the count row. */
+  readonly padding: number;
+  readonly headerY: number;
+  readonly countY: number;
+  /** The bar's top and height with the panel on. */
+  readonly panelBar: { readonly y: number; readonly height: number };
+  /** The bar's top and height with the panel off, and the middle line of the unstable rate above it. */
+  readonly freeBar: { readonly y: number; readonly height: number; readonly unstableRateY: number };
+}
+
 export interface SetTokens {
   /** The set's id in the ids of its packs (`arc` in `score.arc`). */
   readonly id: string;
@@ -79,6 +91,7 @@ export interface SetTokens {
   readonly numberWeight: number;
   readonly palette: SetPalette;
   readonly topRow: TopRowTokens;
+  readonly hitError: HitErrorTokens;
 }
 
 type PackSpec = Parameters<typeof builtinManifest>[0];
