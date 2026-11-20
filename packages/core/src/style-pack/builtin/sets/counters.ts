@@ -22,6 +22,10 @@ function counterRoot(
     readonly height: number;
     readonly primary: StyleNode;
     readonly secondary: StyleNode;
+    /** More after the secondary line (the combo's mark in the accent). */
+    readonly after?: readonly StyleNode[];
+    /** What is added to the plate (an animation of its own). */
+    readonly plate?: Partial<StyleNode>;
   },
 ): StyleNode[] {
   const { slant, rule } = tokens;
@@ -40,6 +44,7 @@ function counterRoot(
           width: spec.width,
           height: spec.height,
           fill: 'theme.surface',
+          ...spec.plate,
         }),
         {
           type: 'rect',
@@ -57,6 +62,7 @@ function counterRoot(
           children: [
             { ...spec.primary, y: middle },
             { ...spec.secondary, y: middle + secondaryOffset(tokens) },
+            ...(spec.after ?? []).map((node) => ({ ...node, y: middle + secondaryOffset(tokens) })),
           ],
         },
       ],
@@ -64,19 +70,42 @@ function counterRoot(
   ];
 }
 
+/** What the combo says after its number: the highest combo and the unit, or the unit alone. */
+function comboRest(tokens: SetTokens): string {
+  const { comboMark, markInAccent } = tokens.counters;
+  // The mark that is in the accent is a text of its own after this one.
+  if (markInAccent) return "{var(--max) ? ' / ' + thousands(combo.max ?? 0) : ''}";
+  return `{var(--max) ? ' / ' + thousands(combo.max ?? 0) + '${comboMark}' : '${comboMark}'}`;
+}
+
+/** How a combo break flashes: the number goes red, or the plate does; both settle back. */
+const BREAK_FLASH = {
+  text: {
+    keyframes: {
+      '0%': { colour: 'theme.judgement.miss' },
+      '100%': { colour: 'theme.text' },
+    },
+  },
+  plate: {
+    keyframes: {
+      '0%': { fill: 'theme.judgement.miss' },
+      '100%': { fill: 'theme.surface' },
+    },
+  },
+} as const;
+
 /** The combo and the highest combo of the play so far, with a pop on every increase. */
 export function comboSet(tokens: SetTokens): StylePackManifest {
   const { width, height } = boxAndPlace('combo').box;
+  const { markInAccent, comboMark, breakFlash } = tokens.counters;
+  const flash = { keyframes: 'break', on: 'combo.break', duration: '600ms', easing: 'ease-out' };
   return setManifest(tokens, 'combo', {
-    description: 'The combo and the highest combo so far on a leaning plate.',
+    description: `The combo and the highest combo so far on ${tokens.slant === 0 ? 'a block' : 'a leaning plate'}.`,
     ...boxAndPlace('combo'),
     params: [{ key: 'max', kind: 'boolean', label: 'Highest combo', default: true }],
     keyframes: {
       pop: { '0%': { scale: 1.12 }, '100%': { scale: 1 } },
-      break: {
-        '0%': { colour: 'theme.judgement.miss' },
-        '100%': { colour: 'theme.text' },
-      },
+      break: BREAK_FLASH[breakFlash].keyframes,
     },
     root: counterRoot(tokens, {
       side: 'left',
@@ -94,18 +123,33 @@ export function comboSet(tokens: SetTokens): StylePackManifest {
         origin: ['50%', '50%'],
         animations: [
           { keyframes: 'pop', on: 'combo.increase', duration: '150ms', easing: 'ease-out' },
-          { keyframes: 'break', on: 'combo.break', duration: '600ms', easing: 'ease-out' },
+          ...(breakFlash === 'text' ? [flash] : []),
         ],
       },
       secondary: setText(tokens, {
         id: 'rest',
-        text: "{var(--max) ? ' / ' + thousands(combo.max ?? 0) + 'x' : 'x'}",
+        text: comboRest(tokens),
         y: 0,
         size: tokens.ramp.secondary,
         weight: tokens.numberWeight,
         colour: 'theme.muted',
         tabular: true,
       }),
+      ...(markInAccent
+        ? {
+            after: [
+              setText(tokens, {
+                id: 'mark',
+                text: comboMark,
+                y: 0,
+                size: tokens.ramp.secondary,
+                weight: tokens.numberWeight,
+                colour: 'theme.accent',
+              }),
+            ],
+          }
+        : {}),
+      ...(breakFlash === 'plate' ? { plate: { animations: [flash] } } : {}),
     }),
   });
 }
@@ -114,7 +158,7 @@ export function comboSet(tokens: SetTokens): StylePackManifest {
 export function ppSet(tokens: SetTokens): StylePackManifest {
   const { width, height } = boxAndPlace('pp').box;
   return setManifest(tokens, 'pp', {
-    description: 'The pp so far and the pp as a full combo from here on a leaning plate.',
+    description: `The pp so far and the pp as a full combo from here on ${tokens.slant === 0 ? 'a block' : 'a leaning plate'}.`,
     ...boxAndPlace('pp'),
     params: [{ key: 'fc', kind: 'boolean', label: 'Full combo pp', default: true }],
     vars: {
@@ -135,7 +179,7 @@ export function ppSet(tokens: SetTokens): StylePackManifest {
       }),
       secondary: setText(tokens, {
         id: 'rest',
-        text: "{var(--fc) and var(--fcNow) != null ? ' / ' + thousands(var(--fcNow)) + 'pp' : 'pp'}",
+        text: `{var(--fc) and var(--fcNow) != null ? ' / ' + thousands(var(--fcNow)) + '${tokens.units.pp}' : '${tokens.units.pp}'}`,
         y: 0,
         size: tokens.ramp.secondary,
         weight: tokens.numberWeight,

@@ -442,7 +442,8 @@ export function setLabel(
 /**
  * A plate that leans, as the polygon of its four corners in a box `width` by `height`: the top
  * edge is shortened by the set's slant on the `left` or `right` side (the plate is a
- * parallelogram), so that a pair of plates on either side of a centre lean towards it.
+ * parallelogram), so that a pair of plates on either side of a centre lean towards it. A set
+ * whose slant is 0 has a plain rectangle.
  */
 export function slantedPlate(
   tokens: SetTokens,
@@ -457,6 +458,7 @@ export function slantedPlate(
   const lean = tokens.slant;
   const width = spec.width;
   const height = spec.height;
+  if (lean === 0) return { type: 'rect', id: spec.id, width, height, fill: spec.fill };
   const at = (value: number | string, by: number): number | string =>
     typeof value === 'number' ? value + by : by === 0 ? value : `${value} - ${-by}`;
   const points =
