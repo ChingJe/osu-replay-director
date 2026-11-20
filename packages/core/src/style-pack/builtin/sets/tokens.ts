@@ -125,6 +125,56 @@ export interface PlayerInfoTokens {
   };
 }
 
+/**
+ * The places in a leaderboard row as drawn at full size, in px. Right-hand columns are counted
+ * from the content's right edge, so that a row that is shrunk to fit many rows still fills the
+ * width.
+ */
+export interface LeaderboardTokens {
+  /**
+   * A row's height, the width of its content (which starts `left` px in; the live row's marker
+   * is to its left, `mark` wide).
+   */
+  readonly row: {
+    readonly height: number;
+    readonly width: number;
+    readonly left: number;
+    readonly mark: number;
+  };
+  /** The live row's marker height, the footer's height. */
+  readonly markHeight: number;
+  readonly footer: number;
+  /** The rows of everyone but the play being shown are drawn this strong (0–1). */
+  readonly dimmed: number;
+  readonly avatar: { readonly x: number; readonly side: number; readonly radius: number };
+  /** Where the name and the score start with and without a picture. */
+  readonly nameX: { readonly withAvatar: number; readonly without: number };
+  /** The middle lines of a row's two text lines. */
+  readonly upper: number;
+  readonly lower: number;
+  /** How far the right-hand columns' right edges are from the content's right edge. */
+  readonly fromRight: {
+    readonly pp: number;
+    readonly miss: number;
+    readonly combo: number;
+    readonly mods: number;
+  };
+  /** The mods tag's size. */
+  readonly mods: { readonly width: number; readonly height: number };
+  /** The rank: its centre's x, its size, its middle line with and without a picture. */
+  readonly rank: {
+    readonly x: number;
+    readonly size: number;
+    readonly withAvatarY: number;
+    readonly withoutY: number;
+  };
+  /** The grade's place with a picture (on its corner) and without (under the rank). */
+  readonly grade: {
+    readonly withAvatar: { readonly x: number; readonly y: number };
+    readonly without: { readonly x: number; readonly y: number };
+  };
+}
+
 export interface SetTokens {
   /** The set's id in the ids of its packs (`arc` in `score.arc`). */
   readonly id: string;
@@ -149,6 +199,7 @@ export interface SetTokens {
   readonly hitError: HitErrorTokens;
   readonly keys: KeysTokens;
   readonly playerInfo: PlayerInfoTokens;
+  readonly leaderboard: LeaderboardTokens;
 }
 
 type PackSpec = Parameters<typeof builtinManifest>[0];

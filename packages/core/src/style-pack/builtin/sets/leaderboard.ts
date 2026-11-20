@@ -5,28 +5,6 @@ import { boxAndPlace } from './geometry.ts';
 import { setLabel, setManifest, setText } from './tokens.ts';
 import type { SetTokens } from './tokens.ts';
 
-/**
- * A row as drawn at full size: its height, the width of its content (which starts 12 px in, the
- * live row's marker being to its left), and the columns' places. Right-hand columns are counted
- * from the content's right edge, so that a row that is shrunk to fit many rows still fills the
- * width.
- */
-const ROW = { height: 47, width: 332, left: 12, mark: 4 } as const;
-const FOOTER = 24;
-const AVATAR = { x: 24, side: 36, radius: 3 } as const;
-const NAME_X_WITH_AVATAR = 72;
-const NAME_X = 24;
-/** The middle lines of a row's two text lines. */
-const UPPER = 13;
-const LOWER = 32.5;
-/** How far the right-hand columns' right edges are from the content's right edge. */
-const FROM_RIGHT = { pp: 36, miss: 126, combo: 144, mods: 32 } as const;
-const MODS_BOX = { width: 32, height: 18 } as const;
-/** The live row's marker: its height at full size. */
-const MARK_HEIGHT = 34;
-/** The muted rows (everyone but the play being shown) are drawn this strong. */
-const DIMMED = 0.82;
-
 /** A text of a row, vertically centred on `y` (an expression of the row's variables). */
 function cell(
   tokens: SetTokens,
@@ -39,25 +17,26 @@ function cell(
   return setText(tokens, {
     ...rest,
     weight: weight ?? 600,
-    ...(muted === true ? { opacity: `item.live ? 1 : ${DIMMED}` } : {}),
+    ...(muted === true ? { opacity: `item.live ? 1 : ${tokens.leaderboard.dimmed}` } : {}),
   });
 }
 
 /** The row's picture: a stand-in on a tone of the name, its initial, and the profile picture. */
 function pictureNodes(tokens: SetTokens): StyleNode {
-  const side = AVATAR.side;
+  const { row, avatar } = tokens.leaderboard;
+  const side = avatar.side;
   return {
     type: 'group',
     id: 'picture',
     visible: 'var(--avatars)',
-    x: AVATAR.x,
-    y: (ROW.height - side) / 2,
+    x: avatar.x,
+    y: (row.height - side) / 2,
     width: side,
     height: side,
     children: standInPicture({
       avatar: 'item.avatar',
       side,
-      radius: AVATAR.radius,
+      radius: avatar.radius,
       fill: `pick(mod(hash(item.name), ${PLACEHOLDER_TONES.length}), ${PLACEHOLDER_TONES.join(', ')})`,
       initial: setText(tokens, {
         id: 'initial',
@@ -76,24 +55,25 @@ function pictureNodes(tokens: SetTokens): StyleNode {
 
 /** One row's content at full size, in a group the row shrinks when many rows are shown. */
 function content(tokens: SetTokens): StyleNode {
+  const { row, upper, lower, fromRight, mods, rank } = tokens.leaderboard;
   const right = (from: number): string => `var(--contentWidth) - ${from}`;
   return {
     type: 'group',
     id: 'content',
-    x: ROW.left,
+    x: row.left,
     y: 'var(--contentTop)',
     width: 'var(--contentWidth)',
-    height: ROW.height,
+    height: row.height,
     scale: 'var(--shrink)',
     origin: [0, 0],
     children: [
       cell(tokens, {
         id: 'rank',
         text: '{item.rank}',
-        x: 9,
+        x: rank.x,
         y: 'var(--rankY)',
         align: 'center',
-        size: 16,
+        size: rank.size,
         weight: 800,
         colour: 'theme.muted',
       }),
@@ -113,7 +93,7 @@ function content(tokens: SetTokens): StyleNode {
         id: 'name',
         text: '{ellipsis(item.name, 14)}',
         x: 'var(--nameX)',
-        y: UPPER,
+        y: upper,
         size: 17,
         weight: 700,
         muted: true,
@@ -122,7 +102,7 @@ function content(tokens: SetTokens): StyleNode {
         id: 'score',
         text: "{fixed(item.score / 1000000, 1) + 'M'}",
         x: 'var(--nameX)',
-        y: LOWER,
+        y: lower,
         size: 14,
         colour: 'theme.muted',
         tabular: true,
@@ -130,8 +110,8 @@ function content(tokens: SetTokens): StyleNode {
       cell(tokens, {
         id: 'combo',
         text: "{thousands(item.combo.max) + 'x'}",
-        x: right(FROM_RIGHT.combo),
-        y: LOWER,
+        x: right(fromRight.combo),
+        y: lower,
         align: 'right',
         size: 14,
         colour: 'theme.muted',
@@ -141,8 +121,8 @@ function content(tokens: SetTokens): StyleNode {
         id: 'misses',
         visible: 'item.count.miss > 0',
         text: '{item.count.miss}',
-        x: right(FROM_RIGHT.miss),
-        y: LOWER,
+        x: right(fromRight.miss),
+        y: lower,
         align: 'right',
         size: 14,
         weight: 700,
@@ -152,8 +132,8 @@ function content(tokens: SetTokens): StyleNode {
       cell(tokens, {
         id: 'pp',
         text: "{item.pp == null ? '—' : thousands(item.pp)}pp",
-        x: right(FROM_RIGHT.pp),
-        y: UPPER,
+        x: right(fromRight.pp),
+        y: upper,
         align: 'right',
         size: 18,
         weight: 800,
@@ -163,8 +143,8 @@ function content(tokens: SetTokens): StyleNode {
       cell(tokens, {
         id: 'accuracy',
         text: '{item.accuracy.text}%',
-        x: right(FROM_RIGHT.pp),
-        y: LOWER,
+        x: right(fromRight.pp),
+        y: lower,
         align: 'right',
         size: 14,
         colour: 'theme.muted',
@@ -174,17 +154,17 @@ function content(tokens: SetTokens): StyleNode {
         type: 'group',
         id: 'mods',
         visible: "item.mods != ''",
-        x: right(FROM_RIGHT.mods),
-        y: (ROW.height - MODS_BOX.height) / 2,
-        width: MODS_BOX.width,
-        height: MODS_BOX.height,
+        x: right(fromRight.mods),
+        y: (row.height - mods.height) / 2,
+        width: mods.width,
+        height: mods.height,
         children: [
-          { type: 'rect', id: 'mods-plate', ...MODS_BOX, fill: tokens.palette.raised },
+          { type: 'rect', id: 'mods-plate', ...mods, fill: tokens.palette.raised },
           setText(tokens, {
             id: 'mods-text',
             text: '{slice(item.mods, 0, 4)}',
-            x: MODS_BOX.width / 2,
-            y: MODS_BOX.height / 2 + 0.5,
+            x: mods.width / 2,
+            y: mods.height / 2 + 0.5,
             align: 'center',
             size: 10,
             weight: 800,
@@ -203,6 +183,7 @@ function content(tokens: SetTokens): StyleNode {
  * when a rank changes, and the footer says how the board is sorted.
  */
 export function leaderboardSet(tokens: SetTokens): StylePackManifest {
+  const { row, footer, nameX, markHeight, rank, grade } = tokens.leaderboard;
   return setManifest(tokens, 'leaderboard', {
     description: 'Plain rows with a profile picture, the grade, the pp and the accuracy.',
     ...boxAndPlace('leaderboard'),
@@ -214,17 +195,17 @@ export function leaderboardSet(tokens: SetTokens): StylePackManifest {
     ],
     vars: {
       shown: BOARD_VARS.shown,
-      footerHeight: `var(--footer) ? ${FOOTER} : 0`,
+      footerHeight: `var(--footer) ? ${footer} : 0`,
       // A row is as high as it is at full size, or less when the rows would not fit the box.
-      rowHeight: `min(${ROW.height}, (box.height - var(--footerHeight)) / var(--rows))`,
-      shrink: `min(1, var(--rowHeight) / ${ROW.height})`,
-      contentWidth: `${ROW.width} / var(--shrink)`,
-      contentTop: `(var(--rowHeight) - ${ROW.height} * var(--shrink)) / 2`,
-      nameX: `var(--avatars) ? ${NAME_X_WITH_AVATAR} : ${NAME_X}`,
+      rowHeight: `min(${row.height}, (box.height - var(--footerHeight)) / var(--rows))`,
+      shrink: `min(1, var(--rowHeight) / ${row.height})`,
+      contentWidth: `${row.width} / var(--shrink)`,
+      contentTop: `(var(--rowHeight) - ${row.height} * var(--shrink)) / 2`,
+      nameX: `var(--avatars) ? ${nameX.withAvatar} : ${nameX.without}`,
       // Without pictures the grade sits under the rank instead of on the picture.
-      rankY: 'var(--avatars) ? 23.5 : 15',
-      gradeX: 'var(--avatars) ? 56 : 9',
-      gradeY: 'var(--avatars) ? 34 : 33',
+      rankY: `var(--avatars) ? ${rank.withAvatarY} : ${rank.withoutY}`,
+      gradeX: `var(--avatars) ? ${grade.withAvatar.x} : ${grade.without.x}`,
+      gradeY: `var(--avatars) ? ${grade.withAvatar.y} : ${grade.without.y}`,
     },
     root: boardRoot([
       {
@@ -245,9 +226,9 @@ export function leaderboardSet(tokens: SetTokens): StylePackManifest {
               type: 'rect',
               id: 'mark',
               visible: 'item.live',
-              y: `(var(--rowHeight) - ${MARK_HEIGHT} * var(--shrink)) / 2`,
-              width: ROW.mark,
-              height: `${MARK_HEIGHT} * var(--shrink)`,
+              y: `(var(--rowHeight) - ${markHeight} * var(--shrink)) / 2`,
+              width: row.mark,
+              height: `${markHeight} * var(--shrink)`,
               fill: 'theme.accent',
             },
             content(tokens),
@@ -259,7 +240,7 @@ export function leaderboardSet(tokens: SetTokens): StylePackManifest {
         visible: 'var(--footer) and leaderboard.order != null',
         text: 'Sorted by {leaderboard.order}',
         x: 'box.width / 2',
-        y: `length(var(--shown)) * var(--rowHeight) + ${FOOTER / 2}`,
+        y: `length(var(--shown)) * var(--rowHeight) + ${footer / 2}`,
         align: 'center',
         size: 14,
         italic: true,
