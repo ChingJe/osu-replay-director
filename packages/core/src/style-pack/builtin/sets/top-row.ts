@@ -4,10 +4,6 @@ import { boxAndPlace } from './geometry.ts';
 import { setManifest, setText } from './tokens.ts';
 import type { SetTokens } from './tokens.ts';
 
-/** The size of the numbers of the top row, and the middle line they are centred on. */
-const SIZE = 24;
-const MIDDLE = 18;
-
 /** The switch of the set's hard shadow: an option of the packs that have one. */
 const SHADOW_PARAM: StyleParam = { key: 'shadow', kind: 'boolean', label: 'Shadow', default: true };
 
@@ -20,9 +16,9 @@ function number(
 ): StyleNode {
   return setText(tokens, {
     ...spec,
-    y: MIDDLE,
-    size: SIZE,
-    weight: spec.weight ?? 700,
+    y: tokens.topRow.middle,
+    size: tokens.topRow.size,
+    weight: spec.weight ?? tokens.numberWeight,
     shadow: 'var(--shadow)',
   });
 }
@@ -44,12 +40,12 @@ export function starsSet(tokens: SetTokens): StylePackManifest {
           {
             type: 'polygon',
             id: 'star',
-            x: 12,
-            y: MIDDLE,
+            x: tokens.topRow.star.x,
+            y: tokens.topRow.middle,
             fill: 'theme.accent',
-            points: starPoints(11),
+            points: starPoints(tokens.topRow.star.radius),
           },
-          number(tokens, { id: 'value', text: '{stars.text}', x: 30 }),
+          number(tokens, { id: 'value', text: '{stars.text}', x: tokens.topRow.starNumberX }),
         ],
       },
     ],
@@ -144,7 +140,7 @@ export function accuracySet(tokens: SetTokens): StylePackManifest {
             type: 'group',
             id: 'line',
             width: 'box.width',
-            layout: { direction: 'row', gap: 8, align: 'end' },
+            layout: { direction: 'row', gap: tokens.topRow.gradeGap, align: 'end' },
             children: [
               number(tokens, {
                 id: 'value',

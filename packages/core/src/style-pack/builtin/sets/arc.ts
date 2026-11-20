@@ -10,6 +10,8 @@ export const ARC_TOKENS: SetTokens = {
   slant: 14,
   rule: 3,
   ramp: { label: 13, secondary: 20, primary: 28 },
+  numberWeight: 700,
+  topRow: { size: 24, middle: 18, star: { x: 12, radius: 11 }, starNumberX: 30, gradeGap: 8 },
   palette: {
     raised: '#2a2d31',
     standIn: '#3c4148',

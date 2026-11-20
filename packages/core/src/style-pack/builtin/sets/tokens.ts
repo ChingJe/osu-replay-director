@@ -46,6 +46,18 @@ export interface SetPalette {
   readonly playhead: string;
 }
 
+/** The numbers of the top row (stars, bpm, score, accuracy), in px of the 1920 by 1080 frame. */
+export interface TopRowTokens {
+  /** The size of the numbers, and the middle line they are centred on. */
+  readonly size: number;
+  readonly middle: number;
+  /** The star before the star rating: the centre's x and the radius; then where the number starts. */
+  readonly star: { readonly x: number; readonly radius: number };
+  readonly starNumberX: number;
+  /** The gap between the accuracy and the grade after it. */
+  readonly gradeGap: number;
+}
+
 export interface SetTokens {
   /** The set's id in the ids of its packs (`arc` in `score.arc`). */
   readonly id: string;
@@ -63,7 +75,10 @@ export interface SetTokens {
   /** How thick the rule along a plate's top edge is, in px. */
   readonly rule: number;
   readonly ramp: TypeRamp;
+  /** The weight of the set's numbers (the counters, the top row, the hit error's counts). */
+  readonly numberWeight: number;
   readonly palette: SetPalette;
+  readonly topRow: TopRowTokens;
 }
 
 type PackSpec = Parameters<typeof builtinManifest>[0];
