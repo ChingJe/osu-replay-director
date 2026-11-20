@@ -5,6 +5,7 @@
  */
 
 import type { StylePackManifest } from '../../types.ts';
+import { ARC_TOKENS } from './arc.ts';
 import { accuracySet, bpmSet, scoreSet, starsSet } from './top-row.ts';
 import { comboSet, ppSet } from './counters.ts';
 import { healthSet } from './health.ts';
@@ -13,7 +14,6 @@ import { keysSet } from './keys.ts';
 import { leaderboardSet } from './leaderboard.ts';
 import { playerInfoSet } from './player-info.ts';
 import { strainGraphSet } from './strain-graph.ts';
-import { ARC_TOKENS } from './tokens.ts';
 import type { SetTokens } from './tokens.ts';
 
 /** The sets, in the order their packs are listed. */

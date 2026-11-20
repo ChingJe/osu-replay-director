@@ -18,6 +18,34 @@ export interface TypeRamp {
   readonly primary: number;
 }
 
+/**
+ * The colours a set uses besides the theme's: the greys of its small plates and pictures and the
+ * marks of the hit error bar. They are the set's own because a theme has no role for them.
+ */
+export interface SetPalette {
+  /** The raised small plates: the country tag, the mods tag. */
+  readonly raised: string;
+  /** The tone a profile picture stands in with while it has none, and its initial's ink. */
+  readonly standIn: string;
+  readonly standInInk: string;
+  /** The ink of small text on a raised plate or a stand-in (country code, a row's initial). */
+  readonly smallInk: string;
+  /** What is written in when it is not a judgement: the slider breaks, the mods. */
+  readonly neutral: string;
+  /** The thin line between two counts. */
+  readonly divider: string;
+  /** A hit on the error bar, and the tick of the mean error. */
+  readonly mark: string;
+  readonly mean: string;
+  /** The health's track. */
+  readonly track: string;
+  /** A block of the keys' trail that has been let go, and a key's bar at rest. */
+  readonly spent: string;
+  readonly rest: string;
+  /** The line that marks the play's place on the strain graph. */
+  readonly playhead: string;
+}
+
 export interface SetTokens {
   /** The set's id in the ids of its packs (`arc` in `score.arc`). */
   readonly id: string;
@@ -35,19 +63,8 @@ export interface SetTokens {
   /** How thick the rule along a plate's top edge is, in px. */
   readonly rule: number;
   readonly ramp: TypeRamp;
+  readonly palette: SetPalette;
 }
-
-/** Arc: near-black plates leaning to the centre, a thin accent rule and a short hard shadow. */
-export const ARC_TOKENS: SetTokens = {
-  id: 'arc',
-  name: 'Arc',
-  description:
-    'Information along the top and bottom and in the side columns, clear of the playfield.',
-  shadow: { x: 1, y: 2 },
-  slant: 14,
-  rule: 3,
-  ramp: { label: 13, secondary: 20, primary: 28 },
-};
 
 type PackSpec = Parameters<typeof builtinManifest>[0];
 

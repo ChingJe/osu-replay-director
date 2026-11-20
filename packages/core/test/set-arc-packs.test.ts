@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { setManifests } from '../src/style-pack/builtin/sets/index.ts';
-import { ARC_TOKENS } from '../src/style-pack/builtin/sets/tokens.ts';
+import { ARC_TOKENS } from '../src/style-pack/builtin/sets/arc.ts';
 import type {
   FrameNode,
   GroupFrame,
