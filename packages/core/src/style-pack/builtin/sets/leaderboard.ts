@@ -1,8 +1,9 @@
 import type { StyleNode, StylePackManifest } from '../../types.ts';
-import { BOARD_VARS, ORDER_PARAM, boardRoot, rowsParam } from '../leaderboard-shared.ts';
+import { boardRoot } from '../leaderboard-shared.ts';
 import { PLACEHOLDER_TONES, standInPicture } from '../shared.ts';
 import { boxAndPlace } from './geometry.ts';
-import { PP_GLIDE, platePalette, setLabel, setManifest, setText } from './tokens.ts';
+import { GLIDING_PP, boardParams, boardRows, boardVars } from './leaderboard-board.ts';
+import { platePalette, setLabel, setManifest, setText } from './tokens.ts';
 import type { LeaderboardBlocks, LeaderboardPlain, SetTokens } from './token-types.ts';
 
 /** The rows of a leaderboard that have a profile picture: plain, or on blocks. */
@@ -171,11 +172,8 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
       }),
       cell(tokens, shape, {
         id: 'pp',
-        // The play's row writes the gliding pp of the pp element, so that the two always show the
-        // same number. The rows are still ranked by the pp itself (the order comes with the list):
-        // for a moment after a rise the row can be above a rival whose number is higher than its
-        // own, which reads as a motion catching up with an event, not as a mistake.
-        text: "{item.pp == null ? '—' : thousands(item.live ? (var(--glide) ?? item.pp) : item.pp)}pp",
+        // The play's row writes the gliding pp of the pp element.
+        text: `{item.pp == null ? '—' : thousands(${GLIDING_PP})}pp`,
         x: right(fromRight.pp),
         y: upper,
         align: 'right',
@@ -233,21 +231,9 @@ export function leaderboardSet(tokens: SetTokens): StylePackManifest {
   return setManifest(tokens, 'leaderboard', {
     description: 'Plain rows with a profile picture, the grade, the pp and the accuracy.',
     ...boxAndPlace('leaderboard'),
-    params: [
-      rowsParam(8, 12),
-      ORDER_PARAM,
-      { key: 'avatars', kind: 'boolean', label: 'Profile pictures', default: true },
-      { key: 'footer', kind: 'boolean', label: 'Sort order footer', default: true },
-    ],
+    params: boardParams(true),
     vars: {
-      shown: BOARD_VARS.shown,
-      glide: PP_GLIDE,
-      footerHeight: `var(--footer) ? ${footer} : 0`,
-      // A row is as high as it is at full size, or less when the rows would not fit the box.
-      rowHeight: `min(${row.height}, (box.height - var(--footerHeight)) / var(--rows))`,
-      shrink: `min(1, var(--rowHeight) / ${row.height})`,
-      contentWidth: `${row.width} / var(--shrink)`,
-      contentTop: `(var(--rowHeight) - ${row.height} * var(--shrink)) / 2`,
+      ...boardVars(tokens),
       nameX: `var(--avatars) ? ${nameX.withAvatar} : ${nameX.without}`,
       // Without pictures the grade sits under the rank instead of on the picture.
       rankY: `var(--avatars) ? ${rank.withAvatarY} : ${rank.withoutY}`,
@@ -255,37 +241,22 @@ export function leaderboardSet(tokens: SetTokens): StylePackManifest {
       gradeY: `var(--avatars) ? ${grade.withAvatar.y} : ${grade.without.y}`,
     },
     root: boardRoot([
-      {
-        type: 'repeat',
-        id: 'rows',
-        each: 'var(--shown)',
-        max: 12,
-        key: "item.live ? 'live' : item.name",
-        move: { duration: '300ms', easing: 'out-cubic' },
-        item: {
-          type: 'group',
-          id: 'row',
-          y: 'slot * var(--rowHeight)',
-          width: 'box.width',
-          height: 'var(--rowHeight)',
-          children: [
-            ...(shape.kind === 'plain'
-              ? [
-                  {
-                    type: 'rect',
-                    id: 'mark',
-                    visible: 'item.live',
-                    y: `(var(--rowHeight) - ${shape.markHeight} * var(--shrink)) / 2`,
-                    width: shape.mark,
-                    height: `${shape.markHeight} * var(--shrink)`,
-                    fill: 'theme.accent',
-                  } satisfies StyleNode,
-                ]
-              : []),
-            content(tokens, shape),
-          ],
-        },
-      },
+      boardRows([
+        ...(shape.kind === 'plain'
+          ? [
+              {
+                type: 'rect',
+                id: 'mark',
+                visible: 'item.live',
+                y: `(var(--rowHeight) - ${shape.markHeight} * var(--shrink)) / 2`,
+                width: shape.mark,
+                height: `${shape.markHeight} * var(--shrink)`,
+                fill: 'theme.accent',
+              } satisfies StyleNode,
+            ]
+          : []),
+        content(tokens, shape),
+      ]),
       ...(shape.kind === 'plain'
         ? []
         : [
