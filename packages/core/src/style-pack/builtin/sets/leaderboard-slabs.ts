@@ -88,6 +88,8 @@ function content(tokens: SetTokens, shape: LeaderboardSlabs): StyleNode {
         size: shape.nameSize,
         weight: 900,
         colour: ink,
+        // The name ends before the grade; a longer one is squeezed to fit.
+        maxWidth: `var(--contentWidth) - ${fromRight.grade + 12} - ${shape.nameX}`,
       }),
       small({
         id: 'score',
