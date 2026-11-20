@@ -55,8 +55,15 @@ async function install(name: string, zip: Buffer): Promise<void> {
 }
 
 /** Puts the first element of `type` in the style of `manifest`, in the box the pack places it in. */
-function usePack(project: SavedProjectData, type: string, manifest: Manifest): PlacedElement {
-  const element = project.layout.elements.find((entry) => entry.type === type)!;
+function usePack(
+  project: SavedProjectData,
+  type: string,
+  manifest: Manifest,
+  id?: string,
+): PlacedElement {
+  const element = project.layout.elements.find(
+    (entry) => entry.type === type && (id === undefined || entry.id === id),
+  )!;
   const params = (manifest.params ?? []) as { key: string; default: unknown }[];
   const box = manifest.box as { width: number; height: number };
   const place = manifest.place as { x: number; y: number };
@@ -254,18 +261,18 @@ describe('a pack whose font cannot be loaded', () => {
 /** Where the bars of the binned list sit, and how many bins the pack asks for. */
 const BIN_SLOTS = 6;
 
-/** A pack of the additions to the format, of the type of the hit error bar (its marks are the list). */
+/** A pack of the additions to the format, of the type of the key overlay (its presses are the list). */
 const NEW_FORMAT: Manifest = {
   format: 'osu-replay-director/style',
   formatVersion: 1,
-  id: 'example:hitError.new-format',
-  type: 'hitError',
+  id: 'example:keys.new-format',
+  type: 'keys',
   name: 'New format',
   version: '1.0.0',
   author: 'example',
   license: 'CC0-1.0',
   box: { width: 360, height: 270, resize: 'scale' },
-  place: { x: 1540, y: 120 },
+  place: { x: 20, y: 520 },
   params: [
     {
       key: 'separator',
@@ -326,15 +333,15 @@ const NEW_FORMAT: Manifest = {
     {
       type: 'repeat',
       id: 'bins',
-      each: 'bins(hitError.marks, 6)',
+      each: 'bins(keys.presses, 6)',
       max: 6,
       item: {
         type: 'rect',
         id: 'bin',
         x: 'index * 40 + 10',
-        y: '262 - (10 + (1 - item.fade) * 50)',
+        y: '262 - (10 + mod(item.start, 1000) / 20)',
         width: 30,
-        height: '10 + (1 - item.fade) * 50',
+        height: '10 + mod(item.start, 1000) / 20',
         fill: '#4aa3df',
       },
     },
@@ -379,7 +386,15 @@ describe('a pack of the later additions to the format', () => {
       false,
       () => undefined,
       (project) => {
-        usePack(project, 'hitError', NEW_FORMAT);
+        const element = usePack(project, 'keys', NEW_FORMAT, 'keys');
+        // The element's clips on the time line carry their own box; take the layout's.
+        for (const track of project.timeline.video) {
+          for (const clip of track.clips) {
+            if (clip.kind === 'element' && clip.elementId === element.id) {
+              clip.transform.rect = null;
+            }
+          }
+        }
       },
     );
     await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
@@ -433,11 +448,12 @@ describe('a pack of the later additions to the format', () => {
     const spaced = ink(frame);
     expect(spaced).toBeGreaterThan(300);
     const element = (await savedProject(page)).project.layout.elements.find(
-      (entry) => entry.type === 'hitError',
+      (entry) => entry.styleId === NEW_FORMAT.id,
     )!;
     await selectElement(page, element.id);
     const choose = async (value: string): Promise<void> => {
-      await page.selectOption('[data-field="option-separator"]', value);
+      await page.click('[data-select="option-separator"] .select__btn');
+      await page.click(`[data-select="option-separator"] [data-value="${value}"]`);
       await savedProjectWhen(page, (project) =>
         project.project.layout.elements.some(
           (entry) => entry.id === element.id && entry.options.separator === value,
