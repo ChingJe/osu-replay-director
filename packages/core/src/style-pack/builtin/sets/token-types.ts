@@ -62,11 +62,15 @@ export interface TopRowStar {
   readonly numberX: number;
 }
 
-/** Numbers that stand on nothing, the grade `gradeGap` after the accuracy. */
+/**
+ * Numbers that stand on nothing, the grade `gradeGap` after the accuracy, written in
+ * `gradeColour` (a colour expression: the grade's own, or the accent).
+ */
 export interface TopRowPlain {
   readonly kind: 'plain';
   readonly star: TopRowStar;
   readonly gradeGap: number;
+  readonly gradeColour: string;
 }
 
 /**
@@ -361,14 +365,24 @@ export interface LeaderboardBlocks extends LeaderboardPictured {
   readonly liveMuted: string;
 }
 
-/** The combo and pp elements: what the combo's unit is and what a break does. */
+/** The combo and pp elements: what the combo's unit is, how it pops and what a break does. */
 export interface CounterTokens {
-  /** The mark after the highest combo; in its own text, in the accent, when `markInAccent`. */
+  /** The mark after the combo (`x`); where and in what colour it is written is `markPlace`. */
   readonly comboMark: string;
-  readonly markInAccent: boolean;
+  /**
+   * Where the mark stands: in the text after the highest combo (`text`), in the accent as a text
+   * of its own after the highest combo (`accent-end`), or in the accent right after the number,
+   * with the plain mark again after the highest combo (`accent-number`).
+   */
+  readonly markPlace: 'text' | 'accent-end' | 'accent-number';
+  /** The size the number starts at when the combo rises (it settles back to 1), and how long that takes. */
+  readonly pop: { readonly scale: number; readonly duration: number; readonly easing: string };
   /** The colour a combo break flashes: a colour expression, `theme.judgement.miss` for red. */
   readonly breakColour: string;
-  /** What a combo break flashes red: the combo's number, or the plate under it (a set with a plate). */
+  /**
+   * What a combo break flashes red: the combo's number (`text`), or the plate under it (a set
+   * with a plate, `plate`).
+   */
   readonly breakFlash: 'text' | 'plate';
 }
 

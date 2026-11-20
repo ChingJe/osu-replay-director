@@ -227,7 +227,7 @@ function accuracyLine(tokens: SetTokens, shape: TopRowPlain): StyleNode {
         text: '{grade}',
         align: 'right',
         weight: 900,
-        colour: 'grade.colour',
+        colour: shape.gradeColour,
       }),
     ],
   };

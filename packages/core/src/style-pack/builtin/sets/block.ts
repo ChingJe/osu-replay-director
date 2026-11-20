@@ -118,7 +118,8 @@ export const BLOCK_TOKENS: SetTokens = {
   counters: {
     breakColour: 'theme.judgement.miss',
     comboMark: 'X',
-    markInAccent: true,
+    markPlace: 'accent-end',
+    pop: { scale: 1.12, duration: 150, easing: 'ease-out' },
     breakFlash: 'plate',
   },
   units: { bpm: ' BPM', pp: ' PP' },

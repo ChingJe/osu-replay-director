@@ -101,9 +101,9 @@ function placedFromHere(backing: Backing): string {
 
 /** What the combo says after its number: the highest combo and the unit, or the unit alone. */
 function comboRest(tokens: SetTokens): string {
-  const { comboMark, markInAccent } = tokens.counters;
-  // The mark that is in the accent is a text of its own after this one.
-  if (markInAccent) return "{var(--max) ? ' / ' + thousands(combo.max ?? 0) : ''}";
+  const { comboMark, markPlace } = tokens.counters;
+  // The mark that is in the accent after the highest combo is a text of its own after this one.
+  if (markPlace === 'accent-end') return "{var(--max) ? ' / ' + thousands(combo.max ?? 0) : ''}";
   return `{var(--max) ? ' / ' + thousands(combo.max ?? 0) + '${comboMark}' : '${comboMark}'}`;
 }
 
@@ -127,14 +127,14 @@ function breakKeyframes(tokens: SetTokens): NonNullable<StylePackManifest['keyfr
 /** The combo and the highest combo of the play so far, with a pop on every increase. */
 export function comboSet(tokens: SetTokens): StylePackManifest {
   const { width, height } = boxAndPlace('combo').box;
-  const { markInAccent, comboMark, breakFlash } = tokens.counters;
+  const { markPlace, comboMark, breakFlash, pop } = tokens.counters;
   const flash = { keyframes: 'break', on: 'combo.break', duration: '600ms', easing: 'ease-out' };
   return setManifest(tokens, 'combo', {
     description: `The combo and the highest combo so far ${placed(tokens.backing)}.`,
     ...boxAndPlace('combo'),
     params: [{ key: 'max', kind: 'boolean', label: 'Highest combo', default: true }],
     keyframes: {
-      pop: { '0%': { scale: 1.12 }, '100%': { scale: 1 } },
+      pop: { '0%': { scale: pop.scale }, '100%': { scale: 1 } },
       ...breakKeyframes(tokens),
     },
     root: counterRoot(tokens, {
@@ -152,7 +152,12 @@ export function comboSet(tokens: SetTokens): StylePackManifest {
         }),
         origin: ['50%', '50%'],
         animations: [
-          { keyframes: 'pop', on: 'combo.increase', duration: '150ms', easing: 'ease-out' },
+          {
+            keyframes: 'pop',
+            on: 'combo.increase',
+            duration: `${pop.duration}ms`,
+            easing: pop.easing,
+          },
           ...(breakFlash === 'text' ? [flash] : []),
         ],
       },
@@ -165,7 +170,7 @@ export function comboSet(tokens: SetTokens): StylePackManifest {
         colour: inkMuted(tokens),
         tabular: true,
       }),
-      ...(markInAccent
+      ...(markPlace === 'accent-end'
         ? {
             after: [
               setText(tokens, {

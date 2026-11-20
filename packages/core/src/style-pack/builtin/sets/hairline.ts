@@ -109,7 +109,8 @@ export const HAIRLINE_TOKENS: SetTokens = {
   counters: {
     breakColour: 'theme.accent',
     comboMark: '×',
-    markInAccent: false,
+    markPlace: 'text',
+    pop: { scale: 1.12, duration: 150, easing: 'ease-out' },
     breakFlash: 'text',
   },
   units: { bpm: '', pp: 'pp' },
