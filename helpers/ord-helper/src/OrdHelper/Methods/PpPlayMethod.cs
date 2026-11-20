@@ -38,9 +38,10 @@ internal sealed class PpPlayMethod : IHelperMethod
         {
             context.Cancellation.ThrowIfCancellationRequested();
             var attributes = analysis.AttributesAfter(snapshot.Objects);
+            var maximum = analysis.Maximum.Upto(snapshot.Objects);
             var pp = scorer.Pp(
                 attributes,
-                analysis.Maximum.Upto(snapshot.Objects),
+                maximum,
                 snapshot.Statistics,
                 snapshot.MaxCombo,
                 snapshot.LegacyTotalScore,
@@ -50,7 +51,7 @@ internal sealed class PpPlayMethod : IHelperMethod
             var fcNow = scorer.Pp(
                 wholeAttributes,
                 wholeMaximum,
-                PlayScorer.ProjectedFullCombo(snapshot.Statistics, analysis.Maximum.Upto(snapshot.Objects), wholeMaximum),
+                PlayScorer.ProjectedFullCombo(snapshot.Statistics, wholeMaximum),
                 wholeAttributes.MaxCombo,
                 legacyTotalScore: null,
                 legacyAccuracy: snapshot.LegacyTotalScore is not null);

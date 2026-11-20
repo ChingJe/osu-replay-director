@@ -87,22 +87,29 @@ internal sealed class PlayScorer(WorkingBeatmap beatmap, Mod[] mods)
     /// <summary>
     /// The counts of the whole play with full combo, from the judgements made so far: as
     /// <see cref="FullCombo"/> against the whole beatmap's <paramref name="whole"/> maximum, and
-    /// every hit object not yet judged (<paramref name="whole"/> minus <paramref name="judged"/>,
-    /// the maximum of the objects judged so far) counted as a perfect hit. With every object
+    /// everything not yet judged counted as a perfect hit. What is not yet judged is what the
+    /// statistics themselves leave short of the maximum, not a count of objects: a slider's head
+    /// and ticks are judged before the slider is, so an object count would count them twice. The
+    /// totals of the result equal <paramref name="whole"/> for every result a full combo has
+    /// (the 300s, 100s and 50s together; the large ticks; the small ticks). With everything
     /// judged this is <see cref="FullCombo"/>.
     /// </summary>
+    /// <remarks>
+    /// The small ticks are topped up as well although the calculator reads no small tick count:
+    /// a lazer play's accuracy weighs them whenever the maximum has any (as it does with Classic).
+    /// </remarks>
     public static ScoreStatisticsParams ProjectedFullCombo(
         ScoreStatisticsParams statistics,
-        IReadOnlyDictionary<HitResult, int> judged,
         IReadOnlyDictionary<HitResult, int> whole)
     {
-        int Remaining(HitResult result) => whole.GetValueOrDefault(result) - judged.GetValueOrDefault(result);
         var full = FullCombo(statistics, whole);
+        int Short(HitResult result, int judged) => Math.Max(0, whole.GetValueOrDefault(result) - judged);
         return full with
         {
-            Great = full.Great + Remaining(HitResult.Great),
-            LargeTickHit = full.LargeTickHit + Remaining(HitResult.LargeTickHit),
-            SmallTickHit = full.SmallTickHit + Remaining(HitResult.SmallTickHit),
+            // The maximum has no 100s or 50s: every basic judgement could have been a 300.
+            Great = full.Great + Short(HitResult.Great, full.Great + full.Ok + full.Meh),
+            LargeTickHit = full.LargeTickHit + Short(HitResult.LargeTickHit, full.LargeTickHit),
+            SmallTickHit = full.SmallTickHit + Short(HitResult.SmallTickHit, full.SmallTickHit),
         };
     }
 
