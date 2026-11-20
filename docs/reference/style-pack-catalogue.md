@@ -84,6 +84,7 @@ value with no data is no value (`null`); a pack decides what to show then.
 | `player.pp` | `number` | pp | `online` | Total pp of the player, from the osu! API. |
 | `pp` | `number` | pp | `performance` | The pp of the play so far. |
 | `pp.fc` | `number` | pp | `performance` | The pp of the play if it were a full combo with its accuracy. |
+| `pp.fcNow` | `number` | pp | `performance` | The pp the play would get if it were a full combo from here on, with the 100s and 50s so far: a miss counts as a 300, so only a 100 or a 50 lowers it; the SS pp before the first hit. |
 | `pp.ss` | `number` | pp | `performance` | The pp of a perfect play of the beatmap with the same mods. |
 | `progress` | `number` | - | - | Song progress from the first object to the end of the last, 0 to 1. |
 | `progress.elapsed` | `number` | ms | - | Time since the first object, in real time. |
@@ -112,7 +113,7 @@ Lists and an element’s own layout data, open only to the element named.
 
 ### Values `transition()` can smooth
 
-`hp`, `combo`, `combo.max`, `score`, `accuracy`, `count.great`, `count.ok`, `count.meh`, `count.miss`, `count.sliderBreak`, `k1.count`, `k2.count`
+`hp`, `combo`, `combo.max`, `score`, `pp`, `pp.fcNow`, `accuracy`, `count.great`, `count.ok`, `count.meh`, `count.miss`, `count.sliderBreak`, `k1.count`, `k2.count`
 
 ### Names that are not play values
 

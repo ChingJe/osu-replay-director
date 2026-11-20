@@ -166,6 +166,11 @@ export interface WidgetFrame {
     /** `PlayPerformance.fcPp` and `ssPp`, fixed for the play. */
     fc: number | null;
     ss: number | null;
+    /**
+     * The FC pp so far: the last point's `fcPp` at or before `time`, the SS pp before the first
+     * point; it stops where the play is marked failed. null without `performance`.
+     */
+    fcNow: number | null;
   };
   /** 0–1, the engine's. */
   health: number;
@@ -202,6 +207,7 @@ export function widgetFrameAt(sources: WidgetSources, live: LiveValues, time: nu
       current: currentPp,
       fc: performance?.fcPp ?? null,
       ss: performance?.ssPp ?? difficulty?.ssPp ?? null,
+      fcNow: fcNowAt(sources, time),
     },
     health: live.health,
     grade,
@@ -222,6 +228,17 @@ export function ppAt(sources: WidgetSources, time: number): number | null {
   if (performance === null) return null;
   const judged = failedAt !== null && time >= failedAt ? failedAt : time;
   return lastAtOrBefore(performance.points, judged)?.pp ?? 0;
+}
+
+/**
+ * The play's FC pp at `time`: that of the last point at or before it, the play's SS pp before the
+ * first; null when the pp is not known. It stops where the play is marked failed.
+ */
+function fcNowAt(sources: WidgetSources, time: number): number | null {
+  const { performance, markedFailTime: failedAt } = sources;
+  if (performance === null) return null;
+  const judged = failedAt !== null && time >= failedAt ? failedAt : time;
+  return lastAtOrBefore(performance.points, judged)?.fcPp ?? performance.ssPp;
 }
 
 function progressAt(sources: WidgetSources, time: number): WidgetFrame['progress'] {

@@ -59,10 +59,10 @@ function sources(change: Partial<WidgetSources> = {}): WidgetSources {
     difficulty: null,
     performance: {
       points: [
-        { time: 1000, starRating: 1, pp: 5 },
-        { time: 2000, starRating: 2, pp: 40 },
-        { time: 2500, starRating: 3, pp: 70 },
-        { time: 3000, starRating: 4, pp: 120 },
+        { time: 1000, starRating: 1, pp: 5, fcPp: 120 },
+        { time: 2000, starRating: 2, pp: 40, fcPp: 120 },
+        { time: 2500, starRating: 3, pp: 70, fcPp: 120 },
+        { time: 3000, starRating: 4, pp: 120, fcPp: 120 },
       ],
       finalPp: 120,
       fcPp: 120,
@@ -103,6 +103,7 @@ describe('the moments the live row changes its place', () => {
       time: i,
       starRating: 1,
       pp: i % 2 === 0 ? 10 : 200,
+      fcPp: 200,
     }));
     const swing = sources({
       performance: { ...sources().performance!, points },

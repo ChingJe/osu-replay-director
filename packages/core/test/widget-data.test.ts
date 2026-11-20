@@ -51,9 +51,9 @@ const DIFFICULTY: DifficultyPerformance = {
 
 const PERFORMANCE: PlayPerformance = {
   points: [
-    { time: 1000, starRating: 1.1, pp: 5 },
-    { time: 2000, starRating: 3.3, pp: 40 },
-    { time: 3000, starRating: 5.4, pp: 120 },
+    { time: 1000, starRating: 1.1, pp: 5, fcPp: 240 },
+    { time: 2000, starRating: 3.3, pp: 40, fcPp: 200 },
+    { time: 3000, starRating: 5.4, pp: 120, fcPp: 150 },
   ],
   finalPp: 120,
   fcPp: 150,
@@ -132,7 +132,7 @@ describe('widgetFrameAt: BPM', () => {
 describe('widgetFrameAt: pp and stars', () => {
   it("takes the play's points: 0 before the first, the last at or before the time after it", () => {
     const at = (time: number) => widgetFrameAt(sources(), LIVE, time);
-    expect(at(999).pp).toEqual({ current: 0, fc: 150, ss: 240 });
+    expect(at(999).pp).toEqual({ current: 0, fc: 150, ss: 240, fcNow: 240 });
     expect(at(999).stars).toBe(0);
     expect(at(1000).pp.current).toBe(5);
     expect(at(1000).stars).toBe(1.1);
@@ -141,17 +141,41 @@ describe('widgetFrameAt: pp and stars', () => {
     expect(at(1e9).pp.current).toBe(120);
   });
 
+  it('takes the FC pp so far from the last point, the SS pp before the first', () => {
+    const at = (time: number) => widgetFrameAt(sources(), LIVE, time).pp.fcNow;
+    expect(at(-500)).toBe(240);
+    expect(at(999)).toBe(240);
+    expect(at(1000)).toBe(240);
+    expect(at(1999)).toBe(240);
+    expect(at(2000)).toBe(200);
+    expect(at(2999)).toBe(200);
+    expect(at(3000)).toBe(150);
+    expect(at(1e9)).toBe(150);
+  });
+
+  it('stops the FC pp where the play is marked failed, and knows none without the play', () => {
+    const failed = sources({ markedFailTime: 2500 });
+    expect(widgetFrameAt(failed, LIVE, 2499).pp.fcNow).toBe(200);
+    expect(widgetFrameAt(failed, LIVE_FAILED, 2500).pp.fcNow).toBe(200);
+    expect(widgetFrameAt(failed, LIVE_FAILED, 9000).pp.fcNow).toBe(200);
+    // Marked failed before the first point: the SS pp, as before it.
+    const early = sources({ markedFailTime: 500 });
+    expect(widgetFrameAt(early, LIVE_FAILED, 9000).pp.fcNow).toBe(240);
+    // The difficulty alone has the SS pp but no judgements to project from.
+    expect(widgetFrameAt(sources({ performance: null }), LIVE, 2500).pp.fcNow).toBeNull();
+  });
+
   it("falls back to the difficulty's stars and SS pp without the play's", () => {
     const at = (time: number) => widgetFrameAt(sources({ performance: null }), LIVE, time);
     expect(at(999).stars).toBe(0);
     expect(at(2500).stars).toBe(3.4);
-    expect(at(2500).pp).toEqual({ current: null, fc: null, ss: 250 });
+    expect(at(2500).pp).toEqual({ current: null, fc: null, ss: 250, fcNow: null });
   });
 
   it('knows nothing without either', () => {
     const frame = widgetFrameAt(sources({ performance: null, difficulty: null }), LIVE, 2500);
     expect(frame.stars).toBeNull();
-    expect(frame.pp).toEqual({ current: null, fc: null, ss: null });
+    expect(frame.pp).toEqual({ current: null, fc: null, ss: null, fcNow: null });
     expect(frame.strainPosition).toBeNull();
   });
 
@@ -310,7 +334,7 @@ describe('widgetFrameAt: the live leaderboard', () => {
 
   it('does not overtake on a tie', () => {
     const tie = sources({
-      performance: { ...PERFORMANCE, points: [{ time: 0, starRating: 1, pp: 100 }] },
+      performance: { ...PERFORMANCE, points: [{ time: 0, starRating: 1, pp: 100, fcPp: 100 }] },
       leaderboard: { scores: SCORES, order: 'pp' },
     });
     expect(widgetFrameAt(tie, LIVE, 10).leaderboard!.liveRank).toBe(3);

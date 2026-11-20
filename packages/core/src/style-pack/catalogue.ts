@@ -162,6 +162,11 @@ export const VALUES: Readonly<Record<string, ValueInfo>> = dict<ValueInfo>({
     need: 'performance',
     unit: 'pp',
   }),
+  'pp.fcNow': general(
+    'number',
+    'The pp the play would get if it were a full combo from here on, with the 100s and 50s so far: a miss counts as a 300, so only a 100 or a 50 lowers it; the SS pp before the first hit.',
+    { need: 'performance', unit: 'pp' },
+  ),
   'pp.ss': general('number', 'The pp of a perfect play of the beatmap with the same mods.', {
     need: 'performance',
     unit: 'pp',
@@ -328,6 +333,8 @@ export const TRANSITION_VALUES: ReadonlySet<string> = new Set([
   'combo',
   'combo.max',
   'score',
+  'pp',
+  'pp.fcNow',
   'accuracy',
   'count.great',
   'count.ok',
