@@ -35,13 +35,13 @@ describe('the example packs', () => {
   });
 
   it('the applications namespace is refused for an installed pack', () => {
-    expect(problems(examplePack('health-cpol'))).toEqual([
+    expect(problems(examplePack('health-avatar'))).toEqual([
       'id: the namespace "builtin" belongs to the application',
     ]);
   });
 
   it('derives needs from what the pack reads, never from the author', () => {
-    const result = validateStylePack(examplePack('health-cpol'), ['style.json'], {
+    const result = validateStylePack(examplePack('health-avatar'), ['style.json'], {
       allowBuiltin: true,
     });
     expect(result.ok && result.pack.needs).toEqual(['online', 'hits']);

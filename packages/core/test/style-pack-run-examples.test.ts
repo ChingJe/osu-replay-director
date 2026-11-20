@@ -27,14 +27,14 @@ function play(events: Record<string, PackEvent[]>): PackPlayData {
 
 describe('the three example packs', () => {
   it('are sound packs', () => {
-    for (const name of ['health-cpol', 'combo-pop', 'hit-error-game']) {
+    for (const name of ['health-avatar', 'combo-pop', 'hit-error-game']) {
       const manifest = examplePack(name);
       expect(validateStylePack(manifest, ['style.json'], { allowBuiltin: true }).ok).toBe(true);
     }
   });
 
-  describe('the cpol health bar', () => {
-    const manifest = examplePack('health-cpol');
+  describe('the health bar with the avatar', () => {
+    const manifest = examplePack('health-avatar');
     const params: Record<string, Value> = {
       fill: colour('#7cc4ff'),
       danger: colour('#ff6b78'),

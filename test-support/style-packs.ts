@@ -1,10 +1,12 @@
 /**
- * Style packs for the tests, made in code: the three example `style.json` files of the format
- * (under `packages/core/test/fixtures/style-packs`, in the `example` namespace) as `.ordstyle`
+ * Style packs for the tests, made in code: the three example packs of the format (the
+ * application's own health bar with the avatar, and two `style.json` files under
+ * `packages/core/test/fixtures/style-packs`; all in the `example` namespace) as `.ordstyle`
  * archives, and a pack with a picture and a font. No picture or font of anyone else's.
  */
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { HEALTH_AVATAR } from '../packages/core/src/style-pack/builtin/health-avatar.ts';
 import { makeZip } from './archives.ts';
 import type { ZipEntry } from './archives.ts';
 import { solidPng } from './images.ts';
@@ -12,14 +14,21 @@ import { solidPng } from './images.ts';
 export type Manifest = Record<string, unknown> & { id: string };
 
 /** The names of the example packs. */
-export type ExampleName = 'health-cpol' | 'combo-pop' | 'hit-error-game';
+export type ExampleName = 'health-avatar' | 'combo-pop' | 'hit-error-game';
 
 /** An example pack's manifest, moved out of the application's own namespace. */
 export function exampleManifest(name: ExampleName, version?: string): Manifest {
-  const file = fileURLToPath(
-    new URL(`../packages/core/test/fixtures/style-packs/${name}.json`, import.meta.url),
-  );
-  const json = JSON.parse(readFileSync(file, 'utf8')) as Manifest;
+  const json =
+    name === 'health-avatar'
+      ? (structuredClone(HEALTH_AVATAR) as unknown as Manifest)
+      : (JSON.parse(
+          readFileSync(
+            fileURLToPath(
+              new URL(`../packages/core/test/fixtures/style-packs/${name}.json`, import.meta.url),
+            ),
+            'utf8',
+          ),
+        ) as Manifest);
   json.id = json.id.replace(/^builtin:/, 'example:');
   if (version !== undefined) json.version = version;
   return json;

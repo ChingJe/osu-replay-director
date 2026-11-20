@@ -35,7 +35,7 @@ let render: { log: string[]; errors: string[] };
 /** What the studio window logged as warnings. */
 const warnings: string[] = [];
 
-const HEALTH = exampleManifest('health-cpol');
+const HEALTH = exampleManifest('health-avatar');
 const COMBO = exampleManifest('combo-pop');
 const HIT_ERROR = exampleManifest('hit-error-game');
 

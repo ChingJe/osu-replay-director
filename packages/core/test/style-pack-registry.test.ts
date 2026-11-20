@@ -23,9 +23,9 @@ function definition(name: string) {
 
 describe('a pack as a style of the registry', () => {
   it('turns parameters into options with their group, help and enabledIf', () => {
-    const style = definition('health-cpol');
+    const style = definition('health-avatar');
     expect(style).toMatchObject({
-      id: 'builtin:health.cpol',
+      id: 'builtin:health.avatar',
       type: 'health',
       name: 'Top bar with avatar',
       needs: ['online', 'hits'],

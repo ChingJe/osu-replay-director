@@ -32,6 +32,7 @@ import { STRAIN_GRAPH_AREA } from './strain-graph-area.ts';
 import { STRAIN_GRAPH_CLASSIC } from './strain-graph-classic.ts';
 import { COMBO_CLASSIC } from './combo-classic.ts';
 import { COMBO_SMALL } from './combo-small.ts';
+import { HEALTH_AVATAR } from './health-avatar.ts';
 import { HEALTH_CLASSIC } from './health-classic.ts';
 import { HIT_ERROR_CLASSIC } from './hit-error-classic.ts';
 import { HIT_ERROR_GAME } from './hit-error-game.ts';
@@ -77,6 +78,7 @@ const MANIFESTS: readonly StylePackManifest[] = [
   MAP_INFO_BROADCAST,
   TEXT_PLAIN,
   IMAGE_PLAIN,
+  HEALTH_AVATAR,
 ];
 
 /** The built-in packs, checked as a user's pack is; throws on the first one that is unsound. */
