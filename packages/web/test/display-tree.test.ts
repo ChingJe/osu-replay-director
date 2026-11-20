@@ -26,7 +26,10 @@ class FakeBlur {
   readonly resolution = 1;
   readonly blendRequired = false;
   readonly clipToViewport = true;
-  constructor(readonly strength: number) {}
+  readonly strength: number;
+  constructor(strength: number) {
+    this.strength = strength;
+  }
 }
 
 /** A long polygon whose last point is `last`: deep in the shape's instructions. */
@@ -143,6 +146,7 @@ describe('the copy of a display tree', () => {
         text.style.wordWrap = true;
       },
       (text) => {
+        text.style.wordWrap = true;
         text.style.wordWrapWidth = 50;
       },
       (text) => {
@@ -172,6 +176,17 @@ describe('the copy of a display tree', () => {
       change(text);
       return text;
     });
+  });
+
+  it('sees where a text breaks only while it wraps', () => {
+    const text = (wrap: boolean, width: number) => {
+      const made = new Text({ text: 'text', style: { fontSize: 16 } });
+      made.style.wordWrap = wrap;
+      made.style.wordWrapWidth = width;
+      return made;
+    };
+    expect(JSON.stringify(treeOf(text(false, 50)))).toBe(JSON.stringify(treeOf(text(false, 90))));
+    expect(JSON.stringify(treeOf(text(true, 50)))).not.toBe(JSON.stringify(treeOf(text(true, 90))));
   });
 
   it('sees a mask and what a hidden child would be', () => {

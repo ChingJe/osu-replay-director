@@ -103,9 +103,12 @@ export function treeOf(node: Container): unknown {
     own.text = node.text;
     own.resolution = node.resolution;
     own.anchor = [node.anchor.x, node.anchor.y];
-    own.style = Object.fromEntries(
-      TEXT_STYLE_FIELDS.map((field) => [field, plain(node.style[field])]),
-    );
+    // Where a text breaks is only drawn when it wraps: what a text that does not wrap keeps of the
+    // width it wrapped at is not on the screen.
+    const fields = node.style.wordWrap
+      ? TEXT_STYLE_FIELDS
+      : TEXT_STYLE_FIELDS.filter((field) => field !== 'wordWrapWidth' && field !== 'breakWords');
+    own.style = Object.fromEntries(fields.map((field) => [field, plain(node.style[field])]));
   }
   if (node instanceof Graphics) own.shape = plain(node.context.instructions);
   own.children = node.children

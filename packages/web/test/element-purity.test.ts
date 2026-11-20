@@ -29,9 +29,8 @@ import { AssetMedia } from '../src/render/media/asset-media.ts';
 import { computeLayout } from '../src/render/layout.ts';
 import type { SkinTextures } from '../src/render/skin-textures.ts';
 import type { HudState } from '../src/render/types.ts';
-import { treeOf } from './display-tree.ts';
+import { checkpoints, differencesAt, shownText, update } from './element-history.ts';
 import { playedFrames } from './hud-play-frames.ts';
-import type { Frame } from './hud-play-frames.ts';
 import { fakeTextMeasuring } from '../../../test-support/text-measure.ts';
 
 fakeTextMeasuring();
@@ -70,11 +69,6 @@ const TEXTURES = (() => {
 })();
 
 // ---- what an element shows ------------------------------------------------------------------
-
-/** What an element shows: its display and its underlay, if it has one. */
-function shownBy(part: HudElement): unknown {
-  return [treeOf(part.display), part.underlay === undefined ? null : treeOf(part.underlay)];
-}
 
 // ---- the elements ---------------------------------------------------------------------------
 
@@ -172,47 +166,6 @@ function variantsOf(styleId: string): Variant[] {
   return variants;
 }
 
-// ---- the comparison -------------------------------------------------------------------------
-
-/** The frames an element is brought to; an update at each of them is what a drawn frame does. */
-function update(part: HudElement, frame: Frame): void {
-  part.update(frame.hud, frame.time);
-}
-
-/**
- * What differs at frame `at`: a fresh element updated there only, one updated at every frame up to
- * it, and one updated every `skip`th frame (a warm-up that skipped most of them). Empty when the
- * element is a function of the frame alone.
- */
-function differencesAt(make: () => HudElement, frames: readonly Frame[], at: number, skip = 37) {
-  const fresh = make();
-  update(fresh, frames[at]!);
-  const expected = shownBy(fresh);
-  const everyFrame = make();
-  const sparse = make();
-  for (let i = 0; i <= at; i++) {
-    update(everyFrame, frames[i]!);
-    if (i % skip === 0 || i === at) update(sparse, frames[i]!);
-  }
-  const found: string[] = [];
-  if (JSON.stringify(shownBy(everyFrame)) !== JSON.stringify(expected)) found.push('every frame');
-  if (JSON.stringify(shownBy(sparse)) !== JSON.stringify(expected)) found.push('every 37th frame');
-  for (const part of [fresh, everyFrame, sparse]) part.destroy();
-  return found;
-}
-
-/** Frame indexes to compare at: the start, shortly after it, and a spread over the play. */
-function checkpoints(count: number): number[] {
-  return [
-    0,
-    3,
-    Math.floor(count * 0.2),
-    Math.floor(count * 0.45),
-    Math.floor(count * 0.7),
-    count - 1,
-  ];
-}
-
 describe('the elements of the HUD', () => {
   const stable = playedFrames(createRules({ client: 'stable' }), 50, 14_000);
   const lazer = playedFrames(createRules({ client: 'lazer' }), 50, 14_000);
@@ -228,7 +181,7 @@ describe('the elements of the HUD', () => {
       let shown = false;
       for (const frame of stable) {
         update(part, frame);
-        const [tree] = shownBy(part) as [{ children?: unknown[] }];
+        const [tree] = JSON.parse(shownText(part)) as [{ children?: unknown[] }];
         shown ||= (tree.children?.length ?? 0) > 0;
       }
       part.destroy();
