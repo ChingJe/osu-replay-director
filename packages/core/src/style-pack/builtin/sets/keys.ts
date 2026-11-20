@@ -3,32 +3,24 @@ import { boxAndPlace } from './geometry.ts';
 import { setLabel, setManifest, setText } from './tokens.ts';
 import type { SetTokens } from './tokens.ts';
 
-/** A row's height and the gap between the two rows. */
-const ROW = { height: 48, gap: 8 } as const;
-/** The trail's width, its blocks' inset from the row's top and bottom, and the smallest block. */
-const TRAIL = { width: 188, inset: 9, minimum: 10 } as const;
-/** Where the speed text ends, and where the key bar and the count column start. */
-const BPM_RIGHT = 266;
-const BAR = { x: 272, width: 5 } as const;
-const COUNT = { x: 282, width: 38 } as const;
-
-/** Where a press's block ends on the trail (the right edge is now) and where it starts. */
-const RIGHT = `${TRAIL.width} - (beatmapTime - item.beatmapEnd) * var(--pxPerMs)`;
-const START = `max(0, ${TRAIL.width} - (beatmapTime - item.beatmapStart) * var(--pxPerMs))`;
-const LEFT = `max(0, min(${START}, ${RIGHT} - ${TRAIL.minimum}))`;
-/** The block fades out with its distance from the right edge, down to two fifths. */
-const FADE = `1 - 0.6 * (${TRAIL.width} - (${RIGHT})) / ${TRAIL.width}`;
 
 /** The row of key `index` (1 or 2): its trail, its speed, its bar and its count. */
 function row(tokens: SetTokens, index: 1 | 2): StyleNode {
+  const { row: size, trail, speedRight, bar, count } = tokens.keys;
+  // Where a press's block ends on the trail (the right edge is now) and where it starts.
+  const right = `${trail.width} - (beatmapTime - item.beatmapEnd) * var(--pxPerMs)`;
+  const start = `max(0, ${trail.width} - (beatmapTime - item.beatmapStart) * var(--pxPerMs))`;
+  const left = `max(0, min(${start}, ${right} - ${trail.minimum}))`;
+  // The block fades out with its distance from the right edge, down to two fifths.
+  const fade = `1 - 0.6 * (${trail.width} - (${right})) / ${trail.width}`;
   const held = `k${index}.pressed`;
-  const middle = ROW.height / 2;
+  const middle = size.height / 2;
   return {
     type: 'group',
     id: `row-${index}`,
-    y: (index - 1) * (ROW.height + ROW.gap),
+    y: (index - 1) * (size.height + size.gap),
     width: 'box.width',
-    height: ROW.height,
+    height: size.height,
     children: [
       {
         type: 'repeat',
@@ -38,50 +30,50 @@ function row(tokens: SetTokens, index: 1 | 2): StyleNode {
         max: 200,
         item: {
           type: 'rect',
-          visible: `item.key == ${index} and ${RIGHT} > 0`,
-          x: LEFT,
-          y: TRAIL.inset,
-          width: `${RIGHT} - ${LEFT}`,
-          height: ROW.height - 2 * TRAIL.inset,
-          radius: 2,
+          visible: `item.key == ${index} and ${right} > 0`,
+          x: left,
+          y: trail.inset,
+          width: `${right} - ${left}`,
+          height: size.height - 2 * trail.inset,
+          radius: trail.radius,
           fill: `item.beatmapEnd >= beatmapTime ? theme.accent : ${tokens.palette.spent}`,
-          opacity: `clamp(${FADE}, 0, 1)`,
+          opacity: `clamp(${fade}, 0, 1)`,
         },
       },
       setText(tokens, {
         id: `speed-${index}`,
         visible: 'var(--bpm)',
         text: `{round(k${index}.bpm / var(--divisor))}bpm`,
-        x: BPM_RIGHT,
+        x: speedRight,
         y: middle,
         align: 'right',
-        size: 17,
+        size: tokens.keys.speedSize,
         weight: 600,
         tabular: true,
       }),
       {
         type: 'rect',
         id: `bar-${index}`,
-        x: BAR.x,
-        width: BAR.width,
-        height: ROW.height,
+        x: bar.x,
+        width: bar.width,
+        height: size.height,
         fill: `${held} ? theme.accent : ${tokens.palette.rest}`,
       },
       setText(tokens, {
         id: `count-${index}`,
         text: `{k${index}.count}`,
-        x: COUNT.x + COUNT.width,
-        y: middle - 8,
+        x: count.x + count.width,
+        y: middle - count.lift,
         align: 'right',
-        size: 14,
+        size: count.size,
         weight: 700,
         tabular: true,
       }),
       setLabel(tokens, {
         id: `label-${index}`,
         text: `{k${index}.label}`,
-        x: COUNT.x + COUNT.width,
-        y: middle + 10,
+        x: count.x + count.width,
+        y: middle + count.drop,
         align: 'right',
         size: tokens.ramp.label,
         weight: 600,

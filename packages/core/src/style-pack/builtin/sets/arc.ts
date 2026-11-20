@@ -19,6 +19,14 @@ export const ARC_TOKENS: SetTokens = {
     panelBar: { y: 28, height: 6 },
     freeBar: { y: 24, height: 8, unstableRateY: 10 },
   },
+  keys: {
+    row: { height: 48, gap: 8 },
+    trail: { width: 188, inset: 9, minimum: 10, radius: 2 },
+    speedSize: 17,
+    speedRight: 266,
+    bar: { x: 272, width: 5 },
+    count: { x: 282, width: 38, size: 14, lift: 8, drop: 10 },
+  },
   palette: {
     raised: '#2a2d31',
     standIn: '#3c4148',

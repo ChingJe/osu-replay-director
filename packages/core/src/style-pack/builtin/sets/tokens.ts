@@ -70,6 +70,35 @@ export interface HitErrorTokens {
   readonly freeBar: { readonly y: number; readonly height: number; readonly unstableRateY: number };
 }
 
+/** The places in a keys row, in px of its box: the trail, the speed, the key's bar and the count. */
+export interface KeysTokens {
+  /** A row's height and the gap between the two rows. */
+  readonly row: { readonly height: number; readonly gap: number };
+  /**
+   * The trail's width, its blocks' inset from the row's top and bottom, the smallest block and
+   * the corner radius of a block.
+   */
+  readonly trail: {
+    readonly width: number;
+    readonly inset: number;
+    readonly minimum: number;
+    readonly radius: number;
+  };
+  /** The size of the speed text and where it ends. */
+  readonly speedSize: number;
+  readonly speedRight: number;
+  /** The key's bar. */
+  readonly bar: { readonly x: number; readonly width: number };
+  /** The count column: where it starts, how wide it is, the count's size and how far the count lies above the row's middle and the key's name below it. */
+  readonly count: {
+    readonly x: number;
+    readonly width: number;
+    readonly size: number;
+    readonly lift: number;
+    readonly drop: number;
+  };
+}
+
 export interface SetTokens {
   /** The set's id in the ids of its packs (`arc` in `score.arc`). */
   readonly id: string;
@@ -92,6 +121,7 @@ export interface SetTokens {
   readonly palette: SetPalette;
   readonly topRow: TopRowTokens;
   readonly hitError: HitErrorTokens;
+  readonly keys: KeysTokens;
 }
 
 type PackSpec = Parameters<typeof builtinManifest>[0];
