@@ -5,7 +5,7 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     include: ['e2e/**/*.e2e.ts'],
-    globalSetup: ['test-support/gpu-probe.ts'],
+    globalSetup: ['test-support/e2e-preflight.ts'],
     environment: 'node',
     pool: 'forks',
     fileParallelism: false,
