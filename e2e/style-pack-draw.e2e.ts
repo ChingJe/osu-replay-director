@@ -475,15 +475,18 @@ describe('a pack of the later additions to the format', () => {
 
   it('writes the thousands with the separator asked for', async () => {
     // A space leaves the gap between the groups empty; a dash puts ink there.
+    // Ink is the summed brightness of the text's area, not a count of pixels over a threshold: how
+    // many edge pixels cross a threshold depends on the platform's text antialiasing, the summed
+    // brightness does not.
     const ink = (picture: Buffer): number => {
-      let count = 0;
+      let sum = 0;
       for (let row = boxY + 4; row < boxY + 44; row++) {
         for (let column = boxX; column < boxX + 360; column++) {
           const [r, g, b] = pixel(picture, column, row);
-          if (r > 200 && g > 200 && b > 200) count++;
+          sum += Math.min(r, g, b) / 255;
         }
       }
-      return count;
+      return sum;
     };
     const spaced = ink(frame);
     expect(spaced).toBeGreaterThan(300);
@@ -503,7 +506,7 @@ describe('a pack of the later additions to the format', () => {
     };
     await choose('dash');
     const dashed = ink(await previewPixels(page, await moment(5000)));
-    expect(dashed).toBeGreaterThan(spaced + 60);
+    expect(dashed).toBeGreaterThan(spaced + 25);
     await choose('space');
     expect(ink(await previewPixels(page, await moment(5000)))).toBe(spaced);
   });
