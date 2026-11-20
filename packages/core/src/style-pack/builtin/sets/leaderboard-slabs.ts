@@ -2,27 +2,33 @@ import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { boardRoot } from '../leaderboard-shared.ts';
 import { boxAndPlace } from './geometry.ts';
 import { GLIDING_PP, boardParams, boardRows, boardVars } from './leaderboard-board.ts';
-import { setManifest, setText, slantedPlate } from './tokens.ts';
+import { inkOn, setManifest, setText, slantedPlate } from './tokens.ts';
 import type { LeaderboardSlabs, SetTokens } from './token-types.ts';
 
-/** The ink of a row's secondary text, and of its main text: dark on the play's row, which is in the accent. */
+/**
+ * The ink of a row's main text and of its secondary text, and the ink of the writing on the
+ * mods' plate: on the play's row, which is in the accent, it follows the accent's luminance so a
+ * dark accent keeps its writing readable.
+ */
 function rowInk(shape: LeaderboardSlabs): {
   readonly ink: string;
   readonly muted: string;
-  readonly dark: string;
+  readonly onAccent: string;
+  readonly onMods: string;
 } {
-  const dark = '#000000';
+  const onAccent = inkOn('theme.accent', shape.ink);
   return {
-    ink: `item.live ? ${dark} : theme.text`,
-    muted: `item.live ? ${shape.liveMuted} : theme.muted`,
-    dark,
+    ink: `item.live ? ${onAccent} : theme.text`,
+    muted: `item.live ? ${inkOn('theme.accent', shape.ink, 'muted')} : theme.muted`,
+    onAccent,
+    onMods: inkOn('theme.text', shape.ink),
   };
 }
 
 /** One row's content at full size, in a group the row shrinks when many rows are shown. */
 function content(tokens: SetTokens, shape: LeaderboardSlabs): StyleNode {
   const { row, upper, lower } = tokens.leaderboard;
-  const { ink, muted, dark } = rowInk(shape);
+  const { ink, muted, onAccent, onMods } = rowInk(shape);
   const right = (from: number): string => `var(--contentWidth) - ${from}`;
   const { rank, mods, fromRight } = shape;
   const slabTop = (row.height - shape.height) / 2;
@@ -61,12 +67,13 @@ function content(tokens: SetTokens, shape: LeaderboardSlabs): StyleNode {
           {
             type: 'ellipse',
             id: 'rank-ring',
-            x: rank.ring / 2,
-            y: rank.ring / 2,
-            width: rank.side - rank.ring,
-            height: rank.side - rank.ring,
-            fill: '#2a2a2a',
-            stroke: { width: rank.ring, colour: `item.live ? ${dark} : theme.text` },
+            // The ring is drawn inside its box, so the box is the circle's outer edge.
+            x: 0,
+            y: 0,
+            width: rank.side,
+            height: rank.side,
+            fill: rank.fill,
+            stroke: { width: rank.ring, colour: `item.live ? ${onAccent} : theme.text` },
           },
           text({
             id: 'rank',
@@ -114,7 +121,7 @@ function content(tokens: SetTokens, shape: LeaderboardSlabs): StyleNode {
         y: lower,
         align: 'right',
         weight: 900,
-        colour: '#ff3d3d',
+        colour: shape.missColour,
       }),
       small({
         id: 'grade',
@@ -123,7 +130,7 @@ function content(tokens: SetTokens, shape: LeaderboardSlabs): StyleNode {
         y: upper,
         align: 'center',
         weight: 900,
-        colour: `item.live ? ${dark} : item.grade.colour`,
+        colour: `item.live ? ${onAccent} : item.grade.colour`,
       }),
       text({
         id: 'pp',
@@ -170,7 +177,7 @@ function content(tokens: SetTokens, shape: LeaderboardSlabs): StyleNode {
             align: 'center',
             size: mods.size,
             weight: 900,
-            colour: dark,
+            colour: onMods,
             maxWidth: mods.width - 2 * mods.lean,
           }),
         ],
@@ -202,12 +209,12 @@ export function leaderboardSlabs(tokens: SetTokens, shape: LeaderboardSlabs): St
         x: 'box.width / 2',
         y: `length(var(--shown)) * var(--rowHeight) + ${footer / 2}`,
         align: 'center',
-        size: 13,
+        size: shape.footer.size,
         weight: 900,
         font: 'theme.body',
         colour: 'theme.muted',
         uppercase: true,
-        letterSpacing: 1.3,
+        letterSpacing: shape.footer.size * shape.footer.spacing,
       }),
     ]),
   });

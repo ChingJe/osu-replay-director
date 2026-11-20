@@ -1,6 +1,6 @@
 import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { boxAndPlace } from './geometry.ts';
-import { baselineDrop, setLabel, setManifest, setText, slantedPlate } from './tokens.ts';
+import { baselineDrop, inkOn, setLabel, setManifest, setText, slantedPlate } from './tokens.ts';
 import type { KeysChips, SetTokens } from './token-types.ts';
 
 /** One block of a key's trail: a rectangle, or a slanted plate when the shape leans. */
@@ -63,9 +63,12 @@ function speedPlate(tokens: SetTokens, shape: KeysChips, index: number): StyleNo
   };
 }
 
-/** The round button of key `index`: a ring and the key's name, filled and smaller while it is down. */
+/**
+ * The round button of key `index`: a ring and the key's name, filled and smaller while it is
+ * down. The ring is drawn inside the button's box.
+ */
 function keyButton(tokens: SetTokens, shape: KeysChips, index: number): StyleNode {
-  const { x, side, ring, size, heldScale } = shape.button;
+  const { x, side, ring, size, heldScale, heldInk } = shape.button;
   const held = `k${index}.pressed`;
   return {
     type: 'group',
@@ -80,10 +83,10 @@ function keyButton(tokens: SetTokens, shape: KeysChips, index: number): StyleNod
       {
         type: 'ellipse',
         id: `button-ring-${index}`,
-        x: ring / 2,
-        y: ring / 2,
-        width: side - ring,
-        height: side - ring,
+        x: 0,
+        y: 0,
+        width: side,
+        height: side,
         fill: `${held} ? theme.accent : theme.surface`,
         stroke: { width: ring, colour: 'theme.text' },
       },
@@ -95,7 +98,7 @@ function keyButton(tokens: SetTokens, shape: KeysChips, index: number): StyleNod
         align: 'center',
         size,
         weight: 900,
-        colour: `${held} ? #000000 : theme.text`,
+        colour: `${held} ? ${inkOn('theme.accent', heldInk)} : theme.text`,
         shadow: false,
       }),
     ],

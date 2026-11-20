@@ -221,11 +221,23 @@ export interface KeysBlocks {
 }
 
 /**
+ * The ink for writing on a plate whose colour is not known in advance (the accent, or the theme's
+ * text colour, which a user can change): the dark ink when the plate's luminance is above
+ * `threshold` (0–1), the light ink when it is not. `muted` is the quieter ink of each, for the
+ * secondary text. The threshold is where black and white writing are equally easy to read.
+ */
+export interface PlateInk {
+  readonly threshold: number;
+  readonly dark: { readonly ink: string; readonly muted: string };
+  readonly light: { readonly ink: string; readonly muted: string };
+}
+
+/**
  * A row whose trail is slanted blocks (`lean` px), whose speed stands on a slanted plate of the
  * surface (`speed`: its place and size, its lean) and whose key is a round button `side` px wide
  * with a ring `ring` px wide in the text colour, that the key's name is written on (`size` px
- * high). While the key is down the button is filled with the accent, its name goes dark and it
- * shrinks to `heldScale` of its size.
+ * high); the ring is inside the button's `side`. While the key is down the button is filled with
+ * the accent, its name goes into `heldInk` and it shrinks to `heldScale` of its size.
  */
 export interface KeysChips {
   readonly kind: 'chips';
@@ -243,6 +255,7 @@ export interface KeysChips {
     readonly ring: number;
     readonly size: number;
     readonly heldScale: number;
+    readonly heldInk: PlateInk;
   };
 }
 
@@ -266,13 +279,13 @@ export interface PlayerInfoTokens {
 }
 
 /**
- * The picture is a circle in a ring of the accent `ring` px wide that swells with the beat
- * (`pulse`: how much, as a share of its size, at the beat's start), and an outer ring, `kiaiRing`
- * px wide, that swells away from it and fades out on every beat of a kiai section; the outer ring
- * grows by `kiaiGrowth` (a share of its size) over a beat and stands `kiaiGap` px outside the
- * ring. Each rank is a slanted light block `rank.width` by `rank.height` (its middle on the line
- * `rank.y`, `rank.edge` px from the box's end) with its number, `rank.lean` px of slant and
- * its text `rank.size` px high, in the ink of the plates.
+ * The picture is a circle in a ring of the accent `ring` px wide, outside the picture, that swells
+ * with the beat (`pulse`: how much, as a share of its size, at the beat's start), and an outer
+ * ring, `kiaiRing` px wide, that swells away from it and fades out on every beat of a kiai
+ * section; the outer ring grows by `kiaiGrowth` (a share of its size) over a beat and starts
+ * `kiaiGap` px outside the picture's ring. Each rank is a slanted light block `rank.width` by
+ * `rank.height` (its middle on the line `rank.y`, `rank.edge` px from the box's end) with its
+ * number, `rank.lean` px of slant and its text `rank.size` px high, in the ink of the plates.
  */
 export interface PlayerRing {
   readonly kind: 'ring';
@@ -424,13 +437,13 @@ export interface LeaderboardLines {
 
 /**
  * Each row is a slab `height` high in the row, `lean` px slanted (0: square), in the surface
- * colour, the play's in the accent with the ink gone dark. The rank is a number in a circle of
- * `rank.side` px with a ring `rank.ring` px wide in the text colour (dark on the play's row),
- * centred `rank.x` from the content's left. There is no profile picture: the name and the score
- * line start at `nameX`; the grade, the misses, the combo, the pp, the accuracy and the mods
- * stand `fromRight` px from the content's right edge (the right edge of each text; the mods' is
- * the left edge of their slanted plate, which is `mods.width` by `mods.height` with `mods.lean`
- * of slant). The footer is centred.
+ * colour, the play's in the accent with its writing in the `ink` that suits the accent. The rank
+ * is a number in a circle of `rank.side` px with a ring `rank.ring` px wide inside it in the text
+ * colour (in `ink` on the play's row), filled with `rank.fill`, centred `rank.x` from the
+ * content's left. There is no profile picture: the name and the score line start at `nameX`; the
+ * grade, the misses, the combo, the pp, the accuracy and the mods stand `fromRight` px from the
+ * content's right edge (the right edge of each text; the mods' is the left edge of their slanted
+ * plate, which is `mods.width` by `mods.height` with `mods.lean` of slant). The footer is centred.
  */
 export interface LeaderboardSlabs {
   readonly kind: 'slabs';
@@ -441,6 +454,7 @@ export interface LeaderboardSlabs {
     readonly side: number;
     readonly ring: number;
     readonly size: number;
+    readonly fill: string;
   };
   readonly nameX: number;
   readonly nameSize: number;
@@ -460,8 +474,15 @@ export interface LeaderboardSlabs {
     readonly lean: number;
     readonly size: number;
   };
-  /** The ink of the score line on the play's row. */
-  readonly liveMuted: string;
+  /** The colour of the misses. */
+  readonly missColour: string;
+  /** The footer's size, and its letter spacing as a share of the size. */
+  readonly footer: { readonly size: number; readonly spacing: number };
+  /**
+   * The writing on the play's row, which is in the accent, and on the mods' plate, which is in the
+   * text colour.
+   */
+  readonly ink: PlateInk;
 }
 
 /**
@@ -493,9 +514,23 @@ export interface CounterTokens {
   /**
    * What a combo break flashes red: the combo's number (`text`), the plate under it (a set with a
    * plate, `plate`), or the number, with the whole line of numbers shaking and a red frame that
-   * grows from inside the plate to its edge as it fades (`burst`).
+   * grows from inside the plate to its edge as it fades (a `BreakBurst`).
    */
-  readonly breakFlash: 'text' | 'plate' | 'burst';
+  readonly breakFlash: 'text' | 'plate' | BreakBurst;
+}
+
+/**
+ * The shake and the frame of a combo break: the line of numbers moves to the three `shake`
+ * offsets (px) over `shakeMs`, and the frame, `line` px wide inside its rectangle, starts as the
+ * plate's size divided by `growth` and grows to the plate's size over `burstMs` as it fades out.
+ */
+export interface BreakBurst {
+  readonly kind: 'burst';
+  readonly growth: number;
+  readonly line: number;
+  readonly shake: readonly [number, number, number];
+  readonly shakeMs: number;
+  readonly burstMs: number;
 }
 
 /** The health element: its bars' default colours, and how they are drawn (`shape`). */
@@ -588,8 +623,8 @@ export interface StrainAreas {
 /**
  * The strain cut into bars: `count` of them (the option's default), `inset` px in from the edges,
  * `gap` apart, the played ones in `fill`, with a `title` strip above (the legend), the bars not
- * played yet in `unplayed` and a line in `playhead` where the play is. The colours are colour
- * expressions (the ink, the accent, a `#rrggbb`).
+ * played yet in `unplayed` and a line in `playheadFill` (its width and reach are `playhead`)
+ * where the play is. The colours are colour expressions (the ink, the accent, a `#rrggbb`).
  */
 export interface StrainBars {
   readonly kind: 'bars';

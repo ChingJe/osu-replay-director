@@ -10,7 +10,7 @@
 import type { StyledType } from '../../../styles/element-types.ts';
 import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
 import { builtinManifest } from '../shared.ts';
-import type { PlatePalette, SetTokens } from './token-types.ts';
+import type { PlateInk, PlatePalette, SetTokens } from './token-types.ts';
 
 /**
  * The pp as it is written while it glides to each new value. The pp element and the live row of
@@ -31,6 +31,15 @@ export function inkText(tokens: SetTokens): string {
 /** The colour of the set's secondary text: a share of the ink, or the theme's muted colour. */
 export function inkMuted(tokens: SetTokens): string {
   return tokens.ink === null ? 'theme.muted' : `alpha(var(--ink), ${tokens.ink.muted})`;
+}
+
+/**
+ * The ink to write on a plate of colour `plate` (a colour expression): the dark ink when the
+ * plate is light, the light ink when it is dark, so a plate in a colour the user chose stays
+ * readable. `which` is the main ink or the quieter one of the secondary text.
+ */
+export function inkOn(plate: string, ink: PlateInk, which: 'ink' | 'muted' = 'ink'): string {
+  return `(luma(${plate}) > ${ink.threshold} ? ${ink.dark[which]} : ${ink.light[which]})`;
 }
 
 /**

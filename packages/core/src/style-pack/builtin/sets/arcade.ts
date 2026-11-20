@@ -1,5 +1,15 @@
 import { ARCADE_THEME } from '../../../theme/theme.ts';
-import type { SetTokens } from './token-types.ts';
+import type { PlateInk, SetTokens } from './token-types.ts';
+
+/**
+ * The writing on a plate whose colour a user can change (the accent, the text colour): black on a
+ * light plate, white on a dark one; 0.18 is the luminance at which the two read equally well.
+ */
+const PLATE_INK: PlateInk = {
+  threshold: 0.18,
+  dark: { ink: '#000000', muted: '#222222' },
+  light: { ink: '#ffffff', muted: '#dddddd' },
+};
 
 /**
  * Arcade: slanted black plates, a lime accent, rings and chips, a hard shadow under the text, and
@@ -61,11 +71,11 @@ export const ARCADE_TOKENS: SetTokens = {
       kind: 'chips',
       lean: 7,
       speed: { x: 142, y: 9, width: 80, height: 30, lean: 8 },
-      button: { x: 228, side: 46, ring: 4, size: 15, heldScale: 0.9 },
+      button: { x: 228, side: 46, ring: 4, size: 15, heldScale: 0.9, heldInk: PLATE_INK },
     },
   },
   playerInfo: {
-    avatar: { x: 158, y: 16, side: 64, radius: 32 },
+    avatar: { x: 158, y: 20, side: 64, radius: 32 },
     initialSize: 34,
     initialWeight: 900,
     nameY: 106,
@@ -90,14 +100,16 @@ export const ARCADE_TOKENS: SetTokens = {
       kind: 'slabs',
       height: 42,
       lean: 0,
-      rank: { x: 29, side: 34, ring: 3, size: 15 },
+      rank: { x: 29, side: 34, ring: 3, size: 15, fill: '#2a2a2a' },
       nameX: 52,
       nameSize: 16,
       ppSize: 17,
       lineSize: 13,
       fromRight: { grade: 164, miss: 156, combo: 174, pp: 70, mods: 64 },
       mods: { width: 50, height: 20, lean: 6, size: 11 },
-      liveMuted: '#222222',
+      missColour: '#ff3d3d',
+      footer: { size: 13, spacing: 0.1 },
+      ink: PLATE_INK,
     },
   },
   health: {
@@ -126,7 +138,14 @@ export const ARCADE_TOKENS: SetTokens = {
     comboMark: 'x',
     markPlace: 'accent-number',
     pop: { scale: 1.25, duration: 220, easing: 'out-back' },
-    breakFlash: 'burst',
+    breakFlash: {
+      kind: 'burst',
+      growth: 1.15,
+      line: 4,
+      shake: [-12, 9, -5],
+      shakeMs: 360,
+      burstMs: 450,
+    },
   },
   units: { bpm: 'bpm', pp: 'pp' },
   scoreSeparator: 'space',

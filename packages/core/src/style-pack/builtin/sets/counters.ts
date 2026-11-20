@@ -10,7 +10,7 @@ import {
   setText,
   slantedPlate,
 } from './tokens.ts';
-import type { Backing, SetTokens } from './token-types.ts';
+import type { Backing, BreakBurst, SetTokens } from './token-types.ts';
 
 /** The lower line of text sits a little lower so that two sizes share a baseline. */
 function secondaryOffset(tokens: SetTokens): number {
@@ -133,16 +133,19 @@ function breakKeyframes(tokens: SetTokens): NonNullable<StylePackManifest['keyfr
       };
 }
 
-/** How far the red frame of a break grows, and how wide its line is, in px. */
-const BURST = { growth: 1.15, line: 4, shake: [-12, 9, -5] as const };
-
 /**
  * The red frame of a combo break: a rectangle that starts inside the plate and grows to the edge
- * of the box (its outer edge, line included, ends exactly on it) as it fades away.
+ * of the box as it fades away. The frame's line is drawn inside its rectangle, so at full growth
+ * the outer edge of the line is the box's edge.
  */
-function burstFrame(width: number, height: number, colour: string): StyleNode {
-  const { growth, line } = BURST;
-  const inner = (side: number): number => side / growth - line;
+function burstFrame(
+  burst: BreakBurst,
+  size: { readonly width: number; readonly height: number },
+  colour: string,
+): StyleNode {
+  const { growth, line, burstMs } = burst;
+  const { width, height } = size;
+  const inner = (side: number): number => side / growth;
   return {
     type: 'rect',
     id: 'burst',
@@ -153,7 +156,9 @@ function burstFrame(width: number, height: number, colour: string): StyleNode {
     origin: ['50%', '50%'],
     opacity: 0,
     stroke: { width: line, colour },
-    animations: [{ keyframes: 'burst', on: 'combo.break', duration: '450ms', easing: 'ease-out' }],
+    animations: [
+      { keyframes: 'burst', on: 'combo.break', duration: `${burstMs}ms`, easing: 'ease-out' },
+    ],
   };
 }
 
@@ -161,6 +166,7 @@ function burstFrame(width: number, height: number, colour: string): StyleNode {
 export function comboSet(tokens: SetTokens): StylePackManifest {
   const { width, height } = boxAndPlace('combo').box;
   const { markPlace, comboMark, breakFlash, pop } = tokens.counters;
+  const burst = typeof breakFlash === 'object' ? breakFlash : null;
   const flash = { keyframes: 'break', on: 'combo.break', duration: '600ms', easing: 'ease-out' };
   return setManifest(tokens, 'combo', {
     description: `The combo and the highest combo so far ${placed(tokens.backing)}.`,
@@ -169,20 +175,20 @@ export function comboSet(tokens: SetTokens): StylePackManifest {
     keyframes: {
       pop: { '0%': { scale: pop.scale }, '100%': { scale: 1 } },
       ...breakKeyframes(tokens),
-      ...(breakFlash === 'burst'
-        ? {
+      ...(burst === null
+        ? {}
+        : {
             shake: {
-              '20%': { x: BURST.shake[0] },
-              '45%': { x: BURST.shake[1] },
-              '70%': { x: BURST.shake[2] },
+              '20%': { x: burst.shake[0] },
+              '45%': { x: burst.shake[1] },
+              '70%': { x: burst.shake[2] },
               '100%': { x: 0 },
             },
             burst: {
               '0%': { opacity: 1, scale: 1 },
-              '100%': { opacity: 0, scale: BURST.growth },
+              '100%': { opacity: 0, scale: burst.growth },
             },
-          }
-        : {}),
+          }),
     },
     root: counterRoot(tokens, {
       side: 'left',
@@ -246,16 +252,21 @@ export function comboSet(tokens: SetTokens): StylePackManifest {
           }
         : {}),
       ...(breakFlash === 'plate' ? { plate: { animations: [flash] } } : {}),
-      ...(breakFlash === 'burst'
-        ? {
+      ...(burst === null
+        ? {}
+        : {
             numbers: {
               animations: [
-                { keyframes: 'shake', on: 'combo.break', duration: '360ms', easing: 'linear' },
+                {
+                  keyframes: 'shake',
+                  on: 'combo.break',
+                  duration: `${burst.shakeMs}ms`,
+                  easing: 'linear',
+                },
               ],
             },
-            over: [burstFrame(width, height, tokens.counters.breakColour)],
-          }
-        : {}),
+            over: [burstFrame(burst, { width, height }, tokens.counters.breakColour)],
+          }),
     }),
   });
 }

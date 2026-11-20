@@ -347,12 +347,12 @@ function pulseScale(shape: PlayerRing): string {
 }
 
 /**
- * The outer ring of a kiai section: it starts just outside the picture's ring on every beat,
+ * The outer ring of a kiai section: it starts `kiaiGap` px outside the picture's ring on every beat,
  * grows by the tokens' share over the beat and fades out as it does; it shows only in kiai.
  */
 function kiaiRing(avatar: PlayerInfoTokens['avatar'], shape: PlayerRing): StyleNode {
-  const outer = avatar.side / 2 + shape.ring + shape.kiaiGap;
-  const side = 2 * (outer - shape.kiaiRing / 2);
+  // A ring is drawn inside its box, so the box is the ring's outer edge.
+  const side = 2 * (avatar.side / 2 + shape.ring + shape.kiaiGap + shape.kiaiRing);
   const middle = avatar.side / 2;
   return {
     type: 'ellipse',
@@ -475,10 +475,11 @@ export function playerInfoSet(tokens: SetTokens): StylePackManifest {
                     {
                       type: 'ellipse',
                       id: 'ring',
-                      x: -shape.ring / 2,
-                      y: -shape.ring / 2,
-                      width: avatar.side + shape.ring,
-                      height: avatar.side + shape.ring,
+                      // The ring is drawn inside its box: the box is its outer edge, around the picture.
+                      x: -shape.ring,
+                      y: -shape.ring,
+                      width: avatar.side + 2 * shape.ring,
+                      height: avatar.side + 2 * shape.ring,
                       stroke: { width: shape.ring, colour: 'theme.accent' },
                     } satisfies StyleNode,
                   ]
