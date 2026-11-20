@@ -262,7 +262,9 @@ Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito
   `fonts/variable/ttf/Newsreader-Italic[opsz,wght].ttf` (font version 1.003), cut down to the
   Latin and Latin Extended subsets (every variation axis kept: weight and optical size) and
   converted to WOFF2 with `subset-font` 2.4.0 (HarfBuzz)
-- License: SIL Open Font License 1.1 (the same text as Inter's above)
+- License: SIL Open Font License 1.1 (the same text as Inter's above). No Reserved Font Name
+  is declared: the copyright line below, in the license text and in the name table of the
+  fonts, carries no "with Reserved Font Name" clause, so the subset keeps the family name
 - Used in: `packages/web/src/fonts/Newsreader-latin.woff2`, `Newsreader-latin-ext.woff2`,
   `Newsreader-Italic-latin.woff2`, `Newsreader-Italic-latin-ext.woff2` (a font a theme or a
   style pack can choose); the license text is also next to the fonts, in
