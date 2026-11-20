@@ -251,7 +251,10 @@ export function legacyAdvance(plan: FramePlan): FrameAdvance {
   return { reads, stages };
 }
 
-/** The keys of what the layers draw that goes on from one frame to the next: the playbacks (by session) and every element (by id), as `continuingKeys` was. */
+/**
+ * The keys of what the layers draw that goes on from one frame to the next: the playbacks (by
+ * session) and every element (by id), as `continuingKeys` was.
+ */
 export function legacyKeys(layers: readonly Layer[]): Set<string> {
   const keys = new Set<string>();
   for (const layer of clipLayers(layers)) {

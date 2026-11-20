@@ -182,7 +182,10 @@ export function planOfSelection(
   return { layers, fadeToBlack: fadeToBlack(input.range, time, durationMs), durationMs };
 }
 
-/** The plan of the frame at `time`, whose own time is `frameTime`: the choice of clips, then their layers. */
+/**
+ * The plan of the frame at `time`, whose own time is `frameTime`: the choice of clips, then their
+ * layers.
+ */
 export function buildFramePlan(
   input: Readonly<PlanInput>,
   time: number,

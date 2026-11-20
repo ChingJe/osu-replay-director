@@ -49,7 +49,10 @@ export interface FrameAdvance {
 export interface AdvanceTemplate {
   /** The sessions read, in drawing order, and where in the replay each is read from. */
   readonly sessions: readonly { session: string; inPoint: number; start: number }[];
-  /** The plays and failure effects, back to front; a failure effect's `progress` is that of a clip's start. */
+  /**
+   * The plays and failure effects, back to front; a failure effect's `progress` is that of a
+   * clip's start.
+   */
   readonly stages: readonly (
     PlayStage | (Omit<FailStage, 'progress'> & { start: number; duration: number })
   )[];
