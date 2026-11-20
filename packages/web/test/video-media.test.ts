@@ -587,7 +587,7 @@ describe('the video element', () => {
     release();
   });
 
-  it('asks the media for no frame while a frame is only gone through, not drawn', async () => {
+  it('asks the media for the frame of a video element when it is shown', async () => {
     const { backend, codec } = fakeBackend();
     const media = new AssetMedia(NO_PICTURES, 1024 * 1024, backend);
     const element: PlacedElement = {
@@ -617,14 +617,8 @@ describe('the video element', () => {
     const video = media.useVideo(HASH, false);
     await video.loaded;
     await video.warm([0], false);
-    // A dry frame (a warm-up's) shows nothing, so it decodes nothing.
-    for (let time = 0; time < 400; time += 40) {
-      layers.show(element.id, element.rect, STATE, 0, time, true);
-    }
-    await sleep(50);
     expect(codec.fed).toEqual([]);
-    // A drawn frame asks for its frame.
-    layers.show(element.id, element.rect, STATE, 0, 130, false);
+    layers.show(element.id, element.rect, STATE, 0, 130);
     await expect.poll(() => codec.fed.length).toBeGreaterThan(0);
     media.releaseVideo(video, false);
     layers.destroy();

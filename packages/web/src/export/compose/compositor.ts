@@ -17,9 +17,10 @@
  *   reads or of the play's result, and drawn under its clip's transform. An element whose file is missing is
  *   replaced by the "Media offline" card.
  * - **Going on and starting over**: a session or an element that was in the previous frame goes
- *   on; any other starts fresh (see `ShotPool`). `dry` goes through a frame doing only what
- *   later frames depend on (the sessions, the cursor trails and shakes, the elements' state),
- *   which is how an export that starts in the middle of a video comes to draw the same frames.
+ *   on; any other starts fresh (see `ShotPool`). `advanceFrame` goes through a frame doing only
+ *   what later frames depend on (the sessions, the cursor trails and shakes; the elements show
+ *   a function of those and the time, so they are left alone), which is how an export that
+ *   starts in the middle of a video comes to draw the same frames.
  */
 
 import { playEnd } from '@ord/core/edit';
@@ -162,33 +163,23 @@ export class Compositor {
 
   /**
    * Draws `plan` for the instant `time` (video ms: the real-time animations' clock) onto
-   * `target`, or only brings what later frames depend on up to date when `dry`.
+   * `target`.
    */
-  compose(
-    plan: Readonly<FramePlan>,
-    time: number,
-    output: RenderTexture | null,
-    dry: boolean,
-  ): void {
+  compose(plan: Readonly<FramePlan>, time: number, output: RenderTexture | null): void {
     if (this.disposed) throw new Error('The compositor was disposed.');
     const { layers } = plan;
     const clips = clipLayers(layers);
     // A failure effect that takes the colour out of everything below it needs a texture to read
     // the picture from, which the canvas is not: the frame is composed in one and copied over.
     const frozen = clips.some((layer) => layer.kind === 'fail' && layer.style === 'freeze');
-    const target = !dry && output === null && frozen ? this.kit.texture('canvas') : output;
+    const target = output === null && frozen ? this.kit.texture('canvas') : output;
     // Every session the plan reads goes to its time once, whether a playfield or only a HUD
     // reads it (the layers of one session show the same time).
     this.shotsOfSession = new Map();
-    for (const layer of clips) {
-      const read =
-        layer.kind === 'play'
-          ? { session: layer.session, time: layer.time }
-          : layer.kind === 'element' && layer.data.kind === 'replay'
-            ? layer.data
-            : null;
-      if (read === null || this.shotsOfSession.has(read.session)) continue;
-      this.shotsOfSession.set(read.session, this.advance(this.pool.use(read.session), read.time));
+    for (const [session, at] of this.sessionReads(clips)) {
+      const shot = this.bring(this.pool.use(session), at);
+      shot.session.update();
+      this.shotsOfSession.set(session, shot);
     }
     const canvas: Canvas = { cleared: false };
     // The last element of the skin's health bar: an underlaid element's front waits for it.
@@ -205,20 +196,61 @@ export class Compositor {
     layers.forEach((layer, index) => {
       if (layer.kind === 'cover') {
         // A dip to black: the whole frame so far goes towards black.
-        if (!dry) {
-          this.ensureBase(target, canvas);
-          this.drawBlack(layer.black, target);
-        }
+        this.ensureBase(target, canvas);
+        this.drawBlack(layer.black, target);
       } else if (layer.kind === 'dissolve') {
-        this.drawDissolve(layer, time, target, dry, canvas);
+        this.drawDissolve(layer, time, target, canvas);
       } else {
-        this.drawClip(layer, time, target, dry, canvas, waiting, index < healthAt);
+        this.drawClip(layer, time, target, canvas, waiting, index < healthAt);
       }
     });
     for (const draw of waiting.splice(0)) draw();
-    this.ensureBase(target, canvas, dry);
-    if (!dry && plan.fadeToBlack > 0) this.drawBlack(plan.fadeToBlack, target);
+    this.ensureBase(target, canvas);
+    if (plan.fadeToBlack > 0) this.drawBlack(plan.fadeToBlack, target);
     if (target !== output && target !== null) this.kit.present(target);
+  }
+
+  /**
+   * Goes through `plan`'s frame at the instant `time` without drawing it: only what later frames
+   * depend on moves on. That is each playback the plan reads (its engine and the notifications
+   * the shakes take), and for a play or a failure effect the cursor's trail and the shakes. The
+   * elements, the background, the scenes and everything else that shows are a function of that
+   * state and the time alone, so they are not brought along: the first frame drawn after this
+   * shows them as they would be had every frame before it been drawn.
+   */
+  advanceFrame(plan: Readonly<FramePlan>, time: number): void {
+    if (this.disposed) throw new Error('The compositor was disposed.');
+    const clips = clipLayers(plan.layers);
+    this.shotsOfSession = new Map();
+    for (const [session, at] of this.sessionReads(clips)) {
+      const shot = this.bring(this.pool.use(session), at);
+      shot.session.advance();
+      this.shotsOfSession.set(session, shot);
+    }
+    for (const layer of clips) {
+      if (layer.kind === 'play') {
+        this.trackStage(this.shotsOfSession.get(layer.session)!, layer.placement.rect, time);
+      } else if (layer.kind === 'fail') {
+        const shot = this.bring(this.pool.use(`fail:${layer.clipId}`), this.failTimeOf(layer));
+        shot.session.advance();
+        this.trackStage(shot, layer.placement.rect, time);
+      }
+    }
+  }
+
+  /** The playbacks `clips` read, by session, with the beatmap time each is read at (the first layer's). */
+  private sessionReads(clips: readonly ClipLayer[]): Map<string, number> {
+    const reads = new Map<string, number>();
+    for (const layer of clips) {
+      const read =
+        layer.kind === 'play'
+          ? { session: layer.session, time: layer.time }
+          : layer.kind === 'element' && layer.data.kind === 'replay'
+            ? layer.data
+            : null;
+      if (read !== null && !reads.has(read.session)) reads.set(read.session, read.time);
+    }
+    return reads;
   }
 
   /** Draws a clip's layer (the layer's own kind). */
@@ -226,26 +258,25 @@ export class Compositor {
     layer: ClipLayer,
     time: number,
     target: RenderTexture | null,
-    dry: boolean,
     canvas: Canvas,
     waiting: (() => void)[],
     frontWaits: boolean,
   ): void {
     switch (layer.kind) {
       case 'background':
-        if (!dry) this.drawBackground(layer, target, canvas);
+        this.drawBackground(layer, target, canvas);
         break;
       case 'play':
-        this.drawPlay(layer, this.shotsOfSession.get(layer.session)!, time, target, dry, canvas);
+        this.drawPlay(layer, this.shotsOfSession.get(layer.session)!, time, target, canvas);
         break;
       case 'fail':
-        this.drawFail(layer, time, target, dry, canvas);
+        this.drawFail(layer, time, target, canvas);
         break;
       case 'scene':
-        if (!dry) this.drawScene(layer, target, canvas);
+        this.drawScene(layer, target, canvas);
         break;
       case 'element':
-        this.drawElement(layer, time, target, dry, canvas, waiting, frontWaits);
+        this.drawElement(layer, time, target, canvas, waiting, frontWaits);
         break;
     }
   }
@@ -262,19 +293,13 @@ export class Compositor {
     layer: Extract<Layer, { kind: 'dissolve' }>,
     time: number,
     target: RenderTexture | null,
-    dry: boolean,
     canvas: Canvas,
   ): void {
-    if (dry) {
-      this.drawClip(layer.from, time, target, true, canvas, [], false);
-      this.drawClip(layer.to, time, target, true, canvas, [], false);
-      return;
-    }
     this.ensureBase(target, canvas);
     const sides = [layer.from, layer.to].map((side, index) => {
       const picture = this.kit.texture(`dissolve:${index}`);
       this.kit.clearTransparent(picture);
-      this.drawClip(side, time, picture, false, { cleared: true }, [], false);
+      this.drawClip(side, time, picture, { cleared: true }, [], false);
       return picture;
     });
     const mixed = this.kit.texture('dissolve:mix');
@@ -290,8 +315,11 @@ export class Compositor {
 
   // ---- sessions ------------------------------------------------------------------------------
 
-  /** Brings `used`'s shot to beatmap time `time`: forward from where it is, else over from the start. */
-  private advance(used: { shot: Shot }, time: number): Shot {
+  /**
+   * Sets `used`'s shot to beatmap time `time`: forward from where it is, else over from the start.
+   * The caller then steps the session (`update` to draw, `advance` to go through).
+   */
+  private bring(used: { shot: Shot }, time: number): Shot {
     const { shot } = used;
     if (Number.isNaN(shot.time) || time < shot.time) {
       shot.session.prepare(time);
@@ -299,15 +327,14 @@ export class Compositor {
     }
     shot.music.set(time);
     shot.time = time;
-    shot.session.update();
     return shot;
   }
 
   // ---- the target ----------------------------------------------------------------------------
 
   /** Black under the first thing drawn that does not clear the target itself. */
-  private ensureBase(target: RenderTexture | null, canvas: Canvas, dry = false): void {
-    if (canvas.cleared || dry) return;
+  private ensureBase(target: RenderTexture | null, canvas: Canvas): void {
+    if (canvas.cleared) return;
     this.kit.clearBlack(target);
     canvas.cleared = true;
   }
@@ -344,7 +371,7 @@ export class Compositor {
     }
   }
 
-  /** What a dry frame does of drawing a play: the cursor's trail and the shakes. */
+  /** What a frame that is gone through does of drawing a play: the cursor's trail and the shakes. */
   private trackStage(shot: Shot, rect: LayoutRect | null, time: number): void {
     const { game, playfieldAnchor } = this.input;
     game.setPlayfield(rect, playfieldAnchor);
@@ -356,14 +383,9 @@ export class Compositor {
     shot: Shot,
     time: number,
     target: RenderTexture | null,
-    dry: boolean,
     canvas: Canvas,
   ): void {
     const { placement } = layer;
-    if (dry) {
-      this.trackStage(shot, placement.rect, time);
-      return;
-    }
     this.ensureBase(target, canvas);
     // A play at rest goes straight onto what is drawn; any other is drawn apart and laid on it.
     if (placement.opacity === 1 && isRest(placement)) {
@@ -446,28 +468,27 @@ export class Compositor {
     return effect;
   }
 
+  /** The beatmap time the playback of a failure effect's clip shows at the layer's progress. */
+  private failTimeOf(layer: FailLayer): number {
+    const { facts } = this.input;
+    const effect = this.effectFor(layer.style);
+    const failAt = facts.play.failTime ?? playEnd(facts.play);
+    if (effect === null) return failAt;
+    const effectMs = this.failClips.get(layer.clipId)?.duration ?? 1;
+    return effect.gameplayTime(failAt, layer.progress, effectMs, facts.play.clockRate);
+  }
+
   private drawFail(
     layer: FailLayer,
     time: number,
     target: RenderTexture | null,
-    dry: boolean,
     canvas: Canvas,
   ): void {
-    const { facts, game, size } = this.input;
+    const { game, size } = this.input;
     const { placement } = layer;
-    const clip = this.failClips.get(layer.clipId);
     const effect = this.effectFor(layer.style);
-    const failAt = facts.play.failTime ?? playEnd(facts.play);
-    const effectMs = clip?.duration ?? 1;
-    const beatmapTime =
-      effect === null
-        ? failAt
-        : effect.gameplayTime(failAt, layer.progress, effectMs, facts.play.clockRate);
-    const shot = this.advance(this.pool.use(`fail:${layer.clipId}`), beatmapTime);
-    if (dry) {
-      this.trackStage(shot, placement.rect, time);
-      return;
-    }
+    const shot = this.bring(this.pool.use(`fail:${layer.clipId}`), this.failTimeOf(layer));
+    shot.session.update();
     const look = game.stageLook;
     const { stage, play } = look;
     // The renderer gives no filters as null, though its type says a list.
@@ -535,7 +556,6 @@ export class Compositor {
     layer: ElementLayer,
     time: number,
     target: RenderTexture | null,
-    dry: boolean,
     canvas: Canvas,
     waiting: (() => void)[],
     frontWaits: boolean,
@@ -547,7 +567,7 @@ export class Compositor {
     const { elements, resolvedRects } = this.input;
     const rect = placement.rect;
     if (layer.offline !== null) {
-      if (dry || !(opacity > 0)) return;
+      if (!(opacity > 0)) return;
       const box = elements.has(elementId)
         ? elements.box(elementId, rect)
         : (rect ?? resolvedRects.get(elementId) ?? REFERENCE_FRAME);
@@ -563,10 +583,10 @@ export class Compositor {
     }
     if (!elements.has(elementId)) return;
     const box = elements.box(elementId, rect);
-    const shown = elements.show(elementId, rect, data.state, data.beatmapTime, layer.clock, dry);
+    const shown = elements.show(elementId, rect, data.state, data.beatmapTime, layer.clock);
     // An element at no opacity (the first frame of a dissolve in) still counts as there, so that
     // it starts fresh and its media is brought to the frame; it just draws nothing.
-    if (dry || !(opacity > 0)) return;
+    if (!(opacity > 0)) return;
     this.ensureBase(target, canvas);
     const map = placementMap(placement, centreOf(box), this.perReference);
     const crop = croppedBox(box, placement.crop, this.perReference);

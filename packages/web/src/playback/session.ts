@@ -49,7 +49,7 @@ import type { HitSoundPlayer } from '../audio/hitsound-player.ts';
 import type { MusicPlayer } from '../audio/music-player.ts';
 import type { SoundHandle } from '../audio/sample-bank.ts';
 import type { GameRenderer } from '../render/renderer.ts';
-import type { HudState, RenderFrame, RenderNotification } from '../render/types.ts';
+import type { CursorState, HudState, RenderFrame, RenderNotification } from '../render/types.ts';
 import { countdownAt } from './countdown.ts';
 import { flashlightAt, flashlightTimeline } from './flashlight.ts';
 import { applyHudRecords, createHudRecords } from './hud-records.ts';
@@ -462,6 +462,25 @@ export class PlaybackSession {
     this.draw(shown);
   }
 
+  /**
+   * One animation frame that only brings the state up to date, for the frames an export goes
+   * through without drawing them: what `update` does for the engine (the frames fed, the
+   * spinners' clearing latch) and the frame's time, cursor and notifications for the renderer.
+   * It leaves out everything that is only for the picture or the ear: the HUD's values, the
+   * countdown and progress, the flashlight, the sounds and loops. Each of those is worked out
+   * from the engine's state and the time alone, so the next `update` shows the same as if
+   * every frame before it had been one.
+   */
+  advance(): void {
+    const shown = this.shownTime(this.options.music.currentTime());
+    if (this.current === 'running' || this.current === 'completed') this.process(shown);
+    this.states.syncSpinners(this.engine.objects);
+    this.frame.time = shown;
+    this.frame.cursor = this.cursorNow();
+    this.renderer.render(this.frame);
+    this.notifications.length = 0;
+  }
+
   /** The beatmap time the picture shows when the music clock is at `now` (the audio offset). */
   private shownTime(now: number): number {
     const offset = this.options.audioOffsetMs?.() ?? 0;
@@ -623,6 +642,11 @@ export class PlaybackSession {
     this.spinLoop = null;
   }
 
+  private cursorNow(): CursorState {
+    const { cursor, held } = this.engine;
+    return { x: cursor.x, y: cursor.y, pressed: this.current !== 'completed' && held };
+  }
+
   private draw(now: number): void {
     const engine = this.engine;
     if (this.current === 'running') this.updateLoops(now);
@@ -655,11 +679,7 @@ export class PlaybackSession {
       hud,
     );
     // The cursor shows whatever the clock does: paused, it stands where it is.
-    frame.cursor = {
-      x: engine.cursor.x,
-      y: engine.cursor.y,
-      pressed: this.current !== 'completed' && engine.held,
-    };
+    frame.cursor = this.cursorNow();
     frame.flashlight = this.flashlight === null ? null : flashlightAt(this.flashlight, now);
     this.renderer.render(frame);
     this.notifications.length = 0;

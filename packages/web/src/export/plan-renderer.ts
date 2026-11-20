@@ -15,10 +15,10 @@
  * - **Motion blur**: the subframes of a frame are drawn to a render texture and averaged with
  *   equal weights (in the sRGB values as drawn), then copied to the output canvas.
  * - **Starting in the middle**: what a frame draws depends on the frames before it only through
- *   the playbacks that go on from one frame to the next (the cursor's trail, the shakes, the
- *   HUD's animations), so a render that starts at frame `k` first goes through the frames its
- *   playbacks have been running since without drawing them (`warmUp`), which gives the frames
- *   the whole video would.
+ *   the playbacks that go on from one frame to the next (the engine, the cursor's trail, the
+ *   shakes; the HUD's elements are a function of those and the time), so a render that starts at
+ *   frame `k` first goes through the frames its playbacks have been running since, moving only
+ *   that state and drawing nothing (`warmUp`), which gives the frames the whole video would.
  * - **Scenes and the failure effect** are drawn by `scenes/` instead of or over gameplay.
  */
 
@@ -244,7 +244,7 @@ export class PlanRenderer {
     const compositor = this.compositor;
     compositor.beginFrame();
     for (const time of times) {
-      compositor.compose(framePlanAt(this.input, time, whole), time, null, true);
+      compositor.advanceFrame(framePlanAt(this.input, time, whole), time);
     }
     compositor.endFrame();
   }
@@ -262,7 +262,7 @@ export class PlanRenderer {
       wait,
     );
     if (plans.length === 1) {
-      compositor.compose(plans[0]!, times[0]!, null, false);
+      compositor.compose(plans[0]!, times[0]!, null);
     } else {
       // Every subframe is drawn into `frame` and added into `sum` at 1/N of its value.
       const kit = compositor.drawing;
@@ -270,7 +270,7 @@ export class PlanRenderer {
       const frame = kit.texture('frame');
       kit.clearTransparent(sum);
       plans.forEach((plan, i) => {
-        compositor.compose(plan, times[i]!, frame, false);
+        compositor.compose(plan, times[i]!, frame);
         kit.addInto(frame, sum, 1 / plans.length);
       });
       kit.present(sum);

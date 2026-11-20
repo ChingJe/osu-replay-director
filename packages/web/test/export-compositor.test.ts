@@ -178,8 +178,10 @@ interface Rig {
   play: { y: number; alpha: number };
   game: { contextLost: boolean };
   shown: string[];
-  /** How many shots a dry frame went through without drawing. */
+  /** How many shots a frame that was only gone through took the cursor trail and shakes of. */
   tracked: number[];
+  /** The sessions' steps, in order: `update` for a drawn frame, `advance` for one gone through. */
+  steps: string[];
 }
 
 /** The ids of elements that have a part (the rest are missing-file stand-ins) are `known`. */
@@ -189,6 +191,7 @@ function rig(extra: Partial<CompositorInput> = {}, known: string[] = []): Rig {
   const playLook = { y: 0, alpha: 1 };
   const shown: string[] = [];
   const tracked: number[] = [];
+  const steps: string[] = [];
   const game = {
     contextLost: false,
     pixiRenderer: {},
@@ -221,7 +224,13 @@ function rig(extra: Partial<CompositorInput> = {}, known: string[] = []): Rig {
     facts: { play: { start: 0, end: 60_000, failTime: null, clockRate: 1 } },
     size: SIZE,
     makeShot: (index: number) => ({
-      session: { prepare() {}, begin() {}, update() {}, stop() {} },
+      session: {
+        prepare() {},
+        begin() {},
+        update: () => void steps.push(`update ${index}`),
+        advance: () => void steps.push(`advance ${index}`),
+        stop() {},
+      },
       music: { set() {} },
       captured: { frame: { hud: {} }, notifications: [] },
       index,
@@ -237,13 +246,14 @@ function rig(extra: Partial<CompositorInput> = {}, known: string[] = []): Rig {
     ...extra,
   } as unknown as CompositorInput;
   const compositor = new Compositor(input);
-  return { compositor, stages, stage, play: playLook, game, shown, tracked };
+  return { compositor, stages, stage, play: playLook, game, shown, tracked, steps };
 }
 
-/** Composes `plans` as consecutive frames (`dry` the first ones given as such). */
+/** Composes `plan` as a frame, or with `dry` only goes through it. */
 function frame(rigged: Rig, plan: FramePlan, dry = false): void {
   rigged.compositor.beginFrame();
-  rigged.compositor.compose(plan, 0, null, dry);
+  if (dry) rigged.compositor.advanceFrame(plan, 0);
+  else rigged.compositor.compose(plan, 0, null);
   rigged.compositor.endFrame();
 }
 
@@ -345,6 +355,27 @@ describe('the plays', () => {
     expect(hoisted.calls).toEqual([]);
     expect(rigged.stages).toEqual([]);
     expect(rigged.tracked).toHaveLength(1);
+    expect(rigged.steps).toEqual(['advance 0']);
+  });
+
+  it('goes through every session a plan reads once, and a dissolve’s two sides in order', () => {
+    const rigged = rig({}, ['hud']);
+    const sides = {
+      from: play({ clipId: 'a', session: 'a' }),
+      to: play({ clipId: 'b', session: 'b' }),
+    };
+    const plan = planOf(
+      { kind: 'dissolve', amount: 0.5, ...sides } as unknown as Layer,
+      element('hud', { data: { kind: 'replay', session: 'a', time: 5 } }),
+    );
+    frame(rigged, plan, true);
+    expect(rigged.steps).toEqual(['advance 0', 'advance 1']);
+    expect(rigged.tracked).toHaveLength(2);
+    // No element is brought to a state in a frame that is gone through.
+    expect(rigged.shown).toEqual([]);
+    frame(rigged, planOf(sides.from, sides.to, plan.layers[1]!));
+    expect(rigged.steps.slice(2)).toEqual(['update 0', 'update 1']);
+    expect(rigged.shown).toEqual(['hud']);
   });
 });
 
@@ -676,7 +707,7 @@ describe('the fade to black at the ends of a range', () => {
     const rigged = rig();
     rigged.compositor.beginFrame();
     const target = { texture: 'frame' } as never;
-    rigged.compositor.compose(fadingPlan(1), 0, target, false);
+    rigged.compositor.compose(fadingPlan(1), 0, target);
     rigged.compositor.endFrame();
     expect(hoisted.calls.map((call) => call.op)).toEqual(['clearBlack', 'drawMapped']);
     expect(callsOf('drawMapped')[0]).toMatchObject({ alphas: [1], target });

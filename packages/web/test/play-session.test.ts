@@ -939,3 +939,76 @@ describe('the information widgets of a session', () => {
     expect(renderer.last!.hud.widgets).toBeNull();
   });
 });
+
+describe('a session that only advances', () => {
+  /** Frames every 16 ms up to `until`, each as `how` says; the last frame is always drawn. */
+  function play(options: SetupOptions, until: number, how: 'update' | 'advance') {
+    const made = setup(options);
+    const notified: string[][] = [];
+    const render = made.renderer.render.bind(made.renderer);
+    made.renderer.render = (frame) => {
+      notified.push((frame.notifications ?? []).map((note) => JSON.stringify(note)));
+      render(frame);
+    };
+    made.session.start(-1000);
+    while (made.music.time < until) {
+      made.music.time = Math.min(until, made.music.time + 16);
+      if (how === 'advance' && made.music.time < until) made.session.advance();
+      else made.session.update();
+    }
+    return { ...made, notified };
+  }
+
+  /** What a frame shows, but for the lazily built history, which is a different object each time. */
+  function shown(frame: RenderFrame) {
+    return { ...frame, hud: { ...frame.hud, packPlay: null }, notifications: [] };
+  }
+
+  const MAP = makeMap([CIRCLE, SLIDER, SPINNER]);
+  const MISSING: SetupOptions = { beatmap: MAP, inputs: [] };
+  /** Clicks on the circle long before its time (it shakes), then hits it late, and nothing else. */
+  const SHAKING: SetupOptions = {
+    beatmap: MAP,
+    inputs: [
+      { type: 'move', time: 0, x: 100, y: 100 },
+      { type: 'press', time: 450, source: 'auto1' },
+      { type: 'release', time: 500, source: 'auto1' },
+      { type: 'press', time: 1010, source: 'auto1' },
+      { type: 'release', time: 1060, source: 'auto1' },
+    ],
+  };
+
+  it.each([
+    ['an Auto play with a slider and a spinner', { beatmap: MAP }, 12000],
+    ['a play that misses everything and fails', MISSING, 12000],
+    ['a play that clicks too early', SHAKING, 12000],
+    ['a play at the start of its first object', { beatmap: MAP }, 1000],
+  ])('goes through frames as drawing them would for %s', (_name, options, until) => {
+    const drawn = play(options, until, 'update');
+    const advanced = play(options, until, 'advance');
+    expect(shown(advanced.renderer.last!)).toEqual(shown(drawn.renderer.last!));
+    expect(advanced.session.game.snapshot()).toEqual(drawn.session.game.snapshot());
+    expect(advanced.session.status).toBe(drawn.session.status);
+    // The frames that were only gone through handed on the same notifications (the shakes).
+    expect(advanced.notified).toEqual(drawn.notified);
+  });
+
+  it('hands the shakes on from a frame that is only gone through', () => {
+    const advanced = play(SHAKING, 1100, 'advance');
+    const shakes = advanced.notified.flat().map((note) => JSON.parse(note) as { type: string });
+    expect(shakes.length).toBeGreaterThan(0);
+    expect(shakes[0]!.type).toBe('shake');
+  });
+
+  it('draws no sound and holds no loop', () => {
+    const { hitSounds, session, music } = setup({ beatmap: MAP });
+    session.start(-1000);
+    while (music.time < 7000) {
+      music.time += 16;
+      session.advance();
+    }
+    expect(hitSounds.played).toHaveLength(0);
+    expect(hitSounds.loops).toBe(0);
+    expect(session.game.counts.count300).toBeGreaterThan(0);
+  });
+});
