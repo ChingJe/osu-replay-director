@@ -30,6 +30,8 @@ export interface Real {
   render: { log: string[]; errors: string[] };
   /** The project the studio has open, as saved. */
   saved: Awaited<ReturnType<typeof savedProject>>;
+  /** The play, as the library lists it. */
+  play: ImportedPlay;
 }
 
 /** A replay and the beatmap file it was played on. */
@@ -100,12 +102,12 @@ export async function openReal(
   await openPlay(page, play!);
   await page.keyboard.press('KeyE');
   await page.waitForSelector('.playback[data-studio]');
-  return { launched, page, render, saved: await savedProject(page) };
+  return { launched, page, render, saved: await savedProject(page), play: play! };
 }
 
-/** Opens the studio again on the play of `play`, as it is saved now. */
-export async function reopenStudio(real: Real, play: ImportedPlay): Promise<void> {
-  await openPlay(real.page, play);
+/** Opens the studio again on the play of `real`, as its project is saved now. */
+export async function reopenStudio(real: Real): Promise<void> {
+  await openPlay(real.page, real.play);
   await real.page.keyboard.press('KeyE');
   await real.page.waitForSelector('.playback[data-studio]');
 }

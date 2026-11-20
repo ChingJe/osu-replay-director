@@ -14,9 +14,9 @@ import { LOCAL_FILES, describeWithLocalData } from '../test-support/local-data.t
 import { fakeOnlineAnswers } from './fake-online.ts';
 import { screenshotDir } from './launch.ts';
 import { playStart, previewPixels, waitForPreview } from './preview-rig.ts';
-import { failedReplay, firstStableReplay, openReal } from './real-studio.ts';
+import { failedReplay, firstStableReplay, openReal, reopenStudio } from './real-studio.ts';
 import type { Real, RealSource } from './real-studio.ts';
-import { savedProject } from './saved.ts';
+import { patchSavedProject } from './saved.ts';
 import { keepShot } from './shots.ts';
 
 /** Frames of a real play on a software renderer take a while. */
@@ -24,6 +24,9 @@ const TIMEOUT = 1_800_000;
 
 /** The sets (layout presets) that are checked. */
 const SETS = [{ id: 'arc', preset: 'builtin:arc' }] as const;
+
+/** The elements the game itself draws: the playfield and its prompts. */
+const GAME_ELEMENTS = ['playfield', 'skip', 'countdown'];
 
 /** The playfield in the 1920 by 1080 frame. */
 const PLAYFIELD = { x: 384, y: 126, width: 1152, height: 864 };
@@ -78,18 +81,26 @@ async function openWithSet(
   await page.click('[data-tab="layouts"]');
   await page.click(`[data-layout-preset="${preset}"]`);
   await page.waitForSelector(`[data-layout-preset="${preset}"][aria-pressed="true"]`);
-  const saved = await savedProject(page);
-  start = playStart(saved.project.timeline);
-  const clip = saved.project.timeline.video
-    .find((track) => track.id === 'playfield')!
-    .clips.find((entry) => entry.kind === 'playfield')!;
-  // The play's own length (a play at another clock rate would be longer or shorter on the line).
-  length = clip.outPoint - clip.inPoint;
-  for (const element of saved.project.layout.elements) {
-    if (['playfield', 'skip', 'countdown'].includes(element.id)) element.visible = false;
-  }
-  saved.project.timeline.video.find((track) => track.id === 'background')!.hidden = true;
-  await page.evaluate(() => window.__ordTestFlush?.());
+  // The studio saves its project as it leaves it: leave first, then change the saved one.
+  await page.click('[data-tip="Back to the library"]');
+  await page.waitForSelector('#beatmap-sets[data-state="ready"]');
+  await patchSavedProject(page, (project) => {
+    start = playStart(project.timeline);
+    // The play lasts until the card of its results comes (which fills the frame by design).
+    const clips = project.timeline.video.flatMap((track) => track.clips);
+    const results = clips.find((clip) => clip.kind === 'scene' && clip.scene === 'results');
+    const play = clips.find((clip) => clip.kind === 'playfield')!;
+    length = results === undefined ? play.outPoint - play.inPoint : results.start - start;
+    // The beatmap's picture, the playfield, the skip button and the countdown are tracks of the
+    // time line: hidden, they draw nothing and the elements are the only thing left.
+    for (const track of project.timeline.video) {
+      const own = track.clips.some(
+        (clip) => clip.kind === 'element' && GAME_ELEMENTS.includes(clip.elementId),
+      );
+      if (track.id === 'background' || track.id === 'playfield' || own) track.hidden = true;
+    }
+  });
+  await reopenStudio(real);
   return { real, start, length };
 }
 
