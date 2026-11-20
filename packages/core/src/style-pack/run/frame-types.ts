@@ -18,6 +18,13 @@ export interface FrameStroke {
 export type StrokeCap = 'butt' | 'round' | 'square';
 export type StrokeJoin = 'miter' | 'round' | 'bevel';
 
+/**
+ * An object while it is being made: the members that are left out when they are the default are
+ * set after it. (A conditional `...(x ? { a } : {})` in an object literal costs more than the rest
+ * of the literal; a frame is made for every node of every frame drawn, so it is avoided.)
+ */
+export type Mutable<T> = { -readonly [K in keyof T]: T[K] };
+
 /** The stroke of a polygon: a `cap` or `join` is left out when it is the default (`butt`, `miter`). */
 export interface LineStroke extends FrameStroke {
   readonly cap?: StrokeCap;

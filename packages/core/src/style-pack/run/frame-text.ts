@@ -5,12 +5,19 @@
  */
 
 import { STYLE_PACK_LIMITS } from '../limits.ts';
-import type { FrameBase, FrameNode, TextAlign, TextVAlign } from './frame-types.ts';
+import type {
+  FrameBase,
+  FrameNode,
+  Mutable,
+  TextAlign,
+  TextFrame,
+  TextVAlign,
+} from './frame-types.ts';
 import type { CompiledNode, Raw } from './program.ts';
 import { colourOf, keyword, numberText, shadowOf } from './raw-values.ts';
 import type { EvalScope } from './scope.ts';
 import { cutText } from './text-functions.ts';
-import type { TextMeasurer } from './text-measure.ts';
+import type { TextMeasurer, TextRun } from './text-measure.ts';
 import { wrappedLines } from './text-lines.ts';
 import type { Colour } from './values.ts';
 
@@ -50,17 +57,18 @@ export function textNode(
   text = cutText(text, wrap ? STYLE_PACK_LIMITS.wrappedTextChars : STYLE_PACK_LIMITS.textChars);
   const tabular = values.get('tabular') === true;
   const shadow = shadowOf(values.get('shadow'));
-  const metrics = measurer.measure({
+  const run: Mutable<TextRun> = {
     text,
     font: inherited.font,
     size: inherited.size,
     weight: inherited.weight,
-    ...(inherited.italic ? { italic: true } : {}),
     letterSpacing: inherited.letterSpacing,
     tabular,
     shadowDistance: shadow === null ? 0 : Math.hypot(shadow.x, shadow.y),
     ...(wrap ? { wrapWidth: Math.max(1, base.width) } : {}),
-  });
+  };
+  if (inherited.italic) run.italic = true;
+  const metrics = measurer.measure(run);
   const align = keyword<TextAlign>(values.get('align'), ALIGNS, 'left');
   const valign = keyword<TextVAlign>(values.get('valign'), VALIGNS, 'top');
   const maxWidth = values.get('maxWidth');
@@ -68,14 +76,13 @@ export function textNode(
     typeof maxWidth === 'number' && maxWidth > 0 && metrics.width > maxWidth
       ? maxWidth / metrics.width
       : 1;
-  return {
+  const frame: Mutable<TextFrame> = {
     ...base,
     type: 'text',
     text,
     font: inherited.font,
     size: inherited.size,
     weight: inherited.weight,
-    ...(inherited.italic ? { italic: true } : {}),
     letterSpacing: inherited.letterSpacing,
     colour: inherited.colour,
     align,
@@ -91,4 +98,6 @@ export function textNode(
     shrink,
     tint: colourOf(values.get('tint')),
   };
+  if (inherited.italic) frame.italic = true;
+  return frame;
 }

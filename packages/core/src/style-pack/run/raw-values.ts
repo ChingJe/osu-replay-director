@@ -9,6 +9,7 @@ import type {
   FrameShadow,
   FrameStroke,
   LineStroke,
+  Mutable,
   Paint,
   Radii,
   StrokeCap,
@@ -71,11 +72,10 @@ export function lineStrokeOf(raw: Raw): LineStroke | null {
   const { cap, join } = raw as Record<string, Raw>;
   const capped = keyword<StrokeCap>(cap, CAPS, 'butt');
   const joined = keyword<StrokeJoin>(join, JOINS, 'miter');
-  return {
-    ...stroke,
-    ...(capped === 'butt' ? {} : { cap: capped }),
-    ...(joined === 'miter' ? {} : { join: joined }),
-  };
+  const line: Mutable<LineStroke> = { width: stroke.width, colour: stroke.colour };
+  if (capped !== 'butt') line.cap = capped;
+  if (joined !== 'miter') line.join = joined;
+  return line;
 }
 
 export function shadowOf(raw: Raw): FrameShadow | null {
