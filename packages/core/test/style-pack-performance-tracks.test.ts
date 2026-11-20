@@ -6,7 +6,8 @@ import { describe, expect, it } from 'vitest';
 import type { PlayPerformance } from '../src/api-performance.ts';
 import { PackPlayData } from '../src/style-pack/run/play-data.ts';
 import { performanceTrackSources } from '../src/style-pack/run/performance-tracks.ts';
-import type { WidgetSources } from '../src/widgets/widget-data.ts';
+import { widgetFrameAt } from '../src/widgets/widget-data.ts';
+import type { LiveValues, WidgetSources } from '../src/widgets/widget-data.ts';
 
 const PERFORMANCE: PlayPerformance = {
   points: [
@@ -90,5 +91,43 @@ describe('the pp history', () => {
     current = sourcesOf({ performance: { ...PERFORMANCE, points: [PERFORMANCE.points[0]!] } });
     expect(sources.pp!()).not.toBe(before);
     expect(data.valueAt('pp', 2500)).toBe(10);
+  });
+
+  it('agrees with the widgets at every time, before the first point and after a fail', () => {
+    const live: LiveValues = {
+      score: 0,
+      accuracy: 1,
+      combo: 0,
+      maxCombo: 0,
+      health: 1,
+      grade: 'SS',
+    };
+    const times = [
+      -1e9, 0, 500, 999, 1000, 1001, 1500, 1999, 2000, 2001, 2499, 2500, 2501, 2999, 3000, 3001,
+      1e9,
+    ];
+    // Never failed, failed between two points, at a point, before the first point and after the last.
+    for (const markedFailTime of [null, 2500, 2000, 500, 5000]) {
+      const sources = sourcesOf({
+        markedFailTime,
+        client: 'lazer',
+        clockRate: 1,
+        firstObjectTime: 1000,
+        lastObjectEnd: 3000,
+        bpm: [],
+        difficulty: null,
+        leaderboard: null,
+      });
+      const data = dataFor(() => sources);
+      for (const time of times) {
+        const frame = widgetFrameAt(sources, live, time);
+        expect(data.valueAt('pp', time), `pp at ${time}, failed ${markedFailTime}`).toBe(
+          frame.pp.current,
+        );
+        expect(data.valueAt('pp.fcNow', time), `fcNow at ${time}, failed ${markedFailTime}`).toBe(
+          frame.pp.fcNow,
+        );
+      }
+    }
   });
 });

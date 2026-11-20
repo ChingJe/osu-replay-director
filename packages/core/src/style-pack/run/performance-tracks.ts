@@ -5,6 +5,11 @@
  */
 
 import type { PlayPerformance } from '../../api-performance.ts';
+import {
+  fcNowBeforeFirstPoint,
+  judgedTime,
+  PP_BEFORE_FIRST_POINT,
+} from '../../widgets/widget-data.ts';
 import type { WidgetSources } from '../../widgets/widget-data.ts';
 import type { TrackSource, ValueTrack } from './play-data.ts';
 
@@ -16,11 +21,18 @@ function performanceTracks(
   performance: PlayPerformance,
   failedAt: number | null,
 ): { pp: ValueTrack; fcNow: ValueTrack } {
-  const points = performance.points.filter((point) => failedAt === null || point.time <= failedAt);
+  // The widgets read the points at or before `judgedTime(failedAt, time)`; for any time after
+  // the fail that is the fail time, so the points after it are left out.
+  const lastJudged = judgedTime(failedAt, Number.POSITIVE_INFINITY);
+  const points = performance.points.filter((point) => point.time <= lastJudged);
   const times = points.map((point) => point.time);
   return {
-    pp: { initial: 0, times, values: points.map((point) => point.pp) },
-    fcNow: { initial: performance.ssPp, times, values: points.map((point) => point.fcPp) },
+    pp: { initial: PP_BEFORE_FIRST_POINT, times, values: points.map((point) => point.pp) },
+    fcNow: {
+      initial: fcNowBeforeFirstPoint(performance),
+      times,
+      values: points.map((point) => point.fcPp),
+    },
   };
 }
 

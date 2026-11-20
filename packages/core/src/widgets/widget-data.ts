@@ -193,8 +193,7 @@ export interface WidgetFrame {
  * clock. The grade is the engine's (`live.grade`), which is F from where the play is marked failed.
  */
 export function widgetFrameAt(sources: WidgetSources, live: LiveValues, time: number): WidgetFrame {
-  const failedAt = sources.markedFailTime;
-  const judged = failedAt !== null && time >= failedAt ? failedAt : time;
+  const judged = judgedTime(sources.markedFailTime, time);
   const { performance, difficulty } = sources;
   const currentPp = ppAt(sources, time);
   const grade = rankOfGrade(live.grade);
@@ -220,25 +219,43 @@ export function widgetFrameAt(sources: WidgetSources, live: LiveValues, time: nu
 }
 
 /**
- * The play's pp at `time`: that of the last point at or before it (0 before the first); null
- * when the pp is not known. It stops where the play is marked failed.
+ * The time up to which the play counts as judged at `time`: `time` itself, and where the play is
+ * marked failed (`failedAt`) no later than that. The pp, FC pp and stars freeze there; every
+ * reader of them (the widgets and the `transition()` tracks) uses this one rule.
+ */
+export function judgedTime(failedAt: number | null, time: number): number {
+  return failedAt !== null && time >= failedAt ? failedAt : time;
+}
+
+/** The play's pp before its first point. */
+export const PP_BEFORE_FIRST_POINT = 0;
+
+/** The play's FC pp before its first point: that of a perfect play. */
+export function fcNowBeforeFirstPoint(performance: PlayPerformance): number {
+  return performance.ssPp;
+}
+
+/**
+ * The play's pp at `time`: that of the last point at or before it ({@link PP_BEFORE_FIRST_POINT}
+ * before the first); null when the pp is not known. It stops where the play is marked failed.
  */
 export function ppAt(sources: WidgetSources, time: number): number | null {
-  const { performance, markedFailTime: failedAt } = sources;
+  const { performance } = sources;
   if (performance === null) return null;
-  const judged = failedAt !== null && time >= failedAt ? failedAt : time;
-  return lastAtOrBefore(performance.points, judged)?.pp ?? 0;
+  const judged = judgedTime(sources.markedFailTime, time);
+  return lastAtOrBefore(performance.points, judged)?.pp ?? PP_BEFORE_FIRST_POINT;
 }
 
 /**
  * The play's FC pp at `time`: that of the last point at or before it, the play's SS pp before the
- * first; null when the pp is not known. It stops where the play is marked failed.
+ * first ({@link fcNowBeforeFirstPoint}); null when the pp is not known. It stops where the play
+ * is marked failed.
  */
 function fcNowAt(sources: WidgetSources, time: number): number | null {
-  const { performance, markedFailTime: failedAt } = sources;
+  const { performance } = sources;
   if (performance === null) return null;
-  const judged = failedAt !== null && time >= failedAt ? failedAt : time;
-  return lastAtOrBefore(performance.points, judged)?.fcPp ?? performance.ssPp;
+  const judged = judgedTime(sources.markedFailTime, time);
+  return lastAtOrBefore(performance.points, judged)?.fcPp ?? fcNowBeforeFirstPoint(performance);
 }
 
 function progressAt(sources: WidgetSources, time: number): WidgetFrame['progress'] {
