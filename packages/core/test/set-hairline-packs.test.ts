@@ -88,7 +88,8 @@ describe('the Hairline packs', () => {
       track: 'text',
       gap: 100,
     });
-    expect(defaults('score')).toEqual({ ink: 'text', separator: 'comma' });
+    expect(defaults('score')).toEqual({ ink: 'text', separator: 'comma', label: true });
+    expect(defaults('stars')).toEqual({ ink: 'text', label: true });
     expect(defaults('strainGraph')).toEqual({ ink: 'text', bars: 60, legend: true, dim: true });
     // No profile pictures in the rows.
     expect(Object.keys(defaults('leaderboard'))).toEqual(['ink', 'rows', 'order', 'footer']);
@@ -164,6 +165,18 @@ describe('the top row', () => {
     expect(text(draw('bpm'), 'label')).toBe('BPM');
     expect(text(draw('score'), 'value')).toBe('6,369,594');
     expect(text(draw('score'), 'label')).toBe('SCORE');
+  });
+
+  it('centres a number in the box when its label is switched off', () => {
+    const off = state('normal', { params: { label: false } });
+    for (const type of ['stars', 'bpm', 'score']) {
+      expect(find(draw(type, off), 'label'), type).toBeUndefined();
+      expect(find<TextFrame>(draw(type, off), 'value')!.y, type).toBe(18);
+    }
+    expect(find(draw('accuracy', off), 'label')).toBeUndefined();
+    const line = find<GroupFrame>(draw('accuracy', off), 'line')!;
+    // The line moves up 6 px, so that its numbers (on the line 24) stand on the line 18.
+    expect(line.y + find<TextFrame>(line.children, 'value')!.y).toBe(18);
   });
 
   it('writes the accuracy with the percent sign in the accent and the grade, or without it', () => {

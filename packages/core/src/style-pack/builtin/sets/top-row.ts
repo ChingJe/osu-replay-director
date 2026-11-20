@@ -16,9 +16,20 @@ type TopRowShape = TopRowTokens['shape'];
 /** The switch of the set's hard shadow: an option of the packs that have one. */
 const SHADOW_PARAM: StyleParam = { key: 'shadow', kind: 'boolean', label: 'Shadow', default: true };
 
-/** The options of a pack with text: the set's hard shadow, when it has one. */
+/** The switch of the small label over a number: an option of the packs of a set that has them. */
+const LABEL_PARAM: StyleParam = { key: 'label', kind: 'boolean', label: 'Label', default: true };
+
+/** The options of a pack with text: the small label, and the set's hard shadow, when it has them. */
 function textOptions(tokens: SetTokens): StyleParam[] {
-  return tokens.shadow === null ? [] : [SHADOW_PARAM];
+  return [
+    ...(tokens.topRow.shape.kind === 'stacked' ? [LABEL_PARAM] : []),
+    ...(tokens.shadow === null ? [] : [SHADOW_PARAM]),
+  ];
+}
+
+/** The middle line of a number that stands under a label, or alone in the box without one. */
+function stackedMiddle(tokens: SetTokens): string {
+  return `var(--label) ? ${tokens.topRow.middle} : box.height / 2`;
 }
 
 /** The block under a number that has one (the `blocks` shape), as wide as the box unless `width`. */
@@ -42,7 +53,10 @@ function number(
   });
 }
 
-/** A number of the top row under its label, both centred in the box. */
+/**
+ * A number of the top row under its label, both centred in the box; without the label (an option)
+ * the number is centred in the box's height.
+ */
 function stacked(
   tokens: SetTokens,
   shape: TopRowStacked,
@@ -53,11 +67,15 @@ function stacked(
     setLabel(tokens, {
       id: 'label',
       text: label,
+      visible: 'var(--label)',
       x: 'box.width / 2',
       y: shape.labelY,
       align: 'center',
     }),
-    number(tokens, { ...value, x: 'box.width / 2', align: 'center' }),
+    {
+      ...number(tokens, { ...value, x: 'box.width / 2', align: 'center' }),
+      y: stackedMiddle(tokens),
+    },
   ];
 }
 
@@ -224,6 +242,7 @@ function accuracyStacked(tokens: SetTokens, shape: TopRowStacked): StyleNode[] {
     setLabel(tokens, {
       id: 'label',
       text: 'Accuracy',
+      visible: 'var(--label)',
       x: 'box.width / 2',
       y: shape.labelY,
       align: 'center',
@@ -231,6 +250,8 @@ function accuracyStacked(tokens: SetTokens, shape: TopRowStacked): StyleNode[] {
     {
       type: 'group',
       id: 'line',
+      // Without the label the line moves to the middle of the box.
+      y: `var(--label) ? 0 : box.height / 2 - ${tokens.topRow.middle}`,
       width: 'box.width',
       layout: { direction: 'row', gap: 0, align: 'center' },
       children: [
