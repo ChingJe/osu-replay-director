@@ -227,7 +227,7 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
  * when a rank changes, and the footer says how the board is sorted.
  */
 export function leaderboardSet(tokens: SetTokens): StylePackManifest {
-  const { row, footer, shape } = tokens.leaderboard;
+  const { footer, shape } = tokens.leaderboard;
   if (shape.kind === 'lines') return leaderboardLines(tokens, shape);
   const { nameX, rank, grade, footerItalic } = shape;
   return setManifest(tokens, 'leaderboard', {
