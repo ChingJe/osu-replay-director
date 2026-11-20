@@ -4,8 +4,9 @@
 // at eight moments of the play (and at three of a failed one). No pixel inside the playfield
 // (x 384–1536, y 126–990) may be anything but the black the hidden background leaves, and each
 // region round it (the top strip, the two side columns, the bottom strip) must hold lit pixels:
-// the elements are there (the bottom strip's three modules are each checked on their own). Each picture is kept in `test-results/e2e/sets` (and in
-// `ORD_E2E_SHOTS_DIR` when that is set) for the eye; nothing is asserted about how it looks.
+// the elements are there (the bottom strip's three modules are each checked on their own). Each
+// picture is kept in `test-results/e2e/sets` (and in `ORD_E2E_SHOTS_DIR` when that is set) for
+// the eye; nothing is asserted about how it looks.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
