@@ -94,6 +94,8 @@ function row(tokens: SetTokens, index: 1 | 2): StyleNode {
         size: count.size,
         weight: tokens.numberWeight,
         tabular: true,
+        // A long count (five digits) is squeezed into its column instead of running into the speed.
+        maxWidth: count.width - count.inset,
       }),
       ...(count.labelDrop === null
         ? []
