@@ -1,0 +1,212 @@
+import type { StyleNode, StylePackManifest } from '../../types.ts';
+import { boardRoot } from '../leaderboard-shared.ts';
+import { boxAndPlace } from './geometry.ts';
+import { GLIDING_PP, boardParams, boardRows, boardVars } from './leaderboard-board.ts';
+import { setManifest, setText, slantedPlate } from './tokens.ts';
+import type { LeaderboardSlabs, SetTokens } from './token-types.ts';
+
+/** The ink of a row's secondary text, and of its main text: dark on the play's row, which is in the accent. */
+function rowInk(shape: LeaderboardSlabs): {
+  readonly ink: string;
+  readonly muted: string;
+  readonly dark: string;
+} {
+  const dark = '#000000';
+  return {
+    ink: `item.live ? ${dark} : theme.text`,
+    muted: `item.live ? ${shape.liveMuted} : theme.muted`,
+    dark,
+  };
+}
+
+/** One row's content at full size, in a group the row shrinks when many rows are shown. */
+function content(tokens: SetTokens, shape: LeaderboardSlabs): StyleNode {
+  const { row, upper, lower } = tokens.leaderboard;
+  const { ink, muted, dark } = rowInk(shape);
+  const right = (from: number): string => `var(--contentWidth) - ${from}`;
+  const { rank, mods, fromRight } = shape;
+  const slabTop = (row.height - shape.height) / 2;
+  // The text of a row has no shadow: it stands on a plate.
+  const text = (spec: Omit<Parameters<typeof setText>[1], 'shadow'>): StyleNode =>
+    setText(tokens, { ...spec, shadow: false });
+  const small = (
+    spec: Omit<Parameters<typeof setText>[1], 'size' | 'weight'> & { weight?: number },
+  ): StyleNode => text({ size: shape.lineSize, weight: 800, tabular: true, ...spec });
+  return {
+    type: 'group',
+    id: 'content',
+    x: row.left,
+    y: 'var(--contentTop)',
+    width: 'var(--contentWidth)',
+    height: row.height,
+    scale: 'var(--shrink)',
+    origin: [0, 0],
+    children: [
+      slantedPlate(tokens, {
+        id: 'slab',
+        side: 'left',
+        width: 'var(--contentWidth)',
+        height: shape.height,
+        fill: 'item.live ? theme.accent : theme.surface',
+        lean: shape.lean,
+      }),
+      {
+        type: 'group',
+        id: 'rank-circle',
+        x: rank.x - rank.side / 2,
+        y: (row.height - rank.side) / 2,
+        width: rank.side,
+        height: rank.side,
+        children: [
+          {
+            type: 'ellipse',
+            id: 'rank-ring',
+            x: rank.ring / 2,
+            y: rank.ring / 2,
+            width: rank.side - rank.ring,
+            height: rank.side - rank.ring,
+            fill: '#2a2a2a',
+            stroke: { width: rank.ring, colour: `item.live ? ${dark} : theme.text` },
+          },
+          text({
+            id: 'rank',
+            text: '{item.rank}',
+            x: rank.side / 2,
+            y: rank.side / 2,
+            align: 'center',
+            size: rank.size,
+            weight: 900,
+            colour: 'theme.text',
+          }),
+        ],
+      },
+      text({
+        id: 'name',
+        text: '{ellipsis(item.name, 14)}',
+        x: shape.nameX,
+        y: upper,
+        size: shape.nameSize,
+        weight: 900,
+        colour: ink,
+      }),
+      small({
+        id: 'score',
+        text: "{fixed(item.score / 1000000, 1) + 'M'}",
+        x: shape.nameX,
+        y: lower,
+        colour: muted,
+      }),
+      small({
+        id: 'combo',
+        text: "{thousands(item.combo.max) + 'x'}",
+        x: right(fromRight.combo),
+        y: lower,
+        align: 'right',
+        colour: muted,
+      }),
+      small({
+        id: 'misses',
+        visible: 'item.count.miss > 0',
+        text: '{item.count.miss}',
+        x: right(fromRight.miss),
+        y: lower,
+        align: 'right',
+        weight: 900,
+        colour: '#ff3d3d',
+      }),
+      small({
+        id: 'grade',
+        text: '{item.grade}',
+        x: right(fromRight.grade),
+        y: upper,
+        align: 'center',
+        weight: 900,
+        colour: `item.live ? ${dark} : item.grade.colour`,
+      }),
+      text({
+        id: 'pp',
+        // The play's row writes the gliding pp of the pp element.
+        text: `{item.pp == null ? '—' : thousands(${GLIDING_PP})}pp`,
+        x: right(fromRight.pp),
+        y: upper,
+        align: 'right',
+        size: shape.ppSize,
+        weight: 900,
+        colour: ink,
+        tabular: true,
+      }),
+      small({
+        id: 'accuracy',
+        text: '{item.accuracy.text}%',
+        x: right(fromRight.pp),
+        y: lower,
+        align: 'right',
+        colour: muted,
+      }),
+      {
+        type: 'group',
+        id: 'mods',
+        visible: "item.mods != ''",
+        x: right(fromRight.mods),
+        y: slabTop + (shape.height - mods.height) / 2,
+        width: mods.width,
+        height: mods.height,
+        children: [
+          slantedPlate(tokens, {
+            id: 'mods-plate',
+            side: 'left',
+            width: mods.width,
+            height: mods.height,
+            fill: 'theme.text',
+            lean: mods.lean,
+          }),
+          text({
+            id: 'mods-text',
+            text: '{slice(item.mods, 0, 4)}',
+            x: mods.width / 2,
+            y: mods.height / 2 + 0.5,
+            align: 'center',
+            size: mods.size,
+            weight: 900,
+            colour: dark,
+            maxWidth: mods.width - 2 * mods.lean,
+          }),
+        ],
+      },
+    ],
+  };
+}
+
+/**
+ * The live leaderboard as slabs: each row a dark plate with the rank in a ring, the name with the
+ * score and combo under it, the grade and the misses, the pp with the accuracy under it and the
+ * mods on a small slanted plate. The play being shown is a plate in the accent. Rows glide when
+ * a rank changes, and the footer says how the board is sorted.
+ */
+export function leaderboardSlabs(tokens: SetTokens, shape: LeaderboardSlabs): StylePackManifest {
+  const { footer } = tokens.leaderboard;
+  return setManifest(tokens, 'leaderboard', {
+    description:
+      'Rows on dark plates with the rank in a ring, the name, the pp, the accuracy and the mods.',
+    ...boxAndPlace('leaderboard'),
+    params: boardParams(false),
+    vars: boardVars(tokens),
+    root: boardRoot([
+      boardRows([content(tokens, shape)]),
+      setText(tokens, {
+        id: 'footer',
+        visible: 'var(--footer) and leaderboard.order != null',
+        text: 'Sorted by {leaderboard.order}',
+        x: 'box.width / 2',
+        y: `length(var(--shown)) * var(--rowHeight) + ${footer / 2}`,
+        align: 'center',
+        size: 13,
+        weight: 900,
+        font: 'theme.body',
+        colour: 'theme.muted',
+        uppercase: true,
+        letterSpacing: 1.3,
+      }),
+    ]),
+  });
+}

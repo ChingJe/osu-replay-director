@@ -313,7 +313,7 @@ export interface LeaderboardTokens {
   /** The middle lines of a row's two text lines. */
   readonly upper: number;
   readonly lower: number;
-  readonly shape: LeaderboardPlain | LeaderboardBlocks | LeaderboardLines;
+  readonly shape: LeaderboardPlain | LeaderboardBlocks | LeaderboardLines | LeaderboardSlabs;
 }
 
 /** What the rows that have a profile picture (and a grade, and a tag for the mods) place. */
@@ -377,6 +377,48 @@ export interface LeaderboardLines {
   readonly dash: { readonly x: number; readonly width: number; readonly height: number };
   readonly footerX: number;
   readonly footerSize: number;
+}
+
+/**
+ * Each row is a slab `height` high in the row, `lean` px slanted (0: square), in the surface
+ * colour, the play's in the accent with the ink gone dark. The rank is a number in a circle of
+ * `rank.side` px with a ring `rank.ring` px wide in the text colour (dark on the play's row),
+ * centred `rank.x` from the content's left. There is no profile picture: the name and the score
+ * line start at `nameX`; the grade, the misses, the combo, the pp, the accuracy and the mods
+ * stand `fromRight` px from the content's right edge (the right edge of each text; the mods' is
+ * the left edge of their slanted plate, which is `mods.width` by `mods.height` with `mods.lean`
+ * of slant). The footer is centred.
+ */
+export interface LeaderboardSlabs {
+  readonly kind: 'slabs';
+  readonly height: number;
+  readonly lean: number;
+  readonly rank: {
+    readonly x: number;
+    readonly side: number;
+    readonly ring: number;
+    readonly size: number;
+  };
+  readonly nameX: number;
+  readonly nameSize: number;
+  readonly ppSize: number;
+  /** The size of the score line (the score, the combo, the misses, the accuracy) and of the grade. */
+  readonly lineSize: number;
+  readonly fromRight: {
+    readonly grade: number;
+    readonly miss: number;
+    readonly combo: number;
+    readonly pp: number;
+    readonly mods: number;
+  };
+  readonly mods: {
+    readonly width: number;
+    readonly height: number;
+    readonly lean: number;
+    readonly size: number;
+  };
+  /** The ink of the score line on the play's row. */
+  readonly liveMuted: string;
 }
 
 /**
