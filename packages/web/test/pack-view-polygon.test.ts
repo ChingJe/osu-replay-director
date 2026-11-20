@@ -67,3 +67,36 @@ describe('the stroke of a polygon', () => {
     );
   });
 });
+
+describe('a view that stays alive', () => {
+  function strokesAfter(...frames: PolygonFrame[]) {
+    const view = new PackView();
+    const seen = frames.map((frame) => {
+      view.update([frame], CONTEXT);
+      const graphics = view.display.children[0]!.children[0] as Graphics;
+      const strokes = graphics.context.instructions.filter((entry) => entry.action === 'stroke');
+      expect(strokes).toHaveLength(1);
+      return (strokes[0]!.data as { style: Record<string, unknown> }).style;
+    });
+    view.destroy();
+    return seen;
+  }
+
+  it('draws a polygon again when only its cap changes', () => {
+    const [before, after] = strokesAfter(
+      polygon({ stroke: { width: 6, colour: WHITE, cap: 'butt' } }),
+      polygon({ stroke: { width: 6, colour: WHITE, cap: 'round' } }),
+    );
+    expect(before).toMatchObject({ cap: 'butt' });
+    expect(after).toMatchObject({ cap: 'round' });
+  });
+
+  it('draws a polygon again when only its join changes', () => {
+    const [before, after] = strokesAfter(
+      polygon({ stroke: { width: 6, colour: WHITE } }),
+      polygon({ stroke: { width: 6, colour: WHITE, join: 'bevel' } }),
+    );
+    expect(before).toMatchObject({ join: 'miter' });
+    expect(after).toMatchObject({ join: 'bevel' });
+  });
+});

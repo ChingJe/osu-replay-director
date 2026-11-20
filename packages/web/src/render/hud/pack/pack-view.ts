@@ -137,6 +137,12 @@ function sameStroke(a: FrameStroke | null, b: FrameStroke | null): boolean {
   return a !== null && b !== null && a.width === b.width && sameColour(a.colour, b.colour);
 }
 
+/** A polygon's stroke also looks different with another cap or join (butt and miter when left out). */
+function sameLineStroke(a: PolygonFrame['stroke'], b: PolygonFrame['stroke']): boolean {
+  if (!sameStroke(a, b)) return false;
+  return (a?.cap ?? 'butt') === (b?.cap ?? 'butt') && (a?.join ?? 'miter') === (b?.join ?? 'miter');
+}
+
 function sameShadow(a: FrameShadow | null, b: FrameShadow | null): boolean {
   if (a === b) return true;
   return (
@@ -168,7 +174,9 @@ function sameShape(a: ShapeNode, b: ShapeNode): boolean {
     return sameNumbers(a.radius, b.radius) && sameShadow(a.shadow, b.shadow);
   }
   if (a.type === 'polygon' && b.type === 'polygon') {
-    return a.closed === b.closed && sameNumbers(a.points, b.points);
+    return (
+      a.closed === b.closed && sameNumbers(a.points, b.points) && sameLineStroke(a.stroke, b.stroke)
+    );
   }
   return true;
 }
