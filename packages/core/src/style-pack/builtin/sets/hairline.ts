@@ -1,0 +1,122 @@
+import { HAIRLINE_THEME } from '../../../theme/theme.ts';
+import type { SetTokens } from './token-types.ts';
+
+/**
+ * Hairline: light type with no plates, a thin rule over each module, small labels over the
+ * numbers, a serif italic for the name and the ranks, one vermilion accent. Everything that is
+ * not the accent is written in the ink, the theme's text colour.
+ */
+export const HAIRLINE_TOKENS: SetTokens = {
+  id: 'hairline',
+  name: 'Hairline',
+  description:
+    'Light type with no plates: thin rules, small labels over the numbers, along the top and bottom and in the side columns, clear of the playfield.',
+  theme: HAIRLINE_THEME,
+  shadow: null,
+  slant: 0,
+  ramp: { label: 12, secondary: 20, primary: 28 },
+  backing: { kind: 'rule', noun: 'a thin rule', thickness: 1, colour: 'alpha(var(--ink), 0.45)' },
+  ink: { muted: 0.62 },
+  numberWeight: 300,
+  primaryWeight: 200,
+  labelWeight: 500,
+  topRow: {
+    size: 26,
+    middle: 24,
+    shape: { kind: 'stacked', labelY: 6, gradeWeight: 600 },
+  },
+  hitError: {
+    padding: 12,
+    headerY: 14,
+    countY: 46,
+    panelBar: { y: 26, height: 6 },
+    freeBar: { y: 24, height: 8, unstableRateY: 10 },
+    countInk: 'text',
+    bar: {
+      kind: 'line',
+      thickness: 1,
+      line: 'alpha(var(--ink), 0.25)',
+      tick: 'alpha(var(--ink), 0.62)',
+    },
+  },
+  keys: {
+    row: { height: 48, gap: 8 },
+    trail: { width: 150, inset: 23, minimum: 14, radius: 0, fade: 0.85 },
+    speedSize: 22,
+    speedWeight: 300,
+    speedRight: 230,
+    speedUnit: { x: 234 },
+    bar: { x: 262, y: 38, width: 58, height: 3 },
+    count: { x: 262, width: 58, size: 30, lift: 5, labelDrop: null, inset: 0 },
+    shape: { kind: 'plain' },
+  },
+  playerInfo: {
+    avatar: { x: 158, y: 6, side: 64, radius: 0 },
+    initialSize: 34,
+    initialWeight: 200,
+    nameY: 87,
+    nameSize: 21,
+    nameWeight: 400,
+    shape: { kind: 'stacked', offset: 115, labelY: 44, numberY: 62, numberSize: 26 },
+  },
+  leaderboard: {
+    row: { height: 46, width: 334, left: 14 },
+    footer: 24,
+    upper: 14,
+    lower: 33,
+    shape: {
+      kind: 'lines',
+      rank: { x: 12, size: 22 },
+      nameX: 30,
+      nameSize: 18,
+      nameWeight: 400,
+      ppSize: 24,
+      fromRight: { pp: 58, mods: 0 },
+      mark: { x: -14, width: 10, height: 2 },
+      footerX: 44,
+      footerSize: 15,
+    },
+  },
+  health: {
+    fill: 'ink',
+    danger: '#ff4f1f',
+    dangerAt: 30,
+    trackAlpha: 0.25,
+    shape: { kind: 'frame', y: 23, height: 1, edge: 10, inset: { x: 0, y: -1 }, gap: 100 },
+  },
+  strainGraph: {
+    shape: {
+      kind: 'bars',
+      count: 60,
+      // One px in from the box edges so that the playhead, which is centred on the chart's ends, stays inside the box.
+      inset: { x: 1, y: 0 },
+      gap: 2,
+      title: { height: 24, x: 0, size: 12 },
+      playhead: { width: 2, inset: 0 },
+      unplayed: 'alpha(var(--ink), 0.18)',
+      plates: false,
+    },
+  },
+  counters: {
+    breakColour: 'theme.accent',
+    comboMark: '×',
+    markInAccent: false,
+    breakFlash: 'text',
+  },
+  units: { bpm: '', pp: 'pp' },
+  scoreSeparator: 'comma',
+  capitals: false,
+  displayFace: true,
+  palette: {
+    standIn: '#55555a',
+    standInInk: '#eeeeee',
+    neutral: 'var(--ink)',
+    divider: 'alpha(var(--ink), 0.25)',
+    mark: 'var(--ink)',
+    mean: 'theme.accent',
+    track: 'text',
+    spent: 'var(--ink)',
+    rest: '#00000000',
+    plates: null,
+  },
+};

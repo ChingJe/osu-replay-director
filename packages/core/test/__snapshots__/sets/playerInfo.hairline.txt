@@ -1,0 +1,71 @@
+## normal
+group#known 0,0 380x124
+  group#avatar 158,6 64x64
+    rect#stand-in 0,0 64x64 fill #55555a
+    text#initial 32,32 0x0 "P" numbers 34 w200 center/middle #eeeeee
+  text#name 190,87 0x0 "Player" display 21 w400 italic center/middle #f2efe8
+  group#country-rank 0,0 0x0
+    text#country-rank-label 75,44 0x0 "COUNTRY · XX" body 12 w500 center/middle #f2efe8@0.62
+    text#country-rank-number 75,62 0x0 "#3" numbers 26 w300 center/middle #f2efe8
+  group#global-rank 0,0 0x0
+    text#global-rank-label 305,44 0x0 "GLOBAL" body 12 w500 center/middle #f2efe8@0.62
+    text#global-rank-number 305,62 0x0 "#12" numbers 26 w300 center/middle #f2efe8
+
+## low-health
+group#known 0,0 380x124
+  group#avatar 158,6 64x64
+    rect#stand-in 0,0 64x64 fill #55555a
+    text#initial 32,32 0x0 "P" numbers 34 w200 center/middle #eeeeee
+  text#name 190,87 0x0 "Player" display 21 w400 italic center/middle #f2efe8
+  group#country-rank 0,0 0x0
+    text#country-rank-label 75,44 0x0 "COUNTRY · XX" body 12 w500 center/middle #f2efe8@0.62
+    text#country-rank-number 75,62 0x0 "#3" numbers 26 w300 center/middle #f2efe8
+  group#global-rank 0,0 0x0
+    text#global-rank-label 305,44 0x0 "GLOBAL" body 12 w500 center/middle #f2efe8@0.62
+    text#global-rank-number 305,62 0x0 "#12" numbers 26 w300 center/middle #f2efe8
+
+## after-break
+group#known 0,0 380x124
+  group#avatar 158,6 64x64 rotate 0.72 origin 32,32
+    rect#stand-in 0,0 64x64 fill #55555a
+    text#initial 32,32 0x0 "P" numbers 34 w200 center/middle #eeeeee
+  text#name 190,87 0x0 "Player" display 21 w400 italic center/middle #f2efe8
+  group#country-rank 0,0 0x0
+    text#country-rank-label 75,44 0x0 "COUNTRY · XX" body 12 w500 center/middle #f2efe8@0.62
+    text#country-rank-number 75,62 0x0 "#3" numbers 26 w300 center/middle #f2efe8
+  group#global-rank 0,0 0x0
+    text#global-rank-label 305,44 0x0 "GLOBAL" body 12 w500 center/middle #f2efe8@0.62
+    text#global-rank-number 305,62 0x0 "#12" numbers 26 w300 center/middle #f2efe8
+
+## kiai-beat
+group#known 0,0 380x124
+  group#avatar 158,6 64x64
+    rect#stand-in 0,0 64x64 fill #55555a
+    text#initial 32,32 0x0 "P" numbers 34 w200 center/middle #eeeeee
+  text#name 190,87 0x0 "Player" display 21 w400 italic center/middle #f2efe8
+  group#country-rank 0,0 0x0
+    text#country-rank-label 75,44 0x0 "COUNTRY · XX" body 12 w500 center/middle #f2efe8@0.62
+    text#country-rank-number 75,62 0x0 "#3" numbers 26 w300 center/middle #f2efe8
+  group#global-rank 0,0 0x0
+    text#global-rank-label 305,44 0x0 "GLOBAL" body 12 w500 center/middle #f2efe8@0.62
+    text#global-rank-number 305,62 0x0 "#12" numbers 26 w300 center/middle #f2efe8
+
+## no-api
+group#known 0,0 380x124
+  group#avatar 158,6 64x64
+    rect#stand-in 0,0 64x64 fill #55555a
+    text#initial 32,32 0x0 "P" numbers 34 w200 center/middle #eeeeee
+  text#name 190,87 0x0 "Player" display 21 w400 italic center/middle #f2efe8
+
+## no-performance
+group#known 0,0 380x124
+  group#avatar 158,6 64x64
+    rect#stand-in 0,0 64x64 fill #55555a
+    text#initial 32,32 0x0 "P" numbers 34 w200 center/middle #eeeeee
+  text#name 190,87 0x0 "Player" display 21 w400 italic center/middle #f2efe8
+  group#country-rank 0,0 0x0
+    text#country-rank-label 75,44 0x0 "COUNTRY · XX" body 12 w500 center/middle #f2efe8@0.62
+    text#country-rank-number 75,62 0x0 "#3" numbers 26 w300 center/middle #f2efe8
+  group#global-rank 0,0 0x0
+    text#global-rank-label 305,44 0x0 "GLOBAL" body 12 w500 center/middle #f2efe8@0.62
+    text#global-rank-number 305,62 0x0 "#12" numbers 26 w300 center/middle #f2efe8

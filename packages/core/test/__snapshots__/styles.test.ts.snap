@@ -76,5 +76,17 @@ exports[`the style registry > keeps the ids of the built-in styles (stored layou
   "builtin:combo.block",
   "builtin:hitError.block",
   "builtin:pp.block",
+  "builtin:health.hairline",
+  "builtin:playerInfo.hairline",
+  "builtin:stars.hairline",
+  "builtin:bpm.hairline",
+  "builtin:score.hairline",
+  "builtin:accuracy.hairline",
+  "builtin:strainGraph.hairline",
+  "builtin:leaderboard.hairline",
+  "builtin:keys.hairline",
+  "builtin:combo.hairline",
+  "builtin:hitError.hairline",
+  "builtin:pp.hairline",
 ]
 `;

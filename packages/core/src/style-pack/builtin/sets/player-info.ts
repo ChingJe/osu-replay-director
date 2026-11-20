@@ -211,6 +211,8 @@ function stackedRank(
     readonly number: string;
   },
 ): StyleNode {
+  // What lies between the picture and the end of the box, less a margin, is the room a rank has.
+  const room = 2 * (shape.offset - tokens.playerInfo.avatar.side / 2 - 8);
   return {
     type: 'group',
     id: spec.id,
@@ -222,7 +224,7 @@ function stackedRank(
         x: spec.x,
         y: shape.labelY,
         align: 'center',
-        maxWidth: 2 * shape.offset - 40,
+        maxWidth: room,
       }),
       setText(tokens, {
         id: `${spec.id}-number`,
@@ -232,7 +234,7 @@ function stackedRank(
         align: 'center',
         size: shape.numberSize,
         weight: tokens.numberWeight,
-        maxWidth: 2 * shape.offset - 40,
+        maxWidth: room,
       }),
     ],
   };

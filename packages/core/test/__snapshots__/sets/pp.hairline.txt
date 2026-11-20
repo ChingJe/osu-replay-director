@@ -1,0 +1,41 @@
+## normal
+group#known 0,0 240x56
+  rect#rule 0,0 240x1 fill #f2efe8@0.45
+  group#numbers 0,0 240x0
+    text#value 49,28.5 0x0 "515" numbers 28 w200 left/middle #f2efe8
+    text#rest 91,30.26 0x0 " / 1,477pp" numbers 20 w300 left/middle #f2efe8@0.62
+
+## low-health
+group#known 0,0 240x56
+  rect#rule 0,0 240x1 fill #f2efe8@0.45
+  group#numbers 0,0 240x0
+    text#value 49,28.5 0x0 "515" numbers 28 w200 left/middle #f2efe8
+    text#rest 91,30.26 0x0 " / 1,477pp" numbers 20 w300 left/middle #f2efe8@0.62
+
+## after-break
+group#known 0,0 240x56
+  rect#rule 0,0 240x1 fill #f2efe8@0.45
+  group#numbers 0,0 240x0
+    text#value 49,28.5 0x0 "515" numbers 28 w200 left/middle #f2efe8
+    text#rest 91,30.26 0x0 " / 1,477pp" numbers 20 w300 left/middle #f2efe8@0.62
+
+## kiai-beat
+group#known 0,0 240x56
+  rect#rule 0,0 240x1 fill #f2efe8@0.45
+  group#numbers 0,0 240x0
+    text#value 49,28.5 0x0 "515" numbers 28 w200 left/middle #f2efe8
+    text#rest 91,30.26 0x0 " / 1,477pp" numbers 20 w300 left/middle #f2efe8@0.62
+
+## no-api
+group#known 0,0 240x56
+  rect#rule 0,0 240x1 fill #f2efe8@0.45
+  group#numbers 0,0 240x0
+    text#value 49,28.5 0x0 "515" numbers 28 w200 left/middle #f2efe8
+    text#rest 91,30.26 0x0 " / 1,477pp" numbers 20 w300 left/middle #f2efe8@0.62
+
+## no-performance
+group#known 0,0 240x56
+  rect#rule 0,0 240x1 fill #f2efe8@0.45
+  group#numbers 0,0 240x0
+    text#value 103,28.5 0x0 "—" numbers 28 w200 left/middle #f2efe8
+    text#rest 117,30.26 0x0 "pp" numbers 20 w300 left/middle #f2efe8@0.62

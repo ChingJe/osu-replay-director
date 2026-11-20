@@ -1,0 +1,484 @@
+## normal
+group#board 0,0 348x400
+  group#rows 0,0 0x0
+    group#row 0,0 348x46
+      group#content 14,0 334x46
+        text#rank 12,23 0x0 "1" display 22 w400 italic center/middle #f2efe8 opacity 0.5
+        text#name 30,14 0x0 "Alder" numbers 18 w400 left/middle #f2efe8
+        group#details 30,0 304x0
+          text#score 0,33 0x0 "9.1M" body 12 w500 left/middle #f2efe8@0.62
+          text#combo 45.6,33 0x0 "1,548X" body 12 w500 left/middle #f2efe8@0.62
+          text#misses 108,33 0x0 "1 MISS" body 12 w500 left/middle #ff4f1f
+        text#pp 276,14 0x0 "702" numbers 24 w300 right/middle #f2efe8
+        text#accuracy 276,33 0x0 "99.00%" body 12 w500 right/middle #f2efe8@0.62
+        text#mods 334,23 0x0 "HD" body 12 w500 right/middle #f2efe8@0.62
+    group#row 0,46 348x46
+      group#content 14,0 334x46
+        text#rank 12,23 0x0 "2" display 22 w400 italic center/middle #f2efe8 opacity 0.5
+        text#name 30,14 0x0 "Birch" numbers 18 w400 left/middle #f2efe8
+        group#details 30,0 304x0
+          text#score 0,33 0x0 "8.5M" body 12 w500 left/middle #f2efe8@0.62
+          text#combo 45.6,33 0x0 "1,511X" body 12 w500 left/middle #f2efe8@0.62
+        text#pp 276,14 0x0 "681" numbers 24 w300 right/middle #f2efe8
+        text#accuracy 276,33 0x0 "98.60%" body 12 w500 right/middle #f2efe8@0.62
+        text#mods 334,23 0x0 "HDHR" body 12 w500 right/middle #f2efe8@0.62
+    group#row 0,92 348x46
+      group#content 14,0 334x46
+        text#rank 12,23 0x0 "3" display 22 w400 italic center/middle #f2efe8 opacity 0.5
+        text#name 30,14 0x0 "Cedar" numbers 18 w400 left/middle #f2efe8
+        group#details 30,0 304x0
+          text#score 0,33 0x0 "7.9M" body 12 w500 left/middle #f2efe8@0.62
+          text#combo 45.6,33 0x0 "1,474X" body 12 w500 left/middle #f2efe8@0.62
+        text#pp 276,14 0x0 "660" numbers 24 w300 right/middle #f2efe8
+        text#accuracy 276,33 0x0 "98.20%" body 12 w500 right/middle #f2efe8@0.62
+        text#mods 334,23 0x0 "HD" body 12 w500 right/middle #f2efe8@0.62
+    group#row 0,138 348x46
+      group#content 14,0 334x46
+        rect#mark -14,22 10x2 fill #ff4f1f
+        text#rank 12,23 0x0 "4" display 22 w400 italic center/middle #ff4f1f
+        text#name 30,14 0x0 "Player" numbers 18 w400 left/middle #ff4f1f
+        group#details 30,0 304x0
+          text#score 0,33 0x0 "7.3M" body 12 w500 left/middle #ff4f1f
+          text#combo 45.6,33 0x0 "1,437X" body 12 w500 left/middle #ff4f1f
+          text#misses 108,33 0x0 "1 MISS" body 12 w500 left/middle #ff4f1f
+        text#pp 276,14 0x0 "515" numbers 24 w300 right/middle #ff4f1f
+        text#accuracy 276,33 0x0 "97.80%" body 12 w500 right/middle #ff4f1f
+        text#mods 334,23 0x0 "HDDT" body 12 w500 right/middle #ff4f1f
+    group#row 0,184 348x46
+      group#content 14,0 334x46
+        text#rank 12,23 0x0 "5" display 22 w400 italic center/middle #f2efe8 opacity 0.5
+        text#name 30,14 0x0 "Elm" numbers 18 w400 left/middle #f2efe8
+        group#details 30,0 304x0
+          text#score 0,33 0x0 "6.7M" body 12 w500 left/middle #f2efe8@0.62
+          text#combo 45.6,33 0x0 "1,400X" body 12 w500 left/middle #f2efe8@0.62
+        text#pp 276,14 0x0 "618" numbers 24 w300 right/middle #f2efe8
+        text#accuracy 276,33 0x0 "97.40%" body 12 w500 right/middle #f2efe8@0.62
+        text#mods 334,23 0x0 "DT" body 12 w500 right/middle #f2efe8@0.62
+    group#row 0,230 348x46
+      group#content 14,0 334x46
+        text#rank 12,23 0x0 "6" display 22 w400 italic center/middle #f2efe8 opacity 0.5
+        text#name 30,14 0x0 "Fir" numbers 18 w400 left/middle #f2efe8
+        group#details 30,0 304x0
+          text#score 0,33 0x0 "6.1M" body 12 w500 left/middle #f2efe8@0.62
+          text#combo 45.6,33 0x0 "1,363X" body 12 w500 left/middle #f2efe8@0.62
+        text#pp 276,14 0x0 "597" numbers 24 w300 right/middle #f2efe8
+        text#accuracy 276,33 0x0 "97.00%" body 12 w500 right/middle #f2efe8@0.62
+    group#row 0,276 348x46
+      group#content 14,0 334x46
+        text#rank 12,23 0x0 "7" display 22 w400 italic center/middle #f2efe8 opacity 0.5
+        text#name 30,14 0x0 "Gorse" numbers 18 w400 left/middle #f2efe8
+        group#details 30,0 304x0
+          text#score 0,33 0x0 "5.5M" body 12 w500 left/middle #f2efe8@0.62
+          text#combo 45.6,33 0x0 "1,326X" body 12 w500 left/middle #f2efe8@0.62
+          text#misses 108,33 0x0 "1 MISS" body 12 w500 left/middle #ff4f1f
+        text#pp 276,14 0x0 "576" numbers 24 w300 right/middle #f2efe8
+        text#accuracy 276,33 0x0 "96.60%" body 12 w500 right/middle #f2efe8@0.62
+        text#mods 334,23 0x0 "HR" body 12 w500 right/middle #f2efe8@0.62
+    group#row 0,322 348x46
+      group#content 14,0 334x46
+        text#rank 12,23 0x0 "8" display 22 w400 italic center/middle #f2efe8 opacity 0.5
+        text#name 30,14 0x0 "Hazel" numbers 18 w400 left/middle #f2efe8
+        group#details 30,0 304x0
+          text#score 0,33 0x0 "4.9M" body 12 w500 left/middle #f2efe8@0.62
+          text#combo 45.6,33 0x0 "1,289X" body 12 w500 left/middle #f2efe8@0.62
+        text#pp 276,14 0x0 "555" numbers 24 w300 right/middle #f2efe8
+        text#accuracy 276,33 0x0 "96.20%" body 12 w500 right/middle #f2efe8@0.62
+        text#mods 334,23 0x0 "HDDTHR" body 12 w500 right/middle #f2efe8@0.62
+  text#footer 44,380 0x0 "sorted by score" display 15 w400 italic left/middle #f2efe8@0.62
+
+## low-health
+group#board 0,0 348x400
+  group#rows 0,0 0x0
+    group#row 0,0 348x46
+      group#content 14,0 334x46
+        text#rank 12,23 0x0 "1" display 22 w400 italic center/middle #f2efe8 opacity 0.5
+        text#name 30,14 0x0 "Alder" numbers 18 w400 left/middle #f2efe8
+        group#details 30,0 304x0
+          text#score 0,33 0x0 "9.1M" body 12 w500 left/middle #f2efe8@0.62
+          text#combo 45.6,33 0x0 "1,548X" body 12 w500 left/middle #f2efe8@0.62
+          text#misses 108,33 0x0 "1 MISS" body 12 w500 left/middle #ff4f1f
+        text#pp 276,14 0x0 "702" numbers 24 w300 right/middle #f2efe8
+        text#accuracy 276,33 0x0 "99.00%" body 12 w500 right/middle #f2efe8@0.62
+        text#mods 334,23 0x0 "HD" body 12 w500 right/middle #f2efe8@0.62
+    group#row 0,46 348x46
+      group#content 14,0 334x46
+        text#rank 12,23 0x0 "2" display 22 w400 italic center/middle #f2efe8 opacity 0.5
+        text#name 30,14 0x0 "Birch" numbers 18 w400 left/middle #f2efe8
+        group#details 30,0 304x0
+          text#score 0,33 0x0 "8.5M" body 12 w500 left/middle #f2efe8@0.62
+          text#combo 45.6,33 0x0 "1,511X" body 12 w500 left/middle #f2efe8@0.62
+        text#pp 276,14 0x0 "681" numbers 24 w300 right/middle #f2efe8
+        text#accuracy 276,33 0x0 "98.60%" body 12 w500 right/middle #f2efe8@0.62
+        text#mods 334,23 0x0 "HDHR" body 12 w500 right/middle #f2efe8@0.62
+    group#row 0,92 348x46
+      group#content 14,0 334x46
+        text#rank 12,23 0x0 "3" display 22 w400 italic center/middle #f2efe8 opacity 0.5
+        text#name 30,14 0x0 "Cedar" numbers 18 w400 left/middle #f2efe8
+        group#details 30,0 304x0
+          text#score 0,33 0x0 "7.9M" body 12 w500 left/middle #f2efe8@0.62
+          text#combo 45.6,33 0x0 "1,474X" body 12 w500 left/middle #f2efe8@0.62
+        text#pp 276,14 0x0 "660" numbers 24 w300 right/middle #f2efe8
+        text#accuracy 276,33 0x0 "98.20%" body 12 w500 right/middle #f2efe8@0.62
+        text#mods 334,23 0x0 "HD" body 12 w500 right/middle #f2efe8@0.62
+    group#row 0,138 348x46
+      group#content 14,0 334x46
+        rect#mark -14,22 10x2 fill #ff4f1f
+        text#rank 12,23 0x0 "4" display 22 w400 italic center/middle #ff4f1f
+        text#name 30,14 0x0 "Player" numbers 18 w400 left/middle #ff4f1f
+        group#details 30,0 304x0
+          text#score 0,33 0x0 "7.3M" body 12 w500 left/middle #ff4f1f
+          text#combo 45.6,33 0x0 "1,437X" body 12 w500 left/middle #ff4f1f
+          text#misses 108,33 0x0 "1 MISS" body 12 w500 left/middle #ff4f1f
+        text#pp 276,14 0x0 "515" numbers 24 w300 right/middle #ff4f1f
+        text#accuracy 276,33 0x0 "97.80%" body 12 w500 right/middle #ff4f1f
+        text#mods 334,23 0x0 "HDDT" body 12 w500 right/middle #ff4f1f
+    group#row 0,184 348x46
+      group#content 14,0 334x46
+        text#rank 12,23 0x0 "5" display 22 w400 italic center/middle #f2efe8 opacity 0.5
+        text#name 30,14 0x0 "Elm" numbers 18 w400 left/middle #f2efe8
+        group#details 30,0 304x0
+          text#score 0,33 0x0 "6.7M" body 12 w500 left/middle #f2efe8@0.62
+          text#combo 45.6,33 0x0 "1,400X" body 12 w500 left/middle #f2efe8@0.62
+        text#pp 276,14 0x0 "618" numbers 24 w300 right/middle #f2efe8
+        text#accuracy 276,33 0x0 "97.40%" body 12 w500 right/middle #f2efe8@0.62
+        text#mods 334,23 0x0 "DT" body 12 w500 right/middle #f2efe8@0.62
+    group#row 0,230 348x46
+      group#content 14,0 334x46
+        text#rank 12,23 0x0 "6" display 22 w400 italic center/middle #f2efe8 opacity 0.5
+        text#name 30,14 0x0 "Fir" numbers 18 w400 left/middle #f2efe8
+        group#details 30,0 304x0
+          text#score 0,33 0x0 "6.1M" body 12 w500 left/middle #f2efe8@0.62
+          text#combo 45.6,33 0x0 "1,363X" body 12 w500 left/middle #f2efe8@0.62
+        text#pp 276,14 0x0 "597" numbers 24 w300 right/middle #f2efe8
+        text#accuracy 276,33 0x0 "97.00%" body 12 w500 right/middle #f2efe8@0.62
+    group#row 0,276 348x46
+      group#content 14,0 334x46
+        text#rank 12,23 0x0 "7" display 22 w400 italic center/middle #f2efe8 opacity 0.5
+        text#name 30,14 0x0 "Gorse" numbers 18 w400 left/middle #f2efe8
+        group#details 30,0 304x0
+          text#score 0,33 0x0 "5.5M" body 12 w500 left/middle #f2efe8@0.62
+          text#combo 45.6,33 0x0 "1,326X" body 12 w500 left/middle #f2efe8@0.62
+          text#misses 108,33 0x0 "1 MISS" body 12 w500 left/middle #ff4f1f
+        text#pp 276,14 0x0 "576" numbers 24 w300 right/middle #f2efe8
+        text#accuracy 276,33 0x0 "96.60%" body 12 w500 right/middle #f2efe8@0.62
+        text#mods 334,23 0x0 "HR" body 12 w500 right/middle #f2efe8@0.62
+    group#row 0,322 348x46
+      group#content 14,0 334x46
+        text#rank 12,23 0x0 "8" display 22 w400 italic center/middle #f2efe8 opacity 0.5
+        text#name 30,14 0x0 "Hazel" numbers 18 w400 left/middle #f2efe8
+        group#details 30,0 304x0
+          text#score 0,33 0x0 "4.9M" body 12 w500 left/middle #f2efe8@0.62
+          text#combo 45.6,33 0x0 "1,289X" body 12 w500 left/middle #f2efe8@0.62
+        text#pp 276,14 0x0 "555" numbers 24 w300 right/middle #f2efe8
+        text#accuracy 276,33 0x0 "96.20%" body 12 w500 right/middle #f2efe8@0.62
+        text#mods 334,23 0x0 "HDDTHR" body 12 w500 right/middle #f2efe8@0.62
+  text#footer 44,380 0x0 "sorted by score" display 15 w400 italic left/middle #f2efe8@0.62
+
+## after-break
+group#board 0,0 348x400
+  group#rows 0,0 0x0
+    group#row 0,0 348x46
+      group#content 14,0 334x46
+        text#rank 12,23 0x0 "1" display 22 w400 italic center/middle #f2efe8 opacity 0.5
+        text#name 30,14 0x0 "Alder" numbers 18 w400 left/middle #f2efe8
+        group#details 30,0 304x0
+          text#score 0,33 0x0 "9.1M" body 12 w500 left/middle #f2efe8@0.62
+          text#combo 45.6,33 0x0 "1,548X" body 12 w500 left/middle #f2efe8@0.62
+          text#misses 108,33 0x0 "1 MISS" body 12 w500 left/middle #ff4f1f
+        text#pp 276,14 0x0 "702" numbers 24 w300 right/middle #f2efe8
+        text#accuracy 276,33 0x0 "99.00%" body 12 w500 right/middle #f2efe8@0.62
+        text#mods 334,23 0x0 "HD" body 12 w500 right/middle #f2efe8@0.62
+    group#row 0,46 348x46
+      group#content 14,0 334x46
+        text#rank 12,23 0x0 "2" display 22 w400 italic center/middle #f2efe8 opacity 0.5
+        text#name 30,14 0x0 "Birch" numbers 18 w400 left/middle #f2efe8
+        group#details 30,0 304x0
+          text#score 0,33 0x0 "8.5M" body 12 w500 left/middle #f2efe8@0.62
+          text#combo 45.6,33 0x0 "1,511X" body 12 w500 left/middle #f2efe8@0.62
+        text#pp 276,14 0x0 "681" numbers 24 w300 right/middle #f2efe8
+        text#accuracy 276,33 0x0 "98.60%" body 12 w500 right/middle #f2efe8@0.62
+        text#mods 334,23 0x0 "HDHR" body 12 w500 right/middle #f2efe8@0.62
+    group#row 0,92 348x46
+      group#content 14,0 334x46
+        text#rank 12,23 0x0 "3" display 22 w400 italic center/middle #f2efe8 opacity 0.5
+        text#name 30,14 0x0 "Cedar" numbers 18 w400 left/middle #f2efe8
+        group#details 30,0 304x0
+          text#score 0,33 0x0 "7.9M" body 12 w500 left/middle #f2efe8@0.62
+          text#combo 45.6,33 0x0 "1,474X" body 12 w500 left/middle #f2efe8@0.62
+        text#pp 276,14 0x0 "660" numbers 24 w300 right/middle #f2efe8
+        text#accuracy 276,33 0x0 "98.20%" body 12 w500 right/middle #f2efe8@0.62
+        text#mods 334,23 0x0 "HD" body 12 w500 right/middle #f2efe8@0.62
+    group#row 0,138 348x46
+      group#content 14,0 334x46
+        rect#mark -14,22 10x2 fill #ff4f1f
+        text#rank 12,23 0x0 "4" display 22 w400 italic center/middle #ff4f1f
+        text#name 30,14 0x0 "Player" numbers 18 w400 left/middle #ff4f1f
+        group#details 30,0 304x0
+          text#score 0,33 0x0 "7.3M" body 12 w500 left/middle #ff4f1f
+          text#combo 45.6,33 0x0 "1,437X" body 12 w500 left/middle #ff4f1f
+          text#misses 108,33 0x0 "1 MISS" body 12 w500 left/middle #ff4f1f
+        text#pp 276,14 0x0 "515" numbers 24 w300 right/middle #ff4f1f
+        text#accuracy 276,33 0x0 "97.80%" body 12 w500 right/middle #ff4f1f
+        text#mods 334,23 0x0 "HDDT" body 12 w500 right/middle #ff4f1f
+    group#row 0,184 348x46
+      group#content 14,0 334x46
+        text#rank 12,23 0x0 "5" display 22 w400 italic center/middle #f2efe8 opacity 0.5
+        text#name 30,14 0x0 "Elm" numbers 18 w400 left/middle #f2efe8
+        group#details 30,0 304x0
+          text#score 0,33 0x0 "6.7M" body 12 w500 left/middle #f2efe8@0.62
+          text#combo 45.6,33 0x0 "1,400X" body 12 w500 left/middle #f2efe8@0.62
+        text#pp 276,14 0x0 "618" numbers 24 w300 right/middle #f2efe8
+        text#accuracy 276,33 0x0 "97.40%" body 12 w500 right/middle #f2efe8@0.62
+        text#mods 334,23 0x0 "DT" body 12 w500 right/middle #f2efe8@0.62
+    group#row 0,230 348x46
+      group#content 14,0 334x46
+        text#rank 12,23 0x0 "6" display 22 w400 italic center/middle #f2efe8 opacity 0.5
+        text#name 30,14 0x0 "Fir" numbers 18 w400 left/middle #f2efe8
+        group#details 30,0 304x0
+          text#score 0,33 0x0 "6.1M" body 12 w500 left/middle #f2efe8@0.62
+          text#combo 45.6,33 0x0 "1,363X" body 12 w500 left/middle #f2efe8@0.62
+        text#pp 276,14 0x0 "597" numbers 24 w300 right/middle #f2efe8
+        text#accuracy 276,33 0x0 "97.00%" body 12 w500 right/middle #f2efe8@0.62
+    group#row 0,276 348x46
+      group#content 14,0 334x46
+        text#rank 12,23 0x0 "7" display 22 w400 italic center/middle #f2efe8 opacity 0.5
+        text#name 30,14 0x0 "Gorse" numbers 18 w400 left/middle #f2efe8
+        group#details 30,0 304x0
+          text#score 0,33 0x0 "5.5M" body 12 w500 left/middle #f2efe8@0.62
+          text#combo 45.6,33 0x0 "1,326X" body 12 w500 left/middle #f2efe8@0.62
+          text#misses 108,33 0x0 "1 MISS" body 12 w500 left/middle #ff4f1f
+        text#pp 276,14 0x0 "576" numbers 24 w300 right/middle #f2efe8
+        text#accuracy 276,33 0x0 "96.60%" body 12 w500 right/middle #f2efe8@0.62
+        text#mods 334,23 0x0 "HR" body 12 w500 right/middle #f2efe8@0.62
+    group#row 0,322 348x46
+      group#content 14,0 334x46
+        text#rank 12,23 0x0 "8" display 22 w400 italic center/middle #f2efe8 opacity 0.5
+        text#name 30,14 0x0 "Hazel" numbers 18 w400 left/middle #f2efe8
+        group#details 30,0 304x0
+          text#score 0,33 0x0 "4.9M" body 12 w500 left/middle #f2efe8@0.62
+          text#combo 45.6,33 0x0 "1,289X" body 12 w500 left/middle #f2efe8@0.62
+        text#pp 276,14 0x0 "555" numbers 24 w300 right/middle #f2efe8
+        text#accuracy 276,33 0x0 "96.20%" body 12 w500 right/middle #f2efe8@0.62
+        text#mods 334,23 0x0 "HDDTHR" body 12 w500 right/middle #f2efe8@0.62
+  text#footer 44,380 0x0 "sorted by score" display 15 w400 italic left/middle #f2efe8@0.62
+
+## kiai-beat
+group#board 0,0 348x400
+  group#rows 0,0 0x0
+    group#row 0,0 348x46
+      group#content 14,0 334x46
+        text#rank 12,23 0x0 "1" display 22 w400 italic center/middle #f2efe8 opacity 0.5
+        text#name 30,14 0x0 "Alder" numbers 18 w400 left/middle #f2efe8
+        group#details 30,0 304x0
+          text#score 0,33 0x0 "9.1M" body 12 w500 left/middle #f2efe8@0.62
+          text#combo 45.6,33 0x0 "1,548X" body 12 w500 left/middle #f2efe8@0.62
+          text#misses 108,33 0x0 "1 MISS" body 12 w500 left/middle #ff4f1f
+        text#pp 276,14 0x0 "702" numbers 24 w300 right/middle #f2efe8
+        text#accuracy 276,33 0x0 "99.00%" body 12 w500 right/middle #f2efe8@0.62
+        text#mods 334,23 0x0 "HD" body 12 w500 right/middle #f2efe8@0.62
+    group#row 0,46 348x46
+      group#content 14,0 334x46
+        text#rank 12,23 0x0 "2" display 22 w400 italic center/middle #f2efe8 opacity 0.5
+        text#name 30,14 0x0 "Birch" numbers 18 w400 left/middle #f2efe8
+        group#details 30,0 304x0
+          text#score 0,33 0x0 "8.5M" body 12 w500 left/middle #f2efe8@0.62
+          text#combo 45.6,33 0x0 "1,511X" body 12 w500 left/middle #f2efe8@0.62
+        text#pp 276,14 0x0 "681" numbers 24 w300 right/middle #f2efe8
+        text#accuracy 276,33 0x0 "98.60%" body 12 w500 right/middle #f2efe8@0.62
+        text#mods 334,23 0x0 "HDHR" body 12 w500 right/middle #f2efe8@0.62
+    group#row 0,92 348x46
+      group#content 14,0 334x46
+        text#rank 12,23 0x0 "3" display 22 w400 italic center/middle #f2efe8 opacity 0.5
+        text#name 30,14 0x0 "Cedar" numbers 18 w400 left/middle #f2efe8
+        group#details 30,0 304x0
+          text#score 0,33 0x0 "7.9M" body 12 w500 left/middle #f2efe8@0.62
+          text#combo 45.6,33 0x0 "1,474X" body 12 w500 left/middle #f2efe8@0.62
+        text#pp 276,14 0x0 "660" numbers 24 w300 right/middle #f2efe8
+        text#accuracy 276,33 0x0 "98.20%" body 12 w500 right/middle #f2efe8@0.62
+        text#mods 334,23 0x0 "HD" body 12 w500 right/middle #f2efe8@0.62
+    group#row 0,138 348x46
+      group#content 14,0 334x46
+        rect#mark -14,22 10x2 fill #ff4f1f
+        text#rank 12,23 0x0 "4" display 22 w400 italic center/middle #ff4f1f
+        text#name 30,14 0x0 "Player" numbers 18 w400 left/middle #ff4f1f
+        group#details 30,0 304x0
+          text#score 0,33 0x0 "7.3M" body 12 w500 left/middle #ff4f1f
+          text#combo 45.6,33 0x0 "1,437X" body 12 w500 left/middle #ff4f1f
+          text#misses 108,33 0x0 "1 MISS" body 12 w500 left/middle #ff4f1f
+        text#pp 276,14 0x0 "515" numbers 24 w300 right/middle #ff4f1f
+        text#accuracy 276,33 0x0 "97.80%" body 12 w500 right/middle #ff4f1f
+        text#mods 334,23 0x0 "HDDT" body 12 w500 right/middle #ff4f1f
+    group#row 0,184 348x46
+      group#content 14,0 334x46
+        text#rank 12,23 0x0 "5" display 22 w400 italic center/middle #f2efe8 opacity 0.5
+        text#name 30,14 0x0 "Elm" numbers 18 w400 left/middle #f2efe8
+        group#details 30,0 304x0
+          text#score 0,33 0x0 "6.7M" body 12 w500 left/middle #f2efe8@0.62
+          text#combo 45.6,33 0x0 "1,400X" body 12 w500 left/middle #f2efe8@0.62
+        text#pp 276,14 0x0 "618" numbers 24 w300 right/middle #f2efe8
+        text#accuracy 276,33 0x0 "97.40%" body 12 w500 right/middle #f2efe8@0.62
+        text#mods 334,23 0x0 "DT" body 12 w500 right/middle #f2efe8@0.62
+    group#row 0,230 348x46
+      group#content 14,0 334x46
+        text#rank 12,23 0x0 "6" display 22 w400 italic center/middle #f2efe8 opacity 0.5
+        text#name 30,14 0x0 "Fir" numbers 18 w400 left/middle #f2efe8
+        group#details 30,0 304x0
+          text#score 0,33 0x0 "6.1M" body 12 w500 left/middle #f2efe8@0.62
+          text#combo 45.6,33 0x0 "1,363X" body 12 w500 left/middle #f2efe8@0.62
+        text#pp 276,14 0x0 "597" numbers 24 w300 right/middle #f2efe8
+        text#accuracy 276,33 0x0 "97.00%" body 12 w500 right/middle #f2efe8@0.62
+    group#row 0,276 348x46
+      group#content 14,0 334x46
+        text#rank 12,23 0x0 "7" display 22 w400 italic center/middle #f2efe8 opacity 0.5
+        text#name 30,14 0x0 "Gorse" numbers 18 w400 left/middle #f2efe8
+        group#details 30,0 304x0
+          text#score 0,33 0x0 "5.5M" body 12 w500 left/middle #f2efe8@0.62
+          text#combo 45.6,33 0x0 "1,326X" body 12 w500 left/middle #f2efe8@0.62
+          text#misses 108,33 0x0 "1 MISS" body 12 w500 left/middle #ff4f1f
+        text#pp 276,14 0x0 "576" numbers 24 w300 right/middle #f2efe8
+        text#accuracy 276,33 0x0 "96.60%" body 12 w500 right/middle #f2efe8@0.62
+        text#mods 334,23 0x0 "HR" body 12 w500 right/middle #f2efe8@0.62
+    group#row 0,322 348x46
+      group#content 14,0 334x46
+        text#rank 12,23 0x0 "8" display 22 w400 italic center/middle #f2efe8 opacity 0.5
+        text#name 30,14 0x0 "Hazel" numbers 18 w400 left/middle #f2efe8
+        group#details 30,0 304x0
+          text#score 0,33 0x0 "4.9M" body 12 w500 left/middle #f2efe8@0.62
+          text#combo 45.6,33 0x0 "1,289X" body 12 w500 left/middle #f2efe8@0.62
+        text#pp 276,14 0x0 "555" numbers 24 w300 right/middle #f2efe8
+        text#accuracy 276,33 0x0 "96.20%" body 12 w500 right/middle #f2efe8@0.62
+        text#mods 334,23 0x0 "HDDTHR" body 12 w500 right/middle #f2efe8@0.62
+  text#footer 44,380 0x0 "sorted by score" display 15 w400 italic left/middle #f2efe8@0.62
+
+## no-api
+
+## no-performance
+
+## crowded
+group#board 0,0 348x400
+  group#rows 0,0 0x0
+    group#row 0,0 348x31.33
+      group#content 14,0 490.34x46 scale 0.68,0.68 origin 0,0
+        text#rank 12,23 0x0 "1" display 22 w400 italic center/middle #f2efe8 opacity 0.5
+        text#name 30,14 0x0 "Alder" numbers 18 w400 left/middle #f2efe8
+        group#details 30,0 460.34x0
+          text#score 0,33 0x0 "9.1M" body 12 w500 left/middle #f2efe8@0.62
+          text#combo 45.6,33 0x0 "1,548X" body 12 w500 left/middle #f2efe8@0.62
+          text#misses 108,33 0x0 "1 MISS" body 12 w500 left/middle #ff4f1f
+        text#pp 432.34,14 0x0 "702" numbers 24 w300 right/middle #f2efe8
+        text#accuracy 432.34,33 0x0 "99.00%" body 12 w500 right/middle #f2efe8@0.62
+        text#mods 490.34,23 0x0 "HD" body 12 w500 right/middle #f2efe8@0.62
+    group#row 0,31.33 348x31.33
+      group#content 14,0 490.34x46 scale 0.68,0.68 origin 0,0
+        text#rank 12,23 0x0 "2" display 22 w400 italic center/middle #f2efe8 opacity 0.5
+        text#name 30,14 0x0 "Birch" numbers 18 w400 left/middle #f2efe8
+        group#details 30,0 460.34x0
+          text#score 0,33 0x0 "8.5M" body 12 w500 left/middle #f2efe8@0.62
+          text#combo 45.6,33 0x0 "1,511X" body 12 w500 left/middle #f2efe8@0.62
+        text#pp 432.34,14 0x0 "681" numbers 24 w300 right/middle #f2efe8
+        text#accuracy 432.34,33 0x0 "98.60%" body 12 w500 right/middle #f2efe8@0.62
+        text#mods 490.34,23 0x0 "HDHR" body 12 w500 right/middle #f2efe8@0.62
+    group#row 0,62.67 348x31.33
+      group#content 14,0 490.34x46 scale 0.68,0.68 origin 0,0
+        text#rank 12,23 0x0 "3" display 22 w400 italic center/middle #f2efe8 opacity 0.5
+        text#name 30,14 0x0 "Cedar" numbers 18 w400 left/middle #f2efe8
+        group#details 30,0 460.34x0
+          text#score 0,33 0x0 "7.9M" body 12 w500 left/middle #f2efe8@0.62
+          text#combo 45.6,33 0x0 "1,474X" body 12 w500 left/middle #f2efe8@0.62
+        text#pp 432.34,14 0x0 "660" numbers 24 w300 right/middle #f2efe8
+        text#accuracy 432.34,33 0x0 "98.20%" body 12 w500 right/middle #f2efe8@0.62
+        text#mods 490.34,23 0x0 "HD" body 12 w500 right/middle #f2efe8@0.62
+    group#row 0,94 348x31.33
+      group#content 14,0 490.34x46 scale 0.68,0.68 origin 0,0
+        rect#mark -14,22 10x2 fill #ff4f1f
+        text#rank 12,23 0x0 "4" display 22 w400 italic center/middle #ff4f1f
+        text#name 30,14 0x0 "Player" numbers 18 w400 left/middle #ff4f1f
+        group#details 30,0 460.34x0
+          text#score 0,33 0x0 "7.3M" body 12 w500 left/middle #ff4f1f
+          text#combo 45.6,33 0x0 "1,437X" body 12 w500 left/middle #ff4f1f
+          text#misses 108,33 0x0 "1 MISS" body 12 w500 left/middle #ff4f1f
+        text#pp 432.34,14 0x0 "515" numbers 24 w300 right/middle #ff4f1f
+        text#accuracy 432.34,33 0x0 "97.80%" body 12 w500 right/middle #ff4f1f
+        text#mods 490.34,23 0x0 "HDDT" body 12 w500 right/middle #ff4f1f
+    group#row 0,125.33 348x31.33
+      group#content 14,0 490.34x46 scale 0.68,0.68 origin 0,0
+        text#rank 12,23 0x0 "5" display 22 w400 italic center/middle #f2efe8 opacity 0.5
+        text#name 30,14 0x0 "Elm" numbers 18 w400 left/middle #f2efe8
+        group#details 30,0 460.34x0
+          text#score 0,33 0x0 "6.7M" body 12 w500 left/middle #f2efe8@0.62
+          text#combo 45.6,33 0x0 "1,400X" body 12 w500 left/middle #f2efe8@0.62
+        text#pp 432.34,14 0x0 "618" numbers 24 w300 right/middle #f2efe8
+        text#accuracy 432.34,33 0x0 "97.40%" body 12 w500 right/middle #f2efe8@0.62
+        text#mods 490.34,23 0x0 "DT" body 12 w500 right/middle #f2efe8@0.62
+    group#row 0,156.67 348x31.33
+      group#content 14,0 490.34x46 scale 0.68,0.68 origin 0,0
+        text#rank 12,23 0x0 "6" display 22 w400 italic center/middle #f2efe8 opacity 0.5
+        text#name 30,14 0x0 "Fir" numbers 18 w400 left/middle #f2efe8
+        group#details 30,0 460.34x0
+          text#score 0,33 0x0 "6.1M" body 12 w500 left/middle #f2efe8@0.62
+          text#combo 45.6,33 0x0 "1,363X" body 12 w500 left/middle #f2efe8@0.62
+        text#pp 432.34,14 0x0 "597" numbers 24 w300 right/middle #f2efe8
+        text#accuracy 432.34,33 0x0 "97.00%" body 12 w500 right/middle #f2efe8@0.62
+    group#row 0,188 348x31.33
+      group#content 14,0 490.34x46 scale 0.68,0.68 origin 0,0
+        text#rank 12,23 0x0 "7" display 22 w400 italic center/middle #f2efe8 opacity 0.5
+        text#name 30,14 0x0 "Gorse" numbers 18 w400 left/middle #f2efe8
+        group#details 30,0 460.34x0
+          text#score 0,33 0x0 "5.5M" body 12 w500 left/middle #f2efe8@0.62
+          text#combo 45.6,33 0x0 "1,326X" body 12 w500 left/middle #f2efe8@0.62
+          text#misses 108,33 0x0 "1 MISS" body 12 w500 left/middle #ff4f1f
+        text#pp 432.34,14 0x0 "576" numbers 24 w300 right/middle #f2efe8
+        text#accuracy 432.34,33 0x0 "96.60%" body 12 w500 right/middle #f2efe8@0.62
+        text#mods 490.34,23 0x0 "HR" body 12 w500 right/middle #f2efe8@0.62
+    group#row 0,219.33 348x31.33
+      group#content 14,0 490.34x46 scale 0.68,0.68 origin 0,0
+        text#rank 12,23 0x0 "8" display 22 w400 italic center/middle #f2efe8 opacity 0.5
+        text#name 30,14 0x0 "Hazel" numbers 18 w400 left/middle #f2efe8
+        group#details 30,0 460.34x0
+          text#score 0,33 0x0 "4.9M" body 12 w500 left/middle #f2efe8@0.62
+          text#combo 45.6,33 0x0 "1,289X" body 12 w500 left/middle #f2efe8@0.62
+        text#pp 432.34,14 0x0 "555" numbers 24 w300 right/middle #f2efe8
+        text#accuracy 432.34,33 0x0 "96.20%" body 12 w500 right/middle #f2efe8@0.62
+        text#mods 490.34,23 0x0 "HDDTHR" body 12 w500 right/middle #f2efe8@0.62
+    group#row 0,250.67 348x31.33
+      group#content 14,0 490.34x46 scale 0.68,0.68 origin 0,0
+        text#rank 12,23 0x0 "9" display 22 w400 italic center/middle #f2efe8 opacity 0.5
+        text#name 30,14 0x0 "Ivy" numbers 18 w400 left/middle #f2efe8
+        group#details 30,0 460.34x0
+          text#score 0,33 0x0 "4.2M" body 12 w500 left/middle #f2efe8@0.62
+          text#combo 45.6,33 0x0 "1,252X" body 12 w500 left/middle #f2efe8@0.62
+        text#pp 432.34,14 0x0 "534" numbers 24 w300 right/middle #f2efe8
+        text#accuracy 432.34,33 0x0 "95.80%" body 12 w500 right/middle #f2efe8@0.62
+        text#mods 490.34,23 0x0 "HD" body 12 w500 right/middle #f2efe8@0.62
+    group#row 0,282 348x31.33
+      group#content 14,0 490.34x46 scale 0.68,0.68 origin 0,0
+        text#rank 12,23 0x0 "10" display 22 w400 italic center/middle #f2efe8 opacity 0.5
+        text#name 30,14 0x0 "Juniper" numbers 18 w400 left/middle #f2efe8
+        group#details 30,0 460.34x0
+          text#score 0,33 0x0 "3.6M" body 12 w500 left/middle #f2efe8@0.62
+          text#combo 45.6,33 0x0 "1,215X" body 12 w500 left/middle #f2efe8@0.62
+          text#misses 108,33 0x0 "1 MISS" body 12 w500 left/middle #ff4f1f
+        text#pp 432.34,14 0x0 "513" numbers 24 w300 right/middle #f2efe8
+        text#accuracy 432.34,33 0x0 "95.40%" body 12 w500 right/middle #f2efe8@0.62
+        text#mods 490.34,23 0x0 "HDHR" body 12 w500 right/middle #f2efe8@0.62
+    group#row 0,313.33 348x31.33
+      group#content 14,0 490.34x46 scale 0.68,0.68 origin 0,0
+        text#rank 12,23 0x0 "11" display 22 w400 italic center/middle #f2efe8 opacity 0.5
+        text#name 30,14 0x0 "Larch" numbers 18 w400 left/middle #f2efe8
+        group#details 30,0 460.34x0
+          text#score 0,33 0x0 "3.0M" body 12 w500 left/middle #f2efe8@0.62
+          text#combo 45.6,33 0x0 "1,178X" body 12 w500 left/middle #f2efe8@0.62
+        text#pp 432.34,14 0x0 "492" numbers 24 w300 right/middle #f2efe8
+        text#accuracy 432.34,33 0x0 "95.00%" body 12 w500 right/middle #f2efe8@0.62
+        text#mods 490.34,23 0x0 "HD" body 12 w500 right/middle #f2efe8@0.62
+    group#row 0,344.67 348x31.33
+      group#content 14,0 490.34x46 scale 0.68,0.68 origin 0,0
+        text#rank 12,23 0x0 "12" display 22 w400 italic center/middle #f2efe8 opacity 0.5
+        text#name 30,14 0x0 "Maple" numbers 18 w400 left/middle #f2efe8
+        group#details 30,0 460.34x0
+          text#score 0,33 0x0 "2.4M" body 12 w500 left/middle #f2efe8@0.62
+          text#combo 45.6,33 0x0 "1,141X" body 12 w500 left/middle #f2efe8@0.62
+        text#pp 432.34,14 0x0 "471" numbers 24 w300 right/middle #f2efe8
+        text#accuracy 432.34,33 0x0 "94.60%" body 12 w500 right/middle #f2efe8@0.62
+        text#mods 490.34,23 0x0 "HDDT" body 12 w500 right/middle #f2efe8@0.62
+  text#footer 44,388 0x0 "sorted by score" display 15 w400 italic left/middle #f2efe8@0.62

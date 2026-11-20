@@ -1,0 +1,29 @@
+## normal
+group#known 0,0 160x36
+  text#label 80,6 0x0 "SCORE" body 12 w500 center/middle #f2efe8@0.62
+  text#value 80,24 0x0 "6,369,594" numbers 26 w300 center/middle #f2efe8
+
+## low-health
+group#known 0,0 160x36
+  text#label 80,6 0x0 "SCORE" body 12 w500 center/middle #f2efe8@0.62
+  text#value 80,24 0x0 "6,369,594" numbers 26 w300 center/middle #f2efe8
+
+## after-break
+group#known 0,0 160x36
+  text#label 80,6 0x0 "SCORE" body 12 w500 center/middle #f2efe8@0.62
+  text#value 80,24 0x0 "6,369,594" numbers 26 w300 center/middle #f2efe8
+
+## kiai-beat
+group#known 0,0 160x36
+  text#label 80,6 0x0 "SCORE" body 12 w500 center/middle #f2efe8@0.62
+  text#value 80,24 0x0 "6,369,594" numbers 26 w300 center/middle #f2efe8
+
+## no-api
+group#known 0,0 160x36
+  text#label 80,6 0x0 "SCORE" body 12 w500 center/middle #f2efe8@0.62
+  text#value 80,24 0x0 "6,369,594" numbers 26 w300 center/middle #f2efe8
+
+## no-performance
+group#known 0,0 160x36
+  text#label 80,6 0x0 "SCORE" body 12 w500 center/middle #f2efe8@0.62
+  text#value 80,24 0x0 "6,369,594" numbers 26 w300 center/middle #f2efe8
