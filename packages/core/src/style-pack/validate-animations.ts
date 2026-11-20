@@ -18,6 +18,7 @@ export function checkAnimations(
   animations: unknown,
   path: string,
   scope: ExprScope,
+  trimmable: boolean,
 ): void {
   if (!Array.isArray(animations) || animations.length > STYLE_PACK_LIMITS.animationsPerNode) {
     context.report(
@@ -39,6 +40,9 @@ export function checkAnimations(
     const name = animation.keyframes;
     if (typeof name !== 'string' || !context.keyframeNames.has(name)) {
       context.report(`${at}.keyframes`, `"${String(name)}" is not a keyframe set of the pack`);
+    }
+    if (typeof name === 'string' && !trimmable && !context.untrimmedBy.has(name)) {
+      context.untrimmedBy.set(name, path);
     }
     const trigger = typeof name === 'string' ? triggersOf(context, name) : null;
     checkTrigger(context, animation, at, scope, trigger);

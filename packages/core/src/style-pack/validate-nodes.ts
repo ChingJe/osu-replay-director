@@ -231,7 +231,7 @@ function checkCommon(
         checkKeyword(context, at, key, value);
         break;
       case 'animations':
-        checkAnimations(context, value, at, scope);
+        checkAnimations(context, value, at, scope, canTrim(node));
         break;
       case 'weight':
         checkValue(context, at, value, 'number', scope);
@@ -487,6 +487,11 @@ function checkExtraPoints(
  * `trimStart` and `trimEnd`: how much of the length of an open, stroked line is drawn, 0 to 1
  * (a number written out is held to that range).
  */
+/** Whether a node's line can be trimmed: an open polygon with a stroke (see `checkTrim`). */
+function canTrim(node: Record<string, unknown>): boolean {
+  return node.type === 'polygon' && node.close === 'none' && Object.hasOwn(node, 'stroke');
+}
+
 function checkTrim(
   context: PackContext,
   node: Record<string, unknown>,

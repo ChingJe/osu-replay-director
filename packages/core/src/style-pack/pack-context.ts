@@ -38,6 +38,8 @@ export class PackContext {
   readonly usedFonts = new Set<string>();
   /** The events that start each keyframe set (`on`), and whether a `while` uses it. */
   readonly keyframeTriggers = new Map<string, { events: Set<string>; usedByWhile: boolean }>();
+  /** The path of a node that cannot be trimmed, by each keyframe set that node runs. */
+  readonly untrimmedBy = new Map<string, string>();
   readonly #varTypes = new Map<string, ExprType | null>();
   /** The list value each variable that holds a list comes from (see `listSource`). */
   readonly #varLists = new Map<string, string | null>();

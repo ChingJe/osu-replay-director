@@ -205,6 +205,8 @@ class FrameBuilder {
         if (drawn === null) return null;
         const closed = values.get('close') !== 'none';
         // Only an open line is trimmed; the trim comes after the cut and the extra points.
+        // `number` turns a bound that is not finite (NaN, say) into its default, so such a bound
+        // never reaches `trimPoints` (where NaN would mean nothing to draw): the line is whole.
         const points = closed
           ? drawn
           : trimPoints(drawn, number(values.get('trimStart'), 0), number(values.get('trimEnd'), 1));

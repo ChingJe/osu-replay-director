@@ -351,4 +351,29 @@ describe('checking trims, caps and joins', () => {
     );
     expect(result.ok).toBe(true);
   });
+
+  function keyframeErrors(node: Record<string, unknown>): string {
+    const result = validateStylePack(
+      {
+        ...minimalPack(),
+        keyframes: { grow: { '0%': { trimEnd: 0 }, '100%': { trimEnd: 1 } } },
+        root: [{ ...node, animations: [{ keyframes: 'grow', while: 'true', duration: '1s' }] }],
+      },
+      ['style.json'],
+    );
+    return result.ok ? '' : result.errors.map(formatStylePackError).join('\n');
+  }
+
+  it('refuses trim keyframes on a node that cannot be trimmed', () => {
+    const refused = 'is not an open polygon with a stroke';
+    expect(keyframeErrors({ ...BAR, close: 'path' })).toContain(refused);
+    expect(keyframeErrors({ type: BAR.type, points: BAR.points, stroke: BAR.stroke })).toContain(
+      refused,
+    );
+    expect(keyframeErrors({ type: BAR.type, close: 'none', points: BAR.points })).toContain(
+      refused,
+    );
+    expect(keyframeErrors({ type: 'rect', width: 10, height: 10 })).toContain(refused);
+    expect(keyframeErrors(BAR)).toBe('');
+  });
 });

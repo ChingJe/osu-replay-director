@@ -63,7 +63,14 @@ export function checkKeyframes(context: PackContext, keyframes: unknown): void {
         continue;
       }
       for (const [property, value] of Object.entries(properties)) {
-        checkKeyframeProperty(context, `${at}.${property}`, property, value, scope);
+        checkKeyframeProperty(
+          context,
+          `${at}.${property}`,
+          property,
+          value,
+          scope,
+          context.untrimmedBy.get(name),
+        );
       }
     }
   }
@@ -75,6 +82,7 @@ function checkKeyframeProperty(
   property: string,
   value: unknown,
   scope: ExprScope,
+  untrimmedBy: string | undefined,
 ): void {
   switch (property) {
     case 'x':
@@ -88,6 +96,12 @@ function checkKeyframeProperty(
     case 'trimStart':
     case 'trimEnd':
       checkValue(context, path, value, 'number', scope);
+      if (untrimmedBy !== undefined) {
+        context.report(
+          path,
+          `is run by ${untrimmedBy}, which is not an open polygon with a stroke`,
+        );
+      }
       break;
     case 'rotate':
       checkAngle(context, path, value, scope);
