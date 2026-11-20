@@ -16,40 +16,13 @@ import type {
 } from '../src/style-pack/run/frame-types.ts';
 import { colourOfHex } from '../src/style-pack/run/values.ts';
 import type { Value } from '../src/style-pack/run/values.ts';
-import type { StylePackManifest } from '../src/style-pack/types.ts';
 import { ARC_THEME } from '../src/theme/theme.ts';
-import { PACK_STATES, frameIn } from './set-pack-states.ts';
+import { find, setDrawing, state, text } from './set-pack-draw.ts';
+import { frameIn } from './set-pack-states.ts';
 import type { PackState } from './set-pack-states.ts';
 
+const { pack, draw } = setDrawing(ARC_TOKENS);
 const PACKS = new Map(setManifests(ARC_TOKENS).map((manifest) => [manifest.id, manifest]));
-const pack = (type: string): StylePackManifest => PACKS.get(`builtin:${type}.arc`)!;
-
-/** The state named `name` of the standard states, with `more` set over it. */
-function state(name: string, more: Partial<PackState> = {}): PackState {
-  const base = PACK_STATES.find((entry) => entry.name === name)!;
-  return {
-    ...base,
-    ...more,
-    values: { ...base.values, ...more.values },
-    params: { ...base.params, ...more.params },
-  };
-}
-
-const draw = (type: string, at: PackState = state('normal'), time?: number): FrameNode[] =>
-  frameIn(pack(type), at, ARC_THEME, time);
-
-/** The node `id` among `nodes` or in the groups under them. */
-function find<T extends FrameNode>(nodes: readonly FrameNode[], id: string): T | undefined {
-  for (const node of nodes) {
-    if (node.id === id) return node as T;
-    const found = node.type === 'group' ? find<T>(node.children, id) : undefined;
-    if (found !== undefined) return found;
-  }
-  return undefined;
-}
-
-const text = (nodes: readonly FrameNode[], id: string): string | undefined =>
-  find<TextFrame>(nodes, id)?.text;
 
 describe('the Arc packs', () => {
   it('are named Arc, one for each of the twelve elements', () => {

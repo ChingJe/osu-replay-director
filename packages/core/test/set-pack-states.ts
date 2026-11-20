@@ -65,7 +65,7 @@ function strains(): Item[] {
     x: (index + 0.5) / 60,
     aim: 0.3 + 0.25 * Math.sin(index / 5) + (index > 42 && index < 52 ? 0.25 : 0),
     speed: 0.15 + 0.1 * Math.cos(index / 4),
-    total: 0.5,
+    total: 0.4 + 0.5 * Math.abs(Math.sin(index / 6)),
   }));
 }
 
