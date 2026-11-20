@@ -29,7 +29,7 @@ const TIMEOUT = 1_800_000;
 const CHECKED = SETS.map((tokens) => {
   const preset = BUILTIN_LAYOUT_PRESETS.find((entry) => entry.id === `builtin:${tokens.id}`);
   if (preset === undefined) throw new Error(`The set "${tokens.id}" has no layout preset.`);
-  return { id: tokens.id, preset: preset.id };
+  return { id: tokens.id, preset: preset.id, plates: tokens.backing.kind === 'plate' };
 });
 
 /** The elements the game itself draws: the playfield and its prompts. */
@@ -41,8 +41,20 @@ const PLAYFIELD = { x: 384, y: 126, width: 1152, height: 864 };
 /** How far through the play (0–1) each of the eight pictures is taken. */
 const MOMENTS = [0.08, 0.2, 0.32, 0.44, 0.56, 0.68, 0.82, 0.97] as const;
 
-/** The regions round the playfield, in the 1920 by 1080 frame, and the fewest lit pixels each must have. */
-const REGIONS = [
+/**
+ * The regions round the playfield, in the 1920 by 1080 frame, and the fewest lit pixels each must
+ * have; `leastThin` is the least for a set that draws no plates, whose elements are lines and
+ * light type (the bottom strip, of three modules, lights least).
+ */
+const REGIONS: readonly {
+  name: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  least: number;
+  leastThin?: number;
+}[] = [
   { name: 'top', x: 0, y: 0, width: 1920, height: PLAYFIELD.y, least: 10_000 },
   {
     name: 'left',
@@ -67,8 +79,9 @@ const REGIONS = [
     width: 1920,
     height: 1080 - PLAYFIELD.y - PLAYFIELD.height,
     least: 25_000,
+    leastThin: 2_000,
   },
-] as const;
+];
 
 /** Pixels that are not black, in a rectangle of an RGBA frame 1920 wide. */
 function lit(frame: Buffer, box: { x: number; y: number; width: number; height: number }): number {
@@ -86,10 +99,12 @@ function lit(frame: Buffer, box: { x: number; y: number; width: number; height: 
  * Checks a picture of a play: nothing is lit in the playfield, and every region round it has
  * what its elements light (`label` says which picture).
  */
-function expectClear(frame: Buffer, label: string): void {
+function expectClear(frame: Buffer, label: string, plates: boolean): void {
   expect(lit(frame, PLAYFIELD), `${label}: the playfield`).toBe(0);
   for (const region of REGIONS) {
-    expect(lit(frame, region), `${label}: the ${region.name} region`).toBeGreaterThan(region.least);
+    expect(lit(frame, region), `${label}: the ${region.name} region`).toBeGreaterThan(
+      plates ? region.least : (region.leastThin ?? region.least),
+    );
   }
 }
 
@@ -188,7 +203,7 @@ describeWithLocalData(
                 times.start + Math.round(share * times.length),
               );
               await keep(`${set.id}-${index + 1}`, await framePng(page));
-              expectClear(frame, `moment ${index + 1}`);
+              expectClear(frame, `moment ${index + 1}`, set.plates);
             }
           },
           TIMEOUT,
@@ -224,7 +239,7 @@ describeWithLocalData(
             for (const [index, at] of inside.entries()) {
               const frame = await previewPixels(page, Math.round(at));
               await keep(`${set.id}-failed-${index + 1}`, await framePng(page));
-              expectClear(frame, `failed play, moment ${index + 1}`);
+              expectClear(frame, `failed play, moment ${index + 1}`, set.plates);
             }
             // Just after the fail the elements are gone with the play, and the failure effect is a
             // track that is hidden here: the playfield is black and nothing else is asked.

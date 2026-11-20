@@ -255,7 +255,7 @@ function accuracyStacked(tokens: SetTokens, shape: TopRowStacked): StyleNode[] {
       width: 'box.width',
       layout: { direction: 'row', gap: 0, align: 'center' },
       children: [
-        number(tokens, { id: 'value', text: '{accuracy.text}', tabular: true }),
+        number(tokens, { id: 'value', text: '{accuracy.text}' }),
         number(tokens, { id: 'percent', text: '%', colour: 'theme.accent' }),
         number(tokens, {
           id: 'grade',

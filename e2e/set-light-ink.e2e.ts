@@ -40,6 +40,10 @@ const GAME_ELEMENTS = ['playfield', 'skip', 'countdown'];
 /** The playfield in the 1920 by 1080 frame. */
 const PLAYFIELD = { x: 384, y: 126, width: 1152, height: 864 };
 
+/** The whole frame, and the box of the player's picture in it. */
+const WHOLE = { x: 0, y: 0, width: 1920, height: 1080 };
+const PICTURE = { x: 928, y: 6, width: 64, height: 64 };
+
 /** The regions round the playfield, and the fewest dark pixels each must have. */
 const REGIONS = [
   { name: 'top', x: 0, y: 0, width: 1920, height: PLAYFIELD.y, least: 1_000 },
@@ -192,11 +196,10 @@ function describeLight(id: string, preset: string): void {
           const frame = await previewPixels(page, start + Math.round(share * length));
           await keep(page, `${id}-light-${index + 1}`);
           const label = `moment ${index + 1}`;
-          const lighter = counted(
-            frame,
-            { x: 0, y: 0, width: 1920, height: 1080 },
-            (value) => value > BACKGROUND_LIGHTNESS + 3,
-          );
+          // The player's picture (here a tone with its initial) is not written in the ink.
+          const lighter =
+            counted(frame, WHOLE, (value) => value > BACKGROUND_LIGHTNESS + 3) -
+            counted(frame, PICTURE, (value) => value > BACKGROUND_LIGHTNESS + 3);
           expect(lighter, `${label}: pixels lighter than the background`).toBe(0);
           const changed = counted(
             frame,
