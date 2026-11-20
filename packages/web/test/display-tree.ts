@@ -1,0 +1,115 @@
+/**
+ * A plain copy of what a tree of Pixi display objects shows, for comparing two trees: what each
+ * node is, where, how it is blended and filtered, and down to what a text says and a shape draws.
+ * Two trees with equal copies draw the same pixels.
+ */
+import { Container, Graphics, NineSliceSprite, Sprite, Text, Texture } from 'pixi.js';
+
+/** The properties of a text's style that change the pixels it draws. */
+const TEXT_STYLE_FIELDS = [
+  'fontFamily',
+  'fontSize',
+  'fontWeight',
+  'fontStyle',
+  'fontVariant',
+  'letterSpacing',
+  'lineHeight',
+  'leading',
+  'wordWrap',
+  'wordWrapWidth',
+  'breakWords',
+  'align',
+  'whiteSpace',
+  'padding',
+  'textBaseline',
+  'fill',
+  'stroke',
+  'dropShadow',
+  'trim',
+] as const;
+
+/** A limit on what one copy walks, so that a structure that is not what it seems fails the test. */
+const WALK_LIMIT = 400_000;
+
+/** What a texture shows: the part of its image and the size it is drawn at, by name. */
+function textureOf(texture: Texture): unknown[] {
+  const { frame, orig } = texture;
+  return [texture.label, frame.x, frame.y, frame.width, frame.height, orig.width, orig.height];
+}
+
+/**
+ * A plain copy of a value: numbers, texts, lists and the fields of objects, all the way down (a
+ * shape's polygon points are deep in its instructions). An object met twice on one path is a
+ * cycle and is cut there; ids and functions say nothing of what is drawn and are left out.
+ */
+export function plain(value: unknown): unknown {
+  const budget = { left: WALK_LIMIT };
+  const walk = (item: unknown, path: WeakSet<object>): unknown => {
+    if (item === null || typeof item !== 'object') return item;
+    if (budget.left-- <= 0) throw new Error('the copy of a value is larger than it should be');
+    if (item instanceof Texture) return textureOf(item);
+    if (item instanceof Container) return '[display object]';
+    if (ArrayBuffer.isView(item)) return Array.from(item as unknown as ArrayLike<number>);
+    if (path.has(item)) return '[cycle]';
+    path.add(item);
+    let copy: unknown;
+    if (Array.isArray(item)) {
+      copy = item.map((entry) => walk(entry, path));
+    } else {
+      const out: Record<string, unknown> = {};
+      for (const key of Object.keys(item)) {
+        const field = (item as Record<string, unknown>)[key];
+        if (typeof field !== 'function' && key !== 'uid') out[key] = walk(field, path);
+      }
+      copy = out;
+    }
+    path.delete(item);
+    return copy;
+  };
+  return walk(value, new WeakSet());
+}
+
+/**
+ * The display tree of `node` as the screen shows it. A hidden node is not shown, so its parts are
+ * left out (a node that is shown later is compared then).
+ */
+export function treeOf(node: Container): unknown {
+  const own: Record<string, unknown> = {
+    kind: node.constructor.name,
+    visible: node.visible,
+    renderable: node.renderable,
+    alpha: node.alpha,
+    blendMode: node.blendMode,
+    position: [node.x, node.y],
+    scale: [node.scale.x, node.scale.y],
+    pivot: [node.pivot.x, node.pivot.y],
+    rotation: node.rotation,
+    tint: node.tint,
+    filters: (Array.isArray(node.filters) ? node.filters : node.filters ? [node.filters] : []).map(
+      (filter) => [filter.constructor.name, plain(filter)],
+    ),
+  };
+  if (!node.visible) return own;
+  if (node.mask instanceof Container) own.mask = treeOf(node.mask);
+  if (node instanceof Sprite) {
+    own.texture = [...textureOf(node.texture), node.width, node.height];
+    own.anchor = [node.anchor.x, node.anchor.y];
+  }
+  if (node instanceof NineSliceSprite) {
+    own.texture = [...textureOf(node.texture), node.width, node.height];
+    own.slices = [node.topHeight, node.rightWidth, node.bottomHeight, node.leftWidth];
+  }
+  if (node instanceof Text) {
+    own.text = node.text;
+    own.resolution = node.resolution;
+    own.anchor = [node.anchor.x, node.anchor.y];
+    own.style = Object.fromEntries(
+      TEXT_STYLE_FIELDS.map((field) => [field, plain(node.style[field])]),
+    );
+  }
+  if (node instanceof Graphics) own.shape = plain(node.context.instructions);
+  own.children = node.children
+    .filter((child) => child.visible)
+    .map((child) => treeOf(child as Container));
+  return own;
+}
