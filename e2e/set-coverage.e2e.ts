@@ -4,7 +4,7 @@
 // at eight moments of the play (and at three of a failed one). No pixel inside the playfield
 // (x 384–1536, y 126–990) may be anything but the black the hidden background leaves, and each
 // region round it (the top strip, the two side columns, the bottom strip) must hold lit pixels:
-// the elements are there. Each picture is kept in `test-results/e2e/sets` (and in
+// the elements are there (the bottom strip's three modules are each checked on their own). Each picture is kept in `test-results/e2e/sets` (and in
 // `ORD_E2E_SHOTS_DIR` when that is set) for the eye; nothing is asserted about how it looks.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -44,7 +44,7 @@ const MOMENTS = [0.08, 0.2, 0.32, 0.44, 0.56, 0.68, 0.82, 0.97] as const;
 /**
  * The regions round the playfield, in the 1920 by 1080 frame, and the fewest lit pixels each must
  * have; `leastThin` is the least for a set that draws no plates, whose elements are lines and
- * light type (the bottom strip, of three modules, lights least).
+ * light type (the bottom modules light least).
  */
 const REGIONS: readonly {
   name: string;
@@ -72,15 +72,17 @@ const REGIONS: readonly {
     height: PLAYFIELD.height,
     least: 800,
   },
-  {
-    name: 'bottom',
-    x: 0,
+  // The bottom strip holds three modules side by side, each with a floor of its own so that a
+  // missing one fails (the room round each is its box and the half of the gap on either side).
+  ...[
+    { name: 'bottom combo', x: 552, width: 256, least: 6_000, leastThin: 300 },
+    { name: 'bottom hit error', x: 808, width: 304, least: 8_000, leastThin: 1_200 },
+    { name: 'bottom pp', x: 1112, width: 256, least: 6_000, leastThin: 500 },
+  ].map((module) => ({
+    ...module,
     y: PLAYFIELD.y + PLAYFIELD.height,
-    width: 1920,
     height: 1080 - PLAYFIELD.y - PLAYFIELD.height,
-    least: 25_000,
-    leastThin: 2_000,
-  },
+  })),
 ];
 
 /** Pixels that are not black, in a rectangle of an RGBA frame 1920 wide. */
