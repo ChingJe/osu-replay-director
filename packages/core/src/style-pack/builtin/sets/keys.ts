@@ -7,6 +7,7 @@ import type { KeysChips, SetTokens } from './token-types.ts';
 function trailBlock(
   tokens: SetTokens,
   spec: {
+    readonly id: string;
     readonly visible: string;
     readonly x: string;
     readonly width: string;
@@ -25,7 +26,7 @@ function trailBlock(
   if (shape.kind === 'chips') {
     return {
       ...slantedPlate(tokens, {
-        id: 'block',
+        id: spec.id,
         side: 'left',
         width: spec.width,
         height,
@@ -139,6 +140,7 @@ function row(tokens: SetTokens, index: 1 | 2): StyleNode {
         each: 'var(--shown)',
         max: 200,
         item: trailBlock(tokens, {
+          id: `block-${index}`,
           visible: `item.key == ${index} and ${right} > 0`,
           x: left,
           width: `${right} - ${left}`,

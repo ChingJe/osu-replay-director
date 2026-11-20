@@ -1,0 +1,47 @@
+## normal
+group#known 0,0 240x56
+  polygon#plate 0,0 0x0 4 points 0,0..16,56 #6e84a6bd92 closed fill #111111
+  rect#rule 0,0 224x4 fill #c6f432
+  group#numbers 0,0 240x0
+    text#value 44.76,30 0x0 "515" numbers 28 w900 left/middle #ffffff shadow 3,3 blur 0 #000000
+    text#rest 91,31.76 0x0 " / 1,477pp" numbers 20 w900 left/middle #cfcfcf shadow 3,3 blur 0 #000000
+
+## low-health
+group#known 0,0 240x56
+  polygon#plate 0,0 0x0 4 points 0,0..16,56 #6e84a6bd92 closed fill #111111
+  rect#rule 0,0 224x4 fill #c6f432
+  group#numbers 0,0 240x0
+    text#value 44.76,30 0x0 "515" numbers 28 w900 left/middle #ffffff shadow 3,3 blur 0 #000000
+    text#rest 91,31.76 0x0 " / 1,477pp" numbers 20 w900 left/middle #cfcfcf shadow 3,3 blur 0 #000000
+
+## after-break
+group#known 0,0 240x56
+  polygon#plate 0,0 0x0 4 points 0,0..16,56 #6e84a6bd92 closed fill #111111
+  rect#rule 0,0 224x4 fill #c6f432
+  group#numbers 0,0 240x0
+    text#value 44.76,30 0x0 "515" numbers 28 w900 left/middle #ffffff shadow 3,3 blur 0 #000000
+    text#rest 91,31.76 0x0 " / 1,477pp" numbers 20 w900 left/middle #cfcfcf shadow 3,3 blur 0 #000000
+
+## kiai-beat
+group#known 0,0 240x56
+  polygon#plate 0,0 0x0 4 points 0,0..16,56 #6e84a6bd92 closed fill #111111
+  rect#rule 0,0 224x4 fill #c6f432
+  group#numbers 0,0 240x0
+    text#value 44.76,30 0x0 "515" numbers 28 w900 left/middle #ffffff shadow 3,3 blur 0 #000000
+    text#rest 91,31.76 0x0 " / 1,477pp" numbers 20 w900 left/middle #cfcfcf shadow 3,3 blur 0 #000000
+
+## no-api
+group#known 0,0 240x56
+  polygon#plate 0,0 0x0 4 points 0,0..16,56 #6e84a6bd92 closed fill #111111
+  rect#rule 0,0 224x4 fill #c6f432
+  group#numbers 0,0 240x0
+    text#value 44.76,30 0x0 "515" numbers 28 w900 left/middle #ffffff shadow 3,3 blur 0 #000000
+    text#rest 91,31.76 0x0 " / 1,477pp" numbers 20 w900 left/middle #cfcfcf shadow 3,3 blur 0 #000000
+
+## no-performance
+group#known 0,0 240x56
+  polygon#plate 0,0 0x0 4 points 0,0..16,56 #6e84a6bd92 closed fill #111111
+  rect#rule 0,0 224x4 fill #c6f432
+  group#numbers 0,0 240x0
+    text#value 98.76,30 0x0 "—" numbers 28 w900 left/middle #ffffff shadow 3,3 blur 0 #000000
+    text#rest 117,31.76 0x0 "pp" numbers 20 w900 left/middle #cfcfcf shadow 3,3 blur 0 #000000

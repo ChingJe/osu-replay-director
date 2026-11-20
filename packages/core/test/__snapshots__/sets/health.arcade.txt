@@ -1,0 +1,269 @@
+## normal
+group#known 0,0 1000x64
+  group#chips-left 0,0 0x0
+    polygon 424,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 403,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 382,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 361,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 340,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 319,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 298,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 277,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 256,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 235,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 214,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 193,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 172,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 151,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 130,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 109,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 88,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 67,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 46,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 25,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+  group#chips-right 0,0 0x0
+    polygon 554,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 575,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 596,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 617,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 638,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 659,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 680,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 701,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 722,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 743,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 764,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 785,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 806,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 827,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 848,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 869,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 890,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 911,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 932,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 953,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+
+## low-health
+group#known 0,0 1000x64
+  group#chips-left 0,0 0x0
+    polygon 424,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #ff3d3d
+    polygon 403,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #ff3d3d
+    polygon 382,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #ff3d3d
+    polygon 361,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #ff3d3d
+    polygon 340,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 319,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 298,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 277,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 256,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 235,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 214,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 193,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 172,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 151,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 130,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 109,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 88,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 67,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 46,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 25,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+  group#chips-right 0,0 0x0
+    polygon 554,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #ff3d3d
+    polygon 575,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #ff3d3d
+    polygon 596,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #ff3d3d
+    polygon 617,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #ff3d3d
+    polygon 638,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 659,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 680,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 701,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 722,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 743,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 764,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 785,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 806,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 827,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 848,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 869,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 890,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 911,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 932,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 953,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+
+## after-break
+group#known 0,0 1000x64
+  group#chips-left 0,0 0x0
+    polygon 424,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 403,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 382,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 361,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 340,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 319,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 298,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 277,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 256,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 235,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 214,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 193,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 172,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 151,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 130,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 109,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 88,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 67,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 46,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 25,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+  group#chips-right 0,0 0x0
+    polygon 554,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 575,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 596,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 617,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 638,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 659,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 680,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 701,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 722,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 743,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 764,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 785,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 806,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 827,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 848,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 869,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 890,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 911,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 932,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 953,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+
+## kiai-beat
+group#known 0,0 1000x64
+  group#chips-left 0,0 0x0
+    polygon 424,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 403,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 382,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 361,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 340,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 319,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 298,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 277,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 256,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 235,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 214,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 193,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 172,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 151,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 130,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 109,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 88,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 67,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 46,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 25,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+  group#chips-right 0,0 0x0
+    polygon 554,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 575,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 596,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 617,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 638,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 659,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 680,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 701,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 722,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 743,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 764,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 785,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 806,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 827,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 848,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 869,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 890,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 911,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 932,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 953,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+
+## no-api
+group#known 0,0 1000x64
+  group#chips-left 0,0 0x0
+    polygon 424,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 403,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 382,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 361,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 340,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 319,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 298,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 277,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 256,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 235,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 214,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 193,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 172,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 151,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 130,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 109,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 88,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 67,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 46,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 25,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+  group#chips-right 0,0 0x0
+    polygon 554,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 575,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 596,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 617,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 638,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 659,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 680,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 701,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 722,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 743,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 764,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 785,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 806,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 827,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 848,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 869,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 890,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 911,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 932,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 953,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+
+## no-performance
+group#known 0,0 1000x64
+  group#chips-left 0,0 0x0
+    polygon 424,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 403,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 382,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 361,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 340,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 319,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 298,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 277,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 256,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 235,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 214,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 193,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 172,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 151,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 130,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 109,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 88,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 67,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 46,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 25,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+  group#chips-right 0,0 0x0
+    polygon 554,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 575,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 596,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 617,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 638,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 659,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 680,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 701,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 722,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 743,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 764,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 785,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 806,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 827,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #c6f432
+    polygon 848,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 869,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 890,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 911,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 932,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6
+    polygon 953,18 0x0 4 points 7,0..0,24 #f791db2471 closed fill #000000@0.6

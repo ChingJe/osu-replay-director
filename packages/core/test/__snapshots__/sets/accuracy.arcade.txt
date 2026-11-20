@@ -1,0 +1,35 @@
+## normal
+group#known 0,0 130x36
+  group#line 0,0 130x0
+    text#value 108.76,18 0x0 "98.42%" numbers 22 w900 right/middle #ffffff shadow 3,3 blur 0 #000000
+    text#grade 130,18 0x0 "S" numbers 22 w900 right/middle #c6f432 shadow 3,3 blur 0 #000000
+
+## low-health
+group#known 0,0 130x36
+  group#line 0,0 130x0
+    text#value 108.76,18 0x0 "98.42%" numbers 22 w900 right/middle #ffffff shadow 3,3 blur 0 #000000
+    text#grade 130,18 0x0 "S" numbers 22 w900 right/middle #c6f432 shadow 3,3 blur 0 #000000
+
+## after-break
+group#known 0,0 130x36
+  group#line 0,0 130x0
+    text#value 108.76,18 0x0 "98.42%" numbers 22 w900 right/middle #ffffff shadow 3,3 blur 0 #000000
+    text#grade 130,18 0x0 "S" numbers 22 w900 right/middle #c6f432 shadow 3,3 blur 0 #000000
+
+## kiai-beat
+group#known 0,0 130x36
+  group#line 0,0 130x0
+    text#value 108.76,18 0x0 "98.42%" numbers 22 w900 right/middle #ffffff shadow 3,3 blur 0 #000000
+    text#grade 130,18 0x0 "S" numbers 22 w900 right/middle #c6f432 shadow 3,3 blur 0 #000000
+
+## no-api
+group#known 0,0 130x36
+  group#line 0,0 130x0
+    text#value 108.76,18 0x0 "98.42%" numbers 22 w900 right/middle #ffffff shadow 3,3 blur 0 #000000
+    text#grade 130,18 0x0 "S" numbers 22 w900 right/middle #c6f432 shadow 3,3 blur 0 #000000
+
+## no-performance
+group#known 0,0 130x36
+  group#line 0,0 130x0
+    text#value 108.76,18 0x0 "98.42%" numbers 22 w900 right/middle #ffffff shadow 3,3 blur 0 #000000
+    text#grade 130,18 0x0 "S" numbers 22 w900 right/middle #c6f432 shadow 3,3 blur 0 #000000
