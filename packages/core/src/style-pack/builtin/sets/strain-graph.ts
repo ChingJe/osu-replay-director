@@ -88,7 +88,7 @@ export function strainGraphSet(tokens: SetTokens): StylePackManifest {
             id: 'dim',
             visible: 'var(--dim)',
             x: 'var(--right)',
-            width: 'var(--graphWidth) - var(--right)',
+            width: 'max(0, var(--graphWidth) - var(--right))',
             height: 'var(--graphHeight)',
             fill: 'alpha(#000000, 0.55)',
           },

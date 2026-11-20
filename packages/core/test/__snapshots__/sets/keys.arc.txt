@@ -7,7 +7,7 @@ group#row-1 0,0 320x48
   text#label-1 320,34 0x0 "K1" body 13 w600 right/middle #9aa0a6 shadow 1,2 blur 0 #000000
 group#row-2 0,56 320x48
   group#blocks-2 0,0 0x0
-    rect 0,9 200x30 fill #4aa3df
+    rect 0,9 188x30 fill #4aa3df
   text#speed-2 266,24 0x0 "90bpm" numbers 17 w600 right/middle #f0f0f0 shadow 1,2 blur 0 #000000
   rect#bar-2 272,0 5x48 fill #4aa3df
   text#count-2 320,16 0x0 "724" numbers 14 w700 right/middle #f0f0f0 shadow 1,2 blur 0 #000000
@@ -22,7 +22,7 @@ group#row-1 0,0 320x48
   text#label-1 320,34 0x0 "K1" body 13 w600 right/middle #9aa0a6 shadow 1,2 blur 0 #000000
 group#row-2 0,56 320x48
   group#blocks-2 0,0 0x0
-    rect 0,9 200x30 fill #4aa3df
+    rect 0,9 188x30 fill #4aa3df
   text#speed-2 266,24 0x0 "90bpm" numbers 17 w600 right/middle #f0f0f0 shadow 1,2 blur 0 #000000
   rect#bar-2 272,0 5x48 fill #4aa3df
   text#count-2 320,16 0x0 "724" numbers 14 w700 right/middle #f0f0f0 shadow 1,2 blur 0 #000000
@@ -37,7 +37,7 @@ group#row-1 0,0 320x48
   text#label-1 320,34 0x0 "K1" body 13 w600 right/middle #9aa0a6 shadow 1,2 blur 0 #000000
 group#row-2 0,56 320x48
   group#blocks-2 0,0 0x0
-    rect 0,9 140x30 fill #3a4048 opacity 0.78
+    rect 0,9 128x30 fill #3a4048 opacity 0.81
   text#speed-2 266,24 0x0 "90bpm" numbers 17 w600 right/middle #f0f0f0 shadow 1,2 blur 0 #000000
   rect#bar-2 272,0 5x48 fill #4aa3df
   text#count-2 320,16 0x0 "724" numbers 14 w700 right/middle #f0f0f0 shadow 1,2 blur 0 #000000
@@ -52,7 +52,7 @@ group#row-1 0,0 320x48
   text#label-1 320,34 0x0 "K1" body 13 w600 right/middle #9aa0a6 shadow 1,2 blur 0 #000000
 group#row-2 0,56 320x48
   group#blocks-2 0,0 0x0
-    rect 0,9 200x30 fill #4aa3df
+    rect 0,9 188x30 fill #4aa3df
   text#speed-2 266,24 0x0 "90bpm" numbers 17 w600 right/middle #f0f0f0 shadow 1,2 blur 0 #000000
   rect#bar-2 272,0 5x48 fill #4aa3df
   text#count-2 320,16 0x0 "724" numbers 14 w700 right/middle #f0f0f0 shadow 1,2 blur 0 #000000
@@ -67,7 +67,7 @@ group#row-1 0,0 320x48
   text#label-1 320,34 0x0 "K1" body 13 w600 right/middle #9aa0a6 shadow 1,2 blur 0 #000000
 group#row-2 0,56 320x48
   group#blocks-2 0,0 0x0
-    rect 0,9 200x30 fill #4aa3df
+    rect 0,9 188x30 fill #4aa3df
   text#speed-2 266,24 0x0 "90bpm" numbers 17 w600 right/middle #f0f0f0 shadow 1,2 blur 0 #000000
   rect#bar-2 272,0 5x48 fill #4aa3df
   text#count-2 320,16 0x0 "724" numbers 14 w700 right/middle #f0f0f0 shadow 1,2 blur 0 #000000
@@ -82,7 +82,7 @@ group#row-1 0,0 320x48
   text#label-1 320,34 0x0 "K1" body 13 w600 right/middle #9aa0a6 shadow 1,2 blur 0 #000000
 group#row-2 0,56 320x48
   group#blocks-2 0,0 0x0
-    rect 0,9 200x30 fill #4aa3df
+    rect 0,9 188x30 fill #4aa3df
   text#speed-2 266,24 0x0 "90bpm" numbers 17 w600 right/middle #f0f0f0 shadow 1,2 blur 0 #000000
   rect#bar-2 272,0 5x48 fill #4aa3df
   text#count-2 320,16 0x0 "724" numbers 14 w700 right/middle #f0f0f0 shadow 1,2 blur 0 #000000

@@ -14,7 +14,7 @@ import type { SetTokens } from './tokens.ts';
 const ROW = { height: 47, width: 332, left: 12, mark: 4 } as const;
 const FOOTER = 24;
 const AVATAR = { x: 24, side: 36, radius: 3 } as const;
-const NAME_X_WITH_AVATAR = 68;
+const NAME_X_WITH_AVATAR = 72;
 const NAME_X = 24;
 /** The middle lines of a row's two text lines. */
 const UPPER = 13;
@@ -235,7 +235,7 @@ export function leaderboardSet(tokens: SetTokens): StylePackManifest {
       nameX: `var(--avatars) ? ${NAME_X_WITH_AVATAR} : ${NAME_X}`,
       // Without pictures the grade sits under the rank instead of on the picture.
       rankY: 'var(--avatars) ? 23.5 : 15',
-      gradeX: 'var(--avatars) ? 58 : 9',
+      gradeX: 'var(--avatars) ? 56 : 9',
       gradeY: 'var(--avatars) ? 34 : 33',
     },
     root: boardRoot([

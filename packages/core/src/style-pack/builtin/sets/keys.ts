@@ -6,7 +6,7 @@ import type { SetTokens } from './tokens.ts';
 /** A row's height and the gap between the two rows. */
 const ROW = { height: 48, gap: 8 } as const;
 /** The trail's width, its blocks' inset from the row's top and bottom, and the smallest block. */
-const TRAIL = { width: 200, inset: 9, minimum: 10 } as const;
+const TRAIL = { width: 188, inset: 9, minimum: 10 } as const;
 /** Where the speed text ends, and where the key bar and the count column start. */
 const BPM_RIGHT = 266;
 const BAR = { x: 272, width: 5 } as const;
@@ -19,8 +19,8 @@ const BAR_REST = '#2c3036';
 const RIGHT = `${TRAIL.width} - (beatmapTime - item.beatmapEnd) * var(--pxPerMs)`;
 const START = `max(0, ${TRAIL.width} - (beatmapTime - item.beatmapStart) * var(--pxPerMs))`;
 const LEFT = `max(0, min(${START}, ${RIGHT} - ${TRAIL.minimum}))`;
-/** The block fades out with its distance from the right edge, down to a quarter. */
-const FADE = `1 - 0.75 * (${TRAIL.width} - (${RIGHT})) / ${TRAIL.width}`;
+/** The block fades out with its distance from the right edge, down to two fifths. */
+const FADE = `1 - 0.6 * (${TRAIL.width} - (${RIGHT})) / ${TRAIL.width}`;
 
 /** The row of key `index` (1 or 2): its trail, its speed, its bar and its count. */
 function row(tokens: SetTokens, index: 1 | 2): StyleNode {
