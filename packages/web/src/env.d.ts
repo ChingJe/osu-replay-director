@@ -122,8 +122,8 @@ interface OrdExportSnapshot {
   mixPlan?: unknown;
 }
 
-/** The studio's preview as the test build's hook reports it (see `studio/preview/test-hook.ts`). */
-interface OrdPreviewSnapshot {
+/** Where the studio's preview is, as the test build's hook reports it (see `studio/preview/test-hook.ts`). */
+interface OrdPreviewStatus {
   readonly ready: boolean;
   readonly playing: boolean;
   /** Video ms. */
@@ -155,6 +155,10 @@ interface OrdPreviewSnapshot {
     readonly normalization: number;
   };
   readonly size: { readonly width: number; readonly height: number } | null;
+}
+
+/** The status and what the canvas's pixels are (read back from the graphics card: slow with a large frame). */
+interface OrdPreviewSnapshot extends OrdPreviewStatus {
   /** A hash of the canvas's pixels, as the export's frame hashes are. */
   readonly hash: string | null;
   /** The share of the canvas's pixels (sampled) that are not black. */
@@ -199,6 +203,8 @@ declare global {
       ): Promise<{ binMs: number; length: number; peaks: string } | null>;
     };
     __ordTestPreview?: {
+      /** Where the preview is, without reading any pixels: cheap enough to poll. */
+      status(): OrdPreviewStatus;
       snapshot(): OrdPreviewSnapshot;
       /** Where the preview is, video ms (cheap, unlike `snapshot`, which reads the canvas). */
       time(): number;

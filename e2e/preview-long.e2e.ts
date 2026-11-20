@@ -23,8 +23,6 @@ import { saveShot } from './shots.ts';
 
 /** The time of the map's last circle, ms: the play is about this long. */
 const LAST_MS = 22 * 60_000;
-/** The most an exact frame of this project may take in a software-rendered run, ms. */
-const EXACT_WAIT = 900_000;
 /** What the page may take to answer an input while the exact frame is being worked out, ms. */
 const RESPONSE_MS = 100;
 
@@ -46,7 +44,7 @@ async function exactFrame(ms: number): Promise<{ took: number; hash: string }> {
   const index = Math.round(ms / FRAME_MS);
   const asked = Date.now();
   await page.evaluate((frame) => window.__ordTestPreview!.seekFrame(frame), index);
-  const state = await waitForPreview(page, (now) => now.exact && now.frame === index, EXACT_WAIT);
+  const state = await waitForPreview(page, (now) => now.exact && now.frame === index);
   return { took: Date.now() - asked, hash: state.hash! };
 }
 
@@ -71,7 +69,7 @@ beforeAll(async () => {
     () => undefined,
     () => {},
   );
-  await waitForPreview(page, (now) => now.ready && now.exact, EXACT_WAIT);
+  await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
   const timeline = (await savedProject(page)).project.timeline;
   start = playStart(timeline);
 }, 900_000);
@@ -141,11 +139,7 @@ describe('the preview of a long project, paused', () => {
     );
     expect(delays.length).toBeGreaterThan(0);
     expect(Math.max(...delays)).toBeLessThan(RESPONSE_MS);
-    const state = await waitForPreview(
-      page,
-      (now) => now.exact && now.frame === target,
-      EXACT_WAIT,
-    );
+    const state = await waitForPreview(page, (now) => now.exact && now.frame === target);
     await note(`exact frame ready ${Date.now() - asked} ms after the move`);
     expect(state.exact).toBe(true);
     // The readout goes when the frame is on screen.
@@ -167,10 +161,9 @@ describeWithFfmpeg('the exact frame of a long project', () => {
         project.inOut = { in: from, out: from + 2000 };
       },
     );
-    await waitForPreview(page, (now) => now.ready && now.exact, EXACT_WAIT);
+    await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
     const { unequal, identical } = await comparePreviewWithExport(page, from, {
       span: 2000,
-      exactWaitMs: EXACT_WAIT,
       scenarios: [
         { name: 'long play start of range', at: 0 },
         { name: 'long play middle of range', at: 1000 },

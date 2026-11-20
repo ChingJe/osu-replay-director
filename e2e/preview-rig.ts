@@ -16,7 +16,7 @@ import type {
 import type { Page } from 'playwright';
 import { FFMPEG } from '../test-support/ffmpeg.ts';
 import { drawnFrameHashes, exportEnd, exportedPicture, keepExportFrames } from './export-run.ts';
-import { invoke, screenshotDir, until } from './launch.ts';
+import { invoke, screenshotDir, sleep, until } from './launch.ts';
 import { saveShot } from './shots.ts';
 
 /** The frame rate the preview and the export are compared at: the video's default. */
@@ -44,18 +44,66 @@ export type Snapshot = NonNullable<ReturnType<NonNullable<Window['__ordTestPrevi
 export const snapshot = (page: Page): Promise<Snapshot> =>
   page.evaluate(() => window.__ordTestPreview!.snapshot());
 
-/** Waits until the preview's state satisfies `done`. */
+/** Where the preview is, without its pixels (`Snapshot` less the hash and the lit share). */
+export type PreviewStatus = Omit<Snapshot, 'hash' | 'lit'>;
+
+/** Polls `read` every 100 ms until `found` accepts what it gives; fails with the last value after `timeout` ms. */
+async function pollPreview<T>(
+  read: () => Promise<T | null>,
+  found: (value: T) => boolean,
+  timeout: number,
+): Promise<T> {
+  const deadline = Date.now() + timeout;
+  let last: T | null = null;
+  for (;;) {
+    last = (await read()) ?? last;
+    if (last !== null && found(last)) return last;
+    if (Date.now() > deadline) {
+      throw new Error(
+        `The preview never got there within ${timeout} ms: ${JSON.stringify(last, (key, value) => (key === 'hash' ? undefined : (value as unknown)))}`,
+      );
+    }
+    await sleep(100);
+  }
+}
+
+/**
+ * Waits until the preview's state satisfies `done`, and gives the state then with the canvas's
+ * pixels. It polls the cheap status (a long wait for an exact frame must not read the whole
+ * canvas back from the graphics card ten times a second, which took longer than the wait itself
+ * on a long play) and reads the pixels once at the end; a test whose condition is about the
+ * pixels uses `waitForPreviewPixels`.
+ */
 export async function waitForPreview(
+  page: Page,
+  done: (state: PreviewStatus) => boolean,
+  timeout = 60_000,
+): Promise<Snapshot> {
+  const isFull = (state: PreviewStatus): state is Snapshot => 'hash' in state;
+  const state = await pollPreview<PreviewStatus>(
+    async () => {
+      const status = await page.evaluate(() => window.__ordTestPreview?.status() ?? null);
+      // The pixels are read once the status is there; if the preview moved on in between, the
+      // state read is one that fails `done` and the wait goes on.
+      return status !== null && done(status) ? await snapshot(page) : status;
+    },
+    (now) => isFull(now) && done(now),
+    timeout,
+  );
+  return state as Snapshot;
+}
+
+/** Like `waitForPreview`, for a condition that reads the canvas's pixels (it reads them on every poll). */
+export function waitForPreviewPixels(
   page: Page,
   done: (state: Snapshot) => boolean,
   timeout = 60_000,
 ): Promise<Snapshot> {
-  const state = await until(
+  return pollPreview(
     () => page.evaluate(() => window.__ordTestPreview?.snapshot() ?? null),
-    (now) => now !== null && done(now),
-    { timeoutMs: timeout, intervalMs: 100 },
+    done,
+    timeout,
   );
-  return state!;
 }
 
 /**

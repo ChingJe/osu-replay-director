@@ -1,7 +1,7 @@
 /**
  * A view of the studio's preview for the end-to-end tests, exposed as `window.__ordTestPreview`:
- * where it is, whether the picture is exactly the video's frame, and a hash of the pixels of
- * the canvas (read as the export's frame hashes are). It also moves it to a frame of the video, which
+ * where it is, whether the picture is exactly the video's frame (`status`, which reads no pixels),
+ * and a hash of the pixels of the canvas (`snapshot`, read as the export's frame hashes are). It also moves it to a frame of the video, which
  * the tests cannot do by pointing at the ruler to the frame. It only exists in builds made with
  * `ORD_TEST_HOOKS=1` (see `vite.config.ts`); in other builds the code below is removed as dead code.
  */
@@ -16,20 +16,24 @@ export function exposePreviewHook(
   seek: (ms: number) => void,
 ): () => void {
   if (!__ORD_TEST_HOOKS__) return () => {};
+  const status: NonNullable<Window['__ordTestPreview']>['status'] = () => ({
+    ready: host.ready,
+    playing: host.playing,
+    time: host.time,
+    frame: host.frame,
+    exact: host.exact,
+    waiting: host.waiting,
+    dropped: host.dropped,
+    exactProgress: host.exactProgress,
+    loudnessWait: host.loudnessWait !== null,
+    sessions: host.sessions,
+    audio: host.audio,
+    size: host.canvas === null ? null : { width: host.canvas.width, height: host.canvas.height },
+  });
   const hook: NonNullable<Window['__ordTestPreview']> = {
+    status,
     snapshot: () => ({
-      ready: host.ready,
-      playing: host.playing,
-      time: host.time,
-      frame: host.frame,
-      exact: host.exact,
-      waiting: host.waiting,
-      dropped: host.dropped,
-      exactProgress: host.exactProgress,
-      loudnessWait: host.loudnessWait !== null,
-      sessions: host.sessions,
-      audio: host.audio,
-      size: host.canvas === null ? null : { width: host.canvas.width, height: host.canvas.height },
+      ...status(),
       hash: host.canvas === null ? null : hashCanvas(host.canvas),
       lit: host.canvas === null ? null : litShare(host.canvas),
     }),

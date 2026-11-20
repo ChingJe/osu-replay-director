@@ -16,6 +16,7 @@ import {
   scenarioTimeline,
   snapshot,
   waitForPreview,
+  waitForPreviewPixels,
 } from './preview-rig.ts';
 import type { Snapshot } from './preview-rig.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
@@ -214,7 +215,7 @@ describe('the studio’s preview', () => {
       ),
     );
     // A new picture is made, and shows the same frame once it is drawn.
-    const again = await waitForPreview(page, (now) => now.ready && now.exact && now.lit! > 0);
+    const again = await waitForPreviewPixels(page, (now) => now.ready && now.exact && now.lit! > 0);
     expect(again.size).toEqual(before.size);
     expect(await page.isVisible('.preview-canvas')).toBe(true);
   });

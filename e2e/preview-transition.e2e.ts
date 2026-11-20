@@ -18,8 +18,6 @@ import { savedProject } from './saved.ts';
 
 /** The time of the long map's last circle, ms. */
 const LONG_MS = 22 * 60_000;
-/** The most an exact frame of the long project may take in a software-rendered run, ms. */
-const EXACT_WAIT = 900_000;
 /** How long before the cut the play starts, ms. */
 const LEAD_MS = 12_000;
 /** How much slower than the short play's the cut may be: a ratio, and a margin, ms. */
@@ -77,7 +75,7 @@ async function playOverTheCut(lastMs: number): Promise<Cut> {
       () => undefined,
       () => {},
     );
-    await waitForPreview(page, (now) => now.ready && now.exact, EXACT_WAIT);
+    await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
     const timeline = (await savedProject(page)).project.timeline;
     const cards = timeline.video.find((track) => track.id === 'cards')!;
     const cut = cards.clips.find(
@@ -88,7 +86,7 @@ async function playOverTheCut(lastMs: number): Promise<Cut> {
     await page.waitForTimeout(8000);
     const index = Math.round(from / FRAME_MS);
     await page.evaluate((frame) => window.__ordTestPreview!.seekFrame(frame), index);
-    await waitForPreview(page, (now) => now.exact && now.frame === index, EXACT_WAIT);
+    await waitForPreview(page, (now) => now.exact && now.frame === index);
     await beat(page);
     await page.evaluate(() => window.__ordTestPreview!.play());
     const dropped: { at: number; count: number }[] = [];
