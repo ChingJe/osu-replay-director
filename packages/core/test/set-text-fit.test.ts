@@ -7,6 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import type { GroupFrame, TextFrame } from '../src/style-pack/run/frame-types.ts';
 import { find, setDrawing, state } from './set-pack-draw.ts';
+import { colourOfHex } from '../src/style-pack/run/values.ts';
 import { CHECKED_SETS } from './set-pack-states.ts';
 
 describe('the keys', () => {
@@ -40,6 +41,70 @@ describe('the accuracy of a set with labels', () => {
       expect(parts.reduce((sum, part) => sum + part.textWidth, 0)).toBeLessThanOrEqual(
         pack('accuracy').box.width,
       );
+    });
+  }
+});
+
+describe('the hit error counts', () => {
+  for (const { tokens } of CHECKED_SETS) {
+    it(`keep a four-digit count inside its cell in the ${tokens.id} set`, () => {
+      const { draw, pack } = setDrawing(tokens);
+      const wide = state('normal', {
+        values: {
+          'count.ok': 1234,
+          'count.meh': 2345,
+          'count.miss': 3456,
+          'count.sliderBreak': 4567,
+        },
+      });
+      const frames = draw('hitError', wide);
+      const cell = (pack('hitError').box.width - 2 * 12) / 4;
+      for (const id of ['ok', 'meh', 'miss', 'break']) {
+        const label = find<TextFrame>(frames, `${id}-label`)!;
+        const value = find<TextFrame>(frames, `${id}-value`)!;
+        expect(label.textWidth + value.textWidth, id).toBeLessThanOrEqual(cell - 6);
+      }
+    });
+  }
+});
+
+describe('the leaderboard rows of a set with lines', () => {
+  for (const { tokens } of CHECKED_SETS.filter(
+    ({ tokens }) => tokens.leaderboard.shape.kind === 'lines',
+  )) {
+    it(`keep a large combo and many misses clear of the accuracy in the ${tokens.id} set`, () => {
+      const { draw } = setDrawing(tokens);
+      const long = state('normal', {
+        values: {
+          'leaderboard.rows': [
+            {
+              rank: 1,
+              name: 'Alder',
+              avatar: null,
+              pp: 702,
+              score: 99_999_999,
+              accuracy: 1,
+              'combo.max': 12_345,
+              'count.miss': 1234,
+              mods: 'HDDT',
+              grade: 'S',
+              'grade.colour': colourOfHex('#f1c94a')!,
+              'accuracy.text': '100.00',
+              live: false,
+            },
+          ],
+        },
+      });
+      const row = (
+        find<GroupFrame>(draw('leaderboard', long), 'rows')!.children as GroupFrame[]
+      )[0]!;
+      const { nameX } = tokens.leaderboard.shape as { nameX: number };
+      const parts = ['score', 'combo', 'misses'].map((id) => find<TextFrame>(row.children, id)!);
+      const accuracy = find<TextFrame>(row.children, 'accuracy')!;
+      // The details group lays its parts out in a row from the name's x, 12 px apart.
+      const details = parts.reduce((sum, part) => sum + part.textWidth, 0) + 2 * 12;
+      expect(parts.map((part) => part.text)).toEqual(['100.0M', '12,345X', '1234 MISS']);
+      expect(nameX + details).toBeLessThanOrEqual(accuracy.x - accuracy.textWidth);
     });
   }
 });

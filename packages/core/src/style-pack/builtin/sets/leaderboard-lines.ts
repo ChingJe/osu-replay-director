@@ -18,6 +18,10 @@ function content(tokens: SetTokens, shape: LeaderboardLines): StyleNode {
   const { row, upper, lower } = tokens.leaderboard;
   const { ink, muted } = rowInk(tokens);
   const right = (from: number): string => `var(--contentWidth) - ${from}`;
+  // The three parts of the score line share the room that is left of the gaps between them, and
+  // are squeezed to their shares when a large combo or many misses would reach the accuracy.
+  const detailsGap = 12;
+  const texts = shape.detailsWidth - 2 * detailsGap;
   const small = (spec: Parameters<typeof setLabel>[1]): StyleNode =>
     setLabel(tokens, { ...spec, colour: spec.colour ?? muted });
   return {
@@ -66,16 +70,27 @@ function content(tokens: SetTokens, shape: LeaderboardLines): StyleNode {
         id: 'details',
         x: shape.nameX,
         width: `var(--contentWidth) - ${shape.nameX}`,
-        layout: { direction: 'row', gap: 12, align: 'start' },
+        layout: { direction: 'row', gap: detailsGap, align: 'start' },
         children: [
-          small({ id: 'score', text: "{fixed(item.score / 1000000, 1) + 'M'}", y: lower }),
-          small({ id: 'combo', text: "{thousands(item.combo.max) + 'x'}", y: lower }),
+          small({
+            id: 'score',
+            text: "{fixed(item.score / 1000000, 1) + 'M'}",
+            y: lower,
+            maxWidth: texts * 0.25,
+          }),
+          small({
+            id: 'combo',
+            text: "{thousands(item.combo.max) + 'x'}",
+            y: lower,
+            maxWidth: texts * 0.38,
+          }),
           small({
             id: 'misses',
             visible: 'item.count.miss > 0',
             text: '{item.count.miss} miss',
             y: lower,
             colour: 'theme.accent',
+            maxWidth: texts * 0.37,
           }),
         ],
       },

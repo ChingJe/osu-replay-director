@@ -332,6 +332,8 @@ export interface LeaderboardLines {
   readonly nameWeight: number;
   readonly ppSize: number;
   readonly fromRight: { readonly pp: number; readonly mods: number };
+  /** The room of the score line from `nameX`: the score, the combo and the misses share it, and the accuracy has the rest. */
+  readonly detailsWidth: number;
   readonly mark: { readonly x: number; readonly width: number; readonly height: number };
   readonly footerX: number;
   readonly footerSize: number;

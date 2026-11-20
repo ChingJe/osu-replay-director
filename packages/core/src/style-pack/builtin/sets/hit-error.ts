@@ -31,11 +31,15 @@ function countCell(
     width: 'var(--cellWidth)',
     layout: { direction: 'row', gap: 6, align: 'center' },
     children: [
+      // The name and the number share the cell (with the 6 px between them); both are squeezed
+      // when a count has more digits than the cell has room for, so that it does not cross
+      // the line to the next cell.
       setLabel(tokens, {
         id: `${spec.id}-label`,
         text: spec.label,
         y: tokens.hitError.countY + (secondary - label) * 0.22,
         colour: spec.colour,
+        maxWidth: 'var(--cellWidth) * 0.42',
       }),
       setText(tokens, {
         id: `${spec.id}-value`,
@@ -45,6 +49,7 @@ function countCell(
         weight: tokens.numberWeight,
         colour: tokens.hitError.countInk === 'judgement' ? spec.colour : inkText(tokens),
         tabular: true,
+        maxWidth: 'var(--cellWidth) * 0.46',
       }),
     ],
   };
