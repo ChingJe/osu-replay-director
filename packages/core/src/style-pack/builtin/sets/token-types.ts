@@ -255,7 +255,7 @@ export interface CounterTokens {
   /** The mark after the highest combo; in its own text, in the accent, when `markInAccent`. */
   readonly comboMark: string;
   readonly markInAccent: boolean;
-  /** What a combo break flashes red: the combo's number, or the plate under it. */
+  /** What a combo break flashes red: the combo's number, or the plate under it (a set with a plate). */
   readonly breakFlash: 'text' | 'plate';
 }
 
@@ -350,6 +350,27 @@ export interface SetInk {
   readonly muted: number;
 }
 
+/** What stands under a module of the bottom row (a counter, the hit error panel). */
+export type Backing = BackingPlate | BackingRule;
+
+/**
+ * A plate in the surface colour that leans with the set's slant, with a rule in the accent along
+ * its top edge, `rule` px thick. `noun` names it in the packs' descriptions.
+ */
+export interface BackingPlate {
+  readonly kind: 'plate';
+  readonly noun: string;
+  readonly rule: number;
+}
+
+/** No plate: a thin rule of `thickness` px in `colour` along the module's top edge, and nothing else. */
+export interface BackingRule {
+  readonly kind: 'rule';
+  readonly noun: string;
+  readonly thickness: number;
+  readonly colour: string;
+}
+
 export interface SetTokens {
   /** The set's id in the ids of its packs (`arc` in `score.arc`). */
   readonly id: string;
@@ -366,9 +387,9 @@ export interface SetTokens {
   readonly shadow: { readonly x: number; readonly y: number } | null;
   /** How far the sides of the set's slanted plates lean, in px. */
   readonly slant: number;
-  /** How thick the rule along a plate's top edge is, in px. */
-  readonly rule: number;
   readonly ramp: TypeRamp;
+  /** What stands under the combo, the pp and the hit error panel. */
+  readonly backing: Backing;
   /** The ink of the set's writing; null for a set that writes in the theme's text and muted colours. */
   readonly ink: SetInk | null;
   /** The weight of the set's numbers (the counters, the top row, the hit error's counts). */

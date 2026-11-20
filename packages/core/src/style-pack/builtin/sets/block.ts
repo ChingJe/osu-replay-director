@@ -13,8 +13,8 @@ export const BLOCK_TOKENS: SetTokens = {
   theme: BLOCK_THEME,
   shadow: null,
   slant: 0,
-  rule: 5,
   ramp: { label: 13, secondary: 20, primary: 28 },
+  backing: { kind: 'plate', noun: 'a block', rule: 5 },
   ink: null,
   numberWeight: 800,
   topRow: {

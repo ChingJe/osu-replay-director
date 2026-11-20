@@ -88,11 +88,23 @@ function unstableRate(
   };
 }
 
+/** What the panel stands on: the plate under its rule in the accent, or the thin rule alone. */
+function panelBacking(tokens: SetTokens, width: number, height: number): StyleNode[] {
+  const { backing } = tokens;
+  if (backing.kind === 'rule') {
+    return [{ type: 'rect', id: 'rule', width, height: backing.thickness, fill: backing.colour }];
+  }
+  return [
+    { type: 'rect', id: 'plate', width, height, fill: 'theme.surface' },
+    { type: 'rect', id: 'rule', width, height: backing.rule, fill: 'theme.accent' },
+  ];
+}
+
 /**
  * Everything of the bottom centre in one module: the unstable rate and the mean error, a bar of
  * the hit windows with a tick for each recent hit and one for the mean, and the counts of 100s,
- * 50s, misses and slider breaks in their colours. With the panel on they stand on a plate under
- * the set's rule; with it off, on nothing, with the unstable rate above the bar.
+ * 50s, misses and slider breaks in their colours. With the panel on they stand under the set's
+ * backing (a plate, or a rule); with it off, on nothing, with the unstable rate above the bar.
  */
 export function hitErrorSet(tokens: SetTokens): StylePackManifest {
   const { width, height } = boxAndPlace('hitError').box;
@@ -141,8 +153,7 @@ export function hitErrorSet(tokens: SetTokens): StylePackManifest {
             width: 'box.width',
             height: 'box.height',
             children: [
-              { type: 'rect', id: 'plate', width, height, fill: 'theme.surface' },
-              { type: 'rect', id: 'rule', width, height: tokens.rule, fill: 'theme.accent' },
+              ...panelBacking(tokens, width, height),
               unstableRate(tokens, 'ur', headerY, padding, 'start'),
               setLabel(tokens, {
                 id: 'mean',

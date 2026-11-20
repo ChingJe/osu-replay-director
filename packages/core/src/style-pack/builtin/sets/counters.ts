@@ -2,7 +2,7 @@ import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { READY } from '../shared.ts';
 import { boxAndPlace } from './geometry.ts';
 import { PP_GLIDE, inkMuted, inkText, setManifest, setText, slantedPlate } from './tokens.ts';
-import type { SetTokens } from './token-types.ts';
+import type { Backing, SetTokens } from './token-types.ts';
 
 /** The lower line of text sits a little lower so that two sizes share a baseline. */
 function secondaryOffset(tokens: SetTokens): number {
@@ -28,8 +28,34 @@ function counterRoot(
     readonly plate?: Partial<StyleNode>;
   },
 ): StyleNode[] {
-  const { slant, rule } = tokens;
+  const { slant, backing } = tokens;
+  const rule = backing.kind === 'plate' ? backing.rule : backing.thickness;
   const middle = rule + (spec.height - rule) / 2;
+  // A plate leans and has a rule in the accent along its top edge; without one, the rule is the
+  // whole backing and runs the width of the box.
+  const under: StyleNode[] =
+    backing.kind === 'plate'
+      ? [
+          {
+            ...slantedPlate(tokens, {
+              id: 'plate',
+              side: spec.side,
+              width: spec.width,
+              height: spec.height,
+              fill: 'theme.surface',
+            }),
+            ...spec.plate,
+          },
+          {
+            type: 'rect',
+            id: 'rule',
+            x: spec.side === 'left' ? slant : 0,
+            width: spec.width - slant,
+            height: rule,
+            fill: 'theme.accent',
+          },
+        ]
+      : [{ type: 'rect', id: 'rule', width: spec.width, height: rule, fill: backing.colour }];
   return [
     {
       type: 'group',
@@ -38,24 +64,7 @@ function counterRoot(
       width: 'box.width',
       height: 'box.height',
       children: [
-        {
-          ...slantedPlate(tokens, {
-            id: 'plate',
-            side: spec.side,
-            width: spec.width,
-            height: spec.height,
-            fill: 'theme.surface',
-          }),
-          ...spec.plate,
-        },
-        {
-          type: 'rect',
-          id: 'rule',
-          x: spec.side === 'left' ? slant : 0,
-          width: spec.width - slant,
-          height: rule,
-          fill: 'theme.accent',
-        },
+        ...under,
         {
           type: 'group',
           id: 'numbers',
@@ -70,6 +79,16 @@ function counterRoot(
       ],
     },
   ];
+}
+
+/** Where a module stands, as a description says it: on its plate, or under its rule. */
+function placed(backing: Backing): string {
+  return backing.kind === 'plate' ? `on ${backing.noun}` : `under ${backing.noun}`;
+}
+
+/** The same, after "from here". */
+function placedFromHere(backing: Backing): string {
+  return backing.kind === 'plate' ? `on ${backing.noun}` : `on, under ${backing.noun}`;
 }
 
 /** What the combo says after its number: the highest combo and the unit, or the unit alone. */
@@ -103,7 +122,7 @@ export function comboSet(tokens: SetTokens): StylePackManifest {
   const { markInAccent, comboMark, breakFlash } = tokens.counters;
   const flash = { keyframes: 'break', on: 'combo.break', duration: '600ms', easing: 'ease-out' };
   return setManifest(tokens, 'combo', {
-    description: `The combo and the highest combo so far on ${tokens.slant === 0 ? 'a block' : 'a leaning plate'}.`,
+    description: `The combo and the highest combo so far ${placed(tokens.backing)}.`,
     ...boxAndPlace('combo'),
     params: [{ key: 'max', kind: 'boolean', label: 'Highest combo', default: true }],
     keyframes: {
@@ -161,7 +180,7 @@ export function comboSet(tokens: SetTokens): StylePackManifest {
 export function ppSet(tokens: SetTokens): StylePackManifest {
   const { width, height } = boxAndPlace('pp').box;
   return setManifest(tokens, 'pp', {
-    description: `The pp so far and the pp as a full combo from here on ${tokens.slant === 0 ? 'a block' : 'a leaning plate'}.`,
+    description: `The pp so far and the pp as a full combo from here ${placedFromHere(tokens.backing)}.`,
     ...boxAndPlace('pp'),
     params: [{ key: 'fc', kind: 'boolean', label: 'Full combo pp', default: true }],
     vars: {
