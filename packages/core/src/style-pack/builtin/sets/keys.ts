@@ -3,7 +3,6 @@ import { boxAndPlace } from './geometry.ts';
 import { setLabel, setManifest, setText } from './tokens.ts';
 import type { SetTokens } from './tokens.ts';
 
-
 /** The row of key `index` (1 or 2): its trail, its speed, its bar and its count. */
 function row(tokens: SetTokens, index: 1 | 2): StyleNode {
   const { row: size, trail, speedRight, bar, count } = tokens.keys;

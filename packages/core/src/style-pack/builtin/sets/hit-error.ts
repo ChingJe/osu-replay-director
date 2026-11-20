@@ -4,7 +4,6 @@ import { boxAndPlace } from './geometry.ts';
 import { setLabel, setManifest, setText } from './tokens.ts';
 import type { SetTokens } from './tokens.ts';
 
-
 /** A cell of the count row: its name and its number in `colour`, centred in the cell. */
 function countCell(
   tokens: SetTokens,
