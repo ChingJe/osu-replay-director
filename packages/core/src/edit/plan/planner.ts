@@ -5,7 +5,6 @@
  * `framePlanAt` gives for the same frame and time; this is only quicker.
  */
 
-import { frameTime } from '../../export/frame-clock.ts';
 import type { FramePlan, PlanInput } from '../frame-plan.ts';
 import { advanceAt, advanceTemplate } from './advance.ts';
 import type { AdvanceTemplate, FrameAdvance } from './advance.ts';
@@ -43,6 +42,16 @@ export class FrameChoice {
   }
 }
 
+/**
+ * A frame's choice of clips with the time of the frame it was asked for: a run shares one choice
+ * between frames, and what is drawn of it (`plan`, `advance`) needs the frame's own time.
+ */
+export interface FrameAt {
+  readonly choice: FrameChoice;
+  /** The time of the frame, ms. */
+  readonly frameTime: number;
+}
+
 export class FramePlanner {
   readonly #input: Readonly<PlanInput>;
   readonly #windowsOf: ReturnType<typeof windowsCache>;
@@ -73,7 +82,7 @@ export class FramePlanner {
     return low;
   }
 
-  /** The run of frames `frameTime` is in when it is clear of the boundaries around it, else null. */
+  /** The run `frameTime` is in when it is clear of the boundaries around it, else null. */
   #ordinaryRun(frameTime: number): number | null {
     const edges = this.#edges;
     const run = this.#runAt(frameTime);
@@ -82,16 +91,20 @@ export class FramePlanner {
     return run;
   }
 
-  /** The choice of clips for the frame at `frameTime`; the same one for the frames of a run. */
-  select(frameTime: number): FrameChoice {
+  /**
+   * The choice of clips for the frame at `frameTime` (the same one for the frames of a run), with
+   * that time, so that what is drawn of it cannot be asked at another frame's.
+   */
+  select(frameTime: number): FrameAt {
     const run = this.#ordinaryRun(frameTime);
-    if (run === null) return new FrameChoice(this.#input, this.#choose(frameTime));
+    if (run === null)
+      return { choice: new FrameChoice(this.#input, this.#choose(frameTime)), frameTime };
     let choice = this.#runs.get(run);
     if (choice === undefined) {
       choice = new FrameChoice(this.#input, this.#choose(frameTime));
       this.#runs.set(run, choice);
     }
-    return choice;
+    return { choice, frameTime };
   }
 
   #choose(frameTime: number): FrameSelection {
@@ -99,30 +112,32 @@ export class FramePlanner {
   }
 
   /**
-   * The first frame, `floor` or later, from which every frame up to frame `frame` (at `fps`) has
-   * the same choice of clips as it, so reads the same playbacks and draws the same plays;
-   * `frame` itself when it is not clear of the boundaries around it.
+   * The first frame, `floor` or later, from which every frame up to frame `frame` has the same
+   * choice of clips as it, so reads the same playbacks and draws the same plays; `frame` itself
+   * when it is not clear of the boundaries around it. `timeOfFrame` is the time of a frame, ms.
    */
-  runFrom(frame: number, floor: number, fps: number): number {
-    const run = this.#ordinaryRun(frameTime(frame, fps));
+  runFrom(frame: number, floor: number, timeOfFrame: (frame: number) => number): number {
+    const run = this.#ordinaryRun(timeOfFrame(frame));
     if (run === null) return frame;
     if (run === 0) return Math.min(frame, Math.max(0, floor));
     // The frames after this time are in the run; an estimate from the time, then corrected by
     // the frames' own times.
     const after = this.#edges[run - 1]! + EDGE_MS;
-    let first = Math.min(frame, Math.max(floor, Math.ceil((after * fps) / 1000)));
-    while (first < frame && !(frameTime(first, fps) > after)) first++;
-    while (first > floor && frameTime(first - 1, fps) > after) first--;
+    // The estimate is the first frame after `after` if the frames are evenly spaced from time 0.
+    const estimate = Math.ceil((after * frame) / timeOfFrame(frame));
+    let first = Math.min(frame, Math.max(floor, Number.isFinite(estimate) ? estimate : floor));
+    while (first < frame && !(timeOfFrame(first) > after)) first++;
+    while (first > floor && timeOfFrame(first - 1) > after) first--;
     return first;
   }
 
-  /** The plan of the frame `choice` is for, as drawn at `time` (a subframe's). */
-  plan(choice: FrameChoice, time: number, frameTime: number): FramePlan {
-    return planOfSelection(this.#input, choice.picks, time, frameTime);
+  /** The plan of the frame `at`, as drawn at `time` (a subframe's). */
+  plan(at: FrameAt, time: number): FramePlan {
+    return planOfSelection(this.#input, at.choice.picks, time, at.frameTime);
   }
 
-  /** What going through the frame `choice` is for needs of the replay at `time` (a subframe's). */
-  advance(choice: FrameChoice, time: number): FrameAdvance {
-    return advanceAt(choice.template, time);
+  /** What going through the frame `at` needs of the replay at `time` (a subframe's). */
+  advance(at: FrameAt, time: number): FrameAdvance {
+    return advanceAt(at.choice.template, time);
   }
 }
