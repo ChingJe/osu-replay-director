@@ -354,7 +354,8 @@ public sealed class PpTests : IDisposable
     /// objects are judged (a play that failed there).
     /// </summary>
     private static List<object> JumpsSnapshots(
-        JsonElement[] timedStars, int count, Func<int, Hit> hitAt, long? legacyTotalScore = null, Func<int, bool>? tickMissedAt = null)
+        JsonElement[] timedStars, int count, Func<int, Hit> hitAt, long? legacyTotalScore = null, Func<int, bool>? tickMissedAt = null,
+        bool classicTails = false)
     {
         var snapshots = new List<object>();
         int great = 0, ok = 0, miss = 0, ticks = 0, tickMisses = 0, tails = 0, combo = 0, best = 0;
@@ -377,7 +378,8 @@ public sealed class PpTests : IDisposable
                 time = timedStars[i].GetProperty("time").GetDouble(),
                 objects = i + 1,
                 maxCombo = best,
-                statistics = Statistics(great: great, ok: ok, miss: miss, largeTickHit: ticks, largeTickMiss: tickMisses, sliderTailHit: tails),
+                statistics = Statistics(great: great, ok: ok, miss: miss, largeTickHit: ticks, largeTickMiss: tickMisses,
+                    smallTickHit: classicTails ? tails : 0, sliderTailHit: classicTails ? 0 : tails),
                 legacyTotalScore,
             });
         }
@@ -499,6 +501,17 @@ public sealed class PpTests : IDisposable
         var values = FcNow(jumps.Play(snapshots));
         Assert.Equal(4, values.Length);
         Assert.All(values, value => Assert.Equal(jumps.SsPp, value, 9));
+    }
+
+    [Fact]
+    public void ProjectsTheSmallTicksOfAClassicPlayLikeTheOtherTicks()
+    {
+        // Classic judges a slider's tail as a small tick; a lazer play counts those in its
+        // accuracy, so the ones not yet judged must count as hits for a perfect play to be an SS.
+        var jumps = new JumpsPlays(this);
+        var play = jumps.Play(JumpsSnapshots(jumps.TimedStars, JumpsPlays.Objects, _ => Hit.Great, classicTails: true), [new { acronym = "CL" }]);
+        var ssPp = play.GetProperty("ssPp").GetDouble();
+        Assert.All(FcNow(play), value => Assert.Equal(ssPp, value, 6));
     }
 
     [Fact]
