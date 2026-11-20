@@ -196,44 +196,46 @@ describeWithLocalData(
       });
     }
 
-    describeWithFfmpeg('arc on a failed play', () => {
-      let real: Real | undefined;
-      let times: PlayTimes = { start: 0, length: 0, playEnd: 0 };
+    for (const set of CHECKED) {
+      describeWithFfmpeg(`${set.id} on a failed play`, () => {
+        let real: Real | undefined;
+        let times: PlayTimes = { start: 0, length: 0, playEnd: 0 };
 
-      beforeAll(async () => {
-        ({ real, ...times } = await openWithSet(await failedReplay(), 'builtin:arc'));
-        await waitForPreview(real.page, (now) => now.ready && now.exact, 120_000);
-      }, TIMEOUT);
+        beforeAll(async () => {
+          ({ real, ...times } = await openWithSet(await failedReplay(), set.preset));
+          await waitForPreview(real.page, (now) => now.ready && now.exact, 120_000);
+        }, TIMEOUT);
 
-      afterAll(async () => {
-        await real?.launched.close();
+        afterAll(async () => {
+          await real?.launched.close();
+        });
+
+        it(
+          'leaves the playfield black as the play fails and after it',
+          async () => {
+            const { page } = real!;
+            // Inside the play, where the elements are drawn: half way, near the end and the last
+            // frame before the fail. Every region must have its elements in each.
+            const inside = [
+              times.start + (times.playEnd - times.start) / 2,
+              times.start + (times.playEnd - times.start) * 0.9,
+              times.playEnd - 20,
+            ];
+            for (const [index, at] of inside.entries()) {
+              const frame = await previewPixels(page, Math.round(at));
+              await keep(`${set.id}-failed-${index + 1}`, await framePng(page));
+              expectClear(frame, `failed play, moment ${index + 1}`);
+            }
+            // Just after the fail the elements are gone with the play, and the failure effect is a
+            // track that is hidden here: the playfield is black and nothing else is asked.
+            expect(times.playEnd + 150).toBeLessThan(times.start + times.length);
+            const after = await previewPixels(page, Math.round(times.playEnd + 150));
+            await keep(`${set.id}-failed-after`, await framePng(page));
+            expect(lit(after, PLAYFIELD), 'just after the fail: the playfield').toBe(0);
+          },
+          TIMEOUT,
+        );
       });
-
-      it(
-        'leaves the playfield black as the play fails and after it',
-        async () => {
-          const { page } = real!;
-          // Inside the play, where the elements are drawn: half way, near the end and the last
-          // frame before the fail. Every region must have its elements in each.
-          const inside = [
-            times.start + (times.playEnd - times.start) / 2,
-            times.start + (times.playEnd - times.start) * 0.9,
-            times.playEnd - 20,
-          ];
-          for (const [index, at] of inside.entries()) {
-            const frame = await previewPixels(page, Math.round(at));
-            await keep(`arc-failed-${index + 1}`, await framePng(page));
-            expectClear(frame, `failed play, moment ${index + 1}`);
-          }
-          // Just after the fail the elements are gone with the play, and the failure effect is a
-          // track that is hidden here: the playfield is black and nothing else is asked.
-          expect(times.playEnd + 150).toBeLessThan(times.start + times.length);
-          const after = await previewPixels(page, Math.round(times.playEnd + 150));
-          await keep('arc-failed-after', await framePng(page));
-          expect(lit(after, PLAYFIELD), 'just after the fail: the playfield').toBe(0);
-        },
-        TIMEOUT,
-      );
-    });
+    }
   },
 );

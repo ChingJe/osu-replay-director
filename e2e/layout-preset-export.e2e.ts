@@ -126,12 +126,8 @@ function inPreset(id: string, name: string): ExportJob {
 describeWithFfmpeg('The built-in presets', () => {
   it('export every element and scene in its own style, the same pixels every time', async () => {
     await mkdir(framesDir, { recursive: true });
-    for (const [id, name] of [
-      ['builtin:stable-plus', 'stable-plus'],
-      ['builtin:showcase', 'showcase'],
-      ['builtin:arc', 'arc'],
-      ['builtin:no-hud', 'no-hud'],
-    ] as const) {
+    for (const { id } of BUILTIN_LAYOUT_PRESETS) {
+      const name = id.replace('builtin:', '');
       const first = await runExport(page, inPreset(id, name));
       expect(first.error).toBeNull();
       // Nothing was drawn in another style than the layout's, or left out.
