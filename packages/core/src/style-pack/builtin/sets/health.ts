@@ -1,14 +1,14 @@
-import type { StyleNode, StylePackManifest } from '../../types.ts';
+import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
 import { READY, cubicPoints } from '../shared.ts';
 import { boxAndPlace } from './geometry.ts';
 import { setManifest } from './tokens.ts';
-import type { HealthTokens, SetTokens } from './tokens.ts';
+import type { HealthCurve, HealthFrame, SetTokens } from './tokens.ts';
 
 /**
  * The left bar's centre line from its outer end to the middle: a straight run, a smooth step
  * down (a cubic curve) and a short straight run to the gap. The right bar is its mirror image.
  */
-function leftLine(line: HealthTokens['line']): [number, number][] {
+function leftLine(line: HealthCurve['line']): [number, number][] {
   const [from, first, second, to] = line.step;
   return [line.outer, ...cubicPoints(from, first, second, to, line.segments), line.inner];
 }
@@ -30,19 +30,92 @@ function bar(id: string, points: [number, number][], colour: string, trim?: stri
   };
 }
 
-/**
- * The health as two bars that run along a curve at the top, from the outer ends towards the
- * middle where the player's picture is; the health shortens each from its outer end, and a low
- * health turns it to the warning colour.
- */
-export function healthSet(tokens: SetTokens): StylePackManifest {
-  const { fill, danger, dangerAt, thickness, line } = tokens.health;
-  const left = leftLine(line);
+/** The bars of the curved shape: two tracks with a fill on each that shortens from the outside. */
+function curveBars(shape: HealthCurve): StyleNode[] {
+  const left = leftLine(shape.line);
   const right = mirrored(left, boxAndPlace('health').box.width);
   const trim = '1 - clamp(var(--shown), 0, 1)';
+  return [
+    bar('track-left', left, 'var(--track)'),
+    bar('track-right', right, 'var(--track)'),
+    bar('fill-left', left, 'var(--colour)', trim),
+    bar('fill-right', right, 'var(--colour)', trim),
+  ];
+}
+
+/**
+ * The bars of the framed shape: a frame (the track's colour) on either side of the gap in the
+ * middle, and in each a fill that stands at the inner end and shortens from the outer one.
+ */
+function frameBars(shape: HealthFrame): StyleNode[] {
+  const { y, height, edge, inset } = shape;
+  const frame = (id: string, x: string): StyleNode => ({
+    type: 'rect',
+    id,
+    x,
+    y,
+    width: 'var(--frameWidth)',
+    height,
+    fill: 'var(--track)',
+  });
+  const fill = (id: string, x: string): StyleNode => ({
+    type: 'rect',
+    id,
+    x,
+    y: y + inset,
+    width: 'var(--fillWidth) * var(--level)',
+    height: height - 2 * inset,
+    fill: 'var(--colour)',
+  });
+  const rightFrame = `box.width - ${edge} - var(--frameWidth)`;
+  return [
+    frame('track-left', `${edge}`),
+    frame('track-right', rightFrame),
+    fill('fill-left', `${edge + inset} + var(--fillWidth) * (1 - var(--level))`),
+    fill('fill-right', `${rightFrame} + ${inset}`),
+  ];
+}
+
+/**
+ * The health as two bars at the top, from the outer ends towards the middle where the player's
+ * picture is; the health shortens each from its outer end, and a low health turns it to the
+ * warning colour. The bars run along a curve or stand in frames, as the set's tokens say.
+ */
+export function healthSet(tokens: SetTokens): StylePackManifest {
+  const { fill, danger, dangerAt, shape } = tokens.health;
+  const options: StyleParam[] =
+    shape.kind === 'curve'
+      ? [
+          {
+            key: 'thickness',
+            kind: 'number',
+            label: 'Thickness',
+            default: shape.thickness,
+            min: 4,
+            max: 12,
+            step: 1,
+            unit: 'px',
+            group: 'Bar',
+          },
+        ]
+      : [
+          {
+            key: 'gap',
+            kind: 'number',
+            label: 'Gap in the middle',
+            default: shape.gap,
+            min: 60,
+            max: 300,
+            step: 2,
+            unit: 'px',
+            group: 'Bar',
+          },
+        ];
   return setManifest(tokens, 'health', {
     description:
-      'Two bars along a curve that shorten from the outside towards the profile picture.',
+      shape.kind === 'curve'
+        ? 'Two bars along a curve that shorten from the outside towards the profile picture.'
+        : 'Two bars in frames that shorten from the outside towards the profile picture.',
     ...boxAndPlace('health'),
     params: [
       { key: 'fill', kind: 'colour', label: 'Bar colour', default: fill, group: 'Bar' },
@@ -65,21 +138,19 @@ export function healthSet(tokens: SetTokens): StylePackManifest {
         default: tokens.palette.track,
         group: 'Bar',
       },
-      {
-        key: 'thickness',
-        kind: 'number',
-        label: 'Thickness',
-        default: thickness,
-        min: 4,
-        max: 12,
-        step: 1,
-        unit: 'px',
-        group: 'Bar',
-      },
+      ...options,
     ],
     vars: {
       shown: 'transition(hp, 200ms, out-quint)',
       colour: 'hp < var(--dangerAt) / 100 ? var(--danger) : var(--fill)',
+      ...(shape.kind === 'frame'
+        ? {
+            level: 'clamp(var(--shown), 0, 1)',
+            // Each frame runs from the box's edge to the gap, the fill inside it.
+            frameWidth: `box.width / 2 - var(--gap) / 2 - ${shape.edge}`,
+            fillWidth: `var(--frameWidth) - ${2 * shape.inset}`,
+          }
+        : {}),
     },
     root: [
       {
@@ -88,12 +159,7 @@ export function healthSet(tokens: SetTokens): StylePackManifest {
         visible: READY,
         width: 'box.width',
         height: 'box.height',
-        children: [
-          bar('track-left', left, 'var(--track)'),
-          bar('track-right', right, 'var(--track)'),
-          bar('fill-left', left, 'var(--colour)', trim),
-          bar('fill-right', right, 'var(--colour)', trim),
-        ],
+        children: shape.kind === 'curve' ? curveBars(shape) : frameBars(shape),
       },
     ],
   });

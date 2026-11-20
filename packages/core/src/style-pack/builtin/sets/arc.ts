@@ -13,13 +13,21 @@ export const ARC_TOKENS: SetTokens = {
   rule: 3,
   ramp: { label: 13, secondary: 20, primary: 28 },
   numberWeight: 700,
-  topRow: { size: 24, middle: 18, star: { x: 12, radius: 11 }, starNumberX: 30, gradeGap: 8 },
+  topRow: {
+    size: 24,
+    middle: 18,
+    star: { x: 12, radius: 11 },
+    starNumberX: 30,
+    gradeGap: 8,
+    blocks: null,
+  },
   hitError: {
     padding: 12,
     headerY: 14,
     countY: 46,
     panelBar: { y: 28, height: 6 },
     freeBar: { y: 24, height: 8, unstableRateY: 10 },
+    countInk: 'judgement',
   },
   keys: {
     row: { height: 48, gap: 8 },
@@ -28,6 +36,7 @@ export const ARC_TOKENS: SetTokens = {
     speedRight: 266,
     bar: { x: 272, width: 5 },
     count: { x: 282, width: 38, size: 14, lift: 8, drop: 10 },
+    blocks: null,
   },
   playerInfo: {
     avatar: { x: 158, y: 6, side: 64, radius: 4 },
@@ -37,6 +46,7 @@ export const ARC_TOKENS: SetTokens = {
     nameY: 90,
     nameSize: 22,
     tag: { width: 26, height: 16, radius: 2, codeSize: 11 },
+    blocks: null,
   },
   leaderboard: {
     row: { height: 47, width: 332, left: 12, mark: 4 },
@@ -51,25 +61,40 @@ export const ARC_TOKENS: SetTokens = {
     mods: { width: 32, height: 18 },
     rank: { x: 9, size: 16, withAvatarY: 23.5, withoutY: 15 },
     grade: { withAvatar: { x: 56, y: 34 }, without: { x: 9, y: 33 } },
+    footerItalic: true,
+    blocks: null,
   },
   health: {
     fill: 'accent',
     danger: '#ff6b78',
     dangerAt: 30,
-    thickness: 8,
-    line: {
-      outer: [10, 26],
-      step: [
-        [340, 26],
-        [385, 26],
-        [388, 54],
-        [432, 54],
-      ],
-      segments: 24,
-      inner: [456, 54],
+    shape: {
+      kind: 'curve',
+      thickness: 8,
+      line: {
+        outer: [10, 26],
+        step: [
+          [340, 26],
+          [385, 26],
+          [388, 54],
+          [432, 54],
+        ],
+        segments: 24,
+        inner: [456, 54],
+      },
     },
   },
-  strainGraph: { aim: '#7fdc8a', speed: '#c97a6c', dim: 'alpha(#000000, 0.55)', legendHeight: 30 },
+  strainGraph: {
+    aim: '#7fdc8a',
+    speed: '#c97a6c',
+    dim: 'alpha(#000000, 0.55)',
+    legendHeight: 30,
+    bars: null,
+  },
+  counters: { comboMark: 'x', markInAccent: false, breakFlash: 'text' },
+  units: { bpm: 'bpm', pp: 'pp' },
+  scoreSeparator: 'space',
+  capitals: false,
   palette: {
     raised: '#2a2d31',
     standIn: '#3c4148',
@@ -83,5 +108,6 @@ export const ARC_TOKENS: SetTokens = {
     spent: '#3a4048',
     rest: '#2c3036',
     playhead: '#eeeeee',
+    onLight: '#000000',
   },
 };

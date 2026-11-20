@@ -45,6 +45,8 @@ export interface SetPalette {
   readonly rest: string;
   /** The line that marks the play's place on the strain graph. */
   readonly playhead: string;
+  /** The ink on a plate in the accent or in the text colour. */
+  readonly onLight: string;
 }
 
 /** The numbers of the top row (stars, bpm, score, accuracy), in px of the 1920 by 1080 frame. */
@@ -57,6 +59,12 @@ export interface TopRowTokens {
   readonly starNumberX: number;
   /** The gap between the accuracy and the grade after it. */
   readonly gradeGap: number;
+  /**
+   * Null for numbers that stand on nothing. Else each number is on a block that fills its box
+   * (the stars in the accent, the accuracy in the text colour with the grade on a block of its
+   * own after it, the rest on the surface): the accuracy's block is this wide.
+   */
+  readonly blocks: { readonly accuracyWidth: number } | null;
 }
 
 /** The places in the hit error module, in px of its box (the bar is the module's centre). */
@@ -69,6 +77,8 @@ export interface HitErrorTokens {
   readonly panelBar: { readonly y: number; readonly height: number };
   /** The bar's top and height with the panel off, and the middle line of the unstable rate above it. */
   readonly freeBar: { readonly y: number; readonly height: number; readonly unstableRateY: number };
+  /** What colour the number of a count is: its judgement's, or the text colour. */
+  readonly countInk: 'judgement' | 'text';
 }
 
 /** The places in a keys row, in px of its box: the trail, the speed, the key's bar and the count. */
@@ -98,6 +108,14 @@ export interface KeysTokens {
     readonly lift: number;
     readonly drop: number;
   };
+  /**
+   * Null for a row whose speed and count stand on nothing. Else they stand on blocks of `fill`:
+   * the count's is its column, the speed's is `speed`.
+   */
+  readonly blocks: {
+    readonly fill: string;
+    readonly speed: { readonly x: number; readonly width: number };
+  } | null;
 }
 
 /** The places in the player element, in px of its box. */
@@ -124,6 +142,17 @@ export interface PlayerInfoTokens {
     readonly radius: number;
     readonly codeSize: number;
   };
+  /**
+   * Null for a player drawn on nothing. Else the picture has a frame (`pad` px of the surface
+   * round it) with a bar of the accent under it, the name stands on a block, and each rank on
+   * a raised block beside the frame with its small label (the country code, "GLOBAL").
+   */
+  readonly blocks: {
+    readonly pad: number;
+    readonly bar: number;
+    readonly name: { readonly width: number; readonly height: number };
+    readonly rank: { readonly width: number; readonly y: number; readonly height: number };
+  } | null;
 }
 
 /**
@@ -174,16 +203,44 @@ export interface LeaderboardTokens {
     readonly withAvatar: { readonly x: number; readonly y: number };
     readonly without: { readonly x: number; readonly y: number };
   };
+  /** Whether the footer's words are slanted. */
+  readonly footerItalic: boolean;
+  /**
+   * Null for plain rows, which mark the play's row with a bar and dim the others. Else each
+   * row is blocks: a cell for the rank, `rank` wide, and the body; the blocks are `height` high
+   * in a row that is taller, and the play's row turns them over (the cell takes the accent, the
+   * body the text colour, the ink goes dark: `liveMuted` for the secondary text).
+   */
+  readonly blocks: {
+    readonly rank: number;
+    readonly height: number;
+    readonly liveMuted: string;
+  } | null;
 }
 
-/** The health element: its bars' default colours and how they run. */
+/** The combo and pp elements: what the combo's unit is and what a break does. */
+export interface CounterTokens {
+  /** The mark after the highest combo; in its own text, in the accent, when `markInAccent`. */
+  readonly comboMark: string;
+  readonly markInAccent: boolean;
+  /** What a combo break flashes red: the combo's number, or the plate under it. */
+  readonly breakFlash: 'text' | 'plate';
+}
+
+/** The health element: its bars' default colours, and how they are drawn (`shape`). */
 export interface HealthTokens {
   /** The colour of the bar: a role of the theme. */
   readonly fill: 'accent' | 'text';
   /** The colour below the threshold, and the threshold in per cent. */
   readonly danger: string;
   readonly dangerAt: number;
-  /** How thick the bar is, in px. */
+  readonly shape: HealthCurve | HealthFrame;
+}
+
+/** Two lines along a curve with round ends, as thick as the option says. */
+export interface HealthCurve {
+  readonly kind: 'curve';
+  /** The default thickness of the bar, in px. */
   readonly thickness: number;
   /**
    * The left bar's centre line, in px of the box, from its outer end to the gap in the middle:
@@ -203,6 +260,18 @@ export interface HealthTokens {
   };
 }
 
+/** Two straight bars in frames (the track), with the gap in the middle an option. */
+export interface HealthFrame {
+  readonly kind: 'frame';
+  /** The frames' top and height, the distance of the outer end from the box's edge, and the fill's inset. */
+  readonly y: number;
+  readonly height: number;
+  readonly edge: number;
+  readonly inset: number;
+  /** The default gap in the middle. */
+  readonly gap: number;
+}
+
 /** The strain graph: the default colours of its two skills, the dimmed part and the legend's strip. */
 export interface StrainGraphTokens {
   readonly aim: string;
@@ -211,6 +280,18 @@ export interface StrainGraphTokens {
   readonly dim: string;
   /** The height of the strip under the graph that holds the legend, in px. */
   readonly legendHeight: number;
+  /**
+   * Null for the graph drawn as areas. Else it is bars on the surface: `count` of them (the
+   * option's default), `inset` px in from the edges, `gap` apart, with a `title` strip
+   * above (the legend) and a line `playhead` wide in the accent where the play is.
+   */
+  readonly bars: {
+    readonly count: number;
+    readonly inset: { readonly x: number; readonly y: number };
+    readonly gap: number;
+    readonly title: number;
+    readonly playhead: number;
+  } | null;
 }
 
 export interface SetTokens {
@@ -242,6 +323,13 @@ export interface SetTokens {
   readonly leaderboard: LeaderboardTokens;
   readonly health: HealthTokens;
   readonly strainGraph: StrainGraphTokens;
+  readonly counters: CounterTokens;
+  /** The units written after the tempo and the pp, with the space before them if there is one. */
+  readonly units: { readonly bpm: string; readonly pp: string };
+  /** The separator of the score's thousands, which its option starts with. */
+  readonly scoreSeparator: 'space' | 'comma';
+  /** Whether names are set in capitals. */
+  readonly capitals: boolean;
 }
 
 /**
