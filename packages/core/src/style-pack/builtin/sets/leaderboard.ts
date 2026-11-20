@@ -3,7 +3,7 @@ import { BOARD_VARS, ORDER_PARAM, boardRoot, rowsParam } from '../leaderboard-sh
 import { PLACEHOLDER_TONES, standInPicture } from '../shared.ts';
 import { boxAndPlace } from './geometry.ts';
 import { PP_GLIDE, setLabel, setManifest, setText } from './tokens.ts';
-import type { SetTokens } from './tokens.ts';
+import type { SetTokens } from './token-types.ts';
 
 /** A text of a row, vertically centred on `y` (an expression of the row's variables). */
 function cell(

@@ -2,7 +2,7 @@ import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
 import { READY, cubicPoints } from '../shared.ts';
 import { boxAndPlace } from './geometry.ts';
 import { setManifest } from './tokens.ts';
-import type { HealthCurve, HealthFrame, SetTokens } from './tokens.ts';
+import type { HealthCurve, HealthFrame, SetTokens } from './token-types.ts';
 
 /**
  * The left bar's centre line from its outer end to the middle: a straight run, a smooth step

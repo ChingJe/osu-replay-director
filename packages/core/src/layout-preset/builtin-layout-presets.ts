@@ -30,7 +30,7 @@ import type { LayoutRect } from '../layout/resolution.ts';
 import { SET_BOXES, SET_ELEMENT_TYPES } from '../style-pack/builtin/sets/geometry.ts';
 import type { SetElementType } from '../style-pack/builtin/sets/geometry.ts';
 import { SETS } from '../style-pack/builtin/sets/index.ts';
-import type { SetTokens } from '../style-pack/builtin/sets/tokens.ts';
+import type { SetTokens } from '../style-pack/builtin/sets/token-types.ts';
 import { CLASSIC_THEME, DIRECTOR_THEME } from '../theme/theme.ts';
 import type { BuiltinLayoutPreset } from './builtin-layout-preset.ts';
 

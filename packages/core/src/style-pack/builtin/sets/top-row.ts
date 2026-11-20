@@ -2,7 +2,7 @@ import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
 import { READY, starPoints } from '../shared.ts';
 import { boxAndPlace } from './geometry.ts';
 import { setManifest, setText } from './tokens.ts';
-import type { SetTokens, TopRowBlocks } from './tokens.ts';
+import type { SetTokens, TopRowBlocks } from './token-types.ts';
 
 /** The switch of the set's hard shadow: an option of the packs that have one. */
 const SHADOW_PARAM: StyleParam = { key: 'shadow', kind: 'boolean', label: 'Shadow', default: true };

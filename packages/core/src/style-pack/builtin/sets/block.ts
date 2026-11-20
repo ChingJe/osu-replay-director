@@ -1,5 +1,5 @@
 import { BLOCK_THEME } from '../../../theme/theme.ts';
-import type { SetTokens } from './tokens.ts';
+import type { SetTokens } from './token-types.ts';
 
 /**
  * Block: square black blocks under the numbers, a yellow accent, a condensed face in capitals,

@@ -17,7 +17,7 @@ import { keysSet } from './keys.ts';
 import { leaderboardSet } from './leaderboard.ts';
 import { playerInfoSet } from './player-info.ts';
 import { strainGraphSet } from './strain-graph.ts';
-import type { SetTokens } from './tokens.ts';
+import type { SetTokens } from './token-types.ts';
 
 /** The sets, in the order their packs are listed. */
 export const SETS: readonly SetTokens[] = [ARC_TOKENS, BLOCK_TOKENS];

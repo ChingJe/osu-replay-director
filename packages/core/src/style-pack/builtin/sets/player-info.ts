@@ -2,7 +2,7 @@ import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { READY, standInPicture } from '../shared.ts';
 import { boxAndPlace } from './geometry.ts';
 import { setLabel, setManifest, setText } from './tokens.ts';
-import type { PlayerBlocks, PlayerPlain, SetTokens } from './tokens.ts';
+import type { PlayerBlocks, PlayerPlain, SetTokens } from './token-types.ts';
 
 /** A small tag (the country code): a plate and its text, `width` by 16. */
 function countryTag(tokens: SetTokens, shape: PlayerPlain): StyleNode {

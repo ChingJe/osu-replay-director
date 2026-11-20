@@ -2,7 +2,7 @@ import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { READY } from '../shared.ts';
 import { boxAndPlace } from './geometry.ts';
 import { PP_GLIDE, setManifest, setText, slantedPlate } from './tokens.ts';
-import type { SetTokens } from './tokens.ts';
+import type { SetTokens } from './token-types.ts';
 
 /** The lower line of text sits a little lower so that two sizes share a baseline. */
 function secondaryOffset(tokens: SetTokens): number {

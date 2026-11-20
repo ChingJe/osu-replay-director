@@ -1,5 +1,5 @@
 import { ARC_THEME } from '../../../theme/theme.ts';
-import type { SetTokens } from './tokens.ts';
+import type { SetTokens } from './token-types.ts';
 
 /** Arc: near-black plates leaning to the centre, a thin accent rule and a short hard shadow. */
 export const ARC_TOKENS: SetTokens = {

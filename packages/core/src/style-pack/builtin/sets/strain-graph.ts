@@ -2,7 +2,7 @@ import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
 import { HAS_SECTIONS, curveNode } from '../strain-shared.ts';
 import { boxAndPlace } from './geometry.ts';
 import { setLabel, setManifest, setText } from './tokens.ts';
-import type { SetTokens, StrainBars } from './tokens.ts';
+import type { SetTokens, StrainBars } from './token-types.ts';
 
 /** A legend entry: a swatch in the skill's colour and its name, from `x`. */
 function legendEntry(

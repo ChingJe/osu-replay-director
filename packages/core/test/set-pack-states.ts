@@ -8,7 +8,7 @@
  */
 import { HEALTH_AVATAR } from '../src/style-pack/builtin/health-avatar.ts';
 import { SETS, setManifests } from '../src/style-pack/builtin/sets/index.ts';
-import type { SetTokens } from '../src/style-pack/builtin/sets/tokens.ts';
+import type { SetTokens } from '../src/style-pack/builtin/sets/token-types.ts';
 import type { FrameNode } from '../src/style-pack/run/frame-types.ts';
 import { PackPlayData } from '../src/style-pack/run/play-data.ts';
 import type { PackEvent, ValueTrack } from '../src/style-pack/run/play-data.ts';
