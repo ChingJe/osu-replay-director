@@ -23,6 +23,8 @@ export interface SetTokens {
   readonly id: string;
   /** The set's name, which is the name of each of its packs. */
   readonly name: string;
+  /** What the set's layout preset says about itself. */
+  readonly description: string;
   /**
    * The hard shadow under the set's text, offset right and down and not blurred; null for a set
    * whose text stands without one. The theme's own text shadow is off in the set's theme.
@@ -39,6 +41,8 @@ export interface SetTokens {
 export const ARC_TOKENS: SetTokens = {
   id: 'arc',
   name: 'Arc',
+  description:
+    'Information along the top and bottom and in the side columns, clear of the playfield.',
   shadow: { x: 1, y: 2 },
   slant: 14,
   rule: 3,
@@ -79,7 +83,7 @@ interface SetTextSpec {
 }
 
 /** The hard shadow of a set's text (undefined for a set without one). */
-export function setShadow(tokens: SetTokens, when?: string): StyleNode['shadow'] {
+function setShadow(tokens: SetTokens, when?: string): StyleNode['shadow'] {
   if (tokens.shadow === null) return undefined;
   return {
     x: tokens.shadow.x,

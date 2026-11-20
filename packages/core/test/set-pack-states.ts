@@ -1,13 +1,13 @@
 /**
  * The states a pack of a set of styles is looked at in, for the frame snapshots and the coverage
  * checks: a play in the middle, a low health, just after a combo break, on a beat of kiai, with
- * no osu! API, with no pp calculation, and with the hit error panel off. Every value is made up
- * (names, ranks and numbers belong to no one). A set added later is checked in the same states by
- * adding its tokens to `SETS`.
+ * no osu! API, with no pp calculation, with the hit error panel off, at both ends of the strain
+ * graph and with a full leaderboard. Every value is made up
+ * (names, ranks and numbers belong to no one). Every set of `SETS` is checked in the same states:
+ * a set added there needs nothing more here.
  */
 import { HEALTH_AVATAR } from '../src/style-pack/builtin/health-avatar.ts';
-import { setManifests } from '../src/style-pack/builtin/sets/index.ts';
-import { ARC_TOKENS } from '../src/style-pack/builtin/sets/tokens.ts';
+import { SETS, setManifests } from '../src/style-pack/builtin/sets/index.ts';
 import type { SetTokens } from '../src/style-pack/builtin/sets/tokens.ts';
 import type { FrameNode } from '../src/style-pack/run/frame-types.ts';
 import { PackPlayData } from '../src/style-pack/run/play-data.ts';
@@ -15,21 +15,33 @@ import type { PackEvent } from '../src/style-pack/run/play-data.ts';
 import { colourOfHex } from '../src/style-pack/run/values.ts';
 import type { Item, Value } from '../src/style-pack/run/values.ts';
 import type { StylePackManifest } from '../src/style-pack/types.ts';
-import { ARC_THEME, CLASSIC_THEME } from '../src/theme/theme.ts';
+import { BUILTIN_THEMES, CLASSIC_THEME } from '../src/theme/theme.ts';
 import type { ComponentTheme } from '../src/theme/theme.ts';
 import { themeValues } from './builtin-pack-fixtures.ts';
 import { frameOf } from './style-pack-run-fixtures.ts';
 
-/** The sets that are checked: their tokens and the theme they come with. */
-export const CHECKED_SETS: readonly { tokens: SetTokens; theme: Readonly<ComponentTheme> }[] = [
-  { tokens: ARC_TOKENS, theme: ARC_THEME },
-];
+/** The sets that are checked, all of `SETS`: their tokens and the theme they come with. */
+export const CHECKED_SETS: readonly { tokens: SetTokens; theme: Readonly<ComponentTheme> }[] =
+  SETS.map((tokens) => ({ tokens, theme: BUILTIN_THEMES[tokens.id]! }));
 
 const colour = (hex: string): Value => colourOfHex(hex);
 
-/** The leaderboard: eight made-up players, the play being shown fourth. */
-function board(): Item[] {
-  const names = ['Alder', 'Birch', 'Cedar', 'Player', 'Elm', 'Fir', 'Gorse', 'Hazel'];
+/** The leaderboard: eight made-up players (twelve with `count`), the play being shown fourth. */
+function board(count = 8): Item[] {
+  const names = [
+    'Alder',
+    'Birch',
+    'Cedar',
+    'Player',
+    'Elm',
+    'Fir',
+    'Gorse',
+    'Hazel',
+    'Ivy',
+    'Juniper',
+    'Larch',
+    'Maple',
+  ].slice(0, count);
   return names.map((name, index) => ({
     rank: index + 1,
     name,
@@ -39,7 +51,7 @@ function board(): Item[] {
     accuracy: 0.99 - index * 0.004,
     'combo.max': 1548 - index * 37,
     'count.miss': index % 3 === 0 ? 1 : 0,
-    mods: ['HD', 'HDHR', 'HD', 'HDDT', 'DT', '', 'HR', 'HDDTHR'][index]!,
+    mods: ['HD', 'HDHR', 'HD', 'HDDT', 'DT', '', 'HR', 'HDDTHR'][index % 8]!,
     grade: index < 3 ? 'S' : 'A',
     'grade.colour': colour(index < 3 ? '#f1c94a' : '#6fdc8c'),
     'accuracy.text': (99 - index * 0.4).toFixed(2),
@@ -142,6 +154,8 @@ function middle(): Record<string, Value> {
 
 export interface PackState {
   readonly name: string;
+  /** The element types the state is for; every pack when left out. */
+  readonly only?: readonly string[];
   /** Values that replace the middle of a play's. */
   readonly values?: Record<string, Value>;
   /** The time of the frame, in ms; the middle of the play when left out. */
@@ -154,7 +168,7 @@ export interface PackState {
 
 const NOTHING = null;
 
-/** The seven states of the checks, in the order the snapshots list them. */
+/** The states of the checks, in the order the snapshots list them. */
 export const PACK_STATES: readonly PackState[] = [
   { name: 'normal' },
   { name: 'low-health', values: { hp: 0.2 } },
@@ -195,6 +209,15 @@ export const PACK_STATES: readonly PackState[] = [
     },
   },
   { name: 'panel-off', params: { panel: false } },
+  // The ends of the strain graph and a board that fills the rows the leaderboard can have.
+  { name: 'strain-start', only: ['strainGraph'], values: { 'strains.position': 0 } },
+  { name: 'strain-end', only: ['strainGraph'], values: { 'strains.position': 1 } },
+  {
+    name: 'crowded',
+    only: ['leaderboard'],
+    values: { 'leaderboard.rows': board(12) },
+    params: { rows: 12 },
+  },
 ];
 
 /** What a pack's parameters are, from their defaults and the state's settings. */
@@ -217,8 +240,12 @@ function paramsOf(
   return { ...params, ...state.params };
 }
 
-/** Whether `state` is one of a pack: the settings it makes must all be parameters of the pack. */
+/**
+ * Whether `state` is one of a pack: the pack is of a type the state is for, and the settings it
+ * makes are all parameters of the pack.
+ */
 export function appliesTo(manifest: StylePackManifest, state: PackState): boolean {
+  if (state.only !== undefined && !state.only.includes(manifest.type)) return false;
   const keys = new Set((manifest.params ?? []).map((param) => param.key));
   return Object.keys(state.params ?? {}).every((key) => keys.has(key));
 }

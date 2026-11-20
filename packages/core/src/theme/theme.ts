@@ -180,11 +180,7 @@ export function classicThemeWithAccent(accent: string): ComponentTheme {
   return copyData({ ...CLASSIC_THEME, accent }) as ComponentTheme;
 }
 
-/**
- * The built-in themes by id.
- *
- * @internal The theme picker and presets come with the studio; only tests read it so far.
- */
+/** The built-in themes by id; a set of styles has the theme under the set's id. */
 export const BUILTIN_THEMES: Readonly<Record<string, Readonly<ComponentTheme>>> = Object.freeze({
   classic: CLASSIC_THEME,
   director: DIRECTOR_THEME,

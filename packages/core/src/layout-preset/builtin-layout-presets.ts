@@ -5,7 +5,7 @@
  * - **Showcase**: for showcase videos: a map info bar across the top, the strain graph and the
  *   leaderboard on the left, boxes for the combo, the unstable rate and the pp along the bottom,
  *   and a key overlay with trails.
- * - **Arc**: the twelve information elements in the Arc set of styles (`sets/`): a bar across the
+ * - **Arc** (and each set of styles that follows it, `SETS`): the twelve information elements in the Arc set of styles (`sets/`): a bar across the
  *   top with the player, the numbers either side of it, the strain graph and the leaderboard in
  *   the left column, the keys in the right one, and the combo, the hit error module and the pp
  *   along the bottom; none of them inside the playfield.
@@ -29,7 +29,9 @@ import type { PlacedElement } from '../layout/layout.ts';
 import type { LayoutRect } from '../layout/resolution.ts';
 import { SET_BOXES } from '../style-pack/builtin/sets/geometry.ts';
 import type { SetElementType } from '../style-pack/builtin/sets/geometry.ts';
-import { ARC_THEME, CLASSIC_THEME, DIRECTOR_THEME } from '../theme/theme.ts';
+import { SETS } from '../style-pack/builtin/sets/index.ts';
+import type { SetTokens } from '../style-pack/builtin/sets/tokens.ts';
+import { BUILTIN_THEMES, CLASSIC_THEME, DIRECTOR_THEME } from '../theme/theme.ts';
 import type { BuiltinLayoutPreset } from './builtin-layout-preset.ts';
 
 function element(
@@ -123,38 +125,53 @@ const SHOWCASE: BuiltinLayoutPreset = {
   theme: DIRECTOR_THEME,
 };
 
-/** An element of the Arc set, in the box every set draws it in (so at its natural size). */
-function arcElement(type: SetElementType): PlacedElement {
+/** The information elements of a set, in the order a set's layout lists them. */
+const SET_ELEMENT_ORDER: readonly SetElementType[] = [
+  'health',
+  'playerInfo',
+  'stars',
+  'bpm',
+  'score',
+  'accuracy',
+  'strainGraph',
+  'leaderboard',
+  'keys',
+  'combo',
+  'hitError',
+  'pp',
+];
+
+/** An element of a set, in the box every set draws it in (so at its natural size). */
+function setElement(tokens: SetTokens, type: SetElementType): PlacedElement {
   const { x, y, width, height } = SET_BOXES[type];
-  return element(type, type, 'arc', box(x, y, width, height));
+  return element(type, type, tokens.id, box(x, y, width, height));
 }
 
-const ARC: BuiltinLayoutPreset = {
-  id: 'builtin:arc',
-  name: 'Arc',
-  description:
-    'Information along the top and bottom and in the side columns, clear of the playfield.',
-  layout: {
-    elements: [
-      PLAYFIELD,
-      ...GAME_PROMPTS,
-      arcElement('health'),
-      arcElement('playerInfo'),
-      arcElement('stars'),
-      arcElement('bpm'),
-      arcElement('score'),
-      arcElement('accuracy'),
-      arcElement('strainGraph'),
-      arcElement('leaderboard'),
-      arcElement('keys'),
-      arcElement('combo'),
-      arcElement('hitError'),
-      arcElement('pp'),
-    ],
-  },
-  scenes: FLAT_SCENES,
-  theme: ARC_THEME,
-};
+/**
+ * The layout preset of a set: its twelve packs in their boxes, the flat scenes and the theme
+ * the set comes with (`BUILTIN_THEMES` under the set's id).
+ */
+function setPreset(tokens: SetTokens): BuiltinLayoutPreset {
+  const theme = BUILTIN_THEMES[tokens.id];
+  if (theme === undefined) throw new Error(`The set "${tokens.id}" has no theme.`);
+  return {
+    id: `builtin:${tokens.id}`,
+    name: tokens.name,
+    description: tokens.description,
+    layout: {
+      elements: [
+        PLAYFIELD,
+        ...GAME_PROMPTS,
+        ...SET_ELEMENT_ORDER.map((type) => setElement(tokens, type)),
+      ],
+    },
+    scenes: FLAT_SCENES,
+    theme,
+  };
+}
+
+/** One preset for each set of styles, in the order of `SETS`. */
+const SET_PRESETS: readonly BuiltinLayoutPreset[] = SETS.map(setPreset);
 
 const NO_HUD: BuiltinLayoutPreset = {
   id: 'builtin:no-hud',
@@ -183,6 +200,6 @@ function deepFreeze<T>(value: T): T {
 export const BUILTIN_LAYOUT_PRESETS: readonly Readonly<BuiltinLayoutPreset>[] = deepFreeze([
   STABLE_PLUS,
   SHOWCASE,
-  ARC,
+  ...SET_PRESETS,
   NO_HUD,
 ]);
