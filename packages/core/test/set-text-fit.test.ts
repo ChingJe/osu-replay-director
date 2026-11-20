@@ -108,3 +108,58 @@ describe('the leaderboard rows of a set with lines', () => {
     });
   }
 });
+
+describe('the leaderboard rows of a set with slabs', () => {
+  for (const { tokens } of CHECKED_SETS.filter(
+    ({ tokens }) => tokens.leaderboard.shape.kind === 'slabs',
+  )) {
+    const row = (over: Record<string, unknown>) => {
+      const { draw } = setDrawing(tokens);
+      const long = state('normal', {
+        values: {
+          'leaderboard.rows': [
+            {
+              rank: 1,
+              name: 'Alder',
+              avatar: null,
+              pp: 702,
+              score: 99_999_999,
+              accuracy: 1,
+              'combo.max': 12_345,
+              'count.miss': 123,
+              mods: 'HDDT',
+              grade: 'S',
+              'grade.colour': colourOfHex('#f1c94a')!,
+              'accuracy.text': '100.00',
+              live: false,
+              ...over,
+            },
+          ],
+        },
+      });
+      const rows = find<GroupFrame>(draw('leaderboard', long), 'rows')!.children as GroupFrame[];
+      return (id: string) => find<TextFrame>(rows[0]!.children, id)!;
+    };
+    /** The left and right edge of a text in the content's own coordinates. */
+    const span = (frame: TextFrame): readonly [number, number] => {
+      const right = frame.align === 'right' ? frame.x : frame.x + frame.textWidth;
+      return [right - frame.textWidth, right];
+    };
+
+    it(`keep three-digit misses clear of the combo in the ${tokens.id} set`, () => {
+      const at = row({});
+      expect(at('misses').text).toBe('123');
+      expect(span(at('combo'))[1]).toBeLessThan(span(at('misses'))[0]);
+      // Far more digits than a play has are squeezed instead of running together.
+      const more = row({ 'count.miss': 123_456, 'combo.max': 12_345_678 });
+      expect(span(more('combo'))[1]).toBeLessThan(span(more('misses'))[0]);
+      expect(span(more('score'))[1]).toBeLessThan(span(more('combo'))[0]);
+    });
+
+    it(`keep a long name clear of the grade in the ${tokens.id} set`, () => {
+      const at = row({ name: 'A name that is much too long' });
+      const grade = at('grade');
+      expect(span(at('name'))[1]).toBeLessThan(grade.x - grade.textWidth / 2);
+    });
+  }
+});

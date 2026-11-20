@@ -110,8 +110,12 @@ const EVENT_DATA: Record<string, Record<string, number>> = {
   'key.up': { key: 1 },
 };
 
-/** How far into the animations each frame of the beat check is taken, in ms (the peaks of a shake are among them). */
-const SHAKE_MOMENTS = [0, 60, 135, 150] as const;
+/**
+ * How far into the animations each frame of the beat check is taken, in ms: the start, the three
+ * peaks of the picture's shake (300 ms long: 60, 150 and 240) and those of the combo's (360 ms:
+ * 72, 162 and 252).
+ */
+const SHAKE_MOMENTS = [0, 60, 72, 150, 162, 240, 252] as const;
 
 /** The settings of a parameter at its extremes: a switch both ways, a number's ends, each choice. */
 function extremes(param: StyleParam): Record<string, unknown>[] {

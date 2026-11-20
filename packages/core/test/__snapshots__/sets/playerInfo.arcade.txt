@@ -1,9 +1,9 @@
 ## normal
 group#known 0,0 380x124
-  group#avatar 158,16 64x64 scale 1.04,1.04 origin 32,32
+  group#avatar 158,20 64x64 scale 1.04,1.04 origin 32,32
     rect#stand-in 0,0 64x64 fill #2a2a2a
     text#initial 32,32 0x0 "P" numbers 34 w900 center/middle #ffffff shadow 3,3 blur 0 #000000
-    ellipse#ring -3,-3 70x70 fill none stroke 6 #c6f432
+    ellipse#ring -6,-6 76x76 fill none stroke 6 #c6f432
   text#name 190,106 0x0 "Player" numbers 20 w900 center/middle #ffffff shadow 3,3 blur 0 #000000
   group#country-rank 6,41 104x30
     polygon#country-rank-block 0,0 0x0 4 points 7,0..0,30 #1fd3b9681d closed fill #ffffff
@@ -14,10 +14,10 @@ group#known 0,0 380x124
 
 ## low-health
 group#known 0,0 380x124
-  group#avatar 158,16 64x64 scale 1.04,1.04 origin 32,32
+  group#avatar 158,20 64x64 scale 1.04,1.04 origin 32,32
     rect#stand-in 0,0 64x64 fill #2a2a2a
     text#initial 32,32 0x0 "P" numbers 34 w900 center/middle #ffffff shadow 3,3 blur 0 #000000
-    ellipse#ring -3,-3 70x70 fill none stroke 6 #c6f432
+    ellipse#ring -6,-6 76x76 fill none stroke 6 #c6f432
   text#name 190,106 0x0 "Player" numbers 20 w900 center/middle #ffffff shadow 3,3 blur 0 #000000
   group#country-rank 6,41 104x30
     polygon#country-rank-block 0,0 0x0 4 points 7,0..0,30 #1fd3b9681d closed fill #ffffff
@@ -28,10 +28,10 @@ group#known 0,0 380x124
 
 ## after-break
 group#known 0,0 380x124
-  group#avatar 158,16 64x64 rotate 0.72 scale 1.04,1.04 origin 32,32
+  group#avatar 158,20 64x64 rotate 0.72 scale 1.04,1.04 origin 32,32
     rect#stand-in 0,0 64x64 fill #2a2a2a
     text#initial 32,32 0x0 "P" numbers 34 w900 center/middle #ffffff shadow 3,3 blur 0 #000000
-    ellipse#ring -3,-3 70x70 fill none stroke 6 #c6f432
+    ellipse#ring -6,-6 76x76 fill none stroke 6 #c6f432
   text#name 190,106 0x0 "Player" numbers 20 w900 center/middle #ffffff shadow 3,3 blur 0 #000000
   group#country-rank 6,41 104x30
     polygon#country-rank-block 0,0 0x0 4 points 7,0..0,30 #1fd3b9681d closed fill #ffffff
@@ -42,11 +42,11 @@ group#known 0,0 380x124
 
 ## kiai-beat
 group#known 0,0 380x124
-  group#avatar 158,16 64x64 scale 1.06,1.06 origin 32,32
+  group#avatar 158,20 64x64 scale 1.06,1.06 origin 32,32
     rect#stand-in 0,0 64x64 fill #2a2a2a
     text#initial 32,32 0x0 "P" numbers 34 w900 center/middle #ffffff shadow 3,3 blur 0 #000000
-    ellipse#ring -3,-3 70x70 fill none stroke 6 #c6f432
-  ellipse#kiai-ring 150.5,8.5 79x79 fill none stroke 3 #c6f432
+    ellipse#ring -6,-6 76x76 fill none stroke 6 #c6f432
+  ellipse#kiai-ring 146,8 88x88 fill none stroke 3 #c6f432
   text#name 190,106 0x0 "Player" numbers 20 w900 center/middle #ffffff shadow 3,3 blur 0 #000000
   group#country-rank 6,41 104x30
     polygon#country-rank-block 0,0 0x0 4 points 7,0..0,30 #1fd3b9681d closed fill #ffffff
@@ -57,18 +57,18 @@ group#known 0,0 380x124
 
 ## no-api
 group#known 0,0 380x124
-  group#avatar 158,16 64x64 scale 1.04,1.04 origin 32,32
+  group#avatar 158,20 64x64 scale 1.04,1.04 origin 32,32
     rect#stand-in 0,0 64x64 fill #2a2a2a
     text#initial 32,32 0x0 "P" numbers 34 w900 center/middle #ffffff shadow 3,3 blur 0 #000000
-    ellipse#ring -3,-3 70x70 fill none stroke 6 #c6f432
+    ellipse#ring -6,-6 76x76 fill none stroke 6 #c6f432
   text#name 190,106 0x0 "Player" numbers 20 w900 center/middle #ffffff shadow 3,3 blur 0 #000000
 
 ## no-performance
 group#known 0,0 380x124
-  group#avatar 158,16 64x64 scale 1.04,1.04 origin 32,32
+  group#avatar 158,20 64x64 scale 1.04,1.04 origin 32,32
     rect#stand-in 0,0 64x64 fill #2a2a2a
     text#initial 32,32 0x0 "P" numbers 34 w900 center/middle #ffffff shadow 3,3 blur 0 #000000
-    ellipse#ring -3,-3 70x70 fill none stroke 6 #c6f432
+    ellipse#ring -6,-6 76x76 fill none stroke 6 #c6f432
   text#name 190,106 0x0 "Player" numbers 20 w900 center/middle #ffffff shadow 3,3 blur 0 #000000
   group#country-rank 6,41 104x30
     polygon#country-rank-block 0,0 0x0 4 points 7,0..0,30 #1fd3b9681d closed fill #ffffff

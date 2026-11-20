@@ -4,7 +4,7 @@ group#known 0,0 344x162
     group#title-words 0,0 344x0
       text#title-name 0,11 0x0 "STRAIN" body 13 w900 left/middle #ffffff shadow 3,3 blur 0 #000000
       rect#title-swatch 60.36,7.5 7x7 fill #c6f432
-      text#title-skills 81.36,11.5 0x0 "Aim + speed" body 13 w900 left/middle #cfcfcf shadow 3,3 blur 0 #000000
+      text#title-skills 81.36,11.5 0x0 "AIM + SPEED" body 13 w900 left/middle #cfcfcf shadow 3,3 blur 0 #000000
   group#bars 0,0 0x0
     rect 2,104.8 3.67x51.2 fill #c6f432
     rect 7.67,94.18 3.67x61.82 fill #c6f432
@@ -74,7 +74,7 @@ group#known 0,0 344x162
     group#title-words 0,0 344x0
       text#title-name 0,11 0x0 "STRAIN" body 13 w900 left/middle #ffffff shadow 3,3 blur 0 #000000
       rect#title-swatch 60.36,7.5 7x7 fill #c6f432
-      text#title-skills 81.36,11.5 0x0 "Aim + speed" body 13 w900 left/middle #cfcfcf shadow 3,3 blur 0 #000000
+      text#title-skills 81.36,11.5 0x0 "AIM + SPEED" body 13 w900 left/middle #cfcfcf shadow 3,3 blur 0 #000000
   group#bars 0,0 0x0
     rect 2,104.8 3.67x51.2 fill #c6f432
     rect 7.67,94.18 3.67x61.82 fill #c6f432
@@ -144,7 +144,7 @@ group#known 0,0 344x162
     group#title-words 0,0 344x0
       text#title-name 0,11 0x0 "STRAIN" body 13 w900 left/middle #ffffff shadow 3,3 blur 0 #000000
       rect#title-swatch 60.36,7.5 7x7 fill #c6f432
-      text#title-skills 81.36,11.5 0x0 "Aim + speed" body 13 w900 left/middle #cfcfcf shadow 3,3 blur 0 #000000
+      text#title-skills 81.36,11.5 0x0 "AIM + SPEED" body 13 w900 left/middle #cfcfcf shadow 3,3 blur 0 #000000
   group#bars 0,0 0x0
     rect 2,104.8 3.67x51.2 fill #c6f432
     rect 7.67,94.18 3.67x61.82 fill #c6f432
@@ -214,7 +214,7 @@ group#known 0,0 344x162
     group#title-words 0,0 344x0
       text#title-name 0,11 0x0 "STRAIN" body 13 w900 left/middle #ffffff shadow 3,3 blur 0 #000000
       rect#title-swatch 60.36,7.5 7x7 fill #c6f432
-      text#title-skills 81.36,11.5 0x0 "Aim + speed" body 13 w900 left/middle #cfcfcf shadow 3,3 blur 0 #000000
+      text#title-skills 81.36,11.5 0x0 "AIM + SPEED" body 13 w900 left/middle #cfcfcf shadow 3,3 blur 0 #000000
   group#bars 0,0 0x0
     rect 2,104.8 3.67x51.2 fill #c6f432
     rect 7.67,94.18 3.67x61.82 fill #c6f432
@@ -284,7 +284,7 @@ group#known 0,0 344x162
     group#title-words 0,0 344x0
       text#title-name 0,11 0x0 "STRAIN" body 13 w900 left/middle #ffffff shadow 3,3 blur 0 #000000
       rect#title-swatch 60.36,7.5 7x7 fill #c6f432
-      text#title-skills 81.36,11.5 0x0 "Aim + speed" body 13 w900 left/middle #cfcfcf shadow 3,3 blur 0 #000000
+      text#title-skills 81.36,11.5 0x0 "AIM + SPEED" body 13 w900 left/middle #cfcfcf shadow 3,3 blur 0 #000000
   group#bars 0,0 0x0
     rect 2,104.8 3.67x51.2 fill #c6f432
     rect 7.67,94.18 3.67x61.82 fill #c6f432
@@ -356,7 +356,7 @@ group#known 0,0 344x162
     group#title-words 0,0 344x0
       text#title-name 0,11 0x0 "STRAIN" body 13 w900 left/middle #ffffff shadow 3,3 blur 0 #000000
       rect#title-swatch 60.36,7.5 7x7 fill #c6f432
-      text#title-skills 81.36,11.5 0x0 "Aim + speed" body 13 w900 left/middle #cfcfcf shadow 3,3 blur 0 #000000
+      text#title-skills 81.36,11.5 0x0 "AIM + SPEED" body 13 w900 left/middle #cfcfcf shadow 3,3 blur 0 #000000
   group#bars 0,0 0x0
     rect 2,104.8 3.67x51.2 fill #000000@0.6
     rect 7.67,94.18 3.67x61.82 fill #000000@0.6
@@ -426,7 +426,7 @@ group#known 0,0 344x162
     group#title-words 0,0 344x0
       text#title-name 0,11 0x0 "STRAIN" body 13 w900 left/middle #ffffff shadow 3,3 blur 0 #000000
       rect#title-swatch 60.36,7.5 7x7 fill #c6f432
-      text#title-skills 81.36,11.5 0x0 "Aim + speed" body 13 w900 left/middle #cfcfcf shadow 3,3 blur 0 #000000
+      text#title-skills 81.36,11.5 0x0 "AIM + SPEED" body 13 w900 left/middle #cfcfcf shadow 3,3 blur 0 #000000
   group#bars 0,0 0x0
     rect 2,104.8 3.67x51.2 fill #c6f432
     rect 7.67,94.18 3.67x61.82 fill #c6f432

@@ -6,7 +6,7 @@ group#known 0,0 240x56
     text#value 50.64,30 0x0 "412" numbers 28 w900 left/middle #ffffff shadow 3,3 blur 0 #000000
     text#mark 96.88,30 0x0 "x" numbers 28 w900 left/middle #c6f432 shadow 3,3 blur 0 #000000
     text#rest 115.12,31.76 0x0 " / 520x" numbers 20 w900 left/middle #cfcfcf shadow 3,3 blur 0 #000000
-  rect#burst 17.65,5.65 204.7x44.7 fill none stroke 4 #ff3d3d opacity 0
+  rect#burst 15.65,3.65 208.7x48.7 fill none stroke 4 #ff3d3d opacity 0
 
 ## low-health
 group#known 0,0 240x56
@@ -16,7 +16,7 @@ group#known 0,0 240x56
     text#value 50.64,30 0x0 "412" numbers 28 w900 left/middle #ffffff shadow 3,3 blur 0 #000000
     text#mark 96.88,30 0x0 "x" numbers 28 w900 left/middle #c6f432 shadow 3,3 blur 0 #000000
     text#rest 115.12,31.76 0x0 " / 520x" numbers 20 w900 left/middle #cfcfcf shadow 3,3 blur 0 #000000
-  rect#burst 17.65,5.65 204.7x44.7 fill none stroke 4 #ff3d3d opacity 0
+  rect#burst 15.65,3.65 208.7x48.7 fill none stroke 4 #ff3d3d opacity 0
 
 ## after-break
 group#known 0,0 240x56
@@ -26,7 +26,7 @@ group#known 0,0 240x56
     text#value 64.64,30 0x0 "0" numbers 28 w900 left/middle #ff7070 shadow 3,3 blur 0 #000000
     text#mark 82.88,30 0x0 "x" numbers 28 w900 left/middle #c6f432 shadow 3,3 blur 0 #000000
     text#rest 101.12,31.76 0x0 " / 520x" numbers 20 w900 left/middle #cfcfcf shadow 3,3 blur 0 #000000
-  rect#burst 17.65,5.65 204.7x44.7 fill none stroke 4 #ff3d3d scale 1.05,1.05 opacity 0.66 origin 102.35,22.35
+  rect#burst 15.65,3.65 208.7x48.7 fill none stroke 4 #ff3d3d scale 1.05,1.05 opacity 0.66 origin 104.35,24.35
 
 ## kiai-beat
 group#known 0,0 240x56
@@ -36,7 +36,7 @@ group#known 0,0 240x56
     text#value 50.64,30 0x0 "412" numbers 28 w900 left/middle #ffffff shadow 3,3 blur 0 #000000
     text#mark 96.88,30 0x0 "x" numbers 28 w900 left/middle #c6f432 shadow 3,3 blur 0 #000000
     text#rest 115.12,31.76 0x0 " / 520x" numbers 20 w900 left/middle #cfcfcf shadow 3,3 blur 0 #000000
-  rect#burst 17.65,5.65 204.7x44.7 fill none stroke 4 #ff3d3d opacity 0
+  rect#burst 15.65,3.65 208.7x48.7 fill none stroke 4 #ff3d3d opacity 0
 
 ## no-api
 group#known 0,0 240x56
@@ -46,7 +46,7 @@ group#known 0,0 240x56
     text#value 50.64,30 0x0 "412" numbers 28 w900 left/middle #ffffff shadow 3,3 blur 0 #000000
     text#mark 96.88,30 0x0 "x" numbers 28 w900 left/middle #c6f432 shadow 3,3 blur 0 #000000
     text#rest 115.12,31.76 0x0 " / 520x" numbers 20 w900 left/middle #cfcfcf shadow 3,3 blur 0 #000000
-  rect#burst 17.65,5.65 204.7x44.7 fill none stroke 4 #ff3d3d opacity 0
+  rect#burst 15.65,3.65 208.7x48.7 fill none stroke 4 #ff3d3d opacity 0
 
 ## no-performance
 group#known 0,0 240x56
@@ -56,4 +56,4 @@ group#known 0,0 240x56
     text#value 50.64,30 0x0 "412" numbers 28 w900 left/middle #ffffff shadow 3,3 blur 0 #000000
     text#mark 96.88,30 0x0 "x" numbers 28 w900 left/middle #c6f432 shadow 3,3 blur 0 #000000
     text#rest 115.12,31.76 0x0 " / 520x" numbers 20 w900 left/middle #cfcfcf shadow 3,3 blur 0 #000000
-  rect#burst 17.65,5.65 204.7x44.7 fill none stroke 4 #ff3d3d opacity 0
+  rect#burst 15.65,3.65 208.7x48.7 fill none stroke 4 #ff3d3d opacity 0

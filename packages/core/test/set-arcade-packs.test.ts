@@ -126,7 +126,11 @@ describe('the player', () => {
     const frames = player();
     const ring = find<EllipseFrame>(frames, 'ring')!;
     expect(ring.stroke).toMatchObject({ width: 6, colour: ACCENT });
-    expect(ring.width).toBe(70);
+    // A ring is drawn inside its box: the box is the ring's outer edge, 76 px across, and what
+    // is left inside the ring's width is exactly the 64 px picture, with no overlap.
+    expect(ring.width).toBe(76);
+    expect(ring.x).toBe(-6);
+    expect(ring.width - 2 * ring.stroke!.width).toBe(64);
     expect(find<RectFrame>(frames, 'stand-in')!.radius).toEqual([32, 32, 32, 32]);
   });
 
@@ -150,10 +154,13 @@ describe('the player', () => {
     expect(at(0).opacity).toBeCloseTo(1, 12);
     expect(at(0.5).scaleX).toBeCloseTo(1.075, 12);
     expect(at(0.5).opacity).toBeCloseTo(0.5, 12);
-    // It stands just outside the picture's ring (radius 38) and is centred on the picture.
+    // It is centred on the picture and its line (3 px, inside its box) starts 3 px outside the
+    // picture's ring (whose outer radius is 38).
     expect(at(0).x + at(0).width / 2).toBeCloseTo(190, 12);
-    expect(at(0).y + at(0).height / 2).toBeCloseTo(48, 12);
-    expect(at(0).width / 2 + 1.5).toBeCloseTo(41, 12);
+    expect(at(0).y + at(0).height / 2).toBeCloseTo(52, 12);
+    expect(at(0).width / 2 - at(0).stroke!.width).toBeCloseTo(38 + 3, 12);
+    // At the end of the beat it has grown by 15 % and is still inside the box (top y 0).
+    expect(52 - (at(1).width / 2) * 1.15).toBeGreaterThanOrEqual(0);
   });
 
   it('puts the ranks on slanted light blocks at either end, the country code after the first', () => {
@@ -214,6 +221,10 @@ describe('the combo', () => {
     expect(burst(445).opacity).toBeLessThan(0.01);
     expect(burst(445).scaleX).toBeGreaterThan(1.14);
     expect(burst(445).stroke).toMatchObject({ width: 4, colour: DANGER });
+    // The line is drawn inside its rectangle, so at full growth that rectangle is the box's size.
+    const box = pack('combo').box;
+    expect(burst(0).width * 1.15).toBeCloseTo(box.width, 6);
+    expect(burst(0).height * 1.15).toBeCloseTo(box.height, 6);
     // Before a break and long after it the frame is not seen.
     expect(find<RectFrame>(draw('combo'), 'burst')!.opacity).toBe(0);
     expect(burst(2000).opacity).toBe(0);
@@ -235,10 +246,70 @@ describe('the keys', () => {
   it('fill the button with the accent and shrink it while the key is down', () => {
     const frames = draw('keys');
     expect(find<GroupFrame>(frames, 'button-1')!.scaleX).toBe(1);
+    // The ring is drawn inside its box: the button is 46 px across, ring included.
+    expect(find<EllipseFrame>(frames, 'button-ring-1')).toMatchObject({ x: 0, width: 46 });
     expect(find<EllipseFrame>(frames, 'button-ring-1')!.fill).toEqual(hex('#111111'));
     expect(find<GroupFrame>(frames, 'button-2')!.scaleX).toBe(0.9);
     expect(find<EllipseFrame>(frames, 'button-ring-2')!.fill).toEqual(ACCENT);
     expect(find<TextFrame>(frames, 'button-label-2')!.colour).toEqual(hex('#000000'));
+  });
+});
+
+describe('the keys trail', () => {
+  /** The first key's block `age` ms after its release, for a press that lasted 600 ms. */
+  const blockAt = (age: number): PolygonFrame | undefined => {
+    const start = 10_000 - 600 - age;
+    const end = 10_000 - age;
+    const press = { key: 1, start, end, beatmapStart: start, beatmapEnd: end };
+    const values = { 'keys.presses': [press] };
+    return find<PolygonFrame>(
+      frameIn(pack('keys'), state('normal', { values }), ARCADE_TOKENS.theme),
+      'block-1',
+    );
+  };
+
+  it('has no block narrower than its lean, which would cross its own top edge', () => {
+    for (let age = 0; age <= 400; age += 4) {
+      const block = blockAt(age);
+      if (block === undefined) continue;
+      // The points are [lean, 0, width, 0, width - lean, height, 0, height]: the top edge runs
+      // from left to right.
+      expect(block.points[2]!, `${age} ms after the release`).toBeGreaterThanOrEqual(
+        block.points[0]!,
+      );
+    }
+    // At 600 px/s the block's right edge is 7 px (a lean) from the trail's left end 222 ms after the release.
+    expect(blockAt(220)).toBeDefined();
+    expect(blockAt(232)).toBeUndefined();
+  });
+});
+
+describe('the writing on a plate in a colour the user chose', () => {
+  const dark = { ...ARCADE_TOKENS.theme, accent: '#14203c' };
+
+  it('is black on a light accent and white on a dark one in the leaderboard row', () => {
+    const rowOf = (theme: typeof dark): GroupFrame =>
+      (
+        find<GroupFrame>(frameIn(pack('leaderboard'), state('normal'), theme), 'rows')!
+          .children as GroupFrame[]
+      )[3]!;
+    for (const [theme, ink, muted] of [
+      [ARCADE_TOKENS.theme, '#000000', '#222222'],
+      [dark, '#ffffff', '#dddddd'],
+    ] as const) {
+      const live = rowOf(theme);
+      expect(find<TextFrame>(live.children, 'name')!.colour).toEqual(hex(ink));
+      expect(find<TextFrame>(live.children, 'pp')!.colour).toEqual(hex(ink));
+      expect(find<TextFrame>(live.children, 'score')!.colour).toEqual(hex(muted));
+      expect(find<EllipseFrame>(live.children, 'rank-ring')!.stroke!.colour).toEqual(hex(ink));
+    }
+  });
+
+  it('is black on a light accent and white on a dark one on a held key', () => {
+    const held = (theme: typeof dark): TextFrame =>
+      find<TextFrame>(frameIn(pack('keys'), state('normal'), theme), 'button-label-2')!;
+    expect(held(ARCADE_TOKENS.theme).colour).toEqual(hex('#000000'));
+    expect(held(dark).colour).toEqual(hex('#ffffff'));
   });
 });
 
@@ -256,6 +327,8 @@ describe('the leaderboard', () => {
     expect(text(rows[0]!.children, 'rank')).toBe('1');
     expect(text(rows[0]!.children, 'mods-text')).toBe('HD');
     expect(text(live.children, 'pp')).toBe('515pp');
+    // The rank's ring is drawn inside its box: the circle is 34 px across, ring included.
+    expect(find<EllipseFrame>(rows[0]!.children, 'rank-ring')).toMatchObject({ x: 0, width: 34 });
     expect(find<TextFrame>(rows[0]!.children, 'pp')!.shadow).toBeNull();
   });
 

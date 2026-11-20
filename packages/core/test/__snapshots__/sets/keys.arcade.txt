@@ -4,7 +4,7 @@ group#row-1 0,0 320x48
   polygon#speed-block-1 142,9 0x0 4 points 8,0..0,30 #6a3a67a1ee closed fill #111111
   text#speed-1 182,24 0x0 "180bpm" numbers 15 w900 center/middle #ffffff shadow 3,3 blur 0 #000000
   group#button-1 228,1 46x46
-    ellipse#button-ring-1 2,2 42x42 fill #111111 stroke 4 #ffffff
+    ellipse#button-ring-1 0,0 46x46 fill #111111 stroke 4 #ffffff
     text#button-label-1 23,23 0x0 "K1" numbers 15 w900 center/middle #ffffff
   text#count-1 320,24 0x0 "760" numbers 14 w900 right/middle #ffffff shadow 3,3 blur 0 #000000
 group#row-2 0,56 320x48
@@ -13,7 +13,7 @@ group#row-2 0,56 320x48
   polygon#speed-block-2 142,9 0x0 4 points 8,0..0,30 #6a3a67a1ee closed fill #111111
   text#speed-2 182,24 0x0 "90bpm" numbers 15 w900 center/middle #ffffff shadow 3,3 blur 0 #000000
   group#button-2 228,1 46x46 scale 0.9,0.9 origin 23,23
-    ellipse#button-ring-2 2,2 42x42 fill #c6f432 stroke 4 #ffffff
+    ellipse#button-ring-2 0,0 46x46 fill #c6f432 stroke 4 #ffffff
     text#button-label-2 23,23 0x0 "K2" numbers 15 w900 center/middle #000000
   text#count-2 320,24 0x0 "724" numbers 14 w900 right/middle #ffffff shadow 3,3 blur 0 #000000
 
@@ -23,7 +23,7 @@ group#row-1 0,0 320x48
   polygon#speed-block-1 142,9 0x0 4 points 8,0..0,30 #6a3a67a1ee closed fill #111111
   text#speed-1 182,24 0x0 "180bpm" numbers 15 w900 center/middle #ffffff shadow 3,3 blur 0 #000000
   group#button-1 228,1 46x46
-    ellipse#button-ring-1 2,2 42x42 fill #111111 stroke 4 #ffffff
+    ellipse#button-ring-1 0,0 46x46 fill #111111 stroke 4 #ffffff
     text#button-label-1 23,23 0x0 "K1" numbers 15 w900 center/middle #ffffff
   text#count-1 320,24 0x0 "760" numbers 14 w900 right/middle #ffffff shadow 3,3 blur 0 #000000
 group#row-2 0,56 320x48
@@ -32,7 +32,7 @@ group#row-2 0,56 320x48
   polygon#speed-block-2 142,9 0x0 4 points 8,0..0,30 #6a3a67a1ee closed fill #111111
   text#speed-2 182,24 0x0 "90bpm" numbers 15 w900 center/middle #ffffff shadow 3,3 blur 0 #000000
   group#button-2 228,1 46x46 scale 0.9,0.9 origin 23,23
-    ellipse#button-ring-2 2,2 42x42 fill #c6f432 stroke 4 #ffffff
+    ellipse#button-ring-2 0,0 46x46 fill #c6f432 stroke 4 #ffffff
     text#button-label-2 23,23 0x0 "K2" numbers 15 w900 center/middle #000000
   text#count-2 320,24 0x0 "724" numbers 14 w900 right/middle #ffffff shadow 3,3 blur 0 #000000
 
@@ -42,7 +42,7 @@ group#row-1 0,0 320x48
   polygon#speed-block-1 142,9 0x0 4 points 8,0..0,30 #6a3a67a1ee closed fill #111111
   text#speed-1 182,24 0x0 "180bpm" numbers 15 w900 center/middle #ffffff shadow 3,3 blur 0 #000000
   group#button-1 228,1 46x46
-    ellipse#button-ring-1 2,2 42x42 fill #111111 stroke 4 #ffffff
+    ellipse#button-ring-1 0,0 46x46 fill #111111 stroke 4 #ffffff
     text#button-label-1 23,23 0x0 "K1" numbers 15 w900 center/middle #ffffff
   text#count-1 320,24 0x0 "760" numbers 14 w900 right/middle #ffffff shadow 3,3 blur 0 #000000
 group#row-2 0,56 320x48
@@ -51,7 +51,7 @@ group#row-2 0,56 320x48
   polygon#speed-block-2 142,9 0x0 4 points 8,0..0,30 #6a3a67a1ee closed fill #111111
   text#speed-2 182,24 0x0 "90bpm" numbers 15 w900 center/middle #ffffff shadow 3,3 blur 0 #000000
   group#button-2 228,1 46x46 scale 0.9,0.9 origin 23,23
-    ellipse#button-ring-2 2,2 42x42 fill #c6f432 stroke 4 #ffffff
+    ellipse#button-ring-2 0,0 46x46 fill #c6f432 stroke 4 #ffffff
     text#button-label-2 23,23 0x0 "K2" numbers 15 w900 center/middle #000000
   text#count-2 320,24 0x0 "724" numbers 14 w900 right/middle #ffffff shadow 3,3 blur 0 #000000
 
@@ -61,7 +61,7 @@ group#row-1 0,0 320x48
   polygon#speed-block-1 142,9 0x0 4 points 8,0..0,30 #6a3a67a1ee closed fill #111111
   text#speed-1 182,24 0x0 "180bpm" numbers 15 w900 center/middle #ffffff shadow 3,3 blur 0 #000000
   group#button-1 228,1 46x46
-    ellipse#button-ring-1 2,2 42x42 fill #111111 stroke 4 #ffffff
+    ellipse#button-ring-1 0,0 46x46 fill #111111 stroke 4 #ffffff
     text#button-label-1 23,23 0x0 "K1" numbers 15 w900 center/middle #ffffff
   text#count-1 320,24 0x0 "760" numbers 14 w900 right/middle #ffffff shadow 3,3 blur 0 #000000
 group#row-2 0,56 320x48
@@ -70,7 +70,7 @@ group#row-2 0,56 320x48
   polygon#speed-block-2 142,9 0x0 4 points 8,0..0,30 #6a3a67a1ee closed fill #111111
   text#speed-2 182,24 0x0 "90bpm" numbers 15 w900 center/middle #ffffff shadow 3,3 blur 0 #000000
   group#button-2 228,1 46x46 scale 0.9,0.9 origin 23,23
-    ellipse#button-ring-2 2,2 42x42 fill #c6f432 stroke 4 #ffffff
+    ellipse#button-ring-2 0,0 46x46 fill #c6f432 stroke 4 #ffffff
     text#button-label-2 23,23 0x0 "K2" numbers 15 w900 center/middle #000000
   text#count-2 320,24 0x0 "724" numbers 14 w900 right/middle #ffffff shadow 3,3 blur 0 #000000
 
@@ -80,7 +80,7 @@ group#row-1 0,0 320x48
   polygon#speed-block-1 142,9 0x0 4 points 8,0..0,30 #6a3a67a1ee closed fill #111111
   text#speed-1 182,24 0x0 "180bpm" numbers 15 w900 center/middle #ffffff shadow 3,3 blur 0 #000000
   group#button-1 228,1 46x46
-    ellipse#button-ring-1 2,2 42x42 fill #111111 stroke 4 #ffffff
+    ellipse#button-ring-1 0,0 46x46 fill #111111 stroke 4 #ffffff
     text#button-label-1 23,23 0x0 "K1" numbers 15 w900 center/middle #ffffff
   text#count-1 320,24 0x0 "760" numbers 14 w900 right/middle #ffffff shadow 3,3 blur 0 #000000
 group#row-2 0,56 320x48
@@ -89,7 +89,7 @@ group#row-2 0,56 320x48
   polygon#speed-block-2 142,9 0x0 4 points 8,0..0,30 #6a3a67a1ee closed fill #111111
   text#speed-2 182,24 0x0 "90bpm" numbers 15 w900 center/middle #ffffff shadow 3,3 blur 0 #000000
   group#button-2 228,1 46x46 scale 0.9,0.9 origin 23,23
-    ellipse#button-ring-2 2,2 42x42 fill #c6f432 stroke 4 #ffffff
+    ellipse#button-ring-2 0,0 46x46 fill #c6f432 stroke 4 #ffffff
     text#button-label-2 23,23 0x0 "K2" numbers 15 w900 center/middle #000000
   text#count-2 320,24 0x0 "724" numbers 14 w900 right/middle #ffffff shadow 3,3 blur 0 #000000
 
@@ -99,7 +99,7 @@ group#row-1 0,0 320x48
   polygon#speed-block-1 142,9 0x0 4 points 8,0..0,30 #6a3a67a1ee closed fill #111111
   text#speed-1 182,24 0x0 "180bpm" numbers 15 w900 center/middle #ffffff shadow 3,3 blur 0 #000000
   group#button-1 228,1 46x46
-    ellipse#button-ring-1 2,2 42x42 fill #111111 stroke 4 #ffffff
+    ellipse#button-ring-1 0,0 46x46 fill #111111 stroke 4 #ffffff
     text#button-label-1 23,23 0x0 "K1" numbers 15 w900 center/middle #ffffff
   text#count-1 320,24 0x0 "760" numbers 14 w900 right/middle #ffffff shadow 3,3 blur 0 #000000
 group#row-2 0,56 320x48
@@ -108,6 +108,6 @@ group#row-2 0,56 320x48
   polygon#speed-block-2 142,9 0x0 4 points 8,0..0,30 #6a3a67a1ee closed fill #111111
   text#speed-2 182,24 0x0 "90bpm" numbers 15 w900 center/middle #ffffff shadow 3,3 blur 0 #000000
   group#button-2 228,1 46x46 scale 0.9,0.9 origin 23,23
-    ellipse#button-ring-2 2,2 42x42 fill #c6f432 stroke 4 #ffffff
+    ellipse#button-ring-2 0,0 46x46 fill #c6f432 stroke 4 #ffffff
     text#button-label-2 23,23 0x0 "K2" numbers 15 w900 center/middle #000000
   text#count-2 320,24 0x0 "724" numbers 14 w900 right/middle #ffffff shadow 3,3 blur 0 #000000
