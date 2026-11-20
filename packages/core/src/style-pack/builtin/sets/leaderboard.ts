@@ -163,7 +163,10 @@ function content(tokens: SetTokens): StyleNode {
       }),
       cell(tokens, {
         id: 'pp',
-        // The play's row writes the gliding pp of the pp element, not the pp it is about to reach.
+        // The play's row writes the gliding pp of the pp element, so that the two always show the
+        // same number. The rows are still ranked by the pp itself (the order comes with the list):
+        // for a moment after a rise the row can be above a rival whose number is higher than its
+        // own, which reads as a motion catching up with an event, not as a mistake.
         text: "{item.pp == null ? '—' : thousands(item.live ? (var(--glide) ?? item.pp) : item.pp)}pp",
         x: right(fromRight.pp),
         y: upper,

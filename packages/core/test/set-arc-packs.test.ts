@@ -377,6 +377,40 @@ describe('the leaderboard', () => {
     );
   });
 
+  it('ranks by the raw pp while the play’s row writes the gliding one', () => {
+    // The pp rose from 440 to 515.4 a tenth of a second ago, past a rival with 500pp. The rows
+    // are ordered by the pp itself (the order is in the list the pack is given), so the play's
+    // row is already above the rival; its text is the gliding number the pp element shows, which
+    // has not reached 500 yet. A rank change is an event, the number a motion.
+    const row = (name: string, pp: number, live: boolean, rank: number) => ({
+      rank,
+      name,
+      avatar: null,
+      pp,
+      score: 6_000_000,
+      accuracy: 0.98,
+      'combo.max': 400,
+      'count.miss': 0,
+      mods: '',
+      grade: 'S',
+      'grade.colour': colourOfHex('#f1c94a'),
+      'accuracy.text': '98.00',
+      live,
+    });
+    const rise = { initial: 440, times: [9900], values: [515.4] };
+    const at = state('normal', {
+      values: { 'leaderboard.rows': [row('Player', 515.4, true, 1), row('Rival', 500, false, 2)] },
+      tracks: { pp: rise },
+    });
+    const [first, second] = find<GroupFrame>(draw('leaderboard', at), 'rows')!
+      .children as GroupFrame[];
+    expect(text(first!.children, 'name')).toBe('Player');
+    expect(first!.y).toBeLessThan(second!.y);
+    const shown = Number.parseInt(text(first!.children, 'pp')!, 10);
+    expect(shown).toBeLessThan(500);
+    expect(text(second!.children, 'pp')).toBe('500pp');
+  });
+
   it('can leave out the pictures and the footer', () => {
     const none = draw(
       'leaderboard',

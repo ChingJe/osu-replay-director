@@ -332,6 +332,17 @@ describe('widgetFrameAt: the live leaderboard', () => {
     });
   });
 
+  it('places the live row by the pp the play has reached, with no easing of its own', () => {
+    // The set packs write a gliding pp in the play's row, but the rows are ranked by the pp itself:
+    // the row takes its place at the moment of the rise and does not wait for the number to arrive.
+    const before = board('pp', 2999);
+    expect(before.liveRank).toBe(4);
+    expect(before.rows[3]!.pp).toBe(40);
+    const after = board('pp', 3000);
+    expect(after.liveRank).toBe(2);
+    expect(after.rows[1]!.pp).toBe(120);
+  });
+
   it('does not overtake on a tie', () => {
     const tie = sources({
       performance: { ...PERFORMANCE, points: [{ time: 0, starRating: 1, pp: 100, fcPp: 100 }] },
