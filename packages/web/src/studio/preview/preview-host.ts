@@ -219,7 +219,11 @@ export class PreviewHost {
   /**
    * Makes each frame an exact draw goes through take `ms` more (the tests use it to stand in for a
    * long project on a slow computer: the draw then takes at least that long for each frame, however
-   * fast the computer is).
+   * fast the computer is). The time is spent whenever the draw asks whether the caller has moved
+   * on (`abandon`), which `FrameRun` does once before each frame it goes through (the `stop` of
+   * its `LoopControl`) and once for each run of frames its search for the start looks at; it is
+   * per frame only because the draw asks that often, so a draw that asked less often would take
+   * less.
    */
   slowWarmUp(ms: number): void {
     this.warmSlowedBy = ms;
