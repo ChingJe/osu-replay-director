@@ -70,6 +70,22 @@ export interface TopRowBlocks {
   readonly gradeInk: string;
 }
 
+/** The bar drawn as bands: the 50 window in the colour of the 50, the 100 and the 300 over it. */
+export interface HitErrorBands {
+  readonly kind: 'bands';
+}
+
+/**
+ * The bar drawn as one line `thickness` px thick in `line`, with a tick of `tick` at the edge of
+ * each window (the 300, the 100 and the 50, on either side), as high as the bar.
+ */
+export interface HitErrorLine {
+  readonly kind: 'line';
+  readonly thickness: number;
+  readonly line: string;
+  readonly tick: string;
+}
+
 /** The places in the hit error module, in px of its box (the bar is the module's centre). */
 export interface HitErrorTokens {
   /** The padding of the panel, and the middle lines of its header and of the count row. */
@@ -82,6 +98,8 @@ export interface HitErrorTokens {
   readonly freeBar: { readonly y: number; readonly height: number; readonly unstableRateY: number };
   /** What colour the number of a count is: its judgement's, or the text colour. */
   readonly countInk: 'judgement' | 'text';
+  /** How the bar shows the hit windows. */
+  readonly bar: HitErrorBands | HitErrorLine;
 }
 
 /** The places in a keys row, in px of its box: the trail, the speed, the key's bar and the count. */

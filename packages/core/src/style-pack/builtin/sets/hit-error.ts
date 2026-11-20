@@ -88,6 +88,77 @@ function unstableRate(
   };
 }
 
+/** A tick of the line bar at `at` (an expression, the bar's x for a hit), 1 px wide. */
+function tick(id: string, at: string, colour: string): StyleNode {
+  return {
+    type: 'rect',
+    id,
+    x: at,
+    y: 'var(--barY)',
+    width: 1,
+    height: 'var(--barHeight)',
+    fill: colour,
+  };
+}
+
+/**
+ * The hit windows along the bar: the three bands with the 50's under the 100's under the 300's,
+ * or a line with a tick at the edge of each window (the outer ticks are the bar's ends).
+ */
+function windowBar(tokens: SetTokens): StyleNode[] {
+  const { bar } = tokens.hitError;
+  const half = 'var(--half)';
+  if (bar.kind === 'line') {
+    const middle = `var(--x0) + ${half}`;
+    return [
+      {
+        type: 'rect',
+        id: 'line',
+        x: 'var(--x0)',
+        y: `var(--barY) + (var(--barHeight) - ${bar.thickness}) / 2`,
+        width: 'var(--bw)',
+        height: bar.thickness,
+        fill: bar.line,
+      },
+      tick('tick-50-early', 'var(--x0)', bar.tick),
+      tick('tick-100-early', `${middle} - var(--w100) - 0.5`, bar.tick),
+      tick('tick-300-early', `${middle} - var(--w300) - 0.5`, bar.tick),
+      tick('tick-300-late', `${middle} + var(--w300) - 0.5`, bar.tick),
+      tick('tick-100-late', `${middle} + var(--w100) - 0.5`, bar.tick),
+      tick('tick-50-late', 'var(--x0) + var(--bw) - 1', bar.tick),
+    ];
+  }
+  return [
+    {
+      type: 'rect',
+      id: 'band-50',
+      x: 'var(--x0)',
+      y: 'var(--barY)',
+      width: 'var(--bw)',
+      height: 'var(--barHeight)',
+      fill: 'theme.judgement.meh',
+    },
+    {
+      type: 'rect',
+      id: 'band-100',
+      x: `var(--x0) + ${half} - var(--w100)`,
+      y: 'var(--barY)',
+      width: '2 * var(--w100)',
+      height: 'var(--barHeight)',
+      fill: 'theme.judgement.ok',
+    },
+    {
+      type: 'rect',
+      id: 'band-300',
+      x: `var(--x0) + ${half} - var(--w300)`,
+      y: 'var(--barY)',
+      width: '2 * var(--w300)',
+      height: 'var(--barHeight)',
+      fill: 'theme.judgement.great',
+    },
+  ];
+}
+
 /** What the panel stands on: the plate under its rule in the accent, or the thin rule alone. */
 function panelBacking(tokens: SetTokens, width: number, height: number): StyleNode[] {
   const { backing } = tokens;
@@ -169,33 +240,7 @@ export function hitErrorSet(tokens: SetTokens): StylePackManifest {
             ...unstableRate(tokens, 'ur-free', freeBar.unstableRateY, 0, 'center'),
             visible: 'var(--ur) and not var(--panel)',
           },
-          {
-            type: 'rect',
-            id: 'band-50',
-            x: 'var(--x0)',
-            y: 'var(--barY)',
-            width: 'var(--bw)',
-            height: 'var(--barHeight)',
-            fill: 'theme.judgement.meh',
-          },
-          {
-            type: 'rect',
-            id: 'band-100',
-            x: `var(--x0) + ${half} - var(--w100)`,
-            y: 'var(--barY)',
-            width: '2 * var(--w100)',
-            height: 'var(--barHeight)',
-            fill: 'theme.judgement.ok',
-          },
-          {
-            type: 'rect',
-            id: 'band-300',
-            x: `var(--x0) + ${half} - var(--w300)`,
-            y: 'var(--barY)',
-            width: '2 * var(--w300)',
-            height: 'var(--barHeight)',
-            fill: 'theme.judgement.great',
-          },
+          ...windowBar(tokens),
           {
             type: 'repeat',
             id: 'marks',

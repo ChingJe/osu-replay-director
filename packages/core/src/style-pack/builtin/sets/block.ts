@@ -32,6 +32,7 @@ export const BLOCK_TOKENS: SetTokens = {
     panelBar: { y: 28, height: 6 },
     freeBar: { y: 24, height: 8, unstableRateY: 10 },
     countInk: 'text',
+    bar: { kind: 'bands' },
   },
   keys: {
     row: { height: 48, gap: 8 },
