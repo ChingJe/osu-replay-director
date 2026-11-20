@@ -114,11 +114,15 @@ function barsGraph(
                       fill: 'theme.accent',
                     } satisfies StyleNode,
                   ]),
-              setLabel(tokens, {
-                id: 'title-skills',
-                text: 'Aim + speed',
-                y: title.height / 2 + 0.5,
-              }),
+              {
+                // Both words of the title are in capitals, whatever the theme does to labels.
+                ...setLabel(tokens, {
+                  id: 'title-skills',
+                  text: 'Aim + speed',
+                  y: title.height / 2 + 0.5,
+                }),
+                uppercase: true,
+              },
             ],
           },
         ],

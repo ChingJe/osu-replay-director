@@ -369,6 +369,21 @@ function kiaiRing(avatar: PlayerInfoTokens['avatar'], shape: PlayerRing): StyleN
   };
 }
 
+/** The ranks beside the picture, drawn the way the set's shape says. */
+function ranks(tokens: SetTokens, frame: Frame, centre: number): StyleNode[] {
+  const { shape } = tokens.playerInfo;
+  switch (shape.kind) {
+    case 'plain':
+      return plainRanks(tokens, shape, frame);
+    case 'stacked':
+      return stackedRanks(tokens, shape, centre);
+    case 'ring':
+      return ringRanks(tokens, shape, boxAndPlace('playerInfo').box.width);
+    case 'blocks':
+      return blockRanks(tokens, shape, frame);
+  }
+}
+
 /**
  * The player at the top centre: a square profile picture (the initial on a plate while there is
  * none) that shakes on a miss, the name under it, the country rank and the country code to its
@@ -518,13 +533,7 @@ export function playerInfoSet(tokens: SetTokens): StylePackManifest {
                   ],
                 },
               ]),
-          ...(shape.kind === 'plain'
-            ? plainRanks(tokens, shape, frame)
-            : shape.kind === 'stacked'
-              ? stackedRanks(tokens, shape, centre)
-              : shape.kind === 'ring'
-                ? ringRanks(tokens, shape, boxAndPlace('playerInfo').box.width)
-                : blockRanks(tokens, shape, frame)),
+          ...ranks(tokens, frame, centre),
         ],
       },
     ],
