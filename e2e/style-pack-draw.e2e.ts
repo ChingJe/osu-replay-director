@@ -261,6 +261,18 @@ describe('a pack whose font cannot be loaded', () => {
 /** Where the bars of the binned list sit, and how many bins the pack asks for. */
 const BIN_SLOTS = 6;
 
+/** The bar of one item of a list: as high as the start of the item says (10 to 60 px), 15 px wide. */
+function barOf(left: number): Record<string, unknown> {
+  return {
+    type: 'rect',
+    x: `index * 20 + ${left}`,
+    y: '262 - (10 + mod(item.start, 1000) / 20)',
+    width: 15,
+    height: '10 + mod(item.start, 1000) / 20',
+    fill: '#4aa3df',
+  };
+}
+
 /** A pack of the additions to the format, of the type of the key overlay (its presses are the list). */
 const NEW_FORMAT: Manifest = {
   format: 'osu-replay-director/style',
@@ -335,15 +347,15 @@ const NEW_FORMAT: Manifest = {
       id: 'bins',
       each: 'bins(keys.presses, 6)',
       max: 6,
-      item: {
-        type: 'rect',
-        id: 'bin',
-        x: 'index * 40 + 10',
-        y: '262 - (10 + mod(item.start, 1000) / 20)',
-        width: 30,
-        height: '10 + mod(item.start, 1000) / 20',
-        fill: '#4aa3df',
-      },
+      item: barOf(10),
+    },
+    {
+      // The same bars of the list as it is, to tell a merge from a list passed through.
+      type: 'repeat',
+      id: 'plain',
+      each: 'keys.presses',
+      max: 6,
+      item: barOf(190),
     },
   ],
 };
@@ -495,11 +507,22 @@ describe('a pack of the later additions to the format', () => {
   });
 
   it('draws a bar for each of the bins of the list, and no more', () => {
-    const bar = (slot: number): boolean => {
-      const [r, , b] = pixel(frame, boxX + slot * 40 + 25, boxY + 259);
-      return b > 180 && r < 120;
+    const height = (left: number, slot: number): number => {
+      let rows = 0;
+      for (let y = boxY + 261; y > boxY + 150; y--) {
+        const [r, , b] = pixel(frame, boxX + left + slot * 20 + 7, y);
+        if (b > 180 && r < 120) rows++;
+        else break;
+      }
+      return rows;
     };
-    for (let slot = 0; slot < BIN_SLOTS; slot++) expect(bar(slot), `bin ${slot}`).toBe(true);
-    expect(bar(BIN_SLOTS)).toBe(false);
+    const binned = Array.from({ length: BIN_SLOTS + 1 }, (_, slot) => height(10, slot));
+    for (let slot = 0; slot < BIN_SLOTS; slot++)
+      expect(binned[slot], `bin ${slot}`).toBeGreaterThan(9);
+    expect(binned[BIN_SLOTS]).toBe(0);
+    // More presses than bins: a merge picks other items than the first ones a pass-through keeps.
+    const plain = Array.from({ length: BIN_SLOTS }, (_, slot) => height(190, slot));
+    expect(plain.every((rows) => rows > 9)).toBe(true);
+    expect(binned.slice(0, BIN_SLOTS)).not.toEqual(plain);
   });
 });
