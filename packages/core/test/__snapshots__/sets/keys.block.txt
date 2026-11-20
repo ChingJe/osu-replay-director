@@ -1,0 +1,113 @@
+## normal
+group#row-1 0,0 320x48
+  group#blocks-1 0,0 0x0
+  rect#speed-block-1 176,0 72x48 fill #0b0b0c
+  text#speed-1 240,24 0x0 "180 BPM" numbers 16 w600 right/middle #f4f4f0
+  rect#bar-1 248,0 6x48 fill #26262a
+  rect#count-block-1 254,0 66x48 fill #0b0b0c
+  text#count-1 312,16 0x0 "760" numbers 18 w800 right/middle #f4f4f0
+  text#label-1 312,34 0x0 "K1" body 13 w600 right/middle #8d8d93
+group#row-2 0,56 320x48
+  group#blocks-2 0,0 0x0
+    rect 0,10 172x28 fill #ffd200
+  rect#speed-block-2 176,0 72x48 fill #0b0b0c
+  text#speed-2 240,24 0x0 "90 BPM" numbers 16 w600 right/middle #f4f4f0
+  rect#bar-2 248,0 6x48 fill #ffd200
+  rect#count-block-2 254,0 66x48 fill #0b0b0c
+  text#count-2 312,16 0x0 "724" numbers 18 w800 right/middle #f4f4f0
+  text#label-2 312,34 0x0 "K2" body 13 w600 right/middle #8d8d93
+
+## low-health
+group#row-1 0,0 320x48
+  group#blocks-1 0,0 0x0
+  rect#speed-block-1 176,0 72x48 fill #0b0b0c
+  text#speed-1 240,24 0x0 "180 BPM" numbers 16 w600 right/middle #f4f4f0
+  rect#bar-1 248,0 6x48 fill #26262a
+  rect#count-block-1 254,0 66x48 fill #0b0b0c
+  text#count-1 312,16 0x0 "760" numbers 18 w800 right/middle #f4f4f0
+  text#label-1 312,34 0x0 "K1" body 13 w600 right/middle #8d8d93
+group#row-2 0,56 320x48
+  group#blocks-2 0,0 0x0
+    rect 0,10 172x28 fill #ffd200
+  rect#speed-block-2 176,0 72x48 fill #0b0b0c
+  text#speed-2 240,24 0x0 "90 BPM" numbers 16 w600 right/middle #f4f4f0
+  rect#bar-2 248,0 6x48 fill #ffd200
+  rect#count-block-2 254,0 66x48 fill #0b0b0c
+  text#count-2 312,16 0x0 "724" numbers 18 w800 right/middle #f4f4f0
+  text#label-2 312,34 0x0 "K2" body 13 w600 right/middle #8d8d93
+
+## after-break
+group#row-1 0,0 320x48
+  group#blocks-1 0,0 0x0
+  rect#speed-block-1 176,0 72x48 fill #0b0b0c
+  text#speed-1 240,24 0x0 "180 BPM" numbers 16 w600 right/middle #f4f4f0
+  rect#bar-1 248,0 6x48 fill #26262a
+  rect#count-block-1 254,0 66x48 fill #0b0b0c
+  text#count-1 312,16 0x0 "760" numbers 18 w800 right/middle #f4f4f0
+  text#label-1 312,34 0x0 "K1" body 13 w600 right/middle #8d8d93
+group#row-2 0,56 320x48
+  group#blocks-2 0,0 0x0
+    rect 0,10 112x28 fill #26262a opacity 0.79
+  rect#speed-block-2 176,0 72x48 fill #0b0b0c
+  text#speed-2 240,24 0x0 "90 BPM" numbers 16 w600 right/middle #f4f4f0
+  rect#bar-2 248,0 6x48 fill #ffd200
+  rect#count-block-2 254,0 66x48 fill #0b0b0c
+  text#count-2 312,16 0x0 "724" numbers 18 w800 right/middle #f4f4f0
+  text#label-2 312,34 0x0 "K2" body 13 w600 right/middle #8d8d93
+
+## kiai-beat
+group#row-1 0,0 320x48
+  group#blocks-1 0,0 0x0
+  rect#speed-block-1 176,0 72x48 fill #0b0b0c
+  text#speed-1 240,24 0x0 "180 BPM" numbers 16 w600 right/middle #f4f4f0
+  rect#bar-1 248,0 6x48 fill #26262a
+  rect#count-block-1 254,0 66x48 fill #0b0b0c
+  text#count-1 312,16 0x0 "760" numbers 18 w800 right/middle #f4f4f0
+  text#label-1 312,34 0x0 "K1" body 13 w600 right/middle #8d8d93
+group#row-2 0,56 320x48
+  group#blocks-2 0,0 0x0
+    rect 0,10 172x28 fill #ffd200
+  rect#speed-block-2 176,0 72x48 fill #0b0b0c
+  text#speed-2 240,24 0x0 "90 BPM" numbers 16 w600 right/middle #f4f4f0
+  rect#bar-2 248,0 6x48 fill #ffd200
+  rect#count-block-2 254,0 66x48 fill #0b0b0c
+  text#count-2 312,16 0x0 "724" numbers 18 w800 right/middle #f4f4f0
+  text#label-2 312,34 0x0 "K2" body 13 w600 right/middle #8d8d93
+
+## no-api
+group#row-1 0,0 320x48
+  group#blocks-1 0,0 0x0
+  rect#speed-block-1 176,0 72x48 fill #0b0b0c
+  text#speed-1 240,24 0x0 "180 BPM" numbers 16 w600 right/middle #f4f4f0
+  rect#bar-1 248,0 6x48 fill #26262a
+  rect#count-block-1 254,0 66x48 fill #0b0b0c
+  text#count-1 312,16 0x0 "760" numbers 18 w800 right/middle #f4f4f0
+  text#label-1 312,34 0x0 "K1" body 13 w600 right/middle #8d8d93
+group#row-2 0,56 320x48
+  group#blocks-2 0,0 0x0
+    rect 0,10 172x28 fill #ffd200
+  rect#speed-block-2 176,0 72x48 fill #0b0b0c
+  text#speed-2 240,24 0x0 "90 BPM" numbers 16 w600 right/middle #f4f4f0
+  rect#bar-2 248,0 6x48 fill #ffd200
+  rect#count-block-2 254,0 66x48 fill #0b0b0c
+  text#count-2 312,16 0x0 "724" numbers 18 w800 right/middle #f4f4f0
+  text#label-2 312,34 0x0 "K2" body 13 w600 right/middle #8d8d93
+
+## no-performance
+group#row-1 0,0 320x48
+  group#blocks-1 0,0 0x0
+  rect#speed-block-1 176,0 72x48 fill #0b0b0c
+  text#speed-1 240,24 0x0 "180 BPM" numbers 16 w600 right/middle #f4f4f0
+  rect#bar-1 248,0 6x48 fill #26262a
+  rect#count-block-1 254,0 66x48 fill #0b0b0c
+  text#count-1 312,16 0x0 "760" numbers 18 w800 right/middle #f4f4f0
+  text#label-1 312,34 0x0 "K1" body 13 w600 right/middle #8d8d93
+group#row-2 0,56 320x48
+  group#blocks-2 0,0 0x0
+    rect 0,10 172x28 fill #ffd200
+  rect#speed-block-2 176,0 72x48 fill #0b0b0c
+  text#speed-2 240,24 0x0 "90 BPM" numbers 16 w600 right/middle #f4f4f0
+  rect#bar-2 248,0 6x48 fill #ffd200
+  rect#count-block-2 254,0 66x48 fill #0b0b0c
+  text#count-2 312,16 0x0 "724" numbers 18 w800 right/middle #f4f4f0
+  text#label-2 312,34 0x0 "K2" body 13 w600 right/middle #8d8d93

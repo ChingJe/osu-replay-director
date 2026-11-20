@@ -6,6 +6,7 @@
 
 import type { StylePackManifest } from '../../types.ts';
 import { ARC_TOKENS } from './arc.ts';
+import { BLOCK_TOKENS } from './block.ts';
 import { accuracySet, bpmSet, scoreSet, starsSet } from './top-row.ts';
 import { comboSet, ppSet } from './counters.ts';
 import { healthSet } from './health.ts';
@@ -17,7 +18,7 @@ import { strainGraphSet } from './strain-graph.ts';
 import type { SetTokens } from './tokens.ts';
 
 /** The sets, in the order their packs are listed. */
-export const SETS: readonly SetTokens[] = [ARC_TOKENS];
+export const SETS: readonly SetTokens[] = [ARC_TOKENS, BLOCK_TOKENS];
 
 /** The generators of the twelve elements, in the order the elements are listed. */
 const GENERATORS: readonly ((tokens: SetTokens) => StylePackManifest)[] = [

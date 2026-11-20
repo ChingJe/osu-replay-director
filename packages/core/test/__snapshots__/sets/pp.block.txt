@@ -1,0 +1,47 @@
+## normal
+group#known 0,0 240x56
+  rect#plate 0,0 240x56 fill #0b0b0c
+  rect#rule 0,0 240x5 fill #ffd200
+  group#numbers 0,0 240x0
+    text#value 44,30.5 0x0 "515" numbers 28 w800 left/middle #f4f4f0
+    text#rest 86,32.26 0x0 " / 1,477 PP" numbers 20 w800 left/middle #8d8d93
+
+## low-health
+group#known 0,0 240x56
+  rect#plate 0,0 240x56 fill #0b0b0c
+  rect#rule 0,0 240x5 fill #ffd200
+  group#numbers 0,0 240x0
+    text#value 44,30.5 0x0 "515" numbers 28 w800 left/middle #f4f4f0
+    text#rest 86,32.26 0x0 " / 1,477 PP" numbers 20 w800 left/middle #8d8d93
+
+## after-break
+group#known 0,0 240x56
+  rect#plate 0,0 240x56 fill #0b0b0c
+  rect#rule 0,0 240x5 fill #ffd200
+  group#numbers 0,0 240x0
+    text#value 44,30.5 0x0 "515" numbers 28 w800 left/middle #f4f4f0
+    text#rest 86,32.26 0x0 " / 1,477 PP" numbers 20 w800 left/middle #8d8d93
+
+## kiai-beat
+group#known 0,0 240x56
+  rect#plate 0,0 240x56 fill #0b0b0c
+  rect#rule 0,0 240x5 fill #ffd200
+  group#numbers 0,0 240x0
+    text#value 44,30.5 0x0 "515" numbers 28 w800 left/middle #f4f4f0
+    text#rest 86,32.26 0x0 " / 1,477 PP" numbers 20 w800 left/middle #8d8d93
+
+## no-api
+group#known 0,0 240x56
+  rect#plate 0,0 240x56 fill #0b0b0c
+  rect#rule 0,0 240x5 fill #ffd200
+  group#numbers 0,0 240x0
+    text#value 44,30.5 0x0 "515" numbers 28 w800 left/middle #f4f4f0
+    text#rest 86,32.26 0x0 " / 1,477 PP" numbers 20 w800 left/middle #8d8d93
+
+## no-performance
+group#known 0,0 240x56
+  rect#plate 0,0 240x56 fill #0b0b0c
+  rect#rule 0,0 240x5 fill #ffd200
+  group#numbers 0,0 240x0
+    text#value 98,30.5 0x0 "—" numbers 28 w800 left/middle #f4f4f0
+    text#rest 112,32.26 0x0 " PP" numbers 20 w800 left/middle #8d8d93

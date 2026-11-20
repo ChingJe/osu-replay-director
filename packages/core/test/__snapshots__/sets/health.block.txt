@@ -1,0 +1,41 @@
+## normal
+group#known 0,0 1000x64
+  rect#track-left 10,14 430x22 fill #0b0b0c
+  rect#track-right 560,14 430x22 fill #0b0b0c
+  rect#fill-left 132.16,18 303.84x14 fill #f4f4f0
+  rect#fill-right 564,18 303.84x14 fill #f4f4f0
+
+## low-health
+group#known 0,0 1000x64
+  rect#track-left 10,14 430x22 fill #0b0b0c
+  rect#track-right 560,14 430x22 fill #0b0b0c
+  rect#fill-left 351.6,18 84.4x14 fill #ff3b30
+  rect#fill-right 564,18 84.4x14 fill #ff3b30
+
+## after-break
+group#known 0,0 1000x64
+  rect#track-left 10,14 430x22 fill #0b0b0c
+  rect#track-right 560,14 430x22 fill #0b0b0c
+  rect#fill-left 132.16,18 303.84x14 fill #f4f4f0
+  rect#fill-right 564,18 303.84x14 fill #f4f4f0
+
+## kiai-beat
+group#known 0,0 1000x64
+  rect#track-left 10,14 430x22 fill #0b0b0c
+  rect#track-right 560,14 430x22 fill #0b0b0c
+  rect#fill-left 132.16,18 303.84x14 fill #f4f4f0
+  rect#fill-right 564,18 303.84x14 fill #f4f4f0
+
+## no-api
+group#known 0,0 1000x64
+  rect#track-left 10,14 430x22 fill #0b0b0c
+  rect#track-right 560,14 430x22 fill #0b0b0c
+  rect#fill-left 132.16,18 303.84x14 fill #f4f4f0
+  rect#fill-right 564,18 303.84x14 fill #f4f4f0
+
+## no-performance
+group#known 0,0 1000x64
+  rect#track-left 10,14 430x22 fill #0b0b0c
+  rect#track-right 560,14 430x22 fill #0b0b0c
+  rect#fill-left 132.16,18 303.84x14 fill #f4f4f0
+  rect#fill-right 564,18 303.84x14 fill #f4f4f0

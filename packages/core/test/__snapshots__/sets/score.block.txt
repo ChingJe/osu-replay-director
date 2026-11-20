@@ -1,0 +1,29 @@
+## normal
+group#known 0,0 160x36
+  rect#block 0,0 160x36 fill #0b0b0c
+  text#value 80,18 0x0 "6,369,594" numbers 20 w800 center/middle #f4f4f0
+
+## low-health
+group#known 0,0 160x36
+  rect#block 0,0 160x36 fill #0b0b0c
+  text#value 80,18 0x0 "6,369,594" numbers 20 w800 center/middle #f4f4f0
+
+## after-break
+group#known 0,0 160x36
+  rect#block 0,0 160x36 fill #0b0b0c
+  text#value 80,18 0x0 "6,369,594" numbers 20 w800 center/middle #f4f4f0
+
+## kiai-beat
+group#known 0,0 160x36
+  rect#block 0,0 160x36 fill #0b0b0c
+  text#value 80,18 0x0 "6,369,594" numbers 20 w800 center/middle #f4f4f0
+
+## no-api
+group#known 0,0 160x36
+  rect#block 0,0 160x36 fill #0b0b0c
+  text#value 80,18 0x0 "6,369,594" numbers 20 w800 center/middle #f4f4f0
+
+## no-performance
+group#known 0,0 160x36
+  rect#block 0,0 160x36 fill #0b0b0c
+  text#value 80,18 0x0 "6,369,594" numbers 20 w800 center/middle #f4f4f0

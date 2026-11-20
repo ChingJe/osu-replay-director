@@ -1,0 +1,53 @@
+## normal
+group#known 0,0 240x56
+  rect#plate 0,0 240x56 fill #0b0b0c
+  rect#rule 0,0 240x5 fill #ffd200
+  group#numbers 0,0 240x0
+    text#value 64,30.5 0x0 "412" numbers 28 w800 left/middle #f4f4f0
+    text#rest 106,32.26 0x0 " / 520" numbers 20 w800 left/middle #8d8d93
+    text#mark 166,32.26 0x0 "X" numbers 20 w800 left/middle #ffd200
+
+## low-health
+group#known 0,0 240x56
+  rect#plate 0,0 240x56 fill #0b0b0c
+  rect#rule 0,0 240x5 fill #ffd200
+  group#numbers 0,0 240x0
+    text#value 64,30.5 0x0 "412" numbers 28 w800 left/middle #f4f4f0
+    text#rest 106,32.26 0x0 " / 520" numbers 20 w800 left/middle #8d8d93
+    text#mark 166,32.26 0x0 "X" numbers 20 w800 left/middle #ffd200
+
+## after-break
+group#known 0,0 240x56
+  rect#plate 0,0 240x56 fill #bf5252
+  rect#rule 0,0 240x5 fill #ffd200
+  group#numbers 0,0 240x0
+    text#value 78,30.5 0x0 "0" numbers 28 w800 left/middle #f4f4f0
+    text#rest 92,32.26 0x0 " / 520" numbers 20 w800 left/middle #8d8d93
+    text#mark 152,32.26 0x0 "X" numbers 20 w800 left/middle #ffd200
+
+## kiai-beat
+group#known 0,0 240x56
+  rect#plate 0,0 240x56 fill #0b0b0c
+  rect#rule 0,0 240x5 fill #ffd200
+  group#numbers 0,0 240x0
+    text#value 64,30.5 0x0 "412" numbers 28 w800 left/middle #f4f4f0
+    text#rest 106,32.26 0x0 " / 520" numbers 20 w800 left/middle #8d8d93
+    text#mark 166,32.26 0x0 "X" numbers 20 w800 left/middle #ffd200
+
+## no-api
+group#known 0,0 240x56
+  rect#plate 0,0 240x56 fill #0b0b0c
+  rect#rule 0,0 240x5 fill #ffd200
+  group#numbers 0,0 240x0
+    text#value 64,30.5 0x0 "412" numbers 28 w800 left/middle #f4f4f0
+    text#rest 106,32.26 0x0 " / 520" numbers 20 w800 left/middle #8d8d93
+    text#mark 166,32.26 0x0 "X" numbers 20 w800 left/middle #ffd200
+
+## no-performance
+group#known 0,0 240x56
+  rect#plate 0,0 240x56 fill #0b0b0c
+  rect#rule 0,0 240x5 fill #ffd200
+  group#numbers 0,0 240x0
+    text#value 64,30.5 0x0 "412" numbers 28 w800 left/middle #f4f4f0
+    text#rest 106,32.26 0x0 " / 520" numbers 20 w800 left/middle #8d8d93
+    text#mark 166,32.26 0x0 "X" numbers 20 w800 left/middle #ffd200

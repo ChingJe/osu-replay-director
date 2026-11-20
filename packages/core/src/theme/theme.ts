@@ -175,6 +175,33 @@ export const ARC_THEME: Readonly<ComponentTheme> = Object.freeze({
   motion: DIRECTOR_THEME.motion,
 }) as Readonly<ComponentTheme>;
 
+/**
+ * The theme of the Block set of styles: square black blocks, a yellow accent, Saira Semi
+ * Condensed for everything, labels in spaced capitals, no rounding and no theme shadows.
+ */
+export const BLOCK_THEME: Readonly<ComponentTheme> = Object.freeze({
+  baseId: 'block',
+  accent: '#ffd200',
+  colours: Object.freeze({
+    text: '#f4f4f0',
+    muted: '#8d8d93',
+    surface: '#0b0b0c',
+    surfaceAlpha: 1,
+    border: DIRECTOR_THEME.colours.border,
+    borderAlpha: DIRECTOR_THEME.colours.borderAlpha,
+    judgement: ARC_THEME.colours.judgement,
+  }),
+  fonts: Object.freeze({
+    display: 'saira-semi-condensed',
+    body: 'saira-semi-condensed',
+    numbers: 'saira-semi-condensed',
+  }),
+  plate: 'solid',
+  card: Object.freeze({ radius: 0, plate: 'solid', shadow: 0 }),
+  text: Object.freeze({ shadow: 0, letterSpacing: 0.12, uppercaseLabels: true }),
+  motion: DIRECTOR_THEME.motion,
+}) as Readonly<ComponentTheme>;
+
 /** The classic theme with another accent (a copy that shares nothing with it). */
 export function classicThemeWithAccent(accent: string): ComponentTheme {
   return copyData({ ...CLASSIC_THEME, accent }) as ComponentTheme;

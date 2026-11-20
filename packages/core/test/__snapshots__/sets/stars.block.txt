@@ -1,0 +1,31 @@
+## normal
+group#known 0,0 140x36
+  rect#block 0,0 140x36 fill #ffd200
+  polygon#star 30,18 0x0 10 points 0,-9..-2.38,-3.28 #7e8af682a7 closed fill #000000
+  text#value 46,18 0x0 "9.61" numbers 20 w800 left/middle #000000
+
+## low-health
+group#known 0,0 140x36
+  rect#block 0,0 140x36 fill #ffd200
+  polygon#star 30,18 0x0 10 points 0,-9..-2.38,-3.28 #7e8af682a7 closed fill #000000
+  text#value 46,18 0x0 "9.61" numbers 20 w800 left/middle #000000
+
+## after-break
+group#known 0,0 140x36
+  rect#block 0,0 140x36 fill #ffd200
+  polygon#star 30,18 0x0 10 points 0,-9..-2.38,-3.28 #7e8af682a7 closed fill #000000
+  text#value 46,18 0x0 "9.61" numbers 20 w800 left/middle #000000
+
+## kiai-beat
+group#known 0,0 140x36
+  rect#block 0,0 140x36 fill #ffd200
+  polygon#star 30,18 0x0 10 points 0,-9..-2.38,-3.28 #7e8af682a7 closed fill #000000
+  text#value 46,18 0x0 "9.61" numbers 20 w800 left/middle #000000
+
+## no-api
+group#known 0,0 140x36
+  rect#block 0,0 140x36 fill #ffd200
+  polygon#star 30,18 0x0 10 points 0,-9..-2.38,-3.28 #7e8af682a7 closed fill #000000
+  text#value 46,18 0x0 "9.61" numbers 20 w800 left/middle #000000
+
+## no-performance
