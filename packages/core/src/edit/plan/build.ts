@@ -2,40 +2,31 @@
  * The frame plan: for each video track the clip it shows (or the two a transition mixes), drawn as
  * layers in the tracks' draw order. Pure and deterministic; the caller gives every fact the plan
  * needs (`PlanInput`) and composites what comes back. Each track reads only itself.
+ *
+ * Which clips a frame shows is `selectFrame`'s; this makes their layers at a time (a subframe's),
+ * so that the choice can be made once for the subframes of a frame.
  */
 
 import { MEDIA_ELEMENT_TYPES, timelineEnd } from '../clips.ts';
-import type { VideoClip, VideoTrack } from '../edit-timeline.ts';
+import type { VideoClip } from '../edit-timeline.ts';
 import type { ClipLayer, FramePlan, Layer, Placement, PlanInput } from '../frame-plan.ts';
 import { drawOrder } from '../draw-order.ts';
 import { replayClipOrigin, replaySession, replayTime } from '../replay.ts';
-import { trackTransitions } from '../transition-windows.ts';
-import type { TransitionWindow } from '../transition-windows.ts';
 import { fadeToBlack } from './fade.ts';
 import { placementOf } from './placement.ts';
-import { clipAt } from './presence.ts';
+import { selectFrame, windowsCache } from './select.ts';
+import type { FrameSelection, TrackPick } from './select.ts';
 import { clampMaxWins, ease, fadeBlack, fraction } from './window-math.ts';
 
 type PlayLayer = Extract<ClipLayer, { kind: 'play' }>;
 
-/** What a track draws this frame: a way to make its layers, run once the earlier passes are done. */
-interface TrackFrame {
-  index: number;
-  track: VideoTrack;
-  /** Null when the track draws nothing this frame. */
-  make: (() => Layer[]) | null;
-  /** 1 for tracks without element clips, 2 with: elements wait for the plays' times. */
-  pass: 1 | 2;
-  layers: Layer[];
-}
-
-/** The window of `windows` playing at `frameTime`, if any. */
-function playingAt(windows: readonly TransitionWindow[], frameTime: number) {
-  return windows.find((w) => w.plays && frameTime >= w.start && frameTime < w.end) ?? null;
-}
-
-export function buildFramePlan(
+/**
+ * The plan of the frame at `frameTime`, as drawn at `time` (a subframe's), given the picks the
+ * frame has (`selectFrame`).
+ */
+export function planOfSelection(
   input: Readonly<PlanInput>,
+  picks: FrameSelection,
   time: number,
   frameTime: number,
 ): FramePlan {
@@ -145,78 +136,58 @@ export function buildFramePlan(
     }
   };
 
-  /** What `track` shows: its clip, or what its transition at this frame makes of its clips. */
-  const trackFrame = (index: number, track: VideoTrack): TrackFrame | null => {
-    if (track.disabled) return null;
-    if (input.preview && track.hidden) return null;
-    const state: TrackFrame = { index, track, make: null, pass: 1, layers: [] };
-    const window =
-      track.transitions.length === 0
-        ? null
-        : playingAt(trackTransitions(track, rate, input.frameMs, timeline.playExtent), frameTime);
-    if (window === null) {
-      const clip = clipAt(track, rate, frameTime);
-      if (clip === null) return state;
-      state.pass = clip.kind === 'element' ? 2 : 1;
-      state.make = () => [clipLayer(index, clip)];
-      return state;
-    }
-    const { transition, left, right } = window;
+  /** The layers of a pick; the window's progress `u` is the subframe's. */
+  const makeLayers = (pick: TrackPick): Layer[] => {
+    const { index } = pick;
+    if (pick.kind === 'clip') return [clipLayer(index, pick.clip)];
+    const { window } = pick;
+    const { transition } = window;
     const u = fraction(time - window.start, window.end - window.start);
-    const one = left ?? right;
-    // The clips this frame draws are the window's; on a clip's own edge there is one.
-    const clips = [left, right].filter((clip): clip is VideoClip => clip !== null);
-    state.pass = clips.some((clip) => clip.kind === 'element') ? 2 : 1;
-    if (transition.at.edge !== 'join') {
-      const clip = one!;
+    if (pick.kind === 'edge') {
+      const { clip } = pick;
       if (transition.kind === 'crossDissolve') {
         const mix = transition.at.edge === 'start' ? ease(u) : 1 - ease(u);
-        state.make = () => {
-          const layer = clipLayer(index, clip);
-          layer.placement.opacity *= mix;
-          return [layer];
-        };
-      } else {
-        const black = transition.at.edge === 'start' ? 1 - ease(u) : ease(u);
-        state.make = () => [clipLayer(index, clip), { kind: 'cover', track: index, black }];
+        const layer = clipLayer(index, clip);
+        layer.placement.opacity *= mix;
+        return [layer];
       }
-      return state;
+      const black = transition.at.edge === 'start' ? 1 - ease(u) : ease(u);
+      return [clipLayer(index, clip), { kind: 'cover', track: index, black }];
     }
-    const from = left!;
-    const to = right!;
     if (transition.kind === 'crossDissolve') {
-      state.make = () => [
+      return [
         {
           kind: 'dissolve',
           track: index,
-          from: clipLayer(index, from),
-          to: clipLayer(index, to),
+          from: clipLayer(index, pick.from),
+          to: clipLayer(index, pick.to),
           amount: ease(u),
         },
       ];
-    } else {
-      // By the frame's time, not the subframe's: no frame shows both clips at full strength.
-      const shown = fraction(frameTime - window.start, window.end - window.start) < 0.5 ? from : to;
-      state.make = () => [
-        clipLayer(index, shown),
-        { kind: 'cover', track: index, black: fadeBlack(u) },
-      ];
     }
-    return state;
+    return [clipLayer(index, pick.shown), { kind: 'cover', track: index, black: fadeBlack(u) }];
   };
 
-  const states = timeline.video.map((track, index) => trackFrame(index, track));
+  const made: Layer[][] = [];
   // Plays first, so that every layer of a session shows the time its play does; then elements.
   for (const pass of [1, 2] as const) {
-    for (const state of states) {
-      if (state !== null && state.make !== null && state.pass === pass) {
-        state.layers = state.make();
-      }
+    for (const pick of picks) {
+      if (pick !== null && pick.pass === pass) made[pick.index] = makeLayers(pick);
     }
   }
 
   const layers: Layer[] = [];
-  for (const index of drawOrder(timeline)) layers.push(...(states[index]?.layers ?? []));
+  for (const index of drawOrder(timeline)) layers.push(...(made[index] ?? []));
   const durationMs = timelineEnd(timeline);
   return { layers, fadeToBlack: fadeToBlack(input.range, time, durationMs), durationMs };
+}
+
+/** The plan of the frame at `time`, whose own time is `frameTime`: the choice of clips, then their layers. */
+export function buildFramePlan(
+  input: Readonly<PlanInput>,
+  time: number,
+  frameTime: number,
+): FramePlan {
+  const picks = selectFrame(input, windowsCache(input), frameTime);
+  return planOfSelection(input, picks, time, frameTime);
 }
