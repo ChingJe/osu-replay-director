@@ -289,7 +289,7 @@ describe('what the cells say', () => {
   });
 
   it('keeps the end of a long name, so that copies differ', () => {
-    const [a, b] = ['Player - Sample Artist - Sample Song (2).mp4', 'Player - Sample Artist - Sample Song (3).mp4'];
+    const [a, b] = ['Sample Artist - Sample Title (2).mp4', 'Sample Artist - Sample Title (3).mp4'];
     expect(`${splitName(a!).head}${splitName(a!).tail}`).toBe(a);
     expect(splitName(a!).tail).not.toBe(splitName(b!).tail);
     expect(splitName(a!).tail.endsWith('(2).mp4')).toBe(true);

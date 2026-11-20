@@ -28,8 +28,8 @@ const NAME_TAIL = 14;
 
 /**
  * A name in two parts: the head, which the cell cuts with an ellipsis when it is too wide, and
- * the tail, which always shows (the end of a name tells copies apart: `song (2).mp4` and
- * `song (3).mp4`). A short name has no tail.
+ * the tail, which always shows (the end of a name tells copies apart: `take (2).mp4` and
+ * `take (3).mp4`). A short name has no tail.
  */
 export function splitName(name: string): { head: string; tail: string } {
   if (name.length <= NAME_TAIL * 2) return { head: name, tail: '' };
