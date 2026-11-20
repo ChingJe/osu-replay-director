@@ -1,8 +1,1 @@
-[
-  {
-    "advisory": "GHSA-fc5q-39xc-vjpf",
-    "package": "picomatch",
-    "reason": "No fixed release exists. Only development tooling (vite, vitest, knip, tinyglobby, fdir) uses it, and the globs come from this repository's own configuration.",
-    "until": "2026-12-18"
-  }
-]
+[]
