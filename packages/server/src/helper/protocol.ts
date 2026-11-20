@@ -125,7 +125,8 @@ export interface HelperMethods {
   'pp.difficulty': { params: PpBeatmap; result: DifficultyPerformance };
   /**
    * pp over time of one play given as snapshots (in time order, equal times allowed), against the
-   * beatmap cut after each snapshot's `objects`; final, FC and SS pp as in `PlayPerformance`.
+   * beatmap cut after each snapshot's `objects`; final, FC and SS pp as in `PlayPerformance`. Each
+   * point's `fcPp` is the exception: it is projected against the whole beatmap.
    */
   'pp.play': { params: PpBeatmap & { snapshots: ScoreSnapshot[] }; result: PlayPerformance };
 }

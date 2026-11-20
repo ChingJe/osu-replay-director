@@ -137,8 +137,9 @@ export interface PlayPerformancePoint {
   /**
    * pp the play would get if it were a full combo from here on, against the whole beatmap: the
    * judgements so far with misses (and slider breaks) turned into 300s, the 100s and 50s kept,
-   * and every object not yet judged a perfect hit. Starts at the SS pp and only falls, with
-   * each 100 and 50. With every object judged it is `PlayPerformance.fcPp`.
+   * and every object not yet judged a perfect hit. It starts at most at the SS pp (below it when
+   * the first judgement is a 100 or 50) and never rises, apart from rounding: each 100 and 50
+   * lowers it. With every object judged it is `PlayPerformance.fcPp`.
    */
   fcPp: number;
 }

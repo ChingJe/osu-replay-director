@@ -148,7 +148,8 @@ internal sealed record DifficultyPerformance(
 
 /// <param name="FcPp">
 /// The pp the whole play would get if it were a full combo from here on: the judgements so far
-/// with misses turned into 300s and everything not yet judged perfect, against the whole beatmap.
+/// with misses turned into 300s and everything not yet judged perfect, against the whole beatmap
+/// (so it starts at most at the SS pp and never rises).
 /// </param>
 internal sealed record PlayPerformancePoint(double Time, double StarRating, double Pp, double FcPp);
 
