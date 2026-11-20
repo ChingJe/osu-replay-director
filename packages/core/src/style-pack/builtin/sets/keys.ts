@@ -5,7 +5,20 @@ import type { SetTokens } from './tokens.ts';
 
 /** The row of key `index` (1 or 2): its trail, its speed, its bar and its count. */
 function row(tokens: SetTokens, index: 1 | 2): StyleNode {
-  const { row: size, trail, speedRight, bar, count } = tokens.keys;
+  const { row: size, trail, speedRight, bar, count, blocks } = tokens.keys;
+  const plate = (id: string, place: { x: number; width: number }): StyleNode[] =>
+    blocks === null
+      ? []
+      : [
+          {
+            type: 'rect',
+            id,
+            x: place.x,
+            width: place.width,
+            height: size.height,
+            fill: blocks.fill,
+          },
+        ];
   // Where a press's block ends on the trail (the right edge is now) and where it starts.
   const right = `${trail.width} - (beatmapTime - item.beatmapEnd) * var(--pxPerMs)`;
   const start = `max(0, ${trail.width} - (beatmapTime - item.beatmapStart) * var(--pxPerMs))`;
@@ -39,10 +52,11 @@ function row(tokens: SetTokens, index: 1 | 2): StyleNode {
           opacity: `clamp(${fade}, 0, 1)`,
         },
       },
+      ...(blocks === null ? [] : plate(`speed-block-${index}`, blocks.speed)),
       setText(tokens, {
         id: `speed-${index}`,
         visible: 'var(--bpm)',
-        text: `{round(k${index}.bpm / var(--divisor))}bpm`,
+        text: `{round(k${index}.bpm / var(--divisor))}${tokens.units.bpm}`,
         x: speedRight,
         y: middle,
         align: 'right',
@@ -58,6 +72,7 @@ function row(tokens: SetTokens, index: 1 | 2): StyleNode {
         height: size.height,
         fill: `${held} ? theme.accent : ${tokens.palette.rest}`,
       },
+      ...plate(`count-block-${index}`, count),
       setText(tokens, {
         id: `count-${index}`,
         text: `{k${index}.count}`,
@@ -65,7 +80,7 @@ function row(tokens: SetTokens, index: 1 | 2): StyleNode {
         y: middle - count.lift,
         align: 'right',
         size: count.size,
-        weight: 700,
+        weight: tokens.numberWeight,
         tabular: true,
       }),
       setLabel(tokens, {
