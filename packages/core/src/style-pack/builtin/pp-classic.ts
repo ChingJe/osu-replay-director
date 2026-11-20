@@ -8,7 +8,8 @@ export const PP_CLASSIC = builtinManifest({
   styleId: 'pp.classic',
   type: 'pp',
   name: 'Classic',
-  description: 'The pp so far, with the pp the play would have as a full combo from here on below it.',
+  description:
+    'The pp so far, with the pp the play would have as a full combo from here on below it.',
   box: { width: 190, height: 40 },
   place: { x: 1710, y: 134 },
   params: [{ key: 'showFc', kind: 'boolean', label: 'Show FC pp', default: true }],

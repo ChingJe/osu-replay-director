@@ -34,7 +34,8 @@ export const PP_BOX = builtinManifest({
   styleId: 'pp.box',
   type: 'pp',
   name: 'Info box',
-  description: 'The pp so far in a framed box, with the pp the play would have as a full combo from here on after it.',
+  description:
+    'The pp so far in a framed box, with the pp the play would have as a full combo from here on after it.',
   box: { width: 220, height: 64 },
   place: { x: 1120, y: 996 },
   params: [
