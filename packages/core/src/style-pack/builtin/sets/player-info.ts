@@ -206,7 +206,8 @@ function blockRanks(tokens: SetTokens, shape: PlayerBlocks, frame: Frame): Style
  * With blocks the picture has a frame and a bar under it, the name a block and the ranks blocks.
  */
 export function playerInfoSet(tokens: SetTokens): StylePackManifest {
-  const { avatar, nameY, nameSize, nameWeight, initialSize, shape } = tokens.playerInfo;
+  const { avatar, nameY, nameSize, nameWeight, initialSize, initialWeight, shape } =
+    tokens.playerInfo;
   const centre = avatar.x + avatar.side / 2;
   const pad = shape.kind === 'blocks' ? shape.pad : 0;
   const frame: Frame = { left: avatar.x - pad, right: avatar.x + avatar.side + pad };
@@ -290,7 +291,7 @@ export function playerInfoSet(tokens: SetTokens): StylePackManifest {
                   y: avatar.side / 2,
                   align: 'center',
                   size: initialSize,
-                  weight: 900,
+                  weight: initialWeight,
                   colour: tokens.palette.standInInk,
                 }),
               }),

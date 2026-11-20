@@ -137,7 +137,7 @@ export function setLabel(
       ...spec,
       font: 'theme.body',
       size,
-      weight: spec.weight ?? 800,
+      weight: spec.weight ?? tokens.labelWeight,
       colour: spec.colour ?? inkMuted(tokens),
       letterSpacing: `theme.letterSpacing * ${size}`,
     }),

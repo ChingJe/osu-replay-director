@@ -23,8 +23,8 @@ function row(tokens: SetTokens, index: 1 | 2): StyleNode {
   const right = `${trail.width} - (beatmapTime - item.beatmapEnd) * var(--pxPerMs)`;
   const start = `max(0, ${trail.width} - (beatmapTime - item.beatmapStart) * var(--pxPerMs))`;
   const left = `max(0, min(${start}, ${right} - ${trail.minimum}))`;
-  // The block fades out with its distance from the right edge, down to two fifths.
-  const fade = `1 - 0.6 * (${trail.width} - (${right})) / ${trail.width}`;
+  // The block fades out with its distance from the right edge, by the share the tokens give.
+  const fade = `1 - ${trail.fade} * (${trail.width} - (${right})) / ${trail.width}`;
   const held = `k${index}.pressed`;
   const middle = size.height / 2;
   return {
@@ -61,7 +61,7 @@ function row(tokens: SetTokens, index: 1 | 2): StyleNode {
         y: middle,
         align: 'right',
         size: tokens.keys.speedSize,
-        weight: 600,
+        weight: tokens.keys.speedWeight,
         tabular: true,
       }),
       {

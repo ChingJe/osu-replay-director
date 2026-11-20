@@ -14,6 +14,8 @@ export const ARC_TOKENS: SetTokens = {
   backing: { kind: 'plate', noun: 'a leaning plate', rule: 3 },
   ink: null,
   numberWeight: 700,
+  primaryWeight: 700,
+  labelWeight: 800,
   topRow: {
     size: 24,
     middle: 18,
@@ -33,8 +35,9 @@ export const ARC_TOKENS: SetTokens = {
   },
   keys: {
     row: { height: 48, gap: 8 },
-    trail: { width: 188, inset: 9, minimum: 10, radius: 2 },
+    trail: { width: 188, inset: 9, minimum: 10, radius: 2, fade: 0.6 },
     speedSize: 17,
+    speedWeight: 600,
     speedRight: 266,
     bar: { x: 272, width: 5 },
     count: { x: 282, width: 38, size: 14, lift: 8, drop: 10, inset: 0 },
@@ -43,6 +46,7 @@ export const ARC_TOKENS: SetTokens = {
   playerInfo: {
     avatar: { x: 158, y: 6, side: 64, radius: 4 },
     initialSize: 34,
+    initialWeight: 900,
     rankGap: 12,
     nameY: 90,
     nameSize: 22,

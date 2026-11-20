@@ -17,6 +17,8 @@ export const BLOCK_TOKENS: SetTokens = {
   backing: { kind: 'plate', noun: 'a block', rule: 5 },
   ink: null,
   numberWeight: 800,
+  primaryWeight: 800,
+  labelWeight: 800,
   topRow: {
     size: 20,
     middle: 18,
@@ -36,8 +38,9 @@ export const BLOCK_TOKENS: SetTokens = {
   },
   keys: {
     row: { height: 48, gap: 8 },
-    trail: { width: 172, inset: 10, minimum: 10, radius: 0 },
+    trail: { width: 172, inset: 10, minimum: 10, radius: 0, fade: 0.6 },
     speedSize: 16,
+    speedWeight: 600,
     speedRight: 240,
     bar: { x: 248, width: 6 },
     count: { x: 254, width: 66, size: 18, lift: 8, drop: 10, inset: 8 },
@@ -46,6 +49,7 @@ export const BLOCK_TOKENS: SetTokens = {
   playerInfo: {
     avatar: { x: 158, y: 12, side: 64, radius: 0 },
     initialSize: 34,
+    initialWeight: 900,
     rankGap: 4,
     nameY: 105,
     nameSize: 18,

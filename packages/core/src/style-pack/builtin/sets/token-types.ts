@@ -107,17 +107,20 @@ export interface KeysTokens {
   /** A row's height and the gap between the two rows. */
   readonly row: { readonly height: number; readonly gap: number };
   /**
-   * The trail's width, its blocks' inset from the row's top and bottom, the smallest block and
-   * the corner radius of a block.
+   * The trail's width, its blocks' inset from the row's top and bottom, the smallest block, the
+   * corner radius of a block, and how much of its strength a block loses on its way to the left
+   * edge (0–1).
    */
   readonly trail: {
     readonly width: number;
     readonly inset: number;
     readonly minimum: number;
     readonly radius: number;
+    readonly fade: number;
   };
-  /** The size of the speed text and where it ends. */
+  /** The size and weight of the speed text, and where it ends. */
   readonly speedSize: number;
+  readonly speedWeight: number;
   readonly speedRight: number;
   /** The key's bar. */
   readonly bar: { readonly x: number; readonly width: number };
@@ -155,8 +158,9 @@ export interface PlayerInfoTokens {
     readonly side: number;
     readonly radius: number;
   };
-  /** The size of the initial that stands in for the picture. */
+  /** The size and weight of the initial that stands in for the picture. */
   readonly initialSize: number;
+  readonly initialWeight: number;
   /** The gap between the picture and the ranks either side of it. */
   readonly rankGap: number;
   /** The middle line of the name, and its size. */
@@ -412,6 +416,10 @@ export interface SetTokens {
   readonly ink: SetInk | null;
   /** The weight of the set's numbers (the counters, the top row, the hit error's counts). */
   readonly numberWeight: number;
+  /** The weight of the primary number of a counter (the combo, the pp). */
+  readonly primaryWeight: number;
+  /** The weight of the small labels. */
+  readonly labelWeight: number;
   readonly palette: SetPalette;
   readonly topRow: TopRowTokens;
   readonly hitError: HitErrorTokens;

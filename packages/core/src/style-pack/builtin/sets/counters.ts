@@ -139,7 +139,7 @@ export function comboSet(tokens: SetTokens): StylePackManifest {
           text: '{combo}',
           y: 0,
           size: tokens.ramp.primary,
-          weight: tokens.numberWeight,
+          weight: tokens.primaryWeight,
           tabular: true,
         }),
         origin: ['50%', '50%'],
@@ -196,7 +196,7 @@ export function ppSet(tokens: SetTokens): StylePackManifest {
         text: "{var(--now) == null ? '—' : thousands(var(--now))}",
         y: 0,
         size: tokens.ramp.primary,
-        weight: tokens.numberWeight,
+        weight: tokens.primaryWeight,
         tabular: true,
       }),
       secondary: setText(tokens, {
