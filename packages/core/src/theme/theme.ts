@@ -152,6 +152,17 @@ export const DIRECTOR_THEME: Readonly<ComponentTheme> = Object.freeze({
 }) as Readonly<ComponentTheme>;
 
 /**
+ * The colours of the judgements in every set of styles. The sets share them so that a layout that
+ * mixes the packs of two sets reads one way, and a set's own theme need not repeat them.
+ */
+const SET_JUDGEMENT: ComponentTheme['colours']['judgement'] = Object.freeze({
+  great: '#62b8ff',
+  ok: '#7fdc8a',
+  meh: '#e8c23a',
+  miss: '#ff6b6b',
+});
+
+/**
  * The theme of the Arc set of styles: near-black plates, a blue accent, Nunito for everything,
  * labels in spaced lower case, and no theme shadows (the set's own packs draw a short hard shadow
  * under their text).
@@ -166,7 +177,7 @@ export const ARC_THEME: Readonly<ComponentTheme> = Object.freeze({
     surfaceAlpha: 0.92,
     border: DIRECTOR_THEME.colours.border,
     borderAlpha: DIRECTOR_THEME.colours.borderAlpha,
-    judgement: Object.freeze({ great: '#62b8ff', ok: '#7fdc8a', meh: '#e8c23a', miss: '#ff6b6b' }),
+    judgement: SET_JUDGEMENT,
   }),
   fonts: Object.freeze({ display: 'nunito', body: 'nunito', numbers: 'nunito' }),
   plate: 'solid',
@@ -189,7 +200,7 @@ export const BLOCK_THEME: Readonly<ComponentTheme> = Object.freeze({
     surfaceAlpha: 1,
     border: DIRECTOR_THEME.colours.border,
     borderAlpha: DIRECTOR_THEME.colours.borderAlpha,
-    judgement: ARC_THEME.colours.judgement,
+    judgement: SET_JUDGEMENT,
   }),
   fonts: Object.freeze({
     display: 'saira-semi-condensed',
