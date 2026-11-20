@@ -107,6 +107,8 @@ describe('the information widgets', () => {
       // Every judged object adds its made-up pp.
       expect(widgets.pp.current).toBe(state.judged * PP_PER_OBJECT);
       expect(widgets.pp.ss).toBe(160);
+      // The made-up FC pp starts at the SS pp and falls by 2 with each judged object (up to 8).
+      expect(widgets.pp.fcNow).toBe(160 - 2 * Math.min(state.judged, 8));
       const board = widgets.leaderboard!;
       const live = board.rows.find((row) => row.live)!;
       expect(live.username).toBe('Synthetic Player');
