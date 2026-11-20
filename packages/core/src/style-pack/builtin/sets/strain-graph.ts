@@ -2,7 +2,7 @@ import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
 import { HAS_SECTIONS, curveNode } from '../strain-shared.ts';
 import { boxAndPlace } from './geometry.ts';
 import { setLabel, setManifest, setText } from './tokens.ts';
-import type { SetTokens, StrainGraphTokens } from './tokens.ts';
+import type { SetTokens, StrainBars } from './tokens.ts';
 
 /** A legend entry: a swatch in the skill's colour and its name, from `x`. */
 function legendEntry(
@@ -36,7 +36,7 @@ function legendEntry(
 /** The chart of a set with bars: the strain of the beatmap as bars on the surface, and its title. */
 function barsGraph(
   tokens: SetTokens,
-  bars: NonNullable<StrainGraphTokens['bars']>,
+  bars: StrainBars,
 ): { params: StyleParam[]; vars: Record<string, string>; children: StyleNode[] } {
   const { inset, gap, title, playhead } = bars;
   const position = '(strains.position ?? 0)';
@@ -138,8 +138,9 @@ function barsGraph(
  * not played yet dimmed, a line where the play is and a legend under it.
  */
 export function strainGraphSet(tokens: SetTokens): StylePackManifest {
-  if (tokens.strainGraph.bars !== null) {
-    const { params, vars, children } = barsGraph(tokens, tokens.strainGraph.bars);
+  const { shape } = tokens.strainGraph;
+  if (shape.kind === 'bars') {
+    const { params, vars, children } = barsGraph(tokens, shape);
     return setManifest(tokens, 'strainGraph', {
       description: 'The strain of the beatmap as bars, the part not played dimmed.',
       ...boxAndPlace('strainGraph'),
@@ -172,14 +173,14 @@ export function strainGraphSet(tokens: SetTokens): StylePackManifest {
     description: 'Aim and speed strain as filled areas, the unplayed part dimmed.',
     ...boxAndPlace('strainGraph'),
     params: [
-      { key: 'aim', kind: 'colour', label: 'Aim colour', default: tokens.strainGraph.aim },
-      { key: 'speed', kind: 'colour', label: 'Speed colour', default: tokens.strainGraph.speed },
+      { key: 'aim', kind: 'colour', label: 'Aim colour', default: shape.aim },
+      { key: 'speed', kind: 'colour', label: 'Speed colour', default: shape.speed },
       { key: 'legend', kind: 'boolean', label: 'Legend', default: true },
       { key: 'dim', kind: 'boolean', label: 'Dim the part not played', default: true },
     ],
     vars: {
       graphWidth: 'box.width',
-      graphHeight: `box.height - ${tokens.strainGraph.legendHeight}`,
+      graphHeight: `box.height - ${shape.legendHeight}`,
       // The played part and the line move by the half pixel.
       right: 'round((strains.position ?? 0) * var(--graphWidth) * 2) / 2',
     },
@@ -206,7 +207,7 @@ export function strainGraphSet(tokens: SetTokens): StylePackManifest {
             x: 'var(--right)',
             width: 'max(0, var(--graphWidth) - var(--right))',
             height: 'var(--graphHeight)',
-            fill: tokens.strainGraph.dim,
+            fill: shape.dim,
           },
           {
             type: 'rect',
@@ -215,7 +216,7 @@ export function strainGraphSet(tokens: SetTokens): StylePackManifest {
             x: 'var(--right) - 1',
             width: 2,
             height: 'var(--graphHeight)',
-            fill: tokens.palette.playhead,
+            fill: shape.playhead,
           },
           {
             type: 'group',

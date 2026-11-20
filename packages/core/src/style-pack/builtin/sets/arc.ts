@@ -86,11 +86,14 @@ export const ARC_TOKENS: SetTokens = {
     },
   },
   strainGraph: {
-    aim: '#7fdc8a',
-    speed: '#c97a6c',
-    dim: 'alpha(#000000, 0.55)',
-    legendHeight: 30,
-    bars: null,
+    shape: {
+      kind: 'areas',
+      aim: '#7fdc8a',
+      speed: '#c97a6c',
+      dim: 'alpha(#000000, 0.55)',
+      playhead: '#eeeeee',
+      legendHeight: 30,
+    },
   },
   counters: { comboMark: 'x', markInAccent: false, breakFlash: 'text' },
   units: { bpm: 'bpm', pp: 'pp' },
@@ -108,7 +111,6 @@ export const ARC_TOKENS: SetTokens = {
     track: '#23272c',
     spent: '#3a4048',
     rest: '#2c3036',
-    playhead: '#eeeeee',
     onLight: '#000000',
   },
 };

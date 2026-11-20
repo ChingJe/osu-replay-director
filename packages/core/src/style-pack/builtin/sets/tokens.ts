@@ -43,8 +43,6 @@ export interface SetPalette {
   /** A block of the keys' trail that has been let go, and a key's bar at rest. */
   readonly spent: string;
   readonly rest: string;
-  /** The line that marks the play's place on the strain graph. */
-  readonly playhead: string;
   /** The ink on a plate in the accent or in the text colour. */
   readonly onLight: string;
 }
@@ -273,28 +271,38 @@ export interface HealthFrame {
   readonly gap: number;
 }
 
-/** The strain graph: the default colours of its two skills, the dimmed part and the legend's strip. */
+/** The strain graph: drawn as areas or as bars, as `shape` says. */
 export interface StrainGraphTokens {
+  readonly shape: StrainAreas | StrainBars;
+}
+
+/** Aim and speed as two filled areas, the part not played yet dimmed, with a legend under them. */
+export interface StrainAreas {
+  readonly kind: 'areas';
+  /** The default colours of the two skills. */
   readonly aim: string;
   readonly speed: string;
   /** The colour drawn over the part of the graph not played yet. */
   readonly dim: string;
+  /** The line that marks where the play is. */
+  readonly playhead: string;
   /** The height of the strip under the graph that holds the legend, in px. */
   readonly legendHeight: number;
-  /**
-   * Null for the graph drawn as areas. Else it is bars on the surface: `count` of them (the
-   * option's default), `inset` px in from the edges, `gap` apart, with a `title` strip
-   * above (the legend) and a line `playhead` wide in the accent where the play is.
-   */
-  readonly bars: {
-    readonly count: number;
-    readonly inset: { readonly x: number; readonly y: number };
-    readonly gap: number;
-    readonly title: number;
-    readonly playhead: number;
-    /** The colour of a bar that is not played yet. */
-    readonly unplayed: string;
-  } | null;
+}
+
+/**
+ * The strain cut into bars on the surface: `count` of them (the option's default), `inset` px in
+ * from the edges, `gap` apart, with a `title` strip above (the legend), the bars not played yet
+ * in `unplayed` and a line `playhead` wide in the accent where the play is.
+ */
+export interface StrainBars {
+  readonly kind: 'bars';
+  readonly count: number;
+  readonly inset: { readonly x: number; readonly y: number };
+  readonly gap: number;
+  readonly title: number;
+  readonly playhead: number;
+  readonly unplayed: string;
 }
 
 export interface SetTokens {
