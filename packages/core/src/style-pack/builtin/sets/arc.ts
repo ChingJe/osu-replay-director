@@ -19,8 +19,7 @@ export const ARC_TOKENS: SetTokens = {
   topRow: {
     size: 24,
     middle: 18,
-    gradeGap: 8,
-    shape: { kind: 'plain', star: { x: 12, radius: 11, numberX: 30 } },
+    shape: { kind: 'plain', star: { x: 12, radius: 11, numberX: 30 }, gradeGap: 8 },
   },
   hitError: {
     padding: 12,
@@ -106,7 +105,12 @@ export const ARC_TOKENS: SetTokens = {
       legendHeight: 30,
     },
   },
-  counters: { comboMark: 'x', markInAccent: false, breakFlash: 'text' },
+  counters: {
+    breakColour: 'theme.judgement.miss',
+    comboMark: 'x',
+    markInAccent: false,
+    breakFlash: 'text',
+  },
   units: { bpm: 'bpm', pp: 'pp' },
   scoreSeparator: 'space',
   capitals: false,

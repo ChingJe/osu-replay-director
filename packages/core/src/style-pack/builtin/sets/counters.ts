@@ -104,13 +104,13 @@ function breakKeyframes(tokens: SetTokens): NonNullable<StylePackManifest['keyfr
   return tokens.counters.breakFlash === 'text'
     ? {
         break: {
-          '0%': { colour: 'theme.judgement.miss' },
+          '0%': { colour: tokens.counters.breakColour },
           '100%': { colour: inkText(tokens) },
         },
       }
     : {
         break: {
-          '0%': { fill: 'theme.judgement.miss' },
+          '0%': { fill: tokens.counters.breakColour },
           '100%': { fill: 'theme.surface' },
         },
       };

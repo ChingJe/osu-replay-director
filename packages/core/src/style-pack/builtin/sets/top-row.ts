@@ -2,7 +2,13 @@ import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
 import { READY, starPoints } from '../shared.ts';
 import { boxAndPlace } from './geometry.ts';
 import { platePalette, setLabel, setManifest, setText } from './tokens.ts';
-import type { SetTokens, TopRowBlocks, TopRowStacked, TopRowTokens } from './token-types.ts';
+import type {
+  SetTokens,
+  TopRowBlocks,
+  TopRowPlain,
+  TopRowStacked,
+  TopRowTokens,
+} from './token-types.ts';
 
 /** How the numbers of the top row are drawn. */
 type TopRowShape = TopRowTokens['shape'];
@@ -189,12 +195,12 @@ export function scoreSet(tokens: SetTokens): StylePackManifest {
 }
 
 /** The accuracy line of a set without blocks: the accuracy and the grade after it, in a row. */
-function accuracyLine(tokens: SetTokens): StyleNode {
+function accuracyLine(tokens: SetTokens, shape: TopRowPlain): StyleNode {
   return {
     type: 'group',
     id: 'line',
     width: 'box.width',
-    layout: { direction: 'row', gap: tokens.topRow.gradeGap, align: 'end' },
+    layout: { direction: 'row', gap: shape.gradeGap, align: 'end' },
     children: [
       number(tokens, { id: 'value', text: '{accuracy.text}%', align: 'right', tabular: true }),
       number(tokens, {
@@ -247,7 +253,7 @@ function accuracyStacked(tokens: SetTokens, shape: TopRowStacked): StyleNode[] {
  */
 function accuracyBlocks(tokens: SetTokens, shape: TopRowBlocks): StyleNode[] {
   const { accuracyWidth, gradeInk } = shape;
-  const gradeX = accuracyWidth + tokens.topRow.gradeGap;
+  const gradeX = accuracyWidth + shape.gradeGap;
   const gradeWidth = `box.width - ${gradeX}`;
   return [
     block('block', 'theme.text', accuracyWidth),
@@ -302,7 +308,7 @@ export function accuracySet(tokens: SetTokens): StylePackManifest {
           shape.kind === 'stacked'
             ? accuracyStacked(tokens, shape)
             : shape.kind === 'plain'
-              ? [accuracyLine(tokens)]
+              ? [accuracyLine(tokens, shape)]
               : accuracyBlocks(tokens, shape),
       },
     ],

@@ -52,8 +52,6 @@ export interface TopRowTokens {
   /** The size of the numbers, and the middle line they are centred on. */
   readonly size: number;
   readonly middle: number;
-  /** The gap between the accuracy and the grade after it. */
-  readonly gradeGap: number;
   readonly shape: TopRowPlain | TopRowBlocks | TopRowStacked;
 }
 
@@ -64,20 +62,22 @@ export interface TopRowStar {
   readonly numberX: number;
 }
 
-/** Numbers that stand on nothing. */
+/** Numbers that stand on nothing, the grade `gradeGap` after the accuracy. */
 export interface TopRowPlain {
   readonly kind: 'plain';
   readonly star: TopRowStar;
+  readonly gradeGap: number;
 }
 
 /**
  * Each number on a block that fills its box (the stars in the accent, the accuracy in the text
- * colour with the grade on a block of its own after it, the rest on the surface): the accuracy's
- * block is `accuracyWidth` wide and the grade is written in `gradeInk`.
+ * colour with the grade on a block of its own `gradeGap` after it, the rest on the surface): the
+ * accuracy's block is `accuracyWidth` wide and the grade is written in `gradeInk`.
  */
 export interface TopRowBlocks {
   readonly kind: 'blocks';
   readonly star: TopRowStar;
+  readonly gradeGap: number;
   readonly accuracyWidth: number;
   readonly gradeInk: string;
 }
@@ -348,6 +348,8 @@ export interface CounterTokens {
   /** The mark after the highest combo; in its own text, in the accent, when `markInAccent`. */
   readonly comboMark: string;
   readonly markInAccent: boolean;
+  /** The colour a combo break flashes: a colour expression, `theme.judgement.miss` for red. */
+  readonly breakColour: string;
   /** What a combo break flashes red: the combo's number, or the plate under it (a set with a plate). */
   readonly breakFlash: 'text' | 'plate';
 }

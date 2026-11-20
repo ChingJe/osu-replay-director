@@ -22,11 +22,11 @@ export const BLOCK_TOKENS: SetTokens = {
   topRow: {
     size: 20,
     middle: 18,
-    gradeGap: 4,
     shape: {
       kind: 'blocks',
       star: { x: 30, radius: 9, numberX: 46 },
       accuracyWidth: 92,
+      gradeGap: 4,
       gradeInk: 'theme.accent',
     },
   },
@@ -111,7 +111,12 @@ export const BLOCK_TOKENS: SetTokens = {
       plates: true,
     },
   },
-  counters: { comboMark: 'X', markInAccent: true, breakFlash: 'plate' },
+  counters: {
+    breakColour: 'theme.judgement.miss',
+    comboMark: 'X',
+    markInAccent: true,
+    breakFlash: 'plate',
+  },
   units: { bpm: ' BPM', pp: ' PP' },
   scoreSeparator: 'comma',
   capitals: true,
