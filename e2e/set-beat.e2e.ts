@@ -13,7 +13,6 @@ import { makeZip } from '../test-support/archives.ts';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { describeWithHelper } from '../test-support/helper.ts';
 import { osuFile } from '../test-support/osu-file.ts';
-import { BUILTIN_LAYOUT_PRESETS } from '../packages/core/src/index.ts';
 import { SETS } from '../packages/core/src/style-pack/builtin/sets/index.ts';
 import { fakeOnlineAnswers } from './fake-online.ts';
 import { answerImportDialog, launchApp, screenshotDir } from './launch.ts';
