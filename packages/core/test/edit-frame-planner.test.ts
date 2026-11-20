@@ -264,7 +264,10 @@ describe('FramePlanner against the plan made one call at a time', () => {
                 same(framePlanAt(input, time, whole), reference, `framePlanAt ${seed} ${index}`);
                 const advance = legacyAdvance(reference);
                 same(planner.advance(choice, time), advance, `advance ${seed} ${index} ${time}`);
-                for (const key of legacyKeys(reference.layers)) keys.add(key);
+                // The elements keep nothing from one frame to the next, so they are no keys any more.
+                for (const key of legacyKeys(reference.layers)) {
+                  if (!key.startsWith('element:')) keys.add(key);
+                }
                 layers += reference.layers.length;
                 for (const layer of reference.layers) {
                   seen.set(layer.kind, (seen.get(layer.kind) ?? 0) + 1);

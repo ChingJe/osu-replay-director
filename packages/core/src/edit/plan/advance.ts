@@ -53,7 +53,11 @@ export interface AdvanceTemplate {
   readonly stages: readonly (
     PlayStage | (Omit<FailStage, 'progress'> & { start: number; duration: number })
   )[];
-  /** The keys of what the frame draws that goes on from one frame to the next. */
+  /**
+   * The keys of what the frame draws that goes on from one frame to the next: the playbacks, by
+   * session. An element does not go on from frame to frame: what it shows is a function of the
+   * playback it reads and the time.
+   */
   readonly keys: ReadonlySet<string>;
   readonly clockRate: number;
   readonly extent: Readonly<{ start: number; end: number }>;
@@ -98,7 +102,6 @@ export function advanceTemplate(
     if (pick === undefined || pick === null) continue;
     for (const clip of clipsOf(pick)) {
       const read = readOf(clip, clockRate);
-      if (clip.kind === 'element') keys.add(`element:${clip.elementId}`);
       if (read !== null) {
         keys.add(`session:${read.session}`);
         if (clip.kind === 'playfield') {
