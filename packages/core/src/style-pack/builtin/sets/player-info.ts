@@ -71,8 +71,8 @@ interface Frame {
 /** The ranks of a set without blocks: the country rank and its tag to the picture's left, the global rank to its right. */
 function plainRanks(tokens: SetTokens, shape: PlayerPlain, frame: Frame): StyleNode[] {
   const { rankY } = shape;
-  const left = frame.left - tokens.playerInfo.rankGap;
-  const right = frame.right + tokens.playerInfo.rankGap;
+  const left = frame.left - shape.rankGap;
+  const right = frame.right + shape.rankGap;
   return [
     {
       // The country rank ends at the picture: its number, then the code, run from the right.
@@ -177,7 +177,7 @@ function rankBlock(
 
 /** The ranks of a set with blocks: a raised block either side of the picture's frame. */
 function blockRanks(tokens: SetTokens, shape: PlayerBlocks, frame: Frame): StyleNode[] {
-  const gap = tokens.playerInfo.rankGap;
+  const gap = shape.rankGap;
   return [
     rankBlock(tokens, shape, {
       id: 'country-rank',

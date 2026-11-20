@@ -46,17 +46,22 @@ export interface TopRowTokens {
   /** The size of the numbers, and the middle line they are centred on. */
   readonly size: number;
   readonly middle: number;
-  /** The star before the star rating: the centre's x and the radius; then where the number starts. */
-  readonly star: { readonly x: number; readonly radius: number };
-  readonly starNumberX: number;
   /** The gap between the accuracy and the grade after it. */
   readonly gradeGap: number;
   readonly shape: TopRowPlain | TopRowBlocks;
 }
 
+/** The star before the star rating: the centre's x and the radius; then where the number starts. */
+export interface TopRowStar {
+  readonly x: number;
+  readonly radius: number;
+  readonly numberX: number;
+}
+
 /** Numbers that stand on nothing. */
 export interface TopRowPlain {
   readonly kind: 'plain';
+  readonly star: TopRowStar;
 }
 
 /**
@@ -66,6 +71,7 @@ export interface TopRowPlain {
  */
 export interface TopRowBlocks {
   readonly kind: 'blocks';
+  readonly star: TopRowStar;
   readonly accuracyWidth: number;
   readonly gradeInk: string;
 }
@@ -161,8 +167,6 @@ export interface PlayerInfoTokens {
   /** The size and weight of the initial that stands in for the picture. */
   readonly initialSize: number;
   readonly initialWeight: number;
-  /** The gap between the picture and the ranks either side of it. */
-  readonly rankGap: number;
   /** The middle line of the name, and its size. */
   readonly nameY: number;
   readonly nameSize: number;
@@ -171,11 +175,12 @@ export interface PlayerInfoTokens {
 }
 
 /**
- * A player drawn on nothing: the ranks stand on `rankY`, the country rank with the country code
- * in a `tag` (its size, its radius and the size of the code).
+ * A player drawn on nothing: the ranks stand `rankGap` from the picture, on `rankY`, the country
+ * rank with the country code in a `tag` (its size, its radius and the size of the code).
  */
 export interface PlayerPlain {
   readonly kind: 'plain';
+  readonly rankGap: number;
   readonly rankY: number;
   readonly tag: {
     readonly width: number;
@@ -187,11 +192,12 @@ export interface PlayerPlain {
 
 /**
  * The picture has a frame (`pad` px of the surface round it) with a bar of the accent under it,
- * the name stands on a block, and each rank on a raised block beside the frame with its small
- * label (the country code, "GLOBAL").
+ * the name stands on a block, and each rank on a raised block `rankGap` from the frame with its
+ * small label (the country code, "GLOBAL").
  */
 export interface PlayerBlocks {
   readonly kind: 'blocks';
+  readonly rankGap: number;
   readonly pad: number;
   readonly bar: number;
   readonly name: { readonly width: number; readonly height: number };
@@ -217,12 +223,17 @@ export interface LeaderboardTokens {
   readonly row: { readonly height: number; readonly width: number; readonly left: number };
   /** The footer's height. */
   readonly footer: number;
-  readonly avatar: { readonly x: number; readonly side: number; readonly radius: number };
-  /** Where the name and the score start with and without a picture. */
-  readonly nameX: { readonly withAvatar: number; readonly without: number };
   /** The middle lines of a row's two text lines. */
   readonly upper: number;
   readonly lower: number;
+  readonly shape: LeaderboardPlain | LeaderboardBlocks;
+}
+
+/** What the rows that have a profile picture (and a grade, and a tag for the mods) place. */
+interface LeaderboardPictured {
+  readonly avatar: { readonly x: number; readonly side: number; readonly radius: number };
+  /** Where the name and the score start with and without a picture. */
+  readonly nameX: { readonly withAvatar: number; readonly without: number };
   /** How far the right-hand columns' right edges are from the content's right edge. */
   readonly fromRight: {
     readonly pp: number;
@@ -246,14 +257,13 @@ export interface LeaderboardTokens {
   };
   /** Whether the footer's words are slanted. */
   readonly footerItalic: boolean;
-  readonly shape: LeaderboardPlain | LeaderboardBlocks;
 }
 
 /**
  * Plain rows: the play's row has a bar (`mark` wide, `markHeight` high) to the left of its
  * content, and the rows of everyone else are drawn `dimmed` strong (0–1).
  */
-export interface LeaderboardPlain {
+export interface LeaderboardPlain extends LeaderboardPictured {
   readonly kind: 'plain';
   readonly mark: number;
   readonly markHeight: number;
@@ -261,13 +271,13 @@ export interface LeaderboardPlain {
 }
 
 /**
- * Each row is blocks: a cell for the rank, `rank` wide, and the body; the blocks are `height`
+ * Each row is blocks: a cell for the rank, `rankCell` wide, and the body; the blocks are `height`
  * high in a row that is taller, and the play's row turns them over (the cell takes the accent,
  * the body the text colour, the ink goes dark: `liveMuted` for the secondary text).
  */
-export interface LeaderboardBlocks {
+export interface LeaderboardBlocks extends LeaderboardPictured {
   readonly kind: 'blocks';
-  readonly rank: number;
+  readonly rankCell: number;
   readonly height: number;
   readonly liveMuted: string;
 }

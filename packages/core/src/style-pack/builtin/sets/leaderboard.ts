@@ -3,18 +3,21 @@ import { BOARD_VARS, ORDER_PARAM, boardRoot, rowsParam } from '../leaderboard-sh
 import { PLACEHOLDER_TONES, standInPicture } from '../shared.ts';
 import { boxAndPlace } from './geometry.ts';
 import { PP_GLIDE, setLabel, setManifest, setText } from './tokens.ts';
-import type { SetTokens } from './token-types.ts';
+import type { LeaderboardBlocks, LeaderboardPlain, SetTokens } from './token-types.ts';
+
+/** The rows of a leaderboard that have a profile picture: plain, or on blocks. */
+type Rows = LeaderboardPlain | LeaderboardBlocks;
 
 /** A text of a row, vertically centred on `y` (an expression of the row's variables). */
 function cell(
   tokens: SetTokens,
+  shape: Rows,
   spec: Omit<Parameters<typeof setText>[1], 'shadow' | 'weight'> & {
     readonly weight?: number;
     readonly muted?: boolean;
   },
 ): StyleNode {
   const { muted, weight, ...rest } = spec;
-  const { shape } = tokens.leaderboard;
   return setText(tokens, {
     ...rest,
     weight: weight ?? 600,
@@ -25,8 +28,9 @@ function cell(
 }
 
 /** The row's picture: a stand-in on a tone of the name, its initial, and the profile picture. */
-function pictureNodes(tokens: SetTokens): StyleNode {
-  const { row, avatar } = tokens.leaderboard;
+function pictureNodes(tokens: SetTokens, shape: Rows): StyleNode {
+  const { row } = tokens.leaderboard;
+  const { avatar } = shape;
   const side = avatar.side;
   return {
     type: 'group',
@@ -57,8 +61,9 @@ function pictureNodes(tokens: SetTokens): StyleNode {
 }
 
 /** One row's content at full size, in a group the row shrinks when many rows are shown. */
-function content(tokens: SetTokens): StyleNode {
-  const { row, upper, lower, fromRight, mods, rank, shape } = tokens.leaderboard;
+function content(tokens: SetTokens, shape: Rows): StyleNode {
+  const { row, upper, lower } = tokens.leaderboard;
+  const { fromRight, mods, rank } = shape;
   const right = (from: number): string => `var(--contentWidth) - ${from}`;
   // On blocks the play's row turns them over: its ink goes dark where the others' is light.
   const text =
@@ -73,16 +78,16 @@ function content(tokens: SetTokens): StyleNode {
             type: 'rect',
             id: 'rank-block',
             y: (row.height - shape.height) / 2,
-            width: shape.rank,
+            width: shape.rankCell,
             height: shape.height,
             fill: `item.live ? theme.accent : ${tokens.palette.raised}`,
           },
           {
             type: 'rect',
             id: 'body-block',
-            x: shape.rank,
+            x: shape.rankCell,
             y: (row.height - shape.height) / 2,
-            width: `var(--contentWidth) - ${shape.rank}`,
+            width: `var(--contentWidth) - ${shape.rankCell}`,
             height: shape.height,
             fill: 'item.live ? theme.text : theme.surface',
           },
@@ -98,7 +103,7 @@ function content(tokens: SetTokens): StyleNode {
     origin: [0, 0],
     children: [
       ...plates,
-      cell(tokens, {
+      cell(tokens, shape, {
         id: 'rank',
         text: '{item.rank}',
         x: rank.x,
@@ -108,8 +113,8 @@ function content(tokens: SetTokens): StyleNode {
         weight: 800,
         colour: shape.kind === 'plain' ? 'theme.muted' : text,
       }),
-      pictureNodes(tokens),
-      cell(tokens, {
+      pictureNodes(tokens, shape),
+      cell(tokens, shape, {
         id: 'grade',
         text: '{item.grade}',
         x: 'var(--gradeX)',
@@ -120,7 +125,7 @@ function content(tokens: SetTokens): StyleNode {
         colour: '#ffffff',
         tint: 'item.grade.colour',
       }),
-      cell(tokens, {
+      cell(tokens, shape, {
         id: 'name',
         text: '{ellipsis(item.name, 14)}',
         x: 'var(--nameX)',
@@ -131,7 +136,7 @@ function content(tokens: SetTokens): StyleNode {
         ...(tokens.capitals ? { uppercase: true } : {}),
         muted: true,
       }),
-      cell(tokens, {
+      cell(tokens, shape, {
         id: 'score',
         text: "{fixed(item.score / 1000000, 1) + 'M'}",
         x: 'var(--nameX)',
@@ -140,7 +145,7 @@ function content(tokens: SetTokens): StyleNode {
         colour: muted,
         tabular: true,
       }),
-      cell(tokens, {
+      cell(tokens, shape, {
         id: 'combo',
         text: "{thousands(item.combo.max) + 'x'}",
         x: right(fromRight.combo),
@@ -150,7 +155,7 @@ function content(tokens: SetTokens): StyleNode {
         colour: muted,
         tabular: true,
       }),
-      cell(tokens, {
+      cell(tokens, shape, {
         id: 'misses',
         visible: 'item.count.miss > 0',
         text: '{item.count.miss}',
@@ -162,7 +167,7 @@ function content(tokens: SetTokens): StyleNode {
         colour: 'theme.judgement.miss',
         tabular: true,
       }),
-      cell(tokens, {
+      cell(tokens, shape, {
         id: 'pp',
         // The play's row writes the gliding pp of the pp element, so that the two always show the
         // same number. The rows are still ranked by the pp itself (the order comes with the list):
@@ -178,7 +183,7 @@ function content(tokens: SetTokens): StyleNode {
         tabular: true,
         muted: true,
       }),
-      cell(tokens, {
+      cell(tokens, shape, {
         id: 'accuracy',
         text: '{item.accuracy.text}%',
         x: right(fromRight.pp),
@@ -221,7 +226,8 @@ function content(tokens: SetTokens): StyleNode {
  * when a rank changes, and the footer says how the board is sorted.
  */
 export function leaderboardSet(tokens: SetTokens): StylePackManifest {
-  const { row, footer, nameX, rank, grade, footerItalic, shape } = tokens.leaderboard;
+  const { row, footer, shape } = tokens.leaderboard;
+  const { nameX, rank, grade, footerItalic } = shape;
   return setManifest(tokens, 'leaderboard', {
     description: 'Plain rows with a profile picture, the grade, the pp and the accuracy.',
     ...boxAndPlace('leaderboard'),
@@ -274,7 +280,7 @@ export function leaderboardSet(tokens: SetTokens): StylePackManifest {
                   } satisfies StyleNode,
                 ]
               : []),
-            content(tokens),
+            content(tokens, shape),
           ],
         },
       },

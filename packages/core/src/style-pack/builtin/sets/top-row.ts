@@ -35,7 +35,8 @@ function number(
 
 /** The star rating so far: a star in the accent and the rating. */
 export function starsSet(tokens: SetTokens): StylePackManifest {
-  const plain = tokens.topRow.shape.kind === 'plain';
+  const { shape } = tokens.topRow;
+  const plain = shape.kind === 'plain';
   return setManifest(tokens, 'stars', {
     description: 'The star rating of the beatmap so far, with a star before it.',
     ...boxAndPlace('stars'),
@@ -52,15 +53,15 @@ export function starsSet(tokens: SetTokens): StylePackManifest {
           {
             type: 'polygon',
             id: 'star',
-            x: tokens.topRow.star.x,
+            x: shape.star.x,
             y: tokens.topRow.middle,
             fill: plain ? 'theme.accent' : tokens.palette.onLight,
-            points: starPoints(tokens.topRow.star.radius),
+            points: starPoints(shape.star.radius),
           },
           number(tokens, {
             id: 'value',
             text: '{stars.text}',
-            x: tokens.topRow.starNumberX,
+            x: shape.star.numberX,
             ...(plain ? {} : { colour: tokens.palette.onLight }),
           }),
         ],
