@@ -254,14 +254,27 @@ function accuracyStacked(tokens: SetTokens, shape: TopRowStacked): StyleNode[] {
       y: `var(--label) ? 0 : box.height / 2 - ${tokens.topRow.middle}`,
       width: 'box.width',
       layout: { direction: 'row', gap: 0, align: 'center' },
+      // The three parts share the box's width, so that a full "100.00% SSH" is squeezed to fit
+      // it instead of running into the score; they stay as they are for any ordinary accuracy.
       children: [
-        number(tokens, { id: 'value', text: '{accuracy.text}' }),
-        number(tokens, { id: 'percent', text: '%', colour: 'theme.accent' }),
+        number(tokens, {
+          id: 'value',
+          text: '{accuracy.text}',
+          tabular: true,
+          maxWidth: 'box.width * 0.58',
+        }),
+        number(tokens, {
+          id: 'percent',
+          text: '%',
+          colour: 'theme.accent',
+          maxWidth: 'box.width * 0.17',
+        }),
         number(tokens, {
           id: 'grade',
           visible: 'var(--grade)',
           text: ' {grade}',
           weight: shape.gradeWeight,
+          maxWidth: 'box.width * 0.25',
         }),
       ],
     },
