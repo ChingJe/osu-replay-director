@@ -170,11 +170,12 @@ describe('the information widgets', () => {
     }
   });
 
-  it('pp: the current pp with its unit, the FC pp below while it differs', () => {
+  it('pp: the current pp with its unit, the live FC pp below while it differs', () => {
     const pp = widget('pp');
     pp.update(state(FRAME), 0);
-    expect(texts(pp.display)).toEqual(['123', 'PP', 'FC 140']);
-    pp.update(state({ ...FRAME, pp: { current: 140.4, fc: 140.2, ss: 300, fcNow: 150 } }), 0);
+    expect(texts(pp.display)).toEqual(['123', 'PP', 'FC 150']);
+    // The figure at the end of the play (`fc`) is not the one shown or compared.
+    pp.update(state({ ...FRAME, pp: { current: 140.4, fc: 200, ss: 300, fcNow: 140.2 } }), 0);
     expect(texts(pp.display)).toEqual(['140', 'PP']);
     pp.update(state({ ...FRAME, pp: { current: null, fc: null, ss: null, fcNow: null } }), 0);
     expect(texts(pp.display)).toEqual(['—', 'PP']);

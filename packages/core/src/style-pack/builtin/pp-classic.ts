@@ -1,11 +1,14 @@
 import { PP_TEXT, READY, builtinManifest, widgetText } from './shared.ts';
 
-/** The pp so far with a `PP` unit, right-aligned, and (as an option) the FC pp below it. */
+/**
+ * The pp so far with a `PP` unit, right-aligned, and (as an option) the pp the play would have as
+ * a full combo from here on (`pp.fcNow`) below it.
+ */
 export const PP_CLASSIC = builtinManifest({
   styleId: 'pp.classic',
   type: 'pp',
   name: 'Classic',
-  description: 'The pp so far, with the pp the play would have as a full combo below it.',
+  description: 'The pp so far, with the pp the play would have as a full combo from here on below it.',
   box: { width: 190, height: 40 },
   place: { x: 1710, y: 134 },
   params: [{ key: 'showFc', kind: 'boolean', label: 'Show FC pp', default: true }],
@@ -39,9 +42,9 @@ export const PP_CLASSIC = builtinManifest({
         }),
         widgetText({
           id: 'fc',
-          text: 'FC {thousands(pp.fc ?? 0)}',
+          text: 'FC {thousands(pp.fcNow ?? 0)}',
           visible:
-            'var(--showFc) and pp != null and pp.fc != null and thousands(pp.fc) != thousands(pp)',
+            'var(--showFc) and pp != null and pp.fcNow != null and thousands(pp.fcNow) != thousands(pp)',
           x: 190,
           y: 50,
           align: 'right',

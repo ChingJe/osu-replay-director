@@ -173,7 +173,7 @@ describe('the overlay styles', () => {
     expect(shown('builtin:hitError.ur')).toEqual(['Miss', '1', 'UR', '84.20', '100', '2']);
     // Without the difficulty's max combo the combo box writes an `x`.
     expect(shown('builtin:combo.box')).toEqual(['Combo', '412', 'x']);
-    expect(shown('builtin:pp.box')).toEqual(['PP', '612', ' / 655']);
+    expect(shown('builtin:pp.box')).toEqual(['PP', '612', ' / 660']);
   });
 
   it('keep an element’s box between styles drawn at the same size, else take the new size', () => {

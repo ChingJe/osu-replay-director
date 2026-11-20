@@ -689,9 +689,13 @@ describe('the pp styles', () => {
     ).toEqual([]);
   });
 
-  it('show the FC pp below only when it differs', () => {
+  it('show the live FC pp below only when it differs, not the figure at the end of the play', () => {
+    // `pp.fc` is a different number throughout: it must not be what is shown or compared.
     const fc = (current: number, full: number | null, showFc = true) =>
-      textById(pp('builtin:pp.classic', { pp: current, 'pp.fc': full }, { showFc }), 'fc');
+      textById(
+        pp('builtin:pp.classic', { pp: current, 'pp.fc': 999, 'pp.fcNow': full }, { showFc }),
+        'fc',
+      );
     expect(fc(612.4, 655)!.text).toBe('FC 655');
     expect(fc(655.2, 655.4)).toBeUndefined();
     expect(fc(612, null)).toBeUndefined();
@@ -754,9 +758,16 @@ describe('the pp styles', () => {
         textById(nodes, 'rest')!.text,
       ];
     };
-    expect(numbers({ pp: 612.4, 'pp.fc': 655 }, true)).toEqual(['Perf', '612', ' / 655']);
-    expect(numbers({ pp: 612.4, 'pp.fc': 655 }, false)).toEqual(['Perf', '612', '']);
-    expect(numbers({ pp: null, 'pp.fc': 655 }, true)).toEqual(['Perf', '\u2014', '']);
+    // `pp.fc` is a different number throughout: the box shows the live `pp.fcNow`.
+    const at = (current: number | null, now: number | null) => ({
+      pp: current,
+      'pp.fc': 999,
+      'pp.fcNow': now,
+    });
+    expect(numbers(at(612.4, 655), true)).toEqual(['Perf', '612', ' / 655']);
+    expect(numbers(at(612.4, 655), false)).toEqual(['Perf', '612', '']);
+    expect(numbers(at(null, 655), true)).toEqual(['Perf', '\u2014', '']);
+    expect(numbers(at(612.4, null), true)).toEqual(['Perf', '612', '']);
   });
 });
 

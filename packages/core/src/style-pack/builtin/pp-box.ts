@@ -27,20 +27,21 @@ function cornerNodes(): StyleNode[] {
 
 /**
  * An info box on the theme's plate, framed by corner marks in the accent: a label on the left,
- * the pp so far on the right, and (as an option) ` / <the FC pp>` after it in the muted colour.
+ * the pp so far on the right, and (as an option) ` / <the FC pp so far>` (`pp.fcNow`) after it in
+ * the muted colour.
  */
 export const PP_BOX = builtinManifest({
   styleId: 'pp.box',
   type: 'pp',
   name: 'Info box',
-  description: 'The pp so far in a framed box, with the full-combo pp after it.',
+  description: 'The pp so far in a framed box, with the pp the play would have as a full combo from here on after it.',
   box: { width: 220, height: 64 },
   place: { x: 1120, y: 996 },
   params: [
     { key: 'label', kind: 'text', label: 'Label', default: 'PP', maxLength: 24 },
     { key: 'fc', kind: 'boolean', label: 'Show FC pp', default: true },
   ],
-  vars: { show: 'var(--fc) and pp != null and pp.fc != null' },
+  vars: { show: 'var(--fc) and pp != null and pp.fcNow != null' },
   root: [
     {
       type: 'group',
@@ -73,7 +74,7 @@ export const PP_BOX = builtinManifest({
             {
               type: 'text',
               id: 'rest',
-              text: "{var(--show) ? ' / ' : ''}{var(--show) ? thousands(pp.fc ?? 0) : ''}",
+              text: "{var(--show) ? ' / ' : ''}{var(--show) ? thousands(pp.fcNow ?? 0) : ''}",
               y: 34.2,
               align: 'right',
               valign: 'middle',
