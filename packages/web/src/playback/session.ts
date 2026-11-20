@@ -464,12 +464,14 @@ export class PlaybackSession {
 
   /**
    * One animation frame that only brings the state up to date, for the frames an export goes
-   * through without drawing them: what `update` does for the engine (the frames fed, the
-   * spinners' clearing latch) and the frame's time, cursor and notifications for the renderer.
-   * It leaves out everything that is only for the picture or the ear: the HUD's values, the
-   * countdown and progress, the flashlight, the sounds and loops. Each of those is worked out
-   * from the engine's state and the time alone, so the next `update` shows the same as if
-   * every frame before it had been one.
+   * through without drawing them: what `update` does for the engine (the frames fed and the
+   * spinners synced, as every frame does) and the frame's time, cursor and notifications for the
+   * renderer. The spinner sync is kept for parity with `update`; nothing that is drawn later
+   * depends on it today, because the engine reports a spinner's clearing in the same step as the
+   * event that latches it. It leaves out everything that is only for the picture or the ear: the
+   * HUD's values, the countdown and progress, the flashlight, the sounds and loops. Each of
+   * those is worked out from the engine's state and the time alone, so the next `update` shows
+   * the same as if every frame before it had been one.
    */
   advance(): void {
     const shown = this.shownTime(this.options.music.currentTime());

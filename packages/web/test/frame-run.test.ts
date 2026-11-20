@@ -25,7 +25,7 @@ function world() {
   const log: string[] = [];
   const state = { value: 0, disposed: false, disposedAfter: undefined as number | undefined };
   const drawn = new Map<number, number>();
-  const fails = { dryAt: -1 };
+  const fails = { advanceAt: -1 };
   const steps: FrameSteps = {
     restart: () => {
       log.push('restart');
@@ -35,9 +35,9 @@ function world() {
       continuingKeys(
         frame >= PLAY_FROM ? [{ kind: 'play', session: 'main' } as unknown as Layer] : [],
       ),
-    dry: (frame) => {
-      if (frame === fails.dryAt) throw new Error('the frame went wrong');
-      log.push(`dry ${frame}`);
+    advance: (frame) => {
+      if (frame === fails.advanceAt) throw new Error('the frame went wrong');
+      log.push(`advance ${frame}`);
       // Before the play there is nothing that goes on: the run starts from nothing again.
       state.value = frame >= PLAY_FROM ? chain(state.value, frame) : 0;
       if (state.disposedAfter !== undefined && frame >= state.disposedAfter) state.disposed = true;
@@ -59,8 +59,10 @@ async function reference(index: number): Promise<number> {
   return drawn.get(index)!;
 }
 
-const dried = (log: readonly string[]): number[] =>
-  log.filter((line) => line.startsWith('dry ')).map((line) => Number(line.slice(4)));
+const advanced = (log: readonly string[]): number[] =>
+  log
+    .filter((line) => line.startsWith('advance '))
+    .map((line) => Number(line.slice('advance '.length)));
 const restarts = (log: readonly string[]): number =>
   log.filter((line) => line === 'restart').length;
 const exactly: RunOptions = {};
@@ -72,7 +74,7 @@ describe('a frame after a jump', () => {
     const exact = await new FrameRun(steps).render(300);
     expect(exact).toBe(true);
     expect(restarts(log)).toBe(1);
-    expect(dried(log)).toEqual(Array.from({ length: 300 - PLAY_FROM }, (_, i) => PLAY_FROM + i));
+    expect(advanced(log)).toEqual(Array.from({ length: 300 - PLAY_FROM }, (_, i) => PLAY_FROM + i));
   });
 
   it('goes on from the frame it is exactly at, and is the same frame as one from the start', async () => {
@@ -83,7 +85,7 @@ describe('a frame after a jump', () => {
     expect(await run.render(500)).toBe(true);
     // Only the frames between, from the one after the frame drawn: no start over.
     expect(restarts(log)).toBe(0);
-    expect(dried(log)).toEqual(Array.from({ length: 199 }, (_, i) => 301 + i));
+    expect(advanced(log)).toEqual(Array.from({ length: 199 }, (_, i) => 301 + i));
     expect(drawn.get(500)).toBe(await reference(500));
   });
 
@@ -115,7 +117,7 @@ describe('a frame after a jump', () => {
     log.length = 0;
     await run.render(400);
     expect(restarts(log)).toBe(1);
-    expect(dried(log)[0]).toBe(PLAY_FROM);
+    expect(advanced(log)[0]).toBe(PLAY_FROM);
     expect(drawn.get(400)).toBe(await reference(400));
   });
 
@@ -127,7 +129,7 @@ describe('a frame after a jump', () => {
     // Far from the exact place: a quick start of its own, not the video's frame.
     expect(await run.render(700, quickly)).toBe(false);
     expect(restarts(log)).toBe(1);
-    expect(dried(log)).toEqual(Array.from({ length: NEAR }, (_, i) => 700 - NEAR + i));
+    expect(advanced(log)).toEqual(Array.from({ length: NEAR }, (_, i) => 700 - NEAR + i));
     log.length = 0;
     // Nowhere exact now: the exact frame starts over, and is the video's own.
     expect(await run.render(800, exactly)).toBe(true);
@@ -181,14 +183,14 @@ describe('a warm-up that is given up', () => {
     const run = new FrameRun(steps);
     // The caller moves on once the play has been gone through for a while.
     await expect(
-      run.render(500, { abandon: () => dried(log).length >= 60 }),
+      run.render(500, { abandon: () => advanced(log).length >= 60 }),
     ).rejects.toBeInstanceOf(Abandoned);
     expect(log.some((line) => line.startsWith('draw'))).toBe(false);
-    const reached = Math.max(...dried(log));
+    const reached = Math.max(...advanced(log));
     log.length = 0;
     expect(await run.render(500)).toBe(true);
     expect(restarts(log)).toBe(0);
-    expect(dried(log)[0]).toBe(reached + 1);
+    expect(advanced(log)[0]).toBe(reached + 1);
     expect(drawn.get(500)).toBe(await reference(500));
   });
 
@@ -214,13 +216,13 @@ describe('a warm-up that is given up', () => {
 });
 
 describe('a frame that fails', () => {
-  it('leaves the playbacks nowhere exact: a failed dry frame is not counted as gone through', async () => {
+  it('leaves the playbacks nowhere exact: a failed frame that is only gone through is not counted as gone through', async () => {
     const { steps, log, fails } = world();
     const run = new FrameRun(steps);
     await run.render(300);
-    fails.dryAt = 350;
+    fails.advanceAt = 350;
     await expect(run.render(400)).rejects.toThrow('the frame went wrong');
-    fails.dryAt = -1;
+    fails.advanceAt = -1;
     log.length = 0;
     // The frame 350 was not gone through (it failed half way): going on from 350 as if it was
     // would be wrong, and so is trusting the frames before it.

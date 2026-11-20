@@ -206,7 +206,7 @@ declare global {
       /** Where the preview is, without reading any pixels: cheap enough to poll. */
       status(): OrdPreviewStatus;
       snapshot(): OrdPreviewSnapshot;
-      /** Where the preview is, video ms (cheap, unlike `snapshot`, which reads the canvas). */
+      /** Where the preview is, video ms (cheap like `status`, unlike `snapshot`, which reads the canvas). */
       time(): number;
       /** The canvas as a PNG data URL; null without one. */
       png(): string | null;

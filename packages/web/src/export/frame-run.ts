@@ -25,7 +25,7 @@ export interface FrameSteps {
   /** The keys of what frame `index` draws that goes on from one frame to the next (`continuingKeys`). */
   keysAt(index: number): ReadonlySet<string>;
   /** Goes through frame `index` drawing nothing. */
-  dry(index: number): void;
+  advance(index: number): void;
   /** Draws frame `index`; `wait`: for the frames of its pictures and videos to be decoded. */
   draw(index: number, wait: boolean): Promise<void>;
   /** Whether the renderer was let go: the run ends as abandoned. */
@@ -150,7 +150,7 @@ export class FrameRun {
         // Not exact while a frame is half done (it may throw), and exact once it is done: after a quick
         // start nothing is exact.
         this.exactNext = null;
-        steps.dry(at);
+        steps.advance(at);
         if (exact) this.exactNext = at + 1;
       },
       control(1 - searched, searched),

@@ -186,7 +186,7 @@ export class PlanRenderer {
     this.run = new FrameRun({
       restart: () => this.compositor.restart(),
       keysAt: (index) => this.continuing(index),
-      dry: (index) => this.dryFrame(index),
+      advance: (index) => this.advanceFrame(index),
       draw: (index, wait) => this.drawFrame(index, wait),
       disposed: () => this.disposed,
     });
@@ -237,7 +237,7 @@ export class PlanRenderer {
   }
 
   /** Goes through frame `index` without drawing it (see the compositor). */
-  private dryFrame(index: number): void {
+  private advanceFrame(index: number): void {
     const { fps, motionBlur } = this.setup;
     const whole = frameTime(index, fps);
     const times = subframeTimes(index, fps, motionBlur);

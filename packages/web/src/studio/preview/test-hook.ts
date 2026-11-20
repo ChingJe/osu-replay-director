@@ -1,9 +1,10 @@
 /**
  * A view of the studio's preview for the end-to-end tests, exposed as `window.__ordTestPreview`:
- * where it is, whether the picture is exactly the video's frame (`status`, which reads no pixels),
- * and a hash of the pixels of the canvas (`snapshot`, read as the export's frame hashes are). It also moves it to a frame of the video, which
- * the tests cannot do by pointing at the ruler to the frame. It only exists in builds made with
- * `ORD_TEST_HOOKS=1` (see `vite.config.ts`); in other builds the code below is removed as dead code.
+ * where it is, whether the picture is exactly the video's frame (`status`, which reads no
+ * pixels), and a hash of the pixels of the canvas (`snapshot`, read as the export's frame hashes
+ * are). It also moves it to a frame of the video, which the tests cannot do by pointing at the
+ * ruler to the frame. It only exists in builds made with `ORD_TEST_HOOKS=1` (see
+ * `vite.config.ts`); in other builds the code below is removed as dead code.
  */
 
 import { hashCanvas, litShare } from '../../export/test-hook.ts';

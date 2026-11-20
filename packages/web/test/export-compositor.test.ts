@@ -249,10 +249,10 @@ function rig(extra: Partial<CompositorInput> = {}, known: string[] = []): Rig {
   return { compositor, stages, stage, play: playLook, game, shown, tracked, steps };
 }
 
-/** Composes `plan` as a frame, or with `dry` only goes through it. */
-function frame(rigged: Rig, plan: FramePlan, dry = false): void {
+/** Composes `plan` as a frame, or with `advanceOnly` only goes through it. */
+function frame(rigged: Rig, plan: FramePlan, advanceOnly = false): void {
   rigged.compositor.beginFrame();
-  if (dry) rigged.compositor.advanceFrame(plan, 0);
+  if (advanceOnly) rigged.compositor.advanceFrame(plan, 0);
   else rigged.compositor.compose(plan, 0, null);
   rigged.compositor.endFrame();
 }
@@ -349,7 +349,7 @@ describe('the plays', () => {
     expect(callsOf('drawTexture')).toEqual([]);
   });
 
-  it('does nothing visible in a dry frame, but goes through the sessions', () => {
+  it('does nothing visible in a frame that is only gone through, but goes through the sessions', () => {
     const rigged = rig();
     frame(rigged, planOf(play({ placement: placement({ scale: 0.5 }) })), true);
     expect(hoisted.calls).toEqual([]);
@@ -445,7 +445,7 @@ describe('the background', () => {
     expect(callsOf('backgroundUpdate')).toEqual([]);
   });
 
-  it('is not drawn in a dry frame', () => {
+  it('is not drawn in a frame that is only gone through', () => {
     const rigged = rig();
     frame(rigged, planOf(backgroundLayer()), true);
     expect(hoisted.calls).toEqual([]);
@@ -465,7 +465,7 @@ describe('the failure effect', () => {
     }) as Layer;
   const withEffect = (): Rig => rig({ sceneData: {} as CompositorInput['sceneData'] });
 
-  it('goes through the playback of a failure effect in a dry frame, drawing nothing', () => {
+  it('goes through the playback of a failure effect in a frame that is only gone through, drawing nothing', () => {
     const rigged = withEffect();
     frame(rigged, planOf(fail()), true);
     expect(rigged.steps).toEqual(['advance 0']);
@@ -642,7 +642,7 @@ describe('the elements', () => {
     expect(callsOf('drawMapped')).toHaveLength(1);
   });
 
-  it('goes through an element in a dry frame without drawing it', () => {
+  it('goes through an element in a frame that is only gone through without drawing it', () => {
     const rigged = rig({}, ['hud']);
     frame(rigged, planOf(element('hud')), true);
     expect(hoisted.calls).toEqual([]);
@@ -728,8 +728,8 @@ describe('the fade to black at the ends of a range', () => {
     // Only the black the play is drawn on.
     expect(hoisted.calls).toEqual([{ op: 'clearBlack', target: null }]);
     hoisted.calls.length = 0;
-    const dry = rig();
-    frame(dry, fadingPlan(0.5, play()), true);
+    const advanced = rig();
+    frame(advanced, fadingPlan(0.5, play()), true);
     expect(hoisted.calls).toEqual([]);
   });
 });
