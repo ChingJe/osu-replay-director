@@ -7,7 +7,7 @@ import { SETS } from '../src/style-pack/builtin/sets/index.ts';
 import { SCENE_KINDS } from '../src/scene-kinds.ts';
 import { checkSceneLooks } from '../src/scenes/check-template.ts';
 import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
-import { BUILTIN_THEMES, checkComponentTheme } from '../src/theme/theme.ts';
+import { DIRECTOR_THEME, checkComponentTheme } from '../src/theme/theme.ts';
 
 describe('the built-in presets', () => {
   it('are Stable+, Showcase, a preset for each set of styles and No HUD, with stored layouts that keep the playfield', () => {
@@ -73,7 +73,7 @@ describe('the built-in presets', () => {
     expect(show.scenes.results.styleId).toBe('builtin:results.showcase');
     expect(show.scenes.results.template.id).toBe('results-showcase');
     expect(show.scenes.playerCard.styleId).toBe('builtin:playerCard.compact');
-    expect(show.theme).toEqual(BUILTIN_THEMES.director);
+    expect(show.theme).toEqual(DIRECTOR_THEME);
 
     // A set: the twelve information elements, each in the pack of its type, in the flat scenes.
     for (const tokens of SETS) {

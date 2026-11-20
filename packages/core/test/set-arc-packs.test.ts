@@ -8,7 +8,6 @@ import { describe, expect, it } from 'vitest';
 import { setManifests } from '../src/style-pack/builtin/sets/index.ts';
 import { ARC_TOKENS } from '../src/style-pack/builtin/sets/arc.ts';
 import type {
-  FrameNode,
   GroupFrame,
   PolygonFrame,
   RectFrame,
@@ -19,7 +18,6 @@ import type { Value } from '../src/style-pack/run/values.ts';
 import { ARC_THEME } from '../src/theme/theme.ts';
 import { find, setDrawing, state, text } from './set-pack-draw.ts';
 import { frameIn } from './set-pack-states.ts';
-import type { PackState } from './set-pack-states.ts';
 
 const { pack, draw } = setDrawing(ARC_TOKENS);
 const PACKS = new Map(setManifests(ARC_TOKENS).map((manifest) => [manifest.id, manifest]));

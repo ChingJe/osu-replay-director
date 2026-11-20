@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { firstProblem } from '../src/field-checks.ts';
 import { SETS } from '../src/style-pack/builtin/sets/index.ts';
 import {
-  BUILTIN_THEMES,
   CLASSIC_THEME,
+  DIRECTOR_THEME,
   checkComponentTheme,
   isColourValue,
 } from '../src/theme/theme.ts';
@@ -22,7 +22,8 @@ function edited(edit: (theme: ComponentTheme & Record<string, unknown>) => void)
 describe('component themes', () => {
   it('accepts every built-in theme, each named by its id', () => {
     const themes = [
-      ...Object.entries(BUILTIN_THEMES),
+      ['classic', CLASSIC_THEME] as const,
+      ['director', DIRECTOR_THEME] as const,
       ...SETS.map((tokens) => [tokens.id, tokens.theme] as const),
     ];
     for (const [id, theme] of themes) {
