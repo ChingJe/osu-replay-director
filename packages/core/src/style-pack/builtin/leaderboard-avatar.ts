@@ -11,6 +11,7 @@ import {
   builtinManifest,
   cornerMarks,
   plateNodes,
+  standInPicture,
   themeLabel,
 } from './shared.ts';
 import type { StyleNode } from '../types.ts';
@@ -35,18 +36,12 @@ function pictureNodes(): StyleNode {
     y: 'var(--middle) - var(--side) / 2',
     width: 'var(--side)',
     height: 'var(--side)',
-    children: [
-      {
-        type: 'rect',
-        id: 'stand-in',
-        // Under a picture the tone would show through its transparent pixels.
-        visible: 'item.avatar == null',
-        width: 'var(--side)',
-        height: 'var(--side)',
-        radius: 2,
-        fill: `pick(mod(hash(item.name), ${PLACEHOLDER_TONES.length}), ${PLACEHOLDER_TONES.join(', ')})`,
-      },
-      {
+    children: standInPicture({
+      avatar: 'item.avatar',
+      side: 'var(--side)',
+      radius: 2,
+      fill: `pick(mod(hash(item.name), ${PLACEHOLDER_TONES.length}), ${PLACEHOLDER_TONES.join(', ')})`,
+      initial: {
         type: 'text',
         id: 'initial',
         visible: 'item.avatar == null',
@@ -61,16 +56,7 @@ function pictureNodes(): StyleNode {
         colour: 'theme.text',
         opacity: 0.8,
       },
-      {
-        type: 'image',
-        id: 'avatar',
-        width: 'var(--side)',
-        height: 'var(--side)',
-        src: 'item.avatar',
-        fit: 'cover',
-        radius: 2,
-      },
-    ],
+    }),
   };
 }
 

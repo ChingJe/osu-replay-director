@@ -1,6 +1,6 @@
 import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { BOARD_VARS, ORDER_PARAM, boardRoot, rowsParam } from '../leaderboard-shared.ts';
-import { PLACEHOLDER_TONES } from '../shared.ts';
+import { PLACEHOLDER_TONES, standInPicture } from '../shared.ts';
 import { boxAndPlace } from './geometry.ts';
 import { setLabel, setManifest, setText } from './tokens.ts';
 import type { SetTokens } from './tokens.ts';
@@ -22,6 +22,8 @@ const LOWER = 32.5;
 /** How far the right-hand columns' right edges are from the content's right edge. */
 const FROM_RIGHT = { pp: 36, miss: 126, combo: 144, mods: 32 } as const;
 const MODS_BOX = { width: 32, height: 18 } as const;
+/** The live row's marker: its height at full size. */
+const MARK_HEIGHT = 34;
 /** The muted rows (everyone but the play being shown) are drawn this strong. */
 const DIMMED = 0.82;
 
@@ -52,17 +54,12 @@ function pictureNodes(tokens: SetTokens): StyleNode {
     y: (ROW.height - side) / 2,
     width: side,
     height: side,
-    children: [
-      {
-        type: 'rect',
-        id: 'stand-in',
-        visible: 'item.avatar == null',
-        width: side,
-        height: side,
-        radius: AVATAR.radius,
-        fill: `pick(mod(hash(item.name), ${PLACEHOLDER_TONES.length}), ${PLACEHOLDER_TONES.join(', ')})`,
-      },
-      setText(tokens, {
+    children: standInPicture({
+      avatar: 'item.avatar',
+      side,
+      radius: AVATAR.radius,
+      fill: `pick(mod(hash(item.name), ${PLACEHOLDER_TONES.length}), ${PLACEHOLDER_TONES.join(', ')})`,
+      initial: setText(tokens, {
         id: 'initial',
         visible: 'item.avatar == null',
         text: "{initial(item.name) ?? '?'}",
@@ -73,16 +70,7 @@ function pictureNodes(tokens: SetTokens): StyleNode {
         weight: 800,
         colour: '#dddddd',
       }),
-      {
-        type: 'image',
-        id: 'avatar',
-        src: 'item.avatar',
-        fit: 'cover',
-        width: side,
-        height: side,
-        radius: AVATAR.radius,
-      },
-    ],
+    }),
   };
 }
 
@@ -231,7 +219,7 @@ export function leaderboardSet(tokens: SetTokens): StylePackManifest {
       rowHeight: `min(${ROW.height}, (box.height - var(--footerHeight)) / var(--rows))`,
       shrink: `min(1, var(--rowHeight) / ${ROW.height})`,
       contentWidth: `${ROW.width} / var(--shrink)`,
-      contentTop: '(var(--rowHeight) - 47 * var(--shrink)) / 2',
+      contentTop: `(var(--rowHeight) - ${ROW.height} * var(--shrink)) / 2`,
       nameX: `var(--avatars) ? ${NAME_X_WITH_AVATAR} : ${NAME_X}`,
       // Without pictures the grade sits under the rank instead of on the picture.
       rankY: 'var(--avatars) ? 23.5 : 15',
@@ -257,9 +245,9 @@ export function leaderboardSet(tokens: SetTokens): StylePackManifest {
               type: 'rect',
               id: 'mark',
               visible: 'item.live',
-              y: '(var(--rowHeight) - 34 * var(--shrink)) / 2',
+              y: `(var(--rowHeight) - ${MARK_HEIGHT} * var(--shrink)) / 2`,
               width: ROW.mark,
-              height: '34 * var(--shrink)',
+              height: `${MARK_HEIGHT} * var(--shrink)`,
               fill: 'theme.accent',
             },
             content(tokens),

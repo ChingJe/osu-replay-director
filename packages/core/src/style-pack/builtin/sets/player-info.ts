@@ -1,5 +1,5 @@
 import type { StyleNode, StylePackManifest } from '../../types.ts';
-import { READY } from '../shared.ts';
+import { READY, standInPicture } from '../shared.ts';
 import { boxAndPlace } from './geometry.ts';
 import { setManifest, setText } from './tokens.ts';
 import type { SetTokens } from './tokens.ts';
@@ -111,17 +111,13 @@ export function playerInfoSet(tokens: SetTokens): StylePackManifest {
             height: AVATAR.side,
             origin: ['50%', '50%'],
             animations: [{ keyframes: 'shake', on: 'miss', duration: '300ms', easing: 'ease-out' }],
-            children: [
-              {
-                type: 'rect',
-                id: 'stand-in',
-                visible: 'player.avatar == null',
-                width: AVATAR.side,
-                height: AVATAR.side,
-                radius: AVATAR.radius,
-                fill: '#3c4148',
-              },
-              setText(tokens, {
+            children: standInPicture({
+              avatar: 'player.avatar',
+              side: AVATAR.side,
+              radius: AVATAR.radius,
+              fill: '#3c4148',
+              pictureId: 'picture',
+              initial: setText(tokens, {
                 id: 'initial',
                 text: "{initial(player.name) ?? '?'}",
                 visible: 'player.avatar == null',
@@ -132,16 +128,7 @@ export function playerInfoSet(tokens: SetTokens): StylePackManifest {
                 weight: 900,
                 colour: '#d0d4d8',
               }),
-              {
-                type: 'image',
-                id: 'picture',
-                src: 'player.avatar',
-                fit: 'cover',
-                width: AVATAR.side,
-                height: AVATAR.side,
-                radius: AVATAR.radius,
-              },
-            ],
+            }),
           },
           setText(tokens, {
             id: 'name',

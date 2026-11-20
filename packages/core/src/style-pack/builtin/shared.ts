@@ -294,6 +294,45 @@ export function cubicPoints(
   return points;
 }
 
+/**
+ * The three nodes of a picture of a player or a row: a tone to stand in while there is no
+ * profile picture (`avatar`, an expression, is null), the player's initial (`initial`, a text
+ * node the caller makes, which shows only then) and the picture itself, cut to fill the square.
+ */
+export function standInPicture(spec: {
+  readonly avatar: string;
+  readonly side: number | string;
+  readonly radius: number;
+  /** The tone of the stand-in, an expression or a colour. */
+  readonly fill: string;
+  readonly initial: StyleNode;
+  /** The id of the picture node; `avatar` when left out. */
+  readonly pictureId?: string;
+}): StyleNode[] {
+  return [
+    {
+      type: 'rect',
+      id: 'stand-in',
+      // Under a picture the tone would show through its transparent pixels.
+      visible: `${spec.avatar} == null`,
+      width: spec.side,
+      height: spec.side,
+      radius: spec.radius,
+      fill: spec.fill,
+    },
+    spec.initial,
+    {
+      type: 'image',
+      id: spec.pictureId ?? 'avatar',
+      src: spec.avatar,
+      fit: 'cover',
+      width: spec.side,
+      height: spec.side,
+      radius: spec.radius,
+    },
+  ];
+}
+
 /** The part of a manifest every built-in style shares. */
 type BuiltinSpec = Pick<StylePackManifest, 'type' | 'name' | 'description' | 'box' | 'place'> &
   Partial<Pick<StylePackManifest, 'params' | 'vars' | 'notice' | 'keyframes'>> & {
