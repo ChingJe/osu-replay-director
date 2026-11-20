@@ -105,11 +105,11 @@ describe('ord:// URL builders', () => {
     expect(skinFileUrl(DEFAULT_ID, 'num/berlin-0.png')).toBe(`${DEFAULT_URL}/num/berlin-0.png`);
     expect(
       beatmapSetFileUrl(
-        'imported:0000000 Real Artist - Real Map',
-        "Real Artist - Real Map (Mapper) [MapperA's Hard].osu",
+        'imported:100 Sample Artist - Sample Title',
+        "Sample Artist - Sample Title (Sample Mapper) [Sample's Hard].osu",
       ),
     ).toBe(
-      "ord://imported/songs/0000000%20Real%20Artist%20-%20Real%20Map/Real%20Artist%20-%20Real%20Map%20(Mapper)%20%5BMapperA's%20Hard%5D.osu",
+      "ord://imported/songs/100%20Sample%20Artist%20-%20Sample%20Title/Sample%20Artist%20-%20Sample%20Title%20(Sample%20Mapper)%20%5BSample's%20Hard%5D.osu",
     );
     expect(beatmapSetFileUrl('imported:譜面 100%', '音樂/曲.mp3')).toBe(
       'ord://imported/songs/%E8%AD%9C%E9%9D%A2%20100%25/%E9%9F%B3%E6%A8%82/%E6%9B%B2.mp3',

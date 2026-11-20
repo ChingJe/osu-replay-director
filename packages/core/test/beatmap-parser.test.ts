@@ -70,7 +70,9 @@ describeWithLocalData(
         expect(beatmap.general.audioFilename).toBe('audio.mp3');
         expect(beatmap.metadata.title).toBe('local real map');
         expect(beatmap.metadata.artist).toBe('Real Artist');
-        expect(beatmap.metadata.creator).toBe('Mapper');
+        // One mapper made the set: every difficulty names the same host.
+        expect(beatmap.metadata.creator).not.toBe('');
+        expect(beatmap.metadata.creator).toBe([...byVersion.values()][0]!.metadata.creator);
         expect(beatmap.timingPoints.length).toBeGreaterThan(0);
         expect(beatmap.timingPoints.some((point) => point.uninherited)).toBe(true);
       }
