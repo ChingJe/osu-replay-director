@@ -2,7 +2,7 @@ import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
 import { READY, cubicPoints } from '../shared.ts';
 import { boxAndPlace } from './geometry.ts';
 import { inkText, setManifest } from './tokens.ts';
-import type { HealthCurve, HealthFrame, SetTokens } from './token-types.ts';
+import type { HealthChips, HealthCurve, HealthFrame, SetTokens } from './token-types.ts';
 
 /**
  * The left bar's centre line from its outer end to the middle: a straight run, a smooth step
@@ -80,6 +80,40 @@ function frameBars(shape: HealthFrame, track: string): StyleNode[] {
 }
 
 /**
+ * The bars of the chip shape: a row of chips (a repeat) either side of the gap, each lit while
+ * its place from the middle is below the health. A chip is as wide as the room leaves, with the
+ * overlap the tokens give.
+ */
+function chipBars(shape: HealthChips, track: string): StyleNode[] {
+  const { y, height, lean, overlap } = shape;
+  const width = 'var(--chipPitch) + ' + overlap;
+  const polygon = (x: string): StyleNode => ({
+    type: 'polygon',
+    x,
+    y,
+    points: [
+      [lean, 0],
+      [width, 0],
+      [`${width} - ${lean}`, height],
+      [0, height],
+    ],
+    fill: 'index < var(--lit) ? var(--colour) : ' + track,
+  });
+  const row = (id: string, x: string): StyleNode => ({
+    type: 'repeat',
+    id,
+    count: 'var(--chips)',
+    max: 40,
+    item: polygon(x),
+  });
+  return [
+    // The left row counts outwards from the middle: chip 0 stands against the gap.
+    row('chips-left', 'var(--innerLeft) - (index + 1) * var(--chipPitch) - ' + overlap),
+    row('chips-right', 'var(--innerRight) + index * var(--chipPitch)'),
+  ];
+}
+
+/**
  * The health as two bars at the top, from the outer ends towards the middle where the player's
  * picture is; the health shortens each from its outer end, and a low health turns it to the
  * warning colour. The bars run along a curve or stand in frames, as the set's tokens say.
@@ -108,6 +142,20 @@ export function healthSet(tokens: SetTokens): StylePackManifest {
           },
         ]
       : [
+          ...(shape.kind === 'chips'
+            ? [
+                {
+                  key: 'chips',
+                  kind: 'number',
+                  label: 'Chips on a side',
+                  default: shape.count,
+                  min: 8,
+                  max: 40,
+                  step: 1,
+                  group: 'Bar',
+                } satisfies StyleParam,
+              ]
+            : []),
           {
             key: 'gap',
             kind: 'number',
@@ -139,7 +187,9 @@ export function healthSet(tokens: SetTokens): StylePackManifest {
     description:
       shape.kind === 'curve'
         ? 'Two bars along a curve that shorten from the outside towards the profile picture.'
-        : 'Two bars in frames that shorten from the outside towards the profile picture.',
+        : shape.kind === 'frame'
+          ? 'Two bars in frames that shorten from the outside towards the profile picture.'
+          : 'Two rows of slanted chips that go dark from the outside towards the profile picture.',
     ...boxAndPlace('health'),
     params: [
       ...fillOption,
@@ -161,6 +211,15 @@ export function healthSet(tokens: SetTokens): StylePackManifest {
     vars: {
       shown: 'transition(hp, 200ms, out-quint)',
       colour: `hp < var(--dangerAt) / 100 ? var(--danger) : ${bar}`,
+      ...(shape.kind === 'chips'
+        ? {
+            innerLeft: 'box.width / 2 - var(--gap) / 2',
+            innerRight: 'box.width / 2 + var(--gap) / 2',
+            // The chips share what lies between the gap and the box's edge, less the overlap of the outermost.
+            chipPitch: `(var(--innerLeft) - ${shape.edge} - ${shape.overlap}) / var(--chips)`,
+            lit: 'round(clamp(var(--shown), 0, 1) * var(--chips))',
+          }
+        : {}),
       ...(shape.kind === 'frame'
         ? {
             level: 'clamp(var(--shown), 0, 1)',
@@ -177,7 +236,12 @@ export function healthSet(tokens: SetTokens): StylePackManifest {
         visible: READY,
         width: 'box.width',
         height: 'box.height',
-        children: shape.kind === 'curve' ? curveBars(shape, track) : frameBars(shape, track),
+        children:
+          shape.kind === 'curve'
+            ? curveBars(shape, track)
+            : shape.kind === 'frame'
+              ? frameBars(shape, track)
+              : chipBars(shape, track),
       },
     ],
   });

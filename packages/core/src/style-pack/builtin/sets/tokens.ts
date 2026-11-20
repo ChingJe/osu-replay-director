@@ -91,13 +91,13 @@ interface SetTextSpec {
   readonly uppercase?: boolean;
   readonly maxWidth?: number | string;
   readonly letterSpacing?: number | string;
-  /** An expression that gives whether the shadow shows; always when left out. */
-  readonly shadow?: string;
+  /** An expression that gives whether the shadow shows; always when left out; `false`: none (text on a light plate). */
+  readonly shadow?: string | false;
 }
 
 /** The hard shadow of a set's text (undefined for a set without one). */
-function setShadow(tokens: SetTokens, when?: string): StyleNode['shadow'] {
-  if (tokens.shadow === null) return undefined;
+function setShadow(tokens: SetTokens, when?: string | false): StyleNode['shadow'] {
+  if (tokens.shadow === null || when === false) return undefined;
   return {
     x: tokens.shadow.x,
     y: tokens.shadow.y,
@@ -169,7 +169,7 @@ export function setLabel(
  * A plate that leans, as the polygon of its four corners in a box `width` by `height`: the top
  * edge is shortened by the set's slant on the `left` or `right` side (the plate is a
  * parallelogram), so that a pair of plates on either side of a centre lean towards it. A set
- * whose slant is 0 has a plain rectangle.
+ * whose slant (or `lean`) is 0 has a plain rectangle.
  */
 export function slantedPlate(
   tokens: SetTokens,
@@ -179,9 +179,11 @@ export function slantedPlate(
     readonly width: number | string;
     readonly height: number | string;
     readonly fill: string;
+    /** How far it leans in px; the set's slant when left out. */
+    readonly lean?: number;
   },
 ): StyleNode {
-  const lean = tokens.slant;
+  const lean = spec.lean ?? tokens.slant;
   const width = spec.width;
   const height = spec.height;
   if (lean === 0) return { type: 'rect', id: spec.id, width, height, fill: spec.fill };

@@ -219,7 +219,33 @@ export interface PlayerInfoTokens {
   readonly nameY: number;
   readonly nameSize: number;
   readonly nameWeight: number;
-  readonly shape: PlayerPlain | PlayerBlocks | PlayerStacked;
+  readonly shape: PlayerPlain | PlayerBlocks | PlayerStacked | PlayerRing;
+}
+
+/**
+ * The picture is a circle in a ring of the accent `ring` px wide that swells with the beat
+ * (`pulse`: how much, as a share of its size, at the beat's start), and an outer ring, `kiaiRing`
+ * px wide, that swells away from it and fades out on every beat of a kiai section; the outer ring
+ * grows by `kiaiGrowth` (a share of its size) over a beat and stands `kiaiGap` px outside the
+ * ring. Each rank is a slanted light block `rank.width` by `rank.height` (its middle on the line
+ * `rank.y`, `rank.edge` px from the box's end) with its number, `rank.lean` px of slant and
+ * its text `rank.size` px high, in the ink of the plates.
+ */
+export interface PlayerRing {
+  readonly kind: 'ring';
+  readonly ring: number;
+  readonly pulse: number;
+  readonly kiaiRing: number;
+  readonly kiaiGrowth: number;
+  readonly kiaiGap: number;
+  readonly rank: {
+    readonly width: number;
+    readonly height: number;
+    readonly y: number;
+    readonly edge: number;
+    readonly lean: number;
+    readonly size: number;
+  };
 }
 
 /**
@@ -395,7 +421,7 @@ export interface HealthTokens {
   readonly dangerAt: number;
   /** How strong the track shows, 0–1: it is the track option's colour at that opacity. */
   readonly trackAlpha: number;
-  readonly shape: HealthCurve | HealthFrame;
+  readonly shape: HealthCurve | HealthFrame | HealthChips;
 }
 
 /** Two lines along a curve with round ends, as thick as the option says. */
@@ -432,6 +458,24 @@ export interface HealthFrame {
   readonly height: number;
   readonly edge: number;
   readonly inset: { readonly x: number; readonly y: number };
+  /** The default gap in the middle. */
+  readonly gap: number;
+}
+
+/**
+ * Two rows of small slanted chips, one either side of the gap in the middle: the health lights
+ * the chips from the inner end outwards, so the outer ones go dark first. A chip is `height` high
+ * from `y`, its top edge leans `lean` px, the chips overlap by `overlap` px, the outermost is
+ * `edge` px from the box's edge, and `count` is the default number of chips on a side.
+ */
+export interface HealthChips {
+  readonly kind: 'chips';
+  readonly count: number;
+  readonly y: number;
+  readonly height: number;
+  readonly lean: number;
+  readonly overlap: number;
+  readonly edge: number;
   /** The default gap in the middle. */
   readonly gap: number;
 }

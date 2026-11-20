@@ -8,8 +8,16 @@ import {
   setLabel,
   setManifest,
   setText,
+  slantedPlate,
 } from './tokens.ts';
-import type { PlayerBlocks, PlayerPlain, PlayerStacked, SetTokens } from './token-types.ts';
+import type {
+  PlayerBlocks,
+  PlayerInfoTokens,
+  PlayerPlain,
+  PlayerRing,
+  PlayerStacked,
+  SetTokens,
+} from './token-types.ts';
 
 /** A small tag (the country code): a plate and its text, `width` by 16. */
 function countryTag(tokens: SetTokens, shape: PlayerPlain): StyleNode {
@@ -267,6 +275,100 @@ function stackedRanks(tokens: SetTokens, shape: PlayerStacked, centre: number): 
   ];
 }
 
+/** One rank of a set with rings: its number (and the country code) on a slanted light block `x` from the box's left. */
+function ringRank(
+  tokens: SetTokens,
+  shape: PlayerRing,
+  spec: {
+    readonly id: string;
+    readonly x: number;
+    readonly visible: string;
+    readonly text: string;
+  },
+): StyleNode {
+  const { width, height, y, lean, size } = shape.rank;
+  return {
+    type: 'group',
+    id: spec.id,
+    visible: spec.visible,
+    x: spec.x,
+    y: y - height / 2,
+    width,
+    height,
+    children: [
+      slantedPlate(tokens, {
+        id: `${spec.id}-block`,
+        side: 'left',
+        width,
+        height,
+        fill: 'theme.text',
+        lean,
+      }),
+      setText(tokens, {
+        id: `${spec.id}-text`,
+        text: spec.text,
+        x: width / 2,
+        y: height / 2 + 0.5,
+        align: 'center',
+        size,
+        weight: 900,
+        colour: platePalette(tokens).onLight,
+        maxWidth: width - 2 * lean - 6,
+        shadow: false,
+      }),
+    ],
+  };
+}
+
+/** The ranks of a set with rings: a light block at either end of the box, the country's with its code. */
+function ringRanks(tokens: SetTokens, shape: PlayerRing, boxWidth: number): StyleNode[] {
+  return [
+    ringRank(tokens, shape, {
+      id: 'country-rank',
+      x: shape.rank.edge,
+      visible: 'var(--ranks) and player.countryRank != null',
+      text: "{'#' + thousands(player.countryRank) + (var(--country) and player.country != null ? ' ' + player.country : '')}",
+    }),
+    ringRank(tokens, shape, {
+      id: 'global-rank',
+      x: boxWidth - shape.rank.edge - shape.rank.width,
+      visible: 'var(--ranks) and player.globalRank != null',
+      text: "{'#' + thousands(player.globalRank)}",
+    }),
+  ];
+}
+
+/**
+ * The picture's size while it pulses: it starts `pulse` larger on every beat and settles back
+ * before the next. No value of the beat (before the first red line), or the option off, is 1.
+ */
+function pulseScale(shape: PlayerRing): string {
+  return `var(--pulse) and beat.phase != null ? 1 + ${shape.pulse} * (1 - beat.phase) : 1`;
+}
+
+/**
+ * The outer ring of a kiai section: it starts just outside the picture's ring on every beat,
+ * grows by the tokens' share over the beat and fades out as it does; it shows only in kiai.
+ */
+function kiaiRing(avatar: PlayerInfoTokens['avatar'], shape: PlayerRing): StyleNode {
+  const outer = avatar.side / 2 + shape.ring + shape.kiaiGap;
+  const side = 2 * (outer - shape.kiaiRing / 2);
+  const middle = avatar.side / 2;
+  return {
+    type: 'ellipse',
+    id: 'kiai-ring',
+    visible: 'var(--avatar) and var(--pulse) and kiai and beat.phase != null',
+    x: avatar.x + middle - side / 2,
+    y: avatar.y + middle - side / 2,
+    width: side,
+    height: side,
+    origin: ['50%', '50%'],
+    scale: `1 + ${shape.kiaiGrowth} * beat.phase`,
+    opacity: '1 - beat.phase',
+    stroke: { width: shape.kiaiRing, colour: 'theme.accent' },
+  };
+}
+
 /**
  * The player at the top centre: a square profile picture (the initial on a plate while there is
  * none) that shakes on a miss, the name under it, the country rank and the country code to its
@@ -306,6 +408,9 @@ export function playerInfoSet(tokens: SetTokens): StylePackManifest {
         enabledIf: 'var(--ranks)',
       },
       { key: 'shake', kind: 'boolean', label: 'Shake on a miss', default: true },
+      ...(shape.kind === 'ring'
+        ? [{ key: 'pulse', kind: 'boolean', label: 'Pulse with the beat', default: true } as const]
+        : []),
     ],
     keyframes: {
       shake: {
@@ -331,6 +436,7 @@ export function playerInfoSet(tokens: SetTokens): StylePackManifest {
             width: avatar.side,
             height: avatar.side,
             origin: ['50%', '50%'],
+            ...(shape.kind === 'ring' ? { scale: pulseScale(shape) } : {}),
             animations: [{ keyframes: 'shake', on: 'miss', duration: '300ms', easing: 'ease-out' }],
             children: [
               ...(shape.kind !== 'blocks'
@@ -364,8 +470,22 @@ export function playerInfoSet(tokens: SetTokens): StylePackManifest {
                   colour: tokens.palette.standInInk,
                 }),
               }),
+              ...(shape.kind === 'ring'
+                ? [
+                    {
+                      type: 'ellipse',
+                      id: 'ring',
+                      x: -shape.ring / 2,
+                      y: -shape.ring / 2,
+                      width: avatar.side + shape.ring,
+                      height: avatar.side + shape.ring,
+                      stroke: { width: shape.ring, colour: 'theme.accent' },
+                    } satisfies StyleNode,
+                  ]
+                : []),
             ],
           },
+          ...(shape.kind === 'ring' ? [kiaiRing(avatar, shape)] : []),
           ...(shape.kind !== 'blocks'
             ? [name]
             : [
@@ -401,7 +521,9 @@ export function playerInfoSet(tokens: SetTokens): StylePackManifest {
             ? plainRanks(tokens, shape, frame)
             : shape.kind === 'stacked'
               ? stackedRanks(tokens, shape, centre)
-              : blockRanks(tokens, shape, frame)),
+              : shape.kind === 'ring'
+                ? ringRanks(tokens, shape, boxAndPlace('playerInfo').box.width)
+                : blockRanks(tokens, shape, frame)),
         ],
       },
     ],
