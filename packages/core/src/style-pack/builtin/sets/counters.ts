@@ -1,12 +1,20 @@
 import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { READY } from '../shared.ts';
 import { boxAndPlace } from './geometry.ts';
-import { PP_GLIDE, inkMuted, inkText, setManifest, setText, slantedPlate } from './tokens.ts';
+import {
+  PP_GLIDE,
+  baselineDrop,
+  inkMuted,
+  inkText,
+  setManifest,
+  setText,
+  slantedPlate,
+} from './tokens.ts';
 import type { Backing, SetTokens } from './token-types.ts';
 
 /** The lower line of text sits a little lower so that two sizes share a baseline. */
 function secondaryOffset(tokens: SetTokens): number {
-  return (tokens.ramp.primary - tokens.ramp.secondary) * 0.22;
+  return baselineDrop(tokens.ramp.primary, tokens.ramp.secondary);
 }
 
 /**

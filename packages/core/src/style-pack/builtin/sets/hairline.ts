@@ -79,7 +79,7 @@ export const HAIRLINE_TOKENS: SetTokens = {
       ppSize: 24,
       fromRight: { pp: 58, mods: 0 },
       detailsWidth: 183,
-      mark: { x: -14, width: 10, height: 2 },
+      dash: { x: -14, width: 10, height: 2 },
       footerX: 44,
       footerSize: 15,
     },

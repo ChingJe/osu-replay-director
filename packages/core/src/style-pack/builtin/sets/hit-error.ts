@@ -1,7 +1,7 @@
 import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { READY, hitWindowVars, windowShare } from '../shared.ts';
 import { boxAndPlace } from './geometry.ts';
-import { inkText, setLabel, setManifest, setText } from './tokens.ts';
+import { baselineDrop, inkText, setLabel, setManifest, setText } from './tokens.ts';
 import type { SetTokens } from './token-types.ts';
 
 /** The colour of a count's label for a judgement `colour`: the set's mix of it with the ink. */
@@ -38,7 +38,7 @@ function countCell(
       setLabel(tokens, {
         id: `${spec.id}-label`,
         text: spec.label,
-        y: tokens.hitError.countY + (secondary - label) * 0.22,
+        y: tokens.hitError.countY + baselineDrop(secondary, label),
         colour: spec.colour,
         ...(countFit === null ? {} : { maxWidth: `var(--cellWidth) * ${countFit.label}` }),
       }),
@@ -87,7 +87,7 @@ function unstableRate(
     width: align === 'center' ? 'var(--bw)' : 'box.width',
     layout: { direction: 'row', gap: 8, align },
     children: [
-      setLabel(tokens, { id: `${id}-label`, text: 'UR', y: y + (secondary - label) * 0.22 }),
+      setLabel(tokens, { id: `${id}-label`, text: 'UR', y: y + baselineDrop(secondary, label) }),
       setText(tokens, {
         id: `${id}-value`,
         text: "{hitError.unstableRate == null ? '—' : fixed(hitError.unstableRate, 2)}",

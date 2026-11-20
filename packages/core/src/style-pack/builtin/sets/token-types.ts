@@ -327,7 +327,7 @@ export interface LeaderboardPlain extends LeaderboardPictured {
  * Rows of text on nothing, with no picture and no grade: the rank in the display face at `rank`
  * (its centre's x and size), the name and the score line from `nameX`, the pp and the accuracy
  * ending `fromRight.pp` from the content's right edge and the mods ending `fromRight.mods`. The
- * play's row is written in the accent, with a short dash (`mark`, from `x` on the row's middle
+ * play's row is written in the accent, with a short dash (`dash`, from `x` on the row's middle
  * line) before it. The footer starts at `footerX`.
  */
 export interface LeaderboardLines {
@@ -340,7 +340,7 @@ export interface LeaderboardLines {
   readonly fromRight: { readonly pp: number; readonly mods: number };
   /** The room of the score line from `nameX`: the score, the combo and the misses share it, and the accuracy has the rest. */
   readonly detailsWidth: number;
-  readonly mark: { readonly x: number; readonly width: number; readonly height: number };
+  readonly dash: { readonly x: number; readonly width: number; readonly height: number };
   readonly footerX: number;
   readonly footerSize: number;
 }

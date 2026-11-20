@@ -1,6 +1,6 @@
 import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { boxAndPlace } from './geometry.ts';
-import { setLabel, setManifest, setText } from './tokens.ts';
+import { baselineDrop, setLabel, setManifest, setText } from './tokens.ts';
 import type { SetTokens } from './token-types.ts';
 
 /** The row of key `index` (1 or 2): its trail, its speed, its bar and its count. */
@@ -72,14 +72,14 @@ function row(tokens: SetTokens, index: 1 | 2): StyleNode {
               visible: 'var(--bpm)',
               text: 'bpm',
               x: tokens.keys.speedUnit.x,
-              y: middle + (tokens.keys.speedSize - tokens.ramp.label) * 0.22,
+              y: middle + baselineDrop(tokens.keys.speedSize, tokens.ramp.label),
             }),
           ]),
       {
         type: 'rect',
         id: `bar-${index}`,
         x: bar.x,
-        ...(bar.y === 0 ? {} : { y: bar.y }),
+        y: bar.y,
         width: bar.width,
         height: bar.height,
         fill: `${held} ? theme.accent : ${tokens.palette.rest}`,

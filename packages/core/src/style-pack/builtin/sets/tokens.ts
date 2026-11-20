@@ -33,6 +33,14 @@ export function inkMuted(tokens: SetTokens): string {
   return tokens.ink === null ? 'theme.muted' : `alpha(var(--ink), ${tokens.ink.muted})`;
 }
 
+/**
+ * How far lower a small text of `small` px goes than the middle line it shares with a larger
+ * text of `large` px, so that the two stand on one baseline.
+ */
+export function baselineDrop(large: number, small: number): number {
+  return (large - small) * 0.22;
+}
+
 /** The font and slant of the words a set writes in its display face, if it has one. */
 export function displayFace(tokens: SetTokens): { font?: 'theme.display'; italic?: true } {
   return tokens.displayFace ? { font: 'theme.display', italic: true } : {};

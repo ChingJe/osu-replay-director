@@ -1,7 +1,14 @@
 import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { READY, standInPicture } from '../shared.ts';
 import { boxAndPlace } from './geometry.ts';
-import { displayFace, platePalette, setLabel, setManifest, setText } from './tokens.ts';
+import {
+  baselineDrop,
+  displayFace,
+  platePalette,
+  setLabel,
+  setManifest,
+  setText,
+} from './tokens.ts';
 import type { PlayerBlocks, PlayerPlain, PlayerStacked, SetTokens } from './token-types.ts';
 
 /** A small tag (the country code): a plate and its text, `width` by 16. */
@@ -165,7 +172,7 @@ function rankBlock(
           setLabel(tokens, {
             id: `${spec.id}-label`,
             text: spec.label,
-            y: middle + (secondary - label) * 0.22,
+            y: middle + baselineDrop(secondary, label),
             maxWidth: spec.labelWidth,
             ...(spec.labelVisible === undefined ? {} : { visible: spec.labelVisible }),
           }),
