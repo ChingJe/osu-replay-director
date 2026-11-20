@@ -1,7 +1,7 @@
 import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { READY } from '../shared.ts';
 import { boxAndPlace } from './geometry.ts';
-import { setManifest, setText, slantedPlate } from './tokens.ts';
+import { PP_GLIDE, setManifest, setText, slantedPlate } from './tokens.ts';
 import type { SetTokens } from './tokens.ts';
 
 /** The lower line of text sits a little lower so that two sizes share a baseline. */
@@ -118,7 +118,7 @@ export function ppSet(tokens: SetTokens): StylePackManifest {
     ...boxAndPlace('pp'),
     params: [{ key: 'fc', kind: 'boolean', label: 'Full combo pp', default: true }],
     vars: {
-      now: 'transition(pp, 400ms, out-quint)',
+      now: PP_GLIDE,
       fcNow: 'transition(pp.fcNow, 400ms, out-quint)',
     },
     root: counterRoot(tokens, {

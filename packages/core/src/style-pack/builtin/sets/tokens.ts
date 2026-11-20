@@ -244,6 +244,12 @@ export interface SetTokens {
   readonly strainGraph: StrainGraphTokens;
 }
 
+/**
+ * The pp as it is written while it glides to each new value. The pp element and the live row of
+ * the leaderboard both read it, so that the two always show the same number.
+ */
+export const PP_GLIDE = 'transition(pp, 400ms, out-quint)';
+
 type PackSpec = Parameters<typeof builtinManifest>[0];
 
 /** A manifest of the set: the pack's id and name come from the set, the rest from `spec`. */

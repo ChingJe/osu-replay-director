@@ -59,7 +59,7 @@ group#board 0,0 348x400
         text#score 72,32.5 0x0 "7.3M" numbers 14 w600 left/middle #9aa0a6 shadow 1,2 blur 0 #000000
         text#combo 188,32.5 0x0 "1,437x" numbers 14 w600 right/middle #9aa0a6 shadow 1,2 blur 0 #000000
         text#misses 206,32.5 0x0 "1" numbers 14 w700 right/middle #ff6b6b shadow 1,2 blur 0 #000000
-        text#pp 296,13 0x0 "639pp" numbers 18 w800 right/middle #f0f0f0 shadow 1,2 blur 0 #000000
+        text#pp 296,13 0x0 "515pp" numbers 18 w800 right/middle #f0f0f0 shadow 1,2 blur 0 #000000
         text#accuracy 296,32.5 0x0 "97.80%" numbers 14 w600 right/middle #9aa0a6 shadow 1,2 blur 0 #000000
         group#mods 300,14.5 32x18
           rect#mods-plate 0,0 32x18 fill #2a2d31
@@ -185,7 +185,7 @@ group#board 0,0 348x400
         text#score 72,32.5 0x0 "7.3M" numbers 14 w600 left/middle #9aa0a6 shadow 1,2 blur 0 #000000
         text#combo 188,32.5 0x0 "1,437x" numbers 14 w600 right/middle #9aa0a6 shadow 1,2 blur 0 #000000
         text#misses 206,32.5 0x0 "1" numbers 14 w700 right/middle #ff6b6b shadow 1,2 blur 0 #000000
-        text#pp 296,13 0x0 "639pp" numbers 18 w800 right/middle #f0f0f0 shadow 1,2 blur 0 #000000
+        text#pp 296,13 0x0 "515pp" numbers 18 w800 right/middle #f0f0f0 shadow 1,2 blur 0 #000000
         text#accuracy 296,32.5 0x0 "97.80%" numbers 14 w600 right/middle #9aa0a6 shadow 1,2 blur 0 #000000
         group#mods 300,14.5 32x18
           rect#mods-plate 0,0 32x18 fill #2a2d31
@@ -311,7 +311,7 @@ group#board 0,0 348x400
         text#score 72,32.5 0x0 "7.3M" numbers 14 w600 left/middle #9aa0a6 shadow 1,2 blur 0 #000000
         text#combo 188,32.5 0x0 "1,437x" numbers 14 w600 right/middle #9aa0a6 shadow 1,2 blur 0 #000000
         text#misses 206,32.5 0x0 "1" numbers 14 w700 right/middle #ff6b6b shadow 1,2 blur 0 #000000
-        text#pp 296,13 0x0 "639pp" numbers 18 w800 right/middle #f0f0f0 shadow 1,2 blur 0 #000000
+        text#pp 296,13 0x0 "515pp" numbers 18 w800 right/middle #f0f0f0 shadow 1,2 blur 0 #000000
         text#accuracy 296,32.5 0x0 "97.80%" numbers 14 w600 right/middle #9aa0a6 shadow 1,2 blur 0 #000000
         group#mods 300,14.5 32x18
           rect#mods-plate 0,0 32x18 fill #2a2d31
@@ -437,7 +437,7 @@ group#board 0,0 348x400
         text#score 72,32.5 0x0 "7.3M" numbers 14 w600 left/middle #9aa0a6 shadow 1,2 blur 0 #000000
         text#combo 188,32.5 0x0 "1,437x" numbers 14 w600 right/middle #9aa0a6 shadow 1,2 blur 0 #000000
         text#misses 206,32.5 0x0 "1" numbers 14 w700 right/middle #ff6b6b shadow 1,2 blur 0 #000000
-        text#pp 296,13 0x0 "639pp" numbers 18 w800 right/middle #f0f0f0 shadow 1,2 blur 0 #000000
+        text#pp 296,13 0x0 "515pp" numbers 18 w800 right/middle #f0f0f0 shadow 1,2 blur 0 #000000
         text#accuracy 296,32.5 0x0 "97.80%" numbers 14 w600 right/middle #9aa0a6 shadow 1,2 blur 0 #000000
         group#mods 300,14.5 32x18
           rect#mods-plate 0,0 32x18 fill #2a2d31
@@ -567,7 +567,7 @@ group#board 0,0 348x400
         text#score 72,32.5 0x0 "7.3M" numbers 14 w600 left/middle #9aa0a6 shadow 1,2 blur 0 #000000
         text#combo 354,32.5 0x0 "1,437x" numbers 14 w600 right/middle #9aa0a6 shadow 1,2 blur 0 #000000
         text#misses 372,32.5 0x0 "1" numbers 14 w700 right/middle #ff6b6b shadow 1,2 blur 0 #000000
-        text#pp 462,13 0x0 "639pp" numbers 18 w800 right/middle #f0f0f0 shadow 1,2 blur 0 #000000
+        text#pp 462,13 0x0 "515pp" numbers 18 w800 right/middle #f0f0f0 shadow 1,2 blur 0 #000000
         text#accuracy 462,32.5 0x0 "97.80%" numbers 14 w600 right/middle #9aa0a6 shadow 1,2 blur 0 #000000
         group#mods 466,14.5 32x18
           rect#mods-plate 0,0 32x18 fill #2a2d31

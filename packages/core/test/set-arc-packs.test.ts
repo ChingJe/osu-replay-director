@@ -357,6 +357,42 @@ describe('the leaderboard', () => {
     expect(find(first!.children, 'mods')).toBeDefined();
   });
 
+  it('writes the gliding pp of the pp element in the play’s row, not the pp it is about to reach', () => {
+    // The pp rose from 480 to 515.4 a tenth of a second ago: both numbers are on their way.
+    const rise = { initial: 480, times: [9900], values: [515.4] };
+    const live = state('normal', {
+      values: {
+        'leaderboard.rows': [
+          {
+            rank: 1,
+            name: 'Player',
+            avatar: null,
+            pp: 515.4,
+            score: 6_000_000,
+            accuracy: 0.98,
+            'combo.max': 400,
+            'count.miss': 0,
+            mods: '',
+            grade: 'S',
+            'grade.colour': colourOfHex('#f1c94a'),
+            'accuracy.text': '98.00',
+            live: true,
+          },
+        ],
+      },
+      tracks: { pp: rise },
+    });
+    const board = find<GroupFrame>(draw('leaderboard', live), 'rows')!;
+    const row = text(board.children, 'pp');
+    const element = text(draw('pp', live), 'value');
+    expect(element).not.toBe('515');
+    expect(row).toBe(`${element}pp`);
+    // Once the glide is over both show the pp.
+    expect(text(find<GroupFrame>(draw('leaderboard', live, 11_000), 'rows')!.children, 'pp')).toBe(
+      '515pp',
+    );
+  });
+
   it('can leave out the pictures and the footer', () => {
     const none = draw(
       'leaderboard',

@@ -2,7 +2,7 @@ import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { BOARD_VARS, ORDER_PARAM, boardRoot, rowsParam } from '../leaderboard-shared.ts';
 import { PLACEHOLDER_TONES, standInPicture } from '../shared.ts';
 import { boxAndPlace } from './geometry.ts';
-import { setLabel, setManifest, setText } from './tokens.ts';
+import { PP_GLIDE, setLabel, setManifest, setText } from './tokens.ts';
 import type { SetTokens } from './tokens.ts';
 
 /** A text of a row, vertically centred on `y` (an expression of the row's variables). */
@@ -131,7 +131,8 @@ function content(tokens: SetTokens): StyleNode {
       }),
       cell(tokens, {
         id: 'pp',
-        text: "{item.pp == null ? '—' : thousands(item.pp)}pp",
+        // The play's row writes the gliding pp of the pp element, not the pp it is about to reach.
+        text: "{item.pp == null ? '—' : thousands(item.live ? (var(--glide) ?? item.pp) : item.pp)}pp",
         x: right(fromRight.pp),
         y: upper,
         align: 'right',
@@ -195,6 +196,7 @@ export function leaderboardSet(tokens: SetTokens): StylePackManifest {
     ],
     vars: {
       shown: BOARD_VARS.shown,
+      glide: PP_GLIDE,
       footerHeight: `var(--footer) ? ${footer} : 0`,
       // A row is as high as it is at full size, or less when the rows would not fit the box.
       rowHeight: `min(${row.height}, (box.height - var(--footerHeight)) / var(--rows))`,
