@@ -110,6 +110,9 @@ const EVENT_DATA: Record<string, Record<string, number>> = {
   'key.up': { key: 1 },
 };
 
+/** How far into the animations each frame of the beat check is taken, in ms (the peaks of a shake are among them). */
+const SHAKE_MOMENTS = [0, 60, 135, 150] as const;
+
 /** The settings of a parameter at its extremes: a switch both ways, a number's ends, each choice. */
 function extremes(param: StyleParam): Record<string, unknown>[] {
   switch (param.kind) {
@@ -142,6 +145,36 @@ describe('the shapes of the packs of the sets', () => {
               strays(manifest.box, frameIn(manifest, state, theme)),
               JSON.stringify(set),
             ).toEqual([]);
+          }
+        }
+      });
+
+      it('stay inside it at every point of the beat, in kiai or not, while the animations run', () => {
+        // The pulse of a picture and the ring of a kiai section follow the beat's phase, not an
+        // event, so each phase is taken in turn, with every event's animation running as well
+        // (the shake of a miss turns the picture while it pulses).
+        const start = 10_000;
+        const events = Object.fromEntries(
+          animationEvents(manifest).map((event) => [
+            event,
+            [{ time: start, data: EVENT_DATA[event] ?? {} }],
+          ]),
+        );
+        for (const state of PACK_STATES.filter((entry) => appliesTo(manifest, entry))) {
+          for (const kiai of [false, true]) {
+            for (let step = 0; step < 20; step++) {
+              const phase = step / 20;
+              const beat: PackState = {
+                ...state,
+                values: { ...state.values, kiai, 'beat.phase': phase },
+              };
+              for (const after of SHAKE_MOMENTS) {
+                expect(
+                  strays(manifest.box, frameIn(manifest, beat, theme, start + after, events)),
+                  `phase ${phase} kiai ${kiai} ${after} ms in ${state.name}`,
+                ).toEqual([]);
+              }
+            }
           }
         }
       });
