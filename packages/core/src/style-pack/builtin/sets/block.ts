@@ -54,7 +54,7 @@ export const BLOCK_TOKENS: SetTokens = {
       pad: 6,
       bar: 6,
       name: { width: 180, height: 26 },
-      rank: { width: 100, y: 38, height: 36 },
+      rank: { width: 130, y: 38, height: 36 },
     },
   },
   leaderboard: {

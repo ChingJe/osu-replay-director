@@ -9,15 +9,15 @@ group#known 0,0 380x124
     rect#name-plate 100,92 180x26 fill #0b0b0c
     text#name 190,105 0x0 "PLAYER" numbers 18 w800 center/middle #f4f4f0
   group#country-rank 0,0 0x0
-    rect#country-rank-block 48,38 100x36 fill #26262a
-    group#country-rank-line 48,0 100x0
-      text#country-rank-number 28.94,56 0x0 "#3" numbers 20 w800 left/middle #f4f4f0
-      text#country-rank-label 54.94,57.54 0x0 "XX" body 13 w800 left/middle #8d8d93
+    rect#country-rank-block 18,38 130x36 fill #26262a
+    group#country-rank-line 18,0 130x0
+      text#country-rank-number 43.94,56 0x0 "#3" numbers 20 w800 left/middle #f4f4f0
+      text#country-rank-label 69.94,57.54 0x0 "XX" body 13 w800 left/middle #8d8d93
   group#global-rank 0,0 0x0
-    rect#global-rank-block 232,38 100x36 fill #26262a
-    group#global-rank-line 232,0 100x0
-      text#global-rank-number 7.82,56 0x0 "#12" numbers 20 w800 left/middle #f4f4f0
-      text#global-rank-label 43.82,57.54 0x0 "GLOBAL" body 13 w800 left/middle #8d8d93
+    rect#global-rank-block 232,38 130x36 fill #26262a
+    group#global-rank-line 232,0 130x0
+      text#global-rank-number 22.82,56 0x0 "#12" numbers 20 w800 left/middle #f4f4f0
+      text#global-rank-label 58.82,57.54 0x0 "GLOBAL" body 13 w800 left/middle #8d8d93
 
 ## low-health
 group#known 0,0 380x124
@@ -30,15 +30,15 @@ group#known 0,0 380x124
     rect#name-plate 100,92 180x26 fill #0b0b0c
     text#name 190,105 0x0 "PLAYER" numbers 18 w800 center/middle #f4f4f0
   group#country-rank 0,0 0x0
-    rect#country-rank-block 48,38 100x36 fill #26262a
-    group#country-rank-line 48,0 100x0
-      text#country-rank-number 28.94,56 0x0 "#3" numbers 20 w800 left/middle #f4f4f0
-      text#country-rank-label 54.94,57.54 0x0 "XX" body 13 w800 left/middle #8d8d93
+    rect#country-rank-block 18,38 130x36 fill #26262a
+    group#country-rank-line 18,0 130x0
+      text#country-rank-number 43.94,56 0x0 "#3" numbers 20 w800 left/middle #f4f4f0
+      text#country-rank-label 69.94,57.54 0x0 "XX" body 13 w800 left/middle #8d8d93
   group#global-rank 0,0 0x0
-    rect#global-rank-block 232,38 100x36 fill #26262a
-    group#global-rank-line 232,0 100x0
-      text#global-rank-number 7.82,56 0x0 "#12" numbers 20 w800 left/middle #f4f4f0
-      text#global-rank-label 43.82,57.54 0x0 "GLOBAL" body 13 w800 left/middle #8d8d93
+    rect#global-rank-block 232,38 130x36 fill #26262a
+    group#global-rank-line 232,0 130x0
+      text#global-rank-number 22.82,56 0x0 "#12" numbers 20 w800 left/middle #f4f4f0
+      text#global-rank-label 58.82,57.54 0x0 "GLOBAL" body 13 w800 left/middle #8d8d93
 
 ## after-break
 group#known 0,0 380x124
@@ -51,15 +51,15 @@ group#known 0,0 380x124
     rect#name-plate 100,92 180x26 fill #0b0b0c
     text#name 190,105 0x0 "PLAYER" numbers 18 w800 center/middle #f4f4f0
   group#country-rank 0,0 0x0
-    rect#country-rank-block 48,38 100x36 fill #26262a
-    group#country-rank-line 48,0 100x0
-      text#country-rank-number 28.94,56 0x0 "#3" numbers 20 w800 left/middle #f4f4f0
-      text#country-rank-label 54.94,57.54 0x0 "XX" body 13 w800 left/middle #8d8d93
+    rect#country-rank-block 18,38 130x36 fill #26262a
+    group#country-rank-line 18,0 130x0
+      text#country-rank-number 43.94,56 0x0 "#3" numbers 20 w800 left/middle #f4f4f0
+      text#country-rank-label 69.94,57.54 0x0 "XX" body 13 w800 left/middle #8d8d93
   group#global-rank 0,0 0x0
-    rect#global-rank-block 232,38 100x36 fill #26262a
-    group#global-rank-line 232,0 100x0
-      text#global-rank-number 7.82,56 0x0 "#12" numbers 20 w800 left/middle #f4f4f0
-      text#global-rank-label 43.82,57.54 0x0 "GLOBAL" body 13 w800 left/middle #8d8d93
+    rect#global-rank-block 232,38 130x36 fill #26262a
+    group#global-rank-line 232,0 130x0
+      text#global-rank-number 22.82,56 0x0 "#12" numbers 20 w800 left/middle #f4f4f0
+      text#global-rank-label 58.82,57.54 0x0 "GLOBAL" body 13 w800 left/middle #8d8d93
 
 ## kiai-beat
 group#known 0,0 380x124
@@ -72,15 +72,15 @@ group#known 0,0 380x124
     rect#name-plate 100,92 180x26 fill #0b0b0c
     text#name 190,105 0x0 "PLAYER" numbers 18 w800 center/middle #f4f4f0
   group#country-rank 0,0 0x0
-    rect#country-rank-block 48,38 100x36 fill #26262a
-    group#country-rank-line 48,0 100x0
-      text#country-rank-number 28.94,56 0x0 "#3" numbers 20 w800 left/middle #f4f4f0
-      text#country-rank-label 54.94,57.54 0x0 "XX" body 13 w800 left/middle #8d8d93
+    rect#country-rank-block 18,38 130x36 fill #26262a
+    group#country-rank-line 18,0 130x0
+      text#country-rank-number 43.94,56 0x0 "#3" numbers 20 w800 left/middle #f4f4f0
+      text#country-rank-label 69.94,57.54 0x0 "XX" body 13 w800 left/middle #8d8d93
   group#global-rank 0,0 0x0
-    rect#global-rank-block 232,38 100x36 fill #26262a
-    group#global-rank-line 232,0 100x0
-      text#global-rank-number 7.82,56 0x0 "#12" numbers 20 w800 left/middle #f4f4f0
-      text#global-rank-label 43.82,57.54 0x0 "GLOBAL" body 13 w800 left/middle #8d8d93
+    rect#global-rank-block 232,38 130x36 fill #26262a
+    group#global-rank-line 232,0 130x0
+      text#global-rank-number 22.82,56 0x0 "#12" numbers 20 w800 left/middle #f4f4f0
+      text#global-rank-label 58.82,57.54 0x0 "GLOBAL" body 13 w800 left/middle #8d8d93
 
 ## no-api
 group#known 0,0 380x124
@@ -104,12 +104,12 @@ group#known 0,0 380x124
     rect#name-plate 100,92 180x26 fill #0b0b0c
     text#name 190,105 0x0 "PLAYER" numbers 18 w800 center/middle #f4f4f0
   group#country-rank 0,0 0x0
-    rect#country-rank-block 48,38 100x36 fill #26262a
-    group#country-rank-line 48,0 100x0
-      text#country-rank-number 28.94,56 0x0 "#3" numbers 20 w800 left/middle #f4f4f0
-      text#country-rank-label 54.94,57.54 0x0 "XX" body 13 w800 left/middle #8d8d93
+    rect#country-rank-block 18,38 130x36 fill #26262a
+    group#country-rank-line 18,0 130x0
+      text#country-rank-number 43.94,56 0x0 "#3" numbers 20 w800 left/middle #f4f4f0
+      text#country-rank-label 69.94,57.54 0x0 "XX" body 13 w800 left/middle #8d8d93
   group#global-rank 0,0 0x0
-    rect#global-rank-block 232,38 100x36 fill #26262a
-    group#global-rank-line 232,0 100x0
-      text#global-rank-number 7.82,56 0x0 "#12" numbers 20 w800 left/middle #f4f4f0
-      text#global-rank-label 43.82,57.54 0x0 "GLOBAL" body 13 w800 left/middle #8d8d93
+    rect#global-rank-block 232,38 130x36 fill #26262a
+    group#global-rank-line 232,0 130x0
+      text#global-rank-number 22.82,56 0x0 "#12" numbers 20 w800 left/middle #f4f4f0
+      text#global-rank-label 58.82,57.54 0x0 "GLOBAL" body 13 w800 left/middle #8d8d93
