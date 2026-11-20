@@ -168,6 +168,15 @@ describe('keyBpmAt', () => {
     expect(Number.isFinite(keyBpmAt(keys([100, 100, 100, 150]), 0, 150, 1))).toBe(true);
   });
 
+  it('does not count presses at one instant as an interval', () => {
+    // Only the simultaneous presses: no interval at all, so no speed, now or a moment later.
+    for (const time of [100, 101, 150, 600]) {
+      expect(keyBpmAt(keys([100, 100]), 0, time, 1)).toBe(0);
+    }
+    // A zero gap among real intervals leaves the mean of the real ones (150 ms: 200).
+    expect(keyBpmAt(keys([0, 150, 150, 300]), 0, 300, 1)).toBeCloseTo(200, 9);
+  });
+
   it('finds its place among a long list of presses', () => {
     const presses = keys(every(150, 5000));
     expect(keyBpmAt(presses, 0, 150 * 2500, 1)).toBeCloseTo(200, 9);

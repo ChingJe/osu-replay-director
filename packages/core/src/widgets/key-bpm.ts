@@ -43,6 +43,8 @@ export function keyBpmAt(presses: KeyPairPresses, key: 0 | 1, time: number, rate
   for (let at = last; at > 0 && intervals < MOST_INTERVALS; at--) {
     const gap = (list[at]!.down - list[at - 1]!.down) / rate;
     if (gap > BREAK_MS) break;
+    // Presses at one instant are not an interval; they would give an infinite speed.
+    if (gap === 0) continue;
     total += gap;
     intervals++;
   }
