@@ -420,7 +420,7 @@ public sealed class PpTests : IDisposable
         // however the accuracy is counted (a stable play has a total score).
         foreach (var (mods, legacyTotalScore) in new (object[], long?)[] { (NoMods, null), (new object[] { new { acronym = "CL" } }, 400_000L) })
         {
-            var play = Play(JumpsSnapshots(timedStars, objects, i => i % 5 == 4 ? Hit.Ok : i == 2 ? Hit.Miss : Hit.Great, legacyTotalScore), mods);
+            var play = Play(JumpsSnapshots(timedStars, objects, i => i % 5 == 4 && i % 4 != 3 ? Hit.Ok : i == 2 ? Hit.Miss : Hit.Great, legacyTotalScore), mods);
             Assert.Equal(play.GetProperty("fcPp").GetDouble(), FcNow(play)[^1], 9);
             Assert.True(FcNow(play)[^1] < play.GetProperty("ssPp").GetDouble());
         }
