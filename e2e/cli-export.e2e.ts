@@ -8,6 +8,7 @@ import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
+import { AUDIO_SWITCHES } from '../test-support/audio-clock.ts';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { probe } from './export-run.ts';
 import { displaySwitches } from '../test-support/e2e-display.ts';
@@ -71,7 +72,7 @@ function runCli(args: string[]): Promise<{ code: number | null; stdout: string; 
   return new Promise((resolve, reject) => {
     const child = spawn(
       appLaunch.executablePath,
-      [...displaySwitches(), '--mute-audio', appLaunch.appDir, ...args],
+      [...displaySwitches(), ...AUDIO_SWITCHES, appLaunch.appDir, ...args],
       {
         cwd: appLaunch.cwd,
         env: appEnvironment(launched.tempDir, {}),

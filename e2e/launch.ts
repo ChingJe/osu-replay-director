@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { _electron as electron } from 'playwright';
 import type { ImportResult, IpcChannel, IpcRequest, IpcResponse, IpcResult } from '@ord/core';
 import type { ConsoleMessage, ElectronApplication, Page } from 'playwright';
+import { AUDIO_SWITCHES } from '../test-support/audio-clock.ts';
 import {
   assertSafeDisplay,
   displaySwitches,
@@ -194,7 +195,8 @@ export function appEnvironment(
   // Deleted items go to a folder of the test, never the machine's trash.
   appEnv.ORD_TEST_TRASH_DIR = path.join(tempDir, 'trash');
   Object.assign(appEnv, hostGpuEnvironment(), extra);
-  // Tests must stay silent; the audio still runs, only its output is muted.
+  // Tests must stay silent and independent of the host's audio device; the audio still runs
+  // (see `AUDIO_SWITCHES`).
   appEnv.ORD_MUTE_AUDIO = '1';
   return x11Environment(appEnv);
 }
@@ -211,7 +213,7 @@ async function start(
 
   const app = await electron.launch({
     executablePath,
-    args: [...displaySwitches(), '--mute-audio', ...extraArgs, desktopDir],
+    args: [...displaySwitches(), ...AUDIO_SWITCHES, ...extraArgs, desktopDir],
     env: appEnv,
     cwd: root,
   });

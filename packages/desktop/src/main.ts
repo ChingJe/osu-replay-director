@@ -117,9 +117,15 @@ app.on('second-instance', (_event, argv) => {
 // stands in when none does. The page only ever loads the app's own content.
 app.commandLine.appendSwitch('enable-unsafe-swiftshader');
 
-// Automated runs (end-to-end tests, scripted checks) set ORD_MUTE_AUDIO=1:
-// the audio still runs as usual, only nothing reaches the speakers.
-if (process.env.ORD_MUTE_AUDIO === '1') app.commandLine.appendSwitch('mute-audio');
+// Automated runs (end-to-end tests, scripted checks) set ORD_MUTE_AUDIO=1: the audio still runs
+// as usual (decoding, the audio clock, offline rendering), only nothing reaches the speakers.
+// Chromium's fake audio output consumes the sound on a timer without opening the host's audio
+// device, so such a run does not depend on that device: audio stacks differ between machines
+// and can leave the audio clock stalled or slow, which would fail timing-dependent checks.
+if (process.env.ORD_MUTE_AUDIO === '1') {
+  app.commandLine.appendSwitch('mute-audio');
+  app.commandLine.appendSwitch('disable-audio-output');
+}
 
 // Must run before the app is ready. `standard` and `secure` give ord:// URLs
 // normal origins and a secure context; `supportFetchAPI` allows fetch();
