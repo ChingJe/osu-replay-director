@@ -27,6 +27,7 @@ import {
   framesWithUpdates,
   hasMod,
   LazyPackPlay,
+  performanceTrackSources,
   PackBeatmap,
   NO_KEYS,
   musicPitch,
@@ -251,6 +252,7 @@ export class PlaybackSession {
             lists: {
               'leaderboard.rows': leaderboardHistorySource(() => this.widgetSources, record),
             },
+            tracks: performanceTrackSources(() => this.widgetSources),
           }),
         ),
         packBeatmap,

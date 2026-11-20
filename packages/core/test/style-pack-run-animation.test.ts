@@ -343,6 +343,8 @@ describe('what transition() accepts', () => {
       'combo',
       'combo.max',
       'score',
+      'pp',
+      'pp.fcNow',
       'accuracy',
       'count.miss',
       'k1.count',

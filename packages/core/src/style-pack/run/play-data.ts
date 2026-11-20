@@ -81,11 +81,15 @@ export function transitionLag(
   return lag;
 }
 
+/** Gives the track of a number; null while what it is made from (the pp) is not known yet. */
+export type TrackSource = () => ValueTrack | null;
+
 export class PackPlayData {
   /** Beatmap ms per real ms. */
   readonly clockRate: number;
   readonly #events: ReadonlyMap<string, readonly PackEvent[]>;
   readonly #tracks: ReadonlyMap<string, ValueTrack>;
+  readonly #trackSources: ReadonlyMap<string, TrackSource>;
   /** When the play failed (beatmap ms); null when it did not. */
   readonly failTime: number | null;
   readonly #lists: ReadonlyMap<string, ListHistorySource>;
@@ -96,12 +100,19 @@ export class PackPlayData {
     tracks: ReadonlyMap<string, ValueTrack>,
     failTime: number | null,
     lists: ReadonlyMap<string, ListHistorySource> = new Map(),
+    trackSources: ReadonlyMap<string, TrackSource> = new Map(),
   ) {
     this.clockRate = clockRate > 0 ? clockRate : 1;
     this.#events = events;
     this.#tracks = tracks;
     this.failTime = failTime;
     this.#lists = lists;
+    this.#trackSources = trackSources;
+  }
+
+  /** The track of number `name`: one of the record's, else one made when its data is known. */
+  #track(name: string): ValueTrack | null {
+    return this.#tracks.get(name) ?? this.#trackSources.get(name)?.() ?? null;
   }
 
   /**
@@ -134,8 +145,8 @@ export class PackPlayData {
 
   /** The number `name` has at `time`; null for a number without a history. */
   valueAt(name: string, time: number): number | null {
-    const track = this.#tracks.get(name);
-    if (track === undefined) return null;
+    const track = this.#track(name);
+    if (track === null) return null;
     const count = countUpTo(track.times, time);
     return count === 0 ? track.initial : track.values[count - 1]!;
   }
@@ -145,10 +156,8 @@ export class PackPlayData {
    * `transitionLag`); 0 for a number without a history.
    */
   lag(name: string, time: number, durationMs: number, easing: Easing): number {
-    const track = this.#tracks.get(name);
-    return track === undefined
-      ? 0
-      : transitionLag(track, time, durationMs * this.clockRate, easing);
+    const track = this.#track(name);
+    return track === null ? 0 : transitionLag(track, time, durationMs * this.clockRate, easing);
   }
 }
 
@@ -162,6 +171,11 @@ export interface PackPlayInput {
   readonly events: readonly GameEvent[];
   /** How the lists that may move their items changed over the play (see `MOVE_LISTS`), by name. */
   readonly lists?: Readonly<Record<string, ListHistorySource>>;
+  /**
+   * The numbers whose history is not in the record, by name: the pp, which the helper computes
+   * after the play is loaded (see `performanceTrackSources`).
+   */
+  readonly tracks?: Readonly<Record<string, TrackSource>>;
 }
 
 function trackOf(entries: readonly ValueEntry[], initial: number): ValueTrack {
@@ -187,7 +201,7 @@ function byTime(a: PackEvent, b: PackEvent): number {
 
 /** Builds what a pack can know of the play: its events and the tracks of its numbers. */
 export function buildPackPlayData(input: PackPlayInput): PackPlayData {
-  const { record, keys, beatmap, events: gameEvents, lists = {} } = input;
+  const { record, keys, beatmap, events: gameEvents, lists = {}, tracks: sources = {} } = input;
   const events = new Map<string, PackEvent[]>();
   const add = (name: string, time: number, data: Item = NO_DATA): void => {
     const list = events.get(name) ?? [];
@@ -275,6 +289,7 @@ export function buildPackPlayData(input: PackPlayInput): PackPlayData {
     tracks,
     failure?.time ?? null,
     new Map(Object.entries(lists)),
+    new Map(Object.entries(sources)),
   );
 }
 

@@ -835,8 +835,8 @@ describe('the information widgets of a session', () => {
     difficulty: null,
     performance: {
       points: [
-        { time: 1000, starRating: 1, pp: 2 },
-        { time: 3000, starRating: 2, pp: 5 },
+        { time: 1000, starRating: 1, pp: 2, fcPp: 7 },
+        { time: 3000, starRating: 2, pp: 5, fcPp: 5 },
       ],
       finalPp: 5,
       fcPp: 5,
@@ -865,10 +865,26 @@ describe('the information widgets of a session', () => {
       time: 4000,
       bpm: 120,
       stars: 2,
-      pp: { current: 5, fc: 5, ss: 5 },
+      pp: { current: 5, fc: 5, ss: 5, fcNow: 5 },
       health: session.game.health,
     });
     expect(hud.widgets!.progress.fraction).toBeCloseTo(3000 / 11000, 10);
+  });
+
+  it('give the style packs the history of the pp once the sources are loaded', () => {
+    const feed = new WidgetFeed();
+    const { session, run, renderer, introStart } = setup({ widgets: feed });
+    session.start(-1000);
+    run(500);
+    const play = renderer.last!.hud.packPlay!.get();
+    expect(play.valueAt('pp', 2000)).toBeNull();
+    feed.sources = sources(introStart);
+    expect(play.valueAt('pp', 999)).toBe(0);
+    expect(play.valueAt('pp', 1000)).toBe(2);
+    expect(play.valueAt('pp', 3000)).toBe(5);
+    expect(play.valueAt('pp.fcNow', 999)).toBe(5);
+    expect(play.valueAt('pp.fcNow', 1000)).toBe(7);
+    expect(play.valueAt('pp.fcNow', 3000)).toBe(5);
   });
 
   it('show the rank F from where a play that goes on is marked failed, and not before', () => {

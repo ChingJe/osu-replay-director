@@ -234,6 +234,7 @@ export { isEnabled } from './style-pack/evaluate.ts';
 export { PackBeatmap } from './style-pack/run/beatmap-facts.ts';
 export { buildPackPlayData, LazyPackPlay, PackPlayData } from './style-pack/run/play-data.ts';
 export type { ListHistory, ListHistorySource } from './style-pack/run/play-data.ts';
+export { performanceTrackSources } from './style-pack/run/performance-tracks.ts';
 export { FrameScope } from './style-pack/run/frame-scope.ts';
 export { evaluateFrame } from './style-pack/run/frame.ts';
 export type { TextMeasurer, TextMetrics, TextRun } from './style-pack/run/text-measure.ts';

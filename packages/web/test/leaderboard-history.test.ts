@@ -54,8 +54,8 @@ function sources(change: Partial<WidgetSources> = {}): WidgetSources {
     difficulty: null,
     performance: {
       points: [
-        { time: 1000, starRating: 1, pp: 60 },
-        { time: 2000, starRating: 2, pp: 120 },
+        { time: 1000, starRating: 1, pp: 60, fcPp: 120 },
+        { time: 2000, starRating: 2, pp: 120, fcPp: 120 },
       ],
       finalPp: 120,
       fcPp: 120,
