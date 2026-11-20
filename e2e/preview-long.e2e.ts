@@ -14,6 +14,7 @@ import {
   comparePreviewWithExport,
   onFrameGrid,
   playStart,
+  previewStatus,
   snapshot,
   waitForPreview,
 } from './preview-rig.ts';
@@ -111,7 +112,8 @@ describe('the preview of a long project, paused', () => {
         true,
       );
     });
-    const target = Math.round(onFrameGrid(start + 900_000) / FRAME_MS);
+    // Far into the play: worked out from its start with motion blur, it takes several seconds.
+    const target = Math.round(onFrameGrid(start + 1_250_000) / FRAME_MS);
     const asked = Date.now();
     await page.evaluate((frame) => window.__ordTestPreview!.seekFrame(frame), target);
     // Part of the way through the work: the readout is on, and a click is handled at once.
@@ -119,8 +121,8 @@ describe('the preview of a long project, paused', () => {
     for (let i = 0; i < 4000; i++) {
       const text = await progressText();
       if (text !== '') seen.push(`${Date.now() - asked} ms ${text}`);
-      if (Number(/(\d+) %/.exec(text)?.[1] ?? -1) >= 40) break;
-      if ((await snapshot(page)).exact) break;
+      if (Number(/(\d+) %/.exec(text)?.[1] ?? -1) >= 25) break;
+      if ((await previewStatus(page)).exact) break;
       await page.waitForTimeout(25);
     }
     await note(
@@ -129,10 +131,17 @@ describe('the preview of a long project, paused', () => {
     expect(seen.length).toBeGreaterThan(0);
     expect(seen[0]).toMatch(/Exact frame… \d+ %$/);
     await saveShot(page.locator('.studio-monhead'), 'pf-progress-text');
+    // The clicks must land while the frame is still being worked out, or they prove nothing.
+    const busyBefore = await previewStatus(page);
+    expect(busyBefore.exact, 'the frame was already exact when the clicks began').toBe(false);
     for (let i = 0; i < 5; i++) {
       await page.click('[data-tab="media"]');
       await page.click('[data-tab="layouts"]');
     }
+    const busyAfter = await previewStatus(page);
+    await note(`still working after the clicks: progress ${busyAfter.exactProgress}`);
+    expect(busyAfter.exact, 'the frame was exact before the clicks ended').toBe(false);
+    expect(busyAfter.exactProgress, 'no exact frame was being worked out').not.toBeNull();
     const delays = await page.evaluate(() => (window as unknown as { __input: number[] }).__input);
     await note(
       `input delays during the exact frame (ms): ${delays.map((d) => d.toFixed(0)).join(' ')}`,

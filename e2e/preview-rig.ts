@@ -44,8 +44,12 @@ export type Snapshot = NonNullable<ReturnType<NonNullable<Window['__ordTestPrevi
 export const snapshot = (page: Page): Promise<Snapshot> =>
   page.evaluate(() => window.__ordTestPreview!.snapshot());
 
-/** Where the preview is, without its pixels (`Snapshot` less the hash and the lit share). */
-export type PreviewStatus = Omit<Snapshot, 'hash' | 'lit'>;
+/** Where the preview is, without reading its pixels. */
+export const previewStatus = (page: Page): Promise<PreviewStatus> =>
+  page.evaluate(() => window.__ordTestPreview!.status());
+
+/** What `previewStatus` gives. */
+export type PreviewStatus = ReturnType<NonNullable<Window['__ordTestPreview']>['status']>;
 
 /** Polls `read` every 100 ms until `found` accepts what it gives; fails with the last value after `timeout` ms. */
 async function pollPreview<T>(
