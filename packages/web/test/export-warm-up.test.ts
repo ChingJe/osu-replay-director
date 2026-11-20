@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { frameKeysOf } from '@ord/core';
+import type { FrameKeys } from '@ord/core';
 import { FramePlanner } from '@ord/core/edit';
 import type { EditTimeline, PlanInput } from '@ord/core/edit';
 import { createPace, goThrough, resumeFrom, warmUpStartPaced } from '../src/export/warm-up.ts';
-import type { FrameKeys, LoopControl } from '../src/export/warm-up.ts';
+import type { LoopControl } from '../src/export/warm-up.ts';
 
 /** Frames whose keys are `keys`, with no knowledge of runs: the search looks at every frame. */
 function everyFrame(keys: (frame: number) => ReadonlySet<string>): FrameKeys {
@@ -201,13 +203,8 @@ describe('the search over the frames of a time line', () => {
       } as unknown as PlanInput;
       const planner = new FramePlanner(input);
       const frames = Math.ceil((75_000 * fps) / 1000);
-      const keysAt = (frame: number): ReadonlySet<string> =>
-        planner.select((frame * 1000) / fps).keys;
-      const whole: FrameKeys = {
-        keysAt,
-        runFrom: (frame, floor) => planner.runFrom(frame, floor, fps),
-      };
-      const plain = everyFrame(keysAt);
+      const whole = frameKeysOf(planner, fps);
+      const plain = everyFrame(whole.keysAt);
       let skipped = 0;
       for (let index = 0; index < frames; index += 13) {
         for (const limit of [Number.POSITIVE_INFINITY, 3, 90, 1500]) {
@@ -307,6 +304,12 @@ describe('goThrough', () => {
     );
     expect(seen).toEqual([0, 1, 2]);
     expect(reached).toBe(3);
+  });
+
+  it('asks whether the caller has moved on before each frame', async () => {
+    let asked = 0;
+    await goThrough(0, 7, () => {}, control({ stop: () => ++asked < 0 }));
+    expect(asked).toBe(7);
   });
 
   it('tells how far it is whenever it gave the thread back, and that it is done', async () => {

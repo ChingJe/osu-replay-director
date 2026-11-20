@@ -1,24 +1,12 @@
 /**
  * What an export that starts in the middle of a video has to go through first. A frame depends
  * on the frames before it only through what goes on from one frame to the next (a play's
- * session: the elements show a function of it and the time), so the first frame to go through is the earliest one
- * from which every such thing the first drawn frame has was in every frame up to it.
+ * session: the elements show a function of it and the time), so the first frame to go through is
+ * the earliest one from which every such thing the first drawn frame has was in every frame up
+ * to it.
  */
 
-/**
- * What the search for the first frame to go through knows of the frames: the keys of what a frame
- * draws that goes on from one frame to the next (a playback, by session), and where a run of
- * frames with the same keys begins.
- */
-export interface FrameKeys {
-  /** The keys of frame `frame`. */
-  keysAt(frame: number): ReadonlySet<string>;
-  /**
-   * The first frame, `floor` or later, from which every frame up to `frame` has the keys `frame`
-   * has: `frame` itself when that is not known to be more.
-   */
-  runFrom(frame: number, floor: number): number;
-}
+import type { FrameKeys } from '@ord/core';
 
 /**
  * The search for the first frame to go through (without drawing it) before drawing frame
@@ -36,7 +24,8 @@ function* scanStart(
   const remaining = new Set(frames.keysAt(index));
   let start = index;
   const earliest = Math.max(0, index - limit);
-  for (let at = index - 1; at >= earliest && remaining.size > 0;) {
+  let at = index - 1;
+  while (at >= earliest && remaining.size > 0) {
     const present = frames.keysAt(at);
     for (const key of [...remaining]) if (!present.has(key)) remaining.delete(key);
     // The frames of the run have the keys `at` has: none of them takes anything more away.
@@ -50,8 +39,10 @@ function* scanStart(
 
 /**
  * How a long loop shares the main thread: `pace` returns a promise to wait for when it is time
- * to give the thread back (null otherwise), `stop` says the caller has moved on, and `progress`
- * hears how far the loop is whenever it gave the thread back and at its end.
+ * to give the thread back (null otherwise), `stop` says the caller has moved on (it is asked
+ * before each frame gone through and before each step of the search, and the preview's tests rely
+ * on that to make each frame take a set time), and `progress` hears how far the loop is whenever
+ * it gave the thread back and at its end.
  */
 export interface LoopControl {
   readonly pace: () => Promise<void> | null;

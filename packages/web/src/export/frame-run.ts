@@ -11,7 +11,8 @@
  */
 
 import { createPace, goThrough, resumeFrom, warmUpStartPaced } from './warm-up.ts';
-import type { FrameKeys, LoopControl } from './warm-up.ts';
+import type { FrameKeys } from '@ord/core';
+import type { LoopControl } from './warm-up.ts';
 
 /** A frame was not drawn because the caller moved on (`RunOptions.abandon`) or the renderer was let go. */
 export class Abandoned extends Error {

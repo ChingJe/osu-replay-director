@@ -1,7 +1,7 @@
 /**
- * Draws the frames of a video from its time line: the frame plan (`FramePlanner`) says what each frame shows, the
- * compositor (`compose/compositor.ts`) draws it with the same renderer, widgets and scenes as the
- * player, at the video's size, on the canvas of a fixed-size `GameRenderer`. The export draws its
+ * Draws the frames of a video from its time line: the frame plan (`FramePlanner`) says what each
+ * frame shows, the compositor (`compose/compositor.ts`) draws it with the same renderer, widgets
+ * and scenes as the player, at the video's size, on the canvas of a fixed-size `GameRenderer`. The export draws its
  * frames with it, and so does the studio's preview, which is why what the monitor shows is the
  * video: both go through this class, with the frame clock (`frameTime`, `subframeTimes`) instead
  * of the audio clock.
@@ -22,9 +22,18 @@
  * - **Scenes and the failure effect** are drawn by `scenes/` instead of or over gameplay.
  */
 
-import { frameTime, hasMod, jobElements, resolveComboColours, subframeTimes } from '@ord/core';
+import {
+  frameKeysOf,
+  goThroughFrame,
+  hasMod,
+  jobElements,
+  planAtFrame,
+  resolveComboColours,
+  subframePlans,
+} from '@ord/core';
 import type {
   AssetRef,
+  FrameKeys,
   ComponentTheme,
   LayoutRect,
   MotionBlurSettings,
@@ -115,6 +124,8 @@ export class PlanRenderer {
   private scenes: ReadonlyMap<SceneKind, SceneView>;
   private input: PlanInput;
   private planner: FramePlanner;
+  /** What the warm-up's search knows of the frames of `planner`. */
+  private frameKeys: FrameKeys;
   private readonly setup: PlanRenderSetup;
   private readonly run: FrameRun;
   private disposed = false;
@@ -170,6 +181,7 @@ export class PlanRenderer {
       range: project.range,
     };
     this.planner = new FramePlanner(this.input);
+    this.frameKeys = frameKeysOf(this.planner, setup.fps);
     this.compositor = new Compositor({
       game,
       timeline,
@@ -186,8 +198,8 @@ export class PlanRenderer {
     });
     this.run = new FrameRun({
       restart: () => this.compositor.restart(),
-      keysAt: (index) => this.planner.select(frameTime(index, setup.fps)).keys,
-      runFrom: (index, floor) => this.planner.runFrom(index, floor, setup.fps),
+      keysAt: (index) => this.frameKeys.keysAt(index),
+      runFrom: (index, floor) => this.frameKeys.runFrom(index, floor),
       advance: (index) => this.advanceFrame(index),
       draw: (index, wait) => this.drawFrame(index, wait),
       disposed: () => this.disposed,
@@ -208,6 +220,7 @@ export class PlanRenderer {
   setTimeline(timeline: EditTimeline): void {
     this.input = { ...this.input, timeline };
     this.planner = new FramePlanner(this.input);
+    this.frameKeys = frameKeysOf(this.planner, this.setup.fps);
     // What the playbacks went through may have changed.
     this.run.invalidate();
     this.compositor.setTimeline(timeline);
@@ -215,7 +228,7 @@ export class PlanRenderer {
 
   /** The plan of the frame `time` (video ms) of the project. */
   planAt(time: number, whole: number = time): FramePlan {
-    return this.planner.plan(this.planner.select(whole), time, whole);
+    return planAtFrame(this.planner, time, whole);
   }
 
   /**
@@ -231,23 +244,13 @@ export class PlanRenderer {
   /** Goes through frame `index` without drawing it (see the compositor). */
   private advanceFrame(index: number): void {
     const { fps, motionBlur } = this.setup;
-    const whole = frameTime(index, fps);
-    const choice = this.planner.select(whole);
-    const compositor = this.compositor;
-    compositor.beginFrame();
-    for (const time of subframeTimes(index, fps, motionBlur)) {
-      compositor.advanceFrame(this.planner.advance(choice, time), time);
-    }
-    compositor.endFrame();
+    goThroughFrame(this.planner, fps, motionBlur, index, this.compositor);
   }
 
   /** Draws frame `index` (with its subframes) to the output. */
   private async drawFrame(index: number, wait: boolean): Promise<void> {
     const { fps, motionBlur } = this.setup;
-    const whole = frameTime(index, fps);
-    const times = subframeTimes(index, fps, motionBlur);
-    const choice = this.planner.select(whole);
-    const plans = times.map((time) => this.planner.plan(choice, time, whole));
+    const { times, plans } = subframePlans(this.planner, fps, motionBlur, index);
     const compositor = this.compositor;
     compositor.beginFrame();
     await this.prepareMedia(

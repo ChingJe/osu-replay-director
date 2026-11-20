@@ -85,6 +85,7 @@ export { fillGains, gainAt, minCurve, rampDown, rampUp } from './edit/gain-curve
 export type { GainCurve } from './edit/gain-curve.ts';
 export * from './scene-kinds.ts';
 export * from './export/frame-clock.ts';
+export * from './export/frame-steps.ts';
 export * from './export/file-name.ts';
 export { clampUnit } from './math.ts';
 export { formatClockTime, localDateToken } from './text.ts';
