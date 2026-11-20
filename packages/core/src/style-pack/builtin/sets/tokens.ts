@@ -99,6 +99,32 @@ export interface KeysTokens {
   };
 }
 
+/** The places in the player element, in px of its box. */
+export interface PlayerInfoTokens {
+  /** The picture's side and place (its middle is the box's middle line), its radius. */
+  readonly avatar: {
+    readonly x: number;
+    readonly y: number;
+    readonly side: number;
+    readonly radius: number;
+  };
+  /** The size of the initial that stands in for the picture. */
+  readonly initialSize: number;
+  /** The gap between the picture and the ranks either side of it. */
+  readonly rankGap: number;
+  /** The middle line of the ranks, and of the name with its size. */
+  readonly rankY: number;
+  readonly nameY: number;
+  readonly nameSize: number;
+  /** The country code's tag, its size and its radius, and the size of the code. */
+  readonly tag: {
+    readonly width: number;
+    readonly height: number;
+    readonly radius: number;
+    readonly codeSize: number;
+  };
+}
+
 export interface SetTokens {
   /** The set's id in the ids of its packs (`arc` in `score.arc`). */
   readonly id: string;
@@ -122,6 +148,7 @@ export interface SetTokens {
   readonly topRow: TopRowTokens;
   readonly hitError: HitErrorTokens;
   readonly keys: KeysTokens;
+  readonly playerInfo: PlayerInfoTokens;
 }
 
 type PackSpec = Parameters<typeof builtinManifest>[0];

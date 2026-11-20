@@ -4,32 +4,32 @@ import { boxAndPlace } from './geometry.ts';
 import { setManifest, setText } from './tokens.ts';
 import type { SetTokens } from './tokens.ts';
 
-/** The picture's side, and where it stands: its middle is the box's middle line. */
-const AVATAR = { x: 158, y: 6, side: 64, radius: 4 } as const;
-/** The gap between the picture and the ranks either side of it. */
-const RANK_GAP = 12;
-/** The middle line of the ranks, and of the name. */
-const RANK_Y = 14;
-const NAME_Y = 90;
-
 /** A small tag (the country code): a plate and its text, `width` by 16. */
 function countryTag(tokens: SetTokens): StyleNode {
+  const { rankY, tag } = tokens.playerInfo;
   return {
     type: 'group',
     id: 'country',
     visible: 'var(--country) and player.country != null',
-    y: RANK_Y - 8,
-    width: 26,
-    height: 16,
+    y: rankY - tag.height / 2,
+    width: tag.width,
+    height: tag.height,
     children: [
-      { type: 'rect', id: 'tag', width: 26, height: 16, radius: 2, fill: tokens.palette.raised },
+      {
+        type: 'rect',
+        id: 'tag',
+        width: tag.width,
+        height: tag.height,
+        radius: tag.radius,
+        fill: tokens.palette.raised,
+      },
       setText(tokens, {
         id: 'code',
         text: '{player.country}',
-        x: 13,
-        y: 8.5,
+        x: tag.width / 2,
+        y: tag.height / 2 + 0.5,
         align: 'center',
-        size: 11,
+        size: tag.codeSize,
         weight: 800,
         colour: tokens.palette.smallInk,
       }),
@@ -67,9 +67,10 @@ function globeMark(x: number, y: number): StyleNode[] {
  * left and the global rank to its right. Without the osu! API only the initial and the name show.
  */
 export function playerInfoSet(tokens: SetTokens): StylePackManifest {
-  const centre = AVATAR.x + AVATAR.side / 2;
-  const left = AVATAR.x - RANK_GAP;
-  const right = AVATAR.x + AVATAR.side + RANK_GAP;
+  const { avatar, rankGap, rankY, nameY, nameSize, initialSize } = tokens.playerInfo;
+  const centre = avatar.x + avatar.side / 2;
+  const left = avatar.x - rankGap;
+  const right = avatar.x + avatar.side + rankGap;
   return setManifest(tokens, 'playerInfo', {
     description: 'A square profile picture with the name under it and the ranks either side.',
     ...boxAndPlace('playerInfo'),
@@ -105,26 +106,26 @@ export function playerInfoSet(tokens: SetTokens): StylePackManifest {
             type: 'group',
             id: 'avatar',
             visible: 'var(--avatar)',
-            x: AVATAR.x,
-            y: AVATAR.y,
-            width: AVATAR.side,
-            height: AVATAR.side,
+            x: avatar.x,
+            y: avatar.y,
+            width: avatar.side,
+            height: avatar.side,
             origin: ['50%', '50%'],
             animations: [{ keyframes: 'shake', on: 'miss', duration: '300ms', easing: 'ease-out' }],
             children: standInPicture({
               avatar: 'player.avatar',
-              side: AVATAR.side,
-              radius: AVATAR.radius,
+              side: avatar.side,
+              radius: avatar.radius,
               fill: tokens.palette.standIn,
               pictureId: 'picture',
               initial: setText(tokens, {
                 id: 'initial',
                 text: "{initial(player.name) ?? '?'}",
                 visible: 'player.avatar == null',
-                x: AVATAR.side / 2,
-                y: AVATAR.side / 2,
+                x: avatar.side / 2,
+                y: avatar.side / 2,
                 align: 'center',
-                size: 34,
+                size: initialSize,
                 weight: 900,
                 colour: tokens.palette.standInInk,
               }),
@@ -135,9 +136,9 @@ export function playerInfoSet(tokens: SetTokens): StylePackManifest {
             text: '{ellipsis(player.name, 18)}',
             visible: 'var(--name) and player.name != null',
             x: centre,
-            y: NAME_Y,
+            y: nameY,
             align: 'center',
-            size: 22,
+            size: nameSize,
             weight: 700,
           }),
           {
@@ -151,7 +152,7 @@ export function playerInfoSet(tokens: SetTokens): StylePackManifest {
               setText(tokens, {
                 id: 'country-number',
                 text: "{'#' + thousands(player.countryRank)}",
-                y: RANK_Y,
+                y: rankY,
                 align: 'right',
                 size: tokens.ramp.secondary,
                 weight: 700,
@@ -164,12 +165,12 @@ export function playerInfoSet(tokens: SetTokens): StylePackManifest {
             id: 'global-rank',
             visible: 'var(--ranks) and player.globalRank != null',
             children: [
-              ...globeMark(right + 9, RANK_Y),
+              ...globeMark(right + 9, rankY),
               setText(tokens, {
                 id: 'global-number',
                 text: "{'#' + thousands(player.globalRank)}",
                 x: right + 28,
-                y: RANK_Y,
+                y: rankY,
                 size: tokens.ramp.secondary,
                 weight: 700,
               }),

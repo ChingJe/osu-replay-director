@@ -27,6 +27,15 @@ export const ARC_TOKENS: SetTokens = {
     bar: { x: 272, width: 5 },
     count: { x: 282, width: 38, size: 14, lift: 8, drop: 10 },
   },
+  playerInfo: {
+    avatar: { x: 158, y: 6, side: 64, radius: 4 },
+    initialSize: 34,
+    rankGap: 12,
+    rankY: 14,
+    nameY: 90,
+    nameSize: 22,
+    tag: { width: 26, height: 16, radius: 2, codeSize: 11 },
+  },
   palette: {
     raised: '#2a2d31',
     standIn: '#3c4148',
