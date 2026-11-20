@@ -13,11 +13,11 @@ import type {
   RectFrame,
   TextFrame,
 } from '../src/style-pack/run/frame-types.ts';
-import { colourOfHex } from '../src/style-pack/run/values.ts';
+import { colourOfHex, mixColours } from '../src/style-pack/run/values.ts';
 import type { Colour } from '../src/style-pack/run/values.ts';
 import { HAIRLINE_THEME } from '../src/theme/theme.ts';
 import { find, setDrawing, state, text } from './set-pack-draw.ts';
-import { PACK_STATES, frameIn } from './set-pack-states.ts';
+import { PACK_STATES, appliesTo, frameIn } from './set-pack-states.ts';
 
 const { pack, draw } = setDrawing(HAIRLINE_TOKENS);
 
@@ -117,6 +117,63 @@ describe('the ink', () => {
     }
     const score = frameIn(pack('score'), state('normal'), LIGHT_THEME);
     expect(find<TextFrame>(score, 'value')!.colour).toEqual(hex(DARK_INK));
+  });
+});
+
+/** The relative luminance of a colour of 0–255 channels (WCAG 2). */
+function luminance(colour: Colour): number {
+  const linear = (channel: number): number => {
+    const value = channel / 255;
+    return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * linear(colour.r) + 0.7152 * linear(colour.g) + 0.0722 * linear(colour.b);
+}
+
+/** The contrast ratio of two colours (WCAG 2): 1 for the same, 21 for black on white. */
+function contrast(a: Colour, b: Colour): number {
+  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
+  return (light + 0.05) / (dark + 0.05);
+}
+
+/** Every text of the nodes, in the groups too. */
+function textsOf(nodes: readonly FrameNode[]): TextFrame[] {
+  return nodes.flatMap((node) =>
+    node.type === 'text' ? [node] : node.type === 'group' ? textsOf(node.children) : [],
+  );
+}
+
+describe('the judgement colours on a light background', () => {
+  it('stay readable in every pack: every text that is not in the ink or the accent has a contrast of at least 3', () => {
+    const background = hex('#e6e1d6')!;
+    const excluded = [
+      hex(DARK_INK)!,
+      hex(HAIRLINE_THEME.accent)!,
+      hex(HAIRLINE_TOKENS.palette.standInInk)!,
+    ];
+    const seen = new Set<string>();
+    for (const manifest of setManifests(HAIRLINE_TOKENS)) {
+      for (const at of PACK_STATES.filter((entry) => appliesTo(manifest, entry))) {
+        for (const text of textsOf(frameIn(manifest, at, LIGHT_THEME))) {
+          // Left out: the accent, the set's one brand colour, which is kept in any ink, and the
+          // initial on the picture's stand-in tile (light on a dark tile, whatever the ink is).
+          // What is checked is every other colour, that is, the colours of the judgements.
+          if (excluded.some((colour) => sameInk(text.colour, colour))) continue;
+          seen.add(`${manifest.id} ${text.id}`);
+          expect(
+            contrast(text.colour, background),
+            `${manifest.id} ${at.name} ${text.id}`,
+          ).toBeGreaterThanOrEqual(3);
+        }
+      }
+    }
+    // The labels of the 100s, the 50s and the misses are these texts, and the combo's number
+    // while its break flash fades from the accent to the ink.
+    expect([...seen].sort()).toEqual([
+      'builtin:combo.hairline value',
+      'builtin:hitError.hairline meh-label',
+      'builtin:hitError.hairline miss-label',
+      'builtin:hitError.hairline ok-label',
+    ]);
   });
 });
 
@@ -246,11 +303,19 @@ describe('the hit error module', () => {
     expect(find<RectFrame>(frames, 'mean-tick')!.fill).toEqual(hex('#ff4f1f'));
   });
 
-  it('writes the counts in the ink under labels in their judgement colours', () => {
+  it('writes the counts in the ink under labels in the judgement colours with a share of the ink', () => {
     const counts = draw('hitError');
-    expect(find<TextFrame>(counts, 'miss-label')!.colour).toEqual(hex('#ff6b6b'));
-    expect(find<TextFrame>(counts, 'miss-value')!.colour).toEqual(hex('#f2efe8'));
-    expect(find<TextFrame>(counts, 'break-label')!.colour).toEqual(hex('#f2efe8'));
+    const ink = hex('#f2efe8')!;
+    const share = HAIRLINE_TOKENS.hitError.labelInk;
+    expect(share).toBe(0.45);
+    expect(find<TextFrame>(counts, 'miss-label')!.colour).toEqual(
+      mixColours(hex('#ff6b6b')!, ink, share),
+    );
+    expect(find<TextFrame>(counts, 'ok-label')!.colour).toEqual(
+      mixColours(hex('#7fdc8a')!, ink, share),
+    );
+    expect(find<TextFrame>(counts, 'miss-value')!.colour).toEqual(ink);
+    expect(find<TextFrame>(counts, 'break-label')!.colour).toEqual(ink);
   });
 });
 

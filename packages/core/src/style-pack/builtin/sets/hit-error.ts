@@ -4,6 +4,12 @@ import { boxAndPlace } from './geometry.ts';
 import { inkText, setLabel, setManifest, setText } from './tokens.ts';
 import type { SetTokens } from './token-types.ts';
 
+/** The colour of a count's label for a judgement `colour`: the set's mix of it with the ink. */
+function labelColour(tokens: SetTokens, colour: string): string {
+  const { labelInk } = tokens.hitError;
+  return labelInk === 0 ? colour : `mix(${colour}, ${inkText(tokens)}, ${labelInk})`;
+}
+
 /** A cell of the count row: its name and its number in `colour`, centred in the cell. */
 function countCell(
   tokens: SetTokens,
@@ -278,19 +284,19 @@ export function hitErrorSet(tokens: SetTokens): StylePackManifest {
                 id: 'ok',
                 label: '100',
                 value: 'count.ok',
-                colour: 'theme.judgement.ok',
+                colour: labelColour(tokens, 'theme.judgement.ok'),
               }),
               countCell(tokens, 1, {
                 id: 'meh',
                 label: '50',
                 value: 'count.meh',
-                colour: 'theme.judgement.meh',
+                colour: labelColour(tokens, 'theme.judgement.meh'),
               }),
               countCell(tokens, 2, {
                 id: 'miss',
                 label: 'Miss',
                 value: 'count.miss',
-                colour: 'theme.judgement.miss',
+                colour: labelColour(tokens, 'theme.judgement.miss'),
               }),
               countCell(tokens, 3, {
                 id: 'break',

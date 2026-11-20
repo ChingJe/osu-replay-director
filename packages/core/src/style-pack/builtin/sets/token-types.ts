@@ -121,6 +121,12 @@ export interface HitErrorTokens {
   readonly freeBar: { readonly y: number; readonly height: number; readonly unstableRateY: number };
   /** What colour the number of a count is: its judgement's, or the text colour. */
   readonly countInk: 'judgement' | 'text';
+  /**
+   * How much of the ink (0–1) is mixed into the colour of a count's label, so that the labels,
+   * which are the only judgement colours a set with an ink writes, stay readable when the ink is
+   * set dark or light: 0 keeps the judgement colours. Only a set with an ink can mix them.
+   */
+  readonly labelInk: number;
   /** How the bar shows the hit windows. */
   readonly bar: HitErrorBands | HitErrorLine;
 }
