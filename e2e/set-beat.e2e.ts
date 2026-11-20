@@ -3,7 +3,8 @@
 // kiai section is switched on half way through (the timing point's effect flag), and the preview
 // is read at ten moments across one beat before and during kiai. The ring that surrounds the
 // picture in kiai must be drawn at some moment of the beat and at none outside kiai, and no pixel
-// may come into the playfield (x 384–1536, y 126–990) at any of them. Each picture is kept in
+// may come into the playfield (x 384–1536, y 126–990) at any of them. The picture's own ring must
+// be 76 px across around the 64 px picture at every one of them. Each picture is kept in
 // `test-results/e2e/sets` (and in `ORD_E2E_SHOTS_DIR` when that is set) for the eye.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -59,22 +60,42 @@ function mapFile(): string {
   });
 }
 
-/**
- * The pixels of the picture's outer ring: those in a band between 41.5 and 47.5 px from the
- * picture's middle (x 960, y 48) that are lime in any strength (the ring fades out over a beat),
- * where the picture's own ring, at most 40.3 px out while it pulses, does not reach.
- */
-function ringPixels(frame: Buffer): number {
+/** The middle of the picture in the 1920 by 1080 frame. */
+const PICTURE = { x: 960, y: 52 };
+
+/** Whether the pixel at (`x`, `y`) of an RGBA frame 1920 wide is lime, in any strength. */
+function isLime(frame: Buffer, x: number, y: number): boolean {
+  const at = (y * 1920 + x) * 4;
+  return frame[at + 1]! > 40 && frame[at + 2]! < frame[at + 1]! * 0.5;
+}
+
+/** The lime pixels whose distance from the picture's middle is between `from` and `to` px. */
+function limeBetween(frame: Buffer, from: number, to: number): number {
   let count = 0;
-  for (let y = 0; y <= 100; y++) {
+  for (let y = 0; y <= 110; y++) {
     for (let x = 900; x <= 1020; x++) {
-      const distance = Math.hypot(x - 960, y - 48);
-      if (distance < 41.5 || distance > 47.5) continue;
-      const at = (y * 1920 + x) * 4;
-      if (frame[at + 1]! > 40 && frame[at + 2]! < frame[at + 1]! * 0.5) count++;
+      const distance = Math.hypot(x - PICTURE.x, y - PICTURE.y);
+      if (distance >= from && distance <= to && isLime(frame, x, y)) count++;
     }
   }
   return count;
+}
+
+/**
+ * The pixels of the picture's outer ring: those between 41.5 and 51 px from the picture's middle
+ * that are lime in any strength (the ring fades out over a beat), where the picture's own ring,
+ * at most 40.3 px out while it pulses, does not reach.
+ */
+const ringPixels = (frame: Buffer): number => limeBetween(frame, 41.5, 51);
+
+/**
+ * The picture's own ring is 6 px wide and its outer edge is 38 px from the picture's middle (a
+ * little more while it pulses), around the 32 px radius of the picture: lime all along the
+ * annulus just inside that edge, and not a pixel of it over the picture.
+ */
+function checkPictureRing(frame: Buffer, name: string): void {
+  expect(limeBetween(frame, 37.4, 38), `${name}: the ring's outer edge`).toBeGreaterThan(80);
+  expect(limeBetween(frame, 24, 31), `${name}: the ring over the picture`).toBe(0);
 }
 
 /** Pixels that are not black in a rectangle of an RGBA frame 1920 wide. */
@@ -177,6 +198,7 @@ function describeBeat(id: string, preset: string): void {
             const frame = await previewPixels(page, start + from + (step * BEAT) / 10);
             await keep(page, `${id}-${name}-${step + 1}`);
             expect(lit(frame, PLAYFIELD), `${name} ${step + 1}: the playfield`).toBe(0);
+            checkPictureRing(frame, `${name} ${step + 1}`);
             found.push(ringPixels(frame));
           }
           return found;
