@@ -4,9 +4,6 @@ import { boxAndPlace } from './geometry.ts';
 import { setManifest, setText } from './tokens.ts';
 import type { SetTokens } from './tokens.ts';
 
-/** The height of the strip under the graph that holds the legend. */
-const LEGEND_HEIGHT = 30;
-
 /** A legend entry: a swatch in the skill's colour and its name, from `x`. */
 function legendEntry(
   tokens: SetTokens,
@@ -56,14 +53,14 @@ export function strainGraphSet(tokens: SetTokens): StylePackManifest {
     description: 'Aim and speed strain as filled areas, the unplayed part dimmed.',
     ...boxAndPlace('strainGraph'),
     params: [
-      { key: 'aim', kind: 'colour', label: 'Aim colour', default: '#7fdc8a' },
-      { key: 'speed', kind: 'colour', label: 'Speed colour', default: '#c97a6c' },
+      { key: 'aim', kind: 'colour', label: 'Aim colour', default: tokens.strainGraph.aim },
+      { key: 'speed', kind: 'colour', label: 'Speed colour', default: tokens.strainGraph.speed },
       { key: 'legend', kind: 'boolean', label: 'Legend', default: true },
       { key: 'dim', kind: 'boolean', label: 'Dim the part not played', default: true },
     ],
     vars: {
       graphWidth: 'box.width',
-      graphHeight: `box.height - ${LEGEND_HEIGHT}`,
+      graphHeight: `box.height - ${tokens.strainGraph.legendHeight}`,
       // The played part and the line move by the half pixel.
       right: 'round((strains.position ?? 0) * var(--graphWidth) * 2) / 2',
     },
@@ -90,7 +87,7 @@ export function strainGraphSet(tokens: SetTokens): StylePackManifest {
             x: 'var(--right)',
             width: 'max(0, var(--graphWidth) - var(--right))',
             height: 'var(--graphHeight)',
-            fill: 'alpha(#000000, 0.55)',
+            fill: tokens.strainGraph.dim,
           },
           {
             type: 'rect',

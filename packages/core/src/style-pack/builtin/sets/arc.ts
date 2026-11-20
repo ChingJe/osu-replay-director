@@ -50,6 +50,24 @@ export const ARC_TOKENS: SetTokens = {
     rank: { x: 9, size: 16, withAvatarY: 23.5, withoutY: 15 },
     grade: { withAvatar: { x: 56, y: 34 }, without: { x: 9, y: 33 } },
   },
+  health: {
+    fill: 'accent',
+    danger: '#ff6b78',
+    dangerAt: 30,
+    thickness: 8,
+    line: {
+      outer: [10, 26],
+      step: [
+        [340, 26],
+        [385, 26],
+        [388, 54],
+        [432, 54],
+      ],
+      segments: 24,
+      inner: [456, 54],
+    },
+  },
+  strainGraph: { aim: '#7fdc8a', speed: '#c97a6c', dim: 'alpha(#000000, 0.55)', legendHeight: 30 },
   palette: {
     raised: '#2a2d31',
     standIn: '#3c4148',

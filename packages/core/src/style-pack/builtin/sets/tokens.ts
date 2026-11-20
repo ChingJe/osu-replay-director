@@ -175,6 +175,43 @@ export interface LeaderboardTokens {
   };
 }
 
+/** The health element: its bars' default colours and how they run. */
+export interface HealthTokens {
+  /** The colour of the bar: a role of the theme. */
+  readonly fill: 'accent' | 'text';
+  /** The colour below the threshold, and the threshold in per cent. */
+  readonly danger: string;
+  readonly dangerAt: number;
+  /** How thick the bar is, in px. */
+  readonly thickness: number;
+  /**
+   * The left bar's centre line, in px of the box, from its outer end to the gap in the middle:
+   * the outer end, a cubic curve (its four points, cut into `segments`) and the inner end. The
+   * right bar is its mirror image.
+   */
+  readonly line: {
+    readonly outer: [number, number];
+    readonly step: readonly [
+      [number, number],
+      [number, number],
+      [number, number],
+      [number, number],
+    ];
+    readonly segments: number;
+    readonly inner: [number, number];
+  };
+}
+
+/** The strain graph: the default colours of its two skills, the dimmed part and the legend's strip. */
+export interface StrainGraphTokens {
+  readonly aim: string;
+  readonly speed: string;
+  /** The colour drawn over the part of the graph not played yet. */
+  readonly dim: string;
+  /** The height of the strip under the graph that holds the legend, in px. */
+  readonly legendHeight: number;
+}
+
 export interface SetTokens {
   /** The set's id in the ids of its packs (`arc` in `score.arc`). */
   readonly id: string;
@@ -200,6 +237,8 @@ export interface SetTokens {
   readonly keys: KeysTokens;
   readonly playerInfo: PlayerInfoTokens;
   readonly leaderboard: LeaderboardTokens;
+  readonly health: HealthTokens;
+  readonly strainGraph: StrainGraphTokens;
 }
 
 type PackSpec = Parameters<typeof builtinManifest>[0];
