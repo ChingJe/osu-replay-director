@@ -465,6 +465,15 @@ describe('the failure effect', () => {
     }) as Layer;
   const withEffect = (): Rig => rig({ sceneData: {} as CompositorInput['sceneData'] });
 
+  it('goes through the playback of a failure effect in a dry frame, drawing nothing', () => {
+    const rigged = withEffect();
+    frame(rigged, planOf(fail()), true);
+    expect(rigged.steps).toEqual(['advance 0']);
+    expect(rigged.tracked).toHaveLength(1);
+    expect(rigged.stages).toEqual([]);
+    expect(hoisted.calls).toEqual([]);
+  });
+
   it('draws the effect over the play and puts the stage back as it was', () => {
     const rigged = withEffect();
     frame(rigged, planOf(fail()));
