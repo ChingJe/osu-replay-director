@@ -57,12 +57,23 @@ export interface TopRowTokens {
   readonly starNumberX: number;
   /** The gap between the accuracy and the grade after it. */
   readonly gradeGap: number;
-  /**
-   * Null for numbers that stand on nothing. Else each number is on a block that fills its box
-   * (the stars in the accent, the accuracy in the text colour with the grade on a block of its
-   * own after it, the rest on the surface): the accuracy's block is this wide and the grade is written in `gradeInk`.
-   */
-  readonly blocks: { readonly accuracyWidth: number; readonly gradeInk: string } | null;
+  readonly shape: TopRowPlain | TopRowBlocks;
+}
+
+/** Numbers that stand on nothing. */
+export interface TopRowPlain {
+  readonly kind: 'plain';
+}
+
+/**
+ * Each number on a block that fills its box (the stars in the accent, the accuracy in the text
+ * colour with the grade on a block of its own after it, the rest on the surface): the accuracy's
+ * block is `accuracyWidth` wide and the grade is written in `gradeInk`.
+ */
+export interface TopRowBlocks {
+  readonly kind: 'blocks';
+  readonly accuracyWidth: number;
+  readonly gradeInk: string;
 }
 
 /** The places in the hit error module, in px of its box (the bar is the module's centre). */
@@ -108,14 +119,19 @@ export interface KeysTokens {
     /** How far the count's right edge is from the column's. */
     readonly inset: number;
   };
-  /**
-   * Null for a row whose speed and count stand on nothing. Else they stand on blocks of `fill`:
-   * the count's is its column, the speed's is `speed`.
-   */
-  readonly blocks: {
-    readonly fill: string;
-    readonly speed: { readonly x: number; readonly width: number };
-  } | null;
+  readonly shape: KeysPlain | KeysBlocks;
+}
+
+/** A row whose speed and count stand on nothing. */
+export interface KeysPlain {
+  readonly kind: 'plain';
+}
+
+/** A row whose speed and count stand on blocks of `fill`: the count's is its column, the speed's is `speed`. */
+export interface KeysBlocks {
+  readonly kind: 'blocks';
+  readonly fill: string;
+  readonly speed: { readonly x: number; readonly width: number };
 }
 
 /** The places in the player element, in px of its box. */
@@ -131,38 +147,48 @@ export interface PlayerInfoTokens {
   readonly initialSize: number;
   /** The gap between the picture and the ranks either side of it. */
   readonly rankGap: number;
-  /** The middle line of the ranks, and of the name with its size. */
-  readonly rankY: number;
+  /** The middle line of the name, and its size. */
   readonly nameY: number;
   readonly nameSize: number;
   readonly nameWeight: number;
-  /** The country code's tag, its size and its radius, and the size of the code. */
+  readonly shape: PlayerPlain | PlayerBlocks;
+}
+
+/**
+ * A player drawn on nothing: the ranks stand on `rankY`, the country rank with the country code
+ * in a `tag` (its size, its radius and the size of the code).
+ */
+export interface PlayerPlain {
+  readonly kind: 'plain';
+  readonly rankY: number;
   readonly tag: {
     readonly width: number;
     readonly height: number;
     readonly radius: number;
     readonly codeSize: number;
   };
-  /**
-   * Null for a player drawn on nothing. Else the picture has a frame (`pad` px of the surface
-   * round it) with a bar of the accent under it, the name stands on a block, and each rank on
-   * a raised block beside the frame with its small label (the country code, "GLOBAL").
-   */
-  readonly blocks: {
+}
+
+/**
+ * The picture has a frame (`pad` px of the surface round it) with a bar of the accent under it,
+ * the name stands on a block, and each rank on a raised block beside the frame with its small
+ * label (the country code, "GLOBAL").
+ */
+export interface PlayerBlocks {
+  readonly kind: 'blocks';
+  readonly pad: number;
+  readonly bar: number;
+  readonly name: { readonly width: number; readonly height: number };
+  readonly rank: {
+    readonly width: number;
+    readonly y: number;
+    readonly height: number;
+    /** The gap between the number and its label, and the padding at either end of the block. */
+    readonly gap: number;
     readonly pad: number;
-    readonly bar: number;
-    readonly name: { readonly width: number; readonly height: number };
-    readonly rank: {
-      readonly width: number;
-      readonly y: number;
-      readonly height: number;
-      /** The gap between the number and its label, and the padding at either end of the block. */
-      readonly gap: number;
-      readonly pad: number;
-      /** What the labels may take of the block (the number is squeezed to the rest). */
-      readonly labels: { readonly country: number; readonly global: number };
-    };
-  } | null;
+    /** What the labels may take of the block (the number is squeezed to the rest). */
+    readonly labels: { readonly country: number; readonly global: number };
+  };
 }
 
 /**
@@ -171,21 +197,10 @@ export interface PlayerInfoTokens {
  * width.
  */
 export interface LeaderboardTokens {
-  /**
-   * A row's height, the width of its content (which starts `left` px in; the live row's marker
-   * is to its left, `mark` wide).
-   */
-  readonly row: {
-    readonly height: number;
-    readonly width: number;
-    readonly left: number;
-    readonly mark: number;
-  };
-  /** The live row's marker height, the footer's height. */
-  readonly markHeight: number;
+  /** A row's height, the width of its content and where it starts (the row's left edge is 0). */
+  readonly row: { readonly height: number; readonly width: number; readonly left: number };
+  /** The footer's height. */
   readonly footer: number;
-  /** The rows of everyone but the play being shown are drawn this strong (0–1). */
-  readonly dimmed: number;
   readonly avatar: { readonly x: number; readonly side: number; readonly radius: number };
   /** Where the name and the score start with and without a picture. */
   readonly nameX: { readonly withAvatar: number; readonly without: number };
@@ -215,17 +230,30 @@ export interface LeaderboardTokens {
   };
   /** Whether the footer's words are slanted. */
   readonly footerItalic: boolean;
-  /**
-   * Null for plain rows, which mark the play's row with a bar and dim the others. Else each
-   * row is blocks: a cell for the rank, `rank` wide, and the body; the blocks are `height` high
-   * in a row that is taller, and the play's row turns them over (the cell takes the accent, the
-   * body the text colour, the ink goes dark: `liveMuted` for the secondary text).
-   */
-  readonly blocks: {
-    readonly rank: number;
-    readonly height: number;
-    readonly liveMuted: string;
-  } | null;
+  readonly shape: LeaderboardPlain | LeaderboardBlocks;
+}
+
+/**
+ * Plain rows: the play's row has a bar (`mark` wide, `markHeight` high) to the left of its
+ * content, and the rows of everyone else are drawn `dimmed` strong (0–1).
+ */
+export interface LeaderboardPlain {
+  readonly kind: 'plain';
+  readonly mark: number;
+  readonly markHeight: number;
+  readonly dimmed: number;
+}
+
+/**
+ * Each row is blocks: a cell for the rank, `rank` wide, and the body; the blocks are `height`
+ * high in a row that is taller, and the play's row turns them over (the cell takes the accent,
+ * the body the text colour, the ink goes dark: `liveMuted` for the secondary text).
+ */
+export interface LeaderboardBlocks {
+  readonly kind: 'blocks';
+  readonly rank: number;
+  readonly height: number;
+  readonly liveMuted: string;
 }
 
 /** The combo and pp elements: what the combo's unit is and what a break does. */

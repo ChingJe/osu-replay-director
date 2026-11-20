@@ -5,9 +5,9 @@ import type { SetTokens } from './tokens.ts';
 
 /** The row of key `index` (1 or 2): its trail, its speed, its bar and its count. */
 function row(tokens: SetTokens, index: 1 | 2): StyleNode {
-  const { row: size, trail, speedRight, bar, count, blocks } = tokens.keys;
+  const { row: size, trail, speedRight, bar, count, shape } = tokens.keys;
   const plate = (id: string, place: { x: number; width: number }): StyleNode[] =>
-    blocks === null
+    shape.kind === 'plain'
       ? []
       : [
           {
@@ -16,7 +16,7 @@ function row(tokens: SetTokens, index: 1 | 2): StyleNode {
             x: place.x,
             width: place.width,
             height: size.height,
-            fill: blocks.fill,
+            fill: shape.fill,
           },
         ];
   // Where a press's block ends on the trail (the right edge is now) and where it starts.
@@ -52,7 +52,7 @@ function row(tokens: SetTokens, index: 1 | 2): StyleNode {
           opacity: `clamp(${fade}, 0, 1)`,
         },
       },
-      ...(blocks === null ? [] : plate(`speed-block-${index}`, blocks.speed)),
+      ...(shape.kind === 'plain' ? [] : plate(`speed-block-${index}`, shape.speed)),
       setText(tokens, {
         id: `speed-${index}`,
         visible: 'var(--bpm)',

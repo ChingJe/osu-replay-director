@@ -22,7 +22,7 @@ export const BLOCK_TOKENS: SetTokens = {
     star: { x: 30, radius: 9 },
     starNumberX: 46,
     gradeGap: 4,
-    blocks: { accuracyWidth: 92, gradeInk: 'theme.accent' },
+    shape: { kind: 'blocks', accuracyWidth: 92, gradeInk: 'theme.accent' },
   },
   hitError: {
     padding: 12,
@@ -39,18 +39,17 @@ export const BLOCK_TOKENS: SetTokens = {
     speedRight: 240,
     bar: { x: 248, width: 6 },
     count: { x: 254, width: 66, size: 18, lift: 8, drop: 10, inset: 8 },
-    blocks: { fill: 'theme.surface', speed: { x: 176, width: 72 } },
+    shape: { kind: 'blocks', fill: 'theme.surface', speed: { x: 176, width: 72 } },
   },
   playerInfo: {
     avatar: { x: 158, y: 12, side: 64, radius: 0 },
     initialSize: 34,
     rankGap: 4,
-    rankY: 56,
     nameY: 105,
     nameSize: 18,
     nameWeight: 800,
-    tag: { width: 26, height: 16, radius: 0, codeSize: 11 },
-    blocks: {
+    shape: {
+      kind: 'blocks',
       pad: 6,
       bar: 6,
       name: { width: 180, height: 26 },
@@ -65,10 +64,8 @@ export const BLOCK_TOKENS: SetTokens = {
     },
   },
   leaderboard: {
-    row: { height: 46, width: 348, left: 0, mark: 0 },
-    markHeight: 0,
+    row: { height: 46, width: 348, left: 0 },
     footer: 24,
-    dimmed: 1,
     avatar: { x: 36, side: 34, radius: 0 },
     nameX: { withAvatar: 78, without: 42 },
     upper: 14,
@@ -78,7 +75,7 @@ export const BLOCK_TOKENS: SetTokens = {
     rank: { x: 15, size: 18, withAvatarY: 23, withoutY: 23 },
     grade: { withAvatar: { x: 66, y: 36 }, without: { x: 36, y: 23 } },
     footerItalic: false,
-    blocks: { rank: 30, height: 42, liveMuted: '#555555' },
+    shape: { kind: 'blocks', rank: 30, height: 42, liveMuted: '#555555' },
   },
   health: {
     fill: 'text',

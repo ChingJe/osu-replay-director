@@ -2,11 +2,11 @@ import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { READY, standInPicture } from '../shared.ts';
 import { boxAndPlace } from './geometry.ts';
 import { setLabel, setManifest, setText } from './tokens.ts';
-import type { SetTokens } from './tokens.ts';
+import type { PlayerBlocks, PlayerPlain, SetTokens } from './tokens.ts';
 
 /** A small tag (the country code): a plate and its text, `width` by 16. */
-function countryTag(tokens: SetTokens): StyleNode {
-  const { rankY, tag } = tokens.playerInfo;
+function countryTag(tokens: SetTokens, shape: PlayerPlain): StyleNode {
+  const { rankY, tag } = shape;
   return {
     type: 'group',
     id: 'country',
@@ -69,8 +69,8 @@ interface Frame {
 }
 
 /** The ranks of a set without blocks: the country rank and its tag to the picture's left, the global rank to its right. */
-function plainRanks(tokens: SetTokens, frame: Frame): StyleNode[] {
-  const { rankY } = tokens.playerInfo;
+function plainRanks(tokens: SetTokens, shape: PlayerPlain, frame: Frame): StyleNode[] {
+  const { rankY } = shape;
   const left = frame.left - tokens.playerInfo.rankGap;
   const right = frame.right + tokens.playerInfo.rankGap;
   return [
@@ -90,7 +90,7 @@ function plainRanks(tokens: SetTokens, frame: Frame): StyleNode[] {
           size: tokens.ramp.secondary,
           weight: tokens.numberWeight,
         }),
-        countryTag(tokens),
+        countryTag(tokens, shape),
       ],
     },
     {
@@ -115,7 +115,7 @@ function plainRanks(tokens: SetTokens, frame: Frame): StyleNode[] {
 /** A rank on a raised block of its own: its number and a small label after it, centred. */
 function rankBlock(
   tokens: SetTokens,
-  blocks: NonNullable<SetTokens['playerInfo']['blocks']>,
+  shape: PlayerBlocks,
   spec: {
     readonly id: string;
     readonly x: number;
@@ -127,7 +127,7 @@ function rankBlock(
     readonly labelWidth: number;
   },
 ): StyleNode {
-  const { width, y, height, gap, pad } = blocks.rank;
+  const { width, y, height, gap, pad } = shape.rank;
   const middle = y + height / 2;
   const { secondary, label } = tokens.ramp;
   // A rank above 99,999 is the usual case, so the number is squeezed to what the label leaves of
@@ -176,29 +176,25 @@ function rankBlock(
 }
 
 /** The ranks of a set with blocks: a raised block either side of the picture's frame. */
-function blockRanks(
-  tokens: SetTokens,
-  blocks: NonNullable<SetTokens['playerInfo']['blocks']>,
-  frame: Frame,
-): StyleNode[] {
+function blockRanks(tokens: SetTokens, shape: PlayerBlocks, frame: Frame): StyleNode[] {
   const gap = tokens.playerInfo.rankGap;
   return [
-    rankBlock(tokens, blocks, {
+    rankBlock(tokens, shape, {
       id: 'country-rank',
-      x: frame.left - gap - blocks.rank.width,
+      x: frame.left - gap - shape.rank.width,
       visible: 'var(--ranks) and player.countryRank != null',
       number: "{'#' + thousands(player.countryRank)}",
       label: '{player.country}',
-      labelWidth: blocks.rank.labels.country,
+      labelWidth: shape.rank.labels.country,
       labelVisible: 'var(--country) and player.country != null',
     }),
-    rankBlock(tokens, blocks, {
+    rankBlock(tokens, shape, {
       id: 'global-rank',
       x: frame.right + gap,
       visible: 'var(--ranks) and player.globalRank != null',
       number: "{'#' + thousands(player.globalRank)}",
       label: 'Global',
-      labelWidth: blocks.rank.labels.global,
+      labelWidth: shape.rank.labels.global,
     }),
   ];
 }
@@ -210,14 +206,14 @@ function blockRanks(
  * With blocks the picture has a frame and a bar under it, the name a block and the ranks blocks.
  */
 export function playerInfoSet(tokens: SetTokens): StylePackManifest {
-  const { avatar, nameY, nameSize, nameWeight, initialSize, blocks } = tokens.playerInfo;
+  const { avatar, nameY, nameSize, nameWeight, initialSize, shape } = tokens.playerInfo;
   const centre = avatar.x + avatar.side / 2;
-  const pad = blocks?.pad ?? 0;
+  const pad = shape.kind === 'blocks' ? shape.pad : 0;
   const frame: Frame = { left: avatar.x - pad, right: avatar.x + avatar.side + pad };
   const name = setText(tokens, {
     id: 'name',
     text: '{ellipsis(player.name, 18)}',
-    ...(blocks === null ? { visible: 'var(--name) and player.name != null' } : {}),
+    ...(shape.kind === 'plain' ? { visible: 'var(--name) and player.name != null' } : {}),
     x: centre,
     y: nameY,
     align: 'center',
@@ -267,7 +263,7 @@ export function playerInfoSet(tokens: SetTokens): StylePackManifest {
             origin: ['50%', '50%'],
             animations: [{ keyframes: 'shake', on: 'miss', duration: '300ms', easing: 'ease-out' }],
             children: [
-              ...(blocks === null
+              ...(shape.kind === 'plain'
                 ? []
                 : [
                     {
@@ -300,7 +296,7 @@ export function playerInfoSet(tokens: SetTokens): StylePackManifest {
               }),
             ],
           },
-          ...(blocks === null
+          ...(shape.kind === 'plain'
             ? [name]
             : [
                 {
@@ -310,7 +306,7 @@ export function playerInfoSet(tokens: SetTokens): StylePackManifest {
                   x: frame.left,
                   y: avatar.y + avatar.side + pad,
                   width: frame.right - frame.left,
-                  height: blocks.bar,
+                  height: shape.bar,
                   fill: 'theme.accent',
                 } satisfies StyleNode,
                 {
@@ -321,17 +317,19 @@ export function playerInfoSet(tokens: SetTokens): StylePackManifest {
                     {
                       type: 'rect',
                       id: 'name-plate',
-                      x: centre - blocks.name.width / 2,
-                      y: nameY - blocks.name.height / 2,
-                      width: blocks.name.width,
-                      height: blocks.name.height,
+                      x: centre - shape.name.width / 2,
+                      y: nameY - shape.name.height / 2,
+                      width: shape.name.width,
+                      height: shape.name.height,
                       fill: 'theme.surface',
                     } satisfies StyleNode,
-                    { ...name, maxWidth: blocks.name.width - 16 },
+                    { ...name, maxWidth: shape.name.width - 16 },
                   ],
                 },
               ]),
-          ...(blocks === null ? plainRanks(tokens, frame) : blockRanks(tokens, blocks, frame)),
+          ...(shape.kind === 'plain'
+            ? plainRanks(tokens, shape, frame)
+            : blockRanks(tokens, shape, frame)),
         ],
       },
     ],
