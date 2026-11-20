@@ -194,7 +194,7 @@ function accuracyBlocks(
       width: gradeWidth,
       height: 'box.height',
       children: [
-        block('block', 'theme.surface', gradeWidth),
+        block('grade-plate', 'theme.surface', gradeWidth),
         number(tokens, {
           id: 'grade',
           text: '{grade}',
