@@ -10,6 +10,8 @@ import { BLOCK_TOKENS } from './block.ts';
 import { accuracySet, bpmSet, scoreSet, starsSet } from './top-row.ts';
 import { comboSet, ppSet } from './counters.ts';
 import { healthSet } from './health.ts';
+import { SET_ELEMENT_TYPES } from './geometry.ts';
+import type { SetElementType } from './geometry.ts';
 import { hitErrorSet } from './hit-error.ts';
 import { keysSet } from './keys.ts';
 import { leaderboardSet } from './leaderboard.ts';
@@ -20,25 +22,25 @@ import type { SetTokens } from './tokens.ts';
 /** The sets, in the order their packs are listed. */
 export const SETS: readonly SetTokens[] = [ARC_TOKENS, BLOCK_TOKENS];
 
-/** The generators of the twelve elements, in the order the elements are listed. */
-const GENERATORS: readonly ((tokens: SetTokens) => StylePackManifest)[] = [
-  healthSet,
-  playerInfoSet,
-  starsSet,
-  bpmSet,
-  scoreSet,
-  accuracySet,
-  strainGraphSet,
-  leaderboardSet,
-  keysSet,
-  comboSet,
-  hitErrorSet,
-  ppSet,
-];
+/** The generator of each of the twelve elements. */
+const GENERATORS: Readonly<Record<SetElementType, (tokens: SetTokens) => StylePackManifest>> = {
+  health: healthSet,
+  playerInfo: playerInfoSet,
+  stars: starsSet,
+  bpm: bpmSet,
+  score: scoreSet,
+  accuracy: accuracySet,
+  strainGraph: strainGraphSet,
+  leaderboard: leaderboardSet,
+  keys: keysSet,
+  combo: comboSet,
+  hitError: hitErrorSet,
+  pp: ppSet,
+};
 
-/** The twelve packs of a set. */
+/** The twelve packs of a set, in the order of the elements. */
 export function setManifests(tokens: SetTokens): StylePackManifest[] {
-  return GENERATORS.map((generate) => generate(tokens));
+  return SET_ELEMENT_TYPES.map((type) => GENERATORS[type](tokens));
 }
 
 /** Every pack of every set. */

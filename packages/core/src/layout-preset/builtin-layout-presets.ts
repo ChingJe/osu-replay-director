@@ -27,7 +27,7 @@ import type { ElementType } from '../styles/element-types.ts';
 import type { OptionValues } from '../styles/option-schema.ts';
 import type { PlacedElement } from '../layout/layout.ts';
 import type { LayoutRect } from '../layout/resolution.ts';
-import { SET_BOXES } from '../style-pack/builtin/sets/geometry.ts';
+import { SET_BOXES, SET_ELEMENT_TYPES } from '../style-pack/builtin/sets/geometry.ts';
 import type { SetElementType } from '../style-pack/builtin/sets/geometry.ts';
 import { SETS } from '../style-pack/builtin/sets/index.ts';
 import type { SetTokens } from '../style-pack/builtin/sets/tokens.ts';
@@ -125,22 +125,6 @@ const SHOWCASE: BuiltinLayoutPreset = {
   theme: DIRECTOR_THEME,
 };
 
-/** The information elements of a set, in the order a set's layout lists them. */
-const SET_ELEMENT_ORDER: readonly SetElementType[] = [
-  'health',
-  'playerInfo',
-  'stars',
-  'bpm',
-  'score',
-  'accuracy',
-  'strainGraph',
-  'leaderboard',
-  'keys',
-  'combo',
-  'hitError',
-  'pp',
-];
-
 /** An element of a set, in the box every set draws it in (so at its natural size). */
 function setElement(tokens: SetTokens, type: SetElementType): PlacedElement {
   const { x, y, width, height } = SET_BOXES[type];
@@ -160,7 +144,7 @@ function setPreset(tokens: SetTokens): BuiltinLayoutPreset {
       elements: [
         PLAYFIELD,
         ...GAME_PROMPTS,
-        ...SET_ELEMENT_ORDER.map((type) => setElement(tokens, type)),
+        ...SET_ELEMENT_TYPES.map((type) => setElement(tokens, type)),
       ],
     },
     scenes: FLAT_SCENES,
