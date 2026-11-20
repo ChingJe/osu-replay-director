@@ -105,7 +105,7 @@ export const ARCADE_TOKENS: SetTokens = {
       nameSize: 16,
       ppSize: 17,
       lineSize: 13,
-      fromRight: { grade: 164, miss: 156, combo: 174, pp: 70, mods: 64 },
+      fromRight: { grade: 164, miss: 156, combo: 190, pp: 70, mods: 64 },
       mods: { width: 50, height: 20, lean: 6, size: 11 },
       missColour: '#ff3d3d',
       footer: { size: 13, spacing: 0.1 },

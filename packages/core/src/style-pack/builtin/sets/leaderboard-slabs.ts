@@ -32,6 +32,8 @@ function content(tokens: SetTokens, shape: LeaderboardSlabs): StyleNode {
   const right = (from: number): string => `var(--contentWidth) - ${from}`;
   const { rank, mods, fromRight } = shape;
   const slabTop = (row.height - shape.height) / 2;
+  // The room the score ("123.4M") takes at the left of the score line, before the combo.
+  const scoreRoom = 3.6 * shape.lineSize;
   // The text of a row has no shadow: it stands on a plate.
   const text = (spec: Omit<Parameters<typeof setText>[1], 'shadow'>): StyleNode =>
     setText(tokens, { ...spec, shadow: false });
@@ -95,8 +97,8 @@ function content(tokens: SetTokens, shape: LeaderboardSlabs): StyleNode {
         size: shape.nameSize,
         weight: 900,
         colour: ink,
-        // The name ends before the grade; a longer one is squeezed to fit.
-        maxWidth: `var(--contentWidth) - ${fromRight.grade + 12} - ${shape.nameX}`,
+        // The name ends clear of the grade; a longer one is squeezed to fit.
+        maxWidth: `var(--contentWidth) - ${fromRight.grade + 20} - ${shape.nameX}`,
       }),
       small({
         id: 'score',
@@ -112,6 +114,8 @@ function content(tokens: SetTokens, shape: LeaderboardSlabs): StyleNode {
         y: lower,
         align: 'right',
         colour: muted,
+        // The combo has what lies between the score and the misses; a longer one is squeezed.
+        maxWidth: `var(--contentWidth) - ${fromRight.combo} - ${shape.nameX} - ${scoreRoom}`,
       }),
       small({
         id: 'misses',
@@ -122,6 +126,8 @@ function content(tokens: SetTokens, shape: LeaderboardSlabs): StyleNode {
         align: 'right',
         weight: 900,
         colour: shape.missColour,
+        // The misses end where the combo's room begins: three digits fit, more are squeezed.
+        maxWidth: fromRight.combo - fromRight.miss - 8,
       }),
       small({
         id: 'grade',

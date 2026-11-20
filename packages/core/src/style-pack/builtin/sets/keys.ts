@@ -129,6 +129,8 @@ function row(tokens: SetTokens, index: 1 | 2): StyleNode {
   const fade = `1 - ${trail.fade} * (${trail.width} - (${right})) / ${trail.width}`;
   const held = `k${index}.pressed`;
   const middle = size.height / 2;
+  // A slanted block narrower than its lean would cross itself: it is gone before that.
+  const shortest = shape.kind === 'chips' ? shape.lean : 0;
   return {
     type: 'group',
     id: `row-${index}`,
@@ -144,7 +146,7 @@ function row(tokens: SetTokens, index: 1 | 2): StyleNode {
         max: 200,
         item: trailBlock(tokens, {
           id: `block-${index}`,
-          visible: `item.key == ${index} and ${right} > 0`,
+          visible: `item.key == ${index} and ${right} > ${shortest}`,
           x: left,
           width: `${right} - ${left}`,
           fill: `item.beatmapEnd >= beatmapTime ? theme.accent : ${tokens.palette.spent}`,
