@@ -114,10 +114,8 @@ export const BLOCK_TOKENS: SetTokens = {
   scoreSeparator: 'comma',
   capitals: true,
   palette: {
-    raised: '#26262a',
     standIn: '#3a3a40',
     standInInk: '#f4f4f0',
-    smallInk: '#f4f4f0',
     neutral: '#c9ced4',
     divider: '#ffffff26',
     mark: '#ffffff',
@@ -125,6 +123,6 @@ export const BLOCK_TOKENS: SetTokens = {
     track: 'surface',
     spent: '#26262a',
     rest: '#26262a',
-    onLight: '#000000',
+    plates: { raised: '#26262a', smallInk: '#f4f4f0', onLight: '#000000' },
   },
 };

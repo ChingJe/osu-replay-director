@@ -10,7 +10,7 @@
 import type { StyledType } from '../../../styles/element-types.ts';
 import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
 import { builtinManifest } from '../shared.ts';
-import type { SetTokens } from './token-types.ts';
+import type { PlatePalette, SetTokens } from './token-types.ts';
 
 /**
  * The pp as it is written while it glides to each new value. The pp element and the live row of
@@ -31,6 +31,13 @@ export function inkText(tokens: SetTokens): string {
 /** The colour of the set's secondary text: a share of the ink, or the theme's muted colour. */
 export function inkMuted(tokens: SetTokens): string {
   return tokens.ink === null ? 'theme.muted' : `alpha(var(--ink), ${tokens.ink.muted})`;
+}
+
+/** The colours of the set's small plates; a set that has none cannot draw a part that needs them. */
+export function platePalette(tokens: SetTokens): PlatePalette {
+  const { plates } = tokens.palette;
+  if (plates === null) throw new Error(`The ${tokens.id} set has no plates to colour`);
+  return plates;
 }
 
 /**

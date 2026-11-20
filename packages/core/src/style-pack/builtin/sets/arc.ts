@@ -109,10 +109,8 @@ export const ARC_TOKENS: SetTokens = {
   scoreSeparator: 'space',
   capitals: false,
   palette: {
-    raised: '#2a2d31',
     standIn: '#3c4148',
     standInInk: '#d0d4d8',
-    smallInk: '#dddddd',
     neutral: '#c9ced4',
     divider: 'alpha(#ffffff, 0.18)',
     mark: '#ffffffcc',
@@ -120,6 +118,6 @@ export const ARC_TOKENS: SetTokens = {
     track: '#23272c',
     spent: '#3a4048',
     rest: '#2c3036',
-    onLight: '#000000',
+    plates: { raised: '#2a2d31', smallInk: '#dddddd', onLight: '#000000' },
   },
 };

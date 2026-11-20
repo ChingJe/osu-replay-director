@@ -1,7 +1,7 @@
 import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { READY, standInPicture } from '../shared.ts';
 import { boxAndPlace } from './geometry.ts';
-import { setLabel, setManifest, setText } from './tokens.ts';
+import { platePalette, setLabel, setManifest, setText } from './tokens.ts';
 import type { PlayerBlocks, PlayerPlain, SetTokens } from './token-types.ts';
 
 /** A small tag (the country code): a plate and its text, `width` by 16. */
@@ -21,7 +21,7 @@ function countryTag(tokens: SetTokens, shape: PlayerPlain): StyleNode {
         width: tag.width,
         height: tag.height,
         radius: tag.radius,
-        fill: tokens.palette.raised,
+        fill: platePalette(tokens).raised,
       },
       setText(tokens, {
         id: 'code',
@@ -31,7 +31,7 @@ function countryTag(tokens: SetTokens, shape: PlayerPlain): StyleNode {
         align: 'center',
         size: tag.codeSize,
         weight: 800,
-        colour: tokens.palette.smallInk,
+        colour: platePalette(tokens).smallInk,
       }),
     ],
   };
@@ -145,7 +145,7 @@ function rankBlock(
         y,
         width,
         height,
-        fill: tokens.palette.raised,
+        fill: platePalette(tokens).raised,
       },
       {
         type: 'group',

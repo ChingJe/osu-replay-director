@@ -2,7 +2,7 @@ import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { BOARD_VARS, ORDER_PARAM, boardRoot, rowsParam } from '../leaderboard-shared.ts';
 import { PLACEHOLDER_TONES, standInPicture } from '../shared.ts';
 import { boxAndPlace } from './geometry.ts';
-import { PP_GLIDE, setLabel, setManifest, setText } from './tokens.ts';
+import { PP_GLIDE, platePalette, setLabel, setManifest, setText } from './tokens.ts';
 import type { LeaderboardBlocks, LeaderboardPlain, SetTokens } from './token-types.ts';
 
 /** The rows of a leaderboard that have a profile picture: plain, or on blocks. */
@@ -54,7 +54,7 @@ function pictureNodes(tokens: SetTokens, shape: Rows): StyleNode {
         align: 'center',
         size: 17,
         weight: 800,
-        colour: tokens.palette.smallInk,
+        colour: platePalette(tokens).smallInk,
       }),
     }),
   };
@@ -67,7 +67,9 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
   const right = (from: number): string => `var(--contentWidth) - ${from}`;
   // On blocks the play's row turns them over: its ink goes dark where the others' is light.
   const text =
-    shape.kind === 'plain' ? 'theme.text' : `item.live ? ${tokens.palette.onLight} : theme.text`;
+    shape.kind === 'plain'
+      ? 'theme.text'
+      : `item.live ? ${platePalette(tokens).onLight} : theme.text`;
   const muted =
     shape.kind === 'plain' ? 'theme.muted' : `item.live ? ${shape.liveMuted} : theme.muted`;
   const plates: StyleNode[] =
@@ -80,7 +82,7 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
             y: (row.height - shape.height) / 2,
             width: shape.rankCell,
             height: shape.height,
-            fill: `item.live ? theme.accent : ${tokens.palette.raised}`,
+            fill: `item.live ? theme.accent : ${platePalette(tokens).raised}`,
           },
           {
             type: 'rect',
@@ -202,7 +204,7 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
         width: mods.width,
         height: mods.height,
         children: [
-          { type: 'rect', id: 'mods-plate', ...mods, fill: tokens.palette.raised },
+          { type: 'rect', id: 'mods-plate', ...mods, fill: platePalette(tokens).raised },
           setText(tokens, {
             id: 'mods-text',
             text: '{slice(item.mods, 0, 4)}',

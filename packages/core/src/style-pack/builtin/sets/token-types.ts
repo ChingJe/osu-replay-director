@@ -14,18 +14,14 @@ export interface TypeRamp {
 }
 
 /**
- * The colours a set uses besides the theme's: the greys of its small plates and pictures and the
- * marks of the hit error bar. They are the set's own because a theme has no role for them.
+ * The colours a set uses besides the theme's: the tone of its pictures and the marks of the hit
+ * error bar. They are the set's own because a theme has no role for them.
  */
 export interface SetPalette {
-  /** The raised small plates: the country tag, the mods tag. */
-  readonly raised: string;
   /** The tone a profile picture stands in with while it has none, and its initial's ink. */
   readonly standIn: string;
   readonly standInInk: string;
-  /** The ink of small text on a raised plate or a stand-in (country code, a row's initial). */
-  readonly smallInk: string;
-  /** What is written in when it is not a judgement: the slider breaks, the mods. */
+  /** What is written in when it is not a judgement: the slider breaks. */
   readonly neutral: string;
   /** The thin line between two counts. */
   readonly divider: string;
@@ -37,6 +33,16 @@ export interface SetPalette {
   /** A block of the keys' trail that has been let go, and a key's bar at rest. */
   readonly spent: string;
   readonly rest: string;
+  /** The colours of the set's small plates; null for a set that draws none. */
+  readonly plates: PlatePalette | null;
+}
+
+/** The greys of a set's small plates (the country tag, the mods tag, a rank's block) and what is written on them. */
+export interface PlatePalette {
+  /** The raised small plates. */
+  readonly raised: string;
+  /** The ink of small text on a raised plate or a stand-in (country code, a row's initial). */
+  readonly smallInk: string;
   /** The ink on a plate in the accent or in the text colour. */
   readonly onLight: string;
 }

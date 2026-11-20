@@ -1,7 +1,7 @@
 import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
 import { READY, starPoints } from '../shared.ts';
 import { boxAndPlace } from './geometry.ts';
-import { setManifest, setText } from './tokens.ts';
+import { platePalette, setManifest, setText } from './tokens.ts';
 import type { SetTokens, TopRowBlocks } from './token-types.ts';
 
 /** The switch of the set's hard shadow: an option of the packs that have one. */
@@ -55,14 +55,14 @@ export function starsSet(tokens: SetTokens): StylePackManifest {
             id: 'star',
             x: shape.star.x,
             y: tokens.topRow.middle,
-            fill: plain ? 'theme.accent' : tokens.palette.onLight,
+            fill: plain ? 'theme.accent' : platePalette(tokens).onLight,
             points: starPoints(shape.star.radius),
           },
           number(tokens, {
             id: 'value',
             text: '{stars.text}',
             x: shape.star.numberX,
-            ...(plain ? {} : { colour: tokens.palette.onLight }),
+            ...(plain ? {} : { colour: platePalette(tokens).onLight }),
           }),
         ],
       },
@@ -182,7 +182,7 @@ function accuracyBlocks(tokens: SetTokens, shape: TopRowBlocks): StyleNode[] {
       x: accuracyWidth / 2,
       align: 'center',
       tabular: true,
-      colour: tokens.palette.onLight,
+      colour: platePalette(tokens).onLight,
     }),
     {
       type: 'group',
