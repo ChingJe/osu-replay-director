@@ -260,7 +260,6 @@ function accuracyStacked(tokens: SetTokens, shape: TopRowStacked): StyleNode[] {
         number(tokens, {
           id: 'value',
           text: '{accuracy.text}',
-          tabular: true,
           maxWidth: 'box.width * 0.58',
         }),
         number(tokens, {
