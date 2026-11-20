@@ -3,6 +3,7 @@ import { boardRoot } from '../leaderboard-shared.ts';
 import { PLACEHOLDER_TONES, standInPicture } from '../shared.ts';
 import { boxAndPlace } from './geometry.ts';
 import { GLIDING_PP, boardParams, boardRows, boardVars } from './leaderboard-board.ts';
+import { leaderboardLines } from './leaderboard-lines.ts';
 import { platePalette, setLabel, setManifest, setText } from './tokens.ts';
 import type { LeaderboardBlocks, LeaderboardPlain, SetTokens } from './token-types.ts';
 
@@ -227,6 +228,7 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
  */
 export function leaderboardSet(tokens: SetTokens): StylePackManifest {
   const { row, footer, shape } = tokens.leaderboard;
+  if (shape.kind === 'lines') return leaderboardLines(tokens, shape);
   const { nameX, rank, grade, footerItalic } = shape;
   return setManifest(tokens, 'leaderboard', {
     description: 'Plain rows with a profile picture, the grade, the pp and the accuracy.',

@@ -1,7 +1,7 @@
 import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { READY, standInPicture } from '../shared.ts';
 import { boxAndPlace } from './geometry.ts';
-import { platePalette, setLabel, setManifest, setText } from './tokens.ts';
+import { displayFace, platePalette, setLabel, setManifest, setText } from './tokens.ts';
 import type { PlayerBlocks, PlayerPlain, PlayerStacked, SetTokens } from './token-types.ts';
 
 /** A small tag (the country code): a plate and its text, `width` by 16. */
@@ -280,7 +280,7 @@ export function playerInfoSet(tokens: SetTokens): StylePackManifest {
     size: nameSize,
     weight: nameWeight,
     ...(tokens.capitals ? { uppercase: true } : {}),
-    ...(tokens.displayFace ? { font: 'theme.display' as const, italic: true } : {}),
+    ...displayFace(tokens),
   });
   return setManifest(tokens, 'playerInfo', {
     description: 'A square profile picture with the name under it and the ranks either side.',

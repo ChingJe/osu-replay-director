@@ -1,0 +1,143 @@
+import type { StyleNode, StylePackManifest } from '../../types.ts';
+import { boardRoot } from '../leaderboard-shared.ts';
+import { boxAndPlace } from './geometry.ts';
+import { GLIDING_PP, boardParams, boardRows, boardVars } from './leaderboard-board.ts';
+import { displayFace, inkMuted, inkText, setLabel, setManifest, setText } from './tokens.ts';
+import type { LeaderboardLines, SetTokens } from './token-types.ts';
+
+/** The ink of a row, and the accent for the play's. */
+function rowInk(tokens: SetTokens): { readonly ink: string; readonly muted: string } {
+  return {
+    ink: `item.live ? theme.accent : ${inkText(tokens)}`,
+    muted: `item.live ? theme.accent : ${inkMuted(tokens)}`,
+  };
+}
+
+/** One row's content at full size, in a group the row shrinks when many rows are shown. */
+function content(tokens: SetTokens, shape: LeaderboardLines): StyleNode {
+  const { row, upper, lower } = tokens.leaderboard;
+  const { ink, muted } = rowInk(tokens);
+  const right = (from: number): string => `var(--contentWidth) - ${from}`;
+  const small = (spec: Parameters<typeof setLabel>[1]): StyleNode =>
+    setLabel(tokens, { ...spec, colour: spec.colour ?? muted });
+  return {
+    type: 'group',
+    id: 'content',
+    x: row.left,
+    y: 'var(--contentTop)',
+    width: 'var(--contentWidth)',
+    height: row.height,
+    scale: 'var(--shrink)',
+    origin: [0, 0],
+    children: [
+      {
+        type: 'rect',
+        id: 'mark',
+        visible: 'item.live',
+        x: shape.mark.x,
+        y: (row.height - shape.mark.height) / 2,
+        width: shape.mark.width,
+        height: shape.mark.height,
+        fill: 'theme.accent',
+      },
+      setText(tokens, {
+        id: 'rank',
+        text: '{item.rank}',
+        x: shape.rank.x,
+        y: row.height / 2,
+        align: 'center',
+        size: shape.rank.size,
+        weight: 400,
+        colour: ink,
+        opacity: 'item.live ? 1 : 0.5',
+        ...displayFace(tokens),
+      }),
+      setText(tokens, {
+        id: 'name',
+        text: '{ellipsis(item.name, 14)}',
+        x: shape.nameX,
+        y: upper,
+        size: shape.nameSize,
+        weight: shape.nameWeight,
+        colour: ink,
+      }),
+      {
+        type: 'group',
+        id: 'details',
+        x: shape.nameX,
+        width: `var(--contentWidth) - ${shape.nameX}`,
+        layout: { direction: 'row', gap: 12, align: 'start' },
+        children: [
+          small({ id: 'score', text: "{fixed(item.score / 1000000, 1) + 'M'}", y: lower }),
+          small({ id: 'combo', text: "{thousands(item.combo.max) + 'x'}", y: lower }),
+          small({
+            id: 'misses',
+            visible: 'item.count.miss > 0',
+            text: '{item.count.miss} miss',
+            y: lower,
+            colour: 'theme.accent',
+          }),
+        ],
+      },
+      setText(tokens, {
+        id: 'pp',
+        // The play's row writes the gliding pp of the pp element.
+        text: `{item.pp == null ? '—' : thousands(${GLIDING_PP})}`,
+        x: right(shape.fromRight.pp),
+        y: upper,
+        align: 'right',
+        size: shape.ppSize,
+        weight: tokens.numberWeight,
+        colour: ink,
+        tabular: true,
+      }),
+      small({
+        id: 'accuracy',
+        text: '{item.accuracy.text}%',
+        x: right(shape.fromRight.pp),
+        y: lower,
+        align: 'right',
+      }),
+      small({
+        id: 'mods',
+        visible: "item.mods != ''",
+        text: '{slice(item.mods, 0, 6)}',
+        x: right(shape.fromRight.mods),
+        y: row.height / 2,
+        align: 'right',
+        // The mods stand between the pp column's right edge and the content's, squeezed to fit.
+        maxWidth: shape.fromRight.pp - shape.fromRight.mods - 4,
+      }),
+    ],
+  };
+}
+
+/**
+ * The live leaderboard as rows of text on nothing: the rank in the display face, the name with
+ * the score, combo and misses under it, the pp with the accuracy under it and the mods. The play
+ * being shown is written in the accent with a dash before it. Rows glide when a rank changes,
+ * and the footer says how the board is sorted.
+ */
+export function leaderboardLines(tokens: SetTokens, shape: LeaderboardLines): StylePackManifest {
+  const { footer } = tokens.leaderboard;
+  return setManifest(tokens, 'leaderboard', {
+    description: 'Rows of text with the rank, the name, the pp and the accuracy, on nothing.',
+    ...boxAndPlace('leaderboard'),
+    params: boardParams(false),
+    vars: boardVars(tokens),
+    root: boardRoot([
+      boardRows([content(tokens, shape)]),
+      setText(tokens, {
+        id: 'footer',
+        visible: 'var(--footer) and leaderboard.order != null',
+        text: 'sorted by {leaderboard.order}',
+        x: shape.footerX,
+        y: `length(var(--shown)) * var(--rowHeight) + ${footer / 2}`,
+        size: shape.footerSize,
+        weight: 400,
+        colour: inkMuted(tokens),
+        ...displayFace(tokens),
+      }),
+    ]),
+  });
+}

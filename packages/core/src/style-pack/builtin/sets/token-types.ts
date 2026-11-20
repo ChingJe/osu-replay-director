@@ -267,7 +267,7 @@ export interface LeaderboardTokens {
   /** The middle lines of a row's two text lines. */
   readonly upper: number;
   readonly lower: number;
-  readonly shape: LeaderboardPlain | LeaderboardBlocks;
+  readonly shape: LeaderboardPlain | LeaderboardBlocks | LeaderboardLines;
 }
 
 /** What the rows that have a profile picture (and a grade, and a tag for the mods) place. */
@@ -309,6 +309,26 @@ export interface LeaderboardPlain extends LeaderboardPictured {
   readonly mark: number;
   readonly markHeight: number;
   readonly dimmed: number;
+}
+
+/**
+ * Rows of text on nothing, with no picture and no grade: the rank in the display face at `rank`
+ * (its centre's x and size), the name and the score line from `nameX`, the pp and the accuracy
+ * ending `fromRight.pp` from the content's right edge and the mods ending `fromRight.mods`. The
+ * play's row is written in the accent, with a short dash (`mark`, from `x` on the row's middle
+ * line) before it. The footer starts at `footerX`.
+ */
+export interface LeaderboardLines {
+  readonly kind: 'lines';
+  readonly rank: { readonly x: number; readonly size: number };
+  readonly nameX: number;
+  readonly nameSize: number;
+  readonly nameWeight: number;
+  readonly ppSize: number;
+  readonly fromRight: { readonly pp: number; readonly mods: number };
+  readonly mark: { readonly x: number; readonly width: number; readonly height: number };
+  readonly footerX: number;
+  readonly footerSize: number;
 }
 
 /**

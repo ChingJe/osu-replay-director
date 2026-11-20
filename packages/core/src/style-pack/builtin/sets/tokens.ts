@@ -33,6 +33,11 @@ export function inkMuted(tokens: SetTokens): string {
   return tokens.ink === null ? 'theme.muted' : `alpha(var(--ink), ${tokens.ink.muted})`;
 }
 
+/** The font and slant of the words a set writes in its display face, if it has one. */
+export function displayFace(tokens: SetTokens): { font?: 'theme.display'; italic?: true } {
+  return tokens.displayFace ? { font: 'theme.display', italic: true } : {};
+}
+
 /** The colours of the set's small plates; a set that has none cannot draw a part that needs them. */
 export function platePalette(tokens: SetTokens): PlatePalette {
   const { plates } = tokens.palette;
