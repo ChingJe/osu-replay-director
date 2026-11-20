@@ -239,12 +239,14 @@ class ImageView extends NodeView {
     this.place(node);
     const picture = context.picture(node.src);
     if (picture === null || node.width <= 0 || node.height <= 0) {
-      if (this.sprite !== null) this.sprite.visible = false;
+      // Nothing to show: back to what a view that never had a picture looks like, so that a
+      // picture that comes later is drawn the same as in a view that was made for it.
+      this.#reset();
       return;
     }
     const sliced = picture.slice !== null;
     if (this.sprite === null || sliced !== this.sprite instanceof NineSliceSprite) {
-      this.sprite?.destroy();
+      this.#reset();
       this.sprite = sliced
         ? new NineSliceSprite({ texture: picture.texture })
         : new Sprite(picture.texture);
@@ -263,6 +265,17 @@ class ImageView extends NodeView {
       this.borderKey = border;
       drawBorder(this.border, node.stroke, node.width, node.height, node.radius);
     }
+  }
+
+  /** Drops the sprite, its cut and the border: what a view that has drawn nothing yet has. */
+  #reset(): void {
+    this.sprite?.destroy();
+    this.sprite = null;
+    this.masked = false;
+    this.maskKey = '';
+    this.borderKey = '';
+    this.mask.clear();
+    this.border.clear();
   }
 
   #slice(sprite: NineSliceSprite, picture: DrawablePicture, node: ImageFrame): void {

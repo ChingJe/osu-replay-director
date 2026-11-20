@@ -8,7 +8,9 @@ import type { Container, Graphics } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import type { ImageFrame } from '@ord/core';
 import { PackView } from '../src/render/hud/pack/pack-view.ts';
+import type { DrawablePicture } from '../src/render/hud/pack/pack-view.ts';
 import type { PackTextMeasurer } from '../src/render/hud/pack/pack-text.ts';
+import { treeOf } from './display-tree.ts';
 
 const CONTEXT = { measurer: {} as PackTextMeasurer, resolution: 1 };
 
@@ -75,5 +77,50 @@ describe('a picture with the cover fit', () => {
 
   it('is cut even without a radius, because it overflows the box', () => {
     expect(drawn(imageFrame({ radius: [0, 0, 0, 0] }), texture(200, 100)).mask).not.toBeNull();
+  });
+});
+
+/** What a view shows after it was given `frames` in turn. */
+function shownAfter(...frames: readonly (readonly [ImageFrame, DrawablePicture | null])[]) {
+  const view = new PackView();
+  for (const [frame, picture] of frames) {
+    view.update([frame], { ...CONTEXT, picture: () => picture });
+  }
+  const shown = treeOf(view.display);
+  view.destroy();
+  return JSON.stringify(shown);
+}
+
+describe('a view that stays alive', () => {
+  const plain: DrawablePicture = { texture: texture(200, 100), slice: null };
+  const framed: DrawablePicture = { texture: texture(40, 40), slice: [4, 4, 4, 4] };
+  const outlined = { width: 3, colour: { kind: 'colour', r: 255, g: 0, b: 0, a: 1 } } as const;
+
+  it('cuts a picture that replaces a nine-slice one at the same place, as a new view does', () => {
+    const second = imageFrame({ stroke: outlined });
+    const fresh = shownAfter([second, plain]);
+    expect(fresh).toContain('mask');
+    expect(shownAfter([imageFrame({}), framed], [second, plain])).toBe(fresh);
+  });
+
+  it('cuts a nine-slice picture that replaces a plain one, as a new view does', () => {
+    const second = imageFrame({ fit: 'fill', radius: [6, 6, 6, 6] });
+    expect(shownAfter([imageFrame({}), plain], [second, framed])).toBe(
+      shownAfter([second, framed]),
+    );
+  });
+
+  it('draws no cut and no border after a frame without a picture, as a new view does', () => {
+    const drawn = imageFrame({ stroke: outlined });
+    expect(shownAfter([drawn, plain], [drawn, null])).toBe(shownAfter([drawn, null]));
+  });
+
+  it('draws again as a new view does when the picture comes back', () => {
+    const frame = imageFrame({ stroke: outlined });
+    const fresh = shownAfter([frame, framed]);
+    expect(shownAfter([frame, plain], [frame, null], [frame, framed])).toBe(fresh);
+    expect(shownAfter([frame, framed], [imageFrame({ width: 0 }), framed], [frame, framed])).toBe(
+      fresh,
+    );
   });
 });
