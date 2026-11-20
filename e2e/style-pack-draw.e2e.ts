@@ -60,10 +60,12 @@ async function install(name: string, zip: Buffer): Promise<void> {
  * of the font test showed as a red box in the new-format picture): each test that uses packs
  * starts from this layout (`restoreLayout`) and puts in only its own.
  */
-let pristineLayout: SavedProjectData['layout'];
+let pristineLayout: SavedProjectData['layout'] | undefined;
 
 /** Puts back the layout the project first had, whatever earlier tests put in it. */
 function restoreLayout(project: SavedProjectData): void {
+  if (pristineLayout === undefined)
+    throw new Error('The first layout of the project was not kept.');
   project.layout = structuredClone(pristineLayout);
 }
 
@@ -108,6 +110,8 @@ beforeAll(async () => {
       usePack(project, 'hitError', HIT_ERROR);
     },
   );
+  // Every test starts from this layout: without it the set-up failed and no test can be trusted.
+  if (pristineLayout === undefined) throw new Error('The set-up did not keep the first layout.');
   await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
 }, 300_000);
 
