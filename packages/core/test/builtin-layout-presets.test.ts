@@ -9,10 +9,11 @@ import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
 import { BUILTIN_THEMES, checkComponentTheme } from '../src/theme/theme.ts';
 
 describe('the built-in presets', () => {
-  it('are Stable+, Showcase and No HUD, with stored layouts that keep the playfield', () => {
+  it('are Stable+, Showcase, Arc and No HUD, with stored layouts that keep the playfield', () => {
     expect(BUILTIN_LAYOUT_PRESETS.map((preset) => preset.id)).toEqual([
       'builtin:stable-plus',
       'builtin:showcase',
+      'builtin:arc',
       'builtin:no-hud',
     ]);
     for (const preset of BUILTIN_LAYOUT_PRESETS) {
@@ -38,7 +39,7 @@ describe('the built-in presets', () => {
   });
 
   it('draw every element and scene in the style they name', () => {
-    const [stablePlus, showcase, noHud] = BUILTIN_LAYOUT_PRESETS;
+    const [stablePlus, showcase, arc, noHud] = BUILTIN_LAYOUT_PRESETS;
     for (const preset of BUILTIN_LAYOUT_PRESETS) {
       const applied = applyBuiltinLayoutPreset(preset, BUILTIN_STYLES);
       expect(applied.warnings.elements).toEqual([]);
@@ -69,6 +70,33 @@ describe('the built-in presets', () => {
     expect(show.scenes.results.template.id).toBe('results-showcase');
     expect(show.scenes.playerCard.styleId).toBe('builtin:playerCard.compact');
     expect(show.theme).toEqual(BUILTIN_THEMES.director);
+
+    // Arc: the twelve information elements, each in the Arc pack of its type, in the flat scenes.
+    const shown = applyBuiltinLayoutPreset(arc!, BUILTIN_STYLES);
+    expect(
+      shown.layout.elements
+        .filter((element) => !['playfield', 'skip', 'countdown'].includes(element.id))
+        .map((element) => element.styleId),
+    ).toEqual(
+      [
+        'health',
+        'playerInfo',
+        'stars',
+        'bpm',
+        'score',
+        'accuracy',
+        'strainGraph',
+        'leaderboard',
+        'keys',
+        'combo',
+        'hitError',
+        'pp',
+      ].map((type) => `builtin:${type}.arc`),
+    );
+    expect(shown.warnings.elements).toEqual([]);
+    expect(shown.warnings.scenes).toEqual([]);
+    expect(shown.scenes.results.styleId).toBe('builtin:results.showcase');
+    expect(shown.theme).toEqual(BUILTIN_THEMES.arc);
 
     // No HUD: the playfield (with the cursor) and the beatmap's countdown, nothing else.
     const bare = applyBuiltinLayoutPreset(noHud!, BUILTIN_STYLES);

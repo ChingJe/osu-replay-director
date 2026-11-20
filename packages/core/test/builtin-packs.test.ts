@@ -61,6 +61,20 @@ describe('the built-in style packs', () => {
       'builtin:mapInfo.broadcast',
       'builtin:text.plain',
       'builtin:image.plain',
+      'builtin:health.avatar',
+      // The Arc set: the twelve information elements, in the order of its generators.
+      'builtin:health.arc',
+      'builtin:playerInfo.arc',
+      'builtin:stars.arc',
+      'builtin:bpm.arc',
+      'builtin:score.arc',
+      'builtin:accuracy.arc',
+      'builtin:strainGraph.arc',
+      'builtin:leaderboard.arc',
+      'builtin:keys.arc',
+      'builtin:combo.arc',
+      'builtin:hitError.arc',
+      'builtin:pp.arc',
     ]);
     for (const { manifest } of BUILTIN_PACKS) {
       const result = validateStylePack(manifest, ['style.json'], { allowBuiltin: true });

@@ -51,5 +51,18 @@ exports[`the style registry > keeps the ids of the built-in styles (stored layou
   "builtin:mapInfo.broadcast",
   "builtin:text.plain",
   "builtin:image.plain",
+  "builtin:health.avatar",
+  "builtin:health.arc",
+  "builtin:playerInfo.arc",
+  "builtin:stars.arc",
+  "builtin:bpm.arc",
+  "builtin:score.arc",
+  "builtin:accuracy.arc",
+  "builtin:strainGraph.arc",
+  "builtin:leaderboard.arc",
+  "builtin:keys.arc",
+  "builtin:combo.arc",
+  "builtin:hitError.arc",
+  "builtin:pp.arc",
 ]
 `;
