@@ -259,8 +259,9 @@ describe('a pack whose font cannot be loaded', () => {
     );
     await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
     const frame = await previewPixels(page, await moment(5000));
-    // The nine-slice picture of the pack (a red square) fills the box; the score is on it.
-    const [r, g, b] = pixel(frame, 20, 20);
+    // The nine-slice picture of the pack (a red square) fills the box; the score is on it. The
+    // probe is clear of the skin's health bar, which the play's own layout draws over the top of it.
+    const [r, g, b] = pixel(frame, 290, 70);
     expect([r, g, b]).toEqual([200, 40, 40]);
     await until(
       async () =>
@@ -269,7 +270,7 @@ describe('a pack whose font cannot be loaded', () => {
       { timeoutMs: 10_000 },
     );
     expect(warnings.join('\n')).toContain('its text is drawn in the theme');
-    expect(bright(frame, { x: 60, y: 30, width: 240, height: 70 })).toBeGreaterThan(20);
+    expect(bright(frame, { x: 60, y: 55, width: 220, height: 45 })).toBeGreaterThan(20);
   });
 });
 
