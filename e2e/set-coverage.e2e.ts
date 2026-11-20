@@ -1,15 +1,18 @@
 // End-to-end check that the built-in sets of styles keep clear of the playfield: each set's layout
 // preset is applied to the studio's project of a real replay (local data), with the beatmap's
 // background and the playfield, the skip button and the countdown hidden, and the preview is read
-// at eight moments of the play. No pixel inside the playfield (x 384–1536, y 126–990) may be
-// anything but the black the hidden background leaves, and the picture must hold the elements
-// (pixels lit round the playfield). Each picture is kept in `local/briefs/progress/ss-3-shots`
-// (or where `ORD_E2E_SHOTS_DIR` says) for the eye; nothing is asserted about how it looks.
+// at eight moments of the play (and at three of a failed one). No pixel inside the playfield
+// (x 384–1536, y 126–990) may be anything but the black the hidden background leaves, and each
+// region round it (the top strip, the two side columns, the bottom strip) must hold lit pixels:
+// the elements are there. Each picture is kept in `test-results/e2e/sets` (and in
+// `ORD_E2E_SHOTS_DIR` when that is set) for the eye; nothing is asserted about how it looks.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
+import { BUILTIN_LAYOUT_PRESETS } from '../packages/core/src/index.ts';
+import { SETS } from '../packages/core/src/style-pack/builtin/sets/index.ts';
 import { LOCAL_FILES, describeWithLocalData } from '../test-support/local-data.ts';
 import { fakeOnlineAnswers } from './fake-online.ts';
 import { screenshotDir } from './launch.ts';
@@ -22,8 +25,12 @@ import { keepShot } from './shots.ts';
 /** Frames of a real play on a software renderer take a while. */
 const TIMEOUT = 1_800_000;
 
-/** The sets (layout presets) that are checked. */
-const SETS = [{ id: 'arc', preset: 'builtin:arc' }] as const;
+/** The sets (layout presets) that are checked: every set there is. */
+const CHECKED = SETS.map((tokens) => {
+  const preset = BUILTIN_LAYOUT_PRESETS.find((entry) => entry.id === `builtin:${tokens.id}`);
+  if (preset === undefined) throw new Error(`The set "${tokens.id}" has no layout preset.`);
+  return { id: tokens.id, preset: preset.id };
+});
 
 /** The elements the game itself draws: the playfield and its prompts. */
 const GAME_ELEMENTS = ['playfield', 'skip', 'countdown'];
@@ -33,6 +40,35 @@ const PLAYFIELD = { x: 384, y: 126, width: 1152, height: 864 };
 
 /** How far through the play (0–1) each of the eight pictures is taken. */
 const MOMENTS = [0.08, 0.2, 0.32, 0.44, 0.56, 0.68, 0.82, 0.97] as const;
+
+/** The regions round the playfield, in the 1920 by 1080 frame, and the fewest lit pixels each must have. */
+const REGIONS = [
+  { name: 'top', x: 0, y: 0, width: 1920, height: PLAYFIELD.y, least: 10_000 },
+  {
+    name: 'left',
+    x: 0,
+    y: PLAYFIELD.y,
+    width: PLAYFIELD.x,
+    height: PLAYFIELD.height,
+    least: 30_000,
+  },
+  {
+    name: 'right',
+    x: PLAYFIELD.x + PLAYFIELD.width,
+    y: PLAYFIELD.y,
+    width: 1920 - PLAYFIELD.x - PLAYFIELD.width,
+    height: PLAYFIELD.height,
+    least: 800,
+  },
+  {
+    name: 'bottom',
+    x: 0,
+    y: PLAYFIELD.y + PLAYFIELD.height,
+    width: 1920,
+    height: 1080 - PLAYFIELD.y - PLAYFIELD.height,
+    least: 25_000,
+  },
+] as const;
 
 /** Pixels that are not black, in a rectangle of an RGBA frame 1920 wide. */
 function lit(frame: Buffer, box: { x: number; y: number; width: number; height: number }): number {
@@ -44,6 +80,17 @@ function lit(frame: Buffer, box: { x: number; y: number; width: number; height: 
     }
   }
   return count;
+}
+
+/**
+ * Checks a picture of a play: nothing is lit in the playfield, and every region round it has
+ * what its elements light (`label` says which picture).
+ */
+function expectClear(frame: Buffer, label: string): void {
+  expect(lit(frame, PLAYFIELD), `${label}: the playfield`).toBe(0);
+  for (const region of REGIONS) {
+    expect(lit(frame, region), `${label}: the ${region.name} region`).toBeGreaterThan(region.least);
+  }
 }
 
 /** The frame the preview shows, as PNG bytes. */
@@ -61,21 +108,28 @@ async function keep(name: string, png: Buffer): Promise<void> {
   await keepShot(file, name);
 }
 
+/** Where a play is on the time line of the project: the video times of its start, end and fail. */
+interface PlayTimes {
+  start: number;
+  /** When the play, or the part of the video the elements are over, ends (the results come). */
+  length: number;
+  /** When the play ends on the time line: the fail of a failed play, else the last object. */
+  playEnd: number;
+}
+
 /**
  * Opens the studio on `source` with the layout preset `preset` applied and everything that is
- * not an information element hidden; resolves to the video time the play starts and how long it
- * lasts.
+ * not an information element hidden; resolves to the times of the play on the time line.
  */
 async function openWithSet(
   source: RealSource,
   preset: string,
-): Promise<{ real: Real; start: number; length: number }> {
-  let start = 0;
-  let length = 0;
+): Promise<{ real: Real } & PlayTimes> {
+  const times: PlayTimes = { start: 0, length: 0, playEnd: 0 };
   const real = await openReal(
     source,
     () => undefined,
-    (launched) => fakeOnlineAnswers(launched, { avatars: false }),
+    (launched) => fakeOnlineAnswers(launched, { avatars: false, realPerformance: true }),
   );
   const { page } = real;
   await page.click('[data-tab="layouts"]');
@@ -85,12 +139,14 @@ async function openWithSet(
   await page.click('[data-tip="Back to the library"]');
   await page.waitForSelector('#beatmap-sets[data-state="ready"]');
   await patchSavedProject(page, (project) => {
-    start = playStart(project.timeline);
+    times.start = playStart(project.timeline);
     // The play lasts until the card of its results comes (which fills the frame by design).
     const clips = project.timeline.video.flatMap((track) => track.clips);
     const results = clips.find((clip) => clip.kind === 'scene' && clip.scene === 'results');
     const play = clips.find((clip) => clip.kind === 'playfield')!;
-    length = results === undefined ? play.outPoint - play.inPoint : results.start - start;
+    times.playEnd = times.start + (play.outPoint - play.inPoint) / project.timeline.clockRate;
+    times.length =
+      results === undefined ? times.playEnd - times.start : results.start - times.start;
     // The beatmap's picture, the playfield, the skip button and the countdown are tracks of the
     // time line: hidden, they draw nothing and the elements are the only thing left.
     for (const track of project.timeline.video) {
@@ -101,21 +157,20 @@ async function openWithSet(
     }
   });
   await reopenStudio(real);
-  return { real, start, length };
+  return { real, ...times };
 }
 
 describeWithLocalData(
   'The sets of styles on real replays (local data)',
   [LOCAL_FILES.replaySetR1Manifest, LOCAL_FILES.ppPlaysManifest, LOCAL_FILES.stableInstall],
   () => {
-    for (const set of SETS) {
+    for (const set of CHECKED) {
       describeWithFfmpeg(`${set.id}`, () => {
         let real: Real | undefined;
-        let start = 0;
-        let length = 0;
+        let times: PlayTimes = { start: 0, length: 0, playEnd: 0 };
 
         beforeAll(async () => {
-          ({ real, start, length } = await openWithSet(firstStableReplay(), set.preset));
+          ({ real, ...times } = await openWithSet(firstStableReplay(), set.preset));
           await waitForPreview(real.page, (now) => now.ready && now.exact, 120_000);
         }, TIMEOUT);
 
@@ -128,14 +183,12 @@ describeWithLocalData(
           async () => {
             const { page } = real!;
             for (const [index, share] of MOMENTS.entries()) {
-              const frame = await previewPixels(page, start + Math.round(share * length));
+              const frame = await previewPixels(
+                page,
+                times.start + Math.round(share * times.length),
+              );
               await keep(`${set.id}-${index + 1}`, await framePng(page));
-              expect(lit(frame, PLAYFIELD), `moment ${index + 1}`).toBe(0);
-              // The elements are there: pixels in the top strip, which only they can light.
-              expect(
-                lit(frame, { x: 0, y: 0, width: 1920, height: PLAYFIELD.y }),
-                `moment ${index + 1}`,
-              ).toBeGreaterThan(500);
+              expectClear(frame, `moment ${index + 1}`);
             }
           },
           TIMEOUT,
@@ -145,11 +198,10 @@ describeWithLocalData(
 
     describeWithFfmpeg('arc on a failed play', () => {
       let real: Real | undefined;
-      let start = 0;
-      let length = 0;
+      let times: PlayTimes = { start: 0, length: 0, playEnd: 0 };
 
       beforeAll(async () => {
-        ({ real, start, length } = await openWithSet(await failedReplay(), 'builtin:arc'));
+        ({ real, ...times } = await openWithSet(await failedReplay(), 'builtin:arc'));
         await waitForPreview(real.page, (now) => now.ready && now.exact, 120_000);
       }, TIMEOUT);
 
@@ -161,11 +213,24 @@ describeWithLocalData(
         'leaves the playfield black as the play fails and after it',
         async () => {
           const { page } = real!;
-          for (const [index, share] of [0.5, 0.9, 1].entries()) {
-            const frame = await previewPixels(page, start + Math.round(share * length));
+          // Inside the play, where the elements are drawn: half way, near the end and the last
+          // frame before the fail. Every region must have its elements in each.
+          const inside = [
+            times.start + (times.playEnd - times.start) / 2,
+            times.start + (times.playEnd - times.start) * 0.9,
+            times.playEnd - 20,
+          ];
+          for (const [index, at] of inside.entries()) {
+            const frame = await previewPixels(page, Math.round(at));
             await keep(`arc-failed-${index + 1}`, await framePng(page));
-            expect(lit(frame, PLAYFIELD), `moment ${index + 1}`).toBe(0);
+            expectClear(frame, `failed play, moment ${index + 1}`);
           }
+          // Just after the fail the elements are gone with the play, and the failure effect is a
+          // track that is hidden here: the playfield is black and nothing else is asked.
+          expect(times.playEnd + 150).toBeLessThan(times.start + times.length);
+          const after = await previewPixels(page, Math.round(times.playEnd + 150));
+          await keep('arc-failed-after', await framePng(page));
+          expect(lit(after, PLAYFIELD), 'just after the fail: the playfield').toBe(0);
         },
         TIMEOUT,
       );

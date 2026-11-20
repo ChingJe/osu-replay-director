@@ -43,16 +43,26 @@ export type FakeFilteredBoards = Readonly<Record<string, readonly (readonly [str
  * `osuApi.avatars` downloads as it does (see `fakeImageHost`); without, none has. With `boards`,
  * a leaderboard asked for with mods is answered from them as the website does, the cache has the
  * ones that answered before, and the mods asked for are kept (`leaderboardAsks`); a request listed in `failing`
- * (its mods written together) fails as one over the rate limit does.
+ * (its mods written together) fails as one over the rate limit does. With `realPerformance` the
+ * pp channels are left to the .NET helper, whose stars, pp and strains belong to the beatmap
+ * (the made-up ones do not: see `PP_PER_OBJECT`).
  */
 export async function fakeOnlineAnswers(
   launchedApp: LaunchedApp,
-  options: { avatars?: boolean; boards?: FakeFilteredBoards; failing?: readonly string[] } = {},
+  options: {
+    avatars?: boolean;
+    boards?: FakeFilteredBoards;
+    failing?: readonly string[];
+    realPerformance?: boolean;
+  } = {},
 ): Promise<void> {
   const avatar = (userId: number) => (options.avatars ? avatarAddress(userId) : null);
   const avatars = [...LEADERBOARD.map((_, index) => avatar(index + 1)), avatar(PLAYER_ID)];
   await launchedApp.app.evaluate(
-    ({ ipcMain }, { leaderboard, perObject, avatars, playerId, boards, failing }) => {
+    (
+      { ipcMain },
+      { leaderboard, perObject, avatars, playerId, boards, failing, realPerformance },
+    ) => {
       type Handler = (event: unknown, ...args: unknown[]) => unknown;
       const handlers = (ipcMain as unknown as { _invokeHandlers: Map<string, Handler> })
         ._invokeHandlers;
@@ -125,6 +135,7 @@ export async function fakeOnlineAnswers(
         };
       };
       const answer = (channel: string, request: Record<string, unknown>): unknown => {
+        if (realPerformance && channel.startsWith('pp.')) return undefined;
         switch (channel) {
           case 'pp.difficulty':
             return {
@@ -263,6 +274,7 @@ export async function fakeOnlineAnswers(
       playerId: PLAYER_ID,
       boards: options.boards ?? null,
       failing: [...(options.failing ?? [])],
+      realPerformance: options.realPerformance ?? false,
     },
   );
 }
