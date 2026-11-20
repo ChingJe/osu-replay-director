@@ -5,7 +5,6 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
-  BUILTIN_LAYOUT_PRESETS,
   DEFAULT_SCENE_STYLE,
   DEFAULT_YOUTUBE_TEMPLATES,
   defaultLayout,
@@ -170,7 +169,7 @@ describe('layout edits', () => {
     expect(addableBuiltins(layout)).toContain('stars');
     expect(addableBuiltins(layout)).not.toContain('pp');
     expect(elementOf(addBuiltin(layout, 'stars'), 'stars').visible).toBe(true);
-    const bare = layoutPresetLook(BUILTIN_LAYOUT_PRESETS[2]!.id)!.layout;
+    const bare = layoutPresetLook('builtin:no-hud')!.layout;
     expect(bare.elements.some((element) => element.id === 'leaderboard')).toBe(false);
     const added = addBuiltin(bare, 'leaderboard');
     expect(added.elements.at(-1)).toMatchObject({ id: 'leaderboard', visible: true });
