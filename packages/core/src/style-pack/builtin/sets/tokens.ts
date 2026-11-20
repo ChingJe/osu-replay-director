@@ -135,6 +135,7 @@ export interface PlayerInfoTokens {
   readonly rankY: number;
   readonly nameY: number;
   readonly nameSize: number;
+  readonly nameWeight: number;
   /** The country code's tag, its size and its radius, and the size of the code. */
   readonly tag: {
     readonly width: number;
@@ -365,6 +366,7 @@ interface SetTextSpec {
   readonly opacity?: number | string;
   readonly tabular?: boolean;
   readonly italic?: boolean;
+  readonly uppercase?: boolean;
   readonly maxWidth?: number | string;
   readonly letterSpacing?: number | string;
   /** An expression that gives whether the shadow shows; always when left out. */
@@ -403,6 +405,7 @@ export function setText(tokens: SetTokens, spec: SetTextSpec): StyleNode {
   if (spec.opacity !== undefined) node.opacity = spec.opacity;
   if (spec.tabular === true) node.tabular = true;
   if (spec.italic === true) node.italic = true;
+  if (spec.uppercase === true) node.uppercase = true;
   if (spec.maxWidth !== undefined) node.maxWidth = spec.maxWidth;
   if (spec.letterSpacing !== undefined) node.letterSpacing = spec.letterSpacing;
   if (shadow !== undefined) node.shadow = shadow;

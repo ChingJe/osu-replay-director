@@ -1,7 +1,7 @@
 import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { READY, standInPicture } from '../shared.ts';
 import { boxAndPlace } from './geometry.ts';
-import { setManifest, setText } from './tokens.ts';
+import { setLabel, setManifest, setText } from './tokens.ts';
 import type { SetTokens } from './tokens.ts';
 
 /** A small tag (the country code): a plate and its text, `width` by 16. */
@@ -61,16 +61,161 @@ function globeMark(x: number, y: number): StyleNode[] {
   ];
 }
 
+/** What the ranks are made of and where they stand; the geometry of the player's picture. */
+interface Frame {
+  /** The picture's frame (the picture itself when there is none): its left and right edges. */
+  readonly left: number;
+  readonly right: number;
+}
+
+/** The ranks of a set without blocks: the country rank and its tag to the picture's left, the global rank to its right. */
+function plainRanks(tokens: SetTokens, frame: Frame): StyleNode[] {
+  const { rankY } = tokens.playerInfo;
+  const left = frame.left - tokens.playerInfo.rankGap;
+  const right = frame.right + tokens.playerInfo.rankGap;
+  return [
+    {
+      // The country rank ends at the picture: its number, then the code, run from the right.
+      type: 'group',
+      id: 'country-rank',
+      visible: 'var(--ranks) and player.countryRank != null',
+      width: left,
+      layout: { direction: 'row', gap: 6, align: 'end' },
+      children: [
+        setText(tokens, {
+          id: 'country-number',
+          text: "{'#' + thousands(player.countryRank)}",
+          y: rankY,
+          align: 'right',
+          size: tokens.ramp.secondary,
+          weight: tokens.numberWeight,
+        }),
+        countryTag(tokens),
+      ],
+    },
+    {
+      type: 'group',
+      id: 'global-rank',
+      visible: 'var(--ranks) and player.globalRank != null',
+      children: [
+        ...globeMark(right + 9, rankY),
+        setText(tokens, {
+          id: 'global-number',
+          text: "{'#' + thousands(player.globalRank)}",
+          x: right + 28,
+          y: rankY,
+          size: tokens.ramp.secondary,
+          weight: tokens.numberWeight,
+        }),
+      ],
+    },
+  ];
+}
+
+/** A rank on a raised block of its own: its number and a small label after it, centred. */
+function rankBlock(
+  tokens: SetTokens,
+  blocks: NonNullable<SetTokens['playerInfo']['blocks']>,
+  spec: {
+    readonly id: string;
+    readonly x: number;
+    readonly visible: string;
+    readonly number: string;
+    readonly label: string;
+    readonly labelVisible?: string;
+  },
+): StyleNode {
+  const { width, y, height } = blocks.rank;
+  const middle = y + height / 2;
+  const { secondary, label } = tokens.ramp;
+  return {
+    type: 'group',
+    id: spec.id,
+    visible: spec.visible,
+    children: [
+      {
+        type: 'rect',
+        id: `${spec.id}-block`,
+        x: spec.x,
+        y,
+        width,
+        height,
+        fill: tokens.palette.raised,
+      },
+      {
+        type: 'group',
+        id: `${spec.id}-line`,
+        x: spec.x,
+        width,
+        layout: { direction: 'row', gap: 6, align: 'center' },
+        children: [
+          setText(tokens, {
+            id: `${spec.id}-number`,
+            text: spec.number,
+            y: middle,
+            size: secondary,
+            weight: tokens.numberWeight,
+          }),
+          setLabel(tokens, {
+            id: `${spec.id}-label`,
+            text: spec.label,
+            y: middle + (secondary - label) * 0.22,
+            ...(spec.labelVisible === undefined ? {} : { visible: spec.labelVisible }),
+          }),
+        ],
+      },
+    ],
+  };
+}
+
+/** The ranks of a set with blocks: a raised block either side of the picture's frame. */
+function blockRanks(
+  tokens: SetTokens,
+  blocks: NonNullable<SetTokens['playerInfo']['blocks']>,
+  frame: Frame,
+): StyleNode[] {
+  const gap = tokens.playerInfo.rankGap;
+  return [
+    rankBlock(tokens, blocks, {
+      id: 'country-rank',
+      x: frame.left - gap - blocks.rank.width,
+      visible: 'var(--ranks) and player.countryRank != null',
+      number: "{'#' + thousands(player.countryRank)}",
+      label: '{player.country}',
+      labelVisible: 'var(--country) and player.country != null',
+    }),
+    rankBlock(tokens, blocks, {
+      id: 'global-rank',
+      x: frame.right + gap,
+      visible: 'var(--ranks) and player.globalRank != null',
+      number: "{'#' + thousands(player.globalRank)}",
+      label: 'Global',
+    }),
+  ];
+}
+
 /**
  * The player at the top centre: a square profile picture (the initial on a plate while there is
  * none) that shakes on a miss, the name under it, the country rank and the country code to its
  * left and the global rank to its right. Without the osu! API only the initial and the name show.
+ * With blocks the picture has a frame and a bar under it, the name a block and the ranks blocks.
  */
 export function playerInfoSet(tokens: SetTokens): StylePackManifest {
-  const { avatar, rankGap, rankY, nameY, nameSize, initialSize } = tokens.playerInfo;
+  const { avatar, nameY, nameSize, nameWeight, initialSize, blocks } = tokens.playerInfo;
   const centre = avatar.x + avatar.side / 2;
-  const left = avatar.x - rankGap;
-  const right = avatar.x + avatar.side + rankGap;
+  const pad = blocks?.pad ?? 0;
+  const frame: Frame = { left: avatar.x - pad, right: avatar.x + avatar.side + pad };
+  const name = setText(tokens, {
+    id: 'name',
+    text: '{ellipsis(player.name, 18)}',
+    ...(blocks === null ? { visible: 'var(--name) and player.name != null' } : {}),
+    x: centre,
+    y: nameY,
+    align: 'center',
+    size: nameSize,
+    weight: nameWeight,
+    ...(tokens.capitals ? { uppercase: true } : {}),
+  });
   return setManifest(tokens, 'playerInfo', {
     description: 'A square profile picture with the name under it and the ranks either side.',
     ...boxAndPlace('playerInfo'),
@@ -112,70 +257,72 @@ export function playerInfoSet(tokens: SetTokens): StylePackManifest {
             height: avatar.side,
             origin: ['50%', '50%'],
             animations: [{ keyframes: 'shake', on: 'miss', duration: '300ms', easing: 'ease-out' }],
-            children: standInPicture({
-              avatar: 'player.avatar',
-              side: avatar.side,
-              radius: avatar.radius,
-              fill: tokens.palette.standIn,
-              pictureId: 'picture',
-              initial: setText(tokens, {
-                id: 'initial',
-                text: "{initial(player.name) ?? '?'}",
-                visible: 'player.avatar == null',
-                x: avatar.side / 2,
-                y: avatar.side / 2,
-                align: 'center',
-                size: initialSize,
-                weight: 900,
-                colour: tokens.palette.standInInk,
-              }),
-            }),
-          },
-          setText(tokens, {
-            id: 'name',
-            text: '{ellipsis(player.name, 18)}',
-            visible: 'var(--name) and player.name != null',
-            x: centre,
-            y: nameY,
-            align: 'center',
-            size: nameSize,
-            weight: 700,
-          }),
-          {
-            // The country rank ends at the picture: its number, then the code, run from the right.
-            type: 'group',
-            id: 'country-rank',
-            visible: 'var(--ranks) and player.countryRank != null',
-            width: left,
-            layout: { direction: 'row', gap: 6, align: 'end' },
             children: [
-              setText(tokens, {
-                id: 'country-number',
-                text: "{'#' + thousands(player.countryRank)}",
-                y: rankY,
-                align: 'right',
-                size: tokens.ramp.secondary,
-                weight: 700,
-              }),
-              countryTag(tokens),
-            ],
-          },
-          {
-            type: 'group',
-            id: 'global-rank',
-            visible: 'var(--ranks) and player.globalRank != null',
-            children: [
-              ...globeMark(right + 9, rankY),
-              setText(tokens, {
-                id: 'global-number',
-                text: "{'#' + thousands(player.globalRank)}",
-                x: right + 28,
-                y: rankY,
-                size: tokens.ramp.secondary,
-                weight: 700,
+              ...(blocks === null
+                ? []
+                : [
+                    {
+                      type: 'rect',
+                      id: 'frame',
+                      x: -pad,
+                      y: -pad,
+                      width: avatar.side + 2 * pad,
+                      height: avatar.side + 2 * pad,
+                      fill: 'theme.surface',
+                    } satisfies StyleNode,
+                  ]),
+              ...standInPicture({
+                avatar: 'player.avatar',
+                side: avatar.side,
+                radius: avatar.radius,
+                fill: tokens.palette.standIn,
+                pictureId: 'picture',
+                initial: setText(tokens, {
+                  id: 'initial',
+                  text: "{initial(player.name) ?? '?'}",
+                  visible: 'player.avatar == null',
+                  x: avatar.side / 2,
+                  y: avatar.side / 2,
+                  align: 'center',
+                  size: initialSize,
+                  weight: 900,
+                  colour: tokens.palette.standInInk,
+                }),
               }),
             ],
           },
+          ...(blocks === null
+            ? [name]
+            : [
+                {
+                  type: 'rect',
+                  id: 'bar',
+                  visible: 'var(--avatar)',
+                  x: frame.left,
+                  y: avatar.y + avatar.side + pad,
+                  width: frame.right - frame.left,
+                  height: blocks.bar,
+                  fill: 'theme.accent',
+                } satisfies StyleNode,
+                {
+                  type: 'group',
+                  id: 'name-block',
+                  visible: 'var(--name) and player.name != null',
+                  children: [
+                    {
+                      type: 'rect',
+                      id: 'name-plate',
+                      x: centre - blocks.name.width / 2,
+                      y: nameY - blocks.name.height / 2,
+                      width: blocks.name.width,
+                      height: blocks.name.height,
+                      fill: 'theme.surface',
+                    } satisfies StyleNode,
+                    { ...name, maxWidth: blocks.name.width - 16 },
+                  ],
+                },
+              ]),
+          ...(blocks === null ? plainRanks(tokens, frame) : blockRanks(tokens, blocks, frame)),
         ],
       },
     ],

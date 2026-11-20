@@ -45,6 +45,7 @@ export const ARC_TOKENS: SetTokens = {
     rankY: 14,
     nameY: 90,
     nameSize: 22,
+    nameWeight: 700,
     tag: { width: 26, height: 16, radius: 2, codeSize: 11 },
     blocks: null,
   },
