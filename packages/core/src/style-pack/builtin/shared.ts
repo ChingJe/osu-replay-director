@@ -265,6 +265,35 @@ export function starPoints(radius: number): [number, number][] {
   return points;
 }
 
+/**
+ * The points of a cubic Bezier curve from `p0` to `p3` (with control points `p1` and `p2`),
+ * `segments` straight pieces long: `segments + 1` points, the first and last being the end points.
+ * A pack's polygon takes points, not curves, so a curved line is sampled here, when the pack is
+ * written; the points are rounded to a hundredth of a pixel.
+ */
+export function cubicPoints(
+  p0: readonly [number, number],
+  p1: readonly [number, number],
+  p2: readonly [number, number],
+  p3: readonly [number, number],
+  segments: number,
+): [number, number][] {
+  const points: [number, number][] = [];
+  for (let i = 0; i <= segments; i++) {
+    const t = i / segments;
+    const u = 1 - t;
+    const a = u * u * u;
+    const b = 3 * u * u * t;
+    const c = 3 * u * t * t;
+    const d = t * t * t;
+    points.push([
+      Math.round((a * p0[0] + b * p1[0] + c * p2[0] + d * p3[0]) * 100) / 100,
+      Math.round((a * p0[1] + b * p1[1] + c * p2[1] + d * p3[1]) * 100) / 100,
+    ]);
+  }
+  return points;
+}
+
 /** The part of a manifest every built-in style shares. */
 type BuiltinSpec = Pick<StylePackManifest, 'type' | 'name' | 'description' | 'box' | 'place'> &
   Partial<Pick<StylePackManifest, 'params' | 'vars' | 'notice' | 'keyframes'>> & {

@@ -1,0 +1,184 @@
+/**
+ * What the built-in sets of styles ("Arc" and the sets that follow it) differ in, and the pieces
+ * every set writes the same way. A set is one look for all twelve information elements: one pack
+ * of each element type, named after the set (`score.arc`, `combo.arc`), drawn in the boxes of
+ * `geometry.ts` so that the packs of different sets can be mixed on one layout. Each element
+ * type has one generator (`sets/<type>.ts`) that takes the set's tokens and gives that set's
+ * manifest.
+ */
+
+import type { StyledType } from '../../../styles/element-types.ts';
+import type { StyleNode, StylePackManifest } from '../../types.ts';
+import { builtinManifest } from '../shared.ts';
+
+/** The three sizes of text of the bottom row: a label, a secondary number, a primary number. */
+export interface TypeRamp {
+  readonly label: number;
+  readonly secondary: number;
+  readonly primary: number;
+}
+
+export interface SetTokens {
+  /** The set's id in the ids of its packs (`arc` in `score.arc`). */
+  readonly id: string;
+  /** The set's name, which is the name of each of its packs. */
+  readonly name: string;
+  /**
+   * The hard shadow under the set's text, offset right and down and not blurred; null for a set
+   * whose text stands without one. The theme's own text shadow is off in the set's theme.
+   */
+  readonly shadow: { readonly x: number; readonly y: number } | null;
+  /** How far the sides of the set's slanted plates lean, in px. */
+  readonly slant: number;
+  /** How thick the rule along a plate's top edge is, in px. */
+  readonly rule: number;
+  readonly ramp: TypeRamp;
+}
+
+/** Arc: near-black plates leaning to the centre, a thin accent rule and a short hard shadow. */
+export const ARC_TOKENS: SetTokens = {
+  id: 'arc',
+  name: 'Arc',
+  shadow: { x: 1, y: 2 },
+  slant: 14,
+  rule: 3,
+  ramp: { label: 13, secondary: 20, primary: 28 },
+};
+
+type PackSpec = Parameters<typeof builtinManifest>[0];
+
+/** A manifest of the set: the pack's id and name come from the set, the rest from `spec`. */
+export function setManifest(
+  tokens: SetTokens,
+  type: StyledType,
+  spec: Omit<PackSpec, 'styleId' | 'name' | 'type'>,
+): StylePackManifest {
+  return builtinManifest({ ...spec, type, styleId: `${type}.${tokens.id}`, name: tokens.name });
+}
+
+/** A text of a set: the set's hard shadow under it (switched by `shadow`, an expression, if given). */
+interface SetTextSpec {
+  readonly id: string;
+  readonly text: string;
+  readonly x?: number | string;
+  readonly y: number | string;
+  readonly align?: 'left' | 'center' | 'right';
+  readonly size: number | string;
+  readonly weight: number;
+  readonly font?: 'theme.numbers' | 'theme.body' | 'theme.display';
+  readonly colour?: string;
+  readonly tint?: string;
+  readonly visible?: string;
+  readonly opacity?: number | string;
+  readonly tabular?: boolean;
+  readonly italic?: boolean;
+  readonly maxWidth?: number | string;
+  readonly letterSpacing?: number | string;
+  /** An expression that gives whether the shadow shows; always when left out. */
+  readonly shadow?: string;
+}
+
+/** The hard shadow of a set's text (undefined for a set without one). */
+export function setShadow(tokens: SetTokens, when?: string): StyleNode['shadow'] {
+  if (tokens.shadow === null) return undefined;
+  return {
+    x: tokens.shadow.x,
+    y: tokens.shadow.y,
+    blur: 0,
+    colour: when === undefined ? '#000000' : `alpha(#000000, ${when} ? 1 : 0)`,
+  };
+}
+
+/** A line of text vertically centred on `y`, in the set's font and shadow. */
+export function setText(tokens: SetTokens, spec: SetTextSpec): StyleNode {
+  const shadow = setShadow(tokens, spec.shadow);
+  const node: StyleNode = {
+    type: 'text',
+    id: spec.id,
+    text: spec.text,
+    y: spec.y,
+    valign: 'middle',
+    font: spec.font ?? 'theme.numbers',
+    size: spec.size,
+    weight: spec.weight,
+    colour: spec.colour ?? 'theme.text',
+  };
+  if (spec.visible !== undefined) node.visible = spec.visible;
+  if (spec.x !== undefined) node.x = spec.x;
+  if (spec.align !== undefined) node.align = spec.align;
+  if (spec.tint !== undefined) node.tint = spec.tint;
+  if (spec.opacity !== undefined) node.opacity = spec.opacity;
+  if (spec.tabular === true) node.tabular = true;
+  if (spec.italic === true) node.italic = true;
+  if (spec.maxWidth !== undefined) node.maxWidth = spec.maxWidth;
+  if (spec.letterSpacing !== undefined) node.letterSpacing = spec.letterSpacing;
+  if (shadow !== undefined) node.shadow = shadow;
+  return node;
+}
+
+/** A small label: the theme's body font and label style, `size` px high, in the muted colour. */
+export function setLabel(
+  tokens: SetTokens,
+  spec: {
+    readonly id: string;
+    readonly text: string;
+    readonly x?: number | string;
+    readonly y: number | string;
+    readonly align?: 'left' | 'center' | 'right';
+    readonly size?: number;
+    readonly colour?: string;
+    readonly visible?: string;
+    readonly weight?: number;
+    readonly italic?: boolean;
+  },
+): StyleNode {
+  const size = spec.size ?? tokens.ramp.label;
+  return {
+    ...setText(tokens, {
+      ...spec,
+      font: 'theme.body',
+      size,
+      weight: spec.weight ?? 800,
+      colour: spec.colour ?? 'theme.muted',
+      letterSpacing: `theme.letterSpacing * ${size}`,
+    }),
+    uppercase: 'theme.uppercase',
+  };
+}
+
+/**
+ * A plate that leans, as the polygon of its four corners in a box `width` by `height`: the top
+ * edge is shortened by the set's slant on the `left` or `right` side (the plate is a
+ * parallelogram), so that a pair of plates on either side of a centre lean towards it.
+ */
+export function slantedPlate(
+  tokens: SetTokens,
+  spec: {
+    readonly id: string;
+    readonly side: 'left' | 'right';
+    readonly width: number | string;
+    readonly height: number | string;
+    readonly fill: string;
+  },
+): StyleNode {
+  const lean = tokens.slant;
+  const width = spec.width;
+  const height = spec.height;
+  const at = (value: number | string, by: number): number | string =>
+    typeof value === 'number' ? value + by : by === 0 ? value : `${value} - ${-by}`;
+  const points =
+    spec.side === 'left'
+      ? [
+          [lean, 0],
+          [width, 0],
+          [at(width, -lean), height],
+          [0, height],
+        ]
+      : [
+          [0, 0],
+          [at(width, -lean), 0],
+          [width, height],
+          [lean, height],
+        ];
+  return { type: 'polygon', id: spec.id, points, fill: spec.fill };
+}
