@@ -83,8 +83,10 @@ export function shapeBounds(nodes: readonly FrameNode[], parent: Map2 = IDENTITY
       for (let at = 0; at < node.points.length; at += 2) {
         points.push([node.points[at]!, node.points[at + 1]!]);
       }
-      // A line is centred on its path; a stroke of a shape is drawn inside it.
-      grow = node.stroke === null ? 0 : node.stroke.width / 2;
+      // A line is centred on its path, so half its width is outside the points; the stroke is
+      // scaled with the node (by the larger of the two axes, which bounds a stretched one).
+      const scale = Math.max(Math.hypot(map.a, map.b), Math.hypot(map.c, map.d));
+      grow = node.stroke === null ? 0 : (node.stroke.width / 2) * scale;
     } else {
       points = [
         [0, 0],
@@ -105,4 +107,27 @@ export function shapeBounds(nodes: readonly FrameNode[], parent: Map2 = IDENTITY
     });
   }
   return found;
+}
+
+/**
+ * The shapes of `frame` drawn outside `box` (a pack's size, from the origin), one line each with
+ * how far out; empty when none is. `tolerance` (px) is float noise that does not count.
+ */
+export function strays(
+  box: { readonly width: number; readonly height: number },
+  frame: readonly FrameNode[],
+  tolerance = 0.01,
+): string[] {
+  return shapeBounds(frame)
+    .filter(
+      (shape) =>
+        shape.x0 < -tolerance ||
+        shape.y0 < -tolerance ||
+        shape.x1 > box.width + tolerance ||
+        shape.y1 > box.height + tolerance,
+    )
+    .map(
+      (shape) =>
+        `${shape.type}#${shape.id ?? '-'} [${shape.x0.toFixed(2)}, ${shape.y0.toFixed(2)}] to [${shape.x1.toFixed(2)}, ${shape.y1.toFixed(2)}] in ${box.width}x${box.height}`,
+    );
 }

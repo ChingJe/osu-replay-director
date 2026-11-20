@@ -12,7 +12,7 @@ import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-preset/builtin-layout-pres
 import { SET_BOXES } from '../src/style-pack/builtin/sets/geometry.ts';
 import type { Value } from '../src/style-pack/run/values.ts';
 import type { StyleNode, StylePackManifest, StyleParam } from '../src/style-pack/types.ts';
-import { shapeBounds } from './set-pack-bounds.ts';
+import { strays } from './set-pack-bounds.ts';
 import { CHECKED_SETS, PACK_STATES, appliesTo, checkedPacks, frameIn } from './set-pack-states.ts';
 import type { PackState } from './set-pack-states.ts';
 
@@ -21,8 +21,6 @@ const PLAYFIELD = { x: 384, y: 126, width: 1152, height: 864 };
 const FRAME = { width: 1920, height: 1080 };
 /** Elements that are not information: they sit where the game puts them. */
 const GAME_ELEMENTS = new Set(['playfield', 'skip', 'countdown']);
-/** A drawing may be this much (px) off its box before it counts as out of it: float noise. */
-const TOLERANCE = 0.01;
 
 const PRESET_IDS = CHECKED_SETS.map(({ tokens }) => `builtin:${tokens.id}`);
 
@@ -126,30 +124,13 @@ function extremes(param: StyleParam): Record<string, unknown>[] {
   }
 }
 
-/** The shapes of `manifest` drawn outside its box, by id with how far out; empty when none are. */
-function strays(manifest: StylePackManifest, frame: ReturnType<typeof frameIn>): string[] {
-  const { width, height } = manifest.box;
-  return shapeBounds(frame)
-    .filter(
-      (shape) =>
-        shape.x0 < -TOLERANCE ||
-        shape.y0 < -TOLERANCE ||
-        shape.x1 > width + TOLERANCE ||
-        shape.y1 > height + TOLERANCE,
-    )
-    .map(
-      (shape) =>
-        `${shape.type}#${shape.id ?? '-'} [${shape.x0.toFixed(2)}, ${shape.y0.toFixed(2)}] to [${shape.x1.toFixed(2)}, ${shape.y1.toFixed(2)}] in ${width}x${height}`,
-    );
-}
-
 describe('the shapes of the packs of the sets', () => {
   for (const { manifest, theme } of checkedPacks()) {
     // The standalone health bar keeps to its own box too, but is not part of a layout.
     describe(manifest.id, () => {
       it('stay inside the pack’s box in every state', () => {
         for (const state of PACK_STATES.filter((entry) => appliesTo(manifest, entry))) {
-          expect(strays(manifest, frameIn(manifest, state, theme)), state.name).toEqual([]);
+          expect(strays(manifest.box, frameIn(manifest, state, theme)), state.name).toEqual([]);
         }
       });
 
@@ -157,9 +138,10 @@ describe('the shapes of the packs of the sets', () => {
         for (const param of manifest.params ?? []) {
           for (const set of extremes(param)) {
             const state: PackState = { name: param.key, params: set as Record<string, Value> };
-            expect(strays(manifest, frameIn(manifest, state, theme)), JSON.stringify(set)).toEqual(
-              [],
-            );
+            expect(
+              strays(manifest.box, frameIn(manifest, state, theme)),
+              JSON.stringify(set),
+            ).toEqual([]);
           }
         }
       });
@@ -171,7 +153,7 @@ describe('the shapes of the packs of the sets', () => {
           for (const state of PACK_STATES.filter((entry) => appliesTo(manifest, entry))) {
             for (let after = 0; after <= 1500; after += 10) {
               expect(
-                strays(manifest, frameIn(manifest, state, theme, start + after, events)),
+                strays(manifest.box, frameIn(manifest, state, theme, start + after, events)),
                 `${event} ${after} ms in ${state.name}`,
               ).toEqual([]);
             }
