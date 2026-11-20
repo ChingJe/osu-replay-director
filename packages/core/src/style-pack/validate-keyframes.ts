@@ -93,6 +93,8 @@ function checkKeyframeProperty(
       break;
     case 'opacity':
     case 'size':
+      checkValue(context, path, value, 'number', scope);
+      break;
     case 'trimStart':
     case 'trimEnd':
       checkValue(context, path, value, 'number', scope);

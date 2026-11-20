@@ -375,5 +375,22 @@ describe('checking trims, caps and joins', () => {
     );
     expect(keyframeErrors({ type: 'rect', width: 10, height: 10 })).toContain(refused);
     expect(keyframeErrors(BAR)).toBe('');
+    // Other properties of the same set are no concern of the trim rule.
+    const other = validateStylePack(
+      {
+        ...minimalPack(),
+        keyframes: { fade: { '0%': { opacity: 0 }, '100%': { opacity: 1 } } },
+        root: [
+          {
+            type: 'rect',
+            width: 10,
+            height: 10,
+            animations: [{ keyframes: 'fade', while: 'true', duration: '1s' }],
+          },
+        ],
+      },
+      ['style.json'],
+    );
+    expect(other.ok).toBe(true);
   });
 });
