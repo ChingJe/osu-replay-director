@@ -179,6 +179,8 @@ export interface KeysTokens {
     readonly labelDrop: number | null;
     /** How far the count's right edge is from the column's. */
     readonly inset: number;
+    /** Whether a count wider than the column (minus the inset) is squeezed into it. */
+    readonly fit: boolean;
   };
   readonly shape: KeysPlain | KeysBlocks;
 }

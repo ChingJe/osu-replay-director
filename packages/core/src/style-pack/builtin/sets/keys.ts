@@ -79,7 +79,8 @@ function row(tokens: SetTokens, index: 1 | 2): StyleNode {
         type: 'rect',
         id: `bar-${index}`,
         x: bar.x,
-        y: bar.y,
+        // A bar at the row's top has no `y`, as it was written before the bar had a token.
+        ...(bar.y === 0 ? {} : { y: bar.y }),
         width: bar.width,
         height: bar.height,
         fill: `${held} ? theme.accent : ${tokens.palette.rest}`,
@@ -95,7 +96,7 @@ function row(tokens: SetTokens, index: 1 | 2): StyleNode {
         weight: tokens.numberWeight,
         tabular: true,
         // A long count (five digits) is squeezed into its column instead of running into the speed.
-        maxWidth: count.width - count.inset,
+        ...(count.fit ? { maxWidth: count.width - count.inset } : {}),
       }),
       ...(count.labelDrop === null
         ? []

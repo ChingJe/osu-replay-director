@@ -49,7 +49,7 @@ export const BLOCK_TOKENS: SetTokens = {
     speedRight: 240,
     speedUnit: null,
     bar: { x: 248, y: 0, width: 6, height: 48 },
-    count: { x: 254, width: 66, size: 18, lift: 8, labelDrop: 10, inset: 8 },
+    count: { x: 254, width: 66, size: 18, lift: 8, labelDrop: 10, inset: 8, fit: false },
     shape: { kind: 'blocks', fill: 'theme.surface', speed: { x: 176, width: 72 } },
   },
   playerInfo: {

@@ -53,7 +53,7 @@ export const HAIRLINE_TOKENS: SetTokens = {
     speedRight: 230,
     speedUnit: { x: 234 },
     bar: { x: 262, y: 38, width: 58, height: 3 },
-    count: { x: 268, width: 52, size: 30, lift: 5, labelDrop: null, inset: 0 },
+    count: { x: 268, width: 52, size: 30, lift: 5, labelDrop: null, inset: 0, fit: true },
     shape: { kind: 'plain' },
   },
   playerInfo: {
