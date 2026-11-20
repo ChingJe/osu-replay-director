@@ -5,12 +5,17 @@
  * - **Showcase**: for showcase videos: a map info bar across the top, the strain graph and the
  *   leaderboard on the left, boxes for the combo, the unstable rate and the pp along the bottom,
  *   and a key overlay with trails.
+ * - **Arc**: the twelve information elements in the Arc set of styles (`sets/`): a bar across the
+ *   top with the player, the numbers either side of it, the strain graph and the leaderboard in
+ *   the left column, the keys in the right one, and the combo, the hit error module and the pp
+ *   along the bottom; none of them inside the playfield.
  * - **No HUD**: the playfield and the cursor alone, for map showcases and edits. The beatmap's
  *   countdown stays, as part of the map; the skip button, a prompt of the game, does not.
  *
- * Stable+ and Showcase keep the playfield, the skip button and the countdown. Showcase is drawn
- * in the director theme (flat plates, condensed type) with the flat scenes (compact cards, the
- * showcase results with its large grade); Stable+ and No HUD keep the classic theme and scenes.
+ * Stable+, Showcase and Arc keep the playfield, the skip button and the countdown. Showcase is
+ * drawn in the director theme (flat plates, condensed type) with the flat scenes (compact cards,
+ * the showcase results with its large grade) and Arc in its own theme with the same scenes;
+ * Stable+ and No HUD keep the classic theme and scenes.
  * A preset has no tracks and no time line rules: applying one lays the elements of its layout
  * on the project's time line by the rules of a new one (`reconcileElementClips`).
  *
@@ -22,7 +27,9 @@ import type { ElementType } from '../styles/element-types.ts';
 import type { OptionValues } from '../styles/option-schema.ts';
 import type { PlacedElement } from '../layout/layout.ts';
 import type { LayoutRect } from '../layout/resolution.ts';
-import { CLASSIC_THEME, DIRECTOR_THEME } from '../theme/theme.ts';
+import { SET_BOXES } from '../style-pack/builtin/sets/geometry.ts';
+import type { SetElementType } from '../style-pack/builtin/sets/geometry.ts';
+import { ARC_THEME, CLASSIC_THEME, DIRECTOR_THEME } from '../theme/theme.ts';
 import type { BuiltinLayoutPreset } from './builtin-layout-preset.ts';
 
 function element(
@@ -116,6 +123,39 @@ const SHOWCASE: BuiltinLayoutPreset = {
   theme: DIRECTOR_THEME,
 };
 
+/** An element of the Arc set, in the box every set draws it in (so at its natural size). */
+function arcElement(type: SetElementType): PlacedElement {
+  const { x, y, width, height } = SET_BOXES[type];
+  return element(type, type, 'arc', box(x, y, width, height));
+}
+
+const ARC: BuiltinLayoutPreset = {
+  id: 'builtin:arc',
+  name: 'Arc',
+  description:
+    'Information along the top and bottom and in the side columns, clear of the playfield.',
+  layout: {
+    elements: [
+      PLAYFIELD,
+      ...GAME_PROMPTS,
+      arcElement('health'),
+      arcElement('playerInfo'),
+      arcElement('stars'),
+      arcElement('bpm'),
+      arcElement('score'),
+      arcElement('accuracy'),
+      arcElement('strainGraph'),
+      arcElement('leaderboard'),
+      arcElement('keys'),
+      arcElement('combo'),
+      arcElement('hitError'),
+      arcElement('pp'),
+    ],
+  },
+  scenes: FLAT_SCENES,
+  theme: ARC_THEME,
+};
+
 const NO_HUD: BuiltinLayoutPreset = {
   id: 'builtin:no-hud',
   name: 'No HUD',
@@ -143,5 +183,6 @@ function deepFreeze<T>(value: T): T {
 export const BUILTIN_LAYOUT_PRESETS: readonly Readonly<BuiltinLayoutPreset>[] = deepFreeze([
   STABLE_PLUS,
   SHOWCASE,
+  ARC,
   NO_HUD,
 ]);
