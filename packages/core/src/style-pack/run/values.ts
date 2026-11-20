@@ -89,6 +89,24 @@ export function mixColours(a: Colour, b: Colour, t: number): Colour {
   };
 }
 
+/** One 0–255 sRGB channel as linear light, 0–1 (the WCAG 2.x definition). */
+function linearChannel(channel: number): number {
+  const c = Math.min(255, Math.max(0, channel)) / 255;
+  return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+}
+
+/**
+ * The relative luminance of a colour, 0 (black) to 1 (white), as WCAG 2.x defines it: the sRGB
+ * channels made linear, weighted 0.2126 red, 0.7152 green, 0.0722 blue. The alpha is ignored.
+ */
+export function relativeLuminance(colour: Colour): number {
+  return (
+    0.2126 * linearChannel(colour.r) +
+    0.7152 * linearChannel(colour.g) +
+    0.0722 * linearChannel(colour.b)
+  );
+}
+
 function byte(value: number): number {
   return Math.min(255, Math.max(0, Math.round(value)));
 }

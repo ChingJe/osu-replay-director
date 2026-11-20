@@ -312,6 +312,7 @@ argument gives no value.
 | `pad(number, number)` | `text` | `pad(x, n)`: the whole number written with leading zeros to n digits. |
 | `alpha(colour, number)` | `colour` | `alpha(colour, a)`: the colour with its opacity multiplied by a (0 to 1). |
 | `mix(colour, colour, number)` | `colour` | `mix(a, b, t)`: the colour a at t = 0, b at t = 1. |
+| `luma(colour)` | `number` | `luma(colour)`: the relative luminance of the colour, 0 (black) to 1 (white), as WCAG 2.x defines it (the sRGB channels made linear, weighted 0.2126 red, 0.7152 green, 0.0722 blue). The alpha is ignored. |
 | `linear-gradient()` | `gradient` | A gradient: an angle, then colour stops (`linear-gradient(90deg, #fff, #000 80%)`). |
 | `transition(number, number, easing)` | `number` | `transition(value, ms, easing)`: the value glides to each change over ms (only the values listed under Values `transition()` can smooth). |
 | `since(text)` | `number` | `since(event)`: milliseconds since the event last happened; no value if it has not. |

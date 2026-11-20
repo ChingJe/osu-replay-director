@@ -27,7 +27,14 @@ import {
   upper,
 } from './text-functions.ts';
 import { binItems, indexOfItem, sliceList, takeItems } from './list-functions.ts';
-import { colourOfHex, isColour, mixColours, sameValue, withAlpha } from './values.ts';
+import {
+  colourOfHex,
+  isColour,
+  mixColours,
+  relativeLuminance,
+  sameValue,
+  withAlpha,
+} from './values.ts';
 import type { GradientStop, Item, Value } from './values.ts';
 
 const NUMERIC: Readonly<Record<string, (...numbers: number[]) => number>> = Object.freeze(
@@ -286,6 +293,13 @@ function compileCall(expr: Extract<Expr, { kind: 'call' }>): Evaluator {
       return isColour(first) && isColour(second) && typeof share === 'number'
         ? mixColours(first, second, share)
         : null;
+    };
+  }
+  if (name === 'luma') {
+    const [colour] = compiled;
+    return (scope) => {
+      const c = colour!(scope);
+      return isColour(c) ? relativeLuminance(c) : null;
     };
   }
   throw new Error(`The function ${name}() is not one a style pack can call.`);

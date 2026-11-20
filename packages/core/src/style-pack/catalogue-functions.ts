@@ -92,6 +92,12 @@ export const FUNCTIONS: Readonly<Record<string, FunctionSignature>> = dict<Funct
     args: ['colour', 'colour', 'number'],
     result: 'colour',
   },
+  luma: {
+    description:
+      '`luma(colour)`: the relative luminance of the colour, 0 (black) to 1 (white), as WCAG 2.x defines it (the sRGB channels made linear, weighted 0.2126 red, 0.7152 green, 0.0722 blue). The alpha is ignored.',
+    args: ['colour'],
+    result: 'number',
+  },
   'linear-gradient': {
     description:
       'A gradient: an angle, then colour stops (`linear-gradient(90deg, #fff, #000 80%)`).',

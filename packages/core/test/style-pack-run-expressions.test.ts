@@ -116,6 +116,28 @@ describe('style pack expressions at run time', () => {
     });
   });
 
+  it('gives the relative luminance of a colour with luma()', () => {
+    const luma = (colour: string, theme: Record<string, never> = {}): number =>
+      Number(textOf(`{luma(${colour})}`, { theme }));
+    expect(luma('#000000')).toBe(0);
+    expect(luma('#ffffff')).toBeCloseTo(1, 12);
+    // Worked out by hand from the WCAG 2.x definition (linearise each channel, then weight).
+    expect(luma('#161616')).toBeCloseTo(0.00802, 5);
+    expect(luma('#e6e1d6')).toBeCloseTo(0.7553, 4);
+    expect(luma('#ff0000')).toBeCloseTo(0.2126, 12);
+    expect(luma('#00ff00')).toBeCloseTo(0.7152, 12);
+    expect(luma('#0000ff')).toBeCloseTo(0.0722, 12);
+    // The alpha is ignored.
+    expect(luma('alpha(#ffffff, 0.1)')).toBeCloseTo(1, 12);
+    // A role of the theme, and a value of the colour from a mix.
+    expect(
+      luma('theme.text', {
+        'theme.text': { kind: 'colour', r: 255, g: 255, b: 255, a: 1 } as never,
+      }),
+    ).toBeCloseTo(1, 12);
+    expect(luma('mix(#000000, #ffffff, 0.5)')).toBeCloseTo(0.214, 4);
+  });
+
   it('reads units: ms and s become milliseconds, a percentage a fraction', () => {
     expect(text('1.5s + 200ms')).toBe('1700');
     expect(text('50% * 10')).toBe('5');

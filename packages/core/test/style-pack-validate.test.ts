@@ -370,6 +370,13 @@ describe('expressions in a pack', () => {
     expectProblem(rootWith({ x: 'strains.position' }), 'root[0].x', 'strainGraph');
   });
 
+  it('takes a colour in luma() and refuses another type, or a wrong count of arguments', () => {
+    expect(problems(rootWith({ opacity: 'luma(theme.text)' }))).toEqual([]);
+    expectProblem(rootWith({ opacity: 'luma(hp)' }), 'root[0].opacity', 'number where colour');
+    expectProblem(rootWith({ opacity: 'luma()' }), 'root[0].opacity', /luma/);
+    expectProblem(rootWith({ opacity: 'luma(#fff, #000)' }), 'root[0].opacity', /luma/);
+  });
+
   it('takes a colour as the tint of a text, and refuses another type', () => {
     expect(problems(rootWith({ type: 'text', text: 'a', tint: 'theme.accent' }))).toEqual([]);
     expectProblem(
