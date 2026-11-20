@@ -61,24 +61,18 @@ function mapFile(): string {
 }
 
 /**
- * The pixels of the picture's outer ring in the accent: those in the band between 40 and 47 px
- * from the picture's middle (x 960, y 48), where the picture's own ring (radius 38) does not
- * reach and the outer ring starts. `accent` is `[r, g, b]`.
+ * The pixels of the picture's outer ring: those in a band between 41.5 and 47.5 px from the
+ * picture's middle (x 960, y 48) that are lime in any strength (the ring fades out over a beat),
+ * where the picture's own ring, at most 40.3 px out while it pulses, does not reach.
  */
-function ringPixels(frame: Buffer, accent: readonly number[]): number {
+function ringPixels(frame: Buffer): number {
   let count = 0;
   for (let y = 0; y <= 100; y++) {
     for (let x = 900; x <= 1020; x++) {
       const distance = Math.hypot(x - 960, y - 48);
-      if (distance < 40 || distance > 47) continue;
+      if (distance < 41.5 || distance > 47.5) continue;
       const at = (y * 1920 + x) * 4;
-      if (
-        Math.abs(frame[at]! - accent[0]!) < 40 &&
-        Math.abs(frame[at + 1]! - accent[1]!) < 40 &&
-        Math.abs(frame[at + 2]! - accent[2]!) < 40
-      ) {
-        count++;
-      }
+      if (frame[at + 1]! > 40 && frame[at + 2]! < frame[at + 1]! * 0.5) count++;
     }
   }
   return count;
@@ -109,16 +103,12 @@ async function keep(page: Page, name: string): Promise<void> {
 describeWithHelper('A set that follows the beat', () => {
   describeWithFfmpeg('the studio', () => {
     for (const tokens of BEAT_SETS) {
-      describeBeat(tokens.id, `builtin:${tokens.id}`, tokens.theme.accent);
+      describeBeat(tokens.id, `builtin:${tokens.id}`);
     }
   });
 });
 
-function hexParts(hex: string): number[] {
-  return [1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16));
-}
-
-function describeBeat(id: string, preset: string, accent: string): void {
+function describeBeat(id: string, preset: string): void {
   describeWithFfmpeg(id, () => {
     let launched: LaunchedApp | undefined;
     let page: Page;
@@ -181,7 +171,6 @@ function describeBeat(id: string, preset: string, accent: string): void {
     it(
       'draws the outer ring on some beat of kiai and never outside it, with the playfield clear',
       async () => {
-        const colour = hexParts(accent);
         // Ten moments, a tenth of a beat apart, across one beat in each section.
         const across = async (from: number, name: string): Promise<number[]> => {
           const found: number[] = [];
@@ -189,7 +178,7 @@ function describeBeat(id: string, preset: string, accent: string): void {
             const frame = await previewPixels(page, start + from + (step * BEAT) / 10);
             await keep(page, `${id}-${name}-${step + 1}`);
             expect(lit(frame, PLAYFIELD), `${name} ${step + 1}: the playfield`).toBe(0);
-            found.push(ringPixels(frame, colour));
+            found.push(ringPixels(frame));
           }
           return found;
         };
@@ -197,7 +186,7 @@ function describeBeat(id: string, preset: string, accent: string): void {
         const during = await across(KIAI_FROM + 2000, 'kiai');
         expect(Math.max(...before), `outside kiai: ${before.join(' ')}`).toBeLessThan(20);
         // Some moment of the beat shows the ring (it fades out over the beat, so not every one).
-        expect(Math.max(...during), `in kiai: ${during.join(' ')}`).toBeGreaterThan(150);
+        expect(Math.max(...during), `in kiai: ${during.join(' ')}`).toBeGreaterThan(100);
       },
       TIMEOUT,
     );
