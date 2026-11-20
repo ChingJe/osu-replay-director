@@ -62,9 +62,9 @@ export interface TopRowTokens {
   /**
    * Null for numbers that stand on nothing. Else each number is on a block that fills its box
    * (the stars in the accent, the accuracy in the text colour with the grade on a block of its
-   * own after it, the rest on the surface): the accuracy's block is this wide.
+   * own after it, the rest on the surface): the accuracy's block is this wide and the grade is written in `gradeInk`.
    */
-  readonly blocks: { readonly accuracyWidth: number } | null;
+  readonly blocks: { readonly accuracyWidth: number; readonly gradeInk: string } | null;
 }
 
 /** The places in the hit error module, in px of its box (the bar is the module's centre). */

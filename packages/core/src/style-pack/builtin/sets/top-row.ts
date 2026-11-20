@@ -7,6 +7,16 @@ import type { SetTokens } from './tokens.ts';
 /** The switch of the set's hard shadow: an option of the packs that have one. */
 const SHADOW_PARAM: StyleParam = { key: 'shadow', kind: 'boolean', label: 'Shadow', default: true };
 
+/** The options of a pack with text: the set's hard shadow, when it has one. */
+function textOptions(tokens: SetTokens): StyleParam[] {
+  return tokens.shadow === null ? [] : [SHADOW_PARAM];
+}
+
+/** The block under a number that has one (`topRow.blocks`), as wide as the box unless `width`. */
+function block(id: string, fill: string, width: number | string = 'box.width'): StyleNode {
+  return { type: 'rect', id, width, height: 'box.height', fill };
+}
+
 /** A number of the top row: the set's text at the row's size and middle line. */
 function number(
   tokens: SetTokens,
@@ -25,10 +35,11 @@ function number(
 
 /** The star rating so far: a star in the accent and the rating. */
 export function starsSet(tokens: SetTokens): StylePackManifest {
+  const { blocks } = tokens.topRow;
   return setManifest(tokens, 'stars', {
     description: 'The star rating of the beatmap so far, with a star before it.',
     ...boxAndPlace('stars'),
-    params: [SHADOW_PARAM],
+    params: textOptions(tokens),
     root: [
       {
         type: 'group',
@@ -37,15 +48,21 @@ export function starsSet(tokens: SetTokens): StylePackManifest {
         width: 'box.width',
         height: 'box.height',
         children: [
+          ...(blocks === null ? [] : [block('block', 'theme.accent')]),
           {
             type: 'polygon',
             id: 'star',
             x: tokens.topRow.star.x,
             y: tokens.topRow.middle,
-            fill: 'theme.accent',
+            fill: blocks === null ? 'theme.accent' : tokens.palette.onLight,
             points: starPoints(tokens.topRow.star.radius),
           },
-          number(tokens, { id: 'value', text: '{stars.text}', x: tokens.topRow.starNumberX }),
+          number(tokens, {
+            id: 'value',
+            text: '{stars.text}',
+            x: tokens.topRow.starNumberX,
+            ...(blocks === null ? {} : { colour: tokens.palette.onLight }),
+          }),
         ],
       },
     ],
@@ -54,10 +71,11 @@ export function starsSet(tokens: SetTokens): StylePackManifest {
 
 /** The tempo as heard, rounded, with `bpm` after it, ending at the box's inner edge. */
 export function bpmSet(tokens: SetTokens): StylePackManifest {
+  const { blocks } = tokens.topRow;
   return setManifest(tokens, 'bpm', {
     description: 'The tempo of the beatmap.',
     ...boxAndPlace('bpm'),
-    params: [SHADOW_PARAM],
+    params: textOptions(tokens),
     root: [
       {
         type: 'group',
@@ -66,11 +84,12 @@ export function bpmSet(tokens: SetTokens): StylePackManifest {
         width: 'box.width',
         height: 'box.height',
         children: [
+          ...(blocks === null ? [] : [block('block', 'theme.surface')]),
           number(tokens, {
             id: 'value',
-            text: '{round(beatmap.bpm ?? 0)}bpm',
-            x: 'box.width',
-            align: 'right',
+            text: `{round(beatmap.bpm ?? 0)}${tokens.units.bpm}`,
+            x: blocks === null ? 'box.width' : 'box.width / 2',
+            align: blocks === null ? 'right' : 'center',
           }),
         ],
       },
@@ -80,6 +99,7 @@ export function bpmSet(tokens: SetTokens): StylePackManifest {
 
 /** The score, written with a separator between its thousands that the user chooses. */
 export function scoreSet(tokens: SetTokens): StylePackManifest {
+  const { blocks } = tokens.topRow;
   return setManifest(tokens, 'score', {
     description: 'The score with a separator between its thousands.',
     ...boxAndPlace('score'),
@@ -88,7 +108,7 @@ export function scoreSet(tokens: SetTokens): StylePackManifest {
         key: 'separator',
         kind: 'enum',
         label: 'Thousands separator',
-        default: 'space',
+        default: tokens.scoreSeparator,
         choices: [
           { value: 'space', label: 'Space' },
           { value: 'comma', label: 'Comma' },
@@ -96,7 +116,7 @@ export function scoreSet(tokens: SetTokens): StylePackManifest {
           { value: 'none', label: 'None' },
         ],
       },
-      SHADOW_PARAM,
+      ...textOptions(tokens),
     ],
     vars: {
       mark: "var(--separator) == 'space' ? ' ' : var(--separator) == 'comma' ? ',' : ''",
@@ -109,9 +129,11 @@ export function scoreSet(tokens: SetTokens): StylePackManifest {
         width: 'box.width',
         height: 'box.height',
         children: [
+          ...(blocks === null ? [] : [block('block', 'theme.surface')]),
           number(tokens, {
             id: 'value',
             text: '{thousands(max(0, score), var(--mark))}',
+            ...(blocks === null ? {} : { x: 'box.width / 2', align: 'center' as const }),
             tabular: true,
             // A score of ten digits is wider than the box: the text is squeezed to fit it.
             maxWidth: 'box.width',
@@ -122,12 +144,80 @@ export function scoreSet(tokens: SetTokens): StylePackManifest {
   });
 }
 
+/** The accuracy line of a set without blocks: the accuracy and the grade after it, in a row. */
+function accuracyLine(tokens: SetTokens): StyleNode {
+  return {
+    type: 'group',
+    id: 'line',
+    width: 'box.width',
+    layout: { direction: 'row', gap: tokens.topRow.gradeGap, align: 'end' },
+    children: [
+      number(tokens, { id: 'value', text: '{accuracy.text}%', align: 'right', tabular: true }),
+      number(tokens, {
+        id: 'grade',
+        visible: 'var(--grade)',
+        text: '{grade}',
+        align: 'right',
+        weight: 900,
+        colour: 'grade.colour',
+      }),
+    ],
+  };
+}
+
+/**
+ * The accuracy line of a set with blocks: the accuracy on a block in the text colour and, after
+ * a gap, the grade on a block of the surface.
+ */
+function accuracyBlocks(
+  tokens: SetTokens,
+  blocks: NonNullable<SetTokens['topRow']['blocks']>,
+): StyleNode[] {
+  const { accuracyWidth, gradeInk } = blocks;
+  const gradeX = accuracyWidth + tokens.topRow.gradeGap;
+  const gradeWidth = `box.width - ${gradeX}`;
+  return [
+    block('block', 'theme.text', accuracyWidth),
+    number(tokens, {
+      id: 'value',
+      text: '{accuracy.text}%',
+      x: accuracyWidth / 2,
+      align: 'center',
+      tabular: true,
+      colour: tokens.palette.onLight,
+    }),
+    {
+      type: 'group',
+      id: 'grade-block',
+      visible: 'var(--grade)',
+      x: gradeX,
+      width: gradeWidth,
+      height: 'box.height',
+      children: [
+        block('block', 'theme.surface', gradeWidth),
+        number(tokens, {
+          id: 'grade',
+          text: '{grade}',
+          x: `(${gradeWidth}) / 2`,
+          align: 'center',
+          weight: 900,
+          colour: gradeInk,
+        }),
+      ],
+    },
+  ];
+}
+
 /** The accuracy and, after it, the grade in its colour. */
 export function accuracySet(tokens: SetTokens): StylePackManifest {
+  const { blocks } = tokens.topRow;
   return setManifest(tokens, 'accuracy', {
     description: 'The accuracy with the grade after it.',
     ...boxAndPlace('accuracy'),
-    params: [{ key: 'grade', kind: 'boolean', label: 'Grade', default: true }, SHADOW_PARAM],
+    params: [
+      { key: 'grade', kind: 'boolean', label: 'Grade', default: true },
+      ...textOptions(tokens),
+    ],
     root: [
       {
         type: 'group',
@@ -135,30 +225,7 @@ export function accuracySet(tokens: SetTokens): StylePackManifest {
         visible: READY,
         width: 'box.width',
         height: 'box.height',
-        children: [
-          {
-            type: 'group',
-            id: 'line',
-            width: 'box.width',
-            layout: { direction: 'row', gap: tokens.topRow.gradeGap, align: 'end' },
-            children: [
-              number(tokens, {
-                id: 'value',
-                text: '{accuracy.text}%',
-                align: 'right',
-                tabular: true,
-              }),
-              number(tokens, {
-                id: 'grade',
-                visible: 'var(--grade)',
-                text: '{grade}',
-                align: 'right',
-                weight: 900,
-                colour: 'grade.colour',
-              }),
-            ],
-          },
-        ],
+        children: blocks === null ? [accuracyLine(tokens)] : accuracyBlocks(tokens, blocks),
       },
     ],
   });
