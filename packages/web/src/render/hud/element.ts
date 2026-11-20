@@ -62,7 +62,13 @@ export interface HudElement {
    * coordinates (reference pixels from its top left); absent for an element with no such text.
    */
   lineBoxes?(): LayoutRect[];
-  /** Shows the state at beatmap time `time`. */
+  /**
+   * Shows the state at beatmap time `time`. What it shows must be a function of `state` and `time`
+   * alone: a part may keep caches (what it drew last, to draw less), but never a value that the
+   * picture depends on from one frame to the next. An export that starts in the middle of a play
+   * does not update the parts for the frames it skips, and must draw what the whole export would.
+   * `element-purity.test.ts` checks every style the renderer draws.
+   */
   update(state: Readonly<HudState>, time: number): void;
   setVisible(visible: boolean): void;
   destroy(): void;
