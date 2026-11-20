@@ -15,6 +15,7 @@ export const BLOCK_TOKENS: SetTokens = {
   slant: 0,
   rule: 5,
   ramp: { label: 13, secondary: 20, primary: 28 },
+  ink: null,
   numberWeight: 800,
   topRow: {
     size: 20,

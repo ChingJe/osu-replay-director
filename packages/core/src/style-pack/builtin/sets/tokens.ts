@@ -8,7 +8,7 @@
  */
 
 import type { StyledType } from '../../../styles/element-types.ts';
-import type { StyleNode, StylePackManifest } from '../../types.ts';
+import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
 import { builtinManifest } from '../shared.ts';
 import type { SetTokens } from './token-types.ts';
 
@@ -20,13 +20,36 @@ export const PP_GLIDE = 'transition(pp, 400ms, out-quint)';
 
 type PackSpec = Parameters<typeof builtinManifest>[0];
 
-/** A manifest of the set: the pack's id and name come from the set, the rest from `spec`. */
+/** The option of a set with an ink: the colour its packs write in, the theme's text colour to start with. */
+const INK_PARAM: StyleParam = { key: 'ink', kind: 'colour', label: 'Ink', default: 'text' };
+
+/** The colour the set writes its main text in: the ink, or the theme's text colour. */
+export function inkText(tokens: SetTokens): string {
+  return tokens.ink === null ? 'theme.text' : 'var(--ink)';
+}
+
+/** The colour of the set's secondary text: a share of the ink, or the theme's muted colour. */
+export function inkMuted(tokens: SetTokens): string {
+  return tokens.ink === null ? 'theme.muted' : `alpha(var(--ink), ${tokens.ink.muted})`;
+}
+
+/**
+ * A manifest of the set: the pack's id and name come from the set, the rest from `spec`. A set
+ * with an ink gives each of its packs the `ink` option, before the pack's own.
+ */
 export function setManifest(
   tokens: SetTokens,
   type: StyledType,
   spec: Omit<PackSpec, 'styleId' | 'name' | 'type'>,
 ): StylePackManifest {
-  return builtinManifest({ ...spec, type, styleId: `${type}.${tokens.id}`, name: tokens.name });
+  const params = tokens.ink === null ? spec.params : [INK_PARAM, ...(spec.params ?? [])];
+  return builtinManifest({
+    ...spec,
+    ...(params === undefined ? {} : { params }),
+    type,
+    styleId: `${type}.${tokens.id}`,
+    name: tokens.name,
+  });
 }
 
 /** A text of a set: the set's hard shadow under it (switched by `shadow`, an expression, if given). */
@@ -75,7 +98,7 @@ export function setText(tokens: SetTokens, spec: SetTextSpec): StyleNode {
     font: spec.font ?? 'theme.numbers',
     size: spec.size,
     weight: spec.weight,
-    colour: spec.colour ?? 'theme.text',
+    colour: spec.colour ?? inkText(tokens),
   };
   if (spec.visible !== undefined) node.visible = spec.visible;
   if (spec.x !== undefined) node.x = spec.x;
@@ -115,7 +138,7 @@ export function setLabel(
       font: 'theme.body',
       size,
       weight: spec.weight ?? 800,
-      colour: spec.colour ?? 'theme.muted',
+      colour: spec.colour ?? inkMuted(tokens),
       letterSpacing: `theme.letterSpacing * ${size}`,
     }),
     uppercase: 'theme.uppercase',

@@ -12,6 +12,7 @@ export const ARC_TOKENS: SetTokens = {
   slant: 14,
   rule: 3,
   ramp: { label: 13, secondary: 20, primary: 28 },
+  ink: null,
   numberWeight: 700,
   topRow: {
     size: 24,

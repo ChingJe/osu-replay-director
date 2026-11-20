@@ -338,6 +338,18 @@ export interface StrainBars {
   readonly unplayed: string;
 }
 
+/**
+ * A set whose writing follows one option of every pack, `ink` (a colour that starts as the
+ * theme's text colour), instead of the theme's text and muted colours: on a light background the
+ * theme's text turns dark and the whole set with it, and an element can be given another ink on
+ * its own. The set's other colours that are the ink (a rule, a track) are written with
+ * `var(--ink)` in its tokens.
+ */
+export interface SetInk {
+  /** How much of the ink the secondary text shows, from 0 to 1. */
+  readonly muted: number;
+}
+
 export interface SetTokens {
   /** The set's id in the ids of its packs (`arc` in `score.arc`). */
   readonly id: string;
@@ -357,6 +369,8 @@ export interface SetTokens {
   /** How thick the rule along a plate's top edge is, in px. */
   readonly rule: number;
   readonly ramp: TypeRamp;
+  /** The ink of the set's writing; null for a set that writes in the theme's text and muted colours. */
+  readonly ink: SetInk | null;
   /** The weight of the set's numbers (the counters, the top row, the hit error's counts). */
   readonly numberWeight: number;
   readonly palette: SetPalette;

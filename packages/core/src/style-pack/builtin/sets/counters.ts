@@ -1,7 +1,7 @@
 import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { READY } from '../shared.ts';
 import { boxAndPlace } from './geometry.ts';
-import { PP_GLIDE, setManifest, setText, slantedPlate } from './tokens.ts';
+import { PP_GLIDE, inkMuted, inkText, setManifest, setText, slantedPlate } from './tokens.ts';
 import type { SetTokens } from './token-types.ts';
 
 /** The lower line of text sits a little lower so that two sizes share a baseline. */
@@ -81,20 +81,21 @@ function comboRest(tokens: SetTokens): string {
 }
 
 /** How a combo break flashes: the number goes red, or the plate does; both settle back. */
-const BREAK_FLASH = {
-  text: {
-    keyframes: {
-      '0%': { colour: 'theme.judgement.miss' },
-      '100%': { colour: 'theme.text' },
-    },
-  },
-  plate: {
-    keyframes: {
-      '0%': { fill: 'theme.judgement.miss' },
-      '100%': { fill: 'theme.surface' },
-    },
-  },
-} as const;
+function breakKeyframes(tokens: SetTokens): NonNullable<StylePackManifest['keyframes']> {
+  return tokens.counters.breakFlash === 'text'
+    ? {
+        break: {
+          '0%': { colour: 'theme.judgement.miss' },
+          '100%': { colour: inkText(tokens) },
+        },
+      }
+    : {
+        break: {
+          '0%': { fill: 'theme.judgement.miss' },
+          '100%': { fill: 'theme.surface' },
+        },
+      };
+}
 
 /** The combo and the highest combo of the play so far, with a pop on every increase. */
 export function comboSet(tokens: SetTokens): StylePackManifest {
@@ -107,7 +108,7 @@ export function comboSet(tokens: SetTokens): StylePackManifest {
     params: [{ key: 'max', kind: 'boolean', label: 'Highest combo', default: true }],
     keyframes: {
       pop: { '0%': { scale: 1.12 }, '100%': { scale: 1 } },
-      break: BREAK_FLASH[breakFlash].keyframes,
+      ...breakKeyframes(tokens),
     },
     root: counterRoot(tokens, {
       side: 'left',
@@ -134,7 +135,7 @@ export function comboSet(tokens: SetTokens): StylePackManifest {
         y: 0,
         size: tokens.ramp.secondary,
         weight: tokens.numberWeight,
-        colour: 'theme.muted',
+        colour: inkMuted(tokens),
         tabular: true,
       }),
       ...(markInAccent
@@ -185,7 +186,7 @@ export function ppSet(tokens: SetTokens): StylePackManifest {
         y: 0,
         size: tokens.ramp.secondary,
         weight: tokens.numberWeight,
-        colour: 'theme.muted',
+        colour: inkMuted(tokens),
         tabular: true,
       }),
     }),
