@@ -76,7 +76,7 @@ function row(tokens: SetTokens, index: 1 | 2): StyleNode {
       setText(tokens, {
         id: `count-${index}`,
         text: `{k${index}.count}`,
-        x: count.x + count.width,
+        x: count.x + count.width - count.inset,
         y: middle - count.lift,
         align: 'right',
         size: count.size,
@@ -86,7 +86,7 @@ function row(tokens: SetTokens, index: 1 | 2): StyleNode {
       setLabel(tokens, {
         id: `label-${index}`,
         text: `{k${index}.label}`,
-        x: count.x + count.width,
+        x: count.x + count.width - count.inset,
         y: middle + count.drop,
         align: 'right',
         size: tokens.ramp.label,

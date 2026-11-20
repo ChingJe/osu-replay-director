@@ -35,7 +35,7 @@ export const ARC_TOKENS: SetTokens = {
     speedSize: 17,
     speedRight: 266,
     bar: { x: 272, width: 5 },
-    count: { x: 282, width: 38, size: 14, lift: 8, drop: 10 },
+    count: { x: 282, width: 38, size: 14, lift: 8, drop: 10, inset: 0 },
     blocks: null,
   },
   playerInfo: {

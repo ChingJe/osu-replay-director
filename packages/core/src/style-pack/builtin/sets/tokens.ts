@@ -105,6 +105,8 @@ export interface KeysTokens {
     readonly size: number;
     readonly lift: number;
     readonly drop: number;
+    /** How far the count's right edge is from the column's. */
+    readonly inset: number;
   };
   /**
    * Null for a row whose speed and count stand on nothing. Else they stand on blocks of `fill`:
