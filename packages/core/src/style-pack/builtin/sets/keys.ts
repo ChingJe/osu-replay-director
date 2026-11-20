@@ -1,13 +1,111 @@
 import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { boxAndPlace } from './geometry.ts';
-import { baselineDrop, setLabel, setManifest, setText } from './tokens.ts';
-import type { SetTokens } from './token-types.ts';
+import { baselineDrop, setLabel, setManifest, setText, slantedPlate } from './tokens.ts';
+import type { KeysChips, SetTokens } from './token-types.ts';
+
+/** One block of a key's trail: a rectangle, or a slanted plate when the shape leans. */
+function trailBlock(
+  tokens: SetTokens,
+  spec: {
+    readonly visible: string;
+    readonly x: string;
+    readonly width: string;
+    readonly fill: string;
+    readonly opacity: string;
+  },
+): StyleNode {
+  const { row: size, trail, shape } = tokens.keys;
+  const height = size.height - 2 * trail.inset;
+  const common = {
+    visible: spec.visible,
+    x: spec.x,
+    y: trail.inset,
+    opacity: spec.opacity,
+  };
+  if (shape.kind === 'chips') {
+    return {
+      ...slantedPlate(tokens, {
+        id: 'block',
+        side: 'left',
+        width: spec.width,
+        height,
+        fill: spec.fill,
+        lean: shape.lean,
+      }),
+      ...common,
+    };
+  }
+  return {
+    type: 'rect',
+    ...common,
+    width: spec.width,
+    height,
+    radius: trail.radius,
+    fill: spec.fill,
+  };
+}
+
+/** The plate under the speed of key `index`: a slanted plate of the surface. */
+function speedPlate(tokens: SetTokens, shape: KeysChips, index: number): StyleNode {
+  const { x, y, width, height, lean } = shape.speed;
+  return {
+    ...slantedPlate(tokens, {
+      id: `speed-block-${index}`,
+      side: 'left',
+      width,
+      height,
+      fill: 'theme.surface',
+      lean,
+    }),
+    x,
+    y,
+  };
+}
+
+/** The round button of key `index`: a ring and the key's name, filled and smaller while it is down. */
+function keyButton(tokens: SetTokens, shape: KeysChips, index: number): StyleNode {
+  const { x, side, ring, size, heldScale } = shape.button;
+  const held = `k${index}.pressed`;
+  return {
+    type: 'group',
+    id: `button-${index}`,
+    x,
+    y: (tokens.keys.row.height - side) / 2,
+    width: side,
+    height: side,
+    origin: ['50%', '50%'],
+    scale: `${held} ? ${heldScale} : 1`,
+    children: [
+      {
+        type: 'ellipse',
+        id: `button-ring-${index}`,
+        x: ring / 2,
+        y: ring / 2,
+        width: side - ring,
+        height: side - ring,
+        fill: `${held} ? theme.accent : theme.surface`,
+        stroke: { width: ring, colour: 'theme.text' },
+      },
+      setText(tokens, {
+        id: `button-label-${index}`,
+        text: `{k${index}.label}`,
+        x: side / 2,
+        y: side / 2,
+        align: 'center',
+        size,
+        weight: 900,
+        colour: `${held} ? #000000 : theme.text`,
+        shadow: false,
+      }),
+    ],
+  };
+}
 
 /** The row of key `index` (1 or 2): its trail, its speed, its bar and its count. */
 function row(tokens: SetTokens, index: 1 | 2): StyleNode {
   const { row: size, trail, speedRight, bar, count, shape } = tokens.keys;
   const plate = (id: string, place: { x: number; width: number }): StyleNode[] =>
-    shape.kind === 'plain'
+    shape.kind !== 'blocks'
       ? []
       : [
           {
@@ -40,26 +138,23 @@ function row(tokens: SetTokens, index: 1 | 2): StyleNode {
         visible: 'var(--trail)',
         each: 'var(--shown)',
         max: 200,
-        item: {
-          type: 'rect',
+        item: trailBlock(tokens, {
           visible: `item.key == ${index} and ${right} > 0`,
           x: left,
-          y: trail.inset,
           width: `${right} - ${left}`,
-          height: size.height - 2 * trail.inset,
-          radius: trail.radius,
           fill: `item.beatmapEnd >= beatmapTime ? theme.accent : ${tokens.palette.spent}`,
           opacity: `clamp(${fade}, 0, 1)`,
-        },
+        }),
       },
-      ...(shape.kind === 'plain' ? [] : plate(`speed-block-${index}`, shape.speed)),
+      ...(shape.kind === 'blocks' ? plate(`speed-block-${index}`, shape.speed) : []),
+      ...(shape.kind === 'chips' ? [speedPlate(tokens, shape, index)] : []),
       setText(tokens, {
         id: `speed-${index}`,
         visible: 'var(--bpm)',
         text: `{round(k${index}.bpm / var(--divisor))}${tokens.units.bpm}`,
-        x: speedRight,
-        y: middle,
-        align: 'right',
+        x: shape.kind === 'chips' ? shape.speed.x + shape.speed.width / 2 : speedRight,
+        y: shape.kind === 'chips' ? shape.speed.y + shape.speed.height / 2 : middle,
+        align: shape.kind === 'chips' ? 'center' : 'right',
         size: tokens.keys.speedSize,
         weight: tokens.keys.speedWeight,
         tabular: true,
@@ -75,16 +170,22 @@ function row(tokens: SetTokens, index: 1 | 2): StyleNode {
               y: middle + baselineDrop(tokens.keys.speedSize, tokens.ramp.label),
             }),
           ]),
-      {
-        type: 'rect',
-        id: `bar-${index}`,
-        x: bar.x,
-        // A bar at the row's top has no `y`, as it was written before the bar had a token.
-        ...(bar.y === 0 ? {} : { y: bar.y }),
-        width: bar.width,
-        height: bar.height,
-        fill: `${held} ? theme.accent : ${tokens.palette.rest}`,
-      },
+      ...(bar === null
+        ? shape.kind === 'chips'
+          ? [keyButton(tokens, shape, index)]
+          : []
+        : [
+            {
+              type: 'rect',
+              id: `bar-${index}`,
+              x: bar.x,
+              // A bar at the row's top has no `y`, as it was written before the bar had a token.
+              ...(bar.y === 0 ? {} : { y: bar.y }),
+              width: bar.width,
+              height: bar.height,
+              fill: `${held} ? theme.accent : ${tokens.palette.rest}`,
+            } satisfies StyleNode,
+          ]),
       ...plate(`count-block-${index}`, count),
       setText(tokens, {
         id: `count-${index}`,

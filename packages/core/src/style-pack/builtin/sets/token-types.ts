@@ -165,13 +165,16 @@ export interface KeysTokens {
   readonly speedRight: number;
   /** Where the unit of the speed starts when it is a small label after the number (null: it is part of the number's text). */
   readonly speedUnit: { readonly x: number } | null;
-  /** The key's bar, which lights while the key is down: where it is and how large. */
+  /**
+   * The key's bar, which lights while the key is down: where it is and how large. Null: the
+   * shape has a button of its own for that.
+   */
   readonly bar: {
     readonly x: number;
     readonly y: number;
     readonly width: number;
     readonly height: number;
-  };
+  } | null;
   /**
    * The count column: where it starts, how wide it is, the count's size, how far the count lies
    * above the row's middle, and how far the key's name lies below it (null: the name is not
@@ -188,7 +191,7 @@ export interface KeysTokens {
     /** Whether a count wider than the column (minus the inset) is squeezed into it. */
     readonly fit: boolean;
   };
-  readonly shape: KeysPlain | KeysBlocks;
+  readonly shape: KeysPlain | KeysBlocks | KeysChips;
 }
 
 /** A row whose speed and count stand on nothing. */
@@ -201,6 +204,32 @@ export interface KeysBlocks {
   readonly kind: 'blocks';
   readonly fill: string;
   readonly speed: { readonly x: number; readonly width: number };
+}
+
+/**
+ * A row whose trail is slanted blocks (`lean` px), whose speed stands on a slanted plate of the
+ * surface (`speed`: its place and size, its lean) and whose key is a round button `side` px wide
+ * with a ring `ring` px wide in the text colour, that the key's name is written on (`size` px
+ * high). While the key is down the button is filled with the accent, its name goes dark and it
+ * shrinks to `heldScale` of its size.
+ */
+export interface KeysChips {
+  readonly kind: 'chips';
+  readonly lean: number;
+  readonly speed: {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+    readonly lean: number;
+  };
+  readonly button: {
+    readonly x: number;
+    readonly side: number;
+    readonly ring: number;
+    readonly size: number;
+    readonly heldScale: number;
+  };
 }
 
 /** The places in the player element, in px of its box. */
