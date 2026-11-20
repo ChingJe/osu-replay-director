@@ -62,17 +62,17 @@ function frameBars(shape: HealthFrame): StyleNode[] {
     type: 'rect',
     id,
     x,
-    y: y + inset,
+    y: y + inset.y,
     width: 'var(--fillWidth) * var(--level)',
-    height: height - 2 * inset,
+    height: height - 2 * inset.y,
     fill: 'var(--colour)',
   });
   const rightFrame = `box.width - ${edge} - var(--frameWidth)`;
   return [
     frame('track-left', `${edge}`),
     frame('track-right', rightFrame),
-    fill('fill-left', `${edge + inset} + var(--fillWidth) * (1 - var(--level))`),
-    fill('fill-right', `${rightFrame} + ${inset}`),
+    fill('fill-left', `${edge + inset.x} + var(--fillWidth) * (1 - var(--level))`),
+    fill('fill-right', `${rightFrame} + ${inset.x}`),
   ];
 }
 
@@ -148,7 +148,7 @@ export function healthSet(tokens: SetTokens): StylePackManifest {
             level: 'clamp(var(--shown), 0, 1)',
             // Each frame runs from the box's edge to the gap, the fill inside it.
             frameWidth: `box.width / 2 - var(--gap) / 2 - ${shape.edge}`,
-            fillWidth: `var(--frameWidth) - ${2 * shape.inset}`,
+            fillWidth: `var(--frameWidth) - ${2 * shape.inset.x}`,
           }
         : {}),
     },

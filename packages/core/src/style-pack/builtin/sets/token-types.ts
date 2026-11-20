@@ -336,11 +336,14 @@ export interface HealthCurve {
 /** Two straight bars in frames (the track), with the gap in the middle an option. */
 export interface HealthFrame {
   readonly kind: 'frame';
-  /** The frames' top and height, the distance of the outer end from the box's edge, and the fill's inset. */
+  /**
+   * The frames' top and height, the distance of the outer end from the box's edge, and the fill's
+   * inset from its frame along and across the bar (negative: the fill is larger than the frame).
+   */
   readonly y: number;
   readonly height: number;
   readonly edge: number;
-  readonly inset: number;
+  readonly inset: { readonly x: number; readonly y: number };
   /** The default gap in the middle. */
   readonly gap: number;
 }
