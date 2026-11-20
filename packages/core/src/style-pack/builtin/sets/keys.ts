@@ -64,6 +64,17 @@ function row(tokens: SetTokens, index: 1 | 2): StyleNode {
         weight: tokens.keys.speedWeight,
         tabular: true,
       }),
+      ...(tokens.keys.speedUnit === null
+        ? []
+        : [
+            setLabel(tokens, {
+              id: `speed-unit-${index}`,
+              visible: 'var(--bpm)',
+              text: 'bpm',
+              x: tokens.keys.speedUnit.x,
+              y: middle + (tokens.keys.speedSize - tokens.ramp.label) * 0.22,
+            }),
+          ]),
       {
         type: 'rect',
         id: `bar-${index}`,

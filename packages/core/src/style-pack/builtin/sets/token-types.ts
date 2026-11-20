@@ -145,6 +145,8 @@ export interface KeysTokens {
   readonly speedSize: number;
   readonly speedWeight: number;
   readonly speedRight: number;
+  /** Where the unit of the speed starts when it is a small label after the number (null: it is part of the number's text). */
+  readonly speedUnit: { readonly x: number } | null;
   /** The key's bar, which lights while the key is down: where it is and how large. */
   readonly bar: {
     readonly x: number;
