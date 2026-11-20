@@ -65,6 +65,7 @@ function paramValue(
       if (text === 'accent') return themeColour(theme.accent);
       if (text === 'text') return themeColour(theme.colours.text);
       if (text === 'muted') return themeColour(theme.colours.muted);
+      if (text === 'surface') return themeColour(theme.colours.surface, theme.colours.surfaceAlpha);
       return colourOfHex(text);
     }
     case 'image': {

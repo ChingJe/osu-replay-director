@@ -50,7 +50,7 @@ describe('the Block packs', () => {
       fill: 'text',
       danger: '#ff3b30',
       dangerAt: 30,
-      track: '#0b0b0c',
+      track: 'surface',
       gap: 120,
     });
     expect(defaults('score')).toEqual({ separator: 'comma' });

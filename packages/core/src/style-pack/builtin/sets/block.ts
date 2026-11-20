@@ -107,7 +107,7 @@ export const BLOCK_TOKENS: SetTokens = {
     divider: '#ffffff26',
     mark: '#ffffff',
     mean: '#ffffff',
-    track: '#0b0b0c',
+    track: 'surface',
     spent: '#26262a',
     rest: '#26262a',
     onLight: '#000000',

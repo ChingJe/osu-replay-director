@@ -164,6 +164,7 @@ const COLOUR_ROLES = [
   { value: 'accent', label: 'Accent' },
   { value: 'text', label: 'Text' },
   { value: 'muted', label: 'Muted' },
+  { value: 'surface', label: 'Surface' },
   { value: 'custom', label: 'Custom' },
 ] as const;
 

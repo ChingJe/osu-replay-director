@@ -507,6 +507,11 @@ describe('the parameters and the theme of a pack', () => {
     expect(paramValues(manifest, { photo: '' }, CLASSIC_THEME).get('photo')).toBeNull();
   });
 
+  it('resolves the surface role to the colour of the theme’s plates, with its opacity', () => {
+    const surface = paramValues(manifest, { tone: 'surface' }, CLASSIC_THEME).get('tone');
+    expect(surface).toEqual(themeValues(CLASSIC_THEME).get('theme.surface'));
+  });
+
   it('follows the theme: another theme gives other colours, the font roles stand for themselves', () => {
     const classic = themeValues(CLASSIC_THEME);
     const director = themeValues(classicThemeWithAccent('#ff0000'));

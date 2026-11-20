@@ -232,6 +232,7 @@ function paramsOf(
     accent: theme.accent,
     text: theme.colours.text,
     muted: theme.colours.muted,
+    surface: theme.colours.surface,
   };
   const params: Record<string, Value> = {};
   for (const param of manifest.params ?? []) {

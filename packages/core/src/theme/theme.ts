@@ -39,7 +39,7 @@ export const FONT_ROLES = ['display', 'body', 'numbers'] as const;
 export type FontRole = (typeof FONT_ROLES)[number];
 
 /** The colours of a theme that options can follow. */
-export const COLOUR_ROLES = ['accent', 'text', 'muted'] as const;
+export const COLOUR_ROLES = ['accent', 'text', 'muted', 'surface'] as const;
 export type ColourRole = (typeof COLOUR_ROLES)[number];
 
 /** A colour option's value: a role of the theme, or a fixed `#rrggbb`. */

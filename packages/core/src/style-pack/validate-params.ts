@@ -245,7 +245,7 @@ function defaultProblem(spec: ReturnType<typeof paramSpec>, value: unknown): str
     case 'enum':
       return `${JSON.stringify(value)} is not one of the choices`;
     case 'colour':
-      return 'must be accent, text, muted or a #rrggbb colour';
+      return 'must be accent, text, muted, surface or a #rrggbb colour';
     case 'font':
     case 'packFont':
       return 'must be a theme role, a shipped font or a font of the pack';
