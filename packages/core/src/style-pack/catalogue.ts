@@ -158,10 +158,11 @@ export const VALUES: Readonly<Record<string, ValueInfo>> = dict<ValueInfo>({
   'count.miss': general('number', 'Number of misses so far.', { need: 'hits' }),
   'count.sliderBreak': general('number', 'Number of slider breaks so far.', { need: 'hits' }),
   pp: general('number', 'The pp of the play so far.', { need: 'performance', unit: 'pp' }),
-  'pp.fc': general('number', 'The pp of the play if it were a full combo with its accuracy.', {
-    need: 'performance',
-    unit: 'pp',
-  }),
+  'pp.fc': general(
+    'number',
+    'The pp of the play if it were a full combo with its accuracy, as one figure for the whole play: the end-of-play figure, which does not change while the play goes on (`pp.fcNow` is the live one).',
+    { need: 'performance', unit: 'pp' },
+  ),
   'pp.fcNow': general(
     'number',
     'The pp the play would get if it were a full combo from here on, with the 100s and 50s so far: a miss counts as a 300, so only a 100 or a 50 lowers it; the SS pp before the first hit.',

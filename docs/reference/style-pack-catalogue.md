@@ -83,7 +83,7 @@ value with no data is no value (`null`); a pack decides what to show then.
 | `player.playCount` | `number` | - | `online` | Play count of the player, from the osu! API. |
 | `player.pp` | `number` | pp | `online` | Total pp of the player, from the osu! API. |
 | `pp` | `number` | pp | `performance` | The pp of the play so far. |
-| `pp.fc` | `number` | pp | `performance` | The pp of the play if it were a full combo with its accuracy. |
+| `pp.fc` | `number` | pp | `performance` | The pp of the play if it were a full combo with its accuracy, as one figure for the whole play: the end-of-play figure, which does not change while the play goes on (`pp.fcNow` is the live one). |
 | `pp.fcNow` | `number` | pp | `performance` | The pp the play would get if it were a full combo from here on, with the 100s and 50s so far: a miss counts as a 300, so only a 100 or a 50 lowers it; the SS pp before the first hit. |
 | `pp.ss` | `number` | pp | `performance` | The pp of a perfect play of the beatmap with the same mods. |
 | `progress` | `number` | - | - | Song progress from the first object to the end of the last, 0 to 1. |
