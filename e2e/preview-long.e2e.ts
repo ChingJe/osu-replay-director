@@ -26,6 +26,15 @@ import { saveShot } from './shots.ts';
 const LAST_MS = 22 * 60_000;
 /** What the page may take to answer an input while the exact frame is being worked out, ms. */
 const RESPONSE_MS = 100;
+/**
+ * What each frame an exact draw goes through takes more than it needs, ms. Working out a frame
+ * far into a long play takes seconds on a slow computer and a second or two on a fast one; the
+ * checks below (the frame is still being worked out while the page is clicked, going on from an
+ * exact frame is much quicker than starting over) must not depend on which, so the computer is
+ * made to take at least this long for every frame: about 4 s for the frames up to 1,250 s into
+ * the play, 60 ms for the 20 s that going on has to go through.
+ */
+const SLOW_FRAME_MS = 0.05;
 
 let launched: LaunchedApp;
 let page: Page;
@@ -71,6 +80,7 @@ beforeAll(async () => {
     () => {},
   );
   await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
+  await page.evaluate((ms) => window.__ordTestPreview!.slowWarmUp(ms), SLOW_FRAME_MS);
   const timeline = (await savedProject(page)).project.timeline;
   start = playStart(timeline);
 }, 900_000);
@@ -112,7 +122,8 @@ describe('the preview of a long project, paused', () => {
         true,
       );
     });
-    // Far into the play: worked out from its start with motion blur, it takes several seconds.
+    // Far into the play: worked out from its start with motion blur, it takes several seconds
+    // (at least `SLOW_FRAME_MS` for each of its frames, whatever the computer).
     const target = Math.round(onFrameGrid(start + 1_250_000) / FRAME_MS);
     const asked = Date.now();
     await page.evaluate((frame) => window.__ordTestPreview!.seekFrame(frame), target);

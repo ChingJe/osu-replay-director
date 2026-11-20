@@ -137,6 +137,8 @@ export class PreviewHost {
   private slowedBy = 0;
   /** Time every mixing takes more than it needs, ms: only the tests set it (`slowMix`). */
   private mixSlowedBy = 0;
+  /** Time each frame an exact draw goes through takes more than it needs, ms: only the tests set it (`slowWarmUp`). */
+  private warmSlowedBy = 0;
   private volumeAt = 0;
   /** The gain the output was set to last. */
   private listened = 1;
@@ -212,6 +214,15 @@ export class PreviewHost {
   /** Makes every draw take `ms` more (the end-to-end tests use it to stand in for a slow computer). */
   slowDraw(ms: number): void {
     this.slowedBy = ms;
+  }
+
+  /**
+   * Makes each frame an exact draw goes through take `ms` more (the tests use it to stand in for a
+   * long project on a slow computer: the draw then takes at least that long for each frame, however
+   * fast the computer is).
+   */
+  slowWarmUp(ms: number): void {
+    this.warmSlowedBy = ms;
   }
 
   /** Makes every mixing of the sound take `ms` more (the tests use it to stand in for a long video's sound being read). */
@@ -351,7 +362,14 @@ export class PreviewHost {
       const transport = new PreviewTransport({
         picture: {
           draw: async (index, how) => {
-            const outcome = await renderer.draw(index, how);
+            const slow = this.warmSlowedBy;
+            // The loop asks whether the caller has moved on once for each frame it goes through.
+            const burn = (): boolean => {
+              const until = performance.now() + slow;
+              while (performance.now() < until);
+              return how.abandon();
+            };
+            const outcome = await renderer.draw(index, slow > 0 ? { ...how, abandon: burn } : how);
             // The tests make the computer slow to see what the preview does when it is.
             const until = performance.now() + this.slowedBy;
             while (performance.now() < until);
