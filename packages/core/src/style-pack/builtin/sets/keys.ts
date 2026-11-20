@@ -68,8 +68,9 @@ function row(tokens: SetTokens, index: 1 | 2): StyleNode {
         type: 'rect',
         id: `bar-${index}`,
         x: bar.x,
+        ...(bar.y === 0 ? {} : { y: bar.y }),
         width: bar.width,
-        height: size.height,
+        height: bar.height,
         fill: `${held} ? theme.accent : ${tokens.palette.rest}`,
       },
       ...plate(`count-block-${index}`, count),
@@ -83,15 +84,19 @@ function row(tokens: SetTokens, index: 1 | 2): StyleNode {
         weight: tokens.numberWeight,
         tabular: true,
       }),
-      setLabel(tokens, {
-        id: `label-${index}`,
-        text: `{k${index}.label}`,
-        x: count.x + count.width - count.inset,
-        y: middle + count.drop,
-        align: 'right',
-        size: tokens.ramp.label,
-        weight: 600,
-      }),
+      ...(count.labelDrop === null
+        ? []
+        : [
+            setLabel(tokens, {
+              id: `label-${index}`,
+              text: `{k${index}.label}`,
+              x: count.x + count.width - count.inset,
+              y: middle + count.labelDrop,
+              align: 'right',
+              size: tokens.ramp.label,
+              weight: 600,
+            }),
+          ]),
     ],
   };
 }

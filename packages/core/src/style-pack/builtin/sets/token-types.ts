@@ -128,15 +128,24 @@ export interface KeysTokens {
   readonly speedSize: number;
   readonly speedWeight: number;
   readonly speedRight: number;
-  /** The key's bar. */
-  readonly bar: { readonly x: number; readonly width: number };
-  /** The count column: where it starts, how wide it is, the count's size and how far the count lies above the row's middle and the key's name below it. */
+  /** The key's bar, which lights while the key is down: where it is and how large. */
+  readonly bar: {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+  };
+  /**
+   * The count column: where it starts, how wide it is, the count's size, how far the count lies
+   * above the row's middle, and how far the key's name lies below it (null: the name is not
+   * written).
+   */
   readonly count: {
     readonly x: number;
     readonly width: number;
     readonly size: number;
     readonly lift: number;
-    readonly drop: number;
+    readonly labelDrop: number | null;
     /** How far the count's right edge is from the column's. */
     readonly inset: number;
   };

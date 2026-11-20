@@ -45,8 +45,8 @@ export const BLOCK_TOKENS: SetTokens = {
     speedSize: 16,
     speedWeight: 600,
     speedRight: 240,
-    bar: { x: 248, width: 6 },
-    count: { x: 254, width: 66, size: 18, lift: 8, drop: 10, inset: 8 },
+    bar: { x: 248, y: 0, width: 6, height: 48 },
+    count: { x: 254, width: 66, size: 18, lift: 8, labelDrop: 10, inset: 8 },
     shape: { kind: 'blocks', fill: 'theme.surface', speed: { x: 176, width: 72 } },
   },
   playerInfo: {
