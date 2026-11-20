@@ -98,9 +98,11 @@ export const HAIRLINE_TOKENS: SetTokens = {
       // One px in from the box edges so that the playhead, which is centred on the chart's ends, stays inside the box.
       inset: { x: 1, y: 0 },
       gap: 2,
-      title: { height: 24, x: 0, size: 12 },
+      title: { height: 24, x: 0, size: 12, swatch: null },
       playhead: { width: 2, inset: 0 },
+      fill: 'var(--ink)',
       unplayed: 'alpha(var(--ink), 0.18)',
+      playheadFill: 'theme.accent',
       plates: false,
     },
   },

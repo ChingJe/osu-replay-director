@@ -1,7 +1,7 @@
 import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
 import { HAS_SECTIONS, curveNode } from '../strain-shared.ts';
 import { boxAndPlace } from './geometry.ts';
-import { inkText, setLabel, setManifest, setText } from './tokens.ts';
+import { setLabel, setManifest, setText } from './tokens.ts';
 import type { SetTokens, StrainBars } from './token-types.ts';
 
 /** A legend entry: a swatch in the skill's colour and its name, from `x`. */
@@ -102,6 +102,18 @@ function barsGraph(
                 uppercase: true,
                 letterSpacing: `theme.letterSpacing * ${title.size}`,
               }),
+              ...(title.swatch === null
+                ? []
+                : [
+                    {
+                      type: 'rect',
+                      id: 'title-swatch',
+                      y: (title.height - title.swatch) / 2,
+                      width: title.swatch,
+                      height: title.swatch,
+                      fill: 'theme.accent',
+                    } satisfies StyleNode,
+                  ]),
               setLabel(tokens, {
                 id: 'title-skills',
                 text: 'Aim + speed',
@@ -134,7 +146,7 @@ function barsGraph(
           y: `box.height - ${inset.y} - max(1, item.total * (box.height - var(--top) - ${2 * inset.y}))`,
           width: `max(1, var(--slot) - ${gap})`,
           height: `max(1, item.total * (box.height - var(--top) - ${2 * inset.y}))`,
-          fill: `(not var(--dim) or (index + 0.5) / count <= ${position}) ? ${inkText(tokens)} : ${bars.unplayed}`,
+          fill: `(not var(--dim) or (index + 0.5) / count <= ${position}) ? ${bars.fill} : ${bars.unplayed}`,
         },
       },
       {
@@ -145,7 +157,7 @@ function barsGraph(
         y: `var(--top) + ${playhead.inset}`,
         width: playhead.width,
         height: `box.height - var(--top) - ${2 * playhead.inset}`,
-        fill: 'theme.accent',
+        fill: bars.playheadFill,
       },
     ],
   };
