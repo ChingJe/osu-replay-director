@@ -121,7 +121,7 @@ export const HAIRLINE_TOKENS: SetTokens = {
     divider: 'alpha(var(--ink), 0.25)',
     mark: 'var(--ink)',
     mean: 'theme.accent',
-    track: 'text',
+    track: 'ink',
     spent: 'var(--ink)',
     rest: '#00000000',
     plates: null,

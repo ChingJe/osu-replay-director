@@ -30,14 +30,17 @@ function bar(id: string, points: [number, number][], colour: string, trim?: stri
   };
 }
 
-/** The bars of the curved shape: two tracks with a fill on each that shortens from the outside. */
-function curveBars(shape: HealthCurve): StyleNode[] {
+/**
+ * The bars of the curved shape: two tracks (in `track`) with a fill on each that shortens from
+ * the outside.
+ */
+function curveBars(shape: HealthCurve, track: string): StyleNode[] {
   const left = leftLine(shape.line);
   const right = mirrored(left, boxAndPlace('health').box.width);
   const trim = '1 - clamp(var(--shown), 0, 1)';
   return [
-    bar('track-left', left, 'var(--track)'),
-    bar('track-right', right, 'var(--track)'),
+    bar('track-left', left, track),
+    bar('track-right', right, track),
     bar('fill-left', left, 'var(--colour)', trim),
     bar('fill-right', right, 'var(--colour)', trim),
   ];
@@ -85,7 +88,10 @@ export function healthSet(tokens: SetTokens): StylePackManifest {
   const { fill, danger, dangerAt, trackAlpha, shape } = tokens.health;
   // A set with an ink draws the bar in it, and has no separate option for the bar's colour.
   const bar = fill === 'ink' ? inkText(tokens) : 'var(--fill)';
-  const track = trackAlpha === 1 ? 'var(--track)' : `alpha(var(--track), ${trackAlpha})`;
+  // The track is the colour option, or the ink in a set that draws it in the ink, at its alpha.
+  const trackInk = tokens.palette.track === 'ink';
+  const trackBase = trackInk ? inkText(tokens) : 'var(--track)';
+  const track = trackAlpha === 1 ? trackBase : `alpha(${trackBase}, ${trackAlpha})`;
   const options: StyleParam[] =
     shape.kind === 'curve'
       ? [
@@ -114,6 +120,17 @@ export function healthSet(tokens: SetTokens): StylePackManifest {
             group: 'Bar',
           },
         ];
+  const trackOption: StyleParam[] = trackInk
+    ? []
+    : [
+        {
+          key: 'track',
+          kind: 'colour',
+          label: 'Track colour',
+          default: tokens.palette.track,
+          group: 'Bar',
+        },
+      ];
   const fillOption: StyleParam[] =
     fill === 'ink'
       ? []
@@ -138,13 +155,7 @@ export function healthSet(tokens: SetTokens): StylePackManifest {
         unit: '%',
         group: 'Bar',
       },
-      {
-        key: 'track',
-        kind: 'colour',
-        label: 'Track colour',
-        default: tokens.palette.track,
-        group: 'Bar',
-      },
+      ...trackOption,
       ...options,
     ],
     vars: {
@@ -166,7 +177,7 @@ export function healthSet(tokens: SetTokens): StylePackManifest {
         visible: READY,
         width: 'box.width',
         height: 'box.height',
-        children: shape.kind === 'curve' ? curveBars(shape) : frameBars(shape, track),
+        children: shape.kind === 'curve' ? curveBars(shape, track) : frameBars(shape, track),
       },
     ],
   });

@@ -28,7 +28,7 @@ export interface SetPalette {
   /** A hit on the error bar, and the tick of the mean error. */
   readonly mark: string;
   readonly mean: string;
-  /** The health's track: a role of the theme or a `#rrggbb`. */
+  /** The health's track: a role of the theme or a `#rrggbb` (the colour option's default), or `ink` for the set's ink (no option). */
   readonly track: string;
   /** A block of the keys' trail that has been let go, and a key's bar at rest. */
   readonly spent: string;

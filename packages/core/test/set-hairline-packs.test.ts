@@ -85,7 +85,6 @@ describe('the Hairline packs', () => {
       ink: 'text',
       danger: '#ff4f1f',
       dangerAt: 30,
-      track: 'text',
       gap: 100,
     });
     expect(defaults('score')).toEqual({ ink: 'text', separator: 'comma', label: true });
@@ -200,6 +199,13 @@ describe('the health bars', () => {
     expect(right.x).toBe(550);
     expect([left.y, left.height]).toEqual([22, 3]);
     expect(left.fill).toEqual(hex('#f2efe8'));
+  });
+
+  it('have a track in the element’s own ink, at a quarter of it, with no option of its own', () => {
+    expect((pack('health').params ?? []).map((param) => param.key)).not.toContain('track');
+    const red = state('normal', { params: { ink: hex('#aa0000')! } });
+    expect(rect('health', 'track-left', red).fill).toMatchObject({ ...hex('#aa0000'), a: 0.25 });
+    expect(rect('health', 'fill-left', red).fill).toEqual(hex('#aa0000'));
   });
 
   it('turn to the warning colour below the threshold, and move the tracks with the gap', () => {

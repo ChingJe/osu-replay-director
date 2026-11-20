@@ -9,7 +9,7 @@ import { ARC_TOKENS } from '../src/style-pack/builtin/sets/arc.ts';
 import { setManifests } from '../src/style-pack/builtin/sets/index.ts';
 import type { SetTokens } from '../src/style-pack/builtin/sets/token-types.ts';
 import { validateStylePack } from '../src/style-pack/validate.ts';
-import type { TextFrame } from '../src/style-pack/run/frame-types.ts';
+import type { PolygonFrame, TextFrame } from '../src/style-pack/run/frame-types.ts';
 import { colourOfHex } from '../src/style-pack/run/values.ts';
 import { find, setDrawing, state } from './set-pack-draw.ts';
 
@@ -49,5 +49,23 @@ describe('a set with an ink', () => {
     }
     const { draw } = setDrawing(ARC_TOKENS);
     expect(colourOf(draw('combo'), 'rest')).toEqual(colourOfHex('#9aa0a6'));
+  });
+});
+
+describe('the health track of a set with an ink and a curve', () => {
+  it('is drawn at the set’s alpha, in the colour option or in the ink', () => {
+    const faint = { ...INKED, health: { ...INKED.health, trackAlpha: 0.4 } };
+    const stroke = (tokens: SetTokens, params = {}) =>
+      find<PolygonFrame>(
+        setDrawing(tokens).draw('health', state('normal', { params })),
+        'track-left',
+      )!.stroke!.colour;
+    expect(stroke(INKED)).toMatchObject({ ...colourOfHex('#23272c'), a: 1 });
+    expect(stroke(faint)).toMatchObject({ ...colourOfHex('#23272c'), a: 0.4 });
+    const inked = { ...faint, palette: { ...faint.palette, track: 'ink' } };
+    expect(stroke(inked, { ink: colourOfHex('#161616')! })).toMatchObject({
+      ...colourOfHex('#161616'),
+      a: 0.4,
+    });
   });
 });
