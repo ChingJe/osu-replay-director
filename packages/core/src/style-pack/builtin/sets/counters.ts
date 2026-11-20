@@ -32,8 +32,14 @@ function counterRoot(
     readonly secondary: StyleNode;
     /** More after the secondary line (the combo's mark in the accent). */
     readonly after?: readonly StyleNode[];
+    /** More between the primary number and the secondary line (the mark in the accent). */
+    readonly afterPrimary?: readonly StyleNode[];
     /** What is added to the plate (an animation of its own). */
     readonly plate?: Partial<StyleNode>;
+    /** What is added to the line of numbers (an animation of its own). */
+    readonly numbers?: Partial<StyleNode>;
+    /** Nodes drawn over the numbers (the red frame of a break). */
+    readonly over?: readonly StyleNode[];
   },
 ): StyleNode[] {
   const { slant, backing } = tokens;
@@ -78,12 +84,15 @@ function counterRoot(
           id: 'numbers',
           width: spec.width,
           layout: { direction: 'row', align: 'center' },
+          ...spec.numbers,
           children: [
             { ...spec.primary, y: middle },
+            ...(spec.afterPrimary ?? []).map((node) => ({ ...node, y: middle })),
             { ...spec.secondary, y: middle + secondaryOffset(tokens) },
             ...(spec.after ?? []).map((node) => ({ ...node, y: middle + secondaryOffset(tokens) })),
           ],
         },
+        ...(spec.over ?? []),
       ],
     },
   ];
@@ -109,7 +118,7 @@ function comboRest(tokens: SetTokens): string {
 
 /** How a combo break flashes: the number goes red, or the plate does; both settle back. */
 function breakKeyframes(tokens: SetTokens): NonNullable<StylePackManifest['keyframes']> {
-  return tokens.counters.breakFlash === 'text'
+  return tokens.counters.breakFlash !== 'plate'
     ? {
         break: {
           '0%': { colour: tokens.counters.breakColour },
@@ -124,6 +133,30 @@ function breakKeyframes(tokens: SetTokens): NonNullable<StylePackManifest['keyfr
       };
 }
 
+/** How far the red frame of a break grows, and how wide its line is, in px. */
+const BURST = { growth: 1.15, line: 4, shake: [-12, 9, -5] as const };
+
+/**
+ * The red frame of a combo break: a rectangle that starts inside the plate and grows to the edge
+ * of the box (its outer edge, line included, ends exactly on it) as it fades away.
+ */
+function burstFrame(width: number, height: number, colour: string): StyleNode {
+  const { growth, line } = BURST;
+  const inner = (side: number): number => side / growth - line;
+  return {
+    type: 'rect',
+    id: 'burst',
+    x: (width - inner(width)) / 2,
+    y: (height - inner(height)) / 2,
+    width: inner(width),
+    height: inner(height),
+    origin: ['50%', '50%'],
+    opacity: 0,
+    stroke: { width: line, colour },
+    animations: [{ keyframes: 'burst', on: 'combo.break', duration: '450ms', easing: 'ease-out' }],
+  };
+}
+
 /** The combo and the highest combo of the play so far, with a pop on every increase. */
 export function comboSet(tokens: SetTokens): StylePackManifest {
   const { width, height } = boxAndPlace('combo').box;
@@ -136,6 +169,20 @@ export function comboSet(tokens: SetTokens): StylePackManifest {
     keyframes: {
       pop: { '0%': { scale: pop.scale }, '100%': { scale: 1 } },
       ...breakKeyframes(tokens),
+      ...(breakFlash === 'burst'
+        ? {
+            shake: {
+              '20%': { x: BURST.shake[0] },
+              '45%': { x: BURST.shake[1] },
+              '70%': { x: BURST.shake[2] },
+              '100%': { x: 0 },
+            },
+            burst: {
+              '0%': { opacity: 1, scale: 1 },
+              '100%': { opacity: 0, scale: BURST.growth },
+            },
+          }
+        : {}),
     },
     root: counterRoot(tokens, {
       side: 'left',
@@ -158,7 +205,7 @@ export function comboSet(tokens: SetTokens): StylePackManifest {
             duration: `${pop.duration}ms`,
             easing: pop.easing,
           },
-          ...(breakFlash === 'text' ? [flash] : []),
+          ...(breakFlash !== 'plate' ? [flash] : []),
         ],
       },
       secondary: setText(tokens, {
@@ -184,7 +231,31 @@ export function comboSet(tokens: SetTokens): StylePackManifest {
             ],
           }
         : {}),
+      ...(markPlace === 'accent-number'
+        ? {
+            afterPrimary: [
+              setText(tokens, {
+                id: 'mark',
+                text: comboMark,
+                y: 0,
+                size: tokens.ramp.primary,
+                weight: tokens.primaryWeight,
+                colour: 'theme.accent',
+              }),
+            ],
+          }
+        : {}),
       ...(breakFlash === 'plate' ? { plate: { animations: [flash] } } : {}),
+      ...(breakFlash === 'burst'
+        ? {
+            numbers: {
+              animations: [
+                { keyframes: 'shake', on: 'combo.break', duration: '360ms', easing: 'linear' },
+              ],
+            },
+            over: [burstFrame(width, height, tokens.counters.breakColour)],
+          }
+        : {}),
     }),
   });
 }

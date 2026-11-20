@@ -477,10 +477,11 @@ export interface CounterTokens {
   /** The colour a combo break flashes: a colour expression, `theme.judgement.miss` for red. */
   readonly breakColour: string;
   /**
-   * What a combo break flashes red: the combo's number (`text`), or the plate under it (a set
-   * with a plate, `plate`).
+   * What a combo break flashes red: the combo's number (`text`), the plate under it (a set with a
+   * plate, `plate`), or the number, with the whole line of numbers shaking and a red frame that
+   * grows from inside the plate to its edge as it fades (`burst`).
    */
-  readonly breakFlash: 'text' | 'plate';
+  readonly breakFlash: 'text' | 'plate' | 'burst';
 }
 
 /** The health element: its bars' default colours, and how they are drawn (`shape`). */
