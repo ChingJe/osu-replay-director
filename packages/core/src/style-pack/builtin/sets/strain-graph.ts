@@ -1,8 +1,8 @@
-import type { StyleNode, StylePackManifest } from '../../types.ts';
+import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
 import { HAS_SECTIONS, curveNode } from '../strain-shared.ts';
 import { boxAndPlace } from './geometry.ts';
-import { setManifest, setText } from './tokens.ts';
-import type { SetTokens } from './tokens.ts';
+import { setLabel, setManifest, setText } from './tokens.ts';
+import type { SetTokens, StrainGraphTokens } from './tokens.ts';
 
 /** A legend entry: a swatch in the skill's colour and its name, from `x`. */
 function legendEntry(
@@ -33,11 +33,130 @@ function legendEntry(
   ];
 }
 
+/** The chart of a set with bars: the strain of the beatmap as bars on the surface, and its title. */
+function barsGraph(
+  tokens: SetTokens,
+  bars: NonNullable<StrainGraphTokens['bars']>,
+): { params: StyleParam[]; vars: Record<string, string>; children: StyleNode[] } {
+  const { inset, gap, title, playhead } = bars;
+  const position = '(strains.position ?? 0)';
+  const width = `box.width - ${2 * inset.x}`;
+  return {
+    params: [
+      {
+        key: 'bars',
+        kind: 'number',
+        label: 'Bars',
+        default: bars.count,
+        min: 20,
+        max: 200,
+        step: 1,
+      },
+      { key: 'legend', kind: 'boolean', label: 'Title', default: true },
+      { key: 'dim', kind: 'boolean', label: 'Dim the part not played', default: true },
+    ],
+    vars: {
+      shown: 'bins(strains, var(--bars))',
+      // The chart starts under the title, when there is one.
+      top: `var(--legend) ? ${title} : 0`,
+      slot: `(${width}) / length(var(--shown))`,
+    },
+    children: [
+      {
+        type: 'group',
+        id: 'title',
+        visible: 'var(--legend)',
+        children: [
+          {
+            type: 'rect',
+            id: 'title-block',
+            width: 'box.width',
+            height: title,
+            fill: 'theme.surface',
+          },
+          { type: 'rect', id: 'title-mark', width: 5, height: title, fill: 'theme.accent' },
+          {
+            type: 'group',
+            id: 'title-words',
+            x: 14,
+            width: 'box.width - 14',
+            layout: { direction: 'row', gap: 14, align: 'start' },
+            children: [
+              setText(tokens, {
+                id: 'title-name',
+                text: 'Strain',
+                y: title / 2,
+                size: tokens.ramp.label + 1,
+                weight: 800,
+                font: 'theme.body',
+                uppercase: true,
+                letterSpacing: `theme.letterSpacing * ${tokens.ramp.label + 1}`,
+              }),
+              setLabel(tokens, { id: 'title-skills', text: 'Aim + speed', y: title / 2 + 0.5 }),
+            ],
+          },
+        ],
+      },
+      {
+        type: 'rect',
+        id: 'chart',
+        y: 'var(--top)',
+        width: 'box.width',
+        height: 'box.height - var(--top)',
+        fill: 'theme.surface',
+      },
+      {
+        type: 'repeat',
+        id: 'bars',
+        each: 'var(--shown)',
+        max: 200,
+        item: {
+          type: 'rect',
+          x: `${inset.x} + index * var(--slot)`,
+          y: `box.height - ${inset.y} - max(1, item.total * (box.height - var(--top) - ${2 * inset.y}))`,
+          width: `max(1, var(--slot) - ${gap})`,
+          height: `max(1, item.total * (box.height - var(--top) - ${2 * inset.y}))`,
+          fill: `(not var(--dim) or (index + 0.5) / count <= ${position}) ? theme.text : ${bars.unplayed}`,
+        },
+      },
+      {
+        type: 'rect',
+        id: 'playhead',
+        visible: 'strains.position != null',
+        x: `${inset.x} + ${position} * (${width}) - ${playhead / 2}`,
+        y: 'var(--top) + 4',
+        width: playhead,
+        height: 'box.height - var(--top) - 8',
+        fill: 'theme.accent',
+      },
+    ],
+  };
+}
+
 /**
  * The aim and speed strain of the beatmap as two filled areas with the aim's outline, the part
  * not played yet dimmed, a line where the play is and a legend under it.
  */
 export function strainGraphSet(tokens: SetTokens): StylePackManifest {
+  if (tokens.strainGraph.bars !== null) {
+    const { params, vars, children } = barsGraph(tokens, tokens.strainGraph.bars);
+    return setManifest(tokens, 'strainGraph', {
+      description: 'The strain of the beatmap as bars, the part not played dimmed.',
+      ...boxAndPlace('strainGraph'),
+      params,
+      vars,
+      root: [
+        {
+          type: 'group',
+          id: 'known',
+          visible: HAS_SECTIONS,
+          width: 'box.width',
+          height: 'box.height',
+          children,
+        },
+      ],
+    });
+  }
   // A strain of 1 is a pixel below the graph's top, so that the aim's outline stays in the box.
   const heightOf = (skill: 'aim' | 'speed'): string =>
     `1 + (1 - item.${skill}) * (var(--graphHeight) - 2)`;

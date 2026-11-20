@@ -292,6 +292,8 @@ export interface StrainGraphTokens {
     readonly gap: number;
     readonly title: number;
     readonly playhead: number;
+    /** The colour of a bar that is not played yet. */
+    readonly unplayed: string;
   } | null;
 }
 
