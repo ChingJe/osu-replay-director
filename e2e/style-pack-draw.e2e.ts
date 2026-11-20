@@ -54,6 +54,19 @@ async function install(name: string, zip: Buffer): Promise<void> {
   });
 }
 
+/**
+ * The layout the play's project first had, before any pack was put in it. A project keeps what a
+ * test changes in it, so a later test would draw an earlier test's packs too (the framed score
+ * of the font test showed as a red box in the new-format picture): each test that uses packs
+ * starts from this layout (`restoreLayout`) and puts in only its own.
+ */
+let pristineLayout: SavedProjectData['layout'];
+
+/** Puts back the layout the project first had, whatever earlier tests put in it. */
+function restoreLayout(project: SavedProjectData): void {
+  project.layout = structuredClone(pristineLayout);
+}
+
 /** Puts the first element of `type` in the style of `manifest`, in the box the pack places it in. */
 function usePack(
   project: SavedProjectData,
@@ -89,6 +102,7 @@ beforeAll(async () => {
     true,
     () => undefined,
     (project) => {
+      pristineLayout = structuredClone(project.layout);
       usePack(project, 'health', HEALTH);
       usePack(project, 'combo', COMBO);
       usePack(project, 'hitError', HIT_ERROR);
@@ -239,6 +253,7 @@ describe('a pack whose font cannot be loaded', () => {
       false,
       () => undefined,
       (project) => {
+        restoreLayout(project);
         usePack(project, 'score', framed);
       },
     );
@@ -398,6 +413,7 @@ describe('a pack of the later additions to the format', () => {
       false,
       () => undefined,
       (project) => {
+        restoreLayout(project);
         const element = usePack(project, 'keys', NEW_FORMAT, 'keys');
         // The element's clips on the time line carry their own box; take the layout's.
         for (const track of project.timeline.video) {
@@ -414,6 +430,13 @@ describe('a pack of the later additions to the format', () => {
     await saveFrame('ss1-new-format');
     await saveShot(page, 'pack-draw-new-format');
   }, 300_000);
+
+  it('has no pack of an earlier test in the project', async () => {
+    const packs = (await savedProject(page)).project.layout.elements
+      .filter((element) => element.styleId.startsWith('example:'))
+      .map((element) => element.styleId);
+    expect(packs).toEqual([NEW_FORMAT.id]);
+  });
 
   it('loads Newsreader, upright and italic, and Nunito, before it draws', async () => {
     const faces = await page.evaluate(() =>
