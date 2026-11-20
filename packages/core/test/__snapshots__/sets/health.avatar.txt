@@ -1,0 +1,41 @@
+## normal
+rect#track-left 0,14 496x10 fill #ffffff@0.25
+rect#track-right 504,14 496x10 fill #ffffff@0.25
+rect#fill-left 138.88,14 357.12x10 fill #7cc4ff
+rect#fill-right 504,14 357.12x10 fill #7cc4ff
+text#name 500,32 0x0 "Player" body 20 w600 center/top #f3f5f9 shadow 0,2 blur 6 #000000@0.7
+
+## low-health
+rect#track-left 0,14 496x10 fill #ffffff@0.25
+rect#track-right 504,14 496x10 fill #ffffff@0.25
+rect#fill-left 396.8,14 99.2x10 fill #ff6b78
+rect#fill-right 504,14 99.2x10 fill #ff6b78
+text#name 500,32 0x0 "Player" body 20 w600 center/top #f3f5f9 shadow 0,2 blur 6 #000000@0.7
+
+## after-break
+rect#track-left 0,14 496x10 fill #ffffff@0.25
+rect#track-right 504,14 496x10 fill #ffffff@0.25
+rect#fill-left 138.88,14 357.12x10 fill #98d1ff
+rect#fill-right 504,14 357.12x10 fill #98d1ff
+text#name 500,32 0x0 "Player" body 20 w600 center/top #f3f5f9 shadow 0,2 blur 6 #000000@0.7
+
+## kiai-beat
+rect#track-left 0,14 496x10 fill #ffffff@0.25
+rect#track-right 504,14 496x10 fill #ffffff@0.25
+rect#fill-left 138.88,14 357.12x10 fill #7cc4ff
+rect#fill-right 504,14 357.12x10 fill #7cc4ff
+text#name 500,32 0x0 "Player" body 20 w600 center/top #f3f5f9 shadow 0,2 blur 6 #000000@0.7
+
+## no-api
+rect#track-left 0,14 496x10 fill #ffffff@0.25
+rect#track-right 504,14 496x10 fill #ffffff@0.25
+rect#fill-left 138.88,14 357.12x10 fill #7cc4ff
+rect#fill-right 504,14 357.12x10 fill #7cc4ff
+text#name 500,32 0x0 "Player" body 20 w600 center/top #f3f5f9 shadow 0,2 blur 6 #000000@0.7
+
+## no-performance
+rect#track-left 0,14 496x10 fill #ffffff@0.25
+rect#track-right 504,14 496x10 fill #ffffff@0.25
+rect#fill-left 138.88,14 357.12x10 fill #7cc4ff
+rect#fill-right 504,14 357.12x10 fill #7cc4ff
+text#name 500,32 0x0 "Player" body 20 w600 center/top #f3f5f9 shadow 0,2 blur 6 #000000@0.7

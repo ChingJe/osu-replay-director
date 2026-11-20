@@ -1,0 +1,41 @@
+## normal
+group#known 0,0 1000x64
+  polygon#track-left 0,0 0x0 27 points 10,26..456,54 open fill none stroke 8 #23272c cap round join round
+  polygon#track-right 0,0 0x0 27 points 990,26..544,54 open fill none stroke 8 #23272c cap round join round
+  polygon#fill-left 0,0 0x0 27 points 136.46,26..456,54 open fill none stroke 8 #4aa3df cap round join round
+  polygon#fill-right 0,0 0x0 27 points 863.54,26..544,54 open fill none stroke 8 #4aa3df cap round join round
+
+## low-health
+group#known 0,0 1000x64
+  polygon#track-left 0,0 0x0 27 points 10,26..456,54 open fill none stroke 8 #23272c cap round join round
+  polygon#track-right 0,0 0x0 27 points 990,26..544,54 open fill none stroke 8 #23272c cap round join round
+  polygon#fill-left 0,0 0x0 20 points 370.56,31.7..456,54 open fill none stroke 8 #ff6b78 cap round join round
+  polygon#fill-right 0,0 0x0 20 points 629.44,31.7..544,54 open fill none stroke 8 #ff6b78 cap round join round
+
+## after-break
+group#known 0,0 1000x64
+  polygon#track-left 0,0 0x0 27 points 10,26..456,54 open fill none stroke 8 #23272c cap round join round
+  polygon#track-right 0,0 0x0 27 points 990,26..544,54 open fill none stroke 8 #23272c cap round join round
+  polygon#fill-left 0,0 0x0 27 points 136.46,26..456,54 open fill none stroke 8 #4aa3df cap round join round
+  polygon#fill-right 0,0 0x0 27 points 863.54,26..544,54 open fill none stroke 8 #4aa3df cap round join round
+
+## kiai-beat
+group#known 0,0 1000x64
+  polygon#track-left 0,0 0x0 27 points 10,26..456,54 open fill none stroke 8 #23272c cap round join round
+  polygon#track-right 0,0 0x0 27 points 990,26..544,54 open fill none stroke 8 #23272c cap round join round
+  polygon#fill-left 0,0 0x0 27 points 136.46,26..456,54 open fill none stroke 8 #4aa3df cap round join round
+  polygon#fill-right 0,0 0x0 27 points 863.54,26..544,54 open fill none stroke 8 #4aa3df cap round join round
+
+## no-api
+group#known 0,0 1000x64
+  polygon#track-left 0,0 0x0 27 points 10,26..456,54 open fill none stroke 8 #23272c cap round join round
+  polygon#track-right 0,0 0x0 27 points 990,26..544,54 open fill none stroke 8 #23272c cap round join round
+  polygon#fill-left 0,0 0x0 27 points 136.46,26..456,54 open fill none stroke 8 #4aa3df cap round join round
+  polygon#fill-right 0,0 0x0 27 points 863.54,26..544,54 open fill none stroke 8 #4aa3df cap round join round
+
+## no-performance
+group#known 0,0 1000x64
+  polygon#track-left 0,0 0x0 27 points 10,26..456,54 open fill none stroke 8 #23272c cap round join round
+  polygon#track-right 0,0 0x0 27 points 990,26..544,54 open fill none stroke 8 #23272c cap round join round
+  polygon#fill-left 0,0 0x0 27 points 136.46,26..456,54 open fill none stroke 8 #4aa3df cap round join round
+  polygon#fill-right 0,0 0x0 27 points 863.54,26..544,54 open fill none stroke 8 #4aa3df cap round join round

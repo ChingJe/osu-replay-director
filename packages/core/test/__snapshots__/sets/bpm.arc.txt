@@ -1,0 +1,23 @@
+## normal
+group#known 0,0 150x36
+  text#value 150,18 0x0 "285bpm" numbers 24 w700 right/middle #f0f0f0 shadow 1,2 blur 0 #000000
+
+## low-health
+group#known 0,0 150x36
+  text#value 150,18 0x0 "285bpm" numbers 24 w700 right/middle #f0f0f0 shadow 1,2 blur 0 #000000
+
+## after-break
+group#known 0,0 150x36
+  text#value 150,18 0x0 "285bpm" numbers 24 w700 right/middle #f0f0f0 shadow 1,2 blur 0 #000000
+
+## kiai-beat
+group#known 0,0 150x36
+  text#value 150,18 0x0 "285bpm" numbers 24 w700 right/middle #f0f0f0 shadow 1,2 blur 0 #000000
+
+## no-api
+group#known 0,0 150x36
+  text#value 150,18 0x0 "285bpm" numbers 24 w700 right/middle #f0f0f0 shadow 1,2 blur 0 #000000
+
+## no-performance
+group#known 0,0 150x36
+  text#value 150,18 0x0 "285bpm" numbers 24 w700 right/middle #f0f0f0 shadow 1,2 blur 0 #000000

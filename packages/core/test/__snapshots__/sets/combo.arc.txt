@@ -1,0 +1,47 @@
+## normal
+group#known 0,0 240x56
+  polygon#plate 0,0 0x0 4 points 14,0..0,56 closed fill #16181b@0.92
+  rect#rule 14,0 226x3 fill #4aa3df
+  group#numbers 0,0 240x0
+    text#value 61.76,29.5 0x0 "412" numbers 28 w700 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
+    text#rest 106,31.26 0x0 " / 520x" numbers 20 w700 left/middle #9aa0a6 shadow 1,2 blur 0 #000000
+
+## low-health
+group#known 0,0 240x56
+  polygon#plate 0,0 0x0 4 points 14,0..0,56 closed fill #16181b@0.92
+  rect#rule 14,0 226x3 fill #4aa3df
+  group#numbers 0,0 240x0
+    text#value 61.76,29.5 0x0 "412" numbers 28 w700 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
+    text#rest 106,31.26 0x0 " / 520x" numbers 20 w700 left/middle #9aa0a6 shadow 1,2 blur 0 #000000
+
+## after-break
+group#known 0,0 240x56
+  polygon#plate 0,0 0x0 4 points 14,0..0,56 closed fill #16181b@0.92
+  rect#rule 14,0 226x3 fill #4aa3df
+  group#numbers 0,0 240x0
+    text#value 75.76,29.5 0x0 "0" numbers 28 w700 left/middle #fb8e8e shadow 1,2 blur 0 #000000
+    text#rest 92,31.26 0x0 " / 520x" numbers 20 w700 left/middle #9aa0a6 shadow 1,2 blur 0 #000000
+
+## kiai-beat
+group#known 0,0 240x56
+  polygon#plate 0,0 0x0 4 points 14,0..0,56 closed fill #16181b@0.92
+  rect#rule 14,0 226x3 fill #4aa3df
+  group#numbers 0,0 240x0
+    text#value 61.76,29.5 0x0 "412" numbers 28 w700 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
+    text#rest 106,31.26 0x0 " / 520x" numbers 20 w700 left/middle #9aa0a6 shadow 1,2 blur 0 #000000
+
+## no-api
+group#known 0,0 240x56
+  polygon#plate 0,0 0x0 4 points 14,0..0,56 closed fill #16181b@0.92
+  rect#rule 14,0 226x3 fill #4aa3df
+  group#numbers 0,0 240x0
+    text#value 61.76,29.5 0x0 "412" numbers 28 w700 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
+    text#rest 106,31.26 0x0 " / 520x" numbers 20 w700 left/middle #9aa0a6 shadow 1,2 blur 0 #000000
+
+## no-performance
+group#known 0,0 240x56
+  polygon#plate 0,0 0x0 4 points 14,0..0,56 closed fill #16181b@0.92
+  rect#rule 14,0 226x3 fill #4aa3df
+  group#numbers 0,0 240x0
+    text#value 61.76,29.5 0x0 "412" numbers 28 w700 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
+    text#rest 106,31.26 0x0 " / 520x" numbers 20 w700 left/middle #9aa0a6 shadow 1,2 blur 0 #000000

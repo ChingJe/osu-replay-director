@@ -1,0 +1,256 @@
+/**
+ * The states a pack of a set of styles is looked at in, for the frame snapshots and the coverage
+ * checks: a play in the middle, a low health, just after a combo break, on a beat of kiai, with
+ * no osu! API, with no pp calculation, and with the hit error panel off. Every value is made up
+ * (names, ranks and numbers belong to no one). A set added later is checked in the same states by
+ * adding its tokens to `SETS`.
+ */
+import { HEALTH_AVATAR } from '../src/style-pack/builtin/health-avatar.ts';
+import { setManifests } from '../src/style-pack/builtin/sets/index.ts';
+import { ARC_TOKENS } from '../src/style-pack/builtin/sets/tokens.ts';
+import type { SetTokens } from '../src/style-pack/builtin/sets/tokens.ts';
+import type { FrameNode } from '../src/style-pack/run/frame-types.ts';
+import { PackPlayData } from '../src/style-pack/run/play-data.ts';
+import type { PackEvent } from '../src/style-pack/run/play-data.ts';
+import { colourOfHex } from '../src/style-pack/run/values.ts';
+import type { Item, Value } from '../src/style-pack/run/values.ts';
+import type { StylePackManifest } from '../src/style-pack/types.ts';
+import { ARC_THEME, CLASSIC_THEME } from '../src/theme/theme.ts';
+import type { ComponentTheme } from '../src/theme/theme.ts';
+import { themeValues } from './builtin-pack-fixtures.ts';
+import { frameOf } from './style-pack-run-fixtures.ts';
+
+/** The sets that are checked: their tokens and the theme they come with. */
+export const CHECKED_SETS: readonly { tokens: SetTokens; theme: Readonly<ComponentTheme> }[] = [
+  { tokens: ARC_TOKENS, theme: ARC_THEME },
+];
+
+const colour = (hex: string): Value => colourOfHex(hex);
+
+/** The leaderboard: eight made-up players, the play being shown fourth. */
+function board(): Item[] {
+  const names = ['Alder', 'Birch', 'Cedar', 'Player', 'Elm', 'Fir', 'Gorse', 'Hazel'];
+  return names.map((name, index) => ({
+    rank: index + 1,
+    name,
+    avatar: null,
+    pp: 702 - index * 21,
+    score: 9_124_770 - index * 610_000,
+    accuracy: 0.99 - index * 0.004,
+    'combo.max': 1548 - index * 37,
+    'count.miss': index % 3 === 0 ? 1 : 0,
+    mods: ['HD', 'HDHR', 'HD', 'HDDT', 'DT', '', 'HR', 'HDDTHR'][index]!,
+    grade: index < 3 ? 'S' : 'A',
+    'grade.colour': colour(index < 3 ? '#f1c94a' : '#6fdc8c'),
+    'accuracy.text': (99 - index * 0.4).toFixed(2),
+    live: index === 3,
+  }));
+}
+
+/** The strain graph: sixty sections rising and falling. */
+function strains(): Item[] {
+  return Array.from({ length: 60 }, (_, index) => ({
+    x: (index + 0.5) / 60,
+    aim: 0.3 + 0.25 * Math.sin(index / 5) + (index > 42 && index < 52 ? 0.25 : 0),
+    speed: 0.15 + 0.1 * Math.cos(index / 4),
+    total: 0.5,
+  }));
+}
+
+/** The key presses of the last seconds: a few on each key, the second key held at the end. */
+function presses(now: number): Item[] {
+  const list: Item[] = [];
+  for (let index = 0; index < 12; index++) {
+    const start = now - 4000 + index * 300;
+    const end = index === 11 ? now : start + 120;
+    list.push({ key: (index % 2) + 1, start, end, beatmapStart: start, beatmapEnd: end });
+  }
+  return list;
+}
+
+const TIME = 10_000;
+
+/** The values of a play in the middle, all of them present. */
+function middle(): Record<string, Value> {
+  return {
+    hp: 0.72,
+    time: TIME,
+    beatmapTime: TIME,
+    rate: 1,
+    client: 'stable',
+    'progress.total': 245_000,
+    'progress.elapsed': TIME,
+    progress: 0.46,
+    stars: 9.61,
+    'stars.text': '9.61',
+    'stars.colour': colour('#4aa3df'),
+    'beatmap.bpm': 285,
+    'beat.bpm': 285,
+    'beat.length': 210.5,
+    'beat.phase': 0.4,
+    'beat.index': 12,
+    kiai: false,
+    score: 6_369_594,
+    accuracy: 0.9842,
+    'accuracy.text': '98.42',
+    grade: 'S',
+    'grade.colour': colour('#6fdc8c'),
+    combo: 412,
+    'combo.max': 520,
+    pp: 515.4,
+    'pp.fcNow': 1477.2,
+    'pp.ss': 1500,
+    'count.great': 300,
+    'count.ok': 14,
+    'count.meh': 2,
+    'count.miss': 1,
+    'count.sliderBreak': 1,
+    'hitError.unstableRate': 137.72,
+    'hitError.average': 3.4,
+    'hitError.marks': [-60, -25, -5, 0, 12, 33, 70, 95].map((offset, index) => ({
+      offset,
+      result: Math.abs(offset) < 40 ? 300 : 100,
+      fade: index / 10,
+    })),
+    'hitWindow.great': 40,
+    'hitWindow.ok': 80,
+    'hitWindow.meh': 120,
+    'player.name': 'Player',
+    'player.avatar': null,
+    'player.country': 'XX',
+    'player.countryRank': 3,
+    'player.globalRank': 12,
+    'play.modList': [{ acronym: 'HD' }, { acronym: 'DT' }],
+    'play.mods': 'HDDT',
+    'keys.presses': presses(TIME),
+    'k1.pressed': false,
+    'k2.pressed': true,
+    'k1.count': 760,
+    'k2.count': 724,
+    'k1.bpm': 180,
+    'k2.bpm': 90,
+    'k1.label': 'K1',
+    'k2.label': 'K2',
+    strains: strains(),
+    'strains.position': 0.46,
+    'leaderboard.rows': board(),
+    'leaderboard.order': 'score',
+    'leaderboard.liveRank': 4,
+    'leaderboard.filter': '',
+  };
+}
+
+export interface PackState {
+  readonly name: string;
+  /** Values that replace the middle of a play's. */
+  readonly values?: Record<string, Value>;
+  /** The time of the frame, in ms; the middle of the play when left out. */
+  readonly time?: number;
+  /** Events that happened before it (beatmap ms). */
+  readonly events?: Record<string, PackEvent[]>;
+  /** Parameters of the pack set to a value (for the packs that have them). */
+  readonly params?: Record<string, Value>;
+}
+
+const NOTHING = null;
+
+/** The seven states of the checks, in the order the snapshots list them. */
+export const PACK_STATES: readonly PackState[] = [
+  { name: 'normal' },
+  { name: 'low-health', values: { hp: 0.2 } },
+  {
+    name: 'after-break',
+    time: TIME + 100,
+    values: { combo: 0, 'count.miss': 2, 'k1.pressed': false },
+    events: {
+      miss: [{ time: TIME, data: {} }],
+      'combo.break': [{ time: TIME, data: { lost: 412 } }],
+    },
+  },
+  { name: 'kiai-beat', values: { kiai: true, 'beat.phase': 0, 'beat.index': 24 } },
+  {
+    name: 'no-api',
+    values: {
+      'player.avatar': NOTHING,
+      'player.country': NOTHING,
+      'player.countryRank': NOTHING,
+      'player.globalRank': NOTHING,
+      'leaderboard.rows': NOTHING,
+      'leaderboard.order': NOTHING,
+      'leaderboard.liveRank': NOTHING,
+    },
+  },
+  {
+    name: 'no-performance',
+    values: {
+      pp: NOTHING,
+      'pp.fcNow': NOTHING,
+      'pp.ss': NOTHING,
+      stars: NOTHING,
+      'stars.text': NOTHING,
+      'stars.colour': NOTHING,
+      strains: NOTHING,
+      'strains.position': NOTHING,
+      'leaderboard.rows': NOTHING,
+    },
+  },
+  { name: 'panel-off', params: { panel: false } },
+];
+
+/** What a pack's parameters are, from their defaults and the state's settings. */
+function paramsOf(
+  manifest: StylePackManifest,
+  theme: Readonly<ComponentTheme>,
+  state: PackState,
+): Record<string, Value> {
+  const roles: Record<string, string> = {
+    accent: theme.accent,
+    text: theme.colours.text,
+    muted: theme.colours.muted,
+  };
+  const params: Record<string, Value> = {};
+  for (const param of manifest.params ?? []) {
+    if (param.kind === 'colour')
+      params[param.key] = colourOfHex(roles[param.default] ?? param.default);
+    else params[param.key] = param.default as Value;
+  }
+  return { ...params, ...state.params };
+}
+
+/** Whether `state` is one of a pack: the settings it makes must all be parameters of the pack. */
+export function appliesTo(manifest: StylePackManifest, state: PackState): boolean {
+  const keys = new Set((manifest.params ?? []).map((param) => param.key));
+  return Object.keys(state.params ?? {}).every((key) => keys.has(key));
+}
+
+/** The frame of `manifest` in `state`, at a time of the state's or the middle of the play. */
+export function frameIn(
+  manifest: StylePackManifest,
+  state: PackState,
+  theme: Readonly<ComponentTheme>,
+  time: number = state.time ?? TIME,
+  events: Record<string, PackEvent[]> = state.events ?? {},
+): FrameNode[] {
+  const values = { ...middle(), ...state.values, time, beatmapTime: time };
+  return frameOf(manifest, {
+    values,
+    params: paramsOf(manifest, theme, state),
+    theme: themeValues(theme),
+    time,
+    play: new PackPlayData(1, new Map(Object.entries(events)), new Map(), null),
+  });
+}
+
+/** A pack that is checked: its manifest and the theme it is drawn in. */
+export interface CheckedPack {
+  readonly manifest: StylePackManifest;
+  readonly theme: Readonly<ComponentTheme>;
+}
+
+/** The packs of every checked set, with the standalone pack that comes with them. */
+export function checkedPacks(): CheckedPack[] {
+  const packs: CheckedPack[] = CHECKED_SETS.flatMap(({ tokens, theme }) =>
+    setManifests(tokens).map((manifest) => ({ manifest, theme })),
+  );
+  return [{ manifest: HEALTH_AVATAR, theme: CLASSIC_THEME }, ...packs];
+}
