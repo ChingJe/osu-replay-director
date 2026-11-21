@@ -1,7 +1,9 @@
 /** Where a box's stroke is drawn: inside its box, on the edge or outside it. */
 import type { Graphics } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
-import type { EllipseFrame, RectFrame, StrokeAlign } from '@ord/core';
+import type { EllipseFrame, RectFrame } from '@ord/core';
+
+type StrokeAlign = NonNullable<RectFrame['stroke']>['align'];
 import { PackView } from '../src/render/pack/pack-view.ts';
 import type { PackTextMeasurer } from '../src/render/pack/pack-text.ts';
 
