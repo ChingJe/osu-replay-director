@@ -180,6 +180,23 @@ describe('PictureStore', () => {
     expect(pictureRequests()).not.toContain('https://assets.ppy.sh/private/secret.png');
   });
 
+  it('limits a picture by the address it is finally read from, after a redirect', async () => {
+    const big = new Uint8Array(3 * 1024 * 1024);
+    big.set(PICTURE);
+    const avatar = 'https://a.ppy.sh/6000001.png';
+    const cover = 'https://assets.ppy.sh/user-profile-covers/7/new.jpeg';
+    website.on(`GET ${avatar}`, { status: 302, headers: { Location: cover } });
+    website.on(`GET ${cover}`, picture(big));
+    // 3 MB is more than an avatar may be and less than a cover may.
+    expect(typeof (await store().download([avatar]))[0]).toBe('string');
+    // And the other way round: a cover that is sent to an avatar's address is limited as one.
+    const back = 'https://assets.ppy.sh/user-cover-presets/1/back.jpeg';
+    const small = 'https://a.ppy.sh/6000002.png';
+    website.on(`GET ${back}`, { status: 302, headers: { Location: small } });
+    website.on(`GET ${small}`, picture(big));
+    expect(await store().download([back])).toEqual([null]);
+  });
+
   it('follows redirects within the image host, a few at most', async () => {
     const moved = 'https://a.ppy.sh/6000001.png';
     website.on(`GET ${ADDRESS}`, { status: 301, headers: { Location: '/6000001.png' } });

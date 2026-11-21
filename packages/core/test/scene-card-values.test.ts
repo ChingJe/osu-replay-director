@@ -71,6 +71,23 @@ describe('the beatmap’s own settings', () => {
     expect(values.get('beatmap.base.hp.text')).toBe('6.0');
   });
 
+  it('read each setting from its own field', () => {
+    const data = sample((copy) => {
+      copy.beatmap.base = {
+        cs: 1,
+        ar: 2,
+        od: 3,
+        hp: 4,
+        bpm: { main: 5, min: 5, max: 5 },
+        lengthMs: 6000,
+      };
+    });
+    const values = sceneValues(data);
+    expect(
+      ['cs', 'ar', 'od', 'hp', 'bpm', 'length'].map((name) => values.get(`beatmap.base.${name}`)),
+    ).toEqual([1, 2, 3, 4, 5, 6000]);
+  });
+
   it('write a tempo that changes as a range', () => {
     const data = sample((copy) => {
       copy.beatmap.base.bpm = { main: 180, min: 150.4, max: 200.6 };
@@ -265,6 +282,22 @@ describe('the time axis under the strain curve', () => {
     expect(strainRangeMs(strains, 0)).toBe(0);
   });
 
+  it('lists at most twelve ticks, however long the map', () => {
+    // Two hours of 400 ms sections: 13 ticks every ten minutes, the last of them left out.
+    const sections = (2 * 3600 * 1000) / 400 + 1;
+    const long = sample((data) => {
+      data.play.mods = [];
+      data.beatmap.strains = {
+        sectionMs: 400,
+        startTime: 0,
+        skills: { aim: Array.from({ length: sections }, () => 1) },
+      };
+    });
+    const ticks = list(sceneValues(long), 'beatmap.strainCurve.ticks');
+    expect(ticks).toHaveLength(12);
+    expect(ticks[11]).toEqual({ x: 6600 / 7200, label: '110:00' });
+  });
+
   it('is a list of the value, empty without strain data', () => {
     const values = sceneValues(sample());
     // The sample: 321 sections of 600 ms at DT's 1.5 is 128 s.
@@ -306,6 +339,9 @@ describe('the window of the best scores in view', () => {
       data.online!.topPlayIndex = 40;
     });
     expect(sceneValues(deep).get('online.topPlays.first')).toBe(37);
+    // This play last of eight scores: the view is the last eight rows, one into the list.
+    const last = sample((data) => (data.online!.topPlayIndex = 8));
+    expect(sceneValues(last).get('online.topPlays.first')).toBe(1);
     const none = sample((data) => (data.online!.topPlayIndex = null));
     expect(sceneValues(none).get('online.topPlays.first')).toBe(0);
     expect(
@@ -455,5 +491,16 @@ describe('the pictures a play asks the website for', () => {
     // Nine scores, this play first: the view is rows 0–7 and the pushed-out row 8.
     expect(topPlayHasCover(7, 0, 9)).toBe(true);
     expect(topPlayHasCover(8, 0, 9)).toBe(false);
+    // Nine scores, this play last (index 8): ten rows, the view is the last eight and the one
+    // before it, rows 2 to 9 (the score at 1 is above the view).
+    expect(topPlayHasCover(1, 8, 9)).toBe(false);
+    expect(topPlayHasCover(2, 8, 9)).toBe(true);
+    expect(topPlayHasCover(7, 8, 9)).toBe(true);
+  });
+
+  it('look no further than the hundred best scores the website lists', () => {
+    const urls = scenePictureUrls({ user: null, topPlays: scores(150), topPlayIndex: 100 });
+    // 100 scores and this play: 101 rows, the view starts at 93 and covers places 93 to 101.
+    expect(urls).toEqual([93, 94, 95, 96, 97, 98, 99].map(cover));
   });
 });

@@ -380,6 +380,31 @@ describe('the pictures of a play’s scenes', () => {
     expect(data.pictures[COVER]).toBe(pictureOf(COVER));
   });
 
+  it('count a score of the same beatmap as replaced, so that the rows in view are of the list without it', async () => {
+    // The score of beatmap 8 (520pp) is the play's own beatmap: the play replaces it.
+    const original = BEST[8]!;
+    BEST[8] = { ...original, beatmapId: FLOW_BEATMAP_ID };
+    try {
+      const { job } = await jobFor({ pp: 545, failed: false });
+      // Without it: 11 scores and this play at index 6, so 12 rows, the view is places 3 to 11.
+      const without = [0, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11];
+      const covers = without
+        .slice(3, 11)
+        .filter((n) => n !== 4)
+        .map(mapCover);
+      expect(urlsOf(job).filter((url) => url.includes('/beatmaps/'))).toEqual(covers);
+    } finally {
+      BEST[8] = original;
+    }
+  });
+
+  it('take no place for a failed play, whatever pp it is given', async () => {
+    const { job } = await jobFor({ pp: 545, failed: true });
+    expect(urlsOf(job).filter((url) => url.includes('/beatmaps/'))).toEqual(
+      [0, 1, 2, 3, 5, 6, 7, 8].map(mapCover),
+    );
+  });
+
   it('are the first rows’ covers when the play is not known, and none of the covers for a failed play’s place', async () => {
     const unknown = await jobFor(null);
     expect(urlsOf(unknown.job)).toEqual([
