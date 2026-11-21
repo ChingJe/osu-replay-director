@@ -15,9 +15,11 @@ import {
   setInstalledPacks,
 } from '../src/render/pack/installed-packs.ts';
 import { defaultLayout } from '@ord/core';
-import { optionGroups } from '../src/studio/panel/element-rows.ts';
+import { optionGroups } from '../src/studio/panel/style-section.ts';
 import { packUse, removalWarning } from '../src/studio/style-packs.ts';
 import { rowEnabled } from '../src/ui/options-form.ts';
+import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
+import { settingsScenes } from '../src/project/project.ts';
 
 const HASH = 'e'.repeat(64);
 
@@ -185,6 +187,7 @@ describe('removing a pack', () => {
       ),
     };
   };
+  const project = () => ({ layout: layout(), scenes: settingsScenes(DEFAULT_PREFS.export) });
   const preset = (name: string, ids: string[]) =>
     ({
       layoutPreset: {
@@ -194,16 +197,28 @@ describe('removing a pack', () => {
     }) as never;
 
   it('finds the elements and saved layout presets that use the pack', () => {
-    const use = packUse('example:combo.pop', layout(), [
+    const use = packUse('example:combo.pop', project(), [
       preset('Mine', ['example:combo.pop']),
       preset('Other', []),
     ]);
     expect(use.layoutPresets).toEqual(['Mine']);
     expect(use.elements).toHaveLength(2);
-    expect(packUse('example:combo.none', layout(), [])).toEqual({
+    expect(packUse('example:combo.none', project(), [])).toEqual({
       elements: [],
       layoutPresets: [],
     });
+  });
+
+  it('finds the cards drawn in the pack, after the elements', () => {
+    const scenes = {
+      ...project().scenes,
+      beatmapCard: { styleId: 'example:beatmapCard.plain', options: {} },
+      results: { styleId: 'example:beatmapCard.plain', options: {} },
+    };
+    expect(packUse('example:beatmapCard.plain', { ...project(), scenes }, []).elements).toEqual([
+      'Beatmap card',
+      'Results',
+    ]);
   });
 
   it('says what falls back, and nothing for an unused pack', () => {

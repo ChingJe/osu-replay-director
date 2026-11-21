@@ -6,8 +6,11 @@
  * nothing. The page keeps the list of installed packs (`installed-packs.ts`) up to date.
  */
 
+import { SCENE_KINDS } from '@ord/core';
 import type {
   InstalledStylePack,
+  SceneChoice,
+  SceneKind,
   StoredLayoutPreset,
   StylePackInstallPreview,
   VideoLayout,
@@ -17,6 +20,7 @@ import { call } from '../ipc.ts';
 import { describeError } from '../messages.ts';
 import { setInstalledPacks } from '../render/pack/installed-packs.ts';
 import { elementName } from '../project/layout-edit.ts';
+import { sceneName } from './timeline/labels.ts';
 import { confirmDialog } from '../ui/confirm-dialog.ts';
 import { openDialog } from '../ui/dialog.ts';
 import { showToast } from '../ui/toast.ts';
@@ -53,7 +57,10 @@ function summary(preview: ShownPreview): HTMLElement {
   const { manifest } = preview;
   const fonts = Object.values(manifest.fonts ?? {});
   const cells = [
-    ...row('Element', manifest.type),
+    ...row(
+      (SCENE_KINDS as readonly string[]).includes(manifest.type) ? 'Card' : 'Element',
+      manifest.type,
+    ),
     ...row('Id', manifest.id),
     ...row('Version', versionText(preview)),
     ...row('Author', manifest.author),
@@ -158,22 +165,31 @@ export async function importStylePack(
   }
 }
 
-/** What would fall back to a default if the pack `id` were removed: its elements and layout presets. */
+/** What would fall back to a default if the pack `id` were removed: what is drawn in it and layout presets. */
 export interface PackUse {
-  /** The names of the project's elements in the pack's style. */
+  /** The names of the project's elements and cards in the pack's style. */
   elements: string[];
   /** The names of the saved layout presets that carry the pack. */
   layoutPresets: string[];
 }
 
-/** Where the pack `id` is used: by `layout`'s elements and by the saved layout presets `presets`. */
+/** What the project draws in styles: its layout's elements and its cards. */
+export interface StyledProject {
+  readonly layout: Pick<VideoLayout, 'elements'>;
+  readonly scenes: Readonly<Record<SceneKind, Pick<SceneChoice, 'styleId'>>>;
+}
+
+/** Where the pack `id` is used: by `project`'s elements and cards and by the saved layout presets `presets`. */
 export function packUse(
   id: string,
-  layout: Pick<VideoLayout, 'elements'>,
+  project: StyledProject,
   presets: readonly Pick<StoredLayoutPreset, 'layoutPreset'>[],
 ): PackUse {
   return {
-    elements: layout.elements.filter((element) => element.styleId === id).map(elementName),
+    elements: [
+      ...project.layout.elements.filter((element) => element.styleId === id).map(elementName),
+      ...SCENE_KINDS.filter((kind) => project.scenes[kind].styleId === id).map(sceneName),
+    ],
     layoutPresets: presets
       .filter((entry) => entry.layoutPreset.stylePacks.some((pack) => pack.id === id))
       .map((entry) => entry.layoutPreset.manifest.name),
@@ -197,16 +213,14 @@ export function removalWarning(use: PackUse): string | null {
 }
 
 /**
- * Uninstalls the pack `id`: elements that use it are drawn in their type's default style. When
- * the project's elements or saved layout presets use it, the user is asked first.
+ * Uninstalls the pack `id`: elements and cards that use it are drawn in their type's default
+ * style. When the project's elements or cards or saved layout presets use it, the user is asked
+ * first.
  */
-export async function removeStylePack(
-  id: string,
-  layout: Pick<VideoLayout, 'elements'>,
-): Promise<void> {
+export async function removeStylePack(id: string, project: StyledProject): Promise<void> {
   try {
     const presets = await call('layoutPresets.list', {}).catch(() => []);
-    const warning = removalWarning(packUse(id, layout, presets));
+    const warning = removalWarning(packUse(id, project, presets));
     if (
       warning !== null &&
       !(await confirmDialog({

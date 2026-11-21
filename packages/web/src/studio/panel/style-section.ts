@@ -1,0 +1,250 @@
+/**
+ * The property panel's rows for choosing and tuning a style, shared by everything that has one:
+ * a HUD element (`element-rows.ts`) and a card (`scene-inspector.ts`). A section is the style
+ * picker (the tiles of the built-in styles, the "Installed packs" group and the "+" that installs
+ * a pack of this type), a note when the chosen style is not installed, the form of the style's
+ * options, "Reset options" and, for an installed pack, what it says about itself with the button
+ * that removes it. What a change does (which history step, which part of the project) is the
+ * caller's: the section only tells it.
+ */
+
+import { resolveStyle } from '@ord/core';
+import type {
+  InstalledStylePack,
+  OptionSpec,
+  OptionValue,
+  OptionValues,
+  StyleDefinition,
+  StyledType,
+} from '@ord/core';
+import { el } from '../../dom.ts';
+import { describeStyleWarning } from '../../render/hud/hud.ts';
+import { currentStyles } from '../../render/pack/installed-packs.ts';
+import { icon } from '../../ui/icons.ts';
+import { showToast } from '../../ui/toast.ts';
+import { optionRows } from '../../ui/options-form.ts';
+import type { FileChooser } from '../../ui/options-form.ts';
+import type { StudioState } from '../../project/studio-state.ts';
+import { packsFoldKey, packsOpenByDefault, pickerView, styleFoldKey } from '../style-fold.ts';
+import type { StyleFolds } from '../style-fold.ts';
+import { importStylePack, removeStylePack } from '../style-packs.ts';
+import { actions, button, infoRow, problem, section, withTip } from './parts.ts';
+
+/** What a style section is made from and what it tells the caller. */
+export interface StyleSectionInput {
+  readonly state: StudioState;
+  /** The element type or the scene whose styles are offered. */
+  readonly type: StyledType;
+  /** What a pack of a type styles, for the refusal of one of another type: `combo elements`, `the Results card`. */
+  readonly describeType: (type: string) => string;
+  /** The style in use, and its option values (as stored: the form resolves them). */
+  readonly styleId: string;
+  readonly options: OptionValues;
+  /** The styles the picker offers, built-in ones first (the application draws them) and the installed packs'. */
+  readonly styles: readonly StyleDefinition[];
+  readonly folds: StyleFolds;
+  readonly files: FileChooser;
+  /** The tile of a style. */
+  readonly thumb: (style: StyleDefinition) => HTMLElement;
+  /** A style was picked (not the one in use). */
+  readonly onStyle: (styleId: string) => void;
+  /** A pack of this type was installed from the "+": use it. */
+  readonly onInstalled: (pack: InstalledStylePack) => void;
+  readonly onOption: (key: string, value: OptionValue) => void;
+  /** "Reset options" (shown for an installed pack's style): its options back to their defaults. */
+  readonly onReset: () => void;
+  /** Options the caller shows elsewhere; they are left out of the form. */
+  readonly hidden?: (spec: OptionSpec) => boolean;
+  /** Rows the caller puts between the note and the form for the style in use (the leaderboard's data). */
+  readonly before?: (style: StyleDefinition) => HTMLElement[];
+}
+
+/** The picker's button for the style `entry`. */
+function styleButton(input: StyleSectionInput, entry: StyleDefinition): HTMLElement {
+  const tile = el(
+    'button',
+    {
+      class: 'studio-style',
+      attrs: {
+        type: 'button',
+        'aria-pressed': String(entry.id === input.styleId),
+        'data-style': entry.id,
+      },
+    },
+    [input.thumb(entry), el('span', { text: entry.name })],
+  );
+  tile.addEventListener('click', () => {
+    if (entry.id !== input.styleId) input.onStyle(entry.id);
+  });
+  return tile;
+}
+
+/** A heading with an arrow that folds what is under it; `name` is its `data-studio`. */
+function foldHeading(label: string, name: string, open: boolean, sub: boolean): HTMLButtonElement {
+  return el(
+    'button',
+    {
+      class: `studio-sec studio-sec--fold${sub ? ' studio-sec--sub' : ''}`,
+      attrs: { type: 'button', 'aria-expanded': String(open), 'data-studio': name },
+    },
+    [icon('chevron-down', 'sm'), el('span', { text: label })],
+  );
+}
+
+/** The "Style" heading with the "+" that installs a style pack for this type. */
+function styleHeading(input: StyleSectionInput, fold: HTMLElement): HTMLElement {
+  const add = el('button', {
+    class: 'icon-btn icon-btn--sm',
+    attrs: {
+      type: 'button',
+      'aria-label': 'Import style pack…',
+      'data-tip': 'Import style pack… (.ordstyle)',
+      'data-studio': 'import-style-pack',
+    },
+  });
+  add.append(icon('plus'));
+  add.addEventListener('click', () => {
+    void importStylePack((pack) => {
+      if (pack.manifest.type !== input.type) {
+        showToast(
+          `${pack.manifest.name} is a style for ${input.describeType(pack.manifest.type)}.`,
+        );
+        return;
+      }
+      input.onInstalled(pack);
+    });
+  });
+  return el('div', { class: 'studio-sec studio-sec--tools' }, [fold, add]);
+}
+
+/**
+ * The style picker: its heading, the tiles of the built-in styles, and the group of installed
+ * packs. The picker and the group fold (see `style-fold.ts`); it draws itself again when one does.
+ */
+function stylePicker(input: StyleSectionInput): HTMLElement {
+  const { styles, folds } = input;
+  const builtin = styles.filter((entry) => entry.pack === undefined);
+  const packs = styles.filter((entry) => entry.pack !== undefined);
+  const styleKey = styleFoldKey(input.type);
+  const packsKey = packsFoldKey(input.type);
+  const picker = el('div', { attrs: { 'data-studio': 'style-picker' } });
+  const draw = (): void => {
+    const styleOpen = folds.isOpen(styleKey, true);
+    const packsOpen = folds.isOpen(packsKey, packsOpenByDefault(packs.length));
+    const view = pickerView(
+      builtin.map((entry) => entry.id),
+      packs.map((entry) => entry.id),
+      input.styleId,
+      styleOpen,
+      packsOpen,
+    );
+    const tiles = (list: readonly StyleDefinition[], shown: readonly string[], key: string) =>
+      el(
+        'div',
+        { class: 'studio-styles', attrs: { 'data-studio': key } },
+        list.filter((entry) => shown.includes(entry.id)).map((entry) => styleButton(input, entry)),
+      );
+    const styleFold = foldHeading('Style', 'fold-style', styleOpen, false);
+    styleFold.addEventListener('click', () => {
+      folds.setOpen(styleKey, !styleOpen);
+      draw();
+    });
+    const parts = [styleHeading(input, styleFold)];
+    if (view.builtin.length > 0) parts.push(tiles(builtin, view.builtin, 'styles'));
+    if (view.packsHeading) {
+      const packsFold = foldHeading('Installed packs', 'fold-style-packs', packsOpen, true);
+      packsFold.addEventListener('click', () => {
+        folds.setOpen(packsKey, !packsOpen);
+        draw();
+      });
+      parts.push(packsFold);
+    }
+    if (view.packs.length > 0) parts.push(tiles(packs, view.packs, 'pack-styles'));
+    picker.replaceChildren(...parts);
+  };
+  draw();
+  return picker;
+}
+
+/** `schema` by section title: options without a group under `ungrouped` first, then each group in order. */
+export function optionGroups(
+  schema: readonly OptionSpec[],
+  ungrouped: string,
+): [string, OptionSpec[]][] {
+  const groups = new Map<string, OptionSpec[]>();
+  for (const spec of schema) {
+    const title = spec.group ?? ungrouped;
+    const list = groups.get(title) ?? [];
+    list.push(spec);
+    groups.set(title, list);
+  }
+  return [...groups];
+}
+
+/** The options of `schema` in sections: those without a group first, then each group in turn. */
+function optionSections(
+  schema: readonly OptionSpec[],
+  ungrouped: string,
+  values: OptionValues,
+  onChange: (key: string, value: OptionValue) => void,
+  files: FileChooser,
+): HTMLElement[] {
+  return optionGroups(schema, ungrouped).flatMap(([title, specs]) => [
+    section(title),
+    ...optionRows(specs, values, onChange, files, schema),
+  ]);
+}
+
+/** What an installed pack says about itself, with the button that removes it. */
+function packSection(state: StudioState, style: StyleDefinition): HTMLElement[] {
+  const pack = style.pack;
+  if (pack === undefined) return [];
+  const remove = button(
+    'Remove pack',
+    'remove-style-pack',
+    () => void removeStylePack(style.id, { layout: state.layout, scenes: state.project.scenes }),
+  );
+  return [
+    section('Pack'),
+    infoRow('Id', style.id),
+    infoRow('Version', pack.version),
+    infoRow('Author', pack.author),
+    infoRow('Licence', pack.license),
+    ...pack.fonts.map((font) => infoRow('Font', `${font.family} (${font.license})`)),
+    withTip(
+      infoRow('Needs', style.needs.length === 0 ? 'nothing' : style.needs.join(', ')),
+      'Worked out from the values and events the pack reads: what an export must load.',
+    ),
+    actions(remove),
+  ];
+}
+
+/** The section's rows: picker, note, the caller's rows, options, "Reset options" and the pack's info. */
+export function styleSection(input: StyleSectionInput): HTMLElement[] {
+  const { styles } = input;
+  const style = styles.find((entry) => entry.id === input.styleId);
+  const parts: HTMLElement[] = [];
+  if (styles.length > 0) parts.push(stylePicker(input));
+  // A style that is not installed: it is drawn in the type's default.
+  const { warning } = resolveStyle(currentStyles(), input.type, input.styleId);
+  if (warning !== null) parts.push(problem(describeStyleWarning(warning)));
+  if (style === undefined) return parts;
+  parts.push(...(input.before?.(style) ?? []));
+  const schema = style.options.filter((spec) => input.hidden?.(spec) !== true);
+  if (schema.length > 0) {
+    parts.push(
+      ...optionSections(
+        schema,
+        `${style.name} options`,
+        input.options,
+        input.onOption,
+        input.files,
+      ),
+    );
+    if (style.pack !== undefined) {
+      parts.push(actions(button('Reset options', 'reset-style-options', input.onReset)));
+    }
+  }
+  parts.push(...packSection(input.state, style));
+  return parts;
+}
