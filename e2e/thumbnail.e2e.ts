@@ -65,7 +65,9 @@ async function shot(name: string): Promise<void> {
 /** Answers the next save dialogs with `file`, keeping the options each was shown with. */
 async function answerSaveDialog(file: string): Promise<void> {
   await launched.app.evaluate(({ dialog }, target) => {
-    const shown = ((globalThis as { __saveDialogs?: unknown[] }).__saveDialogs ??= []);
+    const holder = globalThis as { __saveDialogs?: unknown[] };
+    const shown = holder.__saveDialogs ?? [];
+    holder.__saveDialogs = shown;
     dialog.showSaveDialog = (async (...args: unknown[]) => {
       shown.push(args[args.length - 1]);
       return { canceled: false, filePath: target };
