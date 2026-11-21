@@ -145,8 +145,10 @@ export async function importStylePack(
           // The pack is installed whether or not the page can read the list again just now.
           await refreshStylePacks().catch((error: unknown) => console.error(error));
           dialog.close();
-          onInstalled(pack);
+          // The newest toast is the one that stays: a pack that is not for the place it was
+          // imported from says so after the install.
           showToast(`Installed ${pack.manifest.id} ${pack.manifest.version}`);
+          onInstalled(pack);
         })
         .catch((error: unknown) => {
           confirm.disabled = false;
