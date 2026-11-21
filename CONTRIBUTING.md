@@ -22,8 +22,9 @@ npm run check     # typecheck, lint, audit, helper tests and unit tests
 
 `npm run check` must pass before you open a pull request. The end-to-end tests drive the real app
 (`npm run test:e2e`); they take long, so run the ones that cover what you changed, for example
-`npm run test:e2e -- e2e/settings.e2e.ts`. On Linux they open a virtual display by themselves
-and stay silent. Tests that need real beatmaps, skins or replays skip themselves when those
+`npm run test:e2e -- e2e/settings.e2e.ts`. On Linux they run in a virtual X display (`xvfb-run`, from the `xvfb` package) when no display
+is available, or whenever `ORD_E2E_XVFB=1` is set, and always under WSL; the app they start has its
+audio muted. Tests that need real beatmaps, skins or replays skip themselves when those
 files are not on your computer.
 
 ## Rules for the code

@@ -90,7 +90,7 @@ yourself to export with a hardware encoder. macOS is not supported.
 2. Run `osu-replay-director.exe` from the extracted folder.
 3. Windows SmartScreen may say it protected your PC the first time, because the app is not
    signed: choose More info, then Run anyway.
-4. To update, download the new zip and replace the folder. Your library and settings are kept
+4. To update, download the new zip and replace the folder. Your library, settings and cache are kept
    elsewhere (see the folder tables below), so replacing or deleting the folder loses nothing.
 
 **Linux** (`osu-replay-director-<version>-linux-x64.tar.gz`):
@@ -353,6 +353,19 @@ be deleted at any time (Settings → Library also clears parts of it):
 | -------- | -------------------------------------------------------------- |
 | Windows  | `%LOCALAPPDATA%\osu-replay-director\cache`                     |
 | Linux    | `$XDG_CACHE_HOME/osu-replay-director` (default `~/.cache/...`) |
+
+The settings folder is Electron's own (`userData`). It holds the settings of
+this computer (`machine-settings.json`: the volume, the encoder, the output
+folder and the like), the state of the check for a newer version
+(`update-check.json`), the osu! API client id and secret (the secret encrypted
+with the system's keychain), the ffmpeg choice and the export queue, and
+Chromium's own files. Do not share it: it holds the credentials. Back it up
+with the library folder if you want to keep your settings:
+
+| Platform | Folder                                                           |
+| -------- | ---------------------------------------------------------------- |
+| Windows  | `%APPDATA%\osu-replay-director`                                  |
+| Linux    | `$XDG_CONFIG_HOME/osu-replay-director` (default `~/.config/...`) |
 
 ### Tests that need real data
 
