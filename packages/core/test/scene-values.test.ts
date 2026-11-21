@@ -259,11 +259,13 @@ describe('the lists of a card', () => {
     expect(Math.max(...curve.map((point) => point.value as number))).toBe(1);
   });
 
-  it('give the judgements with the shares of a bar of them', () => {
+  it('give the judgements with where a bar of their counts puts each', () => {
     const failed = items(valuesOf({ online: true, failed: true }), 'play.judgements');
     expect(failed.map((judgement) => judgement.name)).toEqual(['300', '100', '50', 'Miss']);
     expect(failed.map((judgement) => judgement.text)).toEqual(['498', '61', '9', '8']);
     expect(failed.map((judgement) => judgement.usedBefore)).toEqual([0, 1, 2, 3]);
+    expect(failed.map((judgement) => judgement.countBefore)).toEqual([0, 498, 559, 568]);
+    expect(valuesOf({ online: true, failed: true }).get('play.judgements.total')).toBe(576);
     expect(valuesOf({ online: true, failed: true }).get('play.judgements.used')).toBe(4);
     // The passing sample has no 50 and no miss.
     expect(valuesOf().get('play.judgements.used')).toBe(2);

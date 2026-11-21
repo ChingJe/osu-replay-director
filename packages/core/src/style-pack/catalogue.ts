@@ -515,7 +515,10 @@ export const LIST_FIELD_INFO: Readonly<Record<string, Readonly<Record<string, Na
     count: field('number', 'How many of them the play has.'),
     text: field('text', 'The count as written (`1,284`).'),
     share: field('number', 'The count as a share of all four, 0 to 1 (0 when there are none).'),
-    before: field('number', 'The shares of the judgements before this one added up.'),
+    countBefore: field(
+      'number',
+      'The counts of the judgements before this one added up: where a bar of the counts starts this one.',
+    ),
     usedBefore: field('number', 'How many of the judgements before this one have a count.'),
   }),
   'online.topPlays': fields({
@@ -763,6 +766,10 @@ export const SCENE_VALUE_INFO: Readonly<Record<string, SceneNameInfo>> = dict<Sc
   'play.judgements': sceneField(
     'list',
     'The four judgements of the play: 300, 100, 50 and miss, each with its share of all of them.',
+  ),
+  'play.judgements.total': sceneField(
+    'number',
+    'How many judgements the play has in all: the four counts added up.',
   ),
   'play.judgements.used': sceneField('number', 'How many of the judgements have a count.'),
   'online.topPlays': sceneField(

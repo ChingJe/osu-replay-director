@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import {
   agoText,
   judgementItems,
+  judgementTotal,
   monthlyPlays,
   niceStep,
   scoreRow,
@@ -170,7 +171,7 @@ describe('the plays per month', () => {
 });
 
 describe('the judgements', () => {
-  it('are four, each with its share, and where a bar of the shares puts it', () => {
+  it('are four, each with its share, and where a bar of the counts puts it', () => {
     const data = sampleSceneData({ online: false, failed: true });
     const items = judgementItems(data);
     expect(items.map((item) => item.name)).toEqual(['300', '100', '50', 'Miss']);
@@ -181,7 +182,8 @@ describe('the judgements', () => {
     expect(items[0]!.share).toBe(498 / total);
     expect(items[3]!.share).toBe(8 / total);
     expect(items.map((item) => item.usedBefore)).toEqual([0, 1, 2, 3]);
-    expect(items[2]!.before).toBe(498 / total + 61 / total);
+    expect(items.map((item) => item.countBefore)).toEqual([0, 498, 498 + 61, 498 + 61 + 9]);
+    expect(judgementTotal(data)).toBe(total);
   });
 
   it('skips the judgements with no count in the gaps, and has no shares for no judgements', () => {
@@ -189,12 +191,16 @@ describe('the judgements', () => {
     const items = judgementItems(data);
     // The sample passes with no 50s and no misses.
     expect(items.map((item) => item.usedBefore)).toEqual([0, 1, 2, 2]);
+    const [great = 0, ok = 0] = items.map((item) => item.count);
+    expect(items.map((item) => item.countBefore)).toEqual([0, great, great + ok, great + ok]);
     expect(items[3]!.text).toBe('0');
-    const none = judgementItems({
+    const empty = {
       ...data,
       play: { ...data.play, counts: { count300: 0, count100: 0, count50: 0, countMiss: 0 } },
-    });
-    expect(none.every((item) => item.share === 0 && item.before === 0)).toBe(true);
+    };
+    const none = judgementItems(empty);
+    expect(judgementTotal(empty)).toBe(0);
+    expect(none.every((item) => item.share === 0 && item.countBefore === 0)).toBe(true);
   });
 });
 

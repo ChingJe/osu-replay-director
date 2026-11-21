@@ -160,17 +160,26 @@ export interface JudgementItem {
   readonly text: string;
   /** The count as a share of all four. */
   readonly share: number;
-  /** The shares of the judgements before this one, where a bar of them puts this one. */
-  readonly before: number;
+  /**
+   * The counts of the judgements before this one added up (a whole number, so a bar that puts
+   * this one at `room * countBefore / total` gets the same float as any other way of writing it).
+   */
+  readonly countBefore: number;
   /** How many of the judgements before this one have a count (a bar puts a gap after each). */
   readonly usedBefore: number;
 }
 
-/** The four judgements of a play, with where each stands in a bar of the shares. */
+/** How many judgements a play has in all: the four counts added up. */
+export function judgementTotal(data: SceneData): number {
+  const { counts } = data.play;
+  return JUDGEMENT_KINDS.reduce((sum, judgement) => sum + counts[judgement.count], 0);
+}
+
+/** The four judgements of a play, with where each stands in a bar of the counts. */
 export function judgementItems(data: SceneData): JudgementItem[] {
   const { counts } = data.play;
-  const total = JUDGEMENT_KINDS.reduce((sum, judgement) => sum + counts[judgement.count], 0);
-  let before = 0;
+  const total = judgementTotal(data);
+  let countBefore = 0;
   let usedBefore = 0;
   return JUDGEMENT_KINDS.map((judgement) => {
     const count = counts[judgement.count];
@@ -181,10 +190,10 @@ export function judgementItems(data: SceneData): JudgementItem[] {
       count,
       text: sceneText(data, judgement.field) ?? '0',
       share,
-      before,
+      countBefore,
       usedBefore,
     };
-    before += share;
+    countBefore += count;
     if (count > 0) usedBefore += 1;
     return item;
   });

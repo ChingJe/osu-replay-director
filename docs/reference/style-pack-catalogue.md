@@ -224,7 +224,7 @@ Moves: the `key` of a moving item may read `name`, `live`, `rank`.
 | `count` | `number` | - | How many of them the play has. |
 | `text` | `text` | - | The count as written (`1,284`). |
 | `share` | `number` | - | The count as a share of all four, 0 to 1 (0 when there are none). |
-| `before` | `number` | - | The shares of the judgements before this one added up. |
+| `countBefore` | `number` | - | The counts of the judgements before this one added up: where a bar of the counts starts this one. |
 | `usedBefore` | `number` | - | How many of the judgements before this one have a count. |
 
 ### `online.topPlays`
@@ -325,6 +325,7 @@ text each is written as on the cards is the `<field>.text` below.
 | `player.monthlyPlays.span` | `text` | - | `online` | The years `player.monthlyPlays` covers. |
 | `beatmap.strainCurve` | `list` | - | `performance` | The beatmap’s strain over time, one item per section; empty for fewer than two sections. |
 | `play.judgements` | `list` | - | - | The four judgements of the play: 300, 100, 50 and miss, each with its share of all of them. |
+| `play.judgements.total` | `number` | - | - | How many judgements the play has in all: the four counts added up. |
 | `play.judgements.used` | `number` | - | - | How many of the judgements have a count. |
 | `online.topPlays` | `list` | - | `online` | The player’s best scores, best first, then this play (`live`); empty without the osu! API. |
 | `online.topPlays.mods` | `list` | - | `online` | The mods of all the rows of `online.topPlays`, one after the other (`modStart` and `modEnd` of a row say which are its). |

@@ -12,6 +12,7 @@ import { gradeColour } from '../../grade-colors.ts';
 import {
   agoText,
   judgementItems,
+  judgementTotal,
   monthlyPlays,
   scoreRow,
   strainPoints,
@@ -197,16 +198,17 @@ export function sceneValues(data: SceneData): Map<string, Value> {
   const judgements = judgementItems(data);
   set(
     'play.judgements',
-    judgements.map(({ name, kind, count, text, share, before, usedBefore }): Item => ({
+    judgements.map(({ name, kind, count, text, share, countBefore, usedBefore }): Item => ({
       name,
       kind,
       count,
       text,
       share,
-      before,
+      countBefore,
       usedBefore,
     })),
   );
+  set('play.judgements.total', judgementTotal(data));
   set('play.judgements.used', judgements.filter((item) => item.count > 0).length);
   set('online.topPlays', topPlays.rows);
   set('online.topPlays.mods', topPlays.mods.slice(0, STYLE_PACK_LIMITS.sceneTopPlayMods));
