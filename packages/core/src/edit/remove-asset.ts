@@ -4,11 +4,14 @@
  * names the file is deleted from the layout together with all its clips, the sound clips that
  * take their sound from it and the links they are in; a sound clip that plays the file itself
  * is deleted with its links. A track the removal empties goes too, as it does when a layout
- * removes an element.
+ * removes an element. A card whose style has an option that names the file stays: the option is
+ * left empty, as a card without a picture is.
  */
 
 import { copyData } from '../field-checks.ts';
-import { jobAssetHashes } from '../layout/layout-assets.ts';
+import { choiceWithoutAsset, jobAssetHashes } from '../layout/layout-assets.ts';
+import type { SceneChoiceOptions } from '../layout/layout-assets.ts';
+import type { SceneKind } from '../scene-kinds.ts';
 import type { PlacedElement, VideoLayout } from '../layout/layout.ts';
 import { BUILTIN_STYLES } from '../style-pack/builtin-styles.ts';
 import { ELEMENT_TYPE_INFO } from '../styles/element-types.ts';
@@ -40,9 +43,19 @@ export interface AssetClipUse {
   readonly name: string;
 }
 
-/** Where a layout and a time line use a file. */
+/** A scene whose card has an option that names the file. */
+export interface AssetSceneUse {
+  readonly kind: SceneKind;
+}
+
+/** The scenes of a project: each one's style and option values. */
+export type AssetScenes = Readonly<Partial<Record<SceneKind, SceneChoiceOptions>>>;
+
+/** Where a layout, a time line and the scenes' cards use a file. */
 export interface AssetUses {
   readonly elements: readonly AssetElementUse[];
+  /** The cards whose options name the file, in the order of the scenes given. */
+  readonly scenes: readonly AssetSceneUse[];
   /** The clips that would go with them, in the order of their tracks. */
   readonly clips: readonly AssetClipUse[];
 }
@@ -61,12 +74,22 @@ function elementsNaming(
 const nameOfElement = (element: Readonly<PlacedElement>): string =>
   element.name ?? ELEMENT_TYPE_INFO[element.type].name;
 
-/** Where `layout` and `timeline` use the file `sha256`. */
+/** The scenes of `scenes` whose cards name the file `sha256` (by styles `registry` has). */
+function scenesNaming(scenes: AssetScenes, sha256: string, registry: StyleRegistry): SceneKind[] {
+  return (Object.entries(scenes) as [SceneKind, SceneChoiceOptions][])
+    .filter(([kind, choice]) =>
+      jobAssetHashes({ scenes: { [kind]: choice } }, registry).has(sha256),
+    )
+    .map(([kind]) => kind);
+}
+
+/** Where `layout`, `timeline` and the cards of `scenes` use the file `sha256`. */
 export function assetUses(
   layout: Readonly<VideoLayout>,
   timeline: Readonly<EditTimeline>,
   sha256: string,
   registry: StyleRegistry = BUILTIN_STYLES,
+  scenes: AssetScenes = {},
 ): AssetUses {
   const named = elementsNaming(layout, sha256, registry);
   const byId = new Map(named.map((element) => [element.id, element]));
@@ -107,6 +130,7 @@ export function assetUses(
   }
   return {
     elements: named.map((element) => ({ id: element.id, name: nameOfElement(element) })),
+    scenes: scenesNaming(scenes, sha256, registry).map((kind) => ({ kind })),
     clips,
   };
 }
@@ -119,13 +143,15 @@ export type AssetRemoval =
       readonly changed: boolean;
       readonly layout: VideoLayout;
       readonly timeline: EditTimeline;
+      /** The scenes with the file left out of their cards' options (the ones given when none names it). */
+      readonly scenes: AssetScenes;
       readonly uses: AssetUses;
     }
   | { readonly ok: false; readonly reason: string };
 
 /**
- * `layout` and `timeline` without any use of the file `sha256` (see the module's notes), and what
- * was removed. Refused, changing nothing, when a clip to delete is on a locked track. The inputs
+ * `layout`, `timeline` and `scenes` without any use of the file `sha256` (see the module's
+ * notes), and what was removed. Refused, changing nothing, when a clip to delete is on a locked track. The inputs
  * are not changed.
  */
 export function removeAssetUses(
@@ -133,14 +159,16 @@ export function removeAssetUses(
   timeline: Readonly<EditTimeline>,
   sha256: string,
   registry: StyleRegistry = BUILTIN_STYLES,
+  scenes: AssetScenes = {},
 ): AssetRemoval {
-  const uses = assetUses(layout, timeline, sha256, registry);
-  if (uses.elements.length === 0 && uses.clips.length === 0) {
+  const uses = assetUses(layout, timeline, sha256, registry, scenes);
+  if (uses.elements.length === 0 && uses.clips.length === 0 && uses.scenes.length === 0) {
     return {
       ok: true,
       changed: false,
       layout: layout as VideoLayout,
       timeline: timeline as EditTimeline,
+      scenes,
       uses,
     };
   }
@@ -162,6 +190,12 @@ export function removeAssetUses(
         ? (layout as VideoLayout)
         : { ...layout, elements: layout.elements.filter((element) => !gone.has(element.id)) },
     timeline: next,
+    scenes: Object.fromEntries(
+      Object.entries(scenes).map(([kind, choice]) => [
+        kind,
+        choiceWithoutAsset(choice, sha256, registry),
+      ]),
+    ),
     uses,
   };
 }

@@ -29,6 +29,30 @@ export interface AssetUsers {
     | undefined;
 }
 
+/** What a scene keeps of its card: its style and the style's option values. */
+export type SceneChoiceOptions = Readonly<{
+  styleId: string;
+  options: Readonly<Record<string, unknown>>;
+}>;
+
+/**
+ * `choice` without the file `sha256`: every asset option of its style that names the file is
+ * left empty (the option's default). The choice itself when none does.
+ */
+export function choiceWithoutAsset<T extends SceneChoiceOptions>(
+  choice: T,
+  sha256: string,
+  registry: StyleRegistry = BUILTIN_STYLES,
+): T {
+  const style = registry.get(choice.styleId);
+  const named = Object.entries(choice.options).filter(
+    ([key, value]) =>
+      value === sha256 && style?.options.some((spec) => spec.key === key && spec.kind === 'asset'),
+  );
+  if (named.length === 0) return choice;
+  return { ...choice, options: { ...choice.options, ...Object.fromEntries(named.map(([key]) => [key, ''])) } };
+}
+
 /**
  * The files the layout's elements and the scenes name: by asset options of styles `registry` has (`known`,
  * with the kinds of file every option naming it accepts: a file named by several options must

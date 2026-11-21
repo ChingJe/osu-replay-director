@@ -69,7 +69,7 @@ export { trackTransitions } from './transition-windows.ts';
 export type { TransitionWindow } from './transition-windows.ts';
 export { transitionSlots } from './settle-transitions.ts';
 export { assetUses, removeAssetUses } from './remove-asset.ts';
-export type { AssetClipUse, AssetUses } from './remove-asset.ts';
+export type { AssetClipUse, AssetSceneUse, AssetScenes, AssetUses } from './remove-asset.ts';
 export {
   PROJECT_MEDIA,
   PROJECT_MEDIA_NAMES,

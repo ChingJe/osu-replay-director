@@ -5,6 +5,11 @@ import { assetUses, removeAssetUses } from '../src/edit/index.ts';
 import type { VideoLayout } from '../src/layout/layout.ts';
 import { defaultLayout } from '../src/layout/layout.ts';
 import { addedElement, audioTrack, element, media, timeline, videoTrack } from './edit-fixtures.ts';
+import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
+import { packStyleDefinition } from '../src/style-pack/pack-style.ts';
+import { validateStylePack } from '../src/style-pack/validate.ts';
+import { registryWithPacks } from '../src/styles/registry.ts';
+import { scenePackManifest } from '../../../test-support/scene-pack.ts';
 
 const VIDEO = 'a'.repeat(64);
 const PICTURE = 'b'.repeat(64);
@@ -131,7 +136,7 @@ describe('assetUses', () => {
   });
 
   it('is empty for a file nothing uses', () => {
-    expect(assetUses(layout(), scenario(), 'e'.repeat(64))).toEqual({ elements: [], clips: [] });
+    expect(assetUses(layout(), scenario(), 'e'.repeat(64))).toEqual({ elements: [], scenes: [], clips: [] });
   });
 
   it('does not take a hash written under an option that is no file for a use', () => {
@@ -239,5 +244,67 @@ describe('removeAssetUses', () => {
     const copies = [JSON.stringify(ly), JSON.stringify(tl)];
     removeAssetUses(ly, tl, VIDEO);
     expect([JSON.stringify(ly), JSON.stringify(tl)]).toEqual(copies);
+  });
+});
+
+describe('a card whose option names a library file', () => {
+  /** The registry with a card pack that has a picture option, and the scenes: the player card in it. */
+  function withCard(picture: string): {
+    registry: ReturnType<typeof registryWithPacks>;
+    scenes: NonNullable<Parameters<typeof assetUses>[4]>;
+  } {
+    const checked = validateStylePack(
+      JSON.parse(JSON.stringify(scenePackManifest('playerCard', { picture: true }))),
+      ['style.json'],
+    );
+    if (!checked.ok) throw new Error('the pack is not sound');
+    const registry = registryWithPacks(BUILTIN_STYLES, [
+      packStyleDefinition(checked.pack.manifest, checked.pack.needs, 'e'.repeat(64)),
+    ]);
+    return {
+      registry,
+      scenes: {
+        playerCard: { styleId: 'example:playerCard.plain', options: { bar: true, picture } },
+        beatmapCard: { styleId: 'builtin:beatmapCard.centred', options: {} },
+      },
+    };
+  }
+
+  it('counts as a use of the file, once for each card', () => {
+    const { registry, scenes } = withCard(PICTURE);
+    expect(assetUses(layout(), scenario(), PICTURE, registry, scenes).scenes).toEqual([
+      { kind: 'playerCard' },
+    ]);
+    // The layout's element names the same picture: both are uses.
+    expect(assetUses(layout(), scenario(), PICTURE, registry, scenes).elements).toHaveLength(1);
+    expect(assetUses(layout(), scenario(), VIDEO, registry, scenes).scenes).toEqual([]);
+    // Without the scenes, none is counted.
+    expect(assetUses(layout(), scenario(), PICTURE, registry).scenes).toEqual([]);
+  });
+
+  it('is left in place with the option emptied when the file is removed', () => {
+    const file = 'f'.repeat(64);
+    const { registry, scenes } = withCard(file);
+    const result = removeAssetUses(layout(), scenario(), file, registry, scenes);
+    if (!result.ok) throw new Error(result.reason);
+    expect(result.changed).toBe(true);
+    expect(result.scenes.playerCard).toEqual({
+      styleId: 'example:playerCard.plain',
+      options: { bar: true, picture: '' },
+    });
+    // Nothing else of the project moves: the layout and the time line are the ones given.
+    expect(result.layout.elements).toHaveLength(layout().elements.length);
+    expect(clipIds(result.timeline)).toEqual(clipIds(scenario()));
+    expect(result.uses.scenes).toEqual([{ kind: 'playerCard' }]);
+    // The choice that names nothing is the one given.
+    expect(result.scenes.beatmapCard).toBe(scenes.beatmapCard);
+  });
+
+  it('changes nothing when no card names the file', () => {
+    const { registry, scenes } = withCard(PICTURE);
+    const result = removeAssetUses(layout(), scenario(), 'e'.repeat(64), registry, scenes);
+    if (!result.ok) throw new Error(result.reason);
+    expect(result.changed).toBe(false);
+    expect(result.scenes).toBe(scenes);
   });
 });
