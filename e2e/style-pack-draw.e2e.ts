@@ -569,7 +569,7 @@ const FITTING: Manifest = {
   version: '1.0.0',
   author: 'example',
   license: 'CC0-1.0',
-  box: { width: 360, height: 270, resize: 'scale' },
+  box: { width: 360, height: 440, resize: 'scale' },
   place: { x: 20, y: 520 },
   root: [
     {
@@ -622,6 +622,95 @@ const FITTING: Manifest = {
     },
     { type: 'ellipse', id: 'round', x: 300, y: 100, width: 40, height: 40, fill: '#f08c14' },
     {
+      // A plate under a right-aligned text at the bottom of its box: the text block ends at the
+      // box's bottom (190), the plate 6 px lower, and 12 px right of the text's right edge (270).
+      type: 'text',
+      id: 'plated-right',
+      text: 'Hxl',
+      x: 150,
+      y: 140,
+      width: 120,
+      height: 50,
+      align: 'right',
+      valign: 'bottom',
+      size: 40,
+      weight: 600,
+      colour: '#ffffff',
+      plate: { fill: '#f0c814', padding: [12, 6] },
+    },
+    // Two lines of a blue text on a plate each, 0.8 sizes apart (less than the font's height):
+    // at the bottom of a box 130 high, and in the middle of one.
+    ...(['bottom', 'middle'] as const).map((valign, index) => ({
+      type: 'text',
+      id: `lines-${valign}`,
+      text: 'H H',
+      x: 20 + index * 80,
+      y: 260,
+      width: 60,
+      height: 130,
+      wrap: true,
+      lineHeight: 0.8,
+      valign,
+      size: 60,
+      weight: 700,
+      colour: '#0000ff',
+      plate: { fill: '#f0c814', padding: [2, 0] },
+    })),
+    {
+      // The first baseline of lines 1.6 sizes apart (more than the font's height) sits on the
+      // bottom edge of the box (310), which is where the blue H ends.
+      type: 'text',
+      id: 'lines-baseline',
+      text: 'H H',
+      x: 180,
+      y: 260,
+      width: 60,
+      height: 50,
+      wrap: true,
+      lineHeight: 1.6,
+      valign: 'baseline',
+      size: 60,
+      weight: 700,
+      colour: '#0000ff',
+    },
+    {
+      // A text inside a group that hugs it, with 6 px of padding and a red backdrop.
+      type: 'group',
+      id: 'hug-text',
+      x: 250,
+      y: 268,
+      hug: true,
+      padding: [6, 6, 6, 6],
+      children: [
+        { type: 'rect', width: '100%', height: '100%', fill: '#c83232' },
+        { type: 'text', text: 'Hxl', size: 30, weight: 600, colour: '#ffffff' },
+      ],
+    },
+    // The same wide text of 100 px at most: shrunk in both directions, and squeezed in width.
+    {
+      type: 'text',
+      id: 'shrink-both',
+      text: 'HHHHHHHH',
+      x: 250,
+      y: 340,
+      size: 40,
+      weight: 600,
+      colour: '#00ff00',
+      maxWidth: 100,
+      shrink: 'both',
+    },
+    {
+      type: 'text',
+      id: 'shrink-x',
+      text: 'HHHHHHHH',
+      x: 250,
+      y: 390,
+      size: 40,
+      weight: 600,
+      colour: '#00ff00',
+      maxWidth: 100,
+    },
+    {
       // Centred on x: the two rectangles cover 10–100 (their middle 55) and are moved to the
       // middle of the group's 360, 125 px right, with the gap between them as it was.
       type: 'group',
@@ -652,6 +741,46 @@ describe('a pack that fits groups, and draws plates and strokes of every alignme
   const MAGENTA: [number, number, number] = [0xdc, 0x32, 0xdc];
   const ORANGE: [number, number, number] = [0xf0, 0x8c, 0x14];
   const CYAN: [number, number, number] = [0x32, 0xdc, 0xdc];
+  const isBlue = (r: number, g: number, b: number): boolean => b > 200 && r < 70 && g < 70;
+  const isGreen = (r: number, g: number, b: number): boolean => g > 200 && r < 70 && b < 70;
+  /**
+   * The pixels of the box (pack coordinates, ends included) that `match` accepts: where they
+   * start and end; null when there are none.
+   */
+  const extent = (
+    left: number,
+    right: number,
+    top: number,
+    bottom: number,
+    match: (r: number, g: number, b: number) => boolean,
+  ): {
+    left: number;
+    right: number;
+    top: number;
+    bottom: number;
+    width: number;
+    height: number;
+  } | null => {
+    let found: { left: number; right: number; top: number; bottom: number } | null = null;
+    for (let y = top; y <= bottom; y++) {
+      for (let x = left; x <= right; x++) {
+        const [r, g, b] = at(x, y);
+        if (!match(r, g, b)) continue;
+        found =
+          found === null
+            ? { left: x, right: x, top: y, bottom: y }
+            : {
+                left: Math.min(found.left, x),
+                right: Math.max(found.right, x),
+                top: Math.min(found.top, y),
+                bottom: Math.max(found.bottom, y),
+              };
+      }
+    }
+    return found === null
+      ? null
+      : { ...found, width: found.right - found.left + 1, height: found.bottom - found.top + 1 };
+  };
 
   beforeAll(async () => {
     await install('fitting', stylePackZip(FITTING));
@@ -716,6 +845,63 @@ describe('a pack that fits groups, and draws plates and strokes of every alignme
     expect(
       bright(frame, { x: boxX + 20, y: boxY + 132, width: 60, height: 36 }, 240),
     ).toBeGreaterThan(40);
+  });
+
+  it('draws the plate of a right-aligned text up to the text’s right and bottom edges', () => {
+    expect(near(at(279, 165), YELLOW)).toBe(true);
+    expect(near(at(286, 165), YELLOW)).toBe(false);
+    expect(near(at(210, 194), YELLOW)).toBe(true);
+    expect(near(at(210, 200), YELLOW)).toBe(false);
+  });
+
+  it('puts the lines of a line height below the font’s inside their plate', () => {
+    for (const x of [20, 100]) {
+      const plate = extent(x - 8, x + 70, 235, 460, (r, g, b) => near([r, g, b], YELLOW));
+      const ink = extent(x - 8, x + 70, 235, 460, isBlue);
+      // The glyphs of every line are on the plate, not above or below it.
+      expect(plate).not.toBeNull();
+      expect(ink).not.toBeNull();
+      expect(ink!.top).toBeGreaterThanOrEqual(plate!.top - 1);
+      expect(ink!.bottom).toBeLessThanOrEqual(plate!.bottom + 1);
+    }
+  });
+
+  it('sits the first baseline of lines spaced wider than the font on the box’s bottom edge', () => {
+    // The H of the first line ends on the baseline, at the box's bottom (260 + 50 = 310): the
+    // second line starts a line (96 px) below, so the first ink is the first H alone.
+    const first = extent(180, 240, 200, 340, isBlue);
+    expect(first).not.toBeNull();
+    expect(Math.abs(first!.bottom + 1 - 310)).toBeLessThanOrEqual(2);
+  });
+
+  it('wraps a text in the backdrop of the group that hugs it', () => {
+    // The padding is 6 px round the text, from (244, 262): red there, and none outside it.
+    expect(near(at(246, 280), RED)).toBe(true);
+    expect(near(at(241, 280), RED)).toBe(false);
+    expect(near(at(262, 264), RED)).toBe(true);
+    expect(near(at(262, 259), RED)).toBe(false);
+    const backdrop = extent(236, 340, 255, 330, (r, g, b) => near([r, g, b], RED));
+    const ink = extent(236, 340, 266, 320, (r, g, b) => r > 235 && g > 235 && b > 235);
+    expect(backdrop).not.toBeNull();
+    expect(ink).not.toBeNull();
+    expect(backdrop!.left).toBe(244);
+    // The padding is the same at the right, and below the text (as high as the font is).
+    expect(backdrop!.right - ink!.right).toBeGreaterThanOrEqual(5);
+    expect(backdrop!.right - ink!.right).toBeLessThanOrEqual(12);
+    expect(backdrop!.bottom - ink!.bottom).toBeGreaterThanOrEqual(5);
+  });
+
+  it('shrinks a text in both directions, where without it only the width shrinks', () => {
+    const both = extent(250, 360, 330, 385, isGreen);
+    const squeezed = extent(250, 360, 385, 440, isGreen);
+    expect(both).not.toBeNull();
+    expect(squeezed).not.toBeNull();
+    // Both are 100 wide at most; the one shrunk in both directions is that much lower too.
+    expect(both!.width).toBeLessThanOrEqual(102);
+    expect(squeezed!.width).toBeLessThanOrEqual(102);
+    expect(both!.width).toBeGreaterThan(80);
+    expect(both!.height / squeezed!.height).toBeLessThan(0.7);
+    expect(both!.height / squeezed!.height).toBeGreaterThan(0.25);
   });
 
   it('draws a translated node at its translation, and not where its box is', () => {
