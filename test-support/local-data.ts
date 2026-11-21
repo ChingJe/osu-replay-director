@@ -247,6 +247,18 @@ export const LOCAL_FILES = {
     false,
     'api-fixtures',
   ),
+  /**
+   * Real answers of the osu! API for a profile with badges and a custom cover
+   * (`api-fixtures-badges/manifest.json`, the layout of `api-fixtures/`): what the cards read of
+   * a profile beyond what the first recording has. Names and ids stay out of this repository.
+   */
+  apiFixturesBadgesManifest: localFile(
+    '.json',
+    'manifest',
+    'The recorded osu! API answers of a profile with badges (api-fixtures-badges/manifest.json)',
+    false,
+    'api-fixtures-badges',
+  ),
   /** The stable replay `stableSample` of the API sample manifest. */
   apiStableOsr: manifestReplay('api-test', 'stableSample'),
   /** The lazer replay `lazerSample` of the API sample manifest, on the same beatmap. */

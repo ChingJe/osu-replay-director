@@ -1,17 +1,101 @@
+/**
+ * What the scenes take of a play (`playSceneInput`): the beatmap's own settings, tempo and length
+ * stay what the file says whatever the play's mods do to the values the play is judged by, and a
+ * play is Auto's when it has no replay file, whatever its player is called.
+ */
 import { describe, expect, it } from 'vitest';
-import { resultScore } from '../src/export/scene-play.ts';
+import { createRules, parseBeatmap, processBeatmap } from '@ord/core';
+import type { AppliedMod, Game, Replay } from '@ord/core';
+import { osuFile } from '../../../test-support/osu-file.ts';
+import { playSceneInput } from '../src/export/scene-play.ts';
+import type { ExportPlay } from '../src/export/export-play.ts';
 
-describe('the score the results show', () => {
-  it('is the score the replay records, not the run’s own total', () => {
-    // The run's total was 3 points above the game's own for a long play.
-    expect(resultScore({ score: 14_110_970 }, { score: 14_110_973 })).toBe(14_110_970);
+/** HP 5, CS 3, OD 7, AR 8; 150 BPM; the objects span 1 s to 61 s. */
+const PARSED = parseBeatmap(
+  osuFile({
+    difficulty: {
+      HPDrainRate: 5,
+      CircleSize: 3,
+      OverallDifficulty: 7,
+      ApproachRate: 8,
+      SliderMultiplier: 1.4,
+      SliderTickRate: 1,
+    },
+    timingPoints: ['0,400,4,1,0,100,1,0'],
+    hitObjects: ['100,100,1000,1,0', '200,200,61000,1,0'],
+  }),
+);
+
+const GAME = {
+  score: 123_456,
+  accuracy: 0.97,
+  maxCombo: 2,
+  counts: { count300: 2, count100: 0, count50: 0, countMiss: 0 },
+  grade: 'S',
+} as unknown as Game;
+
+function input(mods: readonly AppliedMod[], replay: Replay | null) {
+  const rules = createRules({ client: 'stable', mods });
+  const play = {
+    data: {
+      parsed: PARSED,
+      beatmap: processBeatmap(PARSED, { mods: rules.mods }),
+      backgroundUrl: null,
+    },
+    rules,
+    replay,
+  } as unknown as ExportPlay['play'];
+  return playSceneInput({ play, result: GAME });
+}
+
+const REPLAY = { timestamp: 1_700_000_000_000 } as Replay;
+
+describe('the beatmap’s own settings in a play’s scene data', () => {
+  it('are the file’s whatever the play’s mods change', () => {
+    for (const mods of [[], [{ acronym: 'DT' }], [{ acronym: 'HT' }], [{ acronym: 'HR' }]]) {
+      const { beatmap } = input(mods, REPLAY);
+      expect(beatmap.base, JSON.stringify(mods)).toEqual({
+        cs: 3,
+        ar: 8,
+        od: 7,
+        hp: 5,
+        bpm: { main: 150, min: 150, max: 150 },
+        lengthMs: 60_000,
+      });
+    }
+    const adjusted = input(
+      [{ acronym: 'DA', settings: { circle_size: 6, approach_rate: 10, overall_difficulty: 2 } }],
+      REPLAY,
+    );
+    expect(adjusted.beatmap.base).toMatchObject({ cs: 3, ar: 8, od: 7, hp: 5 });
+    expect(adjusted.beatmap.cs).toBe(6);
   });
 
-  it('is the run’s total for Auto, which has no replay', () => {
-    expect(resultScore(null, { score: 14_110_973 })).toBe(14_110_973);
+  it('differ from the values under the mods, which a speed or difficulty mod changes', () => {
+    const hardRock = input([{ acronym: 'HR' }], REPLAY).beatmap;
+    expect(hardRock.base.ar).toBe(8);
+    expect(hardRock.ar).toBeCloseTo(10, 9);
+    expect(hardRock.base.cs).toBe(3);
+    expect(hardRock.cs).toBeCloseTo(3 * 1.3, 5);
+    const easy = input([{ acronym: 'EZ' }], REPLAY).beatmap;
+    expect(easy.base.od).toBe(7);
+    expect(easy.od).toBeCloseTo(3.5, 5);
+    const doubleTime = input([{ acronym: 'DT' }], REPLAY).beatmap;
+    // Speed mods leave the settings alone and change the tempo and length that are heard.
+    expect(doubleTime.base.bpm.main).toBe(150);
+    expect(doubleTime.bpm.main).toBeCloseTo(225, 9);
+    expect(doubleTime.base.lengthMs).toBe(60_000);
+    expect(doubleTime.lengthMs).toBeCloseTo(40_000, 9);
+    const halfTime = input([{ acronym: 'HT' }], REPLAY).beatmap;
+    expect(halfTime.bpm.main).toBeCloseTo(112.5, 9);
+    expect(halfTime.lengthMs).toBeCloseTo(80_000, 9);
   });
+});
 
-  it('is the run’s total when the replay records none', () => {
-    expect(resultScore({ score: 0 }, { score: 1_234_567 })).toBe(1_234_567);
+describe('whether a play is Auto’s', () => {
+  it('follows the replay: none is Auto, a file is a player, whatever the name', () => {
+    expect(input([], null).play.auto).toBe(true);
+    expect(input([], REPLAY).play.auto).toBe(false);
+    expect(input([], { ...REPLAY, playerName: 'Auto' } as Replay).play.auto).toBe(false);
   });
 });

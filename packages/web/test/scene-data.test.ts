@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { WidgetSources } from '@ord/core';
-import { buildSceneData } from '../src/scenes/build-scene-data.ts';
+import { buildSceneData, scenePlayOf } from '../src/scenes/build-scene-data.ts';
 import type { SceneDataInput } from '../src/scenes/build-scene-data.ts';
 import { LEADERBOARD_SIZE } from '@ord/core';
 import { sceneOnline, weightedPp } from '../src/scenes/scene-online.ts';
@@ -304,5 +304,31 @@ describe('buildSceneData', () => {
     expect(data.beatmap.stars).toBeNull();
     expect(data.play.pp).toBeNull();
     expect(data.play.calculator).toBeNull();
+  });
+});
+
+describe('scenePlayOf', () => {
+  it('gives the play’s pp, or none and a failure for a play marked failed', () => {
+    expect(scenePlayOf(widgetSources())).toEqual({ pp: 584.3, failed: false });
+    expect(scenePlayOf(widgetSources({ markedFailTime: 135_820 }))).toEqual({
+      pp: null,
+      failed: true,
+    });
+    // A play whose pp is not worked out (no calculator) has none, and has not failed.
+    expect(scenePlayOf(widgetSources({ performance: null }))).toEqual({ pp: null, failed: false });
+  });
+
+  it('is what the scene data is built from', async () => {
+    const widgets = widgetSources();
+    const data = await buildSceneData(dataInput(widgets));
+    expect(data.play.pp).toBe(scenePlayOf(widgets).pp);
+    expect(data.pictures).toEqual({});
+    const withPictures = await buildSceneData({
+      ...dataInput(widgets),
+      pictures: [{ url: 'https://assets.ppy.sh/profile-badges/a.png', sha256: 'a'.repeat(64) }],
+    });
+    expect(withPictures.pictures).toEqual({
+      'https://assets.ppy.sh/profile-badges/a.png': 'a'.repeat(64),
+    });
   });
 });
