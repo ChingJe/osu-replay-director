@@ -108,6 +108,48 @@ describe('the preview sound’s loudness answers', () => {
     sound.dispose();
   });
 
+  it('tells where the latest measure begins, whether the worker said so before it was asked or after', async () => {
+    const { PreviewAudio } = await import('../src/studio/preview/preview-audio.ts');
+    const sound = await PreviewAudio.create();
+    const worker = workers[0]!;
+    // Asked first: the answer comes when the worker says.
+    const first = sound.measure(plan, new Map([['song', 'a']]));
+    expect(worker.sent.find((m) => m.type === 'measure')).toMatchObject({
+      sources: [['song', 'a']],
+    });
+    const waiting = sound.measureStart(first);
+    worker.say({ type: 'started', id: first, fromMs: 12_000 });
+    expect(await waiting).toBe(12_000);
+    // Said first: it is kept for the one that asks.
+    const second = sound.measure(plan);
+    worker.say({ type: 'started', id: second, fromMs: 3000 });
+    expect(await sound.measureStart(second)).toBe(3000);
+    // The start of an older measure is not the latest's.
+    expect(await sound.measureStart(first)).toBe(0);
+    worker.say({ type: 'started', id: first, fromMs: 9 });
+    expect(await sound.measureStart(second)).toBe(3000);
+    sound.dispose();
+  });
+
+  it('lets go of the wait for a start when the measure is given up, answered or fails', async () => {
+    const { PreviewAudio } = await import('../src/studio/preview/preview-audio.ts');
+    const sound = await PreviewAudio.create();
+    const worker = workers[0]!;
+    const asked = sound.measure(plan);
+    const waiting = sound.measureStart(asked);
+    sound.measure(null);
+    expect(await waiting).toBe(0);
+    const answered = sound.measure(plan);
+    const waitingAnswer = sound.measureStart(answered);
+    worker.say({ type: 'loudness', id: answered, result: null });
+    expect(await waitingAnswer).toBe(0);
+    const failing = sound.measure(plan);
+    const waitingFailure = sound.measureStart(failing);
+    worker.onerror?.({ message: 'died' });
+    expect(await waitingFailure).toBe(0);
+    sound.dispose();
+  });
+
   it('passes on the worker’s guess from the song, whichever measure is the latest', async () => {
     const { PreviewAudio } = await import('../src/studio/preview/preview-audio.ts');
     const sound = await PreviewAudio.create();
