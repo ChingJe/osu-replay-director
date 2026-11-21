@@ -96,8 +96,8 @@ export const TARGET_LUFS_LIMITS = Object.freeze({ min: -24, max: -9 });
 
 /**
  * How many measured mixes the preview keeps to measure the loudness of the next one from the first
- * block an edit changed (undo and redo go back and forth between a few). A kept mix costs the text
- * of its cues plus 150 bytes for each second of the mix and 80 for each 100 ms: measured, 1.4 MB
- * for 22 minutes with 10,000 cues (a hit sound at every circle, three to a circle).
+ * block an edit changed (undo and redo go back and forth between a few). A kept mix is mostly the
+ * text of its cues: measured, 1.4 MB for 22 minutes with 10,000 cues (a hit sound at every
+ * circle, three to a circle).
  */
 export const MEASURED_MIXES_KEPT = 3;
