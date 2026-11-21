@@ -78,6 +78,7 @@ import { settleSaves } from './project/save-guard.ts';
 import { installMediaHook } from './render/media/test-hook.ts';
 import { installPeaksHook } from './studio/timeline/wave/test-hook.ts';
 import { mountSaveIndicator } from './shell/save-indicator.ts';
+import { announceUpdate } from './shell/update-notice.ts';
 import { askUnsaved } from './shell/unsaved-dialog.ts';
 import { el } from './dom.ts';
 import { confirmDialog } from './ui/confirm-dialog.ts';
@@ -361,6 +362,8 @@ async function start(): Promise<void> {
   void call('window.closeAnswer', { answer: 'ready' }).catch(() => {});
   showLibrary();
   for (const notice of notices) showToast(notice, 'error');
+  // After everything else, so that the notice never delays the library.
+  void announceUpdate();
 }
 
 logUncaughtErrors();

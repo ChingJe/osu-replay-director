@@ -368,6 +368,11 @@ export function privacyControl(ctx: SettingsContext): HTMLElement {
       : api === null || api.clientId === null
         ? statusBadge('off', 'Not set up')
         : statusBadge('bad', 'Set up, not connected');
+  const updates = ctx.data.updates;
+  const updateState =
+    updates === null
+      ? el('span', { class: 'spinner' })
+      : statusBadge(updates.enabled ? 'ok' : 'off', updates.enabled ? 'On' : 'Off');
   return el('div', { class: 'setting-stack' }, [
     el('ul', { class: 'setting-privacy' }, [
       item(
@@ -396,6 +401,13 @@ export function privacyControl(ctx: SettingsContext): HTMLElement {
             text: 'Only after you set up the API: online leaderboards, score links, avatars.',
           }),
           el('td', {}, [apiState]),
+        ]),
+        el('tr', { attrs: { 'data-connection': 'updates' } }, [
+          el('td', { text: 'api.github.com (project releases)' }),
+          el('td', {
+            text: 'When the app starts, at most once a day, while “Check for updates” is on. It only tells you about a newer version.',
+          }),
+          el('td', {}, [updateState]),
         ]),
       ]),
     ]),

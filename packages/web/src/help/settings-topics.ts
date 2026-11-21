@@ -29,8 +29,18 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     'General',
     [
       'Shows the version of the app, the system it runs on, the library folder, where the app keeps the files you import, and the cache folder, where it keeps what it can make again (the osu! API cache and temporary export files). “Open folder” shows either in the file manager. “Open logs folder” shows the log files, where the app writes errors, warnings and files it could not read; they stay on this computer, and the app keeps only the latest few and deletes ones older than 30 days. Attach them when you report a problem.',
+      '“Check for updates” (on by default) looks at the project’s GitHub releases page each time the app starts, at most once a day, and shows a notice with a link when a newer version is out. It only tells you: nothing is downloaded or installed. It is the only connection the app makes by itself besides the osu! API, and it sends nothing but the request itself, with the app’s version as its name. Turn it off and the app never connects on its own; “Check now” asks once, when you press it.',
     ],
-    ['version', 'platform', 'about', 'data folder', 'cache folder'],
+    [
+      'version',
+      'platform',
+      'about',
+      'data folder',
+      'cache folder',
+      'update',
+      'new version',
+      'release',
+    ],
   ),
   topic(
     'settings-import-videos',

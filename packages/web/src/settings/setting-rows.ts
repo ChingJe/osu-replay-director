@@ -119,6 +119,15 @@ export const SETTING_ROWS: readonly SettingRow[] = [
     keywords: 'log logs folder open report error diagnostics',
     help: 'settings-general',
   },
+  {
+    id: 'update-check',
+    category: 'general',
+    label: 'Check for updates',
+    description:
+      'Looks at the project’s GitHub releases page when the app starts, at most once a day, and tells you when a newer version is out. Nothing is downloaded or installed. It is the only connection the app makes by itself besides the osu! API.',
+    keywords: 'update new version release upgrade github notify internet connection',
+    help: 'settings-general',
+  },
   // ---- osu! folders
   {
     id: 'stable',

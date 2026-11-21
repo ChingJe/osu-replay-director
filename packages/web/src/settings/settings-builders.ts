@@ -42,6 +42,7 @@ import {
   versionControl,
 } from './system-rows.ts';
 import { autoLoadLeaderboardControl } from './online-rows.ts';
+import { updateCheckControl } from './update-rows.ts';
 import { importVideosControl, importVideosNote } from './import-rows.ts';
 import { libraryUseControl, settingsFileControl } from './portability-rows.ts';
 import {
@@ -98,6 +99,7 @@ export const BUILDERS: Readonly<
   'data-folder': { build: dataFolderControl },
   'cache-folder': { build: cacheFolderControl },
   'logs-folder': { build: logsFolderControl },
+  'update-check': { build: updateCheckControl },
   stable: { build: (ctx) => sourceControl(ctx, 'stable') },
   lazer: { build: (ctx) => sourceControl(ctx, 'lazer') },
   'read-only': {

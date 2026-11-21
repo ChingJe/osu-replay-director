@@ -68,6 +68,7 @@ function mountSettings(
     usage: null,
     mediaLibrary: null,
     api: null,
+    updates: null,
     ffmpeg: null,
     ffmpegBusy: false,
     skins: null,

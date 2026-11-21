@@ -14,6 +14,7 @@ import type {
   PickedFolder,
   SkinInfo,
   StorageUsage,
+  UpdateStatus,
 } from '@ord/core';
 import { el } from '../dom.ts';
 import type { KeyChord } from '../keys/shortcuts.ts';
@@ -55,6 +56,8 @@ export interface SettingsData {
   /** How many files the media library lists and what they take on disk; null until read. */
   mediaLibrary: { files: number; bytes: number } | null;
   api: OsuApiStatus | null;
+  /** The check for a newer version; null until read. */
+  updates: UpdateStatus | null;
   ffmpeg: FfmpegInfo | null;
   /** Whether ffmpeg is being looked for or tested. */
   ffmpegBusy: boolean;

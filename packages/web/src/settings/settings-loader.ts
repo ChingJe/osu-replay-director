@@ -53,6 +53,14 @@ export function startSettingsLoader(ctx: SettingsContext): (next: SettingsCatego
           }),
       );
     }
+    if (next === 'general' || next === 'privacy') {
+      once('updates', () =>
+        fetch(call('updates.status', {}), (updates) => (data.updates = updates), [
+          'update-check',
+          'privacy',
+        ]),
+      );
+    }
     if (next === 'library') {
       once('usage', () =>
         fetch(call('storage.usage', {}), (usage) => (data.usage = usage), ['disk-usage']),
