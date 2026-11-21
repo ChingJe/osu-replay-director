@@ -536,6 +536,7 @@ unit counts things.
 | `bins` | 200 | - | The most bins `bins()` cuts a list into. |
 | `separatorChars` | 2 | characters | The separator `thousands()` puts between thousands. |
 | `shadowBlur` | 32 | px | The blur of a shadow. |
+| `textBleed` | 64 | px | The room a text keeps round its glyphs for its shadow. |
 | `nameChars` | 40 | characters | The pack’s name. |
 | `authorChars` | 80 | characters | The pack’s author. |
 | `licenseChars` | 80 | characters | The pack’s license. |

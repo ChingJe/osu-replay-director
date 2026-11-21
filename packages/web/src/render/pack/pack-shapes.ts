@@ -136,6 +136,9 @@ function drawShadow(
   }
 }
 
+/** PixiJS's stroke alignment that puts a stroke on the inner side of a clockwise path (a box's edge). */
+const INNER = 1;
+
 /** What a draw made that has to be destroyed when the shape is drawn again. */
 export type Made = FillGradient | null;
 
@@ -191,6 +194,17 @@ function strokeRect(
   radius: Radii,
 ): void {
   const align = stroke.align ?? 'inside';
+  if (align === 'inner') {
+    // The edge itself is the path; the renderer offsets the stroke inwards from it.
+    roundedRect(graphics, 0, 0, width, height, radius);
+    graphics.stroke({
+      width: stroke.width,
+      color: colourNumber(stroke.colour),
+      alpha: stroke.colour.a,
+      alignment: INNER,
+    });
+    return;
+  }
   const w = align === 'inside' ? Math.min(stroke.width, width / 2, height / 2) : stroke.width;
   // How far the path is from the edge, outwards.
   const out = align === 'inside' ? -w / 2 : align === 'center' ? 0 : w / 2;
@@ -228,6 +242,16 @@ export function drawEllipse(graphics: Graphics, node: EllipseFrame): Made {
   }
   if (node.stroke !== null) {
     const align = node.stroke.align ?? 'inside';
+    if (align === 'inner') {
+      ellipsePath(graphics, width / 2, height / 2, width / 2, height / 2);
+      graphics.stroke({
+        width: node.stroke.width,
+        color: colourNumber(node.stroke.colour),
+        alpha: node.stroke.colour.a,
+        alignment: INNER,
+      });
+      return made;
+    }
     const w =
       align === 'inside' ? Math.min(node.stroke.width, width / 2, height / 2) : node.stroke.width;
     const out = align === 'inside' ? -w / 2 : align === 'center' ? 0 : w / 2;
@@ -250,7 +274,9 @@ export function drawPolygon(graphics: Graphics, node: PolygonFrame): Made {
     made = fill(graphics, node.fill, node.width, node.height);
   }
   if (node.stroke !== null) {
-    graphics.poly([...node.points], node.closed);
+    // The stroke follows the polygon's own points when it is not the outline that is filled.
+    if (node.linePoints !== undefined) graphics.poly([...node.linePoints], false);
+    else graphics.poly([...node.points], node.closed);
     graphics.stroke({
       width: node.stroke.width,
       color: colourNumber(node.stroke.colour),

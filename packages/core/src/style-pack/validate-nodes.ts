@@ -70,6 +70,7 @@ const OWN: Readonly<Record<NodeType, readonly string[]>> = dict({
     'before',
     'after',
     'close',
+    'strokePoints',
     'trimStart',
     'trimEnd',
     'fill',
@@ -88,6 +89,7 @@ const OWN: Readonly<Record<NodeType, readonly string[]>> = dict({
     'shrink',
     'minShrink',
     'lineHeight',
+    'bleed',
     'plate',
     'tint',
   ],
@@ -606,6 +608,10 @@ function checkPolygon(
     }
   }
   if (Object.hasOwn(node, 'close')) checkKeyword(context, `${path}.close`, 'close', node.close);
+  if (Object.hasOwn(node, 'strokePoints')) {
+    checkValue(context, `${path}.strokePoints`, node.strokePoints, 'boolean', scope);
+    if (!hasEach) context.report(`${path}.strokePoints`, 'is only used with each');
+  }
 }
 
 /** The `src` of an image: one of the pack's images, an image parameter, or an image value. */
@@ -677,6 +683,13 @@ function checkText(
     const least = node.minShrink;
     if (typeof least === 'number' && (least < 0 || least > 1)) {
       context.report(`${path}.minShrink`, `${least} is outside 0–1`);
+    }
+  }
+  if (Object.hasOwn(node, 'bleed')) {
+    checkValue(context, `${path}.bleed`, node.bleed, 'number', scope);
+    const room = node.bleed;
+    if (typeof room === 'number' && (room < 0 || room > STYLE_PACK_LIMITS.textBleed)) {
+      context.report(`${path}.bleed`, `${room} is outside 0–${STYLE_PACK_LIMITS.textBleed}`);
     }
   }
   if (Object.hasOwn(node, 'lineHeight')) {

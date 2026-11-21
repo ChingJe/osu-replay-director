@@ -189,3 +189,67 @@ describe('checking the cut and the extra points', () => {
     expect(errorsOf({ type: 'polygon', each: 'strains', ...FOLLOWS, close: 'none' })).toEqual([]);
   });
 });
+
+describe('a polygon whose stroke follows its own points', () => {
+  const frame = (polygon: Record<string, unknown>, until = 100) => {
+    const manifest = packWith(
+      {
+        root: [
+          {
+            type: 'polygon',
+            each: 'strains',
+            ...FOLLOWS,
+            untilX: 'var(--until)',
+            fill: '#ffffff',
+            stroke: { width: 2, colour: '#ff0000' },
+            ...polygon,
+          },
+        ],
+        params: [
+          {
+            key: 'until',
+            kind: 'number',
+            label: 'Until',
+            default: 0,
+            min: -100,
+            max: 100,
+            step: 1,
+          },
+        ],
+      },
+      'strainGraph',
+    );
+    return only(frameOf(manifest, { values: { strains: STRAINS }, params: { until } }), 'polygon');
+  };
+
+  it('is filled along the whole outline and stroked along the list’s points alone, cut like them', () => {
+    const area = frame({ ...AREA, strokePoints: true }, 15);
+    expect([...area.points]).toEqual([0, 50, 0, 40, 10, 40, 15, 35, 15, 35, 15, 50]);
+    expect(area.linePoints).toEqual([10, 40, 15, 35]);
+    expect(area.closed).toBe(true);
+  });
+
+  it('strokes the outline as before when it is not asked for, or there is nothing added', () => {
+    expect(frame({ ...AREA }, 15).linePoints).toBeUndefined();
+    expect(frame({ strokePoints: true }, 15).linePoints).toBeUndefined();
+    expect(frame({ ...AREA, strokePoints: false }, 15).linePoints).toBeUndefined();
+  });
+
+  it('can be switched by an expression, and is refused without a list', () => {
+    expect(frame({ ...AREA, strokePoints: 'var(--until) > 12' }, 15).linePoints).toEqual([
+      10, 40, 15, 35,
+    ]);
+    expect(frame({ ...AREA, strokePoints: 'var(--until) > 12' }, 11).linePoints).toBeUndefined();
+    expect(
+      errorsOf({
+        type: 'polygon',
+        points: [
+          [0, 0],
+          [10, 10],
+        ],
+        strokePoints: true,
+        stroke: { width: 1, colour: '#ffffff' },
+      }),
+    ).toEqual([expect.stringContaining('strokePoints')]);
+  });
+});

@@ -193,7 +193,10 @@ function sameShape(a: ShapeNode, b: ShapeNode): boolean {
   }
   if (a.type === 'polygon' && b.type === 'polygon') {
     return (
-      a.closed === b.closed && sameNumbers(a.points, b.points) && sameLineStroke(a.stroke, b.stroke)
+      a.closed === b.closed &&
+      sameNumbers(a.points, b.points) &&
+      sameNumbers(a.linePoints ?? [], b.linePoints ?? []) &&
+      sameLineStroke(a.stroke, b.stroke)
     );
   }
   return true;
@@ -462,6 +465,9 @@ class TextView extends NodeView {
     // with the line height); without one the font's own is used.
     const lineHeight = node.lineHeight === undefined ? 0 : node.lineHeight * node.size;
     if (style.lineHeight !== lineHeight) style.lineHeight = lineHeight;
+    // Room round the glyphs for a shadow's blur (PixiJS's own padding of the text's picture).
+    const bleed = node.bleed ?? 0;
+    if (style.padding !== bleed) style.padding = bleed;
     const lineAlign = node.wrap ? node.align : 'left';
     if (style.align !== lineAlign) style.align = lineAlign;
     const fill = colourNumber(node.colour);

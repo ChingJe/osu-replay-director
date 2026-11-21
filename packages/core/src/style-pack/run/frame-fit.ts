@@ -85,8 +85,10 @@ export function nodeBox(node: FrameNode): Box | null {
   }
 }
 
-/** The box that holds every node of `nodes`; null when none takes up anything. */
-export function contentBox(nodes: readonly FrameNode[]): Box | null {
+/** The edges of the box that holds every node of `nodes`; null when none takes up anything. */
+export function contentEdges(
+  nodes: readonly FrameNode[],
+): { left: number; top: number; right: number; bottom: number } | null {
   let left = Number.POSITIVE_INFINITY;
   let top = Number.POSITIVE_INFINITY;
   let right = Number.NEGATIVE_INFINITY;
@@ -101,7 +103,20 @@ export function contentBox(nodes: readonly FrameNode[]): Box | null {
     right = Math.max(right, box.x + box.width);
     bottom = Math.max(bottom, box.y + box.height);
   }
-  return found ? { x: left, y: top, width: right - left, height: bottom - top } : null;
+  return found ? { left, top, right, bottom } : null;
+}
+
+/** The box that holds every node of `nodes`; null when none takes up anything. */
+export function contentBox(nodes: readonly FrameNode[]): Box | null {
+  const edges = contentEdges(nodes);
+  return edges === null
+    ? null
+    : {
+        x: edges.left,
+        y: edges.top,
+        width: edges.right - edges.left,
+        height: edges.bottom - edges.top,
+      };
 }
 
 /** The padding of a group that hugs: top, right, bottom, left. */
@@ -127,9 +142,13 @@ export function huggedBox(
   };
 }
 
-/** How far content `size` long that starts at `start` moves to be in the middle of `length`. */
-export function centreShift(start: number, size: number, length: number): number {
-  return length / 2 - (start + size / 2);
+/**
+ * How far content between the edges `start` and `end` moves to be in the middle of `length`. The
+ * middle is taken from the two edges, as the sum of them halved, so that the result is the same
+ * float as a drawing that centres by its edges.
+ */
+export function centreShift(start: number, end: number, length: number): number {
+  return length / 2 - (start + end) / 2;
 }
 
 /** `node` moved by (`dx`, `dy`); the node itself when it does not move. */

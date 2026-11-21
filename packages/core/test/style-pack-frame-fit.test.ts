@@ -613,8 +613,8 @@ describe('the pure fitting functions', () => {
   });
 
   it('shifts content to the middle of a length', () => {
-    expect(centreShift(10, 60, 200)).toBe(60);
-    expect(centreShift(100, 50, 200)).toBe(-25);
+    expect(centreShift(10, 70, 200)).toBe(60);
+    expect(centreShift(100, 150, 200)).toBe(-25);
     expect(centreShift(0, 0, 0)).toBe(0);
   });
 

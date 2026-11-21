@@ -55,7 +55,7 @@ export function radiiOf(raw: Raw, width: number, height: number): Radii {
   return [all, all, all, all];
 }
 
-const STROKE_ALIGNS: readonly string[] = ['inside', 'center', 'outside'];
+const STROKE_ALIGNS: readonly string[] = ['inside', 'center', 'outside', 'inner'];
 
 /** The stroke of a box: its `align` is left out where it is the default, `inside`. */
 export function strokeOf(raw: Raw): FrameStroke | null {

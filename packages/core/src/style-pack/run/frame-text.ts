@@ -140,6 +140,8 @@ export function textNode(
   if (inherited.italic) frame.italic = true;
   if (both && shrink !== 1) frame.shrinkBoth = true;
   if (lineHeight !== undefined) frame.lineHeight = lineHeight;
+  const bleed = number(values.get('bleed'), 0);
+  if (bleed > 0) frame.bleed = Math.min(STYLE_PACK_LIMITS.textBleed, bleed);
   const rawPlate = values.get('plate');
   if (rawPlate !== undefined && text !== '') {
     // The plate follows the text as drawn: a text squeezed in width only has narrower lines.

@@ -10,7 +10,7 @@ import type { Colour, Gradient, ImageRef } from './values.ts';
 export type Paint = Colour | Gradient;
 
 /** Where a box's stroke is drawn relative to its edge; `inside` is the default. */
-export type StrokeAlign = 'inside' | 'center' | 'outside';
+export type StrokeAlign = 'inside' | 'center' | 'outside' | 'inner';
 
 export interface FrameStroke {
   readonly width: number;
@@ -101,6 +101,8 @@ export interface PolygonFrame extends FrameBase {
   /** x, y, x, y… in the node's own coordinates. */
   readonly points: readonly number[];
   readonly closed: boolean;
+  /** The points the stroke follows, open, when it is not the outline (`strokePoints`). */
+  readonly linePoints?: readonly number[];
   readonly fill: Paint | null;
   readonly stroke: LineStroke | null;
 }
@@ -173,6 +175,8 @@ export interface TextFrame extends FrameBase {
   readonly shrinkBoth?: true;
   /** The distance from one line to the next, in sizes of the font; left out for the font's own. */
   readonly lineHeight?: number;
+  /** Room kept round the glyphs for the shadow's blur, px; left out when none. */
+  readonly bleed?: number;
   /** The plate behind the text; left out without one. */
   readonly plate?: TextPlate;
   /** A colour the drawn text (its glyphs and shadow) is multiplied by; null: none. */

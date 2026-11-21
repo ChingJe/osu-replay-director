@@ -396,8 +396,11 @@
           "$ref": "#/$defs/expr"
         },
         "align": {
-          "description": "inside (the default) draws the stroke within the box, as CSS border-box does; center puts its middle on the edge; outside draws it round the box. The corner radii grow with an outside stroke.",
-          "anyOf": [{ "enum": ["inside", "center", "outside"] }, { "$ref": "#/$defs/enum-param" }]
+          "description": "inside (the default) draws the stroke within the box, as CSS border-box does; center puts its middle on the edge; outside draws it round the box. The corner radii grow with an outside stroke. inner also draws the stroke within the box, but lets the renderer offset it inwards from the box's own edge instead of drawing it on a path inset by half its width: the corners can differ from inside by a fraction of a pixel, and a stroke wider than half the box is not held to it. For a rectangle or an ellipse.",
+          "anyOf": [
+            { "enum": ["inside", "center", "outside", "inner"] },
+            { "$ref": "#/$defs/enum-param" }
+          ]
         }
       }
     },
@@ -926,6 +929,10 @@
         "close": {
           "enum": ["none", "path"]
         },
+        "strokePoints": {
+          "description": "With each, before or after: the stroke follows the points of the list alone, open, instead of the whole outline that is filled (an area under a curve with a line along the curve only). Default false.",
+          "oneOf": [{ "type": "boolean" }, { "$ref": "#/$defs/expr" }]
+        },
         "trimStart": {
           "$ref": "#/$defs/num",
           "description": "Where the drawn part of the line starts, 0 to 1 of its total length (0 by default); numbers written out must be 0–1; an expression is held to that range when drawn. Only with close: \"none\" and a stroke. Applied after untilX, before and after. With trimStart at or past trimEnd nothing is drawn. Both can be animated."
@@ -1210,6 +1217,10 @@
         "minShrink": {
           "description": "The least a text shrinks to, as a share of its size, 0 to 1 (default 0: no least). Used with maxWidth.",
           "oneOf": [{ "type": "number", "minimum": 0, "maximum": 1 }, { "$ref": "#/$defs/expr" }]
+        },
+        "bleed": {
+          "description": "Room in pixels, 0 to 64 (default 0), kept round the glyphs so that a shadow's blur is not cut off at the edge of the text's own picture. The text's box and place do not change.",
+          "oneOf": [{ "type": "number", "minimum": 0, "maximum": 64 }, { "$ref": "#/$defs/expr" }]
         }
       }
     },

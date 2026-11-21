@@ -13,12 +13,13 @@ import { animationState, resolveShare, sampleProperty } from './animate.ts';
 import { FrameScope } from './frame-scope.ts';
 import { textNode } from './frame-text.ts';
 import type { Inherited } from './frame-text.ts';
-import { centreShift, contentBox, huggedBox, moved } from './frame-fit.ts';
+import { centreShift, contentBox, contentEdges, huggedBox, moved } from './frame-fit.ts';
 import type { Padding } from './frame-fit.ts';
 import type {
   BlendMode,
   FrameBase,
   FrameNode,
+  PolygonFrame,
   GroupFrame,
   ImageFit,
   Mutable,
@@ -216,8 +217,9 @@ class FrameBuilder {
           stroke: strokeOf(values.get('stroke')),
         };
       case 'polygon': {
-        const drawn = this.#points(node);
-        if (drawn === null) return null;
+        const made = this.#points(node);
+        if (made === null) return null;
+        const drawn = made.outline;
         const closed = values.get('close') !== 'none';
         // Only an open line is trimmed; the trim comes after the cut and the extra points.
         // `number` turns a bound that is not finite (NaN, say) into its default, so such a bound
@@ -226,7 +228,7 @@ class FrameBuilder {
           ? drawn
           : trimPoints(drawn, number(values.get('trimStart'), 0), number(values.get('trimEnd'), 1));
         if (points === null) return null;
-        return {
+        const frame: Mutable<PolygonFrame> = {
           ...base,
           type: 'polygon',
           points,
@@ -234,6 +236,11 @@ class FrameBuilder {
           fill: paintOf(values.get('fill')),
           stroke: lineStrokeOf(values.get('stroke')),
         };
+        // The stroke follows the polygon's own points alone: the curve of an area, not its baseline.
+        if (closed && values.get('strokePoints') === true && made.line.length !== drawn.length) {
+          frame.linePoints = made.line;
+        }
+        return frame;
       }
       case 'image': {
         const src = values.get('src');
@@ -281,10 +288,11 @@ class FrameBuilder {
       [offsetX, offsetY, width, height] = [box.x, box.y, box.width, box.height];
       items = items.map((item) => moved(item, -offsetX, -offsetY));
     }
-    const inside = contentBox(items);
+    const inside = contentEdges(items);
     if (inside !== null) {
-      const dx = values.get('centerX') === true ? centreShift(inside.x, inside.width, width) : 0;
-      const dy = values.get('centerY') === true ? centreShift(inside.y, inside.height, height) : 0;
+      const dx = values.get('centerX') === true ? centreShift(inside.left, inside.right, width) : 0;
+      const dy =
+        values.get('centerY') === true ? centreShift(inside.top, inside.bottom, height) : 0;
       items = items.map((item) => moved(item, dx, dy));
     }
     // Back into the places of the written order, with the backdrop drawn against the final box.
@@ -398,14 +406,15 @@ class FrameBuilder {
     return table;
   }
 
-  #points(node: CompiledNode): number[] | null {
+  /** The outline of a polygon, and the points of its own (without those `before` and `after` add). */
+  #points(node: CompiledNode): { outline: number[]; line: number[] } | null {
     const { points } = node;
     if (points === null) return null;
     const scope = this.#scope;
     const flat: number[] = [];
     if (points.fixed !== null) {
       for (const [px, py] of points.fixed) if (!pushPoint(flat, px(scope), py(scope))) return null;
-      return flat;
+      return { outline: flat, line: flat };
     }
     const list = points.each!(scope);
     const items = Array.isArray(list) ? (list as readonly Item[]) : [];
@@ -448,7 +457,7 @@ class FrameBuilder {
     } finally {
       scope.ends = ends;
     }
-    return outline;
+    return { outline, line: flat };
   }
 
   /**

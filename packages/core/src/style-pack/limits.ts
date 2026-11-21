@@ -87,6 +87,7 @@ export const STYLE_PACK_LIMIT_INFO = Object.freeze({
   bins: count(200, 'The most bins `bins()` cuts a list into.'),
   separatorChars: size(2, 'characters', 'The separator `thousands()` puts between thousands.'),
   shadowBlur: size(32, 'px', 'The blur of a shadow.'),
+  textBleed: size(64, 'px', 'The room a text keeps round its glyphs for its shadow.'),
   nameChars: size(40, 'characters', 'The pack’s name.'),
   authorChars: size(80, 'characters', 'The pack’s author.'),
   licenseChars: size(80, 'characters', 'The pack’s license.'),
