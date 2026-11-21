@@ -47,10 +47,10 @@ import type { StylePackHandlerContext } from './style-pack-handlers.ts';
 import { createProjectHandlers } from './project-handlers.ts';
 import type { ProjectHandlerContext } from './project-handlers.ts';
 import { createSettingsHandlers } from './settings-handlers.ts';
-import { createUpdateHandlers } from './update-handlers.ts';
-import type { UpdateHandlerContext } from './update-handlers.ts';
 import type { SettingsHandlerContext } from './settings-handlers.ts';
 import { createThumbnailHandlers } from './thumbnail-handlers.ts';
+import { createUpdateHandlers } from './update-handlers.ts';
+import type { UpdateHandlerContext } from './update-handlers.ts';
 
 /** Sends an event to the app's page (if it is open); never throws. */
 export type EmitEvent = <E extends IpcEventName>(event: E, payload: IpcEvents[E]) => void;
