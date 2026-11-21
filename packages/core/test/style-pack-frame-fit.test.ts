@@ -618,6 +618,13 @@ describe('the pure fitting functions', () => {
     expect(centreShift(0, 0, 0)).toBe(0);
   });
 
+  it('takes the middle from the sum of the two edges, to the last bit', () => {
+    // Content from 86.71428571428571 to 893.7142857142857: the middle taken as start + size / 2
+    // would give 469.7857142857143, the sum of the edges halved 469.78571428571433.
+    expect(centreShift(86.71428571428571, 893.7142857142857, 1920)).toBe(469.78571428571433);
+    expect(centreShift(5.428571428571429, 3054.4285714285716, 1920)).toBe(-569.9285714285716);
+  });
+
   it('moves a node, and gives the node itself when it does not move', () => {
     const node = only(frameOf(packWith({ root: [rect(5, 6, 1, 1)] })), 'rect') as RectFrame;
     expect(moved(node, 0, 0)).toBe(node);
