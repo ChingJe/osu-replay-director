@@ -1,7 +1,8 @@
 /**
  * A made-up play of a fictional difficulty by a fictional player, with the website's data: what
  * a card's thumbnail in the style picker shows, so that no real player, beatmap or score is ever
- * drawn there. Every name, id and number is invented.
+ * drawn there. Every name, id and number is invented, and the names say so (`Sample Player`,
+ * `Sample Beatmap`), so that they cannot be taken for a real player or beatmap.
  */
 
 import type { OsuScore, OsuUser } from '../api-osu.ts';
@@ -78,10 +79,10 @@ const TOP_PLAYS = [642, 611, 598, 571, 566, 559, 552, 548].map((pp, i) =>
 const BASE: SceneData = {
   player: { name: 'Sample Player', playedAt: SAMPLE_PLAYED_AT, online: null },
   beatmap: {
-    title: 'Velvet Horizon',
-    artist: 'Lumen Drift',
-    version: 'Crimson Insane',
-    creator: 'Kaelin',
+    title: 'Sample Beatmap',
+    artist: 'Sample Artist',
+    version: 'Sample Difficulty',
+    creator: 'Sample Mapper',
     cs: 4,
     ar: 10.333,
     od: 9.778,
@@ -123,7 +124,7 @@ const BASE: SceneData = {
 
 const WEBSITE: NonNullable<SceneData['online']> = {
   leaderboardRank: 1,
-  previousFirst: sampleScore(571.2, { userId: 77, username: 'tidepool', beatmapId: 9001 }),
+  previousFirst: sampleScore(571.2, { userId: 77, username: 'Sample Rival', beatmapId: 9001 }),
   topPlays: TOP_PLAYS,
   topPlayIndex: 3,
   totalPpBefore: 9872.4,

@@ -61,9 +61,20 @@ export const SAMPLE_USER: OsuUser = {
 
 const TOP_PLAYS = SAMPLE_SCENE_DATA.online!.topPlays;
 
-/** The sample play (the core's, which the style picker's thumbnails show); `online` keeps the website's data, `failed` makes it fail at 70 %. */
+/** The names the tests' play has: the core's sample says "Sample …", the scenes' baselines were drawn with these. */
+const BEATMAP_NAMES = {
+  title: 'Velvet Horizon',
+  artist: 'Lumen Drift',
+  version: 'Crimson Insane',
+  creator: 'Kaelin',
+};
+
+/** The sample play (the core's, which the style picker's thumbnails show, under the tests' names); `online` keeps the website's data, `failed` makes it fail at 70 %. */
 export function sampleSceneData(options: { online: boolean; failed: boolean }): SceneData {
   const data = copy(SAMPLE_SCENE_DATA) as SceneData;
+  Object.assign(data.beatmap, BEATMAP_NAMES);
+  if (data.beatmap.online) Object.assign(data.beatmap.online, BEATMAP_NAMES);
+  if (data.online?.previousFirst) data.online.previousFirst.user.username = 'tidepool';
   if (options.online) {
     // The tests' sample user has a picture address; the core's, which no picture is fetched for, has none.
     data.player.online = copy(SAMPLE_USER);
