@@ -71,17 +71,38 @@ export function splitPrefs(prefs: Prefs): { portable: SettingsObject; machine: S
   return { portable: plain(portable), machine: plain(machine) };
 }
 
+/** Keys that would change an object's prototype or reach its constructor when assigned. */
+const UNSAFE_KEYS: ReadonlySet<string> = new Set(['__proto__', 'constructor', 'prototype']);
+
+/** The own fields of `value`, in order, without the keys that must never be copied. */
+function safeEntries(value: Record<string, unknown>): [string, unknown][] {
+  return Object.entries(value).filter(([key]) => !UNSAFE_KEYS.has(key));
+}
+
 /** `base` with the objects of `over` laid over its own, level by level; other values replace. */
 function overlay(base: unknown, over: unknown): unknown {
   if (!isPlainObject(base) || !isPlainObject(over)) return over === undefined ? base : over;
-  const merged: Record<string, unknown> = { ...base };
-  for (const [key, value] of Object.entries(over)) merged[key] = overlay(base[key], value);
+  const merged: Record<string, unknown> = Object.fromEntries(safeEntries(base));
+  for (const [key, value] of safeEntries(over)) merged[key] = overlay(merged[key], value);
   return merged;
+}
+
+/**
+ * The portable half without the fields that belong to this computer only, whatever the file
+ * says: a settings file that travels (exported, or synced with the library) must not choose
+ * where this computer writes its videos.
+ */
+function withoutMachineFields(portable: unknown): unknown {
+  if (!isPlainObject(portable) || !isPlainObject(portable.export)) return portable;
+  const { output } = portable.export;
+  if (!isPlainObject(output)) return portable;
+  const { folder: _folder, ...keptOutput } = output;
+  return { ...portable, export: { ...portable.export, output: keptOutput } };
 }
 
 /** The prefs' stored form, put together from its two halves (either may be missing). */
 export function joinPrefs(portable: unknown, machine: unknown): unknown {
-  return overlay(portable ?? {}, machine ?? {});
+  return overlay(withoutMachineFields(portable) ?? {}, machine ?? {});
 }
 
 /**

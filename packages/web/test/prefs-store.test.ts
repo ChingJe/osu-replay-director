@@ -68,6 +68,26 @@ describe('the two halves of the prefs', () => {
     expect(joinPrefs('text', 5)).toBe(5);
     expect(joinPrefs(undefined, undefined)).toEqual({});
   });
+
+  it('never take the output folder from the portable half', () => {
+    const traveled = { export: { output: { folder: '/elsewhere', fileNameTemplate: '{title}' } } };
+    expect(joinPrefs(traveled, {})).toEqual({ export: { output: { fileNameTemplate: '{title}' } } });
+    expect(joinPrefs(traveled, { export: { output: { folder: '/mine' } } })).toEqual({
+      export: { output: { fileNameTemplate: '{title}', folder: '/mine' } },
+    });
+  });
+
+  it('ignore keys that would reach the prototype of the result', () => {
+    const hostile = JSON.parse(
+      '{"__proto__":{"polluted":1},"a":{"constructor":{"x":1},"prototype":{"y":2},"ok":1}}',
+    );
+    const joined = joinPrefs(hostile, hostile) as Record<string, unknown>;
+    expect(Object.getPrototypeOf(joined)).toBe(Object.prototype);
+    expect(joined.polluted).toBeUndefined();
+    expect(joined).toEqual({ a: { ok: 1 } });
+    expect(Object.keys(joinPrefs({}, hostile) as object)).toEqual(['a']);
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+  });
 });
 
 /** A page whose main process keeps the settings; `fail` makes its writes fail. */
