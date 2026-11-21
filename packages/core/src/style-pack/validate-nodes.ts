@@ -17,6 +17,7 @@ import {
   checkKeyword,
   checkLetterSpacing,
   checkOrigin,
+  checkPlate,
   checkRadius,
   checkScale,
   checkShadow,
@@ -87,6 +88,7 @@ const OWN: Readonly<Record<NodeType, readonly string[]>> = dict({
     'shrink',
     'minShrink',
     'lineHeight',
+    'plate',
     'tint',
   ],
   repeat: ['each', 'count', 'max', 'item', 'key', 'move'],
@@ -689,6 +691,7 @@ function checkText(
   }
   if (Object.hasOwn(node, 'tint')) checkValue(context, `${path}.tint`, node.tint, 'colour', scope);
   if (Object.hasOwn(node, 'shadow')) checkShadow(context, `${path}.shadow`, node.shadow, scope);
+  if (Object.hasOwn(node, 'plate')) checkPlate(context, `${path}.plate`, node.plate, scope);
 }
 
 /**

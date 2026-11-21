@@ -14,6 +14,7 @@ import type {
   TextVAlign,
 } from './frame-types.ts';
 import type { CompiledNode, Raw } from './program.ts';
+import { plateOf } from './frame-plate.ts';
 import { colourOf, keyword, number, numberText, shadowOf } from './raw-values.ts';
 import type { EvalScope } from './scope.ts';
 import { cutText } from './text-functions.ts';
@@ -138,5 +139,17 @@ export function textNode(
   if (inherited.italic) frame.italic = true;
   if (both && shrink !== 1) frame.shrinkBoth = true;
   if (lineHeight !== undefined) frame.lineHeight = lineHeight;
+  const rawPlate = values.get('plate');
+  if (rawPlate !== undefined && text !== '') {
+    // The plate follows the text as drawn: a text squeezed in width only has narrower lines.
+    const plate = plateOf(
+      rawPlate,
+      both ? drawn : { ...drawn, lines: drawn.lines.map((width) => width * shrink) },
+      align,
+      valign,
+      base,
+    );
+    if (plate !== null) frame.plate = plate;
+  }
   return frame;
 }

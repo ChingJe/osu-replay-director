@@ -22,7 +22,14 @@ import type {
   TextFrame,
 } from '@ord/core';
 import type { Made } from './pack-shapes.ts';
-import { drawBorder, drawEllipse, drawMask, drawPolygon, drawRect } from './pack-shapes.ts';
+import {
+  drawBorder,
+  drawEllipse,
+  drawMask,
+  drawPlate,
+  drawPolygon,
+  drawRect,
+} from './pack-shapes.ts';
 import type { PackTextMeasurer } from './pack-text.ts';
 
 /** A picture ready to draw, with its nine-slice borders when the pack declared some. */
@@ -347,6 +354,10 @@ const ANCHOR_Y = { top: 0, middle: 0.5, baseline: 0, bottom: 1 } as const;
 class TextView extends NodeView {
   private shadowKey = '';
   private readonly text = new Text({ text: '', style: { fontSize: 16 } });
+  /** The plate under the text, made when the text has one (it is the first thing drawn). */
+  private plate: Graphics | null = null;
+  private plateKey = '';
+  private plateMade: Made = null;
 
   constructor() {
     super();
@@ -362,6 +373,7 @@ class TextView extends NodeView {
     this.place(node);
     const { text } = this;
     this.#style(node, context);
+    this.#plate(node);
     if (text.text !== node.text) text.text = node.text;
     const resolution = Math.max(1, context.resolution);
     if (text.resolution !== resolution) text.resolution = resolution;
@@ -384,6 +396,35 @@ class TextView extends NodeView {
     // the same text filled with that colour.
     text.tint = node.tint === null ? 0xffffff : colourNumber(node.tint);
     text.alpha = node.tint === null ? node.colour.a : node.colour.a * node.tint.a;
+  }
+
+  /** The plate behind the text, drawn again only when it changes. */
+  #plate(node: TextFrame): void {
+    const { plate } = node;
+    if (plate === undefined) {
+      if (this.plate === null) return;
+      this.plateMade?.destroy();
+      this.plateMade = null;
+      this.plate.destroy();
+      this.plate = null;
+      this.plateKey = '';
+      return;
+    }
+    if (this.plate === null) {
+      this.plate = new Graphics();
+      this.display.addChildAt(this.plate, 0);
+    }
+    const key = JSON.stringify(plate);
+    if (key === this.plateKey) return;
+    this.plateKey = key;
+    this.plate.position.set(plate.x, plate.y);
+    this.plateMade?.destroy();
+    this.plateMade = drawPlate(this.plate, plate);
+  }
+
+  override destroy(): void {
+    this.plateMade?.destroy();
+    super.destroy();
   }
 
   #style(node: TextFrame, context: ViewContext): void {

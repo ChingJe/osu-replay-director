@@ -152,6 +152,7 @@ const COMPOUND: Readonly<Record<string, readonly string[]>> = Object.freeze(
   Object.assign(Object.create(null) as Record<string, readonly string[]>, {
     stroke: ['width', 'colour', 'cap', 'join'],
     shadow: ['x', 'y', 'blur', 'colour'],
+    plate: ['fill', 'stroke', 'radius', 'padding', 'height'],
   }),
 );
 
@@ -252,9 +253,11 @@ class Builder {
         (field) =>
           [
             field,
-            PARAMETRIC_KEYWORDS.includes(field)
-              ? this.keyword(object[field])
-              : this.raw(object[field], field === 'colour' ? 'colour' : 'number'),
+            field === 'stroke' && name === 'plate'
+              ? this.compound(object[field], 'stroke')
+              : PARAMETRIC_KEYWORDS.includes(field)
+                ? this.keyword(object[field])
+                : this.raw(object[field], field === 'colour' ? 'colour' : 'number'),
           ] as const,
       );
     return (scope) => {
@@ -270,7 +273,9 @@ class Builder {
     if (name === 'scale' || name === 'radius' || name === 'translate') {
       return this.raw(source, 'number');
     }
-    if (name === 'stroke' || name === 'shadow') return this.compound(source, name);
+    if (name === 'stroke' || name === 'shadow' || name === 'plate') {
+      return this.compound(source, name);
+    }
     if (PARAMETRIC_KEYWORDS.includes(name)) return this.keyword(source);
     return this.raw(source, KIND[name] ?? 'number');
   }

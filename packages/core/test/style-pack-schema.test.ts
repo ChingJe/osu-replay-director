@@ -102,6 +102,17 @@ describe('the JSON Schema of style.json', () => {
         { type: 'text', text: 'a', wrap: true, width: 80, maxWidth: 50, shrink: 'var(--how)' },
         { type: 'text', text: 'a', maxWidth: 50, minShrink: 'box.width / 1000' },
         { type: 'text', text: 'a', wrap: true, width: 30, lineHeight: 1.25 },
+        {
+          type: 'text',
+          text: 'a',
+          plate: {
+            fill: 'linear-gradient(0deg, #fff, #000)',
+            stroke: { width: 1, colour: '#fff' },
+            radius: 4,
+            padding: [6, 'box.width / 100'],
+            height: 20,
+          },
+        },
       ];
     });
     expect(schemaAccepts(SCHEMA, SCHEMA, pack)).toBe(true);
@@ -345,6 +356,23 @@ describe('the JSON Schema of style.json', () => {
       change((p) => (p.root = [{ type: 'text', text: 'a', lineHeight: 0.5 }])),
     ],
     ['a lineHeight over 3', change((p) => (p.root = [{ type: 'text', text: 'a', lineHeight: 4 }]))],
+    ['a plate without a fill', change((p) => (p.root = [{ type: 'text', text: 'a', plate: {} }]))],
+    [
+      'a plate with a shadow',
+      change((p) => (p.root = [{ type: 'text', text: 'a', plate: { fill: '#fff', shadow: {} } }])),
+    ],
+    [
+      'a plate padding of three',
+      change(
+        (p) =>
+          (p.root = [{ type: 'text', text: 'a', plate: { fill: '#fff', padding: [1, 2, 3] } }]),
+      ),
+    ],
+    [
+      'a plate with a negative radius',
+      change((p) => (p.root = [{ type: 'text', text: 'a', plate: { fill: '#fff', radius: -1 } }])),
+    ],
+    ['a plate on a rect', change((p) => (p.root = [{ type: 'rect', plate: { fill: '#fff' } }]))],
     ['a hug on a rect', change((p) => (p.root = [{ type: 'rect', hug: true }]))],
     ['a centerX on a text', change((p) => (p.root = [{ type: 'text', text: 'a', centerX: true }]))],
     [

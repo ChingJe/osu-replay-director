@@ -1118,6 +1118,34 @@
           "description": "The distance from one line to the next of a text that wraps, in sizes of the font, 0.8 to 3 (1.25: a quarter of the size more than the size). Without it the font's own line height is used. An expression is held to the range.",
           "oneOf": [{ "type": "number", "minimum": 0.8, "maximum": 3 }, { "$ref": "#/$defs/expr" }]
         },
+        "plate": {
+          "description": "A plate behind the text, drawn under the glyphs: as wide as the widest line as drawn (after shrinking) plus 2 x padding[0], and no wider than the node's width when it has one; as high as the lines plus 2 x padding[1], or height; centred on the lines wherever the alignment put them. The corners are held to half the short side. A text with no characters has no plate.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["fill"],
+          "properties": {
+            "fill": {
+              "$ref": "#/$defs/expr"
+            },
+            "stroke": {
+              "$ref": "#/$defs/stroke"
+            },
+            "radius": {
+              "oneOf": [{ "type": "number", "minimum": 0 }, { "$ref": "#/$defs/expr" }]
+            },
+            "padding": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "oneOf": [{ "type": "number", "minimum": 0 }, { "$ref": "#/$defs/expr" }]
+              }
+            },
+            "height": {
+              "oneOf": [{ "type": "number", "exclusiveMinimum": 0 }, { "$ref": "#/$defs/expr" }]
+            }
+          }
+        },
         "minShrink": {
           "description": "The least a text shrinks to, as a share of its size, 0 to 1 (default 0: no least). Used with maxWidth.",
           "oneOf": [{ "type": "number", "minimum": 0, "maximum": 1 }, { "$ref": "#/$defs/expr" }]

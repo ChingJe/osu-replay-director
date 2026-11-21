@@ -18,6 +18,7 @@ import type {
   PolygonFrame,
   Radii,
   RectFrame,
+  TextPlate,
 } from '@ord/core';
 
 export function cssColour(colour: Colour): string {
@@ -149,16 +150,41 @@ function drawShadow(
 export type Made = FillGradient | null;
 
 export function drawRect(graphics: Graphics, node: RectFrame): Made {
+  return drawBox(
+    graphics,
+    node.width,
+    node.height,
+    node.radius,
+    node.fill,
+    node.stroke,
+    node.shadow,
+  );
+}
+
+/** The plate behind a text, drawn like a rectangle (its corner radius is the same on all four). */
+export function drawPlate(graphics: Graphics, plate: TextPlate): Made {
+  const r = plate.radius;
+  return drawBox(graphics, plate.width, plate.height, [r, r, r, r], plate.fill, plate.stroke, null);
+}
+
+function drawBox(
+  graphics: Graphics,
+  width: number,
+  height: number,
+  radius: Radii,
+  paint: Paint | null,
+  stroke: FrameStroke | null,
+  shadow: FrameShadow | null,
+): Made {
   graphics.clear();
-  const { width, height, radius } = node;
   if (width <= 0 || height <= 0) return null;
-  if (node.shadow !== null) drawShadow(graphics, node.shadow, width, height, radius);
+  if (shadow !== null) drawShadow(graphics, shadow, width, height, radius);
   let made: Made = null;
-  if (node.fill !== null) {
+  if (paint !== null) {
     roundedRect(graphics, 0, 0, width, height, radius);
-    made = fill(graphics, node.fill, width, height);
+    made = fill(graphics, paint, width, height);
   }
-  if (node.stroke !== null) strokeRect(graphics, node.stroke, width, height, radius);
+  if (stroke !== null) strokeRect(graphics, stroke, width, height, radius);
   return made;
 }
 

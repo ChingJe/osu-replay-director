@@ -162,7 +162,7 @@ export function checkStroke(
   path: string,
   value: unknown,
   scope: ExprScope,
-  how: 'box' | 'line' | 'colourOnly' = 'box',
+  how: 'box' | 'line' | 'colourOnly' | 'plain' = 'box',
 ): void {
   if (!isPlainObject(value)) {
     context.report(path, 'must be an object');
@@ -217,6 +217,65 @@ export function checkShadow(
   if (Object.hasOwn(value, 'colour'))
     checkValue(context, `${path}.colour`, value.colour, 'colour', scope);
   else context.report(`${path}.colour`, 'is required');
+}
+
+/** The properties of a text's plate. */
+const PLATE_KEYS = ['fill', 'stroke', 'radius', 'padding', 'height'];
+
+/**
+ * Checks the `plate` of a text: `{ fill, stroke?, radius?, padding?, height? }`. The plate's size
+ * follows the text; a number written out for `radius` or `padding` must not be below 0 and one
+ * for `height` must be above 0.
+ */
+export function checkPlate(
+  context: PackContext,
+  path: string,
+  value: unknown,
+  scope: ExprScope,
+): void {
+  if (!isPlainObject(value)) {
+    context.report(path, 'must be an object');
+    return;
+  }
+  for (const key of Object.keys(value)) {
+    if (!PLATE_KEYS.includes(key)) context.report(`${path}.${key}`, 'is not a property of a plate');
+  }
+  if (Object.hasOwn(value, 'fill')) checkValue(context, `${path}.fill`, value.fill, 'fill', scope);
+  else context.report(`${path}.fill`, 'is required');
+  if (Object.hasOwn(value, 'stroke')) {
+    checkStroke(context, `${path}.stroke`, value.stroke, scope, 'plain');
+  }
+  if (Object.hasOwn(value, 'radius')) {
+    checkValue(context, `${path}.radius`, value.radius, 'number', scope);
+    if (finite(value.radius) && value.radius < 0) {
+      context.report(`${path}.radius`, `${value.radius} is below 0`);
+    }
+  }
+  if (Object.hasOwn(value, 'padding'))
+    checkPlatePadding(context, `${path}.padding`, value.padding, scope);
+  if (Object.hasOwn(value, 'height')) {
+    checkValue(context, `${path}.height`, value.height, 'number', scope);
+    if (finite(value.height) && value.height <= 0) {
+      context.report(`${path}.height`, 'must be larger than 0');
+    }
+  }
+}
+
+/** The padding of a plate: `[x, y]`, the space either side of the text and above and below it. */
+function checkPlatePadding(
+  context: PackContext,
+  path: string,
+  padding: unknown,
+  scope: ExprScope,
+): void {
+  if (!Array.isArray(padding) || padding.length !== 2) {
+    context.report(path, 'must be [x, y]');
+    return;
+  }
+  padding.forEach((side: unknown, index) => {
+    checkValue(context, `${path}[${index}]`, side, 'number', scope);
+    if (finite(side) && side < 0) context.report(`${path}[${index}]`, `${side} is below 0`);
+  });
 }
 
 /** `font`: a role of the theme, a shipped font, one of the pack's fonts, or a font parameter. */
