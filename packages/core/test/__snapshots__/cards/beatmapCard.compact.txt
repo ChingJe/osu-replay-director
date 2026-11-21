@@ -20,16 +20,17 @@ group#croot 0,0 1920x1080
         rect#cversionsize 0,0 560x40 fill none
         text#cversiontext 0,0 560x40 "Sample Difficulty" body 28 w600 left/middle #f3f5f9 shadow 0,2 blur 8 #000000@0.35
       group#cmodsgroup 790,172 360x40
-        rect#cmodsbox 0,0 360x40 fill none
-        group#cmodsmods 0,0 360x40
-          group#cmodsbadge 214,0 68x40
-            rect#cmodsplate 0,0 68x40 fill #ffd36e
-            rect#cmodsrule 34,0 0x40 fill none
-            text#cmodstext 34,20 0x0 "HD" body 20 w800 center/middle #141821
-          group#cmodsbadge 292,0 68x40
-            rect#cmodsplate 0,0 68x40 fill #c79bff
-            rect#cmodsrule 34,0 0x40 fill none
-            text#cmodstext 34,20 0x0 "DT" body 20 w800 center/middle #141821
+        group#cmodsholder 0,0 360x40
+          rect#cmodsbox 0,0 360x40 fill none
+          group#cmodsmods 0,0 360x40
+            group#cmodsbadge 214,0 68x40
+              rect#cmodsplate 0,0 68x40 fill #ffd36e
+              rect#cmodsrule 34,0 0x40 fill none
+              text#cmodstext 34,20 0x0 "HD" body 20 w800 center/middle #141821
+            group#cmodsbadge 292,0 68x40
+              rect#cmodsplate 0,0 68x40 fill #c79bff
+              rect#cmodsrule 34,0 0x40 fill none
+              text#cmodstext 34,20 0x0 "DT" body 20 w800 center/middle #141821
       group#cmappergroup 50,220 1100x32
         text#cmappertext 0,0 1100x32 "mapped by Sample Mapper" body 20 w400 left/middle #a9b1c2 shadow 0,2 blur 8 #000000@0.35
       group#cfactsgroup 50,272 1100x88
@@ -101,16 +102,17 @@ group#croot 0,0 1920x1080
         rect#cversionsize 0,0 560x40 fill none
         text#cversiontext 0,0 560x40 "Sample Difficulty" body 28 w600 left/middle #f3f5f9 shadow 0,2 blur 8 #000000@0.35
       group#cmodsgroup 790,172 360x40
-        rect#cmodsbox 0,0 360x40 fill none
-        group#cmodsmods 0,0 360x40
-          group#cmodsbadge 214,0 68x40
-            rect#cmodsplate 0,0 68x40 fill #ffd36e
-            rect#cmodsrule 34,0 0x40 fill none
-            text#cmodstext 34,20 0x0 "HD" body 20 w800 center/middle #141821
-          group#cmodsbadge 292,0 68x40
-            rect#cmodsplate 0,0 68x40 fill #c79bff
-            rect#cmodsrule 34,0 0x40 fill none
-            text#cmodstext 34,20 0x0 "DT" body 20 w800 center/middle #141821
+        group#cmodsholder 0,0 360x40
+          rect#cmodsbox 0,0 360x40 fill none
+          group#cmodsmods 0,0 360x40
+            group#cmodsbadge 214,0 68x40
+              rect#cmodsplate 0,0 68x40 fill #ffd36e
+              rect#cmodsrule 34,0 0x40 fill none
+              text#cmodstext 34,20 0x0 "HD" body 20 w800 center/middle #141821
+            group#cmodsbadge 292,0 68x40
+              rect#cmodsplate 0,0 68x40 fill #c79bff
+              rect#cmodsrule 34,0 0x40 fill none
+              text#cmodstext 34,20 0x0 "DT" body 20 w800 center/middle #141821
       group#cmappergroup 50,220 1100x32
         text#cmappertext 0,0 1100x32 "mapped by Sample Mapper" body 20 w400 left/middle #a9b1c2 shadow 0,2 blur 8 #000000@0.35
       group#cfactsgroup 50,272 1100x88
@@ -164,16 +166,17 @@ group#croot 0,0 1920x1080
         rect#cversionsize 0,0 560x40 fill none
         text#cversiontext 0,0 560x40 "Sample Difficulty" body 28 w600 left/middle #f3f5f9 shadow 0,2 blur 8 #000000@0.35
       group#cmodsgroup 790,172 360x40
-        rect#cmodsbox 0,0 360x40 fill none
-        group#cmodsmods 0,0 360x40
-          group#cmodsbadge 214,0 68x40
-            rect#cmodsplate 0,0 68x40 fill #ffd36e
-            rect#cmodsrule 34,0 0x40 fill none
-            text#cmodstext 34,20 0x0 "HD" body 20 w800 center/middle #141821
-          group#cmodsbadge 292,0 68x40
-            rect#cmodsplate 0,0 68x40 fill #c79bff
-            rect#cmodsrule 34,0 0x40 fill none
-            text#cmodstext 34,20 0x0 "DT" body 20 w800 center/middle #141821
+        group#cmodsholder 0,0 360x40
+          rect#cmodsbox 0,0 360x40 fill none
+          group#cmodsmods 0,0 360x40
+            group#cmodsbadge 214,0 68x40
+              rect#cmodsplate 0,0 68x40 fill #ffd36e
+              rect#cmodsrule 34,0 0x40 fill none
+              text#cmodstext 34,20 0x0 "HD" body 20 w800 center/middle #141821
+            group#cmodsbadge 292,0 68x40
+              rect#cmodsplate 0,0 68x40 fill #c79bff
+              rect#cmodsrule 34,0 0x40 fill none
+              text#cmodstext 34,20 0x0 "DT" body 20 w800 center/middle #141821
       group#cmappergroup 50,220 1100x32
         text#cmappertext 0,0 1100x32 "mapped by Sample Mapper" body 20 w400 left/middle #a9b1c2 shadow 0,2 blur 8 #000000@0.35
       group#cfactsgroup 50,272 1100x88
@@ -231,16 +234,17 @@ group#croot 0,0 1920x1080
         rect#cversionsize 0,0 560x40 fill none
         text#cversiontext 0,0 560x40 "Sample Difficulty" body 28 w600 left/middle #f3f5f9 shadow 0,2 blur 8 #000000@0.35
       group#cmodsgroup 790,172 360x40 opacity 1
-        rect#cmodsbox 0,0 360x40 fill none
-        group#cmodsmods 0,0 360x40
-          group#cmodsbadge 214,0 68x40
-            rect#cmodsplate 0,0 68x40 fill #ffd36e
-            rect#cmodsrule 34,0 0x40 fill none
-            text#cmodstext 34,20 0x0 "HD" body 20 w800 center/middle #141821
-          group#cmodsbadge 292,0 68x40
-            rect#cmodsplate 0,0 68x40 fill #c79bff
-            rect#cmodsrule 34,0 0x40 fill none
-            text#cmodstext 34,20 0x0 "DT" body 20 w800 center/middle #141821
+        group#cmodsholder 0,0 360x40
+          rect#cmodsbox 0,0 360x40 fill none
+          group#cmodsmods 0,0 360x40
+            group#cmodsbadge 214,0 68x40
+              rect#cmodsplate 0,0 68x40 fill #ffd36e
+              rect#cmodsrule 34,0 0x40 fill none
+              text#cmodstext 34,20 0x0 "HD" body 20 w800 center/middle #141821
+            group#cmodsbadge 292,0 68x40
+              rect#cmodsplate 0,0 68x40 fill #c79bff
+              rect#cmodsrule 34,0 0x40 fill none
+              text#cmodstext 34,20 0x0 "DT" body 20 w800 center/middle #141821
       group#cmappergroup 50,220 1100x32 opacity 0.99
         text#cmappertext 0,0 1100x32 "mapped by Sample Mapper" body 20 w400 left/middle #a9b1c2 shadow 0,2 blur 8 #000000@0.35
       group#cfactsgroup 50,272 1100x88 opacity 0.93
@@ -312,36 +316,37 @@ group#croot 0,0 1920x1080
         rect#cversionsize 0,0 560x40 fill none
         text#cversiontext 0,0 560x40 "Sample Difficulty" body 28 w600 left/middle #f3f5f9 shadow 0,2 blur 8 #000000@0.35
       group#cmodsgroup 790,172 360x40
-        rect#cmodsbox 0,0 360x40 fill none
-        group#cmodsmods 0,0 360x40
-          group#cmodsbadge -176,0 68x40
-            rect#cmodsplate 0,0 68x40 fill #ffd36e
-            rect#cmodsrule 34,0 0x40 fill none
-            text#cmodstext 34,20 0x0 "HD" body 20 w800 center/middle #141821
-          group#cmodsbadge -98,0 68x40
-            rect#cmodsplate 0,0 68x40 fill #ff8a7a
-            rect#cmodsrule 34,0 0x40 fill none
-            text#cmodstext 34,20 0x0 "HR" body 20 w800 center/middle #141821
-          group#cmodsbadge -20,0 68x40
-            rect#cmodsplate 0,0 68x40 fill #c79bff
-            rect#cmodsrule 34,0 0x40 fill none
-            text#cmodstext 34,20 0x0 "DT" body 20 w800 center/middle #141821
-          group#cmodsbadge 58,0 68x40
-            rect#cmodsplate 0,0 68x40 fill #ffd36e
-            rect#cmodsrule 34,0 0x40 fill none
-            text#cmodstext 34,20 0x0 "FL" body 20 w800 center/middle #141821
-          group#cmodsbadge 136,0 68x40
-            rect#cmodsplate 0,0 68x40 fill #ff8a7a
-            rect#cmodsrule 34,0 0x40 fill none
-            text#cmodstext 34,20 0x0 "SD" body 20 w800 center/middle #141821
-          group#cmodsbadge 214,0 68x40
-            rect#cmodsplate 0,0 68x40 fill #8fe3a5
-            rect#cmodsrule 34,0 0x40 fill none
-            text#cmodstext 34,20 0x0 "NF" body 20 w800 center/middle #141821
-          group#cmodsbadge 292,0 68x40
-            rect#cmodsplate 0,0 68x40 fill #b4bccb
-            rect#cmodsrule 34,0 0x40 fill none
-            text#cmodstext 34,20 0x0 "ZZ" body 20 w800 center/middle #141821
+        group#cmodsholder 0,0 360x40
+          rect#cmodsbox 0,0 360x40 fill none
+          group#cmodsmods 0,0 360x40
+            group#cmodsbadge -176,0 68x40
+              rect#cmodsplate 0,0 68x40 fill #ffd36e
+              rect#cmodsrule 34,0 0x40 fill none
+              text#cmodstext 34,20 0x0 "HD" body 20 w800 center/middle #141821
+            group#cmodsbadge -98,0 68x40
+              rect#cmodsplate 0,0 68x40 fill #ff8a7a
+              rect#cmodsrule 34,0 0x40 fill none
+              text#cmodstext 34,20 0x0 "HR" body 20 w800 center/middle #141821
+            group#cmodsbadge -20,0 68x40
+              rect#cmodsplate 0,0 68x40 fill #c79bff
+              rect#cmodsrule 34,0 0x40 fill none
+              text#cmodstext 34,20 0x0 "DT" body 20 w800 center/middle #141821
+            group#cmodsbadge 58,0 68x40
+              rect#cmodsplate 0,0 68x40 fill #ffd36e
+              rect#cmodsrule 34,0 0x40 fill none
+              text#cmodstext 34,20 0x0 "FL" body 20 w800 center/middle #141821
+            group#cmodsbadge 136,0 68x40
+              rect#cmodsplate 0,0 68x40 fill #ff8a7a
+              rect#cmodsrule 34,0 0x40 fill none
+              text#cmodstext 34,20 0x0 "SD" body 20 w800 center/middle #141821
+            group#cmodsbadge 214,0 68x40
+              rect#cmodsplate 0,0 68x40 fill #8fe3a5
+              rect#cmodsrule 34,0 0x40 fill none
+              text#cmodstext 34,20 0x0 "NF" body 20 w800 center/middle #141821
+            group#cmodsbadge 292,0 68x40
+              rect#cmodsplate 0,0 68x40 fill #b4bccb
+              rect#cmodsrule 34,0 0x40 fill none
+              text#cmodstext 34,20 0x0 "ZZ" body 20 w800 center/middle #141821
       group#cmappergroup 50,220 1100x32
         text#cmappertext 0,0 1100x32 "mapped by Sample Mapper" body 20 w400 left/middle #a9b1c2 shadow 0,2 blur 8 #000000@0.35
       group#cfactsgroup 50,272 1100x88
@@ -413,16 +418,17 @@ group#croot 0,0 1920x1080
         rect#cversionsize 0,0 560x40 fill none
         text#cversiontext 0,0 560x40 "Sample Difficulty" body 28 w600 left/middle #f3f5f9 shadow 0,2 blur 8 #000000@0.35
       group#cmodsgroup 790,172 360x40
-        rect#cmodsbox 0,0 360x40 fill none
-        group#cmodsmods 0,0 360x40
-          group#cmodsbadge 214,0 68x40
-            rect#cmodsplate 0,0 68x40 fill #ffd36e
-            rect#cmodsrule 34,0 0x40 fill none
-            text#cmodstext 34,20 0x0 "HD" body 20 w800 center/middle #141821
-          group#cmodsbadge 292,0 68x40
-            rect#cmodsplate 0,0 68x40 fill #c79bff
-            rect#cmodsrule 34,0 0x40 fill none
-            text#cmodstext 34,20 0x0 "DT" body 20 w800 center/middle #141821
+        group#cmodsholder 0,0 360x40
+          rect#cmodsbox 0,0 360x40 fill none
+          group#cmodsmods 0,0 360x40
+            group#cmodsbadge 214,0 68x40
+              rect#cmodsplate 0,0 68x40 fill #ffd36e
+              rect#cmodsrule 34,0 0x40 fill none
+              text#cmodstext 34,20 0x0 "HD" body 20 w800 center/middle #141821
+            group#cmodsbadge 292,0 68x40
+              rect#cmodsplate 0,0 68x40 fill #c79bff
+              rect#cmodsrule 34,0 0x40 fill none
+              text#cmodstext 34,20 0x0 "DT" body 20 w800 center/middle #141821
       group#cmappergroup 50,220 1100x32
         text#cmappertext 0,0 1100x32 "mapped by Sample Mapper" body 20 w400 left/middle #a9b1c2 shadow 0,2 blur 8 #000000@0.35
       group#cfactsgroup 50,272 1100x88

@@ -360,6 +360,35 @@ describe('the mod badges', () => {
     expect(row('right')).toEqual([254, 332]);
   });
 
+  it('run out of their box when there are more than it holds, without the card growing round them', () => {
+    const card = (acronyms: string[], layout: 'classic' | 'compact') => {
+      const data = played((d) => {
+        d.play.mods = acronyms.map((acronym) => ({ acronym }));
+      });
+      const frame =
+        layout === 'classic'
+          ? cardFrame(BEATMAP_CARD_CLASSIC, data, { align: 'center' }, SETTLED)
+          : cardFrame(BEATMAP_CARD_COMPACT, data, {}, SETTLED);
+      return [box(byId(frame, idOf('card'))), box(byId(frame, idOf('mods')))];
+    };
+    const many = Array.from({ length: 20 }, () => 'HD');
+    for (const layout of ['classic', 'compact'] as const) {
+      expect(card(many, layout), layout).toEqual(card(['HD'], layout));
+    }
+    // The compact card’s row is flush right: the badges that do not fit are cut off at the left.
+    const frame = cardFrame(
+      BEATMAP_CARD_COMPACT,
+      played((d) => {
+        d.play.mods = many.map((acronym) => ({ acronym }));
+      }),
+      {},
+      SETTLED,
+    );
+    const first = (byId(frame, 'cmodsmods')!.node as Extract<FrameNode, { type: 'group' }>)
+      .children[0]!;
+    expect(first.x).toBe(360 - (20 * 68 + 19 * 10));
+  });
+
   it('are coloured by the kind of mod, with the light text of NM on its dark badge', () => {
     const colours = (acronyms: string[]) => {
       const frame = cardFrame(

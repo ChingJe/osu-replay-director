@@ -136,45 +136,55 @@ export function modBadgeParts(element: CardElement, key: string): PillParts {
   return {
     vars: {},
     nodes: [
-      boxNode(key, element),
+      // A row of more mods than the box holds runs out of it, and the card goes on closing up
+      // round the box: the group hugs the box alone, and the row, which is sized by the group
+      // (shares), is not counted.
       {
-        type: 'repeat',
-        id: `${key}mods`,
-        each: 'play.modBadges',
-        max: MAX_BADGES,
-        x: 0,
-        y: 0,
-        width: rect.width,
-        height,
-        layout: { direction: 'row', gap: height * 0.25, align: align[style.align] },
-        item: {
-          type: 'group',
-          id: `${key}badge`,
-          hug: true,
-          padding: [0, side, 0, side],
-          minWidth: height * 1.7,
-          centerX: true,
-          children: [
-            {
-              type: 'rect',
-              id: `${key}plate`,
-              width: '100%',
-              height: '100%',
-              radius: `min(${height * 0.25}, theme.card.radius)`,
-              fill: badgeColour(),
+        type: 'group',
+        id: `${key}holder`,
+        hug: true,
+        children: [
+          boxNode(key, element),
+          {
+            type: 'repeat',
+            id: `${key}mods`,
+            each: 'play.modBadges',
+            max: MAX_BADGES,
+            x: 0,
+            y: 0,
+            width: '100%',
+            height: '100%',
+            layout: { direction: 'row', gap: height * 0.25, align: align[style.align] },
+            item: {
+              type: 'group',
+              id: `${key}badge`,
+              hug: true,
+              padding: [0, side, 0, side],
+              minWidth: height * 1.7,
+              centerX: true,
+              children: [
+                {
+                  type: 'rect',
+                  id: `${key}plate`,
+                  width: '100%',
+                  height: '100%',
+                  radius: `min(${height * 0.25}, theme.card.radius)`,
+                  fill: badgeColour(),
+                },
+                { type: 'rect', id: `${key}rule`, x: 0, y: 0, width: 0, height },
+                centredText({
+                  id: `${key}text`,
+                  text: '{item.acronym}',
+                  y: height / 2,
+                  size: style.size,
+                  weight: 800,
+                  colour: `match(item.acronym, 'NM', ${OTHER_MOD_COLOUR}, ${BADGE_TEXT})`,
+                  extra: { letterSpacing: 0.04 * style.size },
+                }),
+              ],
             },
-            { type: 'rect', id: `${key}rule`, x: 0, y: 0, width: 0, height },
-            centredText({
-              id: `${key}text`,
-              text: '{item.acronym}',
-              y: height / 2,
-              size: style.size,
-              weight: 800,
-              colour: `match(item.acronym, 'NM', ${OTHER_MOD_COLOUR}, ${BADGE_TEXT})`,
-              extra: { letterSpacing: 0.04 * style.size },
-            }),
-          ],
-        },
+          },
+        ],
       },
     ],
   };
