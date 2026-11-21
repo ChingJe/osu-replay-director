@@ -250,7 +250,15 @@ try {
         input.hidden = true;
         document.body.append(input);
       });
-      await page.setInputFiles('#smoke-dropped', picture);
+      // Over a remote connection Playwright would send the file's bytes, which have no path on
+      // this computer; the debugger protocol sets the file itself, as a drop does.
+      const session = await page.context().newCDPSession(page);
+      const { root } = await session.send('DOM.getDocument');
+      const { nodeId } = await session.send('DOM.querySelector', {
+        nodeId: root.nodeId,
+        selector: '#smoke-dropped',
+      });
+      await session.send('DOM.setFileInputFiles', { files: [picture], nodeId });
       const inspected = await page
         .evaluate(async () => {
           const input = document.getElementById('smoke-dropped');
@@ -263,7 +271,7 @@ try {
         .catch((error) => ({ ok: false, error }));
       check(
         inspected.ok === true && inspected.value.length === 1,
-        `the media worker inspects a dropped picture (${inspected.ok ? JSON.stringify(inspected.value[0]).slice(0, 80) : JSON.stringify(inspected.error).slice(0, 80)})`,
+        `the media worker inspects a dropped picture (${JSON.stringify(inspected.ok ? inspected.value[0] : inspected.error)?.slice(0, 80)})`,
       );
       const title = await page.title();
       check(title !== '', `the window has a title (${JSON.stringify(title)})`);
