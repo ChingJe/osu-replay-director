@@ -2,7 +2,7 @@
  * What the tests of the built-in cards share: the sample play with and without the osu! API, the
  * frame of a card pack at a moment of its own time, and where the nodes of a frame are.
  */
-import { SAMPLE_SCENE_DATA } from '../src/scenes/sample-scene-data.ts';
+import { LEGACY_SAMPLE_SCENE_DATA as SAMPLE_SCENE_DATA } from '../../../test-support/legacy-scene-data.ts';
 import type { SceneData } from '../src/scenes/scene-data.ts';
 import { CLASSIC_THEME } from '../src/theme/theme.ts';
 import type { ComponentTheme } from '../src/theme/theme.ts';

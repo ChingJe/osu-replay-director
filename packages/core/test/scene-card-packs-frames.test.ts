@@ -5,7 +5,7 @@
  * fixtures' fixed-width font) and does not depend on the platform or the graphics card.
  */
 import { describe, it } from 'vitest';
-import { SAMPLE_SCENE_DATA } from '../src/scenes/sample-scene-data.ts';
+import { LEGACY_SAMPLE_SCENE_DATA as SAMPLE_SCENE_DATA } from '../../../test-support/legacy-scene-data.ts';
 import type { SceneData } from '../src/scenes/scene-data.ts';
 import { CLASSIC_THEME, DIRECTOR_THEME } from '../src/theme/theme.ts';
 import type { ComponentTheme } from '../src/theme/theme.ts';

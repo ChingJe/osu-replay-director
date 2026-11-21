@@ -2,8 +2,8 @@
  * Made-up scene data for tests and screenshots: a play of a fictional difficulty by a fictional
  * player, with or without the osu! API, passed or failed. Every name, id and number is invented.
  */
-import { SAMPLE_SCENE_DATA } from '../packages/core/src/index.ts';
 import type { ExportOnline, OsuScore, OsuUser, SceneData } from '../packages/core/src/index.ts';
+import { LEGACY_SAMPLE_SCENE_DATA as SAMPLE_SCENE_DATA } from './legacy-scene-data.ts';
 
 /** A deep copy of plain data, so that tests can change the data freely. */
 function copy<T>(value: T): T {
@@ -119,6 +119,7 @@ export function sampleOnline(): ExportOnline {
       { userId: 4242, sha256: 'a'.repeat(64) },
       { userId: 77, sha256: 'b'.repeat(64) },
     ],
+    pictures: [],
   });
 }
 
@@ -130,4 +131,5 @@ export const EMPTY_ONLINE: ExportOnline = Object.freeze({
   player: null,
   topPlays: null,
   avatars: [],
+  pictures: [],
 }) as unknown as ExportOnline;
