@@ -67,7 +67,7 @@ describe('the content box of a list of nodes', () => {
     expect(contentBox(group.children)).toEqual({ x: 20, y: 30, width: 30, height: 20 });
   });
 
-  it('does not count a node that has opacity 0, which is drawn though it cannot be seen', () => {
+  it('counts a node that has opacity 0, which is drawn though it cannot be seen', () => {
     const group = groupOf({ children: [rect(0, 0, 10, 10), rect(90, 0, 10, 10, { opacity: 0 })] });
     expect(contentBox(group.children)).toEqual({ x: 0, y: 0, width: 100, height: 10 });
   });
