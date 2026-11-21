@@ -249,6 +249,7 @@ export type {
   Radii,
   RectFrame,
   EllipseFrame,
+  StrokeAlign,
   TextFrame,
   TextPlate,
 } from './style-pack/run/frame-types.ts';

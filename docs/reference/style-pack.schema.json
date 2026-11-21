@@ -342,6 +342,25 @@
       }
     },
     "stroke": {
+      "description": "The stroke of a rectangle, ellipse or image: the width and colour, and where it sits relative to the box edge.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["width", "colour"],
+      "properties": {
+        "width": {
+          "$ref": "#/$defs/num"
+        },
+        "colour": {
+          "$ref": "#/$defs/expr"
+        },
+        "align": {
+          "description": "inside (the default) draws the stroke within the box, as CSS border-box does; center puts its middle on the edge; outside draws it round the box. The corner radii grow with an outside stroke.",
+          "anyOf": [{ "enum": ["inside", "center", "outside"] }, { "$ref": "#/$defs/enum-param" }]
+        }
+      }
+    },
+    "plain-stroke": {
+      "description": "The stroke of a plate: the width and colour, drawn inside the plate.",
       "type": "object",
       "additionalProperties": false,
       "required": ["width", "colour"],
@@ -1128,7 +1147,7 @@
               "$ref": "#/$defs/expr"
             },
             "stroke": {
-              "$ref": "#/$defs/stroke"
+              "$ref": "#/$defs/plain-stroke"
             },
             "radius": {
               "oneOf": [{ "type": "number", "minimum": 0 }, { "$ref": "#/$defs/expr" }]

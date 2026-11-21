@@ -107,16 +107,6 @@ function roundedRect(
   graphics.closePath();
 }
 
-/** The radii of the border's inner edge: each corner less half the border's width. */
-function inset(radii: Radii, by: number): Radii {
-  return [
-    Math.max(0, radii[0] - by),
-    Math.max(0, radii[1] - by),
-    Math.max(0, radii[2] - by),
-    Math.max(0, radii[3] - by),
-  ];
-}
-
 /**
  * A soft shadow: the outline offset by the shadow's `x` and `y` and grown by up to half the
  * blur in a few translucent layers, so that it is strongest at the middle and fades out to half
@@ -188,6 +178,11 @@ function drawBox(
   return made;
 }
 
+/**
+ * The stroke of a box, on the path half its width in from the edge (`inside`, which also holds it
+ * to half the short side), on the edge (`center`), or half its width out (`outside`, where the
+ * corners grow as the box does).
+ */
 function strokeRect(
   graphics: Graphics,
   stroke: FrameStroke,
@@ -195,9 +190,22 @@ function strokeRect(
   height: number,
   radius: Radii,
 ): void {
-  const w = Math.min(stroke.width, width / 2, height / 2);
-  roundedRect(graphics, w / 2, w / 2, width - w, height - w, inset(radius, w / 2));
+  const align = stroke.align ?? 'inside';
+  const w = align === 'inside' ? Math.min(stroke.width, width / 2, height / 2) : stroke.width;
+  // How far the path is from the edge, outwards.
+  const out = align === 'inside' ? -w / 2 : align === 'center' ? 0 : w / 2;
+  roundedRect(graphics, -out, -out, width + 2 * out, height + 2 * out, grow(radius, out));
   graphics.stroke({ width: w, color: colourNumber(stroke.colour), alpha: stroke.colour.a });
+}
+
+/** The radii of a path `by` out from a box's edge (in when negative): each corner moves with it. */
+function grow(radii: Radii, by: number): Radii {
+  return [
+    Math.max(0, radii[0] + by),
+    Math.max(0, radii[1] + by),
+    Math.max(0, radii[2] + by),
+    Math.max(0, radii[3] + by),
+  ];
 }
 
 export function drawEllipse(graphics: Graphics, node: EllipseFrame): Made {
@@ -210,8 +218,11 @@ export function drawEllipse(graphics: Graphics, node: EllipseFrame): Made {
     made = fill(graphics, node.fill, width, height);
   }
   if (node.stroke !== null) {
-    const w = Math.min(node.stroke.width, width / 2, height / 2);
-    graphics.ellipse(width / 2, height / 2, width / 2 - w / 2, height / 2 - w / 2);
+    const align = node.stroke.align ?? 'inside';
+    const w =
+      align === 'inside' ? Math.min(node.stroke.width, width / 2, height / 2) : node.stroke.width;
+    const out = align === 'inside' ? -w / 2 : align === 'center' ? 0 : w / 2;
+    graphics.ellipse(width / 2, height / 2, width / 2 + out, height / 2 + out);
     graphics.stroke({
       width: w,
       color: colourNumber(node.stroke.colour),

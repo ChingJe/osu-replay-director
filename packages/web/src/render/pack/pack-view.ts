@@ -146,7 +146,13 @@ function sameColour(a: Colour, b: Colour): boolean {
 
 function sameStroke(a: FrameStroke | null, b: FrameStroke | null): boolean {
   if (a === b) return true;
-  return a !== null && b !== null && a.width === b.width && sameColour(a.colour, b.colour);
+  return (
+    a !== null &&
+    b !== null &&
+    a.width === b.width &&
+    (a.align ?? 'inside') === (b.align ?? 'inside') &&
+    sameColour(a.colour, b.colour)
+  );
 }
 
 /** A polygon's stroke also looks different with another cap or join (butt and miter when left out). */
@@ -272,7 +278,7 @@ class ImageView extends NodeView {
     if (sprite instanceof NineSliceSprite) this.#slice(sprite, picture, node);
     else this.#fit(sprite, picture.texture, node);
     this.#cut(sprite, node);
-    const border = `${node.stroke?.width}|${node.stroke?.colour.r}|${node.stroke?.colour.g}|${node.stroke?.colour.b}|${node.stroke?.colour.a}|${node.width}|${node.height}|${node.radius.join(',')}`;
+    const border = `${node.stroke?.width}|${node.stroke?.align}|${node.stroke?.colour.r}|${node.stroke?.colour.g}|${node.stroke?.colour.b}|${node.stroke?.colour.a}|${node.width}|${node.height}|${node.radius.join(',')}`;
     if (border !== this.borderKey) {
       this.borderKey = border;
       drawBorder(this.border, node.stroke, node.width, node.height, node.radius);

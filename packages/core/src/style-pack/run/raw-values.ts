@@ -12,6 +12,7 @@ import type {
   Mutable,
   Paint,
   Radii,
+  StrokeAlign,
   StrokeCap,
   StrokeJoin,
 } from './frame-types.ts';
@@ -54,12 +55,19 @@ export function radiiOf(raw: Raw, width: number, height: number): Radii {
   return [all, all, all, all];
 }
 
+const STROKE_ALIGNS: readonly string[] = ['inside', 'center', 'outside'];
+
+/** The stroke of a box: its `align` is left out where it is the default, `inside`. */
 export function strokeOf(raw: Raw): FrameStroke | null {
   if (typeof raw !== 'object' || raw === null) return null;
-  const { width, colour } = raw as Record<string, Raw>;
+  const { width, colour, align } = raw as Record<string, Raw>;
   const paint = colourOf(colour);
   const w = number(width, 0);
-  return paint === null || w <= 0 ? null : { width: w, colour: paint };
+  if (paint === null || w <= 0) return null;
+  const stroke: Mutable<FrameStroke> = { width: w, colour: paint };
+  const aligned = keyword<StrokeAlign>(align, STROKE_ALIGNS, 'inside');
+  if (aligned !== 'inside') stroke.align = aligned;
+  return stroke;
 }
 
 const CAPS: readonly string[] = ['butt', 'round', 'square'];

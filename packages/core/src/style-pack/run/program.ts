@@ -150,7 +150,7 @@ const KIND: Readonly<Record<string, Kind>> = Object.freeze(
 /** The properties that animate (their kind, for the keyframes). */
 const COMPOUND: Readonly<Record<string, readonly string[]>> = Object.freeze(
   Object.assign(Object.create(null) as Record<string, readonly string[]>, {
-    stroke: ['width', 'colour', 'cap', 'join'],
+    stroke: ['width', 'colour', 'cap', 'join', 'align'],
     shadow: ['x', 'y', 'blur', 'colour'],
     plate: ['fill', 'stroke', 'radius', 'padding', 'height'],
   }),

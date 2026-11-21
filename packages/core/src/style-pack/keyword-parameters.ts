@@ -13,6 +13,7 @@ export const PARAMETRIC_KEYWORDS: readonly string[] = [
   'cap',
   'join',
   'shrink',
+  'strokeAlign',
 ];
 
 /** A keyword property that reads one parameter: `var(--key)`; the key is the first group. */

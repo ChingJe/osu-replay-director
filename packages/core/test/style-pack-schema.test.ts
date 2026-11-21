@@ -102,6 +102,13 @@ describe('the JSON Schema of style.json', () => {
         { type: 'text', text: 'a', wrap: true, width: 80, maxWidth: 50, shrink: 'var(--how)' },
         { type: 'text', text: 'a', maxWidth: 50, minShrink: 'box.width / 1000' },
         { type: 'text', text: 'a', wrap: true, width: 30, lineHeight: 1.25 },
+        { type: 'rect', stroke: { width: 2, colour: '#fff', align: 'outside' } },
+        { type: 'ellipse', stroke: { width: 2, colour: '#fff', align: 'center' } },
+        {
+          type: 'image',
+          src: 'beatmap.background',
+          stroke: { width: 2, colour: '#fff', align: 'inside' },
+        },
         {
           type: 'text',
           text: 'a',
@@ -373,6 +380,41 @@ describe('the JSON Schema of style.json', () => {
       change((p) => (p.root = [{ type: 'text', text: 'a', plate: { fill: '#fff', radius: -1 } }])),
     ],
     ['a plate on a rect', change((p) => (p.root = [{ type: 'rect', plate: { fill: '#fff' } }]))],
+    [
+      'a stroke align that is no keyword',
+      change(
+        (p) => (p.root = [{ type: 'rect', stroke: { width: 1, colour: '#fff', align: 'middle' } }]),
+      ),
+    ],
+    [
+      'a stroke align on a polygon',
+      change(
+        (p) =>
+          (p.root = [
+            {
+              type: 'polygon',
+              points: [
+                [0, 0],
+                [1, 1],
+              ],
+              stroke: { width: 1, colour: '#fff', align: 'center' },
+            },
+          ]),
+      ),
+    ],
+    [
+      'a stroke align on a plate',
+      change(
+        (p) =>
+          (p.root = [
+            {
+              type: 'text',
+              text: 'a',
+              plate: { fill: '#fff', stroke: { width: 1, colour: '#fff', align: 'center' } },
+            },
+          ]),
+      ),
+    ],
     ['a hug on a rect', change((p) => (p.root = [{ type: 'rect', hug: true }]))],
     ['a centerX on a text', change((p) => (p.root = [{ type: 'text', text: 'a', centerX: true }]))],
     [

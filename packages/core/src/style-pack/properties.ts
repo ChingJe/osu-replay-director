@@ -154,8 +154,9 @@ export function checkLetterSpacing(
 }
 
 /**
- * Checks `{ width, colour }`; the stroke of a polygon (`line`) may also have a `cap` and a
- * `join`, and one that is animated (`colourOnly`) has only a colour.
+ * Checks `{ width, colour }`; the stroke of a box (`box`: a rectangle, ellipse or image) may also
+ * have an `align`, the stroke of a polygon (`line`) a `cap` and a `join`, one that is animated
+ * (`colourOnly`) has only a colour, and a `plain` one (a plate's) only a width and a colour.
  */
 export function checkStroke(
   context: PackContext,
@@ -171,7 +172,8 @@ export function checkStroke(
   const colourOnly = how === 'colourOnly';
   for (const key of Object.keys(value)) {
     const line = how === 'line' && (key === 'cap' || key === 'join');
-    if (key !== 'colour' && !line && (colourOnly || key !== 'width')) {
+    const aligned = how === 'box' && key === 'align';
+    if (key !== 'colour' && !line && !aligned && (colourOnly || key !== 'width')) {
       context.report(`${path}.${key}`, 'is not a property of a stroke');
     }
   }
@@ -179,6 +181,9 @@ export function checkStroke(
     for (const key of ['cap', 'join'] as const) {
       if (Object.hasOwn(value, key)) checkKeyword(context, `${path}.${key}`, key, value[key]);
     }
+  }
+  if (how === 'box' && Object.hasOwn(value, 'align')) {
+    checkKeyword(context, `${path}.align`, 'strokeAlign', value.align);
   }
   if (!colourOnly) {
     if (Object.hasOwn(value, 'width'))
@@ -313,6 +318,7 @@ export const KEYWORDS: Readonly<Record<string, readonly string[]>> = dict<readon
   cap: ['butt', 'round', 'square'],
   join: ['miter', 'round', 'bevel'],
   shrink: ['x', 'both'],
+  strokeAlign: ['inside', 'center', 'outside'],
 });
 
 /**
