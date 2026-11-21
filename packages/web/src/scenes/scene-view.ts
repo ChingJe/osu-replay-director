@@ -14,7 +14,7 @@
 
 import { Container, Text } from 'pixi.js';
 import type { Texture } from 'pixi.js';
-import type { ComponentTheme, SceneData, SceneLook, SceneRect, SceneTemplate } from '@ord/core';
+import type { ComponentTheme, OptionValues, SceneData, SceneRect, SceneTemplate } from '@ord/core';
 import { loadHudFont } from '../render/hud/font.ts';
 import { createElementView } from './scene-elements.ts';
 import { loadTexture } from './scene-images.ts';
@@ -51,7 +51,16 @@ interface PlacedElement {
   motion: SceneTemplate['elements'][number]['enter'];
 }
 
-/** The scene as PixiJS draws it; made by `createSceneView` once its images are loaded (exported for the tests). */
+/**
+ * A built-in card: the template it is drawn from and the style's option values. (The built-in
+ * cards are still templates; a card of a style pack is a `ScenePackView`.)
+ */
+export interface TemplateLook {
+  readonly template: SceneTemplate;
+  readonly options: OptionValues;
+}
+
+/** The scene as PixiJS draws it; made by `createTemplateSceneView` once its images are loaded (exported for the tests). */
 export class PixiSceneView implements SceneView {
   readonly display = new Container();
   private readonly card = new Container();
@@ -63,7 +72,7 @@ export class PixiSceneView implements SceneView {
   private readonly template: SceneTemplate;
 
   constructor(
-    { template, options }: Pick<SceneLook, 'template' | 'options'>,
+    { template, options }: TemplateLook,
     data: SceneData,
     theme: Readonly<ComponentTheme>,
     images: { avatar: Texture | null },
@@ -134,8 +143,8 @@ export class PixiSceneView implements SceneView {
  * Loads the images the scene needs and creates its view: its template, with the elements its
  * style's switches leave out (`options`) left out.
  */
-export async function createSceneView(
-  look: Pick<SceneLook, 'template' | 'options'>,
+export async function createTemplateSceneView(
+  look: TemplateLook,
   data: SceneData,
   theme: Readonly<ComponentTheme>,
   images: { avatar: string | null },

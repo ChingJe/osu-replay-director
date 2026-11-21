@@ -44,6 +44,6 @@ describe('the scenes of the project', () => {
       },
       'Style',
     );
-    expect(scenes.lookOf('results').template.id).toBe('results-showcase');
+    expect(scenes.lookOf('results').styleId).toBe('builtin:results.showcase');
   });
 });

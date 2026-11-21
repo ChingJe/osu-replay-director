@@ -7,7 +7,7 @@
 import type { SceneKind, YuvLayout } from '@ord/core';
 import { resultHud } from '../playback/result-hud.ts';
 import type { GameRenderer } from '../render/renderer.ts';
-import { createSceneView } from '../scenes/scene-view.ts';
+import { createSceneView } from '../scenes/create-scene-view.ts';
 import type { SceneView } from '../scenes/scene-view.ts';
 import type { LoadedExport } from './export-load.ts';
 import { PlanRenderer, createPlanGame } from './plan-renderer.ts';

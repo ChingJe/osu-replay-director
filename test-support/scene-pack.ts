@@ -16,6 +16,9 @@ export interface ScenePackOptions {
   natural?: number;
   /** When the entrance is done, ms: the bar's animation ends there. 1000 by default. */
   settle?: number;
+  /** The card's own entrance and exit, ms: the defaults when not given. */
+  in?: number;
+  out?: number;
   /** The background clip's start, `{ blur, dim, colour }`: the pack says nothing by default. */
   background?: { blur: number; dim: number; colour: string };
 }
@@ -34,7 +37,13 @@ export function scenePackManifest(kind: SceneKind, options: ScenePackOptions = {
     license: 'CC0-1.0',
     box: { width: 1920, height: 1080, resize: 'scale' },
     place: { x: 0, y: 0 },
-    scene: { natural, settle, ...(background === undefined ? {} : { background }) },
+    scene: {
+      natural,
+      settle,
+      ...(options.in === undefined ? {} : { in: options.in }),
+      ...(options.out === undefined ? {} : { out: options.out }),
+      ...(background === undefined ? {} : { background }),
+    },
     params: [
       { key: 'bar', kind: 'boolean', label: 'Bar', default: true },
       { key: 'colour', kind: 'colour', label: 'Bar colour', default: '#ff5050' },

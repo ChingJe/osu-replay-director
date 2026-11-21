@@ -7,7 +7,7 @@
  * file name (`formatFileName`) and length (`timelineEnd`) before it is queued.
  */
 
-import { BUILTIN_STYLES, EXPORT_JOB_VERSION, resolveLayout, resolveSceneLooks } from '@ord/core';
+import { EXPORT_JOB_VERSION, SCENE_KINDS, resolveLayout, resolveSceneLooks } from '@ord/core';
 import { ALWAYS_SEEN, reconcileElementClips } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import type { AssetInfo, ExportJob, ExportLoudness, ExportOnline, ExportSource } from '@ord/core';
@@ -56,6 +56,7 @@ export function buildExportJob(input: ExportJobInput): ExportJob {
     input.hudHidden === true
       ? reconcileElementClips(project.timeline, layout, project.layout, ALWAYS_SEEN)
       : project.timeline;
+  const scenes = resolveSceneLooks(project.scenes, currentStyles()).scenes;
   const online = input.online ?? NO_ONLINE;
   // A copy: the job travels and is kept, and must not share objects with the prefs or the
   // project.
@@ -66,11 +67,13 @@ export function buildExportJob(input: ExportJobInput): ExportJob {
       skinId: prefs.skinId,
       gameplay: gameplayLook(prefs),
       layout,
-      stylePacks: installedPacks().filter((pack) =>
-        layout.elements.some((element) => element.styleId === pack.manifest.id),
+      stylePacks: installedPacks().filter(
+        (pack) =>
+          layout.elements.some((element) => element.styleId === pack.manifest.id) ||
+          SCENE_KINDS.some((kind) => scenes[kind].styleId === pack.manifest.id),
       ),
       theme: projectTheme(project, prefs),
-      scenes: resolveSceneLooks(project.scenes, BUILTIN_STYLES).scenes,
+      scenes,
       assets: layoutAssets(layout, input.assets ?? new Map(), timeline),
     },
     timeline,

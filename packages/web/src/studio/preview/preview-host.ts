@@ -10,8 +10,9 @@
  * `changed()` says it did, and the next animation frame makes the picture and the sound follow.
  */
 
-import { BUILTIN_STYLES, resolveSceneLooks } from '@ord/core';
-import type { LayoutRect, SceneKind, SceneLook } from '@ord/core';
+import { resolveSceneLooks } from '@ord/core';
+import { currentStyles, installedPacks } from '../../render/pack/installed-packs.ts';
+import type { LayoutRect, SceneChoice, SceneKind } from '@ord/core';
 import { timelineEnd } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts } from '@ord/core/edit';
 import { assetName, hasAsset, knownAssets, layoutAssets } from '../../assets/asset-catalogue.ts';
@@ -129,7 +130,13 @@ export class PreviewHost {
   private needsScenes = false;
   private lastHidden = false;
   private readonly shown = new ShownVideoCache();
-  private looks: { scenes: unknown; value: Record<SceneKind, SceneLook> } | null = null;
+  private looks: {
+    scenes: unknown;
+    packs: unknown;
+    value: Record<SceneKind, SceneChoice>;
+  } | null = null;
+  /** The installed packs the picture was last made for: a pack installed or removed makes it again. */
+  private packs = installedPacks();
   private result: { sources: unknown; session: unknown; value: HudState } | null = null;
   private unexpose: () => void = () => {};
   private unsubscribeMedia: () => void = () => {};
@@ -452,12 +459,13 @@ export class PreviewHost {
 
   // ---- Following the project --------------------------------------------------------------
 
-  /** The scene looks of the project: made again only when its scenes changed. */
-  private sceneLooks(): Record<SceneKind, SceneLook> {
+  /** The scenes of the project as drawn: made again only when its scenes or the installed packs changed. */
+  private sceneLooks(): Record<SceneKind, SceneChoice> {
     const { project } = this.config.state;
-    if (this.looks?.scenes !== project.scenes) {
-      const value = resolveSceneLooks(project.scenes, BUILTIN_STYLES).scenes;
-      this.looks = { scenes: project.scenes, value };
+    const packs = installedPacks();
+    if (this.looks?.scenes !== project.scenes || this.looks.packs !== packs) {
+      const value = resolveSceneLooks(project.scenes, currentStyles()).scenes;
+      this.looks = { scenes: project.scenes, packs, value };
     }
     return this.looks.value;
   }
@@ -570,6 +578,10 @@ export class PreviewHost {
     const hidden = this.config.hudHidden();
     if (hidden !== this.lastHidden) {
       this.lastHidden = hidden;
+      this.dirty = true;
+    }
+    if (installedPacks() !== this.packs) {
+      this.packs = installedPacks();
       this.dirty = true;
     }
     // The listening volume is the gain at the output; it is not in the mix.

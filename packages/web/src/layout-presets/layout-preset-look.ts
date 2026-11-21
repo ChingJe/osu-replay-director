@@ -10,7 +10,6 @@
  */
 
 import {
-  BUILTIN_STYLES,
   DEFAULT_SKIN_ID,
   LAYOUT_PRESET_FORMAT,
   LAYOUT_PRESET_FORMAT_VERSION,
@@ -21,7 +20,6 @@ import {
   layoutPresetWithParts,
   packStyleIds,
   sameData,
-  sceneChoices,
   skinByName,
 } from '@ord/core';
 import type {
@@ -67,7 +65,7 @@ export function currentParts(sources: LookSources): LayoutPresetParts {
   const parts: LayoutPresetParts = structuredClone({
     layout: project.layout,
     theme: projectTheme(project, prefs),
-    scenes: resolveSceneLooks(project.scenes, BUILTIN_STYLES).scenes,
+    scenes: resolveSceneLooks(project.scenes, currentStyles()).scenes,
     timeline: timelineRulesOf(project.timeline, prefs.export.timeline),
     cursor: { auto: prefs.auto.cursor },
     export: {
@@ -93,7 +91,7 @@ export function orderedParts(parts: LayoutPresetParts): LayoutPresetParts {
 
 /** The scenes of a project from a layout preset's: each one's style and options. */
 export function projectScenesOf(scenes: NonNullable<LayoutPresetParts['scenes']>): ProjectScenes {
-  return sceneChoices(resolveSceneLooks(sceneChoices(scenes), BUILTIN_STYLES).scenes);
+  return resolveSceneLooks(scenes, currentStyles()).scenes;
 }
 
 /** The part of a project's look, besides its scenes, that a layout preset's parts give. */

@@ -3,8 +3,9 @@
  * style and options).
  */
 
-import { BUILTIN_STYLES, resolveSceneLooks } from '@ord/core';
-import type { SceneKind, SceneLook } from '@ord/core';
+import { resolveSceneLooks } from '@ord/core';
+import type { SceneChoice, SceneKind } from '@ord/core';
+import { currentStyles, installedPacks } from '../render/pack/installed-packs.ts';
 import type { StudioState } from '../project/studio-state.ts';
 
 export interface StudioScenesConfig {
@@ -13,10 +14,11 @@ export interface StudioScenesConfig {
 
 export class StudioScenes {
   private readonly config: StudioScenesConfig;
-  /** The project's scenes as the export draws them, and the choices they were made of. */
+  /** The project's scenes as the export draws them, and what they were made of. */
   private looks: {
     readonly of: unknown;
-    readonly scenes: Record<SceneKind, SceneLook>;
+    readonly packs: unknown;
+    readonly scenes: Record<SceneKind, SceneChoice>;
   } | null = null;
 
   constructor(config: StudioScenesConfig) {
@@ -24,10 +26,11 @@ export class StudioScenes {
   }
 
   /** Scene `kind` of the project, as the export draws it. */
-  lookOf(kind: SceneKind): SceneLook {
+  lookOf(kind: SceneKind): SceneChoice {
     const of = this.config.state.project.scenes;
-    if (this.looks?.of !== of) {
-      this.looks = { of, scenes: resolveSceneLooks(of, BUILTIN_STYLES).scenes };
+    const packs = installedPacks();
+    if (this.looks?.of !== of || this.looks.packs !== packs) {
+      this.looks = { of, packs, scenes: resolveSceneLooks(of, currentStyles()).scenes };
     }
     return this.looks.scenes[kind];
   }

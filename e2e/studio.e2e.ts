@@ -340,7 +340,6 @@ describe('the studio', () => {
     const job = await exportedJob();
     expect(job.look.scenes.results.styleId).toBe('builtin:results.showcase');
     expect(job.look.scenes.results.options.strain).toBe(false);
-    expect(job.look.scenes.results.template.id).toBe('results-showcase');
   });
 
   it('splits at the playhead, trims and deletes a clip, and undoes it all', async () => {

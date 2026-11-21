@@ -10,13 +10,15 @@ import {
   DEFAULT_SCENE_STYLE,
   classicThemeWithAccent,
   resolveSceneLooks,
+  sceneStyleTemplate,
 } from '@ord/core';
 import type { OptionValues } from '@ord/core';
 import type { FailureStyle, SceneKind } from '@ord/core';
 import { BackgroundView } from '../../src/render/background-view.ts';
 import { PlayLook } from '../../src/render/play-look.ts';
 import { createFailureEffect } from '../../src/scenes/failure-effect.ts';
-import { createSceneView } from '../../src/scenes/scene-view.ts';
+import { createTemplateSceneView } from '../../src/scenes/scene-view.ts';
+import type { TemplateLook } from '../../src/scenes/scene-view.ts';
 import '../../src/fonts.css';
 import { useSoftwareTextCanvases } from '../../src/render/text-canvas.ts';
 import { sampleSceneData } from '../../../../test-support/scene-data.ts';
@@ -174,9 +176,10 @@ function fakeGameplay(width: number, height: number): Container {
 }
 
 /** The look of a scene in the style `styleId` with `options` (completed with the defaults). */
-function styledLook(kind: SceneShot['kind'], styleId: string, options: OptionValues) {
+function styledLook(kind: SceneShot['kind'], styleId: string, options: OptionValues): TemplateLook {
   const scenes = { ...BUILTIN_LAYOUT_PRESETS[0]!.scenes, [kind]: { styleId, options } };
-  return resolveSceneLooks(scenes, BUILTIN_STYLES).scenes[kind];
+  const choice = resolveSceneLooks(scenes, BUILTIN_STYLES).scenes[kind];
+  return { template: sceneStyleTemplate(choice.styleId)!, options: choice.options };
 }
 
 // Drawn as the video draws its scenes: with the text canvases in software (the renderer installs
@@ -220,7 +223,7 @@ window.__sceneHarness = {
 
   async scene(shot) {
     const app = await application(shot.width, shot.height);
-    const look =
+    const look: TemplateLook =
       shot.styleId === undefined
         ? {
             template: builtinSceneTemplate(shot.kind, { align: shot.align }),
@@ -232,7 +235,7 @@ window.__sceneHarness = {
     const preset = BUILTIN_LAYOUT_PRESETS.find((entry) => entry.id === shot.preset);
     const theme =
       preset?.theme ?? classicThemeWithAccent(shot.accent ?? DEFAULT_SCENE_STYLE.accent);
-    const view = await createSceneView(look, data, theme, {
+    const view = await createTemplateSceneView(look, data, theme, {
       avatar: shot.online ? await pictureUrl(256, 256, [250, 290]) : null,
     });
     let behind: BackgroundView | null = null;

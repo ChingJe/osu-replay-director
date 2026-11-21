@@ -10,6 +10,7 @@ import {
   CLASSIC_THEME,
   countUpText,
   resolveSceneLooks,
+  sceneStyleTemplate,
   starColor,
 } from '@ord/core';
 import type { SceneData, SceneElement, SceneRect, SceneTemplate } from '@ord/core';
@@ -170,9 +171,10 @@ describe('scene text and data', () => {
 
   it('closes the flat scenes up without the API, for a failed play and with switches off', () => {
     const showcase = BUILTIN_LAYOUT_PRESETS.find((preset) => preset.id === 'builtin:showcase')!;
-    const looks = resolveSceneLooks(showcase.scenes, BUILTIN_STYLES).scenes;
-    const ids = (kind: keyof typeof looks, data: SceneData, options = looks[kind].options) => {
-      const { template } = looks[kind];
+    const choices = resolveSceneLooks(showcase.scenes, BUILTIN_STYLES).scenes;
+    const templateOf = (kind: keyof typeof choices) => sceneStyleTemplate(choices[kind].styleId)!;
+    const ids = (kind: keyof typeof choices, data: SceneData, options = choices[kind].options) => {
+      const template = templateOf(kind);
       const shown = new Set(
         template.elements.filter((e) => elementShown(e, data, options)).map((e) => e.id),
       );
@@ -200,7 +202,7 @@ describe('scene text and data', () => {
     expect([...failed.keys()].filter((id) => id.includes('curve'))).toEqual([]);
     expect(failed.has('failed')).toBe(true);
     expect(failed.has('failed-progress')).toBe(true);
-    expect(looks.results.template.elements.find((e) => e.id === 'strain')?.failPoint).toBe(true);
+    expect(templateOf('results').elements.find((e) => e.id === 'strain')?.failPoint).toBe(true);
     const noStrains = structuredClone(FAILED);
     noStrains.beatmap.strains = null;
     const bar = ids('results', noStrains);
@@ -208,7 +210,7 @@ describe('scene text and data', () => {
     expect(bar.has('failed')).toBe(true);
     expect(bar.has('failed-progress')).toBe(true);
     // With the left column off, the grade and the figures centre themselves.
-    const alone = ids('results', OFFLINE, { ...looks.results.options, strain: false });
+    const alone = ids('results', OFFLINE, { ...choices.results.options, strain: false });
     const frame = alone.get('corners')!;
     const judgements = alone.get('judgements')!;
     expect((frame.x + judgements.x + judgements.width) / 2).toBeCloseTo(960, 0);

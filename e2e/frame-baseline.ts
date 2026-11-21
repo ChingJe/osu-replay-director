@@ -4,6 +4,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { sceneStyleTiming } from '@ord/core';
 import type { ExportJob, FrameRate, PlayExtent } from '@ord/core';
 import { clipEnd } from '../packages/core/src/edit/clips.ts';
 import type { VideoClip } from '../packages/core/src/edit/edit-timeline.ts';
@@ -341,7 +342,10 @@ export function volatileSpans(job: ExportJob): Span[] {
   for (const track of timeline.video) {
     for (const clip of track.clips) {
       if (clip.kind !== 'scene' || clip.disabled) continue;
-      const { inMs, outMs } = job.look.scenes[clip.scene].template;
+      const { in: inMs, out: outMs } = sceneStyleTiming(
+        job.look.scenes[clip.scene].styleId,
+        job.look.stylePacks,
+      )!;
       const end = clipEnd(clip, timeline.clockRate);
       if (clip.inPoint < inMs) {
         spans.push({

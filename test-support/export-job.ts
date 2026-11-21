@@ -24,6 +24,7 @@ import type {
   VideoLayout,
 } from '../packages/core/src/index.ts';
 import { scenePackManifest } from './scene-pack.ts';
+import type { ScenePackOptions } from './scene-pack.ts';
 import { EMPTY_ONLINE } from './scene-data.ts';
 
 /** A deep copy of plain data, so that tests can change a job freely. */
@@ -117,21 +118,34 @@ export function sampleReplayJob(): ExportJob {
 }
 
 /**
- * The sample job with its `kind` scene drawn in the made-up pack of a scene (`scene-pack.ts`),
- * which the job carries, its options as `options` says over the pack's defaults.
+ * `job` with its `kind` scene drawn in the made-up pack of a scene (`scene-pack.ts`, made as
+ * `pack` says), which the job carries; the scene's options are the pack's defaults with `options`
+ * over them. Changes `job` and returns it.
  */
-export function sampleJobWithScenePack(
-  kind: SceneKind = 'playerCard',
+export function withScenePack(
+  job: ExportJob,
+  kind: SceneKind,
   options: Record<string, number | string | boolean> = {},
+  pack: ScenePackOptions = {},
 ): ExportJob {
-  const job = sampleExportJob();
-  const manifest = scenePackManifest(kind) as unknown as StylePackManifest;
+  const manifest = scenePackManifest(kind, pack) as unknown as StylePackManifest;
   const result = validateStylePack(copy(manifest), ['style.json']);
   if (!result.ok) throw new Error('the made-up pack of a scene is not sound');
-  job.look.stylePacks = [{ sha256: 'a'.repeat(64), manifest, needs: result.pack.needs }];
+  job.look.stylePacks = [
+    ...job.look.stylePacks,
+    { sha256: 'a'.repeat(64), manifest, needs: result.pack.needs },
+  ];
   job.look.scenes[kind] = {
     styleId: manifest.id,
     options: { bar: true, colour: '#ff5050', size: 96, ...options },
   };
   return job;
+}
+
+/** The sample job with its `kind` scene drawn in the made-up pack of a scene. */
+export function sampleJobWithScenePack(
+  kind: SceneKind = 'playerCard',
+  options: Record<string, number | string | boolean> = {},
+): ExportJob {
+  return withScenePack(sampleExportJob(), kind, options);
 }

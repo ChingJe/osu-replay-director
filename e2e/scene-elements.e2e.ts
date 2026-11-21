@@ -24,11 +24,12 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readdir, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { frameTime } from '@ord/core';
+import { frameTime, sceneStyleTiming } from '@ord/core';
 import type { VideoClip } from '../packages/core/src/edit/edit-timeline.ts';
 import type { ExportJob, ExportQueueItem, PlacedElement, SceneKind } from '@ord/core';
 import { zonedDateToken } from '../packages/core/src/export/play-file-name.ts';
 import { makeZip } from '../test-support/archives.ts';
+import { withScenePack } from '../test-support/export-job.ts';
 import { withLayout } from './edit-timeline.ts';
 import { osrFile } from '../test-support/osr.ts';
 import type { Page } from 'playwright';
@@ -350,7 +351,10 @@ function expectWholeOnCard(parts: {
   const frames = sceneFrames(parts.job, parts.scene);
   expect(frames.length).toBeGreaterThan(FPS);
   for (const { n } of frames) expect(parts.drawn[n]).not.toBe(parts.plain[n]);
-  const template = parts.job.look.scenes[parts.scene].template;
+  const timing = sceneStyleTiming(
+    parts.job.look.scenes[parts.scene].styleId,
+    parts.job.look.stylePacks,
+  )!;
   const nearest = (sceneTime: number) =>
     frames.reduce((best, frame) =>
       Math.abs(frame.sceneTime - sceneTime) < Math.abs(best.sceneTime - sceneTime) ? frame : best,
@@ -359,9 +363,9 @@ function expectWholeOnCard(parts: {
   const picked = [
     frames[0]!,
     frames[1]!,
-    nearest(template.inMs / 2),
+    nearest(timing.in / 2),
     nearest(last / 2),
-    nearest(last - template.outMs / 2),
+    nearest(last - timing.out / 2),
   ];
   const [x, y] = middleOf(parts.rect);
   for (const { n } of picked) {
@@ -590,9 +594,9 @@ describeWithFfmpeg('the elements of the scenes', () => {
       // A new video plays once; the colours below follow it as it loops.
       element.options = { ...element.options, audio: 'mix', volume: 100, loop: true };
     });
-    // No fade in: the results' first frame shows the video at full opacity.
-    const results = shown.look.scenes.results;
-    results.template = { ...results.template, inMs: 0 };
+    // No fade in: the results' first frame shows the video at full opacity. (The results are
+    // drawn in a pack of the scene that has none; the rest of this test does not look at the card.)
+    withScenePack(shown, 'results', {}, { in: 0 });
     const plain = withLayout(shown, (layout) => {
       layout.elements = layout.elements.filter((entry) => entry.id !== id);
     });

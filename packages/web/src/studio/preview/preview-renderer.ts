@@ -18,8 +18,8 @@ import type {
   LayoutRect,
   MotionBlurSettings,
   SceneData,
+  SceneChoice,
   SceneKind,
-  SceneLook,
   VideoLayout,
 } from '@ord/core';
 import { clipLayers } from '@ord/core/edit';
@@ -31,7 +31,7 @@ import type { PlayParts } from '../../playback/playback-setup.ts';
 import type { WidgetFeed } from '../../playback/widget-sources.ts';
 import type { GameRenderer } from '../../render/renderer.ts';
 import type { HudState } from '../../render/types.ts';
-import { createSceneView } from '../../scenes/scene-view.ts';
+import { createSceneView, scenePackOf } from '../../scenes/create-scene-view.ts';
 import { planChange } from './plan-change.ts';
 import type { MadeFrom } from './plan-change.ts';
 import type { SceneView } from '../../scenes/scene-view.ts';
@@ -45,7 +45,7 @@ export interface PreviewProject {
   readonly timeline: EditTimeline;
   readonly layout: VideoLayout;
   readonly theme: Readonly<ComponentTheme>;
-  readonly sceneLooks: Readonly<Record<SceneKind, SceneLook>>;
+  readonly sceneLooks: Readonly<Record<SceneKind, SceneChoice>>;
   readonly assets: readonly AssetRef[];
   /** The hashes of the files the library lacks. */
   readonly absent: ReadonlySet<string>;
@@ -165,8 +165,15 @@ export class PreviewRenderer {
     if (scenes !== null) this.makeViews(project, scenes);
   }
 
-  private viewKey(kind: SceneKind, look: SceneLook, theme: Readonly<ComponentTheme>): string {
-    return JSON.stringify([kind, look.styleId, look.options, theme]);
+  /** What a view is made from: a pack of another version (the same id) makes another view. */
+  private viewKey(kind: SceneKind, look: SceneChoice, theme: Readonly<ComponentTheme>): string {
+    return JSON.stringify([
+      kind,
+      look.styleId,
+      look.options,
+      theme,
+      scenePackOf(look.styleId)?.sha256 ?? null,
+    ]);
   }
 
   private makeViews(project: PreviewProject, scenes: PreviewScenes): void {

@@ -20,7 +20,7 @@ import {
   DEFAULT_YOUTUBE_TEMPLATES,
   SCENE_KINDS,
   applyBuiltinLayoutPreset,
-  builtinSceneLooks,
+  builtinSceneChoices,
   checkAssetRefs,
   checkComponentTheme,
   checkThumbnailSource,
@@ -32,8 +32,8 @@ import {
   readExportLoudness,
   resolveLayout,
   resolveSceneLooks,
+  sceneStyleTiming,
   sameData,
-  sceneChoices,
   templateDesign,
 } from '@ord/core';
 import type {
@@ -68,7 +68,7 @@ import type {
 import type { ExportPrefs } from '../prefs/export-prefs.ts';
 import { PlayLoadError } from '../playback/load.ts';
 import type { ProjectScenes } from '../playback/video-look.ts';
-import { currentStyles } from '../render/pack/installed-packs.ts';
+import { currentStyles, installedPacks } from '../render/pack/installed-packs.ts';
 
 /** The video times of the project's In and Out marks (null: not set). */
 export interface InOut {
@@ -162,7 +162,7 @@ function readScenes(value: unknown): ProjectScenes | null {
     if (choice === null) return null;
     choices[kind] = choice;
   }
-  return sceneChoices(resolveSceneLooks(choices, BUILTIN_STYLES).scenes);
+  return resolveSceneLooks(choices, currentStyles()).scenes;
 }
 
 /**
@@ -297,7 +297,7 @@ function readKept(value: unknown): KeptProject | null {
 
 /** The scenes the export settings give: the intro cards centred or to the left, the classic results. */
 export function settingsScenes(settings: Pick<ExportPrefs, 'scenes'>): ProjectScenes {
-  return sceneChoices(builtinSceneLooks(settings.scenes));
+  return builtinSceneChoices(settings.scenes);
 }
 
 /**
@@ -423,10 +423,12 @@ function storedTimelineProblem(
   return editTimelineProblem(stored, { layout, assets });
 }
 
-/** What the background clip under each card starts with: its scene's template says. */
+/** What the background clip under each card starts with: its scene style says (a pack's `scene.background`). */
 export function cardBackgroundLooks(scenes: ProjectScenes): Record<SceneKind, BackgroundLook> {
-  const looks = resolveSceneLooks(scenes, BUILTIN_STYLES).scenes;
-  const card = (kind: SceneKind): BackgroundLook => ({ ...looks[kind].template.background });
+  const looks = resolveSceneLooks(scenes, currentStyles()).scenes;
+  const card = (kind: SceneKind): BackgroundLook => ({
+    ...sceneStyleTiming(looks[kind].styleId, installedPacks())!.background,
+  });
   return {
     playerCard: card('playerCard'),
     beatmapCard: card('beatmapCard'),
@@ -435,7 +437,7 @@ export function cardBackgroundLooks(scenes: ProjectScenes): Record<SceneKind, Ba
 }
 
 /**
- * `timeline` with the background clips under its cards set from the card templates of `scenes`
+ * `timeline` with the background clips under its cards set from the card styles of `scenes`
  * (what a new project in that look has); the same timeline when they are so already.
  */
 export function timelineWithCardBackgrounds(
@@ -446,7 +448,7 @@ export function timelineWithCardBackgrounds(
   return sameData(seeded, timeline) ? timeline : seeded;
 }
 
-/** The background clips of a new time line start as the cards' templates and the player's dimming say. */
+/** The background clips of a new time line start as the cards' styles and the player's dimming say. */
 function backgroundsOf(scenes: ProjectScenes, gameplayDim: number): BackgroundDefaults {
   return {
     gameplay: { dim: gameplayDim, blur: 0, colour: null },
@@ -607,6 +609,6 @@ export function layoutPresetLook(
   return {
     layout: applied.layout,
     theme: classic ? null : applied.theme,
-    scenes: sceneChoices(applied.scenes),
+    scenes: applied.scenes,
   };
 }
