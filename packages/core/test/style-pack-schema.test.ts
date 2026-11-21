@@ -83,6 +83,30 @@ describe('the JSON Schema of style.json', () => {
     expect(validateStylePack(pack, ['style.json']).ok).toBe(true);
   });
 
+  it('accepts a text that shrinks in both directions, also when it wraps', () => {
+    const pack = change((p) => {
+      p.params = [
+        {
+          key: 'how',
+          kind: 'enum',
+          label: 'Shrink',
+          default: 'x',
+          choices: [
+            { value: 'x', label: 'Width' },
+            { value: 'both', label: 'Both' },
+          ],
+        },
+      ];
+      p.root = [
+        { type: 'text', text: 'a', maxWidth: 50, shrink: 'both', minShrink: 0.35 },
+        { type: 'text', text: 'a', wrap: true, width: 80, maxWidth: 50, shrink: 'var(--how)' },
+        { type: 'text', text: 'a', maxWidth: 50, minShrink: 'box.width / 1000' },
+      ];
+    });
+    expect(schemaAccepts(SCHEMA, SCHEMA, pack)).toBe(true);
+    expect(validateStylePack(pack, ['style.json']).ok).toBe(true);
+  });
+
   it('has the maxima of the limits table', () => {
     // Each entry: the places of the schema that state a maximum, as paths that end the way the
     // listed pattern does, the keyword, and the limit that must equal it.
@@ -308,6 +332,13 @@ describe('the JSON Schema of style.json', () => {
       'a translate of three numbers',
       change((p) => (p.root = [{ type: 'rect', translate: [1, 2, 3] }])),
     ],
+    [
+      'a shrink that is no keyword',
+      change((p) => (p.root = [{ type: 'text', text: 'a', shrink: 'y' }])),
+    ],
+    ['a minShrink over 1', change((p) => (p.root = [{ type: 'text', text: 'a', minShrink: 1.5 }]))],
+    ['a minShrink below 0', change((p) => (p.root = [{ type: 'text', text: 'a', minShrink: -1 }]))],
+    ['a shrink on a rect', change((p) => (p.root = [{ type: 'rect', shrink: 'both' }]))],
     ['a hug on a rect', change((p) => (p.root = [{ type: 'rect', hug: true }]))],
     ['a centerX on a text', change((p) => (p.root = [{ type: 'text', text: 'a', centerX: true }]))],
     [

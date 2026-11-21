@@ -75,7 +75,19 @@ const OWN: Readonly<Record<NodeType, readonly string[]>> = dict({
     'stroke',
   ],
   image: ['src', 'fit', 'tint', 'radius', 'stroke'],
-  text: ['text', 'wrap', 'align', 'valign', 'uppercase', 'tabular', 'shadow', 'maxWidth', 'tint'],
+  text: [
+    'text',
+    'wrap',
+    'align',
+    'valign',
+    'uppercase',
+    'tabular',
+    'shadow',
+    'maxWidth',
+    'shrink',
+    'minShrink',
+    'tint',
+  ],
   repeat: ['each', 'count', 'max', 'item', 'key', 'move'],
 }) as Readonly<Record<NodeType, readonly string[]>>;
 
@@ -656,20 +668,32 @@ function checkText(
   }
   if (Object.hasOwn(node, 'maxWidth'))
     checkValue(context, `${path}.maxWidth`, node.maxWidth, 'number', scope);
+  if (Object.hasOwn(node, 'shrink')) checkKeyword(context, `${path}.shrink`, 'shrink', node.shrink);
+  if (Object.hasOwn(node, 'minShrink')) {
+    checkValue(context, `${path}.minShrink`, node.minShrink, 'number', scope);
+    const least = node.minShrink;
+    if (typeof least === 'number' && (least < 0 || least > 1)) {
+      context.report(`${path}.minShrink`, `${least} is outside 0–1`);
+    }
+  }
   if (Object.hasOwn(node, 'tint')) checkValue(context, `${path}.tint`, node.tint, 'colour', scope);
   if (Object.hasOwn(node, 'shadow')) checkShadow(context, `${path}.shadow`, node.shadow, scope);
 }
 
-/** A text that wraps breaks at its width: it must have one, and it is not also shrunk to fit. */
+/**
+ * A text that wraps breaks at its width: it must have one. It is not shrunk to a `maxWidth`
+ * either, unless it shrinks in both directions (`shrink: "both"`): it is then shrunk by the
+ * width it would have on one line and breaks at what the shrunk text has room for.
+ */
 function checkWrapBox(context: PackContext, node: Record<string, unknown>, path: string): void {
   if (!Object.hasOwn(node, 'width')) context.report(`${path}.width`, 'is required when wrap is on');
   else if (typeof node.width === 'number' && node.width <= 0) {
     context.report(`${path}.width`, 'must be larger than 0 when wrap is on');
   }
-  if (Object.hasOwn(node, 'maxWidth')) {
+  if (Object.hasOwn(node, 'maxWidth') && (node.shrink === undefined || node.shrink === 'x')) {
     context.report(
       `${path}.maxWidth`,
-      'cannot be used with wrap: a wrapped text breaks at its width',
+      'cannot be used with wrap unless shrink is both: a wrapped text breaks at its width',
     );
   }
 }

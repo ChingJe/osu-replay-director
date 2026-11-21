@@ -253,6 +253,7 @@ export const KEYWORDS: Readonly<Record<string, readonly string[]>> = dict<readon
   close: ['none', 'path'],
   cap: ['butt', 'round', 'square'],
   join: ['miter', 'round', 'bevel'],
+  shrink: ['x', 'both'],
 });
 
 /**

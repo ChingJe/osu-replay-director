@@ -1082,7 +1082,7 @@
         },
         "wrap": {
           "$ref": "#/$defs/bool",
-          "description": "Break the text into lines at the node's width: at spaces, and between characters inside a word that is longer than the width. Each line is aligned by align and the block of lines is placed by valign (baseline is the first line's). A line is as high as the font's line height. The node needs a width larger than 0 and cannot have a maxWidth; a text that wraps may be 2000 characters long, any other text 200."
+          "description": "Break the text into lines at the node's width: at spaces, and between characters inside a word that is longer than the width. Each line is aligned by align and the block of lines is placed by valign (baseline is the first line's). A line is as high as the font's line height. The node needs a width larger than 0 and cannot have a maxWidth unless it shrinks in both directions (shrink both); a text that wraps may be 2000 characters long, any other text 200."
         },
         "align": {
           "anyOf": [{ "enum": ["left", "center", "right"] }, { "$ref": "#/$defs/enum-param" }]
@@ -1107,7 +1107,16 @@
           "$ref": "#/$defs/expr"
         },
         "maxWidth": {
-          "$ref": "#/$defs/num"
+          "$ref": "#/$defs/num",
+          "description": "Shrink the text when it is wider than this many pixels. By default only its width is squeezed (shrink x); with shrink both it is made smaller in both directions."
+        },
+        "shrink": {
+          "description": "How a text shrinks to its maxWidth: x squeezes the width only (the default); both makes the text smaller in both directions, as one scale. With wrap and shrink both, the text is shrunk by the width it would have on one line and then breaks at the node's width divided by that shrink, so a wrapping text can have a maxWidth.",
+          "anyOf": [{ "enum": ["x", "both"] }, { "$ref": "#/$defs/enum-param" }]
+        },
+        "minShrink": {
+          "description": "The least a text shrinks to, as a share of its size, 0 to 1 (default 0: no least). Used with maxWidth.",
+          "oneOf": [{ "type": "number", "minimum": 0, "maximum": 1 }, { "$ref": "#/$defs/expr" }]
         }
       }
     },

@@ -365,7 +365,8 @@ class TextView extends NodeView {
     if (text.text !== node.text) text.text = node.text;
     const resolution = Math.max(1, context.resolution);
     if (text.resolution !== resolution) text.resolution = resolution;
-    text.scale.x = node.shrink;
+    // Shrunk in both directions, the text is as much lower as it is narrower.
+    text.scale.set(node.shrink, node.shrinkBoth === true ? node.shrink : 1);
     // The text is placed by PixiJS's anchor (which the application's own overlays always used), so
     // that a centred text is centred as drawn. The anchor counts the distance of a shadow in the
     // size it multiplies; that is added back here, so that a shadow never moves the text: it sits
@@ -396,7 +397,8 @@ class TextView extends NodeView {
     if (style.letterSpacing !== node.letterSpacing) style.letterSpacing = node.letterSpacing;
     // A text that wraps breaks into lines at its box's width (inside a word that is longer than
     // that) and aligns them as it is aligned; it is measured the same way (`PackTextMeasurer`).
-    const lineWidth = Math.max(1, node.width);
+    // (A text shrunk in both directions breaks at the width its shrunk size has room for.)
+    const lineWidth = Math.max(1, node.shrinkBoth === true ? node.width / node.shrink : node.width);
     if (style.wordWrap !== node.wrap) style.wordWrap = node.wrap;
     if (node.wrap) {
       if (!style.breakWords) style.breakWords = true;

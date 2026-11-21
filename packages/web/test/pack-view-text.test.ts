@@ -188,3 +188,30 @@ describe('the resolution of a pack text', () => {
     expect(resolutionIn([4, 4], 0.5)).toBe(2);
   });
 });
+
+describe('a pack text that is shrunk', () => {
+  it('is squeezed in width only, unless it is shrunk in both directions', () => {
+    const squeezed = drawn(textFrame({ shrink: 0.5 }));
+    expect([squeezed.scale.x, squeezed.scale.y]).toEqual([0.5, 1]);
+    const both = drawn(textFrame({ shrink: 0.5, shrinkBoth: true, ascent: 4, descent: 1 }));
+    expect([both.scale.x, both.scale.y]).toEqual([0.5, 0.5]);
+  });
+
+  it('breaks at the width the shrunk text has room for, and puts the baseline by the shrunk ascent', () => {
+    const lines = drawn(
+      textFrame({ wrap: true, width: 40, shrink: 0.5, shrinkBoth: true, valign: 'baseline' }),
+    );
+    expect(lines.style.wordWrapWidth).toBe(80);
+    expect(lines.position.y).toBe(20 - 8);
+    const plain = drawn(textFrame({ wrap: true, width: 40 }));
+    expect(plain.style.wordWrapWidth).toBe(40);
+  });
+
+  it('goes back to one scale when the next frame is not shrunk', () => {
+    const view = new PackView();
+    view.update([textFrame({ shrink: 0.5, shrinkBoth: true })], CONTEXT);
+    view.update([textFrame({})], CONTEXT);
+    const text = view.display.children[0]!.children[0] as Text;
+    expect([text.scale.x, text.scale.y]).toEqual([1, 1]);
+  });
+});

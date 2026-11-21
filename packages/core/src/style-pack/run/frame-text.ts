@@ -14,15 +14,34 @@ import type {
   TextVAlign,
 } from './frame-types.ts';
 import type { CompiledNode, Raw } from './program.ts';
-import { colourOf, keyword, numberText, shadowOf } from './raw-values.ts';
+import { colourOf, keyword, number, numberText, shadowOf } from './raw-values.ts';
 import type { EvalScope } from './scope.ts';
 import { cutText } from './text-functions.ts';
-import type { TextMeasurer, TextRun } from './text-measure.ts';
+import type { TextMeasurer, TextMetrics, TextRun } from './text-measure.ts';
 import { wrappedLines } from './text-lines.ts';
 import type { Colour } from './values.ts';
 
 const ALIGNS: readonly string[] = ['left', 'center', 'right'];
 const VALIGNS: readonly string[] = ['top', 'middle', 'baseline', 'bottom'];
+const SHRINKS: readonly string[] = ['x', 'both'];
+
+/** What `maxWidth` does to a text `width` wide: the share it is shrunk to (1: not shrunk). */
+function shrinkFor(width: number, maxWidth: number | null, minShrink: number): number {
+  return maxWidth !== null && width > maxWidth ? Math.max(minShrink, maxWidth / width) : 1;
+}
+
+/** `metrics` as drawn when the text is shrunk by `shrink` in both directions. */
+function shrunk(metrics: TextMetrics, shrink: number): TextMetrics {
+  return shrink === 1
+    ? metrics
+    : {
+        width: metrics.width * shrink,
+        ascent: metrics.ascent * shrink,
+        descent: metrics.descent * shrink,
+        lines: metrics.lines.map((width) => width * shrink),
+        lineHeight: metrics.lineHeight * shrink,
+      };
+}
 
 /** The text properties a node passes to the nodes under it. */
 export interface Inherited {
@@ -57,7 +76,8 @@ export function textNode(
   text = cutText(text, wrap ? STYLE_PACK_LIMITS.wrappedTextChars : STYLE_PACK_LIMITS.textChars);
   const tabular = values.get('tabular') === true;
   const shadow = shadowOf(values.get('shadow'));
-  const run: Mutable<TextRun> = {
+  // The text on one line; a text that wraps is measured again with the width it breaks at.
+  const line: Mutable<TextRun> = {
     text,
     font: inherited.font,
     size: inherited.size,
@@ -65,17 +85,28 @@ export function textNode(
     letterSpacing: inherited.letterSpacing,
     tabular,
     shadowDistance: shadow === null ? 0 : Math.hypot(shadow.x, shadow.y),
-    ...(wrap ? { wrapWidth: Math.max(1, base.width) } : {}),
   };
-  if (inherited.italic) run.italic = true;
-  const metrics = measurer.measure(run);
+  if (inherited.italic) line.italic = true;
   const align = keyword<TextAlign>(values.get('align'), ALIGNS, 'left');
   const valign = keyword<TextVAlign>(values.get('valign'), VALIGNS, 'top');
   const maxWidth = values.get('maxWidth');
-  const shrink =
-    typeof maxWidth === 'number' && maxWidth > 0 && metrics.width > maxWidth
-      ? maxWidth / metrics.width
-      : 1;
+  const minShrink = Math.min(1, Math.max(0, number(values.get('minShrink'), 0)));
+  const both = keyword<string>(values.get('shrink'), SHRINKS, 'x') === 'both';
+  // A text that wraps breaks at its width; only one that shrinks in both directions has a maxWidth.
+  const limit = typeof maxWidth === 'number' && maxWidth > 0 && (both || !wrap) ? maxWidth : null;
+  let metrics: TextMetrics;
+  let shrink: number;
+  if (wrap && both && limit !== null) {
+    // The width of the text on one line decides how much it shrinks; it then breaks at the width
+    // it has room for once shrunk, so that the lines fill the box as they will be drawn.
+    shrink = shrinkFor(measurer.measure(line).width, limit, minShrink);
+    metrics = measurer.measure({ ...line, wrapWidth: Math.max(1, base.width / shrink) });
+  } else {
+    metrics = measurer.measure(wrap ? { ...line, wrapWidth: Math.max(1, base.width) } : line);
+    shrink = shrinkFor(metrics.width, limit, minShrink);
+  }
+  // Shrunk in both directions, the text is that much lower and its lines closer too.
+  const drawn = both ? shrunk(metrics, shrink) : metrics;
   const frame: Mutable<TextFrame> = {
     ...base,
     type: 'text',
@@ -90,14 +121,15 @@ export function textNode(
     uppercase: values.get('uppercase') === true,
     tabular,
     wrap,
-    lines: wrap ? wrappedLines(metrics, align, valign, base) : [],
+    lines: wrap ? wrappedLines(drawn, align, valign, base) : [],
     shadow,
     textWidth: metrics.width * shrink,
-    ascent: metrics.ascent,
-    descent: metrics.descent,
+    ascent: drawn.ascent,
+    descent: drawn.descent,
     shrink,
     tint: colourOf(values.get('tint')),
   };
   if (inherited.italic) frame.italic = true;
+  if (both && shrink !== 1) frame.shrinkBoth = true;
   return frame;
 }

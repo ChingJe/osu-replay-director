@@ -35,7 +35,7 @@ describe('the checks of a text that wraps', () => {
       'root[0].width: must be larger than 0 when wrap is on',
     ]);
     expect(problems([{ type: 'text', text: 'a', wrap: true, width: 10, maxWidth: 5 }])).toEqual([
-      'root[0].maxWidth: cannot be used with wrap: a wrapped text breaks at its width',
+      'root[0].maxWidth: cannot be used with wrap unless shrink is both: a wrapped text breaks at its width',
     ]);
     // An expression gives a width that is not known until it is drawn.
     expect(problems([{ type: 'text', text: 'a', wrap: true, width: 'box.width' }])).toEqual([]);
