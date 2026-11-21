@@ -44,7 +44,39 @@ export function openZip(file: string): Promise<yauzl.ZipFile> {
   });
 }
 
-/** Every entry of `zip`'s directory, stopping (with an error) past `limit` entries. */
+/** The fixed part of a local file header, before the name and the extra field. */
+const LOCAL_HEADER_BYTES = 30;
+
+/**
+ * Why the entries of an archive cannot all be what they say, or null. Each entry's packed data
+ * lies after its local header (at least the fixed part and its name), so the data of an entry
+ * must end before the next entry's header begins, and the last one inside the file. An archive
+ * whose entries share or overlap their bytes (several entries pointing at one deflate stream,
+ * each claiming a large packed size) would make the sizes in its directory meaningless, and with
+ * them every check of a compression ratio. No tool writes such an archive.
+ */
+export function overlapProblem(entries: readonly yauzl.Entry[], fileSize: number): string | null {
+  const ranges = entries
+    .map((entry) => ({
+      start: entry.relativeOffsetOfLocalHeader,
+      end:
+        entry.relativeOffsetOfLocalHeader +
+        LOCAL_HEADER_BYTES +
+        (entry.fileName as unknown as Buffer).length +
+        entry.compressedSize,
+    }))
+    .sort((a, b) => a.start - b.start);
+  for (let i = 0; i < ranges.length; i++) {
+    const next = ranges[i + 1]?.start ?? fileSize;
+    if (ranges[i]!.end > next) return 'some of the files in it overlap';
+  }
+  return null;
+}
+
+/**
+ * Every entry of `zip`'s directory, stopping (with an error) past `limit` entries or when the
+ * entries overlap (see {@link overlapProblem}).
+ */
 export function listEntries(
   zip: yauzl.ZipFile,
   limit: number,
@@ -53,7 +85,11 @@ export function listEntries(
   return new Promise((resolve, reject) => {
     const entries: yauzl.Entry[] = [];
     zip.on('error', reject);
-    zip.on('end', () => resolve(entries));
+    zip.on('end', () => {
+      const problem = overlapProblem(entries, zip.fileSize);
+      if (problem === null) resolve(entries);
+      else reject(refused(problem));
+    });
     zip.on('entry', (entry: yauzl.Entry) => {
       entries.push(entry);
       if (entries.length > limit) {

@@ -5,6 +5,7 @@ import { pipeline } from 'node:stream/promises';
 import yauzl from 'yauzl';
 import { OrdError } from '../errors.ts';
 import { MAX_COMPRESSION_RATIO, isSafeSegment } from '@ord/core';
+import { listEntries } from '../fs/zip.ts';
 import type { ImportLimits } from '../model/limits.ts';
 
 /**
@@ -13,6 +14,9 @@ import type { ImportLimits } from '../model/limits.ts';
  * and a short silent sound or an empty storyboard legitimately compresses a hundredfold.
  */
 const RATIO_CHECK_FROM_BYTES = 64 * 1024 * 1024;
+
+/** The most entries a directory may list, skipped ones included (a zip holds 65,535 without zip64). */
+const MAX_ARCHIVE_ENTRIES = 200_000;
 
 /** Files that are never needed for playback and are left out of the extracted data. */
 const SKIPPED_EXTENSIONS: ReadonlySet<string> = new Set([
@@ -294,7 +298,12 @@ export async function extractArchive(
   };
 
   try {
-    await readEntries(zip, writeEntry);
+    const entries = await listEntries(
+      zip,
+      MAX_ARCHIVE_ENTRIES,
+      (problem) => new OrdError('INVALID_ARCHIVE', `The archive is not valid: ${problem}.`),
+    );
+    for (const entry of entries) await writeEntry(entry);
   } catch (err) {
     throw toExtractError(err);
   } finally {
