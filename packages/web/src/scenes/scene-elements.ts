@@ -320,15 +320,19 @@ function judgementsView(
         .clear()
         .roundRect(0, 0, size.width, barHeight, barHeight / 2)
         .fill({ color: 0xffffff, alpha: 0.08 });
-      let x = 0;
-      for (const judgement of used) {
-        const width = total > 0 ? (room * counts[judgement.key] * fill) / total : 0;
+      // Each piece is written in closed form from whole numbers (the counts before it, the
+      // pieces before it), so any other way of drawing the same bar can get the same floats.
+      let countBefore = 0;
+      used.forEach((judgement, usedBefore) => {
+        const count = counts[judgement.key];
+        const width = total > 0 ? (room * count * fill) / total : 0;
+        const x = total > 0 ? (room * countBefore * fill) / total + usedBefore * (gap * fill) : 0;
+        countBefore += count;
         if (width > 0.5)
           bar
             .roundRect(x, 0, width, barHeight, Math.min(barHeight / 2, width / 2))
             .fill(palette.judgement[judgement.colour]);
-        x += width + gap * fill;
-      }
+      });
     },
   };
 }
