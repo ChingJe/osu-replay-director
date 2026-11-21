@@ -331,7 +331,7 @@ describe('ord://asset for a link key', () => {
       replays: path.join(root, 'replays'),
       builtinSkins: path.join(root, 'builtin'),
       assets: folder,
-      avatars: path.join(root, 'avatars'),
+      pictures: path.join(root, 'pictures'),
       app: null,
       local: null,
       links: { resolve: (key) => assets.resolveLinked(key) },

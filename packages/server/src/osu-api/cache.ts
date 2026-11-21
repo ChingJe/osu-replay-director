@@ -4,7 +4,7 @@
  * same online data. One JSON file per answer, named by the SHA-256 of its key, as
  * `{ version, key, storedAt, value }` (`version`: the format of its kind's values). Files are
  * written atomically; a damaged file counts as missing. Nothing in it is secret (tokens are
- * never cached). The profile pictures downloaded (`avatars.ts`) are kept in a folder within
+ * never cached). The pictures downloaded (`pictures.ts`) are kept in a folder within
  * it, so that its size and clearing count them too.
  *
  * Lifetimes ({@link CACHE_LIFETIMES}): long for what rarely changes, short for rankings.
@@ -18,7 +18,7 @@ import { isFiniteNumber, isRecord } from '../fs/json-guards.ts';
 import { folderSize } from '../storage-usage.ts';
 
 /** The kinds of cached answers. */
-export type CacheKind = 'beatmap' | 'leaderboard' | 'user' | 'userBest' | 'avatar' | 'score';
+export type CacheKind = 'beatmap' | 'leaderboard' | 'user' | 'userBest' | 'picture' | 'score';
 
 /**
  * How long each kind stays fresh, ms. A beatmap that is ranked, loved or approved is kept 30
@@ -30,7 +30,7 @@ export const CACHE_LIFETIMES: Readonly<Record<CacheKind, number>> = Object.freez
   leaderboard: 3600_000,
   user: 3600_000,
   userBest: 3600_000,
-  avatar: 30 * 24 * 3600_000,
+  picture: 30 * 24 * 3600_000,
   score: 24 * 3600_000,
 });
 
@@ -43,15 +43,16 @@ export interface CacheEntry<T> {
  * The format of each kind's files: bumped when the file layout or the shape of a kind's values
  * changes, so that files of another version count as missing (only the kinds that changed are
  * asked for again). Version 2: scores and layout presets carry the player's picture address
- * (`OsuUserSummary.avatarUrl`), and `avatar` keeps where a downloaded picture is (`avatars.ts`)
- * rather than its bytes.
+ * (`OsuUserSummary.avatarUrl`), and `picture` keeps where a downloaded picture is (`pictures.ts`)
+ * rather than its bytes. Version 3 of users and best scores: a profile carries its cover, country
+ * name and badges, and a best score its beatmap's title, difficulty and cover.
  */
 const CACHE_VERSIONS: Readonly<Record<CacheKind, number>> = Object.freeze({
   beatmap: 1,
   leaderboard: 2,
-  user: 2,
-  userBest: 2,
-  avatar: 2,
+  user: 3,
+  userBest: 3,
+  picture: 2,
   score: 2,
 });
 
@@ -62,14 +63,14 @@ const SETTLED_BEATMAP_LIFETIME = 30 * 24 * 3600_000;
  * An address the image host had no picture at: asked again a day later, since a player's new
  * picture may not be there yet when the website first names it.
  */
-const MISSING_AVATAR_LIFETIME = 24 * 3600_000;
+const MISSING_PICTURE_LIFETIME = 24 * 3600_000;
 
 /** How long `value` of `kind` stays fresh. */
 function lifetimeOf(kind: CacheKind, value: unknown): number {
   if (kind === 'beatmap' && isRecord(value) && SETTLED_STATES.has(value.status)) {
     return SETTLED_BEATMAP_LIFETIME;
   }
-  if (kind === 'avatar' && value === null) return MISSING_AVATAR_LIFETIME;
+  if (kind === 'picture' && value === null) return MISSING_PICTURE_LIFETIME;
   return CACHE_LIFETIMES[kind];
 }
 

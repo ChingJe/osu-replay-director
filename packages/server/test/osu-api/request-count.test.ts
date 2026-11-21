@@ -17,7 +17,7 @@ import {
   flowAvatarUrl,
   flowRivalIds,
 } from '../../../../test-support/online-flow.ts';
-import { AvatarStore } from '../../src/osu-api/avatars.ts';
+import { PictureStore } from '../../src/osu-api/pictures.ts';
 import type { OsuApiClient } from '../../src/osu-api/client.ts';
 import { makeTempRoot, removeTempRoot } from '../helpers.ts';
 import { BASE_URL, fixture, setupClient } from './fake-website.ts';
@@ -70,8 +70,8 @@ describe('the API requests of a typical play', () => {
     for (const [index, url] of urls.entries()) {
       website.on(`GET ${url}`, { bytes: solidPng(2, 2, [index, 0, 0, 255]) });
     }
-    const pictures = new AvatarStore({
-      folder: path.join(root, 'osu-api', 'avatars'),
+    const pictures = new PictureStore({
+      folder: path.join(root, 'osu-api', 'pictures'),
       cache,
       fetch: website.fetch,
       log: () => {},

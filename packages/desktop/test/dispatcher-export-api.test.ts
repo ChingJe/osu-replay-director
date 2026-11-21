@@ -105,7 +105,7 @@ const VALID: Record<string, unknown[]> = {
   ],
   'osuApi.user': [{ userId: 2 }, { username: 'night whisk_[1]-' }],
   'osuApi.userBest': [{ userId: 2, limit: 100 }],
-  'osuApi.avatars': [{ urls: [] }, { urls: ['https://a.ppy.sh/2?1700000000.png'] }],
+  'osuApi.pictures': [{ urls: [] }, { urls: ['https://a.ppy.sh/2?1700000000.png'] }],
   'osuApi.scoreLink': [{ link: 'https://osu.ppy.sh/scores/123' }],
   'osuApi.downloadReplay': [
     { score: { kind: 'score', id: 123 } },
@@ -256,13 +256,13 @@ const INVALID: Record<string, unknown[]> = {
     { userId: 2, username: 'someone' },
   ],
   'osuApi.userBest': [{ userId: 2, limit: 0 }],
-  'osuApi.avatars': [
+  'osuApi.pictures': [
     {},
     { urls: 'https://a.ppy.sh/2' },
     { urls: [''] },
     { urls: [2] },
     { urls: ['x'.repeat(2049)] },
-    { urls: Array.from({ length: 102 }, () => 'https://a.ppy.sh/2') },
+    { urls: Array.from({ length: 121 }, () => 'https://a.ppy.sh/2') },
   ],
   'osuApi.scoreLink': [{ link: '' }, { link: 'x'.repeat(2049) }],
   'osuApi.downloadReplay': [
@@ -333,7 +333,7 @@ function setup() {
     ffmpeg,
     emit: <E extends IpcEventName>(_event: E, _payload: IpcEvents[E]) => {},
     osuApi: notConfiguredApi,
-    avatars: { download: notConfiguredApi.status } as unknown as HandlerContext['avatars'],
+    pictures: { download: notConfiguredApi.status } as unknown as HandlerContext['pictures'],
     layoutPresets: {} as LayoutPresetService,
     projects: {} as ProjectService,
     assets: {} as AssetLibrary,

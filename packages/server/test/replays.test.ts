@@ -461,7 +461,7 @@ describe('serving replays', () => {
       skins: paths.skins,
       replays: paths.replays,
       assets: path.join(tempRoot, 'assets'),
-      avatars: path.join(tempRoot, 'avatars'),
+      pictures: path.join(tempRoot, 'pictures'),
       builtinSkins: path.join(tempRoot, 'none'),
       app: null,
       local: null,

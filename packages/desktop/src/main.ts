@@ -493,7 +493,7 @@ app
       performance: started.performance,
       ffmpeg: started.ffmpeg,
       osuApi: started.osuApi,
-      avatars: started.avatars,
+      pictures: started.pictures,
       exports: started.exports,
       storage: started.storage,
       layoutPresets: started.layoutPresets,

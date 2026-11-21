@@ -3,7 +3,7 @@
  * integers, the secret is checked for its length only (it is never logged), mod filters are
  * upper-case acronyms.
  */
-import { MAX_AVATARS_PER_REQUEST, isMd5Hex } from '@ord/core';
+import { MAX_PICTURES_PER_REQUEST, isMd5Hex } from '@ord/core';
 import type { OsuApiChannels } from '@ord/core';
 import { hasExactKeys, isEmptyRequest, isIntegerIn, isText } from './request-shapes.ts';
 
@@ -16,7 +16,7 @@ const MAX_LINK_LENGTH = 2048;
 /** Most mods in a leaderboard filter. */
 const MAX_FILTER_MODS = 16;
 /** Longest picture address taken (the store refuses any not on the image host). */
-const MAX_AVATAR_URL_LENGTH = 2048;
+const MAX_PICTURE_URL_LENGTH = 2048;
 
 function isUserRequest(value: unknown): boolean {
   return hasExactKeys(value, ['userId']) && isIntegerIn(value.userId, 1, MAX_ID);
@@ -79,11 +79,11 @@ export const OSU_API_VALIDATORS: {
     hasExactKeys(value, ['userId', 'limit']) &&
     isIntegerIn(value.userId, 1, MAX_ID) &&
     isIntegerIn(value.limit, 1, 100),
-  'osuApi.avatars': (value) =>
+  'osuApi.pictures': (value) =>
     hasExactKeys(value, ['urls']) &&
     Array.isArray(value.urls) &&
-    value.urls.length <= MAX_AVATARS_PER_REQUEST &&
-    value.urls.every((url) => isText(url, MAX_AVATAR_URL_LENGTH)),
+    value.urls.length <= MAX_PICTURES_PER_REQUEST &&
+    value.urls.every((url) => isText(url, MAX_PICTURE_URL_LENGTH)),
   'osuApi.scoreLink': (value) =>
     hasExactKeys(value, ['link']) && isText(value.link, MAX_LINK_LENGTH),
   'osuApi.downloadReplay': (value) => hasExactKeys(value, ['score']) && isScoreLink(value.score),

@@ -16,11 +16,11 @@ export function apiCacheDir(cacheDir: string): string {
 }
 
 /**
- * The folder of the players' profile pictures (`AvatarStore`): within the API cache's, so that
+ * The folder of the pictures downloaded from the website (`PictureStore`): within the API cache's, so that
  * its size and clearing count them.
  */
-export function avatarsDir(cacheDir: string): string {
-  return path.join(apiCacheDir(cacheDir), 'avatars');
+export function picturesDir(cacheDir: string): string {
+  return path.join(apiCacheDir(cacheDir), 'pictures');
 }
 
 /** Total size of the files under `folder`, bytes (0 when it is missing); links are not followed. */

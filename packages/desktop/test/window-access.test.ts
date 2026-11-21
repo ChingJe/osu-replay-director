@@ -138,7 +138,7 @@ describe('channelAllowed', () => {
       'library.listReplays',
       'pp.play',
       'osuApi.user',
-      'osuApi.avatars',
+      'osuApi.pictures',
       'assets.list',
       'settings.read',
       'projects.list',

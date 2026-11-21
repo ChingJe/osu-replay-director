@@ -7,7 +7,7 @@
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { solidPng } from '../../../../test-support/images.ts';
-import { AvatarStore } from '../../src/osu-api/avatars.ts';
+import { PictureStore } from '../../src/osu-api/pictures.ts';
 import { ApiCache } from '../../src/osu-api/cache.ts';
 import { JSON_LIMITS, REQUEST_TIMEOUT_MS } from '../../src/osu-api/http.ts';
 import { sendRequest } from '../../src/net/http.ts';
@@ -167,8 +167,8 @@ describe('a stalled answer', () => {
     for (const url of stalled) website.on(`GET ${url}`, { stream: stalledBody().stream });
     const fine = 'https://a.ppy.sh/fine.png';
     website.on(`GET ${fine}`, { bytes: solidPng(2, 2, [1, 2, 3, 255]) });
-    const store = new AvatarStore({
-      folder: path.join(root, 'avatars'),
+    const store = new PictureStore({
+      folder: path.join(root, 'pictures'),
       cache: new ApiCache({ folder: root }),
       fetch: website.fetch,
     });

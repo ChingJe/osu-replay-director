@@ -31,7 +31,7 @@ export const RENDER_WINDOW_READS: ReadonlySet<string> = new Set<IpcChannel>([
   'osuApi.user',
   'osuApi.userBest',
   // The pictures of a job made in the render window, for a command line export.
-  'osuApi.avatars',
+  'osuApi.pictures',
   // The names of the pictures a job made in the render window lists.
   'assets.list',
   // The settings and the stored project a job made in the render window starts from (the

@@ -85,7 +85,7 @@ function setup(overrides: Partial<OsuApiService> = {}, pictures: string[] = []) 
   const events: Array<[IpcEventName, unknown]> = [];
   const handlers = createOsuApiHandlers({
     osuApi,
-    avatars: {
+    pictures: {
       download: async (urls) => {
         pictures.push(...urls);
         return urls.map(() => 'f'.repeat(64));
@@ -256,7 +256,7 @@ describe('the other osuApi channels', () => {
     await handlers['osuApi.user']({ userId: 3 });
     await handlers['osuApi.user']({ username: 'Fixture Player' });
     await handlers['osuApi.userBest']({ userId: 3, limit: 10 });
-    expect(await handlers['osuApi.avatars']({ urls: ['https://a.ppy.sh/3'] })).toEqual([
+    expect(await handlers['osuApi.pictures']({ urls: ['https://a.ppy.sh/3'] })).toEqual([
       'f'.repeat(64),
     ]);
     expect(calls).toEqual([

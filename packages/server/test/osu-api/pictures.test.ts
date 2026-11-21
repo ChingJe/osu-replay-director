@@ -4,7 +4,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { SVG_FILE, solidPng } from '../../../../test-support/images.ts';
 import { resolveOrdUrl } from '../../src/ord-url.ts';
-import { AvatarStore } from '../../src/osu-api/avatars.ts';
+import { PictureStore } from '../../src/osu-api/pictures.ts';
 import { ApiCache } from '../../src/osu-api/cache.ts';
 import { makeTempRoot, removeTempRoot } from '../helpers.ts';
 import { FakeClock } from './fake-clock.ts';
@@ -23,8 +23,8 @@ let clock: FakeClock;
 let cache: ApiCache;
 let logs: string[];
 
-function store(): AvatarStore {
-  return new AvatarStore({
+function store(): PictureStore {
+  return new PictureStore({
     folder,
     cache,
     fetch: website.fetch,
@@ -44,7 +44,7 @@ function pictureRequests(): string[] {
 
 beforeEach(async () => {
   root = await makeTempRoot();
-  folder = path.join(root, 'osu-api', 'avatars');
+  folder = path.join(root, 'osu-api', 'pictures');
   website = new FakeWebsite();
   clock = new FakeClock();
   cache = new ApiCache({ folder: path.join(root, 'osu-api'), now: clock.now });
@@ -53,7 +53,7 @@ beforeEach(async () => {
 
 afterEach(() => removeTempRoot(root));
 
-describe('AvatarStore', () => {
+describe('PictureStore', () => {
   it('downloads a picture without a token, keeps it by its hash and never again', async () => {
     website.on(`GET ${ADDRESS}`, picture());
     const pictures = store();
@@ -101,7 +101,14 @@ describe('AvatarStore', () => {
       'https://user@a.ppy.sh/1.png',
       'https://a.ppy.sh:8443/1.png',
       'https://a.ppy.sh/ 1.png',
-      'ord://avatar/1',
+      'ord://picture/1',
+      // Other folders of the assets host, and ways out of the ones that are listed.
+      'https://assets.ppy.sh/',
+      'https://assets.ppy.sh/other/1.png',
+      'https://assets.ppy.sh/user-profile-covers/../secret.png',
+      'https://assets.ppy.sh/beatmaps/abc/covers/card.jpg',
+      'https://assets.ppy.sh@elsewhere.example/profile-badges/1.png',
+      'https://assets.ppy.sh:8443/profile-badges/1.png',
     ];
     expect(await store().download(elsewhere)).toEqual(elsewhere.map(() => null));
     website.on(`GET ${ADDRESS}`, {
@@ -110,6 +117,67 @@ describe('AvatarStore', () => {
     });
     expect(await store().download([ADDRESS])).toEqual([null]);
     expect(pictureRequests()).toEqual([ADDRESS]);
+  });
+
+  it('downloads the website’s covers, badges and beatmap covers like profile pictures', async () => {
+    const addresses = [
+      'https://assets.ppy.sh/user-cover-presets/1/example.jpeg',
+      'https://assets.ppy.sh/user-profile-covers/7/example.png',
+      'https://assets.ppy.sh/profile-badges/example@2x.png',
+      'https://assets.ppy.sh/beatmaps/3001/covers/card.jpg?1700000000',
+    ];
+    for (const address of addresses) website.on(`GET ${address}`, picture());
+    expect(await store().download(addresses)).toEqual(addresses.map(() => SHA256));
+    expect(pictureRequests()).toEqual(addresses);
+    expect(website.sent.every((sent) => sent.headers.Authorization === undefined)).toBe(true);
+    expect(logs).toEqual([]);
+  });
+
+  it('lets a profile cover be 4 MB, and refuses it above, and every other picture above 2 MB', async () => {
+    const big = (size: number): Uint8Array => {
+      const bytes = new Uint8Array(size);
+      bytes.set(PICTURE);
+      return bytes;
+    };
+    const cover = 'https://assets.ppy.sh/user-profile-covers/7/example.png';
+    const badge = 'https://assets.ppy.sh/profile-badges/example.png';
+    const card = 'https://assets.ppy.sh/beatmaps/3001/covers/card.jpg';
+    // A real image padded with trailing bytes is still the picture it starts as.
+    website.on(`GET ${cover}`, picture(big(4 * 1024 * 1024)));
+    website.on(`GET ${badge}`, picture(big(2 * 1024 * 1024 + 1)));
+    website.on(`GET ${card}`, picture(big(2 * 1024 * 1024 + 1)));
+    website.on(`GET ${ADDRESS}`, picture(big(2 * 1024 * 1024 + 1)));
+    const [coverSha, badgeSha, cardSha, avatarSha] = await store().download([
+      cover,
+      badge,
+      card,
+      ADDRESS,
+    ]);
+    expect(typeof coverSha).toBe('string');
+    expect([badgeSha, cardSha, avatarSha]).toEqual([null, null, null]);
+    website.on(`GET ${cover}`, picture(big(4 * 1024 * 1024 + 1)));
+    const tooLarge = 'https://assets.ppy.sh/user-cover-presets/2/large.jpeg';
+    website.on(`GET ${tooLarge}`, picture(big(4 * 1024 * 1024 + 1)));
+    expect(await store().download([tooLarge])).toEqual([null]);
+    // Declared too large before a byte is read.
+    const declared = 'https://assets.ppy.sh/user-cover-presets/3/declared.jpeg';
+    website.on(`GET ${declared}`, picture(PICTURE, { 'Content-Length': String(5 * 1024 * 1024) }));
+    expect(await store().download([declared])).toEqual([null]);
+  });
+
+  it('follows a redirect from a picture to another of the allowed folders, and no further', async () => {
+    const from = 'https://assets.ppy.sh/user-cover-presets/1/old.jpeg';
+    const to = 'https://assets.ppy.sh/user-profile-covers/7/new.jpeg';
+    website.on(`GET ${from}`, { status: 302, headers: { Location: to } });
+    website.on(`GET ${to}`, picture());
+    expect(await store().download([from])).toEqual([SHA256]);
+    const out = 'https://assets.ppy.sh/profile-badges/moved.png';
+    website.on(`GET ${out}`, {
+      status: 302,
+      headers: { Location: 'https://assets.ppy.sh/private/secret.png' },
+    });
+    expect(await store().download([out])).toEqual([null]);
+    expect(pictureRequests()).not.toContain('https://assets.ppy.sh/private/secret.png');
   });
 
   it('follows redirects within the image host, a few at most', async () => {
@@ -260,7 +328,7 @@ describe('AvatarStore', () => {
     expect(pictureRequests().filter((url) => url === ADDRESS)).toHaveLength(2);
   });
 
-  it('serves a kept picture as ord://avatar/<sha256>, by the hash alone', async () => {
+  it('serves a kept picture as ord://picture/<sha256>, by the hash alone', async () => {
     website.on(`GET ${ADDRESS}`, picture());
     await store().download([ADDRESS]);
     const roots = {
@@ -268,23 +336,23 @@ describe('AvatarStore', () => {
       skins: root,
       replays: root,
       assets: path.join(root, 'assets'),
-      avatars: folder,
+      pictures: folder,
       builtinSkins: root,
       app: null,
       local: null,
       // The pictures are the cache's, not the library's: served while the library moves.
       importedUnavailable: () => true,
     };
-    expect(await resolveOrdUrl(`ord://avatar/${SHA256}`, roots)).toEqual({
+    expect(await resolveOrdUrl(`ord://picture/${SHA256}`, roots)).toEqual({
       ok: true,
       filePath: expect.stringMatching(new RegExp(`${SHA256}\\.png$`)),
     });
     for (const url of [
-      `ord://avatar/${SHA256}.png`,
-      `ord://avatar/${SHA256.toUpperCase()}`,
-      `ord://avatar/${'b'.repeat(64)}`,
-      `ord://avatar/x/${SHA256}`,
-      'ord://avatar/..%2F..%2Fsecret',
+      `ord://picture/${SHA256}.png`,
+      `ord://picture/${SHA256.toUpperCase()}`,
+      `ord://picture/${'b'.repeat(64)}`,
+      `ord://picture/x/${SHA256}`,
+      'ord://picture/..%2F..%2Fsecret',
     ]) {
       expect((await resolveOrdUrl(url, roots)).ok, url).toBe(false);
     }

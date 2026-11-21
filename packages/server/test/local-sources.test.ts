@@ -678,7 +678,7 @@ describe('ord://stable and ord://lazer', () => {
       skins: root,
       replays: root,
       assets: root,
-      avatars: root,
+      pictures: root,
       builtinSkins: root,
       app: null,
       local: sources,

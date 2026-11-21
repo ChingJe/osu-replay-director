@@ -10,7 +10,7 @@
  * | `ord://app/<path>`                       | `<app>/<path>` (the built renderer)   |
  * | `ord://asset/<sha256>`                   | `<assets>/<sha256>.<ext>`             |
  * | `ord://asset/link-<hex>`                 | the file linked under that key (see below) |
- * | `ord://avatar/<sha256>`                  | `<avatars>/<sha256>.<ext>` (pictures) |
+ * | `ord://picture/<sha256>`                 | `<pictures>/<sha256>.<ext>` (the website's pictures) |
  * | `ord://style/<sha256>/images/<name>`     | `<styles>/<sha256>/images/<name>` (a style pack's picture) |
  * | `ord://style/<sha256>/fonts/<name>`      | `<styles>/<sha256>/fonts/<name>` (a style pack's font) |
  * | `ord://style/<sha256>/preview.png`       | `<styles>/<sha256>/preview.png`       |
@@ -82,10 +82,10 @@ export interface OrdRoots {
    */
   assets: string;
   /**
-   * The players' profile pictures downloaded from the osu! website (`AvatarStore`), each named
-   * by its SHA-256, served by the hash alone under `ord://avatar/`.
+   * The pictures downloaded from the osu! website (`PictureStore`: profile pictures, covers,
+   * badges), each named by its SHA-256, served by the hash alone under `ord://picture/`.
    */
-  avatars: string;
+  pictures: string;
   /**
    * The installed style packs, one folder per pack named by the SHA-256 of its file; only its
    * `images/`, `fonts/` and `preview.png` are served. Null when they are not served.
@@ -201,7 +201,7 @@ export async function resolveOrdUrl(
   if (host === 'media-index') return resolveMediaIndex(segments, roots);
   if (host === 'media-peaks') return resolveMediaPeaks(segments, roots);
   if (host === 'style') return resolveStyleFile(segments, roots.styles ?? null);
-  if (host === 'avatar') return resolveByHash(segments, roots.avatars, IMAGE_TYPES);
+  if (host === 'picture') return resolveByHash(segments, roots.pictures, IMAGE_TYPES);
   if (host === 'imported' && segments[0] === 'replays') {
     // A replay is a single file directly in its folder, never a folder.
     const name = segments[1];

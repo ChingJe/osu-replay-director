@@ -22,8 +22,8 @@
  * - `GET /scores/{id}/download` and `GET /scores/osu/{legacyId}/download` → the `.osr` bytes
  *   (at most one per `OSU_API_DOWNLOAD_INTERVAL_MS`)
  *
- * Profile pictures are not the API's: their addresses come with the players in its answers, and
- * `AvatarStore` (`avatars.ts`) downloads them from the image host.
+ * Pictures are not the API's: their addresses come with the data in its answers, and
+ * `PictureStore` (`pictures.ts`) downloads them from the image hosts.
  */
 
 import { OSU_API_DOWNLOAD_INTERVAL_MS, OSU_API_REQUESTS_PER_MINUTE } from '@ord/core';

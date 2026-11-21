@@ -16,7 +16,7 @@ import {
   localPath,
 } from '../../../../test-support/local-data.ts';
 import { makeTempRoot, removeTempRoot } from '../helpers.ts';
-import { AvatarStore } from '../../src/osu-api/avatars.ts';
+import { PictureStore } from '../../src/osu-api/pictures.ts';
 import type { ClientSetup } from './fake-website.ts';
 import { setupClient } from './fake-website.ts';
 
@@ -179,7 +179,7 @@ describeWithLocalData(
     let root: string;
     let setup: ClientSetup;
     let avatarFolder: string;
-    let avatars: AvatarStore;
+    let avatars: PictureStore;
 
     beforeAll(() => {
       // Read here, not while collecting: a skipped suite must not need the file.
@@ -191,8 +191,8 @@ describeWithLocalData(
     beforeEach(async () => {
       root = await makeTempRoot();
       setup = setupClient(root);
-      avatarFolder = path.join(root, 'avatars');
-      avatars = new AvatarStore({
+      avatarFolder = path.join(root, 'pictures');
+      avatars = new PictureStore({
         folder: avatarFolder,
         cache: setup.cache,
         fetch: setup.website.fetch,

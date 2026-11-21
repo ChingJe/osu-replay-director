@@ -111,7 +111,7 @@ describe('peaks store', () => {
       replays: root,
       builtinSkins: root,
       assets: root,
-      avatars: root,
+      pictures: root,
       app: null,
       local: null,
       mediaPeaks: path.join(root, 'media-peaks'),

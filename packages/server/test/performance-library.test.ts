@@ -39,7 +39,7 @@ async function openWith(
       const roots = {
         ...paths,
         assets: path.join(root, 'assets'),
-        avatars: path.join(root, 'avatars'),
+        pictures: path.join(root, 'pictures'),
         builtinSkins: path.join(root, 'none'),
         app: null,
         local: null,

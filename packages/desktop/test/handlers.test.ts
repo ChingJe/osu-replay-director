@@ -162,7 +162,7 @@ function setup(results: ImportResult[] = []) {
       events.push([event, payload]);
     },
     osuApi: {} as OsuApiService,
-    avatars: { download: vi.fn(async () => []) },
+    pictures: { download: vi.fn(async () => []) },
     layoutPresets: {} as LayoutPresetService,
     stylePacks: {} as never,
     projects: {} as ProjectService,

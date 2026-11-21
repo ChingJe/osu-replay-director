@@ -41,7 +41,7 @@ describe('ApiCache', () => {
       leaderboard: 3600_000,
       user: 3600_000,
       userBest: 3600_000,
-      avatar: 30 * DAY,
+      picture: 30 * DAY,
       score: DAY,
     });
     const start = time;
@@ -107,13 +107,13 @@ describe('ApiCache', () => {
     const file = path.join(folder, name as string);
     for (const contents of [
       '',
-      '{"version":2,',
+      '{"version":3,',
       'null',
-      JSON.stringify({ version: 3, key: 'user:k', storedAt: time, value: 1 }),
-      JSON.stringify({ version: 2, key: 'user:other', storedAt: time, value: 1 }),
-      JSON.stringify({ version: 2, key: 'user:k', storedAt: 'now', value: 1 }),
-      JSON.stringify({ version: 2, key: 'user:k', storedAt: time }),
-      `${JSON.stringify({ version: 2, key: 'user:k', storedAt: time, value: 1 })}\nbytes`,
+      JSON.stringify({ version: 2, key: 'user:k', storedAt: time, value: 1 }),
+      JSON.stringify({ version: 3, key: 'user:other', storedAt: time, value: 1 }),
+      JSON.stringify({ version: 3, key: 'user:k', storedAt: 'now', value: 1 }),
+      JSON.stringify({ version: 3, key: 'user:k', storedAt: time }),
+      `${JSON.stringify({ version: 3, key: 'user:k', storedAt: time, value: 1 })}\nbytes`,
     ]) {
       await writeFile(file, contents);
       expect(await cache.get('user', 'k'), contents).toBeNull();
@@ -126,8 +126,8 @@ describe('ApiCache', () => {
   it('reports its size, the pictures kept in it included, and clears everything', async () => {
     expect(await cache.size()).toBe(0);
     await cache.set('user', 'a', { name: 'x'.repeat(100) });
-    await mkdir(path.join(folder, 'avatars'));
-    await writeFile(path.join(folder, 'avatars', `${'a'.repeat(64)}.png`), new Uint8Array(1000));
+    await mkdir(path.join(folder, 'pictures'));
+    await writeFile(path.join(folder, 'pictures', `${'a'.repeat(64)}.png`), new Uint8Array(1000));
     const size = await cache.size();
     expect(size).toBeGreaterThan(1100);
     await cache.clear();

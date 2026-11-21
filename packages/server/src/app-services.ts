@@ -33,7 +33,7 @@ import { APP_SETTINGS_FILE, resolveLibraryDir } from './library/library-setting.
 import type { LibraryService } from './library/library.ts';
 import { resolveOrdUrl } from './ord-url.ts';
 import type { OrdRoots } from './ord-url.ts';
-import { AvatarStore } from './osu-api/avatars.ts';
+import { PictureStore } from './osu-api/pictures.ts';
 import { ApiCache } from './osu-api/cache.ts';
 import { OsuApiClient } from './osu-api/client.ts';
 import type { OsuApiService } from './osu-api/client.ts';
@@ -51,7 +51,7 @@ import { ProjectService } from './projects/service.ts';
 import { PORTABLE_SETTINGS_FILE, SettingsStore } from './settings/store.ts';
 import { createUpdateService, updateCheckEnabled } from './settings/update-check.ts';
 import type { UpdateService } from './settings/update-check.ts';
-import { apiCacheDir, avatarsDir, createStorageService } from './storage-usage.ts';
+import { apiCacheDir, createStorageService, picturesDir } from './storage-usage.ts';
 import type { StorageService } from './storage-usage.ts';
 
 export interface AppServicesOptions {
@@ -117,8 +117,8 @@ export interface AppServices {
   /** Star ratings and pp, computed by the helper in the background and kept in the cache folder. */
   performance: PerformanceService;
   osuApi: OsuApiService;
-  /** The players' profile pictures, downloaded from the website's image host (`osuApi.avatars`). */
-  avatars: AvatarStore;
+  /** The website's pictures (profile pictures, covers, badges), downloaded from its image hosts (`osuApi.pictures`). */
+  pictures: PictureStore;
   ffmpeg: FfmpegService;
   /** Reads the structure of media files in a worker thread and judges them with the user's ffmpeg. */
   media: MediaInspector;
@@ -231,7 +231,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     skins: paths.skins,
     replays: paths.replays,
     assets: paths.assets,
-    avatars: avatarsDir(cacheDir),
+    pictures: picturesDir(cacheDir),
     styles: stylesDir(settingsDir),
     builtinSkins: options.builtinSkins,
     app: options.webDist ?? null,
@@ -298,8 +298,8 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     log: (message) => log.warn(`[osu! API] ${message}`),
   });
   osuApi.onStatus((status) => emit('osuApi.changed', status));
-  const avatars = new AvatarStore({
-    folder: roots.avatars,
+  const pictures = new PictureStore({
+    folder: roots.pictures,
     cache: apiCache,
     fetch: options.fetch,
     log: (message) => log.warn(`[osu! API] ${message}`),
@@ -344,14 +344,17 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
       : { profile: { folder: options.exportProfileFolder, info: (message) => log.info(message) } }),
   });
   const storage = createStorageService({ paths: roots, apiCache, exports });
-  // Profile pictures long unused, but those a job in the queue (waiting or running) draws.
-  void avatars
+  // Pictures long unused, but those a job in the queue (waiting or running) draws.
+  void pictures
     .prune(async () =>
       exports
         .state()
-        .items.flatMap((item) => (item.job.online?.avatars ?? []).map((avatar) => avatar.sha256)),
+        .items.flatMap((item) => [
+          ...(item.job.online?.avatars ?? []).map((avatar) => avatar.sha256),
+          ...(item.job.online?.pictures ?? []).map((picture) => picture.sha256),
+        ]),
     )
-    .catch((error: unknown) => log.warn('The profile pictures could not be tidied.', error));
+    .catch((error: unknown) => log.warn('The pictures could not be tidied.', error));
   const settings = new SettingsStore({
     portableFile: () => path.join(libraryLocation.path, PORTABLE_SETTINGS_FILE),
     machineFile: settingsFile('machineSettings'),
@@ -464,7 +467,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     roots,
     performance,
     osuApi,
-    avatars,
+    pictures,
     ffmpeg,
     media,
     mediaIndexer,

@@ -1,22 +1,24 @@
 /**
- * Players' profile pictures, downloaded from the osu! website's image host (`a.ppy.sh`) for
- * the leaderboard, the player info and the scenes (`osuApi.avatars`). Their addresses come with
- * the players in the API's answers (`OsuUserSummary.avatarUrl`), so a picture costs no API
- * request: the downloads send no token and do not count towards the API's limit, but are still
- * kept few at a time ({@link CONCURRENT_DOWNLOADS}) and never repeated while kept.
+ * The pictures of the osu! website the application shows (players' profile pictures, profile
+ * covers, badges, beatmaps' cover images), downloaded from the website's image hosts for the
+ * leaderboard, the player info and the scenes (`osuApi.pictures`). Their addresses come with
+ * the data in the API's answers (`OsuUserSummary.avatarUrl`, `OsuUser.coverUrl`, a badge's
+ * `imageUrl`, `OsuScoreBeatmap.coverUrl`), so a picture costs no API request: the downloads send
+ * no token and do not count towards the API's limit, but are still kept few at a time
+ * ({@link CONCURRENT_DOWNLOADS}) and never repeated while kept.
  *
- * An address is fetched only when it is on the image host (`isAvatarUrl`), and so is every
- * redirect followed (at most {@link MAX_REDIRECTS}), so that an answer cannot make the
- * application fetch other addresses. What comes back is never trusted: at most 2 MB, all of it
- * (redirects too) within the time of an API answer ({@link PICTURE_LIMITS}), so that a host that
- * stops answering part way holds no download for longer, and a picture by the library's own
- * checks (`checkImage`: its kind by its bytes, its structure, the size limits), whatever its
- * address or `Content-Type` say.
+ * An address is fetched only when it is one of the website's pictures (`isWebsitePictureUrl`),
+ * and so is every redirect followed (at most {@link MAX_REDIRECTS}), so that an answer cannot
+ * make the application fetch other addresses. What comes back is never trusted: at most 2 MB (a
+ * profile cover 4 MB: `websitePictureMaxBytes`), all of it (redirects too) within the time of an
+ * API answer ({@link PICTURE_TIMEOUT_MS}), so that a host that stops answering part way holds no
+ * download for longer, and a picture by the library's own checks (`checkImage`: its kind by its
+ * bytes, its structure, the size limits), whatever its address or `Content-Type` say.
  *
  * A picture is kept in `folder` by the SHA-256 of its bytes (`<sha256>.<ext>`, served as
- * `ord://avatar/<sha256>`), which is what an export job refers to it by, so that a video drawn
+ * `ord://picture/<sha256>`), which is what an export job refers to it by, so that a video drawn
  * later draws the very picture the preview showed. The address it came from is remembered in
- * the API cache (kind `avatar`), and so is an address the host does not have (404). Pictures
+ * the API cache (kind `picture`), and so is an address the host does not have (404). Pictures
  * no play has asked for in two months are deleted when the application starts (`prune`), but
  * those an export job still draws.
  */
@@ -24,7 +26,12 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readdir, rm, stat, utimes } from 'node:fs/promises';
 import path from 'node:path';
-import { assetEntryName, isAvatarUrl } from '@ord/core';
+import {
+  assetEntryName,
+  isWebsitePictureUrl,
+  websitePictureKind,
+  websitePictureMaxBytes,
+} from '@ord/core';
 import type { ImageType } from '@ord/core';
 import { checkImage } from '../assets/image-check.ts';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
@@ -34,22 +41,28 @@ import { OSU_SOURCE, REQUEST_TIMEOUT_MS, httpError } from './http.ts';
 import { sendRequest } from '../net/http.ts';
 import type { AnswerLimits, FetchLike } from '../net/http.ts';
 
-/**
- * What one picture's request may cost: at most 2 MB (the website's are a few hundred kilobytes
- * at most), in the time of an API answer.
- */
-const PICTURE_LIMITS: AnswerLimits = {
-  maxBytes: 2 * 1024 * 1024,
-  tooLarge: 'The profile picture is larger than 2 MB.',
-  timeoutMs: REQUEST_TIMEOUT_MS,
-  source: OSU_SOURCE,
-};
+/** The time one picture's request may take: that of an API answer. */
+const PICTURE_TIMEOUT_MS = REQUEST_TIMEOUT_MS;
+
+/** What one picture's request may cost: the size its kind of picture may have, in the time of an API answer. */
+function pictureLimits(url: string, timeoutMs: number): AnswerLimits {
+  const kind = websitePictureKind(url);
+  // Every address reaching here is a picture of the website (a redirect's target is checked
+  // before it is followed): the fallback only keeps the type total.
+  const maxBytes = websitePictureMaxBytes(kind ?? 'avatar');
+  return {
+    maxBytes,
+    tooLarge: `The picture is larger than ${maxBytes / (1024 * 1024)} MB.`,
+    timeoutMs,
+    source: OSU_SOURCE,
+  };
+}
 
 /** Downloads under way at once, all requests together. */
 const CONCURRENT_DOWNLOADS = 4;
 
 /** How long a picture no play has asked for is kept. */
-export const UNUSED_AVATAR_DAYS = 60;
+export const UNUSED_PICTURE_DAYS = 60;
 
 /** A kept picture's file name: its SHA-256 and its kind's extension. */
 const PICTURE_FILE = /^([0-9a-f]{64})\.[a-z0-9]+$/;
@@ -59,7 +72,7 @@ const MAX_REDIRECTS = 2;
 
 const REDIRECT_STATUSES: ReadonlySet<number> = new Set([301, 302, 303, 307, 308]);
 
-const LABEL = 'GET profile picture';
+const LABEL = 'GET picture';
 
 /** A picture kept: its hash and kind (which name its file). */
 interface KeptPicture {
@@ -71,7 +84,7 @@ interface KeptPicture {
 type Remembered = KeptPicture | null;
 
 /** The name of the file a picture is kept in, in the store's folder. */
-function avatarFileName(picture: KeptPicture): string {
+function pictureFileName(picture: KeptPicture): string {
   return path.basename(assetEntryName(picture));
 }
 
@@ -80,7 +93,7 @@ interface Batch {
   unreachable: boolean;
 }
 
-export interface AvatarStoreOptions {
+export interface PictureStoreOptions {
   /** Where the pictures are kept; created when the first is. */
   folder: string;
   /** Where the addresses are remembered (the API cache, so that clearing it clears both). */
@@ -90,7 +103,7 @@ export interface AvatarStoreOptions {
   log?: (message: string) => void;
 }
 
-export class AvatarStore {
+export class PictureStore {
   private readonly folder: string;
   private readonly cache: ApiCache;
   private readonly fetch: FetchLike;
@@ -102,7 +115,7 @@ export class AvatarStore {
   /** Settles once no pruning is under way. */
   private pruning: Promise<void> = Promise.resolve();
 
-  constructor(options: AvatarStoreOptions) {
+  constructor(options: PictureStoreOptions) {
     this.folder = options.folder;
     this.cache = options.cache;
     this.fetch = options.fetch;
@@ -122,7 +135,7 @@ export class AvatarStore {
   }
 
   /**
-   * Deletes the pictures no play has asked for in {@link UNUSED_AVATAR_DAYS} days (each use
+   * Deletes the pictures no play has asked for in {@link UNUSED_PICTURE_DAYS} days (each use
    * renews a picture's date), but those `inUse` names (the export jobs' pictures, by hash: a
    * queued or running job draws them later); downloads wait until it is done. Resolves to how
    * many were deleted.
@@ -144,7 +157,7 @@ export class AvatarStore {
       return 0;
     }
     const kept = new Set(await inUse());
-    const before = now - UNUSED_AVATAR_DAYS * 24 * 3600_000;
+    const before = now - UNUSED_PICTURE_DAYS * 24 * 3600_000;
     let removed = 0;
     for (const name of names) {
       const sha256 = PICTURE_FILE.exec(name)?.[1];
@@ -159,7 +172,7 @@ export class AvatarStore {
   }
 
   private picture(url: string, batch: Batch): Promise<string | null> {
-    if (!isAvatarUrl(url)) return Promise.resolve(null);
+    if (!isWebsitePictureUrl(url)) return Promise.resolve(null);
     const running = this.pending.get(url);
     if (running !== undefined) return running;
     const lookup = this.lookUp(url, batch).finally(() => this.pending.delete(url));
@@ -168,7 +181,7 @@ export class AvatarStore {
   }
 
   private async lookUp(url: string, batch: Batch): Promise<string | null> {
-    const remembered = await this.cache.get<Remembered>('avatar', url).catch(() => null);
+    const remembered = await this.cache.get<Remembered>('picture', url).catch(() => null);
     if (remembered !== null) {
       if (remembered.value === null) return null;
       // A picture whose file went (deleted by hand) is downloaded again.
@@ -178,12 +191,12 @@ export class AvatarStore {
       if (batch.unreachable) return null;
       try {
         const picture = await this.fetchPicture(url);
-        await this.cache.set('avatar', url, picture).catch(() => {});
+        await this.cache.set('picture', url, picture).catch(() => {});
         return picture?.sha256 ?? null;
       } catch (error) {
         const code = error instanceof OrdError ? error.code : 'error';
         if (code === 'API_UNREACHABLE') batch.unreachable = true;
-        this.log(`osu! API: a profile picture could not be downloaded (${code}).`);
+        this.log(`osu! API: a picture could not be downloaded (${code}).`);
         return null;
       }
     });
@@ -214,7 +227,7 @@ export class AvatarStore {
   private async has(picture: KeptPicture): Promise<boolean> {
     try {
       const now = new Date();
-      await utimes(path.join(this.folder, avatarFileName(picture)), now, now);
+      await utimes(path.join(this.folder, pictureFileName(picture)), now, now);
       return true;
     } catch {
       return false;
@@ -224,7 +237,7 @@ export class AvatarStore {
   /** Downloads, checks and keeps the picture at `url`; null when the host has none there. */
   private async fetchPicture(url: string): Promise<KeptPicture | null> {
     // One time limit for the picture, whatever redirects lead to it.
-    const deadline = Date.now() + PICTURE_LIMITS.timeoutMs;
+    const deadline = Date.now() + PICTURE_TIMEOUT_MS;
     let target = url;
     for (let hops = 0; ; hops++) {
       const timeoutMs = Math.max(0, deadline - Date.now());
@@ -234,12 +247,12 @@ export class AvatarStore {
         { method: 'GET', headers: { Accept: 'image/*' }, redirect: 'manual' },
         LABEL,
         this.log,
-        { ...PICTURE_LIMITS, timeoutMs },
+        pictureLimits(target, timeoutMs),
       );
       if (REDIRECT_STATUSES.has(response.status)) {
         const next = redirectTarget(response.headers.get('location'), target);
         if (next === null || hops === MAX_REDIRECTS) {
-          this.log(`osu! API: a profile picture was redirected away (HTTP ${response.status}).`);
+          this.log(`osu! API: a picture was redirected away (HTTP ${response.status}).`);
           throw httpError(response.status);
         }
         target = next;
@@ -252,19 +265,19 @@ export class AvatarStore {
       const picture = { sha256: createHash('sha256').update(bytes).digest('hex'), type };
       if (!(await this.has(picture))) {
         await mkdir(this.folder, { recursive: true });
-        await writeFileAtomic(path.join(this.folder, avatarFileName(picture)), bytes);
+        await writeFileAtomic(path.join(this.folder, pictureFileName(picture)), bytes);
       }
       return picture;
     }
   }
 }
 
-/** Where a redirect from `from` leads, when that is on the image host too; null otherwise. */
+/** Where a redirect from `from` leads, when that is one of the website's pictures too; null otherwise. */
 function redirectTarget(location: string | null, from: string): string | null {
   if (location === null) return null;
   try {
     const next = new URL(location, from).href;
-    return isAvatarUrl(next) ? next : null;
+    return isWebsitePictureUrl(next) ? next : null;
   } catch {
     return null;
   }

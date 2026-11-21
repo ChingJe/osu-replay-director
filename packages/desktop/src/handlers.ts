@@ -24,7 +24,7 @@ import type {
   FfmpegService,
   LibraryLocationService,
   LibraryService,
-  AvatarStore,
+  PictureStore,
   OsuApiService,
   TrashItem,
 } from '@ord/server';
@@ -115,8 +115,8 @@ export interface HandlerContext
   emit: EmitEvent;
   /** The osu! API (`osuApi.*`). */
   osuApi: OsuApiService;
-  /** The players' profile pictures (`osuApi.avatars`). */
-  avatars: Pick<AvatarStore, 'download'>;
+  /** The website's pictures (`osuApi.pictures`). */
+  pictures: Pick<PictureStore, 'download'>;
   /** The app window's full screen (`window.*`); false and nothing while there is no window. */
   isFullScreen(): boolean;
   setFullScreen(on: boolean): void;

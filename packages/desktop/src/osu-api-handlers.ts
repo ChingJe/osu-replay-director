@@ -15,9 +15,9 @@ export function downloadedReplayName(score: OsuScore): string {
 }
 
 export function createOsuApiHandlers(
-  context: Pick<HandlerContext, 'osuApi' | 'avatars' | 'library' | 'emit'>,
+  context: Pick<HandlerContext, 'osuApi' | 'pictures' | 'library' | 'emit'>,
 ): Pick<IpcHandlers, keyof OsuApiChannels> {
-  const { osuApi, avatars, library } = context;
+  const { osuApi, pictures, library } = context;
   return {
     'osuApi.status': () => osuApi.status(),
     'osuApi.connect': (credentials) => osuApi.connect(credentials),
@@ -30,7 +30,7 @@ export function createOsuApiHandlers(
       osuApi.cachedLeaderboard(beatmapId, mods, limit),
     'osuApi.user': (who) => osuApi.user(who),
     'osuApi.userBest': ({ userId, limit }) => osuApi.userBest(userId, limit),
-    'osuApi.avatars': ({ urls }) => avatars.download(urls),
+    'osuApi.pictures': ({ urls }) => pictures.download(urls),
     'osuApi.scoreLink': async ({ link: text }) => {
       const link = parseScoreLink(text);
       if (link === null) throw new OrdError('BAD_REQUEST', 'This is not a link to an osu! score.');

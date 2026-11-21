@@ -591,7 +591,7 @@ describe('the asset library', () => {
       skins: root,
       replays: root,
       assets: folder,
-      avatars: path.join(folder, 'no-avatars'),
+      pictures: path.join(folder, 'no-pictures'),
       builtinSkins: root,
       app: null,
       local: null,

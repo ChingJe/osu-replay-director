@@ -74,7 +74,7 @@ beforeAll(async () => {
     skins: path.join(library, 'skins'),
     replays: path.join(library, 'replays'),
     assets: path.join(library, 'assets'),
-    avatars: path.join(library, 'avatars'),
+    pictures: path.join(library, 'pictures'),
     builtinSkins: builtin,
     app,
     local: null,
