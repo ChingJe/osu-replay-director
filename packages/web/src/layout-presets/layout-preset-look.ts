@@ -58,14 +58,16 @@ export interface LookSources {
 }
 
 /**
- * Every part of the look as it is now (the skin only when its name is known).
+ * Every part of the look as it is now (the skin only when its name is known). The layout and the
+ * scenes are what the project names, a style of a removed pack included (as the project keeps
+ * them until it is opened again): the preset keeps what the project says.
  */
 export function currentParts(sources: LookSources): LayoutPresetParts {
   const { project, prefs, skinName } = sources;
   const parts: LayoutPresetParts = structuredClone({
     layout: project.layout,
     theme: projectTheme(project, prefs),
-    scenes: resolveSceneLooks(project.scenes, currentStyles()).scenes,
+    scenes: project.scenes,
     timeline: timelineRulesOf(project.timeline, prefs.export.timeline),
     cursor: { auto: prefs.auto.cursor },
     export: {

@@ -11,11 +11,16 @@ import {
   DEFAULT_PROGRAM_SETTINGS,
   programTimeline,
 } from '../../../test-support/program-settings.ts';
+import { loadProject, projectMemory } from './project-fixtures.ts';
 import { scenePackManifest } from '../../../test-support/scene-pack.ts';
 import type { ScenePackOptions } from '../../../test-support/scene-pack.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import { buildExportJob } from '../src/export/build-job.ts';
-import { installedPacksUsedBy, projectScenesOf } from '../src/layout-presets/layout-preset-look.ts';
+import {
+  currentParts,
+  installedPacksUsedBy,
+  projectScenesOf,
+} from '../src/layout-presets/layout-preset-look.ts';
 import { cardBackgroundLooks, settingsScenes } from '../src/project/project.ts';
 import { setInstalledPacks } from '../src/render/pack/installed-packs.ts';
 import { scenePackOf } from '../src/scenes/create-scene-view.ts';
@@ -82,6 +87,18 @@ describe('a scene chosen in an installed pack', () => {
       styleId: 'builtin:playerCard.centred',
       options: {},
     });
+  });
+
+  it('stays named in a saved layout preset after the pack is removed, as the layout’s styles do', () => {
+    const scenes = { ...settingsScenes(DEFAULT_PREFS.export), playerCard: { ...CHOICE } };
+    setInstalledPacks([installed('playerCard')]);
+    const project = {
+      ...loadProject('replay:1', settingsScenes(DEFAULT_PREFS.export), projectMemory()),
+      scenes,
+    };
+    setInstalledPacks([]);
+    const parts = currentParts({ project, prefs: DEFAULT_PREFS, skinName: null });
+    expect(parts.scenes?.playerCard).toEqual(CHOICE);
   });
 
   it('is drawn from the pack only when it is a scene’s pack', () => {
@@ -151,7 +168,17 @@ describe('the library file a card of a pack shows', () => {
 
   it('goes into the job’s files, with the name and kind the library gives it', () => {
     const known = new Map<string, AssetInfo>([
-      [PICTURE, { sha256: PICTURE, type: 'jpeg', name: 'card.jpg', bytes: 9, durationMs: null }],
+      [
+        PICTURE,
+        {
+          sha256: PICTURE,
+          type: 'jpeg',
+          name: 'card.jpg',
+          bytes: 9,
+          durationMs: null,
+          lastUsedMs: 0,
+        },
+      ],
     ]);
     const made = make(PICTURE, known);
     expect(made.look.assets).toEqual([{ sha256: PICTURE, type: 'jpeg', name: 'card.jpg' }]);
