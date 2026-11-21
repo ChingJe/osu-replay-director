@@ -25,6 +25,18 @@ const BLOCK_SECONDS = 0.4;
 /** Blocks start every quarter block (75 % overlap). */
 const HOPS_PER_BLOCK = 4;
 const DEFAULT_CEILING_DBFS = -1;
+/**
+ * A filter state smaller than this is set to 0 at the end of each hop. After a loud stretch the
+ * filters ring out towards 0 and, left alone, pass through the subnormal numbers on the way,
+ * which the processor computes with ten times slower than normal ones: a click track, loud for
+ * a moment and silent for the rest, took eight times as long to measure as noise. At 1e-100 the
+ * state has no effect left on a sum (a sample is never smaller than about 1e-45, and a double
+ * holds 16 digits), so the measure does not change, and the decay is cut short long before the
+ * subnormal range (below 1e-307).
+ */
+const NEGLIGIBLE_STATE = 1e-100;
+/** The numbers a channel's filter history holds: the inputs, and the outputs of the two stages. */
+const FILTER_VALUES = 6;
 
 interface Biquad {
   readonly b0: number;
@@ -84,6 +96,39 @@ function loudnessOf(meanSquare: number): number {
 }
 
 /**
+ * Where a meter is at the end of a hop (see `LoudnessMeter.checkpoint`): all that the rest of
+ * the measure depends on, and what is known of the measure so far.
+ */
+export interface MeterCheckpoint {
+  /**
+   * The state that the sound still to come is measured from: the energies of the last hops and
+   * the filters' history. Two meters at the same place in a mix whose `state` is the same
+   * measure the rest of it the same, bit for bit.
+   */
+  readonly state: Float64Array;
+  /** How many 400 ms blocks are complete. */
+  readonly blocks: number;
+  /** The largest absolute sample so far. */
+  readonly peak: number;
+}
+
+/** Whether two checkpoints at the same place of a mix leave the rest of it to be measured alike. */
+export function sameState(a: MeterCheckpoint, b: MeterCheckpoint): boolean {
+  if (a.state.length !== b.state.length) return false;
+  for (let i = 0; i < a.state.length; i++) if (a.state[i] !== b.state[i]) return false;
+  return true;
+}
+
+/** The loudness given by the power of the 400 ms blocks of a mix, the gates applied, and its peak. */
+export function measurementOf(blocks: readonly number[], samplePeak: number): LoudnessMeasurement {
+  const absolute = blocks.filter((power) => loudnessOf(power) > ABSOLUTE_GATE_LUFS);
+  if (absolute.length === 0) return { integratedLufs: Number.NEGATIVE_INFINITY, samplePeak };
+  const relativeGate = loudnessOf(mean(absolute)) + RELATIVE_GATE_LU;
+  const gated = absolute.filter((power) => loudnessOf(power) > relativeGate);
+  return { integratedLufs: loudnessOf(mean(gated)), samplePeak };
+}
+
+/**
  * Measures the loudness of a mix that arrives in blocks of any length: `add` each block in
  * order, then `finish`. The result is exactly that of the whole mix in one piece, wherever the
  * blocks are cut: the filter's history, the hop under way and the peak all carry across blocks,
@@ -100,10 +145,12 @@ export class LoudnessMeter {
   /** Frames of the hop under way that are summed already (the same in every channel). */
   #filled = 0;
   /** The energies (all channels added) of the last `HOPS_PER_BLOCK` hops, oldest first. */
-  readonly #recent: number[] = [];
+  #recent: number[] = [];
   /** The power of each complete 400 ms block so far. */
-  readonly #blocks: number[] = [];
+  #blocks: number[] = [];
   #peak = 0;
+  /** The largest absolute sample of the piece being added. */
+  #pieceMax = 0;
 
   constructor(sampleRate: number) {
     this.#hop = Math.round((sampleRate * BLOCK_SECONDS) / HOPS_PER_BLOCK);
@@ -111,8 +158,62 @@ export class LoudnessMeter {
     this.#filters = kWeightingFilters(sampleRate);
   }
 
-  /** The next piece of the mix: the same channels as the pieces before, all of one length. */
-  add(block: Pcm): void {
+  /**
+   * The meter as it was at `checkpoint`, which was taken of a meter at the same sample rate
+   * after it had been given the first `checkpoint.blocks` powers of `blocks` (more may be given:
+   * the rest are not looked at).
+   */
+  static resumed(
+    sampleRate: number,
+    checkpoint: MeterCheckpoint,
+    blocks: ArrayLike<number>,
+  ): LoudnessMeter {
+    const meter = new LoudnessMeter(sampleRate);
+    const { state } = checkpoint;
+    const recent = state[0]!;
+    meter.#recent = Array.from(state.subarray(1, 1 + recent));
+    const channels = (state.length - 1 - recent) / FILTER_VALUES;
+    meter.#states = Array.from({ length: channels }, (_, c) => {
+      const at = 1 + recent + c * FILTER_VALUES;
+      const [x1, x2, y1, y2, z1, z2] = state.subarray(at, at + FILTER_VALUES);
+      return { x1: x1!, x2: x2!, y1: y1!, y2: y2!, z1: z1!, z2: z2!, sum: 0 };
+    });
+    meter.#blocks = Array.from({ length: checkpoint.blocks }, (_, i) => blocks[i]!);
+    meter.#peak = checkpoint.peak;
+    return meter;
+  }
+
+  /**
+   * The meter's place now, for `resumed` and `sameState`. Only at the end of a hop (a piece
+   * added that ends on one), where no part of a hop is held.
+   */
+  checkpoint(): MeterCheckpoint {
+    if (this.#filled !== 0) throw new Error('A checkpoint is taken at the end of a hop.');
+    const recent = this.#recent.length;
+    const state = new Float64Array(1 + recent + this.#states.length * FILTER_VALUES);
+    state[0] = recent;
+    state.set(this.#recent, 1);
+    this.#states.forEach((s, c) => {
+      state.set([s.x1, s.x2, s.y1, s.y2, s.z1, s.z2], 1 + recent + c * FILTER_VALUES);
+    });
+    return { state, blocks: this.#blocks.length, peak: this.#peak };
+  }
+
+  /** The power of each complete 400 ms block so far (the meter keeps the array: do not change it). */
+  get blockPowers(): readonly number[] {
+    return this.#blocks;
+  }
+
+  /** The largest absolute sample so far. */
+  get peak(): number {
+    return this.#peak;
+  }
+
+  /**
+   * The next piece of the mix: the same channels as the pieces before, all of one length.
+   * Returns the largest absolute sample of the piece.
+   */
+  add(block: Pcm): number {
     if (this.#states.length === 0) {
       this.#states = block.channels.map(() => ({
         x1: 0,
@@ -125,6 +226,7 @@ export class LoudnessMeter {
       }));
     }
     // The energy of each hop that ends in this block, per channel.
+    this.#pieceMax = 0;
     const ended = block.channels.map((channel, c) => this.#filter(channel, this.#states[c]!));
     const hops = ended[0]?.length ?? 0;
     for (let k = 0; k < hops; k++) {
@@ -134,6 +236,8 @@ export class LoudnessMeter {
       this.#pushHop(energy);
     }
     this.#filled = (this.#filled + (block.channels[0]?.length ?? 0)) % this.#hop;
+    this.#peak = Math.max(this.#peak, this.#pieceMax);
+    return this.#pieceMax;
   }
 
   /**
@@ -146,7 +250,7 @@ export class LoudnessMeter {
     const out: number[] = [];
     let { x1, x2, y1, y2, z1, z2, sum } = state;
     let filled = this.#filled;
-    let peak = this.#peak;
+    let peak = this.#pieceMax;
     for (let i = 0; i < channel.length; i++) {
       const x = channel[i]!;
       const magnitude = Math.abs(x);
@@ -164,10 +268,15 @@ export class LoudnessMeter {
         out.push(sum);
         sum = 0;
         filled = 0;
+        // See `NEGLIGIBLE_STATE`. At a hop's end, so that it does not depend on how the mix is cut.
+        if (Math.abs(y1) < NEGLIGIBLE_STATE) y1 = 0;
+        if (Math.abs(y2) < NEGLIGIBLE_STATE) y2 = 0;
+        if (Math.abs(z1) < NEGLIGIBLE_STATE) z1 = 0;
+        if (Math.abs(z2) < NEGLIGIBLE_STATE) z2 = 0;
       }
     }
     Object.assign(state, { x1, x2, y1, y2, z1, z2, sum });
-    this.#peak = peak;
+    this.#pieceMax = peak;
     return out;
   }
 
@@ -183,12 +292,7 @@ export class LoudnessMeter {
 
   /** The loudness of everything added: the two gates are applied here. */
   finish(): LoudnessMeasurement {
-    const samplePeak = this.#peak;
-    const absolute = this.#blocks.filter((power) => loudnessOf(power) > ABSOLUTE_GATE_LUFS);
-    if (absolute.length === 0) return { integratedLufs: Number.NEGATIVE_INFINITY, samplePeak };
-    const relativeGate = loudnessOf(mean(absolute)) + RELATIVE_GATE_LU;
-    const gated = absolute.filter((power) => loudnessOf(power) > relativeGate);
-    return { integratedLufs: loudnessOf(mean(gated)), samplePeak };
+    return measurementOf(this.#blocks, this.#peak);
   }
 }
 

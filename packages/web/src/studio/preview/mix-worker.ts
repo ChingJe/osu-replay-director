@@ -124,15 +124,20 @@ async function measureChunk(id: number, chunk: MeasureChunk): Promise<void> {
       for (const window of sound.held()) sound.delete(window);
       for (const [window, channels] of info.windows) sound.set(window, channels);
     }
-    await run.mixer.run((block) => run.meter.add(block), {
-      signal: run.control.signal,
-      until: chunk.until,
-      onProgress: (fraction) => {
-        if (!run.control.signal.aborted) {
-          self.postMessage({ type: 'progress', id, fraction } satisfies ToPage);
-        }
+    await run.mixer.run(
+      (block) => {
+        run.meter.add(block);
       },
-    });
+      {
+        signal: run.control.signal,
+        until: chunk.until,
+        onProgress: (fraction) => {
+          if (!run.control.signal.aborted) {
+            self.postMessage({ type: 'progress', id, fraction } satisfies ToPage);
+          }
+        },
+      },
+    );
     if (run.mixer.position >= run.mixer.length) {
       measuring = null;
       self.postMessage({ type: 'loudness', id, result: run.meter.finish() } satisfies ToPage);

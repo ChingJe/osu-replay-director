@@ -47,7 +47,14 @@ export async function mixFinished(
     let measure = known;
     if (measure === null) {
       const meter = new LoudnessMeter(EXPORT_SAMPLE_RATE);
-      await mixBlocks(plan, assets, (block) => meter.add(block), passOptions(0));
+      await mixBlocks(
+        plan,
+        assets,
+        (block) => {
+          meter.add(block);
+        },
+        passOptions(0),
+      );
       measure = meter.finish();
     }
     const result = normalizationResult(measure, master.targetLufs);
