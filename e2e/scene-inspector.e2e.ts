@@ -160,11 +160,13 @@ describe('the inspector of a card clip', () => {
     await showCard('beatmap-card');
     expect(await page.locator('.tl-settle').count()).toBe(1);
     expect(await page.locator('[data-clip="beatmap-card"] .tl-settle').count()).toBe(1);
-    // A style without options has nothing to reset.
-    expect(await page.locator('[data-studio="reset-style-options"]').count()).toBe(0);
+    // The classic card has options, so it can be put back to their defaults.
+    expect(await page.locator('[data-studio="reset-style-options"]').count()).toBe(1);
     await saveShot(page, 'scene-inspector-beatmap-card');
     await showCard('results');
     expect(await page.textContent('.studio-insp__kind')).toContain('results');
+    // A style without options has nothing to reset.
+    expect(await page.locator('[data-studio="reset-style-options"]').count()).toBe(0);
     await saveShot(page, 'scene-inspector-results');
     await showCard('player-card');
   });
