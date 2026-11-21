@@ -118,7 +118,7 @@ describe('the play’s scene data cache', () => {
     const asked = scenes.playScenes();
     scenes.destroy();
     expect(signal!.aborted).toBe(true);
-    loading.resolve({ ...SCENES, avatarUrl: `ord://avatar/${'a'.repeat(64)}` });
+    loading.resolve({ ...SCENES, avatarUrl: `ord://picture/${'a'.repeat(64)}` });
     expect(await asked).toBeNull();
   });
 });

@@ -40,7 +40,7 @@ export type FakeFilteredBoards = Readonly<Record<string, readonly (readonly [str
  * Answers the pp channels and the osu! API in the main process with made-up data, and every
  * other channel as before. The pp of the play grows by `PP_PER_OBJECT` per judged object. With
  * `avatars`, every player has a profile picture on the image host (`avatarAddress`), which
- * `osuApi.avatars` downloads as it does (see `fakeImageHost`); without, none has. With `boards`,
+ * `osuApi.pictures` downloads as it does (see `fakeImageHost`); without, none has. With `boards`,
  * a leaderboard asked for with mods is answered from them as the website does, the cache has the
  * ones that answered before, and the mods asked for are kept (`leaderboardAsks`); a request listed in `failing`
  * (its mods written together) fails as one over the rate limit does. With `realPerformance` the
@@ -246,6 +246,9 @@ export async function fakeOnlineAnswers(
               playTimeSeconds: 1,
               level: 100,
               badges: 0,
+              badgeList: [],
+              coverUrl: null,
+              countryName: 'Taiwan',
               monthlyPlayCounts: [],
               avatarUrl: avatars.at(-1),
               fetchedAt: 0,
@@ -258,7 +261,7 @@ export async function fakeOnlineAnswers(
       (globalThis as { __ordOnlineAsks?: string[] }).__ordOnlineAsks = asks;
       (globalThis as { __ordLeaderboardAsks?: string[] }).__ordLeaderboardAsks = mineAsks;
       handlers.set('ord:invoke', (event, channel, request) => {
-        if (String(channel).startsWith('osuApi.') && channel !== 'osuApi.avatars') {
+        if (String(channel).startsWith('osuApi.') && channel !== 'osuApi.pictures') {
           asks.push(String(channel));
         }
         const value = answer(String(channel), (request ?? {}) as Record<string, unknown>);
@@ -316,6 +319,7 @@ export async function fakeOnlineOf(
     player,
     topPlays,
     avatars: [],
+    pictures: [],
   };
 }
 
@@ -346,7 +350,7 @@ export function failLeaderboardRequests(
   );
 }
 
-/** The `osuApi.*` channels (but `osuApi.avatars`) asked since `fakeOnlineAnswers`, in order. */
+/** The `osuApi.*` channels (but `osuApi.pictures`) asked since `fakeOnlineAnswers`, in order. */
 export function onlineAsks(launchedApp: LaunchedApp): Promise<string[]> {
   return launchedApp.app.evaluate(() => [
     ...((globalThis as { __ordOnlineAsks?: string[] }).__ordOnlineAsks ?? []),

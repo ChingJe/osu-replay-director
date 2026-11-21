@@ -100,12 +100,12 @@ describe('a library replay on the website', () => {
       'osuApi.status': CONNECTED,
       'osuApi.leaderboard': { scores: [rival(1), ownScore(), rival(2)] },
       'osuApi.userBest': [ownScore()],
-      'osuApi.avatars': [PICTURE],
+      'osuApi.pictures': [PICTURE],
     });
     expect(await loadReplayOnline(REPLAY, MD5, BEATMAP_ID)).toEqual({
       rank: 2,
       topPlay: true,
-      avatarUrl: `ord://avatar/${PICTURE}`,
+      avatarUrl: `ord://picture/${PICTURE}`,
     });
     // No lookup by MD5 (but of what was kept) nor by name: the `.osu` gave the id, and the row
     // gave the player.
@@ -117,7 +117,7 @@ describe('a library replay on the website', () => {
         request: { beatmapId: BEATMAP_ID, mods: [], limit: LEADERBOARD_SIZE },
       },
       { channel: 'osuApi.userBest', request: { userId: 4242, limit: TOP_PLAYS_SIZE } },
-      { channel: 'osuApi.avatars', request: { urls: [AVATAR_URL] } },
+      { channel: 'osuApi.pictures', request: { urls: [AVATAR_URL] } },
     ]);
   });
 
@@ -127,7 +127,7 @@ describe('a library replay on the website', () => {
       'osuApi.beatmap': (request: { cachedOnly?: boolean }) =>
         request.cachedOnly === true ? null : { beatmapId: BEATMAP_ID, status: 'ranked' },
       'osuApi.leaderboard': { scores: [ownScore(), rival(1)] },
-      'osuApi.avatars': [PICTURE],
+      'osuApi.pictures': [PICTURE],
     });
     expect(await loadReplayOnline(REPLAY, MD5, null)).toMatchObject({ rank: 1, topPlay: null });
     // Without an id in the `.osu` nor a kept lookup, the difficulty is looked up by its MD5.
@@ -136,7 +136,7 @@ describe('a library replay on the website', () => {
       'osuApi.beatmap',
       'osuApi.beatmap',
       'osuApi.leaderboard',
-      'osuApi.avatars',
+      'osuApi.pictures',
     ]);
     expect(asked[2]!.request).toEqual({ md5: MD5 });
   });
@@ -147,7 +147,7 @@ describe('a library replay on the website', () => {
       'osuApi.beatmap': { beatmapId: BEATMAP_ID + 1, status: 'graveyard' },
       'osuApi.user': { ...ownScore().user },
       'osuApi.userBest': [],
-      'osuApi.avatars': [PICTURE],
+      'osuApi.pictures': [PICTURE],
     });
     expect(await loadReplayOnline(REPLAY, MD5, BEATMAP_ID)).toMatchObject({ rank: null });
     const channels = asked.map((question) => question.channel);
@@ -161,7 +161,7 @@ describe('a library replay on the website', () => {
       'osuApi.status': CONNECTED,
       'osuApi.beatmap': { beatmapId: BEATMAP_ID, status: 'ranked' },
       'osuApi.leaderboard': { scores: [ownScore()] },
-      'osuApi.avatars': [PICTURE],
+      'osuApi.pictures': [PICTURE],
     });
     expect(await loadReplayOnline(REPLAY, MD5, null)).toMatchObject({ rank: 1 });
     expect(ranked.filter((question) => question.channel === 'osuApi.beatmap')).toHaveLength(1);
@@ -172,12 +172,12 @@ describe('a library replay on the website', () => {
       'osuApi.status': CONNECTED,
       'osuApi.leaderboard': { scores: [{ ...ownScore(), maxCombo: 1100 }] },
       'osuApi.userBest': [],
-      'osuApi.avatars': [PICTURE],
+      'osuApi.pictures': [PICTURE],
     });
     expect(await loadReplayOnline(REPLAY, MD5, BEATMAP_ID)).toEqual({
       rank: null,
       topPlay: false,
-      avatarUrl: `ord://avatar/${PICTURE}`,
+      avatarUrl: `ord://picture/${PICTURE}`,
     });
   });
 
@@ -189,7 +189,7 @@ describe('a library replay on the website', () => {
       'osuApi.leaderboard': new Error('not ranked'),
       'osuApi.user': user,
       'osuApi.userBest': [],
-      'osuApi.avatars': [null],
+      'osuApi.pictures': [null],
     });
     expect(await loadReplayOnline(REPLAY, MD5, BEATMAP_ID)).toEqual({
       rank: null,
@@ -234,11 +234,11 @@ describe('a library replay on the website', () => {
   it('gives the thumbnail its rank, status and picture', () => {
     const index = buildIndex([], [REPLAY]);
     const source = { kind: 'replay', replayId: REPLAY.id } as const;
-    const online = { rank: 1, topPlay: null, avatarUrl: `ord://avatar/${PICTURE}` };
+    const online = { rank: 1, topPlay: null, avatarUrl: `ord://picture/${PICTURE}` };
     const data = librarySourceData(index, source, 'Skin', null, online);
     expect(data?.facts.values.rank).toBe('1');
     expect(data?.facts.status).toMatchObject({ rank: 1, topPlay: null });
-    expect(data?.avatarUrl).toBe(`ord://avatar/${PICTURE}`);
+    expect(data?.avatarUrl).toBe(`ord://picture/${PICTURE}`);
     const without = librarySourceData(index, source, 'Skin', null);
     expect(without?.facts.values.rank).toBe('');
     expect(without?.avatarUrl).toBeNull();

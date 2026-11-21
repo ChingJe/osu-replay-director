@@ -15,7 +15,7 @@
  * - their best scores (`osuApi.userBest`, as many as the scenes ask for) only when the status
  *   needs them: not when the replay is first on the beatmap, which is what its status says then.
  *
- * The picture is downloaded from the image host (`osuApi.avatars`: no API request). Without the
+ * The picture is downloaded from the image host (`osuApi.pictures`: no API request). Without the
  * API, nothing is asked and nothing is known.
  */
 
@@ -23,7 +23,7 @@ import { LEADERBOARD_SIZE, TOP_PLAYS_SIZE } from '@ord/core';
 import type { OsuScore, OsuUserSummary, ReplayInfo } from '@ord/core';
 import { call } from '../ipc.ts';
 import { AUTO_NAME, hasLeaderboard } from '../playback/online-play.ts';
-import { avatarPictureUrl } from '../render/media/avatars.ts';
+import { pictureUrl } from '../render/media/pictures.ts';
 
 /** What the website tells of the replay; null where it does not tell. */
 export interface ReplayOnline {
@@ -31,7 +31,7 @@ export interface ReplayOnline {
   readonly rank: number | null;
   /** Whether it is among its player's best scores. */
   readonly topPlay: boolean | null;
-  /** Where its player's profile picture is (`ord://avatar/…`). */
+  /** Where its player's profile picture is (`ord://picture/…`). */
   readonly avatarUrl: string | null;
 }
 
@@ -124,12 +124,12 @@ export async function loadReplayOnline(
           ),
       avatarUrl === null
         ? Promise.resolve(null)
-        : call('osuApi.avatars', { urls: [avatarUrl] }).then(
+        : call('osuApi.pictures', { urls: [avatarUrl] }).then(
             ([sha256 = null]) => sha256,
             () => null,
           ),
     ]);
-    return { rank, topPlay, avatarUrl: avatar === null ? null : avatarPictureUrl(avatar) };
+    return { rank, topPlay, avatarUrl: avatar === null ? null : pictureUrl(avatar) };
   } catch {
     // Not on the website, offline, too many requests: the thumbnail shows what the replay says.
     return NOTHING;

@@ -14,10 +14,11 @@ import type { PlayTarget } from '../playback/load.ts';
 import type { PlaybackSession } from '../playback/session.ts';
 import { difficultyMd5 } from '../playback/widget-sources.ts';
 import { buildSceneData } from '../scenes/build-scene-data.ts';
-import { loadSceneOnline } from '../scenes/scene-sources.ts';
+import { pictureMap } from '../playback/online-pictures.ts';
+import { loadSceneOnline, loadScenePictureRefs } from '../scenes/scene-sources.ts';
 import type { PlaybackSetup } from '../playback/playback-setup.ts';
 
-/** The play's scene data, and where the player's avatar is (`ord://avatar/…`). */
+/** The play's scene data, and where the player's avatar is (`ord://picture/…`). */
 export interface PlayScenes {
   readonly data: SceneData;
   readonly avatarUrl: string | null;
@@ -72,9 +73,18 @@ export async function loadPlayScenes(parts: {
     }),
     onlineBeatmap,
     topPlays,
+    pictures: [],
   });
   if (signal.aborted) return null;
-  return { data: sceneData, avatarUrl };
+  // The pictures in view depend on the place this play takes among the best scores.
+  const pictures = await loadScenePictureRefs(
+    widgets.player,
+    sceneData.online?.topPlays ?? [],
+    sceneData.online?.topPlayIndex ?? null,
+    online && md5 !== null,
+  );
+  if (signal.aborted) return null;
+  return { data: { ...sceneData, pictures: pictureMap(pictures) }, avatarUrl };
 }
 
 export interface PlayScenesCacheConfig {

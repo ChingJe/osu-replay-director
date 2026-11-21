@@ -26,6 +26,8 @@ export interface ScenePackOptions {
    * 400 × 225 picture above the name.
    */
   picture?: boolean;
+  /** Shows the player's cover (`player.cover`) as a 400 × 225 picture beside the name's top. */
+  cover?: boolean;
 }
 
 /** The `style.json` of the pack for the scene `kind`. */
@@ -78,6 +80,19 @@ export function scenePackManifest(kind: SceneKind, options: ScenePackOptions = {
       grow: { '0%': { scale: [0, 1] }, '100%': { scale: [1, 1] } },
     },
     root: [
+      ...(options.cover === true
+        ? [
+            {
+              type: 'image',
+              id: 'cover',
+              src: 'player.cover',
+              x: 760,
+              y: 700,
+              width: 400,
+              height: 225,
+            },
+          ]
+        : []),
       ...(options.picture === true
         ? [
             {

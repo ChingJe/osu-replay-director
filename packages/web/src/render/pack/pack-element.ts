@@ -20,7 +20,7 @@ import type {
   Value,
 } from '@ord/core';
 import type { AssetMedia, Picture } from '../media/asset-media.ts';
-import { avatarPictureKey } from '../media/avatars.ts';
+import { pictureKey } from '../media/pictures.ts';
 import type { HudState } from '../types.ts';
 import { elementTime } from '../hud/custom-picture.ts';
 import type { FrameLayout, HudElement } from '../hud/element.ts';
@@ -158,7 +158,9 @@ export class PackElement implements HudElement {
     const key = `${ref.source}:${ref.id}`;
     let picture = this.held.get(key);
     if (picture === undefined) {
-      picture = this.media.use(ref.source === 'avatar' ? avatarPictureKey(ref.id) : ref.id);
+      picture = this.media.use(
+        ref.source === 'avatar' || ref.source === 'picture' ? pictureKey(ref.id) : ref.id,
+      );
       this.held.set(key, picture);
     }
     const texture = picture.textureAt(time);

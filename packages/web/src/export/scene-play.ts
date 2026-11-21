@@ -32,6 +32,8 @@ export function playSceneInput(loaded: {
   // The play's mods do not move its objects in time: `last` is the unmodded one.
   const tempo = beatmapTempo(parsed.timingPoints, last);
   const heard = (bpm: number | null): number => (bpm ?? 0) * rate;
+  // The beatmap's own settings, tempo and length: what the file says, before the play's mods.
+  const file = beatmap.baseDifficulty;
   return {
     playedAt: replay?.timestamp ?? null,
     beatmap: {
@@ -39,6 +41,14 @@ export function playSceneInput(loaded: {
       artist: parsed.metadata.artist,
       version: parsed.metadata.version,
       creator: parsed.metadata.creator,
+      base: {
+        cs: file.circleSize,
+        ar: file.approachRate,
+        od: file.overallDifficulty,
+        hp: file.hpDrainRate,
+        bpm: { main: tempo.main ?? 0, min: tempo.min ?? 0, max: tempo.max ?? 0 },
+        lengthMs: playableLength(first, last),
+      },
       cs: difficulty.circleSize,
       ar: difficulty.approachRate,
       od: difficulty.overallDifficulty,
@@ -50,7 +60,12 @@ export function playSceneInput(loaded: {
       lengthMs: playableLength(first, last) / rate,
       backgroundUrl: data.backgroundUrl,
     },
-    play: playResult(result, replay, { client: rules.client, mods: [...rules.mods] }),
+    play: playResult(result, replay, {
+      client: rules.client,
+      mods: [...rules.mods],
+      // Auto has no replay file: this is not guessed from a name.
+      auto: replay === null,
+    }),
   };
 }
 
@@ -71,7 +86,7 @@ export function resultScore(
 function playResult(
   game: Game,
   replay: Pick<Replay, 'score'> | null,
-  rest: Pick<SceneData['play'], 'client' | 'mods'>,
+  rest: Pick<SceneData['play'], 'client' | 'mods' | 'auto'>,
 ): SceneDataInput['play'] {
   return {
     ...rest,

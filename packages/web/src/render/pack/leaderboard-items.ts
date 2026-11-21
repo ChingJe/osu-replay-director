@@ -15,7 +15,7 @@ import type {
   Value,
   WidgetSources,
 } from '@ord/core';
-import { avatarOf } from '../media/avatars.ts';
+import { avatarOf } from '../media/pictures.ts';
 
 export function avatarRef(sources: Readonly<WidgetSources> | null, userId: number | null): Value {
   const sha256 = avatarOf(sources, userId);

@@ -32,7 +32,7 @@ import {
   leaderboardQuery,
   loadWidgetSources,
 } from '../playback/widget-sources.ts';
-import { avatarOf, avatarPictureUrl } from '../render/media/avatars.ts';
+import { avatarOf, pictureUrl } from '../render/media/pictures.ts';
 import { buildSceneData } from '../scenes/build-scene-data.ts';
 import { ExportFailure } from './export-failure.ts';
 import { exportPlayFacts, loadExportPlay } from './export-play.ts';
@@ -60,7 +60,7 @@ export interface LoadedExport {
   readonly widgets: WidgetSources;
   /** What the scenes and the failure effect show; null when the time line has neither. */
   readonly scenes: SceneData | null;
-  /** Where the player's avatar is (`ord://avatar/…`), for the scenes; null without one. */
+  /** Where the player's avatar is (`ord://picture/…`), for the scenes; null without one. */
   readonly avatarUrl: string | null;
   /** What the video draws otherwise than the job says (a lost picture), for the user. */
   readonly warnings: readonly string[];
@@ -288,12 +288,13 @@ async function loadExportParts(
   let avatarUrl: string | null = null;
   if (needsScenes(timeline)) {
     const avatar = avatarOf(widgets, online.player?.userId);
-    avatarUrl = avatar === null ? null : avatarPictureUrl(avatar);
+    avatarUrl = avatar === null ? null : pictureUrl(avatar);
     scenes = await buildSceneData({
       widgets,
       ...playSceneInput(play),
       onlineBeatmap: online.beatmap,
       topPlays: online.topPlays,
+      pictures: online.pictures,
     });
   }
   const durationMs = timelineEnd(timeline);

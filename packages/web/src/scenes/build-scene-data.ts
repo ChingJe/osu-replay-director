@@ -9,7 +9,8 @@
  * scores. Online parts the caller does not have stay null, and what depends on them is not shown.
  */
 
-import type { OsuBeatmap, OsuScore, SceneData, WidgetSources } from '@ord/core';
+import type { OsuBeatmap, OsuScore, PictureRef, SceneData, WidgetSources } from '@ord/core';
+import { pictureMap } from '../playback/online-pictures.ts';
 import { sceneOnline } from './scene-online.ts';
 
 export interface SceneDataInput {
@@ -31,17 +32,35 @@ export interface SceneDataInput {
    * means the player has no best scores.
    */
   topPlays: readonly OsuScore[] | null;
+  /**
+   * The website's pictures the scenes show (`scenePictureUrls`), downloaded: the player's cover
+   * and badges and the covers of the best scores in view. A picture not listed is not shown.
+   */
+  pictures: readonly PictureRef[];
+}
+
+/** What the place of a play among the player's best scores depends on: its pp and whether it failed. */
+export interface ScenePlay {
+  pp: number | null;
+  failed: boolean;
+}
+
+/**
+ * The play's pp and whether it failed, by the widgets' sources. The website gives a failed play
+ * no pp (its grade, F, is the engine's: `play.grade`). A failure here is a play marked failed:
+ * where it stopped, or where health ran out in a play that went on.
+ */
+export function scenePlayOf(widgets: WidgetSources): ScenePlay {
+  const failed = widgets.markedFailTime !== null;
+  return { failed, pp: failed ? null : (widgets.performance?.finalPp ?? null) };
 }
 
 export function buildSceneData(input: SceneDataInput): Promise<SceneData> {
   const { widgets } = input;
-  // Marked failed (grade F): where the play stopped, or where health ran out in a play that went on.
   const failedAt = failedPlay(widgets);
-  const failed = failedAt !== null;
+  const { pp, failed } = scenePlayOf(widgets);
   const difficulty = widgets.difficulty;
   const performance = widgets.performance;
-  // The website gives a failed play no pp (its grade, F, is the engine's: `play.grade`).
-  const pp = failed ? null : (performance?.finalPp ?? null);
   const leaderboard = widgets.leaderboard?.scores ?? null;
   return Promise.resolve({
     player: { name: widgets.playerName, playedAt: input.playedAt, online: widgets.player },
@@ -68,6 +87,7 @@ export function buildSceneData(input: SceneDataInput): Promise<SceneData> {
       pp,
       failed,
     }),
+    pictures: pictureMap(input.pictures),
   });
 }
 

@@ -1,7 +1,7 @@
 /**
  * The pictures of the library's asset folder as the renderer draws them (the image
  * elements), and the players' profile pictures (the leaderboard, the player info): each loaded
- * once per window from `ord://asset/<sha256>` (`ord://avatar/<sha256>`), read again by core's
+ * once per window from `ord://asset/<sha256>` (`ord://picture/<sha256>`), read again by core's
  * `probeImage` (its kind, size, frame durations and loop count) and decoded by the browser: a
  * still picture with `createImageBitmap`, an animation (a GIF or WebP of several frames) frame
  * by frame with WebCodecs' `ImageDecoder`, which gives every frame whole (the earlier frames it
@@ -20,7 +20,7 @@
 import { ImageSource, Texture } from 'pixi.js';
 import { VIDEO_TYPES, animationFrameAt, probeImage } from '@ord/core';
 import type { AssetRef, AvatarRef, ImageInfo } from '@ord/core';
-import { avatarPictureKey, mediaPictureUrl } from './avatars.ts';
+import { pictureKey, mediaPictureUrl } from './pictures.ts';
 import { FrameCache } from './frame-cache.ts';
 import type { FrameOwner } from './frame-cache.ts';
 import { BROWSER_VIDEO_BACKEND, VideoClip } from './video-clip.ts';
@@ -30,7 +30,7 @@ import type { VideoBackend } from './video-clip.ts';
 export interface PictureDecoder {
   /**
    * The bytes of the picture `key` (a file's SHA-256 in the asset folder, or a profile picture's
-   * `avatarPictureKey`); null when there is no such picture.
+   * `pictureKey`); null when there is no such picture.
    */
   fetch(key: string): Promise<Uint8Array | null>;
   /** A still picture (an animation's first frame). */
@@ -65,7 +65,7 @@ function bitmapTexture(bitmap: ImageBitmap): Texture {
   });
 }
 
-/** The browser's decoders, reading the pictures through `ord://asset/` and `ord://avatar/`. */
+/** The browser's decoders, reading the pictures through `ord://asset/` and `ord://picture/`. */
 const BROWSER_DECODER: PictureDecoder = {
   async fetch(key) {
     const response = await fetch(mediaPictureUrl(key));
@@ -331,7 +331,7 @@ export class AssetMedia {
   }
 
   /**
-   * The picture `key` (a file's SHA-256, or a profile picture's `avatarPictureKey`), loaded on
+   * The picture `key` (a file's SHA-256, or a profile picture's `pictureKey`), loaded on
    * first use; `release` it when done.
    */
   use(key: string): Picture {
@@ -446,7 +446,7 @@ export class AssetMedia {
   ): Promise<{ loaded: AvatarRef[]; lost: AvatarRef[]; release: () => void }> {
     const used = avatars.map((avatar) => ({
       avatar,
-      picture: this.use(avatarPictureKey(avatar.sha256)),
+      picture: this.use(pictureKey(avatar.sha256)),
     }));
     for (const { picture } of used) this.names.set(picture.key, 'profile picture');
     const loaded: AvatarRef[] = [];

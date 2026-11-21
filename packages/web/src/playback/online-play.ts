@@ -3,7 +3,7 @@
  * its answers and limits its requests): the difficulty's page (`osuApi.beatmap` by its MD5), its
  * leaderboard when it has one (`osuApi.leaderboard`, top {@link LEADERBOARD_SIZE}), the player's
  * profile (`osuApi.user` by name), their best scores for the scenes (`osuApi.userBest`) and the
- * profile pictures of them all (`osuApi.avatars`, which downloads them from the website's image
+ * profile pictures of them all (`osuApi.pictures`, which downloads them from the website's image
  * host: no API request). Each part is null (the pictures empty) when it cannot be had: no API,
  * offline, Auto, a beatmap the website does not have. The preview asks once; an export job keeps
  * what it was told (`ExportJob.online`), so that the video asks nothing again.
@@ -12,7 +12,7 @@
 import {
   DEFAULT_MODS_FILTER,
   LEADERBOARD_SIZE,
-  MAX_AVATARS_PER_REQUEST,
+  MAX_PICTURES_PER_REQUEST,
   TOP_PLAYS_SIZE,
   isMd5Hex,
   leaderboardRequests,
@@ -119,6 +119,7 @@ export const NO_ONLINE: Readonly<ExportOnline> = Object.freeze({
   player: null,
   topPlays: null,
   avatars: [],
+  pictures: [],
 });
 
 /**
@@ -220,7 +221,7 @@ export function leaderboardSource(
 }
 
 /**
- * The profile pictures of the player and the leaderboard's players (`osuApi.avatars`, which
+ * The profile pictures of the player and the leaderboard's players (`osuApi.pictures`, which
  * downloads those not kept yet), each player once; none for players without one, and none at all
  * when they cannot be had.
  */
@@ -237,9 +238,9 @@ export async function loadAvatars(
   for (const { userId, avatarUrl } of users) {
     if (avatarUrl !== null && !addresses.has(userId)) addresses.set(userId, avatarUrl);
   }
-  const wanted = [...addresses].slice(0, MAX_AVATARS_PER_REQUEST);
+  const wanted = [...addresses].slice(0, MAX_PICTURES_PER_REQUEST);
   if (wanted.length === 0) return [];
-  const hashes = await ask('osuApi.avatars', { urls: wanted.map(([, url]) => url) });
+  const hashes = await ask('osuApi.pictures', { urls: wanted.map(([, url]) => url) });
   if (hashes === null) return [];
   return wanted.flatMap(([userId], index) => {
     const sha256 = hashes[index];
@@ -267,5 +268,5 @@ export async function loadPlayOnline(
     input.topPlays ? loadTopPlays(ask, parts.player) : Promise.resolve(null),
     input.avatars ? loadAvatars(ask, parts) : Promise.resolve([]),
   ]);
-  return { ...parts, topPlays, avatars };
+  return { ...parts, topPlays, avatars, pictures: [] };
 }

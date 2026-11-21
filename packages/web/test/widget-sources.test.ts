@@ -425,19 +425,19 @@ describe('the profile pictures of the widgets’ sources', () => {
       'osuApi.beatmap': ONLINE_BEATMAP,
       'osuApi.leaderboard': board(50),
       'osuApi.user': user,
-      'osuApi.avatars': null,
+      'osuApi.pictures': null,
     });
     // The store answers a hash for each address but the second one's.
     const answer = (urls: string[]) =>
       urls.map((_url, index) => (index === 1 ? null : hash(index % 10)));
     const invoke = bridge.invoke;
     bridge.invoke = (async (channel: IpcChannel, request: never) => {
-      if (channel !== 'osuApi.avatars') return invoke(channel, request);
+      if (channel !== 'osuApi.pictures') return invoke(channel, request);
       calls.push({ channel, request });
       return { ok: true, value: answer((request as { urls: string[] }).urls) };
     }) as typeof bridge.invoke;
     const sources = await loadWidgetSources(input(bridge));
-    const asked = calls.filter((call) => call.channel === 'osuApi.avatars');
+    const asked = calls.filter((call) => call.channel === 'osuApi.pictures');
     expect(asked).toHaveLength(1);
     const { urls } = asked[0]!.request as { urls: string[] };
     // The player first, then each player of the leaderboard with a picture, once.
@@ -449,7 +449,9 @@ describe('the profile pictures of the widgets’ sources', () => {
       ),
     );
     // The leaderboard's pictures cost no request of the API: one request of each.
-    const api = calls.map((call) => call.channel).filter((channel) => channel !== 'osuApi.avatars');
+    const api = calls
+      .map((call) => call.channel)
+      .filter((channel) => channel !== 'osuApi.pictures');
     expect(api.filter((channel) => channel.startsWith('osuApi.')).sort()).toEqual([
       'osuApi.beatmap',
       'osuApi.leaderboard',
@@ -482,10 +484,10 @@ describe('the profile pictures of the widgets’ sources', () => {
     expect((await loadWidgetSources(input(offline.bridge, { online: false }))).avatars).toEqual([]);
     const none = fakeBridge({ 'osuApi.user': { ...USER, avatarUrl: null } });
     expect((await loadWidgetSources(input(none.bridge))).avatars).toEqual([]);
-    expect(none.channels()).not.toContain('osuApi.avatars');
+    expect(none.channels()).not.toContain('osuApi.pictures');
     const failing = fakeBridge({ 'osuApi.user': { ...USER, avatarUrl: picture(7) } });
     expect((await loadWidgetSources(input(failing.bridge))).avatars).toEqual([]);
-    expect(failing.channels()).toContain('osuApi.avatars');
+    expect(failing.channels()).toContain('osuApi.pictures');
   });
 });
 

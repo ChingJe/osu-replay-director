@@ -44,9 +44,11 @@ function fakeMedia(loaded: boolean): {
 async function open(
   picture: string,
   media: AssetMedia,
+  data: SceneData = DATA,
+  cover = false,
 ): Promise<{ view: ScenePackView; pack: ScenePackSource }> {
   const result = validateStylePack(
-    JSON.parse(JSON.stringify(scenePackManifest('results', { picture: true }))),
+    JSON.parse(JSON.stringify(scenePackManifest('results', { picture: true, cover }))),
     [],
     { allowBuiltin: false },
   );
@@ -57,7 +59,7 @@ async function open(
     pack,
     options: { bar: true, colour: '#ff5050', size: 96, picture },
     theme: CLASSIC_THEME,
-    data: DATA,
+    data,
     images: { avatar: null, background: null },
     media,
   });
@@ -103,5 +105,38 @@ describe('the library file of a card', () => {
     expect(none.used).toEqual([]);
     second.view.destroy();
     packResources(second.pack).retire(true);
+  });
+});
+
+describe('a picture of the osu! website in a card', () => {
+  const COVER = 'https://assets.ppy.sh/user-profile-covers/7/example.jpeg';
+  const withCover = (pictures: SceneData['pictures']): SceneData => {
+    const data = sampleSceneData({ online: true, failed: false });
+    data.player.online!.coverUrl = COVER;
+    data.pictures = pictures;
+    return data;
+  };
+
+  it('draws the downloaded cover by its hash, takes it once and gives it back', async () => {
+    const { media, used, released } = fakeMedia(true);
+    const { view, pack } = await open('', media, withCover({ [COVER]: FILE }), true);
+    view.update(1000, 4000);
+    view.update(2000, 4000);
+    expect(shownPictures(view.display)).toHaveLength(1);
+    // The website's pictures are the media's under their own key, not the library's.
+    expect(used).toEqual([`picture:${FILE}`]);
+    view.destroy();
+    expect(released).toEqual([`picture:${FILE}`]);
+    packResources(pack).retire(true);
+  });
+
+  it('asks for nothing when the cover was not downloaded', async () => {
+    const { media, used } = fakeMedia(true);
+    const { view, pack } = await open('', media, withCover({}), true);
+    view.update(1000, 4000);
+    expect(used).toEqual([]);
+    expect(shownPictures(view.display)).toHaveLength(0);
+    view.destroy();
+    packResources(pack).retire(true);
   });
 });

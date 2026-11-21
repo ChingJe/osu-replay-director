@@ -25,7 +25,7 @@ import { resolveHudStyle } from '../src/render/hud/hud-styles.ts';
 import { computeLayout } from '../src/render/layout.ts';
 import { AssetMedia } from '../src/render/media/asset-media.ts';
 import type { PictureDecoder } from '../src/render/media/asset-media.ts';
-import { avatarPictureKey } from '../src/render/media/avatars.ts';
+import { pictureKey } from '../src/render/media/pictures.ts';
 import type { SkinTextures } from '../src/render/skin-textures.ts';
 import type { HudState } from '../src/render/types.ts';
 import { sleep } from '../../../test-support/timing.ts';
@@ -41,7 +41,7 @@ const RIVAL_PICTURE = 'b'.repeat(64);
 /** Media whose profile pictures are the ones named here (as 2×1 pictures), and none else. */
 function fakeMedia(): { media: AssetMedia; fetched: string[] } {
   const fetched: string[] = [];
-  const known = new Set([avatarPictureKey(PLAYER_PICTURE), avatarPictureKey(RIVAL_PICTURE)]);
+  const known = new Set([pictureKey(PLAYER_PICTURE), pictureKey(RIVAL_PICTURE)]);
   const decoder: PictureDecoder = {
     fetch: async (key) => {
       fetched.push(key);
@@ -199,9 +199,7 @@ describe('the profile pictures of the widgets', () => {
     // The rival without a picture keeps their initial; the two with one show the picture.
     const initials = texts(board.display).filter((text) => text.length === 1 && text !== 'A');
     expect(initials).toEqual(['F']);
-    expect(fetched.sort()).toEqual(
-      [avatarPictureKey(PLAYER_PICTURE), avatarPictureKey(RIVAL_PICTURE)].sort(),
-    );
+    expect(fetched.sort()).toEqual([pictureKey(PLAYER_PICTURE), pictureKey(RIVAL_PICTURE)].sort());
     board.destroy();
   });
 

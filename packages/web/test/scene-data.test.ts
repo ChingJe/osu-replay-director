@@ -197,6 +197,7 @@ function dataInput(
     play,
     beatmap,
     playedAt: SAMPLE_PLAYED_AT,
+    pictures: [],
     ...website,
   };
 }

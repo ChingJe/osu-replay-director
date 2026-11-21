@@ -30,7 +30,7 @@ import { leaderboardRowItems } from '../src/render/pack/leaderboard-items.ts';
 import { packResources, preparePacks } from '../src/render/pack/pack-resources.ts';
 import { AssetMedia } from '../src/render/media/asset-media.ts';
 import type { PictureDecoder } from '../src/render/media/asset-media.ts';
-import { avatarPictureKey } from '../src/render/media/avatars.ts';
+import { pictureKey } from '../src/render/media/pictures.ts';
 import { computeLayout } from '../src/render/layout.ts';
 import { solidPng } from '../../../test-support/images.ts';
 import { checkpoints, differencesAt, shownText, update } from './element-history.ts';
@@ -402,8 +402,7 @@ function frames(client: 'stable' | 'lazer'): Frame[] {
 // ---- the element ----------------------------------------------------------------------------
 
 const media = new AssetMedia({
-  fetch: async (key) =>
-    key === avatarPictureKey(AVATAR) ? solidPng(2, 1, [255, 0, 0, 255]) : null,
+  fetch: async (key) => (key === pictureKey(AVATAR) ? solidPng(2, 1, [255, 0, 0, 255]) : null),
   still: async () => picture('avatar', 200, 100),
   animation: async () => {
     throw new Error('no animations here');
@@ -436,7 +435,7 @@ describe('a style pack that uses everything', () => {
     const { images } = packResources(source);
     images.set('frame', { texture: picture('frame', 40, 40), slice: [4, 4, 4, 4] });
     images.set('plain', { texture: picture('plain', 40, 20), slice: null });
-    await media.use(avatarPictureKey(AVATAR)).loaded;
+    await media.use(pictureKey(AVATAR)).loaded;
   });
   afterAll(() => packResources(source).retire(true));
 

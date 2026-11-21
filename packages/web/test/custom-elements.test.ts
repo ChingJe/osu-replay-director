@@ -16,7 +16,7 @@ import { Hud } from '../src/render/hud/hud.ts';
 import { computeLayout } from '../src/render/layout.ts';
 import { AssetMedia, MissingPicture } from '../src/render/media/asset-media.ts';
 import type { PictureDecoder } from '../src/render/media/asset-media.ts';
-import { avatarPictureKey, mediaPictureUrl } from '../src/render/media/avatars.ts';
+import { pictureKey, mediaPictureUrl } from '../src/render/media/pictures.ts';
 import type { SkinTextures } from '../src/render/skin-textures.ts';
 import type { HudState } from '../src/render/types.ts';
 import { sleep } from '../../../test-support/timing.ts';
@@ -265,7 +265,7 @@ describe('the pictures of the asset folder', () => {
     // The profile pictures come under keys of their own; the asset folder's under their hash.
     decoder.fetch = async (key) => {
       asked.push(key);
-      return key === avatarPictureKey(STILL_HASH) ? STILL : fetchAsset(key);
+      return key === pictureKey(STILL_HASH) ? STILL : fetchAsset(key);
     };
     const media = new AssetMedia(decoder);
     const gone = { userId: 3, sha256: 'c'.repeat(64) };
@@ -273,16 +273,16 @@ describe('the pictures of the asset folder', () => {
       { userId: 2, sha256: STILL_HASH },
       gone,
     ]);
-    expect(asked).toEqual([avatarPictureKey(STILL_HASH), avatarPictureKey(gone.sha256)]);
-    expect(media.use(avatarPictureKey(STILL_HASH)).status).toBe('ready');
-    expect(media.use(STILL_HASH)).not.toBe(media.use(avatarPictureKey(STILL_HASH)));
+    expect(asked).toEqual([pictureKey(STILL_HASH), pictureKey(gone.sha256)]);
+    expect(media.use(pictureKey(STILL_HASH)).status).toBe('ready');
+    expect(media.use(STILL_HASH)).not.toBe(media.use(pictureKey(STILL_HASH)));
     // A picture no longer kept is not loaded (its player gets their initial), nor held.
     expect(loaded).toEqual([{ userId: 2, sha256: STILL_HASH }]);
     expect(lost).toEqual([gone]);
     release();
-    media.release(media.use(avatarPictureKey(gone.sha256)));
-    expect(asked.filter((key) => key === avatarPictureKey(gone.sha256))).toHaveLength(2);
-    expect(mediaPictureUrl(avatarPictureKey(STILL_HASH))).toBe(`ord://avatar/${STILL_HASH}`);
+    media.release(media.use(pictureKey(gone.sha256)));
+    expect(asked.filter((key) => key === pictureKey(gone.sha256))).toHaveLength(2);
+    expect(mediaPictureUrl(pictureKey(STILL_HASH))).toBe(`ord://picture/${STILL_HASH}`);
     expect(mediaPictureUrl(STILL_HASH)).toBe(`ord://asset/${STILL_HASH}`);
   });
 });

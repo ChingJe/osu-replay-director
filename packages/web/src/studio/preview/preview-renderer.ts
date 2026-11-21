@@ -58,7 +58,7 @@ export interface PreviewProject {
 /** What the cards and the failure effect are drawn from, once it is made. */
 export interface PreviewScenes {
   readonly data: SceneData;
-  /** Where the player's avatar is (`ord://avatar/…`); null without one. */
+  /** Where the player's avatar is (`ord://picture/…`); null without one. */
   readonly avatarUrl: string | null;
 }
 

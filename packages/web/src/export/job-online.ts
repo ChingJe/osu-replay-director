@@ -7,9 +7,12 @@
 
 import type { AvatarRef, ExportOnline, VideoLayout } from '@ord/core';
 import type { EditTimeline } from '@ord/core/edit';
+import { loadScenePictures } from '../playback/online-pictures.ts';
 import { NO_ONLINE, loadTopPlays } from '../playback/online-play.ts';
 import type { Ask, LeaderboardQuery, OnlineParts } from '../playback/online-play.ts';
 import type { WidgetFeed } from '../playback/widget-sources.ts';
+import type { ScenePlay } from '../scenes/build-scene-data.ts';
+import { sceneOnline } from '../scenes/scene-online.ts';
 
 /**
  * The styles that draw the player's picture (the player info, the map info bar); a leaderboard
@@ -57,7 +60,9 @@ export function drawnAvatars(
 
 /**
  * The website's data of a play as a job keeps it: `parts` (what the preview was told; null when
- * nothing, as without the API) and, when `timeline` shows scenes, the player's best scores.
+ * nothing, as without the API) and, when `timeline` shows scenes, the player's best scores and
+ * the pictures the scenes show (the player's cover and badges, the covers of the best scores in
+ * view around the place `play` takes among them; none of the covers when `play` is not known).
  * Every picture of `parts` is kept: the job's maker leaves out those its video does not draw
  * (`drawnAvatars`).
  */
@@ -65,10 +70,31 @@ export async function jobOnline(
   ask: Ask,
   parts: Readonly<OnlineParts> | null,
   timeline: Readonly<EditTimeline>,
+  play: Readonly<ScenePlay> | null = null,
 ): Promise<ExportOnline> {
   if (parts === null) return structuredClone(NO_ONLINE) as ExportOnline;
-  const topPlays = timelineNeedsScenes(timeline) ? await loadTopPlays(ask, parts.player) : null;
-  return structuredClone({ ...parts, topPlays });
+  if (!timelineNeedsScenes(timeline)) {
+    return structuredClone({ ...parts, topPlays: null, pictures: [] });
+  }
+  const topPlays = await loadTopPlays(ask, parts.player);
+  const place =
+    play === null
+      ? null
+      : sceneOnline({
+          player: parts.player,
+          leaderboard: parts.leaderboard,
+          topPlays,
+          beatmap: parts.beatmap,
+          pp: play.pp,
+          failed: play.failed,
+        });
+  const pictures = await loadScenePictures(
+    ask,
+    parts.player,
+    place?.topPlays ?? topPlays ?? [],
+    place?.topPlayIndex ?? null,
+  );
+  return structuredClone({ ...parts, topPlays, pictures });
 }
 
 /** How long a job waits for a preview's online data to settle. */
@@ -84,6 +110,8 @@ export interface PreviewWait {
   leaderboard: Readonly<LeaderboardQuery>;
   /** At most this long (ms). */
   waitMs?: number;
+  /** What the playback shows of the play now (its pp, whether it failed); null when not known. */
+  play?: () => Readonly<ScenePlay> | null;
 }
 
 /**
@@ -99,7 +127,7 @@ export async function previewOnline(
   ask: Ask,
   feed: Pick<WidgetFeed, 'waitsFor' | 'current'> | null,
   timeline: Readonly<EditTimeline>,
-  { waiting, open, leaderboard, waitMs = ONLINE_WAIT_MS }: PreviewWait,
+  { waiting, open, leaderboard, waitMs = ONLINE_WAIT_MS, play }: PreviewWait,
 ): Promise<ExportOnline | 'loading' | 'closed'> {
   if (feed === null) {
     const online = await jobOnline(ask, null, timeline);
@@ -124,7 +152,7 @@ export async function previewOnline(
     ]);
     if (!open()) return 'closed';
     if (parts === 'loading') return parts;
-    const online = await jobOnline(ask, parts, timeline);
+    const online = await jobOnline(ask, parts, timeline, play?.() ?? null);
     return open() ? online : 'closed';
   } finally {
     clearTimeout(timer);

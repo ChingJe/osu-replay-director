@@ -32,6 +32,7 @@ import type {
 import { loadHudFont } from '../render/hud/font.ts';
 import { windowAssetMedia } from '../render/media/asset-media.ts';
 import type { AssetMedia, Picture } from '../render/media/asset-media.ts';
+import { pictureKey } from '../render/media/pictures.ts';
 import { PackRenderer } from '../render/pack/pack-renderer.ts';
 import type { PackSource } from '../render/pack/pack-resources.ts';
 import type { DrawablePicture } from '../render/pack/pack-view.ts';
@@ -102,7 +103,7 @@ export class ScenePackView implements SceneView {
   private readonly values: Map<string, Value>;
   private readonly textures: Texture[];
   private readonly media: AssetMedia;
-  /** The library's files the pack shows, by hash: held until the view is destroyed. */
+  /** The library's files and the website's pictures the pack shows, by key: held until the view is destroyed. */
   private readonly held = new Map<string, Picture>();
   /** Frame pixels per reference pixel. */
   private frameScale = 1;
@@ -136,11 +137,14 @@ export class ScenePackView implements SceneView {
     let texture: Texture | null = null;
     if (ref.source === 'avatar') texture = images.avatar;
     else if (ref.source === 'beatmap') texture = images.background;
-    else if (ref.source === 'library') {
-      let picture = this.held.get(ref.id);
+    else if (ref.source === 'library' || ref.source === 'picture') {
+      // The library's files by hash, and the website's downloaded pictures by hash (a cover, a
+      // badge, a beatmap's card cover): both are held until the view is destroyed.
+      const key = ref.source === 'picture' ? pictureKey(ref.id) : ref.id;
+      let picture = this.held.get(key);
       if (picture === undefined) {
-        picture = this.media.use(ref.id);
-        this.held.set(ref.id, picture);
+        picture = this.media.use(key);
+        this.held.set(key, picture);
       }
       texture = picture.textureAt(0);
     }

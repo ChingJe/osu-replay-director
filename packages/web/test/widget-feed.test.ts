@@ -67,7 +67,7 @@ function bridge(options: { leaderboard?: (request: { mods: string[] }) => unknow
   const ord: Pick<OrdBridge, 'invoke'> = {
     invoke: async <C extends IpcChannel>(channel: C, request: IpcRequest<C>) => {
       asked.push({ channel, request });
-      if (channel === 'osuApi.avatars') {
+      if (channel === 'osuApi.pictures') {
         await pictures;
         const { urls } = request as { urls: string[] };
         return {
@@ -152,7 +152,7 @@ describe('the widgets’ online data', () => {
     website.release();
     const fed = feed(website.ord);
     await fed.settled;
-    const pictures = () => website.channels().filter((channel) => channel === 'osuApi.avatars');
+    const pictures = () => website.channels().filter((channel) => channel === 'osuApi.pictures');
     expect(pictures()).toHaveLength(1);
     await fed.current();
     expect(pictures()).toHaveLength(1);
@@ -168,7 +168,7 @@ describe('the widgets’ online data', () => {
     website.release();
     const fed = feed(website.ord);
     await fed.settled;
-    const pictures = () => website.channels().filter((channel) => channel === 'osuApi.avatars');
+    const pictures = () => website.channels().filter((channel) => channel === 'osuApi.pictures');
     website.hold();
     apiCacheCleared();
     const done: string[] = [];
@@ -272,6 +272,7 @@ describe('a job’s online data', () => {
       player: null,
       topPlays: null,
       avatars: [],
+      pictures: [],
     });
   });
 
