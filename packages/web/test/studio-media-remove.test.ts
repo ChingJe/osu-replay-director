@@ -103,7 +103,9 @@ describe('projectWithout with a card that shows the file', () => {
   const CARD_PICTURE = 'e'.repeat(64);
 
   function withCard(): StudioProject {
-    const manifest = scenePackManifest('playerCard', { picture: true }) as unknown as StylePackManifest;
+    const manifest = scenePackManifest('playerCard', {
+      picture: true,
+    }) as unknown as StylePackManifest;
     const checked = validateStylePack(JSON.parse(JSON.stringify(manifest)), ['style.json']);
     if (!checked.ok) throw new Error('the pack is not sound');
     setInstalledPacks([{ sha256: 'c'.repeat(64), manifest, needs: checked.pack.needs }]);

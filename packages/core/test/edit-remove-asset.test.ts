@@ -136,7 +136,11 @@ describe('assetUses', () => {
   });
 
   it('is empty for a file nothing uses', () => {
-    expect(assetUses(layout(), scenario(), 'e'.repeat(64))).toEqual({ elements: [], scenes: [], clips: [] });
+    expect(assetUses(layout(), scenario(), 'e'.repeat(64))).toEqual({
+      elements: [],
+      scenes: [],
+      clips: [],
+    });
   });
 
   it('does not take a hash written under an option that is no file for a use', () => {

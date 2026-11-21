@@ -159,7 +159,9 @@ describe('mediaUse and useText', () => {
 
     /** A project whose player card is in a pack with a picture option naming `CARD_PICTURE`. */
     function withCard() {
-      const manifest = scenePackManifest('playerCard', { picture: true }) as unknown as StylePackManifest;
+      const manifest = scenePackManifest('playerCard', {
+        picture: true,
+      }) as unknown as StylePackManifest;
       const checked = validateStylePack(JSON.parse(JSON.stringify(manifest)), ['style.json']);
       if (!checked.ok) throw new Error('the pack is not sound');
       setInstalledPacks([{ sha256: 'c'.repeat(64), manifest, needs: checked.pack.needs }]);

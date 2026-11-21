@@ -48,7 +48,8 @@ export function projectWithout(project: Removable, sha256: string): ProjectWitho
     project.scenes,
   );
   if (!removal.ok) return removal;
-  const scenes = removal.uses.scenes.length === 0 ? project.scenes : (removal.scenes as Removable['scenes']);
+  const scenes =
+    removal.uses.scenes.length === 0 ? project.scenes : (removal.scenes as Removable['scenes']);
   return {
     ok: true,
     change: {

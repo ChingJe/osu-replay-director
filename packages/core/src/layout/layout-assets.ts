@@ -50,7 +50,10 @@ export function choiceWithoutAsset<T extends SceneChoiceOptions>(
       value === sha256 && style?.options.some((spec) => spec.key === key && spec.kind === 'asset'),
   );
   if (named.length === 0) return choice;
-  return { ...choice, options: { ...choice.options, ...Object.fromEntries(named.map(([key]) => [key, ''])) } };
+  return {
+    ...choice,
+    options: { ...choice.options, ...Object.fromEntries(named.map(([key]) => [key, ''])) },
+  };
 }
 
 /**
