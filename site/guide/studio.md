@@ -1,3 +1,164 @@
-# studio
+# Studio
 
-Stub.
+The studio is where a play becomes a video. It opens around the player: press `E`, or choose the
+**Studio** button in the player's top bar. `E` again, or **Player view**, closes it.
+
+What the studio shows is what the video will be. The monitor draws the picture exactly as the
+export draws it.
+
+<Shot name="studio-overview" caption="The studio: library at the left, monitor, inspector at the right, timeline below" />
+
+## The parts of the studio
+
+- The **monitor** in the middle is the picture. Elements on it can be picked, moved and resized.
+- The panel at the left has four tabs: **Layouts**, **Elements**, **Media** and **Transitions**.
+- The **inspector** at the right edits whatever is selected. With nothing selected it shows the
+  **Project** panel: the video's length, how it is cut, the In and Out points and the master level.
+- The **timeline** below has two tabs, **Timeline** and **Mixer**.
+- The switch at the top, **Video** and **Thumbnail**, changes the workspace. The thumbnail workspace
+  is described in [Export](/guide/export#thumbnail).
+
+The studio keeps its work for each replay (or each difficulty played by Auto). A new one starts from
+the look you used last. **Export video…** exports the project as it is.
+
+## The monitor
+
+Click an element on the picture to select it. Then:
+
+- Drag it to move it. It snaps to the frame, the safe areas and the other elements; hold Alt to place
+  it freely.
+- Drag a corner to resize it keeping its shape, an edge to scale it, or an edge with Shift to stretch
+  it. The skin's own elements keep their shape.
+- Drag the round handle to turn it.
+- The arrow keys move it by 1 px, with Shift by 10. Esc takes a drag back.
+
+To look closely at the picture, choose a zoom in the menu above the monitor, or hold Ctrl and turn
+the wheel. Space and drag, or the middle button, pans. Shift+Z goes back to Fit. A zoomed picture is
+drawn at a lower resolution while the video plays; paused, it is the exported picture.
+
+<Shot name="studio-select-element" caption="Selecting an element on the monitor" />
+
+## Elements and styles
+
+An **element** is one thing on the picture: the score, the combo, the leaderboard, the pp counter.
+The **Elements** tab adds back the ones the video does not show yet.
+
+The inspector chooses the selected element's **Style** and the style's options, its place, size,
+turn and opacity, and the scenes it shows in. A style changes how the element looks, and the same
+element can be drawn in several styles. [Style packs](/guide/style-packs) explains how to get more.
+
+The same goes for the cards: the intro cards (the player and the beatmap), the results card and the
+failure scene each have a style.
+
+A leaderboard's **Data** section sets how it ranks (Score or PP) and which scores it lists: all of
+them (Global), the ones with the replay's mods (Same as replay) or the combinations you pick
+(Custom).
+
+## Layout presets
+
+A **layout preset** saves a whole look: which elements are shown, where, in which styles, with the
+cards and the colours. The **Layouts** tab lists the built-in ones and your own, and applies one in a
+single step.
+
+- **Save current as layout preset…** keeps the current look.
+- **Import layout preset…** reads an `.ordlayout` file. A preview of what it holds comes first.
+- A layout preset's menu has **Apply…**, **Rename…**, **Duplicate**, **Export…** (to share it as an
+  `.ordlayout` file) and **Delete**.
+
+A saved layout preset never changes unless you save over it.
+
+## The timeline
+
+The timeline works like a video editor's. Each **track** draws one layer of the picture, from the
+bottom up, and a **clip** is a piece of a track.
+
+- **Background** holds the beatmap's picture, one clip under each scene. Select one to set its dim and
+  blur.
+- **Playfield** holds the play, and the failure effect after a failed one.
+- The elements (the game's HUD, the widgets) have a track each.
+- **Cards** holds the intro cards and the results.
+- **Overlays** holds your own text, pictures and videos.
+- Sound tracks hold the game's sound and your own sounds.
+
+Hiding or deleting a track takes away only that layer: hide Playfield and the HUD and the background
+stay. A higher track is drawn in front of a lower one; the number on a track is its real draw order,
+with 1 at the back.
+
+A clip that shows the replay has its own range of it, shown in the inspector as Replay in. Drag the
+clip's edges to show another part, and drag the right edge past the end to hold the last state.
+
+<Shot name="studio-timeline" caption="The timeline with its tracks and clips" />
+
+### Editing clips
+
+| Key or tool                                      | What it does                                                         |
+| ------------------------------------------------ | -------------------------------------------------------------------- |
+| S                                                | Split the clip at the playhead                                       |
+| Drag a clip's edge, or `I` and `O`               | Trim it                                                              |
+| Del                                              | Delete the selected clip                                             |
+| Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y                   | Undo and redo                                                        |
+| Ctrl+L                                           | Link the selected clips, or take them out of their links             |
+| The **Razor** tool, with Shift                   | Cut every unlocked track at the pointer                              |
+| Ctrl+Shift+K                                     | Cut every unlocked track at the playhead                             |
+| Shift+Del                                        | Take the time of the selected clips out of every track, and close up |
+| P                                                | Preview the whole video                                              |
+| **Snap**, **Loop**, **Group**, **Zoom**, **Fit** | The tools along the top of the timeline                              |
+
+To select several clips, drag a box from empty space on the lanes (Shift adds, Ctrl toggles) or
+Ctrl+click them. A linked clip is moved, cut and deleted together with the clips it is linked to;
+hold Alt to act on one alone. A locked track is never cut or moved.
+
+Drag an intro or outro card's right edge to set its length. Drag an element's bar ends to choose
+when it shows.
+
+## Media
+
+The **Media** tab lists the pictures, videos and sounds of your project.
+
+- **Add file…** brings a file in. A long or unusual file is looked at first, and converted if it has
+  to be.
+- A row's **+** button, or dragging the row onto a track, puts it on the timeline at the playhead or
+  where you drop it.
+- You can also drag files from your desktop into the studio. Over the timeline a label says which
+  track they will go on.
+- A video with several sound tracks, for example a screen recording with the desktop sound and a
+  microphone, comes with a clip for each sound track you chose, all linked to the picture.
+
+Each file shows how the library keeps it: **Linked** means it points to the original and uses no disk
+space, **Copied** is a private copy, and **Converted** was made from another format on import.
+**Settings → Media** sets the defaults, including how long a picture lasts (5 seconds to start with).
+
+A replay, beatmap or skin belongs in the library, not here: a card offers **Open in Library**.
+
+## Transitions
+
+A transition blends one clip into the next, or fades a clip in or out. Open the **Transitions** tab
+and drag **Cross Dissolve** or **Dip to Black** onto the timeline. While you drag, every unlocked
+video track marks where one can go: the start of a clip, its end, or the cut between two clips that
+touch.
+
+Click the transition's block to change its type, length and alignment in the inspector; Del removes
+it. A transition never changes the sound: fade a sound clip with its own fade handles.
+
+## Mixer
+
+The **Mixer** tab has a strip for each sound track: a fader, **M** (mute) and **S** (solo, for the
+preview only), a level meter and a box to type the level. The game's sound has three more faders for
+the music, the hitsounds and the effects. The **Master** strip at the right is the whole video, with
+**Normalize loudness** to set the final level.
+
+Every clip has its own fades: drag the square handles at the top corners of a clip. A picture fades
+its opacity and a sound its volume.
+
+The **Listen** volume under the monitor changes only what you hear, never the video.
+
+## In and Out
+
+The In and Out controls under the monitor mark a part of the video. **Loop** plays that part over and
+over, and the [export dialog](/guide/export) can write only that part.
+
+## Projects and saving
+
+The studio saves your work as a project with several versions of each play. The library's Projects
+tab lists them (see [Library](/guide/library#projects)). The project menu in the top bar offers
+**Export project…**, which writes a `.ordproject` file you can open on another computer.

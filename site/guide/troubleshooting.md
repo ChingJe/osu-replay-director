@@ -1,3 +1,89 @@
-# troubleshooting
+# Troubleshooting and FAQ
 
-Stub.
+## Where are the log files?
+
+**Settings → General → Log files** shows the folder where the app writes what went wrong: errors,
+warnings and files it could not read. They stay on your computer. Attach them when you report a
+problem.
+
+## My osu! beatmaps or replays are not listed
+
+- The app looks for osu! stable and osu!lazer in their usual places. If yours is somewhere else,
+  choose its folder in **Settings → osu! folders** with **Browse…**, then choose **Rescan**.
+- Check that the installation has not been turned off with **Don't read** on the same page.
+- osu! stable writes its beatmap database when osu! closes. A beatmap you just downloaded may not be
+  in it yet. The app also reads the folders in `Songs` that the database does not list, and
+  **Rescan** reads everything again.
+- osu!lazer's data may have been moved. The app reads lazer's own setting that says where.
+
+The app never changes anything in your osu! folders, so a problem here is never caused by a change
+the app made.
+
+## A replay is listed as "(Unknown beatmap)"
+
+A replay names the exact version of the beatmap it was played on, by its hash. The library has no
+beatmap with that hash. Import the beatmap (the `.osz`) the replay was played on: the same song with
+another version of the difficulty will not do. If the [osu! API](/guide/getting-started#the-osu-api-optional)
+is set up, **Look up on osu!** shows which beatmap it is.
+
+## "Paste score link…" says it needs the osu! API
+
+Downloading a replay from a score link asks the osu! website, which needs an API client of your own.
+See [the osu! API](/guide/getting-started#the-osu-api-optional). Some scores have no replay on the
+website at all; the dialog says so.
+
+## The online leaderboard is empty or missing
+
+Only ranked, approved, qualified and loved beatmaps have an online leaderboard, and it needs the
+osu! API. The tab shows **Load leaderboard** until you ask for it, which uses some of the 30 requests
+a minute the app allows itself.
+
+## The preview or the export is slow
+
+- Drawing uses your graphics card. On a computer without a usable one (a virtual machine, for
+  example) the app falls back to the processor, which is much slower.
+- Motion blur makes rendering take about as many times longer as the frames it blends.
+- A higher resolution and frame rate take longer too. The export dialog shows an estimate of the
+  render time.
+- A zoomed monitor is drawn at a lower resolution while the video plays.
+
+## The export fails or the file does not open
+
+- Try the other **Encoder** in the export dialog. The built-in encoder needs nothing else; the
+  **ffmpeg** encoder needs FFmpeg, which **Settings → Video export → FFmpeg** finds or lets you
+  choose.
+- Make sure the output **Folder** exists and has free space.
+- H.264 plays almost everywhere. AV1 is smaller but some players cannot show it.
+
+## I changed a style but the video looks the same
+
+Make sure the element is selected in the studio and that you are looking at the scene it shows in:
+the inspector says which scenes an element is in. Also check that the track of that element is not
+hidden on the timeline.
+
+## Can I undo a mistake in the studio?
+
+Yes: Ctrl+Z undoes and Ctrl+Shift+Z or Ctrl+Y redoes. Deleting an imported beatmap, skin or replay
+sends it to the system's trash, where you can restore it.
+
+## Where are my projects, and can I move them to another computer?
+
+Projects are kept in the library folder (see [Privacy](/guide/privacy)). Export one with the project
+menu in the studio or the library's Projects tab, which writes a `.ordproject` file with the files it
+uses, and import it on the other computer with **Import project…**. On a new computer you can also
+point the app at a library folder you made before (**Use an existing library folder** in
+**Settings → Library**).
+
+## Does it work with osu!lazer's replays?
+
+Yes. Replays are judged by the rules of the game that recorded them, stable or lazer, with their mods.
+A few lazer fun mods are not judged exactly the same way: the replay plays, but its result may differ
+from the game's. Beatmap storyboards and background videos are not supported yet.
+
+## Is macOS supported?
+
+No. The app is made for Windows and Linux.
+
+## Does it upload my videos or replays?
+
+No. See [Privacy](/guide/privacy).

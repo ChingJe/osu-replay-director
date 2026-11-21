@@ -1,3 +1,86 @@
-# export
+# Export
 
-Stub.
+You can export a video, a thumbnail and the text of a YouTube title and description. Nothing is
+uploaded: the app writes files on your computer.
+
+## Export a video
+
+1. Open the play in the [player](/guide/player) or the [studio](/guide/studio).
+2. Choose **Export video…** in the top bar, or press Ctrl+E.
+3. Check the settings in the **Export video** dialog, then choose **Export**.
+
+<Shot name="export-dialog" caption="The Export video dialog" />
+
+The dialog starts from what **Settings → Video export** says, so you set the usual choices once.
+Changing a value here changes it for this job, and the dialog remembers it for the next one.
+
+| Setting                 | What it does                                                                                                                      |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| **Encoder**             | **Built-in** is usually the fastest. **ffmpeg** offers more codecs and options.                                                   |
+| **Codec**               | For the built-in encoder: H.264 plays everywhere, AV1 is smaller but slower.                                                      |
+| **Size**                | 1280 × 720, 1920 × 1080, 2560 × 1440 or 3840 × 2160.                                                                              |
+| **Frame rate**          | 30, 60, 120 or 240 fps.                                                                                                           |
+| **Quality**             | Draft, Balanced, High or Archive: the bitrate, from small to very large.                                                          |
+| **Blend** (motion blur) | Averages several frames into each frame. **Frames blended** sets how many, 2 to 16; rendering takes about that many times longer. |
+| **Range**               | **Whole video**, or **In to Out** for the part marked in the studio.                                                              |
+| **Folder**              | Where the video is written. The default is a folder named `osu-replay-director` in your Videos folder.                            |
+| **File name**           | A template; click a token such as `{player}` or `{title}` to insert it.                                                           |
+
+The dialog also shows the loudness the project's master bus sets (a link opens the Mixer to change
+it), a preview of the file name, the video's length and an estimate of the render time.
+
+### ffmpeg (optional)
+
+The built-in encoder needs nothing else. If you have [FFmpeg](https://ffmpeg.org/) on your computer,
+**Settings → Video export → FFmpeg** lets you choose it and tests which hardware encoders work. Then
+the **ffmpeg** encoder offers the encoders it found and an audio bitrate.
+
+### The export queue
+
+**Export** puts the job in the queue. The queue button in the
+top bar opens the **Exports** panel with each job's progress. A job can be cancelled, removed, moved
+up or down, and the whole queue paused and resumed. A finished job has **Show in folder**. A hidden
+window draws the frames, so the app stays usable while a video is made.
+
+To write the job's settings as a file for the command line, choose **Save job file…**.
+
+## Export from the command line
+
+The same export runs without opening the app's windows:
+
+```text
+osu-replay-director --export [options] <input>...
+```
+
+Each input is a `.osr` replay or a job file saved with **Save job file…**. `--help` lists the options:
+`--out`, `--name`, `--encoder`, `--codec`, `--resolution`, `--fps`, `--quality`, `--motion-blur`,
+`--layout-preset` and `--json`. With `--layout-preset <file or name>`, every replay in a batch is
+exported in that layout preset's look.
+
+## Thumbnail
+
+The **Thumbnail** workspace of the studio (the switch at its top) designs a thumbnail picture.
+
+<Shot name="export-thumbnail" caption="The thumbnail workspace" />
+
+1. Pick a template under **Templates**.
+2. **Add** a text, an image, a rectangle, a badge or the mods.
+3. Drag elements on the canvas to move and resize them; double-click a text to edit it in place.
+   Text can contain tokens like `{pp}`, which stay live and fill in from the data.
+4. The tabs at the right are **Properties** (the selected element), **Data** (which play the numbers
+   come from: this project's replay, another replay, or a beatmap) and **YouTube**.
+5. Choose an **Export size**, then **Export PNG**.
+
+**Save as thumbnail style** keeps the design in a layout preset, so another replay gets the same look
+with its own data.
+
+## YouTube title and description
+
+The **YouTube** tab writes the video's title and description from templates. Tokens in braces, such as
+`{player}`, `{title}`, `{acc}` and `{pp}`, are filled in with the same data as the thumbnail; click a
+token to insert it where the caret was in the field you typed in last.
+
+The counters show YouTube's limits: 100 characters in a title and 5,000 in a description. YouTube
+does not accept `<` or `>` in either. Use **Copy title** and **Copy description**, then paste them
+into YouTube Studio. The templates are kept with each video, carried to the next one, and saved with
+the thumbnail style in a layout preset.

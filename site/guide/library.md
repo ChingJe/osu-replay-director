@@ -1,3 +1,109 @@
-# library
+# Library
 
-Stub.
+The library is the first screen. It lists your beatmaps, your replays and your projects, and it is
+where you start everything else.
+
+<Shot name="library-overview" caption="The library with a beatmap selected" />
+
+## Tabs
+
+The tabs in the top bar choose what the list shows:
+
+- **Beatmaps**: one item per beatmap set. The difficulties of the selected set are listed in the
+  detail panel.
+- **Replays**: every replay the app knows, with its player, mods and result. Click a column's heading
+  to sort by it.
+- **Projects**: the videos you started in the studio (see [Projects](#projects)).
+
+## Sources
+
+Beatmaps and replays come from osu! stable, osu!lazer and the files you imported. Each item is
+tagged with where it comes from. A beatmap set found in more than one place is listed once, with the
+other sources as fainter labels.
+
+To show only some sources, open **Filters** and choose them under Source. The numbers say how many
+sets or replays each source has.
+
+## Search and filters
+
+Type in the search box (press `/` or Ctrl+F to jump to it). It finds beatmaps by title, artist,
+difficulty name, mapper and the players of their replays; every word must be found.
+
+You can also type conditions: a key, an operator and a value, without spaces. For example:
+
+```text
+ar>9 stars>=6.5 length<2:30 diff="hard rock"
+```
+
+The keys are `stars` (or `sr`), `ar`, `cs`, `od`, `hp`, `length` (seconds or `m:ss`), `bpm` and
+`diff`. The operators are `>`, `>=`, `<`, `<=`, `=` and `:`.
+
+**Filters** opens the same conditions as sliders and lists. Every active condition shows as a chip
+under the search box; its × removes it, and Clear all removes them all. The search box and the panel
+are one filter: a change in one is shown in the other.
+
+## Sorting
+
+The Sort menu above the list orders beatmap sets by title, artist, star rating, date added, when
+they were last played or how many replays they have. The arrow button next to it reverses the order.
+The tab, the sorts and the filter are remembered for the next start.
+
+## The detail panel
+
+Select a beatmap to see its difficulties in the detail panel. Under them:
+
+- **Play best replay** plays the best replay of the selected difficulty, when it has one.
+- **Play with Auto** (or Enter) plays the difficulty perfectly. It uses the mods and the cursor
+  style chosen in the Auto tab.
+- The tabs **Local replays**, **Online leaderboard** and **Auto** show the replays the library has
+  for this difficulty, its top scores on the osu! website (needs the
+  [osu! API](/guide/getting-started#the-osu-api-optional)), and Auto's settings.
+
+### Auto
+
+Auto has three cursor styles. **Natural** moves like a human player, **lazer** moves like
+osu!lazer's Auto, and **Dancer** moves in curves between the objects. In the Auto tab you also choose
+the mods Auto plays with (EZ, HT, NF, HR, HD, DT, NC and FL) and, for DT, NC and HT, the speed. The
+choices are remembered.
+
+Every object of an Auto play is a 300, and the same settings always give the same play.
+
+### Online leaderboard
+
+The tab shows the top 50 scores of the selected difficulty. The button on each row downloads that
+score's replay into the library, and once it is there, plays it. A leaderboard the app already holds
+shows at once; otherwise **Load leaderboard** asks the website. This uses part of the 30 requests a
+minute the app allows itself.
+
+## Replays
+
+The Replays tab lists every replay. A replay is judged by the rules of the game that recorded it,
+osu! stable or osu!lazer, with its mods. A replay whose beatmap is not in the library is listed as
+"(Unknown beatmap)" with its MD5 hash, which you can copy. With the osu! API set up,
+**Look up on osu!** asks the website which beatmap has that hash and links to its page; download the
+beatmap there and import it.
+
+To download a replay from a score link, choose **Import → Paste score link…** and paste the link of
+a score on the osu! website. The dialog shows the score and whether the library has its beatmap.
+
+## Projects
+
+When you edit a play in the studio, the work is kept as a project, with several versions of the same
+play. The Projects tab groups them by play, the most recent first. A play's header shows how many
+versions it has and a button that opens the latest; the arrow lists the others.
+
+A version's menu offers **Open**, **Rename…**, **Save a copy as…**, **Export…** (a `.ordproject` file
+that moves the project, with its files, to another computer) and **Delete project**. **Import
+project…** brings such a file in.
+
+## Deleting
+
+An imported beatmap set or replay can be deleted from its "…" menu, or with Del. It goes to the
+system's trash, and a confirmation asks first. Deleting a beatmap set keeps its replays; they are
+listed as replays without a beatmap until you import the set again. Items from osu! folders cannot
+be deleted here.
+
+## Rescan
+
+**Rescan** reads the osu! folders and the library folder again. It also happens on start, when the
+window gains focus, and every minute while the library is shown, so you rarely need it.
