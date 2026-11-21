@@ -5,7 +5,7 @@
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import { checkExportJob, defaultLayout, validateStylePack } from '@ord/core';
-import type { ExportSource, InstalledStylePack, StylePackManifest } from '@ord/core';
+import type { AssetInfo, ExportSource, InstalledStylePack, StylePackManifest } from '@ord/core';
 import type { PlayFacts } from '@ord/core/edit';
 import {
   DEFAULT_PROGRAM_SETTINGS,
@@ -50,6 +50,24 @@ const CHOICE = { styleId: 'example:playerCard.plain', options: { bar: false, siz
 
 afterEach(() => setInstalledPacks([]));
 
+/** The export job of a project with the default layout and the scenes `scenes`. */
+const job = (
+  scenes: ReturnType<typeof settingsScenes>,
+  assets?: ReadonlyMap<string, AssetInfo>,
+) => {
+  const layout = defaultLayout();
+  const timeline = programTimeline(
+    { ...DEFAULT_PROGRAM_SETTINGS, segments: [] },
+    { layout, facts: FACTS, frameMs: 1000 / 60 },
+  );
+  return buildExportJob({
+    source: SOURCE,
+    prefs: DEFAULT_PREFS,
+    project: { layout, theme: null, scenes, timeline },
+    ...(assets === undefined ? {} : { assets }),
+  });
+};
+
 describe('a scene chosen in an installed pack', () => {
   it('is kept with its options when the pack is installed, and falls back to the default when it is not', () => {
     const scenes = { ...settingsScenes(DEFAULT_PREFS.export), playerCard: CHOICE };
@@ -84,19 +102,6 @@ describe('a scene chosen in an installed pack', () => {
 });
 
 describe('the export job of a project with a scene in a pack', () => {
-  const job = (scenes: ReturnType<typeof settingsScenes>) => {
-    const layout = defaultLayout();
-    const timeline = programTimeline(
-      { ...DEFAULT_PROGRAM_SETTINGS, segments: [] },
-      { layout, facts: FACTS, frameMs: 1000 / 60 },
-    );
-    return buildExportJob({
-      source: SOURCE,
-      prefs: DEFAULT_PREFS,
-      project: { layout, theme: null, scenes, timeline },
-    });
-  };
-
   it('carries the pack, and draws the scene in it, with every option given', () => {
     setInstalledPacks([installed('playerCard'), installed('results', { name: 'other' })]);
     const made = job({ ...settingsScenes(DEFAULT_PREFS.export), playerCard: CHOICE });
@@ -128,6 +133,39 @@ describe('the export job of a project with a scene in a pack', () => {
     expect(made.look.stylePacks).toEqual([]);
     expect(made.look.scenes.playerCard.styleId).toBe('builtin:playerCard.centred');
     expect(checkExportJob(made)).toBeNull();
+  });
+});
+
+describe('the library file a card of a pack shows', () => {
+  const PICTURE = 'e'.repeat(64);
+  const make = (picture: string, assets?: ReadonlyMap<string, AssetInfo>) => {
+    setInstalledPacks([installed('results', { picture: true })]);
+    return job(
+      {
+        ...settingsScenes(DEFAULT_PREFS.export),
+        results: { styleId: 'example:results.plain', options: { size: 96, picture } },
+      },
+      assets,
+    );
+  };
+
+  it('goes into the job’s files, with the name and kind the library gives it', () => {
+    const known = new Map<string, AssetInfo>([
+      [PICTURE, { sha256: PICTURE, type: 'jpeg', name: 'card.jpg', bytes: 9, durationMs: null }],
+    ]);
+    const made = make(PICTURE, known);
+    expect(made.look.assets).toEqual([{ sha256: PICTURE, type: 'jpeg', name: 'card.jpg' }]);
+    expect(checkExportJob(made)).toBeNull();
+  });
+
+  it('is listed as a picture the library lacks, for the export to find it missing', () => {
+    const made = make(PICTURE);
+    expect(made.look.assets.map((asset) => asset.sha256)).toEqual([PICTURE]);
+    expect(checkExportJob(made)).toBeNull();
+  });
+
+  it('is not listed while the option names none', () => {
+    expect(make('').look.assets).toEqual([]);
   });
 });
 

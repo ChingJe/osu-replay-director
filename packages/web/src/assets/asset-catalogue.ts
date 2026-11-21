@@ -10,10 +10,10 @@ import type {
   AssetInfo,
   AssetRef,
   AssetType,
+  AssetUsers,
   LayoutPresetAsset,
   LayoutPresetParts,
   MediaStatus,
-  VideoLayout,
 } from '@ord/core';
 import { timelineAssets } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
@@ -220,22 +220,22 @@ export function assetName(sha256: string): string {
 }
 
 /**
- * The files the elements of `layout` name (a hidden element's file too, since a clip can show
- * it), and the files the sound clips of `timeline` play (when given), as an export job lists
+ * The files the elements of the layout and the cards of the scenes of `users` name (a hidden
+ * element's file too, since a clip can show it), and the files the sound clips of `timeline` play (when given), as an export job lists
  * them: each by its hash, kind and name. A file the page does not know (removed from the library
  * meanwhile) is still listed, so that the export finds it missing and says so: with the name and
  * kind it had in this session, else named by its hash and of the first kind its options take (a
  * video element's file is a video, which a job checks); a sound clip's file as the clip names it.
  */
 export function layoutAssets(
-  layout: Readonly<VideoLayout>,
+  users: AssetUsers,
   assets: ReadonlyMap<string, AssetInfo> = known,
   timeline: Pick<EditTimeline, 'audio'> | null = null,
 ): AssetRef[] {
   const sounds = new Map(
     (timeline === null ? [] : timelineAssets(timeline)).map((a) => [a.sha256, a]),
   );
-  const accepted = jobAssetTypes(layout, currentStyles());
+  const accepted = jobAssetTypes(users, currentStyles());
   const hashes = new Set([...accepted.keys(), ...sounds.keys()]);
   return [...hashes].sort().map((sha256) => {
     const asset = assets.get(sha256);

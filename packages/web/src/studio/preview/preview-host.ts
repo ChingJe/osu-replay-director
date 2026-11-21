@@ -484,7 +484,7 @@ export class PreviewHost {
     absent: Set<string>;
   } {
     const { layout, timeline } = this.videoOf();
-    const assets = layoutAssets(layout, knownAssets(), timeline);
+    const assets = layoutAssets({ layout, scenes: this.sceneLooks() }, knownAssets(), timeline);
     const absent = new Set(assets.filter((asset) => !hasAsset(asset.sha256)).map((a) => a.sha256));
     return { layout, timeline, assets, absent };
   }

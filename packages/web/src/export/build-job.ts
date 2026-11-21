@@ -74,7 +74,7 @@ export function buildExportJob(input: ExportJobInput): ExportJob {
       ),
       theme: projectTheme(project, prefs),
       scenes,
-      assets: layoutAssets(layout, input.assets ?? new Map(), timeline),
+      assets: layoutAssets({ layout, scenes }, input.assets ?? new Map(), timeline),
     },
     timeline,
     video: defaults.video,

@@ -3,6 +3,10 @@
  * preview and the export alike: a pure function of the moment, the clip's length, the play's
  * scene data, the pack's options and the theme, with nothing kept from one frame to the next.
  *
+ * The pictures a card can show are the player's avatar, the beatmap's background and the files of
+ * the library its `asset` options name (the window's `AssetMedia`, as the HUD's elements use
+ * it; a card shows a picture's first frame).
+ *
  * The pack's box is the 1920 × 1080 frame; a frame of another shape keeps the card at the frame's
  * height, centred, as the scenes always were. The pack runs on the scene's clock (`sceneClock`):
  * a clip shorter than the pack's natural length runs its time faster, so that everything it does
@@ -26,6 +30,8 @@ import type {
   Value,
 } from '@ord/core';
 import { loadHudFont } from '../render/hud/font.ts';
+import { windowAssetMedia } from '../render/media/asset-media.ts';
+import type { AssetMedia, Picture } from '../render/media/asset-media.ts';
 import { PackRenderer } from '../render/pack/pack-renderer.ts';
 import type { PackSource } from '../render/pack/pack-resources.ts';
 import type { DrawablePicture } from '../render/pack/pack-view.ts';
@@ -53,6 +59,8 @@ export interface ScenePackViewInit {
   readonly theme: Readonly<ComponentTheme>;
   readonly data: SceneData;
   readonly images: ScenePictures;
+  /** Where the library's files come from; the window's media unless a test gives its own. */
+  readonly media?: AssetMedia;
 }
 
 /**
@@ -80,10 +88,14 @@ export class ScenePackView implements SceneView {
   private readonly timing: ResolvedSceneTiming;
   private readonly values: Map<string, Value>;
   private readonly textures: Texture[];
+  private readonly media: AssetMedia;
+  /** The library's files the pack shows, by hash: held until the view is destroyed. */
+  private readonly held = new Map<string, Picture>();
   /** Frame pixels per reference pixel. */
   private frameScale = 1;
 
-  constructor({ pack, options, theme, data, images }: ScenePackViewInit) {
+  constructor({ pack, options, theme, data, images, media }: ScenePackViewInit) {
+    this.media = media ?? windowAssetMedia();
     this.timing = sceneTimingOf(pack.manifest);
     this.values = sceneValues(data);
     this.textures = [images.avatar, images.background].filter(
@@ -101,10 +113,23 @@ export class ScenePackView implements SceneView {
     this.display.addChild(this.card);
   }
 
-  /** The pictures of the scene: the avatar and the beatmap's background; nothing else is in a scene. */
+  /**
+   * The pictures of the scene: the avatar, the beatmap's background and the library's files. A
+   * file that is not loaded (yet), or that the library lacks, draws nothing; the preview draws
+   * again when it is there.
+   */
   private pictureOf(ref: ImageRef, images: ScenePictures): DrawablePicture | null {
-    const texture =
-      ref.source === 'avatar' ? images.avatar : ref.source === 'beatmap' ? images.background : null;
+    let texture: Texture | null = null;
+    if (ref.source === 'avatar') texture = images.avatar;
+    else if (ref.source === 'beatmap') texture = images.background;
+    else if (ref.source === 'library') {
+      let picture = this.held.get(ref.id);
+      if (picture === undefined) {
+        picture = this.media.use(ref.id);
+        this.held.set(ref.id, picture);
+      }
+      texture = picture.textureAt(0);
+    }
     return texture === null ? null : { texture, slice: null };
   }
 
@@ -132,6 +157,8 @@ export class ScenePackView implements SceneView {
     this.renderer.destroy();
     this.display.destroy({ children: true });
     for (const texture of this.textures) texture.destroy(true);
+    for (const picture of this.held.values()) this.media.release(picture);
+    this.held.clear();
   }
 }
 

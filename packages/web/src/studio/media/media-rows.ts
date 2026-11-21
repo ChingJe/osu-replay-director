@@ -34,7 +34,7 @@ function usedFiles(
     used.push(ref);
   };
   for (const element of layout.elements) {
-    for (const sha256 of jobAssetHashes({ elements: [element] }, currentStyles())) {
+    for (const sha256 of jobAssetHashes({ layout: { elements: [element] } }, currentStyles())) {
       const known = assets.get(sha256);
       add({ sha256, type: known?.type ?? 'png', name: known?.name ?? nameOf(sha256) });
     }
