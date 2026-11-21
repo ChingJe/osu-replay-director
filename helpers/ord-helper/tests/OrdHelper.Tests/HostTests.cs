@@ -125,7 +125,7 @@ public sealed class HostTests : IDisposable
     [Fact]
     public void AcceptsTheCacheFolderUnderItsRealPath()
     {
-        // The cache folder is named through a link (like macOS's /var → /private/var); requests
+        // The cache folder is named through a link; requests
         // may use either form.
         using var parent = new TempFolder();
         var linked = Path.Combine(parent.Path, "cache-link");

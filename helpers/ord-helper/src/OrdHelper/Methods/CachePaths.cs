@@ -8,16 +8,16 @@ namespace OrdHelper.Methods;
 /// </summary>
 internal static class CachePaths
 {
-    // Windows and (by default) macOS file systems ignore case, so a different case may name the
+    // Windows file systems ignore case, so a different case may name the
     // same folder. Comparing without case there only ever rejects more paths.
     private static readonly StringComparison Comparison =
-        OperatingSystem.IsWindows() || OperatingSystem.IsMacOS()
+        OperatingSystem.IsWindows()
             ? StringComparison.OrdinalIgnoreCase
             : StringComparison.Ordinal;
 
     /// <summary>
     /// The cache folder as configured (absolute, normalised) and as its real path, with links in
-    /// the folder's own path followed (for example macOS's /var, a link to /private/var). A
+    /// the folder's own path followed (for example a cache folder reached through a symbolic link). A
     /// request may name a path under either form.
     /// </summary>
     public static (string Configured, string Real) Configure(string cacheDir)
