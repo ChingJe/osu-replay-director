@@ -4,10 +4,7 @@
  * they enter, and the mapping rules of the generator that writes them (`cardPack`).
  */
 import { describe, expect, it } from 'vitest';
-import { SAMPLE_SCENE_DATA } from '../src/scenes/sample-scene-data.ts';
 import type { SceneData } from '../src/scenes/scene-data.ts';
-import { CLASSIC_THEME } from '../src/theme/theme.ts';
-import type { ComponentTheme } from '../src/theme/theme.ts';
 import { cardPack } from '../src/style-pack/builtin/scenes/card-pack.ts';
 import type { CardPackSpec } from '../src/style-pack/builtin/scenes/card-pack.ts';
 import { element, motion, rect } from '../src/style-pack/builtin/scenes/card-spec.ts';
@@ -22,70 +19,10 @@ import {
 } from '../src/style-pack/builtin/scenes/player-card-compact.ts';
 import { PLACEHOLDER_TONES } from '../src/style-pack/builtin/shared.ts';
 import { hashOf } from '../src/style-pack/run/text-functions.ts';
-import { sceneValues } from '../src/style-pack/run/scene-values.ts';
-import { themeColour, themeValues } from '../src/style-pack/run/theme-values.ts';
 import type { FrameNode } from '../src/style-pack/run/frame-types.ts';
-import type { Value } from '../src/style-pack/run/values.ts';
 import type { StylePackManifest } from '../src/style-pack/types.ts';
 import { validateStylePack } from '../src/style-pack/validate.ts';
-import { frameOf } from './style-pack-run-fixtures.ts';
-
-const ONLINE = SAMPLE_SCENE_DATA;
-/** The sample play without the osu! API. */
-const OFFLINE: SceneData = {
-  ...SAMPLE_SCENE_DATA,
-  player: { ...SAMPLE_SCENE_DATA.player, online: null },
-  beatmap: { ...SAMPLE_SCENE_DATA.beatmap, online: null },
-  online: null,
-};
-
-/** The frame of a card pack at `time` ms of its own time, for a play and a theme. */
-function cardFrame(
-  manifest: StylePackManifest,
-  data: SceneData,
-  options: Record<string, boolean | string>,
-  time: number,
-  theme: Readonly<ComponentTheme> = CLASSIC_THEME,
-): FrameNode[] {
-  const values = sceneValues(data);
-  values.set('scene.time', time);
-  values.set('scene.length', manifest.scene!.natural);
-  const params: Record<string, Value> = {};
-  for (const param of manifest.params ?? []) {
-    const given = options[param.key] ?? param.default;
-    params[param.key] = param.kind === 'colour' ? themeColour(theme.accent) : (given as Value);
-  }
-  return frameOf(manifest, {
-    values: Object.fromEntries(values),
-    params,
-    theme: Object.fromEntries(themeValues(theme)),
-    time,
-    box: { width: 1920, height: 1080 },
-  });
-}
-
-/** A node and where its parents put it: the box in the frame's pixels. */
-interface Placed {
-  readonly node: FrameNode;
-  readonly x: number;
-  readonly y: number;
-}
-
-/** Every node of a frame with its place in the frame, in drawing order. */
-function placed(nodes: readonly FrameNode[], dx = 0, dy = 0): Placed[] {
-  return nodes.flatMap((node): Placed[] => {
-    const here = { node, x: dx + node.x, y: dy + node.y };
-    return [here, ...(node.type === 'group' ? placed(node.children, here.x, here.y) : [])];
-  });
-}
-
-const byId = (nodes: readonly FrameNode[], id: string): Placed | undefined =>
-  placed(nodes).find((entry) => entry.node.id === id);
-
-const box = (entry: Placed | undefined) =>
-  entry === undefined
-    ? null
-    : { x: entry.x, y: entry.y, width: entry.node.width, height: entry.node.height };
+import { ONLINE, OFFLINE, box, byId, cardFrame, placed } from './scene-card-fixtures.ts';
 
 describe('the manifests of the built-in player cards', () => {
   it('are sound, of the player card, and say how long they are made for and when they settle', () => {

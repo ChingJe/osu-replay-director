@@ -82,11 +82,17 @@ describe('builtinSceneChoices', () => {
         styleId: 'builtin:playerCard.classic',
         options: { align: 'center', accent: 'accent' },
       },
-      beatmapCard: { styleId: 'builtin:beatmapCard.centred', options: {} },
+      beatmapCard: {
+        styleId: 'builtin:beatmapCard.classic',
+        options: { align: 'center', accent: 'accent' },
+      },
       results: { styleId: 'builtin:results.classic', options: {} },
     });
     const left = builtinSceneChoices({ align: 'left' });
-    expect(left.beatmapCard.styleId).toBe('builtin:beatmapCard.left');
+    expect(left.beatmapCard).toEqual({
+      styleId: 'builtin:beatmapCard.classic',
+      options: { align: 'left', accent: 'accent' },
+    });
     expect(left.playerCard).toEqual({
       styleId: 'builtin:playerCard.classic',
       options: { align: 'left', accent: 'accent' },

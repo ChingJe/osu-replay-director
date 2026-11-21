@@ -1,5 +1,5 @@
 /**
- * The built-in player cards as the frame tree they draw in some states, in snapshot files: a
+ * The built-in cards as the frame tree they draw in some states, in snapshot files: a
  * change to what a card draws shows up as a change to its file, to be read and then accepted
  * (`vitest -u`). The frame is what the pack's expressions work out (the texts measured with the
  * fixtures' fixed-width font) and does not depend on the platform or the graphics card.
@@ -9,6 +9,8 @@ import { SAMPLE_SCENE_DATA } from '../src/scenes/sample-scene-data.ts';
 import type { SceneData } from '../src/scenes/scene-data.ts';
 import { CLASSIC_THEME, DIRECTOR_THEME } from '../src/theme/theme.ts';
 import type { ComponentTheme } from '../src/theme/theme.ts';
+import { BEATMAP_CARD_CLASSIC } from '../src/style-pack/builtin/scenes/beatmap-card-classic.ts';
+import { BEATMAP_CARD_COMPACT } from '../src/style-pack/builtin/scenes/beatmap-card-compact.ts';
 import { PLAYER_CARD_CLASSIC } from '../src/style-pack/builtin/scenes/player-card-classic.ts';
 import { PLAYER_CARD_COMPACT } from '../src/style-pack/builtin/scenes/player-card-compact.ts';
 import { sceneValues } from '../src/style-pack/run/scene-values.ts';
@@ -23,6 +25,17 @@ const OFFLINE: SceneData = {
   player: { ...SAMPLE_SCENE_DATA.player, online: null },
   beatmap: { ...SAMPLE_SCENE_DATA.beatmap, online: null },
   online: null,
+};
+
+/** The sample play with a wide star rating and eight mods, Classic among them. */
+const BUSY: SceneData = {
+  ...SAMPLE_SCENE_DATA,
+  beatmap: { ...SAMPLE_SCENE_DATA.beatmap, stars: 123456.78 },
+  play: {
+    ...SAMPLE_SCENE_DATA.play,
+    client: 'lazer',
+    mods: ['CL', 'HD', 'HR', 'DT', 'FL', 'SD', 'NF', 'ZZ'].map((acronym) => ({ acronym })),
+  },
 };
 
 interface State {
@@ -65,11 +78,50 @@ const STATES: Record<string, readonly State[]> = {
     { name: 'entering', data: SAMPLE_SCENE_DATA, options: {}, time: 800 },
     { name: 'without the API', data: OFFLINE, options: {}, time: 3500 },
   ],
+  'beatmapCard.classic': [
+    { name: 'centred, settled', data: SAMPLE_SCENE_DATA, options: { align: 'center' }, time: 3000 },
+    { name: 'left, settled', data: SAMPLE_SCENE_DATA, options: { align: 'left' }, time: 3000 },
+    { name: 'centred, entering', data: SAMPLE_SCENE_DATA, options: { align: 'center' }, time: 800 },
+    { name: 'centred, without the API', data: OFFLINE, options: { align: 'center' }, time: 3000 },
+    {
+      name: 'centred, wide stars and many mods',
+      data: BUSY,
+      options: { align: 'center' },
+      time: 3000,
+    },
+    {
+      name: 'left, director theme',
+      data: SAMPLE_SCENE_DATA,
+      options: { align: 'left' },
+      time: 3000,
+      theme: DIRECTOR_THEME,
+    },
+  ],
+  'beatmapCard.compact': [
+    { name: 'default, settled', data: SAMPLE_SCENE_DATA, options: {}, time: 3000 },
+    {
+      name: 'without the difficulty row',
+      data: SAMPLE_SCENE_DATA,
+      options: { difficulty: false },
+      time: 3000,
+    },
+    {
+      name: 'without the website row',
+      data: SAMPLE_SCENE_DATA,
+      options: { website: false },
+      time: 3000,
+    },
+    { name: 'entering', data: SAMPLE_SCENE_DATA, options: {}, time: 700 },
+    { name: 'wide stars and many mods', data: BUSY, options: {}, time: 3000 },
+    { name: 'without the API', data: OFFLINE, options: {}, time: 3000 },
+  ],
 };
 
 const MANIFESTS: Record<string, StylePackManifest> = {
   'playerCard.classic': PLAYER_CARD_CLASSIC,
   'playerCard.compact': PLAYER_CARD_COMPACT,
+  'beatmapCard.classic': BEATMAP_CARD_CLASSIC,
+  'beatmapCard.compact': BEATMAP_CARD_COMPACT,
 };
 
 function frameIn(manifest: StylePackManifest, state: State) {

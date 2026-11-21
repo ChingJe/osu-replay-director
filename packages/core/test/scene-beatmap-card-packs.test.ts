@@ -1,0 +1,348 @@
+/**
+ * The built-in beatmap cards written as style packs: what their manifests declare, where their
+ * elements are in the frame they draw, the star rating's pill, the mod badges and the difficulty
+ * bars (the parts that are not a text or a tile), and how the cards close up around what has no
+ * data.
+ */
+import { describe, expect, it } from 'vitest';
+import type { SceneData } from '../src/scenes/scene-data.ts';
+import {
+  BEATMAP_CARD_CLASSIC,
+  classicBeatmapElements,
+} from '../src/style-pack/builtin/scenes/beatmap-card-classic.ts';
+import {
+  BEATMAP_CARD_COMPACT,
+  compactBeatmapElements,
+} from '../src/style-pack/builtin/scenes/beatmap-card-compact.ts';
+import { cardPack } from '../src/style-pack/builtin/scenes/card-pack.ts';
+import { element, motion, rect } from '../src/style-pack/builtin/scenes/card-spec.ts';
+import type { FrameNode } from '../src/style-pack/run/frame-types.ts';
+import { validateStylePack } from '../src/style-pack/validate.ts';
+import { ONLINE, OFFLINE, box, byId, cardFrame } from './scene-card-fixtures.ts';
+
+const SETTLED = 3000;
+/** The group of an element of the card: where it is, and what it holds. */
+const idOf = (id: string, key = 'c'): string => `${key}${id.replaceAll('-', '')}group`;
+
+/** The sample play with changes to its beatmap and play. */
+function played(change: (data: SceneData) => void, base: SceneData = ONLINE): SceneData {
+  const data = JSON.parse(JSON.stringify(base)) as SceneData;
+  change(data);
+  return data;
+}
+
+const textOf = (nodes: readonly FrameNode[], id: string): string | null => {
+  const node = byId(nodes, id)?.node;
+  return node?.type === 'text' ? node.text : null;
+};
+
+describe('the manifests of the built-in beatmap cards', () => {
+  it('are sound, of the beatmap card, and say how long they are made for and when they settle', () => {
+    for (const manifest of [BEATMAP_CARD_CLASSIC, BEATMAP_CARD_COMPACT]) {
+      const result = validateStylePack(JSON.parse(JSON.stringify(manifest)), ['style.json'], {
+        allowBuiltin: true,
+      });
+      expect(result.ok, manifest.id).toBe(true);
+      expect(manifest.type).toBe('beatmapCard');
+      expect(manifest.box).toEqual({ width: 1920, height: 1080, resize: 'scale' });
+      expect(manifest.place).toEqual({ x: 0, y: 0 });
+      expect(JSON.stringify(manifest.root)).not.toContain('"animations"');
+    }
+    // The website's statistics are the last to appear (650 ms and 480 for the classic card).
+    expect(BEATMAP_CARD_CLASSIC.scene).toEqual({
+      natural: 3800,
+      settle: 1130,
+      background: { blur: 28, dim: 0.7, colour: '#0c1220' },
+    });
+    expect(BEATMAP_CARD_COMPACT.scene).toEqual({
+      natural: 3600,
+      settle: 1100,
+      background: { blur: 32, dim: 0.82, colour: '#0c0c0e' },
+    });
+  });
+
+  it('have the options of the cards they replace, and an accent that follows the theme', () => {
+    const summary = (params: typeof BEATMAP_CARD_CLASSIC.params) =>
+      (params ?? []).map((param) => `${param.key}:${param.kind}=${String(param.default)}`);
+    expect(summary(BEATMAP_CARD_CLASSIC.params)).toEqual([
+      'align:enum=center',
+      'accent:colour=accent',
+    ]);
+    expect(summary(BEATMAP_CARD_COMPACT.params)).toEqual([
+      'difficulty:boolean=true',
+      'website:boolean=true',
+      'accent:colour=accent',
+    ]);
+  });
+});
+
+describe('the classic beatmap card’s frame', () => {
+  it('puts the card and its elements where the description does, in either alignment', () => {
+    for (const [align, key] of [
+      ['center', 'c'],
+      ['left', 'l'],
+    ] as const) {
+      const elements = classicBeatmapElements(align);
+      const frame = cardFrame(BEATMAP_CARD_CLASSIC, ONLINE, { align }, SETTLED);
+      for (const id of ['title', 'artist', 'version', 'mapper', 'facts', 'website']) {
+        const wanted = elements.find((e) => e.id === id)!.rect;
+        expect(box(byId(frame, idOf(id, key))), `${align} ${id}`).toEqual({
+          x: wanted.x,
+          y: wanted.y,
+          width: wanted.width,
+          height: wanted.height,
+        });
+      }
+      const card = elements.find((e) => e.id === 'card')!.rect;
+      expect(box(byId(frame, idOf('card', key)))).toEqual(card);
+    }
+  });
+
+  it('leaves out the website’s tiles without the osu! API; the bars still hold the card’s height', () => {
+    const offline = cardFrame(BEATMAP_CARD_CLASSIC, OFFLINE, { align: 'center' }, SETTLED);
+    expect(byId(offline, idOf('website'))).toBeUndefined();
+    expect(byId(offline, idOf('difficulty'))).toBeDefined();
+    const after = box(byId(offline, idOf('card')))!;
+    expect(after.height).toBe(680);
+    expect(after.y + after.height / 2).toBeCloseTo(540, 9);
+  });
+
+  it('draws only the layout the parameter chooses', () => {
+    const frame = cardFrame(BEATMAP_CARD_CLASSIC, ONLINE, { align: 'left' }, SETTLED);
+    expect(byId(frame, idOf('title', 'c'))).toBeUndefined();
+    expect(byId(frame, idOf('title', 'l'))).toBeDefined();
+  });
+});
+
+describe('the compact beatmap card’s frame', () => {
+  const elements = compactBeatmapElements();
+
+  it('leaves out the rows its switches turn off and centres what is left', () => {
+    const full = cardFrame(BEATMAP_CARD_COMPACT, ONLINE, {}, SETTLED);
+    const card = box(byId(full, idOf('card')))!;
+    expect(card).toEqual(elements.find((e) => e.id === 'card')!.rect);
+    // The website's row is the lowest: with it, the card keeps its height whatever the middle row.
+    const noDifficulty = cardFrame(BEATMAP_CARD_COMPACT, ONLINE, { difficulty: false }, SETTLED);
+    expect(byId(noDifficulty, idOf('difficulty'))).toBeUndefined();
+    expect(box(byId(noDifficulty, idOf('card')))).toEqual(card);
+    const noWebsite = cardFrame(BEATMAP_CARD_COMPACT, ONLINE, { website: false }, SETTLED);
+    expect(byId(noWebsite, idOf('website'))).toBeUndefined();
+    const smaller = box(byId(noWebsite, idOf('card')))!;
+    expect(smaller.height).toBe(card.height - 100);
+    expect(smaller.y + smaller.height / 2).toBeCloseTo(540, 9);
+    const offline = cardFrame(BEATMAP_CARD_COMPACT, OFFLINE, {}, SETTLED);
+    expect(byId(offline, idOf('website'))).toBeUndefined();
+    expect(box(byId(offline, idOf('card')))).toEqual(smaller);
+  });
+});
+
+describe('the pill of the star rating', () => {
+  const pill = (frame: readonly FrameNode[]) => box(byId(frame, 'cstarspill'));
+  const starsFrame = (stars: number | null) =>
+    cardFrame(
+      BEATMAP_CARD_CLASSIC,
+      played((d) => {
+        d.beatmap.stars = stars;
+      }),
+      { align: 'center' },
+      SETTLED,
+    );
+
+  it('is as wide as its text and 0.6 sizes either side, from the left of the element, as high as it', () => {
+    const frame = starsFrame(7.214);
+    // `★ 7.21`: six characters of 15 px in the tests' font, and 18 px either side.
+    expect(textOf(frame, 'cstarstext')).toBe('★ 7.21');
+    expect(pill(frame)).toEqual({ x: 270, y: 416, width: 6 * 15 + 36, height: 48 });
+  });
+
+  it('keeps the text in the middle of the pill', () => {
+    const frame = starsFrame(7.214);
+    const text = byId(frame, 'cstarstext')!;
+    const plate = byId(frame, 'cstarspill')!;
+    expect(text.x).toBeCloseTo(plate.x + plate.node.width / 2, 9);
+  });
+
+  it('is no wider than the element, and shrinks a text that would run out of it', () => {
+    // 11 characters of 15 px: 165, with 36 of padding more than the 170 the element has.
+    const wide = starsFrame(123456.78);
+    expect(pill(wide)).toMatchObject({ x: 270, width: 170 });
+    const text = byId(wide, 'cstarstext')!.node;
+    // Shrunk to the element less 0.6 sizes: 152.
+    expect(text.type === 'text' && text.textWidth).toBeCloseTo(152, 9);
+  });
+
+  it('is the star rating’s colour, with its text colour on it, and is left out without a rating', () => {
+    const frame = starsFrame(7.214);
+    const plate = byId(frame, 'cstarsplate')!.node;
+    const text = byId(frame, 'cstarstext')!.node;
+    expect(plate.type === 'rect' && plate.fill).toMatchObject({ kind: 'colour' });
+    expect(text.type === 'text' && text.colour).toMatchObject({ kind: 'colour' });
+    expect(byId(starsFrame(null), 'cstarsgroup')).toBeUndefined();
+    expect(byId(starsFrame(null), 'cstarspill')).toBeUndefined();
+  });
+
+  it('has no shadow, in a theme with one or not', () => {
+    const text = byId(starsFrame(7.2), 'cstarstext')!.node;
+    expect(text.type === 'text' && text.shadow).toBeNull();
+  });
+
+  it('is only made at the left of its element', () => {
+    expect(() =>
+      tiny([
+        element('card', 'panel', rect(100, 100, 400, 200), { enter: motion('scale', 0) }),
+        element('stars', 'text', rect(120, 120, 170, 48), {
+          text: '★ {beatmap.stars}',
+          style: { colour: 'stars', align: 'center' },
+          enter: motion('rise', 0),
+        }),
+      ]),
+    ).toThrow('stands at the left');
+  });
+});
+
+/** A card of the given elements, for the generator's own rules. */
+function tiny(elements: ReturnType<typeof element>[]) {
+  return cardPack({
+    styleId: 'beatmapCard.tiny',
+    type: 'beatmapCard',
+    name: 'Tiny',
+    description: 'A card for the tests.',
+    natural: 3000,
+    background: { blur: 10, dim: 0.5, colour: '#000000' },
+    params: [],
+    layouts: [{ key: 'k', elements }],
+  });
+}
+
+describe('the mod badges', () => {
+  it('is a row of one badge for each mod, a quarter of the height apart', () => {
+    const frame = cardFrame(
+      BEATMAP_CARD_CLASSIC,
+      played((d) => {
+        d.play.mods = [{ acronym: 'HD' }, { acronym: 'DT' }, { acronym: 'HR' }];
+      }),
+      { align: 'center' },
+      SETTLED,
+    );
+    const row = byId(frame, 'cmodsmods')!;
+    const badges = (row.node as Extract<FrameNode, { type: 'group' }>).children;
+    expect(badges).toHaveLength(3);
+    // Two characters of 12 px and the spacing, and 12 px of padding either side, are less than
+    // 1.7 heights (68): the badges are as wide as that, 10 px apart.
+    expect(badges.map((badge) => [badge.x, badge.width])).toEqual([
+      [0, 68],
+      [78, 68],
+      [156, 68],
+    ]);
+    expect(row.x).toBe(270);
+  });
+
+  it('is wider than the least for a text that needs it', () => {
+    const frame = cardFrame(
+      BEATMAP_CARD_CLASSIC,
+      played((d) => {
+        d.play.mods = [{ acronym: 'ABCDEFGH' }];
+      }),
+      { align: 'center' },
+      SETTLED,
+    );
+    const badge = (byId(frame, 'cmodsmods')!.node as Extract<FrameNode, { type: 'group' }>)
+      .children[0]!;
+    // Eight characters of 12 px and 0.96 spacing, and 24 px of padding.
+    expect(badge.width).toBeCloseTo(8 * 12.96 + 24, 9);
+  });
+
+  it('keeps each text in the middle of its badge', () => {
+    const frame = cardFrame(
+      BEATMAP_CARD_CLASSIC,
+      played((d) => {
+        d.play.mods = [{ acronym: 'HD' }, { acronym: 'ABCDEFGH' }];
+      }),
+      { align: 'center' },
+      SETTLED,
+    );
+    const badges = (byId(frame, 'cmodsmods')!.node as Extract<FrameNode, { type: 'group' }>)
+      .children as Extract<FrameNode, { type: 'group' }>[];
+    for (const badge of badges) {
+      const text = badge.children.find((child) => child.type === 'text')!;
+      expect(text.x, badge.id ?? undefined).toBeCloseTo(badge.width / 2, 9);
+    }
+  });
+
+  it('says NM for a play with no mods or only Classic, and leaves Classic out of any play', () => {
+    const texts = (acronyms: string[], client: 'stable' | 'lazer') => {
+      const frame = cardFrame(
+        BEATMAP_CARD_CLASSIC,
+        played((d) => {
+          d.play.client = client;
+          d.play.mods = acronyms.map((acronym) => ({ acronym }));
+        }),
+        { align: 'center' },
+        SETTLED,
+      );
+      return (byId(frame, 'cmodsmods')!.node as Extract<FrameNode, { type: 'group' }>).children.map(
+        (badge) =>
+          (badge as Extract<FrameNode, { type: 'group' }>).children
+            .filter((child) => child.type === 'text')
+            .map((child) => (child.type === 'text' ? child.text : ''))
+            .join(''),
+      );
+    };
+    expect(texts([], 'stable')).toEqual(['NM']);
+    expect(texts(['CL'], 'lazer')).toEqual(['NM']);
+    expect(texts(['CL', 'HD', 'DT'], 'lazer')).toEqual(['HD', 'DT']);
+  });
+
+  it('puts the row at the right of the compact card’s box, by the layout’s alignment', () => {
+    const frame = cardFrame(
+      BEATMAP_CARD_COMPACT,
+      played((d) => {
+        d.play.mods = [{ acronym: 'HD' }, { acronym: 'DT' }];
+      }),
+      {},
+      SETTLED,
+    );
+    const badges = (byId(frame, 'cmodsmods')!.node as Extract<FrameNode, { type: 'group' }>)
+      .children;
+    // Two badges of 1.7 heights (68), 10 apart, against the right edge of a box 360 wide.
+    expect(badges.map((badge) => badge.x)).toEqual([360 - 146, 360 - 68]);
+  });
+});
+
+describe('the difficulty bars', () => {
+  const bar = (time: number, data: SceneData = ONLINE) => {
+    const frame = cardFrame(BEATMAP_CARD_CLASSIC, data, { align: 'center' }, time);
+    return (name: string) => byId(frame, `cdifficulty${name}`);
+  };
+
+  it('write each value and what it means, right-aligned from the right edge of the box', () => {
+    const at = bar(SETTLED);
+    // AR 10.33 and its approach time; HP has none.
+    expect(textOf([at('arvalue')!.node], 'cdifficultyarvalue')).toBe('10.33');
+    expect(at('hpextra')).toBeUndefined();
+    expect(at('arextra')).toBeDefined();
+  });
+
+  it('fill from the left, in the accent colour, a row after another from 100 ms after the element', () => {
+    // The element comes in 450 ms into the card's time, the bar of the first row 100 ms after.
+    expect(bar(550)('arbar')).toBeUndefined();
+    const half = bar(450 + 100 + 350)('arbar')!.node;
+    // The sample's AR is 10.333 of 11: 94 % of 500 px at the end; an ease-out has 87.5 % at the half.
+    expect(half.width).toBeCloseTo(500 * (10.333 / 11) * (1 - 0.5 ** 3), 6);
+    const done = bar(450 + 100 + 700)('arbar')!.node;
+    expect(done.width).toBeCloseTo((500 * 10.333) / 11, 6);
+    // The next row is 70 ms behind.
+    expect(bar(450 + 100 + 700)('odbar')!.node.width).toBeLessThan((500 * 9.778) / 11);
+  });
+
+  it('hold a bar at a full width for a value above the most it shows, and no bar for 0', () => {
+    const over = played((d) => void Object.assign(d.beatmap, { ar: 13.3, hp: 0 }));
+    expect(bar(SETTLED, over)('arbar')!.node.width).toBe(500);
+    expect(bar(SETTLED, over)('hpbar')).toBeUndefined();
+  });
+
+  it('keep a bar’s ends no rounder than the bar is wide', () => {
+    const early = bar(450 + 100 + 60)('arbar')!.node;
+    expect(early.type === 'rect' && early.radius[0]).toBeLessThanOrEqual(early.width / 2);
+  });
+});

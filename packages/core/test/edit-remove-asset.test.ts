@@ -270,7 +270,7 @@ describe('a card whose option names a library file', () => {
       registry,
       scenes: {
         playerCard: { styleId: 'example:playerCard.plain', options: { bar: true, picture } },
-        beatmapCard: { styleId: 'builtin:beatmapCard.centred', options: {} },
+        beatmapCard: { styleId: 'builtin:beatmapCard.classic', options: {} },
       },
     };
   }

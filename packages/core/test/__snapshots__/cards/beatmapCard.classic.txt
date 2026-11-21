@@ -1,0 +1,515 @@
+## centred, settled
+group#croot 0,0 1920x1080
+  group#crow0 0,0 1920x1080
+    group#ccardgroup 210,200 1500x680
+      rect#ccard-fill 0,0 1500x680 fill #14171f@0.62 stroke 1.5 #ffffff@0.1
+      group#ctitlegroup 60,50 1380x90
+        text#ctitletext 0,0 1380x90 "Sample Beatmap" display 76 w800 left/middle #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+      group#cartistgroup 60,142 1380x44
+        text#cartisttext 0,0 1380x44 "Sample Artist" body 34 w400 left/middle #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+      group#cstarsgroup 60,216 170x48
+        rect#cstarsbox 0,0 170x48 fill none
+        group#cstarsrow 0,0 170x48
+          group#cstarspill 0,0 126x48
+            rect#cstarsplate 0,0 126x48 fill #3e3bb5
+            rect#cstarsrule 63,0 0x48 fill none
+            text#cstarstext 63,24 0x0 "★ 7.21" body 30 w800 center/middle #ffd966
+      group#cversiongroup 250,216 634x48
+        text#cversiontext 0,0 634x48 "Sample Difficulty" body 34 w600 left/middle #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+      group#cmodsgroup 60,280 824x40
+        rect#cmodsbox 0,0 824x40 fill none
+        group#cmodsmods 0,0 824x40
+          group#cmodsbadge 0,0 68x40
+            rect#cmodsplate 0,0 68x40 fill #ffd36e
+            rect#cmodsrule 34,0 0x40 fill none
+            text#cmodstext 34,20 0x0 "HD" body 24 w800 center/middle #141821
+          group#cmodsbadge 78,0 68x40
+            rect#cmodsplate 0,0 68x40 fill #c79bff
+            rect#cmodsrule 34,0 0x40 fill none
+            text#cmodstext 34,20 0x0 "DT" body 24 w800 center/middle #141821
+      group#cmappergroup 60,340 824x40
+        text#cmappertext 0,0 824x40 "mapped by Sample Mapper" body 26 w400 left/middle #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+      group#cfactsgroup 60,400 824x96
+        rect#cfactssize 0,0 824x96 fill none
+        group#cfactstile0 0,0 265.33x96
+          rect#cfactsback0 0,0 265.33x96 fill #ffffff@0.05
+          text#cfactsvalue0 18,15.9 229.33x0 "270" body 34 w700 left/top #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+          text#cfactslabel0 18,56.7 229.33x0 "BPM" body 18 w400 left/top #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        group#cfactstile1 279.33,0 265.33x96
+          rect#cfactsback1 0,0 265.33x96 fill #ffffff@0.05
+          text#cfactsvalue1 18,15.9 229.33x0 "2:08" body 34 w700 left/top #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+          text#cfactslabel1 18,56.7 229.33x0 "Length" body 18 w400 left/top #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        group#cfactstile2 558.67,0 265.33x96
+          rect#cfactsback2 0,0 265.33x96 fill #ffffff@0.05
+          text#cfactsvalue2 18,15.9 229.33x0 "1,284x" body 34 w700 left/top #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+          text#cfactslabel2 18,56.7 229.33x0 "Max combo" body 18 w400 left/top #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+      group#cwebsitegroup 60,514 824x96
+        rect#cwebsitesize 0,0 824x96 fill none
+        group#cwebsitetile0 0,0 265.33x96
+          rect#cwebsiteback0 0,0 265.33x96 fill #ffffff@0.05
+          text#cwebsitevalue0 18,15.9 229.33x0 "2,931" body 34 w700 left/top #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+          text#cwebsitelabel0 18,56.7 229.33x0 "Favourites" body 18 w400 left/top #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        group#cwebsitetile1 279.33,0 265.33x96
+          rect#cwebsiteback1 0,0 265.33x96 fill #ffffff@0.05
+          text#cwebsitevalue1 18,15.9 229.33x0 "1,204,331" body 34 w700 left/top #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+          text#cwebsitelabel1 18,56.7 229.33x0 "Plays" body 18 w400 left/top #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        group#cwebsitetile2 558.67,0 265.33x96
+          rect#cwebsiteback2 0,0 265.33x96 fill #ffffff@0.05
+          text#cwebsitevalue2 18,15.9 229.33x0 "2025-03-14" body 34 w700 left/top #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+          text#cwebsitelabel2 18,56.7 229.33x0 "Ranked" body 18 w400 left/top #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+      group#cdifficultygroup 940,216 500x394
+        rect#cdifficultybox 0,0 500x394 fill none
+        text#cdifficultyarname 0,53.25 0x0 "AR" body 24 w600 left/bottom #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        group#cdifficultyarvalues 0,0 500x0
+          text#cdifficultyarvalue 425,53.25 0x0 "10.33" body 30 w700 right/bottom #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+          text#cdifficultyarextra 500,53.25 0x0 "400 ms" body 21 w400 right/bottom #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        rect#cdifficultyartrack 0,63.25 500x12 fill #ffffff@0.1
+        rect#cdifficultyarbar 0,63.25 469.68x12 fill #7cc4ff
+        text#cdifficultyodname 0,151.75 0x0 "OD" body 24 w600 left/bottom #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        group#cdifficultyodvalues 0,0 500x0
+          text#cdifficultyodvalue 425,151.75 0x0 "9.78" body 30 w700 right/bottom #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+          text#cdifficultyodextra 500,151.75 0x0 "±21 ms" body 21 w400 right/bottom #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        rect#cdifficultyodtrack 0,161.75 500x12 fill #ffffff@0.1
+        rect#cdifficultyodbar 0,161.75 444.45x12 fill #7cc4ff
+        text#cdifficultycsname 0,250.25 0x0 "CS" body 24 w600 left/bottom #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        group#cdifficultycsvalues 0,0 500x0
+          text#cdifficultycsvalue 435.5,250.25 0x0 "4.0" body 30 w700 right/bottom #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+          text#cdifficultycsextra 500,250.25 0x0 "36 px" body 21 w400 right/bottom #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        rect#cdifficultycstrack 0,260.25 500x12 fill #ffffff@0.1
+        rect#cdifficultycsbar 0,260.25 200x12 fill #7cc4ff
+        text#cdifficultyhpname 0,348.75 0x0 "HP" body 24 w600 left/bottom #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        group#cdifficultyhpvalues 0,0 500x0
+          text#cdifficultyhpvalue 500,348.75 0x0 "6.0" body 30 w700 right/bottom #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+        rect#cdifficultyhptrack 0,358.75 500x12 fill #ffffff@0.1
+        rect#cdifficultyhpbar 0,358.75 300x12 fill #7cc4ff
+
+## left, settled
+group#lroot 0,0 1920x1080
+  group#lrow0 0,0 1920x1080
+    group#lcardgroup 110,200 1160x680
+      rect#lcard-fill 0,0 1160x680 fill #14171f@0.62 stroke 1.5 #ffffff@0.1
+      group#ltitlegroup 60,50 1040x90
+        text#ltitletext 0,0 1040x90 "Sample Beatmap" display 76 w800 left/middle #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+      group#lartistgroup 60,142 1040x44
+        text#lartisttext 0,0 1040x44 "Sample Artist" body 34 w400 left/middle #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+      group#lstarsgroup 60,216 170x48
+        rect#lstarsbox 0,0 170x48 fill none
+        group#lstarsrow 0,0 170x48
+          group#lstarspill 0,0 126x48
+            rect#lstarsplate 0,0 126x48 fill #3e3bb5
+            rect#lstarsrule 63,0 0x48 fill none
+            text#lstarstext 63,24 0x0 "★ 7.21" body 30 w800 center/middle #ffd966
+      group#lversiongroup 250,216 410x48
+        text#lversiontext 0,0 410x48 "Sample Difficulty" body 34 w600 left/middle #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+      group#lmodsgroup 60,280 600x40
+        rect#lmodsbox 0,0 600x40 fill none
+        group#lmodsmods 0,0 600x40
+          group#lmodsbadge 0,0 68x40
+            rect#lmodsplate 0,0 68x40 fill #ffd36e
+            rect#lmodsrule 34,0 0x40 fill none
+            text#lmodstext 34,20 0x0 "HD" body 24 w800 center/middle #141821
+          group#lmodsbadge 78,0 68x40
+            rect#lmodsplate 0,0 68x40 fill #c79bff
+            rect#lmodsrule 34,0 0x40 fill none
+            text#lmodstext 34,20 0x0 "DT" body 24 w800 center/middle #141821
+      group#lmappergroup 60,340 600x40
+        text#lmappertext 0,0 600x40 "mapped by Sample Mapper" body 26 w400 left/middle #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+      group#lfactsgroup 60,400 600x96
+        rect#lfactssize 0,0 600x96 fill none
+        group#lfactstile0 0,0 190.67x96
+          rect#lfactsback0 0,0 190.67x96 fill #ffffff@0.05
+          text#lfactsvalue0 18,15.9 154.67x0 "270" body 34 w700 left/top #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+          text#lfactslabel0 18,56.7 154.67x0 "BPM" body 18 w400 left/top #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        group#lfactstile1 204.67,0 190.67x96
+          rect#lfactsback1 0,0 190.67x96 fill #ffffff@0.05
+          text#lfactsvalue1 18,15.9 154.67x0 "2:08" body 34 w700 left/top #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+          text#lfactslabel1 18,56.7 154.67x0 "Length" body 18 w400 left/top #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        group#lfactstile2 409.33,0 190.67x96
+          rect#lfactsback2 0,0 190.67x96 fill #ffffff@0.05
+          text#lfactsvalue2 18,15.9 154.67x0 "1,284x" body 34 w700 left/top #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+          text#lfactslabel2 18,56.7 154.67x0 "Max combo" body 18 w400 left/top #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+      group#lwebsitegroup 60,514 600x96
+        rect#lwebsitesize 0,0 600x96 fill none
+        group#lwebsitetile0 0,0 190.67x96
+          rect#lwebsiteback0 0,0 190.67x96 fill #ffffff@0.05
+          text#lwebsitevalue0 18,15.9 154.67x0 "2,931" body 34 w700 left/top #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+          text#lwebsitelabel0 18,56.7 154.67x0 "Favourites" body 18 w400 left/top #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        group#lwebsitetile1 204.67,0 190.67x96
+          rect#lwebsiteback1 0,0 190.67x96 fill #ffffff@0.05
+          text#lwebsitevalue1 18,15.9 154.67x0 "1,204,331" body 34 w700 left/top #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+          text#lwebsitelabel1 18,56.7 154.67x0 "Plays" body 18 w400 left/top #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        group#lwebsitetile2 409.33,0 190.67x96
+          rect#lwebsiteback2 0,0 190.67x96 fill #ffffff@0.05
+          text#lwebsitevalue2 18,15.9 154.67x0 "2025-03-14" body 34 w700 left/top #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+          text#lwebsitelabel2 18,56.7 154.67x0 "Ranked" body 18 w400 left/top #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+      group#ldifficultygroup 700,216 400x394
+        rect#ldifficultybox 0,0 400x394 fill none
+        text#ldifficultyarname 0,53.25 0x0 "AR" body 24 w600 left/bottom #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        group#ldifficultyarvalues 0,0 400x0
+          text#ldifficultyarvalue 325,53.25 0x0 "10.33" body 30 w700 right/bottom #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+          text#ldifficultyarextra 400,53.25 0x0 "400 ms" body 21 w400 right/bottom #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        rect#ldifficultyartrack 0,63.25 400x12 fill #ffffff@0.1
+        rect#ldifficultyarbar 0,63.25 375.75x12 fill #7cc4ff
+        text#ldifficultyodname 0,151.75 0x0 "OD" body 24 w600 left/bottom #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        group#ldifficultyodvalues 0,0 400x0
+          text#ldifficultyodvalue 325,151.75 0x0 "9.78" body 30 w700 right/bottom #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+          text#ldifficultyodextra 400,151.75 0x0 "±21 ms" body 21 w400 right/bottom #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        rect#ldifficultyodtrack 0,161.75 400x12 fill #ffffff@0.1
+        rect#ldifficultyodbar 0,161.75 355.56x12 fill #7cc4ff
+        text#ldifficultycsname 0,250.25 0x0 "CS" body 24 w600 left/bottom #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        group#ldifficultycsvalues 0,0 400x0
+          text#ldifficultycsvalue 335.5,250.25 0x0 "4.0" body 30 w700 right/bottom #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+          text#ldifficultycsextra 400,250.25 0x0 "36 px" body 21 w400 right/bottom #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        rect#ldifficultycstrack 0,260.25 400x12 fill #ffffff@0.1
+        rect#ldifficultycsbar 0,260.25 160x12 fill #7cc4ff
+        text#ldifficultyhpname 0,348.75 0x0 "HP" body 24 w600 left/bottom #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        group#ldifficultyhpvalues 0,0 400x0
+          text#ldifficultyhpvalue 400,348.75 0x0 "6.0" body 30 w700 right/bottom #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+        rect#ldifficultyhptrack 0,358.75 400x12 fill #ffffff@0.1
+        rect#ldifficultyhpbar 0,358.75 240x12 fill #7cc4ff
+
+## centred, entering
+group#croot 0,0 1920x1080
+  group#crow0 0,0 1920x1080
+    group#ccardgroup 210,200 1500x680
+      rect#ccard-fill 0,0 1500x680 fill #14171f@0.62 stroke 1.5 #ffffff@0.1
+      group#ctitlegroup 60,50 1380x90
+        text#ctitletext 0,0 1380x90 "Sample Beatmap" display 76 w800 left/middle #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+      group#cartistgroup 60,142 1380x44
+        text#cartisttext 0,0 1380x44 "Sample Artist" body 34 w400 left/middle #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+      group#cstarsgroup 60,216 170x48 opacity 1
+        rect#cstarsbox 0,0 170x48 fill none
+        group#cstarsrow 0,0 170x48
+          group#cstarspill 0,0 126x48
+            rect#cstarsplate 0,0 126x48 fill #3e3bb5
+            rect#cstarsrule 63,0 0x48 fill none
+            text#cstarstext 63,24 0x0 "★ 7.21" body 30 w800 center/middle #ffd966
+      group#cversiongroup 250,216 634x48 opacity 1
+        text#cversiontext 0,0 634x48 "Sample Difficulty" body 34 w600 left/middle #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+      group#cmodsgroup 60,280 824x40 opacity 1
+        rect#cmodsbox 0,0 824x40 fill none
+        group#cmodsmods 0,0 824x40
+          group#cmodsbadge 0,0 68x40
+            rect#cmodsplate 0,0 68x40 fill #ffd36e
+            rect#cmodsrule 34,0 0x40 fill none
+            text#cmodstext 34,20 0x0 "HD" body 24 w800 center/middle #141821
+          group#cmodsbadge 78,0 68x40
+            rect#cmodsplate 0,0 68x40 fill #c79bff
+            rect#cmodsrule 34,0 0x40 fill none
+            text#cmodstext 34,20 0x0 "DT" body 24 w800 center/middle #141821
+      group#cmappergroup 60,340 824x40 opacity 0.99
+        text#cmappertext 0,0 824x40 "mapped by Sample Mapper" body 26 w400 left/middle #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+      group#cfactsgroup 60,400 824x96 opacity 0.95
+        rect#cfactssize 0,0 824x96 fill none
+        group#cfactstile0 0,0 265.33x96
+          rect#cfactsback0 0,0 265.33x96 fill #ffffff@0.05
+          text#cfactsvalue0 18,15.9 229.33x0 "270" body 34 w700 left/top #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+          text#cfactslabel0 18,56.7 229.33x0 "BPM" body 18 w400 left/top #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        group#cfactstile1 279.33,0 265.33x96
+          rect#cfactsback1 0,0 265.33x96 fill #ffffff@0.05
+          text#cfactsvalue1 18,15.9 229.33x0 "2:08" body 34 w700 left/top #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+          text#cfactslabel1 18,56.7 229.33x0 "Length" body 18 w400 left/top #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        group#cfactstile2 558.67,0 265.33x96
+          rect#cfactsback2 0,0 265.33x96 fill #ffffff@0.05
+          text#cfactsvalue2 18,15.9 229.33x0 "1,284x" body 34 w700 left/top #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+          text#cfactslabel2 18,56.7 229.33x0 "Max combo" body 18 w400 left/top #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+      group#cwebsitegroup 60,514 824x96 opacity 0.68
+        rect#cwebsitesize 0,0 824x96 fill none
+        group#cwebsitetile0 0,0 265.33x96
+          rect#cwebsiteback0 0,0 265.33x96 fill #ffffff@0.05
+          text#cwebsitevalue0 18,15.9 229.33x0 "2,931" body 34 w700 left/top #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+          text#cwebsitelabel0 18,56.7 229.33x0 "Favourites" body 18 w400 left/top #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        group#cwebsitetile1 279.33,0 265.33x96
+          rect#cwebsiteback1 0,0 265.33x96 fill #ffffff@0.05
+          text#cwebsitevalue1 18,15.9 229.33x0 "1,204,331" body 34 w700 left/top #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+          text#cwebsitelabel1 18,56.7 229.33x0 "Plays" body 18 w400 left/top #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        group#cwebsitetile2 558.67,0 265.33x96
+          rect#cwebsiteback2 0,0 265.33x96 fill #ffffff@0.05
+          text#cwebsitevalue2 18,15.9 229.33x0 "2025-03-14" body 34 w700 left/top #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+          text#cwebsitelabel2 18,56.7 229.33x0 "Ranked" body 18 w400 left/top #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+      group#cdifficultygroup 940,216 500x394 opacity 0.98
+        rect#cdifficultybox 0,0 500x394 fill none
+        text#cdifficultyarname 0,53.25 0x0 "AR" body 24 w600 left/bottom #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        group#cdifficultyarvalues 0,0 500x0
+          text#cdifficultyarvalue 425,53.25 0x0 "10.33" body 30 w700 right/bottom #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+          text#cdifficultyarextra 500,53.25 0x0 "400 ms" body 21 w400 right/bottom #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        rect#cdifficultyartrack 0,63.25 500x12 fill #ffffff@0.1
+        rect#cdifficultyarbar 0,63.25 344.9x12 fill #7cc4ff
+        text#cdifficultyodname 0,151.75 0x0 "OD" body 24 w600 left/bottom #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        group#cdifficultyodvalues 0,0 500x0
+          text#cdifficultyodvalue 425,151.75 0x0 "9.78" body 30 w700 right/bottom #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+          text#cdifficultyodextra 500,151.75 0x0 "±21 ms" body 21 w400 right/bottom #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        rect#cdifficultyodtrack 0,161.75 500x12 fill #ffffff@0.1
+        rect#cdifficultyodbar 0,161.75 262.26x12 fill #7cc4ff
+        text#cdifficultycsname 0,250.25 0x0 "CS" body 24 w600 left/bottom #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        group#cdifficultycsvalues 0,0 500x0
+          text#cdifficultycsvalue 435.5,250.25 0x0 "4.0" body 30 w700 right/bottom #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+          text#cdifficultycsextra 500,250.25 0x0 "36 px" body 21 w400 right/bottom #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        rect#cdifficultycstrack 0,260.25 500x12 fill #ffffff@0.1
+        rect#cdifficultycsbar 0,260.25 80.25x12 fill #7cc4ff
+        text#cdifficultyhpname 0,348.75 0x0 "HP" body 24 w600 left/bottom #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        group#cdifficultyhpvalues 0,0 500x0
+          text#cdifficultyhpvalue 500,348.75 0x0 "6.0" body 30 w700 right/bottom #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+        rect#cdifficultyhptrack 0,358.75 500x12 fill #ffffff@0.1
+        rect#cdifficultyhpbar 0,358.75 48.55x12 fill #7cc4ff
+
+## centred, without the API
+group#croot 0,0 1920x1080
+  group#crow0 0,0 1920x1080
+    group#ccardgroup 210,200 1500x680
+      rect#ccard-fill 0,0 1500x680 fill #14171f@0.62 stroke 1.5 #ffffff@0.1
+      group#ctitlegroup 60,50 1380x90
+        text#ctitletext 0,0 1380x90 "Sample Beatmap" display 76 w800 left/middle #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+      group#cartistgroup 60,142 1380x44
+        text#cartisttext 0,0 1380x44 "Sample Artist" body 34 w400 left/middle #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+      group#cstarsgroup 60,216 170x48
+        rect#cstarsbox 0,0 170x48 fill none
+        group#cstarsrow 0,0 170x48
+          group#cstarspill 0,0 126x48
+            rect#cstarsplate 0,0 126x48 fill #3e3bb5
+            rect#cstarsrule 63,0 0x48 fill none
+            text#cstarstext 63,24 0x0 "★ 7.21" body 30 w800 center/middle #ffd966
+      group#cversiongroup 250,216 634x48
+        text#cversiontext 0,0 634x48 "Sample Difficulty" body 34 w600 left/middle #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+      group#cmodsgroup 60,280 824x40
+        rect#cmodsbox 0,0 824x40 fill none
+        group#cmodsmods 0,0 824x40
+          group#cmodsbadge 0,0 68x40
+            rect#cmodsplate 0,0 68x40 fill #ffd36e
+            rect#cmodsrule 34,0 0x40 fill none
+            text#cmodstext 34,20 0x0 "HD" body 24 w800 center/middle #141821
+          group#cmodsbadge 78,0 68x40
+            rect#cmodsplate 0,0 68x40 fill #c79bff
+            rect#cmodsrule 34,0 0x40 fill none
+            text#cmodstext 34,20 0x0 "DT" body 24 w800 center/middle #141821
+      group#cmappergroup 60,340 824x40
+        text#cmappertext 0,0 824x40 "mapped by Sample Mapper" body 26 w400 left/middle #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+      group#cfactsgroup 60,400 824x96
+        rect#cfactssize 0,0 824x96 fill none
+        group#cfactstile0 0,0 265.33x96
+          rect#cfactsback0 0,0 265.33x96 fill #ffffff@0.05
+          text#cfactsvalue0 18,15.9 229.33x0 "270" body 34 w700 left/top #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+          text#cfactslabel0 18,56.7 229.33x0 "BPM" body 18 w400 left/top #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        group#cfactstile1 279.33,0 265.33x96
+          rect#cfactsback1 0,0 265.33x96 fill #ffffff@0.05
+          text#cfactsvalue1 18,15.9 229.33x0 "2:08" body 34 w700 left/top #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+          text#cfactslabel1 18,56.7 229.33x0 "Length" body 18 w400 left/top #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        group#cfactstile2 558.67,0 265.33x96
+          rect#cfactsback2 0,0 265.33x96 fill #ffffff@0.05
+          text#cfactsvalue2 18,15.9 229.33x0 "1,284x" body 34 w700 left/top #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+          text#cfactslabel2 18,56.7 229.33x0 "Max combo" body 18 w400 left/top #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+      group#cdifficultygroup 940,216 500x394
+        rect#cdifficultybox 0,0 500x394 fill none
+        text#cdifficultyarname 0,53.25 0x0 "AR" body 24 w600 left/bottom #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        group#cdifficultyarvalues 0,0 500x0
+          text#cdifficultyarvalue 425,53.25 0x0 "10.33" body 30 w700 right/bottom #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+          text#cdifficultyarextra 500,53.25 0x0 "400 ms" body 21 w400 right/bottom #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        rect#cdifficultyartrack 0,63.25 500x12 fill #ffffff@0.1
+        rect#cdifficultyarbar 0,63.25 469.68x12 fill #7cc4ff
+        text#cdifficultyodname 0,151.75 0x0 "OD" body 24 w600 left/bottom #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        group#cdifficultyodvalues 0,0 500x0
+          text#cdifficultyodvalue 425,151.75 0x0 "9.78" body 30 w700 right/bottom #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+          text#cdifficultyodextra 500,151.75 0x0 "±21 ms" body 21 w400 right/bottom #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        rect#cdifficultyodtrack 0,161.75 500x12 fill #ffffff@0.1
+        rect#cdifficultyodbar 0,161.75 444.45x12 fill #7cc4ff
+        text#cdifficultycsname 0,250.25 0x0 "CS" body 24 w600 left/bottom #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        group#cdifficultycsvalues 0,0 500x0
+          text#cdifficultycsvalue 435.5,250.25 0x0 "4.0" body 30 w700 right/bottom #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+          text#cdifficultycsextra 500,250.25 0x0 "36 px" body 21 w400 right/bottom #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        rect#cdifficultycstrack 0,260.25 500x12 fill #ffffff@0.1
+        rect#cdifficultycsbar 0,260.25 200x12 fill #7cc4ff
+        text#cdifficultyhpname 0,348.75 0x0 "HP" body 24 w600 left/bottom #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        group#cdifficultyhpvalues 0,0 500x0
+          text#cdifficultyhpvalue 500,348.75 0x0 "6.0" body 30 w700 right/bottom #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+        rect#cdifficultyhptrack 0,358.75 500x12 fill #ffffff@0.1
+        rect#cdifficultyhpbar 0,358.75 300x12 fill #7cc4ff
+
+## centred, wide stars and many mods
+group#croot 0,0 1920x1080
+  group#crow0 0,0 1920x1080
+    group#ccardgroup 210,200 1500x680
+      rect#ccard-fill 0,0 1500x680 fill #14171f@0.62 stroke 1.5 #ffffff@0.1
+      group#ctitlegroup 60,50 1380x90
+        text#ctitletext 0,0 1380x90 "Sample Beatmap" display 76 w800 left/middle #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+      group#cartistgroup 60,142 1380x44
+        text#cartisttext 0,0 1380x44 "Sample Artist" body 34 w400 left/middle #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+      group#cstarsgroup 60,216 170x48
+        rect#cstarsbox 0,0 170x48 fill none
+        group#cstarsrow 0,0 170x48
+          group#cstarspill 0,0 170x48
+            rect#cstarsplate 0,0 170x48 fill #000000
+            rect#cstarsrule 85,0 0x48 fill none
+            text#cstarstext 85,24 0x0 "★ 123456.78" body 30 w800 center/middle #ffd966
+      group#cversiongroup 250,216 634x48
+        text#cversiontext 0,0 634x48 "Sample Difficulty" body 34 w600 left/middle #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+      group#cmodsgroup 60,280 824x40
+        rect#cmodsbox 0,0 824x40 fill none
+        group#cmodsmods 0,0 824x40
+          group#cmodsbadge 0,0 68x40
+            rect#cmodsplate 0,0 68x40 fill #ffd36e
+            rect#cmodsrule 34,0 0x40 fill none
+            text#cmodstext 34,20 0x0 "HD" body 24 w800 center/middle #141821
+          group#cmodsbadge 78,0 68x40
+            rect#cmodsplate 0,0 68x40 fill #ff8a7a
+            rect#cmodsrule 34,0 0x40 fill none
+            text#cmodstext 34,20 0x0 "HR" body 24 w800 center/middle #141821
+          group#cmodsbadge 156,0 68x40
+            rect#cmodsplate 0,0 68x40 fill #c79bff
+            rect#cmodsrule 34,0 0x40 fill none
+            text#cmodstext 34,20 0x0 "DT" body 24 w800 center/middle #141821
+          group#cmodsbadge 234,0 68x40
+            rect#cmodsplate 0,0 68x40 fill #ffd36e
+            rect#cmodsrule 34,0 0x40 fill none
+            text#cmodstext 34,20 0x0 "FL" body 24 w800 center/middle #141821
+          group#cmodsbadge 312,0 68x40
+            rect#cmodsplate 0,0 68x40 fill #ff8a7a
+            rect#cmodsrule 34,0 0x40 fill none
+            text#cmodstext 34,20 0x0 "SD" body 24 w800 center/middle #141821
+          group#cmodsbadge 390,0 68x40
+            rect#cmodsplate 0,0 68x40 fill #8fe3a5
+            rect#cmodsrule 34,0 0x40 fill none
+            text#cmodstext 34,20 0x0 "NF" body 24 w800 center/middle #141821
+          group#cmodsbadge 468,0 68x40
+            rect#cmodsplate 0,0 68x40 fill #b4bccb
+            rect#cmodsrule 34,0 0x40 fill none
+            text#cmodstext 34,20 0x0 "ZZ" body 24 w800 center/middle #141821
+      group#cmappergroup 60,340 824x40
+        text#cmappertext 0,0 824x40 "mapped by Sample Mapper" body 26 w400 left/middle #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+      group#cfactsgroup 60,400 824x96
+        rect#cfactssize 0,0 824x96 fill none
+        group#cfactstile0 0,0 265.33x96
+          rect#cfactsback0 0,0 265.33x96 fill #ffffff@0.05
+          text#cfactsvalue0 18,15.9 229.33x0 "270" body 34 w700 left/top #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+          text#cfactslabel0 18,56.7 229.33x0 "BPM" body 18 w400 left/top #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        group#cfactstile1 279.33,0 265.33x96
+          rect#cfactsback1 0,0 265.33x96 fill #ffffff@0.05
+          text#cfactsvalue1 18,15.9 229.33x0 "2:08" body 34 w700 left/top #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+          text#cfactslabel1 18,56.7 229.33x0 "Length" body 18 w400 left/top #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        group#cfactstile2 558.67,0 265.33x96
+          rect#cfactsback2 0,0 265.33x96 fill #ffffff@0.05
+          text#cfactsvalue2 18,15.9 229.33x0 "1,284x" body 34 w700 left/top #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+          text#cfactslabel2 18,56.7 229.33x0 "Max combo" body 18 w400 left/top #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+      group#cwebsitegroup 60,514 824x96
+        rect#cwebsitesize 0,0 824x96 fill none
+        group#cwebsitetile0 0,0 265.33x96
+          rect#cwebsiteback0 0,0 265.33x96 fill #ffffff@0.05
+          text#cwebsitevalue0 18,15.9 229.33x0 "2,931" body 34 w700 left/top #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+          text#cwebsitelabel0 18,56.7 229.33x0 "Favourites" body 18 w400 left/top #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        group#cwebsitetile1 279.33,0 265.33x96
+          rect#cwebsiteback1 0,0 265.33x96 fill #ffffff@0.05
+          text#cwebsitevalue1 18,15.9 229.33x0 "1,204,331" body 34 w700 left/top #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+          text#cwebsitelabel1 18,56.7 229.33x0 "Plays" body 18 w400 left/top #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        group#cwebsitetile2 558.67,0 265.33x96
+          rect#cwebsiteback2 0,0 265.33x96 fill #ffffff@0.05
+          text#cwebsitevalue2 18,15.9 229.33x0 "2025-03-14" body 34 w700 left/top #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+          text#cwebsitelabel2 18,56.7 229.33x0 "Ranked" body 18 w400 left/top #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+      group#cdifficultygroup 940,216 500x394
+        rect#cdifficultybox 0,0 500x394 fill none
+        text#cdifficultyarname 0,53.25 0x0 "AR" body 24 w600 left/bottom #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        group#cdifficultyarvalues 0,0 500x0
+          text#cdifficultyarvalue 425,53.25 0x0 "10.33" body 30 w700 right/bottom #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+          text#cdifficultyarextra 500,53.25 0x0 "400 ms" body 21 w400 right/bottom #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        rect#cdifficultyartrack 0,63.25 500x12 fill #ffffff@0.1
+        rect#cdifficultyarbar 0,63.25 469.68x12 fill #7cc4ff
+        text#cdifficultyodname 0,151.75 0x0 "OD" body 24 w600 left/bottom #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        group#cdifficultyodvalues 0,0 500x0
+          text#cdifficultyodvalue 425,151.75 0x0 "9.78" body 30 w700 right/bottom #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+          text#cdifficultyodextra 500,151.75 0x0 "±21 ms" body 21 w400 right/bottom #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        rect#cdifficultyodtrack 0,161.75 500x12 fill #ffffff@0.1
+        rect#cdifficultyodbar 0,161.75 444.45x12 fill #7cc4ff
+        text#cdifficultycsname 0,250.25 0x0 "CS" body 24 w600 left/bottom #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        group#cdifficultycsvalues 0,0 500x0
+          text#cdifficultycsvalue 435.5,250.25 0x0 "4.0" body 30 w700 right/bottom #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+          text#cdifficultycsextra 500,250.25 0x0 "36 px" body 21 w400 right/bottom #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        rect#cdifficultycstrack 0,260.25 500x12 fill #ffffff@0.1
+        rect#cdifficultycsbar 0,260.25 200x12 fill #7cc4ff
+        text#cdifficultyhpname 0,348.75 0x0 "HP" body 24 w600 left/bottom #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        group#cdifficultyhpvalues 0,0 500x0
+          text#cdifficultyhpvalue 500,348.75 0x0 "6.0" body 30 w700 right/bottom #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+        rect#cdifficultyhptrack 0,358.75 500x12 fill #ffffff@0.1
+        rect#cdifficultyhpbar 0,358.75 300x12 fill #7cc4ff
+
+## left, director theme
+group#lroot 0,0 1920x1080
+  group#lrow0 0,0 1920x1080
+    group#lcardgroup 110,200 1160x680
+      rect#lcard-fill 0,0 1160x680 fill #141416@0.86 stroke 1.5 #2f2f35
+      group#ltitlegroup 60,50 1040x90
+        text#ltitletext 0,0 1040x90 "Sample Beatmap" display 76 w800 left/middle #ededf0 shadow 0,0 blur 8 #000000@0
+      group#lartistgroup 60,142 1040x44
+        text#lartisttext 0,0 1040x44 "Sample Artist" body 34 w400 left/middle #93939d shadow 0,0 blur 8 #000000@0
+      group#lstarsgroup 60,216 170x48
+        rect#lstarsbox 0,0 170x48 fill none
+        group#lstarsrow 0,0 170x48
+          group#lstarspill 0,0 126x48
+            rect#lstarsplate 0,0 126x48 fill #3e3bb5
+            rect#lstarsrule 63,0 0x48 fill none
+            text#lstarstext 63,24 0x0 "★ 7.21" body 30 w800 center/middle #ffd966
+      group#lversiongroup 250,216 410x48
+        text#lversiontext 0,0 410x48 "Sample Difficulty" body 34 w600 left/middle #ededf0 shadow 0,0 blur 8 #000000@0
+      group#lmodsgroup 60,280 600x40
+        rect#lmodsbox 0,0 600x40 fill none
+        group#lmodsmods 0,0 600x40
+          group#lmodsbadge 0,0 68x40
+            rect#lmodsplate 0,0 68x40 fill #ffd36e
+            rect#lmodsrule 34,0 0x40 fill none
+            text#lmodstext 34,20 0x0 "HD" body 24 w800 center/middle #141821
+          group#lmodsbadge 78,0 68x40
+            rect#lmodsplate 0,0 68x40 fill #c79bff
+            rect#lmodsrule 34,0 0x40 fill none
+            text#lmodstext 34,20 0x0 "DT" body 24 w800 center/middle #141821
+      group#lmappergroup 60,340 600x40
+        text#lmappertext 0,0 600x40 "mapped by Sample Mapper" body 26 w400 left/middle #93939d shadow 0,0 blur 8 #000000@0
+      group#lfactsgroup 60,400 600x96
+        rect#lfactssize 0,0 600x96 fill none
+        group#lfactstile0 0,0 190.67x96
+          rect#lfactsback0 0,0 190.67x96 fill #ffffff@0.05
+          text#lfactsvalue0 18,15.9 154.67x0 "270" body 34 w700 left/top #ededf0 shadow 0,0 blur 8 #000000@0
+          text#lfactslabel0 18,56.7 154.67x0 "BPM" body 18 w400 left/top #93939d shadow 0,0 blur 8 #000000@0
+        group#lfactstile1 204.67,0 190.67x96
+          rect#lfactsback1 0,0 190.67x96 fill #ffffff@0.05
+          text#lfactsvalue1 18,15.9 154.67x0 "2:08" body 34 w700 left/top #ededf0 shadow 0,0 blur 8 #000000@0
+          text#lfactslabel1 18,56.7 154.67x0 "LENGTH" body 18 w400 left/top #93939d shadow 0,0 blur 8 #000000@0
+        group#lfactstile2 409.33,0 190.67x96
+          rect#lfactsback2 0,0 190.67x96 fill #ffffff@0.05
+          text#lfactsvalue2 18,15.9 154.67x0 "1,284x" body 34 w700 left/top #ededf0 shadow 0,0 blur 8 #000000@0
+          text#lfactslabel2 18,56.7 154.67x0 "MAX COMBO" body 18 w400 left/top #93939d shadow 0,0 blur 8 #000000@0
+      group#lwebsitegroup 60,514 600x96
+        rect#lwebsitesize 0,0 600x96 fill none
+        group#lwebsitetile0 0,0 190.67x96
+          rect#lwebsiteback0 0,0 190.67x96 fill #ffffff@0.05
+          text#lwebsitevalue0 18,15.9 154.67x0 "2,931" body 34 w700 left/top #ededf0 shadow 0,0 blur 8 #000000@0
+          text#lwebsitelabel0 18,56.7 154.67x0 "FAVOURITES" body 18 w400 left/top #93939d shadow 0,0 blur 8 #000000@0
+        group#lwebsitetile1 204.67,0 190.67x96
+          rect#lwebsiteback1 0,0 190.67x96 fill #ffffff@0.05
+          text#lwebsitevalue1 18,15.9 154.67x0 "1,204,331" body 34 w700 left/top #ededf0 shadow 0,0 blur 8 #000000@0
+          text#lwebsitelabel1 18,56.7 154.67x0 "PLAYS" body 18 w400 left/top #93939d shadow 0,0 blur 8 #000000@0
+        group#lwebsitetile2 409.33,0 190.67x96
+          rect#lwebsiteback2 0,0 190.67x96 fill #ffffff@0.05
+          text#lwebsitevalue2 18,15.9 154.67x0 "2025-03-14" body 34 w700 left/top #ededf0 shadow 0,0 blur 8 #000000@0
+          text#lwebsitelabel2 18,56.7 154.67x0 "RANKED" body 18 w400 left/top #93939d shadow 0,0 blur 8 #000000@0
+      group#ldifficultygroup 700,216 400x394
+        rect#ldifficultybox 0,0 400x394 fill none
+        text#ldifficultyarname 0,53.25 0x0 "AR" body 24 w600 left/bottom #93939d shadow 0,0 blur 8 #000000@0
+        group#ldifficultyarvalues 0,0 400x0
+          text#ldifficultyarvalue 327,53.25 0x0 "10.33" body 30 w700 right/bottom #ededf0 shadow 0,0 blur 8 #000000@0
+          text#ldifficultyarextra 400,53.25 0x0 "400 ms" body 21 w400 right/bottom #93939d shadow 0,0 blur 8 #000000@0
+        rect#ldifficultyartrack 0,63.25 400x12 fill #ffffff@0.1
+        rect#ldifficultyarbar 0,63.25 375.75x12 fill #8e9aff
+        text#ldifficultyodname 0,151.75 0x0 "OD" body 24 w600 left/bottom #93939d shadow 0,0 blur 8 #000000@0
+        group#ldifficultyodvalues 0,0 400x0
+          text#ldifficultyodvalue 327,151.75 0x0 "9.78" body 30 w700 right/bottom #ededf0 shadow 0,0 blur 8 #000000@0
+          text#ldifficultyodextra 400,151.75 0x0 "±21 ms" body 21 w400 right/bottom #93939d shadow 0,0 blur 8 #000000@0
+        rect#ldifficultyodtrack 0,161.75 400x12 fill #ffffff@0.1
+        rect#ldifficultyodbar 0,161.75 355.56x12 fill #8e9aff
+        text#ldifficultycsname 0,250.25 0x0 "CS" body 24 w600 left/bottom #93939d shadow 0,0 blur 8 #000000@0
+        group#ldifficultycsvalues 0,0 400x0
+          text#ldifficultycsvalue 337.5,250.25 0x0 "4.0" body 30 w700 right/bottom #ededf0 shadow 0,0 blur 8 #000000@0
+          text#ldifficultycsextra 400,250.25 0x0 "36 px" body 21 w400 right/bottom #93939d shadow 0,0 blur 8 #000000@0
+        rect#ldifficultycstrack 0,260.25 400x12 fill #ffffff@0.1
+        rect#ldifficultycsbar 0,260.25 160x12 fill #8e9aff
+        text#ldifficultyhpname 0,348.75 0x0 "HP" body 24 w600 left/bottom #93939d shadow 0,0 blur 8 #000000@0
+        group#ldifficultyhpvalues 0,0 400x0
+          text#ldifficultyhpvalue 400,348.75 0x0 "6.0" body 30 w700 right/bottom #ededf0 shadow 0,0 blur 8 #000000@0
+        rect#ldifficultyhptrack 0,358.75 400x12 fill #ffffff@0.1
+        rect#ldifficultyhpbar 0,358.75 240x12 fill #8e9aff

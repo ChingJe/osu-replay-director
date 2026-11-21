@@ -77,8 +77,7 @@ describe('scene styles', () => {
     expect(SCENE_KINDS.flatMap((kind) => BUILTIN_STYLES.stylesOf(kind).map((s) => s.id))).toEqual([
       'builtin:playerCard.classic',
       'builtin:playerCard.compact',
-      'builtin:beatmapCard.centred',
-      'builtin:beatmapCard.left',
+      'builtin:beatmapCard.classic',
       'builtin:beatmapCard.compact',
       'builtin:results.classic',
       'builtin:results.showcase',
@@ -93,15 +92,18 @@ describe('scene styles', () => {
     ).toEqual({
       'builtin:playerCard.classic': ['align=center', 'accent=accent'],
       'builtin:playerCard.compact': ['stats=true', 'playCount=false', 'accent=accent'],
-      'builtin:beatmapCard.compact': ['difficulty=true', 'website=true'],
+      'builtin:beatmapCard.classic': ['align=center', 'accent=accent'],
+      'builtin:beatmapCard.compact': ['difficulty=true', 'website=true', 'accent=accent'],
       'builtin:results.showcase': ['strain=true', 'ranking=true', 'corners=true', 'ppSource=true'],
     });
   });
 
   it('stand for the templates the scenes have always drawn', () => {
-    expect(sceneStyleTemplate('builtin:beatmapCard.centred')).toEqual(
-      builtinSceneTemplate('beatmapCard', { align: 'center' }),
+    expect(sceneStyleTemplate('builtin:results.classic')).toEqual(
+      builtinSceneTemplate('results', { align: 'center' }),
     );
+    // The cards that are style packs have no template.
+    expect(sceneStyleTemplate('builtin:beatmapCard.classic')).toBeNull();
     expect(sceneStyleTemplate('builtin:failCard.failed')).toBeNull();
   });
 });
@@ -128,7 +130,7 @@ describe('resolveSceneLooks', () => {
       options: { align: 'left', accent: 'accent' },
     });
     expect(scenes.results).toEqual(builtinSceneChoice('results', 'builtin:results.classic'));
-    expect(scenes.beatmapCard.styleId).toBe('builtin:beatmapCard.centred');
+    expect(scenes.beatmapCard.styleId).toBe('builtin:beatmapCard.classic');
     expect(warnings.map((warning) => [warning.scene, warning.style.problem])).toEqual([
       ['beatmapCard', 'wrongType'],
       ['results', 'unknown'],
