@@ -217,7 +217,7 @@ export class IncrementalMeasure {
     const here = this.#meter.checkpoint();
     this.#checkpoints.set(next, here);
     const base = this.#base;
-    if (base !== null && base.sameLength && next > base.lastDifference) {
+    if (base?.sameLength && next > base.lastDifference) {
       // From here the mix is the base's: if the meter is where the base's was, so is what follows.
       if (sameState(here, base.record.checkpoints[next]!)) this.#joined = next;
     }

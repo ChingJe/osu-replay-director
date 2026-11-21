@@ -263,6 +263,23 @@ describe('IncrementalMeasure', () => {
     expect(second.result).toEqual(await whole({ ...plan, sounds }));
   }, 60_000);
 
+  it('does not take the measure of a mix made of other files', async () => {
+    const memory = new MeasureMemory(3);
+    const plan = basePlan(random(9), true);
+    const sources = (hit: string) => new Map([['hit', hit], ['song', 'a']]);
+    const first = new IncrementalMeasure(plan, ASSETS, sources('one'), memory);
+    await first.run();
+    // The same plan over the same files is measured from its end…
+    const same = new IncrementalMeasure(plan, ASSETS, sources('one'), memory);
+    await same.run();
+    expect(same.measuredFrom).toBeGreaterThan(0);
+    expect(same.result).toEqual(first.result);
+    // …but a file with other bytes under the same name makes every block that plays it new.
+    const other = new IncrementalMeasure(plan, ASSETS, sources('two'), memory);
+    await other.run();
+    expect(other.measuredFrom).toBeLessThan(2 * BLOCK_FRAMES);
+  }, 60_000);
+
   it('measures a mix that is a part of one measured before, and one that is longer', async () => {
     const memory = new MeasureMemory(3);
     const plan = basePlan(random(7), true);
