@@ -26,8 +26,8 @@ function setup(options: { saveAs?: string | null; open?: string[] } = {}) {
   });
   const context = {
     settings,
-    showOpenDialog: vi.fn(async () => options.open ?? []),
-    showSaveDialog: vi.fn(async () => options.saveAs ?? null),
+    showOpenDialog: vi.fn(async (..._args: unknown[]) => options.open ?? []),
+    showSaveDialog: vi.fn(async (..._args: unknown[]) => options.saveAs ?? null),
   };
   const handlers = createSettingsHandlers(context);
   return { handlers, context, dispatch: createDispatcher(handlers as IpcHandlers) };

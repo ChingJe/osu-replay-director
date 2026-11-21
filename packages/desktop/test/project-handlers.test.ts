@@ -81,7 +81,12 @@ describe('project files', () => {
     expect(await handlers['projects.pickFile']({})).toBeNull();
     expect(showOpenDialog).toHaveBeenCalledWith(expect.anything(), 'import-project');
     await handlers['projects.save']({ id: ID, meta: META, project: { a: 1 }, create: true });
-    expect(await handlers['projects.exportFile']({ id: ID, pack: false })).toBeNull();
+    expect(
+      await handlers['projects.exportFile']({
+        id: ID,
+        pack: { assets: [], replay: false, beatmapSet: false },
+      }),
+    ).toBeNull();
     expect(showSaveDialog).toHaveBeenCalledWith(expect.anything(), 'export-project');
   });
 
