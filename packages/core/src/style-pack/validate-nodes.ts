@@ -383,7 +383,10 @@ function checkLayout(
     if (layout.align !== 'start' && layout.align !== 'center' && layout.align !== 'end') {
       context.report(`${path}.align`, 'must be start, center or end');
     } else if (layout.align !== 'start' && !Object.hasOwn(node, mainSize)) {
-      context.report(path, `align ${layout.align} needs the group's ${mainSize}`);
+      context.report(
+        path,
+        `align ${layout.align} needs the ${node.type === 'repeat' ? 'repeat' : 'group'}'s ${mainSize}`,
+      );
     }
   }
 }

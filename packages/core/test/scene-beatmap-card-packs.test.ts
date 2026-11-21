@@ -72,7 +72,6 @@ describe('the manifests of the built-in beatmap cards', () => {
     expect(summary(BEATMAP_CARD_COMPACT.params)).toEqual([
       'difficulty:boolean=true',
       'website:boolean=true',
-      'accent:colour=accent',
     ]);
   });
 });
@@ -106,6 +105,24 @@ describe('the classic beatmap card’s frame', () => {
     const after = box(byId(offline, idOf('card')))!;
     expect(after.height).toBe(680);
     expect(after.y + after.height / 2).toBeCloseTo(540, 9);
+  });
+
+  it('leaves out the website’s tiles when the beatmap has its answer but the play has no online data', () => {
+    // An Auto play, or a player the website does not know: `scene.online` is false while the
+    // website's answer for the beatmap is there.
+    const data = played((d) => {
+      d.online = null;
+      d.player.online = null;
+    });
+    expect(data.beatmap.online).not.toBeNull();
+    const frame = cardFrame(BEATMAP_CARD_CLASSIC, data, { align: 'center' }, SETTLED);
+    expect(byId(frame, idOf('website'))).toBeUndefined();
+    expect(byId(frame, idOf('facts'))).toBeDefined();
+    const compact = cardFrame(BEATMAP_CARD_COMPACT, data, {}, SETTLED);
+    expect(byId(compact, idOf('website'))).toBeUndefined();
+    expect(box(byId(compact, idOf('card')))).toEqual(
+      box(byId(cardFrame(BEATMAP_CARD_COMPACT, OFFLINE, {}, SETTLED), idOf('card'))),
+    );
   });
 
   it('holds the place of a title, an artist or a difficulty that is an empty text', () => {
@@ -214,6 +231,15 @@ describe('the pill of the star rating', () => {
   it('has no shadow, in a theme with one or not', () => {
     const text = byId(starsFrame(7.2), 'cstarstext')!.node;
     expect(text.type === 'text' && text.shadow).toBeNull();
+  });
+
+  it('refuses to reserve the place of an element that is not a text', () => {
+    expect(() =>
+      element('mods', 'modBadges', rect(0, 0, 100, 40), {
+        enter: motion('rise', 0),
+        reserves: true,
+      }),
+    ).toThrow('Only a text can reserve');
   });
 
   it('is only made at the left of its element', () => {

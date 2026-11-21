@@ -43,8 +43,9 @@ describe('a card text that wraps', () => {
     expect(label.width).toBeLessThanOrEqual(SIZE.width + 24);
   });
 
-  it('breaks lines at the spaces first', () => {
-    const label = textOf('one two three four five six seven eight nine ten');
+  it('breaks a long word among others, and keeps the whole text inside the box', () => {
+    const label = textOf(`one two ${'x'.repeat(60)} three four`);
+    expect(label.style.breakWords).toBe(true);
     expect(label.width).toBeLessThanOrEqual(SIZE.width + 24);
   });
 });

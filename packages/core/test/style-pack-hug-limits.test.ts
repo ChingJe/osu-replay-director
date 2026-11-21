@@ -215,7 +215,7 @@ describe('a repeat with a layout', () => {
       'root[0].layout.direction: must be row or column',
     ]);
     expect(problems([{ ...repeat, layout: { direction: 'row', align: 'end' } }])).toEqual([
-      "root[0].layout: align end needs the group's width",
+      "root[0].layout: align end needs the repeat's width",
     ]);
     expect(
       problems([{ ...repeat, width: 100, layout: { direction: 'row', align: 'end' } }]),

@@ -595,11 +595,11 @@
         },
         "minWidth": {
           "$ref": "#/$defs/num",
-          "description": "The narrowest a group that hugs gets, in pixels (CSS min-width): a hugged box narrower than this is widened to it. It wins over maxWidth where they cross. Only with hug; none below 0. Combine with centerX to keep the children in the middle of the widened box."
+          "description": "The narrowest a group that hugs gets, in pixels (CSS min-width): a hugged box narrower than this is widened to it. It wins over maxWidth where they cross. Only with hug; none below 0. A group with nothing drawn to measure keeps the box it is written with and ignores the limits (put a rect of no width, with the height wanted, in the group to give it something to measure). Combine with centerX to keep the children in the middle of the widened box."
         },
         "maxWidth": {
           "$ref": "#/$defs/num",
-          "description": "The widest a group that hugs gets, in pixels (CSS max-width): a hugged box wider than this is cut to it, and its children, which stay where they are, may run out of it unless centerX holds them in the middle. Only with hug; none below 0."
+          "description": "The widest a group that hugs gets, in pixels (CSS max-width): a hugged box wider than this is cut to it, and its children, which stay where they are, may run out of it unless centerX holds them in the middle. Only with hug; none below 0. Like minWidth, it is ignored by a group with nothing drawn to measure."
         },
         "centerX": {
           "$ref": "#/$defs/bool",
