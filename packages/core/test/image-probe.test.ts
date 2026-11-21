@@ -328,6 +328,22 @@ describe('imageSizeProblem', () => {
     return copy;
   }
 
+  /** A BMP file header and a DIB header (`BITMAPINFOHEADER`, or the 12-byte core header) of the size, with no pixels. */
+  function bmp(width: number, height: number, core = false): Uint8Array {
+    const bytes = new Uint8Array(core ? 26 : 54);
+    const view = new DataView(bytes.buffer);
+    bytes.set([0x42, 0x4d]);
+    view.setUint32(14, core ? 12 : 40, true);
+    if (core) {
+      view.setUint16(18, width, true);
+      view.setUint16(20, height, true);
+    } else {
+      view.setInt32(18, width, true);
+      view.setInt32(22, height, true);
+    }
+    return bytes;
+  }
+
   it('takes a picture within the limits', () => {
     expect(imageSizeProblem(solidPng(4, 4, RED))).toBeNull();
     expect(imageSizeProblem(stating(solidPng(4, 4, RED), 8192, 4000))).toBeNull();
@@ -341,18 +357,50 @@ describe('imageSizeProblem', () => {
   });
 
   it('does not refuse a PNG that only has a wrong checksum, which browsers show', () => {
-    const png = solidPng(4, 4, RED);
-    expect(imageSizeProblem(stating(png, 100, 100))).toBeNull();
+    expect(imageSizeProblem(stating(solidPng(4, 4, RED), 100, 100))).toBeNull();
+  });
+
+  it('reads a JPEG by its frame header alone: one cut short is taken, a huge one is not', () => {
+    expect(imageSizeProblem(jpeg(100, 100))).toBeNull();
+    const whole = jpeg(100, 100);
+    expect(imageSizeProblem(whole.subarray(0, whole.length - 12))).toBeNull(); // no scan, no end
+    expect(imageSizeProblem(jpeg(9000, 10))).toMatch(/8192 pixels a side/);
+    expect(imageSizeProblem(jpeg(8000, 8000, false))).toMatch(/million pixels/);
+    // Cut off before the frame header can be read.
+    expect(imageSizeProblem(whole.subarray(0, 8))).toMatch(/header cannot be read/);
+  });
+
+  it('reads a JPEG whose frame header follows other segments', () => {
+    const whole = jpeg(640, 480);
+    const comment = Uint8Array.from([0xff, 0xfe, 0, 6, 1, 2, 3, 4]);
+    const withComment = Uint8Array.from([
+      ...whole.subarray(0, 2),
+      ...comment,
+      ...whole.subarray(2),
+    ]);
+    expect(imageSizeProblem(withComment)).toBeNull();
+  });
+
+  it('takes a small BMP, of either header kind, and refuses a huge one', () => {
+    expect(imageSizeProblem(bmp(640, 480))).toBeNull();
+    expect(imageSizeProblem(bmp(640, -480))).toBeNull();
+    expect(imageSizeProblem(bmp(64, 48, true))).toBeNull();
+    expect(imageSizeProblem(bmp(30000, 30000))).toMatch(/8192 pixels a side/);
+    expect(imageSizeProblem(bmp(8000, -8000))).toMatch(/million pixels/);
+  });
+
+  it('judges a GIF and a WebP by their headers', () => {
+    expect(
+      imageSizeProblem(makeGif(5, 4, PALETTE, [{ pixels: () => 0, delayMs: 100 }])),
+    ).toBeNull();
+    expect(imageSizeProblem(makeWebpContainer(50, 40))).toBeNull();
+    expect(imageSizeProblem(makeWebpContainer(9000, 10))).toMatch(/8192 pixels a side/);
+    expect(imageSizeProblem(makeWebpContainer(100, 100, [100, 100]))).toBeNull();
   });
 
   it('refuses what is no picture, and a file larger than the limit', () => {
-    expect(imageSizeProblem(SVG_FILE)).toMatch(/not a PNG/);
-    expect(imageSizeProblem(new Uint8Array(0))).toMatch(/not a PNG/);
+    expect(imageSizeProblem(SVG_FILE)).toMatch(/header cannot be read/);
+    expect(imageSizeProblem(new Uint8Array(0))).toMatch(/header cannot be read/);
     expect(imageSizeProblem(new Uint8Array(IMAGE_LIMITS.bytes + 1))).toMatch(/larger than 128 MB/);
-  });
-
-  it('reads a picture of another kind in full', () => {
-    expect(imageSizeProblem(jpeg(100, 100))).toBeNull();
-    expect(imageSizeProblem(jpeg(9000, 10))).toMatch(/8192 pixels a side/);
   });
 });

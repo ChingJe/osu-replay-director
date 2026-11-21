@@ -6,6 +6,7 @@
 
 import { assetTypeOfBytes } from '../asset-magic.ts';
 import { readGif } from './gif.ts';
+import { statedSize } from './header-size.ts';
 import { IMAGE_LIMITS, IMAGE_TYPES, ImageProblem, checkImageLimits } from './image-info.ts';
 import type { ImageInfo, ImageProbe, ImageType } from './image-info.ts';
 import { readJpeg } from './jpeg.ts';
@@ -70,32 +71,21 @@ export function probeImage(bytes: Uint8Array): ImageProbe {
   }
 }
 
-/** The size a PNG states in its IHDR chunk (right after the 8-byte signature); null when absent. */
-function pngStatedSize(bytes: Uint8Array): { width: number; height: number } | null {
-  if (bytes.length < 24) return null;
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  if (view.getUint32(12) !== 0x49484452) return null; // "IHDR"
-  return { width: view.getUint32(16), height: view.getUint32(20) };
-}
-
 /**
  * Why a picture that is not the user's own (a skin's or a beatmap's) must not be decoded, or null
  * when it may be: it is beyond `IMAGE_LIMITS` (a file or a size that would exhaust the memory of
- * the page). Unlike {@link readImage} a PNG is judged by its header alone, so a skin picture
- * that a browser still shows (a wrong checksum in a colour profile, as some old skins have) is
- * not refused for that; a picture of another kind is read in full and refused when it cannot be.
+ * the page), or it is of no kind a browser would show here or its header cannot be read. Only the
+ * size its header states is judged (see {@link statedSize}), so a picture that a browser still
+ * shows (a JPEG cut short, a BMP, a wrong checksum in a PNG's colour profile) is not refused.
  */
 export function imageSizeProblem(bytes: Uint8Array): string | null {
+  if (bytes.length > IMAGE_LIMITS.bytes) {
+    return `The picture is larger than ${IMAGE_LIMITS.bytes / 1024 / 1024} MB.`;
+  }
+  const stated = statedSize(bytes);
+  if (stated === null) return "The picture's header cannot be read.";
   try {
-    if (bytes.length > IMAGE_LIMITS.bytes) {
-      return `The picture is larger than ${IMAGE_LIMITS.bytes / 1024 / 1024} MB.`;
-    }
-    const stated = imageTypeOfBytes(bytes) === 'png' ? pngStatedSize(bytes) : null;
-    if (stated === null) {
-      readImage(bytes);
-    } else {
-      checkImageLimits({ type: 'png', ...stated, frames: 1, durations: [], plays: 1 });
-    }
+    checkImageLimits({ type: 'png', ...stated, frames: 1, durations: [], plays: 1 });
     return null;
   } catch (error) {
     if (error instanceof ImageProblem) return error.message;
