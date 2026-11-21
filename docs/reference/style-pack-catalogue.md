@@ -512,6 +512,10 @@ unit counts things.
 | `keyPresses` | 400 | - | The key presses `keys.presses` lists: the newest of the last 10 seconds. |
 | `leaderboardRows` | 100 | - | The rows `leaderboard.rows` lists. |
 | `strainSections` | 4000 | - | Sections of the strain graph `strains` lists (the first of a longer map). |
+| `sceneMonths` | 600 | - | The months `player.monthlyPlays` lists: the newest. |
+| `sceneTicks` | 12 | - | The ticks `player.monthlyPlays.ticks` lists. |
+| `sceneTopPlays` | 101 | - | The rows `online.topPlays` lists: the player’s best scores (100 at most) and this play. |
+| `sceneTopPlayMods` | 3232 | - | The mods `online.topPlays.mods` lists: up to 32 for each row. |
 | `historyStates` | 1000 | - | The states the record of a moving list’s changes holds; later changes are not recorded. |
 | `pickCandidates` | 32 | - | The most candidates `pick()` takes. |
 | `matchCases` | 32 | - | The most key and result pairs `match()` takes. |

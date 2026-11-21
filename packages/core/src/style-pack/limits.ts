@@ -69,6 +69,13 @@ export const STYLE_PACK_LIMIT_INFO = Object.freeze({
     4000,
     'Sections of the strain graph `strains` lists (the first of a longer map).',
   ),
+  sceneMonths: count(600, 'The months `player.monthlyPlays` lists: the newest.'),
+  sceneTicks: count(12, 'The ticks `player.monthlyPlays.ticks` lists.'),
+  sceneTopPlays: count(
+    101,
+    'The rows `online.topPlays` lists: the player’s best scores (100 at most) and this play.',
+  ),
+  sceneTopPlayMods: count(3232, 'The mods `online.topPlays.mods` lists: up to 32 for each row.'),
   historyStates: count(
     1000,
     'The states the record of a moving list’s changes holds; later changes are not recorded.',
