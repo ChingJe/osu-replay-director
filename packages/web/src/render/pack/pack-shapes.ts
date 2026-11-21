@@ -269,6 +269,23 @@ export function drawEllipse(graphics: Graphics, node: EllipseFrame): Made {
   return made;
 }
 
+/**
+ * The points of a line without those that repeat the point before: a segment of no length draws
+ * nothing, but at the end of a line the renderer takes its direction to be undefined and draws the
+ * round cap wrongly (a polygon cut exactly on one of its points ends in such a segment).
+ */
+function withoutRepeats(points: readonly number[]): number[] {
+  const kept: number[] = [];
+  for (let at = 0; at < points.length; at += 2) {
+    const x = points[at]!;
+    const y = points[at + 1]!;
+    if (kept.length >= 2 && kept[kept.length - 2] === x && kept[kept.length - 1] === y) continue;
+    kept.push(x, y);
+  }
+  // A line of one point repeated is a dot (with round caps): it stays as it is.
+  return kept.length >= 4 ? kept : [...points];
+}
+
 export function drawPolygon(graphics: Graphics, node: PolygonFrame): Made {
   graphics.clear();
   if (node.points.length < 4) return null;
@@ -279,8 +296,8 @@ export function drawPolygon(graphics: Graphics, node: PolygonFrame): Made {
   }
   if (node.stroke !== null) {
     // The stroke follows the polygon's own points when it is not the outline that is filled.
-    if (node.linePoints !== undefined) graphics.poly([...node.linePoints], false);
-    else graphics.poly([...node.points], node.closed);
+    if (node.linePoints !== undefined) graphics.poly(withoutRepeats(node.linePoints), false);
+    else graphics.poly(withoutRepeats(node.points), node.closed);
     graphics.stroke({
       width: node.stroke.width,
       color: colourNumber(node.stroke.colour),

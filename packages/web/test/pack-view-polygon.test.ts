@@ -152,4 +152,20 @@ describe('the points a polygon is stroked along', () => {
     expect(before![1]!.shapes[0]!.points).toEqual(LINE);
     expect(after![1]!.shapes[0]!.points).toEqual([0, 20, 30, 12, 60, 30]);
   });
+  it('are left out where one repeats the point before it, but not from a line of a single point', () => {
+    const stroked = (points: number[], closed: boolean) =>
+      drawnPoints(polygon({ points, closed }))[0]!.find((entry) => entry.action === 'stroke')!
+        .shapes[0]!.points;
+    // A cut that fell on a point ends the line in a segment of no length.
+    expect(stroked([0, 20, 30, 10, 60, 30, 60, 30], false)).toEqual([0, 20, 30, 10, 60, 30]);
+    expect(stroked([0, 20, 0, 20, 30, 10, 30, 10, 60, 30], false)).toEqual([0, 20, 30, 10, 60, 30]);
+    expect(stroked([0, 20, 30, 10, 60, 30], false)).toEqual([0, 20, 30, 10, 60, 30]);
+    // The outline that is filled keeps its points.
+    const filled = drawnPoints(
+      polygon({ points: [0, 50, 0, 20, 60, 30, 60, 30, 60, 50], closed: true, fill: FILL }),
+    )[0]!;
+    expect(filled[0]!.shapes[0]!.points).toEqual([0, 50, 0, 20, 60, 30, 60, 30, 60, 50]);
+    // A dot drawn as a line of one point twice stays a line of two.
+    expect(stroked([10, 10, 10, 10], false)).toEqual([10, 10, 10, 10]);
+  });
 });
