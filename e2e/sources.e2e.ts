@@ -358,7 +358,7 @@ describe('without osu!', () => {
     expect(await page.textContent('[data-card="score-link"]')).toContain('Needs osu! API');
     // The welcome mark is the app icon's drawing, loaded and painted from the app's own files.
     const mark = await page.$eval('.onboarding__logo', async (logo) => {
-      const url = /url\("?([^")]+)"?\)/.exec(getComputedStyle(logo).backgroundImage)?.[1] ?? '';
+      const url = /^url\("?(.*?)"?\)$/.exec(getComputedStyle(logo).backgroundImage)?.[1] ?? '';
       const image = new Image();
       image.src = url;
       await image.decode();
