@@ -110,7 +110,9 @@ describe('the points a polygon is stroked along', () => {
       const graphics = view.display.children[0]!.children[0] as Graphics;
       return graphics.context.instructions.map((entry) => {
         const data = entry.data as unknown as {
-          path: { shapePath: { shapePrimitives: { shape: { points: number[]; closePath: boolean } }[] } };
+          path: {
+            shapePath: { shapePrimitives: { shape: { points: number[]; closePath: boolean } }[] };
+          };
         };
         return {
           action: entry.action,

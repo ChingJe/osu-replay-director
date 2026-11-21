@@ -345,9 +345,7 @@ describe('the text and the country of the classic card', () => {
 });
 
 describe('how the cards enter', () => {
-  const elements = classicElements('center');
-  const name = (frame: FrameNode[]) =>
-    byId(frame, 'cnamegroup')!.node;
+  const name = (frame: FrameNode[]) => byId(frame, 'cnamegroup')!.node;
 
   it('are invisible before an element’s delay, move and fade in over its duration, and rest after', () => {
     // The name rises from 34 px below over 480 ms after 250 ms.
@@ -372,7 +370,10 @@ describe('how the cards enter', () => {
       const frame = cardFrame(PLAYER_CARD_CLASSIC, ONLINE, { align: 'center' }, time);
       const nodes = placed(frame).filter(({ node }) => node.type === 'text');
       return (
-        nodes.find(({ node }) => node.id === 'cglobalranktext')!.node as Extract<FrameNode, { type: 'text' }>
+        nodes.find(({ node }) => node.id === 'cglobalranktext')!.node as Extract<
+          FrameNode,
+          { type: 'text' }
+        >
       ).text;
     };
     expect(rank(350)).toBe('#0');

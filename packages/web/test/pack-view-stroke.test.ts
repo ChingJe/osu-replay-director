@@ -154,7 +154,10 @@ describe('the inward stroke and a box with a clear fill', () => {
           style: { alignment: number; width: number };
           path: { shapePath: { shapePrimitives: { shape: { x: number; width: number } }[] } };
         };
-        return { style: data.style, outlines: data.path.shapePath.shapePrimitives.map((p) => p.shape) };
+        return {
+          style: data.style,
+          outlines: data.path.shapePath.shapePrimitives.map((p) => p.shape),
+        };
       });
     view.destroy();
     return found;
