@@ -15,7 +15,7 @@ import type { OptionValues } from '../styles/option-schema.ts';
 import { resolveStyle } from '../styles/registry.ts';
 import type { StyleRegistry, StyleWarning } from '../styles/registry.ts';
 import { builtinTemplate } from './builtin-templates.ts';
-import { compactBeatmapCard, compactPlayerCard, showcaseResults } from './flat-templates.ts';
+import { compactBeatmapCard, showcaseResults } from './flat-templates.ts';
 import type { SceneTemplate } from './scene-data.ts';
 
 /** The style every scene of a video shares. */
@@ -33,12 +33,9 @@ export const DEFAULT_SCENE_STYLE: Readonly<SceneStyle> = Object.freeze({
 
 /** The built-in template each built-in scene style stands for. */
 const BUILTIN_SCENE_TEMPLATES: Readonly<Record<string, () => SceneTemplate>> = {
-  'builtin:playerCard.centred': () => builtinTemplate('playerCard', 'center'),
-  'builtin:playerCard.left': () => builtinTemplate('playerCard', 'left'),
   'builtin:beatmapCard.centred': () => builtinTemplate('beatmapCard', 'center'),
   'builtin:beatmapCard.left': () => builtinTemplate('beatmapCard', 'left'),
   'builtin:results.classic': () => builtinTemplate('results', 'center'),
-  'builtin:playerCard.compact': compactPlayerCard,
   'builtin:beatmapCard.compact': compactBeatmapCard,
   'builtin:results.showcase': showcaseResults,
 };
@@ -69,11 +66,11 @@ export function sceneStyleTemplate(styleId: string): SceneTemplate | null {
  * that is not one.
  */
 export function builtinSceneChoice(kind: SceneKind, styleId: string): SceneChoice {
-  const template = sceneStyleTemplate(styleId);
-  if (template === null || template.kind !== kind) {
+  const style = BUILTIN_STYLES.get(styleId);
+  if (style === undefined || style.type !== kind) {
     throw new RangeError(`${styleId} is not a built-in style of the ${kind} scene`);
   }
-  return { styleId, options: defaultOptions(BUILTIN_STYLES.get(styleId)?.options ?? []) };
+  return { styleId, options: defaultOptions(style.options) };
 }
 
 /**
@@ -101,8 +98,10 @@ export function resolveSceneLooks(
   return { scenes, warnings };
 }
 
-/** The style of the intro cards laid out to the left. */
-export const LEFT_PLAYER_CARD = 'builtin:playerCard.left';
+/** `choice` with some of its options set. */
+function withOptions(choice: SceneChoice, options: OptionValues): SceneChoice {
+  return { ...choice, options: { ...choice.options, ...options } };
+}
 
 /**
  * The scenes of the settings the player has (one scene style for every card): the intro cards
@@ -113,10 +112,9 @@ export function builtinSceneChoices(
 ): Record<SceneKind, SceneChoice> {
   const left = style.align === 'left';
   return {
-    playerCard: builtinSceneChoice(
-      'playerCard',
-      left ? LEFT_PLAYER_CARD : 'builtin:playerCard.centred',
-    ),
+    playerCard: withOptions(builtinSceneChoice('playerCard', 'builtin:playerCard.classic'), {
+      align: left ? 'left' : 'center',
+    }),
     beatmapCard: builtinSceneChoice(
       'beatmapCard',
       left ? 'builtin:beatmapCard.left' : 'builtin:beatmapCard.centred',

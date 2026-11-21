@@ -6,6 +6,7 @@
  */
 
 import type { InstalledStylePack } from '../api-style-packs.ts';
+import { BUILTIN_PACKS } from '../style-pack/builtin/index.ts';
 import { sceneTimingOf } from '../style-pack/scene-timing.ts';
 import type { ResolvedSceneTiming } from '../style-pack/scene-timing.ts';
 import { sceneStyleTemplate } from './scene-styles.ts';
@@ -20,7 +21,9 @@ export function sceneStyleTiming(
   styleId: string,
   packs: readonly Pick<InstalledStylePack, 'manifest'>[],
 ): ResolvedSceneTiming | null {
-  const pack = packs.find((entry) => entry.manifest.id === styleId);
+  const pack =
+    packs.find((entry) => entry.manifest.id === styleId) ??
+    BUILTIN_PACKS.find((entry) => entry.manifest.id === styleId);
   if (pack !== undefined) {
     const { manifest } = pack;
     return manifest.scene === undefined

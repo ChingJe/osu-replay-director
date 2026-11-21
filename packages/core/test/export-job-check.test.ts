@@ -78,13 +78,19 @@ describe('parseExportJob', () => {
 describe('builtinSceneChoices', () => {
   it('names the built-in style of each scene, every option at its default', () => {
     expect(builtinSceneChoices({ align: 'center' })).toEqual({
-      playerCard: { styleId: 'builtin:playerCard.centred', options: {} },
+      playerCard: {
+        styleId: 'builtin:playerCard.classic',
+        options: { align: 'center', accent: 'accent' },
+      },
       beatmapCard: { styleId: 'builtin:beatmapCard.centred', options: {} },
       results: { styleId: 'builtin:results.classic', options: {} },
     });
-    expect(builtinSceneChoices({ align: 'left' }).beatmapCard.styleId).toBe(
-      'builtin:beatmapCard.left',
-    );
+    const left = builtinSceneChoices({ align: 'left' });
+    expect(left.beatmapCard.styleId).toBe('builtin:beatmapCard.left');
+    expect(left.playerCard).toEqual({
+      styleId: 'builtin:playerCard.classic',
+      options: { align: 'left', accent: 'accent' },
+    });
   });
 });
 
@@ -282,7 +288,7 @@ describe('checkExportJob', () => {
       ['look.theme.accent must be a colour', edited((job) => (job.look.theme.accent = '#FFF'))],
       [
         'look.scenes.results.styleId must be a style of the results scene',
-        edited((job) => (job.look.scenes.results.styleId = 'builtin:playerCard.left')),
+        edited((job) => (job.look.scenes.results.styleId = 'builtin:playerCard.compact')),
       ],
       [
         // A job made before the cards were styles has the card's template in it: no longer valid.

@@ -1,0 +1,322 @@
+## centred, settled
+group#ccard 0,0 1920x1080
+  group#crow0 0,0 1920x1080
+    group#c0group 210,200 1500x680
+      rect#c0-fill 0,0 1500x680 fill #14171f@0.62 stroke 1.5 #ffffff@0.1
+      group#c1group 160,50 220x220
+        ellipse#c1ring 0,0 220x220 fill #7cc4ff
+        ellipse#c1plate 6.6,6.6 206.8x206.8 fill #14171f
+        image#c1picture 10.56,10.56 198.88x198.88 avatar:4242 cover
+      group#c2group 60,288 420x80
+        text#c2text 0,0 420x80 "Sample Player" display 66 w700 center/middle #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+      group#c4group 60,420 420x40
+        rect#c4size 0,0 420x40 fill none
+        rect#c4pill 180,0 60x40 fill #2f5fa8 stroke 1.5 #ffffff@0.25
+        text#c4code 210,20 0x0 "FI" body 18 w800 center/middle #f3f5f9
+      group#c5group 60,476 420x30
+        text#c5text 0,0 420x30 "Level 102" body 22 w400 center/middle #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+      group#c6group 60,514 420x30
+        text#c6text 0,0 420x30 "3 badges" body 22 w400 center/middle #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+      group#c7group 540,50 435x100
+        text#c7text 0,0 435x100 "#1,284" display 92 w700 left/middle #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+      group#c8group 540,152 435x30
+        text#c8text 0,0 435x30 "Global rank" body 22 w400 left/middle #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+      group#c9group 1005,50 435x100
+        text#c9text 0,0 435x100 "9,872pp" display 92 w700 left/middle #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+      group#c10group 1005,152 435x30
+        text#c10text 0,0 435x30 "Total performance" body 22 w400 left/middle #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+      group#c11group 540,210 900x96
+        rect#c11size 0,0 900x96 fill none
+        group#c11tile0 0,0 214.5x96
+          rect#c11back0 0,0 214.5x96 fill #ffffff@0.05
+          text#c11value0 18,14.05 178.5x0 "98.41%" body 36 w700 left/top #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+          text#c11label0 18,57.25 178.5x0 "Accuracy" body 19 w400 left/top #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        group#c11tile1 228.5,0 214.5x96
+          rect#c11back1 0,0 214.5x96 fill #ffffff@0.05
+          text#c11value1 18,14.05 178.5x0 "84,231" body 36 w700 left/top #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+          text#c11label1 18,57.25 178.5x0 "Play count" body 19 w400 left/top #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        group#c11tile2 457,0 214.5x96
+          rect#c11back2 0,0 214.5x96 fill #ffffff@0.05
+          text#c11value2 18,14.05 178.5x0 "1,203 h" body 36 w700 left/top #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+          text#c11label2 18,57.25 178.5x0 "Play time" body 19 w400 left/top #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        group#c11tile3 685.5,0 214.5x96
+          rect#c11back3 0,0 214.5x96 fill #ffffff@0.05
+          text#c11value3 18,14.05 178.5x0 "#42" body 36 w700 left/top #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+          text#c11label3 18,57.25 178.5x0 "Country rank" body 19 w400 left/top #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+      group#c12group 540,330 900x300
+        rect#c12tile 0,0 900x300 fill #ffffff@0.05
+        group#c12grid 0,0 0x0
+          polygon#c12line 0,0 0x0 2 points 72,260..876,260 #b899273142 open fill none stroke 1 #ffffff@0.08
+          polygon#c12line 0,0 0x0 2 points 72,161..876,161 #182eee5d92 open fill none stroke 1 #ffffff@0.08
+          polygon#c12line 0,0 0x0 2 points 72,62..876,62 #636ed5b677 open fill none stroke 1 #ffffff@0.08
+        text#c12heading 20,16 0x0 "Play count per month" body 20 w400 left/top #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        text#c12span 880,16 0x0 "2018 – 2026" body 20 w400 right/top #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        group#c12ticks 0,0 0x0
+          text#c12tick 62,260 0x0 "0" body 16 w400 right/middle #8e96a7
+          text#c12tick 62,161 0x0 "2k" body 16 w400 right/middle #8e96a7
+          text#c12tick 62,62 0x0 "4k" body 16 w400 right/middle #8e96a7
+        group#c12years 0,0 0x0
+          text#c12year 88.93,268 0x0 "2019" body 16 w400 center/top #8e96a7
+          text#c12year 190.48,268 0x0 "2020" body 16 w400 center/top #8e96a7
+          text#c12year 292.04,268 0x0 "2021" body 16 w400 center/top #8e96a7
+          text#c12year 393.6,268 0x0 "2022" body 16 w400 center/top #8e96a7
+          text#c12year 495.16,268 0x0 "2023" body 16 w400 center/top #8e96a7
+          text#c12year 596.72,268 0x0 "2024" body 16 w400 center/top #8e96a7
+          text#c12year 698.27,268 0x0 "2025" body 16 w400 center/top #8e96a7
+          text#c12year 799.83,268 0x0 "2026" body 16 w400 center/top #8e96a7
+        polygon#c12area 0,0 0x0 98 points 72,260..876,260 #927a75c7d0 closed fill #7cc4ff@0.22 stroke 3 #7cc4ff cap round join round
+        group#c12peakmark 0,0 0x0
+          group#c12marker 0,0 0x0
+            ellipse#c12dot 386.6,126.28 14x14 fill #ffffff stroke 3 #7cc4ff
+            group#c12labelleft 363.6,0 0x0
+              group#c12labelboxleft -110,113.28 110x48
+                rect#c12labelbackleft 0,0 110x48 fill #0e1016@0.88 stroke 1 #ffffff@0.15
+                text#c12peakleft 10,4 0x0 "Peak 2,560" body 18 w700 left/top #ffffff
+                text#c12monthleft 10,26 0x0 "Jan 2022" body 15 w400 left/top #a9b1c2
+                rect#c12labelsizeleft 0,0 0x48 fill none
+
+## left, settled
+group#lcard 0,0 1920x1080
+  group#lrow0 0,0 1920x1080
+    group#l0group 110,200 1240x680
+      rect#l0-fill 0,0 1240x680 fill #14171f@0.62 stroke 1.5 #ffffff@0.1
+      group#l1group 60,50 220x220
+        ellipse#l1ring 0,0 220x220 fill #7cc4ff
+        ellipse#l1plate 6.6,6.6 206.8x206.8 fill #14171f
+        image#l1picture 10.56,10.56 198.88x198.88 avatar:4242 cover
+      group#l2group 60,288 360x80
+        text#l2text 0,0 360x80 "Sample Player" display 66 w700 left/middle #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+      group#l4group 60,420 360x40
+        rect#l4size 0,0 360x40 fill none
+        rect#l4pill 0,0 60x40 fill #2f5fa8 stroke 1.5 #ffffff@0.25
+        text#l4code 30,20 0x0 "FI" body 18 w800 center/middle #f3f5f9
+      group#l5group 60,476 360x30
+        text#l5text 0,0 360x30 "Level 102" body 22 w400 left/middle #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+      group#l6group 60,514 360x30
+        text#l6text 0,0 360x30 "3 badges" body 22 w400 left/middle #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+      group#l7group 468,50 341x100
+        text#l7text 0,0 341x100 "#1,284" display 92 w700 left/middle #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+      group#l8group 468,152 341x30
+        text#l8text 0,0 341x30 "Global rank" body 22 w400 left/middle #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+      group#l9group 839,50 341x100
+        text#l9text 0,0 341x100 "9,872pp" display 92 w700 left/middle #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+      group#l10group 839,152 341x30
+        text#l10text 0,0 341x30 "Total performance" body 22 w400 left/middle #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+      group#l11group 468,210 712x96
+        rect#l11size 0,0 712x96 fill none
+        group#l11tile0 0,0 167.5x96
+          rect#l11back0 0,0 167.5x96 fill #ffffff@0.05
+          text#l11value0 18,14.05 131.5x0 "98.41%" body 36 w700 left/top #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+          text#l11label0 18,57.25 131.5x0 "Accuracy" body 19 w400 left/top #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        group#l11tile1 181.5,0 167.5x96
+          rect#l11back1 0,0 167.5x96 fill #ffffff@0.05
+          text#l11value1 18,14.05 131.5x0 "84,231" body 36 w700 left/top #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+          text#l11label1 18,57.25 131.5x0 "Play count" body 19 w400 left/top #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        group#l11tile2 363,0 167.5x96
+          rect#l11back2 0,0 167.5x96 fill #ffffff@0.05
+          text#l11value2 18,14.05 131.5x0 "1,203 h" body 36 w700 left/top #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+          text#l11label2 18,57.25 131.5x0 "Play time" body 19 w400 left/top #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        group#l11tile3 544.5,0 167.5x96
+          rect#l11back3 0,0 167.5x96 fill #ffffff@0.05
+          text#l11value3 18,14.05 131.5x0 "#42" body 36 w700 left/top #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+          text#l11label3 18,57.25 131.5x0 "Country rank" body 19 w400 left/top #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+      group#l12group 468,330 712x300
+        rect#l12tile 0,0 712x300 fill #ffffff@0.05
+        group#l12grid 0,0 0x0
+          polygon#l12line 0,0 0x0 2 points 72,260..688,260 #cb754313df open fill none stroke 1 #ffffff@0.08
+          polygon#l12line 0,0 0x0 2 points 72,161..688,161 #cc7a8299b9 open fill none stroke 1 #ffffff@0.08
+          polygon#l12line 0,0 0x0 2 points 72,62..688,62 #989690a84b open fill none stroke 1 #ffffff@0.08
+        text#l12heading 20,16 0x0 "Play count per month" body 20 w400 left/top #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        text#l12span 692,16 0x0 "2018 – 2026" body 20 w400 right/top #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        group#l12ticks 0,0 0x0
+          text#l12tick 62,260 0x0 "0" body 16 w400 right/middle #8e96a7
+          text#l12tick 62,161 0x0 "2k" body 16 w400 right/middle #8e96a7
+          text#l12tick 62,62 0x0 "4k" body 16 w400 right/middle #8e96a7
+        group#l12years 0,0 0x0
+          text#l12year 84.97,268 0x0 "2019" body 16 w400 center/top #8e96a7
+          text#l12year 162.78,268 0x0 "2020" body 16 w400 center/top #8e96a7
+          text#l12year 240.59,268 0x0 "2021" body 16 w400 center/top #8e96a7
+          text#l12year 318.4,268 0x0 "2022" body 16 w400 center/top #8e96a7
+          text#l12year 396.21,268 0x0 "2023" body 16 w400 center/top #8e96a7
+          text#l12year 474.02,268 0x0 "2024" body 16 w400 center/top #8e96a7
+          text#l12year 551.83,268 0x0 "2025" body 16 w400 center/top #8e96a7
+          text#l12year 629.64,268 0x0 "2026" body 16 w400 center/top #8e96a7
+        polygon#l12area 0,0 0x0 98 points 72,260..688,260 #363fda473a closed fill #7cc4ff@0.22 stroke 3 #7cc4ff cap round join round
+        group#l12peakmark 0,0 0x0
+          group#l12marker 0,0 0x0
+            ellipse#l12dot 311.4,126.28 14x14 fill #ffffff stroke 3 #7cc4ff
+            group#l12labelleft 288.4,0 0x0
+              group#l12labelboxleft -110,113.28 110x48
+                rect#l12labelbackleft 0,0 110x48 fill #0e1016@0.88 stroke 1 #ffffff@0.15
+                text#l12peakleft 10,4 0x0 "Peak 2,560" body 18 w700 left/top #ffffff
+                text#l12monthleft 10,26 0x0 "Jan 2022" body 15 w400 left/top #a9b1c2
+                rect#l12labelsizeleft 0,0 0x48 fill none
+
+## centred, entering
+group#ccard 0,0 1920x1080
+  group#crow0 0,0 1920x1080
+    group#c0group 210,200 1500x680
+      rect#c0-fill 0,0 1500x680 fill #14171f@0.62 stroke 1.5 #ffffff@0.1
+      group#c1group 160,50 220x220
+        ellipse#c1ring 0,0 220x220 fill #7cc4ff
+        ellipse#c1plate 6.6,6.6 206.8x206.8 fill #14171f
+        image#c1picture 10.56,10.56 198.88x198.88 avatar:4242 cover
+      group#c2group 60,288 420x80
+        text#c2text 0,0 420x80 "Sample Player" display 66 w700 center/middle #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+      group#c4group 60,420 420x40
+        rect#c4size 0,0 420x40 fill none
+        rect#c4pill 180,0 60x40 fill #2f5fa8 stroke 1.5 #ffffff@0.25
+        text#c4code 210,20 0x0 "FI" body 18 w800 center/middle #f3f5f9
+      group#c5group 60,476 420x30
+        text#c5text 0,0 420x30 "Level 102" body 22 w400 center/middle #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+      group#c6group 60,514 420x30 opacity 1
+        text#c6text 0,0 420x30 "3 badges" body 22 w400 center/middle #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+      group#c7group 540,50 435x100 opacity 0.97
+        text#c7text 0,0 435x100 "#1,245" display 92 w700 left/middle #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+      group#c8group 540,152 435x30
+        text#c8text 0,0 435x30 "Global rank" body 22 w400 left/middle #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+      group#c9group 1005,50 435x100 opacity 0.93
+        text#c9text 0,0 435x100 "9,179pp" display 92 w700 left/middle #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+      group#c10group 1005,152 435x30 opacity 1
+        text#c10text 0,0 435x30 "Total performance" body 22 w400 left/middle #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+      group#c11group 540,210 900x96 opacity 1
+        rect#c11size 0,0 900x96 fill none
+        group#c11tile0 0,0 214.5x96
+          rect#c11back0 0,0 214.5x96 fill #ffffff@0.05
+          text#c11value0 18,14.05 178.5x0 "98.41%" body 36 w700 left/top #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+          text#c11label0 18,57.25 178.5x0 "Accuracy" body 19 w400 left/top #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        group#c11tile1 228.5,0 214.5x96
+          rect#c11back1 0,0 214.5x96 fill #ffffff@0.05
+          text#c11value1 18,14.05 178.5x0 "84,231" body 36 w700 left/top #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+          text#c11label1 18,57.25 178.5x0 "Play count" body 19 w400 left/top #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        group#c11tile2 457,0 214.5x96
+          rect#c11back2 0,0 214.5x96 fill #ffffff@0.05
+          text#c11value2 18,14.05 178.5x0 "1,203 h" body 36 w700 left/top #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+          text#c11label2 18,57.25 178.5x0 "Play time" body 19 w400 left/top #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        group#c11tile3 685.5,0 214.5x96
+          rect#c11back3 0,0 214.5x96 fill #ffffff@0.05
+          text#c11value3 18,14.05 178.5x0 "#42" body 36 w700 left/top #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+          text#c11label3 18,57.25 178.5x0 "Country rank" body 19 w400 left/top #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+      group#c12group 540,330 900x300 opacity 0.89
+        rect#c12tile 0,0 900x300 fill #ffffff@0.05
+        group#c12grid 0,0 0x0
+          polygon#c12line 0,0 0x0 2 points 72,260..876,260 #b899273142 open fill none stroke 1 #ffffff@0.08
+          polygon#c12line 0,0 0x0 2 points 72,161..876,161 #182eee5d92 open fill none stroke 1 #ffffff@0.08
+          polygon#c12line 0,0 0x0 2 points 72,62..876,62 #636ed5b677 open fill none stroke 1 #ffffff@0.08
+        text#c12heading 20,16 0x0 "Play count per month" body 20 w400 left/top #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        text#c12span 880,16 0x0 "2018 – 2026" body 20 w400 right/top #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+        group#c12ticks 0,0 0x0
+          text#c12tick 62,260 0x0 "0" body 16 w400 right/middle #8e96a7
+          text#c12tick 62,161 0x0 "2k" body 16 w400 right/middle #8e96a7
+          text#c12tick 62,62 0x0 "4k" body 16 w400 right/middle #8e96a7
+        group#c12years 0,0 0x0
+          text#c12year 88.93,268 0x0 "2019" body 16 w400 center/top #8e96a7
+          text#c12year 190.48,268 0x0 "2020" body 16 w400 center/top #8e96a7
+          text#c12year 292.04,268 0x0 "2021" body 16 w400 center/top #8e96a7
+          text#c12year 393.6,268 0x0 "2022" body 16 w400 center/top #8e96a7
+          text#c12year 495.16,268 0x0 "2023" body 16 w400 center/top #8e96a7
+          text#c12year 596.72,268 0x0 "2024" body 16 w400 center/top #8e96a7
+          text#c12year 698.27,268 0x0 "2025" body 16 w400 center/top #8e96a7
+          text#c12year 799.83,268 0x0 "2026" body 16 w400 center/top #8e96a7
+        polygon#c12area 0,0 0x0 12 points 72,260..145.09,260 #e52794e898 closed fill #7cc4ff@0.22 stroke 3 #7cc4ff cap round join round
+        group#c12peakmark 0,0 0x0
+          group#c12marker 0,0 0x0 opacity 0
+            ellipse#c12dot 386.6,126.28 14x14 fill #ffffff stroke 3 #7cc4ff
+            group#c12labelleft 363.6,0 0x0
+              group#c12labelboxleft -110,113.28 110x48
+                rect#c12labelbackleft 0,0 110x48 fill #0e1016@0.88 stroke 1 #ffffff@0.15
+                text#c12peakleft 10,4 0x0 "Peak 2,560" body 18 w700 left/top #ffffff
+                text#c12monthleft 10,26 0x0 "Jan 2022" body 15 w400 left/top #a9b1c2
+                rect#c12labelsizeleft 0,0 0x48 fill none
+
+## centred, without the API
+group#ccard 0,0 1920x1080
+  group#crow0 0,112 1920x1080
+    group#c0group 690,200 540x456
+      rect#c0-fill 0,0 540x456 fill #14171f@0.62 stroke 1.5 #ffffff@0.1
+      group#c1group 160,50 220x220
+        ellipse#c1ring 0,0 220x220 fill #7cc4ff
+        ellipse#c1plate 6.6,6.6 206.8x206.8 fill #14171f
+        ellipse#c1standin 10.56,10.56 198.88x198.88 fill #8a5a68
+        text#c1initial 110,110 0x0 "S" body 94.47 w700 center/middle #ffffff
+      group#c2group 60,288 420x80
+        text#c2text 0,0 420x80 "Sample Player" display 66 w700 center/middle #f3f5f9 shadow 0,2 blur 8 #000000@0.35
+      group#c3group 60,374 420x32
+        text#c3text 0,0 420x32 "Replay recorded 2026-10-12" body 24 w400 center/middle #a9b1c2 shadow 0,2 blur 8 #000000@0.35
+
+## left, director theme
+group#lcard 0,0 1920x1080
+  group#lrow0 0,0 1920x1080
+    group#l0group 110,200 1240x680
+      rect#l0-fill 0,0 1240x680 fill #141416@0.86 stroke 1.5 #2f2f35
+      group#l1group 60,50 220x220
+        ellipse#l1ring 0,0 220x220 fill #8e9aff
+        ellipse#l1plate 6.6,6.6 206.8x206.8 fill #141416
+        image#l1picture 10.56,10.56 198.88x198.88 avatar:4242 cover
+      group#l2group 60,288 360x80
+        text#l2text 0,0 360x80 "Sample Player" display 66 w700 left/middle #ededf0 shadow 0,0 blur 8 #000000@0
+      group#l4group 60,420 360x40
+        rect#l4size 0,0 360x40 fill none
+        rect#l4pill 0,0 60x40 fill #2f5fa8 stroke 1.5 #ffffff@0.25
+        text#l4code 30,20 0x0 "FI" body 18 w800 center/middle #ededf0
+      group#l5group 60,476 360x30
+        text#l5text 0,0 360x30 "Level 102" body 22 w400 left/middle #93939d shadow 0,0 blur 8 #000000@0
+      group#l6group 60,514 360x30
+        text#l6text 0,0 360x30 "3 badges" body 22 w400 left/middle #93939d shadow 0,0 blur 8 #000000@0
+      group#l7group 468,50 341x100
+        text#l7text 0,0 341x100 "#1,284" display 92 w700 left/middle #ededf0 shadow 0,0 blur 8 #000000@0
+      group#l8group 468,152 341x30
+        text#l8text 0,0 341x30 "GLOBAL RANK" body 22 w400 left/middle #93939d shadow 0,0 blur 8 #000000@0
+      group#l9group 839,50 341x100
+        text#l9text 0,0 341x100 "9,872pp" display 92 w700 left/middle #ededf0 shadow 0,0 blur 8 #000000@0
+      group#l10group 839,152 341x30
+        text#l10text 0,0 341x30 "TOTAL PERFORMANCE" body 22 w400 left/middle #93939d shadow 0,0 blur 8 #000000@0
+      group#l11group 468,210 712x96
+        rect#l11size 0,0 712x96 fill none
+        group#l11tile0 0,0 167.5x96
+          rect#l11back0 0,0 167.5x96 fill #ffffff@0.05
+          text#l11value0 18,14.05 131.5x0 "98.41%" body 36 w700 left/top #ededf0 shadow 0,0 blur 8 #000000@0
+          text#l11label0 18,57.25 131.5x0 "ACCURACY" body 19 w400 left/top #93939d shadow 0,0 blur 8 #000000@0
+        group#l11tile1 181.5,0 167.5x96
+          rect#l11back1 0,0 167.5x96 fill #ffffff@0.05
+          text#l11value1 18,14.05 131.5x0 "84,231" body 36 w700 left/top #ededf0 shadow 0,0 blur 8 #000000@0
+          text#l11label1 18,57.25 131.5x0 "PLAY COUNT" body 19 w400 left/top #93939d shadow 0,0 blur 8 #000000@0
+        group#l11tile2 363,0 167.5x96
+          rect#l11back2 0,0 167.5x96 fill #ffffff@0.05
+          text#l11value2 18,14.05 131.5x0 "1,203 h" body 36 w700 left/top #ededf0 shadow 0,0 blur 8 #000000@0
+          text#l11label2 18,57.25 131.5x0 "PLAY TIME" body 19 w400 left/top #93939d shadow 0,0 blur 8 #000000@0
+        group#l11tile3 544.5,0 167.5x96
+          rect#l11back3 0,0 167.5x96 fill #ffffff@0.05
+          text#l11value3 18,14.05 131.5x0 "#42" body 36 w700 left/top #ededf0 shadow 0,0 blur 8 #000000@0
+          text#l11label3 18,57.25 131.5x0 "COUNTRY RANK" body 19 w400 left/top #93939d shadow 0,0 blur 8 #000000@0
+      group#l12group 468,330 712x300
+        rect#l12tile 0,0 712x300 fill #ffffff@0.05
+        group#l12grid 0,0 0x0
+          polygon#l12line 0,0 0x0 2 points 72,260..688,260 #cb754313df open fill none stroke 1 #ffffff@0.08
+          polygon#l12line 0,0 0x0 2 points 72,161..688,161 #cc7a8299b9 open fill none stroke 1 #ffffff@0.08
+          polygon#l12line 0,0 0x0 2 points 72,62..688,62 #989690a84b open fill none stroke 1 #ffffff@0.08
+        text#l12heading 20,16 0x0 "PLAY COUNT PER MONTH" body 20 w400 left/top #93939d shadow 0,0 blur 8 #000000@0
+        text#l12span 692,16 0x0 "2018 – 2026" body 20 w400 right/top #93939d shadow 0,0 blur 8 #000000@0
+        group#l12ticks 0,0 0x0
+          text#l12tick 62,260 0x0 "0" body 16 w400 right/middle #797981
+          text#l12tick 62,161 0x0 "2k" body 16 w400 right/middle #797981
+          text#l12tick 62,62 0x0 "4k" body 16 w400 right/middle #797981
+        group#l12years 0,0 0x0
+          text#l12year 84.97,268 0x0 "2019" body 16 w400 center/top #797981
+          text#l12year 162.78,268 0x0 "2020" body 16 w400 center/top #797981
+          text#l12year 240.59,268 0x0 "2021" body 16 w400 center/top #797981
+          text#l12year 318.4,268 0x0 "2022" body 16 w400 center/top #797981
+          text#l12year 396.21,268 0x0 "2023" body 16 w400 center/top #797981
+          text#l12year 474.02,268 0x0 "2024" body 16 w400 center/top #797981
+          text#l12year 551.83,268 0x0 "2025" body 16 w400 center/top #797981
+          text#l12year 629.64,268 0x0 "2026" body 16 w400 center/top #797981
+        polygon#l12area 0,0 0x0 98 points 72,260..688,260 #363fda473a closed fill #8e9aff@0.22 stroke 3 #8e9aff cap round join round
+        group#l12peakmark 0,0 0x0
+          group#l12marker 0,0 0x0
+            ellipse#l12dot 311.4,126.28 14x14 fill #ffffff stroke 3 #8e9aff
+            group#l12labelleft 288.4,0 0x0
+              group#l12labelboxleft -110,113.28 110x48
+                rect#l12labelbackleft 0,0 110x48 fill #0e1016@0.88 stroke 1 #ffffff@0.15
+                text#l12peakleft 10,4 0x0 "Peak 2,560" body 18 w700 left/top #ffffff
+                text#l12monthleft 10,26 0x0 "Jan 2022" body 15 w400 left/top #93939d
+                rect#l12labelsizeleft 0,0 0x48 fill none

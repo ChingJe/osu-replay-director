@@ -345,7 +345,7 @@ export function standInPicture(spec: {
 
 /** The part of a manifest every built-in style shares. */
 type BuiltinSpec = Pick<StylePackManifest, 'type' | 'name' | 'description' | 'box' | 'place'> &
-  Partial<Pick<StylePackManifest, 'params' | 'vars' | 'notice' | 'keyframes'>> & {
+  Partial<Pick<StylePackManifest, 'params' | 'vars' | 'notice' | 'keyframes' | 'scene'>> & {
     /** The style's id without the namespace (`score.classic`). */
     readonly styleId: string;
     readonly root: StyleNode[];

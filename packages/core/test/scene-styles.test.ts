@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SCENE_KINDS } from '../src/scene-kinds.ts';
+import { BUILTIN_PACKS } from '../src/style-pack/builtin/index.ts';
 import { builtinSceneTemplate } from '../../../test-support/scene-templates.ts';
 import {
   builtinSceneChoice,
@@ -14,33 +15,41 @@ import { createStyleRegistry, registryWithPacks } from '../src/styles/registry.t
 import { scenePackManifest } from '../../../test-support/scene-pack.ts';
 
 describe('scene styles', () => {
-  it('give every built-in scene style its built-in template', () => {
+  it('give every built-in scene style its card: a template or a built-in style pack', () => {
     for (const kind of SCENE_KINDS) {
       const styles = BUILTIN_STYLES.stylesOf(kind);
       expect(styles.length).toBeGreaterThan(0);
       for (const style of styles) {
         const template = sceneStyleTemplate(style.id);
-        expect(template?.kind).toBe(kind);
+        const pack = BUILTIN_PACKS.find((entry) => entry.manifest.id === style.id);
+        // A card is drawn from one or the other, never both.
+        expect(template === null, style.id).toBe(pack !== undefined);
         expect(builtinSceneChoice(kind, style.id)).toEqual({
           styleId: style.id,
           options: Object.fromEntries(style.options.map((option) => [option.key, option.default])),
         });
-        // Every switch a template's elements name is a switch of its style.
         const switches = style.options.filter((o) => o.kind === 'boolean').map((o) => o.key);
-        for (const element of template!.elements) {
-          if (element.option !== undefined) expect(switches, style.id).toContain(element.option);
-        }
-        // And every option of a scene style is used by its template.
-        for (const key of switches) {
-          expect(
-            template!.elements.some((e) => e.option === key),
-            `${style.id} ${key}`,
-          ).toBe(true);
+        if (template !== null) {
+          expect(template.kind).toBe(kind);
+          // Every switch a template's elements name is a switch of its style.
+          for (const element of template.elements) {
+            if (element.option !== undefined) expect(switches, style.id).toContain(element.option);
+          }
+          // And every option of a scene style is used by its template.
+          for (const key of switches) {
+            expect(
+              template.elements.some((e) => e.option === key),
+              `${style.id} ${key}`,
+            ).toBe(true);
+          }
+        } else {
+          expect(pack!.manifest.type).toBe(kind);
+          expect(pack!.manifest.scene, style.id).toBeDefined();
         }
       }
     }
     expect(sceneStyleTemplate('builtin:results.poster')).toBeNull();
-    expect(() => builtinSceneChoice('results', 'builtin:playerCard.left')).toThrow(RangeError);
+    expect(() => builtinSceneChoice('results', 'builtin:playerCard.compact')).toThrow(RangeError);
   });
 
   it('have no panel of the player’s rank in the results of either built-in style', () => {
@@ -66,8 +75,7 @@ describe('scene styles', () => {
 
   it('keep their ids, which projects, presets and layout presets store', () => {
     expect(SCENE_KINDS.flatMap((kind) => BUILTIN_STYLES.stylesOf(kind).map((s) => s.id))).toEqual([
-      'builtin:playerCard.centred',
-      'builtin:playerCard.left',
+      'builtin:playerCard.classic',
       'builtin:playerCard.compact',
       'builtin:beatmapCard.centred',
       'builtin:beatmapCard.left',
@@ -83,16 +91,14 @@ describe('scene styles', () => {
           .map((style) => [style.id, style.options.map((o) => `${o.key}=${String(o.default)}`)]),
       ),
     ).toEqual({
-      'builtin:playerCard.compact': ['stats=true', 'playCount=false'],
+      'builtin:playerCard.classic': ['align=center', 'accent=accent'],
+      'builtin:playerCard.compact': ['stats=true', 'playCount=false', 'accent=accent'],
       'builtin:beatmapCard.compact': ['difficulty=true', 'website=true'],
       'builtin:results.showcase': ['strain=true', 'ranking=true', 'corners=true', 'ppSource=true'],
     });
   });
 
   it('stand for the templates the scenes have always drawn', () => {
-    expect(sceneStyleTemplate('builtin:playerCard.left')).toEqual(
-      builtinSceneTemplate('playerCard', { align: 'left' }),
-    );
     expect(sceneStyleTemplate('builtin:beatmapCard.centred')).toEqual(
       builtinSceneTemplate('beatmapCard', { align: 'center' }),
     );
@@ -103,17 +109,24 @@ describe('scene styles', () => {
 describe('resolveSceneLooks', () => {
   it('gives each scene its style and complete options, falling back where it must', () => {
     const choices = builtinSceneChoices({ align: 'left' });
-    expect(choices.playerCard).toEqual({ styleId: 'builtin:playerCard.left', options: {} });
+    // The left-aligned card is the classic card with its alignment option.
+    expect(choices.playerCard).toEqual({
+      styleId: 'builtin:playerCard.classic',
+      options: { align: 'left', accent: 'accent' },
+    });
     const { scenes, warnings } = resolveSceneLooks(
       {
         ...choices,
         results: { styleId: 'builtin:results.poster', options: { big: true } },
         // A style of another scene.
-        beatmapCard: { styleId: 'builtin:playerCard.left', options: {} },
+        beatmapCard: { styleId: 'builtin:playerCard.compact', options: {} },
       },
       BUILTIN_STYLES,
     );
-    expect(scenes.playerCard).toEqual(builtinSceneChoice('playerCard', 'builtin:playerCard.left'));
+    expect(scenes.playerCard).toEqual({
+      styleId: 'builtin:playerCard.classic',
+      options: { align: 'left', accent: 'accent' },
+    });
     expect(scenes.results).toEqual(builtinSceneChoice('results', 'builtin:results.classic'));
     expect(scenes.beatmapCard.styleId).toBe('builtin:beatmapCard.centred');
     expect(warnings.map((warning) => [warning.scene, warning.style.problem])).toEqual([
@@ -163,13 +176,19 @@ describe('resolveSceneLooks', () => {
       { ...choices, playerCard: { styleId: 'example:results.plain', options: {} } },
       registry,
     );
-    expect(wrong.scenes.playerCard).toEqual({ styleId: 'builtin:playerCard.centred', options: {} });
+    expect(wrong.scenes.playerCard).toEqual({
+      styleId: 'builtin:playerCard.classic',
+      options: { align: 'center', accent: 'accent' },
+    });
     expect(wrong.warnings.map((w) => [w.scene, w.style.problem, w.style.fallback])).toEqual([
-      ['playerCard', 'wrongType', 'builtin:playerCard.centred'],
+      ['playerCard', 'wrongType', 'builtin:playerCard.classic'],
     ]);
     // The pack is not installed (any more): the scene's default, with its options at their defaults.
     const gone = resolveSceneLooks(choices, BUILTIN_STYLES);
-    expect(gone.scenes.playerCard).toEqual({ styleId: 'builtin:playerCard.centred', options: {} });
+    expect(gone.scenes.playerCard).toEqual({
+      styleId: 'builtin:playerCard.classic',
+      options: { align: 'center', accent: 'accent' },
+    });
     expect(gone.warnings.map((w) => [w.scene, w.style.problem, w.style.styleId])).toEqual([
       ['playerCard', 'unknown', 'example:playerCard.plain'],
     ]);
@@ -178,11 +197,11 @@ describe('resolveSceneLooks', () => {
   it('starts the options of a fallback style from its own defaults, not from the scene’s lost style', () => {
     // A registry whose default card has an option of its own, as a card in a pack has.
     const registry = createStyleRegistry([
-      ...BUILTIN_STYLES.styles.filter((style) => style.id !== 'builtin:playerCard.centred'),
+      ...BUILTIN_STYLES.styles.filter((style) => style.id !== 'builtin:playerCard.classic'),
       {
-        id: 'builtin:playerCard.centred',
+        id: 'builtin:playerCard.classic',
         type: 'playerCard',
-        name: 'Centred',
+        name: 'Classic',
         options: [{ key: 'bar', kind: 'boolean', label: 'Bar', default: true }],
         needs: [],
       },
@@ -192,13 +211,13 @@ describe('resolveSceneLooks', () => {
       playerCard: { styleId: 'example:playerCard.gone', options: { bar: false } },
     };
     expect(resolveSceneLooks(lost, registry).scenes.playerCard).toEqual({
-      styleId: 'builtin:playerCard.centred',
+      styleId: 'builtin:playerCard.classic',
       options: { bar: true },
     });
     // The same option kept when the style is the scene's own.
     const own = {
       ...lost,
-      playerCard: { styleId: 'builtin:playerCard.centred', options: { bar: false } },
+      playerCard: { styleId: 'builtin:playerCard.classic', options: { bar: false } },
     };
     expect(resolveSceneLooks(own, registry).scenes.playerCard.options).toEqual({ bar: false });
   });

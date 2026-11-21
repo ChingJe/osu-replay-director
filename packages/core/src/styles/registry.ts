@@ -55,7 +55,7 @@ export interface StyleDefinition {
 
 /** The default style of each scene. */
 const SCENE_DEFAULT_STYLES: Readonly<Record<SceneKind, string>> = {
-  playerCard: 'builtin:playerCard.centred',
+  playerCard: 'builtin:playerCard.classic',
   beatmapCard: 'builtin:beatmapCard.centred',
   results: 'builtin:results.classic',
 };

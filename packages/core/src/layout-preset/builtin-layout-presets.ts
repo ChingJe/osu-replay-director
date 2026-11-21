@@ -69,7 +69,7 @@ const GAME_PROMPTS = [
 ];
 
 const CLASSIC_SCENES: BuiltinLayoutPreset['scenes'] = {
-  playerCard: { styleId: 'builtin:playerCard.centred', options: {} },
+  playerCard: { styleId: 'builtin:playerCard.classic', options: {} },
   beatmapCard: { styleId: 'builtin:beatmapCard.centred', options: {} },
   results: { styleId: 'builtin:results.classic', options: {} },
 };
