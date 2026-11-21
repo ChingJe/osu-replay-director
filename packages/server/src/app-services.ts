@@ -36,7 +36,8 @@ import type { OrdRoots } from './ord-url.ts';
 import { AvatarStore } from './osu-api/avatars.ts';
 import { ApiCache } from './osu-api/cache.ts';
 import { OsuApiClient } from './osu-api/client.ts';
-import type { FetchLike, OsuApiService } from './osu-api/client.ts';
+import type { OsuApiService } from './osu-api/client.ts';
+import type { FetchLike } from './net/http.ts';
 import { EncryptedFileCredentialStore } from './osu-api/credentials.ts';
 import type { Encryption } from './osu-api/credentials.ts';
 import { RateLimiter } from './osu-api/rate-limit.ts';
@@ -48,8 +49,8 @@ import { LayoutPresetService } from './layout-presets/service.ts';
 import { StylePackService } from './style-packs/service.ts';
 import { ProjectService } from './projects/service.ts';
 import { PORTABLE_SETTINGS_FILE, SettingsStore } from './settings/store.ts';
-import { createUpdateService } from './settings/update-check.ts';
-import type { UpdateFetch, UpdateService } from './settings/update-check.ts';
+import { createUpdateService, updateCheckEnabled } from './settings/update-check.ts';
+import type { UpdateService } from './settings/update-check.ts';
 import { apiCacheDir, avatarsDir, createStorageService } from './storage-usage.ts';
 import type { StorageService } from './storage-usage.ts';
 
@@ -93,7 +94,7 @@ export interface AppServicesOptions {
    * What the check for a newer version sends its request with: `fetch` when absent, no request at
    * all when null (a development build has no release to compare with).
    */
-  updateFetch?: UpdateFetch | null | undefined;
+  updateFetch?: FetchLike | null | undefined;
   /** Sends an event to the page (and `exportWorker.wake` to the render window). */
   emit<E extends IpcEventName>(event: E, payload: IpcEvents[E]): void;
   log: {
@@ -350,16 +351,18 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
         .items.flatMap((item) => (item.job.online?.avatars ?? []).map((avatar) => avatar.sha256)),
     )
     .catch((error: unknown) => log.warn('The profile pictures could not be tidied.', error));
-  const updates = createUpdateService({
-    file: settingsFile('updateCheck'),
-    currentVersion: options.appVersion,
-    fetch: options.updateFetch === undefined ? options.fetch : options.updateFetch,
-    log: (message, error) => log.warn(message, error),
-  });
   const settings = new SettingsStore({
     portableFile: () => path.join(libraryLocation.path, PORTABLE_SETTINGS_FILE),
     machineFile: settingsFile('machineSettings'),
     warn: (message, error) => log.warn(message, error),
+  });
+  const updates = createUpdateService({
+    file: settingsFile('updateCheck'),
+    currentVersion: options.appVersion,
+    // The switch is a setting of this computer; `peek` leaves a damaged file where it is.
+    enabled: async () => updateCheckEnabled((await settings.read(true)).machine),
+    fetch: options.updateFetch === undefined ? options.fetch : options.updateFetch,
+    log: (message, error) => log.warn(message, error),
   });
   // The files of the elements the user adds: kept while a layout preset, a project, the settings or a
   // queued job uses them.

@@ -13,7 +13,6 @@ export function createUpdateHandlers({
   return {
     'updates.status': () => updates.status(),
     'updates.check': ({ manual }) => updates.check(manual),
-    'updates.configure': ({ enabled }) => updates.configure(enabled),
     'updates.dismiss': ({ version }) => updates.dismiss(version),
   };
 }

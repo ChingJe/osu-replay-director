@@ -38,4 +38,5 @@ export { AssetLibrary } from './assets/asset-library.ts';
 export { SettingsStore } from './settings/store.ts';
 /** The projects; the desktop tests make one of their own. */
 export { ProjectService } from './projects/service.ts';
-export type { UpdateFetch, UpdateService } from './settings/update-check.ts';
+export type { UpdateService } from './settings/update-check.ts';
+export type { FetchLike } from './net/http.ts';

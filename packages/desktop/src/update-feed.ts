@@ -6,10 +6,10 @@
  */
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { UpdateFetch } from '@ord/server';
+import type { FetchLike } from '@ord/server';
 
 /** An answer of the releases API read from `file`, whatever is asked for. */
-export function fileUpdateFeed(file: string): UpdateFetch {
+export function fileUpdateFeed(file: string): FetchLike {
   return async () => {
     const body = await readFile(file);
     return new Response(body, { status: 200 });
@@ -20,7 +20,7 @@ export function fileUpdateFeed(file: string): UpdateFetch {
 export function updateFeedFor(
   packaged: boolean,
   env: Readonly<Record<string, string | undefined>>,
-): UpdateFetch | null | undefined {
+): FetchLike | null | undefined {
   if (packaged) return undefined;
   const file = env.ORD_TEST_UPDATE_RESPONSE;
   return file ? fileUpdateFeed(path.resolve(file)) : null;

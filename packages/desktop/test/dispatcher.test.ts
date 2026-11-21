@@ -201,7 +201,6 @@ function rejectingServiceHandlers() {
     'settings.importFile': reject,
     'updates.status': reject,
     'updates.check': reject,
-    'updates.configure': reject,
     'updates.dismiss': reject,
     'thumbnail.save': reject,
   };

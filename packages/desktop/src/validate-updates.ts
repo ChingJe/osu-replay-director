@@ -10,8 +10,6 @@ export const UPDATE_VALIDATORS: {
 } = {
   'updates.status': isEmptyRequest,
   'updates.check': (value) => hasExactKeys(value, ['manual']) && typeof value.manual === 'boolean',
-  'updates.configure': (value) =>
-    hasExactKeys(value, ['enabled']) && typeof value.enabled === 'boolean',
   'updates.dismiss': (value) =>
     hasExactKeys(value, ['version']) && isText(value.version, MAX_VERSION_LENGTH),
 };

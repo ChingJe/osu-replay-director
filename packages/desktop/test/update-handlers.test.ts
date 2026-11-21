@@ -30,19 +30,16 @@ describe('updates channels', () => {
     const updates: UpdateService = {
       status: async () => status,
       check: async () => status,
-      configure: async (enabled) => (status = { ...status, enabled }),
       dismiss: async (version) => (status = { ...status, dismissedVersion: version }),
     };
     const handlers = createUpdateHandlers({ updates });
     return createDispatcher(handlers as IpcHandlers);
   }
 
-  it('answer with the state and keep the switch', async () => {
+  it('answer with the state and keep the dismissed version', async () => {
     const dispatch = setup();
     const status = await dispatch('updates.status', {});
     expect(status).toMatchObject({ ok: true, value: { enabled: true, currentVersion: '0.1.0' } });
-    const off = await dispatch('updates.configure', { enabled: false });
-    expect(off).toMatchObject({ ok: true, value: { enabled: false } });
     expect(await dispatch('updates.dismiss', { version: '0.2.0' })).toMatchObject({
       ok: true,
       value: { dismissedVersion: '0.2.0' },
@@ -55,7 +52,6 @@ describe('updates channels', () => {
       ['updates.status', { extra: 1 }],
       ['updates.check', {}],
       ['updates.check', { manual: 'yes' }],
-      ['updates.configure', { enabled: 1 }],
       ['updates.dismiss', { version: '' }],
       ['updates.dismiss', { version: 'x'.repeat(65) }],
       ['updates.dismiss', { version: 3 }],

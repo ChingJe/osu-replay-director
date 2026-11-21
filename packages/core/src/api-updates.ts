@@ -8,6 +8,13 @@
 
 import type { EmptyRequest } from './api.ts';
 
+/**
+ * The key of the settings of this computer (`SettingsChannels`) that holds the user's choice to
+ * have the application look for a newer version by itself: a boolean, on when absent. It is an
+ * ordinary setting; the check's own state (when it last looked, what it found) is kept apart.
+ */
+export const UPDATE_CHECK_SETTING = 'updateCheck';
+
 /** A release newer than the running version. */
 export interface AvailableUpdate {
   /** The version without a leading `v`, e.g. `0.2.0`. */
@@ -18,7 +25,7 @@ export interface AvailableUpdate {
 
 /** The answer of every `updates.*` channel: what the check knows now. */
 export interface UpdateStatus {
-  /** Whether the application checks by itself (on by default). */
+  /** Whether the application checks by itself (the {@link UPDATE_CHECK_SETTING}; on by default). */
   enabled: boolean;
   /** The version of the running application. */
   currentVersion: string;
@@ -40,13 +47,11 @@ export interface UpdateChannels {
   /**
    * Looks for a newer version. A check that is not `manual` (the one at start) sends no request
    * when the last attempt was within a day (an hour after a failure); a `manual` check (the
-   * settings' "Check now") always sends one. Neither sends a request when the check is turned
-   * off, or in a build that has no release to compare with (development). A failure is logged
-   * and shown only as `failed`.
+   * settings' "Check now") sends one unless the last attempt was within a minute. Neither sends
+   * a request when the check is turned off, or in a build that has no release to compare with
+   * (development). A failure is logged and shown only as `failed`.
    */
   'updates.check': { request: { manual: boolean }; response: UpdateStatus };
-  /** Turns the automatic check on or off. */
-  'updates.configure': { request: { enabled: boolean }; response: UpdateStatus };
   /** Stops the notice of `version` from showing again. */
   'updates.dismiss': { request: { version: string }; response: UpdateStatus };
 }
@@ -55,6 +60,5 @@ export interface UpdateChannels {
 export const UPDATE_IPC_CHANNELS = [
   'updates.status',
   'updates.check',
-  'updates.configure',
   'updates.dismiss',
 ] as const satisfies readonly (keyof UpdateChannels)[];
