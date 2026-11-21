@@ -397,6 +397,22 @@ describe('the cover, country and badges of a profile', () => {
     );
   });
 
+  it('keeps the first 256 characters of a very long description', async () => {
+    const { client, website } = setupClient(root);
+    website.on('GET /users/6000001/osu', {
+      json: extendedUser({
+        badges: [
+          {
+            image_url: 'https://assets.ppy.sh/profile-badges/long.png',
+            description: 'x'.repeat(1000),
+          },
+        ],
+      }),
+    });
+    const [badge] = (await client.user({ userId: 6000001 })).badgeList;
+    expect(badge!.description).toBe('x'.repeat(256));
+  });
+
   it('writes a badge without a description as an empty one', async () => {
     const { client, website } = setupClient(root);
     website.on('GET /users/6000001/osu', {
@@ -407,6 +423,14 @@ describe('the cover, country and badges of a profile', () => {
     expect((await client.user({ userId: 6000001 })).badgeList).toEqual([
       { imageUrl: 'https://assets.ppy.sh/profile-badges/plain.png', description: '' },
     ]);
+  });
+
+  it('keeps the first 64 characters of a very long country name', async () => {
+    const { client, website } = setupClient(root);
+    website.on('GET /users/6000001/osu', {
+      json: extendedUser({ country: { code: 'ZZ', name: 'c'.repeat(300) } }),
+    });
+    expect((await client.user({ userId: 6000001 })).countryName).toBe('c'.repeat(64));
   });
 
   it('has no country name when the answer gives none or an empty one', async () => {
@@ -451,6 +475,15 @@ describe('the beatmap of a best score', () => {
     });
     // The second score has no set: no beatmap.
     expect(second).not.toHaveProperty('beatmap');
+  });
+
+  it('keeps the first 256 characters of a very long title or difficulty name', async () => {
+    const { client, website } = setupClient(root);
+    website.on('GET /users/6000001/scores/best', {
+      json: withSet([{ beatmapset: { title: 't'.repeat(900), covers: {} } }]),
+    });
+    const scores = (await client.userBest(6000001, 77)).slice(0, 1);
+    expect(scores[0]!.beatmap!.title).toBe('t'.repeat(256));
   });
 
   it('has no cover when the website names none or another host, and no beatmap without a title', async () => {

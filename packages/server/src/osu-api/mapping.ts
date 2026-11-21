@@ -93,6 +93,15 @@ function countryCode(value: unknown): string | null {
 const GUEST_AVATAR = /\/avatar-guest(?:@2x)?\.png(?:[?#]|$)/;
 
 /**
+ * The longest text of a profile or a score's beatmap kept (a badge's description, a title): far
+ * beyond what the website allows, so that one odd answer cannot make a job's check fail.
+ */
+const MAX_KEPT_TEXT = 256;
+
+/** The longest country name kept (the website's are far shorter; a job checks names to 64). */
+const MAX_COUNTRY_NAME = 64;
+
+/**
  * A picture's address when it is of `kind` on the website's image hosts; null for none or an
  * address elsewhere (never fetched).
  */
@@ -129,7 +138,8 @@ function mapBadges(value: unknown): OsuBadge[] {
     if (imageUrl === null) continue;
     badges.push({
       imageUrl,
-      description: typeof item.description === 'string' ? item.description : '',
+      description:
+        typeof item.description === 'string' ? item.description.slice(0, MAX_KEPT_TEXT) : '',
     });
     if (badges.length === MAX_BADGE_LIST) break;
   }
@@ -142,8 +152,8 @@ function mapScoreBeatmap(beatmap: unknown, set: unknown): OsuScoreBeatmap | unde
   if (typeof set.title !== 'string' || typeof beatmap.version !== 'string') return undefined;
   const covers = isRecord(set.covers) ? set.covers : {};
   return {
-    title: set.title,
-    version: beatmap.version,
+    title: set.title.slice(0, MAX_KEPT_TEXT),
+    version: beatmap.version.slice(0, MAX_KEPT_TEXT),
     coverUrl: pictureUrl(covers.card, 'beatmapCover'),
   };
 }
@@ -281,7 +291,7 @@ export function mapUser(value: unknown, fetchedAt: number): OsuUser {
     coverUrl: coverUrl(json.cover),
     countryName:
       isRecord(json.country) && typeof json.country.name === 'string' && json.country.name !== ''
-        ? json.country.name
+        ? json.country.name.slice(0, MAX_COUNTRY_NAME)
         : null,
     monthlyPlayCounts: monthly
       .map((item, index) => {
