@@ -16,7 +16,6 @@ import { modBadgeParts, starsPillParts } from './card-pills.ts';
 import { pillNodes } from './card-plates.ts';
 import type { CardElement } from './card-spec.ts';
 import { textNode } from './card-text.ts';
-import type { StyleNode } from '../../types.ts';
 
 /** The text a count-up text shows when its number has counted up `progress` of the way. */
 function countingText(template: string, progress: string): string {
