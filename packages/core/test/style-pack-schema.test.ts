@@ -36,6 +36,31 @@ describe('the JSON Schema of style.json', () => {
     }
   });
 
+  it('accepts the scene of a scene’s pack, and refuses a scene it would not read', () => {
+    const scene = (value: unknown): Json =>
+      change((p) => {
+        p.type = 'results';
+        p.id = 'test:results.plain';
+        p.box = { width: 1920, height: 1080, resize: 'scale' };
+        p.place = { x: 0, y: 0 };
+        p.scene = value;
+        p.root = [{ type: 'text', text: '{player.name}', x: 0, y: 0, size: 40 }];
+      });
+    const good = { natural: 4200, settle: 1800, in: 0, out: 400, background: { blur: 28 } };
+    expect(schemaAccepts(SCHEMA, SCHEMA, scene(good))).toBe(true);
+    expect(validateStylePack(scene(good), ['style.json']).ok).toBe(true);
+    for (const bad of [
+      { natural: 999 },
+      { natural: 4200, in: 2001 },
+      { natural: 4200, background: { dim: 2 } },
+      { natural: 4200, extra: true },
+      {},
+    ]) {
+      expect(schemaAccepts(SCHEMA, SCHEMA, scene(bad)), JSON.stringify(bad)).toBe(false);
+      expect(validateStylePack(scene(bad), ['style.json']).ok).toBe(false);
+    }
+  });
+
   it('accepts a trimmed, capped and joined line and italic text', () => {
     const pack = change((p) => {
       p.root = [

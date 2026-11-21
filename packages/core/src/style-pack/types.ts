@@ -70,6 +70,23 @@ export interface StyleNode {
   [property: string]: unknown;
 }
 
+/**
+ * How a scene's pack is timed (see `sceneTimingOf`): the length it is made for, when its own
+ * animations are done, the card's own entrance and exit, and the background clip under it.
+ */
+export interface SceneTiming {
+  /** The length the pack is made for, ms. */
+  natural: number;
+  /** When all the animations of the pack's entrance are done, ms; left out: worked out from the animations. */
+  settle?: number;
+  /** The card's own entrance (fading in, growing from 96 %), ms; 0 for none. */
+  in?: number;
+  /** The card's own exit (fading out), ms; 0 for none. */
+  out?: number;
+  /** What the background clip under the card starts with. */
+  background?: { blur?: number; dim?: number; colour?: string };
+}
+
 export interface StylePackManifest {
   $schema?: string;
   format: typeof STYLE_PACK_FORMAT;
@@ -90,6 +107,8 @@ export interface StylePackManifest {
     minHeight?: number;
   };
   place: { x: number; y: number };
+  /** Only for the pack of a scene (and required there). */
+  scene?: SceneTiming;
   params?: StyleParam[];
   vars?: Record<string, string>;
   assets?: Record<string, StyleAsset>;

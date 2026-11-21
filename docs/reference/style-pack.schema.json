@@ -126,6 +126,48 @@
         }
       }
     },
+    "scene": {
+      "description": "Only for the pack of a scene (playerCard, beatmapCard, results), where it is required; the box of such a pack is the whole frame (1920 × 1080, scale) at place { x: 0, y: 0 }. A clip shorter than natural runs the pack's time faster by natural ÷ length, so the pack's animations still finish; the card's own entrance and exit (in, out) keep their real length.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["natural"],
+      "properties": {
+        "natural": {
+          "description": "The length the pack is made for, in ms.",
+          "type": "number",
+          "minimum": 1000,
+          "maximum": 10000
+        },
+        "settle": {
+          "description": "When all the animations of the pack's entrance are done, in ms (no later than natural). Left out: the latest end of the animations started by scene.enter (delay + duration × iterations); a pack that animates with expressions says it.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "in": {
+          "description": "The card's own entrance in ms: fading in while growing from 96 %. 0: none (the pack makes its own). Default 500.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2000
+        },
+        "out": {
+          "description": "The card's own exit in ms: fading out over the end of the clip. 0: none. Default 400. scene.exit happens this long before the end of the clip.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 2000
+        },
+        "background": {
+          "description": "What the background clip under the card starts with; any key left out takes the default (blur 28, dim 0.7, colour #0c1220).",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "blur": { "type": "number", "minimum": 0, "maximum": 100 },
+            "dim": { "type": "number", "minimum": 0, "maximum": 1 },
+            "colour": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }
+          }
+        }
+      }
+    },
     "params": {
       "type": "array",
       "maxItems": 32,

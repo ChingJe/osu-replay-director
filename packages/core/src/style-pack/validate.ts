@@ -29,6 +29,7 @@ import type { StylePackManifest } from './types.ts';
 import { checkKeyframes } from './validate-keyframes.ts';
 import { checkRoot } from './validate-nodes.ts';
 import { checkEnabledIf, checkParams, registerParams } from './validate-params.ts';
+import { checkScene } from './validate-scene.ts';
 
 /** The element types a pack can style: not the playfield and videos, which are drawn by the program. */
 export const PACK_TYPES: readonly StyledType[] = [
@@ -50,6 +51,7 @@ const TOP_KEYS = [
   'notice',
   'box',
   'place',
+  'scene',
   'params',
   'vars',
   'assets',
@@ -391,6 +393,7 @@ export function validateStylePack(
   }
   checkIdentity(context, json, options);
   checkBox(context, json);
+  checkScene(context, json);
   checkVars(context, json.vars);
   registerParams(context, json.params);
   const files = checkFiles(context, json, fileNames);
