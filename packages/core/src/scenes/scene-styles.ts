@@ -1,7 +1,7 @@
 /**
- * The styles of the scenes: a scene's style is its card. The built-in scene styles
- * (`builtin:playerCard.centred`…, listed in the style registry) each stand for a built-in
- * template; a style pack of a scene (an installed one) draws its own card. An export job carries
+ * The styles of the scenes: a scene's style is its card. A built-in scene style (listed in the
+ * style registry) is a built-in style pack (`builtin:playerCard.classic`…) or stands for a
+ * built-in template; a style pack of a scene (an installed one) draws its own card. An export job carries
  * the packs it uses, so that a card of an installed pack, or a built-in style that changes later,
  * does not change a video already made.
  */

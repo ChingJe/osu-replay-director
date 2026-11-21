@@ -29,7 +29,7 @@ export interface CardMotion {
 /** What an element needs of the play: see `requirementTest`. */
 export type CardRequirement = 'online' | 'offline' | 'pp' | 'failed' | 'passed' | 'strains';
 
-/** The colours of a card's text: the theme's, the accent parameter, or the failure red. */
+/** The colours of a card's text: the theme's or the accent parameter. */
 export type CardColour = 'text' | 'muted' | 'accent';
 
 /** The text a text-like element is drawn in; the size is in pixels of the 1920 × 1080 frame. */

@@ -38,9 +38,12 @@ export interface TextSpec {
 }
 
 /**
- * A text node. PixiJS places a text by its anchor, which counts the distance of its shadow in the
- * text's size; the node is moved back by that distance when it is drawn (`translate`, which does
- * not change the box the node takes up), so that the text sits where its box and alignment say.
+ * A text node. The cards drew their text with PixiJS's anchor, which counts the distance of the
+ * text's shadow in the text's size, so a shadowed text sat up to that distance above and left of
+ * the place its box and alignment give it. The pack renderer adds that distance back (a shadow
+ * never moves a text), so the node is moved by it again (`translate`, which does not change the
+ * box the node takes up) to stay where the cards always had their text. A pack of its own does
+ * not need this; dropping it here would move the text of the cards by up to 2 px.
  */
 export function textNode(spec: TextSpec): StyleNode {
   const align = spec.align ?? 'left';

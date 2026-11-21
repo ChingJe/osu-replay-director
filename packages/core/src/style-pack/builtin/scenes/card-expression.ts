@@ -13,13 +13,14 @@ export function num(value: number): string {
   return value < 0 ? `(${text})` : text;
 }
 
-/**
- * The distance of the soft shadow under a card's text, in pixels: 2 when the theme gives text a
- * shadow, else none. A text is placed by PixiJS's anchor, which counts this distance in the
- * text's size, so the text is moved back by it (see `textNode`).
- */
+/** The name of the variable that holds the distance of the soft shadow under a card's text. */
 export const GROW = 'grow';
 
+/**
+ * The distance of the soft shadow under a card's text, in pixels: 2 when the theme gives text a
+ * shadow, else none. The cards place their text as they always did, with the shadow's distance
+ * counted in the text's anchor (see `textNode`).
+ */
 export const GROW_EXPRESSION = 'theme.shadow > 0 ? 2 : 0';
 
 /** The expression of a text colour. */
