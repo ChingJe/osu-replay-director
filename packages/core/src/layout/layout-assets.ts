@@ -9,7 +9,6 @@
 import { ASSET_KEY } from '../asset-refs.ts';
 import type { AssetType } from '../asset-refs.ts';
 import type { SceneKind } from '../scene-kinds.ts';
-import type { SceneChoice } from '../scenes/scene-styles.ts';
 import { BUILTIN_STYLES } from '../style-pack/builtin-styles.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import type { VideoLayout } from './layout.ts';
@@ -17,7 +16,17 @@ import type { VideoLayout } from './layout.ts';
 /** What names files by styles: the layout's elements and the scenes' cards (each optional). */
 export interface AssetUsers {
   readonly layout?: Readonly<VideoLayout> | undefined;
-  readonly scenes?: Readonly<Partial<Record<SceneKind, Readonly<SceneChoice>>>> | undefined;
+  /** Each scene's style and option values (a `SceneChoice`; the layout does not import the scenes). */
+  readonly scenes?:
+    | Readonly<
+        Partial<
+          Record<
+            SceneKind,
+            { readonly styleId: string; readonly options: Readonly<Record<string, unknown>> }
+          >
+        >
+      >
+    | undefined;
 }
 
 /**
