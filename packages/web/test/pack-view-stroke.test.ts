@@ -102,3 +102,39 @@ describe('the alignment of the stroke of a box', () => {
     view.destroy();
   });
 });
+
+describe('the shape of a pack ellipse', () => {
+  /** The primitives the shape is drawn with, by kind. */
+  function primitivesOf(node: EllipseFrame): string[] {
+    const view = new PackView();
+    view.update([node], CONTEXT);
+    const graphics = view.display.children[0]!.children[0] as Graphics;
+    const kinds = graphics.context.instructions.flatMap((entry) => {
+      const { path } = entry.data as unknown as {
+        path: { shapePath: { shapePrimitives: { shape: { type: string } }[] } };
+      };
+      return path.shapePath.shapePrimitives.map((primitive) => primitive.shape.type);
+    });
+    view.destroy();
+    return kinds;
+  }
+
+  const fill = { kind: 'colour', r: 255, g: 255, b: 255, a: 1 } as const;
+
+  it('is a circle when its width and height are equal, and an ellipse otherwise', () => {
+    const round = { ...(stroked('ellipse', 4) as EllipseFrame), width: 30, fill };
+    expect(primitivesOf(round)).toEqual(['circle', 'circle']);
+    const oval = { ...round, width: 40 };
+    expect(primitivesOf(oval)).toEqual(['ellipse', 'ellipse']);
+  });
+
+  it('is a circle of the same size with the stroke on its edge or outside it', () => {
+    const round = { ...(stroked('ellipse', 4, 'outside') as EllipseFrame), width: 30, fill };
+    expect(primitivesOf(round)).toEqual(['circle', 'circle']);
+    const view = new PackView();
+    view.update([round], CONTEXT);
+    const bounds = (view.display.children[0]!.children[0] as Graphics).getLocalBounds();
+    expect([bounds.x, bounds.width]).toEqual([-4, 38]);
+    view.destroy();
+  });
+});

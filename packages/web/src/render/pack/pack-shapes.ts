@@ -208,13 +208,23 @@ function grow(radii: Radii, by: number): Radii {
   ];
 }
 
+/**
+ * An ellipse as the current path; a round one (equal radii) is a circle, which Pixi triangulates
+ * differently from an ellipse of the same size, so that a pack's circle is drawn as the
+ * application's own circles are.
+ */
+function ellipsePath(graphics: Graphics, x: number, y: number, rx: number, ry: number): void {
+  if (rx === ry) graphics.circle(x, y, rx);
+  else graphics.ellipse(x, y, rx, ry);
+}
+
 export function drawEllipse(graphics: Graphics, node: EllipseFrame): Made {
   graphics.clear();
   const { width, height } = node;
   if (width <= 0 || height <= 0) return null;
   let made: Made = null;
   if (node.fill !== null) {
-    graphics.ellipse(width / 2, height / 2, width / 2, height / 2);
+    ellipsePath(graphics, width / 2, height / 2, width / 2, height / 2);
     made = fill(graphics, node.fill, width, height);
   }
   if (node.stroke !== null) {
@@ -222,7 +232,7 @@ export function drawEllipse(graphics: Graphics, node: EllipseFrame): Made {
     const w =
       align === 'inside' ? Math.min(node.stroke.width, width / 2, height / 2) : node.stroke.width;
     const out = align === 'inside' ? -w / 2 : align === 'center' ? 0 : w / 2;
-    graphics.ellipse(width / 2, height / 2, width / 2 + out, height / 2 + out);
+    ellipsePath(graphics, width / 2, height / 2, width / 2 + out, height / 2 + out);
     graphics.stroke({
       width: w,
       color: colourNumber(node.stroke.colour),
