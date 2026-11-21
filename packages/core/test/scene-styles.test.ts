@@ -8,6 +8,10 @@ import {
   sceneStyleTemplate,
 } from '../src/scenes/scene-styles.ts';
 import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
+import { packStyleDefinition } from '../src/style-pack/pack-style.ts';
+import { validateStylePack } from '../src/style-pack/validate.ts';
+import { registryWithPacks } from '../src/styles/registry.ts';
+import { scenePackManifest } from '../../../test-support/scene-pack.ts';
 
 describe('scene styles', () => {
   it('give every built-in scene style its built-in template', () => {
@@ -133,5 +137,41 @@ describe('resolveSceneLooks', () => {
       ppSource: true,
     });
     expect(warnings).toEqual([]);
+  });
+
+  it('keeps a scene in an installed pack with its options completed, and falls back for a pack of another scene or one that is gone', () => {
+    const checked = (kind: 'playerCard' | 'results') => {
+      const result = validateStylePack(JSON.parse(JSON.stringify(scenePackManifest(kind))), [
+        'style.json',
+      ]);
+      if (!result.ok) throw new Error('the pack is not sound');
+      return packStyleDefinition(result.pack.manifest, result.pack.needs, 'e'.repeat(64));
+    };
+    const registry = registryWithPacks(BUILTIN_STYLES, [checked('playerCard'), checked('results')]);
+    const choices = {
+      ...builtinSceneChoices({ align: 'center' }),
+      playerCard: { styleId: 'example:playerCard.plain', options: { bar: false, extra: 1 } },
+    };
+    const kept = resolveSceneLooks(choices, registry);
+    expect(kept.warnings).toEqual([]);
+    expect(kept.scenes.playerCard).toEqual({
+      styleId: 'example:playerCard.plain',
+      options: { bar: false, colour: '#ff5050', size: 96 },
+    });
+    // A pack of the results is not a player card's style.
+    const wrong = resolveSceneLooks(
+      { ...choices, playerCard: { styleId: 'example:results.plain', options: {} } },
+      registry,
+    );
+    expect(wrong.scenes.playerCard).toEqual({ styleId: 'builtin:playerCard.centred', options: {} });
+    expect(wrong.warnings.map((w) => [w.scene, w.style.problem, w.style.fallback])).toEqual([
+      ['playerCard', 'wrongType', 'builtin:playerCard.centred'],
+    ]);
+    // The pack is not installed (any more): the scene's default, with its options at their defaults.
+    const gone = resolveSceneLooks(choices, BUILTIN_STYLES);
+    expect(gone.scenes.playerCard).toEqual({ styleId: 'builtin:playerCard.centred', options: {} });
+    expect(gone.warnings.map((w) => [w.scene, w.style.problem, w.style.styleId])).toEqual([
+      ['playerCard', 'unknown', 'example:playerCard.plain'],
+    ]);
   });
 });
