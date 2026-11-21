@@ -18,6 +18,7 @@ import { cardPack } from '../src/style-pack/builtin/scenes/card-pack.ts';
 import { element, motion, rect } from '../src/style-pack/builtin/scenes/card-spec.ts';
 import type { FrameNode } from '../src/style-pack/run/frame-types.ts';
 import { validateStylePack } from '../src/style-pack/validate.ts';
+import { CLASSIC_THEME, DIRECTOR_THEME } from '../src/theme/theme.ts';
 import { ONLINE, OFFLINE, box, byId, cardFrame } from './scene-card-fixtures.ts';
 
 const SETTLED = 3000;
@@ -205,6 +206,11 @@ describe('the pill of the star rating', () => {
     expect(byId(starsFrame(null), 'cstarspill')).toBeUndefined();
   });
 
+  it('is rounded to half its height', () => {
+    const plate = byId(starsFrame(7.214), 'cstarsplate')!.node;
+    expect(plate.type === 'rect' && plate.radius).toEqual([24, 24, 24, 24]);
+  });
+
   it('has no shadow, in a theme with one or not', () => {
     const text = byId(starsFrame(7.2), 'cstarstext')!.node;
     expect(text.type === 'text' && text.shadow).toBeNull();
@@ -354,6 +360,54 @@ describe('the mod badges', () => {
     expect(row('right')).toEqual([254, 332]);
   });
 
+  it('are coloured by the kind of mod, with the light text of NM on its dark badge', () => {
+    const colours = (acronyms: string[]) => {
+      const frame = cardFrame(
+        BEATMAP_CARD_CLASSIC,
+        played((d) => {
+          d.play.mods = acronyms.map((acronym) => ({ acronym }));
+        }),
+        { align: 'center' },
+        SETTLED,
+      );
+      const hex = (colour: unknown): string => {
+        const { r, g, b } = colour as { r: number; g: number; b: number };
+        return `#${[r, g, b].map((part) => part.toString(16).padStart(2, '0')).join('')}`;
+      };
+      return (byId(frame, 'cmodsmods')!.node as Extract<FrameNode, { type: 'group' }>).children.map(
+        (badge) => {
+          const [plate, , text] = (badge as Extract<FrameNode, { type: 'group' }>).children;
+          return [
+            plate!.type === 'rect' ? hex(plate.fill) : '',
+            text!.type === 'text' ? hex(text.colour) : '',
+          ];
+        },
+      );
+    };
+    const light = '#ffd36e';
+    const dark = '#141821';
+    expect(colours(['HD', 'FL', 'FI', 'BL'])).toEqual(Array(4).fill([light, dark]));
+    expect(colours(['HR', 'SD', 'PF'])).toEqual(Array(3).fill(['#ff8a7a', dark]));
+    expect(colours(['DT', 'NC', 'DA'])).toEqual(Array(3).fill(['#c79bff', dark]));
+    expect(colours(['EZ', 'NF', 'HT', 'DC'])).toEqual(Array(4).fill(['#8fe3a5', dark]));
+    expect(colours(['RX', 'AP', 'AT', 'SO', 'CN'])).toEqual(Array(5).fill(['#7cc4ff', dark]));
+    // A mod without a kind, and none.
+    expect(colours(['TD', 'ZZ'])).toEqual(Array(2).fill(['#b4bccb', dark]));
+    expect(colours([])).toEqual([['#3a4150', '#b4bccb']]);
+  });
+
+  it('are rounded by a quarter of their height, no more than the theme rounds its cards', () => {
+    const radius = (theme: typeof CLASSIC_THEME) => {
+      const frame = cardFrame(BEATMAP_CARD_CLASSIC, ONLINE, { align: 'center' }, SETTLED, theme);
+      const badge = (byId(frame, 'cmodsmods')!.node as Extract<FrameNode, { type: 'group' }>)
+        .children[0] as Extract<FrameNode, { type: 'group' }>;
+      const plate = badge.children[0]!;
+      return plate.type === 'rect' ? plate.radius[0] : null;
+    };
+    expect(radius(CLASSIC_THEME)).toBe(10);
+    expect(radius(DIRECTOR_THEME)).toBe(4);
+  });
+
   it('puts the row at the right of the compact card’s box, by the layout’s alignment', () => {
     const frame = cardFrame(
       BEATMAP_CARD_COMPACT,
@@ -400,6 +454,43 @@ describe('the difficulty bars', () => {
     const over = played((d) => void Object.assign(d.beatmap, { ar: 13.3, hp: 0 }));
     expect(bar(SETTLED, over)('arbar')!.node.width).toBe(500);
     expect(bar(SETTLED, over)('hpbar')).toBeUndefined();
+  });
+
+  it('start to show a fill once it is more than half a pixel wide', () => {
+    let first: number | null = null;
+    for (let time = 550; time < 700 && first === null; time += 0.01) {
+      const node = bar(time)('arbar')?.node;
+      if (node !== undefined) first = node.width;
+    }
+    expect(first).toBeGreaterThan(0.5);
+    expect(first).toBeLessThan(0.52);
+  });
+
+  it('round the track and the fill by 6 px, no more than the theme rounds its cards or half the fill', () => {
+    const corner = (theme: typeof CLASSIC_THEME, time: number, name: string) => {
+      const frame = cardFrame(BEATMAP_CARD_CLASSIC, ONLINE, { align: 'center' }, time, theme);
+      const node = byId(frame, `cdifficulty${name}`)!.node;
+      return node.type === 'rect' ? node.radius[0] : null;
+    };
+    expect(corner(CLASSIC_THEME, SETTLED, 'artrack')).toBe(6);
+    expect(corner(DIRECTOR_THEME, SETTLED, 'artrack')).toBe(4);
+    expect(corner(CLASSIC_THEME, SETTLED, 'arbar')).toBe(6);
+    expect(corner(DIRECTOR_THEME, SETTLED, 'arbar')).toBe(4);
+    // A fill that is not yet wide is rounded by half of its width at most.
+    const frame = bar(450 + 100 + 40)('arbar')!.node;
+    expect(frame.type === 'rect' && frame.radius[0]).toBeLessThanOrEqual(frame.width / 2);
+  });
+
+  it('spaces the names of the bars by the theme’s spacing and 0.04 sizes', () => {
+    const frame = cardFrame(
+      BEATMAP_CARD_CLASSIC,
+      ONLINE,
+      { align: 'center' },
+      SETTLED,
+      DIRECTOR_THEME,
+    );
+    const name = byId(frame, 'cdifficultyarname')!.node;
+    expect(name.type === 'text' && name.letterSpacing).toBeCloseTo((0.04 + 0.08) * 24, 9);
   });
 
   it('keep a bar’s ends no rounder than the bar is wide', () => {
