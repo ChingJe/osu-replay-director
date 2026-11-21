@@ -218,7 +218,8 @@ export function buildTimeline(config: StudioTimelineConfig, hooks: TimelineHooks
     waveStore,
     {
       songUrl: config.songUrl,
-      elements: () => jobElements(state.layout, layoutAssets({ layout: state.layout }, knownAssets())),
+      elements: () =>
+        jobElements(state.layout, layoutAssets({ layout: state.layout }, knownAssets())),
     },
     () => hooks.drawWaves(),
   );

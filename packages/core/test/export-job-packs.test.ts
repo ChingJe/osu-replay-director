@@ -176,7 +176,7 @@ describe('the files of a job’s scene cards', () => {
   it('refuses a file that nothing uses once the card names another', () => {
     const job = jobWithPicture();
     job.look.assets = [{ sha256: PICTURE, type: 'png', name: 'card.png' }];
-    job.look.scenes.results.options.picture = '';
+    job.look.scenes.results.options = { ...job.look.scenes.results.options, picture: '' };
     expect(checkExportJob(job)).toBe(
       'look.assets[0] must be a file the layout, a scene or a sound clip uses',
     );
