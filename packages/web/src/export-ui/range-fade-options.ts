@@ -1,15 +1,18 @@
 /**
- * The export dialog's options for the fade at the two ends of a written range: a switch, how long
- * (in seconds), and a small drawing of the two ramps. A range can start or end in the middle of
- * a clip, so without a fade its first and last frames are hard cuts; the fade takes the picture
- * from black and back, and the sound with it, on top of the fades the clips have. A whole video
- * has no such ends, so the options are off (and out of reach) for it.
+ * The export dialog's "Fade ends" row: the options for the fade at the two ends of a written
+ * range, which are a switch, how long (in seconds), and for a range a small drawing of the two
+ * ramps. A range can start or end in the middle of a clip, so without a fade its first and last
+ * frames are hard cuts; the fade takes the picture from black and back, and the sound with it, on
+ * top of the fades the clips have. A whole video has no such ends, so the options are dimmed and
+ * out of reach for it (the "?" beside the label still explains why).
  */
 
 import { RANGE_FADE_LIMITS } from '@ord/core/edit';
-import { el } from '../dom.ts';
+import { helpButton } from '../help/help-button.ts';
 import type { RangeFadePrefs } from '../prefs/export-prefs.ts';
 import { createSwitch } from '../ui/switch.ts';
+import { el } from '../dom.ts';
+import { exportRow } from './export-row.ts';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 /** The drawing's width in its own units. */
@@ -33,7 +36,7 @@ export class RangeFadeOptions {
   private readonly length: HTMLInputElement;
   private readonly drawing: SVGSVGElement;
   private readonly ramps: SVGPathElement;
-  private readonly hint: HTMLElement;
+  private readonly controls: HTMLElement;
   private current: RangeFadePrefs;
   /** The length of the range, ms; null while the whole video is written. */
   private rangeMs: number | null = null;
@@ -43,6 +46,7 @@ export class RangeFadeOptions {
     this.onChange = onChange;
     const toggle = createSwitch({
       label: "Fade the range's head and tail",
+      stateText: { on: 'On', off: 'Off' },
       name: 'export-range-fade',
       checked: initial.enabled,
       onChange: (enabled) => this.set({ ...this.current, enabled }),
@@ -77,22 +81,32 @@ export class RangeFadeOptions {
     this.drawing.setAttribute('class', 'export-range-fade__drawing');
     this.drawing.setAttribute('aria-hidden', 'true');
     this.drawing.append(frame, this.ramps);
-    this.hint = el('p', { class: 'export-range-fade__hint faint' });
-    this.element = el(
+    this.controls = el(
       'div',
       { class: 'export-range-fade', attrs: { 'data-export': 'range-fade' } },
       [
-        el('div', { class: 'export-range-fade__line' }, [
-          toggle,
-          el('label', { class: 'input input--sm export-range-fade__input' }, [
-            this.length,
-            el('span', { class: 'faint', text: 's' }),
-          ]),
+        toggle,
+        el('label', { class: 'input input--sm export-range-fade__input' }, [
+          this.length,
+          el('span', { class: 'faint', text: 's' }),
         ]),
         this.drawing,
-        this.hint,
       ],
     );
+    this.element = exportRow(
+      'Fade ends',
+      [this.controls],
+      helpButton(
+        'export-range-fade',
+        'Fade the range’s ends',
+        [
+          'A range can start or end in the middle of a clip, so its first and last frames are hard cuts. This fades them, sound and picture, on top of the fades the clips have.',
+          'A whole video has only the fades its clips have, so this is off for it.',
+        ],
+        'export-video',
+      ),
+    );
+    this.element.classList.add('export-fade-row');
     this.render();
   }
 
@@ -122,8 +136,9 @@ export class RangeFadeOptions {
     const { enabled, ms } = this.current;
     const { rangeMs } = this;
     const inRange = rangeMs !== null;
-    this.element.inert = !inRange;
+    this.controls.inert = !inRange;
     this.element.classList.toggle('is-disabled', !inRange);
+    this.drawing.toggleAttribute('hidden', !inRange);
     this.length.disabled = !inRange || !enabled;
     this.length.value = (ms / 1000).toFixed(1);
     const shown = inRange && enabled ? effectiveFadeMs(ms, rangeMs) : 0;
@@ -134,11 +149,5 @@ export class RangeFadeOptions {
         ? ''
         : `M0,30 L${share},6 L${share},30 Z M${DRAWING_WIDTH - share},6 L${DRAWING_WIDTH},30 L${DRAWING_WIDTH - share},30 Z`,
     );
-    const seconds = (value: number): string => (value / 1000).toFixed(1);
-    this.hint.textContent = !inRange
-      ? 'Set In and Out and write that part to fade its ends. A whole video has only the fades its clips have.'
-      : enabled
-        ? `Sound and picture fade in over the first ${seconds(shown)} s of the range and out over the last ${seconds(shown)} s, on top of the fades the clips have.`
-        : 'A range can start or end in the middle of a clip, so its first and last frames are hard cuts. This fades them, sound and picture.';
   }
 }

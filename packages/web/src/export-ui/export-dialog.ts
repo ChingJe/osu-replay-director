@@ -30,6 +30,7 @@ import type {
   ReplayInfo,
 } from '@ord/core';
 import { el } from '../dom.ts';
+import { helpButton } from '../help/help-button.ts';
 import type { ExportSettingsChoice, RangeFadePrefs } from '../prefs/export-prefs.ts';
 import { call } from '../ipc.ts';
 import { ENCODER_HELP, describeError } from '../messages.ts';
@@ -44,6 +45,7 @@ import { createSwitch } from '../ui/switch.ts';
 import { showToast } from '../ui/toast.ts';
 import { fileNameValues } from './job-names.ts';
 import { formatLength } from '../ui/time-format.ts';
+import { exportRow } from './export-row.ts';
 import { RangeFadeOptions } from './range-fade-options.ts';
 import { playEstimate, videoSummary } from './video-summary.ts';
 import type { PlayEstimate } from './video-summary.ts';
@@ -69,11 +71,17 @@ const PLACEHOLDER_VALUES: FileNameValues = Object.freeze({
 });
 
 function row(label: string, ...controls: Node[]): HTMLElement {
-  return el('div', { class: 'export-row' }, [
-    el('span', { class: 'export-row__label', text: label }),
-    el('div', { class: 'export-row__control' }, controls),
-  ]);
+  return exportRow(label, controls);
 }
+
+/** A row whose label has a "?" beside it, which says in short what the row is for. */
+function helpRow(label: string, help: HTMLElement, ...controls: Node[]): HTMLElement {
+  return exportRow(label, controls, help);
+}
+
+/** The text of the "?" beside Range. */
+const RANGE_HELP =
+  'Writes the whole video, or only the part between In and Out. Set In and Out in the studio (I and O) to write only a part.';
 
 /** The encoders of this ffmpeg the dialog offers: those that work or may (not tried yet). */
 function usableEncoders(info: FfmpegInfo | null): FfmpegVideoEncoder[] {
@@ -203,11 +211,6 @@ export function openExportDialog(job: ExportJob, host: ExportDialogHost): Promis
         }
       },
     });
-    const encoderHelp = el('p', {
-      class: 'export-note faint',
-      text: ENCODER_HELP,
-      attrs: { 'data-export-encoder-help': '' },
-    });
     const ffmpegNote = el('p', { class: 'export-note faint' });
     const codecRow = row('Codec', codec.element);
     const ffmpegRow = row('ffmpeg encoder', ffmpegEncoder.element, aacBitrate.element);
@@ -326,9 +329,10 @@ export function openExportDialog(job: ExportJob, host: ExportDialogHost): Promis
       const written = draft.output.range !== null && grid !== null ? grid.range : null;
       fade.update(written === null ? null : written.end - written.start);
       if (written !== null) draft.output.range = { ...written, fadeMs: fade.fadeMs };
+      // Without marks there is nothing to say here; the "?" beside Range explains how to set them.
       rangeNote.textContent =
         grid === null
-          ? 'Set In and Out in the studio (I and O) to write only a part.'
+          ? ''
           : `${formatLength(grid.range.end - grid.range.start)}${
               grid.moved && draft.output.range !== null
                 ? `, starting on the first frame at or after In at ${draft.video.fps} fps`
@@ -382,8 +386,11 @@ export function openExportDialog(job: ExportJob, host: ExportDialogHost): Promis
 
     parts.body.append(
       el('div', { class: 'export-form' }, [
-        row('Encoder', encoderKind.element),
-        encoderHelp,
+        helpRow(
+          'Encoder',
+          helpButton('export-encoder', 'Encoder', ENCODER_HELP, 'export-video'),
+          encoderKind.element,
+        ),
         codecRow,
         ffmpegRow,
         ffmpegNote,
@@ -392,8 +399,13 @@ export function openExportDialog(job: ExportJob, host: ExportDialogHost): Promis
         row('Quality', quality.element, bitrateNote),
         row('Motion blur', blur, blurFrames.element),
         row('Loudness', loudness),
-        row('Range', rangeSelect.element, rangeNote),
-        row('', fade.element),
+        helpRow(
+          'Range',
+          helpButton('export-range', 'Range', RANGE_HELP, 'export-video'),
+          rangeSelect.element,
+          rangeNote,
+        ),
+        fade.element,
         row('Folder', folderText, browse, defaultFolder),
         row('File name', el('label', { class: 'input export-name' }, [nameInput])),
         namePreview,
