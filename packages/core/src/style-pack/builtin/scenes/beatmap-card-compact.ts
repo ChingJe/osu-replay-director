@@ -1,5 +1,5 @@
 import { cardPack } from './card-pack.ts';
-import { ACCENT_PARAM, FLAT_BACKGROUND } from './card-params.ts';
+import { FLAT_BACKGROUND } from './card-params.ts';
 import { element, motion, rect } from './card-spec.ts';
 import type { CardElement } from './card-spec.ts';
 import type { StylePackManifest } from '../../types.ts';
@@ -104,7 +104,6 @@ export const BEATMAP_CARD_COMPACT: StylePackManifest = cardPack({
       default: true,
       help: 'Favourites, plays and ranked date (osu! API).',
     },
-    ACCENT_PARAM,
   ],
   natural: 3600,
   background: FLAT_BACKGROUND,

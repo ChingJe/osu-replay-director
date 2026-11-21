@@ -93,7 +93,7 @@ describe('scene styles', () => {
       'builtin:playerCard.classic': ['align=center', 'accent=accent'],
       'builtin:playerCard.compact': ['stats=true', 'playCount=false', 'accent=accent'],
       'builtin:beatmapCard.classic': ['align=center', 'accent=accent'],
-      'builtin:beatmapCard.compact': ['difficulty=true', 'website=true', 'accent=accent'],
+      'builtin:beatmapCard.compact': ['difficulty=true', 'website=true'],
       'builtin:results.showcase': ['strain=true', 'ranking=true', 'corners=true', 'ppSource=true'],
     });
   });
