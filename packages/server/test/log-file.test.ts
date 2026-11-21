@@ -10,7 +10,7 @@ import {
 } from '../src/logging/log-file.ts';
 import type { LogFs } from '../src/logging/log-file.ts';
 import { createEntryLimit } from '../src/logging/entry-limit.ts';
-import { hideHomeFolder, redact } from '../src/logging/redact.ts';
+import { homeFolderHider, redact } from '../src/logging/redact.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
 
 let folder: string;
@@ -365,22 +365,22 @@ describe('redact', () => {
   });
 });
 
-describe('hideHomeFolder', () => {
+describe('homeFolderHider', () => {
   const home = 'C:\\Users\\Ann';
 
   it('finds a Windows home folder as written, with slashes, and inside a JSON string', () => {
-    expect(hideHomeFolder('open C:\\Users\\Ann\\Videos\\a.mp4 now', home, true)).toBe(
+    expect(homeFolderHider(home, true)('open C:\\Users\\Ann\\Videos\\a.mp4 now')).toBe(
       'open ~\\Videos\\a.mp4 now',
     );
-    expect(hideHomeFolder('file:///C:/Users/Ann/Videos', home, true)).toBe('file:///~/Videos');
-    expect(hideHomeFolder('{"p":"C:\\\\Users\\\\Ann\\\\x"}', home, true)).toBe('{"p":"~\\\\x"}');
+    expect(homeFolderHider(home, true)('file:///C:/Users/Ann/Videos')).toBe('file:///~/Videos');
+    expect(homeFolderHider(home, true)('{"p":"C:\\\\Users\\\\Ann\\\\x"}')).toBe('{"p":"~\\\\x"}');
   });
 
   it('ignores letter case only when asked, and never matches a longer name', () => {
-    expect(hideHomeFolder('c:\\users\\ann\\x', home, true)).toBe('~\\x');
-    expect(hideHomeFolder('c:\\users\\ann\\x', home, false)).toBe('c:\\users\\ann\\x');
-    expect(hideHomeFolder('C:\\Users\\Anna\\x', home, true)).toBe('C:\\Users\\Anna\\x');
-    expect(hideHomeFolder('/home/x', '/', false)).toBe('/home/x');
-    expect(hideHomeFolder('/root/x and /root', '/root/', false)).toBe('~/x and ~');
+    expect(homeFolderHider(home, true)('c:\\users\\ann\\x')).toBe('~\\x');
+    expect(homeFolderHider(home, false)('c:\\users\\ann\\x')).toBe('c:\\users\\ann\\x');
+    expect(homeFolderHider(home, true)('C:\\Users\\Anna\\x')).toBe('C:\\Users\\Anna\\x');
+    expect(homeFolderHider('/', false)('/home/x')).toBe('/home/x');
+    expect(homeFolderHider('/root/', false)('/root/x and /root')).toBe('~/x and ~');
   });
 });

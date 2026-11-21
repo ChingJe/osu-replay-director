@@ -40,14 +40,15 @@ function escapeForPattern(text: string): string {
 }
 
 /**
- * `text` with the user's home folder written as `~`, so that a log sent with a report does not
- * carry the account name that is part of every path under it. The folder is found as the system
- * spells it, with `/` for `\`, and as a JSON string holds it (`\\` for `\`); on Windows in any
- * letter case. Only a whole folder name matches (`/home/ann` is not `/home/anna`).
+ * A function that writes the user's home folder as `~` in a text, so that a log sent with a report
+ * does not carry the account name that is part of every path under it. The folder is found as the
+ * system spells it, with `/` for `\`, and as a JSON string holds it (`\\` for `\`); on Windows in
+ * any letter case. Only a whole folder name matches (`/home/ann` is not `/home/anna`). The
+ * pattern is made once, for the folder given.
  */
-export function hideHomeFolder(text: string, home: string, ignoreCase: boolean): string {
+export function homeFolderHider(home: string, ignoreCase: boolean): (text: string) => string {
   const folder = home.replace(/[\\/]+$/, '');
-  if (folder === '') return text;
+  if (folder === '') return (text) => text;
   const spellings = new Set([
     folder,
     folder.replaceAll('\\', '/'),
@@ -58,5 +59,5 @@ export function hideHomeFolder(text: string, home: string, ignoreCase: boolean):
     `(?:${alternatives})(?=$|[\\s\\\\/"'<>()\\[\\]{},;:])`,
     ignoreCase ? 'gi' : 'g',
   );
-  return text.replace(pattern, '~');
+  return (text) => text.replace(pattern, '~');
 }

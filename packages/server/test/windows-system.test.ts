@@ -11,9 +11,12 @@ describe('windowsSystemProgram', () => {
     );
   });
 
-  it('falls back to C:\\Windows when SystemRoot is missing or not an absolute path', () => {
+  it('falls back to C:\\Windows when SystemRoot is missing, relative or not on a drive', () => {
     expect(windowsSystemProgram('reg.exe', {})).toBe('C:\\Windows\\System32\\reg.exe');
     expect(windowsSystemProgram('reg.exe', { SystemRoot: '.' })).toBe(
+      'C:\\Windows\\System32\\reg.exe',
+    );
+    expect(windowsSystemProgram('reg.exe', { SystemRoot: '\\\\host\\share\\Windows' })).toBe(
       'C:\\Windows\\System32\\reg.exe',
     );
     expect(windowsSystemProgram('reg.exe', { SystemRoot: '' })).toBe(

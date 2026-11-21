@@ -12,6 +12,6 @@ export function windowsSystemProgram(
   env: Readonly<Record<string, string | undefined>> = process.env,
 ): string {
   const root = env.SystemRoot ?? env.SYSTEMROOT;
-  const windows = root !== undefined && path.win32.isAbsolute(root) ? root : 'C:\\Windows';
+  const windows = root !== undefined && /^[A-Za-z]:\\/.test(root) ? root : 'C:\\Windows';
   return path.win32.join(windows, 'System32', name);
 }
