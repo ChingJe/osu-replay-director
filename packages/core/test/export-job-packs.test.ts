@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { sampleExportJob, sampleJobWithScenePack } from '../../../test-support/export-job.ts';
+import {
+  sampleExportJob,
+  sampleJobWithScenePack,
+  withScenePack,
+} from '../../../test-support/export-job.ts';
 import { checkExportJob, validateStylePack } from '../src/index.ts';
 import type { ExportJob, InstalledStylePack, PlacedElement } from '../src/index.ts';
 import { examplePack } from './style-pack-fixtures.ts';
@@ -143,5 +147,38 @@ describe('the style packs of a job’s scenes', () => {
       job.look.stylePacks = jobWithScenePack().look.stylePacks;
       expect(checkExportJob(job)).toMatch(/^look\.(scenes|stylePacks)/);
     }
+  });
+});
+
+describe('the files of a job’s scene cards', () => {
+  const PICTURE = 'c'.repeat(64);
+  const jobWithPicture = (file = PICTURE): ExportJob =>
+    withScenePack(sampleExportJob(), 'results', { picture: file }, { picture: true });
+
+  it('lists the file a card’s asset option names, as a layout element’s', () => {
+    const job = jobWithPicture();
+    expect(checkExportJob(job)).toBe(
+      `look.assets must be a list with every file the job uses (${PICTURE} is missing)`,
+    );
+    job.look.assets = [{ sha256: PICTURE, type: 'png', name: 'card.png' }];
+    expect(checkExportJob(job)).toBeNull();
+  });
+
+  it('needs no file while the option names none, and refuses a kind the option does not take', () => {
+    expect(checkExportJob(jobWithPicture(''))).toBeNull();
+    const video = jobWithPicture();
+    video.look.assets = [{ sha256: PICTURE, type: 'mp4', name: 'card.mp4' }];
+    expect(checkExportJob(video)).toBe(
+      'look.assets[0].type must be a kind of file its option takes',
+    );
+  });
+
+  it('refuses a file that nothing uses once the card names another', () => {
+    const job = jobWithPicture();
+    job.look.assets = [{ sha256: PICTURE, type: 'png', name: 'card.png' }];
+    job.look.scenes.results.options.picture = '';
+    expect(checkExportJob(job)).toBe(
+      'look.assets[0] must be a file the layout, a scene or a sound clip uses',
+    );
   });
 });

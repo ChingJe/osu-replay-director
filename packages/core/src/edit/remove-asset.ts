@@ -54,7 +54,7 @@ function elementsNaming(
   registry: StyleRegistry,
 ): PlacedElement[] {
   return layout.elements.filter((element) =>
-    jobAssetHashes({ elements: [element] }, registry).has(sha256),
+    jobAssetHashes({ layout: { elements: [element] } }, registry).has(sha256),
   );
 }
 

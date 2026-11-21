@@ -21,6 +21,11 @@ export interface ScenePackOptions {
   out?: number;
   /** The background clip's start, `{ blur, dim, colour }`: the pack says nothing by default. */
   background?: { blur: number; dim: number; colour: string };
+  /**
+   * Adds an `asset` option, `picture` (a file of the library, none by default), shown as a
+   * 400 × 225 picture above the name.
+   */
+  picture?: boolean;
 }
 
 /** The `style.json` of the pack for the scene `kind`. */
@@ -57,11 +62,35 @@ export function scenePackManifest(kind: SceneKind, options: ScenePackOptions = {
         step: 4,
         unit: 'px',
       },
+      ...(options.picture === true
+        ? [
+            {
+              key: 'picture',
+              kind: 'asset',
+              label: 'Picture',
+              default: '',
+              types: ['png', 'jpeg', 'webp', 'gif'],
+            },
+          ]
+        : []),
     ],
     keyframes: {
       grow: { '0%': { scale: [0, 1] }, '100%': { scale: [1, 1] } },
     },
     root: [
+      ...(options.picture === true
+        ? [
+            {
+              type: 'image',
+              id: 'picture',
+              src: 'var(--picture)',
+              x: 760,
+              y: 180,
+              width: 400,
+              height: 225,
+            },
+          ]
+        : []),
       {
         type: 'text',
         id: 'name',

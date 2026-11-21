@@ -338,6 +338,7 @@ export { layoutPresetChanges, sameData } from './layout-preset/layout-preset-cha
 export type { LayoutPresetChange } from './layout-preset/layout-preset-changes.ts';
 export { assetTypeOfBytes } from './asset-magic.ts';
 export { jobAssetHashes, jobAssetTypes } from './layout/layout-assets.ts';
+export type { AssetUsers } from './layout/layout-assets.ts';
 export { MAX_ASSETS } from './asset-refs.ts';
 export {
   ASSET_KEY,

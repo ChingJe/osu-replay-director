@@ -27,7 +27,7 @@ export function partsAssetHashes(
   registry: StyleRegistry = BUILTIN_STYLES,
 ): Set<string> {
   return new Set([
-    ...layoutAssetHashes(parts.layout, registry),
+    ...layoutAssetHashes(parts, registry),
     ...(parts.tracks === undefined ? [] : timelineAssets(parts.tracks).map((a) => a.sha256)),
     ...thumbnailAssetHashes(parts.thumb),
   ]);

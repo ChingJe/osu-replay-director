@@ -1,17 +1,27 @@
 /**
- * The files a layout's elements name by the hash of their content: the pictures (and later
- * videos) of the elements the user adds, by their `asset` options. Layout presets and export jobs
- * list exactly these files (see `LayoutPreset.assets`, `ExportLook.assets`).
+ * The files a video's styles name by the hash of their content: the pictures (and later videos)
+ * of the layout's elements and the files of the scenes' cards, by their `asset` options. Layout
+ * presets and export jobs list exactly these files (see `LayoutPreset.assets`,
+ * `ExportLook.assets`). Elements and scenes go through one collector, so that a style gets the
+ * same treatment wherever it is used.
  */
 
 import { ASSET_KEY } from '../asset-refs.ts';
 import type { AssetType } from '../asset-refs.ts';
+import type { SceneKind } from '../scene-kinds.ts';
+import type { SceneChoice } from '../scenes/scene-styles.ts';
 import { BUILTIN_STYLES } from '../style-pack/builtin-styles.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import type { VideoLayout } from './layout.ts';
 
+/** What names files by styles: the layout's elements and the scenes' cards (each optional). */
+export interface AssetUsers {
+  readonly layout?: Readonly<VideoLayout> | undefined;
+  readonly scenes?: Readonly<Partial<Record<SceneKind, Readonly<SceneChoice>>>> | undefined;
+}
+
 /**
- * The files the layout's elements name: by asset options of styles `registry` has (`known`,
+ * The files the layout's elements and the scenes name: by asset options of styles `registry` has (`known`,
  * with the kinds of file every option naming it accepts: a file named by several options must
  * suit all of them, whatever the order of the elements), and by option values in the form of a
  * hash under keys no known style has (`possible`: options of a style this version does not
@@ -19,14 +29,14 @@ import type { VideoLayout } from './layout.ts';
  * but the file stays packed with it).
  */
 export function assetReferences(
-  layout: VideoLayout | undefined,
+  users: AssetUsers,
   registry: StyleRegistry,
 ): { known: Map<string, readonly AssetType[]>; possible: Set<string> } {
   const known = new Map<string, readonly AssetType[]>();
   const possible = new Set<string>();
-  for (const element of layout?.elements ?? []) {
-    const style = registry.get(element.styleId);
-    for (const [key, value] of Object.entries(element.options)) {
+  const collect = (styleId: string, options: Readonly<Record<string, unknown>>): void => {
+    const style = registry.get(styleId);
+    for (const [key, value] of Object.entries(options)) {
       if (typeof value !== 'string' || value === '') continue;
       const spec = style?.options.find((option) => option.key === key);
       if (spec?.kind === 'asset') {
@@ -39,42 +49,44 @@ export function assetReferences(
         possible.add(value);
       }
     }
-  }
+  };
+  for (const element of users.layout?.elements ?? []) collect(element.styleId, element.options);
+  for (const scene of Object.values(users.scenes ?? {})) collect(scene.styleId, scene.options);
   return { known, possible };
 }
 
 /**
- * The hashes of the files `layout` names (by asset options of styles `registry` has, and by
- * option values in the form of a hash under keys no known style has): the files a layout preset with
- * this layout must pack, and may pack.
+ * The hashes of the files `users` name (by asset options of styles `registry` has, and by
+ * option values in the form of a hash under keys no known style has): the files a layout preset
+ * with these parts must pack, and may pack.
  */
 export function layoutAssetHashes(
-  layout: VideoLayout | undefined,
+  users: AssetUsers,
   registry: StyleRegistry = BUILTIN_STYLES,
 ): Set<string> {
-  const { known, possible } = assetReferences(layout, registry);
+  const { known, possible } = assetReferences(users, registry);
   return new Set([...known.keys(), ...possible]);
 }
 
 /**
- * The hashes of the files the elements of `layout` name (by asset options of styles `registry`
- * has; a hidden element's too, since a clip of the time line can show it): the layout's files an
- * export job lists, and needs.
+ * The hashes of the files the elements and scenes of `users` name (by asset options of styles
+ * `registry` has; a hidden element's too, since a clip of the time line can show it): the files
+ * an export job lists, and needs.
  */
 export function jobAssetHashes(
-  layout: VideoLayout,
+  users: AssetUsers,
   registry: StyleRegistry = BUILTIN_STYLES,
 ): Set<string> {
-  return new Set(assetReferences(layout, registry).known.keys());
+  return new Set(assetReferences(users, registry).known.keys());
 }
 
 /**
- * The files the elements of `layout` name, as {@link jobAssetHashes}, each with the kinds of file
- * the options naming it accept: what a job lists a file as when the library no longer has it.
+ * The files `users` name, as {@link jobAssetHashes}, each with the kinds of file the options
+ * naming it accept: what a job lists a file as when the library no longer has it.
  */
 export function jobAssetTypes(
-  layout: VideoLayout,
+  users: AssetUsers,
   registry: StyleRegistry = BUILTIN_STYLES,
 ): Map<string, readonly AssetType[]> {
-  return assetReferences(layout, registry).known;
+  return assetReferences(users, registry).known;
 }

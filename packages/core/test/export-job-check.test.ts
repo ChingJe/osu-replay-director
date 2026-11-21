@@ -310,7 +310,7 @@ describe('checkExportJob', () => {
         }),
       ],
       [
-        'look.assets[0] must be a file the layout or a sound clip uses',
+        'look.assets[0] must be a file the layout, a scene or a sound clip uses',
         edited((job) => {
           job.look.assets = [{ sha256: 'a'.repeat(64), type: 'png', name: 'logo.png' }];
         }),

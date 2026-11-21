@@ -85,6 +85,7 @@ interface FileParts {
   layout: VideoLayout | undefined;
   tracks: LayoutPresetTracks | undefined;
   thumb: ThumbnailDesign | undefined;
+  scenes: LayoutPresetParts['scenes'];
 }
 
 function checkParts(
@@ -139,6 +140,7 @@ function checkParts(
     layout: parts.layout as VideoLayout | undefined,
     tracks: parts.tracks as LayoutPresetTracks | undefined,
     thumb: parts.thumb as ThumbnailDesign | undefined,
+    scenes: parts.scenes as LayoutPresetParts['scenes'],
   };
 }
 
@@ -151,7 +153,7 @@ function fileReferences(
   parts: FileParts,
   registry: StyleRegistry,
 ): { known: Map<string, readonly AssetType[]>; possible: Set<string> } {
-  const { known, possible } = assetReferences(parts.layout, registry);
+  const { known, possible } = assetReferences(parts, registry);
   const all = new Map(known);
   const named: [string, readonly AssetType[]][] = [...thumbnailAssetTypes(parts.thumb)];
   if (parts.tracks !== undefined) {

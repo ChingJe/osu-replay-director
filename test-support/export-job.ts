@@ -137,7 +137,13 @@ export function withScenePack(
   ];
   job.look.scenes[kind] = {
     styleId: manifest.id,
-    options: { bar: true, colour: '#ff5050', size: 96, ...options },
+    options: {
+      bar: true,
+      colour: '#ff5050',
+      size: 96,
+      ...(pack.picture === true ? { picture: '' } : {}),
+      ...options,
+    },
   };
   return job;
 }

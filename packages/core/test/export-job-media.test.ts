@@ -180,7 +180,7 @@ describe('checkExportJob', () => {
       { ...SOUND_FILE, sha256: 'd'.repeat(64) },
     ];
     expect(checkExportJob(job)).toBe(
-      'look.assets[3] must be a file the layout or a sound clip uses',
+      'look.assets[3] must be a file the layout, a scene or a sound clip uses',
     );
     job.look.assets = [{ ...VIDEO_FILE, type: 'png' }, PICTURE_FILE, SOUND_FILE];
     expect(checkExportJob(job)).toBe('look.assets[0].type must be a kind of file its option takes');

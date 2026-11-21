@@ -13,12 +13,17 @@ import type { ArchiveEntry } from '../src/layout-preset/archive.ts';
 import { checkLayoutPreset } from '../src/layout-preset/check-layout-preset.ts';
 import { LAYOUT_PRESET_LIMITS } from '../src/layout-preset/layout-preset.ts';
 import type { LayoutPreset } from '../src/layout-preset/layout-preset.ts';
-import { layoutPresetWithParts, packStyleIds } from '../src/layout-preset/layout-preset-parts.ts';
+import {
+  layoutPresetWithParts,
+  packStyleIds,
+  partsAssetHashes,
+} from '../src/layout-preset/layout-preset-parts.ts';
 import { assetReferences } from '../src/layout/layout-assets.ts';
 import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
 import { registryWithPacks } from '../src/styles/registry.ts';
 import { packStyleDefinition } from '../src/style-pack/pack-style.ts';
 import { validateStylePack } from '../src/style-pack/validate.ts';
+import { scenePackManifest } from '../../../test-support/scene-pack.ts';
 import { minimalPack } from './style-pack-fixtures.ts';
 
 const HASH = 'a'.repeat(64);
@@ -218,7 +223,52 @@ describe('library pictures chosen for a pack asset parameter', () => {
       { ...PACK, id: 'example:combo.pic' },
       { picture: 'd'.repeat(64) },
     );
-    const { known } = assetReferences(preset.parts.layout, registry);
+    const { known } = assetReferences(preset.parts, registry);
     expect(known.get('d'.repeat(64))).toEqual(['png', 'jpeg', 'webp', 'gif']);
+  });
+});
+
+describe('library pictures chosen for a card pack asset parameter', () => {
+  const PICTURE = 'd'.repeat(64);
+  const SCENE_PACK = { id: 'example:results.plain', version: '1.0.0', sha256: HASH };
+  const registry = (() => {
+    const result = validateStylePack(scenePackManifest('results', { picture: true }), [
+      'style.json',
+    ]);
+    if (!result.ok) throw new Error('the made-up pack of a card is not sound');
+    return registryWithPacks(BUILTIN_STYLES, [
+      packStyleDefinition(result.pack.manifest, result.pack.needs, HASH),
+    ]);
+  })();
+  const options = { bar: true, colour: '#ff5050', size: 96, picture: PICTURE };
+  const withPicture = (): LayoutPreset => layoutPresetWithScenePack(SCENE_PACK, options);
+  const listed = [{ sha256: PICTURE, type: 'png', name: 'card.png', bytes: 3, packed: true }];
+
+  it('count as files the layout preset uses and must list', () => {
+    const preset = withPicture();
+    expect(partsAssetHashes(preset.parts, registry).has(PICTURE)).toBe(true);
+    expect(checkLayoutPreset(preset, registry)).toBe(
+      `assets must be a list with every file the parts use (${PICTURE} is missing)`,
+    );
+    preset.assets = listed.map((asset) => ({ ...asset, type: 'png' as const }));
+    expect(checkLayoutPreset(preset, registry)).toBeNull();
+  });
+
+  it('are refused as a kind the option does not take', () => {
+    const preset = withPicture();
+    preset.assets = [{ ...listed[0]!, type: 'mp4' }];
+    expect(checkLayoutPreset(preset, registry)).toBe(
+      'assets[0].type must be a kind of file its option takes',
+    );
+  });
+
+  it('stay with the scenes part and go with it alone', () => {
+    const preset = withPicture();
+    preset.assets = listed.map((asset) => ({ ...asset, type: 'png' as const }));
+    const scenes = layoutPresetWithParts(preset, ['scenes'], registry);
+    expect(scenes.assets.map((asset) => asset.sha256)).toEqual([PICTURE]);
+    expect(checkLayoutPreset(scenes, registry)).toBeNull();
+    const theme = layoutPresetWithParts(preset, ['theme'], registry);
+    expect(theme.assets).toEqual([]);
   });
 });

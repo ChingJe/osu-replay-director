@@ -33,6 +33,7 @@ import {
   checkVideo,
 } from './check-job-parts.ts';
 import { EXPORT_JOB_VERSION } from './job.ts';
+import type { ExportLook } from './job.ts';
 import { checkJobStylePacks, jobStyles } from './job-packs.ts';
 import type { StyleUsers } from './job-packs.ts';
 import { checkExportOnline } from './online.ts';
@@ -61,7 +62,12 @@ function styleUsers(fields: Record<string, unknown>): StyleUsers {
 function checkLook(
   value: unknown,
   path: string,
-): { layout: VideoLayout; assets: AssetRef[]; packs: InstalledStylePack[] } {
+): {
+  layout: VideoLayout;
+  scenes: ExportLook['scenes'];
+  assets: AssetRef[];
+  packs: InstalledStylePack[];
+} {
   const fields = object(value, path, [
     'skinId',
     'gameplay',
@@ -80,21 +86,28 @@ function checkLook(
   checkComponentTheme(fields.theme, `${path}.theme`);
   checkJobScenes(fields.scenes, `${path}.scenes`, styles);
   checkAssetRefs(fields.assets, `${path}.assets`);
-  return { layout: fields.layout as VideoLayout, assets: fields.assets as AssetRef[], packs };
+  return {
+    layout: fields.layout as VideoLayout,
+    scenes: fields.scenes as ExportLook['scenes'],
+    assets: fields.assets as AssetRef[],
+    packs,
+  };
 }
 
 /**
- * The files are exactly those the job reads: each file the layout's elements name, of a kind its
- * options take, and each file of the time line's sound clips (of any kind), each once.
+ * The files are exactly those the job reads: each file the layout's elements and the scenes name,
+ * of a kind its options take, and each file of the time line's sound clips (of any kind), each
+ * once.
  */
 function checkAssetList(
   layout: VideoLayout,
+  scenes: ExportLook['scenes'],
   assets: readonly AssetRef[],
   timeline: EditTimeline,
   path: string,
   packs: readonly InstalledStylePack[],
 ): void {
-  const { known } = assetReferences(layout, jobStyles(packs));
+  const { known } = assetReferences({ layout, scenes }, jobStyles(packs));
   const sounds = new Set<string>();
   for (const track of timeline.audio) {
     for (const clip of track.clips) {
@@ -108,7 +121,7 @@ function checkAssetList(
     const at = `${path}[${index}]`;
     const accepted = known.get(asset.sha256);
     if (accepted === undefined && !sounds.has(asset.sha256)) {
-      fail(at, 'a file the layout or a sound clip uses');
+      fail(at, 'a file the layout, a scene or a sound clip uses');
     }
     if (accepted !== undefined && !accepted.includes(asset.type)) {
       fail(`${at}.type`, 'a kind of file its option takes');
@@ -161,9 +174,9 @@ export function checkExportJob(value: unknown): string | null {
       fail('job.version', String(EXPORT_JOB_VERSION));
     }
     checkSource(fields.source, 'source');
-    const { layout, assets, packs } = checkLook(fields.look, 'look');
+    const { layout, scenes, assets, packs } = checkLook(fields.look, 'look');
     checkEditTimeline(fields.timeline, 'timeline', { layout, assets });
-    checkAssetList(layout, assets, fields.timeline as EditTimeline, 'look.assets', packs);
+    checkAssetList(layout, scenes, assets, fields.timeline as EditTimeline, 'look.assets', packs);
     checkVideo(fields.video, 'video');
     checkOutput(
       fields.output,
