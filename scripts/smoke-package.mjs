@@ -1,0 +1,231 @@
+// Starts a built package once and checks that it works: the files the app reads are in place,
+// the helper answers, the app opens its window, loads its library screen and answers the page's
+// first IPC call; then it quits. Used on what `npm run dist` makes (see scripts/dist.mjs).
+//
+// Usage: node scripts/smoke-package.mjs <folder of the extracted package> [--shots <folder>]
+//   --shots   saves a screenshot of the window there
+//
+// The app runs with its own temporary library, cache and settings folders and muted audio. On
+// Linux it gets a virtual display (xvfb-run is needed) so that no window opens on the desktop.
+import { spawn, spawnSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { mkdir, mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
+import net from 'node:net';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+
+const { values, positionals } = parseArgs({
+  allowPositionals: true,
+  options: { shots: { type: 'string' } },
+});
+const packageDir = positionals[0] === undefined ? null : path.resolve(positionals[0]);
+if (packageDir === null) {
+  console.error(
+    'Usage: node scripts/smoke-package.mjs <folder of the extracted package> [--shots <folder>]',
+  );
+  process.exit(2);
+}
+
+// On Linux the window must not open on the user's desktop: run again inside a virtual display.
+if (process.platform === 'linux' && process.env.ORD_SMOKE_IN_XVFB !== '1') {
+  const env = { ...process.env, ORD_SMOKE_IN_XVFB: '1' };
+  delete env.WAYLAND_DISPLAY;
+  if (env.XDG_SESSION_TYPE === 'wayland') delete env.XDG_SESSION_TYPE;
+  const again = spawnSync(
+    'xvfb-run',
+    [
+      '--auto-servernum',
+      '--server-args=-screen 0 1920x1080x24',
+      process.execPath,
+      fileURLToPath(import.meta.url),
+      ...process.argv.slice(2),
+    ],
+    { stdio: 'inherit', env },
+  );
+  if (again.error) {
+    console.error('xvfb-run is needed to run the smoke check on Linux (the "xvfb" package).');
+    process.exit(1);
+  }
+  process.exit(again.status ?? 1);
+}
+
+const windows = process.platform === 'win32';
+const exe = path.join(packageDir, windows ? 'osu-replay-director.exe' : 'osu-replay-director');
+const resources = path.join(packageDir, 'resources');
+const failures = [];
+const check = (ok, what) => {
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`);
+  if (!ok) failures.push(what);
+};
+
+// 1. The files the app reads.
+const helperExe = path.join(resources, 'helper', windows ? 'ord-helper.exe' : 'ord-helper');
+const expected = [
+  [exe, 'the executable'],
+  [path.join(resources, 'web', 'index.html'), 'the renderer (web/index.html)'],
+  [path.join(resources, 'web', 'export.html'), 'the render page (web/export.html)'],
+  [path.join(resources, 'builtin-skins'), 'the built-in skins'],
+  [helperExe, 'the helper'],
+  [
+    path.join(resources, 'icons', windows ? 'icon.ico' : path.join('png', 'icon-256.png')),
+    'the window icon',
+  ],
+  [path.join(resources, 'LICENSE'), 'the licence'],
+  [path.join(resources, 'THIRD_PARTY_NOTICES.md'), 'the third-party notices'],
+  [path.join(resources, 'app', 'dist', 'main.mjs'), 'the main process'],
+  [path.join(resources, 'app', 'dist', 'preload.cjs'), 'the preload script'],
+];
+for (const [file, what] of expected) check(existsSync(file), `has ${what}`);
+const appPackage = JSON.parse(await readFile(path.join(resources, 'app', 'package.json'), 'utf8'));
+if (failures.length > 0) process.exit(1);
+
+// 2. The helper answers its hello (one JSON line in, one out).
+async function helperHello() {
+  const child = spawn(helperExe, [], { stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true });
+  try {
+    const line = new Promise((resolve, reject) => {
+      let text = '';
+      child.stdout.on('data', (chunk) => {
+        text += chunk;
+        const end = text.indexOf('\n');
+        if (end >= 0) resolve(text.slice(0, end));
+      });
+      child.on('error', reject);
+      child.on('exit', () => reject(new Error('the helper ended without answering')));
+      setTimeout(() => reject(new Error('the helper did not answer in 30 s')), 30_000).unref();
+    });
+    child.stdin.write(
+      `${JSON.stringify({ id: 1, method: 'helper.hello', params: { protocol: 1 } })}\n`,
+    );
+    const answer = JSON.parse(await line);
+    return answer.result ?? null;
+  } finally {
+    child.kill();
+  }
+}
+try {
+  const hello = await helperHello();
+  check(
+    hello !== null && typeof hello.helperVersion === 'string',
+    `the helper answers hello (${JSON.stringify(hello?.runtime)})`,
+  );
+} catch (error) {
+  check(false, `the helper answers hello (${error.message})`);
+}
+
+// 3. The app: window, library screen, IPC.
+const freePort = () =>
+  new Promise((resolve, reject) => {
+    const server = net.createServer();
+    server.listen(0, '127.0.0.1', () => {
+      const { port } = server.address();
+      server.close(() => resolve(port));
+    });
+    server.on('error', reject);
+  });
+const tempDir = await mkdtemp(path.join(os.tmpdir(), 'ord-smoke-'));
+const port = await freePort();
+const env = {
+  ...process.env,
+  ORD_DATA_DIR: path.join(tempDir, 'library'),
+  ORD_CACHE_DIR: path.join(tempDir, 'cache'),
+  ORD_USER_DATA_DIR: path.join(tempDir, 'user-data'),
+  ORD_VIDEO_DIR: path.join(tempDir, 'videos'),
+  ORD_MUTE_AUDIO: '1',
+};
+delete env.ELECTRON_RUN_AS_NODE;
+delete env.ORD_DEV_SERVER_URL;
+const app = spawn(
+  exe,
+  [
+    `--remote-debugging-port=${port}`,
+    ...(process.env.ORD_SMOKE_ARGS?.split(' ').filter(Boolean) ?? []),
+  ],
+  {
+    env,
+    stdio: ['ignore', 'pipe', 'pipe'],
+    windowsHide: false,
+  },
+);
+let appOutput = '';
+for (const stream of [app.stdout, app.stderr])
+  stream.on('data', (chunk) => (appOutput = (appOutput + chunk).slice(-4000)));
+const exited = new Promise((resolve) => app.on('exit', (code) => resolve(code)));
+
+/** Ends the app and what it started. */
+async function stop() {
+  if (app.exitCode !== null) return;
+  if (windows) spawnSync('taskkill', ['/pid', String(app.pid), '/T', '/F'], { stdio: 'ignore' });
+  else app.kill('SIGTERM');
+  const gone = await Promise.race([
+    exited,
+    new Promise((r) => setTimeout(() => r('timeout'), 10_000)),
+  ]);
+  if (gone === 'timeout') app.kill('SIGKILL');
+}
+
+try {
+  const { chromium } = await import('playwright');
+  let browser = null;
+  for (let attempt = 0; attempt < 60 && browser === null; attempt++) {
+    if (app.exitCode !== null) break;
+    try {
+      browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`, { timeout: 2000 });
+    } catch {
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+  }
+  check(browser !== null, 'the app starts and its window can be reached');
+  if (browser !== null) {
+    const page = await (async () => {
+      const deadline = Date.now() + 30_000;
+      while (Date.now() < deadline) {
+        const found = browser
+          .contexts()
+          .flatMap((context) => context.pages())
+          .find((candidate) => candidate.url().startsWith('ord://app/'));
+        if (found !== undefined) return found;
+        await new Promise((resolve) => setTimeout(resolve, 250));
+      }
+      return null;
+    })();
+    check(page !== null, 'the window shows the app page (ord://app/)');
+    if (page !== null) {
+      try {
+        await page.waitForSelector('#beatmap-sets[data-state="ready"]', { timeout: 60_000 });
+        check(true, 'the library screen loads');
+      } catch {
+        check(false, 'the library screen loads');
+      }
+      const info = await page.evaluate(() => window.ord.invoke('app.info', {})).catch(() => null);
+      check(
+        info?.ok === true && info.value.version === appPackage.version,
+        `the page's first IPC call answers (version ${info?.value?.version})`,
+      );
+      const title = await page.title();
+      check(title !== '', `the window has a title (${JSON.stringify(title)})`);
+      if (values.shots !== undefined) {
+        await mkdir(values.shots, { recursive: true });
+        const file = path.join(values.shots, `smoke-${process.platform}.png`);
+        await page.screenshot({ path: file });
+        console.log(`screenshot: ${file}`);
+      }
+    }
+    await browser.close().catch(() => {});
+  }
+  // Still running after all that: the app did not crash on its way.
+  check(app.exitCode === null, 'the app is still running');
+} finally {
+  await stop();
+  const left = await readdir(tempDir).catch(() => []);
+  await rm(tempDir, { recursive: true, force: true }).catch(() => {});
+  console.log(`temporary folder removed (${left.length} entries)`);
+}
+if (failures.length > 0) {
+  if (appOutput !== '') console.error(`--- the app's last output ---\n${appOutput}`);
+  console.error(`${failures.length} check(s) failed.`);
+  process.exit(1);
+}
+console.log('The package works.');

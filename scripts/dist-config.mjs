@@ -36,6 +36,7 @@ export function hostPlatform(nodePlatform = process.platform, arch = process.arc
 }
 
 /** The file name of a release artifact of `version` on `platform`; `ext` as electron-builder says it. */
+// biome-ignore lint/suspicious/noTemplateCurlyInString: `${ext}` is electron-builder's own macro
 export function artifactName(platform, version, ext = '${ext}') {
   return `${PRODUCT_NAME}-${version}-${platform}-x64.${ext}`;
 }
