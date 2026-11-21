@@ -56,6 +56,12 @@ const LAZER_SCORE: OsuScore = {
   hasReplay: true,
 };
 
+/** A score the website sent with its beatmap (the score endpoints do). */
+const LAZER_SCORE_WITH_BEATMAP: OsuScore = {
+  ...LAZER_SCORE,
+  beatmap: { title: BEATMAP.title, version: BEATMAP.version, coverUrl: null },
+};
+
 const STABLE_SCORE: OsuScore = {
   scoreId: 5000000002,
   legacyScoreId: 4000000002,
@@ -228,6 +234,9 @@ describe('players', () => {
       playTimeSeconds: 3600000,
       level: 101.64,
       badges: 2,
+      badgeList: [],
+      coverUrl: null,
+      countryName: null,
       monthlyPlayCounts: [
         { month: '2024-01', count: 40 },
         { month: '2024-02', count: 50 },
@@ -292,13 +301,200 @@ describe('players', () => {
   });
 });
 
+/** The answer of a profile with a cover, a country name and badges, as the API documents them. */
+function extendedUser(extra: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    ...fixture('user'),
+    country: { code: 'ZZ', name: 'Placeholderland' },
+    cover: {
+      custom_url: 'https://assets.ppy.sh/user-profile-covers/6000001/fixture.jpeg',
+      url: 'https://assets.ppy.sh/user-profile-covers/6000001/fixture.jpeg',
+      id: null,
+    },
+    badges: [
+      {
+        awarded_at: '2023-01-02T03:04:05+00:00',
+        description: 'First made-up badge',
+        'image@2x_url': 'https://assets.ppy.sh/profile-badges/first@2x.png',
+        image_url: 'https://assets.ppy.sh/profile-badges/first.png',
+        url: '',
+      },
+      {
+        description: 'Second made-up badge',
+        image_url: 'https://assets.ppy.sh/profile-badges/second.png',
+      },
+    ],
+    ...extra,
+  };
+}
+
+describe('the cover, country and badges of a profile', () => {
+  it('reads the cover, the country by name and the badges with the larger picture first', async () => {
+    const { client, website } = setupClient(root);
+    website.on('GET /users/6000001/osu', { json: extendedUser() });
+    expect(await client.user({ userId: 6000001 })).toMatchObject({
+      coverUrl: 'https://assets.ppy.sh/user-profile-covers/6000001/fixture.jpeg',
+      countryName: 'Placeholderland',
+      badges: 2,
+      badgeList: [
+        {
+          imageUrl: 'https://assets.ppy.sh/profile-badges/first@2x.png',
+          description: 'First made-up badge',
+        },
+        {
+          imageUrl: 'https://assets.ppy.sh/profile-badges/second.png',
+          description: 'Second made-up badge',
+        },
+      ],
+    });
+  });
+
+  it('reads a preset cover, and no cover that is not on the image host', async () => {
+    const { client, website } = setupClient(root);
+    website.on('GET /users/6000001/osu', {
+      json: extendedUser({
+        cover: {
+          custom_url: null,
+          url: 'https://assets.ppy.sh/user-cover-presets/4/fixture.jpeg',
+          id: '4',
+        },
+      }),
+    });
+    expect((await client.user({ userId: 6000001 })).coverUrl).toBe(
+      'https://assets.ppy.sh/user-cover-presets/4/fixture.jpeg',
+    );
+    for (const [id, cover] of [
+      [6000011, { url: 'https://elsewhere.example/cover.jpeg' }],
+      [6000012, { url: 'https://a.ppy.sh/6000012.png' }],
+      [6000013, { url: 'https://assets.ppy.sh/profile-badges/not-a-cover.png' }],
+      [6000014, { url: 7 }],
+      [6000015, null],
+      [6000016, 'https://assets.ppy.sh/user-cover-presets/4/fixture.jpeg'],
+    ] as const) {
+      website.on(`GET /users/${id}/osu`, { json: { ...extendedUser({ cover }), id } });
+      expect((await client.user({ userId: id })).coverUrl, JSON.stringify(cover)).toBeNull();
+    }
+  });
+
+  it('keeps the first eight badges of any number, counts them all, and skips those with no website picture', async () => {
+    const { client, website } = setupClient(root);
+    const badge = (n: number) => ({
+      description: `Badge ${n}`,
+      image_url: `https://assets.ppy.sh/profile-badges/b${n}.png`,
+    });
+    const badges = [
+      ...Array.from({ length: 3 }, (_, n) => badge(n)),
+      { description: 'elsewhere', image_url: 'https://elsewhere.example/b.png' },
+      { description: 'no picture' },
+      'not an object',
+      ...Array.from({ length: 10 }, (_, n) => badge(n + 3)),
+    ];
+    website.on('GET /users/6000001/osu', { json: extendedUser({ badges }) });
+    const user = await client.user({ userId: 6000001 });
+    expect(user.badges).toBe(badges.length);
+    expect(user.badgeList.map((entry) => entry.description)).toEqual(
+      [0, 1, 2, 3, 4, 5, 6, 7].map((n) => `Badge ${n}`),
+    );
+  });
+
+  it('writes a badge without a description as an empty one', async () => {
+    const { client, website } = setupClient(root);
+    website.on('GET /users/6000001/osu', {
+      json: extendedUser({
+        badges: [{ image_url: 'https://assets.ppy.sh/profile-badges/plain.png', description: 7 }],
+      }),
+    });
+    expect((await client.user({ userId: 6000001 })).badgeList).toEqual([
+      { imageUrl: 'https://assets.ppy.sh/profile-badges/plain.png', description: '' },
+    ]);
+  });
+
+  it('has no country name when the answer gives none or an empty one', async () => {
+    const { client, website } = setupClient(root);
+    for (const [id, country] of [
+      [6000021, undefined],
+      [6000022, { code: 'ZZ' }],
+      [6000023, { code: 'ZZ', name: '' }],
+      [6000024, { code: 'ZZ', name: 5 }],
+      [6000025, 'Placeholderland'],
+    ] as const) {
+      website.on(`GET /users/${id}/osu`, { json: { ...extendedUser({ country }), id } });
+      expect((await client.user({ userId: id })).countryName, JSON.stringify(country)).toBeNull();
+    }
+  });
+});
+
+describe('the beatmap of a best score', () => {
+  const withSet = (entries: Record<string, unknown>[]): unknown[] =>
+    (fixture('user-best') as unknown as Record<string, unknown>[]).map((score, i) => ({
+      ...score,
+      ...entries[i],
+    }));
+
+  it('is the title, difficulty and card cover the website sends with the score', async () => {
+    const { client, website } = setupClient(root);
+    website.on('GET /users/6000001/scores/best', {
+      json: withSet([
+        {
+          beatmapset: {
+            title: 'Placeholder Song',
+            covers: { card: 'https://assets.ppy.sh/beatmaps/8000001/covers/card.jpg?1700000000' },
+          },
+        },
+      ]),
+    });
+    const [first, second] = await client.userBest(6000001, 100);
+    expect(first!.beatmap).toEqual({
+      title: 'Placeholder Song',
+      version: 'Fixture Insane',
+      coverUrl: 'https://assets.ppy.sh/beatmaps/8000001/covers/card.jpg?1700000000',
+    });
+    // The second score has no set: no beatmap.
+    expect(second).not.toHaveProperty('beatmap');
+  });
+
+  it('has no cover when the website names none or another host, and no beatmap without a title', async () => {
+    const { client, website } = setupClient(root);
+    const answer = (set: unknown) => ({ json: withSet([{ beatmapset: set }]) });
+    for (const [index, [set, expected]] of [
+      [
+        { title: 'T', covers: {} },
+        { title: 'T', coverUrl: null },
+      ],
+      [{ title: 'T' }, { title: 'T', coverUrl: null }],
+      [
+        { title: 'T', covers: { card: 'https://elsewhere.example/c.jpg' } },
+        { title: 'T', coverUrl: null },
+      ],
+      [
+        { title: 'T', covers: { card: 'https://assets.ppy.sh/profile-badges/c.png' } },
+        { title: 'T', coverUrl: null },
+      ],
+      [
+        { title: 'T', covers: { card: 5 } },
+        { title: 'T', coverUrl: null },
+      ],
+    ].entries()) {
+      website.on('GET /users/6000001/scores/best', answer(set));
+      // The limit differs each time: the answers are cached by it.
+      const [first] = await client.userBest(6000001, index + 1);
+      expect(first!.beatmap, JSON.stringify(set)).toEqual({
+        ...expected,
+        version: 'Fixture Insane',
+      });
+    }
+    website.on('GET /users/6000001/scores/best', answer({ covers: {} }));
+    expect((await client.userBest(6000001, 50))[0]).not.toHaveProperty('beatmap');
+  });
+});
+
 describe('scores and replays', () => {
   it('reads a score with the beatmap it came with, its ranked date from the lookup', async () => {
     const { client, website } = setupClient(root);
     website.on('GET /scores/5000000001', { json: fixture('score-lazer') });
     website.on('GET /beatmaps/lookup', { json: fixture('beatmap-lookup') });
     expect(await client.score({ kind: 'score', id: 5000000001 })).toEqual({
-      score: LAZER_SCORE,
+      score: LAZER_SCORE_WITH_BEATMAP,
       beatmap: BEATMAP,
     });
     expect(website.apiRequests()).toEqual([
@@ -414,7 +610,7 @@ describe('scores and replays', () => {
     }
     const first = await client.downloadReplay({ kind: 'score', id: 5000000001 });
     expect([...first.data]).toEqual([5000000001 % 256, 1, 2]);
-    expect(first.score).toEqual(LAZER_SCORE);
+    expect(first.score).toEqual(LAZER_SCORE_WITH_BEATMAP);
     const next = client.downloadReplay({ kind: 'score', id: 5000000009 });
     await clock.advance(6500);
     const later = await next;

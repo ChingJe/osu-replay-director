@@ -5,13 +5,16 @@
  * leaves out get their documented defaults (0 counts, null dates).
  */
 
-import { isAvatarUrl, isReplayRank, isSettingValue } from '@ord/core';
+import { MAX_BADGE_LIST, isReplayRank, isSettingValue, websitePictureKind } from '@ord/core';
+import type { WebsitePictureKind } from '@ord/core';
 import type {
   AppliedMod,
   ModSettingValue,
+  OsuBadge,
   OsuBeatmap,
   OsuRankStatus,
   OsuScore,
+  OsuScoreBeatmap,
   OsuUser,
   ScoreStatistics,
 } from '@ord/core';
@@ -90,12 +93,59 @@ function countryCode(value: unknown): string | null {
 const GUEST_AVATAR = /\/avatar-guest(?:@2x)?\.png(?:[?#]|$)/;
 
 /**
+ * A picture's address when it is of `kind` on the website's image hosts; null for none or an
+ * address elsewhere (never fetched).
+ */
+function pictureUrl(value: unknown, kind: WebsitePictureKind): string | null {
+  return typeof value === 'string' && websitePictureKind(value) === kind ? value : null;
+}
+
+/**
  * A player's `avatar_url`, when it is a picture of theirs on the image host; null for none, the
  * stand-in picture, or an address elsewhere (never fetched).
  */
 function avatarUrl(value: unknown): string | null {
-  if (typeof value !== 'string' || GUEST_AVATAR.test(value)) return null;
-  return isAvatarUrl(value) ? value : null;
+  if (typeof value === 'string' && GUEST_AVATAR.test(value)) return null;
+  return pictureUrl(value, 'avatar');
+}
+
+/**
+ * The picture on top of a profile (`cover.url`: the player's own, or the preset they chose);
+ * null when the answer names none.
+ */
+function coverUrl(value: unknown): string | null {
+  return isRecord(value) ? pictureUrl(value.url, 'cover') : null;
+}
+
+/** The first {@link MAX_BADGE_LIST} badges of a profile, those whose picture is a website's. */
+function mapBadges(value: unknown): OsuBadge[] {
+  if (!Array.isArray(value)) return [];
+  const badges: OsuBadge[] = [];
+  for (const item of value) {
+    if (!isRecord(item)) continue;
+    // The 2x picture (172 × 80) when the website has it, else the standard one.
+    const imageUrl =
+      pictureUrl(item['image@2x_url'], 'badge') ?? pictureUrl(item.image_url, 'badge');
+    if (imageUrl === null) continue;
+    badges.push({
+      imageUrl,
+      description: typeof item.description === 'string' ? item.description : '',
+    });
+    if (badges.length === MAX_BADGE_LIST) break;
+  }
+  return badges;
+}
+
+/** The beatmap of a score by what the website sent with it; undefined when it sent none. */
+function mapScoreBeatmap(beatmap: unknown, set: unknown): OsuScoreBeatmap | undefined {
+  if (!isRecord(beatmap) || !isRecord(set)) return undefined;
+  if (typeof set.title !== 'string' || typeof beatmap.version !== 'string') return undefined;
+  const covers = isRecord(set.covers) ? set.covers : {};
+  return {
+    title: set.title,
+    version: beatmap.version,
+    coverUrl: pictureUrl(covers.card, 'beatmapCover'),
+  };
 }
 
 /**
@@ -179,6 +229,7 @@ export function mapScore(value: unknown): OsuScore {
   const rank = score.rank;
   const beatmapId = isRecord(score.beatmap) ? score.beatmap.id : score.beatmap_id;
   const pp = score.pp;
+  const scoreBeatmap = mapScoreBeatmap(score.beatmap, score.beatmapset);
   return {
     scoreId: integer(score.id, 'score.id'),
     legacyScoreId,
@@ -189,6 +240,7 @@ export function mapScore(value: unknown): OsuScore {
       avatarUrl: avatarUrl(user.avatar_url),
     },
     beatmapId: integer(beatmapId, 'score.beatmap_id'),
+    ...(scoreBeatmap === undefined ? {} : { beatmap: scoreBeatmap }),
     mods: mapMods(score.mods ?? [], stable),
     statistics: mapStatistics(score.statistics),
     maxCombo: count(score.max_combo, 'score.max_combo'),
@@ -225,6 +277,12 @@ export function mapUser(value: unknown, fetchedAt: number): OsuUser {
       count(level.current, 'statistics.level.current') +
       (isFiniteNumber(level.progress) ? level.progress / 100 : 0),
     badges: Array.isArray(json.badges) ? json.badges.length : 0,
+    badgeList: mapBadges(json.badges),
+    coverUrl: coverUrl(json.cover),
+    countryName:
+      isRecord(json.country) && typeof json.country.name === 'string' && json.country.name !== ''
+        ? json.country.name
+        : null,
     monthlyPlayCounts: monthly
       .map((item, index) => {
         const entry = record(item, `monthly_playcounts[${index}]`);
