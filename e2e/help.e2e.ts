@@ -6,6 +6,7 @@ import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { rowLabels, shortcutGroups } from '../packages/web/src/keys/shortcuts.ts';
+import { manualUrl } from '../packages/web/src/help/manual-links.ts';
 import { HELP_TOPICS } from '../packages/web/src/help/topics.ts';
 import { makePlayableStable } from './fake-osu.ts';
 import { launchApp } from './launch.ts';
@@ -144,8 +145,9 @@ describe('the help', () => {
     for (const link of links) {
       expect(link.href).toMatch(/^https:\/\//);
       expect(link.target).toBe('_blank');
+      const topic = HELP_TOPICS.find((candidate) => candidate.id === link.topic)!;
+      expect(link.href).toBe(manualUrl(topic.id, topic.screen));
     }
-    expect(links.find((link) => link.topic === 'lock')!.href).toMatch(/\/guide\/library#/);
     await page.keyboard.press('Escape');
     await page.waitForSelector('[data-manual="drawer"]', { state: 'hidden' });
   });

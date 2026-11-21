@@ -4,7 +4,7 @@
  * its chapter. The addresses are https links, which the desktop shell opens in the browser.
  */
 
-import helpLinks from '../../../../site/help-links.json';
+import helpLinks from '../../../../site/help-links.json' with { type: 'json' };
 import type { HelpScreen } from '../keys/shortcuts.ts';
 
 /**
