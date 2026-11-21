@@ -323,7 +323,7 @@ text each is written as on the cards is the `<field>.text` below.
 | `player.monthlyPlays` | `list` | - | `online` | The player’s plays per month, oldest first; empty for fewer than two months. |
 | `player.monthlyPlays.ticks` | `list` | - | `online` | The ticks of the axis of `player.monthlyPlays`, from the bottom. |
 | `player.monthlyPlays.span` | `text` | - | `online` | The years `player.monthlyPlays` covers. |
-| `beatmap.strainCurve` | `list` | - | `performance` | The beatmap’s strain over time, one item per section; empty for fewer than two sections. |
+| `beatmap.strainCurve` | `list` | - | `performance` | The beatmap’s strain over time, one item per section; empty for fewer than two sections. A map of more than 4,000 sections lists the first 4,000, still placed along the whole map (`x`), so the curve stops short of the right edge. |
 | `play.judgements` | `list` | - | - | The four judgements of the play: 300, 100, 50 and miss, each with its share of all of them. |
 | `play.judgements.total` | `number` | - | - | How many judgements the play has in all: the four counts added up. |
 | `play.judgements.used` | `number` | - | - | How many of the judgements have a count. |

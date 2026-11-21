@@ -259,6 +259,27 @@ describe('the lists of a card', () => {
     expect(Math.max(...curve.map((point) => point.value as number))).toBe(1);
   });
 
+  it('list the first sections of a very long map, still placed along the whole map', () => {
+    const data = sampleSceneData(VARIANTS[0]);
+    const sections = STYLE_PACK_LIMITS.strainSections + 500;
+    const long: SceneData = {
+      ...data,
+      beatmap: {
+        ...data.beatmap,
+        strains: {
+          sectionMs: 400,
+          startTime: 0,
+          skills: { aim: Array.from({ length: sections }, (_, i) => 1 + (i % 7)) },
+        },
+      },
+    };
+    const curve = items(sceneValues(long), 'beatmap.strainCurve');
+    expect(curve).toHaveLength(STYLE_PACK_LIMITS.strainSections);
+    expect(curve[0]).toMatchObject({ x: 0 });
+    // The last one kept is where it is on the whole map, not the right edge.
+    expect(curve[curve.length - 1]!.x).toBe((STYLE_PACK_LIMITS.strainSections - 1) / (sections - 1));
+  });
+
   it('give the judgements with where a bar of their counts puts each', () => {
     const failed = items(valuesOf({ online: true, failed: true }), 'play.judgements');
     expect(failed.map((judgement) => judgement.name)).toEqual(['300', '100', '50', 'Miss']);
