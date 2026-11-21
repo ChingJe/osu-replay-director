@@ -113,9 +113,11 @@ anchored('builtin:combo.skin', ({ skin }) => new ComboCounter(skin));
 anchored('builtin:keys.skin', ({ skin }) => new SkinKeyOverlay(skin));
 anchored('builtin:skip.skin', ({ skin }) => new SkipButton(skin));
 anchored('builtin:countdown.classic', () => new Countdown());
-// The styles that are style packs of the application.
+// The styles that are style packs of the application (the cards of the scenes are drawn by the
+// scene views).
 for (const { manifest } of BUILTIN_PACKS) {
-  STYLES.set(manifest.id, packHudStyle({ sha256: null, manifest }));
+  if (manifest.scene === undefined)
+    STYLES.set(manifest.id, packHudStyle({ sha256: null, manifest }));
 }
 
 /** A box of the reference frame. */
