@@ -105,11 +105,50 @@ describe('the help', () => {
     expect(await page.evaluate(() => document.activeElement?.getAttribute('data-help'))).toBe(
       'lock',
     );
+    // A popover that hovering opened does not take the focus from a field being typed in.
+    await page.hover(lock);
+    await page.waitForSelector(popover);
+    await page.focus('[data-field="search"], input[type="search"]');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector(popover, { state: 'detached' });
+    expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('INPUT');
+    await page.mouse.move(2, 2);
     // A press elsewhere closes it too.
     await page.click(lock);
     await page.mouse.click(2, 2);
     expect(await page.locator(popover).count()).toBe(0);
     await page.mouse.move(2, 2);
+  });
+
+  it('closes a popover whose "?" goes away, and does not let it block the next one', async () => {
+    const popover = '.popover.is-open';
+    await page.click('button[data-help="lock"]');
+    await page.waitForSelector(popover);
+    expect(await page.getAttribute('button[data-help="lock"]', 'aria-controls')).toBe(
+      await page.getAttribute(popover, 'id'),
+    );
+    // The panel draws its "?" again: the button is taken out of the page, and put back later.
+    await page.evaluate(() => {
+      const button = document.querySelector('button[data-help="lock"]')!;
+      (window as unknown as { __helpHome: [Node, Node | null, Element] }).__helpHome = [
+        button.parentNode!,
+        button.nextSibling,
+        button,
+      ];
+      button.remove();
+    });
+    await page.waitForSelector(popover, { state: 'detached' });
+    // The pinned popover no longer shuts out the others.
+    await page.hover('button[data-help="search-syntax"]');
+    await page.waitForSelector(popover);
+    await page.keyboard.press('Escape');
+    await page.waitForSelector(popover, { state: 'detached' });
+    await page.evaluate(() => {
+      const [parent, next, button] = (
+        window as unknown as { __helpHome: [Node, Node | null, Element] }
+      ).__helpHome;
+      parent.insertBefore(button, next);
+    });
   });
 
   it('opens a popover when its "?" is tabbed to, and not when the focus is only given back', async () => {

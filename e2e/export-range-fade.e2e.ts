@@ -173,6 +173,19 @@ describe('the export dialog', () => {
     // Back to the whole video: out of reach again, and the job has no fade.
     await page.click('[data-segmented="export-range"] [data-value="whole"]');
     expect(await fadeInert()).toBe(true);
+    // A popover pinned in the dialog ends with it, and does not shut out the next dialog's.
+    await page.click('[data-help="export-range-fade"]');
+    await page.waitForSelector('.popover.is-open');
+    await page.evaluate(() =>
+      (document.querySelector('dialog[data-dialog="export"]') as HTMLDialogElement).close(),
+    );
+    await page.waitForSelector('.popover', { state: 'detached' });
+    await page.keyboard.press('Control+KeyE');
+    await page.waitForSelector(DIALOG);
+    await page.hover('[data-help="export-encoder"]');
+    await page.waitForSelector('.popover.is-open');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('.popover', { state: 'detached' });
     await page.keyboard.press('Escape');
     await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
     // Nothing was queued, so nothing was remembered either.
