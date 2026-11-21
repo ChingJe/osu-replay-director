@@ -554,3 +554,25 @@ describe('the input of a conversion', () => {
     ]);
   });
 });
+
+describe('the demuxer of a conversion', () => {
+  const other = (container: string) =>
+    request({ facts: facts({ kind: 'other', container, video: video() }) });
+
+  it('is the one a file only ffmpeg recognised was recognised as', () => {
+    const args = convertArguments(other('avi'));
+    expect(args.slice(args.indexOf('-protocol_whitelist'), args.indexOf('-i') + 2)).toEqual([
+      '-protocol_whitelist',
+      'file',
+      '-f',
+      'avi',
+      '-i',
+      'in.mov',
+    ]);
+    expect(after(convertArguments(other('mpegps')), '-f')).toBe('mpeg');
+  });
+
+  it('is left to ffmpeg for the formats the application reads itself', () => {
+    expect(convertArguments(request())).not.toContain('-f');
+  });
+});

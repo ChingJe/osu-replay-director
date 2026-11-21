@@ -117,6 +117,21 @@ function looksLikePicture(demuxer: string, codec: string): boolean {
   );
 }
 
+/**
+ * The demuxers that read other files or addresses named inside the file (playlists, concat lists,
+ * a stream description): a file that is one of these is somebody's list, not media, and is never
+ * converted, whatever the protocols allowed.
+ */
+const REFERENCING_FORMATS: ReadonlySet<string> = new Set([
+  'concat',
+  'hls',
+  'applehttp',
+  'dash',
+  'sdp',
+  'rtsp',
+  'lavfi',
+]);
+
 /** What ffmpeg's output says of the file, or the reason it gives for not reading it. */
 export function parseProbe(output: string, file: string): FfmpegProbe {
   const lines = output.split(/\r?\n/);
@@ -147,6 +162,14 @@ export function parseProbe(output: string, file: string): FfmpegProbe {
         sampleRate: Number(/(\d+) Hz/.exec(stream[3] ?? '')?.[1]) || null,
       });
     }
+  }
+  if (input !== null && REFERENCING_FORMATS.has(input[1]!.split(',')[0]!.trim().toLowerCase())) {
+    return {
+      readable: false,
+      reason: 'It is a list that points to other files, not a media file.',
+      started: true,
+      streams: null,
+    };
   }
   if (input !== null && (hasVideo || sounds.length > 0)) {
     const format = input[1]!.split(',')[0]!.trim().toLowerCase();

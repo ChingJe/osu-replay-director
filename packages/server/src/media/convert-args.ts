@@ -296,8 +296,28 @@ export function convertedKind(facts: MediaFacts): ConvertedKind {
  * a file that merely looks like media must not make ffmpeg open other paths, `pipe:` or a
  * network address (the probe does the same).
  */
-function inputArguments(input: string): string[] {
-  return ['-protocol_whitelist', 'file', '-i', input];
+function inputArguments(request: ConvertRequest): string[] {
+  const demuxer = demuxerOf(request.facts);
+  return [
+    '-protocol_whitelist',
+    'file',
+    ...(demuxer === null ? [] : ['-f', demuxer]),
+    '-i',
+    request.input,
+  ];
+}
+
+/**
+ * The ffmpeg demuxer to read the file with, for a file only ffmpeg recognised (`other`): the one
+ * it was recognised as, so that ffmpeg does not choose again, and never reads a file that looks
+ * like media as a playlist. Files the application reads itself are left to ffmpeg's detection,
+ * since the names this application gives their containers (`m4v`, `heif`...) are not all names of
+ * demuxers.
+ */
+function demuxerOf(facts: MediaFacts): string | null {
+  if (facts.kind !== 'other') return null;
+  const name = facts.container === 'mpegps' ? 'mpeg' : facts.container;
+  return /^[a-z0-9_]+$/.test(name) ? name : null;
 }
 
 function soundPlan(request: ConvertRequest): string[] {
@@ -306,7 +326,7 @@ function soundPlan(request: ConvertRequest): string[] {
   const downmix = facts.sounds.some((track) => (track.channels ?? 0) > 2);
   return [
     ...['-hide_banner', '-loglevel', 'error', '-nostats', '-progress', 'pipe:1', '-y'],
-    ...inputArguments(request.input),
+    ...inputArguments(request),
     ...['-vn', ...sound.graph, ...sound.maps],
     ...audioEncode(sound.mono),
     ...(downmix ? ['-ac', '2'] : []),
@@ -345,7 +365,7 @@ function picturePlan(request: ConvertRequest): string[] {
   filters.push('format=rgb24');
   return [
     ...['-hide_banner', '-loglevel', 'error', '-nostats', '-progress', 'pipe:1', '-y'],
-    ...inputArguments(request.input),
+    ...inputArguments(request),
     ...['-frames:v', '1', '-vf', filters.join(',')],
     ...['-c:v', 'png', '-map_metadata', '-1', request.output],
   ];
@@ -391,7 +411,7 @@ export function convertArguments(request: ConvertRequest): string[] {
   const downmix = facts.sounds.some((track) => (track.channels ?? 0) > 2);
   return [
     ...['-hide_banner', '-loglevel', 'error', '-nostats', '-progress', 'pipe:1', '-y'],
-    ...inputArguments(request.input),
+    ...inputArguments(request),
     ...[...sound.graph, '-map', '0:v:0', ...sound.maps],
     ...(constant === null
       ? [hasFpsMode(request.version) ? '-fps_mode' : '-vsync', 'passthrough']

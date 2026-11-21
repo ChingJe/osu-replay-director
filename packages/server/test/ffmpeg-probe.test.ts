@@ -356,3 +356,16 @@ describe('the judgement of a file the application cannot read', () => {
     ).toHaveLength(1);
   });
 });
+
+describe('files that name other files', () => {
+  it.each(['concat', 'hls,applehttp', 'dash', 'sdp', 'lavfi'])(
+    'are not read as media when ffmpeg takes them for %s',
+    (format) => {
+      const output = `Input #0, ${format}, from '${FILE}':\n  Duration: 00:00:10.00, start: 0.000000\n  Stream #0:0: Video: h264, yuv420p, 1280x720, 30 fps\n`;
+      expect(parseProbe(output, FILE)).toMatchObject({
+        readable: false,
+        reason: expect.stringMatching(/points to other files/),
+      });
+    },
+  );
+});
