@@ -254,8 +254,8 @@ describe('the mixer tab key', () => {
 });
 
 describe('modifiers', () => {
-  it('count ⌘ as Ctrl', () => {
-    expect(actionOf('premiere', press('KeyK', { meta: true }))).toEqual({ type: 'split' });
+  it('do not count the Meta key as Ctrl', () => {
+    expect(actionOf('premiere', press('KeyK', { meta: true }))).toBeUndefined();
   });
 
   it('cut every unlocked track with Ctrl+Shift+K in the Premiere set, and have no key of it in Resolve’s', () => {
@@ -273,7 +273,7 @@ describe('modifiers', () => {
     expect(actionOf('premiere', press('KeyK'))).toEqual({ type: 'shuttle', direction: 'pause' });
   });
 
-  it('never let the other screens’ tables match a key with Ctrl, Alt or ⌘', () => {
+  it('never let the other screens’ tables match a key with Ctrl, Alt or Meta', () => {
     const player = shortcutGroups('player').find((t) => t.title === 'Player')!;
     expect(matchShortcut(player, press('Space'))).not.toBeNull();
     expect(matchShortcut(player, press('Space', { ctrl: true }))).toBeNull();

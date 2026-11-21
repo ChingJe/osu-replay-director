@@ -112,7 +112,7 @@ describe('indexing sets', () => {
   });
 
   it('folds the searchable text and keeps fields apart', () => {
-    // Decomposed accents, as macOS may store names; folding composes them.
+    // Decomposed accents, as some file systems store names; folding composes them.
     const extra = 'Éxtra'.normalize('NFD');
     const set = beatmapSet({ id: 'lazer:5', title: 'CAFÉ'.normalize('NFD'), artist: 'Ärtist' }, [
       { version: extra, creator: 'MAPPER' },

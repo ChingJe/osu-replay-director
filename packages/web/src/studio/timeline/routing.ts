@@ -97,7 +97,7 @@ export class PointerRouter {
     // Buttons act on their own.
     if (target.closest('button')) return;
     const alone = event.altKey;
-    const additive = event.ctrlKey || event.metaKey;
+    const additive = event.ctrlKey;
     const key = target.closest<HTMLElement>('.tl-key');
     if (key) {
       const selection = this.host.keys.selectionOf(key);
@@ -316,7 +316,7 @@ export class PointerRouter {
    */
   private groupDown(event: PointerEvent, group: string): void {
     const { state, pointer } = this.host;
-    const additive = event.ctrlKey || event.metaKey;
+    const additive = event.ctrlKey;
     selectGroupClips(state, group, additive);
     if (additive) return;
     const clips = [...state.selected.clips];

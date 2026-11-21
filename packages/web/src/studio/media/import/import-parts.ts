@@ -200,7 +200,6 @@ function installHelp(old: boolean): HTMLElement[] {
         ': ',
         el('code', { text: 'winget install Gyan.FFmpeg' }),
       ]),
-      el('li', {}, [el('b', { text: 'macOS' }), ': ', el('code', { text: 'brew install ffmpeg' })]),
       el('li', {}, [
         el('b', { text: 'Linux' }),
         ': your package manager (',

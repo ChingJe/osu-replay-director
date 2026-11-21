@@ -178,7 +178,7 @@ export function ffmpegControl(ctx: SettingsContext): HTMLElement {
       note('warning', [
         icon('triangle-alert'),
         el('span', {
-          text: 'FFmpeg is not part of the app. Install it (for example with winget, scoop or Homebrew) or choose its file, or use the built-in encoder.',
+          text: 'FFmpeg is not part of the app. Install it (for example with winget or scoop) or choose its file, or use the built-in encoder.',
         }),
       ]),
     );

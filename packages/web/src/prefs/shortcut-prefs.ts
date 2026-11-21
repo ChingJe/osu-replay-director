@@ -6,7 +6,7 @@
  * keys). A row is named `<screen>.<action>`, e.g. `player.toggleHud`; the shortcut tables give
  * each rebindable row that id, and the key handling and the F1 list both read the table with the
  * overrides applied, so they cannot disagree. Ctrl, Alt and Meta stay the system's, except for
- * the timeline's rows (`studio.*`), whose chords may have Ctrl (or ⌘) and Alt.
+ * the timeline's rows (`studio.*`), whose chords may have Ctrl and Alt.
  */
 
 import type { KeyChord } from '../keys/shortcuts.ts';

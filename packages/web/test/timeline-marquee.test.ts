@@ -17,13 +17,11 @@ const base = (clips: string[], rest: Partial<TimelineSelection> = {}): TimelineS
 });
 
 describe('the modifier keys of a box', () => {
-  const keys = (shiftKey: boolean, ctrlKey: boolean, metaKey = false) =>
-    marqueeMode({ shiftKey, ctrlKey, metaKey });
-  it('replaces without a key, adds with Shift, toggles with Ctrl or Cmd', () => {
+  const keys = (shiftKey: boolean, ctrlKey: boolean) => marqueeMode({ shiftKey, ctrlKey });
+  it('replaces without a key, adds with Shift, toggles with Ctrl', () => {
     expect(keys(false, false)).toBe('replace');
     expect(keys(true, false)).toBe('add');
     expect(keys(false, true)).toBe('toggle');
-    expect(keys(false, false, true)).toBe('toggle');
     // Ctrl wins when both are held (as for a click on a clip).
     expect(keys(true, true)).toBe('toggle');
   });

@@ -112,7 +112,7 @@ export function runStudioAction(action: TimelineAction, host: StudioActionHost):
 
 /** The studio's action of a key press: its table's keys, and Ctrl+Z, Ctrl+Shift+Z, Ctrl+Y. */
 export function studioKey(press: KeyPress): StudioAction | null {
-  if (press.ctrlKey !== press.metaKey && !press.altKey) {
+  if (press.ctrlKey && !press.metaKey && !press.altKey) {
     if (press.code === 'KeyZ') return { type: press.shiftKey ? 'redo' : 'undo' };
     if (press.code === 'KeyY' && !press.shiftKey) return { type: 'redo' };
     return null;

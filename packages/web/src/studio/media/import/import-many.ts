@@ -204,8 +204,6 @@ export function manyBody(
           el('b', { text: `${blocked.length} of these files need ffmpeg` }),
           ' to be converted, and it was not found on this computer. Install it (',
           el('code', { text: 'winget install Gyan.FFmpeg' }),
-          ' · ',
-          el('code', { text: 'brew install ffmpeg' }),
           ') or choose it in Settings › Video export › ffmpeg. The others are imported.',
         ]),
         settings,

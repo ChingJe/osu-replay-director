@@ -53,7 +53,7 @@ export type TimelineAction =
   | { readonly type: 'monitorFit' }
   | { readonly type: 'mixerTab' };
 
-/** A key written as `[modifiers+]Code`, modifiers among `C` (Ctrl or ⌘), `A` (Alt), `S` (Shift). */
+/** A key written as `[modifiers+]Code`, modifiers among `C` (Ctrl), `A` (Alt), `S` (Shift). */
 function k(spec: string): KeyChord {
   const parts = spec.split('+');
   const code = parts.pop()!;

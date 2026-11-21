@@ -623,7 +623,7 @@ export class ThumbnailWorkspace {
   /** Handles the workspace's keys; returns whether `event` was one of them. */
   key(event: KeyboardEvent): boolean {
     if (this.canvas.editing) return false;
-    const ctrl = (event.ctrlKey || event.metaKey) && !event.altKey;
+    const ctrl = event.ctrlKey && !event.altKey;
     const code = event.code;
     if (ctrl && code === 'KeyZ') {
       this.undo(event.shiftKey ? 'redo' : 'undo');

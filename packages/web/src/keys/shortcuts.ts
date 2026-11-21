@@ -5,7 +5,7 @@
  * keys actually do.
  *
  * Keys are matched by `KeyboardEvent.code`, the physical key, so that they
- * stay where they are on any keyboard layout. A chord has Ctrl (or ⌘) and Alt only in the
+ * stay where they are on any keyboard layout. A chord has Ctrl and Alt only in the
  * timeline's table; everywhere else those combinations stay the system's.
  *
  * A row with a single key has an `id` (`<screen>.<action>`) and can be given
@@ -30,7 +30,7 @@ export interface KeyChord {
   readonly code: string;
   /** Whether Shift must be held (true) or must not be (false); null for either. */
   readonly shift: boolean | null;
-  /** Whether Ctrl or ⌘ must be held; absent: must not be. */
+  /** Whether Ctrl must be held; absent: must not be. */
   readonly ctrl?: boolean;
   /** Whether Alt must be held; absent: must not be. */
   readonly alt?: boolean;
@@ -309,7 +309,7 @@ export function shortcutKeyRefusal(id: string, chord: KeyChord): string | null {
   if (isVolumeKey(chord)) return 'This key changes the volume everywhere; choose another key.';
   if (id.startsWith('studio.')) return timelineKeyRefusal(chord);
   if (chord.ctrl === true || chord.alt === true) {
-    return 'Keys with Ctrl, Alt or ⌘ work only for the timeline; choose another key.';
+    return 'Keys with Ctrl, Alt or Meta work only for the timeline; choose another key.';
   }
   if (id === 'common.shortcuts' && !isFunctionKey(chord.code)) {
     return 'The shortcut list works everywhere, even while typing; choose a function key (F1–F10).';
@@ -394,14 +394,15 @@ export function activeShortcuts<A>(table: ShortcutTable<A>): ShortcutTable<A> {
 
 /**
  * The binding of `press` in `table` with the user's rebound keys applied, null when the key is
- * none of the table's. Ctrl (or ⌘) and Alt must be held exactly when the chord says so. When two
+ * none of the table's. Ctrl and Alt must be held exactly when the chord says so; a press with Meta (the Windows key) held matches nothing. When two
  * rows have the same key (the user kept both), the first row reacts.
  */
 export function matchShortcut<A>(
   table: ShortcutTable<A>,
   press: KeyPress,
 ): ShortcutBinding<A> | null {
-  const ctrl = press.ctrlKey || press.metaKey;
+  if (press.metaKey) return null;
+  const ctrl = press.ctrlKey;
   for (const row of activeShortcuts(table).rows) {
     for (const binding of row.bindings) {
       const { code, shift } = binding.chord;
@@ -466,7 +467,7 @@ const nudge = (dx: number, dy: number): StudioAction => ({ type: 'nudge', dx, dy
 
 /**
  * The studio's keys. The arrows move the selected element (the player's jumps without one; on
- * the timeline they step a frame); undo and redo use Ctrl (or ⌘), which the tables leave out:
+ * the timeline they step a frame); undo and redo use Ctrl, which the tables leave out:
  * `studioKey` matches them on its own. The timeline's own keys are in `timeline-keys.ts`.
  */
 export const STUDIO_SHORTCUTS: ShortcutTable<StudioAction> = {

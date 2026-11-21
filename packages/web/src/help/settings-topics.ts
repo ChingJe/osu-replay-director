@@ -115,7 +115,7 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     [
       'The osu! API is optional. It lets the app show online leaderboards, open score links, download replays and show the pictures of players and beatmaps. Everything else works without it.',
       'It uses an OAuth application you create yourself on the osu! website (Account settings → OAuth → New OAuth Application): its client id and secret are yours, and so is its rate limit. The Application Callback URL can stay empty; if the website asks for one, enter http://localhost.',
-      'The secret is tested before anything is saved, then kept in the system’s keychain (Windows Credential Manager, macOS Keychain or the Linux secret store), never in a plain file.',
+      'The secret is tested before anything is saved, then kept in the system’s keychain (Windows Credential Manager or the Linux secret store), never in a plain file.',
     ],
     ['oauth', 'client id', 'secret', 'callback', 'token', 'keychain', 'online', 'leaderboard'],
   ),
@@ -250,7 +250,7 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     'settings-ffmpeg',
     'FFmpeg and its encoders',
     [
-      'The app looks for ffmpeg on the PATH and in the usual install places (winget, scoop, Chocolatey, C:\\ffmpeg, Homebrew, /usr/bin). “Browse…” chooses the file yourself; the app then uses only that one.',
+      'The app looks for ffmpeg on the PATH and in the usual install places (winget, scoop, Chocolatey, C:\\ffmpeg, /usr/bin). “Browse…” chooses the file yourself; the app then uses only that one.',
       '“Test encoders” tries each hardware encoder with a one-frame video, which shows which of them work with your graphics card and driver. Only encoders that work (or have not been tried) can be chosen.',
     ],
     ['ffmpeg', 'path', 'nvenc', 'qsv', 'amf', 'x264', 'hardware', 'gpu', 'test'],
@@ -329,7 +329,7 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     'settings-shortcuts',
     'Changing shortcut keys',
     [
-      'Click a key in the list, then press the new key (Shift may be held). Esc cancels. Keys with Ctrl, Alt or ⌘ stay the system’s, and Esc always closes or goes back, so they cannot be chosen.',
+      'Click a key in the list, then press the new key (Shift may be held). Esc cancels. Keys with Ctrl, Alt or Meta stay the system’s, and Esc always closes or goes back, so they cannot be chosen.',
       'If the key already does something on the same screen, you can swap the two keys, or keep the key for both; then only the first action in the list reacts, and the conflict stays marked until it is resolved.',
       'Only shortcuts of a single key can be changed. “Reset” gives one its default back; “Reset all” every one.',
     ],

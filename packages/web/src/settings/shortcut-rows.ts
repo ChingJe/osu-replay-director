@@ -4,7 +4,7 @@
  * keys with Ctrl, Alt or Meta stay the system's, except for the timeline's rows). A key another row already has on the same
  * screen offers to swap the two or keep it for both (the first row of the list then reacts); a
  * key of a row that cannot be rebound is refused. The timeline's keys come in two presets
- * (Premiere, DaVinci Resolve) chosen at the top, and only its rows take Ctrl (or ⌘) and Alt. Changed rows can be reset one by one or all
+ * (Premiere, DaVinci Resolve) chosen at the top, and only its rows take Ctrl and Alt. Changed rows can be reset one by one or all
  * together. The keys are `Prefs.shortcuts`.
  */
 
@@ -87,14 +87,14 @@ function record(ctx: SettingsContext, id: string): void {
       const modified = event.ctrlKey || event.altKey || event.metaKey;
       if (modified && !id.startsWith('studio.')) {
         edit.refused =
-          'Keys with Ctrl, Alt or ⌘ belong to the system; press a key with or without Shift.';
+          'Keys with Ctrl, Alt or Meta belong to the system; press a key with or without Shift.';
         ctx.refreshRow('shortcuts');
         return;
       }
       const chord: KeyChord = {
         code: event.code,
         shift: event.shiftKey,
-        ...(event.ctrlKey || event.metaKey ? { ctrl: true } : {}),
+        ...(event.ctrlKey ? { ctrl: true } : {}),
         ...(event.altKey ? { alt: true } : {}),
       };
       if (!isBindableChord(chord) || !/^[A-Za-z0-9]{1,32}$/.test(chord.code)) return;

@@ -57,7 +57,7 @@ export class StudioKeys {
       // the window must not act on it too: the playback under the workspace is paused and
       // hidden (Space on a button would start it, an arrow on a checkbox seek it). A field
       // typed into keeps every key from them (a digit would set the playback speed).
-      // Shortcuts with Ctrl, Cmd or Alt (export…) are not the field's: they go on.
+      // Shortcuts with Ctrl, Meta or Alt (export…) are not the field's: they go on.
       const typing =
         target?.matches?.('input:not([type="range"]), textarea') === true &&
         !event.ctrlKey &&

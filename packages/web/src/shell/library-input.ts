@@ -27,7 +27,7 @@ export function listenLibraryKeys(
       if (document.querySelector('dialog[open]') !== null) return;
       const target = event.target instanceof Element ? event.target : null;
       if (target?.closest('.menu, [data-manual="drawer"]')) return;
-      if ((event.ctrlKey || event.metaKey) && !event.altKey && event.code === 'KeyF') {
+      if (event.ctrlKey && !event.altKey && event.code === 'KeyF') {
         event.preventDefault();
         run('search');
         return;

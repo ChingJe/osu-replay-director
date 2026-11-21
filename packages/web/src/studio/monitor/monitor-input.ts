@@ -17,14 +17,6 @@ import type { DragSession } from './monitor-sessions.ts';
 import type { MonitorView } from './monitor-view.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 
-/** Whether this is a Mac, where Cmd adds to a selection (Ctrl+click opens the context menu there). */
-const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
-
-/** Whether the keys held make a click add to the selection or take from it: Ctrl, or Cmd on a Mac. */
-function addsToSelection(event: { ctrlKey: boolean; metaKey: boolean }): boolean {
-  return MAC ? event.metaKey : event.ctrlKey;
-}
-
 /** How far (CSS pixels) the pointer moves before a press becomes a drag: a click moves nothing. */
 const DRAG_THRESHOLD = 3;
 
@@ -69,7 +61,6 @@ export class MonitorInput {
     clientY: number;
     altKey: boolean;
     ctrlKey: boolean;
-    metaKey: boolean;
     /** What of the selection's own drawing it is on: its handles and shared box take the press. */
     over: 'handle' | 'multi' | null;
   } | null = null;
@@ -108,8 +99,8 @@ export class MonitorInput {
         type,
         (event) => {
           if (this.hovered === null) return;
-          const { altKey, ctrlKey, metaKey } = event;
-          this.hovered = { ...this.hovered, altKey, ctrlKey, metaKey };
+          const { altKey, ctrlKey } = event;
+          this.hovered = { ...this.hovered, altKey, ctrlKey };
           this.refreshHover();
         },
         listen,
@@ -162,8 +153,6 @@ export class MonitorInput {
   private down(event: PointerEvent): void {
     // One press at a time: another finger or pen does not start a second drag over the first.
     if (event.button !== 0 || this.press !== null) return;
-    // On a Mac Ctrl+click is a right click: the list opens (see `menu`), nothing is toggled.
-    if (MAC && event.ctrlKey) return;
     const { view, state } = this.config;
     // The arrow keys move the clips selected while the monitor has the keyboard.
     view.frame.focus({ preventScroll: true });
@@ -172,7 +161,7 @@ export class MonitorInput {
     const handle = node.closest<HTMLElement>('[data-handle]')?.dataset.handle as Corner | undefined;
     const owner = node.closest<HTMLElement>('[data-box]')?.dataset.box;
     const from = view.point(event);
-    const ctrl = addsToSelection(event);
+    const ctrl = event.ctrlKey;
     const at = this.config.playhead();
     const targets = this.config.targets();
     const selected = state.selected.clips;
@@ -203,8 +192,8 @@ export class MonitorInput {
     if (this.config.view.frame.contains(target) || target.closest('button, input, select, a')) {
       return;
     }
-    // Ctrl (Cmd) adds to a selection: a click on nothing keeps what is selected.
-    if (addsToSelection(event) || (MAC && event.ctrlKey)) return;
+    // Ctrl adds to a selection: a click on nothing keeps what is selected.
+    if (event.ctrlKey) return;
     this.backdropPress = {
       pointerId: event.pointerId,
       client: { x: event.clientX, y: event.clientY },
@@ -234,7 +223,7 @@ export class MonitorInput {
    */
   private pick(event: PointerEvent, from: Point): void {
     const { state } = this.config;
-    const ctrl = addsToSelection(event);
+    const ctrl = event.ctrlKey;
     const hits = this.hits(from);
     const click = { x: event.clientX, y: event.clientY, alt: event.altKey, ctrl };
     const selected = state.selected.clips;
@@ -334,9 +323,9 @@ export class MonitorInput {
   // ---- hover -----------------------------------------------------------------------------------
 
   private hoverAt(event: PointerEvent): void {
-    const { clientX, clientY, altKey, ctrlKey, metaKey } = event;
+    const { clientX, clientY, altKey, ctrlKey } = event;
     const over = overOf(event.target as HTMLElement);
-    this.hovered = { clientX, clientY, altKey, ctrlKey, metaKey, over };
+    this.hovered = { clientX, clientY, altKey, ctrlKey, over };
     this.refreshHover();
   }
 
@@ -363,7 +352,7 @@ export class MonitorInput {
         x: pointer.clientX,
         y: pointer.clientY,
         alt: pointer.altKey,
-        ctrl: addsToSelection(pointer),
+        ctrl: pointer.ctrlKey,
       };
       // A handle, and the shared box of several clips (which a press drags, unless Ctrl or Alt
       // is held), are drawn already: no other clip is outlined over them.
@@ -406,7 +395,7 @@ export class MonitorInput {
       hover: (over) => view.showHover(over ? hit : null),
       run: (click) => {
         this.last = null;
-        if (addsToSelection(click)) this.toggle(hit.clipId);
+        if (click.ctrlKey) this.toggle(hit.clipId);
         else this.selectClips([hit.clipId]);
       },
     }));

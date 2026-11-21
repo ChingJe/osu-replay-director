@@ -36,9 +36,9 @@ const TICK_MS = 16;
 
 /** The mode the modifier keys of `event` ask for. */
 export function marqueeMode(
-  event: Pick<PointerEvent, 'shiftKey' | 'ctrlKey' | 'metaKey'>,
+  event: Pick<PointerEvent, 'shiftKey' | 'ctrlKey'>,
 ): MarqueeMode {
-  if (event.ctrlKey || event.metaKey) return 'toggle';
+  if (event.ctrlKey) return 'toggle';
   return event.shiftKey ? 'add' : 'replace';
 }
 

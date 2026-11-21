@@ -1,7 +1,7 @@
 /**
  * The media library window: every file of the library (linked and copied) as a row with its
  * kind, length, size, how the library holds it, who uses it and when it was last used, to sort,
- * filter, select (click, Ctrl/Cmd, Shift) and act on (see `library-actions.ts`). It is opened
+ * filter, select (click, Ctrl, Shift) and act on (see `library-actions.ts`). It is opened
  * from the studio's Media tab, with the project the files can be added to, and from the
  * settings, with none. Who uses a file is read from the projects' and layout presets' files
  * (`assets.usage`) when the window opens and again whenever they change.
@@ -237,7 +237,7 @@ class LibraryWindow {
     });
     this.#list.addEventListener('contextmenu', (event) => this.#menu(event));
     this.#list.addEventListener('keydown', (event) => {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a') {
+      if (event.ctrlKey && event.key.toLowerCase() === 'a') {
         event.preventDefault();
         this.#selected = new Set(this.#visible().map((file) => file.key));
         this.#showSelection();
@@ -347,7 +347,7 @@ class LibraryWindow {
     }
   }
 
-  /** A press in the list: sorts by a header, selects a row (Ctrl/Cmd toggles, Shift extends), or clears. */
+  /** A press in the list: sorts by a header, selects a row (Ctrl toggles, Shift extends), or clears. */
   #press(event: MouseEvent): void {
     if (!(event.target instanceof Element)) return;
     if (event.target.closest('button[data-library-relink], input[type="checkbox"]') !== null)
@@ -382,9 +382,9 @@ class LibraryWindow {
     }
     const keys = this.#visible().map((file) => file.key);
     if (event.shiftKey && this.#anchor !== null && keys.includes(this.#anchor)) {
-      if (!(event.ctrlKey || event.metaKey)) this.#selected.clear();
+      if (!event.ctrlKey) this.#selected.clear();
       for (const inRange of rangeBetween(keys, this.#anchor, key)) this.#selected.add(inRange);
-    } else if (event.ctrlKey || event.metaKey) {
+    } else if (event.ctrlKey) {
       if (!this.#selected.delete(key)) this.#selected.add(key);
       this.#anchor = key;
     } else {

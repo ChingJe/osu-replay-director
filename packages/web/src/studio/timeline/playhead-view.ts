@@ -68,7 +68,7 @@ export class PlayheadView {
     scroller.addEventListener(
       'wheel',
       (event) => {
-        if (!event.ctrlKey && !event.metaKey) this.userScrolling();
+        if (!event.ctrlKey) this.userScrolling();
       },
       { signal, passive: true },
     );

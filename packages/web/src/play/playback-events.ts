@@ -19,8 +19,8 @@ export function listenToWindow(ctx: PlayContext, exportVideo: () => Promise<void
     'keydown',
     (event) => {
       if (isRepeatedPlayPause(event)) return;
-      // Ctrl+E (Cmd+E on macOS) exports what the player shows.
-      if ((event.ctrlKey || event.metaKey) && !event.altKey && event.code === 'KeyE') {
+      // Ctrl+E exports what the player shows.
+      if (event.ctrlKey && !event.altKey && event.code === 'KeyE') {
         event.preventDefault();
         if (!event.repeat && !document.querySelector('dialog[open]')) void exportVideo();
         return;

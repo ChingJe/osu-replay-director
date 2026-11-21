@@ -105,7 +105,7 @@ export function attachScrub(
           movementX: move.movementX,
           shift: move.shiftKey,
           alt: move.altKey,
-          ctrl: move.ctrlKey || move.metaKey,
+          ctrl: move.ctrlKey,
         });
         if (drag.dragging && !began) {
           began = true;

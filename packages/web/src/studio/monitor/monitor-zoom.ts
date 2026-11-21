@@ -160,7 +160,7 @@ export class MonitorZoom {
 
   /** Ctrl+wheel: zoom about the pointer. */
   private onWheel(event: WheelEvent): void {
-    if (!this.config.active() || !(event.ctrlKey || event.metaKey)) return;
+    if (!this.config.active() || !event.ctrlKey) return;
     event.preventDefault();
     event.stopPropagation();
     const rect = this.config.stage.getBoundingClientRect();
@@ -217,7 +217,7 @@ export class MonitorZoom {
    */
   key(event: KeyboardEvent): boolean {
     if (!this.config.active() || !this.over) return false;
-    if (event.ctrlKey || event.metaKey || event.altKey) return false;
+    if (event.ctrlKey || event.altKey) return false;
     if (event.code === 'Space' && canPan(this.current, this.sizes())) {
       this.spaceHeld = true;
       return true;

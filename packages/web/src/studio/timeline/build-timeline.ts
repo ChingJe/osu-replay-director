@@ -151,7 +151,7 @@ function listenToTimeline(
   scroller.addEventListener(
     'wheel',
     (event) => {
-      if (!event.ctrlKey && !event.metaKey) return;
+      if (!event.ctrlKey) return;
       event.preventDefault();
       hooks.zoomBy(event.deltaY < 0 ? 1.25 : 0.8, event.clientX);
     },
