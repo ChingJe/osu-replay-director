@@ -137,7 +137,7 @@ function drawShadow(
 }
 
 /** PixiJS's stroke alignment that puts a stroke on the inner side of a clockwise path (a box's edge). */
-const INNER = 1;
+const INWARD = 1;
 
 /** What a draw made that has to be destroyed when the shape is drawn again. */
 export type Made = FillGradient | null;
@@ -194,7 +194,7 @@ function strokeRect(
   radius: Radii,
 ): void {
   const align = stroke.align ?? 'inside';
-  if (align === 'inner') {
+  if (align === 'inward') {
     // The edge itself is the path; the renderer offsets the stroke inwards from it. A fill that
     // was not drawn (it is clear) leaves its path pending, which would be stroked too.
     graphics.beginPath();
@@ -203,7 +203,7 @@ function strokeRect(
       width: stroke.width,
       color: colourNumber(stroke.colour),
       alpha: stroke.colour.a,
-      alignment: INNER,
+      alignment: INWARD,
     });
     return;
   }
@@ -244,14 +244,14 @@ export function drawEllipse(graphics: Graphics, node: EllipseFrame): Made {
   }
   if (node.stroke !== null) {
     const align = node.stroke.align ?? 'inside';
-    if (align === 'inner') {
+    if (align === 'inward') {
       graphics.beginPath();
       ellipsePath(graphics, width / 2, height / 2, width / 2, height / 2);
       graphics.stroke({
         width: node.stroke.width,
         color: colourNumber(node.stroke.colour),
         alpha: node.stroke.colour.a,
-        alignment: INNER,
+        alignment: INWARD,
       });
       return made;
     }

@@ -318,7 +318,7 @@ export const KEYWORDS: Readonly<Record<string, readonly string[]>> = dict<readon
   cap: ['butt', 'round', 'square'],
   join: ['miter', 'round', 'bevel'],
   shrink: ['x', 'both'],
-  strokeAlign: ['inside', 'center', 'outside', 'inner'],
+  strokeAlign: ['inside', 'center', 'outside', 'inward'],
 });
 
 /**

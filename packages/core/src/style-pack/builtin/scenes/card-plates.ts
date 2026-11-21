@@ -23,7 +23,7 @@ export function cardPlate(id: string, extra: Readonly<Record<string, unknown>>):
     radius: 'theme.card.radius',
     ...extra,
   };
-  const edge = { width: 1.5, colour: 'theme.border', align: 'inner' };
+  const edge = { width: 1.5, colour: 'theme.border', align: 'inward' };
   return [
     {
       ...common,
@@ -70,7 +70,7 @@ export function pillNodes(
       height,
       radius: height * 0.16,
       fill: '#2f5fa8',
-      stroke: { width: 1.5, colour: 'alpha(#ffffff, 0.25)', align: 'inner' },
+      stroke: { width: 1.5, colour: 'alpha(#ffffff, 0.25)', align: 'inward' },
     },
     {
       type: 'text',

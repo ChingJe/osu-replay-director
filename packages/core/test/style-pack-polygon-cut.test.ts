@@ -252,4 +252,21 @@ describe('a polygon whose stroke follows its own points', () => {
       }),
     ).toEqual([expect.stringContaining('strokePoints')]);
   });
+
+  it('is refused on an open polygon, where the stroke follows the points anyway', () => {
+    const open = (strokePoints: unknown): string[] =>
+      errorsOf({
+        type: 'polygon',
+        each: 'strains',
+        ...FOLLOWS,
+        close: 'none',
+        strokePoints,
+        stroke: { width: 1, colour: '#ffffff' },
+      });
+    expect(open(true)).toEqual([
+      'root[0].strokePoints: is only used with a closed polygon (not close: "none")',
+    ]);
+    expect(open('var(--until) > 12')).toHaveLength(1);
+    expect(open(false)).toEqual([]);
+  });
 });

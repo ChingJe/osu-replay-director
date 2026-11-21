@@ -10,7 +10,7 @@ import type { Colour, Gradient, ImageRef } from './values.ts';
 export type Paint = Colour | Gradient;
 
 /** Where a box's stroke is drawn relative to its edge; `inside` is the default. */
-export type StrokeAlign = 'inside' | 'center' | 'outside' | 'inner';
+export type StrokeAlign = 'inside' | 'center' | 'outside' | 'inward';
 
 export interface FrameStroke {
   readonly width: number;

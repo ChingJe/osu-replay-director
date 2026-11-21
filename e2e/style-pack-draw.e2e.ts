@@ -601,23 +601,23 @@ const FITTING: Manifest = {
     // stroke is half clear and must be drawn once, not once for the fill's path and once more.
     {
       type: 'rect',
-      id: 'stroke-inner',
+      id: 'stroke-inward',
       x: 230,
       y: 80,
       width: 30,
       height: 30,
       fill: '#ffffff',
-      stroke: { width: 8, colour: '#3264dc', align: 'inner' },
+      stroke: { width: 8, colour: '#3264dc', align: 'inward' },
     },
     {
       type: 'rect',
-      id: 'stroke-inner-clear',
+      id: 'stroke-inward-clear',
       x: 290,
       y: 80,
       width: 30,
       height: 30,
       fill: 'alpha(#ffffff, 0)',
-      stroke: { width: 8, colour: 'alpha(#3264dc, 0.5)', align: 'inner' },
+      stroke: { width: 8, colour: 'alpha(#3264dc, 0.5)', align: 'inward' },
     },
     {
       // A text on a plate: the plate reaches 12 px left of the text and 6 px above it.
@@ -857,7 +857,7 @@ describe('a pack that fits groups, and draws plates and strokes of every alignme
     expect(white(164)).toBe(true);
   });
 
-  it('draws an inner stroke within the box, once, whatever the fill', () => {
+  it('draws an inward stroke within the box, once, whatever the fill', () => {
     expect(near(at(234, 95), BLUE)).toBe(true);
     expect(near(at(226, 95), BLUE)).toBe(false);
     expect(near(at(246, 95), WHITE)).toBe(true);

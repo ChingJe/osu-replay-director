@@ -396,9 +396,9 @@
           "$ref": "#/$defs/expr"
         },
         "align": {
-          "description": "inside (the default) draws the stroke within the box, as CSS border-box does; center puts its middle on the edge; outside draws it round the box. The corner radii grow with an outside stroke. inner also draws the stroke within the box, but lets the renderer offset it inwards from the box's own edge instead of drawing it on a path inset by half its width: the corners can differ from inside by a fraction of a pixel, and a stroke wider than half the box is not held to it. For a rectangle or an ellipse.",
+          "description": "inside (the default) draws the stroke within the box, as CSS border-box does; center puts its middle on the edge; outside draws it round the box. The corner radii grow with an outside stroke. inward also draws the stroke within the box, but from the box's own outline inwards, as the renderer offsets it, where inside draws it on a path inset by half its width: the corners can differ from inside by a fraction of a pixel, and a stroke wider than half the box's short side is not held to it. Prefer inside; inward is for matching a drawing made with the renderer's own inner alignment. For a rectangle, an ellipse or an image.",
           "anyOf": [
-            { "enum": ["inside", "center", "outside", "inner"] },
+            { "enum": ["inside", "center", "outside", "inward"] },
             { "$ref": "#/$defs/enum-param" }
           ]
         }
@@ -930,7 +930,7 @@
           "enum": ["none", "path"]
         },
         "strokePoints": {
-          "description": "With each, before or after: the stroke follows the points of the list alone, open, instead of the whole outline that is filled (an area under a curve with a line along the curve only). Default false.",
+          "description": "With each, before or after, and a closed polygon (not close: \"none\"): the stroke follows the points of the list alone, open, instead of the whole outline that is filled (an area under a curve with a line along the curve only). Default false.",
           "oneOf": [{ "type": "boolean" }, { "$ref": "#/$defs/expr" }]
         },
         "trimStart": {

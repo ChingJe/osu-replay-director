@@ -611,6 +611,9 @@ function checkPolygon(
   if (Object.hasOwn(node, 'strokePoints')) {
     checkValue(context, `${path}.strokePoints`, node.strokePoints, 'boolean', scope);
     if (!hasEach) context.report(`${path}.strokePoints`, 'is only used with each');
+    else if (node.close === 'none' && node.strokePoints !== false) {
+      context.report(`${path}.strokePoints`, 'is only used with a closed polygon (not close: "none")');
+    }
   }
 }
 

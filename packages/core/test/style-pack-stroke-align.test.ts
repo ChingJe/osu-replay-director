@@ -57,11 +57,11 @@ describe('the alignment of a stroke', () => {
     expect(image.stroke!.align).toBe('center');
   });
 
-  it('is laid by the renderer along the inner side of the edge with inner', () => {
+  it('is laid by the renderer from the outline of the box inwards with inward', () => {
     const manifest = packWith({
-      root: [{ type: 'rect', width: 10, height: 10, stroke: stroke('inner') }],
+      root: [{ type: 'rect', width: 10, height: 10, stroke: stroke('inward') }],
     });
-    expect(only(frameOf(manifest), 'rect').stroke!.align).toBe('inner');
+    expect(only(frameOf(manifest), 'rect').stroke!.align).toBe('inward');
   });
 
   it('can come from an enum parameter', () => {
@@ -116,7 +116,7 @@ describe('the alignment of a stroke', () => {
 
 describe('the checks of a stroke alignment', () => {
   it('takes the four keywords on a rectangle, an ellipse and an image', () => {
-    for (const align of ['inside', 'center', 'outside', 'inner']) {
+    for (const align of ['inside', 'center', 'outside', 'inward']) {
       expect(
         problems([
           { type: 'rect', stroke: stroke(align) },
@@ -129,10 +129,10 @@ describe('the checks of a stroke alignment', () => {
 
   it('refuses any other value', () => {
     expect(problems([{ type: 'rect', stroke: stroke('middle') }])).toEqual([
-      'root[0].stroke.align: must be one of inside, center, outside, inner, or var(--key) of an enum parameter',
+      'root[0].stroke.align: must be one of inside, center, outside, inward, or var(--key) of an enum parameter',
     ]);
     expect(problems([{ type: 'rect', stroke: { ...stroke(), align: 1 } }])).toEqual([
-      'root[0].stroke.align: must be one of inside, center, outside, inner, or var(--key) of an enum parameter',
+      'root[0].stroke.align: must be one of inside, center, outside, inward, or var(--key) of an enum parameter',
     ]);
   });
 
@@ -149,7 +149,7 @@ describe('the checks of a stroke alignment', () => {
     const root = [{ type: 'rect', stroke: stroke('var(--where)') }];
     expect(problems(root, where(['inside', 'outside']))).toEqual([]);
     expect(problems(root, where(['inside', 'above']))).toEqual([
-      'root[0].stroke.align: reads an enum parameter with choices that are not keywords of strokeAlign: above (allowed: inside, center, outside, inner)',
+      'root[0].stroke.align: reads an enum parameter with choices that are not keywords of strokeAlign: above (allowed: inside, center, outside, inward)',
     ]);
     expect(problems(root)).toEqual([
       'root[0].stroke.align: "where" is not an enum parameter of the pack',
