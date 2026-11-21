@@ -18,10 +18,11 @@
 
 import { EXPORT_AUDIO_CHANNELS, EXPORT_SAMPLE_RATE } from '@ord/core';
 import { MixRenderer } from './mix-render.ts';
+import type { CueSpan } from './mix-render.ts';
 import type { MixPlan, MixSound, Pcm } from './mix-types.ts';
 
 /** Frames mixed between progress reports: one second. */
-const BLOCK_FRAMES = EXPORT_SAMPLE_RATE;
+export const BLOCK_FRAMES = EXPORT_SAMPLE_RATE;
 
 /** The decoded audio a plan refers to (decoded at 48 kHz by the page, or at their own rate). */
 export interface MixAssets {
@@ -70,16 +71,38 @@ export class BlockMixer {
     return this.#renderer.position;
   }
 
+  /** The cues that sound, as the renderer adds them up (see `MixRenderer.cueSpans`). */
+  cueSpans(): CueSpan[] {
+    return this.#renderer.cueSpans();
+  }
+
+  /**
+   * The block start at or before `frame` that the mix can be started from, with the same sound
+   * from `frame` on as when it is rendered from the start.
+   */
+  restartFrame(frame: number): number {
+    return this.#renderer.restartFrame(frame, BLOCK_FRAMES);
+  }
+
+  /** Starts the mix at `frame`, one `restartFrame` gave, before any block is mixed. */
+  startAt(frame: number): void {
+    this.#renderer.startAt(frame);
+  }
+
   /**
    * Mixes blocks and hands each to `onBlock` (awaited before the next is mixed) while the
-   * position is below `until` (a frame; the whole mix by default). The block that crosses `until`
-   * is mixed whole. Progress is the position over the mix's length.
+   * position is below `until` (a frame; the whole mix by default), and `stop` (asked before each
+   * block) does not say to stop. The block that crosses `until` is mixed whole. Progress is the
+   * position over the mix's length.
    */
-  async run(onBlock: BlockHandler, options: MixOptions & { until?: number } = {}): Promise<void> {
-    const { onProgress, signal, until = Number.POSITIVE_INFINITY } = options;
+  async run(
+    onBlock: BlockHandler,
+    options: MixOptions & { until?: number; stop?: () => boolean } = {},
+  ): Promise<void> {
+    const { onProgress, signal, until = Number.POSITIVE_INFINITY, stop } = options;
     const renderer = this.#renderer;
     signal?.throwIfAborted();
-    while (renderer.position < renderer.length && renderer.position < until) {
+    while (renderer.position < renderer.length && renderer.position < until && stop?.() !== true) {
       const at = renderer.position;
       await this.#assets.prepare?.(
         (at * 1000) / EXPORT_SAMPLE_RATE,

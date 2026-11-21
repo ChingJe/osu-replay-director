@@ -10,7 +10,7 @@
 import { EXPORT_SAMPLE_RATE, fillGains } from '@ord/core';
 import type { GainCurve } from '@ord/core';
 import type { Level } from '@ord/core/edit';
-import { MusicRenderer, needsStretch } from '../../audio/music-render.ts';
+import { MusicRenderer, needsStretch, playsFrameForFrame } from '../../audio/music-render.ts';
 import type { MusicSpeed } from '../../audio/music-render.ts';
 import { TempoStretcher } from '../../audio/time-stretch.ts';
 import type { PcmSource } from '../../audio/time-stretch.ts';
@@ -175,9 +175,17 @@ function outputSpeed(speed: MusicSpeed, sampleRate: number): MusicSpeed {
  * analysis of the song is cached by the song's arrays, so cues of the same song (one `source`)
  * share it.
  */
-function steadyVoice(cue: MusicCue, source: PcmSource, first: number, end: number): MusicVoice {
+function steadyVoice(
+  cue: MusicCue,
+  source: PcmSource,
+  first: number,
+  end: number,
+  skip: number,
+): MusicVoice {
   const renderer = new MusicRenderer(source, outputSpeed(cue.speed, source.sampleRate));
-  renderer.seek((cue.from * source.sampleRate) / 1000);
+  // `skip` frames of the cue are gone already (a render that starts in the middle of it: only
+  // when the cue plays frame for frame, so that they are `skip` frames of the song).
+  renderer.seek((cue.from * source.sampleRate) / 1000 + skip);
   return {
     cue,
     first,
@@ -263,6 +271,21 @@ interface MediaEntry {
   voice?: MediaSpeedVoice;
 }
 
+/** Where a cue of the plan sounds in the output, as the renderer has it. */
+export interface CueSpan {
+  readonly kind: 'music' | 'sound' | 'media';
+  readonly cue: MusicCue | SoundCue | MediaCue;
+  /** The output frames it sounds in: [first, end). */
+  readonly first: number;
+  readonly end: number;
+  /**
+   * Whether its sound at a frame depends on the frames of the cue before it (a stretched song,
+   * a wind-down, a loop at a rate that changes, a file at another speed): a render has to start
+   * it from its first frame. The others can be started anywhere in their span.
+   */
+  readonly stateful: boolean;
+}
+
 /** Renders a mix plan block by block; see the file's comment. */
 export class MixRenderer {
   readonly length: number;
@@ -339,6 +362,58 @@ export class MixRenderer {
     return this.frame;
   }
 
+  /** The cues that sound, in the order the renderer adds them up: music, then sounds, then media. */
+  cueSpans(): CueSpan[] {
+    const spans: CueSpan[] = [];
+    for (const { cue, first, end } of this.musicCues) {
+      const source = this.source;
+      const stateful =
+        source !== null &&
+        (cue.windDown !== undefined ||
+          !playsFrameForFrame(outputSpeed(cue.speed, source.sampleRate)));
+      spans.push({ kind: 'music', cue, first, end, stateful });
+    }
+    for (const { cue, first, end } of this.soundCues) {
+      const stateful = cue.loopUntil !== undefined && typeof cue.rate === 'object';
+      spans.push({ kind: 'sound', cue, first, end, stateful });
+    }
+    for (const { cue, first, end } of this.mediaCues) {
+      spans.push({ kind: 'media', cue, first, end, stateful: cue.speed !== 1 });
+    }
+    return spans;
+  }
+
+  /**
+   * The latest frame at or before `frame`, on a multiple of `grid`, that a render can start at
+   * and give the same samples from `frame` on as a render from the start: no cue whose sound
+   * depends on its earlier frames is under way there.
+   */
+  restartFrame(frame: number, grid: number): number {
+    const stateful = this.cueSpans().filter((span) => span.stateful);
+    let at = Math.floor(frame / grid) * grid;
+    for (;;) {
+      let earliest = at;
+      for (const span of stateful) {
+        if (span.first < at && span.end > at) earliest = Math.min(earliest, span.first);
+      }
+      const back = Math.floor(earliest / grid) * grid;
+      if (back >= at) return at;
+      at = back;
+    }
+  }
+
+  /**
+   * Starts the render at `frame`, before anything is rendered; the frames from there on are the
+   * same as in a render from the start. `frame` is one `restartFrame` gave.
+   */
+  startAt(frame: number): void {
+    if (this.frame !== 0) throw new Error('A render starts at a frame before it renders any.');
+    if (this.cueSpans().some((s) => s.stateful && s.first < frame && s.end > frame)) {
+      throw new Error(`A render cannot start at frame ${frame}: a cue is under way that cannot.`);
+    }
+    this.frame = Math.min(frame, this.length);
+  }
+
   /** The next `count` frames (fewer at the end), as a stereo pair. */
   render(count: number): [Float32Array, Float32Array] {
     const first = this.frame;
@@ -401,10 +476,11 @@ export class MixRenderer {
     const source = this.source;
     while (this.nextMusic < this.musicCues.length && this.musicCues[this.nextMusic]!.first < end) {
       const entry = this.musicCues[this.nextMusic++]!;
-      if (source === null) continue;
+      // A cue that is over before the render's start (it began at a frame) sounds no more.
+      if (source === null || entry.end <= first) continue;
       const voice = entry.cue.windDown
         ? windDownVoice(entry.cue, source, entry.first, entry.end)
-        : steadyVoice(entry.cue, source, entry.first, entry.end);
+        : steadyVoice(entry.cue, source, entry.first, entry.end, Math.max(0, first - entry.first));
       this.musicVoices.push(voice);
     }
     const { scratch, gainBuffer } = this;
@@ -434,6 +510,7 @@ export class MixRenderer {
   private renderSounds(out: Stereo, first: number, end: number): void {
     while (this.nextSound < this.soundCues.length && this.soundCues[this.nextSound]!.first < end) {
       const entry = this.soundCues[this.nextSound++]!;
+      if (entry.end <= first) continue;
       this.soundVoices.push({
         cue: entry.cue,
         sample: this.sampleOf(entry.cue.sample),

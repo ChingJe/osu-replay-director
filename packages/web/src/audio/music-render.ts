@@ -29,6 +29,15 @@ export function needsStretch(speed: MusicSpeed): boolean {
   return Math.abs(speed.rate / speed.pitch - 1) > UNITY_TOLERANCE;
 }
 
+/**
+ * Whether `speed` plays the music frame for frame (no time-stretching, no resampling): output
+ * frame j is then source frame `position + j`, so a render can start at any frame with the
+ * same samples as one that went on from the start.
+ */
+export function playsFrameForFrame(speed: MusicSpeed): boolean {
+  return !needsStretch(speed) && Math.abs(speed.pitch - 1) <= UNITY_TOLERANCE;
+}
+
 /** A source of frames that can start anywhere: the source itself or a stretched stream. */
 interface FrameStream {
   seek(position: number): void;
