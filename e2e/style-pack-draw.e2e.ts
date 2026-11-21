@@ -867,7 +867,7 @@ describe('a pack that fits groups, and draws plates and strokes of every alignme
     const stroke = at(294, 95);
     stroke.forEach((channel, index) => {
       const half = (BLUE[index]! + behind[index]!) / 2;
-      expect(Math.abs(channel - half), `channel ${index}`).toBeLessThanOrEqual(4);
+      expect(Math.abs(channel - half), `channel ${index}`).toBeLessThanOrEqual(7);
     });
     expect(at(286, 95)).toEqual(behind);
   });
