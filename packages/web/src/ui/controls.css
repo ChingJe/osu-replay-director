@@ -741,3 +741,12 @@
   font-size: var(--text-md);
   color: var(--color-text-2);
 }
+.popover ul {
+  margin: 0 0 var(--space-1);
+  padding-left: var(--space-4);
+  font-size: var(--text-md);
+  color: var(--color-text-2);
+}
+.popover li {
+  margin: 2px 0;
+}

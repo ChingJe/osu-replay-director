@@ -1,8 +1,10 @@
 /**
  * "?" help buttons: a small icon next to a control or heading that opens a
- * popover with two or three sentences on what it is and what it affects.
- * Clicking the button again, Esc or a click elsewhere closes it (Esc returns
- * the focus to the button); only one is open at a time.
+ * popover with a few sentences on what it is and what it affects. Pointing at
+ * the button, or tabbing to it, opens the popover after a short delay and
+ * leaving closes it; a click pins it open until Esc, a press elsewhere or
+ * another click on the button (the rules are in `popover-controller.ts`).
+ * Only one is open at a time.
  *
  * A button named after a help topic shows that topic's title and first
  * paragraphs, and "View in the manual →" opens the manual at it.
@@ -10,20 +12,51 @@
 
 import { el } from '../dom.ts';
 import { openManual } from './manual.ts';
+import { HelpPopoverController } from './popover-controller.ts';
+import type { PointerKind } from './popover-controller.ts';
 import { popoverContent } from './topics.ts';
 import type { PopoverContent } from './topics.ts';
 import { icon } from '../ui/icons.ts';
 
-let openPopover: { popover: HTMLElement; button: HTMLButtonElement; close: () => void } | null =
-  null;
+/** A "?" button with what its popover says. */
+interface Anchor {
+  readonly button: HTMLButtonElement;
+  readonly content: PopoverContent;
+}
+
+/** The popover that is showing, with what takes it away. */
+let shown: {
+  readonly anchor: Anchor;
+  readonly popover: HTMLElement;
+  readonly end: () => void;
+} | null = null;
+
+const controller = new HelpPopoverController<Anchor>({
+  setTimer: (callback, ms) => window.setTimeout(callback, ms),
+  clearTimer: (timer) => window.clearTimeout(timer),
+  show: (anchor) => show(anchor),
+  hide: (anchor) => {
+    if (shown?.anchor === anchor) {
+      shown.end();
+      shown = null;
+    }
+  },
+});
 
 /**
  * A "?" button for the help topic `name` (also `data-help`, for tests). When
- * there is no topic of that name, the popover shows `title` and `text` and
- * has no link to the manual.
+ * there is no topic of that name, the popover shows `title` and `text` (one
+ * paragraph, or several), and links to the manual section `manualTopic` when
+ * that is given.
  */
-export function helpButton(name: string, title?: string, text?: string): HTMLButtonElement {
-  const content = popoverContent(name, title, text);
+export function helpButton(
+  name: string,
+  title?: string,
+  text?: string | readonly string[],
+  manualTopic?: string,
+): HTMLButtonElement {
+  const content = popoverContent(name, title, text, manualTopic);
+  trackTabbing();
   const button = el('button', {
     class: 'help',
     attrs: {
@@ -34,19 +67,54 @@ export function helpButton(name: string, title?: string, text?: string): HTMLBut
     },
   });
   button.append(icon('circle-help'));
+  const anchor: Anchor = { button, content };
+  button.addEventListener('pointerenter', (event) =>
+    controller.pointerEnter(anchor, pointerKind(event)),
+  );
+  button.addEventListener('pointerleave', () => controller.pointerLeave(anchor));
+  // A scroll that starts on the button cancels the pointer, so it never counts as a hover.
+  button.addEventListener('pointercancel', () => controller.pointerLeave(anchor));
+  button.addEventListener('focus', () => controller.focus(anchor, tabbedIn));
+  button.addEventListener('blur', () => controller.blur(anchor));
   button.addEventListener('click', (event) => {
     event.stopPropagation();
-    const wasOpen = openPopover?.button === button;
-    openPopover?.close();
-    if (!wasOpen) open(button, content);
+    controller.click(anchor);
   });
   return button;
 }
 
-function open(button: HTMLButtonElement, content: PopoverContent): void {
-  const { title, paragraphs, topicId } = content;
+/**
+ * Whether the focus that is arriving came from the Tab key. Only that opens a popover: a focus
+ * the script gives back (when the manual or a popover closes) or a click gives does not.
+ */
+let tabbedIn = false;
+let tracking = false;
+
+function trackTabbing(): void {
+  if (tracking) return;
+  tracking = true;
+  document.addEventListener('keydown', (event) => (tabbedIn = event.key === 'Tab'), true);
+  document.addEventListener('pointerdown', () => (tabbedIn = false), true);
+}
+
+function pointerKind(event: PointerEvent): PointerKind {
+  return event.pointerType === 'touch' || event.pointerType === 'pen' ? event.pointerType : 'mouse';
+}
+
+function show(anchor: Anchor): void {
+  const { button, content } = anchor;
+  const { title, list, paragraphs, topicId } = content;
   const popover = el('div', { class: 'popover is-open', attrs: { role: 'dialog' } }, [
     el('h4', { text: title }),
+    ...(list.length === 0
+      ? []
+      : [
+          el(
+            'ul',
+            {},
+            list.map((text) => el('li', { text })),
+          ),
+        ]),
     ...paragraphs.map((text) => el('p', { text })),
   ]);
   popover.setAttribute('aria-label', title);
@@ -57,7 +125,7 @@ function open(button: HTMLButtonElement, content: PopoverContent): void {
       attrs: { type: 'button', 'data-help-manual': topicId },
     });
     more.addEventListener('click', () => {
-      close();
+      controller.outsidePress();
       // The manual gives the focus back to the "?" when it closes.
       button.focus();
       openManual(topicId);
@@ -79,18 +147,15 @@ function open(button: HTMLButtonElement, content: PopoverContent): void {
   };
   place();
   const lifetime = new AbortController();
-  const close = (): void => {
-    lifetime.abort();
-    popover.remove();
-    button.setAttribute('aria-expanded', 'false');
-    if (openPopover?.popover === popover) openPopover = null;
-  };
   const listen = { signal: lifetime.signal };
+  popover.addEventListener('pointerenter', () => controller.popoverEnter(), listen);
+  popover.addEventListener('pointerleave', () => controller.popoverLeave(), listen);
+  popover.addEventListener('pointerdown', () => controller.popoverPress(), listen);
   document.addEventListener(
     'pointerdown',
     (event) => {
       const target = event.target as Node;
-      if (!popover.contains(target) && !button.contains(target)) close();
+      if (!popover.contains(target) && !button.contains(target)) controller.outsidePress();
     },
     { ...listen, capture: true },
   );
@@ -99,7 +164,7 @@ function open(button: HTMLButtonElement, content: PopoverContent): void {
     (event) => {
       if (event.key !== 'Escape') return;
       event.preventDefault();
-      close();
+      controller.escape();
       button.focus();
     },
     listen,
@@ -107,5 +172,13 @@ function open(button: HTMLButtonElement, content: PopoverContent): void {
   window.addEventListener('scroll', place, { ...listen, capture: true });
   window.addEventListener('resize', place, listen);
   button.setAttribute('aria-expanded', 'true');
-  openPopover = { popover, button, close };
+  shown = {
+    anchor,
+    popover,
+    end: () => {
+      lifetime.abort();
+      popover.remove();
+      button.setAttribute('aria-expanded', 'false');
+    },
+  };
 }
