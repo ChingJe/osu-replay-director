@@ -90,7 +90,10 @@ if (failures.length > 0) process.exit(1);
 {
   // A CommonJS package: its names are on `default` when the loader does not hoist them.
   const fuses = await import('@electron/fuses');
-  const { FuseState, FuseV1Options, getCurrentFuseWire } = fuses.default ?? fuses;
+  const { FuseV1Options, getCurrentFuseWire } = fuses.default ?? fuses;
+  // The states of a fuse are the characters "0" (off) and "1" (on) in the executable.
+  const FUSE_OFF = 48;
+  const FUSE_ON = 49;
   const wire = await getCurrentFuseWire(exe);
   const expectedFuses = [
     ['RunAsNode', FuseV1Options.RunAsNode, false],
@@ -109,10 +112,7 @@ if (failures.length > 0) process.exit(1);
     ],
   ];
   for (const [name, key, on] of expectedFuses) {
-    check(
-      wire[key] === (on ? FuseState.ENABLE : FuseState.DISABLE),
-      `fuse ${name} is ${on ? 'on' : 'off'}`,
-    );
+    check(wire[key] === (on ? FUSE_ON : FUSE_OFF), `fuse ${name} is ${on ? 'on' : 'off'}`);
   }
 }
 
