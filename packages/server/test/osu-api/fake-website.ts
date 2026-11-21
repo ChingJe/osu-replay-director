@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import type { OsuApiCredentials } from '@ord/core';
 import { ApiCache } from '../../src/osu-api/cache.ts';
 import { OsuApiClient } from '../../src/osu-api/client.ts';
-import type { FetchLike } from '../../src/osu-api/client.ts';
+import type { FetchLike } from '../../src/net/http.ts';
 import type { CredentialStore } from '../../src/osu-api/credentials.ts';
 import { RateLimiter } from '../../src/osu-api/rate-limit.ts';
 import { FakeClock } from './fake-clock.ts';

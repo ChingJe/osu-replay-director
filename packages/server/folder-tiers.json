@@ -3,7 +3,7 @@
   "tiers": [
     {
       "name": "file system",
-      "folders": ["fs", "logging"]
+      "folders": ["fs", "logging", "net"]
     },
     {
       "name": "building blocks",

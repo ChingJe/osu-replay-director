@@ -9,7 +9,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { solidPng } from '../../../../test-support/images.ts';
 import { AvatarStore } from '../../src/osu-api/avatars.ts';
 import { ApiCache } from '../../src/osu-api/cache.ts';
-import { REQUEST_TIMEOUT_MS, sendRequest } from '../../src/osu-api/http.ts';
+import { JSON_LIMITS, REQUEST_TIMEOUT_MS } from '../../src/osu-api/http.ts';
+import { sendRequest } from '../../src/net/http.ts';
 import { makeTempRoot, removeTempRoot } from '../helpers.ts';
 import { FakeWebsite, fixture, setupClient } from './fake-website.ts';
 import { untilTurns } from '../../../../test-support/timing.ts';
@@ -89,6 +90,7 @@ describe('sendRequest', () => {
         { method: 'GET', headers: {} },
         'GET x',
         (m) => logs.push(m),
+        JSON_LIMITS,
       ),
     );
     await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS - 1);
@@ -108,7 +110,7 @@ describe('sendRequest', () => {
     const website = new FakeWebsite();
     const body = endlessBody();
     website.on('GET https://a.example/huge', { stream: body.stream });
-    const limits = { maxBytes: 1_000_000, tooLarge: 'Too large.', timeoutMs: 60_000 };
+    const limits = { ...JSON_LIMITS, maxBytes: 1_000_000, tooLarge: 'Too large.', timeoutMs: 60_000 };
     const result = await settle(
       sendRequest(
         website.fetch,
@@ -131,7 +133,7 @@ describe('sendRequest', () => {
       stream: body.stream,
       headers: { 'Content-Length': String(3_000_000) },
     });
-    const limits = { maxBytes: 1_000_000, tooLarge: 'Too large.', timeoutMs: 60_000 };
+    const limits = { ...JSON_LIMITS, maxBytes: 1_000_000, tooLarge: 'Too large.', timeoutMs: 60_000 };
     const result = await settle(
       sendRequest(
         website.fetch,

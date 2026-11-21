@@ -30,9 +30,9 @@ import { checkImage } from '../assets/image-check.ts';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { OrdError } from '../errors.ts';
 import type { ApiCache } from './cache.ts';
-import type { FetchLike } from './client.ts';
-import { REQUEST_TIMEOUT_MS, httpError, sendRequest } from './http.ts';
-import type { AnswerLimits } from './http.ts';
+import { OSU_SOURCE, REQUEST_TIMEOUT_MS, httpError } from './http.ts';
+import { sendRequest } from '../net/http.ts';
+import type { AnswerLimits, FetchLike } from '../net/http.ts';
 
 /**
  * What one picture's request may cost: at most 2 MB (the website's are a few hundred kilobytes
@@ -42,6 +42,7 @@ const PICTURE_LIMITS: AnswerLimits = {
   maxBytes: 2 * 1024 * 1024,
   tooLarge: 'The profile picture is larger than 2 MB.',
   timeoutMs: REQUEST_TIMEOUT_MS,
+  source: OSU_SOURCE,
 };
 
 /** Downloads under way at once, all requests together. */

@@ -42,13 +42,14 @@ import type { ApiCache, CacheKind } from './cache.ts';
 import type { CredentialStore } from './credentials.ts';
 import {
   JSON_LIMITS,
+  OSU_SOURCE,
   httpError,
   rateLimitedError,
   readJson,
   retryAfter,
-  sendRequest,
 } from './http.ts';
-import type { AnswerLimits, Answer } from './http.ts';
+import { sendRequest } from '../net/http.ts';
+import type { Answer, AnswerLimits, FetchLike } from '../net/http.ts';
 import { isStandardScore, mapBeatmap, mapScore, mapUser, unexpectedAnswer } from './mapping.ts';
 import type { RateLimiter, ThrottledKind } from './rate-limit.ts';
 import { TokenKeeper } from './token.ts';
@@ -87,24 +88,6 @@ export interface OsuApiService {
   onStatus(listener: (status: OsuApiStatus) => void): () => void;
 }
 
-/** The parts of `fetch` the client uses, so that tests can answer from recorded responses. */
-export type FetchLike = (
-  url: string,
-  init: {
-    method: 'GET' | 'POST';
-    headers: Record<string, string>;
-    body?: string;
-    /** `manual` for requests with the token: a redirect comes back as the 3xx answer. */
-    redirect?: 'manual';
-    signal: AbortSignal;
-  },
-) => Promise<{
-  status: number;
-  headers: { get(name: string): string | null };
-  /** The body as it arrives (read up to a limit, see `http.ts`); null for none. */
-  body: ReadableStream<Uint8Array> | null;
-}>;
-
 export interface OsuApiClientOptions {
   credentials: CredentialStore;
   cache: ApiCache;
@@ -136,6 +119,7 @@ const REPLAY_LIMITS: AnswerLimits = {
   maxBytes: 32 * 1024 * 1024,
   tooLarge: 'The replay is larger than 32 MB.',
   timeoutMs: 120_000,
+  source: OSU_SOURCE,
 };
 
 /** The query of an API request; a list is sent as repeated `name` parameters. */

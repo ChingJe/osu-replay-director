@@ -1,12 +1,11 @@
 /**
- * One HTTP exchange with the osu! website: a time limit for the whole of it and a size limit for
- * its answer, and the failures turned into the `OrdError`s of the `osuApi.*` channels. Nothing
- * here sees or logs a query string, a secret or a token: callers pass a label (method and path)
- * for messages.
+ * The osu! website's side of an HTTP exchange (the exchange itself is `net/http.ts`): the limits
+ * of its answers, the error of a 429 and of other statuses, and reading its JSON. Nothing here
+ * sees or logs a query string, a secret or a token.
  */
 
 import { OrdError } from '../errors.ts';
-import type { FetchLike } from './client.ts';
+import type { Answer, AnswerLimits, AnswerSource } from '../net/http.ts';
 
 /** Longest a request may take, ms: from sending it to the last byte of its answer. */
 export const REQUEST_TIMEOUT_MS = 20_000;
@@ -17,120 +16,16 @@ const DEFAULT_RETRY_AFTER_MS = 60_000;
 /** The largest JSON answer read (the API's largest, a leaderboard of 100 scores, is far less). */
 const MAX_JSON_BYTES = 8 * 1024 * 1024;
 
-export type FetchInit = Parameters<FetchLike>[1];
-
-/** What a request may cost: its whole answer within `timeoutMs`, at most `maxBytes` of body. */
-export interface AnswerLimits {
-  maxBytes: number;
-  /** The message of an answer larger than `maxBytes` (API_ERROR). */
-  tooLarge: string;
-  timeoutMs: number;
-}
+/** The osu! website, for the log and the messages of an exchange with it. */
+export const OSU_SOURCE: AnswerSource = { logName: 'osu! API', site: 'The osu! website' };
 
 /** The limits of the API's JSON answers. */
 export const JSON_LIMITS: AnswerLimits = {
   maxBytes: MAX_JSON_BYTES,
   tooLarge: 'The osu! website gave an answer too large to read.',
   timeoutMs: REQUEST_TIMEOUT_MS,
+  source: OSU_SOURCE,
 };
-
-/** A whole answer: its status, its headers and every byte of its body. */
-export interface Answer {
-  status: number;
-  headers: { get(name: string): string | null };
-  body: Uint8Array;
-}
-
-/**
- * Sends one request and reads its whole answer within `limits` (a body is read as it arrives
- * and given up at `maxBytes`, whatever `Content-Length` says or whether it says anything): an
- * answer that stops coming, or comes too slowly, fails within `timeoutMs` and holds nothing
- * after. Fails with API_UNREACHABLE when the website cannot be reached, does not answer in time
- * or breaks off, and with API_ERROR for an answer too large.
- */
-export async function sendRequest(
-  fetch: FetchLike,
-  url: string,
-  init: Omit<FetchInit, 'signal'>,
-  label: string,
-  log: (message: string) => void,
-  limits: AnswerLimits = JSON_LIMITS,
-): Promise<Answer> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), limits.timeoutMs);
-  try {
-    const response = await fetch(url, { ...init, signal: controller.signal });
-    const body = await readBody(response, limits, controller.signal);
-    return { status: response.status, headers: response.headers, body };
-  } catch (error) {
-    if (error instanceof OrdError) throw error;
-    const timedOut = controller.signal.aborted;
-    // Only the error's name: messages of network errors can carry the address and its query.
-    const name = error instanceof Error ? error.name : typeof error;
-    log(`osu! API: ${label} ${timedOut ? 'timed out' : `could not reach the website (${name})`}.`);
-    throw new OrdError(
-      'API_UNREACHABLE',
-      timedOut
-        ? 'The osu! website did not answer in time.'
-        : 'The osu! website could not be reached. Check the internet connection.',
-    );
-  } finally {
-    clearTimeout(timer);
-    // Whatever is left of the answer (a failure part way) is let go of.
-    controller.abort();
-  }
-}
-
-/**
- * The body of `response`, read chunk by chunk until it ends: API_ERROR as soon as it is more
- * than `limits.maxBytes` (or says it will be); rejects once `signal` aborts, even when the
- * stream does not heed it.
- */
-async function readBody(
-  response: Awaited<ReturnType<FetchLike>>,
-  limits: AnswerLimits,
-  signal: AbortSignal,
-): Promise<Uint8Array> {
-  const stream = response.body;
-  const length = Number(response.headers.get('content-length') ?? Number.NaN);
-  if (Number.isFinite(length) && length > limits.maxBytes) {
-    await stream?.cancel().catch(() => {});
-    throw new OrdError('API_ERROR', limits.tooLarge);
-  }
-  if (stream === null) return new Uint8Array(0);
-  const reader = stream.getReader();
-  let onAbort = () => {};
-  const aborted = new Promise<never>((_, reject) => {
-    onAbort = () => reject(new Error('aborted'));
-    if (signal.aborted) onAbort();
-    else signal.addEventListener('abort', onAbort, { once: true });
-  });
-  aborted.catch(() => {});
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  try {
-    for (;;) {
-      // Raced with the time limit: a body that stops coming must not hold the read forever.
-      const { done, value } = await Promise.race([reader.read(), aborted]);
-      if (done) break;
-      total += value.byteLength;
-      if (total > limits.maxBytes) throw new OrdError('API_ERROR', limits.tooLarge);
-      chunks.push(value);
-    }
-  } catch (error) {
-    void reader.cancel().catch(() => {});
-    throw error;
-  } finally {
-    signal.removeEventListener('abort', onAbort);
-  }
-  const body = new Uint8Array(total);
-  let at = 0;
-  for (const chunk of chunks) {
-    body.set(chunk, at);
-    at += chunk.byteLength;
-  }
-  return body;
-}
 
 /** When to send again after a 429 (`Retry-After`: seconds or an HTTP date), ms since 1970. */
 export function retryAfter(response: Answer, now: number): number {

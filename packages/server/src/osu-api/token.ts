@@ -7,9 +7,9 @@
 
 import type { OsuApiCredentials, OsuApiState } from '@ord/core';
 import { OrdError } from '../errors.ts';
-import type { FetchLike } from './client.ts';
-import { readJson, sendRequest } from './http.ts';
-import type { Answer } from './http.ts';
+import { JSON_LIMITS, readJson } from './http.ts';
+import { sendRequest } from '../net/http.ts';
+import type { Answer, FetchLike } from '../net/http.ts';
 import { unexpectedAnswer } from './mapping.ts';
 import type { RateLimiter } from './rate-limit.ts';
 
@@ -103,6 +103,7 @@ export class TokenKeeper {
       },
       label,
       log,
+      JSON_LIMITS,
     );
     if (response.status === 400 || response.status === 401) {
       log(`osu! API: the website refused the client credentials (HTTP ${response.status}).`);
