@@ -287,6 +287,26 @@ describe('a group that hugs its children', () => {
     expect(computed).toMatchObject({ y: 27, height: 23 });
   });
 
+  it('does not count a text that has no characters, as it draws nothing', () => {
+    const group = groupOf({
+      ...hug,
+      children: [
+        rect(20, 30, 30, 20),
+        // An optional label with nothing to say must not stretch the box out to its place.
+        { type: 'text', text: '', x: 500, y: 400, size: 10 },
+        { type: 'text', text: '', x: 0, y: 0, size: 10 },
+      ],
+    });
+    expect(group.children).toHaveLength(3);
+    expect(group).toMatchObject({ x: 110, y: 76, width: 46, height: 32 });
+    const centred = groupOf({
+      width: 100,
+      centerX: true,
+      children: [rect(0, 0, 20, 10), { type: 'text', text: '', x: 90, size: 10 }],
+    });
+    expect(centred.children[0]).toMatchObject({ x: 40 });
+  });
+
   it('does not count translate, scale or rotate of the children, nor of itself', () => {
     const base = groupOf({ ...hug, children: [rect(20, 30, 30, 20), rect(60, 40, 20, 10)] });
     const moving = groupOf({

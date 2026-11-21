@@ -68,12 +68,12 @@ function ownBox(node: FrameNode): Box {
 /**
  * The box a node takes up in its parent: a group that hugs its children is its own box, any
  * other group is what its children cover, and a node with nothing in it (a group without
- * children) takes up nothing.
+ * children, a text with no characters) takes up nothing.
  */
 export function nodeBox(node: FrameNode): Box | null {
   switch (node.type) {
     case 'text':
-      return textBox(node);
+      return node.text === '' ? null : textBox(node);
     case 'polygon':
       return polygonBox(node);
     case 'group': {
