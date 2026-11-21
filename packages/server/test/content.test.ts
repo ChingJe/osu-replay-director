@@ -39,3 +39,13 @@ describe('parseRange', () => {
     expect(parseRange('bytes=0-0', 0)).toBe('unsatisfiable');
   });
 });
+
+describe('parseRange with a very long header', () => {
+  it('ignores a header too long to be a range, in linear time', () => {
+    const started = performance.now();
+    expect(parseRange(`bytes=${' '.repeat(100_000)}x`, 1000)).toBeNull();
+    expect(parseRange(`bytes=0-${' '.repeat(300)}`, 1000)).toBeNull();
+    expect(performance.now() - started).toBeLessThan(50);
+    expect(parseRange('bytes=0-9', 1000)).toEqual({ start: 0, end: 9 });
+  });
+});

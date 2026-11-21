@@ -115,3 +115,19 @@ describe('handleOrdRequest', () => {
     }
   });
 });
+
+describe('difficulty files', () => {
+  it('are served up to the cap and refused above it, in any letter case', async () => {
+    await mkdir(path.join(base, 'library', 'songs', 'big'), { recursive: true });
+    const { MAX_BEATMAP_FILE_BYTES } = await import('@ord/server');
+    await writeFile(path.join(base, 'library', 'songs', 'big', 'ok.osu'), 'x'.repeat(100));
+    await writeFile(
+      path.join(base, 'library', 'songs', 'big', 'Huge.OSU'),
+      Buffer.alloc(MAX_BEATMAP_FILE_BYTES + 1),
+    );
+    expect((await get('ord://imported/songs/big/ok.osu')).status).toBe(200);
+    const huge = await get('ord://imported/songs/big/Huge.OSU');
+    expect(huge.status).toBe(422);
+    expect(await huge.text()).toMatch(/too large/);
+  });
+});

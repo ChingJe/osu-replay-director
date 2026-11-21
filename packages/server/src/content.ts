@@ -45,6 +45,9 @@ export interface ByteRange {
   end: number;
 }
 
+/** The longest `Range` header that is looked at. */
+const MAX_RANGE_HEADER_CHARS = 200;
+
 /**
  * Parses an HTTP `Range` header for a file of `size` bytes. Only a single
  * `bytes=` range is supported (what media elements send).
@@ -56,7 +59,8 @@ export function parseRange(
   header: string | null | undefined,
   size: number,
 ): ByteRange | null | 'unsatisfiable' {
-  if (!header) return null;
+  // A range of a media element is a few dozen characters; a longer header is not one.
+  if (!header || header.length > MAX_RANGE_HEADER_CHARS) return null;
   const match = /^\s*bytes\s*=\s*(\d*)\s*-\s*(\d*)\s*$/i.exec(header);
   if (!match) return null;
   const [, startText = '', endText = ''] = match;

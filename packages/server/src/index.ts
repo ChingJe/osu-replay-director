@@ -14,6 +14,7 @@ export { DirectoryListings } from './directory-listings.ts';
 export { resolveOrdUrl } from './ord-url.ts';
 export type { OrdRoots } from './ord-url.ts';
 export { contentTypeFor, parseRange } from './content.ts';
+export { MAX_BEATMAP_FILE_BYTES } from './model/limits.ts';
 export { helperExecutableName, helperRid } from './helper/location.ts';
 export { createAppServices } from './app-services.ts';
 export { LogFile } from './logging/log-file.ts';

@@ -7,7 +7,7 @@
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { Readable } from 'node:stream';
-import { contentTypeFor, parseRange, resolveOrdUrl } from '@ord/server';
+import { MAX_BEATMAP_FILE_BYTES, contentTypeFor, parseRange, resolveOrdUrl } from '@ord/server';
 import type { DirectoryListings, OrdRoots } from '@ord/server';
 
 const STATUS_TEXT: Readonly<Record<number, string>> = {
@@ -73,6 +73,14 @@ export async function handleOrdRequest(
     size = (await stat(resolution.filePath)).size;
   } catch {
     return errorResponse(404);
+  }
+
+  // The page parses a difficulty it fetches: one of an osu! folder of the user is not scanned
+  // (and capped) like an imported one, so the cap is applied to every file asked for as one.
+  if (/\.osu$/i.test(new URL(request.url).pathname) && size > MAX_BEATMAP_FILE_BYTES) {
+    const headers = commonHeaders();
+    headers.set('Content-Type', 'text/plain; charset=utf-8');
+    return new Response('A beatmap file is too large to be read.', { status: 422, headers });
   }
 
   const range = parseRange(request.headers.get('Range'), size);
