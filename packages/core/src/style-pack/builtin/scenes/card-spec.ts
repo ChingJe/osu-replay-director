@@ -3,7 +3,10 @@
  * each with the data it needs, the switch that shows it and how it enters. `cardPack` turns
  * such a description into a style pack, so that every card is made the same way: the shared
  * parts (the plate, the tiles, the text, the entrance, the closing up of a card around what has
- * no data) live in this folder, and a card only says where its elements are.
+ * no data) live in this folder, and a card only says where its elements are. The description is
+ * the generator's own source format, as the tokens are of the sets of the HUD: what is built from
+ * it is a style pack like any other, and the card's elements stay in the generator, which a new
+ * kind of element extends with one more case.
  */
 
 /** A rectangle in the pixels of a 1920 × 1080 frame. */

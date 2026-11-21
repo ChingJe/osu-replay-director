@@ -4,6 +4,14 @@
  * same for every property it moves (its opacity, its offset, its scale), so that a frame is the
  * same however the card was reached. The progress is a variable of the pack, one for each
  * delay and duration the card uses.
+ *
+ * The entrances are written as expressions of `scene.time`, not as `keyframes` on `scene.enter`.
+ * An animation that has not started (it waits for its delay) or has ended is not running, and a
+ * property then has the value the node itself is written with; a delayed element would be fully
+ * there before its delay and an entrance could not hold its start (hidden) and its end (shown)
+ * at once. An expression is the same at every time, and it is the sum the cards were always
+ * drawn with (`(1 - progress) * distance`), where keyframes mix as `a + (b - a) * progress`,
+ * which can differ in the last bit.
  */
 
 import { num } from './card-expression.ts';
