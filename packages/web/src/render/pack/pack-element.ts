@@ -1,29 +1,15 @@
 /**
- * The HUD element of every style pack: it draws a validated pack (see `@ord/core`'s
- * `compilePack`) with PixiJS. Each frame it reads the values the pack uses from the HUD state,
- * evaluates the pack's nodes against them and the pack's parameters and the theme, and brings a
- * tree of Pixi objects to show the result (`pack/pack-view.ts`). The frame is a function of the
- * time and the state alone, so a seek, the preview and an export draw the same.
+ * The HUD element of every style pack: it draws a validated pack (see `PackRenderer`) in the
+ * HUD. Each frame it reads the values the pack uses from the HUD state and gives them to the
+ * renderer with the time; the frame is a function of the time and the state alone, so a seek, the
+ * preview and an export draw the same.
  *
  * A pack that scales (`box.resize` is `scale`) is drawn in its natural box and the HUD scales
  * the element to its rectangle; one that fills is evaluated in the rectangle's own size
  * (`box.width` and `box.height` follow it, kept at least the pack's minimum).
- *
- * Nothing is drawn until the pack's images and fonts have loaded. An error while drawing a
- * frame (which a validated pack should never cause) leaves the element out of that frame and is
- * reported once.
  */
 
-import { Container } from 'pixi.js';
 import type { Texture } from 'pixi.js';
-import {
-  FrameScope,
-  colourOfHex,
-  compilePack,
-  evaluateFrame,
-  referenceScale,
-  themeValues,
-} from '@ord/core';
 import type {
   ComponentTheme,
   FrameNode,
@@ -31,7 +17,6 @@ import type {
   ImageRef,
   LayoutRect,
   OptionValues,
-  PackProgram,
   Value,
 } from '@ord/core';
 import type { AssetMedia, Picture } from '../media/asset-media.ts';
@@ -40,26 +25,12 @@ import type { HudState } from '../types.ts';
 import { elementTime } from '../hud/custom-picture.ts';
 import type { FrameLayout, HudElement } from '../hud/element.ts';
 import { liveTextValues } from '../hud/live-text.ts';
-import { fillTemplates, liveTemplates, paramValues } from './pack-params.ts';
+import { fillTemplates, liveTemplates } from './pack-params.ts';
 import type { LiveTemplate } from './pack-params.ts';
-import { packResources } from './pack-resources.ts';
-import type { PackResources, PackSource } from './pack-resources.ts';
-import { PackTextMeasurer } from './pack-text.ts';
+import { PackRenderer } from './pack-renderer.ts';
+import type { PackSource } from './pack-resources.ts';
 import { readPackValues } from './pack-values.ts';
-import { PackView } from './pack-view.ts';
-import type { DrawablePicture, ViewContext } from './pack-view.ts';
-
-const programs = new WeakMap<PackSource['manifest'], PackProgram>();
-
-/** The compiled program of a pack, made once per installed manifest. */
-function programOf(pack: Readonly<PackSource>): PackProgram {
-  let program = programs.get(pack.manifest);
-  if (program === undefined) {
-    program = compilePack(pack.manifest);
-    programs.set(pack.manifest, program);
-  }
-  return program;
-}
+import type { DrawablePicture } from './pack-view.ts';
 
 export interface PackElementInit {
   readonly pack: Readonly<PackSource>;
@@ -103,111 +74,69 @@ function collectLines(
 }
 
 export class PackElement implements HudElement {
-  readonly display = new Container();
-  private readonly pack: Readonly<PackSource>;
-  private readonly program: PackProgram;
-  private readonly scope: FrameScope;
-  private readonly resources: PackResources;
-  private readonly view = new PackView();
-  private readonly context: { measurer: PackTextMeasurer; resolution: number } & ViewContext;
+  readonly display;
+  private readonly renderer: PackRenderer;
   private readonly media: AssetMedia;
   private readonly background: () => Texture | null;
   private readonly hitWindows: Readonly<HitWindows>;
-  private readonly root: { colour: NonNullable<ReturnType<typeof colourOfHex>> };
   /** The pictures of the library and the players that the pack shows, by `source:id`. */
   private readonly held = new Map<string, Picture>();
-  /** The template parameters that are filled in again every frame, and their values. */
+  /** The template parameters that are filled in again every frame. */
   private readonly liveParams: readonly LiveTemplate[];
-  private readonly params: Map<string, Value>;
-  /** The frame as last drawn: what the element's text lines are read from. */
-  private nodes: readonly FrameNode[] = [];
-  private pictureTime = 0;
-  private failed = false;
-  private resolution = 1;
 
   constructor(init: PackElementInit) {
-    const { pack, theme } = init;
-    this.pack = pack;
-    this.program = programOf(pack);
     this.media = init.media;
     this.background = init.background;
     this.hitWindows = init.hitWindows;
-    this.resources = packResources(pack);
-    this.resources.acquire();
-    this.scope = new FrameScope(this.program.vars);
-    this.params = paramValues(pack.manifest, init.options, theme);
-    this.liveParams = liveTemplates(pack.manifest, init.options);
-    this.scope.params = this.params;
-    this.scope.theme = themeValues(theme);
-    this.scope.box = { width: pack.manifest.box.width, height: pack.manifest.box.height };
-    this.root = { colour: colourOfHex(theme.colours.text)! };
-    this.context = {
-      measurer: new PackTextMeasurer(theme, this.resources),
-      picture: (ref) => this.pictureOf(ref),
-      resolution: 1,
-    };
-    this.display.addChild(this.view.display);
-    // A view paused on a frame draws again once the pack's pictures and fonts are there.
-    void this.resources.ready.then(() => this.media.announce());
+    this.renderer = new PackRenderer({
+      pack: init.pack,
+      options: init.options,
+      theme: init.theme,
+      pictures: (ref, time) => this.pictureOf(ref, time),
+      onReady: () => this.media.announce(),
+    });
+    this.display = this.renderer.display;
+    this.liveParams = liveTemplates(init.pack.manifest, init.options);
   }
 
   /** Lays the element out in a box of `width`×`height` reference pixels (a pack that fills). */
   resize(width: number, height: number): void {
-    const { box } = this.pack.manifest;
-    this.scope.box = {
-      width: Math.max(width, box.minWidth ?? 0),
-      height: Math.max(height, box.minHeight ?? 0),
-    };
+    this.renderer.resize(width, height);
   }
 
   layout({ frame, resolution }: FrameLayout): void {
-    this.resolution = referenceScale(frame.height) * resolution;
+    this.renderer.layout(frame, resolution);
   }
 
   update(state: Readonly<HudState>, time: number): void {
     if (!this.display.visible) return;
-    if (!this.resources.loaded) return;
-    try {
-      this.draw(state, time);
-      this.failed = false;
-    } catch (error) {
-      this.view.clear();
-      this.nodes = [];
-      if (!this.failed) {
-        console.warn(`The style pack ${this.pack.manifest.id} could not be drawn.`, error);
-      }
-      this.failed = true;
-    }
-  }
-
-  private draw(state: Readonly<HudState>, time: number): void {
-    const { scope, program } = this;
-    scope.beginFrame();
-    // The history of the play is built the first time a pack that reads it is drawn.
-    scope.play = program.needsPlay ? (state.packPlay?.get() ?? null) : null;
-    readPackValues(
-      scope.values,
-      program.values,
-      state,
-      this.hitWindows,
-      time,
-      scope.play,
-      state.packBeatmap ?? null,
-      this.background() !== null,
+    const { renderer } = this;
+    renderer.frame(
+      (scope) => {
+        const { program } = renderer;
+        // The history of the play is built the first time a pack that reads it is drawn.
+        scope.play = program.needsPlay ? (state.packPlay?.get() ?? null) : null;
+        readPackValues(
+          scope.values,
+          program.values,
+          state,
+          this.hitWindows,
+          time,
+          scope.play,
+          state.packBeatmap ?? null,
+          this.background() !== null,
+        );
+        scope.time = time;
+        if (this.liveParams.length > 0) {
+          fillTemplates(
+            renderer.params as Map<string, Value>,
+            this.liveParams,
+            liveTextValues(state),
+          );
+        }
+      },
+      elementTime(state, time),
     );
-    scope.time = time;
-    if (this.liveParams.length > 0)
-      fillTemplates(this.params, this.liveParams, liveTextValues(state));
-    this.pictureTime = elementTime(state, time);
-    this.context.resolution = this.resolution;
-    const nodes = evaluateFrame(program, scope, this.context.measurer, {
-      colour: this.root.colour,
-      font: 'body',
-      size: 16,
-      weight: 400,
-    });
-    this.nodes = nodes;
-    this.view.update(nodes, this.context);
   }
 
   /**
@@ -217,12 +146,11 @@ export class PackElement implements HudElement {
    */
   lineBoxes(): LayoutRect[] {
     const boxes: LayoutRect[] = [];
-    collectLines(this.nodes, 0, 0, 1, 1, boxes);
+    collectLines(this.renderer.nodes, 0, 0, 1, 1, boxes);
     return boxes;
   }
 
-  private pictureOf(ref: ImageRef): DrawablePicture | null {
-    if (ref.source === 'pack') return this.resources.images.get(ref.id) ?? null;
+  private pictureOf(ref: ImageRef, time: number): DrawablePicture | null {
     if (ref.source === 'beatmap') {
       const texture = this.background();
       return texture === null ? null : { texture, slice: null };
@@ -233,7 +161,7 @@ export class PackElement implements HudElement {
       picture = this.media.use(ref.source === 'avatar' ? avatarPictureKey(ref.id) : ref.id);
       this.held.set(key, picture);
     }
-    const texture = picture.textureAt(this.pictureTime);
+    const texture = picture.textureAt(time);
     return texture === null ? null : { texture, slice: null };
   }
 
@@ -244,8 +172,6 @@ export class PackElement implements HudElement {
   destroy(): void {
     for (const picture of this.held.values()) this.media.release(picture);
     this.held.clear();
-    this.view.destroy();
-    this.display.destroy({ children: true });
-    this.resources.release();
+    this.renderer.destroy();
   }
 }
