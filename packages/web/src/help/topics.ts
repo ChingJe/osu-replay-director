@@ -486,7 +486,6 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     ],
     body: [
       'Text is filled in from the data with tokens such as {player}, {pp} and {acc}: the same style gives every replay its own thumbnail. Chinese, Japanese and Korean text is drawn in the system’s fonts, which differ between computers.',
-      'The Thumbnail workspace of the studio designs the picture; its Properties tab edits the selected layer, Data chooses which play the numbers come from, and YouTube writes the title and description.',
     ],
     keywords: [
       'thumbnail',
