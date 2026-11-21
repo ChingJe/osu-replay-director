@@ -25,6 +25,9 @@ interface Anchor {
   readonly content: PopoverContent;
 }
 
+/** How many popovers have been shown, for their unique ids. */
+let popoverCount = 0;
+
 /** The popover that is showing, with what takes it away. */
 let shown: {
   readonly anchor: Anchor;
@@ -119,6 +122,7 @@ function show(anchor: Anchor): void {
     ...paragraphs.map((text) => el('p', { text })),
   ]);
   popover.setAttribute('aria-label', title);
+  popover.id = `help-popover-${++popoverCount}`;
   // A popover of a button inside a modal dialog has to be inside it: the dialog is in the top
   // layer, over the rest of the page, which is out of reach while it is open.
   const modal = button.closest('dialog');
@@ -184,23 +188,38 @@ function show(anchor: Anchor): void {
   document.addEventListener(
     'keydown',
     (event) => {
-      if (event.key !== 'Escape') return;
+      if (event.key !== 'Escape' || !button.isConnected) return;
       event.preventDefault();
+      // The focus goes back to the "?" only when it was there or in the popover: a popover that
+      // hovering opened can rest open while the user types somewhere else.
+      const active = document.activeElement;
+      const focusHere = active === button || (active !== null && popover.contains(active));
       controller.escape();
-      button.focus();
+      if (focusHere) button.focus();
     },
     listen,
   );
+  // A "?" that goes away (its panel is drawn again) or whose dialog closes takes its popover
+  // with it: nothing would tell the controller otherwise, and a pinned one would block the next.
+  const gone = (): boolean => !button.isConnected || (modal !== null && !modal.open);
+  const watcher = new MutationObserver(() => {
+    if (gone()) controller.outsidePress();
+  });
+  watcher.observe(document, { childList: true, subtree: true });
+  modal?.addEventListener('close', () => controller.outsidePress(), listen);
   window.addEventListener('scroll', place, { ...listen, capture: true });
   window.addEventListener('resize', place, listen);
   button.setAttribute('aria-expanded', 'true');
+  button.setAttribute('aria-controls', popover.id);
   shown = {
     anchor,
     popover,
     end: () => {
       lifetime.abort();
+      watcher.disconnect();
       popover.remove();
       button.setAttribute('aria-expanded', 'false');
+      button.removeAttribute('aria-controls');
     },
   };
 }
