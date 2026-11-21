@@ -357,7 +357,9 @@ describe('the rows of the best scores', () => {
         withCovers((data) => {
           delete data.online!.topPlays[1]!.beatmap;
           data.online!.topPlays[2]!.beatmap!.coverUrl = null;
-          delete data.pictures[COVERS[3]!];
+          data.pictures = Object.fromEntries(
+            Object.entries(data.pictures).filter(([url]) => url !== COVERS[3]),
+          );
         }),
       ),
       'online.topPlays',
@@ -371,9 +373,10 @@ describe('the rows of the best scores', () => {
   it('have a cover only in view: the rows the window shows and the one it pushes out', () => {
     const data = withCovers((copy) => {
       // 30 scores; this play takes row 20: the view starts at 17 and ends at 25 (9 with the pushed-out).
+      const pictures: Record<string, string> = {};
       copy.online!.topPlays = Array.from({ length: 30 }, (_, i) => {
         const url = `https://assets.ppy.sh/beatmaps/${200 + i}/covers/card.jpg`;
-        copy.pictures[url] = sha('e');
+        pictures[url] = sha('e');
         return {
           ...copy.online!.topPlays[0]!,
           scoreId: i + 1,
@@ -381,6 +384,7 @@ describe('the rows of the best scores', () => {
           beatmap: { title: `T${i}`, version: 'V', coverUrl: url },
         };
       });
+      copy.pictures = pictures;
       copy.online!.topPlayIndex = 20;
     });
     const rows = list(sceneValues(data), 'online.topPlays');
@@ -436,11 +440,11 @@ describe('the pictures a play asks the website for', () => {
     expect(scenePictureUrls({ user: null, topPlays: same, topPlayIndex: null })).toEqual([
       cover(1),
     ]);
-    const without = scores(2);
-    delete without[0]!.beatmap;
-    expect(scenePictureUrls({ user: null, topPlays: without, topPlayIndex: null })).toEqual([
-      cover(1),
-    ]);
+    const [first, second] = scores(2);
+    const { beatmap: _, ...noBeatmap } = first!;
+    expect(
+      scenePictureUrls({ user: null, topPlays: [noBeatmap, second!], topPlayIndex: null }),
+    ).toEqual([cover(1)]);
   });
 
   it('place a score in the list with this play among them', () => {
