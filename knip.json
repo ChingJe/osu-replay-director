@@ -18,6 +18,9 @@
       "includeEntryExports": true,
       "entry": ["src/media/inspect-worker.ts!", "src/media/index-worker.ts!", "test/fixtures/*.mjs"]
     },
+    "packages/web": {
+      "entry": ["src/scenes/scene-pack-view.ts!"]
+    },
     "packages/core": {
       "includeEntryExports": true
     },

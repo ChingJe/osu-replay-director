@@ -1,7 +1,7 @@
 import type { SceneField } from '../scenes/scene-data.ts';
 import type { StyleNeed } from '../styles/registry.ts';
 import { SCENE_VALUE_INFO, dict } from './catalogue.ts';
-import type { ExprType, NameInfo, SceneNameInfo } from './catalogue.ts';
+import type { ExprType, SceneNameInfo } from './catalogue.ts';
 
 const TEXT_FIELDS: ReadonlySet<string> = new Set([
   'player.name',
@@ -180,9 +180,3 @@ export function sceneName(
   const need = fieldNeed(name);
   return need === undefined ? { type } : { type, need };
 }
-
-/** The notes of every name only scenes have, by name (the generated reference lists them). */
-export const SCENE_NAME_NOTES: Readonly<Record<string, NameInfo>> = dict({
-  ...SCENE_VALUE_INFO,
-  ...SCENE_TEXT_INFO,
-});
