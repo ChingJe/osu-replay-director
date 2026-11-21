@@ -211,7 +211,7 @@ describe('the clock of a scene', () => {
     expect(clock.time).toBe(1000);
     expect(clock.length).toBe(4000);
     // The exit is `out` before the end of the clip, in the pack's time.
-    expect(clock.exitAt).toBe((2000 - 400) * 2);
+    expect(clock.exitAt).toBe(((2000 - 400) * 4000) / 2000);
     const quick = sceneClock(timing, 100, 1000);
     expect(quick.rate).toBe(4);
     expect(quick.time).toBe(400);
@@ -228,7 +228,7 @@ describe('the clock of a scene', () => {
   });
 
   it('exits at the end of the clip when the card has no exit of its own', () => {
-    expect(sceneClock({ natural: 4000, out: 0 }, 0, 3000).exitAt).toBe(3000 * (4000 / 3000));
+    expect(sceneClock({ natural: 4000, out: 0 }, 0, 3000).exitAt).toBe((3000 * 4000) / 3000);
     expect(sceneClock({ natural: 4000, out: 0 }, 0, 5000).exitAt).toBe(5000);
   });
 

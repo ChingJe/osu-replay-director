@@ -88,11 +88,17 @@ export function sceneClock(
   time: number,
   length: number,
 ): SceneClock {
-  const rate = length > 0 && length < timing.natural ? timing.natural / length : 1;
+  const compressed = length > 0 && length < timing.natural;
+  // The same operand order as the old scene renderer's `(time * ideal) / length`, so that a
+  // pack's time is bit for bit the time the old scenes ran on; the clip's length in pack time
+  // is exactly the natural length, so `time >= length` holds at the last frame.
   return {
-    rate,
-    time: time * rate,
-    length: length * rate,
-    exitAt: Math.max(0, (length - timing.out) * rate),
+    rate: compressed ? timing.natural / length : 1,
+    time: compressed ? (time * timing.natural) / length : time,
+    length: compressed ? timing.natural : length,
+    exitAt: Math.max(
+      0,
+      compressed ? ((length - timing.out) * timing.natural) / length : length - timing.out,
+    ),
   };
 }
