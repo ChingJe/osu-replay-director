@@ -34,12 +34,19 @@ export interface SkinsOptions {
 }
 
 /** The name and author of the skin in `dir`, from a `skin.ini` at its top (any case). */
-async function readSkin(dir: string, folder: string, mtimeMs: number): Promise<StableSkin> {
+async function readSkin(
+  dir: string,
+  folder: string,
+  mtimeMs: number,
+  warn: (message: string) => void,
+): Promise<StableSkin> {
   const ini = (await readdir(dir, { withFileTypes: true })).find(
     (entry) => entry.isFile() && foldName(entry.name) === 'skin.ini',
   );
   if (ini === undefined) return { folder, mtimeMs, name: folder, author: '' };
-  const { general } = parseSkinIni(await readSkinIni(path.join(dir, ini.name)));
+  const text = await readSkinIni(path.join(dir, ini.name), warn);
+  if (text === null) return { folder, mtimeMs, name: folder, author: '' };
+  const { general } = parseSkinIni(text);
   return { folder, mtimeMs, name: general.name || folder, author: general.author };
 }
 
@@ -77,7 +84,9 @@ export async function indexSkins(options: SkinsOptions): Promise<SkinsResult> {
         if (known !== undefined && known.mtimeMs === mtimeMs && !options.force) {
           skins.push(known);
         } else {
-          skins.push(await readSkin(dir, folder, mtimeMs));
+          skins.push(
+            await readSkin(dir, folder, mtimeMs, (message) => warn(`${message} (${folder})`)),
+          );
           counts.readNow++;
         }
       } catch (error) {

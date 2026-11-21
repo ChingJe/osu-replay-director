@@ -303,7 +303,9 @@ export class Importer {
       songs.set(target.id, scanned);
       return { type: target.kind, id: target.id, change };
     }
-    const manifest = await scanSkin(rootDir, target.id);
+    const manifest = await scanSkin(rootDir, target.id, (message) =>
+      this.options.warn(message, undefined),
+    );
     const change = await this.changeOf(rootDir, 'skins', target.id);
     await this.swapIn(rootDir, 'skins', target.id, workDir);
     skins.set(target.id, manifest);

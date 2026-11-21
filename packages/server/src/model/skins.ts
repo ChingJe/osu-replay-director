@@ -12,16 +12,18 @@ const SKIN_INI_KEY = 'skin.ini';
 
 /**
  * Builds the manifest of a skin folder: the lower-cased file index and the
- * parsed `skin.ini` (osu! stable's defaults when the skin has none). Only a
+ * parsed `skin.ini` (osu! stable's defaults when the skin has none or has one that is too large). Only a
  * `skin.ini` at the top of the folder counts, matched case-insensitively.
  */
-export async function scanSkin(dir: string, skinId: string): Promise<SkinManifest> {
+export async function scanSkin(
+  dir: string,
+  skinId: string,
+  warn: (message: string) => void = () => {},
+): Promise<SkinManifest> {
   const files = await buildFileIndex(dir);
   const iniPath = files[SKIN_INI_KEY];
-  const ini =
-    iniPath === undefined
-      ? defaultSkinIni()
-      : parseSkinIni(await readSkinIni(path.join(dir, iniPath)));
+  const text = iniPath === undefined ? null : await readSkinIni(path.join(dir, iniPath), warn);
+  const ini = text === null ? defaultSkinIni() : parseSkinIni(text);
   return { id: skinId, files, ini };
 }
 

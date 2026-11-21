@@ -49,7 +49,10 @@ async function skinManifest(
   let ini = defaultSkinIni();
   if (iniHash !== null) {
     try {
-      ini = parseSkinIni(await readSkinIni(lazerFilePath(index.root, iniHash)));
+      const text = await readSkinIni(lazerFilePath(index.root, iniHash), (message) =>
+        warn(`${message} (lazer skin "${id}")`),
+      );
+      if (text !== null) ini = parseSkinIni(text);
     } catch (error) {
       warn(`The skin.ini of the lazer skin "${id}" could not be read.`, error);
     }

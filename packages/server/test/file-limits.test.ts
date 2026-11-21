@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { OrdError } from '../src/errors.ts';
+import { defaultSkinIni } from '@ord/core';
 import { MAX_BEATMAP_FILE_BYTES, MAX_SKIN_INI_BYTES } from '../src/model/limits.ts';
 import { scanSkin } from '../src/model/skins.ts';
 import { scanBeatmapSet } from '../src/model/songs.ts';
@@ -43,15 +43,18 @@ describe('the size of a skin.ini', () => {
     expect((await scanSkin(dir, 'skin')).ini.general.name).toBe('Small');
   });
 
-  it('is refused over the limit', async () => {
+  it('is not parsed over the limit: the skin keeps the defaults and a warning is made', async () => {
     const dir = path.join(root, 'skin');
     await mkdir(dir);
     await writeFile(
       path.join(dir, 'skin.ini'),
       `[General]\nName: Big\n${padding(MAX_SKIN_INI_BYTES)}`,
     );
-    const failure = await scanSkin(dir, 'skin').catch((error: unknown) => error);
-    expect(failure).toBeInstanceOf(OrdError);
-    expect((failure as OrdError).code).toBe('FILE_TOO_LARGE');
+    const warnings: string[] = [];
+    const manifest = await scanSkin(dir, 'skin', (message) => warnings.push(message));
+    expect(manifest.ini).toEqual(defaultSkinIni());
+    expect(manifest.files['skin.ini']).toBe('skin.ini');
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toMatch(/too large/);
   });
 });
