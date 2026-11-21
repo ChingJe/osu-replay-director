@@ -50,11 +50,10 @@ describe('sceneStyleTiming', () => {
         const timing = sceneStyleTiming(id, [])!;
         expect(timing.natural, id).toBe(template.idealMs);
         expect(timing.settle, id).toBe(
-          Math.min(
-            template.idealMs,
-            Math.max(...template.elements.map((e) => e.enter.delayMs + e.enter.durationMs)),
-          ),
+          Math.max(...template.elements.map((e) => e.enter.delayMs + e.enter.durationMs)),
         );
+        // Every entrance is done within the style's natural length (the template's data says so).
+        expect(timing.settle, id).toBeLessThanOrEqual(timing.natural);
         expect(timing.settle, id).toBeGreaterThan(0);
         expect([timing.in, timing.out]).toEqual([template.inMs, template.outMs]);
         expect(timing.background).toEqual(template.background);

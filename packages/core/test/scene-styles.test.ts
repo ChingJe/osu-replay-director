@@ -10,7 +10,7 @@ import {
 import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
 import { packStyleDefinition } from '../src/style-pack/pack-style.ts';
 import { validateStylePack } from '../src/style-pack/validate.ts';
-import { registryWithPacks } from '../src/styles/registry.ts';
+import { createStyleRegistry, registryWithPacks } from '../src/styles/registry.ts';
 import { scenePackManifest } from '../../../test-support/scene-pack.ts';
 
 describe('scene styles', () => {
@@ -173,5 +173,33 @@ describe('resolveSceneLooks', () => {
     expect(gone.warnings.map((w) => [w.scene, w.style.problem, w.style.styleId])).toEqual([
       ['playerCard', 'unknown', 'example:playerCard.plain'],
     ]);
+  });
+
+  it('starts the options of a fallback style from its own defaults, not from the scene’s lost style', () => {
+    // A registry whose default card has an option of its own, as a card in a pack has.
+    const registry = createStyleRegistry([
+      ...BUILTIN_STYLES.styles.filter((style) => style.id !== 'builtin:playerCard.centred'),
+      {
+        id: 'builtin:playerCard.centred',
+        type: 'playerCard',
+        name: 'Centred',
+        options: [{ key: 'bar', kind: 'boolean', label: 'Bar', default: true }],
+        needs: [],
+      },
+    ]);
+    const lost = {
+      ...builtinSceneChoices({ align: 'center' }),
+      playerCard: { styleId: 'example:playerCard.gone', options: { bar: false } },
+    };
+    expect(resolveSceneLooks(lost, registry).scenes.playerCard).toEqual({
+      styleId: 'builtin:playerCard.centred',
+      options: { bar: true },
+    });
+    // The same option kept when the style is the scene's own.
+    const own = {
+      ...lost,
+      playerCard: { styleId: 'builtin:playerCard.centred', options: { bar: false } },
+    };
+    expect(resolveSceneLooks(own, registry).scenes.playerCard.options).toEqual({ bar: false });
   });
 });

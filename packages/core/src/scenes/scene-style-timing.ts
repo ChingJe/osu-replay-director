@@ -29,13 +29,9 @@ export function sceneStyleTiming(
   }
   const template = sceneStyleTemplate(styleId);
   if (template === null) return null;
-  const settle = Math.max(
-    0,
-    ...template.elements.map(({ enter }) => enter.delayMs + enter.durationMs),
-  );
   return {
     natural: template.idealMs,
-    settle: Math.min(template.idealMs, settle),
+    settle: Math.max(0, ...template.elements.map(({ enter }) => enter.delayMs + enter.durationMs)),
     in: template.inMs,
     out: template.outMs,
     background: { ...template.background },
