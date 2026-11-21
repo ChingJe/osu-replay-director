@@ -24,7 +24,7 @@ vi.mock('../src/ui/toast.ts', () => ({
   },
 }));
 
-const { commitRemoval, projectWithout, removeFromProject } =
+const { commitRemoval, projectWithout, projectWithoutAll, removeFromProject } =
   await import('../src/studio/media/media-remove.ts');
 
 const ref = (sha256: string, name: string): AssetRef => ({ sha256, type: 'png', name });
@@ -149,6 +149,18 @@ describe('projectWithout with a card that shows the file', () => {
     if (!result.ok) throw new Error(result.reason);
     expect(result.change.scenes).toBe(base.scenes);
     expect(result.layoutChanged).toBe(false);
+  });
+
+  it('counts a card among the uses of several files, and says the look changed for it alone', () => {
+    const base = withCard();
+    // The card's picture is the only use: no element or clip goes, but the card is edited.
+    const result = projectWithoutAll(base, [CARD_PICTURE, SPARE]);
+    if (!result.ok) throw new Error(result.reason);
+    expect(result.uses).toEqual({ clips: 0, elements: 0, cards: 1 });
+    expect(result.layoutChanged).toBe(true);
+    expect(result.change.layout).toBe(base.layout);
+    const untouched = projectWithoutAll(base, [SPARE]);
+    expect(untouched.ok && untouched.layoutChanged).toBe(false);
   });
 });
 

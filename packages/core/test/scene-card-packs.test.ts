@@ -235,6 +235,13 @@ describe('the avatar of a player without a picture', () => {
     }
   });
 
+  it('shows a question mark for a name with no letter to show', () => {
+    const data = { ...OFFLINE, player: { ...OFFLINE.player, name: '' } };
+    const frame = cardFrame(PLAYER_CARD_CLASSIC, data, { align: 'center' }, 4000);
+    const letter = byId(frame, 'cavatarinitial')!.node;
+    expect(letter.type === 'text' && letter.text).toBe('?');
+  });
+
   it('is not drawn when there is a picture', () => {
     const frame = cardFrame(PLAYER_CARD_CLASSIC, ONLINE, { align: 'center' }, 4000);
     expect(byId(frame, 'cavatarstandin')).toBeUndefined();

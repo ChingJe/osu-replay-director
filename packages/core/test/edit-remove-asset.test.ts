@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { editTimelineProblem } from '../src/edit/check-edit-timeline.ts';
 import type { EditTimeline } from '../src/edit/edit-timeline.ts';
 import { assetUses, removeAssetUses } from '../src/edit/index.ts';
+import { choiceWithoutAsset } from '../src/layout/layout-assets.ts';
 import type { VideoLayout } from '../src/layout/layout.ts';
 import { defaultLayout } from '../src/layout/layout.ts';
 import { addedElement, audioTrack, element, media, timeline, videoTrack } from './edit-fixtures.ts';
@@ -289,9 +290,12 @@ describe('a card whose option names a library file', () => {
   it('is left in place with the option emptied when the file is removed', () => {
     const file = 'f'.repeat(64);
     const { registry, scenes } = withCard(file);
-    const result = removeAssetUses(layout(), scenario(), file, registry, scenes);
+    const given = scenario();
+    const result = removeAssetUses(layout(), given, file, registry, scenes);
     if (!result.ok) throw new Error(result.reason);
     expect(result.changed).toBe(true);
+    // No clip goes with the card's option, so the time line is the one given, not a copy.
+    expect(result.timeline).toBe(given);
     expect(result.scenes.playerCard).toEqual({
       styleId: 'example:playerCard.plain',
       options: { bar: true, picture: '' },
@@ -310,5 +314,41 @@ describe('a card whose option names a library file', () => {
     if (!result.ok) throw new Error(result.reason);
     expect(result.changed).toBe(false);
     expect(result.scenes).toBe(scenes);
+  });
+});
+
+describe('a scene choice without a file', () => {
+  const file = 'f'.repeat(64);
+  const { registry } = (() => {
+    const checked = validateStylePack(
+      JSON.parse(JSON.stringify(scenePackManifest('playerCard', { picture: true }))),
+      ['style.json'],
+    );
+    if (!checked.ok) throw new Error('the pack is not sound');
+    return {
+      registry: registryWithPacks(BUILTIN_STYLES, [
+        packStyleDefinition(checked.pack.manifest, checked.pack.needs, 'e'.repeat(64)),
+      ]),
+    };
+  })();
+
+  it('empties only the options of the asset kind that name the file', () => {
+    const choice = {
+      styleId: 'example:playerCard.plain',
+      // `colour` is an option of another kind that happens to read the same text.
+      options: { bar: true, colour: file, picture: file },
+    };
+    expect(choiceWithoutAsset(choice, file, registry).options).toEqual({
+      bar: true,
+      colour: file,
+      picture: '',
+    });
+  });
+
+  it('is the choice itself when no option names the file, or its style is not known', () => {
+    const plain = { styleId: 'example:playerCard.plain', options: { bar: true, picture: '' } };
+    expect(choiceWithoutAsset(plain, file, registry)).toBe(plain);
+    const unknown = { styleId: 'example:playerCard.gone', options: { picture: file } };
+    expect(choiceWithoutAsset(unknown, file, registry)).toBe(unknown);
   });
 });
