@@ -861,12 +861,15 @@ describe('a pack that fits groups, and draws plates and strokes of every alignme
     expect(near(at(234, 95), BLUE)).toBe(true);
     expect(near(at(226, 95), BLUE)).toBe(false);
     expect(near(at(246, 95), WHITE)).toBe(true);
-    // Half of the blue over the black behind the pack, not three quarters of it.
-    const [r, g, b] = at(294, 95);
-    expect(Math.abs(r - 0x19)).toBeLessThanOrEqual(8);
-    expect(Math.abs(g - 0x32)).toBeLessThanOrEqual(8);
-    expect(Math.abs(b - 0x6e)).toBeLessThanOrEqual(8);
-    expect(at(286, 95)).toEqual([0, 0, 0]);
+    // Half of the blue over what is behind the pack (empty box: its colour at the edge), not
+    // three quarters of it, which is what two strokes make.
+    const behind = at(340, 95);
+    const stroke = at(294, 95);
+    stroke.forEach((channel, index) => {
+      const half = (BLUE[index]! + behind[index]!) / 2;
+      expect(Math.abs(channel - half), `channel ${index}`).toBeLessThanOrEqual(4);
+    });
+    expect(at(286, 95)).toEqual(behind);
   });
 
   it('draws the plate under the text, wider than the text by its padding', () => {
