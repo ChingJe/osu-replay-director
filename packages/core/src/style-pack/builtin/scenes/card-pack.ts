@@ -21,7 +21,7 @@ const FRAME = { width: 1920, height: 1080 } as const;
 
 /** One layout of a card: its elements, and the expression that says when this layout is the one shown. */
 export interface CardLayout {
-  /** Makes the ids of the layout's nodes and variables; letters and digits only. */
+  /** Starts the ids of the layout's nodes and the names of its variables; one lower-case letter. */
   readonly key: string;
   readonly when?: string;
   readonly elements: readonly CardElement[];
@@ -94,13 +94,8 @@ function elementGroup(element: CardElement, key: string, pack: PackVars): StyleN
 }
 
 /** The group of a panel with what it holds, or of an element outside any panel. */
-function itemNode(
-  item: ArrangedItem,
-  key: string,
-  index: Map<CardElement, number>,
-  pack: PackVars,
-): StyleNode {
-  const nameOf = (element: CardElement): string => `${key}${index.get(element)!}`;
+function itemNode(item: ArrangedItem, key: string, pack: PackVars): StyleNode {
+  const nameOf = (element: CardElement): string => `${key}${element.id.replaceAll('-', '')}`;
   const { element, content, margins } = item;
   if (element.type !== 'panel') return elementGroup(element, nameOf(element), pack);
   if (margins === null) throw new RangeError(`The panel ${element.id} holds nothing`);
@@ -127,7 +122,6 @@ function itemNode(
 function buildLayout(layout: CardLayout, pack: PackVars): Built {
   const { key, elements } = layout;
   const arrangement = arrange(elements);
-  const index = new Map(elements.map((element, at) => [element, at] as const));
   const rows = arrangement.rows.map((row, at): StyleNode => ({
     type: 'group',
     id: `${key}row${at}`,
@@ -136,11 +130,11 @@ function buildLayout(layout: CardLayout, pack: PackVars): Built {
     width: FRAME.width,
     height: FRAME.height,
     ...(row.centred ? { centerX: true } : {}),
-    children: row.items.map((item) => itemNode(item, key, index, pack)),
+    children: row.items.map((item) => itemNode(item, key, pack)),
   }));
   const root: StyleNode = {
     type: 'group',
-    id: `${key}card`,
+    id: `${key}root`,
     ...(layout.when === undefined ? {} : { visible: layout.when }),
     x: 0,
     y: 0,

@@ -144,12 +144,13 @@ describe('the classic player card’s frame', () => {
       const frame = cardFrame(PLAYER_CARD_CLASSIC, ONLINE, { align }, SETTLED);
       const card = classicElements(align).find((e) => e.id === 'card')!;
       // With all the data the panel is as large as the description says.
-      expect(box(byId(frame, `${align === 'left' ? 'l' : 'c'}0group`))).toEqual(card.rect);
+      const key = align === 'left' ? 'l' : 'c';
+      expect(box(byId(frame, `${key}cardgroup`))).toEqual(card.rect);
       // Only the elements of the chosen alignment are drawn.
-      expect(byId(frame, `${align === 'left' ? 'c' : 'l'}0group`)).toBeUndefined();
-      for (const [at, e] of classicElements(align).entries()) {
+      expect(byId(frame, `${align === 'left' ? 'c' : 'l'}cardgroup`)).toBeUndefined();
+      for (const e of classicElements(align)) {
         if (e.type === 'panel') continue;
-        const found = box(byId(frame, `${align === 'left' ? 'l' : 'c'}${at}group`));
+        const found = box(byId(frame, `${key}${e.id.replaceAll('-', '')}group`));
         // The line of when the replay was recorded stands in for the API's data.
         expect(found, `${align} ${e.id}`).toEqual(e.requires.includes('offline') ? null : e.rect);
       }
@@ -159,7 +160,7 @@ describe('the classic player card’s frame', () => {
   it('closes up without the osu! API: the panel keeps its margins round what is left and is centred again', () => {
     const frame = cardFrame(PLAYER_CARD_CLASSIC, OFFLINE, { align: 'center' }, SETTLED);
     const elements = classicElements('center');
-    const idOf = (id: string): string => `c${elements.findIndex((e) => e.id === id)}group`;
+    const idOf = (id: string): string => `c${id.replaceAll('-', '')}group`;
     // Only the avatar, the name and the line of when the replay was recorded are drawn.
     expect(byId(frame, idOf('avatar'))).toBeDefined();
     expect(byId(frame, idOf('played'))).toBeDefined();
@@ -187,7 +188,7 @@ describe('the classic player card’s frame', () => {
 
 describe('the compact player card’s frame', () => {
   const elements = compactElements();
-  const idOf = (id: string): string => `c${elements.findIndex((e) => e.id === id)}group`;
+  const idOf = (id: string): string => `c${id.replaceAll('-', '')}group`;
 
   it('shrinks to what its switches leave and is centred vertically again', () => {
     const full = cardFrame(PLAYER_CARD_COMPACT, ONLINE, { stats: true, playCount: true }, 3500);
@@ -221,7 +222,7 @@ describe('the avatar of a player without a picture', () => {
     for (const name of ['Sample Player', 'x', 'Ünï']) {
       const data = { ...OFFLINE, player: { ...OFFLINE.player, name } };
       const frame = cardFrame(PLAYER_CARD_CLASSIC, data, { align: 'center' }, 4000);
-      const disc = byId(frame, 'c1standin')!.node;
+      const disc = byId(frame, 'cavatarstandin')!.node;
       const tone = PLACEHOLDER_TONES[hashOf(name) % PLACEHOLDER_TONES.length]!;
       expect(disc.type === 'ellipse' && disc.fill).toMatchObject({
         kind: 'colour',
@@ -229,15 +230,15 @@ describe('the avatar of a player without a picture', () => {
         g: Number.parseInt(tone.slice(3, 5), 16),
         b: Number.parseInt(tone.slice(5, 7), 16),
       });
-      const letter = byId(frame, 'c1initial')!.node;
+      const letter = byId(frame, 'cavatarinitial')!.node;
       expect(letter.type === 'text' && letter.text).toBe(Array.from(name)[0]!.toUpperCase());
     }
   });
 
   it('is not drawn when there is a picture', () => {
     const frame = cardFrame(PLAYER_CARD_CLASSIC, ONLINE, { align: 'center' }, 4000);
-    expect(byId(frame, 'c1standin')).toBeUndefined();
-    expect(byId(frame, 'c1picture')).toBeDefined();
+    expect(byId(frame, 'cavatarstandin')).toBeUndefined();
+    expect(byId(frame, 'cavatarpicture')).toBeDefined();
   });
 });
 
@@ -254,13 +255,13 @@ function withMonths(counts: number[]): SceneData {
 }
 
 describe('the plays per month of the classic card', () => {
-  const at = (id: string) => `c12${id}`;
+  const at = (id: string) => `cplaycount${id}`;
 
   it('are drawn from two months on, and left out for fewer', () => {
     const drawn = (counts: number[]) =>
       byId(
         cardFrame(PLAYER_CARD_CLASSIC, withMonths(counts), { align: 'center' }, 4000),
-        'c12group',
+        'cplaycountgroup',
       );
     expect(drawn([5])).toBeUndefined();
     expect(drawn([5, 6])).toBeDefined();
@@ -308,30 +309,30 @@ describe('the text and the country of the classic card', () => {
       player: { ...ONLINE.player, name: 'A name that is much too wide for its column' },
     };
     const frame = cardFrame(PLAYER_CARD_CLASSIC, data, { align: 'center' }, 4000);
-    const name = byId(frame, 'c2text')!.node;
+    const name = byId(frame, 'cnametext')!.node;
     expect(name.type === 'text' && name.shrink).toBeLessThan(1);
     expect(name.type === 'text' && name.shrinkBoth).toBe(true);
     // A short one keeps its size.
     const shortName = { ...ONLINE, player: { ...ONLINE.player, name: 'Al' } };
     const short = byId(
       cardFrame(PLAYER_CARD_CLASSIC, shortName, { align: 'center' }, 4000),
-      'c2text',
+      'cnametext',
     )!.node;
     expect(short.type === 'text' && short.shrink).toBe(1);
   });
 
   it('keeps room round the glyphs of a text with a shadow, and none round the code of the country', () => {
     const frame = cardFrame(PLAYER_CARD_CLASSIC, ONLINE, { align: 'center' }, 4000);
-    const name = byId(frame, 'c2text')!.node;
+    const name = byId(frame, 'cnametext')!.node;
     expect(name.type === 'text' && name.bleed).toBe(12);
-    const code = byId(frame, 'c4code')!.node;
+    const code = byId(frame, 'ccountrycode')!.node;
     expect(code.type === 'text' && code.bleed).toBeUndefined();
     expect(code.type === 'text' && code.shadow).toBeNull();
   });
 
   it('rounds the pill of the country by a sixth of its height, a little less', () => {
     const frame = cardFrame(PLAYER_CARD_CLASSIC, ONLINE, { align: 'center' }, 4000);
-    const pill = byId(frame, 'c4pill')!.node;
+    const pill = byId(frame, 'ccountrypill')!.node;
     expect(pill.type === 'rect' && pill.radius).toEqual([6.4, 6.4, 6.4, 6.4]);
   });
 });
@@ -339,7 +340,7 @@ describe('the text and the country of the classic card', () => {
 describe('how the cards enter', () => {
   const elements = classicElements('center');
   const name = (frame: FrameNode[]) =>
-    byId(frame, `c${elements.findIndex((e) => e.id === 'name')}group`)!.node;
+    byId(frame, 'cnamegroup')!.node;
 
   it('are invisible before an element’s delay, move and fade in over its duration, and rest after', () => {
     // The name rises from 34 px below over 480 ms after 250 ms.
@@ -364,7 +365,7 @@ describe('how the cards enter', () => {
       const frame = cardFrame(PLAYER_CARD_CLASSIC, ONLINE, { align: 'center' }, time);
       const nodes = placed(frame).filter(({ node }) => node.type === 'text');
       return (
-        nodes.find(({ node }) => node.id === 'c7text')!.node as Extract<FrameNode, { type: 'text' }>
+        nodes.find(({ node }) => node.id === 'cglobalranktext')!.node as Extract<FrameNode, { type: 'text' }>
       ).text;
     };
     expect(rank(350)).toBe('#0');
@@ -450,22 +451,22 @@ describe('the generator', () => {
 
   it('writes each element as a group at its rectangle, shown while its data is there', () => {
     const pack = tiny([PANEL, TITLE, NAME, RANK, SIDE]);
-    const rank = get(pack, 'k3group');
+    const rank = get(pack, 'krankgroup');
     expect(rank).toMatchObject({ type: 'group', x: 1000, y: 330, width: 600, height: 60 });
     // Its requirement and the field of its text, both.
-    expect(shown(pack, 'k3group')).toBe('scene.online and player.globalRank.text != null');
-    expect(shown(pack, 'k2group')).toBe('player.name.text != null');
+    expect(shown(pack, 'krankgroup')).toBe('scene.online and player.globalRank.text != null');
+    expect(shown(pack, 'knamegroup')).toBe('player.name.text != null');
     // A heading has no data to wait for.
-    expect(shown(pack, 'k1group')).toBeUndefined();
+    expect(shown(pack, 'ktitlegroup')).toBeUndefined();
     // A switch of the style: its parameter is part of the test.
-    expect(shown(pack, 'k4group')).toBe(
+    expect(shown(pack, 'ksidegroup')).toBe(
       'var(--extra) and scene.online and player.level.text != null',
     );
   });
 
   it('writes a panel as a group that hugs what is drawn of it, with the margins the description has', () => {
     const pack = tiny([PANEL, TITLE, NAME, RANK]);
-    const panel = get(pack, 'k0group');
+    const panel = get(pack, 'kcardgroup');
     // The content spans x 300–1600, y 250–390: the margins are what is left of the panel's rectangle.
     expect(panel).toMatchObject({
       hug: true,
@@ -473,7 +474,7 @@ describe('the generator', () => {
     });
     // The plate is the first thing in it, as large as the group, and enters by the panel's motion.
     const plate = (panel.children as Record<string, unknown>[])[0]!;
-    expect(plate).toMatchObject({ width: '100%', height: '100%', id: 'k0-fill' });
+    expect(plate).toMatchObject({ width: '100%', height: '100%', id: 'kcard-fill' });
     expect(plate.opacity).toBe('var(--m0d480)');
     expect(plate.scale).toBe('0.94 + 0.06 * var(--m0d480)');
   });
@@ -481,17 +482,17 @@ describe('the generator', () => {
   it('shows a panel only while some of its content is drawn, the heading and the avatar not counting', () => {
     const pack = tiny([PANEL, TITLE, NAME, RANK]);
     // Substance: the name and the rank (the heading has no field).
-    expect(shown(pack, 'k0group')).toBe(
+    expect(shown(pack, 'kcardgroup')).toBe(
       '(player.name.text != null or scene.online and player.globalRank.text != null)',
     );
     // A panel of only a heading counts the heading.
     const heading = tiny([PANEL, TITLE]);
-    expect(shown(heading, 'k0group')).toBeUndefined();
+    expect(shown(heading, 'kcardgroup')).toBeUndefined();
     // An avatar does not count either.
     const picture = element('picture', 'avatar', rect(300, 250, 200, 200), {
       enter: motion('scale', 0),
     });
-    expect(shown(tiny([PANEL, picture, RANK]), 'k0group')).toBe(
+    expect(shown(tiny([PANEL, picture, RANK]), 'kcardgroup')).toBe(
       '(scene.online and player.globalRank.text != null)',
     );
   });
@@ -506,7 +507,7 @@ describe('the generator', () => {
       x: 0,
       y: 0,
     });
-    expect(get(pack, 'kcard')).toMatchObject({ centerY: true });
+    expect(get(pack, 'kroot')).toMatchObject({ centerY: true });
     // An element at the left, outside any panel, is a row of its own that stays where it is.
     const loose = element('loose', 'text', rect(100, 960, 400, 40), {
       text: 'Footer',
@@ -516,7 +517,7 @@ describe('the generator', () => {
     expect(get(withLoose, 'krow0').centerX).toBe(true);
     expect(get(withLoose, 'krow1').centerX).toBeUndefined();
     // The card's content as a whole is no longer centred vertically.
-    expect(get(withLoose, 'kcard').centerY).toBeUndefined();
+    expect(get(withLoose, 'kroot').centerY).toBeUndefined();
   });
 
   it('makes the elements of a row at the same height one row, and the others rows below', () => {
@@ -544,17 +545,17 @@ describe('the generator', () => {
       m100d480: 'ease((scene.time - 100) / 480, out-cubic)',
       m300d800: 'ease((scene.time - 300) / 800, out-cubic)',
     });
-    expect(get(pack, 'k1group')).toMatchObject({
+    expect(get(pack, 'ktitlegroup')).toMatchObject({
       opacity: 'var(--m100d480)',
       translate: [0, '(1 - var(--m100d480)) * 34'],
     });
     // A slide goes in from the side of the frame the element is on.
-    expect(get(pack, 'k4group').translate).toEqual(['(1 - var(--m400d480)) * 50', 0]);
+    expect(get(pack, 'ksidegroup').translate).toEqual(['(1 - var(--m400d480)) * 50', 0]);
     const left = element('left', 'text', rect(300, 420, 400, 40), {
       text: 'Left {player.level}',
       enter: motion('slide', 400),
     });
-    expect(get(tiny([PANEL, TITLE, NAME, left]), 'k3group').translate).toEqual([
+    expect(get(tiny([PANEL, TITLE, NAME, left]), 'kleftgroup').translate).toEqual([
       '-(1 - var(--m400d480)) * 50',
       0,
     ]);
@@ -564,7 +565,7 @@ describe('the generator', () => {
 
   it('counts a number up by the same progress as its element appears', () => {
     const pack = tiny([PANEL, NAME, RANK]);
-    const text = get(pack, 'k2text');
+    const text = get(pack, 'kranktext');
     expect(text.text).toBe('{countUp(player.globalRank.text, var(--m300d800))}');
   });
 
@@ -582,8 +583,8 @@ describe('the generator', () => {
       requires: ['online', 'pp'],
     });
     const pack = tiny([PANEL, a, b]);
-    expect(get(pack, 'k1group').visible).toBe('var(--t0)');
-    expect(get(pack, 'k2group').visible).toBe('var(--t0)');
+    expect(get(pack, 'kagroup').visible).toBe('var(--t0)');
+    expect(get(pack, 'kbgroup').visible).toBe('var(--t0)');
     expect(pack.vars!.t0).toBe(
       'scene.online and play.pp != null and player.globalRank.text != null and player.countryRank.text != null',
     );
@@ -609,8 +610,8 @@ describe('the generator', () => {
         { key: 'b', when: "var(--side) == 'b'", elements: [PANEL, TITLE] },
       ],
     });
-    expect(get(pack, 'acard').visible).toBe("var(--side) == 'a'");
-    expect(get(pack, 'bcard').visible).toBe("var(--side) == 'b'");
+    expect(get(pack, 'aroot').visible).toBe("var(--side) == 'a'");
+    expect(get(pack, 'broot').visible).toBe("var(--side) == 'b'");
   });
 
   it('refuses a text tall enough to wrap, and a panel of nothing', () => {
