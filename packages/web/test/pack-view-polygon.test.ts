@@ -100,3 +100,54 @@ describe('a view that stays alive', () => {
     expect(after).toMatchObject({ join: 'bevel' });
   });
 });
+
+describe('the points a polygon is stroked along', () => {
+  /** The outlines of the fill and of the stroke of one frame, as the view draws them. */
+  function drawnPoints(...frames: PolygonFrame[]) {
+    const view = new PackView();
+    const seen = frames.map((frame) => {
+      view.update([frame], CONTEXT);
+      const graphics = view.display.children[0]!.children[0] as Graphics;
+      return graphics.context.instructions.map((entry) => {
+        const data = entry.data as unknown as {
+          path: { shapePath: { shapePrimitives: { shape: { points: number[]; closePath: boolean } }[] } };
+        };
+        return {
+          action: entry.action,
+          shapes: data.path.shapePath.shapePrimitives.map(({ shape }) => ({
+            points: [...shape.points],
+            closed: shape.closePath,
+          })),
+        };
+      });
+    });
+    view.destroy();
+    return seen;
+  }
+  const AREA = [0, 50, 0, 20, 30, 10, 60, 30, 60, 50];
+  const LINE = [0, 20, 30, 10, 60, 30];
+  const FILL = { kind: 'colour', r: 0, g: 128, b: 255, a: 1 } as const;
+
+  it('are the line’s own, open, while the fill covers the whole outline', () => {
+    const [instructions] = drawnPoints(
+      polygon({ points: AREA, linePoints: LINE, closed: true, fill: FILL }),
+    );
+    const [fill, stroke] = instructions!;
+    expect(fill).toMatchObject({ action: 'fill', shapes: [{ points: AREA, closed: true }] });
+    expect(stroke).toMatchObject({ action: 'stroke', shapes: [{ points: LINE, closed: false }] });
+  });
+
+  it('are the outline when the frame names none', () => {
+    const [instructions] = drawnPoints(polygon({ points: AREA, closed: true, fill: FILL }));
+    expect(instructions![1]).toMatchObject({ shapes: [{ points: AREA, closed: true }] });
+  });
+
+  it('draw the polygon again when only they change', () => {
+    const [before, after] = drawnPoints(
+      polygon({ points: AREA, linePoints: LINE, closed: true, fill: FILL }),
+      polygon({ points: AREA, linePoints: [0, 20, 30, 12, 60, 30], closed: true, fill: FILL }),
+    );
+    expect(before![1]!.shapes[0]!.points).toEqual(LINE);
+    expect(after![1]!.shapes[0]!.points).toEqual([0, 20, 30, 12, 60, 30]);
+  });
+});

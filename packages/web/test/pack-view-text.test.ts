@@ -226,3 +226,20 @@ describe('the line height of a pack text', () => {
     expect((view.display.children[0]!.children[0] as Text).style.lineHeight).toBe(0);
   });
 });
+
+describe('the room a pack text keeps round its glyphs', () => {
+  it('is none unless the frame asks for it, and the frame’s bleed when it does', () => {
+    expect(drawn(textFrame({ shadow: SHADOW })).style.padding).toBe(0);
+    expect(drawn(textFrame({ shadow: SHADOW, bleed: 12 })).style.padding).toBe(12);
+  });
+
+  it('follows the frame when the next one asks for another', () => {
+    const view = new PackView();
+    view.update([textFrame({ shadow: SHADOW, bleed: 12 })], CONTEXT);
+    const text = view.display.children[0]!.children[0] as Text;
+    expect(text.style.padding).toBe(12);
+    view.update([textFrame({ shadow: SHADOW })], CONTEXT);
+    expect(text.style.padding).toBe(0);
+    view.destroy();
+  });
+});

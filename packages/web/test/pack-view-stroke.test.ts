@@ -140,3 +140,54 @@ describe('the shape of a pack ellipse', () => {
     view.destroy();
   });
 });
+
+describe('the inward stroke and a box with a clear fill', () => {
+  /** The strokes the view draws for `node`: the style, and how many outlines the path has. */
+  function strokesOf(node: RectFrame | EllipseFrame) {
+    const view = new PackView();
+    view.update([node], CONTEXT);
+    const graphics = view.display.children[0]!.children[0] as Graphics;
+    const found = graphics.context.instructions
+      .filter((entry) => entry.action === 'stroke')
+      .map((entry) => {
+        const data = entry.data as unknown as {
+          style: { alignment: number; width: number };
+          path: { shapePath: { shapePrimitives: { shape: { x: number; width: number } }[] } };
+        };
+        return { style: data.style, outlines: data.path.shapePath.shapePrimitives.map((p) => p.shape) };
+      });
+    view.destroy();
+    return found;
+  }
+  const CLEAR = { kind: 'colour', r: 255, g: 255, b: 255, a: 0 } as const;
+
+  it('is laid by the renderer along the box’s own outline, inwards', () => {
+    const [stroke, ...more] = strokesOf(stroked('rect', 4, 'inward'));
+    expect(more).toEqual([]);
+    expect(stroke!.style.alignment).toBe(1);
+    // The path is the box itself, not one inset by half the width.
+    expect(stroke!.outlines.map(({ x, width }) => [x, width])).toEqual([[0, 40]]);
+    expect(covered(stroked('rect', 4, 'inward'))).toEqual([0, 0, 40, 30]);
+    const [ring] = strokesOf(stroked('ellipse', 4, 'inward'));
+    expect(ring!.style.alignment).toBe(1);
+  });
+
+  it('keeps the middle alignment of the other alignments', () => {
+    for (const align of ['inside', 'center', 'outside'] as const) {
+      const [stroke] = strokesOf(stroked('rect', 4, align));
+      expect(stroke!.style.alignment, align).toBe(0.5);
+    }
+  });
+
+  for (const type of ['rect', 'ellipse'] as const) {
+    for (const align of ['inside', 'center', 'outside', 'inward'] as const) {
+      it(`strokes a ${type} with a clear fill once, ${align}`, () => {
+        const node = { ...stroked(type, 4, align), fill: CLEAR };
+        const strokes = strokesOf(node);
+        expect(strokes).toHaveLength(1);
+        // The path a fill that is not drawn would have left is not stroked with it.
+        expect(strokes[0]!.outlines).toHaveLength(1);
+      });
+    }
+  }
+});
