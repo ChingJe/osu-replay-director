@@ -4,11 +4,13 @@
  * and makes it enter.
  */
 
+import { barsParts } from './card-bars.ts';
 import { chartParts } from './card-chart.ts';
 import { avatarNodes } from './card-avatar.ts';
 import { placeholders } from './card-expression.ts';
 import { gridParts } from './card-grid.ts';
 import { progressName } from './card-motion.ts';
+import { modBadgeParts, starsPillParts } from './card-pills.ts';
 import { pillNodes } from './card-plates.ts';
 import type { CardElement } from './card-spec.ts';
 import { textNode } from './card-text.ts';
@@ -31,6 +33,7 @@ function countingText(template: string, progress: string): string {
 
 function textParts(element: CardElement, key: string): ElementParts {
   const { rect, style } = element;
+  if (style.colour === 'stars') return starsPillParts(element, key);
   const template = element.text ?? '';
   const fields = placeholders(template).length > 0;
   // Lines of several rows are not drawn by the cards; a text is one line squeezed to fit.
@@ -118,6 +121,10 @@ export function elementParts(element: CardElement, key: string): ElementParts {
     }
     case 'playCountGraph':
       return chartParts(element, key);
+    case 'modBadges':
+      return modBadgeParts(element, key);
+    case 'difficultyBars':
+      return barsParts(element, key);
     case 'panel':
       throw new RangeError('A panel is not drawn as an element');
   }

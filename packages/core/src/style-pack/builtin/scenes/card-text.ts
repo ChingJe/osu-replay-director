@@ -51,7 +51,7 @@ export function textNode(spec: TextSpec): StyleNode {
   const shadow = spec.flat !== true;
   const dx = ANCHOR[align];
   const dy = VALIGN_ANCHOR[valign];
-  const colour = ['text', 'muted', 'accent'].includes(spec.colour)
+  const colour = ['text', 'muted', 'accent', 'stars'].includes(spec.colour)
     ? colourExpression(spec.colour as CardColour)
     : spec.colour;
   const node: StyleNode = {

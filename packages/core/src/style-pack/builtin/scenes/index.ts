@@ -4,6 +4,8 @@
  */
 
 import type { StylePackManifest } from '../../types.ts';
+import { BEATMAP_CARD_CLASSIC } from './beatmap-card-classic.ts';
+import { BEATMAP_CARD_COMPACT } from './beatmap-card-compact.ts';
 import { PLAYER_CARD_CLASSIC } from './player-card-classic.ts';
 import { PLAYER_CARD_COMPACT } from './player-card-compact.ts';
 
@@ -11,4 +13,6 @@ import { PLAYER_CARD_COMPACT } from './player-card-compact.ts';
 export const SCENE_MANIFESTS: readonly StylePackManifest[] = [
   PLAYER_CARD_CLASSIC,
   PLAYER_CARD_COMPACT,
+  BEATMAP_CARD_CLASSIC,
+  BEATMAP_CARD_COMPACT,
 ];

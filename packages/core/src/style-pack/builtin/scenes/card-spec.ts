@@ -32,8 +32,11 @@ export interface CardMotion {
 /** What an element needs of the play: see `requirementTest`. */
 export type CardRequirement = 'online' | 'offline' | 'pp' | 'failed' | 'passed' | 'strains';
 
-/** The colours of a card's text: the theme's or the accent parameter. */
-export type CardColour = 'text' | 'muted' | 'accent';
+/**
+ * The colours of a card's text: the theme's, the accent parameter, or (`stars`) the text colour
+ * that stands on the star rating's colour.
+ */
+export type CardColour = 'text' | 'muted' | 'accent' | 'stars';
 
 /** The text a text-like element is drawn in; the size is in pixels of the 1920 × 1080 frame. */
 export interface CardTextStyle {
@@ -47,7 +50,14 @@ export interface CardTextStyle {
 
 /** The kinds of element a card can have. */
 export type CardElementType =
-  'text' | 'panel' | 'avatar' | 'country' | 'statGrid' | 'playCountGraph';
+  | 'text'
+  | 'panel'
+  | 'avatar'
+  | 'country'
+  | 'statGrid'
+  | 'playCountGraph'
+  | 'modBadges'
+  | 'difficultyBars';
 
 export interface CardElement {
   /** Unique within the card; names the element's node in the pack. */

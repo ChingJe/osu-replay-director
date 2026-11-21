@@ -15,7 +15,7 @@ import type { OptionValues } from '../styles/option-schema.ts';
 import { resolveStyle } from '../styles/registry.ts';
 import type { StyleRegistry, StyleWarning } from '../styles/registry.ts';
 import { builtinTemplate } from './builtin-templates.ts';
-import { compactBeatmapCard, showcaseResults } from './flat-templates.ts';
+import { showcaseResults } from './flat-templates.ts';
 import type { SceneTemplate } from './scene-data.ts';
 
 /** The style every scene of a video shares. */
@@ -33,10 +33,7 @@ export const DEFAULT_SCENE_STYLE: Readonly<SceneStyle> = Object.freeze({
 
 /** The built-in template each built-in scene style stands for. */
 const BUILTIN_SCENE_TEMPLATES: Readonly<Record<string, () => SceneTemplate>> = {
-  'builtin:beatmapCard.centred': () => builtinTemplate('beatmapCard', 'center'),
-  'builtin:beatmapCard.left': () => builtinTemplate('beatmapCard', 'left'),
   'builtin:results.classic': () => builtinTemplate('results', 'center'),
-  'builtin:beatmapCard.compact': compactBeatmapCard,
   'builtin:results.showcase': showcaseResults,
 };
 
@@ -115,10 +112,9 @@ export function builtinSceneChoices(
     playerCard: withOptions(builtinSceneChoice('playerCard', 'builtin:playerCard.classic'), {
       align: left ? 'left' : 'center',
     }),
-    beatmapCard: builtinSceneChoice(
-      'beatmapCard',
-      left ? 'builtin:beatmapCard.left' : 'builtin:beatmapCard.centred',
-    ),
+    beatmapCard: withOptions(builtinSceneChoice('beatmapCard', 'builtin:beatmapCard.classic'), {
+      align: left ? 'left' : 'center',
+    }),
     results: builtinSceneChoice('results', 'builtin:results.classic'),
   };
 }

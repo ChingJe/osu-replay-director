@@ -32,6 +32,8 @@ export function colourExpression(colour: CardColour): string {
       return 'theme.muted';
     case 'accent':
       return 'var(--accent)';
+    case 'stars':
+      return 'beatmap.stars.textColour';
   }
 }
 

@@ -69,15 +69,6 @@ const NATIVE_STYLES: readonly StyleDefinition[] = [
   skin('keys', 'Skin keys', ['keys']),
   skin('skip', 'Skin button'),
   style('countdown', 'classic', 'Classic'),
-  style('beatmapCard', 'centred', 'Centred', ['performance', 'online']),
-  style('beatmapCard', 'left', 'Left-aligned', ['performance', 'online']),
-  style(
-    'beatmapCard',
-    'compact',
-    'Compact',
-    ['performance', 'online'],
-    [toggle('difficulty', 'CS, AR, OD, HP', true), toggle('website', 'Website statistics', true)],
-  ),
   style('results', 'classic', 'Top plays', ['performance', 'online']),
   style(
     'results',
