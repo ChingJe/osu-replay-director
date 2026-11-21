@@ -35,9 +35,7 @@ const MAX_SCROLL_PX = 26;
 const TICK_MS = 16;
 
 /** The mode the modifier keys of `event` ask for. */
-export function marqueeMode(
-  event: Pick<PointerEvent, 'shiftKey' | 'ctrlKey'>,
-): MarqueeMode {
+export function marqueeMode(event: Pick<PointerEvent, 'shiftKey' | 'ctrlKey'>): MarqueeMode {
   if (event.ctrlKey) return 'toggle';
   return event.shiftKey ? 'add' : 'replace';
 }

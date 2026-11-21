@@ -64,15 +64,7 @@ describe('the release targets', () => {
     // No installer, no self-extracting executable, no other platform.
     for (const built of [win, linux]) {
       const text = JSON.stringify(built);
-      for (const banned of [
-        'nsis',
-        'portable',
-        'squirrel',
-        'dmg',
-        'deb',
-        'rpm',
-        'appimage',
-      ]) {
+      for (const banned of ['nsis', 'portable', 'squirrel', 'dmg', 'deb', 'rpm', 'appimage']) {
         expect(text.toLowerCase(), banned).not.toMatch(new RegExp(`"${banned}"`));
       }
       expect(built).not.toHaveProperty('nsis');
