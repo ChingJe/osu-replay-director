@@ -11,6 +11,7 @@ import type {
   LayoutPresetService,
   ProjectService,
   SettingsStore,
+  UpdateService,
   StorageService,
 } from '@ord/server';
 import { createDispatcher, isValidRequest } from '../src/dispatcher.ts';
@@ -341,6 +342,7 @@ function setup() {
     mediaFiles: {} as never,
     assetUsage: async () => [],
     settings: {} as SettingsStore,
+    updates: {} as UpdateService,
     stylePacks: {} as never,
     showSaveDialog: async () => null,
   };

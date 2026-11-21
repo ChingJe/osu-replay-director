@@ -24,6 +24,7 @@ import type {
   LayoutPresetService,
   ProjectService,
   SettingsStore,
+  UpdateService,
   StorageService,
 } from '@ord/server';
 import { sampleLayoutPreset } from '../../../test-support/layout-presets.ts';
@@ -171,6 +172,7 @@ function setup(results: ImportResult[] = []) {
     mediaFiles: {} as never,
     assetUsage: async () => [],
     settings: {} as SettingsStore,
+    updates: {} as UpdateService,
     showSaveDialog: vi.fn(async () => null),
   };
   return {

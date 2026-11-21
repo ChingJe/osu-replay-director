@@ -47,6 +47,8 @@ import type { StylePackHandlerContext } from './style-pack-handlers.ts';
 import { createProjectHandlers } from './project-handlers.ts';
 import type { ProjectHandlerContext } from './project-handlers.ts';
 import { createSettingsHandlers } from './settings-handlers.ts';
+import { createUpdateHandlers } from './update-handlers.ts';
+import type { UpdateHandlerContext } from './update-handlers.ts';
 import type { SettingsHandlerContext } from './settings-handlers.ts';
 import { createThumbnailHandlers } from './thumbnail-handlers.ts';
 
@@ -79,7 +81,8 @@ export interface HandlerContext
     ProjectHandlerContext,
     AssetHandlerContext,
     MediaHandlerContext,
-    SettingsHandlerContext {
+    SettingsHandlerContext,
+    UpdateHandlerContext {
   library: LibraryService;
   /** Where the library folder is, and moving it. */
   libraryLocation: Pick<
@@ -475,6 +478,8 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
     ...createSettingsHandlers(context),
     // Thumbnails (ThumbnailChannels).
     ...createThumbnailHandlers(context),
+    // The check for a newer version (UpdateChannels).
+    ...createUpdateHandlers(context),
   };
   return refuseWhileMoving(handlers, () => libraryLocation.moving);
 }

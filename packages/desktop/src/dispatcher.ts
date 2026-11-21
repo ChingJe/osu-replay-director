@@ -19,6 +19,7 @@ import { PERFORMANCE_VALIDATORS } from './validate-performance.ts';
 import { PROJECT_VALIDATORS } from './validate-projects.ts';
 import { SETTINGS_VALIDATORS } from './validate-settings.ts';
 import { THUMBNAIL_VALIDATORS } from './validate-thumbnail.ts';
+import { UPDATE_VALIDATORS } from './validate-updates.ts';
 
 export type IpcHandlers = {
   [C in IpcChannel]: (request: IpcRequest<C>) => Promise<IpcResponse<C>>;
@@ -37,6 +38,7 @@ const VALIDATORS: { readonly [C in IpcChannel]: (request: unknown) => boolean } 
   ...MEDIA_VALIDATORS,
   ...SETTINGS_VALIDATORS,
   ...THUMBNAIL_VALIDATORS,
+  ...UPDATE_VALIDATORS,
 };
 
 /** True when `request` has the shape `channel` expects. */

@@ -44,6 +44,7 @@ import { beforeQuit, watchPage } from './quit-flow.ts';
 import { createHandlers } from './handlers.ts';
 import { keychainEncryption } from './keychain.ts';
 import { handleOrdRequest } from './protocol.ts';
+import { updateFeedFor } from './update-feed.ts';
 import { createRenderWindow, pageReplayJob } from './render-window.ts';
 import { RenderWindowKeeper } from './render-window-keeper.ts';
 import { DIALOG_FOLDERS_FILE, createDialogFolders, rememberingDialogs } from './dialog-folders.ts';
@@ -434,6 +435,8 @@ app
         : {}),
       // Chromium's network stack, so that the system's proxy settings apply.
       fetch: (url, init) => net.fetch(url, init),
+      // Only a packaged build looks for a newer version (see update-feed.ts).
+      updateFetch: updateFeedFor(packaged, process.env),
       emit: sendEvent,
       log: appLog,
     });
@@ -502,6 +505,7 @@ app
       mediaFiles: started.mediaFiles,
       assetUsage: (sha256, places) => started.assetUsage(sha256, places),
       settings: started.settings,
+      updates: started.updates,
       appInfo: { version: app.getVersion(), platform: process.platform, dataDir },
       showOpenDialog: fileDialogs.open,
       showSaveDialog: fileDialogs.save,

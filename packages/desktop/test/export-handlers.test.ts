@@ -12,6 +12,7 @@ import type {
   LayoutPresetService,
   ProjectService,
   SettingsStore,
+  UpdateService,
   StorageService,
 } from '@ord/server';
 import { createDispatcher } from '../src/dispatcher.ts';
@@ -85,6 +86,7 @@ async function setup(extra: Partial<Pick<HandlerContext, 'allowsNextJob' | 'pick
     mediaFiles: {} as never,
     assetUsage: async () => [],
     settings: {} as SettingsStore,
+    updates: {} as UpdateService,
     showSaveDialog: async () => null,
     ...extra,
   });

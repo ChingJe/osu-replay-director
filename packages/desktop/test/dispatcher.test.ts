@@ -199,6 +199,10 @@ function rejectingServiceHandlers() {
     'settings.writeMachine': reject,
     'settings.exportFile': reject,
     'settings.importFile': reject,
+    'updates.status': reject,
+    'updates.check': reject,
+    'updates.configure': reject,
+    'updates.dismiss': reject,
     'thumbnail.save': reject,
   };
 }
