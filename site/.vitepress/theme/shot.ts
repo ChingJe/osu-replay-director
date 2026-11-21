@@ -7,7 +7,9 @@ declare const __SCREENSHOTS__: readonly string[];
 /**
  * A screenshot of the app. `name` is the file's name without its extension in
  * `public/screenshots/` (the screenshot script reads the names from the pages and makes the
- * files); until the file exists, a frame with the caption stands in for it.
+ * files). While the file does not exist, the development server draws a frame with the caption
+ * so the place is visible; a production build draws nothing, so a published page never shows an
+ * empty box (`npm run site:shots:missing` lists the pictures still to make).
  */
 export const Shot = defineComponent({
   name: 'Shot',
@@ -16,16 +18,22 @@ export const Shot = defineComponent({
     caption: { type: String, required: true },
   },
   setup(props) {
-    return () =>
-      h('figure', { class: 'shot', 'data-shot': props.name }, [
-        __SCREENSHOTS__.includes(props.name)
-          ? h('img', {
-              src: withBase(`/screenshots/${props.name}.png`),
-              alt: props.caption,
-              loading: 'lazy',
-            })
-          : h('div', { class: 'shot__placeholder' }, `Screenshot: ${props.caption}`),
+    return () => {
+      if (__SCREENSHOTS__.includes(props.name)) {
+        return h('figure', { class: 'shot', 'data-shot': props.name }, [
+          h('img', {
+            src: withBase(`/screenshots/${props.name}.png`),
+            alt: props.caption,
+            loading: 'lazy',
+          }),
+          h('figcaption', props.caption),
+        ]);
+      }
+      if (!import.meta.env.DEV) return null;
+      return h('figure', { class: 'shot', 'data-shot': props.name }, [
+        h('div', { class: 'shot__placeholder' }, `Screenshot: ${props.caption}`),
         h('figcaption', props.caption),
       ]);
+    };
   },
 });

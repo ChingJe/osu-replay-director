@@ -1,52 +1,50 @@
 /**
- * The pages of the user manual site mark where a screenshot goes with `<Shot name="..." caption="..." />`;
- * the screenshot script reads the names from the pages and saves each picture under it, so a name
- * has to be a valid file name and used once.
+ * The pages of the user manual site mark where a screenshot goes with
+ * `<Shot name="..." caption="..." />`. `scripts/site-shots.mjs` reads those tags (the screenshot
+ * script and the publish check use it too), so a name has to be a valid file name, used once and
+ * prefixed with its page's name, and every tag needs a caption.
  */
 
-import { readdirSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-const SITE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../site');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 
-/** The `<Shot>` names of every page, with the page they are on. */
-function shots(): { page: string; name: string }[] {
-  const found: { page: string; name: string }[] = [];
-  const pages = readdirSync(SITE, { recursive: true, encoding: 'utf8' }).filter(
-    (file) =>
-      file.endsWith('.md') && !file.includes('node_modules') && !file.startsWith('.vitepress'),
-  );
-  for (const page of pages) {
-    const text = readFileSync(path.join(SITE, page), 'utf8');
-    for (const match of text.matchAll(/<Shot\s+name="([^"]*)"/g)) {
-      found.push({ page, name: match[1]! });
-    }
-  }
-  return found;
+interface Shot {
+  readonly page: string;
+  readonly name: string | null;
+  readonly caption: string | null;
 }
 
+const shots = JSON.parse(
+  execFileSync(process.execPath, [path.join(ROOT, 'scripts/site-shots.mjs'), '--list'], {
+    encoding: 'utf8',
+  }),
+) as Shot[];
+
 describe('screenshot placeholders of the manual site', () => {
+  it('are found on the pages', () => {
+    expect(shots.length).toBeGreaterThan(0);
+  });
+
   it('are named like files, after the page they are on', () => {
-    const list = shots();
-    expect(list.length).toBeGreaterThan(0);
-    for (const { page, name } of list) {
+    for (const { page, name } of shots) {
       expect(name, page).toMatch(/^[a-z0-9]+(-[a-z0-9]+)+$/);
       const stem = path.basename(page, '.md');
-      expect(name.startsWith(`${stem}-`), `${name} on ${page}`).toBe(true);
+      expect(name?.startsWith(`${stem}-`), `${name} on ${page}`).toBe(true);
     }
   });
 
   it('are used once each', () => {
-    const names = shots().map((shot) => shot.name);
+    const names = shots.map((shot) => shot.name);
     expect(names.filter((name, index) => names.indexOf(name) !== index)).toEqual([]);
   });
 
-  it('give every placeholder a caption', () => {
-    for (const page of readdirSync(path.join(SITE, 'guide'))) {
-      const text = readFileSync(path.join(SITE, 'guide', page), 'utf8');
-      for (const tag of text.match(/<Shot\b[^>]*>/g) ?? []) expect(tag).toMatch(/caption="[^"]+"/);
+  it('have a caption', () => {
+    for (const { page, name, caption } of shots) {
+      expect(caption, `${name} on ${page}`).toBeTruthy();
     }
   });
 });
