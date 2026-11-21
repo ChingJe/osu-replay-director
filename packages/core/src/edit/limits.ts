@@ -93,3 +93,11 @@ export const RANGE_FADE_LIMITS = Object.freeze({ min: 100, max: 10_000 });
 
 /** The loudness targets the master bus accepts, LUFS (YouTube plays at -14). */
 export const TARGET_LUFS_LIMITS = Object.freeze({ min: -24, max: -9 });
+
+/**
+ * How many measured mixes the preview keeps to measure the loudness of the next one from the first
+ * block an edit changed (undo and redo go back and forth between a few). A kept mix is about as
+ * large as the plan it was measured for (the text of its cues) plus about 100 KB for each 22
+ * minutes of sound: some 2 MB for a project of that length with a hit sound at every circle.
+ */
+export const MEASURED_MIXES_KEPT = 3;

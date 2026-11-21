@@ -36,9 +36,16 @@ export interface PreviewSound {
   /**
    * Has the whole mix of `plan` mixed and measured in the background, as the export measures it;
    * the answer comes to `onLoudness`. A measure under way is given up for it; without a plan it
-   * is only given up. Returns the id of the measure, which its answer carries.
+   * is only given up. `sources` are the digests of the files the plan plays from (`mixSources`).
+   * Returns the id of the measure, which its answer carries.
    */
-  measure(plan: MixPlan | null): number;
+  measure(plan: MixPlan | null, sources?: ReadonlyMap<string, string>): number;
+  /**
+   * The video time (ms) the measure `id` is to be given the mix from, once the worker has said (a
+   * mix like one measured before is measured from where it differs); 0 when the measure was given
+   * up or failed before that.
+   */
+  measureStart(id: number): Promise<number>;
   /**
    * Gives the measure `id` its next stretch (the windows are the worker's to keep). Resolves with
    * true once the stretch is mixed and measured and the measure goes on (give it the next), false
@@ -94,6 +101,10 @@ export class PreviewAudio implements PreviewSound {
   private measures = 0;
   /** Waits for the worker to say the stretch of the latest measure is done, if one is waiting. */
   private chunkDone: ((more: boolean) => void) | null = null;
+  /** Waits for the worker to say where the latest measure begins, if one is waiting. */
+  private startDone: ((fromMs: number) => void) | null = null;
+  /** Where the worker said the latest measure begins, when it said so before anyone asked. */
+  private startedAt: number | null = null;
   private loudnessListener: ((result: LoudnessMeasurement | null, id: number) => void) | null =
     null;
   private progressListener: ((fraction: number) => void) | null = null;
@@ -122,15 +133,20 @@ export class PreviewAudio implements PreviewSound {
       else if (message.type === 'estimate') this.estimateListener?.(message.measurement);
       // An answer to a measure that a newer one has replaced says nothing of the project now.
       else if (message.id !== this.measures) return;
-      else if (message.type === 'progress') this.progressListener?.(message.fraction);
+      else if (message.type === 'started') {
+        if (this.startDone === null) this.startedAt = message.fromMs;
+        this.endStart(message.fromMs);
+      } else if (message.type === 'progress') this.progressListener?.(message.fraction);
       else if (message.type === 'measured') this.endChunk(true);
       else {
         this.endChunk(false);
+        this.endStart(0);
         this.loudnessListener?.(message.result, message.id);
       }
     };
     this.worker.onerror = (event: ErrorEvent) => {
       this.endChunk(false);
+      this.endStart(0);
       this.failureListener?.(event.error ?? event.message);
     };
   }
@@ -197,12 +213,30 @@ export class PreviewAudio implements PreviewSound {
     this.toWorklet({ type: 'clear' });
   }
 
-  measure(plan: MixPlan | null): number {
+  measure(plan: MixPlan | null, sources: ReadonlyMap<string, string> = new Map()): number {
     // A stretch that is waited for belongs to the measure that is given up now.
     this.endChunk(false);
+    this.endStart(0);
+    this.startedAt = null;
     const id = ++this.measures;
-    this.toWorker({ type: 'measure', id, plan });
+    this.toWorker({ type: 'measure', id, plan, sources: [...sources] });
     return id;
+  }
+
+  measureStart(id: number): Promise<number> {
+    if (id !== this.measures) return Promise.resolve(0);
+    if (this.startedAt !== null) return Promise.resolve(this.startedAt);
+    this.endStart(0);
+    return new Promise((resolve) => {
+      this.startDone = resolve;
+    });
+  }
+
+  /** Settles the wait for where the measure begins. */
+  private endStart(fromMs: number): void {
+    const done = this.startDone;
+    this.startDone = null;
+    done?.(fromMs);
   }
 
   measureChunk(id: number, chunk: MeasureChunk): Promise<boolean> {

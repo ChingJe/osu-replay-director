@@ -28,6 +28,7 @@ import type { MixPlan, MixSound, Pcm } from '../../export/audio/mix-types.ts';
 import { decode, sampleUrls } from '../../export/export-audio.ts';
 import { SparsePcm } from '../../render/media/sparse-pcm.ts';
 import type { PlayParts } from '../../playback/playback-setup.ts';
+import type { MeasureChunk } from './audio-protocol.ts';
 import { LoudnessCache } from './loudness-cache.ts';
 import type { LoudnessMemory } from './loudness-memory.ts';
 import { LoudnessStatus } from './loudness-status.ts';
@@ -496,7 +497,8 @@ export class PreviewMix {
       range: null,
     });
     // The song and the samples are named by URL in the plan: what is under the URLs is in the key.
-    const key = await mixKey(plan, await mixSources(plan, this.play.songUrl, this.digests));
+    const sources = await mixSources(plan, this.play.songUrl, this.digests);
+    const key = await mixKey(plan, sources);
     // Only the tracker knows whether this mix is measured, being measured or still wanted.
     if (this.tracker.keyed(mine, key) !== 'send') return;
     const assets = await this.assetsFor([plan], media.sounds);
@@ -505,7 +507,7 @@ export class PreviewMix {
     this.handOver(assets);
     this.announceSparse(media.sounds);
     // The worker mixes and measures the plan as the page gives it the windows, a stretch at a time.
-    const id = this.sound.measure(plan);
+    const id = this.sound.measure(plan, sources);
     this.feeding = id;
     this.tracker.sent(key, id);
     void this.feedMeasure(id, plan, media).catch((error: unknown) => {
@@ -538,15 +540,19 @@ export class PreviewMix {
   }
 
   /**
-   * Gives the worker the measure `id` of `plan` a stretch at a time: the windows of the media
-   * sounds that the stretch reads are decoded, copied to the worker, which mixes the stretch into
-   * its loudness meter and says so; then the page lets the windows go and goes on to the next.
-   * Ends when the whole mix is measured, the measure is given up (another took its place, or the
-   * project changed) or the mix is disposed of; rejects when a window cannot be read.
+   * Gives the worker the measure `id` of `plan` a stretch at a time, from the time the worker says
+   * it begins at (a mix like one measured before is measured from where it differs): the windows
+   * of the media sounds that the stretch reads are decoded, copied to the worker, which mixes the
+   * stretch into its loudness meter and says so; then the page lets the windows go and goes on to
+   * the next. The next stretch is read while the worker measures the one before, so that the
+   * decoding and the measuring, which take about as long, are not one after the other: the extra
+   * memory is the windows of one more stretch and their copies (about `MEASURE_CHUNK_WINDOWS` of
+   * each). Ends when the whole mix is measured, the measure is given up (another took its place,
+   * or the project changed) or the mix is disposed of; rejects when a window cannot be read.
    */
   private async feedMeasure(id: number, plan: MixPlan, media: MixedMedia): Promise<void> {
     const total = plan.durationMs;
-    /** The windows each sound has on the page for the stretch under way. */
+    /** The windows each sound has on the page for the stretch read last. */
     let held = new Map<string, Set<number>>();
     /** Lets go of the windows of `held` that `keep` does not name and the playing sound does not hold. */
     const release = (keep: ReadonlyMap<string, ReadonlySet<number>>): void => {
@@ -563,45 +569,51 @@ export class PreviewMix {
         }
       }
     };
-    try {
-      for (let from = 0; this.feeding === id && !this.disposed;) {
-        const to = this.chunkEnd(media, plan, from);
-        const read = new Map<string, [number, Float32Array[]][]>();
-        const now = new Map<string, Set<number>>();
-        await this.inTurn(async () => {
-          await media.ready(
-            [{ plan, from, to }],
-            {
-              needed: (key, window, channels) => {
-                // The worker gets copies it may own: the page keeps what it decoded.
-                const list = read.get(key) ?? [];
-                list.push([window, channels.map((channel) => channel.slice())]);
-                read.set(key, list);
-                now.set(key, (now.get(key) ?? new Set()).add(window));
-              },
+    /** The stretch from `from`: where it ends and what the worker is given for it; null if the measure was given up. */
+    const read = async (from: number): Promise<Stretch | null> => {
+      if (this.feeding !== id || this.disposed) return null;
+      const to = this.chunkEnd(media, plan, from);
+      const read = new Map<string, [number, Float32Array[]][]>();
+      const now = new Map<string, Set<number>>();
+      await this.inTurn(async () => {
+        await media.ready(
+          [{ plan, from, to }],
+          {
+            needed: (key, window, channels) => {
+              // The worker gets copies it may own: the page keeps what it decoded.
+              const list = read.get(key) ?? [];
+              list.push([window, channels.map((channel) => channel.slice())]);
+              read.set(key, list);
+              now.set(key, (now.get(key) ?? new Set()).add(window));
             },
-            false,
-          );
-          // The stretch before is let go of, but for the windows this one shares with it.
-          release(now);
-          held = now;
-        });
-        const sounds = [...media.sounds]
-          .filter((entry): entry is [string, SparsePcm] => entry[1] instanceof SparsePcm)
-          .map(([key, sound]) => ({
-            key,
-            sampleRate: sound.sampleRate,
-            frames: sound.frames,
-            channelCount: sound.channelCount,
-            windows: read.get(key) ?? [],
-          }));
-        const more = await this.sound.measureChunk(id, {
-          until:
-            to >= total ? Number.POSITIVE_INFINITY : Math.round((to * EXPORT_SAMPLE_RATE) / 1000),
-          sounds,
-        });
-        if (!more) return;
-        from = to;
+          },
+          false,
+        );
+        // The stretch before is let go of, but for the windows this one shares with it.
+        release(now);
+        held = now;
+      });
+      const sounds = [...media.sounds]
+        .filter((entry): entry is [string, SparsePcm] => entry[1] instanceof SparsePcm)
+        .map(([key, sound]) => ({
+          key,
+          sampleRate: sound.sampleRate,
+          frames: sound.frames,
+          channelCount: sound.channelCount,
+          windows: read.get(key) ?? [],
+        }));
+      const until =
+        to >= total ? Number.POSITIVE_INFINITY : Math.round((to * EXPORT_SAMPLE_RATE) / 1000);
+      return { to, chunk: { until, sounds } };
+    };
+    try {
+      let stretch = await read(await this.sound.measureStart(id));
+      while (stretch !== null) {
+        const next: Promise<Stretch | null> | null = stretch.to >= total ? null : read(stretch.to);
+        // Its failure is told when it is waited for, not here, while the worker is busy.
+        next?.catch(() => undefined);
+        if (!(await this.sound.measureChunk(id, stretch.chunk))) return;
+        stretch = next === null ? null : await next;
       }
     } finally {
       void this.inTurn(async () => release(new Map()));
@@ -661,6 +673,13 @@ export class PreviewMix {
     if (music !== undefined) this.songSent = true;
     for (const key of assets.keys) this.sent.add(key);
   }
+}
+
+/** A stretch of the mix read for the measure: where it ends, and what the worker is given for it. */
+interface Stretch {
+  /** Video ms. */
+  readonly to: number;
+  readonly chunk: MeasureChunk;
 }
 
 /** What `assetsFor` found to hand to the worker. */

@@ -120,16 +120,28 @@ async function posting<T extends ToPage['type']>(
   throw new Error(`no ${type} for measure ${id}`);
 }
 
-/** Feeds measure `id` of `plan` in stretches of `seconds` and returns what it found. */
+/**
+ * `plan` with a master gain of its own: the worker measures a mix that is like one it measured
+ * before from where it differs, and these are all different from the first block.
+ */
+function distinct(plan: MixPlan, n: number): MixPlan {
+  return { ...plan, master: [{ at: 0, gain: 1 - n / 1000 }] };
+}
+
+/**
+ * Feeds measure `id` of `plan` in stretches of `seconds`, from where the worker says it begins,
+ * and returns what it found.
+ */
 async function measuredInStretches(
   id: number,
   plan: MixPlan,
   sound: { channels: Float32Array[]; frames: number },
   seconds: number,
-): Promise<{ result: LoudnessMeasurement | null; stretches: number }> {
-  send({ type: 'measure', id, plan });
+): Promise<{ result: LoudnessMeasurement | null; stretches: number; fromMs: number }> {
+  send({ type: 'measure', id, plan, sources: [] });
+  const { fromMs } = await posting('started', id);
   let stretches = 0;
-  for (let from = 0; ; from += seconds * 1000) {
+  for (let from = fromMs; ; from += seconds * 1000) {
     const to = Math.min(plan.durationMs, from + seconds * 1000);
     const last = to >= plan.durationMs;
     send({ type: 'measureChunk', id, chunk: chunkOf(plan, sound, from, to, last) });
@@ -138,7 +150,7 @@ async function measuredInStretches(
     await posting('measured', id);
   }
   const answer = await posting('loudness', id);
-  return { result: answer.result, stretches };
+  return { result: answer.result, stretches, fromMs };
 }
 
 describe('the worker measuring the loudness a stretch at a time', () => {
@@ -146,11 +158,16 @@ describe('the worker measuring the loudness a stretch at a time', () => {
   const plan = planOf();
 
   it('finds what the whole mix measures, whatever the stretches are', async () => {
-    const whole = await mix(plan, { music: null, samples: new Map([[KEY, wholeSound(sound)]]) });
-    const expected = measureLoudness(whole);
-    expect(Number.isFinite(expected.integratedLufs)).toBe(true);
     for (const seconds of [4, 10, 13, 100]) {
-      const found = await measuredInStretches(seconds, plan, sound, seconds);
+      const variant = distinct(plan, seconds);
+      const whole = await mix(variant, {
+        music: null,
+        samples: new Map([[KEY, wholeSound(sound)]]),
+      });
+      const expected = measureLoudness(whole);
+      expect(Number.isFinite(expected.integratedLufs)).toBe(true);
+      const found = await measuredInStretches(seconds, variant, sound, seconds);
+      expect(found.fromMs).toBe(0);
       expect(found.result).toEqual(expected);
       expect(found.stretches).toBe(Math.ceil(plan.durationMs / 1000 / seconds));
     }
@@ -158,7 +175,7 @@ describe('the worker measuring the loudness a stretch at a time', () => {
 
   it('tells how far it is as it goes, to the end', async () => {
     posted.length = 0;
-    await measuredInStretches(50, plan, sound, 10);
+    await measuredInStretches(50, distinct(plan, 50), sound, 10);
     const fractions = posted
       .filter((message) => message.type === 'progress')
       .map((message) => message.fraction);
@@ -168,11 +185,11 @@ describe('the worker measuring the loudness a stretch at a time', () => {
 
   it('says nothing of a measure that a newer one took the place of', async () => {
     posted.length = 0;
-    send({ type: 'measure', id: 60, plan });
+    send({ type: 'measure', id: 60, plan: distinct(plan, 60), sources: [] });
     send({ type: 'measureChunk', id: 60, chunk: chunkOf(plan, sound, 0, 10_000, false) });
     await posting('measured', 60);
     // A newer measure comes while the older one waits for its next stretch.
-    const found = await measuredInStretches(61, plan, sound, 20);
+    const found = await measuredInStretches(61, distinct(plan, 61), sound, 20);
     expect(found.result).not.toBeNull();
     // The older one's next stretch is not mixed, and nothing of it is told.
     posted.length = 0;
@@ -183,13 +200,26 @@ describe('the worker measuring the loudness a stretch at a time', () => {
 
   it('gives a measure up when it is told to measure nothing', async () => {
     posted.length = 0;
-    send({ type: 'measure', id: 70, plan });
+    send({ type: 'measure', id: 70, plan: distinct(plan, 70), sources: [] });
     send({ type: 'measureChunk', id: 70, chunk: chunkOf(plan, sound, 0, 10_000, false) });
     await posting('measured', 70);
-    send({ type: 'measure', id: 71, plan: null });
+    send({ type: 'measure', id: 71, plan: null, sources: [] });
     posted.length = 0;
     send({ type: 'measureChunk', id: 70, chunk: chunkOf(plan, sound, 10_000, 40_500, true) });
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(posted.filter((message) => 'id' in message && message.id === 70)).toEqual([]);
+  });
+
+  it('measures a mix like one it measured before from where it differs, and finds the same', async () => {
+    const first = distinct(plan, 80);
+    await measuredInStretches(80, first, sound, 100);
+    // The second file is played from 4 s later: the mix is the same until 20 s.
+    const media = first.media.map((cue, i) => (i === 1 ? { ...cue, from: cue.from + 4000 } : cue));
+    const changed = { ...first, media };
+    const found = await measuredInStretches(81, changed, sound, 7);
+    const whole = await mix(changed, { music: null, samples: new Map([[KEY, wholeSound(sound)]]) });
+    expect(found.result).toEqual(measureLoudness(whole));
+    expect(found.fromMs).toBeGreaterThanOrEqual(15_000);
+    expect(found.fromMs).toBeLessThanOrEqual(20_000);
   });
 });

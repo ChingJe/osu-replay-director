@@ -181,6 +181,8 @@ function setUp(
     /** The worker's answer to the measure `id` (by default the last one asked for). */
     report: (result: LoudnessMeasurement | null, id: number = asked.id) => answer(result, id),
     asked,
+    /** Where the worker has the measure begin (video ms). */
+    startMs: 0,
     progress: (_fraction: number) => {},
     estimate: (_estimate: LoudnessMeasurement) => {},
     /** The worker failing. */
@@ -226,6 +228,8 @@ function setUp(
       measured.push(plan);
       return ++asked.id;
     },
+    // Where the worker says the measure begins: the start of the mix, unless a test says otherwise.
+    measureStart: async () => heard.startMs,
     // The worker mixes each stretch it is given; the last one is answered by `heard.report`.
     measureChunk: async (id: number, chunk: MeasureChunk) => {
       chunks.push({ id, chunk });
@@ -528,8 +532,9 @@ describe('the measure of a mix that reads many windows', () => {
     expect(chunks).toHaveLength(1);
     expect(windowsOf(chunks[0]!.chunk)).toEqual([0, 1, 2, 3, 4, 5]);
     expect(chunks[0]!.chunk.until).toBe(6 * 48_000);
-    // Of the stretch's windows the page holds those the worker is mixing.
-    expect(decoding.sparse.sound!.held()).toEqual([0, 1, 2, 3, 4, 5]);
+    // The worker has its copies of the first stretch's windows, so the page lets them go; it holds
+    // those of the next stretch, which it read while the worker mixes this one.
+    expect(decoding.sparse.sound!.held()).toEqual([6, 7, 8, 9, 10, 11]);
     gate.resolve();
     await until(() => chunks.length === 4);
     expect(chunks.map((entry) => windowsOf(entry.chunk))).toEqual([
@@ -548,6 +553,37 @@ describe('the measure of a mix that reads many windows', () => {
     // Nothing but the last stretch is held when the worker has all: and that is let go of.
     await flush();
     expect(decoding.sparse.sound!.held()).toEqual([]);
+  });
+
+  it('reads the next stretch while the worker measures the one before', async () => {
+    const gate = deferred();
+    reset();
+    decoding.durationMs = 20_000;
+    decoding.sparse = { key: 'ord://asset/x', needed: [], at: windowPerSecond };
+    const { mix, chunks, gates } = setUp({ normalize: -14 });
+    gates.push(gate.promise.then(() => undefined));
+    await measureOnce(mix);
+    await flush();
+    // The worker is on the first stretch, and the windows of the second are read already.
+    expect(chunks).toHaveLength(1);
+    expect(decoding.readyCalls.map((call) => call.froms[0])).toEqual([0, 6000]);
+    // Not the third: one stretch ahead at most.
+    await flush();
+    expect(decoding.readyCalls).toHaveLength(2);
+    gate.resolve();
+    await until(() => chunks.length === 4);
+  });
+
+  it('begins the measure at the video time the worker says, and measures no windows before it', async () => {
+    reset();
+    decoding.durationMs = 20_000;
+    decoding.sparse = { key: 'ord://asset/x', needed: [], at: windowPerSecond };
+    const set = setUp({ normalize: -14 });
+    set.heard.startMs = 8000;
+    await measureOnce(set.mix);
+    await flush();
+    expect(windowsOf(set.chunks[0]!.chunk)).toEqual([8, 9, 10, 11, 12, 13]);
+    expect(decoding.readyCalls[0]!.froms[0]).toBe(8000);
   });
 
   it('lets go of the windows of the stretch before when it gives the next, keeping those the two share', async () => {

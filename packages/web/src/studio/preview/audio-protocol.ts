@@ -9,8 +9,9 @@
  *   page → worklet:   `playing`, `clear`
  *   worker → worklet: `chunk` (mixed sound, over the linked port)
  *   worker → page:    `levels` (the peaks of the tracks and of the mix in a chunk), `loudness`
- *                     (what a `measure` found), `progress` (how far it is), `measured` (a
- *                     `measureChunk` is mixed), `estimate` (what the song alone sounds like)
+ *                     (what a `measure` found), `started` (where to begin giving it the
+ *                     mix), `progress` (how far it is), `measured` (a `measureChunk` is
+ *                     mixed), `estimate` (what the song alone sounds like)
  *   worklet → page:   `tick` (where it plays, how much it holds)
  *   worklet → worker: `tick` (the same, over the linked port: it tells how much to mix)
  */
@@ -48,9 +49,17 @@ export type ToWorker =
    * `loudness` (`id` says which measure) and `progress` on the way; a newer `measure` gives the
    * older one up (no answer), and one without a plan only gives up the one under way. The mix is
    * made as the page gives it the windows of the media sounds it reads, a stretch at a time
-   * (`measureChunk`): the worker holds no more of them than one stretch.
+   * (`measureChunk`): the worker holds no more of them than one stretch. The worker answers
+   * `started` with where the page is to begin giving the mix: a mix that is like one measured
+   * before is measured from the first block that differs.
    */
-  | { readonly type: 'measure'; readonly id: number; readonly plan: MixPlan | null }
+  | {
+      readonly type: 'measure';
+      readonly id: number;
+      readonly plan: MixPlan | null;
+      /** The digests of the files the plan plays from (see `mixSources`): what a measure made before is compared by. */
+      readonly sources: readonly (readonly [string, string])[];
+    }
   /**
    * The next stretch of the measure `id`: the worker mixes (and measures) from where it is up to
    * frame `until`, with these windows of the sounds of media files (they replace those of the
@@ -118,6 +127,8 @@ export type ToPage =
       readonly id: number;
       readonly result: LoudnessMeasurement | null;
     }
+  /** The `measure` of `id` is to be given the mix from this video time (ms) on. */
+  | { readonly type: 'started'; readonly id: number; readonly fromMs: number }
   /** How much of the mix the `measure` of `id` has measured, 0–1. */
   | { readonly type: 'progress'; readonly id: number; readonly fraction: number }
   /** The stretch of the `measure` of `id` that was given last is mixed and measured; the next may come. */
