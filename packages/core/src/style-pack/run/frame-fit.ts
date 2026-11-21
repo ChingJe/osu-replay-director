@@ -122,22 +122,30 @@ export function contentBox(nodes: readonly FrameNode[]): Box | null {
 /** The padding of a group that hugs: top, right, bottom, left. */
 export type Padding = readonly [number, number, number, number];
 
+/** The narrowest and the widest a group that hugs gets (CSS `min-width` and `max-width`). */
+export interface WidthLimits {
+  readonly min: number;
+  readonly max: number;
+}
+
 /**
  * The box of a group that hugs its children, in the group's own coordinates: the content box
- * grown by the padding. The children stay where they are, so the box is not at the group's
- * origin unless the content is. With no content the group keeps the box it was written with.
+ * grown by the padding, its width held between `limits` (the narrowest wins where they cross).
+ * The children stay where they are, so the box is not at the group's origin unless the content
+ * is. With no content the group keeps the box it was written with.
  */
 export function huggedBox(
   content: Box | null,
   padding: Padding,
   written: { readonly width: number; readonly height: number },
+  limits: WidthLimits = { min: 0, max: Number.POSITIVE_INFINITY },
 ): Box {
   if (content === null) return { x: 0, y: 0, width: written.width, height: written.height };
   const [top, right, bottom, left] = padding;
   return {
     x: content.x - left,
     y: content.y - top,
-    width: content.width + left + right,
+    width: Math.max(limits.min, Math.min(limits.max, content.width + left + right)),
     height: content.height + top + bottom,
   };
 }

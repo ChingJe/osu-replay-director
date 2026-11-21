@@ -593,6 +593,14 @@
           },
           "description": "Space round the children of a group that hugs: [top, right, bottom, left] in pixels, none below 0. Only with hug."
         },
+        "minWidth": {
+          "$ref": "#/$defs/num",
+          "description": "The narrowest a group that hugs gets, in pixels (CSS min-width): a hugged box narrower than this is widened to it. It wins over maxWidth where they cross. Only with hug; none below 0. Combine with centerX to keep the children in the middle of the widened box."
+        },
+        "maxWidth": {
+          "$ref": "#/$defs/num",
+          "description": "The widest a group that hugs gets, in pixels (CSS max-width): a hugged box wider than this is cut to it, and its children, which stay where they are, may run out of it unless centerX holds them in the middle. Only with hug; none below 0."
+        },
         "centerX": {
           "$ref": "#/$defs/bool",
           "description": "Move the children together, drawn ones only and not a backdrop of shares, so that what they cover is in the middle of the group's box across (the box's width). Their places relative to each other do not change, unlike a layout with align center, which closes the gaps."
@@ -1334,6 +1342,23 @@
             },
             "easing": {
               "type": "string"
+            }
+          }
+        },
+        "layout": {
+          "description": "Lays the items out one after another along a row or a column, as a group's layout does with its children, so that items of different sizes (a group that hugs a text) follow each other. The same properties as the group's layout; align needs the repeat's own width (row) or height (column).",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["direction"],
+          "properties": {
+            "direction": {
+              "enum": ["row", "column"]
+            },
+            "gap": {
+              "type": "number"
+            },
+            "align": {
+              "enum": ["start", "center", "end"]
             }
           }
         },

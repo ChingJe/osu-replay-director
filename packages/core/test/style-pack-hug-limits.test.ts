@@ -1,0 +1,224 @@
+/**
+ * The width a group that hugs its children is held to (`minWidth`, `maxWidth`), and a repeat
+ * whose items follow each other in a row (`layout`): what a badge that is at least so wide and
+ * a row of badges of different widths need.
+ */
+import { describe, expect, it } from 'vitest';
+import { huggedBox } from '../src/style-pack/run/frame-fit.ts';
+import type { GroupFrame, TextFrame } from '../src/style-pack/run/frame-types.ts';
+import { formatStylePackError, validateStylePack } from '../src/style-pack/validate.ts';
+import { frameOf, only, packWith } from './style-pack-run-fixtures.ts';
+import { minimalPack } from './style-pack-fixtures.ts';
+
+type Json = Record<string, unknown>;
+
+const rect = (width: number, height: number, more: Json = {}): Json => ({
+  type: 'rect',
+  x: 0,
+  y: 0,
+  width,
+  height,
+  fill: '#ffffff',
+  ...more,
+});
+
+function hugging(group: Json, input = {}): GroupFrame {
+  return only(
+    frameOf(packWith({ root: [{ type: 'group', hug: true, ...group }] }), input),
+    'group',
+  );
+}
+
+function problems(root: unknown[]): string[] {
+  const result = validateStylePack({ ...minimalPack(), root }, ['style.json']);
+  return result.ok ? [] : result.errors.map(formatStylePackError);
+}
+
+describe('the width limits of a group that hugs', () => {
+  const padding = [0, 5, 0, 5];
+
+  it('widen a hugged box that is narrower than minWidth, from where it starts', () => {
+    const group = hugging({ padding, minWidth: 80, children: [rect(20, 10, { x: 5 })] });
+    // The content is 20 wide, 30 with the padding: 80 is wider, the left edge stays.
+    expect(group).toMatchObject({ x: 0, width: 80, height: 10 });
+    expect(group.children[0]).toMatchObject({ x: 5 });
+  });
+
+  it('cut a hugged box that is wider than maxWidth, leaving the children where they are', () => {
+    const group = hugging({ padding, maxWidth: 40, children: [rect(100, 10)] });
+    expect(group).toMatchObject({ x: -5, width: 40 });
+    expect(group.children[0]).toMatchObject({ x: 5, width: 100 });
+  });
+
+  it('leave a box between them alone, and let the narrowest win where they cross', () => {
+    expect(
+      hugging({ padding, minWidth: 10, maxWidth: 200, children: [rect(20, 10)] }),
+    ).toMatchObject({
+      width: 30,
+    });
+    expect(hugging({ minWidth: 60, maxWidth: 40, children: [rect(20, 10)] })).toMatchObject({
+      width: 60,
+    });
+  });
+
+  it('take expressions, and treat one that is below 0 as 0', () => {
+    const group = hugging(
+      { minWidth: 'combo * 2', children: [rect(20, 10)] },
+      { values: { combo: 50 } },
+    );
+    expect(group.width).toBe(100);
+    expect(hugging({ maxWidth: '0 - 5', children: [rect(20, 10)] }).width).toBe(0);
+  });
+
+  it('keep the written box of a group with nothing to measure', () => {
+    const group = hugging({ width: 90, height: 12, minWidth: 200, children: [] });
+    expect(group).toMatchObject({ width: 90, height: 12 });
+  });
+
+  it('keep what centerX centres in the middle of the held box', () => {
+    const wide = hugging({
+      padding,
+      minWidth: 100,
+      centerX: true,
+      children: [rect(20, 10, { x: 5 })],
+    });
+    expect(wide.width).toBe(100);
+    expect(wide.children[0]).toMatchObject({ x: 40 });
+    // Cut narrower than its content, the content still sits in the middle.
+    const cut = hugging({
+      padding,
+      maxWidth: 20,
+      centerX: true,
+      children: [rect(60, 10, { x: 5 })],
+    });
+    expect(cut.children[0]).toMatchObject({ x: -20 });
+  });
+
+  it('count in a layout with the width they are held to', () => {
+    const row = only(
+      frameOf(
+        packWith({
+          root: [
+            {
+              type: 'group',
+              width: 200,
+              layout: { direction: 'row', gap: 10 },
+              children: [
+                { type: 'group', hug: true, minWidth: 50, children: [rect(20, 10)] },
+                rect(20, 10),
+              ],
+            },
+          ],
+        }),
+      ),
+      'group',
+    );
+    expect(row.children[1]).toMatchObject({ x: 60 });
+  });
+
+  it('are in the pure fitting too', () => {
+    const content = { x: 20, y: 30, width: 60, height: 30 };
+    const written = { width: 1, height: 1 };
+    expect(huggedBox(content, [0, 0, 0, 0], written, { min: 100, max: 400 }).width).toBe(100);
+    expect(huggedBox(content, [0, 0, 0, 0], written, { min: 0, max: 40 }).width).toBe(40);
+    expect(huggedBox(content, [0, 0, 0, 0], written).width).toBe(60);
+  });
+});
+
+describe('the checks of the width limits', () => {
+  it('want numbers or expressions, none below 0, and only with hug', () => {
+    expect(
+      problems([{ type: 'group', children: [], hug: true, minWidth: 10, maxWidth: 20 }]),
+    ).toEqual([]);
+    expect(problems([{ type: 'group', children: [], hug: true, minWidth: 'combo + 1' }])).toEqual(
+      [],
+    );
+    expect(problems([{ type: 'group', children: [], hug: true, maxWidth: -3 }])).toEqual([
+      'root[0].maxWidth: -3 is below 0',
+    ]);
+    expect(problems([{ type: 'group', children: [], hug: true, minWidth: '#fff' }])).toEqual([
+      'root[0].minWidth: is colour, where number is wanted',
+    ]);
+    expect(problems([{ type: 'group', children: [], minWidth: 10 }])).toEqual([
+      'root[0].minWidth: is only used with hug',
+    ]);
+  });
+
+  it('keep minWidth to groups', () => {
+    expect(problems([{ type: 'rect', minWidth: 10 }])).toEqual([
+      'root[0].minWidth: is not a property of a rect node',
+    ]);
+  });
+});
+
+describe('a repeat with a layout', () => {
+  const badge = (text: string): Json => ({
+    type: 'group',
+    hug: true,
+    padding: [0, 4, 0, 4],
+    children: [{ type: 'text', text, size: 10, x: 0, y: 0 }],
+  });
+
+  it('puts its items one after another, as a group does its children', () => {
+    const manifest = packWith({
+      root: [
+        {
+          type: 'repeat',
+          id: 'row',
+          count: 3,
+          max: 3,
+          width: 200,
+          layout: { direction: 'row', gap: 6, align: 'end' },
+          item: badge('abcd'),
+        },
+      ],
+    });
+    const row = only(frameOf(manifest), 'group');
+    // Each badge: four characters of 5 px and 8 of padding, 28 wide; three and the gaps, 96.
+    expect(row.children.map((child) => child.x)).toEqual([104, 138, 172]);
+    expect(row.children.every((child) => child.width === 28)).toBe(true);
+  });
+
+  it('lays out items of different widths by what each hugs', () => {
+    const manifest = packWith({
+      root: [
+        {
+          type: 'repeat',
+          id: 'row',
+          count: 3,
+          max: 3,
+          layout: { direction: 'row', gap: 2 },
+          item: {
+            type: 'group',
+            hug: true,
+            minWidth: 30,
+            children: [
+              { type: 'text', text: "{index == 1 ? 'a long text' : 'a'}", size: 10, x: 0, y: 0 },
+            ],
+          },
+        },
+      ],
+    });
+    const row = only(frameOf(manifest), 'group');
+    const widths = row.children.map((child) => (child as GroupFrame).width);
+    expect(widths).toEqual([30, 55, 30]);
+    expect(row.children.map((child) => child.x)).toEqual([0, 32, 89]);
+    expect((row.children[1] as GroupFrame).children[0]).toMatchObject({
+      type: 'text',
+    } as Partial<TextFrame>);
+  });
+
+  it('checks the layout like a group, and wants a width for align', () => {
+    const repeat = { type: 'repeat', count: 1, max: 1, item: { type: 'rect' } };
+    expect(problems([{ ...repeat, layout: { direction: 'row', gap: 4 } }])).toEqual([]);
+    expect(problems([{ ...repeat, layout: { direction: 'diagonal' } }])).toEqual([
+      'root[0].layout.direction: must be row or column',
+    ]);
+    expect(problems([{ ...repeat, layout: { direction: 'row', align: 'end' } }])).toEqual([
+      "root[0].layout: align end needs the group's width",
+    ]);
+    expect(
+      problems([{ ...repeat, width: 100, layout: { direction: 'row', align: 'end' } }]),
+    ).toEqual([]);
+  });
+});

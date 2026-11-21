@@ -58,7 +58,18 @@ const COMMON = [
 const TRIM = ['trimStart', 'trimEnd'];
 
 const OWN: Readonly<Record<NodeType, readonly string[]>> = dict({
-  group: ['children', 'clip', 'radius', 'layout', 'hug', 'padding', 'centerX', 'centerY'],
+  group: [
+    'children',
+    'clip',
+    'radius',
+    'layout',
+    'hug',
+    'padding',
+    'minWidth',
+    'maxWidth',
+    'centerX',
+    'centerY',
+  ],
   rect: ['radius', 'fill', 'stroke', 'shadow'],
   ellipse: ['fill', 'stroke'],
   polygon: [
@@ -93,7 +104,7 @@ const OWN: Readonly<Record<NodeType, readonly string[]>> = dict({
     'plate',
     'tint',
   ],
-  repeat: ['each', 'count', 'max', 'item', 'key', 'move'],
+  repeat: ['each', 'count', 'max', 'item', 'key', 'move', 'layout'],
 }) as Readonly<Record<NodeType, readonly string[]>>;
 
 /** The properties whose value is one kind of literal or expression. */
@@ -287,6 +298,10 @@ function checkGroup(
       checkValue(context, `${path}.${key}`, node[key], 'boolean', place.scope);
   }
   if (Object.hasOwn(node, 'padding')) checkPadding(context, node, `${path}.padding`, place.scope);
+  for (const key of ['minWidth', 'maxWidth'] as const) {
+    if (Object.hasOwn(node, key))
+      checkWidthLimit(context, node, key, `${path}.${key}`, place.scope);
+  }
   const children = node.children;
   if (!Array.isArray(children)) {
     context.report(`${path}.children`, 'must be a list of nodes');
@@ -324,6 +339,20 @@ function checkPadding(
       context.report(`${path}[${index}]`, `${side} is below 0`);
     }
   });
+}
+
+/** `minWidth` or `maxWidth` of a group that hugs: a width in pixels, not below 0. */
+function checkWidthLimit(
+  context: PackContext,
+  node: Record<string, unknown>,
+  key: 'minWidth' | 'maxWidth',
+  path: string,
+  scope: ExprScope,
+): void {
+  if (!Object.hasOwn(node, 'hug')) context.report(path, 'is only used with hug');
+  checkValue(context, path, node[key], 'number', scope);
+  const value = node[key];
+  if (typeof value === 'number' && value < 0) context.report(path, `${value} is below 0`);
 }
 
 function checkLayout(
@@ -385,6 +414,7 @@ function checkRepeat(
   if (hasEach) each = checkEach(context, node.each, `${path}.each`, place.scope);
   if (hasCount) checkValue(context, `${path}.count`, node.count, 'number', place.scope);
   const moves = checkMoves(context, node, path, each);
+  if (Object.hasOwn(node, 'layout')) checkLayout(context, node, node.layout, `${path}.layout`);
   if (!Object.hasOwn(node, 'item')) {
     context.report(`${path}.item`, 'is required');
     return 0;

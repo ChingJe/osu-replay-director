@@ -14,7 +14,7 @@ import { FrameScope } from './frame-scope.ts';
 import { textNode } from './frame-text.ts';
 import type { Inherited } from './frame-text.ts';
 import { centreShift, contentBox, contentEdges, huggedBox, moved } from './frame-fit.ts';
-import type { Padding } from './frame-fit.ts';
+import type { Padding, WidthLimits } from './frame-fit.ts';
 import type {
   BlendMode,
   FrameBase,
@@ -285,7 +285,12 @@ class FrameBuilder {
     let [offsetX, offsetY] = [0, 0];
     const hug = values.get('hug') === true;
     if (hug) {
-      const box = huggedBox(contentBox(items), paddingOf(values.get('padding')), base);
+      const box = huggedBox(
+        contentBox(items),
+        paddingOf(values.get('padding')),
+        base,
+        widthLimits(values),
+      );
       [offsetX, offsetY, width, height] = [box.x, box.y, box.width, box.height];
       items = items.map((item) => moved(item, -offsetX, -offsetY));
     }
@@ -522,6 +527,14 @@ function fits(values: ReadonlyMap<string, Raw>): boolean {
 function paddingOf(raw: Raw): Padding {
   const side = (at: number): number => (Array.isArray(raw) ? Math.max(0, number(raw[at], 0)) : 0);
   return [side(0), side(1), side(2), side(3)];
+}
+
+/** How narrow and how wide a group that hugs may get: `minWidth` (none: 0) and `maxWidth` (none: no limit). */
+function widthLimits(values: ReadonlyMap<string, Raw>): WidthLimits {
+  return {
+    min: Math.max(0, number(values.get('minWidth'), 0)),
+    max: Math.max(0, number(values.get('maxWidth'), Number.POSITIVE_INFINITY)),
+  };
 }
 
 /** What an animated property starts and ends at when the node does not write it. */
