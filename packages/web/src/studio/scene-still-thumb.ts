@@ -20,13 +20,14 @@ import { el } from '../dom.ts';
 import { stillPack } from '../render/pack/still-pack.ts';
 import type { StillPictures } from '../render/pack/still-pack.ts';
 import { scenePackOf } from '../scenes/create-scene-view.ts';
-import { sceneFill } from '../scenes/scene-pack-view.ts';
+import { sceneFill, withoutMissingPictures } from '../scenes/scene-pack-view.ts';
 
 /** The picture's size, pixels: a 16:9 tile, twice what it is shown at. */
 const SIZE = Object.freeze({ width: 320, height: 180 });
 
 /** The tile's pictures: none, whatever the data names. */
 const NO_PICTURES: StillPictures = Object.freeze({ identity: 'none', of: () => null });
+const NO_IMAGES = Object.freeze({ avatar: null, background: null });
 
 /**
  * The values of a play's scene data, made once for each play (a pack reads them, never changes
@@ -76,6 +77,9 @@ export function sceneStillThumb(
   // The card at the moment its entrance is done, in a clip as long as its natural length.
   const clock = sceneClock(timing, timing.settle, timing.natural);
   const play = readOf(data ?? SAMPLE_SCENE_DATA);
+  // No picture is drawn in a tile, so the card shows what it shows for a player without an avatar.
+  const values = new Map(play.values);
+  withoutMissingPictures(values, NO_IMAGES);
   // While a slider is dragged each step makes a new tile and drops the last one: a tile that is
   // out of the page when its turn comes is not drawn.
   void stillPack()
@@ -85,7 +89,7 @@ export function sceneStillThumb(
         options: options ?? defaultOptions(style.options),
         theme,
         pictures: NO_PICTURES,
-        fill: sceneFill(new Map(play.values), clock),
+        fill: sceneFill(values, clock),
         inputs: { play: play.id, time: clock.time, length: clock.length },
         size: SIZE,
       },

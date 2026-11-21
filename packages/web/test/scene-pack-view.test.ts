@@ -6,15 +6,15 @@
  */
 import { CLASSIC_THEME, validateStylePack } from '@ord/core';
 import type { SceneData, StylePackManifest } from '@ord/core';
-import { Text } from 'pixi.js';
+import { Texture, Text } from 'pixi.js';
 import type { Container } from 'pixi.js';
 import { afterAll, describe, expect, it } from 'vitest';
 import { fakeTextMeasuring } from '../../../test-support/text-measure.ts';
 import { sampleSceneData } from '../../../test-support/scene-data.ts';
 import { packResources, preparePacks } from '../src/render/pack/pack-resources.ts';
 import type { PackSource } from '../src/render/pack/pack-resources.ts';
-import { ScenePackView } from '../src/scenes/scene-pack-view.ts';
-import type { ScenePackSource } from '../src/scenes/scene-pack-view.ts';
+import { ScenePackView, withoutMissingPictures } from '../src/scenes/scene-pack-view.ts';
+import type { ScenePackSource, ScenePictures } from '../src/scenes/scene-pack-view.ts';
 import { cardLook, easeOut } from '../src/scenes/scene-timing.ts';
 
 fakeTextMeasuring();
@@ -48,6 +48,11 @@ function manifest(scene: Record<string, unknown>): StylePackManifest {
       text('enter', '{fixed(since(scene.enter) ?? -1, 0)}', 60),
       text('exit', '{fixed(since(scene.exit) ?? -1, 0)}', 90),
       text('name', '{player.name} {play.score.text} {client}', 120),
+      text(
+        'pictures',
+        "{player.avatar == null ? 'no avatar' : 'avatar'} {beatmap.background == null ? 'no background' : 'background'}",
+        150,
+      ),
       {
         type: 'rect',
         id: 'rise',
@@ -68,6 +73,7 @@ const DATA: SceneData = sampleSceneData({ online: false, failed: false });
 async function open(
   scene: Record<string, unknown>,
   data: SceneData = DATA,
+  images: ScenePictures = { avatar: null, background: null },
 ): Promise<{ view: ScenePackView; pack: ScenePackSource }> {
   const result = validateStylePack(JSON.parse(JSON.stringify(manifest(scene))), [], {
     allowBuiltin: false,
@@ -80,7 +86,7 @@ async function open(
     options: {},
     theme: CLASSIC_THEME,
     data,
-    images: { avatar: null, background: null },
+    images,
   });
   view.layout({ width: 1920, height: 1080 });
   return { view, pack };
@@ -204,6 +210,30 @@ describe('the clock of a scene drawn from a pack', () => {
     view.destroy();
   });
 
+  it('shows a picture that did not load as no picture, whatever the data names', async () => {
+    const online = sampleSceneData({ online: true, failed: false });
+    online.beatmap.backgroundUrl = 'file:///background.png';
+    const named = await open({ natural: 4000 }, online, {
+      avatar: Texture.WHITE,
+      background: Texture.WHITE,
+    });
+    named.view.update(100, 4000);
+    expect(texts(named.view.display)[5]).toBe('avatar background');
+    named.view.destroy();
+    const lost = await open({ natural: 4000 }, online, { avatar: null, background: null });
+    lost.view.update(100, 4000);
+    expect(texts(lost.view.display)[5]).toBe('no avatar no background');
+    lost.view.destroy();
+    // Each picture is judged on its own.
+    const half = await open({ natural: 4000 }, online, {
+      avatar: null,
+      background: Texture.WHITE,
+    });
+    half.view.update(100, 4000);
+    expect(texts(half.view.display)[5]).toBe('no avatar background');
+    half.view.destroy();
+  });
+
   it('is a function of the moment alone: a frame is the same however the view got there', async () => {
     const shown = async (frames: [number, number][]): Promise<string> => {
       const { view } = await open({ natural: 4000 });
@@ -311,5 +341,22 @@ describe('the place of the card in a frame', () => {
       expect(card(view).scale.y).toBeCloseTo(height! / 1080, 12);
     }
     view.destroy();
+  });
+});
+
+describe('the pictures a scene is without', () => {
+  it('are taken out of the values that name them, and only those', () => {
+    const image = { kind: 'image', source: 'avatar', id: '1' } as const;
+    const values = new Map<string, unknown>([
+      ['player.avatar', image],
+      ['beatmap.background', image],
+      ['player.name', 'x'],
+    ]);
+    withoutMissingPictures(values as never, { avatar: null, background: {} });
+    expect(values.get('player.avatar')).toBeNull();
+    expect(values.get('beatmap.background')).toBe(image);
+    expect(values.get('player.name')).toBe('x');
+    withoutMissingPictures(values as never, { avatar: {}, background: null });
+    expect(values.get('beatmap.background')).toBeNull();
   });
 });

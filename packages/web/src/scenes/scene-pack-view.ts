@@ -64,6 +64,19 @@ export interface ScenePackViewInit {
 }
 
 /**
+ * Takes out of `values` the pictures that are not there: a picture that cannot be drawn (the
+ * avatar did not load, or is not drawn at all) is no picture, so a card shows what it shows for a
+ * player who has none (the stand-in avatar) or a beatmap without a background.
+ */
+export function withoutMissingPictures(
+  values: Map<string, Value>,
+  images: { readonly avatar: unknown; readonly background: unknown },
+): void {
+  if (images.avatar === null) values.set('player.avatar', null);
+  if (images.background === null) values.set('beatmap.background', null);
+}
+
+/**
  * What a frame of a scene's pack reads at one moment of its clock: the scene's values with the
  * clock's time and length, the time, and the scene's events. Fills the scope of the renderer
  * (`values` is changed: it holds the clock's two values).
@@ -98,10 +111,7 @@ export class ScenePackView implements SceneView {
     this.media = media ?? windowAssetMedia();
     this.timing = sceneTimingOf(pack.manifest);
     this.values = sceneValues(data);
-    // A picture that cannot be drawn (the avatar did not load) is no picture: the card shows what
-    // it shows for a player who has none.
-    if (images.avatar === null) this.values.set('player.avatar', null);
-    if (images.background === null) this.values.set('beatmap.background', null);
+    withoutMissingPictures(this.values, images);
     this.textures = [images.avatar, images.background].filter(
       (texture): texture is Texture => texture !== null,
     );
