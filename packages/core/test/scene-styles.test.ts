@@ -99,9 +99,7 @@ describe('scene styles', () => {
   });
 
   it('stand for the templates the scenes have always drawn', () => {
-    expect(sceneStyleTemplate('builtin:results.classic')).toEqual(
-      builtinSceneTemplate(),
-    );
+    expect(sceneStyleTemplate('builtin:results.classic')).toEqual(builtinSceneTemplate());
     // The cards that are style packs have no template.
     expect(sceneStyleTemplate('builtin:beatmapCard.classic')).toBeNull();
     expect(sceneStyleTemplate('builtin:failCard.failed')).toBeNull();
