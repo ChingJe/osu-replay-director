@@ -127,7 +127,7 @@ window.__scenePackHarness = {
       pack,
       options: shot.options ?? {},
       theme: CLASSIC_THEME,
-      pictures: () => null,
+      pictures: { identity: 'none', of: () => null },
       fill: sceneFill(new Map(values), clock),
       inputs: { time: clock.time, length: clock.length, online: shot.online, failed: shot.failed },
       size: { width: shot.width, height: shot.height },

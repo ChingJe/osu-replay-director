@@ -12,7 +12,7 @@ function request(change: Partial<StillRequest> = {}): StillRequest {
     pack: { manifest, sha256: 'a'.repeat(64) },
     options: { bar: true, colour: '#ff5050' },
     theme: CLASSIC_THEME,
-    pictures: () => null,
+    pictures: { identity: 'none', of: () => null },
     fill: () => {},
     inputs: { time: 1000 },
     size: { width: 320, height: 180 },
@@ -23,7 +23,7 @@ function request(change: Partial<StillRequest> = {}): StillRequest {
 describe('the key of a still picture', () => {
   it('is the same for the same request, whatever its callbacks', () => {
     expect(stillRequestKey(request())).toBe(
-      stillRequestKey(request({ fill: () => {}, pictures: () => null })),
+      stillRequestKey(request({ fill: () => {}, pictures: { identity: 'none', of: () => null } })),
     );
   });
 
@@ -34,6 +34,8 @@ describe('the key of a still picture', () => {
       request({ options: { bar: false, colour: '#ff5050' } }),
       request({ theme: classicThemeWithAccent('#ff0000') }),
       request({ inputs: { time: 1001 } }),
+      // What the pictures can give is part of the key, not left to the caller's inputs.
+      request({ pictures: { identity: 'avatar:7', of: () => null } }),
       request({ size: { width: 640, height: 360 } }),
     ]) {
       expect(stillRequestKey(changed)).not.toBe(key);

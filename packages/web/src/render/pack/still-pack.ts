@@ -4,6 +4,9 @@
  * makes once and shares, so a thumbnail shows what the pack really draws. A picture is a
  * function of the pack, its options, the values it reads, the theme, the time and the size
  * (`stillKey`): the same request gives the same pixels, and the last 64 are kept.
+ *
+ * The WebGL renderer is made when first needed. When it cannot start, or its context is lost,
+ * the next request makes a new one (a failure is warned about once, until a renderer starts).
  */
 
 import { Container, RenderTexture, WebGLRenderer } from 'pixi.js';
@@ -20,17 +23,27 @@ export const STILL_MAX = Object.freeze({ width: 3840, height: 2160 });
 /** How many pictures are kept. */
 const KEPT = 64;
 
+/**
+ * The pictures of a still that are not the pack's own (the avatar, the beatmap's background, the
+ * library's files). `identity` names exactly what `of` can give back, and is part of the key of
+ * the picture: two requests whose pictures differ must not have the same identity.
+ */
+export interface StillPictures {
+  readonly identity: string;
+  readonly of: PackRendererInit['pictures'];
+}
+
 export interface StillRequest {
   readonly pack: Readonly<PackSource>;
   readonly options: OptionValues;
   readonly theme: Readonly<ComponentTheme>;
-  /** The pictures that are not the pack's own (the avatar, the beatmap's background). */
-  readonly pictures: PackRendererInit['pictures'];
+  readonly pictures: StillPictures;
   /** Puts the values and the time of the picture in the pack's scope. */
   readonly fill: (scope: FrameScope) => void;
   /**
    * What `fill` puts in, as plain data: the values it reads and the time. Together with the
-   * pack, the options, the theme and the size it is what the picture is a function of.
+   * pack, the options, the theme, the pictures' identity and the size it is what the picture is a
+   * function of. (A pack without a hash, which only a test makes, is known by its id alone.)
    */
   readonly inputs: unknown;
   /** The picture's size, pixels; the pack's box is scaled to the width. */
@@ -44,38 +57,63 @@ export function stillRequestKey(request: StillRequest): string {
     sha256: request.pack.sha256,
     options: request.options,
     theme: request.theme,
+    pictures: request.pictures.identity,
     inputs: request.inputs,
     size: request.size,
   });
 }
 
 export class StillPack {
-  private renderer: Promise<WebGLRenderer> | null = null;
+  private renderer: WebGLRenderer | null = null;
+  /** Whether a failure to start the renderer has been warned about since one last started. */
+  private warned = false;
   private readonly cache = new StillCache<ImageBitmap>(KEPT, (bitmap) => bitmap.close());
   /** Drawing is one at a time: the renderer is shared. */
   private queue: Promise<unknown> = Promise.resolve();
 
-  /** The one WebGL renderer, made when first needed. */
-  private webgl(): Promise<WebGLRenderer> {
-    this.renderer ??= (async () => {
-      useSoftwareTextCanvases();
-      const renderer = new WebGLRenderer();
-      await renderer.init({
-        width: 16,
-        height: 16,
-        antialias: false,
-        backgroundAlpha: 0,
-      });
-      return renderer;
-    })();
-    return this.renderer;
+  /**
+   * The one WebGL renderer, made when first needed and again when its context is lost. Drawing is
+   * one at a time, so this is never called twice at once.
+   */
+  private async webgl(): Promise<WebGLRenderer> {
+    if (this.renderer !== null) {
+      if (!this.renderer.gl.isContextLost()) return this.renderer;
+      this.renderer.destroy();
+      this.renderer = null;
+    }
+    useSoftwareTextCanvases();
+    const renderer = new WebGLRenderer();
+    try {
+      await renderer.init({ width: 16, height: 16, antialias: false, backgroundAlpha: 0 });
+    } catch (error) {
+      if (!this.warned) {
+        this.warned = true;
+        console.warn('The renderer of the style thumbnails could not start.', error);
+      }
+      try {
+        renderer.destroy();
+      } catch {
+        // It never started: there is nothing to let go of.
+      }
+      throw error;
+    }
+    this.warned = false;
+    this.renderer = renderer;
+    return renderer;
   }
 
   /**
    * Draws the picture `request` asks for onto `target` at its top left, from the cache when it
    * has been drawn. Throws when the pack cannot be drawn or the size is beyond {@link STILL_MAX}.
+   * Pictures are drawn one at a time: when it is a request's turn and `wanted` says it is no
+   * longer, nothing is drawn (a tile that was replaced while it waited), so that a run of
+   * requests that each supersede the last costs one draw.
    */
-  async paint(request: StillRequest, target: CanvasRenderingContext2D): Promise<void> {
+  async paint(
+    request: StillRequest,
+    target: CanvasRenderingContext2D,
+    wanted: () => boolean = () => true,
+  ): Promise<void> {
     const { width, height } = request.size;
     if (!(width >= 1 && height >= 1 && width <= STILL_MAX.width && height <= STILL_MAX.height)) {
       throw new RangeError(`A still picture is from 1×1 to ${STILL_MAX.width}×${STILL_MAX.height}`);
@@ -86,9 +124,13 @@ export class StillPack {
       target.drawImage(kept, 0, 0);
       return;
     }
-    const made = this.queue.then(() => this.cache.get(key) ?? this.draw(request, key));
+    const made = this.queue.then(() => {
+      if (!wanted()) return null;
+      return this.cache.get(key) ?? this.draw(request, key);
+    });
     this.queue = made.catch(() => {});
-    target.drawImage(await made, 0, 0);
+    const picture = await made;
+    if (picture !== null) target.drawImage(picture, 0, 0);
   }
 
   private async draw(request: StillRequest, key: string): Promise<ImageBitmap> {
@@ -97,7 +139,7 @@ export class StillPack {
       pack: request.pack,
       options: request.options,
       theme: request.theme,
-      pictures: request.pictures,
+      pictures: request.pictures.of,
       onReady: () => {},
     });
     const holder = new Container();
