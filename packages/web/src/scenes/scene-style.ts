@@ -7,7 +7,7 @@
 
 import { Container, Graphics, Text } from 'pixi.js';
 import type { TextStyleFontWeight, Texture } from 'pixi.js';
-import { clampUnit, starColor, themeTones } from '@ord/core';
+import { clampUnit, placeholderTone, starColor, themeTones } from '@ord/core';
 import type { ComponentTheme, SceneData, SceneTextStyle } from '@ord/core';
 import { videoFontFamily } from '../render/hud/font.ts';
 import { colourOf, widgetColours } from '../render/hud/widget.ts';
@@ -267,32 +267,9 @@ export function modColour(acronym: string): number {
   return acronym === 'NM' ? 0x3a4150 : 0xb4bccb;
 }
 
-/** A colour from a name, for a picture-less avatar's background. */
+/** The colour of a picture-less avatar's background: the one the HUD gives the same name. */
 export function nameColour(name: string): number {
-  let hash = 0;
-  for (const char of name) hash = (hash * 31 + (char.codePointAt(0) ?? 0)) >>> 0;
-  const hue = hash % 360;
-  return hslToNumber(hue, 0.5, 0.42);
-}
-
-function hslToNumber(hue: number, saturation: number, lightness: number): number {
-  const chroma = (1 - Math.abs(2 * lightness - 1)) * saturation;
-  const x = chroma * (1 - Math.abs(((hue / 60) % 2) - 1));
-  const m = lightness - chroma / 2;
-  const [r, g, b] =
-    hue < 60
-      ? [chroma, x, 0]
-      : hue < 120
-        ? [x, chroma, 0]
-        : hue < 180
-          ? [0, chroma, x]
-          : hue < 240
-            ? [0, x, chroma]
-            : hue < 300
-              ? [x, 0, chroma]
-              : [chroma, 0, x];
-  const channel = (value: number): number => Math.round((value + m) * 255);
-  return (channel(r) << 16) | (channel(g) << 8) | channel(b);
+  return parseColour(placeholderTone(name), 0x808080);
 }
 
 /** What every element can draw from. */

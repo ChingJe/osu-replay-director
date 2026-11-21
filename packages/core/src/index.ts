@@ -212,6 +212,7 @@ export {
 } from './scenes/scene-charts.ts';
 export type { TopPlayRow } from './scenes/scene-charts.ts';
 export { countUpText } from './style-pack/run/text-functions.ts';
+export { placeholderTone } from './style-pack/builtin/shared.ts';
 export {
   BUILTIN_ELEMENTS,
   LAYOUT_RECT_LIMITS,
