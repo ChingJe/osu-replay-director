@@ -1,9 +1,9 @@
 /** A local osu!lazer installation as a source of the library (see `SourceAdapter`). */
 
-import { readFile } from 'node:fs/promises';
 import { defaultSkinIni, parseSkinIni } from '@ord/core';
 import type { SkinManifest } from '@ord/core';
 import type { HelperClient } from '../../helper/client.ts';
+import { readSkinIni } from '../../model/skin-ini-file.ts';
 import { detectLazer } from '../detect.ts';
 import type {
   AdapterContext,
@@ -49,7 +49,7 @@ async function skinManifest(
   let ini = defaultSkinIni();
   if (iniHash !== null) {
     try {
-      ini = parseSkinIni(await readFile(lazerFilePath(index.root, iniHash), 'utf-8'));
+      ini = parseSkinIni(await readSkinIni(lazerFilePath(index.root, iniHash)));
     } catch (error) {
       warn(`The skin.ini of the lazer skin "${id}" could not be read.`, error);
     }

@@ -1,11 +1,12 @@
 import type { Dirent } from 'node:fs';
-import { readdir, readFile } from 'node:fs/promises';
+import { readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { builtinSkinId, defaultSkinIni, isSafeSegment, parseSkinIni } from '@ord/core';
 import type { SkinInfo, SkinManifest } from '@ord/core';
 import { compareCodeUnits } from '../ordering.ts';
 import { buildFileIndex } from './file-index.ts';
 import { DUPLICATE_ID_MESSAGE, IdMap } from './id-map.ts';
+import { readSkinIni } from './skin-ini-file.ts';
 
 const SKIN_INI_KEY = 'skin.ini';
 
@@ -20,7 +21,7 @@ export async function scanSkin(dir: string, skinId: string): Promise<SkinManifes
   const ini =
     iniPath === undefined
       ? defaultSkinIni()
-      : parseSkinIni(new TextDecoder('utf-8').decode(await readFile(path.join(dir, iniPath))));
+      : parseSkinIni(await readSkinIni(path.join(dir, iniPath)));
   return { id: skinId, files, ini };
 }
 

@@ -1,9 +1,9 @@
 /** Reading and validating an `.osr` replay file before it is imported. */
 
-import { open } from 'node:fs/promises';
 import { ReplayParseError, parseOsr } from '@ord/core';
 import type { Replay } from '@ord/core';
 import { OrdError } from '../errors.ts';
+import { readFileWithin } from './capped-read.ts';
 
 /** The error of a replay larger than the import limit. */
 export function replayTooLarge(maxBytes: number): OrdError {
@@ -15,31 +15,9 @@ export function replayTooLarge(maxBytes: number): OrdError {
   return new OrdError('FILE_TOO_LARGE', `Replay files larger than ${limit} are not imported.`);
 }
 
-/**
- * Reads a whole replay file, refusing one larger than `maxBytes`. At most one
- * byte more than the size the file had when it was opened is read, so the
- * limit holds even if the file grows meanwhile; a file that grew is refused.
- */
-export async function readReplayFile(filePath: string, maxBytes: number): Promise<Uint8Array> {
-  const handle = await open(filePath, 'r');
-  try {
-    const { size } = await handle.stat();
-    if (size > maxBytes) throw replayTooLarge(maxBytes);
-    const buffer = new Uint8Array(Math.min(size, maxBytes) + 1);
-    let length = 0;
-    for (;;) {
-      const { bytesRead } = await handle.read(buffer, length, buffer.length - length, length);
-      if (bytesRead === 0) break;
-      length += bytesRead;
-      if (length > maxBytes) throw replayTooLarge(maxBytes);
-      if (length === buffer.length) {
-        throw new OrdError('BAD_REQUEST', 'The file changed while it was being read.');
-      }
-    }
-    return buffer.subarray(0, length);
-  } finally {
-    await handle.close();
-  }
+/** Reads a whole replay file, refusing one larger than `maxBytes`. */
+export function readReplayFile(filePath: string, maxBytes: number): Promise<Uint8Array> {
+  return readFileWithin(filePath, maxBytes, () => replayTooLarge(maxBytes));
 }
 
 /**

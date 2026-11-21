@@ -10,11 +10,14 @@ import {
   processBeatmap,
 } from '@ord/core';
 import type { Beatmap, BeatmapSetInfo, DifficultyInfo, FileIndex } from '@ord/core';
+import { OrdError } from '../errors.ts';
 import { isAtomicTemporaryOf, writeFileAtomic } from '../fs/atomic-write.ts';
 import { isFiniteNumber, isRecord, isString } from '../fs/json-guards.ts';
 import { compareCodeUnits } from '../ordering.ts';
+import { readFileWithin } from './capped-read.ts';
 import { buildFileIndex, resolveInIndex } from './file-index.ts';
 import { DUPLICATE_ID_MESSAGE, IdMap } from './id-map.ts';
+import { MAX_BEATMAP_FILE_BYTES } from './limits.ts';
 
 /** File in each set folder that caches the scan result. */
 const META_FILENAME = 'meta.json';
@@ -73,6 +76,10 @@ function beatmapBpm(beatmap: Beatmap): number | null {
   );
 }
 
+function tooLargeBeatmap(): OrdError {
+  return new OrdError('FILE_TOO_LARGE', 'A beatmap file is too large to be read.');
+}
+
 /** Describes one `.osu` file; null when it cannot be parsed or is not an osu!standard beatmap. */
 function describeDifficulty(
   filename: string,
@@ -129,7 +136,14 @@ export async function scanBeatmapSet(
 
   const difficulties: DifficultyInfo[] = [];
   for (const filename of osuFiles) {
-    const content = await readFile(path.join(dir, filename));
+    let content: Uint8Array;
+    try {
+      content = await readFileWithin(path.join(dir, filename), MAX_BEATMAP_FILE_BYTES, tooLargeBeatmap);
+    } catch (error) {
+      // A difficulty that is too large is as good as one that cannot be parsed: it is left out.
+      if (error instanceof OrdError && error.code === 'FILE_TOO_LARGE') continue;
+      throw error;
+    }
     const difficulty = describeDifficulty(filename, content, files);
     if (difficulty) difficulties.push(difficulty);
   }

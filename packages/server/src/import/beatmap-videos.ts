@@ -6,6 +6,7 @@ import type yauzl from 'yauzl';
 import { parseBeatmap } from '@ord/core';
 import type { Beatmap } from '@ord/core';
 import { OrdError } from '../errors.ts';
+import { MAX_BEATMAP_FILE_BYTES } from '../model/limits.ts';
 import {
   decodeEntryName,
   isVideoFileName,
@@ -17,8 +18,6 @@ import {
 } from './extract.ts';
 import type { KeptVideos } from './extract.ts';
 
-/** A difficulty file larger than this is not read (real ones are far below a megabyte). */
-const MAX_OSU_BYTES = 8 * 1024 * 1024;
 /** How much difficulty text one archive may make this read, in all. */
 const MAX_TOTAL_OSU_BYTES = 64 * 1024 * 1024;
 
@@ -73,7 +72,7 @@ async function listArchive(zip: yauzl.ZipFile): Promise<ArchiveListing> {
       listing.videos.set(joined.toLowerCase(), { path: joined, bytes: entry.uncompressedSize });
     } else if (path.extname(fileName).toLowerCase() === '.osu') {
       osuBytes += entry.uncompressedSize;
-      if (entry.uncompressedSize > MAX_OSU_BYTES || osuBytes > MAX_TOTAL_OSU_BYTES) return;
+      if (entry.uncompressedSize > MAX_BEATMAP_FILE_BYTES || osuBytes > MAX_TOTAL_OSU_BYTES) return;
       listing.difficulties.push({
         folder: segments.slice(0, -1),
         text: await readText(zip, entry),

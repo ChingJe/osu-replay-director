@@ -16,3 +16,12 @@ export const DEFAULT_IMPORT_LIMITS: Readonly<ImportLimits> = {
   // A replay of a long beatmap is a few megabytes; anything far larger is not a real replay.
   maxReplayBytes: 32 * 1024 * 1024,
 };
+
+/**
+ * The largest `.osu` file that is read (real ones are far below a megabyte; one line of a
+ * hostile file could otherwise be gigabytes of text for the parser).
+ */
+export const MAX_BEATMAP_FILE_BYTES = 8 * 1024 * 1024;
+
+/** The largest `skin.ini` that is read (real ones are a few kilobytes). */
+export const MAX_SKIN_INI_BYTES = 1024 * 1024;

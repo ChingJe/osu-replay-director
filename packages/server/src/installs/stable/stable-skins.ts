@@ -3,9 +3,10 @@
  * named by its `skin.ini` (or, without one, by the folder's name).
  */
 
-import { readdir, readFile, stat } from 'node:fs/promises';
+import { readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { foldName, isSafeSegment, parseSkinIni } from '@ord/core';
+import { readSkinIni } from '../../model/skin-ini-file.ts';
 import type { ProgressListener } from '../scan-progress.ts';
 import type { StableSkin } from './stable-cache.ts';
 
@@ -38,9 +39,7 @@ async function readSkin(dir: string, folder: string, mtimeMs: number): Promise<S
     (entry) => entry.isFile() && foldName(entry.name) === 'skin.ini',
   );
   if (ini === undefined) return { folder, mtimeMs, name: folder, author: '' };
-  const { general } = parseSkinIni(
-    new TextDecoder('utf-8').decode(await readFile(path.join(dir, ini.name))),
-  );
+  const { general } = parseSkinIni(await readSkinIni(path.join(dir, ini.name)));
   return { folder, mtimeMs, name: general.name || folder, author: general.author };
 }
 
