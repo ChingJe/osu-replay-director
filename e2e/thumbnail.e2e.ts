@@ -62,14 +62,24 @@ async function shot(name: string): Promise<void> {
   await saveShot(page, name);
 }
 
-/** Answers the next save dialogs with `file`. */
+/** Answers the next save dialogs with `file`, keeping the options each was shown with. */
 async function answerSaveDialog(file: string): Promise<void> {
   await launched.app.evaluate(({ dialog }, target) => {
-    dialog.showSaveDialog = (async () => ({
-      canceled: false,
-      filePath: target,
-    })) as unknown as typeof dialog.showSaveDialog;
+    const shown = ((globalThis as { __saveDialogs?: unknown[] }).__saveDialogs ??= []);
+    dialog.showSaveDialog = (async (...args: unknown[]) => {
+      shown.push(args[args.length - 1]);
+      return { canceled: false, filePath: target };
+    }) as unknown as typeof dialog.showSaveDialog;
   }, file);
+}
+
+/** The `defaultPath` of each save dialog shown so far. */
+async function shownDefaultPaths(): Promise<Array<string | undefined>> {
+  return launched.app.evaluate(() =>
+    ((globalThis as { __saveDialogs?: Array<{ defaultPath?: string }> }).__saveDialogs ?? []).map(
+      (options) => options.defaultPath,
+    ),
+  );
 }
 
 /** The width and height a PNG's header gives. */
@@ -285,6 +295,15 @@ describe('the thumbnail workspace', () => {
     expect(pngSize(a)).toEqual({ width: 1280, height: 720 });
     expect(a.length).toBeGreaterThan(10_000);
     expect(b.equals(a)).toBe(true);
+    // The first dialog offers only a name; the second starts in the folder the first ended in.
+    const [first, second] = await shownDefaultPaths();
+    expect(path.dirname(first!)).toBe('.');
+    expect(path.dirname(second!)).toBe(folder);
+    expect(path.basename(second!)).toBe(first);
+    const remembered = JSON.parse(
+      await readFile(path.join(launched.tempDir, 'user-data', 'dialog-folders.json'), 'utf8'),
+    ) as { folders: Record<string, string> };
+    expect(remembered.folders['export-thumbnail']).toBe(folder);
   });
 
   it('waits for the data of a source just chosen before it exports', async () => {
