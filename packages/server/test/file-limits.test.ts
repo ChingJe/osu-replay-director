@@ -30,10 +30,7 @@ describe('the size of a beatmap file', () => {
   it('finds no difficulty in a set whose only file is over the limit', async () => {
     const dir = path.join(root, 'set');
     await mkdir(dir);
-    await writeFile(
-      path.join(dir, 'big.osu'),
-      sampleOsuFile() + padding(MAX_BEATMAP_FILE_BYTES),
-    );
+    await writeFile(path.join(dir, 'big.osu'), sampleOsuFile() + padding(MAX_BEATMAP_FILE_BYTES));
     expect(await scanBeatmapSet(dir)).toBeNull();
   });
 });

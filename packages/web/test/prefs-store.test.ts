@@ -71,7 +71,9 @@ describe('the two halves of the prefs', () => {
 
   it('never take the output folder from the portable half', () => {
     const traveled = { export: { output: { folder: '/elsewhere', fileNameTemplate: '{title}' } } };
-    expect(joinPrefs(traveled, {})).toEqual({ export: { output: { fileNameTemplate: '{title}' } } });
+    expect(joinPrefs(traveled, {})).toEqual({
+      export: { output: { fileNameTemplate: '{title}' } },
+    });
     expect(joinPrefs(traveled, { export: { output: { folder: '/mine' } } })).toEqual({
       export: { output: { fileNameTemplate: '{title}', folder: '/mine' } },
     });

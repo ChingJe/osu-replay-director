@@ -138,7 +138,11 @@ export async function scanBeatmapSet(
   for (const filename of osuFiles) {
     let content: Uint8Array;
     try {
-      content = await readFileWithin(path.join(dir, filename), MAX_BEATMAP_FILE_BYTES, tooLargeBeatmap);
+      content = await readFileWithin(
+        path.join(dir, filename),
+        MAX_BEATMAP_FILE_BYTES,
+        tooLargeBeatmap,
+      );
     } catch (error) {
       // A difficulty that is too large is as good as one that cannot be parsed: it is left out.
       if (error instanceof OrdError && error.code === 'FILE_TOO_LARGE') continue;

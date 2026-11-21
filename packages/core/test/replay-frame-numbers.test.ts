@@ -19,12 +19,23 @@ describe('decodeFrames numbers', () => {
     },
   );
 
-  it.each(['', ' ', '.', '-', '1..5', '1e', 'e3', '0x10', 'Infinity', 'NaN', '1 5', '1a', '999999999'])(
-    'rejects %j as a coordinate',
-    (text) => {
-      expect(decode(text)).toBe('corruptFrames');
-    },
-  );
+  it.each([
+    '',
+    ' ',
+    '.',
+    '-',
+    '1..5',
+    '1e',
+    'e3',
+    '0x10',
+    'Infinity',
+    'NaN',
+    '1 5',
+    '1a',
+    '999999999',
+  ])('rejects %j as a coordinate', (text) => {
+    expect(decode(text)).toBe('corruptFrames');
+  });
 
   it('rejects a very long run of digits followed by a bad character in linear time', () => {
     for (const bad of ['x', '.x', '1e', ' x']) {

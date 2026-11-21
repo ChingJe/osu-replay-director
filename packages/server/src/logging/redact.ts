@@ -48,8 +48,15 @@ function escapeForPattern(text: string): string {
 export function hideHomeFolder(text: string, home: string, ignoreCase: boolean): string {
   const folder = home.replace(/[\\/]+$/, '');
   if (folder === '') return text;
-  const spellings = new Set([folder, folder.replaceAll('\\', '/'), folder.replaceAll('\\', '\\\\')]);
+  const spellings = new Set([
+    folder,
+    folder.replaceAll('\\', '/'),
+    folder.replaceAll('\\', '\\\\'),
+  ]);
   const alternatives = [...spellings].map(escapeForPattern).join('|');
-  const pattern = new RegExp(`(?:${alternatives})(?=$|[\\s\\\\/"'<>()\\[\\]{},;:])`, ignoreCase ? 'gi' : 'g');
+  const pattern = new RegExp(
+    `(?:${alternatives})(?=$|[\\s\\\\/"'<>()\\[\\]{},;:])`,
+    ignoreCase ? 'gi' : 'g',
+  );
   return text.replace(pattern, '~');
 }

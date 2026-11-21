@@ -14,10 +14,14 @@ import { windowsSystemProgram } from '../fs/windows-system.ts';
 export function killProcessTree(child: ChildProcess): void {
   if (child.exitCode !== null || child.signalCode !== null) return;
   if (process.platform === 'win32' && child.pid !== undefined) {
-    const killer = spawn(windowsSystemProgram('taskkill.exe'), ['/pid', String(child.pid), '/t', '/f'], {
-      stdio: 'ignore',
-      windowsHide: true,
-    });
+    const killer = spawn(
+      windowsSystemProgram('taskkill.exe'),
+      ['/pid', String(child.pid), '/t', '/f'],
+      {
+        stdio: 'ignore',
+        windowsHide: true,
+      },
+    );
     killer.on('error', () => child.kill());
     killer.on('exit', (code) => {
       if (code !== 0) child.kill();
