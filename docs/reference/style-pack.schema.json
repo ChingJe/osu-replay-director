@@ -1114,6 +1114,10 @@
           "description": "How a text shrinks to its maxWidth: x squeezes the width only (the default); both makes the text smaller in both directions, as one scale. With wrap and shrink both, the text is shrunk by the width it would have on one line and then breaks at the node's width divided by that shrink, so a wrapping text can have a maxWidth.",
           "anyOf": [{ "enum": ["x", "both"] }, { "$ref": "#/$defs/enum-param" }]
         },
+        "lineHeight": {
+          "description": "The distance from one line to the next of a text that wraps, in sizes of the font, 0.8 to 3 (1.25: a quarter of the size more than the size). Without it the font's own line height is used. An expression is held to the range.",
+          "oneOf": [{ "type": "number", "minimum": 0.8, "maximum": 3 }, { "$ref": "#/$defs/expr" }]
+        },
         "minShrink": {
           "description": "The least a text shrinks to, as a share of its size, 0 to 1 (default 0: no least). Used with maxWidth.",
           "oneOf": [{ "type": "number", "minimum": 0, "maximum": 1 }, { "$ref": "#/$defs/expr" }]

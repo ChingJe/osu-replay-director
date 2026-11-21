@@ -4,7 +4,7 @@
  * if it wraps).
  */
 
-import { STYLE_PACK_LIMITS } from '../limits.ts';
+import { LINE_HEIGHTS, STYLE_PACK_LIMITS } from '../limits.ts';
 import type {
   FrameBase,
   FrameNode,
@@ -87,6 +87,12 @@ export function textNode(
     shadowDistance: shadow === null ? 0 : Math.hypot(shadow.x, shadow.y),
   };
   if (inherited.italic) line.italic = true;
+  const spacing = values.get('lineHeight');
+  const lineHeight =
+    typeof spacing === 'number' && Number.isFinite(spacing)
+      ? Math.min(LINE_HEIGHTS.max, Math.max(LINE_HEIGHTS.min, spacing))
+      : undefined;
+  if (lineHeight !== undefined) line.lineHeight = lineHeight;
   const align = keyword<TextAlign>(values.get('align'), ALIGNS, 'left');
   const valign = keyword<TextVAlign>(values.get('valign'), VALIGNS, 'top');
   const maxWidth = values.get('maxWidth');
@@ -131,5 +137,6 @@ export function textNode(
   };
   if (inherited.italic) frame.italic = true;
   if (both && shrink !== 1) frame.shrinkBoth = true;
+  if (lineHeight !== undefined) frame.lineHeight = lineHeight;
   return frame;
 }

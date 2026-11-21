@@ -9,7 +9,7 @@ import { isPlainObject } from '../field-checks.ts';
 import { LIST_FIELDS, MOVE_LISTS, dict } from './catalogue.ts';
 import type { ExprType } from './catalogue.ts';
 import type { ExprScope } from './check-scope.ts';
-import { STYLE_PACK_LIMITS } from './limits.ts';
+import { LINE_HEIGHTS, STYLE_PACK_LIMITS } from './limits.ts';
 import type { PackContext } from './pack-context.ts';
 import {
   checkAngle,
@@ -86,6 +86,7 @@ const OWN: Readonly<Record<NodeType, readonly string[]>> = dict({
     'maxWidth',
     'shrink',
     'minShrink',
+    'lineHeight',
     'tint',
   ],
   repeat: ['each', 'count', 'max', 'item', 'key', 'move'],
@@ -674,6 +675,16 @@ function checkText(
     const least = node.minShrink;
     if (typeof least === 'number' && (least < 0 || least > 1)) {
       context.report(`${path}.minShrink`, `${least} is outside 0–1`);
+    }
+  }
+  if (Object.hasOwn(node, 'lineHeight')) {
+    checkValue(context, `${path}.lineHeight`, node.lineHeight, 'number', scope);
+    const spacing = node.lineHeight;
+    if (typeof spacing === 'number' && (spacing < LINE_HEIGHTS.min || spacing > LINE_HEIGHTS.max)) {
+      context.report(
+        `${path}.lineHeight`,
+        `${spacing} is outside ${LINE_HEIGHTS.min}–${LINE_HEIGHTS.max}`,
+      );
     }
   }
   if (Object.hasOwn(node, 'tint')) checkValue(context, `${path}.tint`, node.tint, 'colour', scope);

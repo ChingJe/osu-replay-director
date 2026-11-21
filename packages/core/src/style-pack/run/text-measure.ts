@@ -21,6 +21,11 @@ export interface TextRun {
    * than the width, between characters.
    */
   readonly wrapWidth?: number;
+  /**
+   * The distance from one line to the next, in sizes of the font (1.25: a quarter of the size
+   * more than the size); absent: the font's own line height.
+   */
+  readonly lineHeight?: number;
 }
 
 export interface TextMetrics {

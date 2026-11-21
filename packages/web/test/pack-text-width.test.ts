@@ -169,6 +169,34 @@ describe('the width the measurer gives a pack text', () => {
     view.destroy();
   });
 
+  it('puts the lines the line height apart, in sizes of the font, as drawn', () => {
+    const base = {
+      text: 'one two three four',
+      font: 'body',
+      size: 20,
+      weight: 400,
+      letterSpacing: 0,
+      tabular: false,
+      shadowDistance: 0,
+      wrapWidth: 90,
+    };
+    const spaced = measurer.measure({ ...base, lineHeight: 1.5 });
+    expect(spaced.lineHeight).toBe(30);
+    const plain = measurer.measure(base);
+    expect(plain.lineHeight).not.toBe(30);
+    expect(spaced.lines).toEqual(plain.lines);
+    const view = new PackView();
+    view.update([frame({ text: base.text, size: 20, wrap: true, width: 90, lineHeight: 1.5 })], {
+      measurer,
+      picture: () => null,
+      resolution: 1,
+    });
+    const drawn = view.display.children[0]!.children[0] as Text;
+    expect(drawn.style.lineHeight).toBe(30);
+    expect(drawn.height).toBeCloseTo(spaced.lineHeight * spaced.lines.length, 6);
+    view.destroy();
+  });
+
   it('is longer by the shadow’s distance than the same text without one', () => {
     const base = { text: 'Score', font: 'body', size: 20, weight: 400, letterSpacing: 0 };
     const plain = measurer.measure({ ...base, tabular: false, shadowDistance: 0 });

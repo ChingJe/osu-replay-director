@@ -404,6 +404,10 @@ class TextView extends NodeView {
       if (!style.breakWords) style.breakWords = true;
       if (style.wordWrapWidth !== lineWidth) style.wordWrapWidth = lineWidth;
     }
+    // The line height is in sizes of the font (the text's own size, which a shrink scales along
+    // with the line height); without one the font's own is used.
+    const lineHeight = node.lineHeight === undefined ? 0 : node.lineHeight * node.size;
+    if (style.lineHeight !== lineHeight) style.lineHeight = lineHeight;
     const lineAlign = node.wrap ? node.align : 'left';
     if (style.align !== lineAlign) style.align = lineAlign;
     const fill = colourNumber(node.colour);

@@ -89,6 +89,9 @@ export const STYLE_PACK_LIMIT_INFO = Object.freeze({
   errors: count(20, 'How many errors an install lists.'),
 });
 
+/** The range a text's `lineHeight` may have, in sizes of the font (the schema states the same). */
+export const LINE_HEIGHTS = Object.freeze({ min: 0.8, max: 3 });
+
 /** The value of each limit (`STYLE_PACK_LIMIT_INFO` without the notes). */
 export const STYLE_PACK_LIMITS = Object.freeze(
   Object.fromEntries(

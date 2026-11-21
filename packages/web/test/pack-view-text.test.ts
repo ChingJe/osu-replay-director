@@ -215,3 +215,14 @@ describe('a pack text that is shrunk', () => {
     expect([text.scale.x, text.scale.y]).toEqual([1, 1]);
   });
 });
+
+describe('the line height of a pack text', () => {
+  it('is the frame’s sizes of the font times the size, or the font’s own', () => {
+    expect(drawn(textFrame({ lineHeight: 1.25 })).style.lineHeight).toBe(12.5);
+    expect(drawn(textFrame({})).style.lineHeight).toBe(0);
+    const view = new PackView();
+    view.update([textFrame({ lineHeight: 2 })], CONTEXT);
+    view.update([textFrame({})], CONTEXT);
+    expect((view.display.children[0]!.children[0] as Text).style.lineHeight).toBe(0);
+  });
+});

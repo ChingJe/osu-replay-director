@@ -28,7 +28,7 @@ export const MEASURER: TextMeasurer = {
       ascent: run.size * 0.8,
       descent: run.size * 0.2,
       lines: lines.map(widthOf),
-      lineHeight: run.size,
+      lineHeight: run.size * (run.lineHeight ?? 1),
     };
   },
 };

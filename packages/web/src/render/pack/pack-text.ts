@@ -53,12 +53,14 @@ export class PackTextMeasurer implements TextMeasurer {
     run: Pick<TextRun, 'font' | 'size' | 'weight' | 'italic' | 'letterSpacing'> & {
       readonly shadowDistance?: number;
       readonly wrapWidth?: number;
+      readonly lineHeight?: number;
     },
   ): TextStyle {
     const distance = run.shadowDistance ?? 0;
     const wrapWidth = run.wrapWidth ?? 0;
     const italic = run.italic === true;
-    const key = `${run.font}|${run.size}|${run.weight}|${italic}|${run.letterSpacing}|${distance}|${wrapWidth}`;
+    const lineHeight = run.lineHeight ?? 0;
+    const key = `${run.font}|${run.size}|${run.weight}|${italic}|${run.letterSpacing}|${distance}|${wrapWidth}|${lineHeight}`;
     let style = this.#styles.get(key);
     if (style === undefined) {
       style = new TextStyle({
@@ -67,6 +69,8 @@ export class PackTextMeasurer implements TextMeasurer {
         fontWeight: String(run.weight) as TextStyle['fontWeight'],
         fontStyle: italic ? 'italic' : 'normal',
         letterSpacing: run.letterSpacing,
+        // The line height is in sizes of the font; without one the font's own is used.
+        ...(lineHeight > 0 ? { lineHeight: lineHeight * run.size } : {}),
         // Lines break at spaces, and inside a word that is longer than the line.
         ...(wrapWidth > 0 ? { wordWrap: true, breakWords: true, wordWrapWidth: wrapWidth } : {}),
         dropShadow:
@@ -85,7 +89,7 @@ export class PackTextMeasurer implements TextMeasurer {
     // must be broken from it too, or the measured lines would not be the drawn ones.
     const zeroed = run.tabular === true && (run.wrapWidth ?? 0) <= 0;
     const text = zeroed ? run.text.replace(/[0-9]/g, '0') : run.text;
-    const key = `${run.font}|${run.size}|${run.weight}|${run.italic === true}|${run.letterSpacing}|${run.shadowDistance}|${run.wrapWidth ?? 0}|${text}`;
+    const key = `${run.font}|${run.size}|${run.weight}|${run.italic === true}|${run.letterSpacing}|${run.shadowDistance}|${run.wrapWidth ?? 0}|${run.lineHeight ?? 0}|${text}`;
     let metrics = this.#cache.get(key);
     if (metrics === undefined) {
       const measured = CanvasTextMetrics.measureText(text, this.style(run));
