@@ -5,7 +5,7 @@
  * the fields of an item are the fields of that value (`LIST_FIELDS`).
  */
 
-import { LIST_FIELDS, VALUES } from './catalogue.ts';
+import { LIST_FIELDS, SCENE_VALUES, VALUES } from './catalogue.ts';
 import type { ExprScope } from './check-scope.ts';
 import { ExpressionError } from './expression.ts';
 import type { Expr } from './expression.ts';
@@ -45,7 +45,9 @@ export function checkFieldName(name: string, list: Expr, expr: Expr, scope: Expr
 export function listSource(expr: Expr, scope: ExprScope): string | null {
   switch (expr.kind) {
     case 'name':
-      return VALUES[expr.name]?.type === 'list' ? expr.name : null;
+      return VALUES[expr.name]?.type === 'list' || SCENE_VALUES[expr.name] === 'list'
+        ? expr.name
+        : null;
     case 'var':
       return scope.params.has(expr.name) ? null : (scope.variableList?.(expr.name) ?? null);
     case 'cond':

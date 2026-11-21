@@ -9,7 +9,6 @@ import {
   ENDS,
   EVENTS,
   OWN_VALUES,
-  SCENE_VALUES,
   THEME_NAMES,
   TRANSITION_VALUES,
   VALUES,
@@ -23,7 +22,7 @@ import type { ExprScope, Usage } from './check-scope.ts';
 import { ExpressionError } from './expression.ts';
 import type { Expr } from './expression.ts';
 import { colourOfHex } from './run/values.ts';
-import { SCENE_FIELD_TYPES } from './scene-values.ts';
+import { SCENE_GENERAL_VALUES, sceneName } from './scene-values.ts';
 
 function describe(type: ExprType): string {
   return type === 'null' ? 'no value' : type;
@@ -85,12 +84,20 @@ function valueType(name: string, scope: ExprScope, usage: Usage): ExprType {
     return field;
   }
   const scene = isSceneType(scope.elementType);
-  const sceneValue = scene ? (SCENE_VALUES[name] ?? SCENE_FIELD_TYPES[name]) : undefined;
-  if (sceneValue !== undefined) return sceneValue;
+  const sceneValue = scene ? sceneName(name) : undefined;
+  if (sceneValue !== undefined) {
+    usage.values.add(name);
+    if (sceneValue.need !== undefined)
+      for (const need of [sceneValue.need].flat()) usage.needs.add(need);
+    return sceneValue.type;
+  }
   const info = VALUES[name];
   if (info === undefined) {
     if ((EASING_NAMES as readonly string[]).includes(name)) return 'easing';
     throw new ExpressionError(`"${name}" is not a value a style pack can read`);
+  }
+  if (scene && !SCENE_GENERAL_VALUES.has(name)) {
+    throw new ExpressionError(`"${name}" is a value of the play, not of a scene`);
   }
   if (info.scope !== 'general' && info.scope !== scope.elementType) {
     throw new ExpressionError(
@@ -223,10 +230,18 @@ function checkCall(
     throw new ExpressionError(`calls ${name}(), which is not available here`);
   }
   if (name === 'linear-gradient') return checkGradient(args, scope, usage);
+  if (name === 'transition' && isSceneType(scope.elementType)) {
+    throw new ExpressionError(
+      'calls transition(), which glides a value of the play, not of a scene',
+    );
+  }
   if (name === 'since') {
     const [event] = args;
     if (args.length !== 1 || event?.kind !== 'name' || EVENTS[event.name] === undefined) {
       throw new ExpressionError('calls since() without the name of an event');
+    }
+    if (isSceneType(scope.elementType) && EVENTS[event.name]!.scenes !== true) {
+      throw new ExpressionError(`"${event.name}" is an event of the play, not of a scene`);
     }
     usage.events.add(event.name);
     const need = EVENTS[event.name]!.need;

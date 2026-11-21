@@ -189,6 +189,66 @@ Moves: the `key` of a moving item may read `name`, `live`, `rank`.
 | --- | --- | --- | --- |
 | `acronym` | `text` | - | The mod’s acronym (`HD`). |
 
+### `player.monthlyPlays`
+
+| Field | Type | Unit | Meaning |
+| --- | --- | --- | --- |
+| `x` | `number` | - | Where the month is along the chart, 0 to 1. |
+| `y` | `number` | - | The month’s count as a share of the axis’s top, 0 to 1. |
+| `count` | `number` | - | Plays in the month. |
+| `month` | `text` | - | The month written short (`Mar 2024`). |
+| `year` | `text` | - | The month’s year (`2024`). |
+| `yearLabel` | `text` | - | The year, for the months the axis writes a year under (a January, not every year); no value for the others. |
+| `peak` | `boolean` | - | True for the month with the most plays (the first of them). |
+
+### `player.monthlyPlays.ticks`
+
+| Field | Type | Unit | Meaning |
+| --- | --- | --- | --- |
+| `y` | `number` | - | Where the tick is, as a share of the axis’s top, 0 to 1. |
+| `label` | `text` | - | The tick’s number written short (`1.5k`). |
+
+### `beatmap.strainCurve`
+
+| Field | Type | Unit | Meaning |
+| --- | --- | --- | --- |
+| `x` | `number` | - | Where the section is along the beatmap, 0 to 1. |
+| `value` | `number` | - | The strain of the section: the skills added, smoothed over three sections, as a share of the highest, 0 to 1. |
+
+### `play.judgements`
+
+| Field | Type | Unit | Meaning |
+| --- | --- | --- | --- |
+| `name` | `text` | - | The judgement’s name: `300`, `100`, `50` or `Miss`. |
+| `kind` | `text` | - | Which it is: `great`, `ok`, `meh` or `miss`. |
+| `count` | `number` | - | How many of them the play has. |
+| `text` | `text` | - | The count as written (`1,284`). |
+| `share` | `number` | - | The count as a share of all four, 0 to 1 (0 when there are none). |
+| `before` | `number` | - | The shares of the judgements before this one added up. |
+| `usedBefore` | `number` | - | How many of the judgements before this one have a count. |
+
+### `online.topPlays`
+
+| Field | Type | Unit | Meaning |
+| --- | --- | --- | --- |
+| `at` | `number` | - | Where the score is in the website’s list of the player’s best, from 0 (for this play, where it takes a place). |
+| `rank` | `number` | - | The place of the row once this play is among them, from 1. |
+| `live` | `boolean` | - | True for the row of this play. |
+| `grade` | `text` | - | Grade letter of the score. |
+| `grade.colour` | `colour` | - | The colour the grade is drawn in. |
+| `combo.max` | `number` | - | Highest combo of the score. |
+| `accuracy.text` | `text` | - | Accuracy as the client writes it (`98.76%`). |
+| `pp` | `number` | pp | pp of the score; no value for a score without pp. |
+| `ago` | `text` | - | How long ago it was set (`5d ago`); `this play` for this play. |
+| `modStart` | `number` | - | Where the row’s mods start in `online.topPlays.mods`. |
+| `modEnd` | `number` | - | Where the row’s mods end in `online.topPlays.mods` (not included). |
+
+### `online.topPlays.mods`
+
+| Field | Type | Unit | Meaning |
+| --- | --- | --- | --- |
+| `acronym` | `text` | - | The mod’s acronym (`HD`). |
+
 ## Events
 
 Start an animation (`on`), give `since()` its time and are read as `event.<field>` in the
@@ -216,6 +276,8 @@ keyframes they start.
 | `theme.accent` | `colour` | - | The accent colour. |
 | `theme.text` | `colour` | - | The colour of text. |
 | `theme.muted` | `colour` | - | The colour of less important text. |
+| `theme.soft` | `colour` | - | A tone between the text colour and the muted one, for secondary values. |
+| `theme.faint` | `colour` | - | A tone fainter than the muted colour, for axis ticks and dates. |
 | `theme.surface` | `colour` | - | The colour of plates, with the theme’s opacity. |
 | `theme.surfaceSolid` | `colour` | - | The colour of plates without the opacity: for a shade mixed from the surface, or a swatch standing on a plate. |
 | `theme.surfaceAlpha` | `number` | - | The opacity of plates, 0 to 1: `alpha(colour, theme.surfaceAlpha)` looks like a plate. |
@@ -228,68 +290,140 @@ keyframes they start.
 | `theme.shadow` | `number` | - | Strength of the shadow under free text, 0 to 1. |
 | `theme.letterSpacing` | `number` | em | Extra space between the letters of labels. |
 | `theme.uppercase` | `boolean` | - | True when labels are in capitals. |
+| `theme.card.plate` | `text` | - | How the theme draws the plates of cards: `solid`, `outline` or `none`. |
+| `theme.card.radius` | `number` | reference px | The largest corner radius of a card or a tile. |
 | `theme.display` | `font` | - | The font of titles. |
 | `theme.body` | `font` | - | The font of running text. |
 | `theme.numbers` | `font` | - | The font of numbers. |
 
 ## Scenes
 
-A pack for a scene reads the scene’s own values below, and the general play values. Where a
-scene field has the name of a play value (`beatmap.bpm`, `play.mods`), a scene reads the scene
-field, which is fixed for the whole scene; the tempo that changes during a play is `beat.bpm`.
+A pack for a scene (`playerCard`, `beatmapCard`, `results`) reads the scene’s own values below,
+the theme, its parameters and its box, and of the values of a play only the ones that do not
+change during it: `client`, `rate`, `player.name`, `player.avatar`, `player.country`, `beatmap.background`, `play.modList`. Any other value of a play
+(`hp`, `combo`, `time`…) and every event of a play is refused in a scene, as is `transition()`;
+the scene’s events are `scene.enter` and `scene.exit`. Where a scene field has the name of a play
+value (`beatmap.bpm`, `play.mods`), a scene reads the scene field, which is fixed for the whole
+scene; the tempo that changes during a play is `beat.bpm`. The fields below are the raw values
+(a number, or a text for those that are written as one, no value when the data is missing); the
+text each is written as on the cards is the `<field>.text` below.
 
-| Name | Type | Unit | Meaning |
-| --- | --- | --- | --- |
-| `scene.time` | `number` | ms | Time since the scene started. |
-| `scene.length` | `number` | ms | How long the scene lasts. |
-| `beatmap.ar` | `number` | - | Approach rate under the play’s mods. |
-| `beatmap.arMs` | `number` | ms | Approach time at the play’s rate. |
-| `beatmap.artist` | `text` | - | Artist of the beatmap. |
-| `beatmap.bpm` | `number` | BPM | Tempo as heard, the main one. Fixed for the scene, unlike `beat.bpm` of a play. |
-| `beatmap.creator` | `text` | - | Mapper of the beatmap. |
-| `beatmap.cs` | `number` | - | Circle size under the play’s mods. |
-| `beatmap.csPx` | `number` | osu! px | Circle radius at the play’s mods. |
-| `beatmap.favourites` | `number` | - | Favourites of the beatmap on the website. |
-| `beatmap.hp` | `number` | - | HP drain under the play’s mods. |
-| `beatmap.length` | `number` | ms | Length from the first object to the end of the last, in real time. |
-| `beatmap.maxCombo` | `number` | - | Combo of a full combo. |
-| `beatmap.od` | `number` | - | Overall difficulty under the play’s mods. |
-| `beatmap.odMs` | `number` | ms | Half-width of the 300 window at the play’s rate. |
-| `beatmap.passRate` | `number` | - | Share of plays of the beatmap on the website that passed. |
-| `beatmap.playCount` | `number` | - | Play count of the beatmap on the website. |
-| `beatmap.rankedDate` | `text` | - | The date the beatmap was ranked. |
-| `beatmap.stars` | `number` | - | Star rating under the play’s mods. Not the `stars` of a play pack, which follows the play. |
-| `beatmap.status` | `text` | - | Ranked status of the beatmap on the website. |
-| `beatmap.title` | `text` | - | Title of the beatmap. |
-| `beatmap.version` | `text` | - | Difficulty name of the beatmap. |
-| `online.leaderboardRank` | `number` | - | Where the play would place on the beatmap’s leaderboard. |
-| `online.totalPp` | `number` | pp | The player’s total pp with this play. |
-| `play.accuracy` | `number` | - | Accuracy at the end of the play. |
-| `play.calculator` | `text` | - | Version of the pp calculator. |
-| `play.count100` | `number` | - | Number of 100s. |
-| `play.count300` | `number` | - | Number of 300s. |
-| `play.count50` | `number` | - | Number of 50s. |
-| `play.countMiss` | `number` | - | Number of misses. |
-| `play.failedAt` | `number` | ms | When health ran out of a failed play; no value otherwise. |
-| `play.failedFraction` | `number` | - | How much of the beatmap a failed play got through, 0 to 1; no value otherwise. |
-| `play.fcPp` | `number` | pp | pp of the play if it were a full combo. |
-| `play.grade` | `text` | - | Grade letter of the play. |
-| `play.maxCombo` | `number` | - | Highest combo of the play. |
-| `play.mods` | `text` | - | The mods as acronyms. |
-| `play.pp` | `number` | pp | pp of the play. |
-| `play.score` | `number` | - | Score at the end of the play. |
-| `play.ssPp` | `number` | pp | pp of a perfect play with the same mods. |
-| `player.accuracy` | `number` | - | Ranked accuracy of the player. |
-| `player.badges` | `text` | - | Number of badges of the player. |
-| `player.country` | `text` | - | The player’s country code. |
-| `player.countryRank` | `number` | - | Country rank of the player. |
-| `player.globalRank` | `number` | - | Global rank of the player. |
-| `player.level` | `number` | - | Level of the player. |
-| `player.name` | `text` | - | Name of the player. |
-| `player.playCount` | `number` | - | Play count of the player. |
-| `player.playTime` | `number` | - | Time the player has played. |
-| `player.playedAt` | `text` | - | The date the play was set; no value for Auto. |
-| `player.pp` | `number` | pp | Total pp of the player. |
+| Name | Type | Unit | Needs | Meaning |
+| --- | --- | --- | --- | --- |
+| `scene.time` | `number` | ms | - | Time since the scene started, in the pack’s own time: a scene shorter than its natural length runs its time faster by natural ÷ length. |
+| `scene.length` | `number` | ms | - | How long the scene lasts, in the pack’s own time (the clip’s length times the speed-up). |
+| `scene.online` | `boolean` | - | `online` | True when the osu! API gave data for the play. |
+| `online.topPlayIndex` | `number` | - | `online` | Where this play takes a place among the player’s best scores, from 0; no value when it takes none. |
+| `online.previousFirst.name` | `text` | - | `online` | Name of the player whose score this play would take the first place from. |
+| `online.previousFirst.pp` | `number` | pp | `online` | The pp of that score; no value for none. |
+| `online.previousFirst.accuracy.text` | `text` | - | `online` | The accuracy of that score as the client writes it (`98.76%`). |
+| `play.grade.colour` | `colour` | - | - | The colour of the play’s grade (silver and gold SS and S differ). |
+| `beatmap.stars.colour` | `colour` | - | `performance` | The colour of the star rating, osu!’s spectrum. |
+| `beatmap.stars.textColour` | `colour` | - | `performance` | The colour of text that stands on `beatmap.stars.colour`. |
+| `player.monthlyPlays` | `list` | - | `online` | The player’s plays per month, oldest first; empty for fewer than two months. |
+| `player.monthlyPlays.ticks` | `list` | - | `online` | The ticks of the axis of `player.monthlyPlays`, from the bottom. |
+| `player.monthlyPlays.span` | `text` | - | `online` | The years `player.monthlyPlays` covers. |
+| `beatmap.strainCurve` | `list` | - | `performance` | The beatmap’s strain over time, one item per section; empty for fewer than two sections. |
+| `play.judgements` | `list` | - | - | The four judgements of the play: 300, 100, 50 and miss, each with its share of all of them. |
+| `play.judgements.used` | `number` | - | - | How many of the judgements have a count. |
+| `online.topPlays` | `list` | - | `online` | The player’s best scores, best first, then this play (`live`); empty without the osu! API. |
+| `online.topPlays.mods` | `list` | - | `online` | The mods of all the rows of `online.topPlays`, one after the other (`modStart` and `modEnd` of a row say which are its). |
+| `beatmap.ar` | `number` | - | - | Approach rate under the play’s mods. |
+| `beatmap.arMs` | `number` | ms | - | Approach time at the play’s rate. |
+| `beatmap.artist` | `text` | - | - | Artist of the beatmap. |
+| `beatmap.bpm` | `number` | BPM | - | Tempo as heard, the main one. Fixed for the scene, unlike `beat.bpm` of a play. |
+| `beatmap.creator` | `text` | - | - | Mapper of the beatmap. |
+| `beatmap.cs` | `number` | - | - | Circle size under the play’s mods. |
+| `beatmap.csPx` | `number` | osu! px | - | Circle radius at the play’s mods. |
+| `beatmap.favourites` | `number` | - | `online` | Favourites of the beatmap on the website. |
+| `beatmap.hp` | `number` | - | - | HP drain under the play’s mods. |
+| `beatmap.length` | `number` | ms | - | Length from the first object to the end of the last, in real time. |
+| `beatmap.maxCombo` | `number` | - | `performance` | Combo of a full combo. |
+| `beatmap.od` | `number` | - | - | Overall difficulty under the play’s mods. |
+| `beatmap.odMs` | `number` | ms | - | Half-width of the 300 window at the play’s rate. |
+| `beatmap.passRate` | `number` | - | `online` | Share of plays of the beatmap on the website that passed. |
+| `beatmap.playCount` | `number` | - | `online` | Play count of the beatmap on the website. |
+| `beatmap.rankedDate` | `text` | - | `online` | The date the beatmap was ranked. |
+| `beatmap.stars` | `number` | - | `performance` | Star rating under the play’s mods. Not the `stars` of a play pack, which follows the play. |
+| `beatmap.status` | `text` | - | `online` | Ranked status of the beatmap on the website. |
+| `beatmap.title` | `text` | - | - | Title of the beatmap. |
+| `beatmap.version` | `text` | - | - | Difficulty name of the beatmap. |
+| `online.leaderboardRank` | `number` | - | `online` | Where the play would place on the beatmap’s leaderboard. |
+| `online.totalPp` | `number` | pp | `online` | The player’s total pp with this play. |
+| `play.accuracy` | `number` | - | - | Accuracy at the end of the play. |
+| `play.calculator` | `text` | - | `performance` | Version of the pp calculator. |
+| `play.count100` | `number` | - | - | Number of 100s. |
+| `play.count300` | `number` | - | - | Number of 300s. |
+| `play.count50` | `number` | - | - | Number of 50s. |
+| `play.countMiss` | `number` | - | - | Number of misses. |
+| `play.failedAt` | `number` | ms | - | When health ran out of a failed play; no value otherwise. |
+| `play.failedFraction` | `number` | - | - | How much of the beatmap a failed play got through, 0 to 1; no value otherwise. |
+| `play.fcPp` | `number` | pp | `performance` | pp of the play if it were a full combo. |
+| `play.grade` | `text` | - | - | Grade letter of the play. |
+| `play.maxCombo` | `number` | - | - | Highest combo of the play. |
+| `play.mods` | `text` | - | - | The mods as acronyms. |
+| `play.pp` | `number` | pp | `performance` | pp of the play. |
+| `play.score` | `number` | - | - | Score at the end of the play. |
+| `play.ssPp` | `number` | pp | `performance` | pp of a perfect play with the same mods. |
+| `player.accuracy` | `number` | - | `online` | Ranked accuracy of the player. |
+| `player.badges` | `text` | - | `online` | Number of badges of the player. |
+| `player.country` | `text` | - | `online` | The player’s country code. |
+| `player.countryRank` | `number` | - | `online` | Country rank of the player. |
+| `player.globalRank` | `number` | - | `online` | Global rank of the player. |
+| `player.level` | `number` | - | `online` | Level of the player. |
+| `player.name` | `text` | - | - | Name of the player. |
+| `player.playCount` | `number` | - | `online` | Play count of the player. |
+| `player.playTime` | `number` | - | `online` | Time the player has played. |
+| `player.playedAt` | `text` | - | - | The date the play was set; no value for Auto. |
+| `player.pp` | `number` | pp | `online` | Total pp of the player. |
+| `beatmap.ar.text` | `text` | - | - | The text of `beatmap.ar` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
+| `beatmap.arMs.text` | `text` | - | - | The text of `beatmap.arMs` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
+| `beatmap.artist.text` | `text` | - | - | The text of `beatmap.artist` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
+| `beatmap.bpm.text` | `text` | - | - | The text of `beatmap.bpm` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
+| `beatmap.creator.text` | `text` | - | - | The text of `beatmap.creator` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
+| `beatmap.cs.text` | `text` | - | - | The text of `beatmap.cs` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
+| `beatmap.csPx.text` | `text` | - | - | The text of `beatmap.csPx` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
+| `beatmap.favourites.text` | `text` | - | `online` | The text of `beatmap.favourites` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
+| `beatmap.hp.text` | `text` | - | - | The text of `beatmap.hp` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
+| `beatmap.length.text` | `text` | - | - | The text of `beatmap.length` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
+| `beatmap.maxCombo.text` | `text` | - | `performance` | The text of `beatmap.maxCombo` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
+| `beatmap.od.text` | `text` | - | - | The text of `beatmap.od` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
+| `beatmap.odMs.text` | `text` | - | - | The text of `beatmap.odMs` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
+| `beatmap.passRate.text` | `text` | - | `online` | The text of `beatmap.passRate` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
+| `beatmap.playCount.text` | `text` | - | `online` | The text of `beatmap.playCount` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
+| `beatmap.rankedDate.text` | `text` | - | `online` | The text of `beatmap.rankedDate` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
+| `beatmap.stars.text` | `text` | - | `performance` | The text of `beatmap.stars` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
+| `beatmap.status.text` | `text` | - | `online` | The text of `beatmap.status` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
+| `beatmap.title.text` | `text` | - | - | The text of `beatmap.title` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
+| `beatmap.version.text` | `text` | - | - | The text of `beatmap.version` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
+| `online.leaderboardRank.text` | `text` | - | `online` | The text of `online.leaderboardRank` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
+| `online.totalPp.text` | `text` | - | `online` | The text of `online.totalPp` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
+| `play.accuracy.text` | `text` | - | - | The text of `play.accuracy` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
+| `play.calculator.text` | `text` | - | `performance` | The text of `play.calculator` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
+| `play.count100.text` | `text` | - | - | The text of `play.count100` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
+| `play.count300.text` | `text` | - | - | The text of `play.count300` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
+| `play.count50.text` | `text` | - | - | The text of `play.count50` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
+| `play.countMiss.text` | `text` | - | - | The text of `play.countMiss` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
+| `play.failedAt.text` | `text` | - | - | The text of `play.failedAt` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
+| `play.failedFraction.text` | `text` | - | - | The text of `play.failedFraction` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
+| `play.fcPp.text` | `text` | - | `performance` | The text of `play.fcPp` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
+| `play.grade.text` | `text` | - | - | The text of `play.grade` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
+| `play.maxCombo.text` | `text` | - | - | The text of `play.maxCombo` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
+| `play.mods.text` | `text` | - | - | The text of `play.mods` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
+| `play.pp.text` | `text` | - | `performance` | The text of `play.pp` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
+| `play.score.text` | `text` | - | - | The text of `play.score` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
+| `play.ssPp.text` | `text` | - | `performance` | The text of `play.ssPp` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
+| `player.accuracy.text` | `text` | - | `online` | The text of `player.accuracy` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
+| `player.badges.text` | `text` | - | `online` | The text of `player.badges` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
+| `player.country.text` | `text` | - | `online` | The text of `player.country` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
+| `player.countryRank.text` | `text` | - | `online` | The text of `player.countryRank` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
+| `player.globalRank.text` | `text` | - | `online` | The text of `player.globalRank` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
+| `player.level.text` | `text` | - | `online` | The text of `player.level` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
+| `player.name.text` | `text` | - | - | The text of `player.name` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
+| `player.playCount.text` | `text` | - | `online` | The text of `player.playCount` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
+| `player.playTime.text` | `text` | - | `online` | The text of `player.playTime` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
+| `player.playedAt.text` | `text` | - | - | The text of `player.playedAt` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
+| `player.pp.text` | `text` | - | `online` | The text of `player.pp` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
 
 ## Functions
 

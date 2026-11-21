@@ -1,6 +1,7 @@
 import type { SceneField } from '../scenes/scene-data.ts';
-import { dict } from './catalogue.ts';
-import type { ExprType } from './catalogue.ts';
+import type { StyleNeed } from '../styles/registry.ts';
+import { SCENE_VALUE_INFO, dict } from './catalogue.ts';
+import type { ExprType, NameInfo, SceneNameInfo } from './catalogue.ts';
 
 const TEXT_FIELDS: ReadonlySet<string> = new Set([
   'player.name',
@@ -101,3 +102,87 @@ export const SCENE_FIELD_TYPES: Readonly<Record<string, ExprType>> = dict(
     ]),
   ),
 );
+
+/** The fields that come from the osu! API (the player's profile, the website's beatmap). */
+const ONLINE_FIELDS: ReadonlySet<string> = new Set([
+  'player.country',
+  'player.globalRank',
+  'player.countryRank',
+  'player.pp',
+  'player.accuracy',
+  'player.playCount',
+  'player.playTime',
+  'player.level',
+  'player.badges',
+  'beatmap.favourites',
+  'beatmap.playCount',
+  'beatmap.passRate',
+  'beatmap.rankedDate',
+  'beatmap.status',
+  'online.leaderboardRank',
+  'online.totalPp',
+]);
+
+/** The fields that come from the pp calculator. */
+const PERFORMANCE_FIELDS: ReadonlySet<string> = new Set([
+  'beatmap.stars',
+  'beatmap.maxCombo',
+  'play.pp',
+  'play.fcPp',
+  'play.ssPp',
+  'play.calculator',
+]);
+
+/** What the application must prepare for a scene field, by the data it comes from. */
+function fieldNeed(field: string): StyleNeed | undefined {
+  if (ONLINE_FIELDS.has(field)) return 'online';
+  return PERFORMANCE_FIELDS.has(field) ? 'performance' : undefined;
+}
+
+/** The text of each scene field (`<field>.text`), as a card writes it. */
+export const SCENE_TEXT_INFO: Readonly<Record<string, SceneNameInfo>> = dict(
+  Object.fromEntries(
+    Object.entries(SCENE_FIELD_NOTES).map(([field, note]) => {
+      const need = fieldNeed(field);
+      const info: SceneNameInfo = {
+        type: 'text',
+        description: `The text of \`${field}\` as the cards write it (thousands separators, \`%\`, \`m:ss\`…); no value when the data is missing.`,
+        ...(need === undefined ? {} : { need }),
+      };
+      return [`${field}.text`, info];
+    }),
+  ),
+);
+
+/**
+ * The values of a play that a scene may read too: the ones that do not change during it. Every
+ * other value of the play (`hp`, `combo`, `time`…) and every event of it belongs to the play.
+ */
+export const SCENE_GENERAL_VALUES: ReadonlySet<string> = new Set([
+  'client',
+  'rate',
+  'player.name',
+  'player.avatar',
+  'player.country',
+  'beatmap.background',
+  'play.modList',
+]);
+
+/** What a scene reads by `name` that only scenes have: its type and what it needs; undefined for others. */
+export function sceneName(
+  name: string,
+): { type: ExprType; need?: StyleNeed | readonly StyleNeed[] } | undefined {
+  const fixed = SCENE_VALUE_INFO[name] ?? SCENE_TEXT_INFO[name];
+  if (fixed !== undefined)
+    return fixed.need === undefined ? { type: fixed.type } : { type: fixed.type, need: fixed.need };
+  const type = SCENE_FIELD_TYPES[name];
+  if (type === undefined) return undefined;
+  const need = fieldNeed(name);
+  return need === undefined ? { type } : { type, need };
+}
+
+/** The notes of every name only scenes have, by name (the generated reference lists them). */
+export const SCENE_NAME_NOTES: Readonly<Record<string, NameInfo>> = dict({
+  ...SCENE_VALUE_INFO,
+  ...SCENE_TEXT_INFO,
+});

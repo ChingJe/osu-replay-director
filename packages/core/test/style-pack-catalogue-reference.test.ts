@@ -17,7 +17,11 @@ import {
 } from '../src/style-pack/catalogue.ts';
 import { FUNCTIONS } from '../src/style-pack/catalogue-functions.ts';
 import { STYLE_PACK_LIMIT_INFO, STYLE_PACK_LIMITS } from '../src/style-pack/limits.ts';
-import { SCENE_FIELD_NOTES, SCENE_FIELD_TYPES } from '../src/style-pack/scene-values.ts';
+import {
+  SCENE_FIELD_NOTES,
+  SCENE_FIELD_TYPES,
+  SCENE_TEXT_INFO,
+} from '../src/style-pack/scene-values.ts';
 
 const REFERENCE = fileURLToPath(
   new URL('../../../docs/reference/style-pack-catalogue.md', import.meta.url),
@@ -66,6 +70,7 @@ describe('the generated catalogue reference', () => {
       ...Object.keys(FUNCTIONS).filter((name) => name !== 'stop'),
       ...Object.keys(SCENE_VALUE_INFO),
       ...Object.keys(SCENE_FIELD_TYPES),
+      ...Object.keys(SCENE_TEXT_INFO),
       ...Object.keys(STYLE_PACK_LIMITS),
       // The names a pack reads that are not values of the play.
       ...Object.keys(OWN_VALUES),
@@ -88,6 +93,7 @@ describe('the generated catalogue reference', () => {
       ...Object.values(FUNCTIONS).map((info) => info.description),
       ...Object.values(SCENE_VALUE_INFO).map((info) => info.description),
       ...Object.values(SCENE_FIELD_NOTES).map((info) => info.description),
+      ...Object.values(SCENE_TEXT_INFO).map((info) => info.description),
       ...Object.values(STYLE_PACK_LIMIT_INFO).map((info) => info.description),
       ...Object.values(OWN_VALUES).map((info) => info.description),
       ...Object.values(ENDS_INFO).map((info) => info.description),

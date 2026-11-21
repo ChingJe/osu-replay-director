@@ -28,9 +28,8 @@ const functions = await import(
 const { STYLE_PACK_LIMIT_INFO } = await import(
   pathToFileURL(path.join(root, 'packages/core/src/style-pack/limits.ts')).href
 );
-const { SCENE_FIELD_TYPES, SCENE_FIELD_NOTES } = await import(
-  pathToFileURL(path.join(root, 'packages/core/src/style-pack/scene-values.ts')).href
-);
+const { SCENE_FIELD_TYPES, SCENE_FIELD_NOTES, SCENE_GENERAL_VALUES, SCENE_TEXT_INFO, sceneName } =
+  await import(pathToFileURL(path.join(root, 'packages/core/src/style-pack/scene-values.ts')).href);
 
 /** A markdown table; cells are written between backticks when `code` says so. */
 function table(head, rows) {
@@ -188,24 +187,36 @@ function themeSection() {
 }
 
 function sceneSection() {
-  const fixed = Object.keys(catalogue.SCENE_VALUE_INFO).map((name) => {
-    const info = catalogue.SCENE_VALUE_INFO[name];
-    return [code(name), code(info.type), unitOf(info), info.description];
-  });
+  const row = (name, type, info) => [
+    code(name),
+    code(type),
+    unitOf(info),
+    needsOf(sceneName(name)?.need),
+    info.description,
+  ];
+  const fixed = Object.keys(catalogue.SCENE_VALUE_INFO).map((name) =>
+    row(name, catalogue.SCENE_VALUE_INFO[name].type, catalogue.SCENE_VALUE_INFO[name]),
+  );
   const fields = Object.keys(SCENE_FIELD_TYPES)
     .sort(byCodePoint)
-    .map((name) => {
-      const note = SCENE_FIELD_NOTES[name];
-      return [code(name), code(SCENE_FIELD_TYPES[name]), unitOf(note), note.description];
-    });
+    .map((name) => row(name, SCENE_FIELD_TYPES[name], SCENE_FIELD_NOTES[name]));
+  const texts = Object.keys(SCENE_TEXT_INFO)
+    .sort(byCodePoint)
+    .map((name) => row(name, SCENE_TEXT_INFO[name].type, SCENE_TEXT_INFO[name]));
   return [
     '## Scenes',
     '',
-    'A pack for a scene reads the scene’s own values below, and the general play values. Where a',
-    'scene field has the name of a play value (`beatmap.bpm`, `play.mods`), a scene reads the scene',
-    'field, which is fixed for the whole scene; the tempo that changes during a play is `beat.bpm`.',
+    'A pack for a scene (`playerCard`, `beatmapCard`, `results`) reads the scene’s own values below,',
+    'the theme, its parameters and its box, and of the values of a play only the ones that do not',
+    `change during it: ${[...SCENE_GENERAL_VALUES].map(code).join(', ')}. Any other value of a play`,
+    '(`hp`, `combo`, `time`…) and every event of a play is refused in a scene, as is `transition()`;',
+    'the scene’s events are `scene.enter` and `scene.exit`. Where a scene field has the name of a play',
+    'value (`beatmap.bpm`, `play.mods`), a scene reads the scene field, which is fixed for the whole',
+    'scene; the tempo that changes during a play is `beat.bpm`. The fields below are the raw values',
+    '(a number, or a text for those that are written as one, no value when the data is missing); the',
+    'text each is written as on the cards is the `<field>.text` below.',
     '',
-    table(['Name', 'Type', 'Unit', 'Meaning'], [...fixed, ...fields]),
+    table(['Name', 'Type', 'Unit', 'Needs', 'Meaning'], [...fixed, ...fields, ...texts]),
   ].join('\n');
 }
 

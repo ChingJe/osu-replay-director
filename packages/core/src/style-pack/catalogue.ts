@@ -485,6 +485,56 @@ export const LIST_FIELD_INFO: Readonly<Record<string, Readonly<Record<string, Na
   }),
   // The mods of the play, without Classic on a stable play; at most `STYLE_PACK_LIMITS.mods`.
   'play.modList': fields({ acronym: field('text', 'The mod’s acronym (`HD`).') }),
+  // The lists of the scenes (see `SCENE_VALUE_INFO`).
+  'player.monthlyPlays': fields({
+    x: field('number', 'Where the month is along the chart, 0 to 1.'),
+    y: field('number', 'The month’s count as a share of the axis’s top, 0 to 1.'),
+    count: field('number', 'Plays in the month.'),
+    month: field('text', 'The month written short (`Mar 2024`).'),
+    year: field('text', 'The month’s year (`2024`).'),
+    yearLabel: field(
+      'text',
+      'The year, for the months the axis writes a year under (a January, not every year); no value for the others.',
+    ),
+    peak: field('boolean', 'True for the month with the most plays (the first of them).'),
+  }),
+  'player.monthlyPlays.ticks': fields({
+    y: field('number', 'Where the tick is, as a share of the axis’s top, 0 to 1.'),
+    label: field('text', 'The tick’s number written short (`1.5k`).'),
+  }),
+  'beatmap.strainCurve': fields({
+    x: field('number', 'Where the section is along the beatmap, 0 to 1.'),
+    value: field(
+      'number',
+      'The strain of the section: the skills added, smoothed over three sections, as a share of the highest, 0 to 1.',
+    ),
+  }),
+  'play.judgements': fields({
+    name: field('text', 'The judgement’s name: `300`, `100`, `50` or `Miss`.'),
+    kind: field('text', 'Which it is: `great`, `ok`, `meh` or `miss`.'),
+    count: field('number', 'How many of them the play has.'),
+    text: field('text', 'The count as written (`1,284`).'),
+    share: field('number', 'The count as a share of all four, 0 to 1 (0 when there are none).'),
+    before: field('number', 'The shares of the judgements before this one added up.'),
+    usedBefore: field('number', 'How many of the judgements before this one have a count.'),
+  }),
+  'online.topPlays': fields({
+    at: field(
+      'number',
+      'Where the score is in the website’s list of the player’s best, from 0 (for this play, where it takes a place).',
+    ),
+    rank: field('number', 'The place of the row once this play is among them, from 1.'),
+    live: field('boolean', 'True for the row of this play.'),
+    grade: field('text', 'Grade letter of the score.'),
+    'grade.colour': field('colour', 'The colour the grade is drawn in.'),
+    'combo.max': field('number', 'Highest combo of the score.'),
+    'accuracy.text': field('text', 'Accuracy as the client writes it (`98.76%`).'),
+    pp: field('number', 'pp of the score; no value for a score without pp.', 'pp'),
+    ago: field('text', 'How long ago it was set (`5d ago`); `this play` for this play.'),
+    modStart: field('number', 'Where the row’s mods start in `online.topPlays.mods`.'),
+    modEnd: field('number', 'Where the row’s mods end in `online.topPlays.mods` (not included).'),
+  }),
+  'online.topPlays.mods': fields({ acronym: field('text', 'The mod’s acronym (`HD`).') }),
 });
 
 /** The type of each field of each list value (`LIST_FIELD_INFO` without the notes). */
@@ -579,6 +629,13 @@ export const THEME_INFO: Readonly<Record<string, NameInfo>> = dict<NameInfo>({
   'theme.accent': field('colour', 'The accent colour.'),
   'theme.text': field('colour', 'The colour of text.'),
   'theme.muted': field('colour', 'The colour of less important text.'),
+  // Tones between and below the text and muted colours (the classic theme keeps the two its
+  // cards were designed with; any other mixes them from its text and muted colours).
+  'theme.soft': field(
+    'colour',
+    'A tone between the text colour and the muted one, for secondary values.',
+  ),
+  'theme.faint': field('colour', 'A tone fainter than the muted colour, for axis ticks and dates.'),
   'theme.surface': field('colour', 'The colour of plates, with the theme’s opacity.'),
   // The surface as a solid colour (without the theme's opacity) and that opacity as a number
   // from 0 to 1: a plate takes `theme.surface`, a shade mixed from the surface or a swatch
@@ -604,31 +661,6 @@ export const THEME_INFO: Readonly<Record<string, NameInfo>> = dict<NameInfo>({
   'theme.shadow': field('number', 'Strength of the shadow under free text, 0 to 1.'),
   'theme.letterSpacing': field('number', 'Extra space between the letters of labels.', 'em'),
   'theme.uppercase': field('boolean', 'True when labels are in capitals.'),
-  'theme.display': field('font', 'The font of titles.'),
-  'theme.body': field('font', 'The font of running text.'),
-  'theme.numbers': field('font', 'The font of numbers.'),
-});
-
-export const THEME_NAMES: Readonly<Record<string, ExprType>> = typesOf(THEME_INFO);
-
-/** The values only scenes have (`SCENE_FIELDS` in their raw form), and the scene clock. */
-export const SCENE_VALUE_INFO: Readonly<Record<string, NameInfo>> = dict<NameInfo>({
-  'scene.time': field('number', 'Time since the scene started.', 'ms'),
-  'scene.length': field('number', 'How long the scene lasts.', 'ms'),
-});
-
-export const SCENE_VALUES: Readonly<Record<string, ExprType>> = typesOf(SCENE_VALUE_INFO);
-
-export function isSceneType(type: StyledType): boolean {
-  return (SCENE_KINDS as readonly string[]).includes(type);
-}
-  // Tones between and below the text and muted colours (the classic theme keeps the two its
-  // cards were designed with; any other mixes them from its text and muted colours).
-  'theme.soft': field(
-    'colour',
-    'A tone between the text colour and the muted one, for secondary values.',
-  ),
-  'theme.faint': field('colour', 'A tone fainter than the muted colour, for axis ticks and dates.'),
   // How the theme draws the cards of the scenes: the plate (`solid`, `outline` or `none`) and the
   // largest corner radius of a card.
   'theme.card.plate': field(
@@ -640,3 +672,113 @@ export function isSceneType(type: StyledType): boolean {
     'The largest corner radius of a card or a tile.',
     'reference px',
   ),
+  'theme.display': field('font', 'The font of titles.'),
+  'theme.body': field('font', 'The font of running text.'),
+  'theme.numbers': field('font', 'The font of numbers.'),
+});
+
+export const THEME_NAMES: Readonly<Record<string, ExprType>> = typesOf(THEME_INFO);
+
+/** A name a scene pack reads, with what the application must prepare for it. */
+export interface SceneNameInfo extends NameInfo {
+  need?: StyleNeed | readonly StyleNeed[];
+}
+
+function sceneField(
+  type: ExprType,
+  description: string,
+  options: { unit?: string; need?: StyleNeed | readonly StyleNeed[] } = {},
+): SceneNameInfo {
+  return { type, description, ...options };
+}
+
+/**
+ * The values only scenes have besides the raw fields of the scene (`SCENE_FIELD_TYPES`) and their
+ * texts (`<field>.text`): the scene clock, the colours the cards draw with and the lists behind
+ * the charts. All of them hold for the whole play, never for a moment of it.
+ */
+export const SCENE_VALUE_INFO: Readonly<Record<string, SceneNameInfo>> = dict<SceneNameInfo>({
+  'scene.time': sceneField(
+    'number',
+    'Time since the scene started, in the pack’s own time: a scene shorter than its natural length runs its time faster by natural ÷ length.',
+    { unit: 'ms' },
+  ),
+  'scene.length': sceneField(
+    'number',
+    'How long the scene lasts, in the pack’s own time (the clip’s length times the speed-up).',
+    { unit: 'ms' },
+  ),
+  'scene.online': sceneField('boolean', 'True when the osu! API gave data for the play.', {
+    need: 'online',
+  }),
+  'online.topPlayIndex': sceneField(
+    'number',
+    'Where this play takes a place among the player’s best scores, from 0; no value when it takes none.',
+    { need: 'online' },
+  ),
+  'online.previousFirst.name': sceneField(
+    'text',
+    'Name of the player whose score this play would take the first place from.',
+    { need: 'online' },
+  ),
+  'online.previousFirst.pp': sceneField('number', 'The pp of that score; no value for none.', {
+    unit: 'pp',
+    need: 'online',
+  }),
+  'online.previousFirst.accuracy.text': sceneField(
+    'text',
+    'The accuracy of that score as the client writes it (`98.76%`).',
+    { need: 'online' },
+  ),
+  'play.grade.colour': sceneField(
+    'colour',
+    'The colour of the play’s grade (silver and gold SS and S differ).',
+  ),
+  'beatmap.stars.colour': sceneField('colour', 'The colour of the star rating, osu!’s spectrum.', {
+    need: 'performance',
+  }),
+  'beatmap.stars.textColour': sceneField(
+    'colour',
+    'The colour of text that stands on `beatmap.stars.colour`.',
+    { need: 'performance' },
+  ),
+  'player.monthlyPlays': sceneField(
+    'list',
+    'The player’s plays per month, oldest first; empty for fewer than two months.',
+    { need: 'online' },
+  ),
+  'player.monthlyPlays.ticks': sceneField(
+    'list',
+    'The ticks of the axis of `player.monthlyPlays`, from the bottom.',
+    { need: 'online' },
+  ),
+  'player.monthlyPlays.span': sceneField('text', 'The years `player.monthlyPlays` covers.', {
+    need: 'online',
+  }),
+  'beatmap.strainCurve': sceneField(
+    'list',
+    'The beatmap’s strain over time, one item per section; empty for fewer than two sections.',
+    { need: 'performance' },
+  ),
+  'play.judgements': sceneField(
+    'list',
+    'The four judgements of the play: 300, 100, 50 and miss, each with its share of all of them.',
+  ),
+  'play.judgements.used': sceneField('number', 'How many of the judgements have a count.'),
+  'online.topPlays': sceneField(
+    'list',
+    'The player’s best scores, best first, then this play (`live`); empty without the osu! API.',
+    { need: 'online' },
+  ),
+  'online.topPlays.mods': sceneField(
+    'list',
+    'The mods of all the rows of `online.topPlays`, one after the other (`modStart` and `modEnd` of a row say which are its).',
+    { need: 'online' },
+  ),
+});
+
+export const SCENE_VALUES: Readonly<Record<string, ExprType>> = typesOf(SCENE_VALUE_INFO);
+
+export function isSceneType(type: StyledType): boolean {
+  return (SCENE_KINDS as readonly string[]).includes(type);
+}

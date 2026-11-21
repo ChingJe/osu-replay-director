@@ -100,6 +100,10 @@ function checkTrigger(
       context.report(`${at}.on`, `${event} only happens in scenes`);
       return;
     }
+    if (info.scenes !== true && isSceneType(context.elementType)) {
+      context.report(`${at}.on`, `"${event}" is an event of the play, not of a scene`);
+      return;
+    }
     context.usage.events.add(event);
     if (info.need !== undefined) context.usage.needs.add(info.need);
     trigger?.events.add(event);
