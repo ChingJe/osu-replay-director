@@ -78,6 +78,8 @@ function textView(element: SceneElement, size: SceneRect, context: ElementContex
   const wraps = size.height >= lineHeight * 1.9;
   if (wraps) {
     label.style.wordWrap = true;
+    // A word longer than a line breaks between its characters instead of running out of the box.
+    label.style.breakWords = true;
     label.style.wordWrapWidth = size.width;
     label.style.align = style.align;
     label.style.lineHeight = lineHeight;
