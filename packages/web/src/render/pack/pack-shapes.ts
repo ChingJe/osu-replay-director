@@ -183,8 +183,8 @@ function drawBox(
 
 /**
  * The stroke of a box, on the path half its width in from the edge (`inside`, which also holds it
- * to half the short side), on the edge (`center`), or half its width out (`outside`, where the
- * corners grow as the box does).
+ * to half the short side), on the edge (`center`), half its width out (`outside`, where the
+ * corners grow as the box does), or from the edge inwards as the renderer lays it (`inward`).
  */
 function strokeRect(
   graphics: Graphics,
@@ -194,10 +194,10 @@ function strokeRect(
   radius: Radii,
 ): void {
   const align = stroke.align ?? 'inside';
+  // A fill that was not drawn (it is clear) leaves its path pending, which would be stroked too.
+  graphics.beginPath();
   if (align === 'inward') {
-    // The edge itself is the path; the renderer offsets the stroke inwards from it. A fill that
-    // was not drawn (it is clear) leaves its path pending, which would be stroked too.
-    graphics.beginPath();
+    // The edge itself is the path; the renderer offsets the stroke inwards from it.
     roundedRect(graphics, 0, 0, width, height, radius);
     graphics.stroke({
       width: stroke.width,
@@ -244,8 +244,9 @@ export function drawEllipse(graphics: Graphics, node: EllipseFrame): Made {
   }
   if (node.stroke !== null) {
     const align = node.stroke.align ?? 'inside';
+    // As for a box: the path a clear fill left pending is not stroked with it.
+    graphics.beginPath();
     if (align === 'inward') {
-      graphics.beginPath();
       ellipsePath(graphics, width / 2, height / 2, width / 2, height / 2);
       graphics.stroke({
         width: node.stroke.width,

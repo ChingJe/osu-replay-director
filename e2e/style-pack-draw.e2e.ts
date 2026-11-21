@@ -597,8 +597,19 @@ const FITTING: Manifest = {
       fill: '#ffffff',
       stroke: { width: 8, colour: '#3264dc', align },
     })),
-    // The renderer's own inner stroke, on a filled box and on one whose fill is clear: the
-    // stroke is half clear and must be drawn once, not once for the fill's path and once more.
+    // The same three, on boxes whose fill is clear and whose stroke is half clear: the stroke
+    // must be drawn once, not once for the path a fill would have used and once more.
+    ...(['inside', 'center', 'outside'] as const).map((align, index) => ({
+      type: 'rect',
+      id: `stroke-${align}-clear`,
+      x: 150 + index * 70,
+      y: 30,
+      width: 30,
+      height: 30,
+      fill: 'alpha(#ffffff, 0)',
+      stroke: { width: 8, colour: 'alpha(#3264dc, 0.5)', align },
+    })),
+    // The renderer's own inward stroke, on a filled box and on one whose fill is clear.
     {
       type: 'rect',
       id: 'stroke-inward',
@@ -855,6 +866,24 @@ describe('a pack that fits groups, and draws plates and strokes of every alignme
     expect(blue(156)).toBe(true);
     expect(blue(164)).toBe(false);
     expect(white(164)).toBe(true);
+  });
+
+  it('draws the stroke of a box with a clear fill once, whatever its alignment', () => {
+    // Half of the blue over what is behind the pack (its colour 12 px left of the box), not
+    // three quarters of it, which is what two strokes make.
+    const cases: [string, number, number][] = [
+      ['inside', 150, 154],
+      ['center', 220, 222],
+      ['outside', 290, 288],
+    ];
+    for (const [align, left, where] of cases) {
+      const behind = at(left - 12, 45);
+      const stroke = at(where, 45);
+      stroke.forEach((channel, index) => {
+        const half = (BLUE[index]! + behind[index]!) / 2;
+        expect(Math.abs(channel - half), `${align}, channel ${index}`).toBeLessThanOrEqual(7);
+      });
+    }
   });
 
   it('draws an inward stroke within the box, once, whatever the fill', () => {
