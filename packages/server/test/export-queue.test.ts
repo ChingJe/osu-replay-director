@@ -195,6 +195,47 @@ describe('ExportQueue: queueing and rendering', () => {
     expect(queue.progress(item.id, PROGRESS)).toEqual({ cancelled: true });
   });
 
+  it('refuses a folder inside an osu! folder or holding one, when queued and when started', async () => {
+    const osu = path.join(root, 'osu');
+    await mkdir(path.join(osu, 'Songs'), { recursive: true });
+    const queue = await ExportQueue.open({ ...options(), osuFolders: async () => [osu] });
+    for (const folder of [path.join(osu, 'Songs'), osu, root]) {
+      await expect(queue.enqueue(jobNamed('x', folder))).rejects.toMatchObject({
+        code: 'BAD_REQUEST',
+        message: expect.stringMatching(/inside an osu! folder/),
+      });
+    }
+    expect(states(await queue.state())).toEqual([]);
+    expect(await readdir(path.join(osu, 'Songs'))).toEqual([]);
+
+    // Queued before the folder was known to be one: failed at its start, nothing written.
+    const elsewhere = path.join(root, 'elsewhere');
+    let folders: string[] = [];
+    const late = await ExportQueue.open({
+      ...options(),
+      file: path.join(root, 'settings', 'late.json'),
+      osuFolders: async () => folders,
+    });
+    await late.enqueue(jobNamed('y', elsewhere));
+    folders = [elsewhere];
+    expect(await late.next()).toBeNull();
+    expect(late.state().items[0]).toMatchObject({
+      state: 'failed',
+      error: expect.stringMatching(/inside an osu! folder/),
+    });
+    await expect(readdir(elsewhere)).rejects.toMatchObject({ code: 'ENOENT' });
+
+    // Elsewhere is fine.
+    const fine = await ExportQueue.open({
+      ...options(),
+      file: path.join(root, 'settings', 'fine.json'),
+      osuFolders: async () => [osu],
+    });
+    await expect(fine.enqueue(jobNamed('z', path.join(root, 'fine')))).resolves.toMatchObject({
+      state: 'queued',
+    });
+  });
+
   it('settles the name when the job starts and never overwrites a file', async () => {
     const folder = path.join(root, 'out');
     await mkdir(folder);

@@ -333,6 +333,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     defaultFolder: options.defaultVideoFolder,
     tempFolder: path.join(cacheDir, 'export-temp'),
     describe: (job) => describeExportJob(library, job, Date.now()),
+    osuFolders: () => local.folders(),
     ffmpeg: () => ffmpeg.status(),
     onChange: (state) => emit('export.changed', state),
     onProgress: (id, progress) => emit('export.progress', { id, progress }),

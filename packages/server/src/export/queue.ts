@@ -36,6 +36,7 @@ import type {
   RawFrameFormat,
 } from '@ord/core';
 import { OrdError } from '../errors.ts';
+import { overlapsAny } from '../installs/folder-overlap.ts';
 import { ActiveJob, audioFileOf, writeFailure } from './active-job.ts';
 import { OutputFile } from './output-file.ts';
 import { writeProfileFiles } from './profile.ts';
@@ -112,6 +113,11 @@ export interface ExportQueueOptions {
   onProgress(id: string, progress: ExportProgress): void;
   /** Tells the render window a job may be due (`exportWorker.wake`). */
   wake(): void;
+  /**
+   * The folders of the user's osu! installations, which videos are never written into (checked
+   * when a job is queued and again when it starts). None are known when absent.
+   */
+  osuFolders?(): Promise<string[]>;
   /** Logs a problem that does not fail the job. */
   warn?(message: string, error: unknown): void;
   /**
@@ -181,6 +187,7 @@ export class ExportQueue {
   enqueue(job: ExportJob): Promise<ExportQueueItem> {
     return this.change(async () => {
       this.checkOpen();
+      await this.checkOutputFolder(job);
       const { title, fileNameValues } = await this.options.describe(job);
       if (job.video.encoder.kind === 'ffmpeg') await this.ffmpegExecutable(job);
       const item: ExportQueueItem = {
@@ -497,6 +504,18 @@ export class ExportQueue {
     });
   }
 
+  /** Refuses a job whose folder is inside an osu! folder or holds one: those are never written to. */
+  private async checkOutputFolder(job: ExportJob): Promise<void> {
+    const folders = (await this.options.osuFolders?.()) ?? [];
+    const folder = job.output.folder ?? this.options.defaultFolder;
+    if (await overlapsAny(folders, folder)) {
+      throw new OrdError(
+        'BAD_REQUEST',
+        'The folder for videos cannot be inside an osu! folder, or contain one. Choose another folder (Change… in the video settings).',
+      );
+    }
+  }
+
   /** Starts `entry`: settles its file name and creates its file; null when that failed. */
   private async start(entry: QueueEntry): Promise<ExportWork | null> {
     const { job } = entry.item;
@@ -504,6 +523,7 @@ export class ExportQueue {
     entry.item.startedAt = this.now();
     entry.item.progress = null;
     try {
+      await this.checkOutputFolder(job);
       const { fileNameValues } = await this.options.describe(job);
       const name = formatFileName(job.output.fileNameTemplate, fileNameValues).name;
       const folder = job.output.folder ?? this.options.defaultFolder;
