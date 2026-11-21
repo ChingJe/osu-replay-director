@@ -110,7 +110,12 @@ describe('sendRequest', () => {
     const website = new FakeWebsite();
     const body = endlessBody();
     website.on('GET https://a.example/huge', { stream: body.stream });
-    const limits = { ...JSON_LIMITS, maxBytes: 1_000_000, tooLarge: 'Too large.', timeoutMs: 60_000 };
+    const limits = {
+      ...JSON_LIMITS,
+      maxBytes: 1_000_000,
+      tooLarge: 'Too large.',
+      timeoutMs: 60_000,
+    };
     const result = await settle(
       sendRequest(
         website.fetch,
@@ -133,7 +138,12 @@ describe('sendRequest', () => {
       stream: body.stream,
       headers: { 'Content-Length': String(3_000_000) },
     });
-    const limits = { ...JSON_LIMITS, maxBytes: 1_000_000, tooLarge: 'Too large.', timeoutMs: 60_000 };
+    const limits = {
+      ...JSON_LIMITS,
+      maxBytes: 1_000_000,
+      tooLarge: 'Too large.',
+      timeoutMs: 60_000,
+    };
     const result = await settle(
       sendRequest(
         website.fetch,
