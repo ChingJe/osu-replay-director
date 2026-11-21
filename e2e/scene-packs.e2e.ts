@@ -244,7 +244,7 @@ describe('the values of the scene reach the pixels', () => {
     const spectrum = [0x65, 0x63, 0xde].map(
       (from, i) => from + ([0x18, 0x15, 0x8e][i]! - from) * 0.514,
     );
-    stars!.forEach((channel, i) => near(channel, spectrum[i]!, 2));
+    for (const [i, channel] of stars!.entries()) near(channel, spectrum[i]!, 2);
   });
 
   it('draws a failed play with the colour of an F, and without the text it has no data for', async () => {
