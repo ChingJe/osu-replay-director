@@ -74,6 +74,7 @@ export const STYLE_PACK_LIMIT_INFO = Object.freeze({
     'The states the record of a moving list’s changes holds; later changes are not recorded.',
   ),
   pickCandidates: count(32, 'The most candidates `pick()` takes.'),
+  matchCases: count(32, 'The most key and result pairs `match()` takes.'),
   initialsWords: count(8, 'The most words `initials()` takes.'),
   bins: count(200, 'The most bins `bins()` cuts a list into.'),
   separatorChars: size(2, 'characters', 'The separator `thousands()` puts between thousands.'),

@@ -17,6 +17,7 @@ import type { Easing } from './easing.ts';
 import { fixed, pad, thousands } from './format.ts';
 import type { EvalScope, Evaluator } from './scope.ts';
 import {
+  countUpText,
   ellipsis,
   hashOf,
   initial,
@@ -48,6 +49,8 @@ const NUMERIC: Readonly<Record<string, (...numbers: number[]) => number>> = Obje
     mod: (a: number, b: number) => a - b * Math.floor(a / b),
     clamp: (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x)),
     lerp: (a: number, b: number, t: number) => a + (b - a) * t,
+    sin: (degrees: number) => Math.sin((degrees * Math.PI) / 180),
+    cos: (degrees: number) => Math.cos((degrees * Math.PI) / 180),
   }),
 );
 
@@ -79,6 +82,7 @@ const TEXT_FUNCTIONS: Readonly<Record<string, (args: readonly Value[]) => Value>
     initials: (a: readonly Value[]) => initials(a[0] as string, a[1] as number),
     upper: (a: readonly Value[]) => upper(a[0] as string),
     hash: (a: readonly Value[]) => hashOf(a[0] as string),
+    countUp: (a: readonly Value[]) => countUpText(a[0] as string, a[1] as number),
     thousands: (a: readonly Value[]) => thousands(a[0] as number, a[1] as string | undefined),
   }),
 );
@@ -268,6 +272,8 @@ function compileCall(expr: Extract<Expr, { kind: 'call' }>): Evaluator {
   if (name === 'linear-gradient') return compileGradient(args);
   if (name === 'since') return compileSince(args[0]!);
   if (name === 'transition') return compileTransition(args);
+  if (name === 'ease') return compileEase(args);
+  if (name === 'match') return compileMatch(args);
   const compiled = args.map(compile);
   const numeric = NUMERIC[name];
   if (numeric !== undefined) return numberCall(compiled, (numbers) => finite(numeric(...numbers)));
@@ -346,6 +352,59 @@ function compilePick(args: readonly Evaluator[]): Evaluator {
       return null;
     }
     return candidates[at]!(scope);
+  };
+}
+
+/**
+ * `match(x, k1, v1, …, otherwise)`: the keys are literals (the checker has fixed that), and only
+ * the chosen result is worked out. No value for `x` gives none.
+ */
+function compileMatch(args: readonly Expr[]): Evaluator {
+  const [subject, ...rest] = args;
+  const read = compile(subject!);
+  const keys: Value[] = [];
+  const results: Evaluator[] = [];
+  for (let at = 0; at + 1 < rest.length; at += 2) {
+    keys.push(literalValue(rest[at]!));
+    results.push(compile(rest[at + 1]!));
+  }
+  const otherwise = compile(rest[rest.length - 1]!);
+  return (scope) => {
+    const value = read(scope);
+    if (value === null) return null;
+    for (let at = 0; at < keys.length; at++) {
+      if (sameValue(value, keys[at]!)) return results[at]!(scope);
+    }
+    return otherwise(scope);
+  };
+}
+
+/** The value a literal key of `match` is: a number (with a minus sign), text, switch or colour. */
+function literalValue(expr: Expr): Value {
+  switch (expr.kind) {
+    case 'num':
+      return expr.value;
+    case 'str':
+    case 'bool':
+      return expr.value;
+    case 'colour':
+      return colourOfHex(expr.value)!;
+    case 'unary':
+      return -(literalValue(expr.arg) as number);
+    default:
+      throw new Error('match() needs keys that are written out.');
+  }
+}
+
+/** `ease(t, easing)`: `t` held between 0 and 1, then put through the easing written out. */
+function compileEase(args: readonly Expr[]): Evaluator {
+  const [progress, easing] = args;
+  const read = compile(progress!);
+  const ease = compileEasing(easing!);
+  return (scope) => {
+    const t = read(scope);
+    if (typeof t !== 'number') return null;
+    return finite(ease(scope)(Math.min(1, Math.max(0, t))));
   };
 }
 

@@ -86,6 +86,26 @@ export function initials(text: string, count: number): string | null {
     .toUpperCase();
 }
 
+/**
+ * `text` with every number in it counted up to `progress` (0–1) of its value, written the way
+ * the number was: the same decimals, thousands separators if it had them (`#1,284` at half is
+ * `#642`, `98.71%` at a quarter is `24.68%`).
+ */
+export function countUpText(text: string, progress: number): string {
+  if (progress >= 1) return text;
+  const p = Math.max(0, progress);
+  return clipText(
+    text.replace(/\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?/g, (number) => {
+      const grouped = number.includes(',');
+      const decimals = number.includes('.') ? number.length - number.indexOf('.') - 1 : 0;
+      const value = Number(number.replaceAll(',', '')) * p;
+      const [whole = '0', fraction] = value.toFixed(decimals).split('.');
+      const digits = grouped ? whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',') : whole;
+      return fraction === undefined ? digits : `${digits}.${fraction}`;
+    }),
+  );
+}
+
 /** The text in capitals, as `toUpperCase()` writes them (the same on every computer). */
 export function upper(text: string): string {
   return clipText(text.toUpperCase());

@@ -22,6 +22,7 @@ import { checkFieldName, joinSources, requireListScope } from './check-lists.ts'
 import type { ExprScope, Usage } from './check-scope.ts';
 import { ExpressionError } from './expression.ts';
 import type { Expr } from './expression.ts';
+import { colourOfHex } from './run/values.ts';
 import { SCENE_FIELD_TYPES } from './scene-values.ts';
 
 function describe(type: ExprType): string {
@@ -252,6 +253,7 @@ function checkCall(
     }
   }
   if (name === 'pick') return checkPick(args, scope, usage);
+  if (name === 'match') return checkMatch(args, scope, usage);
   if (name === 'length') return checkLength(args, scope, usage);
   if (name === 'slice') return checkSlice(args, scope, usage);
   if (name === 'take') return checkTake(args, scope, usage);
@@ -284,6 +286,16 @@ function literalNumber(expr: Expr | undefined): number | null {
 
 /** A count or a separator written out in the pack must be one the function can use. */
 function checkConstantCount(name: string, args: readonly Expr[]): void {
+  if (name === 'ease') {
+    const easing = args[1];
+    const written =
+      (easing?.kind === 'name' && (EASING_NAMES as readonly string[]).includes(easing.name)) ||
+      (easing?.kind === 'call' && (easing.name === 'cubic-bezier' || easing.name === 'steps'));
+    if (!written) {
+      throw new ExpressionError('calls ease() with an easing that is not written out');
+    }
+    return;
+  }
   if (name === 'thousands') {
     const separator = args[1];
     if (
@@ -420,6 +432,77 @@ function checkPick(args: readonly Expr[], scope: ExprScope, usage: Usage): ExprT
     }
     joined = next;
   }
+  return joined;
+}
+
+/** The type, and a name to tell it by, of a key of `match` written out; null for anything else. */
+function matchKey(expr: Expr): { type: ExprType; id: string } | null {
+  switch (expr.kind) {
+    case 'num':
+      return { type: 'number', id: String(expr.value) };
+    case 'str':
+      return { type: 'text', id: expr.value };
+    case 'bool':
+      return { type: 'boolean', id: String(expr.value) };
+    case 'colour': {
+      const colour = colourOfHex(expr.value);
+      return colour === null
+        ? null
+        : { type: 'colour', id: `${colour.r},${colour.g},${colour.b},${colour.a}` };
+    }
+    case 'unary': {
+      const inner = expr.op === '-' && expr.arg.kind === 'num' ? matchKey(expr.arg) : null;
+      return inner === null ? null : { type: 'number', id: `-${inner.id}` };
+    }
+    default:
+      return null;
+  }
+}
+
+/**
+ * `match(x, k1, v1, …, otherwise)`: a value, 1 to `STYLE_PACK_LIMITS.matchCases` pairs of a key
+ * and a result, and the result for any other value. The keys are written out, none twice, and
+ * have the type of `x`; the results are of one type (not lists).
+ */
+function checkMatch(args: readonly Expr[], scope: ExprScope, usage: Usage): ExprType {
+  const cases = (args.length - 2) / 2;
+  if (args.length < 4 || args.length % 2 !== 0 || cases > STYLE_PACK_LIMITS.matchCases) {
+    throw new ExpressionError(
+      `calls match() with ${args.length} arguments (a value, 1 to ${STYLE_PACK_LIMITS.matchCases} pairs of a key and a result, and a result for the rest)`,
+    );
+  }
+  const subject = check(args[0]!, scope, usage);
+  const seen = new Set<string>();
+  const results: ExprType[] = [];
+  for (let at = 1; at + 1 < args.length; at += 2) {
+    const key = matchKey(args[at]!);
+    if (key === null) {
+      throw new ExpressionError(
+        'calls match() with a key that is not a number, text, true or false, or colour written out',
+      );
+    }
+    if (!fits(subject, key.type)) {
+      throw new ExpressionError(
+        `calls match() on ${describe(subject)} with a key that is ${key.type}`,
+      );
+    }
+    const identity = `${key.type}:${key.id}`;
+    if (seen.has(identity)) throw new ExpressionError('calls match() with a key twice');
+    seen.add(identity);
+    results.push(check(args[at + 1]!, scope, usage));
+  }
+  results.push(check(args[args.length - 1]!, scope, usage));
+  let joined: ExprType = 'null';
+  for (const type of results) {
+    const next = unify(joined, type);
+    if (next === null) {
+      throw new ExpressionError(
+        `calls match() with results of different types (${describe(joined)} and ${describe(type)})`,
+      );
+    }
+    joined = next;
+  }
+  if (joined === 'list') throw new ExpressionError('calls match() with results that are lists');
   return joined;
 }
 

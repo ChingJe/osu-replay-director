@@ -51,6 +51,16 @@ export const FUNCTIONS: Readonly<Record<string, FunctionSignature>> = dict<Funct
     args: ['number', 'number', 'number'],
     result: 'number',
   },
+  sin: {
+    description: '`sin(degrees)`: the sine of the angle, in degrees.',
+    args: ['number'],
+    result: 'number',
+  },
+  cos: {
+    description: '`cos(degrees)`: the cosine of the angle, in degrees.',
+    args: ['number'],
+    result: 'number',
+  },
   abs: { description: 'The number without its sign.', args: ['number'], result: 'number' },
   round: { description: 'The nearest whole number.', args: ['number'], result: 'number' },
   floor: { description: 'The whole number at or below.', args: ['number'], result: 'number' },
@@ -81,6 +91,12 @@ export const FUNCTIONS: Readonly<Record<string, FunctionSignature>> = dict<Funct
     description: '`pad(x, n)`: the whole number written with leading zeros to n digits.',
     args: ['number', 'number'],
     result: 'text',
+  },
+  ease: {
+    description:
+      '`ease(t, easing)`: t (held between 0 and 1) put through the easing, which is a name or `cubic-bezier(…)` or `steps(…)` written out, as an animation does; it may overshoot 0 to 1 (`out-back`).',
+    args: ['number', 'easing'],
+    result: 'number',
   },
   alpha: {
     description: '`alpha(colour, a)`: the colour with its opacity multiplied by a (0 to 1).',
@@ -189,6 +205,22 @@ export const FUNCTIONS: Readonly<Record<string, FunctionSignature>> = dict<Funct
     args: ['number', 'null', 'null'],
     result: 'null',
     variadicFrom: 2,
+  },
+  // `match(x, k1, v1, …, otherwise)`: the result paired with the first key `x` equals, else the
+  // last argument. The keys are numbers, texts, true or false, or colours written out, all of the
+  // type of `x`; the results are all of one type (checked by hand, see `checkCall`).
+  match: {
+    description:
+      '`match(x, k1, v1, k2, v2, …, otherwise)`: the result after the key x equals, else the last argument. The keys are numbers, texts, true/false or colours written out (1 to 32 pairs, all the type of x, none twice); the results are all one type (not lists). No value for x gives no value.',
+    args: ['null', 'null', 'null', 'null'],
+    result: 'null',
+    variadicFrom: 3,
+  },
+  countUp: {
+    description:
+      '`countUp(text, t)`: every number in the text multiplied by t (0 to 1), written as it was: the same decimals, with thousands separators if it had them (`#1,284` at 0.5 is `#642`).',
+    args: ['text', 'number'],
+    result: 'text',
   },
   'cubic-bezier': {
     description: 'An easing curve, for an animation or `transition()`.',

@@ -301,6 +301,8 @@ argument gives no value.
 | `min(number, number...)` | `number` | The smallest of the numbers. |
 | `max(number, number...)` | `number` | The largest of the numbers. |
 | `clamp(number, number, number)` | `number` | `clamp(x, low, high)`: x held between low and high. |
+| `sin(number)` | `number` | `sin(degrees)`: the sine of the angle, in degrees. |
+| `cos(number)` | `number` | `cos(degrees)`: the cosine of the angle, in degrees. |
 | `abs(number)` | `number` | The number without its sign. |
 | `round(number)` | `number` | The nearest whole number. |
 | `floor(number)` | `number` | The whole number at or below. |
@@ -310,6 +312,7 @@ argument gives no value.
 | `fixed(number, number)` | `text` | `fixed(x, n)`: the number written with n decimals. |
 | `thousands(number, text?)` | `text` | `thousands(x, sep)`: the number rounded to a whole number and written with sep (at most 2 characters; a comma when left out) between thousands: `1,284`, or `1 284` with a space. |
 | `pad(number, number)` | `text` | `pad(x, n)`: the whole number written with leading zeros to n digits. |
+| `ease(number, easing)` | `number` | `ease(t, easing)`: t (held between 0 and 1) put through the easing, which is a name or `cubic-bezier(…)` or `steps(…)` written out, as an animation does; it may overshoot 0 to 1 (`out-back`). |
 | `alpha(colour, number)` | `colour` | `alpha(colour, a)`: the colour with its opacity multiplied by a (0 to 1). |
 | `mix(colour, colour, number)` | `colour` | `mix(a, b, t)`: the colour a at t = 0, b at t = 1. |
 | `luma(colour)` | `number` | `luma(colour)`: the relative luminance of the colour, 0 (black) to 1 (white), as WCAG 2.x defines it (the sRGB channels made linear, weighted 0.2126 red, 0.7152 green, 0.0722 blue). The alpha is ignored. |
@@ -327,6 +330,8 @@ argument gives no value.
 | `upper(text)` | `text` | The text in capitals. |
 | `hash(text)` | `number` | The 32-bit FNV-1a hash of the text, 0 to 4294967295: the same text gives the same number on every computer. |
 | `pick(number, null, null...)` | `null` | `pick(i, a, b, …)`: the candidate numbered i from 0. |
+| `match(null, null, null, null...)` | `null` | `match(x, k1, v1, k2, v2, …, otherwise)`: the result after the key x equals, else the last argument. The keys are numbers, texts, true/false or colours written out (1 to 32 pairs, all the type of x, none twice); the results are all one type (not lists). No value for x gives no value. |
+| `countUp(text, number)` | `text` | `countUp(text, t)`: every number in the text multiplied by t (0 to 1), written as it was: the same decimals, with thousands separators if it had them (`#1,284` at 0.5 is `#642`). |
 | `cubic-bezier(number, number, number, number)` | `easing` | An easing curve, for an animation or `transition()`. |
 | `steps(number)` | `easing` | An easing that jumps in n equal steps. |
 
@@ -375,6 +380,7 @@ unit counts things.
 | `strainSections` | 4000 | - | Sections of the strain graph `strains` lists (the first of a longer map). |
 | `historyStates` | 1000 | - | The states the record of a moving list’s changes holds; later changes are not recorded. |
 | `pickCandidates` | 32 | - | The most candidates `pick()` takes. |
+| `matchCases` | 32 | - | The most key and result pairs `match()` takes. |
 | `initialsWords` | 8 | - | The most words `initials()` takes. |
 | `bins` | 200 | - | The most bins `bins()` cuts a list into. |
 | `separatorChars` | 2 | characters | The separator `thousands()` puts between thousands. |
