@@ -14,7 +14,8 @@ import { el } from '../dom.ts';
 import { openManual } from './manual.ts';
 import { HelpPopoverController } from './popover-controller.ts';
 import type { PointerKind } from './popover-controller.ts';
-import { popoverContent } from './topics.ts';
+import { manualUrl } from './manual-links.ts';
+import { helpTopic, popoverContent } from './topics.ts';
 import type { PopoverContent } from './topics.ts';
 import { icon } from '../ui/icons.ts';
 
@@ -118,21 +119,42 @@ function show(anchor: Anchor): void {
     ...paragraphs.map((text) => el('p', { text })),
   ]);
   popover.setAttribute('aria-label', title);
+  // A popover of a button inside a modal dialog has to be inside it: the dialog is in the top
+  // layer, over the rest of the page, which is out of reach while it is open.
+  const modal = button.closest('dialog');
   if (topicId !== null) {
-    const more = el('button', {
-      class: 'link-btn',
-      text: 'View in the manual →',
-      attrs: { type: 'button', 'data-help-manual': topicId },
-    });
-    more.addEventListener('click', () => {
-      controller.outsidePress();
-      // The manual gives the focus back to the "?" when it closes.
-      button.focus();
-      openManual(topicId);
-    });
+    const topic = helpTopic(topicId);
+    const attrs = { 'data-help-manual': topicId };
+    let more: HTMLElement;
+    if (modal === null || topic === undefined) {
+      more = el('button', {
+        class: 'link-btn',
+        text: 'View in the manual →',
+        attrs: { type: 'button', ...attrs },
+      });
+      more.addEventListener('click', () => {
+        controller.outsidePress();
+        // The manual gives the focus back to the "?" when it closes.
+        button.focus();
+        openManual(topicId);
+      });
+    } else {
+      // The in-app manual would open behind the dialog, so the dialog's popovers go to the
+      // online manual, which the desktop shell opens in the browser.
+      more = el('a', {
+        class: 'link-btn',
+        text: 'View in the manual →',
+        attrs: {
+          href: manualUrl(topicId, topic.screen),
+          target: '_blank',
+          rel: 'noreferrer',
+          ...attrs,
+        },
+      });
+    }
     popover.append(el('div', { class: 'popover__more' }, [more]));
   }
-  document.body.append(popover);
+  (modal ?? document.body).append(popover);
   const place = (): void => {
     const rect = button.getBoundingClientRect();
     const width = popover.offsetWidth;
