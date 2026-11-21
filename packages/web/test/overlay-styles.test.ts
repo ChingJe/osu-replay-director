@@ -21,7 +21,6 @@ import type { ComponentTheme, PlacedElement, WidgetFrame, WidgetSources } from '
 import { Hud } from '../src/render/hud/hud.ts';
 import { AssetMedia } from '../src/render/media/asset-media.ts';
 import { boxOnStyleChange, resolveHudStyle } from '../src/render/hud/hud-styles.ts';
-import { mixColour } from '../src/render/hud/colour-mix.ts';
 import { computeLayout } from '../src/render/layout.ts';
 import type { SkinTextures } from '../src/render/skin-textures.ts';
 import type { HudState } from '../src/render/types.ts';
@@ -37,14 +36,6 @@ const NO_TEXTURES = {
   frameDuration: () => 1000,
   font: () => new Map(),
 } as unknown as SkinTextures;
-
-describe('mixing colours', () => {
-  it('mixes channel by channel', () => {
-    expect(mixColour(0x000000, 0xffffff, 0.5)).toBe(0x808080);
-    expect(mixColour(0xff0000, 0x0000ff, 0)).toBe(0xff0000);
-    expect(mixColour(0xff0000, 0x0000ff, 1)).toBe(0x0000ff);
-  });
-});
 
 const BASE: HudState = {
   score: 6_412_830,

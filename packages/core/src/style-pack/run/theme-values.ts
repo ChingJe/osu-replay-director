@@ -6,7 +6,7 @@
 
 import type { ComponentTheme } from '../../theme/theme.ts';
 import { CLASSIC_THEME } from '../../theme/theme.ts';
-import { colourOfHex } from './values.ts';
+import { colourOfHex, colourOfNumber, mixRgb } from './values.ts';
 import type { Colour, Value } from './values.ts';
 
 /** The colour of `#rrggbb` (the theme's colours are always written so), with an opacity. */
@@ -15,17 +15,9 @@ export function themeColour(hex: string, alpha = 1): Colour {
   return alpha === 1 ? colour : { ...colour, a: alpha };
 }
 
-/** `a` mixed with `b`, `t` of the way (0–1), channel by channel, each channel rounded. */
+/** `a` mixed with `b` (`#rrggbb` both), `t` of the way (0–1), each channel rounded. */
 function mixHex(a: string, b: string, t: number): number {
-  const from = Number.parseInt(a.slice(1), 16);
-  const to = Number.parseInt(b.slice(1), 16);
-  let mixed = 0;
-  for (const shift of [16, 8, 0]) {
-    const start = (from >> shift) & 0xff;
-    const end = (to >> shift) & 0xff;
-    mixed |= Math.round(start + (end - start) * t) << shift;
-  }
-  return mixed;
+  return mixRgb(Number.parseInt(a.slice(1), 16), Number.parseInt(b.slice(1), 16), t);
 }
 
 /**
@@ -39,11 +31,6 @@ export function themeTones(theme: Readonly<ComponentTheme>): { soft: number; fai
     return { soft: 0xd5dae4, faint: 0x8e96a7 };
   }
   return { soft: mixHex(text, muted, 0.4), faint: mixHex(muted, '#000000', 0.18) };
-}
-
-/** A `0xrrggbb` number as a colour. */
-function numberColour(value: number): Colour {
-  return { kind: 'colour', r: (value >> 16) & 0xff, g: (value >> 8) & 0xff, b: value & 0xff, a: 1 };
 }
 
 /**
@@ -60,8 +47,8 @@ export function themeValues(theme: Readonly<ComponentTheme>): Map<string, Value>
     ['theme.accent', themeColour(theme.accent)],
     ['theme.text', themeColour(colours.text)],
     ['theme.muted', themeColour(colours.muted)],
-    ['theme.soft', numberColour(tones.soft)],
-    ['theme.faint', numberColour(tones.faint)],
+    ['theme.soft', colourOfNumber(tones.soft)],
+    ['theme.faint', colourOfNumber(tones.faint)],
     ['theme.surface', themeColour(colours.surface, colours.surfaceAlpha)],
     ['theme.surfaceSolid', themeColour(colours.surface)],
     ['theme.surfaceAlpha', colours.surfaceAlpha],

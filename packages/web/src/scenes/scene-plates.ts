@@ -5,9 +5,8 @@
  */
 
 import { Container, Graphics } from 'pixi.js';
-import { clampUnit, gradeColour, sceneText } from '@ord/core';
+import { clampUnit, gradeColour, mixRgb, sceneText } from '@ord/core';
 import type { SceneElement, SceneRect } from '@ord/core';
-import { mixColour } from '../render/hud/colour-mix.ts';
 import { JUDGEMENTS, fitWidth, labelOptions, sceneLabel } from './scene-style.ts';
 import type { ElementContext, ElementView } from './scene-style.ts';
 import { backOut } from './scene-timing.ts';
@@ -27,7 +26,7 @@ export function gradeRingView(
     .fill({ color: palette.surface, alpha: Math.max(palette.surfaceAlpha, 0.9) })
     .stroke({
       width: 2,
-      color: mixColour(palette.border, palette.muted, 0.35),
+      color: mixRgb(palette.border, palette.muted, 0.35),
       alignment: 1,
     });
   const grade = context.data.play.grade;

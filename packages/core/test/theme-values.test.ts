@@ -2,7 +2,21 @@
 import { describe, expect, it } from 'vitest';
 import { THEME_INFO } from '../src/style-pack/catalogue.ts';
 import { themeTones, themeValues } from '../src/style-pack/run/theme-values.ts';
+import { colourOfNumber, mixRgb } from '../src/style-pack/run/values.ts';
 import { CLASSIC_THEME, DIRECTOR_THEME } from '../src/theme/theme.ts';
+
+describe('colours as 0xrrggbb numbers', () => {
+  it('mix channel by channel, each channel rounded', () => {
+    expect(mixRgb(0x000000, 0xffffff, 0.5)).toBe(0x808080);
+    expect(mixRgb(0xff0000, 0x0000ff, 0)).toBe(0xff0000);
+    expect(mixRgb(0xff0000, 0x0000ff, 1)).toBe(0x0000ff);
+    expect(mixRgb(0x102030, 0x405060, 0.25)).toBe(0x1c2c3c);
+  });
+
+  it('become opaque colours', () => {
+    expect(colourOfNumber(0x1a2b3c)).toEqual({ kind: 'colour', r: 0x1a, g: 0x2b, b: 0x3c, a: 1 });
+  });
+});
 
 describe('the tones of a theme', () => {
   it('keep the two the classic cards were designed with', () => {

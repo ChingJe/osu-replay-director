@@ -26,7 +26,7 @@ import { formatAccuracy } from '../../grades.ts';
 import { starColor, starTextColor } from '../../star-colors.ts';
 import { STYLE_PACK_LIMITS } from '../limits.ts';
 import { SCENE_FIELD_TYPES } from '../scene-names.ts';
-import { colourOfHex } from './values.ts';
+import { colourOfHex, colourOfNumber } from './values.ts';
 import type { Item, Value } from './values.ts';
 
 /** The fields whose raw value is a number (the others are their own text). */
@@ -71,11 +71,6 @@ const NUMBERS: Readonly<Partial<Record<SceneField, (data: SceneData) => number |
   'online.totalPp': (d) => d.online?.totalPpAfter ?? null,
 };
 
-/** A colour of the cards from a `0xrrggbb` number. */
-function numberColour(value: number): Value {
-  return colourOfHex(`#${value.toString(16).padStart(6, '0')}`);
-}
-
 /** The mods of a play as the items of `play.modList`: Classic is left out of a stable play. */
 function modItems(data: SceneData): Item[] {
   const stable = data.play.client === 'stable';
@@ -113,7 +108,7 @@ function topPlayLists(data: SceneData): { rows: Item[]; mods: Item[] } {
       rank,
       live,
       grade: sceneText({ ...data, play: { ...data.play, grade: row.grade } }, 'play.grade'),
-      'grade.colour': numberColour(gradeColour(row.grade)),
+      'grade.colour': colourOfNumber(gradeColour(row.grade)),
       'combo.max': row.maxCombo,
       'accuracy.text': `${formatAccuracy(row.accuracy, data.play.client)}%`,
       pp: row.pp,
@@ -169,7 +164,7 @@ export function sceneValues(data: SceneData): Map<string, Value> {
     'online.previousFirst.accuracy.text',
     first === null ? null : `${formatAccuracy(first.accuracy, play.client)}%`,
   );
-  set('play.grade.colour', numberColour(gradeColour(play.grade)));
+  set('play.grade.colour', colourOfNumber(gradeColour(play.grade)));
   set('beatmap.stars.colour', stars === null ? null : colourOfHex(starColor(stars)));
   set('beatmap.stars.textColour', stars === null ? null : colourOfHex(starTextColor(stars)));
   set(

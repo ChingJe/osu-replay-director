@@ -274,7 +274,7 @@ export { sceneValues } from './style-pack/run/scene-values.ts';
 export { sceneClock, sceneTimingOf } from './style-pack/scene-timing.ts';
 export type { ResolvedSceneTiming } from './style-pack/scene-timing.ts';
 export { themeColour, themeTones, themeValues } from './style-pack/run/theme-values.ts';
-export { colourNumber, colourOfHex } from './style-pack/run/values.ts';
+export { colourNumber, colourOfHex, mixRgb } from './style-pack/run/values.ts';
 export type { Colour, Gradient, ImageRef, Item, Value } from './style-pack/run/values.ts';
 export { STYLE_PACK_LIMITS } from './style-pack/limits.ts';
 export { packStyleDefinition } from './style-pack/pack-style.ts';

@@ -72,6 +72,22 @@ export function colourOfHex(hex: string): Colour | null {
   };
 }
 
+/** A `0xrrggbb` number as a (fully opaque) colour. */
+export function colourOfNumber(value: number): Colour {
+  return { kind: 'colour', r: (value >> 16) & 0xff, g: (value >> 8) & 0xff, b: value & 0xff, a: 1 };
+}
+
+/** `a` mixed with `b`, `t` of the way (0–1), on `0xrrggbb` numbers: each channel rounded. */
+export function mixRgb(a: number, b: number, t: number): number {
+  let mixed = 0;
+  for (const shift of [16, 8, 0]) {
+    const from = (a >> shift) & 0xff;
+    const to = (b >> shift) & 0xff;
+    mixed |= Math.round(from + (to - from) * t) << shift;
+  }
+  return mixed;
+}
+
 /** `colour` with its alpha multiplied by `factor` (kept between 0 and 1). */
 export function withAlpha(colour: Colour, factor: number): Colour {
   return { ...colour, a: Math.min(1, Math.max(0, colour.a * factor)) };
