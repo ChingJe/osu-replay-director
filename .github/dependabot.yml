@@ -1,0 +1,28 @@
+# Version updates: one pull request a month per ecosystem, Electron (which carries Chromium) on
+# its own so that its security updates are never held up by other packages. Security updates
+# are switched on in the repository's settings.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      electron:
+        patterns: ['electron']
+      npm-dependencies:
+        patterns: ['*']
+  - package-ecosystem: nuget
+    directory: /helpers/ord-helper
+    schedule:
+      interval: monthly
+    groups:
+      nuget-dependencies:
+        patterns: ['*']
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']

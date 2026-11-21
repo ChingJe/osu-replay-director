@@ -1,0 +1,44 @@
+# The end-to-end suite on Linux, in a virtual display with the audio output muted. It takes
+# long, so it runs on request and once a week, not on every push. The tests that need real
+# beatmaps, skins or replays skip themselves here (those files are not in the repository).
+name: e2e
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 3 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      ORD_E2E_XVFB: '1'
+      ORD_MUTE_AUDIO: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: helpers/ord-helper/global.json
+      - name: Install a virtual display, ffmpeg and the libraries Electron needs
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb ffmpeg libgbm1 libnss3 libasound2t64
+      - run: npm ci
+      - run: npm run test:helper
+      - run: npm run test:e2e
+      - name: Keep the screenshots of a failed run
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-results
+          path: test-results/
+          if-no-files-found: ignore
