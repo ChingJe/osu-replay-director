@@ -266,7 +266,11 @@ describe('IncrementalMeasure', () => {
   it('does not take the measure of a mix made of other files', async () => {
     const memory = new MeasureMemory(3);
     const plan = basePlan(random(9), true);
-    const sources = (hit: string) => new Map([['hit', hit], ['song', 'a']]);
+    const sources = (hit: string) =>
+      new Map([
+        ['hit', hit],
+        ['song', 'a'],
+      ]);
     const first = new IncrementalMeasure(plan, ASSETS, sources('one'), memory);
     await first.run();
     // The same plan over the same files is measured from its end…
