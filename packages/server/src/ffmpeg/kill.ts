@@ -8,12 +8,13 @@
 
 import { spawn } from 'node:child_process';
 import type { ChildProcess } from 'node:child_process';
+import { windowsSystemProgram } from '../fs/windows-system.ts';
 
 /** Ends `child` (and on Windows its child processes); does nothing once it has ended. */
 export function killProcessTree(child: ChildProcess): void {
   if (child.exitCode !== null || child.signalCode !== null) return;
   if (process.platform === 'win32' && child.pid !== undefined) {
-    const killer = spawn('taskkill', ['/pid', String(child.pid), '/t', '/f'], {
+    const killer = spawn(windowsSystemProgram('taskkill.exe'), ['/pid', String(child.pid), '/t', '/f'], {
       stdio: 'ignore',
       windowsHide: true,
     });

@@ -11,6 +11,7 @@ import { readFile, stat } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { windowsLocalAppData } from '../data-dir.ts';
+import { windowsSystemProgram } from '../fs/windows-system.ts';
 import type { LazerSetting, StableSetting } from './settings.ts';
 
 /** Test override of the stable folder; it takes precedence over the settings and detection. */
@@ -49,7 +50,7 @@ export interface DetectHost {
 function runRegQuery(key: string): Promise<string | null> {
   return new Promise((resolve) => {
     execFile(
-      'reg.exe',
+      windowsSystemProgram('reg.exe'),
       ['query', key, '/ve'],
       { windowsHide: true, timeout: REGISTRY_TIMEOUT_MS },
       (error, stdout) => resolve(error ? null : stdout),
