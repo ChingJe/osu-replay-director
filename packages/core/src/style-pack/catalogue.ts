@@ -504,6 +504,10 @@ export const LIST_FIELD_INFO: Readonly<Record<string, Readonly<Record<string, Na
     y: field('number', 'Where the tick is, as a share of the axis’s top, 0 to 1.'),
     label: field('text', 'The tick’s number written short (`1.5k`).'),
   }),
+  'player.monthlyPlays.years': fields({
+    x: field('number', 'Where the year’s January is along the chart, 0 to 1.'),
+    label: field('text', 'The year (`2024`).'),
+  }),
   'beatmap.strainCurve': fields({
     x: field('number', 'Where the section is along the beatmap, 0 to 1.'),
     value: field(

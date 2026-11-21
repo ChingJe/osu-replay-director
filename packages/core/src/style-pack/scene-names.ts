@@ -82,6 +82,11 @@ export const SCENE_VALUE_INFO: Readonly<Record<string, SceneNameInfo>> = dict<Sc
     'The ticks of the axis of `player.monthlyPlays`, from the bottom.',
     { need: 'online' },
   ),
+  'player.monthlyPlays.years': sceneField(
+    'list',
+    'The years the axis of `player.monthlyPlays` writes under it, each at its January.',
+    { need: 'online' },
+  ),
   'player.monthlyPlays.span': sceneField('text', 'The years `player.monthlyPlays` covers.', {
     need: 'online',
   }),

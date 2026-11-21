@@ -71,6 +71,7 @@ export const STYLE_PACK_LIMIT_INFO = Object.freeze({
   ),
   sceneMonths: count(600, 'The months `player.monthlyPlays` lists: the newest.'),
   sceneTicks: count(12, 'The ticks `player.monthlyPlays.ticks` lists.'),
+  sceneYears: count(12, 'The years `player.monthlyPlays.years` lists.'),
   sceneTopPlays: count(
     101,
     'The rows `online.topPlays` lists: the player’s best scores (100 at most) and this play.',

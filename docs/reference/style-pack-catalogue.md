@@ -208,6 +208,13 @@ Moves: the `key` of a moving item may read `name`, `live`, `rank`.
 | `y` | `number` | - | Where the tick is, as a share of the axis’s top, 0 to 1. |
 | `label` | `text` | - | The tick’s number written short (`1.5k`). |
 
+### `player.monthlyPlays.years`
+
+| Field | Type | Unit | Meaning |
+| --- | --- | --- | --- |
+| `x` | `number` | - | Where the year’s January is along the chart, 0 to 1. |
+| `label` | `text` | - | The year (`2024`). |
+
 ### `beatmap.strainCurve`
 
 | Field | Type | Unit | Meaning |
@@ -322,6 +329,7 @@ text each is written as on the cards is the `<field>.text` below.
 | `beatmap.stars.textColour` | `colour` | - | `performance` | The colour of text that stands on `beatmap.stars.colour`. |
 | `player.monthlyPlays` | `list` | - | `online` | The player’s plays per month, oldest first; empty for fewer than two months. |
 | `player.monthlyPlays.ticks` | `list` | - | `online` | The ticks of the axis of `player.monthlyPlays`, from the bottom. |
+| `player.monthlyPlays.years` | `list` | - | `online` | The years the axis of `player.monthlyPlays` writes under it, each at its January. |
 | `player.monthlyPlays.span` | `text` | - | `online` | The years `player.monthlyPlays` covers. |
 | `beatmap.strainCurve` | `list` | - | `performance` | The beatmap’s strain over time, one item per section; empty for fewer than two sections. A map of more than 4,000 sections lists the first 4,000, still placed along the whole map (`x`), so the curve stops short of the right edge. |
 | `play.judgements` | `list` | - | - | The four judgements of the play: 300, 100, 50 and miss, each with its share of all of them. |
@@ -518,6 +526,7 @@ unit counts things.
 | `strainSections` | 4000 | - | Sections of the strain graph `strains` lists (the first of a longer map). |
 | `sceneMonths` | 600 | - | The months `player.monthlyPlays` lists: the newest. |
 | `sceneTicks` | 12 | - | The ticks `player.monthlyPlays.ticks` lists. |
+| `sceneYears` | 12 | - | The years `player.monthlyPlays.years` lists. |
 | `sceneTopPlays` | 101 | - | The rows `online.topPlays` lists: the player’s best scores (100 at most) and this play. |
 | `sceneTopPlayMods` | 3232 | - | The mods `online.topPlays.mods` lists: up to 32 for each row. |
 | `historyStates` | 1000 | - | The states the record of a moving list’s changes holds; later changes are not recorded. |

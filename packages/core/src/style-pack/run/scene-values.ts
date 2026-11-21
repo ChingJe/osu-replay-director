@@ -183,6 +183,12 @@ export function sceneValues(data: SceneData): Map<string, Value> {
     'player.monthlyPlays.ticks',
     months.ticks.map(({ y, label }): Item => ({ y, label })),
   );
+  set(
+    'player.monthlyPlays.years',
+    months.points
+      .flatMap(({ x, yearLabel }): Item[] => (yearLabel === null ? [] : [{ x, label: yearLabel }]))
+      .slice(0, STYLE_PACK_LIMITS.sceneYears),
+  );
   set('player.monthlyPlays.span', months.points.length === 0 ? null : months.span);
   set(
     'beatmap.strainCurve',

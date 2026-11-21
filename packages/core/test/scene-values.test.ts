@@ -157,6 +157,7 @@ describe('the names of a scene’s values', () => {
     for (const list of [
       'player.monthlyPlays',
       'player.monthlyPlays.ticks',
+      'player.monthlyPlays.years',
       'online.topPlays',
       'online.topPlays.mods',
     ]) {
@@ -249,6 +250,15 @@ describe('the lists of a card', () => {
       months.filter((month) => month.yearLabel !== null).map((month) => month.yearLabel),
     ).toEqual(['2019', '2020', '2021', '2022', '2023', '2024', '2025', '2026']);
     expect(values.get('player.monthlyPlays.span')).toBe('2018 – 2026');
+    // The years the axis writes: each at the place of its January in the months.
+    const years = items(values, 'player.monthlyPlays.years');
+    expect(years.map((year) => year.label)).toEqual(
+      months.filter((month) => month.yearLabel !== null).map((month) => month.yearLabel),
+    );
+    expect(years.map((year) => year.x)).toEqual(
+      months.filter((month) => month.yearLabel !== null).map((month) => month.x),
+    );
+    expect(years.length).toBeLessThanOrEqual(STYLE_PACK_LIMITS.sceneYears);
     const ticks = items(values, 'player.monthlyPlays.ticks');
     expect(ticks[0]).toEqual({ y: 0, label: '0' });
     expect(ticks.length).toBeLessThanOrEqual(STYLE_PACK_LIMITS.sceneTicks);
