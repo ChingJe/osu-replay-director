@@ -236,8 +236,9 @@ class FrameBuilder {
           fill: paintOf(values.get('fill')),
           stroke: lineStrokeOf(values.get('stroke')),
         };
-        // The stroke follows the polygon's own points alone: the curve of an area, not its baseline.
-        if (closed && values.get('strokePoints') === true && made.line.length !== drawn.length) {
+        // The stroke follows the polygon's own points alone: the curve of an area, not its baseline
+        // (`strokePoints` is only valid on a closed polygon, which the checks of a pack make sure of).
+        if (values.get('strokePoints') === true && made.line.length !== drawn.length) {
           frame.linePoints = made.line;
         }
         return frame;
