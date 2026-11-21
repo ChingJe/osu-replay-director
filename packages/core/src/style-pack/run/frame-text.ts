@@ -88,9 +88,10 @@ export function textNode(
     shadowDistance: shadow === null ? 0 : Math.hypot(shadow.x, shadow.y),
   };
   if (inherited.italic) line.italic = true;
+  // The line height spaces the lines of a text that breaks into lines; a single line has none.
   const spacing = values.get('lineHeight');
   const lineHeight =
-    typeof spacing === 'number' && Number.isFinite(spacing)
+    wrap && typeof spacing === 'number' && Number.isFinite(spacing)
       ? Math.min(LINE_HEIGHTS.max, Math.max(LINE_HEIGHTS.min, spacing))
       : undefined;
   if (lineHeight !== undefined) line.lineHeight = lineHeight;

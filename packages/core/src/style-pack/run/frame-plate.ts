@@ -19,7 +19,7 @@ import type { TextMetrics } from './text-measure.ts';
  */
 export function plateOf(
   raw: Raw,
-  drawn: Pick<TextMetrics, 'lines' | 'lineHeight' | 'ascent'>,
+  drawn: Pick<TextMetrics, 'lines' | 'lineHeight' | 'ascent' | 'descent'>,
   align: TextAlign,
   valign: TextVAlign,
   box: { readonly width: number; readonly height: number },

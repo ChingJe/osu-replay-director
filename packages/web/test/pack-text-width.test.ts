@@ -9,6 +9,7 @@ import type { Text } from 'pixi.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CLASSIC_THEME } from '@ord/core';
 import type { TextFrame } from '@ord/core';
+import { lineBlock } from '../../core/src/style-pack/run/text-lines.ts';
 import { PackView } from '../src/render/pack/pack-view.ts';
 import { PackTextMeasurer } from '../src/render/pack/pack-text.ts';
 import type { PackResources } from '../src/render/pack/pack-resources.ts';
@@ -194,6 +195,76 @@ describe('the width the measurer gives a pack text', () => {
     const drawn = view.display.children[0]!.children[0] as Text;
     expect(drawn.style.lineHeight).toBe(30);
     expect(drawn.height).toBeCloseTo(spaced.lineHeight * spaced.lines.length, 6);
+    view.destroy();
+  });
+
+  it('is as high as Pixi draws the lines, whether the line height is below the font’s or above it', () => {
+    const base = {
+      text: 'one two three four',
+      font: 'body',
+      size: 20,
+      weight: 400,
+      letterSpacing: 0,
+      tabular: false,
+      shadowDistance: 0,
+      wrapWidth: 90,
+    };
+    const view = new PackView();
+    for (const lineHeight of [0.8, 1, 1.12, 1.5]) {
+      const measured = measurer.measure({ ...base, lineHeight });
+      const font = measured.ascent + measured.descent;
+      const spacing = lineHeight * base.size;
+      const count = measured.lines.length;
+      expect(count).toBeGreaterThan(1);
+      // One line at least as high as the font, then the other lines a line height each.
+      const expected = Math.max(spacing, font) + (count - 1) * spacing;
+      expect(lineBlock({ ...measured, lineHeight: spacing })).toBeCloseTo(expected, 6);
+      view.update([frame({ text: base.text, size: 20, wrap: true, width: 90, lineHeight })], {
+        measurer,
+        picture: () => null,
+        resolution: 1,
+      });
+      const drawn = view.display.children[0]!.children[0] as Text;
+      expect(drawn.height).toBeCloseTo(expected, 6);
+    }
+    view.destroy();
+  });
+
+  it('puts the first baseline on the bottom edge of the box with a line height above the font’s', () => {
+    const base = {
+      text: 'one two three four',
+      font: 'body',
+      size: 20,
+      weight: 400,
+      letterSpacing: 0,
+      tabular: false,
+      shadowDistance: 0,
+      wrapWidth: 90,
+    };
+    const view = new PackView();
+    for (const lineHeight of [0.8, 1.5]) {
+      const measured = measurer.measure({ ...base, lineHeight });
+      view.update(
+        [
+          frame({
+            text: base.text,
+            size: 20,
+            wrap: true,
+            width: 90,
+            height: 100,
+            valign: 'baseline',
+            lineHeight,
+            ascent: measured.ascent,
+            descent: measured.descent,
+          }),
+        ],
+        { measurer, picture: () => null, resolution: 1 },
+      );
+      const drawn = view.display.children[0]!.children[0] as Text;
+      const shift = Math.max(0, (lineHeight * 20 - measured.ascent - measured.descent) / 2);
+      // Where Pixi puts the first baseline: the top of the text, the line's shift and the ascent.
+      expect(drawn.y + shift + measured.ascent).toBeCloseTo(100, 6);
+    }
     view.destroy();
   });
 

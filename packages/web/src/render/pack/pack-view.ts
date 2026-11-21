@@ -7,7 +7,7 @@
 
 import { Container, Graphics, NineSliceSprite, Sprite, Text } from 'pixi.js';
 import type { Texture } from 'pixi.js';
-import { colourNumber } from '@ord/core';
+import { ALIGN_SHARE, colourNumber, lineShift } from '@ord/core';
 import type {
   Colour,
   EllipseFrame,
@@ -354,7 +354,6 @@ class ImageView extends NodeView {
 }
 
 /** Where in the text its anchor is, by its alignment (`baseline` is placed by its ascent instead). */
-const ANCHOR_X = { left: 0, center: 0.5, right: 1 } as const;
 const ANCHOR_Y = { top: 0, middle: 0.5, baseline: 0, bottom: 1 } as const;
 
 class TextView extends NodeView {
@@ -390,13 +389,21 @@ class TextView extends NodeView {
     // size it multiplies; that is added back here, so that a shadow never moves the text: it sits
     // where its box and alignment say. A baseline is the text's top less its ascent.
     const grow = node.shadow === null ? 0 : Math.hypot(node.shadow.x, node.shadow.y);
-    const ax = ANCHOR_X[node.align];
+    const ax = ALIGN_SHARE[node.align];
     const ay = node.valign === 'baseline' ? 0 : ANCHOR_Y[node.valign];
     text.anchor.set(ax, ay);
     // The display's origin is the node's top left corner.
+    // A line height above the font's sets the glyphs lower in their line; the first baseline
+    // is still the one that sits on the box's bottom edge.
+    const lineHeight =
+      node.lineHeight === undefined
+        ? 0
+        : node.lineHeight * node.size * (node.shrinkBoth === true ? node.shrink : 1);
     text.position.set(
       node.width * ax + grow * ax,
-      node.valign === 'baseline' ? node.height - node.ascent : node.height * ay + grow * ay,
+      node.valign === 'baseline'
+        ? node.height - node.ascent - lineShift(lineHeight, node.ascent, node.descent)
+        : node.height * ay + grow * ay,
     );
     // A tint multiplies the drawn text, so a white text tinted differs at the glyph edges from
     // the same text filled with that colour.

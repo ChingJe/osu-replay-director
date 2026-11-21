@@ -238,6 +238,7 @@ export type { ListHistory, ListHistorySource } from './style-pack/run/play-data.
 export { performanceTrackSources } from './style-pack/run/performance-tracks.ts';
 export { FrameScope } from './style-pack/run/frame-scope.ts';
 export { evaluateFrame } from './style-pack/run/frame.ts';
+export { ALIGN_SHARE, lineShift } from './style-pack/run/text-lines.ts';
 export type { TextMeasurer, TextMetrics, TextRun } from './style-pack/run/text-measure.ts';
 export type {
   FrameNode,
