@@ -10,12 +10,18 @@
 // Linux it gets a virtual display (xvfb-run is needed) so that no window opens on the desktop.
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { mkdir, mkdtemp, readdir, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
+
+/** A 1x1 transparent PNG. */
+const TINY_PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGBgAAAABQABh6FO1AAAAABJRU5ErkJggg==',
+  'base64',
+);
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -82,7 +88,9 @@ if (failures.length > 0) process.exit(1);
 
 // 2a. The Electron fuses of the executable are set as the packaging asks (see dist-config.mjs).
 {
-  const { FuseState, FuseV1Options, getCurrentFuseWire } = await import('@electron/fuses');
+  // A CommonJS package: its names are on `default` when the loader does not hoist them.
+  const fuses = await import('@electron/fuses');
+  const { FuseState, FuseV1Options, getCurrentFuseWire } = fuses.default ?? fuses;
   const wire = await getCurrentFuseWire(exe);
   const expectedFuses = [
     ['RunAsNode', FuseV1Options.RunAsNode, false],
@@ -231,6 +239,31 @@ try {
         info?.ok === true &&
           (values.version === undefined || info.value.version === values.version),
         `the page's first IPC call answers (version ${info?.value?.version})`,
+      );
+      // A dropped picture is inspected in a worker thread started from inside the app archive.
+      const picture = path.join(tempDir, 'smoke.png');
+      await writeFile(picture, TINY_PNG);
+      await page.evaluate(() => {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.id = 'smoke-dropped';
+        input.hidden = true;
+        document.body.append(input);
+      });
+      await page.setInputFiles('#smoke-dropped', picture);
+      const inspected = await page
+        .evaluate(async () => {
+          const input = document.getElementById('smoke-dropped');
+          return window.ord.dropMediaFiles([...input.files], {
+            linkMode: 'all',
+            sounds: 'each',
+            quality: 'balanced',
+          });
+        })
+        .catch((error) => ({ ok: false, error }));
+      check(
+        inspected.ok === true && inspected.value.length === 1,
+        `the media worker inspects a dropped picture (${inspected.ok ? JSON.stringify(inspected.value[0]).slice(0, 80) : JSON.stringify(inspected.error).slice(0, 80)})`,
       );
       const title = await page.title();
       check(title !== '', `the window has a title (${JSON.stringify(title)})`);
