@@ -269,7 +269,10 @@ export type {
 } from './style-pack/run/frame-types.ts';
 export { compilePack } from './style-pack/run/program.ts';
 export type { PackProgram } from './style-pack/run/program.ts';
+export { scenePlayData } from './style-pack/run/scene-play.ts';
 export { sceneValues } from './style-pack/run/scene-values.ts';
+export { sceneClock, sceneTimingOf } from './style-pack/scene-timing.ts';
+export type { ResolvedSceneTiming } from './style-pack/scene-timing.ts';
 export { themeColour, themeTones, themeValues } from './style-pack/run/theme-values.ts';
 export { colourNumber, colourOfHex } from './style-pack/run/values.ts';
 export type { Colour, Gradient, ImageRef, Item, Value } from './style-pack/run/values.ts';
@@ -277,7 +280,7 @@ export { STYLE_PACK_LIMITS } from './style-pack/limits.ts';
 export { packStyleDefinition } from './style-pack/pack-style.ts';
 export { BUILTIN_PACKS } from './style-pack/builtin/index.ts';
 export type { StylePackError } from './style-pack/pack-context.ts';
-export type { StylePackManifest } from './style-pack/types.ts';
+export type { SceneTiming, StylePackManifest } from './style-pack/types.ts';
 export { formatStylePackError, validateStylePack } from './style-pack/validate.ts';
 export type { ValidatedStylePack } from './style-pack/validate.ts';
 export type {
