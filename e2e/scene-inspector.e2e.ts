@@ -135,8 +135,9 @@ describe('the inspector of a card clip', () => {
     expect(
       await page.locator('[data-style="builtin:playerCard.classic"]').getAttribute('aria-pressed'),
     ).toBe('true');
-    // Built-in styles have no pack to show or remove.
+    // Built-in styles have no pack to show or remove, but the classic card has options to reset.
     expect(await page.locator('[data-studio="remove-style-pack"]').count()).toBe(0);
+    expect(await page.locator('[data-studio="reset-style-options"]').count()).toBe(1);
     await saveShot(page, 'scene-inspector-player-card');
   });
 
@@ -159,6 +160,8 @@ describe('the inspector of a card clip', () => {
     await showCard('beatmap-card');
     expect(await page.locator('.tl-settle').count()).toBe(1);
     expect(await page.locator('[data-clip="beatmap-card"] .tl-settle').count()).toBe(1);
+    // A style without options has nothing to reset.
+    expect(await page.locator('[data-studio="reset-style-options"]').count()).toBe(0);
     await saveShot(page, 'scene-inspector-beatmap-card');
     await showCard('results');
     expect(await page.textContent('.studio-insp__kind')).toContain('results');
