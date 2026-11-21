@@ -60,7 +60,7 @@ import { songProgressAt, songProgressBounds } from './song-progress.ts';
 import type { SongProgressBounds } from './song-progress.ts';
 import { playSoundAction, soundTimeline, spinnerSpinRate } from './sounds.ts';
 import type { TimedSound } from './sounds.ts';
-import { leaderboardHistorySource } from '../render/hud/pack/leaderboard-history.ts';
+import { leaderboardHistorySource } from '../render/pack/leaderboard-history.ts';
 import { applyWidgetFrame } from './widget-sources.ts';
 import { WidgetFeed } from './widget-sources.ts';
 

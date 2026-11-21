@@ -28,7 +28,7 @@ import {
   updateElement,
 } from '../project/layout-edit.ts';
 import { formRow, numberField } from '../ui/options-form.ts';
-import { installedPacks } from '../render/hud/pack/installed-packs.ts';
+import { installedPacks } from '../render/pack/installed-packs.ts';
 import { editLayout } from './panel/edit-layout.ts';
 import { styleRows } from './panel/element-rows.ts';
 import type { StyleFolds } from './style-fold.ts';

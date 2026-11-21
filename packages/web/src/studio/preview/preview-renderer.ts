@@ -11,7 +11,7 @@
  * draw, never in the middle of one.
  */
 
-import { installedPacks } from '../../render/hud/pack/installed-packs.ts';
+import { installedPacks } from '../../render/pack/installed-packs.ts';
 import type {
   AssetRef,
   ComponentTheme,

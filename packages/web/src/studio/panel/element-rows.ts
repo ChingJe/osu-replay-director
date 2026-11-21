@@ -16,7 +16,7 @@ import type {
 import { el } from '../../dom.ts';
 import { boxOnStyleChange, drawnStylesOf } from '../../render/hud/hud-styles.ts';
 import { describeStyleWarning } from '../../render/hud/hud.ts';
-import { currentStyles } from '../../render/hud/pack/installed-packs.ts';
+import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { icon } from '../../ui/icons.ts';
 import { showToast } from '../../ui/toast.ts';
 import { importStylePack, removeStylePack } from '../style-packs.ts';

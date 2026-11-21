@@ -24,7 +24,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { HudElement } from '../src/render/hud/element.ts';
 import { HUD_STYLE_IDS, resolveHudStyle } from '../src/render/hud/hud-styles.ts';
 import type { HudStyle } from '../src/render/hud/hud-styles.ts';
-import { preparePacks } from '../src/render/hud/pack/pack-resources.ts';
+import { preparePacks } from '../src/render/pack/pack-resources.ts';
 import { AssetMedia } from '../src/render/media/asset-media.ts';
 import { computeLayout } from '../src/render/layout.ts';
 import type { SkinTextures } from '../src/render/skin-textures.ts';

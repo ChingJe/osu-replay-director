@@ -17,7 +17,7 @@ import type { ProjectVideo } from '../playback/video-look.ts';
 import { gameplayLook } from '../prefs/gameplay-look.ts';
 import type { Prefs } from '../prefs/prefs.ts';
 import { NO_ONLINE } from '../playback/online-play.ts';
-import { currentStyles, installedPacks } from '../render/hud/pack/installed-packs.ts';
+import { currentStyles, installedPacks } from '../render/pack/installed-packs.ts';
 import { drawnAvatars } from './job-online.ts';
 
 export interface ExportJobInput {

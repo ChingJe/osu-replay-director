@@ -5,8 +5,8 @@
 import type { Graphics } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import type { PolygonFrame } from '@ord/core';
-import { PackView } from '../src/render/hud/pack/pack-view.ts';
-import type { PackTextMeasurer } from '../src/render/hud/pack/pack-text.ts';
+import { PackView } from '../src/render/pack/pack-view.ts';
+import type { PackTextMeasurer } from '../src/render/pack/pack-text.ts';
 
 const CONTEXT = {
   measurer: {} as PackTextMeasurer,

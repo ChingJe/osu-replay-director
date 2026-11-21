@@ -2,7 +2,7 @@
 
 import { STYLE_PACK_LIMITS } from '@ord/core';
 import type { Item, Value } from '@ord/core';
-import type { HudState } from '../../types.ts';
+import type { HudState } from '../types.ts';
 
 /** How far back the key presses of `keys.presses` reach, real ms. Their `start` and `end` are real ms of the play too, like `time`. */
 const PRESS_WINDOW_MS = 10_000;

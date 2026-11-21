@@ -9,9 +9,9 @@ import type { Text } from 'pixi.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CLASSIC_THEME } from '@ord/core';
 import type { TextFrame } from '@ord/core';
-import { PackView } from '../src/render/hud/pack/pack-view.ts';
-import { PackTextMeasurer } from '../src/render/hud/pack/pack-text.ts';
-import type { PackResources } from '../src/render/hud/pack/pack-resources.ts';
+import { PackView } from '../src/render/pack/pack-view.ts';
+import { PackTextMeasurer } from '../src/render/pack/pack-text.ts';
+import type { PackResources } from '../src/render/pack/pack-resources.ts';
 
 const adapter = DOMAdapter.get();
 

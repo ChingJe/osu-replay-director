@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { STYLE_PACK_LIMITS } from '@ord/core';
 import type { Item, StrainPeaks } from '@ord/core';
-import { strainItems } from '../src/render/hud/pack/strain-items.ts';
+import { strainItems } from '../src/render/pack/strain-items.ts';
 
 const peaks = (skills: Record<string, number[]>): StrainPeaks => ({
   sectionMs: 400,

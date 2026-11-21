@@ -27,12 +27,12 @@ import type {
   PackProgram,
   Value,
 } from '@ord/core';
-import type { AssetMedia, Picture } from '../../media/asset-media.ts';
-import { avatarPictureKey } from '../../media/avatars.ts';
-import type { HudState } from '../../types.ts';
-import { elementTime } from '../custom-picture.ts';
-import type { FrameLayout, HudElement } from '../element.ts';
-import { liveTextValues } from '../live-text.ts';
+import type { AssetMedia, Picture } from '../media/asset-media.ts';
+import { avatarPictureKey } from '../media/avatars.ts';
+import type { HudState } from '../types.ts';
+import { elementTime } from '../hud/custom-picture.ts';
+import type { FrameLayout, HudElement } from '../hud/element.ts';
+import { liveTextValues } from '../hud/live-text.ts';
 import { fillTemplates, liveTemplates, paramValues, themeValues } from './pack-params.ts';
 import type { LiveTemplate } from './pack-params.ts';
 import { packResources } from './pack-resources.ts';

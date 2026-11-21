@@ -10,7 +10,7 @@ import { assetUses, timelineAssets } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { countOf } from '../../messages.ts';
 import type { StudioProject } from '../../project/project.ts';
-import { currentStyles } from '../../render/hud/pack/installed-packs.ts';
+import { currentStyles } from '../../render/pack/installed-packs.ts';
 
 /** The parts of a project the Media tab reads. */
 export type MediaProject = Pick<StudioProject, 'layout' | 'timeline' | 'media'>;

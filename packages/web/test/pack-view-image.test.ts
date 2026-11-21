@@ -7,9 +7,9 @@ import { Sprite, Texture } from 'pixi.js';
 import type { Container, Graphics } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import type { ImageFrame } from '@ord/core';
-import { PackView } from '../src/render/hud/pack/pack-view.ts';
-import type { DrawablePicture } from '../src/render/hud/pack/pack-view.ts';
-import type { PackTextMeasurer } from '../src/render/hud/pack/pack-text.ts';
+import { PackView } from '../src/render/pack/pack-view.ts';
+import type { DrawablePicture } from '../src/render/pack/pack-view.ts';
+import type { PackTextMeasurer } from '../src/render/pack/pack-text.ts';
 import { treeOf } from './display-tree.ts';
 
 const CONTEXT = { measurer: {} as PackTextMeasurer, resolution: 1 };

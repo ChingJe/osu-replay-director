@@ -15,9 +15,9 @@ import {
 } from '@ord/core';
 import type { ComponentTheme, OptionValues, PlacedElement } from '@ord/core';
 import { fakeTextMeasuring } from '../../../test-support/text-measure.ts';
-import { PackElement } from '../src/render/hud/pack/pack-element.ts';
+import { PackElement } from '../src/render/pack/pack-element.ts';
 import { resolveHudStyle } from '../src/render/hud/hud-styles.ts';
-import { liveTemplates, paramValues } from '../src/render/hud/pack/pack-params.ts';
+import { liveTemplates, paramValues } from '../src/render/pack/pack-params.ts';
 import { AssetMedia } from '../src/render/media/asset-media.ts';
 import { sleep } from '../../../test-support/timing.ts';
 import { computeLayout } from '../src/render/layout.ts';

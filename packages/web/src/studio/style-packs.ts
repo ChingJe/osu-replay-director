@@ -15,7 +15,7 @@ import type {
 import { el } from '../dom.ts';
 import { call } from '../ipc.ts';
 import { describeError } from '../messages.ts';
-import { setInstalledPacks } from '../render/hud/pack/installed-packs.ts';
+import { setInstalledPacks } from '../render/pack/installed-packs.ts';
 import { elementName } from '../project/layout-edit.ts';
 import { confirmDialog } from '../ui/confirm-dialog.ts';
 import { openDialog } from '../ui/dialog.ts';

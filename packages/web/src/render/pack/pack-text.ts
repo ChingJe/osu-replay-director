@@ -9,7 +9,7 @@ import { CanvasTextMetrics, TextStyle } from 'pixi.js';
 import type { ComponentTheme, FontRole, TextMeasurer, TextMetrics, TextRun } from '@ord/core';
 import { FONT_IDS, FONT_ROLES } from '@ord/core';
 import type { FontId } from '@ord/core';
-import { HUD_FONT_FAMILY, videoFontFamily } from '../font.ts';
+import { HUD_FONT_FAMILY, videoFontFamily } from '../hud/font.ts';
 import type { PackResources } from './pack-resources.ts';
 
 /** The CSS font list for the pack's `font` value `font`. */

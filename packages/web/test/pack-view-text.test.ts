@@ -8,8 +8,8 @@ import { describe, expect, it } from 'vitest';
 import type { FrameNode, TextFrame } from '@ord/core';
 
 type GroupFrame = Extract<FrameNode, { type: 'group' }>;
-import { PackView } from '../src/render/hud/pack/pack-view.ts';
-import type { PackTextMeasurer } from '../src/render/hud/pack/pack-text.ts';
+import { PackView } from '../src/render/pack/pack-view.ts';
+import type { PackTextMeasurer } from '../src/render/pack/pack-text.ts';
 
 const MEASURER = { style: () => new TextStyle({ fontSize: 16 }) } as unknown as PackTextMeasurer;
 const CONTEXT = { measurer: MEASURER, picture: () => null, resolution: 1 };

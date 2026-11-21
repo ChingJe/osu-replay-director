@@ -8,7 +8,7 @@ import type { OsuScore, PlayRecord, WidgetSources } from '@ord/core';
 import {
   leaderboardHistory,
   leaderboardHistorySource,
-} from '../src/render/hud/pack/leaderboard-history.ts';
+} from '../src/render/pack/leaderboard-history.ts';
 
 function score(name: string, pp: number): OsuScore {
   return {

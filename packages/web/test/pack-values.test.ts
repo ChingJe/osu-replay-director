@@ -10,8 +10,8 @@ import type {
   WidgetSources,
 } from '@ord/core';
 import { osuFile } from '../../../test-support/osu-file.ts';
-import { paramValues, themeValues } from '../src/render/hud/pack/pack-params.ts';
-import { readPackValues } from '../src/render/hud/pack/pack-values.ts';
+import { paramValues, themeValues } from '../src/render/pack/pack-params.ts';
+import { readPackValues } from '../src/render/pack/pack-values.ts';
 import type { HudState } from '../src/render/types.ts';
 
 const WINDOWS: HitWindows = { hit300: 40, hit100: 80, hit50: 120, missAfter: 130 };

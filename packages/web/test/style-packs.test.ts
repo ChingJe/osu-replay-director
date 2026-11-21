@@ -13,7 +13,7 @@ import {
   currentStyles,
   installedPacks,
   setInstalledPacks,
-} from '../src/render/hud/pack/installed-packs.ts';
+} from '../src/render/pack/installed-packs.ts';
 import { defaultLayout } from '@ord/core';
 import { optionGroups } from '../src/studio/panel/element-rows.ts';
 import { packUse, removalWarning } from '../src/studio/style-packs.ts';

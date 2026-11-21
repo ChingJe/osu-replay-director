@@ -5,8 +5,8 @@ import {
   PackResources,
   packResources,
   retainPackResources,
-} from '../src/render/hud/pack/pack-resources.ts';
-import { packFontFamily } from '../src/render/hud/pack/pack-text.ts';
+} from '../src/render/pack/pack-resources.ts';
+import { packFontFamily } from '../src/render/pack/pack-text.ts';
 
 const PACK = {
   sha256: 'f'.repeat(64),

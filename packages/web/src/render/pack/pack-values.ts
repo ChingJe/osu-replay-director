@@ -25,12 +25,12 @@ import type {
   WidgetFrame,
   WidgetSources,
 } from '@ord/core';
-import { starColor } from '../../star-colors.ts';
+import { starColor } from '../star-colors.ts';
 import { avatarRef, gradeColourOf, leaderboardRowItems } from './leaderboard-items.ts';
 import { modItems } from './mod-items.ts';
 import { pressItems } from './press-items.ts';
 import { strainItems } from './strain-items.ts';
-import type { HudState } from '../../types.ts';
+import type { HudState } from '../types.ts';
 
 /** What a value is read from, at one frame. */
 interface Frame {
