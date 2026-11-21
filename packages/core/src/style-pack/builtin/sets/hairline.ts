@@ -102,6 +102,7 @@ export const HAIRLINE_TOKENS: SetTokens = {
       playhead: { width: 2, inset: 0 },
       fill: 'var(--ink)',
       unplayed: 'alpha(var(--ink), 0.18)',
+      reading: 'accent',
       playheadFill: 'theme.accent',
       plates: false,
     },

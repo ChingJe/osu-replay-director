@@ -7,7 +7,7 @@ import type { SetTokens, StrainBars } from './token-types.ts';
 /** A legend entry: a swatch in the skill's colour and its name, from `x`. */
 function legendEntry(
   tokens: SetTokens,
-  skill: 'aim' | 'speed',
+  skill: 'aim' | 'speed' | 'reading',
   label: string,
   x: number,
 ): StyleNode[] {
@@ -54,6 +54,8 @@ function barsGraph(
       },
       { key: 'legend', kind: 'boolean', label: 'Title', default: true },
       { key: 'dim', kind: 'boolean', label: 'Dim the part not played', default: true },
+      { key: 'reading', kind: 'colour', label: 'Reading colour', default: bars.reading },
+      { key: 'showReading', kind: 'boolean', label: 'Show reading', default: true },
     ],
     vars: {
       shown: 'bins(strains, var(--bars))',
@@ -117,7 +119,7 @@ function barsGraph(
               {
                 ...setLabel(tokens, {
                   id: 'title-skills',
-                  text: 'Aim + speed',
+                  text: "{var(--showReading) ? 'Aim + speed + reading' : 'Aim + speed'}",
                   y: title.height / 2 + 0.5,
                 }),
                 // The skills follow the theme's letter case, or are in capitals like the name.
@@ -154,6 +156,23 @@ function barsGraph(
         },
       },
       {
+        // The top of each bar: the part of it that reading makes up.
+        type: 'repeat',
+        id: 'reading-bars',
+        visible: 'var(--showReading)',
+        each: 'var(--shown)',
+        max: 200,
+        item: {
+          type: 'rect',
+          visible: 'item.readingPart > 0',
+          x: `${inset.x} + index * var(--slot)`,
+          y: `box.height - ${inset.y} - max(1, item.total * (box.height - var(--top) - ${2 * inset.y}))`,
+          width: `max(1, var(--slot) - ${gap})`,
+          height: `min(max(1, item.total * (box.height - var(--top) - ${2 * inset.y})), item.readingPart * (box.height - var(--top) - ${2 * inset.y}))`,
+          fill: `(not var(--dim) or (index + 0.5) / count <= ${position}) ? var(--reading) : alpha(var(--reading), 0.4)`,
+        },
+      },
+      {
         type: 'rect',
         id: 'playhead',
         visible: 'strains.position != null',
@@ -168,8 +187,8 @@ function barsGraph(
 }
 
 /**
- * The aim and speed strain of the beatmap as two filled areas with the aim's outline, the part
- * not played yet dimmed, a line where the play is and a legend under it.
+ * The aim, speed and reading strain of the beatmap as three filled areas with the aim's outline,
+ * the part not played yet dimmed, a line where the play is and a legend under it.
  */
 export function strainGraphSet(tokens: SetTokens): StylePackManifest {
   const { shape } = tokens.strainGraph;
@@ -193,9 +212,9 @@ export function strainGraphSet(tokens: SetTokens): StylePackManifest {
     });
   }
   // A strain of 1 is a pixel below the graph's top, so that the aim's outline stays in the box.
-  const heightOf = (skill: 'aim' | 'speed'): string =>
+  const heightOf = (skill: 'aim' | 'speed' | 'reading'): string =>
     `1 + (1 - item.${skill}) * (var(--graphHeight) - 2)`;
-  const area = (skill: 'aim' | 'speed'): StyleNode =>
+  const area = (skill: 'aim' | 'speed' | 'reading'): StyleNode =>
     curveNode({
       id: `${skill}-area`,
       width: 'var(--graphWidth)',
@@ -204,13 +223,15 @@ export function strainGraphSet(tokens: SetTokens): StylePackManifest {
       paint: { fill: `alpha(mix(var(--${skill}), #000000, 0.45), 0.85)` },
     });
   return setManifest(tokens, 'strainGraph', {
-    description: 'Aim and speed strain as filled areas, the unplayed part dimmed.',
+    description: 'Aim, speed and reading strain as filled areas, the unplayed part dimmed.',
     ...boxAndPlace('strainGraph'),
     params: [
       { key: 'aim', kind: 'colour', label: 'Aim colour', default: shape.aim },
       { key: 'speed', kind: 'colour', label: 'Speed colour', default: shape.speed },
+      { key: 'reading', kind: 'colour', label: 'Reading colour', default: shape.reading },
       { key: 'legend', kind: 'boolean', label: 'Legend', default: true },
       { key: 'dim', kind: 'boolean', label: 'Dim the part not played', default: true },
+      { key: 'showReading', kind: 'boolean', label: 'Show reading', default: true },
     ],
     vars: {
       graphWidth: 'box.width',
@@ -234,6 +255,12 @@ export function strainGraphSet(tokens: SetTokens): StylePackManifest {
             paint: { stroke: { width: 1.5, colour: 'var(--aim)' } },
           }),
           area('speed'),
+          {
+            type: 'group',
+            id: 'reading',
+            visible: 'var(--showReading)',
+            children: [area('reading')],
+          },
           {
             type: 'rect',
             id: 'dim',
@@ -259,6 +286,12 @@ export function strainGraphSet(tokens: SetTokens): StylePackManifest {
             children: [
               ...legendEntry(tokens, 'aim', 'aim', 14),
               ...legendEntry(tokens, 'speed', 'speed', 90),
+              {
+                type: 'group',
+                id: 'reading-legend',
+                visible: 'var(--showReading)',
+                children: legendEntry(tokens, 'reading', 'reading', 166),
+              },
             ],
           },
         ],

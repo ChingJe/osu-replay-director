@@ -606,12 +606,13 @@ export interface StrainGraphTokens {
   readonly shape: StrainAreas | StrainBars;
 }
 
-/** Aim and speed as two filled areas, the part not played yet dimmed, with a legend under them. */
+/** Aim, speed and reading as filled areas, the part not played yet dimmed, with a legend under them. */
 export interface StrainAreas {
   readonly kind: 'areas';
-  /** The default colours of the two skills. */
+  /** The default colours of the three skills. */
   readonly aim: string;
   readonly speed: string;
+  readonly reading: string;
   /** The colour drawn over the part of the graph not played yet. */
   readonly dim: string;
   /** The line that marks where the play is. */
@@ -624,7 +625,8 @@ export interface StrainAreas {
  * The strain cut into bars: `count` of them (the option's default), `inset` px in from the edges,
  * `gap` apart, the played ones in `fill`, with a `title` strip above (the legend), the bars not
  * played yet in `unplayed` and a line in `playheadFill` (its width and reach are `playhead`)
- * where the play is. The colours are colour expressions (the ink, the accent, a `#rrggbb`).
+ * where the play is. The top of each bar is the part of it that reading makes up, in `reading`
+ * (the option's default). The colours are colour expressions (the ink, the accent, a `#rrggbb`).
  */
 export interface StrainBars {
   readonly kind: 'bars';
@@ -647,6 +649,8 @@ export interface StrainBars {
   readonly playhead: { readonly width: number; readonly inset: number };
   readonly fill: string;
   readonly unplayed: string;
+  /** The default colour of the reading segment; a theme role or a `#rrggbb`, as an option takes it. */
+  readonly reading: string;
   readonly playheadFill: string;
   /**
    * Whether the chart and the title stand on plates of the surface, the title with a mark in the

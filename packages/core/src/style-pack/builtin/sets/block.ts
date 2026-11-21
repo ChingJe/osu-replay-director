@@ -111,6 +111,7 @@ export const BLOCK_TOKENS: SetTokens = {
       playhead: { width: 2, inset: 4 },
       fill: 'theme.text',
       unplayed: '#3a3a40',
+      reading: '#ff3b30',
       playheadFill: 'theme.accent',
       plates: true,
     },

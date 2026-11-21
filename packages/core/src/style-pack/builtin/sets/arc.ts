@@ -107,6 +107,7 @@ export const ARC_TOKENS: SetTokens = {
       kind: 'areas',
       aim: '#7fdc8a',
       speed: '#c97a6c',
+      reading: '#ff6b6b',
       dim: 'alpha(#000000, 0.55)',
       playhead: '#eeeeee',
       legendHeight: 30,

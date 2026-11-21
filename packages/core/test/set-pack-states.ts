@@ -61,12 +61,18 @@ function board(count = 8): Item[] {
 
 /** The strain graph: sixty sections rising and falling. */
 function strains(): Item[] {
-  return Array.from({ length: 60 }, (_, index) => ({
-    x: (index + 0.5) / 60,
-    aim: 0.3 + 0.25 * Math.sin(index / 5) + (index > 42 && index < 52 ? 0.25 : 0),
-    speed: 0.15 + 0.1 * Math.cos(index / 4),
-    total: 0.4 + 0.5 * Math.abs(Math.sin(index / 6)),
-  }));
+  return Array.from({ length: 60 }, (_, index) => {
+    const total = 0.4 + 0.5 * Math.abs(Math.sin(index / 6));
+    return {
+      x: (index + 0.5) / 60,
+      aim: 0.3 + 0.25 * Math.sin(index / 5) + (index > 42 && index < 52 ? 0.25 : 0),
+      speed: 0.15 + 0.1 * Math.cos(index / 4),
+      reading: 0.2 + 0.12 * Math.sin(index / 7 + 1),
+      total,
+      // Reading is a part of the total, a quarter to a third of it.
+      readingPart: total * (0.3 + 0.05 * Math.sin(index / 3)),
+    };
+  });
 }
 
 /** The key presses of the last seconds: a few on each key, the second key held at the end. */
@@ -214,6 +220,7 @@ export const PACK_STATES: readonly PackState[] = [
   // The ends of the strain graph and a board that fills the rows the leaderboard can have.
   { name: 'strain-start', only: ['strainGraph'], values: { 'strains.position': 0 } },
   { name: 'strain-end', only: ['strainGraph'], values: { 'strains.position': 1 } },
+  { name: 'reading-off', only: ['strainGraph'], params: { showReading: false } },
   {
     name: 'crowded',
     only: ['leaderboard'],

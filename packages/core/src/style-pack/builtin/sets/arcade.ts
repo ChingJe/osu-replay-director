@@ -129,6 +129,7 @@ export const ARCADE_TOKENS: SetTokens = {
       playhead: { width: 3, inset: 0 },
       fill: 'theme.accent',
       unplayed: 'alpha(#000000, 0.6)',
+      reading: '#ff3d3d',
       playheadFill: '#ffffff',
       plates: false,
     },

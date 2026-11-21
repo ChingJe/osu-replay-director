@@ -54,7 +54,13 @@ describe('the Block packs', () => {
       gap: 120,
     });
     expect(defaults('score')).toEqual({ separator: 'comma' });
-    expect(defaults('strainGraph')).toEqual({ bars: 60, legend: true, dim: true });
+    expect(defaults('strainGraph')).toEqual({
+      bars: 60,
+      legend: true,
+      dim: true,
+      reading: '#ff3b30',
+      showReading: true,
+    });
   });
 });
 

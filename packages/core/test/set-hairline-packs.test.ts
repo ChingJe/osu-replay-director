@@ -89,7 +89,14 @@ describe('the Hairline packs', () => {
     });
     expect(defaults('score')).toEqual({ ink: 'text', separator: 'comma', label: true });
     expect(defaults('stars')).toEqual({ ink: 'text', label: true });
-    expect(defaults('strainGraph')).toEqual({ ink: 'text', bars: 60, legend: true, dim: true });
+    expect(defaults('strainGraph')).toEqual({
+      ink: 'text',
+      bars: 60,
+      legend: true,
+      dim: true,
+      reading: 'accent',
+      showReading: true,
+    });
     // No profile pictures in the rows.
     expect(Object.keys(defaults('leaderboard'))).toEqual(['ink', 'rows', 'order', 'footer']);
   });
