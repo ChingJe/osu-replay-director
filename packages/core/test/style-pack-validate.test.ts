@@ -860,10 +860,15 @@ describe('animations and keyframes', () => {
       'out-quad',
       'out-cubic',
       'out-quint',
+      'in-back',
       'out-back',
+      'in-out-back',
       'out-elastic',
       'cubic-bezier(0.4, 0, 0.2, 1)',
       'steps(4)',
+      'out-back(1.5)',
+      'in-back(0)',
+      'in-out-back(10)',
     ]) {
       expect(
         problems(animated({ keyframes: 'pop', on: 'combo.increase', duration: '150ms', easing })),
@@ -912,6 +917,13 @@ describe('animations and keyframes', () => {
       'root[0].animations[0].easing',
       'must be',
     );
+    for (const easing of ['out-back(11)', 'in-back(-1)', 'out-back(hp)']) {
+      expectProblem(
+        animated({ keyframes: 'pop', on: 'miss', duration: 1, easing }),
+        'root[0].animations[0].easing',
+        'overshoot',
+      );
+    }
     expectProblem(
       animated({ keyframes: 'pop', on: 'miss', duration: 1, iterations: 0 }),
       'root[0].animations[0].iterations',

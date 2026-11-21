@@ -69,6 +69,24 @@ describe('ease', () => {
     expect(at('ease(1, steps(4))')).toBe('1');
   });
 
+  it('takes the back curves with an overshoot of their own, written out', () => {
+    expect(at('fixed(ease(0.5, out-back(1.5)), 12)')).toBe(
+      (1 + 2.5 * (0.5 - 1) ** 3 + 1.5 * (0.5 - 1) ** 2).toFixed(12),
+    );
+    expect(at('fixed(ease(0.5, out-back(1.70158)), 6)')).toBe(at('fixed(ease(0.5, out-back), 6)'));
+    expect(at('fixed(ease(0.25, in-back(2)), 6)')).toBe((3 * 0.25 ** 3 - 2 * 0.25 ** 2).toFixed(6));
+    expect(Number(at('fixed(ease(0.1, in-out-back(1.5)), 6)'))).toBeLessThan(0);
+    expect(problem('ease(0.5, out-back(1.5))')).toBeNull();
+    expect(problem('ease(0.5, in-back(0))')).toBeNull();
+    expect(problem('ease(0.5, in-out-back(10))')).toBeNull();
+    for (const bad of ['out-back(11)', 'in-back(-1)', 'in-out-back(hp)', 'out-back(1 + 1)']) {
+      expect(problem(`ease(0.5, ${bad})`), bad).toContain(
+        'with an overshoot that is not a number written out from 0 to 10',
+      );
+    }
+    expect(problem('ease(0.5, out-back(1, 2))')).toBe('root[0].text: calls out-back() with 2 arguments');
+  });
+
   it('holds its first argument between 0 and 1, and lets the easing overshoot', () => {
     expect(at('ease(2, out-cubic)')).toBe('1');
     expect(at('ease(-3, out-quad)')).toBe('0');

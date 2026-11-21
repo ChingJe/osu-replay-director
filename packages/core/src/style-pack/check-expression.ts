@@ -15,7 +15,13 @@ import {
   isSceneType,
 } from './catalogue.ts';
 import type { ExprType } from './catalogue.ts';
-import { EASING_NAMES, FUNCTIONS, STOP_FUNCTION } from './catalogue-functions.ts';
+import {
+  BACK_OVERSHOOT_MAX,
+  EASING_CALLS,
+  EASING_NAMES,
+  FUNCTIONS,
+  STOP_FUNCTION,
+} from './catalogue-functions.ts';
 import { STYLE_PACK_LIMITS } from './limits.ts';
 import { checkFieldName, joinSources, requireListScope } from './check-lists.ts';
 import type { ExprScope, Usage } from './check-scope.ts';
@@ -305,9 +311,18 @@ function checkConstantCount(name: string, args: readonly Expr[]): void {
     const easing = args[1];
     const written =
       (easing?.kind === 'name' && (EASING_NAMES as readonly string[]).includes(easing.name)) ||
-      (easing?.kind === 'call' && (easing.name === 'cubic-bezier' || easing.name === 'steps'));
+      (easing?.kind === 'call' && (EASING_CALLS as readonly string[]).includes(easing.name));
     if (!written) {
       throw new ExpressionError('calls ease() with an easing that is not written out');
+    }
+    return;
+  }
+  if (name === 'in-back' || name === 'out-back' || name === 'in-out-back') {
+    const overshoot = literalNumber(args[0]);
+    if (overshoot === null || overshoot < 0 || overshoot > BACK_OVERSHOOT_MAX) {
+      throw new ExpressionError(
+        `calls ${name}() with an overshoot that is not a number written out from 0 to ${BACK_OVERSHOOT_MAX}`,
+      );
     }
     return;
   }

@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { compilePack } from '../src/style-pack/run/program.ts';
-import { cubicBezier, namedEasing, steps } from '../src/style-pack/run/easing.ts';
+import {
+  cubicBezier,
+  inBack,
+  inOutBack,
+  namedEasing,
+  outBack,
+  steps,
+} from '../src/style-pack/run/easing.ts';
 import { PackBeatmap } from '../src/style-pack/run/beatmap-facts.ts';
 import { makeMap } from './game-helpers.ts';
 import { buildPackPlayData, transitionLag } from '../src/style-pack/run/play-data.ts';
@@ -227,7 +234,9 @@ describe('easing curves', () => {
       'out-quad',
       'out-cubic',
       'out-quint',
+      'in-back',
       'out-back',
+      'in-out-back',
       'out-elastic',
       'in-quad',
     ]) {
@@ -242,6 +251,49 @@ describe('easing curves', () => {
     expect(cubicBezier(0.25, 0.1, 0.25, 1)(0.5)).toBeCloseTo(0.8024, 3);
     expect(steps(4)(0.3)).toBe(0.25);
     expect(steps(4)(1)).toBe(1);
+  });
+});
+
+/** The back curve of the card scenes' renderer, written as it is there (overshoot 1.5). */
+function sceneBackOut(u: number): number {
+  const c = 1.5;
+  return 1 + (c + 1) * (u - 1) ** 3 + c * (u - 1) ** 2;
+}
+
+describe('the back curves with an overshoot of their own', () => {
+  it('out-back(1.5) is the card scenes’ curve bit for bit over a dense grid', () => {
+    const easing = outBack(1.5);
+    for (let i = 0; i <= 2000; i++) {
+      const t = i / 2000;
+      expect(easing(t)).toBe(sceneBackOut(t));
+    }
+    // The odd points between the grid's, where the last digit is easiest to lose.
+    for (let i = 0; i < 2000; i++) expect(easing(i * 0.000_517_3)).toBe(sceneBackOut(i * 0.000_517_3));
+  });
+
+  it('the bare names are the overshoot 1.70158, and the curves reach the ends', () => {
+    for (const [name, make] of [
+      ['in-back', inBack],
+      ['out-back', outBack],
+      ['in-out-back', inOutBack],
+    ] as const) {
+      for (let i = 0; i <= 100; i++) expect(namedEasing(name)!(i / 100)).toBe(make(1.70158)(i / 100));
+      for (const overshoot of [0, 0.5, 1.5, 4, 10]) {
+        expect(make(overshoot)(0)).toBeCloseTo(0, 12);
+        expect(make(overshoot)(1)).toBeCloseTo(1, 12);
+      }
+    }
+  });
+
+  it('go the way their names say, and no overshoot is the plain curve', () => {
+    expect(inBack(1.5)(0.2)).toBeLessThan(0);
+    expect(outBack(1.5)(0.8)).toBeGreaterThan(1);
+    expect(inOutBack(1.5)(0.1)).toBeLessThan(0);
+    expect(inOutBack(1.5)(0.9)).toBeGreaterThan(1);
+    expect(inOutBack(1.5)(0.5)).toBeCloseTo(0.5, 12);
+    expect(outBack(0)(0.5)).toBeCloseTo(0.875, 12);
+    expect(inBack(0)(0.5)).toBeCloseTo(0.125, 12);
+    expect(outBack(3)(0.8)).toBeGreaterThan(outBack(1)(0.8));
   });
 });
 

@@ -447,7 +447,7 @@ argument gives no value.
 | `fixed(number, number)` | `text` | `fixed(x, n)`: the number written with n decimals. |
 | `thousands(number, text?)` | `text` | `thousands(x, sep)`: the number rounded to a whole number and written with sep (at most 2 characters; a comma when left out) between thousands: `1,284`, or `1 284` with a space. |
 | `pad(number, number)` | `text` | `pad(x, n)`: the whole number written with leading zeros to n digits. |
-| `ease(number, easing)` | `number` | `ease(t, easing)`: t (held between 0 and 1) put through the easing, which is a name or `cubic-bezier(…)` or `steps(…)` written out, as an animation does; it may overshoot 0 to 1 (`out-back`). |
+| `ease(number, easing)` | `number` | `ease(t, easing)`: t (held between 0 and 1) put through the easing, which is a name or a call (`cubic-bezier(…)`, `steps(…)`, `out-back(s)`) written out, as an animation does; it may overshoot 0 to 1 (`out-back`). |
 | `alpha(colour, number)` | `colour` | `alpha(colour, a)`: the colour with its opacity multiplied by a (0 to 1). |
 | `mix(colour, colour, number)` | `colour` | `mix(a, b, t)`: the colour a at t = 0, b at t = 1. |
 | `luma(colour)` | `number` | `luma(colour)`: the relative luminance of the colour, 0 (black) to 1 (white), as WCAG 2.x defines it (the sRGB channels made linear, weighted 0.2126 red, 0.7152 green, 0.0722 blue). The alpha is ignored. |
@@ -469,12 +469,15 @@ argument gives no value.
 | `countUp(text, number)` | `text` | `countUp(text, t)`: every number in the text multiplied by t (0 to 1), written as it was: the same decimals, with thousands separators if it had them (`#1,284` at 0.5 is `#642`). |
 | `cubic-bezier(number, number, number, number)` | `easing` | An easing curve, for an animation or `transition()`. |
 | `steps(number)` | `easing` | An easing that jumps in n equal steps. |
+| `in-back(number)` | `easing` | `in-back(s)`: the easing `in-back` with the overshoot s (a number written out, 0 to 10; the bare name is 1.70158). |
+| `out-back(number)` | `easing` | `out-back(s)`: the easing `out-back` with the overshoot s (a number written out, 0 to 10; the bare name is 1.70158). |
+| `in-out-back(number)` | `easing` | `in-out-back(s)`: the easing `in-out-back` with the overshoot s (a number written out, 0 to 10; the bare name is 1.70158). |
 
 A colour stop with a position inside `linear-gradient` is written `#rrggbb 80%` (the program reads it as a call of `stop`, which is not a function a pack writes).
 
 ### Easings
 
-`linear`, `ease`, `ease-in`, `ease-out`, `ease-in-out`, `in-quad`, `out-quad`, `out-cubic`, `out-quint`, `out-back`, `out-elastic`, `cubic-bezier(a, b, c, d)` and `steps(n)`.
+`linear`, `ease`, `ease-in`, `ease-out`, `ease-in-out`, `in-quad`, `out-quad`, `out-cubic`, `out-quint`, `in-back`, `out-back`, `in-out-back`, `out-elastic`, `cubic-bezier(a, b, c, d)`, `steps(n)` and the back curves with an overshoot of their own, `in-back(s)`, `out-back(s)` and `in-out-back(s)` (s a number written out, 0 to 10; the bare names use 1.70158).
 
 ## Limits
 

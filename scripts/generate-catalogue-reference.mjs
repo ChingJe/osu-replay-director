@@ -242,7 +242,7 @@ function functionsSection() {
     '',
     '### Easings',
     '',
-    `${functions.EASING_NAMES.map(code).join(', ')}, \`cubic-bezier(a, b, c, d)\` and \`steps(n)\`.`,
+    `${functions.EASING_NAMES.map(code).join(', ')}, \`cubic-bezier(a, b, c, d)\`, \`steps(n)\` and the back curves with an overshoot of their own, \`in-back(s)\`, \`out-back(s)\` and \`in-out-back(s)\` (s a number written out, 0 to 10; the bare names use 1.70158).`,
   ].join('\n');
 }
 

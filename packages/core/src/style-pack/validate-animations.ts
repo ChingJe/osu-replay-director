@@ -6,7 +6,7 @@
 
 import { isPlainObject } from '../field-checks.ts';
 import { EVENTS, isSceneType } from './catalogue.ts';
-import { EASING_NAMES } from './catalogue-functions.ts';
+import { EASING_CALLS, EASING_NAMES } from './catalogue-functions.ts';
 import type { ExprScope } from './check-scope.ts';
 import { STYLE_PACK_LIMITS } from './limits.ts';
 import type { PackContext } from './pack-context.ts';
@@ -119,9 +119,12 @@ export function checkEasing(context: PackContext, easing: unknown, path: string)
     return;
   }
   if ((EASING_NAMES as readonly string[]).includes(easing)) return;
-  if (/^(?:cubic-bezier|steps)\(/.test(easing)) {
+  if (EASING_CALLS.some((call) => easing.startsWith(`${call}(`))) {
     context.expression(path, easing, context.scope({ paramsOnly: true }));
     return;
   }
-  context.report(path, `must be ${EASING_NAMES.join(', ')}, cubic-bezier(a, b, c, d) or steps(n)`);
+  context.report(
+    path,
+    `must be ${EASING_NAMES.join(', ')}, cubic-bezier(a, b, c, d), steps(n) or a back curve with an overshoot such as out-back(1.5)`,
+  );
 }

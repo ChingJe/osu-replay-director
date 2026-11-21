@@ -6,7 +6,7 @@
 import { dict } from './catalogue.ts';
 import type { ExprType } from './catalogue.ts';
 
-/** The easing names an animation or `transition()` may use besides `cubic-bezier` and `steps`. */
+/** The easing names an animation or `transition()` may use besides the calls in `EASING_CALLS`. */
 export const EASING_NAMES = [
   'linear',
   'ease',
@@ -17,9 +17,26 @@ export const EASING_NAMES = [
   'out-quad',
   'out-cubic',
   'out-quint',
+  'in-back',
   'out-back',
+  'in-out-back',
   'out-elastic',
 ] as const;
+
+/**
+ * The easings that are written as a call: `cubic-bezier(a, b, c, d)`, `steps(n)` and the back
+ * curves with their own overshoot `out-back(s)`, `in-back(s)` and `in-out-back(s)`.
+ */
+export const EASING_CALLS = [
+  'cubic-bezier',
+  'steps',
+  'in-back',
+  'out-back',
+  'in-out-back',
+] as const;
+
+/** The largest overshoot a back curve call may ask for (`out-back(s)`). */
+export const BACK_OVERSHOOT_MAX = 10;
 
 /** How a function is called: its argument types, and the type it gives. */
 export interface FunctionSignature {
@@ -94,7 +111,7 @@ export const FUNCTIONS: Readonly<Record<string, FunctionSignature>> = dict<Funct
   },
   ease: {
     description:
-      '`ease(t, easing)`: t (held between 0 and 1) put through the easing, which is a name or `cubic-bezier(…)` or `steps(…)` written out, as an animation does; it may overshoot 0 to 1 (`out-back`).',
+      '`ease(t, easing)`: t (held between 0 and 1) put through the easing, which is a name or a call (`cubic-bezier(…)`, `steps(…)`, `out-back(s)`) written out, as an animation does; it may overshoot 0 to 1 (`out-back`).',
     args: ['number', 'easing'],
     result: 'number',
   },
@@ -229,6 +246,24 @@ export const FUNCTIONS: Readonly<Record<string, FunctionSignature>> = dict<Funct
   },
   steps: {
     description: 'An easing that jumps in n equal steps.',
+    args: ['number'],
+    result: 'easing',
+  },
+  'in-back': {
+    description:
+      '`in-back(s)`: the easing `in-back` with the overshoot s (a number written out, 0 to 10; the bare name is 1.70158).',
+    args: ['number'],
+    result: 'easing',
+  },
+  'out-back': {
+    description:
+      '`out-back(s)`: the easing `out-back` with the overshoot s (a number written out, 0 to 10; the bare name is 1.70158).',
+    args: ['number'],
+    result: 'easing',
+  },
+  'in-out-back': {
+    description:
+      '`in-out-back(s)`: the easing `in-out-back` with the overshoot s (a number written out, 0 to 10; the bare name is 1.70158).',
     args: ['number'],
     result: 'easing',
   },

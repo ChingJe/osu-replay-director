@@ -1,7 +1,8 @@
 /**
  * The easing curves of animations and `transition()`: CSS's `linear`, `ease`, `ease-in`,
  * `ease-out`, `ease-in-out`, `cubic-bezier(a, b, c, d)` and `steps(n)`, and a few of the
- * application's own. An easing maps the progress 0–1 of an interval to the share 0–1 of the
+ * application's own (among them the back curves, which a name gives with the usual overshoot and
+ * a call `out-back(s)` with the overshoot `s`). An easing maps the progress 0–1 of an interval to the share 0–1 of the
  * change that is made (it may overshoot).
  */
 
@@ -50,7 +51,36 @@ export function steps(count: number): Easing {
   return (progress) => (progress >= 1 ? 1 : Math.floor(Math.max(0, progress) * n) / n);
 }
 
+/** The overshoot the bare names `in-back`, `out-back` and `in-out-back` use. */
 const BACK = 1.70158;
+/** Starts by pulling back before it goes forward, by `overshoot`. */
+export function inBack(overshoot: number): Easing {
+  return (t) => (overshoot + 1) * t ** 3 - overshoot * t ** 2;
+}
+
+/** Goes beyond the end by `overshoot` and comes back: `1 + (s + 1)(t - 1)³ + s(t - 1)²`. */
+export function outBack(overshoot: number): Easing {
+  return (t) => 1 + (overshoot + 1) * (t - 1) ** 3 + overshoot * (t - 1) ** 2;
+}
+
+/** `in-back` over the first half and `out-back` over the second; the overshoot is scaled 1.525. */
+export function inOutBack(overshoot: number): Easing {
+  const c = overshoot * 1.525;
+  return (t) =>
+    t < 0.5
+      ? ((2 * t) ** 2 * ((c + 1) * 2 * t - c)) / 2
+      : ((2 * t - 2) ** 2 * ((c + 1) * (2 * t - 2) + c) + 2) / 2;
+}
+
+/** The back curves a call `name(s)` makes, by name. */
+export const BACK_CURVES: Readonly<Record<string, (overshoot: number) => Easing>> = Object.freeze(
+  Object.assign(Object.create(null) as Record<string, (overshoot: number) => Easing>, {
+    'in-back': inBack,
+    'out-back': outBack,
+    'in-out-back': inOutBack,
+  }),
+);
+
 const ELASTIC = (2 * Math.PI) / 3;
 
 const NAMED: Readonly<Record<string, Easing>> = Object.freeze(
@@ -64,7 +94,9 @@ const NAMED: Readonly<Record<string, Easing>> = Object.freeze(
     'out-quad': (t: number) => t * (2 - t),
     'out-cubic': (t: number) => 1 - (1 - t) ** 3,
     'out-quint': (t: number) => 1 - (1 - t) ** 5,
-    'out-back': (t: number) => 1 + (BACK + 1) * (t - 1) ** 3 + BACK * (t - 1) ** 2,
+    'in-back': inBack(BACK),
+    'out-back': outBack(BACK),
+    'in-out-back': inOutBack(BACK),
     'out-elastic': (t: number) =>
       t <= 0 ? 0 : t >= 1 ? 1 : 2 ** (-10 * t) * Math.sin((t * 10 - 0.75) * ELASTIC) + 1,
   }),

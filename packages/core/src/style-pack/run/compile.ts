@@ -10,9 +10,9 @@
  */
 
 import { ENDS, EVENTS } from '../catalogue.ts';
-import { EASING_NAMES, STOP_FUNCTION } from '../catalogue-functions.ts';
+import { EASING_CALLS, EASING_NAMES, STOP_FUNCTION } from '../catalogue-functions.ts';
 import type { Expr } from '../expression.ts';
-import { cubicBezier, namedEasing, steps } from './easing.ts';
+import { BACK_CURVES, cubicBezier, namedEasing, steps } from './easing.ts';
 import type { Easing } from './easing.ts';
 import { fixed, pad, thousands } from './format.ts';
 import type { EvalScope, Evaluator } from './scope.ts';
@@ -435,18 +435,20 @@ function compileSince(event: Expr): Evaluator {
   return (scope) => scope.play?.since(name, scope.time) ?? null;
 }
 
-/** The easing an expression gives: a name, `cubic-bezier(…)` or `steps(…)`; linear when it fails. */
+/** The easing an expression gives: a name or a call of one (`cubic-bezier(…)`, `steps(…)`, `out-back(s)`); linear when it fails. */
 export function compileEasing(expr: Expr): (scope: EvalScope) => Easing {
   if (expr.kind === 'name' && (EASING_NAMES as readonly string[]).includes(expr.name)) {
     const easing = namedEasing(expr.name)!;
     return () => easing;
   }
-  if (expr.kind === 'call' && (expr.name === 'cubic-bezier' || expr.name === 'steps')) {
+  if (expr.kind === 'call' && (EASING_CALLS as readonly string[]).includes(expr.name)) {
     const args = expr.args.map(compile);
     const make = expr.name;
     return (scope) => {
       const numbers = args.map((arg) => arg(scope));
       if (!numbers.every((n): n is number => typeof n === 'number')) return linear;
+      const back = BACK_CURVES[make];
+      if (back !== undefined) return back(numbers[0]!);
       return make === 'steps'
         ? steps(numbers[0]!)
         : cubicBezier(numbers[0]!, numbers[1]!, numbers[2]!, numbers[3]!);
