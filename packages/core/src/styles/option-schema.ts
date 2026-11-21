@@ -181,6 +181,26 @@ export function checkOptionValues(schema: OptionSchema, value: unknown, path: st
 }
 
 /**
+ * Throws `Invalid` when `values` (already of the shape `checkOptionShape` accepts) gives an
+ * option of `schema` a value it does not accept. Options the schema does not have are let pass
+ * (a style from another version: they are dropped when the values are resolved); with no schema
+ * (a style this version does not have) every value passes.
+ */
+export function checkKnownOptionValues(
+  schema: OptionSchema | undefined,
+  values: Readonly<Record<string, unknown>>,
+  path: string,
+): void {
+  if (schema === undefined) return;
+  for (const [key, entry] of Object.entries(values)) {
+    const spec = schema.find((option) => option.key === key);
+    if (spec !== undefined && !acceptsValue(spec, entry)) {
+      fail(`${path}.${key}`, `a valid ${spec.kind} option`);
+    }
+  }
+}
+
+/**
  * Throws `Invalid` unless `value` is a set of option values of any style: at most
  * {@link MAX_OPTIONS} keys of the option key form, each a finite number, true or false, or a
  * text of at most {@link MAX_OPTION_TEXT} characters (for stored data whose style may be one

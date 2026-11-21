@@ -6,9 +6,10 @@
 
 import type { SkinInfo } from '../api-library.ts';
 import type { ExportJob } from '../export/job.ts';
+import { jobStyles } from '../export/job-packs.ts';
 import { copyData } from '../field-checks.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
-import { resolveSceneLooks, sceneChoices } from '../scenes/scene-styles.ts';
+import { resolveSceneLooks } from '../scenes/scene-styles.ts';
 import { BUILTIN_STYLES } from '../style-pack/builtin-styles.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import { timelineAssets } from '../edit/media-assets.ts';
@@ -78,7 +79,7 @@ export function layoutPresetWithParts(
 
 /**
  * `job` in the look of `layoutPreset`: each part the layout preset has takes the place of the job's (the
- * theme and scenes resolved against the application's styles; the skin, as `skinId`, and the
+ * theme, and the scenes resolved against the application's styles and the packs the job carries; the skin, as `skinId`, and the
  * gameplay look; Auto's cursor when Auto plays; the video settings and the file name
  * template); the parts it lacks are left as they are. The layout preset's layout and time line are not
  * applied here: the clips of the job's time line refer to its layout and its play, so the job is
@@ -98,7 +99,8 @@ export function applyLayoutPresetToJob(
   const { parts } = layoutPreset;
   if (parts.theme !== undefined) result.look.theme = copyData(parts.theme);
   if (parts.scenes !== undefined) {
-    result.look.scenes = resolveSceneLooks(sceneChoices(parts.scenes), BUILTIN_STYLES).scenes;
+    // The packs the job carries are the ones its scenes can be drawn in.
+    result.look.scenes = resolveSceneLooks(parts.scenes, jobStyles(result.look.stylePacks)).scenes;
   }
   if (parts.skin !== undefined) {
     result.look.skinId = skinId;

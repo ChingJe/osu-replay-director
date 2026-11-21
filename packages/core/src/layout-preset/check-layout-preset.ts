@@ -36,9 +36,9 @@ import {
 import { checkVideoLayout } from '../layout/check-layout.ts';
 import type { VideoLayout } from '../layout/layout.ts';
 import { assetReferences } from '../layout/layout-assets.ts';
-import { checkSceneLooks } from '../scenes/check-template.ts';
+import { checkStoredScenes } from '../scenes/check-scene-choices.ts';
 import { BUILTIN_STYLES } from '../style-pack/builtin-styles.ts';
-import { acceptsValue } from '../styles/option-schema.ts';
+import { checkKnownOptionValues } from '../styles/option-schema.ts';
 import { STYLE_ID } from '../styles/registry.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import { checkComponentTheme } from '../theme/theme.ts';
@@ -100,17 +100,15 @@ function checkParts(
     // The values of options a known style has must be valid; options it does not have (added
     // by a newer version) are dropped when the layout preset is applied.
     for (const [index, element] of elements.entries()) {
-      const style = registry.get(element.styleId);
-      for (const [key, option] of Object.entries(element.options)) {
-        const spec = style?.options.find((entry) => entry.key === key);
-        if (spec !== undefined && !acceptsValue(spec, option)) {
-          fail(`${path}.layout.elements[${index}].options.${key}`, `a valid ${spec.kind} option`);
-        }
-      }
+      checkKnownOptionValues(
+        registry.get(element.styleId)?.options,
+        element.options,
+        `${path}.layout.elements[${index}].options`,
+      );
     }
   }
   if (Object.hasOwn(parts, 'theme')) checkComponentTheme(parts.theme, `${path}.theme`);
-  if (Object.hasOwn(parts, 'scenes')) checkSceneLooks(parts.scenes, `${path}.scenes`, null);
+  if (Object.hasOwn(parts, 'scenes')) checkStoredScenes(parts.scenes, `${path}.scenes`, registry);
   if (Object.hasOwn(parts, 'timeline')) checkTimelineRules(parts.timeline, `${path}.timeline`);
   if (Object.hasOwn(parts, 'tracks')) {
     // The saved clips show the layout's elements and play the layout preset's sound files.

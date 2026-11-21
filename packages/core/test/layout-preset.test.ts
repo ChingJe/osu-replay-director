@@ -337,14 +337,12 @@ describe('checkLayoutPreset', () => {
         edited((p) => (p.parts.scenes!.results.styleId = 'builtin:playerCard.left')),
       ],
       [
-        'parts.scenes.results.template.elements must be a list of at most 200',
-        edited((p) => {
-          const template = p.parts.scenes!.results.template;
-          template.elements = Array.from({ length: 201 }, (_, i) => ({
-            ...template.elements[0]!,
-            id: `e${i}`,
-          }));
-        }),
+        'parts.scenes.results must be an object with the fields styleId, options',
+        edited((p) => Object.assign(p.parts.scenes!.results, { template: {} })),
+      ],
+      [
+        'parts.scenes.results.options.big must be a number, true, false or a text',
+        edited((p) => Object.assign(p.parts.scenes!.results.options, { big: [] })),
       ],
       [
         'parts.timeline.failure.effectMs must be a number from',

@@ -1,33 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { firstProblem } from '../src/field-checks.ts';
 import { SCENE_KINDS } from '../src/scene-kinds.ts';
 import { builtinSceneTemplate } from '../../../test-support/scene-templates.ts';
-import type { SceneTemplate } from '../src/scenes/scene-data.ts';
-import { checkSceneTemplate } from '../src/scenes/check-template.ts';
 import {
-  builtinSceneLook,
-  builtinSceneLooks,
+  builtinSceneChoice,
+  builtinSceneChoices,
   resolveSceneLooks,
-  sceneChoices,
   sceneStyleTemplate,
 } from '../src/scenes/scene-styles.ts';
 import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
 
-const check = (value: unknown) => firstProblem(() => checkSceneTemplate(value, 'template'));
-
 describe('scene styles', () => {
-  it('give every built-in scene style its built-in template, which passes the check', () => {
+  it('give every built-in scene style its built-in template', () => {
     for (const kind of SCENE_KINDS) {
       const styles = BUILTIN_STYLES.stylesOf(kind);
       expect(styles.length).toBeGreaterThan(0);
       for (const style of styles) {
         const template = sceneStyleTemplate(style.id);
         expect(template?.kind).toBe(kind);
-        expect(check(template)).toBeNull();
-        expect(builtinSceneLook(kind, style.id)).toEqual({
+        expect(builtinSceneChoice(kind, style.id)).toEqual({
           styleId: style.id,
           options: Object.fromEntries(style.options.map((option) => [option.key, option.default])),
-          template,
         });
         // Every switch a template's elements name is a switch of its style.
         const switches = style.options.filter((o) => o.kind === 'boolean').map((o) => o.key);
@@ -44,7 +36,7 @@ describe('scene styles', () => {
       }
     }
     expect(sceneStyleTemplate('builtin:results.poster')).toBeNull();
-    expect(() => builtinSceneLook('results', 'builtin:playerCard.left')).toThrow(RangeError);
+    expect(() => builtinSceneChoice('results', 'builtin:playerCard.left')).toThrow(RangeError);
   });
 
   it('have no panel of the player’s rank in the results of either built-in style', () => {
@@ -105,8 +97,8 @@ describe('scene styles', () => {
 });
 
 describe('resolveSceneLooks', () => {
-  it('gives each scene its style, options and template, falling back where it must', () => {
-    const choices = sceneChoices(builtinSceneLooks({ align: 'left' }));
+  it('gives each scene its style and complete options, falling back where it must', () => {
+    const choices = builtinSceneChoices({ align: 'left' });
     expect(choices.playerCard).toEqual({ styleId: 'builtin:playerCard.left', options: {} });
     const { scenes, warnings } = resolveSceneLooks(
       {
@@ -117,74 +109,29 @@ describe('resolveSceneLooks', () => {
       },
       BUILTIN_STYLES,
     );
-    expect(scenes.playerCard).toEqual(builtinSceneLook('playerCard', 'builtin:playerCard.left'));
-    expect(scenes.results).toEqual(builtinSceneLook('results', 'builtin:results.classic'));
+    expect(scenes.playerCard).toEqual(builtinSceneChoice('playerCard', 'builtin:playerCard.left'));
+    expect(scenes.results).toEqual(builtinSceneChoice('results', 'builtin:results.classic'));
     expect(scenes.beatmapCard.styleId).toBe('builtin:beatmapCard.centred');
     expect(warnings.map((warning) => [warning.scene, warning.style.problem])).toEqual([
       ['beatmapCard', 'wrongType'],
       ['results', 'unknown'],
     ]);
   });
-});
 
-describe('checkSceneTemplate', () => {
-  const template = (): SceneTemplate & Record<string, unknown> =>
-    sceneStyleTemplate('builtin:results.classic') as SceneTemplate & Record<string, unknown>;
-
-  it('names the first wrong field', () => {
-    const cases: [string, (t: SceneTemplate & Record<string, unknown>) => void][] = [
-      ['template.background.dim must be a number from 0 to 1', (t) => (t.background.dim = 1.5)],
-      ['template.background.blur must be a number from 0 to 100', (t) => (t.background.blur = 101)],
-      [
-        'template.background must be an object with the fields',
-        (t) => Object.assign(t.background, { kind: 'solid' }),
-      ],
-      ['template.background.colour must be a colour', (t) => (t.background.colour = 'dark blue')],
-      ['template.kind must be one of', (t) => Object.assign(t, { kind: 'credits' })],
-      ['template must be an object with the fields', (t) => (t.extra = 1)],
-      [
-        'template.elements[1].id must be different from the other elements',
-        (t) => (t.elements[1]!.id = t.elements[0]!.id),
-      ],
-      [
-        'template.elements[0].style.weight must be one of',
-        (t) => Object.assign(t.elements[0]!.style, { weight: 900 }),
-      ],
-      [
-        'template.elements[0].enter.delayMs must be a number',
-        (t) => (t.elements[0]!.enter.delayMs = -1),
-      ],
-      [
-        'template.elements[0].failPoint must be true or false',
-        (t) => Object.assign(t.elements[0]!, { failPoint: 1 }),
-      ],
-      [
-        'template.elements[0].plate must be true or false',
-        (t) => Object.assign(t.elements[0]!, { plate: 'yes' }),
-      ],
-      [
-        'template.elements[0].requires must be different requirements',
-        (t) => (t.elements[0]!.requires = ['online', 'online']),
-      ],
-      ['template.elements[0].text must be a text', (t) => (t.elements[0]!.text = 'x'.repeat(2001))],
-      [
-        'template.elements[0].option must be an option key',
-        (t) => (t.elements[0]!.option = 'Not a key'),
-      ],
-    ];
-    for (const [message, edit] of cases) {
-      const value = template();
-      edit(value);
-      expect(check(value)).toContain(message);
-    }
-  });
-
-  it('accepts the font roles and an element tied to a switch of its style', () => {
-    const value = template();
-    value.elements[0]!.option = 'topPlays';
-    value.elements[0]!.style.font = 'numbers';
-    expect(check(value)).toBeNull();
-    Object.assign(value.elements[0]!.style, { font: 'mono' });
-    expect(check(value)).toContain('template.elements[0].style.font must be one of');
+  it('completes the options of a style and drops those it does not have', () => {
+    const { scenes, warnings } = resolveSceneLooks(
+      {
+        ...builtinSceneChoices({ align: 'center' }),
+        results: { styleId: 'builtin:results.showcase', options: { strain: false, extra: 1 } },
+      },
+      BUILTIN_STYLES,
+    );
+    expect(scenes.results.options).toEqual({
+      strain: false,
+      ranking: true,
+      corners: true,
+      ppSource: true,
+    });
+    expect(warnings).toEqual([]);
   });
 });

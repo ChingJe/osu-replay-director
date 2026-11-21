@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sampleExportJob } from '../../../test-support/export-job.ts';
+import { sampleExportJob, sampleJobWithScenePack } from '../../../test-support/export-job.ts';
 import { checkExportJob, validateStylePack } from '../src/index.ts';
 import type { ExportJob, InstalledStylePack, PlacedElement } from '../src/index.ts';
 import { examplePack } from './style-pack-fixtures.ts';
@@ -46,7 +46,7 @@ describe('the style packs of an export job', () => {
     const job = sampleExportJob();
     job.look.stylePacks = jobWithPack().look.stylePacks;
     expect(checkExportJob(job)).toBe(
-      'look.stylePacks must be only packs the layout uses (example:combo.pop is not used)',
+      'look.stylePacks must be only packs the layout or the scenes use (example:combo.pop is not used)',
     );
   });
 
@@ -93,5 +93,55 @@ describe('the style packs of an export job', () => {
     const combo = job.look.layout.elements.find((element) => element.type === 'combo')!;
     combo.options = { ...combo.options, popMs: 5 };
     expect(checkExportJob(job)).toMatch(/^look\.layout\./);
+  });
+});
+
+const jobWithScenePack = (options: Record<string, number | string | boolean> = {}): ExportJob =>
+  sampleJobWithScenePack('playerCard', options);
+
+describe('the style packs of a job’s scenes', () => {
+  it('accepts a job whose scene is drawn in an installed pack', () => {
+    expect(checkExportJob(jobWithScenePack())).toBeNull();
+  });
+
+  it('refuses a scene style that no pack of the job gives', () => {
+    const job = jobWithScenePack();
+    job.look.stylePacks = [];
+    expect(checkExportJob(job)).toBe(
+      'look.scenes.playerCard.styleId must be a style of the playerCard scene',
+    );
+  });
+
+  it('refuses a pack of a scene that no scene uses, and a scene pack in the wrong scene', () => {
+    const unused = jobWithScenePack();
+    unused.look.scenes.playerCard = sampleExportJob().look.scenes.playerCard;
+    expect(checkExportJob(unused)).toBe(
+      'look.stylePacks must be only packs the layout or the scenes use (example:playerCard.plain is not used)',
+    );
+    const wrong = jobWithScenePack();
+    wrong.look.scenes.results = { ...wrong.look.scenes.playerCard };
+    expect(checkExportJob(wrong)).toBe(
+      'look.scenes.results.styleId must be a style of the results scene',
+    );
+  });
+
+  it('refuses options that are not the pack’s, as for an element', () => {
+    expect(checkExportJob(jobWithScenePack({ size: 1 }))).toBe(
+      'look.scenes.playerCard.options.size must be a valid number option',
+    );
+    const missing = jobWithScenePack();
+    Reflect.deleteProperty(missing.look.scenes.playerCard.options, 'bar');
+    expect(checkExportJob(missing)).toBe('look.scenes.playerCard.options.bar must be present');
+  });
+
+  it('does not trip over a scenes field that is not one', () => {
+    for (const scenes of [null, 'x', 5, { playerCard: 5 }, { playerCard: null }]) {
+      const job = sampleExportJob();
+      (job.look as unknown as Record<string, unknown>).scenes = scenes;
+      expect(checkExportJob(job)).toMatch(/^look\.scenes/);
+      // With a pack in the job that the scenes would have to use, the packs' check says so.
+      job.look.stylePacks = jobWithScenePack().look.stylePacks;
+      expect(checkExportJob(job)).toMatch(/^look\.(scenes|stylePacks)/);
+    }
   });
 });

@@ -1,0 +1,84 @@
+/**
+ * A made-up style pack of a card (made in code; nothing of anyone else's), for the tests of
+ * installing, choosing, removing and drawing a pack of a scene. It shows the player's name as a
+ * big text with a bar under it; the bar's colour and whether it shows are the pack's options.
+ */
+import type { SceneKind } from '../packages/core/src/index.ts';
+import { stylePackZip } from './style-packs.ts';
+import type { Manifest } from './style-packs.ts';
+
+/** What of the pack a test varies. */
+export interface ScenePackOptions {
+  /** The pack's name part: the id is `example:<kind>.<name>`; `plain` by default. */
+  name?: string;
+  version?: string;
+  /** Natural length, ms: 4000 by default. */
+  natural?: number;
+  /** When the entrance is done, ms: the bar's animation ends there. 1000 by default. */
+  settle?: number;
+  /** The background clip's start, `{ blur, dim, colour }`: the pack says nothing by default. */
+  background?: { blur: number; dim: number; colour: string };
+}
+
+/** The `style.json` of the pack for the scene `kind`. */
+export function scenePackManifest(kind: SceneKind, options: ScenePackOptions = {}): Manifest {
+  const { name = 'plain', version = '1.0.0', natural = 4000, settle = 1000, background } = options;
+  return {
+    format: 'osu-replay-director/style',
+    formatVersion: 1,
+    id: `example:${kind}.${name}`,
+    type: kind,
+    name: `Plain ${name}`,
+    version,
+    author: 'example',
+    license: 'CC0-1.0',
+    box: { width: 1920, height: 1080, resize: 'scale' },
+    place: { x: 0, y: 0 },
+    scene: { natural, settle, ...(background === undefined ? {} : { background }) },
+    params: [
+      { key: 'bar', kind: 'boolean', label: 'Bar', default: true },
+      { key: 'colour', kind: 'colour', label: 'Bar colour', default: '#ff5050' },
+      {
+        key: 'size',
+        kind: 'number',
+        label: 'Text size',
+        default: 96,
+        min: 32,
+        max: 160,
+        step: 4,
+        unit: 'px',
+      },
+    ],
+    keyframes: {
+      grow: { '0%': { scale: [0, 1] }, '100%': { scale: [1, 1] } },
+    },
+    root: [
+      {
+        type: 'text',
+        id: 'name',
+        text: '{player.name}',
+        x: 960,
+        y: 440,
+        size: 'var(--size)',
+        colour: '#ffffff',
+        align: 'center',
+      },
+      {
+        type: 'rect',
+        id: 'bar',
+        visible: 'var(--bar)',
+        x: 560,
+        y: 600,
+        width: 800,
+        height: 40,
+        fill: 'var(--colour)',
+        animations: [{ keyframes: 'grow', on: 'scene.enter', duration: settle, easing: 'linear' }],
+      },
+    ],
+  };
+}
+
+/** The `.ordstyle` file of {@link scenePackManifest}. */
+export function scenePackFile(kind: SceneKind, options: ScenePackOptions = {}): Buffer {
+  return stylePackZip(scenePackManifest(kind, options));
+}

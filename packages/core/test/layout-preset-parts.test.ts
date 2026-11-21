@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { sampleExportJob, sampleReplayJob } from '../../../test-support/export-job.ts';
+import {
+  sampleExportJob,
+  sampleJobWithScenePack,
+  sampleReplayJob,
+} from '../../../test-support/export-job.ts';
 import { layoutPresetWithAsset, sampleLayoutPreset } from '../../../test-support/layout-presets.ts';
 import { assetTypeOfBytes } from '../src/asset-magic.ts';
 import { checkExportJob } from '../src/export/validate.ts';
@@ -11,7 +15,6 @@ import {
   skinByName,
 } from '../src/layout-preset/layout-preset-parts.ts';
 import { LAYOUT_PRESET_PARTS } from '../src/layout-preset/layout-preset.ts';
-import { sceneChoices } from '../src/scenes/scene-styles.ts';
 import { applyTemplate, newElement } from '../src/thumbnail/edit.ts';
 
 describe('layoutPresetWithParts', () => {
@@ -55,7 +58,7 @@ describe('applyLayoutPresetToJob', () => {
     expect(job.look.layout).toEqual(sampleExportJob().look.layout);
     expect(job.timeline).toEqual(sampleExportJob().timeline);
     expect(job.look.theme).toEqual(layoutPreset.parts.theme);
-    expect(sceneChoices(job.look.scenes)).toEqual(sceneChoices(layoutPreset.parts.scenes!));
+    expect(job.look.scenes).toEqual(layoutPreset.parts.scenes);
     expect(job.look.skinId).toBe('imported:some-skin');
     expect(job.look.gameplay).toEqual(layoutPreset.parts.skin!.gameplay);
     expect(job.source.kind === 'auto' && job.source.cursor).toEqual(
@@ -77,6 +80,23 @@ describe('applyLayoutPresetToJob', () => {
     // A layout preset without the export part leaves the job's video alone, whatever its rate.
     const withoutExport = layoutPresetWithParts(layoutPreset, ['theme']);
     expect(applyLayoutPresetToJob(job, withoutExport, 'unused').video).toEqual(job.video);
+  });
+
+  it('draws a scene in the pack the layout preset names when the job carries it, else in the default', () => {
+    const pack = { id: 'example:playerCard.plain', version: '1.0.0', sha256: 'a'.repeat(64) };
+    const options = { bar: false, colour: '#00ff00', size: 40 };
+    const layoutPreset = sampleLayoutPreset();
+    layoutPreset.parts.scenes!.playerCard = { styleId: pack.id, options };
+    layoutPreset.stylePacks = [pack];
+    const parts = layoutPresetWithParts(layoutPreset, ['scenes']);
+    const carrying = sampleJobWithScenePack('playerCard');
+    const made = applyLayoutPresetToJob(carrying, parts, 'unused');
+    expect(made.look.scenes.playerCard).toEqual({ styleId: pack.id, options });
+    expect(checkExportJob(made)).toBeNull();
+    // A job that does not carry the pack has no way to draw it: the scene falls back to its default.
+    const without = applyLayoutPresetToJob(sampleExportJob(), parts, 'unused');
+    expect(without.look.scenes.playerCard.styleId).toBe('builtin:playerCard.centred');
+    expect(checkExportJob(without)).toBeNull();
   });
 
   it('leaves what the layout preset lacks, and a replay its cursor', () => {

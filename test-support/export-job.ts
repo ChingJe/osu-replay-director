@@ -9,14 +9,21 @@ import {
   DEFAULT_VIDEO_SETTINGS,
   EXPORT_JOB_VERSION,
   NATURAL_TUNING_DEFAULTS,
-  builtinSceneLooks,
+  builtinSceneChoices,
   classicThemeWithAccent,
   defaultLayout,
 } from '../packages/core/src/index.ts';
 import { buildEditTimeline } from '../packages/core/src/edit/build-timeline.ts';
 import { DEFAULT_TIMELINE_RULES } from '../packages/core/src/edit/rules.ts';
 import type { PlayFacts } from '../packages/core/src/edit/play-facts.ts';
-import type { ExportJob, VideoLayout } from '../packages/core/src/index.ts';
+import { validateStylePack } from '../packages/core/src/index.ts';
+import type {
+  ExportJob,
+  SceneKind,
+  StylePackManifest,
+  VideoLayout,
+} from '../packages/core/src/index.ts';
+import { scenePackManifest } from './scene-pack.ts';
 import { EMPTY_ONLINE } from './scene-data.ts';
 
 /** A deep copy of plain data, so that tests can change a job freely. */
@@ -78,7 +85,7 @@ export function sampleExportJob(): ExportJob {
       layout,
       stylePacks: [],
       theme: classicThemeWithAccent(DEFAULT_SCENE_STYLE.accent),
-      scenes: builtinSceneLooks(DEFAULT_SCENE_STYLE),
+      scenes: builtinSceneChoices(DEFAULT_SCENE_STYLE),
       assets: [],
     },
     timeline: buildEditTimeline({
@@ -105,6 +112,26 @@ export function sampleReplayJob(): ExportJob {
   job.video = {
     ...job.video,
     encoder: { kind: 'ffmpeg', encoder: 'h264_nvenc', audioBitrate: 256_000 },
+  };
+  return job;
+}
+
+/**
+ * The sample job with its `kind` scene drawn in the made-up pack of a scene (`scene-pack.ts`),
+ * which the job carries, its options as `options` says over the pack's defaults.
+ */
+export function sampleJobWithScenePack(
+  kind: SceneKind = 'playerCard',
+  options: Record<string, number | string | boolean> = {},
+): ExportJob {
+  const job = sampleExportJob();
+  const manifest = scenePackManifest(kind) as unknown as StylePackManifest;
+  const result = validateStylePack(copy(manifest), ['style.json']);
+  if (!result.ok) throw new Error('the made-up pack of a scene is not sound');
+  job.look.stylePacks = [{ sha256: 'a'.repeat(64), manifest, needs: result.pack.needs }];
+  job.look.scenes[kind] = {
+    styleId: manifest.id,
+    options: { bar: true, colour: '#ff5050', size: 96, ...options },
   };
   return job;
 }

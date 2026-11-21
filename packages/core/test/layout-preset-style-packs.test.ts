@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { layoutPresetWithPack, sampleLayoutPreset } from '../../../test-support/layout-presets.ts';
+import {
+  layoutPresetWithPack,
+  layoutPresetWithScenePack,
+  sampleLayoutPreset,
+} from '../../../test-support/layout-presets.ts';
 import {
   archiveAssetsProblem,
   archiveProblem,
@@ -83,6 +87,65 @@ describe('the style packs of a layout preset', () => {
     const cut = layoutPresetWithParts(preset, ['layout']);
     cut.stylePacks[0]!.version = '9.9.9';
     expect(preset.stylePacks[0]!.version).toBe('1.0.0');
+  });
+});
+
+describe('the style packs of a layout preset’s scenes', () => {
+  const SCENE_PACK = { id: 'example:results.plain', version: '1.0.0', sha256: 'c'.repeat(64) };
+  const withScenePack = (change: (preset: LayoutPreset) => void = () => {}): LayoutPreset => {
+    const preset = layoutPresetWithScenePack(SCENE_PACK, { bar: false });
+    change(preset);
+    return preset;
+  };
+
+  it('counts a pack a scene is in as used, so that every pack is listed and every listing used', () => {
+    expect(checkLayoutPreset(withScenePack())).toBeNull();
+    expect([...packStyleIds(withScenePack().parts)]).toEqual(['example:results.plain']);
+    // The list must hold the pack the scene uses when the pack is listed at all.
+    expect(
+      checkLayoutPreset(
+        withScenePack((p) =>
+          p.stylePacks.push({ ...PACK, id: 'example:pp.other', sha256: 'b'.repeat(64) }),
+        ),
+      ),
+    ).toBe('stylePacks[1] must be a style pack the parts use');
+    // Not listed: the pack was not installed where the preset was made.
+    expect(checkLayoutPreset(withScenePack((p) => (p.stylePacks = [])))).toBeNull();
+    // Listed but no scene uses it any more.
+    expect(
+      checkLayoutPreset(
+        withScenePack(
+          (p) => (p.parts.scenes!.results = sampleLayoutPreset().parts.scenes!.results),
+        ),
+      ),
+    ).toBe('stylePacks[0] must be a style pack the parts use');
+  });
+
+  it('keeps the pack of a scene only with the scenes part', () => {
+    const preset = withScenePack();
+    expect(layoutPresetWithParts(preset, ['scenes']).stylePacks).toEqual([SCENE_PACK]);
+    expect(layoutPresetWithParts(preset, ['layout', 'theme']).stylePacks).toEqual([]);
+    expect(checkLayoutPreset(layoutPresetWithParts(preset, ['scenes']))).toBeNull();
+    // Both a scene's pack and an element's are kept with both parts.
+    const both = withScenePack((p) => {
+      const combo = layoutPresetWithPack(PACK);
+      p.parts.layout = combo.parts.layout!;
+      p.stylePacks.push(PACK);
+    });
+    expect(
+      layoutPresetWithParts(both, ['layout', 'scenes']).stylePacks.map((pack) => pack.id),
+    ).toEqual(['example:results.plain', 'example:combo.pop']);
+  });
+
+  it('checks the option values of a known scene style, and let those of an unknown one pass', () => {
+    // Showcase has switches; a value of another kind is wrong, whoever made the layout preset.
+    const wrong = sampleLayoutPreset();
+    Object.assign(wrong.parts.scenes!.results.options, { strain: 3 });
+    expect(checkLayoutPreset(wrong)).toBe(
+      'parts.scenes.results.options.strain must be a valid boolean option',
+    );
+    // A style this version does not have: its options are not known to check.
+    expect(checkLayoutPreset(withScenePack())).toBeNull();
   });
 });
 

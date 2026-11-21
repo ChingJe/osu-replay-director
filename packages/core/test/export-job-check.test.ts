@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { EMPTY_ONLINE, sampleOnline } from '../../../test-support/scene-data.ts';
 import { sampleExportJob, sampleReplayJob } from '../../../test-support/export-job.ts';
-import { builtinSceneTemplate } from '../../../test-support/scene-templates.ts';
 import {
   EXPORT_JOB_VERSION,
-  builtinSceneLooks,
+  builtinSceneChoices,
   checkExportJob,
   parseExportJob,
   readExportLoudness,
@@ -76,14 +75,16 @@ describe('parseExportJob', () => {
   });
 });
 
-describe('builtinSceneLooks', () => {
-  it('carries the templates the scene style draws', () => {
-    for (const align of ['center', 'left'] as const) {
-      const looks = builtinSceneLooks({ align });
-      for (const kind of ['playerCard', 'beatmapCard', 'results'] as const) {
-        expect(looks[kind].template).toEqual(builtinSceneTemplate(kind, { align }));
-      }
-    }
+describe('builtinSceneChoices', () => {
+  it('names the built-in style of each scene, every option at its default', () => {
+    expect(builtinSceneChoices({ align: 'center' })).toEqual({
+      playerCard: { styleId: 'builtin:playerCard.centred', options: {} },
+      beatmapCard: { styleId: 'builtin:beatmapCard.centred', options: {} },
+      results: { styleId: 'builtin:results.classic', options: {} },
+    });
+    expect(builtinSceneChoices({ align: 'left' }).beatmapCard.styleId).toBe(
+      'builtin:beatmapCard.left',
+    );
   });
 });
 
@@ -284,8 +285,13 @@ describe('checkExportJob', () => {
         edited((job) => (job.look.scenes.results.styleId = 'builtin:playerCard.left')),
       ],
       [
-        'look.scenes.results.template.kind must be results',
-        edited((job) => (job.look.scenes.results.template = job.look.scenes.playerCard.template)),
+        // A job made before the cards were styles has the card's template in it: no longer valid.
+        'look.scenes.results must be an object with the fields styleId, options',
+        edited((job) => Object.assign(job.look.scenes.results, { template: {} })),
+      ],
+      [
+        'look.scenes.results.options.big must be an option of the style',
+        edited((job) => Object.assign(job.look.scenes.results.options, { big: true })),
       ],
       [
         'look.scenes.results must be present',

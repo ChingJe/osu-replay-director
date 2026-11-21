@@ -465,12 +465,13 @@ export {
 export type { YoutubeTemplates, YoutubeText } from './thumbnail/youtube-text.ts';
 export {
   DEFAULT_SCENE_STYLE,
-  builtinSceneLooks,
+  builtinSceneChoices,
   resolveSceneLooks,
-  sceneChoices,
+  sceneStyleTemplate,
 } from './scenes/scene-styles.ts';
 export type { SceneStyle } from './scenes/scene-styles.ts';
-export type { SceneChoice, SceneLook } from './scenes/scene-styles.ts';
+export type { SceneChoice } from './scenes/scene-styles.ts';
+export { sceneStyleTiming } from './scenes/scene-style-timing.ts';
 export {
   PROJECT_ARCHIVE_FORMAT,
   PROJECT_ARCHIVE_LIMITS,

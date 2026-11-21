@@ -22,7 +22,7 @@ import type { TextToken } from '../text-template.ts';
 import type { AssetRef } from '../asset-refs.ts';
 import type { VideoLayout } from '../layout/layout.ts';
 import type { SceneKind } from '../scene-kinds.ts';
-import type { SceneLook } from '../scenes/scene-styles.ts';
+import type { SceneChoice } from '../scenes/scene-styles.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
 import type { InstalledStylePack } from '../api-style-packs.ts';
 import type { ExportOnline } from './online.ts';
@@ -123,13 +123,13 @@ export interface ExportLook {
    */
   layout: VideoLayout;
   /**
-   * The style packs the layout's elements use, each as it was installed when the job was made
-   * (see `job-packs.ts`); empty when every element is in a style of the application's own.
+   * The style packs the layout's elements and the scenes use, each as it was installed when the
+   * job was made (see `job-packs.ts`); empty when every one is in a style of the application's own.
    */
   stylePacks: InstalledStylePack[];
   theme: ComponentTheme;
-  /** Each scene's style and the template it draws. */
-  scenes: Record<SceneKind, SceneLook>;
+  /** Each scene's style (the application's, or one of `stylePacks`) and its option values, every one given. */
+  scenes: Record<SceneKind, SceneChoice>;
   /**
    * Every file the job reads, each once and no others, with the name it had when it was added
    * (shown on the placeholder of a missing file): the files the layout's elements name (the

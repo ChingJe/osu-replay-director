@@ -1,9 +1,9 @@
 /**
- * The styles of the scenes: a scene's style is its card, the template of elements it places
- * (see `SceneTemplate`). The built-in scene styles (`builtin:playerCard.centred`…, listed in the
- * style registry) each stand for a built-in template; a video carries the templates themselves,
- * so that a card the user edits, or a built-in template that changes later, does not change a
- * video already made.
+ * The styles of the scenes: a scene's style is its card. The built-in scene styles
+ * (`builtin:playerCard.centred`…, listed in the style registry) each stand for a built-in
+ * template; a style pack of a scene (an installed one) draws its own card. An export job carries
+ * the packs it uses, so that a card of an installed pack, or a built-in style that changes later,
+ * does not change a video already made.
  */
 
 import { copyData } from '../field-checks.ts';
@@ -44,24 +44,19 @@ const BUILTIN_SCENE_TEMPLATES: Readonly<Record<string, () => SceneTemplate>> = {
 };
 
 /**
- * The choice of a scene's look that a project or a layout preset keeps: the style and its option values
- * (the card is the style's template).
+ * What a project, a layout preset or an export job keeps of a scene: its style and the style's
+ * option values. The card itself is the style's: a built-in style (the application draws it) or
+ * the style pack of an installed scene pack, which a job carries along (`ExportLook.stylePacks`).
  */
 export interface SceneChoice {
   styleId: string;
   options: OptionValues;
 }
 
-/** A scene of a video: its style, the style's option values, and the template it draws. */
-export interface SceneLook {
-  styleId: string;
-  options: Readonly<Record<string, number | string | boolean>>;
-  template: SceneTemplate;
-}
-
 /**
  * The template of a built-in scene style (a copy that shares nothing with the built-in data);
- * null for any other id.
+ * null for any other id. The built-in cards are drawn from templates until they are style
+ * packs; a pack's style has none.
  */
 export function sceneStyleTemplate(styleId: string): SceneTemplate | null {
   return Object.hasOwn(BUILTIN_SCENE_TEMPLATES, styleId)
@@ -70,49 +65,40 @@ export function sceneStyleTemplate(styleId: string): SceneTemplate | null {
 }
 
 /**
- * A scene in a built-in style, with its template and every option of the style at its default;
- * throws for a style that is not one.
+ * A scene in a built-in style with every option of the style at its default; throws for a style
+ * that is not one.
  */
-export function builtinSceneLook(kind: SceneKind, styleId: string): SceneLook {
+export function builtinSceneChoice(kind: SceneKind, styleId: string): SceneChoice {
   const template = sceneStyleTemplate(styleId);
   if (template === null || template.kind !== kind) {
     throw new RangeError(`${styleId} is not a built-in style of the ${kind} scene`);
   }
-  return { styleId, options: defaultOptions(BUILTIN_STYLES.get(styleId)?.options ?? []), template };
+  return { styleId, options: defaultOptions(BUILTIN_STYLES.get(styleId)?.options ?? []) };
 }
 
 /**
- * The looks of `choices`, resolved against `registry`: each scene in a style it has (a style it
- * does not have falls back to the scene's default, and its options to their defaults), every
- * option complete, with the style's template. The warnings name the scenes that fell back.
+ * The scenes `choices` resolved against `registry`: each scene in a style the registry has (a
+ * style it does not have, or one of another scene, falls back to the scene's default, and its
+ * options to their defaults), every option complete. The warnings name the scenes that fell back.
  */
 export function resolveSceneLooks(
   choices: Readonly<Record<SceneKind, Readonly<SceneChoice>>>,
   registry: StyleRegistry,
-): { scenes: Record<SceneKind, SceneLook>; warnings: { scene: SceneKind; style: StyleWarning }[] } {
+): {
+  scenes: Record<SceneKind, SceneChoice>;
+  warnings: { scene: SceneKind; style: StyleWarning }[];
+} {
   const warnings: { scene: SceneKind; style: StyleWarning }[] = [];
-  const scenes = {} as Record<SceneKind, SceneLook>;
+  const scenes = {} as Record<SceneKind, SceneChoice>;
   for (const kind of SCENE_KINDS) {
     const given = choices[kind];
     const { style, warning } = resolveStyle(registry, kind, given.styleId);
     if (warning !== null) warnings.push({ scene: kind, style: warning });
     // Every scene has a built-in style, so `style` is never null.
-    const look = builtinSceneLook(kind, style!.id);
     const options = resolveOptions(style!.options, warning === null ? given.options : {}).values;
-    scenes[kind] = { ...look, options };
+    scenes[kind] = { styleId: style!.id, options };
   }
   return { scenes, warnings };
-}
-
-/** The choices of `scenes`: each one's style and option values (copies). */
-export function sceneChoices(
-  scenes: Readonly<Record<SceneKind, Pick<SceneLook, 'styleId' | 'options'>>>,
-): Record<SceneKind, SceneChoice> {
-  const choices = {} as Record<SceneKind, SceneChoice>;
-  for (const kind of SCENE_KINDS) {
-    choices[kind] = { styleId: scenes[kind].styleId, options: { ...scenes[kind].options } };
-  }
-  return choices;
 }
 
 /** The style of the intro cards laid out to the left. */
@@ -122,17 +108,19 @@ export const LEFT_PLAYER_CARD = 'builtin:playerCard.left';
  * The scenes of the settings the player has (one scene style for every card): the intro cards
  * centred or to the left, and the classic results.
  */
-export function builtinSceneLooks(style: Pick<SceneStyle, 'align'>): Record<SceneKind, SceneLook> {
+export function builtinSceneChoices(
+  style: Pick<SceneStyle, 'align'>,
+): Record<SceneKind, SceneChoice> {
   const left = style.align === 'left';
   return {
-    playerCard: builtinSceneLook(
+    playerCard: builtinSceneChoice(
       'playerCard',
       left ? LEFT_PLAYER_CARD : 'builtin:playerCard.centred',
     ),
-    beatmapCard: builtinSceneLook(
+    beatmapCard: builtinSceneChoice(
       'beatmapCard',
       left ? 'builtin:beatmapCard.left' : 'builtin:beatmapCard.centred',
     ),
-    results: builtinSceneLook('results', 'builtin:results.classic'),
+    results: builtinSceneChoice('results', 'builtin:results.classic'),
   };
 }

@@ -132,3 +132,18 @@ export function layoutPresetWithPack(
   layoutPreset.stylePacks = [{ ...pack }];
   return layoutPreset;
 }
+
+/**
+ * {@link sampleLayoutPreset} with its results scene in the style of the pack `id` (`version`, the
+ * file whose SHA-256 is `sha256`), whose options are `options`.
+ */
+export function layoutPresetWithScenePack(
+  pack: { id: string; version: string; sha256: string },
+  options: Record<string, number | string | boolean> = {},
+  name = 'Look with a card pack',
+): LayoutPreset {
+  const layoutPreset = sampleLayoutPreset(name);
+  layoutPreset.parts.scenes!.results = { styleId: pack.id, options };
+  layoutPreset.stylePacks = [{ ...pack }];
+  return layoutPreset;
+}

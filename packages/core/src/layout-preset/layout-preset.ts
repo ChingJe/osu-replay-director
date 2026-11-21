@@ -19,7 +19,7 @@ import type { LayoutPresetTracks } from '../edit/preset-tracks.ts';
 import type { TimelineRules } from '../edit/rules.ts';
 import type { VideoLayout } from '../layout/layout.ts';
 import type { SceneKind } from '../scene-kinds.ts';
-import type { SceneLook } from '../scenes/scene-styles.ts';
+import type { SceneChoice } from '../scenes/scene-styles.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
 import type { ThumbnailDesign } from '../thumbnail/design.ts';
 import { YOUTUBE_TEMPLATE_LIMITS } from '../thumbnail/youtube-text.ts';
@@ -37,7 +37,7 @@ export const LAYOUT_PRESET_FORMAT_VERSION = 6;
  * The parts a layout preset can have:
  * - `layout`: every element of the video, in every scene.
  * - `theme`: the component theme (widget look, accent colour, fonts).
- * - `scenes`: each scene's style and its card (template), as edited.
+ * - `scenes`: each scene's style and the style's option values.
  * - `timeline`: the rules a new time line is laid out by: the cards' switches and lengths, the
  *   failure screen and the music of the intro and outro.
  * - `tracks`: the groups, the element tracks and the user's sound tracks with their clips (timed
@@ -83,7 +83,7 @@ export interface LayoutPresetManifest {
 export interface LayoutPresetParts {
   layout?: VideoLayout;
   theme?: ComponentTheme;
-  scenes?: Record<SceneKind, SceneLook>;
+  scenes?: Record<SceneKind, SceneChoice>;
   timeline?: TimelineRules;
   tracks?: LayoutPresetTracks;
   skin?: {

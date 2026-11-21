@@ -15,7 +15,7 @@ import { resolveLayout } from '../layout/resolve-layout.ts';
 import type { ElementWarning } from '../layout/resolve-layout.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import { resolveSceneLooks } from '../scenes/scene-styles.ts';
-import type { SceneChoice, SceneLook } from '../scenes/scene-styles.ts';
+import type { SceneChoice } from '../scenes/scene-styles.ts';
 import type { StyleRegistry, StyleWarning } from '../styles/registry.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
 import { copyData } from '../field-checks.ts';
@@ -27,7 +27,7 @@ export interface BuiltinLayoutPreset {
   name: string;
   description: string;
   layout: VideoLayout;
-  /** Each scene's style and its option values (the card is the style's template). */
+  /** Each scene's style and its option values. */
   scenes: Record<SceneKind, SceneChoice>;
   theme: ComponentTheme;
 }
@@ -40,15 +40,15 @@ export interface BuiltinLayoutPresetWarnings {
 
 /**
  * The layout, scenes and theme of `preset`, resolved against `registry`: every element and
- * scene in a style it has, every option complete (see `resolveLayout`), each scene with its
- * style's template. Shares nothing with the preset.
+ * scene in a style it has, every option complete (see `resolveLayout`). Shares nothing with the
+ * preset.
  */
 export function applyBuiltinLayoutPreset(
   preset: BuiltinLayoutPreset,
   registry: StyleRegistry,
 ): {
   layout: VideoLayout;
-  scenes: Record<SceneKind, SceneLook>;
+  scenes: Record<SceneKind, SceneChoice>;
   theme: ComponentTheme;
   warnings: BuiltinLayoutPresetWarnings;
 } {

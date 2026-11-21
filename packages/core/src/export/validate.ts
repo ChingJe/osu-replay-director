@@ -22,7 +22,8 @@ import { checkExportLoudness } from './loudness.ts';
 import { checkVideoLayout } from '../layout/check-layout.ts';
 import type { VideoLayout } from '../layout/layout.ts';
 import { assetReferences } from '../layout/layout-assets.ts';
-import { checkSceneLooks } from '../scenes/check-template.ts';
+import { checkJobScenes } from '../scenes/check-scene-choices.ts';
+import { SCENE_KINDS } from '../scene-kinds.ts';
 import { checkComponentTheme } from '../theme/theme.ts';
 import {
   MAX_TEMPLATE_LENGTH,
@@ -33,9 +34,28 @@ import {
 } from './check-job-parts.ts';
 import { EXPORT_JOB_VERSION } from './job.ts';
 import { checkJobStylePacks, jobStyles } from './job-packs.ts';
+import type { StyleUsers } from './job-packs.ts';
 import { checkExportOnline } from './online.ts';
 
 const MAX_PATH_LENGTH = 32_767;
+
+/**
+ * What names the styles of the packs a look carries, as far as `fields` has them (they are
+ * checked after the packs: the layout and the scenes may name the packs' styles).
+ */
+function styleUsers(fields: Record<string, unknown>): StyleUsers {
+  const layout = fields.layout as Partial<VideoLayout> | null;
+  const scenes = (fields.scenes ?? {}) as Record<string, { styleId?: unknown } | null>;
+  return {
+    layout: { elements: Array.isArray(layout?.elements) ? layout.elements : [] },
+    scenes: Object.fromEntries(
+      SCENE_KINDS.map((kind) => [
+        kind,
+        { styleId: typeof scenes[kind]?.styleId === 'string' ? scenes[kind].styleId : '' },
+      ]),
+    ) as StyleUsers['scenes'],
+  };
+}
 
 /** Throws at the first problem of `look` other than its files, which depend on the time line. */
 function checkLook(
@@ -54,16 +74,11 @@ function checkLook(
   checkLibraryId(fields.skinId, `${path}.skinId`);
   checkGameplayLook(fields.gameplay, `${path}.gameplay`);
   // The packs are checked first: the layout may name their styles.
-  const layoutForPacks = fields.layout as Pick<VideoLayout, 'elements'>;
-  const packs = checkJobStylePacks(
-    fields.stylePacks,
-    `${path}.stylePacks`,
-    Array.isArray(layoutForPacks?.elements) ? layoutForPacks : { elements: [] },
-  );
+  const packs = checkJobStylePacks(fields.stylePacks, `${path}.stylePacks`, styleUsers(fields));
   const styles = jobStyles(packs);
   checkVideoLayout(fields.layout, `${path}.layout`, styles);
   checkComponentTheme(fields.theme, `${path}.theme`);
-  checkSceneLooks(fields.scenes, `${path}.scenes`, styles);
+  checkJobScenes(fields.scenes, `${path}.scenes`, styles);
   checkAssetRefs(fields.assets, `${path}.assets`);
   return { layout: fields.layout as VideoLayout, assets: fields.assets as AssetRef[], packs };
 }

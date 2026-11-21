@@ -5,7 +5,7 @@ import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-preset/builtin-layout-pres
 import { applyBuiltinLayoutPreset } from '../src/layout-preset/builtin-layout-preset.ts';
 import { SETS } from '../src/style-pack/builtin/sets/index.ts';
 import { SCENE_KINDS } from '../src/scene-kinds.ts';
-import { checkSceneLooks } from '../src/scenes/check-template.ts';
+import { checkJobScenes } from '../src/scenes/check-scene-choices.ts';
 import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
 import { DIRECTOR_THEME, checkComponentTheme } from '../src/theme/theme.ts';
 
@@ -34,7 +34,7 @@ describe('the built-in presets', () => {
         firstProblem(() => checkVideoLayout(applied.layout, 'layout', BUILTIN_STYLES)),
       ).toBeNull();
       expect(
-        firstProblem(() => checkSceneLooks(applied.scenes, 'scenes', BUILTIN_STYLES)),
+        firstProblem(() => checkJobScenes(applied.scenes, 'scenes', BUILTIN_STYLES)),
       ).toBeNull();
     }
   });
@@ -71,7 +71,6 @@ describe('the built-in presets', () => {
     });
     expect(show.warnings.scenes).toEqual([]);
     expect(show.scenes.results.styleId).toBe('builtin:results.showcase');
-    expect(show.scenes.results.template.id).toBe('results-showcase');
     expect(show.scenes.playerCard.styleId).toBe('builtin:playerCard.compact');
     expect(show.theme).toEqual(DIRECTOR_THEME);
 
