@@ -8,11 +8,11 @@ import { MAX_COMPRESSION_RATIO, isSafeSegment } from '@ord/core';
 import type { ImportLimits } from '../model/limits.ts';
 
 /**
- * An entry is only checked against {@link MAX_COMPRESSION_RATIO} from this size: a small file
- * (an empty storyboard, a few kilobytes of zeros) can unpack to far more than its packed size
- * without harm, and what it can add is bounded by the limits on the whole archive.
+ * What the files written so far may unpack to, relative to their packed size, is only checked
+ * once they add up to this much. Below it nothing can do harm within the limits of an archive,
+ * and a short silent sound or an empty storyboard legitimately compresses a hundredfold.
  */
-const RATIO_CHECK_FROM_BYTES = 1024 * 1024;
+const RATIO_CHECK_FROM_BYTES = 64 * 1024 * 1024;
 
 /** Files that are never needed for playback and are left out of the extracted data. */
 const SKIPPED_EXTENSIONS: ReadonlySet<string> = new Set([
@@ -227,7 +227,9 @@ export function readEntries(
  * - Any entry with an absolute path or a `..` segment rejects the whole archive.
  * - Entries with a skipped extension (and the videos not in `kept`) are not written and do
  *   not count towards the limits.
- * - Exceeding the file-count or total-size limit rejects the whole archive.
+ * - Exceeding the file-count or total-size limit rejects the whole archive, and so does an
+ *   archive that unpacks to more than `MAX_COMPRESSION_RATIO` times its packed size (checked
+ *   as it is written, once it passes 64 MiB).
  *
  * On rejection the destination may contain partial output; the caller owns
  * `destDir` and is responsible for removing it.
@@ -248,6 +250,7 @@ export async function extractArchive(
   const root = path.resolve(destDir);
   let fileCount = 0;
   let totalBytes = 0;
+  let totalPacked = 0;
 
   const writeEntry = async (entry: yauzl.Entry): Promise<void> => {
     const segments = extractedSegments(entry, kept);
@@ -265,18 +268,19 @@ export async function extractArchive(
         `The archive contains more than ${limits.maxExtractedFiles} files.`,
       );
     }
-    if (
-      entry.uncompressedSize > RATIO_CHECK_FROM_BYTES &&
-      entry.uncompressedSize > MAX_COMPRESSION_RATIO * Math.max(1, entry.compressedSize)
-    ) {
-      throw new OrdError(
-        'ARCHIVE_TOO_LARGE',
-        `The archive contains a file that unpacks to more than ${MAX_COMPRESSION_RATIO} times its size.`,
-      );
-    }
     // The declared size is trustworthy: validateEntrySizes (see openZip) fails
     // the read stream when the actual data is longer or shorter.
     totalBytes += entry.uncompressedSize;
+    totalPacked += entry.compressedSize;
+    if (
+      totalBytes > RATIO_CHECK_FROM_BYTES &&
+      totalBytes > MAX_COMPRESSION_RATIO * Math.max(1, totalPacked)
+    ) {
+      throw new OrdError(
+        'ARCHIVE_TOO_LARGE',
+        `The archive unpacks to more than ${MAX_COMPRESSION_RATIO} times its size.`,
+      );
+    }
     if (totalBytes > limits.maxExtractedBytes) {
       throw new OrdError(
         'ARCHIVE_TOO_LARGE',

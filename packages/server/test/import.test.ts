@@ -343,29 +343,29 @@ describe('import with synthetic archives', () => {
     await expectNoStoredData();
   });
 
-  it('rejects a file that unpacks to over 100 times its packed size', async () => {
+  it('rejects an archive that unpacks to over 100 times its packed size', async () => {
     const library = await open();
     const result = await importFile(
       library,
       'bomb.osz',
       makeZip([
         { name: 'Artist - Song (Mapper) [Easy].osu', data: sampleOsuFile({ version: 'Easy' }) },
-        { name: 'zeros.bin', data: '\0'.repeat(2 * 1024 * 1024), deflate: true },
+        { name: 'zeros.bin', data: '\0'.repeat(70 * 1024 * 1024), deflate: true },
       ]),
     );
     expect(result).toEqual({ ok: false, code: 'ARCHIVE_TOO_LARGE' });
     await expectNoStoredData();
   });
 
-  it('accepts a small file that compresses very well, and a large one that does not', async () => {
+  it('accepts a smaller silent file, and a large one that is not compressible', async () => {
     const library = await open();
     const result = await importFile(
       library,
       'fine.osz',
       makeZip([
         { name: 'Artist - Song (Mapper) [Easy].osu', data: sampleOsuFile({ version: 'Easy' }) },
-        { name: 'zeros.bin', data: '\0'.repeat(50_000), deflate: true },
-        { name: 'noise.bin', data: randomBytes(2 * 1024 * 1024), deflate: true },
+        { name: 'zeros.bin', data: '\0'.repeat(8 * 1024 * 1024), deflate: true },
+        { name: 'noise.bin', data: randomBytes(70 * 1024 * 1024), deflate: true },
       ]),
     );
     expect(result).toMatchObject({ ok: true });
