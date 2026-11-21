@@ -75,10 +75,41 @@ off the main thread, and the settings are remembered.
 - The judgement of a few lazer fun mods: the replay plays, but its results
   may differ from the game.
 
+## Download and install
+
+Packages are on the [releases page](https://github.com/ChingJe/osu-replay-director/releases).
+They are not code-signed, and nothing is installed system-wide.
+
+**Requirements:** a 64-bit Windows 10 or 11, or a recent 64-bit Linux desktop distribution, and a graphics driver with WebGL 2. Everything the app
+needs is in the package, the .NET runtime of the helper included. FFmpeg is optional: install it
+yourself to export with a hardware encoder. macOS is not supported.
+
+**Windows** (`osu-replay-director-<version>-win-x64.zip`):
+
+1. Right-click the zip and choose Extract All… (any folder you can write to will do).
+2. Run `osu-replay-director.exe` from the extracted folder.
+3. Windows SmartScreen may say it protected your PC the first time, because the app is not
+   signed: choose More info, then Run anyway.
+4. To update, download the new zip and replace the folder. Your library and settings are kept
+   elsewhere (see the folder tables below), so replacing or deleting the folder loses nothing.
+
+**Linux** (`osu-replay-director-<version>-linux-x64.AppImage` or `.tar.gz`):
+
+- AppImage: `chmod +x osu-replay-director-*.AppImage`, then run it. It needs FUSE 2 (the
+  `libfuse2` package on Ubuntu); without it, run it with `--appimage-extract-and-run`.
+- tar.gz: extract it anywhere and run `./osu-replay-director` inside.
+- To update, download the new package. Your data is kept as described below.
+
+**Checking for updates:** the app looks at this project's releases page when it starts, at most
+once a day, and shows a notice with a link when a newer version is out. It never downloads or
+installs anything. It is the only connection the app makes by itself besides the osu! API, and
+you can turn it off in Settings → General → Check for updates (with it off, the app sends
+nothing).
+
 ## Development
 
 Requirements: [Node.js](https://nodejs.org/) 24 or later (with npm). Windows and
-Linux are tested; macOS should work but is untested. Reading osu!lazer's database and computing
+Linux are supported; macOS is not. Reading osu!lazer's database and computing
 star ratings and pp also need the .NET helper (`helpers/ord-helper`, which
 runs osu!'s own difficulty and performance calculators), built with the
 [.NET SDK](https://dotnet.microsoft.com/download) 10 or later. The SDK is
@@ -231,7 +262,6 @@ What the application keeps of its own is stored in the library folder:
 | Platform | Folder                                                                      |
 | -------- | --------------------------------------------------------------------------- |
 | Windows  | `%LOCALAPPDATA%\osu-replay-director\library`                                |
-| macOS    | `~/Library/Application Support/osu-replay-director/library`                 |
 | Linux    | `$XDG_DATA_HOME/osu-replay-director/library` (default `~/.local/share/...`) |
 
 The library folder can also be moved in Settings → Library → Location, which
@@ -313,7 +343,6 @@ be deleted at any time (Settings → Library also clears parts of it):
 | Platform | Folder                                                         |
 | -------- | -------------------------------------------------------------- |
 | Windows  | `%LOCALAPPDATA%\osu-replay-director\cache`                     |
-| macOS    | `~/Library/Caches/osu-replay-director`                         |
 | Linux    | `$XDG_CACHE_HOME/osu-replay-director` (default `~/.cache/...`) |
 
 ### Tests that need real data
