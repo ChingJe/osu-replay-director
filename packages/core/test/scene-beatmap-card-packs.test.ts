@@ -405,10 +405,12 @@ describe('the mod badges', () => {
       };
       return (byId(frame, 'cmodsmods')!.node as Extract<FrameNode, { type: 'group' }>).children.map(
         (badge) => {
-          const [plate, , text] = (badge as Extract<FrameNode, { type: 'group' }>).children;
+          const parts = (badge as Extract<FrameNode, { type: 'group' }>).children;
+          const plate = parts[0]!;
+          const text = parts[2]!;
           return [
-            plate!.type === 'rect' ? hex(plate.fill) : '',
-            text!.type === 'text' ? hex(text.colour) : '',
+            plate.type === 'rect' ? hex(plate.fill) : '',
+            text.type === 'text' ? hex(text.colour) : '',
           ];
         },
       );
