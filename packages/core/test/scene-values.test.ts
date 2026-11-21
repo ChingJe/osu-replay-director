@@ -39,6 +39,8 @@ function items(values: Map<string, Value>, name: string): readonly Item[] {
 /** Whether `value` is what a value of `type` is (no value fits every type). */
 function fits(type: string, value: Value): boolean {
   if (value === null) return true;
+  const kind =
+    typeof value === 'object' && !Array.isArray(value) ? (value as { kind: string }).kind : null;
   switch (type) {
     case 'number':
       return typeof value === 'number' && Number.isFinite(value);
@@ -47,9 +49,9 @@ function fits(type: string, value: Value): boolean {
     case 'boolean':
       return typeof value === 'boolean';
     case 'colour':
-      return typeof value === 'object' && !Array.isArray(value) && value.kind === 'colour';
+      return kind === 'colour';
     case 'image':
-      return typeof value === 'object' && !Array.isArray(value) && value.kind === 'image';
+      return kind === 'image';
     case 'list':
       return Array.isArray(value);
     default:
