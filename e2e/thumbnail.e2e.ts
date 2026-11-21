@@ -198,6 +198,28 @@ describe('the thumbnail workspace', () => {
     await page.click('.thumb-insp [data-tab="properties"]');
   });
 
+  it('says in one line, and in a "?", how to edit while no layer is selected', async () => {
+    await page.click('.thumb-insp [data-tab="properties"]');
+    await page.waitForSelector('[data-thumb-empty]');
+    expect(await page.textContent('[data-thumb-empty] p')).toBe('Select a layer to edit it');
+    // The how-to lines and the note on tokens and CJK text are in the popover, not on the panel.
+    expect(await page.locator('[data-thumb-empty] li').count()).toBe(0);
+    await page.hover('[data-thumb-empty] [data-help="thumbnail-editing"]');
+    await page.waitForSelector('.popover.is-open');
+    expect(await page.locator('.popover.is-open li').count()).toBe(4);
+    const text = await page.textContent('.popover.is-open');
+    expect(text).toContain('Editing a thumbnail');
+    expect(text).toContain('{player}, {pp} and {acc}');
+    expect(text).toContain('Chinese, Japanese and Korean text');
+    await shot('thumbnail-properties-empty');
+    // "View in the manual" opens the in-app manual at the topic (the panel is not in a dialog).
+    await page.click('.popover.is-open [data-help-manual="thumbnail-editing"]');
+    await page.waitForSelector('section[data-topic="thumbnail-editing"]');
+    expect(await page.isVisible('section[data-topic="thumbnail-editing"]')).toBe(true);
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('[data-manual="drawer"]', { state: 'hidden' });
+  });
+
   it('applies each template', async () => {
     for (const id of ['minimal', 'stats-panel', 'bold']) {
       await page.click(`[data-thumb-template="${id}"]`);

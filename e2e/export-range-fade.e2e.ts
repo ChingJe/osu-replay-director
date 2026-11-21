@@ -43,6 +43,7 @@ const DIALOG = 'dialog[data-dialog="export"][open]';
 const FADE_BOX = '[data-export="range-fade"]';
 const FADE_SWITCH = '[data-switch="export-range-fade"]';
 const FADE_LENGTH = '[data-export="range-fade-length"]';
+const FADE_DRAWING = '.export-range-fade__drawing';
 
 /** A screenshot at the two window sizes the user has: 1920×1080 and 1280×720. */
 async function shot(name: string): Promise<void> {
@@ -142,10 +143,20 @@ describe('the export dialog', () => {
     // The loudness comes from the project's master: shown, not asked for.
     expect(await page.textContent('[data-export-loudness]')).toContain('Normalize to -14 LUFS');
     expect(await page.locator('[data-switch="export-normalize"]').count()).toBe(0);
-    // A whole video has no ends to fade: the options are out of reach.
+    // A whole video has no ends to fade: the options are out of reach, and the drawing is not there.
     expect(await fadeInert()).toBe(true);
+    expect(await page.isVisible(FADE_DRAWING)).toBe(false);
+    // The row is an ordinary one, with a "?" beside its label that explains it.
+    expect(await page.textContent('.export-fade-row .export-row__label')).toBe('Fade ends');
+    await page.hover('.export-fade-row [data-help="export-range-fade"]');
+    await page.waitForSelector('.popover.is-open');
+    expect(await page.textContent('.popover.is-open')).toContain('so this is off for it');
+    await saveShot(page, 'export-dialog-whole-help', { stable: ['.popover.is-open'] });
+    await page.mouse.move(0, 0);
+    await page.waitForSelector('.popover', { state: 'detached' });
     await page.click('[data-segmented="export-range"] [data-value="marks"]');
     expect(await fadeInert()).toBe(false);
+    expect(await page.isVisible(FADE_DRAWING)).toBe(true);
     // Off to start with, a second long.
     expect(await switchOn()).toBe(false);
     expect(await page.inputValue(FADE_LENGTH)).toBe('1.0');
@@ -158,6 +169,7 @@ describe('the export dialog', () => {
     await page.keyboard.press('Tab');
     expect(await page.inputValue(FADE_LENGTH)).toBe('0.5');
     await shot('export-range-fade-on');
+    await saveShot(page, 'export-dialog-range-fade', { stable: ['.export-range-fade'] });
     // Back to the whole video: out of reach again, and the job has no fade.
     await page.click('[data-segmented="export-range"] [data-value="whole"]');
     expect(await fadeInert()).toBe(true);

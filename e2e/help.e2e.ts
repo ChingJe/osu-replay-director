@@ -73,6 +73,83 @@ describe('the help', () => {
     }
   });
 
+  it('opens a popover by pointing at its "?", and keeps it when it is clicked', async () => {
+    const popover = '.popover.is-open';
+    const lock = 'button[data-help="lock"]';
+    await page.hover(lock);
+    await page.waitForSelector(popover);
+    expect(await page.getAttribute(lock, 'aria-expanded')).toBe('true');
+    // Leaving closes it; the popover also stays while the pointer is on it.
+    await page.mouse.move(2, 2);
+    await page.waitForSelector(popover, { state: 'detached' });
+    expect(await page.getAttribute(lock, 'aria-expanded')).toBe('false');
+    await page.hover(lock);
+    await page.waitForSelector(popover);
+    await page.hover(popover);
+    await page.waitForTimeout(QUIET_MS * 2);
+    expect(await page.locator(popover).count()).toBe(1);
+    await page.mouse.move(2, 2);
+    await page.waitForSelector(popover, { state: 'detached' });
+    // A click pins it: the pointer can leave. A second click closes it.
+    await page.click(lock);
+    await page.mouse.move(2, 2);
+    await page.waitForTimeout(QUIET_MS * 2);
+    expect(await page.locator(popover).count()).toBe(1);
+    await page.click(lock);
+    expect(await page.locator(popover).count()).toBe(0);
+    // Esc closes a pinned one and a hover one, and the focus is on the "?".
+    await page.click(lock);
+    await page.keyboard.press('Escape');
+    expect(await page.locator(popover).count()).toBe(0);
+    expect(await page.evaluate(() => document.activeElement?.getAttribute('data-help'))).toBe(
+      'lock',
+    );
+    // A press elsewhere closes it too.
+    await page.click(lock);
+    await page.mouse.click(2, 2);
+    expect(await page.locator(popover).count()).toBe(0);
+    await page.mouse.move(2, 2);
+  });
+
+  it('opens a popover when its "?" is tabbed to, and not when the focus is only given back', async () => {
+    const lock = 'button[data-help="lock"]';
+    await page.focus(lock);
+    await page.waitForTimeout(QUIET_MS * 2);
+    expect(await page.locator('.popover.is-open').count()).toBe(0);
+    // The control before it in the tab order.
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    expect(await page.evaluate(() => document.activeElement?.getAttribute('data-help'))).toBe(
+      'lock',
+    );
+    await page.waitForSelector('.popover.is-open');
+    await page.keyboard.press('Tab');
+    await page.waitForSelector('.popover.is-open', { state: 'detached' });
+  });
+
+  it('links every section of the manual to the online manual', async () => {
+    await page.click('button[data-help="lock"]');
+    await page.click('[data-help-manual="lock"]');
+    const links = await page.$$eval('a[data-manual-online]', (anchors) =>
+      anchors.map((anchor) => ({
+        topic: anchor.getAttribute('data-manual-online'),
+        href: (anchor as HTMLAnchorElement).href,
+        target: anchor.getAttribute('target'),
+      })),
+    );
+    // One link per section (the manual lists them by chapter, not in the order of the topics).
+    expect(links.map((link) => link.topic).sort()).toEqual(
+      HELP_TOPICS.map((topic) => topic.id).sort(),
+    );
+    for (const link of links) {
+      expect(link.href).toMatch(/^https:\/\//);
+      expect(link.target).toBe('_blank');
+    }
+    expect(links.find((link) => link.topic === 'lock')!.href).toMatch(/\/guide\/library#/);
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('[data-manual="drawer"]', { state: 'hidden' });
+  });
+
   it('lists every topic and finds sections by their words', async () => {
     await page.click('button[data-help="search-syntax"]');
     await page.click('[data-help-manual="search-syntax"]');

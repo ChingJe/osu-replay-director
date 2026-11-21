@@ -62,11 +62,25 @@ describeWithFfmpeg('exporting a part of the video', () => {
       await page.locator('[data-segmented="export-range"] [data-value="marks"]').isDisabled(),
     ).toBe(false);
     expect(await page.textContent('[data-export-summary]')).toContain('frames');
-    // One line under the encoder choice says which is usually the fastest.
-    expect(await page.textContent('[data-export-encoder-help]')).toBe(
+    // The "?" beside Encoder says which is usually the fastest, and nothing is written under it.
+    expect(await page.locator('[data-export-encoder-help]').count()).toBe(0);
+    await page.hover('[data-help="export-encoder"]');
+    await page.waitForSelector('.popover.is-open');
+    expect(await page.textContent('.popover.is-open')).toContain(
       'Built-in is usually the fastest (Opus audio). ffmpeg offers AAC, x264, HEVC and more options.',
     );
+    // The popover is inside the dialog (over the rest of the page, out of reach); the in-app
+    // manual would open behind it, so its link goes to the online manual.
+    expect(await page.locator('dialog[data-dialog="export"] .popover.is-open').count()).toBe(1);
+    expect(
+      await page
+        .locator('.popover.is-open a[data-help-manual="export-video"]')
+        .getAttribute('href'),
+    ).toMatch(/^https:\/\/.+\/guide\/export#export-a-video$/);
     await shot('export-encoder-help');
+    // The first Esc closes the popover, the second the dialog.
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('.popover', { state: 'detached' });
     await page.keyboard.press('Escape');
     await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
   });
