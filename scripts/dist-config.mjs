@@ -1,0 +1,158 @@
+// The packaging settings of the release builds (see scripts/dist.mjs): what goes into the
+// package, where, and the targets of each platform. This is data and small pure functions, so
+// that tests can check it without building anything.
+//
+// Targets: Windows x64 as a zip of the unpacked application (no installer: nothing is written
+// outside its folder), Linux x64 as an AppImage and a tar.gz. The application's own folders are
+// found by the packaged app in `resources/` (packages/desktop/src/app-paths.ts).
+import path from 'node:path';
+import { root as repositoryRoot } from './lib.mjs';
+
+export const APP_ID = 'io.github.chingje.osu-replay-director';
+export const PRODUCT_NAME = 'osu-replay-director';
+
+/** What each platform is built for: electron-builder's name, the .NET runtime id and the targets. */
+export const PLATFORMS = {
+  win: {
+    builder: 'WINDOWS',
+    nodePlatform: 'win32',
+    helperRid: 'win-x64',
+    targets: ['zip'],
+    helperExecutable: 'ord-helper.exe',
+  },
+  linux: {
+    builder: 'LINUX',
+    nodePlatform: 'linux',
+    helperRid: 'linux-x64',
+    targets: ['AppImage', 'tar.gz'],
+    helperExecutable: 'ord-helper',
+  },
+};
+
+/** The platform of this machine's Node, as a key of {@link PLATFORMS}; null when none fits. */
+export function hostPlatform(nodePlatform = process.platform, arch = process.arch) {
+  if (arch !== 'x64') return null;
+  return Object.keys(PLATFORMS).find((key) => PLATFORMS[key].nodePlatform === nodePlatform) ?? null;
+}
+
+/** The file name of a release artifact of `version` on `platform`; `ext` as electron-builder says it. */
+export function artifactName(platform, version, ext = '${ext}') {
+  return `${PRODUCT_NAME}-${version}-${platform}-x64.${ext}`;
+}
+
+/** The folders and files of the repository the package takes its resources from. */
+export function repoLayout(root, helperRid) {
+  const packages = path.join(root, 'packages');
+  return {
+    webDist: path.join(packages, 'web', 'dist'),
+    builtinSkins: path.join(packages, 'builtin-skin', 'skins'),
+    desktopDist: path.join(packages, 'desktop', 'dist'),
+    assets: path.join(packages, 'desktop', 'assets'),
+    helper: path.join(root, 'helpers', 'ord-helper', 'dist', helperRid),
+    license: path.join(root, 'LICENSE'),
+    notices: path.join(root, 'THIRD_PARTY_NOTICES.md'),
+  };
+}
+
+/** The `package.json` of the staged application folder: what Electron reads at start. */
+export function stagedPackageJson(desktopPackage) {
+  return {
+    name: desktopPackage.productName,
+    productName: desktopPackage.productName,
+    version: desktopPackage.version,
+    description: 'A replay video studio for osu!standard.',
+    author: 'osu-replay-director contributors',
+    homepage: 'https://github.com/ChingJe/osu-replay-director',
+    license: 'MIT',
+    type: 'module',
+    main: desktopPackage.main,
+  };
+}
+
+/**
+ * The electron-builder configuration for `platform` (a key of {@link PLATFORMS}).
+ *
+ * `asar` is off: the media workers are started by file name and plain files keep that, and the
+ * folders the app reads at run time (resources/web, resources/helper) are plain files anyway.
+ * `signAndEditExecutable` is off on Windows: it makes electron-builder download a signing
+ * toolset, which needs a privilege (creating symbolic links) an ordinary Windows user may lack;
+ * the icon and version information are written by the `afterPack` hook with rcedit instead.
+ */
+export function distConfig({
+  root,
+  platform,
+  version,
+  stageDir,
+  outDir,
+  electronVersion,
+  electronDist,
+}) {
+  const info = PLATFORMS[platform];
+  if (info === undefined) throw new Error(`No packaging for platform "${platform}".`);
+  const layout = repoLayout(root, info.helperRid);
+  return {
+    appId: APP_ID,
+    productName: PRODUCT_NAME,
+    copyright: 'Copyright (c) osu-replay-director contributors',
+    electronVersion,
+    ...(electronDist === undefined ? {} : { electronDist }),
+    // The interface is English only: the other languages of Chromium are not shipped.
+    electronLanguages: ['en-US'],
+    asar: false,
+    npmRebuild: false,
+    nodeGypRebuild: false,
+    compression: 'normal',
+    directories: { app: stageDir, output: outDir },
+    extraResources: [
+      { from: layout.webDist, to: 'web' },
+      { from: layout.builtinSkins, to: 'builtin-skins' },
+      // The helper is a self-contained .NET build; its debug symbols and build stamp stay out.
+      { from: layout.helper, to: 'helper', filter: ['**/*', '!**/*.pdb', '!.build-stamp'] },
+      { from: layout.assets, to: 'icons', filter: ['icon.ico', 'png/**/*'] },
+      { from: layout.license, to: 'LICENSE' },
+      { from: layout.notices, to: 'THIRD_PARTY_NOTICES.md' },
+    ],
+    afterPack: brandWindowsExecutable,
+    win: {
+      target: [{ target: 'zip', arch: ['x64'] }],
+      icon: path.join(layout.assets, 'icon.ico'),
+      signAndEditExecutable: false,
+      artifactName: artifactName('win', version),
+    },
+    linux: {
+      target: [
+        { target: 'AppImage', arch: ['x64'] },
+        { target: 'tar.gz', arch: ['x64'] },
+      ],
+      icon: path.join(layout.assets, 'png', 'icon-512.png'),
+      category: 'AudioVideo',
+      executableName: PRODUCT_NAME,
+      synopsis: 'A replay video studio for osu!standard',
+      artifactName: artifactName('linux', version),
+    },
+  };
+}
+
+/**
+ * electron-builder's afterPack hook: on Windows, gives the executable the application's icon and
+ * version information (electron-builder's own step for it is off, see {@link distConfig}).
+ * Elsewhere it does nothing.
+ */
+export async function brandWindowsExecutable(context) {
+  if (context.electronPlatformName !== 'win32') return;
+  const { rcedit } = await import('rcedit');
+  const { productName, version } = context.packager.appInfo;
+  const icon = path.join(repoLayout(repositoryRoot, 'win-x64').assets, 'icon.ico');
+  await rcedit(path.join(context.appOutDir, `${productName}.exe`), {
+    icon,
+    'file-version': version,
+    'product-version': version,
+    'version-string': {
+      FileDescription: productName,
+      ProductName: productName,
+      CompanyName: productName,
+      InternalFilename: productName,
+      OriginalFilename: `${productName}.exe`,
+    },
+  });
+}

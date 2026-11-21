@@ -1,0 +1,157 @@
+/**
+ * The packaging settings (`scripts/dist-config.mjs`): what the release packages hold and call,
+ * against where the packaged application looks for its files (`app-paths.ts`) and the targets
+ * that are meant to be built.
+ */
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { helperExecutableName } from '@ord/server';
+import { describe, expect, it } from 'vitest';
+import { resolveAppPaths } from '../src/app-paths.ts';
+
+interface Resource {
+  from: string;
+  to: string;
+  filter?: string[];
+}
+interface Config {
+  appId: string;
+  asar: boolean;
+  extraResources: Resource[];
+  win: { target: { target: string; arch: string[] }[]; icon: string; artifactName: string };
+  linux: { target: { target: string; arch: string[] }[]; icon: string; artifactName: string };
+  directories: { app: string; output: string };
+  [key: string]: unknown;
+}
+const config = (await import(
+  new URL('../../../scripts/dist-config.mjs', import.meta.url).href
+)) as {
+  PLATFORMS: Record<string, { helperRid: string; targets: string[]; nodePlatform: string }>;
+  hostPlatform(platform: string, arch: string): string | null;
+  stagedPackageJson(desktop: Record<string, unknown>): Record<string, unknown>;
+  artifactName(platform: string, version: string, ext?: string): string;
+  distConfig(options: Record<string, unknown>): Config;
+};
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+const desktopPackage = JSON.parse(
+  readFileSync(path.join(root, 'packages', 'desktop', 'package.json'), 'utf8'),
+) as Record<string, unknown> & { version: string; devDependencies: { electron: string } };
+
+function build(platform: string): Config {
+  return config.distConfig({
+    root,
+    platform,
+    version: desktopPackage.version,
+    stageDir: path.join(root, 'out', 'stage'),
+    outDir: path.join(root, 'out', 'release'),
+    electronVersion: desktopPackage.devDependencies.electron,
+  });
+}
+
+describe('the release targets', () => {
+  it('are Windows x64 (a zip, no installer) and Linux x64 (AppImage and tar.gz) only', () => {
+    expect(Object.keys(config.PLATFORMS).sort()).toEqual(['linux', 'win']);
+    expect(config.PLATFORMS.win?.targets).toEqual(['zip']);
+    expect(config.PLATFORMS.linux?.targets).toEqual(['AppImage', 'tar.gz']);
+    const win = build('win');
+    const linux = build('linux');
+    expect(win.win.target).toEqual([{ target: 'zip', arch: ['x64'] }]);
+    expect(linux.linux.target.map((entry) => entry.target)).toEqual(['AppImage', 'tar.gz']);
+    // No installer, no self-extracting executable, no other platform.
+    for (const built of [win, linux]) {
+      const text = JSON.stringify(built);
+      for (const banned of ['nsis', 'portable', 'squirrel', 'dmg', 'mac', 'deb', 'rpm']) {
+        expect(text.toLowerCase(), banned).not.toMatch(new RegExp(`"${banned}"`));
+      }
+      expect(built).not.toHaveProperty('mac');
+      expect(built).not.toHaveProperty('nsis');
+    }
+  });
+
+  it('are built only for the platform and architecture they run on', () => {
+    expect(config.hostPlatform('win32', 'x64')).toBe('win');
+    expect(config.hostPlatform('linux', 'x64')).toBe('linux');
+    expect(config.hostPlatform('darwin', 'arm64')).toBeNull();
+    expect(config.hostPlatform('linux', 'arm64')).toBeNull();
+  });
+
+  it('name their files with the product, the version and the platform', () => {
+    expect(config.artifactName('win', '1.2.3', 'zip')).toBe(
+      'osu-replay-director-1.2.3-win-x64.zip',
+    );
+    expect(build('win').win.artifactName).toBe(
+      `osu-replay-director-${desktopPackage.version}-win-x64.\${ext}`,
+    );
+    expect(build('linux').linux.artifactName).toContain('-linux-x64.');
+  });
+});
+
+describe('the package contents', () => {
+  it('put the folders where the packaged application reads them', () => {
+    const resources = '/app/resources';
+    for (const key of ['win', 'linux'] as const) {
+      const platform = config.PLATFORMS[key];
+      const paths = resolveAppPaths({
+        isPackaged: true,
+        resourcesPath: resources,
+        repoRoot: '/repo',
+        platform: platform?.nodePlatform as NodeJS.Platform,
+        arch: 'x64',
+      });
+      const places = new Map(build(key).extraResources.map((entry) => [entry.to, entry]));
+      const target = (folder: string) =>
+        path.posix.relative(resources, folder.replaceAll('\\', '/'));
+      expect(places.has(target(paths.webDist)), `${key} web`).toBe(true);
+      expect(places.has(target(paths.builtinSkins)), `${key} builtin skins`).toBe(true);
+      expect(places.has(path.posix.dirname(target(paths.helper ?? ''))), `${key} helper`).toBe(
+        true,
+      );
+      expect(target(paths.icon).startsWith('icons/'), `${key} icon`).toBe(true);
+      expect(places.has('icons'), `${key} icons`).toBe(true);
+    }
+  });
+
+  it('name the helper build of the platform, without its symbols and build stamp', () => {
+    for (const key of ['win', 'linux'] as const) {
+      const platform = config.PLATFORMS[key] as { helperRid: string; nodePlatform: string };
+      const helper = build(key).extraResources.find((entry) => entry.to === 'helper');
+      expect(helper?.from).toBe(
+        path.join(root, 'helpers', 'ord-helper', 'dist', platform.helperRid),
+      );
+      expect(helper?.filter).toEqual(expect.arrayContaining(['!**/*.pdb', '!.build-stamp']));
+      expect(helperExecutableName(platform.nodePlatform as NodeJS.Platform)).toMatch(/^ord-helper/);
+    }
+  });
+
+  it('take the icons, the licence and the notices from files that exist', () => {
+    const built = build('win');
+    expect(existsSync(built.win.icon)).toBe(true);
+    expect(existsSync(build('linux').linux.icon)).toBe(true);
+    for (const name of ['LICENSE', 'THIRD_PARTY_NOTICES.md']) {
+      const resource = built.extraResources.find((entry) => entry.to === name);
+      expect(resource && existsSync(resource.from), name).toBe(true);
+    }
+  });
+
+  it('keeps plain files (no archive) and stays inside the repository', () => {
+    const built = build('linux');
+    expect(built.asar).toBe(false);
+    expect(path.relative(root, built.directories.app).startsWith('..')).toBe(false);
+    expect(path.relative(root, built.directories.output).startsWith('..')).toBe(false);
+  });
+
+  it('stage a package.json that starts the built main process and carries no dependencies', () => {
+    const staged = config.stagedPackageJson(desktopPackage);
+    expect(staged).toMatchObject({
+      name: 'osu-replay-director',
+      productName: 'osu-replay-director',
+      version: desktopPackage.version,
+      main: 'dist/main.mjs',
+    });
+    expect(staged).not.toHaveProperty('dependencies');
+    expect(staged).not.toHaveProperty('devDependencies');
+    expect(build('win').appId).toBe('io.github.chingje.osu-replay-director');
+  });
+});

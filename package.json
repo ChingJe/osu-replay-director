@@ -27,6 +27,7 @@
     "lint:size": "node scripts/check-file-size.mjs",
     "lint:layers": "node scripts/check-folder-layers.mjs",
     "audit:deps": "node scripts/audit.mjs",
+    "dist": "node scripts/dist.mjs",
     "format": "prettier --write .",
     "generate:catalogue": "node scripts/generate-catalogue-reference.mjs",
     "site:dev": "vitepress dev site",
@@ -38,10 +39,12 @@
   "devDependencies": {
     "@biomejs/biome": "2.5.15",
     "@types/node": "^24.19.2",
+    "electron-builder": "26.18.0",
     "knip": "6.42.0",
     "lzma1": "0.4.0",
     "playwright": "1.64.0",
     "prettier": "3.9.10",
+    "rcedit": "5.0.2",
     "typescript": "^7.0.2",
     "vite": "^8.3.4",
     "vitepress": "2.0.0-alpha.21",
@@ -49,6 +52,7 @@
     "vue": "3.5.46"
   },
   "allowScripts": {
+    "electron-winstaller": false,
     "esbuild": false
   }
 }
