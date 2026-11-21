@@ -1,5 +1,5 @@
 /**
- * The scene elements that draw more than a few texts: the difficulty bars, the plays per month,
+ * The scene elements that draw more than a few texts: the plays per month,
  * the strain graph, the top plays with this play slid in, and the place on the beatmap's
  * leaderboard. Each draws in its own pixels, like the others in `scene-elements.ts`.
  */
@@ -16,96 +16,10 @@ import {
   thisPlayRow,
   topPlaysNow,
 } from '@ord/core';
-import type { SceneElement, SceneField, SceneRect, TopPlayRow } from '@ord/core';
-import {
-  barFill,
-  drawModBadges,
-  drawTile,
-  fitWidth,
-  labelOptions,
-  sceneLabel,
-} from './scene-style.ts';
+import type { SceneElement, SceneRect, TopPlayRow } from '@ord/core';
+import { drawModBadges, drawTile, fitWidth, labelOptions, sceneLabel } from './scene-style.ts';
 import type { ElementContext, ElementView } from './scene-style.ts';
 import { easeOut } from './scene-timing.ts';
-
-// ---------------------------------------------------------------------------
-// Difficulty bars
-// ---------------------------------------------------------------------------
-
-/** The bars in the order the beatmap card shows them, with the most a bar shows. */
-const DIFFICULTY_ROWS: readonly {
-  name: string;
-  value: SceneField;
-  extra: SceneField | null;
-  key: 'ar' | 'od' | 'cs' | 'hp';
-  max: number;
-}[] = [
-  { name: 'AR', value: 'beatmap.ar', extra: 'beatmap.arMs', key: 'ar', max: 11 },
-  { name: 'OD', value: 'beatmap.od', extra: 'beatmap.odMs', key: 'od', max: 11 },
-  { name: 'CS', value: 'beatmap.cs', extra: 'beatmap.csPx', key: 'cs', max: 10 },
-  { name: 'HP', value: 'beatmap.hp', extra: null, key: 'hp', max: 10 },
-];
-
-function difficultyView(
-  element: SceneElement,
-  size: SceneRect,
-  context: ElementContext,
-): ElementView {
-  const display = new Container();
-  const { data, palette } = context;
-  const rowHeight = size.height / DIFFICULTY_ROWS.length;
-  const colour = labelOptions(element.style, context).fill;
-  const bars: { graphics: Graphics; fraction: number; y: number }[] = [];
-  DIFFICULTY_ROWS.forEach((row, index) => {
-    const top = index * rowHeight + (rowHeight - element.style.size * 1.2 - 22) / 2;
-    const name = sceneLabel(
-      row.name,
-      { size: 24, weight: 600, fill: palette.muted, letterSpacing: 0.04, caption: true },
-      palette,
-    );
-    name.anchor.set(0, 1);
-    name.position.set(0, top + element.style.size * 1.1);
-    const value = sceneLabel(
-      sceneText(data, row.value) ?? '',
-      {
-        size: element.style.size,
-        weight: element.style.weight,
-        fill: palette.text,
-        font: element.style.font,
-      },
-      palette,
-    );
-    const extraText = row.extra ? (sceneText(data, row.extra) ?? '') : '';
-    const extra = sceneLabel(extraText, { size: 21, fill: palette.muted }, palette);
-    extra.anchor.set(1, 1);
-    extra.position.set(size.width, top + element.style.size * 1.1);
-    value.anchor.set(1, 1);
-    value.position.set(
-      size.width - (extraText ? extra.width + 10 : 0),
-      top + element.style.size * 1.1,
-    );
-    const barY = top + element.style.size * 1.1 + 10;
-    const track = new Graphics()
-      .roundRect(0, barY, size.width, 12, Math.min(6, palette.radius))
-      .fill({ color: 0xffffff, alpha: 0.1 });
-    const graphics = new Graphics();
-    bars.push({ graphics, fraction: clampUnit(data.beatmap[row.key] / row.max), y: barY });
-    display.addChild(name, value, extra, track, graphics);
-  });
-  return {
-    display,
-    update(_progress, elapsed) {
-      bars.forEach((bar, index) => {
-        const width = size.width * bar.fraction * barFill(elapsed - index * 70);
-        bar.graphics.clear();
-        if (width > 0.5)
-          bar.graphics
-            .roundRect(0, bar.y, width, 12, Math.min(6, width / 2, palette.radius))
-            .fill(colour);
-      });
-    },
-  };
-}
 
 // ---------------------------------------------------------------------------
 // Line charts
@@ -429,8 +343,6 @@ export function createChartView(
   context: ElementContext,
 ): ElementView {
   switch (element.type) {
-    case 'difficultyBars':
-      return difficultyView(element, size, context);
     case 'strainGraph':
       return strainView(element, size, context);
     case 'topPlays':

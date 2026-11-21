@@ -352,7 +352,6 @@ export interface SceneRect {
  * - `text`: `text` with `{field}` placeholders filled in by {@link sceneText}.
  * - `panel`: a rounded panel (the card's surface) behind other elements.
  * - `statGrid`: `fields` as label/value pairs in a grid.
- * - `difficultyBars`: CS, AR, OD, HP as bars with their values (and `arMs`, `odMs`, `csPx`).
  * - `modBadges`: the play's mods as badges (our own design, coloured by kind).
  * - `grade`: the grade letter in its colour (silver for XH and SH), large.
  * - `judgementCounts`: 300, 100, 50 and miss with their colours.
@@ -372,7 +371,6 @@ export const SCENE_ELEMENT_TYPES = [
   'text',
   'panel',
   'statGrid',
-  'difficultyBars',
   'modBadges',
   'grade',
   'judgementCounts',

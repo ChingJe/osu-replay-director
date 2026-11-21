@@ -1,6 +1,6 @@
 /**
- * The built-in scene templates: the beatmap card and the results (with top plays; a failed
- * play's results show where it failed instead of its pp). The player card is a style pack.
+ * The built-in scene template: the results (with top plays; a failed play's results show where
+ * it failed instead of its pp). The player card and the beatmap card are style packs.
  *
  * Every rectangle is in the pixels of a 1920x1080 frame. A template describes the scene with all
  * its data present; elements whose data is missing are left out when it is drawn, and a panel
@@ -11,11 +11,8 @@
  * within `idealMs` so that a scene of the ideal length shows everything for a while.
  */
 
-import type { SceneKind } from '../scene-kinds.ts';
 import type { SceneRequirement, SceneTemplate } from './scene-data.ts';
 import { CARD_IN_MS, CARD_OUT_MS, element, motion, rect } from './template-parts.ts';
-
-type Align = 'center' | 'left';
 
 /**
  * The intro cards' background: the beatmap's, blurred and dimmed, or a dark blue without a
@@ -28,88 +25,6 @@ const CARD_BACKGROUND: SceneTemplate['background'] = {
 };
 
 // ---------------------------------------------------------------------------
-// Beatmap card
-// ---------------------------------------------------------------------------
-
-/**
- * The beatmap card: title and artist, the star rating, difficulty name, mods and mapper, the BPM,
- * length and max combo as heard with the mods, the website's favourites, plays and ranked date,
- * and the difficulty values as bars.
- */
-function beatmapCard(align: Align): SceneTemplate {
-  const left = align === 'left';
-  const card = left ? rect(110, 200, 1160, 680) : rect(210, 200, 1500, 680);
-  const barsWidth = left ? 400 : 500;
-  const x = card.x + 60;
-  const barsX = card.x + card.width - 60 - barsWidth;
-  const factsWidth = barsX - (left ? 40 : 56) - x;
-  return {
-    id: left ? 'beatmap-card-left' : 'beatmap-card',
-    kind: 'beatmapCard',
-    name: 'Beatmap card',
-    background: CARD_BACKGROUND,
-    inMs: CARD_IN_MS,
-    outMs: CARD_OUT_MS,
-    idealMs: 3800,
-    elements: [
-      element('card', 'panel', card, { enter: motion('scale', 0) }),
-      element('title', 'text', rect(x, 250, card.width - 120, 90), {
-        text: '{beatmap.title}',
-        style: { size: 76, weight: 800, colour: 'text', font: 'display' },
-        enter: motion('rise', 200),
-      }),
-      element('artist', 'text', rect(x, 342, card.width - 120, 44), {
-        text: '{beatmap.artist}',
-        style: { size: 34 },
-        enter: motion('rise', 280),
-      }),
-      element('stars', 'text', rect(x, 416, 170, 48), {
-        text: '★ {beatmap.stars}',
-        style: { size: 30, weight: 800, colour: 'stars' },
-        enter: motion('rise', 360),
-      }),
-      element('version', 'text', rect(x + 190, 416, factsWidth - 190, 48), {
-        text: '{beatmap.version}',
-        style: { size: 34, weight: 600, colour: 'text' },
-        enter: motion('rise', 360),
-      }),
-      element('mods', 'modBadges', rect(x, 480, factsWidth, 40), {
-        style: { size: 24, weight: 800, colour: 'text' },
-        enter: motion('rise', 380),
-      }),
-      element('mapper', 'text', rect(x, 540, factsWidth, 40), {
-        text: 'mapped by {beatmap.creator}',
-        style: { size: 26 },
-        enter: motion('rise', 420),
-      }),
-      element('facts', 'statGrid', rect(x, 600, factsWidth, 96), {
-        fields: [
-          { label: 'BPM', field: 'beatmap.bpm' },
-          { label: 'Length', field: 'beatmap.length' },
-          { label: 'Max combo', field: 'beatmap.maxCombo' },
-        ],
-        style: { size: 34, weight: 700, colour: 'text' },
-        enter: motion('rise', 500),
-      }),
-      element('website', 'statGrid', rect(x, 714, factsWidth, 96), {
-        fields: [
-          { label: 'Favourites', field: 'beatmap.favourites' },
-          { label: 'Plays', field: 'beatmap.playCount' },
-          { label: 'Ranked', field: 'beatmap.rankedDate' },
-        ],
-        style: { size: 34, weight: 700, colour: 'text' },
-        enter: motion('rise', 650),
-        requires: ['online'],
-      }),
-      element('difficulty', 'difficultyBars', rect(barsX, 416, barsWidth, 394), {
-        style: { size: 30, weight: 700, colour: 'accent' },
-        enter: motion('slide', 450),
-      }),
-    ],
-  };
-}
-
-// ---------------------------------------------------------------------------
 // Results
 // ---------------------------------------------------------------------------
 
@@ -119,7 +34,7 @@ function beatmapCard(align: Align): SceneTemplate {
  * with the API on the right the player's top plays with this play inserted, its place on the
  * beatmap's leaderboard and the player's total pp before and with it.
  */
-function results(): SceneTemplate {
+export function resultsTemplate(): SceneTemplate {
   const online: SceneRequirement[] = ['online'];
   const heading = { size: 22, weight: 600 as const };
   return {
@@ -270,17 +185,4 @@ function results(): SceneTemplate {
       }),
     ],
   };
-}
-
-/** The built-in template of a scene (not the player card's), the beatmap card laid out as `align` says. */
-export function builtinTemplate(
-  kind: Exclude<SceneKind, 'playerCard'>,
-  align: Align,
-): SceneTemplate {
-  switch (kind) {
-    case 'beatmapCard':
-      return beatmapCard(align);
-    case 'results':
-      return results();
-  }
 }

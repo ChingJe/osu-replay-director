@@ -1,7 +1,7 @@
 /**
- * The flat scene templates, made for themes of flat plates and condensed numbers (the showcase
- * look): the compact beatmap card, the showcase results (a large grade in a ring between what the
- * play was played against and what it scored).
+ * The flat scene template, made for themes of flat plates and condensed numbers (the showcase
+ * look): the showcase results (a large grade in a ring between what the play was played against
+ * and what it scored).
  *
  * Like the other built-in templates, each describes the scene with all its data present; what is
  * missing is left out when it is drawn and the cards close up around it. Parts the user can leave
@@ -30,92 +30,6 @@ function figure(size: number): { size: number; weight: 600; colour: 'text'; font
 }
 
 const ONLINE: SceneRequirement[] = ['online'];
-
-// ---------------------------------------------------------------------------
-// Beatmap card
-// ---------------------------------------------------------------------------
-
-/**
- * The compact beatmap card: title, artist, star rating, difficulty, mods and mapper, then rows
- * of figures: BPM, length and max combo as heard; CS, AR, OD and HP (switch `difficulty`); with
- * the API the website's favourites, plays and ranked date (switch `website`).
- */
-export function compactBeatmapCard(): SceneTemplate {
-  const x = 410;
-  const width = 1100;
-  return {
-    id: 'beatmap-card-compact',
-    kind: 'beatmapCard',
-    name: 'Compact beatmap card',
-    background: FLAT_BACKGROUND,
-    inMs: CARD_IN_MS,
-    outMs: CARD_OUT_MS,
-    idealMs: 3600,
-    elements: [
-      element('card', 'panel', rect(360, 240, 1200, 600), { enter: motion('scale', 0) }),
-      element('title', 'text', rect(x, 280, width, 76), {
-        text: '{beatmap.title}',
-        style: { size: 60, weight: 600, colour: 'text', font: 'display' },
-        enter: motion('slide', 160),
-      }),
-      element('artist', 'text', rect(x, 356, width, 40), {
-        text: '{beatmap.artist}',
-        style: { size: 28 },
-        enter: motion('slide', 220),
-      }),
-      element('stars', 'text', rect(x, 412, 150, 40), {
-        text: '★ {beatmap.stars}',
-        style: { size: 24, weight: 700, colour: 'stars', font: 'numbers' },
-        enter: motion('slide', 280),
-      }),
-      element('version', 'text', rect(x + 166, 412, 560, 40), {
-        text: '{beatmap.version}',
-        style: { size: 28, weight: 600, colour: 'text' },
-        enter: motion('slide', 280),
-      }),
-      element('mods', 'modBadges', rect(x + 740, 412, 360, 40), {
-        style: { size: 20, weight: 800, colour: 'text', align: 'right' },
-        enter: motion('slide', 300),
-      }),
-      element('mapper', 'text', rect(x, 460, width, 32), {
-        text: 'mapped by {beatmap.creator}',
-        style: { size: 20 },
-        enter: motion('slide', 320),
-      }),
-      element('facts', 'statGrid', rect(x, 512, width, 88), {
-        fields: [
-          { label: 'BPM', field: 'beatmap.bpm' },
-          { label: 'Length', field: 'beatmap.length' },
-          { label: 'Max combo', field: 'beatmap.maxCombo' },
-        ],
-        style: figure(32),
-        enter: motion('rise', 420),
-      }),
-      element('difficulty', 'statGrid', rect(x, 612, width, 88), {
-        fields: [
-          { label: 'CS', field: 'beatmap.cs' },
-          { label: 'AR', field: 'beatmap.ar' },
-          { label: 'OD', field: 'beatmap.od' },
-          { label: 'HP', field: 'beatmap.hp' },
-        ],
-        style: figure(32),
-        enter: motion('rise', 520),
-        option: 'difficulty',
-      }),
-      element('website', 'statGrid', rect(x, 712, width, 88), {
-        fields: [
-          { label: 'Favourites', field: 'beatmap.favourites' },
-          { label: 'Plays', field: 'beatmap.playCount' },
-          { label: 'Ranked', field: 'beatmap.rankedDate' },
-        ],
-        style: figure(32),
-        enter: motion('rise', 620),
-        requires: ONLINE,
-        option: 'website',
-      }),
-    ],
-  };
-}
 
 // ---------------------------------------------------------------------------
 // Results

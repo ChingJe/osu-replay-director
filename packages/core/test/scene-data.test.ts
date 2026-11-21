@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SCENE_ELEMENT_TYPES, SCENE_FIELDS, SCENE_KINDS, sceneText } from '../src/index.ts';
+import { SCENE_ELEMENT_TYPES, SCENE_FIELDS, sceneText } from '../src/index.ts';
 import type { SceneData, SceneField, SceneRequirement, SceneTemplate } from '../src/index.ts';
 import { sampleSceneData } from '../../../test-support/scene-data.ts';
 import { builtinSceneTemplate } from '../../../test-support/scene-templates.ts';
@@ -228,30 +228,21 @@ describe('sceneText', () => {
   });
 });
 
-/** The scenes that are drawn from a template (the player card is a style pack). */
-const TEMPLATE_KINDS = SCENE_KINDS.filter((kind) => kind !== 'playerCard');
-
-/** Every template the built-in set has. */
+/** Every template the built-in set has: the results (the cards are style packs). */
 function allTemplates(): SceneTemplate[] {
-  const templates: SceneTemplate[] = [];
-  for (const align of ['center', 'left'] as const) {
-    for (const kind of TEMPLATE_KINDS) templates.push(builtinSceneTemplate(kind, { align }));
-  }
-  return templates;
+  return [builtinSceneTemplate()];
 }
 
 describe('builtinSceneTemplate', () => {
-  it('has a template of the asked kind', () => {
-    for (const kind of TEMPLATE_KINDS)
-      expect(builtinSceneTemplate(kind, { align: 'center' }).kind).toBe(kind);
-    const ids = new Set(allTemplates().map((template) => template.id));
-    expect([...ids].sort()).toEqual(['beatmap-card', 'beatmap-card-left', 'results']);
+  it('has the template of the results', () => {
+    expect(builtinSceneTemplate().kind).toBe('results');
+    expect(allTemplates().map((template) => template.id)).toEqual(['results']);
   });
 
   it('builds a new template each time, so that callers can change it', () => {
-    const first = builtinSceneTemplate('results', { align: 'center' });
+    const first = builtinSceneTemplate();
     first.elements.length = 0;
-    expect(builtinSceneTemplate('results', { align: 'center' }).elements.length).toBeGreaterThan(0);
+    expect(builtinSceneTemplate().elements.length).toBeGreaterThan(0);
   });
 
   it('uses only the fonts the program ships', () => {
@@ -312,26 +303,8 @@ describe('builtinSceneTemplate', () => {
     }
   });
 
-  it('moves the beatmap card to the left with the left layout', () => {
-    for (const kind of ['beatmapCard'] as const) {
-      const centred = builtinSceneTemplate(kind, { align: 'center' });
-      const left = builtinSceneTemplate(kind, { align: 'left' });
-      const card = (template: SceneTemplate) =>
-        template.elements.find((e) => e.id === 'card')!.rect;
-      expect(card(centred).x + card(centred).width / 2).toBe(960);
-      expect(card(left).x).toBeLessThan(1920 / 3 - card(left).x);
-      expect(card(left).x + card(left).width).toBeLessThan(1920);
-      // The same elements, only placed differently.
-      expect(left.elements.map((e) => e.id)).toEqual(centred.elements.map((e) => e.id));
-    }
-    // The other scenes do not change.
-    expect(builtinSceneTemplate('results', { align: 'left' })).toEqual(
-      builtinSceneTemplate('results', { align: 'center' }),
-    );
-  });
-
   it('shows a failed play on the results with the beatmap’s strain and where it failed instead of pp', () => {
-    const results = builtinSceneTemplate('results', { align: 'center' });
+    const results = builtinSceneTemplate();
     const ids = (...requirements: SceneRequirement[]) =>
       results.elements
         .filter((e) => requirements.every((requirement) => e.requires.includes(requirement)))

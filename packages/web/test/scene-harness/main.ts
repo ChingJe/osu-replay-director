@@ -206,7 +206,7 @@ function shotLook(shot: SceneShot): SceneLook {
   }
   return {
     kind: 'template',
-    look: { template: builtinSceneTemplate(shot.kind, { align: shot.align }), options: {} },
+    look: { template: builtinSceneTemplate(), options: {} },
   };
 }
 

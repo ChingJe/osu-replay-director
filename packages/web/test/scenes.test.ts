@@ -277,17 +277,8 @@ describe('scene text and data', () => {
     ).toBe(0xff0000);
   });
 
-  it('draws every element of every template with all the data', () => {
-    for (const kind of ['beatmapCard'] as const) {
-      const template = builtinSceneTemplate(kind, { align: 'center' });
-      const rects = drawn(template, ONLINE);
-      // All but what stands in for the API's data.
-      const withApi = template.elements.filter((e) => !e.requires.includes('offline'));
-      expect([...rects.keys()].sort()).toEqual(withApi.map((e) => e.id).sort());
-      // Exactly where the template says.
-      for (const e of withApi) expect(rects.get(e.id)).toEqual(e.rect);
-    }
-    const results = builtinSceneTemplate('results', { align: 'center' });
+  it('draws every element of the results with all the data', () => {
+    const results = builtinSceneTemplate();
     const passed = drawn(results, ONLINE);
     const failedOnly = results.elements.filter((e) => e.requires.includes('failed'));
     expect(passed.size).toBe(results.elements.length - failedOnly.length);
@@ -296,7 +287,7 @@ describe('scene text and data', () => {
 
 describe('arrangeScene', () => {
   it('centres the results without the API, and leaves the header and footnote alone', () => {
-    const template = builtinSceneTemplate('results', { align: 'center' });
+    const template = builtinSceneTemplate();
     const rects = drawn(template, OFFLINE);
     for (const id of ['top-plays-panel', 'top-plays', 'leaderboard-panel'])
       expect(rects.has(id), id).toBe(false);
@@ -356,7 +347,7 @@ describe('arrangeScene', () => {
   });
 
   it('leaves out the results panels whose data is missing, headings and all', () => {
-    const template = builtinSceneTemplate('results', { align: 'center' });
+    const template = builtinSceneTemplate();
     const right = ['top-plays-panel', 'leaderboard-panel'];
     const panels = (data: SceneData): string[] => {
       const rects = drawn(template, data);

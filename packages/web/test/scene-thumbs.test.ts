@@ -32,7 +32,7 @@ describe('the scene styles’ thumbnails', () => {
         .map((style) => style.id)
         .filter((id) => !packs.has(id)),
     );
-    expect(ids.length).toBeGreaterThanOrEqual(5);
+    expect(ids.length).toBeGreaterThanOrEqual(2);
     for (const id of ids) {
       const thumb = sceneStyleThumb(id) as unknown as FakeElement;
       expect(thumb.children.length, id).toBeGreaterThan(0);

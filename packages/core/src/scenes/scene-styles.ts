@@ -14,7 +14,7 @@ import { defaultOptions, resolveOptions } from '../styles/option-schema.ts';
 import type { OptionValues } from '../styles/option-schema.ts';
 import { resolveStyle } from '../styles/registry.ts';
 import type { StyleRegistry, StyleWarning } from '../styles/registry.ts';
-import { builtinTemplate } from './builtin-templates.ts';
+import { resultsTemplate } from './builtin-templates.ts';
 import { showcaseResults } from './flat-templates.ts';
 import type { SceneTemplate } from './scene-data.ts';
 
@@ -33,7 +33,7 @@ export const DEFAULT_SCENE_STYLE: Readonly<SceneStyle> = Object.freeze({
 
 /** The built-in template each built-in scene style stands for. */
 const BUILTIN_SCENE_TEMPLATES: Readonly<Record<string, () => SceneTemplate>> = {
-  'builtin:results.classic': () => builtinTemplate('results', 'center'),
+  'builtin:results.classic': resultsTemplate,
   'builtin:results.showcase': showcaseResults,
 };
 
