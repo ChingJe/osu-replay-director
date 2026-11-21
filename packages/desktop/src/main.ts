@@ -32,7 +32,7 @@ import { createAppServices, isDataDirFixed, resolveCacheDir, resolveDataDir } fr
 import type { AppServices, Encryption } from '@ord/server';
 import type { IpcMainInvokeEvent } from 'electron';
 import { APP_USER_MODEL_ID, applicationMenuTemplate, windowKeyAction } from './app-menu.ts';
-import { isPackagedBuild, resolveAppPaths } from './app-paths.ts';
+import { developmentOverrides, isPackagedBuild, resolveAppPaths } from './app-paths.ts';
 import { devToolsEnabled, stopWarningScript } from './devtools.ts';
 import { appPages, isAppUrl, isExternalLinkAllowed, parseDevServerUrl } from './app-url.ts';
 import { CLI_EXIT_CODES, CLI_USAGE, applicationArguments, parseCliArgs } from './cli.ts';
@@ -69,7 +69,8 @@ const appPaths = resolveAppPaths({
   repoRoot: path.resolve(here, '..', '..', '..'),
 });
 
-const devServer = parseDevServerUrl(process.env.ORD_DEV_SERVER_URL);
+const overrides = developmentOverrides(packaged);
+const devServer = parseDevServerUrl(overrides.devServerUrl);
 /** Whether the developer tools exist: in development, or with `--devtools`. */
 const devTools = devToolsEnabled(process.argv, devServer);
 
@@ -90,8 +91,7 @@ if (command.kind === 'help') {
 }
 
 // Lets tests keep Chromium's layout preset (caches, local storage) out of the user's folders.
-if (process.env.ORD_USER_DATA_DIR)
-  app.setPath('userData', path.resolve(process.env.ORD_USER_DATA_DIR));
+if (overrides.userDataDir) app.setPath('userData', path.resolve(overrides.userDataDir));
 
 // One instance per layout preset (the lock is tied to the userData folder): two
 // instances would share and overwrite each other's library state. A second
@@ -163,9 +163,9 @@ let renderWindows: RenderWindowKeeper<BrowserWindow> | null = null;
 /** The pages the windows load. */
 const pages = appPages(devServer);
 
-/** `<Videos>/osu-replay-director`; `ORD_VIDEO_DIR` names another folder (for tests). */
+/** `<Videos>/osu-replay-director`; `ORD_VIDEO_DIR` names another folder (not in a packaged build). */
 function defaultVideoFolder(): string {
-  if (process.env.ORD_VIDEO_DIR) return path.resolve(process.env.ORD_VIDEO_DIR);
+  if (overrides.videoDir) return path.resolve(overrides.videoDir);
   let videos: string;
   try {
     videos = app.getPath('videos');

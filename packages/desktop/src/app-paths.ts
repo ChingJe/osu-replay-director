@@ -100,3 +100,29 @@ export function resolveAppPaths(context: AppPathsContext): AppPaths {
     icon: path.join(packages, 'desktop', 'assets', icon),
   };
 }
+
+/** The environment variables that only a build run from the repository reads. */
+export interface DevelopmentOverrides {
+  /** `ORD_DEV_SERVER_URL`: where the dev server of the pages listens. */
+  devServerUrl: string | undefined;
+  /** `ORD_USER_DATA_DIR`: the application's settings folder (tests keep it out of the user's). */
+  userDataDir: string | undefined;
+  /** `ORD_VIDEO_DIR`: the default folder for videos (tests). */
+  videoDir: string | undefined;
+}
+
+/**
+ * The development overrides of `env`: all unset in a packaged build, whatever its environment
+ * says, so that a variable cannot point the installed app at another page or other folders.
+ */
+export function developmentOverrides(
+  packaged: boolean,
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): DevelopmentOverrides {
+  if (packaged) return { devServerUrl: undefined, userDataDir: undefined, videoDir: undefined };
+  return {
+    devServerUrl: env.ORD_DEV_SERVER_URL,
+    userDataDir: env.ORD_USER_DATA_DIR,
+    videoDir: env.ORD_VIDEO_DIR,
+  };
+}

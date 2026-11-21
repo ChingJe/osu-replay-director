@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { isPackagedBuild, resolveAppPaths } from '../src/app-paths.ts';
+import { developmentOverrides, isPackagedBuild, resolveAppPaths } from '../src/app-paths.ts';
 
 describe('isPackagedBuild', () => {
   it('is packaged only when Electron says so and the app is not an argument', () => {
@@ -67,5 +67,34 @@ describe('resolveAppPaths', () => {
       }).helper;
     expect(helper(false)).toBe(custom);
     expect(helper(true)).toBe(path.join(resourcesPath, 'helper', 'ord-helper'));
+  });
+});
+
+describe('developmentOverrides', () => {
+  const env = {
+    ORD_DEV_SERVER_URL: 'http://localhost:5173',
+    ORD_USER_DATA_DIR: '/tmp/user-data',
+    ORD_VIDEO_DIR: '/tmp/videos',
+  };
+
+  it('reads the variables when run from the repository', () => {
+    expect(developmentOverrides(false, env)).toEqual({
+      devServerUrl: 'http://localhost:5173',
+      userDataDir: '/tmp/user-data',
+      videoDir: '/tmp/videos',
+    });
+    expect(developmentOverrides(false, {})).toEqual({
+      devServerUrl: undefined,
+      userDataDir: undefined,
+      videoDir: undefined,
+    });
+  });
+
+  it('ignores all of them in a packaged build', () => {
+    expect(developmentOverrides(true, env)).toEqual({
+      devServerUrl: undefined,
+      userDataDir: undefined,
+      videoDir: undefined,
+    });
   });
 });
