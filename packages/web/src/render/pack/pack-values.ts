@@ -15,6 +15,7 @@ import {
   colourOfHex,
   keyBpmAt,
   shownStars,
+  starColor,
 } from '@ord/core';
 import type {
   HitWindows,
@@ -25,7 +26,6 @@ import type {
   WidgetFrame,
   WidgetSources,
 } from '@ord/core';
-import { starColor } from '../star-colors.ts';
 import { avatarRef, gradeColourOf, leaderboardRowItems } from './leaderboard-items.ts';
 import { modItems } from './mod-items.ts';
 import { pressItems } from './press-items.ts';

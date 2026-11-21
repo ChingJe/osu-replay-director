@@ -7,12 +7,11 @@
 
 import { Container, Graphics, Text } from 'pixi.js';
 import type { TextStyleFontWeight, Texture } from 'pixi.js';
-import { CLASSIC_THEME, clampUnit } from '@ord/core';
+import { CLASSIC_THEME, clampUnit, starColor } from '@ord/core';
 import type { ComponentTheme, SceneData, SceneTextStyle } from '@ord/core';
 import { videoFontFamily } from '../render/hud/font.ts';
 import { mixColour } from '../render/hud/colour-mix.ts';
 import { colourOf, widgetColours } from '../render/hud/widget.ts';
-import { starColor } from '../render/star-colors.ts';
 import { easeOut } from './scene-timing.ts';
 
 /** What the scenes take from a component theme, as Pixi numbers and font lists. */

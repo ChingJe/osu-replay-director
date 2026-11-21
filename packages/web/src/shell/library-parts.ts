@@ -4,12 +4,11 @@
  * (a star rating still being computed, a pp value) show as "—".
  */
 
-import { formatAccuracy, gradeLetter } from '@ord/core';
+import { formatAccuracy, gradeLetter, starColor, starTextColor } from '@ord/core';
 import type { AppliedMod, ReplayRank, RulesClient } from '@ord/core';
 import { el } from '../dom.ts';
 import type { IndexedDifficulty, IndexedReplay } from '../library/library-index.ts';
 import { icon } from '../ui/icons.ts';
-import { starColor, starTextColor } from '../render/star-colors.ts';
 import { shownMods } from '../library/replay-model.ts';
 
 /** Shown for a value that is not known. */

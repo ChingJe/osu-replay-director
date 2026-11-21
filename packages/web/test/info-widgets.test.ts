@@ -19,6 +19,7 @@ import {
   NO_KEYS,
   defaultLayout,
   defaultSkinIni,
+  starColor,
   toFrameRect,
 } from '@ord/core';
 import type { LeaderboardRow, OptionValues, OsuUser, WidgetFrame, WidgetSources } from '@ord/core';
@@ -28,7 +29,6 @@ import { AssetMedia } from '../src/render/media/asset-media.ts';
 import { resolveHudStyle } from '../src/render/hud/hud-styles.ts';
 import { SKIN_KEY_COLOURS, SkinKeyOverlay, skinKeyStates } from '../src/render/hud/skin-keys.ts';
 import { computeLayout } from '../src/render/layout.ts';
-import { starColor } from '../src/render/star-colors.ts';
 import { fakeTextMeasuring } from '../../../test-support/text-measure.ts';
 import type { SkinTextures } from '../src/render/skin-textures.ts';
 import type { HudState } from '../src/render/types.ts';

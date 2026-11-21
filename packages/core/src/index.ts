@@ -143,6 +143,8 @@ export {
   replayHitCounts,
   shownStars,
 } from './grades.ts';
+export { gradeColour } from './grade-colors.ts';
+export { starColor, starTextColor } from './star-colors.ts';
 export type * from './game/types.ts';
 export { Game, createGame, skipTargetTime } from './game/game.ts';
 export { countdownSections } from './game/countdown-sections.ts';

@@ -5,10 +5,9 @@
  */
 
 import { Container, Graphics } from 'pixi.js';
-import { clampUnit, sceneText } from '@ord/core';
+import { clampUnit, gradeColour, sceneText } from '@ord/core';
 import type { SceneElement, SceneRect } from '@ord/core';
 import { mixColour } from '../render/hud/colour-mix.ts';
-import { gradeColour } from '../render/grade-colors.ts';
 import { JUDGEMENTS, fitWidth, labelOptions, sceneLabel } from './scene-style.ts';
 import type { ElementContext, ElementView } from './scene-style.ts';
 import { backOut } from './scene-timing.ts';

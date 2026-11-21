@@ -9,6 +9,7 @@ import {
   BUILTIN_STYLES,
   CLASSIC_THEME,
   resolveSceneLooks,
+  starColor,
 } from '@ord/core';
 import type { SceneData, SceneElement, SceneRect, SceneTemplate } from '@ord/core';
 import { arrangeScene } from '../src/scenes/scene-layout.ts';
@@ -21,7 +22,6 @@ import {
 } from '../src/scenes/scene-rules.ts';
 import { cardLook, motionLook, motionProgress, templateTime } from '../src/scenes/scene-timing.ts';
 import { scenePalette, styleColour } from '../src/scenes/scene-style.ts';
-import { starColor } from '../src/render/star-colors.ts';
 import { sampleSceneData } from '../../../test-support/scene-data.ts';
 import { builtinSceneTemplate } from '../../../test-support/scene-templates.ts';
 

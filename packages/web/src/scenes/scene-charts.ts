@@ -5,7 +5,7 @@
  */
 
 import { Container, Graphics } from 'pixi.js';
-import { clampUnit, formatAccuracy, sceneText } from '@ord/core';
+import { clampUnit, formatAccuracy, gradeColour, sceneText } from '@ord/core';
 import type {
   OsuScore,
   ReplayRank,
@@ -22,7 +22,6 @@ import {
   labelOptions,
   sceneLabel,
 } from './scene-style.ts';
-import { gradeColour } from '../render/grade-colors.ts';
 import type { ElementContext, ElementView } from './scene-style.ts';
 import { strainCurve } from './scene-strain.ts';
 import { easeOut } from './scene-timing.ts';

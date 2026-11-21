@@ -1,7 +1,7 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import { createBackdrop } from '../src/ui/backdrop.ts';
 import type { Backdrop } from '../src/ui/backdrop.ts';
-import { starColor, starTextColor } from '../src/render/star-colors.ts';
+import { starColor, starTextColor } from '@ord/core';
 import { THEME_TOKENS } from '../src/ui/themes.ts';
 import {
   APPEARANCE_ATTRIBUTES,

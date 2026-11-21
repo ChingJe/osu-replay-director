@@ -1,6 +1,12 @@
 /** The rows of a leaderboard as the items of `leaderboard.rows`. */
 
-import { colourOfHex, formatAccuracy, gradeLetter, STYLE_PACK_LIMITS } from '@ord/core';
+import {
+  colourOfHex,
+  formatAccuracy,
+  gradeColour,
+  gradeLetter,
+  STYLE_PACK_LIMITS,
+} from '@ord/core';
 import type {
   Item,
   LeaderboardRow,
@@ -10,14 +16,13 @@ import type {
   WidgetSources,
 } from '@ord/core';
 import { avatarOf } from '../media/avatars.ts';
-import { gradeColour } from '../grade-colors.ts';
 
 export function avatarRef(sources: Readonly<WidgetSources> | null, userId: number | null): Value {
   const sha256 = avatarOf(sources, userId);
   return sha256 === null ? null : { kind: 'image', source: 'avatar', id: sha256 };
 }
 
-/** A grade's colour as the HUD draws it (`grade-colors.ts`). */
+/** A grade's colour as the HUD draws it (`gradeColour` of the core). */
 export function gradeColourOf(grade: ReplayRank): Value {
   return colourOfHex(`#${gradeColour(grade).toString(16).padStart(6, '0')}`);
 }

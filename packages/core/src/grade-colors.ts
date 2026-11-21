@@ -3,8 +3,8 @@
  * with HD or FL, then A to D, and F in the failure colour (the theme's miss colour).
  */
 
-import { CLASSIC_THEME } from '@ord/core';
-import type { ReplayRank } from '@ord/core';
+import { CLASSIC_THEME } from './theme/theme.ts';
+import type { ReplayRank } from './api-library.ts';
 
 /** The failure colour: the classic theme's miss colour (the video's theme does not change grades). */
 const FAILURE = Number.parseInt(CLASSIC_THEME.colours.judgement.miss.slice(1), 16);
