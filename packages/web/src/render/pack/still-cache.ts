@@ -1,0 +1,62 @@
+/**
+ * The pictures `StillPack` has drawn, kept by what each is a function of: the least recently
+ * used goes when there are too many. Nothing here draws; the cache only keeps and lets go.
+ */
+
+/** A least-recently-used store of at most `limit` values; `release` is called for each one dropped. */
+export class StillCache<T> {
+  private readonly entries = new Map<string, T>();
+
+  private readonly limit: number;
+  private readonly release: (value: T) => void;
+
+  constructor(limit: number, release: (value: T) => void) {
+    this.limit = limit;
+    this.release = release;
+  }
+
+  get size(): number {
+    return this.entries.size;
+  }
+
+  /** The value under `key`, which becomes the most recently used; undefined for none. */
+  get(key: string): T | undefined {
+    const value = this.entries.get(key);
+    if (value === undefined) return undefined;
+    this.entries.delete(key);
+    this.entries.set(key, value);
+    return value;
+  }
+
+  /** Keeps `value` under `key` as the most recently used, letting go of the oldest ones beyond the limit. */
+  set(key: string, value: T): void {
+    const before = this.entries.get(key);
+    if (before !== undefined && before !== value) this.release(before);
+    this.entries.delete(key);
+    this.entries.set(key, value);
+    for (const [oldest, old] of this.entries) {
+      if (this.entries.size <= this.limit) break;
+      this.entries.delete(oldest);
+      this.release(old);
+    }
+  }
+
+  clear(): void {
+    for (const value of this.entries.values()) this.release(value);
+    this.entries.clear();
+  }
+}
+
+/**
+ * What a still picture is a function of, as one string: the pack (its id and the hash of its
+ * archive, so that another version is another picture), the option values, the data, the theme,
+ * the time and the size. Option and object keys are put in order, so that the same values give
+ * the same key whichever way they were built.
+ */
+export function stillKey(parts: Readonly<Record<string, unknown>>): string {
+  return JSON.stringify(parts, (_key, value: unknown) =>
+    typeof value === 'object' && value !== null && !Array.isArray(value)
+      ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+      : value,
+  );
+}

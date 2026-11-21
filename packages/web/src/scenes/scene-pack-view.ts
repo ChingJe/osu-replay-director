@@ -15,9 +15,11 @@ import type { Texture } from 'pixi.js';
 import { sceneClock, scenePlayData, sceneTimingOf, sceneValues } from '@ord/core';
 import type {
   ComponentTheme,
+  FrameScope,
   ImageRef,
   OptionValues,
   ResolvedSceneTiming,
+  SceneClock,
   SceneData,
   SceneTiming,
   StylePackManifest,
@@ -51,6 +53,24 @@ export interface ScenePackViewInit {
   readonly theme: Readonly<ComponentTheme>;
   readonly data: SceneData;
   readonly images: ScenePictures;
+}
+
+/**
+ * What a frame of a scene's pack reads at one moment of its clock: the scene's values with the
+ * clock's time and length, the time, and the scene's events. Fills the scope of the renderer
+ * (`values` is changed: it holds the clock's two values).
+ */
+export function sceneFill(
+  values: Map<string, Value>,
+  clock: SceneClock,
+): (scope: FrameScope) => void {
+  return (scope) => {
+    values.set('scene.time', clock.time);
+    values.set('scene.length', clock.length);
+    scope.values = values;
+    scope.time = clock.time;
+    scope.play = scenePlayData(clock.exitAt);
+  };
 }
 
 export class ScenePackView implements SceneView {
@@ -105,13 +125,7 @@ export class ScenePackView implements SceneView {
     const look = cardLook({ inMs: this.timing.in, outMs: this.timing.out }, sceneTime, duration);
     this.card.alpha = look.alpha;
     this.card.scale.set(this.frameScale * look.scale);
-    this.renderer.frame((scope) => {
-      this.values.set('scene.time', clock.time);
-      this.values.set('scene.length', clock.length);
-      scope.values = this.values;
-      scope.time = clock.time;
-      scope.play = scenePlayData(clock.exitAt);
-    }, sceneTime);
+    this.renderer.frame(sceneFill(this.values, clock), sceneTime);
   }
 
   destroy(): void {

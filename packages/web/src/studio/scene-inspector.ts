@@ -16,7 +16,10 @@ import { sceneName } from './timeline/labels.ts';
 import { infoRow, withTip } from './panel/parts.ts';
 import type { PanelContext } from './panel/context.ts';
 import { styleSection } from './panel/style-section.ts';
+import { sceneStillThumb } from './scene-still-thumb.ts';
 import { sceneStyleThumb } from './thumbs.ts';
+import { projectTheme } from '../playback/video-look.ts';
+import { loadPrefs } from '../prefs/prefs-store.ts';
 
 /** What the "Length" row tells beside the clip's length, as a tip. */
 function lengthTip(naturalMs: number): string {
@@ -93,7 +96,16 @@ function sceneStyleRows(ctx: PanelContext, kind: SceneKind): HTMLElement[] {
     styles,
     folds: ctx.styleFolds,
     files: ctx.files,
-    thumb: (style) => sceneStyleThumb(style.id),
+    thumb: (style) =>
+      style.pack === undefined
+        ? sceneStyleThumb(style.id)
+        : sceneStillThumb(
+            style,
+            style.id === choice.styleId
+              ? resolveOptions(style.options, choice.options).values
+              : null,
+            projectTheme(state.project, loadPrefs()),
+          ),
     onStyle: (styleId) => {
       const style = currentStyles().get(styleId);
       if (style !== undefined) setScene(state, kind, freshChoice(style), `Style of ${name}`);

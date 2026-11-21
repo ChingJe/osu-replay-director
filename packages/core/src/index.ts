@@ -272,7 +272,7 @@ export type { PackProgram } from './style-pack/run/program.ts';
 export { scenePlayData } from './style-pack/run/scene-play.ts';
 export { sceneValues } from './style-pack/run/scene-values.ts';
 export { sceneClock, sceneTimingOf } from './style-pack/scene-timing.ts';
-export type { ResolvedSceneTiming } from './style-pack/scene-timing.ts';
+export type { ResolvedSceneTiming, SceneClock } from './style-pack/scene-timing.ts';
 export { themeColour, themeTones, themeValues } from './style-pack/run/theme-values.ts';
 export { colourNumber, colourOfHex, mixRgb } from './style-pack/run/values.ts';
 export type { Colour, Gradient, ImageRef, Item, Value } from './style-pack/run/values.ts';
@@ -472,6 +472,7 @@ export {
 export type { SceneStyle } from './scenes/scene-styles.ts';
 export type { SceneChoice } from './scenes/scene-styles.ts';
 export { sceneSettleAt, sceneStyleTiming } from './scenes/scene-style-timing.ts';
+export { SAMPLE_SCENE_DATA } from './scenes/sample-scene-data.ts';
 export {
   PROJECT_ARCHIVE_FORMAT,
   PROJECT_ARCHIVE_LIMITS,
