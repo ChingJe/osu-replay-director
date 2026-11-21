@@ -6,11 +6,18 @@
  */
 
 import { Container, Graphics, Sprite } from 'pixi.js';
-import { clampUnit, gradeColour, sceneText, starColor, starTextColor } from '@ord/core';
+import {
+  clampUnit,
+  countUpText,
+  gradeColour,
+  sceneText,
+  starColor,
+  starTextColor,
+} from '@ord/core';
 import type { SceneElement, SceneRect } from '@ord/core';
 import { createChartView } from './scene-charts.ts';
 import { cornersView, gradeRingView, judgementTilesView } from './scene-plates.ts';
-import { countUpText, fillSceneText, statGridValues, textHasFields } from './scene-rules.ts';
+import { fillSceneText, statGridValues, textHasFields } from './scene-rules.ts';
 import {
   JUDGEMENTS,
   barFill,

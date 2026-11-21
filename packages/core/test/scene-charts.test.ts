@@ -1,0 +1,217 @@
+/**
+ * The figures behind the charts and lists of the scenes. The expected values are written out the
+ * way the renderer worked them out before they moved (every step of the arithmetic, in its
+ * order), so a change to the order of an operation shows up here, not as a pixel that differs in
+ * a card.
+ */
+import { describe, expect, it } from 'vitest';
+import {
+  agoText,
+  judgementItems,
+  monthlyPlays,
+  niceStep,
+  scoreRow,
+  shortNumber,
+  strainCurve,
+  strainPoints,
+  thisPlayRow,
+  topPlaysNow,
+} from '../src/scenes/scene-charts.ts';
+import { sampleSceneData } from '../../../test-support/scene-data.ts';
+
+describe('the strain curve', () => {
+  it('adds the skills, smooths over three sections and keeps the ends to what they have', () => {
+    const curve = strainCurve({
+      sectionMs: 400,
+      startTime: 0,
+      skills: { aim: [1, 2, 3, 4], speed: [1, 1, 1], aimNoSliders: [9, 9, 9, 9] },
+    });
+    // 2, 3, 4, 4 → means of the sections around each.
+    expect(curve).toEqual([5 / 2, 9 / 3, 11 / 3, 4]);
+  });
+
+  it('gives points along the beatmap as shares of the highest, as the graph draws them', () => {
+    const data = sampleSceneData({ online: false, failed: false });
+    const curve = strainCurve(data.beatmap.strains!);
+    const peak = Math.max(...curve, 1e-9);
+    const points = strainPoints(data.beatmap.strains);
+    expect(points).toHaveLength(curve.length);
+    points.forEach((point, index) => {
+      expect(point.x).toBe(index / Math.max(1, curve.length - 1));
+      expect(point.value).toBe(curve[index]! / peak);
+    });
+    expect(Math.max(...points.map((point) => point.value))).toBe(1);
+  });
+
+  it('is empty for no strains, and for fewer than two sections', () => {
+    expect(strainPoints(null)).toEqual([]);
+    expect(strainPoints({ sectionMs: 400, startTime: 0, skills: { aim: [3] } })).toEqual([]);
+    expect(strainPoints({ sectionMs: 400, startTime: 0, skills: {} })).toEqual([]);
+    expect(strainPoints({ sectionMs: 400, startTime: 0, skills: { aim: [0, 0] } })).toEqual([
+      { x: 0, value: 0 },
+      { x: 1, value: 0 },
+    ]);
+  });
+});
+
+describe('the axis of the plays per month', () => {
+  it('rounds the step to 1, 2 or 5 times a power of ten', () => {
+    expect(niceStep(0)).toBe(1);
+    expect(niceStep(Number.NaN)).toBe(1);
+    expect(niceStep(2.5)).toBe(1);
+    expect(niceStep(5)).toBe(2);
+    expect(niceStep(2400)).toBe(1000);
+    expect(niceStep(6000)).toBe(5000);
+    expect(niceStep(12_000)).toBe(5000);
+    expect(niceStep(30_000)).toBe(20_000);
+  });
+
+  it('writes a tick short', () => {
+    expect(shortNumber(0)).toBe('0');
+    expect(shortNumber(800)).toBe('800');
+    expect(shortNumber(1000)).toBe('1k');
+    expect(shortNumber(2500)).toBe('2.5k');
+  });
+});
+
+describe('the plays per month', () => {
+  const months = [
+    { month: '2023-11', count: 100 },
+    { month: '2023-12', count: 300 },
+    { month: '2024-01', count: 900 },
+    { month: '2024-02', count: 900 },
+    { month: '2024-03', count: 50 },
+  ];
+
+  it('puts each month along the chart and at its share of the top the ticks reach', () => {
+    const chart = monthlyPlays(months);
+    const peak = 900;
+    const step = niceStep(peak);
+    const top = Math.ceil((peak * 1.08) / step) * step;
+    expect(top).toBe(1000);
+    chart.points.forEach((point, index) => {
+      expect(point.x).toBe(index / Math.max(1, months.length - 1));
+      expect(point.y).toBe(months[index]!.count / top);
+      expect(point.count).toBe(months[index]!.count);
+    });
+    expect(chart.ticks.map((tick) => tick.label)).toEqual(['0', '500', '1k']);
+    expect(chart.ticks.map((tick) => tick.y)).toEqual([0, 0.5, 1]);
+    expect(chart.peakCount).toBe(900);
+  });
+
+  it('marks the first of the highest months, and writes months and years as the card does', () => {
+    const chart = monthlyPlays(months);
+    expect(chart.points.map((point) => point.peak)).toEqual([false, false, true, false, false]);
+    expect(chart.points.map((point) => point.month)).toEqual([
+      'Nov 2023',
+      'Dec 2023',
+      'Jan 2024',
+      'Feb 2024',
+      'Mar 2024',
+    ]);
+    expect(chart.span).toBe('2023 – 2024');
+  });
+
+  it('writes a year under a January, and not every year when there are many', () => {
+    expect(monthlyPlays(months).points.map((point) => point.yearLabel)).toEqual([
+      null,
+      null,
+      '2024',
+      null,
+      null,
+    ]);
+    // 30 years of Januaries: every fourth year (ceil(30 / 9) = 4) from the first.
+    const long = Array.from({ length: 360 }, (_, i) => ({
+      month: `${1996 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`,
+      count: 10 + (i % 7),
+    }));
+    const labels = monthlyPlays(long)
+      .points.map((point) => point.yearLabel)
+      .filter((label) => label !== null);
+    expect(labels).toEqual(['1996', '2000', '2004', '2008', '2012', '2016', '2020', '2024']);
+  });
+
+  it('is empty for fewer than two months, and counts a quiet player’s peak as 1', () => {
+    expect(monthlyPlays([]).points).toEqual([]);
+    expect(monthlyPlays([{ month: '2024-01', count: 5 }]).points).toEqual([]);
+    const quiet = monthlyPlays([
+      { month: '2024-01', count: 0 },
+      { month: '2024-02', count: 0 },
+    ]);
+    expect(quiet.peakCount).toBe(1);
+    expect(quiet.points.map((point) => point.peak)).toEqual([false, false]);
+  });
+});
+
+describe('the judgements', () => {
+  it('are four, each with its share, and where a bar of the shares puts it', () => {
+    const data = sampleSceneData({ online: false, failed: true });
+    const items = judgementItems(data);
+    expect(items.map((item) => item.name)).toEqual(['300', '100', '50', 'Miss']);
+    expect(items.map((item) => item.kind)).toEqual(['great', 'ok', 'meh', 'miss']);
+    expect(items.map((item) => item.count)).toEqual([498, 61, 9, 8]);
+    expect(items.map((item) => item.text)).toEqual(['498', '61', '9', '8']);
+    const total = 498 + 61 + 9 + 8;
+    expect(items[0]!.share).toBe(498 / total);
+    expect(items[3]!.share).toBe(8 / total);
+    expect(items.map((item) => item.usedBefore)).toEqual([0, 1, 2, 3]);
+    expect(items[2]!.before).toBe(498 / total + 61 / total);
+  });
+
+  it('skips the judgements with no count in the gaps, and has no shares for no judgements', () => {
+    const data = sampleSceneData({ online: false, failed: false });
+    const items = judgementItems(data);
+    // The sample passes with no 50s and no misses.
+    expect(items.map((item) => item.usedBefore)).toEqual([0, 1, 2, 2]);
+    expect(items[3]!.text).toBe('0');
+    const none = judgementItems({
+      ...data,
+      play: { ...data.play, counts: { count300: 0, count100: 0, count50: 0, countMiss: 0 } },
+    });
+    expect(none.every((item) => item.share === 0 && item.before === 0)).toBe(true);
+  });
+});
+
+describe('the best scores', () => {
+  it('writes how long ago a score was set, in the unit that fits', () => {
+    const day = 86_400_000;
+    expect(agoText(0, 0.5 * day)).toBe('today');
+    expect(agoText(0, 5 * day)).toBe('5d ago');
+    expect(agoText(0, 30 * day)).toBe('30d ago');
+    expect(agoText(0, 31 * day)).toBe('1mo ago');
+    expect(agoText(0, 364 * day)).toBe('11mo ago');
+    expect(agoText(0, 400 * day)).toBe('1y ago');
+  });
+
+  it('makes a row of a score and of the play, and counts ages from when the play was set', () => {
+    const data = sampleSceneData({ online: true, failed: false });
+    const [score] = data.online!.topPlays;
+    expect(scoreRow(data, score!)).toEqual({
+      grade: 'SH',
+      mods: ['HD', 'DT'],
+      maxCombo: 1200,
+      accuracy: 0.9821,
+      pp: 642,
+      endedAt: score!.endedAt,
+    });
+    expect(thisPlayRow(data)).toEqual({
+      grade: 'SH',
+      mods: ['HD', 'DT'],
+      maxCombo: 1201,
+      accuracy: 0.98714,
+      pp: 584.3,
+      endedAt: null,
+    });
+    expect(topPlaysNow(data)).toBe(data.player.playedAt);
+    // Auto has no date: the newest score stands in.
+    const auto = { ...data, player: { ...data.player, playedAt: null } };
+    expect(topPlaysNow(auto)).toBe(Math.max(...data.online!.topPlays.map((s) => s.endedAt)));
+  });
+
+  it('writes no mods as NM', () => {
+    const data = sampleSceneData({ online: true, failed: false });
+    const bare = { ...data, play: { ...data.play, mods: [] } };
+    expect(thisPlayRow(bare).mods).toEqual(['NM']);
+    expect(scoreRow(data, { ...data.online!.topPlays[0]!, mods: [] }).mods).toEqual(['NM']);
+  });
+});

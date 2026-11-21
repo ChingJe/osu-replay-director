@@ -5,15 +5,19 @@
  */
 
 import { Container, Graphics } from 'pixi.js';
-import { clampUnit, formatAccuracy, gradeColour, sceneText } from '@ord/core';
-import type {
-  OsuScore,
-  ReplayRank,
-  SceneData,
-  SceneElement,
-  SceneField,
-  SceneRect,
+import {
+  agoText,
+  clampUnit,
+  formatAccuracy,
+  gradeColour,
+  monthlyPlays,
+  scoreRow,
+  sceneText,
+  strainPoints,
+  thisPlayRow,
+  topPlaysNow,
 } from '@ord/core';
+import type { SceneElement, SceneField, SceneRect, TopPlayRow } from '@ord/core';
 import {
   barFill,
   drawModBadges,
@@ -23,7 +27,6 @@ import {
   sceneLabel,
 } from './scene-style.ts';
 import type { ElementContext, ElementView } from './scene-style.ts';
-import { strainCurve } from './scene-strain.ts';
 import { easeOut } from './scene-timing.ts';
 
 // ---------------------------------------------------------------------------
@@ -155,21 +158,6 @@ function drawRevealedLine(
   graphics.stroke({ width: 3, color: colour, join: 'round', cap: 'round' });
 }
 
-/** A round step for an axis with `max` at the top: 1, 2 or 5 times a power of ten. */
-export function niceStep(max: number, ticks = 2.5): number {
-  if (!(max > 0)) return 1;
-  const raw = max / ticks;
-  const power = 10 ** Math.floor(Math.log10(raw));
-  const unit = raw / power;
-  return (unit <= 1 ? 1 : unit <= 2 ? 2 : unit <= 5 ? 5 : 10) * power;
-}
-
-function shortNumber(value: number): string {
-  return value >= 1000 ? `${value / 1000}k` : String(value);
-}
-
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
 function playCountView(
   element: SceneElement,
   size: SceneRect,
@@ -177,7 +165,7 @@ function playCountView(
 ): ElementView {
   const display = new Container();
   const { palette } = context;
-  const months = context.data.player.online?.monthlyPlayCounts ?? [];
+  const chart = monthlyPlays(context.data.player.online?.monthlyPlayCounts ?? []);
   display.addChild(drawTile(size.width, size.height, palette, 20));
   const font = element.style.size;
   const header = sceneLabel(
@@ -186,12 +174,7 @@ function playCountView(
     palette,
   );
   header.position.set(20, 16);
-  const year = (month: string): string => month.slice(0, 4);
-  const span = sceneLabel(
-    `${year(months[0]?.month ?? '')} – ${year(months[months.length - 1]?.month ?? '')}`,
-    { size: font, fill: palette.muted },
-    palette,
-  );
+  const span = sceneLabel(chart.span, { size: font, fill: palette.muted }, palette);
   span.anchor.set(1, 0);
   span.position.set(size.width - 20, 16);
   display.addChild(header, span);
@@ -202,46 +185,36 @@ function playCountView(
     top: 16 + font * 1.6 + 14,
     bottom: size.height - font * 1.6 - 8,
   };
-  const peak = Math.max(...months.map((m) => m.count), 1);
-  const step = niceStep(peak);
-  const top = Math.ceil((peak * 1.08) / step) * step;
-  const xOf = (index: number): number =>
-    area.left + (index / Math.max(1, months.length - 1)) * (area.right - area.left);
-  const yOf = (count: number): number => area.bottom - (count / top) * (area.bottom - area.top);
+  const months = chart.points;
+  const peak = chart.peakCount;
+  const xOf = (share: number): number => area.left + share * (area.right - area.left);
+  const yOf = (share: number): number => area.bottom - share * (area.bottom - area.top);
   const grid = new Graphics();
-  for (let value = 0; value <= top; value += step) {
-    grid.moveTo(area.left, yOf(value)).lineTo(area.right, yOf(value));
-    const tick = sceneLabel(
-      shortNumber(value),
-      { size: font * 0.8, fill: palette.faint, glow: null },
-      palette,
-    );
+  for (const { y: share, label } of chart.ticks) {
+    grid.moveTo(area.left, yOf(share)).lineTo(area.right, yOf(share));
+    const tick = sceneLabel(label, { size: font * 0.8, fill: palette.faint, glow: null }, palette);
     tick.anchor.set(1, 0.5);
-    tick.position.set(area.left - 10, yOf(value));
+    tick.position.set(area.left - 10, yOf(share));
     display.addChild(tick);
   }
   grid.stroke({ width: 1, color: 0xffffff, alpha: 0.08 });
   display.addChildAt(grid, 1);
-  const years = [...new Set(months.map((m) => year(m.month)))];
-  const every = Math.max(1, Math.ceil(years.length / 9));
-  months.forEach((month, index) => {
-    if (!month.month.endsWith('-01')) return;
-    const position = years.indexOf(year(month.month));
-    if (position % every !== 0) return;
+  for (const month of months) {
+    if (month.yearLabel === null) continue;
     const label = sceneLabel(
-      year(month.month),
+      month.yearLabel,
       { size: font * 0.8, fill: palette.faint, glow: null },
       palette,
     );
     label.anchor.set(0.5, 0);
-    label.position.set(xOf(index), area.bottom + 8);
+    label.position.set(xOf(month.x), area.bottom + 8);
     display.addChild(label);
-  });
+  }
 
-  const points = months.map((month, index) => ({ x: xOf(index), y: yOf(month.count) }));
+  const points = months.map((month) => ({ x: xOf(month.x), y: yOf(month.y) }));
   const line = new Graphics();
   display.addChild(line);
-  const peakIndex = months.findIndex((m) => m.count === peak);
+  const peakIndex = months.findIndex((m) => m.peak);
   const marker = new Container();
   const peakPoint = points[peakIndex] ?? { x: area.left, y: area.top };
   marker.addChild(
@@ -250,14 +223,14 @@ function playCountView(
       .fill(0xffffff)
       .stroke({ width: 3, color: palette.accent }),
   );
-  const peakMonth = months[peakIndex]?.month ?? '';
+
   const peakLabel = sceneLabel(
     `Peak ${sceneNumber(peak)}`,
     { size: 18, weight: 700, fill: 0xffffff, glow: null },
     palette,
   );
   const peakDate = sceneLabel(
-    `${MONTHS[Number(peakMonth.slice(5, 7)) - 1] ?? ''} ${year(peakMonth)}`,
+    months[peakIndex]?.month ?? ' ',
     { size: 15, fill: palette.muted, glow: null },
     palette,
   );
@@ -308,9 +281,7 @@ const PLATE_PLOT = { margin: 16, top: 0.42, bottom: 8 };
 function strainView(element: SceneElement, size: SceneRect, context: ElementContext): ElementView {
   const display = new Container();
   const { data, palette } = context;
-  const strains = data.beatmap.strains;
-  const curve = strains ? strainCurve(strains) : [];
-  const peak = Math.max(...curve, 1e-9);
+  const curve = strainPoints(data.beatmap.strains);
   const fraction =
     element.failPoint === true && data.play.failed !== null
       ? clampUnit(data.play.failed.fraction)
@@ -325,9 +296,9 @@ function strainView(element: SceneElement, size: SceneRect, context: ElementCont
           height: size.height * (1 - PLATE_PLOT.top) - PLATE_PLOT.bottom,
         }
       : { x: 0, y: 0, width: size.width, height: size.height };
-  const points = curve.map((value, index) => ({
-    x: (index / Math.max(1, curve.length - 1)) * plot.width,
-    y: plot.height - (value / peak) * plot.height * 0.92,
+  const points = curve.map(({ x, value }) => ({
+    x: x * plot.width,
+    y: plot.height - value * plot.height * 0.92,
   }));
   const chart = new Container();
   chart.position.set(plot.x, plot.y);
@@ -373,43 +344,6 @@ function strainView(element: SceneElement, size: SceneRect, context: ElementCont
 // Top plays
 // ---------------------------------------------------------------------------
 
-/** A row of the top plays: a website score, or this play. */
-interface TopRow {
-  grade: ReplayRank;
-  mods: string[];
-  maxCombo: number;
-  accuracy: number;
-  pp: number | null;
-  /** When it was set; null for this play. */
-  endedAt: number | null;
-}
-
-/** How long ago `then` was before `now`: `today`, `5d ago`, `3mo ago`, `2y ago`. */
-export function agoText(then: number, now: number): string {
-  const days = Math.floor((now - then) / 86_400_000);
-  if (days < 1) return 'today';
-  if (days < 31) return `${days}d ago`;
-  if (days < 365) return `${Math.floor(days / 30.44)}mo ago`;
-  return `${Math.floor(days / 365.25)}y ago`;
-}
-
-/** The mods of a website score as the scenes write them. */
-function scoreMods(data: SceneData, score: OsuScore): string[] {
-  const text = sceneText({ ...data, play: { ...data.play, mods: score.mods } }, 'play.mods');
-  return (text ?? 'NM').split(' ');
-}
-
-function scoreRow(data: SceneData, score: OsuScore): TopRow {
-  return {
-    grade: score.rank,
-    mods: scoreMods(data, score),
-    maxCombo: score.maxCombo,
-    accuracy: score.accuracy,
-    pp: score.pp,
-    endedAt: score.endedAt,
-  };
-}
-
 /** The heading's height above the rows, and its size (that of the results' panel headings). */
 const HEADING_HEIGHT = 40;
 const HEADING_SIZE = 22;
@@ -431,7 +365,7 @@ function topPlaysView(
   const index = online?.topPlayIndex ?? null;
   const height = size.height - HEADING_HEIGHT;
   const slots = Math.max(1, Math.floor((height + ROW_STEP - ROW_HEIGHT) / ROW_STEP));
-  const now = data.player.playedAt ?? Math.max(0, ...scores.map((s) => s.endedAt));
+  const now = topPlaysNow(data);
   const font = element.style.size;
   const display = new Container();
 
@@ -462,16 +396,9 @@ function topPlaysView(
   list.mask = mask;
   display.addChild(list, mask);
 
-  const thisPlay: TopRow = {
-    grade: data.play.grade,
-    mods: (sceneText(data, 'play.mods') ?? 'NM').split(' '),
-    maxCombo: data.play.maxCombo,
-    accuracy: data.play.accuracy,
-    pp: data.play.pp,
-    endedAt: null,
-  };
+  const thisPlay = thisPlayRow(data);
   const rowView = (
-    row: TopRow,
+    row: TopPlayRow,
     highlighted: boolean,
   ): { view: Container; rank: ReturnType<typeof sceneLabel> } => {
     const view = new Container();

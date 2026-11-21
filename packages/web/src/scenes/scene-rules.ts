@@ -4,8 +4,13 @@
  * a value), never drawn as an empty box.
  */
 
-import { SCENE_FIELDS, formatTemplate, sceneText } from '@ord/core';
-import { strainCurve } from './scene-strain.ts';
+import {
+  MIN_STRAIN_SECTIONS,
+  SCENE_FIELDS,
+  formatTemplate,
+  sceneText,
+  strainCurve,
+} from '@ord/core';
 import type { SceneData, SceneElement, SceneField, SceneRequirement } from '@ord/core';
 
 const FIELDS: ReadonlySet<string> = new Set(SCENE_FIELDS);
@@ -13,9 +18,6 @@ const FIELDS: ReadonlySet<string> = new Set(SCENE_FIELDS);
 function isSceneField(name: string): name is SceneField {
   return FIELDS.has(name);
 }
-
-/** The fewest sections a beatmap's strain needs to be drawn as a curve. */
-const MIN_STRAIN_SECTIONS = 2;
 
 /** Whether `data` has what `requirement` asks for. */
 function meets(requirement: SceneRequirement, data: SceneData): boolean {
@@ -134,22 +136,4 @@ export function elementShown(
     element.requires.every((requirement) => meets(requirement, data)) &&
     hasData(element, data)
   );
-}
-
-/**
- * A text with every number in it counted up to `progress` (0–1) of its value, written the way
- * the number was: the same decimals, thousands separators if it had them (`#1,284` at half is
- * `#642`, `98.71%` is `49.36%`). Used for numbers that count up while they appear.
- */
-export function countUpText(text: string, progress: number): string {
-  if (progress >= 1) return text;
-  const p = Math.max(0, progress);
-  return text.replace(/\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?/g, (number) => {
-    const grouped = number.includes(',');
-    const decimals = number.includes('.') ? number.length - number.indexOf('.') - 1 : 0;
-    const value = Number(number.replaceAll(',', '')) * p;
-    const [whole = '0', fraction] = value.toFixed(decimals).split('.');
-    const digits = grouped ? whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',') : whole;
-    return fraction === undefined ? digits : `${digits}.${fraction}`;
-  });
 }

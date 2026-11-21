@@ -8,13 +8,13 @@ import {
   BUILTIN_LAYOUT_PRESETS,
   BUILTIN_STYLES,
   CLASSIC_THEME,
+  countUpText,
   resolveSceneLooks,
   starColor,
 } from '@ord/core';
 import type { SceneData, SceneElement, SceneRect, SceneTemplate } from '@ord/core';
 import { arrangeScene } from '../src/scenes/scene-layout.ts';
 import {
-  countUpText,
   elementShown,
   fillSceneText,
   textHasFields,
