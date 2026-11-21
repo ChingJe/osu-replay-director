@@ -4,8 +4,15 @@ import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import yauzl from 'yauzl';
 import { OrdError } from '../errors.ts';
-import { isSafeSegment } from '@ord/core';
+import { MAX_COMPRESSION_RATIO, isSafeSegment } from '@ord/core';
 import type { ImportLimits } from '../model/limits.ts';
+
+/**
+ * An entry is only checked against {@link MAX_COMPRESSION_RATIO} from this size: a small file
+ * (an empty storyboard, a few kilobytes of zeros) can unpack to far more than its packed size
+ * without harm, and what it can add is bounded by the limits on the whole archive.
+ */
+const RATIO_CHECK_FROM_BYTES = 1024 * 1024;
 
 /** Files that are never needed for playback and are left out of the extracted data. */
 const SKIPPED_EXTENSIONS: ReadonlySet<string> = new Set([
@@ -256,6 +263,15 @@ export async function extractArchive(
       throw new OrdError(
         'TOO_MANY_FILES',
         `The archive contains more than ${limits.maxExtractedFiles} files.`,
+      );
+    }
+    if (
+      entry.uncompressedSize > RATIO_CHECK_FROM_BYTES &&
+      entry.uncompressedSize > MAX_COMPRESSION_RATIO * Math.max(1, entry.compressedSize)
+    ) {
+      throw new OrdError(
+        'ARCHIVE_TOO_LARGE',
+        `The archive contains a file that unpacks to more than ${MAX_COMPRESSION_RATIO} times its size.`,
       );
     }
     // The declared size is trustworthy: validateEntrySizes (see openZip) fails

@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { cp, mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -340,6 +341,34 @@ describe('import with synthetic archives', () => {
     );
     expect(result).toEqual({ ok: false, code: 'ARCHIVE_TOO_LARGE' });
     await expectNoStoredData();
+  });
+
+  it('rejects a file that unpacks to over 100 times its packed size', async () => {
+    const library = await open();
+    const result = await importFile(
+      library,
+      'bomb.osz',
+      makeZip([
+        { name: 'Artist - Song (Mapper) [Easy].osu', data: sampleOsuFile({ version: 'Easy' }) },
+        { name: 'zeros.bin', data: '\0'.repeat(2 * 1024 * 1024), deflate: true },
+      ]),
+    );
+    expect(result).toEqual({ ok: false, code: 'ARCHIVE_TOO_LARGE' });
+    await expectNoStoredData();
+  });
+
+  it('accepts a small file that compresses very well, and a large one that does not', async () => {
+    const library = await open();
+    const result = await importFile(
+      library,
+      'fine.osz',
+      makeZip([
+        { name: 'Artist - Song (Mapper) [Easy].osu', data: sampleOsuFile({ version: 'Easy' }) },
+        { name: 'zeros.bin', data: '\0'.repeat(50_000), deflate: true },
+        { name: 'noise.bin', data: randomBytes(2 * 1024 * 1024), deflate: true },
+      ]),
+    );
+    expect(result).toMatchObject({ ok: true });
   });
 
   it('rejects an archive with too many files', async () => {
