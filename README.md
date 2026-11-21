@@ -108,6 +108,9 @@ nothing).
 
 ## Development
 
+Want to contribute? Please read [CONTRIBUTING.md](CONTRIBUTING.md) first: open an issue before you
+start a pull request.
+
 Requirements: [Node.js](https://nodejs.org/) 24 or later (with npm). Windows and
 Linux are supported; macOS is not. Reading osu!lazer's database and computing
 star ratings and pp also need the .NET helper (`helpers/ord-helper`, which

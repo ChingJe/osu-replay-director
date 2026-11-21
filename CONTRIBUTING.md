@@ -1,0 +1,48 @@
+# Contributing
+
+Contributions to osu-replay-director are welcome.
+
+## Open an issue first
+
+Please open an issue and wait until the maintainer agrees to the change before you start a pull
+request. A pull request that has no agreed issue may be closed without review, however good the
+code is; this saves you from work that does not fit the direction of the project.
+
+## Building and checking
+
+You need [Node.js](https://nodejs.org/) 24 or later and, for the star ratings, pp and the
+osu!lazer reader, the [.NET SDK](https://dotnet.microsoft.com/download) 10 or later (see the
+README).
+
+```sh
+npm ci            # install the dependencies
+npm run dev       # run the app with hot reload
+npm run check     # typecheck, lint, audit, helper tests and unit tests
+```
+
+`npm run check` must pass before you open a pull request. The end-to-end tests drive the real app
+(`npm run test:e2e`); they take long, so run the ones that cover what you changed, for example
+`npm run test:e2e -- e2e/settings.e2e.ts`. On Linux they open a virtual display by themselves
+and stay silent. Tests that need real beatmaps, skins or replays skip themselves when those
+files are not on your computer.
+
+## Rules for the code
+
+- Code, comments, documentation and commit messages are in English. A comment should make sense
+  on its own and say why, not repeat what the code does.
+- Pull request titles follow [Conventional Commits](https://www.conventionalcommits.org/):
+  `<type>(<scope>): <subject>`, for example `fix(web): keep the volume after a restart`. Types:
+  `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `build`, `chore`, `style`, `revert`. Scopes:
+  `core`, `server`, `desktop`, `web`, `builtin-skin`, `scripts`, `test-support`, `e2e`, `deps`,
+  `repo`. The subject starts in lower case, is an imperative sentence and has no full stop.
+- Do not add third-party beatmaps, skins, replays, audio or images to the repository, nor any
+  data that points to a specific player (names, score ids). Tests that need real files read them
+  from a folder on your computer and skip when it is missing.
+- Keep a change to one concern, with tests for what it changes.
+
+## Pull requests
+
+Pull requests are squash-merged, so the title and description become the commit message.
+
+By contributing you agree that your contribution is released under the [MIT License](LICENSE) of
+the project.
