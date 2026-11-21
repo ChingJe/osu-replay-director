@@ -113,7 +113,7 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     'settings-api',
     'Connecting the osu! API',
     [
-      'The osu! API is optional. It lets the app show online leaderboards, open score links and download replays and avatars. Everything else works without it.',
+      'The osu! API is optional. It lets the app show online leaderboards, open score links, download replays and show the pictures of players and beatmaps. Everything else works without it.',
       'It uses an OAuth application you create yourself on the osu! website (Account settings → OAuth → New OAuth Application): its client id and secret are yours, and so is its rate limit. The Application Callback URL can stay empty; if the website asks for one, enter http://localhost.',
       'The secret is tested before anything is saved, then kept in the system’s keychain (Windows Credential Manager, macOS Keychain or the Linux secret store), never in a plain file.',
     ],
@@ -340,7 +340,7 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     'Privacy',
     [
       'The app has no telemetry, analytics or crash reporting. Replays, beatmaps, skins and videos stay on this computer; nothing is uploaded.',
-      'The only connection it makes is to osu.ppy.sh, and only after you set up the osu! API. The osu! folders are only ever read.',
+      'The only connection it makes is to the osu! website (osu.ppy.sh and its image hosts a.ppy.sh and assets.ppy.sh), and only after you set up the osu! API. The osu! folders are only ever read.',
     ],
     ['privacy', 'telemetry', 'network', 'upload', 'data', 'tracking'],
   ),

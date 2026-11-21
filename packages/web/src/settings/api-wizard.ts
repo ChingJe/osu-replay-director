@@ -412,7 +412,7 @@ function stepThree(ctx: SettingsContext, body: HTMLElement, foot: HTMLElement): 
       note('success', [
         icon('circle-check'),
         el('span', {
-          text: 'It works. Online leaderboards, score links and avatars are available now.',
+          text: 'It works. Online leaderboards, score links and pictures of players and beatmaps are available now.',
         }),
       ]),
     );

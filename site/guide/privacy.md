@@ -45,14 +45,18 @@ where it was.
 
 ## The one connection: the osu! website
 
-The only place the app can connect to is **osu.ppy.sh**, and only after you set up the osu! API:
+The only place the app can connect to is the osu! website (**osu.ppy.sh**, and its image hosts
+**a.ppy.sh** and **assets.ppy.sh**), and only after you set up the osu! API:
 
 - the online leaderboard of a beatmap,
 - downloading a replay from a score link,
 - looking up the beatmap of a replay,
-- player avatars.
+- a player's profile and best scores,
+- the pictures the cards show: profile pictures, profile covers, badges and the covers of beatmaps.
 
-It sends at most 30 requests a minute and keeps the answers. The client secret is encrypted with your
+It sends at most 30 requests a minute to the API and keeps the answers. The pictures are plain
+downloads from the image hosts: they need no login, do not count towards that limit, and are kept
+in the cache folder. The client secret is encrypted with your
 system's key store; it is never written in clear text. **Settings → osu! API** shows whether the
 connection is set up, and **Settings → Privacy** lists the connections the app can make.
 

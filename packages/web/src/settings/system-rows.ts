@@ -395,7 +395,7 @@ export function privacyControl(ctx: SettingsContext): HTMLElement {
         el('tr', {}, [
           el('td', { text: 'osu.ppy.sh (osu! API)' }),
           el('td', {
-            text: 'Only after you set up the API: online leaderboards, score links, avatars.',
+            text: 'Only after you set up the API: online leaderboards, score links, and pictures of players and beatmaps (from a.ppy.sh and assets.ppy.sh).',
           }),
           el('td', {}, [apiState]),
         ]),

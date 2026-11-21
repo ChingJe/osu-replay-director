@@ -344,7 +344,7 @@ What was read is cached, so a start lists it at once and then only reads
 what changed. The app checks for changes when its window gains focus and
 every minute while the library is shown; _Rescan_ reads everything again.
 The cache folder also holds the osu! API answers and profile pictures
-(`osu-api/`, pictures in `osu-api/avatars/`), the star ratings and pp computed
+(`osu-api/`, pictures in `osu-api/pictures/`), the star ratings and pp computed
 so far (`performance/`), the temporary files of unfinished exports
 (`export-temp/`) and the indexes of the local installations (`local/`). It can
 be deleted at any time (Settings → Library also clears parts of it):
