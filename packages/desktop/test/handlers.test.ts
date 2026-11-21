@@ -325,7 +325,10 @@ describe('other channels', () => {
       dataDir: '/data',
     });
     expect(await handlers['dialog.openImportFiles']({})).toHaveLength(1);
-    expect(context.showOpenDialog).toHaveBeenCalledWith(IMPORT_DIALOG_OPTIONS);
+    expect(context.showOpenDialog).toHaveBeenCalledWith(
+      IMPORT_DIALOG_OPTIONS,
+      'import-library-files',
+    );
     vi.mocked(context.showOpenDialog).mockResolvedValueOnce([]);
     expect(await handlers['dialog.openImportFiles']({})).toEqual([]);
     expect(IMPORT_DIALOG_OPTIONS.filters[0]?.extensions).toEqual(['osz', 'osk', 'osr']);
@@ -460,7 +463,10 @@ describe('ffmpeg channels', () => {
     expect(await handlers['dialog.pickExecutable']({ title: 'Choose ffmpeg' })).toMatch(
       /^[0-9a-f]{32}$/,
     );
-    expect(context.showOpenDialog).toHaveBeenCalledWith(executableDialogOptions('Choose ffmpeg'));
+    expect(context.showOpenDialog).toHaveBeenCalledWith(
+      executableDialogOptions('Choose ffmpeg'),
+      'choose-ffmpeg',
+    );
     vi.mocked(context.showOpenDialog).mockResolvedValueOnce([]);
     expect(await handlers['dialog.pickExecutable']({ title: 'Choose ffmpeg' })).toBeNull();
   });

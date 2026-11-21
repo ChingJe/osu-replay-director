@@ -7,6 +7,7 @@ import type { SettingsChannels } from '@ord/core';
 import type { SettingsStore } from '@ord/server';
 import type { IpcHandlers } from './dispatcher.ts';
 import type { OpenDialogOptions } from './handlers.ts';
+import type { DialogPurpose } from './dialog-folders.ts';
 import { withExtension } from './save-files.ts';
 import type { SaveDialogOptions } from './save-files.ts';
 
@@ -16,9 +17,9 @@ export const SETTINGS_FILE_EXTENSION = '.ordsettings';
 export interface SettingsHandlerContext {
   settings: Pick<SettingsStore, 'read' | 'write' | 'exportTo' | 'importFrom'>;
   /** Shows the open dialog; resolves to the chosen paths, empty when cancelled. */
-  showOpenDialog(options: OpenDialogOptions): Promise<string[]>;
+  showOpenDialog(options: OpenDialogOptions, purpose: DialogPurpose): Promise<string[]>;
   /** Shows the save dialog; resolves to the chosen path, null when cancelled. */
-  showSaveDialog(options: SaveDialogOptions): Promise<string | null>;
+  showSaveDialog(options: SaveDialogOptions, purpose: DialogPurpose): Promise<string | null>;
 }
 
 const SETTINGS_FILTER = { name: 'Settings', extensions: [SETTINGS_FILE_EXTENSION.slice(1)] };
@@ -44,19 +45,22 @@ export function createSettingsHandlers(
       return null;
     },
     'settings.exportFile': async ({ settings: value }) => {
-      const chosen = await context.showSaveDialog({
-        title: 'Export settings',
-        defaultPath: `osu-replay-director-settings${SETTINGS_FILE_EXTENSION}`,
-        filters: [SETTINGS_FILTER],
-        properties: ['showOverwriteConfirmation'],
-      });
+      const chosen = await context.showSaveDialog(
+        {
+          title: 'Export settings',
+          defaultPath: `osu-replay-director-settings${SETTINGS_FILE_EXTENSION}`,
+          filters: [SETTINGS_FILTER],
+          properties: ['showOverwriteConfirmation'],
+        },
+        'export-settings',
+      );
       if (chosen === null) return null;
       const file = await withExtension(chosen, SETTINGS_FILE_EXTENSION);
       await settings.exportTo(file, value);
       return path.basename(file);
     },
     'settings.importFile': async () => {
-      const [file] = await context.showOpenDialog(SETTINGS_OPEN_DIALOG);
+      const [file] = await context.showOpenDialog(SETTINGS_OPEN_DIALOG, 'import-settings');
       return file === undefined ? null : settings.importFrom(file);
     },
   };

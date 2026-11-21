@@ -11,6 +11,7 @@ import type { IpcEventName, IpcEvents, LibraryKind, ProjectChannels } from '@ord
 import type { ProjectService, TrashItem } from '@ord/server';
 import type { IpcHandlers } from './dispatcher.ts';
 import type { OpenDialogOptions } from './handlers.ts';
+import type { DialogPurpose } from './dialog-folders.ts';
 import { createOfferedPaths } from './offered-paths.ts';
 import { offeredFileName, withExtension } from './save-files.ts';
 import type { SaveDialogOptions } from './save-files.ts';
@@ -32,9 +33,9 @@ export interface ProjectHandlerContext {
   >;
   trashItem: TrashItem;
   /** Shows the open dialog; resolves to the chosen paths, empty when cancelled. */
-  showOpenDialog(options: OpenDialogOptions): Promise<string[]>;
+  showOpenDialog(options: OpenDialogOptions, purpose: DialogPurpose): Promise<string[]>;
   /** Shows the save dialog; resolves to the chosen path, null when cancelled. */
-  showSaveDialog(options: SaveDialogOptions): Promise<string | null>;
+  showSaveDialog(options: SaveDialogOptions, purpose: DialogPurpose): Promise<string | null>;
   /** Tells the page that lists changed (`library.changed` after an import added to the library). */
   emit<E extends IpcEventName>(event: E, payload: IpcEvents[E]): void;
 }
@@ -81,20 +82,23 @@ export function createProjectHandlers(
     'projects.exportFile': async ({ id, pack }) => {
       // Offered under the version's name; a play with several versions has a file for each.
       const name = (await projects.list()).find((entry) => entry.id === id)?.meta?.name ?? '';
-      const chosen = await context.showSaveDialog({
-        title: 'Export a project',
-        defaultPath: projectFileName(name),
-        // Only the project filter, so that the dialog itself adds the extension (where the
-        // system's dialog does) and asks before replacing a file of that name.
-        filters: [PROJECT_FILTER],
-        properties: ['showOverwriteConfirmation'],
-      });
+      const chosen = await context.showSaveDialog(
+        {
+          title: 'Export a project',
+          defaultPath: projectFileName(name),
+          // Only the project filter, so that the dialog itself adds the extension (where the
+          // system's dialog does) and asks before replacing a file of that name.
+          filters: [PROJECT_FILTER],
+          properties: ['showOverwriteConfirmation'],
+        },
+        'export-project',
+      );
       if (chosen === null) return null;
       const file = await withExtension(chosen, PROJECT_FILE_EXTENSION);
       return projects.exportFile(id, pack, file);
     },
     'projects.pickFile': async () => {
-      const [file] = await context.showOpenDialog(PROJECT_OPEN_DIALOG);
+      const [file] = await context.showOpenDialog(PROJECT_OPEN_DIALOG, 'import-project');
       return file === undefined ? null : offered.offer(file);
     },
     'projects.dropFile': async ({ path: file }) => offered.offer(file),

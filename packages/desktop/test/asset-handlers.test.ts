@@ -44,11 +44,14 @@ describe('asset handlers', () => {
     const { handlers, showOpenDialog } = setup([file]);
     const added = await handlers['dialog.pickAsset']({ types: ['png', 'gif'] });
     expect(added).toMatchObject({ type: 'png', name: 'logo.png' });
-    expect(showOpenDialog).toHaveBeenCalledWith({
-      title: 'Choose a picture',
-      properties: ['openFile'],
-      filters: [{ name: 'Pictures', extensions: ['png', 'gif'] }],
-    });
+    expect(showOpenDialog).toHaveBeenCalledWith(
+      {
+        title: 'Choose a picture',
+        properties: ['openFile'],
+        filters: [{ name: 'Pictures', extensions: ['png', 'gif'] }],
+      },
+      'add-asset',
+    );
     expect(await handlers['assets.list']({})).toEqual([added]);
     expect(await handlers['assets.unused']({ keep: [] })).toEqual({
       files: [{ sha256: added!.sha256, name: 'logo.png', bytes: added!.bytes, linked: false }],
@@ -68,11 +71,14 @@ describe('asset handlers', () => {
     const { handlers, showOpenDialog } = setup([file]);
     const added = await handlers['dialog.pickAsset']({ types: ['mp4', 'webm'] });
     expect(added).toMatchObject({ type: 'webm', name: 'clip.webm' });
-    expect(showOpenDialog).toHaveBeenCalledWith({
-      title: 'Choose a video',
-      properties: ['openFile'],
-      filters: [{ name: 'Videos', extensions: ['mp4', 'm4v', 'webm'] }],
-    });
+    expect(showOpenDialog).toHaveBeenCalledWith(
+      {
+        title: 'Choose a video',
+        properties: ['openFile'],
+        filters: [{ name: 'Videos', extensions: ['mp4', 'm4v', 'webm'] }],
+      },
+      'add-asset',
+    );
   });
 
   it('list both extensions of JPEG', () => {

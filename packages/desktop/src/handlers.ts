@@ -29,6 +29,7 @@ import type {
   TrashItem,
 } from '@ord/server';
 import type { CloseAnswer } from './close-guard.ts';
+import type { DialogPurpose } from './dialog-folders.ts';
 import type { IpcHandlers } from './dispatcher.ts';
 import { NETWORK_SHARE_MESSAGE, createOfferedPaths, isLocalPath } from './offered-paths.ts';
 import type { OfferedPaths } from './offered-paths.ts';
@@ -56,6 +57,8 @@ export type EmitEvent = <E extends IpcEventName>(event: E, payload: IpcEvents[E]
 export interface OpenDialogOptions {
   title: string;
   properties: Array<'openFile' | 'multiSelections'>;
+  /** Where the dialog opens; left out, the dialog opens in the folder last used for its purpose. */
+  defaultPath?: string;
   filters: Array<{ name: string; extensions: string[] }>;
 }
 
@@ -99,8 +102,11 @@ export interface HandlerContext
   appInfo: AppInfo;
   /** Logs a problem that fails no request (on this machine only). */
   warn(message: string, error: unknown): void;
-  /** Shows the open dialog; resolves to the chosen paths, empty when cancelled. */
-  showOpenDialog(options: OpenDialogOptions): Promise<string[]>;
+  /**
+   * Shows the open dialog, which starts in the folder last used for `purpose`; resolves to the
+   * chosen paths, empty when cancelled.
+   */
+  showOpenDialog(options: OpenDialogOptions, purpose: DialogPurpose): Promise<string[]>;
   /** The user's ffmpeg: where it is and which of its encoders work. */
   ffmpeg: FfmpegService;
   emit: EmitEvent;
@@ -360,7 +366,9 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
       return results;
     },
     'dialog.openImportFiles': async () =>
-      (await context.showOpenDialog(IMPORT_DIALOG_OPTIONS)).map((file) => imports.offer(file)),
+      (await context.showOpenDialog(IMPORT_DIALOG_OPTIONS, 'import-library-files')).map((file) =>
+        imports.offer(file),
+      ),
     'library.dropFiles': async ({ paths }) => paths.map((file) => droppedFile(imports, file)),
     'sources.status': () => library.sources(),
     'sources.configure': async ({ source, mode, folder, songsFolder }) => {
@@ -448,7 +456,7 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
       context.ffmpeg.configure(token === null ? null : executables.path(token)),
     'ffmpeg.testEncoders': () => context.ffmpeg.testEncoders(),
     'dialog.pickExecutable': async ({ title }) => {
-      const [file] = await context.showOpenDialog(executableDialogOptions(title));
+      const [file] = await context.showOpenDialog(executableDialogOptions(title), 'choose-ffmpeg');
       return file === undefined ? null : executables.offer(file);
     },
     // The osu! API (OsuApiChannels).

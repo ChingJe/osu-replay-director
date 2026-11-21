@@ -29,13 +29,17 @@ describe('thumbnail.save', () => {
     const { handlers, showSaveDialog } = setup(path.join(root, 'cover'));
     const saved = await handlers['thumbnail.save']({ png: PNG.slice().buffer, name: 'A/B: C?' });
     expect(saved).toEqual({ fileName: 'cover.png', bytes: PNG.length });
-    expect(showSaveDialog).toHaveBeenCalledWith({
-      title: 'Export the thumbnail',
-      defaultPath: 'AB C.png',
-      filters: [{ name: 'PNG pictures', extensions: ['png'] }],
-      properties: ['showOverwriteConfirmation'],
-    });
-    expect(new Uint8Array(await readFile(path.join(root, 'cover.png')))).toEqual(PNG);
+    expect(showSaveDialog).toHaveBeenCalledWith(
+      {
+        title: 'Export the thumbnail',
+        defaultPath: 'AB C.png',
+        filters: [{ name: 'PNG pictures', extensions: ['png'] }],
+        properties: ['showOverwriteConfirmation'],
+      },
+      'export-thumbnail',
+    );
+    // Compared as bytes: a deep comparison of a 3.6 MB array takes longer than the test's limit.
+    expect(Buffer.from(PNG).equals(await readFile(path.join(root, 'cover.png')))).toBe(true);
   });
 
   it('writes nothing when the dialog is cancelled', async () => {

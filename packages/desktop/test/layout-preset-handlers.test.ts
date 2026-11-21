@@ -64,12 +64,15 @@ describe('layout preset handlers', () => {
     await mkdir(path.dirname(target));
     const name = await handlers['layoutPresets.exportFile']({ id, parts: ['theme'], author: 'Me' });
     expect(name).toBe('chosen.ordlayout');
-    expect(context.showSaveDialog).toHaveBeenCalledWith({
-      title: 'Export a layout preset',
-      defaultPath: 'AB C.ordlayout',
-      filters: [{ name: 'Layout presets', extensions: ['ordlayout'] }],
-      properties: ['showOverwriteConfirmation'],
-    });
+    expect(context.showSaveDialog).toHaveBeenCalledWith(
+      {
+        title: 'Export a layout preset',
+        defaultPath: 'AB C.ordlayout',
+        filters: [{ name: 'Layout presets', extensions: ['ordlayout'] }],
+        properties: ['showOverwriteConfirmation'],
+      },
+      'export-layout-preset',
+    );
     expect((await readFile(`${target}.ordlayout`)).subarray(0, 2).toString()).toBe('PK');
   });
 
@@ -119,7 +122,10 @@ describe('layout preset handlers', () => {
     context.showOpenDialog = vi.fn(async () => [file]);
     const fresh = setupWith(context);
     const picked = (await fresh['layoutPresets.pickFile']({}))!;
-    expect(context.showOpenDialog).toHaveBeenCalledWith(LAYOUT_PRESET_OPEN_DIALOG);
+    expect(context.showOpenDialog).toHaveBeenCalledWith(
+      LAYOUT_PRESET_OPEN_DIALOG,
+      'import-layout-preset',
+    );
     expect(picked).toMatch(/^[0-9a-f]{32}$/);
     const preview = await fresh['layoutPresets.previewImport']({ token: picked });
     expect(preview.layoutPreset.manifest.name).toBe('Shared');

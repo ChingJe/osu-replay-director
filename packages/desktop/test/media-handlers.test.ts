@@ -42,21 +42,31 @@ function setup(chosen: string[] = ['/clips/a.mov', '/clips/b.heic']) {
   };
   const imports = { start: vi.fn(() => 'c'.repeat(32)), cancel: vi.fn(() => true), running: 2 };
   const offered = createOfferedPaths(100, 'gone');
+  const showOpenDialog = vi.fn(async (..._args: unknown[]) => chosen);
   const handlers = createMediaHandlers(
     {
       peaks: {} as PeaksStore,
       imports: imports as unknown as ImportJobs,
       mediaFiles: mediaFiles as unknown as MediaService,
       showInFolder: vi.fn(),
-      showOpenDialog: vi.fn(async () => chosen),
+      showOpenDialog,
       trashItem,
     },
     offered,
   );
-  return { handlers, mediaFiles, imports, offered, trashItem };
+  return { handlers, mediaFiles, imports, offered, trashItem, showOpenDialog };
 }
 
 describe('the open dialog of Add file', () => {
+  it('remembers its folder apart from the one of choosing a file to relink', async () => {
+    const { handlers, showOpenDialog } = setup(['/clips/a.mov']);
+    await handlers['dialog.pickMedia']({ multiple: true, prefs: PREFS });
+    expect(showOpenDialog).toHaveBeenLastCalledWith(mediaDialogOptions(true), 'add-media');
+    showOpenDialog.mockResolvedValueOnce([]);
+    expect(await handlers['dialog.pickRelink']({ key: KEY })).toBeNull();
+    expect(showOpenDialog).toHaveBeenLastCalledWith(mediaDialogOptions(false), 'relink-media');
+  });
+
   it('lists every kind of file the panel takes, several at once when asked', () => {
     const several = mediaDialogOptions(true);
     expect(several.properties).toEqual(['openFile', 'multiSelections']);

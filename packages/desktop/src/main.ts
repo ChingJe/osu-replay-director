@@ -46,6 +46,7 @@ import { keychainEncryption } from './keychain.ts';
 import { handleOrdRequest } from './protocol.ts';
 import { createRenderWindow, pageReplayJob } from './render-window.ts';
 import { RenderWindowKeeper } from './render-window-keeper.ts';
+import { DIALOG_FOLDERS_FILE, createDialogFolders, rememberingDialogs } from './dialog-folders.ts';
 import { OUTPUT_FOLDERS_FILE, createOutputFolders } from './output-folders.ts';
 import { DROP_CHANNEL, EVENT_CHANNEL, INVOKE_CHANNEL } from './shared.ts';
 import {
@@ -460,6 +461,24 @@ app
       }),
     );
 
+    // Each kind of file dialog opens in the folder it was last used in.
+    const fileDialogs = rememberingDialogs(
+      createDialogFolders(path.join(app.getPath('userData'), DIALOG_FOLDERS_FILE)),
+      {
+        open: async (options) => {
+          const result = mainWindow
+            ? await dialog.showOpenDialog(mainWindow, options)
+            : await dialog.showOpenDialog(options);
+          return result.canceled ? [] : result.filePaths;
+        },
+        save: async (options) => {
+          const result = mainWindow
+            ? await dialog.showSaveDialog(mainWindow, options)
+            : await dialog.showSaveDialog(options);
+          return result.canceled || result.filePath === '' ? null : result.filePath;
+        },
+      },
+    );
     const handlers = createHandlers({
       warn: (message, error) => appLog.warn(message, error),
       log: appLog,
@@ -484,18 +503,8 @@ app
       assetUsage: (sha256, places) => started.assetUsage(sha256, places),
       settings: started.settings,
       appInfo: { version: app.getVersion(), platform: process.platform, dataDir },
-      showOpenDialog: async (options) => {
-        const result = mainWindow
-          ? await dialog.showOpenDialog(mainWindow, options)
-          : await dialog.showOpenDialog(options);
-        return result.canceled ? [] : result.filePaths;
-      },
-      showSaveDialog: async (options) => {
-        const result = mainWindow
-          ? await dialog.showSaveDialog(mainWindow, options)
-          : await dialog.showSaveDialog(options);
-        return result.canceled || result.filePath === '' ? null : result.filePath;
-      },
+      showOpenDialog: fileDialogs.open,
+      showSaveDialog: fileDialogs.save,
       pickFolder: async (title) => {
         const options = { title, properties: ['openDirectory' as const] };
         const result = mainWindow

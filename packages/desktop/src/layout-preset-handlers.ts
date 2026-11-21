@@ -11,6 +11,7 @@ import type { LayoutPresetChannels } from '@ord/core';
 import type { LayoutPresetService, TrashItem } from '@ord/server';
 import type { IpcHandlers } from './dispatcher.ts';
 import type { OpenDialogOptions } from './handlers.ts';
+import type { DialogPurpose } from './dialog-folders.ts';
 import { createOfferedPaths } from './offered-paths.ts';
 import { offeredFileName, withExtension } from './save-files.ts';
 import type { SaveDialogOptions } from './save-files.ts';
@@ -19,9 +20,9 @@ export interface LayoutPresetHandlerContext {
   layoutPresets: LayoutPresetService;
   trashItem: TrashItem;
   /** Shows the open dialog; resolves to the chosen paths, empty when cancelled. */
-  showOpenDialog(options: OpenDialogOptions): Promise<string[]>;
+  showOpenDialog(options: OpenDialogOptions, purpose: DialogPurpose): Promise<string[]>;
   /** Shows the save dialog; resolves to the chosen path, null when cancelled. */
-  showSaveDialog(options: SaveDialogOptions): Promise<string | null>;
+  showSaveDialog(options: SaveDialogOptions, purpose: DialogPurpose): Promise<string | null>;
 }
 
 const LAYOUT_PRESET_FILTER = {
@@ -64,21 +65,27 @@ export function createLayoutPresetHandlers(
     },
     'layoutPresets.exportFile': async ({ id, parts, author }) => {
       const { layoutPreset } = await layoutPresets.get(id);
-      const chosen = await context.showSaveDialog({
-        title: 'Export a layout preset',
-        defaultPath: layoutPresetFileName(layoutPreset.manifest.name),
-        // Only the layout preset filter, so that the dialog itself adds the extension (where the
-        // system's dialog does) and asks before replacing a file of that name.
-        filters: [LAYOUT_PRESET_FILTER],
-        properties: ['showOverwriteConfirmation'],
-      });
+      const chosen = await context.showSaveDialog(
+        {
+          title: 'Export a layout preset',
+          defaultPath: layoutPresetFileName(layoutPreset.manifest.name),
+          // Only the layout preset filter, so that the dialog itself adds the extension (where the
+          // system's dialog does) and asks before replacing a file of that name.
+          filters: [LAYOUT_PRESET_FILTER],
+          properties: ['showOverwriteConfirmation'],
+        },
+        'export-layout-preset',
+      );
       if (chosen === null) return null;
       const file = await withExtension(chosen, LAYOUT_PRESET_FILE_EXTENSION);
       await layoutPresets.exportFile(id, parts, author, file);
       return path.basename(file);
     },
     'layoutPresets.pickFile': async () => {
-      const [file] = await context.showOpenDialog(LAYOUT_PRESET_OPEN_DIALOG);
+      const [file] = await context.showOpenDialog(
+        LAYOUT_PRESET_OPEN_DIALOG,
+        'import-layout-preset',
+      );
       return file === undefined ? null : offered.offer(file);
     },
     'layoutPresets.dropFile': async ({ path: file }) => offered.offer(file),

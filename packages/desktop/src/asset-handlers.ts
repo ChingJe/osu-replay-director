@@ -7,6 +7,7 @@ import type { AssetChannels, AssetType, AssetUsage } from '@ord/core';
 import type { AssetLibrary, TrashItem } from '@ord/server';
 import type { IpcHandlers } from './dispatcher.ts';
 import type { OpenDialogOptions } from './handlers.ts';
+import type { DialogPurpose } from './dialog-folders.ts';
 
 export interface AssetHandlerContext {
   assets: AssetLibrary;
@@ -15,7 +16,7 @@ export interface AssetHandlerContext {
   /** Moves a file to the system's trash. */
   trashItem: TrashItem;
   /** Shows the open dialog; resolves to the chosen paths, empty when cancelled. */
-  showOpenDialog(options: OpenDialogOptions): Promise<string[]>;
+  showOpenDialog(options: OpenDialogOptions, purpose: DialogPurpose): Promise<string[]>;
 }
 
 /** The extensions the open dialog lists for each kind of file. */
@@ -66,7 +67,7 @@ export function createAssetHandlers(
   return {
     'assets.list': () => assets.list(),
     'dialog.pickAsset': async ({ types }) => {
-      const [file] = await context.showOpenDialog(assetDialogOptions(types));
+      const [file] = await context.showOpenDialog(assetDialogOptions(types), 'add-asset');
       return file === undefined ? null : assets.addFile(file, types);
     },
     'assets.removeUnused': async ({ keep, only }) => ({

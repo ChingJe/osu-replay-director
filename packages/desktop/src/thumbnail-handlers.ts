@@ -17,10 +17,11 @@ import { OrdError } from '@ord/server';
 import type { IpcHandlers } from './dispatcher.ts';
 import { offeredFileName, withExtension } from './save-files.ts';
 import type { SaveDialogOptions } from './save-files.ts';
+import type { DialogPurpose } from './dialog-folders.ts';
 
 export interface ThumbnailHandlerContext {
   /** Shows the save dialog; resolves to the chosen path, null when cancelled. */
-  showSaveDialog(options: SaveDialogOptions): Promise<string | null>;
+  showSaveDialog(options: SaveDialogOptions, purpose: DialogPurpose): Promise<string | null>;
 }
 
 const EXTENSION = '.png';
@@ -59,14 +60,17 @@ export function createThumbnailHandlers(
     'thumbnail.save': async ({ png, name }) => {
       const bytes = png instanceof Uint8Array ? png : new Uint8Array(png);
       checkThumbnailPng(bytes);
-      const chosen = await context.showSaveDialog({
-        title: 'Export the thumbnail',
-        defaultPath: offeredFileName(name, EXTENSION, 'thumbnail'),
-        // Only PNG, so that the dialog itself adds the extension (where the system's dialog
-        // does) and asks before replacing a file of that name.
-        filters: [{ name: 'PNG pictures', extensions: ['png'] }],
-        properties: ['showOverwriteConfirmation'],
-      });
+      const chosen = await context.showSaveDialog(
+        {
+          title: 'Export the thumbnail',
+          defaultPath: offeredFileName(name, EXTENSION, 'thumbnail'),
+          // Only PNG, so that the dialog itself adds the extension (where the system's dialog
+          // does) and asks before replacing a file of that name.
+          filters: [{ name: 'PNG pictures', extensions: ['png'] }],
+          properties: ['showOverwriteConfirmation'],
+        },
+        'export-thumbnail',
+      );
       if (chosen === null) return null;
       const file = await withExtension(chosen, EXTENSION);
       await writeFile(file, bytes);

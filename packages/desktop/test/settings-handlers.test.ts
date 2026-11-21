@@ -132,8 +132,12 @@ describe('settings channels', () => {
     expect(name).toBe('chosen.ordsettings');
     const again = setup({ open: [`${target}.ordsettings`] });
     expect(await again.handlers['settings.importFile']({})).toEqual({ theme: 'a' });
-    expect(again.context.showOpenDialog).toHaveBeenCalledWith(SETTINGS_OPEN_DIALOG);
+    expect(again.context.showOpenDialog).toHaveBeenCalledWith(
+      SETTINGS_OPEN_DIALOG,
+      'import-settings',
+    );
     expect(context.showSaveDialog).toHaveBeenCalledOnce();
+    expect(vi.mocked(context.showSaveDialog).mock.calls[0]?.[1]).toBe('export-settings');
   });
 
   it('answer null when a dialog is cancelled, and refuse a file that is not a settings file', async () => {

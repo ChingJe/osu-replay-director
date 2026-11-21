@@ -54,15 +54,19 @@ function setup() {
     trashed.push(file);
     await rm(file, { force: true });
   });
+  const showOpenDialog = vi.fn(async (..._args: unknown[]) => [] as string[]);
+  const showSaveDialog = vi.fn(async (..._args: unknown[]) => null as string | null);
   const handlers = createProjectHandlers({
     projects,
     trashItem,
-    showOpenDialog: async () => [],
-    showSaveDialog: async () => null,
+    showOpenDialog,
+    showSaveDialog,
     emit: () => {},
   });
   return {
     handlers,
+    showOpenDialog,
+    showSaveDialog,
     projects,
     changes,
     warnings,
@@ -72,6 +76,15 @@ function setup() {
 }
 
 describe('project files', () => {
+  it('are picked and exported in dialogs that remember their own folders', async () => {
+    const { handlers, showOpenDialog, showSaveDialog } = setup();
+    expect(await handlers['projects.pickFile']({})).toBeNull();
+    expect(showOpenDialog).toHaveBeenCalledWith(expect.anything(), 'import-project');
+    await handlers['projects.save']({ id: ID, meta: META, project: { a: 1 }, create: true });
+    expect(await handlers['projects.exportFile']({ id: ID, pack: false })).toBeNull();
+    expect(showSaveDialog).toHaveBeenCalledWith(expect.anything(), 'export-project');
+  });
+
   it('keep a project under its id, whole, in the library’s projects folder', async () => {
     const { handlers } = setup();
     expect(await handlers['projects.get']({ id: ID })).toEqual({ status: 'missing' });

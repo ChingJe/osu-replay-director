@@ -8,12 +8,13 @@ import type { StylePackChannels } from '@ord/core';
 import type { StylePackService } from '@ord/server';
 import type { IpcHandlers } from './dispatcher.ts';
 import type { OpenDialogOptions } from './handlers.ts';
+import type { DialogPurpose } from './dialog-folders.ts';
 import { createOfferedPaths } from './offered-paths.ts';
 
 export interface StylePackHandlerContext {
   stylePacks: StylePackService;
   /** Shows the open dialog; resolves to the chosen paths, empty when cancelled. */
-  showOpenDialog(options: OpenDialogOptions): Promise<string[]>;
+  showOpenDialog(options: OpenDialogOptions, purpose: DialogPurpose): Promise<string[]>;
 }
 
 const STYLE_PACK_FILTER = { name: 'Style packs', extensions: [STYLE_PACK_FILE_EXTENSION.slice(1)] };
@@ -38,7 +39,7 @@ export function createStylePackHandlers(
   return {
     'stylePacks.list': () => stylePacks.list(),
     'stylePacks.pickFile': async () => {
-      const [file] = await context.showOpenDialog(STYLE_PACK_OPEN_DIALOG);
+      const [file] = await context.showOpenDialog(STYLE_PACK_OPEN_DIALOG, 'import-style-pack');
       return file === undefined ? null : offered.offer(file);
     },
     'stylePacks.previewInstall': ({ token }) => stylePacks.preview(offered.path(token)),

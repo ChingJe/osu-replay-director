@@ -10,6 +10,7 @@ import { OrdError, refusedInspection } from '@ord/server';
 import type { ImportJobs, MediaService, PeaksStore, TrashItem } from '@ord/server';
 import type { IpcHandlers } from './dispatcher.ts';
 import type { OpenDialogOptions } from './handlers.ts';
+import type { DialogPurpose } from './dialog-folders.ts';
 import { NETWORK_SHARE_MESSAGE, isLocalPath } from './offered-paths.ts';
 import type { OfferedPaths } from './offered-paths.ts';
 
@@ -20,7 +21,7 @@ export interface MediaHandlerContext {
   /** Shows a file in the system's file manager. */
   showInFolder(file: string): void;
   /** Shows the open dialog; resolves to the chosen paths, empty when cancelled. */
-  showOpenDialog(options: OpenDialogOptions): Promise<string[]>;
+  showOpenDialog(options: OpenDialogOptions, purpose: DialogPurpose): Promise<string[]>;
   /** Moves a file or folder to the system's trash. */
   trashItem: TrashItem;
 }
@@ -69,7 +70,7 @@ export function createMediaHandlers(
   };
   return {
     'dialog.pickMedia': async ({ multiple, prefs }) => {
-      const files = await context.showOpenDialog(mediaDialogOptions(multiple));
+      const files = await context.showOpenDialog(mediaDialogOptions(multiple), 'add-media');
       const found = [];
       for (const file of files)
         found.push(await context.mediaFiles.inspect(file, offered.offer(file), prefs));
@@ -138,7 +139,7 @@ export function createMediaHandlers(
         offerRelink(key, file, candidate),
       ),
     'dialog.pickRelink': async ({ key }) => {
-      const [file] = await context.showOpenDialog(mediaDialogOptions(false));
+      const [file] = await context.showOpenDialog(mediaDialogOptions(false), 'relink-media');
       if (file === undefined) return null;
       return offerRelink(key, file, await context.mediaFiles.compareChosen(key, file));
     },
