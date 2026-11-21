@@ -1,0 +1,149 @@
+/// <reference types="vite/client" />
+// A page that draws a scene from a style pack with made-up data, for the scene pack checks
+// (`scene-packs.e2e.ts`). It is built with Vite and opened in Electron; the test calls
+// `window.__scenePackHarness`, which draws a frame of the scene at a moment of a clip of some
+// length into a frame of some size, and reads pixels back from the PNG it returned.
+import { Application } from 'pixi.js';
+import { CLASSIC_THEME } from '@ord/core';
+import type { OptionValues, StylePackManifest } from '@ord/core';
+import '../../src/fonts.css';
+import { useSoftwareTextCanvases } from '../../src/render/text-canvas.ts';
+import { createScenePackView } from '../../src/scenes/scene-pack-view.ts';
+import type { ScenePackSource } from '../../src/scenes/scene-pack-view.ts';
+import { sampleSceneData } from '../../../../test-support/scene-data.ts';
+
+export interface ScenePackShot {
+  manifest: StylePackManifest;
+  options?: OptionValues;
+  online: boolean;
+  failed: boolean;
+  /** Ms into the clip, and the clip's length. */
+  sceneTime: number;
+  duration: number;
+  /** The frame, in pixels. */
+  width: number;
+  height: number;
+}
+
+/** What a read of a picture matches: a colour within `tolerance` of each channel. */
+export interface PixelMatch {
+  colour: [number, number, number];
+  tolerance: number;
+}
+
+export interface PixelExtent {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+  count: number;
+}
+
+declare global {
+  interface Window {
+    __scenePackHarness?: {
+      /** The frame as a PNG data URL; draws nothing of the scene the pack does not draw. */
+      scene(shot: ScenePackShot): Promise<string>;
+      /** The colours (r, g, b) of the picture at the given points (picture pixels). */
+      sample(picture: string, points: [number, number][]): Promise<[number, number, number][]>;
+      /** Where the pixels that match are (inside `box` if given), or null when none does. */
+      extent(
+        picture: string,
+        match: PixelMatch,
+        box?: { x: number; y: number; width: number; height: number },
+      ): Promise<PixelExtent | null>;
+    };
+  }
+}
+
+/** The RGBA pixels of a PNG data URL, and its width. */
+async function pixels(url: string): Promise<{ data: Uint8ClampedArray; width: number }> {
+  const image = new Image();
+  image.src = url;
+  await image.decode();
+  const canvas = document.createElement('canvas');
+  canvas.width = image.width;
+  canvas.height = image.height;
+  const context = canvas.getContext('2d', { willReadFrequently: true })!;
+  context.drawImage(image, 0, 0);
+  return { data: context.getImageData(0, 0, image.width, image.height).data, width: image.width };
+}
+
+// Drawn as the video draws its scenes: with the text canvases in software (the renderer installs
+// this for the page it makes; this page has no renderer).
+useSoftwareTextCanvases();
+
+window.__scenePackHarness = {
+  async scene(shot) {
+    const app = new Application();
+    await app.init({
+      width: shot.width,
+      height: shot.height,
+      background: 0x000000,
+      preference: 'webgl',
+      antialias: true,
+      preserveDrawingBuffer: true,
+      autoStart: false,
+    });
+    const pack: ScenePackSource = {
+      manifest: shot.manifest as ScenePackSource['manifest'],
+      sha256: null,
+    };
+    const view = await createScenePackView(
+      {
+        pack,
+        options: shot.options ?? {},
+        theme: CLASSIC_THEME,
+        data: sampleSceneData({ online: shot.online, failed: shot.failed }),
+      },
+      { avatar: null, background: null },
+    );
+    app.stage.addChild(view.display);
+    view.layout({ width: shot.width, height: shot.height });
+    view.update(shot.sceneTime, shot.duration);
+    app.render();
+    const url = app.canvas.toDataURL('image/png');
+    app.stage.removeChild(view.display);
+    view.destroy();
+    app.destroy(true, { children: true });
+    return url;
+  },
+
+  async sample(picture, points) {
+    const { data, width } = await pixels(picture);
+    return points.map(([x, y]) => {
+      const at = (y * width + x) * 4;
+      return [data[at]!, data[at + 1]!, data[at + 2]!];
+    });
+  },
+
+  async extent(picture, match, box) {
+    const { data, width } = await pixels(picture);
+    const height = data.length / 4 / width;
+    const left = box?.x ?? 0;
+    const top = box?.y ?? 0;
+    const right = Math.min(width, left + (box?.width ?? width));
+    const bottom = Math.min(height, top + (box?.height ?? height));
+    let found: PixelExtent | null = null;
+    for (let y = top; y < bottom; y++) {
+      for (let x = left; x < right; x++) {
+        const at = (y * width + x) * 4;
+        const hit = match.colour.every(
+          (channel, index) => Math.abs(data[at + index]! - channel) <= match.tolerance,
+        );
+        if (!hit) continue;
+        found =
+          found === null
+            ? { left: x, right: x, top: y, bottom: y, count: 1 }
+            : {
+                left: Math.min(found.left, x),
+                right: Math.max(found.right, x),
+                top: Math.min(found.top, y),
+                bottom: Math.max(found.bottom, y),
+                count: found.count + 1,
+              };
+      }
+    }
+    return found;
+  },
+};
