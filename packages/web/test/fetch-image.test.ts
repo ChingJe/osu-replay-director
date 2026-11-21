@@ -7,7 +7,10 @@ afterEach(() => {
 });
 
 function serve(bytes: Uint8Array): ReturnType<typeof vi.fn> {
-  vi.stubGlobal('fetch', async () => new Response(new Blob([bytes], { type: 'image/png' })));
+  vi.stubGlobal(
+    'fetch',
+    async () => new Response(new Blob([Uint8Array.from(bytes)], { type: 'image/png' })),
+  );
   const decode = vi.fn(async () => ({ width: 1, height: 1 }));
   vi.stubGlobal('createImageBitmap', decode);
   return decode;
