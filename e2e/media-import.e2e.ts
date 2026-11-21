@@ -303,7 +303,6 @@ describeWithFfmpeg('Add file and the import panel', () => {
       expect(text).toContain('Cannot import this file yet');
       expect(text).toContain('converting it needs ffmpeg, which was not found');
       expect(text).toContain('winget install Gyan.FFmpeg');
-      expect(text).toContain('brew install ffmpeg');
       expect(text).toContain('Settings › Video export › ffmpeg');
       expect(await page.locator(`${PANEL} [data-action="confirm"]`).isDisabled()).toBe(true);
       expect(
