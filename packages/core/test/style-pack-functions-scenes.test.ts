@@ -123,6 +123,12 @@ describe('countUp', () => {
     expect(at("countUp('#1,284', -1)")).toBe('#0');
   });
 
+  it('gives back the very text at 1, with numbers written any way', () => {
+    // Counting 007 up to 1 would write it 7: at 1 the text is left as it is.
+    expect(at("countUp('#007 and 1,5', 1)")).toBe('#007 and 1,5');
+    expect(at("countUp('#007', 0.99)")).toBe('#7');
+  });
+
   it('counts a text made of other texts, with ease', () => {
     expect(
       at("countUp('#' + thousands(score), ease(0.5, linear))", { values: { score: 1284 } }),
