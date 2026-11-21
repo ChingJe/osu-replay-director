@@ -12,11 +12,12 @@
  * height, centred.
  */
 
-import { Container, Text, Texture } from 'pixi.js';
+import { Container, Text } from 'pixi.js';
+import type { Texture } from 'pixi.js';
 import type { ComponentTheme, SceneData, SceneLook, SceneRect, SceneTemplate } from '@ord/core';
-import { fetchOk } from '../fetch.ts';
 import { loadHudFont } from '../render/hud/font.ts';
 import { createElementView } from './scene-elements.ts';
+import { loadTexture } from './scene-images.ts';
 import { arrangeScene } from './scene-layout.ts';
 import { elementShown } from './scene-rules.ts';
 import { scenePalette } from './scene-style.ts';
@@ -34,21 +35,6 @@ export interface SceneView {
 }
 
 const FRAME = { width: 1920, height: 1080 } as const;
-
-/**
- * Loads an image into a texture; null when there is none or it cannot be read. Fetched rather
- * than given to an `<img>`: an image of another origin (the library's `ord://` files) would
- * taint the canvas, and WebGL refuses to upload it.
- */
-async function loadTexture(url: string | null): Promise<Texture | null> {
-  if (url === null) return null;
-  try {
-    const response = await fetchOk(url);
-    return Texture.from(await createImageBitmap(await response.blob()));
-  } catch {
-    return null;
-  }
-}
 
 /**
  * Loads the fonts the scenes draw with: Inter, and the other shipped fonts a theme can name
