@@ -40,11 +40,6 @@ function problems(pack: Json): string[] {
   return result.ok ? [] : result.errors.map(formatStylePackError);
 }
 
-/** The problems of a scene pack whose single text is `text`. */
-function textProblems(text: string, type = 'playerCard'): string[] {
-  return problems(scenePack({ type, id: `test:${type}.plain` }, text));
-}
-
 describe('the scene of a pack', () => {
   it('is accepted with only the natural length', () => {
     expect(problems(scenePack())).toEqual([]);
@@ -117,6 +112,16 @@ describe('the scene of a pack', () => {
     ]);
     expect(problems(scenePack({ box: { width: 1920, height: 1080, resize: 'fill' } }))).toEqual([
       box,
+    ]);
+    // Each side on its own.
+    for (const wrong of [
+      { width: 1280, height: 1080, resize: 'scale' },
+      { width: 1920, height: 720, resize: 'scale' },
+    ]) {
+      expect(problems(scenePack({ box: wrong }))).toEqual([box]);
+    }
+    expect(problems(scenePack({ place: { x: 0, y: 10 } }))).toEqual([
+      'place: must be { x: 0, y: 0 } for a scene',
     ]);
     expect(problems(scenePack({ place: { x: 10, y: 0 } }))).toEqual([
       'place: must be { x: 0, y: 0 } for a scene',

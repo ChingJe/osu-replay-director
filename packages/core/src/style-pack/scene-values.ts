@@ -142,7 +142,7 @@ function fieldNeed(field: string): StyleNeed | undefined {
 /** The text of each scene field (`<field>.text`), as a card writes it. */
 export const SCENE_TEXT_INFO: Readonly<Record<string, SceneNameInfo>> = dict(
   Object.fromEntries(
-    Object.entries(SCENE_FIELD_NOTES).map(([field, note]) => {
+    Object.keys(SCENE_FIELD_NOTES).map((field) => {
       const need = fieldNeed(field);
       const info: SceneNameInfo = {
         type: 'text',

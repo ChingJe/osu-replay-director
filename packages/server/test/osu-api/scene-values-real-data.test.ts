@@ -22,14 +22,36 @@ interface Manifest {
   requests: { file: string; step: string }[];
 }
 
-type Json = Record<string, any>;
+/** The parts of a recorded profile this test reads. */
+interface RawUser {
+  country_code: string;
+  badges: unknown[];
+  monthly_playcounts: { start_date: string; count: number }[];
+  statistics: {
+    global_rank: number;
+    country_rank: number;
+    pp: number;
+    play_count: number;
+    play_time: number;
+    hit_accuracy: number;
+  };
+}
+
+/** The parts of a recorded best score this test reads. */
+interface RawScore {
+  pp: number | null;
+  max_combo: number;
+  rank: string;
+  accuracy: number;
+  mods: { acronym: string }[];
+}
 
 describeWithLocalData(
   'the values of a scene read from a recorded profile and best scores',
   [LOCAL_FILES.apiFixturesManifest],
   () => {
-    let rawUser: Json;
-    let rawBest: Json[];
+    let rawUser: RawUser;
+    let rawBest: RawScore[];
     let user: OsuUser;
     let best: OsuScore[];
     let data: SceneData;
@@ -43,8 +65,8 @@ describeWithLocalData(
         if (entry === undefined) throw new Error(`The recording has no ${step}`);
         return JSON.parse(readFileSync(path.join(path.dirname(manifestFile), entry.file), 'utf8'));
       };
-      rawUser = read('userByName') as Json;
-      rawBest = read('userBest') as Json[];
+      rawUser = read('userByName') as RawUser;
+      rawBest = read('userBest') as RawScore[];
       user = mapUser(rawUser, 0);
       best = rawBest.map((score) => mapScore(score));
       data = sampleSceneData({ online: true, failed: false });
@@ -61,7 +83,7 @@ describeWithLocalData(
     const list = (name: string): readonly Item[] => values.get(name) as readonly Item[];
 
     it('gives the plays per month of the profile, month by month', () => {
-      const raw = rawUser.monthly_playcounts as { start_date: string; count: number }[];
+      const raw = rawUser.monthly_playcounts;
       const months = list('player.monthlyPlays');
       expect(months).toHaveLength(raw.length);
       const counts = [...raw]
@@ -86,7 +108,7 @@ describeWithLocalData(
     });
 
     it('gives the numbers of the profile as the website reports them', () => {
-      const statistics = rawUser.statistics as Json;
+      const { statistics } = rawUser;
       expect(values.get('player.globalRank')).toBe(statistics.global_rank);
       expect(values.get('player.countryRank')).toBe(statistics.country_rank);
       expect(values.get('player.pp')).toBe(statistics.pp);
@@ -94,7 +116,7 @@ describeWithLocalData(
       expect(values.get('player.playTime')).toBe(statistics.play_time);
       expect(values.get('player.accuracy')).toBeCloseTo(statistics.hit_accuracy / 100, 12);
       expect(values.get('player.country')).toBe(rawUser.country_code);
-      expect(values.get('player.badges')).toBe(String((rawUser.badges as unknown[]).length));
+      expect(values.get('player.badges')).toBe(String(rawUser.badges.length));
       expect(values.get('player.name')).toBe('Sample Player');
     });
 
@@ -110,7 +132,8 @@ describeWithLocalData(
         expect(row.pp).toBe(raw.pp ?? null);
         expect(row['combo.max']).toBe(raw.max_combo);
         // The website's letter: XH and X are SS, SH and S are S.
-        const letter = { XH: 'SS', X: 'SS', SH: 'S', S: 'S' }[raw.rank as string] ?? raw.rank;
+        const letter =
+          ({ XH: 'SS', X: 'SS', SH: 'S', S: 'S' } as Record<string, string>)[raw.rank] ?? raw.rank;
         expect(row.grade).toBe(letter);
         const accuracy = Number(String(row['accuracy.text']).slice(0, -1));
         expect(Math.abs(accuracy - raw.accuracy * 100)).toBeLessThan(0.0101);
@@ -127,9 +150,9 @@ describeWithLocalData(
       const mods = list('online.topPlays.mods').map((mod) => mod.acronym);
       scores.forEach((row, at) => {
         // Classic only marks a stable score and is not written; no mods left is NM.
-        const raw = (rawBest[at]!.mods as { acronym: string }[])
-          .map((mod) => mod.acronym)
-          .filter((acronym) => acronym !== 'CL');
+        const raw = rawBest[at]!.mods.map((mod) => mod.acronym).filter(
+          (acronym) => acronym !== 'CL',
+        );
         const written = mods.slice(row.modStart as number, row.modEnd as number);
         expect(written).toEqual(raw.length === 0 ? ['NM'] : raw);
       });

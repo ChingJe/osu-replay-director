@@ -8,7 +8,7 @@ import { CLASSIC_THEME, validateStylePack } from '@ord/core';
 import type { SceneData, StylePackManifest } from '@ord/core';
 import { Text } from 'pixi.js';
 import type { Container } from 'pixi.js';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 import { fakeTextMeasuring } from '../../../test-support/text-measure.ts';
 import { sampleSceneData } from '../../../test-support/scene-data.ts';
 import { packResources, preparePacks } from '../src/render/pack/pack-resources.ts';

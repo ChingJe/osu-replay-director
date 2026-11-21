@@ -348,9 +348,12 @@ describe('the lists of a card', () => {
     const values = sceneValues(data);
     const rows = items(values, 'online.topPlays');
     expect(rows).toHaveLength(STYLE_PACK_LIMITS.sceneTopPlays);
-    // The newest months, 600 of them.
+    // The newest months, 600 of them: the first of the 700 left out are the oldest 100.
     const months = items(values, 'player.monthlyPlays');
     expect(months).toHaveLength(STYLE_PACK_LIMITS.sceneMonths);
+    // 100 months from January 1990 is May 1998.
+    expect(months[0]).toMatchObject({ month: 'May 1998', x: 0 });
+    expect(months[599]).toMatchObject({ month: 'Apr 2048', x: 1 });
     expect(items(values, 'online.topPlays.mods').length).toBeLessThanOrEqual(
       STYLE_PACK_LIMITS.sceneTopPlayMods,
     );

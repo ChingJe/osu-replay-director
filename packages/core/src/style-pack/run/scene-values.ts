@@ -185,7 +185,7 @@ export function sceneValues(data: SceneData): Map<string, Value> {
   );
   set(
     'player.monthlyPlays.ticks',
-    months.ticks.slice(0, STYLE_PACK_LIMITS.sceneTicks).map(({ y, label }): Item => ({ y, label })),
+    months.ticks.map(({ y, label }): Item => ({ y, label })),
   );
   set('player.monthlyPlays.span', months.points.length === 0 ? null : months.span);
   set(

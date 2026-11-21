@@ -17,6 +17,7 @@ import {
   thisPlayRow,
   topPlaysNow,
 } from '../src/scenes/scene-charts.ts';
+import { STYLE_PACK_LIMITS } from '../src/style-pack/limits.ts';
 import { sampleSceneData } from '../../../test-support/scene-data.ts';
 
 describe('the strain curve', () => {
@@ -97,6 +98,31 @@ describe('the plays per month', () => {
     expect(chart.ticks.map((tick) => tick.label)).toEqual(['0', '500', '1k']);
     expect(chart.ticks.map((tick) => tick.y)).toEqual([0, 0.5, 1]);
     expect(chart.peakCount).toBe(900);
+  });
+
+  it('puts the top of the axis above the peak by a margin of 8 %', () => {
+    // Without the margin the peak of 1000 would sit on the top; with it the next step up is the top.
+    const chart = monthlyPlays([
+      { month: '2024-01', count: 1000 },
+      { month: '2024-02', count: 10 },
+    ]);
+    expect(chart.ticks.map((tick) => tick.label)).toEqual(['0', '500', '1k', '1.5k']);
+    expect(chart.points[0]!.y).toBe(1000 / 1500);
+  });
+
+  it('has no more ticks than the limit lets a chart have, whatever the peak', () => {
+    for (let exponent = 0; exponent <= 9; exponent++) {
+      for (const lead of [1, 1.2, 2, 2.4, 2.6, 5, 7.5, 9.99]) {
+        const peak = Math.max(1, Math.round(lead * 10 ** exponent));
+        const chart = monthlyPlays([
+          { month: '2024-01', count: peak },
+          { month: '2024-02', count: 1 },
+        ]);
+        expect(chart.ticks.length, `peak ${peak}`).toBeLessThanOrEqual(
+          STYLE_PACK_LIMITS.sceneTicks,
+        );
+      }
+    }
   });
 
   it('marks the first of the highest months, and writes months and years as the card does', () => {
