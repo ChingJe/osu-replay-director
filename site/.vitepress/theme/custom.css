@@ -47,8 +47,3 @@
   color: var(--vp-c-text-2);
   font-size: 0.875rem;
 }
-
-.vp-doc table {
-  display: table;
-  width: 100%;
-}
