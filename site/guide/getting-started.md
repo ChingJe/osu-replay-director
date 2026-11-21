@@ -50,7 +50,7 @@ The files are copied into the library folder; the originals stay where they were
 soon as the library has its beatmap. If it does not, the Replays tab lists it as
 "(Unknown beatmap)"; import the beatmap it was played on.
 
-Where the library folder is, and how to move it, is in **Settings → Library**.
+Where the library folder is, and how to move it, is in the **Library location** row of **Settings → Library**.
 
 ## The osu! API (optional)
 

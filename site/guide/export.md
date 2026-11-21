@@ -11,8 +11,10 @@ uploaded: the app writes files on your computer.
 
 <Shot name="export-dialog" caption="The Export video dialog" />
 
-The dialog starts from what **Settings → Video export** says, so you set the usual choices once.
-Changing a value here changes it for this job, and the dialog remembers it for the next one.
+The dialog starts from **Settings → Video export**, so you set the usual choices once.
+
+- A value you change here applies to this job.
+- The dialog remembers it for the next one.
 
 | Setting                 | What it does                                                                                                                      |
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
@@ -26,8 +28,12 @@ Changing a value here changes it for this job, and the dialog remembers it for t
 | **Folder**              | Where the video is written. The default is a folder named `osu-replay-director` in your Videos folder.                            |
 | **File name**           | A template; click a token such as `{player}` or `{title}` to insert it.                                                           |
 
-The dialog also shows the loudness the project's master bus sets (a link opens the Mixer to change
-it), a preview of the file name, the video's length and an estimate of the render time.
+The dialog also shows:
+
+- the loudness the project's master bus sets (a link opens the Mixer to change it),
+- a preview of the file name,
+- the video's length,
+- an estimate of the render time.
 
 ### ffmpeg (optional)
 

@@ -80,12 +80,18 @@ bottom up, and a **clip** is a piece of a track.
 - **Overlays** holds your own text, pictures and videos.
 - Sound tracks hold the game's sound and your own sounds.
 
-Hiding or deleting a track takes away only that layer: hide Playfield and the HUD and the background
-stay. A higher track is drawn in front of a lower one; the number on a track is its real draw order,
-with 1 at the back.
+Things to know about tracks:
 
-A clip that shows the replay has its own range of it, shown in the inspector as Replay in. Drag the
-clip's edges to show another part, and drag the right edge past the end to hold the last state.
+- Hiding or deleting a track takes away only that layer. Hide Playfield and the HUD and the
+  background stay.
+- A higher track is drawn in front of a lower one.
+- The number on a track is its real draw order, with 1 at the back.
+
+A clip that shows the replay has its own range of it:
+
+- The inspector shows it as **Replay in**.
+- Drag the clip's edges to show another part.
+- Drag the right edge past the end to hold the last state.
 
 <Shot name="studio-timeline" caption="The timeline with its tracks and clips" />
 

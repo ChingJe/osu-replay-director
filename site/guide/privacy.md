@@ -24,9 +24,17 @@ under `%LOCALAPPDATA%\osu-replay-director\library` and the cache under
 `$XDG_CACHE_HOME` (by default `~/.local/share/osu-replay-director/library` and
 `~/.cache/osu-replay-director`).
 
-The cache can be deleted at any time; **Settings → Library** also clears parts of it (the API cache
-and the temporary files of unfinished exports). **Settings → Library → Location** moves the library
-folder for you, copying and checking every file before the old ones are removed.
+The cache can be deleted at any time. **Settings → Library** has two rows for this:
+
+- **Disk usage** shows how much space the app's own files take (beatmap sets, skins, replays, the API
+  cache and temporary export files; your osu! folders are not counted). **Clear temporary files**
+  deletes the temporary files of unfinished exports, and **Clear API cache** deletes the saved osu!
+  API answers and pictures. Nothing else is touched, and each button is off when there is nothing to
+  clear.
+- **Library location** shows where the library folder is. **Change…** moves it to another folder,
+  copying and checking every file before the old ones are removed; if anything fails, the files stay
+  where they were. **Open folder** shows it in your file manager, and **Reset to default** moves it
+  back.
 
 ### Your osu! folders
 

@@ -105,5 +105,11 @@ be deleted here.
 
 ## Rescan
 
-**Rescan** reads the osu! folders and the library folder again. It also happens on start, when the
-window gains focus, and every minute while the library is shown, so you rarely need it.
+**Rescan** reads the osu! folders and the library folder again, in full.
+
+The app also checks for changes by itself, and reads only what changed:
+
+- when the window gains focus,
+- every 60 seconds while the library is shown.
+
+You rarely need Rescan; use it when something you changed does not show up.
