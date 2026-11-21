@@ -259,7 +259,17 @@ export function strainGraphSet(tokens: SetTokens): StylePackManifest {
             type: 'group',
             id: 'reading',
             visible: 'var(--showReading)',
-            children: [area('reading')],
+            // Filled like the other skills and outlined in the colour of its legend swatch, so that
+            // it stands out from the speed area it lies over.
+            children: [
+              area('reading'),
+              curveNode({
+                id: 'reading-line',
+                width: 'var(--graphWidth)',
+                y: heightOf('reading'),
+                paint: { stroke: { width: 1.5, colour: 'var(--reading)' } },
+              }),
+            ],
           },
           {
             type: 'rect',

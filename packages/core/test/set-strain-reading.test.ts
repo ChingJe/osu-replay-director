@@ -112,6 +112,14 @@ describe('the Arc strain graph', () => {
     expect(find<RectFrame>(frames, 'reading-swatch')!.fill).toEqual(colourOfHex('#ff6b6b'));
   });
 
+  it('outlines the area in the reading colour, as the aim is, so it stands out from the speed', () => {
+    const frames = draw('strainGraph', at());
+    const line = find<PolygonFrame>(frames, 'reading-line')!;
+    expect(line.stroke).toMatchObject({ width: 1.5, colour: colourOfHex('#ff6b6b') });
+    expect(find<PolygonFrame>(frames, 'aim-line')!.stroke).toMatchObject({ width: 1.5 });
+    expect(find(draw('strainGraph', at({ showReading: false })), 'reading-line')).toBeUndefined();
+  });
+
   it('puts the area at the height of the reading, 1 being the top of the graph', () => {
     // The graph is 132 high; a reading of 0.9 is 1 + 0.1 * 130 from the top.
     const area = find<PolygonFrame>(draw('strainGraph', at()), 'reading-area')!;

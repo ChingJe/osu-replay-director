@@ -5,6 +5,7 @@ group#known 0,0 344x162
   polygon#speed-area 0,0 0x0 64 points 0,132..344,132 #a714c67392 closed fill #6f433b@0.85
   group#reading 0,0 0x0
     polygon#reading-area 0,0 0x0 64 points 0,132..344,132 #22af8192be closed fill #8c3b3b@0.85
+    polygon#reading-line 0,0 0x0 60 points 2.87,91.87..341.13,105.06 #ab5f1fd503 open fill none stroke 1.5 #ff6b6b
   rect#dim 158,0 186x132 fill #000000@0.55
   rect#marker 157,0 2x132 fill #eeeeee
   group#legend 0,0 0x0
@@ -23,6 +24,7 @@ group#known 0,0 344x162
   polygon#speed-area 0,0 0x0 64 points 0,132..344,132 #a714c67392 closed fill #6f433b@0.85
   group#reading 0,0 0x0
     polygon#reading-area 0,0 0x0 64 points 0,132..344,132 #22af8192be closed fill #8c3b3b@0.85
+    polygon#reading-line 0,0 0x0 60 points 2.87,91.87..341.13,105.06 #ab5f1fd503 open fill none stroke 1.5 #ff6b6b
   rect#dim 158,0 186x132 fill #000000@0.55
   rect#marker 157,0 2x132 fill #eeeeee
   group#legend 0,0 0x0
@@ -41,6 +43,7 @@ group#known 0,0 344x162
   polygon#speed-area 0,0 0x0 64 points 0,132..344,132 #a714c67392 closed fill #6f433b@0.85
   group#reading 0,0 0x0
     polygon#reading-area 0,0 0x0 64 points 0,132..344,132 #22af8192be closed fill #8c3b3b@0.85
+    polygon#reading-line 0,0 0x0 60 points 2.87,91.87..341.13,105.06 #ab5f1fd503 open fill none stroke 1.5 #ff6b6b
   rect#dim 158,0 186x132 fill #000000@0.55
   rect#marker 157,0 2x132 fill #eeeeee
   group#legend 0,0 0x0
@@ -59,6 +62,7 @@ group#known 0,0 344x162
   polygon#speed-area 0,0 0x0 64 points 0,132..344,132 #a714c67392 closed fill #6f433b@0.85
   group#reading 0,0 0x0
     polygon#reading-area 0,0 0x0 64 points 0,132..344,132 #22af8192be closed fill #8c3b3b@0.85
+    polygon#reading-line 0,0 0x0 60 points 2.87,91.87..341.13,105.06 #ab5f1fd503 open fill none stroke 1.5 #ff6b6b
   rect#dim 158,0 186x132 fill #000000@0.55
   rect#marker 157,0 2x132 fill #eeeeee
   group#legend 0,0 0x0
@@ -77,6 +81,7 @@ group#known 0,0 344x162
   polygon#speed-area 0,0 0x0 64 points 0,132..344,132 #a714c67392 closed fill #6f433b@0.85
   group#reading 0,0 0x0
     polygon#reading-area 0,0 0x0 64 points 0,132..344,132 #22af8192be closed fill #8c3b3b@0.85
+    polygon#reading-line 0,0 0x0 60 points 2.87,91.87..341.13,105.06 #ab5f1fd503 open fill none stroke 1.5 #ff6b6b
   rect#dim 158,0 186x132 fill #000000@0.55
   rect#marker 157,0 2x132 fill #eeeeee
   group#legend 0,0 0x0
@@ -97,6 +102,7 @@ group#known 0,0 344x162
   polygon#speed-area 0,0 0x0 64 points 0,132..344,132 #a714c67392 closed fill #6f433b@0.85
   group#reading 0,0 0x0
     polygon#reading-area 0,0 0x0 64 points 0,132..344,132 #22af8192be closed fill #8c3b3b@0.85
+    polygon#reading-line 0,0 0x0 60 points 2.87,91.87..341.13,105.06 #ab5f1fd503 open fill none stroke 1.5 #ff6b6b
   rect#dim 0,0 344x132 fill #000000@0.55
   group#legend 0,0 0x0
     rect#aim-swatch 14,143 18x8 fill #7fdc8a
@@ -114,6 +120,7 @@ group#known 0,0 344x162
   polygon#speed-area 0,0 0x0 64 points 0,132..344,132 #a714c67392 closed fill #6f433b@0.85
   group#reading 0,0 0x0
     polygon#reading-area 0,0 0x0 64 points 0,132..344,132 #22af8192be closed fill #8c3b3b@0.85
+    polygon#reading-line 0,0 0x0 60 points 2.87,91.87..341.13,105.06 #ab5f1fd503 open fill none stroke 1.5 #ff6b6b
   rect#dim 344,0 0x132 fill #000000@0.55
   group#legend 0,0 0x0
     rect#aim-swatch 14,143 18x8 fill #7fdc8a
