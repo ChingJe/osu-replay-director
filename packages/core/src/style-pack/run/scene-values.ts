@@ -11,15 +11,20 @@ import { clockRate } from '../../mods.ts';
 import { gradeColour } from '../../grade-colors.ts';
 import {
   agoText,
+  hasFlashlightStrain,
   judgementItems,
   judgementTotal,
   monthlyPlays,
   scoreRow,
   strainPoints,
+  strainRangeMs,
+  strainTicks,
   thisPlayRow,
+  topPlayWindow,
   topPlaysNow,
 } from '../../scenes/scene-charts.ts';
 import type { TopPlayRow } from '../../scenes/scene-charts.ts';
+import { topPlayHasCover, topPlayRank } from '../../scenes/scene-pictures.ts';
 import { SCENE_FIELDS, sceneText } from '../../scenes/scene-data.ts';
 import type { SceneData, SceneField } from '../../scenes/scene-data.ts';
 import { formatAccuracy } from '../../grades.ts';
@@ -49,6 +54,12 @@ const NUMBERS: Readonly<Partial<Record<SceneField, (data: SceneData) => number |
   'beatmap.arMs': (d) => d.beatmap.arMs,
   'beatmap.odMs': (d) => d.beatmap.odMs,
   'beatmap.csPx': (d) => d.beatmap.csPx,
+  'beatmap.base.cs': (d) => d.beatmap.base.cs,
+  'beatmap.base.ar': (d) => d.beatmap.base.ar,
+  'beatmap.base.od': (d) => d.beatmap.base.od,
+  'beatmap.base.hp': (d) => d.beatmap.base.hp,
+  'beatmap.base.bpm': (d) => d.beatmap.base.bpm.main,
+  'beatmap.base.length': (d) => d.beatmap.base.lengthMs,
   'beatmap.favourites': (d) => d.beatmap.online?.favouriteCount ?? null,
   'beatmap.playCount': (d) => d.beatmap.online?.playCount ?? null,
   'beatmap.passRate': (d) => {
@@ -89,26 +100,59 @@ function modBadgeItems(data: SceneData): Item[] {
     .map((acronym): Item => ({ acronym }));
 }
 
+/**
+ * The picture of the website at `url` as a value: the downloaded picture the scene data has of
+ * it; null when `url` is null or the picture was not had.
+ */
+function websitePicture(data: SceneData, url: string | null | undefined): Value {
+  if (url == null || !Object.hasOwn(data.pictures, url)) return null;
+  return { kind: 'image', source: 'picture', id: data.pictures[url]! };
+}
+
 /** The best scores of the player and this play among them, and the mods of every row. */
-function topPlayLists(data: SceneData): { rows: Item[]; mods: Item[] } {
+function topPlayLists(data: SceneData): { rows: Item[]; mods: Item[]; first: number } {
   const { online } = data;
-  if (online === null) return { rows: [], mods: [] };
+  if (online === null) return { rows: [], mods: [], first: 0 };
   const now = topPlaysNow(data);
   const index = online.topPlayIndex;
-  const entries: { row: TopPlayRow; at: number; rank: number; live: boolean }[] = online.topPlays
-    .slice(0, STYLE_PACK_LIMITS.sceneTopPlays - 1)
-    .map((score, at) => ({
-      row: scoreRow(data, score),
-      at,
-      // This play takes a place among them, which pushes every score from its place down by one.
-      rank: at + 1 + (index !== null && at >= index ? 1 : 0),
-      live: false,
-    }));
+  const scores = online.topPlays.slice(0, STYLE_PACK_LIMITS.sceneTopPlays - 1);
+  const entries: {
+    row: TopPlayRow;
+    at: number;
+    rank: number;
+    live: boolean;
+    title: string | null;
+    version: string | null;
+    cover: Value;
+  }[] = scores.map((score, at) => ({
+    row: scoreRow(data, score),
+    at,
+    // This play takes a place among them, which pushes every score from its place down by one.
+    rank: topPlayRank(at, index) + 1,
+    live: false,
+    title: score.beatmap?.title ?? null,
+    version: score.beatmap?.version ?? null,
+    // Only the rows in view have a picture (the others were not downloaded).
+    cover: topPlayHasCover(at, index, scores.length)
+      ? websitePicture(data, score.beatmap?.coverUrl)
+      : null,
+  }));
   if (index !== null) {
-    entries.push({ row: thisPlayRow(data), at: index, rank: index + 1, live: true });
+    entries.push({
+      row: thisPlayRow(data),
+      at: index,
+      rank: index + 1,
+      live: true,
+      title: data.beatmap.title,
+      version: data.beatmap.version,
+      cover:
+        data.beatmap.backgroundUrl === null
+          ? null
+          : { kind: 'image', source: 'beatmap', id: 'background' },
+    });
   }
   const mods: Item[] = [];
-  const rows = entries.map(({ row, at, rank, live }): Item => {
+  const rows = entries.map(({ row, at, rank, live, title, version, cover }): Item => {
     const modStart = mods.length;
     for (const acronym of row.mods.slice(0, STYLE_PACK_LIMITS.mods)) mods.push({ acronym });
     return {
@@ -120,12 +164,15 @@ function topPlayLists(data: SceneData): { rows: Item[]; mods: Item[] } {
       'combo.max': row.maxCombo,
       'accuracy.text': `${formatAccuracy(row.accuracy, data.play.client)}%`,
       pp: row.pp,
+      title,
+      version,
+      cover,
       ago: row.endedAt === null ? 'this play' : agoText(row.endedAt, now),
       modStart,
       modEnd: mods.length,
     };
   });
-  return { rows, mods };
+  return { rows, mods, first: topPlayWindow(index, rows.length) };
 }
 
 /**
@@ -163,6 +210,15 @@ export function sceneValues(data: SceneData): Map<string, Value> {
       ? null
       : { kind: 'image', source: 'beatmap', id: 'background' },
   );
+  set('play.auto', play.auto);
+  set('player.cover', websitePicture(data, user?.coverUrl));
+  set(
+    'player.badgeImages',
+    (user?.badgeList ?? []).flatMap((badge): Item[] => {
+      const image = websitePicture(data, badge.imageUrl);
+      return image === null ? [] : [{ image, description: badge.description }];
+    }),
+  );
   set('play.modList', modItems(data));
   set('play.modBadges', modBadgeItems(data));
   set('scene.online', data.online !== null);
@@ -199,11 +255,26 @@ export function sceneValues(data: SceneData): Map<string, Value> {
       .slice(0, STYLE_PACK_LIMITS.sceneYears),
   );
   set('player.monthlyPlays.span', months.points.length === 0 ? null : months.span);
+  const { strains } = data.beatmap;
   set(
     'beatmap.strainCurve',
-    strainPoints(data.beatmap.strains)
+    strainPoints(strains)
       .slice(0, STYLE_PACK_LIMITS.strainSections)
-      .map(({ x, value }): Item => ({ x, value })),
+      .map(({ x, value, aim, speed, reading, flashlight }): Item => ({
+        x,
+        value,
+        aim,
+        speed,
+        reading,
+        flashlight,
+      })),
+  );
+  set('beatmap.strainCurve.flashlight', hasFlashlightStrain(strains));
+  set(
+    'beatmap.strainCurve.ticks',
+    strainTicks(strainRangeMs(strains, clockRate(play.mods)))
+      .slice(0, STYLE_PACK_LIMITS.sceneTicks)
+      .map(({ x, label }): Item => ({ x, label })),
   );
   const judgements = judgementItems(data);
   set(
@@ -221,6 +292,7 @@ export function sceneValues(data: SceneData): Map<string, Value> {
   set('play.judgements.total', judgementTotal(data));
   set('play.judgements.used', judgements.filter((item) => item.count > 0).length);
   set('online.topPlays', topPlays.rows);
+  set('online.topPlays.first', data.online === null ? null : topPlays.first);
   set('online.topPlays.mods', topPlays.mods.slice(0, STYLE_PACK_LIMITS.sceneTopPlayMods));
   return values;
 }

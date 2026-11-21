@@ -72,6 +72,20 @@ export const SCENE_VALUE_INFO: Readonly<Record<string, SceneNameInfo>> = dict<Sc
     'The colour of text that stands on `beatmap.stars.colour`.',
     { need: 'performance' },
   ),
+  'play.auto': sceneField(
+    'boolean',
+    'True when the play is Auto’s: no replay file, no player. A play of a player is never Auto, whatever its name.',
+  ),
+  'player.cover': sceneField(
+    'image',
+    'The picture on top of the player’s profile (their own cover, or the preset they chose); no value without the osu! API, or when it could not be had.',
+    { need: 'online' },
+  ),
+  'player.badgeImages': sceneField(
+    'list',
+    'The pictures of the player’s badges, the first eight in the website’s order, one item each; badges whose picture could not be had are left out. `player.badges` counts all of them.',
+    { need: 'online' },
+  ),
   'play.modBadges': sceneField(
     'list',
     'The mods of the play as a card writes them, one item each: Classic left out, and `NM` for a play with none. Unlike `play.modList`, never empty.',
@@ -99,6 +113,16 @@ export const SCENE_VALUE_INFO: Readonly<Record<string, SceneNameInfo>> = dict<Sc
     'The beatmap’s strain over time, one item per section; empty for fewer than two sections. A map of more than 4,000 sections lists the first 4,000, still placed along the whole map (`x`), so the curve stops short of the right edge.',
     { need: 'performance' },
   ),
+  'beatmap.strainCurve.flashlight': sceneField(
+    'boolean',
+    'True when the beatmap’s strain has a flashlight skill (the play has Flashlight), so that a legend lists it.',
+    { need: 'performance' },
+  ),
+  'beatmap.strainCurve.ticks': sceneField(
+    'list',
+    'The ticks of the time axis under `beatmap.strainCurve`: every 15, 30, 60, 120, 300 or 600 seconds, the shortest step that makes at most six; empty without strain data.',
+    { need: 'performance' },
+  ),
   'play.judgements': sceneField(
     'list',
     'The four judgements of the play: 300, 100, 50 and miss, each with its share of all of them.',
@@ -111,6 +135,11 @@ export const SCENE_VALUE_INFO: Readonly<Record<string, SceneNameInfo>> = dict<Sc
   'online.topPlays': sceneField(
     'list',
     'The player’s best scores, best first, then this play (`live`); empty without the osu! API.',
+    { need: 'online' },
+  ),
+  'online.topPlays.first': sceneField(
+    'number',
+    'The row of `online.topPlays` a list of eight starts at so that this play is in it (three rows above it, kept within the list); 0 when this play takes no place among them.',
     { need: 'online' },
   ),
   'online.topPlays.mods': sceneField(
@@ -126,6 +155,7 @@ const TEXT_FIELDS: ReadonlySet<string> = new Set([
   'player.name',
   'player.playedAt',
   'player.country',
+  'player.countryName',
   'player.badges',
   'beatmap.title',
   'beatmap.artist',
@@ -145,6 +175,7 @@ export const SCENE_FIELD_NOTES: Readonly<
   'player.name': { description: 'Name of the player.' },
   'player.playedAt': { description: 'The date the play was set; no value for Auto.' },
   'player.country': { description: 'The player’s country code.' },
+  'player.countryName': { description: 'The player’s country by name (`Finland`).' },
   'player.globalRank': { description: 'Global rank of the player.' },
   'player.countryRank': { description: 'Country rank of the player.' },
   'player.pp': { description: 'Total pp of the player.', unit: 'pp' },
@@ -177,6 +208,26 @@ export const SCENE_FIELD_NOTES: Readonly<
   'beatmap.arMs': { description: 'Approach time at the play’s rate.', unit: 'ms' },
   'beatmap.odMs': { description: 'Half-width of the 300 window at the play’s rate.', unit: 'ms' },
   'beatmap.csPx': { description: 'Circle radius at the play’s mods.', unit: 'osu! px' },
+  'beatmap.base.cs': {
+    description: 'Circle size as the beatmap file says it, without the play’s mods.',
+  },
+  'beatmap.base.ar': {
+    description: 'Approach rate as the beatmap file says it, without the play’s mods.',
+  },
+  'beatmap.base.od': {
+    description: 'Overall difficulty as the beatmap file says it, without the play’s mods.',
+  },
+  'beatmap.base.hp': {
+    description: 'HP drain as the beatmap file says it, without the play’s mods.',
+  },
+  'beatmap.base.bpm': {
+    description: 'Tempo as the beatmap file has it, the main one, without the play’s rate.',
+    unit: 'BPM',
+  },
+  'beatmap.base.length': {
+    description: 'Length from the first object to the end of the last, without the play’s rate.',
+    unit: 'ms',
+  },
   'beatmap.favourites': { description: 'Favourites of the beatmap on the website.' },
   'beatmap.playCount': { description: 'Play count of the beatmap on the website.' },
   'beatmap.passRate': { description: 'Share of plays of the beatmap on the website that passed.' },
@@ -225,6 +276,7 @@ export const SCENE_FIELD_TYPES: Readonly<Record<string, ExprType>> = dict(
 /** The fields that come from the osu! API (the player's profile, the website's beatmap). */
 const ONLINE_FIELDS: ReadonlySet<string> = new Set([
   'player.country',
+  'player.countryName',
   'player.globalRank',
   'player.countryRank',
   'player.pp',

@@ -32,6 +32,21 @@ describe('the strain curve', () => {
     expect(curve).toEqual([5 / 2, 9 / 3, 11 / 3, 4]);
   });
 
+  it('counts reading and flashlight in, and the skills of a newer calculator not at all', () => {
+    const strains = (skills: Record<string, number[]>) => ({
+      sectionMs: 400,
+      startTime: 0,
+      skills,
+    });
+    const base = strainCurve(strains({ aim: [1, 1, 1], speed: [1, 1, 1] }));
+    expect(base).toEqual([2, 2, 2]);
+    expect(strainCurve(strains({ aim: [1, 1, 1], speed: [1, 1, 1], reading: [1, 1, 1] }))).toEqual([
+      3, 3, 3,
+    ]);
+    expect(strainCurve(strains({ aim: [1, 1, 1], flashlight: [2, 2, 2] }))).toEqual([3, 3, 3]);
+    expect(strainCurve(strains({ aim: [1, 1, 1], cognition: [9, 9, 9] }))).toEqual([1, 1, 1]);
+  });
+
   it('gives points along the beatmap as shares of the highest, as the graph draws them', () => {
     const data = sampleSceneData({ online: false, failed: false });
     const curve = strainCurve(data.beatmap.strains!);
@@ -50,8 +65,8 @@ describe('the strain curve', () => {
     expect(strainPoints({ sectionMs: 400, startTime: 0, skills: { aim: [3] } })).toEqual([]);
     expect(strainPoints({ sectionMs: 400, startTime: 0, skills: {} })).toEqual([]);
     expect(strainPoints({ sectionMs: 400, startTime: 0, skills: { aim: [0, 0] } })).toEqual([
-      { x: 0, value: 0 },
-      { x: 1, value: 0 },
+      { x: 0, value: 0, aim: 0, speed: 0, reading: 0, flashlight: 0 },
+      { x: 1, value: 0, aim: 0, speed: 0, reading: 0, flashlight: 0 },
     ]);
   });
 });

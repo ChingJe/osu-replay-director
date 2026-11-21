@@ -43,6 +43,19 @@ export interface SceneData {
     artist: string;
     version: string;
     creator: string;
+    /**
+     * The beatmap's own difficulty, as the file says it and before the play's mods (rate 1, no
+     * EZ, HR or DA): what a card shows beside the values under the mods (`cs`, `ar`…).
+     */
+    base: {
+      cs: number;
+      ar: number;
+      od: number;
+      hp: number;
+      bpm: { main: number; min: number; max: number };
+      /** From the first object to the end of the last, ms. */
+      lengthMs: number;
+    };
     /** Under the play's mods (EZ, HR, DA…). */
     cs: number;
     ar: number;
@@ -67,6 +80,8 @@ export interface SceneData {
   play: {
     client: RulesClient;
     mods: AppliedMod[];
+    /** Whether the play is Auto's (the replay is Auto, not a replay file), not a player's. */
+    auto: boolean;
     /** At the end of the play (or the fail). */
     score: number;
     accuracy: number;
@@ -102,6 +117,13 @@ export interface SceneData {
     totalPpBefore: number | null;
     totalPpAfter: number | null;
   } | null;
+  /**
+   * The website's pictures the scene shows, by their address (`isWebsitePictureUrl`), with the
+   * SHA-256 of the downloaded picture (`osuApi.pictures`): the player's cover and badges and the
+   * covers of the best scores in view. An address not listed has no picture (not downloaded, or
+   * not available), and what shows it is left out.
+   */
+  pictures: Readonly<Record<string, string>>;
 }
 
 /**
@@ -112,6 +134,7 @@ export const SCENE_FIELDS = [
   'player.name',
   'player.playedAt',
   'player.country',
+  'player.countryName',
   'player.globalRank',
   'player.countryRank',
   'player.pp',
@@ -135,6 +158,12 @@ export const SCENE_FIELDS = [
   'beatmap.arMs',
   'beatmap.odMs',
   'beatmap.csPx',
+  'beatmap.base.cs',
+  'beatmap.base.ar',
+  'beatmap.base.od',
+  'beatmap.base.hp',
+  'beatmap.base.bpm',
+  'beatmap.base.length',
   'beatmap.favourites',
   'beatmap.playCount',
   'beatmap.passRate',
@@ -178,6 +207,8 @@ export function sceneText(data: SceneData, field: SceneField): string | null {
       return player.playedAt === null ? null : localDateToken(player.playedAt);
     case 'player.country':
       return user?.countryCode ?? null;
+    case 'player.countryName':
+      return user?.countryName ?? null;
     case 'player.globalRank':
       return formatRank(user?.globalRank ?? null);
     case 'player.countryRank':
@@ -224,6 +255,18 @@ export function sceneText(data: SceneData, field: SceneField): string | null {
       return `±${formatCount(beatmap.odMs)} ms`;
     case 'beatmap.csPx':
       return `${formatCount(beatmap.csPx)} px`;
+    case 'beatmap.base.cs':
+      return formatDifficulty(beatmap.base.cs);
+    case 'beatmap.base.ar':
+      return formatDifficulty(beatmap.base.ar);
+    case 'beatmap.base.od':
+      return formatDifficulty(beatmap.base.od);
+    case 'beatmap.base.hp':
+      return formatDifficulty(beatmap.base.hp);
+    case 'beatmap.base.bpm':
+      return formatBpm(beatmap.base.bpm);
+    case 'beatmap.base.length':
+      return formatDuration(beatmap.base.lengthMs);
     case 'beatmap.favourites':
       return website ? formatCount(website.favouriteCount) : null;
     case 'beatmap.playCount':

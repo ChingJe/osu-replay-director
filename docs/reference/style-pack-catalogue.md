@@ -189,6 +189,13 @@ Moves: the `key` of a moving item may read `name`, `live`, `rank`.
 | --- | --- | --- | --- |
 | `acronym` | `text` | - | The mod’s acronym (`HD`). |
 
+### `player.badgeImages`
+
+| Field | Type | Unit | Meaning |
+| --- | --- | --- | --- |
+| `image` | `image` | - | The badge’s picture. |
+| `description` | `text` | - | What the badge was awarded for. |
+
 ### `play.modBadges`
 
 | Field | Type | Unit | Meaning |
@@ -226,7 +233,18 @@ Moves: the `key` of a moving item may read `name`, `live`, `rank`.
 | Field | Type | Unit | Meaning |
 | --- | --- | --- | --- |
 | `x` | `number` | - | Where the section is along the beatmap, 0 to 1. |
-| `value` | `number` | - | The strain of the section: the skills added, smoothed over three sections, as a share of the highest, 0 to 1. |
+| `value` | `number` | - | The strain of the section: the skills added (aim, speed, reading and flashlight), smoothed over three sections, as a share of the highest, 0 to 1. It is `aim + speed + reading + flashlight`. |
+| `aim` | `number` | - | The aim part of `value`, 0 to 1. |
+| `speed` | `number` | - | The speed part of `value`, 0 to 1. |
+| `reading` | `number` | - | The reading part of `value`, 0 to 1. |
+| `flashlight` | `number` | - | The flashlight part of `value`, 0 to 1; 0 without flashlight. |
+
+### `beatmap.strainCurve.ticks`
+
+| Field | Type | Unit | Meaning |
+| --- | --- | --- | --- |
+| `x` | `number` | - | Where the tick is along the curve, 0 to 1. |
+| `label` | `text` | - | The time of the tick, `m:ss`. |
 
 ### `play.judgements`
 
@@ -253,6 +271,9 @@ Moves: the `key` of a moving item may read `name`, `live`, `rank`.
 | `accuracy.text` | `text` | - | Accuracy as the client writes it (`98.76%`). |
 | `pp` | `number` | pp | pp of the score; no value for a score without pp. |
 | `ago` | `text` | - | How long ago it was set (`5d ago`); `this play` for this play. |
+| `title` | `text` | - | The beatmap’s title; this play’s own for this play; no value when the website sent none. |
+| `version` | `text` | - | The difficulty’s name; no value when the website sent none. |
+| `cover` | `image` | - | The beatmap’s cover; the background of this beatmap for this play. No value for a row out of view (see `online.topPlays.first`) or when it could not be had. |
 | `modStart` | `number` | - | Where the row’s mods start in `online.topPlays.mods`. |
 | `modEnd` | `number` | - | Where the row’s mods end in `online.topPlays.mods` (not included). |
 
@@ -333,20 +354,32 @@ text each is written as on the cards is the `<field>.text` below.
 | `play.grade.colour` | `colour` | - | - | The colour of the play’s grade (silver and gold SS and S differ). |
 | `beatmap.stars.colour` | `colour` | - | `performance` | The colour of the star rating, osu!’s spectrum. |
 | `beatmap.stars.textColour` | `colour` | - | `performance` | The colour of text that stands on `beatmap.stars.colour`. |
+| `play.auto` | `boolean` | - | - | True when the play is Auto’s: no replay file, no player. A play of a player is never Auto, whatever its name. |
+| `player.cover` | `image` | - | `online` | The picture on top of the player’s profile (their own cover, or the preset they chose); no value without the osu! API, or when it could not be had. |
+| `player.badgeImages` | `list` | - | `online` | The pictures of the player’s badges, the first eight in the website’s order, one item each; badges whose picture could not be had are left out. `player.badges` counts all of them. |
 | `play.modBadges` | `list` | - | - | The mods of the play as a card writes them, one item each: Classic left out, and `NM` for a play with none. Unlike `play.modList`, never empty. |
 | `player.monthlyPlays` | `list` | - | `online` | The player’s plays per month, oldest first; empty for fewer than two months. |
 | `player.monthlyPlays.ticks` | `list` | - | `online` | The ticks of the axis of `player.monthlyPlays`, from the bottom. |
 | `player.monthlyPlays.years` | `list` | - | `online` | The years the axis of `player.monthlyPlays` writes under it, each at its January. |
 | `player.monthlyPlays.span` | `text` | - | `online` | The years `player.monthlyPlays` covers. |
 | `beatmap.strainCurve` | `list` | - | `performance` | The beatmap’s strain over time, one item per section; empty for fewer than two sections. A map of more than 4,000 sections lists the first 4,000, still placed along the whole map (`x`), so the curve stops short of the right edge. |
+| `beatmap.strainCurve.flashlight` | `boolean` | - | `performance` | True when the beatmap’s strain has a flashlight skill (the play has Flashlight), so that a legend lists it. |
+| `beatmap.strainCurve.ticks` | `list` | - | `performance` | The ticks of the time axis under `beatmap.strainCurve`: every 15, 30, 60, 120, 300 or 600 seconds, the shortest step that makes at most six; empty without strain data. |
 | `play.judgements` | `list` | - | - | The four judgements of the play: 300, 100, 50 and miss, each with its share of all of them. |
 | `play.judgements.total` | `number` | - | - | How many judgements the play has in all: the four counts added up. |
 | `play.judgements.used` | `number` | - | - | How many of the judgements have a count. |
 | `online.topPlays` | `list` | - | `online` | The player’s best scores, best first, then this play (`live`); empty without the osu! API. |
+| `online.topPlays.first` | `number` | - | `online` | The row of `online.topPlays` a list of eight starts at so that this play is in it (three rows above it, kept within the list); 0 when this play takes no place among them. |
 | `online.topPlays.mods` | `list` | - | `online` | The mods of all the rows of `online.topPlays`, one after the other (`modStart` and `modEnd` of a row say which are its). |
 | `beatmap.ar` | `number` | - | - | Approach rate under the play’s mods. |
 | `beatmap.arMs` | `number` | ms | - | Approach time at the play’s rate. |
 | `beatmap.artist` | `text` | - | - | Artist of the beatmap. |
+| `beatmap.base.ar` | `number` | - | - | Approach rate as the beatmap file says it, without the play’s mods. |
+| `beatmap.base.bpm` | `number` | BPM | - | Tempo as the beatmap file has it, the main one, without the play’s rate. |
+| `beatmap.base.cs` | `number` | - | - | Circle size as the beatmap file says it, without the play’s mods. |
+| `beatmap.base.hp` | `number` | - | - | HP drain as the beatmap file says it, without the play’s mods. |
+| `beatmap.base.length` | `number` | ms | - | Length from the first object to the end of the last, without the play’s rate. |
+| `beatmap.base.od` | `number` | - | - | Overall difficulty as the beatmap file says it, without the play’s mods. |
 | `beatmap.bpm` | `number` | BPM | - | Tempo as heard, the main one. Fixed for the scene, unlike `beat.bpm` of a play. |
 | `beatmap.creator` | `text` | - | - | Mapper of the beatmap. |
 | `beatmap.cs` | `number` | - | - | Circle size under the play’s mods. |
@@ -384,6 +417,7 @@ text each is written as on the cards is the `<field>.text` below.
 | `player.accuracy` | `number` | - | `online` | Ranked accuracy of the player. |
 | `player.badges` | `text` | - | `online` | Number of badges of the player. |
 | `player.country` | `text` | - | `online` | The player’s country code. |
+| `player.countryName` | `text` | - | `online` | The player’s country by name (`Finland`). |
 | `player.countryRank` | `number` | - | `online` | Country rank of the player. |
 | `player.globalRank` | `number` | - | `online` | Global rank of the player. |
 | `player.level` | `number` | - | `online` | Level of the player. |
@@ -395,6 +429,12 @@ text each is written as on the cards is the `<field>.text` below.
 | `beatmap.ar.text` | `text` | - | - | The text of `beatmap.ar` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
 | `beatmap.arMs.text` | `text` | - | - | The text of `beatmap.arMs` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
 | `beatmap.artist.text` | `text` | - | - | The text of `beatmap.artist` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
+| `beatmap.base.ar.text` | `text` | - | - | The text of `beatmap.base.ar` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
+| `beatmap.base.bpm.text` | `text` | - | - | The text of `beatmap.base.bpm` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
+| `beatmap.base.cs.text` | `text` | - | - | The text of `beatmap.base.cs` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
+| `beatmap.base.hp.text` | `text` | - | - | The text of `beatmap.base.hp` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
+| `beatmap.base.length.text` | `text` | - | - | The text of `beatmap.base.length` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
+| `beatmap.base.od.text` | `text` | - | - | The text of `beatmap.base.od` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
 | `beatmap.bpm.text` | `text` | - | - | The text of `beatmap.bpm` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
 | `beatmap.creator.text` | `text` | - | - | The text of `beatmap.creator` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
 | `beatmap.cs.text` | `text` | - | - | The text of `beatmap.cs` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
@@ -432,6 +472,7 @@ text each is written as on the cards is the `<field>.text` below.
 | `player.accuracy.text` | `text` | - | `online` | The text of `player.accuracy` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
 | `player.badges.text` | `text` | - | `online` | The text of `player.badges` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
 | `player.country.text` | `text` | - | `online` | The text of `player.country` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
+| `player.countryName.text` | `text` | - | `online` | The text of `player.countryName` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
 | `player.countryRank.text` | `text` | - | `online` | The text of `player.countryRank` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
 | `player.globalRank.text` | `text` | - | `online` | The text of `player.globalRank` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
 | `player.level.text` | `text` | - | `online` | The text of `player.level` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |

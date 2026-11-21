@@ -9,48 +9,146 @@
 import type { OsuScore } from '../api-osu.ts';
 import type { SceneData } from './scene-data.ts';
 import { sceneText } from './scene-data.ts';
+import { formatClockTime } from '../text.ts';
 
 // ---------------------------------------------------------------------------
 // Strain
 // ---------------------------------------------------------------------------
 
-/** The skills the strain graph adds up (`aimNoSliders` repeats `aim` and is left out). */
-const STRAIN_SKILLS = ['aim', 'speed', 'flashlight'];
+/**
+ * The skills the strain graph adds up, in the order they are summed and stacked (`aimNoSliders`
+ * repeats `aim` and is left out). osu!lazer's difficulty is made of aim, speed and reading, with
+ * flashlight when the play has it.
+ */
+export const STRAIN_SKILLS = ['aim', 'speed', 'reading', 'flashlight'] as const;
+export type StrainSkill = (typeof STRAIN_SKILLS)[number];
 
 /** The fewest sections a beatmap's strain needs to be drawn as a curve. */
 export const MIN_STRAIN_SECTIONS = 2;
 
-/** The strain graph's values: the known skills summed per section, smoothed over 3 sections. */
-export function strainCurve(strains: NonNullable<SceneData['beatmap']['strains']>): number[] {
-  const skills = STRAIN_SKILLS.map((name) => strains.skills[name]).filter((v) => v !== undefined);
-  const length = Math.max(0, ...skills.map((values) => values.length));
-  const sums = Array.from({ length }, (_, i) =>
-    skills.reduce((sum, values) => sum + (values[i] ?? 0), 0),
-  );
-  return sums.map((_, i) => {
-    const window = sums.slice(Math.max(0, i - 1), i + 2);
-    return window.reduce((sum, value) => sum + value, 0) / window.length;
+/** `values` smoothed over three sections; the ends keep to the sections they have. */
+function smoothed(values: readonly number[], length: number): number[] {
+  return Array.from({ length }, (_, i) => {
+    let sum = 0;
+    let count = 0;
+    for (let at = Math.max(0, i - 1); at <= Math.min(length - 1, i + 1); at++) {
+      sum += values[at] ?? 0;
+      count++;
+    }
+    return sum / count;
   });
 }
 
-/** A point of the strain curve: along the beatmap (0–1) and how high, as a share of the highest. */
+/**
+ * The strain graph's values by skill: each known skill smoothed over three sections on its own
+ * (a section past a skill's end counts 0), all as long as the longest skill. A skill the
+ * calculator did not report (flashlight without FL, reading from an older calculator) is all 0.
+ */
+export function strainSkillCurves(
+  strains: NonNullable<SceneData['beatmap']['strains']>,
+): Record<StrainSkill, number[]> {
+  const length = Math.max(0, ...STRAIN_SKILLS.map((name) => strains.skills[name]?.length ?? 0));
+  const curve = (name: StrainSkill): number[] => smoothed(strains.skills[name] ?? [], length);
+  return {
+    aim: curve('aim'),
+    speed: curve('speed'),
+    reading: curve('reading'),
+    flashlight: curve('flashlight'),
+  };
+}
+
+/**
+ * The strain graph's values: the skills' smoothed curves added up per section (aim, speed,
+ * reading, flashlight, in that order), so that the parts of a stacked graph add up to it.
+ */
+export function strainCurve(strains: NonNullable<SceneData['beatmap']['strains']>): number[] {
+  const parts = strainSkillCurves(strains);
+  return parts.aim.map(
+    (aim, i) => aim + parts.speed[i]! + parts.reading[i]! + parts.flashlight[i]!,
+  );
+}
+
+/**
+ * A point of the strain curve: along the beatmap (0–1), and how high, as a share of the highest
+ * of the added-up curve. `value` is the sum of the four skills' shares (to float rounding), so
+ * a graph that stacks them ends on the curve.
+ */
 export interface StrainPoint {
   readonly x: number;
   readonly value: number;
+  readonly aim: number;
+  readonly speed: number;
+  readonly reading: number;
+  readonly flashlight: number;
 }
 
 /**
  * The strain curve as points to draw; empty when the beatmap has fewer than two sections. The
- * highest point is 1 (a beatmap with no strain at all stays at 0).
+ * highest point of `value` is 1 (a beatmap with no strain at all stays at 0).
  */
 export function strainPoints(strains: SceneData['beatmap']['strains']): StrainPoint[] {
-  const curve = strains === null ? [] : strainCurve(strains);
+  if (strains === null) return [];
+  const parts = strainSkillCurves(strains);
+  const curve = strainCurve(strains);
   if (curve.length < MIN_STRAIN_SECTIONS) return [];
   const peak = Math.max(...curve, 1e-9);
   return curve.map((value, index) => ({
     x: index / Math.max(1, curve.length - 1),
     value: value / peak,
+    aim: parts.aim[index]! / peak,
+    speed: parts.speed[index]! / peak,
+    reading: parts.reading[index]! / peak,
+    flashlight: parts.flashlight[index]! / peak,
   }));
+}
+
+/** Whether the strain has a flashlight skill, so that a legend lists it. */
+export function hasFlashlightStrain(strains: SceneData['beatmap']['strains']): boolean {
+  return (strains?.skills.flashlight?.length ?? 0) > 0;
+}
+
+/** The steps of the time axis under the strain curve, seconds, shortest first. */
+const TICK_STEPS_S = [15, 30, 60, 120, 300, 600] as const;
+
+/** The most ticks the time axis has, the one at 0 included, whenever a step makes that few. */
+export const MAX_STRAIN_TICKS = 6;
+
+/** A tick of the time axis under the strain curve. */
+export interface StrainTick {
+  /** Along the curve, 0–1. */
+  readonly x: number;
+  /** The time it marks, `m:ss`. */
+  readonly label: string;
+}
+
+/**
+ * The time axis under the strain curve: ticks from 0 every 15, 30, 60, 120, 300 or 600 seconds,
+ * the shortest step that gives at most {@link MAX_STRAIN_TICKS} ticks (the longest when none
+ * does). The curve covers `rangeMs` of the play's own time, first section to last; a tick's `x`
+ * is its time over that range. Empty for a range of nothing.
+ */
+export function strainTicks(rangeMs: number): StrainTick[] {
+  if (!(rangeMs > 0) || !Number.isFinite(rangeMs)) return [];
+  const rangeS = rangeMs / 1000;
+  const step =
+    TICK_STEPS_S.find((candidate) => Math.floor(rangeS / candidate) + 1 <= MAX_STRAIN_TICKS) ??
+    TICK_STEPS_S[TICK_STEPS_S.length - 1]!;
+  const ticks: StrainTick[] = [];
+  for (let time = 0; time <= rangeS; time += step) {
+    ticks.push({ x: (time * 1000) / rangeMs, label: formatClockTime(time, 'floor') });
+  }
+  return ticks;
+}
+
+/**
+ * How much play time the strain curve covers, ms: from its first section to its last, at the
+ * play's clock rate (`strains.sectionMs` is in beatmap time, which a rate stretches). 0 without
+ * a curve.
+ */
+export function strainRangeMs(strains: SceneData['beatmap']['strains'], rate: number): number {
+  if (strains === null || !(rate > 0)) return 0;
+  const sections = strainCurve(strains).length;
+  return sections < MIN_STRAIN_SECTIONS ? 0 : ((sections - 1) * strains.sectionMs) / rate;
 }
 
 // ---------------------------------------------------------------------------
@@ -211,6 +309,30 @@ export function agoText(then: number, now: number): string {
   if (days < 365) return `${Math.floor(days / 30.44)}mo ago`;
   return `${Math.floor(days / 365.25)}y ago`;
 }
+
+/** How many rows of the best scores a card shows at once. */
+export const TOP_PLAYS_VIEW_ROWS = 8;
+
+/** How many rows above this play a card shows, so that the play is not at the very top. */
+const TOP_PLAYS_ROWS_ABOVE = 3;
+
+/**
+ * The first row a card shows of the best scores (`length` rows with this play among them, at
+ * row `index` from 0): three rows above this play, kept within the list so that a list that
+ * has {@link TOP_PLAYS_VIEW_ROWS} rows or more always fills the view. 0 when this play takes no
+ * place among them (`index` null).
+ */
+export function topPlayWindow(index: number | null, length: number): number {
+  if (index === null) return 0;
+  const last = Math.max(0, length - TOP_PLAYS_VIEW_ROWS);
+  return Math.min(Math.max(0, index - TOP_PLAYS_ROWS_ABOVE), last);
+}
+
+/**
+ * How many rows, from the first in view, have a picture: the rows in view, and the one that
+ * the play's insertion pushes out of it.
+ */
+export const TOP_PLAYS_PICTURE_ROWS = TOP_PLAYS_VIEW_ROWS + 1;
 
 /** A row of the player's best scores: a score of the website, or this play. */
 export interface TopPlayRow {

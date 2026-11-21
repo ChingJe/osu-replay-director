@@ -488,6 +488,10 @@ export const LIST_FIELD_INFO: Readonly<Record<string, Readonly<Record<string, Na
   // The mods of the play, without Classic on a stable play; at most `STYLE_PACK_LIMITS.mods`.
   'play.modList': fields({ acronym: field('text', 'The mod’s acronym (`HD`).') }),
   // The lists of the scenes (see `SCENE_VALUE_INFO` in `scene-names.ts`).
+  'player.badgeImages': fields({
+    image: field('image', 'The badge’s picture.'),
+    description: field('text', 'What the badge was awarded for.'),
+  }),
   'play.modBadges': fields({ acronym: field('text', 'The mod’s acronym (`HD`), or `NM`.') }),
   'player.monthlyPlays': fields({
     x: field('number', 'Where the month is along the chart, 0 to 1.'),
@@ -513,8 +517,16 @@ export const LIST_FIELD_INFO: Readonly<Record<string, Readonly<Record<string, Na
     x: field('number', 'Where the section is along the beatmap, 0 to 1.'),
     value: field(
       'number',
-      'The strain of the section: the skills added, smoothed over three sections, as a share of the highest, 0 to 1.',
+      'The strain of the section: the skills added (aim, speed, reading and flashlight), smoothed over three sections, as a share of the highest, 0 to 1. It is `aim + speed + reading + flashlight`.',
     ),
+    aim: field('number', 'The aim part of `value`, 0 to 1.'),
+    speed: field('number', 'The speed part of `value`, 0 to 1.'),
+    reading: field('number', 'The reading part of `value`, 0 to 1.'),
+    flashlight: field('number', 'The flashlight part of `value`, 0 to 1; 0 without flashlight.'),
+  }),
+  'beatmap.strainCurve.ticks': fields({
+    x: field('number', 'Where the tick is along the curve, 0 to 1.'),
+    label: field('text', 'The time of the tick, `m:ss`.'),
   }),
   'play.judgements': fields({
     name: field('text', 'The judgement’s name: `300`, `100`, `50` or `Miss`.'),
@@ -541,6 +553,15 @@ export const LIST_FIELD_INFO: Readonly<Record<string, Readonly<Record<string, Na
     'accuracy.text': field('text', 'Accuracy as the client writes it (`98.76%`).'),
     pp: field('number', 'pp of the score; no value for a score without pp.', 'pp'),
     ago: field('text', 'How long ago it was set (`5d ago`); `this play` for this play.'),
+    title: field(
+      'text',
+      'The beatmap’s title; this play’s own for this play; no value when the website sent none.',
+    ),
+    version: field('text', 'The difficulty’s name; no value when the website sent none.'),
+    cover: field(
+      'image',
+      'The beatmap’s cover; the background of this beatmap for this play. No value for a row out of view (see `online.topPlays.first`) or when it could not be had.',
+    ),
     modStart: field('number', 'Where the row’s mods start in `online.topPlays.mods`.'),
     modEnd: field('number', 'Where the row’s mods end in `online.topPlays.mods` (not included).'),
   }),

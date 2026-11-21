@@ -28,12 +28,14 @@ export interface Gradient {
 
 /**
  * A picture a pack can show: one of its own images (`pack`), a picture of the library by its
- * hash (`library`), a player's profile picture by the hash of the picture (`avatar`), or the
- * beatmap's background (`beatmap`, whose id is `background`).
+ * hash (`library`), a player's profile picture by the hash of the picture (`avatar`: in a
+ * scene, the id is the player's and the scene's own picture is shown), another picture of the
+ * osu! website (`picture`, by the hash of the downloaded picture: a profile cover, a badge, a
+ * beatmap's cover), or the beatmap's background (`beatmap`, whose id is `background`).
  */
 export interface ImageRef {
   readonly kind: 'image';
-  readonly source: 'pack' | 'library' | 'avatar' | 'beatmap';
+  readonly source: 'pack' | 'library' | 'avatar' | 'picture' | 'beatmap';
   readonly id: string;
 }
 

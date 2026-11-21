@@ -13,6 +13,7 @@ const EXPECTED: Record<SceneField, string | null> = {
   'player.name': 'Sample Player',
   'player.playedAt': '2026-10-12',
   'player.country': 'FI',
+  'player.countryName': 'Finland',
   'player.globalRank': '#1,284',
   'player.countryRank': '#42',
   'player.pp': '9,872pp',
@@ -36,6 +37,12 @@ const EXPECTED: Record<SceneField, string | null> = {
   'beatmap.arMs': '400 ms',
   'beatmap.odMs': '±21 ms',
   'beatmap.csPx': '36 px',
+  'beatmap.base.cs': '4.0',
+  'beatmap.base.ar': '9.0',
+  'beatmap.base.od': '8.0',
+  'beatmap.base.hp': '6.0',
+  'beatmap.base.bpm': '180',
+  'beatmap.base.length': '3:12',
   'beatmap.favourites': '2,931',
   'beatmap.playCount': '1,204,331',
   'beatmap.passRate': '12.00%',
@@ -77,9 +84,13 @@ describe('sceneText', () => {
     const online = SCENE_FIELDS.filter(
       (field) =>
         field.startsWith('online.') ||
-        ['player.country', 'player.globalRank', 'player.countryRank', 'player.pp'].includes(
-          field,
-        ) ||
+        [
+          'player.country',
+          'player.countryName',
+          'player.globalRank',
+          'player.countryRank',
+          'player.pp',
+        ].includes(field) ||
         ['player.accuracy', 'player.playCount', 'player.playTime', 'player.level'].includes(
           field,
         ) ||
