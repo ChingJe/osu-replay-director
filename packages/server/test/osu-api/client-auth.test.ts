@@ -61,6 +61,21 @@ describe('status and setup', () => {
     expect(store.stored).toBeNull();
   });
 
+  it('does not follow a redirect of the token request, which carries the secret', async () => {
+    const { client, website, store } = setupClient(root, { stored: null });
+    const redirects: (string | undefined)[] = [];
+    website.on('POST /oauth/token', (_url, init) => {
+      redirects.push(init.redirect);
+      return { status: 307, headers: { Location: 'https://elsewhere.example/token' } };
+    });
+    await expect(
+      client.connect({ clientId: CLIENT_ID, clientSecret: SECRET }),
+    ).rejects.toMatchObject({ code: 'API_ERROR' });
+    expect(redirects).toEqual(['manual']);
+    expect(website.sent.every((sent) => sent.url.hostname === 'osu.test')).toBe(true);
+    expect(store.stored).toBeNull();
+  });
+
   it('connects: asks for a token with the client-credentials grant, then stores', async () => {
     const { client, website, store, clock } = setupClient(root, { stored: null });
     const events: OsuApiStatus[] = [];

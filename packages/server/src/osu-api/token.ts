@@ -94,6 +94,8 @@ export class TokenKeeper {
       {
         method: 'POST',
         headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+        // The body holds the client secret: a 307 or 308 must not make fetch send it elsewhere.
+        redirect: 'manual',
         body: JSON.stringify({
           client_id: credentials.clientId,
           client_secret: credentials.clientSecret,
