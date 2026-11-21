@@ -3,7 +3,7 @@
 ## Install
 
 Windows and Linux are supported. The installation steps for each system are in the
-[Installation section of the README](https://github.com/ChingJe/osu-replay-director#installation).
+[Installation section of the README](https://github.com/ChingJe/osu-replay-director#download-and-install).
 
 You do not need osu! installed to use the app: you can import files instead (see
 [Bring in beatmaps, skins and replays](#bring-in-beatmaps-skins-and-replays)).
