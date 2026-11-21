@@ -159,9 +159,11 @@ The fields of the items of each list value, read as `item.<field>` inside a `rep
 | Field | Type | Unit | Meaning |
 | --- | --- | --- | --- |
 | `x` | `number` | - | Middle of the section, 0 to 1 of the graph’s width. |
-| `aim` | `number` | - | Aim strain of the section, smoothed, 0 to 1 (1 is the highest of aim and speed). |
-| `speed` | `number` | - | Speed strain of the section, smoothed, 0 to 1 (1 is the highest of aim and speed). |
-| `total` | `number` | - | All strains of the section added and smoothed, 0 to 1 of its own highest. |
+| `aim` | `number` | - | Aim strain of the section, smoothed, 0 to 1 (1 is the highest of aim, speed and reading). |
+| `speed` | `number` | - | Speed strain of the section, smoothed, 0 to 1 (1 is the highest of aim, speed and reading). |
+| `reading` | `number` | - | Reading strain of the section, smoothed, 0 to 1 (1 is the highest of aim, speed and reading). |
+| `total` | `number` | - | Aim, speed, reading and flashlight strain of the section added and smoothed, 0 to 1 of its own highest. |
+| `readingPart` | `number` | - | The part of `total` that reading makes up, 0 to `total`: the top segment of a bar. |
 
 ### `leaderboard.rows`
 

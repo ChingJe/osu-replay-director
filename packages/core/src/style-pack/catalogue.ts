@@ -459,15 +459,23 @@ export const LIST_FIELD_INFO: Readonly<Record<string, Readonly<Record<string, Na
     x: field('number', 'Middle of the section, 0 to 1 of the graph’s width.'),
     aim: field(
       'number',
-      'Aim strain of the section, smoothed, 0 to 1 (1 is the highest of aim and speed).',
+      'Aim strain of the section, smoothed, 0 to 1 (1 is the highest of aim, speed and reading).',
     ),
     speed: field(
       'number',
-      'Speed strain of the section, smoothed, 0 to 1 (1 is the highest of aim and speed).',
+      'Speed strain of the section, smoothed, 0 to 1 (1 is the highest of aim, speed and reading).',
+    ),
+    reading: field(
+      'number',
+      'Reading strain of the section, smoothed, 0 to 1 (1 is the highest of aim, speed and reading).',
     ),
     total: field(
       'number',
-      'All strains of the section added and smoothed, 0 to 1 of its own highest.',
+      'Aim, speed, reading and flashlight strain of the section added and smoothed, 0 to 1 of its own highest.',
+    ),
+    readingPart: field(
+      'number',
+      'The part of `total` that reading makes up, 0 to `total`: the top segment of a bar.',
     ),
   }),
   'leaderboard.rows': fields({

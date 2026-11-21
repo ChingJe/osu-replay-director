@@ -237,15 +237,19 @@ describe('the values a style pack reads of a frame', () => {
   });
 
   it('lists the strains of the beatmap smoothed, nothing without the calculation', () => {
-    const strains = { sectionMs: 400, startTime: 0, skills: { aim: [0, 4, 0], speed: [0, 0, 0] } };
+    const strains = {
+      sectionMs: 400,
+      startTime: 0,
+      skills: { aim: [0, 4, 0], speed: [0, 0, 0], reading: [0, 0, 0] },
+    };
     const widgetSources = (difficulty: unknown) =>
       ({ clockRate: 1, difficulty }) as unknown as WidgetSources;
     const list = read(['strains'], { widgetSources: widgetSources({ strains }) }).get('strains');
     // Smoothed 1, 2, 1: the middle is the highest.
     expect(list).toEqual([
-      { x: 1 / 6, aim: 0.5, speed: 0, total: 0.5 },
-      { x: 0.5, aim: 1, speed: 0, total: 1 },
-      { x: 5 / 6, aim: 0.5, speed: 0, total: 0.5 },
+      { x: 1 / 6, aim: 0.5, speed: 0, reading: 0, total: 0.5, readingPart: 0 },
+      { x: 0.5, aim: 1, speed: 0, reading: 0, total: 1, readingPart: 0 },
+      { x: 5 / 6, aim: 0.5, speed: 0, reading: 0, total: 0.5, readingPart: 0 },
     ]);
     expect(read(['strains'], { widgetSources: widgetSources(null) }).get('strains')).toBeNull();
     expect(read(['strains']).get('strains')).toBeNull();

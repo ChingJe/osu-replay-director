@@ -20,6 +20,11 @@ describe('the strains list', () => {
     aimNoSliders: [9, 9, 9, 9],
     other: [50, 50, 50, 50],
   });
+  const withReading = peaks({
+    aim: [1, 2, 4, 2],
+    speed: [1, 2, 0, 2],
+    reading: [4, 0, 4, 0],
+  });
 
   it('puts each section at its middle', () => {
     expect(itemsOf(strains).map((item) => item.x)).toEqual([0.125, 0.375, 0.625, 0.875]);
@@ -34,6 +39,47 @@ describe('the strains list', () => {
     [1 / 3, 1.25 / 3, 1 / 3, 1 / 3].forEach((value, i) => {
       expect(items[i]!.speed).toBeCloseTo(value, 12);
     });
+  });
+
+  it('scales aim, speed and reading by the highest of the three', () => {
+    // Reading smoothed 2, 2, 2, 1; aim 1, 2.25, 3, 2; speed 1, 1.25, 1, 1; the highest is 3.
+    const items = itemsOf(withReading);
+    [2 / 3, 2 / 3, 2 / 3, 1 / 3].forEach((value, i) => {
+      expect(items[i]!.reading).toBeCloseTo(value, 12);
+    });
+    expect(items[2]!.aim).toBeCloseTo(1, 12);
+  });
+
+  it('adds reading to the total and gives the part of the bar that is reading', () => {
+    // The skills summed per section (6, 4, 8, 4), then smoothed; the highest of those is 1.
+    const sums = [6, 4, 8, 4];
+    const smooth = sums.map(
+      (v, i) => (sums[i - 1] ?? 0) * 0.25 + v * 0.5 + (sums[i + 1] ?? 0) * 0.25,
+    );
+    const reading = [4, 0, 4, 0].map(
+      (v, i, a) => (a[i - 1] ?? 0) * 0.25 + v * 0.5 + (a[i + 1] ?? 0) * 0.25,
+    );
+    const items = itemsOf(withReading);
+    const highest = Math.max(...smooth);
+    items.forEach((item, i) => {
+      expect(item.total).toBeCloseTo(smooth[i]! / highest, 12);
+      // The total times reading's share of the smoothed sum.
+      expect(item.readingPart).toBeCloseTo((smooth[i]! / highest) * (reading[i]! / smooth[i]!), 12);
+      expect(item.readingPart).toBeLessThanOrEqual(item.total as number);
+    });
+    // Reading that is the whole of the strain makes the whole of the bar.
+    const only = itemsOf(peaks({ reading: [3, 3, 3] }));
+    expect(only.map((item) => item.readingPart)).toEqual(only.map((item) => item.total));
+  });
+
+  it('has no reading part without reading, and reads 0 where the strain is 0', () => {
+    expect(itemsOf(strains).map((item) => item.readingPart)).toEqual([0, 0, 0, 0]);
+    expect(itemsOf(strains).map((item) => item.reading)).toEqual([0, 0, 0, 0]);
+    const flat = itemsOf(peaks({ reading: [0, 0] }));
+    expect(flat.map((item) => [item.reading, item.readingPart, item.total])).toEqual([
+      [0, 0, 0],
+      [0, 0, 0],
+    ]);
   });
 
   it('adds the skills up before smoothing the total and scales it by its own highest', () => {
@@ -75,8 +121,8 @@ describe('the strains list', () => {
     expect(itemsOf(peaks({}))).toEqual([]);
     const flat = itemsOf(peaks({ aim: [0, 0], speed: [0, 0] }));
     expect(flat).toEqual([
-      { x: 0.25, aim: 0, speed: 0, total: 0 },
-      { x: 0.75, aim: 0, speed: 0, total: 0 },
+      { x: 0.25, aim: 0, speed: 0, reading: 0, total: 0, readingPart: 0 },
+      { x: 0.75, aim: 0, speed: 0, reading: 0, total: 0, readingPart: 0 },
     ]);
   });
 
