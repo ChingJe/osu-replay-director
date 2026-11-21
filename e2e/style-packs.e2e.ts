@@ -8,7 +8,12 @@ import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { layoutPresetArchive, sha256Hex } from '../test-support/layout-preset-archives.ts';
-import { layoutPresetWithPack, layoutPresetWithScenePack } from '../test-support/layout-presets.ts';
+import {
+  TINY_PNG,
+  TINY_PNG_SHA256,
+  layoutPresetWithPack,
+  layoutPresetWithScenePack,
+} from '../test-support/layout-presets.ts';
 import { scenePackFile } from '../test-support/scene-pack.ts';
 import { exampleManifest, stylePackZip } from '../test-support/style-packs.ts';
 import { answerImportDialog, invoke, launchApp } from './launch.ts';
@@ -262,5 +267,61 @@ describe('a layout preset file that carries the pack of a card', () => {
       'false',
     );
     await saveShot(page, 'scene-pack-layout-preset');
+  });
+});
+
+describe('a layout preset file that carries the picture a card pack shows', () => {
+  const PHOTO_ID = 'example:results.photo';
+
+  it('puts the picture in the library on import and keeps it in the card’s option', async () => {
+    const zip = scenePackFile('results', { name: 'photo', picture: true });
+    const preset = layoutPresetWithScenePack(
+      { id: PHOTO_ID, version: '1.0.0', sha256: sha256Hex(zip) },
+      { bar: true, colour: '#ff5050', size: 96, picture: TINY_PNG_SHA256 },
+    );
+    preset.assets = [
+      {
+        sha256: TINY_PNG_SHA256,
+        type: 'png',
+        name: 'card.png',
+        bytes: TINY_PNG.length,
+        packed: true,
+      },
+    ];
+    // Only the scenes part, so that nothing else of the player changes.
+    const scenesOnly = { ...preset, parts: { scenes: preset.parts.scenes! } };
+    const file = path.join(launched.tempDir, 'with-card-picture.ordlayout');
+    await writeFile(
+      file,
+      layoutPresetArchive(
+        scenesOnly,
+        new Map([[TINY_PNG_SHA256, TINY_PNG]]),
+        [],
+        new Map([[sha256Hex(zip), zip]]),
+      ),
+    );
+    expect((await invoke(page, 'assets.list', {})).map((asset) => asset.sha256)).not.toContain(
+      TINY_PNG_SHA256,
+    );
+    await page.click('[data-tab="layouts"]');
+    await answerImportDialog(launched.app, [file]);
+    await page.click('[data-studio="import-layout-preset"]');
+    await page.waitForSelector('dialog[data-dialog="layout-preset-import"][open]');
+    await page.check('[data-field="mode-merge"]');
+    await page.click('dialog[data-dialog="layout-preset-import"] [data-action="confirm"]');
+    await page.waitForSelector('dialog[data-dialog="layout-preset-import"]', { state: 'detached' });
+    const saved = await savedProjectWhen(
+      page,
+      (project) => sceneOf(project, 'results').styleId === PHOTO_ID,
+    );
+    expect(sceneOf(saved, 'results').options).toEqual({
+      bar: true,
+      colour: '#ff5050',
+      size: 96,
+      picture: TINY_PNG_SHA256,
+    });
+    expect((await invoke(page, 'assets.list', {})).map((asset) => asset.sha256)).toContain(
+      TINY_PNG_SHA256,
+    );
   });
 });

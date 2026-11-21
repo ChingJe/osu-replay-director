@@ -2,7 +2,7 @@
 // exported in every built-in preset, with the intro cards and the results, with
 // the pp channels and the osu! API answered by made-up data (see fake-online.ts), and every element
 // and scene must be drawn in the style its preset names (the export reports no style warnings),
-// the same pixels on a second export.
+// the same pixels on a second export. A card of a pack that shows a file of the library draws it.
 // A frame of each is written as a PNG to `test-results/e2e/layout-preset-export` (`ORD_EXPORT_FRAMES_DIR`
 // names another folder).
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -12,6 +12,7 @@ import type { ExportJob } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
+import { solidPng } from '../test-support/images.ts';
 import { editTimelineOf, longPlayFacts, withLayout } from './edit-timeline.ts';
 import { sampleExportJob, withScenePack } from '../test-support/export-job.ts';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
@@ -20,6 +21,8 @@ import {
   drawnFrameHashes,
   exportFramesDir,
   extractFrame,
+  greyFrame,
+  regionDifference,
   runExport,
   videoFile,
   watchRenderWindow,
@@ -185,6 +188,46 @@ describeWithFfmpeg('A card drawn in a style pack the job carries', () => {
     expect(drawn.slice(0, before)).toEqual(builtin.slice(0, before));
     expect(drawn.slice(-20).some((hash, i) => hash !== builtin.slice(-20)[i])).toBe(true);
     extractFrame(videoFile(videos, first), 6.4, path.join(framesDir, 'card-pack-results.png'));
+    expect(render.errors).toEqual([]);
+  });
+});
+
+describeWithFfmpeg('A card that shows a picture of the library', () => {
+  it('draws the file its option names, which the job lists, and nothing without one', async () => {
+    const file = path.join(launched.tempDir, 'card-picture.png');
+    await writeFile(file, solidPng(8, 8, [255, 255, 255, 255]));
+    await answerImportDialog(launched.app, [file]);
+    const picked = (await invoke(page, 'dialog.pickAsset', { types: ['png'] }))!;
+    const packOptions = { natural: 2000, settle: 500, picture: true };
+    const withPicture = withScenePack(
+      inPreset('builtin:showcase', 'card-picture'),
+      'results',
+      { bar: false, colour: '#00ff00', size: 80, picture: picked.sha256 },
+      packOptions,
+    );
+    withPicture.look.assets = [{ sha256: picked.sha256, type: 'png', name: picked.name }];
+    const without = withScenePack(
+      inPreset('builtin:showcase', 'card-no-picture'),
+      'results',
+      { bar: false, colour: '#00ff00', size: 80 },
+      packOptions,
+    );
+    const first = await runExport(page, withPicture);
+    expect(first.error).toBeNull();
+    // The file was loaded from the library: nothing was missing.
+    expect(first.warnings).toEqual([]);
+    const second = await runExport(page, without);
+    expect(second.error).toBeNull();
+    // The pack draws the picture 400 × 225 px from (760, 180) of the 1920 × 1080 frame.
+    const region = { x: 800, y: 200, width: 320, height: 180 };
+    const a = greyFrame(videoFile(videos, first), 6.4);
+    const b = greyFrame(videoFile(videos, second), 6.4);
+    expect(regionDifference(a, b, 1920, region)).toBeGreaterThan(100);
+    // Outside it the two frames are the same card.
+    expect(regionDifference(a, b, 1920, { x: 0, y: 700, width: 1920, height: 300 })).toBeLessThan(
+      4,
+    );
+    extractFrame(videoFile(videos, first), 6.4, path.join(framesDir, 'card-picture-results.png'));
     expect(render.errors).toEqual([]);
   });
 });

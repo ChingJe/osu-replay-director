@@ -7,16 +7,19 @@
 // of the history, Reset options is another; a clip shorter than the style's natural length says
 // how much faster the animations run and has its mark earlier; removing the pack in use asks
 // first, then leaves the card in the default style with a note and the project still naming the
-// pack. Screenshots of the inspector of each card go to test-results/e2e.
+// pack. A card pack with a picture option is given a file of the library: the monitor draws
+// it, and a layout preset saved from the studio packs it. Screenshots of the inspector of each
+// card go to test-results/e2e.
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { SceneKind } from '@ord/core';
+import { solidPng } from '../test-support/images.ts';
 import { scenePackFile } from '../test-support/scene-pack.ts';
 import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
-import { savedProjectWhen } from './saved.ts';
+import { layoutPresetNamed, savedProjectWhen } from './saved.ts';
 import type { SavedProject } from './saved.ts';
 import { saveShot } from './shots.ts';
 import { openAutoStudio } from './studio-elements.ts';
@@ -327,5 +330,67 @@ describe('a pack of a card', () => {
     const saved = await savedProjectWhen(page, () => true);
     expect(scenesOf(saved).playerCard.styleId).toBe(PACK_ID);
     await saveShot(page, 'scene-inspector-removed');
+  });
+});
+
+describe('a card pack with a picture of the library', () => {
+  const PHOTO_ID = 'example:playerCard.photo';
+  const NAME = 'card-picture.png';
+  const COLOUR = [32, 96, 255] as const;
+  /** The middle of the picture the pack draws (760–1160 × 180–405 of 1920 × 1080). */
+  const PICTURE_AT = { x: 0.5, y: 292 / 1080 };
+  const isPicture = ([r, g, b]: readonly number[]): boolean =>
+    Math.abs(r! - COLOUR[0]) < 8 && Math.abs(g! - COLOUR[1]) < 8 && Math.abs(b! - COLOUR[2]) < 8;
+  let hash = '';
+
+  it('draws the file chosen for its option on the monitor, as one step of the history', async () => {
+    const pack = path.join(launched.tempDir, 'photo.ordstyle');
+    await writeFile(pack, scenePackFile('playerCard', { name: 'photo', picture: true }));
+    await importFile(pack);
+    await page.waitForSelector('dialog[data-dialog="style-pack-install"][open]');
+    await page.click('dialog[data-dialog="style-pack-install"] [data-action="confirm"]');
+    await page.waitForSelector(`[data-style="${PHOTO_ID}"][aria-pressed="true"]`);
+    // No file chosen yet: the card draws no picture.
+    expect(isPicture(await monitorPixel(PICTURE_AT))).toBe(false);
+    const file = path.join(launched.tempDir, NAME);
+    await writeFile(file, solidPng(8, 8, [...COLOUR, 255]));
+    await answerImportDialog(launched.app, [file]);
+    await page.click('[data-asset-pick="picture"]');
+    await page.waitForFunction(
+      (shown) =>
+        document.querySelector('[data-field="option-picture-name"]')?.textContent === shown,
+      NAME,
+    );
+    const saved = await savedProjectWhen(
+      page,
+      (project) =>
+        scenesOf(project).playerCard.options.picture !== undefined &&
+        scenesOf(project).playerCard.options.picture !== '',
+    );
+    hash = String(scenesOf(saved).playerCard.options.picture);
+    expect(hash).toMatch(/^[0-9a-f]{64}$/);
+    expect(await page.getAttribute('[data-studio="undo"]', 'data-tip')).toBe(
+      'Undo: Option of Player card',
+    );
+    // The picture is loaded from the library and shows on the monitor.
+    await expect
+      .poll(async () => isPicture(await monitorPixel(PICTURE_AT)), { timeout: 30_000 })
+      .toBe(true);
+    await saveShot(page, 'scene-inspector-picture');
+  });
+
+  it('is packed with the card when the studio saves a layout preset', async () => {
+    await page.click('[data-tab="layouts"]');
+    await page.click('[data-studio="save-layout-preset"]');
+    await page.waitForSelector('dialog[data-dialog="layout-preset-save"][open]');
+    await page.fill('[data-field="layout-preset-name"]', 'Card with a picture');
+    await page.click('dialog[data-dialog="layout-preset-save"] [data-action="confirm"]');
+    await page.waitForSelector('dialog[data-dialog="layout-preset-save"]', { state: 'detached' });
+    const { layoutPreset } = await layoutPresetNamed(page, 'Card with a picture');
+    expect(layoutPreset.assets.map((asset) => [asset.sha256, asset.packed])).toEqual([
+      [hash, true],
+    ]);
+    expect(layoutPreset.stylePacks.map((pack) => pack.id)).toContain(PHOTO_ID);
+    expect(layoutPreset.parts.scenes?.playerCard.options.picture).toBe(hash);
   });
 });
