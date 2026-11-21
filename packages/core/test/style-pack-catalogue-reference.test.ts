@@ -11,7 +11,6 @@ import {
   LIST_FIELD_INFO,
   LIST_FIELDS,
   OWN_VALUES,
-  SCENE_VALUE_INFO,
   THEME_INFO,
   VALUES,
 } from '../src/style-pack/catalogue.ts';
@@ -21,7 +20,8 @@ import {
   SCENE_FIELD_NOTES,
   SCENE_FIELD_TYPES,
   SCENE_TEXT_INFO,
-} from '../src/style-pack/scene-values.ts';
+  SCENE_VALUE_INFO,
+} from '../src/style-pack/scene-names.ts';
 
 const REFERENCE = fileURLToPath(
   new URL('../../../docs/reference/style-pack-catalogue.md', import.meta.url),

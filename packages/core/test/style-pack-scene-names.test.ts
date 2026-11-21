@@ -4,8 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { SCENE_FIELDS } from '../src/scenes/scene-data.ts';
-import { SCENE_VALUE_INFO } from '../src/style-pack/catalogue.ts';
-import { SCENE_FIELD_TYPES, SCENE_TEXT_INFO } from '../src/style-pack/scene-values.ts';
+import { SCENE_FIELD_TYPES, SCENE_TEXT_INFO, SCENE_VALUE_INFO } from '../src/style-pack/scene-names.ts';
 import { formatStylePackError, validateStylePack } from '../src/style-pack/validate.ts';
 import { minimalPack } from './style-pack-fixtures.ts';
 

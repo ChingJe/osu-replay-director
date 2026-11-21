@@ -25,7 +25,7 @@ import type { SceneData, SceneField } from '../../scenes/scene-data.ts';
 import { formatAccuracy } from '../../grades.ts';
 import { starColor, starTextColor } from '../../star-colors.ts';
 import { STYLE_PACK_LIMITS } from '../limits.ts';
-import { SCENE_FIELD_TYPES } from '../scene-values.ts';
+import { SCENE_FIELD_TYPES } from '../scene-names.ts';
 import { colourOfHex } from './values.ts';
 import type { Item, Value } from './values.ts';
 

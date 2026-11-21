@@ -28,7 +28,7 @@ import type { ExprScope, Usage } from './check-scope.ts';
 import { ExpressionError } from './expression.ts';
 import type { Expr } from './expression.ts';
 import { colourOfHex } from './run/values.ts';
-import { SCENE_GENERAL_VALUES, sceneName } from './scene-values.ts';
+import { SCENE_GENERAL_VALUES, sceneName } from './scene-names.ts';
 
 function describe(type: ExprType): string {
   return type === 'null' ? 'no value' : type;

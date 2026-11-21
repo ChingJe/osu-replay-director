@@ -1,7 +1,117 @@
+/**
+ * The names a scene's pack reads: the raw fields of the scene and their texts, the values only
+ * scenes have (the clock, the colours, the lists behind the charts), which of the whole-play
+ * values of a play a scene may also read, and what the application must prepare for each name.
+ */
+
 import type { SceneField } from '../scenes/scene-data.ts';
 import type { StyleNeed } from '../styles/registry.ts';
-import { SCENE_VALUE_INFO, dict } from './catalogue.ts';
-import type { ExprType, SceneNameInfo } from './catalogue.ts';
+import { dict, typesOf } from './catalogue.ts';
+import type { ExprType, NameInfo } from './catalogue.ts';
+
+/** A name a scene pack reads, with what the application must prepare for it. */
+export interface SceneNameInfo extends NameInfo {
+  need?: StyleNeed | readonly StyleNeed[];
+}
+
+function sceneField(
+  type: ExprType,
+  description: string,
+  options: { unit?: string; need?: StyleNeed | readonly StyleNeed[] } = {},
+): SceneNameInfo {
+  return { type, description, ...options };
+}
+
+/**
+ * The values only scenes have besides the raw fields of the scene (`SCENE_FIELD_TYPES`) and their
+ * texts (`<field>.text`): the scene clock, the colours the cards draw with and the lists behind
+ * the charts. All of them hold for the whole play, never for a moment of it.
+ */
+export const SCENE_VALUE_INFO: Readonly<Record<string, SceneNameInfo>> = dict<SceneNameInfo>({
+  'scene.time': sceneField(
+    'number',
+    'Time since the scene started, in the pack’s own time: a scene shorter than its natural length runs its time faster by natural ÷ length.',
+    { unit: 'ms' },
+  ),
+  'scene.length': sceneField(
+    'number',
+    'How long the scene lasts, in the pack’s own time (the clip’s length times the speed-up).',
+    { unit: 'ms' },
+  ),
+  'scene.online': sceneField('boolean', 'True when the osu! API gave data for the play.', {
+    need: 'online',
+  }),
+  'online.topPlayIndex': sceneField(
+    'number',
+    'Where this play takes a place among the player’s best scores, from 0; no value when it takes none.',
+    { need: 'online' },
+  ),
+  'online.previousFirst.name': sceneField(
+    'text',
+    'Name of the player whose score this play would take the first place from.',
+    { need: 'online' },
+  ),
+  'online.previousFirst.pp': sceneField('number', 'The pp of that score; no value for none.', {
+    unit: 'pp',
+    need: 'online',
+  }),
+  'online.previousFirst.accuracy.text': sceneField(
+    'text',
+    'The accuracy of that score as the client writes it (`98.76%`).',
+    { need: 'online' },
+  ),
+  'play.grade.colour': sceneField(
+    'colour',
+    'The colour of the play’s grade (silver and gold SS and S differ).',
+  ),
+  'beatmap.stars.colour': sceneField('colour', 'The colour of the star rating, osu!’s spectrum.', {
+    need: 'performance',
+  }),
+  'beatmap.stars.textColour': sceneField(
+    'colour',
+    'The colour of text that stands on `beatmap.stars.colour`.',
+    { need: 'performance' },
+  ),
+  'player.monthlyPlays': sceneField(
+    'list',
+    'The player’s plays per month, oldest first; empty for fewer than two months.',
+    { need: 'online' },
+  ),
+  'player.monthlyPlays.ticks': sceneField(
+    'list',
+    'The ticks of the axis of `player.monthlyPlays`, from the bottom.',
+    { need: 'online' },
+  ),
+  'player.monthlyPlays.span': sceneField('text', 'The years `player.monthlyPlays` covers.', {
+    need: 'online',
+  }),
+  'beatmap.strainCurve': sceneField(
+    'list',
+    'The beatmap’s strain over time, one item per section; empty for fewer than two sections.',
+    { need: 'performance' },
+  ),
+  'play.judgements': sceneField(
+    'list',
+    'The four judgements of the play: 300, 100, 50 and miss, each with its share of all of them.',
+  ),
+  'play.judgements.total': sceneField(
+    'number',
+    'How many judgements the play has in all: the four counts added up.',
+  ),
+  'play.judgements.used': sceneField('number', 'How many of the judgements have a count.'),
+  'online.topPlays': sceneField(
+    'list',
+    'The player’s best scores, best first, then this play (`live`); empty without the osu! API.',
+    { need: 'online' },
+  ),
+  'online.topPlays.mods': sceneField(
+    'list',
+    'The mods of all the rows of `online.topPlays`, one after the other (`modStart` and `modEnd` of a row say which are its).',
+    { need: 'online' },
+  ),
+});
+
+export const SCENE_VALUES: Readonly<Record<string, ExprType>> = typesOf(SCENE_VALUE_INFO);
 
 const TEXT_FIELDS: ReadonlySet<string> = new Set([
   'player.name',

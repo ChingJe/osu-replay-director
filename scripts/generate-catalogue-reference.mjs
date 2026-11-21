@@ -28,8 +28,14 @@ const functions = await import(
 const { STYLE_PACK_LIMIT_INFO } = await import(
   pathToFileURL(path.join(root, 'packages/core/src/style-pack/limits.ts')).href
 );
-const { SCENE_FIELD_TYPES, SCENE_FIELD_NOTES, SCENE_GENERAL_VALUES, SCENE_TEXT_INFO, sceneName } =
-  await import(pathToFileURL(path.join(root, 'packages/core/src/style-pack/scene-values.ts')).href);
+const {
+  SCENE_FIELD_TYPES,
+  SCENE_FIELD_NOTES,
+  SCENE_GENERAL_VALUES,
+  SCENE_TEXT_INFO,
+  SCENE_VALUE_INFO,
+  sceneName,
+} = await import(pathToFileURL(path.join(root, 'packages/core/src/style-pack/scene-names.ts')).href);
 
 /** A markdown table; cells are written between backticks when `code` says so. */
 function table(head, rows) {
@@ -194,8 +200,8 @@ function sceneSection() {
     needsOf(sceneName(name)?.need),
     info.description,
   ];
-  const fixed = Object.keys(catalogue.SCENE_VALUE_INFO).map((name) =>
-    row(name, catalogue.SCENE_VALUE_INFO[name].type, catalogue.SCENE_VALUE_INFO[name]),
+  const fixed = Object.keys(SCENE_VALUE_INFO).map((name) =>
+    row(name, SCENE_VALUE_INFO[name].type, SCENE_VALUE_INFO[name]),
   );
   const fields = Object.keys(SCENE_FIELD_TYPES)
     .sort(byCodePoint)
