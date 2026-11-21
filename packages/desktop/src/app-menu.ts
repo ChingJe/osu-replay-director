@@ -1,9 +1,8 @@
 /**
- * The application menu and the window keys that the menu would otherwise give.
+ * The window keys that the application menu would otherwise give.
  *
- * Windows and Linux get no menu bar: the app has its own controls, and Electron's default
- * File/Edit/View/Window menu only took room. macOS keeps a minimal menu, because there the
- * menu is what makes the editing shortcuts (Cmd+C, Cmd+V, ...) and Cmd+Q work.
+ * The app has no menu bar: it has its own controls, and Electron's default
+ * File/Edit/View/Window menu only took room.
  *
  * Without the default menu its accelerators are gone too, so Electron's usual keys (reload, close,
  * zoom, the developer tools, the menu bar on Alt) do nothing and every chord goes to the page,
@@ -11,32 +10,8 @@
  * window's own keys are handled from `before-input-event` ({@link windowKeyAction}): F11 toggles
  * full screen, and F12 the developer tools when they are on (see devtools.ts).
  */
-import type { MenuItemConstructorOptions } from 'electron';
-
 /** The Windows application user model id; matches `productName` in package.json. */
 export const APP_USER_MODEL_ID = 'osu-replay-director';
-
-/** The menu template for `platform`, or null for no application menu at all. */
-export function applicationMenuTemplate(
-  platform: NodeJS.Platform,
-): MenuItemConstructorOptions[] | null {
-  if (platform !== 'darwin') return null;
-  return [
-    { role: 'appMenu' },
-    {
-      label: 'Edit',
-      submenu: [
-        { role: 'undo' },
-        { role: 'redo' },
-        { type: 'separator' },
-        { role: 'cut' },
-        { role: 'copy' },
-        { role: 'paste' },
-        { role: 'selectAll' },
-      ],
-    },
-  ];
-}
 
 /** The fields of Electron's `Input` that the window keys depend on. */
 export interface KeyInput {

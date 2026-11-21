@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applicationMenuTemplate, windowKeyAction } from '../src/app-menu.ts';
+import { windowKeyAction } from '../src/app-menu.ts';
 import type { KeyInput } from '../src/app-menu.ts';
 
 function press(key: string, modifiers: Partial<KeyInput> = {}): KeyInput {
@@ -13,52 +13,6 @@ function press(key: string, modifiers: Partial<KeyInput> = {}): KeyInput {
     ...modifiers,
   };
 }
-
-describe('applicationMenuTemplate', () => {
-  it('gives Windows and Linux no menu', () => {
-    expect(applicationMenuTemplate('win32')).toBeNull();
-    expect(applicationMenuTemplate('linux')).toBeNull();
-  });
-
-  it('gives macOS the app menu and an Edit menu of editing roles only', () => {
-    const template = applicationMenuTemplate('darwin');
-    expect(template).not.toBeNull();
-    expect(template!.map((item) => item.role ?? item.label)).toEqual(['appMenu', 'Edit']);
-    const edit = template![1]!.submenu as { role?: string; type?: string }[];
-    expect(edit.filter((item) => item.type !== 'separator').map((item) => item.role)).toEqual([
-      'undo',
-      'redo',
-      'cut',
-      'copy',
-      'paste',
-      'selectAll',
-    ]);
-  });
-});
-
-/** Roles of Electron's default menus whose accelerators would take keys from the page. */
-const DEFAULT_MENU_ROLES = [
-  'reload',
-  'forceReload',
-  'toggleDevTools',
-  'zoomIn',
-  'zoomOut',
-  'resetZoom',
-  'close',
-  'closeWindow',
-  'togglefullscreen',
-  'viewMenu',
-  'windowMenu',
-  'back',
-  'forward',
-];
-
-describe('the macOS menu', () => {
-  it('has none of the roles that give Chromium or Electron its own keys', () => {
-    const roles = JSON.stringify(applicationMenuTemplate('darwin'));
-    for (const role of DEFAULT_MENU_ROLES) expect(roles).not.toContain(`"${role}"`);
-  });
-});
 
 describe('windowKeyAction', () => {
   it('toggles full screen with F11, with the developer tools on or off', () => {
@@ -81,7 +35,7 @@ describe('windowKeyAction', () => {
       press('I', { control: true, shift: true }),
       press('O', { control: true, shift: true }),
       press('X', { control: true, shift: true }),
-      // Cmd+Alt+I on macOS, Alt+I (clear In in Resolve).
+      // Meta+Alt+I, and Alt+I (clear In in Resolve).
       press('i', { meta: true, alt: true }),
       press('i', { alt: true }),
       // What a browser or Electron's menu would take.

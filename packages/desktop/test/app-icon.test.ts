@@ -55,29 +55,4 @@ describe('the app icon', () => {
     }
     expect(sizes).toEqual([16, 24, 32, 48, 64, 128, 256]);
   });
-
-  it('has an ICNS of PNG entries', () => {
-    const icns = readFileSync(path.join(assets, 'icon.icns'));
-    expect(icns.toString('ascii', 0, 4)).toBe('icns');
-    expect(icns.readUInt32BE(4)).toBe(icns.length);
-    const entries = new Map<string, number>();
-    for (let offset = 8; offset < icns.length;) {
-      const type = icns.toString('ascii', offset, offset + 4);
-      const length = icns.readUInt32BE(offset + 4);
-      entries.set(type, pngSize(icns.subarray(offset + 8, offset + length)).width);
-      offset += length;
-    }
-    expect(Object.fromEntries(entries)).toEqual({
-      icp4: 16,
-      icp5: 32,
-      icp6: 64,
-      ic07: 128,
-      ic08: 256,
-      ic09: 512,
-      ic11: 32,
-      ic12: 64,
-      ic13: 256,
-      ic14: 512,
-    });
-  });
 });

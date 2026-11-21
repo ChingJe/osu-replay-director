@@ -1,5 +1,5 @@
 // Builds the application icon's files from its sources in packages/desktop/assets: PNGs of every
-// size in assets/png/, a Windows icon (icon.ico) and a macOS icon (icon.icns). The generated files
+// size in assets/png/, and a Windows icon (icon.ico). The generated files
 // are committed; run this again after changing an SVG:
 //
 //   node scripts/build-icons.mjs
@@ -7,8 +7,8 @@
 // There are two drawings: icon-16.svg, placed on the 16 px pixel grid by hand, for every size up
 // to 16 px, and icon.svg for the larger ones. Each is drawn by Electron's Chromium at the size it
 // is used (so small sizes are rasterized from the vector, not scaled down from a large bitmap);
-// Electron needs a display, so on Linux without one run it under `xvfb-run -a`. The ICO and ICNS containers are written here: both simply hold
-// the PNGs (PNG entries are valid in ICO files since Windows Vista and in ICNS since OS X 10.7).
+// Electron needs a display, so on Linux without one run it under `xvfb-run -a`. The ICO container is written here: it simply holds
+// the PNGs (PNG entries are valid in ICO files since Windows Vista).
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -20,19 +20,6 @@ const pngDir = path.join(assets, 'png');
 /** Every PNG written; the ICO holds those up to 256 px. */
 const SIZES = [16, 24, 32, 48, 64, 128, 256, 512];
 const ICO_SIZES = SIZES.filter((size) => size <= 256);
-/** ICNS entry types holding PNG data, with their size in pixels. */
-const ICNS_TYPES = [
-  ['icp4', 16],
-  ['icp5', 32],
-  ['icp6', 64],
-  ['ic07', 128],
-  ['ic08', 256],
-  ['ic09', 512],
-  ['ic11', 32], // 16 pt at 2x
-  ['ic12', 64], // 32 pt at 2x
-  ['ic13', 256], // 128 pt at 2x
-  ['ic14', 512], // 256 pt at 2x
-];
 
 /** The largest size drawn from the pixel-placed drawing, `icon-16.svg`. */
 const SMALL_MAX = 16;
@@ -103,20 +90,6 @@ function icoFile(images) {
   return Buffer.concat([header, ...images.map((image) => image.data)]);
 }
 
-/** An ICNS file holding `entries` (an entry type and PNG data each). */
-function icnsFile(entries) {
-  const chunks = entries.map(({ type, data }) => {
-    const head = Buffer.alloc(8);
-    head.write(type, 0, 'ascii');
-    head.writeUInt32BE(data.length + 8, 4);
-    return Buffer.concat([head, data]);
-  });
-  const head = Buffer.alloc(8);
-  head.write('icns', 0, 'ascii');
-  head.writeUInt32BE(8 + chunks.reduce((sum, chunk) => sum + chunk.length, 0), 4);
-  return Buffer.concat([head, ...chunks]);
-}
-
 if (process.versions.electron) {
   // Not awaited: Electron only becomes ready once its main module has finished loading.
   void renderPngs();
@@ -135,9 +108,5 @@ if (process.versions.electron) {
     path.join(assets, 'icon.ico'),
     icoFile(ICO_SIZES.map((size) => ({ size, data: png.get(size) }))),
   );
-  await writeFile(
-    path.join(assets, 'icon.icns'),
-    icnsFile(ICNS_TYPES.map(([type, size]) => ({ type, data: png.get(size) }))),
-  );
-  console.log(`Wrote ${SIZES.length} PNGs, icon.ico and icon.icns to ${assets}`);
+  console.log(`Wrote ${SIZES.length} PNGs, and icon.ico to ${assets}`);
 }

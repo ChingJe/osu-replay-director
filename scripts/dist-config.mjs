@@ -48,7 +48,7 @@ export function artifactName(platform, version, ext = '${ext}') {
  * and the runtime ignores the switches that make Electron run other code (`ELECTRON_RUN_AS_NODE`,
  * `NODE_OPTIONS`, the Node inspector flags). Pages loaded from `file://` get no extra privileges
  * (the app serves its own pages through its own protocol). Cookies are stored encrypted. The archive checksum
- * is supported on Windows and macOS only.
+ * is supported on Windows only.
  */
 export function electronFuses(platform) {
   return {

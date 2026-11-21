@@ -69,14 +69,12 @@ describe('the release targets', () => {
         'portable',
         'squirrel',
         'dmg',
-        'mac',
         'deb',
         'rpm',
         'appimage',
       ]) {
         expect(text.toLowerCase(), banned).not.toMatch(new RegExp(`"${banned}"`));
       }
-      expect(built).not.toHaveProperty('mac');
       expect(built).not.toHaveProperty('nsis');
     }
   });
@@ -84,7 +82,7 @@ describe('the release targets', () => {
   it('are built only for the platform and architecture they run on', () => {
     expect(config.hostPlatform('win32', 'x64')).toBe('win');
     expect(config.hostPlatform('linux', 'x64')).toBe('linux');
-    expect(config.hostPlatform('darwin', 'arm64')).toBeNull();
+    expect(config.hostPlatform('freebsd', 'x64')).toBeNull();
     expect(config.hostPlatform('linux', 'arm64')).toBeNull();
   });
 

@@ -31,7 +31,7 @@ import type { IpcChannel, IpcEventName, IpcEvents, IpcResult } from '@ord/core';
 import { createAppServices, isDataDirFixed, resolveCacheDir, resolveDataDir } from '@ord/server';
 import type { AppServices, Encryption } from '@ord/server';
 import type { IpcMainInvokeEvent } from 'electron';
-import { APP_USER_MODEL_ID, applicationMenuTemplate, windowKeyAction } from './app-menu.ts';
+import { APP_USER_MODEL_ID, windowKeyAction } from './app-menu.ts';
 import { developmentOverrides, isPackagedBuild, resolveAppPaths } from './app-paths.ts';
 import { devToolsEnabled, stopWarningScript } from './devtools.ts';
 import { appPages, isAppUrl, isExternalLinkAllowed, parseDevServerUrl } from './app-url.ts';
@@ -292,7 +292,7 @@ function createWindow(): BrowserWindow {
   });
   // No menu bar either (Alt alone would show it): the app has its own controls. Nor does a pinch
   // gesture zoom the page.
-  if (process.platform !== 'darwin') window.removeMenu();
+  window.removeMenu();
   void window.webContents.setVisualZoomLevelLimits(1, 1);
 
   // Navigation away from the app is never allowed; https links open in the browser.
@@ -337,7 +337,7 @@ let shuttingDown = false;
 app.on('before-quit', (event) => {
   if (!services) return;
   const started = services;
-  // The page writes what it holds first (a quit on macOS comes before any window closes).
+  // The page writes what it holds first.
   beforeQuit(
     event,
     closeGuard,
@@ -410,9 +410,8 @@ app
   .whenReady()
   .then(async () => {
     if (!isPrimaryInstance || command.kind === 'help' || command.kind === 'error') return;
-    // Before any window: no menu bar on Windows and Linux, a minimal menu on macOS.
-    const menu = applicationMenuTemplate(process.platform);
-    Menu.setApplicationMenu(menu ? Menu.buildFromTemplate(menu) : null);
+    // Before any window: no application menu at all.
+    Menu.setApplicationMenu(null);
     const started = await createAppServices({
       dataDir,
       dataDirFixed: isDataDirFixed(),

@@ -48,8 +48,7 @@ describe('resolveAppPaths', () => {
       resolveAppPaths({ isPackaged, resourcesPath, repoRoot, platform, arch, env: {} }).helper;
     const dist = path.join(repoRoot, 'helpers', 'ord-helper', 'dist');
     expect(helper('win32', 'x64')).toBe(path.join(dist, 'win-x64', 'ord-helper.exe'));
-    expect(helper('darwin', 'arm64')).toBe(path.join(dist, 'osx-arm64', 'ord-helper'));
-    expect(helper('darwin', 'x64')).toBe(path.join(dist, 'osx-x64', 'ord-helper'));
+    expect(helper('linux', 'x64')).toBe(path.join(dist, 'linux-x64', 'ord-helper'));
     expect(helper('win32', 'x64', true)).toBe(path.join(resourcesPath, 'helper', 'ord-helper.exe'));
     expect(helper('linux', 'ia32')).toBeNull();
     expect(helper('freebsd', 'x64')).toBeNull();

@@ -1,8 +1,7 @@
 /**
  * The ways the application ends and how each asks the page to write first: closing the window (its
- * `close` event) and quitting (`before-quit`: Cmd+Q on macOS, a system shutdown, the menu), which
- * on macOS comes before any window closes. Both go through the same {@link CloseGuard}, so the
- * question is asked once; the services close only after the page has said it is saved (or the
+ * `close` event) and quitting (`before-quit`: a system shutdown, for one). Both go through the same
+ * {@link CloseGuard}, so the question is asked once; the services close only after the page has said it is saved (or the
  * user chose to quit anyway).
  */
 

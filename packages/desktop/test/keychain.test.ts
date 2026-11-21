@@ -18,10 +18,6 @@ describe('keychainEncryption', () => {
       available: true,
       keychainName: 'Windows Credential Manager',
     });
-    expect(keychainEncryption(fakeStorage(true), 'darwin')).toMatchObject({
-      available: true,
-      keychainName: 'macOS Keychain',
-    });
     const linux = (backend: string) => keychainEncryption(fakeStorage(true, backend), 'linux');
     expect(linux('gnome_libsecret')).toMatchObject({
       available: true,

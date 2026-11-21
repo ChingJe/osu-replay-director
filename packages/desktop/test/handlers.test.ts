@@ -493,7 +493,7 @@ describe('ffmpeg channels', () => {
         { name: 'All files', extensions: ['*'] },
       ],
     });
-    expect(executableDialogOptions('Pick', 'darwin').filters).toEqual([
+    expect(executableDialogOptions('Pick', 'linux').filters).toEqual([
       { name: 'All files', extensions: ['*'] },
     ]);
   });

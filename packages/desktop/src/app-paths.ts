@@ -14,9 +14,8 @@
  * `<resources>` is Electron's `process.resourcesPath`: the packaging step
  * copies the folders there, outside the app archive, so they are plain files.
  * `<exe>` is `ord-helper` (`ord-helper.exe` on Windows) and `<rid>` the .NET
- * runtime identifier of the platform (`win-x64`, `linux-x64`, `osx-arm64`…).
- * `<icon>` is `icon.ico` on Windows and `png/icon-256.png` elsewhere (macOS
- * takes the window's icon from the app bundle and ignores it).
+ * runtime identifier of the platform (`win-x64`, `linux-x64`).
+ * `<icon>` is `icon.ico` on Windows and `png/icon-256.png` elsewhere.
  * `ORD_HELPER_PATH` names another helper executable when run from the
  * repository (development and tests); a packaged app ignores it.
  */

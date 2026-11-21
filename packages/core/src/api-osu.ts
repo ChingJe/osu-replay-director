@@ -52,8 +52,7 @@ export interface OsuApiStatus {
   /** {@link OSU_API_REQUESTS_PER_MINUTE}. */
   requestsPerMinute: number;
   /**
-   * Where the secret is kept, for the settings' note: "Windows Credential Manager", "macOS
-   * Keychain", or the Linux secret store Electron found ("GNOME Keyring", "KWallet").
+   * Where the secret is kept, for the settings' note: "Windows Credential Manager", or the Linux secret store Electron found ("GNOME Keyring", "KWallet").
    */
   keychain: string;
   /** When a token was last asked for, successfully or not; null if never. */

@@ -126,8 +126,8 @@ describe('the window’s keys in a normal run', () => {
     expect(after.windows).toBe(1);
     expect(after.zoom).toBe(1);
     expect(after.devTools).toBe(false);
-    // No menu bar to show on Windows and Linux.
-    if (process.platform !== 'darwin') expect(after.menu).toBe(false);
+    // No menu bar to show.
+    expect(after.menu).toBe(false);
   });
 });
 
