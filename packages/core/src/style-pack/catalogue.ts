@@ -361,7 +361,9 @@ function fields(info: Record<string, NameInfo>): Readonly<Record<string, NameInf
   return dict(info);
 }
 
-export function typesOf(info: Readonly<Record<string, NameInfo>>): Readonly<Record<string, ExprType>> {
+export function typesOf(
+  info: Readonly<Record<string, NameInfo>>,
+): Readonly<Record<string, ExprType>> {
   return dict(Object.fromEntries(Object.entries(info).map(([name, one]) => [name, one.type])));
 }
 

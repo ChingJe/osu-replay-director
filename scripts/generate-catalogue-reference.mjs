@@ -35,7 +35,9 @@ const {
   SCENE_TEXT_INFO,
   SCENE_VALUE_INFO,
   sceneName,
-} = await import(pathToFileURL(path.join(root, 'packages/core/src/style-pack/scene-names.ts')).href);
+} = await import(
+  pathToFileURL(path.join(root, 'packages/core/src/style-pack/scene-names.ts')).href
+);
 
 /** A markdown table; cells are written between backticks when `code` says so. */
 function table(head, rows) {

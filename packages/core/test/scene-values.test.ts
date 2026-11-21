@@ -277,7 +277,9 @@ describe('the lists of a card', () => {
     expect(curve).toHaveLength(STYLE_PACK_LIMITS.strainSections);
     expect(curve[0]).toMatchObject({ x: 0 });
     // The last one kept is where it is on the whole map, not the right edge.
-    expect(curve[curve.length - 1]!.x).toBe((STYLE_PACK_LIMITS.strainSections - 1) / (sections - 1));
+    expect(curve[curve.length - 1]!.x).toBe(
+      (STYLE_PACK_LIMITS.strainSections - 1) / (sections - 1),
+    );
   });
 
   it('give the judgements with where a bar of their counts puts each', () => {

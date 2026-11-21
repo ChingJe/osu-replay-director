@@ -30,18 +30,19 @@ type Counts = SceneData['play']['counts'];
 /** The pieces the bar draws at `elapsed`: where each starts and how wide it is. */
 function pieces(counts: Counts, elapsed: number): { x: number; width: number }[] {
   const data = sampleSceneData({ online: false, failed: false });
-  const view = createElementView(
-    ELEMENT,
-    SIZE,
-    { data: { ...data, play: { ...data.play, counts } }, palette: scenePalette(CLASSIC_THEME), avatar: null },
-  );
+  const view = createElementView(ELEMENT, SIZE, {
+    data: { ...data, play: { ...data.play, counts } },
+    palette: scenePalette(CLASSIC_THEME),
+    avatar: null,
+  });
   view.update(1, elapsed);
   const bar = (view.display as Container).children[0];
   if (!(bar instanceof Graphics)) throw new Error('the bar is the first child');
   const found: { x: number; width: number }[] = [];
   for (const entry of bar.context.instructions) {
     if (entry.action !== 'fill') continue;
-    const path = (entry.data as { path: { instructions: { action: string; data: number[] }[] } }).path;
+    const path = (entry.data as { path: { instructions: { action: string; data: number[] }[] } })
+      .path;
     for (const shape of path.instructions) {
       if (shape.action === 'roundRect') found.push({ x: shape.data[0]!, width: shape.data[2]! });
     }

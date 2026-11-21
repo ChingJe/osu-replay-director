@@ -268,7 +268,8 @@ describe('the back curves with an overshoot of their own', () => {
       expect(easing(t)).toBe(sceneBackOut(t));
     }
     // The odd points between the grid's, where the last digit is easiest to lose.
-    for (let i = 0; i < 2000; i++) expect(easing(i * 0.000_517_3)).toBe(sceneBackOut(i * 0.000_517_3));
+    for (let i = 0; i < 2000; i++)
+      expect(easing(i * 0.000_517_3)).toBe(sceneBackOut(i * 0.000_517_3));
   });
 
   it('the bare names are the overshoot 1.70158, and the curves reach the ends', () => {
@@ -277,7 +278,8 @@ describe('the back curves with an overshoot of their own', () => {
       ['out-back', outBack],
       ['in-out-back', inOutBack],
     ] as const) {
-      for (let i = 0; i <= 100; i++) expect(namedEasing(name)!(i / 100)).toBe(make(1.70158)(i / 100));
+      for (let i = 0; i <= 100; i++)
+        expect(namedEasing(name)!(i / 100)).toBe(make(1.70158)(i / 100));
       for (const overshoot of [0, 0.5, 1.5, 4, 10]) {
         expect(make(overshoot)(0)).toBeCloseTo(0, 12);
         expect(make(overshoot)(1)).toBeCloseTo(1, 12);

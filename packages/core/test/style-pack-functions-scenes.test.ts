@@ -84,7 +84,9 @@ describe('ease', () => {
         'with an overshoot that is not a number written out from 0 to 10',
       );
     }
-    expect(problem('ease(0.5, out-back(1, 2))')).toBe('root[0].text: calls out-back() with 2 arguments');
+    expect(problem('ease(0.5, out-back(1, 2))')).toBe(
+      'root[0].text: calls out-back() with 2 arguments',
+    );
   });
 
   it('holds its first argument between 0 and 1, and lets the easing overshoot', () => {
