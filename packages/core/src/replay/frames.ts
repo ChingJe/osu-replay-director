@@ -42,8 +42,12 @@ export const MAX_FRAMES = 1_000_000;
 /** Largest coordinate lazer accepts (`Parsing.MAX_COORDINATE_VALUE`). */
 const MAX_COORDINATE = 131_072;
 
-/** A plain decimal number, as .NET's invariant culture parses it. */
-const DECIMAL = /^\s*[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?\s*$/;
+/**
+ * A plain decimal number, as .NET's invariant culture parses it. The fraction is one optional
+ * group (`\d+(?:\.\d*)?`, not `\d+\.?\d*`): with two adjacent digit runs a long number followed
+ * by a bad character would be retried at every split, taking quadratic time.
+ */
+const DECIMAL = /^\s*[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?\s*$/;
 const INTEGER = /^\s*[+-]?\d+\s*$/;
 
 function parseDecimal(text: string, limit: number, what: string): number {

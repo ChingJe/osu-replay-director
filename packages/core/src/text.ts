@@ -21,8 +21,12 @@ export function parseKeyValue(line: string): [key: string, value: string] | null
   return [line.slice(0, idx).trim(), line.slice(idx + 1).trim()];
 }
 
-/** Plain decimal notation with an optional exponent; excludes hex, binary, "Infinity" and the like. */
-const DECIMAL_PATTERN = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;
+/**
+ * Plain decimal notation with an optional exponent; excludes hex, binary, "Infinity" and the like.
+ * Every part is introduced by a character the previous part cannot match (`\d+` then a `.` or an
+ * `e`), so a long run of digits followed by a bad character fails in linear time.
+ */
+const DECIMAL_PATTERN = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
 
 /** Parses a finite decimal number, returning `fallback` for missing or malformed input. */
 export function parseNumber(value: string | undefined, fallback: number): number {
