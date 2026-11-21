@@ -29,7 +29,10 @@
     "audit:deps": "node scripts/audit.mjs",
     "format": "prettier --write .",
     "generate:catalogue": "node scripts/generate-catalogue-reference.mjs",
-    "check": "npm run typecheck && npm run lint && npm run audit:deps && npm run test:helper && npm test"
+    "site:dev": "vitepress dev site",
+    "site:build": "vitepress build site",
+    "site:preview": "vitepress preview site",
+    "check": "npm run typecheck && npm run lint && npm run site:build && npm run audit:deps && npm run test:helper && npm test"
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.15",
@@ -40,6 +43,7 @@
     "prettier": "3.9.10",
     "typescript": "^7.0.2",
     "vite": "^8.3.4",
+    "vitepress": "2.0.0-alpha.21",
     "vitest": "^5.0.3"
   },
   "allowScripts": {
