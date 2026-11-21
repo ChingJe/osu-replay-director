@@ -22,6 +22,11 @@ describe('the app icon', () => {
     expect(small).toContain('shape-rendering="crispEdges"');
   });
 
+  it('is the same drawing as the mark on the welcome screen', () => {
+    const copy = path.join(assets, '..', '..', 'web', 'src', 'shell', 'app-mark.svg');
+    expect(readFileSync(copy, 'utf8')).toBe(readFileSync(path.join(assets, 'icon.svg'), 'utf8'));
+  });
+
   it('has a square PNG of every size', () => {
     for (const size of [16, 24, 32, 48, 64, 128, 256, 512]) {
       const data = readFileSync(path.join(assets, 'png', `icon-${size}.png`));

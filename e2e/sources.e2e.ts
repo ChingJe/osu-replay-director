@@ -356,6 +356,15 @@ describe('without osu!', () => {
       ['use-library', false],
     ]);
     expect(await page.textContent('[data-card="score-link"]')).toContain('Needs osu! API');
+    // The welcome mark is the app icon's drawing, loaded and painted from the app's own files.
+    const mark = await page.$eval('.onboarding__logo', async (logo) => {
+      const url = /url\("?([^")]+)"?\)/.exec(getComputedStyle(logo).backgroundImage)?.[1] ?? '';
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      return { svg: url.includes('svg'), width: image.naturalWidth, height: image.naturalHeight };
+    });
+    expect(mark).toEqual({ svg: true, width: 256, height: 256 });
     await shot(page, 'sources-onboarding-1440.png');
     await page.setViewportSize({ width: 1280, height: 720 });
     await shot(page, 'sources-onboarding-1280.png');
