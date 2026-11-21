@@ -42,7 +42,6 @@ import type { MonitorHeader } from './monitor/monitor-header.ts';
 import type { MonitorZoom } from './monitor/monitor-zoom.ts';
 import type { MonitorNudge } from './monitor/monitor-nudge.ts';
 import type { StudioKeys } from './studio-keys.ts';
-import type { StudioScenes } from './studio-scenes.ts';
 import type { StudioChange, StudioState } from '../project/studio-state.ts';
 import type { StudioWorkspaces } from './studio-workspaces.ts';
 import { buildStudio } from './build-studio.ts';
@@ -86,7 +85,6 @@ export class Studio {
   private readonly listen: ListenControl;
   private readonly saved: SaveStatusChip;
   private readonly versionMenu: VersionMenu;
-  private readonly scenes: StudioScenes;
   private readonly plans: PlanSource;
   private readonly playhead: StudioPlayhead;
   private readonly lifetime: AbortController;
@@ -154,7 +152,6 @@ export class Studio {
     this.zoom = parts.zoom;
     this.monitorHead = parts.monitorHead;
     this.workspaces = parts.workspaces;
-    this.scenes = parts.scenes;
     this.preview = parts.preview;
     this.keys = parts.keys;
     this.pending = parts.pending;

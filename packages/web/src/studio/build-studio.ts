@@ -41,7 +41,6 @@ import { MonitorZoom } from './monitor/monitor-zoom.ts';
 import { MonitorNudge } from './monitor/monitor-nudge.ts';
 import { StudioKeys } from './studio-keys.ts';
 import { createPickSurface } from './monitor/pick-surface.ts';
-import { StudioScenes } from './studio-scenes.ts';
 import type { StudioChange } from '../project/studio-state.ts';
 import { StudioWorkspaces } from './studio-workspaces.ts';
 import type { VideoTiming } from '../playback/video-look.ts';
@@ -103,7 +102,6 @@ export interface StudioParts {
   readonly monitorHead: MonitorHeader;
   readonly workspaces: StudioWorkspaces;
   readonly stopLayoutPresets: () => void;
-  readonly scenes: StudioScenes;
   readonly preview: StudioPreview;
   readonly keys: StudioKeys;
   /** The places held for files that are being imported. */
@@ -426,7 +424,6 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
   const stopLayoutPresets = config.layoutPresets.subscribe(() => {
     if (hooks.isOpen()) hooks.updateStatus();
   });
-  const scenes = new StudioScenes({ state });
   const preview = new StudioPreview({
     config,
     state,
@@ -529,7 +526,6 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     monitorHead,
     workspaces,
     stopLayoutPresets,
-    scenes,
     preview,
     keys,
     pending,
