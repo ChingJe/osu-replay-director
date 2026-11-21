@@ -2,13 +2,15 @@
  * What the Media tab lists: the project's media list, then the files the project uses without
  * listing them, each once, with how much of the project uses it.
  */
-import { describe, expect, it } from 'vitest';
-import { defaultLayout } from '@ord/core';
-import type { AssetInfo, AssetRef, PlacedElement } from '@ord/core';
+import { afterEach, describe, expect, it } from 'vitest';
+import { defaultLayout, validateStylePack } from '@ord/core';
+import type { AssetInfo, AssetRef, PlacedElement, StylePackManifest } from '@ord/core';
 import type { EditTimeline } from '@ord/core/edit';
 import { MAX_ASSETS } from '@ord/core';
 import { withMedia, withoutMedia } from '../src/studio/media/media-list.ts';
 import { mediaKind, mediaRows, mediaUse, useText } from '../src/studio/media/media-rows.ts';
+import { setInstalledPacks } from '../src/render/pack/installed-packs.ts';
+import { scenePackManifest } from '../../../test-support/scene-pack.ts';
 import { newTimeline } from './project-fixtures.ts';
 
 const VIDEO = 'a'.repeat(64);
@@ -139,16 +141,52 @@ describe('mediaRows', () => {
 describe('mediaUse and useText', () => {
   it('counts the clips and the elements that use a file', () => {
     const base = project([]);
-    expect(mediaUse(base, VIDEO)).toEqual({ clips: expect.any(Number), elements: 1 });
+    expect(mediaUse(base, VIDEO)).toEqual({ clips: expect.any(Number), elements: 1, cards: 0 });
     expect(mediaUse(base, VIDEO).clips).toBeGreaterThan(0);
-    expect(mediaUse(base, SPARE)).toEqual({ clips: 0, elements: 0 });
+    expect(mediaUse(base, SPARE)).toEqual({ clips: 0, elements: 0, cards: 0 });
   });
 
   it('says it in words', () => {
-    expect(useText({ clips: 2, elements: 1 })).toBe('2 clips · 1 element');
-    expect(useText({ clips: 1, elements: 2 })).toBe('1 clip · 2 elements');
-    expect(useText({ clips: 0, elements: 1 })).toBe('1 element');
-    expect(useText({ clips: 0, elements: 0 })).toBe('Not used yet');
+    expect(useText({ clips: 2, elements: 1, cards: 0 })).toBe('2 clips · 1 element');
+    expect(useText({ clips: 1, elements: 2, cards: 1 })).toBe('1 clip · 2 elements · 1 card');
+    expect(useText({ clips: 0, elements: 1, cards: 0 })).toBe('1 element');
+    expect(useText({ clips: 0, elements: 0, cards: 2 })).toBe('2 cards');
+    expect(useText({ clips: 0, elements: 0, cards: 0 })).toBe('Not used yet');
+  });
+
+  describe('with a card that shows a file of the library', () => {
+    const CARD_PICTURE = 'e'.repeat(64);
+
+    /** A project whose player card is in a pack with a picture option naming `CARD_PICTURE`. */
+    function withCard() {
+      const manifest = scenePackManifest('playerCard', { picture: true }) as unknown as StylePackManifest;
+      const checked = validateStylePack(JSON.parse(JSON.stringify(manifest)), ['style.json']);
+      if (!checked.ok) throw new Error('the pack is not sound');
+      setInstalledPacks([{ sha256: 'c'.repeat(64), manifest, needs: checked.pack.needs }]);
+      return {
+        ...project([]),
+        scenes: {
+          playerCard: {
+            styleId: 'example:playerCard.plain',
+            options: { bar: true, colour: '#ff5050', size: 96, picture: CARD_PICTURE },
+          },
+          beatmapCard: { styleId: 'builtin:beatmapCard.centred', options: {} },
+          results: { styleId: 'builtin:results.classic', options: {} },
+        },
+      };
+    }
+
+    afterEach(() => setInstalledPacks([]));
+
+    it('counts the card as a use of the file', () => {
+      expect(mediaUse(withCard(), CARD_PICTURE)).toEqual({ clips: 0, elements: 0, cards: 1 });
+      expect(mediaUse(withCard(), SPARE).cards).toBe(0);
+    });
+
+    it('lists the file among the files the project uses, though the media list lacks it', () => {
+      const rows = mediaRows(withCard(), new Map(), nameOf);
+      expect(rows.map((row) => row.sha256)).toContain(CARD_PICTURE);
+    });
   });
 });
 

@@ -3,9 +3,11 @@
  * step with its toast that offers to undo it. (What the confirmation dialog shows is the
  * end-to-end test's.)
  */
-import { describe, expect, it, vi } from 'vitest';
-import { defaultLayout } from '@ord/core';
-import type { AssetRef, PlacedElement } from '@ord/core';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { defaultLayout, validateStylePack } from '@ord/core';
+import type { AssetRef, PlacedElement, StylePackManifest } from '@ord/core';
+import { scenePackManifest } from '../../../test-support/scene-pack.ts';
+import { setInstalledPacks } from '../src/render/pack/installed-packs.ts';
 import type { StudioProject } from '../src/project/project.ts';
 import { FACTS, newState, newTimeline } from './project-fixtures.ts';
 
@@ -94,6 +96,57 @@ describe('projectWithout', () => {
     const result = projectWithout(base, PICTURE);
     expect(result.ok).toBe(false);
     expect(!result.ok && result.reason).toMatch(/^V\d+ is locked$/);
+  });
+});
+
+describe('projectWithout with a card that shows the file', () => {
+  const CARD_PICTURE = 'e'.repeat(64);
+
+  function withCard(): StudioProject {
+    const manifest = scenePackManifest('playerCard', { picture: true }) as unknown as StylePackManifest;
+    const checked = validateStylePack(JSON.parse(JSON.stringify(manifest)), ['style.json']);
+    if (!checked.ok) throw new Error('the pack is not sound');
+    setInstalledPacks([{ sha256: 'c'.repeat(64), manifest, needs: checked.pack.needs }]);
+    return {
+      ...project([ref(CARD_PICTURE, 'card.png')]),
+      scenes: {
+        playerCard: {
+          styleId: 'example:playerCard.plain',
+          options: { bar: true, colour: '#ff5050', size: 96, picture: CARD_PICTURE },
+        },
+        beatmapCard: { styleId: 'builtin:beatmapCard.centred', options: {} },
+        results: { styleId: 'builtin:results.classic', options: {} },
+      },
+    };
+  }
+
+  afterEach(() => setInstalledPacks([]));
+
+  it('keeps the card with the option emptied, and says so among the uses', () => {
+    const base = withCard();
+    const result = projectWithout(base, CARD_PICTURE);
+    if (!result.ok) throw new Error(result.reason);
+    expect(result.uses.scenes).toEqual([{ kind: 'playerCard' }]);
+    expect(result.layoutChanged).toBe(true);
+    expect(result.change.scenes.playerCard.options).toEqual({
+      bar: true,
+      colour: '#ff5050',
+      size: 96,
+      picture: '',
+    });
+    // The other scenes are the ones given, and the layout and time line are untouched.
+    expect(result.change.scenes.results).toBe(base.scenes.results);
+    expect(result.change.layout).toBe(base.layout);
+    expect(result.change.timeline).toBe(base.timeline);
+    expect(result.change.media).toEqual([]);
+  });
+
+  it('leaves the scenes as they are when no card names the file', () => {
+    const base = withCard();
+    const result = projectWithout(base, SPARE);
+    if (!result.ok) throw new Error(result.reason);
+    expect(result.change.scenes).toBe(base.scenes);
+    expect(result.layoutChanged).toBe(false);
   });
 });
 

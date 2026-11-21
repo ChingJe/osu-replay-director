@@ -10,6 +10,7 @@ import type { AssetClipUse, AssetUses } from '@ord/core/edit';
 import type { AssetRef } from '@ord/core';
 import { knownAssets } from '../../assets/asset-catalogue.ts';
 import { el } from '../../dom.ts';
+import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { confirmDialog } from '../../ui/confirm-dialog.ts';
 import { UNDO_OFFER_MS, showToast } from '../../ui/toast.ts';
 import { withoutMedia } from './media-list.ts';
@@ -18,34 +19,46 @@ import { BEATMAP_VIDEO_COMES_BACK } from './removal-model.ts';
 import type { StudioProject } from '../../project/project.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { formatSeconds } from '../../ui/time-format.ts';
+import { sceneName } from '../timeline/labels.ts';
+
+/** The parts of a project a removal changes. */
+type Removable = Pick<StudioProject, 'layout' | 'timeline' | 'media' | 'scenes'>;
 
 /** The project with the file `sha256` taken out of it, and what that took along. */
 export type ProjectWithout =
   | {
       readonly ok: true;
-      readonly change: Pick<StudioProject, 'layout' | 'timeline' | 'media'>;
+      readonly change: Removable;
       readonly uses: AssetUses;
-      /** Whether the layout changed (an element went): the look is then edited. */
+      /** Whether the layout or a card changed (an element went, an option was emptied): the look is then edited. */
       readonly layoutChanged: boolean;
     }
   | { readonly ok: false; readonly reason: string };
 
-/** `project` without the file `sha256`: its uses (see `removeAssetUses`) and its place in the media list. */
-export function projectWithout(
-  project: Pick<StudioProject, 'layout' | 'timeline' | 'media'>,
-  sha256: string,
-): ProjectWithout {
-  const removal = removeAssetUses(project.layout, project.timeline, sha256);
+/**
+ * `project` without the file `sha256`: its uses (see `removeAssetUses`) and its place in the
+ * media list.
+ */
+export function projectWithout(project: Removable, sha256: string): ProjectWithout {
+  const removal = removeAssetUses(
+    project.layout,
+    project.timeline,
+    sha256,
+    currentStyles(),
+    project.scenes,
+  );
   if (!removal.ok) return removal;
+  const scenes = removal.uses.scenes.length === 0 ? project.scenes : (removal.scenes as Removable['scenes']);
   return {
     ok: true,
     change: {
       layout: removal.layout,
       timeline: removal.timeline,
+      scenes,
       media: withoutMedia(project.media, sha256),
     },
     uses: removal.uses,
-    layoutChanged: removal.layout !== project.layout,
+    layoutChanged: removal.layout !== project.layout || scenes !== project.scenes,
   };
 }
 
@@ -66,6 +79,12 @@ function usesList(uses: AssetUses): HTMLElement {
     ...uses.elements.map((element) =>
       el('li', {}, [el('b', { text: element.name }), el('span', { text: 'element' })]),
     ),
+    ...uses.scenes.map((use) =>
+      el('li', {}, [
+        el('b', { text: sceneName(use.kind) }),
+        el('span', { text: 'card · the option is emptied' }),
+      ]),
+    ),
   ]);
 }
 
@@ -76,7 +95,7 @@ function confirmRemoval(
   thumbnail: boolean,
   beatmapVideo: boolean,
 ): Promise<boolean> {
-  const items = uses.clips.length + uses.elements.length;
+  const items = uses.clips.length + uses.elements.length + uses.scenes.length;
   const note = thumbnail ? el('p', { class: 'faint', text: 'The thumbnail still uses it.' }) : null;
   return confirmDialog({
     title: `Remove “${asset.name}” from this project?`,
@@ -85,7 +104,13 @@ function confirmRemoval(
     body: [
       el('p', {}, [
         'This also removes ',
-        el('b', { text: useText({ clips: uses.clips.length, elements: uses.elements.length }) }),
+        el('b', {
+          text: useText({
+            clips: uses.clips.length,
+            elements: uses.elements.length,
+            cards: uses.scenes.length,
+          }),
+        }),
         ' that use it:',
       ]),
       usesList(uses),
@@ -109,33 +134,32 @@ function thumbnailUses(project: StudioProject, sha256: string): boolean {
 export type ProjectWithoutAll =
   | {
       readonly ok: true;
-      readonly change: Pick<StudioProject, 'layout' | 'timeline' | 'media'>;
-      /** How many clips and elements use the files, over all of them. */
-      readonly uses: { readonly clips: number; readonly elements: number };
+      readonly change: Removable;
+      /** How many clips, elements and cards use the files, over all of them. */
+      readonly uses: { readonly clips: number; readonly elements: number; readonly cards: number };
       readonly layoutChanged: boolean;
     }
   | { readonly ok: false; readonly reason: string };
 
 /** `project` without each of the files `keys`, as one change (see {@link projectWithout}). */
-export function projectWithoutAll(
-  project: Pick<StudioProject, 'layout' | 'timeline' | 'media'>,
-  keys: readonly string[],
-): ProjectWithoutAll {
+export function projectWithoutAll(project: Removable, keys: readonly string[]): ProjectWithoutAll {
   let now = project;
   let clips = 0;
   let elements = 0;
+  let cards = 0;
   for (const key of keys) {
     const step = projectWithout(now, key);
     if (!step.ok) return step;
     now = step.change;
     clips += step.uses.clips.length;
     elements += step.uses.elements.length;
+    cards += step.uses.scenes.length;
   }
   return {
     ok: true,
     change: now,
-    uses: { clips, elements },
-    layoutChanged: now.layout !== project.layout,
+    uses: { clips, elements, cards },
+    layoutChanged: now.layout !== project.layout || now.scenes !== project.scenes,
   };
 }
 
@@ -181,7 +205,7 @@ export async function removeFromProject(state: StudioState, asset: AssetRef): Pr
   }
   const { uses } = first;
   const beatmapVideo = knownAssets().get(asset.sha256)?.beatmapVideo !== undefined;
-  if (uses.clips.length + uses.elements.length > 0) {
+  if (uses.clips.length + uses.elements.length + uses.scenes.length > 0) {
     if (
       !(await confirmRemoval(
         asset,

@@ -179,8 +179,9 @@ export function removeAssetUses(
   }
   const doomed = new Set(uses.clips.map((use) => use.id));
   const gone = new Set(uses.elements.map((element) => element.id));
-  const next = copyData(timeline) as EditTimeline;
-  removeClipsAndEmptyTracks(next, doomed);
+  // The time line itself when no clip goes (only a card's option or a layout's element).
+  const next = doomed.size === 0 ? (timeline as EditTimeline) : (copyData(timeline) as EditTimeline);
+  if (doomed.size > 0) removeClipsAndEmptyTracks(next, doomed);
   return {
     ok: true,
     changed: true,
