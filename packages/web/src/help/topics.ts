@@ -18,6 +18,8 @@ export interface HelpTopic {
   readonly title: string;
   /** Plain-text paragraphs; the first ones should stand alone in a popover. */
   readonly body: readonly string[];
+  /** Short points shown as a bulleted list before the paragraphs, in the popover and the manual. */
+  readonly list?: readonly string[];
   /** Further words the search finds the topic by (synonyms, key names). */
   readonly keywords: readonly string[];
   /** Which chapter of the manual it is in. */
@@ -320,8 +322,8 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     title: 'The studio',
     body: [
       'E, or the Studio button in the player’s top bar, opens the studio around the picture: the library at the left, the inspector at the right and the timeline below. E again, or “Player view”, closes it. What the studio shows is what the video will be: the picture is drawn as the export draws it.',
-      'Click an element on the picture (or in Layers) to select it. Drag it to move it; drag a corner to resize it keeping its shape, an edge to scale it, or an edge with Shift to stretch it (not the skin’s elements, which keep their shape); drag the round handle to turn it. It snaps to the frame, the safe areas and the other elements; hold Alt to place it freely. The arrow keys move it by 1 px, with Shift by 10. Esc takes a drag back.',
-      'The inspector chooses the element’s style and its options, its place, size, turn and opacity, and the scenes it shows in. The Layouts tab applies a whole layout preset at once; “Save current as layout preset…” keeps yours. Elements adds back what the video does not show; Transitions are dragged onto the timeline (see Transitions); Layers shows, hides, locks, renames (double-click) and reorders (drag) them.',
+      'Click an element on the picture (or its track on the timeline) to select it. Drag it to move it; drag a corner to resize it keeping its shape, an edge to scale it, or an edge with Shift to stretch it (not the skin’s elements, which keep their shape); drag the round handle to turn it. It snaps to the frame, the safe areas and the other elements; hold Alt to place it freely. The arrow keys move it by 1 px, with Shift by 10. Esc takes a drag back.',
+      'The inspector chooses the element’s style and its options, its place, size, turn and opacity, and the scenes it shows in. The Layouts tab applies a whole layout preset at once; “Save current as layout preset…” keeps yours. Elements adds back what the video does not show; Transitions are dragged onto the timeline (see Transitions). A track’s header on the timeline hides it in the preview, locks it, renames it (double-click) and reorders it (drag its grip).',
       'On the timeline, every track draws only its own layer, bottom to top: Background holds the beatmap’s picture, one clip under each scene (select one to set its dim and blur in the inspector); Playfield holds the play, and the failure effect after a failed one; the elements (the game’s HUD, the widgets) have a track each; Cards holds the intro cards and the results; Overlays holds your own text, pictures and videos. Hiding or deleting a track takes away only that layer: hide Playfield and the HUD and the background stay. A clip that shows the replay (the playfield, a HUD, a widget) has its own range of it, shown in the inspector as Replay in; drag its edges to show another part, and drag the right edge past the end of the replay to hold its last state. S splits the part at the playhead; drag its edges, or press I or O, to trim it; Del deletes the selected part. Drag an intro or outro card’s right edge to set its length. Drag an element’s bar ends to choose when it shows. A higher track draws in front of a lower one unless a draw priority says otherwise; the number on a track is its real draw order (1 = backmost). Mute leaves a sound track out of the preview and the export; Solo only changes what you hear in the preview. P previews the whole video. Ctrl+Z undoes, Ctrl+Shift+Z or Ctrl+Y redoes.',
       `A leaderboard’s Data section sets how it ranks (Score or PP) and which scores it lists: all of them (Global), those with the replay’s mods (Same as replay), or the mod combinations you pick (Custom; NM means no mods). The osu! website lists scores by the exact combination, so each combination is a few requests (with and without HD, and NC beside DT): the section shows how many (${MAX_LEADERBOARD_REQUESTS} at most; the app keeps the answers). The website cannot filter SD and PF, so their switches keep or drop those scores in the list. Every leaderboard of the project follows the first one’s setting, and the leaderboard follows a change as you make it.`,
       'To select several clips, drag a box from empty space on the lanes (it selects every clip it touches; Shift adds, Ctrl toggles) or Ctrl+click them. A click selects only the clip it is on; clicking a group row (a folder of tracks) selects every clip on its tracks, and from then on it is an ordinary selection. Ctrl+L links the selected clips, any number of them, video and audio: a linked clip is moved, disabled, cut and deleted on the timeline with the clips it is linked to (they are outlined while one is selected; hold Alt to drag one alone), but they are not selected, and the panel and the monitor act on the selection only; Ctrl+L again takes the selected clips out of their links. With the razor, hold Shift to cut every unlocked track at the pointer; Ctrl+Shift+K cuts them at the playhead (Split cuts only the selected clips); Shift+Del takes the time of the selected clips out of every unlocked track and closes it up. A locked track is never cut or moved by these. To look closely at the picture, choose a zoom in the menu above the monitor (100% is one pixel of the video per pixel of the screen) or hold Ctrl and turn the wheel; Space+drag or the middle button pans, and Shift+Z (Alt+Z with the DaVinci Resolve keys) goes back to Fit. While the video plays a zoomed picture is drawn at a lower resolution; paused it is the exported picture.',
@@ -445,6 +447,61 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     keywords: ['youtube', 'title', 'description', 'upload', 'copy', 'tokens', 'thumbnail'],
     screen: 'player',
   },
+  {
+    id: 'export-video',
+    title: 'Exporting a video',
+    body: [
+      '“Export video…” in the top bar (or Ctrl+E) opens the export dialog for the play as the studio shows it. Choose the encoder, codec, size, frame rate and quality, the folder and the file name, then Export puts the video in the queue. “Save job file…” writes the same job as a file for the command line.',
+      'Built-in is usually the fastest (Opus audio). ffmpeg offers AAC, x264, HEVC and more options, and needs ffmpeg chosen in Settings (Video export).',
+      'Range writes the whole video, or only the part between In and Out, the marks you set in the studio with I and O; it starts on the first frame at or after In. Fade ends fades the picture and sound at the two ends of such a part, on top of the fades the clips have. A whole video has only the fades its clips have, so Fade ends is off for it.',
+      'The loudness is the project’s: the dialog shows what Mixer › Master sets, and a link opens the Mixer. Exports wait in the queue, where each one shows its progress.',
+    ],
+    keywords: [
+      'export',
+      'render',
+      'encode',
+      'video',
+      'mp4',
+      'queue',
+      'range',
+      'fade',
+      'in',
+      'out',
+      'ffmpeg',
+      'codec',
+      'resolution',
+      'fps',
+      'job',
+    ],
+    screen: 'player',
+  },
+  {
+    id: 'thumbnail-editing',
+    title: 'Editing a thumbnail',
+    list: [
+      'Drag to move a layer, the handles to resize it (Alt: no snapping)',
+      'Double-click a text to edit it in place',
+      'Right-click for reset, order, hide and duplicate',
+      'Ctrl+Z undo · Ctrl+Y redo · Ctrl+D duplicate · Del delete',
+    ],
+    body: [
+      'Text is filled in from the data with tokens such as {player}, {pp} and {acc}: the same style gives every replay its own thumbnail. Chinese, Japanese and Korean text is drawn in the system’s fonts, which differ between computers.',
+      'The Thumbnail workspace of the studio designs the picture; its Properties tab edits the selected layer, Data chooses which play the numbers come from, and YouTube writes the title and description.',
+    ],
+    keywords: [
+      'thumbnail',
+      'layer',
+      'properties',
+      'token',
+      'text',
+      'font',
+      'cjk',
+      'png',
+      'canvas',
+      'handles',
+    ],
+    screen: 'player',
+  },
   // Player topics still to come: the skin menu in the top bar.
   {
     id: 'natural-cursor',
@@ -512,21 +569,30 @@ export function helpTopic(id: string): HelpTopic | undefined {
 /** What a "?" popover shows. */
 export interface PopoverContent {
   readonly title: string;
+  /** Bulleted points before the paragraphs; empty for none. */
+  readonly list: readonly string[];
   readonly paragraphs: readonly string[];
-  /** The manual section it links to; null when the button has no topic. */
+  /** The manual section it links to; null when the button has none. */
   readonly topicId: string | null;
 }
 
 /**
- * The popover of the "?" button `name`: its topic's title and first
+ * The popover of the "?" button `name`: its topic's title, list and first
  * paragraphs when there is a topic of that id, otherwise `title` and `text`
- * as given by the button.
+ * (one paragraph, or several) as given by the button. A button without a topic
+ * of its own can still link to the manual section `manualTopic`.
  */
-export function popoverContent(name: string, title?: string, text?: string): PopoverContent {
+export function popoverContent(
+  name: string,
+  title?: string,
+  text?: string | readonly string[],
+  manualTopic?: string,
+): PopoverContent {
   const topic = helpTopic(name);
   if (topic) {
     return {
       title: topic.title,
+      list: topic.list ?? [],
       paragraphs: topic.body.slice(0, POPOVER_PARAGRAPHS),
       topicId: topic.id,
     };
@@ -534,5 +600,13 @@ export function popoverContent(name: string, title?: string, text?: string): Pop
   if (title === undefined || text === undefined) {
     throw new Error(`The help button "${name}" has no topic and no text.`);
   }
-  return { title, paragraphs: [text], topicId: null };
+  if (manualTopic !== undefined && helpTopic(manualTopic) === undefined) {
+    throw new Error(`The help button "${name}" links to the unknown topic "${manualTopic}".`);
+  }
+  return {
+    title,
+    list: [],
+    paragraphs: typeof text === 'string' ? [text] : text,
+    topicId: manualTopic ?? null,
+  };
 }

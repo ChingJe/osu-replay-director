@@ -27,7 +27,9 @@ export function searchTopics(
   if (words.length === 0) return [...topics];
   return topics.filter((topic) => {
     const text = foldName(
-      [topic.title, ...topic.body, ...topic.keywords, extraText(topic)].join('\n'),
+      [topic.title, ...(topic.list ?? []), ...topic.body, ...topic.keywords, extraText(topic)].join(
+        '\n',
+      ),
     );
     return words.every((word) => text.includes(word));
   });

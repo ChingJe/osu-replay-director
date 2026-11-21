@@ -211,7 +211,11 @@ describe('the help topics', () => {
       [...code.matchAll(/helpButton\(\s*'([^']+)'/g)].map((match) => match[1]!),
     );
     expect(names.length).toBeGreaterThan(0);
-    for (const name of names) expect(helpTopic(name), name).toBeDefined();
+    // These buttons are given their own title and text, and link to the topic of the dialog.
+    const withOwnText = new Set(['export-encoder', 'export-range', 'export-range-fade']);
+    for (const name of names) {
+      if (!withOwnText.has(name)) expect(helpTopic(name), name).toBeDefined();
+    }
   });
 });
 
@@ -221,17 +225,37 @@ describe('popoverContent', () => {
     expect(topic.body.length).toBeGreaterThan(POPOVER_PARAGRAPHS);
     expect(popoverContent('natural-cursor', 'Ignored', 'Ignored')).toEqual({
       title: topic.title,
+      list: [],
       paragraphs: topic.body.slice(0, POPOVER_PARAGRAPHS),
       topicId: 'natural-cursor',
     });
   });
 
+  it('shows a topic’s list before its paragraphs', () => {
+    const topic = helpTopic('thumbnail-editing')!;
+    expect(topic.list?.length).toBeGreaterThan(0);
+    expect(popoverContent('thumbnail-editing').list).toEqual(topic.list);
+  });
+
   it('shows the given text, unlinked, for a button without a topic', () => {
     expect(popoverContent('elsewhere', 'Title', 'Text')).toEqual({
       title: 'Title',
+      list: [],
       paragraphs: ['Text'],
       topicId: null,
     });
+  });
+
+  it('takes several paragraphs, and a manual section to link to, from a button without a topic', () => {
+    expect(popoverContent('elsewhere', 'Title', ['One', 'Two'], 'export-video')).toEqual({
+      title: 'Title',
+      list: [],
+      paragraphs: ['One', 'Two'],
+      topicId: 'export-video',
+    });
+    expect(() => popoverContent('elsewhere', 'Title', 'Text', 'no-such-topic')).toThrow(
+      /unknown topic/,
+    );
   });
 
   it('refuses a button with neither a topic nor text', () => {
