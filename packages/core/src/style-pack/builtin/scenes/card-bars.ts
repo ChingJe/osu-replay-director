@@ -5,6 +5,7 @@
  */
 
 import { num } from './card-expression.ts';
+import { boxNode } from './card-parts.ts';
 import type { ElementParts } from './card-parts.ts';
 import type { CardElement } from './card-spec.ts';
 import { textNode } from './card-text.ts';
@@ -28,7 +29,7 @@ export function barsParts(element: CardElement, key: string): ElementParts {
   const { size, weight, font } = element.style;
   const rowHeight = height / ROWS.length;
   const vars: Record<string, string> = {};
-  const nodes: StyleNode[] = [{ type: 'rect', id: `${key}box`, x: 0, y: 0, width, height }];
+  const nodes: StyleNode[] = [boxNode(key, element)];
   ROWS.forEach((row, at) => {
     const top = at * rowHeight + (rowHeight - size * 1.2 - 22) / 2;
     // The texts stand on this line, the bar 10 px under it.

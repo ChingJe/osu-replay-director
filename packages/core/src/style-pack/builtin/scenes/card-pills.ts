@@ -6,6 +6,7 @@
 
 import { STYLE_PACK_LIMITS } from '../../limits.ts';
 import { writtenText } from './card-expression.ts';
+import { boxNode } from './card-parts.ts';
 import type { ElementParts } from './card-parts.ts';
 import type { CardElement } from './card-spec.ts';
 import { textNode } from './card-text.ts';
@@ -28,12 +29,6 @@ function centredText(spec: {
   extra?: Readonly<Record<string, unknown>>;
 }): StyleNode {
   return textNode({ ...spec, x: 0, align: 'center', valign: 'middle', flat: true });
-}
-
-/** A node as large as the element's box, which is what a card closes up around. */
-function boxNode(key: string, element: CardElement): StyleNode {
-  const { width, height } = element.rect;
-  return { type: 'rect', id: `${key}box`, x: 0, y: 0, width, height };
 }
 
 /**

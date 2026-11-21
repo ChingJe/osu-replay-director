@@ -117,6 +117,9 @@ export function element(
   rect: CardRect,
   options: ElementOptions,
 ): CardElement {
+  if (options.reserves === true && type !== 'text') {
+    throw new RangeError(`Only a text can reserve its rectangle: ${id} is a ${type}`);
+  }
   return {
     id,
     type,

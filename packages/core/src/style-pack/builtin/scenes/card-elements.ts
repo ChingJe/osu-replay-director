@@ -10,6 +10,7 @@ import { avatarNodes } from './card-avatar.ts';
 import { placeholders } from './card-expression.ts';
 import { gridParts } from './card-grid.ts';
 import { progressName } from './card-motion.ts';
+import { boxNode } from './card-parts.ts';
 import type { ElementParts } from './card-parts.ts';
 import { modBadgeParts, starsPillParts } from './card-pills.ts';
 import { pillNodes } from './card-plates.ts';
@@ -42,7 +43,7 @@ function textParts(element: CardElement, key: string): ElementParts {
   return {
     vars: {},
     nodes: [
-      ...(element.reserves === true ? [sizing(key, element)] : []),
+      ...(element.reserves === true ? [boxNode(key, element, 'size')] : []),
       textNode({
         id: `${key}text`,
         text,
@@ -64,18 +65,6 @@ function textParts(element: CardElement, key: string): ElementParts {
   };
 }
 
-/** An invisible node as large as the element's rectangle, which is what the card closes up around. */
-function sizing(key: string, element: CardElement): StyleNode {
-  return {
-    type: 'rect',
-    id: `${key}size`,
-    x: 0,
-    y: 0,
-    width: element.rect.width,
-    height: element.rect.height,
-  };
-}
-
 function countryParts(element: CardElement, key: string): ElementParts {
   const { rect, style } = element;
   const width = rect.height * 1.5;
@@ -88,7 +77,7 @@ function countryParts(element: CardElement, key: string): ElementParts {
   return {
     vars: {},
     nodes: [
-      sizing(key, element),
+      boxNode(key, element, 'size'),
       ...pillNodes(key, rect.height, x, '{player.country.text}', style.size, style.weight),
     ],
   };
@@ -104,7 +93,7 @@ export function elementParts(element: CardElement, key: string): ElementParts {
       return {
         vars: {},
         nodes: [
-          ...(width === height ? [] : [sizing(key, element)]),
+          ...(width === height ? [] : [boxNode(key, element, 'size')]),
           ...avatarNodes(key, width, height),
         ],
       };
@@ -113,7 +102,7 @@ export function elementParts(element: CardElement, key: string): ElementParts {
       return countryParts(element, key);
     case 'statGrid': {
       const { vars, nodes } = gridParts(element, key);
-      return { vars, nodes: [sizing(key, element), ...nodes] };
+      return { vars, nodes: [boxNode(key, element, 'size'), ...nodes] };
     }
     case 'playCountGraph':
       return chartParts(element, key);
