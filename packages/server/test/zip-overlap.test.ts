@@ -64,9 +64,9 @@ describe('archives whose entries share bytes', () => {
     await writeFile(file, sharedStream(2, 1000, 5000));
     const zip = await openZip(file);
     try {
-      await expect(listEntries(zip, 10, (problem) => new Error(problem))).rejects.toThrow(
-        /overlap/,
-      );
+      await expect(
+        listEntries(zip, 10, (problem) => new OrdError('INVALID_ARCHIVE', problem)),
+      ).rejects.toThrow(/overlap/);
     } finally {
       zip.close();
     }
@@ -85,7 +85,11 @@ describe('archives whose entries share bytes', () => {
     );
     const zip = await openZip(file);
     try {
-      const entries = await listEntries(zip, 10, (problem) => new Error(problem));
+      const entries = await listEntries(
+        zip,
+        10,
+        (problem) => new OrdError('INVALID_ARCHIVE', problem),
+      );
       expect(entries).toHaveLength(4);
     } finally {
       zip.close();
