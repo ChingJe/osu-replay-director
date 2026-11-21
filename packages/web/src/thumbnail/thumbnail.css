@@ -332,11 +332,15 @@
   font: var(--weight-medium) 10.5px/1 var(--font-mono);
 }
 .thumb-empty {
-  display: grid;
-  gap: var(--space-2);
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
   padding: var(--space-3) var(--space-1-5);
   color: var(--color-text-3);
   font-size: var(--text-sm);
+}
+.thumb-empty p {
+  margin: 0;
 }
 .thumb-accent-link[aria-pressed='true'] {
   border-color: var(--color-accent-border);

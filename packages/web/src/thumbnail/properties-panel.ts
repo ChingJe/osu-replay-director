@@ -17,6 +17,7 @@ import type {
   ThumbnailElement,
 } from '@ord/core';
 import { el } from '../dom.ts';
+import { helpButton } from '../help/help-button.ts';
 import { formRow } from '../ui/options-form.ts';
 import { choice, hint, number, section, toggle } from './property-controls.ts';
 import { badgeColours } from './render-shapes.ts';
@@ -420,17 +421,9 @@ export function propertiesContent(config: PropertiesConfig): HTMLElement[] {
   const element = config.element();
   if (element === undefined) {
     return [
-      el('div', { class: 'thumb-empty' }, [
-        el('p', { text: 'Select an element on the canvas or in the layers.' }),
-        el('ul', {}, [
-          el('li', { text: 'Drag to move it, the handles to resize it (Alt: no snapping)' }),
-          el('li', { text: 'Double-click a text to edit it in place' }),
-          el('li', { text: 'Right-click for reset, order, hide and duplicate' }),
-          el('li', { text: 'Ctrl+Z undo · Ctrl+Y redo · Ctrl+D duplicate · Del delete' }),
-        ]),
-        hint(
-          'Text is filled in from the data with tokens such as {player}, {pp} and {acc}: the same style gives every replay its own thumbnail. Chinese, Japanese and Korean text is drawn in the system’s fonts, which differ between computers.',
-        ),
+      el('div', { class: 'thumb-empty', attrs: { 'data-thumb-empty': '' } }, [
+        el('p', { text: 'Select a layer to edit it' }),
+        helpButton('thumbnail-editing'),
       ]),
     ];
   }
