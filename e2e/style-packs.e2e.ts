@@ -252,8 +252,8 @@ describe('a layout preset file that carries the pack of a card', () => {
       (project) => sceneOf(project, 'results').styleId === CARD_PACK_ID,
     );
     expect(sceneOf(saved, 'results').options).toEqual({ bar: false, colour: '#00ff00', size: 40 });
-    // The other cards are as they were.
-    expect(sceneOf(saved, 'playerCard').styleId).toBe('builtin:playerCard.centred');
+    // The other cards are the preset's too (the Showcase look it is made from).
+    expect(sceneOf(saved, 'playerCard').styleId).toBe('builtin:playerCard.compact');
     // The card clip's panel shows the pack in use, with the options the preset gave.
     await page.click('[data-tab="timeline"]').catch(() => {});
     await selectClipAndShow(page, '[data-clip="results"]');
