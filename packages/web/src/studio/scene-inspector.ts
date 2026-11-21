@@ -105,6 +105,7 @@ function sceneStyleRows(ctx: PanelContext, kind: SceneKind): HTMLElement[] {
               ? resolveOptions(style.options, choice.options).values
               : null,
             projectTheme(state.project, loadPrefs()),
+            ctx.sceneData,
           ),
     onStyle: (styleId) => {
       const style = currentStyles().get(styleId);

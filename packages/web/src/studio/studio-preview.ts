@@ -5,7 +5,7 @@
  * video in video time. It also gives the boxes the elements are drawn in, and the range a loop plays.
  */
 
-import type { LayoutRect } from '@ord/core';
+import type { LayoutRect, SceneData } from '@ord/core';
 import { timelineEnd } from '@ord/core/edit';
 import type { TransportDelegate } from '../playback/transport.ts';
 import { playTimeOf } from './frame-name.ts';
@@ -162,6 +162,11 @@ export class StudioPreview {
   /** The lines of the text element `id` as drawn; null when the preview does not have them (the player's are used then). */
   textLines(id: string): LayoutRect[] | null {
     return this.host.ready ? this.host.textLines(id) : null;
+  }
+
+  /** The play's scene data, once the preview has it (the style tiles of the cards show it). */
+  sceneData(): SceneData | null {
+    return this.host.ready ? this.host.sceneData() : null;
   }
 
   /** Fits the canvas into the stage. */

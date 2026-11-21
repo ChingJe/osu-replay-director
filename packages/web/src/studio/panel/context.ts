@@ -4,6 +4,7 @@
  * drawing, so that the parts read plain values.
  */
 
+import type { SceneData } from '@ord/core';
 import type { PlayFacts } from '@ord/core/edit';
 import type { FileChooser } from '../../ui/options-form.ts';
 import type { StudioState } from '../../project/studio-state.ts';
@@ -31,6 +32,8 @@ export interface PanelContext {
   readonly files: FileChooser;
   /** What the style picker has folded. */
   readonly styleFolds: StyleFolds;
+  /** The play's scene data, once the preview has it; null before (the cards' tiles show a made-up play then). */
+  readonly sceneData: SceneData | null;
   /** The acronyms of the replay's mods (a leaderboard's "Same as replay"). */
   readonly replayMods: readonly string[];
   /** Brings the timeline's row of the track or group `id` into view (a member listed in the panel). */

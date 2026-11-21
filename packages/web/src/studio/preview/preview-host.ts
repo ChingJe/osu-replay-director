@@ -12,7 +12,7 @@
 
 import { resolveSceneLooks } from '@ord/core';
 import { currentStyles, installedPacks } from '../../render/pack/installed-packs.ts';
-import type { LayoutRect, SceneChoice, SceneKind } from '@ord/core';
+import type { LayoutRect, SceneChoice, SceneData, SceneKind } from '@ord/core';
 import { timelineEnd } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts } from '@ord/core/edit';
 import { assetName, hasAsset, knownAssets, layoutAssets } from '../../assets/asset-catalogue.ts';
@@ -244,6 +244,11 @@ export class PreviewHost {
   /** Loses the WebGL context of the picture (the end-to-end tests check that it is made again). */
   loseContext(): void {
     this.canvas?.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();
+  }
+
+  /** The play's scene data, once the preview has asked for it (the cards read it); null before. */
+  sceneData(): SceneData | null {
+    return this.scenes?.data ?? null;
   }
 
   /** The lines of the text element `id` as the picture drew them; null for none. */

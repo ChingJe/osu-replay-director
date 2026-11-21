@@ -8,7 +8,7 @@
  */
 
 import { ANCHORS, ELEMENT_TYPE_INFO, MAX_ELEMENT_NAME, VIDEO_SCENES } from '@ord/core';
-import type { Anchor, LayoutRect, PlacedElement, VideoScene } from '@ord/core';
+import type { Anchor, LayoutRect, PlacedElement, SceneData, VideoScene } from '@ord/core';
 import type { PlayFacts } from '@ord/core/edit';
 import { assetsVersion } from '../assets/asset-catalogue.ts';
 import { el } from '../dom.ts';
@@ -72,6 +72,8 @@ export interface InspectorConfig {
   readonly styleFolds: StyleFolds;
   /** The acronyms of the replay's mods. */
   replayMods(): readonly string[];
+  /** The play's scene data, once the preview has it. */
+  sceneData(): SceneData | null;
   /** The playhead, video ms. */
   playhead(): number;
   /** Moves the playhead to video time `ms`. */
@@ -194,6 +196,7 @@ export class Inspector {
       files: this.config.files,
       styleFolds: this.config.styleFolds,
       replayMods: this.config.replayMods(),
+      sceneData: this.config.sceneData(),
       reveal: (id) => this.config.reveal(id),
       refreshFiles: () => this.config.refreshFiles(),
       openMixer: () => this.config.openMixer(),

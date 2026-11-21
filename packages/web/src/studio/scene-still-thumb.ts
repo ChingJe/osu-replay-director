@@ -1,9 +1,11 @@
 /**
  * The thumbnail of the style of an installed scene pack in the picker: the card as the pack
- * draws it once its entrance is done, for a made-up play (`SAMPLE_SCENE_DATA`), with the
- * style's options when it is the style in use and its defaults otherwise. Drawn by `StillPack`
- * (once per picture; the rest comes from its cache), so it shows what the pack really draws.
- * While it is drawn, and when it cannot be, the tile is blank.
+ * draws it once its entrance is done, for the project's play when its scene data is there and
+ * for a made-up play (`SAMPLE_SCENE_DATA`) when it is not, with the style's options when it is
+ * the style in use and its defaults otherwise. Drawn by `StillPack` (once per picture; the rest
+ * comes from its cache), so it shows what the pack really draws. While it is drawn, and when it
+ * cannot be, the tile is blank. The card's pictures (avatar, background, library files) are not
+ * drawn in a tile.
  */
 
 import {
@@ -13,26 +15,51 @@ import {
   sceneTimingOf,
   sceneValues,
 } from '@ord/core';
-import type { ComponentTheme, OptionValues, StyleDefinition } from '@ord/core';
+import type { ComponentTheme, OptionValues, SceneData, StyleDefinition, Value } from '@ord/core';
 import { el } from '../dom.ts';
 import { stillPack } from '../render/pack/still-pack.ts';
+import type { StillPictures } from '../render/pack/still-pack.ts';
 import { scenePackOf } from '../scenes/create-scene-view.ts';
 import { sceneFill } from '../scenes/scene-pack-view.ts';
 
 /** The picture's size, pixels: a 16:9 tile, twice what it is shown at. */
 const SIZE = Object.freeze({ width: 320, height: 180 });
 
-/** The values of the made-up play: made once (the pack reads them, never changes them). */
-const VALUES = sceneValues(SAMPLE_SCENE_DATA);
+/** The tile's pictures: none, whatever the data names. */
+const NO_PICTURES: StillPictures = Object.freeze({ identity: 'none', of: () => null });
+
+/**
+ * The values of a play's scene data, made once for each play (a pack reads them, never changes
+ * them), with a number that names the play in the cache's key. The project's scene data is made
+ * once and not changed, so the same object is the same play.
+ */
+interface PlayRead {
+  readonly values: ReadonlyMap<string, Value>;
+  readonly id: number;
+}
+
+const READS = new WeakMap<SceneData, PlayRead>();
+let made = 0;
+
+function readOf(data: SceneData): PlayRead {
+  let read = READS.get(data);
+  if (read === undefined) {
+    read = { values: sceneValues(data), id: made++ };
+    READS.set(data, read);
+  }
+  return read;
+}
 
 /**
  * The tile of `style` (a style of an installed scene pack). `options` are the option values it
- * is drawn with: those of the scene when `style` is in use, its defaults when it is not.
+ * is drawn with: those of the scene when `style` is in use, its defaults when it is not. `data`
+ * is the project's scene data, null while there is none (the made-up play is drawn then).
  */
 export function sceneStillThumb(
   style: StyleDefinition,
   options: OptionValues | null,
   theme: Readonly<ComponentTheme>,
+  data: Readonly<SceneData> | null,
 ): HTMLElement {
   const canvas = el('canvas', {
     attrs: { width: String(SIZE.width), height: String(SIZE.height) },
@@ -48,18 +75,22 @@ export function sceneStillThumb(
   const timing = sceneTimingOf(pack.manifest);
   // The card at the moment its entrance is done, in a clip as long as its natural length.
   const clock = sceneClock(timing, timing.settle, timing.natural);
+  const play = readOf(data ?? SAMPLE_SCENE_DATA);
+  // While a slider is dragged each step makes a new tile and drops the last one: a tile that is
+  // out of the page when its turn comes is not drawn.
   void stillPack()
     .paint(
       {
         pack,
         options: options ?? defaultOptions(style.options),
         theme,
-        pictures: () => null,
-        fill: sceneFill(new Map(VALUES), clock),
-        inputs: { scene: 'sample', time: clock.time, length: clock.length },
+        pictures: NO_PICTURES,
+        fill: sceneFill(new Map(play.values), clock),
+        inputs: { play: play.id, time: clock.time, length: clock.length },
         size: SIZE,
       },
       context,
+      () => canvas.isConnected,
     )
     .catch((error: unknown) =>
       console.warn(`The thumbnail of ${style.id} could not be drawn.`, error),
