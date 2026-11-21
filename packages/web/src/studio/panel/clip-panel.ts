@@ -33,7 +33,7 @@ import { clipMedia } from '../media/media-status.ts';
 import type { ClipMedia } from '../media/media-status.ts';
 import { formRow, numberField } from '../../ui/options-form.ts';
 import { replaceSoundFile, replacementTypes } from '../../assets/replace-file.ts';
-import { sceneLookParts } from '../scene-inspector.ts';
+import { cardClipKind, sceneRows } from '../scene-inspector.ts';
 import { clipName } from '../timeline/labels.ts';
 import { formatLength, formatTenths } from '../../ui/time-format.ts';
 import { trackLabel } from '../timeline/model.ts';
@@ -50,6 +50,12 @@ import { styleRows } from './element-rows.ts';
 import { actions, button, head, note, section } from './parts.ts';
 import { clipPropertyRows } from './property-row.ts';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
+
+/** What the panel's head calls a clip: a card clip says which card. */
+function headKind(place: ClipPlace): string {
+  if (place.kind === 'audio') return 'Audio clip';
+  return place.clip.kind === 'scene' ? cardClipKind(place.clip.scene) : 'Video clip';
+}
 
 /** The place of a clip on its track: the track's name, or its number (V3). */
 function trackName(place: ClipPlace): string {
@@ -244,10 +250,10 @@ function backgroundRows(
   ];
 }
 
-/** The length field of a card, a failure effect or a background clip. */
+/** The length field of a failure effect or a background clip (a card's length is dragged, see `sceneRows`). */
 function lengthRow(
   ctx: PanelContext,
-  clip: Extract<VideoClip, { kind: 'scene' | 'fail' | 'background' }>,
+  clip: Extract<VideoClip, { kind: 'fail' | 'background' }>,
 ): HTMLElement {
   const { state } = ctx;
   const trim = (seconds: number): TimelineEdit => ({
@@ -298,13 +304,9 @@ function videoRows(
   const { state } = ctx;
   const clip = place.clip;
   const rows: HTMLElement[] = [];
-  if (clip.kind === 'scene' || clip.kind === 'fail' || clip.kind === 'background') {
-    rows.push(lengthRow(ctx, clip));
-  }
+  if (clip.kind === 'fail' || clip.kind === 'background') rows.push(lengthRow(ctx, clip));
   if (clip.kind === 'background') rows.push(...backgroundRows(ctx, clip));
-  if (clip.kind === 'scene') {
-    rows.push(...sceneLookParts(state, clip.scene));
-  }
+  if (clip.kind === 'scene') rows.push(...sceneRows(ctx, clip));
   if (clip.kind === 'fail') {
     rows.push(
       formRow(
@@ -365,7 +367,7 @@ export function clipPanel(ctx: PanelContext, clipId: string): HTMLElement[] {
   const length = clipEnd(clip, timeline.clockRate) - clip.start;
   const media = mediaOf(ctx, clip);
   const rows: HTMLElement[] = [
-    head(place.kind === 'video' ? 'Video clip' : 'Audio clip', name),
+    head(headKind(place), name),
     ...fileSection(ctx, place, media),
     formRow(
       'Plays',

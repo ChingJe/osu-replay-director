@@ -311,15 +311,15 @@ describe('the studio', () => {
 
   it("shows a scene clip's scene on the monitor and changes its style", async () => {
     await selectClipAndShow(page, '[data-clip="results"]');
-    await page.waitForSelector('[data-studio="scene-styles"]');
+    await page.waitForSelector('[data-studio="style-picker"]');
     // The preview draws the results in place of the gameplay.
     await page.waitForSelector('[data-studio="monitor"][data-scene="Results"]');
     await page.waitForFunction(() => window.__ordTestPreview?.snapshot().exact === true);
     await shot('studio-scene-results');
     const pressed = (style: string) =>
-      `[data-studio="scene-styles"] [data-style="${style}"][aria-pressed="true"]`;
+      `[data-studio="style-picker"] [data-style="${style}"][aria-pressed="true"]`;
     await page.waitForSelector(pressed('builtin:results.classic'));
-    await page.click('[data-studio="scene-styles"] [data-style="builtin:results.showcase"]');
+    await page.click('[data-studio="style-picker"] [data-style="builtin:results.showcase"]');
     await page.waitForSelector(pressed('builtin:results.showcase'));
     // Its options are a form made from the style's schema.
     await page.click('[data-studio="inspector"] [data-switch="option-strain"]');

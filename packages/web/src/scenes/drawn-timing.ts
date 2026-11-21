@@ -1,0 +1,37 @@
+/**
+ * The timing of the style a scene is drawn in now (its natural length, when its entrance is
+ * done): what the inspector and the timeline say of a card clip. A scene whose own style is not
+ * installed is drawn in the scene's default, and that is the timing.
+ */
+
+import { resolveSceneLooks, sceneClock, sceneStyleTiming } from '@ord/core';
+import type { ResolvedSceneTiming, SceneChoice, SceneKind } from '@ord/core';
+import { currentStyles, installedPacks } from '../render/pack/installed-packs.ts';
+
+/** The timing of scene `kind` of `scenes` as drawn; null only for a style that has none (none is). */
+export function drawnSceneTiming(
+  scenes: Readonly<Record<SceneKind, SceneChoice>>,
+  kind: SceneKind,
+): ResolvedSceneTiming | null {
+  const { styleId } = resolveSceneLooks(scenes, currentStyles()).scenes[kind];
+  return sceneStyleTiming(styleId, installedPacks());
+}
+
+/**
+ * What the inspector says of a card's length against its style: the clip's length, then either
+ * how much faster the style's animations run (the card is shorter than the style's natural
+ * length) or the natural length. `cardMs` is the card's whole length: its clip's and what
+ * trimming skipped of its start.
+ */
+export function lengthText(
+  clipMs: number,
+  cardMs: number,
+  timing: Pick<ResolvedSceneTiming, 'natural'>,
+): { length: string; note: string } {
+  const seconds = (ms: number): string => `${(ms / 1000).toFixed(1)} s`;
+  const { rate } = sceneClock({ natural: timing.natural, out: 0 }, 0, cardMs);
+  return {
+    length: seconds(clipMs),
+    note: rate > 1 ? `animations ×${rate.toFixed(2)}` : `natural ${seconds(timing.natural)}`,
+  };
+}
