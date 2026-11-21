@@ -476,7 +476,7 @@ export class MixRenderer {
     const source = this.source;
     while (this.nextMusic < this.musicCues.length && this.musicCues[this.nextMusic]!.first < end) {
       const entry = this.musicCues[this.nextMusic++]!;
-      // A cue that is over before the render's start (it began at a frame) sounds no more.
+      // A cue that is over before a render that starts in the middle of the mix sounds no more.
       if (source === null || entry.end <= first) continue;
       const voice = entry.cue.windDown
         ? windDownVoice(entry.cue, source, entry.first, entry.end)
@@ -510,6 +510,7 @@ export class MixRenderer {
   private renderSounds(out: Stereo, first: number, end: number): void {
     while (this.nextSound < this.soundCues.length && this.soundCues[this.nextSound]!.first < end) {
       const entry = this.soundCues[this.nextSound++]!;
+      // Likewise for a sound that is over when the render starts.
       if (entry.end <= first) continue;
       this.soundVoices.push({
         cue: entry.cue,
