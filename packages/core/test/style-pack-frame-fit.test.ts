@@ -307,6 +307,15 @@ describe('a group that hugs its children', () => {
     expect(centred.children[0]).toMatchObject({ x: 40 });
   });
 
+  it('is never below 0 for a padding that is an expression', () => {
+    const group = groupOf({
+      hug: true,
+      padding: ['box.width * 0 - 5', 'box.width * 0 - 5', 'box.width * 0 - 5', 'box.width * 0 - 5'],
+      children: [rect(20, 30, 30, 20)],
+    });
+    expect(group).toMatchObject({ x: 20, y: 30, width: 30, height: 20 });
+  });
+
   it('does not count translate, scale or rotate of the children, nor of itself', () => {
     const base = groupOf({ ...hug, children: [rect(20, 30, 30, 20), rect(60, 40, 20, 10)] });
     const moving = groupOf({

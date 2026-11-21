@@ -508,9 +508,9 @@ function fits(values: ReadonlyMap<string, Raw>): boolean {
   );
 }
 
-/** The padding of a group that hugs: top, right, bottom, left (none: 0). */
+/** The padding of a group that hugs: top, right, bottom, left (none: 0; never below 0). */
 function paddingOf(raw: Raw): Padding {
-  const side = (at: number): number => (Array.isArray(raw) ? number(raw[at], 0) : 0);
+  const side = (at: number): number => (Array.isArray(raw) ? Math.max(0, number(raw[at], 0)) : 0);
   return [side(0), side(1), side(2), side(3)];
 }
 
