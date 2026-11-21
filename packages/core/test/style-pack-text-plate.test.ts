@@ -50,8 +50,14 @@ describe('the plate of a text', () => {
 
   it('is no wider than the node when the node has a width', () => {
     const wide = plated({ text: 'abcdefgh', width: 50 }, { fill: '#fff', padding: [20, 0] });
-    // 40 + 2 × 20 = 80 would be too wide: it is the node's 50, still centred on the text.
-    expect(wide.plate).toMatchObject({ x: -5, width: 50 });
+    // 40 + 2 × 20 = 80 would be too wide: it is the node's 50, from the node's left edge, so
+    // that it does not leave the node on one side.
+    expect(wide.plate).toMatchObject({ x: 0, width: 50 });
+    for (const align of ['center', 'right'] as const) {
+      expect(
+        plated({ text: 'abcdefgh', width: 50, align }, { fill: '#fff', padding: [20, 0] }).plate,
+      ).toMatchObject({ x: 0, width: 50 });
+    }
     const free = plated({ text: 'abcdefgh' }, { fill: '#fff', padding: [20, 0] });
     expect(free.plate).toMatchObject({ x: -20, width: 80 });
   });

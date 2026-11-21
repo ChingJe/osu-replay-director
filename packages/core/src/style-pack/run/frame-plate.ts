@@ -12,9 +12,10 @@ import type { TextMetrics } from './text-measure.ts';
 /**
  * The plate of a text whose lines are `drawn` (as drawn: after any shrinking) in a node box
  * `box`. Its width is the widest line plus the padding either side, and no wider than the node
- * when it has a width; its height is `height`, or the lines' block plus the padding above and
- * below. It is centred on the lines, wherever the alignment put them, and its corners are held to
- * half its short side. Null where the plate's fill is not a paint.
+ * when it has a width (then it is the node's width and starts at the node's left edge); its
+ * height is `height`, or the lines' block plus the padding above and below. It is centred on the
+ * lines, wherever the alignment put them, and its corners are held to half its short side. Null
+ * where the plate's fill is not a paint.
  */
 export function plateOf(
   raw: Raw,
@@ -35,11 +36,17 @@ export function plateOf(
   const top = Math.min(...placed.map((line) => line.y));
   const bottom = Math.max(...placed.map((line) => line.y + line.height));
   let width = right - left + 2 * side(0);
-  if (box.width > 0 && width > box.width) width = box.width;
+  let x = (left + right) / 2 - width / 2;
+  if (box.width > 0 && width > box.width) {
+    // Held to the node, the plate is the node's width and so starts where the node does, not
+    // centred on lines that may reach past it.
+    width = box.width;
+    x = 0;
+  }
   const tall = number(height, 0);
   const high = tall > 0 ? tall : bottom - top + 2 * side(1);
   return {
-    x: (left + right) / 2 - width / 2,
+    x,
     y: (top + bottom) / 2 - high / 2,
     width,
     height: high,
