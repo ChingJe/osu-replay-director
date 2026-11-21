@@ -195,7 +195,9 @@ function strokeRect(
 ): void {
   const align = stroke.align ?? 'inside';
   if (align === 'inner') {
-    // The edge itself is the path; the renderer offsets the stroke inwards from it.
+    // The edge itself is the path; the renderer offsets the stroke inwards from it. A fill that
+    // was not drawn (it is clear) leaves its path pending, which would be stroked too.
+    graphics.beginPath();
     roundedRect(graphics, 0, 0, width, height, radius);
     graphics.stroke({
       width: stroke.width,
@@ -243,6 +245,7 @@ export function drawEllipse(graphics: Graphics, node: EllipseFrame): Made {
   if (node.stroke !== null) {
     const align = node.stroke.align ?? 'inside';
     if (align === 'inner') {
+      graphics.beginPath();
       ellipsePath(graphics, width / 2, height / 2, width / 2, height / 2);
       graphics.stroke({
         width: node.stroke.width,

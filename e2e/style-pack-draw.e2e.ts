@@ -597,6 +597,28 @@ const FITTING: Manifest = {
       fill: '#ffffff',
       stroke: { width: 8, colour: '#3264dc', align },
     })),
+    // The renderer's own inner stroke, on a filled box and on one whose fill is clear: the
+    // stroke is half clear and must be drawn once, not once for the fill's path and once more.
+    {
+      type: 'rect',
+      id: 'stroke-inner',
+      x: 230,
+      y: 80,
+      width: 30,
+      height: 30,
+      fill: '#ffffff',
+      stroke: { width: 8, colour: '#3264dc', align: 'inner' },
+    },
+    {
+      type: 'rect',
+      id: 'stroke-inner-clear',
+      x: 290,
+      y: 80,
+      width: 30,
+      height: 30,
+      fill: 'alpha(#ffffff, 0)',
+      stroke: { width: 8, colour: 'alpha(#3264dc, 0.5)', align: 'inner' },
+    },
     {
       // A text on a plate: the plate reaches 12 px left of the text and 6 px above it.
       type: 'text',
@@ -833,6 +855,18 @@ describe('a pack that fits groups, and draws plates and strokes of every alignme
     expect(blue(156)).toBe(true);
     expect(blue(164)).toBe(false);
     expect(white(164)).toBe(true);
+  });
+
+  it('draws an inner stroke within the box, once, whatever the fill', () => {
+    expect(near(at(234, 95), BLUE)).toBe(true);
+    expect(near(at(226, 95), BLUE)).toBe(false);
+    expect(near(at(246, 95), WHITE)).toBe(true);
+    // Half of the blue over the black behind the pack, not three quarters of it.
+    const [r, g, b] = at(294, 95);
+    expect(Math.abs(r - 0x19)).toBeLessThanOrEqual(8);
+    expect(Math.abs(g - 0x32)).toBeLessThanOrEqual(8);
+    expect(Math.abs(b - 0x6e)).toBeLessThanOrEqual(8);
+    expect(at(286, 95)).toEqual([0, 0, 0]);
   });
 
   it('draws the plate under the text, wider than the text by its padding', () => {
