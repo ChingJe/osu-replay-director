@@ -7,6 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { formatStars } from '../src/grades.ts';
 import { BUILTIN_PACKS } from '../src/style-pack/builtin/index.ts';
+import { SCENE_MANIFESTS } from '../src/style-pack/builtin/scenes/index.ts';
 import { SET_MANIFESTS } from '../src/style-pack/builtin/sets/index.ts';
 import type {
   FrameNode,
@@ -65,6 +66,8 @@ describe('the built-in style packs', () => {
       'builtin:health.avatar',
       // Then the sets, each with the twelve information elements in the order of the generators.
       ...SET_MANIFESTS.map((manifest) => manifest.id),
+      // And the cards of the scenes.
+      ...SCENE_MANIFESTS.map((manifest) => manifest.id),
     ]);
     for (const { manifest } of BUILTIN_PACKS) {
       const result = validateStylePack(manifest, ['style.json'], { allowBuiltin: true });
