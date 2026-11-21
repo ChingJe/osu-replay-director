@@ -6,7 +6,8 @@
  *
  * The preview's mix is the export's, with one difference: the user's solo applies. The loudness
  * normalisation is one gain over the whole mix: the target minus the loudness of the whole mix.
- * The worker measures the whole mix of the project in the background (`measure`), keyed by what
+ * The worker measures the whole mix of the project in the background (`measure`; after an edit,
+ * from the first block of the mix that the edit changed), keyed by what
  * the mix sounds like (`mixKey`), so that an edit of the picture, switching the normalisation off
  * and on, or an undo needs no new measure, and a change of the target needs none either: the gain
  * is worked out from the measure at once (the same gain the export of the whole video applies; an
