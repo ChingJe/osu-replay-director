@@ -8,6 +8,7 @@
  * blur approach and the crossfade timings follow osu!lazer's song select background.
  */
 
+import { fetchCheckedImage } from '../fetch-image.ts';
 import type { BackdropSettings } from '../prefs/appearance-prefs.ts';
 
 export interface Backdrop {
@@ -233,17 +234,26 @@ function canvasLayer(canvas: HTMLCanvasElement, reducedMotion: () => boolean): B
 }
 
 const loadImageElement: ImageLoader = async (url, signal) => {
+  let blob: Blob;
+  try {
+    // Checked before the browser decodes it: the picture is a file of somebody else's beatmap.
+    blob = await fetchCheckedImage(url, signal);
+  } catch {
+    return null;
+  }
   const image = new Image();
   image.decoding = 'async';
   const abort = (): void => image.removeAttribute('src');
   signal.addEventListener('abort', abort, { once: true });
-  image.src = url;
+  const objectUrl = URL.createObjectURL(blob);
+  image.src = objectUrl;
   try {
     await image.decode();
   } catch {
     return null;
   } finally {
     signal.removeEventListener('abort', abort);
+    URL.revokeObjectURL(objectUrl);
   }
   if (signal.aborted || image.naturalWidth === 0) return null;
   return { source: image, width: image.naturalWidth, height: image.naturalHeight };

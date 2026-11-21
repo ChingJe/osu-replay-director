@@ -9,6 +9,7 @@
  * the decoding started; a few decode at a time.
  */
 
+import { fetchCheckedImage } from '../fetch-image.ts';
 import { LruCache } from '../library/lru-cache.ts';
 
 /** Decodes the image at `url` scaled to `width` device pixels wide. */
@@ -16,9 +17,8 @@ export type ThumbnailDecoder<T> = (url: string, width: number, signal: AbortSign
 
 /** Fetches an image and decodes it scaled to `width` pixels wide (the height follows). */
 export const decodeThumbnail: ThumbnailDecoder<ImageBitmap> = async (url, width, signal) => {
-  const response = await fetch(url, { signal });
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  const blob = await response.blob();
+  // Checked before it is decoded: the original is a file of somebody else's beatmap.
+  const blob = await fetchCheckedImage(url, signal);
   signal.throwIfAborted();
   return createImageBitmap(blob, {
     resizeWidth: Math.max(1, Math.round(width)),
