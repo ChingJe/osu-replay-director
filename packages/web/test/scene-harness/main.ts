@@ -34,6 +34,8 @@ export interface SceneShot {
   failed: boolean;
   /** Draw the play without the beatmap's difficulty data (a failed play then shows a bar). */
   noStrains?: boolean;
+  /** Give the play's strain a reading skill (a made-up wave), as the calculator reports one. */
+  reading?: boolean;
   /** Ms into the scene, and the scene's length. */
   sceneTime: number;
   duration: number;
@@ -254,6 +256,10 @@ window.__sceneHarness = {
     const look = shotLook(shot);
     const data = sampleSceneData({ online: shot.online, failed: shot.failed });
     if (shot.noStrains === true) data.beatmap.strains = null;
+    if (shot.reading === true && data.beatmap.strains !== null) {
+      const { skills } = data.beatmap.strains;
+      skills.reading = (skills.aim ?? []).map((_, i) => 1.2 + Math.cos(i / 11));
+    }
     const preset = BUILTIN_LAYOUT_PRESETS.find((entry) => entry.id === shot.preset);
     const theme =
       preset?.theme ?? classicThemeWithAccent(shot.accent ?? DEFAULT_SCENE_STYLE.accent);
