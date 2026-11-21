@@ -5,87 +5,29 @@
 // `test-results/e2e/scenes/` to be looked at. The checks
 // here are what can be told without looking: a scene is the same picture every time it is
 // drawn at the same instant, and leaving out the online data changes the picture.
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { createRequire } from 'node:module';
-import os from 'node:os';
+import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { _electron as electron } from 'playwright';
-import type { ElectronApplication, Page } from 'playwright';
-import { build } from 'vite';
+import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FailureShot, SceneShot } from '../packages/web/test/scene-harness/main.ts';
-import {
-  assertSafeDisplay,
-  displaySwitches,
-  GPU_REQUEST,
-  x11Environment,
-} from '../test-support/e2e-display.ts';
+import { openHarness } from './harness-page.ts';
+import type { HarnessPage } from './harness-page.ts';
 import { screenshotDir } from './launch.ts';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const harnessDir = path.join(root, 'packages', 'web', 'test', 'scene-harness');
 const outDir = path.join(screenshotDir, 'scenes');
 
-/** The main process of the harness: one window showing the built page. */
-/**
- * Chromium flags: WebGL through SwiftShader, so that the scenes draw with the WebGL renderer (and
- * its filters) on machines without a GPU, as in CI under `xvfb-run`.
- */
-const GPU_ARGS = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
-
-const MAIN_SCRIPT = `
-const { app, BrowserWindow } = require('electron');
-app.whenReady().then(() => {
-  const window = new BrowserWindow({ width: 640, height: 400 });
-  window.loadFile(process.env.ORD_SCENE_HARNESS);
-});
-app.on('window-all-closed', () => app.quit());
-`;
-
-let tempDir: string;
-let app: ElectronApplication;
+let harness: HarnessPage;
 let page: Page;
-const pageErrors: string[] = [];
+let pageErrors: string[];
 
 beforeAll(async () => {
-  tempDir = await mkdtemp(path.join(os.tmpdir(), 'ord-scenes-'));
-  const pageDir = path.join(tempDir, 'page');
-  await build({
-    configFile: false,
-    root: harnessDir,
-    base: './',
-    logLevel: 'warn',
-    build: { outDir: pageDir, emptyOutDir: true, chunkSizeWarningLimit: 4000 },
-  });
-  const mainScript = path.join(tempDir, 'main.cjs');
-  await writeFile(mainScript, MAIN_SCRIPT);
-  const desktopDir = path.join(root, 'packages', 'desktop');
-  const executablePath = createRequire(path.join(desktopDir, 'package.json'))('electron') as string;
-  const env: Record<string, string> = {};
-  for (const [key, value] of Object.entries(process.env))
-    if (value !== undefined && key !== 'ELECTRON_RUN_AS_NODE') env[key] = value;
-  env.ORD_SCENE_HARNESS = path.join(pageDir, 'index.html');
-  assertSafeDisplay();
-  app = await electron.launch({
-    executablePath,
-    // The pixel comparisons here are tuned on SwiftShader, so ORD_E2E_GPU does not apply.
-    args: [...displaySwitches({ ...process.env, [GPU_REQUEST]: '0' }), ...GPU_ARGS, mainScript],
-    env: x11Environment(env),
-    cwd: root,
-  });
-  page = await app.firstWindow();
-  page.on('pageerror', (error) => pageErrors.push(error.message));
-  page.on('console', (message) => {
-    if (message.type() === 'error') pageErrors.push(message.text());
-  });
-  await page.waitForFunction(() => window.__sceneHarness !== undefined);
+  harness = await openHarness('scene-harness', 'window.__sceneHarness !== undefined');
+  ({ page, errors: pageErrors } = harness);
   await mkdir(outDir, { recursive: true });
 });
 
 afterAll(async () => {
-  await app?.close();
-  if (tempDir) await rm(tempDir, { recursive: true, force: true });
+  await harness?.close();
 });
 
 async function save(name: string, dataUrl: string): Promise<void> {
