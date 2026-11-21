@@ -11,7 +11,7 @@
         "site/.vitepress/config.ts!",
         "site/.vitepress/theme/index.ts!"
       ],
-      "ignoreDependencies": ["electron", "vue"],
+      "ignoreDependencies": ["electron"],
       "vitest": {
         "config": ["vitest.config.ts", "vitest.e2e.config.ts"]
       }
