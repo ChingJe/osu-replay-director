@@ -7,6 +7,7 @@
  */
 
 import type { FrameNode, TextFrame } from './frame-types.ts';
+import { ALIGN_SHARE } from './text-lines.ts';
 
 export interface Box {
   readonly x: number;
@@ -15,14 +16,12 @@ export interface Box {
   readonly height: number;
 }
 
-const ANCHOR = { left: 0, center: 0.5, right: 1 } as const;
-
 /**
  * The box of a text: the node's own where it has a width (or a height), else the size of the
  * text as drawn, put where its alignment holds it. A text that wraps is as high as its lines.
  */
 function textBox(node: TextFrame): Box {
-  const anchor = ANCHOR[node.align];
+  const anchor = ALIGN_SHARE[node.align];
   const width = node.width > 0 ? node.width : node.textWidth;
   const x = node.width > 0 ? node.x : node.x - node.textWidth * anchor;
   if (node.height > 0) return { x, y: node.y, width, height: node.height };

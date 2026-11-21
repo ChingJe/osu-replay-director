@@ -39,6 +39,7 @@ import {
 } from './raw-values.ts';
 import type { EvalScope } from './scope.ts';
 import type { TextMeasurer } from './text-measure.ts';
+import { ALIGN_SHARE } from './text-lines.ts';
 import { isImage } from './values.ts';
 import type { Colour, Item } from './values.ts';
 
@@ -186,20 +187,17 @@ class FrameBuilder {
         if (node.type === 'group' && fits(values)) return this.#fitted(node, base, values, here);
         const children =
           node.type === 'repeat' ? this.#repeated(node, here) : this.nodes(node.children, here);
-        return {
-          ...base,
-          type: 'group',
-          clip: values.get('clip') === true,
-          radius: radiiOf(values.get('radius'), width, height),
-          children:
-            node.layout === null
-              ? children
-              : this.#laidOut(
-                  node.layout,
-                  children,
-                  node.layout.direction === 'row' ? width : height,
-                ),
-        };
+        return groupFrame(
+          base,
+          values,
+          node.layout === null
+            ? children
+            : this.#laidOut(
+                node.layout,
+                children,
+                node.layout.direction === 'row' ? width : height,
+              ),
+        );
       }
       case 'rect':
         return {
@@ -301,24 +299,24 @@ class FrameBuilder {
           : items[next++]!;
       if (placed !== null) children.push(placed);
     }
+    if (!hug) return groupFrame(base, values, children);
     const origin = values.get('origin');
     const originRaw = Array.isArray(origin) ? origin : [];
-    const frame: Mutable<GroupFrame> = {
-      ...base,
-      type: 'group',
-      clip: values.get('clip') === true,
-      radius: radiiOf(values.get('radius'), width, height),
+    // The box the group hugs has its own size, its own corner and so its own middle.
+    const frame: Mutable<GroupFrame> = groupFrame(
+      {
+        ...base,
+        x: base.x + offsetX,
+        y: base.y + offsetY,
+        width,
+        height,
+        originX: number(resolveShare(originRaw[0], width), width / 2),
+        originY: number(resolveShare(originRaw[1], height), height / 2),
+      },
+      values,
       children,
-    };
-    if (hug) {
-      frame.hugged = true;
-      frame.x = base.x + offsetX;
-      frame.y = base.y + offsetY;
-      frame.width = width;
-      frame.height = height;
-      frame.originX = number(resolveShare(originRaw[0], width), width / 2);
-      frame.originY = number(resolveShare(originRaw[1], height), height / 2);
-    }
+    );
+    frame.hugged = true;
     return frame;
   }
 
@@ -480,12 +478,27 @@ class FrameBuilder {
       const size = sizes[index]!;
       // A text's `x` (or `y`) is the point its alignment holds it by, so in the slot the row
       // gives it, that is the slot's start, middle or end.
-      const held = row && child.type === 'text' ? ANCHOR_SHARE[child.align] : 0;
+      const held = row && child.type === 'text' ? ALIGN_SHARE[child.align] : 0;
       const placed = row ? { ...child, x: cursor + size * held } : { ...child, y: cursor };
       cursor += size + layout.gap;
       return placed;
     });
   }
+}
+
+/** The frame of a group whose box is `base`: its clip and corners, around `children`. */
+function groupFrame(
+  base: FrameBase,
+  values: ReadonlyMap<string, Raw>,
+  children: readonly FrameNode[],
+): Mutable<GroupFrame> {
+  return {
+    ...base,
+    type: 'group',
+    clip: values.get('clip') === true,
+    radius: radiiOf(values.get('radius'), base.width, base.height),
+    children,
+  };
 }
 
 /** Whether a group fits itself to its children: it hugs them or centres them. */
@@ -500,9 +513,6 @@ function paddingOf(raw: Raw): Padding {
   const side = (at: number): number => (Array.isArray(raw) ? number(raw[at], 0) : 0);
   return [side(0), side(1), side(2), side(3)];
 }
-
-/** How far along its slot a text with each alignment is held. */
-const ANCHOR_SHARE = { left: 0, center: 0.5, right: 1 } as const;
 
 /** What an animated property starts and ends at when the node does not write it. */
 const DEFAULTS: Readonly<Record<string, Raw>> = Object.freeze(

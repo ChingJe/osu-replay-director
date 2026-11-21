@@ -6,7 +6,8 @@
 
 import type { TextAlign, TextLine, TextVAlign } from './frame-types.ts';
 
-const ANCHOR_X = { left: 0, center: 0.5, right: 1 } as const;
+/** How far along a box (or a slot, or a block of lines) the point a text is held by is. */
+export const ALIGN_SHARE = { left: 0, center: 0.5, right: 1 } as const;
 
 /**
  * The lines of a text that wraps, placed in its box: the block of lines is as wide as the widest
@@ -25,7 +26,7 @@ export function wrappedLines(
   box: { readonly width: number; readonly height: number },
 ): TextLine[] {
   const widest = Math.max(0, ...metrics.lines);
-  const anchor = ANCHOR_X[align];
+  const anchor = ALIGN_SHARE[align];
   const left = box.width * anchor - widest * anchor;
   const block = metrics.lineHeight * metrics.lines.length;
   const top =
