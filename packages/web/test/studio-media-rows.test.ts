@@ -172,7 +172,7 @@ describe('mediaUse and useText', () => {
             styleId: 'example:playerCard.plain',
             options: { bar: true, colour: '#ff5050', size: 96, picture: CARD_PICTURE },
           },
-          beatmapCard: { styleId: 'builtin:beatmapCard.centred', options: {} },
+          beatmapCard: { styleId: 'builtin:beatmapCard.classic', options: {} },
           results: { styleId: 'builtin:results.classic', options: {} },
         },
       };

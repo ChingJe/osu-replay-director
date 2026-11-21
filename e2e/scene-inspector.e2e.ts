@@ -188,7 +188,7 @@ describe('a pack of a card', () => {
     );
     // Every option at its default.
     expect(scenesOf(saved).playerCard.options).toEqual({ bar: true, colour: '#ff5050', size: 96 });
-    expect(scenesOf(saved).beatmapCard.styleId).toBe('builtin:beatmapCard.centred');
+    expect(scenesOf(saved).beatmapCard.styleId).toBe('builtin:beatmapCard.classic');
     // The packs' group, folded away to the style in use when there are many; here it shows.
     await page.waitForSelector('[data-studio="fold-style-packs"]');
     expect(await page.locator('[data-studio="pack-styles"] [data-style]').count()).toBe(1);

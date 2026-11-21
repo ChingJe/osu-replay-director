@@ -42,7 +42,10 @@ describe('the scenes of a project', () => {
       styleId: 'builtin:playerCard.classic',
       options: { align: 'left', accent: 'accent' },
     });
-    expect(LEFT_CLASSIC.beatmapCard.styleId).toBe('builtin:beatmapCard.left');
+    expect(LEFT_CLASSIC.beatmapCard).toEqual({
+      styleId: 'builtin:beatmapCard.classic',
+      options: { align: 'left', accent: 'accent' },
+    });
     // There is no scene of its own for a failure: the results come after the failure effect.
     expect(Object.keys(CENTRED).sort()).toEqual(['beatmapCard', 'playerCard', 'results']);
     const fresh = loadProject('replay:1', LEFT_CLASSIC, projectMemory());

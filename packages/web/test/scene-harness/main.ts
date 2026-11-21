@@ -201,8 +201,8 @@ function styledLook(kind: SceneShot['kind'], styleId: string, options: OptionVal
 /** The card a shot draws: the settings' (the intro cards centred or left), or the style it names. */
 function shotLook(shot: SceneShot): SceneLook {
   if (shot.styleId !== undefined) return styledLook(shot.kind, shot.styleId, shot.options ?? {});
-  if (shot.kind === 'playerCard') {
-    return styledLook(shot.kind, 'builtin:playerCard.classic', { align: shot.align });
+  if (shot.kind === 'playerCard' || shot.kind === 'beatmapCard') {
+    return styledLook(shot.kind, `builtin:${shot.kind}.classic`, { align: shot.align });
   }
   return {
     kind: 'template',

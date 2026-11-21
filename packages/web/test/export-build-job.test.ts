@@ -164,7 +164,10 @@ describe('buildExportJob', () => {
       styleId: 'builtin:playerCard.classic',
       options: { align: 'left', accent: 'accent' },
     });
-    expect(job.look.scenes.beatmapCard.styleId).toBe('builtin:beatmapCard.left');
+    expect(job.look.scenes.beatmapCard).toEqual({
+      styleId: 'builtin:beatmapCard.classic',
+      options: { align: 'left', accent: 'accent' },
+    });
     expect(job).not.toHaveProperty('audio');
     expect(job.timeline.master).toEqual({ volumeDb: 0, normalize: true, targetLufs: -14 });
     expect(job.video).toMatchObject({ fps: 120, quality: 'draft' });
