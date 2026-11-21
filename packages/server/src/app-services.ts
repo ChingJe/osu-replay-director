@@ -48,6 +48,8 @@ import { LayoutPresetService } from './layout-presets/service.ts';
 import { StylePackService } from './style-packs/service.ts';
 import { ProjectService } from './projects/service.ts';
 import { PORTABLE_SETTINGS_FILE, SettingsStore } from './settings/store.ts';
+import { createUpdateService } from './settings/update-check.ts';
+import type { UpdateFetch, UpdateService } from './settings/update-check.ts';
 import { apiCacheDir, avatarsDir, createStorageService } from './storage-usage.ts';
 import type { StorageService } from './storage-usage.ts';
 
@@ -87,6 +89,11 @@ export interface AppServicesOptions {
    */
   exportProfileFolder?: string;
   fetch: FetchLike;
+  /**
+   * What the check for a newer version sends its request with: `fetch` when absent, no request at
+   * all when null (a development build has no release to compare with).
+   */
+  updateFetch?: UpdateFetch | null | undefined;
   /** Sends an event to the page (and `exportWorker.wake` to the render window). */
   emit<E extends IpcEventName>(event: E, payload: IpcEvents[E]): void;
   log: {
@@ -139,6 +146,8 @@ export interface AppServices {
   assetUsage(sha256: readonly string[] | null, places: boolean): Promise<AssetUsage[]>;
   /** The settings: the portable ones in the library folder, those of this computer beside it. */
   settings: SettingsStore;
+  /** The check for a newer version (`updates.*`). */
+  updates: UpdateService;
   /**
    * Sends an event to the page, as `options.emit`; a changed library also starts computing what
    * its new items need (the handlers send their events through it).
@@ -161,6 +170,7 @@ const SETTINGS_FILES = Object.freeze({
   credentials: 'osu-api-credentials.json',
   exportQueue: 'export-queue.json',
   machineSettings: 'machine-settings.json',
+  updateCheck: 'update-check.json',
 });
 
 /** The osu! API's longest wait for its rate limit before failing, ms. */
@@ -340,6 +350,12 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
         .items.flatMap((item) => (item.job.online?.avatars ?? []).map((avatar) => avatar.sha256)),
     )
     .catch((error: unknown) => log.warn('The profile pictures could not be tidied.', error));
+  const updates = createUpdateService({
+    file: settingsFile('updateCheck'),
+    currentVersion: options.appVersion,
+    fetch: options.updateFetch === undefined ? options.fetch : options.updateFetch,
+    log: (message, error) => log.warn(message, error),
+  });
   const settings = new SettingsStore({
     portableFile: () => path.join(libraryLocation.path, PORTABLE_SETTINGS_FILE),
     machineFile: settingsFile('machineSettings'),
@@ -484,6 +500,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
         places,
       ),
     settings,
+    updates,
     emit,
     start(startOptions) {
       libraryPerformance = startOptions?.libraryPerformance ?? true;
