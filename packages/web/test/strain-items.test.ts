@@ -82,6 +82,41 @@ describe('the strains list', () => {
     ]);
   });
 
+  it('smooths reading over its own sections, whether shorter or longer than aim and speed', () => {
+    const shorter = itemsOf(peaks({ aim: [2, 2, 2], speed: [2, 2, 2], reading: [4] }));
+    expect(shorter).toHaveLength(3);
+    // Reading smoothed over its one section: 2, and nothing past its end. Highest of the three: 2.
+    expect(shorter.map((item) => item.reading)).toEqual([1, 0, 0]);
+    expect(shorter.map((item) => item.aim)).toEqual([0.75, 1, 0.75]);
+    const longer = itemsOf(peaks({ aim: [2], speed: [2], reading: [2, 2, 2] }));
+    // The longest of the skills sets the sections; aim and speed are 0 past their ends.
+    // Aim and speed smoothed 1; reading 1.5, 2, 1.5; the highest is 2.
+    expect(longer).toHaveLength(3);
+    expect(longer.map((item) => item.aim)).toEqual([0.5, 0, 0]);
+    expect(longer.map((item) => item.speed)).toEqual([0.5, 0, 0]);
+    expect(longer.map((item) => item.reading)).toEqual([0.75, 1, 0.75]);
+    // The sums 6, 2, 2 smoothed: 3.5, 3, 1.5; reading's share of them: 1.5/3.5, 2/3, 1.
+    const expected = [1, 3 / 3.5, 1.5 / 3.5].map((total, i) => total * [1.5 / 3.5, 2 / 3, 1][i]!);
+    longer.forEach((item, i) => {
+      expect(item.readingPart).toBeCloseTo(expected[i]!, 12);
+    });
+  });
+
+  it('counts a reading peak that is not a positive number as 0', () => {
+    const items = itemsOf(
+      peaks({ aim: [1, 1, 1], reading: [Number.NaN, -5, Number.POSITIVE_INFINITY] }),
+    );
+    expect(items.map((item) => item.reading)).toEqual([0, 0, 0]);
+    expect(items.map((item) => item.readingPart)).toEqual([0, 0, 0]);
+    expect(items.map((item) => item.total)).toEqual([0.75, 1, 0.75]);
+  });
+
+  it('gives a single section its reading part', () => {
+    const [only] = itemsOf(peaks({ aim: [2], speed: [2], reading: [4] }));
+    // Smoothed 1, 1 and 2, the sum 8 smoothed to 4: the total is its own highest, half of it reading.
+    expect(only).toEqual({ x: 0.5, aim: 0.5, speed: 0.5, reading: 1, total: 1, readingPart: 0.5 });
+  });
+
   it('adds the skills up before smoothing the total and scales it by its own highest', () => {
     // Sums 2, 4, 4, 4; smoothed 2, 3.5, 4, 3; the highest is 4.
     const items = itemsOf(strains);
