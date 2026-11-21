@@ -16,7 +16,14 @@
 
 import { Container } from 'pixi.js';
 import type { Texture } from 'pixi.js';
-import { FrameScope, colourOfHex, compilePack, evaluateFrame, referenceScale } from '@ord/core';
+import {
+  FrameScope,
+  colourOfHex,
+  compilePack,
+  evaluateFrame,
+  referenceScale,
+  themeValues,
+} from '@ord/core';
 import type {
   ComponentTheme,
   FrameNode,
@@ -33,7 +40,7 @@ import type { HudState } from '../types.ts';
 import { elementTime } from '../hud/custom-picture.ts';
 import type { FrameLayout, HudElement } from '../hud/element.ts';
 import { liveTextValues } from '../hud/live-text.ts';
-import { fillTemplates, liveTemplates, paramValues, themeValues } from './pack-params.ts';
+import { fillTemplates, liveTemplates, paramValues } from './pack-params.ts';
 import type { LiveTemplate } from './pack-params.ts';
 import { packResources } from './pack-resources.ts';
 import type { PackResources, PackSource } from './pack-resources.ts';

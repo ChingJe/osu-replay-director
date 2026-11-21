@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLASSIC_THEME, classicThemeWithAccent } from '@ord/core';
+import { CLASSIC_THEME, classicThemeWithAccent, themeValues } from '@ord/core';
 import { PackBeatmap, parseBeatmap, processBeatmap } from '@ord/core';
 import type {
   HitWindows,
@@ -10,7 +10,7 @@ import type {
   WidgetSources,
 } from '@ord/core';
 import { osuFile } from '../../../test-support/osu-file.ts';
-import { paramValues, themeValues } from '../src/render/pack/pack-params.ts';
+import { paramValues } from '../src/render/pack/pack-params.ts';
 import { readPackValues } from '../src/render/pack/pack-values.ts';
 import type { HudState } from '../src/render/types.ts';
 
@@ -521,7 +521,7 @@ describe('the parameters and the theme of a pack', () => {
     // The solid surface has no opacity; the opacity is a number of its own.
     expect(classic.get('theme.surfaceSolid')).toMatchObject({ a: 1 });
     expect(classic.get('theme.surfaceAlpha')).toBe(CLASSIC_THEME.colours.surfaceAlpha);
-    expect([...classic.keys()]).toHaveLength(18);
+    expect([...classic.keys()]).toHaveLength(22);
   });
 
   it("gives how the theme draws plates and labels: the plate, the text's shadow and label style", () => {

@@ -4,51 +4,15 @@
  * as the runtime's values.
  */
 
-import { colourOfHex, formatTemplate, hasTokens } from '@ord/core';
+import { colourOfHex, formatTemplate, hasTokens, themeColour } from '@ord/core';
 import type {
   ComponentTheme,
-  Colour,
   OptionValues,
   StylePackManifest,
   TextPurpose,
   TextValues,
   Value,
 } from '@ord/core';
-
-function themeColour(hex: string, alpha = 1): Colour {
-  const colour = colourOfHex(hex)!;
-  return alpha === 1 ? colour : { ...colour, a: alpha };
-}
-
-/**
- * The theme's names as values: colours (the plate's `surface` and `border` with their opacity,
- * as the widgets' plates have them, and the surface without it and its opacity on its own) and
- * the three font roles, which stand for the role itself (the drawing resolves a role to the
- * theme's font).
- */
-export function themeValues(theme: Readonly<ComponentTheme>): Map<string, Value> {
-  const { colours } = theme;
-  return new Map<string, Value>([
-    ['theme.accent', themeColour(theme.accent)],
-    ['theme.text', themeColour(colours.text)],
-    ['theme.muted', themeColour(colours.muted)],
-    ['theme.surface', themeColour(colours.surface, colours.surfaceAlpha)],
-    ['theme.surfaceSolid', themeColour(colours.surface)],
-    ['theme.surfaceAlpha', colours.surfaceAlpha],
-    ['theme.border', themeColour(colours.border, colours.borderAlpha)],
-    ['theme.judgement.great', themeColour(colours.judgement.great)],
-    ['theme.judgement.ok', themeColour(colours.judgement.ok)],
-    ['theme.judgement.meh', themeColour(colours.judgement.meh)],
-    ['theme.judgement.miss', themeColour(colours.judgement.miss)],
-    ['theme.plate', theme.plate],
-    ['theme.shadow', theme.text.shadow],
-    ['theme.letterSpacing', theme.text.letterSpacing],
-    ['theme.uppercase', theme.text.uppercaseLabels],
-    ['theme.display', 'display'],
-    ['theme.body', 'body'],
-    ['theme.numbers', 'numbers'],
-  ]);
-}
 
 type StyleParam = NonNullable<StylePackManifest['params']>[number];
 

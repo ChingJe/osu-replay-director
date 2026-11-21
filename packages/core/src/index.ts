@@ -269,6 +269,7 @@ export type {
 } from './style-pack/run/frame-types.ts';
 export { compilePack } from './style-pack/run/program.ts';
 export type { PackProgram } from './style-pack/run/program.ts';
+export { themeColour, themeTones, themeValues } from './style-pack/run/theme-values.ts';
 export { colourNumber, colourOfHex } from './style-pack/run/values.ts';
 export type { Colour, Gradient, ImageRef, Item, Value } from './style-pack/run/values.ts';
 export { STYLE_PACK_LIMITS } from './style-pack/limits.ts';

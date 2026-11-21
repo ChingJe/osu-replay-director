@@ -622,3 +622,21 @@ export const SCENE_VALUES: Readonly<Record<string, ExprType>> = typesOf(SCENE_VA
 export function isSceneType(type: StyledType): boolean {
   return (SCENE_KINDS as readonly string[]).includes(type);
 }
+  // Tones between and below the text and muted colours (the classic theme keeps the two its
+  // cards were designed with; any other mixes them from its text and muted colours).
+  'theme.soft': field(
+    'colour',
+    'A tone between the text colour and the muted one, for secondary values.',
+  ),
+  'theme.faint': field('colour', 'A tone fainter than the muted colour, for axis ticks and dates.'),
+  // How the theme draws the cards of the scenes: the plate (`solid`, `outline` or `none`) and the
+  // largest corner radius of a card.
+  'theme.card.plate': field(
+    'text',
+    'How the theme draws the plates of cards: `solid`, `outline` or `none`.',
+  ),
+  'theme.card.radius': field(
+    'number',
+    'The largest corner radius of a card or a tile.',
+    'reference px',
+  ),

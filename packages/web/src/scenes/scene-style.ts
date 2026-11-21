@@ -7,10 +7,9 @@
 
 import { Container, Graphics, Text } from 'pixi.js';
 import type { TextStyleFontWeight, Texture } from 'pixi.js';
-import { CLASSIC_THEME, clampUnit, starColor } from '@ord/core';
+import { clampUnit, starColor, themeTones } from '@ord/core';
 import type { ComponentTheme, SceneData, SceneTextStyle } from '@ord/core';
 import { videoFontFamily } from '../render/hud/font.ts';
-import { mixColour } from '../render/hud/colour-mix.ts';
 import { colourOf, widgetColours } from '../render/hud/widget.ts';
 import { easeOut } from './scene-timing.ts';
 
@@ -53,22 +52,6 @@ function fontList(id: ComponentTheme['fonts']['body']): string[] {
   return [...new Set(videoFontFamily(id))];
 }
 
-/**
- * The secondary tones of a theme's text and muted colours. The classic theme keeps the tones its
- * scenes were designed with; any other mixes them from its two colours.
- */
-function tones(theme: Readonly<ComponentTheme>): { soft: number; faint: number } {
-  const { text, muted } = theme.colours;
-  if (text === CLASSIC_THEME.colours.text && muted === CLASSIC_THEME.colours.muted) {
-    return { soft: 0xd5dae4, faint: 0x8e96a7 };
-  }
-  const mutedColour = colourOf(muted);
-  return {
-    soft: mixColour(colourOf(text), mutedColour, 0.4),
-    faint: mixColour(mutedColour, 0x000000, 0.18),
-  };
-}
-
 /** The scenes' look of `theme`. */
 export function scenePalette(theme: Readonly<ComponentTheme>): ScenePalette {
   const { colours } = theme;
@@ -77,7 +60,7 @@ export function scenePalette(theme: Readonly<ComponentTheme>): ScenePalette {
     accent: colourOf(theme.accent),
     text: colourOf(colours.text),
     muted: colourOf(colours.muted),
-    ...tones(theme),
+    ...themeTones(theme),
     failed: judgement.miss,
     judgement,
     surface: colourOf(colours.surface),
