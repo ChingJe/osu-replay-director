@@ -101,6 +101,11 @@ export class PackRenderer {
     void this.resources.ready.then(() => init.onReady());
   }
 
+  /** Settles when the pack's own pictures and fonts have loaded or failed. */
+  get ready(): Promise<void> {
+    return this.resources.ready;
+  }
+
   /** The parameters' values, by key (a host that fills template parameters changes them). */
   get params(): Map<string, Value> {
     return this.scope.params as Map<string, Value>;
