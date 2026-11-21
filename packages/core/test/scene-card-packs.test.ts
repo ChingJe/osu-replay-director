@@ -241,6 +241,101 @@ describe('the avatar of a player without a picture', () => {
   });
 });
 
+/** The sample play with the plays per month of the player: `counts`, from January 2020 on. */
+function withMonths(counts: number[]): SceneData {
+  const online = {
+    ...ONLINE.player.online!,
+    monthlyPlayCounts: counts.map((count, at) => ({
+      month: `${2020 + Math.floor(at / 12)}-${String((at % 12) + 1).padStart(2, '0')}`,
+      count,
+    })),
+  };
+  return { ...ONLINE, player: { ...ONLINE.player, online } };
+}
+
+describe('the plays per month of the classic card', () => {
+  const at = (id: string) => `c12${id}`;
+
+  it('are drawn from two months on, and left out for fewer', () => {
+    const drawn = (counts: number[]) =>
+      byId(
+        cardFrame(PLAYER_CARD_CLASSIC, withMonths(counts), { align: 'center' }, 4000),
+        'c12group',
+      );
+    expect(drawn([5])).toBeUndefined();
+    expect(drawn([5, 6])).toBeDefined();
+  });
+
+  it('strokes only the line of the months, while the area is filled along the baseline', () => {
+    const frame = cardFrame(
+      PLAYER_CARD_CLASSIC,
+      withMonths([1, 5, 3, 8, 2]),
+      { align: 'center' },
+      4000,
+    );
+    const area = byId(frame, at('area'))!.node;
+    expect(area.type === 'polygon' && area.linePoints?.length).toBe(10);
+    expect(area.type === 'polygon' && area.points.length).toBe(14);
+  });
+
+  it('puts the label of the highest month to its left only when it is far enough from the left edge', () => {
+    // 100 months with the peak at a share of the chart: the label stands left of it from 180 px in.
+    const peakAt = (share: number): SceneData => {
+      const counts = Array.from({ length: 101 }, () => 10);
+      counts[Math.round(share * 100)] = 500;
+      return withMonths(counts);
+    };
+    const sideOf = (share: number): string | null => {
+      const frame = cardFrame(PLAYER_CARD_CLASSIC, peakAt(share), { align: 'center' }, 4000);
+      return byId(frame, at('labelboxleft'))
+        ? 'left'
+        : byId(frame, at('labelboxright'))
+          ? 'right'
+          : null;
+    };
+    // The chart is 804 px of months wide: 15 % is 120 px in (right), 25 % is 201 px in (left).
+    expect(sideOf(0)).toBe('right');
+    expect(sideOf(0.15)).toBe('right');
+    expect(sideOf(0.25)).toBe('left');
+    expect(sideOf(1)).toBe('left');
+  });
+});
+
+describe('the text and the country of the classic card', () => {
+  it('shrinks a name that is too wide for its column, in both directions', () => {
+    const data = {
+      ...ONLINE,
+      player: { ...ONLINE.player, name: 'A name that is much too wide for its column' },
+    };
+    const frame = cardFrame(PLAYER_CARD_CLASSIC, data, { align: 'center' }, 4000);
+    const name = byId(frame, 'c2text')!.node;
+    expect(name.type === 'text' && name.shrink).toBeLessThan(1);
+    expect(name.type === 'text' && name.shrinkBoth).toBe(true);
+    // A short one keeps its size.
+    const shortName = { ...ONLINE, player: { ...ONLINE.player, name: 'Al' } };
+    const short = byId(
+      cardFrame(PLAYER_CARD_CLASSIC, shortName, { align: 'center' }, 4000),
+      'c2text',
+    )!.node;
+    expect(short.type === 'text' && short.shrink).toBe(1);
+  });
+
+  it('keeps room round the glyphs of a text with a shadow, and none round the code of the country', () => {
+    const frame = cardFrame(PLAYER_CARD_CLASSIC, ONLINE, { align: 'center' }, 4000);
+    const name = byId(frame, 'c2text')!.node;
+    expect(name.type === 'text' && name.bleed).toBe(12);
+    const code = byId(frame, 'c4code')!.node;
+    expect(code.type === 'text' && code.bleed).toBeUndefined();
+    expect(code.type === 'text' && code.shadow).toBeNull();
+  });
+
+  it('rounds the pill of the country by a sixth of its height, a little less', () => {
+    const frame = cardFrame(PLAYER_CARD_CLASSIC, ONLINE, { align: 'center' }, 4000);
+    const pill = byId(frame, 'c4pill')!.node;
+    expect(pill.type === 'rect' && pill.radius).toEqual([6.4, 6.4, 6.4, 6.4]);
+  });
+});
+
 describe('how the cards enter', () => {
   const elements = classicElements('center');
   const name = (frame: FrameNode[]) =>
@@ -427,6 +522,20 @@ describe('the generator', () => {
   it('makes the elements of a row at the same height one row, and the others rows below', () => {
     const pack = tiny([PANEL, TITLE, NAME]);
     expect(nodesOf(pack).filter((node) => String(node.id).startsWith('krow'))).toHaveLength(1);
+    // Something beside the panel at its height joins its row; something below is a row of its own.
+    const beside = element('beside', 'text', rect(1760, 400, 120, 40), {
+      text: 'Beside',
+      enter: motion('fade', 0),
+    });
+    const together = tiny([PANEL, TITLE, beside]);
+    expect(nodesOf(together).filter((node) => String(node.id).startsWith('krow'))).toHaveLength(1);
+    const below = element('below', 'text', rect(1760, 900, 120, 40), {
+      text: 'Below',
+      enter: motion('fade', 0),
+    });
+    expect(
+      nodesOf(tiny([PANEL, TITLE, below])).filter((node) => String(node.id).startsWith('krow')),
+    ).toHaveLength(2);
   });
 
   it('writes the entrance as the card’s time put through a cubic ease-out, in one variable for each delay and duration', () => {
