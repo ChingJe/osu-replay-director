@@ -98,6 +98,10 @@ export class ScenePackView implements SceneView {
     this.media = media ?? windowAssetMedia();
     this.timing = sceneTimingOf(pack.manifest);
     this.values = sceneValues(data);
+    // A picture that cannot be drawn (the avatar did not load) is no picture: the card shows what
+    // it shows for a player who has none.
+    if (images.avatar === null) this.values.set('player.avatar', null);
+    if (images.background === null) this.values.set('beatmap.background', null);
     this.textures = [images.avatar, images.background].filter(
       (texture): texture is Texture => texture !== null,
     );

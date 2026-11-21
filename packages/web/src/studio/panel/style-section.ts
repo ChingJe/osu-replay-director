@@ -3,12 +3,12 @@
  * a HUD element (`element-rows.ts`) and a card (`scene-inspector.ts`). A section is the style
  * picker (the tiles of the built-in styles, the "Installed packs" group and the "+" that installs
  * a pack of this type), a note when the chosen style is not installed, the form of the style's
- * options, "Reset options" and, for an installed pack, what it says about itself with the button
- * that removes it. What a change does (which history step, which part of the project) is the
+ * options, "Reset options" (for a style that is a pack) and, for an installed pack, what it says
+ * about itself with the button that removes it. What a change does (which history step, which part of the project) is the
  * caller's: the section only tells it.
  */
 
-import { resolveStyle } from '@ord/core';
+import { BUILTIN_PACKS, resolveStyle } from '@ord/core';
 import type {
   InstalledStylePack,
   OptionSpec,
@@ -51,7 +51,7 @@ export interface StyleSectionInput {
   /** A pack of this type was installed from the "+": use it. */
   readonly onInstalled: (pack: InstalledStylePack) => void;
   readonly onOption: (key: string, value: OptionValue) => void;
-  /** "Reset options" (shown for an installed pack's style): its options back to their defaults. */
+  /** "Reset options" (shown for a style that is a pack): its options back to their defaults. */
   readonly onReset: () => void;
   /** Options the caller shows elsewhere; they are left out of the form. */
   readonly hidden?: (spec: OptionSpec) => boolean;
@@ -241,7 +241,8 @@ export function styleSection(input: StyleSectionInput): HTMLElement[] {
         input.files,
       ),
     );
-    if (style.pack !== undefined) {
+    // Every style that is a pack, the application's own included, can be put back to its defaults.
+    if (style.pack !== undefined || BUILTIN_PACKS.some((entry) => entry.manifest.id === style.id)) {
       parts.push(actions(button('Reset options', 'reset-style-options', input.onReset)));
     }
   }

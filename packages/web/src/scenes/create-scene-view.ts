@@ -4,7 +4,7 @@
  * from its template (`PixiSceneView`), until the built-in cards are style packs too.
  */
 
-import { sceneStyleTemplate } from '@ord/core';
+import { BUILTIN_PACKS, sceneStyleTemplate } from '@ord/core';
 import type { ComponentTheme, SceneChoice, SceneData } from '@ord/core';
 import { installedPacks } from '../render/pack/installed-packs.ts';
 import { createScenePackView } from './scene-pack-view.ts';
@@ -12,11 +12,18 @@ import type { ScenePackSource } from './scene-pack-view.ts';
 import { createTemplateSceneView } from './scene-view.ts';
 import type { SceneView } from './scene-view.ts';
 
-/** The installed pack of scene style `styleId`; undefined for any other style. */
+/**
+ * The pack of scene style `styleId`: a built-in pack or an installed one; undefined for any other
+ * style.
+ */
 export function scenePackOf(styleId: string): ScenePackSource | undefined {
-  const pack = installedPacks().find((entry) => entry.manifest.id === styleId);
+  const installed = installedPacks().find((entry) => entry.manifest.id === styleId);
+  const pack = installed ?? BUILTIN_PACKS.find((entry) => entry.manifest.id === styleId);
   if (pack === undefined || pack.manifest.scene === undefined) return undefined;
-  return { sha256: pack.sha256, manifest: { ...pack.manifest, scene: pack.manifest.scene } };
+  return {
+    sha256: installed?.sha256 ?? null,
+    manifest: { ...pack.manifest, scene: pack.manifest.scene },
+  };
 }
 
 /**

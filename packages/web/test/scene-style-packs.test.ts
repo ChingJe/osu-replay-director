@@ -84,8 +84,8 @@ describe('a scene chosen in an installed pack', () => {
     });
     setInstalledPacks([]);
     expect(projectScenesOf(scenes).playerCard).toEqual({
-      styleId: 'builtin:playerCard.centred',
-      options: {},
+      styleId: 'builtin:playerCard.classic',
+      options: { align: 'center', accent: 'accent' },
     });
   });
 
@@ -104,7 +104,12 @@ describe('a scene chosen in an installed pack', () => {
   it('is drawn from the pack only when it is a scene’s pack', () => {
     setInstalledPacks([installed('playerCard')]);
     expect(scenePackOf('example:playerCard.plain')?.sha256).toBe(SHA);
-    expect(scenePackOf('builtin:playerCard.centred')).toBeUndefined();
+    expect(scenePackOf('builtin:results.classic')).toBeUndefined();
+    // A built-in card that is a pack is drawn from its pack, which has no archive.
+    expect(scenePackOf('builtin:playerCard.classic')?.sha256).toBeNull();
+    expect(scenePackOf('builtin:playerCard.classic')?.manifest.id).toBe(
+      'builtin:playerCard.classic',
+    );
     expect(scenePackOf('example:playerCard.other')).toBeUndefined();
   });
 
@@ -148,7 +153,7 @@ describe('the export job of a project with a scene in a pack', () => {
   it('draws the default card, and carries no pack, once the pack is removed', () => {
     const made = job({ ...settingsScenes(DEFAULT_PREFS.export), playerCard: CHOICE });
     expect(made.look.stylePacks).toEqual([]);
-    expect(made.look.scenes.playerCard.styleId).toBe('builtin:playerCard.centred');
+    expect(made.look.scenes.playerCard.styleId).toBe('builtin:playerCard.classic');
     expect(checkExportJob(made)).toBeNull();
   });
 });

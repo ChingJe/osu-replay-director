@@ -126,18 +126,14 @@ describe('the inspector of a card clip', () => {
       .locator('xpath=..')
       .getAttribute('data-tip');
     expect(tip).toContain('natural length (4.2 s)');
-    // The built-in styles, the left-aligned and the compact ones, with none of the packs' group.
+    // The built-in styles, the classic and the compact ones, with none of the packs' group.
     const styles = await page
       .locator('[data-studio="styles"] [data-style]')
       .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-style')));
-    expect(styles).toEqual([
-      'builtin:playerCard.centred',
-      'builtin:playerCard.left',
-      'builtin:playerCard.compact',
-    ]);
+    expect(styles).toEqual(['builtin:playerCard.classic', 'builtin:playerCard.compact']);
     expect(await page.locator('[data-studio="fold-style-packs"]').count()).toBe(0);
     expect(
-      await page.locator('[data-style="builtin:playerCard.centred"]').getAttribute('aria-pressed'),
+      await page.locator('[data-style="builtin:playerCard.classic"]').getAttribute('aria-pressed'),
     ).toBe('true');
     // Built-in styles have no pack to show or remove.
     expect(await page.locator('[data-studio="remove-style-pack"]').count()).toBe(0);

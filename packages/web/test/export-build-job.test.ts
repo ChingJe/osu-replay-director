@@ -160,7 +160,10 @@ describe('buildExportJob', () => {
     });
     expect(job.look.layout).toEqual(layout);
     expect(job.look.theme).toEqual({ ...CLASSIC_THEME, accent: '#ff0000' });
-    expect(job.look.scenes.playerCard.styleId).toBe('builtin:playerCard.left');
+    expect(job.look.scenes.playerCard).toEqual({
+      styleId: 'builtin:playerCard.classic',
+      options: { align: 'left', accent: 'accent' },
+    });
     expect(job.look.scenes.beatmapCard.styleId).toBe('builtin:beatmapCard.left');
     expect(job).not.toHaveProperty('audio');
     expect(job.timeline.master).toEqual({ volumeDb: 0, normalize: true, targetLufs: -14 });
@@ -194,7 +197,7 @@ describe('buildExportJob', () => {
       project: { ...project(), scenes },
     });
     expect(checkExportJob(job)).toBeNull();
-    expect(job.look.scenes.playerCard.styleId).toBe('builtin:playerCard.centred');
+    expect(job.look.scenes.playerCard.styleId).toBe('builtin:playerCard.classic');
     expect(job.look.scenes.results.styleId).toBe('builtin:results.classic');
     expect(job.look.scenes.results.options).toEqual({});
   });

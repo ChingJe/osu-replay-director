@@ -33,8 +33,15 @@ function storedWithoutScenes(project: StudioProject): unknown {
 
 describe('the scenes of a project', () => {
   it('come from the export settings for a new project', () => {
-    expect(CENTRED.playerCard).toEqual({ styleId: 'builtin:playerCard.centred', options: {} });
-    expect(LEFT_CLASSIC.playerCard.styleId).toBe('builtin:playerCard.left');
+    expect(CENTRED.playerCard).toEqual({
+      styleId: 'builtin:playerCard.classic',
+      options: { align: 'center', accent: 'accent' },
+    });
+    // The left-aligned card is the classic card with its alignment option.
+    expect(LEFT_CLASSIC.playerCard).toEqual({
+      styleId: 'builtin:playerCard.classic',
+      options: { align: 'left', accent: 'accent' },
+    });
     expect(LEFT_CLASSIC.beatmapCard.styleId).toBe('builtin:beatmapCard.left');
     // There is no scene of its own for a failure: the results come after the failure effect.
     expect(Object.keys(CENTRED).sort()).toEqual(['beatmapCard', 'playerCard', 'results']);
@@ -62,7 +69,7 @@ describe('the scenes of a project', () => {
     const project = loadProject('replay:1', CENTRED, store);
     const scenes = {
       ...project.scenes,
-      playerCard: { styleId: 'builtin:playerCard.left', options: {} },
+      playerCard: { styleId: 'builtin:playerCard.compact', options: {} },
     };
     saveProject('replay:1', { ...project, scenes }, store);
     expect(loadProject('replay:1', CENTRED, store).scenes).toEqual(scenes);

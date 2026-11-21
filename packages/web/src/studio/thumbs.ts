@@ -150,39 +150,6 @@ interface SceneThumb {
 
 /** The miniatures of the scene styles, by style id. */
 const SCENE_THUMBS: Readonly<Record<string, SceneThumb>> = {
-  'builtin:playerCard.centred': {
-    look: 'glass',
-    parts: [
-      ['card', 11, 18, 78, 63],
-      ['dot', 18, 24, 14, 24],
-      ['line', 15, 52, 22, 6],
-      ['line', 42, 24, 18, 10],
-      ['line', 64, 24, 18, 10],
-      ['tile', 42, 40, 40, 9],
-      ['area', 42, 54, 40, 22],
-    ],
-  },
-  'builtin:playerCard.left': {
-    look: 'glass',
-    parts: [
-      ['card', 6, 18, 64, 63],
-      ['dot', 10, 24, 14, 24],
-      ['line', 10, 52, 20, 6],
-      ['line', 34, 24, 15, 10],
-      ['line', 52, 24, 14, 10],
-      ['tile', 34, 40, 32, 9],
-      ['area', 34, 54, 32, 22],
-    ],
-  },
-  'builtin:playerCard.compact': {
-    look: 'flat',
-    parts: [
-      ['card', 19, 30, 62, 40],
-      ['dot', 22, 35, 11, 19],
-      ['line', 36, 36, 30, 7],
-      ['tile', 36, 52, 42, 10],
-    ],
-  },
   'builtin:beatmapCard.centred': {
     look: 'glass',
     parts: [

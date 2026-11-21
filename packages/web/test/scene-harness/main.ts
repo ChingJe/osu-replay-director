@@ -5,6 +5,7 @@
 import { Application, Container, Graphics, Text, Texture } from 'pixi.js';
 import {
   BUILTIN_LAYOUT_PRESETS,
+  BUILTIN_PACKS,
   BUILTIN_STYLES,
   CLASSIC_THEME,
   DEFAULT_SCENE_STYLE,
@@ -17,8 +18,10 @@ import type { FailureStyle, SceneKind } from '@ord/core';
 import { BackgroundView } from '../../src/render/background-view.ts';
 import { PlayLook } from '../../src/render/play-look.ts';
 import { createFailureEffect } from '../../src/scenes/failure-effect.ts';
+import { createScenePackView } from '../../src/scenes/scene-pack-view.ts';
+import type { ScenePackSource } from '../../src/scenes/scene-pack-view.ts';
 import { createTemplateSceneView } from '../../src/scenes/scene-view.ts';
-import type { TemplateLook } from '../../src/scenes/scene-view.ts';
+import type { SceneView, TemplateLook } from '../../src/scenes/scene-view.ts';
 import '../../src/fonts.css';
 import { useSoftwareTextCanvases } from '../../src/render/text-canvas.ts';
 import { sampleSceneData } from '../../../../test-support/scene-data.ts';
@@ -175,11 +178,36 @@ function fakeGameplay(width: number, height: number): Container {
   return stage;
 }
 
+/** What draws a scene: a template, or a built-in style pack of a card. */
+type SceneLook =
+  | { kind: 'template'; look: TemplateLook }
+  | { kind: 'pack'; pack: ScenePackSource; options: OptionValues };
+
 /** The look of a scene in the style `styleId` with `options` (completed with the defaults). */
-function styledLook(kind: SceneShot['kind'], styleId: string, options: OptionValues): TemplateLook {
+function styledLook(kind: SceneShot['kind'], styleId: string, options: OptionValues): SceneLook {
   const scenes = { ...BUILTIN_LAYOUT_PRESETS[0]!.scenes, [kind]: { styleId, options } };
   const choice = resolveSceneLooks(scenes, BUILTIN_STYLES).scenes[kind];
-  return { template: sceneStyleTemplate(choice.styleId)!, options: choice.options };
+  const pack = BUILTIN_PACKS.find((entry) => entry.manifest.id === choice.styleId);
+  if (pack !== undefined) {
+    const manifest = { ...pack.manifest, scene: pack.manifest.scene! };
+    return { kind: 'pack', pack: { manifest, sha256: null }, options: choice.options };
+  }
+  return {
+    kind: 'template',
+    look: { template: sceneStyleTemplate(choice.styleId)!, options: choice.options },
+  };
+}
+
+/** The card a shot draws: the settings' (the intro cards centred or left), or the style it names. */
+function shotLook(shot: SceneShot): SceneLook {
+  if (shot.styleId !== undefined) return styledLook(shot.kind, shot.styleId, shot.options ?? {});
+  if (shot.kind === 'playerCard') {
+    return styledLook(shot.kind, 'builtin:playerCard.classic', { align: shot.align });
+  }
+  return {
+    kind: 'template',
+    look: { template: builtinSceneTemplate(shot.kind, { align: shot.align }), options: {} },
+  };
 }
 
 // Drawn as the video draws its scenes: with the text canvases in software (the renderer installs
@@ -223,21 +251,22 @@ window.__sceneHarness = {
 
   async scene(shot) {
     const app = await application(shot.width, shot.height);
-    const look: TemplateLook =
-      shot.styleId === undefined
-        ? {
-            template: builtinSceneTemplate(shot.kind, { align: shot.align }),
-            options: {},
-          }
-        : styledLook(shot.kind, shot.styleId, shot.options ?? {});
+    const look = shotLook(shot);
     const data = sampleSceneData({ online: shot.online, failed: shot.failed });
     if (shot.noStrains === true) data.beatmap.strains = null;
     const preset = BUILTIN_LAYOUT_PRESETS.find((entry) => entry.id === shot.preset);
     const theme =
       preset?.theme ?? classicThemeWithAccent(shot.accent ?? DEFAULT_SCENE_STYLE.accent);
-    const view = await createTemplateSceneView(look, data, theme, {
-      avatar: shot.online ? await pictureUrl(256, 256, [250, 290]) : null,
-    });
+    const avatar = shot.online ? await pictureUrl(256, 256, [250, 290]) : null;
+    const view: SceneView =
+      look.kind === 'pack'
+        ? await createScenePackView(
+            { pack: look.pack, options: look.options, theme, data },
+            { avatar, background: null },
+          )
+        : await createTemplateSceneView(look.look, data, theme, { avatar });
+    const background =
+      look.kind === 'pack' ? look.pack.manifest.scene.background : look.look.template.background;
     let behind: BackgroundView | null = null;
     let picture: Texture | null = null;
     if (shot.background) {
@@ -246,7 +275,7 @@ window.__sceneHarness = {
       await image.decode();
       picture = Texture.from(await createImageBitmap(image));
       behind = new BackgroundView(picture);
-      const { blur, dim } = look.template.background;
+      const { blur, dim } = background as { blur: number; dim: number };
       behind.update(
         { width: shot.width, height: shot.height },
         { blur: (blur * shot.height) / 1080, dim },

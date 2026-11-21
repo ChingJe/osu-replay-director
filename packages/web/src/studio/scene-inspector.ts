@@ -10,6 +10,7 @@ import type { OptionValue, SceneChoice, SceneKind, StyleDefinition } from '@ord/
 import type { VideoClip } from '@ord/core/edit';
 import { el } from '../dom.ts';
 import { currentStyles } from '../render/pack/installed-packs.ts';
+import { scenePackOf } from '../scenes/create-scene-view.ts';
 import { drawnSceneTiming, lengthText } from '../scenes/drawn-timing.ts';
 import type { StudioState } from '../project/studio-state.ts';
 import { sceneName } from './timeline/labels.ts';
@@ -97,7 +98,7 @@ function sceneStyleRows(ctx: PanelContext, kind: SceneKind): HTMLElement[] {
     folds: ctx.styleFolds,
     files: ctx.files,
     thumb: (style) =>
-      style.pack === undefined
+      scenePackOf(style.id) === undefined
         ? sceneStyleThumb(style.id)
         : sceneStillThumb(
             style,
