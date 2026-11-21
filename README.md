@@ -96,10 +96,14 @@ yourself to export with a hardware encoder. macOS is not supported.
 **Linux** (`osu-replay-director-<version>-linux-x64.tar.gz`):
 
 1. Extract it anywhere you can write to: `tar -xzf osu-replay-director-*-linux-x64.tar.gz`.
-2. Run `./osu-replay-director` inside the extracted folder. If it stops at once with a sandbox
-   error (some distributions limit what unprivileged programs may do), start it with
-   `--no-sandbox`: the app only ever loads its own pages.
-3. To update, download the new archive and replace the folder. Your data is kept elsewhere (see
+2. Where unprivileged programs may not create user namespaces (recent Ubuntu, for example),
+   the app's sandbox needs its helper program set up once. Run this in the extracted folder
+   (it asks for your password):
+   `sudo chown root:root chrome-sandbox && sudo chmod 4755 chrome-sandbox`.
+   If you skip it there, the app stops at start with a message saying that `chrome-sandbox`
+   must be owned by root and have mode 4755.
+3. Run `./osu-replay-director` inside the extracted folder.
+4. To update, download the new archive and replace the folder. Your data is kept elsewhere (see
    the folder tables below).
 
 **Checking for updates:** the app looks at this project's releases page when it starts, at most
