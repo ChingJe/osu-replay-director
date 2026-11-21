@@ -89,7 +89,7 @@ export interface WidgetSources {
   playerName: string;
   /**
    * The profile pictures of the leaderboard's players and the player, each player once
-   * (`osuApi.avatars`; an export's are its job's, `ExportLook.avatars`). A player not listed has
+   * (`osuApi.pictures`; an export's are its job's, `ExportLook.avatars`). A player not listed has
    * none: the widgets draw their initial. Empty without the API.
    */
   avatars: AvatarRef[];

@@ -16,7 +16,7 @@ import type { EmptyRequest } from './api.ts';
 import type { ImportResult, ReplayRank } from './api-library.ts';
 import type { ScoreStatistics } from './api-performance.ts';
 import type { AppliedMod } from './mods.ts';
-import { MAX_AVATARS } from './asset-refs.ts';
+import { MAX_PICTURES } from './asset-refs.ts';
 
 /**
  * Most requests the application sends in any 60 seconds, all kinds together: half of the 60 the
@@ -101,10 +101,29 @@ export interface OsuUserSummary {
   /** ISO 3166-1 alpha-2, upper case; null when unknown. */
   countryCode: string | null;
   /**
-   * Where the player's profile picture is, on the website's image host (`isAvatarUrl`); null
+   * Where the player's profile picture is, on the website's image host (`isWebsitePictureUrl`); null
    * when they have none (the website's stand-in picture) or the website named another host.
    */
   avatarUrl: string | null;
+}
+
+/**
+ * The beatmap of a score as the website names it when it sends the score with the beatmap (a
+ * player's best scores do; a beatmap's leaderboard does not).
+ */
+export interface OsuScoreBeatmap {
+  title: string;
+  /** Difficulty name. */
+  version: string;
+  /** The set's card cover (`isWebsitePictureUrl`); null when the website names none. */
+  coverUrl: string | null;
+}
+
+/** A badge a player was awarded, as the profile lists it. */
+export interface OsuBadge {
+  /** The badge's picture (`isWebsitePictureUrl`): the 2x one when the website has it. */
+  imageUrl: string;
+  description: string;
 }
 
 /** A score on the website (osu!standard only). */
@@ -115,6 +134,8 @@ export interface OsuScore {
   legacyScoreId: number | null;
   user: OsuUserSummary;
   beatmapId: number;
+  /** The beatmap's title, difficulty and cover, when the website sent them with the score. */
+  beatmap?: OsuScoreBeatmap;
   /** As a replay of the score would carry them (a stable score's include `CL`). */
   mods: AppliedMod[];
   statistics: ScoreStatistics;
@@ -157,11 +178,21 @@ export interface OsuUser extends OsuUserSummary {
   playTimeSeconds: number;
   /** Level with its progress, e.g. 102.64. */
   level: number;
+  /** How many badges the player has. */
   badges: number;
+  /** The first {@link MAX_BADGE_LIST} of them, in the website's order. */
+  badgeList: OsuBadge[];
+  /** The picture on top of the profile (`isWebsitePictureUrl`); null when the website names none. */
+  coverUrl: string | null;
+  /** The player's country by name (`Finland`); null when unknown. */
+  countryName: string | null;
   /** Plays per month, oldest first; `month` is `YYYY-MM`. */
   monthlyPlayCounts: { month: string; count: number }[];
   fetchedAt: number;
 }
+
+/** Most badges {@link OsuUser.badgeList} keeps: as many as a card shows. */
+export const MAX_BADGE_LIST = 8;
 
 /**
  * How many scores the application asks of a difficulty's leaderboard (`osuApi.leaderboard`),
@@ -177,8 +208,8 @@ export const LEADERBOARD_SIZE = 50;
  */
 export const TOP_PLAYS_SIZE = 100;
 
-/** Most pictures one `osuApi.avatars` request asks for: as many as a play shows. */
-export const MAX_AVATARS_PER_REQUEST = MAX_AVATARS;
+/** Most pictures one `osuApi.pictures` request asks for: as many as a play shows. */
+export const MAX_PICTURES_PER_REQUEST = MAX_PICTURES;
 
 /**
  * A score link as the user pastes it: `https://osu.ppy.sh/scores/{id}` (any score), or
@@ -245,14 +276,16 @@ export interface OsuApiChannels {
   /** A player's best scores (pp order), at most `limit` (1–100). */
   'osuApi.userBest': { request: { userId: number; limit: number }; response: OsuScore[] };
   /**
-   * Downloads profile pictures (`OsuUserSummary.avatarUrl`, at most
-   * {@link MAX_AVATARS_PER_REQUEST}) from the image host, a few at a time, and keeps them in the
-   * cache folder: for each address in order, the SHA-256 of the picture (lower-case hex), which
-   * the page reads at `ord://avatar/<sha256>`; null for one that is not on the image host, could
-   * not be downloaded or is not a picture taken. The downloads are not API requests: they need no
-   * token and do not count towards the limit. Pictures already kept are not downloaded again.
+   * Downloads pictures of the website (profile pictures, covers, badges, beatmap covers: the
+   * addresses the API's answers carry, `isWebsitePictureUrl`; at most
+   * {@link MAX_PICTURES_PER_REQUEST}) from the image hosts, a few at a time, and keeps them in
+   * the cache folder: for each address in order, the SHA-256 of the picture (lower-case hex),
+   * which the page reads at `ord://picture/<sha256>`; null for one that is not an address
+   * the application downloads from, could not be downloaded or is not a picture taken. The
+   * downloads are not API requests: they need no token and do not count towards the limit.
+   * Pictures already kept are not downloaded again.
    */
-  'osuApi.avatars': { request: { urls: string[] }; response: (string | null)[] };
+  'osuApi.pictures': { request: { urls: string[] }; response: (string | null)[] };
   /**
    * What a pasted link names. BAD_REQUEST when `link` is not a score link (`parseScoreLink`),
    * NOT_FOUND for a score the website does not have (or not an osu!standard one).
@@ -277,7 +310,7 @@ export const OSU_API_IPC_CHANNELS = [
   'osuApi.cachedLeaderboard',
   'osuApi.user',
   'osuApi.userBest',
-  'osuApi.avatars',
+  'osuApi.pictures',
   'osuApi.scoreLink',
   'osuApi.downloadReplay',
 ] as const satisfies readonly (keyof OsuApiChannels)[];

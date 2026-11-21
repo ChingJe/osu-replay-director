@@ -5,6 +5,7 @@
  */
 
 import { fail, integer, list, object, oneOf, pattern, text } from './field-checks.ts';
+import { isWebsitePictureUrl } from './osu-api/picture-url.ts';
 
 export const ASSET_TYPES = [
   'png',
@@ -59,7 +60,7 @@ export interface AssetRef {
 
 /**
  * A player's profile picture as the application keeps it (downloaded from the osu! website by
- * `osuApi.avatars`): by the player's id on the website and the SHA-256 of the picture.
+ * `osuApi.pictures`): by the player's id on the website and the SHA-256 of the picture.
  */
 export interface AvatarRef {
   userId: number;
@@ -68,6 +69,24 @@ export interface AvatarRef {
 
 /** Most profile pictures one play shows: its leaderboard's 50 players, its own, and room to spare. */
 export const MAX_AVATARS = 101;
+
+/**
+ * A picture of the website other than a player's profile picture (a profile cover, a badge, the
+ * card cover of a beatmap), as the application keeps it: by the address it came from and the
+ * SHA-256 of the picture.
+ */
+export interface PictureRef {
+  /** An address `isWebsitePictureUrl` accepts. */
+  url: string;
+  sha256: string;
+}
+
+/**
+ * Most pictures one `osuApi.pictures` request asks for, and most a play shows: its profile
+ * pictures (up to {@link MAX_AVATARS}), the player's cover (1), badges (8) and the covers of the
+ * best scores in view (9), with room to spare.
+ */
+export const MAX_PICTURES = 120;
 
 /** Throws `Invalid` at the first entry of `value` that is not an `AvatarRef`, or a player listed twice. */
 export function checkAvatarRefs(value: unknown, path: string): void {
@@ -79,6 +98,21 @@ export function checkAvatarRefs(value: unknown, path: string): void {
     const userId = integer(fields.userId, `${at}.userId`, 1, Number.MAX_SAFE_INTEGER);
     if (players.has(userId)) fail(`${at}.userId`, 'a player not listed before');
     players.add(userId);
+    pattern(fields.sha256, `${at}.sha256`, SHA256_HEX, 'a SHA-256 in lower-case hex');
+  }
+}
+
+/** Throws `Invalid` at the first entry of `value` that is not a `PictureRef`, or an address listed twice. */
+export function checkPictureRefs(value: unknown, path: string): void {
+  const pictures = list(value, path, MAX_PICTURES);
+  const urls = new Set<string>();
+  for (const [index, picture] of pictures.entries()) {
+    const at = `${path}[${index}]`;
+    const fields = object(picture, at, ['url', 'sha256']);
+    const url = text(fields.url, `${at}.url`, 2100);
+    if (!isWebsitePictureUrl(url)) fail(`${at}.url`, 'a picture of the website’s image hosts');
+    if (urls.has(url)) fail(`${at}.url`, 'an address not listed before');
+    urls.add(url);
     pattern(fields.sha256, `${at}.sha256`, SHA256_HEX, 'a SHA-256 in lower-case hex');
   }
 }

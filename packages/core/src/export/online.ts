@@ -11,10 +11,11 @@
  * names.
  */
 
-import { checkAvatarRefs } from '../asset-refs.ts';
-import type { AvatarRef } from '../asset-refs.ts';
+import { checkAvatarRefs, checkPictureRefs } from '../asset-refs.ts';
+import type { AvatarRef, PictureRef } from '../asset-refs.ts';
 import type { ReplayRank } from '../api-library.ts';
-import { isAvatarUrl } from '../osu-api/avatar-url.ts';
+import { websitePictureKind } from '../osu-api/picture-url.ts';
+import { MAX_BADGE_LIST } from '../api-osu.ts';
 import type { OsuBeatmap, OsuRankStatus, OsuScore, OsuUser } from '../api-osu.ts';
 import type { ScoreStatistics } from '../api-performance.ts';
 import {
@@ -50,6 +51,11 @@ export interface ExportOnline {
   topPlays: OsuScore[] | null;
   /** The profile pictures the video draws, each of a player named above. */
   avatars: AvatarRef[];
+  /**
+   * The other pictures of the website the video draws (the player's cover and badges, the covers
+   * of the best scores in view), each of an address the data above names.
+   */
+  pictures: PictureRef[];
 }
 
 /** The most scores the website gives of a leaderboard or of a player's best. */
@@ -110,12 +116,24 @@ function checkSummary(fields: Record<string, unknown>, path: string): number {
     pattern(code, `${path}.countryCode`, /^[A-Z]{2}$/, 'a country code'),
   );
   nullable(fields.avatarUrl, (url) => {
-    if (typeof url !== 'string' || !isAvatarUrl(url)) {
+    if (typeof url !== 'string' || websitePictureKind(url) !== 'avatar') {
       fail(`${path}.avatarUrl`, 'a picture of the website’s image host');
     }
     return url;
   });
   return userId;
+}
+
+/** A picture's address of the website's image hosts; the caller says which kind it is. */
+function pictureUrl(
+  value: unknown,
+  path: string,
+  kind: 'cover' | 'badge' | 'beatmapCover',
+): string {
+  if (typeof value !== 'string' || websitePictureKind(value) !== kind) {
+    fail(path, `a ${kind} picture of the website’s image host`);
+  }
+  return value;
 }
 
 function checkBeatmap(value: unknown, path: string): void {
@@ -150,27 +168,40 @@ function checkBeatmap(value: unknown, path: string): void {
 
 /** Checks a score; returns its player's id. */
 function checkScore(value: unknown, path: string): number {
-  const fields = object(value, path, [
-    'scoreId',
-    'legacyScoreId',
-    'user',
-    'beatmapId',
-    'mods',
-    'statistics',
-    'maxCombo',
-    'accuracy',
-    'rank',
-    'pp',
-    'totalScore',
-    'legacyTotalScore',
-    'endedAt',
-    'passed',
-    'hasReplay',
-  ]);
+  const fields = object(
+    value,
+    path,
+    [
+      'scoreId',
+      'legacyScoreId',
+      'user',
+      'beatmapId',
+      'mods',
+      'statistics',
+      'maxCombo',
+      'accuracy',
+      'rank',
+      'pp',
+      'totalScore',
+      'legacyTotalScore',
+      'endedAt',
+      'passed',
+      'hasReplay',
+    ],
+    ['beatmap'],
+  );
   id(fields.scoreId, `${path}.scoreId`);
   nullable(fields.legacyScoreId, (legacy) => id(legacy, `${path}.legacyScoreId`));
   const userId = checkSummary(object(fields.user, `${path}.user`, SUMMARY_FIELDS), `${path}.user`);
   id(fields.beatmapId, `${path}.beatmapId`);
+  if (fields.beatmap !== undefined) {
+    const beatmap = object(fields.beatmap, `${path}.beatmap`, ['title', 'version', 'coverUrl']);
+    text(beatmap.title, `${path}.beatmap.title`, MAX_TEXT, 0);
+    text(beatmap.version, `${path}.beatmap.version`, MAX_TEXT, 0);
+    nullable(beatmap.coverUrl, (url) =>
+      pictureUrl(url, `${path}.beatmap.coverUrl`, 'beatmapCover'),
+    );
+  }
   checkMods(fields.mods, `${path}.mods`);
   const statistics = object(fields.statistics, `${path}.statistics`, STATISTICS);
   for (const key of STATISTICS) count(statistics[key], `${path}.statistics.${key}`);
@@ -198,6 +229,9 @@ function checkUser(value: unknown, path: string): number {
     'playTimeSeconds',
     'level',
     'badges',
+    'badgeList',
+    'coverUrl',
+    'countryName',
     'monthlyPlayCounts',
     'fetchedAt',
   ]);
@@ -210,6 +244,18 @@ function checkUser(value: unknown, path: string): number {
   count(fields.playTimeSeconds, `${path}.playTimeSeconds`);
   number(fields.level, `${path}.level`, 0, 1000);
   count(fields.badges, `${path}.badges`);
+  for (const [index, badge] of list(
+    fields.badgeList,
+    `${path}.badgeList`,
+    MAX_BADGE_LIST,
+  ).entries()) {
+    const at = `${path}.badgeList[${index}]`;
+    const entry = object(badge, at, ['imageUrl', 'description']);
+    pictureUrl(entry.imageUrl, `${at}.imageUrl`, 'badge');
+    text(entry.description, `${at}.description`, MAX_TEXT, 0);
+  }
+  nullable(fields.coverUrl, (url) => pictureUrl(url, `${path}.coverUrl`, 'cover'));
+  nullable(fields.countryName, (name) => text(name, `${path}.countryName`, MAX_NAME, 0));
   const months = list(fields.monthlyPlayCounts, `${path}.monthlyPlayCounts`, 1200);
   for (const [index, month] of months.entries()) {
     const at = `${path}.monthlyPlayCounts[${index}]`;
@@ -237,6 +283,7 @@ export function checkExportOnline(value: unknown, path: string): void {
     'player',
     'topPlays',
     'avatars',
+    'pictures',
   ]);
   nullable(fields.beatmap, (beatmap) => checkBeatmap(beatmap, `${path}.beatmap`));
   const players = new Set<number>(
@@ -252,4 +299,25 @@ export function checkExportOnline(value: unknown, path: string): void {
       fail(`${path}.avatars[${index}].userId`, 'a player of the leaderboard or the player');
     }
   }
+  checkPictureRefs(fields.pictures, `${path}.pictures`);
+  const named = namedPictures(
+    fields.player as OsuUser | null,
+    fields.topPlays as OsuScore[] | null,
+  );
+  for (const [index, picture] of (fields.pictures as PictureRef[]).entries()) {
+    if (!named.has(picture.url)) {
+      fail(`${path}.pictures[${index}].url`, 'a picture the player or their best scores name');
+    }
+  }
+}
+
+/** The pictures a player's profile and best scores name (their cover, badges, beatmap covers). */
+function namedPictures(player: OsuUser | null, topPlays: readonly OsuScore[] | null): Set<string> {
+  const urls = new Set<string>();
+  if (player?.coverUrl != null) urls.add(player.coverUrl);
+  for (const badge of player?.badgeList ?? []) urls.add(badge.imageUrl);
+  for (const score of topPlays ?? []) {
+    if (score.beatmap?.coverUrl != null) urls.add(score.beatmap.coverUrl);
+  }
+  return urls;
 }

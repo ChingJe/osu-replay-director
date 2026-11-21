@@ -71,12 +71,18 @@ export {
 export type { ProfileSide } from './export/profile.ts';
 export {
   LEADERBOARD_SIZE,
-  MAX_AVATARS_PER_REQUEST,
+  MAX_BADGE_LIST,
+  MAX_PICTURES_PER_REQUEST,
   TOP_PLAYS_SIZE,
   OSU_API_DOWNLOAD_INTERVAL_MS,
   OSU_API_REQUESTS_PER_MINUTE,
 } from './api-osu.ts';
-export { isAvatarUrl } from './osu-api/avatar-url.ts';
+export {
+  isWebsitePictureUrl,
+  websitePictureKind,
+  websitePictureMaxBytes,
+} from './osu-api/picture-url.ts';
+export type { WebsitePictureKind } from './osu-api/picture-url.ts';
 export { parseScoreLink } from './osu-api/score-link.ts';
 export * from './export/job.ts';
 export { readExportLoudness } from './export/loudness.ts';
@@ -212,6 +218,7 @@ export {
   topPlaysNow,
 } from './scenes/scene-charts.ts';
 export type { TopPlayRow } from './scenes/scene-charts.ts';
+export { scenePictureUrls } from './scenes/scene-pictures.ts';
 export { countUpText } from './style-pack/run/text-functions.ts';
 export {
   BUILTIN_ELEMENTS,
@@ -347,10 +354,11 @@ export {
   LINK_KEY,
   SHA256_HEX,
   assetKeysIn,
+  MAX_PICTURES,
   checkAssetRefs,
   isLinkKey,
 } from './asset-refs.ts';
-export type { AssetRef, AssetType, AvatarRef } from './asset-refs.ts';
+export type { AssetRef, AssetType, AvatarRef, PictureRef } from './asset-refs.ts';
 export {
   IMAGE_LIMITS,
   IMAGE_TYPES,
