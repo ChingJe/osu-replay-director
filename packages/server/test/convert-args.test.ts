@@ -522,3 +522,35 @@ describe('the sound a converted file holds', () => {
     });
   });
 });
+
+describe('the input of a conversion', () => {
+  const wav = facts({
+    kind: 'audio',
+    container: 'wav',
+    video: null,
+    sounds: [sound(0, { codec: 'pcm', codecName: 'PCM' })],
+  });
+  const photo = facts({
+    kind: 'image',
+    container: 'heif',
+    video: null,
+    sounds: [],
+    image: { format: 'heif', width: 800, height: 600, frames: 1, sequence: false, colour: null },
+  });
+
+  it.each([
+    ['a video', request()],
+    ['a sound', request({ facts: wav, input: 'in.wav', output: 'out.m4a' })],
+    ['a picture', request({ facts: photo, input: 'in.heic', output: 'out.png' })],
+  ])('is read through the file protocol only, for %s', (_name, converted) => {
+    const args = convertArguments(converted);
+    const inputs = args.flatMap((arg, at) => (arg === '-i' ? [at] : []));
+    expect(inputs).toHaveLength(1);
+    expect(args.slice(inputs[0]! - 2, inputs[0]! + 2)).toEqual([
+      '-protocol_whitelist',
+      'file',
+      '-i',
+      converted.input,
+    ]);
+  });
+});

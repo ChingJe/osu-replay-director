@@ -291,13 +291,23 @@ export function convertedKind(facts: MediaFacts): ConvertedKind {
   return 'mp4';
 }
 
+/**
+ * The input option. Only the `file` protocol is allowed: a crafted playlist or concat list inside
+ * a file that merely looks like media must not make ffmpeg open other paths, `pipe:` or a
+ * network address (the probe does the same).
+ */
+function inputArguments(input: string): string[] {
+  return ['-protocol_whitelist', 'file', '-i', input];
+}
+
 function soundPlan(request: ConvertRequest): string[] {
   const { facts, options, tools } = request;
   const sound = soundArgs(facts, soundOnlyChoice(options.sounds), tools);
   const downmix = facts.sounds.some((track) => (track.channels ?? 0) > 2);
   return [
     ...['-hide_banner', '-loglevel', 'error', '-nostats', '-progress', 'pipe:1', '-y'],
-    ...['-i', request.input, '-vn', ...sound.graph, ...sound.maps],
+    ...inputArguments(request.input),
+    ...['-vn', ...sound.graph, ...sound.maps],
     ...audioEncode(sound.mono),
     ...(downmix ? ['-ac', '2'] : []),
     ...['-movflags', '+faststart', '-map_metadata', '-1', request.output],
@@ -335,7 +345,8 @@ function picturePlan(request: ConvertRequest): string[] {
   filters.push('format=rgb24');
   return [
     ...['-hide_banner', '-loglevel', 'error', '-nostats', '-progress', 'pipe:1', '-y'],
-    ...['-i', request.input, '-frames:v', '1', '-vf', filters.join(',')],
+    ...inputArguments(request.input),
+    ...['-frames:v', '1', '-vf', filters.join(',')],
     ...['-c:v', 'png', '-map_metadata', '-1', request.output],
   ];
 }
@@ -380,7 +391,8 @@ export function convertArguments(request: ConvertRequest): string[] {
   const downmix = facts.sounds.some((track) => (track.channels ?? 0) > 2);
   return [
     ...['-hide_banner', '-loglevel', 'error', '-nostats', '-progress', 'pipe:1', '-y'],
-    ...['-i', request.input, ...sound.graph, '-map', '0:v:0', ...sound.maps],
+    ...inputArguments(request.input),
+    ...[...sound.graph, '-map', '0:v:0', ...sound.maps],
     ...(constant === null
       ? [hasFpsMode(request.version) ? '-fps_mode' : '-vsync', 'passthrough']
       : [hasFpsMode(request.version) ? '-fps_mode' : '-vsync', 'cfr', '-r', constant.fraction]),
