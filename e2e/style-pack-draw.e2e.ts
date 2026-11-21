@@ -5,7 +5,8 @@
 // inspector changes the frame; and a pack whose font cannot be loaded is drawn in the theme's body
 // font, with a warning. A pack of the later additions to the format (a trimmed line with round
 // caps and joins, italic Newsreader, a separator in thousands() and bins() of a list) is drawn
-// and read back pixel by pixel. The pictures of the run are kept in the shots folder.
+// and read back pixel by pixel; so is a pack that hugs and centres groups and draws plates and
+// strokes of every alignment. The pictures of the run are kept in the shots folder.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { PlacedElement } from '@ord/core';
@@ -555,5 +556,184 @@ describe('a pack of the later additions to the format', () => {
     const plain = Array.from({ length: BIN_SLOTS }, (_, slot) => height(190, slot));
     expect(plain.every((rows) => rows > 9)).toBe(true);
     expect(binned.slice(0, BIN_SLOTS)).not.toEqual(plain);
+  });
+});
+
+/** A pack that uses what the frame can now do to fit a group to its children and to draw them. */
+const FITTING: Manifest = {
+  format: 'osu-replay-director/style',
+  formatVersion: 1,
+  id: 'example:keys.fitting',
+  type: 'keys',
+  name: 'Fitting',
+  version: '1.0.0',
+  author: 'example',
+  license: 'CC0-1.0',
+  box: { width: 360, height: 270, resize: 'scale' },
+  place: { x: 20, y: 520 },
+  root: [
+    {
+      // A group that hugs: the red backdrop (shares of the box) wraps the green rectangle with
+      // 6 px of padding; the backdrop is the box of the green one grown by it, at (24, 24).
+      type: 'group',
+      id: 'hug',
+      x: 10,
+      y: 10,
+      hug: true,
+      padding: [6, 6, 6, 6],
+      children: [
+        { type: 'rect', width: '100%', height: '100%', fill: '#c83232' },
+        { type: 'rect', x: 20, y: 20, width: 40, height: 20, fill: '#32c832' },
+      ],
+    },
+    // Three boxes 30 px wide with a stroke of 8 px: inside, on the edge, outside.
+    ...(['inside', 'center', 'outside'] as const).map((align, index) => ({
+      type: 'rect',
+      id: `stroke-${align}`,
+      x: 20 + index * 70,
+      y: 80,
+      width: 30,
+      height: 30,
+      fill: '#ffffff',
+      stroke: { width: 8, colour: '#3264dc', align },
+    })),
+    {
+      // A text on a plate: the plate reaches 12 px left of the text and 6 px above it.
+      type: 'text',
+      id: 'plated',
+      text: 'Hxl',
+      x: 20,
+      y: 130,
+      size: 40,
+      weight: 600,
+      colour: '#ffffff',
+      plate: { fill: '#f0c814', padding: [12, 6] },
+    },
+    {
+      // Drawn 60 px right and 40 down from its box (200, 10), which stays empty.
+      type: 'rect',
+      id: 'moved',
+      x: 200,
+      y: 10,
+      width: 20,
+      height: 20,
+      fill: '#dc32dc',
+      translate: [60, 40],
+    },
+    { type: 'ellipse', id: 'round', x: 300, y: 100, width: 40, height: 40, fill: '#f08c14' },
+    {
+      // Centred on x: the two rectangles cover 10–100 (their middle 55) and are moved to the
+      // middle of the group's 360, 125 px right, with the gap between them as it was.
+      type: 'group',
+      id: 'centred',
+      y: 210,
+      width: 360,
+      centerX: true,
+      children: [
+        { type: 'rect', x: 10, y: 0, width: 40, height: 20, fill: '#32dcdc' },
+        { type: 'rect', x: 80, y: 0, width: 20, height: 20, fill: '#32dcdc' },
+      ],
+    },
+  ],
+};
+
+describe('a pack that fits groups, and draws plates and strokes of every alignment', () => {
+  let frame: Buffer;
+  const { x: boxX, y: boxY } = FITTING.place as { x: number; y: number };
+  const at = (x: number, y: number): [number, number, number] =>
+    pixel(frame, boxX + x, boxY + y).slice(0, 3) as [number, number, number];
+  const near = (found: [number, number, number], wanted: [number, number, number]): boolean =>
+    found.every((channel, index) => Math.abs(channel - wanted[index]!) <= 6);
+  const RED: [number, number, number] = [0xc8, 0x32, 0x32];
+  const GREEN: [number, number, number] = [0x32, 0xc8, 0x32];
+  const BLUE: [number, number, number] = [0x32, 0x64, 0xdc];
+  const WHITE: [number, number, number] = [255, 255, 255];
+  const YELLOW: [number, number, number] = [0xf0, 0xc8, 0x14];
+  const MAGENTA: [number, number, number] = [0xdc, 0x32, 0xdc];
+  const ORANGE: [number, number, number] = [0xf0, 0x8c, 0x14];
+  const CYAN: [number, number, number] = [0x32, 0xdc, 0xdc];
+
+  beforeAll(async () => {
+    await install('fitting', stylePackZip(FITTING));
+    await openStudioWith(
+      page,
+      false,
+      () => undefined,
+      (project) => {
+        restoreLayout(project);
+        const element = usePack(project, 'keys', FITTING, 'keys');
+        for (const track of project.timeline.video) {
+          for (const clip of track.clips) {
+            if (clip.kind === 'element' && clip.elementId === element.id) {
+              clip.transform.rect = null;
+            }
+          }
+        }
+      },
+    );
+    await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
+    frame = await previewPixels(page, await moment(5000));
+    await saveShot(page, 'pack-draw-fitting');
+  }, 300_000);
+
+  it('wraps the green rectangle in the red backdrop of the hugged box and no more', () => {
+    // The box is (24, 24)–(76, 56): the green one is 40 × 20 and the padding 6 all round.
+    expect(near(at(26, 26), RED)).toBe(true);
+    expect(near(at(74, 54), RED)).toBe(true);
+    expect(near(at(50, 40), GREEN)).toBe(true);
+    expect(near(at(22, 40), RED)).toBe(false);
+    expect(near(at(78, 40), RED)).toBe(false);
+    expect(near(at(50, 22), RED)).toBe(false);
+    expect(near(at(50, 58), RED)).toBe(false);
+  });
+
+  it('draws a stroke inside, on the edge of and outside a box', () => {
+    // The boxes start at x 20, 90 and 160, 80 down, and are 30 square: the white fill.
+    const blue = (x: number): boolean => near(at(x, 95), BLUE);
+    const white = (x: number): boolean => near(at(x, 95), WHITE);
+    // Inside: the stroke is the first 8 px of the box.
+    expect(blue(24)).toBe(true);
+    expect(blue(16)).toBe(false);
+    expect(white(34)).toBe(true);
+    // On the edge: 4 px either side of x 90.
+    expect(blue(88)).toBe(true);
+    expect(blue(92)).toBe(true);
+    expect(blue(84)).toBe(false);
+    expect(white(96)).toBe(true);
+    // Outside: the 8 px before x 160, the fill untouched.
+    expect(blue(156)).toBe(true);
+    expect(blue(164)).toBe(false);
+    expect(white(164)).toBe(true);
+  });
+
+  it('draws the plate under the text, wider than the text by its padding', () => {
+    // The text starts at x 20, y 130: the plate is 12 px wider to the left and 6 above.
+    expect(near(at(12, 150), YELLOW)).toBe(true);
+    expect(near(at(30, 126), YELLOW)).toBe(true);
+    expect(near(at(6, 150), YELLOW)).toBe(false);
+    expect(near(at(30, 120), YELLOW)).toBe(false);
+    // The text is on it: white ink in the box of the letters.
+    expect(
+      bright(frame, { x: boxX + 20, y: boxY + 132, width: 60, height: 36 }, 240),
+    ).toBeGreaterThan(40);
+  });
+
+  it('draws a translated node at its translation, and not where its box is', () => {
+    expect(near(at(270, 60), MAGENTA)).toBe(true);
+    expect(near(at(210, 20), MAGENTA)).toBe(false);
+  });
+
+  it('draws a round ellipse as a disc', () => {
+    expect(near(at(320, 120), ORANGE)).toBe(true);
+    expect(near(at(302, 102), ORANGE)).toBe(false);
+    expect(near(at(338, 138), ORANGE)).toBe(false);
+  });
+
+  it('centres the two rectangles together and keeps the gap between them', () => {
+    // 135–175 and 205–225, 210 down.
+    expect(near(at(155, 220), CYAN)).toBe(true);
+    expect(near(at(215, 220), CYAN)).toBe(true);
+    expect(near(at(190, 220), CYAN)).toBe(false);
+    expect(near(at(20, 220), CYAN)).toBe(false);
   });
 });

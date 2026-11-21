@@ -209,9 +209,8 @@ function grow(radii: Radii, by: number): Radii {
 }
 
 /**
- * An ellipse as the current path; a round one (equal radii) is a circle, which Pixi triangulates
- * differently from an ellipse of the same size, so that a pack's circle is drawn as the
- * application's own circles are.
+ * An ellipse as the current path; a round one (equal radii) is a circle. (PixiJS 8 builds the
+ * same vertices for both; a pack's round shape is a circle so that it does not depend on that.)
  */
 function ellipsePath(graphics: Graphics, x: number, y: number, rx: number, ry: number): void {
   if (rx === ry) graphics.circle(x, y, rx);
