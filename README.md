@@ -95,10 +95,12 @@ npm run test:helper # build the .NET helper and run its tests (needs the .NET SD
 npm run test:e2e    # build, then drive the app with Playwright
 npm run typecheck   # type-check every package
 npm run build       # build the renderer, the main process and the helper
+npm run site:dev    # the user manual site, with hot reload (site/)
+npm run site:build  # build the manual site into site/.vitepress/dist (also fails on broken links)
 npm run lint        # formatting, lint rules, package and folder boundaries, unused code, file sizes
 npm run format      # rewrite files in the project's formatting
 npm run audit:deps  # fail on known high or critical vulnerabilities in the dependencies (needs the npm registry)
-npm run check       # typecheck + lint + dependency audit + helper tests + every Vitest test (run before committing)
+npm run check       # typecheck + lint + site build + dependency audit + helper tests + every Vitest test (run before committing)
 ```
 
 `npm run test:helper` also saves the small synthetic lazer databases that
@@ -214,6 +216,8 @@ accepts.
 | `helpers/ord-helper`    | The .NET helper that reads osu!lazer's database and computes star ratings and pp with osu!'s calculators (C#)                                                                                                                                                                                                                                                                                                                                         |
 | `test-support`          | Helpers shared by the tests                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `e2e`                   | End-to-end tests (Playwright driving Electron)                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `site`                  | The user manual: Markdown pages and a VitePress setup (spec pages include files of `docs/`)                                                                                                                                                                                                                                                                                                                                                           |
+| `docs`                  | Reference documents readable on GitHub: the style pack catalogue and schema                                                                                                                                                                                                                                                                                                                                                                           |
 | `scripts`               | Development scripts (Node, cross-platform)                                                                                                                                                                                                                                                                                                                                                                                                            |
 
 The renderer runs sandboxed and talks to the main process only through
