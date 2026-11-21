@@ -1,12 +1,13 @@
-// Builds the application icon's files from its source, packages/desktop/assets/icon.svg:
-// PNGs of every size in assets/png/, a Windows icon (icon.ico) and a macOS icon (icon.icns).
-// The generated files are committed; run this again after changing the SVG:
+// Builds the application icon's files from its sources in packages/desktop/assets: PNGs of every
+// size in assets/png/, a Windows icon (icon.ico) and a macOS icon (icon.icns). The generated files
+// are committed; run this again after changing an SVG:
 //
 //   node scripts/build-icons.mjs
 //
-// The SVG is drawn by Electron's Chromium at each size (so small sizes are rasterized from the
-// vector, not scaled down from a large bitmap); Electron needs a display, so on Linux without
-// one run it under `xvfb-run -a`. The ICO and ICNS containers are written here: both simply hold
+// There are two drawings: icon-16.svg, placed on the 16 px pixel grid by hand, for every size up
+// to 16 px, and icon.svg for the larger ones. Each is drawn by Electron's Chromium at the size it
+// is used (so small sizes are rasterized from the vector, not scaled down from a large bitmap);
+// Electron needs a display, so on Linux without one run it under `xvfb-run -a`. The ICO and ICNS containers are written here: both simply hold
 // the PNGs (PNG entries are valid in ICO files since Windows Vista and in ICNS since OS X 10.7).
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -33,6 +34,9 @@ const ICNS_TYPES = [
   ['ic14', 512], // 256 pt at 2x
 ];
 
+/** The largest size drawn from the pixel-placed drawing, `icon-16.svg`. */
+const SMALL_MAX = 16;
+
 const pngPath = (size) => path.join(pngDir, `icon-${size}.png`);
 
 /** Inside Electron: draws the SVG at every size and writes the PNGs, then quits. */
@@ -40,17 +44,26 @@ async function renderPngs() {
   const { BrowserWindow, app } = await import('electron');
   await app.whenReady();
   try {
-    const svg = await readFile(path.join(assets, 'icon.svg'), 'utf8');
+    const toUrl = async (file) =>
+      `data:image/svg+xml;base64,${(await readFile(path.join(assets, file))).toString('base64')}`;
+    const small = await toUrl('icon-16.svg');
+    const large = await toUrl('icon.svg');
     const window = new BrowserWindow({ show: false, webPreferences: { offscreen: true } });
     await window.loadURL('about:blank');
     const urls = await window.webContents.executeJavaScript(`(async () => {
-      const image = new Image();
-      image.src = ${JSON.stringify(`data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`)};
-      await image.decode();
+      const load = async (url) => {
+        const image = new Image();
+        image.src = url;
+        await image.decode();
+        return image;
+      };
+      const small = await load(${JSON.stringify(small)});
+      const large = await load(${JSON.stringify(large)});
       return ${JSON.stringify(SIZES)}.map((size) => {
         const canvas = document.createElement('canvas');
         canvas.width = size;
         canvas.height = size;
+        const image = size <= ${SMALL_MAX} ? small : large;
         canvas.getContext('2d').drawImage(image, 0, 0, size, size);
         return canvas.toDataURL('image/png');
       });

@@ -14,6 +14,14 @@ function pngSize(data: Buffer): { width: number; height: number } {
 }
 
 describe('the app icon', () => {
+  it('has a large drawing and a 16 px one placed on the pixel grid', () => {
+    const large = readFileSync(path.join(assets, 'icon.svg'), 'utf8');
+    const small = readFileSync(path.join(assets, 'icon-16.svg'), 'utf8');
+    expect(large).toContain('viewBox="0 0 256 256"');
+    expect(small).toContain('viewBox="0 0 16 16"');
+    expect(small).toContain('shape-rendering="crispEdges"');
+  });
+
   it('has a square PNG of every size', () => {
     for (const size of [16, 24, 32, 48, 64, 128, 256, 512]) {
       const data = readFileSync(path.join(assets, 'png', `icon-${size}.png`));
