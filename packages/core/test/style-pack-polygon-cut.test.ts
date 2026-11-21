@@ -73,8 +73,8 @@ describe('a polygon cut at untilX', () => {
     expect(pointsOf({}, 100)).toEqual([10, 40, 20, 30, 30, 35]);
   });
 
-  it('cuts exactly on a point: that point stays, and the crossing repeats it', () => {
-    expect(pointsOf({}, 20)).toEqual([10, 40, 20, 30, 20, 30]);
+  it('cuts exactly on a point: that point stays and ends the line, with no point repeated', () => {
+    expect(pointsOf({}, 20)).toEqual([10, 40, 20, 30]);
     // The next point is on the cut itself: it is kept and nothing follows.
     expect(pointsOf({}, 30)).toEqual([10, 40, 20, 30, 30, 35]);
   });

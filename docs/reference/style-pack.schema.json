@@ -908,7 +908,7 @@
         },
         "untilX": {
           "$ref": "#/$defs/expr",
-          "description": "With each: points further right than this are cut off. At the first point beyond it, the point where the line from the previous point crosses it is added, and the rest is dropped. When the first point is already beyond it, nothing is drawn."
+          "description": "With each: points further right than this are cut off. At the first point beyond it, the point where the line from the previous point crosses it is added (none when the previous point is on it), and the rest is dropped. When the first point is already beyond it, nothing is drawn."
         },
         "before": {
           "type": "array",

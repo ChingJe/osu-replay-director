@@ -13,8 +13,9 @@ export function pushPoint(into: number[], x: unknown, y: unknown): boolean {
 /**
  * Keeps the points with x <= `until`. At the first point beyond it, when some point was kept, the
  * point where the line from the last kept point to it crosses x = `until` is added, and the rest
- * is dropped. Points are taken to be in order left to right; when the first point is already
- * beyond `until` nothing is kept.
+ * is dropped; when the last kept point is itself at `until` the line already ends there and no
+ * point is added (a segment of no length would spoil the end of a stroke). Points are taken to be
+ * in order left to right; when the first point is already beyond `until` nothing is kept.
  */
 export function cutAfter(points: number[], until: number): void {
   for (let at = 0; at < points.length; at += 2) {
@@ -22,7 +23,7 @@ export function cutAfter(points: number[], until: number): void {
     if (!(x > until)) continue;
     const y = points[at + 1]!;
     points.length = at;
-    if (at > 0) {
+    if (at > 0 && points[at - 2]! < until) {
       const beforeX = points[at - 2]!;
       const beforeY = points[at - 1]!;
       const t = (until - beforeX) / (x - beforeX);
