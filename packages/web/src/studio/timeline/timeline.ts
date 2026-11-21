@@ -9,6 +9,7 @@
 import { clipEnd, clipPlaces, timelineEnd } from '@ord/core/edit';
 import type { PlayFacts } from '@ord/core/edit';
 import { assetName, hasAsset, linkStatus, mediaLengths } from '../../assets/asset-catalogue.ts';
+import { drawnSceneTiming } from '../../scenes/drawn-timing.ts';
 import type { TimelineAction } from '../../keys/timeline-keys.ts';
 import type { TimelineDrag } from '../../ui/timeline-drag.ts';
 import type { MarkersContent } from '../../playback/timeline-markers.ts';
@@ -535,6 +536,7 @@ export class StudioTimeline {
       end: this.end(),
       visible: this.rulerSpan,
       elements: elementNames(state.layout),
+      sceneTiming: (kind) => drawnSceneTiming(state.project.scenes, kind),
       media: {
         has: hasAsset,
         changed: (sha256) => linkStatus(sha256)?.state === 'changed',

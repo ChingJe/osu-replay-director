@@ -41,3 +41,15 @@ export function sceneStyleTiming(
     background: { ...template.background },
   };
 }
+
+/**
+ * Where in a clip `length` ms long the entrance of a scene is done: the style's `settle`, earlier
+ * in proportion when the clip is shorter than the style's natural length (its time runs faster;
+ * see `sceneClock`). 0 for a clip with no length.
+ */
+export function sceneSettleAt(
+  timing: Pick<ResolvedSceneTiming, 'natural' | 'settle'>,
+  length: number,
+): number {
+  return length > 0 ? timing.settle * Math.min(1, length / timing.natural) : 0;
+}

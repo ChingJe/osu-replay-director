@@ -471,7 +471,7 @@ export {
 } from './scenes/scene-styles.ts';
 export type { SceneStyle } from './scenes/scene-styles.ts';
 export type { SceneChoice } from './scenes/scene-styles.ts';
-export { sceneStyleTiming } from './scenes/scene-style-timing.ts';
+export { sceneSettleAt, sceneStyleTiming } from './scenes/scene-style-timing.ts';
 export {
   PROJECT_ARCHIVE_FORMAT,
   PROJECT_ARCHIVE_LIMITS,

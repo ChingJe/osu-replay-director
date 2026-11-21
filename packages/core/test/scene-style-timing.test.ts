@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { scenePackManifest } from '../../../test-support/scene-pack.ts';
 import { SCENE_KINDS } from '../src/scene-kinds.ts';
 import { sceneStyleTemplate } from '../src/scenes/scene-styles.ts';
-import { sceneStyleTiming } from '../src/scenes/scene-style-timing.ts';
-import { SCENE_DEFAULTS } from '../src/style-pack/scene-timing.ts';
+import { sceneSettleAt, sceneStyleTiming } from '../src/scenes/scene-style-timing.ts';
+import { SCENE_DEFAULTS, sceneClock } from '../src/style-pack/scene-timing.ts';
 import type { StylePackManifest } from '../src/style-pack/types.ts';
 import { validateStylePack } from '../src/style-pack/validate.ts';
 
@@ -70,5 +70,27 @@ describe('sceneStyleTiming', () => {
       manifest: StylePackManifest;
     };
     expect(sceneStyleTiming('example:score.x', [score])).toBeNull();
+  });
+});
+
+describe('sceneSettleAt', () => {
+  const timing = { natural: 4000, settle: 1500 };
+
+  it('is the style’s settle for a clip as long as its natural length or longer', () => {
+    expect(sceneSettleAt(timing, 4000)).toBe(1500);
+    expect(sceneSettleAt(timing, 10_000)).toBe(1500);
+  });
+
+  it('comes earlier in proportion in a shorter clip, where the style’s time runs faster', () => {
+    expect(sceneSettleAt(timing, 2000)).toBe(750);
+    expect(sceneSettleAt(timing, 1000)).toBe(375);
+    // The clock agrees: at that moment of the clip the pack’s time is the settle.
+    const rate = sceneClock({ ...timing, out: 400 }, 0, 2000).rate;
+    expect(750 * rate).toBe(1500);
+  });
+
+  it('is 0 for a clip with no length', () => {
+    expect(sceneSettleAt(timing, 0)).toBe(0);
+    expect(sceneSettleAt(timing, -5)).toBe(0);
   });
 });

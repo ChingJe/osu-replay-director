@@ -4,6 +4,7 @@
  * timeline once per drawing.
  */
 
+import type { SceneKind } from '@ord/core';
 import type { PlayFacts } from '@ord/core/edit';
 import type { MediaSource } from '../media/media-status.ts';
 import type { TimelineSelection } from '../../project/studio-state.ts';
@@ -41,6 +42,8 @@ export interface ViewModel extends KeyViewModel {
   /** The video times on screen, with a screen's width around them (the ruler is drawn for it). */
   readonly visible: Span;
   readonly elements: ElementNames;
+  /** The natural length and the end of the entrance of the style a card is drawn in; null for none. */
+  readonly sceneTiming: (kind: SceneKind) => { natural: number; settle: number } | null;
   /** The library's files: which are missing and how long they play. */
   readonly media: MediaSource;
   readonly selection: TimelineSelection;

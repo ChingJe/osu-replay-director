@@ -11,6 +11,7 @@
  * group's headers and lanes are marked, `data-group-on`, while its row is hovered or selected).
  */
 
+import { sceneSettleAt } from '@ord/core';
 import { unseenSpans } from '@ord/core/edit';
 import type { AudioClip, ElementClip, VideoClip } from '@ord/core/edit';
 import { clipEnd } from '@ord/core/edit';
@@ -107,6 +108,28 @@ function unseenNodes(model: ViewModel, clip: Readonly<ElementClip>): HTMLElement
   );
 }
 
+/**
+ * The mark on a selected card clip where all the style's enter animations are done: its `settle`,
+ * earlier in a clip shorter than the style's natural length (see `sceneSettleAt`).
+ */
+function settleNodes(model: ViewModel, clip: Extract<VideoClip, { kind: 'scene' }>): HTMLElement[] {
+  const timing = model.sceneTiming(clip.scene);
+  if (timing === null) return [];
+  // The card is as long as its clip and what trimming skipped of its start; the mark is left out
+  // when the entrance was trimmed away.
+  const at = sceneSettleAt(timing, clip.inPoint + clip.duration) - clip.inPoint;
+  if (at < 0) return [];
+  const mark = place(
+    el('i', {
+      class: 'tl-settle',
+      attrs: { 'data-settle': String(at), 'data-tip': 'All enter animations have finished here' },
+    }),
+    model.axis.x(clip.start + at) - model.axis.x(clip.start),
+    2,
+  );
+  return [mark];
+}
+
 /** `data-has-transition`: `none`, `start`, `end` or `both`. */
 function transitionSides(sides: Set<'start' | 'end'> | undefined): string {
   if (sides === undefined) return 'none';
@@ -185,6 +208,7 @@ function clipNode(
     node.append(spent);
   }
   if (clip.kind === 'element') node.append(...unseenNodes(model, clip));
+  if (clip.kind === 'scene' && selected) node.append(...settleNodes(model, clip));
   node.append(
     label,
     el('i', { class: 'tl-edge tl-edge--start', attrs: { 'data-edge': 'start' } }),
