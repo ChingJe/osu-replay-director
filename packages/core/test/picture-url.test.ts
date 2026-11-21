@@ -37,6 +37,13 @@ const REFUSED = [
   'https://www.ppy.sh/profile-badges/1.png',
   'ord://picture/1',
   'data:image/png;base64,AAAA',
+  'https://a.ppy.sh/1\u007f.png',
+  'https://a.ppy.sh/1\t.png',
+  // The dots of the hosts are dots.
+  'https://axppy.sh/1.png',
+  'https://a-ppy.sh/1.png',
+  'https://assetsxppy.sh/profile-badges/1.png',
+  'https://assets-ppy.sh/profile-badges/1.png',
   'https://a.ppy.sh/ 1.png',
   'https://a.ppy.sh/1.png\n',
   'https://a.ppy.sh/1é.png',
@@ -48,6 +55,8 @@ const REFUSED = [
   'https://assets.ppy.sh/user-profile-cover/1.png',
   'https://assets.ppy.sh/beatmaps/covers/card.jpg',
   'https://assets.ppy.sh/beatmaps/abc/covers/card.jpg',
+  'https://assets.ppy.sh/beatmaps//covers/card.jpg',
+  'https://assets.ppy.sh/beatmaps/12/covers',
   'https://assets.ppy.sh/beatmaps/1234567890123/covers/card.jpg',
   'https://assets.ppy.sh/beatmaps/3001/audio/preview.mp3',
   'https://assets.ppy.sh/Profile-Badges/1.png',
@@ -100,7 +109,7 @@ describe('the pictures a job lists', () => {
     expect(() => checkExportOnline(listing([]), 'o')).not.toThrow();
     expect(() =>
       checkExportOnline(listing([picture('https://elsewhere.example/a.png')]), 'o'),
-    ).toThrow(/o\.pictures\[0\]\.url/);
+    ).toThrow(/o\.pictures\[0\]\.url must be a picture of the website’s image hosts/);
     expect(() => checkExportOnline(listing([picture(BADGE), picture(BADGE)]), 'o')).toThrow(
       /o\.pictures\[1\]\.url/,
     );

@@ -178,7 +178,15 @@ describe('the strain curve by skill', () => {
     expect(points.map((point) => point.speed)).toEqual([1.5, 1, 0].map((v) => v / 4.5));
   });
 
+  it('is as long as the longest skill, whichever it is', () => {
+    const points = strainPoints(strains({ aim: [1, 1], reading: [1, 1, 1, 1] }));
+    expect(points).toHaveLength(4);
+    expect(points.map((point) => point.x)).toEqual([0, 1 / 3, 2 / 3, 1]);
+    expect(strainPoints(strains({ aim: [1, 1], flashlight: [1, 1, 1] }))).toHaveLength(3);
+  });
+
   it('knows a flashlight skill only when it has sections', () => {
+    expect(hasFlashlightStrain(strains({ aim: [1, 2], flashlight: [1] }))).toBe(true);
     expect(hasFlashlightStrain(null)).toBe(false);
     expect(hasFlashlightStrain(strains({ aim: [1, 2] }))).toBe(false);
     expect(hasFlashlightStrain(strains({ aim: [1, 2], flashlight: [] }))).toBe(false);
@@ -225,6 +233,9 @@ describe('the time axis under the strain curve', () => {
     expect(strainTicks(75_000)[5]!.x).toBe(1);
     // One more second and 15 s gives 6 still; at 90 s it would give 7, so 30 s.
     expect(stepOf(76)).toBeCloseTo(15, 9);
+    // The ticks are counted down: 89 s gives 0, 15 … 75, which is 6, not 7.
+    expect(stepOf(85)).toBeCloseTo(15, 9);
+    expect(stepOf(89)).toBeCloseTo(15, 9);
     expect(stepOf(90)).toBeCloseTo(30, 9);
     expect(stepOf(150)).toBeCloseTo(30, 9);
     expect(stepOf(180)).toBeCloseTo(60, 9);
