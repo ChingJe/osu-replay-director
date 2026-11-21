@@ -159,7 +159,7 @@ export interface ImportOutcome {
  * is always removed. The archive itself is only read, never changed.
  *
  * Importing a file whose name maps to an existing id replaces that entry
- * completely. Ids are compared case-insensitively, as on Windows and macOS:
+ * completely. Ids are compared case-insensitively, as on Windows:
  * importing `song.osz` after `Song.osz` replaces the set, which from then on
  * has the id `song`. Imports run one at a time, so concurrent imports of the same id
  * leave exactly one of them in place, whole. See `swapIn` for the crash window.

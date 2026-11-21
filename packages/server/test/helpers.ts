@@ -102,7 +102,7 @@ export async function crashedWorkDirName(): Promise<string> {
 
 /**
  * Whether names in `dir` are case-sensitive (Linux, usually) rather than
- * case-insensitive (Windows and macOS, usually). Some tests need two names
+ * case-insensitive (Windows, usually). Some tests need two names
  * that differ only in case.
  */
 export async function isCaseSensitiveDir(dir: string): Promise<boolean> {
@@ -131,11 +131,10 @@ export function autoStableFolder(home: string, platform = process.platform): str
 /**
  * lazer's default data folder under the home folder `home`, on `platform`,
  * when the environment is empty: `%APPDATA%\osu` on Windows,
- * `~/Library/Application Support/osu` on macOS, `~/.local/share/osu` elsewhere.
+ * `~/.local/share/osu` elsewhere.
  */
 export function autoLazerFolder(home: string, platform = process.platform): string {
   if (platform === 'win32') return path.win32.join(home, 'AppData', 'Roaming', 'osu');
-  if (platform === 'darwin') return path.posix.join(home, 'Library', 'Application Support', 'osu');
   return path.posix.join(home, '.local', 'share', 'osu');
 }
 

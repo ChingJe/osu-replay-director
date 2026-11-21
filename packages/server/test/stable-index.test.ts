@@ -357,7 +357,7 @@ describe('scanStable', () => {
     expect(second.index.replayFile(id)).toBe(index.replayFile(id));
   });
 
-  // Windows cannot make a file named like a device; stable on Linux or macOS (wine) can.
+  // Windows cannot make a file named like a device; stable on Linux (wine) can.
   it.skipIf(process.platform === 'win32')(
     'skips a replay whose name is not safe everywhere, and keeps the cache',
     async () => {

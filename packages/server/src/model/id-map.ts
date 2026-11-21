@@ -5,7 +5,7 @@ export const DUPLICATE_ID_MESSAGE = 'Another folder has the same name in a diffe
 
 /**
  * A map from library ids to values in which ids are compared like file names
- * on Windows and macOS: `Song` and `song` (or a decomposed and a composed
+ * on Windows: `Song` and `song` (or a decomposed and a composed
  * spelling of the same text) are one id. Each entry remembers the spelling it
  * was stored under, which is also the name of its folder on disk.
  */

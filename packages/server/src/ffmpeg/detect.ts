@@ -4,7 +4,7 @@
  *
  * Search order: the file the user chose; `ffmpeg` (`ffmpeg.exe`) on PATH; then the usual places
  * of package managers: Windows `%LOCALAPPDATA%\Microsoft\WinGet\Links`, `%USERPROFILE%\scoop\shims`,
- * `C:\ProgramData\chocolatey\bin`, `C:\ffmpeg\bin`; macOS `/opt/homebrew/bin`, `/usr/local/bin`;
+ * `C:\ProgramData\chocolatey\bin`, `C:\ffmpeg\bin`;
  * Linux `/usr/bin`, `/usr/local/bin`, `/snap/bin`. The first that answers `-version` within
  * 5 seconds wins.
  *
@@ -127,8 +127,6 @@ function ffmpegCandidates(
     if (localAppData) folders.push(paths.join(localAppData, 'Microsoft', 'WinGet', 'Links'));
     if (userProfile) folders.push(paths.join(userProfile, 'scoop', 'shims'));
     folders.push('C:\\ProgramData\\chocolatey\\bin', 'C:\\ffmpeg\\bin');
-  } else if (platform === 'darwin') {
-    folders.push('/opt/homebrew/bin', '/usr/local/bin');
   } else {
     folders.push('/usr/bin', '/usr/local/bin', '/snap/bin');
   }

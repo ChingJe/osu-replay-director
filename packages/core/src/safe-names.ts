@@ -1,8 +1,8 @@
 /**
- * Rules for file and folder names that must mean the same single entry on Windows, macOS and
+ * Rules for file and folder names that must mean the same single entry on Windows and
  * Linux: names from untrusted sources (archive entries, `ord://` URLs, library folder names),
  * the library's storage ids, and the names of exported videos. The rules are the union of what
- * the three systems reject or treat specially, so a name accepted here is stored and found the
+ * both systems reject or treat specially, so a name accepted here is stored and found the
  * same way wherever the library lives.
  */
 

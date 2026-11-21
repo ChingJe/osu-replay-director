@@ -1,7 +1,7 @@
 /**
  * Where the osu! API's client id and secret are kept. The secret must never be written in clear
  * text: the desktop shell encrypts it with the system's keychain (Electron's `safeStorage`:
- * DPAPI on Windows, the Keychain on macOS, the Secret Service or KWallet on Linux) and this
+ * DPAPI on Windows, the Secret Service or KWallet on Linux) and this
  * module stores only what comes out of that. Without a keychain (`safeStorage` reports only its
  * `basic_text` fallback on Linux), nothing is stored and the API cannot be set up.
  */

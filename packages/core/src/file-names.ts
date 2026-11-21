@@ -5,7 +5,7 @@
  */
 
 /**
- * The form in which names are compared: Unicode NFC (macOS may store names
+ * The form in which names are compared: Unicode NFC (names may be stored
  * decomposed) and lower case (osu! content comes from case-insensitive
  * Windows and often differs from the real names in case). Two names that fold
  * to the same string are the same name for the library.

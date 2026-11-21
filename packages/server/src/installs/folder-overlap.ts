@@ -15,11 +15,11 @@ function errorCode(error: unknown): string | undefined {
 
 /**
  * Whether file names are compared without case by default on `platform`, for a folder at
- * `folder`: Windows and macOS, and Windows drives mounted under /mnt/<letter> in WSL (drvfs).
+ * `folder`: Windows, and Windows drives mounted under /mnt/<letter> in WSL (drvfs).
  * Used when probing the folder itself says nothing.
  */
 export function defaultCaseInsensitive(platform: NodeJS.Platform, folder: string): boolean {
-  if (platform === 'win32' || platform === 'darwin') return true;
+  if (platform === 'win32') return true;
   return platform === 'linux' && /^\/mnt\/[a-z](\/|$)/i.test(folder);
 }
 

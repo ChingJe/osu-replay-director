@@ -28,7 +28,6 @@ export function windowsLocalAppData(
  * The library folder where imported beatmap sets and skins are stored:
  *
  * - Windows: `%LOCALAPPDATA%\osu-replay-director\library`
- * - macOS: `~/Library/Application Support/osu-replay-director/library`
  * - Linux and others: `$XDG_DATA_HOME/osu-replay-director/library`
  *   (`~/.local/share/...` when `XDG_DATA_HOME` is unset or not absolute)
  *
@@ -47,8 +46,6 @@ export function resolveDataDir(options: DataDirOptions = {}): string {
   let base: string;
   if (platform === 'win32') {
     base = windowsLocalAppData(env, homedir);
-  } else if (platform === 'darwin') {
-    base = p.join(homedir, 'Library', 'Application Support');
   } else {
     const xdg = env.XDG_DATA_HOME;
     base = xdg && p.isAbsolute(xdg) ? xdg : p.join(homedir, '.local', 'share');
@@ -74,7 +71,6 @@ const CACHE_DIR_ENV = 'ORD_CACHE_DIR';
  * local osu! installations); deleting it only means a slower next start:
  *
  * - Windows: `%LOCALAPPDATA%\osu-replay-director\cache`
- * - macOS: `~/Library/Caches/osu-replay-director`
  * - Linux and others: `$XDG_CACHE_HOME/osu-replay-director`
  *   (`~/.cache/...` when `XDG_CACHE_HOME` is unset or not absolute)
  *
@@ -91,7 +87,6 @@ export function resolveCacheDir(options: DataDirOptions = {}): string {
   if (override) return p.resolve(override);
 
   if (platform === 'win32') return p.join(windowsLocalAppData(env, homedir), APP_DIR_NAME, 'cache');
-  if (platform === 'darwin') return p.join(homedir, 'Library', 'Caches', APP_DIR_NAME);
   const xdg = env.XDG_CACHE_HOME;
   return p.join(xdg && p.isAbsolute(xdg) ? xdg : p.join(homedir, '.cache'), APP_DIR_NAME);
 }

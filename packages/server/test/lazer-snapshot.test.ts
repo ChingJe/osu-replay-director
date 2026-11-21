@@ -181,9 +181,8 @@ describe('the case of folder names', () => {
 });
 
 describe('defaultCaseInsensitive', () => {
-  it('holds on Windows, macOS and Windows drives in WSL', () => {
+  it('holds on Windows and Windows drives in WSL', () => {
     expect(defaultCaseInsensitive('win32', 'C:\\osu')).toBe(true);
-    expect(defaultCaseInsensitive('darwin', '/Users/me/osu')).toBe(true);
     expect(defaultCaseInsensitive('linux', '/mnt/c/Users/me/osu')).toBe(true);
     expect(defaultCaseInsensitive('linux', '/mnt/d')).toBe(true);
     expect(defaultCaseInsensitive('linux', '/home/me/osu')).toBe(false);
@@ -415,7 +414,7 @@ describe('snapshotLazerRealm', () => {
     { code: 'EPERM', platform: 'win32', lock: true },
     { code: 'EACCES', platform: 'win32', lock: true },
     { code: 'EPERM', platform: 'linux', lock: false },
-    { code: 'EACCES', platform: 'darwin', lock: false },
+    { code: 'EACCES', platform: 'linux', lock: false },
   ] as const)('a copy refused with $code on $platform', ({ code, platform, lock }) => {
     const realPlatform = process.platform;
     beforeEach(() => {

@@ -131,7 +131,7 @@ function field(value: unknown, key: string): unknown {
 }
 
 /**
- * An osu! installation named in `osu-paths.json` (`<key>` on Linux and macOS, `windows.<key>`
+ * An osu! installation named in `osu-paths.json` (`<key>` on Linux, `windows.<key>`
  * on Windows). Missing when the file, the entry or the folder is. The folder is the user's
  * own: tests only ever read it.
  */

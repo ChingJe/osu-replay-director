@@ -33,12 +33,6 @@ describe('resolveDataDir', () => {
     ).toBe('D:\\osu-replay-director\\library');
   });
 
-  it('uses Application Support on macOS', () => {
-    expect(resolveDataDir({ platform: 'darwin', env: {}, homedir: '/Users/me' })).toBe(
-      '/Users/me/Library/Application Support/osu-replay-director/library',
-    );
-  });
-
   it('uses XDG_DATA_HOME on Linux, defaulting to ~/.local/share', () => {
     expect(
       resolveDataDir({ platform: 'linux', env: { XDG_DATA_HOME: '/data' }, homedir: '/home/me' }),
@@ -109,12 +103,6 @@ describe('resolveCacheDir', () => {
     ).toBe('C:\\Users\\me\\AppData\\Local\\osu-replay-director\\cache');
     expect(resolveCacheDir({ platform: 'win32', env: {}, homedir: 'C:\\Users\\me' })).toBe(
       'C:\\Users\\me\\AppData\\Local\\osu-replay-director\\cache',
-    );
-  });
-
-  it('uses Library/Caches on macOS', () => {
-    expect(resolveCacheDir({ platform: 'darwin', env: {}, homedir: '/Users/me' })).toBe(
-      '/Users/me/Library/Caches/osu-replay-director',
     );
   });
 

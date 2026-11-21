@@ -6,7 +6,6 @@
 
 const OS_NAMES: Partial<Record<NodeJS.Platform, string>> = {
   win32: 'win',
-  darwin: 'osx',
   linux: 'linux',
 };
 

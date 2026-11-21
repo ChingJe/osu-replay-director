@@ -192,10 +192,6 @@ async function stableCandidates(host: DetectHost): Promise<string[]> {
     return candidates;
   }
   candidates.push(p.join(host.homedir, '.local', 'share', 'osu!'), p.join(host.homedir, '.osu'));
-  if (host.platform === 'darwin') {
-    // The wine-wrapped macOS build.
-    candidates.push('/Applications/osu!.app/Contents/Resources/drive_c/osu!');
-  }
   return candidates;
 }
 
@@ -229,9 +225,6 @@ function defaultLazerFolder(host: DetectHost): string {
     const base =
       appData && p.isAbsolute(appData) ? appData : p.join(host.homedir, 'AppData', 'Roaming');
     return p.join(base, 'osu');
-  }
-  if (host.platform === 'darwin') {
-    return p.join(host.homedir, 'Library', 'Application Support', 'osu');
   }
   const xdg = host.env.XDG_DATA_HOME;
   return p.join(xdg && p.isAbsolute(xdg) ? xdg : p.join(host.homedir, '.local', 'share'), 'osu');

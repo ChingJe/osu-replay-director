@@ -39,7 +39,6 @@ describe('the display the app may open its windows on', () => {
   it('is not refused elsewhere', () => {
     expect(displayProblem('linux', { DISPLAY: ':0' }, PLAIN_KERNEL)).toBeNull();
     expect(displayProblem('win32', {}, WSL_KERNEL)).toBeNull();
-    expect(displayProblem('darwin', {}, WSL_KERNEL)).toBeNull();
   });
 
   it('throws from the guard on WSL without the mark, before anything is started', () => {

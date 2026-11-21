@@ -31,8 +31,6 @@ export function dotnetCandidates() {
       const base = process.env[variable];
       if (base) list.push(path.join(base, 'dotnet', exe));
     }
-  } else if (process.platform === 'darwin') {
-    list.push('/usr/local/share/dotnet/dotnet', '/opt/homebrew/share/dotnet/dotnet');
   } else {
     list.push('/usr/share/dotnet/dotnet', '/usr/lib/dotnet/dotnet', '/snap/bin/dotnet');
   }

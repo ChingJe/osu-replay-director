@@ -141,21 +141,13 @@ describe('detectStable', () => {
     expect(host.queries).toEqual([]);
   });
 
-  it('tries ~/.local/share/osu! before ~/.osu, and the wine build on macOS', async () => {
+  it('tries ~/.local/share/osu! before ~/.osu', async () => {
     const both = fakeHost({
       platform: 'linux',
       homedir: '/home/me',
       files: ['/home/me/.local/share/osu!/osu!.db', '/home/me/.osu/osu!.db'],
     });
     expect(await detectStable({ mode: 'auto' }, both)).toBe('/home/me/.local/share/osu!');
-    const mac = fakeHost({
-      platform: 'darwin',
-      homedir: '/Users/me',
-      files: ['/Applications/osu!.app/Contents/Resources/drive_c/osu!/osu!.db'],
-    });
-    expect(await detectStable({ mode: 'auto' }, mac)).toBe(
-      '/Applications/osu!.app/Contents/Resources/drive_c/osu!',
-    );
   });
 
   it('uses only the folder of a manual setting', async () => {
@@ -206,14 +198,6 @@ describe('detectLazer', () => {
       ...lazerAt('C:\\Users\\me\\AppData\\Roaming\\osu', '\\'),
     });
     expect(await detectLazer({ mode: 'auto' }, win)).toBe('C:\\Users\\me\\AppData\\Roaming\\osu');
-    const mac = fakeHost({
-      platform: 'darwin',
-      homedir: '/Users/me',
-      ...lazerAt('/Users/me/Library/Application Support/osu'),
-    });
-    expect(await detectLazer({ mode: 'auto' }, mac)).toBe(
-      '/Users/me/Library/Application Support/osu',
-    );
     const linux = fakeHost({
       platform: 'linux',
       env: { XDG_DATA_HOME: '/xdg' },
@@ -337,7 +321,6 @@ describe('the automatic folders tests place installations in', () => {
   // run on; these helpers must agree with detection on every platform, not just this one.
   it.each([
     ['win32', 'C:\\Users\\me'],
-    ['darwin', '/Users/me'],
     ['linux', '/home/me'],
   ] as const)('are the ones detection finds on %s', async (platform, homedir) => {
     const stable = autoStableFolder(homedir, platform);

@@ -133,7 +133,6 @@ describe('isImportablePath', () => {
 
   it('accepts absolute paths elsewhere', () => {
     expect(isImportablePath('/home/me/song.osz', 'linux')).toBe(true);
-    expect(isImportablePath('/Users/me/song.osz', 'darwin')).toBe(true);
     expect(isImportablePath('song.osz', 'linux')).toBe(false);
     expect(isImportablePath('C:\\song.osz', 'linux')).toBe(false);
   });

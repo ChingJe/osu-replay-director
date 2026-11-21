@@ -283,7 +283,7 @@ describe('locateFfmpeg', () => {
     ]);
   });
 
-  it('looks in Homebrew’s places on macOS and the system’s on Linux', async () => {
+  it('looks in the system’s places on Linux', async () => {
     const order = async (platform: NodeJS.Platform) => {
       const { run, calls } = fakeRun({});
       const info = await locateFfmpeg({
@@ -296,7 +296,6 @@ describe('locateFfmpeg', () => {
       expect(info.found).toBe(false);
       return calls.map((call) => call.file);
     };
-    expect(await order('darwin')).toEqual(['/usr/local/bin/ffmpeg', '/opt/homebrew/bin/ffmpeg']);
     expect(await order('linux')).toEqual([
       '/usr/local/bin/ffmpeg',
       '/usr/bin/ffmpeg',

@@ -9,7 +9,7 @@ describe('isLockError', () => {
     expect(isLockError(error('EPERM'), 'win32')).toBe(true);
     expect(isLockError(error('EACCES'), 'win32')).toBe(true);
     expect(isLockError(error('EPERM'), 'linux')).toBe(false);
-    expect(isLockError(error('EACCES'), 'darwin')).toBe(false);
+    expect(isLockError(error('EACCES'), 'linux')).toBe(false);
     expect(isLockError(error('ENOENT'), 'win32')).toBe(false);
     expect(isLockError(null, 'win32')).toBe(false);
   });
