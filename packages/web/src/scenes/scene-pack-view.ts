@@ -138,12 +138,26 @@ export async function createScenePackView(
     avatar: avatar.status === 'fulfilled' ? avatar.value : null,
     background: background.status === 'fulfilled' ? background.value : null,
   };
-  if (fonts.status === 'rejected') {
+  const release = (): void => {
     loaded.avatar?.destroy(true);
     loaded.background?.destroy(true);
+  };
+  if (fonts.status === 'rejected') {
+    release();
     throw fonts.reason;
   }
-  const view = new ScenePackView({ ...init, images: loaded });
-  await view.ready;
+  let view: ScenePackView;
+  try {
+    view = new ScenePackView({ ...init, images: loaded });
+  } catch (error) {
+    release();
+    throw error;
+  }
+  try {
+    await view.ready;
+  } catch (error) {
+    view.destroy();
+    throw error;
+  }
   return view;
 }
