@@ -5,12 +5,16 @@
  * keep their real length.
  */
 
+import { CARD_IN_MS, CARD_OUT_MS } from '../scenes/template-parts.ts';
 import type { SceneTiming, StyleNode, StylePackManifest } from './types.ts';
 
-/** The card's own entrance and exit, and the background clip under it, when a pack says nothing. */
+/**
+ * The card's own entrance and exit (those of the card scenes: one source), and the background
+ * clip under it, when a pack says nothing.
+ */
 export const SCENE_DEFAULTS = Object.freeze({
-  in: 500,
-  out: 400,
+  in: CARD_IN_MS,
+  out: CARD_OUT_MS,
   background: Object.freeze({ blur: 28, dim: 0.7, colour: '#0c1220' }),
 });
 

@@ -9,7 +9,7 @@
  */
 
 import { clampUnit } from '@ord/core';
-import type { SceneMotion, SceneTemplate } from '@ord/core';
+import type { SceneMotion } from '@ord/core';
 
 /** Cubic ease-out. */
 export function easeOut(u: number): number {
@@ -73,7 +73,7 @@ export function motionLook(
  * the last `outMs`, growing very slightly as it goes.
  */
 export function cardLook(
-  template: Pick<SceneTemplate, 'inMs' | 'outMs'>,
+  template: { readonly inMs: number; readonly outMs: number },
   sceneTime: number,
   duration: number,
 ): { alpha: number; scale: number } {

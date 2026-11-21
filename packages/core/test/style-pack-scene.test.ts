@@ -9,7 +9,6 @@ import {
   sceneClock,
   sceneTimingOf,
 } from '../src/style-pack/scene-timing.ts';
-import { CARD_IN_MS, CARD_OUT_MS } from '../src/scenes/template-parts.ts';
 import type { SceneTiming } from '../src/style-pack/types.ts';
 import { formatStylePackError, validateStylePack } from '../src/style-pack/validate.ts';
 import { minimalPack } from './style-pack-fixtures.ts';
@@ -133,8 +132,8 @@ describe('the scene of a pack', () => {
 
 describe('the timing of a scene’s pack', () => {
   it('has the defaults of the cards where the pack says nothing', () => {
-    expect(SCENE_DEFAULTS.in).toBe(CARD_IN_MS);
-    expect(SCENE_DEFAULTS.out).toBe(CARD_OUT_MS);
+    expect(SCENE_DEFAULTS.in).toBe(500);
+    expect(SCENE_DEFAULTS.out).toBe(400);
     const timing = sceneTimingOf({ scene: { natural: 4200 }, root: [] });
     expect(timing).toEqual({
       natural: 4200,
