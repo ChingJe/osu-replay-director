@@ -91,7 +91,7 @@ const VALID: Record<string, unknown[]> = {
   ],
   'exportWorker.fail': [{ id: 'a', message: 'The encoder stopped.' }],
   'osuApi.status': [{}],
-  'osuApi.connect': [{ clientId: 38214, clientSecret: 'test-secret-not-real-0000000000000000000' }],
+  'osuApi.connect': [{ clientId: 12345, clientSecret: 'test-secret-not-real-0000000000000000000' }],
   'osuApi.test': [{}],
   'osuApi.disconnect': [{}],
   'osuApi.beatmap': [{ md5: 'a'.repeat(32) }, { md5: 'a'.repeat(32), cachedOnly: true }],
@@ -222,7 +222,7 @@ const INVALID: Record<string, unknown[]> = {
   ],
   'osuApi.connect': [
     { clientId: 0, clientSecret: 'secret' },
-    { clientId: '38214', clientSecret: 'secret' },
+    { clientId: '12345', clientSecret: 'secret' },
     { clientId: 1, clientSecret: '' },
     { clientId: 1, clientSecret: 'has space' },
     { clientId: 1, clientSecret: 'x'.repeat(201) },
