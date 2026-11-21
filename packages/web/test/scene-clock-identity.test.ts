@@ -26,11 +26,19 @@ describe('the clock of a scene pack against the card renderer', () => {
   });
 
   it('gives a compressed clip exactly the natural length, and a clip with none its own', () => {
-    for (const length of [1, 999, 3001, 4199.5]) {
+    // 4153 and 4195 are lengths where `length * (natural / length)` is not exactly `natural`.
+    for (const length of [1, 999, 3001, 4153, 4195, 4199.5]) {
       expect(sceneClock({ natural, out }, 0, length).length).toBe(natural);
     }
     expect(sceneClock({ natural, out }, 0, natural).length).toBe(natural);
     expect(sceneClock({ natural, out }, 0, 0).length).toBe(0);
+  });
+
+  it('exits `out` before the end of the clip, worked out the way the time is', () => {
+    for (let length = 1; length < natural; length += 1) {
+      const exitAt = sceneClock({ natural, out }, 0, length).exitAt;
+      expect(exitAt).toBe(Math.max(0, ((length - out) * natural) / length));
+    }
   });
 
   it('reaches the end of the clip at the last moment of a compressed clip', () => {

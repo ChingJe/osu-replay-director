@@ -285,6 +285,13 @@ describe('the back curves with an overshoot of their own', () => {
     }
   });
 
+  it('in-out-back scales the overshoot by 1.525 and is symmetric', () => {
+    expect(inOutBack(1.70158)(0.25)).toBeCloseTo(-0.0996818, 6);
+    expect(inOutBack(1.70158)(0.75)).toBeCloseTo(1.0996818, 6);
+    expect(inOutBack(1.5)(0.25)).toBeCloseTo(-0.0804688, 6);
+    expect(inOutBack(1.5)(0.75)).toBeCloseTo(1.0804688, 6);
+  });
+
   it('go the way their names say, and no overshoot is the plain curve', () => {
     expect(inBack(1.5)(0.2)).toBeLessThan(0);
     expect(outBack(1.5)(0.8)).toBeGreaterThan(1);
