@@ -1,6 +1,6 @@
 /**
- * The built-in scene templates: the player card, the beatmap card and the results (with top
- * plays; a failed play's results show where it failed instead of its pp).
+ * The built-in scene templates: the beatmap card and the results (with top plays; a failed
+ * play's results show where it failed instead of its pp). The player card is a style pack.
  *
  * Every rectangle is in the pixels of a 1920x1080 frame. A template describes the scene with all
  * its data present; elements whose data is missing are left out when it is drawn, and a panel
@@ -26,106 +26,6 @@ const CARD_BACKGROUND: SceneTemplate['background'] = {
   dim: 0.7,
   colour: '#0c1220',
 };
-
-// ---------------------------------------------------------------------------
-// Player card
-// ---------------------------------------------------------------------------
-
-/**
- * The player card: avatar and name on the left; with the API also the country, level and badges,
- * and on the right the global rank, total pp, four statistics and the plays per month; without
- * it, when the replay was recorded instead.
- */
-function playerCard(align: Align): SceneTemplate {
-  const left = align === 'left';
-  const card = left ? rect(110, 200, 1240, 680) : rect(210, 200, 1500, 680);
-  const column = { x: card.x + 60, width: left ? 360 : 420 };
-  const textAlign = left ? 'left' : 'center';
-  const right = { x: column.x + column.width + (left ? 48 : 60) };
-  const rightWidth = card.x + card.width - 60 - right.x;
-  const half = (rightWidth - 30) / 2;
-  const avatarX = left ? column.x : column.x + (column.width - 220) / 2;
-  const online: SceneRequirement[] = ['online'];
-  return {
-    id: left ? 'player-card-left' : 'player-card',
-    kind: 'playerCard',
-    name: 'Player card',
-    background: CARD_BACKGROUND,
-    inMs: CARD_IN_MS,
-    outMs: CARD_OUT_MS,
-    idealMs: 4200,
-    elements: [
-      element('card', 'panel', card, { enter: motion('scale', 0) }),
-      element('avatar', 'avatar', rect(avatarX, 250, 220, 220), { enter: motion('scale', 150) }),
-      element('name', 'text', rect(column.x, 488, column.width, 80), {
-        text: '{player.name}',
-        style: { size: 66, weight: 700, colour: 'text', align: textAlign, font: 'display' },
-        enter: motion('rise', 250),
-      }),
-      element('played', 'text', rect(column.x, 574, column.width, 32), {
-        text: 'Replay recorded {player.playedAt}',
-        style: { size: 24, align: textAlign },
-        enter: motion('rise', 330),
-        requires: ['offline'],
-      }),
-      element('country', 'country', rect(column.x, 620, column.width, 40), {
-        style: { size: 18, weight: 800, colour: 'text', align: textAlign },
-        enter: motion('rise', 360),
-        requires: online,
-      }),
-      element('level', 'text', rect(column.x, 676, column.width, 30), {
-        text: 'Level {player.level}',
-        style: { align: textAlign },
-        enter: motion('rise', 400),
-        requires: online,
-      }),
-      element('badges', 'text', rect(column.x, 714, column.width, 30), {
-        text: '{player.badges} badges',
-        style: { align: textAlign },
-        enter: motion('rise', 460),
-        requires: online,
-      }),
-      element('global-rank', 'text', rect(right.x, 250, half, 100), {
-        text: '{player.globalRank}',
-        style: { size: 92, weight: 700, colour: 'text', font: 'display' },
-        enter: motion('rise', 350, { countUp: true, durationMs: 800 }),
-        requires: online,
-      }),
-      element('global-rank-label', 'text', rect(right.x, 352, half, 30), {
-        text: 'Global rank',
-        enter: motion('rise', 350),
-        requires: online,
-      }),
-      element('total-pp', 'text', rect(right.x + half + 30, 250, half, 100), {
-        text: '{player.pp}',
-        style: { size: 92, weight: 700, colour: 'text', font: 'display' },
-        enter: motion('rise', 430, { countUp: true, durationMs: 800 }),
-        requires: online,
-      }),
-      element('total-pp-label', 'text', rect(right.x + half + 30, 352, half, 30), {
-        text: 'Total performance',
-        enter: motion('rise', 430),
-        requires: online,
-      }),
-      element('statistics', 'statGrid', rect(right.x, 410, rightWidth, 96), {
-        fields: [
-          { label: 'Accuracy', field: 'player.accuracy' },
-          { label: 'Play count', field: 'player.playCount' },
-          { label: 'Play time', field: 'player.playTime' },
-          { label: 'Country rank', field: 'player.countryRank' },
-        ],
-        style: { size: 36, weight: 700, colour: 'text' },
-        enter: motion('rise', 500),
-        requires: online,
-      }),
-      element('play-count', 'playCountGraph', rect(right.x, 530, rightWidth, 300), {
-        style: { size: 20 },
-        enter: motion('rise', 650),
-        requires: online,
-      }),
-    ],
-  };
-}
 
 // ---------------------------------------------------------------------------
 // Beatmap card
@@ -372,11 +272,12 @@ function results(): SceneTemplate {
   };
 }
 
-/** The built-in template of a scene, the intro cards laid out as `align` says. */
-export function builtinTemplate(kind: SceneKind, align: Align): SceneTemplate {
+/** The built-in template of a scene (not the player card's), the beatmap card laid out as `align` says. */
+export function builtinTemplate(
+  kind: Exclude<SceneKind, 'playerCard'>,
+  align: Align,
+): SceneTemplate {
   switch (kind) {
-    case 'playerCard':
-      return playerCard(align);
     case 'beatmapCard':
       return beatmapCard(align);
     case 'results':

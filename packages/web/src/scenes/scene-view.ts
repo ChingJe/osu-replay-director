@@ -2,8 +2,8 @@
  * Draws a scene (`SceneTemplate` with its `SceneData`) with PixiJS at any instant of the scene,
  * for the player's preview and the export alike: a pure function of the scene time (no real-time
  * animation), laid out in the 1920x1080 frame and scaled to the output's height like the
- * widgets. Text and colours follow the video's component theme; the one image is the player's
- * avatar (a blob URL of `osuApi.avatar`). Elements whose data is missing are not drawn.
+ * widgets. Text and colours follow the video's component theme. Elements whose data is missing
+ * are not drawn.
  *
  * The card is transparent: it draws no background, so whatever lies under it shows (the beatmap's
  * picture is a clip of its own on the time line). The card (everything the template places) fades
@@ -13,11 +13,9 @@
  */
 
 import { Container, Text } from 'pixi.js';
-import type { Texture } from 'pixi.js';
 import type { ComponentTheme, OptionValues, SceneData, SceneRect, SceneTemplate } from '@ord/core';
 import { loadHudFont } from '../render/hud/font.ts';
 import { createElementView } from './scene-elements.ts';
-import { loadTexture } from './scene-images.ts';
 import { arrangeScene } from './scene-layout.ts';
 import { elementShown } from './scene-rules.ts';
 import { scenePalette } from './scene-style.ts';
@@ -60,12 +58,11 @@ export interface TemplateLook {
   readonly options: OptionValues;
 }
 
-/** The scene as PixiJS draws it; made by `createTemplateSceneView` once its images are loaded (exported for the tests). */
+/** The scene as PixiJS draws it; made by `createTemplateSceneView` once its fonts are loaded (exported for the tests). */
 export class PixiSceneView implements SceneView {
   readonly display = new Container();
   private readonly card = new Container();
   private readonly placed: PlacedElement[] = [];
-  private readonly textures: Texture[];
   /** Frame pixels per template pixel. */
   private frameScale = 1;
 
@@ -75,13 +72,11 @@ export class PixiSceneView implements SceneView {
     { template, options }: TemplateLook,
     data: SceneData,
     theme: Readonly<ComponentTheme>,
-    images: { avatar: Texture | null },
   ) {
     this.template = template;
-    this.textures = images.avatar === null ? [] : [images.avatar];
     this.display.addChild(this.card);
 
-    const context = { data, palette: scenePalette(theme), avatar: images.avatar };
+    const context = { data, palette: scenePalette(theme) };
     const shown = new Set(
       template.elements.filter((element) => elementShown(element, data, options)).map((e) => e.id),
     );
@@ -135,26 +130,18 @@ export class PixiSceneView implements SceneView {
 
   destroy(): void {
     this.display.destroy({ children: true });
-    for (const texture of this.textures) texture.destroy(true);
   }
 }
 
 /**
- * Loads the images the scene needs and creates its view: its template, with the elements its
- * style's switches leave out (`options`) left out.
+ * Creates the view of a scene once the fonts it draws with are loaded: its template, with the
+ * elements its style's switches leave out (`options`) left out.
  */
 export async function createTemplateSceneView(
   look: TemplateLook,
   data: SceneData,
   theme: Readonly<ComponentTheme>,
-  images: { avatar: string | null },
 ): Promise<SceneView> {
-  const [avatar, fonts] = await Promise.allSettled([loadTexture(images.avatar), loadSceneFonts()]);
-  // The image never fails to load (a missing one is null); the fonts can.
-  const loaded = { avatar: avatar.status === 'fulfilled' ? avatar.value : null };
-  if (fonts.status === 'rejected') {
-    loaded.avatar?.destroy(true);
-    throw fonts.reason;
-  }
-  return new PixiSceneView(look, data, theme, loaded);
+  await loadSceneFonts();
+  return new PixiSceneView(look, data, theme);
 }

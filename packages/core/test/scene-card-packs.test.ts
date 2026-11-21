@@ -20,6 +20,8 @@ import {
   PLAYER_CARD_COMPACT,
   compactElements,
 } from '../src/style-pack/builtin/scenes/player-card-compact.ts';
+import { PLACEHOLDER_TONES } from '../src/style-pack/builtin/shared.ts';
+import { hashOf } from '../src/style-pack/run/text-functions.ts';
 import { sceneValues } from '../src/style-pack/run/scene-values.ts';
 import { themeColour, themeValues } from '../src/style-pack/run/theme-values.ts';
 import type { FrameNode } from '../src/style-pack/run/frame-types.ts';
@@ -211,6 +213,31 @@ describe('the compact player card’s frame', () => {
     const offline = cardFrame(PLAYER_CARD_COMPACT, OFFLINE, { stats: true, playCount: true }, 3500);
     expect(byId(offline, idOf('play-count'))).toBeUndefined();
     expect(byId(offline, idOf('played'))).toBeDefined();
+  });
+});
+
+describe('the avatar of a player without a picture', () => {
+  it('is a disc in the tone the HUD gives the name, with the name’s first letter', () => {
+    for (const name of ['Sample Player', 'x', 'Ünï']) {
+      const data = { ...OFFLINE, player: { ...OFFLINE.player, name } };
+      const frame = cardFrame(PLAYER_CARD_CLASSIC, data, { align: 'center' }, 4000);
+      const disc = byId(frame, 'c1standin')!.node;
+      const tone = PLACEHOLDER_TONES[hashOf(name) % PLACEHOLDER_TONES.length]!;
+      expect(disc.type === 'ellipse' && disc.fill).toMatchObject({
+        kind: 'colour',
+        r: Number.parseInt(tone.slice(1, 3), 16),
+        g: Number.parseInt(tone.slice(3, 5), 16),
+        b: Number.parseInt(tone.slice(5, 7), 16),
+      });
+      const letter = byId(frame, 'c1initial')!.node;
+      expect(letter.type === 'text' && letter.text).toBe(Array.from(name)[0]!.toUpperCase());
+    }
+  });
+
+  it('is not drawn when there is a picture', () => {
+    const frame = cardFrame(PLAYER_CARD_CLASSIC, ONLINE, { align: 'center' }, 4000);
+    expect(byId(frame, 'c1standin')).toBeUndefined();
+    expect(byId(frame, 'c1picture')).toBeDefined();
   });
 });
 

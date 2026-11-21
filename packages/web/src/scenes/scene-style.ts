@@ -6,8 +6,8 @@
  */
 
 import { Container, Graphics, Text } from 'pixi.js';
-import type { TextStyleFontWeight, Texture } from 'pixi.js';
-import { clampUnit, placeholderTone, starColor, themeTones } from '@ord/core';
+import type { TextStyleFontWeight } from 'pixi.js';
+import { clampUnit, starColor, themeTones } from '@ord/core';
 import type { ComponentTheme, SceneData, SceneTextStyle } from '@ord/core';
 import { videoFontFamily } from '../render/hud/font.ts';
 import { colourOf, widgetColours } from '../render/hud/widget.ts';
@@ -267,16 +267,8 @@ export function modColour(acronym: string): number {
   return acronym === 'NM' ? 0x3a4150 : 0xb4bccb;
 }
 
-/** The colour of a picture-less avatar's background: the one the HUD gives the same name. */
-export function nameColour(name: string): number {
-  return parseColour(placeholderTone(name), 0x808080);
-}
-
-/** What every element can draw from. */
-export interface ElementContext extends StylePalette {
-  /** The player's picture, when there is one. */
-  avatar: Texture | null;
-}
+/** What every element can draw from: the theme's palette and the play. */
+export type ElementContext = StylePalette;
 
 export interface ElementView {
   readonly display: Container;

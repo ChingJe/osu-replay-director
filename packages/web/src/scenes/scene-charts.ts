@@ -10,7 +10,6 @@ import {
   clampUnit,
   formatAccuracy,
   gradeColour,
-  monthlyPlays,
   scoreRow,
   sceneText,
   strainPoints,
@@ -156,112 +155,6 @@ function drawRevealedLine(
   graphics.moveTo(begin.x, begin.y);
   for (const point of shown.slice(1)) graphics.lineTo(point.x, point.y);
   graphics.stroke({ width: 3, color: colour, join: 'round', cap: 'round' });
-}
-
-function playCountView(
-  element: SceneElement,
-  size: SceneRect,
-  context: ElementContext,
-): ElementView {
-  const display = new Container();
-  const { palette } = context;
-  const chart = monthlyPlays(context.data.player.online?.monthlyPlayCounts ?? []);
-  display.addChild(drawTile(size.width, size.height, palette, 20));
-  const font = element.style.size;
-  const header = sceneLabel(
-    'Play count per month',
-    { size: font, fill: palette.muted, caption: true },
-    palette,
-  );
-  header.position.set(20, 16);
-  const span = sceneLabel(chart.span, { size: font, fill: palette.muted }, palette);
-  span.anchor.set(1, 0);
-  span.position.set(size.width - 20, 16);
-  display.addChild(header, span);
-
-  const area = {
-    left: 72,
-    right: size.width - 24,
-    top: 16 + font * 1.6 + 14,
-    bottom: size.height - font * 1.6 - 8,
-  };
-  const months = chart.points;
-  const peak = chart.peakCount;
-  const xOf = (share: number): number => area.left + share * (area.right - area.left);
-  const yOf = (share: number): number => area.bottom - share * (area.bottom - area.top);
-  const grid = new Graphics();
-  for (const { y: share, label } of chart.ticks) {
-    grid.moveTo(area.left, yOf(share)).lineTo(area.right, yOf(share));
-    const tick = sceneLabel(label, { size: font * 0.8, fill: palette.faint, glow: null }, palette);
-    tick.anchor.set(1, 0.5);
-    tick.position.set(area.left - 10, yOf(share));
-    display.addChild(tick);
-  }
-  grid.stroke({ width: 1, color: 0xffffff, alpha: 0.08 });
-  display.addChildAt(grid, 1);
-  for (const month of months) {
-    if (month.yearLabel === null) continue;
-    const label = sceneLabel(
-      month.yearLabel,
-      { size: font * 0.8, fill: palette.faint, glow: null },
-      palette,
-    );
-    label.anchor.set(0.5, 0);
-    label.position.set(xOf(month.x), area.bottom + 8);
-    display.addChild(label);
-  }
-
-  const points = months.map((month) => ({ x: xOf(month.x), y: yOf(month.y) }));
-  const line = new Graphics();
-  display.addChild(line);
-  const peakIndex = months.findIndex((m) => m.peak);
-  const marker = new Container();
-  const peakPoint = points[peakIndex] ?? { x: area.left, y: area.top };
-  marker.addChild(
-    new Graphics()
-      .circle(peakPoint.x, peakPoint.y, 7)
-      .fill(0xffffff)
-      .stroke({ width: 3, color: palette.accent }),
-  );
-
-  const peakLabel = sceneLabel(
-    `Peak ${sceneNumber(peak)}`,
-    { size: 18, weight: 700, fill: 0xffffff, glow: null },
-    palette,
-  );
-  const peakDate = sceneLabel(
-    months[peakIndex]?.month ?? ' ',
-    { size: 15, fill: palette.muted, glow: null },
-    palette,
-  );
-  const onLeft = peakPoint.x > area.left + 180;
-  const boxWidth = Math.max(peakLabel.width, peakDate.width) + 20;
-  const boxX = onLeft ? peakPoint.x - 30 - boxWidth : peakPoint.x + 30;
-  const boxY = Math.max(area.top - 10, peakPoint.y - 20);
-  marker.addChild(
-    new Graphics()
-      .roundRect(boxX, boxY, boxWidth, 48, Math.min(8, palette.radius))
-      .fill({ color: 0x0e1016, alpha: 0.88 })
-      .stroke({ width: 1, color: 0xffffff, alpha: 0.15 }),
-  );
-  peakLabel.position.set(boxX + 10, boxY + 4);
-  peakDate.position.set(boxX + 10, boxY + 26);
-  marker.addChild(peakLabel, peakDate);
-  display.addChild(marker);
-  return {
-    display,
-    update(_progress, elapsed) {
-      drawRevealedLine(
-        line,
-        points,
-        area.bottom,
-        clampUnit((elapsed - 150) / 1100),
-        palette.accent,
-        0.22,
-      );
-      marker.alpha = clampUnit((elapsed - 850) / 300);
-    },
-  };
 }
 
 /** A whole number with thousands separators. */
@@ -538,8 +431,6 @@ export function createChartView(
   switch (element.type) {
     case 'difficultyBars':
       return difficultyView(element, size, context);
-    case 'playCountGraph':
-      return playCountView(element, size, context);
     case 'strainGraph':
       return strainView(element, size, context);
     case 'topPlays':

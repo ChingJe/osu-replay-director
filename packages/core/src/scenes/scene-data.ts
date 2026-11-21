@@ -351,14 +351,11 @@ export interface SceneRect {
  * What an element draws.
  * - `text`: `text` with `{field}` placeholders filled in by {@link sceneText}.
  * - `panel`: a rounded panel (the card's surface) behind other elements.
- * - `avatar`: the player's picture (from the API), else the initial of their name.
- * - `country`: the country code in a pill (no flag images).
  * - `statGrid`: `fields` as label/value pairs in a grid.
  * - `difficultyBars`: CS, AR, OD, HP as bars with their values (and `arMs`, `odMs`, `csPx`).
  * - `modBadges`: the play's mods as badges (our own design, coloured by kind).
  * - `grade`: the grade letter in its colour (silver for XH and SH), large.
  * - `judgementCounts`: 300, 100, 50 and miss with their colours.
- * - `playCountGraph`: the player's plays per month.
  * - `strainGraph`: the beatmap's strain over time.
  * - `topPlays`: under a heading, the player's best scores with this play inserted at its place
  *   and highlighted.
@@ -374,14 +371,11 @@ export interface SceneRect {
 export const SCENE_ELEMENT_TYPES = [
   'text',
   'panel',
-  'avatar',
-  'country',
   'statGrid',
   'difficultyBars',
   'modBadges',
   'grade',
   'judgementCounts',
-  'playCountGraph',
   'strainGraph',
   'topPlays',
   'leaderboardPlace',

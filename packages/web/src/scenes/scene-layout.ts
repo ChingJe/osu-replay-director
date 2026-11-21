@@ -6,7 +6,7 @@
  * 1. A panel (one not inside another panel) holds the elements inside its rectangle. It is left
  *    out, with all it holds, when none of its content is drawn, and otherwise shrinks to what is
  *    drawn of it, keeping its margins (the smallest distance from each of its edges to its
- *    content in the template). Texts without a field (headings, labels) and avatars are not
+ *    content in the template). Texts without a field (headings, labels) are not
  *    content on their own: they are always there, and a panel of only them would say nothing.
  *    (A panel that holds nothing else counts them.)
  * 2. The panels and the elements outside any panel form rows: those whose rectangles overlap
@@ -59,7 +59,6 @@ function moved(rect: SceneRect, dx: number, dy: number): SceneRect {
 
 /** Whether an element only dresses its panel (see 1. above). */
 function decoration(element: SceneElement): boolean {
-  if (element.type === 'avatar') return true;
   return element.type === 'text' && !textHasFields(element.text ?? '');
 }
 

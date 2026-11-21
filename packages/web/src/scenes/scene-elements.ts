@@ -5,7 +5,7 @@
  * fill, numbers that count up, the grade that pops in).
  */
 
-import { Container, Graphics, Sprite } from 'pixi.js';
+import { Container, Graphics } from 'pixi.js';
 import {
   clampUnit,
   countUpText,
@@ -26,7 +26,6 @@ import {
   drawTile,
   fitWidth,
   labelOptions,
-  nameColour,
   parseColour,
   placeText,
   sceneLabel,
@@ -104,69 +103,6 @@ function textView(element: SceneElement, size: SceneRect, context: ElementContex
 function panelView(element: SceneElement, size: SceneRect, context: ElementContext): ElementView {
   const accent = element.style.colour === 'accent' ? context.palette.accent : null;
   return still(drawPanel(new Graphics(), size.width, size.height, accent, context.palette));
-}
-
-function avatarView(size: SceneRect, context: ElementContext): ElementView {
-  const display = new Container();
-  const diameter = Math.min(size.width, size.height);
-  const ring = Math.max(3, diameter * 0.03);
-  const centre = { x: size.width / 2, y: size.height / 2 };
-  const inner = diameter / 2 - ring * 1.6;
-  const { palette } = context;
-  display.addChild(new Graphics().circle(centre.x, centre.y, diameter / 2).fill(palette.accent));
-  display.addChild(
-    new Graphics().circle(centre.x, centre.y, diameter / 2 - ring).fill(palette.surface),
-  );
-  if (context.avatar) {
-    const picture = new Sprite(context.avatar);
-    const cover = (inner * 2) / Math.min(picture.texture.width, picture.texture.height);
-    picture.anchor.set(0.5);
-    picture.scale.set(cover);
-    picture.position.set(centre.x, centre.y);
-    const mask = new Graphics().circle(centre.x, centre.y, inner).fill(0xffffff);
-    picture.mask = mask;
-    display.addChild(picture, mask);
-  } else {
-    const name = context.data.player.name;
-    display.addChild(new Graphics().circle(centre.x, centre.y, inner).fill(nameColour(name)));
-    const initial = sceneLabel(
-      (Array.from(name)[0] ?? '?').toUpperCase(),
-      { size: inner * 0.95, weight: 700, fill: 0xffffff, glow: null },
-      palette,
-    );
-    initial.anchor.set(0.5);
-    initial.position.set(centre.x, centre.y);
-    display.addChild(initial);
-  }
-  return still(display);
-}
-
-function countryView(element: SceneElement, size: SceneRect, context: ElementContext): ElementView {
-  const display = new Container();
-  const code = context.data.player.online?.countryCode ?? '';
-  const height = size.height;
-  const width = height * 1.5;
-  const x =
-    element.style.align === 'left'
-      ? 0
-      : element.style.align === 'center'
-        ? (size.width - width) / 2
-        : size.width - width;
-  display.addChild(
-    new Graphics()
-      .roundRect(x, 0, width, height, height * 0.16)
-      .fill(0x2f5fa8)
-      .stroke({ width: 1.5, color: 0xffffff, alpha: 0.25, alignment: 1 }),
-  );
-  const label = sceneLabel(
-    code,
-    { ...labelOptions(element.style, context), glow: null },
-    context.palette,
-  );
-  label.anchor.set(0.5);
-  label.position.set(x + width / 2, height / 2);
-  display.addChild(label);
-  return still(display);
 }
 
 /** Rows and columns for `count` tiles in a box: as many rows as fit tiles of the font's size. */
@@ -415,10 +351,6 @@ export function createElementView(
       return textView(element, size, context);
     case 'panel':
       return panelView(element, size, context);
-    case 'avatar':
-      return avatarView(size, context);
-    case 'country':
-      return countryView(element, size, context);
     case 'statGrid':
       return statGridView(element, size, context);
     case 'modBadges':

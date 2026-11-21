@@ -47,5 +47,5 @@ export async function createSceneView(
   }
   const template = sceneStyleTemplate(choice.styleId);
   if (template === null) throw new Error(`No drawing for the scene style ${choice.styleId}`);
-  return createTemplateSceneView({ template, options: choice.options }, data, theme, images);
+  return createTemplateSceneView({ template, options: choice.options }, data, theme);
 }

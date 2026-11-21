@@ -125,7 +125,7 @@ describe('scene text and data', () => {
     expect(elementShown(requires(['noStrains']), unused)).toBe(true);
     expect(elementShown(element({ id: 's', type: 'strainGraph' }), unused)).toBe(false);
     // Elements that draw online data need it, whatever they say.
-    for (const type of ['country', 'playCountGraph', 'topPlays', 'leaderboardPlace'] as const) {
+    for (const type of ['topPlays', 'leaderboardPlace'] as const) {
       expect(elementShown(element({ id: type, type }), ONLINE), type).toBe(true);
       expect(elementShown(element({ id: type, type }), OFFLINE), type).toBe(false);
     }
@@ -180,16 +180,6 @@ describe('scene text and data', () => {
       );
       return arrangeScene(template.elements, shown);
     };
-    // The player card: the statistics need the API; the card shrinks and centres again.
-    const online = ids('playerCard', ONLINE);
-    const offline = ids('playerCard', OFFLINE);
-    expect(online.has('statistics')).toBe(true);
-    expect(online.has('play-count')).toBe(false);
-    expect(offline.has('statistics')).toBe(false);
-    expect(offline.has('played')).toBe(true);
-    const card = offline.get('card')!;
-    expect(card.height).toBeLessThan(online.get('card')!.height);
-    expect(card.y + card.height / 2).toBeCloseTo(540, 5);
     // The results: the ranking needs the API; a failed play shows where it failed, not pp.
     expect(ids('results', ONLINE).has('leaderboard')).toBe(true);
     expect(ids('results', OFFLINE).has('leaderboard')).toBe(false);
@@ -288,7 +278,7 @@ describe('scene text and data', () => {
   });
 
   it('draws every element of every template with all the data', () => {
-    for (const kind of ['playerCard', 'beatmapCard'] as const) {
+    for (const kind of ['beatmapCard'] as const) {
       const template = builtinSceneTemplate(kind, { align: 'center' });
       const rects = drawn(template, ONLINE);
       // All but what stands in for the API's data.
@@ -305,28 +295,6 @@ describe('scene text and data', () => {
 });
 
 describe('arrangeScene', () => {
-  it('shrinks the player card to what is left without the API and centres it again', () => {
-    const template = builtinSceneTemplate('playerCard', { align: 'center' });
-    const rects = drawn(template, OFFLINE);
-    expect([...rects.keys()].sort()).toEqual(['avatar', 'card', 'name', 'played']);
-    const card = rects.get('card')!;
-    // The left column (420 wide) with the card's margins of 60.
-    expect(card.width).toBe(540);
-    expect(card.x + card.width / 2).toBe(960);
-    expect(card.y + card.height / 2).toBe(540);
-    // The content moved with its card.
-    const name = rects.get('name')!;
-    expect(name.x - card.x).toBe(60);
-    expect(name.width).toBe(420);
-  });
-
-  it('keeps a left-aligned card at the left', () => {
-    const template = builtinSceneTemplate('playerCard', { align: 'left' });
-    const card = drawn(template, OFFLINE).get('card')!;
-    expect(card.x).toBe(template.elements[0]!.rect.x);
-    expect(card.width).toBe(480);
-  });
-
   it('centres the results without the API, and leaves the header and footnote alone', () => {
     const template = builtinSceneTemplate('results', { align: 'center' });
     const rects = drawn(template, OFFLINE);
@@ -366,27 +334,22 @@ describe('arrangeScene', () => {
     expect([...arrangeScene([panel], new Set(['panel'])).keys()]).toEqual(['panel']);
   });
 
-  it('does not keep a panel for its heading or avatar alone', () => {
+  it('does not keep a panel for its heading alone', () => {
     const panel = element({
       id: 'panel',
       type: 'panel',
       rect: { x: 0, y: 0, width: 400, height: 400 },
     });
     const heading = element({ id: 'heading', text: 'Player rank' });
-    const avatar = element({
-      id: 'avatar',
-      type: 'avatar',
-      rect: { x: 0, y: 50, width: 80, height: 80 },
-    });
     const value = element({
       id: 'value',
       text: '{online.totalPp}',
       rect: { x: 100, y: 50, width: 200, height: 40 },
     });
-    const all = [panel, heading, avatar, value];
-    expect(arrangeScene(all, new Set(['panel', 'heading', 'avatar'])).size).toBe(0);
-    const kept = arrangeScene(all, new Set(['panel', 'heading', 'avatar', 'value']));
-    expect([...kept.keys()].sort()).toEqual(['avatar', 'heading', 'panel', 'value']);
+    const all = [panel, heading, value];
+    expect(arrangeScene(all, new Set(['panel', 'heading'])).size).toBe(0);
+    const kept = arrangeScene(all, new Set(['panel', 'heading', 'value']));
+    expect([...kept.keys()].sort()).toEqual(['heading', 'panel', 'value']);
     // A panel of nothing but a heading is shown with it.
     const alone = arrangeScene([panel, heading], new Set(['panel', 'heading']));
     expect([...alone.keys()].sort()).toEqual(['heading', 'panel']);

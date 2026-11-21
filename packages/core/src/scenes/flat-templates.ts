@@ -1,6 +1,6 @@
 /**
  * The flat scene templates, made for themes of flat plates and condensed numbers (the showcase
- * look): compact intro cards, the showcase results (a large grade in a ring between what the
+ * look): the compact beatmap card, the showcase results (a large grade in a ring between what the
  * play was played against and what it scored).
  *
  * Like the other built-in templates, each describes the scene with all its data present; what is
@@ -30,67 +30,6 @@ function figure(size: number): { size: number; weight: 600; colour: 'text'; font
 }
 
 const ONLINE: SceneRequirement[] = ['online'];
-
-// ---------------------------------------------------------------------------
-// Player card
-// ---------------------------------------------------------------------------
-
-/**
- * The compact player card: the avatar beside the name, with the API the country and four
- * statistics in a row (switch `stats`) and the plays per month across the bottom (switch
- * `playCount`); without it, when the replay was recorded.
- */
-export function compactPlayerCard(): SceneTemplate {
-  const x = 650;
-  const width = 860;
-  return {
-    id: 'player-card-compact',
-    kind: 'playerCard',
-    name: 'Compact player card',
-    background: FLAT_BACKGROUND,
-    inMs: CARD_IN_MS,
-    outMs: CARD_OUT_MS,
-    idealMs: 3800,
-    elements: [
-      element('card', 'panel', rect(360, 290, 1200, 500), { enter: motion('scale', 0) }),
-      element('avatar', 'avatar', rect(410, 340, 200, 200), { enter: motion('scale', 150) }),
-      element('name', 'text', rect(x, 344, width, 80), {
-        text: '{player.name}',
-        style: { size: 64, weight: 600, colour: 'text', font: 'display' },
-        enter: motion('slide', 220),
-      }),
-      element('played', 'text', rect(x, 432, width, 32), {
-        text: 'Replay recorded {player.playedAt}',
-        style: { size: 22 },
-        enter: motion('slide', 300),
-        requires: ['offline'],
-      }),
-      element('country', 'country', rect(x, 434, 120, 34), {
-        style: { size: 16, weight: 800, colour: 'text' },
-        enter: motion('slide', 300),
-        requires: ONLINE,
-      }),
-      element('statistics', 'statGrid', rect(x, 490, width, 96), {
-        fields: [
-          { label: 'Global rank', field: 'player.globalRank' },
-          { label: 'Performance', field: 'player.pp' },
-          { label: 'Accuracy', field: 'player.accuracy' },
-          { label: 'Play count', field: 'player.playCount' },
-        ],
-        style: figure(32),
-        enter: motion('rise', 420, { countUp: true, durationMs: 700 }),
-        requires: ONLINE,
-        option: 'stats',
-      }),
-      element('play-count', 'playCountGraph', rect(410, 620, 1100, 120), {
-        style: { size: 16 },
-        enter: motion('rise', 560),
-        requires: ONLINE,
-        option: 'playCount',
-      }),
-    ],
-  };
-}
 
 // ---------------------------------------------------------------------------
 // Beatmap card

@@ -98,10 +98,6 @@ function hasData(element: SceneElement, data: SceneData): boolean {
       return element.text !== undefined && fillSceneText(element.text, data) !== null;
     case 'statGrid':
       return statGridValues(element, data).length > 0;
-    case 'country':
-      return (data.player.online?.countryCode ?? null) !== null;
-    case 'playCountGraph':
-      return (data.player.online?.monthlyPlayCounts.length ?? 0) >= 2;
     case 'strainGraph':
       return strainLength(data) >= MIN_STRAIN_SECTIONS;
     case 'topPlays':

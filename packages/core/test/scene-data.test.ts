@@ -228,27 +228,24 @@ describe('sceneText', () => {
   });
 });
 
+/** The scenes that are drawn from a template (the player card is a style pack). */
+const TEMPLATE_KINDS = SCENE_KINDS.filter((kind) => kind !== 'playerCard');
+
 /** Every template the built-in set has. */
 function allTemplates(): SceneTemplate[] {
   const templates: SceneTemplate[] = [];
   for (const align of ['center', 'left'] as const) {
-    for (const kind of SCENE_KINDS) templates.push(builtinSceneTemplate(kind, { align }));
+    for (const kind of TEMPLATE_KINDS) templates.push(builtinSceneTemplate(kind, { align }));
   }
   return templates;
 }
 
 describe('builtinSceneTemplate', () => {
   it('has a template of the asked kind', () => {
-    for (const kind of SCENE_KINDS)
+    for (const kind of TEMPLATE_KINDS)
       expect(builtinSceneTemplate(kind, { align: 'center' }).kind).toBe(kind);
     const ids = new Set(allTemplates().map((template) => template.id));
-    expect([...ids].sort()).toEqual([
-      'beatmap-card',
-      'beatmap-card-left',
-      'player-card',
-      'player-card-left',
-      'results',
-    ]);
+    expect([...ids].sort()).toEqual(['beatmap-card', 'beatmap-card-left', 'results']);
   });
 
   it('builds a new template each time, so that callers can change it', () => {
@@ -297,7 +294,7 @@ describe('builtinSceneTemplate', () => {
         (field) => sceneText(ONLINE, field) !== null && sceneText(OFFLINE, field) === null,
       ),
     );
-    const onlineTypes = new Set(['country', 'playCountGraph', 'topPlays', 'leaderboardPlace']);
+    const onlineTypes = new Set(['topPlays', 'leaderboardPlace']);
     for (const template of allTemplates()) {
       for (const element of template.elements) {
         const fields = [
@@ -315,8 +312,8 @@ describe('builtinSceneTemplate', () => {
     }
   });
 
-  it('moves the intro cards to the left with the left layout', () => {
-    for (const kind of ['playerCard', 'beatmapCard'] as const) {
+  it('moves the beatmap card to the left with the left layout', () => {
+    for (const kind of ['beatmapCard'] as const) {
       const centred = builtinSceneTemplate(kind, { align: 'center' });
       const left = builtinSceneTemplate(kind, { align: 'left' });
       const card = (template: SceneTemplate) =>

@@ -264,7 +264,7 @@ window.__sceneHarness = {
             { pack: look.pack, options: look.options, theme, data },
             { avatar, background: null },
           )
-        : await createTemplateSceneView(look.look, data, theme, { avatar });
+        : await createTemplateSceneView(look.look, data, theme);
     const background =
       look.kind === 'pack' ? look.pack.manifest.scene.background : look.look.template.background;
     let behind: BackgroundView | null = null;

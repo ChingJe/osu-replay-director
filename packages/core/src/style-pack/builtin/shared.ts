@@ -1,4 +1,3 @@
-import { hashOf } from '../run/text-functions.ts';
 import type { StyleNode, StylePackManifest } from '../types.ts';
 
 /**
@@ -70,15 +69,6 @@ export const PLACEHOLDER_TONES = [
   '#8a845a',
   '#8a6a4f',
 ] as const;
-
-/**
- * The tone of the stand-in profile picture of `name` (`#rrggbb`): the one its hash picks, as the
- * packs' `pick(mod(hash(name), 7), …)` does, so that a player has the same colour wherever the
- * application shows a picture they do not have.
- */
-export function placeholderTone(name: string): string {
-  return PLACEHOLDER_TONES[hashOf(name) % PLACEHOLDER_TONES.length]!;
-}
 
 /** How strong the theme's shadow is, 0 to 1: its `shadow` entry doubled. */
 const SHADOW_STRENGTH = 'min(1, theme.shadow * 2)';

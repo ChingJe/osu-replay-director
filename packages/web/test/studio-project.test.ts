@@ -69,7 +69,10 @@ describe('the scenes of a project', () => {
     const project = loadProject('replay:1', CENTRED, store);
     const scenes = {
       ...project.scenes,
-      playerCard: { styleId: 'builtin:playerCard.compact', options: {} },
+      playerCard: {
+        styleId: 'builtin:playerCard.compact',
+        options: { stats: true, playCount: false, accent: 'accent' },
+      },
     };
     saveProject('replay:1', { ...project, scenes }, store);
     expect(loadProject('replay:1', CENTRED, store).scenes).toEqual(scenes);

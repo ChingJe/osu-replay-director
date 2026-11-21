@@ -33,7 +33,6 @@ function pieces(counts: Counts, elapsed: number): { x: number; width: number }[]
   const view = createElementView(ELEMENT, SIZE, {
     data: { ...data, play: { ...data.play, counts } },
     palette: scenePalette(CLASSIC_THEME),
-    avatar: null,
   });
   view.update(1, elapsed);
   const bar = (view.display as Container).children[0];
