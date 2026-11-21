@@ -24,6 +24,7 @@ import {
   shortcutLabel,
 } from '../keys/shortcuts.ts';
 import type { HelpScreen, ShortcutOverrides } from '../keys/shortcuts.ts';
+import { manualUrl } from './manual-links.ts';
 import { HELP_CHAPTERS, HELP_TOPICS, SHORTCUTS_TOPIC } from './topics.ts';
 import type { HelpTopic } from './topics.ts';
 
@@ -235,12 +236,18 @@ class Manual {
 
   private section(topic: HelpTopic): Section {
     const heading = el('h3', {});
+    const items = (topic.list ?? []).map(() => el('li', {}));
     const paragraphs = topic.body.map(() => el('p', {}));
     const marked: Marked[] = [
       { element: heading, text: topic.title },
+      ...items.map((element, i) => ({ element, text: topic.list![i]! })),
       ...paragraphs.map((element, i) => ({ element, text: topic.body[i]! })),
     ];
-    const children: HTMLElement[] = [heading, ...paragraphs];
+    const children: HTMLElement[] = [
+      heading,
+      ...(items.length === 0 ? [] : [el('ul', {}, items)]),
+      ...paragraphs,
+    ];
     if (topic.id === SHORTCUTS_TOPIC) {
       for (const table of shortcutGroups(null)) {
         const title = el('h4', { class: 'section-label' });
@@ -254,6 +261,19 @@ class Manual {
         children.push(title, list);
       }
     }
+    children.push(
+      el('p', { class: 'manual__online' }, [
+        el('a', {
+          text: 'Read online →',
+          attrs: {
+            href: manualUrl(topic.id, topic.screen),
+            target: '_blank',
+            rel: 'noreferrer',
+            'data-manual-online': topic.id,
+          },
+        }),
+      ]),
+    );
     const element = el(
       'section',
       {

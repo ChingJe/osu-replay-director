@@ -33,6 +33,8 @@
     "placing-media": "guide/studio#media",
     "transitions": "guide/studio#transitions",
     "mixer": "guide/studio#mixer",
+    "export-video": "guide/export#export-a-video",
+    "thumbnail-editing": "guide/export#thumbnail",
     "youtube-text": "guide/export#youtube-title-and-description",
     "natural-cursor": "guide/player#skin-and-cursor",
     "volume-display": "guide/player#volume",

@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { manualPage } from '../src/help/manual-links.ts';
 import { HELP_TOPICS } from '../src/help/topics.ts';
 
 const SITE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../site');
@@ -59,13 +60,6 @@ function parse(link: string): { page: string; anchor: string | null } {
   return { page, anchor: anchor ?? null };
 }
 
-/** Where the in-app topic `id` goes: its own link, else its chapter's page. */
-function target(id: string, screen: string): string {
-  const link = links.topics[id] ?? links.chapters[screen];
-  if (link === undefined) throw new Error(`Help topic "${id}" has no page.`);
-  return link;
-}
-
 describe('help links to the manual site', () => {
   it('names only topics the in-app manual has', () => {
     const ids = new Set(HELP_TOPICS.map((topic) => topic.id));
@@ -74,7 +68,7 @@ describe('help links to the manual site', () => {
   });
 
   it('sends every topic to a page', () => {
-    for (const topic of HELP_TOPICS) expect(target(topic.id, topic.screen)).not.toBe('');
+    for (const topic of HELP_TOPICS) expect(manualPage(topic.id, topic.screen)).not.toBe('');
   });
 
   it('points to pages that exist, at headings that exist', () => {

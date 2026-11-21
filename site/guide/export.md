@@ -28,6 +28,17 @@ The dialog starts from **Settings → Video export**, so you set the usual choic
 | **Folder**              | Where the video is written. The default is a folder named `osu-replay-director` in your Videos folder.                            |
 | **File name**           | A template; click a token such as `{player}` or `{title}` to insert it.                                                           |
 
+A **?** beside a label (Encoder, Range, Fade ends) explains it in short: point at it, or click it to
+keep it open.
+
+### Writing only a part
+
+Set the **In** and **Out** marks in the studio with `I` and `O`, then choose **In to Out** for
+**Range**. The video starts on the first frame at or after In. A part can start or end in the middle
+of a clip, so its first and last frames are hard cuts. **Fade ends** fades the picture and the sound
+over the length you set (0.1 to 10 seconds, at most half of the part), on top of the fades the clips
+have. A whole video has only the fades its clips have, so Fade ends is off for it.
+
 The dialog also shows:
 
 - the loudness the project's master bus sets (a link opens the Mixer to change it),
@@ -76,6 +87,16 @@ The **Thumbnail** workspace of the studio (the switch at its top) designs a thum
 4. The tabs at the right are **Properties** (the selected element), **Data** (which play the numbers
    come from: this project's replay, another replay, or a beatmap) and **YouTube**.
 5. Choose an **Export size**, then **Export PNG**.
+
+While nothing is selected, the **?** beside "Select a layer to edit it" in Properties lists the
+shortcuts:
+
+- Drag to move a layer, the handles to resize it (hold Alt for no snapping).
+- Double-click a text to edit it in place.
+- Right-click a layer to reset it, change its order, hide it or duplicate it.
+- Ctrl+Z undoes, Ctrl+Y redoes, Ctrl+D duplicates and Del deletes the layer.
+
+Chinese, Japanese and Korean text is drawn in the system's fonts, which differ between computers.
 
 **Save as thumbnail style** keeps the design in a layout preset, so another replay gets the same look
 with its own data.
