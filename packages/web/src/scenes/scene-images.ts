@@ -1,7 +1,7 @@
 /** The pictures a scene shows: the player's avatar and the beatmap's background. */
 
 import { Texture } from 'pixi.js';
-import { fetchOk } from '../fetch.ts';
+import { fetchImageBitmap } from '../fetch-image.ts';
 
 /**
  * Loads an image into a texture; null when there is none or it cannot be read. Fetched rather
@@ -11,9 +11,9 @@ import { fetchOk } from '../fetch.ts';
 export async function loadTexture(url: string | null): Promise<Texture | null> {
   if (url === null) return null;
   try {
-    const response = await fetchOk(url);
-    return Texture.from(await createImageBitmap(await response.blob()));
-  } catch {
+    return Texture.from(await fetchImageBitmap(url));
+  } catch (error) {
+    console.warn(`A scene picture was not loaded: ${url}`, error);
     return null;
   }
 }

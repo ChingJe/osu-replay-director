@@ -9,7 +9,7 @@
  */
 
 import { ImageSource, Texture } from 'pixi.js';
-import { fetchOk } from '../fetch.ts';
+import { fetchImageBitmap } from '../fetch-image.ts';
 import type { SkinImage, SkinResolver } from '../skin/types.ts';
 import { frameDuration, sourceFrameDuration } from './animation.ts';
 import { glyphSuffix } from './font-layout.ts';
@@ -147,8 +147,7 @@ const EMPTY: readonly Texture[] = Object.freeze([]);
  * (an `@2x` image gets resolution 2). Rejects when the image cannot be loaded.
  */
 export async function loadImageTexture(url: string, scale: number): Promise<Texture> {
-  const response = await fetchOk(url);
-  const bitmap = await createImageBitmap(await response.blob());
+  const bitmap = await fetchImageBitmap(url);
   const source = new ImageSource({
     resource: bitmap,
     resolution: scale,

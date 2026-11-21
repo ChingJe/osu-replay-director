@@ -359,7 +359,7 @@ export {
   checkImageLimits,
 } from './images/image-info.ts';
 export type { ImageInfo, ImageType } from './images/image-info.ts';
-export { probeImage, readImage } from './images/probe.ts';
+export { imageSizeProblem, probeImage, readImage } from './images/probe.ts';
 export { pngScanlines, readPng } from './images/png.ts';
 export { VIDEO_TYPES, VideoProblem } from './media/video-info.ts';
 export { inspectMedia } from './media/inspect.ts';

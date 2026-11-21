@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { deflateSync } from 'node:zlib';
 import { IMAGE_LIMITS, animationFrameAt, frameDuration } from '../src/images/image-info.ts';
 import { pngScanlines } from '../src/images/png.ts';
-import { probeImage, readImage } from '../src/images/probe.ts';
+import { imageSizeProblem, probeImage, readImage } from '../src/images/probe.ts';
 import {
   SVG_FILE,
   makeGif,
@@ -315,5 +315,44 @@ describe('animationFrameAt', () => {
 
   it('shows frames of 10 ms or less for 100 ms, as browsers do', () => {
     expect([0, 10, 11, 70].map(frameDuration)).toEqual([100, 100, 11, 70]);
+  });
+});
+
+describe('imageSizeProblem', () => {
+  /** `png` with the size its IHDR states changed (the chunk's checksum is then wrong). */
+  function stating(png: Uint8Array, width: number, height: number): Uint8Array {
+    const copy = png.slice();
+    const view = new DataView(copy.buffer);
+    view.setUint32(16, width);
+    view.setUint32(20, height);
+    return copy;
+  }
+
+  it('takes a picture within the limits', () => {
+    expect(imageSizeProblem(solidPng(4, 4, RED))).toBeNull();
+    expect(imageSizeProblem(stating(solidPng(4, 4, RED), 8192, 4000))).toBeNull();
+  });
+
+  it('refuses a PNG whose header states a size beyond the limits, without reading its pixels', () => {
+    const png = solidPng(4, 4, RED);
+    expect(imageSizeProblem(stating(png, 8193, 1))).toMatch(/8192 pixels a side/);
+    expect(imageSizeProblem(stating(png, 8000, 8000))).toMatch(/million pixels/);
+    expect(imageSizeProblem(stating(png, 0, 5))).toMatch(/no pixels/);
+  });
+
+  it('does not refuse a PNG that only has a wrong checksum, which browsers show', () => {
+    const png = solidPng(4, 4, RED);
+    expect(imageSizeProblem(stating(png, 100, 100))).toBeNull();
+  });
+
+  it('refuses what is no picture, and a file larger than the limit', () => {
+    expect(imageSizeProblem(SVG_FILE)).toMatch(/not a PNG/);
+    expect(imageSizeProblem(new Uint8Array(0))).toMatch(/not a PNG/);
+    expect(imageSizeProblem(new Uint8Array(IMAGE_LIMITS.bytes + 1))).toMatch(/larger than 128 MB/);
+  });
+
+  it('reads a picture of another kind in full', () => {
+    expect(imageSizeProblem(jpeg(100, 100))).toBeNull();
+    expect(imageSizeProblem(jpeg(9000, 10))).toMatch(/8192 pixels a side/);
   });
 });
