@@ -46,7 +46,7 @@ jobs:
             files: out/release/*-win-x64.zip out/release/SHA256SUMS-win.txt
           - name: linux
             os: ubuntu-latest
-            files: out/release/*-linux-x64.AppImage out/release/*-linux-x64.tar.gz out/release/SHA256SUMS-linux.txt
+            files: out/release/*-linux-x64.tar.gz out/release/SHA256SUMS-linux.txt
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

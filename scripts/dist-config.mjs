@@ -3,7 +3,7 @@
 // that tests can check it without building anything.
 //
 // Targets: Windows x64 as a zip of the unpacked application (no installer: nothing is written
-// outside its folder), Linux x64 as an AppImage and a tar.gz. The application's own folders are
+// outside its folder), Linux x64 as a tar.gz. The application's own folders are
 // found by the packaged app in `resources/` (packages/desktop/src/app-paths.ts).
 import path from 'node:path';
 import { root as repositoryRoot } from './lib.mjs';
@@ -24,7 +24,7 @@ export const PLATFORMS = {
     builder: 'LINUX',
     nodePlatform: 'linux',
     helperRid: 'linux-x64',
-    targets: ['AppImage', 'tar.gz'],
+    targets: ['tar.gz'],
     helperExecutable: 'ord-helper',
   },
 };
@@ -120,10 +120,7 @@ export function distConfig({
       artifactName: artifactName('win', version),
     },
     linux: {
-      target: [
-        { target: 'AppImage', arch: ['x64'] },
-        { target: 'tar.gz', arch: ['x64'] },
-      ],
+      target: [{ target: 'tar.gz', arch: ['x64'] }],
       icon: path.join(layout.assets, 'png', 'icon-512.png'),
       category: 'AudioVideo',
       executableName: PRODUCT_NAME,

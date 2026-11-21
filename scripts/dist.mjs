@@ -1,6 +1,6 @@
 // Builds the release packages of this machine's platform into out/release:
 //   Windows x64: osu-replay-director-<version>-win-x64.zip (the unpacked application)
-//   Linux x64:   osu-replay-director-<version>-linux-x64.AppImage and ...-linux-x64.tar.gz
+//   Linux x64:   osu-replay-director-<version>-linux-x64.tar.gz
 // and a SHA256SUMS-<platform>.txt beside them.
 //
 // Usage: node scripts/dist.mjs [--dir] [--skip-build]
@@ -118,7 +118,7 @@ if (values.dir) {
 
 // Sizes and checksums of what was built.
 const artifacts = (await readdir(outDir, { withFileTypes: true }))
-  .filter((entry) => entry.isFile() && /\.(zip|AppImage|tar\.gz)$/.test(entry.name))
+  .filter((entry) => entry.isFile() && /\.(zip|tar\.gz)$/.test(entry.name))
   .map((entry) => entry.name)
   .sort();
 const sums = [];

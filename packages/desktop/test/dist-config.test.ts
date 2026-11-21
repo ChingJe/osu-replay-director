@@ -51,18 +51,18 @@ function build(platform: string): Config {
 }
 
 describe('the release targets', () => {
-  it('are Windows x64 (a zip, no installer) and Linux x64 (AppImage and tar.gz) only', () => {
+  it('are Windows x64 (a zip, no installer) and Linux x64 (a tar.gz) only', () => {
     expect(Object.keys(config.PLATFORMS).sort()).toEqual(['linux', 'win']);
     expect(config.PLATFORMS.win?.targets).toEqual(['zip']);
-    expect(config.PLATFORMS.linux?.targets).toEqual(['AppImage', 'tar.gz']);
+    expect(config.PLATFORMS.linux?.targets).toEqual(['tar.gz']);
     const win = build('win');
     const linux = build('linux');
     expect(win.win.target).toEqual([{ target: 'zip', arch: ['x64'] }]);
-    expect(linux.linux.target.map((entry) => entry.target)).toEqual(['AppImage', 'tar.gz']);
+    expect(linux.linux.target.map((entry) => entry.target)).toEqual(['tar.gz']);
     // No installer, no self-extracting executable, no other platform.
     for (const built of [win, linux]) {
       const text = JSON.stringify(built);
-      for (const banned of ['nsis', 'portable', 'squirrel', 'dmg', 'mac', 'deb', 'rpm']) {
+      for (const banned of ['nsis', 'portable', 'squirrel', 'dmg', 'mac', 'deb', 'rpm', 'appimage']) {
         expect(text.toLowerCase(), banned).not.toMatch(new RegExp(`"${banned}"`));
       }
       expect(built).not.toHaveProperty('mac');

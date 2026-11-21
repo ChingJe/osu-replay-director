@@ -93,12 +93,12 @@ yourself to export with a hardware encoder. macOS is not supported.
 4. To update, download the new zip and replace the folder. Your library and settings are kept
    elsewhere (see the folder tables below), so replacing or deleting the folder loses nothing.
 
-**Linux** (`osu-replay-director-<version>-linux-x64.AppImage` or `.tar.gz`):
+**Linux** (`osu-replay-director-<version>-linux-x64.tar.gz`):
 
-- AppImage: `chmod +x osu-replay-director-*.AppImage`, then run it. It needs FUSE 2 (the
-  `libfuse2` package on Ubuntu); without it, run it with `--appimage-extract-and-run`.
-- tar.gz: extract it anywhere and run `./osu-replay-director` inside.
-- To update, download the new package. Your data is kept as described below.
+1. Extract it anywhere you can write to: `tar -xzf osu-replay-director-*-linux-x64.tar.gz`.
+2. Run `./osu-replay-director` inside the extracted folder.
+3. To update, download the new archive and replace the folder. Your data is kept elsewhere (see
+   the folder tables below).
 
 **Checking for updates:** the app looks at this project's releases page when it starts, at most
 once a day, and shows a notice with a link when a newer version is out. It never downloads or
