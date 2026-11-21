@@ -20,11 +20,13 @@ export function compactBeatmapElements(): CardElement[] {
     element('title', 'text', rect(x, 280, width, 76), {
       text: '{beatmap.title}',
       style: { size: 60, weight: 600, colour: 'text', font: 'display' },
+      reserves: true,
       enter: motion('slide', 160),
     }),
     element('artist', 'text', rect(x, 356, width, 40), {
       text: '{beatmap.artist}',
       style: { size: 28 },
+      reserves: true,
       enter: motion('slide', 220),
     }),
     element('stars', 'text', rect(x, 412, 150, 40), {
@@ -35,6 +37,7 @@ export function compactBeatmapElements(): CardElement[] {
     element('version', 'text', rect(x + 166, 412, 560, 40), {
       text: '{beatmap.version}',
       style: { size: 28, weight: 600, colour: 'text' },
+      reserves: true,
       enter: motion('slide', 280),
     }),
     element('mods', 'modBadges', rect(x + 740, 412, 360, 40), {

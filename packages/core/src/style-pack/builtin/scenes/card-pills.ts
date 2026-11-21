@@ -4,6 +4,7 @@
  * as the text needs and the pills of a row follow each other by the width they got.
  */
 
+import { STYLE_PACK_LIMITS } from '../../limits.ts';
 import { writtenText } from './card-expression.ts';
 import type { CardElement } from './card-spec.ts';
 import { textNode } from './card-text.ts';
@@ -112,8 +113,8 @@ const OTHER_MOD_COLOUR = '#b4bccb';
 /** The text on a badge: dark, and the light grey of `NM` on its dark badge. */
 const BADGE_TEXT = '#141821';
 
-/** The most mods a row of badges has room for in its pack. */
-const MAX_BADGES = 16;
+/** The most mods a row of badges holds: as many as a play's list of mods can have. */
+const MAX_BADGES = STYLE_PACK_LIMITS.mods;
 
 /** The expression of a badge's colour by the acronym of the mod it is for. */
 function badgeColour(): string {

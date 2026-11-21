@@ -208,6 +208,12 @@ describe('the values of a play that a scene reads', () => {
     expect(sceneValues(data).get('play.mods.text')).toBe('NM');
   });
 
+  it('stop the badges at the most mods a list holds', () => {
+    const data = sampleSceneData({ online: false, failed: false });
+    data.play.mods = Array.from({ length: 50 }, () => ({ acronym: 'HD' }));
+    expect(items(sceneValues(data), 'play.modBadges')).toHaveLength(32);
+  });
+
   it('leave Classic out of the mods of a stable play, and no rate without a speed mod', () => {
     const data = sampleSceneData({ online: false, failed: false });
     data.play.mods = [{ acronym: 'CL' }, { acronym: 'HD' }];

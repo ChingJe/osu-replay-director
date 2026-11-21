@@ -4,8 +4,10 @@ group#croot 0,0 1920x1080
     group#ccardgroup 360,240 1200x600
       rect#ccard-fill 0,0 1200x600 fill #14171f@0.62 stroke 1.5 #ffffff@0.1
       group#ctitlegroup 50,40 1100x76
+        rect#ctitlesize 0,0 1100x76 fill none
         text#ctitletext 0,0 1100x76 "Sample Beatmap" display 60 w600 left/middle #f3f5f9 shadow 0,2 blur 8 #000000@0.35
       group#cartistgroup 50,116 1100x40
+        rect#cartistsize 0,0 1100x40 fill none
         text#cartisttext 0,0 1100x40 "Sample Artist" body 28 w400 left/middle #a9b1c2 shadow 0,2 blur 8 #000000@0.35
       group#cstarsgroup 50,172 150x40
         rect#cstarsbox 0,0 150x40 fill none
@@ -15,6 +17,7 @@ group#croot 0,0 1920x1080
             rect#cstarsrule 50.4,0 0x40 fill none
             text#cstarstext 50.4,20 0x0 "★ 7.21" numbers 24 w700 center/middle #ffd966
       group#cversiongroup 216,172 560x40
+        rect#cversionsize 0,0 560x40 fill none
         text#cversiontext 0,0 560x40 "Sample Difficulty" body 28 w600 left/middle #f3f5f9 shadow 0,2 blur 8 #000000@0.35
       group#cmodsgroup 790,172 360x40
         rect#cmodsbox 0,0 360x40 fill none
@@ -82,8 +85,10 @@ group#croot 0,0 1920x1080
     group#ccardgroup 360,240 1200x600
       rect#ccard-fill 0,0 1200x600 fill #14171f@0.62 stroke 1.5 #ffffff@0.1
       group#ctitlegroup 50,40 1100x76
+        rect#ctitlesize 0,0 1100x76 fill none
         text#ctitletext 0,0 1100x76 "Sample Beatmap" display 60 w600 left/middle #f3f5f9 shadow 0,2 blur 8 #000000@0.35
       group#cartistgroup 50,116 1100x40
+        rect#cartistsize 0,0 1100x40 fill none
         text#cartisttext 0,0 1100x40 "Sample Artist" body 28 w400 left/middle #a9b1c2 shadow 0,2 blur 8 #000000@0.35
       group#cstarsgroup 50,172 150x40
         rect#cstarsbox 0,0 150x40 fill none
@@ -93,6 +98,7 @@ group#croot 0,0 1920x1080
             rect#cstarsrule 50.4,0 0x40 fill none
             text#cstarstext 50.4,20 0x0 "★ 7.21" numbers 24 w700 center/middle #ffd966
       group#cversiongroup 216,172 560x40
+        rect#cversionsize 0,0 560x40 fill none
         text#cversiontext 0,0 560x40 "Sample Difficulty" body 28 w600 left/middle #f3f5f9 shadow 0,2 blur 8 #000000@0.35
       group#cmodsgroup 790,172 360x40
         rect#cmodsbox 0,0 360x40 fill none
@@ -142,8 +148,10 @@ group#croot 0,0 1920x1080
     group#ccardgroup 360,240 1200x500
       rect#ccard-fill 0,0 1200x500 fill #14171f@0.62 stroke 1.5 #ffffff@0.1
       group#ctitlegroup 50,40 1100x76
+        rect#ctitlesize 0,0 1100x76 fill none
         text#ctitletext 0,0 1100x76 "Sample Beatmap" display 60 w600 left/middle #f3f5f9 shadow 0,2 blur 8 #000000@0.35
       group#cartistgroup 50,116 1100x40
+        rect#cartistsize 0,0 1100x40 fill none
         text#cartisttext 0,0 1100x40 "Sample Artist" body 28 w400 left/middle #a9b1c2 shadow 0,2 blur 8 #000000@0.35
       group#cstarsgroup 50,172 150x40
         rect#cstarsbox 0,0 150x40 fill none
@@ -153,6 +161,7 @@ group#croot 0,0 1920x1080
             rect#cstarsrule 50.4,0 0x40 fill none
             text#cstarstext 50.4,20 0x0 "★ 7.21" numbers 24 w700 center/middle #ffd966
       group#cversiongroup 216,172 560x40
+        rect#cversionsize 0,0 560x40 fill none
         text#cversiontext 0,0 560x40 "Sample Difficulty" body 28 w600 left/middle #f3f5f9 shadow 0,2 blur 8 #000000@0.35
       group#cmodsgroup 790,172 360x40
         rect#cmodsbox 0,0 360x40 fill none
@@ -206,8 +215,10 @@ group#croot 0,0 1920x1080
     group#ccardgroup 360,240 1200x600
       rect#ccard-fill 0,0 1200x600 fill #14171f@0.62 stroke 1.5 #ffffff@0.1
       group#ctitlegroup 50,40 1100x76
+        rect#ctitlesize 0,0 1100x76 fill none
         text#ctitletext 0,0 1100x76 "Sample Beatmap" display 60 w600 left/middle #f3f5f9 shadow 0,2 blur 8 #000000@0.35
       group#cartistgroup 50,116 1100x40
+        rect#cartistsize 0,0 1100x40 fill none
         text#cartisttext 0,0 1100x40 "Sample Artist" body 28 w400 left/middle #a9b1c2 shadow 0,2 blur 8 #000000@0.35
       group#cstarsgroup 50,172 150x40 opacity 1
         rect#cstarsbox 0,0 150x40 fill none
@@ -217,6 +228,7 @@ group#croot 0,0 1920x1080
             rect#cstarsrule 50.4,0 0x40 fill none
             text#cstarstext 50.4,20 0x0 "★ 7.21" numbers 24 w700 center/middle #ffd966
       group#cversiongroup 216,172 560x40 opacity 1
+        rect#cversionsize 0,0 560x40 fill none
         text#cversiontext 0,0 560x40 "Sample Difficulty" body 28 w600 left/middle #f3f5f9 shadow 0,2 blur 8 #000000@0.35
       group#cmodsgroup 790,172 360x40 opacity 1
         rect#cmodsbox 0,0 360x40 fill none
@@ -284,8 +296,10 @@ group#croot 0,0 1920x1080
     group#ccardgroup 360,240 1200x600
       rect#ccard-fill 0,0 1200x600 fill #14171f@0.62 stroke 1.5 #ffffff@0.1
       group#ctitlegroup 50,40 1100x76
+        rect#ctitlesize 0,0 1100x76 fill none
         text#ctitletext 0,0 1100x76 "Sample Beatmap" display 60 w600 left/middle #f3f5f9 shadow 0,2 blur 8 #000000@0.35
       group#cartistgroup 50,116 1100x40
+        rect#cartistsize 0,0 1100x40 fill none
         text#cartisttext 0,0 1100x40 "Sample Artist" body 28 w400 left/middle #a9b1c2 shadow 0,2 blur 8 #000000@0.35
       group#cstarsgroup 50,172 150x40
         rect#cstarsbox 0,0 150x40 fill none
@@ -295,6 +309,7 @@ group#croot 0,0 1920x1080
             rect#cstarsrule 75,0 0x40 fill none
             text#cstarstext 75,20 0x0 "★ 123456.78" numbers 24 w700 center/middle #ffd966
       group#cversiongroup 216,172 560x40
+        rect#cversionsize 0,0 560x40 fill none
         text#cversiontext 0,0 560x40 "Sample Difficulty" body 28 w600 left/middle #f3f5f9 shadow 0,2 blur 8 #000000@0.35
       group#cmodsgroup 790,172 360x40
         rect#cmodsbox 0,0 360x40 fill none
@@ -382,8 +397,10 @@ group#croot 0,0 1920x1080
     group#ccardgroup 360,240 1200x500
       rect#ccard-fill 0,0 1200x500 fill #14171f@0.62 stroke 1.5 #ffffff@0.1
       group#ctitlegroup 50,40 1100x76
+        rect#ctitlesize 0,0 1100x76 fill none
         text#ctitletext 0,0 1100x76 "Sample Beatmap" display 60 w600 left/middle #f3f5f9 shadow 0,2 blur 8 #000000@0.35
       group#cartistgroup 50,116 1100x40
+        rect#cartistsize 0,0 1100x40 fill none
         text#cartisttext 0,0 1100x40 "Sample Artist" body 28 w400 left/middle #a9b1c2 shadow 0,2 blur 8 #000000@0.35
       group#cstarsgroup 50,172 150x40
         rect#cstarsbox 0,0 150x40 fill none
@@ -393,6 +410,7 @@ group#croot 0,0 1920x1080
             rect#cstarsrule 50.4,0 0x40 fill none
             text#cstarstext 50.4,20 0x0 "★ 7.21" numbers 24 w700 center/middle #ffd966
       group#cversiongroup 216,172 560x40
+        rect#cversionsize 0,0 560x40 fill none
         text#cversiontext 0,0 560x40 "Sample Difficulty" body 28 w600 left/middle #f3f5f9 shadow 0,2 blur 8 #000000@0.35
       group#cmodsgroup 790,172 360x40
         rect#cmodsbox 0,0 360x40 fill none

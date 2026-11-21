@@ -23,11 +23,13 @@ export function classicBeatmapElements(align: 'center' | 'left'): CardElement[] 
     element('title', 'text', rect(x, 250, card.width - 120, 90), {
       text: '{beatmap.title}',
       style: { size: 76, weight: 800, colour: 'text', font: 'display' },
+      reserves: true,
       enter: motion('rise', 200),
     }),
     element('artist', 'text', rect(x, 342, card.width - 120, 44), {
       text: '{beatmap.artist}',
       style: { size: 34 },
+      reserves: true,
       enter: motion('rise', 280),
     }),
     element('stars', 'text', rect(x, 416, 170, 48), {
@@ -38,6 +40,7 @@ export function classicBeatmapElements(align: 'center' | 'left'): CardElement[] 
     element('version', 'text', rect(x + 190, 416, factsWidth - 190, 48), {
       text: '{beatmap.version}',
       style: { size: 34, weight: 600, colour: 'text' },
+      reserves: true,
       enter: motion('rise', 360),
     }),
     element('mods', 'modBadges', rect(x, 480, factsWidth, 40), {

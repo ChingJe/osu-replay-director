@@ -74,6 +74,12 @@ export interface CardElement {
   readonly fields?: readonly { readonly label: string; readonly field: string }[];
   /** The key of the boolean parameter of the pack that shows or hides the element. */
   readonly option?: string;
+  /**
+   * A `text` element that takes its rectangle even when it draws no characters (its field is an
+   * empty text): a card closes up around what is drawn, and a text that is there but empty still
+   * holds its place.
+   */
+  readonly reserves?: boolean;
 }
 
 /** What a card's background clip starts with (see the pack's `scene.background`). */
@@ -101,6 +107,7 @@ export interface ElementOptions {
   readonly enter: CardMotion;
   readonly requires?: readonly CardRequirement[];
   readonly option?: string;
+  readonly reserves?: boolean;
 }
 
 /** An element with its text style (muted body text unless it says otherwise). */
@@ -120,6 +127,7 @@ export function element(
     ...(options.text === undefined ? {} : { text: options.text }),
     ...(options.fields === undefined ? {} : { fields: options.fields }),
     ...(options.option === undefined ? {} : { option: options.option }),
+    ...(options.reserves === true ? { reserves: true } : {}),
   };
 }
 

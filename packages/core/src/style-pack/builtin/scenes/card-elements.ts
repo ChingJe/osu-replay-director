@@ -47,6 +47,7 @@ function textParts(element: CardElement, key: string): ElementParts {
   return {
     vars: {},
     nodes: [
+      ...(element.reserves === true ? [sizing(key, element)] : []),
       textNode({
         id: `${key}text`,
         text,

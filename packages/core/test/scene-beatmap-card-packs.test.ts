@@ -107,6 +107,30 @@ describe('the classic beatmap card’s frame', () => {
     expect(after.y + after.height / 2).toBeCloseTo(540, 9);
   });
 
+  it('holds the place of a title, an artist or a difficulty that is an empty text', () => {
+    const card = (change: (d: SceneData) => void) =>
+      box(
+        byId(
+          cardFrame(BEATMAP_CARD_CLASSIC, played(change), { align: 'center' }, SETTLED),
+          idOf('card'),
+        ),
+      );
+    const whole = card(() => undefined);
+    // What is not there is not the same as what is there and says nothing: the card closes up
+    // round the first and keeps its size round the second.
+    expect(
+      card((d) => {
+        d.beatmap.title = '';
+      }),
+    ).toEqual(whole);
+    expect(
+      card((d) => {
+        d.beatmap.artist = '';
+        d.beatmap.version = '';
+      }),
+    ).toEqual(whole);
+  });
+
   it('draws only the layout the parameter chooses', () => {
     const frame = cardFrame(BEATMAP_CARD_CLASSIC, ONLINE, { align: 'left' }, SETTLED);
     expect(byId(frame, idOf('title', 'c'))).toBeUndefined();
@@ -291,6 +315,43 @@ describe('the mod badges', () => {
     expect(texts([], 'stable')).toEqual(['NM']);
     expect(texts(['CL'], 'lazer')).toEqual(['NM']);
     expect(texts(['CL', 'HD', 'DT'], 'lazer')).toEqual(['HD', 'DT']);
+  });
+
+  it('has room for as many mods as a play’s list holds', () => {
+    const frame = (count: number) =>
+      cardFrame(
+        BEATMAP_CARD_CLASSIC,
+        played((d) => {
+          d.play.mods = Array.from({ length: count }, () => ({ acronym: 'HD' }));
+        }),
+        { align: 'center' },
+        SETTLED,
+      );
+    const count = (count: number) =>
+      (byId(frame(count), 'cmodsmods')!.node as Extract<FrameNode, { type: 'group' }>).children
+        .length;
+    expect(count(12)).toBe(12);
+    expect(count(40)).toBe(32);
+  });
+
+  it('puts a row at the left, the middle or the right of its box as the element is aligned', () => {
+    const row = (align: 'left' | 'center' | 'right') => {
+      const manifest = tiny([
+        element('card', 'panel', rect(100, 100, 500, 200), { enter: motion('scale', 0) }),
+        element('mods', 'modBadges', rect(120, 120, 400, 40), {
+          style: { size: 24, weight: 800, colour: 'text', align },
+          enter: motion('rise', 0),
+        }),
+      ]);
+      const frame = cardFrame(manifest, ONLINE, {}, SETTLED);
+      return (byId(frame, 'kmodsmods')!.node as Extract<FrameNode, { type: 'group' }>).children.map(
+        (badge) => badge.x,
+      );
+    };
+    // Two badges of 68 and a gap of 10: 146 in a box of 400.
+    expect(row('left')).toEqual([0, 78]);
+    expect(row('center')).toEqual([127, 205]);
+    expect(row('right')).toEqual([254, 332]);
   });
 
   it('puts the row at the right of the compact card’s box, by the layout’s alignment', () => {
