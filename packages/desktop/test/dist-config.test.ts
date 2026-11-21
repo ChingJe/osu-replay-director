@@ -18,6 +18,7 @@ interface Resource {
 interface Config {
   appId: string;
   asar: boolean;
+  electronFuses?: Record<string, boolean>;
   extraResources: Resource[];
   win: { target: { target: string; arch: string[] }[]; icon: string; artifactName: string };
   linux: { target: { target: string; arch: string[] }[]; icon: string; artifactName: string };
@@ -144,9 +145,25 @@ describe('the package contents', () => {
     }
   });
 
-  it('keeps plain files (no archive) and stays inside the repository', () => {
+  it('packs the application into an archive, and only loads it from there', () => {
+    for (const key of ['win', 'linux']) {
+      const built = build(key);
+      expect(built.asar).toBe(true);
+      expect(built.electronFuses).toMatchObject({
+        runAsNode: false,
+        enableNodeOptionsEnvironmentVariable: false,
+        enableNodeCliInspectArguments: false,
+        enableCookieEncryption: true,
+        onlyLoadAppFromAsar: true,
+      });
+    }
+    // The archive's checksum is checked where Electron supports it.
+    expect(build('win').electronFuses?.enableEmbeddedAsarIntegrityValidation).toBe(true);
+    expect(build('linux').electronFuses?.enableEmbeddedAsarIntegrityValidation).toBe(false);
+  });
+
+  it('stays inside the repository', () => {
     const built = build('linux');
-    expect(built.asar).toBe(false);
     expect(path.relative(root, built.directories.app).startsWith('..')).toBe(false);
     expect(path.relative(root, built.directories.output).startsWith('..')).toBe(false);
   });

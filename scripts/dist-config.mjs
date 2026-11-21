@@ -41,6 +41,24 @@ export function artifactName(platform, version, ext = '${ext}') {
   return `${PRODUCT_NAME}-${version}-${platform}-x64.${ext}`;
 }
 
+/**
+ * The Electron fuses of the packaged executable, flipped when it is built: the application is
+ * only ever loaded from its own archive (and on Windows that archive's checksum is verified),
+ * and the runtime ignores the switches that make Electron run other code (`ELECTRON_RUN_AS_NODE`,
+ * `NODE_OPTIONS`, the Node inspector flags). Cookies are stored encrypted. The archive checksum
+ * is supported on Windows and macOS only.
+ */
+export function electronFuses(platform) {
+  return {
+    runAsNode: false,
+    enableNodeOptionsEnvironmentVariable: false,
+    enableNodeCliInspectArguments: false,
+    enableCookieEncryption: true,
+    onlyLoadAppFromAsar: true,
+    enableEmbeddedAsarIntegrityValidation: platform === 'win',
+  };
+}
+
 /** The folders and files of the repository the package takes its resources from. */
 export function repoLayout(root, helperRid) {
   const packages = path.join(root, 'packages');
@@ -73,8 +91,9 @@ export function stagedPackageJson(desktopPackage) {
 /**
  * The electron-builder configuration for `platform` (a key of {@link PLATFORMS}).
  *
- * `asar` is off: the media workers are started by file name and plain files keep that, and the
- * folders the app reads at run time (resources/web, resources/helper) are plain files anyway.
+ * The application's own code is one `app.asar`; what the app reads from disk at run time (the
+ * renderer, the built-in skins, the helper, the icons) is in `resources/` beside it, outside the
+ * archive. The media workers start from inside the archive (Electron reads it for them).
  * `signAndEditExecutable` is off on Windows: it makes electron-builder download a signing
  * toolset, which needs a privilege (creating symbolic links) an ordinary Windows user may lack;
  * the icon and version information are written by the `afterPack` hook with rcedit instead.
@@ -99,7 +118,8 @@ export function distConfig({
     ...(electronDist === undefined ? {} : { electronDist }),
     // The interface is English only: the other languages of Chromium are not shipped.
     electronLanguages: ['en-US'],
-    asar: false,
+    asar: true,
+    electronFuses: electronFuses(platform),
     npmRebuild: false,
     nodeGypRebuild: false,
     compression: 'normal',

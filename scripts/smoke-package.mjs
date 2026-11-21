@@ -4,12 +4,13 @@
 //
 // Usage: node scripts/smoke-package.mjs <folder of the extracted package> [--shots <folder>]
 //   --shots   saves a screenshot of the window there
+//   --version also checks that the app reports this version
 //
 // The app runs with its own temporary library, cache and settings folders and muted audio. On
 // Linux it gets a virtual display (xvfb-run is needed) so that no window opens on the desktop.
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { mkdir, mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, rm } from 'node:fs/promises';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
@@ -18,7 +19,7 @@ import { parseArgs } from 'node:util';
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
-  options: { shots: { type: 'string' } },
+  options: { shots: { type: 'string' }, version: { type: 'string' } },
 });
 const packageDir = positionals[0] === undefined ? null : path.resolve(positionals[0]);
 if (packageDir === null) {
@@ -74,12 +75,38 @@ const expected = [
   ],
   [path.join(resources, 'LICENSE'), 'the licence'],
   [path.join(resources, 'THIRD_PARTY_NOTICES.md'), 'the third-party notices'],
-  [path.join(resources, 'app', 'dist', 'main.mjs'), 'the main process'],
-  [path.join(resources, 'app', 'dist', 'preload.cjs'), 'the preload script'],
+  [path.join(resources, 'app.asar'), 'the application archive'],
 ];
 for (const [file, what] of expected) check(existsSync(file), `has ${what}`);
-const appPackage = JSON.parse(await readFile(path.join(resources, 'app', 'package.json'), 'utf8'));
 if (failures.length > 0) process.exit(1);
+
+// 2a. The Electron fuses of the executable are set as the packaging asks (see dist-config.mjs).
+{
+  const { FuseState, FuseV1Options, getCurrentFuseWire } = await import('@electron/fuses');
+  const wire = await getCurrentFuseWire(exe);
+  const expectedFuses = [
+    ['RunAsNode', FuseV1Options.RunAsNode, false],
+    [
+      'EnableNodeOptionsEnvironmentVariable',
+      FuseV1Options.EnableNodeOptionsEnvironmentVariable,
+      false,
+    ],
+    ['EnableNodeCliInspectArguments', FuseV1Options.EnableNodeCliInspectArguments, false],
+    ['EnableCookieEncryption', FuseV1Options.EnableCookieEncryption, true],
+    ['OnlyLoadAppFromAsar', FuseV1Options.OnlyLoadAppFromAsar, true],
+    [
+      'EnableEmbeddedAsarIntegrityValidation',
+      FuseV1Options.EnableEmbeddedAsarIntegrityValidation,
+      windows,
+    ],
+  ];
+  for (const [name, key, on] of expectedFuses) {
+    check(
+      wire[key] === (on ? FuseState.ENABLE : FuseState.DISABLE),
+      `fuse ${name} is ${on ? 'on' : 'off'}`,
+    );
+  }
+}
 
 // 2. The helper answers its hello (one JSON line in, one out).
 async function helperHello() {
@@ -201,7 +228,8 @@ try {
       }
       const info = await page.evaluate(() => window.ord.invoke('app.info', {})).catch(() => null);
       check(
-        info?.ok === true && info.value.version === appPackage.version,
+        info?.ok === true &&
+          (values.version === undefined || info.value.version === values.version),
         `the page's first IPC call answers (version ${info?.value?.version})`,
       );
       const title = await page.title();
