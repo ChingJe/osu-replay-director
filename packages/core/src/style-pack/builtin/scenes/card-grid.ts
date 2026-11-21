@@ -5,6 +5,7 @@
 
 import { num, writtenText } from './card-expression.ts';
 import { tileNode } from './card-plates.ts';
+import type { ElementParts } from './card-parts.ts';
 import type { CardElement } from './card-spec.ts';
 import { textNode } from './card-text.ts';
 import type { StyleNode } from '../../types.ts';
@@ -16,14 +17,8 @@ const INSET = 18;
 /** A tile's height is this many sizes of its value at the least when the grid has room for rows. */
 const ROW_SIZES = 2.4;
 
-/** What a tile of a grid needs: the variables and the node. */
-export interface GridParts {
-  readonly vars: Record<string, string>;
-  readonly nodes: StyleNode[];
-}
-
 /** The tiles of the `statGrid` element `element`; `key` makes the names of its variables. */
-export function gridParts(element: CardElement, key: string): GridParts {
+export function gridParts(element: CardElement, key: string): ElementParts {
   const fields = element.fields ?? [];
   const { width, height } = element.rect;
   const { size } = element.style;

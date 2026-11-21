@@ -6,15 +6,10 @@
 
 import { num } from './card-expression.ts';
 import { tileNode } from './card-plates.ts';
+import type { ElementParts } from './card-parts.ts';
 import type { CardElement } from './card-spec.ts';
 import { textNode } from './card-text.ts';
 import type { StyleNode } from '../../types.ts';
-
-/** The chart's parts that are not text, as the pack names them. */
-export interface ChartParts {
-  readonly vars: Record<string, string>;
-  readonly nodes: StyleNode[];
-}
 
 /** The months are drawn from this long after the chart enters, over this long. */
 const DRAW = { after: 150, over: 1100 } as const;
@@ -22,7 +17,7 @@ const DRAW = { after: 150, over: 1100 } as const;
 const LABEL = { after: 850, over: 300 } as const;
 
 /** The nodes of the plays-per-month chart `element`; `key` makes the names of its variables. */
-export function chartParts(element: CardElement, key: string): ChartParts {
+export function chartParts(element: CardElement, key: string): ElementParts {
   const { width, height } = element.rect;
   const font = element.style.size;
   const left = 72;

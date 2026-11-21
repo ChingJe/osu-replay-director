@@ -5,15 +5,10 @@
  */
 
 import { num } from './card-expression.ts';
+import type { ElementParts } from './card-parts.ts';
 import type { CardElement } from './card-spec.ts';
 import { textNode } from './card-text.ts';
 import type { StyleNode } from '../../types.ts';
-
-/** What the bars of a card add to the pack: its nodes, and the variables they read. */
-export interface BarsParts {
-  readonly nodes: StyleNode[];
-  readonly vars: Record<string, string>;
-}
 
 /** The bars in the order the card shows them: the value, what it means, and the most a bar shows. */
 const ROWS = [
@@ -28,7 +23,7 @@ const BAR_HEIGHT = 12;
 const FILL = { after: 100, over: 700, stagger: 70 } as const;
 
 /** The nodes of the bars `element`; `key` makes the names of its variables. */
-export function barsParts(element: CardElement, key: string): BarsParts {
+export function barsParts(element: CardElement, key: string): ElementParts {
   const { width, height } = element.rect;
   const { size, weight, font } = element.style;
   const rowHeight = height / ROWS.length;

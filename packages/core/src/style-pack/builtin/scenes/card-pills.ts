@@ -6,15 +6,10 @@
 
 import { STYLE_PACK_LIMITS } from '../../limits.ts';
 import { writtenText } from './card-expression.ts';
+import type { ElementParts } from './card-parts.ts';
 import type { CardElement } from './card-spec.ts';
 import { textNode } from './card-text.ts';
 import type { StyleNode } from '../../types.ts';
-
-/** What a pill adds to the pack: its nodes, and the variables they read. */
-export interface PillParts {
-  readonly nodes: StyleNode[];
-  readonly vars: Record<string, string>;
-}
 
 /**
  * A text on a pill: centred on its own point, which is how the cards always set the text of a
@@ -46,7 +41,7 @@ function boxNode(key: string, element: CardElement): StyleNode {
  * either side, no wider than the element's box; a text longer than that is shrunk to the box
  * less 0.6 sizes and stays in the middle of the pill.
  */
-export function starsPillParts(element: CardElement, key: string): PillParts {
+export function starsPillParts(element: CardElement, key: string): ElementParts {
   const { rect, style } = element;
   if (style.align !== 'left') throw new RangeError(`The pill ${element.id} stands at the left`);
   const side = style.size * 0.6;
@@ -128,7 +123,7 @@ function badgeColour(): string {
  * The mods of the play as a row of badges, at least 1.7 heights wide and 0.3 of a height wider
  * than their text, a quarter of a height apart, the row at the left, middle or right of the box.
  */
-export function modBadgeParts(element: CardElement, key: string): PillParts {
+export function modBadgeParts(element: CardElement, key: string): ElementParts {
   const { rect, style } = element;
   const height = rect.height;
   const side = height * 0.3;

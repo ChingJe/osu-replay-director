@@ -10,17 +10,12 @@ import { avatarNodes } from './card-avatar.ts';
 import { placeholders } from './card-expression.ts';
 import { gridParts } from './card-grid.ts';
 import { progressName } from './card-motion.ts';
+import type { ElementParts } from './card-parts.ts';
 import { modBadgeParts, starsPillParts } from './card-pills.ts';
 import { pillNodes } from './card-plates.ts';
 import type { CardElement } from './card-spec.ts';
 import { textNode } from './card-text.ts';
 import type { StyleNode } from '../../types.ts';
-
-/** What an element adds to the pack: its nodes, and the variables they read. */
-export interface ElementParts {
-  readonly nodes: StyleNode[];
-  readonly vars: Record<string, string>;
-}
 
 /** The text a count-up text shows when its number has counted up `progress` of the way. */
 function countingText(template: string, progress: string): string {
