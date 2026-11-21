@@ -8,12 +8,15 @@ import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { layoutPresetArchive, sha256Hex } from '../test-support/layout-preset-archives.ts';
-import { layoutPresetWithPack } from '../test-support/layout-presets.ts';
+import { layoutPresetWithPack, layoutPresetWithScenePack } from '../test-support/layout-presets.ts';
+import { scenePackFile } from '../test-support/scene-pack.ts';
 import { exampleManifest, stylePackZip } from '../test-support/style-packs.ts';
 import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { openAutoStudio, savedLayout, selectElement } from './studio-elements.ts';
+import { selectClipAndShow } from './timeline-parts.ts';
 import { savedProjectWhen } from './saved.ts';
+import type { SavedProject } from './saved.ts';
 import { saveShot } from './shots.ts';
 
 let launched: LaunchedApp;
@@ -205,5 +208,59 @@ describe('folding the style picker', () => {
     );
     await page.click(group);
     expect(await page.getAttribute(group, 'aria-expanded')).toBe('true');
+  });
+});
+
+/** Scene `kind` of a saved project: its style and options. */
+const sceneOf = (saved: SavedProject, kind: string) =>
+  (saved.project.scenes as Record<string, { styleId: string; options: unknown }>)[kind]!;
+
+describe('a layout preset file that carries the pack of a card', () => {
+  const CARD_PACK_ID = 'example:results.plain';
+
+  it('installs it on import and keeps the card in the pack, with the options the preset has', async () => {
+    const zip = scenePackFile('results');
+    const preset = layoutPresetWithScenePack(
+      { id: CARD_PACK_ID, version: '1.0.0', sha256: sha256Hex(zip) },
+      { bar: false, colour: '#00ff00', size: 40 },
+    );
+    // Only the scenes part, so that nothing else of the player changes.
+    const scenesOnly = { ...preset, parts: { scenes: preset.parts.scenes! } };
+    const file = path.join(launched.tempDir, 'with-card-pack.ordlayout');
+    await writeFile(
+      file,
+      layoutPresetArchive(scenesOnly, new Map(), [], new Map([[sha256Hex(zip), zip]])),
+    );
+    await page.click('[data-tab="layouts"]');
+    await answerImportDialog(launched.app, [file]);
+    await page.click('[data-studio="import-layout-preset"]');
+    await page.waitForSelector('dialog[data-dialog="layout-preset-import"][open]');
+    const packs = (await page.textContent('[data-field="style-packs"]'))!;
+    expect(packs).toContain('Plain plain');
+    expect(packs).toContain('Will be installed');
+    expect((await invoke(page, 'stylePacks.list', {})).map((pack) => pack.manifest.id)).toEqual([
+      PACK_ID,
+    ]);
+    await page.check('[data-field="mode-merge"]');
+    await page.click('dialog[data-dialog="layout-preset-import"] [data-action="confirm"]');
+    await page.waitForSelector('dialog[data-dialog="layout-preset-import"]', { state: 'detached' });
+    expect(
+      (await invoke(page, 'stylePacks.list', {})).map((pack) => pack.manifest.id).sort(),
+    ).toEqual([PACK_ID, CARD_PACK_ID]);
+    const saved = await savedProjectWhen(
+      page,
+      (project) => sceneOf(project, 'results').styleId === CARD_PACK_ID,
+    );
+    expect(sceneOf(saved, 'results').options).toEqual({ bar: false, colour: '#00ff00', size: 40 });
+    // The other cards are as they were.
+    expect(sceneOf(saved, 'playerCard').styleId).toBe('builtin:playerCard.centred');
+    // The card clip's panel shows the pack in use, with the options the preset gave.
+    await page.click('[data-tab="timeline"]').catch(() => {});
+    await selectClipAndShow(page, '[data-clip="results"]');
+    await page.waitForSelector(`[data-style="${CARD_PACK_ID}"][aria-pressed="true"]`);
+    expect(await page.locator('[data-switch="option-bar"]').getAttribute('aria-checked')).toBe(
+      'false',
+    );
+    await saveShot(page, 'scene-pack-layout-preset');
   });
 });

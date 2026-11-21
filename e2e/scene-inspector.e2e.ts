@@ -1,0 +1,331 @@
+// End-to-end check of the inspector of a card clip on a synthetic map played by Auto: it shows the
+// card's style as tiles (the built-in ones, with no Installed packs group while there is no
+// pack), its length against the style's natural length and the mark of where its entrance is
+// done on the timeline; a made-up pack of a card is imported with the "+" (a pack of another
+// card is installed but not taken), drawn as a tile by the same renderer a video uses, and chosen,
+// and the monitor draws the card in it; an option of the pack changes the monitor and is one step
+// of the history, Reset options is another; a clip shorter than the style's natural length says
+// how much faster the animations run and has its mark earlier; removing the pack in use asks
+// first, then leaves the card in the default style with a note and the project still naming the
+// pack. Screenshots of the inspector of each card go to test-results/e2e.
+import { writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import type { Page } from 'playwright';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { SceneKind } from '@ord/core';
+import { scenePackFile } from '../test-support/scene-pack.ts';
+import { answerImportDialog, invoke, launchApp } from './launch.ts';
+import type { LaunchedApp } from './launch.ts';
+import { savedProjectWhen } from './saved.ts';
+import type { SavedProject } from './saved.ts';
+import { saveShot } from './shots.ts';
+import { openAutoStudio } from './studio-elements.ts';
+import { dragTo, selectClipAndShow } from './timeline-parts.ts';
+
+let launched: LaunchedApp;
+let page: Page;
+
+/** What the made-up pack of a card says of itself (`scene-pack.ts`'s defaults). */
+const NATURAL = 4000;
+const SETTLE = 1000;
+const PACK_ID = 'example:playerCard.plain';
+/** The classic player card's natural length, ms (the built-in card's ideal length). */
+const CLASSIC_NATURAL = 4200;
+
+beforeAll(async () => {
+  launched = await launchApp();
+  page = launched.page;
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await openAutoStudio(launched);
+});
+
+afterAll(async () => {
+  await launched?.close();
+});
+
+/** The scene clip of the saved project with id `id`. */
+function sceneClip(saved: SavedProject, id: string): { start: number; duration: number } {
+  const timeline = saved.project.timeline as unknown as {
+    video: { clips: { id: string; start: number; duration: number }[] }[];
+  };
+  return timeline.video.flatMap((track) => track.clips).find((clip) => clip.id === id)!;
+}
+
+/** The scenes of the saved project. */
+const scenesOf = (saved: SavedProject) =>
+  saved.project.scenes as Record<SceneKind, { styleId: string; options: Record<string, unknown> }>;
+
+/** Selects the card clip with id `id` and puts the monitor on it. */
+async function showCard(id: string): Promise<void> {
+  await selectClipAndShow(page, `[data-clip="${id}"]`);
+  await page.waitForSelector('[data-studio="style-picker"]');
+}
+
+/** Opens the file `file` through the "+" of the style section (the open dialog is answered here). */
+async function importFile(file: string): Promise<void> {
+  await answerImportDialog(launched.app, [file]);
+  await page.click('[data-studio="import-style-pack"]');
+}
+
+/** Waits until the monitor has drawn the frame exactly, and returns its picture as RGB at `at` (fractions of the frame). */
+async function monitorPixel(at: { x: number; y: number }): Promise<[number, number, number]> {
+  await page.waitForFunction(() => window.__ordTestPreview?.snapshot().exact === true, undefined, {
+    timeout: 30_000,
+  });
+  return page.evaluate(async (point) => {
+    const url = window.__ordTestPreview!.png()!;
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const context = canvas.getContext('2d')!;
+    context.drawImage(image, 0, 0);
+    const [r, g, b] = context.getImageData(
+      Math.round(point.x * image.width),
+      Math.round(point.y * image.height),
+      1,
+      1,
+    ).data;
+    return [r!, g!, b!] as [number, number, number];
+  }, at);
+}
+
+/** The monitor's picture hash once it is exact. */
+async function monitorHash(): Promise<string> {
+  await page.waitForFunction(() => window.__ordTestPreview?.snapshot().exact === true, undefined, {
+    timeout: 30_000,
+  });
+  return (await page.evaluate(() => window.__ordTestPreview!.snapshot().hash))!;
+}
+
+/** The text of the Length row of the inspector. */
+const lengthText = async (): Promise<string> =>
+  (await page.textContent('[data-studio="clip-length"]'))!.replace(/\s+/g, ' ').trim();
+
+/** The pack's bar, in the middle of the frame under the name: where red shows when the bar does. */
+const BAR = { x: 0.5, y: 620 / 1080 };
+
+describe('the inspector of a card clip', () => {
+  it('shows the head, the length against the natural length and the style tiles of the card', async () => {
+    await showCard('player-card');
+    const inspector = (await page.textContent('[data-studio="inspector"]'))!;
+    expect(inspector).toContain('Card clip');
+    expect(inspector).toContain('Player card');
+    expect(await page.textContent('.studio-insp__kind')).toContain('playerCard');
+    // The default card is 5 s, the classic card's natural length 4.2 s: no speed-up.
+    expect(await lengthText()).toBe(`5.0 s · natural ${(CLASSIC_NATURAL / 1000).toFixed(1)} s`);
+    // The length is not typed here: it is dragged on the timeline.
+    expect(await page.locator('[data-studio="clip-length"] input').count()).toBe(0);
+    const tip = await page
+      .locator('[data-studio="clip-length"]')
+      .locator('xpath=..')
+      .getAttribute('data-tip');
+    expect(tip).toContain('natural length (4.2 s)');
+    // The built-in styles, the left-aligned and the compact ones, with none of the packs' group.
+    const styles = await page
+      .locator('[data-studio="styles"] [data-style]')
+      .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-style')));
+    expect(styles).toEqual([
+      'builtin:playerCard.centred',
+      'builtin:playerCard.left',
+      'builtin:playerCard.compact',
+    ]);
+    expect(await page.locator('[data-studio="fold-style-packs"]').count()).toBe(0);
+    expect(
+      await page.locator('[data-style="builtin:playerCard.centred"]').getAttribute('aria-pressed'),
+    ).toBe('true');
+    // Built-in styles have no pack to show or remove.
+    expect(await page.locator('[data-studio="remove-style-pack"]').count()).toBe(0);
+    await saveShot(page, 'scene-inspector-player-card');
+  });
+
+  it('marks on the selected clip where the style’s entrance is done', async () => {
+    const mark = page.locator('[data-clip="player-card"] .tl-settle');
+    await mark.waitFor();
+    const saved = await savedProjectWhen(page, () => true);
+    const clip = sceneClip(saved, 'player-card');
+    const px = Number(await page.locator('[data-studio="lanes"]').getAttribute('data-px-per-ms'));
+    const at = Number(await mark.getAttribute('data-settle'));
+    // As long as the style's natural length or longer: the style's own settle time.
+    expect(at).toBeGreaterThan(0);
+    expect(at).toBeLessThanOrEqual(CLASSIC_NATURAL);
+    const box = (await mark.boundingBox())!;
+    const clipBox = (await page.locator('[data-clip="player-card"]').boundingBox())!;
+    expect(Math.abs(box.x - clipBox.x - at * px)).toBeLessThan(2);
+    expect(clip.duration).toBeGreaterThan(CLASSIC_NATURAL);
+    // Only the selected clip has one.
+    expect(await page.locator('.tl-settle').count()).toBe(1);
+    await showCard('beatmap-card');
+    expect(await page.locator('.tl-settle').count()).toBe(1);
+    expect(await page.locator('[data-clip="beatmap-card"] .tl-settle').count()).toBe(1);
+    await saveShot(page, 'scene-inspector-beatmap-card');
+    await showCard('results');
+    expect(await page.textContent('.studio-insp__kind')).toContain('results');
+    await saveShot(page, 'scene-inspector-results');
+    await showCard('player-card');
+  });
+});
+
+describe('a pack of a card', () => {
+  it('is imported from the "+" of its own card, drawn as a tile and used, and the monitor draws it', async () => {
+    const file = path.join(launched.tempDir, 'plain.ordstyle');
+    await writeFile(file, scenePackFile('playerCard'));
+    await importFile(file);
+    await page.waitForSelector('dialog[data-dialog="style-pack-install"][open]');
+    const summary = (await page.textContent('[data-field="pack-summary"]'))!;
+    for (const text of [PACK_ID, 'Card', 'playerCard', '1.0.0', 'CC0-1.0']) {
+      expect(summary).toContain(text);
+    }
+    await page.click('dialog[data-dialog="style-pack-install"] [data-action="confirm"]');
+    await page.waitForSelector(`[data-style="${PACK_ID}"][aria-pressed="true"]`);
+    const saved = await savedProjectWhen(
+      page,
+      (project) => scenesOf(project).playerCard.styleId === PACK_ID,
+    );
+    // Every option at its default.
+    expect(scenesOf(saved).playerCard.options).toEqual({ bar: true, colour: '#ff5050', size: 96 });
+    expect(scenesOf(saved).beatmapCard.styleId).toBe('builtin:beatmapCard.centred');
+    // The packs' group, folded away to the style in use when there are many; here it shows.
+    await page.waitForSelector('[data-studio="fold-style-packs"]');
+    expect(await page.locator('[data-studio="pack-styles"] [data-style]').count()).toBe(1);
+    // The form of the pack, Reset options and the pack's info.
+    const inspector = (await page.textContent('[data-studio="inspector"]'))!;
+    for (const text of ['Bar colour', 'Text size', 'Reset options', 'Pack', PACK_ID, 'Needs']) {
+      expect(inspector).toContain(text);
+    }
+    // The length now reads against the pack's natural length.
+    expect(await lengthText()).toBe(`5.0 s · natural ${(NATURAL / 1000).toFixed(1)} s`);
+    // The tile is the picture the pack draws: the bar of the pack, red, under the name.
+    const tile = await page.locator(`[data-style="${PACK_ID}"] canvas`).evaluate(async (node) => {
+      const canvas = node as HTMLCanvasElement;
+      const context = canvas.getContext('2d')!;
+      const [r, g, b, a] = context.getImageData(160, 103, 1, 1).data;
+      return { rgb: [r!, g!, b!], alpha: a!, size: [canvas.width, canvas.height] };
+    });
+    expect(tile.size).toEqual([320, 180]);
+    expect(tile.rgb[0]).toBeGreaterThan(200);
+    expect(tile.rgb[1]).toBeLessThan(120);
+    expect(tile.alpha).toBe(255);
+    // The monitor draws the card in the pack: a red bar under the name.
+    await page.waitForSelector('[data-studio="monitor"][data-scene="Player card"]');
+    const [r, g, b] = await monitorPixel(BAR);
+    expect([r > 200, g < 120, b < 120]).toEqual([true, true, true]);
+    await saveShot(page, 'scene-inspector-pack');
+  });
+
+  it('changes the monitor with an option, one step of the history, and Reset options is another', async () => {
+    const before = await monitorHash();
+    await page.click('[data-studio="inspector"] [data-switch="option-bar"]');
+    await savedProjectWhen(page, (project) => scenesOf(project).playerCard.options.bar === false);
+    expect(await page.getAttribute('[data-studio="undo"]', 'data-tip')).toBe(
+      'Undo: Option of Player card',
+    );
+    await page.waitForFunction((was) => window.__ordTestPreview?.snapshot().hash !== was, before, {
+      timeout: 30_000,
+    });
+    // No bar now: the middle of the frame under the name is not red.
+    const [r] = await monitorPixel(BAR);
+    expect(r).toBeLessThan(120);
+    const hidden = await monitorHash();
+    expect(hidden).not.toBe(before);
+    // Reset options: every option at its default again, as one step.
+    await page.click('[data-studio="reset-style-options"]');
+    const saved = await savedProjectWhen(page, (p) => scenesOf(p).playerCard.options.bar === true);
+    expect(scenesOf(saved).playerCard.options).toEqual({ bar: true, colour: '#ff5050', size: 96 });
+    expect(await page.getAttribute('[data-studio="undo"]', 'data-tip')).toBe(
+      'Undo: Reset options of Player card',
+    );
+    expect(await monitorHash()).toBe(before);
+    // One undo goes back to the option, another to the style of the card.
+    await page.keyboard.press('Control+KeyZ');
+    await savedProjectWhen(page, (p) => scenesOf(p).playerCard.options.bar === false);
+    await page.keyboard.press('Control+KeyZ');
+    await savedProjectWhen(page, (p) => scenesOf(p).playerCard.options.bar === true);
+    await page.keyboard.press('Control+Shift+KeyZ');
+    await savedProjectWhen(page, (p) => scenesOf(p).playerCard.options.bar === false);
+    await page.keyboard.press('Control+Shift+KeyZ');
+    await savedProjectWhen(page, (p) => scenesOf(p).playerCard.options.bar === true);
+  });
+
+  it('says how much faster the animations run in a clip shorter than the natural length, and marks the entrance earlier', async () => {
+    // Drag the end of the card 3 s towards its start: about 2 s are left.
+    const px = Number(await page.locator('[data-studio="lanes"]').getAttribute('data-px-per-ms'));
+    const edge = (await page.locator('[data-clip="player-card"] [data-edge="end"]').boundingBox())!;
+    await dragTo(
+      page,
+      edge.x + edge.width / 2,
+      edge.y + edge.height / 2,
+      edge.x + edge.width / 2 - 3000 * px,
+    );
+    const saved = await savedProjectWhen(
+      page,
+      (project) => sceneClip(project, 'player-card').duration < NATURAL,
+    );
+    const { duration } = sceneClip(saved, 'player-card');
+    expect(duration).toBeGreaterThanOrEqual(1000);
+    expect(await lengthText()).toBe(
+      `${(duration / 1000).toFixed(1)} s · animations ×${(NATURAL / duration).toFixed(2)}`,
+    );
+    // Its entrance is done at the settle time of the pack, in proportion.
+    const mark = page.locator('[data-clip="player-card"] .tl-settle');
+    const at = Number(await mark.getAttribute('data-settle'));
+    expect(at).toBeCloseTo(SETTLE * (duration / NATURAL), 6);
+    const box = (await mark.boundingBox())!;
+    const clipBox = (await page.locator('[data-clip="player-card"]').boundingBox())!;
+    expect(Math.abs(box.x - clipBox.x - at * px)).toBeLessThan(2);
+    await saveShot(page, 'scene-inspector-short');
+    // Undo the trim: the length reads against the natural length again.
+    await page.keyboard.press('Control+KeyZ');
+    await savedProjectWhen(page, (project) => sceneClip(project, 'player-card').duration >= 5000);
+    expect(await lengthText()).toBe(`5.0 s · natural ${(NATURAL / 1000).toFixed(1)} s`);
+  });
+
+  it('is installed but not taken from the "+" of another card, which says what it is for', async () => {
+    const file = path.join(launched.tempDir, 'other.ordstyle');
+    await writeFile(file, scenePackFile('beatmapCard'));
+    await importFile(file);
+    await page.waitForSelector('dialog[data-dialog="style-pack-install"][open]');
+    await page.click('dialog[data-dialog="style-pack-install"] [data-action="confirm"]');
+    await page.locator('.toast', { hasText: 'is a style for beatmap cards' }).waitFor();
+    expect(
+      (await invoke(page, 'stylePacks.list', {})).map((pack) => pack.manifest.id).sort(),
+    ).toEqual(['example:beatmapCard.plain', PACK_ID]);
+    // The player card keeps its style, and the pack is not offered among its tiles.
+    const saved = await savedProjectWhen(page, () => true);
+    expect(scenesOf(saved).playerCard.styleId).toBe(PACK_ID);
+    expect(await page.locator('[data-style="example:beatmapCard.plain"]').count()).toBe(0);
+    // It is offered to the beatmap card.
+    await showCard('beatmap-card');
+    await page.waitForSelector('[data-style="example:beatmapCard.plain"]');
+    await showCard('player-card');
+  });
+
+  it('asks before it is removed, and a card in it falls back to the default with a note', async () => {
+    await page.waitForSelector(`[data-style="${PACK_ID}"][aria-pressed="true"]`);
+    await page.click('[data-studio="remove-style-pack"]');
+    await page.waitForSelector('dialog[data-dialog="style-pack-remove"][open]');
+    const text = (await page.textContent('dialog[data-dialog="style-pack-remove"]'))!;
+    expect(text).toContain('Player card');
+    expect(text).toContain('will fall back to the default style');
+    await page.click('dialog[data-dialog="style-pack-remove"] [data-action="confirm"]');
+    await page.waitForSelector('.studio-problem');
+    expect(await page.textContent('.studio-problem')).toContain(PACK_ID);
+    expect((await invoke(page, 'stylePacks.list', {})).map((pack) => pack.manifest.id)).toEqual([
+      'example:beatmapCard.plain',
+    ]);
+    // Drawn in the default (the length reads against its natural length); no tile is the card's.
+    expect(await lengthText()).toBe(`5.0 s · natural ${(CLASSIC_NATURAL / 1000).toFixed(1)} s`);
+    expect(await page.locator('[data-studio="style-picker"] [aria-pressed="true"]').count()).toBe(
+      0,
+    );
+    // The monitor no longer draws the pack's bar.
+    const [r, g] = await monitorPixel(BAR);
+    expect(r > 200 && g < 120).toBe(false);
+    // The project still names the pack: installing it again brings it back.
+    const saved = await savedProjectWhen(page, () => true);
+    expect(scenesOf(saved).playerCard.styleId).toBe(PACK_ID);
+    await saveShot(page, 'scene-inspector-removed');
+  });
+});

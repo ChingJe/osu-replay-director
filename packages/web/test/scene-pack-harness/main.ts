@@ -4,11 +4,13 @@
 // `window.__scenePackHarness`, which draws a frame of the scene at a moment of a clip of some
 // length into a frame of some size, and reads pixels back from the PNG it returned.
 import { Application } from 'pixi.js';
-import { CLASSIC_THEME } from '@ord/core';
+import { CLASSIC_THEME, sceneClock, sceneTimingOf, sceneValues } from '@ord/core';
 import type { OptionValues, StylePackManifest } from '@ord/core';
 import '../../src/fonts.css';
 import { useSoftwareTextCanvases } from '../../src/render/text-canvas.ts';
-import { createScenePackView } from '../../src/scenes/scene-pack-view.ts';
+import { StillPack, stillPack } from '../../src/render/pack/still-pack.ts';
+import type { StillRequest } from '../../src/render/pack/still-pack.ts';
+import { createScenePackView, sceneFill } from '../../src/scenes/scene-pack-view.ts';
 import type { ScenePackSource } from '../../src/scenes/scene-pack-view.ts';
 import { sampleSceneData } from '../../../../test-support/scene-data.ts';
 
@@ -44,6 +46,11 @@ declare global {
     __scenePackHarness?: {
       /** The frame as a PNG data URL; draws nothing of the scene the pack does not draw. */
       scene(shot: ScenePackShot): Promise<string>;
+      /**
+       * The scene's moment as `StillPack` draws it: from the page's shared one (twice, the second
+       * time from its cache) and from one made new, each as a PNG data URL.
+       */
+      still(shot: ScenePackShot): Promise<{ shared: string; cached: string; fresh: string }>;
       /** The colours (r, g, b) of the picture at the given points (picture pixels). */
       sample(picture: string, points: [number, number][]): Promise<[number, number, number][]>;
       /** Where the pixels that match are (inside `box` if given), or null when none does. */
@@ -107,6 +114,34 @@ window.__scenePackHarness = {
     view.destroy();
     app.destroy(true, { children: true });
     return url;
+  },
+
+  async still(shot) {
+    const pack: ScenePackSource = {
+      manifest: shot.manifest as ScenePackSource['manifest'],
+      sha256: null,
+    };
+    const clock = sceneClock(sceneTimingOf(pack.manifest), shot.sceneTime, shot.duration);
+    const values = sceneValues(sampleSceneData({ online: shot.online, failed: shot.failed }));
+    const request: StillRequest = {
+      pack,
+      options: shot.options ?? {},
+      theme: CLASSIC_THEME,
+      pictures: () => null,
+      fill: sceneFill(new Map(values), clock),
+      inputs: { time: clock.time, length: clock.length, online: shot.online, failed: shot.failed },
+      size: { width: shot.width, height: shot.height },
+    };
+    const drawn = async (still: StillPack): Promise<string> => {
+      const canvas = document.createElement('canvas');
+      canvas.width = shot.width;
+      canvas.height = shot.height;
+      await still.paint(request, canvas.getContext('2d')!);
+      return canvas.toDataURL('image/png');
+    };
+    const shared = await drawn(stillPack());
+    const cached = await drawn(stillPack());
+    return { shared, cached, fresh: await drawn(new StillPack()) };
   },
 
   async sample(picture, points) {

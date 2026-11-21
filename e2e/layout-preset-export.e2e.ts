@@ -13,7 +13,7 @@ import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
 import { editTimelineOf, longPlayFacts, withLayout } from './edit-timeline.ts';
-import { sampleExportJob } from '../test-support/export-job.ts';
+import { sampleExportJob, withScenePack } from '../test-support/export-job.ts';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import {
   difficultyKey,
@@ -150,6 +150,41 @@ describeWithFfmpeg('The built-in presets', () => {
         extractFrame(videoFile(videos, first), at, path.join(framesDir, `${name}-${part}.png`));
       }
     }
+    expect(render.errors).toEqual([]);
+  });
+});
+
+describeWithFfmpeg('A card drawn in a style pack the job carries', () => {
+  it('exports the same pixels every time, from the job’s own copy of a pack the app does not have', async () => {
+    // No style pack is installed in the app: the job carries the pack, and the export draws it.
+    expect(await invoke(page, 'stylePacks.list', {})).toEqual([]);
+    const plain = inPreset('builtin:showcase', 'card-builtin');
+    const packed = withScenePack(
+      inPreset('builtin:showcase', 'card-pack'),
+      'results',
+      { bar: true, colour: '#00ff00', size: 80 },
+      { natural: 2000, settle: 500 },
+    );
+    expect(packed.look.stylePacks.map((pack) => pack.manifest.id)).toEqual([
+      'example:results.plain',
+    ]);
+    const first = await runExport(page, packed);
+    expect(first.error).toBeNull();
+    // Nothing fell back to the default card, and no file of the pack was missing.
+    expect(first.warnings).toEqual([]);
+    const drawn = await drawnFrameHashes(page, first);
+    const again = await runExport(page, {
+      ...packed,
+      output: { ...packed.output, fileNameTemplate: 'card-pack-again' },
+    });
+    expect(await drawnFrameHashes(page, again)).toEqual(drawn);
+    const builtin = await drawnFrameHashes(page, await runExport(page, plain));
+    expect(drawn.length).toBe(builtin.length);
+    // Only the results differ: the intro cards and the gameplay are the same frames.
+    const before = Math.floor(drawn.length * 0.45);
+    expect(drawn.slice(0, before)).toEqual(builtin.slice(0, before));
+    expect(drawn.slice(-20).some((hash, i) => hash !== builtin.slice(-20)[i])).toBe(true);
+    extractFrame(videoFile(videos, first), 6.4, path.join(framesDir, 'card-pack-results.png'));
     expect(render.errors).toEqual([]);
   });
 });

@@ -417,7 +417,46 @@ describe('a frame', () => {
     await draw({ sceneTime: 1300, duration: 9000 });
     expect(await draw({ sceneTime: 1300, duration: 2500 })).toBe(wanted);
   });
+});
 
+describe('a pack drawn once as a picture (StillPack)', () => {
+  const small = { sceneTime: 1300, duration: 4000, width: 320, height: 180 };
+
+  it('is the same picture from the shared renderer, from its cache and from a new one', async () => {
+    const { shared, cached, fresh } = await page.evaluate(
+      (s) => window.__scenePackHarness!.still(s),
+      shot(small),
+    );
+    await save('still', shared);
+    expect(cached).toBe(shared);
+    expect(fresh).toBe(shared);
+    // The pack's own colours are where it draws them: the accuracy bar (987 px from x 100, y
+    // 100–160 of 1920 × 1080) and the swatch of the grade, scaled to 320 px.
+    const [bar, grade, empty] = await sample(shared, [
+      [60, 22],
+      [255, 22],
+      [160, 170],
+    ]);
+    for (const [found, wanted] of [
+      [bar, RED],
+      [grade, SILVER],
+    ] as const) {
+      for (const [i, channel] of found!.entries()) near(channel, wanted[i]!, 4);
+    }
+    // Where the pack draws nothing there is nothing: transparent, which reads as black here.
+    expect(empty).toEqual([0, 0, 0]);
+  });
+
+  it('is another picture at another size, and a failed play’s is not a passed play’s', async () => {
+    const still = (s: ScenePackShot) =>
+      page.evaluate((x) => window.__scenePackHarness!.still(x), s);
+    const base = (await still(shot(small))).shared;
+    expect((await still(shot({ ...small, width: 640, height: 360 }))).shared).not.toBe(base);
+    expect((await still(shot({ ...small, failed: true }))).shared).not.toBe(base);
+  });
+});
+
+describe('the harness', () => {
   it('logs no error', () => {
     expect(harness.errors).toEqual([]);
   });
