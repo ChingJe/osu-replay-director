@@ -6,6 +6,10 @@
 //   --shots   saves a screenshot of the window there
 //   --version also checks that the app reports this version
 //
+// Environment: ORD_SMOKE_ARGS adds command-line switches for the app (space separated). It is
+// for CI only: a hosted Linux runner may not allow the app's sandbox (`--no-sandbox`); on a
+// computer, set the sandbox up as the README says instead.
+//
 // The app runs with its own temporary library, cache and settings folders and muted audio. On
 // Linux it gets a virtual display (xvfb-run is needed) so that no window opens on the desktop.
 import { spawn, spawnSync } from 'node:child_process';
@@ -84,6 +88,7 @@ const expected = [
   [path.join(resources, 'app.asar'), 'the application archive'],
 ];
 for (const [file, what] of expected) check(existsSync(file), `has ${what}`);
+check(!existsSync(path.join(resources, 'default_app.asar')), 'has no default application');
 if (failures.length > 0) process.exit(1);
 
 // 2a. The Electron fuses of the executable are set as the packaging asks (see dist-config.mjs).
@@ -110,6 +115,7 @@ if (failures.length > 0) process.exit(1);
       FuseV1Options.EnableEmbeddedAsarIntegrityValidation,
       windows,
     ],
+    ['GrantFileProtocolExtraPrivileges', FuseV1Options.GrantFileProtocolExtraPrivileges, false],
   ];
   for (const [name, key, on] of expectedFuses) {
     check(wire[key] === (on ? FUSE_ON : FUSE_OFF), `fuse ${name} is ${on ? 'on' : 'off'}`);

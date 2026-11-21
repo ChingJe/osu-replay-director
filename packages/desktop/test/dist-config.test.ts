@@ -19,6 +19,7 @@ interface Config {
   appId: string;
   asar: boolean;
   electronFuses?: Record<string, boolean>;
+  afterPack?: unknown;
   extraResources: Resource[];
   win: { target: { target: string; arch: string[] }[]; icon: string; artifactName: string };
   linux: { target: { target: string; arch: string[] }[]; icon: string; artifactName: string };
@@ -155,11 +156,17 @@ describe('the package contents', () => {
         enableNodeCliInspectArguments: false,
         enableCookieEncryption: true,
         onlyLoadAppFromAsar: true,
+        grantFileProtocolExtraPrivileges: false,
       });
     }
     // The archive's checksum is checked where Electron supports it.
     expect(build('win').electronFuses?.enableEmbeddedAsarIntegrityValidation).toBe(true);
     expect(build('linux').electronFuses?.enableEmbeddedAsarIntegrityValidation).toBe(false);
+  });
+
+  it('drops the default application and brands the Windows executable after packing', () => {
+    expect(typeof build('win').afterPack).toBe('function');
+    expect(typeof build('linux').afterPack).toBe('function');
   });
 
   it('stays inside the repository', () => {

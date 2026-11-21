@@ -5,6 +5,7 @@
 // Targets: Windows x64 as a zip of the unpacked application (no installer: nothing is written
 // outside its folder), Linux x64 as a tar.gz. The application's own folders are
 // found by the packaged app in `resources/` (packages/desktop/src/app-paths.ts).
+import { rm } from 'node:fs/promises';
 import path from 'node:path';
 import { root as repositoryRoot } from './lib.mjs';
 
@@ -45,7 +46,8 @@ export function artifactName(platform, version, ext = '${ext}') {
  * The Electron fuses of the packaged executable, flipped when it is built: the application is
  * only ever loaded from its own archive (and on Windows that archive's checksum is verified),
  * and the runtime ignores the switches that make Electron run other code (`ELECTRON_RUN_AS_NODE`,
- * `NODE_OPTIONS`, the Node inspector flags). Cookies are stored encrypted. The archive checksum
+ * `NODE_OPTIONS`, the Node inspector flags). Pages loaded from `file://` get no extra privileges
+ * (the app serves its own pages through its own protocol). Cookies are stored encrypted. The archive checksum
  * is supported on Windows and macOS only.
  */
 export function electronFuses(platform) {
@@ -55,6 +57,7 @@ export function electronFuses(platform) {
     enableNodeCliInspectArguments: false,
     enableCookieEncryption: true,
     onlyLoadAppFromAsar: true,
+    grantFileProtocolExtraPrivileges: false,
     enableEmbeddedAsarIntegrityValidation: platform === 'win',
   };
 }
@@ -133,7 +136,7 @@ export function distConfig({
       { from: layout.license, to: 'LICENSE' },
       { from: layout.notices, to: 'THIRD_PARTY_NOTICES.md' },
     ],
-    afterPack: brandWindowsExecutable,
+    afterPack,
     win: {
       target: [{ target: 'zip', arch: ['x64'] }],
       icon: path.join(layout.assets, 'icon.ico'),
@@ -152,11 +155,13 @@ export function distConfig({
 }
 
 /**
- * electron-builder's afterPack hook: on Windows, gives the executable the application's icon and
- * version information (electron-builder's own step for it is off, see {@link distConfig}).
- * Elsewhere it does nothing.
+ * electron-builder's afterPack hook: drops Electron's default application (`default_app.asar`),
+ * which is never loaded when the app is only loaded from its own archive, and on Windows gives the
+ * executable the application's icon and version information (electron-builder's own step for it
+ * is off, see {@link distConfig}).
  */
-export async function brandWindowsExecutable(context) {
+export async function afterPack(context) {
+  await rm(path.join(context.appOutDir, 'resources', 'default_app.asar'), { force: true });
   if (context.electronPlatformName !== 'win32') return;
   const { rcedit } = await import('rcedit');
   const { productName, version } = context.packager.appInfo;
