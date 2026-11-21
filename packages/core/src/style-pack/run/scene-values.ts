@@ -81,6 +81,14 @@ function modItems(data: SceneData): Item[] {
     .map((acronym): Item => ({ acronym }));
 }
 
+/** The mods of a play as a card writes them (`play.mods`): Classic left out, `NM` for none. */
+function modBadgeItems(data: SceneData): Item[] {
+  return (sceneText(data, 'play.mods') ?? 'NM')
+    .split(' ')
+    .slice(0, STYLE_PACK_LIMITS.mods)
+    .map((acronym): Item => ({ acronym }));
+}
+
 /** The best scores of the player and this play among them, and the mods of every row. */
 function topPlayLists(data: SceneData): { rows: Item[]; mods: Item[] } {
   const { online } = data;
@@ -156,6 +164,7 @@ export function sceneValues(data: SceneData): Map<string, Value> {
       : { kind: 'image', source: 'beatmap', id: 'background' },
   );
   set('play.modList', modItems(data));
+  set('play.modBadges', modBadgeItems(data));
   set('scene.online', data.online !== null);
   set('online.topPlayIndex', data.online?.topPlayIndex ?? null);
   set('online.previousFirst.name', first?.user.username ?? null);

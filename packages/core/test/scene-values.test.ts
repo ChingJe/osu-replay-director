@@ -187,6 +187,27 @@ describe('the values of a play that a scene reads', () => {
     expect(items(values, 'play.modList')).toEqual([{ acronym: 'HD' }, { acronym: 'DT' }]);
   });
 
+  it('list the mods of the badges the way the cards write them: no Classic, NM for none, in capitals', () => {
+    const data = sampleSceneData({ online: false, failed: false });
+    data.play.client = 'lazer';
+    data.play.mods = [{ acronym: 'CL' }, { acronym: 'hd' }, { acronym: 'DT' }];
+    expect(items(sceneValues(data), 'play.modBadges')).toEqual([
+      { acronym: 'HD' },
+      { acronym: 'DT' },
+    ]);
+    // Lazer keeps Classic in `play.modList`; the badges are what the text `play.mods` says.
+    expect(items(sceneValues(data), 'play.modList')).toEqual([
+      { acronym: 'CL' },
+      { acronym: 'hd' },
+      { acronym: 'DT' },
+    ]);
+    data.play.mods = [{ acronym: 'CL' }];
+    expect(items(sceneValues(data), 'play.modBadges')).toEqual([{ acronym: 'NM' }]);
+    data.play.mods = [];
+    expect(items(sceneValues(data), 'play.modBadges')).toEqual([{ acronym: 'NM' }]);
+    expect(sceneValues(data).get('play.mods.text')).toBe('NM');
+  });
+
   it('leave Classic out of the mods of a stable play, and no rate without a speed mod', () => {
     const data = sampleSceneData({ online: false, failed: false });
     data.play.mods = [{ acronym: 'CL' }, { acronym: 'HD' }];

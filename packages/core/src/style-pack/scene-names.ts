@@ -72,6 +72,10 @@ export const SCENE_VALUE_INFO: Readonly<Record<string, SceneNameInfo>> = dict<Sc
     'The colour of text that stands on `beatmap.stars.colour`.',
     { need: 'performance' },
   ),
+  'play.modBadges': sceneField(
+    'list',
+    'The mods of the play as a card writes them, one item each: Classic left out, and `NM` for a play with none. Unlike `play.modList`, never empty.',
+  ),
   'player.monthlyPlays': sceneField(
     'list',
     'The player’s plays per month, oldest first; empty for fewer than two months.',

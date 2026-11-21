@@ -189,6 +189,12 @@ Moves: the `key` of a moving item may read `name`, `live`, `rank`.
 | --- | --- | --- | --- |
 | `acronym` | `text` | - | The mod’s acronym (`HD`). |
 
+### `play.modBadges`
+
+| Field | Type | Unit | Meaning |
+| --- | --- | --- | --- |
+| `acronym` | `text` | - | The mod’s acronym (`HD`), or `NM`. |
+
 ### `player.monthlyPlays`
 
 | Field | Type | Unit | Meaning |
@@ -327,6 +333,7 @@ text each is written as on the cards is the `<field>.text` below.
 | `play.grade.colour` | `colour` | - | - | The colour of the play’s grade (silver and gold SS and S differ). |
 | `beatmap.stars.colour` | `colour` | - | `performance` | The colour of the star rating, osu!’s spectrum. |
 | `beatmap.stars.textColour` | `colour` | - | `performance` | The colour of text that stands on `beatmap.stars.colour`. |
+| `play.modBadges` | `list` | - | - | The mods of the play as a card writes them, one item each: Classic left out, and `NM` for a play with none. Unlike `play.modList`, never empty. |
 | `player.monthlyPlays` | `list` | - | `online` | The player’s plays per month, oldest first; empty for fewer than two months. |
 | `player.monthlyPlays.ticks` | `list` | - | `online` | The ticks of the axis of `player.monthlyPlays`, from the bottom. |
 | `player.monthlyPlays.years` | `list` | - | `online` | The years the axis of `player.monthlyPlays` writes under it, each at its January. |

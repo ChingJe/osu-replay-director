@@ -488,6 +488,7 @@ export const LIST_FIELD_INFO: Readonly<Record<string, Readonly<Record<string, Na
   // The mods of the play, without Classic on a stable play; at most `STYLE_PACK_LIMITS.mods`.
   'play.modList': fields({ acronym: field('text', 'The mod’s acronym (`HD`).') }),
   // The lists of the scenes (see `SCENE_VALUE_INFO` in `scene-names.ts`).
+  'play.modBadges': fields({ acronym: field('text', 'The mod’s acronym (`HD`), or `NM`.') }),
   'player.monthlyPlays': fields({
     x: field('number', 'Where the month is along the chart, 0 to 1.'),
     y: field('number', 'The month’s count as a share of the axis’s top, 0 to 1.'),
