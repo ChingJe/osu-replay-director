@@ -6,6 +6,9 @@
 //   --shots   saves a screenshot of the window there
 //   --version also checks that the app reports this version
 //
+// The app gets its own library and cache folders (ORD_DATA_DIR, ORD_CACHE_DIR) and settings
+// folder (`--user-data-dir`); nothing is exported, so no video folder is touched.
+//
 // Environment: ORD_SMOKE_ARGS adds command-line switches for the app (space separated). It is
 // for CI only: a hosted Linux runner may not allow the app's sandbox (`--no-sandbox`); on a
 // computer, set the sandbox up as the README says instead.
@@ -168,12 +171,11 @@ const freePort = () =>
   });
 const tempDir = await mkdtemp(path.join(os.tmpdir(), 'ord-smoke-'));
 const port = await freePort();
+const userData = path.join(tempDir, 'user-data');
 const env = {
   ...process.env,
   ORD_DATA_DIR: path.join(tempDir, 'library'),
   ORD_CACHE_DIR: path.join(tempDir, 'cache'),
-  ORD_USER_DATA_DIR: path.join(tempDir, 'user-data'),
-  ORD_VIDEO_DIR: path.join(tempDir, 'videos'),
   ORD_MUTE_AUDIO: '1',
 };
 delete env.ELECTRON_RUN_AS_NODE;
@@ -182,6 +184,10 @@ const app = spawn(
   exe,
   [
     `--remote-debugging-port=${port}`,
+    // A packaged app takes its settings folder only from Chromium's own switch, and muted audio
+    // the same way; nothing here reaches the user's own folders or speakers.
+    `--user-data-dir=${userData}`,
+    '--mute-audio',
     ...(process.env.ORD_SMOKE_ARGS?.split(' ').filter(Boolean) ?? []),
   ],
   {
@@ -292,6 +298,12 @@ try {
   }
   // Still running after all that: the app did not crash on its way.
   check(app.exitCode === null, 'the app is still running');
+  // Its settings and logs went to the folder it was given, not to the user's own.
+  const kept = await readdir(userData).catch(() => []);
+  check(
+    kept.length > 0,
+    `the app keeps its files in the folder it was given (${kept.length} entries)`,
+  );
 } finally {
   await stop();
   const left = await readdir(tempDir).catch(() => []);
