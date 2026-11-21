@@ -18,3 +18,7 @@ desktop.ini
 # Build and test output
 *.tsbuildinfo
 test-results/
+
+# Static site (built by `npm run site:build`)
+site/.vitepress/cache/
+site/public/screenshots/

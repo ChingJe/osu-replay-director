@@ -5,8 +5,13 @@
   "ignoreIssues": {},
   "workspaces": {
     ".": {
-      "entry": ["scripts/*.mjs", "test-support/fake-helper.mjs"],
-      "ignoreDependencies": ["electron"],
+      "entry": [
+        "scripts/*.mjs",
+        "test-support/fake-helper.mjs",
+        "site/.vitepress/config.ts!",
+        "site/.vitepress/theme/index.ts!"
+      ],
+      "ignoreDependencies": ["electron", "vue"],
       "vitest": {
         "config": ["vitest.config.ts", "vitest.e2e.config.ts"]
       }
