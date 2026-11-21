@@ -520,11 +520,6 @@ export class StudioTimeline {
     return moving;
   }
 
-  private followingClips(): ReadonlySet<string> {
-    const { state } = this.config;
-    return followingClips(state.timeline, state.selected.clips, this.drag);
-  }
-
   private model(): ViewModel {
     const { state } = this.config;
     this.marks = this.laneMarks();
@@ -544,7 +539,7 @@ export class StudioTimeline {
         lengths: mediaLengths(),
       },
       selection: state.selected,
-      follow: this.followingClips(),
+      follow: followingClips(state.timeline, state.selected.clips, this.drag),
       moving: this.movingClips(),
       hotGroup: this.hotGroup,
       renaming: this.renaming.id,
