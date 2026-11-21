@@ -79,8 +79,8 @@ describe('what the settings row says', () => {
     expect(updateStateText(status({ available: null, checkedAt: null }), now)).toContain(
       'Not checked yet',
     );
-    expect(updateStateText(status({ available: null, failed: true }), now)).toContain(
-      'Could not look for updates',
+    expect(updateStateText(status({ available: null, failed: true }), now)).toBe(
+      'Last check failed — will try again later.',
     );
   });
 });

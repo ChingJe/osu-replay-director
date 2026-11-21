@@ -7,6 +7,7 @@ import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { invoke, launchApp, sleep, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
+import { flushSaves } from './saved.ts';
 import { saveShot } from './shots.ts';
 
 const launches: LaunchedApp[] = [];
@@ -104,6 +105,8 @@ describe('the check for a newer version', () => {
           ?.textContent?.startsWith('Off') === true,
     );
     expect(await page.isDisabled('[data-action="check-updates"]')).toBe(true);
+    // The switch is a setting: written to the file the main process reads it from.
+    await flushSaves(page);
     expect((await invoke(page, 'updates.check', { manual: true })).enabled).toBe(false);
     await page.click('[data-category="privacy"]');
     await page.waitForSelector('[data-connection="updates"]');

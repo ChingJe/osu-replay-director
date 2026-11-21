@@ -15,6 +15,7 @@ import {
   NATURAL_TUNING_DEFAULTS,
   normalizeAutoCursor,
   parseLibraryId,
+  UPDATE_CHECK_SETTING,
 } from '@ord/core';
 import type { AppliedMod, AutoCursorStyle, NaturalPresetId, NormalizedAutoCursor } from '@ord/core';
 import { DEFAULT_VOLUME, VOLUME_CHANNELS, normalizePercent } from '../audio/volume.ts';
@@ -81,6 +82,11 @@ export interface Prefs {
   media: MediaPrefs;
   /** How the user sized the studio's panels. */
   studio: StudioLayoutPrefs;
+  /**
+   * Whether the app looks for a newer version by itself (Settings > General; the main process
+   * reads it from the settings of this computer, `UPDATE_CHECK_SETTING`).
+   */
+  updateCheck: boolean;
 }
 
 /**
@@ -148,6 +154,7 @@ export const DEFAULT_PREFS: Readonly<Prefs> = Object.freeze({
   keymap: DEFAULT_KEYMAP,
   media: DEFAULT_MEDIA_PREFS,
   studio: DEFAULT_STUDIO_LAYOUT,
+  updateCheck: true,
 });
 
 /** The stored skin id; anything that is not a library id falls back to the default skin. */
@@ -208,5 +215,9 @@ export function parsePrefs(raw: unknown): Prefs {
     keymap: parseKeymap(source.keymap),
     media: parseMediaPrefs(source.media),
     studio: parseStudioLayout(source.studio),
+    updateCheck:
+      typeof source[UPDATE_CHECK_SETTING] === 'boolean'
+        ? source[UPDATE_CHECK_SETTING]
+        : DEFAULT_PREFS.updateCheck,
   };
 }

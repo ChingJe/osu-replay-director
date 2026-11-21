@@ -368,11 +368,8 @@ export function privacyControl(ctx: SettingsContext): HTMLElement {
       : api === null || api.clientId === null
         ? statusBadge('off', 'Not set up')
         : statusBadge('bad', 'Set up, not connected');
-  const updates = ctx.data.updates;
-  const updateState =
-    updates === null
-      ? el('span', { class: 'spinner' })
-      : statusBadge(updates.enabled ? 'ok' : 'off', updates.enabled ? 'On' : 'Off');
+  const updateOn = ctx.prefs().updateCheck;
+  const updateState = statusBadge(updateOn ? 'ok' : 'off', updateOn ? 'On' : 'Off');
   return el('div', { class: 'setting-stack' }, [
     el('ul', { class: 'setting-privacy' }, [
       item(
@@ -405,7 +402,7 @@ export function privacyControl(ctx: SettingsContext): HTMLElement {
         el('tr', { attrs: { 'data-connection': 'updates' } }, [
           el('td', { text: 'api.github.com (project releases)' }),
           el('td', {
-            text: 'When the app starts, at most once a day, while “Check for updates” is on. It only tells you about a newer version.',
+            text: 'When the app starts, at most once a day, and when you press “Check now”, while “Check for updates” is on. It only tells you about a newer version. GitHub sees your IP address, as any website you visit does.',
           }),
           el('td', {}, [updateState]),
         ]),

@@ -8,7 +8,8 @@
  *   the shortcut keys, how media files are brought in, and the layout preset new projects start from;
  * - this computer's: the volume, whether the library plays a preview of the selected song and
  *   loads leaderboards by itself, the library screen's tab, filter, sorts and selection, the
- *   studio's panel sizes and which sections of its library panel are folded, the preview's
+ *   studio's panel sizes and which sections of its library panel are folded, whether the app
+ *   looks for a newer version, the preview's
  *   audio offset, the encoder (what the computer can encode) and the output folder.
  *
  * The two halves have the shape of the prefs, each with only its fields; reading puts them
@@ -19,7 +20,7 @@
  * changed that value. Reading takes the default for what is missing.
  */
 
-import { isPlainObject, sameData } from '@ord/core';
+import { UPDATE_CHECK_SETTING, isPlainObject, sameData } from '@ord/core';
 import type { SettingsObject } from '@ord/core';
 import { DEFAULT_PREFS } from './prefs.ts';
 import type { Prefs } from './prefs.ts';
@@ -60,6 +61,7 @@ export function splitPrefs(prefs: Prefs): { portable: SettingsObject; machine: S
     library: prefs.library,
     songSelect: prefs.songSelect,
     studio: prefs.studio,
+    [UPDATE_CHECK_SETTING]: prefs.updateCheck,
     playback: { audioOffsetMs: playback.audioOffsetMs },
     export: {
       video: { encoder: exported.video.encoder },

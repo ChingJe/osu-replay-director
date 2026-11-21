@@ -145,6 +145,7 @@ describe('remembered choices', () => {
       keymap: 'premiere',
       media: DEFAULT_MEDIA_PREFS,
       studio: DEFAULT_STUDIO_LAYOUT,
+      updateCheck: true,
     });
     expect(parsePrefs(null)).toEqual(DEFAULT_PREFS);
     expect(parsePrefs('not json')).toEqual(DEFAULT_PREFS);
@@ -315,6 +316,7 @@ describe('remembered choices', () => {
         styleFolds: { 'style:hp': false, 'packs:hp': true },
         markerKinds: ['miss', 'hit100'],
       },
+      updateCheck: false,
     };
     const { portable, machine } = splitPrefs(prefs);
     // Through the files: JSON text.
