@@ -354,7 +354,6 @@ export {
   LINK_KEY,
   SHA256_HEX,
   assetKeysIn,
-  MAX_PICTURES,
   checkAssetRefs,
   isLinkKey,
 } from './asset-refs.ts';

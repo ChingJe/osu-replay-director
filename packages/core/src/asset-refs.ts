@@ -5,7 +5,6 @@
  */
 
 import { fail, integer, list, object, oneOf, pattern, text } from './field-checks.ts';
-import { isWebsitePictureUrl } from './osu-api/picture-url.ts';
 
 export const ASSET_TYPES = [
   'png',
@@ -98,21 +97,6 @@ export function checkAvatarRefs(value: unknown, path: string): void {
     const userId = integer(fields.userId, `${at}.userId`, 1, Number.MAX_SAFE_INTEGER);
     if (players.has(userId)) fail(`${at}.userId`, 'a player not listed before');
     players.add(userId);
-    pattern(fields.sha256, `${at}.sha256`, SHA256_HEX, 'a SHA-256 in lower-case hex');
-  }
-}
-
-/** Throws `Invalid` at the first entry of `value` that is not a `PictureRef`, or an address listed twice. */
-export function checkPictureRefs(value: unknown, path: string): void {
-  const pictures = list(value, path, MAX_PICTURES);
-  const urls = new Set<string>();
-  for (const [index, picture] of pictures.entries()) {
-    const at = `${path}[${index}]`;
-    const fields = object(picture, at, ['url', 'sha256']);
-    const url = text(fields.url, `${at}.url`, 2100);
-    if (!isWebsitePictureUrl(url)) fail(`${at}.url`, 'a picture of the website’s image hosts');
-    if (urls.has(url)) fail(`${at}.url`, 'an address not listed before');
-    urls.add(url);
     pattern(fields.sha256, `${at}.sha256`, SHA256_HEX, 'a SHA-256 in lower-case hex');
   }
 }

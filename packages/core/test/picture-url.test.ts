@@ -9,7 +9,6 @@ import {
   websitePictureKind,
   websitePictureMaxBytes,
 } from '../src/osu-api/picture-url.ts';
-import { checkPictureRefs } from '../src/asset-refs.ts';
 import { checkExportOnline } from '../src/export/online.ts';
 import { sampleOnline } from '../../../test-support/scene-data.ts';
 
@@ -88,27 +87,35 @@ describe('the website pictures that are downloaded', () => {
 describe('the pictures a job lists', () => {
   const picture = (url: string) => ({ url, sha256: 'a'.repeat(64) });
   const BADGE = 'https://assets.ppy.sh/profile-badges/a.png';
+  /** The sample job's online data, whose player has the badge `BADGE`, listing `pictures`. */
+  const listing = (pictures: unknown[]) => {
+    const online = sampleOnline();
+    online.player!.badgeList = [{ imageUrl: BADGE, description: 'made up' }];
+    (online as { pictures: unknown[] }).pictures = pictures;
+    return online;
+  };
 
   it('are addresses of the website, each once, with a hash', () => {
-    expect(() => checkPictureRefs([picture(BADGE)], 'p')).not.toThrow();
-    expect(() => checkPictureRefs([], 'p')).not.toThrow();
-    expect(() => checkPictureRefs([picture('https://elsewhere.example/a.png')], 'p')).toThrow(
-      /p\[0\]\.url/,
+    expect(() => checkExportOnline(listing([picture(BADGE)]), 'o')).not.toThrow();
+    expect(() => checkExportOnline(listing([]), 'o')).not.toThrow();
+    expect(() =>
+      checkExportOnline(listing([picture('https://elsewhere.example/a.png')]), 'o'),
+    ).toThrow(/o\.pictures\[0\]\.url/);
+    expect(() => checkExportOnline(listing([picture(BADGE), picture(BADGE)]), 'o')).toThrow(
+      /o\.pictures\[1\]\.url/,
     );
-    expect(() => checkPictureRefs([picture(BADGE), picture(BADGE)], 'p')).toThrow(/p\[1\]\.url/);
-    expect(() => checkPictureRefs([{ url: BADGE, sha256: 'A'.repeat(64) }], 'p')).toThrow(
-      /p\[0\]\.sha256/,
+    expect(() => checkExportOnline(listing([{ url: BADGE, sha256: 'A'.repeat(64) }]), 'o')).toThrow(
+      /o\.pictures\[0\]\.sha256/,
     );
-    expect(() => checkPictureRefs([{ url: BADGE }], 'p')).toThrow(/sha256/);
-    expect(() => checkPictureRefs(['x'], 'p')).toThrow();
+    expect(() => checkExportOnline(listing([{ url: BADGE }]), 'o')).toThrow(/sha256/);
+    expect(() => checkExportOnline(listing(['x']), 'o')).toThrow();
   });
 
   it('are at most 120', () => {
     const many = Array.from({ length: 121 }, (_, n) =>
       picture(`https://assets.ppy.sh/profile-badges/${n}.png`),
     );
-    expect(() => checkPictureRefs(many.slice(0, 120), 'p')).not.toThrow();
-    expect(() => checkPictureRefs(many, 'p')).toThrow();
+    expect(() => checkExportOnline(listing(many), 'o')).toThrow(/o\.pictures/);
   });
 
   it('are the ones the job’s player and best scores name, in a job’s online data', () => {

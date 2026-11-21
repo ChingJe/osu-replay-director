@@ -11,10 +11,10 @@
  * names.
  */
 
-import { checkAvatarRefs, checkPictureRefs } from '../asset-refs.ts';
+import { MAX_PICTURES, SHA256_HEX, checkAvatarRefs } from '../asset-refs.ts';
 import type { AvatarRef, PictureRef } from '../asset-refs.ts';
 import type { ReplayRank } from '../api-library.ts';
-import { websitePictureKind } from '../osu-api/picture-url.ts';
+import { isWebsitePictureUrl, websitePictureKind } from '../osu-api/picture-url.ts';
 import { MAX_BADGE_LIST } from '../api-osu.ts';
 import type { OsuBeatmap, OsuRankStatus, OsuScore, OsuUser } from '../api-osu.ts';
 import type { ScoreStatistics } from '../api-performance.ts';
@@ -272,6 +272,21 @@ function checkScores(value: unknown, path: string): number[] {
   return list(value, path, MAX_SCORES).map((score, index) =>
     checkScore(score, `${path}[${index}]`),
   );
+}
+
+/** Throws `Invalid` at the first entry of `value` that is not a `PictureRef`, or an address listed twice. */
+function checkPictureRefs(value: unknown, path: string): void {
+  const pictures = list(value, path, MAX_PICTURES);
+  const urls = new Set<string>();
+  for (const [index, picture] of pictures.entries()) {
+    const at = `${path}[${index}]`;
+    const fields = object(picture, at, ['url', 'sha256']);
+    const url = text(fields.url, `${at}.url`, 2100);
+    if (!isWebsitePictureUrl(url)) fail(`${at}.url`, 'a picture of the website’s image hosts');
+    if (urls.has(url)) fail(`${at}.url`, 'an address not listed before');
+    urls.add(url);
+    pattern(fields.sha256, `${at}.sha256`, SHA256_HEX, 'a SHA-256 in lower-case hex');
+  }
 }
 
 /** Throws `Invalid` at the first field of `value` that is not right for an `ExportOnline`. */
