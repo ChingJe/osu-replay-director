@@ -48,6 +48,11 @@ export interface CompiledNode {
   readonly id: string | null;
   /** The node's properties that are written, by name. */
   readonly props: ReadonlyMap<string, PropEvaluator>;
+  /**
+   * Whether the node's x, y, width or height is written as a share of its parent's box (`"50%"`):
+   * a group that fits itself to its children leaves such a node for after it knows its box.
+   */
+  readonly percent: boolean;
   readonly children: readonly CompiledNode[];
   readonly animations: readonly CompiledAnimation[];
   /** `text`: literal parts and expressions. */
@@ -107,6 +112,9 @@ export interface PackProgram {
 
 const PERCENT = /^-?\d+(?:\.\d+)?%$/;
 
+/** The properties that may be written as a share of the parent's box. */
+const SHARE_PROPERTIES = ['x', 'y', 'width', 'height'] as const;
+
 type Kind = 'number' | 'geometry' | 'colour' | 'boolean' | 'font' | 'image' | 'spacing';
 
 /** The kind of each property whose value is a single literal or expression. */
@@ -125,6 +133,9 @@ const KIND: Readonly<Record<string, Kind>> = Object.freeze(
     letterSpacing: 'spacing',
     visible: 'boolean',
     clip: 'boolean',
+    hug: 'boolean',
+    centerX: 'boolean',
+    centerY: 'boolean',
     uppercase: 'boolean',
     tabular: 'boolean',
     wrap: 'boolean',
@@ -256,7 +267,9 @@ class Builder {
   /** A property of any kind, by its name. */
   property(name: string, source: unknown): PropEvaluator {
     if (name === 'origin') return this.raw(source, 'geometry');
-    if (name === 'scale' || name === 'radius') return this.raw(source, 'number');
+    if (name === 'scale' || name === 'radius' || name === 'translate') {
+      return this.raw(source, 'number');
+    }
     if (name === 'stroke' || name === 'shadow') return this.compound(source, name);
     if (PARAMETRIC_KEYWORDS.includes(name)) return this.keyword(source);
     return this.raw(source, KIND[name] ?? 'number');
@@ -300,6 +313,10 @@ class Builder {
       type: source.type,
       id: typeof source.id === 'string' ? source.id : null,
       props,
+      percent: SHARE_PROPERTIES.some((name) => {
+        const written = source[name];
+        return typeof written === 'string' && PERCENT.test(written);
+      }),
       children,
       animations: this.#animations(source.animations),
       template: source.type === 'text' ? this.#template(String(source.text)) : null,

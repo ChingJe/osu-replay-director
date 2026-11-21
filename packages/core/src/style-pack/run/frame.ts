@@ -13,7 +13,16 @@ import { animationState, resolveShare, sampleProperty } from './animate.ts';
 import { FrameScope } from './frame-scope.ts';
 import { textNode } from './frame-text.ts';
 import type { Inherited } from './frame-text.ts';
-import type { BlendMode, FrameNode, ImageFit } from './frame-types.ts';
+import { centreShift, contentBox, huggedBox, moved } from './frame-fit.ts';
+import type { Padding } from './frame-fit.ts';
+import type {
+  BlendMode,
+  FrameBase,
+  FrameNode,
+  GroupFrame,
+  ImageFit,
+  Mutable,
+} from './frame-types.ts';
 import { MoveTable, itemKey } from './moves.ts';
 import { cutAfter, pushPoint, trimPoints } from './polygon-points.ts';
 import type { CompiledNode, Em, PackProgram, Raw } from './program.ts';
@@ -130,7 +139,7 @@ class FrameBuilder {
     const scaleRaw = values.get('scale');
     const scaleX = Array.isArray(scaleRaw) ? number(scaleRaw[0], 1) : number(scaleRaw, 1);
     const scaleY = Array.isArray(scaleRaw) ? number(scaleRaw[1], 1) : number(scaleRaw, 1);
-    const base = {
+    const base: Mutable<FrameBase> = {
       id: node.id,
       x,
       y,
@@ -144,6 +153,13 @@ class FrameBuilder {
       opacity: Math.min(1, Math.max(0, number(values.get('opacity'), 1))),
       blend: keyword<BlendMode>(values.get('blend'), BLENDS, 'normal'),
     };
+
+    const translate = values.get('translate');
+    if (Array.isArray(translate)) {
+      const tx = number(translate[0], 0);
+      const ty = number(translate[1], 0);
+      if (tx !== 0 || ty !== 0) base.translate = [tx, ty];
+    }
 
     const size = number(values.get('size'), parent.inherited.size);
     const spacing = values.get('letterSpacing');
@@ -167,6 +183,7 @@ class FrameBuilder {
       case 'group':
       case 'repeat': {
         const here: Parent = { width, height, inherited };
+        if (node.type === 'group' && fits(values)) return this.#fitted(node, base, values, here);
         const children =
           node.type === 'repeat' ? this.#repeated(node, here) : this.nodes(node.children, here);
         return {
@@ -236,6 +253,73 @@ class FrameBuilder {
       case 'text':
         return textNode(node, base, values, inherited, this.#scope, this.#measurer);
     }
+  }
+
+  /**
+   * A group that hugs its children (`hug`) or centres them (`centerX`, `centerY`). The children
+   * are placed as written (and laid out) first, except the ones whose geometry is a share of the
+   * box: those are the group's backdrop, which waits for the box the others leave, takes no part
+   * in what the group is fitted to, and is not moved when the others are centred.
+   */
+  #fitted(
+    node: CompiledNode,
+    base: Mutable<FrameBase>,
+    values: ReadonlyMap<string, Raw>,
+    here: Parent,
+  ): GroupFrame {
+    const slots: (FrameNode | null | undefined)[] = node.children.map((child) =>
+      child.percent ? undefined : this.node(child, here),
+    );
+    let items = slots.filter((slot): slot is FrameNode => slot !== null && slot !== undefined);
+    if (node.layout !== null) {
+      const length = node.layout.direction === 'row' ? base.width : base.height;
+      items = this.#laidOut(node.layout, items, length);
+    }
+    let { width, height } = base;
+    let [offsetX, offsetY] = [0, 0];
+    const hug = values.get('hug') === true;
+    if (hug) {
+      const box = huggedBox(contentBox(items), paddingOf(values.get('padding')), base);
+      [offsetX, offsetY, width, height] = [box.x, box.y, box.width, box.height];
+      items = items.map((item) => moved(item, -offsetX, -offsetY));
+    }
+    const inside = contentBox(items);
+    if (inside !== null) {
+      const dx = values.get('centerX') === true ? centreShift(inside.x, inside.width, width) : 0;
+      const dy = values.get('centerY') === true ? centreShift(inside.y, inside.height, height) : 0;
+      items = items.map((item) => moved(item, dx, dy));
+    }
+    // Back into the places of the written order, with the backdrop drawn against the final box.
+    let next = 0;
+    const children: FrameNode[] = [];
+    for (let at = 0; at < slots.length; at++) {
+      const slot = slots[at];
+      if (slot === null) continue;
+      const placed =
+        slot === undefined
+          ? this.node(node.children[at]!, { ...here, width, height })
+          : items[next++]!;
+      if (placed !== null) children.push(placed);
+    }
+    const origin = values.get('origin');
+    const originRaw = Array.isArray(origin) ? origin : [];
+    const frame: Mutable<GroupFrame> = {
+      ...base,
+      type: 'group',
+      clip: values.get('clip') === true,
+      radius: radiiOf(values.get('radius'), width, height),
+      children,
+    };
+    if (hug) {
+      frame.hugged = true;
+      frame.x = base.x + offsetX;
+      frame.y = base.y + offsetY;
+      frame.width = width;
+      frame.height = height;
+      frame.originX = number(resolveShare(originRaw[0], width), width / 2);
+      frame.originY = number(resolveShare(originRaw[1], height), height / 2);
+    }
+    return frame;
   }
 
   #repeated(node: CompiledNode, parent: Parent): FrameNode[] {
@@ -404,6 +488,19 @@ class FrameBuilder {
   }
 }
 
+/** Whether a group fits itself to its children: it hugs them or centres them. */
+function fits(values: ReadonlyMap<string, Raw>): boolean {
+  return (
+    values.get('hug') === true || values.get('centerX') === true || values.get('centerY') === true
+  );
+}
+
+/** The padding of a group that hugs: top, right, bottom, left (none: 0). */
+function paddingOf(raw: Raw): Padding {
+  const side = (at: number): number => (Array.isArray(raw) ? number(raw[at], 0) : 0);
+  return [side(0), side(1), side(2), side(3)];
+}
+
 /** How far along its slot a text with each alignment is held. */
 const ANCHOR_SHARE = { left: 0, center: 0.5, right: 1 } as const;
 
@@ -417,6 +514,7 @@ const DEFAULTS: Readonly<Record<string, Raw>> = Object.freeze(
     opacity: 1,
     rotate: 0,
     scale: 1,
+    translate: 0,
     radius: 0,
     letterSpacing: 0,
     trimStart: 0,

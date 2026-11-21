@@ -16,6 +16,7 @@ import {
   checkRadius,
   checkScale,
   checkStroke,
+  checkTranslate,
   checkValue,
 } from './properties.ts';
 
@@ -110,6 +111,9 @@ function checkKeyframeProperty(
       break;
     case 'scale':
       checkScale(context, path, value, scope);
+      break;
+    case 'translate':
+      checkTranslate(context, path, value, scope);
       break;
     case 'radius':
       checkRadius(context, path, value, scope);

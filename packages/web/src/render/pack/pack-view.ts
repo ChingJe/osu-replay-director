@@ -43,6 +43,8 @@ export interface ViewContext {
   readonly resolution: number;
 }
 
+const NO_TRANSLATE: readonly [number, number] = [0, 0];
+
 abstract class NodeView {
   readonly display = new Container();
 
@@ -50,10 +52,13 @@ abstract class NodeView {
   abstract matches(node: FrameNode, context: ViewContext): boolean;
   abstract update(node: FrameNode, context: ViewContext): void;
 
-  /** The node's box, turn, scale, opacity and blending. */
+  /** The node's box, translation, turn, scale, opacity and blending. */
   protected place(node: FrameNode): void {
     const { display } = this;
-    display.position.set(node.x + node.originX, node.y + node.originY);
+    // A translation moves the drawing only, in the parent's pixels: it is added to the place and
+    // is not turned or scaled with the node.
+    const [moveX, moveY] = node.translate ?? NO_TRANSLATE;
+    display.position.set(node.x + node.originX + moveX, node.y + node.originY + moveY);
     display.pivot.set(node.originX, node.originY);
     display.rotation = (node.rotation * Math.PI) / 180;
     display.scale.set(node.scaleX, node.scaleY);

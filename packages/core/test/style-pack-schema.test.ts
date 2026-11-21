@@ -63,6 +63,26 @@ describe('the JSON Schema of style.json', () => {
     expect(validateStylePack(pack, ['style.json']).ok).toBe(true);
   });
 
+  it('accepts translate, a group that hugs and centres, and the padding of a hug', () => {
+    const pack = change((p) => {
+      p.keyframes = { rise: { '0%': { translate: [0, 34] }, '100%': { translate: [0, 0] } } };
+      p.root = [
+        {
+          type: 'group',
+          hug: true,
+          padding: [4, 'box.width / 10', 4, 0],
+          centerX: 'box.width > 1',
+          centerY: false,
+          translate: [1, 'hp'],
+          animations: [{ keyframes: 'rise', while: 'true', duration: 100 }],
+          children: [{ type: 'rect', width: '100%', height: '100%', translate: [0, 2] }],
+        },
+      ];
+    });
+    expect(schemaAccepts(SCHEMA, SCHEMA, pack)).toBe(true);
+    expect(validateStylePack(pack, ['style.json']).ok).toBe(true);
+  });
+
   it('has the maxima of the limits table', () => {
     // Each entry: the places of the schema that state a maximum, as paths that end the way the
     // listed pattern does, the keyword, and the limit that must equal it.
@@ -283,6 +303,20 @@ describe('the JSON Schema of style.json', () => {
       change(
         (p) => (p.root = [{ type: 'rect', stroke: { width: 1, colour: '#fff', cap: 'round' } }]),
       ),
+    ],
+    [
+      'a translate of three numbers',
+      change((p) => (p.root = [{ type: 'rect', translate: [1, 2, 3] }])),
+    ],
+    ['a hug on a rect', change((p) => (p.root = [{ type: 'rect', hug: true }]))],
+    ['a centerX on a text', change((p) => (p.root = [{ type: 'text', text: 'a', centerX: true }]))],
+    [
+      'a padding of three sides',
+      change((p) => (p.root = [{ type: 'group', hug: true, padding: [1, 2, 3], children: [] }])),
+    ],
+    [
+      'a hug that is not a switch',
+      change((p) => (p.root = [{ type: 'group', hug: 3, children: [] }])),
     ],
     ['a trim on a rect', change((p) => (p.root = [{ type: 'rect', trimEnd: 0.5 }]))],
     [

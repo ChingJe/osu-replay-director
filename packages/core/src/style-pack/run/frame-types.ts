@@ -9,9 +9,14 @@ import type { Colour, Gradient, ImageRef } from './values.ts';
 
 export type Paint = Colour | Gradient;
 
+/** Where a box's stroke is drawn relative to its edge; `inside` is the default. */
+export type StrokeAlign = 'inside' | 'center' | 'outside';
+
 export interface FrameStroke {
   readonly width: number;
   readonly colour: Colour;
+  /** Left out when `inside`. Only the stroke of a rectangle, ellipse or image has one. */
+  readonly align?: StrokeAlign;
 }
 
 /** How the ends of a line are capped, and its corners joined (as in CSS and SVG). */
@@ -60,6 +65,11 @@ export interface FrameBase {
   /** 0–1 (the parents' opacity multiplies it when drawn). */
   readonly opacity: number;
   readonly blend: BlendMode;
+  /**
+   * How far the node is drawn from its box, in its parent's pixels, after the layout and without
+   * turning or scaling it; left out when it is not moved.
+   */
+  readonly translate?: readonly [number, number];
 }
 
 export interface GroupFrame extends FrameBase {
@@ -67,6 +77,8 @@ export interface GroupFrame extends FrameBase {
   /** Whether the children are cut to the box (with `radius`). */
   readonly clip: boolean;
   readonly radius: Radii;
+  /** Set when the box was fitted to the children (`hug`); left out otherwise. */
+  readonly hugged?: true;
   readonly children: readonly FrameNode[];
 }
 
@@ -115,6 +127,17 @@ export interface TextLine {
   readonly height: number;
 }
 
+/** The plate behind a text, in the text node's own coordinates. */
+export interface TextPlate {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+  readonly radius: number;
+  readonly fill: Paint;
+  readonly stroke: FrameStroke | null;
+}
+
 export interface TextFrame extends FrameBase {
   readonly type: 'text';
   readonly text: string;
@@ -142,6 +165,16 @@ export interface TextFrame extends FrameBase {
   readonly descent: number;
   /** The horizontal shrink `maxWidth` asks for (1: none). */
   readonly shrink: number;
+  /**
+   * Set when the text shrinks in both directions (`shrink: "both"`) and is shrunk: it is drawn
+   * `shrink` as high as it is wide, and `ascent`, `descent` and `lines` are those of the shrunk
+   * text. Left out otherwise.
+   */
+  readonly shrinkBoth?: true;
+  /** The distance from one line to the next, in sizes of the font; left out for the font's own. */
+  readonly lineHeight?: number;
+  /** The plate behind the text; left out without one. */
+  readonly plate?: TextPlate;
   /** A colour the drawn text (its glyphs and shadow) is multiplied by; null: none. */
   readonly tint: Colour | null;
 }

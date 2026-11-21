@@ -76,8 +76,9 @@ function collectLines(
 ): void {
   for (const node of nodes) {
     // A node's scale keeps its origin fixed.
-    const x = left + (node.x + node.originX * (1 - node.scaleX)) * scaleX;
-    const y = top + (node.y + node.originY * (1 - node.scaleY)) * scaleY;
+    const [moveX, moveY] = node.translate ?? [0, 0];
+    const x = left + (node.x + moveX + node.originX * (1 - node.scaleX)) * scaleX;
+    const y = top + (node.y + moveY + node.originY * (1 - node.scaleY)) * scaleY;
     const sx = scaleX * node.scaleX;
     const sy = scaleY * node.scaleY;
     if (node.type === 'group') collectLines(node.children, x, y, sx, sy, into);

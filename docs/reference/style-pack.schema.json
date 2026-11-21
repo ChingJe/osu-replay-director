@@ -226,6 +226,7 @@
             "height": {},
             "rotate": {},
             "scale": {},
+            "translate": {},
             "opacity": {},
             "radius": {},
             "fill": {},
@@ -416,6 +417,10 @@
         }
       ]
     },
+    "translate": {
+      "$ref": "#/$defs/pair",
+      "description": "How far the node is drawn from its box: [x, y] in pixels of the parent. It changes only the drawing, like CSS translate: layout, hug, centerX and centerY use the box as written, and the node's own turn and scale are not carried along. It can be animated in keyframes."
+    },
     "node-group": {
       "type": "object",
       "additionalProperties": false,
@@ -455,6 +460,9 @@
               "$ref": "#/$defs/pair"
             }
           ]
+        },
+        "translate": {
+          "$ref": "#/$defs/translate"
         },
         "opacity": {
           "$ref": "#/$defs/num"
@@ -507,6 +515,27 @@
         },
         "radius": {
           "$ref": "#/$defs/radius"
+        },
+        "hug": {
+          "$ref": "#/$defs/bool",
+          "description": "Fit the group's box to its children: the box becomes what the children cover plus padding, and the children stay where they are drawn (the group's own x and y move to the box's corner; the children's coordinates are relative to it). A child whose x, y, width or height is written as a share (\"100%\") is a backdrop: it is not counted, is sized to the fitted box, and may have its own animations. With nothing drawn to measure, the group keeps the box it is written with. Nodes that are not drawn (visible false, a property with no value) are not counted, and neither are translate, scale and rotate. In a layout the group counts with the size it hugs to. The children of a group that has a layout are laid out first; the backdrop takes no slot."
+        },
+        "padding": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "$ref": "#/$defs/num"
+          },
+          "description": "Space round the children of a group that hugs: [top, right, bottom, left] in pixels, none below 0. Only with hug."
+        },
+        "centerX": {
+          "$ref": "#/$defs/bool",
+          "description": "Move the children together, drawn ones only and not a backdrop of shares, so that what they cover is in the middle of the group's box across (the box's width). Their places relative to each other do not change, unlike a layout with align center, which closes the gaps."
+        },
+        "centerY": {
+          "$ref": "#/$defs/bool",
+          "description": "As centerX, for the middle of the box's height."
         },
         "layout": {
           "type": "object",
@@ -566,6 +595,9 @@
               "$ref": "#/$defs/pair"
             }
           ]
+        },
+        "translate": {
+          "$ref": "#/$defs/translate"
         },
         "opacity": {
           "$ref": "#/$defs/num"
@@ -660,6 +692,9 @@
             }
           ]
         },
+        "translate": {
+          "$ref": "#/$defs/translate"
+        },
         "opacity": {
           "$ref": "#/$defs/num"
         },
@@ -746,6 +781,9 @@
               "$ref": "#/$defs/pair"
             }
           ]
+        },
+        "translate": {
+          "$ref": "#/$defs/translate"
         },
         "opacity": {
           "$ref": "#/$defs/num"
@@ -891,6 +929,9 @@
             }
           ]
         },
+        "translate": {
+          "$ref": "#/$defs/translate"
+        },
         "opacity": {
           "$ref": "#/$defs/num"
         },
@@ -991,6 +1032,9 @@
               "$ref": "#/$defs/pair"
             }
           ]
+        },
+        "translate": {
+          "$ref": "#/$defs/translate"
         },
         "opacity": {
           "$ref": "#/$defs/num"
@@ -1106,6 +1150,9 @@
               "$ref": "#/$defs/pair"
             }
           ]
+        },
+        "translate": {
+          "$ref": "#/$defs/translate"
         },
         "opacity": {
           "$ref": "#/$defs/num"

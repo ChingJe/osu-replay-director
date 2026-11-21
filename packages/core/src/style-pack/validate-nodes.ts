@@ -21,6 +21,7 @@ import {
   checkScale,
   checkShadow,
   checkStroke,
+  checkTranslate,
   checkValue,
 } from './properties.ts';
 import type { PropKind } from './properties.ts';
@@ -39,6 +40,7 @@ const COMMON = [
   'origin',
   'rotate',
   'scale',
+  'translate',
   'opacity',
   'visible',
   'blend',
@@ -55,7 +57,7 @@ const COMMON = [
 const TRIM = ['trimStart', 'trimEnd'];
 
 const OWN: Readonly<Record<NodeType, readonly string[]>> = dict({
-  group: ['children', 'clip', 'radius', 'layout'],
+  group: ['children', 'clip', 'radius', 'layout', 'hug', 'padding', 'centerX', 'centerY'],
   rect: ['radius', 'fill', 'stroke', 'shadow'],
   ellipse: ['fill', 'stroke'],
   polygon: [
@@ -221,6 +223,9 @@ function checkCommon(
       case 'scale':
         checkScale(context, at, value, scope);
         break;
+      case 'translate':
+        checkTranslate(context, at, value, scope);
+        break;
       case 'letterSpacing':
         checkLetterSpacing(context, at, value, scope);
         break;
@@ -260,6 +265,11 @@ function checkGroup(
   if (Object.hasOwn(node, 'radius'))
     checkRadius(context, `${path}.radius`, node.radius, place.scope);
   if (Object.hasOwn(node, 'layout')) checkLayout(context, node, node.layout, `${path}.layout`);
+  for (const key of ['hug', 'centerX', 'centerY'] as const) {
+    if (Object.hasOwn(node, key))
+      checkValue(context, `${path}.${key}`, node[key], 'boolean', place.scope);
+  }
+  if (Object.hasOwn(node, 'padding')) checkPadding(context, node, `${path}.padding`, place.scope);
   const children = node.children;
   if (!Array.isArray(children)) {
     context.report(`${path}.children`, 'must be a list of nodes');
@@ -276,6 +286,27 @@ function checkGroup(
     );
   });
   return primitives;
+}
+
+/** `padding` of a group that hugs: `[top, right, bottom, left]`, none of them below 0. */
+function checkPadding(
+  context: PackContext,
+  node: Record<string, unknown>,
+  path: string,
+  scope: ExprScope,
+): void {
+  if (!Object.hasOwn(node, 'hug')) context.report(path, 'is only used with hug');
+  const padding = node.padding;
+  if (!Array.isArray(padding) || padding.length !== 4) {
+    context.report(path, 'must be [top, right, bottom, left]');
+    return;
+  }
+  padding.forEach((side: unknown, index) => {
+    checkValue(context, `${path}[${index}]`, side, 'number', scope);
+    if (typeof side === 'number' && side < 0) {
+      context.report(`${path}[${index}]`, `${side} is below 0`);
+    }
+  });
 }
 
 function checkLayout(

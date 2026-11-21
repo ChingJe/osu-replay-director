@@ -107,6 +107,22 @@ export function checkScale(
   checkValue(context, path, value, 'number', scope);
 }
 
+/** `translate`: `[x, y]`, each a number of pixels or an expression. */
+export function checkTranslate(
+  context: PackContext,
+  path: string,
+  value: unknown,
+  scope: ExprScope,
+): void {
+  if (!Array.isArray(value) || value.length !== 2) {
+    context.report(path, 'must be [x, y]');
+    return;
+  }
+  value.forEach((entry, index) => {
+    checkValue(context, `${path}[${index}]`, entry, 'number', scope);
+  });
+}
+
 /** `radius`: a number, or `[top-left, top-right, bottom-right, bottom-left]`. */
 export function checkRadius(
   context: PackContext,
