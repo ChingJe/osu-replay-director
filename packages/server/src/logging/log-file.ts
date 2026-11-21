@@ -18,8 +18,9 @@
  */
 
 import * as nodeFs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
-import { redact } from './redact.ts';
+import { hideHomeFolder, redact } from './redact.ts';
 
 /** The most one file holds before it is rotated, bytes. */
 export const LOG_MAX_FILE_BYTES = 5 * 1024 * 1024;
@@ -53,6 +54,8 @@ export interface LogFileOptions {
   maxAgeMs?: number;
   now?: () => number;
   fs?: LogFs;
+  /** The user's home folder, written as `~` in every entry (default: this account's). */
+  home?: string;
 }
 
 /** What a failure says: its name and message, its stack, and what caused it. */
@@ -78,6 +81,7 @@ export class LogFile {
   readonly #maxAgeMs: number;
   readonly #now: () => number;
   readonly #fs: LogFs;
+  readonly #home: string;
   #size: number | null = null;
   /** The last entry written (its level and text) and how many identical ones after it were left out. */
   #last: string | null = null;
@@ -93,6 +97,7 @@ export class LogFile {
     this.#maxAgeMs = options.maxAgeMs ?? LOG_MAX_AGE_MS;
     this.#now = options.now ?? Date.now;
     this.#fs = options.fs ?? nodeFs;
+    this.#home = options.home ?? os.homedir();
   }
 
   /** The folder the files are in. */
@@ -107,13 +112,14 @@ export class LogFile {
 
   /**
    * Writes one entry: the time, the level, `message` and, when given, `detail` (an error or text)
-   * on the lines after it. Secrets are taken out first. An entry identical to the one before it
+   * on the lines after it. Secrets are taken out first, and the home folder is written as `~`. An entry identical to the one before it
    * is only counted.
    */
   write(level: LogLevel, message: string, detail?: unknown): void {
     try {
       const body = detail === undefined ? message : `${message}\n${describeFailure(detail)}`;
-      const text = redact(body).slice(0, MAX_ENTRY_CHARS).replace(/\n/g, '\n  ');
+      const clean = hideHomeFolder(redact(body), this.#home, process.platform === 'win32');
+      const text = clean.slice(0, MAX_ENTRY_CHARS).replace(/\n/g, '\n  ');
       const key = `${level}\n${text}`;
       if (key === this.#last) {
         this.#repeats++;

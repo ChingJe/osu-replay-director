@@ -10,7 +10,7 @@ import {
 } from '../src/logging/log-file.ts';
 import type { LogFs } from '../src/logging/log-file.ts';
 import { createEntryLimit } from '../src/logging/entry-limit.ts';
-import { redact } from '../src/logging/redact.ts';
+import { hideHomeFolder, redact } from '../src/logging/redact.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
 
 let folder: string;
@@ -37,6 +37,22 @@ describe('the log file', () => {
     expect(text).toContain('ERROR Broke.');
     expect(text).toContain('Error: outer');
     expect(text).toContain('Caused by: Error: inner');
+  });
+
+  it('writes the home folder as ~, in every spelling, and only as a whole folder name', async () => {
+    const home = path.join(root, 'ann');
+    const log = new LogFile({ folder, home });
+    log.write('warn', `Could not read ${path.join(home, 'Songs', 'a.osu')}.`);
+    log.write('warn', `Moved to ${home.replaceAll('\\', '/')}/Videos and ${home}2/other`);
+    log.write('error', 'x', new Error(JSON.stringify({ file: path.join(home, 'x.osr') })));
+    const text = await readFile(path.join(folder, 'ord.log'), 'utf8');
+    expect(text).not.toContain(`${home}/`);
+    expect(text).not.toContain(`${home}${path.sep}`);
+    expect(text).toContain(`Could not read ${path.join('~', 'Songs', 'a.osu')}.`);
+    expect(text).toContain('Moved to ~/Videos');
+    // Another folder that merely starts with the same letters stays as it is.
+    expect(text).toContain(`${home}2/other`);
+    expect(text).toContain('"file":"~');
   });
 
   it('never writes a secret, whatever put it in the text', async () => {
@@ -346,5 +362,25 @@ describe('redact', () => {
       expect(text).not.toContain('PageCode12345');
       expect(text).not.toContain('PageCookie99');
     });
+  });
+});
+
+describe('hideHomeFolder', () => {
+  const home = 'C:\\Users\\Ann';
+
+  it('finds a Windows home folder as written, with slashes, and inside a JSON string', () => {
+    expect(hideHomeFolder('open C:\\Users\\Ann\\Videos\\a.mp4 now', home, true)).toBe(
+      'open ~\\Videos\\a.mp4 now',
+    );
+    expect(hideHomeFolder('file:///C:/Users/Ann/Videos', home, true)).toBe('file:///~/Videos');
+    expect(hideHomeFolder('{"p":"C:\\\\Users\\\\Ann\\\\x"}', home, true)).toBe('{"p":"~\\\\x"}');
+  });
+
+  it('ignores letter case only when asked, and never matches a longer name', () => {
+    expect(hideHomeFolder('c:\\users\\ann\\x', home, true)).toBe('~\\x');
+    expect(hideHomeFolder('c:\\users\\ann\\x', home, false)).toBe('c:\\users\\ann\\x');
+    expect(hideHomeFolder('C:\\Users\\Anna\\x', home, true)).toBe('C:\\Users\\Anna\\x');
+    expect(hideHomeFolder('/home/x', '/', false)).toBe('/home/x');
+    expect(hideHomeFolder('/root/x and /root', '/root/', false)).toBe('~/x and ~');
   });
 });

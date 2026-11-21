@@ -34,3 +34,22 @@ export function redact(text: string): string {
   for (const [pattern, replacement] of SECRETS) clean = clean.replace(pattern, replacement);
   return clean;
 }
+
+function escapeForPattern(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/**
+ * `text` with the user's home folder written as `~`, so that a log sent with a report does not
+ * carry the account name that is part of every path under it. The folder is found as the system
+ * spells it, with `/` for `\`, and as a JSON string holds it (`\\` for `\`); on Windows in any
+ * letter case. Only a whole folder name matches (`/home/ann` is not `/home/anna`).
+ */
+export function hideHomeFolder(text: string, home: string, ignoreCase: boolean): string {
+  const folder = home.replace(/[\\/]+$/, '');
+  if (folder === '') return text;
+  const spellings = new Set([folder, folder.replaceAll('\\', '/'), folder.replaceAll('\\', '\\\\')]);
+  const alternatives = [...spellings].map(escapeForPattern).join('|');
+  const pattern = new RegExp(`(?:${alternatives})(?=$|[\\s\\\\/"'<>()\\[\\]{},;:])`, ignoreCase ? 'gi' : 'g');
+  return text.replace(pattern, '~');
+}
