@@ -37,6 +37,16 @@ describe('the settings written', () => {
     expect(readBack(prefs)).toEqual(prefs);
   });
 
+  it('keep the update switch on this computer, written only when it is off', () => {
+    const off = changed(() => ({ updateCheck: false }));
+    expect(changedHalves(off)).toEqual({ portable: {}, machine: { updateCheck: false } });
+    expect(readBack(off).updateCheck).toBe(false);
+    // On is the default: nothing is written, and a file without it means on.
+    expect(changedHalves(DEFAULT_PREFS).machine).not.toHaveProperty('updateCheck');
+    expect(parsePrefs({}).updateCheck).toBe(true);
+    expect(parsePrefs({ updateCheck: 'off' }).updateCheck).toBe(true);
+  });
+
   it('are not changed back by a default that is different later', () => {
     // A value the user left alone is not stored, so a file written now says nothing about it: the
     // reading takes whatever the default is then.

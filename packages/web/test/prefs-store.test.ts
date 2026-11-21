@@ -39,6 +39,7 @@ describe('the two halves of the prefs', () => {
       'playback',
       'songSelect',
       'studio',
+      'updateCheck',
       'volume',
     ]);
   });
