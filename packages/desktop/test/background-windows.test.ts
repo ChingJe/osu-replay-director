@@ -3,6 +3,7 @@ import {
   backgroundSwitches,
   backgroundWindowOptions,
   backgroundWindowsRequested,
+  positionOutside,
 } from '../src/background-windows.ts';
 
 describe('backgroundWindowsRequested', () => {
@@ -17,11 +18,26 @@ describe('backgroundWindowsRequested', () => {
   });
 });
 
+describe('positionOutside', () => {
+  const displays = [
+    { x: 0, y: 0, width: 1920, height: 1080 },
+    { x: -1280, y: 100, width: 1280, height: 1024 },
+  ];
+
+  it('is left of the union of the screens', () => {
+    const { x, y } = positionOutside(displays, 1280);
+    expect(x + 1280).toBeLessThan(-1280);
+    expect(y).toBe(0);
+  });
+});
+
 describe('backgroundWindowOptions', () => {
+  const displays = [{ x: 0, y: 0, width: 1920, height: 1080 }];
+
   it('skips the taskbar and the screens only in the background', () => {
-    expect(backgroundWindowOptions(true)).toMatchObject({ skipTaskbar: true });
-    expect(backgroundWindowOptions(true).x).toBeLessThan(-10_000);
-    expect(backgroundWindowOptions(false)).toEqual({});
+    expect(backgroundWindowOptions(true, displays, 800)).toMatchObject({ skipTaskbar: true });
+    expect(backgroundWindowOptions(true, displays, 800).x).toBeLessThan(-800);
+    expect(backgroundWindowOptions(false, displays, 800)).toEqual({});
   });
 });
 

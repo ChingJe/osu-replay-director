@@ -24,6 +24,7 @@ import {
   net,
   protocol,
   safeStorage,
+  screen,
   session,
   shell,
 } from 'electron';
@@ -276,15 +277,21 @@ const closeGuard = createCloseGuard({
   },
 });
 
+const WINDOW_WIDTH = 1280;
+
 function createWindow(): BrowserWindow {
   const window = new BrowserWindow({
-    width: 1280,
+    width: WINDOW_WIDTH,
     height: 800,
     show: false,
     title: 'osu-replay-director',
     icon: appPaths.icon,
     backgroundColor: '#15151c',
-    ...backgroundWindowOptions(backgroundWindows),
+    ...backgroundWindowOptions(
+      backgroundWindows,
+      screen.getAllDisplays().map((display) => display.bounds),
+      WINDOW_WIDTH,
+    ),
     webPreferences: secureWebPreferences(preload, { devTools }),
   });
   showWhenReady(window, backgroundWindows);
