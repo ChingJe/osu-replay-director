@@ -428,7 +428,10 @@ describe('the cover, country and badges of a profile', () => {
     expect(user.countryName).toBe('c'.repeat(63));
     // A pair that fits whole is kept.
     website.on('GET /users/6000002/osu', {
-      json: { ...extendedUser({ country: { code: 'ZZ', name: `${'c'.repeat(62)}\u{1F600}` } }), id: 6000002 },
+      json: {
+        ...extendedUser({ country: { code: 'ZZ', name: `${'c'.repeat(62)}\u{1F600}` } }),
+        id: 6000002,
+      },
     });
     expect((await client.user({ userId: 6000002 })).countryName).toBe(`${'c'.repeat(62)}\u{1F600}`);
   });

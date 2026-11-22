@@ -148,8 +148,7 @@ function mapBadges(value: unknown): OsuBadge[] {
     if (imageUrl === null) continue;
     badges.push({
       imageUrl,
-      description:
-        typeof item.description === 'string' ? cut(item.description, MAX_KEPT_TEXT) : '',
+      description: typeof item.description === 'string' ? cut(item.description, MAX_KEPT_TEXT) : '',
     });
     if (badges.length === MAX_BADGE_LIST) break;
   }
