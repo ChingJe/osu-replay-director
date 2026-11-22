@@ -48,6 +48,10 @@ describe('dragging a number field', () => {
   });
 
   it('locks the pointer on the field while it is dragged, so that the screen edge does not stop it', async () => {
+    // Chromium grants a pointer lock only to the window that has the focus, which Windows test
+    // runs otherwise never give theirs: this check takes it, once.
+    await launched.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.focus());
+    await page.waitForFunction(() => document.hasFocus());
     await allowPointerLock(page, true);
     const { x, y } = await fieldCentre(field('transform-x'));
     await page.mouse.move(x, y);
