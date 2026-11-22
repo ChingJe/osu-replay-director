@@ -367,16 +367,20 @@ describe('a radial gradient fill', () => {
 
   it('is round: points the same distance from the middle are the same shade', async () => {
     const picture = await draw(vignette);
-    const distance = 330;
-    const [across, down, diagonal] = await sample(picture, [
-      [640 + distance, 360],
-      [640, 360 + distance],
-      [640 + Math.round(distance * Math.SQRT1_2), 360 + Math.round(distance * Math.SQRT1_2)],
+    // 560 px from the middle (past the 55 % of the radius where it starts to darken), along the
+    // row and at 30 degrees either side of it: the box is not tall enough for more than that.
+    const aside = Math.round(560 * Math.cos(Math.PI / 6));
+    const up = Math.round(560 * Math.sin(Math.PI / 6));
+    const [across, below, above] = await sample(picture, [
+      [640 + 560, 360],
+      [640 + aside, 360 + up],
+      [640 + aside, 360 - up],
     ]);
-    near(across![0]!, down![0]!, 3);
-    near(across![0]!, diagonal![0]!, 3);
-    // An ellipse fitted to the box would have made the first darker than the second.
-    expect(across![0]).toBeLessThan(255);
+    near(across![0]!, below![0]!, 3);
+    near(across![0]!, above![0]!, 3);
+    // Darkened, and not by the whole of it: 560 / 734 of the radius is 76 %.
+    expect(across![0]).toBeLessThan(230);
+    expect(across![0]).toBeGreaterThan(150);
   });
 });
 
