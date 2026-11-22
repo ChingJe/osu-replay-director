@@ -11,7 +11,7 @@ import {
   builtinSceneChoices,
   defaultLayout,
   newElement,
-  templateDesign,
+  newThumbnailDesign,
 } from '@ord/core';
 import type { ThumbnailElement, VideoLayout } from '@ord/core';
 import { newState, newTimeline } from './project-fixtures.ts';
@@ -47,7 +47,7 @@ function project(layout: VideoLayout = defaultLayout()): StudioProject {
     loudness: null,
     layoutPresetId: null,
     edited: false,
-    thumbnail: templateDesign(),
+    thumbnail: newThumbnailDesign(),
     media: [],
     thumbnailSource: { kind: 'project' },
     youtube: { ...DEFAULT_YOUTUBE_TEMPLATES },
@@ -68,8 +68,8 @@ describe('the files a saved project names', () => {
       ThumbnailElement,
       { type: 'image' }
     >;
-    const thumbnail = templateDesign();
-    thumbnail.elements.push({
+    const thumbnail = newThumbnailDesign();
+    thumbnail.layers.push({
       ...image,
       source: { sha256: hash('c'), type: 'png', name: 'me.png' },
     });

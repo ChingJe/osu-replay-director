@@ -28,8 +28,6 @@ export interface PropertiesConfig {
   current(id: string): ThumbnailElement | undefined;
   data(): ThumbnailData;
   accent(): string;
-  /** What the source is, in words (for the background's note). */
-  sourceLabel(): string;
   preview(id: string, change: Partial<ThumbnailElement>): void;
   finish(label: string): void;
   commit(id: string, change: Partial<ThumbnailElement>, label: string): void;

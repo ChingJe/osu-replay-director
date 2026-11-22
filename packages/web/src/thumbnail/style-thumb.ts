@@ -1,0 +1,47 @@
+/**
+ * The tile of a thumbnail style in the picker: the style as the pack draws it for the data,
+ * the pictures and the theme of the thumbnail now, with the style's options when it is the style
+ * in use and its defaults otherwise. Drawn by `StillPack` (once per picture; the rest comes from
+ * its cache), so it shows what the pack really draws. While it is drawn, and when it cannot be,
+ * the tile is blank.
+ */
+
+import { defaultOptions, resolveOptions } from '@ord/core';
+import type { StyleDefinition } from '@ord/core';
+import { el } from '../dom.ts';
+import type { ThumbnailScene } from './render.ts';
+import { styleBitmap, styleRequest } from './style-layer.ts';
+
+/** The picture's size, pixels: a 16:9 tile, twice what it is shown at. */
+const SIZE = Object.freeze({ width: 320, height: 180 });
+
+/** The tile of `style`; `current` is the style in use (it is drawn with the design's options). */
+export function thumbnailStyleTile(
+  style: StyleDefinition,
+  scene: ThumbnailScene,
+  current: boolean,
+): HTMLElement {
+  const canvas = el('canvas', {
+    attrs: { width: String(SIZE.width), height: String(SIZE.height) },
+  });
+  const tile = el(
+    'div',
+    { class: 'studio-scene-thumb studio-scene-thumb--still', attrs: { 'aria-hidden': 'true' } },
+    [canvas],
+  );
+  const context = canvas.getContext('2d');
+  if (context === null) return tile;
+  const options = current
+    ? resolveOptions(style.options, scene.design.options).values
+    : defaultOptions(style.options);
+  const request = styleRequest(
+    { ...scene, design: { ...scene.design, styleId: style.id, options, styleHidden: false } },
+    SIZE,
+  );
+  if (request === null) return tile;
+  // A tile that is replaced while it waits for its turn (the picker is drawn again) is not drawn.
+  void styleBitmap(request, () => canvas.isConnected).then((picture) => {
+    if (picture !== null) context.drawImage(picture, 0, 0);
+  });
+  return tile;
+}

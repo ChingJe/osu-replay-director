@@ -13,6 +13,7 @@ import type {
   SceneKind,
   StoredLayoutPreset,
   StylePackInstallPreview,
+  ThumbnailDesign,
   VideoLayout,
 } from '@ord/core';
 import { el } from '../dom.ts';
@@ -58,7 +59,11 @@ function summary(preview: ShownPreview): HTMLElement {
   const fonts = Object.values(manifest.fonts ?? {});
   const cells = [
     ...row(
-      (SCENE_KINDS as readonly string[]).includes(manifest.type) ? 'Card' : 'Element',
+      (SCENE_KINDS as readonly string[]).includes(manifest.type)
+        ? 'Card'
+        : manifest.type === 'thumbnail'
+          ? 'Thumbnail'
+          : 'Element',
       manifest.type,
     ),
     ...row('Id', manifest.id),
@@ -169,16 +174,17 @@ export async function importStylePack(
 
 /** What would fall back to a default if the pack `id` were removed: what is drawn in it and layout presets. */
 export interface PackUse {
-  /** The names of the project's elements and cards in the pack's style. */
+  /** The names of the project's elements, cards and thumbnail in the pack's style. */
   elements: string[];
   /** The names of the saved layout presets that carry the pack. */
   layoutPresets: string[];
 }
 
-/** What the project draws in styles: its layout's elements and its cards. */
+/** What the project draws in styles: its layout's elements, its cards and its thumbnail. */
 export interface StyledProject {
   readonly layout: Pick<VideoLayout, 'elements'>;
   readonly scenes: Readonly<Record<SceneKind, Pick<SceneChoice, 'styleId'>>>;
+  readonly thumbnail: Pick<ThumbnailDesign, 'styleId'>;
 }
 
 /** Where the pack `id` is used: by `project`'s elements and cards and by the saved layout presets `presets`. */
@@ -191,6 +197,7 @@ export function packUse(
     elements: [
       ...project.layout.elements.filter((element) => element.styleId === id).map(elementName),
       ...SCENE_KINDS.filter((kind) => project.scenes[kind].styleId === id).map(sceneName),
+      ...(project.thumbnail.styleId === id ? ['Thumbnail'] : []),
     ],
     layoutPresets: presets
       .filter((entry) => entry.layoutPreset.stylePacks.some((pack) => pack.id === id))

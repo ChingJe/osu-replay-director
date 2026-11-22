@@ -8,7 +8,7 @@ import {
   DEFAULT_YOUTUBE_TEMPLATES,
   builtinSceneChoices,
   defaultLayout,
-  templateDesign,
+  newThumbnailDesign,
 } from '@ord/core';
 import { keepWhileOpen, usageForRemoval } from '../src/project/asset-keep.ts';
 import { addCustomElement, setOption } from '../src/project/layout-edit.ts';
@@ -59,7 +59,7 @@ function saveWithPicture(file: string): void {
       theme: null,
       scenes: builtinSceneChoices(),
       timeline: newTimeline(),
-      thumbnail: templateDesign(),
+      thumbnail: newThumbnailDesign(),
       youtube: { ...DEFAULT_YOUTUBE_TEMPLATES },
     },
     true,

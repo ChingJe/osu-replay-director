@@ -1,5 +1,5 @@
 /**
- * The actions of a thumbnail element (the buttons over its properties, its menu on the canvas
+ * The actions of a thumbnail layer (the buttons over its properties, its menu on the canvas
  * and its keys): reset, duplicate, hide, to the front or back, delete; each as the design it
  * makes, the step's label and what the user is told.
  */
@@ -29,22 +29,18 @@ export function elementAction(
 ): ActionResult {
   const { name } = element;
   if (action === 'reset') {
-    const reset = resetElement(design, element);
-    return reset === null
-      ? { told: 'This element is not in its template any more.', kind: 'warning' }
-      : {
-          design: updateElement(design, element.id, reset),
-          label: `Reset ${name}`,
-          told: `Reset ${name}`,
-        };
+    return {
+      design: updateElement(design, element.id, resetElement(element)),
+      label: `Reset ${name}`,
+      told: `Reset ${name}`,
+    };
   }
-  if (element.type === 'bg') return {};
   switch (action) {
     case 'duplicate': {
       const copy = duplicateElement(design, element.id);
       return copy === null
         ? {
-            told: `A thumbnail has at most ${THUMBNAIL_LIMITS.elements} elements.`,
+            told: `A thumbnail has at most ${THUMBNAIL_LIMITS.layers} layers.`,
             kind: 'warning',
           }
         : { design: copy.design, label: `Duplicate ${name}`, select: copy.id };
@@ -57,7 +53,7 @@ export function elementAction(
       };
     case 'front':
       return {
-        design: moveInOrder(design, element.id, design.elements.length),
+        design: moveInOrder(design, element.id, design.layers.length),
         label: `Bring ${name} to the front`,
       };
     case 'back':
@@ -87,13 +83,12 @@ export function elementMenu(
   if (element.type === 'text' || element.type === 'badge') {
     items.push(item('Edit text', 'pencil', 'edit', { note: 'Double-click' }));
   }
-  if (element.type === 'bg') return items;
   items.push(
     item('Bring to front', 'arrow-up', 'front'),
     item('Send to back', 'arrow-down', 'back'),
     item('Hide', 'eye-off', 'hide', { note: 'H' }),
     item('Duplicate', 'copy', 'duplicate', {
-      note: full ? `At most ${THUMBNAIL_LIMITS.elements} elements` : 'Ctrl+D',
+      note: full ? `At most ${THUMBNAIL_LIMITS.layers} layers` : 'Ctrl+D',
       disabled: full,
     }),
     item('Delete', 'trash-2', 'delete', { note: 'Del', danger: true }),

@@ -8,7 +8,7 @@ import {
   DEFAULT_YOUTUBE_TEMPLATES,
   builtinSceneChoices,
   defaultLayout,
-  templateDesign,
+  newThumbnailDesign,
 } from '@ord/core';
 import {
   addBuiltin,
@@ -261,7 +261,7 @@ function project(): StudioProject {
     loudness: null,
     layoutPresetId: 'builtin:stable-plus',
     edited: false,
-    thumbnail: templateDesign(),
+    thumbnail: newThumbnailDesign(),
     media: [],
     thumbnailSource: { kind: 'project' },
     youtube: { ...DEFAULT_YOUTUBE_TEMPLATES },

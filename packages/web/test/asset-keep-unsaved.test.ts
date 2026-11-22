@@ -8,7 +8,7 @@ import {
   DEFAULT_YOUTUBE_TEMPLATES,
   builtinSceneChoices,
   defaultLayout,
-  templateDesign,
+  newThumbnailDesign,
 } from '@ord/core';
 import { pageAssetKeep, removeUnusedAssets, unusedAssets } from '../src/project/asset-keep.ts';
 import { loadPrefs, savePrefs } from '../src/prefs/prefs-store.ts';
@@ -52,7 +52,7 @@ describe('the files the page keeps while it holds unwritten changes', () => {
         theme: null,
         scenes: builtinSceneChoices(),
         timeline: newTimeline(),
-        thumbnail: templateDesign(),
+        thumbnail: newThumbnailDesign(),
         youtube: { ...DEFAULT_YOUTUBE_TEMPLATES },
       },
       true,

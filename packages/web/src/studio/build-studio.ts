@@ -17,6 +17,7 @@ import { StudioPreview } from './studio-preview.ts';
 import { windowAssetMedia } from '../render/media/asset-media.ts';
 import { keepWhileOpen } from '../project/asset-keep.ts';
 import { libraryFileChooser } from '../ui/asset-chooser.ts';
+import { thumbnailStyleRows } from './thumbnail-style-rows.ts';
 import { IoControls } from './io-controls.ts';
 import { followVolume } from '../audio/volume-sync.ts';
 import { ListenControl } from './listen-control.ts';
@@ -416,6 +417,14 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     state,
     thumbnail: config.thumbnail,
     layoutPresets: config.layoutPresets,
+    styleRows: thumbnailStyleRows(
+      state,
+      {
+        isOpen: (key, fallback) => layout.styleFoldOpen(key, fallback),
+        setOpen: (key, open) => layout.setStyleFoldOpen(key, open),
+      },
+      libraryFileChooser((message, kind) => config.toast(message, kind)),
+    ),
     theme: () => config.theme(),
     pause: () => config.controller.pause(),
     toast: (message, kind) => config.toast(message, kind),

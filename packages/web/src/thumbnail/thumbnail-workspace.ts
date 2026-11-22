@@ -1,8 +1,9 @@
 /**
  * The studio's thumbnail workspace (its "Thumbnail" switch): the video's thumbnail on a still
- * 1280×720 canvas in place of the monitor, with the templates, the elements to add and the
- * layers at the left, the selected element's properties, the data source and the YouTube title
- * and description at the right, and in the top bar undo and redo, "Save as thumbnail style" and
+ * 1280×720 canvas in place of the monitor, with the style, the layers to add and the layers
+ * (the style's own, locked, at the bottom) at the left, the selected layer's properties (the
+ * style's options for the style's row), the data source and the YouTube title and description
+ * at the right, and in the top bar undo and redo, "Save as thumbnail style" and
  * the PNG export. The thumbnail is part of the project: every edit is a step of the project's
  * history (undone as the video's edits are), and its accent is the video's.
  */
@@ -10,16 +11,20 @@
 import {
   THUMBNAIL_LIMITS,
   THUMBNAIL_SIZES,
-  THUMBNAIL_TEMPLATES,
   THUMBNAIL_TYPE_NAMES,
-  applyTemplate,
-  isUserElement,
+  THUMBNAIL_TYPE,
+  applyStyle,
+  defaultOptions,
+  resolveOptions,
   thumbnailData,
 } from '@ord/core';
 import type {
   AddableThumbnailType,
   AssetRef,
   ComponentTheme,
+  InstalledStylePack,
+  OptionValue,
+  StyleDefinition,
   ThumbnailDesign,
   ThumbnailElement,
 } from '@ord/core';
@@ -30,6 +35,11 @@ import type { LayoutPresetLibrary } from '../layout-presets/layout-preset-librar
 import { libraryFileChooser } from '../ui/asset-chooser.ts';
 import { Nudge } from '../ui/nudge.ts';
 import type { StudioState } from '../project/studio-state.ts';
+import {
+  currentStyles,
+  installedPacks,
+  onInstalledPacksChanged,
+} from '../render/pack/installed-packs.ts';
 import { openContextMenu } from '../ui/dropdown.ts';
 import { icon } from '../ui/icons.ts';
 import { Select } from '../ui/select.ts';
@@ -48,11 +58,13 @@ import {
 import { elementAction, elementMenu } from './element-actions.ts';
 import { exportThumbnail } from './export-png.ts';
 import { loadThumbnailFonts } from './fonts.ts';
-import { LibraryColumn } from './library-column.ts';
+import { LibraryColumn, STYLE_LAYER } from './library-column.ts';
 import { propertiesContent } from './properties-panel.ts';
 import type { ElementAction } from './property-editor.ts';
 import type { ThumbnailScene } from './render.ts';
 import { saveThumbnailStyle } from './save-style.ts';
+import { resolvedStyle } from './style-layer.ts';
+import { thumbnailStyleTile } from './style-thumb.ts';
 import type { SourceData } from './source-data.ts';
 import { ThumbnailSources } from './thumbnail-sources.ts';
 import { YoutubePanel } from './youtube-panel.ts';
@@ -69,8 +81,31 @@ const ARROWS: Readonly<Record<string, readonly [number, number]>> = {
   ArrowDown: [0, 1],
 };
 
+/**
+ * What the style rows are made from: the style in use and its option values, the styles on offer
+ * and what the user does with them. (The studio adds its own state to make the rows; see
+ * `studio/thumbnail-style-rows.ts`.)
+ */
+export interface ThumbnailStyleInput {
+  readonly styleId: string;
+  readonly options: ThumbnailDesign['options'];
+  readonly styles: readonly StyleDefinition[];
+  readonly thumb: (style: StyleDefinition) => HTMLElement;
+  readonly onStyle: (styleId: string) => void;
+  readonly onInstalled: (pack: InstalledStylePack) => void;
+  readonly onOption: (key: string, value: OptionValue) => void;
+  readonly onReset: () => void;
+}
+
+/** The style picker and the rows under it, made by the studio. */
+export interface ThumbnailStyleRows {
+  picker(input: ThumbnailStyleInput): HTMLElement;
+  details(input: ThumbnailStyleInput): HTMLElement[];
+}
+
 export interface ThumbnailWorkspaceConfig {
   readonly state: StudioState;
+  readonly styleRows: ThumbnailStyleRows;
   /** The project's component theme as the video has it (the accent is shared). */
   theme(): Readonly<ComponentTheme>;
   /** The data of the project's own play. */
@@ -102,10 +137,14 @@ export class ThumbnailWorkspace {
   private readonly exportButton: HTMLButtonElement;
   private readonly area: HTMLElement;
   private readonly resize: ResizeObserver;
+  private readonly stopPacks: () => void;
   private readonly nudging: Nudge<{ x: number; y: number }>;
   private readonly youtube: YoutubePanel;
   private tab: Tab = 'properties';
-  private selected: string | null = null;
+  /** The selected layer's id, or {@link STYLE_LAYER}. */
+  private selected: string = STYLE_LAYER;
+  /** Counts the pictures and data that arrived: the style tiles are drawn again for each. */
+  private arrivals = 0;
   private snap = true;
   private size: (typeof THUMBNAIL_SIZES)[number] = THUMBNAIL_SIZES[0];
   /** The panel was not drawn again while one of its fields was being typed in. */
@@ -118,7 +157,10 @@ export class ThumbnailWorkspace {
       projectData: () => config.projectData(),
       skinName: () => config.skinName(),
       toast: (message, kind) => config.toast(message, kind),
-      changed: () => this.update(),
+      changed: () => {
+        this.arrivals++;
+        this.update();
+      },
     });
     this.nudging = new Nudge({
       show: (id, start, dx, dy) =>
@@ -137,7 +179,8 @@ export class ThumbnailWorkspace {
     });
     this.canvas = new ThumbnailCanvas({
       scene: () => this.scene(),
-      selected: () => this.selected,
+      selected: () => (this.selected === STYLE_LAYER ? null : this.selected),
+      styleTag: () => `Style · ${this.styleName()} (locked)`,
       select: (id) => this.select(id),
       preview: (id, change) => this.preview(id, change),
       finish: (label) => state.finish(label),
@@ -151,8 +194,15 @@ export class ThumbnailWorkspace {
       scene: () => this.scene(),
       selected: () => this.selected,
       select: (id) => this.select(id),
-      applyTemplate: (id) => this.applyTemplate(id),
-      saveStyle: () => void this.saveStyle(),
+      picker: () => config.styleRows.picker(this.styleInput()),
+      styleName: () => this.styleName(),
+      toggleStyle: () => {
+        const design = state.committed.thumbnail;
+        this.commit(
+          { ...design, styleHidden: !design.styleHidden },
+          design.styleHidden ? 'Show Style' : 'Hide Style',
+        );
+      },
       add: (type) => void this.add(type),
       toggle: (element, kind) =>
         kind === 'visible'
@@ -291,14 +341,20 @@ export class ThumbnailWorkspace {
     ]);
     this.resize = new ResizeObserver(() => this.fit());
     this.resize.observe(this.area);
+    // A pack installed or removed changes the styles on offer and what the thumbnail is drawn in.
+    this.stopPacks = onInstalledPacksChanged(() => {
+      if (!this.element.isConnected) return;
+      this.library.redrawStyles();
+      this.update();
+    });
   }
 
   /** The workspace is shown: its fonts and data are read (again, when they failed). */
   show(): void {
     loadThumbnailFonts().then(
       () => {
-        this.library.redrawTemplates();
-        this.canvas.draw();
+        this.library.redrawStyles();
+        this.update();
       },
       (error: unknown) => console.warn('The thumbnail fonts did not load:', error),
     );
@@ -318,17 +374,77 @@ export class ThumbnailWorkspace {
   update(): void {
     const { state } = this.config;
     const design = state.project.thumbnail;
-    if (this.selected !== null && findElement(design, this.selected) === undefined)
-      this.selected = null;
+    if (this.selected !== STYLE_LAYER && findElement(design, this.selected) === undefined) {
+      this.selected = STYLE_LAYER;
+    }
     this.sources.follow(state.project.thumbnailSource, design);
     if (document.activeElement !== this.accentPicker)
       this.accentPicker.value = this.config.theme().accent;
     this.undoButton.disabled = state.undoLabel === null;
     this.redoButton.disabled = state.redoLabel === null;
     this.canvas.draw();
-    this.library.update(!hasRoom(design));
+    this.library.update(!hasRoom(design), this.styleKey());
     this.drawPanel();
     this.drawStrip();
+  }
+
+  /** The name of the style the thumbnail is drawn in. */
+  private styleName(): string {
+    return currentStyles().get(resolvedStyle(this.scene()).styleId)?.name ?? 'Style';
+  }
+
+  /** What the style tiles are drawn from: they are drawn again only when it changes. */
+  private styleKey(): string {
+    const { design, data, theme } = this.scene();
+    return JSON.stringify([
+      design.styleId,
+      design.options,
+      data.values,
+      data.mods,
+      data.status,
+      theme,
+      this.arrivals,
+      installedPacks().map((pack) => pack.sha256),
+    ]);
+  }
+
+  /** What the style rows are made from, for the design as it is now. */
+  private styleInput(): ThumbnailStyleInput {
+    const { state } = this.config;
+    const resolved = resolvedStyle(this.scene());
+    const withOptions = (
+      style: StyleDefinition,
+      options: ThumbnailDesign['options'],
+      label: string,
+    ) => this.commit(applyStyle(state.committed.thumbnail, style.id, options), label);
+    return {
+      styleId: state.project.thumbnail.styleId,
+      options: state.project.thumbnail.options,
+      styles: currentStyles().stylesOf(THUMBNAIL_TYPE),
+      thumb: (style) => thumbnailStyleTile(style, this.scene(), style.id === resolved.styleId),
+      onStyle: (styleId) => {
+        const style = currentStyles().get(styleId);
+        if (style !== undefined)
+          withOptions(style, defaultOptions(style.options), 'Style of Thumbnail');
+      },
+      onInstalled: (pack) => {
+        const style = currentStyles().get(pack.manifest.id);
+        if (style !== undefined)
+          withOptions(style, defaultOptions(style.options), 'Style of Thumbnail');
+      },
+      onOption: (key, value) => {
+        const now = state.committed.thumbnail;
+        const style = currentStyles().get(now.styleId);
+        if (style === undefined) return;
+        const options = { ...resolveOptions(style.options, now.options).values, [key]: value };
+        withOptions(style, options, 'Option of Thumbnail');
+      },
+      onReset: () => {
+        const style = currentStyles().get(state.committed.thumbnail.styleId);
+        if (style !== undefined)
+          withOptions(style, defaultOptions(style.options), 'Reset options of Thumbnail');
+      },
+    };
   }
 
   private scene(): ThumbnailScene {
@@ -336,17 +452,19 @@ export class ThumbnailWorkspace {
     return {
       design,
       data: thumbnailData(this.sources.data?.facts ?? NO_FACTS, design.fields),
-      accent: this.config.theme().accent,
+      theme: this.config.theme(),
       pictures: this.sources.pictures(),
     };
   }
 
+  /** Selects the layer `id`; null (and {@link STYLE_LAYER}) select the style's own row. */
   private select(id: string | null): void {
-    if (id === this.selected) return;
-    this.selected = id;
-    if (id !== null) this.tab = 'properties';
+    const next = id ?? STYLE_LAYER;
+    if (next === this.selected && this.tab === 'properties') return;
+    this.selected = next;
+    this.tab = 'properties';
     this.canvas.draw();
-    this.library.update(!hasRoom(this.config.state.project.thumbnail));
+    this.library.update(!hasRoom(this.config.state.project.thumbnail), this.styleKey());
     this.drawPanel();
   }
 
@@ -365,10 +483,10 @@ export class ThumbnailWorkspace {
 
   private reorder(moved: string, onto: string): void {
     const design = this.config.state.committed.thumbnail;
-    const { elements } = design;
-    const from = elements.findIndex((entry) => entry.id === moved);
-    const to = elements.findIndex((entry) => entry.id === onto);
-    const target = elements
+    const { layers } = design;
+    const from = layers.findIndex((entry) => entry.id === moved);
+    const to = layers.findIndex((entry) => entry.id === onto);
+    const target = layers
       .filter((entry) => entry.id !== moved)
       .findIndex((entry) => entry.id === onto);
     this.commit(moveInOrder(design, moved, from < to ? target + 1 : target), 'Change the order');
@@ -443,13 +561,16 @@ export class ThumbnailWorkspace {
       );
       return;
     }
+    if (this.selected === STYLE_LAYER) {
+      this.body.replaceChildren(...this.styleContent());
+      return;
+    }
     this.body.replaceChildren(
       ...propertiesContent({
         element: () => findElement(state.project.thumbnail, this.selected),
         current: (id) => findElement(state.committed.thumbnail, id),
         data: () => this.scene().data,
         accent: () => this.config.theme().accent,
-        sourceLabel: () => this.sources.data?.label ?? 'this project',
         preview: (id, change) => this.preview(id, change),
         finish: (label) => state.finish(label),
         commit: (id, change, label) => this.change(id, change, label),
@@ -457,6 +578,18 @@ export class ThumbnailWorkspace {
         pickPicture: () => this.pickPicture(),
       }),
     );
+  }
+
+  /** The Properties of the style's row: what the style is, then its options and pack. */
+  private styleContent(): HTMLElement[] {
+    const input = this.styleInput();
+    return [
+      el('div', { class: 'studio-insp__head thumb-props__head' }, [
+        el('span', { class: 'thumb-props__style', text: this.styleName() }),
+        el('span', { class: 'studio-insp__kind', text: 'Style · locked' }),
+      ]),
+      ...this.config.styleRows.details(input),
+    ];
   }
 
   /** The data shown, under the canvas: its source and a few of its values. */
@@ -499,25 +632,6 @@ export class ThumbnailWorkspace {
     );
   }
 
-  private applyTemplate(id: string): void {
-    const template = THUMBNAIL_TEMPLATES.find((entry) => entry.id === id);
-    if (template === undefined) return;
-    const before = this.config.state.committed.thumbnail;
-    const applied = applyTemplate(before, id);
-    this.commit(applied, `Apply ${template.name}`);
-    const own = (design: ThumbnailDesign): number =>
-      design.elements.filter((element) => isUserElement(element.id)).length;
-    const left = own(before) - own(applied);
-    if (left > 0) {
-      this.config.toast(
-        `Applied the template ${template.name} · ${left} of your own elements did not fit (at most ${THUMBNAIL_LIMITS.elements}) and were left out; Ctrl+Z brings them back`,
-        'warning',
-      );
-    } else {
-      this.config.toast(`Applied the template ${template.name} · your own elements were kept`);
-    }
-  }
-
   private async pickPicture(): Promise<AssetRef | null> {
     const sha256 = await libraryFileChooser(this.config.toast).pick(PICTURE_TYPES);
     if (sha256 === null) return null;
@@ -531,10 +645,7 @@ export class ThumbnailWorkspace {
 
   private async add(type: AddableThumbnailType): Promise<void> {
     if (!hasRoom(this.config.state.committed.thumbnail)) {
-      this.config.toast(
-        `A thumbnail has at most ${THUMBNAIL_LIMITS.elements} elements.`,
-        'warning',
-      );
+      this.config.toast(`A thumbnail has at most ${THUMBNAIL_LIMITS.layers} layers.`, 'warning');
       return;
     }
     const picture = type === 'image' ? await this.pickPicture() : null;
@@ -544,12 +655,12 @@ export class ThumbnailWorkspace {
     const name = picture?.name.replace(/\.[^.]+$/, '') || newName(design, kind);
     const added = addElement(design, type, name);
     if (added === null) return;
-    const elements = added.design.elements.map((element) =>
+    const layers = added.design.layers.map((element) =>
       element.id === added.id && element.type === 'image' && picture !== null
         ? { ...element, source: picture }
         : element,
     );
-    this.commit({ ...added.design, elements }, `Add ${kind}`);
+    this.commit({ ...added.design, layers }, `Add ${kind}`);
     this.select(added.id);
   }
 
@@ -634,18 +745,16 @@ export class ThumbnailWorkspace {
       return true;
     }
     const arrow = ARROWS[event.key];
-    if (arrow !== undefined && !ctrl && this.selected !== null) {
+    if (arrow !== undefined && !ctrl && this.selected !== STYLE_LAYER) {
       const step = event.shiftKey ? 10 : 1;
       const { state } = this.config;
       this.nudging.move(this.selected, arrow[0] * step, arrow[1] * step, () => {
         const element = findElement(state.committed.thumbnail, this.selected);
-        return element === undefined || element.locked || element.type === 'bg'
-          ? undefined
-          : { x: element.x, y: element.y };
+        return element === undefined || element.locked ? undefined : { x: element.x, y: element.y };
       });
       return true;
     }
-    if (this.canvas.dragging || this.selected === null || event.repeat) return false;
+    if (this.canvas.dragging || this.selected === STYLE_LAYER || event.repeat) return false;
     this.nudging.end();
     if (ctrl && code === 'KeyD') this.act('duplicate');
     else if (!ctrl && (event.key === 'Delete' || event.key === 'Backspace')) this.act('delete');
@@ -659,7 +768,7 @@ export class ThumbnailWorkspace {
   escape(): boolean {
     if (this.nudging.cancel()) return true;
     if (this.canvas.cancel()) return true;
-    if (this.selected !== null) {
+    if (this.selected !== STYLE_LAYER) {
       this.select(null);
       return true;
     }
@@ -670,6 +779,7 @@ export class ThumbnailWorkspace {
     this.nudging.end();
     this.nudging.dispose();
     this.resize.disconnect();
+    this.stopPacks();
     this.canvas.dispose();
     this.sources.dispose();
     this.element.remove();

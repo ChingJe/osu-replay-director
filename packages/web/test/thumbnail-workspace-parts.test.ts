@@ -5,7 +5,7 @@
  * video again only for a change of the video.
  */
 import { describe, expect, it, vi } from 'vitest';
-import { THUMBNAIL_LIMITS, keptThumbnailDesign, newElement, templateDesign } from '@ord/core';
+import { THUMBNAIL_LIMITS, keptThumbnailDesign, newElement, newThumbnailDesign } from '@ord/core';
 import type { TextElement, ThumbnailDesign } from '@ord/core';
 import { addElement, duplicateElement, updateElement } from '../src/thumbnail/design-edit.ts';
 import { PictureCache } from '../src/thumbnail/pictures.ts';
@@ -15,37 +15,38 @@ import type { SourceData } from '../src/thumbnail/source-data.ts';
 import { sameVideo } from '../src/playback/video-look.ts';
 
 function full(): ThumbnailDesign {
-  const design = templateDesign('bold');
+  const design = newThumbnailDesign();
   let index = 1;
-  while (design.elements.length < THUMBNAIL_LIMITS.elements) {
-    design.elements.push(newElement('rect', `user-${index}`, `Box ${index++}`));
+  while (design.layers.length < THUMBNAIL_LIMITS.layers) {
+    design.layers.push(newElement('rect', `user-${index}`, `Box ${index++}`));
   }
   return design;
 }
 
 describe('edits of a thumbnail', () => {
   it('stay within what the design check takes', () => {
-    const design = templateDesign('bold');
-    const edited = updateElement(design, 'title', {
+    const design = newThumbnailDesign();
+    design.layers.push(newElement('text', 'user-1', 'Title'));
+    const edited = updateElement(design, 'user-1', {
       x: 99_999,
       w: -5,
       rotation: 720 + 30,
-      style: { ...(design.elements[3] as TextElement).style, size: 5000 },
+      style: { ...(design.layers[0] as TextElement).style, size: 5000 },
     } as Partial<TextElement>);
-    const title = edited.elements.find((element) => element.id === 'title') as TextElement;
+    const title = edited.layers.find((element) => element.id === 'user-1') as TextElement;
     expect(title).toMatchObject({ x: 4096, w: 0, rotation: 30 });
     expect(title.style.size).toBe(400);
     // What the check takes is kept whole.
     expect(keptThumbnailDesign(edited)).toEqual({ design: edited, dropped: 0 });
   });
 
-  it('add and duplicate nothing past the limit of elements', () => {
+  it('add and duplicate nothing past the limit of layers', () => {
     const design = full();
     expect(addElement(design, 'text', 'One more')).toBeNull();
-    expect(duplicateElement(design, 'title')).toBeNull();
-    design.elements.pop();
-    expect(addElement(design, 'text', 'One more')?.design.elements).toHaveLength(
-      THUMBNAIL_LIMITS.elements,
+    expect(duplicateElement(design, 'user-1')).toBeNull();
+    design.layers.pop();
+    expect(addElement(design, 'text', 'One more')?.design.layers).toHaveLength(
+      THUMBNAIL_LIMITS.layers,
     );
   });
 });
@@ -104,7 +105,7 @@ describe('the data of a workspace', () => {
       toast: () => {},
       changed,
     });
-    const design = templateDesign('bold');
+    const design = newThumbnailDesign();
     sources.follow({ kind: 'project' }, design);
     expect(sources.label).toBe('Reading the data…');
     await sources.ready();

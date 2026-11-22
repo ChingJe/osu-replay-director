@@ -3,7 +3,7 @@
  * applied (also by Revert), saved to, or saved as; not a layout preset that has no layout.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { builtinSceneChoices, defaultLayout, templateDesign } from '@ord/core';
+import { builtinSceneChoices, defaultLayout, newThumbnailDesign } from '@ord/core';
 import type { LayoutPresetParts, StoredLayoutPreset } from '@ord/core';
 import { LayoutPresetLibrary } from '../src/layout-presets/layout-preset-library.ts';
 import { newLayoutPreset } from '../src/layout-presets/layout-preset-look.ts';
@@ -84,7 +84,9 @@ describe('the preset new projects start from', () => {
 
   it('is not a layout preset without a layout, whose look no project starts from', async () => {
     page();
-    await tab().applyLayoutPreset(layoutPresetOf('8', 'Thumbnail', { thumb: templateDesign() }));
+    await tab().applyLayoutPreset(
+      layoutPresetOf('8', 'Thumbnail', { thumb: newThumbnailDesign() }),
+    );
     expect(selectedLayoutPreset()).toBeNull();
   });
 

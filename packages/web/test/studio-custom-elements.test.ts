@@ -10,7 +10,7 @@ import {
   builtinSceneChoices,
   checkLayoutPreset,
   defaultLayout,
-  templateDesign,
+  newThumbnailDesign,
 } from '@ord/core';
 import type { AssetInfo, VideoLayout } from '@ord/core';
 import { newLayoutPreset, layoutPresetSavedTo } from '../src/layout-presets/layout-preset-look.ts';
@@ -46,7 +46,7 @@ function project(layout: VideoLayout = defaultLayout()): StudioProject {
     loudness: null,
     layoutPresetId: null,
     edited: false,
-    thumbnail: templateDesign(),
+    thumbnail: newThumbnailDesign(),
     media: [],
     thumbnailSource: { kind: 'project' },
     youtube: { ...DEFAULT_YOUTUBE_TEMPLATES },

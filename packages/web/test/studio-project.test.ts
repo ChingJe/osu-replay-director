@@ -8,7 +8,8 @@ import {
   DEFAULT_YOUTUBE_TEMPLATES,
   builtinSceneChoices,
   defaultLayout,
-  templateDesign,
+  newElement,
+  newThumbnailDesign,
 } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import { layoutPresetLook, projectOf } from '../src/project/project.ts';
@@ -308,15 +309,20 @@ describe('the thumbnail of a project', () => {
   it('keeps what can be read of a stored thumbnail that does not pass', () => {
     const store = projectMemory();
     const project = loadProject('replay:1', CENTRED, projectMemory());
-    const thumbnail = templateDesign('minimal');
+    const thumbnail = {
+      ...newThumbnailDesign(),
+      styleId: 'someone:thumbnail.nice',
+      options: { dim: 40 },
+      layers: [newElement('rect', 'user-1', 'Band')],
+    };
     const broken = {
       ...thumbnail,
-      elements: [...thumbnail.elements, { ...thumbnail.elements[1], id: 'user-1', rotation: 720 }],
+      layers: [...thumbnail.layers, { ...thumbnail.layers[0], id: 'user-2', rotation: 9999 }],
     };
     store.set('replay:1', { ...project, thumbnail: broken });
     const read = loadProject('replay:1', CENTRED, store);
     expect(read.thumbnail).toEqual(thumbnail);
-    expect(read.thumbnail.templateId).toBe('minimal');
+    expect(read.thumbnail.styleId).toBe('someone:thumbnail.nice');
   });
 });
 

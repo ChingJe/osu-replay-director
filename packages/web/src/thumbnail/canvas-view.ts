@@ -43,8 +43,10 @@ const YOUTUBE_ZONES: readonly (Box & { readonly name: string })[] = [
 export interface CanvasConfig {
   /** What to draw: the design as it is now (with an edit in progress), its data and pictures. */
   scene(): ThumbnailScene;
-  /** The element selected; null for none. */
+  /** The layer selected; null when it is the style's own row. */
   selected(): string | null;
+  /** What the box over the whole canvas says when the style's row is selected (hidden: null). */
+  styleTag(): string | null;
   select(id: string | null): void;
   /** Shows `change` of the element `id` as an edit in progress (from the design as committed). */
   preview(id: string, change: Partial<ThumbnailElement>): void;
@@ -110,6 +112,8 @@ export class ThumbnailCanvas {
     readonly initial: string;
   } | null = null;
   private frame = 0;
+  /** How many times the canvas was drawn: only the newest draw is shown. */
+  private drawn = 0;
   private readonly lifetime = new AbortController();
 
   constructor(config: CanvasConfig) {
@@ -193,13 +197,42 @@ export class ThumbnailCanvas {
     }
     const context = this.canvas.getContext('2d');
     if (context === null) return;
-    this.boxes = renderThumbnail(context, this.config.scene(), scale, this.typing?.id ?? null);
-    this.showSelection();
+    // The style's picture may have to be drawn first: what is drawn last is what is shown, and a
+    // draw that is overtaken by a newer one is dropped.
+    const mine = ++this.drawn;
+    void renderThumbnail(
+      context,
+      this.config.scene(),
+      scale,
+      this.typing?.id ?? null,
+      () => mine === this.drawn,
+    )
+      .then((boxes) => {
+        if (boxes === null || mine !== this.drawn) return;
+        this.boxes = boxes;
+        this.showSelection();
+      })
+      .catch((error: unknown) => console.warn('The thumbnail could not be drawn.', error));
   }
 
   private showSelection(): void {
     const { design } = this.config.scene();
     const element = findElement(design, this.config.selected());
+    const tag = this.config.selected() === null ? this.config.styleTag() : null;
+    if (tag !== null && this.typing === null) {
+      // The style's own row: its picture is the whole canvas, locked.
+      this.selection.hidden = false;
+      this.selection.style.left = '0px';
+      this.selection.style.top = '0px';
+      this.selection.style.width = `${W * this.scale}px`;
+      this.selection.style.height = `${H * this.scale}px`;
+      this.selection.style.transform = '';
+      this.selection.dataset.locked = 'true';
+      this.selection.dataset.kind = 'style';
+      this.tag.textContent = tag;
+      this.selection.replaceChildren(this.tag);
+      return;
+    }
     const box = element === undefined ? undefined : this.boxes.get(element.id);
     if (element === undefined || box === undefined || element.hidden || this.typing !== null) {
       this.selection.hidden = true;
@@ -211,9 +244,8 @@ export class ThumbnailCanvas {
     this.selection.style.top = `${box.y * scale}px`;
     this.selection.style.width = `${box.w * scale}px`;
     this.selection.style.height = `${box.h * scale}px`;
-    this.selection.style.transform =
-      element.rotation === 0 || element.type === 'bg' ? '' : `rotate(${element.rotation}deg)`;
-    this.selection.dataset.locked = String(element.locked || element.type === 'bg');
+    this.selection.style.transform = element.rotation === 0 ? '' : `rotate(${element.rotation}deg)`;
+    this.selection.dataset.locked = String(element.locked);
     this.selection.dataset.kind = element.type;
     this.tag.textContent = element.name;
     const handles = element.locked ? [] : ELEMENT_HANDLES[element.type];
@@ -236,15 +268,15 @@ export class ThumbnailCanvas {
     };
   }
 
-  /** The front-most shown element under `point` (the background last of all). */
+  /** The front-most shown layer under `point`; null for none (the style's picture is under them all). */
   private hit(point: { x: number; y: number }): ThumbnailElement | null {
-    const { elements } = this.config.scene().design;
-    for (let index = elements.length - 1; index >= 0; index--) {
-      const element = elements[index]!;
+    const { layers } = this.config.scene().design;
+    for (let index = layers.length - 1; index >= 0; index--) {
+      const element = layers[index]!;
       const box = this.boxes.get(element.id);
       if (element.hidden || box === undefined) continue;
       const centre = { x: box.x + box.w / 2, y: box.y + box.h / 2 };
-      const local = element.type === 'bg' ? point : turn(point, centre, -element.rotation);
+      const local = turn(point, centre, -element.rotation);
       if (
         local.x >= box.x &&
         local.x <= box.x + box.w &&
@@ -271,7 +303,7 @@ export class ThumbnailCanvas {
       element = this.hit(point);
       this.config.select(element?.id ?? null);
     }
-    if (element === null || element.locked || element.type === 'bg') return;
+    if (element === null || element.locked) return;
     const box = this.boxes.get(element.id);
     if (box === undefined) return;
     event.preventDefault();
@@ -288,14 +320,13 @@ export class ThumbnailCanvas {
     };
   }
 
-  /** The lines a box snaps to: the canvas's edges, centre and margins, the other elements'. */
+  /** The lines a box snaps to: the canvas's edges, centre and margins, the other layers'. */
   private snapLines(id: string): SnapLines {
     const x = [0, MARGIN_X, W / 2, W - MARGIN_X, W];
     const y = [0, MARGIN_Y, H / 2, H - MARGIN_Y, H];
-    for (const element of this.config.scene().design.elements) {
+    for (const element of this.config.scene().design.layers) {
       const box = this.boxes.get(element.id);
-      if (element.id === id || element.hidden || element.type === 'bg' || box === undefined)
-        continue;
+      if (element.id === id || element.hidden || box === undefined) continue;
       x.push(box.x, box.x + box.w / 2, box.x + box.w);
       y.push(box.y, box.y + box.h / 2, box.y + box.h);
     }

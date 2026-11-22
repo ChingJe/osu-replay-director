@@ -11,6 +11,7 @@ import { el } from '../dom.ts';
 import { PLAYER_SHORTCUTS, STUDIO_SHORTCUTS, matchShortcut } from '../keys/shortcuts.ts';
 import type { LayoutPresetLibrary } from '../layout-presets/layout-preset-library.ts';
 import type { SourceData } from '../thumbnail/source-data.ts';
+import type { ThumbnailStyleRows } from '../thumbnail/thumbnail-workspace.ts';
 import { ThumbnailWorkspace } from '../thumbnail/thumbnail-workspace.ts';
 import { Segmented } from '../ui/segmented.ts';
 import type { ToastKind } from '../messages.ts';
@@ -32,6 +33,8 @@ export interface StudioWorkspacesConfig {
   readonly state: StudioState;
   readonly thumbnail: ThumbnailHost;
   readonly layoutPresets: LayoutPresetLibrary;
+  /** The thumbnail's style picker and the rows under it (the studio's own style section). */
+  readonly styleRows: ThumbnailStyleRows;
   theme(): Readonly<ComponentTheme>;
   pause(): void;
   toast(message: string, kind?: ToastKind): void;
@@ -91,6 +94,7 @@ export class StudioWorkspaces {
     const { config } = this;
     this.workspace ??= new ThumbnailWorkspace({
       state: config.state,
+      styleRows: config.styleRows,
       theme: () => config.theme(),
       projectData: () => config.thumbnail.projectData(),
       skinName: () => config.thumbnail.skinName(),

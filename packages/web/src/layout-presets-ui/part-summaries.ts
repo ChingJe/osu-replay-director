@@ -3,7 +3,7 @@
  * layout preset has in it, for the import preview and the export dialog.
  */
 
-import { BUILTIN_STYLES, SCENE_KINDS, THUMBNAIL_TEMPLATES } from '@ord/core';
+import { BUILTIN_STYLES, SCENE_KINDS } from '@ord/core';
 import type { LayoutPreset, LayoutPresetPart } from '@ord/core';
 import type { CardRule, TimelineRules } from '@ord/core/edit';
 
@@ -119,10 +119,9 @@ export function partSummary(layoutPreset: Readonly<LayoutPreset>, part: LayoutPr
     case 'thumb': {
       const thumb = parts.thumb;
       if (thumb === undefined) return '';
-      const shown = thumb.elements.filter((element) => !element.hidden).length;
-      const template = THUMBNAIL_TEMPLATES.find((entry) => entry.id === thumb.templateId);
-      const from = template?.name ?? thumb.templateId;
-      return `${shown} element${shown === 1 ? '' : 's'} shown · from ${from}`;
+      const shown = thumb.layers.filter((layer) => !layer.hidden).length;
+      const style = BUILTIN_STYLES.get(thumb.styleId)?.name ?? thumb.styleId;
+      return `${style} · ${shown} layer${shown === 1 ? '' : 's'} shown`;
     }
     case 'youtube':
       return parts.youtube === undefined ? '' : 'Title and description templates';

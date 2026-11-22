@@ -4,7 +4,7 @@
  * packs a layout preset lists.
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import { BUILTIN_STYLES, builtinSceneChoices, defaultOptions, resolveLayout } from '@ord/core';
+import { BUILTIN_STYLES, builtinSceneChoices, defaultOptions, newThumbnailDesign, resolveLayout } from '@ord/core';
 import type { InstalledStylePack, OptionSpec, VideoLayout } from '@ord/core';
 import { setStyle, elementOf } from '../src/project/layout-edit.ts';
 import { installedPacksUsedBy } from '../src/layout-presets/layout-preset-look.ts';
@@ -185,7 +185,11 @@ describe('removing a pack', () => {
       ),
     };
   };
-  const project = () => ({ layout: layout(), scenes: builtinSceneChoices() });
+  const project = () => ({
+    layout: layout(),
+    scenes: builtinSceneChoices(),
+    thumbnail: newThumbnailDesign(),
+  });
   const preset = (name: string, ids: string[]) =>
     ({
       layoutPreset: {
@@ -217,6 +221,14 @@ describe('removing a pack', () => {
       'Beatmap card',
       'Results',
     ]);
+  });
+
+  it('finds the thumbnail drawn in the pack, after the cards', () => {
+    const thumbnail = { ...newThumbnailDesign(), styleId: 'example:thumbnail.line' };
+    expect(packUse('example:thumbnail.line', { ...project(), thumbnail }, []).elements).toEqual([
+      'Thumbnail',
+    ]);
+    expect(packUse('example:thumbnail.line', project(), []).elements).toEqual([]);
   });
 
   it('says what falls back, and nothing for an unused pack', () => {

@@ -1,16 +1,16 @@
 /**
- * The thumbnail editor's Properties tab: the selected element's name and kind, its actions
- * (reset, duplicate, hide, to front, to back, delete), its box, and the options of its kind:
- * a text's text (with tokens), font, fill, outline, glow, shadow and plate; a badge's status and
- * look; the mods' style; a picture's source and frame; a rectangle's fill and outline; the
- * background's dim, blur, zoom and vignette. Every change is one step of the project's history.
+ * The thumbnail editor's Properties tab for a layer: its name and kind, its actions (reset,
+ * duplicate, hide, to front, to back, delete), its box, and the options of its kind: a text's
+ * text (with tokens), font, fill, outline, glow, shadow and plate; a badge's status and look; the
+ * mods' style; a picture's source and frame; a rectangle's fill and outline. (The style's own
+ * options are shown by the style rows, see `thumbnail-workspace.ts`.) Every change is one step of
+ * the project's history.
  */
 
 import { THUMBNAIL_TYPE_NAMES, statusKind } from '@ord/core';
 import type {
   BadgeElement,
   BadgeSource,
-  BackgroundElement,
   ImageElement,
   ModsElement,
   RectElement,
@@ -205,12 +205,12 @@ function modsSections(config: PropertiesConfig, element: ModsElement): HTMLEleme
   ];
 }
 
-/** "Choose…" and "Use avatar" (or "Beatmap's") for a picture's source. */
-function pictureSource<E extends ImageElement | BackgroundElement>(
+/** "Choose…" and "Use avatar" for a picture's source. */
+function pictureSource(
   config: PropertiesConfig,
-  edit: Editor<E>,
+  edit: Editor<ImageElement>,
   own: string,
-  reset: E['source'],
+  reset: ImageElement['source'],
 ): HTMLElement {
   const choose = el('button', {
     class: 'btn btn--sm',
@@ -222,7 +222,7 @@ function pictureSource<E extends ImageElement | BackgroundElement>(
     void config
       .pickPicture()
       .then((picked) => {
-        if (picked !== null) edit.set({ source: picked } as Partial<E>, 'Picture');
+        if (picked !== null) edit.set({ source: picked }, 'Picture');
       })
       .finally(() => {
         choose.disabled = false;
@@ -233,7 +233,7 @@ function pictureSource<E extends ImageElement | BackgroundElement>(
     text: own,
     attrs: { type: 'button', ...(edit.element.source === reset ? { disabled: '' } : {}) },
   });
-  back.addEventListener('click', () => edit.set({ source: reset } as Partial<E>, 'Picture'));
+  back.addEventListener('click', () => edit.set({ source: reset }, 'Picture'));
   return el('div', { class: 'studio-file__actions' }, [choose, back]);
 }
 
@@ -348,50 +348,6 @@ function rectSections(config: PropertiesConfig, element: RectElement): HTMLEleme
   ];
 }
 
-function backgroundSections(config: PropertiesConfig, element: BackgroundElement): HTMLElement[] {
-  const edit = editor(config, element);
-  const note =
-    element.source === 'beatmap'
-      ? `The background of the beatmap of ${config.sourceLabel()}. Locked in place.`
-      : `Your own picture (${element.source.name}). Locked in place.`;
-  return [
-    section('Background', [
-      hint(note),
-      formRow('Source', pictureSource(config, edit, 'Beatmap’s', 'beatmap')),
-      numberSlider(
-        edit,
-        'Dim',
-        element.dim,
-        { min: 0, max: 0.9, step: 0.01, percent: true },
-        (dim) => ({ dim }),
-      ),
-      numberSlider(
-        edit,
-        'Blur',
-        element.blur,
-        { min: 0, max: 30, step: 1, unit: 'px' },
-        (blur) => ({ blur }),
-      ),
-      numberSlider(
-        edit,
-        'Zoom',
-        element.zoom,
-        { min: 1, max: 1.6, step: 0.01, unit: '×' },
-        (zoom) => ({ zoom }),
-      ),
-      formRow(
-        'Vignette',
-        toggle({
-          label: 'Darker corners',
-          name: 'vignette',
-          on: element.vignette,
-          commit: (vignette) => edit.set({ vignette }, 'Vignette'),
-        }),
-      ),
-    ]),
-  ];
-}
-
 /** The element's place and size (and turn), as numbers. */
 function boxSection(config: PropertiesConfig, element: ThumbnailElement): HTMLElement {
   const edit = editor(config, element);
@@ -443,7 +399,6 @@ export function propertiesContent(config: PropertiesConfig): HTMLElement[] {
       value: element.name,
       'aria-label': 'Name',
       'data-thumb-field': 'name',
-      ...(element.type === 'bg' ? { disabled: '' } : {}),
     },
   });
   name.addEventListener('keydown', (event) => event.stopPropagation());
@@ -456,20 +411,14 @@ export function propertiesContent(config: PropertiesConfig): HTMLElement[] {
     el('label', { class: 'input input--sm thumb-props__name' }, [name]),
     el('span', { class: 'studio-insp__kind', text: THUMBNAIL_TYPE_NAMES[element.type] }),
   ]);
-  const actions = el(
-    'div',
-    { class: 'thumb-actions' },
-    element.type === 'bg'
-      ? [action('Reset', 'reset')]
-      : [
-          action('Reset', 'reset'),
-          action('Duplicate', 'duplicate'),
-          action('Hide', 'hide'),
-          action('To front', 'front'),
-          action('To back', 'back'),
-          action('Delete', 'delete', true),
-        ],
-  );
+  const actions = el('div', { class: 'thumb-actions' }, [
+    action('Reset', 'reset'),
+    action('Duplicate', 'duplicate'),
+    action('Hide', 'hide'),
+    action('To front', 'front'),
+    action('To back', 'back'),
+    action('Delete', 'delete', true),
+  ]);
   const kind = (): HTMLElement[] => {
     switch (element.type) {
       case 'text':
@@ -482,14 +431,7 @@ export function propertiesContent(config: PropertiesConfig): HTMLElement[] {
         return imageSections(config, element);
       case 'rect':
         return rectSections(config, element);
-      case 'bg':
-        return backgroundSections(config, element);
     }
   };
-  return [
-    head,
-    actions,
-    ...(element.type === 'bg' ? [] : [boxSection(config, element)]),
-    ...kind(),
-  ];
+  return [head, actions, boxSection(config, element), ...kind()];
 }

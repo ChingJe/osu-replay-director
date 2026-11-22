@@ -121,7 +121,7 @@ function styleHeading(input: StyleSectionInput, fold: HTMLElement): HTMLElement 
  * The style picker: its heading, the tiles of the built-in styles, and the group of installed
  * packs. The picker and the group fold (see `style-fold.ts`); it draws itself again when one does.
  */
-function stylePicker(input: StyleSectionInput): HTMLElement {
+export function stylePicker(input: StyleSectionInput): HTMLElement {
   const { styles, folds } = input;
   const builtin = styles.filter((entry) => entry.pack === undefined);
   const packs = styles.filter((entry) => entry.pack !== undefined);
@@ -202,7 +202,12 @@ function packSection(state: StudioState, style: StyleDefinition): HTMLElement[] 
   const remove = button(
     'Remove pack',
     'remove-style-pack',
-    () => void removeStylePack(style.id, { layout: state.layout, scenes: state.project.scenes }),
+    () =>
+      void removeStylePack(style.id, {
+        layout: state.layout,
+        scenes: state.project.scenes,
+        thumbnail: state.project.thumbnail,
+      }),
   );
   return [
     section('Pack'),
@@ -219,12 +224,14 @@ function packSection(state: StudioState, style: StyleDefinition): HTMLElement[] 
   ];
 }
 
-/** The section's rows: picker, note, the caller's rows, options, "Reset options" and the pack's info. */
-export function styleSection(input: StyleSectionInput): HTMLElement[] {
+/**
+ * The rows under the picker: the note when the style is not installed, the caller's rows, the
+ * options, "Reset options" and the pack's info.
+ */
+export function styleDetails(input: StyleSectionInput): HTMLElement[] {
   const { styles } = input;
   const style = styles.find((entry) => entry.id === input.styleId);
   const parts: HTMLElement[] = [];
-  if (styles.length > 0) parts.push(stylePicker(input));
   // A style that is not installed: it is drawn in the type's default.
   const { warning } = resolveStyle(currentStyles(), input.type, input.styleId);
   if (warning !== null) parts.push(problem(describeStyleWarning(warning)));
@@ -246,4 +253,9 @@ export function styleSection(input: StyleSectionInput): HTMLElement[] {
   }
   parts.push(...packSection(input.state, style));
   return parts;
+}
+
+/** The section's rows: picker, then the details. */
+export function styleSection(input: StyleSectionInput): HTMLElement[] {
+  return [...(input.styles.length > 0 ? [stylePicker(input)] : []), ...styleDetails(input)];
 }

@@ -23,14 +23,13 @@ export const ELEMENT_HANDLES: Readonly<Record<ThumbnailElement['type'], readonly
   mods: ['nw', 'ne', 'se', 'sw'],
   image: ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'],
   rect: ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'],
-  bg: [],
 };
 
 export function findElement(
   design: Readonly<ThumbnailDesign>,
   id: string | null,
 ): ThumbnailElement | undefined {
-  return id === null ? undefined : design.elements.find((element) => element.id === id);
+  return id === null ? undefined : design.layers.find((element) => element.id === id);
 }
 
 /**
@@ -45,7 +44,7 @@ export function updateElement(
 ): ThumbnailDesign {
   return {
     ...design,
-    elements: design.elements.map((element) =>
+    layers: design.layers.map((element) =>
       element.id === id
         ? fitElement<ThumbnailElement>({ ...element, ...change } as ThumbnailElement)
         : element,
@@ -55,7 +54,7 @@ export function updateElement(
 
 /** Whether `design` has room for another element. */
 export function hasRoom(design: Readonly<ThumbnailDesign>): boolean {
-  return design.elements.length < THUMBNAIL_LIMITS.elements;
+  return design.layers.length < THUMBNAIL_LIMITS.layers;
 }
 
 /** `design` with a new element of `type` on top, and its id; null when it has no room. */
@@ -66,12 +65,12 @@ export function addElement(
 ): { design: ThumbnailDesign; id: string } | null {
   if (!hasRoom(design)) return null;
   const id = newElementId(design);
-  return { design: { ...design, elements: [...design.elements, newElement(type, id, name)] }, id };
+  return { design: { ...design, layers: [...design.layers, newElement(type, id, name)] }, id };
 }
 
 /** A name for a new element of a kind called `kind`: "Text 2" when there is a "Text 1". */
 export function newName(design: Readonly<ThumbnailDesign>, kind: string): string {
-  const taken = new Set(design.elements.map((element) => element.name));
+  const taken = new Set(design.layers.map((element) => element.name));
   let number = 1;
   while (taken.has(`${kind} ${number}`)) number++;
   return `${kind} ${number}`;
@@ -79,15 +78,15 @@ export function newName(design: Readonly<ThumbnailDesign>, kind: string): string
 
 /**
  * `design` with a copy of the element `id` just above it, a little down and right, and its id;
- * null for the background or when the design has no room.
+ * null when the design has no room.
  */
 export function duplicateElement(
   design: Readonly<ThumbnailDesign>,
   id: string,
 ): { design: ThumbnailDesign; id: string } | null {
-  const index = design.elements.findIndex((element) => element.id === id);
-  const original = design.elements[index];
-  if (original === undefined || original.type === 'bg' || !hasRoom(design)) return null;
+  const index = design.layers.findIndex((element) => element.id === id);
+  const original = design.layers[index];
+  if (original === undefined || !hasRoom(design)) return null;
   const copy = fitElement<ThumbnailElement>({
     ...structuredClone(original),
     id: newElementId(design),
@@ -95,30 +94,26 @@ export function duplicateElement(
     x: original.x + DUPLICATE_OFFSET,
     y: original.y + DUPLICATE_OFFSET,
   });
-  const elements = [...design.elements];
-  elements.splice(index + 1, 0, copy);
-  return { design: { ...design, elements }, id: copy.id };
+  const layers = [...design.layers];
+  layers.splice(index + 1, 0, copy);
+  return { design: { ...design, layers }, id: copy.id };
 }
 
 export function deleteElement(design: Readonly<ThumbnailDesign>, id: string): ThumbnailDesign {
-  return { ...design, elements: design.elements.filter((element) => element.id !== id) };
+  return { ...design, layers: design.layers.filter((element) => element.id !== id) };
 }
 
-/**
- * `design` with the element `id` moved to `index` of the back-to-front order: never behind the
- * background, which stays first.
- */
+/** `design` with the layer `id` moved to `index` of the back-to-front order. */
 export function moveInOrder(
   design: Readonly<ThumbnailDesign>,
   id: string,
   index: number,
 ): ThumbnailDesign {
   const element = findElement(design, id);
-  if (element === undefined || element.type === 'bg') return design;
-  const rest = design.elements.filter((entry) => entry.id !== id);
-  const lowest = rest[0]?.type === 'bg' ? 1 : 0;
-  rest.splice(Math.max(lowest, Math.min(rest.length, index)), 0, element);
-  return { ...design, elements: rest };
+  if (element === undefined) return design;
+  const rest = design.layers.filter((entry) => entry.id !== id);
+  rest.splice(Math.max(0, Math.min(rest.length, index)), 0, element);
+  return { ...design, layers: rest };
 }
 
 /** `box` moved by `dx`, `dy`. */

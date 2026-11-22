@@ -4,7 +4,8 @@
  * colours by status, the mods' layout and the unknown tokens' warning.
  */
 import { describe, expect, it } from 'vitest';
-import { newElement, templateDesign } from '@ord/core';
+import { newElement, newThumbnailDesign } from '@ord/core';
+import type { ThumbnailDesign } from '@ord/core';
 import type { BadgeElement, ModsElement, RectElement, TextElement } from '@ord/core';
 import {
   addElement,
@@ -53,42 +54,52 @@ describe('thumbnail text layout', () => {
 });
 
 describe('thumbnail design edits', () => {
-  const design = templateDesign('bold');
+  /** A design with a text, a rectangle and a picture. */
+  function layered(): ThumbnailDesign {
+    const made = newThumbnailDesign();
+    made.layers = [
+      newElement('text', 'user-1', 'Song title'),
+      newElement('rect', 'user-2', 'Band'),
+      newElement('image', 'user-3', 'Logo'),
+    ];
+    return made;
+  }
+  const design = layered();
 
-  it('adds elements on top with new ids and names', () => {
+  it('adds layers on top with new ids and names', () => {
     const added = addElement(design, 'text', newName(design, 'Text'))!;
-    expect(added.design.elements.at(-1)?.id).toBe(added.id);
-    expect(added.id.startsWith('user-')).toBe(true);
+    expect(added.design.layers.at(-1)?.id).toBe(added.id);
+    expect(added.id).toBe('user-4');
+    // The new layer is called "Text 1", so the next is "Text 2".
+    expect(added.design.layers.at(-1)?.name).toBe('Text 1');
     expect(newName(added.design, 'Text')).toBe('Text 2');
-    expect(design.elements).toHaveLength(added.design.elements.length - 1);
+    expect(design.layers).toHaveLength(added.design.layers.length - 1);
   });
 
-  it('duplicates above the original, offset; never the background', () => {
-    const copy = duplicateElement(design, 'title');
+  it('duplicates above the original, offset', () => {
+    const copy = duplicateElement(design, 'user-1');
     expect(copy).not.toBeNull();
-    const elements = copy!.design.elements;
-    const index = elements.findIndex((element) => element.id === 'title');
-    expect(elements[index + 1]?.id).toBe(copy!.id);
-    expect(elements[index + 1]?.x).toBe(elements[index]!.x + 24);
-    expect(elements[index + 1]?.name).toBe('Song title copy');
-    expect(duplicateElement(design, 'bg')).toBeNull();
+    const { layers } = copy!.design;
+    const index = layers.findIndex((layer) => layer.id === 'user-1');
+    expect(layers[index + 1]?.id).toBe(copy!.id);
+    expect(layers[index + 1]?.x).toBe(layers[index]!.x + 24);
+    expect(layers[index + 1]?.name).toBe('Song title copy');
     expect(duplicateElement(design, 'nothing')).toBeNull();
   });
 
-  it('reorders without going behind the background', () => {
-    const back = moveInOrder(design, 'title', 0);
-    expect(back.elements[0]?.id).toBe('bg');
-    expect(back.elements[1]?.id).toBe('title');
-    const front = moveInOrder(design, 'title', 999);
-    expect(front.elements.at(-1)?.id).toBe('title');
-    expect(moveInOrder(design, 'bg', 5)).toBe(design);
+  it('reorders anywhere in the back-to-front order', () => {
+    const back = moveInOrder(design, 'user-3', 0);
+    expect(back.layers.map((layer) => layer.id)).toEqual(['user-3', 'user-1', 'user-2']);
+    const front = moveInOrder(design, 'user-1', 999);
+    expect(front.layers.at(-1)?.id).toBe('user-1');
+    expect(moveInOrder(design, 'nothing', 1)).toBe(design);
   });
 
   it('updates and deletes by id', () => {
-    const moved = updateElement(design, 'title', { x: 5 });
-    expect(findElement(moved, 'title')?.x).toBe(5);
-    expect(findElement(design, 'title')?.x).not.toBe(5);
-    expect(findElement(deleteElement(design, 'title'), 'title')).toBeUndefined();
+    const moved = updateElement(design, 'user-1', { x: 5 });
+    expect(findElement(moved, 'user-1')?.x).toBe(5);
+    expect(findElement(design, 'user-1')?.x).not.toBe(5);
+    expect(findElement(deleteElement(design, 'user-1'), 'user-1')).toBeUndefined();
     expect(findElement(design, null)).toBeUndefined();
   });
 });

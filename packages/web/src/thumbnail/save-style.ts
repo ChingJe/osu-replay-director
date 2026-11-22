@@ -1,18 +1,13 @@
 /**
- * "Save as thumbnail style": the thumbnail's design (its layout, styling and the values typed for
- * its tokens; never whose play it shows) becomes the thumbnail part of a layout preset, and the
+ * "Save as thumbnail style": the thumbnail's design (its style and the style's options, its
+ * layers and the values typed for its tokens; never whose play it shows) becomes the thumbnail part of a layout preset, and the
  * YouTube title and description templates its YouTube part unless the user leaves them out;
  * either into the layout preset the project was made with or as a new layout preset of those parts alone.
- * The pictures it shows are packed with the layout preset. The accent stays the layout preset's (its theme
+ * The pictures it shows (the layers' and those the style's options name) are packed with the layout preset, and so is the style's pack when it is an installed one. The accent stays the layout preset's (its theme
  * part).
  */
 
-import {
-  LAYOUT_PRESET_LIMITS,
-  LAYOUT_PRESET_PARTS,
-  THUMBNAIL_TEMPLATES,
-  layoutPresetWithParts,
-} from '@ord/core';
+import { LAYOUT_PRESET_LIMITS, LAYOUT_PRESET_PARTS, layoutPresetWithParts } from '@ord/core';
 import type {
   LayoutPresetParts,
   StoredLayoutPreset,
@@ -23,7 +18,8 @@ import { layoutPresetAssets, refreshAssets } from '../assets/asset-catalogue.ts'
 import { el } from '../dom.ts';
 import { call } from '../ipc.ts';
 import type { LayoutPresetLibrary } from '../layout-presets/layout-preset-library.ts';
-import { newLayoutPreset } from '../layout-presets/layout-preset-look.ts';
+import { installedPacksUsedBy, newLayoutPreset } from '../layout-presets/layout-preset-look.ts';
+import { currentStyles } from '../render/pack/installed-packs.ts';
 import { openDialog } from '../ui/dialog.ts';
 
 /** Where the style is saved: into a layout preset of the library, or as a new one called `name`. */
@@ -77,7 +73,7 @@ function askTarget(applied: StoredLayoutPreset | null, suggested: string): Promi
     sync();
     dialog.body.append(
       el('p', {
-        text: 'Saves the layout and styling of every element and the values you typed, not the replay’s data: other replays get the same look with their own data.',
+        text: 'Saves the style with its options, your layers and the values you typed, not the replay’s data: other replays get the same look with their own data.',
       }),
       el('label', { class: 'thumb-choice' }, [
         intoLayoutPreset,
@@ -131,8 +127,8 @@ export async function saveThumbnailStyle(
   layoutPresetId: string | null,
 ): Promise<string | null> {
   const applied = layoutPresets.find(layoutPresetId);
-  const template = THUMBNAIL_TEMPLATES.find((entry) => entry.id === design.templateId);
-  const target = await askTarget(applied, `${template?.name ?? 'My'} thumbnail`);
+  const style = currentStyles().get(design.styleId);
+  const target = await askTarget(applied, `${style?.name ?? 'My'} thumbnail`);
   if (target === null) return null;
   const files = layoutPresetAssets({ thumb: design }, await refreshAssets());
   if (files === null) {
@@ -144,11 +140,14 @@ export async function saveThumbnailStyle(
     const { stored } = target;
     const listed = new Map(stored.layoutPreset.assets.map((asset) => [asset.sha256, asset]));
     for (const file of files) listed.set(file.sha256, file);
+    const packs = new Map(stored.layoutPreset.stylePacks.map((pack) => [pack.id, pack]));
+    for (const pack of installedPacksUsedBy(parts)) packs.set(pack.id, pack);
     const layoutPreset = layoutPresetWithParts(
       {
         ...stored.layoutPreset,
         parts: { ...stored.layoutPreset.parts, ...parts },
         assets: [...listed.values()],
+        stylePacks: [...packs.values()],
       },
       LAYOUT_PRESET_PARTS,
     );

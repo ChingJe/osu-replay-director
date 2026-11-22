@@ -33,7 +33,7 @@ import {
   resolveSceneLooks,
   sceneStyleTiming,
   sameData,
-  templateDesign,
+  newThumbnailDesign,
 } from '@ord/core';
 import type {
   AssetRef,
@@ -164,14 +164,14 @@ function readScenes(value: unknown): ProjectScenes | null {
 }
 
 /**
- * The thumbnail stored as `value`; one that does not pass keeps what does (its other elements
+ * The thumbnail stored as `value`; one that does not pass keeps what does (its other layers
  * and values).
  */
 function readThumbnail(value: unknown): ThumbnailDesign {
   const kept = keptThumbnailDesign(value);
   if (kept === null) {
     console.warn('The thumbnail kept with this project could not be read; it starts again.');
-    return templateDesign();
+    return newThumbnailDesign();
   }
   if (kept.dropped > 0) {
     console.warn(
@@ -304,7 +304,7 @@ export function defaultLook(scenes: SceneDefaults): ProjectLook {
     scenes: copyScenes(scenes),
     layoutPresetId: null,
     edited: false,
-    thumbnail: templateDesign(),
+    thumbnail: newThumbnailDesign(),
     youtube: { ...DEFAULT_YOUTUBE_TEMPLATES },
   };
 }
