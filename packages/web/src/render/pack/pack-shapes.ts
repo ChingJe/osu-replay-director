@@ -5,7 +5,7 @@
  * rest of the HUD these are drawn without antialiasing.
  */
 
-import { FillGradient } from 'pixi.js';
+import { DOMAdapter, FillGradient, ImageSource, Matrix, Texture } from 'pixi.js';
 import type { Graphics } from 'pixi.js';
 import { colourNumber, radialLayout, stopPositions } from '@ord/core';
 import type {
@@ -52,6 +52,38 @@ function gradientFill(gradient: Gradient, width: number, height: number): FillGr
   });
 }
 
+/** The side of the texture a round fill is painted into, pixels. */
+const ROUND_TEXTURE = 256;
+
+/**
+ * A radial gradient whose texture is the gradient and nothing else. PixiJS's own paints the
+ * colour of the last stop under the gradient (to colour what lies beyond its outer circle), so a
+ * stop with an alpha is laid over that colour: a vignette that is clear in the middle comes out
+ * dark. Here the texture is the square that holds the outer circle, which the shape never leaves,
+ * so there is nothing beyond the circle to colour and a stop is drawn as it is.
+ */
+class RoundFill extends FillGradient {
+  override buildRadialGradient(): void {
+    if (this.texture) return;
+    const canvas = DOMAdapter.get().createCanvas(ROUND_TEXTURE, ROUND_TEXTURE);
+    const context = canvas.getContext('2d')!;
+    const middle = ROUND_TEXTURE / 2;
+    const gradient = context.createRadialGradient(middle, middle, 0, middle, middle, middle);
+    for (const stop of this.colorStops) gradient.addColorStop(stop.offset, stop.color);
+    context.fillStyle = gradient;
+    context.fillRect(0, 0, ROUND_TEXTURE, ROUND_TEXTURE);
+    this.texture = new Texture({
+      source: new ImageSource({ resource: canvas, addressMode: 'clamp-to-edge' }),
+    });
+    // The texture covers the circle's own square, in the shape's pixels.
+    const radius = this.outerRadius;
+    const placing = new Matrix();
+    placing.scale((2 * radius) / ROUND_TEXTURE, (2 * radius) / ROUND_TEXTURE);
+    placing.translate(this.center.x - radius, this.center.y - radius);
+    this.transform = placing;
+  }
+}
+
 /**
  * A round fill: centred on the box and as far as its farthest corner (further when a stop lies
  * past 100 %). It is laid in the shape's own pixels (`global`), so that it stays a circle in a
@@ -59,7 +91,7 @@ function gradientFill(gradient: Gradient, width: number, height: number): FillGr
  */
 function radialFill(gradient: RadialGradient, width: number, height: number): FillGradient {
   const { radius, offsets } = radialLayout(gradient.stops, width, height);
-  return new FillGradient({
+  return new RoundFill({
     type: 'radial',
     center: { x: width / 2, y: height / 2 },
     innerRadius: 0,

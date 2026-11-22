@@ -199,6 +199,10 @@ describe('a radial gradient fill', () => {
       center: fill.center === null ? null : { ...fill.center },
       outerRadius: fill.outerRadius,
       offsets: fill.colorStops.map((stop) => stop.offset),
+      /** Where the corners of the gradient's texture are in the shape's pixels. */
+      corners: [fill.transform.apply({ x: 0, y: 0 }), fill.transform.apply({ x: 256, y: 256 })].map(
+        (point) => [point.x, point.y],
+      ),
     };
     view.destroy();
     return read;
@@ -214,6 +218,12 @@ describe('a radial gradient fill', () => {
     expect(fill.center).toEqual({ x: 100, y: 50 });
     expect(fill.outerRadius).toBeCloseTo(Math.hypot(200, 100) / 2, 9);
     expect(fill.offsets).toEqual([0.5, 1]);
+    // The texture is the square that holds the circle, centred on it.
+    const radius = Math.hypot(200, 100) / 2;
+    expect(fill.corners[0]![0]).toBeCloseTo(100 - radius, 9);
+    expect(fill.corners[0]![1]).toBeCloseTo(50 - radius, 9);
+    expect(fill.corners[1]![0]).toBeCloseTo(100 + radius, 9);
+    expect(fill.corners[1]![1]).toBeCloseTo(50 + radius, 9);
   });
 
   it('reaches further for a stop past 100 %, and spreads its stops over the longer radius', () => {
