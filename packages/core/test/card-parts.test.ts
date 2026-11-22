@@ -28,7 +28,7 @@ import type { PartContext } from '../src/style-pack/builtin/cards/parts/index.ts
 import { ACCENT_PARAM, ARC_CARD_TOKENS } from '../src/style-pack/builtin/cards/tokens.ts';
 import type { StyleNode } from '../src/style-pack/types.ts';
 import { validateStylePack } from '../src/style-pack/validate.ts';
-import { ONLINE, cardFrame } from './card-fixtures.ts';
+import { ONLINE, byId, cardFrame } from './card-fixtures.ts';
 import { outline } from './set-pack-outline.ts';
 
 /** A pack for the results that draws `nodes` and nothing else. */
@@ -234,10 +234,24 @@ describe('the parts of the cards', () => {
     });
   }
 
-  it('a slanted label is as wide as its text needs and leans by its size', () => {
+  it('a slanted label is as wide as its text and leans by its size, whatever the glyphs', () => {
     const frame = cardFrame(partsPack(PARTS.label!), ONLINE, {}, 4000, ARC_CARD_TOKENS.theme);
-    const text = outline(frame);
-    // Two letters at 24 px: 2 × 0.62 × 24 plus the two slants of 8 px and the margin.
-    expect(text).toContain('polygon#tag-plate');
+    const tag = byId(frame, 'tag')!;
+    // "FI" at 24 px is 24 px wide in the fixtures' font; the ends lean by 8 px each.
+    expect(tag.node.width).toBe(24 + 2 * 8);
+    expect(byId(frame, 'tag-left')!.x - tag.x).toBe(0);
+    expect(byId(frame, 'tag-right')!.x - tag.x).toBe(tag.node.width);
+    // A text with another width gets a plate of its own width.
+    const wide = cardFrame(
+      partsPack(PARTS.label!),
+      {
+        ...ONLINE,
+        player: { ...ONLINE.player, online: { ...ONLINE.player.online!, countryCode: 'WWWW' } },
+      },
+      {},
+      4000,
+      ARC_CARD_TOKENS.theme,
+    );
+    expect(byId(wide, 'tag')!.node.width).toBe(48 + 16);
   });
 });

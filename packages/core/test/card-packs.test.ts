@@ -22,7 +22,7 @@ import {
   placed,
   withoutOnline,
 } from './card-fixtures.ts';
-import { statesOf, timeOf } from './card-pack-states.ts';
+import { LONG_AND_WIDE, statesOf, timeOf } from './card-pack-states.ts';
 import type { SceneData } from '../src/scenes/scene-data.ts';
 
 const themeOf = (manifest: StylePackManifest) =>
@@ -118,7 +118,8 @@ describe('the new cards as packs', () => {
       for (const state of statesOf(manifest)) {
         const time = timeOf(state, manifest);
         const frame = cardFrame(manifest, state.data, state.options, time, themeOf(manifest));
-        const inside = contentBox(frame[0]!.type === 'group' ? frame[0].children : []);
+        const root = frame[0];
+        const inside = contentBox(root?.type === 'group' ? root.children : []);
         expect(inside, `${manifest.id} ${state.name}`).not.toBeNull();
         expect(inside!.y + inside!.height / 2, `${manifest.id} ${state.name}`).toBeCloseTo(540, 0);
         expect(inside!.x + inside!.width / 2, `${manifest.id} ${state.name}`).toBeCloseTo(960, 0);
@@ -222,5 +223,77 @@ describe('the beatmap card', () => {
     });
     const title = byId(long, 'title')!.node;
     expect(title.type === 'text' && title.textWidth).toBeLessThanOrEqual(700.01);
+  });
+});
+
+describe('the room the texts of the cards keep', () => {
+  const textRight = (frame: FrameNode[], id: string): number => {
+    const found = byId(frame, id)!;
+    const node = found.node;
+    if (node.type !== 'text') throw new Error(`${id} is not a text`);
+    const left = node.align === 'right' ? found.x - node.textWidth : found.x;
+    return left + node.textWidth;
+  };
+  const textLeft = (frame: FrameNode[], id: string): number => {
+    const found = byId(frame, id)!;
+    const node = found.node;
+    if (node.type !== 'text') throw new Error(`${id} is not a text`);
+    return node.align === 'right' ? found.x - node.textWidth : found.x;
+  };
+
+  it('the long name and its country label end before a rank of seven digits', () => {
+    const frame = settled(PLAYER, LONG_AND_WIDE);
+    const tag = byId(frame, 'country')!;
+    expect(tag.x + tag.node.width).toBeLessThan(textLeft(frame, 'global-rank'));
+    expect(textRight(frame, 'name')).toBeLessThan(tag.x);
+  });
+
+  it('the title, the artist and the mapper end before the stars and the ranked line', () => {
+    const frame = settled(BEATMAP, LONG_AND_WIDE);
+    // The plate of the stars is the text and 22 px either side.
+    const plateLeft = textLeft(frame, 'stars-plate') - 22;
+    expect(textRight(frame, 'title')).toBeLessThan(plateLeft);
+    expect(textRight(frame, 'artist')).toBeLessThan(plateLeft);
+    expect(textRight(frame, 'creator')).toBeLessThan(textLeft(frame, 'ranked-text'));
+  });
+
+  it('keeps the title, version and artist of an offline card inside its panel', () => {
+    const state = statesOf(PLAYER).find((entry) => entry.name.includes('a long title and artist'))!;
+    const frame = settled(PLAYER, state.data);
+    expect(textRight(frame, 'np-artist')).toBeLessThanOrEqual(300 + 1320 - 30);
+  });
+
+  it('draws at most the mods that fit a row at the least size', () => {
+    const state = statesOf(PLAYER).find((entry) => entry.name === '32 mods, settled')!;
+    const frame = settled(PLAYER, state.data);
+    const chips = placed(frame).filter((entry) => entry.node.id === 'mods-chip');
+    expect(chips.length).toBe(Math.floor(600 / (2.7 * 17)));
+    for (const chip of chips) expect(chip.x).toBeGreaterThanOrEqual(984 - 1);
+  });
+});
+
+describe('the entrances of the cards', () => {
+  it('start and last as the cards were designed, by the variables of their packs', () => {
+    const progress = (delay: number, duration: number, easing = 'out-cubic'): string =>
+      `ease((scene.time - ${delay}) / ${duration}, ${easing})`;
+    expect(PLAYER.vars).toMatchObject({
+      m0d560: progress(0, 560),
+      m160d480: progress(160, 480),
+      m240d520: progress(240, 520),
+      m300d1100: progress(300, 1100),
+      m520d520: progress(520, 520),
+      m820d1200io: progress(820, 1200, 'cubic-bezier(0.65, 0, 0.35, 1)'),
+      m1100d600: progress(1100, 600),
+      m2020d300: progress(2020, 300),
+    });
+    expect(BEATMAP.vars).toMatchObject({
+      m0d560: progress(0, 560),
+      m160d480: progress(160, 480),
+      m240d520: progress(240, 520),
+      m320d900: progress(320, 900),
+      m500d520: progress(500, 520),
+      m1050d1100io: progress(1050, 1100, 'cubic-bezier(0.65, 0, 0.35, 1)'),
+      m1300d600: progress(1300, 600),
+    });
   });
 });

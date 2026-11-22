@@ -55,6 +55,16 @@ const LONG_NAMES: SceneData = {
   },
 };
 
+/** The long names with a rank of seven digits and stars of two. */
+export const LONG_AND_WIDE: SceneData = {
+  ...LONG_NAMES,
+  player: {
+    ...LONG_NAMES.player,
+    online: { ...ONLINE.player.online!, globalRank: 1_234_567, countryRank: 123_456 } as OsuUser,
+  },
+  beatmap: { ...LONG_NAMES.beatmap, stars: 10.234 },
+};
+
 /** The play with 32 mods (the most a play lists). */
 const MANY_MODS: SceneData = {
   ...OFFLINE,
@@ -128,6 +138,18 @@ function playerStates(): CardState[] {
     ),
     at('one month of plays', ONE_MONTH, {}, 'settle'),
     at('a long name', LONG_NAMES, {}, 'settle'),
+    at('a long name and a rank of seven digits', LONG_AND_WIDE, {}, 'settle'),
+    at(
+      'without the osu! API, a long title and artist',
+      {
+        ...LONG_NAMES,
+        player: OFFLINE.player,
+        beatmap: { ...LONG_NAMES.beatmap, online: null },
+        online: null,
+      },
+      {},
+      'settle',
+    ),
     at(
       'every switch off',
       ONLINE,
@@ -155,6 +177,7 @@ function beatmapStates(): CardState[] {
     at('without the strain, settled', withoutOnline({ strains: true }), {}, 'settle'),
     at('without the pp calculation, settled', NO_PERFORMANCE, {}, 'settle'),
     at('long names, settled', LONG_NAMES, {}, 'settle'),
+    at('long names and stars of two digits, settled', LONG_AND_WIDE, {}, 'settle'),
     at('HR: the bars have a tick', HR, {}, 'settle'),
     at('EZ: the bars have a tick', EZ, {}, 'settle'),
     at('DT: bpm and length before the mod', DT, {}, 'settle'),

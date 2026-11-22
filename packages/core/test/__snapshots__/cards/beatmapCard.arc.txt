@@ -14,6 +14,7 @@ group#card 0,0 1920x1080
       text#mapped-by 236,0 0x0 "mapped by" body 28 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
       text#creator 374,0 0x0 "Kaelin" body 28 w700 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
   group#stars 0,252 0x0 opacity 0
+    text#stars-plate 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #000000@0
     text#stars-text 1562,0 0x0 "★ 0.00" numbers 72 w900 right/top #ffd966
   group#ranked 1084,368 0x0 opacity 0
     group#ranked-row 0,0 500x30
@@ -32,7 +33,7 @@ group#card 0,0 1920x1080
             rect#bar-ar-empty 0,0 526x42 fill #7ee07a@0.22
             rect#bar-ar-fill 0,0 0x42 fill #7ee07a
             rect#bar-ar-base 428.36,0 4x42 fill #ffffff opacity 0
-            text#bar-ar-detail 14,21 0x0 "400 ms" body 22 w800 left/middle #16181b opacity 0
+            text#bar-ar-detail 14,21 0x0 "400 ms" body 22 w800 left/middle #f0f0f0 opacity 0
             text#bar-ar-figure 512,21 0x0 "0.00" numbers 24 w900 right/middle #ffffff shadow 0,2 blur 0 #000000@0.55
         group#bar-od 660,0 0x0 opacity 0
           text#bar-od-name 0,21 0x0 "OD" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
@@ -40,14 +41,14 @@ group#card 0,0 1920x1080
             rect#bar-od-empty 0,0 526x42 fill #b98cff@0.22
             rect#bar-od-fill 0,0 0x42 fill #b98cff
             rect#bar-od-base 380.55,0 4x42 fill #ffffff opacity 0
-            text#bar-od-detail 14,21 0x0 "±21 ms" body 22 w800 left/middle #16181b opacity 0
+            text#bar-od-detail 14,21 0x0 "±21 ms" body 22 w800 left/middle #f0f0f0 opacity 0
             text#bar-od-figure 512,21 0x0 "0.00" numbers 24 w900 right/middle #ffffff shadow 0,2 blur 0 #000000@0.55
         group#bar-cs 30,62 0x0 opacity 0
           text#bar-cs-name 0,21 0x0 "CS" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           group#bar-cs-track 64,0 526x42 clip
             rect#bar-cs-empty 0,0 526x42 fill #ff7d7d@0.22
             rect#bar-cs-fill 0,0 0x42 fill #ff7d7d
-            text#bar-cs-detail 14,21 0x0 "36 px" body 22 w800 left/middle #16181b opacity 0
+            text#bar-cs-detail 14,21 0x0 "36 px" body 22 w800 left/middle #f0f0f0 opacity 0
             text#bar-cs-figure 512,21 0x0 "0.0" numbers 24 w900 right/middle #ffffff shadow 0,2 blur 0 #000000@0.55
         group#bar-hp 660,62 0x0 opacity 0
           text#bar-hp-name 0,21 0x0 "HP" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
@@ -115,6 +116,7 @@ group#card 0,0 1920x1080
       text#mapped-by 236,0 0x0 "mapped by" body 28 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
       text#creator 374,0 0x0 "Kaelin" body 28 w700 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
   group#stars 0,252 0x0 opacity 1
+    text#stars-plate 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #000000@0
     text#stars-text 1562,0 0x0 "★ 5.82" numbers 72 w900 right/top #ffd966
   group#ranked 1084,368 0x0 opacity 0
     group#ranked-row 0,0 500x30
@@ -141,14 +143,14 @@ group#card 0,0 1920x1080
             rect#bar-od-empty 0,0 526x42 fill #b98cff@0.22
             rect#bar-od-fill 0,0 0x42 fill #b98cff
             rect#bar-od-base 380.55,0 4x42 fill #ffffff opacity 0
-            text#bar-od-detail 14,21 0x0 "±21 ms" body 22 w800 left/middle #16181b opacity 0
+            text#bar-od-detail 14,21 0x0 "±21 ms" body 22 w800 left/middle #f0f0f0 opacity 0
             text#bar-od-figure 512,21 0x0 "0.00" numbers 24 w900 right/middle #ffffff shadow 0,2 blur 0 #000000@0.55
         group#bar-cs 30,62 0x0 opacity 0
           text#bar-cs-name 0,21 0x0 "CS" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           group#bar-cs-track 64,0 526x42 clip
             rect#bar-cs-empty 0,0 526x42 fill #ff7d7d@0.22
             rect#bar-cs-fill 0,0 0x42 fill #ff7d7d
-            text#bar-cs-detail 14,21 0x0 "36 px" body 22 w800 left/middle #16181b opacity 0
+            text#bar-cs-detail 14,21 0x0 "36 px" body 22 w800 left/middle #f0f0f0 opacity 0
             text#bar-cs-figure 512,21 0x0 "0.0" numbers 24 w900 right/middle #ffffff shadow 0,2 blur 0 #000000@0.55
         group#bar-hp 660,62 0x0 opacity 0
           text#bar-hp-name 0,21 0x0 "HP" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
@@ -216,6 +218,7 @@ group#card 0,0 1920x1080
       text#mapped-by 236,0 0x0 "mapped by" body 28 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
       text#creator 374,0 0x0 "Kaelin" body 28 w700 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
   group#stars 0,252 0x0
+    text#stars-plate 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #000000@0
     text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #ffd966
   group#ranked 1084,368 0x0 opacity 0.7
     group#ranked-row 0,0 500x30
@@ -235,7 +238,7 @@ group#card 0,0 1920x1080
             rect#bar-ar-fill 0,0 494.11x42 fill #7ee07a
             rect#bar-ar-base 428.36,0 4x42 fill #ffffff
             text#bar-ar-detail 14,21 0x0 "400 ms" body 22 w800 left/middle #16181b
-            text#bar-ar-figure 512,21 0x0 "10.33" numbers 24 w900 right/middle #ffffff shadow 0,2 blur 0 #000000@0.55
+            text#bar-ar-figure 512,21 0x0 "10.33" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
         group#bar-od 660,0 0x0
           text#bar-od-name 0,21 0x0 "OD" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           group#bar-od-track 64,0 526x42 clip
@@ -243,7 +246,7 @@ group#card 0,0 1920x1080
             rect#bar-od-fill 0,0 467.57x42 fill #b98cff
             rect#bar-od-base 380.55,0 4x42 fill #ffffff
             text#bar-od-detail 14,21 0x0 "±21 ms" body 22 w800 left/middle #16181b
-            text#bar-od-figure 512,21 0x0 "9.78" numbers 24 w900 right/middle #ffffff shadow 0,2 blur 0 #000000@0.55
+            text#bar-od-figure 512,21 0x0 "9.78" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
         group#bar-cs 30,62 0x0
           text#bar-cs-name 0,21 0x0 "CS" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           group#bar-cs-track 64,0 526x42 clip
@@ -317,6 +320,7 @@ group#card 0,0 1920x1080
       text#mapped-by 236,0 0x0 "mapped by" body 28 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
       text#creator 374,0 0x0 "Kaelin" body 28 w700 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
   group#stars 0,252 0x0
+    text#stars-plate 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #000000@0
     text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #ffd966
   group#ranked 1084,368 0x0
     group#ranked-row 0,0 500x30
@@ -336,7 +340,7 @@ group#card 0,0 1920x1080
             rect#bar-ar-fill 0,0 494.11x42 fill #7ee07a
             rect#bar-ar-base 428.36,0 4x42 fill #ffffff
             text#bar-ar-detail 14,21 0x0 "400 ms" body 22 w800 left/middle #16181b
-            text#bar-ar-figure 512,21 0x0 "10.33" numbers 24 w900 right/middle #ffffff shadow 0,2 blur 0 #000000@0.55
+            text#bar-ar-figure 512,21 0x0 "10.33" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
         group#bar-od 660,0 0x0
           text#bar-od-name 0,21 0x0 "OD" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           group#bar-od-track 64,0 526x42 clip
@@ -344,7 +348,7 @@ group#card 0,0 1920x1080
             rect#bar-od-fill 0,0 467.57x42 fill #b98cff
             rect#bar-od-base 380.55,0 4x42 fill #ffffff
             text#bar-od-detail 14,21 0x0 "±21 ms" body 22 w800 left/middle #16181b
-            text#bar-od-figure 512,21 0x0 "9.78" numbers 24 w900 right/middle #ffffff shadow 0,2 blur 0 #000000@0.55
+            text#bar-od-figure 512,21 0x0 "9.78" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
         group#bar-cs 30,62 0x0
           text#bar-cs-name 0,21 0x0 "CS" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           group#bar-cs-track 64,0 526x42 clip
@@ -418,6 +422,7 @@ group#card 0,0 1920x1080
       text#mapped-by 236,0 0x0 "mapped by" body 28 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
       text#creator 374,0 0x0 "Kaelin" body 28 w700 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
   group#stars 0,252 0x0
+    text#stars-plate 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #000000@0
     text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #ffd966
   group#ranked 1084,368 0x0
     group#ranked-row 0,0 500x30
@@ -437,7 +442,7 @@ group#card 0,0 1920x1080
             rect#bar-ar-fill 0,0 494.11x42 fill #7ee07a
             rect#bar-ar-base 428.36,0 4x42 fill #ffffff
             text#bar-ar-detail 14,21 0x0 "400 ms" body 22 w800 left/middle #16181b
-            text#bar-ar-figure 512,21 0x0 "10.33" numbers 24 w900 right/middle #ffffff shadow 0,2 blur 0 #000000@0.55
+            text#bar-ar-figure 512,21 0x0 "10.33" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
         group#bar-od 660,0 0x0
           text#bar-od-name 0,21 0x0 "OD" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           group#bar-od-track 64,0 526x42 clip
@@ -445,7 +450,7 @@ group#card 0,0 1920x1080
             rect#bar-od-fill 0,0 467.57x42 fill #b98cff
             rect#bar-od-base 380.55,0 4x42 fill #ffffff
             text#bar-od-detail 14,21 0x0 "±21 ms" body 22 w800 left/middle #16181b
-            text#bar-od-figure 512,21 0x0 "9.78" numbers 24 w900 right/middle #ffffff shadow 0,2 blur 0 #000000@0.55
+            text#bar-od-figure 512,21 0x0 "9.78" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
         group#bar-cs 30,62 0x0
           text#bar-cs-name 0,21 0x0 "CS" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           group#bar-cs-track 64,0 526x42 clip
@@ -521,6 +526,7 @@ group#card 0,0 1920x1080
       text#mapped-by 236,0 0x0 "mapped by" body 28 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
       text#creator 374,0 0x0 "Kaelin" body 28 w700 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
   group#stars 0,252 0x0
+    text#stars-plate 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #000000@0
     text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #ffd966
   group#ranked 1084,368 0x0
     group#ranked-row 0,0 500x30
@@ -540,7 +546,7 @@ group#card 0,0 1920x1080
             rect#bar-ar-fill 0,0 494.11x42 fill #7ee07a
             rect#bar-ar-base 428.36,0 4x42 fill #ffffff
             text#bar-ar-detail 14,21 0x0 "400 ms" body 22 w800 left/middle #16181b
-            text#bar-ar-figure 512,21 0x0 "10.33" numbers 24 w900 right/middle #ffffff shadow 0,2 blur 0 #000000@0.55
+            text#bar-ar-figure 512,21 0x0 "10.33" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
         group#bar-od 660,0 0x0
           text#bar-od-name 0,21 0x0 "OD" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           group#bar-od-track 64,0 526x42 clip
@@ -548,7 +554,7 @@ group#card 0,0 1920x1080
             rect#bar-od-fill 0,0 467.57x42 fill #b98cff
             rect#bar-od-base 380.55,0 4x42 fill #ffffff
             text#bar-od-detail 14,21 0x0 "±21 ms" body 22 w800 left/middle #16181b
-            text#bar-od-figure 512,21 0x0 "9.78" numbers 24 w900 right/middle #ffffff shadow 0,2 blur 0 #000000@0.55
+            text#bar-od-figure 512,21 0x0 "9.78" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
         group#bar-cs 30,62 0x0
           text#bar-cs-name 0,21 0x0 "CS" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           group#bar-cs-track 64,0 526x42 clip
@@ -622,6 +628,7 @@ group#card 0,0 1920x1080
       text#mapped-by 236,0 0x0 "mapped by" body 28 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
       text#creator 374,0 0x0 "Kaelin" body 28 w700 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
   group#stars 0,252 0x0
+    text#stars-plate 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #000000@0
     text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #ffd966
   group#panel-clip 300,418 1320x450 clip
     group#panel 0,0 1320x450
@@ -635,7 +642,7 @@ group#card 0,0 1920x1080
             rect#bar-ar-fill 0,0 494.11x42 fill #7ee07a
             rect#bar-ar-base 428.36,0 4x42 fill #ffffff
             text#bar-ar-detail 14,21 0x0 "400 ms" body 22 w800 left/middle #16181b
-            text#bar-ar-figure 512,21 0x0 "10.33" numbers 24 w900 right/middle #ffffff shadow 0,2 blur 0 #000000@0.55
+            text#bar-ar-figure 512,21 0x0 "10.33" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
         group#bar-od 660,0 0x0
           text#bar-od-name 0,21 0x0 "OD" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           group#bar-od-track 64,0 526x42 clip
@@ -643,7 +650,7 @@ group#card 0,0 1920x1080
             rect#bar-od-fill 0,0 467.57x42 fill #b98cff
             rect#bar-od-base 380.55,0 4x42 fill #ffffff
             text#bar-od-detail 14,21 0x0 "±21 ms" body 22 w800 left/middle #16181b
-            text#bar-od-figure 512,21 0x0 "9.78" numbers 24 w900 right/middle #ffffff shadow 0,2 blur 0 #000000@0.55
+            text#bar-od-figure 512,21 0x0 "9.78" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
         group#bar-cs 30,62 0x0
           text#bar-cs-name 0,21 0x0 "CS" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           group#bar-cs-track 64,0 526x42 clip
@@ -706,6 +713,7 @@ group#card 0,0 1920x1080
       text#mapped-by 236,0 0x0 "mapped by" body 28 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
       text#creator 374,0 0x0 "Kaelin" body 28 w700 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
   group#stars 0,252 0x0
+    text#stars-plate 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #000000@0
     text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #ffd966
   group#panel-clip 300,418 1320x450 clip
     group#panel 0,0 1320x450
@@ -719,7 +727,7 @@ group#card 0,0 1920x1080
             rect#bar-ar-fill 0,0 494.11x42 fill #7ee07a
             rect#bar-ar-base 428.36,0 4x42 fill #ffffff
             text#bar-ar-detail 14,21 0x0 "400 ms" body 22 w800 left/middle #16181b
-            text#bar-ar-figure 512,21 0x0 "10.33" numbers 24 w900 right/middle #ffffff shadow 0,2 blur 0 #000000@0.55
+            text#bar-ar-figure 512,21 0x0 "10.33" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
         group#bar-od 660,0 0x0
           text#bar-od-name 0,21 0x0 "OD" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           group#bar-od-track 64,0 526x42 clip
@@ -727,7 +735,7 @@ group#card 0,0 1920x1080
             rect#bar-od-fill 0,0 467.57x42 fill #b98cff
             rect#bar-od-base 380.55,0 4x42 fill #ffffff
             text#bar-od-detail 14,21 0x0 "±21 ms" body 22 w800 left/middle #16181b
-            text#bar-od-figure 512,21 0x0 "9.78" numbers 24 w900 right/middle #ffffff shadow 0,2 blur 0 #000000@0.55
+            text#bar-od-figure 512,21 0x0 "9.78" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
         group#bar-cs 30,62 0x0
           text#bar-cs-name 0,21 0x0 "CS" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           group#bar-cs-track 64,0 526x42 clip
@@ -790,6 +798,7 @@ group#card 0,0 1920x1080
       text#mapped-by 236,0 0x0 "mapped by" body 28 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
       text#creator 374,0 0x0 "Kaelin" body 28 w700 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
   group#stars 0,359 0x0
+    text#stars-plate 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #000000@0
     text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #ffd966
   group#ranked 1084,475 0x0
     group#ranked-row 0,0 500x30
@@ -809,7 +818,7 @@ group#card 0,0 1920x1080
             rect#bar-ar-fill 0,0 494.11x42 fill #7ee07a
             rect#bar-ar-base 428.36,0 4x42 fill #ffffff
             text#bar-ar-detail 14,21 0x0 "400 ms" body 22 w800 left/middle #16181b
-            text#bar-ar-figure 512,21 0x0 "10.33" numbers 24 w900 right/middle #ffffff shadow 0,2 blur 0 #000000@0.55
+            text#bar-ar-figure 512,21 0x0 "10.33" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
         group#bar-od 660,0 0x0
           text#bar-od-name 0,21 0x0 "OD" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           group#bar-od-track 64,0 526x42 clip
@@ -817,7 +826,7 @@ group#card 0,0 1920x1080
             rect#bar-od-fill 0,0 467.57x42 fill #b98cff
             rect#bar-od-base 380.55,0 4x42 fill #ffffff
             text#bar-od-detail 14,21 0x0 "±21 ms" body 22 w800 left/middle #16181b
-            text#bar-od-figure 512,21 0x0 "9.78" numbers 24 w900 right/middle #ffffff shadow 0,2 blur 0 #000000@0.55
+            text#bar-od-figure 512,21 0x0 "9.78" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
         group#bar-cs 30,62 0x0
           text#bar-cs-name 0,21 0x0 "CS" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           group#bar-cs-track 64,0 526x42 clip
@@ -894,7 +903,7 @@ group#card 0,0 1920x1080
             rect#bar-ar-fill 0,0 494.11x42 fill #7ee07a
             rect#bar-ar-base 428.36,0 4x42 fill #ffffff
             text#bar-ar-detail 14,21 0x0 "400 ms" body 22 w800 left/middle #16181b
-            text#bar-ar-figure 512,21 0x0 "10.33" numbers 24 w900 right/middle #ffffff shadow 0,2 blur 0 #000000@0.55
+            text#bar-ar-figure 512,21 0x0 "10.33" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
         group#bar-od 660,0 0x0
           text#bar-od-name 0,21 0x0 "OD" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           group#bar-od-track 64,0 526x42 clip
@@ -902,7 +911,7 @@ group#card 0,0 1920x1080
             rect#bar-od-fill 0,0 467.57x42 fill #b98cff
             rect#bar-od-base 380.55,0 4x42 fill #ffffff
             text#bar-od-detail 14,21 0x0 "±21 ms" body 22 w800 left/middle #16181b
-            text#bar-od-figure 512,21 0x0 "9.78" numbers 24 w900 right/middle #ffffff shadow 0,2 blur 0 #000000@0.55
+            text#bar-od-figure 512,21 0x0 "9.78" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
         group#bar-cs 30,62 0x0
           text#bar-cs-name 0,21 0x0 "CS" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           group#bar-cs-track 64,0 526x42 clip
@@ -954,9 +963,10 @@ group#card 0,0 1920x1080
     text#artist 0,78 0x0 "An Artist With A Name Almost As Long As The Title Of The Song Itself" body 30 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
     group#mapper-row 0,120 0x0
       text#version 0,0 0x0 "[Somebody's Extra Insane Difficulty Name That Goes On]" body 28 w700 left/top #4aa3df shadow 0,2 blur 0 #000000@0.55
-      text#mapped-by 370,0 0x0 "mapped by" body 28 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
-      text#creator 508,0 0x0 "AMapperWithAVeryLongName" body 28 w700 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+      text#mapped-by 290,0 0x0 "mapped by" body 28 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
+      text#creator 428,0 0x0 "AMapperWithAVeryLongName" body 28 w700 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
   group#stars 0,252 0x0
+    text#stars-plate 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #000000@0
     text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #ffd966
   group#ranked 1084,368 0x0
     group#ranked-row 0,0 500x30
@@ -976,7 +986,7 @@ group#card 0,0 1920x1080
             rect#bar-ar-fill 0,0 494.11x42 fill #7ee07a
             rect#bar-ar-base 428.36,0 4x42 fill #ffffff
             text#bar-ar-detail 14,21 0x0 "400 ms" body 22 w800 left/middle #16181b
-            text#bar-ar-figure 512,21 0x0 "10.33" numbers 24 w900 right/middle #ffffff shadow 0,2 blur 0 #000000@0.55
+            text#bar-ar-figure 512,21 0x0 "10.33" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
         group#bar-od 660,0 0x0
           text#bar-od-name 0,21 0x0 "OD" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           group#bar-od-track 64,0 526x42 clip
@@ -984,7 +994,109 @@ group#card 0,0 1920x1080
             rect#bar-od-fill 0,0 467.57x42 fill #b98cff
             rect#bar-od-base 380.55,0 4x42 fill #ffffff
             text#bar-od-detail 14,21 0x0 "±21 ms" body 22 w800 left/middle #16181b
-            text#bar-od-figure 512,21 0x0 "9.78" numbers 24 w900 right/middle #ffffff shadow 0,2 blur 0 #000000@0.55
+            text#bar-od-figure 512,21 0x0 "9.78" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
+        group#bar-cs 30,62 0x0
+          text#bar-cs-name 0,21 0x0 "CS" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+          group#bar-cs-track 64,0 526x42 clip
+            rect#bar-cs-empty 0,0 526x42 fill #ff7d7d@0.22
+            rect#bar-cs-fill 0,0 210.4x42 fill #ff7d7d
+            text#bar-cs-detail 14,21 0x0 "36 px" body 22 w800 left/middle #16181b
+            text#bar-cs-figure 512,21 0x0 "4.0" numbers 24 w900 right/middle #ffffff shadow 0,2 blur 0 #000000@0.55
+        group#bar-hp 660,62 0x0
+          text#bar-hp-name 0,21 0x0 "HP" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+          group#bar-hp-track 64,0 526x42 clip
+            rect#bar-hp-empty 0,0 526x42 fill #6f9bff@0.22
+            rect#bar-hp-fill 0,0 315.6x42 fill #6f9bff
+            text#bar-hp-figure 512,21 0x0 "6.0" numbers 24 w900 right/middle #ffffff shadow 0,2 blur 0 #000000@0.55
+      group#chart-row 0,176 1320x214
+        rect#chart-row-strut 0,0 1320x214 fill none
+        text#chart-title 30,0 0x0 "Difficulty over time" body 22 w700 italic left/top #9aa0a6
+        group#chart 30,38 0x0
+          group#strain-reveal 0,-20 1260x172 clip
+            group#strain-series 0,20 1260x132
+              polygon#strain-layer0 0,0 0x0 323 points 0,132..1260,132 #0d52819168 closed fill #4aa3df@0.18 stroke 3 #4aa3df cap round join round
+          rect#strain-axis 0,132 1260x1 fill #9aa0a6@0.24
+          group#strain-times-first 0,0 0x0
+            text#strain-time-first 0,142 0x0 "0:00" body 20 w700 left/top #9aa0a6
+          group#strain-times-rest 0,0 0x0
+            text#strain-time-rest 295.31,142 0x0 "0:30" body 20 w700 center/top #9aa0a6
+            text#strain-time-rest 590.63,142 0x0 "1:00" body 20 w700 center/top #9aa0a6
+            text#strain-time-rest 885.94,142 0x0 "1:30" body 20 w700 center/top #9aa0a6
+            text#strain-time-rest 1181.25,142 0x0 "2:00" body 20 w700 center/top #9aa0a6
+      group#facts-row 0,390 1320x48
+        rect#facts-row-strut 0,0 1320x48 fill none
+        rect#facts-line 30,0 1260x1 fill #9aa0a6@0.24
+        group#facts-at 30,14 0x0
+          group#facts 0,0 1260x34
+            group#facts-bpm 0,5.2 128x26
+              text#facts-bpm-0 0,20.8 0x0 "270" numbers 26 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+              text#facts-bpm-1 49,20.8 0x0 "(180)" numbers 17 w900 left/baseline #f0f0f0 opacity 0.6
+              text#facts-bpm-2 99.5,20.8 0x0 "bpm" body 19 w700 left/baseline #9aa0a6
+            rect#facts-line1 154,2 1x26 fill #9aa0a6@0.24
+            group#facts-length 181,5.2 113x26
+              text#facts-length-0 0,20.8 0x0 "2:08" numbers 26 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+              text#facts-length-1 62,20.8 0x0 "(3:12)" numbers 17 w900 left/baseline #f0f0f0 opacity 0.6
+            rect#facts-line2 320,2 1x26 fill #9aa0a6@0.24
+            group#facts-combo 347,5.2 135.5x26
+              text#facts-combo-0 0,20.8 0x0 "1,284x" numbers 26 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+              text#facts-combo-1 88,20.8 0x0 "combo" body 19 w700 left/baseline #9aa0a6
+            rect#facts-line3 508.5,2 1x26 fill #9aa0a6@0.24
+            group#facts-favourites 535.5,5.2 93x26
+              text#facts-favourites-0 0,20.8 0x0 "♥ 2,931" numbers 26 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+            rect#facts-line4 654.5,2 1x26 fill #9aa0a6@0.24
+            group#facts-plays 681.5,5.2 174.5x26
+              text#facts-plays-0 0,20.8 0x0 "1,204,331" numbers 26 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+              text#facts-plays-1 127,20.8 0x0 "plays" body 19 w700 left/baseline #9aa0a6
+            rect#facts-line5 882,2 1x26 fill #9aa0a6@0.24
+            group#facts-ranked 909,5.2 197x26
+              text#facts-ranked-0 0,20.8 0x0 "2025-03-14" numbers 26 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+              text#facts-ranked-1 140,20.8 0x0 "ranked" body 19 w700 left/baseline #9aa0a6
+
+## long names and stars of two digits, settled (2150 ms)
+group#card 0,0 1920x1080
+  group#banner 300,212 1320x206 clip
+    rect#banner-base 0,0 1320x206 fill #16181b
+    rect#banner-tint 0,0 1320x206 fill #16181b@0.58
+    rect#banner-rule 0,201 1320x5 fill #4aa3df
+  group#thumb 328,239 250x152
+    rect#thumb-base 0,0 250x152 fill #16181b shadow 0,3 blur 0 #000000@0.45
+  group#titles 612,238 0x0
+    text#title 0,0 0x0 "A Title So Long That It Has To Be Squeezed To Fit Beside The Stars" display 64 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+    text#artist 0,78 0x0 "An Artist With A Name Almost As Long As The Title Of The Song Itself" body 30 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
+    group#mapper-row 0,120 0x0
+      text#version 0,0 0x0 "[Somebody's Extra Insane Difficulty Name That Goes On]" body 28 w700 left/top #4aa3df shadow 0,2 blur 0 #000000@0.55
+      text#mapped-by 290,0 0x0 "mapped by" body 28 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
+      text#creator 428,0 0x0 "AMapperWithAVeryLongName" body 28 w700 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+  group#stars 0,252 0x0
+    text#stars-plate 1562,0 0x0 "★ 10.23" numbers 72 w900 right/top #000000@0
+    text#stars-text 1562,0 0x0 "★ 10.23" numbers 72 w900 right/top #ffd966
+  group#ranked 1084,368 0x0
+    group#ranked-row 0,0 500x30
+      group#ranked-icon 265,0 34x30
+        polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #4aa3df cap round join round
+        polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #4aa3df cap round join round
+      text#ranked-text 311,2 0x0 "Ranked 2025-03-14" body 22 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
+  group#panel-clip 300,418 1320x450 clip
+    group#panel 0,0 1320x450
+      rect#panel-plate 0,0 1320x450 fill #16181b
+      group#bars-row 0,34 1320x142
+        rect#bars-row-strut 0,0 1320x142 fill none
+        group#bar-ar 30,0 0x0
+          text#bar-ar-name 0,21 0x0 "AR" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+          group#bar-ar-track 64,0 526x42 clip
+            rect#bar-ar-empty 0,0 526x42 fill #7ee07a@0.22
+            rect#bar-ar-fill 0,0 494.11x42 fill #7ee07a
+            rect#bar-ar-base 428.36,0 4x42 fill #ffffff
+            text#bar-ar-detail 14,21 0x0 "400 ms" body 22 w800 left/middle #16181b
+            text#bar-ar-figure 512,21 0x0 "10.33" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
+        group#bar-od 660,0 0x0
+          text#bar-od-name 0,21 0x0 "OD" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+          group#bar-od-track 64,0 526x42 clip
+            rect#bar-od-empty 0,0 526x42 fill #b98cff@0.22
+            rect#bar-od-fill 0,0 467.57x42 fill #b98cff
+            rect#bar-od-base 380.55,0 4x42 fill #ffffff
+            text#bar-od-detail 14,21 0x0 "±21 ms" body 22 w800 left/middle #16181b
+            text#bar-od-figure 512,21 0x0 "9.78" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
         group#bar-cs 30,62 0x0
           text#bar-cs-name 0,21 0x0 "CS" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           group#bar-cs-track 64,0 526x42 clip
@@ -1058,6 +1170,7 @@ group#card 0,0 1920x1080
       text#mapped-by 236,0 0x0 "mapped by" body 28 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
       text#creator 374,0 0x0 "Kaelin" body 28 w700 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
   group#stars 0,252 0x0
+    text#stars-plate 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #000000@0
     text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #ffd966
   group#ranked 1084,368 0x0
     group#ranked-row 0,0 500x30
@@ -1077,7 +1190,7 @@ group#card 0,0 1920x1080
             rect#bar-ar-fill 0,0 473.4x42 fill #7ee07a
             rect#bar-ar-base 428.36,0 4x42 fill #ffffff
             text#bar-ar-detail 14,21 0x0 "400 ms" body 22 w800 left/middle #16181b
-            text#bar-ar-figure 512,21 0x0 "9.9" numbers 24 w900 right/middle #ffffff shadow 0,2 blur 0 #000000@0.55
+            text#bar-ar-figure 512,21 0x0 "9.9" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
         group#bar-od 660,0 0x0
           text#bar-od-name 0,21 0x0 "OD" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           group#bar-od-track 64,0 526x42 clip
@@ -1085,7 +1198,7 @@ group#card 0,0 1920x1080
             rect#bar-od-fill 0,0 473.4x42 fill #b98cff
             rect#bar-od-base 380.55,0 4x42 fill #ffffff
             text#bar-od-detail 14,21 0x0 "±21 ms" body 22 w800 left/middle #16181b
-            text#bar-od-figure 512,21 0x0 "9.9" numbers 24 w900 right/middle #ffffff shadow 0,2 blur 0 #000000@0.55
+            text#bar-od-figure 512,21 0x0 "9.9" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
         group#bar-cs 30,62 0x0
           text#bar-cs-name 0,21 0x0 "CS" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           group#bar-cs-track 64,0 526x42 clip
@@ -1160,6 +1273,7 @@ group#card 0,0 1920x1080
       text#mapped-by 236,0 0x0 "mapped by" body 28 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
       text#creator 374,0 0x0 "Kaelin" body 28 w700 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
   group#stars 0,252 0x0
+    text#stars-plate 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #000000@0
     text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #ffd966
   group#ranked 1084,368 0x0
     group#ranked-row 0,0 500x30
@@ -1194,7 +1308,7 @@ group#card 0,0 1920x1080
             rect#bar-cs-empty 0,0 526x42 fill #ff7d7d@0.22
             rect#bar-cs-fill 0,0 105.2x42 fill #ff7d7d
             rect#bar-cs-base 208.4,0 4x42 fill #ffffff
-            text#bar-cs-detail 14,21 0x0 "36 px" body 22 w800 left/middle #16181b
+            text#bar-cs-detail 14,21 0x0 "36 px" body 22 w800 left/middle #f0f0f0
             text#bar-cs-figure 512,21 0x0 "2.0" numbers 24 w900 right/middle #ffffff shadow 0,2 blur 0 #000000@0.55
         group#bar-hp 660,62 0x0
           text#bar-hp-name 0,21 0x0 "HP" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
@@ -1262,6 +1376,7 @@ group#card 0,0 1920x1080
       text#mapped-by 236,0 0x0 "mapped by" body 28 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
       text#creator 374,0 0x0 "Kaelin" body 28 w700 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
   group#stars 0,252 0x0
+    text#stars-plate 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #000000@0
     text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #ffd966
   group#ranked 1084,368 0x0
     group#ranked-row 0,0 500x30
@@ -1281,7 +1396,7 @@ group#card 0,0 1920x1080
             rect#bar-ar-fill 0,0 494.11x42 fill #7ee07a
             rect#bar-ar-base 428.36,0 4x42 fill #ffffff
             text#bar-ar-detail 14,21 0x0 "400 ms" body 22 w800 left/middle #16181b
-            text#bar-ar-figure 512,21 0x0 "10.33" numbers 24 w900 right/middle #ffffff shadow 0,2 blur 0 #000000@0.55
+            text#bar-ar-figure 512,21 0x0 "10.33" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
         group#bar-od 660,0 0x0
           text#bar-od-name 0,21 0x0 "OD" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           group#bar-od-track 64,0 526x42 clip
@@ -1289,7 +1404,7 @@ group#card 0,0 1920x1080
             rect#bar-od-fill 0,0 467.57x42 fill #b98cff
             rect#bar-od-base 380.55,0 4x42 fill #ffffff
             text#bar-od-detail 14,21 0x0 "±21 ms" body 22 w800 left/middle #16181b
-            text#bar-od-figure 512,21 0x0 "9.78" numbers 24 w900 right/middle #ffffff shadow 0,2 blur 0 #000000@0.55
+            text#bar-od-figure 512,21 0x0 "9.78" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
         group#bar-cs 30,62 0x0
           text#bar-cs-name 0,21 0x0 "CS" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           group#bar-cs-track 64,0 526x42 clip
@@ -1363,6 +1478,7 @@ group#card 0,0 1920x1080
       text#mapped-by 236,0 0x0 "mapped by" body 28 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
       text#creator 374,0 0x0 "Kaelin" body 28 w700 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
   group#stars 0,383 0x0
+    text#stars-plate 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #000000@0
     text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #ffd966
   group#ranked 1084,499 0x0
     group#ranked-row 0,0 500x30
@@ -1382,7 +1498,7 @@ group#card 0,0 1920x1080
             rect#bar-ar-fill 0,0 494.11x42 fill #7ee07a
             rect#bar-ar-base 428.36,0 4x42 fill #ffffff
             text#bar-ar-detail 14,21 0x0 "400 ms" body 22 w800 left/middle #16181b
-            text#bar-ar-figure 512,21 0x0 "10.33" numbers 24 w900 right/middle #ffffff shadow 0,2 blur 0 #000000@0.55
+            text#bar-ar-figure 512,21 0x0 "10.33" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
         group#bar-od 660,0 0x0
           text#bar-od-name 0,21 0x0 "OD" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           group#bar-od-track 64,0 526x42 clip
@@ -1390,7 +1506,7 @@ group#card 0,0 1920x1080
             rect#bar-od-fill 0,0 467.57x42 fill #b98cff
             rect#bar-od-base 380.55,0 4x42 fill #ffffff
             text#bar-od-detail 14,21 0x0 "±21 ms" body 22 w800 left/middle #16181b
-            text#bar-od-figure 512,21 0x0 "9.78" numbers 24 w900 right/middle #ffffff shadow 0,2 blur 0 #000000@0.55
+            text#bar-od-figure 512,21 0x0 "9.78" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
         group#bar-cs 30,62 0x0
           text#bar-cs-name 0,21 0x0 "CS" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           group#bar-cs-track 64,0 526x42 clip
@@ -1421,6 +1537,7 @@ group#card 0,0 1920x1080
       text#mapped-by 236,0 0x0 "mapped by" body 28 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
       text#creator 374,0 0x0 "Kaelin" body 28 w700 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
   group#stars 0,252 0x0
+    text#stars-plate 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #000000@0
     text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #ffd966
   group#ranked 1084,368 0x0
     group#ranked-row 0,0 500x30
@@ -1440,7 +1557,7 @@ group#card 0,0 1920x1080
             rect#bar-ar-fill 0,0 494.11x42 fill #7ee07a
             rect#bar-ar-base 428.36,0 4x42 fill #ffffff
             text#bar-ar-detail 14,21 0x0 "400 ms" body 22 w800 left/middle #16181b
-            text#bar-ar-figure 512,21 0x0 "10.33" numbers 24 w900 right/middle #ffffff shadow 0,2 blur 0 #000000@0.55
+            text#bar-ar-figure 512,21 0x0 "10.33" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
         group#bar-od 660,0 0x0
           text#bar-od-name 0,21 0x0 "OD" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           group#bar-od-track 64,0 526x42 clip
@@ -1448,7 +1565,7 @@ group#card 0,0 1920x1080
             rect#bar-od-fill 0,0 467.57x42 fill #b98cff
             rect#bar-od-base 380.55,0 4x42 fill #ffffff
             text#bar-od-detail 14,21 0x0 "±21 ms" body 22 w800 left/middle #16181b
-            text#bar-od-figure 512,21 0x0 "9.78" numbers 24 w900 right/middle #ffffff shadow 0,2 blur 0 #000000@0.55
+            text#bar-od-figure 512,21 0x0 "9.78" numbers 24 w900 right/middle #16181b shadow 0,2 blur 0 #000000@0.55
         group#bar-cs 30,62 0x0
           text#bar-cs-name 0,21 0x0 "CS" body 28 w700 left/middle #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           group#bar-cs-track 64,0 526x42 clip
