@@ -38,7 +38,8 @@ class MediaMemory {
 
   /** Sets the limit (bytes, above zero) and tells the listeners when it changed. */
   setLimit(bytes: number): void {
-    if (!(bytes > 0) || !Number.isFinite(bytes)) throw new RangeError('The limit must be above zero.');
+    if (!(bytes > 0) || !Number.isFinite(bytes))
+      throw new RangeError('The limit must be above zero.');
     if (bytes === this.#limit) return;
     this.#limit = bytes;
     for (const listener of [...this.#listeners]) listener();

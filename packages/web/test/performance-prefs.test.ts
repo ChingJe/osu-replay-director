@@ -23,7 +23,14 @@ describe('the performance settings', () => {
     expect(parsePerformancePrefs({ studioMemoryMb: 512 }).ffmpegFramesInFlight).toBe(
       DEFAULT_PERFORMANCE_PREFS.ffmpegFramesInFlight,
     );
-    for (const bad of [undefined, null, 'big', 3, [], { studioMemoryMb: 100, ffmpegFramesInFlight: 0 }]) {
+    for (const bad of [
+      undefined,
+      null,
+      'big',
+      3,
+      [],
+      { studioMemoryMb: 100, ffmpegFramesInFlight: 0 },
+    ]) {
       expect(parsePerformancePrefs(bad)).toEqual(DEFAULT_PERFORMANCE_PREFS);
     }
     // A number that is not one of the steps (0, a negative, a fraction, a huge one) is not taken.
@@ -35,7 +42,10 @@ describe('the performance settings', () => {
   });
 
   it('belong to this computer: kept in its half only, and written only when changed', () => {
-    const prefs = { ...DEFAULT_PREFS, performance: { studioMemoryMb: 1024, ffmpegFramesInFlight: 6 } };
+    const prefs = {
+      ...DEFAULT_PREFS,
+      performance: { studioMemoryMb: 1024, ffmpegFramesInFlight: 6 },
+    };
     const { portable, machine } = splitPrefs(prefs);
     expect(portable).not.toHaveProperty('performance');
     expect(machine.performance).toEqual({ studioMemoryMb: 1024, ffmpegFramesInFlight: 6 });
@@ -58,7 +68,10 @@ describe('the performance settings', () => {
     const fromFile = parsePrefs(joinPrefs({ performance: { studioMemoryMb: 4096 } }, {}));
     expect(fromFile.performance).toEqual(DEFAULT_PERFORMANCE_PREFS);
     const withMachine = parsePrefs(
-      joinPrefs({ performance: { studioMemoryMb: 4096 } }, { performance: { studioMemoryMb: 512 } }),
+      joinPrefs(
+        { performance: { studioMemoryMb: 4096 } },
+        { performance: { studioMemoryMb: 512 } },
+      ),
     );
     expect(withMachine.performance.studioMemoryMb).toBe(512);
   });

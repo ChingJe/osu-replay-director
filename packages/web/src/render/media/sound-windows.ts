@@ -212,7 +212,9 @@ async function packetOf(file: MediaFile, track: number, n: number): Promise<numb
 
 /** The bytes of a decoded window. */
 function windowBytes(window: SoundWindow | null): number {
-  return window === null ? 0 : window.channels.reduce((sum, channel) => sum + channel.byteLength, 0);
+  return window === null
+    ? 0
+    : window.channels.reduce((sum, channel) => sum + channel.byteLength, 0);
 }
 
 /**

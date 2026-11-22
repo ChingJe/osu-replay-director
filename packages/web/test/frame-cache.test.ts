@@ -5,7 +5,9 @@ import { FrameCache } from '../src/render/media/frame-cache.ts';
 import type { FrameOwner } from '../src/render/media/frame-cache.ts';
 
 /** An owner that shows frame `shownFrame` and records the frames the cache let go of. */
-function owner(shownFrame: number | null = null): FrameOwner & { forgotten: number[]; shownFrame: number | null } {
+function owner(
+  shownFrame: number | null = null,
+): FrameOwner & { forgotten: number[]; shownFrame: number | null } {
   const forgotten: number[] = [];
   return { shownFrame, forgotten, forget: (index) => void forgotten.push(index) };
 }

@@ -307,4 +307,3 @@ describe('sound windows kept in the media memory', () => {
     }
   });
 });
-

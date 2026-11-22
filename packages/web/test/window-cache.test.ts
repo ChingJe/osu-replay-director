@@ -110,7 +110,11 @@ describe('the one limit the budgets are taken from', () => {
       // Windows worth 70 % of the windows' share, in the shared cache.
       const room = mediaMemory.budget('windows') - held;
       const count = Math.floor(room / (4 * MB));
-      fill(windowCache, a, Array.from({ length: count }, (_, i) => i));
+      fill(
+        windowCache,
+        a,
+        Array.from({ length: count }, (_, i) => i),
+      );
       expect(a.forgotten).toEqual([]);
       // Lowering the limit lets go of the windows far from the focus, with no further addition.
       mediaMemory.setLimit(DEFAULT_MEDIA_MEMORY_BYTES / 4);
