@@ -272,8 +272,8 @@ export { sceneValues } from './style-pack/run/scene-values.ts';
 export { radialLayout, stopPositions } from './style-pack/run/gradient-geometry.ts';
 export { sceneClock, sceneTimingOf } from './style-pack/scene-timing.ts';
 export type { ResolvedSceneTiming, SceneClock } from './style-pack/scene-timing.ts';
-export { themeColour, themeTones, themeValues } from './style-pack/run/theme-values.ts';
-export { colourNumber, colourOfHex, mixRgb } from './style-pack/run/values.ts';
+export { themeColour, themeValues } from './style-pack/run/theme-values.ts';
+export { colourNumber, colourOfHex } from './style-pack/run/values.ts';
 export type {
   Colour,
   Gradient,
