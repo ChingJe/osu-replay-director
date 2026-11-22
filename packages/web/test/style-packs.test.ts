@@ -4,7 +4,13 @@
  * packs a layout preset lists.
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import { BUILTIN_STYLES, builtinSceneChoices, defaultOptions, newThumbnailDesign, resolveLayout } from '@ord/core';
+import {
+  BUILTIN_STYLES,
+  builtinSceneChoices,
+  defaultOptions,
+  newThumbnailDesign,
+  resolveLayout,
+} from '@ord/core';
 import type { InstalledStylePack, OptionSpec, VideoLayout } from '@ord/core';
 import { setStyle, elementOf } from '../src/project/layout-edit.ts';
 import { installedPacksUsedBy } from '../src/layout-presets/layout-preset-look.ts';
