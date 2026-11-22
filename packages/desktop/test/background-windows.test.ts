@@ -18,8 +18,9 @@ describe('backgroundWindowsRequested', () => {
 });
 
 describe('backgroundWindowOptions', () => {
-  it('only skips the taskbar in the background', () => {
-    expect(backgroundWindowOptions(true)).toEqual({ skipTaskbar: true });
+  it('skips the taskbar and the screens only in the background', () => {
+    expect(backgroundWindowOptions(true)).toMatchObject({ skipTaskbar: true });
+    expect(backgroundWindowOptions(true).x).toBeLessThan(-10_000);
     expect(backgroundWindowOptions(false)).toEqual({});
   });
 });

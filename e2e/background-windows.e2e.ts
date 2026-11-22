@@ -1,5 +1,5 @@
 // With ORD_TEST_BACKGROUND_WINDOWS=1 (what Windows test runs set) the app's window is shown
-// without the focus, transparent and click-through, and renders like a normal one.
+// without the focus and far outside the screens, and renders like a normal one.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
@@ -15,7 +15,7 @@ afterAll(async () => {
 });
 
 describe('a window in the background', () => {
-  it('is visible to the app yet transparent and without the focus', async () => {
+  it('is shown to the app yet off the screens and without the focus', async () => {
     const state = await launched.app.evaluate(({ BrowserWindow }) => {
       const window = BrowserWindow.getAllWindows()[0]!;
       return {
@@ -25,7 +25,7 @@ describe('a window in the background', () => {
       };
     });
     expect(state.visible).toBe(true);
-    expect(state.opacity).toBe(0);
+    expect(state.x).toBeLessThan(-10_000);
     expect(state.focused).toBe(false);
   });
 
