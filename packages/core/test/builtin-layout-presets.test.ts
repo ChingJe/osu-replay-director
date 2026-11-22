@@ -74,7 +74,7 @@ describe('the built-in presets', () => {
     expect(show.scenes.playerCard.styleId).toBe('builtin:playerCard.compact');
     expect(show.theme).toEqual(DIRECTOR_THEME);
 
-    // A set: the twelve information elements, each in the pack of its type, in the flat scenes.
+    // A set: the twelve information elements, each in the pack of its type, with the cards of its look.
     for (const tokens of SETS) {
       const shown = applyBuiltinLayoutPreset(preset(`builtin:${tokens.id}`), BUILTIN_STYLES);
       expect(
@@ -100,7 +100,12 @@ describe('the built-in presets', () => {
       );
       expect(shown.warnings.elements, tokens.id).toEqual([]);
       expect(shown.warnings.scenes, tokens.id).toEqual([]);
-      expect(shown.scenes.results.styleId).toBe('builtin:results.showcase');
+      // The set's cards are the cards of its own look, with their options at the defaults.
+      for (const kind of ['playerCard', 'beatmapCard', 'results'] as const) {
+        expect(shown.scenes[kind].styleId, `${tokens.id} ${kind}`).toBe(
+          `builtin:${kind}.${tokens.id}`,
+        );
+      }
       expect(shown.theme, tokens.id).toEqual(tokens.theme);
     }
 

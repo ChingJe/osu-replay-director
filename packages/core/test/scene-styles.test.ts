@@ -76,14 +76,23 @@ describe('scene styles', () => {
   it('keep their ids, which projects, presets and layout presets store', () => {
     expect(SCENE_KINDS.flatMap((kind) => BUILTIN_STYLES.stylesOf(kind).map((s) => s.id))).toEqual([
       'builtin:playerCard.arc',
+      'builtin:playerCard.block',
+      'builtin:playerCard.hairline',
+      'builtin:playerCard.arcade',
       'builtin:playerCard.classic',
       'builtin:playerCard.compact',
       'builtin:beatmapCard.arc',
+      'builtin:beatmapCard.block',
+      'builtin:beatmapCard.hairline',
+      'builtin:beatmapCard.arcade',
       'builtin:beatmapCard.classic',
       'builtin:beatmapCard.compact',
       'builtin:results.classic',
       'builtin:results.showcase',
       'builtin:results.arc',
+      'builtin:results.block',
+      'builtin:results.hairline',
+      'builtin:results.arcade',
     ]);
     expect(
       Object.fromEntries(
@@ -100,12 +109,39 @@ describe('scene styles', () => {
         'playCount=true',
         'facts=true',
       ],
+      'builtin:playerCard.block': [
+        'accent=accent',
+        'cover=true',
+        'badges=true',
+        'playCount=true',
+        'facts=true',
+      ],
+      'builtin:playerCard.hairline': [
+        'accent=accent',
+        'cover=true',
+        'badges=true',
+        'playCount=true',
+        'facts=true',
+      ],
+      'builtin:playerCard.arcade': [
+        'accent=accent',
+        'cover=true',
+        'badges=true',
+        'playCount=true',
+        'facts=true',
+      ],
       'builtin:playerCard.classic': ['align=center', 'accent=accent'],
       'builtin:playerCard.compact': ['stats=true', 'playCount=false', 'accent=accent'],
       'builtin:beatmapCard.arc': ['accent=accent', 'chart=true', 'facts=true'],
+      'builtin:beatmapCard.block': ['accent=accent', 'chart=true', 'facts=true'],
+      'builtin:beatmapCard.hairline': ['accent=accent', 'chart=true', 'facts=true'],
+      'builtin:beatmapCard.arcade': ['accent=accent', 'chart=true', 'facts=true'],
       'builtin:beatmapCard.classic': ['align=center', 'accent=accent'],
       'builtin:beatmapCard.compact': ['difficulty=true', 'website=true'],
       'builtin:results.arc': ['accent=accent', 'topPlays=true', 'ppSource=true'],
+      'builtin:results.block': ['accent=accent', 'topPlays=true', 'ppSource=true'],
+      'builtin:results.hairline': ['accent=accent', 'topPlays=true', 'ppSource=true'],
+      'builtin:results.arcade': ['accent=accent', 'topPlays=true', 'ppSource=true'],
       'builtin:results.showcase': ['strain=true', 'ranking=true', 'corners=true', 'ppSource=true'],
     });
   });

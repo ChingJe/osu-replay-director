@@ -125,6 +125,15 @@ const SHOWCASE: BuiltinLayoutPreset = {
   theme: DIRECTOR_THEME,
 };
 
+/** The three cards of a look of the cards (`arc`, `block`, `hairline` or `arcade`), at their defaults. */
+function cardScenes(look: SetTokens['id']): BuiltinLayoutPreset['scenes'] {
+  return {
+    playerCard: { styleId: `builtin:playerCard.${look}`, options: {} },
+    beatmapCard: { styleId: `builtin:beatmapCard.${look}`, options: {} },
+    results: { styleId: `builtin:results.${look}`, options: {} },
+  };
+}
+
 /** An element of a set, in the box every set draws it in (so at its natural size). */
 function setElement(tokens: SetTokens, type: SetElementType): PlacedElement {
   const { x, y, width, height } = SET_BOXES[type];
@@ -132,8 +141,8 @@ function setElement(tokens: SetTokens, type: SetElementType): PlacedElement {
 }
 
 /**
- * The layout preset of a set: its twelve packs in their boxes, the flat scenes and the theme
- * the set comes with.
+ * The layout preset of a set: its twelve packs in their boxes, the cards of its look and the
+ * theme the set comes with.
  */
 function setPreset(tokens: SetTokens): BuiltinLayoutPreset {
   return {
@@ -147,7 +156,7 @@ function setPreset(tokens: SetTokens): BuiltinLayoutPreset {
         ...SET_ELEMENT_TYPES.map((type) => setElement(tokens, type)),
       ],
     },
-    scenes: FLAT_SCENES,
+    scenes: cardScenes(tokens.id),
     theme: tokens.theme,
   };
 }
