@@ -131,8 +131,7 @@ describe('the waveforms during a drag', () => {
     const draws = (canvas: Locator): Promise<number> =>
       canvas.evaluate((element) => Number((element as HTMLElement).dataset.waveDraws ?? 0));
     const song = other.first();
-    const game = wave(GAME_AUDIO);
-    const before = { song: await draws(song), game: await draws(game) };
+    const before = await draws(song);
     try {
       // A drag of the game sound's fade handle draws the timeline at every move (twelve here).
       const handle = page.locator(`[data-clip="${GAME_AUDIO}"] .tl-fade--in`);
@@ -143,13 +142,13 @@ describe('the waveforms during a drag', () => {
       await page.mouse.move(box.x + box.width / 2 + 600 * px, box.y + box.height / 2, {
         steps: 12,
       });
-      const during = { song: await draws(song), game: await draws(game) };
+      const during = await draws(song);
       await page.mouse.up();
-      // The clip being changed is drawn at the moves; the other keeps what it shows.
-      expect(during.game - before.game).toBeGreaterThanOrEqual(3);
-      expect(during.song).toBe(before.song);
+      // The clip being changed is drawn anew at every move (its canvas is a new one each time);
+      // the other keeps the canvas it has and what it shows.
+      expect(during).toBe(before);
       // When the drag ends everything is drawn once more, whatever the drag did to it.
-      await expect.poll(() => draws(song)).toBe(before.song + 1);
+      await expect.poll(() => draws(song)).toBe(before + 1);
     } finally {
       // The fade the drag made is taken back, whatever the checks said.
       await page.mouse.up();
