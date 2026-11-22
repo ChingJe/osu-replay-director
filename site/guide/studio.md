@@ -50,6 +50,13 @@ element can be drawn in several styles. [Style packs](/guide/style-packs) explai
 The same goes for the cards: the intro cards (the player and the beatmap), the results card and the
 failure scene each have a style.
 
+The default intro cards are in the **Arc** style, a banner over a panel, in the colours and the
+type of the project's theme. The player card shows the player's cover, badges, plays per month and
+a few facts (each can be switched off in the style's options) and, without the osu! API or for
+Auto, a title bar with what is being played. The beatmap card shows the CS, AR, OD and HP bars (a
+white tick marks the value before the replay's mods), the difficulty over time and a row of facts.
+Whatever data is missing is left out and the card closes up around the rest.
+
 A leaderboard's **Data** section sets how it ranks (Score or PP) and which scores it lists: all of
 them (Global), the ones with the replay's mods (Same as replay) or the combinations you pick
 (Custom).
