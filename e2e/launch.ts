@@ -198,6 +198,9 @@ export function appEnvironment(
   // Tests must stay silent and independent of the host's audio device; the audio still runs
   // (see `AUDIO_SWITCHES`).
   appEnv.ORD_MUTE_AUDIO = '1';
+  // On a real desktop (Windows) the windows must neither take the focus nor flash the taskbar
+  // while the person at the machine works; Linux runs on a virtual display and needs nothing.
+  if (process.platform === 'win32') appEnv.ORD_TEST_BACKGROUND_WINDOWS = '1';
   return x11Environment(appEnv);
 }
 

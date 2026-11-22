@@ -31,7 +31,15 @@ const GPU_ARGS = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
 const MAIN_SCRIPT = `
 const { app, BrowserWindow } = require('electron');
 app.whenReady().then(() => {
-  const window = new BrowserWindow({ width: 640, height: 400 });
+  const background = process.env.ORD_TEST_BACKGROUND_WINDOWS === '1';
+  const window = new BrowserWindow({
+    width: 640,
+    height: 400,
+    show: !background,
+    skipTaskbar: background,
+    webPreferences: { backgroundThrottling: !background },
+  });
+  if (background) window.once('ready-to-show', () => window.showInactive());
   window.loadFile(process.env.ORD_SCENE_HARNESS);
 });
 app.on('window-all-closed', () => app.quit());
@@ -63,6 +71,7 @@ export async function openHarness(folder: string, ready: string): Promise<Harnes
   for (const [key, value] of Object.entries(process.env))
     if (value !== undefined && key !== 'ELECTRON_RUN_AS_NODE') env[key] = value;
   env.ORD_SCENE_HARNESS = path.join(pageDir, 'index.html');
+  if (process.platform === 'win32') env.ORD_TEST_BACKGROUND_WINDOWS = '1';
   assertSafeDisplay();
   const app: ElectronApplication = await electron.launch({
     executablePath,
