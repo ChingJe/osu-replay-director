@@ -128,7 +128,8 @@ describe('PictureStore', () => {
     ];
     for (const address of addresses) website.on(`GET ${address}`, picture());
     expect(await store().download(addresses)).toEqual(addresses.map(() => SHA256));
-    expect(pictureRequests()).toEqual(addresses);
+    // The downloads run side by side, so the requests arrive in no fixed order.
+    expect(pictureRequests().sort()).toEqual([...addresses].sort());
     expect(website.sent.every((sent) => sent.headers.Authorization === undefined)).toBe(true);
     expect(logs).toEqual([]);
   });
