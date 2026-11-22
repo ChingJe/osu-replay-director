@@ -28,7 +28,7 @@ const MADE_UP: ShotPictures = {
 
 /** The moments and plays that are drawn, named like the files: `<card>-<play>-<ms>`. */
 const SHOTS: readonly {
-  card: 'playerCard' | 'beatmapCard';
+  card: 'playerCard' | 'beatmapCard' | 'results';
   variant: CardShot['variant'];
   times: number[];
 }[] = [
