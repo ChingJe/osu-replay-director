@@ -1,0 +1,56 @@
+/**
+ * What every view of a node of a style pack's frame shares: the picture and the context a view
+ * draws with, and the base class that puts a node's box, turn, scale, opacity and blending on its
+ * Pixi display object.
+ */
+
+import { Container } from 'pixi.js';
+import type { Texture } from 'pixi.js';
+import type { FrameNode, ImageRef } from '@ord/core';
+import type { PackTextMeasurer } from './pack-text.ts';
+
+/** A picture ready to draw, with its nine-slice borders when the pack declared some. */
+export interface DrawablePicture {
+  readonly texture: Texture;
+  readonly slice: readonly [number, number, number, number] | null;
+}
+
+/** What drawing a frame needs besides the nodes. */
+export interface ViewContext {
+  readonly measurer: PackTextMeasurer;
+  /** The picture an image node shows now; null while there is none to draw. */
+  picture(ref: ImageRef): DrawablePicture | null;
+  /**
+   * Device pixels per reference pixel at which text is rasterised, before the scale of the groups
+   * the text is in (see `GroupView`): a text is drawn at least at one pixel per pixel.
+   */
+  readonly resolution: number;
+}
+
+const NO_TRANSLATE: readonly [number, number] = [0, 0];
+
+export abstract class NodeView {
+  readonly display = new Container();
+
+  /** Whether this view can show `node` (the same kind of node, drawn the same way). */
+  abstract matches(node: FrameNode, context: ViewContext): boolean;
+  abstract update(node: FrameNode, context: ViewContext): void;
+
+  /** The node's box, translation, turn, scale, opacity and blending. */
+  protected place(node: FrameNode): void {
+    const { display } = this;
+    // A translation moves the drawing only, in the parent's pixels: it is added to the place and
+    // is not turned or scaled with the node.
+    const [moveX, moveY] = node.translate ?? NO_TRANSLATE;
+    display.position.set(node.x + node.originX + moveX, node.y + node.originY + moveY);
+    display.pivot.set(node.originX, node.originY);
+    display.rotation = (node.rotation * Math.PI) / 180;
+    display.scale.set(node.scaleX, node.scaleY);
+    display.alpha = node.opacity;
+    display.blendMode = node.blend;
+  }
+
+  destroy(): void {
+    this.display.destroy({ children: true });
+  }
+}

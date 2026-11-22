@@ -5,9 +5,9 @@
  * at a place changes (a `repeat` that now has fewer items) the object is made again.
  */
 
-import { Container, Graphics, NineSliceSprite, Sprite, Text } from 'pixi.js';
+import { BlurFilter, Container, Graphics, NineSliceSprite, Sprite } from 'pixi.js';
 import type { Texture } from 'pixi.js';
-import { ALIGN_SHARE, colourNumber, lineShift } from '@ord/core';
+import { colourNumber } from '@ord/core';
 import type {
   Colour,
   EllipseFrame,
@@ -15,68 +15,18 @@ import type {
   FrameShadow,
   FrameStroke,
   ImageFrame,
-  ImageRef,
   Paint,
   PolygonFrame,
   RectFrame,
-  TextFrame,
 } from '@ord/core';
+import { BLUR_QUALITY } from '../background-view.ts';
+import { NodeView } from './pack-node-view.ts';
+import type { DrawablePicture, ViewContext } from './pack-node-view.ts';
+import { TextView } from './pack-text-view.ts';
 import type { Made } from './pack-shapes.ts';
-import {
-  drawBorder,
-  drawEllipse,
-  drawMask,
-  drawPlate,
-  drawPolygon,
-  drawRect,
-} from './pack-shapes.ts';
-import type { PackTextMeasurer } from './pack-text.ts';
+import { drawBorder, drawEllipse, drawMask, drawPolygon, drawRect } from './pack-shapes.ts';
 
-/** A picture ready to draw, with its nine-slice borders when the pack declared some. */
-export interface DrawablePicture {
-  readonly texture: Texture;
-  readonly slice: readonly [number, number, number, number] | null;
-}
-
-/** What drawing a frame needs besides the nodes. */
-export interface ViewContext {
-  readonly measurer: PackTextMeasurer;
-  /** The picture an image node shows now; null while there is none to draw. */
-  picture(ref: ImageRef): DrawablePicture | null;
-  /**
-   * Device pixels per reference pixel at which text is rasterised, before the scale of the groups
-   * the text is in (see `GroupView`): a text is drawn at least at one pixel per pixel.
-   */
-  readonly resolution: number;
-}
-
-const NO_TRANSLATE: readonly [number, number] = [0, 0];
-
-abstract class NodeView {
-  readonly display = new Container();
-
-  /** Whether this view can show `node` (the same kind of node, drawn the same way). */
-  abstract matches(node: FrameNode, context: ViewContext): boolean;
-  abstract update(node: FrameNode, context: ViewContext): void;
-
-  /** The node's box, translation, turn, scale, opacity and blending. */
-  protected place(node: FrameNode): void {
-    const { display } = this;
-    // A translation moves the drawing only, in the parent's pixels: it is added to the place and
-    // is not turned or scaled with the node.
-    const [moveX, moveY] = node.translate ?? NO_TRANSLATE;
-    display.position.set(node.x + node.originX + moveX, node.y + node.originY + moveY);
-    display.pivot.set(node.originX, node.originY);
-    display.rotation = (node.rotation * Math.PI) / 180;
-    display.scale.set(node.scaleX, node.scaleY);
-    display.alpha = node.opacity;
-    display.blendMode = node.blend;
-  }
-
-  destroy(): void {
-    this.display.destroy({ children: true });
-  }
-}
+export type { DrawablePicture, ViewContext } from './pack-node-view.ts';
 
 class GroupView extends NodeView {
   private readonly content = new Container();
@@ -245,6 +195,8 @@ class ImageView extends NodeView {
   private masked = false;
   private maskKey = '';
   private borderKey = '';
+  /** The blur filter of the picture, made when a node asks for a blur and kept for the next one. */
+  private blurFilter: BlurFilter | null = null;
 
   constructor() {
     super();
@@ -280,12 +232,35 @@ class ImageView extends NodeView {
     sprite.alpha = node.tint === null ? 1 : node.tint.a;
     if (sprite instanceof NineSliceSprite) this.#slice(sprite, picture, node);
     else this.#fit(sprite, picture.texture, node);
+    this.#blur(sprite, node, context);
     this.#cut(sprite, node);
     const border = `${node.stroke?.width}|${node.stroke?.align}|${node.stroke?.colour.r}|${node.stroke?.colour.g}|${node.stroke?.colour.b}|${node.stroke?.colour.a}|${node.width}|${node.height}|${node.radius.join(',')}`;
     if (border !== this.borderKey) {
       this.borderKey = border;
       drawBorder(this.border, node.stroke, node.width, node.height, node.radius);
     }
+  }
+
+  /**
+   * Blurs the picture by the node's `blur`, which is in the pack's own pixels: the filter works in
+   * the pixels of the picture it is drawn into, so it is as strong as those are many.
+   */
+  #blur(sprite: Sprite | NineSliceSprite, node: ImageFrame, context: ViewContext): void {
+    const blur = node.blur ?? 0;
+    if (blur <= 0) {
+      if (sprite.filters !== null && sprite.filters !== undefined) sprite.filters = null;
+      return;
+    }
+    const strength = blur * context.resolution;
+    this.blurFilter ??= new BlurFilter({ strength, quality: BLUR_QUALITY });
+    if (this.blurFilter.strength !== strength) this.blurFilter.strength = strength;
+    const filters = sprite.filters as readonly unknown[] | null | undefined;
+    if (filters?.[0] !== this.blurFilter) sprite.filters = [this.blurFilter];
+  }
+
+  override destroy(): void {
+    super.destroy();
+    this.blurFilter?.destroy();
   }
 
   /** Drops the sprite, its cut and the border: what a view that has drawn nothing yet has. */
@@ -353,143 +328,6 @@ class ImageView extends NodeView {
       sprite.mask = this.mask;
       this.masked = true;
     }
-  }
-}
-
-/** Where in the text its anchor is, by its alignment (`baseline` is placed by its ascent instead). */
-const ANCHOR_Y = { top: 0, middle: 0.5, baseline: 0, bottom: 1 } as const;
-
-class TextView extends NodeView {
-  private shadowKey = '';
-  private readonly text = new Text({ text: '', style: { fontSize: 16 } });
-  /** The plate under the text, made when the text has one (it is the first thing drawn). */
-  private plate: Graphics | null = null;
-  private plateKey = '';
-  private plateMade: Made = null;
-
-  constructor() {
-    super();
-    this.display.addChild(this.text);
-  }
-
-  matches(node: FrameNode): boolean {
-    return node.type === 'text';
-  }
-
-  update(node: FrameNode, context: ViewContext): void {
-    if (node.type !== 'text') return;
-    this.place(node);
-    const { text } = this;
-    this.#style(node, context);
-    this.#plate(node);
-    if (text.text !== node.text) text.text = node.text;
-    const resolution = Math.max(1, context.resolution);
-    if (text.resolution !== resolution) text.resolution = resolution;
-    // Shrunk in both directions, the text is as much lower as it is narrower.
-    text.scale.set(node.shrink, node.shrinkBoth === true ? node.shrink : 1);
-    // The text is placed by PixiJS's anchor (which the application's own overlays always used), so
-    // that a centred text is centred as drawn. The anchor counts the distance of a shadow in the
-    // size it multiplies; that is added back here, so that a shadow never moves the text: it sits
-    // where its box and alignment say. A baseline is the text's top less its ascent.
-    const grow = node.shadow === null ? 0 : Math.hypot(node.shadow.x, node.shadow.y);
-    const ax = ALIGN_SHARE[node.align];
-    const ay = node.valign === 'baseline' ? 0 : ANCHOR_Y[node.valign];
-    text.anchor.set(ax, ay);
-    // The display's origin is the node's top left corner.
-    // A line height above the font's sets the glyphs lower in their line; the first baseline
-    // is still the one that sits on the box's bottom edge.
-    const lineHeight =
-      node.lineHeight === undefined
-        ? 0
-        : node.lineHeight * node.size * (node.shrinkBoth === true ? node.shrink : 1);
-    text.position.set(
-      node.width * ax + grow * ax,
-      node.valign === 'baseline'
-        ? node.height - node.ascent - lineShift(lineHeight, node.ascent, node.descent)
-        : node.height * ay + grow * ay,
-    );
-    // A tint multiplies the drawn text, so a white text tinted differs at the glyph edges from
-    // the same text filled with that colour.
-    text.tint = node.tint === null ? 0xffffff : colourNumber(node.tint);
-    text.alpha = node.tint === null ? node.colour.a : node.colour.a * node.tint.a;
-  }
-
-  /** The plate behind the text, drawn again only when it changes. */
-  #plate(node: TextFrame): void {
-    const { plate } = node;
-    if (plate === undefined) {
-      if (this.plate === null) return;
-      this.plateMade?.destroy();
-      this.plateMade = null;
-      this.plate.destroy();
-      this.plate = null;
-      this.plateKey = '';
-      return;
-    }
-    if (this.plate === null) {
-      this.plate = new Graphics();
-      this.display.addChildAt(this.plate, 0);
-    }
-    const key = JSON.stringify(plate);
-    if (key === this.plateKey) return;
-    this.plateKey = key;
-    this.plate.position.set(plate.x, plate.y);
-    this.plateMade?.destroy();
-    this.plateMade = drawPlate(this.plate, plate);
-  }
-
-  override destroy(): void {
-    this.plateMade?.destroy();
-    super.destroy();
-  }
-
-  #style(node: TextFrame, context: ViewContext): void {
-    const style = this.text.style;
-    const base = context.measurer.style(node);
-    const family = base.fontFamily;
-    if (style.fontFamily !== family) style.fontFamily = family;
-    if (style.fontSize !== node.size) style.fontSize = node.size;
-    if (style.fontWeight !== base.fontWeight) style.fontWeight = base.fontWeight;
-    if (style.fontStyle !== base.fontStyle) style.fontStyle = base.fontStyle;
-    if (style.letterSpacing !== node.letterSpacing) style.letterSpacing = node.letterSpacing;
-    // A text that wraps breaks into lines at its box's width (inside a word that is longer than
-    // that) and aligns them as it is aligned; it is measured the same way (`PackTextMeasurer`).
-    // (A text shrunk in both directions breaks at the width its shrunk size has room for.)
-    const lineWidth = Math.max(1, node.shrinkBoth === true ? node.width / node.shrink : node.width);
-    if (style.wordWrap !== node.wrap) style.wordWrap = node.wrap;
-    if (node.wrap) {
-      if (!style.breakWords) style.breakWords = true;
-      if (style.wordWrapWidth !== lineWidth) style.wordWrapWidth = lineWidth;
-    }
-    // The line height is in sizes of the font (the text's own size, which a shrink scales along
-    // with the line height); without one the font's own is used.
-    const lineHeight = node.lineHeight === undefined ? 0 : node.lineHeight * node.size;
-    if (style.lineHeight !== lineHeight) style.lineHeight = lineHeight;
-    // Room round the glyphs for a shadow's blur (PixiJS's own padding of the text's picture).
-    const bleed = node.bleed ?? 0;
-    if (style.padding !== bleed) style.padding = bleed;
-    const lineAlign = node.wrap ? node.align : 'left';
-    if (style.align !== lineAlign) style.align = lineAlign;
-    const fill = colourNumber(node.colour);
-    if (style.fill !== fill) style.fill = fill;
-    const shadow = node.shadow;
-    if (shadow === null) {
-      if (style.dropShadow) style.dropShadow = false;
-    } else {
-      // Assigning a shadow makes the text draw again, so only a different one is assigned.
-      const key = `${shadow.x}|${shadow.y}|${shadow.blur}|${shadow.colour.r}|${shadow.colour.g}|${shadow.colour.b}|${shadow.colour.a}`;
-      if (key !== this.shadowKey) {
-        this.shadowKey = key;
-        style.dropShadow = {
-          color: colourNumber(shadow.colour),
-          alpha: shadow.colour.a,
-          blur: shadow.blur,
-          distance: Math.hypot(shadow.x, shadow.y),
-          angle: Math.atan2(shadow.y, shadow.x),
-        };
-      }
-    }
-    if (shadow === null) this.shadowKey = '';
   }
 }
 

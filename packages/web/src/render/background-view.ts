@@ -28,8 +28,8 @@ export interface BackgroundFrame {
   readonly height: number;
 }
 
-/** The filter's quality. */
-const BLUR_QUALITY = 4;
+/** The quality of the blur filter, for the background and for a pack's blurred pictures alike. */
+export const BLUR_QUALITY = 4;
 
 export class BackgroundView {
   /** Holds the picture and the dimming; the caller puts it on its stage. */

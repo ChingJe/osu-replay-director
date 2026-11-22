@@ -7,7 +7,7 @@
 
 import { FillGradient } from 'pixi.js';
 import type { Graphics } from 'pixi.js';
-import { colourNumber } from '@ord/core';
+import { colourNumber, radialLayout, stopPositions } from '@ord/core';
 import type {
   Colour,
   EllipseFrame,
@@ -17,6 +17,7 @@ import type {
   Paint,
   PolygonFrame,
   Radii,
+  RadialGradient,
   RectFrame,
   TextPlate,
 } from '@ord/core';
@@ -27,25 +28,16 @@ export function cssColour(colour: Colour): string {
 
 /** The stops of a gradient with every position filled in (those without are spread evenly). */
 function spreadStops(gradient: Gradient): { offset: number; color: string }[] {
-  const { stops } = gradient;
-  const last = stops.length - 1;
-  const positions = stops.map(
-    (stop, index) => stop.at ?? (index === 0 ? 0 : index === last ? 1 : null),
-  );
-  for (let i = 0; i < positions.length; i++) {
-    if (positions[i] !== null) continue;
-    let next = i + 1;
-    while (positions[next] === null) next++;
-    const from = positions[i - 1]!;
-    const to = positions[next]!;
-    for (let k = i; k < next; k++)
-      positions[k] = from + ((to - from) * (k - i + 1)) / (next - i + 1);
-  }
-  return stops.map((stop, index) => ({ offset: positions[index]!, color: cssColour(stop.colour) }));
+  const positions = stopPositions(gradient.stops);
+  return gradient.stops.map((stop, index) => ({
+    offset: positions[index]!,
+    color: cssColour(stop.colour),
+  }));
 }
 
 /** A fill of `gradient` over a box of `width`×`height` (CSS's line: 0° up, 90° right). */
 function gradientFill(gradient: Gradient, width: number, height: number): FillGradient {
+  if (gradient.radial === true) return radialFill(gradient, width, height);
   const radians = (gradient.angle * Math.PI) / 180;
   const dx = Math.sin(radians);
   const dy = -Math.cos(radians);
@@ -57,6 +49,26 @@ function gradientFill(gradient: Gradient, width: number, height: number): FillGr
     end: { x: 0.5 + (dx * half) / width, y: 0.5 + (dy * half) / height },
     colorStops: spreadStops(gradient),
     textureSpace: 'local',
+  });
+}
+
+/**
+ * A round fill: centred on the box and as far as its farthest corner (further when a stop lies
+ * past 100 %). It is laid in the shape's own pixels (`global`), so that it stays a circle in a
+ * box that is not square.
+ */
+function radialFill(gradient: RadialGradient, width: number, height: number): FillGradient {
+  const { radius, offsets } = radialLayout(gradient.stops, width, height);
+  return new FillGradient({
+    type: 'radial',
+    center: { x: width / 2, y: height / 2 },
+    innerRadius: 0,
+    outerRadius: radius,
+    colorStops: gradient.stops.map((stop, index) => ({
+      offset: offsets[index]!,
+      color: cssColour(stop.colour),
+    })),
+    textureSpace: 'global',
   });
 }
 

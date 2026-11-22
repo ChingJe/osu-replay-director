@@ -1,0 +1,405 @@
+/**
+ * Draws the text node of a style pack's frame: the glyphs with their shadow, and the effects a
+ * text can have round them. A text without a glow or an outline is one Pixi `Text`, which draws
+ * its own shadow. With either, the text is drawn in layers from the back, as a CSS text would
+ * paint them: the shadow, then the glow (a layer per strength), then the outline, then the glyphs
+ * over all of them. Every layer is a `Text` with the same font and place, differing in what makes
+ * it look as it does, so that no effect changes where the text is or how wide it is.
+ *
+ * A gradient colour is the glyphs' fill, laid over the box of the text's lines (`colourBox`) in
+ * the coordinates of the text's own picture.
+ */
+
+import { CanvasTextMetrics, FillGradient, Graphics, Text } from 'pixi.js';
+import type { TextStyle } from 'pixi.js';
+import { ALIGN_SHARE, colourNumber, lineShift, radialLayout, stopPositions } from '@ord/core';
+import type { FrameNode, FrameShadow, Gradient, TextFrame } from '@ord/core';
+import { NodeView } from './pack-node-view.ts';
+import type { ViewContext } from './pack-node-view.ts';
+import { cssColour, drawPlate } from './pack-shapes.ts';
+import type { Made } from './pack-shapes.ts';
+
+/** Where in the text its anchor is, by its alignment (`baseline` is placed by its ascent instead). */
+const ANCHOR_Y = { top: 0, middle: 0.5, baseline: 0, bottom: 1 } as const;
+
+/** The room, in pixels, kept round the glyphs of a glow's layer for its blur to fade out in. */
+function glowRoom(blur: number): number {
+  return Math.ceil(blur * 2);
+}
+
+/** One layer of a text under its glyphs. */
+type Layer =
+  | { readonly kind: 'shadow'; readonly shadow: FrameShadow }
+  | { readonly kind: 'glow'; readonly blur: number; readonly colour: FrameShadow['colour'] }
+  | { readonly kind: 'outline'; readonly width: number; readonly colour: FrameShadow['colour'] };
+
+/** The layers of `node` from the back, none when the text is drawn as one `Text`. */
+function layersOf(node: TextFrame): Layer[] {
+  const { glow, outline } = node;
+  if (glow === undefined && outline === undefined) return [];
+  const layers: Layer[] = [];
+  if (node.shadow !== null) layers.push({ kind: 'shadow', shadow: node.shadow });
+  if (glow !== undefined) {
+    for (let at = 0; at < glow.strength; at++) {
+      layers.push({ kind: 'glow', blur: glow.blur, colour: glow.colour });
+    }
+  }
+  if (outline !== undefined) {
+    layers.push({ kind: 'outline', width: outline.width, colour: outline.colour });
+  }
+  return layers;
+}
+
+/** Sets the font, the lines and the room of `style` as the node has them. */
+function setBase(style: TextStyle, node: TextFrame, context: ViewContext, padding: number): void {
+  const base = context.measurer.style(node);
+  const family = base.fontFamily;
+  if (style.fontFamily !== family) style.fontFamily = family;
+  if (style.fontSize !== node.size) style.fontSize = node.size;
+  if (style.fontWeight !== base.fontWeight) style.fontWeight = base.fontWeight;
+  if (style.fontStyle !== base.fontStyle) style.fontStyle = base.fontStyle;
+  if (style.letterSpacing !== node.letterSpacing) style.letterSpacing = node.letterSpacing;
+  // A text that wraps breaks into lines at its box's width (inside a word that is longer than
+  // that) and aligns them as it is aligned; it is measured the same way (`PackTextMeasurer`).
+  // (A text shrunk in both directions breaks at the width its shrunk size has room for.)
+  const lineWidth = Math.max(1, node.shrinkBoth === true ? node.width / node.shrink : node.width);
+  if (style.wordWrap !== node.wrap) style.wordWrap = node.wrap;
+  if (node.wrap) {
+    if (!style.breakWords) style.breakWords = true;
+    if (style.wordWrapWidth !== lineWidth) style.wordWrapWidth = lineWidth;
+  }
+  // The line height is in sizes of the font (the text's own size, which a shrink scales along
+  // with the line height); without one the font's own is used.
+  const lineHeight = node.lineHeight === undefined ? 0 : node.lineHeight * node.size;
+  if (style.lineHeight !== lineHeight) style.lineHeight = lineHeight;
+  // Room round the glyphs for a shadow's blur (PixiJS's own padding of the text's picture).
+  if (style.padding !== padding) style.padding = padding;
+  const lineAlign = node.wrap ? node.align : 'left';
+  if (style.align !== lineAlign) style.align = lineAlign;
+}
+
+/** The key of a shadow, to tell whether it changed (assigning one draws the text again). */
+function shadowKey(shadow: FrameShadow): string {
+  const { colour } = shadow;
+  return `${shadow.x}|${shadow.y}|${shadow.blur}|${colour.r}|${colour.g}|${colour.b}|${colour.a}`;
+}
+
+/** The text's PixiJS style for `shadow`. */
+function dropShadowOf(shadow: FrameShadow): NonNullable<TextStyle['dropShadow']> {
+  return {
+    color: colourNumber(shadow.colour),
+    alpha: shadow.colour.a,
+    blur: shadow.blur,
+    distance: Math.hypot(shadow.x, shadow.y),
+    angle: Math.atan2(shadow.y, shadow.x),
+  };
+}
+
+/**
+ * A text of PixiJS that is one pass of a text's look. Assigning a style that is the same as the
+ * one it has still draws the text again, so a pass only ever assigns what changed.
+ */
+class TextPass {
+  readonly text = new Text({ text: '', style: { fontSize: 16 } });
+  private shadowAt = '';
+  private strokeAt = '';
+
+  /** Draws the shadow `shadow` with the text, or none for null. */
+  shadow(shadow: FrameShadow | null): void {
+    const { style } = this.text;
+    if (shadow === null) {
+      if (style.dropShadow) style.dropShadow = false;
+      this.shadowAt = '';
+      return;
+    }
+    const key = shadowKey(shadow);
+    if (key === this.shadowAt) return;
+    this.shadowAt = key;
+    style.dropShadow = dropShadowOf(shadow);
+  }
+
+  /** Draws a glow: a shadow that does not move. */
+  glow(blur: number, colour: FrameShadow['colour']): void {
+    this.shadow({ x: 0, y: 0, blur, colour });
+  }
+
+  /** Strokes the glyphs `width` wide in `colour`, joined round, or not at all for 0. */
+  stroke(width: number, colour: number): void {
+    const key = width <= 0 ? '' : `${width}|${colour}`;
+    if (key === this.strokeAt) return;
+    this.strokeAt = key;
+    this.text.style.stroke = (
+      width <= 0 ? null : { color: colour, width, join: 'round' }
+    ) as TextStyle['stroke'];
+  }
+
+  fill(colour: number): void {
+    const { style } = this.text;
+    if (style.fill !== colour) style.fill = colour;
+  }
+}
+
+/**
+ * Puts `text` where its node's alignment says. PixiJS's anchor counts a shadow's distance, and a
+ * stroke's width, in the size of the picture it holds: the distance is added back (`grow`), and
+ * a stroke, which is drawn half its width in from the picture's edge, is moved to where the
+ * glyphs are without it. Neither ever moves the glyphs: they sit where the node's box and
+ * alignment say. A baseline is the text's top less its ascent.
+ */
+function placeText(text: Text, node: TextFrame, grow: number, strokeWidth: number): void {
+  const ax = ALIGN_SHARE[node.align];
+  const ay = node.valign === 'baseline' ? 0 : ANCHOR_Y[node.valign];
+  text.anchor.set(ax, ay);
+  // Shrunk in both directions, the text is as much lower as it is narrower.
+  const shrinkY = node.shrinkBoth === true ? node.shrink : 1;
+  text.scale.set(node.shrink, shrinkY);
+  // A line height above the font's sets the glyphs lower in their line; the first baseline is
+  // still the one that sits on the box's bottom edge.
+  const lineHeight = node.lineHeight === undefined ? 0 : node.lineHeight * node.size * shrinkY;
+  // The stroke adds its width to the picture's width, and to its height as far as the lines
+  // are not already higher than the font plus the stroke.
+  const font = (node.ascent + node.descent) / shrinkY;
+  const line = node.lineHeight === undefined ? font : node.lineHeight * node.size;
+  const taller = Math.max(line, font + strokeWidth) - Math.max(line, font);
+  const half = strokeWidth / 2;
+  text.position.set(
+    node.width * ax + grow * ax + (strokeWidth * ax - half) * node.shrink,
+    node.valign === 'baseline'
+      ? node.height -
+          node.ascent -
+          lineShift(lineHeight, node.ascent, node.descent) -
+          half * shrinkY
+      : node.height * ay + grow * ay + (taller * ay - half) * shrinkY,
+  );
+}
+
+export class TextView extends NodeView {
+  private readonly main = new TextPass();
+  /** The passes under the glyphs, from the back, as many as `layersOf` gives. */
+  private layers: TextPass[] = [];
+  /** The plate under the text, made when the text has one (it is the first thing drawn). */
+  private plate: Graphics | null = null;
+  private plateKey = '';
+  private plateMade: Made = null;
+  /** The gradient that fills the glyphs, with what it was made from. */
+  private gradient: FillGradient | null = null;
+  private gradientKey = '';
+
+  constructor() {
+    super();
+    this.display.addChild(this.main.text);
+  }
+
+  matches(node: FrameNode): boolean {
+    return node.type === 'text';
+  }
+
+  update(node: FrameNode, context: ViewContext): void {
+    if (node.type !== 'text') return;
+    this.place(node);
+    this.#plate(node);
+    const layers = layersOf(node);
+    this.#syncLayers(layers.length);
+    const bleed = node.bleed ?? 0;
+    // A text in layers keeps its shadow in a layer of its own; one text draws its own.
+    const shadow = layers.length === 0 ? node.shadow : null;
+    this.#draw(
+      this.main,
+      node,
+      context,
+      bleed,
+      shadow === null ? 0 : Math.hypot(shadow.x, shadow.y),
+      0,
+    );
+    this.main.shadow(shadow);
+    this.#glyphs(node);
+    layers.forEach((layer, at) => this.#layer(this.layers[at]!, layer, node, context, bleed));
+  }
+
+  /** The text, its font and its place; `grow` is the distance of its shadow, `stroke` its stroke's width. */
+  #draw(
+    pass: TextPass,
+    node: TextFrame,
+    context: ViewContext,
+    padding: number,
+    grow: number,
+    stroke: number,
+  ): void {
+    const { text } = pass;
+    setBase(text.style, node, context, padding);
+    if (text.text !== node.text) text.text = node.text;
+    const resolution = Math.max(1, context.resolution);
+    if (text.resolution !== resolution) text.resolution = resolution;
+    placeText(text, node, grow, stroke);
+  }
+
+  /** The glyphs' own fill: a colour, or a gradient over the lines' box. */
+  #glyphs(node: TextFrame): void {
+    const { text } = this.main;
+    // A tint multiplies the drawn text, so a white text tinted differs at the glyph edges from
+    // the same text filled with that colour.
+    text.tint = node.tint === null ? 0xffffff : colourNumber(node.tint);
+    const tintAlpha = node.tint === null ? 1 : node.tint.a;
+    if (node.gradient === undefined || node.colourBox === undefined) {
+      this.#dropGradient();
+      this.main.fill(colourNumber(node.colour));
+      text.alpha = node.colour.a * tintAlpha;
+      return;
+    }
+    // The gradient's stops carry their own alpha.
+    text.alpha = tintAlpha;
+    this.#gradient(node, node.gradient, node.colourBox);
+  }
+
+  /**
+   * Fills the glyphs with `gradient` spread over `box` (the node's coordinates). The fill is laid
+   * in the coordinates of the text's picture, whose corner is where the anchor and the room round
+   * the glyphs put it.
+   */
+  #gradient(node: TextFrame, gradient: Gradient, box: NonNullable<TextFrame['colourBox']>): void {
+    const { text } = this.main;
+    const { style } = text;
+    const measured = CanvasTextMetrics.measureText(node.text, style);
+    const padding = style.padding;
+    const resolution = text.resolution;
+    // The picture is as big as the measured text and its room, rounded up to a whole pixel.
+    const room = (size: number): number =>
+      Math.ceil(Math.ceil(Math.max(1, size) + 2 * padding) * resolution) / resolution - 2 * padding;
+    const ax = text.anchor.x;
+    const ay = text.anchor.y;
+    const along = (value: number, origin: number, scale: number, anchored: number): number =>
+      padding + anchored + (value - origin) / scale;
+    const x = (value: number): number =>
+      along(value, text.position.x, text.scale.x, ax * room(measured.width));
+    const y = (value: number): number =>
+      along(value, text.position.y, text.scale.y, ay * room(measured.height));
+    const centre = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    const stops = gradient.stops;
+    const positions = stopPositions(stops);
+    let fill: FillGradient;
+    let key: string;
+    if (gradient.radial === true) {
+      const { radius, offsets } = radialLayout(stops, box.width, box.height);
+      const reach = radius / Math.max(text.scale.x, 1e-6);
+      key = JSON.stringify([gradient, box, x(centre.x), y(centre.y), reach]);
+      if (key === this.gradientKey) return;
+      fill = new FillGradient({
+        type: 'radial',
+        center: { x: x(centre.x), y: y(centre.y) },
+        innerRadius: 0,
+        outerRadius: reach,
+        colorStops: stops.map((stop, at) => ({
+          offset: offsets[at]!,
+          color: cssColour(stop.colour),
+        })),
+        textureSpace: 'global',
+      });
+    } else {
+      const radians = (gradient.angle * Math.PI) / 180;
+      const dx = Math.sin(radians);
+      const dy = -Math.cos(radians);
+      const half = (Math.abs(box.width * dx) + Math.abs(box.height * dy)) / 2;
+      const from = { x: x(centre.x - dx * half), y: y(centre.y - dy * half) };
+      const to = { x: x(centre.x + dx * half), y: y(centre.y + dy * half) };
+      key = JSON.stringify([gradient, box, from, to]);
+      if (key === this.gradientKey) return;
+      fill = new FillGradient({
+        type: 'linear',
+        start: from,
+        end: to,
+        colorStops: stops.map((stop, at) => ({
+          offset: positions[at]!,
+          color: cssColour(stop.colour),
+        })),
+        textureSpace: 'global',
+      });
+    }
+    this.gradientKey = key;
+    style.fill = fill;
+    this.gradient?.destroy();
+    this.gradient = fill;
+  }
+
+  #dropGradient(): void {
+    if (this.gradient === null) return;
+    this.gradient.destroy();
+    this.gradient = null;
+    this.gradientKey = '';
+  }
+
+  /** Keeps as many passes under the glyphs as there are layers. */
+  #syncLayers(count: number): void {
+    while (this.layers.length < count) {
+      const pass = new TextPass();
+      // Under the glyphs, over the plate and the layers made before.
+      this.display.addChildAt(pass.text, (this.plate === null ? 0 : 1) + this.layers.length);
+      this.layers.push(pass);
+    }
+    for (const pass of this.layers.splice(count)) pass.text.destroy();
+  }
+
+  /** One layer: the same text, in the look that makes the layer. */
+  #layer(pass: TextPass, layer: Layer, node: TextFrame, context: ViewContext, bleed: number): void {
+    const { text } = pass;
+    // The tint multiplies the glyphs and what is round them; the outline is its own colour.
+    const tint = node.tint === null ? 0xffffff : colourNumber(node.tint);
+    const alpha = node.colour.a * (node.tint === null ? 1 : node.tint.a);
+    switch (layer.kind) {
+      case 'shadow':
+        this.#draw(pass, node, context, bleed, Math.hypot(layer.shadow.x, layer.shadow.y), 0);
+        pass.stroke(0, 0);
+        pass.shadow(layer.shadow);
+        pass.fill(colourNumber(node.colour));
+        text.tint = tint;
+        text.alpha = alpha;
+        return;
+      case 'glow':
+        this.#draw(pass, node, context, Math.max(bleed, glowRoom(layer.blur)), 0, 0);
+        pass.stroke(0, 0);
+        pass.glow(layer.blur, layer.colour);
+        pass.fill(colourNumber(node.colour));
+        text.tint = tint;
+        text.alpha = alpha;
+        return;
+      case 'outline':
+        // The outline is as wide outside the glyphs as it says; a stroke is centred on their edge,
+        // so it is twice that wide.
+        this.#draw(pass, node, context, bleed, 0, layer.width * 2);
+        pass.shadow(null);
+        pass.stroke(layer.width * 2, colourNumber(layer.colour));
+        pass.fill(colourNumber(layer.colour));
+        text.tint = 0xffffff;
+        text.alpha = layer.colour.a;
+    }
+  }
+
+  /** The plate behind the text, drawn again only when it changes. */
+  #plate(node: TextFrame): void {
+    const { plate } = node;
+    if (plate === undefined) {
+      if (this.plate === null) return;
+      this.plateMade?.destroy();
+      this.plateMade = null;
+      this.plate.destroy();
+      this.plate = null;
+      this.plateKey = '';
+      return;
+    }
+    if (this.plate === null) {
+      this.plate = new Graphics();
+      this.display.addChildAt(this.plate, 0);
+    }
+    const key = JSON.stringify(plate);
+    if (key === this.plateKey) return;
+    this.plateKey = key;
+    this.plate.position.set(plate.x, plate.y);
+    this.plateMade?.destroy();
+    this.plateMade = drawPlate(this.plate, plate);
+  }
+
+  override destroy(): void {
+    this.plateMade?.destroy();
+    this.gradient?.destroy();
+    super.destroy();
+  }
+}
