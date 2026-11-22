@@ -42,6 +42,8 @@ export interface CardTextSpec {
   readonly fit?: number | string;
   /** No shadow: for text that stands on a plate of its own and the small text of a chart. */
   readonly flat?: boolean;
+  /** A hard shadow of this text's own, in place of the look's. */
+  readonly shadow?: { readonly x: number; readonly y: number; readonly alpha: number };
   readonly visible?: string;
   readonly extra?: Readonly<Record<string, unknown>>;
 }
@@ -55,7 +57,7 @@ function heavyWeight(context: PartContext, spec: CardTextSpec): number {
 
 /** The text of a card. */
 export function cardText(context: PartContext, spec: CardTextSpec): StyleNode {
-  const shadow = spec.flat === true ? null : context.tokens.textShadow;
+  const shadow = spec.flat === true ? null : (spec.shadow ?? context.tokens.textShadow);
   const node: StyleNode = {
     type: 'text',
     id: spec.id,

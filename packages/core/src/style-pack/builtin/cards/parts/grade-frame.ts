@@ -183,10 +183,11 @@ export function gradeFrame(context: PartContext, spec: GradeFrameSpec): StyleNod
       weight: 900,
       colour: 'play.grade.colour',
       font: 'display',
+      // The letter of the thick frame leans and stands on a heavier hard shadow.
+      ...(thick ? { shadow: { x: 8, y: 8, alpha: 1 } } : {}),
       extra: {
         opacity: `min(1, ${letterFade} * 3)`,
         scale: `0.6 + 0.4 * ${letterGrow}`,
-        // The letter of the thick frame leans and has a heavier shadow.
         ...(thick ? { rotate: -6 } : {}),
       },
     }),

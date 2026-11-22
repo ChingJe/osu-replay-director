@@ -65,6 +65,19 @@ function labelText(
   });
 }
 
+/** The invisible copy of the final text that gives a counting label the width it will have. */
+function sizerNodes(context: PartContext, spec: LabelSpec, height: number): StyleNode[] {
+  return spec.sizer === undefined
+    ? []
+    : [
+        labelText(context, spec, height, {
+          colour: 'alpha(#000000, 0)',
+          id: `${spec.id}-sizer`,
+          value: spec.sizer,
+        }),
+      ];
+}
+
 /** A label as a group that hugs its plate, so that a row of them follows the widths they got. */
 export function label(context: PartContext, spec: LabelSpec): StyleNode {
   const style = context.tokens.label;
@@ -156,6 +169,7 @@ export function label(context: PartContext, spec: LabelSpec): StyleNode {
         [
           strut(`${spec.id}-strut`, 0, height),
           { type: 'rect', id: `${spec.id}-plate`, width: '100%', height: '100%', fill: spec.fill },
+          ...sizerNodes(context, spec, height),
           labelText(context, spec, height, { colour: spec.ink }),
         ],
         side,
@@ -177,6 +191,7 @@ export function label(context: PartContext, spec: LabelSpec): StyleNode {
         return group(
           [
             strut(`${spec.id}-strut`, 0, height),
+            ...sizerNodes(context, spec, height),
             labelText(context, spec, height, { colour: spec.fill }),
             {
               type: 'rect',

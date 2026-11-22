@@ -7,7 +7,6 @@
 
 import type { StyleNode } from '../../../types.ts';
 import { RULE_COLOUR, anyOf, cornerRadius, num } from '../expr.ts';
-import { cornerCut } from './banner.ts';
 import type { Timing } from '../motion.ts';
 import { strut } from './common.ts';
 import type { PartContext } from './common.ts';
@@ -57,6 +56,40 @@ function shownRow(context: PartContext, spec: PanelSpec, row: PanelRow): StyleNo
   };
 }
 
+/**
+ * The plate of a panel with its lower right corner cut, drawn exactly: the plate is a rectangle
+ * that stops short of the corner, a strip under it up to the corner and a triangle for the
+ * corner's slant. The panel's height is the one the unfold works out from its rows.
+ */
+function cutPlate(context: PartContext, spec: PanelSpec, height: string): StyleNode[] {
+  const cut = context.tokens.panel.cut;
+  const fill = 'theme.surfaceSolid';
+  const high = context.tests.use(height);
+  return [
+    { type: 'rect', id: `${spec.id}-plate`, width: spec.width, height: `${high} - ${cut}`, fill },
+    {
+      type: 'rect',
+      id: `${spec.id}-strip`,
+      y: `${high} - ${cut}`,
+      width: spec.width - cut,
+      height: cut,
+      fill,
+    },
+    {
+      type: 'polygon',
+      id: `${spec.id}-corner`,
+      x: spec.width - cut,
+      y: `${high} - ${cut}`,
+      points: [
+        [0, 0],
+        [cut, 0],
+        [0, cut],
+      ],
+      fill,
+    },
+  ];
+}
+
 /** The panel of `spec`. */
 export function panel(context: PartContext, spec: PanelSpec): StyleNode {
   const { tokens, motions } = context;
@@ -81,27 +114,18 @@ export function panel(context: PartContext, spec: PanelSpec): StyleNode {
             fill: RULE_COLOUR,
           },
         ]
-      : [
-          {
-            type: 'rect',
-            id: `${spec.id}-plate`,
-            width: '100%',
-            height: '100%',
-            radius: style.kind === 'plate' ? [0, 0, radius, radius] : 0,
-            fill: 'theme.surfaceSolid',
-          },
-          ...(style.kind === 'cut'
-            ? [
-                cornerCut(context, {
-                  id: `${spec.id}-corner`,
-                  x: '100%',
-                  y: '100%',
-                  size: style.cut,
-                  corner: 'bottom-right',
-                }),
-              ]
-            : []),
-        ];
+      : style.kind === 'cut'
+        ? []
+        : [
+            {
+              type: 'rect',
+              id: `${spec.id}-plate`,
+              width: '100%',
+              height: '100%',
+              radius: [0, 0, radius, radius],
+              fill: 'theme.surfaceSolid',
+            },
+          ];
   return {
     type: 'group',
     id: `${spec.id}-clip`,
@@ -112,6 +136,8 @@ export function panel(context: PartContext, spec: PanelSpec): StyleNode {
     clip: true,
     ...motions.unfold(style.kind === 'lines' ? `${height} + 2` : height, spec.unfold),
     children: [
+      // The cut plate is drawn at the panel's own size, under the group that holds the rows.
+      ...(style.kind === 'cut' ? cutPlate(context, spec, height) : []),
       {
         type: 'group',
         id: spec.id,

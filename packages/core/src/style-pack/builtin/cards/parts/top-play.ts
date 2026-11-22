@@ -21,11 +21,6 @@ const GRADE_WIDTH = 34;
 const THUMB = { width: 64, height: 36 } as const;
 const PP_WIDTH = 86;
 
-/** The colour a lit row writes its mods in: all alike. */
-function modInk(live: string): string {
-  return live;
-}
-
 /** The mods of a row, hugged so that the text after them follows their width. */
 function modBox(
   context: PartContext,
@@ -141,118 +136,116 @@ export function topPlayRow(context: PartContext, spec: TopPlayRowSpec): StyleNod
   const { tokens } = context;
   const style = tokens.topPlay;
   const { id, width, height } = spec;
-  {
-    const thumbX = GRADE_WIDTH + 6;
-    const textX = thumbX + THUMB.width + 12;
-    const textWidth = width - textX - PP_WIDTH;
-    const thumbY = (height - THUMB.height) / 2;
-    const small = cornerRadius(tokens, 5);
-    // What the lit row's text is written in, and whether the row is a plate it is written on.
-    const live = {
-      tint: 'theme.text',
-      block: 'theme.surfaceSolid',
-      dash: ACCENT,
-      slanted: inkOn(ACCENT),
-    }[style.kind];
-    const onPlate = style.kind === 'block' || style.kind === 'slanted';
-    const text = (normal: string): string => `item.live ? ${live} : ${normal}`;
-    const background = rowBackground(context, spec);
-    return {
-      type: 'group',
-      id,
-      width,
-      height,
-      children: [
-        ...background,
-        cardText(context, {
-          id: `${id}-grade`,
-          text: '{item.grade}',
-          x: 0,
-          y: num(height / 2),
-          valign: 'middle',
-          size: 26,
-          weight: 900,
-          colour: onPlate ? text('item.grade.colour') : 'item.grade.colour',
-          font: 'display',
-          flat: true,
-        }),
-        {
-          type: 'rect',
-          id: `${id}-blank`,
-          visible: 'item.cover == null',
-          x: thumbX,
-          y: thumbY,
-          width: THUMB.width,
-          height: THUMB.height,
-          radius: small,
-          fill: 'theme.surfaceSolid',
-        },
-        {
-          type: 'image',
-          id: `${id}-cover`,
-          src: 'item.cover',
-          fit: 'cover',
-          x: thumbX,
-          y: thumbY,
-          width: THUMB.width,
-          height: THUMB.height,
-          radius: small,
-        },
-        cardText(context, {
-          id: `${id}-title`,
-          text: '{item.title}',
-          x: textX,
-          y: 4,
-          size: 22,
-          weight: 800,
-          colour: text('theme.text'),
-          fit: textWidth,
-          flat: true,
-        }),
-        {
-          // The mods, each in the colour of its kind, then when the score was set and its rank.
-          type: 'group',
-          id: `${id}-line`,
-          x: textX,
-          y: 32,
-          width: textWidth,
-          height: 20,
-          hug: true,
-          layout: { direction: 'row', gap: 6 },
-          children: [
-            ...(onPlate
-              ? [
-                  // On a plate the lit row writes its mods in its ink, not in their colours; a
-                  // repeat cannot see the row, so the two ways are two boxes the row chooses from.
-                  modBox(context, id, 'lit', modInk(live), 'item.live'),
-                  modBox(context, id, 'plain', modColour('item.acronym'), 'not item.live'),
-                ]
-              : [modBox(context, id, 'plain', modColour('item.acronym'), null)]),
-            cardText(context, {
-              id: `${id}-when`,
-              text: '{item.ago} · #{item.rank}',
-              valign: 'top',
-              size: 17,
-              weight: 700,
-              colour: onPlate ? `item.live ? alpha(${live}, 0.7) : theme.muted` : 'theme.muted',
-              flat: true,
-            }),
-          ],
-        },
-        cardText(context, {
-          id: `${id}-pp`,
-          text: "{item.pp == null ? '' : thousands(item.pp) + 'pp'}",
-          x: width,
-          y: num(height / 2),
-          align: 'right',
-          valign: 'middle',
-          size: 26,
-          weight: 900,
-          colour: text('theme.text'),
-          font: 'numbers',
-          flat: true,
-        }),
-      ],
-    };
-  }
+  const thumbX = GRADE_WIDTH + 6;
+  const textX = thumbX + THUMB.width + 12;
+  const textWidth = width - textX - PP_WIDTH;
+  const thumbY = (height - THUMB.height) / 2;
+  const small = cornerRadius(tokens, 5);
+  // What the lit row's text is written in, and whether the row is a plate it is written on.
+  const live = {
+    tint: 'theme.text',
+    block: 'theme.surfaceSolid',
+    dash: ACCENT,
+    slanted: inkOn(ACCENT),
+  }[style.kind];
+  const onPlate = style.kind === 'block' || style.kind === 'slanted';
+  const text = (normal: string): string => `item.live ? ${live} : ${normal}`;
+  const background = rowBackground(context, spec);
+  return {
+    type: 'group',
+    id,
+    width,
+    height,
+    children: [
+      ...background,
+      cardText(context, {
+        id: `${id}-grade`,
+        text: '{item.grade}',
+        x: 0,
+        y: num(height / 2),
+        valign: 'middle',
+        size: 26,
+        weight: 900,
+        colour: onPlate ? text('item.grade.colour') : 'item.grade.colour',
+        font: 'display',
+        flat: true,
+      }),
+      {
+        type: 'rect',
+        id: `${id}-blank`,
+        visible: 'item.cover == null',
+        x: thumbX,
+        y: thumbY,
+        width: THUMB.width,
+        height: THUMB.height,
+        radius: small,
+        fill: 'theme.surfaceSolid',
+      },
+      {
+        type: 'image',
+        id: `${id}-cover`,
+        src: 'item.cover',
+        fit: 'cover',
+        x: thumbX,
+        y: thumbY,
+        width: THUMB.width,
+        height: THUMB.height,
+        radius: small,
+      },
+      cardText(context, {
+        id: `${id}-title`,
+        text: '{item.title}',
+        x: textX,
+        y: 4,
+        size: 22,
+        weight: 800,
+        colour: text('theme.text'),
+        fit: textWidth,
+        flat: true,
+      }),
+      {
+        // The mods, each in the colour of its kind, then when the score was set and its rank.
+        type: 'group',
+        id: `${id}-line`,
+        x: textX,
+        y: 32,
+        width: textWidth,
+        height: 20,
+        hug: true,
+        layout: { direction: 'row', gap: 6 },
+        children: [
+          ...(onPlate
+            ? [
+                // On a plate the lit row writes its mods in its ink, not in their colours; a
+                // repeat cannot see the row, so the two ways are two boxes the row chooses from.
+                modBox(context, id, 'lit', live, 'item.live'),
+                modBox(context, id, 'plain', modColour('item.acronym'), 'not item.live'),
+              ]
+            : [modBox(context, id, 'plain', modColour('item.acronym'), null)]),
+          cardText(context, {
+            id: `${id}-when`,
+            text: '{item.ago} · #{item.rank}',
+            valign: 'top',
+            size: 17,
+            weight: 700,
+            colour: onPlate ? `item.live ? alpha(${live}, 0.7) : theme.muted` : 'theme.muted',
+            flat: true,
+          }),
+        ],
+      },
+      cardText(context, {
+        id: `${id}-pp`,
+        text: "{item.pp == null ? '' : thousands(item.pp) + 'pp'}",
+        x: width,
+        y: num(height / 2),
+        align: 'right',
+        valign: 'middle',
+        size: 26,
+        weight: 900,
+        colour: text('theme.text'),
+        font: 'numbers',
+        flat: true,
+      }),
+    ],
+  };
 }

@@ -209,7 +209,7 @@ export interface StrainSpec extends ChartSpec {
 function strainLayers(
   context: PartContext,
   stacked: boolean,
-): { value: string; colour: string; fill: number }[] {
+): { value: string; colour: string; fill: number; visible?: string }[] {
   const { skills, curve } = context.tokens;
   if (!stacked) {
     return [{ value: 'item.value', colour: tokenColour(curve.colour), fill: 0.18 }];
@@ -220,11 +220,19 @@ function strainLayers(
       value: 'item.aim + item.speed + item.reading + item.flashlight',
       colour: colour(skills.flashlight),
       fill: 0.55,
+      // Without flashlight this layer would only cover the one under it again.
+      visible: 'beatmap.strainCurve.flashlight',
     },
     { value: 'item.aim + item.speed + item.reading', colour: colour(skills.reading), fill: 0.55 },
     { value: 'item.aim + item.speed', colour: colour(skills.speed), fill: 0.55 },
     { value: 'item.aim', colour: colour(skills.aim), fill: Math.max(curve.fill, 0.55) },
   ];
+}
+
+/** The test that shows a layer: not for a failed play's own chart, and when it has its data. */
+function layerVisible(failed: boolean, own: string | undefined): { visible?: string } {
+  const tests = [...(failed ? ['play.failedAt == null'] : []), ...(own === undefined ? [] : [own])];
+  return tests.length === 0 ? {} : { visible: tests.join(' and ') };
 }
 
 /** The line at the place a failed play stopped. */
@@ -311,7 +319,7 @@ export function strainChart(context: PartContext, spec: StrainSpec): StyleNode[]
             ...layers.map((layer, at) =>
               areaSeries(context, {
                 id: `${id}-layer${at}`,
-                ...(spec.failed === true ? { visible: 'play.failedAt == null' } : {}),
+                ...layerVisible(spec.failed === true, layer.visible),
                 list: 'beatmap.strainCurve',
                 value: layer.value,
                 width,

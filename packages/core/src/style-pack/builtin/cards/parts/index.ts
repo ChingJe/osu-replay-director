@@ -15,4 +15,5 @@ export { legend } from './legend.ts';
 export { modChips } from './mods.ts';
 export { panel } from './panel.ts';
 export type { PanelRow } from './panel.ts';
+export { plainStars } from './stars.ts';
 export { topPlayRow } from './top-play.ts';
