@@ -1,0 +1,208 @@
+/**
+ * The grade and the right column of the results card: the grade in its frame with the mods on
+ * its lower edge, and the score, the combo, the pp (or FAILED), the accuracy and the counts of
+ * the judgements, with the pp source in the corner.
+ */
+
+import type { StyleNode } from '../../types.ts';
+import { ACCENT, inkOn } from './expr.ts';
+import { cardText, gradeFrame, judgementCells, label, modChips, placed } from './parts/index.ts';
+import type { PartContext } from './parts/index.ts';
+
+const DANGER = 'theme.judgement.miss';
+const RIGHT_X = 1490;
+
+/** The grade in its frame, and the mods on the lower edge of it. */
+export function gradeBlock(context: PartContext): StyleNode[] {
+  const { motions } = context;
+  const radius = 286;
+  return [
+    ...gradeFrame(context, {
+      id: 'grade',
+      cx: 1150,
+      cy: 600,
+      radius,
+      circle: { delay: 220, duration: 560 },
+      letter: { delay: 760, duration: 420 },
+    }),
+    placed(
+      'grade-mods',
+      { x: 1150 - 300, y: 600 + radius - 38, width: 600, height: 56 },
+      [modChips(context, { id: 'result-mods', size: 40, width: 600, align: 'center' })],
+      { motion: motions.from(0, 20, { delay: 1080, duration: 320 }) },
+    ),
+  ];
+}
+
+/** The right column: the score, the combo, the pp, the accuracy and the judgements. */
+export function rightColumn(context: PartContext): StyleNode {
+  const { motions } = context;
+  const count = (expression: string, delay: number): string =>
+    motions.count(expression, { delay, duration: 1200 });
+  const enter = (delay: number): Record<string, unknown> =>
+    motions.from(40, 0, { delay, duration: 420 });
+  const ppLabel = (id: string, value: string, fill: string, visible: string): StyleNode => ({
+    ...label(context, {
+      id,
+      value,
+      size: 48,
+      weight: 900,
+      font: 'numbers',
+      fill,
+      ink: inkOn(fill),
+      height: 1.32,
+    }),
+    visible,
+  });
+  return placed('right', { x: 0, y: 0 }, [
+    placed(
+      'score-block',
+      { x: RIGHT_X, y: 312 },
+      [
+        label(context, {
+          id: 'score-tag',
+          value: "'Score'",
+          size: 22,
+          weight: 800,
+          fill: 'theme.text',
+          ink: 'theme.surfaceSolid',
+          caption: true,
+        }),
+        cardText(context, {
+          id: 'score',
+          text: count('play.score.text', 420),
+          y: 40,
+          size: 64,
+          weight: 900,
+          colour: 'theme.text',
+          font: 'numbers',
+        }),
+      ],
+      { motion: enter(420) },
+    ),
+    placed(
+      'combo-row',
+      { x: RIGHT_X, y: 444, width: 400, height: 50 },
+      [
+        {
+          type: 'group',
+          id: 'combo-line',
+          x: 0,
+          y: 0,
+          width: 0,
+          height: 0,
+          layout: { direction: 'row', gap: 10 },
+          children: [
+            cardText(context, {
+              id: 'combo',
+              text: count('play.maxCombo.text', 520),
+              size: 40,
+              weight: 900,
+              colour: 'theme.text',
+              font: 'numbers',
+            }),
+            cardText(context, {
+              id: 'combo-full',
+              text: '/ {beatmap.maxCombo.text}',
+              size: 40,
+              weight: 900,
+              colour: 'theme.muted',
+              font: 'numbers',
+            }),
+          ],
+        },
+      ],
+      { motion: enter(520) },
+    ),
+    placed(
+      'pp-row',
+      { x: RIGHT_X, y: 512 },
+      [
+        {
+          type: 'group',
+          id: 'pp-line',
+          x: 0,
+          y: 0,
+          width: 0,
+          height: 0,
+          layout: { direction: 'row', gap: 22 },
+          children: [
+            ppLabel(
+              'pp-label',
+              count('play.pp.text', 620),
+              ACCENT,
+              'play.failedAt == null and play.pp != null',
+            ),
+            ppLabel('failed-label', "'FAILED'", DANGER, 'play.failedAt != null'),
+            cardText(context, {
+              id: 'pp-fc',
+              visible: 'play.failedAt == null and not play.auto and play.pp != null',
+              text: "{play.fcPp != null and play.fcPp > play.pp ? 'FC ' + play.fcPp.text : 'FC'}",
+              y: 10,
+              size: 30,
+              weight: 700,
+              colour: 'theme.muted',
+            }),
+            cardText(context, {
+              id: 'pp-ss',
+              visible: 'play.auto and play.pp != null',
+              text: 'SS pp',
+              y: 10,
+              size: 30,
+              weight: 700,
+              colour: 'theme.muted',
+            }),
+            cardText(context, {
+              id: 'failed-at',
+              visible: 'play.failedAt != null',
+              text: 'at {play.failedAt.text}',
+              y: 10,
+              size: 30,
+              weight: 700,
+              colour: 'theme.muted',
+            }),
+          ],
+        },
+      ],
+      { motion: enter(620) },
+    ),
+    placed(
+      'accuracy-row',
+      { x: RIGHT_X, y: 610 },
+      [
+        cardText(context, {
+          id: 'accuracy',
+          text: count('play.accuracy.text', 720),
+          size: 58,
+          weight: 900,
+          colour: 'theme.text',
+          font: 'numbers',
+        }),
+      ],
+      { motion: enter(720) },
+    ),
+    placed('counts-at', { x: RIGHT_X, y: 708 }, [
+      judgementCells(context, {
+        id: 'counts',
+        width: 400,
+        height: 84,
+        gap: 8,
+        enter: { delay: 880, duration: 320, step: 80 },
+      }),
+    ]),
+    cardText(context, {
+      id: 'source',
+      visible: 'var(--ppSource) and play.pp != null',
+      text: 'pp · {play.calculator.text}',
+      x: 1840,
+      y: 1004,
+      align: 'right',
+      size: 18,
+      weight: 700,
+      colour: 'theme.muted',
+      flat: true,
+      caption: true,
+      extra: { opacity: motions.progress({ delay: 1600, duration: 600 }) },
+    }),
+  ]);
+}
