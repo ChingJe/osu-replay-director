@@ -127,12 +127,21 @@ export type IconName = keyof typeof ICONS;
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
+/** Each icon made once, parsed from its markup: the next ones are copies of it. */
+const templates = new Map<string, SVGSVGElement>();
+
 /** An icon element; `modifier` adds `icon--sm`, `icon--lg` or `icon--solid`. */
 export function icon(name: IconName, modifier?: 'sm' | 'lg' | 'solid'): SVGSVGElement {
-  const svg = document.createElementNS(SVG_NS, 'svg');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('class', modifier ? `icon icon--${modifier}` : 'icon');
-  svg.setAttribute('aria-hidden', 'true');
-  svg.innerHTML = ICONS[name];
-  return svg;
+  const key = `${name}/${modifier ?? ''}`;
+  let template = templates.get(key);
+  if (template === undefined) {
+    template = document.createElementNS(SVG_NS, 'svg');
+    template.setAttribute('viewBox', '0 0 24 24');
+    template.setAttribute('class', modifier ? `icon icon--${modifier}` : 'icon');
+    template.setAttribute('aria-hidden', 'true');
+    template.innerHTML = ICONS[name];
+    templates.set(key, template);
+  }
+  // The timeline draws its rows again on every move of a drag, each with several icons.
+  return template.cloneNode(true) as SVGSVGElement;
 }
