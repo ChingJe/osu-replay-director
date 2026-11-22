@@ -164,7 +164,9 @@ describe('the scale of a still picture', () => {
     await still.paint(sized({ width: 1280, height: 720 }, { width: 1280, height: 720 }), target);
     // And at three times its size, three.
     await still.paint(sized({ width: 1280, height: 720 }, { width: 3840, height: 2160 }), target);
-    expect(fakes.layouts.map((layout) => layout.height / 1080)).toEqual([1 / 6, 1, 3]);
+    // The scale is the picture's width over the box's: a taller picture is not a larger scale.
+    await still.paint(sized({ width: 1280, height: 720 }, { width: 2560, height: 1000 }), target);
+    expect(fakes.layouts.map((layout) => layout.height / 1080)).toEqual([1 / 6, 1, 3, 2]);
   });
 });
 

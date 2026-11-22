@@ -128,6 +128,13 @@ describe('the blur of a picture', () => {
     view.destroy();
   });
 
+  it('does not put the filter on again while it is there', () => {
+    const view = new PackView();
+    const first = drawn(view, imageFrame({ blur: 4 })).filters;
+    expect(drawn(view, imageFrame({ blur: 4 })).filters).toBe(first);
+    view.destroy();
+  });
+
   it('is taken off when the blur goes, and put on again by the next one', () => {
     const view = new PackView();
     const sprite = drawn(view, imageFrame({ blur: 4 }));

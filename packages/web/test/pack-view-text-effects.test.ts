@@ -172,6 +172,9 @@ describe('the layers of a text with a glow and an outline', () => {
     expect(outline.alpha).toBeCloseTo(0.5);
     expect(outline.tint).toBe(0xffffff);
     expect(glyphs.tint).toBe(0xff0000);
+    // The tint multiplies the glow and the shadow as it does the glyphs.
+    expect(glow.tint).toBe(0xff0000);
+    expect(shadow.tint).toBe(0xff0000);
   });
 
   it('keep room round the glyphs for the glow to fade out in', () => {
@@ -210,6 +213,31 @@ describe('the layers of a text with a glow and an outline', () => {
     ];
     expect(far[0].position.x - far[1].position.x).toBe(3);
     expect(far[0].position.y - far[1].position.y).toBe(3);
+  });
+
+  it('place the outline of lines that are higher than the font and the stroke without making room for it', () => {
+    // A line height of two sizes (20 px) is higher than the font (10) and the stroke (6) together:
+    // the picture is no higher for the stroke, so only the half stroke is moved.
+    const tall = layersOf(
+      node({ shadow: null, align: 'right', valign: 'bottom', lineHeight: 2 }, ['glow']),
+    ) as [Text, Text];
+    expect(tall[0].position.y - tall[1].position.y).toBe(-3);
+    // A line height between them grows the picture by what the stroke takes above it.
+    const between = layersOf(
+      node({ shadow: null, align: 'right', valign: 'bottom', lineHeight: 1.3 }, ['glow']),
+    ) as [Text, Text];
+    // 16 (the font and the stroke) less the 13 of the lines is 3, which the bottom edge takes
+    // back: the half stroke moves it up 3 and the picture's growth down 3.
+    expect(between[0].position.y - between[1].position.y).toBeCloseTo(0, 9);
+  });
+
+  it('keep the glyphs on the baseline, the stroke’s half width above where the picture starts', () => {
+    const [outline, glyphs] = layersOf(node({ shadow: null, valign: 'baseline' }, ['glow'])) as [
+      Text,
+      Text,
+    ];
+    expect(outline.position.y - glyphs.position.y).toBe(-3);
+    expect(outline.position.x - glyphs.position.x).toBe(-3);
   });
 
   it('are made again for a node that has fewer, and let go of when the effects go', () => {
@@ -287,6 +315,32 @@ describe('the gradient colour of a text', () => {
     expect(fill.end.x).toBeCloseTo(20, 5);
     expect(fill.start.y).toBeCloseTo(fill.end.y, 5);
     expect(fill.colorStops.map((stop) => stop.offset)).toEqual([0, 1]);
+  });
+
+  it('runs down for 180 degrees and up for 0', () => {
+    const turned = (angle: number) =>
+      layersOf(textFrame({ gradient: { ...linear, angle }, colourBox: box }))[0]!.style
+        .fill as unknown as FillGradient;
+    const down = turned(180);
+    expect(down.end.y).toBeGreaterThan(down.start.y);
+    expect(down.end.x).toBeCloseTo(down.start.x, 5);
+    const up = turned(0);
+    expect(up.end.y).toBeLessThan(up.start.y);
+  });
+
+  it('is laid from the corner of the picture of a text that hangs from its middle', () => {
+    // Centred in a box 40 wide, the 20 px text hangs 10 px each side of the anchor; the box the
+    // gradient is spread over is the text's own, from 10 to 30.
+    const [glyphs] = layersOf(
+      textFrame({
+        gradient: linear,
+        colourBox: { x: 10, y: 0, width: 20, height: 10 },
+        align: 'center',
+      }),
+    );
+    const fill = glyphs!.style.fill as unknown as FillGradient;
+    expect(fill.start.x).toBeCloseTo(0, 5);
+    expect(fill.end.x).toBeCloseTo(20, 5);
   });
 
   it('follows the box it is spread over, wherever the text is aligned', () => {

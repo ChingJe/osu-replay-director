@@ -330,6 +330,22 @@ describe('thumbnailValues', () => {
     ).toEqual([]);
   });
 
+  it('lists at most three facts and thirty-two mods, whatever the data holds', () => {
+    const many = dataOf(BASIC, { rank: null, topPlay: null, misses: null });
+    const crowded: ThumbnailData = {
+      ...many,
+      status: ['#1', 'NEW TOP PLAY', 'FC', '2 MISSES', '3 MISSES'],
+      mods: Array.from({ length: 40 }, (_, at) => `M${at}`),
+    };
+    const values = thumbnailValues(crowded);
+    expect(values.get('status.list')).toEqual([
+      { text: '#1', kind: 'first' },
+      { text: 'NEW TOP PLAY', kind: 'topPlay' },
+      { text: 'FC', kind: 'fc' },
+    ]);
+    expect(values.get('play.modList')).toHaveLength(32);
+  });
+
   it('is the same for the same data, every time', () => {
     const data = dataOf(BASIC, { rank: 1, topPlay: true, misses: 3 });
     expect(thumbnailValues(data)).toEqual(thumbnailValues(data));
