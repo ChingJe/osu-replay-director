@@ -719,6 +719,22 @@ describe('PerformanceService', () => {
       expect(h.helper.methods()).toEqual(['pp.difficulty']);
     });
 
+    it('fail with NOT_FOUND for a kept answer once the beatmap left the library', async () => {
+      const l = lists();
+      const h = harness(l);
+      await h.service.difficulty(request);
+      l.sets = [];
+      await expect(h.service.difficulty(request)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+      expect(h.helper.methods()).toEqual(['pp.difficulty']);
+    });
+
+    it('treat mod acronyms in any case as the same mods', async () => {
+      const h = harness(lists());
+      await h.service.difficulty({ ...request, mods: [{ acronym: 'dt' }] });
+      await h.service.difficulty({ ...request, mods: [{ acronym: 'DT' }] });
+      expect(h.helper.methods()).toEqual(['pp.difficulty']);
+    });
+
     it('ask the helper again when any input differs', async () => {
       const h = harness({
         sets: [set('imported:x', [difficulty(4, 1234), difficulty(5, 99)], ['stable:a'])],

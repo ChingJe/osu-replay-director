@@ -223,16 +223,27 @@ export class PerformanceService {
    * (and the calculator is the same one); the player's request goes ahead of the background
    * computation either way.
    */
-  difficulty(request: DifficultyPerformanceRequest): Promise<DifficultyPerformance> {
+  async difficulty(request: DifficultyPerformanceRequest): Promise<DifficultyPerformance> {
     const key = difficultyKey(request.beatmap.md5, request.mods);
     const kept = this.#difficulties.get(key, this.#calculatorVersion);
-    if (kept !== undefined) return Promise.resolve(kept);
+    if (kept !== undefined) {
+      // As without the cache: a beatmap that left the library is not found.
+      if (!(await this.#isListed(request.beatmap))) {
+        throw new OrdError('NOT_FOUND', 'The beatmap was not found.');
+      }
+      return kept;
+    }
     let running = this.#inFlight.get(key);
     if (running === undefined) {
       running = this.#computeDifficulty(request, key).finally(() => this.#inFlight.delete(key));
       this.#inFlight.set(key, running);
     }
     return running;
+  }
+
+  async #isListed(key: BeatmapKey): Promise<boolean> {
+    const set = findListed((await this.#lists?.listBeatmapSets()) ?? [], key.setId);
+    return set?.difficulties.some((item) => item.md5 === key.md5) ?? false;
   }
 
   async #computeDifficulty(

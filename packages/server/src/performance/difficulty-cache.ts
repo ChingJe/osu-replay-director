@@ -8,14 +8,14 @@
 import type { AppliedMod, DifficultyPerformance } from '@ord/core';
 
 /**
- * The key of a request: the beatmap's MD5 and the mods in the order given, with their settings
+ * The key of a request: the beatmap's MD5 and the mods in the order given (acronyms in upper case), with their settings
  * in name order (the order of a mod's settings means nothing, that of the mods is not assumed
  * to). Equal keys always mean equal inputs; unequal keys may still mean equal inputs, which only
  * costs a second computation.
  */
 export function difficultyKey(md5: string, mods: readonly AppliedMod[]): string {
   const mine = mods.map((mod) => [
-    mod.acronym,
+    mod.acronym.toUpperCase(),
     Object.entries(mod.settings ?? {}).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
   ]);
   return JSON.stringify([md5.toLowerCase(), mine]);
