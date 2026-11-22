@@ -58,8 +58,9 @@ async function frameHashes(sha256: string, order: readonly number[] | null): Pro
 async function soundWindow(sha256: string, track: number, w: number) {
   const file = await MediaFile.open(sha256);
   if (file === null) throw new Error('No such file.');
+  const windows = new SoundWindows(file, track);
   try {
-    const found = await new SoundWindows(file, track).window(w);
+    const found = await windows.window(w);
     if (found === null) return null;
     return {
       first: found.first,
@@ -69,7 +70,7 @@ async function soundWindow(sha256: string, track: number, w: number) {
       ),
     };
   } finally {
-    file.close();
+    windows.close();
   }
 }
 

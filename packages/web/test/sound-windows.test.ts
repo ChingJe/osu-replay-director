@@ -11,6 +11,8 @@ import { FLAG_KEY } from '../../core/src/media/index-file/format.ts';
 import { WINDOW_FRAMES } from '../src/render/media/sparse-pcm.ts';
 import { SoundWindows, pcmSamples } from '../src/render/media/sound-windows.ts';
 import type { CodecMaker } from '../src/render/media/sound-windows.ts';
+import { mediaMemory } from '../src/render/media/media-memory.ts';
+import { windowCache } from '../src/render/media/window-cache.ts';
 import { openWritten } from './media-memory.ts';
 
 const PACKET = 1024;
@@ -263,3 +265,46 @@ describe('PCM samples', () => {
     expect([...f32[0]!]).toEqual([0.5, -0.25]);
   });
 });
+
+describe('sound windows kept in the media memory', () => {
+  /** The windows a track holds are counted once decoded; let the count settle. */
+  const settled = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+  it('count in the shared cache while the track is open, and are let go of when it closes', async () => {
+    const opened = await file({ packets: PER_WINDOW * 3 });
+    const before = windowCache.bytes;
+    const windows = new SoundWindows(opened, 0, fake().make);
+    await windows.window(0);
+    await windows.window(1);
+    await settled();
+    expect(windowCache.bytes).toBe(before + 2 * WINDOW_FRAMES * 4);
+    windows.close();
+    expect(windowCache.bytes).toBe(before);
+  });
+
+  it('decode a window again when the memory limit let go of it, and keep the one read last', async () => {
+    const opened = await file({ packets: PER_WINDOW * 4 });
+    const made = fake();
+    const windows = new SoundWindows(opened, 0, made.make);
+    const limit = mediaMemory.limit;
+    try {
+      for (const w of [0, 1, 2, 3]) await windows.window(w);
+      await settled();
+      expect(windows.has(0)).toBe(true);
+      // A limit that holds no more than the window read last (the share of the windows is 5/8).
+      mediaMemory.setLimit((WINDOW_FRAMES * 4 * 8) / 5 + 1);
+      expect(windows.has(3)).toBe(true);
+      expect(windows.has(0)).toBe(false);
+      const runs = made.fed.length;
+      await windows.window(0);
+      expect(made.fed.length).toBeGreaterThan(runs);
+      // And the window read last is the one kept now.
+      await settled();
+      expect(windows.has(0)).toBe(true);
+    } finally {
+      windows.close();
+      mediaMemory.setLimit(limit);
+    }
+  });
+});
+

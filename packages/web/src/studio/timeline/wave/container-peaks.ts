@@ -67,10 +67,12 @@ export function shownWindows(
 export async function containerPeaks(sha256: string, shown: ShownRange): Promise<WavePeaks | null> {
   const file = await MediaFile.open(sha256);
   if (file === null) return null;
+  // Closed at the end, so that the windows decoded for the peaks do not stay in the media memory.
+  let windows: SoundWindows | null = null;
   try {
     const track = file.header.sounds[shown.stream];
     if (track === undefined || (await soundProblem(track)) !== null) return null;
-    const windows = new SoundWindows(file, shown.stream);
+    windows = new SoundWindows(file, shown.stream);
     const durationMs =
       file.header.video === null
         ? (windows.endFrame * 1000) / track.sampleRate
@@ -101,6 +103,7 @@ export async function containerPeaks(sha256: string, shown: ShownRange): Promise
     }
     return { binMs: (PEAK_FRAMES * 1000) / track.sampleRate, peaks, durationMs };
   } finally {
+    windows?.close();
     file.close();
   }
 }
