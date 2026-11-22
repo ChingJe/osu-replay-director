@@ -62,7 +62,8 @@ export function drawnAvatars(
  * The website's data of a play as a job keeps it: `parts` (what the preview was told; null when
  * nothing, as without the API) and, when `timeline` shows scenes, the player's best scores and
  * the pictures the scenes show (the player's cover and badges, the covers of the best scores in
- * view around the place `play` takes among them; none of the covers when `play` is not known).
+ * view around the place `play` takes among them; when `play` is not known, the covers of the
+ * first nine rows).
  * Every picture of `parts` is kept: the job's maker leaves out those its video does not draw
  * (`drawnAvatars`).
  */
