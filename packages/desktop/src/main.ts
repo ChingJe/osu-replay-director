@@ -69,6 +69,8 @@ const appPaths = resolveAppPaths({
   repoRoot: path.resolve(here, '..', '..', '..'),
 });
 
+/** Test runs on a desktop keep their windows from taking the focus (see background-windows.ts). */
+const backgroundWindows = backgroundWindowsRequested(packaged, process.env);
 const overrides = developmentOverrides(packaged);
 const devServer = parseDevServerUrl(overrides.devServerUrl);
 /** Whether the developer tools exist: in development, or with `--devtools`. */
@@ -108,6 +110,7 @@ if (!isPrimaryInstance) {
 }
 app.on('second-instance', (_event, argv) => {
   if (!mainWindow || argv.includes('--export')) return;
+  if (backgroundWindows) return;
   if (mainWindow.isMinimized()) mainWindow.restore();
   mainWindow.focus();
 });
@@ -127,6 +130,11 @@ app.commandLine.appendSwitch('enable-unsafe-swiftshader');
 if (process.env.ORD_MUTE_AUDIO === '1') {
   app.commandLine.appendSwitch('mute-audio');
   app.commandLine.appendSwitch('disable-audio-output');
+}
+
+if (backgroundWindows) {
+  const existing = app.commandLine.getSwitchValue('disable-features');
+  for (const [name, value] of backgroundSwitches(existing)) app.commandLine.appendSwitch(name, value);
 }
 
 // Must run before the app is ready. `standard` and `secure` give ord:// URLs
@@ -269,9 +277,13 @@ function createWindow(): BrowserWindow {
     title: 'osu-replay-director',
     icon: appPaths.icon,
     backgroundColor: '#15151c',
-    webPreferences: secureWebPreferences(preload, { devTools }),
+    ...backgroundWindowOptions(backgroundWindows),
+    webPreferences: secureWebPreferences(preload, {
+      devTools,
+      ...(backgroundWindows ? { backgroundThrottling: false } : {}),
+    }),
   });
-  window.once('ready-to-show', () => window.show());
+  showWhenReady(window, backgroundWindows);
 
   // The page follows the window's full screen (the player's fullscreen button shows it, and its
   // Esc leaves it), whether F11 or the page itself changed it.
