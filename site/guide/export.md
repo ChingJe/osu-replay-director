@@ -88,7 +88,7 @@ The **Thumbnail** workspace of the studio (the switch at its top) designs a thum
 <Shot name="export-thumbnail" caption="The thumbnail workspace" />
 
 1. Pick a look under **Style**. A style is a [style pack](/guide/style-packs) of a thumbnail: it
-   draws the picture under everything else. Bold comes with the application; the **+** next to
+   draws the picture under everything else. Bold, Minimal and Stats panel come with the application; the **+** next to
    **Style** imports another one. The style is the bottom row of the layers, locked: it can be hidden
    but not moved. Select it (or click the canvas where no layer of yours is) to change its options
    in **Properties**.

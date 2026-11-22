@@ -6,7 +6,9 @@
 // shows the layers on black; every change of them is one step of the history; the PNG export at
 // each of the three sizes is drawn at that size, gives the same bytes each time and shows what
 // the canvas shows; the style saved as a thumbnail style takes its pack along; and removing the
-// pack in use asks first and leaves the thumbnail in Bold. Screenshots go to test-results/e2e.
+// pack in use asks first and leaves the thumbnail in Bold. The three built-in styles are chosen
+// in turn, each with its own options at their defaults and the layers kept. Screenshots go to
+// test-results/e2e.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { StoredLayoutPreset, ThumbnailDesign } from '@ord/core';
@@ -26,8 +28,17 @@ let page: Page;
 
 const PACK_ID = 'example:thumbnail.probe';
 const BOLD_ID = 'builtin:thumbnail.bold';
+const MINIMAL_ID = 'builtin:thumbnail.minimal';
+const PANEL_ID = 'builtin:thumbnail.panel';
 /** The probe pack's fill colour. */
 const BLUE: [number, number, number] = [0x20, 0x40, 0xc0];
+
+/** The channels of a `#rrggbb` colour. */
+const hexToRgb = (hex: string): [number, number, number] => [
+  parseInt(hex.slice(1, 3), 16),
+  parseInt(hex.slice(3, 5), 16),
+  parseInt(hex.slice(5, 7), 16),
+];
 
 /** The thumbnail of the saved project. */
 const thumbnailOf = (saved: SavedProject): ThumbnailDesign =>
@@ -255,6 +266,85 @@ describe('a pack of a thumbnail', () => {
     await page.click(UNDO);
     await page.waitForSelector('.toast >> text=Undid: Style of Thumbnail');
     await page.waitForSelector(`${STYLE_TILE(PACK_ID)}[aria-pressed="true"]`);
+    await expectPixel([0.02, 0.02], BLUE);
+  });
+
+  it('switches between the three built-in styles, keeping the layers and putting the options back', async () => {
+    const before = thumbnailOf(
+      await savedProjectWhen(page, (project) => thumbnailOf(project).styleId === PACK_ID),
+    );
+    const accent = hexToRgb(await page.inputValue('[data-thumb="accent"]'));
+    // Three tiles, one for each built-in style, and the one in use is pressed.
+    expect(
+      await page
+        .locator('[data-thumb="styles"] [data-style^="builtin:"]')
+        .evaluateAll((nodes) => nodes.map((node) => (node as HTMLElement).dataset.style)),
+    ).toEqual([BOLD_ID, MINIMAL_ID, PANEL_ID]);
+    // Minimal: its options at their defaults, the layer and the fields still there, its divider
+    // (a short bar of the accent in the middle) drawn.
+    await page.click(STYLE_TILE(MINIMAL_ID));
+    const minimal = thumbnailOf(
+      await savedProjectWhen(page, (project) => thumbnailOf(project).styleId === MINIMAL_ID),
+    );
+    expect(minimal.options).toEqual({
+      accent: 'accent',
+      dim: 62,
+      blur: 8,
+      avatar: true,
+      divider: true,
+      mods: 'outline',
+    });
+    expect(minimal.layers).toEqual(before.layers);
+    expect(minimal.fields).toEqual(before.fields);
+    await expectPixel([0.5, 0.585], accent, 24);
+    await expectPixel([0.02, 0.02], [0, 0, 0], 70);
+    expect(await page.textContent('[data-thumb="panel"]')).toContain('builtin:thumbnail.minimal');
+    expect(await page.locator('[data-studio="remove-style-pack"]').count()).toBe(0);
+    await shot('thumbnail-style-minimal');
+    // An option of it: the divider off takes the bar away.
+    await page.click('[data-thumb="panel"] [data-switch="option-divider"]');
+    await savedProjectWhen(page, (project) => thumbnailOf(project).options.divider === false);
+    await expect
+      .poll(async () => {
+        const found = await canvasPixel(0.5, 0.585);
+        return found.every((channel, index) => Math.abs(channel - accent[index]!) <= 24);
+      })
+      .toBe(false);
+    // Stats panel: the options of Minimal are gone, its own at their defaults, the layer kept.
+    await page.click(STYLE_TILE(PANEL_ID));
+    const panel = thumbnailOf(
+      await savedProjectWhen(page, (project) => thumbnailOf(project).styleId === PANEL_ID),
+    );
+    expect(panel.options).toEqual({
+      accent: 'accent',
+      side: 'right',
+      opacity: 90,
+      rank: true,
+      avatar: true,
+    });
+    expect(panel.layers).toEqual(before.layers);
+    // The panel is on the right: its stripe is the accent, the left of the canvas is the picture.
+    await expectPixel([0.6445, 0.5], accent, 24);
+    await shot('thumbnail-style-panel');
+    await page.click('[data-thumb="panel"] [data-segmented="option-side"] [data-value="left"]');
+    await savedProjectWhen(page, (project) => thumbnailOf(project).options.side === 'left');
+    await expectPixel([0.3563, 0.5], accent, 24);
+    await shot('thumbnail-style-panel-left');
+    // Bold again, then the probe: each puts its own options back.
+    await page.click(STYLE_TILE(BOLD_ID));
+    const bold = thumbnailOf(
+      await savedProjectWhen(page, (project) => thumbnailOf(project).styleId === BOLD_ID),
+    );
+    expect(bold.options).toMatchObject({ dim: 30, big: 'pp', upper: true });
+    expect(bold.options).not.toHaveProperty('side');
+    expect(bold.layers).toEqual(before.layers);
+    await shot('thumbnail-style-bold');
+    await page.click(STYLE_TILE(PACK_ID));
+    const back = thumbnailOf(
+      await savedProjectWhen(page, (project) => thumbnailOf(project).styleId === PACK_ID),
+    );
+    expect(back.options).toEqual({ colour: '#2040c0', size: 120 });
+    expect(back.layers).toEqual(before.layers);
     await expectPixel([0.02, 0.02], BLUE);
   });
 
