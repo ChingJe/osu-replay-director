@@ -128,12 +128,15 @@ describe('the inspector of a card clip', () => {
       .locator('xpath=..')
       .getAttribute('data-tip');
     expect(tip).toContain('natural length (4.2 s)');
-    // The built-in styles, the classic and the compact ones, with none of the packs' group.
+    // The built-in styles (the four looks, the classic and the compact ones), with none of the packs' group.
     const styles = await page
       .locator('[data-studio="styles"] [data-style]')
       .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-style')));
     expect(styles).toEqual([
       'builtin:playerCard.arc',
+      'builtin:playerCard.block',
+      'builtin:playerCard.hairline',
+      'builtin:playerCard.arcade',
       'builtin:playerCard.classic',
       'builtin:playerCard.compact',
     ]);
