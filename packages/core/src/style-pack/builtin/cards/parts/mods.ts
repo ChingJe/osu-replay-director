@@ -41,11 +41,16 @@ export interface ModChipsSpec {
 
 /** What a chip takes up of a row, as a share of the text's size, for the size that fits many. */
 const CHIP_SHARE = 2.7;
+/** The least size the text of a chip gets (18.27.1's smallest text), and so how many chips are drawn. */
+const LEAST_SIZE = 17;
 
 /**
  * The chips of `play.modBadges` (`NM` for a play with none), in a row of `spec.width`. A play
  * with so many mods that the row would be wider than that gets smaller chips, so that the row
- * stays within its width.
+ * stays within its width, down to the least size; the chips that would not fit then are left
+ * out. The row cannot measure its chips, so the estimate takes a chip as wide as two capitals
+ * and the padding: the acronyms of the mods are two (rarely three) capitals and digits, so the
+ * row may be a little wider than its width in no case but one with unusually wide letters.
  */
 export function modChips(context: PartContext, spec: ModChipsSpec): StyleNode {
   const style = context.tokens.mod;
@@ -53,8 +58,10 @@ export function modChips(context: PartContext, spec: ModChipsSpec): StyleNode {
     case 'chip': {
       const rowHeight = Math.round(spec.size * 1.4);
       const size = context.tests.use(
-        `min(${num(spec.size)}, ${num(spec.width)} / (${CHIP_SHARE} * length(play.modBadges)))`,
+        `max(${LEAST_SIZE}, min(${num(spec.size)}, ${num(spec.width)} / (${CHIP_SHARE} * length(play.modBadges))))`,
       );
+      // At the least size this many chips fit; a play with more shows the first ones.
+      const fitting = Math.floor(spec.width / (CHIP_SHARE * LEAST_SIZE));
       const side = `${size} * 0.4`;
       return {
         type: 'repeat',
@@ -69,6 +76,7 @@ export function modChips(context: PartContext, spec: ModChipsSpec): StyleNode {
         item: {
           type: 'group',
           id: `${spec.id}-chip`,
+          visible: `index < ${fitting}`,
           y: `(${rowHeight} - ${size} * 1.4) / 2`,
           hug: true,
           padding: [0, side, 0, side],

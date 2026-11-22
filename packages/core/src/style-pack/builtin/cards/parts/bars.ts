@@ -30,6 +30,10 @@ export interface BarSpec {
   readonly fill: Timing;
 }
 
+/** How far the fill must reach for the text at the left, and for the figure at the right, to stand on it. */
+const DETAIL_REACH = 120;
+const FIGURE_REACH = 60;
+
 /** A difference in the base value that is more than rounding. */
 const SHOWN_DIFFERENCE = 0.005;
 
@@ -43,6 +47,7 @@ export function attributeBar(context: PartContext, spec: BarSpec): StyleNode[] {
       const progress = motions.progress(spec.fill);
       const share = (value: string): string => `clamp(${value} / ${num(spec.full)}, 0, 1)`;
       const height = style.height;
+      const fillWidth = `${num(track)} * ${share(spec.value)} * ${progress}`;
       return [
         cardText(context, {
           id: `${spec.id}-name`,
@@ -73,14 +78,14 @@ export function attributeBar(context: PartContext, spec: BarSpec): StyleNode[] {
             {
               type: 'rect',
               id: `${spec.id}-fill`,
-              width: `${num(track)} * ${share(spec.value)} * ${progress}`,
+              width: fillWidth,
               height,
               fill: spec.colour,
             },
             {
               type: 'rect',
               id: `${spec.id}-base`,
-              visible: `abs(${spec.base} - ${spec.value}) > ${SHOWN_DIFFERENCE}`,
+              visible: `${spec.base} != null and abs(${spec.base} - ${spec.value}) > ${SHOWN_DIFFERENCE}`,
               x: `${num(track)} * ${share(spec.base)} - 2`,
               width: 4,
               height,
@@ -98,7 +103,8 @@ export function attributeBar(context: PartContext, spec: BarSpec): StyleNode[] {
                     valign: 'middle',
                     size: 22,
                     weight: 800,
-                    colour: inkOn(spec.colour),
+                    // Dark on the fill, light where the fill is too short to reach under it.
+                    colour: `${fillWidth} > ${DETAIL_REACH} ? (${inkOn(spec.colour)}) : theme.text`,
                     flat: true,
                     extra: { opacity: progress },
                   }),
@@ -112,7 +118,8 @@ export function attributeBar(context: PartContext, spec: BarSpec): StyleNode[] {
               valign: 'middle',
               size: 24,
               weight: 900,
-              colour: '#ffffff',
+              // Dark where the fill reaches the figure, white on the dim track.
+              colour: `${fillWidth} > ${num(track - FIGURE_REACH)} ? (${inkOn(spec.colour)}) : #ffffff`,
               font: 'numbers',
             }),
           ],

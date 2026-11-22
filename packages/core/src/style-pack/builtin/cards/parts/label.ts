@@ -1,18 +1,15 @@
 /**
  * The labels of a card: a short text on a plate of its own, the small ones (a country code,
- * "Score") and the large ones (pp, FAILED). In Arc the plate is a parallelogram. A polygon's
- * points are numbers, so the plate's width is worked out from the number of characters of the
- * text (an average glyph of the theme's fonts is 0.62 of the size wide) and the text is centred
- * in it: a few pixels more or less of margin is all a different glyph width changes.
+ * "Score") and the large ones (pp, FAILED). In Arc the plate is a parallelogram that leans by a
+ * share of the text's size. Its middle is the text's own plate (which the renderer sizes to the
+ * text as drawn), and its two slanted ends are triangles placed against the edges of the group
+ * that hugs it (shares of its box), so the shape is as wide as the text whatever the glyphs are.
  */
 
 import type { StyleNode } from '../../../types.ts';
 import { num } from '../expr.ts';
-import { cardText, unhandled } from './common.ts';
+import { cardText, strut, unhandled } from './common.ts';
 import type { PartContext } from './common.ts';
-
-/** The width of an average glyph, as a share of the text's size. */
-const GLYPH = 0.62;
 
 export interface LabelSpec {
   readonly id: string;
@@ -40,30 +37,43 @@ export function label(context: PartContext, spec: LabelSpec): StyleNode {
       const { size } = spec;
       const slant = Math.round(size * style.slant);
       const height = Math.round(size * (spec.height ?? 1.4));
-      const width = `length(${spec.value}) * ${num(size * GLYPH)} + ${num(slant * 2 + size * 0.3)}`;
       return {
         type: 'group',
         id: spec.id,
         visible: `${spec.value} != null`,
         hug: true,
+        padding: [0, slant, 0, slant],
         children: [
+          strut(`${spec.id}-strut`, 0, height),
+          // The leaning left end, against the group's left edge.
           {
             type: 'polygon',
-            id: `${spec.id}-plate`,
+            id: `${spec.id}-left`,
+            x: '0%',
             points: [
               [slant, 0],
-              [width, 0],
-              [`${width} - ${slant}`, height],
+              [slant, height],
               [0, height],
+            ],
+            fill: spec.fill,
+          },
+          // The leaning right end, against its right edge.
+          {
+            type: 'polygon',
+            id: `${spec.id}-right`,
+            x: '100%',
+            points: [
+              [num(-slant), 0],
+              [0, 0],
+              [num(-slant), height],
             ],
             fill: spec.fill,
           },
           cardText(context, {
             id: `${spec.id}-text`,
             text: `{${spec.value}}`,
-            x: `(${width}) / 2`,
+            x: 0,
             y: num(height / 2),
-            align: 'center',
             valign: 'middle',
             size,
             weight: spec.weight,
@@ -71,6 +81,7 @@ export function label(context: PartContext, spec: LabelSpec): StyleNode {
             font: spec.font ?? 'body',
             flat: spec.shadow !== true,
             ...(spec.caption === true ? { caption: true } : {}),
+            extra: { plate: { fill: spec.fill, radius: 0, padding: [0, 0], height } },
           }),
         ],
       };

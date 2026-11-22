@@ -51,7 +51,7 @@ export function facts(context: PartContext, spec: FactsSpec): StyleNode {
       const { size } = spec;
       const children: StyleNode[] = [];
       spec.facts.forEach((fact, at) => {
-        const motion = context.motions.from(0, 0, {
+        const fade = context.motions.progress({
           delay: spec.enter.delay + at * (spec.enter.step ?? 0),
           duration: spec.enter.duration,
         });
@@ -65,7 +65,7 @@ export function facts(context: PartContext, spec: FactsSpec): StyleNode {
             width: 1,
             height: size,
             fill: RULE_COLOUR,
-            opacity: motion.opacity,
+            opacity: fade,
           });
         }
         children.push({
@@ -74,7 +74,7 @@ export function facts(context: PartContext, spec: FactsSpec): StyleNode {
           visible: context.tests.use(fact.visible),
           hug: true,
           layout: { direction: 'row', gap: BETWEEN_PIECES },
-          opacity: motion.opacity,
+          opacity: fade,
           children: fact.pieces.map((piece, index) =>
             cardText(context, {
               id: `${spec.id}-${fact.id}-${index}`,
