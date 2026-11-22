@@ -8,7 +8,7 @@ import type { PictureDecoder } from '../../src/render/media/asset-media.ts';
 import { pictureKey } from '../../src/render/media/pictures.ts';
 import { Application, BlurFilter, Graphics, ImageSource, Sprite, Texture } from 'pixi.js';
 import { BUILTIN_LAYOUT_PRESETS, BUILTIN_PACKS, SAMPLE_SCENE_DATA } from '@ord/core';
-import type { OptionValues, SceneData } from '@ord/core';
+import type { ComponentTheme, OptionValues, SceneData } from '@ord/core';
 import '../../src/fonts.css';
 import { useSoftwareTextCanvases } from '../../src/render/text-canvas.ts';
 import { createScenePackView } from '../../src/scenes/scene-pack-view.ts';
@@ -37,6 +37,8 @@ export interface CardShot {
   width: number;
   height: number;
   pictures: ShotPictures;
+  /** A pale background and the theme's text colours turned dark, for a look without plates. */
+  bright?: boolean;
 }
 
 declare global {
@@ -122,6 +124,14 @@ function dataOf(shot: CardShot): SceneData {
   return { ...sample, pictures };
 }
 
+/** The theme with dark text, for a pale background. */
+function darkText(theme: ComponentTheme): ComponentTheme {
+  return {
+    ...theme,
+    colours: { ...theme.colours, text: '#14110c', muted: '#5a564f' },
+  };
+}
+
 window.__cardShots = {
   async draw(given) {
     const pictures: ShotPictures = {};
@@ -163,7 +173,7 @@ window.__cardShots = {
     await app.init({
       width: shot.width,
       height: shot.height,
-      background: 0x000000,
+      background: shot.bright === true ? 0xe9e5dc : 0x000000,
       preference: 'webgl',
       antialias: true,
       preserveDrawingBuffer: true,
@@ -174,7 +184,7 @@ window.__cardShots = {
       {
         pack,
         options: shot.options ?? {},
-        theme: preset.theme,
+        theme: shot.bright === true ? darkText(preset.theme) : preset.theme,
         data,
         media,
       },
@@ -193,7 +203,7 @@ window.__cardShots = {
     // The scene's own background clip: the beatmap's picture, blurred and dimmed.
     const background = manifest.scene?.background;
     const texture = await loadTexture(shot.pictures.background ?? null);
-    if (texture !== null && background !== undefined) {
+    if (texture !== null && background !== undefined && shot.bright !== true) {
       const fill = new Sprite(texture);
       const scale = Math.max(shot.width / texture.width, shot.height / texture.height);
       fill.scale.set(scale);

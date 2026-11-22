@@ -26,21 +26,20 @@ const MADE_UP: ShotPictures = {
   badges: [20, 120, 200, 280].map(scenery),
 };
 
-/** The moments and plays that are drawn, named like the files: `<card>-<play>-<ms>`. */
+/** The looks of the cards, in the order of their packs. */
+const LOOKS = ['arc', 'block', 'hairline', 'arcade'] as const;
+
+/** The moments and plays that are drawn, named like the files: `<look>-<card>-<play>-<ms>`. */
 const SHOTS: readonly {
   card: 'playerCard' | 'beatmapCard' | 'results';
   variant: CardShot['variant'];
   times: number[];
 }[] = [
-  { card: 'playerCard', variant: 'online', times: [300, 700, 1500, 2400, 4300] },
-  { card: 'playerCard', variant: 'offline', times: [300, 700, 2400] },
-  { card: 'playerCard', variant: 'auto', times: [2400] },
-  { card: 'beatmapCard', variant: 'online', times: [300, 700, 1500, 2400, 4300] },
-  { card: 'beatmapCard', variant: 'offline', times: [2400] },
-  { card: 'results', variant: 'online', times: [300, 900, 1500, 1925, 2400, 6800] },
-  { card: 'results', variant: 'failed', times: [900, 2400] },
-  { card: 'results', variant: 'offline', times: [2400] },
-  { card: 'results', variant: 'auto', times: [2400] },
+  { card: 'playerCard', variant: 'online', times: [700, 2400] },
+  { card: 'playerCard', variant: 'offline', times: [2400] },
+  { card: 'beatmapCard', variant: 'online', times: [700, 2400] },
+  { card: 'results', variant: 'online', times: [1925, 2400] },
+  { card: 'results', variant: 'failed', times: [2400] },
 ];
 
 /** The natural length of each card's pack. */
@@ -69,25 +68,47 @@ describe.skipIf(outDir === undefined)('the new cards drawn at chosen moments', (
     } catch {
       // The made-up pictures.
     }
-    for (const { card, variant, times } of SHOTS) {
-      for (const sceneTime of times) {
-        const shot: CardShot = {
-          pack: `builtin:${card}.arc`,
-          variant,
-          preset: 'builtin:arc',
-          sceneTime,
+    const draw = async (shot: CardShot, name: string): Promise<void> => {
+      const url = await page.evaluate((given) => window.__cardShots!.draw(given), shot);
+      const data = url.slice(url.indexOf(',') + 1);
+      await writeFile(path.join(outDir!, name), Buffer.from(data, 'base64'));
+    };
+    for (const look of LOOKS) {
+      for (const { card, variant, times } of SHOTS) {
+        for (const sceneTime of times) {
+          await draw(
+            {
+              pack: `builtin:${card}.${look}`,
+              variant,
+              preset: `builtin:${look}`,
+              sceneTime,
+              duration: NATURAL[card],
+              width: 1920,
+              height: 1080,
+              pictures,
+            },
+            `ours-${look}-${card}-${variant}-${sceneTime}.png`,
+          );
+        }
+      }
+    }
+    // Hairline writes in the theme's text colour straight on the background: on a pale one the
+    // text turns dark.
+    for (const card of ['playerCard', 'beatmapCard', 'results'] as const) {
+      await draw(
+        {
+          pack: `builtin:${card}.hairline`,
+          variant: 'online',
+          preset: 'builtin:hairline',
+          sceneTime: 2400,
           duration: NATURAL[card],
           width: 1920,
           height: 1080,
           pictures,
-        };
-        const url = await page.evaluate((s) => window.__cardShots!.draw(s), shot);
-        const data = url.slice(url.indexOf(',') + 1);
-        await writeFile(
-          path.join(outDir!, `ours-${card}-${variant}-${sceneTime}.png`),
-          Buffer.from(data, 'base64'),
-        );
-      }
+          bright: true,
+        },
+        `ours-hairline-${card}-bright-2400.png`,
+      );
     }
   }, 300_000);
 });
