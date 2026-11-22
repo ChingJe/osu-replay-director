@@ -10,6 +10,7 @@
  */
 
 import { Container, RenderTexture, WebGLRenderer } from 'pixi.js';
+import { REFERENCE_FRAME } from '@ord/core';
 import type { FrameScope } from '@ord/core';
 import type { ComponentTheme, OptionValues } from '@ord/core';
 import { useSoftwareTextCanvases } from '../text-canvas.ts';
@@ -151,9 +152,12 @@ export class StillPack {
       await painter.ready;
       const { box } = request.pack.manifest;
       painter.resize(box.width, box.height);
-      painter.layout({ height: request.size.height }, 1);
+      // The pack is scaled to the picture's width: a pixel of the pack is `scale` pixels of the
+      // picture, which is what the renderer works the pack's text and blurs out by.
+      const scale = request.size.width / box.width;
+      painter.layout({ height: REFERENCE_FRAME.height * scale }, 1);
       painter.frame(request.fill, 0);
-      holder.scale.set(request.size.width / box.width);
+      holder.scale.set(scale);
       holder.addChild(painter.display);
       renderer.render({ container: holder, target: texture, clear: true });
       const canvas = renderer.extract.canvas({ target: texture }) as HTMLCanvasElement;

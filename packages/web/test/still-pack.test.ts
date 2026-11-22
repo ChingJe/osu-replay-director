@@ -11,6 +11,8 @@ const fakes = vi.hoisted(() => ({
   renderers: [] as { destroyed: boolean; lost: boolean }[],
   textures: [] as { destroyed: boolean }[],
   painters: [] as { destroyed: boolean }[],
+  /** What the painters were told of the frame they draw in. */
+  layouts: [] as { height: number }[],
   /** How many renderers' `init` still fails. */
   initFailures: 0,
   inits: 0,
@@ -64,7 +66,9 @@ vi.mock('../src/render/pack/pack-renderer.ts', () => ({
       fakes.painters.push(this.state);
     }
     resize(): void {}
-    layout(): void {}
+    layout(frame: { height: number }): void {
+      fakes.layouts.push(frame);
+    }
     frame(): void {}
     destroy(): void {
       this.state.destroyed = true;
@@ -101,6 +105,7 @@ beforeEach(() => {
   fakes.renderers.length = 0;
   fakes.textures.length = 0;
   fakes.painters.length = 0;
+  fakes.layouts.length = 0;
   fakes.initFailures = 0;
   fakes.inits = 0;
   bitmaps = [];
@@ -138,6 +143,28 @@ describe('the size of a still picture', () => {
     expect(fakes.inits).toBe(0);
     await still.paint(request({ size: { ...STILL_MAX } }), target);
     expect(fakes.textures).toHaveLength(1);
+  });
+});
+
+describe('the scale of a still picture', () => {
+  const sized = (box: { width: number; height: number }, size: Request['size']): Request => {
+    const base = request();
+    return {
+      ...base,
+      pack: { ...base.pack, manifest: { ...base.pack.manifest, box } },
+      size,
+    } as unknown as Request;
+  };
+
+  it('tells the painter how many pixels a pixel of the pack is, whatever the pack’s box is', async () => {
+    const still = new StillPack();
+    // A pack made for 1920 × 1080 drawn at 320 × 180 is at a sixth of the reference frame.
+    await still.paint(sized({ width: 1920, height: 1080 }, { width: 320, height: 180 }), target);
+    // A thumbnail's pack is 1280 × 720: drawn at its own size a pixel of it is one pixel.
+    await still.paint(sized({ width: 1280, height: 720 }, { width: 1280, height: 720 }), target);
+    // And at three times its size, three.
+    await still.paint(sized({ width: 1280, height: 720 }, { width: 3840, height: 2160 }), target);
+    expect(fakes.layouts.map((layout) => layout.height / 1080)).toEqual([1 / 6, 1, 3]);
   });
 });
 
