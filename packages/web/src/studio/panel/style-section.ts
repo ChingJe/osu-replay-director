@@ -3,12 +3,12 @@
  * a HUD element (`element-rows.ts`) and a card (`scene-inspector.ts`). A section is the style
  * picker (the tiles of the built-in styles, the "Installed packs" group and the "+" that installs
  * a pack of this type), a note when the chosen style is not installed, the form of the style's
- * options, "Reset options" and, for an installed pack, what it says about itself with the button
- * that removes it. What a change does (which history step, which part of the project) is the
+ * options, "Reset options" and what the pack says about itself (for an installed pack with the
+ * button that removes it). What a change does (which history step, which part of the project) is the
  * caller's: the section only tells it.
  */
 
-import { resolveStyle } from '@ord/core';
+import { BUILTIN_PACKS, resolveStyle } from '@ord/core';
 import type {
   InstalledStylePack,
   OptionSpec,
@@ -195,32 +195,44 @@ function optionSections(
   ]);
 }
 
-/** What an installed pack says about itself, with the button that removes it. */
+/**
+ * What a pack says about itself: its id, version, author, licence and what it needs, with the
+ * button that removes it when it is an installed pack. The application's own styles are packs
+ * too, and say the same (without the button).
+ */
 function packSection(state: StudioState, style: StyleDefinition): HTMLElement[] {
-  const pack = style.pack;
-  if (pack === undefined) return [];
-  const remove = button(
-    'Remove pack',
-    'remove-style-pack',
-    () =>
-      void removeStylePack(style.id, {
-        layout: state.layout,
-        scenes: state.project.scenes,
-        thumbnail: state.project.thumbnail,
-      }),
-  );
+  const installed = style.pack;
+  const builtin =
+    installed === undefined
+      ? BUILTIN_PACKS.find((entry) => entry.manifest.id === style.id)?.manifest
+      : undefined;
+  const info = installed ?? builtin;
+  if (info === undefined) return [];
+  const remove =
+    installed === undefined
+      ? null
+      : button(
+          'Remove pack',
+          'remove-style-pack',
+          () =>
+            void removeStylePack(style.id, {
+              layout: state.layout,
+              scenes: state.project.scenes,
+              thumbnail: state.project.thumbnail,
+            }),
+        );
   return [
     section('Pack'),
     infoRow('Id', style.id),
-    infoRow('Version', pack.version),
-    infoRow('Author', pack.author),
-    infoRow('Licence', pack.license),
-    ...pack.fonts.map((font) => infoRow('Font', `${font.family} (${font.license})`)),
+    infoRow('Version', info.version),
+    infoRow('Author', info.author),
+    infoRow('Licence', info.license),
+    ...(installed?.fonts ?? []).map((font) => infoRow('Font', `${font.family} (${font.license})`)),
     withTip(
       infoRow('Needs', style.needs.length === 0 ? 'nothing' : style.needs.join(', ')),
       'Worked out from the values and events the pack reads: what an export must load.',
     ),
-    actions(remove),
+    ...(remove === null ? [] : [actions(remove)]),
   ];
 }
 
