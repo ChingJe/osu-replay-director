@@ -213,7 +213,9 @@ export class TextView extends NodeView {
     );
     this.main.shadow(shadow);
     this.#glyphs(node);
-    layers.forEach((layer, at) => this.#layer(this.layers[at]!, layer, node, context, bleed));
+    for (const [at, layer] of layers.entries()) {
+      this.#layer(this.layers[at]!, layer, node, context, bleed);
+    }
   }
 
   /** The text, its font and its place; `grow` is the distance of its shadow, `stroke` its stroke's width. */
