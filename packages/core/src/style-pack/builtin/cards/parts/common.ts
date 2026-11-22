@@ -1,0 +1,129 @@
+/**
+ * What the parts of a card share: the context they are written in, the text node of a card (the
+ * theme's font of a role, the look's hard shadow) and the one place that rejects a token a part
+ * has no drawing for.
+ */
+
+import type { StyleNode } from '../../../types.ts';
+import { num } from '../expr.ts';
+import type { Motions } from '../motion.ts';
+import type { Tests } from '../tests.ts';
+import type { CardTokens } from '../tokens.ts';
+
+/**
+ * What a part is written with: the look's tokens, and the entrances and the tests of whether
+ * data is there, which the card collects as the variables of its pack.
+ */
+export interface PartContext {
+  readonly tokens: CardTokens;
+  readonly motions: Motions;
+  readonly tests: Tests;
+}
+
+/** A text of a card. Sizes are px of the 1920 × 1080 frame. */
+export interface CardTextSpec {
+  readonly id: string;
+  /** The template of the text (`{expression}` groups). */
+  readonly text: string;
+  readonly x?: number | string;
+  readonly y?: number | string;
+  readonly width?: number | string;
+  readonly align?: 'left' | 'center' | 'right';
+  readonly valign?: 'top' | 'middle' | 'baseline' | 'bottom';
+  readonly size: number | string;
+  readonly weight: number;
+  /** A colour expression (`theme.text`, `theme.muted`, `var(--accent)`…). */
+  readonly colour: string;
+  readonly font?: 'display' | 'body' | 'numbers';
+  /** A label above a value: in the theme's letter spacing and capitals. */
+  readonly caption?: boolean;
+  readonly italic?: boolean;
+  /** Squeezed to fit this width (`shrink: x`). */
+  readonly fit?: number | string;
+  /** No shadow: for text that stands on a plate of its own and the small text of a chart. */
+  readonly flat?: boolean;
+  readonly visible?: string;
+  readonly extra?: Readonly<Record<string, unknown>>;
+}
+
+/** The text of a card. */
+export function cardText(context: PartContext, spec: CardTextSpec): StyleNode {
+  const shadow = spec.flat === true ? null : context.tokens.textShadow;
+  const node: StyleNode = {
+    type: 'text',
+    id: spec.id,
+    ...(spec.visible === undefined ? {} : { visible: spec.visible }),
+    text: spec.text,
+    ...(spec.x === undefined ? {} : { x: spec.x }),
+    ...(spec.y === undefined ? {} : { y: spec.y }),
+    ...(spec.width === undefined ? {} : { width: spec.width }),
+    ...(spec.align === undefined ? {} : { align: spec.align }),
+    valign: spec.valign ?? 'top',
+    font: `theme.${spec.font ?? 'body'}`,
+    size: spec.size,
+    weight: spec.weight,
+    colour: spec.colour,
+    ...(spec.italic === true ? { italic: true } : {}),
+    ...(spec.caption === true
+      ? {
+          uppercase: 'theme.uppercase',
+          letterSpacing: `theme.letterSpacing * ${typeof spec.size === 'number' ? num(spec.size) : spec.size}`,
+        }
+      : {}),
+    ...(spec.fit === undefined ? {} : { maxWidth: spec.fit, shrink: 'x' }),
+    ...spec.extra,
+  };
+  if (shadow !== null) {
+    node.shadow = {
+      x: shadow.x,
+      y: shadow.y,
+      blur: 0,
+      colour: `alpha(#000000, ${num(shadow.alpha)})`,
+    };
+    node.bleed = 4;
+  }
+  return node;
+}
+
+/** A node that is nothing but a width and a height: a box a hugging group keeps open. */
+export function strut(id: string, width: number, height: number): StyleNode {
+  return { type: 'rect', id, x: 0, y: 0, width, height };
+}
+
+/** The error of a token a part has no drawing for (a look added without its part). */
+export function unhandled(part: string, kind: never): never {
+  throw new RangeError(`The ${part} part has no drawing for ${JSON.stringify(kind)}`);
+}
+
+/** The box a group of a card stands in: where it is and how large, px of the frame. */
+export interface Place {
+  readonly x: number | string;
+  readonly y: number | string;
+  readonly width?: number | string;
+  readonly height?: number | string;
+}
+
+/** A group at `place` with `children`, entering by `motion` (properties of a node) and shown by `visible`. */
+export function placed(
+  id: string,
+  place: Place,
+  children: readonly StyleNode[],
+  options: {
+    motion?: Record<string, unknown>;
+    visible?: string | null;
+    extra?: Record<string, unknown>;
+  } = {},
+): StyleNode {
+  return {
+    type: 'group',
+    id,
+    ...(options.visible == null ? {} : { visible: options.visible }),
+    x: place.x,
+    y: place.y,
+    width: place.width ?? 0,
+    height: place.height ?? 0,
+    ...options.motion,
+    ...options.extra,
+    children: [...children],
+  };
+}
