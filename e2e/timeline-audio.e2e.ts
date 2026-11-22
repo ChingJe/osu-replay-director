@@ -133,22 +133,31 @@ describe('the waveforms during a drag', () => {
     const song = other.first();
     const game = wave(GAME_AUDIO);
     const before = { song: await draws(song), game: await draws(game) };
-    // A drag of the game sound's fade handle draws the timeline at every move (twelve here).
-    const handle = page.locator(`[data-clip="${GAME_AUDIO}"] .tl-fade--in`);
-    const box = (await handle.boundingBox())!;
-    const px = Number(await page.getAttribute('[data-px-per-ms]', 'data-px-per-ms'));
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(box.x + box.width / 2 + 600 * px, box.y + box.height / 2, { steps: 12 });
-    const during = { song: await draws(song), game: await draws(game) };
-    await page.mouse.up();
-    // The clip being changed is drawn at the moves; the other keeps what it shows.
-    expect(during.game - before.game).toBeGreaterThanOrEqual(3);
-    expect(during.song).toBe(before.song);
-    // When the drag ends everything is drawn once more, whatever the drag did to it.
-    await expect.poll(() => draws(song)).toBe(before.song + 1);
-    await page.keyboard.press('Control+KeyZ');
-    await savedWhen(page, (t) => audioClip(t, GAME_AUDIO).fadeInMs === 0);
+    try {
+      // A drag of the game sound's fade handle draws the timeline at every move (twelve here).
+      const handle = page.locator(`[data-clip="${GAME_AUDIO}"] .tl-fade--in`);
+      const box = (await handle.boundingBox())!;
+      const px = Number(await page.getAttribute('[data-px-per-ms]', 'data-px-per-ms'));
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width / 2 + 600 * px, box.y + box.height / 2, {
+        steps: 12,
+      });
+      const during = { song: await draws(song), game: await draws(game) };
+      await page.mouse.up();
+      // The clip being changed is drawn at the moves; the other keeps what it shows.
+      expect(during.game - before.game).toBeGreaterThanOrEqual(3);
+      expect(during.song).toBe(before.song);
+      // When the drag ends everything is drawn once more, whatever the drag did to it.
+      await expect.poll(() => draws(song)).toBe(before.song + 1);
+    } finally {
+      // The fade the drag made is taken back, whatever the checks said.
+      await page.mouse.up();
+      if (audioClip(await savedTimeline(page), GAME_AUDIO).fadeInMs !== 0) {
+        await page.keyboard.press('Control+KeyZ');
+        await savedWhen(page, (t) => audioClip(t, GAME_AUDIO).fadeInMs === 0);
+      }
+    }
   });
 });
 
