@@ -110,7 +110,7 @@ describe('scenes', () => {
     const same = await compare(first, second);
     expect(same.pixels, JSON.stringify(same.where)).toBe(0);
     expect(same.most).toBe(0);
-    const later = await compare(first, await scene({ ...shot, sceneTime: 3000 }));
+    const later = await compare(first, await scene({ ...shot, sceneTime: 1500 }));
     expect(later.pixels).toBeGreaterThan(1000);
   });
 

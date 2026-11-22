@@ -170,8 +170,8 @@ describe('the inspector of a card clip', () => {
     await saveShot(page, 'scene-inspector-beatmap-card');
     await showCard('results');
     expect(await page.textContent('.studio-insp__kind')).toContain('results');
-    // A style without options has nothing to reset.
-    expect(await page.locator('[data-studio="reset-style-options"]').count()).toBe(0);
+    // The Arc results card has options too.
+    expect(await page.locator('[data-studio="reset-style-options"]').count()).toBe(1);
     await saveShot(page, 'scene-inspector-results');
     await showCard('player-card');
   });
