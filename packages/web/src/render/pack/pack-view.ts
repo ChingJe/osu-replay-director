@@ -131,6 +131,9 @@ function sameShadow(a: FrameShadow | null, b: FrameShadow | null): boolean {
 }
 
 function sameNumbers(a: readonly number[], b: readonly number[]): boolean {
+  // The points of a chart drawn from a list are the same array in every frame (the frame keeps
+  // them while the list is the same), so the common case needs no comparison of thousands of numbers.
+  if (a === b) return true;
   return a.length === b.length && a.every((value, index) => value === b[index]);
 }
 

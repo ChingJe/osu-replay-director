@@ -13,7 +13,7 @@ import { parseExpression, parseTemplate } from '../expression.ts';
 import type { Expr } from '../expression.ts';
 import { PARAMETER_REFERENCE, PARAMETRIC_KEYWORDS } from '../keyword-parameters.ts';
 import type { StyleNode, StylePackManifest } from '../types.ts';
-import { compileEasing, compileExpression } from './compile.ts';
+import { compileEasing, compileExpression, readsOnlyItem } from './compile.ts';
 import type { Easing } from './easing.ts';
 import type { EvalScope, Evaluator } from './scope.ts';
 
@@ -90,6 +90,13 @@ export interface CompiledNode {
     /** Points put before and after the list's own, which may read its first and last point. */
     readonly before: readonly (readonly [Evaluator, Evaluator])[];
     readonly after: readonly (readonly [Evaluator, Evaluator])[];
+    /**
+     * Whether the points follow from the list alone (no `untilX`, and no point reads anything of
+     * the frame): then they are worked out again only when the list is another.
+     */
+    readonly fromList: boolean;
+    /** The points last worked out, with the list they are of; used when `fromList`. */
+    memo: { readonly list: unknown; readonly points: { outline: number[]; line: number[] } } | null;
   } | null;
 }
 
@@ -407,7 +414,19 @@ class Builder {
 
   #points(source: StyleNode): NonNullable<CompiledNode['points']> {
     if (typeof source.each === 'string') {
+      const ends = [
+        ...((source.before ?? []) as unknown[]),
+        ...((source.after ?? []) as unknown[]),
+      ];
+      const written = [source.pointX, source.pointY, ...ends.flat()];
+      const fromList =
+        source.untilX === undefined &&
+        written.every(
+          (part) => typeof part === 'number' || readsOnlyItem(parseExpression(part as string)),
+        );
       return {
+        fromList,
+        memo: null,
         fixed: null,
         each: this.expression(source.each),
         pointX: this.#evaluator(source.pointX as string | number),
@@ -419,6 +438,8 @@ class Builder {
       };
     }
     return {
+      fromList: false,
+      memo: null,
       fixed: this.#pairs(source.points),
       each: null,
       pointX: null,

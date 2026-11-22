@@ -431,6 +431,22 @@ class FrameBuilder {
       return { outline: flat, line: flat };
     }
     const list = points.each!(scope);
+    // The same list gives the same points: a chart of thousands of sections is worked out once,
+    // not in every frame, and its points are then the same arrays (which is how a view can tell
+    // that nothing changed without comparing them).
+    if (points.fromList && points.memo?.list === list) return points.memo.points;
+    const made = this.#pointsOf(points, list);
+    if (points.fromList && made !== null) points.memo = { list, points: made };
+    return made;
+  }
+
+  /** The points of a polygon drawn from `list` (see {@link FrameBuilder.#points}). */
+  #pointsOf(
+    points: NonNullable<CompiledNode['points']>,
+    list: unknown,
+  ): { outline: number[]; line: number[] } | null {
+    const scope = this.#scope;
+    const flat: number[] = [];
     const items = Array.isArray(list) ? (list as readonly Item[]) : [];
     const { item, index, count } = scope;
     let ok = true;

@@ -102,6 +102,40 @@ export function compileExpression(expr: Expr): Evaluator {
   return isStatic(expr) ? constant(compiled(EMPTY_SCOPE)) : compiled;
 }
 
+/**
+ * Whether `expr` is worked out from the item it is evaluated for alone: its value follows from
+ * the item, its place in the list and the ends of what is drawn from the list, and nothing of the
+ * frame (the time, the box, the play, the params, a variable). A series built from such
+ * expressions is the same in every frame as long as its list is.
+ */
+export function readsOnlyItem(expr: Expr): boolean {
+  switch (expr.kind) {
+    case 'num':
+    case 'str':
+    case 'colour':
+    case 'bool':
+    case 'null':
+      return true;
+    case 'name':
+      return (
+        expr.name === 'index' ||
+        expr.name === 'count' ||
+        expr.name.startsWith('item.') ||
+        ENDS.includes(expr.name)
+      );
+    case 'var':
+      return false;
+    case 'unary':
+      return readsOnlyItem(expr.arg);
+    case 'binary':
+      return readsOnlyItem(expr.left) && readsOnlyItem(expr.right);
+    case 'cond':
+      return readsOnlyItem(expr.test) && readsOnlyItem(expr.then) && readsOnlyItem(expr.otherwise);
+    case 'call':
+      return expr.name !== 'transition' && expr.name !== 'since' && expr.args.every(readsOnlyItem);
+  }
+}
+
 /** Whether `expr` gives the same value in every frame. */
 function isStatic(expr: Expr): boolean {
   switch (expr.kind) {
