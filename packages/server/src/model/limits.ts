@@ -25,3 +25,11 @@ export const MAX_BEATMAP_FILE_BYTES = 8 * 1024 * 1024;
 
 /** The largest `skin.ini` that is read (real ones are a few kilobytes). */
 export const MAX_SKIN_INI_BYTES = 1024 * 1024;
+
+/**
+ * How many `pp.difficulty` results the performance service keeps in memory (the least recently
+ * used go first). A result holds the star rating after every hit object and the strain peaks, so
+ * it grows with the beatmap: about 0.3 MB for a 5,000-object beatmap, a few megabytes for the
+ * longest ones.
+ */
+export const DEFAULT_DIFFICULTY_CACHE_ENTRIES = 32;

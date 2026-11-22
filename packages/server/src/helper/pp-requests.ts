@@ -19,6 +19,12 @@ export interface HelperRequestOptions {
    * broken helper, and the caller handles it (by copying again, then reporting busy).
    */
   inputMayCrash?: boolean;
+  /**
+   * The request is work nobody waits for (the library's background computation): the helper
+   * answers one request at a time, and every request that is not background goes ahead of the
+   * background ones waiting. The request already being answered is not interrupted.
+   */
+  background?: boolean;
 }
 
 /** `pp.difficulty` and `pp.play`: their time limit follows the size of the beatmap. */

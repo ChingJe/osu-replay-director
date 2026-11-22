@@ -28,8 +28,10 @@ import { OrdError } from '../errors.ts';
 import type { HelperClient } from '../helper/client.ts';
 import { HelperError } from '../helper/client.ts';
 import type { PpScore } from '../helper/protocol.ts';
+import { DEFAULT_DIFFICULTY_CACHE_ENTRIES } from '../model/limits.ts';
 import { readReplayFile } from '../model/replay-file.ts';
 import { PerformanceCache } from './cache.ts';
+import { DifficultyCache, difficultyKey } from './difficulty-cache.ts';
 import type { ScoreValue } from './cache.ts';
 import { headerStatistics, isUnfinishedPlay, lazerStatistics, legacyTotalScore } from './inputs.ts';
 import { PhaseReporter } from './reporter.ts';
@@ -63,6 +65,8 @@ export interface PerformanceOptions {
   batchSize?: number;
   /** Larger replay files are not read (32 MB, as imports). */
   maxReplayBytes?: number;
+  /** How many `pp.difficulty` results are kept in memory (see `DEFAULT_DIFFICULTY_CACHE_ENTRIES`). */
+  difficultyCacheEntries?: number;
 }
 
 /** A difficulty of the library: where its `.osu` file is, and how many objects it has. */
@@ -112,6 +116,12 @@ export class PerformanceService {
   readonly #cache: PerformanceCache;
   readonly #loaded: Promise<void>;
   readonly #now: () => number;
+  /** The `pp.difficulty` results of this run, by request (see `difficultyKey`). */
+  readonly #difficulties: DifficultyCache;
+  /** The requests of `pp.difficulty` being computed, so that equal ones share the answer. */
+  readonly #inFlight = new Map<string, Promise<DifficultyPerformance>>();
+  /** The calculator's version as the helper last said it; null until it has. */
+  #calculatorVersion: string | null = null;
   /** Ends the helper request in flight: on close, and on pause (see {@link pause}). */
   #abort = new AbortController();
   #lists: PerformanceLists | null = null;
@@ -127,6 +137,9 @@ export class PerformanceService {
     this.#options = options;
     this.#now = options.now ?? Date.now;
     this.#cache = new PerformanceCache(options.cacheFile);
+    this.#difficulties = new DifficultyCache(
+      options.difficultyCacheEntries ?? DEFAULT_DIFFICULTY_CACHE_ENTRIES,
+    );
     this.#loaded = this.#cache.load();
   }
 
@@ -200,14 +213,37 @@ export class PerformanceService {
     await this.#save(true);
   }
 
-  /** `pp.difficulty`: NOT_FOUND for a difficulty not in the library, HELPER_UNAVAILABLE. */
-  async difficulty(request: DifficultyPerformanceRequest): Promise<DifficultyPerformance> {
+  /**
+   * `pp.difficulty`: NOT_FOUND for a difficulty not in the library, HELPER_UNAVAILABLE. Answers
+   * from the results kept in memory when the same beatmap was asked for under the same mods
+   * (and the calculator is the same one); the player's request goes ahead of the background
+   * computation either way.
+   */
+  difficulty(request: DifficultyPerformanceRequest): Promise<DifficultyPerformance> {
+    const key = difficultyKey(request.beatmap.md5, request.mods);
+    const kept = this.#difficulties.get(key, this.#calculatorVersion);
+    if (kept !== undefined) return Promise.resolve(kept);
+    let running = this.#inFlight.get(key);
+    if (running === undefined) {
+      running = this.#computeDifficulty(request, key).finally(() => this.#inFlight.delete(key));
+      this.#inFlight.set(key, running);
+    }
+    return running;
+  }
+
+  async #computeDifficulty(
+    request: DifficultyPerformanceRequest,
+    key: string,
+  ): Promise<DifficultyPerformance> {
     const { file, objectCount } = await this.#beatmapFileOf(request.beatmap);
     try {
-      return await this.#options.helper.ppDifficulty(
+      const result = await this.#options.helper.ppDifficulty(
         { path: file, mods: request.mods },
         { objectCount },
       );
+      this.#calculatorVersion = result.calculatorVersion;
+      this.#difficulties.set(key, result);
+      return result;
     } catch (error) {
       throw toOrdError(error);
     }
@@ -246,12 +282,14 @@ export class PerformanceService {
     await this.#loaded;
     let version: string;
     try {
-      version = (await this.#options.helper.ppInfo({ signal: this.#abort.signal }))
-        .calculatorVersion;
+      version = (
+        await this.#options.helper.ppInfo({ signal: this.#abort.signal, background: true })
+      ).calculatorVersion;
     } catch (error) {
       this.#helperFailed(error);
       return;
     }
+    this.#calculatorVersion = version;
     if (this.#cache.useVersion(version)) this.#options.onChange?.(['songs', 'replays']);
     const difficulties = difficultyEntries(await lists.listBeatmapSets());
     if (!(await this.#computeStars(difficulties, version))) return;
@@ -291,6 +329,7 @@ export class PerformanceService {
             { beatmaps: found.map((item) => ({ path: item.file, mods: [] })) },
             {
               signal: this.#abort.signal,
+              background: true,
               onProgress: (update) => reporter.progress(start + skipped + update.done),
             },
           );
@@ -380,6 +419,7 @@ export class PerformanceService {
             { scores: ready.map((item) => item.input as PpScore) },
             {
               signal: this.#abort.signal,
+              background: true,
               onProgress: (update) => reporter.progress(start + skipped + update.done),
             },
           );

@@ -90,7 +90,12 @@ function replay(
 /** A helper that computes made-up values: the star rating is the beatmap's number. */
 class FakeHelper implements PerformanceHelper {
   version = '2026.1.0';
-  calls: { method: string; params: unknown; objectCount?: number | undefined }[] = [];
+  calls: {
+    method: string;
+    params: unknown;
+    objectCount?: number | undefined;
+    background?: boolean | undefined;
+  }[] = [];
   failWith: HelperError | null = null;
   /** Files (by name) answered with this error code. */
   errors = new Map<string, string>();
@@ -106,14 +111,14 @@ class FakeHelper implements PerformanceHelper {
       : { ok: true as const, ...value() };
   }
 
-  async ppInfo() {
-    this.calls.push({ method: 'pp.info', params: {} });
+  async ppInfo(options?: { background?: boolean }) {
+    this.calls.push({ method: 'pp.info', params: {}, background: options?.background });
     if (this.failWith) throw this.failWith;
     return { calculatorVersion: this.version };
   }
 
   ppStars: PerformanceHelper['ppStars'] = async (params, options) => {
-    this.calls.push({ method: 'pp.stars', params });
+    this.calls.push({ method: 'pp.stars', params, background: options?.background });
     if (this.failWith) throw this.failWith;
     params.beatmaps.forEach((_, index) => {
       options?.onProgress?.({
@@ -131,8 +136,8 @@ class FakeHelper implements PerformanceHelper {
     };
   };
 
-  ppScores: PerformanceHelper['ppScores'] = async (params) => {
-    this.calls.push({ method: 'pp.scores', params });
+  ppScores: PerformanceHelper['ppScores'] = async (params, options) => {
+    this.calls.push({ method: 'pp.scores', params, background: options?.background });
     if (this.failWith) throw this.failWith;
     return {
       calculatorVersion: this.version,
@@ -150,7 +155,8 @@ class FakeHelper implements PerformanceHelper {
     if (this.failWith) throw this.failWith;
     return {
       starRating: 1,
-      maxCombo: 1,
+      // Tells the answers apart: the number of the question.
+      maxCombo: this.calls.length,
       ssPp: 1,
       timedStars: [],
       strains: { sectionMs: 400, startTime: 0, skills: {} },
@@ -703,6 +709,122 @@ describe('PerformanceService', () => {
       ]);
       // The helper's time limit follows the size of the beatmap.
       expect(h.helper.calls.map((call) => call.objectCount)).toEqual([1234, 1234]);
+    });
+
+    it('keep what the helper answered, and answer a repeated request from memory', async () => {
+      const h = harness(lists());
+      const first = await h.service.difficulty(request);
+      const again = await h.service.difficulty({ ...request, mods: [{ acronym: 'DT' }] });
+      expect(again).toEqual(first);
+      expect(h.helper.methods()).toEqual(['pp.difficulty']);
+    });
+
+    it('ask the helper again when any input differs', async () => {
+      const h = harness({
+        sets: [set('imported:x', [difficulty(4, 1234), difficulty(5, 99)], ['stable:a'])],
+        replays: [],
+      });
+      const ask = (mods: AppliedMod[], n = 4) =>
+        h.service.difficulty({ beatmap: { setId: 'stable:a', md5: md5(n) }, mods });
+      await ask([{ acronym: 'DT', settings: { speed_change: 1.5, adjust_pitch: true } }]);
+      const sent = () => h.helper.methods().length;
+      expect(sent()).toBe(1);
+      // The order of a mod's settings does not matter.
+      await ask([{ acronym: 'DT', settings: { adjust_pitch: true, speed_change: 1.5 } }]);
+      expect(sent()).toBe(1);
+      // The others are other inputs: a setting's value, a setting, the mod, the mods' number
+      // and order, no mods, the beatmap.
+      const others: [AppliedMod[], number?][] = [
+        [[{ acronym: 'DT', settings: { speed_change: 1.3, adjust_pitch: true } }]],
+        [[{ acronym: 'DT', settings: { speed_change: 1.5 } }]],
+        [[{ acronym: 'NC', settings: { speed_change: 1.5, adjust_pitch: true } }]],
+        [[{ acronym: 'HD' }, { acronym: 'DT' }]],
+        [[{ acronym: 'DT' }, { acronym: 'HD' }]],
+        [[{ acronym: 'DT' }]],
+        [[]],
+        [[{ acronym: 'DT', settings: { speed_change: 1.5, adjust_pitch: true } }], 5],
+      ];
+      for (const [index, [mods, n]] of others.entries()) {
+        await ask(mods, n);
+        expect(sent(), `case ${index}`).toBe(index + 2);
+      }
+    });
+
+    it('drop a kept answer once the calculator is another version', async () => {
+      const h = harness(lists());
+      await h.service.difficulty(request);
+      h.helper.version = '2027.1.0';
+      // Kept until the service learns of the new version (any answer of the helper says it).
+      await h.service.difficulty(request);
+      expect(h.helper.methods()).toEqual(['pp.difficulty']);
+      await run(h);
+      await h.service.difficulty(request);
+      expect(h.helper.methods().filter((method) => method === 'pp.difficulty')).toHaveLength(2);
+    });
+
+    it('keep a bounded number of answers, the least recently used going first', async () => {
+      const h = harness(
+        {
+          sets: [set('imported:x', [difficulty(4), difficulty(5), difficulty(6)], ['stable:a'])],
+          replays: [],
+        },
+        { difficultyCacheEntries: 2 },
+      );
+      const ask = (n: number) =>
+        h.service.difficulty({ beatmap: { setId: 'stable:a', md5: md5(n) }, mods: [] });
+      await ask(4);
+      await ask(5);
+      await ask(4);
+      expect(h.helper.methods()).toHaveLength(2);
+      await ask(6);
+      expect(h.helper.methods()).toHaveLength(3);
+      // 5 was the least recently used: gone; 4 and 6 are kept.
+      await ask(4);
+      await ask(6);
+      expect(h.helper.methods()).toHaveLength(3);
+      await ask(5);
+      expect(h.helper.methods()).toHaveLength(4);
+    });
+
+    it('keep nothing when the size is 0, and do not keep failures', async () => {
+      const none = harness(lists(), { difficultyCacheEntries: 0 });
+      await none.service.difficulty(request);
+      await none.service.difficulty(request);
+      expect(none.helper.methods()).toHaveLength(2);
+
+      const h = harness(lists());
+      h.helper.failWith = new HelperError('TIMEOUT', 'slow');
+      await expect(h.service.difficulty(request)).rejects.toBeDefined();
+      h.helper.failWith = null;
+      await h.service.difficulty(request);
+      await h.service.difficulty(request);
+      expect(h.helper.methods()).toEqual(['pp.difficulty', 'pp.difficulty']);
+    });
+
+    it('share one answer between equal requests made at the same time', async () => {
+      const h = harness(lists());
+      const [a, b] = await Promise.all([
+        h.service.difficulty(request),
+        h.service.difficulty(request),
+      ]);
+      expect(a).toEqual(b);
+      expect(h.helper.methods()).toEqual(['pp.difficulty']);
+    });
+
+    it('ask for the background computation as background work, and for these as the player', async () => {
+      const h = harness({
+        sets: [set('stable:a', [difficulty(4)])],
+        replays: [replay('stable:r1', 4)],
+      });
+      await run(h);
+      await h.service.difficulty(request);
+      const asked = h.helper.calls.map((call) => [call.method, call.background ?? false]);
+      expect(asked).toEqual([
+        ['pp.info', true],
+        ['pp.stars', true],
+        ['pp.scores', true],
+        ['pp.difficulty', false],
+      ]);
     });
 
     it('fail with NOT_FOUND for a difficulty not in the library', async () => {

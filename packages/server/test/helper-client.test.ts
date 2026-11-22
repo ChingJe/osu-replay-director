@@ -577,6 +577,38 @@ describe('pp methods', () => {
     });
   });
 
+  it('answer the requests nobody waits for after the others, without interrupting one', async () => {
+    const record = path.join(root, 'record.ndjson');
+    const answers = {
+      'pp.stars': { calculatorVersion: '1', results: [] },
+      'pp.difficulty': { starRating: 5 },
+    };
+    const client = fakeClient({ record, answers, delayMs: { 'pp.stars': 150 } });
+    const first = client.ppStars({ beatmaps: [beatmap] }, { background: true });
+    await until(async () =>
+      (await recorded(record).catch(() => [])).some((m) => m.method === 'pp.stars'),
+    );
+    // The helper is busy with the first; the next two background requests and two that are not
+    // arrive meanwhile, the background ones first.
+    const background = [
+      client.ppStars({ beatmaps: [beatmap, beatmap] }, { background: true }),
+      client.ppStars({ beatmaps: [beatmap, beatmap, beatmap] }, { background: true }),
+    ];
+    const asked = [
+      client.ppDifficulty({ ...beatmap, path: 'a.osu' }),
+      client.ppDifficulty({ ...beatmap, path: 'b.osu' }),
+    ];
+    await Promise.all([first, ...background, ...asked]);
+    const sent = (await recorded(record))
+      .filter((m) => m.method.startsWith('pp.'))
+      .map((m) =>
+        m.method === 'pp.difficulty'
+          ? `difficulty ${(m.params as { path: string }).path}`
+          : `stars ${(m.params as { beatmaps: unknown[] }).beatmaps.length}`,
+      );
+    expect(sent).toEqual(['stars 1', 'difficulty a.osu', 'difficulty b.osu', 'stars 2', 'stars 3']);
+  });
+
   it('give batches more time the more items they have', async () => {
     const answers = { 'pp.stars': { calculatorVersion: '1', results: [] } };
     const options = { timeoutMs: 1_000, ppItemTimeoutMs: 600, cancelGraceMs: 100 };

@@ -111,6 +111,8 @@ interface Waiting {
   send: () => void;
   /** Moves it to the next process, when this one ends before sending it. */
   redispatch: () => void;
+  /** Background work waits behind every other request (see `HelperRequestOptions.background`). */
+  background: boolean;
 }
 
 const DEFAULT_MAX_RESTARTS = 3;
@@ -443,14 +445,22 @@ export class HelperClient {
     running.child.stdin!.write(`${JSON.stringify(message)}\n`);
   }
 
-  /** Sends `send` now when the helper is idle, else once the requests before it are answered. */
+  /**
+   * Sends `send` now when the helper is idle, else once the requests before it are answered:
+   * those waiting ahead of it, which for a request that is not background are the ones that are
+   * not background either.
+   */
   #enqueue(running: Running, entry: Waiting): void {
     if (running.active === null && !running.dead) {
       running.active = entry.id;
       entry.send();
-    } else {
-      running.waiting.push(entry);
+      return;
     }
+    const firstBackground = entry.background
+      ? -1
+      : running.waiting.findIndex((other) => other.background);
+    if (firstBackground < 0) running.waiting.push(entry);
+    else running.waiting.splice(firstBackground, 0, entry);
   }
 
   /** Takes a request out of turn (answered, failed or cancelled) and sends the next one. */
@@ -478,6 +488,7 @@ export class HelperClient {
     const id = this.#nextId++;
     const timeoutMs = options.timeoutMs ?? requestTimeoutMs(this.#options);
     const inTurn = !UNQUEUED_METHODS.has(method);
+    const background = options.background ?? false;
     const { signal } = options;
     return new Promise<unknown>((resolve, reject) => {
       if (signal?.aborted) {
@@ -562,7 +573,7 @@ export class HelperClient {
             if (done) return; // cancelled meanwhile
             target = next;
             next.pending.set(id, pending);
-            this.#enqueue(next, { id, send, redispatch });
+            this.#enqueue(next, { id, send, redispatch, background });
           },
           (error: unknown) => {
             if (done) return;
@@ -576,7 +587,7 @@ export class HelperClient {
       };
       running.pending.set(id, pending);
       signal?.addEventListener('abort', onAbort, { once: true });
-      if (inTurn) this.#enqueue(running, { id, send, redispatch });
+      if (inTurn) this.#enqueue(running, { id, send, redispatch, background });
       else send();
     });
   }
