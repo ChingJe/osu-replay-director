@@ -39,14 +39,23 @@ export interface ModChipsSpec {
   readonly align: 'start' | 'end';
 }
 
-/** The chips of `play.modBadges` (`NM` for a play with none), in a row of `spec.width`. */
+/** What a chip takes up of a row, as a share of the text's size, for the size that fits many. */
+const CHIP_SHARE = 2.7;
+
+/**
+ * The chips of `play.modBadges` (`NM` for a play with none), in a row of `spec.width`. A play
+ * with so many mods that the row would be wider than that gets smaller chips, so that the row
+ * stays within its width.
+ */
 export function modChips(context: PartContext, spec: ModChipsSpec): StyleNode {
   const style = context.tokens.mod;
   switch (style.kind) {
     case 'chip': {
-      const { size } = spec;
-      const height = Math.round(size * 1.4);
-      const side = size * 0.4;
+      const rowHeight = Math.round(spec.size * 1.4);
+      const size = context.tests.use(
+        `min(${num(spec.size)}, ${num(spec.width)} / (${CHIP_SHARE} * length(play.modBadges)))`,
+      );
+      const side = `${size} * 0.4`;
       return {
         type: 'repeat',
         id: spec.id,
@@ -55,11 +64,12 @@ export function modChips(context: PartContext, spec: ModChipsSpec): StyleNode {
         x: 0,
         y: 0,
         width: spec.width,
-        height,
-        layout: { direction: 'row', gap: size * 0.3, align: spec.align },
+        height: rowHeight,
+        layout: { direction: 'row', gap: Math.round(spec.size * 0.15), align: spec.align },
         item: {
           type: 'group',
           id: `${spec.id}-chip`,
+          y: `(${rowHeight} - ${size} * 1.4) / 2`,
           hug: true,
           padding: [0, side, 0, side],
           children: [
@@ -71,12 +81,12 @@ export function modChips(context: PartContext, spec: ModChipsSpec): StyleNode {
               radius: cornerRadius(context.tokens, style.radiusCap),
               fill: modColour('item.acronym'),
             },
-            strut(`${spec.id}-strut`, 0, height),
+            strut(`${spec.id}-strut`, 0, `${size} * 1.4`),
             cardText(context, {
               id: `${spec.id}-text`,
               text: '{item.acronym}',
               x: 0,
-              y: num(height / 2),
+              y: `${size} * 0.7`,
               valign: 'middle',
               size,
               weight: 900,

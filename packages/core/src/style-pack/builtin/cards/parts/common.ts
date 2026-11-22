@@ -86,7 +86,7 @@ export function cardText(context: PartContext, spec: CardTextSpec): StyleNode {
 }
 
 /** A node that is nothing but a width and a height: a box a hugging group keeps open. */
-export function strut(id: string, width: number, height: number): StyleNode {
+export function strut(id: string, width: number | string, height: number | string): StyleNode {
   return { type: 'rect', id, x: 0, y: 0, width, height };
 }
 

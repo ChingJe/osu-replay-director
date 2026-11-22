@@ -6,7 +6,7 @@
  */
 
 import type { StyleNode } from '../../../types.ts';
-import { cornerRadius, num } from '../expr.ts';
+import { anyOf, cornerRadius, num } from '../expr.ts';
 import type { Timing } from '../motion.ts';
 import { strut, unhandled } from './common.ts';
 import type { PartContext } from './common.ts';
@@ -66,6 +66,10 @@ export function panel(context: PartContext, spec: PanelSpec): StyleNode {
       return {
         type: 'group',
         id: `${spec.id}-clip`,
+        // A panel with no row to show is not drawn at all.
+        ...(spec.rows.some((row) => row.visible === null)
+          ? {}
+          : { visible: context.tests.use(anyOf(spec.rows.map((row) => row.visible!))) }),
         x: spec.x,
         y: spec.y,
         width: spec.width,
