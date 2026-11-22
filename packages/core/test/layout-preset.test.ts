@@ -26,7 +26,7 @@ import {
 import type { LayoutPreset, LayoutPresetPart } from '../src/layout-preset/layout-preset.ts';
 import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
 import { createStyleRegistry } from '../src/styles/registry.ts';
-import { templateDesign } from '../src/thumbnail/templates.ts';
+import { newElement, newThumbnailDesign } from '../src/thumbnail/edit.ts';
 import type { ImageElement } from '../src/thumbnail/design.ts';
 import type { LayoutPresetTracks } from '../src/edit/preset-tracks.ts';
 import { packingBlock, packingBlockText, planPacking } from '../src/layout-preset/packing.ts';
@@ -37,11 +37,12 @@ const HASH_B = 'b'.repeat(64);
 const HASH_E = 'e'.repeat(64);
 const HASH_S = '5'.repeat(64);
 
-/** The Stats panel thumbnail with its avatar replaced by a picture of the asset folder. */
+/** A thumbnail with a rectangle and a picture layer showing a picture of the asset folder. */
 function sampleThumb() {
-  const design = templateDesign('stats-panel');
-  const avatar = design.elements.find((element) => element.id === 'avatar') as ImageElement;
-  avatar.source = { sha256: HASH_E, type: 'webp', name: 'face.webp' };
+  const design = newThumbnailDesign();
+  const face = newElement('image', 'user-2', 'Face') as ImageElement;
+  face.source = { sha256: HASH_E, type: 'webp', name: 'face.webp' };
+  design.layers = [newElement('rect', 'user-1', 'Panel'), face];
   design.fields = { player: { kind: 'manual', value: 'Someone' }, rank: { kind: 'source' } };
   return design;
 }
@@ -383,9 +384,9 @@ describe('checkLayoutPreset', () => {
         edited((p) => (p.assets[1]!.type = 'png')),
       ],
       [
-        'parts.thumb.elements[3].source.type must be one of png, jpeg, webp',
+        'parts.thumb.layers[1].source.type must be one of png, jpeg, webp',
         edited((p) => {
-          (p.parts.thumb!.elements[3] as ImageElement).source = {
+          (p.parts.thumb!.layers[1] as ImageElement).source = {
             sha256: HASH_E,
             type: 'mp4',
             name: 'face.mp4',
@@ -394,8 +395,8 @@ describe('checkLayoutPreset', () => {
         }),
       ],
       [
-        'parts.thumb.elements[1].alpha must be a number from 0 to 1',
-        edited((p) => Object.assign(p.parts.thumb!.elements[1]!, { alpha: 2 })),
+        'parts.thumb.layers[0].alpha must be a number from 0 to 1',
+        edited((p) => Object.assign(p.parts.thumb!.layers[0]!, { alpha: 2 })),
       ],
       [
         'assets[3].sha256 must be a file not listed before',

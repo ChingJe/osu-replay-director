@@ -1,9 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "ignoreExportsUsedInFile": true,
-  "ignoreIssues": {
-    "packages/core/src/style-pack/run/thumbnail-values.ts": ["exports"]
-  },
   "workspaces": {
     ".": {
       "entry": [

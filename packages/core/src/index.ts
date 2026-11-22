@@ -223,7 +223,12 @@ export { checkVideoLayout } from './layout/check-layout.ts';
 export { resolveLayout } from './layout/resolve-layout.ts';
 export { ANCHORS, REFERENCE_FRAME, referenceScale, toFrameRect } from './layout/resolution.ts';
 export type { Anchor, LayoutRect } from './layout/resolution.ts';
-export { ELEMENT_TYPES, ELEMENT_TYPE_INFO, VIDEO_SCENES } from './styles/element-types.ts';
+export {
+  ELEMENT_TYPES,
+  ELEMENT_TYPE_INFO,
+  THUMBNAIL_TYPE,
+  VIDEO_SCENES,
+} from './styles/element-types.ts';
 export type { ElementType, StyledType, VideoScene } from './styles/element-types.ts';
 export { defaultOptions, resolveOptions } from './styles/option-schema.ts';
 export type { OptionSpec, OptionValue, OptionValues } from './styles/option-schema.ts';
@@ -269,6 +274,7 @@ export { compilePack } from './style-pack/run/program.ts';
 export type { PackProgram } from './style-pack/run/program.ts';
 export { scenePlayData } from './style-pack/run/scene-play.ts';
 export { sceneValues } from './style-pack/run/scene-values.ts';
+export { thumbnailValues } from './style-pack/run/thumbnail-values.ts';
 export { radialLayout, stopPositions } from './style-pack/run/gradient-geometry.ts';
 export { sceneClock, sceneTimingOf } from './style-pack/scene-timing.ts';
 export type { ResolvedSceneTiming, SceneClock } from './style-pack/scene-timing.ts';
@@ -437,15 +443,15 @@ export type * from './thumbnail/design.ts';
 export { keptThumbnailDesign, thumbnailAssetHashes } from './thumbnail/check-design.ts';
 export { fitElement } from './thumbnail/ranges.ts';
 export { checkThumbnailSource } from './thumbnail/check-source.ts';
-export { THUMBNAIL_TEMPLATES, templateDesign } from './thumbnail/templates.ts';
 export { THUMBNAIL_FRAME, THUMBNAIL_LIMITS } from './thumbnail/design.ts';
 export {
   THUMBNAIL_TYPE_NAMES,
-  applyTemplate,
-  isUserElement,
+  applyStyle,
   newElement,
   newElementId,
+  newThumbnailDesign,
   resetElement,
+  resolveThumbnailStyle,
 } from './thumbnail/edit.ts';
 export type { AddableThumbnailType } from './thumbnail/edit.ts';
 export {

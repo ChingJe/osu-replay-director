@@ -24,7 +24,6 @@ export const BOX_RANGES: Readonly<Record<'x' | 'y' | 'w' | 'h' | 'rotation', Ran
 /** The numbers of each kind of element besides its box. */
 export const KIND_RANGES: Readonly<Record<ThumbnailElementType, Readonly<Record<string, Range>>>> =
   {
-    bg: { dim: [0, 1], blur: [0, 60], zoom: [1, 3] },
     text: {},
     rect: { alpha: [0, 1], radius: [0, size], outline: [0, 100] },
     badge: { radius: [0, 200], glow: [0, 100] },

@@ -33,7 +33,7 @@ export function partsAssetHashes(
   ]);
 }
 
-/** The ids of the styles outside the `builtin` namespace that the layout and the scenes of `parts` use. */
+/** The ids of the styles outside the `builtin` namespace that the layout, the scenes and the thumbnail of `parts` use. */
 export function packStyleIds(parts: Readonly<LayoutPresetParts>): Set<string> {
   const ids = new Set<string>();
   for (const element of parts.layout?.elements ?? []) ids.add(element.styleId);
@@ -41,6 +41,7 @@ export function packStyleIds(parts: Readonly<LayoutPresetParts>): Set<string> {
     const scene = parts.scenes?.[kind];
     if (scene !== undefined) ids.add(scene.styleId);
   }
+  if (parts.thumb !== undefined) ids.add(parts.thumb.styleId);
   return new Set([...ids].filter((id) => !id.startsWith('builtin:')));
 }
 

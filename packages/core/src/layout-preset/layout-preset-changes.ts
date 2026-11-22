@@ -246,8 +246,20 @@ export function layoutPresetChanges(
   if (saved.thumb !== undefined && now.thumb !== undefined) {
     const before = saved.thumb;
     const after = now.thumb;
-    push('thumb', 'Thumbnail template', before.templateId, after.templateId);
-    const change = elementsChange('thumb', 'Thumbnail', before.elements, after.elements);
+    if (before.styleId !== after.styleId) {
+      push('thumb', 'Thumbnail style', styleName(before.styleId), styleName(after.styleId));
+    } else if (!sameData(before.options, after.options)) {
+      changes.push({ part: 'thumb', label: 'Thumbnail style options', from: '', to: 'changed' });
+    }
+    if (before.styleHidden !== after.styleHidden) {
+      push(
+        'thumb',
+        'Thumbnail style',
+        before.styleHidden ? 'hidden' : 'shown',
+        after.styleHidden ? 'hidden' : 'shown',
+      );
+    }
+    const change = elementsChange('thumb', 'Thumbnail', before.layers, after.layers);
     if (change !== null) changes.push(change);
     if (!sameData(before.fields, after.fields)) {
       changes.push({ part: 'thumb', label: 'Thumbnail values', from: '', to: 'changed' });

@@ -15,7 +15,7 @@ import {
   skinByName,
 } from '../src/layout-preset/layout-preset-parts.ts';
 import { LAYOUT_PRESET_PARTS } from '../src/layout-preset/layout-preset.ts';
-import { applyTemplate, newElement } from '../src/thumbnail/edit.ts';
+import { applyStyle, newElement } from '../src/thumbnail/edit.ts';
 
 describe('layoutPresetWithParts', () => {
   it('keeps the parts chosen, and the files only with the layout', () => {
@@ -37,8 +37,8 @@ describe('the thumbnail part', () => {
   it('packs the pictures its elements show, and only with the part', () => {
     const layoutPreset = sampleLayoutPreset();
     const hash = 'f'.repeat(64);
-    const avatar = layoutPreset.parts.thumb!.elements.find((element) => element.id === 'avatar')!;
-    Object.assign(avatar, { source: { sha256: hash, type: 'png', name: 'me.png' } });
+    const picture = layoutPreset.parts.thumb!.layers.find((layer) => layer.type === 'image')!;
+    Object.assign(picture, { source: { sha256: hash, type: 'png', name: 'me.png' } });
     layoutPreset.assets = [{ sha256: hash, type: 'png', name: 'me.png', bytes: 10, packed: true }];
     expect(checkLayoutPreset(layoutPreset)).toBeNull();
     expect(layoutPresetWithParts(layoutPreset, ['thumb']).assets).toEqual(layoutPreset.assets);
@@ -157,8 +157,8 @@ describe('layoutPresetChanges', () => {
     now.export!.video.fps = 60;
     now.timeline!.mix.master.volumeDb = -3;
     now.timeline!.mix.gameplay.stems.hitsoundsDb = -2;
-    now.thumb = applyTemplate(now.thumb!, 'bold');
-    now.thumb.elements.push(newElement('text', 'user-1', 'Note'));
+    now.thumb = applyStyle(now.thumb!, 'builtin:thumbnail.bold', { dim: 50 });
+    now.thumb.layers.push(newElement('text', 'user-9', 'Note'));
     now.thumb.fields = {};
     now.youtube!.title = 'x';
     expect(layoutPresetChanges(saved, now)).toEqual([
@@ -179,13 +179,8 @@ describe('layoutPresetChanges', () => {
       { part: 'skin', label: 'Background dim', from: '0.8', to: '0.5' },
       { part: 'cursor', label: 'Auto cursor', from: 'natural', to: 'dancer' },
       { part: 'export', label: 'Frame rate', from: '30', to: '60' },
-      { part: 'thumb', label: 'Thumbnail template', from: 'minimal', to: 'bold' },
-      {
-        part: 'thumb',
-        label: 'Thumbnail',
-        from: '',
-        to: '7 elements changed, 5 elements added, 2 elements taken out, order changed',
-      },
+      { part: 'thumb', label: 'Thumbnail style options', from: '', to: 'changed' },
+      { part: 'thumb', label: 'Thumbnail', from: '', to: '1 element added' },
       { part: 'thumb', label: 'Thumbnail values', from: '', to: 'changed' },
       { part: 'youtube', label: 'YouTube title', from: '', to: 'changed' },
     ]);

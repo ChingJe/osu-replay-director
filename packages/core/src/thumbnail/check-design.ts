@@ -2,7 +2,7 @@
  * The strict check of a thumbnail design (a layout preset's thumbnail part, a project kept in
  * the page's storage) and of a thumbnail's data source. Designs come from other people, so
  * nothing is filled in or clamped: a design is accepted only with exactly the fields of its
- * elements, every number finite and in range, every text within its limit and every colour
+ * layers, every number finite and in range, every text within its limit and every colour
  * `#rrggbb` or `accent`; the first wrong field is reported by its path.
  */
 
@@ -22,6 +22,9 @@ import {
   text,
 } from '../field-checks.ts';
 import type { Fields } from '../field-checks.ts';
+import { checkKnownOptionValues, checkOptionShape } from '../styles/option-schema.ts';
+import { STYLE_ID, defaultStyleId, styleIdType } from '../styles/registry.ts';
+import type { StyleRegistry } from '../styles/registry.ts';
 import { tokensFor } from '../text-template.ts';
 import {
   BADGE_SOURCES,
@@ -35,10 +38,10 @@ import {
 } from './design.ts';
 import type { ThumbnailDesign, ThumbnailElement } from './design.ts';
 import { BOX_RANGES, KIND_RANGES, TEXT_STYLE_RANGES } from './ranges.ts';
+import { THUMBNAIL_TYPE } from '../styles/element-types.ts';
 import type { Range } from './ranges.ts';
 
-const ELEMENT_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
-const TEMPLATE_ID = /^[a-z0-9][a-z0-9-]{0,47}$/;
+const LAYER_ID = /^user-[0-9]{1,6}$/;
 const BASE_KEYS = ['id', 'type', 'name', 'x', 'y', 'w', 'h', 'rotation', 'hidden', 'locked'];
 
 function colour(value: unknown, path: string): void {
@@ -124,10 +127,6 @@ function checkKind(fields: Fields, path: string): void {
   const at = (key: string) => `${path}.${key}`;
   numbers(fields, path, KIND_RANGES[fields.type as ThumbnailElement['type']]);
   switch (fields.type) {
-    case 'bg':
-      if (fields.source !== 'beatmap') picture(fields.source, at('source'));
-      boolean(fields.vignette, at('vignette'));
-      return;
     case 'text':
       text(fields.text, at('text'), THUMBNAIL_LIMITS.text, 0);
       textStyle(fields.style, at('style'));
@@ -159,7 +158,6 @@ function checkKind(fields: Fields, path: string): void {
 
 /** The keys of each kind of element besides those every element has. */
 const KIND_KEYS: Readonly<Record<ThumbnailElement['type'], readonly string[]>> = {
-  bg: ['source', 'dim', 'blur', 'zoom', 'vignette'],
   text: ['text', 'style'],
   rect: ['fill', 'alpha', 'radius', 'outline', 'outlineColour'],
   badge: ['source', 'text', 'byStatus', 'colour', 'textColour', 'radius', 'glow', 'font'],
@@ -174,7 +172,7 @@ function checkElement(value: unknown, path: string): string {
     Object.keys(KIND_KEYS) as ThumbnailElement['type'][],
   );
   const fields = object(value, path, [...BASE_KEYS, ...KIND_KEYS[type]]);
-  const id = pattern(fields.id, `${path}.id`, ELEMENT_ID, 'an id of a-z, 0-9 and -');
+  const id = pattern(fields.id, `${path}.id`, LAYER_ID, 'an id of user- and a number');
   text(fields.name, `${path}.name`, THUMBNAIL_LIMITS.name);
   numbers(fields, path, BOX_RANGES);
   boolean(fields.hidden, `${path}.hidden`);
@@ -184,21 +182,30 @@ function checkElement(value: unknown, path: string): string {
 }
 
 /**
- * Throws `Invalid` at the first field of `value` that is not a field of a `ThumbnailDesign`:
- * at most {@link THUMBNAIL_LIMITS.elements} elements with distinct ids, a background only as
- * the first, and manual values only for the thumbnail's tokens.
+ * Throws `Invalid` at the first field of `value` that is not a field of a `ThumbnailDesign`: a
+ * style id of the thumbnail type with the shape of its option values (checked against the style's
+ * own options when `registry` knows it: one it does not know is a pack that is not installed
+ * here), a flag, at most {@link THUMBNAIL_LIMITS.layers} layers with distinct ids, and manual
+ * values only for the thumbnail's tokens.
  */
-export function checkThumbnailDesign(value: unknown, path: string): void {
-  const fields = object(value, path, ['templateId', 'elements', 'fields']);
-  pattern(fields.templateId, `${path}.templateId`, TEMPLATE_ID, 'a template id');
-  const elements = list(fields.elements, `${path}.elements`, THUMBNAIL_LIMITS.elements);
+export function checkThumbnailDesign(value: unknown, path: string, registry?: StyleRegistry): void {
+  const fields = object(value, path, ['styleId', 'options', 'styleHidden', 'layers', 'fields']);
+  const styleId = pattern(fields.styleId, `${path}.styleId`, STYLE_ID, 'a style id');
+  if (styleIdType(styleId) !== THUMBNAIL_TYPE) fail(`${path}.styleId`, 'a style of a thumbnail');
+  checkOptionShape(fields.options, `${path}.options`);
+  checkKnownOptionValues(
+    registry?.get(styleId)?.options,
+    fields.options as Record<string, unknown>,
+    `${path}.options`,
+  );
+  boolean(fields.styleHidden, `${path}.styleHidden`);
+  const layers = list(fields.layers, `${path}.layers`, THUMBNAIL_LIMITS.layers);
   const ids = new Set<string>();
-  for (const [index, element] of elements.entries()) {
-    const at = `${path}.elements[${index}]`;
-    const id = checkElement(element, at);
-    if (ids.has(id)) fail(`${at}.id`, 'an id no other element has');
+  for (const [index, layer] of layers.entries()) {
+    const at = `${path}.layers[${index}]`;
+    const id = checkElement(layer, at);
+    if (ids.has(id)) fail(`${at}.id`, 'an id no other layer has');
     ids.add(id);
-    if ((element as Fields).type === 'bg' && index !== 0) fail(`${at}.type`, 'bg only first');
   }
   const tokens = tokensFor('thumbnail');
   const sources = record(
@@ -223,35 +230,42 @@ export function checkThumbnailDesign(value: unknown, path: string): void {
 
 /**
  * What can be kept of a design that does not pass the check (one kept by an older or damaged
- * page): its template id when it is one, the elements that pass on their own (the first of each
- * id, a background only first, up to the limit) and the fields that do; null when `value` is no
- * design at all. `dropped` counts the elements and fields left out.
+ * page): its style when it is a thumbnail style's id (the default's otherwise, with the default's
+ * options: another style's options mean nothing there), its options when they are of the right
+ * shape, the layers that pass on their own (the first of each id, up to the limit) and the fields
+ * that do; null when `value` is no design at all. `dropped` counts what is left out.
  */
 export function keptThumbnailDesign(
   value: unknown,
 ): { design: ThumbnailDesign; dropped: number } | null {
   if (typeof value !== 'object' || value === null) return null;
   const stored = value as Fields;
-  if (!Array.isArray(stored.elements)) return null;
-  const templateId =
-    typeof stored.templateId === 'string' && TEMPLATE_ID.test(stored.templateId)
-      ? stored.templateId
-      : 'bold';
-  const elements: ThumbnailElement[] = [];
-  const ids = new Set<string>();
+  if (!Array.isArray(stored.layers)) return null;
   let dropped = 0;
-  for (const element of stored.elements as unknown[]) {
+  const styleOk =
+    typeof stored.styleId === 'string' &&
+    STYLE_ID.test(stored.styleId) &&
+    styleIdType(stored.styleId) === THUMBNAIL_TYPE;
+  const styleId = styleOk ? (stored.styleId as string) : defaultStyleId(THUMBNAIL_TYPE);
+  let options: ThumbnailDesign['options'] = {};
+  if (styleOk && firstProblem(() => checkOptionShape(stored.options, 'options')) === null) {
+    options = stored.options as ThumbnailDesign['options'];
+  } else if (styleOk) {
+    dropped++;
+  }
+  const layers: ThumbnailElement[] = [];
+  const ids = new Set<string>();
+  for (const layer of stored.layers as unknown[]) {
     const id =
-      firstProblem(() => checkElement(element, 'element')) === null
-        ? (element as ThumbnailElement).id
+      firstProblem(() => checkElement(layer, 'layer')) === null
+        ? (layer as ThumbnailElement).id
         : null;
-    const misplaced = (element as Fields | null)?.type === 'bg' && elements.length > 0;
-    if (id === null || ids.has(id) || misplaced || elements.length >= THUMBNAIL_LIMITS.elements) {
+    if (id === null || ids.has(id) || layers.length >= THUMBNAIL_LIMITS.layers) {
       dropped++;
       continue;
     }
     ids.add(id);
-    elements.push(element as ThumbnailElement);
+    layers.push(layer as ThumbnailElement);
   }
   const fields: ThumbnailDesign['fields'] = {};
   const entries =
@@ -259,30 +273,37 @@ export function keptThumbnailDesign(
       ? Object.entries(stored.fields)
       : [];
   for (const [token, source] of entries) {
-    const alone = { templateId, elements: [], fields: { [token]: source } };
+    const alone = {
+      styleId,
+      options: {},
+      styleHidden: false,
+      layers: [],
+      fields: { [token]: source },
+    };
     if (firstProblem(() => checkThumbnailDesign(alone, 'design')) === null) {
       (fields as Record<string, unknown>)[token] = source;
     } else {
       dropped++;
     }
   }
-  return { design: { templateId, elements, fields }, dropped };
+  return {
+    design: { styleId, options, styleHidden: stored.styleHidden === true, layers, fields },
+    dropped,
+  };
 }
 
-/** The pictures of the asset folder `design` shows, in the order of its elements. */
+/** The pictures of the asset folder the layers of `design` show, in their order. */
 function pictures(design: Readonly<ThumbnailDesign> | undefined): AssetRef[] {
   const found: AssetRef[] = [];
-  for (const element of design?.elements ?? []) {
-    if ((element.type === 'bg' || element.type === 'image') && typeof element.source !== 'string') {
-      found.push(element.source);
-    }
+  for (const layer of design?.layers ?? []) {
+    if (layer.type === 'image' && typeof layer.source !== 'string') found.push(layer.source);
   }
   return found;
 }
 
 /**
- * The files of the asset folder `design` shows, each with the kinds it may be: the kind each
- * element names it as (a file named as two kinds can be neither).
+ * The files of the asset folder the layers of `design` show, each with the kinds it may be: the
+ * kind each layer names it as (a file named as two kinds can be neither).
  */
 export function thumbnailAssetTypes(
   design: Readonly<ThumbnailDesign> | undefined,
@@ -295,7 +316,7 @@ export function thumbnailAssetTypes(
   return types;
 }
 
-/** The hashes of the files of the asset folder `design` shows. */
+/** The hashes of the files of the asset folder the layers of `design` show. */
 export function thumbnailAssetHashes(design: Readonly<ThumbnailDesign> | undefined): Set<string> {
   return new Set(pictures(design).map((picture) => picture.sha256));
 }

@@ -1,64 +1,84 @@
 /**
- * Editing a thumbnail design: applying a template (which keeps the elements the user added,
- * whose ids start with `user-`), adding elements with their defaults, and resetting an element
- * to how it was before it was styled.
+ * Editing a thumbnail design: a new design in the default style, changing the style (which keeps
+ * the user's layers), adding layers with their defaults, and resetting a layer to how it was
+ * before it was styled.
  */
 
 import { copyData } from '../field-checks.ts';
-import { THUMBNAIL_LIMITS } from './design.ts';
+import { BUILTIN_STYLES } from '../style-pack/builtin-styles.ts';
+import { THUMBNAIL_TYPE } from '../styles/element-types.ts';
+import { defaultOptions, resolveOptions } from '../styles/option-schema.ts';
+import { defaultStyleId, resolveStyle } from '../styles/registry.ts';
+import type { StyleRegistry, StyleWarning } from '../styles/registry.ts';
 import type { ThumbnailDesign, ThumbnailElement, ThumbnailElementType } from './design.ts';
 import {
   badgeElement,
   imageElement,
   modsElement,
   rectElement,
-  templateDesign,
   textElement,
-  thumbnailTemplate,
-} from './templates.ts';
+} from './element-defaults.ts';
 
-/** The prefix of the ids of the elements the user adds. */
-const USER_PREFIX = 'user-';
+/** The prefix of the ids of the layers. */
+const LAYER_PREFIX = 'user-';
 
-/** Whether the element `id` was added by the user (not by a template). */
-export function isUserElement(id: string): boolean {
-  return id.startsWith(USER_PREFIX);
-}
-
-/**
- * `design` laid out by the template `id`: the template's elements, then the user's own (in
- * their order, as many as the limit leaves room for), with the fields as they were.
- */
-export function applyTemplate(design: Readonly<ThumbnailDesign>, id: string): ThumbnailDesign {
-  const fresh = templateDesign(id);
-  // The user's own elements that fit beside the template's within the limit (the topmost are
-  // left out first).
-  const room = Math.max(0, THUMBNAIL_LIMITS.elements - fresh.elements.length);
-  const own = design.elements.filter((element) => isUserElement(element.id)).slice(0, room);
+/** A design in the default style, with its options at their defaults, without layers. */
+export function newThumbnailDesign(): ThumbnailDesign {
+  const style = BUILTIN_STYLES.get(defaultStyleId(THUMBNAIL_TYPE))!;
   return {
-    templateId: fresh.templateId,
-    elements: [...fresh.elements, ...copyData(own)],
-    fields: copyData(design.fields),
+    styleId: style.id,
+    options: defaultOptions(style.options),
+    styleHidden: false,
+    layers: [],
+    fields: {},
   };
 }
 
-/** A new id for an element the user adds to `design`. */
-export function newElementId(design: Readonly<ThumbnailDesign>): string {
-  let highest = 0;
-  for (const element of design.elements) {
-    const number = Number(element.id.slice(USER_PREFIX.length));
-    if (isUserElement(element.id) && Number.isInteger(number)) highest = Math.max(highest, number);
-  }
-  return `${USER_PREFIX}${highest + 1}`;
+/**
+ * `design` drawn in the style `styleId` (whose option values are `options`, its defaults when
+ * not given): the layers and the values typed for the tokens stay as they were.
+ */
+export function applyStyle(
+  design: Readonly<ThumbnailDesign>,
+  styleId: string,
+  options: ThumbnailDesign['options'],
+): ThumbnailDesign {
+  return { ...copyData(design), styleId, options: copyData(options) };
 }
 
-/** The kinds of element the user adds. */
+/**
+ * `design` in a style `registry` has, with every option of it valid: a style it does not have
+ * (a pack that is not installed, a style of another type) is the default's, with the default's
+ * options, and an option without a valid value is at its default. The warning says when the
+ * style was not there; the design itself when nothing needs changing.
+ */
+export function resolveThumbnailStyle(
+  design: Readonly<ThumbnailDesign>,
+  registry: StyleRegistry,
+): { design: ThumbnailDesign; warning: StyleWarning | null } {
+  const { style, warning } = resolveStyle(registry, THUMBNAIL_TYPE, design.styleId);
+  if (style === null) return { design: copyData(design), warning };
+  const given = warning === null ? design.options : {};
+  const { values } = resolveOptions(style.options, given);
+  return { design: { ...copyData(design), styleId: style.id, options: values }, warning };
+}
+
+/** A new id for a layer the user adds to `design`. */
+export function newElementId(design: Readonly<ThumbnailDesign>): string {
+  let highest = 0;
+  for (const layer of design.layers) {
+    const number = Number(layer.id.slice(LAYER_PREFIX.length));
+    if (Number.isInteger(number)) highest = Math.max(highest, number);
+  }
+  return `${LAYER_PREFIX}${highest + 1}`;
+}
+
+/** The kinds of layer the user adds. */
 export const ADDABLE_THUMBNAIL_TYPES = ['text', 'image', 'rect', 'badge', 'mods'] as const;
 export type AddableThumbnailType = (typeof ADDABLE_THUMBNAIL_TYPES)[number];
 
-/** What each kind of element is called. */
+/** What each kind of layer is called. */
 export const THUMBNAIL_TYPE_NAMES: Readonly<Record<ThumbnailElementType, string>> = Object.freeze({
-  bg: 'Background',
   text: 'Text',
   rect: 'Rectangle',
   badge: 'Badge',
@@ -66,7 +86,7 @@ export const THUMBNAIL_TYPE_NAMES: Readonly<Record<ThumbnailElementType, string>
   image: 'Image',
 });
 
-/** A new element of `type` called `name`, as the user adds it about the middle of the canvas. */
+/** A new layer of `type` called `name`, as the user adds it about the middle of the canvas. */
 export function newElement(type: AddableThumbnailType, id: string, name: string): ThumbnailElement {
   switch (type) {
     case 'text':
@@ -91,21 +111,10 @@ export function newElement(type: AddableThumbnailType, id: string, name: string)
 }
 
 /**
- * `element` as it was before it was styled: a template's element as its template has it, one
- * the user added with the defaults of its kind (keeping its place, size, name and picture).
- * Null when it cannot be reset (a template's element its template no longer has).
+ * `element` as it was before it was styled: the defaults of its kind (keeping its place, size,
+ * name, text and picture).
  */
-export function resetElement(
-  design: Readonly<ThumbnailDesign>,
-  element: Readonly<ThumbnailElement>,
-): ThumbnailElement | null {
-  if (!isUserElement(element.id)) {
-    const original = thumbnailTemplate(design.templateId)
-      ?.elements()
-      .find((entry) => entry.id === element.id);
-    return original ?? null;
-  }
-  if (element.type === 'bg') return null;
+export function resetElement(element: Readonly<ThumbnailElement>): ThumbnailElement {
   const fresh = newElement(element.type, element.id, element.name);
   const kept = { x: element.x, y: element.y, w: element.w, h: element.h };
   if (fresh.type === 'image' && element.type === 'image') {

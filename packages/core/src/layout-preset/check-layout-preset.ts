@@ -135,7 +135,9 @@ function checkParts(
     text(settings.fileNameTemplate, `${path}.export.fileNameTemplate`, MAX_TEMPLATE_LENGTH);
   }
   if (Object.hasOwn(parts, 'youtube')) checkYoutubeTemplates(parts.youtube, `${path}.youtube`);
-  if (Object.hasOwn(parts, 'thumb')) checkThumbnailDesign(parts.thumb, `${path}.thumb`);
+  if (Object.hasOwn(parts, 'thumb')) {
+    checkThumbnailDesign(parts.thumb, `${path}.thumb`, registry);
+  }
   return {
     layout: parts.layout as VideoLayout | undefined,
     tracks: parts.tracks as LayoutPresetTracks | undefined,

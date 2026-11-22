@@ -1,9 +1,11 @@
 /**
- * Video thumbnails: a still picture of 1280×720 reference pixels made of elements drawn back
- * to front (the beatmap's background, text, rectangles, a status badge, the mods, pictures),
- * filled in from a play's data with the text tokens (`{player}`, `{pp}`…). A design is the
- * layout and the styling only; the data comes from a source each time it is drawn, so that
- * one design (a layout preset's thumbnail part) gives every play its own thumbnail.
+ * Video thumbnails: a still picture of 1280×720 reference pixels. The bottom of it is the
+ * picture a style pack of type `thumbnail` draws (the beatmap's background, the title, the
+ * numbers…); over it come the layers the user adds (text, rectangles, a status badge, the mods,
+ * pictures), drawn back to front, filled in from a play's data with the text tokens
+ * (`{player}`, `{pp}`…). A design is the style and the layers only; the data comes from a
+ * source each time it is drawn, so that one design (a layout preset's thumbnail part) gives
+ * every play its own thumbnail.
  *
  * Colours are `#rrggbb` in lower case, or `accent`: the accent of the video's component theme,
  * shared with its widgets and scenes.
@@ -11,6 +13,7 @@
 
 import type { AssetRef } from '../asset-refs.ts';
 import type { ExportBeatmap } from '../export/job.ts';
+import type { OptionValues } from '../styles/option-schema.ts';
 import type { TextToken } from '../text-template.ts';
 
 /** The reference canvas every design is laid out on. */
@@ -88,11 +91,11 @@ export type BadgeSource = (typeof BADGE_SOURCES)[number];
 export const IMAGE_SHAPES = ['circle', 'rounded', 'square'] as const;
 export type ImageShape = (typeof IMAGE_SHAPES)[number];
 
-/** The kinds of picture a design can show from the asset folder (still pictures only). */
+/** The kinds of picture a layer can show from the asset folder (still pictures only). */
 export const THUMBNAIL_IMAGE_TYPES = ['png', 'jpeg', 'webp'] as const;
 
 interface ElementBase {
-  /** Unique in the design; a template's elements keep the template's ids. */
+  /** Unique in the design: `user-` and a number. */
   id: string;
   name: string;
   /** The box, reference pixels. Text grows down from it; badges and mods size their width. */
@@ -104,18 +107,6 @@ interface ElementBase {
   rotation: number;
   hidden: boolean;
   locked: boolean;
-}
-
-export interface BackgroundElement extends ElementBase {
-  type: 'bg';
-  /** The beatmap's own background, or a picture of the asset folder. */
-  source: 'beatmap' | AssetRef;
-  /** How much darker it is drawn, 0–1. */
-  dim: number;
-  blur: number;
-  /** 1 fills the canvas; more crops into the middle. */
-  zoom: number;
-  vignette: boolean;
 }
 
 export interface TextElement extends ElementBase {
@@ -174,17 +165,21 @@ export interface ImageElement extends ElementBase {
 }
 
 export type ThumbnailElement =
-  BackgroundElement | TextElement | RectElement | BadgeElement | ModsElement | ImageElement;
+  TextElement | RectElement | BadgeElement | ModsElement | ImageElement;
 export type ThumbnailElementType = ThumbnailElement['type'];
 
 /** Where a token's value comes from: the data source, or what the user typed. */
 export type FieldSource = { kind: 'source' } | { kind: 'manual'; value: string };
 
 export interface ThumbnailDesign {
-  /** The template it started from (`bold`, `minimal`, `stats-panel`, or one of a later version). */
-  templateId: string;
-  /** Back to front; a background, if any, is first. */
-  elements: ThumbnailElement[];
+  /** The style (a style pack of type `thumbnail`) that draws the picture under the layers. */
+  styleId: string;
+  /** The style's option values. */
+  options: OptionValues;
+  /** Whether the style's picture is hidden (the layers then stand on black). */
+  styleHidden: boolean;
+  /** The user's layers, back to front. */
+  layers: ThumbnailElement[];
   /** Each token's source; a token not listed comes from the data source. */
   fields: Partial<Record<TextToken, FieldSource>>;
 }
@@ -201,7 +196,7 @@ export type ThumbnailSource =
 
 /** The limits of a design; data beyond them is refused, never cut. */
 export const THUMBNAIL_LIMITS = Object.freeze({
-  elements: 100,
+  layers: 100,
   name: 80,
   text: 2000,
   badgeText: 200,

@@ -13,7 +13,7 @@ import { BUILTIN_STYLES } from '../style-pack/builtin-styles.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import type { VideoLayout } from './layout.ts';
 
-/** What names files by styles: the layout's elements and the scenes' cards (each optional). */
+/** What names files by styles: the layout's elements, the scenes' cards and the thumbnail's style (each optional). */
 export interface AssetUsers {
   readonly layout?: Readonly<VideoLayout> | undefined;
   /** Each scene's style and option values (a `SceneChoice`; the layout does not import the scenes). */
@@ -27,6 +27,9 @@ export interface AssetUsers {
         >
       >
     | undefined;
+  /** The thumbnail's style and its option values (a `ThumbnailDesign` has them; the layers' pictures are its own). */
+  readonly thumb?:
+    { readonly styleId: string; readonly options: Readonly<Record<string, unknown>> } | undefined;
 }
 
 /** What a scene keeps of its card: its style and the style's option values. */
@@ -57,7 +60,7 @@ export function choiceWithoutAsset<T extends SceneChoiceOptions>(
 }
 
 /**
- * The files the layout's elements and the scenes name: by asset options of styles `registry` has (`known`,
+ * The files the layout's elements, the scenes and the thumbnail's style name: by asset options of styles `registry` has (`known`,
  * with the kinds of file every option naming it accepts: a file named by several options must
  * suit all of them, whatever the order of the elements), and by option values in the form of a
  * hash under keys no known style has (`possible`: options of a style this version does not
@@ -88,6 +91,7 @@ export function assetReferences(
   };
   for (const element of users.layout?.elements ?? []) collect(element.styleId, element.options);
   for (const scene of Object.values(users.scenes ?? {})) collect(scene.styleId, scene.options);
+  if (users.thumb !== undefined) collect(users.thumb.styleId, users.thumb.options);
   return { known, possible };
 }
 

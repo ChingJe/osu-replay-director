@@ -17,7 +17,7 @@ import {
   LAYOUT_PRESET_FORMAT,
   LAYOUT_PRESET_FORMAT_VERSION,
 } from '../packages/core/src/layout-preset/layout-preset.ts';
-import { templateDesign } from '../packages/core/src/thumbnail/templates.ts';
+import { newElement, newThumbnailDesign } from '../packages/core/src/thumbnail/edit.ts';
 
 /** A complete layout preset of every part (no files), in the Showcase preset's look. */
 export function sampleLayoutPreset(name = 'Sample look'): LayoutPreset {
@@ -65,7 +65,11 @@ export function sampleLayoutPreset(name = 'Sample look'): LayoutPreset {
         video: { ...structuredClone(DEFAULT_VIDEO_SETTINGS), fps: 30, quality: 'archive' },
         fileNameTemplate: '{player} - {title}',
       },
-      thumb: { ...templateDesign('minimal'), fields: { rank: { kind: 'manual', value: '1' } } },
+      thumb: {
+        ...newThumbnailDesign(),
+        layers: [newElement('image', 'user-1', 'Face')],
+        fields: { rank: { kind: 'manual', value: '1' } },
+      },
       youtube: { title: '{player} | {title}', description: 'Rendered locally.' },
     },
     assets: [],

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { firstProblem } from '../src/field-checks.ts';
+import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
 import {
   checkThumbnailDesign,
   keptThumbnailDesign,
@@ -10,111 +11,148 @@ import { THUMBNAIL_LIMITS } from '../src/thumbnail/design.ts';
 import type { ImageElement, TextElement, ThumbnailDesign } from '../src/thumbnail/design.ts';
 import { fitElement, normalRotation } from '../src/thumbnail/ranges.ts';
 import {
-  applyTemplate,
-  isUserElement,
+  applyStyle,
   newElement,
   newElementId,
+  newThumbnailDesign,
   resetElement,
+  resolveThumbnailStyle,
 } from '../src/thumbnail/edit.ts';
-import { THUMBNAIL_TEMPLATES, templateDesign } from '../src/thumbnail/templates.ts';
+import { defaultOptions } from '../src/styles/option-schema.ts';
+import { registryWithPacks } from '../src/styles/registry.ts';
 
-const check = (value: unknown): string | null =>
-  firstProblem(() => checkThumbnailDesign(value, 'thumb'));
+const check = (value: unknown, registry = BUILTIN_STYLES): string | null =>
+  firstProblem(() => checkThumbnailDesign(value, 'thumb', registry));
+
+/** A design with one layer of each kind: text, rectangle, picture, badge, mods (user-1 to user-5). */
+function sample(): ThumbnailDesign {
+  const design = newThumbnailDesign();
+  for (const type of ['text', 'rect', 'image', 'badge', 'mods'] as const) {
+    design.layers.push(newElement(type, newElementId(design), type));
+  }
+  return design;
+}
 
 function edited(edit: (design: ThumbnailDesign & Record<string, unknown>) => void): unknown {
-  const design = templateDesign('bold') as ThumbnailDesign & Record<string, unknown>;
+  const design = sample() as ThumbnailDesign & Record<string, unknown>;
   edit(design);
   return design;
 }
 
-function textOf(design: ThumbnailDesign, id: string): TextElement {
-  return design.elements.find((element) => element.id === id) as TextElement;
-}
-
-describe('the built-in thumbnail templates', () => {
-  it('are Bold, Minimal and Stats panel, each a valid design with distinct ids', () => {
-    expect(THUMBNAIL_TEMPLATES.map((template) => [template.id, template.name])).toEqual([
-      ['bold', 'Bold'],
-      ['minimal', 'Minimal'],
-      ['stats-panel', 'Stats panel'],
-    ]);
-    for (const template of THUMBNAIL_TEMPLATES) {
-      const design = templateDesign(template.id);
-      expect(check(design), template.id).toBeNull();
-      expect(design.elements[0]!.type).toBe('bg');
-      // New each time: editing one does not change the template.
-      design.elements.pop();
-      expect(templateDesign(template.id).elements.length).toBe(design.elements.length + 1);
-    }
-  });
-
-  it('use the condensed and rounded fonts, not Inter', () => {
-    for (const template of THUMBNAIL_TEMPLATES) {
-      const texts = templateDesign(template.id).elements.filter(
-        (element): element is TextElement => element.type === 'text',
-      );
-      expect(texts.length).toBeGreaterThan(0);
-      for (const text of texts) expect(text.style.font, text.id).not.toBe('sans');
-    }
-  });
-
-  it('fall back to Bold for a template this version does not have', () => {
-    expect(templateDesign('from-the-future').templateId).toBe('bold');
+describe('a new design', () => {
+  it('is in the Bold style with its options at their defaults, and has no layers', () => {
+    const design = newThumbnailDesign();
+    expect(design.styleId).toBe('builtin:thumbnail.bold');
+    expect(design.options).toEqual(defaultOptions(BUILTIN_STYLES.get(design.styleId)!.options));
+    expect(design).toMatchObject({ styleHidden: false, layers: [], fields: {} });
+    expect(check(design)).toBeNull();
+    // New each time: editing one does not change the next.
+    design.layers.push(newElement('text', 'user-1', 'Text'));
+    expect(newThumbnailDesign().layers).toEqual([]);
   });
 });
 
 describe('editing a design', () => {
-  it('keeps the user’s own elements and values when another template is applied', () => {
-    const design = templateDesign('bold');
+  it('keeps the layers and the typed values when the style is changed, and resets its options', () => {
+    const design = sample();
     design.fields = { player: { kind: 'manual', value: 'Someone' } };
-    const added = newElement('text', newElementId(design), 'My text');
-    design.elements.push(added);
-    textOf(design, 'title').style.size = 20;
-    const applied = applyTemplate(design, 'minimal');
-    expect(applied.templateId).toBe('minimal');
-    expect(applied.elements.at(-1)).toEqual(added);
-    expect(applied.fields).toEqual(design.fields);
-    expect(textOf(applied, 'title').style.size).toBe(100);
-    expect(check(applied)).toBeNull();
+    design.styleHidden = true;
+    const applied = applyStyle(design, 'builtin:thumbnail.other', { dim: 50 });
+    expect(applied).toMatchObject({
+      styleId: 'builtin:thumbnail.other',
+      options: { dim: 50 },
+      layers: design.layers,
+      fields: design.fields,
+    });
+    // A copy: it shares nothing with the design it came from.
+    applied.layers[0]!.name = 'changed';
+    expect(design.layers[0]!.name).toBe('text');
   });
 
-  it('numbers added elements after the highest one', () => {
-    const design = templateDesign('bold');
+  it('numbers added layers after the highest one', () => {
+    const design = newThumbnailDesign();
     expect(newElementId(design)).toBe('user-1');
-    design.elements.push(newElement('rect', 'user-7', 'Box'));
+    design.layers.push(newElement('rect', 'user-7', 'Box'));
     expect(newElementId(design)).toBe('user-8');
-    expect(isUserElement('user-8')).toBe(true);
-    expect(isUserElement('title')).toBe(false);
     for (const type of ['text', 'image', 'rect', 'badge', 'mods'] as const) {
-      design.elements.push(newElement(type, newElementId(design), type));
+      design.layers.push(newElement(type, newElementId(design), type));
     }
     expect(check(design)).toBeNull();
   });
 
-  it('resets an element to its template, or a user’s to the defaults in its place', () => {
-    const design = templateDesign('stats-panel');
-    const title = textOf(design, 'title');
-    expect(resetElement(design, { ...title, x: 0, text: 'x' })).toEqual(title);
+  it('resets a layer to the defaults of its kind, in its place with its picture and text', () => {
     const picture: ImageElement = {
       ...(newElement('image', 'user-1', 'Logo') as ImageElement),
       x: 5,
       border: 9,
       source: { sha256: 'a'.repeat(64), type: 'png', name: 'logo.png' },
     };
-    const reset = resetElement(design, picture) as ImageElement;
+    const reset = resetElement(picture) as ImageElement;
     expect(reset.x).toBe(5);
     expect(reset.border).toBe(0);
     expect(reset.source).toEqual(picture.source);
-    // A template element its template does not have cannot be reset.
-    expect(resetElement({ ...design, templateId: 'bold' }, textOf(design, 'l1'))).toBeNull();
+    const text = {
+      ...(newElement('text', 'user-2', 'Words') as TextElement),
+      text: 'Mine',
+      rotation: 30,
+    };
+    expect(resetElement(text)).toMatchObject({ text: 'Mine', rotation: 0 });
+  });
+});
+
+describe('resolving the style of a design', () => {
+  const registry = BUILTIN_STYLES;
+
+  it('completes the options of a style the registry has, dropping what it does not have', () => {
+    const design = { ...newThumbnailDesign(), options: { dim: 55, gone: true, blur: 'x' } };
+    const { design: resolved, warning } = resolveThumbnailStyle(design, registry);
+    expect(warning).toBeNull();
+    expect(resolved.options).toEqual({
+      ...defaultOptions(registry.get(design.styleId)!.options),
+      dim: 55,
+    });
+  });
+
+  it('falls back to the default style, with its options, for a style that is not there', () => {
+    const design = { ...sample(), styleId: 'someone:thumbnail.nice', options: { dim: 55 } };
+    const { design: resolved, warning } = resolveThumbnailStyle(design, registry);
+    expect(warning).toMatchObject({ problem: 'unknown', styleId: 'someone:thumbnail.nice' });
+    expect(resolved.styleId).toBe('builtin:thumbnail.bold');
+    expect(resolved.options).toEqual(defaultOptions(registry.get(resolved.styleId)!.options));
+    expect(resolved.layers).toEqual(design.layers);
+    // A style of another type is no thumbnail style either.
+    expect(
+      resolveThumbnailStyle({ ...design, styleId: 'builtin:pp.classic' }, registry).warning,
+    ).toMatchObject({
+      problem: 'wrongType',
+    });
+  });
+
+  it('does not change the design it is given', () => {
+    const design = sample();
+    const before = structuredClone(design);
+    resolveThumbnailStyle({ ...design, styleId: 'someone:thumbnail.nice' }, registry);
+    expect(design).toEqual(before);
+  });
+
+  it('knows a registry with a pack that has the style', () => {
+    const pack = {
+      ...registry.get('builtin:thumbnail.bold')!,
+      id: 'someone:thumbnail.nice',
+      name: 'Nice',
+    };
+    const withPack = registryWithPacks(registry, [pack]);
+    expect(
+      resolveThumbnailStyle({ ...newThumbnailDesign(), styleId: pack.id }, withPack).warning,
+    ).toBeNull();
   });
 });
 
 describe('checkThumbnailDesign', () => {
   it('accepts designs with manual values and pictures of the asset folder', () => {
-    const design = templateDesign('minimal');
+    const design = sample();
     design.fields = { pp: { kind: 'manual', value: '727' }, acc: { kind: 'source' } };
-    (design.elements[1] as ImageElement).source = {
+    (design.layers[2] as ImageElement).source = {
       sha256: 'c'.repeat(64),
       type: 'jpeg',
       name: 'me.jpg',
@@ -123,97 +161,121 @@ describe('checkThumbnailDesign', () => {
     expect(thumbnailAssetTypes(design)).toEqual(new Map([['c'.repeat(64), ['jpeg']]]));
   });
 
+  it('takes a style of a pack that is not installed here, whatever its options', () => {
+    const design = { ...sample(), styleId: 'someone:thumbnail.nice', options: { anything: 1 } };
+    expect(check(design)).toBeNull();
+  });
+
   it('refuses anything else, by the path of the first wrong field', () => {
+    const text = (d: ThumbnailDesign) => d.layers[0] as TextElement;
     const cases: [string, unknown][] = [
       ['thumb must be an object', null],
       ['thumb must be an object with the fields', edited((d) => (d.extra = 1))],
-      ['thumb.templateId must be a template id', edited((d) => (d.templateId = '../x'))],
+      ['thumb.styleId must be a style id', edited((d) => (d.styleId = '../x'))],
       [
-        'thumb.elements must be a list of at most 100',
+        'thumb.styleId must be a style of a thumbnail',
+        edited((d) => (d.styleId = 'builtin:pp.classic')),
+      ],
+      ['thumb.options must be an object of at most', edited((d) => (d.options = [] as never))],
+      [
+        'thumb.options.dim must be a valid number option',
+        edited((d) => (d.options = { dim: 500 })),
+      ],
+      [
+        'thumb.options.blur must be a number, true, false or a text',
+        edited((d) => (d.options = { blur: [1] as never })),
+      ],
+      [
+        'thumb.styleHidden must be true or false',
+        edited((d) => Object.assign(d, { styleHidden: 1 })),
+      ],
+      [
+        'thumb.layers must be a list of at most 100',
         edited((d) => {
-          for (let i = 0; i < 100; i++) d.elements.push(newElement('rect', `user-${i}`, 'Box'));
+          for (let i = 10; i < 110; i++) d.layers.push(newElement('rect', `user-${i}`, 'Box'));
         }),
       ],
       [
-        'thumb.elements[1].id must be an id no other element has',
-        edited((d) => (d.elements[1]!.id = 'bg')),
-      ],
-      ['thumb.elements[1].id must be an id of', edited((d) => (d.elements[1]!.id = 'Bad Id'))],
-      [
-        'thumb.elements[2].type must be bg only first',
-        edited((d) => d.elements.splice(2, 0, { ...d.elements[0]!, id: 'bg-2' })),
+        'thumb.layers[1].id must be an id no other layer has',
+        edited((d) => (d.layers[1]!.id = 'user-1')),
       ],
       [
-        'thumb.elements[1].type must be one of',
-        edited((d) => Object.assign(d.elements[1]!, { type: 'video' })),
+        'thumb.layers[1].id must be an id of user- and a number',
+        edited((d) => (d.layers[1]!.id = 'title')),
       ],
       [
-        'thumb.elements[1] must be an object with the fields',
-        edited((d) => Object.assign(d.elements[1]!, { onclick: 'x' })),
-      ],
-      ['thumb.elements[1].x must be a number', edited((d) => (d.elements[1]!.x = Number.NaN))],
-      ['thumb.elements[1].w must be a number', edited((d) => (d.elements[1]!.w = Infinity))],
-      ['thumb.elements[1].h must be a number from 0', edited((d) => (d.elements[1]!.h = -1))],
-      [
-        'thumb.elements[1].name must be a text of 1 to 80',
-        edited((d) => (d.elements[1]!.name = 'x'.repeat(81))),
+        'thumb.layers[1].id must be an id of user- and a number',
+        edited((d) => (d.layers[1]!.id = 'Bad Id')),
       ],
       [
-        'thumb.elements[1].hidden must be true or false',
-        edited((d) => Object.assign(d.elements[1]!, { hidden: 0 })),
+        'thumb.layers[1].type must be one of',
+        edited((d) => Object.assign(d.layers[1]!, { type: 'bg' })),
       ],
       [
-        'thumb.elements[0].dim must be a number from 0 to 1',
-        edited((d) => Object.assign(d.elements[0]!, { dim: 1.5 })),
+        'thumb.layers[1].type must be one of',
+        edited((d) => Object.assign(d.layers[1]!, { type: 'video' })),
       ],
       [
-        'thumb.elements[3].text must be a text of 0 to 2000',
-        edited((d) => ((d.elements[3] as TextElement).text = 'x'.repeat(2001))),
+        'thumb.layers[1] must be an object with the fields',
+        edited((d) => Object.assign(d.layers[1]!, { onclick: 'x' })),
+      ],
+      ['thumb.layers[1].x must be a number', edited((d) => (d.layers[1]!.x = Number.NaN))],
+      ['thumb.layers[1].w must be a number', edited((d) => (d.layers[1]!.w = Infinity))],
+      ['thumb.layers[1].h must be a number from 0', edited((d) => (d.layers[1]!.h = -1))],
+      [
+        'thumb.layers[1].name must be a text of 1 to 80',
+        edited((d) => (d.layers[1]!.name = 'x'.repeat(81))),
       ],
       [
-        'thumb.elements[3].style.fill.colour must be accent or a colour',
-        edited(
-          (d) => ((d.elements[3] as TextElement).style.fill = { kind: 'solid', colour: '#FFFFFF' }),
+        'thumb.layers[1].hidden must be true or false',
+        edited((d) => Object.assign(d.layers[1]!, { hidden: 0 })),
+      ],
+      [
+        'thumb.layers[1].alpha must be a number from 0 to 1',
+        edited((d) => Object.assign(d.layers[1]!, { alpha: 1.5 })),
+      ],
+      [
+        'thumb.layers[0].text must be a text of 0 to 2000',
+        edited((d) => (text(d).text = 'x'.repeat(2001))),
+      ],
+      [
+        'thumb.layers[0].style.fill.colour must be accent or a colour',
+        edited((d) => (text(d).style.fill = { kind: 'solid', colour: '#FFFFFF' })),
+      ],
+      [
+        'thumb.layers[0].style.glowColour must be accent or a colour',
+        edited((d) => Object.assign(text(d).style, { glowColour: 'red' })),
+      ],
+      [
+        'thumb.layers[0].style.fill.kind must be one of solid, gradient',
+        edited((d) => Object.assign(text(d).style, { fill: { kind: 'image', colour: '#ffffff' } })),
+      ],
+      [
+        'thumb.layers[0].style.font must be one of sans, condensed, rounded',
+        edited((d) => Object.assign(text(d).style, { font: 'Comic Sans' })),
+      ],
+      [
+        'thumb.layers[0].style.weight must be one of',
+        edited((d) => Object.assign(text(d).style, { weight: 1000 })),
+      ],
+      [
+        'thumb.layers[0].style.size must be a number from 4 to 400',
+        edited((d) => (text(d).style.size = 1e9)),
+      ],
+      [
+        'thumb.layers[2].source must be an object',
+        edited((d) => Object.assign(d.layers[2]!, { source: 'https://example.com/a.png' })),
+      ],
+      [
+        'thumb.layers[2].source.sha256 must be a SHA-256',
+        edited((d) =>
+          Object.assign(d.layers[2]!, { source: { sha256: '../x', type: 'png', name: 'a' } }),
         ),
       ],
       [
-        'thumb.elements[3].style.glowColour must be accent or a colour',
-        edited((d) => Object.assign((d.elements[3] as TextElement).style, { glowColour: 'red' })),
-      ],
-      [
-        'thumb.elements[3].style.fill.kind must be one of solid, gradient',
+        'thumb.layers[2].source.type must be one of png, jpeg, webp',
         edited((d) =>
-          Object.assign((d.elements[3] as TextElement).style, {
-            fill: { kind: 'image', colour: '#ffffff' },
-          }),
-        ),
-      ],
-      [
-        'thumb.elements[3].style.font must be one of sans, condensed, rounded',
-        edited((d) => Object.assign((d.elements[3] as TextElement).style, { font: 'Comic Sans' })),
-      ],
-      [
-        'thumb.elements[3].style.weight must be one of',
-        edited((d) => Object.assign((d.elements[3] as TextElement).style, { weight: 1000 })),
-      ],
-      [
-        'thumb.elements[3].style.size must be a number from 4 to 400',
-        edited((d) => ((d.elements[3] as TextElement).style.size = 1e9)),
-      ],
-      [
-        'thumb.elements[6].source must be an object',
-        edited((d) => Object.assign(d.elements[6]!, { source: 'https://example.com/a.png' })),
-      ],
-      [
-        'thumb.elements[6].source.sha256 must be a SHA-256',
-        edited((d) =>
-          Object.assign(d.elements[6]!, { source: { sha256: '../x', type: 'png', name: 'a' } }),
-        ),
-      ],
-      [
-        'thumb.elements[6].source.type must be one of png, jpeg, webp',
-        edited((d) =>
-          Object.assign(d.elements[6]!, {
+          Object.assign(d.layers[2]!, {
             source: { sha256: 'a'.repeat(64), type: 'gif', name: 'a' },
           }),
         ),
@@ -239,12 +301,12 @@ describe('checkThumbnailDesign', () => {
   });
 
   it('refuses a key named after the prototype, and class instances', () => {
-    const json = JSON.stringify(templateDesign('bold')).replace(
+    const json = JSON.stringify(newThumbnailDesign()).replace(
       '"fields":{}',
       '"fields":{"__proto__":{"kind":"source"}}',
     );
     expect(check(JSON.parse(json))).toContain('thumb.fields must be keyed by thumbnail tokens');
-    expect(check(Object.assign(new (class {})(), templateDesign('bold')))).toBe(
+    expect(check(Object.assign(new (class {})(), newThumbnailDesign()))).toBe(
       'thumb must be an object',
     );
   });
@@ -273,8 +335,8 @@ describe('checkThumbnailSource', () => {
 
 describe('keeping a design within its limits', () => {
   it('fits whatever an edit makes into what the check takes', () => {
-    const design = templateDesign('bold');
-    const text = textOf(design, 'title');
+    const design = sample();
+    const text = design.layers[0] as TextElement;
     const wild: TextElement = {
       ...text,
       x: 5000,
@@ -286,41 +348,38 @@ describe('keeping a design within its limits', () => {
       text: 't'.repeat(3000),
       style: { ...text.style, size: 1000, tracking: -50, shadowAlpha: 2 },
     };
-    expect(check({ ...design, elements: [design.elements[0], wild] })).not.toBeNull();
+    expect(check({ ...design, layers: [wild] })).not.toBeNull();
     const fitted = fitElement(wild);
     expect(fitted).toMatchObject({ x: 4096, y: -4096, w: 0, h: 0, rotation: 90 });
     expect(fitted.style).toMatchObject({ size: 400, tracking: -20, shadowAlpha: 1 });
     expect(fitted.text).toHaveLength(2000);
-    expect(check({ ...design, elements: [design.elements[0], fitted] })).toBeNull();
+    expect(check({ ...design, layers: [fitted] })).toBeNull();
     expect(normalRotation(-190)).toBe(170);
     expect(normalRotation(180)).toBe(-180);
     expect(normalRotation(45)).toBe(45);
   });
 
-  it('leaves out the user’s topmost elements that a template leaves no room for', () => {
-    const design = templateDesign('bold');
-    for (let index = 1; index <= THUMBNAIL_LIMITS.elements; index++) {
-      design.elements.push(newElement('rect', `user-${index}`, `Box ${index}`));
+  it('has room for as many layers as the limit says', () => {
+    const design = newThumbnailDesign();
+    for (let index = 1; index <= THUMBNAIL_LIMITS.layers; index++) {
+      design.layers.push(newElement('rect', `user-${index}`, `Box ${index}`));
     }
-    const applied = applyTemplate(design, 'stats-panel');
-    expect(applied.elements).toHaveLength(THUMBNAIL_LIMITS.elements);
-    expect(applied.elements.at(-1)?.id).toBe(
-      `user-${THUMBNAIL_LIMITS.elements - templateDesign('stats-panel').elements.length}`,
-    );
-    expect(check(applied)).toBeNull();
+    expect(check(design)).toBeNull();
   });
 });
 
 describe('a design kept that does not pass', () => {
-  it('keeps the elements and fields that do', () => {
-    const design = templateDesign('bold');
+  it('keeps the layers and fields that do, and the style when it is a thumbnail style', () => {
+    const design = sample();
     const broken = {
-      templateId: 'bold',
-      elements: [
-        ...design.elements,
-        { ...design.elements[1], id: 'title', name: 'twice' },
-        { ...design.elements[2], id: 'user-1', rotation: 9999 },
-        { ...design.elements[0], id: 'bg-2' },
+      styleId: 'someone:thumbnail.nice',
+      options: { dim: 40 },
+      styleHidden: true,
+      layers: [
+        ...design.layers,
+        { ...design.layers[1], id: 'user-1', name: 'twice' },
+        { ...design.layers[2], id: 'user-9', rotation: 9999 },
+        { ...design.layers[0], id: 'title' },
         'junk',
       ],
       fields: { player: { kind: 'manual', value: 'Me' }, nope: { kind: 'source' } },
@@ -328,15 +387,35 @@ describe('a design kept that does not pass', () => {
     expect(check(broken)).not.toBeNull();
     const kept = keptThumbnailDesign(broken);
     expect(kept?.dropped).toBe(5);
-    expect(kept?.design.elements).toEqual(design.elements);
-    expect(kept?.design.fields).toEqual({ player: { kind: 'manual', value: 'Me' } });
+    expect(kept?.design).toMatchObject({
+      styleId: 'someone:thumbnail.nice',
+      options: { dim: 40 },
+      styleHidden: true,
+      layers: design.layers,
+      fields: { player: { kind: 'manual', value: 'Me' } },
+    });
     expect(check(kept?.design)).toBeNull();
-    expect(keptThumbnailDesign({ templateId: '!', elements: [], fields: 3 })?.design).toEqual({
-      templateId: 'bold',
-      elements: [],
+  });
+
+  it('starts in the default style for a style that is not one of a thumbnail', () => {
+    expect(
+      keptThumbnailDesign({
+        styleId: 'builtin:pp.classic',
+        options: { x: 1 },
+        layers: [],
+        fields: 3,
+      })?.design,
+    ).toEqual({
+      styleId: 'builtin:thumbnail.bold',
+      options: {},
+      styleHidden: false,
+      layers: [],
       fields: {},
     });
+    expect(keptThumbnailDesign({ styleId: '!', layers: [] })?.design.styleId).toBe(
+      'builtin:thumbnail.bold',
+    );
     expect(keptThumbnailDesign('nothing')).toBeNull();
-    expect(keptThumbnailDesign({ elements: 'no' })).toBeNull();
+    expect(keptThumbnailDesign({ layers: 'no' })).toBeNull();
   });
 });
