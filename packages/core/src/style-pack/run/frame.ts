@@ -24,7 +24,6 @@ import type {
   ImageFit,
   ImageFrame,
   Mutable,
-  Paint,
 } from './frame-types.ts';
 import { STYLE_PACK_LIMITS } from '../limits.ts';
 import { MoveTable, itemKey } from './moves.ts';
@@ -44,8 +43,8 @@ import {
 import type { EvalScope } from './scope.ts';
 import type { TextMeasurer } from './text-measure.ts';
 import { ALIGN_SHARE } from './text-lines.ts';
-import { isImage } from './values.ts';
-import type { Item } from './values.ts';
+import { isGradient, isImage } from './values.ts';
+import type { Colour, Item } from './values.ts';
 
 interface Parent {
   readonly width: number;
@@ -170,8 +169,11 @@ class FrameBuilder {
     const spacing = values.get('letterSpacing');
     const font = values.get('font');
     const italic = values.get('italic');
+    // A colour a node writes is a plain colour or a gradient; either one replaces what it inherits.
+    const written = paintOf(values.get('colour'));
     const inherited: Inherited = {
-      colour: paintOf(values.get('colour')) ?? parent.inherited.colour,
+      colour: written === null || isGradient(written) ? parent.inherited.colour : written,
+      gradient: written === null ? parent.inherited.gradient : isGradient(written) ? written : null,
       font: typeof font === 'string' ? font : parent.inherited.font,
       size,
       weight: number(values.get('weight'), parent.inherited.weight),
@@ -563,7 +565,7 @@ const DEFAULTS: Readonly<Record<string, Raw>> = Object.freeze(
 
 /** The classic text defaults a pack's root starts from. */
 export interface RootStyle {
-  readonly colour: Paint;
+  readonly colour: Colour;
   readonly font: string;
   readonly size: number;
   readonly weight: number;
@@ -583,6 +585,6 @@ export function evaluateFrame(
   return builder.nodes(program.root, {
     width: scope.box.width,
     height: scope.box.height,
-    inherited: { ...root, italic: false, letterSpacing: 0 },
+    inherited: { ...root, gradient: null, italic: false, letterSpacing: 0 },
   });
 }

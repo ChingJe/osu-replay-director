@@ -9,7 +9,6 @@ import type {
   FrameBase,
   FrameNode,
   Mutable,
-  Paint,
   TextAlign,
   TextFrame,
   TextVAlign,
@@ -29,7 +28,7 @@ import type { EvalScope } from './scope.ts';
 import { cutText } from './text-functions.ts';
 import type { TextMeasurer, TextMetrics, TextRun } from './text-measure.ts';
 import { lineUnion, wrappedLines } from './text-lines.ts';
-import { isGradient } from './values.ts';
+import type { Colour, Gradient } from './values.ts';
 
 const ALIGNS: readonly string[] = ['left', 'center', 'right'];
 const VALIGNS: readonly string[] = ['top', 'middle', 'baseline', 'bottom'];
@@ -55,7 +54,9 @@ function shrunk(metrics: TextMetrics, shrink: number): TextMetrics {
 
 /** The text properties a node passes to the nodes under it. */
 export interface Inherited {
-  readonly colour: Paint;
+  readonly colour: Colour;
+  /** A gradient the text's colour is, set where a node wrote one; a plain colour clears it. */
+  readonly gradient: Gradient | null;
   readonly font: string;
   readonly size: number;
   readonly weight: number;
@@ -163,7 +164,8 @@ export function textNode(
     const plate = plateOf(rawPlate, asDrawn, align, valign, base);
     if (plate !== null) frame.plate = plate;
   }
-  if (isGradient(inherited.colour)) {
+  if (inherited.gradient !== null) {
+    frame.gradient = inherited.gradient;
     const box = lineUnion(wrappedLines(asDrawn, align, valign, base));
     if (box !== null) frame.colourBox = box;
   }

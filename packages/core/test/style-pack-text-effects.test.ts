@@ -131,7 +131,9 @@ describe('the gradient colour of a text', () => {
 
   it('is spread over the box of the text’s line', () => {
     const frame = textWith({ colour: GRADIENT, x: 30, y: 40 });
-    expect(frame.colour).toMatchObject({ kind: 'gradient', angle: 90 });
+    expect(frame.gradient).toMatchObject({ kind: 'gradient', angle: 90 });
+    // The colour the text would have without it is the one it inherits.
+    expect(frame.colour).toMatchObject({ kind: 'colour', r: 255, g: 255, b: 255 });
     // The text is 20 wide and 10 high from the node's own corner.
     expect(frame.colourBox).toEqual({ x: 0, y: 0, width: 20, height: 10 });
   });
@@ -183,16 +185,20 @@ describe('the gradient colour of a text', () => {
         },
       ],
     });
-    const [group] = frameOf(manifest);
-    const [gradient, solid] = (group as { children: TextFrame[] }).children;
+    const { children } = only(frameOf(manifest), 'group');
+    const [gradient, solid] = children as TextFrame[];
+    expect(gradient!.gradient).toMatchObject({ kind: 'gradient', angle: 90 });
     expect(gradient!.colourBox).toEqual({ x: 0, y: 0, width: 20, height: 10 });
+    // A plain colour written on a text replaces the gradient it inherits.
     expect(solid!.colour).toMatchObject({ kind: 'colour', b: 255 });
+    expect(solid!.gradient).toBeUndefined();
     expect(solid!.colourBox).toBeUndefined();
   });
 
   it('is not there for a plain colour', () => {
     const frame = textWith({ colour: '#ff0000' });
     expect(frame.colour).toEqual(RED);
+    expect(frame.gradient).toBeUndefined();
     expect(frame.colourBox).toBeUndefined();
   });
 
@@ -202,6 +208,6 @@ describe('the gradient colour of a text', () => {
 
   it('takes a radial gradient too', () => {
     const frame = textWith({ colour: 'radial-gradient(circle, #fff, #f00)' });
-    expect(frame.colour).toMatchObject({ kind: 'gradient', radial: true });
+    expect(frame.gradient).toMatchObject({ kind: 'gradient', radial: true });
   });
 });

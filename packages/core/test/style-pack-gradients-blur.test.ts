@@ -8,7 +8,7 @@ import {
   radialRadius,
   stopPositions,
 } from '../src/style-pack/run/gradient-geometry.ts';
-import type { GradientStop } from '../src/style-pack/run/values.ts';
+import type { GradientStop, RadialGradient } from '../src/style-pack/run/values.ts';
 import { formatStylePackError, validateStylePack } from '../src/style-pack/validate.ts';
 import { frameOf, only, packWith } from './style-pack-run-fixtures.ts';
 import { minimalPack } from './style-pack-fixtures.ts';
@@ -46,11 +46,7 @@ describe('radial-gradient()', () => {
   it('leaves the position of a stop that has none to its neighbours', () => {
     const fill = fillOf('radial-gradient(circle, #fff, #888, #000 100%)');
     expect(fill).toMatchObject({ radial: true });
-    expect((fill as { stops: { at: number | null }[] }).stops.map((one) => one.at)).toEqual([
-      null,
-      null,
-      1,
-    ]);
+    expect((fill as RadialGradient).stops.map((one) => one.at)).toEqual([null, null, 1]);
   });
 
   it('does not change the linear gradient: it has an angle and no `radial`', () => {

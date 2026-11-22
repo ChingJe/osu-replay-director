@@ -166,8 +166,7 @@ export interface TextFrame extends FrameBase {
   readonly italic?: boolean;
   /** Pixels. */
   readonly letterSpacing: number;
-  /** A colour, or a gradient over `colourBox` (the lines of the text). */
-  readonly colour: Paint;
+  readonly colour: Colour;
   readonly align: TextAlign;
   readonly valign: TextVAlign;
   readonly uppercase: boolean;
@@ -182,8 +181,14 @@ export interface TextFrame extends FrameBase {
   /** The glow round the glyphs, over the shadow and under the outline; left out without one. */
   readonly glow?: FrameGlow;
   /**
-   * What a gradient `colour` is spread over, in the text node's own coordinates: the union of
-   * the boxes of the text's lines as drawn. Set when, and only when, `colour` is a gradient.
+   * A gradient that colours the glyphs instead of `colour` (which is then the solid colour the
+   * node would have without it); left out for a text of one plain colour. It is spread over
+   * `colourBox`.
+   */
+  readonly gradient?: Gradient;
+  /**
+   * What `gradient` is spread over, in the text node's own coordinates: the union of the boxes
+   * of the text's lines as drawn. Set with `gradient` (when the text has any line).
    */
   readonly colourBox?: TextLine;
   /** The text's width as drawn (after `maxWidth` shrank it), and the font's measures. */
