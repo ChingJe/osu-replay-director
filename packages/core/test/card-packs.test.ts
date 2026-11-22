@@ -22,7 +22,14 @@ import {
   placed,
   withoutOnline,
 } from './card-fixtures.ts';
-import { LONG_AND_WIDE, statesOf, timeOf } from './card-pack-states.ts';
+import {
+  FAILED,
+  LONG_AND_WIDE,
+  NO_PP_OR_STRAIN,
+  statesOf,
+  timeOf,
+  withBestScores,
+} from './card-pack-states.ts';
 import type { SceneData } from '../src/scenes/scene-data.ts';
 
 const themeOf = (manifest: StylePackManifest) =>
@@ -87,10 +94,10 @@ describe('the new cards as packs', () => {
       expect(manifest.scene?.in, manifest.id).toBe(0);
       expect(manifest.scene?.out, manifest.id).toBe(400);
       expect(manifest.scene?.background, manifest.id).toEqual(CARD_BACKGROUND);
-      expect(manifest.scene?.natural, manifest.id).toBe(4500);
+      expect(manifest.scene?.natural, manifest.id).toBe(manifest.type === 'results' ? 7000 : 4500);
     }
     // The last entrance of the player card is the highest month's dot, of the beatmap card the chart.
-    expect(CARD_MANIFESTS.map((manifest) => manifest.scene?.settle)).toEqual([2320, 2150]);
+    expect(CARD_MANIFESTS.map((manifest) => manifest.scene?.settle)).toEqual([2320, 2150, 2200]);
   });
 
   it('draw the frame within budgets at the start, in the middle, settled and on the way out', () => {
@@ -114,7 +121,7 @@ describe('the new cards as packs', () => {
   });
 
   it('stay centred on what is drawn of them, whatever data they lack', () => {
-    for (const manifest of CARD_MANIFESTS) {
+    for (const manifest of CARD_MANIFESTS.filter((entry) => entry.type !== 'results')) {
       for (const state of statesOf(manifest)) {
         const time = timeOf(state, manifest);
         const frame = cardFrame(manifest, state.data, state.options, time, themeOf(manifest));
@@ -128,7 +135,11 @@ describe('the new cards as packs', () => {
   });
 });
 
-const [PLAYER, BEATMAP] = CARD_MANIFESTS as [StylePackManifest, StylePackManifest];
+const [PLAYER, BEATMAP, RESULTS] = CARD_MANIFESTS as [
+  StylePackManifest,
+  StylePackManifest,
+  StylePackManifest,
+];
 const theme = themeOf(PLAYER);
 const settled = (manifest: StylePackManifest, data: SceneData, options = {}): FrameNode[] =>
   cardFrame(manifest, data, options, manifest.scene!.settle!, theme);
@@ -294,6 +305,94 @@ describe('the entrances of the cards', () => {
       m500d520: progress(500, 520),
       m1050d1100io: progress(1050, 1100, 'cubic-bezier(0.65, 0, 0.35, 1)'),
       m1300d600: progress(1300, 600),
+    });
+  });
+});
+
+describe('the results card', () => {
+  const at = (data: SceneData, time: number, options = {}): FrameNode[] =>
+    cardFrame(RESULTS, data, options, time, theme);
+  const ids = (frame: FrameNode[]): Set<string> =>
+    new Set(placed(frame).flatMap((entry) => (entry.node.id === null ? [] : [entry.node.id])));
+  /** The title and the place of each row of the best scores in view. */
+  const rows = (frame: FrameNode[]): Map<string, { y: number; opacity: number }> => {
+    const found = new Map<string, { y: number; opacity: number }>();
+    for (const entry of placed(frame)) {
+      if (entry.node.id !== 'best-row') continue;
+      const title = placed([entry.node]).find((inner) => inner.node.id === 'row-title')!;
+      const text = title.node.type === 'text' ? title.node.text : '';
+      found.set(text, { y: entry.y - 330, opacity: entry.node.opacity });
+    }
+    return found;
+  };
+
+  it('shows the best scores for a passed play that takes a place among them, and the difficulty otherwise', () => {
+    const scores = ids(at(ONLINE, 2200));
+    expect(scores.has('best-scores') && scores.has('left-scores')).toBe(true);
+    expect(scores.has('left-graph')).toBe(false);
+    for (const [name, data, options] of [
+      ['failed', FAILED, {}],
+      ['Auto', AUTO, {}],
+      ['without the API', OFFLINE, {}],
+      ['the switch off', ONLINE, { topPlays: false }],
+      ['no place', { ...ONLINE, online: { ...ONLINE.online!, topPlayIndex: null } }, {}],
+    ] as const) {
+      const other = ids(at(data, 2200, options));
+      expect(other.has('best-scores'), name).toBe(false);
+      expect(other.has('left-graph'), name).toBe(true);
+    }
+  });
+
+  it('slides this play in at 1,700 ms: the rows below it move down a row and the last one fades out', () => {
+    const before = rows(at(ONLINE, 1650));
+    const after = rows(at(ONLINE, 2200));
+    expect(before.has('Velvet Horizon')).toBe(false);
+    const row = 58;
+    // The fourth place is the play's: the rows from there down move down a row.
+    expect(after.get('Velvet Horizon')?.y).toBe(42 + 3 * row);
+    expect(after.get('Cinder & Salt')?.y).toBe(before.get('Cinder & Salt')!.y + row);
+    expect(after.get('Northbound Echo')?.y).toBe(before.get('Northbound Echo')!.y);
+    expect(before.get('Ember Signal')?.opacity).toBe(1);
+    expect(after.get('Ember Signal')?.opacity).toBe(0);
+    // Half way through the slide the rows are half a row down.
+    const half = rows(at(ONLINE, 1700 + 225));
+    expect(half.get('Cinder & Salt')!.y).toBeCloseTo(before.get('Cinder & Salt')!.y + row / 2, 0);
+  });
+
+  it('keeps this play in view as the first and the hundredth', () => {
+    for (const index of [0, 100]) {
+      const frame = at(withBestScores(index), 2200);
+      const shown = rows(frame);
+      expect(shown.has('Velvet Horizon'), `${index}`).toBe(true);
+      expect(shown.size, `${index}`).toBeLessThanOrEqual(10);
+      expect(ids(frame).has('best-scores')).toBe(true);
+    }
+  });
+
+  it('draws a failed play with where it stopped, FAILED and no pp, and Auto with its own line', () => {
+    const failed = ids(at(FAILED, 2200));
+    for (const id of ['failed-title', 'failed-share', 'graph-stop', 'failed-label', 'failed-at']) {
+      expect(failed.has(id), id).toBe(true);
+    }
+    for (const id of ['pp-label', 'best-scores']) expect(failed.has(id), id).toBe(false);
+    const auto = ids(at(AUTO, 2200));
+    expect(auto.has('cursor-arrow') && auto.has('player-client')).toBe(true);
+    expect(auto.has('result-avatar-base') || auto.has('player-line')).toBe(false);
+    expect(auto.has('pp-ss') && auto.has('pp-label')).toBe(true);
+  });
+
+  it('leaves out what has no data: the chart without strain, the pp row without pp', () => {
+    const bare = ids(at(NO_PP_OR_STRAIN, 2200));
+    expect(bare.has('graph-chart')).toBe(false);
+    expect(bare.has('pp-label') || bare.has('failed-label')).toBe(false);
+    expect(bare.has('score') && bare.has('counts')).toBe(true);
+  });
+
+  it('times the insertion and the footer as designed', () => {
+    expect(RESULTS.vars).toMatchObject({
+      m1700d450io: 'ease((scene.time - 1700) / 450, cubic-bezier(0.65, 0, 0.35, 1))',
+      m1600d600: 'ease((scene.time - 1600) / 600, out-cubic)',
+      m220d560: 'ease((scene.time - 220) / 560, out-cubic)',
     });
   });
 });

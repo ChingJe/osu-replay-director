@@ -186,10 +186,70 @@ function beatmapStates(): CardState[] {
   ];
 }
 
+/** The play failed 58 s in, 45 % of the beatmap: it has no pp and its grade is F. */
+export const FAILED: SceneData = {
+  ...ONLINE,
+  play: {
+    ...ONLINE.play,
+    grade: 'F',
+    pp: null,
+    fcPp: null,
+    counts: { count300: 301, count100: 31, count50: 6, countMiss: 14 },
+    maxCombo: 214,
+    failed: { atMs: 58_000, fraction: 0.453 },
+  },
+  online: { ...ONLINE.online!, topPlayIndex: null },
+};
+
+/** The play without the pp calculation and without the strain. */
+export const NO_PP_OR_STRAIN: SceneData = {
+  ...NO_PERFORMANCE,
+  beatmap: { ...NO_PERFORMANCE.beatmap, strains: null },
+};
+
+/** The sample play with the player's best scores: a hundred, and this play at `index` among them. */
+export function withBestScores(index: number): SceneData {
+  const website = ONLINE.online!;
+  const scores = Array.from({ length: 100 }, (_, at) => ({
+    ...website.topPlays[at % website.topPlays.length]!,
+    scoreId: 5000 + at,
+    pp: 700 - at * 1.5,
+  }));
+  return { ...ONLINE, online: { ...website, topPlays: scores, topPlayIndex: index } };
+}
+
+function resultsStates(): CardState[] {
+  const at = (
+    name: string,
+    data: SceneData,
+    options: CardState['options'],
+    time: CardState['time'],
+  ) => ({ name, data, options, time }) satisfies CardState;
+  return [
+    ...[0, 400, 800, 1500, 1800, 1925, 'settle', 'exit'].map((time) =>
+      at(`with the best scores, ${time}`, ONLINE, {}, time as CardState['time']),
+    ),
+    at('with the pictures, settled', WITH_PICTURES, {}, 'settle'),
+    at('failed, entering', FAILED, {}, 900),
+    at('failed, settled', FAILED, {}, 'settle'),
+    at('Auto, settled', AUTO, {}, 'settle'),
+    at('without the osu! API, settled', OFFLINE, {}, 'settle'),
+    at('without the strain and the pp, settled', NO_PP_OR_STRAIN, {}, 'settle'),
+    at('first place of the best scores, settled', withBestScores(0), {}, 'settle'),
+    at('the hundredth place, inserting', withBestScores(100), {}, 1925),
+    at('the hundredth place, settled', withBestScores(100), {}, 'settle'),
+    at('long names, settled', LONG_AND_WIDE, {}, 'settle'),
+    at('32 mods, settled', MANY_MODS, {}, 'settle'),
+    at('the best scores off, settled', ONLINE, { topPlays: false, ppSource: false }, 'settle'),
+    at('a custom accent, settled', ONLINE, { accent: '#ffcc22' }, 'settle'),
+  ];
+}
+
 /** The states a pack is checked in; none for a pack that is not a player or a beatmap card. */
 export function statesOf(manifest: StylePackManifest): CardState[] {
   if (manifest.type === 'playerCard') return playerStates();
   if (manifest.type === 'beatmapCard') return beatmapStates();
+  if (manifest.type === 'results') return resultsStates();
   return [];
 }
 

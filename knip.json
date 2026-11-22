@@ -3,9 +3,6 @@
   "ignoreExportsUsedInFile": true,
   "ignoreIssues": {
     "packages/core/src/style-pack/run/thumbnail-values.ts": ["exports"],
-    "packages/core/src/style-pack/builtin/cards/parts/{index,grade-frame,judgements,top-play}.ts": [
-      "exports"
-    ],
     "packages/core/src/style-pack/builtin/cards/tokens.ts": ["exports"]
   },
   "workspaces": {

@@ -6,7 +6,6 @@
 import { describe, expect, it } from 'vitest';
 import { cardPack } from '../src/style-pack/builtin/cards/card-pack.ts';
 import {
-  areaSeries,
   attributeBar,
   avatar,
   banner,
@@ -15,16 +14,16 @@ import {
   judgementCells,
   label,
   modChips,
-  modColour,
   panel,
   placed,
   playCountChart,
-  revealed,
   strainChart,
-  strut,
   topPlayRow,
 } from '../src/style-pack/builtin/cards/parts/index.ts';
 import type { PartContext } from '../src/style-pack/builtin/cards/parts/index.ts';
+import { strut } from '../src/style-pack/builtin/cards/parts/common.ts';
+import { areaSeries, revealed } from '../src/style-pack/builtin/cards/parts/curve.ts';
+import { modColour } from '../src/style-pack/builtin/cards/parts/mods.ts';
 import { ACCENT_PARAM, ARC_CARD_TOKENS } from '../src/style-pack/builtin/cards/tokens.ts';
 import type { StyleNode } from '../src/style-pack/types.ts';
 import { validateStylePack } from '../src/style-pack/validate.ts';
