@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { _electron as electron } from 'playwright';
 import type { ElectronApplication, Page } from 'playwright';
 import { build } from 'vite';
+import { backgroundSwitches } from '../packages/desktop/src/background-windows.ts';
 import {
   assertSafeDisplay,
   displaySwitches,
@@ -29,15 +30,18 @@ const GPU_ARGS = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
 
 /** The main process of the harness: one window showing the built page. */
 const MAIN_SCRIPT = `
-const { app, BrowserWindow } = require('electron');
+const { app, BrowserWindow, screen } = require('electron');
 app.whenReady().then(() => {
   const background = process.env.ORD_TEST_BACKGROUND_WINDOWS === '1';
+  // Left of every screen, as the application places its background windows.
+  const lefts = screen.getAllDisplays().map((display) => display.bounds.x);
+  const tops = screen.getAllDisplays().map((display) => display.bounds.y);
   const window = new BrowserWindow({
     width: 640,
     height: 400,
     show: !background,
     skipTaskbar: background,
-    webPreferences: { backgroundThrottling: !background },
+    ...(background ? { x: Math.min(...lefts) - 640 - 200, y: Math.min(...tops) } : {}),
   });
   if (background) window.once('ready-to-show', () => window.showInactive());
   window.loadFile(process.env.ORD_SCENE_HARNESS);
@@ -72,11 +76,21 @@ export async function openHarness(folder: string, ready: string): Promise<Harnes
     if (value !== undefined && key !== 'ELECTRON_RUN_AS_NODE') env[key] = value;
   env.ORD_SCENE_HARNESS = path.join(pageDir, 'index.html');
   if (process.platform === 'win32') env.ORD_TEST_BACKGROUND_WINDOWS = '1';
+  // The same Chromium switches as the application's own background windows.
+  const backgroundArgs =
+    env.ORD_TEST_BACKGROUND_WINDOWS === '1'
+      ? backgroundSwitches('').map(([name, value]) => (value ? `--${name}=${value}` : `--${name}`))
+      : [];
   assertSafeDisplay();
   const app: ElectronApplication = await electron.launch({
     executablePath,
     // The pixel comparisons here are tuned on SwiftShader, so ORD_E2E_GPU does not apply.
-    args: [...displaySwitches({ ...process.env, [GPU_REQUEST]: '0' }), ...GPU_ARGS, mainScript],
+    args: [
+      ...displaySwitches({ ...process.env, [GPU_REQUEST]: '0' }),
+      ...GPU_ARGS,
+      ...backgroundArgs,
+      mainScript,
+    ],
     env: x11Environment(env),
     cwd: root,
   });

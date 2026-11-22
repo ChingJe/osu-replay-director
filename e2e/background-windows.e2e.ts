@@ -15,18 +15,35 @@ afterAll(async () => {
 });
 
 describe('a window in the background', () => {
-  it('is shown to the app yet off the screens and without the focus', async () => {
-    const state = await launched.app.evaluate(({ BrowserWindow }) => {
+  it('is shown to the app yet off every screen and without the focus', async () => {
+    const state = await launched.app.evaluate(({ BrowserWindow, screen }) => {
       const window = BrowserWindow.getAllWindows()[0]!;
+      const bounds = window.getBounds();
+      const intersects = screen.getAllDisplays().some((display) => {
+        const d = display.bounds;
+        return (
+          bounds.x < d.x + d.width &&
+          bounds.x + bounds.width > d.x &&
+          bounds.y < d.y + d.height &&
+          bounds.y + bounds.height > d.y
+        );
+      });
       return {
         visible: window.isVisible(),
-        x: window.getBounds().x,
+        minimized: window.isMinimized(),
+        intersects,
         focused: window.isFocused(),
       };
     });
     expect(state.visible).toBe(true);
-    expect(state.x).toBeLessThan(-10_000);
-    expect(state.focused).toBe(false);
+    expect(state.minimized).toBe(false);
+    expect(state.intersects).toBe(false);
+    // Without a window manager (the virtual display) nothing defines what "focused" means.
+    if (process.platform === 'win32') expect(state.focused).toBe(false);
+  });
+
+  it('is visible to its page', async () => {
+    expect(await launched.page.evaluate(() => document.visibilityState)).toBe('visible');
   });
 
   it('keeps drawing frames', async () => {
