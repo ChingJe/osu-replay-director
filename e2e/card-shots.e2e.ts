@@ -1,0 +1,88 @@
+// Draws the player and beatmap cards at chosen moments of their own time, with the made-up
+// sample play and pictures, and saves the frames as PNG files, to be looked at (and compared
+// with a design). Runs only when ORD_CARD_SHOTS_DIR names a folder to write to; there it also
+// reads `pictures.json` (data URLs for `avatar`, `background`, `cover` and `badges`), made-up
+// pictures being drawn when it is not there. The moments are listed below.
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import type { Page } from 'playwright';
+import { afterAll, beforeAll, describe, it } from 'vitest';
+import type { CardShot, ShotPictures } from '../packages/web/test/card-shot-harness/main.ts';
+import { openHarness } from './harness-page.ts';
+import type { HarnessPage } from './harness-page.ts';
+
+const outDir = process.env.ORD_CARD_SHOTS_DIR;
+
+/** A made-up picture: a sky over two hills, in the tone of `hue`. */
+function scenery(hue: number): string {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900"><rect width="1600" height="900" fill="hsl(${hue},45%,22%)"/><circle cx="1040" cy="520" r="150" fill="hsl(${(hue + 40) % 360},70%,68%)"/><polygon points="0,640 520,600 1100,620 1600,590 1600,900 0,900" fill="hsl(${hue},40%,14%)"/></svg>`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
+const MADE_UP: ShotPictures = {
+  avatar: scenery(40),
+  background: scenery(300),
+  cover: scenery(205),
+  badges: [20, 120, 200, 280].map(scenery),
+};
+
+/** The moments and plays that are drawn, named like the files: `<card>-<play>-<ms>`. */
+const SHOTS: readonly {
+  card: 'playerCard' | 'beatmapCard';
+  variant: CardShot['variant'];
+  times: number[];
+}[] = [
+  { card: 'playerCard', variant: 'online', times: [300, 700, 1500, 2400, 4300] },
+  { card: 'playerCard', variant: 'offline', times: [300, 700, 2400] },
+  { card: 'playerCard', variant: 'auto', times: [2400] },
+  { card: 'beatmapCard', variant: 'online', times: [300, 700, 1500, 2400, 4300] },
+  { card: 'beatmapCard', variant: 'offline', times: [2400] },
+];
+
+const NATURAL = 4500;
+
+describe.skipIf(outDir === undefined)('the new cards drawn at chosen moments', () => {
+  let harness: HarnessPage;
+  let page: Page;
+
+  beforeAll(async () => {
+    await mkdir(outDir!, { recursive: true });
+    harness = await openHarness('card-shot-harness', 'window.__cardShots !== undefined');
+    page = harness.page;
+  }, 300_000);
+
+  afterAll(async () => {
+    await harness?.close();
+  });
+
+  it('writes a picture of each', async () => {
+    let pictures = MADE_UP;
+    try {
+      pictures = JSON.parse(
+        await readFile(path.join(outDir!, 'pictures.json'), 'utf8'),
+      ) as ShotPictures;
+    } catch {
+      // The made-up pictures.
+    }
+    for (const { card, variant, times } of SHOTS) {
+      for (const sceneTime of times) {
+        const shot: CardShot = {
+          pack: `builtin:${card}.arc`,
+          variant,
+          preset: 'builtin:arc',
+          sceneTime,
+          duration: NATURAL,
+          width: 1920,
+          height: 1080,
+          pictures,
+        };
+        const url = await page.evaluate((s) => window.__cardShots!.draw(s), shot);
+        const data = url.slice(url.indexOf(',') + 1);
+        await writeFile(
+          path.join(outDir!, `ours-${card}-${variant}-${sceneTime}.png`),
+          Buffer.from(data, 'base64'),
+        );
+      }
+    }
+  }, 300_000);
+});
