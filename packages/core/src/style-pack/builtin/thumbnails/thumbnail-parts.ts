@@ -55,6 +55,29 @@ export function text(spec: Record<string, unknown>): StyleNode {
   return { type: 'text', ...spec };
 }
 
+/** A token of a joined line: its name, and what is written before and after its text. */
+export interface LinePart {
+  readonly token: string;
+  readonly before?: string;
+  readonly after?: string;
+}
+
+/**
+ * The text of a line made of tokens joined by `separator`, as a text template: a token the data
+ * lacks leaves out its text and the separator next to it, so that no separator stands alone at an
+ * end or twice in a row.
+ */
+export function joinedLine(parts: readonly LinePart[], separator: string): string {
+  const has = (part: LinePart): string => `token.${part.token} != null`;
+  const pieces = parts.map((part, index) => {
+    const own = `(${has(part)} ? '${part.before ?? ''}' + token.${part.token} + '${part.after ?? ''}' : '')`;
+    if (index === 0) return own;
+    const earlier = parts.slice(0, index).map(has).join(' or ');
+    return `(${has(part)} and (${earlier}) ? '${separator}' : '') + ${own}`;
+  });
+  return `{${pieces.join(' + ')}}`;
+}
+
 /**
  * A text that is made smaller, down to 35 % of its size, to fit `width`, and that breaks into
  * lines at `width` when even that is too wide.

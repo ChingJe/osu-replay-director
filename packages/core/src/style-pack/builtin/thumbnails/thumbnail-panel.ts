@@ -14,6 +14,7 @@ import {
   avatar,
   background,
   fitted,
+  joinedLine,
   modBadges,
   statusBadge,
   text,
@@ -101,7 +102,7 @@ function figure(spec: {
       text({
         id: `${spec.id}-label`,
         text: spec.label,
-        x: 0,
+        x: 2,
         y: topOf(0, 22),
         align: 'left',
         valign: 'top',
@@ -115,7 +116,7 @@ function figure(spec: {
         id: `${spec.id}-value`,
         text: spec.value,
         x: 0,
-        y: topOf(26, spec.size),
+        y: topOf(28, spec.size),
         align: 'left',
         valign: 'top',
         font: CONDENSED,
@@ -144,16 +145,16 @@ function figures(): StyleNode {
         visible: 'token.acc != null',
         label: 'ACCURACY',
         value: '{token.acc}%',
-        size: 84,
-        height: 154,
+        size: 72,
+        height: 156,
       }),
       figure({
         id: 'performance',
         visible: 'token.pp != null',
         label: 'PERFORMANCE',
         value: '{token.pp}pp',
-        size: 92,
-        height: 160,
+        size: 88,
+        height: 156,
         weight: 900,
         colour: 'var(--accent)',
         glow: true,
@@ -163,16 +164,16 @@ function figures(): StyleNode {
         visible: 'token.combo != null',
         label: 'COMBO',
         value: '{token.combo}x',
-        size: 68,
-        height: 128,
+        size: 72,
+        height: 156,
       }),
       figure({
         id: 'rank',
         visible: 'var(--rank) and token.rank != null',
         label: 'RANK ON MAP',
         value: '#{token.rank}',
-        size: 68,
-        height: 128,
+        size: 72,
+        height: 156,
       }),
     ],
   };
@@ -222,6 +223,9 @@ export const THUMBNAIL_PANEL = builtinManifest({
       x: `var(--avatar) ? ${content(220)} : ${content(56)}`,
       font: ROUNDED,
       size: 66,
+      // As far as the panel's other side, less a margin: with the avatar the name starts further in.
+      width: 'var(--avatar) ? 550 : 714',
+      maxWidth: 'var(--avatar) ? 550 : 714',
       shadow: SHADOW,
     }),
     statusBadge({
@@ -230,21 +234,28 @@ export const THUMBNAIL_PANEL = builtinManifest({
       y: 152,
       h: 46,
     }),
-    body('title', 440, 52, 740, {
+    body('title', 446, 52, 740, {
       text: '{token.title}',
-      size: 92,
+      size: 84,
       weight: 900,
       shadow: { y: 6, blur: 20, colour: 'alpha(#000000, 0.6)' },
     }),
-    body('artist', 548, 56, 740, {
+    body('artist', 548, 56, 720, {
       text: "{token.artist ?? ''}",
-      size: 36,
+      size: 34,
       weight: 600,
       colour: '#e0e5ee',
     }),
-    body('diff', 592, 56, 740, {
-      text: "[{token.diff ?? ''}]  ·  {token.stars ?? ''}★",
-      size: 36,
+    body('diff', 592, 56, 720, {
+      text: joinedLine(
+        [
+          { token: 'diff', before: '[', after: ']' },
+          { token: 'stars', after: '★' },
+        ],
+        '  ·  ',
+      ),
+      size: 34,
+      weight: 700,
       colour: 'var(--accent)',
     }),
     ...modBadges({

@@ -13,6 +13,7 @@ import {
   avatar,
   background,
   fitted,
+  joinedLine,
   modBadges,
   text,
   topOf,
@@ -113,10 +114,10 @@ function figures(): StyleNode {
     layout: { direction: 'row', gap: 37.5, align: 'center' },
     children: [
       piece('acc', '{token.acc}%', 'token.acc != null'),
-      dot('dot-acc', 'token.acc != null and (token.pp != null or token.status != null)'),
+      dot('dot-acc', 'token.acc != null and (token.pp != null or status.top != null)'),
       piece('pp', '{token.pp}pp', 'token.pp != null'),
-      dot('dot-pp', 'token.pp != null and token.status != null'),
-      piece('status', '{token.status}', 'token.status != null'),
+      dot('dot-pp', 'token.pp != null and status.top != null'),
+      piece('status', '{status.top}', 'status.top != null'),
     ],
   };
 }
@@ -163,7 +164,7 @@ export const THUMBNAIL_MINIMAL = builtinManifest({
       shadow: { y: 2, blur: 24, colour: 'alpha(#000000, 0.6)' },
     }),
     line('artist', 342, {
-      text: "{token.artist ?? ''}  ·  [{token.diff ?? ''}]",
+      text: joinedLine([{ token: 'artist' }, { token: 'diff', before: '[', after: ']' }], '  ·  '),
       size: 36,
       weight: 600,
       colour: '#d8dde8',

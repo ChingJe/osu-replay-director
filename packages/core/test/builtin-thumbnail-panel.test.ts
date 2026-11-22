@@ -30,7 +30,11 @@ describe('Stats panel', () => {
       box: { width: 1280, height: 720, resize: 'scale' },
     });
     const style = BUILTIN_STYLES.get('builtin:thumbnail.panel')!;
-    expect(style).toMatchObject({ name: 'Stats panel', type: 'thumbnail', needs: ['online'] });
+    expect(style).toMatchObject({
+      name: 'Stats panel',
+      type: 'thumbnail',
+      needs: ['performance', 'online'],
+    });
     expect(style.options.map((option) => option.key)).toEqual([
       'accent',
       'side',
@@ -54,14 +58,14 @@ describe('Stats panel', () => {
     expect(textOf(nodes, 'badge-text')).toBe('#1');
   });
 
-  it('stacks the figures with the old spacing, and closes up over one the data lacks', () => {
+  it('stacks the figures, and closes up over one the data lacks', () => {
     const all = frame();
     expect(['accuracy', 'performance', 'combo', 'rank'].map((id) => at(all, id).y)).toEqual([
-      0, 154, 314, 442,
+      0, 156, 312, 468,
     ]);
     const noPp = frame({}, without('pp'));
     expect(find(noPp, 'performance')).toBeUndefined();
-    expect(['accuracy', 'combo', 'rank'].map((id) => at(noPp, id).y)).toEqual([0, 154, 282]);
+    expect(['accuracy', 'combo', 'rank'].map((id) => at(noPp, id).y)).toEqual([0, 156, 312]);
     // The rank is the option's, as well as the data's.
     expect(find(frame({ rank: false }), 'rank')).toBeUndefined();
     expect(find(frame({}, without('rank')), 'rank')).toBeUndefined();
@@ -94,6 +98,21 @@ describe('Stats panel', () => {
     expect(find(frame({}, without('player')), 'player')).toBeUndefined();
     expect(at(frame(), 'player').x).toBeGreaterThan(at(frame({ avatar: false }), 'player').x);
     expect(textOf(frame(), 'avatar-initial')).toBe('S');
+  });
+
+  it('writes the difficulty line without a separator for a part the data lacks', () => {
+    expect(textOf(frame({}, without('stars')), 'diff')).toBe('[Hard]');
+    expect(textOf(frame({}, without('diff')), 'diff')).toBe('5.50★');
+    expect(textOf(frame({}, without('diff', 'stars')), 'diff')).toBe('');
+  });
+
+  it('gives the player the width up to the panel, more when there is no avatar', () => {
+    const width = (change: Record<string, unknown>, side: string) =>
+      (find(frame({ ...change, side }), 'player') as { width: number }).width;
+    for (const side of ['left', 'right']) {
+      expect(width({}, side), side).toBe(550);
+      expect(width({ avatar: false }, side), side).toBe(714);
+    }
   });
 
   it('shows the status badge only when there is a fact to say', () => {

@@ -19,6 +19,7 @@ import {
   avatar,
   background,
   fitted,
+  joinedLine,
   modBadges,
   statusBadge,
   text,
@@ -237,7 +238,14 @@ export const THUMBNAIL_BOLD = builtinManifest({
     }),
     text({
       id: 'artist',
-      text: "{token.artist ?? ''}  ·  [{token.diff ?? ''}]  ·  {token.stars ?? ''}★",
+      text: joinedLine(
+        [
+          { token: 'artist' },
+          { token: 'diff', before: '[', after: ']' },
+          { token: 'stars', after: '★' },
+        ],
+        '  ·  ',
+      ),
       x: 48,
       y: 596 - LINE_TOP * 38,
       align: 'left',

@@ -28,7 +28,11 @@ describe('Minimal', () => {
       box: { width: 1280, height: 720, resize: 'scale' },
     });
     const style = BUILTIN_STYLES.get('builtin:thumbnail.minimal')!;
-    expect(style).toMatchObject({ name: 'Minimal', type: 'thumbnail', needs: ['online'] });
+    expect(style).toMatchObject({
+      name: 'Minimal',
+      type: 'thumbnail',
+      needs: ['performance', 'online'],
+    });
     expect(style.options.map((option) => option.key)).toEqual([
       'accent',
       'dim',
@@ -50,14 +54,14 @@ describe('Minimal', () => {
   });
 
   it('writes the accuracy, the pp and the status with a dot between the ones there are', () => {
-    // The status is the token of that name: the least notable of the play's facts.
+    // The status is the most notable of the play's facts (the badge's text).
     const all = frame();
     expect(['acc', 'dot-acc', 'pp', 'dot-pp', 'status'].map((id) => textOf(all, id))).toEqual([
       '98.50%',
       '·',
       '412pp',
       '·',
-      'FC',
+      '#1',
     ]);
     // No pp: one dot, between the two that are left.
     const noPp = frame({}, without('pp'));
@@ -66,7 +70,7 @@ describe('Minimal', () => {
       '·',
       undefined,
       undefined,
-      'FC',
+      '#1',
     ]);
     // No accuracy: the dot stands between the pp and the status only.
     const noAcc = frame({}, without('acc'));
@@ -77,6 +81,12 @@ describe('Minimal', () => {
     for (const id of ['acc', 'dot-acc', 'pp', 'dot-pp', 'status']) {
       expect(find(frame({}, none), id), id).toBeUndefined();
     }
+  });
+
+  it('writes the artist line without a separator for a part the data lacks', () => {
+    expect(textOf(frame({}, without('diff')), 'artist')).toBe('An Artist');
+    expect(textOf(frame({}, without('artist')), 'artist')).toBe('[Hard]');
+    expect(textOf(frame({}, without('artist', 'diff')), 'artist')).toBe('');
   });
 
   it('leaves out the player, the avatar and the divider by the data and the options', () => {

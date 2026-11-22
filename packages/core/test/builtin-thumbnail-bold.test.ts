@@ -31,7 +31,11 @@ describe('Bold', () => {
       place: { x: 0, y: 0 },
     });
     const style = BUILTIN_STYLES.get('builtin:thumbnail.bold')!;
-    expect(style).toMatchObject({ name: 'Bold', type: 'thumbnail', needs: ['online'] });
+    expect(style).toMatchObject({
+      name: 'Bold',
+      type: 'thumbnail',
+      needs: ['performance', 'online'],
+    });
     expect(style.options.map((option) => option.key)).toEqual([
       'accent',
       'bg',
@@ -59,6 +63,19 @@ describe('Bold', () => {
     expect(textOf(nodes, 'player')).toBe('Someone');
     expect((find(nodes, 'title') as TextFrame).size).toBe(104);
     expect(find(frame({ titleSize: 80 }), 'title')).toMatchObject({ size: 80 });
+  });
+
+  it('writes the artist line without a separator for a part the data lacks', () => {
+    const lacking = (...keys: string[]) => ({
+      ...FACTS,
+      values: Object.fromEntries(
+        Object.entries(FACTS.values).filter(([key]) => !keys.includes(key)),
+      ),
+    });
+    expect(textOf(frame({}, lacking('stars')), 'artist')).toBe('An Artist  ·  [Hard]');
+    expect(textOf(frame({}, lacking('artist')), 'artist')).toBe('[Hard]  ·  5.50★');
+    expect(textOf(frame({}, lacking('diff')), 'artist')).toBe('An Artist  ·  5.50★');
+    expect(textOf(frame({}, lacking('artist', 'diff')), 'artist')).toBe('5.50★');
   });
 
   it('shows the big number and the small one by the option', () => {
