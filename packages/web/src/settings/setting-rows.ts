@@ -581,7 +581,7 @@ export const SETTING_ROWS: readonly SettingRow[] = [
     category: 'performance',
     label: 'Studio memory limit',
     description:
-      'The most memory the studio’s preview keeps of decoded video frames and sound in all, so that playing and jumping around the timeline does not decode the same thing again. When it is full, what is farthest from the playhead is let go of first, never what the picture on show needs. Lower: the studio uses less memory, but jumping back to a place you left decodes it again. It applies at once.',
+      'The most memory the studio’s preview keeps of decoded video frames, video decoders and sound in all, so that playing and jumping around the timeline does not decode the same thing again. When it is full, what has gone unused longest or is farthest from the playhead is let go of first, never what the picture on show needs. Lower: the studio uses less memory, but jumping back to a place you left decodes it again. It applies at once.',
     keywords: 'memory ram cache preview studio video frames decoded sound limit budget gigabytes',
     help: 'settings-studio-memory',
   },

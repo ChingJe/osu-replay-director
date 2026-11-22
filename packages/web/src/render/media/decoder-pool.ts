@@ -1,8 +1,8 @@
 /**
  * The video decoders of the window's videos, within the decoders' share of the media memory
  * (`mediaMemory`). A decoder holds the frames it is still working on and the ones it refers back
- * to, which at 1080p is more than a hundred megabytes of the process's memory, so every video that
- * was played from keeps that much for as long as it is loaded. When the decoders are over their
+ * to, which at 1080p is some thirty megabytes of the process's memory, so every video that was
+ * played from keeps that much for as long as it is loaded. When the decoders are over their
  * share, the one that has gone unused the longest is closed (the video starts a new one from
  * the key frame when it is asked for a frame again); one used a moment ago is never closed, and
  * neither is one that is decoding.

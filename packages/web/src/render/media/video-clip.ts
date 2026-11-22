@@ -138,9 +138,10 @@ const CATCH_UP_MS = 2000;
 
 /**
  * What a video decoder holds per pixel of the coded frame, bytes: the frames it works on and the
- * ones it refers back to (measured for H.264 in software, about 120 MB at 1080p).
+ * ones it refers back to. Measured for H.264 decoded in software: closing four decoders of 1080p
+ * videos gave back about 140 MB, 34 MB each, 16 bytes per pixel.
  */
-export const DECODER_BYTES_PER_PIXEL = 58;
+export const DECODER_BYTES_PER_PIXEL = 16;
 
 /** One video of the asset folder, loaded once for every element that shows it. */
 export class VideoClip implements FrameOwner, PooledDecoder {

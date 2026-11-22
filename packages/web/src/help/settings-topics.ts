@@ -329,8 +329,8 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     'settings-studio-memory',
     'Studio memory limit',
     [
-      'The most memory the studio’s preview keeps of what it has decoded: video frames, the sound of the video files on the timeline, and the parts of those files it has read. Keeping them is what lets playing and moving around the timeline go on without decoding the same thing again.',
-      'When the limit is full, what is farthest from the playhead is let go of first, never the picture on show or the sound being played. A lower limit uses less memory, and jumping back to a place you left decodes it again, which takes a moment. A higher one keeps more of a long project ready. The default of 1.5 GB suits most computers; the change applies at once, with no restart.',
+      'The most memory the studio’s preview keeps of what it has decoded: video frames, the video decoders themselves, the sound of the video files on the timeline, and the parts of those files it has read. Keeping them is what lets playing and moving around the timeline go on without decoding the same thing again.',
+      'When the limit is full, what has gone unused longest or is farthest from the playhead is let go of first, never the picture on show, the sound being played or a video decoder used in the last few seconds. A lower limit uses less memory, and jumping back to a place you left decodes it again, which takes a moment. A higher one keeps more of a long project ready. The change applies at once, with no restart.',
       'The app’s other memory (the beatmap, the skin, the interface) is not counted in it, so the studio uses more than the limit in all.',
     ],
     ['memory', 'ram', 'cache', 'studio', 'preview', 'video', 'frames', 'limit', 'decoded'],
