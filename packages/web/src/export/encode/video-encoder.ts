@@ -49,7 +49,8 @@ export interface ExportEncoder {
 
 /**
  * The encoder for `job.video.encoder`: WebCodecs (with `mp4-muxer`) or ffmpeg (raw
- * frames read back from the canvas, by the source `makeSource` makes when given). Rejects with an error whose
+ * frames read back from the canvas, by the source `makeSource` makes when given, with up to
+ * `framesInFlight` of them on their way to ffmpeg at once). Rejects with an error whose
  * message is for the user when the configuration is not supported.
  */
 export async function createExportEncoder(
@@ -57,8 +58,9 @@ export async function createExportEncoder(
   sink: ExportSink,
   makeSource?: FrameSourceFactory,
   profiler?: ExportProfiler,
+  framesInFlight?: number,
 ): Promise<ExportEncoder> {
   if (job.video.encoder.kind === 'webcodecs') return createWebCodecsEncoder(job, sink);
   if (!makeSource) throw new Error('The ffmpeg encoder needs a source of frames.');
-  return createRawFrameEncoder(job, sink, makeSource, profiler);
+  return createRawFrameEncoder(job, sink, makeSource, profiler, framesInFlight);
 }

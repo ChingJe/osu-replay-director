@@ -99,6 +99,12 @@ function mediaSoundRecorder(id: string): NonNullable<ExportAudioOptions['onMedia
   return (hash, sound) => recordAudioHash(id, `media:${hash}`, sound);
 }
 
+/** How many frames the user lets be on their way to ffmpeg at once, from the settings as they are now. */
+async function ffmpegFramesInFlight(): Promise<number> {
+  await initPrefs({ peek: true });
+  return loadPrefs().performance.ffmpegFramesInFlight;
+}
+
 /** Runs one job to its end; never rejects. */
 async function runJob(work: ExportWork): Promise<void> {
   const { id, job } = work;
@@ -122,6 +128,8 @@ async function runJob(work: ExportWork): Promise<void> {
     loaded = await loadExport(job);
     exposeExportHook(id, loaded);
     meter = new ProgressMeter(loaded.frameCount);
+    // Read again: the main window may have changed it since the last job.
+    const framesInFlight = await ffmpegFramesInFlight();
     // Checked before anything is mixed or drawn: an unsupported encoder fails at once.
     encoder = await createExportEncoder(
       job,
@@ -131,6 +139,7 @@ async function runJob(work: ExportWork): Promise<void> {
         return renderer.frameSource(layout);
       },
       profiler,
+      framesInFlight,
     );
     meter.enter('audio');
     await report(true);

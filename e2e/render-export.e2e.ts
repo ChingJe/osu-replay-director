@@ -260,6 +260,46 @@ describeWithFfmpeg('Exporting real videos', () => {
     console.info(render.log.filter((line) => line.startsWith('Drew')).join('\n'));
   });
 
+  it('draws the same frames whatever number of frames the settings let be on their way to ffmpeg', async () => {
+    const short = (name: string) =>
+      variant((copy) => {
+        copy.output.fileNameTemplate = name;
+        copy.video = {
+          ...copy.video,
+          encoder: { kind: 'ffmpeg', encoder: 'libx264', audioBitrate: 192_000 },
+        };
+        copy.program = {
+          ...copy.program,
+          intro: { ...copy.program.intro, playerCard: { enabled: false, durationMs: 2000 } },
+          outro: { ...copy.program.outro, results: { enabled: false, durationMs: 2000 } },
+          segments: [{ start: 1800, end: 3000 }],
+        };
+      });
+    const exported: { drawn: string[]; frames: number | undefined }[] = [];
+    for (const limit of [1, 8]) {
+      // The render window reads the settings again for every job: no restart is needed.
+      await invoke(page, 'settings.writeMachine', {
+        settings: { performance: { ffmpegFramesInFlight: limit } },
+      });
+      render.log.splice(0);
+      const item = await runExport(page, short(`in-flight-${limit}`));
+      expect(item.error).toBeNull();
+      expect(render.log).toContain(`Frames on their way to ffmpeg at once: ${limit}.`);
+      exported.push({
+        drawn: await drawnFrameHashes(page, item),
+        frames: probe(videoFile(videos, item)).video?.frames,
+      });
+    }
+    // The frames the pipeline carries are the same however many are in flight: the pictures
+    // drawn, and the frames the files hold. (The files themselves are not compared byte for
+    // byte: x264 on several threads encodes the same pictures differently from run to run.)
+    expect(exported[0]!.drawn.length).toBeGreaterThan(20);
+    expect(exported[1]!.drawn).toEqual(exported[0]!.drawn);
+    expect(exported[0]!.frames).toBe(exported[0]!.drawn.length);
+    expect(exported[1]!.frames).toBe(exported[0]!.frames);
+    expect(render.errors).toEqual([]);
+  });
+
   it('exports cuts between parts and a failed replay', async () => {
     const cuts = await runExport(
       page,
