@@ -344,12 +344,15 @@ export class StudioTimeline {
     return timelineEnd(this.config.state.timeline);
   }
 
+  /** The scroller's width, px (`ScrollerWidth.read`: the observer's report is trusted only during a drag). */
+  private readonly width = (): number => this.scrollerWidth.read(this.drag !== null);
+
   /**
    * The width of the lanes the whole video is fitted in, px (`TimeAxis.fit` leaves the padding
    * at both ends). The first zoom, Fit and the lowest zoom all use it.
    */
   private fitWidth(): number {
-    return Math.max(200, this.scrollerWidth.value - HEAD_W);
+    return Math.max(200, this.width() - HEAD_W);
   }
 
   /** The zooms the video allows: any length of video can be fitted whole. */
@@ -550,7 +553,7 @@ export class StudioTimeline {
   /** Draws the timeline again for the project and the selection. */
   update(): void {
     if (this.pxPerMs === 0) {
-      if (this.scrollerWidth.value === 0) return;
+      if (this.width() === 0) return;
       this.pxPerMs = TimeAxis.fit(Math.max(this.end(), 5000), this.fitWidth());
     } else {
       // A video that got shorter raises the lowest zoom: the lanes are not left below it, and
@@ -567,7 +570,7 @@ export class StudioTimeline {
   /** Draws the ruler again when it was scrolled out of the part drawn (it keeps its ticks fine). */
   private refreshRuler(): void {
     if (this.pxPerMs === 0) return;
-    const view = viewSpanOf(this.scroller, this.scrollerWidth.value, this.pxPerMs);
+    const view = viewSpanOf(this.scroller, this.width(), this.pxPerMs);
     if (view.start >= this.rulerSpan.start && view.end <= this.rulerSpan.end) return;
     this.rulerSpan = drawnSpanOf(view);
     // Only the ticks are replaced: the lane itself stays (a press or a measurement of it must not
@@ -598,11 +601,8 @@ export class StudioTimeline {
     const compact = this.config.density.compact();
     setCompactRows(compact);
     this.element.dataset.density = compact ? 'compact' : 'regular';
-    // Read before the rows are changed, so that the browser has nothing to lay out for it.
     const scrollLeft = this.scroller.scrollLeft;
-    this.rulerSpan = drawnSpanOf(
-      viewSpanOf({ scrollLeft }, this.scrollerWidth.value, this.pxPerMs),
-    );
+    this.rulerSpan = drawnSpanOf(viewSpanOf({ scrollLeft }, this.width(), this.pxPerMs));
     this.audio.refresh();
     const model = this.model();
     this.grid.style.width = `${HEAD_W + laneWidth(model)}px`;

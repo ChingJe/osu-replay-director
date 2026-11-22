@@ -196,7 +196,7 @@ export function buildTimeline(config: StudioTimelineConfig, hooks: TimelineHooks
   const playheadView = new PlayheadView(
     el('div', { class: 'tl-playhead', attrs: { 'data-studio': 'playhead' } }),
     scroller,
-    () => width.value,
+    () => width.read(hooks.drag() !== null),
     () => hooks.pxPerMs(),
     () => hooks.refreshRuler(),
   );

@@ -38,18 +38,22 @@ function stubObserver() {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('the width of the timeline’s scroller', () => {
-  it('reads the element until the observer has reported, then not again however often it is asked', () => {
+  it('is read from the element unless a drag trusts the observer, and then not at all however often it is asked', () => {
     const made = stubObserver();
     const { element, state } = scroller(900);
     const width = new ScrollerWidth(element, new AbortController().signal);
     expect(made[0]!.observed).toEqual([element]);
-    expect(width.value).toBe(900);
-    const before = state.reads;
+    // Not trusted: what the element says, as the layout has it now.
+    expect(width.read(false)).toBe(900);
+    state.width = 950;
+    expect(width.read(false)).toBe(950);
+    // Trusted before the observer has reported: the element is read.
+    expect(width.read(true)).toBe(950);
     made[0]!.callback();
-    expect(state.reads).toBe(before + 1);
+    const before = state.reads;
     // A drag asks after every pointer move: no layout is forced for it.
-    for (let move = 0; move < 500; move++) expect(width.value).toBe(900);
-    expect(state.reads).toBe(before + 1);
+    for (let move = 0; move < 500; move++) expect(width.read(true)).toBe(950);
+    expect(state.reads).toBe(before);
   });
 
   it('follows the observer when the lanes are resized, hidden and shown again', () => {
@@ -58,12 +62,14 @@ describe('the width of the timeline’s scroller', () => {
     const width = new ScrollerWidth(element, new AbortController().signal);
     made[0]!.callback();
     state.width = 1200;
-    expect(width.value).toBe(900);
+    expect(width.read(true)).toBe(900);
     made[0]!.callback();
-    expect(width.value).toBe(1200);
+    expect(width.read(true)).toBe(1200);
+    // Hidden: the report says 0, which a drag does not trust (the lanes may be shown again before the observer says).
     state.width = 0;
     made[0]!.callback();
-    expect(width.value).toBe(0);
+    state.width = 800;
+    expect(width.read(true)).toBe(800);
   });
 
   it('stops observing when the timeline is destroyed', () => {
@@ -79,8 +85,8 @@ describe('the width of the timeline’s scroller', () => {
     vi.stubGlobal('ResizeObserver', undefined);
     const { element, state } = scroller(700);
     const width = new ScrollerWidth(element, new AbortController().signal);
-    expect(width.value).toBe(700);
+    expect(width.read(true)).toBe(700);
     state.width = 710;
-    expect(width.value).toBe(710);
+    expect(width.read(true)).toBe(710);
   });
 });
