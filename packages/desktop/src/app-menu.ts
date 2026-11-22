@@ -10,6 +10,7 @@
  * window's own keys are handled from `before-input-event` ({@link windowKeyAction}): F11 toggles
  * full screen, and F12 the developer tools when they are on (see devtools.ts).
  */
+
 /** The Windows application user model id; matches `productName` in package.json. */
 export const APP_USER_MODEL_ID = 'osu-replay-director';
 
