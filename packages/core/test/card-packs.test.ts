@@ -23,7 +23,9 @@ import {
   withoutOnline,
 } from './card-fixtures.ts';
 import {
+  AUTO_ONLINE,
   FAILED,
+  FAILED_PLACED,
   LONG_AND_WIDE,
   NO_PP_OR_STRAIN,
   statesOf,
@@ -332,7 +334,10 @@ describe('the results card', () => {
     expect(scores.has('left-graph')).toBe(false);
     for (const [name, data, options] of [
       ['failed', FAILED, {}],
+      // A failed play and an Auto play that the website would have given a place.
+      ['failed with a place', FAILED_PLACED, {}],
       ['Auto', AUTO, {}],
+      ['Auto with the website data', AUTO_ONLINE, {}],
       ['without the API', OFFLINE, {}],
       ['the switch off', ONLINE, { topPlays: false }],
       ['no place', { ...ONLINE, online: { ...ONLINE.online!, topPlayIndex: null } }, {}],
@@ -359,14 +364,67 @@ describe('the results card', () => {
     expect(half.get('Cinder & Salt')!.y).toBeCloseTo(before.get('Cinder & Salt')!.y + row / 2, 0);
   });
 
-  it('keeps this play in view as the first and the hundredth', () => {
-    for (const index of [0, 100]) {
+  it('keeps this play in view as the first and the hundredth, and never lists a 101st', () => {
+    for (const index of [0, 99]) {
       const frame = at(withBestScores(index), 2200);
       const shown = rows(frame);
       expect(shown.has('Velvet Horizon'), `${index}`).toBe(true);
       expect(shown.size, `${index}`).toBeLessThanOrEqual(10);
       expect(ids(frame).has('best-scores')).toBe(true);
+      // No row that can be seen says a place above 100.
+      const places = placed(frame)
+        .filter((entry) => entry.node.id === 'best-row' && entry.node.opacity > 0)
+        .flatMap((entry) => placed([entry.node]))
+        .flatMap((inner) =>
+          inner.node.id === 'row-when' && inner.node.type === 'text' ? [inner.node.text] : [],
+        );
+      for (const text of places)
+        expect(Number(/#(\d+)/.exec(text)![1]), `${index} ${text}`).toBeLessThanOrEqual(100);
     }
+    // Before the insertion the old hundredth is still there, at the place it had.
+    const before = at(withBestScores(99), 1500);
+    expect(rows(before).size).toBeGreaterThan(0);
+  });
+
+  it('lights the row of this play and says its place', () => {
+    const frame = at(ONLINE, 2200);
+    const live = placed(frame).filter(
+      (entry) => entry.node.id === 'row-tint' || entry.node.id === 'row-bar',
+    );
+    expect(live.length).toBe(2);
+    const this_ = byId(frame, 'best-this')!.node;
+    expect(this_.type === 'text' && this_.text).toBe('this play #4');
+  });
+
+  it('keeps the title and the version before the stars, and the plate of the pp the same width', () => {
+    const frame = at(LONG_AND_WIDE, 2200);
+    const plateLeft = (): number => {
+      const found = byId(frame, 'stars-plate')!;
+      const node = found.node;
+      if (node.type !== 'text') throw new Error('not text');
+      return found.x - node.textWidth - 16;
+    };
+    for (const id of ['title', 'version']) {
+      const found = byId(frame, id)!;
+      const node = found.node;
+      expect(node.type === 'text' && found.x + node.textWidth, id).toBeLessThan(plateLeft());
+    }
+    const width = (time: number): number | undefined =>
+      byId(at(ONLINE, 0 + time), 'pp-label')?.node.width;
+    expect(width(640)).toBe(width(2200));
+    expect(width(640)).toBeGreaterThan(0);
+  });
+
+  it('prints no pp for a previous first place without one', () => {
+    const noPp = {
+      ...ONLINE,
+      online: {
+        ...ONLINE.online!,
+        previousFirst: { ...ONLINE.online!.previousFirst!, pp: null },
+      },
+    } as SceneData;
+    const line = byId(at(noPp, 2200), 'previous-line')!.node;
+    expect(line.type === 'text' && line.text).toBe('tidepool · 98.12%');
   });
 
   it('draws a failed play with where it stopped, FAILED and no pp, and Auto with its own line', () => {
@@ -406,10 +464,23 @@ describe('every card in every state', () => {
         for (const { node } of placed(frame)) {
           if (node.type !== 'text') continue;
           const where = `${manifest.id} ${state.name} ${node.id}`;
-          expect(node.text, where).not.toMatch(/[{}]/);
+          // The names of the data may have braces (a title does); they are drawn as they are.
+          const data = state.data;
+          let text = node.text;
+          for (const own of [data.beatmap.title, data.beatmap.artist, data.beatmap.version]) {
+            text = text.replaceAll(own, '');
+          }
+          expect(text, where).not.toMatch(/[{}]/);
         }
       }
     }
+  });
+
+  it('draws a title with braces as it is', () => {
+    const state = statesOf(RESULTS).find((entry) => entry.name === 'a title with braces, settled')!;
+    const frame = cardFrame(RESULTS, state.data, state.options, 2200, theme);
+    const title = byId(frame, 'title')!.node;
+    expect(title.type === 'text' && title.text).toBe('Song {x} Mix');
   });
 
   it('draws the counts of the pp label as a number', () => {

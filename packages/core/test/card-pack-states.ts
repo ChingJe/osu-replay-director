@@ -201,6 +201,44 @@ export const FAILED: SceneData = {
   online: { ...ONLINE.online!, topPlayIndex: null },
 };
 
+/** The failed play without the osu! API. */
+const FAILED_OFFLINE: SceneData = {
+  ...FAILED,
+  player: OFFLINE.player,
+  beatmap: { ...FAILED.beatmap, online: null },
+  online: null,
+};
+
+/** A play that takes no place among the best scores. */
+const NO_PLACE: SceneData = { ...ONLINE, online: { ...ONLINE.online!, topPlayIndex: null } };
+
+/** A first place on the beatmap with no score before it. */
+const NO_PREVIOUS: SceneData = { ...ONLINE, online: { ...ONLINE.online!, previousFirst: null } };
+
+/** The website's data with a play whose pp was not calculated. */
+const ONLINE_NO_PP: SceneData = {
+  ...ONLINE,
+  play: { ...ONLINE.play, pp: null, fcPp: null, ssPp: null },
+};
+
+/** The failed play when the website says it would have taken a place among the best scores. */
+export const FAILED_PLACED: SceneData = {
+  ...FAILED,
+  online: { ...ONLINE.online!, topPlayIndex: 3 },
+};
+
+/** Auto's play with the website's data, as when the replay's beatmap is on the website. */
+export const AUTO_ONLINE: SceneData = {
+  ...ONLINE,
+  play: { ...ONLINE.play, auto: true },
+};
+
+/** A title that has braces in it: drawn as it is, never read as a template. */
+const BRACES: SceneData = {
+  ...ONLINE,
+  beatmap: { ...ONLINE.beatmap, title: 'Song {x} Mix' },
+};
+
 /** The play without the pp calculation and without the strain. */
 export const NO_PP_OR_STRAIN: SceneData = {
   ...NO_PERFORMANCE,
@@ -236,8 +274,15 @@ function resultsStates(): CardState[] {
     at('without the osu! API, settled', OFFLINE, {}, 'settle'),
     at('without the strain and the pp, settled', NO_PP_OR_STRAIN, {}, 'settle'),
     at('first place of the best scores, settled', withBestScores(0), {}, 'settle'),
-    at('the hundredth place, inserting', withBestScores(100), {}, 1925),
-    at('the hundredth place, settled', withBestScores(100), {}, 'settle'),
+    at('the hundredth place, inserting', withBestScores(99), {}, 1925),
+    at('the hundredth place, settled', withBestScores(99), {}, 'settle'),
+    at('failed with a place among the best, settled', FAILED_PLACED, {}, 'settle'),
+    at('Auto with the website data, settled', AUTO_ONLINE, {}, 'settle'),
+    at('failed without the osu! API, settled', FAILED_OFFLINE, {}, 'settle'),
+    at('no place among the best, settled', NO_PLACE, {}, 'settle'),
+    at('nobody before in first place, settled', NO_PREVIOUS, {}, 'settle'),
+    at('the website data without pp, settled', ONLINE_NO_PP, {}, 'settle'),
+    at('a title with braces, settled', BRACES, {}, 'settle'),
     at('long names, settled', LONG_AND_WIDE, {}, 'settle'),
     at('32 mods, settled', MANY_MODS, {}, 'settle'),
     at('the best scores off, settled', ONLINE, { topPlays: false, ppSource: false }, 'settle'),
