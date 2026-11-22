@@ -41,8 +41,9 @@ function sizeOf(manifest: StylePackManifest): { nodes: number; depth: number; lo
     if (typeof value === 'string') {
       if (key === 'text') for (const part of value.matchAll(/\{([^}]*)\}/g)) measure(part[1]!);
       else measure(value);
-    } else if (Array.isArray(value)) value.forEach((entry) => strings(entry, key));
-    else if (typeof value === 'object' && value !== null) {
+    } else if (Array.isArray(value)) {
+      for (const entry of value) strings(entry, key);
+    } else if (typeof value === 'object' && value !== null) {
       for (const [name, entry] of Object.entries(value)) strings(entry, name);
     }
   };
@@ -50,12 +51,13 @@ function sizeOf(manifest: StylePackManifest): { nodes: number; depth: number; lo
     nodes++;
     depth = Math.max(depth, level);
     for (const [key, value] of Object.entries(node)) {
-      if (key === 'children') (value as StyleNode[]).forEach((child) => walk(child, level + 1));
-      else if (key === 'item') walk(value as StyleNode, level + 1);
+      if (key === 'children') {
+        for (const child of value as StyleNode[]) walk(child, level + 1);
+      } else if (key === 'item') walk(value as StyleNode, level + 1);
       else strings(value, key);
     }
   };
-  manifest.root.forEach((node) => walk(node, 1));
+  for (const node of manifest.root) walk(node, 1);
   for (const expression of Object.values(manifest.vars ?? {})) measure(expression);
   return { nodes, depth, longest };
 }

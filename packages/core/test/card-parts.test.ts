@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { cardPack } from '../src/style-pack/builtin/cards/card-pack.ts';
 import {
+  areaSeries,
   attributeBar,
   avatar,
   banner,
@@ -14,10 +15,13 @@ import {
   judgementCells,
   label,
   modChips,
+  modColour,
   panel,
   placed,
   playCountChart,
+  revealed,
   strainChart,
+  strut,
   topPlayRow,
 } from '../src/style-pack/builtin/cards/parts/index.ts';
 import type { PartContext } from '../src/style-pack/builtin/cards/parts/index.ts';
@@ -147,6 +151,40 @@ const PARTS: Record<string, (context: PartContext) => StyleNode[]> = {
       reveal: { delay: 0, duration: 1000 },
       stacked: true,
     }),
+  series: (context) => [
+    revealed(
+      context,
+      { id: 'reveal', x: 0, y: 0, width: 600, height: 132 },
+      { delay: 0, duration: 800 },
+      [
+        strut('space', 600, 132),
+        areaSeries(context, {
+          id: 'curve',
+          list: 'beatmap.strainCurve',
+          value: 'item.value',
+          width: 600,
+          height: 132,
+          colour: 'var(--accent)',
+          fill: null,
+        }),
+      ],
+    ),
+  ],
+  'mod-colours': () => [
+    {
+      type: 'repeat',
+      id: 'mods',
+      each: 'play.modBadges',
+      max: 8,
+      item: {
+        type: 'rect',
+        id: 'swatch',
+        width: 10,
+        height: 10,
+        fill: modColour('item.acronym'),
+      },
+    },
+  ],
   judgements: (context) => [
     judgementCells(context, {
       id: 'counts',

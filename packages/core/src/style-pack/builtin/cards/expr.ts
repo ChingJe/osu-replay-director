@@ -36,12 +36,6 @@ export function cornerRadius(tokens: CardTokens, cap: number = tokens.radiusCap)
 /** The colour of the thin lines of a card: the muted text colour, faint. */
 export const RULE_COLOUR = 'alpha(theme.muted, 0.24)';
 
-/** The tests of whether a value is there: all of them must hold. */
-export function allOf(tests: readonly (string | null)[]): string | null {
-  const present = tests.filter((test): test is string => test !== null);
-  return present.length === 0 ? null : present.join(' and ');
-}
-
 /** The test that holds when any of `tests` does (in brackets, so that it can be one of several). */
 export function anyOf(tests: readonly string[]): string {
   return tests.length === 1 ? tests[0]! : `(${tests.map((test) => `(${test})`).join(' or ')})`;
