@@ -154,8 +154,13 @@ describe('playing again after leaving the window', () => {
     });
     await app.evaluate(({ BrowserWindow }) => {
       const window = BrowserWindow.getAllWindows()[0]!;
-      window.show();
-      window.focus();
+      // Windows tests keep the windows from taking the focus of the person at the machine.
+      if (process.env.ORD_TEST_BACKGROUND_WINDOWS === '1') {
+        window.showInactive();
+      } else {
+        window.show();
+        window.focus();
+      }
     });
     await page.waitForFunction(() => document.visibilityState === 'visible');
     const paused = (await playbackSnapshot(page))!;

@@ -285,10 +285,7 @@ function createWindow(): BrowserWindow {
     icon: appPaths.icon,
     backgroundColor: '#15151c',
     ...backgroundWindowOptions(backgroundWindows),
-    webPreferences: secureWebPreferences(preload, {
-      devTools,
-      ...(backgroundWindows ? { backgroundThrottling: false } : {}),
-    }),
+    webPreferences: secureWebPreferences(preload, { devTools }),
   });
   showWhenReady(window, backgroundWindows);
 

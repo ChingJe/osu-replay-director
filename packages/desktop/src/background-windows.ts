@@ -27,7 +27,10 @@ export function showWhenReady(window: BrowserWindow, background: boolean): void 
 /**
  * Chromium switches that keep a covered or unfocused window rendering at full rate: Windows'
  * occlusion tracking would otherwise treat a window behind others as hidden and stop its
- * animation frames. `disable-features` takes one comma separated list, so `existing` (what the
+ * animation frames. A window hidden on purpose stays hidden (and is not drawn), so the
+ * `backgroundThrottling` web preference is left alone: turning it off makes a hidden window
+ * behave as a shown one, which the resume-after-hidden behavior depends on. `disable-features`
+ * takes one comma separated list, so `existing` (what the
  * command line already named) is kept.
  */
 export function backgroundSwitches(existing: string): Array<[string, string]> {
