@@ -127,6 +127,8 @@ function inPreset(id: string, name: string): ExportJob {
 }
 
 describeWithFfmpeg('The built-in presets', () => {
+  // This one exports every built-in preset (some twice), about 100 s alone; the time grows when
+  // the machine is busy, so its limit is above the suite's (a timeout, not a speed requirement).
   it('export every element and scene in its own style, the same pixels every time', async () => {
     await mkdir(framesDir, { recursive: true });
     for (const { id } of BUILTIN_LAYOUT_PRESETS) {
@@ -154,7 +156,7 @@ describeWithFfmpeg('The built-in presets', () => {
       }
     }
     expect(render.errors).toEqual([]);
-  });
+  }, 240_000);
 });
 
 describeWithFfmpeg('A card drawn in a style pack the job carries', () => {
