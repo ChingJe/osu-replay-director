@@ -23,6 +23,12 @@ import { StillCache, stillKey } from './still-cache.ts';
 export const STILL_MAX = Object.freeze({ width: 3840, height: 2160 });
 /** How many pictures are kept. */
 const KEPT = 64;
+/**
+ * The most bytes of pictures that are kept (RGBA, 4 bytes a pixel): about seven pictures of the
+ * largest size, or all 64 miniatures of the picker and a few exports. Without it 64 exports at
+ * 3840×2160 (33 MB each) would hold about 2 GB.
+ */
+export const STILL_BYTES = 256 * 1024 * 1024;
 
 /**
  * The pictures of a still that are not the pack's own (the avatar, the beatmap's background, the
@@ -70,7 +76,10 @@ export class StillPack {
   private renderer: WebGLRenderer | null = null;
   /** Whether a failure to start the renderer has been warned about since one last started. */
   private warned = false;
-  private readonly cache = new StillCache<ImageBitmap>(KEPT, (bitmap) => bitmap.close());
+  private readonly cache = new StillCache<ImageBitmap>(KEPT, (bitmap) => bitmap.close(), {
+    bytes: STILL_BYTES,
+    weigh: (bitmap) => bitmap.width * bitmap.height * 4,
+  });
   /** Drawing is one at a time: the renderer is shared. */
   private queue: Promise<unknown> = Promise.resolve();
 

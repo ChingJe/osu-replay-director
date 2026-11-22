@@ -16,6 +16,8 @@ const fakes = vi.hoisted(() => ({
   /** How many renderers' `init` still fails. */
   initFailures: 0,
   inits: 0,
+  /** How many textures `create` still fails to make. */
+  textureFailures: 0,
 }));
 
 vi.mock('pixi.js', () => {
@@ -47,6 +49,10 @@ vi.mock('pixi.js', () => {
   }
   const RenderTexture = {
     create: () => {
+      if (fakes.textureFailures > 0) {
+        fakes.textureFailures--;
+        throw new Error('no texture');
+      }
       const texture = { destroyed: false, destroy: () => (texture.destroyed = true) };
       fakes.textures.push(texture);
       return texture;
@@ -97,7 +103,9 @@ function request(change: Partial<Request> = {}): Request {
   } as unknown as Request;
 }
 
-let bitmaps: { closed: boolean; close: () => void }[] = [];
+let bitmaps: { closed: boolean; close: () => void; width: number; height: number }[] = [];
+/** The size of the bitmaps the fake makes. */
+let bitmapSize = { width: 320, height: 180 };
 let bitmapFailures = 0;
 
 beforeEach(() => {
@@ -108,14 +116,16 @@ beforeEach(() => {
   fakes.layouts.length = 0;
   fakes.initFailures = 0;
   fakes.inits = 0;
+  fakes.textureFailures = 0;
   bitmaps = [];
   bitmapFailures = 0;
+  bitmapSize = { width: 320, height: 180 };
   vi.stubGlobal('createImageBitmap', () => {
     if (bitmapFailures > 0) {
       bitmapFailures--;
       return Promise.reject(new Error('no bitmap'));
     }
-    const bitmap = { closed: false, close: () => (bitmap.closed = true) };
+    const bitmap = { ...bitmapSize, closed: false, close: () => (bitmap.closed = true) };
     bitmaps.push(bitmap);
     return Promise.resolve(bitmap);
   });
@@ -215,6 +225,17 @@ describe('drawing one after another', () => {
     expect(bitmaps).toHaveLength(1);
   });
 
+  it('lets go of the painter when its texture cannot be made', async () => {
+    const still = new StillPack();
+    fakes.textureFailures = 1;
+    await expect(still.paint(request({ inputs: { time: 1 } }), target)).rejects.toThrow(
+      'no texture',
+    );
+    await still.paint(request({ inputs: { time: 2 } }), target);
+    expect(fakes.painters).toHaveLength(2);
+    expect(fakes.painters.every((painter) => painter.destroyed)).toBe(true);
+  });
+
   it('lets go of the texture and the painter of every draw, and of the pictures it no longer keeps', async () => {
     const still = new StillPack();
     for (let i = 0; i < 70; i++) await still.paint(request({ inputs: { time: i } }), target);
@@ -224,6 +245,17 @@ describe('drawing one after another', () => {
     // 64 are kept: the 6 oldest were closed.
     expect(bitmaps.filter((bitmap) => bitmap.closed)).toHaveLength(6);
     expect(bitmaps.slice(0, 6).every((bitmap) => bitmap.closed)).toBe(true);
+  });
+
+  it('keeps pictures within a number of bytes: a run of large ones is not all kept', async () => {
+    const still = new StillPack();
+    bitmapSize = { ...STILL_MAX };
+    for (let i = 0; i < 10; i++) {
+      await still.paint(request({ inputs: { time: i }, size: { ...STILL_MAX } }), target);
+    }
+    // 256 MB holds 8 of 33 MB: the 2 oldest were closed, and the newest is open.
+    expect(bitmaps.filter((bitmap) => bitmap.closed)).toHaveLength(2);
+    expect(bitmaps[9]!.closed).toBe(false);
   });
 
   it('draws a picture it has from its cache, without drawing it again', async () => {

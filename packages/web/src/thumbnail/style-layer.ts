@@ -128,25 +128,30 @@ export function styleRequest(
 /**
  * The picture of `request` (see `StillPack.picture`), once the shipped fonts are loaded: a picture
  * drawn before them would be kept, in the fallback font, for every later request. Null when the
- * style could not be drawn (it is warned about once for each pack): the thumbnail is then its
- * layers on black.
+ * style could not be drawn: it is warned about once, and not tried again (each canvas draw and
+ * each tile would run the failing pack again) until it is another pack (another hash) or
+ * {@link forgetFailedStyles} is called. The thumbnail is then its layers on black.
  */
 export async function styleBitmap(
   request: StillRequest,
   wanted: () => boolean,
 ): Promise<ImageBitmap | null> {
+  const key = `${request.pack.manifest.id}@${request.pack.sha256 ?? 'built-in'}`;
+  if (failed.has(key)) return null;
   try {
     await loadThumbnailFonts();
     return await stillPack().picture(request, wanted);
   } catch (error) {
-    const id = request.pack.manifest.id;
-    if (!failed.has(id)) {
-      failed.add(id);
-      console.warn(`The thumbnail style ${id} could not be drawn.`, error);
-    }
+    failed.add(key);
+    console.warn(`The thumbnail style ${request.pack.manifest.id} could not be drawn.`, error);
     return null;
   }
 }
 
-/** The styles whose failure has been warned about. */
+/** The packs that could not be drawn, by id and hash. */
 const failed = new Set<string>();
+
+/** Lets the styles that failed be tried again (the workspace was opened again). */
+export function forgetFailedStyles(): void {
+  failed.clear();
+}

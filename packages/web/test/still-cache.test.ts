@@ -34,6 +34,32 @@ describe('StillCache', () => {
     expect(cache.size).toBe(0);
   });
 
+  it('lets go of the least recently used beyond its bytes, but keeps the newest whatever its size', () => {
+    const released: string[] = [];
+    const cache = new StillCache<number>(10, (_value) => released.push(String(_value)), {
+      bytes: 100,
+      weigh: (value) => value,
+    });
+    cache.set('a', 40);
+    cache.set('b', 40);
+    expect(released).toEqual([]);
+    cache.set('c', 40);
+    expect(released).toEqual(['40']);
+    expect(cache.size).toBe(2);
+    // A value over the budget alone stays (it is what was just asked for); the rest goes.
+    cache.set('d', 500);
+    expect(cache.size).toBe(1);
+    expect(cache.get('d')).toBe(500);
+    // Replacing a value takes its old bytes off.
+    cache.set('d', 30);
+    cache.set('e', 60);
+    expect(cache.size).toBe(2);
+    cache.clear();
+    cache.set('f', 100);
+    cache.set('g', 100);
+    expect(cache.size).toBe(1);
+  });
+
   it('never keeps more than 64 pictures of a long run of requests', () => {
     const cache = new StillCache<number>(64, () => {});
     for (let i = 0; i < 1000; i++) {
