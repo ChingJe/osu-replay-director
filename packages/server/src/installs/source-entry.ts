@@ -158,7 +158,8 @@ export class SourceEntry {
    */
   close(): void {
     this.cancel();
-    this.dropPartial();
+    // Closed: nothing is announced to the listeners any more.
+    this.dropPartial(false);
     this.answerWaiters(Infinity, false);
     // No detection will end the wait for a new setting's folder any more.
     this.#settingFound = true;
@@ -289,11 +290,11 @@ export class SourceEntry {
   }
 
   /** Stops listing a partial index (its scan did not end with an index to replace it). */
-  private dropPartial(): void {
+  private dropPartial(announce = true): void {
     if (!this.#partial) return;
     this.#partial = false;
     this.#adapter.forget();
-    this.#context.emitChange(this.#context.indexChanged());
+    if (announce) this.#context.emitChange(this.#context.indexChanged());
   }
 
   /** Takes `path` as the folder: the old one's scan, index and listings are dropped. */

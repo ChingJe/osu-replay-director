@@ -160,7 +160,7 @@ describe('SourceEntry', () => {
     await entry.scans;
   });
 
-  it('forgets a partial index when the entry is closed during the scan', async () => {
+  it('forgets a partial index when the entry is closed during the scan, telling no one', async () => {
     const stub = stubAdapter();
     const changes: string[] = [];
     const entry = makeEntry(stub.adapter, changes);
@@ -172,7 +172,8 @@ describe('SourceEntry', () => {
     const announced = changes.length;
     entry.close();
     expect(stub.forgotten()).toBe(forgotten + 1);
-    expect(changes.length).toBe(announced + 1);
+    // Closed: the listeners are not told any more.
+    expect(changes.length).toBe(announced);
     stub.endScan(ready);
     await entry.scans;
   });
@@ -192,5 +193,26 @@ describe('SourceEntry', () => {
     expect(stub.adapter.items).toBeNull();
     expect(stub.forgotten()).toBe(forgotten);
     expect(entry.shownState()).toBe('error');
+  });
+
+  it('keeps a partial index listed until the rescan that replaced its scan ends', async () => {
+    const stub = stubAdapter();
+    const entry = makeEntry(stub.adapter);
+    expect(await entry.redetect()).toBe(true);
+    entry.schedule(false);
+    const first = await stub.scanStarted;
+    first.partial?.(() => Object.assign(stub.adapter, { items: {} }));
+    const forgotten = stub.forgotten();
+    // A rescan the user asked for replaces the scan that listed the partial index.
+    entry.schedule(true);
+    expect(first.signal.aborted).toBe(true);
+    expect(entry.shownState()).toBe('scanning');
+    expect(stub.adapter.items).not.toBeNull();
+    expect(stub.forgotten()).toBe(forgotten);
+    stub.endScan(ready);
+    await entry.scans;
+    // Only the outcome of the rescan was applied.
+    expect(stub.applied()).toBe(1);
+    expect(entry.shownState()).toBe('ready');
   });
 });

@@ -246,6 +246,9 @@ class Visibility {
   }
 }
 
+/** How many times a status showed a partial listing (a first scan that listed some sets). */
+let partialListings = 0;
+
 it(`keeps the invariants over ${SCHEDULES} random schedules`, async () => {
   // How the schedules ended, to make sure they cover every kind of ending.
   const endings = new Map<string, number>();
@@ -253,6 +256,8 @@ it(`keeps the invariants over ${SCHEDULES} random schedules`, async () => {
     const ending = await runSchedule(seed);
     endings.set(ending, (endings.get(ending) ?? 0) + 1);
   }
+  // The schedules do reach the partial listing the loosened invariant below is for.
+  expect(partialListings).toBeGreaterThan(0);
   for (const kind of ['closed', 'off', 'notFound', 'ready', 'overlapsCache']) {
     expect(endings.get(kind) ?? 0, kind).toBeGreaterThan(SCHEDULES / 30);
   }
@@ -329,8 +334,8 @@ async function runSchedule(seed: number): Promise<string> {
     const own = status.path === null ? undefined : listed.get(status.path);
     const count = own === undefined ? 0 : own.split('\n').length;
     const shown = status.counts.beatmapSets;
-    // A scan that runs lists the sets found so far.
-    const partial = status.state === 'scanning' && shown <= count;
+    // A first scan (the installation has no index yet) lists the sets found so far.
+    const partial = status.state === 'scanning' && status.scannedAt === null && shown <= count;
     return shown === 0 || shown === count || partial
       ? null
       : `${shown} sets with ${JSON.stringify(status)}`;
@@ -457,9 +462,11 @@ async function runSchedule(seed: number): Promise<string> {
     if (sets > 0) expect([folderA, folderB], what).toContain(status.path);
     // What is listed and counted is that folder's, never an older one's. While a scan runs it
     // may be only part of the folder's sets (the ones found so far).
-    if (sets > 0 && status.state !== 'scanning') {
+    const firstScan = status.state === 'scanning' && status.scannedAt === null;
+    if (sets > 0 && !firstScan) {
       expect(idsOf(sources), what).toBe(listed.get(status.path!));
     } else if (sets > 0) {
+      partialListings++;
       const all = new Set(listed.get(status.path!)!.split('\n'));
       for (const id of idsOf(sources).split('\n')) expect(all.has(id), what).toBe(true);
     }
@@ -498,7 +505,8 @@ async function runSchedule(seed: number): Promise<string> {
     expect(await settle([sources.idle()], 5000), `${where()}: idle settles`).toBe(true);
     expectSound();
     // The page, told of every change of the lists, shows what is listed.
-    expect(told, `${where()}: lists told`).toBe(idsOf(sources));
+    // (Closing forgets a partial listing without telling anyone: nothing listens any more.)
+    if (!closed) expect(told, `${where()}: lists told`).toBe(idsOf(sources));
     if (!closed) expect(sources.statuses()[0]?.state, where()).not.toBe('scanning');
     disk.paused = !faultsAfter;
   };
