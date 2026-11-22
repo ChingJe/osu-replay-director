@@ -132,7 +132,10 @@ describe('the one limit the budgets are taken from', () => {
     try {
       mediaMemory.setLimit(1000 * MB);
       const total =
-        mediaMemory.budget('frames') + mediaMemory.budget('blocks') + mediaMemory.budget('windows');
+        mediaMemory.budget('frames') +
+        mediaMemory.budget('blocks') +
+        mediaMemory.budget('decoders') +
+        mediaMemory.budget('windows');
       expect(Math.abs(total - 1000 * MB)).toBeLessThan(4);
       expect(() => mediaMemory.setLimit(0)).toThrow(RangeError);
     } finally {

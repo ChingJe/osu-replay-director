@@ -55,7 +55,7 @@ describe('the decoded frames kept within a budget', () => {
 describe('the window’s decoded frames and the media memory limit', () => {
   it('are trimmed at once when the limit is lowered, and not when it is set to what it was', () => {
     const media = windowAssetMedia();
-    const trim = vi.spyOn(media, 'trimFrames');
+    const trim = vi.spyOn(media, 'trim');
     const before = mediaMemory.limit;
     try {
       mediaMemory.setLimit(before);

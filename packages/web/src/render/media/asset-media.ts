@@ -21,6 +21,7 @@ import { ImageSource, Texture } from 'pixi.js';
 import { VIDEO_TYPES, animationFrameAt, probeImage } from '@ord/core';
 import type { AssetRef, AvatarRef, ImageInfo } from '@ord/core';
 import { pictureKey, mediaPictureUrl } from './pictures.ts';
+import { DecoderPool } from './decoder-pool.ts';
 import { FrameCache } from './frame-cache.ts';
 import { mediaMemory } from './media-memory.ts';
 import type { FrameOwner } from './frame-cache.ts';
@@ -292,6 +293,7 @@ export class AssetMedia {
   private readonly videos = new Map<string, VideoClip>();
   private readonly listeners = new Set<() => void>();
   private readonly cache: FrameCache;
+  private readonly decoders: DecoderPool;
   /** The names of the files exports load, to name one that cannot be shown. */
   private readonly names = new Map<string, string>();
 
@@ -303,10 +305,12 @@ export class AssetMedia {
     decoder: PictureDecoder = BROWSER_DECODER,
     budgetBytes: number | (() => number) = () => mediaMemory.budget('frames'),
     videoBackend: VideoBackend = BROWSER_VIDEO_BACKEND,
+    decoders: DecoderPool = new DecoderPool(),
   ) {
     this.decoder = decoder;
     this.videoBackend = videoBackend;
     this.cache = new FrameCache(budgetBytes);
+    this.decoders = decoders;
   }
 
   /** The bytes of decoded frames kept. */
@@ -314,9 +318,29 @@ export class AssetMedia {
     return this.cache.bytes;
   }
 
-  /** Lets go of frames while over the budget (it was lowered). */
-  trimFrames(): void {
+  /** The bytes the open video decoders hold, by an estimate of each. */
+  get decoderBytes(): number {
+    return this.decoders.bytes;
+  }
+
+  /** How many video decoders are open. */
+  get openDecoders(): number {
+    return this.decoders.open;
+  }
+
+  /** Lets go of frames and of idle decoders while over the budget (it was lowered). */
+  trim(): void {
     this.cache.trim();
+    this.decoders.settle();
+  }
+
+  /**
+   * Closes every video decoder that has been idle for `minIdleMs` and is not decoding, whatever the
+   * budget; how many were closed.
+   * @internal For tests of the memory.
+   */
+  releaseDecoders(minIdleMs = 0): number {
+    return this.decoders.releaseIdle(minIdleMs);
   }
 
   /** Tells `listener` whenever a file was loaded or a frame decoded; returns its removal. */
@@ -373,7 +397,7 @@ export class AssetMedia {
   private video(sha256: string): VideoClip {
     let video = this.videos.get(sha256);
     if (video === undefined) {
-      video = new VideoClip(sha256, this.videoBackend, this.changed, this.cache);
+      video = new VideoClip(sha256, this.videoBackend, this.changed, this.cache, this.decoders);
       this.videos.set(sha256, video);
     }
     return video;
@@ -530,7 +554,7 @@ export function windowAssetMedia(): AssetMedia {
   if (shared === null) {
     const media = new AssetMedia();
     // A lower limit takes effect at once, not at the next frame decoded.
-    mediaMemory.onChange(() => media.trimFrames());
+    mediaMemory.onChange(() => media.trim());
     shared = media;
   }
   return shared;

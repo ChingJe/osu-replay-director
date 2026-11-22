@@ -110,16 +110,31 @@ async function soundSupport(sha256: string, track: number) {
 
 /** The media memory limit and what the caches under it hold now. */
 function memory() {
+  const media = windowAssetMedia();
   return {
     limit: mediaMemory.limit,
-    frames: windowAssetMedia().frameBytes,
+    frames: media.frameBytes,
     blocks: heldBytes(),
     windows: windowCache.bytes,
+    decoders: media.decoderBytes,
+    openDecoders: media.openDecoders,
   };
+}
+
+/** Closes the video decoders not decoding now, at once; how many were closed. */
+function releaseDecoders(): number {
+  return windowAssetMedia().releaseDecoders(0);
 }
 
 /** Exposes the hook. Does nothing outside test builds. */
 export function installMediaHook(): void {
   if (!__ORD_TEST_HOOKS__) return;
-  window.__ordTestMedia = { frameHashes, soundWindow, soundWhole, soundSupport, memory };
+  window.__ordTestMedia = {
+    frameHashes,
+    soundWindow,
+    soundWhole,
+    soundSupport,
+    memory,
+    releaseDecoders,
+  };
 }

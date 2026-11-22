@@ -19,6 +19,7 @@
 import { ImageSource, Rectangle, Texture } from 'pixi.js';
 import { declareReorderFor, fromBase64, groupD8Of } from '@ord/core';
 import type { Orientation, VideoIndexTrack } from '@ord/core';
+import type { DecoderPool, PooledDecoder } from './decoder-pool.ts';
 import type { FrameCache, FrameOwner } from './frame-cache.ts';
 import { BROWSER_MEDIA_SOURCE, MediaFile } from './media-file.ts';
 import { shownSize } from './orient.ts';
@@ -135,8 +136,14 @@ const CATCH_UP_IDLE_MS = 300;
 /** How much media time behind the clock, ms, a decoder goes on in steps rather than jumping to the clock's frame. */
 const CATCH_UP_MS = 2000;
 
+/**
+ * What a video decoder holds per pixel of the coded frame, bytes: the frames it works on and the
+ * ones it refers back to (measured for H.264 in software, about 120 MB at 1080p).
+ */
+export const DECODER_BYTES_PER_PIXEL = 58;
+
 /** One video of the asset folder, loaded once for every element that shows it. */
-export class VideoClip implements FrameOwner {
+export class VideoClip implements FrameOwner, PooledDecoder {
   readonly sha256: string;
   status: VideoStatus = 'loading';
   /** Why it could not be loaded or a frame decoded; null unless `failed`. */
@@ -150,7 +157,11 @@ export class VideoClip implements FrameOwner {
   readonly users = new Map<boolean, number>();
   /** Holds on it that draw nothing (an export's, keeping it loaded). */
   holds = 0;
+  /** Made when a frame is first asked for, and closed when the decoders are over their share and this one is idle. */
   private decoder: TrackDecoder | null = null;
+  /** The decodes that are running, and when the decoder was last used (`performance.now`). */
+  private decoding = 0;
+  private usedAt = 0;
   private readonly frames = new Map<number, Texture>();
   private readonly converting = new Map<number, Promise<Texture>>();
   /** The decodes asked for, one after another. */
@@ -180,13 +191,55 @@ export class VideoClip implements FrameOwner {
   private readonly backend: VideoBackend;
   private readonly changed: () => void;
   private readonly cache: FrameCache;
+  private readonly pool: DecoderPool;
 
-  constructor(sha256: string, backend: VideoBackend, changed: () => void, cache: FrameCache) {
+  constructor(
+    sha256: string,
+    backend: VideoBackend,
+    changed: () => void,
+    cache: FrameCache,
+    pool: DecoderPool,
+  ) {
     this.sha256 = sha256;
     this.backend = backend;
     this.changed = changed;
     this.cache = cache;
+    this.pool = pool;
     this.loaded = this.load();
+  }
+
+  get decoderBytes(): number {
+    const info = this.info;
+    return this.decoder === null || info === null
+      ? 0
+      : info.codedWidth * info.codedHeight * DECODER_BYTES_PER_PIXEL;
+  }
+
+  get idleMs(): number {
+    return performance.now() - this.usedAt;
+  }
+
+  /** Closes the decoder when it is not decoding (nor held by an export); the next frame asked for opens one again. */
+  releaseDecoder(): boolean {
+    if (this.decoder === null || this.decoding > 0 || this.holds > 0) return false;
+    this.decoder.close();
+    this.decoder = null;
+    return true;
+  }
+
+  /** The decoder, opened when it is not (that may close another video's, which has been idle, for room). */
+  private decoderOf(): TrackDecoder {
+    if (this.decoder === null) {
+      this.decoder = new TrackDecoder(
+        this.file!.frameSource(),
+        videoReorder(this.info!),
+        this.backend.codec(this.info!),
+        (index, frame) => this.keep(index, frame),
+      );
+      this.usedAt = performance.now();
+      this.pool.settle();
+    }
+    return this.decoder;
   }
 
   get shownFrame(): number | null {
@@ -223,12 +276,7 @@ export class VideoClip implements FrameOwner {
       }
       this.file = file;
       this.info = video;
-      this.decoder = new TrackDecoder(
-        file.frameSource(),
-        videoReorder(video),
-        this.backend.codec(video),
-        (index, frame) => this.keep(index, frame),
-      );
+      this.pool.add(this);
       this.status = 'ready';
     } catch (error) {
       this.fail(error);
@@ -315,10 +363,14 @@ export class VideoClip implements FrameOwner {
       if (this.status === 'failed') throw new Error(this.problem ?? 'The video cannot be decoded.');
       if (!this.converting.has(index)) {
         try {
-          await this.decoder!.decode(index, keep);
+          this.decoding++;
+          await this.decoderOf().decode(index, keep);
         } catch (error) {
           if (!this.closed) this.fail(error);
           throw error;
+        } finally {
+          this.decoding--;
+          this.usedAt = performance.now();
         }
       }
       await this.converting.get(index);
@@ -504,6 +556,7 @@ export class VideoClip implements FrameOwner {
 
   close(): void {
     this.closed = true;
+    this.pool.remove(this);
     this.decoder?.close();
     this.decoder = null;
     this.file?.close();

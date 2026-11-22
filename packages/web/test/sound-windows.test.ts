@@ -291,8 +291,8 @@ describe('sound windows kept in the media memory', () => {
       for (const w of [0, 1, 2, 3]) await windows.window(w);
       await settled();
       expect(windows.has(0)).toBe(true);
-      // A limit that holds no more than the window read last (the share of the windows is 5/8).
-      mediaMemory.setLimit((WINDOW_FRAMES * 4 * 8) / 5 + 1);
+      // A limit whose share for the windows (5/16) holds no more than the one read last.
+      mediaMemory.setLimit((WINDOW_FRAMES * 4 * 16) / 5 + 1);
       expect(windows.has(3)).toBe(true);
       expect(windows.has(0)).toBe(false);
       const runs = made.fed.length;
