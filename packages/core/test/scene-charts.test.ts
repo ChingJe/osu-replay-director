@@ -90,14 +90,37 @@ describe('thinning the strain curve', () => {
 
   it('keeps the ends and the highest point of each stretch, as the points themselves', () => {
     const thin = thinnedPoints(curve, 10);
-    expect(thin).toHaveLength(10);
     expect(thin[0]).toBe(curve[0]);
-    expect(thin[9]).toBe(curve[99]);
+    expect(thin[thin.length - 1]).toBe(curve[99]);
     // Stretch 4 holds the points 40 to 49: its kept point is the highest of them, the first of equals.
     const stretch = curve.slice(40, 50);
     const best = stretch.reduce((top, next) => (next.value > top.value ? next : top));
-    expect(thin[4]).toBe(best);
+    expect(thin).toContain(best);
     // Each point stays where it was along the curve, in order.
+    expect(thin.map((kept) => kept.x)).toEqual(
+      [...thin.map((kept) => kept.x)].sort((a, b) => a - b),
+    );
+  });
+});
+
+describe('thinning the strain curve at its ends', () => {
+  const flat = (index: number, value: number) => ({
+    x: index / 99,
+    value,
+    aim: value,
+    speed: 0,
+    reading: 0,
+    flashlight: 0,
+  });
+
+  it.each([[3], [96]])('keeps the highest point when it is in an end stretch (%i)', (peak) => {
+    const curve = Array.from({ length: 100 }, (_, index) => flat(index, index === peak ? 1 : 0.2));
+    const thin = thinnedPoints(curve, 10);
+    expect(thin).toContain(curve[peak]);
+    expect(Math.max(...thin.map((kept) => kept.value))).toBe(1);
+    expect(thin[0]).toBe(curve[0]);
+    expect(thin[thin.length - 1]).toBe(curve[99]);
+    expect(thin.length).toBeLessThanOrEqual(12);
     expect(thin.map((kept) => kept.x)).toEqual(
       [...thin.map((kept) => kept.x)].sort((a, b) => a - b),
     );

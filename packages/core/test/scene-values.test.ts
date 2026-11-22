@@ -311,7 +311,8 @@ describe('the lists of a card', () => {
       },
     };
     const curve = items(sceneValues(long), 'beatmap.strainCurve');
-    expect(curve).toHaveLength(STYLE_PACK_LIMITS.strainCurvePoints);
+    expect(curve.length).toBeGreaterThanOrEqual(STYLE_PACK_LIMITS.strainCurvePoints);
+    expect(curve.length).toBeLessThanOrEqual(STYLE_PACK_LIMITS.strainCurvePoints + 2);
     expect(curve[0]).toMatchObject({ x: 0 });
     expect(curve[curve.length - 1]).toMatchObject({ x: 1 });
     expect(Math.max(...curve.map((point) => point.value as number))).toBe(1);

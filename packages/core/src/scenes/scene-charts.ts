@@ -103,29 +103,24 @@ export function strainPoints(strains: SceneData['beatmap']['strains']): StrainPo
 }
 
 /**
- * At most `max` of the points, one for each stretch of an even division of the curve: the highest
- * of the stretch, so that the peaks stay, except that the first and the last stretch give their
- * first and last point, so that the curve still runs from end to end. A curve of at most `max`
- * points is returned as it is.
+ * The points thinned to about `max`: one for each stretch of an even division of the curve, the
+ * highest of the stretch (the whole point, so the skills still add up to it), so that the peaks
+ * stay. The curve still runs from end to end: the first and the last point are kept as well, so
+ * the first and the last stretch give two points each, and the result has at most `max + 2`
+ * points. A curve of at most `max` points is returned as it is.
  */
 export function thinnedPoints(points: readonly StrainPoint[], max: number): readonly StrainPoint[] {
   const length = points.length;
-  if (length <= max || max < 2) return points;
+  if (length <= max) return points;
   const kept: StrainPoint[] = [];
   for (let bin = 0; bin < max; bin++) {
-    if (bin === 0) {
-      kept.push(points[0]!);
-      continue;
-    }
-    if (bin === max - 1) {
-      kept.push(points[length - 1]!);
-      continue;
-    }
     const from = Math.floor((bin * length) / max);
     const to = Math.floor(((bin + 1) * length) / max);
-    let best = points[from]!;
-    for (let at = from + 1; at < to; at++) if (points[at]!.value > best.value) best = points[at]!;
-    kept.push(best);
+    let best = from;
+    for (let at = from + 1; at < to; at++) if (points[at]!.value > points[best]!.value) best = at;
+    if (bin === 0 && best !== 0) kept.push(points[0]!);
+    kept.push(points[best]!);
+    if (bin === max - 1 && best !== length - 1) kept.push(points[length - 1]!);
   }
   return kept;
 }

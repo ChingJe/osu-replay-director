@@ -71,7 +71,7 @@ export const STYLE_PACK_LIMIT_INFO = Object.freeze({
   ),
   strainCurvePoints: count(
     600,
-    'Points of `beatmap.strainCurve`: a longer curve is thinned evenly, keeping the highest section of each stretch.',
+    'Points of `beatmap.strainCurve`: a longer curve is thinned evenly, keeping the highest section of each stretch and the two ends (at most two more).',
   ),
   sceneMonths: count(600, 'The months `player.monthlyPlays` lists: the newest.'),
   sceneTicks: count(12, 'The ticks `player.monthlyPlays.ticks` lists.'),
