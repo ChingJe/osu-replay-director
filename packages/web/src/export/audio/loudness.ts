@@ -29,10 +29,11 @@ const DEFAULT_CEILING_DBFS = -1;
  * A filter state smaller than this is set to 0 at the end of each hop. After a loud stretch the
  * filters ring out towards 0 and, left alone, pass through the subnormal numbers on the way,
  * which the processor computes with ten times slower than normal ones: a click track, loud for
- * a moment and silent for the rest, took eight times as long to measure as noise. At 1e-100 the
- * state has no effect left on a sum (a sample is never smaller than about 1e-45, and a double
- * holds 16 digits), so the measure does not change, and the decay is cut short long before the
- * subnormal range (below 1e-307).
+ * a moment and silent for the rest, took eight times as long to measure as noise. What is cut is
+ * a tail whose energy is below 1e-200: in a hop that is silent the block is far under the
+ * absolute gate (-70 LUFS) and left out whatever its power, and in a hop with any content the tail
+ * is far below what a double adds to a sum of 16 digits. So the measure does not change, and
+ * the decay is cut short long before the subnormal range (below 1e-307).
  */
 const NEGLIGIBLE_STATE = 1e-100;
 /** The numbers a channel's filter history holds: the inputs, and the outputs of the two stages. */
