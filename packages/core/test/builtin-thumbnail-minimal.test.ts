@@ -41,7 +41,8 @@ describe('Minimal', () => {
 
   it('writes the player in capitals, the title, and the artist line, centred', () => {
     const nodes = frame();
-    expect(textOf(nodes, 'player')).toBe('Someone');
+    // The player is in capitals as the style writes it.
+    expect(textOf(nodes, 'player')).toBe('SOMEONE');
     expect(find(nodes, 'player')).toMatchObject({ uppercase: true, align: 'center' });
     expect(textOf(nodes, 'title')).toBe('A Title');
     expect(textOf(nodes, 'artist')).toBe('An Artist  ·  [Hard]');
@@ -49,13 +50,14 @@ describe('Minimal', () => {
   });
 
   it('writes the accuracy, the pp and the status with a dot between the ones there are', () => {
+    // The status is the token of that name: the least notable of the play's facts.
     const all = frame();
     expect(['acc', 'dot-acc', 'pp', 'dot-pp', 'status'].map((id) => textOf(all, id))).toEqual([
       '98.50%',
       '·',
       '412pp',
       '·',
-      '#1',
+      'FC',
     ]);
     // No pp: one dot, between the two that are left.
     const noPp = frame({}, without('pp'));
@@ -64,7 +66,7 @@ describe('Minimal', () => {
       '·',
       undefined,
       undefined,
-      '#1',
+      'FC',
     ]);
     // No accuracy: the dot stands between the pp and the status only.
     const noAcc = frame({}, without('acc'));
