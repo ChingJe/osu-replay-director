@@ -5,7 +5,7 @@
  */
 
 import type { StyleNode } from '../../../types.ts';
-import { inkOn, num } from '../expr.ts';
+import { RULE_COLOUR, inkOn, num } from '../expr.ts';
 import type { Timing } from '../motion.ts';
 import { cardText, unhandled } from './common.ts';
 import type { PartContext } from './common.ts';
@@ -23,73 +23,146 @@ export interface JudgementCellsSpec {
 const KIND_COLOUR =
   "match(item.kind, 'great', theme.judgement.great, 'ok', theme.judgement.ok, 'meh', theme.judgement.meh, theme.judgement.miss)";
 
+/** The space between two cells, by the look. */
+const GAP = { slanted: 8, tile: 4, rules: 0, shadowed: 8 } as const;
+
 /** The row of cells of `spec`. */
 export function judgementCells(context: PartContext, spec: JudgementCellsSpec): StyleNode {
   const style = context.tokens.judgements;
+  const cells = 4;
+  const gap = GAP[style.kind];
+  const cell = (spec.width - gap * (cells - 1)) / cells;
+  const { height } = spec;
+  const slant = style.slant;
+  const enter = { ...spec.enter, items: cells };
+  const motion = context.motions.from(30, 0, enter);
+  const progress = context.motions.progress({ ...enter, duration: 640 });
+  const count = (
+    x: number | string,
+    y: number,
+    size: number,
+    colour: string,
+    align: 'right' | 'left' = 'right',
+  ): StyleNode =>
+    cardText(context, {
+      id: `${spec.id}-count`,
+      text: `{countUp(item.text, ${progress})}`,
+      x: typeof x === 'number' ? num(x) : x,
+      y,
+      align,
+      size,
+      weight: 900,
+      colour,
+      font: 'numbers',
+      flat: style.kind === 'slanted' || style.kind === 'shadowed',
+    });
+  const name = (
+    x: number | string,
+    y: number,
+    size: number,
+    colour: string,
+    weight = 800,
+  ): StyleNode =>
+    cardText(context, {
+      id: `${spec.id}-name`,
+      text: '{item.name}',
+      x,
+      y,
+      size,
+      weight,
+      colour,
+      flat: true,
+      ...(style.kind === 'tile' || style.kind === 'rules' || style.kind === 'shadowed'
+        ? { caption: true }
+        : {}),
+    });
+  let children: StyleNode[];
   switch (style.kind) {
-    case 'slanted': {
-      const cells = 4;
-      const cell = (spec.width - spec.gap * (cells - 1)) / cells;
-      const { height } = spec;
-      const slant = style.slant;
-      const enter = { ...spec.enter, items: cells };
-      const motion = context.motions.from(30, 0, enter);
-      const progress = context.motions.progress({ ...enter, duration: 320 + 320 });
-      return {
-        type: 'repeat',
-        id: spec.id,
-        each: 'play.judgements',
-        max: cells,
-        x: 0,
-        y: 0,
-        width: spec.width,
-        height,
-        layout: { direction: 'row', gap: spec.gap },
-        item: {
-          type: 'group',
-          id: `${spec.id}-cell`,
-          width: cell,
-          height,
-          ...motion,
-          children: [
-            {
-              type: 'polygon',
-              id: `${spec.id}-plate`,
-              points: [
-                [slant, 0],
-                [num(cell), 0],
-                [num(cell - slant), height],
-                [0, height],
-              ],
-              fill: KIND_COLOUR,
-            },
-            cardText(context, {
-              id: `${spec.id}-name`,
-              text: '{item.name}',
-              x: 22,
-              y: 6,
-              size: 18,
-              weight: 800,
-              colour: inkOn(KIND_COLOUR),
-              flat: true,
-            }),
-            cardText(context, {
-              id: `${spec.id}-count`,
-              text: `{countUp(item.text, ${progress})}`,
-              x: num(cell - 20),
-              y: 32,
-              align: 'right',
-              size: 36,
-              weight: 900,
-              colour: inkOn(KIND_COLOUR),
-              font: 'numbers',
-              flat: true,
-            }),
+    case 'slanted':
+      children = [
+        {
+          type: 'polygon',
+          id: `${spec.id}-plate`,
+          points: [
+            [slant, 0],
+            [num(cell), 0],
+            [num(cell - slant), height],
+            [0, height],
           ],
+          fill: KIND_COLOUR,
         },
-      };
+        name(22, 6, 18, inkOn(KIND_COLOUR)),
+        count(cell - 20, 32, 36, inkOn(KIND_COLOUR)),
+      ];
+      break;
+    case 'tile':
+      children = [
+        { type: 'rect', id: `${spec.id}-plate`, width: cell, height, fill: 'theme.surfaceSolid' },
+        name(12, 6, 18, KIND_COLOUR),
+        count(cell - 12, 32, 36, 'theme.text'),
+      ];
+      break;
+    case 'rules':
+      children = [
+        {
+          type: 'rect',
+          id: `${spec.id}-rule`,
+          visible: 'index > 0',
+          width: 1,
+          height,
+          fill: RULE_COLOUR,
+        },
+        // The cells after the first stand 16 px from their line.
+        name('index > 0 ? 16 : 0', 0, 17, KIND_COLOUR, 500),
+        count('index > 0 ? 16 : 0', 26, 46, 'theme.text', 'left'),
+      ];
+      break;
+    case 'shadowed': {
+      const shape = (shift: number): (number | string)[][] => [
+        [slant + shift, shift],
+        [num(cell + shift), shift],
+        [num(cell - slant + shift), height + shift],
+        [shift, height + shift],
+      ];
+      children = [
+        { type: 'polygon', id: `${spec.id}-shadow`, points: shape(4), fill: '#000000' },
+        { type: 'polygon', id: `${spec.id}-plate`, points: shape(0), fill: 'theme.surfaceSolid' },
+        {
+          type: 'polygon',
+          id: `${spec.id}-top`,
+          points: [
+            [slant + 2, 0],
+            [num(cell), 0],
+            [num(cell - 1.5), 8],
+            [slant, 8],
+          ],
+          fill: KIND_COLOUR,
+        },
+        name(22, 12, 17, KIND_COLOUR),
+        count(cell - 18, 32, 36, 'theme.text'),
+      ];
+      break;
     }
     default:
       return unhandled('judgements', style.kind);
   }
+  return {
+    type: 'repeat',
+    id: spec.id,
+    each: 'play.judgements',
+    max: cells,
+    x: 0,
+    y: 0,
+    width: spec.width,
+    height,
+    layout: { direction: 'row', gap },
+    item: {
+      type: 'group',
+      id: `${spec.id}-cell`,
+      width: cell,
+      height,
+      ...motion,
+      children,
+    },
+  };
 }
