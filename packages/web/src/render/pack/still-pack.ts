@@ -28,7 +28,7 @@ const KEPT = 64;
  * largest size, or all 64 miniatures of the picker and a few exports. Without it 64 exports at
  * 3840×2160 (33 MB each) would hold about 2 GB.
  */
-export const STILL_BYTES = 256 * 1024 * 1024;
+const STILL_BYTES = 256 * 1024 * 1024;
 
 /**
  * The pictures of a still that are not the pack's own (the avatar, the beatmap's background, the

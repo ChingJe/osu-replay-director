@@ -4,7 +4,7 @@
  */
 
 /** What a cache holds as a whole, besides how many: the bytes of its values. */
-export interface StillBudget<T> {
+interface StillBudget<T> {
   /** The most bytes the cache keeps (the value just added is kept even when it alone is over). */
   readonly bytes: number;
   /** The bytes a value takes. */
