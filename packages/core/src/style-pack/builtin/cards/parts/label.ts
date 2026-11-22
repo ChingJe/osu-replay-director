@@ -7,7 +7,7 @@
  */
 
 import type { StyleNode } from '../../../types.ts';
-import { num } from '../expr.ts';
+import { RULE_COLOUR, num } from '../expr.ts';
 import { cardText, strut, unhandled } from './common.ts';
 import type { PartContext } from './common.ts';
 
@@ -33,84 +33,177 @@ export interface LabelSpec {
   readonly sizer?: string;
   /** The plate is this much higher than the text's line (`size` × this). */
   readonly height?: number;
+  /** A large label (pp, FAILED): in some looks it has a shadow or is a line under the text. */
+  readonly big?: boolean;
+  /** The "Score" tag: in the looks that have no plates it is a plain muted caption. */
+  readonly scoreTag?: boolean;
+}
+
+/** The text of a label, with its plate when it has one. */
+function labelText(
+  context: PartContext,
+  spec: LabelSpec,
+  height: number,
+  options: { colour: string; x?: number; plate?: boolean; id?: string; value?: string },
+): StyleNode {
+  const { size } = spec;
+  return cardText(context, {
+    id: options.id ?? `${spec.id}-text`,
+    text: `{${options.value ?? spec.value}}`,
+    x: options.x ?? 0,
+    y: num(height / 2),
+    valign: 'middle',
+    size,
+    weight: spec.weight,
+    colour: options.colour,
+    font: spec.font ?? 'body',
+    flat: spec.shadow !== true,
+    ...(spec.caption === true ? { caption: true } : {}),
+    ...(options.plate === true
+      ? { extra: { plate: { fill: spec.fill, radius: 0, padding: [0, 0], height } } }
+      : {}),
+  });
 }
 
 /** A label as a group that hugs its plate, so that a row of them follows the widths they got. */
 export function label(context: PartContext, spec: LabelSpec): StyleNode {
   const style = context.tokens.label;
+  const { size } = spec;
+  const height = Math.round(size * (spec.height ?? 1.4));
+  const group = (children: StyleNode[], padding: number): StyleNode => ({
+    type: 'group',
+    id: spec.id,
+    visible: `${spec.value} != null`,
+    hug: true,
+    padding: [0, padding, 0, padding],
+    children,
+  });
   switch (style.kind) {
     case 'slanted': {
-      const { size } = spec;
       const slant = Math.round(size * style.slant);
-      const height = Math.round(size * (spec.height ?? 1.4));
-      return {
-        type: 'group',
-        id: spec.id,
-        visible: `${spec.value} != null`,
-        hug: true,
-        padding: [0, slant, 0, slant],
-        children: [
+      const shadow = spec.big === true ? style.bigShadow : 0;
+      const ends = (id: string, fill: string, move: Record<string, unknown>): StyleNode[] => [
+        {
+          type: 'polygon',
+          id: `${spec.id}-left${id}`,
+          x: '0%',
+          points: [
+            [slant, 0],
+            [slant, height],
+            [0, height],
+          ],
+          fill,
+          ...move,
+        },
+        {
+          type: 'polygon',
+          id: `${spec.id}-right${id}`,
+          x: '100%',
+          points: [
+            [num(-slant), 0],
+            [0, 0],
+            [num(-slant), height],
+          ],
+          fill,
+          ...move,
+        },
+      ];
+      return group(
+        [
           strut(`${spec.id}-strut`, 0, height),
-          // The leaning left end, against the group's left edge.
-          {
-            type: 'polygon',
-            id: `${spec.id}-left`,
-            x: '0%',
-            points: [
-              [slant, 0],
-              [slant, height],
-              [0, height],
-            ],
-            fill: spec.fill,
-          },
-          // The leaning right end, against its right edge.
-          {
-            type: 'polygon',
-            id: `${spec.id}-right`,
-            x: '100%',
-            points: [
-              [num(-slant), 0],
-              [0, 0],
-              [num(-slant), height],
-            ],
-            fill: spec.fill,
-          },
+          // The hard shadow of a large label: the same shape in black, moved down and right.
+          ...(shadow > 0
+            ? [
+                ...ends('-shadow', '#000000', { translate: [shadow, shadow] }),
+                {
+                  ...cardText(context, {
+                    id: `${spec.id}-shadow-plate`,
+                    text: `{${spec.sizer ?? spec.value}}`,
+                    x: 0,
+                    y: num(height / 2),
+                    valign: 'middle',
+                    size,
+                    weight: spec.weight,
+                    colour: 'alpha(#000000, 0)',
+                    font: spec.font ?? 'body',
+                    flat: true,
+                    extra: { plate: { fill: '#000000', radius: 0, padding: [0, 0], height } },
+                  }),
+                  translate: [shadow, shadow],
+                },
+              ]
+            : []),
+          ...ends('', spec.fill, {}),
           ...(spec.sizer === undefined
             ? []
             : [
-                cardText(context, {
-                  id: `${spec.id}-sizer`,
-                  text: `{${spec.sizer}}`,
-                  x: 0,
-                  y: num(height / 2),
-                  valign: 'middle',
-                  size,
-                  weight: spec.weight,
+                labelText(context, spec, height, {
                   colour: 'alpha(#000000, 0)',
-                  font: spec.font ?? 'body',
-                  flat: true,
-                  ...(spec.caption === true ? { caption: true } : {}),
-                  extra: { plate: { fill: spec.fill, radius: 0, padding: [0, 0], height } },
+                  plate: true,
+                  id: `${spec.id}-sizer`,
+                  value: spec.sizer,
                 }),
               ]),
-          cardText(context, {
-            id: `${spec.id}-text`,
-            text: `{${spec.value}}`,
-            x: 0,
-            y: num(height / 2),
-            valign: 'middle',
-            size,
-            weight: spec.weight,
-            colour: spec.ink,
-            font: spec.font ?? 'body',
-            flat: spec.shadow !== true,
-            ...(spec.caption === true ? { caption: true } : {}),
-            ...(spec.sizer === undefined
-              ? { extra: { plate: { fill: spec.fill, radius: 0, padding: [0, 0], height } } }
-              : {}),
-          }),
+          labelText(context, spec, height, { colour: spec.ink, plate: spec.sizer === undefined }),
         ],
-      };
+        slant,
+      );
+    }
+    case 'square': {
+      // A plain block as high and wide as the text, with room either side.
+      const side = Math.round(size * 0.6);
+      return group(
+        [
+          strut(`${spec.id}-strut`, 0, height),
+          { type: 'rect', id: `${spec.id}-plate`, width: '100%', height: '100%', fill: spec.fill },
+          labelText(context, spec, height, { colour: spec.ink }),
+        ],
+        side,
+      );
+    }
+    case 'outline': {
+      if (spec.scoreTag === true) {
+        return group(
+          [
+            strut(`${spec.id}-strut`, 0, height),
+            labelText(context, spec, height, { colour: 'theme.muted' }),
+          ],
+          0,
+        );
+      }
+      const side = Math.round(size * 0.5);
+      if (spec.big === true) {
+        // A line under the text, in the label's colour, which is also the text's.
+        return group(
+          [
+            strut(`${spec.id}-strut`, 0, height),
+            labelText(context, spec, height, { colour: spec.fill }),
+            {
+              type: 'rect',
+              id: `${spec.id}-line`,
+              y: '100%',
+              width: '100%',
+              height: 3,
+              fill: spec.fill,
+            },
+          ],
+          0,
+        );
+      }
+      return group(
+        [
+          strut(`${spec.id}-strut`, 0, height),
+          {
+            type: 'rect',
+            id: `${spec.id}-outline`,
+            width: '100%',
+            height: '100%',
+            stroke: { width: 1, colour: RULE_COLOUR, align: 'inside' },
+          },
+          labelText(context, spec, height, { colour: 'theme.text' }),
+        ],
+        side,
+      );
     }
     default:
       return unhandled('label', style.kind);

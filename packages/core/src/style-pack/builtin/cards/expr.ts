@@ -40,3 +40,11 @@ export const RULE_COLOUR = 'alpha(theme.muted, 0.24)';
 export function anyOf(tests: readonly string[]): string {
   return tests.length === 1 ? tests[0]! : `(${tests.map((test) => `(${test})`).join(' or ')})`;
 }
+
+/** The expression of a colour a look names: its accent, the theme's text or muted colour, or a literal. */
+export function tokenColour(name: string): string {
+  if (name === 'accent') return ACCENT;
+  if (name === 'text') return 'theme.text';
+  if (name === 'muted') return 'theme.muted';
+  return name;
+}

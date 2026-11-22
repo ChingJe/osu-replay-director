@@ -63,7 +63,9 @@ export function cardText(context: PartContext, spec: CardTextSpec): StyleNode {
     size: spec.size,
     weight: spec.weight,
     colour: spec.colour,
-    ...(spec.italic === true ? { italic: true } : {}),
+    ...(spec.italic === true || (spec.font === 'display' && context.tokens.displayItalic)
+      ? { italic: true }
+      : {}),
     ...(spec.caption === true
       ? {
           uppercase: 'theme.uppercase',

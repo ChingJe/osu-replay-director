@@ -8,7 +8,7 @@
  * of the parts it draws differently.
  */
 
-import { ARC_THEME } from '../../../theme/theme.ts';
+import { ARC_THEME, ARCADE_THEME, BLOCK_THEME, HAIRLINE_THEME } from '../../../theme/theme.ts';
 import type { ComponentTheme } from '../../../theme/theme.ts';
 import type { StyleParam } from '../../types.ts';
 
@@ -31,6 +31,9 @@ export const ACCENT_PARAM: StyleParam = {
   help: 'Theme accent follows the project theme (the thumbnail shares it). Custom keeps its own colour.',
 };
 
+/** The flat, dark background of the cards of the other looks: near black, blurred and very dark. */
+export const FLAT_BACKGROUND: CardBackground = { blur: 32, dim: 0.82, colour: '#0c0c0e' };
+
 /** A shadow under text: where it falls and how dark it is (black at `alpha`). */
 export interface HardShadow {
   readonly x: number;
@@ -38,51 +41,75 @@ export interface HardShadow {
   readonly alpha: number;
 }
 
-/** The banner at the top of a card: a picture under a tint, with a rule along its lower edge. */
+/** The banner at the top of a card: a picture under a tint, with a rule along its foot. */
 export interface BannerTokens {
-  /** A plate with rounded upper corners and an accent rule `rule` px high at its foot. */
-  readonly kind: 'plate';
+  /**
+   * `plate`: a plate with rounded upper corners (`radiusCap` of the card) and a rule `rule` px
+   * high at its foot; `cut`: a plate with its upper left corner cut `cut` px; `lines`: no plate,
+   * the picture between a line over it and a line under it.
+   */
+  readonly kind: 'plate' | 'cut' | 'lines';
   readonly rule: number;
+  readonly cut: number;
+  /** The tint over the picture: a colour expression. */
+  readonly tint: string;
 }
 
 /** The panel under a banner. */
 export interface PanelTokens {
-  /** A plate in the theme's solid surface with rounded lower corners. */
-  readonly kind: 'plate';
+  /** `plate`: solid, lower corners rounded; `cut`: lower right corner cut `cut` px; `lines`: no fill, a line at its foot. */
+  readonly kind: 'plate' | 'cut' | 'lines';
+  readonly cut: number;
 }
 
 /** The player's picture. */
 export interface AvatarTokens {
-  /** A square with rounded corners (at most `radiusCap`) and a hard shadow `drop` px below it. */
-  readonly kind: 'rounded';
+  /**
+   * `rounded`: a square with rounded corners (at most `radiusCap`) and a hard shadow `drop` px
+   * below it; `framed`: a black frame and a bar of the accent colour under it; `ring`: a disc in
+   * a ring of the accent colour on a hard shadow.
+   */
+  readonly kind: 'rounded' | 'framed' | 'ring';
   readonly radiusCap: number;
   readonly drop: number;
 }
 
 /** The small labels (a country code, "Score") and the large ones (pp, FAILED). */
 export interface LabelTokens {
-  /** A parallelogram that leans by `slant` times the text's size. */
-  readonly kind: 'slanted';
+  /**
+   * `slanted`: a parallelogram that leans by `slant` times the text's size; `square`: a plain
+   * block; `outline`: a 1 px outline round the text (a large one is a line under it).
+   */
+  readonly kind: 'slanted' | 'square' | 'outline';
   readonly slant: number;
+  /** The hard shadow under a large label, px (0: none). */
+  readonly bigShadow: number;
+  /** The colour of the country code's plate: the surface, or the text colour. */
+  readonly country: 'surface' | 'paper';
 }
 
 /** The mods of the play. */
 export interface ModTokens {
-  /** A rounded plate in the colour of the mod's kind, `radiusCap` at most. */
-  readonly kind: 'chip';
+  /** `chip`: a plate in the colour of the kind (rounded at most `radiusCap`); `outline`: its colour as an outline and as the text; `slanted`: a parallelogram. */
+  readonly kind: 'chip' | 'outline' | 'slanted';
   readonly radiusCap: number;
 }
 
 /** The rows of facts ("98.41% accuracy | 84,231 plays"). */
 export interface FactTokens {
-  /** A 1 px line between two facts. */
-  readonly kind: 'rules';
+  /** `rules`: a 1 px line `extra` px higher than the figures; `square`: an accent square; `slash`: an accent slash. */
+  readonly kind: 'rules' | 'square' | 'slash';
+  readonly extra: number;
 }
 
 /** The CS, AR, OD and HP bars. */
 export interface BarTokens {
-  /** A label, then a rounded track with a coloured fill and a white tick for the base value. */
-  readonly kind: 'fill';
+  /**
+   * `fill`: a label, then a rounded track with a coloured fill and a white tick for the base value;
+   * `block`: a label block, a black track with a white fill and a block with the figure;
+   * `thin`: the label over a hairline track with a thin fill; `chips`: twenty slanted chips.
+   */
+  readonly kind: 'fill' | 'block' | 'thin' | 'chips';
   readonly height: number;
   readonly radiusCap: number;
   readonly labelWidth: number;
@@ -90,38 +117,54 @@ export interface BarTokens {
 
 /** The line charts (plays per month, difficulty over time). */
 export interface CurveTokens {
-  /** An area under a line. */
-  readonly kind: 'area';
+  /** `area`: an area under a line; `columns`: `bins` columns; `line`: a line alone. */
+  readonly kind: 'area' | 'columns' | 'line';
   readonly lineWidth: number;
   /** The opacity of the area under the line of the first series. */
   readonly fill: number;
+  /** The columns the chart is cut into, and their hard shadow (px; 0: none). */
+  readonly bins: number;
+  readonly shadow: number;
+  /** The colour of a single series, and of the marks of the highest month (`accent`, `text` or `white`). */
+  readonly colour: 'accent' | 'text';
+  readonly peak: 'accent' | 'white';
+  /** The marker of the highest month is drawn (a dot at the top of a line or an area). */
+  readonly dot: boolean;
 }
 
 /** The four counts of the judgements (300, 100, 50, Miss). */
 export interface JudgementTokens {
-  /** Parallelograms in the judgement's colour, a count on each. */
-  readonly kind: 'slanted';
+  /**
+   * `slanted`: parallelograms in the judgement's colour; `tile`: surface blocks with the label
+   * in the colour; `rules`: figures between thin vertical lines; `shadowed`: slanted surface
+   * blocks on a hard shadow with a bar of the colour on top.
+   */
+  readonly kind: 'slanted' | 'tile' | 'rules' | 'shadowed';
   readonly slant: number;
 }
 
 /** The frame of the grade on the results. */
 export interface GradeTokens {
-  /** A circle with the beatmap picture inside and a light ring `ring` px wide. */
-  readonly kind: 'ring';
+  /**
+   * `ring`: a circle with a light ring `ring` px wide on a shadow; `square`: a square with a
+   * black frame and an accent bar; `thin`: a circle with thin lines round it; `thick`: a circle
+   * in a thick ring of the accent colour on a hard shadow.
+   */
+  readonly kind: 'ring' | 'square' | 'thin' | 'thick';
   readonly ring: number;
 }
 
 /** The row of the player's best scores that stands for this play. */
 export interface TopPlayTokens {
-  /** An accent tint under the row and a `bar` px bar at its left. */
-  readonly kind: 'tint';
+  /** `tint`: a tint of the accent under the row and a bar at its left; `block`: every row a block, this one in the text colour; `dash`: a short accent line before the row; `slanted`: slanted blocks, this one in the accent. */
+  readonly kind: 'tint' | 'block' | 'dash' | 'slanted';
   readonly bar: number;
 }
 
 /** The colours the skills are drawn in on the results' difficulty chart. */
 export interface SkillTokens {
+  /** Colour expressions, or `accent` / `text` / `muted` for the card's own. */
   readonly aim: string;
-  /** The colour of speed; `accent` is the card's accent colour. */
   readonly speed: string;
   readonly reading: string;
   readonly flashlight: string;
@@ -129,7 +172,7 @@ export interface SkillTokens {
 
 export interface CardTokens {
   /** The look's id: the last part of the ids of its packs (`builtin:playerCard.arc`). */
-  readonly id: 'arc';
+  readonly id: 'arc' | 'block' | 'hairline' | 'arcade';
   readonly name: string;
   readonly description: string;
   /** The theme the look is made for: its layout preset's. */
@@ -152,9 +195,13 @@ export interface CardTokens {
   readonly skills: SkillTokens;
   /** The sizes of the name and of the rank on the player card. */
   readonly sizes: { readonly name: number; readonly rank: number };
+  /** Titles and names in the display font are italic. */
+  readonly displayItalic: boolean;
 }
 
-/** Arc: the information laid out as a banner over a panel, in the theme's colours. */
+const PLATE_BANNER = { kind: 'plate', rule: 0, cut: 0, tint: 'alpha(#000000, 0.42)' } as const;
+
+/** Arc: the information laid out as a banner over a panel, in the colours of the theme. */
 export const ARC_CARD_TOKENS: CardTokens = {
   id: 'arc',
   name: 'Arc',
@@ -163,20 +210,137 @@ export const ARC_CARD_TOKENS: CardTokens = {
   background: CARD_BACKGROUND,
   radiusCap: 14,
   textShadow: { x: 0, y: 2, alpha: 0.55 },
-  banner: { kind: 'plate', rule: 5 },
-  panel: { kind: 'plate' },
+  banner: { kind: 'plate', rule: 5, cut: 0, tint: 'alpha(theme.surfaceSolid, 0.58)' },
+  panel: { kind: 'plate', cut: 0 },
   avatar: { kind: 'rounded', radiusCap: 12, drop: 3 },
-  label: { kind: 'slanted', slant: 0.35 },
+  label: { kind: 'slanted', slant: 0.35, bigShadow: 0, country: 'surface' },
   mod: { kind: 'chip', radiusCap: 6 },
-  facts: { kind: 'rules' },
+  facts: { kind: 'rules', extra: 0 },
   bars: { kind: 'fill', height: 42, radiusCap: 7, labelWidth: 64 },
-  curve: { kind: 'area', lineWidth: 3, fill: 0.16 },
+  curve: {
+    kind: 'area',
+    lineWidth: 3,
+    fill: 0.16,
+    bins: 0,
+    shadow: 0,
+    colour: 'accent',
+    peak: 'white',
+    dot: true,
+  },
   judgements: { kind: 'slanted', slant: 16 },
   grade: { kind: 'ring', ring: 6 },
   topPlay: { kind: 'tint', bar: 6 },
   skills: { aim: '#7ee07a', speed: 'accent', reading: '#ff6b6b', flashlight: '#e8c23a' },
   sizes: { name: 76, rank: 100 },
+  displayItalic: false,
+};
+
+/** Block: square black blocks, a heavy frame round the picture and the grade. */
+export const BLOCK_CARD_TOKENS: CardTokens = {
+  id: 'block',
+  name: 'Block',
+  description: 'Square blocks in black and yellow, with heavy frames.',
+  theme: BLOCK_THEME,
+  background: FLAT_BACKGROUND,
+  radiusCap: 0,
+  textShadow: null,
+  banner: PLATE_BANNER,
+  panel: { kind: 'plate', cut: 0 },
+  avatar: { kind: 'framed', radiusCap: 0, drop: 0 },
+  label: { kind: 'square', slant: 0, bigShadow: 0, country: 'paper' },
+  mod: { kind: 'chip', radiusCap: 0 },
+  facts: { kind: 'square', extra: 0 },
+  bars: { kind: 'block', height: 44, radiusCap: 0, labelWidth: 60 },
+  curve: {
+    kind: 'columns',
+    lineWidth: 0,
+    fill: 1,
+    bins: 96,
+    shadow: 0,
+    colour: 'text',
+    peak: 'accent',
+    dot: false,
+  },
+  judgements: { kind: 'tile', slant: 0 },
+  grade: { kind: 'square', ring: 16 },
+  topPlay: { kind: 'block', bar: 0 },
+  skills: { aim: 'text', speed: 'muted', reading: 'accent', flashlight: '#e8c23a' },
+  sizes: { name: 76, rank: 100 },
+  displayItalic: false,
+};
+
+/** Hairline: no plates, thin lines and a serif italic for names. */
+export const HAIRLINE_CARD_TOKENS: CardTokens = {
+  id: 'hairline',
+  name: 'Hairline',
+  description: 'Figures and thin lines straight on the background, in serif italic and light type.',
+  theme: HAIRLINE_THEME,
+  background: FLAT_BACKGROUND,
+  radiusCap: 0,
+  textShadow: null,
+  banner: { kind: 'lines', rule: 1, cut: 0, tint: 'alpha(#000000, 0.3)' },
+  panel: { kind: 'lines', cut: 0 },
+  avatar: { kind: 'rounded', radiusCap: 0, drop: 0 },
+  label: { kind: 'outline', slant: 0, bigShadow: 0, country: 'surface' },
+  mod: { kind: 'outline', radiusCap: 0 },
+  facts: { kind: 'rules', extra: 6 },
+  bars: { kind: 'thin', height: 40, radiusCap: 0, labelWidth: 0 },
+  curve: {
+    kind: 'line',
+    lineWidth: 1.5,
+    fill: 0,
+    bins: 0,
+    shadow: 0,
+    colour: 'accent',
+    peak: 'accent',
+    dot: true,
+  },
+  judgements: { kind: 'rules', slant: 0 },
+  grade: { kind: 'thin', ring: 18 },
+  topPlay: { kind: 'dash', bar: 0 },
+  skills: { aim: 'accent', speed: 'text', reading: 'muted', flashlight: '#e8c23a' },
+  sizes: { name: 84, rank: 112 },
+  displayItalic: true,
+};
+
+/** Arcade: slanted plates on hard shadows, thick rings and a lime accent. */
+export const ARCADE_CARD_TOKENS: CardTokens = {
+  id: 'arcade',
+  name: 'Arcade',
+  description: 'Slanted plates on hard shadows, with thick rings and a lime accent.',
+  theme: ARCADE_THEME,
+  background: FLAT_BACKGROUND,
+  radiusCap: 0,
+  textShadow: { x: 3, y: 3, alpha: 1 },
+  banner: { kind: 'cut', rule: 8, cut: 32, tint: 'alpha(#000000, 0.5)' },
+  panel: { kind: 'cut', cut: 32 },
+  avatar: { kind: 'ring', radiusCap: 0, drop: 4 },
+  label: { kind: 'slanted', slant: 0.4, bigShadow: 5, country: 'surface' },
+  mod: { kind: 'slanted', radiusCap: 0 },
+  facts: { kind: 'slash', extra: 0 },
+  bars: { kind: 'chips', height: 44, radiusCap: 0, labelWidth: 64 },
+  curve: {
+    kind: 'columns',
+    lineWidth: 0,
+    fill: 1,
+    bins: 64,
+    shadow: 3,
+    colour: 'accent',
+    peak: 'white',
+    dot: false,
+  },
+  judgements: { kind: 'shadowed', slant: 14 },
+  grade: { kind: 'thick', ring: 18 },
+  topPlay: { kind: 'slanted', bar: 0 },
+  skills: { aim: '#ffffff', speed: 'accent', reading: '#ff3d3d', flashlight: '#e8c23a' },
+  sizes: { name: 76, rank: 100 },
+  displayItalic: false,
 };
 
 /** The looks of the cards, in the order their packs are listed. */
-export const CARD_LOOKS: readonly CardTokens[] = [ARC_CARD_TOKENS];
+export const CARD_LOOKS: readonly CardTokens[] = [
+  ARC_CARD_TOKENS,
+  BLOCK_CARD_TOKENS,
+  HAIRLINE_CARD_TOKENS,
+  ARCADE_CARD_TOKENS,
+];

@@ -54,59 +54,111 @@ const LEAST_SIZE = 17;
  */
 export function modChips(context: PartContext, spec: ModChipsSpec): StyleNode {
   const style = context.tokens.mod;
+  const rowHeight = Math.round(spec.size * 1.4);
+  const size = context.tests.use(
+    `max(${LEAST_SIZE}, min(${num(spec.size)}, ${num(spec.width)} / (${CHIP_SHARE} * length(play.modBadges))))`,
+  );
+  // At the least size this many chips fit; a play with more shows the first ones.
+  const fitting = Math.floor(spec.width / (CHIP_SHARE * LEAST_SIZE));
+  const chipHeight = `${size} * 1.4`;
+  const colour = modColour('item.acronym');
+  const text = (ink: string, plate?: Record<string, unknown>): StyleNode =>
+    cardText(context, {
+      id: `${spec.id}-text`,
+      text: '{item.acronym}',
+      x: 0,
+      y: `${size} * 0.7`,
+      valign: 'middle',
+      size,
+      weight: 900,
+      colour: ink,
+      font: 'body',
+      flat: true,
+      ...(plate === undefined ? {} : { extra: { plate } }),
+    });
+  const chip = (padding: string, children: StyleNode[]): StyleNode => ({
+    type: 'group',
+    id: `${spec.id}-chip`,
+    visible: `index < ${fitting}`,
+    y: `(${rowHeight} - ${size} * 1.4) / 2`,
+    hug: true,
+    padding: [0, padding, 0, padding],
+    children,
+  });
+  let item: StyleNode;
   switch (style.kind) {
-    case 'chip': {
-      const rowHeight = Math.round(spec.size * 1.4);
-      const size = context.tests.use(
-        `max(${LEAST_SIZE}, min(${num(spec.size)}, ${num(spec.width)} / (${CHIP_SHARE} * length(play.modBadges))))`,
-      );
-      // At the least size this many chips fit; a play with more shows the first ones.
-      const fitting = Math.floor(spec.width / (CHIP_SHARE * LEAST_SIZE));
-      const side = `${size} * 0.4`;
-      return {
-        type: 'repeat',
-        id: spec.id,
-        each: 'play.modBadges',
-        max: STYLE_PACK_LIMITS.mods,
-        x: 0,
-        y: 0,
-        width: spec.width,
-        height: rowHeight,
-        layout: { direction: 'row', gap: Math.round(spec.size * 0.15), align: spec.align },
-        item: {
-          type: 'group',
-          id: `${spec.id}-chip`,
-          visible: `index < ${fitting}`,
-          y: `(${rowHeight} - ${size} * 1.4) / 2`,
-          hug: true,
-          padding: [0, side, 0, side],
-          children: [
-            {
-              type: 'rect',
-              id: `${spec.id}-plate`,
-              width: '100%',
-              height: '100%',
-              radius: cornerRadius(context.tokens, style.radiusCap),
-              fill: modColour('item.acronym'),
-            },
-            strut(`${spec.id}-strut`, 0, `${size} * 1.4`),
-            cardText(context, {
-              id: `${spec.id}-text`,
-              text: '{item.acronym}',
-              x: 0,
-              y: `${size} * 0.7`,
-              valign: 'middle',
-              size,
-              weight: 900,
-              colour: CHIP_INK,
-              font: 'body',
-              flat: true,
-            }),
-          ],
+    case 'chip':
+      item = chip(`${size} * 0.4`, [
+        {
+          type: 'rect',
+          id: `${spec.id}-plate`,
+          width: '100%',
+          height: '100%',
+          radius: cornerRadius(context.tokens, style.radiusCap),
+          fill: colour,
         },
-      };
+        strut(`${spec.id}-strut`, 0, chipHeight),
+        text(CHIP_INK),
+      ]);
+      break;
+    case 'outline':
+      // Only the colour of the kind: as an outline and as the text.
+      item = chip(`${size} * 0.4`, [
+        {
+          type: 'rect',
+          id: `${spec.id}-plate`,
+          width: '100%',
+          height: '100%',
+          stroke: { width: 1.5, colour, align: 'inside' },
+        },
+        strut(`${spec.id}-strut`, 0, chipHeight),
+        text(colour),
+      ]);
+      break;
+    case 'slanted': {
+      // A parallelogram: the text's own plate for the middle and a triangle at each end.
+      const lean = `${size} * 0.35`;
+      item = chip(lean, [
+        strut(`${spec.id}-strut`, 0, chipHeight),
+        {
+          type: 'polygon',
+          id: `${spec.id}-left`,
+          x: '0%',
+          points: [
+            [`${size} * 0.35`, 0],
+            [`${size} * 0.35`, chipHeight],
+            [0, chipHeight],
+          ],
+          fill: colour,
+        },
+        {
+          type: 'polygon',
+          id: `${spec.id}-right`,
+          x: '100%',
+          points: [
+            [`-(${size} * 0.35)`, 0],
+            [0, 0],
+            [`-(${size} * 0.35)`, chipHeight],
+          ],
+          fill: colour,
+        },
+        text(CHIP_INK, { fill: colour, radius: 0, padding: [0, 0], height: `${size} * 1.4` }),
+      ]);
+      break;
     }
     default:
       return unhandled('mods', style.kind);
   }
+  return {
+    type: 'repeat',
+    id: spec.id,
+    each: 'play.modBadges',
+    max: STYLE_PACK_LIMITS.mods,
+    x: 0,
+    y: 0,
+    width: spec.width,
+    height: rowHeight,
+    layout: { direction: 'row', gap: Math.round(spec.size * 0.15), align: spec.align },
+    item,
+  };
 }

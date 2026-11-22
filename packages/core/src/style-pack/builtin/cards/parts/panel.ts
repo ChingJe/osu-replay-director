@@ -6,9 +6,10 @@
  */
 
 import type { StyleNode } from '../../../types.ts';
-import { anyOf, cornerRadius, num } from '../expr.ts';
+import { RULE_COLOUR, anyOf, cornerRadius, num } from '../expr.ts';
+import { cornerCut } from './banner.ts';
 import type { Timing } from '../motion.ts';
-import { strut, unhandled } from './common.ts';
+import { strut } from './common.ts';
 import type { PartContext } from './common.ts';
 
 /** One row of a panel: its group (as wide as the panel), its height and when it is shown. */
@@ -60,47 +61,68 @@ function shownRow(context: PartContext, spec: PanelSpec, row: PanelRow): StyleNo
 export function panel(context: PartContext, spec: PanelSpec): StyleNode {
   const { tokens, motions } = context;
   const style = tokens.panel;
-  switch (style.kind) {
-    case 'plate': {
-      const radius = cornerRadius(tokens);
-      return {
-        type: 'group',
-        id: `${spec.id}-clip`,
-        // A panel with no row to show is not drawn at all.
-        ...(spec.rows.some((row) => row.visible === null)
-          ? {}
-          : { visible: context.tests.use(anyOf(spec.rows.map((row) => row.visible!))) }),
-        x: spec.x,
-        y: spec.y,
-        width: spec.width,
-        clip: true,
-        ...motions.unfold(heightOf(context, spec), spec.unfold),
-        children: [
+  const radius = cornerRadius(tokens);
+  // A panel with no row to show is not drawn at all.
+  const shown = spec.rows.some((row) => row.visible === null)
+    ? {}
+    : { visible: context.tests.use(anyOf(spec.rows.map((row) => row.visible!))) };
+  const height = heightOf(context, spec);
+  const backdrop: StyleNode[] =
+    style.kind === 'lines'
+      ? [
+          // No plate: a line at the foot of the rows.
           {
-            type: 'group',
-            id: spec.id,
-            // The group's box starts at its padding's edge, above where the rows are.
-            y: spec.padding.top,
-            hug: true,
-            padding: [spec.padding.top, 0, spec.padding.bottom, 0],
-            minWidth: spec.width,
-            layout: { direction: 'column', gap: spec.gap },
-            children: [
-              {
-                type: 'rect',
-                id: `${spec.id}-plate`,
-                width: '100%',
-                height: '100%',
-                radius: [0, 0, radius, radius],
-                fill: 'theme.surfaceSolid',
-              },
-              ...spec.rows.map((row) => shownRow(context, spec, row)),
-            ],
+            type: 'rect',
+            id: `${spec.id}-line`,
+            x: 0,
+            y: '100%',
+            width: '100%',
+            height: 1,
+            fill: RULE_COLOUR,
           },
-        ],
-      };
-    }
-    default:
-      return unhandled('panel', style.kind);
-  }
+        ]
+      : [
+          {
+            type: 'rect',
+            id: `${spec.id}-plate`,
+            width: '100%',
+            height: '100%',
+            radius: style.kind === 'plate' ? [0, 0, radius, radius] : 0,
+            fill: 'theme.surfaceSolid',
+          },
+          ...(style.kind === 'cut'
+            ? [
+                cornerCut(context, {
+                  id: `${spec.id}-corner`,
+                  x: '100%',
+                  y: '100%',
+                  size: style.cut,
+                  corner: 'bottom-right',
+                }),
+              ]
+            : []),
+        ];
+  return {
+    type: 'group',
+    id: `${spec.id}-clip`,
+    ...shown,
+    x: spec.x,
+    y: spec.y,
+    width: spec.width,
+    clip: true,
+    ...motions.unfold(style.kind === 'lines' ? `${height} + 2` : height, spec.unfold),
+    children: [
+      {
+        type: 'group',
+        id: spec.id,
+        // The group's box starts at its padding's edge, above where the rows are.
+        y: spec.padding.top,
+        hug: true,
+        padding: [spec.padding.top, 0, spec.padding.bottom, 0],
+        minWidth: spec.width,
+        layout: { direction: 'column', gap: spec.gap },
+        children: [...backdrop, ...spec.rows.map((row) => shownRow(context, spec, row))],
+      },
+    ],
+  };
 }
