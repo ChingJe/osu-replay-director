@@ -4,12 +4,16 @@
  * nothing uses while something is not written.
  */
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_YOUTUBE_TEMPLATES, defaultLayout, templateDesign } from '@ord/core';
+import {
+  DEFAULT_YOUTUBE_TEMPLATES,
+  builtinSceneChoices,
+  defaultLayout,
+  templateDesign,
+} from '@ord/core';
 import { pageAssetKeep, removeUnusedAssets, unusedAssets } from '../src/project/asset-keep.ts';
 import { loadPrefs, savePrefs } from '../src/prefs/prefs-store.ts';
 import { addCustomElement, setOption } from '../src/project/layout-edit.ts';
 import { flushProjects, saveProject } from '../src/project/project-files.ts';
-import { settingsScenes } from '../src/project/project.ts';
 import { newTimeline } from './project-fixtures.ts';
 
 const hash = (c: string): string => c.repeat(64);
@@ -46,7 +50,7 @@ describe('the files the page keeps while it holds unwritten changes', () => {
       {
         layout,
         theme: null,
-        scenes: settingsScenes(),
+        scenes: builtinSceneChoices(),
         timeline: newTimeline(),
         thumbnail: templateDesign(),
         youtube: { ...DEFAULT_YOUTUBE_TEMPLATES },

@@ -6,11 +6,11 @@
  * that names its layout preset.
  */
 
-import { latestVersion } from '@ord/core';
+import { builtinSceneChoices, latestVersion } from '@ord/core';
 import type { LayoutPreset } from '@ord/core';
 import type { Prefs } from '../prefs/prefs.ts';
 import { readLayoutPreset } from '../layout-presets/layout-preset-library.ts';
-import { openProject, projectPlay, settingsScenes } from '../project/project.ts';
+import { openProject, projectPlay } from '../project/project.ts';
 import { call } from '../ipc.ts';
 import { loadStoredProject } from '../project/project-files.ts';
 import type { OpenedProject } from '../project/project.ts';
@@ -21,7 +21,7 @@ export async function openJobProject(
   prefs: Pick<Prefs, 'export'>,
   layoutPreset: LayoutPreset | undefined,
 ): Promise<OpenedProject> {
-  const scenes = settingsScenes();
+  const scenes = builtinSceneChoices();
   const latest = latestVersion(await call('projects.list', {}), projectPlay.replay(replayId));
   const stored = latest === null ? null : await loadStoredProject(latest.id, { peek: true });
   return startNewProject(

@@ -4,7 +4,12 @@
  * a drag shown live and kept as one step, Esc taking it back, undo and redo.
  */
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_YOUTUBE_TEMPLATES, defaultLayout, templateDesign } from '@ord/core';
+import {
+  DEFAULT_YOUTUBE_TEMPLATES,
+  builtinSceneChoices,
+  defaultLayout,
+  templateDesign,
+} from '@ord/core';
 import {
   addBuiltin,
   addElementOfType,
@@ -22,7 +27,7 @@ import {
 } from '../src/project/layout-edit.ts';
 import { SAFE_AREAS, safeRect, snapLines, snapMove } from '../src/geometry/snapping.ts';
 import type { StudioProject } from '../src/project/project.ts';
-import { layoutPresetLook, settingsScenes } from '../src/project/project.ts';
+import { layoutPresetLook } from '../src/project/project.ts';
 import {
   loadProject,
   newState,
@@ -244,7 +249,7 @@ describe('the elements offered to put in the video', () => {
 });
 
 /** The scenes of the default export settings. */
-const SCENES = settingsScenes();
+const SCENES = builtinSceneChoices();
 
 function project(): StudioProject {
   return {

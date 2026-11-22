@@ -1,6 +1,6 @@
 import { EMPTY_ONLINE, sampleOnline } from '../../../test-support/scene-data.ts';
 import { describe, expect, it } from 'vitest';
-import { CLASSIC_THEME, checkExportJob, defaultLayout } from '@ord/core';
+import { CLASSIC_THEME, builtinSceneChoices, checkExportJob, defaultLayout } from '@ord/core';
 import type { ExportSource, VideoLayout } from '@ord/core';
 import type { EditTimeline, PlayFacts } from '@ord/core/edit';
 import {
@@ -12,7 +12,6 @@ import { buildExportJob } from '../src/export/build-job.ts';
 import { projectVideoLook, shownLayout } from '../src/playback/video-look.ts';
 import type { ProjectVideo } from '../src/playback/video-look.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
-import { settingsScenes } from '../src/project/project.ts';
 import type { Prefs } from '../src/prefs/prefs.ts';
 
 /** A play from 1 s to 61 s at DT's rate. */
@@ -45,7 +44,7 @@ function project(
   return {
     layout,
     theme: null,
-    scenes: settingsScenes(),
+    scenes: builtinSceneChoices(),
     timeline: programTimeline(
       { ...DEFAULT_PROGRAM_SETTINGS, ...program, segments },
       { layout, facts, frameMs },
@@ -143,7 +142,7 @@ describe('buildExportJob', () => {
     // A project made with these settings has their scenes.
     const made = {
       ...project(segments, layout, {}, 1000 / 120),
-      scenes: settingsScenes(),
+      scenes: builtinSceneChoices(),
     };
     const job = buildExportJob({ source: auto, prefs, project: made });
     expect(checkExportJob(job)).toBeNull();
@@ -184,7 +183,7 @@ describe('buildExportJob', () => {
       export: { ...DEFAULT_PREFS.export, accent: '#ff0000' },
     };
     const scenes = {
-      ...settingsScenes(),
+      ...builtinSceneChoices(),
       // A style this version does not have: the scene's default, with its options.
       results: { styleId: 'builtin:results.poster', options: { anything: true } },
     };

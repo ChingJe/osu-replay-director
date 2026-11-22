@@ -4,7 +4,7 @@
  * layout preset again.
  */
 import { beforeEach, describe, expect, it } from 'vitest';
-import { defaultLayout } from '@ord/core';
+import { builtinSceneChoices, defaultLayout } from '@ord/core';
 import type { LayoutPreset, LayoutPresetParts } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES, layoutPresetTracksOf, savableTree } from '@ord/core/edit';
 import type { PlayFacts, LayoutPresetTracks, TimelineRules } from '@ord/core/edit';
@@ -15,7 +15,7 @@ import {
   rememberLayoutPreset,
   selectedLayoutPreset,
 } from '../src/prefs/prefs-store.ts';
-import { projectOf, settingsScenes } from '../src/project/project.ts';
+import { projectOf } from '../src/project/project.ts';
 import type { StudioProject } from '../src/project/project.ts';
 import { startNewProject } from '../src/layout-presets/project-start.ts';
 import type { LayoutPresetSource } from '../src/layout-presets/project-start.ts';
@@ -31,7 +31,7 @@ import type { ProjectMemory } from './project-fixtures.ts';
 
 beforeEach(() => forgetLayoutPreset());
 
-const SCENES = settingsScenes();
+const SCENES = builtinSceneChoices();
 const INPUTS = { scenes: SCENES, prefs: DEFAULT_PREFS };
 
 /** The tracks of `base`, all ticked, as a layout preset saves them. */

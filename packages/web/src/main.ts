@@ -22,7 +22,6 @@ import './shell/filter-panel.css';
 import './shell/welcome.css';
 import './play/playback.css';
 import { logUncaughtErrors } from './page-log.ts';
-import { settingsScenes } from './project/project.ts';
 import { flushProjects } from './project/project-files.ts';
 import { LayoutPresetLibrary } from './layout-presets/layout-preset-library.ts';
 import './play/natural-panel.css';
@@ -62,6 +61,7 @@ import { DEFAULT_PREFS, mergeAutoChange } from './prefs/prefs.ts';
 import type { Prefs } from './prefs/prefs.ts';
 import { flushPrefs, initPrefs, loadPrefs, savePrefs } from './prefs/prefs-store.ts';
 import { mediaMemory } from './render/media/media-memory.ts';
+import { builtinSceneChoices } from '@ord/core';
 import type { ProjectPlay, ReplayInfo } from '@ord/core';
 import { initialState, showingProjects } from './shell/library-state.ts';
 import { revealPlay } from './shell/project-groups.ts';
@@ -277,7 +277,7 @@ function showPlayback(
     showHit300: prefs.showHit300,
     playback: prefs.playback,
     timelineRules: prefs.export.timeline,
-    scenes: settingsScenes(),
+    scenes: builtinSceneChoices(),
     output,
     master,
     volume: prefs.volume,

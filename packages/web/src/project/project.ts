@@ -20,7 +20,6 @@ import {
   DEFAULT_YOUTUBE_TEMPLATES,
   SCENE_KINDS,
   applyBuiltinLayoutPreset,
-  builtinSceneChoices,
   checkAssetRefs,
   checkComponentTheme,
   checkThumbnailSource,
@@ -292,11 +291,6 @@ function readKept(value: unknown): KeptProject | null {
     loudness: readExportLoudness(loudness),
     thumbnailSource: readThumbnailSource(thumbnailSource),
   };
-}
-
-/** The scenes of a new project: the Arc cards. */
-export function settingsScenes(): ProjectScenes {
-  return builtinSceneChoices();
 }
 
 /**

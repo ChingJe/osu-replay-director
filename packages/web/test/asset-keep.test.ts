@@ -6,7 +6,13 @@
  * settings and the export queue are kept by the main process too (see the server's tests).
  */
 import { describe, expect, it, vi } from 'vitest';
-import { DEFAULT_YOUTUBE_TEMPLATES, defaultLayout, newElement, templateDesign } from '@ord/core';
+import {
+  DEFAULT_YOUTUBE_TEMPLATES,
+  builtinSceneChoices,
+  defaultLayout,
+  newElement,
+  templateDesign,
+} from '@ord/core';
 import type { ThumbnailElement, VideoLayout } from '@ord/core';
 import { newState, newTimeline } from './project-fixtures.ts';
 
@@ -17,7 +23,6 @@ vi.mock('../src/ipc.ts', async (original) => ({
 
 const { keepWhileOpen, pageAssetKeep } = await import('../src/project/asset-keep.ts');
 const { addCustomElement, setOption } = await import('../src/project/layout-edit.ts');
-const { settingsScenes } = await import('../src/project/project.ts');
 type StudioProject = import('../src/project/project.ts').StudioProject;
 
 const hash = (c: string): string => c.repeat(64);
@@ -36,7 +41,7 @@ function project(layout: VideoLayout = defaultLayout()): StudioProject {
   return {
     layout,
     theme: null,
-    scenes: settingsScenes(),
+    scenes: builtinSceneChoices(),
     timeline: newTimeline(),
     inOut: { in: null, out: null },
     loudness: null,

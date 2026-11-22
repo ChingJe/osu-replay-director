@@ -1,12 +1,12 @@
 /** The project an export job without a playback starts from. */
 import { afterEach, describe, expect, it } from 'vitest';
-import { defaultLayout } from '@ord/core';
+import { builtinSceneChoices, defaultLayout } from '@ord/core';
 import type { LayoutPreset, ProjectSummary } from '@ord/core';
 import { openJobProject } from '../src/export/job-project.ts';
 import { newLayoutPreset } from '../src/layout-presets/layout-preset-look.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import { rememberLayoutPreset, selectedLayoutPreset } from '../src/prefs/prefs-store.ts';
-import { openProject, settingsScenes } from '../src/project/project.ts';
+import { openProject } from '../src/project/project.ts';
 import { startStudioProject } from '../src/layout-presets/project-start.ts';
 
 /** The id of a replay: its file's hash after the source. */
@@ -122,7 +122,7 @@ describe('a choice that is gone', () => {
     const job = await openJobProject(REPLAY, DEFAULT_PREFS, undefined);
     expect(job.notice).toContain('is not available');
     expect(selectedLayoutPreset()).not.toBeNull();
-    const scenes = settingsScenes();
+    const scenes = builtinSceneChoices();
     const studio = await startStudioProject(openProject(scenes), {
       scenes,
       prefs: DEFAULT_PREFS,

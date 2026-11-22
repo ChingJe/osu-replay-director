@@ -5,10 +5,11 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
-  checkLayoutPreset,
   DEFAULT_YOUTUBE_TEMPLATES,
-  defaultLayout,
   MAX_ADDED_ELEMENTS,
+  builtinSceneChoices,
+  checkLayoutPreset,
+  defaultLayout,
   templateDesign,
 } from '@ord/core';
 import type { AssetInfo, VideoLayout } from '@ord/core';
@@ -22,7 +23,6 @@ import {
   elementOf,
   setOption,
 } from '../src/project/layout-edit.ts';
-import { settingsScenes } from '../src/project/project.ts';
 import type { StudioProject } from '../src/project/project.ts';
 import { newState, newTimeline } from './project-fixtures.ts';
 
@@ -40,7 +40,7 @@ function project(layout: VideoLayout = defaultLayout()): StudioProject {
   return {
     layout,
     theme: null,
-    scenes: settingsScenes(),
+    scenes: builtinSceneChoices(),
     timeline: newTimeline(),
     inOut: { in: null, out: null },
     loudness: null,

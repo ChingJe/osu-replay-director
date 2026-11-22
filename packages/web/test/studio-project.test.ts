@@ -4,9 +4,14 @@
  * does not have fall back, and changing a scene marks the look edited.
  */
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_YOUTUBE_TEMPLATES, defaultLayout, templateDesign } from '@ord/core';
+import {
+  DEFAULT_YOUTUBE_TEMPLATES,
+  builtinSceneChoices,
+  defaultLayout,
+  templateDesign,
+} from '@ord/core';
 import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
-import { layoutPresetLook, projectOf, settingsScenes } from '../src/project/project.ts';
+import { layoutPresetLook, projectOf } from '../src/project/project.ts';
 import type { StudioProject } from '../src/project/project.ts';
 import {
   FACTS,
@@ -17,7 +22,7 @@ import {
   saveProject,
 } from './project-fixtures.ts';
 
-const CENTRED = settingsScenes();
+const CENTRED = builtinSceneChoices();
 
 /** A stored project that lacks its scenes. */
 function storedWithoutScenes(project: StudioProject): unknown {

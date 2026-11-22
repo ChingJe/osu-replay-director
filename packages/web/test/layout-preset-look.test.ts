@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import {
   BUILTIN_LAYOUT_PRESETS,
   LAYOUT_PRESET_PARTS,
+  builtinSceneChoices,
   checkLayoutPreset,
   layoutPresetChanges,
   layoutPresetWithParts,
@@ -24,18 +25,14 @@ import {
   layoutPresetSavedTo,
   projectFromParts,
 } from '../src/layout-presets/layout-preset-look.ts';
-import {
-  layoutPresetLook,
-  settingsScenes,
-  timelineWithCardBackgrounds,
-} from '../src/project/project.ts';
+import { layoutPresetLook, timelineWithCardBackgrounds } from '../src/project/project.ts';
 import type { StudioProject } from '../src/project/project.ts';
 import { layoutPresetTracksOf, savableTree } from '@ord/core/edit';
 import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import type { LayoutPresetTracks, TimelineRules } from '@ord/core/edit';
 import { FACTS, loadProject, newState, projectMemory, saveProject } from './project-fixtures.ts';
 
-const SCENES = settingsScenes();
+const SCENES = builtinSceneChoices();
 const SKINS: SkinInfo[] = [
   { id: 'builtin:clean', name: 'Clean', author: '', builtin: true },
   { id: 'imported:some', name: 'Some Skin', author: '', builtin: false },

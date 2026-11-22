@@ -4,7 +4,7 @@
  * packs a layout preset lists.
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import { BUILTIN_STYLES, defaultOptions, resolveLayout } from '@ord/core';
+import { BUILTIN_STYLES, builtinSceneChoices, defaultOptions, resolveLayout } from '@ord/core';
 import type { InstalledStylePack, OptionSpec, VideoLayout } from '@ord/core';
 import { setStyle, elementOf } from '../src/project/layout-edit.ts';
 import { installedPacksUsedBy } from '../src/layout-presets/layout-preset-look.ts';
@@ -18,7 +18,6 @@ import { defaultLayout } from '@ord/core';
 import { optionGroups } from '../src/studio/panel/style-section.ts';
 import { packUse, removalWarning } from '../src/studio/style-packs.ts';
 import { rowEnabled } from '../src/ui/options-form.ts';
-import { settingsScenes } from '../src/project/project.ts';
 
 const HASH = 'e'.repeat(64);
 
@@ -186,7 +185,7 @@ describe('removing a pack', () => {
       ),
     };
   };
-  const project = () => ({ layout: layout(), scenes: settingsScenes() });
+  const project = () => ({ layout: layout(), scenes: builtinSceneChoices() });
   const preset = (name: string, ids: string[]) =>
     ({
       layoutPreset: {

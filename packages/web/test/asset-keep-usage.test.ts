@@ -4,11 +4,15 @@
  * only what the page holds names are told apart from those a saved project or preset names.
  */
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_YOUTUBE_TEMPLATES, defaultLayout, templateDesign } from '@ord/core';
+import {
+  DEFAULT_YOUTUBE_TEMPLATES,
+  builtinSceneChoices,
+  defaultLayout,
+  templateDesign,
+} from '@ord/core';
 import { keepWhileOpen, usageForRemoval } from '../src/project/asset-keep.ts';
 import { addCustomElement, setOption } from '../src/project/layout-edit.ts';
 import { flushProjects, saveProject } from '../src/project/project-files.ts';
-import { settingsScenes } from '../src/project/project.ts';
 import { newTimeline } from './project-fixtures.ts';
 
 const hash = (c: string): string => c.repeat(64);
@@ -53,7 +57,7 @@ function saveWithPicture(file: string): void {
     {
       layout: setOption(added.layout, added.id, 'file', file),
       theme: null,
-      scenes: settingsScenes(),
+      scenes: builtinSceneChoices(),
       timeline: newTimeline(),
       thumbnail: templateDesign(),
       youtube: { ...DEFAULT_YOUTUBE_TEMPLATES },

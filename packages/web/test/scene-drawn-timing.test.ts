@@ -3,10 +3,9 @@
  * scene is drawn in (the default when its pack is gone) and the words of the Length row.
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import { validateStylePack } from '@ord/core';
+import { builtinSceneChoices, validateStylePack } from '@ord/core';
 import type { InstalledStylePack, StylePackManifest } from '@ord/core';
 import { scenePackManifest } from '../../../test-support/scene-pack.ts';
-import { settingsScenes } from '../src/project/project.ts';
 import { setInstalledPacks } from '../src/render/pack/installed-packs.ts';
 import { drawnSceneTiming, lengthText } from '../src/scenes/drawn-timing.ts';
 
@@ -24,7 +23,7 @@ function pack(natural: number, settle: number): InstalledStylePack {
 
 describe('drawnSceneTiming', () => {
   const scenes = {
-    ...settingsScenes(),
+    ...builtinSceneChoices(),
     results: { styleId: 'example:results.plain', options: {} },
   };
 
