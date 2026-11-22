@@ -575,18 +575,10 @@ export class StudioTimeline {
     this.render();
   }
 
-  /** The video times on screen now. */
-  private viewSpan(): Span {
-    return viewSpanOf(
-      { scrollLeft: this.scroller.scrollLeft, clientWidth: this.scrollerWidth.value },
-      this.pxPerMs,
-    );
-  }
-
   /** Draws the ruler again when it was scrolled out of the part drawn (it keeps its ticks fine). */
   private refreshRuler(): void {
     if (this.pxPerMs === 0) return;
-    const view = this.viewSpan();
+    const view = viewSpanOf(this.scroller, this.scrollerWidth.value, this.pxPerMs);
     if (view.start >= this.rulerSpan.start && view.end <= this.rulerSpan.end) return;
     this.rulerSpan = drawnSpanOf(view);
     // Only the ticks are replaced: the lane itself stays (a press or a measurement of it must not
@@ -610,7 +602,7 @@ export class StudioTimeline {
     const compact = this.config.density.compact();
     setCompactRows(compact);
     this.element.dataset.density = compact ? 'compact' : 'regular';
-    this.rulerSpan = drawnSpanOf(this.viewSpan());
+    this.rulerSpan = drawnSpanOf(viewSpanOf(this.scroller, this.scrollerWidth.value, this.pxPerMs));
     this.audio.refresh();
     const model = this.model();
     this.grid.style.width = `${HEAD_W + laneWidth(model)}px`;
