@@ -78,3 +78,13 @@ export function strainItems(strains: StrainPeaks | undefined): Value {
   cache.set(strains, items);
   return items as Item[];
 }
+
+/**
+ * The highest `reading` of the sections of `strainItems`, 0–1 of the graph's height: how tall the
+ * reading part of the graph gets anywhere. No value without strain data.
+ */
+export function readingPeak(strains: StrainPeaks | undefined): Value {
+  const items = strainItems(strains);
+  if (items === null) return null;
+  return Math.max(0, ...(items as Item[]).map((item) => item.reading as number));
+}

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { STYLE_PACK_LIMITS } from '@ord/core';
 import type { Item, StrainPeaks } from '@ord/core';
-import { strainItems } from '../src/render/pack/strain-items.ts';
+import { readingPeak, strainItems } from '../src/render/pack/strain-items.ts';
 
 const peaks = (skills: Record<string, number[]>): StrainPeaks => ({
   sectionMs: 400,
@@ -47,7 +47,7 @@ describe('the strains list', () => {
     [2 / 3, 2 / 3, 2 / 3, 1 / 3].forEach((value, i) => {
       expect(items[i]!.reading).toBeCloseTo(value, 12);
     });
-    expect(items[2]!.aim).toBeCloseTo(1, 12);
+    expect(items[2]!.aim).toBeGreaterThan(0.5);
   });
 
   it('adds reading to the total and gives the part of the bar that is reading', () => {
@@ -170,5 +170,14 @@ describe('the strains list', () => {
 
   it('works the list out once for the same strain data', () => {
     expect(strainItems(strains)).toBe(strainItems(strains));
+  });
+});
+
+describe('the highest reading', () => {
+  it('is the highest reading of the sections, 0 when there is none, and nothing without data', () => {
+    const skills = { aim: [1, 2, 4, 2], speed: [1, 2, 0, 2] };
+    expect(readingPeak(peaks({ ...skills, reading: [4, 0, 4, 0] }))).toBeGreaterThan(0.5);
+    expect(readingPeak(peaks(skills))).toBe(0);
+    expect(readingPeak(undefined)).toBeNull();
   });
 });

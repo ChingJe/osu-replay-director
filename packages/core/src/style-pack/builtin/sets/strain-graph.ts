@@ -4,6 +4,9 @@ import { boxAndPlace } from './geometry.ts';
 import { setLabel, setManifest, setText } from './tokens.ts';
 import type { SetTokens, StrainBars } from './token-types.ts';
 
+/** The share of the graph's height the reading has to reach somewhere to be outlined (2 to 3 px). */
+const READING_OUTLINE_MIN = 0.02;
+
 /** A legend entry: a swatch in the skill's colour and its name, from `x`. */
 function legendEntry(
   tokens: SetTokens,
@@ -260,11 +263,16 @@ export function strainGraphSet(tokens: SetTokens): StylePackManifest {
             id: 'reading',
             visible: 'var(--showReading)',
             // Filled like the other skills and outlined in the colour of its legend swatch, so that
-            // it stands out from the speed area it lies over.
+            // it stands out from the speed area it lies over. A beatmap whose reading is
+            // negligible (a Flashlight play, say) has no outline at all: its area is only a sliver
+            // along the baseline, and the outline would show as a thin line of the reading colour
+            // there. The outline goes when the highest reading of the whole graph is below
+            // READING_OUTLINE_MIN of its height; the area is always drawn.
             children: [
               area('reading'),
               curveNode({
                 id: 'reading-line',
+                visible: `(strains.readingPeak ?? 0) >= ${READING_OUTLINE_MIN}`,
                 width: 'var(--graphWidth)',
                 y: heightOf('reading'),
                 paint: { stroke: { width: 1.5, colour: 'var(--reading)' } },

@@ -151,6 +151,7 @@ function middle(): Record<string, Value> {
     'k2.label': 'K2',
     strains: strains(),
     'strains.position': 0.46,
+    'strains.readingPeak': 0.8,
     'leaderboard.rows': board(),
     'leaderboard.order': 'score',
     'leaderboard.liveRank': 4,
@@ -213,6 +214,7 @@ export const PACK_STATES: readonly PackState[] = [
       'stars.colour': NOTHING,
       strains: NOTHING,
       'strains.position': NOTHING,
+      'strains.readingPeak': NOTHING,
       'leaderboard.rows': NOTHING,
     },
   },
@@ -221,6 +223,7 @@ export const PACK_STATES: readonly PackState[] = [
   { name: 'strain-start', only: ['strainGraph'], values: { 'strains.position': 0 } },
   { name: 'strain-end', only: ['strainGraph'], values: { 'strains.position': 1 } },
   { name: 'reading-off', only: ['strainGraph'], params: { showReading: false } },
+  { name: 'reading-tiny', only: ['strainGraph'], values: { 'strains.readingPeak': 0.01 } },
   {
     name: 'crowded',
     only: ['leaderboard'],

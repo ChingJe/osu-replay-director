@@ -29,7 +29,7 @@ import type {
 import { avatarRef, gradeColourOf, leaderboardRowItems } from './leaderboard-items.ts';
 import { modItems } from './mod-items.ts';
 import { pressItems } from './press-items.ts';
-import { strainItems } from './strain-items.ts';
+import { readingPeak, strainItems } from './strain-items.ts';
 import type { HudState } from '../types.ts';
 
 /** What a value is read from, at one frame. */
@@ -121,6 +121,7 @@ const READERS: Readonly<Record<string, Reader>> = Object.freeze(
     'progress.intro': (f: Frame) =>
       f.widgets?.progress.intro ?? f.state.songProgress?.intro ?? false,
     strains: (f: Frame) => strainItems(f.sources?.difficulty?.strains),
+    'strains.readingPeak': (f: Frame) => readingPeak(f.sources?.difficulty?.strains),
     'strains.position': (f: Frame) => f.widgets?.strainPosition ?? null,
     'leaderboard.rows': leaderboardItems,
     'leaderboard.liveRank': (f: Frame) => f.widgets?.leaderboard?.liveRank ?? null,

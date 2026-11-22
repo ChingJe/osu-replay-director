@@ -28,7 +28,7 @@ const SECTIONS: Item[] = [
 
 const at = (params: Record<string, unknown> = {}) =>
   state('normal', {
-    values: { strains: SECTIONS, 'strains.position': 0.4 },
+    values: { strains: SECTIONS, 'strains.position': 0.4, 'strains.readingPeak': 0.9 },
     params: params as Record<string, never>,
   });
 
@@ -118,6 +118,21 @@ describe('the Arc strain graph', () => {
     expect(line.stroke).toMatchObject({ width: 1.5, colour: colourOfHex('#ff6b6b') });
     expect(find<PolygonFrame>(frames, 'aim-line')!.stroke).toMatchObject({ width: 1.5 });
     expect(find(draw('strainGraph', at({ showReading: false })), 'reading-line')).toBeUndefined();
+  });
+
+  it('leaves the outline out when the reading never gets tall, and keeps the area', () => {
+    const outline = (peak: number | null) =>
+      find<PolygonFrame>(
+        draw('strainGraph', state('normal', { values: { ...at().values, 'strains.readingPeak': peak } })),
+        'reading-line',
+      );
+    expect(outline(0.01)).toBeUndefined();
+    expect(outline(0)).toBeUndefined();
+    expect(outline(null)).toBeUndefined();
+    expect(outline(0.02)).toBeDefined();
+    expect(outline(0.8)).toBeDefined();
+    const tiny = state('normal', { values: { ...at().values, 'strains.readingPeak': 0.01 } });
+    expect(find(draw('strainGraph', tiny), 'reading-area')).toBeDefined();
   });
 
   it('puts the area at the height of the reading, 1 being the top of the graph', () => {

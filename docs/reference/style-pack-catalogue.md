@@ -110,6 +110,7 @@ Lists and an element’s own layout data, open only to the element named.
 | `leaderboard.rows` | `leaderboard` | `list` | - | `online`, `performance` | The rows of the live leaderboard, best first. |
 | `strains` | `strainGraph` | `list` | - | `performance` | The strain graph, one item per section. |
 | `strains.position` | `strainGraph` | `number` | - | `performance` | Where the time is on the strain graph, 0 to 1 of its width. |
+| `strains.readingPeak` | `strainGraph` | `number` | - | `performance` | The highest reading strain on the strain graph, 0 to 1 of its height. |
 
 ### Values `transition()` can smooth
 

@@ -16,11 +16,13 @@ export function curveNode(spec: {
   readonly y: string;
   readonly until?: string;
   readonly bottom?: string;
+  readonly visible?: string;
   readonly paint: Partial<Pick<StyleNode, 'fill' | 'stroke'>>;
 }): StyleNode {
   const node: StyleNode = {
     type: 'polygon',
     id: spec.id,
+    ...(spec.visible === undefined ? {} : { visible: spec.visible }),
     each: 'strains',
     pointX: `(index + 0.5) * ${spec.width} / count`,
     pointY: spec.y,

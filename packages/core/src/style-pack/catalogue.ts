@@ -320,6 +320,14 @@ export const VALUES: Readonly<Record<string, ValueInfo>> = dict<ValueInfo>({
       need: 'performance',
     },
   ),
+  'strains.readingPeak': only(
+    'strainGraph',
+    'number',
+    'The highest reading strain on the strain graph, 0 to 1 of its height.',
+    {
+      need: 'performance',
+    },
+  ),
   'leaderboard.rows': only('leaderboard', 'list', 'The rows of the live leaderboard, best first.', {
     need: ['online', 'performance'],
   }),
