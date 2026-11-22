@@ -55,8 +55,10 @@
         "image",
         "playerCard",
         "beatmapCard",
-        "results"
-      ]
+        "results",
+        "thumbnail"
+      ],
+      "description": "What the pack styles. A thumbnail is a still picture: its box is 1280 × 720 (scale) at place { x: 0, y: 0}, and it has no animations or keyframes, no clock, no events and no values of a play."
     },
     "name": {
       "type": "string",
@@ -296,7 +298,7 @@
       "pattern": "^var\\(--[a-z][a-zA-Z0-9]{0,31}\\)$"
     },
     "expr": {
-      "description": "An expression: numbers, texts, colours, booleans, the values and functions listed in style-pack-catalogue.md, and var(--name) for a parameter or variable. transition(value, ms, easing) gives a number value of the play that changes in steps (hp, combo, score, accuracy, pp, a count) gliding to each new value over ms real milliseconds with the easing; since(event) gives the real milliseconds since the event last happened, and no value before it has. sin(degrees) and cos(degrees) take an angle in degrees. ease(t, easing) puts t (held between 0 and 1) through an easing written out (a name, cubic-bezier(...), steps(...) or a back curve with its own overshoot such as out-back(1.5)). countUp(text, t) multiplies every number in a text by t, keeping its decimals and thousands separators (#1,284 at 0.5 is #642). match(x, k1, v1, k2, v2, ..., otherwise) gives the result after the first key that x equals, else the last argument: the keys are numbers, texts, true or false, or colours written out (1 to 32 pairs, none twice, all of x's type) and the results are of one type.",
+      "description": "An expression: numbers, texts, colours, booleans, the values and functions listed in style-pack-catalogue.md, and var(--name) for a parameter or variable. transition(value, ms, easing) gives a number value of the play that changes in steps (hp, combo, score, accuracy, pp, a count) gliding to each new value over ms real milliseconds with the easing; since(event) gives the real milliseconds since the event last happened, and no value before it has. sin(degrees) and cos(degrees) take an angle in degrees. ease(t, easing) puts t (held between 0 and 1) through an easing written out (a name, cubic-bezier(...), steps(...) or a back curve with its own overshoot such as out-back(1.5)). linear-gradient(angle, stops...) and radial-gradient(circle, stops...) give a gradient: a stop is a colour, optionally followed by a position (#fff 80%); a radial gradient is centred on the box and reaches its farthest corner, and its positions may be above 100 %. countUp(text, t) multiplies every number in a text by t, keeping its decimals and thousands separators (#1,284 at 0.5 is #642). match(x, k1, v1, k2, v2, ..., otherwise) gives the result after the first key that x equals, else the last argument: the keys are numbers, texts, true or false, or colours written out (1 to 32 pairs, none twice, all of x's type) and the results are of one type.",
       "type": "string",
       "minLength": 1,
       "maxLength": 512
@@ -548,7 +550,8 @@
           }
         },
         "colour": {
-          "$ref": "#/$defs/expr"
+          "$ref": "#/$defs/expr",
+          "description": "The colour of the text under this node, inherited. A colour or a gradient (linear-gradient or radial-gradient); a gradient is spread over the text's own box, the union of the boxes of its lines as drawn, and a node's tint multiplies it."
         },
         "font": {
           "type": "string",
@@ -691,7 +694,8 @@
           }
         },
         "colour": {
-          "$ref": "#/$defs/expr"
+          "$ref": "#/$defs/expr",
+          "description": "The colour of the text under this node, inherited. A colour or a gradient (linear-gradient or radial-gradient); a gradient is spread over the text's own box, the union of the boxes of its lines as drawn, and a node's tint multiplies it."
         },
         "font": {
           "type": "string",
@@ -787,7 +791,8 @@
           }
         },
         "colour": {
-          "$ref": "#/$defs/expr"
+          "$ref": "#/$defs/expr",
+          "description": "The colour of the text under this node, inherited. A colour or a gradient (linear-gradient or radial-gradient); a gradient is spread over the text's own box, the union of the boxes of its lines as drawn, and a node's tint multiplies it."
         },
         "font": {
           "type": "string",
@@ -877,7 +882,8 @@
           }
         },
         "colour": {
-          "$ref": "#/$defs/expr"
+          "$ref": "#/$defs/expr",
+          "description": "The colour of the text under this node, inherited. A colour or a gradient (linear-gradient or radial-gradient); a gradient is spread over the text's own box, the union of the boxes of its lines as drawn, and a node's tint multiplies it."
         },
         "font": {
           "type": "string",
@@ -1028,7 +1034,8 @@
           }
         },
         "colour": {
-          "$ref": "#/$defs/expr"
+          "$ref": "#/$defs/expr",
+          "description": "The colour of the text under this node, inherited. A colour or a gradient (linear-gradient or radial-gradient); a gradient is spread over the text's own box, the union of the boxes of its lines as drawn, and a node's tint multiplies it."
         },
         "font": {
           "type": "string",
@@ -1066,6 +1073,10 @@
         },
         "stroke": {
           "$ref": "#/$defs/stroke"
+        },
+        "blur": {
+          "description": "A gaussian blur of the picture, in reference px, 0 to 64 (default 0), the same filter and quality as the background clip's. Not animated. A pack may have at most 4 images with a blur. The blur fades the picture's own edges: enlarge the picture inside a clipping group to keep them out of view.",
+          "oneOf": [{ "type": "number", "minimum": 0, "maximum": 64 }, { "$ref": "#/$defs/expr" }]
         }
       }
     },
@@ -1132,7 +1143,8 @@
           }
         },
         "colour": {
-          "$ref": "#/$defs/expr"
+          "$ref": "#/$defs/expr",
+          "description": "The colour of the text under this node, inherited. A colour or a gradient (linear-gradient or radial-gradient); a gradient is spread over the text's own box, the union of the boxes of its lines as drawn, and a node's tint multiplies it."
         },
         "font": {
           "type": "string",
@@ -1229,6 +1241,46 @@
         "bleed": {
           "description": "Room in pixels, 0 to 64 (default 0), kept round the glyphs so that a shadow's blur is not cut off at the edge of the text's own picture. The text's box and place do not change.",
           "oneOf": [{ "type": "number", "minimum": 0, "maximum": 64 }, { "$ref": "#/$defs/expr" }]
+        },
+        "outline": {
+          "description": "A band round the glyphs, width px wide (0 to 32) outside their edge, with rounded corners, drawn under the fill and over the shadow and the glow. It does not change the text's box or layout.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["width", "colour"],
+          "properties": {
+            "width": {
+              "oneOf": [
+                { "type": "number", "minimum": 0, "maximum": 32 },
+                { "$ref": "#/$defs/expr" }
+              ]
+            },
+            "colour": {
+              "$ref": "#/$defs/expr"
+            }
+          }
+        },
+        "glow": {
+          "description": "A blur round the glyphs that does not move, drawn after the shadow and before the outline in strength layers (1 to 3, default 2) so that it shows round thick letters. It does not change the text's box or layout.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["blur", "colour"],
+          "properties": {
+            "blur": {
+              "oneOf": [
+                { "type": "number", "minimum": 0, "maximum": 64 },
+                { "$ref": "#/$defs/expr" }
+              ]
+            },
+            "colour": {
+              "$ref": "#/$defs/expr"
+            },
+            "strength": {
+              "oneOf": [
+                { "type": "number", "minimum": 1, "maximum": 3 },
+                { "$ref": "#/$defs/expr" }
+              ]
+            }
+          }
         }
       }
     },
@@ -1295,7 +1347,8 @@
           }
         },
         "colour": {
-          "$ref": "#/$defs/expr"
+          "$ref": "#/$defs/expr",
+          "description": "The colour of the text under this node, inherited. A colour or a gradient (linear-gradient or radial-gradient); a gradient is spread over the text's own box, the union of the boxes of its lines as drawn, and a node's tint multiplies it."
         },
         "font": {
           "type": "string",

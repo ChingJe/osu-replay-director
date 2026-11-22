@@ -13,7 +13,7 @@
 
 import type { SceneKind } from '../scene-kinds.ts';
 import { ELEMENT_TYPE_INFO, isElementType } from './element-types.ts';
-import type { StyledType } from './element-types.ts';
+import type { StyledType, ThumbnailType } from './element-types.ts';
 import { schemaProblem } from './option-schema.ts';
 import type { OptionSchema } from './option-schema.ts';
 
@@ -53,16 +53,17 @@ export interface StyleDefinition {
   pack?: StylePackInfo;
 }
 
-/** The default style of each scene. */
-const SCENE_DEFAULT_STYLES: Readonly<Record<SceneKind, string>> = {
+/** The default style of each scene, and of the thumbnail. */
+const OTHER_DEFAULT_STYLES: Readonly<Record<SceneKind | ThumbnailType, string>> = {
   playerCard: 'builtin:playerCard.classic',
   beatmapCard: 'builtin:beatmapCard.classic',
   results: 'builtin:results.classic',
+  thumbnail: 'builtin:thumbnail.bold',
 };
 
 /** The id of the style a type falls back to (it may not be registered yet). */
 export function defaultStyleId(type: StyledType): string {
-  return isElementType(type) ? ELEMENT_TYPE_INFO[type].defaultStyle : SCENE_DEFAULT_STYLES[type];
+  return isElementType(type) ? ELEMENT_TYPE_INFO[type].defaultStyle : OTHER_DEFAULT_STYLES[type];
 }
 
 /** The type part of a style id (`pp` of `builtin:pp.classic`); null when it is not an id. */

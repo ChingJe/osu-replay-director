@@ -13,6 +13,7 @@
  */
 
 import { SCENE_KINDS } from '../scene-kinds.ts';
+import { THUMBNAIL_TYPE } from '../styles/element-types.ts';
 import type { StyleNeed } from '../styles/registry.ts';
 import type { StyledType } from '../styles/element-types.ts';
 
@@ -495,6 +496,14 @@ export const LIST_FIELD_INFO: Readonly<Record<string, Readonly<Record<string, Na
   }),
   // The mods of the play, without Classic on a stable play; at most `STYLE_PACK_LIMITS.mods`.
   'play.modList': fields({ acronym: field('text', 'The mod’s acronym (`HD`).') }),
+  // The facts of the status of a thumbnail's play (see `thumbnail-names.ts`).
+  'status.list': fields({
+    text: field('text', 'The fact (`#1`, `NEW TOP PLAY`, `FC`, `2 MISSES`).'),
+    kind: field(
+      'text',
+      'What kind of fact it is: `first`, `topPlay`, `fc` or `miss`; no value for none.',
+    ),
+  }),
   // The lists of the scenes (see `SCENE_VALUE_INFO` in `scene-names.ts`).
   'player.badgeImages': fields({
     image: field('image', 'The badge’s picture.'),
@@ -720,4 +729,8 @@ export const THEME_NAMES: Readonly<Record<string, ExprType>> = typesOf(THEME_INF
 
 export function isSceneType(type: StyledType): boolean {
   return (SCENE_KINDS as readonly string[]).includes(type);
+}
+
+export function isThumbnailType(type: StyledType): boolean {
+  return type === THUMBNAIL_TYPE;
 }

@@ -42,10 +42,18 @@ export const ELEMENT_TYPES = [
 export type ElementType = (typeof ELEMENT_TYPES)[number];
 
 /**
- * What can have a style: an element type, or a scene (the scene's style is its card: which
- * elements it has and where; see `scenes/scene-styles.ts`). The two lists share no name.
+ * The type of the style of a thumbnail: the picture that is made for a video's publication, a
+ * still of 1280 × 720. The style is what is drawn under the layers the user adds.
  */
-export type StyledType = ElementType | SceneKind;
+export const THUMBNAIL_TYPE = 'thumbnail';
+export type ThumbnailType = typeof THUMBNAIL_TYPE;
+
+/**
+ * What can have a style: an element type, a scene (the scene's style is its card: which
+ * elements it has and where; see `scenes/scene-styles.ts`), or the thumbnail. The three lists
+ * share no name.
+ */
+export type StyledType = ElementType | SceneKind | ThumbnailType;
 
 /**
  * Where an element type belongs in the library: `gameplay` (the playfield), `hud` (what the

@@ -265,6 +265,8 @@ export { ALIGN_SHARE, lineShift } from './style-pack/run/text-lines.ts';
 export type { TextMeasurer, TextMetrics, TextRun } from './style-pack/run/text-measure.ts';
 export type {
   FrameNode,
+  FrameGlow,
+  FrameOutline,
   FrameShadow,
   FrameStroke,
   ImageFrame,
@@ -280,11 +282,22 @@ export { compilePack } from './style-pack/run/program.ts';
 export type { PackProgram } from './style-pack/run/program.ts';
 export { scenePlayData } from './style-pack/run/scene-play.ts';
 export { sceneValues } from './style-pack/run/scene-values.ts';
+export { radialLayout, radialRadius, stopPositions } from './style-pack/run/gradient-geometry.ts';
+export type { RadialLayout } from './style-pack/run/gradient-geometry.ts';
+export { STATUS_FACTS, thumbnailValues } from './style-pack/run/thumbnail-values.ts';
 export { sceneClock, sceneTimingOf } from './style-pack/scene-timing.ts';
 export type { ResolvedSceneTiming, SceneClock } from './style-pack/scene-timing.ts';
 export { themeColour, themeTones, themeValues } from './style-pack/run/theme-values.ts';
 export { colourNumber, colourOfHex, mixRgb } from './style-pack/run/values.ts';
-export type { Colour, Gradient, ImageRef, Item, Value } from './style-pack/run/values.ts';
+export type {
+  Colour,
+  Gradient,
+  ImageRef,
+  Item,
+  LinearGradient,
+  RadialGradient,
+  Value,
+} from './style-pack/run/values.ts';
 export { STYLE_PACK_LIMITS } from './style-pack/limits.ts';
 export { packStyleDefinition } from './style-pack/pack-style.ts';
 export { BUILTIN_PACKS } from './style-pack/builtin/index.ts';

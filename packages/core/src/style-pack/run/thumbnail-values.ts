@@ -1,0 +1,42 @@
+/**
+ * The values a thumbnail's pack reads, worked out from the thumbnail's data: the text of each
+ * token (what was typed in place of the source's, else the source's), the facts of the play's
+ * status, and the play's mods. A pure function of the data: the same data gives the same values,
+ * whenever and however often it is asked. The two pictures a thumbnail may read (`player.avatar`
+ * and `beatmap.background`) are not here: the host that draws knows where they are.
+ */
+
+import { statusKind } from '../../thumbnail/thumbnail-data.ts';
+import type { ThumbnailData } from '../../thumbnail/thumbnail-data.ts';
+import { tokensFor } from '../../text-template.ts';
+import { STYLE_PACK_LIMITS } from '../limits.ts';
+import type { Item, Value } from './values.ts';
+
+/** The most facts `status.list` lists. */
+export const STATUS_FACTS = 3;
+
+/** A text that may be empty as a value: an empty text is no value. */
+function textOrNull(text: string | undefined): string | null {
+  return text === undefined || text === '' ? null : text;
+}
+
+/** Every value a thumbnail's pack can read of `data`, by name. */
+export function thumbnailValues(data: Readonly<ThumbnailData>): Map<string, Value> {
+  const values = new Map<string, Value>();
+  for (const token of tokensFor('thumbnail')) {
+    values.set(`token.${token}`, textOrNull(data.values[token]));
+  }
+  const top = textOrNull(data.status[0]);
+  values.set('status.top', top);
+  values.set('status.topKind', top === null ? null : statusKind(top));
+  values.set('status.misses', textOrNull(data.misses));
+  values.set(
+    'status.list',
+    data.status.slice(0, STATUS_FACTS).map((text): Item => ({ text, kind: statusKind(text) })),
+  );
+  values.set(
+    'play.modList',
+    data.mods.slice(0, STYLE_PACK_LIMITS.mods).map((acronym): Item => ({ acronym })),
+  );
+  return values;
+}

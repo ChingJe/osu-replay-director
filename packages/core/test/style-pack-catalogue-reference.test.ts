@@ -22,6 +22,7 @@ import {
   SCENE_TEXT_INFO,
   SCENE_VALUE_INFO,
 } from '../src/style-pack/scene-names.ts';
+import { THUMBNAIL_VALUE_INFO } from '../src/style-pack/thumbnail-names.ts';
 
 const REFERENCE = fileURLToPath(
   new URL('../../../docs/reference/style-pack-catalogue.md', import.meta.url),
@@ -60,7 +61,7 @@ describe('the generated catalogue reference', () => {
     }
   });
 
-  it('names every value, list field, event, theme entry, function, scene value and limit', () => {
+  it('names every value, list field, event, theme entry, function, scene and thumbnail value and limit', () => {
     const names = [
       ...Object.keys(VALUES),
       ...Object.values(LIST_FIELDS).flatMap((fields) => Object.keys(fields)),
@@ -71,6 +72,7 @@ describe('the generated catalogue reference', () => {
       ...Object.keys(SCENE_VALUE_INFO),
       ...Object.keys(SCENE_FIELD_TYPES),
       ...Object.keys(SCENE_TEXT_INFO),
+      ...Object.keys(THUMBNAIL_VALUE_INFO),
       ...Object.keys(STYLE_PACK_LIMITS),
       // The names a pack reads that are not values of the play.
       ...Object.keys(OWN_VALUES),
@@ -94,6 +96,7 @@ describe('the generated catalogue reference', () => {
       ...Object.values(SCENE_VALUE_INFO).map((info) => info.description),
       ...Object.values(SCENE_FIELD_NOTES).map((info) => info.description),
       ...Object.values(SCENE_TEXT_INFO).map((info) => info.description),
+      ...Object.values(THUMBNAIL_VALUE_INFO).map((info) => info.description),
       ...Object.values(STYLE_PACK_LIMIT_INFO).map((info) => info.description),
       ...Object.values(OWN_VALUES).map((info) => info.description),
       ...Object.values(ENDS_INFO).map((info) => info.description),

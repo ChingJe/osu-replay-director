@@ -39,6 +39,10 @@ const {
   pathToFileURL(path.join(root, 'packages/core/src/style-pack/scene-names.ts')).href
 );
 
+const { THUMBNAIL_GENERAL_VALUES, THUMBNAIL_VALUE_INFO } = await import(
+  pathToFileURL(path.join(root, 'packages/core/src/style-pack/thumbnail-names.ts')).href
+);
+
 /** A markdown table; cells are written between backticks when `code` says so. */
 function table(head, rows) {
   const line = (cells) => `| ${cells.join(' | ')} |`;
@@ -228,6 +232,28 @@ function sceneSection() {
   ].join('\n');
 }
 
+function thumbnailSection() {
+  const rows = Object.keys(THUMBNAIL_VALUE_INFO).map((name) => [
+    code(name),
+    code(THUMBNAIL_VALUE_INFO[name].type),
+    unitOf(THUMBNAIL_VALUE_INFO[name]),
+    THUMBNAIL_VALUE_INFO[name].description,
+  ]);
+  return [
+    '## Thumbnails',
+    '',
+    'A pack for a thumbnail (`thumbnail`) is a still picture of 1280 × 720: it has no time, no',
+    'animations and no keyframes. It reads the values below, the theme, its parameters and its box,',
+    `and of the values of a play only ${[...THUMBNAIL_GENERAL_VALUES].map(code).join(', ')}; the pictures`,
+    '`player.avatar` and `beatmap.background` have no value when the thumbnail has none. Any other value',
+    'of a play (`hp`, `combo`, `time`…), the clock and the fields of a scene, every event, `since()` and',
+    '`transition()` are refused. The `token.…` values are the texts of the thumbnail’s own texts, so a',
+    'text typed in the thumbnail’s Data tab reaches the pack.',
+    '',
+    table(['Name', 'Type', 'Unit', 'Meaning'], rows),
+  ].join('\n');
+}
+
 function functionsSection() {
   const rows = Object.keys(functions.FUNCTIONS).map((name) => {
     const signature = functions.FUNCTIONS[name];
@@ -246,7 +272,7 @@ function functionsSection() {
     '',
     table(['Call', 'Result', 'Meaning'], rows),
     '',
-    `A colour stop with a position inside \`linear-gradient\` is written \`#rrggbb 80%\` (the program reads it as a call of \`${functions.STOP_FUNCTION}\`, which is not a function a pack writes).`,
+    `A colour stop with a position inside \`linear-gradient\` or \`radial-gradient\` is written \`#rrggbb 80%\` (the program reads it as a call of \`${functions.STOP_FUNCTION}\`, which is not a function a pack writes).`,
     '',
     '### Easings',
     '',
@@ -293,6 +319,8 @@ function catalogueReference() {
     themeSection(),
     '',
     sceneSection(),
+    '',
+    thumbnailSection(),
     '',
     functionsSection(),
     '',

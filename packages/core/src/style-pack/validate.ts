@@ -13,6 +13,7 @@
  */
 
 import { ELEMENT_TYPES } from '../styles/element-types.ts';
+import { THUMBNAIL_TYPE } from '../styles/element-types.ts';
 import type { StyledType } from '../styles/element-types.ts';
 import { isPlainObject } from '../field-checks.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
@@ -30,11 +31,13 @@ import { checkKeyframes } from './validate-keyframes.ts';
 import { checkRoot } from './validate-nodes.ts';
 import { checkEnabledIf, checkParams, registerParams } from './validate-params.ts';
 import { checkScene } from './validate-scene.ts';
+import { checkThumbnail } from './validate-thumbnail.ts';
 
 /** The element types a pack can style: not the playfield and videos, which are drawn by the program. */
 export const PACK_TYPES: readonly StyledType[] = [
   ...ELEMENT_TYPES.filter((type) => type !== 'playfield' && type !== 'video'),
   ...SCENE_KINDS,
+  THUMBNAIL_TYPE,
 ];
 
 const TOP_KEYS = [
@@ -394,6 +397,7 @@ export function validateStylePack(
   checkIdentity(context, json, options);
   checkBox(context, json);
   checkScene(context, json);
+  checkThumbnail(context, json);
   checkVars(context, json.vars);
   registerParams(context, json.params);
   const files = checkFiles(context, json, fileNames);

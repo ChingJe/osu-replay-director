@@ -191,6 +191,13 @@ Moves: the `key` of a moving item may read `name`, `live`, `rank`.
 | --- | --- | --- | --- |
 | `acronym` | `text` | - | The mod’s acronym (`HD`). |
 
+### `status.list`
+
+| Field | Type | Unit | Meaning |
+| --- | --- | --- | --- |
+| `text` | `text` | - | The fact (`#1`, `NEW TOP PLAY`, `FC`, `2 MISSES`). |
+| `kind` | `text` | - | What kind of fact it is: `first`, `topPlay`, `fc` or `miss`; no value for none. |
+
 ### `player.badgeImages`
 
 | Field | Type | Unit | Meaning |
@@ -484,6 +491,41 @@ text each is written as on the cards is the `<field>.text` below.
 | `player.playedAt.text` | `text` | - | - | The text of `player.playedAt` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
 | `player.pp.text` | `text` | - | `online` | The text of `player.pp` as the cards write it (thousands separators, `%`, `m:ss`…); no value when the data is missing. |
 
+## Thumbnails
+
+A pack for a thumbnail (`thumbnail`) is a still picture of 1280 × 720: it has no time, no
+animations and no keyframes. It reads the values below, the theme, its parameters and its box,
+and of the values of a play only `play.modList`, `player.avatar`, `beatmap.background`; the pictures
+`player.avatar` and `beatmap.background` have no value when the thumbnail has none. Any other value
+of a play (`hp`, `combo`, `time`…), the clock and the fields of a scene, every event, `since()` and
+`transition()` are refused. The `token.…` values are the texts of the thumbnail’s own texts, so a
+text typed in the thumbnail’s Data tab reaches the pack.
+
+| Name | Type | Unit | Meaning |
+| --- | --- | --- | --- |
+| `token.player` | `text` | - | Player name (`Auto` for Auto). The text of the `{player}` token, as the thumbnail’s own texts write it (what was typed in the Data tab, else the source’s); no value when it is empty. |
+| `token.artist` | `text` | - | The song’s artist. The text of the `{artist}` token, as the thumbnail’s own texts write it (what was typed in the Data tab, else the source’s); no value when it is empty. |
+| `token.title` | `text` | - | The song’s title. The text of the `{title}` token, as the thumbnail’s own texts write it (what was typed in the Data tab, else the source’s); no value when it is empty. |
+| `token.diff` | `text` | - | Difficulty name. The text of the `{diff}` token, as the thumbnail’s own texts write it (what was typed in the Data tab, else the source’s); no value when it is empty. |
+| `token.mapper` | `text` | - | The difficulty’s creator. The text of the `{mapper}` token, as the thumbnail’s own texts write it (what was typed in the Data tab, else the source’s); no value when it is empty. |
+| `token.stars` | `text` | - | Star rating under the mods, two decimals. The text of the `{stars}` token, as the thumbnail’s own texts write it (what was typed in the Data tab, else the source’s); no value when it is empty. |
+| `token.mods` | `text` | - | Mod acronyms run together (`HDDT`), `NM` without any. The text of the `{mods}` token, as the thumbnail’s own texts write it (what was typed in the Data tab, else the source’s); no value when it is empty. |
+| `token.acc` | `text` | - | Accuracy, two decimals, without `%`. The text of the `{acc}` token, as the thumbnail’s own texts write it (what was typed in the Data tab, else the source’s); no value when it is empty. |
+| `token.pp` | `text` | - | pp, rounded, without `pp`. The text of the `{pp}` token, as the thumbnail’s own texts write it (what was typed in the Data tab, else the source’s); no value when it is empty. |
+| `token.combo` | `text` | - | Highest combo of the play. The text of the `{combo}` token, as the thumbnail’s own texts write it (what was typed in the Data tab, else the source’s); no value when it is empty. |
+| `token.maxcombo` | `text` | - | The beatmap’s maximum combo. The text of the `{maxcombo}` token, as the thumbnail’s own texts write it (what was typed in the Data tab, else the source’s); no value when it is empty. |
+| `token.misses` | `text` | - | Number of misses. The text of the `{misses}` token, as the thumbnail’s own texts write it (what was typed in the Data tab, else the source’s); no value when it is empty. |
+| `token.rank` | `text` | - | Place on the beatmap’s leaderboard, without `#`. The text of the `{rank}` token, as the thumbnail’s own texts write it (what was typed in the Data tab, else the source’s); no value when it is empty. |
+| `token.status` | `text` | - | The least notable fact of the play’s status (`FC` or the misses), or what was typed. The text of the `{status}` token, as the thumbnail’s own texts write it (what was typed in the Data tab, else the source’s); no value when it is empty. |
+| `token.grade` | `text` | - | Grade letter (`SS`, `S`, `A`…). The text of the `{grade}` token, as the thumbnail’s own texts write it (what was typed in the Data tab, else the source’s); no value when it is empty. |
+| `token.skin` | `text` | - | The skin’s name. The text of the `{skin}` token, as the thumbnail’s own texts write it (what was typed in the Data tab, else the source’s); no value when it is empty. |
+| `token.date` | `text` | - | Date of the play, `YYYY-MM-DD`. The text of the `{date}` token, as the thumbnail’s own texts write it (what was typed in the Data tab, else the source’s); no value when it is empty. |
+| `token.beatmap_url` | `text` | - | The difficulty’s page on the osu! website. The text of the `{beatmap_url}` token, as the thumbnail’s own texts write it (what was typed in the Data tab, else the source’s); no value when it is empty. |
+| `status.top` | `text` | - | The most notable fact of the play’s status (`#1`, `NEW TOP PLAY`, `FC` or the misses), the text an automatic badge shows; no value when nothing is known. |
+| `status.topKind` | `text` | - | What kind of fact `status.top` is: `first`, `topPlay`, `fc` or `miss`; no value when it is none of them. |
+| `status.misses` | `text` | - | `FC` or the misses (`2 MISSES`); no value when they are not known. |
+| `status.list` | `list` | - | The facts of the play’s status, most notable first, at most three. |
+
 ## Functions
 
 An argument marked `?` may be left out, `...` may repeat. A function called with a missing
@@ -510,6 +552,7 @@ argument gives no value.
 | `mix(colour, colour, number)` | `colour` | `mix(a, b, t)`: the colour a at t = 0, b at t = 1. |
 | `luma(colour)` | `number` | `luma(colour)`: the relative luminance of the colour, 0 (black) to 1 (white), as WCAG 2.x defines it (the sRGB channels made linear, weighted 0.2126 red, 0.7152 green, 0.0722 blue). The alpha is ignored. |
 | `linear-gradient()` | `gradient` | A gradient: an angle, then colour stops (`linear-gradient(90deg, #fff, #000 80%)`). |
+| `radial-gradient()` | `gradient` | A round gradient: `circle`, then colour stops (`radial-gradient(circle, #0000 55%, #000000b3 130%)`). Its centre is the centre of the box it fills and its radius reaches the box’s farthest corner; a stop’s position is a share of that radius and may be above 100 %. Used as a fill, or as the colour of a text. |
 | `transition(number, number, easing)` | `number` | `transition(value, ms, easing)`: the value glides to each change over ms (only the values listed under Values `transition()` can smooth). |
 | `since(text)` | `number` | `since(event)`: milliseconds since the event last happened; no value if it has not. |
 | `length(text)` | `number` | The number of characters of a text, or of items of a list. |
@@ -531,7 +574,7 @@ argument gives no value.
 | `out-back(number)` | `easing` | `out-back(s)`: the easing `out-back` with the overshoot s (a number written out, 0 to 10; the bare name is 1.70158). |
 | `in-out-back(number)` | `easing` | `in-out-back(s)`: the easing `in-out-back` with the overshoot s (a number written out, 0 to 10; the bare name is 1.70158). |
 
-A colour stop with a position inside `linear-gradient` is written `#rrggbb 80%` (the program reads it as a call of `stop`, which is not a function a pack writes).
+A colour stop with a position inside `linear-gradient` or `radial-gradient` is written `#rrggbb 80%` (the program reads it as a call of `stop`, which is not a function a pack writes).
 
 ### Easings
 
@@ -587,6 +630,10 @@ unit counts things.
 | `separatorChars` | 2 | characters | The separator `thousands()` puts between thousands. |
 | `shadowBlur` | 32 | px | The blur of a shadow. |
 | `textBleed` | 64 | px | The room a text keeps round its glyphs for its shadow. |
+| `outlineWidth` | 32 | px | The width of a text’s outline. |
+| `glowBlur` | 64 | px | The blur of a text’s glow. |
+| `imageBlur` | 64 | reference px | The blur of an image. |
+| `blurredImages` | 4 | - | Images with a `blur`: each costs a filter pass of the frame. |
 | `nameChars` | 40 | characters | The pack’s name. |
 | `authorChars` | 80 | characters | The pack’s author. |
 | `licenseChars` | 80 | characters | The pack’s license. |

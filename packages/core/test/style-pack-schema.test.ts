@@ -61,6 +61,50 @@ describe('the JSON Schema of style.json', () => {
     }
   });
 
+  it('accepts the pack of a thumbnail', () => {
+    const pack = change((p) => {
+      p.type = 'thumbnail';
+      p.id = 'test:thumbnail.plain';
+      p.box = { width: 1280, height: 720, resize: 'scale' };
+      p.place = { x: 0, y: 0 };
+      p.root = [{ type: 'text', text: '{token.player}', x: 0, y: 0, size: 40 }];
+    });
+    expect(schemaAccepts(SCHEMA, SCHEMA, pack)).toBe(true);
+    expect(validateStylePack(pack, ['style.json']).ok).toBe(true);
+  });
+
+  it('accepts the outline, the glow, a gradient colour and the blur of an image, within their limits', () => {
+    const rooted = (node: Json): Json => change((p) => (p.root = [node]));
+    const good: Json[] = [
+      { type: 'text', text: 'a', outline: { width: 32, colour: '#000' } },
+      { type: 'text', text: 'a', outline: { width: 'hp * 4', colour: '#000' } },
+      { type: 'text', text: 'a', glow: { blur: 64, colour: '#fff', strength: 3 } },
+      { type: 'text', text: 'a', glow: { blur: 8, colour: '#fff' } },
+      { type: 'text', text: 'a', colour: 'radial-gradient(circle, #fff, #000 120%)' },
+      { type: 'image', src: 'player.avatar', blur: 64 },
+      { type: 'image', src: 'player.avatar', blur: 'hp * 8' },
+    ];
+    for (const node of good) {
+      expect(schemaAccepts(SCHEMA, SCHEMA, rooted(node)), JSON.stringify(node)).toBe(true);
+      expect(validateStylePack(rooted(node), ['style.json']).ok, JSON.stringify(node)).toBe(true);
+    }
+    const bad: Json[] = [
+      { type: 'text', text: 'a', outline: { width: 33, colour: '#000' } },
+      { type: 'text', text: 'a', outline: { colour: '#000' } },
+      { type: 'text', text: 'a', outline: { width: 2, colour: '#000', blur: 1 } },
+      { type: 'text', text: 'a', glow: { blur: 65, colour: '#fff' } },
+      { type: 'text', text: 'a', glow: { blur: 8, colour: '#fff', strength: 4 } },
+      { type: 'text', text: 'a', glow: { blur: 8, colour: '#fff', strength: 0 } },
+      { type: 'text', text: 'a', glow: { colour: '#fff' } },
+      { type: 'image', src: 'player.avatar', blur: 65 },
+      { type: 'image', src: 'player.avatar', blur: -1 },
+    ];
+    for (const node of bad) {
+      expect(schemaAccepts(SCHEMA, SCHEMA, rooted(node)), JSON.stringify(node)).toBe(false);
+      expect(validateStylePack(rooted(node), ['style.json']).ok, JSON.stringify(node)).toBe(false);
+    }
+  });
+
   it('accepts a trimmed, capped and joined line and italic text', () => {
     const pack = change((p) => {
       p.root = [

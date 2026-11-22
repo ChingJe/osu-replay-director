@@ -7,6 +7,7 @@
 
 import { LIST_FIELDS, VALUES } from './catalogue.ts';
 import { SCENE_VALUES } from './scene-names.ts';
+import { THUMBNAIL_VALUES } from './thumbnail-names.ts';
 import type { ExprScope } from './check-scope.ts';
 import { ExpressionError } from './expression.ts';
 import type { Expr } from './expression.ts';
@@ -46,7 +47,9 @@ export function checkFieldName(name: string, list: Expr, expr: Expr, scope: Expr
 export function listSource(expr: Expr, scope: ExprScope): string | null {
   switch (expr.kind) {
     case 'name':
-      return VALUES[expr.name]?.type === 'list' || SCENE_VALUES[expr.name] === 'list'
+      return VALUES[expr.name]?.type === 'list' ||
+        SCENE_VALUES[expr.name] === 'list' ||
+        THUMBNAIL_VALUES[expr.name] === 'list'
         ? expr.name
         : null;
     case 'var':
