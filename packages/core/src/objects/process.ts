@@ -61,7 +61,7 @@ export function formatCoordinate(formatVersion: number): (value: number) => numb
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
 
 /** Path lengths below this are treated as zero. */
-const ZERO_LENGTH_EPSILON = 1e-7;
+export const ZERO_LENGTH_EPSILON = 1e-7;
 
 function addVec(a: Readonly<Vec2>, b: Readonly<Vec2>): Vec2 {
   return { x: a.x + b.x, y: a.y + b.y };

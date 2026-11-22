@@ -5,12 +5,15 @@
  */
 
 import type { Beatmap, SliderData } from '../beatmap/types.ts';
-import { buildSliderPath, clampedSettings, formatCoordinate, formatTimeOffset } from './process.ts';
+import {
+  ZERO_LENGTH_EPSILON,
+  buildSliderPath,
+  clampedSettings,
+  formatCoordinate,
+  formatTimeOffset,
+} from './process.ts';
 import { computeSliderTiming } from './slider-events.ts';
 import { createTimingLookup } from './timing.ts';
-
-/** A path shorter than this is no path: the slider cannot repeat. */
-const ZERO_LENGTH_EPSILON = 1e-7;
 
 /**
  * The largest `endTime` among the hit objects `processBeatmap(beatmap, { mods: [] })` builds
@@ -46,8 +49,10 @@ export function lastObjectEndTime(beatmap: Beatmap): number {
         sliderTickRate,
         formatVersion: beatmap.formatVersion,
       });
+      const declared = time + (data.slides * data.length) / velocity;
+      // No usable declared length (or a value that is not a number): no bound, always built.
       const bound =
-        data.length > 0 ? time + (data.slides * data.length) / velocity : Number.POSITIVE_INFINITY;
+        data.length > 0 && Number.isFinite(declared) ? declared : Number.POSITIVE_INFINITY;
       sliders.push({ data, time, velocity, bound });
     }
   }
