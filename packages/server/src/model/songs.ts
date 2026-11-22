@@ -5,9 +5,9 @@ import {
   BeatmapParseError,
   fileIndexKey,
   isMd5Hex,
+  lastObjectEndTime,
   mainBpm,
   parseBeatmap,
-  processBeatmap,
 } from '@ord/core';
 import type { Beatmap, BeatmapSetInfo, DifficultyInfo, FileIndex } from '@ord/core';
 import { OrdError } from '../errors.ts';
@@ -57,15 +57,12 @@ function lastObjectTime(beatmap: Beatmap): number {
 
 /**
  * The main BPM (`DifficultyInfo.bpm`): the red lines up to the end of the last object, sliders'
- * ends included (lazer's `GetLastObjectTime`), which takes processing the beatmap.
+ * ends included (lazer's `GetLastObjectTime`).
  */
 function beatmapBpm(beatmap: Beatmap): number | null {
   let end: number;
   try {
-    end = processBeatmap(beatmap, { mods: [] }).hitObjects.reduce(
-      (time, object) => Math.max(time, object.endTime),
-      0,
-    );
+    end = lastObjectEndTime(beatmap);
   } catch {
     // A beatmap the player cannot process either; its objects' start times are close enough.
     end = lastObjectTime(beatmap);

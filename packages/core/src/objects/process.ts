@@ -27,6 +27,7 @@ import { PLAYFIELD_CENTRE, PLAYFIELD_HEIGHT, PLAYFIELD_WIDTH } from './playfield
 import { resolveHitSound } from './samples.ts';
 import { computeSliderTiming, generateSliderEvents, tailJudgeTime } from './slider-events.ts';
 import { createSliderPath, pathPositionAt } from './slider-path.ts';
+import type { SliderPath } from './slider-path.ts';
 import { applyStacking } from './stacking.ts';
 import { SAMPLE_POINT_LENIENCY, createTimingLookup } from './timing.ts';
 import type { TimingLookup } from './timing.ts';
@@ -46,6 +47,16 @@ const EARLY_VERSION_TIME_OFFSET = 24;
 /** Formats from this version on are written by lazer and keep fractional coordinates. */
 const FIRST_LAZER_VERSION = 128;
 
+/** The shift of every time in a beatmap of `formatVersion`. */
+export function formatTimeOffset(formatVersion: number): number {
+  return formatVersion < EARLY_VERSION_LIMIT ? EARLY_VERSION_TIME_OFFSET : 0;
+}
+
+/** Converts a coordinate from a file of `formatVersion` to the value stable works with. */
+export function formatCoordinate(formatVersion: number): (value: number) => number {
+  return formatVersion >= FIRST_LAZER_VERSION ? (value) => value : Math.trunc;
+}
+
 /** Shallowly writable version of a processed type, for use while building it. */
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
 
@@ -57,7 +68,7 @@ function addVec(a: Readonly<Vec2>, b: Readonly<Vec2>): Vec2 {
 }
 
 /** The settings clamped to the ranges stable enforces when it loads a beatmap. */
-function clampedSettings(settings: Readonly<BeatmapDifficulty>): BeatmapDifficulty {
+export function clampedSettings(settings: Readonly<BeatmapDifficulty>): BeatmapDifficulty {
   return {
     ...settings,
     circleSize: clamp(settings.circleSize, 0, 10),
@@ -146,28 +157,32 @@ function placedPosition(x: number, y: number, context: Context): Vec2 {
   };
 }
 
-function buildSlider(data: SliderData, context: Context): Mutable<Slider> {
-  const { beatmap, difficulty, timing, coordinate } = context;
-  const time = data.time + context.timeOffset;
-  const position = placedPosition(data.x, data.y, context);
+/**
+ * The path of a slider as `buildSlider` makes it. Control points are relative to the head;
+ * mirroring reflects them about it.
+ */
+export function buildSliderPath(
+  data: SliderData,
+  coordinate: (value: number) => number,
+  mirroredX: boolean,
+  mirroredY: boolean,
+): SliderPath {
   const headX = coordinate(clamp(data.x, 0, FILE_COORDINATE_LIMIT));
   const headY = coordinate(clamp(data.y, 0, FILE_COORDINATE_LIMIT));
-
-  // Control points are relative to the head; mirroring reflects them about it.
   const controlPoints: Vec2[] = [{ x: 0, y: 0 }];
   for (const point of data.curvePoints) {
     const x = coordinate(point.x) - headX;
     const y = coordinate(point.y) - headY;
-    controlPoints.push({
-      x: context.mirroredX ? -x : x,
-      y: context.mirroredY ? -y : y,
-    });
+    controlPoints.push({ x: mirroredX ? -x : x, y: mirroredY ? -y : y });
   }
-  const path = createSliderPath(
-    data.curveType,
-    controlPoints,
-    data.length > 0 ? data.length : null,
-  );
+  return createSliderPath(data.curveType, controlPoints, data.length > 0 ? data.length : null);
+}
+
+function buildSlider(data: SliderData, context: Context): Mutable<Slider> {
+  const { beatmap, difficulty, timing } = context;
+  const time = data.time + context.timeOffset;
+  const position = placedPosition(data.x, data.y, context);
+  const path = buildSliderPath(data, context.coordinate, context.mirroredX, context.mirroredY);
 
   // A slider without length cannot repeat: stable generated such repeats but
   // never judged them, so they are dropped.
@@ -388,7 +403,7 @@ function mirroring(mods: readonly AppliedMod[]): { mirroredX: boolean; mirroredY
  */
 export function processBeatmap(beatmap: Beatmap, options: ProcessOptions = {}): ProcessedBeatmap {
   const mods = normalizeMods(options.mods ?? []);
-  const timeOffset = beatmap.formatVersion < EARLY_VERSION_LIMIT ? EARLY_VERSION_TIME_OFFSET : 0;
+  const timeOffset = formatTimeOffset(beatmap.formatVersion);
   const settings = difficultyWithMods(beatmap.difficulty, mods);
   // The mods' settings are already in range (Difficulty Adjust may go beyond stable's).
   const difficulty = processDifficulty(
@@ -400,7 +415,7 @@ export function processBeatmap(beatmap: Beatmap, options: ProcessOptions = {}): 
     difficulty,
     timing,
     timeOffset,
-    coordinate: beatmap.formatVersion >= FIRST_LAZER_VERSION ? (value) => value : Math.trunc,
+    coordinate: formatCoordinate(beatmap.formatVersion),
     ...mirroring(mods),
   };
 
