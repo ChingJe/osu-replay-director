@@ -188,12 +188,12 @@ group#card 0,0 1920x1080
         text#combo-full 52,0 0x0 "/ 1,284x" numbers 40 w900 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
     group#pp-row 1490,512 0x0 opacity 0
       group#pp-line 0,0 0x0
-        group#pp-label 0,0 1018x63
+        group#pp-label 0,0 106x63
           rect#pp-label-strut 17,0 0x63 fill none
           polygon#pp-label-left 0,0 0x0 3 points 17,0..0,63 #d89379b87a closed fill #4aa3df
-          polygon#pp-label-right 1018,0 0x0 3 points -17,0..-17,63 #934dd602fe closed fill #4aa3df
-          text#pp-label-text 17,31.5 0x0 "{countUp(play.pp.text, var(--m620d1200))}" numbers 48 w900 left/middle #16181b
-        text#pp-fc 1040,10 0x0 "FC 597pp" body 30 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
+          polygon#pp-label-right 106,0 0x0 3 points -17,0..-17,63 #934dd602fe closed fill #4aa3df
+          text#pp-label-text 17,31.5 0x0 "0pp" numbers 48 w900 left/middle #16181b
+        text#pp-fc 128,10 0x0 "FC 597pp" body 30 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
     group#accuracy-row 1490,610 0x0 opacity 0
       text#accuracy 0,0 0x0 "0.00%" numbers 58 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
     group#counts-at 1490,708 0x0
@@ -406,12 +406,12 @@ group#card 0,0 1920x1080
         text#combo-full 52,0 0x0 "/ 1,284x" numbers 40 w900 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
     group#pp-row 1490,512 0x0 opacity 0
       group#pp-line 0,0 0x0
-        group#pp-label 0,0 1018x63
+        group#pp-label 0,0 106x63
           rect#pp-label-strut 17,0 0x63 fill none
           polygon#pp-label-left 0,0 0x0 3 points 17,0..0,63 #d89379b87a closed fill #4aa3df
-          polygon#pp-label-right 1018,0 0x0 3 points -17,0..-17,63 #934dd602fe closed fill #4aa3df
-          text#pp-label-text 17,31.5 0x0 "{countUp(play.pp.text, var(--m620d1200))}" numbers 48 w900 left/middle #16181b
-        text#pp-fc 1040,10 0x0 "FC 597pp" body 30 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
+          polygon#pp-label-right 106,0 0x0 3 points -17,0..-17,63 #934dd602fe closed fill #4aa3df
+          text#pp-label-text 17,31.5 0x0 "0pp" numbers 48 w900 left/middle #16181b
+        text#pp-fc 128,10 0x0 "FC 597pp" body 30 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
     group#accuracy-row 1490,610 0x0 opacity 0
       text#accuracy 0,0 0x0 "0.00%" numbers 58 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
     group#counts-at 1490,708 0x0
@@ -624,12 +624,12 @@ group#card 0,0 1920x1080
         text#combo-full 92,0 0x0 "/ 1,284x" numbers 40 w900 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
     group#pp-row 1490,512 0x0 opacity 0.81
       group#pp-line 0,0 0x0
-        group#pp-label 0,0 1018x63
+        group#pp-label 0,0 154x63
           rect#pp-label-strut 17,0 0x63 fill none
           polygon#pp-label-left 0,0 0x0 3 points 17,0..0,63 #d89379b87a closed fill #4aa3df
-          polygon#pp-label-right 1018,0 0x0 3 points -17,0..-17,63 #934dd602fe closed fill #4aa3df
-          text#pp-label-text 17,31.5 0x0 "{countUp(play.pp.text, var(--m620d1200))}" numbers 48 w900 left/middle #16181b
-        text#pp-fc 1040,10 0x0 "FC 597pp" body 30 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
+          polygon#pp-label-right 154,0 0x0 3 points -17,0..-17,63 #934dd602fe closed fill #4aa3df
+          text#pp-label-text 17,31.5 0x0 "225pp" numbers 48 w900 left/middle #16181b
+        text#pp-fc 176,10 0x0 "FC 597pp" body 30 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
     group#accuracy-row 1490,610 0x0 opacity 0.47
       text#accuracy 0,0 0x0 "18.46%" numbers 58 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
     group#counts-at 1490,708 0x0
@@ -842,12 +842,12 @@ group#card 0,0 1920x1080
         text#combo-full 132,0 0x0 "/ 1,284x" numbers 40 w900 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
     group#pp-row 1490,512 0x0
       group#pp-line 0,0 0x0
-        group#pp-label 0,0 1018x63
+        group#pp-label 0,0 154x63
           rect#pp-label-strut 17,0 0x63 fill none
           polygon#pp-label-left 0,0 0x0 3 points 17,0..0,63 #d89379b87a closed fill #4aa3df
-          polygon#pp-label-right 1018,0 0x0 3 points -17,0..-17,63 #934dd602fe closed fill #4aa3df
-          text#pp-label-text 17,31.5 0x0 "{countUp(play.pp.text, var(--m620d1200))}" numbers 48 w900 left/middle #16181b
-        text#pp-fc 1040,10 0x0 "FC 597pp" body 30 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
+          polygon#pp-label-right 154,0 0x0 3 points -17,0..-17,63 #934dd602fe closed fill #4aa3df
+          text#pp-label-text 17,31.5 0x0 "573pp" numbers 48 w900 left/middle #16181b
+        text#pp-fc 176,10 0x0 "FC 597pp" body 30 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
     group#accuracy-row 1490,610 0x0
       text#accuracy 0,0 0x0 "94.48%" numbers 58 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
     group#counts-at 1490,708 0x0
@@ -1074,12 +1074,12 @@ group#card 0,0 1920x1080
         text#combo-full 132,0 0x0 "/ 1,284x" numbers 40 w900 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
     group#pp-row 1490,512 0x0
       group#pp-line 0,0 0x0
-        group#pp-label 0,0 1018x63
+        group#pp-label 0,0 154x63
           rect#pp-label-strut 17,0 0x63 fill none
           polygon#pp-label-left 0,0 0x0 3 points 17,0..0,63 #d89379b87a closed fill #4aa3df
-          polygon#pp-label-right 1018,0 0x0 3 points -17,0..-17,63 #934dd602fe closed fill #4aa3df
-          text#pp-label-text 17,31.5 0x0 "{countUp(play.pp.text, var(--m620d1200))}" numbers 48 w900 left/middle #16181b
-        text#pp-fc 1040,10 0x0 "FC 597pp" body 30 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
+          polygon#pp-label-right 154,0 0x0 3 points -17,0..-17,63 #934dd602fe closed fill #4aa3df
+          text#pp-label-text 17,31.5 0x0 "584pp" numbers 48 w900 left/middle #16181b
+        text#pp-fc 176,10 0x0 "FC 597pp" body 30 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
     group#accuracy-row 1490,610 0x0
       text#accuracy 0,0 0x0 "98.61%" numbers 58 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
     group#counts-at 1490,708 0x0
@@ -1306,12 +1306,12 @@ group#card 0,0 1920x1080
         text#combo-full 132,0 0x0 "/ 1,284x" numbers 40 w900 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
     group#pp-row 1490,512 0x0
       group#pp-line 0,0 0x0
-        group#pp-label 0,0 1018x63
+        group#pp-label 0,0 154x63
           rect#pp-label-strut 17,0 0x63 fill none
           polygon#pp-label-left 0,0 0x0 3 points 17,0..0,63 #d89379b87a closed fill #4aa3df
-          polygon#pp-label-right 1018,0 0x0 3 points -17,0..-17,63 #934dd602fe closed fill #4aa3df
-          text#pp-label-text 17,31.5 0x0 "{countUp(play.pp.text, var(--m620d1200))}" numbers 48 w900 left/middle #16181b
-        text#pp-fc 1040,10 0x0 "FC 597pp" body 30 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
+          polygon#pp-label-right 154,0 0x0 3 points -17,0..-17,63 #934dd602fe closed fill #4aa3df
+          text#pp-label-text 17,31.5 0x0 "584pp" numbers 48 w900 left/middle #16181b
+        text#pp-fc 176,10 0x0 "FC 597pp" body 30 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
     group#accuracy-row 1490,610 0x0
       text#accuracy 0,0 0x0 "98.71%" numbers 58 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
     group#counts-at 1490,708 0x0
@@ -1538,12 +1538,12 @@ group#card 0,0 1920x1080
         text#combo-full 132,0 0x0 "/ 1,284x" numbers 40 w900 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
     group#pp-row 1490,512 0x0
       group#pp-line 0,0 0x0
-        group#pp-label 0,0 1018x63
+        group#pp-label 0,0 154x63
           rect#pp-label-strut 17,0 0x63 fill none
           polygon#pp-label-left 0,0 0x0 3 points 17,0..0,63 #d89379b87a closed fill #4aa3df
-          polygon#pp-label-right 1018,0 0x0 3 points -17,0..-17,63 #934dd602fe closed fill #4aa3df
-          text#pp-label-text 17,31.5 0x0 "{countUp(play.pp.text, var(--m620d1200))}" numbers 48 w900 left/middle #16181b
-        text#pp-fc 1040,10 0x0 "FC 597pp" body 30 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
+          polygon#pp-label-right 154,0 0x0 3 points -17,0..-17,63 #934dd602fe closed fill #4aa3df
+          text#pp-label-text 17,31.5 0x0 "584pp" numbers 48 w900 left/middle #16181b
+        text#pp-fc 176,10 0x0 "FC 597pp" body 30 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
     group#accuracy-row 1490,610 0x0
       text#accuracy 0,0 0x0 "98.71%" numbers 58 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
     group#counts-at 1490,708 0x0
@@ -1770,12 +1770,12 @@ group#card 0,0 1920x1080
         text#combo-full 132,0 0x0 "/ 1,284x" numbers 40 w900 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
     group#pp-row 1490,512 0x0
       group#pp-line 0,0 0x0
-        group#pp-label 0,0 1018x63
+        group#pp-label 0,0 154x63
           rect#pp-label-strut 17,0 0x63 fill none
           polygon#pp-label-left 0,0 0x0 3 points 17,0..0,63 #d89379b87a closed fill #4aa3df
-          polygon#pp-label-right 1018,0 0x0 3 points -17,0..-17,63 #934dd602fe closed fill #4aa3df
-          text#pp-label-text 17,31.5 0x0 "{countUp(play.pp.text, var(--m620d1200))}" numbers 48 w900 left/middle #16181b
-        text#pp-fc 1040,10 0x0 "FC 597pp" body 30 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
+          polygon#pp-label-right 154,0 0x0 3 points -17,0..-17,63 #934dd602fe closed fill #4aa3df
+          text#pp-label-text 17,31.5 0x0 "584pp" numbers 48 w900 left/middle #16181b
+        text#pp-fc 176,10 0x0 "FC 597pp" body 30 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
     group#accuracy-row 1490,610 0x0
       text#accuracy 0,0 0x0 "98.71%" numbers 58 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
     group#counts-at 1490,708 0x0
@@ -2003,12 +2003,12 @@ group#card 0,0 1920x1080
         text#combo-full 132,0 0x0 "/ 1,284x" numbers 40 w900 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
     group#pp-row 1490,512 0x0
       group#pp-line 0,0 0x0
-        group#pp-label 0,0 1018x63
+        group#pp-label 0,0 154x63
           rect#pp-label-strut 17,0 0x63 fill none
           polygon#pp-label-left 0,0 0x0 3 points 17,0..0,63 #d89379b87a closed fill #4aa3df
-          polygon#pp-label-right 1018,0 0x0 3 points -17,0..-17,63 #934dd602fe closed fill #4aa3df
-          text#pp-label-text 17,31.5 0x0 "{countUp(play.pp.text, var(--m620d1200))}" numbers 48 w900 left/middle #16181b
-        text#pp-fc 1040,10 0x0 "FC 597pp" body 30 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
+          polygon#pp-label-right 154,0 0x0 3 points -17,0..-17,63 #934dd602fe closed fill #4aa3df
+          text#pp-label-text 17,31.5 0x0 "584pp" numbers 48 w900 left/middle #16181b
+        text#pp-fc 176,10 0x0 "FC 597pp" body 30 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
     group#accuracy-row 1490,610 0x0
       text#accuracy 0,0 0x0 "98.71%" numbers 58 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
     group#counts-at 1490,708 0x0
@@ -2389,12 +2389,12 @@ group#card 0,0 1920x1080
         text#combo-full 132,0 0x0 "/ 1,284x" numbers 40 w900 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
     group#pp-row 1490,512 0x0
       group#pp-line 0,0 0x0
-        group#pp-label 0,0 1018x63
+        group#pp-label 0,0 154x63
           rect#pp-label-strut 17,0 0x63 fill none
           polygon#pp-label-left 0,0 0x0 3 points 17,0..0,63 #d89379b87a closed fill #4aa3df
-          polygon#pp-label-right 1018,0 0x0 3 points -17,0..-17,63 #934dd602fe closed fill #4aa3df
-          text#pp-label-text 17,31.5 0x0 "{countUp(play.pp.text, var(--m620d1200))}" numbers 48 w900 left/middle #16181b
-        text#pp-ss 1040,10 0x0 "SS pp" body 30 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
+          polygon#pp-label-right 154,0 0x0 3 points -17,0..-17,63 #934dd602fe closed fill #4aa3df
+          text#pp-label-text 17,31.5 0x0 "584pp" numbers 48 w900 left/middle #16181b
+        text#pp-ss 176,10 0x0 "SS pp" body 30 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
     group#accuracy-row 1490,610 0x0
       text#accuracy 0,0 0x0 "98.71%" numbers 58 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
     group#counts-at 1490,708 0x0
@@ -2525,12 +2525,12 @@ group#card 0,0 1920x1080
         text#combo-full 132,0 0x0 "/ 1,284x" numbers 40 w900 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
     group#pp-row 1490,512 0x0
       group#pp-line 0,0 0x0
-        group#pp-label 0,0 1018x63
+        group#pp-label 0,0 154x63
           rect#pp-label-strut 17,0 0x63 fill none
           polygon#pp-label-left 0,0 0x0 3 points 17,0..0,63 #d89379b87a closed fill #4aa3df
-          polygon#pp-label-right 1018,0 0x0 3 points -17,0..-17,63 #934dd602fe closed fill #4aa3df
-          text#pp-label-text 17,31.5 0x0 "{countUp(play.pp.text, var(--m620d1200))}" numbers 48 w900 left/middle #16181b
-        text#pp-fc 1040,10 0x0 "FC 597pp" body 30 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
+          polygon#pp-label-right 154,0 0x0 3 points -17,0..-17,63 #934dd602fe closed fill #4aa3df
+          text#pp-label-text 17,31.5 0x0 "584pp" numbers 48 w900 left/middle #16181b
+        text#pp-fc 176,10 0x0 "FC 597pp" body 30 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
     group#accuracy-row 1490,610 0x0
       text#accuracy 0,0 0x0 "98.71%" numbers 58 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
     group#counts-at 1490,708 0x0
@@ -2971,12 +2971,12 @@ group#card 0,0 1920x1080
         text#combo-full 132,0 0x0 "/ 1,284x" numbers 40 w900 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
     group#pp-row 1490,512 0x0
       group#pp-line 0,0 0x0
-        group#pp-label 0,0 1018x63
+        group#pp-label 0,0 154x63
           rect#pp-label-strut 17,0 0x63 fill none
           polygon#pp-label-left 0,0 0x0 3 points 17,0..0,63 #d89379b87a closed fill #4aa3df
-          polygon#pp-label-right 1018,0 0x0 3 points -17,0..-17,63 #934dd602fe closed fill #4aa3df
-          text#pp-label-text 17,31.5 0x0 "{countUp(play.pp.text, var(--m620d1200))}" numbers 48 w900 left/middle #16181b
-        text#pp-fc 1040,10 0x0 "FC 597pp" body 30 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
+          polygon#pp-label-right 154,0 0x0 3 points -17,0..-17,63 #934dd602fe closed fill #4aa3df
+          text#pp-label-text 17,31.5 0x0 "584pp" numbers 48 w900 left/middle #16181b
+        text#pp-fc 176,10 0x0 "FC 597pp" body 30 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
     group#accuracy-row 1490,610 0x0
       text#accuracy 0,0 0x0 "98.71%" numbers 58 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
     group#counts-at 1490,708 0x0
@@ -3192,12 +3192,12 @@ group#card 0,0 1920x1080
         text#combo-full 132,0 0x0 "/ 1,284x" numbers 40 w900 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
     group#pp-row 1490,512 0x0
       group#pp-line 0,0 0x0
-        group#pp-label 0,0 1018x63
+        group#pp-label 0,0 154x63
           rect#pp-label-strut 17,0 0x63 fill none
           polygon#pp-label-left 0,0 0x0 3 points 17,0..0,63 #d89379b87a closed fill #4aa3df
-          polygon#pp-label-right 1018,0 0x0 3 points -17,0..-17,63 #934dd602fe closed fill #4aa3df
-          text#pp-label-text 17,31.5 0x0 "{countUp(play.pp.text, var(--m620d1200))}" numbers 48 w900 left/middle #16181b
-        text#pp-fc 1040,10 0x0 "FC 597pp" body 30 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
+          polygon#pp-label-right 154,0 0x0 3 points -17,0..-17,63 #934dd602fe closed fill #4aa3df
+          text#pp-label-text 17,31.5 0x0 "584pp" numbers 48 w900 left/middle #16181b
+        text#pp-fc 176,10 0x0 "FC 597pp" body 30 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
     group#accuracy-row 1490,610 0x0
       text#accuracy 0,0 0x0 "98.71%" numbers 58 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
     group#counts-at 1490,708 0x0
@@ -3413,12 +3413,12 @@ group#card 0,0 1920x1080
         text#combo-full 132,0 0x0 "/ 1,284x" numbers 40 w900 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
     group#pp-row 1490,512 0x0
       group#pp-line 0,0 0x0
-        group#pp-label 0,0 1018x63
+        group#pp-label 0,0 154x63
           rect#pp-label-strut 17,0 0x63 fill none
           polygon#pp-label-left 0,0 0x0 3 points 17,0..0,63 #d89379b87a closed fill #4aa3df
-          polygon#pp-label-right 1018,0 0x0 3 points -17,0..-17,63 #934dd602fe closed fill #4aa3df
-          text#pp-label-text 17,31.5 0x0 "{countUp(play.pp.text, var(--m620d1200))}" numbers 48 w900 left/middle #16181b
-        text#pp-fc 1040,10 0x0 "FC 597pp" body 30 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
+          polygon#pp-label-right 154,0 0x0 3 points -17,0..-17,63 #934dd602fe closed fill #4aa3df
+          text#pp-label-text 17,31.5 0x0 "584pp" numbers 48 w900 left/middle #16181b
+        text#pp-fc 176,10 0x0 "FC 597pp" body 30 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
     group#accuracy-row 1490,610 0x0
       text#accuracy 0,0 0x0 "98.71%" numbers 58 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
     group#counts-at 1490,708 0x0
@@ -3645,12 +3645,12 @@ group#card 0,0 1920x1080
         text#combo-full 132,0 0x0 "/ 1,284x" numbers 40 w900 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
     group#pp-row 1490,512 0x0
       group#pp-line 0,0 0x0
-        group#pp-label 0,0 1018x63
+        group#pp-label 0,0 154x63
           rect#pp-label-strut 17,0 0x63 fill none
           polygon#pp-label-left 0,0 0x0 3 points 17,0..0,63 #d89379b87a closed fill #4aa3df
-          polygon#pp-label-right 1018,0 0x0 3 points -17,0..-17,63 #934dd602fe closed fill #4aa3df
-          text#pp-label-text 17,31.5 0x0 "{countUp(play.pp.text, var(--m620d1200))}" numbers 48 w900 left/middle #16181b
-        text#pp-fc 1040,10 0x0 "FC 597pp" body 30 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
+          polygon#pp-label-right 154,0 0x0 3 points -17,0..-17,63 #934dd602fe closed fill #4aa3df
+          text#pp-label-text 17,31.5 0x0 "584pp" numbers 48 w900 left/middle #16181b
+        text#pp-fc 176,10 0x0 "FC 597pp" body 30 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
     group#accuracy-row 1490,610 0x0
       text#accuracy 0,0 0x0 "98.71%" numbers 58 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
     group#counts-at 1490,708 0x0
@@ -3824,12 +3824,12 @@ group#card 0,0 1920x1080
         text#combo-full 132,0 0x0 "/ 1,284x" numbers 40 w900 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
     group#pp-row 1490,512 0x0
       group#pp-line 0,0 0x0
-        group#pp-label 0,0 1018x63
+        group#pp-label 0,0 154x63
           rect#pp-label-strut 17,0 0x63 fill none
           polygon#pp-label-left 0,0 0x0 3 points 17,0..0,63 #d89379b87a closed fill #4aa3df
-          polygon#pp-label-right 1018,0 0x0 3 points -17,0..-17,63 #934dd602fe closed fill #4aa3df
-          text#pp-label-text 17,31.5 0x0 "{countUp(play.pp.text, var(--m620d1200))}" numbers 48 w900 left/middle #16181b
-        text#pp-fc 1040,10 0x0 "FC 597pp" body 30 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
+          polygon#pp-label-right 154,0 0x0 3 points -17,0..-17,63 #934dd602fe closed fill #4aa3df
+          text#pp-label-text 17,31.5 0x0 "584pp" numbers 48 w900 left/middle #16181b
+        text#pp-fc 176,10 0x0 "FC 597pp" body 30 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
     group#accuracy-row 1490,610 0x0
       text#accuracy 0,0 0x0 "98.71%" numbers 58 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
     group#counts-at 1490,708 0x0
@@ -3956,12 +3956,12 @@ group#card 0,0 1920x1080
         text#combo-full 132,0 0x0 "/ 1,284x" numbers 40 w900 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
     group#pp-row 1490,512 0x0
       group#pp-line 0,0 0x0
-        group#pp-label 0,0 1018x63
+        group#pp-label 0,0 154x63
           rect#pp-label-strut 17,0 0x63 fill none
           polygon#pp-label-left 0,0 0x0 3 points 17,0..0,63 #d89379b87a closed fill #4aa3df
-          polygon#pp-label-right 1018,0 0x0 3 points -17,0..-17,63 #934dd602fe closed fill #4aa3df
-          text#pp-label-text 17,31.5 0x0 "{countUp(play.pp.text, var(--m620d1200))}" numbers 48 w900 left/middle #16181b
-        text#pp-fc 1040,10 0x0 "FC 597pp" body 30 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
+          polygon#pp-label-right 154,0 0x0 3 points -17,0..-17,63 #934dd602fe closed fill #4aa3df
+          text#pp-label-text 17,31.5 0x0 "584pp" numbers 48 w900 left/middle #16181b
+        text#pp-fc 176,10 0x0 "FC 597pp" body 30 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
     group#accuracy-row 1490,610 0x0
       text#accuracy 0,0 0x0 "98.71%" numbers 58 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
     group#counts-at 1490,708 0x0
@@ -4187,12 +4187,12 @@ group#card 0,0 1920x1080
         text#combo-full 132,0 0x0 "/ 1,284x" numbers 40 w900 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
     group#pp-row 1490,512 0x0
       group#pp-line 0,0 0x0
-        group#pp-label 0,0 1018x63
+        group#pp-label 0,0 154x63
           rect#pp-label-strut 17,0 0x63 fill none
           polygon#pp-label-left 0,0 0x0 3 points 17,0..0,63 #d89379b87a closed fill #4aa3df
-          polygon#pp-label-right 1018,0 0x0 3 points -17,0..-17,63 #934dd602fe closed fill #4aa3df
-          text#pp-label-text 17,31.5 0x0 "{countUp(play.pp.text, var(--m620d1200))}" numbers 48 w900 left/middle #16181b
-        text#pp-fc 1040,10 0x0 "FC 597pp" body 30 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
+          polygon#pp-label-right 154,0 0x0 3 points -17,0..-17,63 #934dd602fe closed fill #4aa3df
+          text#pp-label-text 17,31.5 0x0 "584pp" numbers 48 w900 left/middle #16181b
+        text#pp-fc 176,10 0x0 "FC 597pp" body 30 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
     group#accuracy-row 1490,610 0x0
       text#accuracy 0,0 0x0 "98.71%" numbers 58 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
     group#counts-at 1490,708 0x0

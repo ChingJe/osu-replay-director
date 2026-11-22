@@ -129,7 +129,7 @@ export function rightColumn(context: PartContext): StyleNode {
           children: [
             ppLabel(
               'pp-label',
-              count('play.pp.text', 620),
+              `countUp(play.pp.text, ${motions.progress({ delay: 620, duration: 1200 })})`,
               ACCENT,
               'play.failedAt == null and play.pp != null',
             ),
