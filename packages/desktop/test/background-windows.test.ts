@@ -30,7 +30,10 @@ describe('backgroundSwitches', () => {
   });
 
   it('keeps the features already disabled and does not repeat itself', () => {
-    expect(backgroundSwitches('A,B')[0]).toEqual(['disable-features', 'A,B,CalculateNativeWinOcclusion']);
+    expect(backgroundSwitches('A,B')[0]).toEqual([
+      'disable-features',
+      'A,B,CalculateNativeWinOcclusion',
+    ]);
     expect(backgroundSwitches('CalculateNativeWinOcclusion')[0]).toEqual([
       'disable-features',
       'CalculateNativeWinOcclusion',

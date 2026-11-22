@@ -140,7 +140,8 @@ if (process.env.ORD_MUTE_AUDIO === '1') {
 
 if (backgroundWindows) {
   const existing = app.commandLine.getSwitchValue('disable-features');
-  for (const [name, value] of backgroundSwitches(existing)) app.commandLine.appendSwitch(name, value);
+  for (const [name, value] of backgroundSwitches(existing))
+    app.commandLine.appendSwitch(name, value);
 }
 
 // Must run before the app is ready. `standard` and `secure` give ord:// URLs
