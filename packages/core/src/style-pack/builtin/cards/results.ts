@@ -755,7 +755,7 @@ function rightColumn(context: PartContext): StyleNode {
     ]),
     cardText(context, {
       id: 'source',
-      visible: 'var(--ppSource)',
+      visible: 'var(--ppSource) and play.pp != null',
       text: 'pp · {play.calculator.text}',
       x: 1840,
       y: 1004,
