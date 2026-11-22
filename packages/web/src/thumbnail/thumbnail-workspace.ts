@@ -12,19 +12,12 @@ import {
   THUMBNAIL_LIMITS,
   THUMBNAIL_SIZES,
   THUMBNAIL_TYPE_NAMES,
-  THUMBNAIL_TYPE,
-  applyStyle,
-  defaultOptions,
-  resolveOptions,
   thumbnailData,
 } from '@ord/core';
 import type {
   AddableThumbnailType,
   AssetRef,
   ComponentTheme,
-  InstalledStylePack,
-  OptionValue,
-  StyleDefinition,
   ThumbnailDesign,
   ThumbnailElement,
 } from '@ord/core';
