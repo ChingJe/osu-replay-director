@@ -13,7 +13,7 @@ import { STYLE_PACK_LIMITS } from '../limits.ts';
 import type { Item, Value } from './values.ts';
 
 /** The most facts `status.list` lists. */
-export const STATUS_FACTS = 3;
+const STATUS_FACTS = 3;
 
 /** A text that may be empty as a value: an empty text is no value. */
 function textOrNull(text: string | undefined): string | null {

@@ -20,7 +20,7 @@ export interface GradientStop {
 }
 
 /** A linear gradient; the angle is in degrees as in CSS (0 points up, 90 points right). */
-export interface LinearGradient {
+interface LinearGradient {
   readonly kind: 'gradient';
   readonly radial?: undefined;
   readonly angle: number;

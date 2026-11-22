@@ -32,12 +32,12 @@ export function stopPositions(stops: readonly GradientStop[]): number[] {
  * The radius of a radial gradient over a box `width` × `height`: from the centre of the box to
  * its farthest corner (the CSS `circle` that is not given a size).
  */
-export function radialRadius(width: number, height: number): number {
+function radialRadius(width: number, height: number): number {
   return Math.hypot(width, height) / 2;
 }
 
 /** A radial gradient laid over a box, ready for a renderer whose stops lie from 0 to 1. */
-export interface RadialLayout {
+interface RadialLayout {
   /** The radius the stops from 0 to 1 are spread over, px: the box's reach, or beyond it. */
   readonly radius: number;
   /** The stops' positions along that radius, each 0 to 1 and none before the one before it. */

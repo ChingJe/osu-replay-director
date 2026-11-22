@@ -3,11 +3,7 @@
  * image: how each is written and checked, what the frame says of it, and the limits.
  */
 import { describe, expect, it } from 'vitest';
-import {
-  radialLayout,
-  radialRadius,
-  stopPositions,
-} from '../src/style-pack/run/gradient-geometry.ts';
+import { radialLayout, stopPositions } from '../src/style-pack/run/gradient-geometry.ts';
 import type { GradientStop, RadialGradient } from '../src/style-pack/run/values.ts';
 import { formatStylePackError, validateStylePack } from '../src/style-pack/validate.ts';
 import { frameOf, only, packWith } from './style-pack-run-fixtures.ts';
@@ -112,9 +108,10 @@ describe('radial-gradient()', () => {
 
 describe('the geometry of gradients', () => {
   it('has a radial gradient reach the box’s farthest corner', () => {
-    expect(radialRadius(1280, 720)).toBeCloseTo(Math.hypot(640, 360), 9);
-    expect(radialRadius(6, 8)).toBe(5);
-    expect(radialRadius(0, 0)).toBe(0);
+    const stops = [stop(1, 0), stop(2, 1)];
+    expect(radialLayout(stops, 1280, 720).radius).toBeCloseTo(Math.hypot(640, 360), 9);
+    expect(radialLayout(stops, 6, 8).radius).toBe(5);
+    expect(radialLayout(stops, 0, 0).radius).toBe(0);
   });
 
   it('spreads the stops that have no position between the ones that have', () => {
