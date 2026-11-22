@@ -43,6 +43,7 @@ import {
 } from './system-rows.ts';
 import { autoLoadLeaderboardControl } from './online-rows.ts';
 import { updateCheckControl } from './update-rows.ts';
+import { ffmpegFramesControl, studioMemoryControl } from './performance-rows.ts';
 import { importVideosControl, importVideosNote } from './import-rows.ts';
 import { libraryUseControl, settingsFileControl } from './portability-rows.ts';
 import {
@@ -77,6 +78,7 @@ export const CATEGORY_ICONS: Readonly<Record<SettingsCategory, IconName>> = {
   appearance: 'sliders-horizontal',
   playback: 'play',
   video: 'film',
+  performance: 'gauge',
   shortcuts: 'keyboard',
   privacy: 'lock',
 };
@@ -153,6 +155,8 @@ export const BUILDERS: Readonly<
   loudness: { build: loudnessControl },
   'output-folder': { build: outputFolderControl },
   'file-name': { build: fileNameControl },
+  'studio-memory': { build: studioMemoryControl },
+  'ffmpeg-frames': { build: ffmpegFramesControl },
   shortcuts: { build: shortcutsControl },
   privacy: { build: privacyControl },
 };

@@ -30,6 +30,8 @@ import type { ExportPrefs, PlaybackPrefs } from './export-prefs.ts';
 import { DEFAULT_LIBRARY_PREFS, parseLibraryPrefs } from './library-prefs.ts';
 import { DEFAULT_MEDIA_PREFS, parseMediaPrefs } from './media-prefs.ts';
 import type { MediaPrefs } from './media-prefs.ts';
+import { DEFAULT_PERFORMANCE_PREFS, parsePerformancePrefs } from './performance-prefs.ts';
+import type { PerformancePrefs } from './performance-prefs.ts';
 import type { LibraryPrefs } from './library-prefs.ts';
 import { DEFAULT_SONG_SELECT_PREFS, parseSongSelectPrefs } from './song-select-prefs.ts';
 import type { SongSelectPrefs } from './song-select-prefs.ts';
@@ -82,6 +84,8 @@ export interface Prefs {
   media: MediaPrefs;
   /** How the user sized the studio's panels. */
   studio: StudioLayoutPrefs;
+  /** What this computer spends memory on for speed (the settings' Performance category). */
+  performance: PerformancePrefs;
   /**
    * Whether the app looks for a newer version by itself (Settings > General; the main process
    * reads it from the settings of this computer, `UPDATE_CHECK_SETTING`).
@@ -154,6 +158,7 @@ export const DEFAULT_PREFS: Readonly<Prefs> = Object.freeze({
   keymap: DEFAULT_KEYMAP,
   media: DEFAULT_MEDIA_PREFS,
   studio: DEFAULT_STUDIO_LAYOUT,
+  performance: DEFAULT_PERFORMANCE_PREFS,
   updateCheck: true,
 });
 
@@ -215,6 +220,7 @@ export function parsePrefs(raw: unknown): Prefs {
     keymap: parseKeymap(source.keymap),
     media: parseMediaPrefs(source.media),
     studio: parseStudioLayout(source.studio),
+    performance: parsePerformancePrefs(source.performance),
     updateCheck:
       typeof source[UPDATE_CHECK_SETTING] === 'boolean'
         ? source[UPDATE_CHECK_SETTING]

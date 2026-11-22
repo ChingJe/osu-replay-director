@@ -326,6 +326,25 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     ['file name', 'filename', 'template', 'token', 'player', 'title', 'mods'],
   ),
   topic(
+    'settings-studio-memory',
+    'Studio memory limit',
+    [
+      'The most memory the studio’s preview keeps of what it has decoded: video frames, the sound of the video files on the timeline, and the parts of those files it has read. Keeping them is what lets playing and moving around the timeline go on without decoding the same thing again.',
+      'When the limit is full, what is farthest from the playhead is let go of first, never the picture on show or the sound being played. A lower limit uses less memory, and jumping back to a place you left decodes it again, which takes a moment. A higher one keeps more of a long project ready. The default of 1.5 GB suits most computers; the change applies at once, with no restart.',
+      'The app’s other memory (the beatmap, the skin, the interface) is not counted in it, so the studio uses more than the limit in all.',
+    ],
+    ['memory', 'ram', 'cache', 'studio', 'preview', 'video', 'frames', 'limit', 'decoded'],
+  ),
+  topic(
+    'settings-ffmpeg-frames',
+    'Frames in flight to ffmpeg',
+    [
+      'With the ffmpeg encoder, each frame is drawn, read back from the graphics card and handed to ffmpeg. This is how many frames may be on that way at once. Each takes a buffer of its own, about 3 MB at 1080p and 12 MB at 4K.',
+      'Too few leave the drawing waiting for ffmpeg’s answer after every frame; more hide that wait, until ffmpeg itself is the slowest part and more help no further. The video file is the same at any number: only the time and the memory differ.',
+    ],
+    ['ffmpeg', 'export', 'speed', 'frames', 'buffer', 'queue', 'pipeline', 'memory'],
+  ),
+  topic(
     'settings-shortcuts',
     'Changing shortcut keys',
     [

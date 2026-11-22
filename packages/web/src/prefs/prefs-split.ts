@@ -8,7 +8,8 @@
  *   the shortcut keys, how media files are brought in, and the layout preset new projects start from;
  * - this computer's: the volume, whether the library plays a preview of the selected song and
  *   loads leaderboards by itself, the library screen's tab, filter, sorts and selection, the
- *   studio's panel sizes and which sections of its library panel are folded, whether the app
+ *   studio's panel sizes and which sections of its library panel are folded, the memory the
+ *   studio and the ffmpeg export may spend for speed, whether the app
  *   looks for a newer version, the preview's
  *   audio offset, the encoder (what the computer can encode) and the output folder.
  *
@@ -61,6 +62,7 @@ export function splitPrefs(prefs: Prefs): { portable: SettingsObject; machine: S
     library: prefs.library,
     songSelect: prefs.songSelect,
     studio: prefs.studio,
+    performance: prefs.performance,
     [UPDATE_CHECK_SETTING]: prefs.updateCheck,
     playback: { audioOffsetMs: playback.audioOffsetMs },
     export: {
@@ -93,11 +95,14 @@ function overlay(base: unknown, over: unknown): unknown {
  * where this computer writes its videos.
  */
 function withoutMachineFields(portable: unknown): unknown {
-  if (!isPlainObject(portable) || !isPlainObject(portable.export)) return portable;
-  const { output } = portable.export;
-  if (!isPlainObject(output)) return portable;
+  if (!isPlainObject(portable)) return portable;
+  // How much memory this computer spends on speed is its own, whatever the file says.
+  const { performance: _performance, ...rest } = portable;
+  if (!isPlainObject(rest.export)) return rest;
+  const { output } = rest.export;
+  if (!isPlainObject(output)) return rest;
   const { folder: _folder, ...keptOutput } = output;
-  return { ...portable, export: { ...portable.export, output: keptOutput } };
+  return { ...rest, export: { ...rest.export, output: keptOutput } };
 }
 
 /** The prefs' stored form, put together from its two halves (either may be missing). */

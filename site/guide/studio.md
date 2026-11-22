@@ -136,6 +136,20 @@ space, **Copied** is a private copy, and **Converted** was made from another for
 
 A replay, beatmap or skin belongs in the library, not here: a card offers **Open in Library**.
 
+## Memory
+
+The studio keeps what it has decoded (video frames, the sound of the video files on the timeline and
+the parts of those files it has read) so that playing and moving around the timeline does not decode
+the same thing again. **Settings → Performance → Studio memory limit** sets how much memory that may
+take in all: 512 MB to 4 GB, 1.5 GB to start with. When the limit is full, what is farthest from the
+playhead is let go of first, and never the picture on show or the sound being played.
+
+- A **lower** limit uses less memory; jumping back to a place you left then decodes it again, which
+  takes a moment.
+- A **higher** limit keeps more of a long project ready, if your computer has the memory to spare.
+- The change applies at once, with no restart. The app's other memory (the interface, the beatmap,
+  the skin) is not counted, so the studio uses more than the limit in all.
+
 ## Transitions
 
 A transition blends one clip into the next, or fades a clip in or out. Open the **Transitions** tab

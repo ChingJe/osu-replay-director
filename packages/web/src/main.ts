@@ -61,6 +61,7 @@ import type { MountedPlayback } from './play/playback-types.ts';
 import { DEFAULT_PREFS, mergeAutoChange } from './prefs/prefs.ts';
 import type { Prefs } from './prefs/prefs.ts';
 import { flushPrefs, initPrefs, loadPrefs, savePrefs } from './prefs/prefs-store.ts';
+import { mediaMemory } from './render/media/media-memory.ts';
 import type { ProjectPlay, ReplayInfo } from '@ord/core';
 import { initialState, showingProjects } from './shell/library-state.ts';
 import { revealPlay } from './shell/project-groups.ts';
@@ -185,12 +186,19 @@ async function canLeavePlayer(): Promise<boolean> {
   });
 }
 
-/** Remembers `next` and applies what the whole page follows: the theme and the shortcut keys. */
+/** Gives the decoded media the memory the user allows the studio (what is over a lowered limit goes at once). */
+function applyMemoryLimit(performance: Prefs['performance']): void {
+  mediaMemory.setLimit(performance.studioMemoryMb * 1024 * 1024);
+}
+
+/** Remembers `next` and applies what the whole page follows: the theme, the shortcut keys and the memory limit. */
 function rememberPrefs(next: Prefs): void {
   const appearanceChanged = next.appearance !== prefs.appearance;
   const shortcutsChanged = next.shortcuts !== prefs.shortcuts;
   const keymapChanged = next.keymap !== prefs.keymap;
+  const performanceChanged = next.performance !== prefs.performance;
   prefs = next;
+  if (performanceChanged) applyMemoryLimit(prefs.performance);
   if (appearanceChanged) applyAppearance(document.documentElement, prefs.appearance);
   if (shortcutsChanged) setShortcutOverrides(prefs.shortcuts);
   if (keymapChanged) setTimelineKeymap(prefs.keymap);
@@ -341,6 +349,7 @@ async function start(): Promise<void> {
     document.documentElement.removeAttribute('data-booting');
   }
   prefs = loadPrefs();
+  applyMemoryLimit(prefs.performance);
   // The stylesheets select on the root's appearance attributes; they are set before anything shows.
   applyAppearance(document.documentElement, prefs.appearance);
   // The key handling and the shortcut lists follow the keys the user rebound.

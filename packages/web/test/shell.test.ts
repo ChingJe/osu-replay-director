@@ -7,6 +7,7 @@ import { DEFAULT_PREFS, parsePrefs, withNaturalPart } from '../src/prefs/prefs.t
 import { joinPrefs, splitPrefs } from '../src/prefs/prefs-split.ts';
 import type { Prefs } from '../src/prefs/prefs.ts';
 import { DEFAULT_MEDIA_PREFS } from '../src/prefs/media-prefs.ts';
+import { DEFAULT_PERFORMANCE_PREFS } from '../src/prefs/performance-prefs.ts';
 import { DEFAULT_STUDIO_LAYOUT, parseStudioLayout } from '../src/prefs/studio-layout-prefs.ts';
 import { EMPTY_FILTER } from '../src/library/filter.ts';
 import { DEFAULT_APPEARANCE } from '../src/prefs/appearance-prefs.ts';
@@ -145,6 +146,7 @@ describe('remembered choices', () => {
       keymap: 'premiere',
       media: DEFAULT_MEDIA_PREFS,
       studio: DEFAULT_STUDIO_LAYOUT,
+      performance: DEFAULT_PERFORMANCE_PREFS,
       updateCheck: true,
     });
     expect(parsePrefs(null)).toEqual(DEFAULT_PREFS);
@@ -316,6 +318,7 @@ describe('remembered choices', () => {
         styleFolds: { 'style:hp': false, 'packs:hp': true },
         markerKinds: ['miss', 'hit100'],
       },
+      performance: { studioMemoryMb: 768, ffmpegFramesInFlight: 8 },
       updateCheck: false,
     };
     const { portable, machine } = splitPrefs(prefs);

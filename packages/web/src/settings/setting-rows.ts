@@ -18,6 +18,7 @@ export const SETTINGS_CATEGORIES = [
   'appearance',
   'playback',
   'video',
+  'performance',
   'shortcuts',
   'privacy',
 ] as const;
@@ -52,6 +53,10 @@ export const CATEGORY_INFO: Readonly<Record<SettingsCategory, CategoryInfo>> = {
   video: {
     title: 'Video export',
     lead: 'What every export starts from.',
+  },
+  performance: {
+    title: 'Performance',
+    lead: 'What this computer spends memory on for speed. These are not part of exported settings.',
   },
   shortcuts: {
     title: 'Keyboard shortcuts',
@@ -569,6 +574,25 @@ export const SETTING_ROWS: readonly SettingRow[] = [
     keywords: 'filename template tokens player artist title diff mods acc pp date',
     help: 'settings-file-name',
     wide: true,
+  },
+  // ---- Performance
+  {
+    id: 'studio-memory',
+    category: 'performance',
+    label: 'Studio memory limit',
+    description:
+      'The most memory the studio’s preview keeps of decoded video frames and sound in all, so that playing and jumping around the timeline does not decode the same thing again. When it is full, what is farthest from the playhead is let go of first, never what the picture on show needs. Lower: the studio uses less memory, but jumping back to a place you left decodes it again. It applies at once.',
+    keywords: 'memory ram cache preview studio video frames decoded sound limit budget gigabytes',
+    help: 'settings-studio-memory',
+  },
+  {
+    id: 'ffmpeg-frames',
+    category: 'performance',
+    label: 'Frames in flight to ffmpeg',
+    description:
+      'With the ffmpeg encoder: how many frames may be on their way to ffmpeg at once. Each takes about 3 MB at 1080p (12 MB at 4K). More hides the time ffmpeg takes to answer, until ffmpeg itself is the slowest part; the video file is the same at any number.',
+    keywords: 'ffmpeg export speed frames buffer pipeline queue memory encoder',
+    help: 'settings-ffmpeg-frames',
   },
   // ---- Keyboard shortcuts
   {
