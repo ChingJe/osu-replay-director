@@ -2116,7 +2116,7 @@ group#card 0,0 1920x1080
           group#figures-client 185,5.2 132x26 opacity 0
             text#figures-client-0 0,20.8 0x0 "osu!stable" numbers 26 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           rect#figures-line4 343,2 1x26 fill #9aa0a6@0.24 opacity 0
-          group#figures-combo 370,5.2 147.5x26 opacity 0
+          group#figures-combo 370,5.2 157.76x26 opacity 0
             text#figures-combo-0 0,20.8 0x0 "214x" numbers 26 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
             text#figures-combo-1 62,20.8 0x0 "max combo" body 19 w700 left/baseline #9aa0a6
   group#grade-circle 858,308 584x584
@@ -2244,7 +2244,7 @@ group#card 0,0 1920x1080
           group#figures-client 185,5.2 132x26
             text#figures-client-0 0,20.8 0x0 "osu!stable" numbers 26 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           rect#figures-line4 343,2 1x26 fill #9aa0a6@0.24
-          group#figures-combo 370,5.2 147.5x26
+          group#figures-combo 370,5.2 157.76x26
             text#figures-combo-0 0,20.8 0x0 "214x" numbers 26 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
             text#figures-combo-1 62,20.8 0x0 "max combo" body 19 w700 left/baseline #9aa0a6
   group#grade-circle 858,308 584x584
@@ -2373,7 +2373,7 @@ group#card 0,0 1920x1080
       rect#graph-line 80,728 680x1 fill #9aa0a6@0.24
       group#figures-at 80,742 0x0
         group#figures 0,0 680x34
-          group#figures-auto 0,5.2 195x26
+          group#figures-auto 0,5.2 210.96x26
             text#figures-auto-0 0,20.8 0x0 "Auto" numbers 26 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
             text#figures-auto-1 62,20.8 0x0 "no player data" body 19 w700 left/baseline #9aa0a6
   group#grade-circle 858,308 584x584
@@ -3523,7 +3523,7 @@ group#card 0,0 1920x1080
           group#figures-client 185,5.2 132x26
             text#figures-client-0 0,20.8 0x0 "osu!stable" numbers 26 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           rect#figures-line4 343,2 1x26 fill #9aa0a6@0.24
-          group#figures-combo 370,5.2 147.5x26
+          group#figures-combo 370,5.2 157.76x26
             text#figures-combo-0 0,20.8 0x0 "214x" numbers 26 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
             text#figures-combo-1 62,20.8 0x0 "max combo" body 19 w700 left/baseline #9aa0a6
   group#grade-circle 858,308 584x584
@@ -3652,7 +3652,7 @@ group#card 0,0 1920x1080
       rect#graph-line 80,728 680x1 fill #9aa0a6@0.24
       group#figures-at 80,742 0x0
         group#figures 0,0 680x34
-          group#figures-auto 0,5.2 195x26
+          group#figures-auto 0,5.2 210.96x26
             text#figures-auto-0 0,20.8 0x0 "Auto" numbers 26 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
             text#figures-auto-1 62,20.8 0x0 "no player data" body 19 w700 left/baseline #9aa0a6
   group#grade-circle 858,308 584x584
@@ -3786,7 +3786,7 @@ group#card 0,0 1920x1080
           group#figures-offline 370,5.2 93x26
             text#figures-offline-0 0,20.8 0x0 "offline" numbers 26 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
           rect#figures-line4 489,2 1x26 fill #9aa0a6@0.24
-          group#figures-combo 516,5.2 147.5x26
+          group#figures-combo 516,5.2 157.76x26
             text#figures-combo-0 0,20.8 0x0 "214x" numbers 26 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
             text#figures-combo-1 62,20.8 0x0 "max combo" body 19 w700 left/baseline #9aa0a6
   group#grade-circle 858,308 584x584

@@ -8,14 +8,14 @@ group#card 0,0 1920x1080
   group#thumb 328,246 250x152 opacity 0
     rect#thumb-base 0,0 250x152 fill #000000 shadow 0,3 blur 0 #000000@0.45
   group#titles 612,245 0x0 opacity 0
-    text#title 0,0 0x0 "Velvet Horizon" display 64 w900 italic left/top #f2efe8
+    text#title 0,0 0x0 "Velvet Horizon" display 64 w400 italic left/top #f2efe8
     text#artist 0,78 0x0 "Lumen Drift" body 30 w700 left/top #a8a59f
     group#mapper-row 0,120 0x0
       text#version 0,0 0x0 "[Crimson Insane]" body 28 w700 left/top #ff4f1f
       text#mapped-by 234,0 0x0 "mapped by" body 28 w700 left/top #a8a59f
       text#creator 370,0 0x0 "Kaelin" body 28 w700 left/top #f2efe8
   group#stars 0,259 0x0 opacity 0
-    text#stars-text 1562,0 0x0 "★ 0.00" numbers 72 w900 right/top #3e3bb5
+    text#stars-text 1562,0 0x0 "★ 0.00" numbers 72 w300 right/top #3e3bb5
   group#ranked 1084,375 0x0 opacity 0
     group#ranked-row 0,0 500x30
       group#ranked-icon 267,0 34x30
@@ -72,29 +72,29 @@ group#card 0,0 1920x1080
         rect#facts-line 30,0 1260x1 fill #a8a59f@0.24 opacity 0
         group#facts-at 30,14 0x0
           group#facts 0,0 1260x34
-            group#facts-bpm 0,5.2 126x26 opacity 0
-              text#facts-bpm-0 0,20.8 0x0 "270" numbers 26 w900 left/baseline #f2efe8
-              text#facts-bpm-1 47,20.8 0x0 "(180)" numbers 17 w900 left/baseline #f2efe8 opacity 0.6
-              text#facts-bpm-2 97.5,20.8 0x0 "bpm" body 19 w700 left/baseline #a8a59f
-            rect#facts-line1 152,-1 1x32 fill #a8a59f@0.24 opacity 0
-            group#facts-length 179,5.2 111x26 opacity 0
-              text#facts-length-0 0,20.8 0x0 "2:08" numbers 26 w900 left/baseline #f2efe8
-              text#facts-length-1 60,20.8 0x0 "(3:12)" numbers 17 w900 left/baseline #f2efe8 opacity 0.6
-            rect#facts-line2 316,-1 1x32 fill #a8a59f@0.24 opacity 0
-            group#facts-combo 343,5.2 133.5x26 opacity 0
-              text#facts-combo-0 0,20.8 0x0 "1,284x" numbers 26 w900 left/baseline #f2efe8
-              text#facts-combo-1 86,20.8 0x0 "combo" body 19 w700 left/baseline #a8a59f
-            rect#facts-line3 502.5,-1 1x32 fill #a8a59f@0.24 opacity 0
-            group#facts-favourites 529.5,5.2 91x26 opacity 0
-              text#facts-favourites-0 0,20.8 0x0 "♥ 2,931" numbers 26 w900 left/baseline #f2efe8
-            rect#facts-line4 646.5,-1 1x32 fill #a8a59f@0.24 opacity 0
-            group#facts-plays 673.5,5.2 172.5x26 opacity 0
-              text#facts-plays-0 0,20.8 0x0 "1,204,331" numbers 26 w900 left/baseline #f2efe8
-              text#facts-plays-1 125,20.8 0x0 "plays" body 19 w700 left/baseline #a8a59f
-            rect#facts-line5 872,-1 1x32 fill #a8a59f@0.24 opacity 0
-            group#facts-ranked 899,5.2 195x26 opacity 0
-              text#facts-ranked-0 0,20.8 0x0 "2025-03-14" numbers 26 w900 left/baseline #f2efe8
-              text#facts-ranked-1 138,20.8 0x0 "ranked" body 19 w700 left/baseline #a8a59f
+            group#facts-bpm 0,5.2 154.4x26 opacity 0
+              text#facts-bpm-0 0,20.8 0x0 "270" numbers 26 w300 left/baseline #f2efe8
+              text#facts-bpm-1 47,20.8 0x0 "(180)" numbers 17 w300 left/baseline #f2efe8 opacity 0.6
+              text#facts-bpm-2 114.5,20.8 0x0 "BPM" body 19 w700 left/baseline #a8a59f
+            rect#facts-line1 180.4,-1 1x32 fill #a8a59f@0.24 opacity 0
+            group#facts-length 207.4,5.2 131.4x26 opacity 0
+              text#facts-length-0 0,20.8 0x0 "2:08" numbers 26 w300 left/baseline #f2efe8
+              text#facts-length-1 60,20.8 0x0 "(3:12)" numbers 17 w300 left/baseline #f2efe8 opacity 0.6
+            rect#facts-line2 364.8,-1 1x32 fill #a8a59f@0.24 opacity 0
+            group#facts-combo 391.8,5.2 152.5x26 opacity 0
+              text#facts-combo-0 0,20.8 0x0 "1,284x" numbers 26 w300 left/baseline #f2efe8
+              text#facts-combo-1 86,20.8 0x0 "COMBO" body 19 w700 left/baseline #a8a59f
+            rect#facts-line3 570.3,-1 1x32 fill #a8a59f@0.24 opacity 0
+            group#facts-favourites 597.3,5.2 91x26 opacity 0
+              text#facts-favourites-0 0,20.8 0x0 "♥ 2,931" numbers 26 w300 left/baseline #f2efe8
+            rect#facts-line4 714.3,-1 1x32 fill #a8a59f@0.24 opacity 0
+            group#facts-plays 741.3,5.2 191.5x26 opacity 0
+              text#facts-plays-0 0,20.8 0x0 "1,204,331" numbers 26 w300 left/baseline #f2efe8
+              text#facts-plays-1 125,20.8 0x0 "PLAYS" body 19 w700 left/baseline #a8a59f
+            rect#facts-line5 958.8,-1 1x32 fill #a8a59f@0.24 opacity 0
+            group#facts-ranked 985.8,5.2 217.8x26 opacity 0
+              text#facts-ranked-0 0,20.8 0x0 "2025-03-14" numbers 26 w300 left/baseline #f2efe8
+              text#facts-ranked-1 138,20.8 0x0 "RANKED" body 19 w700 left/baseline #a8a59f
 
 ## online, 700 (700 ms)
 group#card 0,0 1920x1080
@@ -106,14 +106,14 @@ group#card 0,0 1920x1080
   group#thumb 328,246 250x152
     rect#thumb-base 0,0 250x152 fill #000000 shadow 0,3 blur 0 #000000@0.45
   group#titles 612,245 0x0 opacity 1
-    text#title 0,0 0x0 "Velvet Horizon" display 64 w900 italic left/top #f2efe8
+    text#title 0,0 0x0 "Velvet Horizon" display 64 w400 italic left/top #f2efe8
     text#artist 0,78 0x0 "Lumen Drift" body 30 w700 left/top #a8a59f
     group#mapper-row 0,120 0x0
       text#version 0,0 0x0 "[Crimson Insane]" body 28 w700 left/top #ff4f1f
       text#mapped-by 234,0 0x0 "mapped by" body 28 w700 left/top #a8a59f
       text#creator 370,0 0x0 "Kaelin" body 28 w700 left/top #f2efe8
   group#stars 0,259 0x0 opacity 1
-    text#stars-text 1562,0 0x0 "★ 5.82" numbers 72 w900 right/top #3e3bb5
+    text#stars-text 1562,0 0x0 "★ 5.82" numbers 72 w300 right/top #3e3bb5
   group#ranked 1084,375 0x0 opacity 0
     group#ranked-row 0,0 500x30
       group#ranked-icon 267,0 34x30
@@ -170,29 +170,29 @@ group#card 0,0 1920x1080
         rect#facts-line 30,0 1260x1 fill #a8a59f@0.24 opacity 0
         group#facts-at 30,14 0x0
           group#facts 0,0 1260x34
-            group#facts-bpm 0,5.2 126x26 opacity 0
-              text#facts-bpm-0 0,20.8 0x0 "270" numbers 26 w900 left/baseline #f2efe8
-              text#facts-bpm-1 47,20.8 0x0 "(180)" numbers 17 w900 left/baseline #f2efe8 opacity 0.6
-              text#facts-bpm-2 97.5,20.8 0x0 "bpm" body 19 w700 left/baseline #a8a59f
-            rect#facts-line1 152,-1 1x32 fill #a8a59f@0.24 opacity 0
-            group#facts-length 179,5.2 111x26 opacity 0
-              text#facts-length-0 0,20.8 0x0 "2:08" numbers 26 w900 left/baseline #f2efe8
-              text#facts-length-1 60,20.8 0x0 "(3:12)" numbers 17 w900 left/baseline #f2efe8 opacity 0.6
-            rect#facts-line2 316,-1 1x32 fill #a8a59f@0.24 opacity 0
-            group#facts-combo 343,5.2 133.5x26 opacity 0
-              text#facts-combo-0 0,20.8 0x0 "1,284x" numbers 26 w900 left/baseline #f2efe8
-              text#facts-combo-1 86,20.8 0x0 "combo" body 19 w700 left/baseline #a8a59f
-            rect#facts-line3 502.5,-1 1x32 fill #a8a59f@0.24 opacity 0
-            group#facts-favourites 529.5,5.2 91x26 opacity 0
-              text#facts-favourites-0 0,20.8 0x0 "♥ 2,931" numbers 26 w900 left/baseline #f2efe8
-            rect#facts-line4 646.5,-1 1x32 fill #a8a59f@0.24 opacity 0
-            group#facts-plays 673.5,5.2 172.5x26 opacity 0
-              text#facts-plays-0 0,20.8 0x0 "1,204,331" numbers 26 w900 left/baseline #f2efe8
-              text#facts-plays-1 125,20.8 0x0 "plays" body 19 w700 left/baseline #a8a59f
-            rect#facts-line5 872,-1 1x32 fill #a8a59f@0.24 opacity 0
-            group#facts-ranked 899,5.2 195x26 opacity 0
-              text#facts-ranked-0 0,20.8 0x0 "2025-03-14" numbers 26 w900 left/baseline #f2efe8
-              text#facts-ranked-1 138,20.8 0x0 "ranked" body 19 w700 left/baseline #a8a59f
+            group#facts-bpm 0,5.2 154.4x26 opacity 0
+              text#facts-bpm-0 0,20.8 0x0 "270" numbers 26 w300 left/baseline #f2efe8
+              text#facts-bpm-1 47,20.8 0x0 "(180)" numbers 17 w300 left/baseline #f2efe8 opacity 0.6
+              text#facts-bpm-2 114.5,20.8 0x0 "BPM" body 19 w700 left/baseline #a8a59f
+            rect#facts-line1 180.4,-1 1x32 fill #a8a59f@0.24 opacity 0
+            group#facts-length 207.4,5.2 131.4x26 opacity 0
+              text#facts-length-0 0,20.8 0x0 "2:08" numbers 26 w300 left/baseline #f2efe8
+              text#facts-length-1 60,20.8 0x0 "(3:12)" numbers 17 w300 left/baseline #f2efe8 opacity 0.6
+            rect#facts-line2 364.8,-1 1x32 fill #a8a59f@0.24 opacity 0
+            group#facts-combo 391.8,5.2 152.5x26 opacity 0
+              text#facts-combo-0 0,20.8 0x0 "1,284x" numbers 26 w300 left/baseline #f2efe8
+              text#facts-combo-1 86,20.8 0x0 "COMBO" body 19 w700 left/baseline #a8a59f
+            rect#facts-line3 570.3,-1 1x32 fill #a8a59f@0.24 opacity 0
+            group#facts-favourites 597.3,5.2 91x26 opacity 0
+              text#facts-favourites-0 0,20.8 0x0 "♥ 2,931" numbers 26 w300 left/baseline #f2efe8
+            rect#facts-line4 714.3,-1 1x32 fill #a8a59f@0.24 opacity 0
+            group#facts-plays 741.3,5.2 191.5x26 opacity 0
+              text#facts-plays-0 0,20.8 0x0 "1,204,331" numbers 26 w300 left/baseline #f2efe8
+              text#facts-plays-1 125,20.8 0x0 "PLAYS" body 19 w700 left/baseline #a8a59f
+            rect#facts-line5 958.8,-1 1x32 fill #a8a59f@0.24 opacity 0
+            group#facts-ranked 985.8,5.2 217.8x26 opacity 0
+              text#facts-ranked-0 0,20.8 0x0 "2025-03-14" numbers 26 w300 left/baseline #f2efe8
+              text#facts-ranked-1 138,20.8 0x0 "RANKED" body 19 w700 left/baseline #a8a59f
 
 ## online, 1500 (1500 ms)
 group#card 0,0 1920x1080
@@ -204,14 +204,14 @@ group#card 0,0 1920x1080
   group#thumb 328,246 250x152
     rect#thumb-base 0,0 250x152 fill #000000 shadow 0,3 blur 0 #000000@0.45
   group#titles 612,245 0x0
-    text#title 0,0 0x0 "Velvet Horizon" display 64 w900 italic left/top #f2efe8
+    text#title 0,0 0x0 "Velvet Horizon" display 64 w400 italic left/top #f2efe8
     text#artist 0,78 0x0 "Lumen Drift" body 30 w700 left/top #a8a59f
     group#mapper-row 0,120 0x0
       text#version 0,0 0x0 "[Crimson Insane]" body 28 w700 left/top #ff4f1f
       text#mapped-by 234,0 0x0 "mapped by" body 28 w700 left/top #a8a59f
       text#creator 370,0 0x0 "Kaelin" body 28 w700 left/top #f2efe8
   group#stars 0,259 0x0
-    text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #3e3bb5
+    text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w300 right/top #3e3bb5
   group#ranked 1084,375 0x0 opacity 0.7
     group#ranked-row 0,0 500x30
       group#ranked-icon 267,0 34x30
@@ -268,29 +268,29 @@ group#card 0,0 1920x1080
         rect#facts-line 30,0 1260x1 fill #a8a59f@0.24 opacity 0.7
         group#facts-at 30,14 0x0
           group#facts 0,0 1260x34
-            group#facts-bpm 0,5.2 126x26 opacity 0.96
-              text#facts-bpm-0 0,20.8 0x0 "270" numbers 26 w900 left/baseline #f2efe8
-              text#facts-bpm-1 47,20.8 0x0 "(180)" numbers 17 w900 left/baseline #f2efe8 opacity 0.6
-              text#facts-bpm-2 97.5,20.8 0x0 "bpm" body 19 w700 left/baseline #a8a59f
-            rect#facts-line1 152,-1 1x32 fill #a8a59f@0.24 opacity 0.75
-            group#facts-length 179,5.2 111x26 opacity 0.75
-              text#facts-length-0 0,20.8 0x0 "2:08" numbers 26 w900 left/baseline #f2efe8
-              text#facts-length-1 60,20.8 0x0 "(3:12)" numbers 17 w900 left/baseline #f2efe8 opacity 0.6
-            rect#facts-line2 316,-1 1x32 fill #a8a59f@0.24 opacity 0.19
-            group#facts-combo 343,5.2 133.5x26 opacity 0.19
-              text#facts-combo-0 0,20.8 0x0 "1,284x" numbers 26 w900 left/baseline #f2efe8
-              text#facts-combo-1 86,20.8 0x0 "combo" body 19 w700 left/baseline #a8a59f
-            rect#facts-line3 502.5,-1 1x32 fill #a8a59f@0.24 opacity 0
-            group#facts-favourites 529.5,5.2 91x26 opacity 0
-              text#facts-favourites-0 0,20.8 0x0 "♥ 2,931" numbers 26 w900 left/baseline #f2efe8
-            rect#facts-line4 646.5,-1 1x32 fill #a8a59f@0.24 opacity 0
-            group#facts-plays 673.5,5.2 172.5x26 opacity 0
-              text#facts-plays-0 0,20.8 0x0 "1,204,331" numbers 26 w900 left/baseline #f2efe8
-              text#facts-plays-1 125,20.8 0x0 "plays" body 19 w700 left/baseline #a8a59f
-            rect#facts-line5 872,-1 1x32 fill #a8a59f@0.24 opacity 0
-            group#facts-ranked 899,5.2 195x26 opacity 0
-              text#facts-ranked-0 0,20.8 0x0 "2025-03-14" numbers 26 w900 left/baseline #f2efe8
-              text#facts-ranked-1 138,20.8 0x0 "ranked" body 19 w700 left/baseline #a8a59f
+            group#facts-bpm 0,5.2 154.4x26 opacity 0.96
+              text#facts-bpm-0 0,20.8 0x0 "270" numbers 26 w300 left/baseline #f2efe8
+              text#facts-bpm-1 47,20.8 0x0 "(180)" numbers 17 w300 left/baseline #f2efe8 opacity 0.6
+              text#facts-bpm-2 114.5,20.8 0x0 "BPM" body 19 w700 left/baseline #a8a59f
+            rect#facts-line1 180.4,-1 1x32 fill #a8a59f@0.24 opacity 0.75
+            group#facts-length 207.4,5.2 131.4x26 opacity 0.75
+              text#facts-length-0 0,20.8 0x0 "2:08" numbers 26 w300 left/baseline #f2efe8
+              text#facts-length-1 60,20.8 0x0 "(3:12)" numbers 17 w300 left/baseline #f2efe8 opacity 0.6
+            rect#facts-line2 364.8,-1 1x32 fill #a8a59f@0.24 opacity 0.19
+            group#facts-combo 391.8,5.2 152.5x26 opacity 0.19
+              text#facts-combo-0 0,20.8 0x0 "1,284x" numbers 26 w300 left/baseline #f2efe8
+              text#facts-combo-1 86,20.8 0x0 "COMBO" body 19 w700 left/baseline #a8a59f
+            rect#facts-line3 570.3,-1 1x32 fill #a8a59f@0.24 opacity 0
+            group#facts-favourites 597.3,5.2 91x26 opacity 0
+              text#facts-favourites-0 0,20.8 0x0 "♥ 2,931" numbers 26 w300 left/baseline #f2efe8
+            rect#facts-line4 714.3,-1 1x32 fill #a8a59f@0.24 opacity 0
+            group#facts-plays 741.3,5.2 191.5x26 opacity 0
+              text#facts-plays-0 0,20.8 0x0 "1,204,331" numbers 26 w300 left/baseline #f2efe8
+              text#facts-plays-1 125,20.8 0x0 "PLAYS" body 19 w700 left/baseline #a8a59f
+            rect#facts-line5 958.8,-1 1x32 fill #a8a59f@0.24 opacity 0
+            group#facts-ranked 985.8,5.2 217.8x26 opacity 0
+              text#facts-ranked-0 0,20.8 0x0 "2025-03-14" numbers 26 w300 left/baseline #f2efe8
+              text#facts-ranked-1 138,20.8 0x0 "RANKED" body 19 w700 left/baseline #a8a59f
 
 ## online, settle (2150 ms)
 group#card 0,0 1920x1080
@@ -302,14 +302,14 @@ group#card 0,0 1920x1080
   group#thumb 328,246 250x152
     rect#thumb-base 0,0 250x152 fill #000000 shadow 0,3 blur 0 #000000@0.45
   group#titles 612,245 0x0
-    text#title 0,0 0x0 "Velvet Horizon" display 64 w900 italic left/top #f2efe8
+    text#title 0,0 0x0 "Velvet Horizon" display 64 w400 italic left/top #f2efe8
     text#artist 0,78 0x0 "Lumen Drift" body 30 w700 left/top #a8a59f
     group#mapper-row 0,120 0x0
       text#version 0,0 0x0 "[Crimson Insane]" body 28 w700 left/top #ff4f1f
       text#mapped-by 234,0 0x0 "mapped by" body 28 w700 left/top #a8a59f
       text#creator 370,0 0x0 "Kaelin" body 28 w700 left/top #f2efe8
   group#stars 0,259 0x0
-    text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #3e3bb5
+    text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w300 right/top #3e3bb5
   group#ranked 1084,375 0x0
     group#ranked-row 0,0 500x30
       group#ranked-icon 267,0 34x30
@@ -366,29 +366,29 @@ group#card 0,0 1920x1080
         rect#facts-line 30,0 1260x1 fill #a8a59f@0.24
         group#facts-at 30,14 0x0
           group#facts 0,0 1260x34
-            group#facts-bpm 0,5.2 126x26
-              text#facts-bpm-0 0,20.8 0x0 "270" numbers 26 w900 left/baseline #f2efe8
-              text#facts-bpm-1 47,20.8 0x0 "(180)" numbers 17 w900 left/baseline #f2efe8 opacity 0.6
-              text#facts-bpm-2 97.5,20.8 0x0 "bpm" body 19 w700 left/baseline #a8a59f
-            rect#facts-line1 152,-1 1x32 fill #a8a59f@0.24
-            group#facts-length 179,5.2 111x26
-              text#facts-length-0 0,20.8 0x0 "2:08" numbers 26 w900 left/baseline #f2efe8
-              text#facts-length-1 60,20.8 0x0 "(3:12)" numbers 17 w900 left/baseline #f2efe8 opacity 0.6
-            rect#facts-line2 316,-1 1x32 fill #a8a59f@0.24
-            group#facts-combo 343,5.2 133.5x26
-              text#facts-combo-0 0,20.8 0x0 "1,284x" numbers 26 w900 left/baseline #f2efe8
-              text#facts-combo-1 86,20.8 0x0 "combo" body 19 w700 left/baseline #a8a59f
-            rect#facts-line3 502.5,-1 1x32 fill #a8a59f@0.24
-            group#facts-favourites 529.5,5.2 91x26
-              text#facts-favourites-0 0,20.8 0x0 "♥ 2,931" numbers 26 w900 left/baseline #f2efe8
-            rect#facts-line4 646.5,-1 1x32 fill #a8a59f@0.24
-            group#facts-plays 673.5,5.2 172.5x26
-              text#facts-plays-0 0,20.8 0x0 "1,204,331" numbers 26 w900 left/baseline #f2efe8
-              text#facts-plays-1 125,20.8 0x0 "plays" body 19 w700 left/baseline #a8a59f
-            rect#facts-line5 872,-1 1x32 fill #a8a59f@0.24
-            group#facts-ranked 899,5.2 195x26
-              text#facts-ranked-0 0,20.8 0x0 "2025-03-14" numbers 26 w900 left/baseline #f2efe8
-              text#facts-ranked-1 138,20.8 0x0 "ranked" body 19 w700 left/baseline #a8a59f
+            group#facts-bpm 0,5.2 154.4x26
+              text#facts-bpm-0 0,20.8 0x0 "270" numbers 26 w300 left/baseline #f2efe8
+              text#facts-bpm-1 47,20.8 0x0 "(180)" numbers 17 w300 left/baseline #f2efe8 opacity 0.6
+              text#facts-bpm-2 114.5,20.8 0x0 "BPM" body 19 w700 left/baseline #a8a59f
+            rect#facts-line1 180.4,-1 1x32 fill #a8a59f@0.24
+            group#facts-length 207.4,5.2 131.4x26
+              text#facts-length-0 0,20.8 0x0 "2:08" numbers 26 w300 left/baseline #f2efe8
+              text#facts-length-1 60,20.8 0x0 "(3:12)" numbers 17 w300 left/baseline #f2efe8 opacity 0.6
+            rect#facts-line2 364.8,-1 1x32 fill #a8a59f@0.24
+            group#facts-combo 391.8,5.2 152.5x26
+              text#facts-combo-0 0,20.8 0x0 "1,284x" numbers 26 w300 left/baseline #f2efe8
+              text#facts-combo-1 86,20.8 0x0 "COMBO" body 19 w700 left/baseline #a8a59f
+            rect#facts-line3 570.3,-1 1x32 fill #a8a59f@0.24
+            group#facts-favourites 597.3,5.2 91x26
+              text#facts-favourites-0 0,20.8 0x0 "♥ 2,931" numbers 26 w300 left/baseline #f2efe8
+            rect#facts-line4 714.3,-1 1x32 fill #a8a59f@0.24
+            group#facts-plays 741.3,5.2 191.5x26
+              text#facts-plays-0 0,20.8 0x0 "1,204,331" numbers 26 w300 left/baseline #f2efe8
+              text#facts-plays-1 125,20.8 0x0 "PLAYS" body 19 w700 left/baseline #a8a59f
+            rect#facts-line5 958.8,-1 1x32 fill #a8a59f@0.24
+            group#facts-ranked 985.8,5.2 217.8x26
+              text#facts-ranked-0 0,20.8 0x0 "2025-03-14" numbers 26 w300 left/baseline #f2efe8
+              text#facts-ranked-1 138,20.8 0x0 "RANKED" body 19 w700 left/baseline #a8a59f
 
 ## online, exit (4300 ms)
 group#card 0,0 1920x1080
@@ -400,14 +400,14 @@ group#card 0,0 1920x1080
   group#thumb 328,246 250x152
     rect#thumb-base 0,0 250x152 fill #000000 shadow 0,3 blur 0 #000000@0.45
   group#titles 612,245 0x0
-    text#title 0,0 0x0 "Velvet Horizon" display 64 w900 italic left/top #f2efe8
+    text#title 0,0 0x0 "Velvet Horizon" display 64 w400 italic left/top #f2efe8
     text#artist 0,78 0x0 "Lumen Drift" body 30 w700 left/top #a8a59f
     group#mapper-row 0,120 0x0
       text#version 0,0 0x0 "[Crimson Insane]" body 28 w700 left/top #ff4f1f
       text#mapped-by 234,0 0x0 "mapped by" body 28 w700 left/top #a8a59f
       text#creator 370,0 0x0 "Kaelin" body 28 w700 left/top #f2efe8
   group#stars 0,259 0x0
-    text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #3e3bb5
+    text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w300 right/top #3e3bb5
   group#ranked 1084,375 0x0
     group#ranked-row 0,0 500x30
       group#ranked-icon 267,0 34x30
@@ -464,29 +464,29 @@ group#card 0,0 1920x1080
         rect#facts-line 30,0 1260x1 fill #a8a59f@0.24
         group#facts-at 30,14 0x0
           group#facts 0,0 1260x34
-            group#facts-bpm 0,5.2 126x26
-              text#facts-bpm-0 0,20.8 0x0 "270" numbers 26 w900 left/baseline #f2efe8
-              text#facts-bpm-1 47,20.8 0x0 "(180)" numbers 17 w900 left/baseline #f2efe8 opacity 0.6
-              text#facts-bpm-2 97.5,20.8 0x0 "bpm" body 19 w700 left/baseline #a8a59f
-            rect#facts-line1 152,-1 1x32 fill #a8a59f@0.24
-            group#facts-length 179,5.2 111x26
-              text#facts-length-0 0,20.8 0x0 "2:08" numbers 26 w900 left/baseline #f2efe8
-              text#facts-length-1 60,20.8 0x0 "(3:12)" numbers 17 w900 left/baseline #f2efe8 opacity 0.6
-            rect#facts-line2 316,-1 1x32 fill #a8a59f@0.24
-            group#facts-combo 343,5.2 133.5x26
-              text#facts-combo-0 0,20.8 0x0 "1,284x" numbers 26 w900 left/baseline #f2efe8
-              text#facts-combo-1 86,20.8 0x0 "combo" body 19 w700 left/baseline #a8a59f
-            rect#facts-line3 502.5,-1 1x32 fill #a8a59f@0.24
-            group#facts-favourites 529.5,5.2 91x26
-              text#facts-favourites-0 0,20.8 0x0 "♥ 2,931" numbers 26 w900 left/baseline #f2efe8
-            rect#facts-line4 646.5,-1 1x32 fill #a8a59f@0.24
-            group#facts-plays 673.5,5.2 172.5x26
-              text#facts-plays-0 0,20.8 0x0 "1,204,331" numbers 26 w900 left/baseline #f2efe8
-              text#facts-plays-1 125,20.8 0x0 "plays" body 19 w700 left/baseline #a8a59f
-            rect#facts-line5 872,-1 1x32 fill #a8a59f@0.24
-            group#facts-ranked 899,5.2 195x26
-              text#facts-ranked-0 0,20.8 0x0 "2025-03-14" numbers 26 w900 left/baseline #f2efe8
-              text#facts-ranked-1 138,20.8 0x0 "ranked" body 19 w700 left/baseline #a8a59f
+            group#facts-bpm 0,5.2 154.4x26
+              text#facts-bpm-0 0,20.8 0x0 "270" numbers 26 w300 left/baseline #f2efe8
+              text#facts-bpm-1 47,20.8 0x0 "(180)" numbers 17 w300 left/baseline #f2efe8 opacity 0.6
+              text#facts-bpm-2 114.5,20.8 0x0 "BPM" body 19 w700 left/baseline #a8a59f
+            rect#facts-line1 180.4,-1 1x32 fill #a8a59f@0.24
+            group#facts-length 207.4,5.2 131.4x26
+              text#facts-length-0 0,20.8 0x0 "2:08" numbers 26 w300 left/baseline #f2efe8
+              text#facts-length-1 60,20.8 0x0 "(3:12)" numbers 17 w300 left/baseline #f2efe8 opacity 0.6
+            rect#facts-line2 364.8,-1 1x32 fill #a8a59f@0.24
+            group#facts-combo 391.8,5.2 152.5x26
+              text#facts-combo-0 0,20.8 0x0 "1,284x" numbers 26 w300 left/baseline #f2efe8
+              text#facts-combo-1 86,20.8 0x0 "COMBO" body 19 w700 left/baseline #a8a59f
+            rect#facts-line3 570.3,-1 1x32 fill #a8a59f@0.24
+            group#facts-favourites 597.3,5.2 91x26
+              text#facts-favourites-0 0,20.8 0x0 "♥ 2,931" numbers 26 w300 left/baseline #f2efe8
+            rect#facts-line4 714.3,-1 1x32 fill #a8a59f@0.24
+            group#facts-plays 741.3,5.2 191.5x26
+              text#facts-plays-0 0,20.8 0x0 "1,204,331" numbers 26 w300 left/baseline #f2efe8
+              text#facts-plays-1 125,20.8 0x0 "PLAYS" body 19 w700 left/baseline #a8a59f
+            rect#facts-line5 958.8,-1 1x32 fill #a8a59f@0.24
+            group#facts-ranked 985.8,5.2 217.8x26
+              text#facts-ranked-0 0,20.8 0x0 "2025-03-14" numbers 26 w300 left/baseline #f2efe8
+              text#facts-ranked-1 138,20.8 0x0 "RANKED" body 19 w700 left/baseline #a8a59f
 
 ## online with the pictures, settled (2150 ms)
 group#card 0,0 1920x1080
@@ -500,14 +500,14 @@ group#card 0,0 1920x1080
     rect#thumb-base 0,0 250x152 fill #000000 shadow 0,3 blur 0 #000000@0.45
     image#thumb-picture 0,0 250x152 beatmap:background cover
   group#titles 612,245 0x0
-    text#title 0,0 0x0 "Velvet Horizon" display 64 w900 italic left/top #f2efe8
+    text#title 0,0 0x0 "Velvet Horizon" display 64 w400 italic left/top #f2efe8
     text#artist 0,78 0x0 "Lumen Drift" body 30 w700 left/top #a8a59f
     group#mapper-row 0,120 0x0
       text#version 0,0 0x0 "[Crimson Insane]" body 28 w700 left/top #ff4f1f
       text#mapped-by 234,0 0x0 "mapped by" body 28 w700 left/top #a8a59f
       text#creator 370,0 0x0 "Kaelin" body 28 w700 left/top #f2efe8
   group#stars 0,259 0x0
-    text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #3e3bb5
+    text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w300 right/top #3e3bb5
   group#ranked 1084,375 0x0
     group#ranked-row 0,0 500x30
       group#ranked-icon 267,0 34x30
@@ -564,29 +564,29 @@ group#card 0,0 1920x1080
         rect#facts-line 30,0 1260x1 fill #a8a59f@0.24
         group#facts-at 30,14 0x0
           group#facts 0,0 1260x34
-            group#facts-bpm 0,5.2 126x26
-              text#facts-bpm-0 0,20.8 0x0 "270" numbers 26 w900 left/baseline #f2efe8
-              text#facts-bpm-1 47,20.8 0x0 "(180)" numbers 17 w900 left/baseline #f2efe8 opacity 0.6
-              text#facts-bpm-2 97.5,20.8 0x0 "bpm" body 19 w700 left/baseline #a8a59f
-            rect#facts-line1 152,-1 1x32 fill #a8a59f@0.24
-            group#facts-length 179,5.2 111x26
-              text#facts-length-0 0,20.8 0x0 "2:08" numbers 26 w900 left/baseline #f2efe8
-              text#facts-length-1 60,20.8 0x0 "(3:12)" numbers 17 w900 left/baseline #f2efe8 opacity 0.6
-            rect#facts-line2 316,-1 1x32 fill #a8a59f@0.24
-            group#facts-combo 343,5.2 133.5x26
-              text#facts-combo-0 0,20.8 0x0 "1,284x" numbers 26 w900 left/baseline #f2efe8
-              text#facts-combo-1 86,20.8 0x0 "combo" body 19 w700 left/baseline #a8a59f
-            rect#facts-line3 502.5,-1 1x32 fill #a8a59f@0.24
-            group#facts-favourites 529.5,5.2 91x26
-              text#facts-favourites-0 0,20.8 0x0 "♥ 2,931" numbers 26 w900 left/baseline #f2efe8
-            rect#facts-line4 646.5,-1 1x32 fill #a8a59f@0.24
-            group#facts-plays 673.5,5.2 172.5x26
-              text#facts-plays-0 0,20.8 0x0 "1,204,331" numbers 26 w900 left/baseline #f2efe8
-              text#facts-plays-1 125,20.8 0x0 "plays" body 19 w700 left/baseline #a8a59f
-            rect#facts-line5 872,-1 1x32 fill #a8a59f@0.24
-            group#facts-ranked 899,5.2 195x26
-              text#facts-ranked-0 0,20.8 0x0 "2025-03-14" numbers 26 w900 left/baseline #f2efe8
-              text#facts-ranked-1 138,20.8 0x0 "ranked" body 19 w700 left/baseline #a8a59f
+            group#facts-bpm 0,5.2 154.4x26
+              text#facts-bpm-0 0,20.8 0x0 "270" numbers 26 w300 left/baseline #f2efe8
+              text#facts-bpm-1 47,20.8 0x0 "(180)" numbers 17 w300 left/baseline #f2efe8 opacity 0.6
+              text#facts-bpm-2 114.5,20.8 0x0 "BPM" body 19 w700 left/baseline #a8a59f
+            rect#facts-line1 180.4,-1 1x32 fill #a8a59f@0.24
+            group#facts-length 207.4,5.2 131.4x26
+              text#facts-length-0 0,20.8 0x0 "2:08" numbers 26 w300 left/baseline #f2efe8
+              text#facts-length-1 60,20.8 0x0 "(3:12)" numbers 17 w300 left/baseline #f2efe8 opacity 0.6
+            rect#facts-line2 364.8,-1 1x32 fill #a8a59f@0.24
+            group#facts-combo 391.8,5.2 152.5x26
+              text#facts-combo-0 0,20.8 0x0 "1,284x" numbers 26 w300 left/baseline #f2efe8
+              text#facts-combo-1 86,20.8 0x0 "COMBO" body 19 w700 left/baseline #a8a59f
+            rect#facts-line3 570.3,-1 1x32 fill #a8a59f@0.24
+            group#facts-favourites 597.3,5.2 91x26
+              text#facts-favourites-0 0,20.8 0x0 "♥ 2,931" numbers 26 w300 left/baseline #f2efe8
+            rect#facts-line4 714.3,-1 1x32 fill #a8a59f@0.24
+            group#facts-plays 741.3,5.2 191.5x26
+              text#facts-plays-0 0,20.8 0x0 "1,204,331" numbers 26 w300 left/baseline #f2efe8
+              text#facts-plays-1 125,20.8 0x0 "PLAYS" body 19 w700 left/baseline #a8a59f
+            rect#facts-line5 958.8,-1 1x32 fill #a8a59f@0.24
+            group#facts-ranked 985.8,5.2 217.8x26
+              text#facts-ranked-0 0,20.8 0x0 "2025-03-14" numbers 26 w300 left/baseline #f2efe8
+              text#facts-ranked-1 138,20.8 0x0 "RANKED" body 19 w700 left/baseline #a8a59f
 
 ## without the osu! API, settled (2150 ms)
 group#card 0,0 1920x1080
@@ -598,14 +598,14 @@ group#card 0,0 1920x1080
   group#thumb 328,246 250x152
     rect#thumb-base 0,0 250x152 fill #000000 shadow 0,3 blur 0 #000000@0.45
   group#titles 612,245 0x0
-    text#title 0,0 0x0 "Velvet Horizon" display 64 w900 italic left/top #f2efe8
+    text#title 0,0 0x0 "Velvet Horizon" display 64 w400 italic left/top #f2efe8
     text#artist 0,78 0x0 "Lumen Drift" body 30 w700 left/top #a8a59f
     group#mapper-row 0,120 0x0
       text#version 0,0 0x0 "[Crimson Insane]" body 28 w700 left/top #ff4f1f
       text#mapped-by 234,0 0x0 "mapped by" body 28 w700 left/top #a8a59f
       text#creator 370,0 0x0 "Kaelin" body 28 w700 left/top #f2efe8
   group#stars 0,259 0x0
-    text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #3e3bb5
+    text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w300 right/top #3e3bb5
   group#panel-clip 300,425 1320x452 clip
     group#panel 0,0 1320x450
       rect#panel-line 0,450 1320x1 fill #a8a59f@0.24
@@ -656,18 +656,18 @@ group#card 0,0 1920x1080
         rect#facts-line 30,0 1260x1 fill #a8a59f@0.24
         group#facts-at 30,14 0x0
           group#facts 0,0 1260x34
-            group#facts-bpm 0,5.2 126x26
-              text#facts-bpm-0 0,20.8 0x0 "270" numbers 26 w900 left/baseline #f2efe8
-              text#facts-bpm-1 47,20.8 0x0 "(180)" numbers 17 w900 left/baseline #f2efe8 opacity 0.6
-              text#facts-bpm-2 97.5,20.8 0x0 "bpm" body 19 w700 left/baseline #a8a59f
-            rect#facts-line1 152,-1 1x32 fill #a8a59f@0.24
-            group#facts-length 179,5.2 111x26
-              text#facts-length-0 0,20.8 0x0 "2:08" numbers 26 w900 left/baseline #f2efe8
-              text#facts-length-1 60,20.8 0x0 "(3:12)" numbers 17 w900 left/baseline #f2efe8 opacity 0.6
-            rect#facts-line2 316,-1 1x32 fill #a8a59f@0.24
-            group#facts-combo 343,5.2 133.5x26
-              text#facts-combo-0 0,20.8 0x0 "1,284x" numbers 26 w900 left/baseline #f2efe8
-              text#facts-combo-1 86,20.8 0x0 "combo" body 19 w700 left/baseline #a8a59f
+            group#facts-bpm 0,5.2 154.4x26
+              text#facts-bpm-0 0,20.8 0x0 "270" numbers 26 w300 left/baseline #f2efe8
+              text#facts-bpm-1 47,20.8 0x0 "(180)" numbers 17 w300 left/baseline #f2efe8 opacity 0.6
+              text#facts-bpm-2 114.5,20.8 0x0 "BPM" body 19 w700 left/baseline #a8a59f
+            rect#facts-line1 180.4,-1 1x32 fill #a8a59f@0.24
+            group#facts-length 207.4,5.2 131.4x26
+              text#facts-length-0 0,20.8 0x0 "2:08" numbers 26 w300 left/baseline #f2efe8
+              text#facts-length-1 60,20.8 0x0 "(3:12)" numbers 17 w300 left/baseline #f2efe8 opacity 0.6
+            rect#facts-line2 364.8,-1 1x32 fill #a8a59f@0.24
+            group#facts-combo 391.8,5.2 152.5x26
+              text#facts-combo-0 0,20.8 0x0 "1,284x" numbers 26 w300 left/baseline #f2efe8
+              text#facts-combo-1 86,20.8 0x0 "COMBO" body 19 w700 left/baseline #a8a59f
 
 ## Auto, settled (2150 ms)
 group#card 0,0 1920x1080
@@ -679,14 +679,14 @@ group#card 0,0 1920x1080
   group#thumb 328,246 250x152
     rect#thumb-base 0,0 250x152 fill #000000 shadow 0,3 blur 0 #000000@0.45
   group#titles 612,245 0x0
-    text#title 0,0 0x0 "Velvet Horizon" display 64 w900 italic left/top #f2efe8
+    text#title 0,0 0x0 "Velvet Horizon" display 64 w400 italic left/top #f2efe8
     text#artist 0,78 0x0 "Lumen Drift" body 30 w700 left/top #a8a59f
     group#mapper-row 0,120 0x0
       text#version 0,0 0x0 "[Crimson Insane]" body 28 w700 left/top #ff4f1f
       text#mapped-by 234,0 0x0 "mapped by" body 28 w700 left/top #a8a59f
       text#creator 370,0 0x0 "Kaelin" body 28 w700 left/top #f2efe8
   group#stars 0,259 0x0
-    text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #3e3bb5
+    text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w300 right/top #3e3bb5
   group#panel-clip 300,425 1320x452 clip
     group#panel 0,0 1320x450
       rect#panel-line 0,450 1320x1 fill #a8a59f@0.24
@@ -737,18 +737,18 @@ group#card 0,0 1920x1080
         rect#facts-line 30,0 1260x1 fill #a8a59f@0.24
         group#facts-at 30,14 0x0
           group#facts 0,0 1260x34
-            group#facts-bpm 0,5.2 126x26
-              text#facts-bpm-0 0,20.8 0x0 "270" numbers 26 w900 left/baseline #f2efe8
-              text#facts-bpm-1 47,20.8 0x0 "(180)" numbers 17 w900 left/baseline #f2efe8 opacity 0.6
-              text#facts-bpm-2 97.5,20.8 0x0 "bpm" body 19 w700 left/baseline #a8a59f
-            rect#facts-line1 152,-1 1x32 fill #a8a59f@0.24
-            group#facts-length 179,5.2 111x26
-              text#facts-length-0 0,20.8 0x0 "2:08" numbers 26 w900 left/baseline #f2efe8
-              text#facts-length-1 60,20.8 0x0 "(3:12)" numbers 17 w900 left/baseline #f2efe8 opacity 0.6
-            rect#facts-line2 316,-1 1x32 fill #a8a59f@0.24
-            group#facts-combo 343,5.2 133.5x26
-              text#facts-combo-0 0,20.8 0x0 "1,284x" numbers 26 w900 left/baseline #f2efe8
-              text#facts-combo-1 86,20.8 0x0 "combo" body 19 w700 left/baseline #a8a59f
+            group#facts-bpm 0,5.2 154.4x26
+              text#facts-bpm-0 0,20.8 0x0 "270" numbers 26 w300 left/baseline #f2efe8
+              text#facts-bpm-1 47,20.8 0x0 "(180)" numbers 17 w300 left/baseline #f2efe8 opacity 0.6
+              text#facts-bpm-2 114.5,20.8 0x0 "BPM" body 19 w700 left/baseline #a8a59f
+            rect#facts-line1 180.4,-1 1x32 fill #a8a59f@0.24
+            group#facts-length 207.4,5.2 131.4x26
+              text#facts-length-0 0,20.8 0x0 "2:08" numbers 26 w300 left/baseline #f2efe8
+              text#facts-length-1 60,20.8 0x0 "(3:12)" numbers 17 w300 left/baseline #f2efe8 opacity 0.6
+            rect#facts-line2 364.8,-1 1x32 fill #a8a59f@0.24
+            group#facts-combo 391.8,5.2 152.5x26
+              text#facts-combo-0 0,20.8 0x0 "1,284x" numbers 26 w300 left/baseline #f2efe8
+              text#facts-combo-1 86,20.8 0x0 "COMBO" body 19 w700 left/baseline #a8a59f
 
 ## without the strain, settled (2150 ms)
 group#card 0,0 1920x1080
@@ -760,14 +760,14 @@ group#card 0,0 1920x1080
   group#thumb 328,353 250x152
     rect#thumb-base 0,0 250x152 fill #000000 shadow 0,3 blur 0 #000000@0.45
   group#titles 612,352 0x0
-    text#title 0,0 0x0 "Velvet Horizon" display 64 w900 italic left/top #f2efe8
+    text#title 0,0 0x0 "Velvet Horizon" display 64 w400 italic left/top #f2efe8
     text#artist 0,78 0x0 "Lumen Drift" body 30 w700 left/top #a8a59f
     group#mapper-row 0,120 0x0
       text#version 0,0 0x0 "[Crimson Insane]" body 28 w700 left/top #ff4f1f
       text#mapped-by 234,0 0x0 "mapped by" body 28 w700 left/top #a8a59f
       text#creator 370,0 0x0 "Kaelin" body 28 w700 left/top #f2efe8
   group#stars 0,366 0x0
-    text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #3e3bb5
+    text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w300 right/top #3e3bb5
   group#ranked 1084,482 0x0
     group#ranked-row 0,0 500x30
       group#ranked-icon 267,0 34x30
@@ -809,29 +809,29 @@ group#card 0,0 1920x1080
         rect#facts-line 30,0 1260x1 fill #a8a59f@0.24
         group#facts-at 30,14 0x0
           group#facts 0,0 1260x34
-            group#facts-bpm 0,5.2 126x26
-              text#facts-bpm-0 0,20.8 0x0 "270" numbers 26 w900 left/baseline #f2efe8
-              text#facts-bpm-1 47,20.8 0x0 "(180)" numbers 17 w900 left/baseline #f2efe8 opacity 0.6
-              text#facts-bpm-2 97.5,20.8 0x0 "bpm" body 19 w700 left/baseline #a8a59f
-            rect#facts-line1 152,-1 1x32 fill #a8a59f@0.24
-            group#facts-length 179,5.2 111x26
-              text#facts-length-0 0,20.8 0x0 "2:08" numbers 26 w900 left/baseline #f2efe8
-              text#facts-length-1 60,20.8 0x0 "(3:12)" numbers 17 w900 left/baseline #f2efe8 opacity 0.6
-            rect#facts-line2 316,-1 1x32 fill #a8a59f@0.24
-            group#facts-combo 343,5.2 133.5x26
-              text#facts-combo-0 0,20.8 0x0 "1,284x" numbers 26 w900 left/baseline #f2efe8
-              text#facts-combo-1 86,20.8 0x0 "combo" body 19 w700 left/baseline #a8a59f
-            rect#facts-line3 502.5,-1 1x32 fill #a8a59f@0.24
-            group#facts-favourites 529.5,5.2 91x26
-              text#facts-favourites-0 0,20.8 0x0 "♥ 2,931" numbers 26 w900 left/baseline #f2efe8
-            rect#facts-line4 646.5,-1 1x32 fill #a8a59f@0.24
-            group#facts-plays 673.5,5.2 172.5x26
-              text#facts-plays-0 0,20.8 0x0 "1,204,331" numbers 26 w900 left/baseline #f2efe8
-              text#facts-plays-1 125,20.8 0x0 "plays" body 19 w700 left/baseline #a8a59f
-            rect#facts-line5 872,-1 1x32 fill #a8a59f@0.24
-            group#facts-ranked 899,5.2 195x26
-              text#facts-ranked-0 0,20.8 0x0 "2025-03-14" numbers 26 w900 left/baseline #f2efe8
-              text#facts-ranked-1 138,20.8 0x0 "ranked" body 19 w700 left/baseline #a8a59f
+            group#facts-bpm 0,5.2 154.4x26
+              text#facts-bpm-0 0,20.8 0x0 "270" numbers 26 w300 left/baseline #f2efe8
+              text#facts-bpm-1 47,20.8 0x0 "(180)" numbers 17 w300 left/baseline #f2efe8 opacity 0.6
+              text#facts-bpm-2 114.5,20.8 0x0 "BPM" body 19 w700 left/baseline #a8a59f
+            rect#facts-line1 180.4,-1 1x32 fill #a8a59f@0.24
+            group#facts-length 207.4,5.2 131.4x26
+              text#facts-length-0 0,20.8 0x0 "2:08" numbers 26 w300 left/baseline #f2efe8
+              text#facts-length-1 60,20.8 0x0 "(3:12)" numbers 17 w300 left/baseline #f2efe8 opacity 0.6
+            rect#facts-line2 364.8,-1 1x32 fill #a8a59f@0.24
+            group#facts-combo 391.8,5.2 152.5x26
+              text#facts-combo-0 0,20.8 0x0 "1,284x" numbers 26 w300 left/baseline #f2efe8
+              text#facts-combo-1 86,20.8 0x0 "COMBO" body 19 w700 left/baseline #a8a59f
+            rect#facts-line3 570.3,-1 1x32 fill #a8a59f@0.24
+            group#facts-favourites 597.3,5.2 91x26
+              text#facts-favourites-0 0,20.8 0x0 "♥ 2,931" numbers 26 w300 left/baseline #f2efe8
+            rect#facts-line4 714.3,-1 1x32 fill #a8a59f@0.24
+            group#facts-plays 741.3,5.2 191.5x26
+              text#facts-plays-0 0,20.8 0x0 "1,204,331" numbers 26 w300 left/baseline #f2efe8
+              text#facts-plays-1 125,20.8 0x0 "PLAYS" body 19 w700 left/baseline #a8a59f
+            rect#facts-line5 958.8,-1 1x32 fill #a8a59f@0.24
+            group#facts-ranked 985.8,5.2 217.8x26
+              text#facts-ranked-0 0,20.8 0x0 "2025-03-14" numbers 26 w300 left/baseline #f2efe8
+              text#facts-ranked-1 138,20.8 0x0 "RANKED" body 19 w700 left/baseline #a8a59f
 
 ## without the pp calculation, settled (2150 ms)
 group#card 0,0 1920x1080
@@ -843,7 +843,7 @@ group#card 0,0 1920x1080
   group#thumb 328,353 250x152
     rect#thumb-base 0,0 250x152 fill #000000 shadow 0,3 blur 0 #000000@0.45
   group#titles 612,352 0x0
-    text#title 0,0 0x0 "Velvet Horizon" display 64 w900 italic left/top #f2efe8
+    text#title 0,0 0x0 "Velvet Horizon" display 64 w400 italic left/top #f2efe8
     text#artist 0,78 0x0 "Lumen Drift" body 30 w700 left/top #a8a59f
     group#mapper-row 0,120 0x0
       text#version 0,0 0x0 "[Crimson Insane]" body 28 w700 left/top #ff4f1f
@@ -891,25 +891,25 @@ group#card 0,0 1920x1080
         rect#facts-line 30,0 1260x1 fill #a8a59f@0.24
         group#facts-at 30,14 0x0
           group#facts 0,0 1260x34
-            group#facts-bpm 0,5.2 126x26
-              text#facts-bpm-0 0,20.8 0x0 "270" numbers 26 w900 left/baseline #f2efe8
-              text#facts-bpm-1 47,20.8 0x0 "(180)" numbers 17 w900 left/baseline #f2efe8 opacity 0.6
-              text#facts-bpm-2 97.5,20.8 0x0 "bpm" body 19 w700 left/baseline #a8a59f
-            rect#facts-line1 152,-1 1x32 fill #a8a59f@0.24
-            group#facts-length 179,5.2 111x26
-              text#facts-length-0 0,20.8 0x0 "2:08" numbers 26 w900 left/baseline #f2efe8
-              text#facts-length-1 60,20.8 0x0 "(3:12)" numbers 17 w900 left/baseline #f2efe8 opacity 0.6
-            rect#facts-line3 316,-1 1x32 fill #a8a59f@0.24
-            group#facts-favourites 343,5.2 91x26
-              text#facts-favourites-0 0,20.8 0x0 "♥ 2,931" numbers 26 w900 left/baseline #f2efe8
-            rect#facts-line4 460,-1 1x32 fill #a8a59f@0.24
-            group#facts-plays 487,5.2 172.5x26
-              text#facts-plays-0 0,20.8 0x0 "1,204,331" numbers 26 w900 left/baseline #f2efe8
-              text#facts-plays-1 125,20.8 0x0 "plays" body 19 w700 left/baseline #a8a59f
-            rect#facts-line5 685.5,-1 1x32 fill #a8a59f@0.24
-            group#facts-ranked 712.5,5.2 195x26
-              text#facts-ranked-0 0,20.8 0x0 "2025-03-14" numbers 26 w900 left/baseline #f2efe8
-              text#facts-ranked-1 138,20.8 0x0 "ranked" body 19 w700 left/baseline #a8a59f
+            group#facts-bpm 0,5.2 154.4x26
+              text#facts-bpm-0 0,20.8 0x0 "270" numbers 26 w300 left/baseline #f2efe8
+              text#facts-bpm-1 47,20.8 0x0 "(180)" numbers 17 w300 left/baseline #f2efe8 opacity 0.6
+              text#facts-bpm-2 114.5,20.8 0x0 "BPM" body 19 w700 left/baseline #a8a59f
+            rect#facts-line1 180.4,-1 1x32 fill #a8a59f@0.24
+            group#facts-length 207.4,5.2 131.4x26
+              text#facts-length-0 0,20.8 0x0 "2:08" numbers 26 w300 left/baseline #f2efe8
+              text#facts-length-1 60,20.8 0x0 "(3:12)" numbers 17 w300 left/baseline #f2efe8 opacity 0.6
+            rect#facts-line3 364.8,-1 1x32 fill #a8a59f@0.24
+            group#facts-favourites 391.8,5.2 91x26
+              text#facts-favourites-0 0,20.8 0x0 "♥ 2,931" numbers 26 w300 left/baseline #f2efe8
+            rect#facts-line4 508.8,-1 1x32 fill #a8a59f@0.24
+            group#facts-plays 535.8,5.2 191.5x26
+              text#facts-plays-0 0,20.8 0x0 "1,204,331" numbers 26 w300 left/baseline #f2efe8
+              text#facts-plays-1 125,20.8 0x0 "PLAYS" body 19 w700 left/baseline #a8a59f
+            rect#facts-line5 753.3,-1 1x32 fill #a8a59f@0.24
+            group#facts-ranked 780.3,5.2 217.8x26
+              text#facts-ranked-0 0,20.8 0x0 "2025-03-14" numbers 26 w300 left/baseline #f2efe8
+              text#facts-ranked-1 138,20.8 0x0 "RANKED" body 19 w700 left/baseline #a8a59f
 
 ## long names, settled (2150 ms)
 group#card 0,0 1920x1080
@@ -921,14 +921,14 @@ group#card 0,0 1920x1080
   group#thumb 328,246 250x152
     rect#thumb-base 0,0 250x152 fill #000000 shadow 0,3 blur 0 #000000@0.45
   group#titles 612,245 0x0
-    text#title 0,0 0x0 "A Title So Long That It Has To Be Squeezed To Fit Beside The Stars" display 64 w900 italic left/top #f2efe8
+    text#title 0,0 0x0 "A Title So Long That It Has To Be Squeezed To Fit Beside The Stars" display 64 w400 italic left/top #f2efe8
     text#artist 0,78 0x0 "An Artist With A Name Almost As Long As The Title Of The Song Itself" body 30 w700 left/top #a8a59f
     group#mapper-row 0,120 0x0
       text#version 0,0 0x0 "[Somebody's Extra Insane Difficulty Name That Goes On]" body 28 w700 left/top #ff4f1f
       text#mapped-by 290,0 0x0 "mapped by" body 28 w700 left/top #a8a59f
       text#creator 426,0 0x0 "AMapperWithAVeryLongName" body 28 w700 left/top #f2efe8
   group#stars 0,259 0x0
-    text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #3e3bb5
+    text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w300 right/top #3e3bb5
   group#ranked 1084,375 0x0
     group#ranked-row 0,0 500x30
       group#ranked-icon 267,0 34x30
@@ -985,29 +985,29 @@ group#card 0,0 1920x1080
         rect#facts-line 30,0 1260x1 fill #a8a59f@0.24
         group#facts-at 30,14 0x0
           group#facts 0,0 1260x34
-            group#facts-bpm 0,5.2 126x26
-              text#facts-bpm-0 0,20.8 0x0 "270" numbers 26 w900 left/baseline #f2efe8
-              text#facts-bpm-1 47,20.8 0x0 "(180)" numbers 17 w900 left/baseline #f2efe8 opacity 0.6
-              text#facts-bpm-2 97.5,20.8 0x0 "bpm" body 19 w700 left/baseline #a8a59f
-            rect#facts-line1 152,-1 1x32 fill #a8a59f@0.24
-            group#facts-length 179,5.2 111x26
-              text#facts-length-0 0,20.8 0x0 "2:08" numbers 26 w900 left/baseline #f2efe8
-              text#facts-length-1 60,20.8 0x0 "(3:12)" numbers 17 w900 left/baseline #f2efe8 opacity 0.6
-            rect#facts-line2 316,-1 1x32 fill #a8a59f@0.24
-            group#facts-combo 343,5.2 133.5x26
-              text#facts-combo-0 0,20.8 0x0 "1,284x" numbers 26 w900 left/baseline #f2efe8
-              text#facts-combo-1 86,20.8 0x0 "combo" body 19 w700 left/baseline #a8a59f
-            rect#facts-line3 502.5,-1 1x32 fill #a8a59f@0.24
-            group#facts-favourites 529.5,5.2 91x26
-              text#facts-favourites-0 0,20.8 0x0 "♥ 2,931" numbers 26 w900 left/baseline #f2efe8
-            rect#facts-line4 646.5,-1 1x32 fill #a8a59f@0.24
-            group#facts-plays 673.5,5.2 172.5x26
-              text#facts-plays-0 0,20.8 0x0 "1,204,331" numbers 26 w900 left/baseline #f2efe8
-              text#facts-plays-1 125,20.8 0x0 "plays" body 19 w700 left/baseline #a8a59f
-            rect#facts-line5 872,-1 1x32 fill #a8a59f@0.24
-            group#facts-ranked 899,5.2 195x26
-              text#facts-ranked-0 0,20.8 0x0 "2025-03-14" numbers 26 w900 left/baseline #f2efe8
-              text#facts-ranked-1 138,20.8 0x0 "ranked" body 19 w700 left/baseline #a8a59f
+            group#facts-bpm 0,5.2 154.4x26
+              text#facts-bpm-0 0,20.8 0x0 "270" numbers 26 w300 left/baseline #f2efe8
+              text#facts-bpm-1 47,20.8 0x0 "(180)" numbers 17 w300 left/baseline #f2efe8 opacity 0.6
+              text#facts-bpm-2 114.5,20.8 0x0 "BPM" body 19 w700 left/baseline #a8a59f
+            rect#facts-line1 180.4,-1 1x32 fill #a8a59f@0.24
+            group#facts-length 207.4,5.2 131.4x26
+              text#facts-length-0 0,20.8 0x0 "2:08" numbers 26 w300 left/baseline #f2efe8
+              text#facts-length-1 60,20.8 0x0 "(3:12)" numbers 17 w300 left/baseline #f2efe8 opacity 0.6
+            rect#facts-line2 364.8,-1 1x32 fill #a8a59f@0.24
+            group#facts-combo 391.8,5.2 152.5x26
+              text#facts-combo-0 0,20.8 0x0 "1,284x" numbers 26 w300 left/baseline #f2efe8
+              text#facts-combo-1 86,20.8 0x0 "COMBO" body 19 w700 left/baseline #a8a59f
+            rect#facts-line3 570.3,-1 1x32 fill #a8a59f@0.24
+            group#facts-favourites 597.3,5.2 91x26
+              text#facts-favourites-0 0,20.8 0x0 "♥ 2,931" numbers 26 w300 left/baseline #f2efe8
+            rect#facts-line4 714.3,-1 1x32 fill #a8a59f@0.24
+            group#facts-plays 741.3,5.2 191.5x26
+              text#facts-plays-0 0,20.8 0x0 "1,204,331" numbers 26 w300 left/baseline #f2efe8
+              text#facts-plays-1 125,20.8 0x0 "PLAYS" body 19 w700 left/baseline #a8a59f
+            rect#facts-line5 958.8,-1 1x32 fill #a8a59f@0.24
+            group#facts-ranked 985.8,5.2 217.8x26
+              text#facts-ranked-0 0,20.8 0x0 "2025-03-14" numbers 26 w300 left/baseline #f2efe8
+              text#facts-ranked-1 138,20.8 0x0 "RANKED" body 19 w700 left/baseline #a8a59f
 
 ## long names and stars of two digits, settled (2150 ms)
 group#card 0,0 1920x1080
@@ -1019,14 +1019,14 @@ group#card 0,0 1920x1080
   group#thumb 328,246 250x152
     rect#thumb-base 0,0 250x152 fill #000000 shadow 0,3 blur 0 #000000@0.45
   group#titles 612,245 0x0
-    text#title 0,0 0x0 "A Title So Long That It Has To Be Squeezed To Fit Beside The Stars" display 64 w900 italic left/top #f2efe8
+    text#title 0,0 0x0 "A Title So Long That It Has To Be Squeezed To Fit Beside The Stars" display 64 w400 italic left/top #f2efe8
     text#artist 0,78 0x0 "An Artist With A Name Almost As Long As The Title Of The Song Itself" body 30 w700 left/top #a8a59f
     group#mapper-row 0,120 0x0
       text#version 0,0 0x0 "[Somebody's Extra Insane Difficulty Name That Goes On]" body 28 w700 left/top #ff4f1f
       text#mapped-by 290,0 0x0 "mapped by" body 28 w700 left/top #a8a59f
       text#creator 426,0 0x0 "AMapperWithAVeryLongName" body 28 w700 left/top #f2efe8
   group#stars 0,259 0x0
-    text#stars-text 1562,0 0x0 "★ 10.23" numbers 72 w900 right/top #000000
+    text#stars-text 1562,0 0x0 "★ 10.23" numbers 72 w300 right/top #000000
   group#ranked 1084,375 0x0
     group#ranked-row 0,0 500x30
       group#ranked-icon 267,0 34x30
@@ -1083,29 +1083,29 @@ group#card 0,0 1920x1080
         rect#facts-line 30,0 1260x1 fill #a8a59f@0.24
         group#facts-at 30,14 0x0
           group#facts 0,0 1260x34
-            group#facts-bpm 0,5.2 126x26
-              text#facts-bpm-0 0,20.8 0x0 "270" numbers 26 w900 left/baseline #f2efe8
-              text#facts-bpm-1 47,20.8 0x0 "(180)" numbers 17 w900 left/baseline #f2efe8 opacity 0.6
-              text#facts-bpm-2 97.5,20.8 0x0 "bpm" body 19 w700 left/baseline #a8a59f
-            rect#facts-line1 152,-1 1x32 fill #a8a59f@0.24
-            group#facts-length 179,5.2 111x26
-              text#facts-length-0 0,20.8 0x0 "2:08" numbers 26 w900 left/baseline #f2efe8
-              text#facts-length-1 60,20.8 0x0 "(3:12)" numbers 17 w900 left/baseline #f2efe8 opacity 0.6
-            rect#facts-line2 316,-1 1x32 fill #a8a59f@0.24
-            group#facts-combo 343,5.2 133.5x26
-              text#facts-combo-0 0,20.8 0x0 "1,284x" numbers 26 w900 left/baseline #f2efe8
-              text#facts-combo-1 86,20.8 0x0 "combo" body 19 w700 left/baseline #a8a59f
-            rect#facts-line3 502.5,-1 1x32 fill #a8a59f@0.24
-            group#facts-favourites 529.5,5.2 91x26
-              text#facts-favourites-0 0,20.8 0x0 "♥ 2,931" numbers 26 w900 left/baseline #f2efe8
-            rect#facts-line4 646.5,-1 1x32 fill #a8a59f@0.24
-            group#facts-plays 673.5,5.2 172.5x26
-              text#facts-plays-0 0,20.8 0x0 "1,204,331" numbers 26 w900 left/baseline #f2efe8
-              text#facts-plays-1 125,20.8 0x0 "plays" body 19 w700 left/baseline #a8a59f
-            rect#facts-line5 872,-1 1x32 fill #a8a59f@0.24
-            group#facts-ranked 899,5.2 195x26
-              text#facts-ranked-0 0,20.8 0x0 "2025-03-14" numbers 26 w900 left/baseline #f2efe8
-              text#facts-ranked-1 138,20.8 0x0 "ranked" body 19 w700 left/baseline #a8a59f
+            group#facts-bpm 0,5.2 154.4x26
+              text#facts-bpm-0 0,20.8 0x0 "270" numbers 26 w300 left/baseline #f2efe8
+              text#facts-bpm-1 47,20.8 0x0 "(180)" numbers 17 w300 left/baseline #f2efe8 opacity 0.6
+              text#facts-bpm-2 114.5,20.8 0x0 "BPM" body 19 w700 left/baseline #a8a59f
+            rect#facts-line1 180.4,-1 1x32 fill #a8a59f@0.24
+            group#facts-length 207.4,5.2 131.4x26
+              text#facts-length-0 0,20.8 0x0 "2:08" numbers 26 w300 left/baseline #f2efe8
+              text#facts-length-1 60,20.8 0x0 "(3:12)" numbers 17 w300 left/baseline #f2efe8 opacity 0.6
+            rect#facts-line2 364.8,-1 1x32 fill #a8a59f@0.24
+            group#facts-combo 391.8,5.2 152.5x26
+              text#facts-combo-0 0,20.8 0x0 "1,284x" numbers 26 w300 left/baseline #f2efe8
+              text#facts-combo-1 86,20.8 0x0 "COMBO" body 19 w700 left/baseline #a8a59f
+            rect#facts-line3 570.3,-1 1x32 fill #a8a59f@0.24
+            group#facts-favourites 597.3,5.2 91x26
+              text#facts-favourites-0 0,20.8 0x0 "♥ 2,931" numbers 26 w300 left/baseline #f2efe8
+            rect#facts-line4 714.3,-1 1x32 fill #a8a59f@0.24
+            group#facts-plays 741.3,5.2 191.5x26
+              text#facts-plays-0 0,20.8 0x0 "1,204,331" numbers 26 w300 left/baseline #f2efe8
+              text#facts-plays-1 125,20.8 0x0 "PLAYS" body 19 w700 left/baseline #a8a59f
+            rect#facts-line5 958.8,-1 1x32 fill #a8a59f@0.24
+            group#facts-ranked 985.8,5.2 217.8x26
+              text#facts-ranked-0 0,20.8 0x0 "2025-03-14" numbers 26 w300 left/baseline #f2efe8
+              text#facts-ranked-1 138,20.8 0x0 "RANKED" body 19 w700 left/baseline #a8a59f
 
 ## HR: the bars have a tick (2150 ms)
 group#card 0,0 1920x1080
@@ -1117,14 +1117,14 @@ group#card 0,0 1920x1080
   group#thumb 328,246 250x152
     rect#thumb-base 0,0 250x152 fill #000000 shadow 0,3 blur 0 #000000@0.45
   group#titles 612,245 0x0
-    text#title 0,0 0x0 "Velvet Horizon" display 64 w900 italic left/top #f2efe8
+    text#title 0,0 0x0 "Velvet Horizon" display 64 w400 italic left/top #f2efe8
     text#artist 0,78 0x0 "Lumen Drift" body 30 w700 left/top #a8a59f
     group#mapper-row 0,120 0x0
       text#version 0,0 0x0 "[Crimson Insane]" body 28 w700 left/top #ff4f1f
       text#mapped-by 234,0 0x0 "mapped by" body 28 w700 left/top #a8a59f
       text#creator 370,0 0x0 "Kaelin" body 28 w700 left/top #f2efe8
   group#stars 0,259 0x0
-    text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #3e3bb5
+    text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w300 right/top #3e3bb5
   group#ranked 1084,375 0x0
     group#ranked-row 0,0 500x30
       group#ranked-icon 267,0 34x30
@@ -1182,29 +1182,29 @@ group#card 0,0 1920x1080
         rect#facts-line 30,0 1260x1 fill #a8a59f@0.24
         group#facts-at 30,14 0x0
           group#facts 0,0 1260x34
-            group#facts-bpm 0,5.2 126x26
-              text#facts-bpm-0 0,20.8 0x0 "270" numbers 26 w900 left/baseline #f2efe8
-              text#facts-bpm-1 47,20.8 0x0 "(180)" numbers 17 w900 left/baseline #f2efe8 opacity 0.6
-              text#facts-bpm-2 97.5,20.8 0x0 "bpm" body 19 w700 left/baseline #a8a59f
-            rect#facts-line1 152,-1 1x32 fill #a8a59f@0.24
-            group#facts-length 179,5.2 111x26
-              text#facts-length-0 0,20.8 0x0 "2:08" numbers 26 w900 left/baseline #f2efe8
-              text#facts-length-1 60,20.8 0x0 "(3:12)" numbers 17 w900 left/baseline #f2efe8 opacity 0.6
-            rect#facts-line2 316,-1 1x32 fill #a8a59f@0.24
-            group#facts-combo 343,5.2 133.5x26
-              text#facts-combo-0 0,20.8 0x0 "1,284x" numbers 26 w900 left/baseline #f2efe8
-              text#facts-combo-1 86,20.8 0x0 "combo" body 19 w700 left/baseline #a8a59f
-            rect#facts-line3 502.5,-1 1x32 fill #a8a59f@0.24
-            group#facts-favourites 529.5,5.2 91x26
-              text#facts-favourites-0 0,20.8 0x0 "♥ 2,931" numbers 26 w900 left/baseline #f2efe8
-            rect#facts-line4 646.5,-1 1x32 fill #a8a59f@0.24
-            group#facts-plays 673.5,5.2 172.5x26
-              text#facts-plays-0 0,20.8 0x0 "1,204,331" numbers 26 w900 left/baseline #f2efe8
-              text#facts-plays-1 125,20.8 0x0 "plays" body 19 w700 left/baseline #a8a59f
-            rect#facts-line5 872,-1 1x32 fill #a8a59f@0.24
-            group#facts-ranked 899,5.2 195x26
-              text#facts-ranked-0 0,20.8 0x0 "2025-03-14" numbers 26 w900 left/baseline #f2efe8
-              text#facts-ranked-1 138,20.8 0x0 "ranked" body 19 w700 left/baseline #a8a59f
+            group#facts-bpm 0,5.2 154.4x26
+              text#facts-bpm-0 0,20.8 0x0 "270" numbers 26 w300 left/baseline #f2efe8
+              text#facts-bpm-1 47,20.8 0x0 "(180)" numbers 17 w300 left/baseline #f2efe8 opacity 0.6
+              text#facts-bpm-2 114.5,20.8 0x0 "BPM" body 19 w700 left/baseline #a8a59f
+            rect#facts-line1 180.4,-1 1x32 fill #a8a59f@0.24
+            group#facts-length 207.4,5.2 131.4x26
+              text#facts-length-0 0,20.8 0x0 "2:08" numbers 26 w300 left/baseline #f2efe8
+              text#facts-length-1 60,20.8 0x0 "(3:12)" numbers 17 w300 left/baseline #f2efe8 opacity 0.6
+            rect#facts-line2 364.8,-1 1x32 fill #a8a59f@0.24
+            group#facts-combo 391.8,5.2 152.5x26
+              text#facts-combo-0 0,20.8 0x0 "1,284x" numbers 26 w300 left/baseline #f2efe8
+              text#facts-combo-1 86,20.8 0x0 "COMBO" body 19 w700 left/baseline #a8a59f
+            rect#facts-line3 570.3,-1 1x32 fill #a8a59f@0.24
+            group#facts-favourites 597.3,5.2 91x26
+              text#facts-favourites-0 0,20.8 0x0 "♥ 2,931" numbers 26 w300 left/baseline #f2efe8
+            rect#facts-line4 714.3,-1 1x32 fill #a8a59f@0.24
+            group#facts-plays 741.3,5.2 191.5x26
+              text#facts-plays-0 0,20.8 0x0 "1,204,331" numbers 26 w300 left/baseline #f2efe8
+              text#facts-plays-1 125,20.8 0x0 "PLAYS" body 19 w700 left/baseline #a8a59f
+            rect#facts-line5 958.8,-1 1x32 fill #a8a59f@0.24
+            group#facts-ranked 985.8,5.2 217.8x26
+              text#facts-ranked-0 0,20.8 0x0 "2025-03-14" numbers 26 w300 left/baseline #f2efe8
+              text#facts-ranked-1 138,20.8 0x0 "RANKED" body 19 w700 left/baseline #a8a59f
 
 ## EZ: the bars have a tick (2150 ms)
 group#card 0,0 1920x1080
@@ -1216,14 +1216,14 @@ group#card 0,0 1920x1080
   group#thumb 328,246 250x152
     rect#thumb-base 0,0 250x152 fill #000000 shadow 0,3 blur 0 #000000@0.45
   group#titles 612,245 0x0
-    text#title 0,0 0x0 "Velvet Horizon" display 64 w900 italic left/top #f2efe8
+    text#title 0,0 0x0 "Velvet Horizon" display 64 w400 italic left/top #f2efe8
     text#artist 0,78 0x0 "Lumen Drift" body 30 w700 left/top #a8a59f
     group#mapper-row 0,120 0x0
       text#version 0,0 0x0 "[Crimson Insane]" body 28 w700 left/top #ff4f1f
       text#mapped-by 234,0 0x0 "mapped by" body 28 w700 left/top #a8a59f
       text#creator 370,0 0x0 "Kaelin" body 28 w700 left/top #f2efe8
   group#stars 0,259 0x0
-    text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #3e3bb5
+    text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w300 right/top #3e3bb5
   group#ranked 1084,375 0x0
     group#ranked-row 0,0 500x30
       group#ranked-icon 267,0 34x30
@@ -1281,29 +1281,29 @@ group#card 0,0 1920x1080
         rect#facts-line 30,0 1260x1 fill #a8a59f@0.24
         group#facts-at 30,14 0x0
           group#facts 0,0 1260x34
-            group#facts-bpm 0,5.2 126x26
-              text#facts-bpm-0 0,20.8 0x0 "270" numbers 26 w900 left/baseline #f2efe8
-              text#facts-bpm-1 47,20.8 0x0 "(180)" numbers 17 w900 left/baseline #f2efe8 opacity 0.6
-              text#facts-bpm-2 97.5,20.8 0x0 "bpm" body 19 w700 left/baseline #a8a59f
-            rect#facts-line1 152,-1 1x32 fill #a8a59f@0.24
-            group#facts-length 179,5.2 111x26
-              text#facts-length-0 0,20.8 0x0 "2:08" numbers 26 w900 left/baseline #f2efe8
-              text#facts-length-1 60,20.8 0x0 "(3:12)" numbers 17 w900 left/baseline #f2efe8 opacity 0.6
-            rect#facts-line2 316,-1 1x32 fill #a8a59f@0.24
-            group#facts-combo 343,5.2 133.5x26
-              text#facts-combo-0 0,20.8 0x0 "1,284x" numbers 26 w900 left/baseline #f2efe8
-              text#facts-combo-1 86,20.8 0x0 "combo" body 19 w700 left/baseline #a8a59f
-            rect#facts-line3 502.5,-1 1x32 fill #a8a59f@0.24
-            group#facts-favourites 529.5,5.2 91x26
-              text#facts-favourites-0 0,20.8 0x0 "♥ 2,931" numbers 26 w900 left/baseline #f2efe8
-            rect#facts-line4 646.5,-1 1x32 fill #a8a59f@0.24
-            group#facts-plays 673.5,5.2 172.5x26
-              text#facts-plays-0 0,20.8 0x0 "1,204,331" numbers 26 w900 left/baseline #f2efe8
-              text#facts-plays-1 125,20.8 0x0 "plays" body 19 w700 left/baseline #a8a59f
-            rect#facts-line5 872,-1 1x32 fill #a8a59f@0.24
-            group#facts-ranked 899,5.2 195x26
-              text#facts-ranked-0 0,20.8 0x0 "2025-03-14" numbers 26 w900 left/baseline #f2efe8
-              text#facts-ranked-1 138,20.8 0x0 "ranked" body 19 w700 left/baseline #a8a59f
+            group#facts-bpm 0,5.2 154.4x26
+              text#facts-bpm-0 0,20.8 0x0 "270" numbers 26 w300 left/baseline #f2efe8
+              text#facts-bpm-1 47,20.8 0x0 "(180)" numbers 17 w300 left/baseline #f2efe8 opacity 0.6
+              text#facts-bpm-2 114.5,20.8 0x0 "BPM" body 19 w700 left/baseline #a8a59f
+            rect#facts-line1 180.4,-1 1x32 fill #a8a59f@0.24
+            group#facts-length 207.4,5.2 131.4x26
+              text#facts-length-0 0,20.8 0x0 "2:08" numbers 26 w300 left/baseline #f2efe8
+              text#facts-length-1 60,20.8 0x0 "(3:12)" numbers 17 w300 left/baseline #f2efe8 opacity 0.6
+            rect#facts-line2 364.8,-1 1x32 fill #a8a59f@0.24
+            group#facts-combo 391.8,5.2 152.5x26
+              text#facts-combo-0 0,20.8 0x0 "1,284x" numbers 26 w300 left/baseline #f2efe8
+              text#facts-combo-1 86,20.8 0x0 "COMBO" body 19 w700 left/baseline #a8a59f
+            rect#facts-line3 570.3,-1 1x32 fill #a8a59f@0.24
+            group#facts-favourites 597.3,5.2 91x26
+              text#facts-favourites-0 0,20.8 0x0 "♥ 2,931" numbers 26 w300 left/baseline #f2efe8
+            rect#facts-line4 714.3,-1 1x32 fill #a8a59f@0.24
+            group#facts-plays 741.3,5.2 191.5x26
+              text#facts-plays-0 0,20.8 0x0 "1,204,331" numbers 26 w300 left/baseline #f2efe8
+              text#facts-plays-1 125,20.8 0x0 "PLAYS" body 19 w700 left/baseline #a8a59f
+            rect#facts-line5 958.8,-1 1x32 fill #a8a59f@0.24
+            group#facts-ranked 985.8,5.2 217.8x26
+              text#facts-ranked-0 0,20.8 0x0 "2025-03-14" numbers 26 w300 left/baseline #f2efe8
+              text#facts-ranked-1 138,20.8 0x0 "RANKED" body 19 w700 left/baseline #a8a59f
 
 ## DT: bpm and length before the mod (2150 ms)
 group#card 0,0 1920x1080
@@ -1315,14 +1315,14 @@ group#card 0,0 1920x1080
   group#thumb 328,246 250x152
     rect#thumb-base 0,0 250x152 fill #000000 shadow 0,3 blur 0 #000000@0.45
   group#titles 612,245 0x0
-    text#title 0,0 0x0 "Velvet Horizon" display 64 w900 italic left/top #f2efe8
+    text#title 0,0 0x0 "Velvet Horizon" display 64 w400 italic left/top #f2efe8
     text#artist 0,78 0x0 "Lumen Drift" body 30 w700 left/top #a8a59f
     group#mapper-row 0,120 0x0
       text#version 0,0 0x0 "[Crimson Insane]" body 28 w700 left/top #ff4f1f
       text#mapped-by 234,0 0x0 "mapped by" body 28 w700 left/top #a8a59f
       text#creator 370,0 0x0 "Kaelin" body 28 w700 left/top #f2efe8
   group#stars 0,259 0x0
-    text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #3e3bb5
+    text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w300 right/top #3e3bb5
   group#ranked 1084,375 0x0
     group#ranked-row 0,0 500x30
       group#ranked-icon 267,0 34x30
@@ -1379,29 +1379,29 @@ group#card 0,0 1920x1080
         rect#facts-line 30,0 1260x1 fill #a8a59f@0.24
         group#facts-at 30,14 0x0
           group#facts 0,0 1260x34
-            group#facts-bpm 0,5.2 126x26
-              text#facts-bpm-0 0,20.8 0x0 "270" numbers 26 w900 left/baseline #f2efe8
-              text#facts-bpm-1 47,20.8 0x0 "(180)" numbers 17 w900 left/baseline #f2efe8 opacity 0.6
-              text#facts-bpm-2 97.5,20.8 0x0 "bpm" body 19 w700 left/baseline #a8a59f
-            rect#facts-line1 152,-1 1x32 fill #a8a59f@0.24
-            group#facts-length 179,5.2 111x26
-              text#facts-length-0 0,20.8 0x0 "2:08" numbers 26 w900 left/baseline #f2efe8
-              text#facts-length-1 60,20.8 0x0 "(3:12)" numbers 17 w900 left/baseline #f2efe8 opacity 0.6
-            rect#facts-line2 316,-1 1x32 fill #a8a59f@0.24
-            group#facts-combo 343,5.2 133.5x26
-              text#facts-combo-0 0,20.8 0x0 "1,284x" numbers 26 w900 left/baseline #f2efe8
-              text#facts-combo-1 86,20.8 0x0 "combo" body 19 w700 left/baseline #a8a59f
-            rect#facts-line3 502.5,-1 1x32 fill #a8a59f@0.24
-            group#facts-favourites 529.5,5.2 91x26
-              text#facts-favourites-0 0,20.8 0x0 "♥ 2,931" numbers 26 w900 left/baseline #f2efe8
-            rect#facts-line4 646.5,-1 1x32 fill #a8a59f@0.24
-            group#facts-plays 673.5,5.2 172.5x26
-              text#facts-plays-0 0,20.8 0x0 "1,204,331" numbers 26 w900 left/baseline #f2efe8
-              text#facts-plays-1 125,20.8 0x0 "plays" body 19 w700 left/baseline #a8a59f
-            rect#facts-line5 872,-1 1x32 fill #a8a59f@0.24
-            group#facts-ranked 899,5.2 195x26
-              text#facts-ranked-0 0,20.8 0x0 "2025-03-14" numbers 26 w900 left/baseline #f2efe8
-              text#facts-ranked-1 138,20.8 0x0 "ranked" body 19 w700 left/baseline #a8a59f
+            group#facts-bpm 0,5.2 154.4x26
+              text#facts-bpm-0 0,20.8 0x0 "270" numbers 26 w300 left/baseline #f2efe8
+              text#facts-bpm-1 47,20.8 0x0 "(180)" numbers 17 w300 left/baseline #f2efe8 opacity 0.6
+              text#facts-bpm-2 114.5,20.8 0x0 "BPM" body 19 w700 left/baseline #a8a59f
+            rect#facts-line1 180.4,-1 1x32 fill #a8a59f@0.24
+            group#facts-length 207.4,5.2 131.4x26
+              text#facts-length-0 0,20.8 0x0 "2:08" numbers 26 w300 left/baseline #f2efe8
+              text#facts-length-1 60,20.8 0x0 "(3:12)" numbers 17 w300 left/baseline #f2efe8 opacity 0.6
+            rect#facts-line2 364.8,-1 1x32 fill #a8a59f@0.24
+            group#facts-combo 391.8,5.2 152.5x26
+              text#facts-combo-0 0,20.8 0x0 "1,284x" numbers 26 w300 left/baseline #f2efe8
+              text#facts-combo-1 86,20.8 0x0 "COMBO" body 19 w700 left/baseline #a8a59f
+            rect#facts-line3 570.3,-1 1x32 fill #a8a59f@0.24
+            group#facts-favourites 597.3,5.2 91x26
+              text#facts-favourites-0 0,20.8 0x0 "♥ 2,931" numbers 26 w300 left/baseline #f2efe8
+            rect#facts-line4 714.3,-1 1x32 fill #a8a59f@0.24
+            group#facts-plays 741.3,5.2 191.5x26
+              text#facts-plays-0 0,20.8 0x0 "1,204,331" numbers 26 w300 left/baseline #f2efe8
+              text#facts-plays-1 125,20.8 0x0 "PLAYS" body 19 w700 left/baseline #a8a59f
+            rect#facts-line5 958.8,-1 1x32 fill #a8a59f@0.24
+            group#facts-ranked 985.8,5.2 217.8x26
+              text#facts-ranked-0 0,20.8 0x0 "2025-03-14" numbers 26 w300 left/baseline #f2efe8
+              text#facts-ranked-1 138,20.8 0x0 "RANKED" body 19 w700 left/baseline #a8a59f
 
 ## every switch off (2150 ms)
 group#card 0,0 1920x1080
@@ -1413,14 +1413,14 @@ group#card 0,0 1920x1080
   group#thumb 328,377 250x152
     rect#thumb-base 0,0 250x152 fill #000000 shadow 0,3 blur 0 #000000@0.45
   group#titles 612,376 0x0
-    text#title 0,0 0x0 "Velvet Horizon" display 64 w900 italic left/top #f2efe8
+    text#title 0,0 0x0 "Velvet Horizon" display 64 w400 italic left/top #f2efe8
     text#artist 0,78 0x0 "Lumen Drift" body 30 w700 left/top #a8a59f
     group#mapper-row 0,120 0x0
       text#version 0,0 0x0 "[Crimson Insane]" body 28 w700 left/top #ff4f1f
       text#mapped-by 234,0 0x0 "mapped by" body 28 w700 left/top #a8a59f
       text#creator 370,0 0x0 "Kaelin" body 28 w700 left/top #f2efe8
   group#stars 0,390 0x0
-    text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #3e3bb5
+    text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w300 right/top #3e3bb5
   group#ranked 1084,506 0x0
     group#ranked-row 0,0 500x30
       group#ranked-icon 267,0 34x30
@@ -1468,14 +1468,14 @@ group#card 0,0 1920x1080
   group#thumb 328,246 250x152
     rect#thumb-base 0,0 250x152 fill #000000 shadow 0,3 blur 0 #000000@0.45
   group#titles 612,245 0x0
-    text#title 0,0 0x0 "Velvet Horizon" display 64 w900 italic left/top #f2efe8
+    text#title 0,0 0x0 "Velvet Horizon" display 64 w400 italic left/top #f2efe8
     text#artist 0,78 0x0 "Lumen Drift" body 30 w700 left/top #a8a59f
     group#mapper-row 0,120 0x0
       text#version 0,0 0x0 "[Crimson Insane]" body 28 w700 left/top #ff4f1f
       text#mapped-by 234,0 0x0 "mapped by" body 28 w700 left/top #a8a59f
       text#creator 370,0 0x0 "Kaelin" body 28 w700 left/top #f2efe8
   group#stars 0,259 0x0
-    text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #3e3bb5
+    text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w300 right/top #3e3bb5
   group#ranked 1084,375 0x0
     group#ranked-row 0,0 500x30
       group#ranked-icon 267,0 34x30
@@ -1532,26 +1532,26 @@ group#card 0,0 1920x1080
         rect#facts-line 30,0 1260x1 fill #a8a59f@0.24
         group#facts-at 30,14 0x0
           group#facts 0,0 1260x34
-            group#facts-bpm 0,5.2 126x26
-              text#facts-bpm-0 0,20.8 0x0 "270" numbers 26 w900 left/baseline #f2efe8
-              text#facts-bpm-1 47,20.8 0x0 "(180)" numbers 17 w900 left/baseline #f2efe8 opacity 0.6
-              text#facts-bpm-2 97.5,20.8 0x0 "bpm" body 19 w700 left/baseline #a8a59f
-            rect#facts-line1 152,-1 1x32 fill #a8a59f@0.24
-            group#facts-length 179,5.2 111x26
-              text#facts-length-0 0,20.8 0x0 "2:08" numbers 26 w900 left/baseline #f2efe8
-              text#facts-length-1 60,20.8 0x0 "(3:12)" numbers 17 w900 left/baseline #f2efe8 opacity 0.6
-            rect#facts-line2 316,-1 1x32 fill #a8a59f@0.24
-            group#facts-combo 343,5.2 133.5x26
-              text#facts-combo-0 0,20.8 0x0 "1,284x" numbers 26 w900 left/baseline #f2efe8
-              text#facts-combo-1 86,20.8 0x0 "combo" body 19 w700 left/baseline #a8a59f
-            rect#facts-line3 502.5,-1 1x32 fill #a8a59f@0.24
-            group#facts-favourites 529.5,5.2 91x26
-              text#facts-favourites-0 0,20.8 0x0 "♥ 2,931" numbers 26 w900 left/baseline #f2efe8
-            rect#facts-line4 646.5,-1 1x32 fill #a8a59f@0.24
-            group#facts-plays 673.5,5.2 172.5x26
-              text#facts-plays-0 0,20.8 0x0 "1,204,331" numbers 26 w900 left/baseline #f2efe8
-              text#facts-plays-1 125,20.8 0x0 "plays" body 19 w700 left/baseline #a8a59f
-            rect#facts-line5 872,-1 1x32 fill #a8a59f@0.24
-            group#facts-ranked 899,5.2 195x26
-              text#facts-ranked-0 0,20.8 0x0 "2025-03-14" numbers 26 w900 left/baseline #f2efe8
-              text#facts-ranked-1 138,20.8 0x0 "ranked" body 19 w700 left/baseline #a8a59f
+            group#facts-bpm 0,5.2 154.4x26
+              text#facts-bpm-0 0,20.8 0x0 "270" numbers 26 w300 left/baseline #f2efe8
+              text#facts-bpm-1 47,20.8 0x0 "(180)" numbers 17 w300 left/baseline #f2efe8 opacity 0.6
+              text#facts-bpm-2 114.5,20.8 0x0 "BPM" body 19 w700 left/baseline #a8a59f
+            rect#facts-line1 180.4,-1 1x32 fill #a8a59f@0.24
+            group#facts-length 207.4,5.2 131.4x26
+              text#facts-length-0 0,20.8 0x0 "2:08" numbers 26 w300 left/baseline #f2efe8
+              text#facts-length-1 60,20.8 0x0 "(3:12)" numbers 17 w300 left/baseline #f2efe8 opacity 0.6
+            rect#facts-line2 364.8,-1 1x32 fill #a8a59f@0.24
+            group#facts-combo 391.8,5.2 152.5x26
+              text#facts-combo-0 0,20.8 0x0 "1,284x" numbers 26 w300 left/baseline #f2efe8
+              text#facts-combo-1 86,20.8 0x0 "COMBO" body 19 w700 left/baseline #a8a59f
+            rect#facts-line3 570.3,-1 1x32 fill #a8a59f@0.24
+            group#facts-favourites 597.3,5.2 91x26
+              text#facts-favourites-0 0,20.8 0x0 "♥ 2,931" numbers 26 w300 left/baseline #f2efe8
+            rect#facts-line4 714.3,-1 1x32 fill #a8a59f@0.24
+            group#facts-plays 741.3,5.2 191.5x26
+              text#facts-plays-0 0,20.8 0x0 "1,204,331" numbers 26 w300 left/baseline #f2efe8
+              text#facts-plays-1 125,20.8 0x0 "PLAYS" body 19 w700 left/baseline #a8a59f
+            rect#facts-line5 958.8,-1 1x32 fill #a8a59f@0.24
+            group#facts-ranked 985.8,5.2 217.8x26
+              text#facts-ranked-0 0,20.8 0x0 "2025-03-14" numbers 26 w300 left/baseline #f2efe8
+              text#facts-ranked-1 138,20.8 0x0 "RANKED" body 19 w700 left/baseline #a8a59f

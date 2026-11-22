@@ -124,6 +124,8 @@ export function facts(context: PartContext, spec: FactsSpec): StyleNode {
           font: piece.font ?? 'body',
           // The figure has the look's shadow; what stands beside it has none.
           flat: index > 0,
+          // A label is in the theme's capitals and letter spacing where it has them.
+          ...(index > 0 ? { caption: true } : {}),
           ...(piece.visible === undefined ? {} : { visible: piece.visible }),
           ...(piece.opacity === undefined ? {} : { extra: { opacity: piece.opacity } }),
         }),

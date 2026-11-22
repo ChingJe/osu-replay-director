@@ -197,6 +197,8 @@ export interface CardTokens {
   readonly sizes: { readonly name: number; readonly rank: number };
   /** Titles and names in the display font are italic. */
   readonly displayItalic: boolean;
+  /** The weight of the heavy text (800 and up) in the display and numbers fonts; null: as written. */
+  readonly weights: { readonly display: number | null; readonly numbers: number | null };
 }
 
 const PLATE_BANNER = { kind: 'plate', rule: 0, cut: 0, tint: 'alpha(#000000, 0.42)' } as const;
@@ -233,6 +235,7 @@ export const ARC_CARD_TOKENS: CardTokens = {
   skills: { aim: '#7ee07a', speed: 'accent', reading: '#ff6b6b', flashlight: '#e8c23a' },
   sizes: { name: 76, rank: 100 },
   displayItalic: false,
+  weights: { display: null, numbers: null },
 };
 
 /** Block: square black blocks, a heavy frame round the picture and the grade. */
@@ -267,6 +270,7 @@ export const BLOCK_CARD_TOKENS: CardTokens = {
   skills: { aim: 'text', speed: 'muted', reading: 'accent', flashlight: '#e8c23a' },
   sizes: { name: 76, rank: 100 },
   displayItalic: false,
+  weights: { display: 800, numbers: 800 },
 };
 
 /** Hairline: no plates, thin lines and a serif italic for names. */
@@ -301,6 +305,7 @@ export const HAIRLINE_CARD_TOKENS: CardTokens = {
   skills: { aim: 'accent', speed: 'text', reading: 'muted', flashlight: '#e8c23a' },
   sizes: { name: 84, rank: 112 },
   displayItalic: true,
+  weights: { display: 400, numbers: 300 },
 };
 
 /** Arcade: slanted plates on hard shadows, thick rings and a lime accent. */
@@ -335,6 +340,7 @@ export const ARCADE_CARD_TOKENS: CardTokens = {
   skills: { aim: '#ffffff', speed: 'accent', reading: '#ff3d3d', flashlight: '#e8c23a' },
   sizes: { name: 76, rank: 100 },
   displayItalic: false,
+  weights: { display: null, numbers: null },
 };
 
 /** The looks of the cards, in the order their packs are listed. */

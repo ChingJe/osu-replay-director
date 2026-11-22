@@ -11,7 +11,7 @@ group#card 0,0 1920x1080
       image#avatar-picture 0,0 164x164 avatar:4242 cover
     group#name-block 526,262 0x0 opacity 0
       group#name-row 0,0 0x0
-        text#name 0,0 0x0 "nightwhisk" display 84 w900 italic left/top #f2efe8
+        text#name 0,0 0x0 "nightwhisk" display 84 w400 italic left/top #f2efe8
         group#country 440,31 48x34
           rect#country-strut 12,0 0x34 fill none
           rect#country-outline 0,0 48x34 fill none stroke 1 #a8a59f@0.24
@@ -20,15 +20,15 @@ group#card 0,0 1920x1080
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #f2efe8
         text#country-name 60,0 0x0 "Finland" body 32 w700 left/top #a8a59f
     group#standing 0,228 0x0 opacity 0
-      text#global-rank 1584,22 0x0 "#0" numbers 112 w900 right/top #f2efe8
-      text#total-pp 1582,138 0x0 "0pp" numbers 42 w900 right/top #f2efe8
+      text#global-rank 1584,22 0x0 "#0" numbers 112 w300 right/top #f2efe8
+      text#total-pp 1582,138 0x0 "0pp" numbers 42 w300 right/top #f2efe8
     group#panel-clip 300,440 1320x0 clip
       group#panel 0,0 1320x412
         rect#panel-line 0,412 1320x1 fill #a8a59f@0.24
         group#badges-row 0,22 1320x94 opacity 0
           rect#badges-row-strut 0,0 1320x94 fill none
           group#badges 0,0 0x0
-            text#badge-count 30,0 0x0 "4" numbers 44 w900 left/top #ff4f1f
+            text#badge-count 30,0 0x0 "4" numbers 44 w300 left/top #ff4f1f
             text#badge-label 30,52 0x0 "BADGES" body 20 w700 left/top #a8a59f
             group#badge-pictures 150,8 780x56
           group#chart-header 0,0 0x0
@@ -222,21 +222,21 @@ group#card 0,0 1920x1080
           rect#facts-line 30,0 1260x1 fill #a8a59f@0.24 opacity 0
           group#facts-at 30,12 0x0
             group#facts 0,0 1260x39
-              group#facts-accuracy 0,6 186x30 opacity 0
-                text#facts-accuracy-0 0,24 0x0 "98.41%" numbers 30 w900 left/baseline #f2efe8
-                text#facts-accuracy-1 98,24 0x0 "accuracy" body 22 w700 left/baseline #a8a59f
-              rect#facts-line1 212,-1 1x36 fill #a8a59f@0.24 opacity 0
-              group#facts-plays 239,6 153x30 opacity 0
-                text#facts-plays-0 0,24 0x0 "84,231" numbers 30 w900 left/baseline #f2efe8
-                text#facts-plays-1 98,24 0x0 "plays" body 22 w700 left/baseline #a8a59f
-              rect#facts-line2 418,-1 1x36 fill #a8a59f@0.24 opacity 0
-              group#facts-played 445,6 179x30 opacity 0
-                text#facts-played-0 0,24 0x0 "1,203 h" numbers 30 w900 left/baseline #f2efe8
-                text#facts-played-1 113,24 0x0 "played" body 22 w700 left/baseline #a8a59f
-              rect#facts-line3 650,-1 1x36 fill #a8a59f@0.24 opacity 0
-              group#facts-level 677,6 108x30 opacity 0
-                text#facts-level-0 0,24 0x0 "102" numbers 30 w900 left/baseline #f2efe8
-                text#facts-level-1 53,24 0x0 "level" body 22 w700 left/baseline #a8a59f
+              group#facts-accuracy 0,6 221.2x30 opacity 0
+                text#facts-accuracy-0 0,24 0x0 "98.41%" numbers 30 w300 left/baseline #f2efe8
+                text#facts-accuracy-1 98,24 0x0 "ACCURACY" body 22 w700 left/baseline #a8a59f
+              rect#facts-line1 247.2,-1 1x36 fill #a8a59f@0.24 opacity 0
+              group#facts-plays 274.2,6 175x30 opacity 0
+                text#facts-plays-0 0,24 0x0 "84,231" numbers 30 w300 left/baseline #f2efe8
+                text#facts-plays-1 98,24 0x0 "PLAYS" body 22 w700 left/baseline #a8a59f
+              rect#facts-line2 475.2,-1 1x36 fill #a8a59f@0.24 opacity 0
+              group#facts-played 502.2,6 205.4x30 opacity 0
+                text#facts-played-0 0,24 0x0 "1,203 h" numbers 30 w300 left/baseline #f2efe8
+                text#facts-played-1 113,24 0x0 "PLAYED" body 22 w700 left/baseline #a8a59f
+              rect#facts-line3 733.6,-1 1x36 fill #a8a59f@0.24 opacity 0
+              group#facts-level 760.6,6 130x30 opacity 0
+                text#facts-level-0 0,24 0x0 "102" numbers 30 w300 left/baseline #f2efe8
+                text#facts-level-1 53,24 0x0 "LEVEL" body 22 w700 left/baseline #a8a59f
 
 ## online, 400 (400 ms)
 group#card 0,0 1920x1080
@@ -251,7 +251,7 @@ group#card 0,0 1920x1080
       image#avatar-picture 0,0 164x164 avatar:4242 cover
     group#name-block 526,262 0x0 opacity 0.67
       group#name-row 0,0 0x0
-        text#name 0,0 0x0 "nightwhisk" display 84 w900 italic left/top #f2efe8
+        text#name 0,0 0x0 "nightwhisk" display 84 w400 italic left/top #f2efe8
         group#country 440,31 48x34
           rect#country-strut 12,0 0x34 fill none
           rect#country-outline 0,0 48x34 fill none stroke 1 #a8a59f@0.24
@@ -260,15 +260,15 @@ group#card 0,0 1920x1080
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #f2efe8
         text#country-name 60,0 0x0 "Finland" body 32 w700 left/top #a8a59f
     group#standing 0,228 0x0 opacity 0.67
-      text#global-rank 1584,22 0x0 "#319" numbers 112 w900 right/top #f2efe8
-      text#total-pp 1582,138 0x0 "2,455pp" numbers 42 w900 right/top #f2efe8
+      text#global-rank 1584,22 0x0 "#319" numbers 112 w300 right/top #f2efe8
+      text#total-pp 1582,138 0x0 "2,455pp" numbers 42 w300 right/top #f2efe8
     group#panel-clip 300,440 1320x0 clip
       group#panel 0,0 1320x412
         rect#panel-line 0,412 1320x1 fill #a8a59f@0.24
         group#badges-row 0,22 1320x94 opacity 0
           rect#badges-row-strut 0,0 1320x94 fill none
           group#badges 0,0 0x0
-            text#badge-count 30,0 0x0 "4" numbers 44 w900 left/top #ff4f1f
+            text#badge-count 30,0 0x0 "4" numbers 44 w300 left/top #ff4f1f
             text#badge-label 30,52 0x0 "BADGES" body 20 w700 left/top #a8a59f
             group#badge-pictures 150,8 780x56
           group#chart-header 0,0 0x0
@@ -462,21 +462,21 @@ group#card 0,0 1920x1080
           rect#facts-line 30,0 1260x1 fill #a8a59f@0.24 opacity 0
           group#facts-at 30,12 0x0
             group#facts 0,0 1260x39
-              group#facts-accuracy 0,6 186x30 opacity 0
-                text#facts-accuracy-0 0,24 0x0 "98.41%" numbers 30 w900 left/baseline #f2efe8
-                text#facts-accuracy-1 98,24 0x0 "accuracy" body 22 w700 left/baseline #a8a59f
-              rect#facts-line1 212,-1 1x36 fill #a8a59f@0.24 opacity 0
-              group#facts-plays 239,6 153x30 opacity 0
-                text#facts-plays-0 0,24 0x0 "84,231" numbers 30 w900 left/baseline #f2efe8
-                text#facts-plays-1 98,24 0x0 "plays" body 22 w700 left/baseline #a8a59f
-              rect#facts-line2 418,-1 1x36 fill #a8a59f@0.24 opacity 0
-              group#facts-played 445,6 179x30 opacity 0
-                text#facts-played-0 0,24 0x0 "1,203 h" numbers 30 w900 left/baseline #f2efe8
-                text#facts-played-1 113,24 0x0 "played" body 22 w700 left/baseline #a8a59f
-              rect#facts-line3 650,-1 1x36 fill #a8a59f@0.24 opacity 0
-              group#facts-level 677,6 108x30 opacity 0
-                text#facts-level-0 0,24 0x0 "102" numbers 30 w900 left/baseline #f2efe8
-                text#facts-level-1 53,24 0x0 "level" body 22 w700 left/baseline #a8a59f
+              group#facts-accuracy 0,6 221.2x30 opacity 0
+                text#facts-accuracy-0 0,24 0x0 "98.41%" numbers 30 w300 left/baseline #f2efe8
+                text#facts-accuracy-1 98,24 0x0 "ACCURACY" body 22 w700 left/baseline #a8a59f
+              rect#facts-line1 247.2,-1 1x36 fill #a8a59f@0.24 opacity 0
+              group#facts-plays 274.2,6 175x30 opacity 0
+                text#facts-plays-0 0,24 0x0 "84,231" numbers 30 w300 left/baseline #f2efe8
+                text#facts-plays-1 98,24 0x0 "PLAYS" body 22 w700 left/baseline #a8a59f
+              rect#facts-line2 475.2,-1 1x36 fill #a8a59f@0.24 opacity 0
+              group#facts-played 502.2,6 205.4x30 opacity 0
+                text#facts-played-0 0,24 0x0 "1,203 h" numbers 30 w300 left/baseline #f2efe8
+                text#facts-played-1 113,24 0x0 "PLAYED" body 22 w700 left/baseline #a8a59f
+              rect#facts-line3 733.6,-1 1x36 fill #a8a59f@0.24 opacity 0
+              group#facts-level 760.6,6 130x30 opacity 0
+                text#facts-level-0 0,24 0x0 "102" numbers 30 w300 left/baseline #f2efe8
+                text#facts-level-1 53,24 0x0 "LEVEL" body 22 w700 left/baseline #a8a59f
 
 ## online, 1200 (1200 ms)
 group#card 0,0 1920x1080
@@ -491,7 +491,7 @@ group#card 0,0 1920x1080
       image#avatar-picture 0,0 164x164 avatar:4242 cover
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
-        text#name 0,0 0x0 "nightwhisk" display 84 w900 italic left/top #f2efe8
+        text#name 0,0 0x0 "nightwhisk" display 84 w400 italic left/top #f2efe8
         group#country 440,31 48x34
           rect#country-strut 12,0 0x34 fill none
           rect#country-outline 0,0 48x34 fill none stroke 1 #a8a59f@0.24
@@ -500,15 +500,15 @@ group#card 0,0 1920x1080
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #f2efe8
         text#country-name 60,0 0x0 "Finland" body 32 w700 left/top #a8a59f
     group#standing 0,228 0x0
-      text#global-rank 1584,22 0x0 "#1,276" numbers 112 w900 right/top #f2efe8
-      text#total-pp 1582,138 0x0 "9,813pp" numbers 42 w900 right/top #f2efe8
+      text#global-rank 1584,22 0x0 "#1,276" numbers 112 w300 right/top #f2efe8
+      text#total-pp 1582,138 0x0 "9,813pp" numbers 42 w300 right/top #f2efe8
     group#panel-clip 300,440 1320x414 clip
       group#panel 0,0 1320x412
         rect#panel-line 0,412 1320x1 fill #a8a59f@0.24
         group#badges-row 0,22 1320x94
           rect#badges-row-strut 0,0 1320x94 fill none
           group#badges 0,0 0x0
-            text#badge-count 30,0 0x0 "4" numbers 44 w900 left/top #ff4f1f
+            text#badge-count 30,0 0x0 "4" numbers 44 w300 left/top #ff4f1f
             text#badge-label 30,52 0x0 "BADGES" body 20 w700 left/top #a8a59f
             group#badge-pictures 150,8 780x56
           group#chart-header 0,0 0x0
@@ -702,21 +702,21 @@ group#card 0,0 1920x1080
           rect#facts-line 30,0 1260x1 fill #a8a59f@0.24 opacity 0.42
           group#facts-at 30,12 0x0
             group#facts 0,0 1260x39
-              group#facts-accuracy 0,6 186x30 opacity 0.7
-                text#facts-accuracy-0 0,24 0x0 "98.41%" numbers 30 w900 left/baseline #f2efe8
-                text#facts-accuracy-1 98,24 0x0 "accuracy" body 22 w700 left/baseline #a8a59f
-              rect#facts-line1 212,-1 1x36 fill #a8a59f@0.24 opacity 0.1
-              group#facts-plays 239,6 153x30 opacity 0.1
-                text#facts-plays-0 0,24 0x0 "84,231" numbers 30 w900 left/baseline #f2efe8
-                text#facts-plays-1 98,24 0x0 "plays" body 22 w700 left/baseline #a8a59f
-              rect#facts-line2 418,-1 1x36 fill #a8a59f@0.24 opacity 0
-              group#facts-played 445,6 179x30 opacity 0
-                text#facts-played-0 0,24 0x0 "1,203 h" numbers 30 w900 left/baseline #f2efe8
-                text#facts-played-1 113,24 0x0 "played" body 22 w700 left/baseline #a8a59f
-              rect#facts-line3 650,-1 1x36 fill #a8a59f@0.24 opacity 0
-              group#facts-level 677,6 108x30 opacity 0
-                text#facts-level-0 0,24 0x0 "102" numbers 30 w900 left/baseline #f2efe8
-                text#facts-level-1 53,24 0x0 "level" body 22 w700 left/baseline #a8a59f
+              group#facts-accuracy 0,6 221.2x30 opacity 0.7
+                text#facts-accuracy-0 0,24 0x0 "98.41%" numbers 30 w300 left/baseline #f2efe8
+                text#facts-accuracy-1 98,24 0x0 "ACCURACY" body 22 w700 left/baseline #a8a59f
+              rect#facts-line1 247.2,-1 1x36 fill #a8a59f@0.24 opacity 0.1
+              group#facts-plays 274.2,6 175x30 opacity 0.1
+                text#facts-plays-0 0,24 0x0 "84,231" numbers 30 w300 left/baseline #f2efe8
+                text#facts-plays-1 98,24 0x0 "PLAYS" body 22 w700 left/baseline #a8a59f
+              rect#facts-line2 475.2,-1 1x36 fill #a8a59f@0.24 opacity 0
+              group#facts-played 502.2,6 205.4x30 opacity 0
+                text#facts-played-0 0,24 0x0 "1,203 h" numbers 30 w300 left/baseline #f2efe8
+                text#facts-played-1 113,24 0x0 "PLAYED" body 22 w700 left/baseline #a8a59f
+              rect#facts-line3 733.6,-1 1x36 fill #a8a59f@0.24 opacity 0
+              group#facts-level 760.6,6 130x30 opacity 0
+                text#facts-level-0 0,24 0x0 "102" numbers 30 w300 left/baseline #f2efe8
+                text#facts-level-1 53,24 0x0 "LEVEL" body 22 w700 left/baseline #a8a59f
 
 ## online, settle (2320 ms)
 group#card 0,0 1920x1080
@@ -731,7 +731,7 @@ group#card 0,0 1920x1080
       image#avatar-picture 0,0 164x164 avatar:4242 cover
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
-        text#name 0,0 0x0 "nightwhisk" display 84 w900 italic left/top #f2efe8
+        text#name 0,0 0x0 "nightwhisk" display 84 w400 italic left/top #f2efe8
         group#country 440,31 48x34
           rect#country-strut 12,0 0x34 fill none
           rect#country-outline 0,0 48x34 fill none stroke 1 #a8a59f@0.24
@@ -740,15 +740,15 @@ group#card 0,0 1920x1080
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #f2efe8
         text#country-name 60,0 0x0 "Finland" body 32 w700 left/top #a8a59f
     group#standing 0,228 0x0
-      text#global-rank 1584,22 0x0 "#1,284" numbers 112 w900 right/top #f2efe8
-      text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w900 right/top #f2efe8
+      text#global-rank 1584,22 0x0 "#1,284" numbers 112 w300 right/top #f2efe8
+      text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w300 right/top #f2efe8
     group#panel-clip 300,440 1320x414 clip
       group#panel 0,0 1320x412
         rect#panel-line 0,412 1320x1 fill #a8a59f@0.24
         group#badges-row 0,22 1320x94
           rect#badges-row-strut 0,0 1320x94 fill none
           group#badges 0,0 0x0
-            text#badge-count 30,0 0x0 "4" numbers 44 w900 left/top #ff4f1f
+            text#badge-count 30,0 0x0 "4" numbers 44 w300 left/top #ff4f1f
             text#badge-label 30,52 0x0 "BADGES" body 20 w700 left/top #a8a59f
             group#badge-pictures 150,8 780x56
           group#chart-header 0,0 0x0
@@ -942,21 +942,21 @@ group#card 0,0 1920x1080
           rect#facts-line 30,0 1260x1 fill #a8a59f@0.24
           group#facts-at 30,12 0x0
             group#facts 0,0 1260x39
-              group#facts-accuracy 0,6 186x30
-                text#facts-accuracy-0 0,24 0x0 "98.41%" numbers 30 w900 left/baseline #f2efe8
-                text#facts-accuracy-1 98,24 0x0 "accuracy" body 22 w700 left/baseline #a8a59f
-              rect#facts-line1 212,-1 1x36 fill #a8a59f@0.24
-              group#facts-plays 239,6 153x30
-                text#facts-plays-0 0,24 0x0 "84,231" numbers 30 w900 left/baseline #f2efe8
-                text#facts-plays-1 98,24 0x0 "plays" body 22 w700 left/baseline #a8a59f
-              rect#facts-line2 418,-1 1x36 fill #a8a59f@0.24
-              group#facts-played 445,6 179x30
-                text#facts-played-0 0,24 0x0 "1,203 h" numbers 30 w900 left/baseline #f2efe8
-                text#facts-played-1 113,24 0x0 "played" body 22 w700 left/baseline #a8a59f
-              rect#facts-line3 650,-1 1x36 fill #a8a59f@0.24
-              group#facts-level 677,6 108x30
-                text#facts-level-0 0,24 0x0 "102" numbers 30 w900 left/baseline #f2efe8
-                text#facts-level-1 53,24 0x0 "level" body 22 w700 left/baseline #a8a59f
+              group#facts-accuracy 0,6 221.2x30
+                text#facts-accuracy-0 0,24 0x0 "98.41%" numbers 30 w300 left/baseline #f2efe8
+                text#facts-accuracy-1 98,24 0x0 "ACCURACY" body 22 w700 left/baseline #a8a59f
+              rect#facts-line1 247.2,-1 1x36 fill #a8a59f@0.24
+              group#facts-plays 274.2,6 175x30
+                text#facts-plays-0 0,24 0x0 "84,231" numbers 30 w300 left/baseline #f2efe8
+                text#facts-plays-1 98,24 0x0 "PLAYS" body 22 w700 left/baseline #a8a59f
+              rect#facts-line2 475.2,-1 1x36 fill #a8a59f@0.24
+              group#facts-played 502.2,6 205.4x30
+                text#facts-played-0 0,24 0x0 "1,203 h" numbers 30 w300 left/baseline #f2efe8
+                text#facts-played-1 113,24 0x0 "PLAYED" body 22 w700 left/baseline #a8a59f
+              rect#facts-line3 733.6,-1 1x36 fill #a8a59f@0.24
+              group#facts-level 760.6,6 130x30
+                text#facts-level-0 0,24 0x0 "102" numbers 30 w300 left/baseline #f2efe8
+                text#facts-level-1 53,24 0x0 "LEVEL" body 22 w700 left/baseline #a8a59f
 
 ## online, exit (4300 ms)
 group#card 0,0 1920x1080
@@ -971,7 +971,7 @@ group#card 0,0 1920x1080
       image#avatar-picture 0,0 164x164 avatar:4242 cover
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
-        text#name 0,0 0x0 "nightwhisk" display 84 w900 italic left/top #f2efe8
+        text#name 0,0 0x0 "nightwhisk" display 84 w400 italic left/top #f2efe8
         group#country 440,31 48x34
           rect#country-strut 12,0 0x34 fill none
           rect#country-outline 0,0 48x34 fill none stroke 1 #a8a59f@0.24
@@ -980,15 +980,15 @@ group#card 0,0 1920x1080
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #f2efe8
         text#country-name 60,0 0x0 "Finland" body 32 w700 left/top #a8a59f
     group#standing 0,228 0x0
-      text#global-rank 1584,22 0x0 "#1,284" numbers 112 w900 right/top #f2efe8
-      text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w900 right/top #f2efe8
+      text#global-rank 1584,22 0x0 "#1,284" numbers 112 w300 right/top #f2efe8
+      text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w300 right/top #f2efe8
     group#panel-clip 300,440 1320x414 clip
       group#panel 0,0 1320x412
         rect#panel-line 0,412 1320x1 fill #a8a59f@0.24
         group#badges-row 0,22 1320x94
           rect#badges-row-strut 0,0 1320x94 fill none
           group#badges 0,0 0x0
-            text#badge-count 30,0 0x0 "4" numbers 44 w900 left/top #ff4f1f
+            text#badge-count 30,0 0x0 "4" numbers 44 w300 left/top #ff4f1f
             text#badge-label 30,52 0x0 "BADGES" body 20 w700 left/top #a8a59f
             group#badge-pictures 150,8 780x56
           group#chart-header 0,0 0x0
@@ -1182,21 +1182,21 @@ group#card 0,0 1920x1080
           rect#facts-line 30,0 1260x1 fill #a8a59f@0.24
           group#facts-at 30,12 0x0
             group#facts 0,0 1260x39
-              group#facts-accuracy 0,6 186x30
-                text#facts-accuracy-0 0,24 0x0 "98.41%" numbers 30 w900 left/baseline #f2efe8
-                text#facts-accuracy-1 98,24 0x0 "accuracy" body 22 w700 left/baseline #a8a59f
-              rect#facts-line1 212,-1 1x36 fill #a8a59f@0.24
-              group#facts-plays 239,6 153x30
-                text#facts-plays-0 0,24 0x0 "84,231" numbers 30 w900 left/baseline #f2efe8
-                text#facts-plays-1 98,24 0x0 "plays" body 22 w700 left/baseline #a8a59f
-              rect#facts-line2 418,-1 1x36 fill #a8a59f@0.24
-              group#facts-played 445,6 179x30
-                text#facts-played-0 0,24 0x0 "1,203 h" numbers 30 w900 left/baseline #f2efe8
-                text#facts-played-1 113,24 0x0 "played" body 22 w700 left/baseline #a8a59f
-              rect#facts-line3 650,-1 1x36 fill #a8a59f@0.24
-              group#facts-level 677,6 108x30
-                text#facts-level-0 0,24 0x0 "102" numbers 30 w900 left/baseline #f2efe8
-                text#facts-level-1 53,24 0x0 "level" body 22 w700 left/baseline #a8a59f
+              group#facts-accuracy 0,6 221.2x30
+                text#facts-accuracy-0 0,24 0x0 "98.41%" numbers 30 w300 left/baseline #f2efe8
+                text#facts-accuracy-1 98,24 0x0 "ACCURACY" body 22 w700 left/baseline #a8a59f
+              rect#facts-line1 247.2,-1 1x36 fill #a8a59f@0.24
+              group#facts-plays 274.2,6 175x30
+                text#facts-plays-0 0,24 0x0 "84,231" numbers 30 w300 left/baseline #f2efe8
+                text#facts-plays-1 98,24 0x0 "PLAYS" body 22 w700 left/baseline #a8a59f
+              rect#facts-line2 475.2,-1 1x36 fill #a8a59f@0.24
+              group#facts-played 502.2,6 205.4x30
+                text#facts-played-0 0,24 0x0 "1,203 h" numbers 30 w300 left/baseline #f2efe8
+                text#facts-played-1 113,24 0x0 "PLAYED" body 22 w700 left/baseline #a8a59f
+              rect#facts-line3 733.6,-1 1x36 fill #a8a59f@0.24
+              group#facts-level 760.6,6 130x30
+                text#facts-level-0 0,24 0x0 "102" numbers 30 w300 left/baseline #f2efe8
+                text#facts-level-1 53,24 0x0 "LEVEL" body 22 w700 left/baseline #a8a59f
 
 ## online with the pictures, settled (2320 ms)
 group#card 0,0 1920x1080
@@ -1212,7 +1212,7 @@ group#card 0,0 1920x1080
       image#avatar-picture 0,0 164x164 avatar:4242 cover
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
-        text#name 0,0 0x0 "nightwhisk" display 84 w900 italic left/top #f2efe8
+        text#name 0,0 0x0 "nightwhisk" display 84 w400 italic left/top #f2efe8
         group#country 440,31 48x34
           rect#country-strut 12,0 0x34 fill none
           rect#country-outline 0,0 48x34 fill none stroke 1 #a8a59f@0.24
@@ -1221,15 +1221,15 @@ group#card 0,0 1920x1080
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #f2efe8
         text#country-name 60,0 0x0 "Finland" body 32 w700 left/top #a8a59f
     group#standing 0,228 0x0
-      text#global-rank 1584,22 0x0 "#1,284" numbers 112 w900 right/top #f2efe8
-      text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w900 right/top #f2efe8
+      text#global-rank 1584,22 0x0 "#1,284" numbers 112 w300 right/top #f2efe8
+      text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w300 right/top #f2efe8
     group#panel-clip 300,440 1320x414 clip
       group#panel 0,0 1320x412
         rect#panel-line 0,412 1320x1 fill #a8a59f@0.24
         group#badges-row 0,22 1320x94
           rect#badges-row-strut 0,0 1320x94 fill none
           group#badges 0,0 0x0
-            text#badge-count 30,0 0x0 "4" numbers 44 w900 left/top #ff4f1f
+            text#badge-count 30,0 0x0 "4" numbers 44 w300 left/top #ff4f1f
             text#badge-label 30,52 0x0 "BADGES" body 20 w700 left/top #a8a59f
             group#badge-pictures 150,8 780x56
               group#badge 0,0 120x56
@@ -1431,21 +1431,21 @@ group#card 0,0 1920x1080
           rect#facts-line 30,0 1260x1 fill #a8a59f@0.24
           group#facts-at 30,12 0x0
             group#facts 0,0 1260x39
-              group#facts-accuracy 0,6 186x30
-                text#facts-accuracy-0 0,24 0x0 "98.41%" numbers 30 w900 left/baseline #f2efe8
-                text#facts-accuracy-1 98,24 0x0 "accuracy" body 22 w700 left/baseline #a8a59f
-              rect#facts-line1 212,-1 1x36 fill #a8a59f@0.24
-              group#facts-plays 239,6 153x30
-                text#facts-plays-0 0,24 0x0 "84,231" numbers 30 w900 left/baseline #f2efe8
-                text#facts-plays-1 98,24 0x0 "plays" body 22 w700 left/baseline #a8a59f
-              rect#facts-line2 418,-1 1x36 fill #a8a59f@0.24
-              group#facts-played 445,6 179x30
-                text#facts-played-0 0,24 0x0 "1,203 h" numbers 30 w900 left/baseline #f2efe8
-                text#facts-played-1 113,24 0x0 "played" body 22 w700 left/baseline #a8a59f
-              rect#facts-line3 650,-1 1x36 fill #a8a59f@0.24
-              group#facts-level 677,6 108x30
-                text#facts-level-0 0,24 0x0 "102" numbers 30 w900 left/baseline #f2efe8
-                text#facts-level-1 53,24 0x0 "level" body 22 w700 left/baseline #a8a59f
+              group#facts-accuracy 0,6 221.2x30
+                text#facts-accuracy-0 0,24 0x0 "98.41%" numbers 30 w300 left/baseline #f2efe8
+                text#facts-accuracy-1 98,24 0x0 "ACCURACY" body 22 w700 left/baseline #a8a59f
+              rect#facts-line1 247.2,-1 1x36 fill #a8a59f@0.24
+              group#facts-plays 274.2,6 175x30
+                text#facts-plays-0 0,24 0x0 "84,231" numbers 30 w300 left/baseline #f2efe8
+                text#facts-plays-1 98,24 0x0 "PLAYS" body 22 w700 left/baseline #a8a59f
+              rect#facts-line2 475.2,-1 1x36 fill #a8a59f@0.24
+              group#facts-played 502.2,6 205.4x30
+                text#facts-played-0 0,24 0x0 "1,203 h" numbers 30 w300 left/baseline #f2efe8
+                text#facts-played-1 113,24 0x0 "PLAYED" body 22 w700 left/baseline #a8a59f
+              rect#facts-line3 733.6,-1 1x36 fill #a8a59f@0.24
+              group#facts-level 760.6,6 130x30
+                text#facts-level-0 0,24 0x0 "102" numbers 30 w300 left/baseline #f2efe8
+                text#facts-level-1 53,24 0x0 "LEVEL" body 22 w700 left/baseline #a8a59f
 
 ## online with the pictures, entering (1400 ms)
 group#card 0,0 1920x1080
@@ -1461,7 +1461,7 @@ group#card 0,0 1920x1080
       image#avatar-picture 0,0 164x164 avatar:4242 cover
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
-        text#name 0,0 0x0 "nightwhisk" display 84 w900 italic left/top #f2efe8
+        text#name 0,0 0x0 "nightwhisk" display 84 w400 italic left/top #f2efe8
         group#country 440,31 48x34
           rect#country-strut 12,0 0x34 fill none
           rect#country-outline 0,0 48x34 fill none stroke 1 #a8a59f@0.24
@@ -1470,15 +1470,15 @@ group#card 0,0 1920x1080
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #f2efe8
         text#country-name 60,0 0x0 "Finland" body 32 w700 left/top #a8a59f
     group#standing 0,228 0x0
-      text#global-rank 1584,22 0x0 "#1,284" numbers 112 w900 right/top #f2efe8
-      text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w900 right/top #f2efe8
+      text#global-rank 1584,22 0x0 "#1,284" numbers 112 w300 right/top #f2efe8
+      text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w300 right/top #f2efe8
     group#panel-clip 300,440 1320x414 clip
       group#panel 0,0 1320x412
         rect#panel-line 0,412 1320x1 fill #a8a59f@0.24
         group#badges-row 0,22 1320x94
           rect#badges-row-strut 0,0 1320x94 fill none
           group#badges 0,0 0x0
-            text#badge-count 30,0 0x0 "4" numbers 44 w900 left/top #ff4f1f
+            text#badge-count 30,0 0x0 "4" numbers 44 w300 left/top #ff4f1f
             text#badge-label 30,52 0x0 "BADGES" body 20 w700 left/top #a8a59f
             group#badge-pictures 150,8 780x56
               group#badge 0,0 120x56
@@ -1680,21 +1680,21 @@ group#card 0,0 1920x1080
           rect#facts-line 30,0 1260x1 fill #a8a59f@0.24 opacity 0.88
           group#facts-at 30,12 0x0
             group#facts 0,0 1260x39
-              group#facts-accuracy 0,6 186x30
-                text#facts-accuracy-0 0,24 0x0 "98.41%" numbers 30 w900 left/baseline #f2efe8
-                text#facts-accuracy-1 98,24 0x0 "accuracy" body 22 w700 left/baseline #a8a59f
-              rect#facts-line1 212,-1 1x36 fill #a8a59f@0.24 opacity 0.97
-              group#facts-plays 239,6 153x30 opacity 0.97
-                text#facts-plays-0 0,24 0x0 "84,231" numbers 30 w900 left/baseline #f2efe8
-                text#facts-plays-1 98,24 0x0 "plays" body 22 w700 left/baseline #a8a59f
-              rect#facts-line2 418,-1 1x36 fill #a8a59f@0.24 opacity 0.78
-              group#facts-played 445,6 179x30 opacity 0.78
-                text#facts-played-0 0,24 0x0 "1,203 h" numbers 30 w900 left/baseline #f2efe8
-                text#facts-played-1 113,24 0x0 "played" body 22 w700 left/baseline #a8a59f
-              rect#facts-line3 650,-1 1x36 fill #a8a59f@0.24 opacity 0.27
-              group#facts-level 677,6 108x30 opacity 0.27
-                text#facts-level-0 0,24 0x0 "102" numbers 30 w900 left/baseline #f2efe8
-                text#facts-level-1 53,24 0x0 "level" body 22 w700 left/baseline #a8a59f
+              group#facts-accuracy 0,6 221.2x30
+                text#facts-accuracy-0 0,24 0x0 "98.41%" numbers 30 w300 left/baseline #f2efe8
+                text#facts-accuracy-1 98,24 0x0 "ACCURACY" body 22 w700 left/baseline #a8a59f
+              rect#facts-line1 247.2,-1 1x36 fill #a8a59f@0.24 opacity 0.97
+              group#facts-plays 274.2,6 175x30 opacity 0.97
+                text#facts-plays-0 0,24 0x0 "84,231" numbers 30 w300 left/baseline #f2efe8
+                text#facts-plays-1 98,24 0x0 "PLAYS" body 22 w700 left/baseline #a8a59f
+              rect#facts-line2 475.2,-1 1x36 fill #a8a59f@0.24 opacity 0.78
+              group#facts-played 502.2,6 205.4x30 opacity 0.78
+                text#facts-played-0 0,24 0x0 "1,203 h" numbers 30 w300 left/baseline #f2efe8
+                text#facts-played-1 113,24 0x0 "PLAYED" body 22 w700 left/baseline #a8a59f
+              rect#facts-line3 733.6,-1 1x36 fill #a8a59f@0.24 opacity 0.27
+              group#facts-level 760.6,6 130x30 opacity 0.27
+                text#facts-level-0 0,24 0x0 "102" numbers 30 w300 left/baseline #f2efe8
+                text#facts-level-1 53,24 0x0 "LEVEL" body 22 w700 left/baseline #a8a59f
 
 ## without the osu! API, entering (400 ms)
 group#card 0,0 1920x1080
@@ -1707,10 +1707,10 @@ group#card 0,0 1920x1080
     group#avatar-offline 328,416 164x164 opacity 0.88
       rect#avatar-offline-base 0,0 164x164 fill #000000
       rect#avatar-offline-standin 0,0 164x164 fill #5a7a62
-      text#avatar-offline-initial 82,82 0x0 "N" display 82 w900 italic center/middle #ffffff
+      text#avatar-offline-initial 82,82 0x0 "N" display 82 w400 italic center/middle #ffffff
     group#off-name-block 526,424 0x0 opacity 0.67
       group#off-name-row 0,0 0x0
-        text#off-name 0,0 0x0 "nightwhisk" display 84 w900 italic left/top #f2efe8
+        text#off-name 0,0 0x0 "nightwhisk" display 84 w400 italic left/top #f2efe8
       group#off-second-row 0,102 0x0
         text#off-played-label 0,0 0x0 "played" body 32 w700 left/top #a8a59f
         text#off-played-at 108,0 0x0 "2026-10-12" body 32 w700 left/top #f2efe8
@@ -1748,10 +1748,10 @@ group#card 0,0 1920x1080
     group#avatar-offline 328,416 164x164
       rect#avatar-offline-base 0,0 164x164 fill #000000
       rect#avatar-offline-standin 0,0 164x164 fill #5a7a62
-      text#avatar-offline-initial 82,82 0x0 "N" display 82 w900 italic center/middle #ffffff
+      text#avatar-offline-initial 82,82 0x0 "N" display 82 w400 italic center/middle #ffffff
     group#off-name-block 526,424 0x0
       group#off-name-row 0,0 0x0
-        text#off-name 0,0 0x0 "nightwhisk" display 84 w900 italic left/top #f2efe8
+        text#off-name 0,0 0x0 "nightwhisk" display 84 w400 italic left/top #f2efe8
       group#off-second-row 0,102 0x0
         text#off-played-label 0,0 0x0 "played" body 32 w700 left/top #a8a59f
         text#off-played-at 108,0 0x0 "2026-10-12" body 32 w700 left/top #f2efe8
@@ -1789,10 +1789,10 @@ group#card 0,0 1920x1080
     group#avatar-offline 328,416 164x164
       rect#avatar-offline-base 0,0 164x164 fill #000000
       rect#avatar-offline-standin 0,0 164x164 fill #5a7a62
-      text#avatar-offline-initial 82,82 0x0 "N" display 82 w900 italic center/middle #ffffff
+      text#avatar-offline-initial 82,82 0x0 "N" display 82 w400 italic center/middle #ffffff
     group#off-name-block 526,424 0x0
       group#off-name-row 0,0 0x0
-        text#off-name 0,0 0x0 "nightwhisk" display 84 w900 italic left/top #f2efe8
+        text#off-name 0,0 0x0 "nightwhisk" display 84 w400 italic left/top #f2efe8
       group#off-second-row 0,102 0x0
         text#off-played-label 0,0 0x0 "played" body 32 w700 left/top #a8a59f
         text#off-played-at 108,0 0x0 "2026-10-12" body 32 w700 left/top #f2efe8
@@ -1830,10 +1830,10 @@ group#card 0,0 1920x1080
     group#avatar-offline 328,416 164x164
       rect#avatar-offline-base 0,0 164x164 fill #000000
       rect#avatar-offline-standin 0,0 164x164 fill #8a845a
-      text#avatar-offline-initial 82,82 0x0 "A" display 82 w900 italic center/middle #ffffff
+      text#avatar-offline-initial 82,82 0x0 "A" display 82 w400 italic center/middle #ffffff
     group#off-name-block 526,424 0x0
       group#off-name-row 0,0 0x0
-        text#off-name 0,0 0x0 "Auto" display 84 w900 italic left/top #f2efe8
+        text#off-name 0,0 0x0 "Auto" display 84 w400 italic left/top #f2efe8
       group#off-second-row 0,102 0x0
     group#play-info 0,380 0x0
       group#mods-offline 984,52 600x56
@@ -1869,10 +1869,10 @@ group#card 0,0 1920x1080
     group#avatar-offline 328,416 164x164
       rect#avatar-offline-base 0,0 164x164 fill #000000
       rect#avatar-offline-standin 0,0 164x164 fill #5a7a62
-      text#avatar-offline-initial 82,82 0x0 "N" display 82 w900 italic center/middle #ffffff
+      text#avatar-offline-initial 82,82 0x0 "N" display 82 w400 italic center/middle #ffffff
     group#off-name-block 526,424 0x0
       group#off-name-row 0,0 0x0
-        text#off-name 0,0 0x0 "nightwhisk" display 84 w900 italic left/top #f2efe8
+        text#off-name 0,0 0x0 "nightwhisk" display 84 w400 italic left/top #f2efe8
       group#off-second-row 0,102 0x0
         text#off-played-label 0,0 0x0 "played" body 32 w700 left/top #a8a59f
         text#off-played-at 108,0 0x0 "2026-10-12" body 32 w700 left/top #f2efe8
@@ -1956,7 +1956,7 @@ group#card 0,0 1920x1080
       image#avatar-picture 0,0 164x164 avatar:4242 cover
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
-        text#name 0,0 0x0 "nightwhisk" display 84 w900 italic left/top #f2efe8
+        text#name 0,0 0x0 "nightwhisk" display 84 w400 italic left/top #f2efe8
         group#country 440,31 48x34
           rect#country-strut 12,0 0x34 fill none
           rect#country-outline 0,0 48x34 fill none stroke 1 #a8a59f@0.24
@@ -1965,8 +1965,8 @@ group#card 0,0 1920x1080
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #f2efe8
         text#country-name 60,0 0x0 "Finland" body 32 w700 left/top #a8a59f
     group#standing 0,228 0x0
-      text#global-rank 1584,22 0x0 "#1,284" numbers 112 w900 right/top #f2efe8
-      text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w900 right/top #f2efe8
+      text#global-rank 1584,22 0x0 "#1,284" numbers 112 w300 right/top #f2efe8
+      text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w300 right/top #f2efe8
     group#panel-clip 300,440 1320x86 clip
       group#panel 0,0 1320x84
         rect#panel-line 0,84 1320x1 fill #a8a59f@0.24
@@ -1975,21 +1975,21 @@ group#card 0,0 1920x1080
           rect#facts-line 30,0 1260x1 fill #a8a59f@0.24
           group#facts-at 30,12 0x0
             group#facts 0,0 1260x39
-              group#facts-accuracy 0,6 186x30
-                text#facts-accuracy-0 0,24 0x0 "98.41%" numbers 30 w900 left/baseline #f2efe8
-                text#facts-accuracy-1 98,24 0x0 "accuracy" body 22 w700 left/baseline #a8a59f
-              rect#facts-line1 212,-1 1x36 fill #a8a59f@0.24
-              group#facts-plays 239,6 153x30
-                text#facts-plays-0 0,24 0x0 "84,231" numbers 30 w900 left/baseline #f2efe8
-                text#facts-plays-1 98,24 0x0 "plays" body 22 w700 left/baseline #a8a59f
-              rect#facts-line2 418,-1 1x36 fill #a8a59f@0.24
-              group#facts-played 445,6 179x30
-                text#facts-played-0 0,24 0x0 "1,203 h" numbers 30 w900 left/baseline #f2efe8
-                text#facts-played-1 113,24 0x0 "played" body 22 w700 left/baseline #a8a59f
-              rect#facts-line3 650,-1 1x36 fill #a8a59f@0.24
-              group#facts-level 677,6 108x30
-                text#facts-level-0 0,24 0x0 "102" numbers 30 w900 left/baseline #f2efe8
-                text#facts-level-1 53,24 0x0 "level" body 22 w700 left/baseline #a8a59f
+              group#facts-accuracy 0,6 221.2x30
+                text#facts-accuracy-0 0,24 0x0 "98.41%" numbers 30 w300 left/baseline #f2efe8
+                text#facts-accuracy-1 98,24 0x0 "ACCURACY" body 22 w700 left/baseline #a8a59f
+              rect#facts-line1 247.2,-1 1x36 fill #a8a59f@0.24
+              group#facts-plays 274.2,6 175x30
+                text#facts-plays-0 0,24 0x0 "84,231" numbers 30 w300 left/baseline #f2efe8
+                text#facts-plays-1 98,24 0x0 "PLAYS" body 22 w700 left/baseline #a8a59f
+              rect#facts-line2 475.2,-1 1x36 fill #a8a59f@0.24
+              group#facts-played 502.2,6 205.4x30
+                text#facts-played-0 0,24 0x0 "1,203 h" numbers 30 w300 left/baseline #f2efe8
+                text#facts-played-1 113,24 0x0 "PLAYED" body 22 w700 left/baseline #a8a59f
+              rect#facts-line3 733.6,-1 1x36 fill #a8a59f@0.24
+              group#facts-level 760.6,6 130x30
+                text#facts-level-0 0,24 0x0 "102" numbers 30 w300 left/baseline #f2efe8
+                text#facts-level-1 53,24 0x0 "LEVEL" body 22 w700 left/baseline #a8a59f
 
 ## one month of plays (2320 ms)
 group#card 0,0 1920x1080
@@ -2004,7 +2004,7 @@ group#card 0,0 1920x1080
       image#avatar-picture 0,0 164x164 avatar:4242 cover
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
-        text#name 0,0 0x0 "nightwhisk" display 84 w900 italic left/top #f2efe8
+        text#name 0,0 0x0 "nightwhisk" display 84 w400 italic left/top #f2efe8
         group#country 440,31 48x34
           rect#country-strut 12,0 0x34 fill none
           rect#country-outline 0,0 48x34 fill none stroke 1 #a8a59f@0.24
@@ -2013,15 +2013,15 @@ group#card 0,0 1920x1080
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #f2efe8
         text#country-name 60,0 0x0 "Finland" body 32 w700 left/top #a8a59f
     group#standing 0,228 0x0
-      text#global-rank 1584,22 0x0 "#1,284" numbers 112 w900 right/top #f2efe8
-      text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w900 right/top #f2efe8
+      text#global-rank 1584,22 0x0 "#1,284" numbers 112 w300 right/top #f2efe8
+      text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w300 right/top #f2efe8
     group#panel-clip 300,440 1320x180 clip
       group#panel 0,0 1320x178
         rect#panel-line 0,178 1320x1 fill #a8a59f@0.24
         group#badges-row 0,22 1320x94
           rect#badges-row-strut 0,0 1320x94 fill none
           group#badges 0,0 0x0
-            text#badge-count 30,0 0x0 "4" numbers 44 w900 left/top #ff4f1f
+            text#badge-count 30,0 0x0 "4" numbers 44 w300 left/top #ff4f1f
             text#badge-label 30,52 0x0 "BADGES" body 20 w700 left/top #a8a59f
             group#badge-pictures 150,8 780x56
         group#facts-row 0,116 1320x48
@@ -2029,21 +2029,21 @@ group#card 0,0 1920x1080
           rect#facts-line 30,0 1260x1 fill #a8a59f@0.24
           group#facts-at 30,12 0x0
             group#facts 0,0 1260x39
-              group#facts-accuracy 0,6 186x30
-                text#facts-accuracy-0 0,24 0x0 "98.41%" numbers 30 w900 left/baseline #f2efe8
-                text#facts-accuracy-1 98,24 0x0 "accuracy" body 22 w700 left/baseline #a8a59f
-              rect#facts-line1 212,-1 1x36 fill #a8a59f@0.24
-              group#facts-plays 239,6 153x30
-                text#facts-plays-0 0,24 0x0 "84,231" numbers 30 w900 left/baseline #f2efe8
-                text#facts-plays-1 98,24 0x0 "plays" body 22 w700 left/baseline #a8a59f
-              rect#facts-line2 418,-1 1x36 fill #a8a59f@0.24
-              group#facts-played 445,6 179x30
-                text#facts-played-0 0,24 0x0 "1,203 h" numbers 30 w900 left/baseline #f2efe8
-                text#facts-played-1 113,24 0x0 "played" body 22 w700 left/baseline #a8a59f
-              rect#facts-line3 650,-1 1x36 fill #a8a59f@0.24
-              group#facts-level 677,6 108x30
-                text#facts-level-0 0,24 0x0 "102" numbers 30 w900 left/baseline #f2efe8
-                text#facts-level-1 53,24 0x0 "level" body 22 w700 left/baseline #a8a59f
+              group#facts-accuracy 0,6 221.2x30
+                text#facts-accuracy-0 0,24 0x0 "98.41%" numbers 30 w300 left/baseline #f2efe8
+                text#facts-accuracy-1 98,24 0x0 "ACCURACY" body 22 w700 left/baseline #a8a59f
+              rect#facts-line1 247.2,-1 1x36 fill #a8a59f@0.24
+              group#facts-plays 274.2,6 175x30
+                text#facts-plays-0 0,24 0x0 "84,231" numbers 30 w300 left/baseline #f2efe8
+                text#facts-plays-1 98,24 0x0 "PLAYS" body 22 w700 left/baseline #a8a59f
+              rect#facts-line2 475.2,-1 1x36 fill #a8a59f@0.24
+              group#facts-played 502.2,6 205.4x30
+                text#facts-played-0 0,24 0x0 "1,203 h" numbers 30 w300 left/baseline #f2efe8
+                text#facts-played-1 113,24 0x0 "PLAYED" body 22 w700 left/baseline #a8a59f
+              rect#facts-line3 733.6,-1 1x36 fill #a8a59f@0.24
+              group#facts-level 760.6,6 130x30
+                text#facts-level-0 0,24 0x0 "102" numbers 30 w300 left/baseline #f2efe8
+                text#facts-level-1 53,24 0x0 "LEVEL" body 22 w700 left/baseline #a8a59f
 
 ## a long name (2320 ms)
 group#card 0,0 1920x1080
@@ -2058,7 +2058,7 @@ group#card 0,0 1920x1080
       image#avatar-picture 0,0 164x164 avatar:4242 cover
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
-        text#name 0,0 0x0 "AVeryLongPlayerNameThatKeepsGoingOn" display 84 w900 italic left/top #f2efe8
+        text#name 0,0 0x0 "AVeryLongPlayerNameThatKeepsGoingOn" display 84 w400 italic left/top #f2efe8
         group#country 524.48,31 48x34
           rect#country-strut 12,0 0x34 fill none
           rect#country-outline 0,0 48x34 fill none stroke 1 #a8a59f@0.24
@@ -2067,15 +2067,15 @@ group#card 0,0 1920x1080
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #f2efe8
         text#country-name 60,0 0x0 "Finland" body 32 w700 left/top #a8a59f
     group#standing 0,228 0x0
-      text#global-rank 1584,22 0x0 "#1,284" numbers 112 w900 right/top #f2efe8
-      text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w900 right/top #f2efe8
+      text#global-rank 1584,22 0x0 "#1,284" numbers 112 w300 right/top #f2efe8
+      text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w300 right/top #f2efe8
     group#panel-clip 300,440 1320x414 clip
       group#panel 0,0 1320x412
         rect#panel-line 0,412 1320x1 fill #a8a59f@0.24
         group#badges-row 0,22 1320x94
           rect#badges-row-strut 0,0 1320x94 fill none
           group#badges 0,0 0x0
-            text#badge-count 30,0 0x0 "4" numbers 44 w900 left/top #ff4f1f
+            text#badge-count 30,0 0x0 "4" numbers 44 w300 left/top #ff4f1f
             text#badge-label 30,52 0x0 "BADGES" body 20 w700 left/top #a8a59f
             group#badge-pictures 150,8 780x56
           group#chart-header 0,0 0x0
@@ -2269,21 +2269,21 @@ group#card 0,0 1920x1080
           rect#facts-line 30,0 1260x1 fill #a8a59f@0.24
           group#facts-at 30,12 0x0
             group#facts 0,0 1260x39
-              group#facts-accuracy 0,6 186x30
-                text#facts-accuracy-0 0,24 0x0 "98.41%" numbers 30 w900 left/baseline #f2efe8
-                text#facts-accuracy-1 98,24 0x0 "accuracy" body 22 w700 left/baseline #a8a59f
-              rect#facts-line1 212,-1 1x36 fill #a8a59f@0.24
-              group#facts-plays 239,6 153x30
-                text#facts-plays-0 0,24 0x0 "84,231" numbers 30 w900 left/baseline #f2efe8
-                text#facts-plays-1 98,24 0x0 "plays" body 22 w700 left/baseline #a8a59f
-              rect#facts-line2 418,-1 1x36 fill #a8a59f@0.24
-              group#facts-played 445,6 179x30
-                text#facts-played-0 0,24 0x0 "1,203 h" numbers 30 w900 left/baseline #f2efe8
-                text#facts-played-1 113,24 0x0 "played" body 22 w700 left/baseline #a8a59f
-              rect#facts-line3 650,-1 1x36 fill #a8a59f@0.24
-              group#facts-level 677,6 108x30
-                text#facts-level-0 0,24 0x0 "102" numbers 30 w900 left/baseline #f2efe8
-                text#facts-level-1 53,24 0x0 "level" body 22 w700 left/baseline #a8a59f
+              group#facts-accuracy 0,6 221.2x30
+                text#facts-accuracy-0 0,24 0x0 "98.41%" numbers 30 w300 left/baseline #f2efe8
+                text#facts-accuracy-1 98,24 0x0 "ACCURACY" body 22 w700 left/baseline #a8a59f
+              rect#facts-line1 247.2,-1 1x36 fill #a8a59f@0.24
+              group#facts-plays 274.2,6 175x30
+                text#facts-plays-0 0,24 0x0 "84,231" numbers 30 w300 left/baseline #f2efe8
+                text#facts-plays-1 98,24 0x0 "PLAYS" body 22 w700 left/baseline #a8a59f
+              rect#facts-line2 475.2,-1 1x36 fill #a8a59f@0.24
+              group#facts-played 502.2,6 205.4x30
+                text#facts-played-0 0,24 0x0 "1,203 h" numbers 30 w300 left/baseline #f2efe8
+                text#facts-played-1 113,24 0x0 "PLAYED" body 22 w700 left/baseline #a8a59f
+              rect#facts-line3 733.6,-1 1x36 fill #a8a59f@0.24
+              group#facts-level 760.6,6 130x30
+                text#facts-level-0 0,24 0x0 "102" numbers 30 w300 left/baseline #f2efe8
+                text#facts-level-1 53,24 0x0 "LEVEL" body 22 w700 left/baseline #a8a59f
 
 ## a long name and a rank of seven digits (2320 ms)
 group#card 0,0 1920x1080
@@ -2298,7 +2298,7 @@ group#card 0,0 1920x1080
       image#avatar-picture 0,0 164x164 avatar:4242 cover
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
-        text#name 0,0 0x0 "AVeryLongPlayerNameThatKeepsGoingOn" display 84 w900 italic left/top #f2efe8
+        text#name 0,0 0x0 "AVeryLongPlayerNameThatKeepsGoingOn" display 84 w400 italic left/top #f2efe8
         group#country 228.8,31 48x34
           rect#country-strut 12,0 0x34 fill none
           rect#country-outline 0,0 48x34 fill none stroke 1 #a8a59f@0.24
@@ -2307,15 +2307,15 @@ group#card 0,0 1920x1080
         text#country-rank 0,0 0x0 "#123,456" body 32 w700 left/top #f2efe8
         text#country-name 140,0 0x0 "Finland" body 32 w700 left/top #a8a59f
     group#standing 0,228 0x0
-      text#global-rank 1584,22 0x0 "#1,234,567" numbers 112 w900 right/top #f2efe8
-      text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w900 right/top #f2efe8
+      text#global-rank 1584,22 0x0 "#1,234,567" numbers 112 w300 right/top #f2efe8
+      text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w300 right/top #f2efe8
     group#panel-clip 300,440 1320x414 clip
       group#panel 0,0 1320x412
         rect#panel-line 0,412 1320x1 fill #a8a59f@0.24
         group#badges-row 0,22 1320x94
           rect#badges-row-strut 0,0 1320x94 fill none
           group#badges 0,0 0x0
-            text#badge-count 30,0 0x0 "4" numbers 44 w900 left/top #ff4f1f
+            text#badge-count 30,0 0x0 "4" numbers 44 w300 left/top #ff4f1f
             text#badge-label 30,52 0x0 "BADGES" body 20 w700 left/top #a8a59f
             group#badge-pictures 150,8 780x56
           group#chart-header 0,0 0x0
@@ -2509,21 +2509,21 @@ group#card 0,0 1920x1080
           rect#facts-line 30,0 1260x1 fill #a8a59f@0.24
           group#facts-at 30,12 0x0
             group#facts 0,0 1260x39
-              group#facts-accuracy 0,6 186x30
-                text#facts-accuracy-0 0,24 0x0 "98.41%" numbers 30 w900 left/baseline #f2efe8
-                text#facts-accuracy-1 98,24 0x0 "accuracy" body 22 w700 left/baseline #a8a59f
-              rect#facts-line1 212,-1 1x36 fill #a8a59f@0.24
-              group#facts-plays 239,6 153x30
-                text#facts-plays-0 0,24 0x0 "84,231" numbers 30 w900 left/baseline #f2efe8
-                text#facts-plays-1 98,24 0x0 "plays" body 22 w700 left/baseline #a8a59f
-              rect#facts-line2 418,-1 1x36 fill #a8a59f@0.24
-              group#facts-played 445,6 179x30
-                text#facts-played-0 0,24 0x0 "1,203 h" numbers 30 w900 left/baseline #f2efe8
-                text#facts-played-1 113,24 0x0 "played" body 22 w700 left/baseline #a8a59f
-              rect#facts-line3 650,-1 1x36 fill #a8a59f@0.24
-              group#facts-level 677,6 108x30
-                text#facts-level-0 0,24 0x0 "102" numbers 30 w900 left/baseline #f2efe8
-                text#facts-level-1 53,24 0x0 "level" body 22 w700 left/baseline #a8a59f
+              group#facts-accuracy 0,6 221.2x30
+                text#facts-accuracy-0 0,24 0x0 "98.41%" numbers 30 w300 left/baseline #f2efe8
+                text#facts-accuracy-1 98,24 0x0 "ACCURACY" body 22 w700 left/baseline #a8a59f
+              rect#facts-line1 247.2,-1 1x36 fill #a8a59f@0.24
+              group#facts-plays 274.2,6 175x30
+                text#facts-plays-0 0,24 0x0 "84,231" numbers 30 w300 left/baseline #f2efe8
+                text#facts-plays-1 98,24 0x0 "PLAYS" body 22 w700 left/baseline #a8a59f
+              rect#facts-line2 475.2,-1 1x36 fill #a8a59f@0.24
+              group#facts-played 502.2,6 205.4x30
+                text#facts-played-0 0,24 0x0 "1,203 h" numbers 30 w300 left/baseline #f2efe8
+                text#facts-played-1 113,24 0x0 "PLAYED" body 22 w700 left/baseline #a8a59f
+              rect#facts-line3 733.6,-1 1x36 fill #a8a59f@0.24
+              group#facts-level 760.6,6 130x30
+                text#facts-level-0 0,24 0x0 "102" numbers 30 w300 left/baseline #f2efe8
+                text#facts-level-1 53,24 0x0 "LEVEL" body 22 w700 left/baseline #a8a59f
 
 ## without the osu! API, a long title and artist (2320 ms)
 group#card 0,0 1920x1080
@@ -2536,10 +2536,10 @@ group#card 0,0 1920x1080
     group#avatar-offline 328,416 164x164
       rect#avatar-offline-base 0,0 164x164 fill #000000
       rect#avatar-offline-standin 0,0 164x164 fill #5a7a62
-      text#avatar-offline-initial 82,82 0x0 "N" display 82 w900 italic center/middle #ffffff
+      text#avatar-offline-initial 82,82 0x0 "N" display 82 w400 italic center/middle #ffffff
     group#off-name-block 526,424 0x0
       group#off-name-row 0,0 0x0
-        text#off-name 0,0 0x0 "nightwhisk" display 84 w900 italic left/top #f2efe8
+        text#off-name 0,0 0x0 "nightwhisk" display 84 w400 italic left/top #f2efe8
       group#off-second-row 0,102 0x0
         text#off-played-label 0,0 0x0 "played" body 32 w700 left/top #a8a59f
         text#off-played-at 108,0 0x0 "2026-10-12" body 32 w700 left/top #f2efe8
@@ -2579,7 +2579,7 @@ group#card 0,0 1920x1080
       image#avatar-picture 0,0 164x164 avatar:4242 cover
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
-        text#name 0,0 0x0 "nightwhisk" display 84 w900 italic left/top #f2efe8
+        text#name 0,0 0x0 "nightwhisk" display 84 w400 italic left/top #f2efe8
         group#country 440,31 48x34
           rect#country-strut 12,0 0x34 fill none
           rect#country-outline 0,0 48x34 fill none stroke 1 #a8a59f@0.24
@@ -2588,8 +2588,8 @@ group#card 0,0 1920x1080
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #f2efe8
         text#country-name 60,0 0x0 "Finland" body 32 w700 left/top #a8a59f
     group#standing 0,228 0x0
-      text#global-rank 1584,22 0x0 "#1,284" numbers 112 w900 right/top #f2efe8
-      text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w900 right/top #f2efe8
+      text#global-rank 1584,22 0x0 "#1,284" numbers 112 w300 right/top #f2efe8
+      text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w300 right/top #f2efe8
 
 ## a custom accent (2320 ms)
 group#card 0,0 1920x1080
@@ -2604,7 +2604,7 @@ group#card 0,0 1920x1080
       image#avatar-picture 0,0 164x164 avatar:4242 cover
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
-        text#name 0,0 0x0 "nightwhisk" display 84 w900 italic left/top #f2efe8
+        text#name 0,0 0x0 "nightwhisk" display 84 w400 italic left/top #f2efe8
         group#country 440,31 48x34
           rect#country-strut 12,0 0x34 fill none
           rect#country-outline 0,0 48x34 fill none stroke 1 #a8a59f@0.24
@@ -2613,15 +2613,15 @@ group#card 0,0 1920x1080
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #f2efe8
         text#country-name 60,0 0x0 "Finland" body 32 w700 left/top #a8a59f
     group#standing 0,228 0x0
-      text#global-rank 1584,22 0x0 "#1,284" numbers 112 w900 right/top #f2efe8
-      text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w900 right/top #f2efe8
+      text#global-rank 1584,22 0x0 "#1,284" numbers 112 w300 right/top #f2efe8
+      text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w300 right/top #f2efe8
     group#panel-clip 300,440 1320x414 clip
       group#panel 0,0 1320x412
         rect#panel-line 0,412 1320x1 fill #a8a59f@0.24
         group#badges-row 0,22 1320x94
           rect#badges-row-strut 0,0 1320x94 fill none
           group#badges 0,0 0x0
-            text#badge-count 30,0 0x0 "4" numbers 44 w900 left/top #ff4f1f
+            text#badge-count 30,0 0x0 "4" numbers 44 w300 left/top #ff4f1f
             text#badge-label 30,52 0x0 "BADGES" body 20 w700 left/top #a8a59f
             group#badge-pictures 150,8 780x56
           group#chart-header 0,0 0x0
@@ -2815,18 +2815,18 @@ group#card 0,0 1920x1080
           rect#facts-line 30,0 1260x1 fill #a8a59f@0.24
           group#facts-at 30,12 0x0
             group#facts 0,0 1260x39
-              group#facts-accuracy 0,6 186x30
-                text#facts-accuracy-0 0,24 0x0 "98.41%" numbers 30 w900 left/baseline #f2efe8
-                text#facts-accuracy-1 98,24 0x0 "accuracy" body 22 w700 left/baseline #a8a59f
-              rect#facts-line1 212,-1 1x36 fill #a8a59f@0.24
-              group#facts-plays 239,6 153x30
-                text#facts-plays-0 0,24 0x0 "84,231" numbers 30 w900 left/baseline #f2efe8
-                text#facts-plays-1 98,24 0x0 "plays" body 22 w700 left/baseline #a8a59f
-              rect#facts-line2 418,-1 1x36 fill #a8a59f@0.24
-              group#facts-played 445,6 179x30
-                text#facts-played-0 0,24 0x0 "1,203 h" numbers 30 w900 left/baseline #f2efe8
-                text#facts-played-1 113,24 0x0 "played" body 22 w700 left/baseline #a8a59f
-              rect#facts-line3 650,-1 1x36 fill #a8a59f@0.24
-              group#facts-level 677,6 108x30
-                text#facts-level-0 0,24 0x0 "102" numbers 30 w900 left/baseline #f2efe8
-                text#facts-level-1 53,24 0x0 "level" body 22 w700 left/baseline #a8a59f
+              group#facts-accuracy 0,6 221.2x30
+                text#facts-accuracy-0 0,24 0x0 "98.41%" numbers 30 w300 left/baseline #f2efe8
+                text#facts-accuracy-1 98,24 0x0 "ACCURACY" body 22 w700 left/baseline #a8a59f
+              rect#facts-line1 247.2,-1 1x36 fill #a8a59f@0.24
+              group#facts-plays 274.2,6 175x30
+                text#facts-plays-0 0,24 0x0 "84,231" numbers 30 w300 left/baseline #f2efe8
+                text#facts-plays-1 98,24 0x0 "PLAYS" body 22 w700 left/baseline #a8a59f
+              rect#facts-line2 475.2,-1 1x36 fill #a8a59f@0.24
+              group#facts-played 502.2,6 205.4x30
+                text#facts-played-0 0,24 0x0 "1,203 h" numbers 30 w300 left/baseline #f2efe8
+                text#facts-played-1 113,24 0x0 "PLAYED" body 22 w700 left/baseline #a8a59f
+              rect#facts-line3 733.6,-1 1x36 fill #a8a59f@0.24
+              group#facts-level 760.6,6 130x30
+                text#facts-level-0 0,24 0x0 "102" numbers 30 w300 left/baseline #f2efe8
+                text#facts-level-1 53,24 0x0 "LEVEL" body 22 w700 left/baseline #a8a59f

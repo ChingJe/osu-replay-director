@@ -46,6 +46,13 @@ export interface CardTextSpec {
   readonly extra?: Readonly<Record<string, unknown>>;
 }
 
+/** The weight of a text: a heavy one in the display or numbers font takes the look's own weight. */
+function heavyWeight(context: PartContext, spec: CardTextSpec): number {
+  const own =
+    spec.font === 'display' || spec.font === 'numbers' ? context.tokens.weights[spec.font] : null;
+  return own !== null && spec.weight >= 800 ? own : spec.weight;
+}
+
 /** The text of a card. */
 export function cardText(context: PartContext, spec: CardTextSpec): StyleNode {
   const shadow = spec.flat === true ? null : context.tokens.textShadow;
@@ -61,7 +68,7 @@ export function cardText(context: PartContext, spec: CardTextSpec): StyleNode {
     valign: spec.valign ?? 'top',
     font: `theme.${spec.font ?? 'body'}`,
     size: spec.size,
-    weight: spec.weight,
+    weight: heavyWeight(context, spec),
     colour: spec.colour,
     ...(spec.italic === true || (spec.font === 'display' && context.tokens.displayItalic)
       ? { italic: true }
