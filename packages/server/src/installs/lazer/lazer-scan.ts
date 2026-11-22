@@ -88,6 +88,11 @@ export interface LazerScanOptions {
   previous?: { index: LazerIndex; readAt: number } | null;
   /** See `LazerReplaysOptions.reported`. */
   reported?: Set<string>;
+  /**
+   * Hears the index without its replays as soon as the database's index is read: the beatmap
+   * sets and skins are known long before the replay headers have been read.
+   */
+  onPartial?: (index: LazerIndex) => void;
 }
 
 export interface LazerScanResult {
@@ -133,6 +138,7 @@ async function indexFrom(
   if (contents.skippedLines > 0) {
     warn(`${contents.skippedLines} entries of the lazer index were not understood and left out.`);
   }
+  options.onPartial?.(new LazerIndex(options.root, contents, new Map()));
   const { replays, unreadable } = await readLazerReplays({
     root: options.root,
     scores: contents.scores,

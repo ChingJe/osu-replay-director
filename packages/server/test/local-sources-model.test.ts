@@ -329,7 +329,11 @@ async function runSchedule(seed: number): Promise<string> {
     const own = status.path === null ? undefined : listed.get(status.path);
     const count = own === undefined ? 0 : own.split('\n').length;
     const shown = status.counts.beatmapSets;
-    return shown === 0 || shown === count ? null : `${shown} sets with ${JSON.stringify(status)}`;
+    // A scan that runs lists the sets found so far.
+    const partial = status.state === 'scanning' && shown <= count;
+    return shown === 0 || shown === count || partial
+      ? null
+      : `${shown} sets with ${JSON.stringify(status)}`;
   };
 
   /** A returned status reflects a detection that started after the request. */
@@ -451,8 +455,14 @@ async function runSchedule(seed: number): Promise<string> {
     // Nothing comes from a folder other than one a configuration chose.
     expect(shownMayBe.has(status.path), what).toBe(true);
     if (sets > 0) expect([folderA, folderB], what).toContain(status.path);
-    // What is listed and counted is that folder's, never an older one's.
-    if (sets > 0) expect(idsOf(sources), what).toBe(listed.get(status.path!));
+    // What is listed and counted is that folder's, never an older one's. While a scan runs it
+    // may be only part of the folder's sets (the ones found so far).
+    if (sets > 0 && status.state !== 'scanning') {
+      expect(idsOf(sources), what).toBe(listed.get(status.path!));
+    } else if (sets > 0) {
+      const all = new Set(listed.get(status.path!)!.split('\n'));
+      for (const id of idsOf(sources).split('\n')) expect(all.has(id), what).toBe(true);
+    }
     expect(countsProblem(status), what).toBeNull();
     // Once the latest setting is taken up, it shows a scan, and nothing,
     // until its folder is found (its configuration is answered then).

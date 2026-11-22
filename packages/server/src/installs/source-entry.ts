@@ -72,6 +72,12 @@ export class SourceEntry {
    * scan is a full read too, so the rescan is not lost.
    */
   #rescanOwed = false;
+  /**
+   * The index listed is a partial one (see `ScanRequest.partial`): what a scan found so far,
+   * not an index that was ever complete. It is replaced by the scan's outcome, and dropped when
+   * no scan gets that far.
+   */
+  #partial = false;
   /** The scans of this installation, one after the other. */
   #queue: Promise<void> = Promise.resolve();
   /**
@@ -152,6 +158,7 @@ export class SourceEntry {
    */
   close(): void {
     this.cancel();
+    this.dropPartial();
     this.answerWaiters(Infinity, false);
     // No detection will end the wait for a new setting's folder any more.
     this.#settingFound = true;
@@ -275,9 +282,18 @@ export class SourceEntry {
     if (this.#running?.force) this.#rescanOwed = true;
     // A scan under way must not end in a state that hides the failure.
     this.cancel();
+    this.dropPartial();
     this.#detectionFailed = true;
     this.#state = this.items !== null ? 'stale' : 'error';
     this.#problem = 'unreadable';
+  }
+
+  /** Stops listing a partial index (its scan did not end with an index to replace it). */
+  private dropPartial(): void {
+    if (!this.#partial) return;
+    this.#partial = false;
+    this.#adapter.forget();
+    this.#context.emitChange(this.#context.indexChanged());
   }
 
   /** Takes `path` as the folder: the old one's scan, index and listings are dropped. */
@@ -286,6 +302,7 @@ export class SourceEntry {
     this.cancel();
     this.#path = path;
     this.#adapter.forget();
+    this.#partial = false;
     this.#scannedAt = null;
     this.#problem = null;
     // Nothing of this folder was read yet.
@@ -382,11 +399,26 @@ export class SourceEntry {
   ): Promise<void> {
     const { signal } = running.controller;
     let outcome: ScanOutcome;
+    // Only a scan that finds the installation without an index has nothing to show yet.
+    const showPartial = this.items === null || this.#partial;
+    const partial = (apply: () => void): void => {
+      if (signal.aborted || !showPartial || this.#running !== running) return;
+      apply();
+      this.#partial = true;
+      this.#context.emitChange(this.#context.indexChanged());
+    };
     try {
-      outcome = await this.#adapter.scan({ root, force: running.force, signal, onProgress });
+      outcome = await this.#adapter.scan({
+        root,
+        force: running.force,
+        signal,
+        onProgress,
+        partial,
+      });
     } catch (error) {
       if (signal.aborted) return this.finish(running, null);
       this.#context.warn(`Reading osu! ${this.source} failed.`, error);
+      this.dropPartial();
       outcome = {
         // The index stays as it was.
         apply: () => {},
@@ -426,6 +458,7 @@ export class SourceEntry {
       return;
     }
     outcome.apply();
+    this.#partial = false;
     this.#problem = outcome.problem;
     this.#scannedAt = outcome.scannedAt;
     this.#state = outcome.state;

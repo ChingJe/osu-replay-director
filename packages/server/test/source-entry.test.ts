@@ -25,12 +25,19 @@ function stubAdapter(): {
   applied: () => number;
   scanStarted: Promise<ScanRequest>;
   endScan: (outcome: ScanOutcome) => void;
+  failScan: (error: Error) => void;
+  forgotten: () => number;
 } {
+  let forgotten = 0;
   let applied = 0;
   let started!: (request: ScanRequest) => void;
   const scanStarted = new Promise<ScanRequest>((resolve) => (started = resolve));
   let ended!: (outcome: ScanOutcome) => void;
-  const scanEnded = new Promise<ScanOutcome>((resolve) => (ended = resolve));
+  let failed!: (error: Error) => void;
+  const scanEnded = new Promise<ScanOutcome>((resolve, reject) => {
+    ended = resolve;
+    failed = reject;
+  });
   const adapter: SourceAdapter = {
     source: 'stable',
     items: null,
@@ -44,23 +51,30 @@ function stubAdapter(): {
       return scanEnded;
     },
     prepareRescan: () => {},
-    forget: () => {},
+    forget: () => void forgotten++,
   };
   const endScan = (outcome: ScanOutcome): void =>
     ended({ ...outcome, apply: () => void applied++ });
-  return { adapter, applied: () => applied, scanStarted, endScan };
+  return {
+    adapter,
+    applied: () => applied,
+    scanStarted,
+    endScan,
+    failScan: (error) => failed(error),
+    forgotten: () => forgotten,
+  };
 }
 
-function makeEntry(adapter: SourceAdapter): SourceEntry {
+function makeEntry(adapter: SourceAdapter, changes: string[] = []): SourceEntry {
   const settings: LocalSourceSettings = { stable: { mode: 'auto' }, lazer: { mode: 'off' } };
   return new SourceEntry(adapter, {
     cacheDir: path.join(root, 'cache'),
     warn: () => {},
     settings: () => settings,
     closed: () => false,
-    indexChanged: () => [],
+    indexChanged: () => ['songs'],
     emitStatus: () => {},
-    emitChange: () => {},
+    emitChange: (kinds) => changes.push(kinds.join()),
     emitProgress: () => {},
   });
 }
@@ -93,5 +107,90 @@ describe('SourceEntry', () => {
     await entry.scans;
     expect(stub.applied()).toBe(0);
     expect(entry.shownState()).toBe('notFound');
+  });
+
+  it('lists a partial index while the scan goes on, when there is no index yet', async () => {
+    const stub = stubAdapter();
+    const changes: string[] = [];
+    const entry = makeEntry(stub.adapter, changes);
+    expect(await entry.redetect()).toBe(true);
+    entry.schedule(false);
+    const request = await stub.scanStarted;
+    const before = changes.length;
+    let listed = 0;
+    request.partial?.(() => void listed++);
+    request.partial?.(() => void listed++);
+    expect(listed).toBe(2);
+    expect(changes.slice(before)).toEqual(['songs', 'songs']);
+    expect(entry.shownState()).toBe('scanning');
+    stub.endScan(ready);
+    await entry.scans;
+    expect(stub.applied()).toBe(1);
+  });
+
+  it('keeps the index it has instead of listing a partial one', async () => {
+    const stub = stubAdapter();
+    const changes: string[] = [];
+    const entry = makeEntry(stub.adapter, changes);
+    expect(await entry.redetect()).toBe(true);
+    // The installation is listed already (from the cache, say).
+    Object.assign(stub.adapter, { items: {} });
+    entry.schedule(true);
+    const request = await stub.scanStarted;
+    const before = changes.length;
+    let listed = 0;
+    request.partial?.(() => void listed++);
+    expect(listed).toBe(0);
+    expect(changes.slice(before)).toEqual([]);
+    stub.endScan(ready);
+    await entry.scans;
+  });
+
+  it('drops a partial index offered after the scan was cancelled', async () => {
+    const stub = stubAdapter();
+    const entry = makeEntry(stub.adapter);
+    expect(await entry.redetect()).toBe(true);
+    entry.schedule(false);
+    const request = await stub.scanStarted;
+    entry.close();
+    let listed = 0;
+    request.partial?.(() => void listed++);
+    expect(listed).toBe(0);
+    stub.endScan(ready);
+    await entry.scans;
+  });
+
+  it('forgets a partial index when the entry is closed during the scan', async () => {
+    const stub = stubAdapter();
+    const changes: string[] = [];
+    const entry = makeEntry(stub.adapter, changes);
+    expect(await entry.redetect()).toBe(true);
+    entry.schedule(false);
+    const request = await stub.scanStarted;
+    request.partial?.(() => {});
+    const forgotten = stub.forgotten();
+    const announced = changes.length;
+    entry.close();
+    expect(stub.forgotten()).toBe(forgotten + 1);
+    expect(changes.length).toBe(announced + 1);
+    stub.endScan(ready);
+    await entry.scans;
+  });
+
+  it('shows a scan that fails after a partial index as an error, not a stale index', async () => {
+    const stub = stubAdapter();
+    const entry = makeEntry(stub.adapter);
+    expect(await entry.redetect()).toBe(true);
+    entry.schedule(false);
+    const request = await stub.scanStarted;
+    // Listing the partial index gives the adapter items; forgetting it takes them away.
+    request.partial?.(() => Object.assign(stub.adapter, { items: {} }));
+    const forgotten = stub.forgotten();
+    stub.adapter.forget = () => Object.assign(stub.adapter, { items: null });
+    stub.failScan(new Error('unreadable'));
+    await entry.scans;
+    expect(stub.adapter.items).toBeNull();
+    expect(stub.forgotten()).toBe(forgotten);
+    expect(entry.shownState()).toBe('error');
   });
 });

@@ -147,6 +147,10 @@ export class LazerAdapter implements SourceAdapter {
       client: this.#options.helper,
       previous,
       reported,
+      onPartial: (index) =>
+        request.partial?.(() => {
+          this.#items = lazerItems(index, warn);
+        }),
     });
     return {
       problem: result.problem,

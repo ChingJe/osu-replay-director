@@ -132,4 +132,20 @@ describe('LazerAdapter', () => {
     cached.apply();
     expect(adapter.items?.listBeatmapSets()).toHaveLength(1);
   });
+
+  it('offers the sets before the replays are read, without listing anything itself', async () => {
+    const adapter = makeAdapter();
+    const offered: (() => void)[] = [];
+    const outcome = await adapter.scan({ ...check(), partial: (apply) => offered.push(apply) });
+    expect(offered).toHaveLength(1);
+    // Offering lists nothing; applying it lists the sets, without the replays.
+    expect(adapter.items).toBeNull();
+    offered[0]!();
+    expect(adapter.items?.listBeatmapSets()).toHaveLength(1);
+    expect(adapter.items?.listReplays()).toHaveLength(0);
+    // The outcome has the whole index.
+    outcome.apply();
+    expect(adapter.items?.listBeatmapSets()).toHaveLength(1);
+    expect(adapter.items?.listReplays()).toHaveLength(1);
+  });
 });

@@ -562,6 +562,52 @@ describe('scanStable', () => {
     expect(songs.map((report) => report.done)).toEqual([0]);
   });
 
+  it('offers the sets before it reads the skins and the replays', async () => {
+    let phase = '';
+    const offered: { phase: string; sets: string[]; replays: number; skins: number }[] = [];
+    const { index } = await scan({
+      onProgress: (report) => {
+        phase = report.phase;
+      },
+      onPartial: (partial) =>
+        offered.push({
+          phase,
+          sets: partial.listBeatmapSets().map((set) => set.id),
+          replays: partial.listReplays().length,
+          skins: partial.listSkins().length,
+        }),
+    });
+    expect(offered).toHaveLength(1);
+    // The sets of osu!.db come first; the one folder osu!.db does not list follows.
+    expect(offered[0]!.phase).toBe('songs');
+    expect(offered[0]!.replays).toBe(0);
+    expect(offered[0]!.skins).toBe(0);
+    const all = index.listBeatmapSets().map((set) => set.id);
+    expect(offered[0]!.sets.length).toBeGreaterThan(0);
+    expect(all).toEqual(expect.arrayContaining(offered[0]!.sets));
+    expect(index.listReplays().length).toBeGreaterThan(0);
+  });
+
+  it('offers the sets found so far at a bounded rate when it scans every folder', async () => {
+    await rm(path.join(install.root, 'osu!.db'));
+    const sizes: number[] = [];
+    await scan({
+      partialIntervalMs: 0,
+      onPartial: (partial) => sizes.push(partial.listBeatmapSets().length),
+    });
+    // Offered ahead of each folder once one set is found, each time with the sets found so far.
+    expect(sizes.length).toBeGreaterThan(1);
+    expect(sizes[0]).toBe(1);
+    expect(sizes).toEqual([...sizes].sort((a, b) => a - b));
+
+    const rare: number[] = [];
+    await scan({
+      partialIntervalMs: 1_000_000,
+      onPartial: (partial) => rare.push(partial.listBeatmapSets().length),
+    });
+    expect(rare).toEqual([]);
+  });
+
   it('writes no cache when cancelled after the last replay', async () => {
     const controller = new AbortController();
     const scanning = scan({

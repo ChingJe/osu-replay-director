@@ -14,6 +14,13 @@ export type ProgressListener = (progress: ScanProgress) => void;
 export const PROGRESS_INTERVAL_MS = 100;
 
 /**
+ * At most one partly read index per this many milliseconds is offered to be listed while a scan
+ * goes on (see `ScanRequest.partial`): each one rebuilds the lists here and in the page, which
+ * costs about 50 ms for 5,000 sets.
+ */
+export const PARTIAL_INDEX_INTERVAL_MS = 1000;
+
+/**
  * Wraps `listener` so that it hears at most one report per `intervalMs`.
  * Reports in between are dropped, except that the first report of a new
  * phase and the last one of a phase (`done === total`) always go through, so

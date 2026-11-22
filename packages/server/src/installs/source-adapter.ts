@@ -116,6 +116,14 @@ export interface ScanRequest {
    */
   signal: AbortSignal;
   onProgress: ProgressListener;
+  /**
+   * Offers an index (`apply` makes it the one listed) that is only part of the scan's result (the beatmap sets found so far, which
+   * come well before the replays), to list while the scan goes on. The entry takes it only when
+   * the installation has no index yet, so a scan that has something to show keeps it until its
+   * own result replaces it. Called at a bounded rate; the scan's outcome still carries the whole
+   * index.
+   */
+  partial?(apply: () => void): void;
 }
 
 export interface SourceAdapter {

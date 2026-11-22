@@ -101,6 +101,10 @@ export class StableAdapter implements SourceAdapter {
       warn: this.#context.warn,
       songsPath: this.songsPath(),
       cacheDir: this.#context.cacheDir,
+      onPartial: (index) =>
+        request.partial?.(() => {
+          this.#items = stableItems(index);
+        }),
     });
     const tasks = result.index.backgroundTasks(result.backgrounds);
     const cacheDir = this.#context.cacheDir;

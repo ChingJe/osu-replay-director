@@ -118,8 +118,15 @@ export interface StableScanOptions {
   onProgress?: ProgressListener;
   /** Hears problems with single files; the messages may name files of this machine. */
   warn?: (message: string, error?: unknown) => void;
+  /**
+   * Hears an index of the beatmap sets found so far (no skins or replays yet), before the scan
+   * ends: the sets are known long before the replays have been read. Offered at a bounded rate
+   * (see `PARTIAL_INDEX_INTERVAL_MS`).
+   */
+  onPartial?: (index: StableIndex) => void;
   /** For tests. */
   busyRetryDelayMs?: number;
+  partialIntervalMs?: number;
   maxReplayBytes?: number;
 }
 
@@ -259,6 +266,8 @@ export async function scanStable(options: StableScanOptions): Promise<StableScan
   const songsName = findEntry(rootEntries, 'Songs')?.name ?? 'Songs';
   const songsPath = options.songsPath ?? path.join(root, songsName);
   const cache = await readStableCache(options.cacheDir, root, songsPath);
+  const skinsPath = path.join(root, findEntry(rootEntries, 'Skins')?.name ?? 'Skins');
+  const backgrounds = await readBackgroundCache(options.cacheDir);
 
   onProgress({ phase: 'osuDb', done: 0, total: 1 });
   const dbEntry = findEntry(rootEntries, 'osu!.db');
@@ -299,10 +308,25 @@ export async function scanStable(options: StableScanOptions): Promise<StableScan
       signal,
       onProgress,
       warn,
+      ...(options.partialIntervalMs === undefined
+        ? {}
+        : { partialIntervalMs: options.partialIntervalMs }),
+      onSets: (found) => {
+        options.onPartial?.(
+          new StableIndex({
+            root,
+            songsPath,
+            skinsPath,
+            sets: found,
+            skins: [],
+            replays: [],
+            backgrounds,
+          }),
+        );
+      },
     });
   }
 
-  const skinsPath = path.join(root, findEntry(rootEntries, 'Skins')?.name ?? 'Skins');
   const skins = await indexSkins({
     skinsPath,
     cached: cache?.skins ?? [],
@@ -340,7 +364,6 @@ export async function scanStable(options: StableScanOptions): Promise<StableScan
     warn('The index of osu! stable could not be cached; it is rebuilt on the next scan.', error);
   }
 
-  const backgrounds = await readBackgroundCache(options.cacheDir);
   const index = new StableIndex({
     root,
     songsPath,

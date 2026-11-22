@@ -18,6 +18,7 @@ import { buildFileIndex } from '../../model/file-index.ts';
 import type { BeatmapSetMeta } from '../../model/songs.ts';
 import { scanBeatmapSet } from '../../model/songs.ts';
 import { compareCodeUnits } from '../../ordering.ts';
+import { PARTIAL_INDEX_INTERVAL_MS } from '../scan-progress.ts';
 import type { ProgressListener } from '../scan-progress.ts';
 import type { OsuDbBeatmap } from './osu-db.ts';
 import type { ScannedFolder, StableSet } from './stable-cache.ts';
@@ -243,6 +244,13 @@ export interface SongsOptions {
   signal?: AbortSignal | undefined;
   onProgress: ProgressListener;
   warn: (message: string, error?: unknown) => void;
+  /**
+   * Hears the sets found so far: once the sets of `osu!.db` are matched to the folders, then at
+   * most every {@link PARTIAL_INDEX_INTERVAL_MS} while the other folders are scanned.
+   */
+  onSets?: (sets: readonly FoundSet[]) => void;
+  /** The shortest time between two reports to `onSets`; for tests (default: {@link PARTIAL_INDEX_INTERVAL_MS}). */
+  partialIntervalMs?: number;
 }
 
 /** Scans one folder that `osu!.db` does not list. */
@@ -263,6 +271,7 @@ async function scanFolder(dir: string, mtimeMs: number): Promise<ScannedFolder> 
  */
 export async function indexSongs(options: SongsOptions): Promise<SongsResult> {
   const { songsPath, listing, cached, signal, onProgress, warn } = options;
+  const partialIntervalMs = options.partialIntervalMs ?? PARTIAL_INDEX_INTERVAL_MS;
   const counts: SongsResult['counts'] = {
     fromOsuDb: 0,
     missingFolders: 0,
@@ -291,8 +300,15 @@ export async function indexSongs(options: SongsOptions): Promise<SongsResult> {
   const scanned = new Map<string, ScannedFolder>();
   const toScan = listing.folders.filter((folder) => !fromDb.has(folder));
   onProgress({ phase: 'songs', done: 0, total: toScan.length });
+  let lastOffered = Number.NEGATIVE_INFINITY;
+  const offerSets = (): void => {
+    lastOffered = performance.now();
+    if (sets.length > 0) options.onSets?.(sets);
+  };
+  offerSets();
   for (const [done, folder] of toScan.entries()) {
     signal?.throwIfAborted();
+    if (performance.now() - lastOffered >= partialIntervalMs) offerSets();
     const dir = path.join(songsPath, folder);
     try {
       const { mtimeMs } = await stat(dir);
