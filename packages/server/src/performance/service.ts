@@ -61,7 +61,11 @@ export interface PerformanceOptions {
   log?: (message: string, error?: unknown) => void;
   /** The clock that paces the events, for tests. */
   now?: () => number;
-  /** Items per helper request (32): small enough that the player's requests wait little behind one. */
+  /**
+   * Items per helper request (8): the helper answers one request at a time and does not stop
+   * one, so this bounds how long the player's request waits behind a batch (about 0.15 s of star
+   * ratings; 32 made it about 0.6 s with no gain in speed).
+   */
   batchSize?: number;
   /** Larger replay files are not read (32 MB, as imports). */
   maxReplayBytes?: number;
@@ -82,7 +86,7 @@ export function performanceCacheFile(cacheDir: string): string {
   return path.join(cacheDir, 'performance', 'values.json');
 }
 
-const DEFAULT_BATCH_SIZE = 32;
+const DEFAULT_BATCH_SIZE = 8;
 const DEFAULT_MAX_REPLAY_BYTES = 32 * 1024 * 1024;
 /** The cache file is written at most this often during a phase (and at the end of each). */
 const SAVE_INTERVAL_MS = 30_000;
