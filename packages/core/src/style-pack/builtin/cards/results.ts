@@ -27,10 +27,32 @@ const HAS_STRAIN = 'length(beatmap.strainCurve) >= 2';
 /** Where the best scores' list stands, how high a row is and how many rows are in view. */
 const LIST = { x: 446, y: 330, width: 368, rowHeight: 58, top: 42, rows: 8 } as const;
 /** The best scores' insertion: when this play slides in among them, ms of the pack's time. */
+/** The most scores the website lists among a player's best. */
+const TOP_PLAYS_LIMIT = 100;
 const INSERT = { delay: 1700, duration: 450 } as const;
 
 /** The names of the facts the left column's row of figures can hold. */
 const CLIENT = "match(client, 'stable', 'osu!stable', 'lazer', 'osu!lazer', client)";
+
+/** Where the stars' plate ends, and the room kept between it and the title. */
+const STARS_RIGHT = 1134;
+const STARS_SIZE = 38;
+const STARS_GLYPH = 0.66;
+const STARS_PADDING = 16;
+const TITLE_X = 80;
+const TITLE_GAP = 24;
+
+/**
+ * The room of the title (`share` of it) and of the version (the rest): from the left edge up to
+ * the stars' plate, whose width is worked out from the characters of its text at most as wide
+ * as the glyphs get, less the gap between the two texts.
+ */
+function titleRoom(context: PartContext, share: number): string {
+  const plate = `(length(beatmap.stars.text ?? '') + 2) * ${STARS_SIZE * STARS_GLYPH} + ${2 * STARS_PADDING}`;
+  return context.tests.use(
+    `(${STARS_RIGHT} - ${TITLE_X} - ${TITLE_GAP} - 12 - (${plate})) * ${share}`,
+  );
+}
 
 function title(context: PartContext): StyleNode {
   const { motions } = context;
@@ -54,7 +76,7 @@ function title(context: PartContext): StyleNode {
             weight: 900,
             colour: 'theme.text',
             font: 'display',
-            fit: 560,
+            fit: titleRoom(context, 0.62),
           }),
           cardText(context, {
             id: 'version',
@@ -63,7 +85,7 @@ function title(context: PartContext): StyleNode {
             weight: 900,
             colour: ACCENT,
             font: 'display',
-            fit: 300,
+            fit: titleRoom(context, 0.38),
           }),
         ],
       },
@@ -327,7 +349,7 @@ function leftWithScores(context: PartContext): StyleNode {
               caption('previous-title', 'previous #1', 742),
               cardText(context, {
                 id: 'previous-line',
-                text: '{online.previousFirst.name} · {thousands(online.previousFirst.pp ?? 0)}pp · {online.previousFirst.accuracy.text}',
+                text: "{online.previousFirst.name}{online.previousFirst.pp != null ? ' · ' + thousands(online.previousFirst.pp) + 'pp' : ''} · {online.previousFirst.accuracy.text}",
                 x: 80,
                 y: 768,
                 size: 24,
@@ -362,13 +384,14 @@ function bestScores(context: PartContext): StyleNode {
   const { motions, tests } = context;
   const first = 'online.topPlays.first';
   const inserted = motions.progress(INSERT, 'in-out-cubic');
-  // The rows' entrances are counted from the first row in view, not from the top of the list.
-  motions.progress({ delay: 480, duration: 380, step: 55, items: LIST.rows });
-  // The row's expressions read the item, so they are written out where they are used.
+  // The row's expressions read the item, so they are written out where they are used. The
+  // entrances are counted from the first row in view, not from the top of the list; the last
+  // one ends long before the card settles.
   const place = `(item.at - ${first})`;
   const slot = `(${place} + (item.live ? 0 : (item.at >= online.topPlayIndex ? ${inserted} : 0)))`;
   const entered = `ease((scene.time - 480 - ${place} * 55) / 380, out-cubic)`;
-  const pushedOut = `clamp(1 - (${slot} - ${LIST.rows - 1}) * 2.5, 0, 1)`;
+  // The player's best scores stop at the hundredth: the one this play pushes to 101 goes out.
+  const pushedOut = `clamp(1 - (${slot} - ${LIST.rows - 1}) * 2.5, 0, 1) * (item.rank > ${TOP_PLAYS_LIMIT} and not item.live ? 1 - ${inserted} : 1)`;
   const row = topPlayRow(context, { id: 'row', width: LIST.width, height: LIST.rowHeight });
   return placed(
     'best-scores',
@@ -406,7 +429,7 @@ function bestScores(context: PartContext): StyleNode {
         item: {
           type: 'group',
           id: 'best-row',
-          visible: `${place} >= 0 and ${place} <= ${LIST.rows} and (not item.live or ${inserted} > 0)`,
+          visible: `${place} >= 0 and ${place} < ${LIST.rows} and (not item.live or ${inserted} > 0)`,
           x: 0,
           y: `${LIST.top} + ${slot} * ${LIST.rowHeight}`,
           width: LIST.width,

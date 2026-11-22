@@ -41,7 +41,13 @@ export function rightColumn(context: PartContext): StyleNode {
     motions.count(expression, { delay, duration: 1200 });
   const enter = (delay: number): Record<string, unknown> =>
     motions.from(40, 0, { delay, duration: 420 });
-  const ppLabel = (id: string, value: string, fill: string, visible: string): StyleNode => ({
+  const ppLabel = (
+    id: string,
+    value: string,
+    fill: string,
+    visible: string,
+    sizer?: string,
+  ): StyleNode => ({
     ...label(context, {
       id,
       value,
@@ -51,6 +57,7 @@ export function rightColumn(context: PartContext): StyleNode {
       fill,
       ink: inkOn(fill),
       height: 1.32,
+      ...(sizer === undefined ? {} : { sizer }),
     }),
     visible,
   });
@@ -132,6 +139,7 @@ export function rightColumn(context: PartContext): StyleNode {
               `countUp(play.pp.text, ${motions.progress({ delay: 620, duration: 1200 })})`,
               ACCENT,
               'play.failedAt == null and play.pp != null',
+              'play.pp.text',
             ),
             ppLabel('failed-label', "'FAILED'", DANGER, 'play.failedAt != null'),
             cardText(context, {

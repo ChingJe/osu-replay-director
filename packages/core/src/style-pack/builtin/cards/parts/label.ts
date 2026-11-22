@@ -25,6 +25,12 @@ export interface LabelSpec {
   readonly shadow?: boolean;
   /** A label above a value: in the theme's letter spacing and capitals. */
   readonly caption?: boolean;
+  /**
+   * An expression that gives the text the label will have when it is done, for a `value` that
+   * counts up: the plate is sized by it (as an invisible copy of the text), so that it does not
+   * grow with the number.
+   */
+  readonly sizer?: string;
   /** The plate is this much higher than the text's line (`size` × this). */
   readonly height?: number;
 }
@@ -69,6 +75,24 @@ export function label(context: PartContext, spec: LabelSpec): StyleNode {
             ],
             fill: spec.fill,
           },
+          ...(spec.sizer === undefined
+            ? []
+            : [
+                cardText(context, {
+                  id: `${spec.id}-sizer`,
+                  text: `{${spec.sizer}}`,
+                  x: 0,
+                  y: num(height / 2),
+                  valign: 'middle',
+                  size,
+                  weight: spec.weight,
+                  colour: 'alpha(#000000, 0)',
+                  font: spec.font ?? 'body',
+                  flat: true,
+                  ...(spec.caption === true ? { caption: true } : {}),
+                  extra: { plate: { fill: spec.fill, radius: 0, padding: [0, 0], height } },
+                }),
+              ]),
           cardText(context, {
             id: `${spec.id}-text`,
             text: `{${spec.value}}`,
@@ -81,7 +105,9 @@ export function label(context: PartContext, spec: LabelSpec): StyleNode {
             font: spec.font ?? 'body',
             flat: spec.shadow !== true,
             ...(spec.caption === true ? { caption: true } : {}),
-            extra: { plate: { fill: spec.fill, radius: 0, padding: [0, 0], height } },
+            ...(spec.sizer === undefined
+              ? { extra: { plate: { fill: spec.fill, radius: 0, padding: [0, 0], height } } }
+              : {}),
           }),
         ],
       };
