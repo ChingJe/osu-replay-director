@@ -496,8 +496,7 @@ describe('a pack of the later additions to the format', () => {
     )!;
     await selectElement(page, element.id);
     const choose = async (value: string): Promise<void> => {
-      await page.click('[data-select="option-separator"] .select__btn');
-      await page.click(`[data-select="option-separator"] [data-value="${value}"]`);
+      await page.click(`[data-segmented="option-separator"] [data-value="${value}"]`);
       await savedProjectWhen(page, (project) =>
         project.project.layout.elements.some(
           (entry) => entry.id === element.id && entry.options.separator === value,

@@ -144,8 +144,7 @@ describeWithLocalData(
         await openReplayStudio(page, first);
         video = await addElement(page, 'video');
         await choosePicture(launched.app, page, path.join(videos, 'Colours.mp4'), 'Colours.mp4');
-        await page.click('[data-select="option-audio"] .select__btn');
-        await page.click('[data-select="option-audio"] [data-value="mix"]');
+        await page.click('[data-segmented=\"option-audio\"] [data-value=\"mix\"]');
         text = await addElement(page, 'text');
         await savedWhen(page, (timeline) =>
           [video, text].every((id) =>

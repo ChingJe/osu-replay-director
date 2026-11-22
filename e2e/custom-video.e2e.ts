@@ -250,9 +250,9 @@ describeWithFfmpeg('the video element', () => {
     expect(element.options.file).toMatch(/^[0-9a-f]{64}$/);
     // The inspector shows its options.
     for (const selector of [
-      '[data-select="option-fit"]',
+      '[data-segmented="option-fit"]',
       '[data-switch="option-loop"]',
-      '[data-select="option-audio"]',
+      '[data-segmented="option-audio"]',
       '[data-field="option-volume"]',
     ]) {
       await page.waitForSelector(selector, { state: 'attached' });

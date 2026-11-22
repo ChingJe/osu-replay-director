@@ -1,7 +1,7 @@
 /**
  * The inspector's form of a style's options, made from the style's option schema (core's
  * `OptionSpec`): a number is a slider with a field, a colour a theme role or a colour of its own,
- * a choice a select, a switch a switch, a text or a template a text field, a font a select of the
+ * a choice of up to three a segmented control and of more a select, a switch a switch (On or Off), a text or a template a text field, a font a select of the
  * theme's roles and the shipped fonts, a file of the library (`asset`) a picker: a thumbnail,
  * the file's name, "Choose…" (the main process's open dialog) and "Remove". A long text (the text
  * the user adds) is a text area. A new style needs no code here.
@@ -10,6 +10,7 @@
 import { FONT_IDS, FONT_ROLES, isEnabled } from '@ord/core';
 import type { AssetType, OptionSpec, OptionValue, OptionValues } from '@ord/core';
 import { el } from '../dom.ts';
+import { Segmented } from './segmented.ts';
 import { Select } from './select.ts';
 import { createSwitch } from './switch.ts';
 import { attachScrub } from './number-scrub.ts';
@@ -192,6 +193,8 @@ export interface FileChooser {
   thumbnail(sha256: string): HTMLElement;
 }
 
+/** An option of up to this many choices is a segmented control. */
+const SEGMENTED_MAX = 3;
 /** Texts longer than this are written in a text area. */
 const SHORT_TEXT = 200;
 
@@ -296,6 +299,16 @@ function control(
       return el('div', { class: 'studio-pair' }, [select.element, picker]);
     }
     case 'enum':
+      // A few short choices are all in view at once; more are in a menu.
+      if (spec.choices.length <= SEGMENTED_MAX) {
+        return new Segmented<string>({
+          label: spec.label,
+          name,
+          options: spec.choices,
+          value: value as string,
+          onChange,
+        }).element;
+      }
       return new Select<string>({
         label: spec.label,
         name,
@@ -305,7 +318,13 @@ function control(
         onChange,
       }).element;
     case 'boolean':
-      return createSwitch({ label: spec.label, name, checked: value === true, onChange });
+      return createSwitch({
+        label: spec.label,
+        name,
+        stateText: { on: 'On', off: 'Off' },
+        checked: value === true,
+        onChange,
+      });
     case 'text':
     case 'template': {
       if (spec.maxLength > SHORT_TEXT) {
