@@ -105,7 +105,9 @@ describe('the help', () => {
     expect(await page.evaluate(() => document.activeElement?.getAttribute('data-help'))).toBe(
       'lock',
     );
-    // A popover that hovering opened does not take the focus from a field being typed in.
+    // A popover that hovering opened does not take the focus from a field being typed in (the
+    // pointer has to leave the "?" and come back for it to open).
+    await page.mouse.move(2, 2);
     await page.hover(lock);
     await page.waitForSelector(popover);
     await page.focus('[data-field="search"], input[type="search"]');
