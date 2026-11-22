@@ -306,4 +306,15 @@ describe('sound windows kept in the media memory', () => {
       mediaMemory.setLimit(limit);
     }
   });
+
+  it('leaves no entry in the shared cache when a closed track is noted or asked again', async () => {
+    const opened = await file({ packets: PER_WINDOW * 2 });
+    const windows = new SoundWindows(opened, 0, fake().make);
+    await windows.window(0);
+    windows.close();
+    const before = windowCache.bytes;
+    windows.note(1);
+    expect(windowCache.bytes).toBe(before);
+    expect(windowCache.tracks).not.toContain(windows);
+  });
 });

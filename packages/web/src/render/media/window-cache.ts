@@ -4,6 +4,11 @@
  * asked for last, which is never let go of; when the total is over the budget, the windows go
  * from the track that was asked for least recently, the one farthest from its focus first, so what
  * is being played from is kept and what was read only to measure the whole track goes.
+ *
+ * The mix keeps the arrays of the windows its cues need (and their neighbours) in its own sparse
+ * sound: the same arrays, counted here once. Letting such a window go frees its memory only when
+ * the mix lets go of it too, so what is really held can exceed this budget by those few windows
+ * per track; the mix drops the windows no cue needs as it goes.
  */
 
 import { mediaMemory } from './media-memory.ts';
@@ -37,6 +42,14 @@ export class WindowCache {
   /** The bytes of windows held. */
   get bytes(): number {
     return this.used;
+  }
+
+  /**
+   * The tracks the cache knows of.
+   * @internal Tests check that a closed track leaves none behind.
+   */
+  get tracks(): WindowOwner[] {
+    return [...this.owners.keys()];
   }
 
   private state(owner: WindowOwner): OwnerState {

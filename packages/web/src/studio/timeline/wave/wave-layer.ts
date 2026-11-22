@@ -120,7 +120,10 @@ export class WaveLayer {
     });
     drawWave(canvas, heights, getComputedStyle(canvas).color);
     this.drawn.set(canvas, { answer, shown });
-    canvas.dataset.waveDraws = String(Number(canvas.dataset.waveDraws ?? 0) + 1);
+    // A count for the end-to-end tests; test builds only.
+    if (__ORD_TEST_HOOKS__) {
+      canvas.dataset.waveDraws = String(Number(canvas.dataset.waveDraws ?? 0) + 1);
+    }
     canvas.dataset.wave = 'ready';
   }
 }

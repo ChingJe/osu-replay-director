@@ -187,8 +187,14 @@ export class ByteBlocks {
       await this.prepare(at, count);
       const out = this.assemble(at, count);
       if (out !== null) return out;
-      // A block was let go between preparing and reading (another reader's): ask again.
-      if (tries > 3) throw new Error('The file could not be read.');
+      // A block was let go between preparing and reading (another reader's): ask again, and
+      // when the budget is too small for the readers at once, read the bytes without keeping them.
+      if (tries > 3) {
+        if (this.closed) throw new Error('The file was closed.');
+        const bytes = await this.reader(at, count);
+        if (bytes.length < count) throw new Error('The file is shorter than it was.');
+        return bytes;
+      }
     }
   }
 

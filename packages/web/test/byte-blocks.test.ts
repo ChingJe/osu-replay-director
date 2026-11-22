@@ -113,6 +113,29 @@ describe('byte blocks', () => {
     }
   });
 
+  it('read what is asked for even when many readers at once outgrow the shared budget', async () => {
+    const before = mediaMemory.limit;
+    // A sixteenth of 128 MB is 8 MB for the window; six files read 4 MB each at once.
+    mediaMemory.setLimit(128 * MIB);
+    const files = Array.from({ length: 6 }, () => file(8 * MIB));
+    try {
+      const reads = await Promise.all(
+        files.flatMap(({ blocks }) =>
+          [0, 1, 2].map((turn) => blocks.read(turn * 2 * MIB + 5, 3 * MIB)),
+        ),
+      );
+      for (const [i, bytes] of reads.entries()) {
+        const at = (i % 3) * 2 * MIB + 5;
+        expect(bytes.length).toBe(3 * MIB);
+        expect(bytes[0]).toBe(at % 251);
+        expect(bytes[bytes.length - 1]).toBe((at + 3 * MIB - 1) % 251);
+      }
+    } finally {
+      for (const { blocks } of files) blocks.close();
+      mediaMemory.setLimit(before);
+    }
+  });
+
   it('forget a file that is closed, also what was on its way', async () => {
     let release: (() => void) | undefined;
     const waiting = new Promise<void>((resolve) => {

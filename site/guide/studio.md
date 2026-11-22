@@ -138,9 +138,9 @@ A replay, beatmap or skin belongs in the library, not here: a card offers **Open
 
 ## Memory
 
-The studio keeps what it has decoded (video frames, the video decoders themselves, the sound of the
+The studio and the player keep what they have decoded (video frames, the video decoders themselves, the sound of the
 video files on the timeline and the parts of those files it has read) so that playing and moving
-around the timeline does not decode the same thing again. **Settings → Performance → Studio memory
+around the timeline does not decode the same thing again. **Settings → Performance → Media memory
 limit** sets how much memory that may take in all: 512 MB to 4 GB, 1.5 GB to start with. When the
 limit is full, what has gone unused longest or is farthest from the playhead is let go of first, and
 never the picture on show, the sound being played or a video decoder used in the last few seconds.

@@ -23,7 +23,7 @@ function memoryLabel(mb: number): string {
 
 export function studioMemoryControl(ctx: SettingsContext): HTMLElement {
   return new Select<string>({
-    label: 'Studio memory limit',
+    label: 'Media memory limit',
     name: 'studio-memory',
     options: STUDIO_MEMORY_STEPS_MB.map((mb) => ({
       value: String(mb),

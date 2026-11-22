@@ -129,6 +129,8 @@ export type VideoStatus = 'loading' | 'ready' | 'missing' | 'failed';
 
 /** The most frames decoded ahead of the one asked for and kept (fewer for large frames). */
 const MAX_AHEAD = 8;
+/** The fewest frames kept ahead when the budget holds enough for them. */
+const MIN_AHEAD = 4;
 /** The frames of a step of a decoder that is behind the clock (see `VideoClip.decodeToward`). */
 const CATCH_UP_STEP = 6;
 /** How long the player may not ask for a frame, ms, before the next one it asks for is a jump and not a step. */
@@ -312,10 +314,13 @@ export class VideoClip implements FrameOwner, PooledDecoder {
     return info === null ? 0 : info.codedWidth * info.codedHeight * 4;
   }
 
-  /** Frames to keep from the one asked for: what a quarter of the budget holds, up to 8. */
+  /** Frames to keep from the one asked for: what a quarter of the budget holds, from 4 (so that playback keeps up at a low limit) up to 8. */
   private get ahead(): number {
     const bytes = this.frameBytes;
-    return Math.max(1, Math.min(MAX_AHEAD, Math.floor(this.cache.budget / 4 / Math.max(1, bytes))));
+    const held = Math.floor(this.cache.budget / Math.max(1, bytes));
+    // The floor is at most half of what the budget holds, so that it never fills the cache.
+    const floor = Math.min(MIN_AHEAD, Math.floor(held / 2));
+    return Math.max(1, Math.min(MAX_AHEAD, Math.max(Math.floor(held / 4), floor)));
   }
 
   /**

@@ -277,7 +277,7 @@ export class SoundWindows {
    * elsewhere: what is farthest from it is let go of first when the memory is short.
    */
   note(w: number): void {
-    windowCache.focus(this, w);
+    if (!this.closed) windowCache.focus(this, w);
   }
 
   /** Lets go of the decoded window `w` (the cache's choice); it is decoded again if asked for. */
