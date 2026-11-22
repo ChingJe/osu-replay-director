@@ -86,7 +86,7 @@ async function toPng(dataUrl: string): Promise<string> {
 function dataOf(shot: CardShot): SceneData {
   const sample = structuredClone(SAMPLE_SCENE_DATA) as SceneData;
   const pictures: Record<string, string> = {};
-  if (shot.variant !== 'online') {
+  if (shot.variant === 'offline' || shot.variant === 'auto') {
     sample.player.online = null;
     sample.beatmap.online = null;
     sample.online = null;
@@ -101,6 +101,8 @@ function dataOf(shot: CardShot): SceneData {
     sample.play.fcPp = null;
     sample.play.counts = { count300: 301, count100: 31, count50: 6, countMiss: 14 };
     sample.play.maxCombo = 214;
+    sample.play.score = 18_906_430;
+    sample.play.accuracy = 0.8873;
     sample.play.failed = { atMs: 58_000, fraction: 0.453 };
     if (sample.online !== null) sample.online.topPlayIndex = null;
   }
@@ -178,9 +180,9 @@ window.__cardShots = {
       },
       {
         avatar:
-          shot.variant === 'online' || shot.variant === 'failed'
-            ? (shot.pictures.avatar ?? null)
-            : null,
+          shot.variant === 'offline' || shot.variant === 'auto'
+            ? null
+            : (shot.pictures.avatar ?? null),
         background: shot.pictures.background ?? null,
       },
     );
