@@ -139,6 +139,28 @@ describeWithLocalData(
       );
 
       it(
+        'exports the same project twice to files that are the same byte for byte',
+        async () => {
+          const first = await runExport(
+            page,
+            variant((copy) => (copy.output.fileNameTemplate = 'repeat-a')),
+          );
+          const second = await runExport(
+            page,
+            variant((copy) => (copy.output.fileNameTemplate = 'repeat-b')),
+          );
+          expect(first.error).toBeNull();
+          expect(second.error).toBeNull();
+          const a = readFileSync(videoFile(videos, first));
+          const b = readFileSync(videoFile(videos, second));
+          console.info(`repeat exports: ${a.length} and ${b.length} bytes`);
+          expect(b.equals(a)).toBe(true);
+          expect(render.errors).toEqual([]);
+        },
+        TIMEOUT,
+      );
+
+      it(
         'exports it with ffmpeg',
         async () => {
           const item = await runExport(
