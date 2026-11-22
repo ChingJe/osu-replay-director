@@ -195,6 +195,11 @@ export interface CardTokens {
   readonly skills: SkillTokens;
   /** The sizes of the name and of the rank on the player card. */
   readonly sizes: { readonly name: number; readonly rank: number };
+  /**
+   * The titles over the charts and the ranked line are captions (the theme's capitals and
+   * letter spacing); else they are written in italic.
+   */
+  readonly captions: boolean;
   /** Titles and names in the display font are italic. */
   readonly displayItalic: boolean;
   /** The weight of the heavy text (800 and up) in the display and numbers fonts; null: as written. */
@@ -235,6 +240,7 @@ export const ARC_CARD_TOKENS: CardTokens = {
   skills: { aim: '#7ee07a', speed: 'accent', reading: '#ff6b6b', flashlight: '#e8c23a' },
   sizes: { name: 76, rank: 100 },
   displayItalic: false,
+  captions: false,
   weights: { display: null, numbers: null },
 };
 
@@ -270,6 +276,7 @@ export const BLOCK_CARD_TOKENS: CardTokens = {
   skills: { aim: 'text', speed: 'muted', reading: 'accent', flashlight: '#e8c23a' },
   sizes: { name: 76, rank: 100 },
   displayItalic: false,
+  captions: true,
   weights: { display: 800, numbers: 800 },
 };
 
@@ -305,6 +312,7 @@ export const HAIRLINE_CARD_TOKENS: CardTokens = {
   skills: { aim: 'accent', speed: 'text', reading: 'muted', flashlight: '#e8c23a' },
   sizes: { name: 84, rank: 112 },
   displayItalic: true,
+  captions: true,
   weights: { display: 400, numbers: 300 },
 };
 
@@ -340,6 +348,7 @@ export const ARCADE_CARD_TOKENS: CardTokens = {
   skills: { aim: '#ffffff', speed: 'accent', reading: '#ff3d3d', flashlight: '#e8c23a' },
   sizes: { name: 76, rank: 100 },
   displayItalic: false,
+  captions: true,
   weights: { display: null, numbers: null },
 };
 

@@ -29,6 +29,7 @@ import type { PlacedElement } from '../layout/layout.ts';
 import type { LayoutRect } from '../layout/resolution.ts';
 import { SET_BOXES, SET_ELEMENT_TYPES } from '../style-pack/builtin/sets/geometry.ts';
 import type { SetElementType } from '../style-pack/builtin/sets/geometry.ts';
+import type { CardTokens } from '../style-pack/builtin/cards/tokens.ts';
 import { SETS } from '../style-pack/builtin/sets/index.ts';
 import type { SetTokens } from '../style-pack/builtin/sets/token-types.ts';
 import { CLASSIC_THEME, DIRECTOR_THEME } from '../theme/theme.ts';
@@ -126,7 +127,7 @@ const SHOWCASE: BuiltinLayoutPreset = {
 };
 
 /** The three cards of a look of the cards (`arc`, `block`, `hairline` or `arcade`), at their defaults. */
-function cardScenes(look: SetTokens['id']): BuiltinLayoutPreset['scenes'] {
+function cardScenes(look: CardTokens['id']): BuiltinLayoutPreset['scenes'] {
   return {
     playerCard: { styleId: `builtin:playerCard.${look}`, options: {} },
     beatmapCard: { styleId: `builtin:beatmapCard.${look}`, options: {} },
@@ -156,7 +157,7 @@ function setPreset(tokens: SetTokens): BuiltinLayoutPreset {
         ...SET_ELEMENT_TYPES.map((type) => setElement(tokens, type)),
       ],
     },
-    scenes: cardScenes(tokens.id),
+    scenes: cardScenes(tokens.id as CardTokens['id']),
     theme: tokens.theme,
   };
 }

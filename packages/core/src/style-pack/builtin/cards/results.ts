@@ -12,7 +12,16 @@ import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { cardPack } from './card-pack.ts';
 import { ACCENT } from './expr.ts';
 import { ATTRIBUTE_BARS } from './geometry.ts';
-import { avatar, cardText, facts, legend, placed, strainChart, topPlayRow } from './parts/index.ts';
+import {
+  avatar,
+  cardText,
+  facts,
+  legend,
+  placed,
+  plainStars,
+  strainChart,
+  topPlayRow,
+} from './parts/index.ts';
 import type { Fact, PartContext } from './parts/index.ts';
 import { gradeBlock, rightColumn } from './results-right.ts';
 import { ACCENT_PARAM } from './tokens.ts';
@@ -26,9 +35,9 @@ const HAS_STRAIN = 'length(beatmap.strainCurve) >= 2';
 
 /** Where the best scores' list stands, how high a row is and how many rows are in view. */
 const LIST = { x: 446, y: 330, width: 368, rowHeight: 58, top: 42, rows: 8 } as const;
-/** The best scores' insertion: when this play slides in among them, ms of the pack's time. */
 /** The most scores the website lists among a player's best. */
 const TOP_PLAYS_LIMIT = 100;
+/** The best scores' insertion: when this play slides in among them, ms of the pack's time. */
 const INSERT = { delay: 1700, duration: 450 } as const;
 
 /** The names of the facts the left column's row of figures can hold. */
@@ -165,30 +174,33 @@ function difficulty(context: PartContext, tokens: CardTokens): StyleNode {
     'difficulty',
     { x: 0, y: 0 },
     [
-      cardText(context, {
-        id: 'stars-plate',
-        text: '★ {beatmap.stars.text}',
-        x: 1150 - 16,
-        y: 62,
-        align: 'right',
-        size: 38,
-        weight: 900,
-        colour:
-          tokens.label.kind === 'outline' ? 'beatmap.stars.colour' : 'beatmap.stars.textColour',
-        font: 'numbers',
-        flat: true,
-        ...(tokens.label.kind === 'outline'
-          ? {}
-          : {
-              extra: {
-                plate: {
-                  fill: 'beatmap.stars.colour',
-                  radius: `min(theme.card.radius, ${Math.min(tokens.radiusCap, 8)})`,
-                  padding: [16, 2],
-                },
+      tokens.label.kind === 'outline'
+        ? plainStars(context, {
+            id: 'rating',
+            right: 1134,
+            y: 62,
+            size: 38,
+            counting: '★ {beatmap.stars.text}',
+          })
+        : cardText(context, {
+            id: 'stars-plate',
+            text: '★ {beatmap.stars.text}',
+            x: 1150 - 16,
+            y: 62,
+            align: 'right',
+            size: 38,
+            weight: 900,
+            colour: 'beatmap.stars.textColour',
+            font: 'numbers',
+            flat: true,
+            extra: {
+              plate: {
+                fill: 'beatmap.stars.colour',
+                radius: `min(theme.card.radius, ${Math.min(tokens.radiusCap, 8)})`,
+                padding: [16, 2],
               },
-            }),
-      }),
+            },
+          }),
       ...bars,
     ],
     { motion: motions.from(0, -24, { delay: 0, duration: 520 }) },

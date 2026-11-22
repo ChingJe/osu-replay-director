@@ -269,7 +269,7 @@ function badgesRow(context: PartContext): PanelRow {
         size: 22,
         weight: 700,
         colour: 'theme.muted',
-        italic: true,
+        ...(context.tokens.captions ? { caption: true } : { italic: true }),
         flat: true,
       }),
       {

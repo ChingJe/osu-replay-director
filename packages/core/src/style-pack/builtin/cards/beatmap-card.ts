@@ -15,6 +15,7 @@ import {
   facts,
   panel,
   placed,
+  plainStars,
   strainChart,
 } from './parts/index.ts';
 import type { Fact, PanelRow, PartContext } from './parts/index.ts';
@@ -99,7 +100,7 @@ function chartRow(context: PartContext): PanelRow {
           size: 22,
           weight: 700,
           colour: 'theme.muted',
-          italic: true,
+          ...(context.tokens.captions ? { caption: true } : { italic: true }),
           flat: true,
         }),
         placed(
@@ -239,6 +240,7 @@ function rankedStatus(context: PartContext): StyleNode {
             size: 22,
             weight: 700,
             colour: 'theme.muted',
+            ...(context.tokens.captions ? { caption: true } : {}),
           }),
         ],
       },
@@ -250,6 +252,11 @@ function rankedStatus(context: PartContext): StyleNode {
 function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
   const { motions } = context;
   const plain = tokens.label.kind === 'outline';
+  const counted = motions.count(
+    'beatmap.stars.text',
+    { delay: 320, duration: 900 },
+    { before: '★ ' },
+  );
   const y = 214;
   const height = 206;
   const radius = cornerRadius(tokens, 10);
@@ -376,23 +383,26 @@ function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
                 },
               }),
             ]),
-        cardText(context, {
-          id: 'stars-text',
-          text: motions.count(
-            'beatmap.stars.text',
-            { delay: 320, duration: 900 },
-            { before: '★ ' },
-          ),
-          x: RIGHT - STARS_PADDING,
-          y: 0,
-          align: 'right',
-          size: STARS_SIZE,
-          weight: 900,
-          // Without plates the number takes the colour of the stars.
-          colour: plain ? 'beatmap.stars.colour' : 'beatmap.stars.textColour',
-          font: 'numbers',
-          flat: true,
-        }),
+        plain
+          ? plainStars(context, {
+              id: 'rating',
+              right: RIGHT - STARS_PADDING,
+              y: 0,
+              size: STARS_SIZE,
+              counting: counted,
+            })
+          : cardText(context, {
+              id: 'stars-text',
+              text: counted,
+              x: RIGHT - STARS_PADDING,
+              y: 0,
+              align: 'right',
+              size: STARS_SIZE,
+              weight: 900,
+              colour: 'beatmap.stars.textColour',
+              font: 'numbers',
+              flat: true,
+            }),
       ],
       { motion: motions.from(40, 0, { delay: 240, duration: 520 }) },
     ),
