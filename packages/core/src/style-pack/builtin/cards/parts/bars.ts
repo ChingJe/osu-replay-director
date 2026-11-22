@@ -5,7 +5,7 @@
  */
 
 import type { StyleNode } from '../../../types.ts';
-import { cornerRadius, inkOn, num } from '../expr.ts';
+import { RULE_COLOUR, ACCENT, cornerRadius, inkOn, num } from '../expr.ts';
 import type { Timing } from '../motion.ts';
 import { cardText, unhandled } from './common.ts';
 import type { PartContext } from './common.ts';
@@ -41,12 +41,13 @@ const SHOWN_DIFFERENCE = 0.005;
 export function attributeBar(context: PartContext, spec: BarSpec): StyleNode[] {
   const { tokens, motions } = context;
   const style = tokens.bars;
+  const progress = motions.progress(spec.fill);
+  const share = (value: string): string => `clamp(${value} / ${num(spec.full)}, 0, 1)`;
+  const differs = `${spec.base} != null and abs(${spec.base} - ${spec.value}) > ${SHOWN_DIFFERENCE}`;
+  const height = style.height;
   switch (style.kind) {
     case 'fill': {
       const track = spec.width - style.labelWidth;
-      const progress = motions.progress(spec.fill);
-      const share = (value: string): string => `clamp(${value} / ${num(spec.full)}, 0, 1)`;
-      const height = style.height;
       const fillWidth = `${num(track)} * ${share(spec.value)} * ${progress}`;
       return [
         cardText(context, {
@@ -75,17 +76,11 @@ export function attributeBar(context: PartContext, spec: BarSpec): StyleNode[] {
               height,
               fill: `alpha(${spec.colour}, 0.22)`,
             },
-            {
-              type: 'rect',
-              id: `${spec.id}-fill`,
-              width: fillWidth,
-              height,
-              fill: spec.colour,
-            },
+            { type: 'rect', id: `${spec.id}-fill`, width: fillWidth, height, fill: spec.colour },
             {
               type: 'rect',
               id: `${spec.id}-base`,
-              visible: `${spec.base} != null and abs(${spec.base} - ${spec.value}) > ${SHOWN_DIFFERENCE}`,
+              visible: differs,
               x: `${num(track)} * ${share(spec.base)} - 2`,
               width: 4,
               height,
@@ -124,6 +119,257 @@ export function attributeBar(context: PartContext, spec: BarSpec): StyleNode[] {
             }),
           ],
         },
+      ];
+    }
+    case 'block': {
+      // A label block, a black track with a white fill, and the figure on an accent block.
+      const figure = 96;
+      const track = spec.width - style.labelWidth - figure;
+      const inner = track - 8;
+      return [
+        {
+          type: 'rect',
+          id: `${spec.id}-label`,
+          width: style.labelWidth - 4,
+          height,
+          fill: 'mix(theme.surfaceSolid, theme.text, 0.1)',
+        },
+        cardText(context, {
+          id: `${spec.id}-name`,
+          text: spec.name,
+          x: num((style.labelWidth - 4) / 2),
+          y: num(height / 2),
+          align: 'center',
+          valign: 'middle',
+          size: 22,
+          weight: 800,
+          colour: spec.colour,
+          flat: true,
+          caption: true,
+        }),
+        {
+          type: 'rect',
+          id: `${spec.id}-track`,
+          x: style.labelWidth,
+          width: track,
+          height,
+          fill: '#000000',
+        },
+        {
+          type: 'rect',
+          id: `${spec.id}-fill`,
+          x: style.labelWidth + 4,
+          y: 4,
+          width: `${num(inner)} * ${share(spec.value)} * ${progress}`,
+          height: height - 8,
+          fill: 'theme.text',
+        },
+        {
+          type: 'rect',
+          id: `${spec.id}-base`,
+          visible: differs,
+          x: `${num(style.labelWidth + 4)} + ${num(inner)} * ${share(spec.base)} - 2`,
+          width: 4,
+          height,
+          fill: ACCENT,
+          opacity: progress,
+        },
+        ...(spec.detail === undefined
+          ? []
+          : [
+              cardText(context, {
+                id: `${spec.id}-detail`,
+                text: `{${spec.detail}}`,
+                x: style.labelWidth + 14,
+                y: num(height / 2),
+                valign: 'middle',
+                size: 22,
+                weight: 800,
+                colour: 'theme.surfaceSolid',
+                flat: true,
+                extra: { opacity: progress },
+              }),
+            ]),
+        {
+          type: 'rect',
+          id: `${spec.id}-figure-block`,
+          x: style.labelWidth + track,
+          width: figure,
+          height,
+          fill: ACCENT,
+        },
+        cardText(context, {
+          id: `${spec.id}-figure`,
+          text: motions.count(spec.text, spec.fill),
+          x: num(style.labelWidth + track + figure / 2),
+          y: num(height / 2),
+          align: 'center',
+          valign: 'middle',
+          size: 26,
+          weight: 800,
+          colour: inkOn(ACCENT),
+          font: 'numbers',
+          flat: true,
+        }),
+      ];
+    }
+    case 'thin': {
+      // The name over a hairline track with a thin fill; the figure large and light at the right.
+      const lift = 22;
+      return [
+        cardText(context, {
+          id: `${spec.id}-name`,
+          text: spec.name,
+          y: lift - 8,
+          size: 20,
+          weight: 500,
+          colour: spec.colour,
+          flat: true,
+          caption: true,
+        }),
+        cardText(context, {
+          id: `${spec.id}-figure`,
+          text: motions.count(spec.text, spec.fill),
+          x: num(spec.width),
+          y: 0,
+          align: 'right',
+          size: 40,
+          weight: 300,
+          colour: 'theme.text',
+          font: 'numbers',
+          flat: true,
+        }),
+        ...(spec.detail === undefined
+          ? []
+          : [
+              cardText(context, {
+                id: `${spec.id}-detail`,
+                text: `{${spec.detail}}`,
+                x: num(spec.width - 130),
+                y: lift - 6,
+                align: 'right',
+                size: 18,
+                weight: 500,
+                colour: 'theme.muted',
+                flat: true,
+                caption: true,
+                extra: { opacity: progress },
+              }),
+            ]),
+        {
+          type: 'rect',
+          id: `${spec.id}-track`,
+          y: lift + 32,
+          width: spec.width,
+          height: 1,
+          fill: RULE_COLOUR,
+        },
+        {
+          type: 'rect',
+          id: `${spec.id}-fill`,
+          y: lift + 31,
+          width: `${num(spec.width)} * ${share(spec.value)} * ${progress}`,
+          height: 3,
+          fill: 'theme.text',
+        },
+        {
+          type: 'rect',
+          id: `${spec.id}-base`,
+          visible: differs,
+          x: `${num(spec.width)} * ${share(spec.base)}`,
+          y: lift + 22,
+          width: 2,
+          height: 20,
+          fill: ACCENT,
+          opacity: progress,
+        },
+      ];
+    }
+    case 'chips': {
+      // Twenty slanted chips, lit up to the value; the one at the value before the mods is outlined.
+      const chips = 20;
+      const lead = style.labelWidth;
+      const tail = 190;
+      const cell = (spec.width - lead - tail) / chips;
+      const lean = 7;
+      const lit = `(index + 0.5) / ${chips} <= ${share(spec.value)} * ${progress}`;
+      const shape = [
+        [lean, 0],
+        [num(cell - 5), 0],
+        [num(cell - 5 - lean), 36],
+        [0, 36],
+      ];
+      return [
+        cardText(context, {
+          id: `${spec.id}-name`,
+          text: spec.name,
+          y: 2,
+          size: 30,
+          weight: 900,
+          colour: 'theme.text',
+          font: 'display',
+        }),
+        {
+          type: 'repeat',
+          id: `${spec.id}-chips`,
+          count: String(chips),
+          max: chips,
+          x: lead,
+          y: 4,
+          width: 0,
+          height: 0,
+          item: {
+            type: 'group',
+            id: `${spec.id}-chip`,
+            x: `index * ${num(cell)}`,
+            width: 0,
+            height: 0,
+            children: [
+              {
+                type: 'polygon',
+                id: `${spec.id}-lit`,
+                points: shape,
+                fill: `${lit} ? ${spec.colour} : alpha(#ffffff, 0.09)`,
+              },
+              {
+                type: 'polygon',
+                id: `${spec.id}-mark`,
+                visible: `${differs} and abs((index + 0.5) / ${chips} - ${share(spec.base)}) < ${0.5 / chips}`,
+                points: shape,
+                close: 'path',
+                fill: 'alpha(#ffffff, 0)',
+                stroke: { width: 3, colour: '#ffffff' },
+              },
+            ],
+          },
+        },
+        cardText(context, {
+          id: `${spec.id}-figure`,
+          text: motions.count(spec.text, spec.fill),
+          x: num(spec.width),
+          y: 2,
+          align: 'right',
+          size: 30,
+          weight: 900,
+          colour: 'theme.text',
+          font: 'numbers',
+        }),
+        ...(spec.detail === undefined
+          ? []
+          : [
+              cardText(context, {
+                id: `${spec.id}-detail`,
+                text: `{${spec.detail}}`,
+                x: num(spec.width - 84),
+                y: 9,
+                align: 'right',
+                size: 18,
+                weight: 900,
+                colour: 'theme.muted',
+                flat: true,
+                extra: { opacity: progress },
+              }),
+            ]),
       ];
     }
     default:

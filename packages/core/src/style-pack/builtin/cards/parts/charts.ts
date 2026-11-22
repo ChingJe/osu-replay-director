@@ -5,13 +5,15 @@
  */
 
 import type { StyleNode } from '../../../types.ts';
-import { ACCENT, RULE_COLOUR, num } from '../expr.ts';
+import { ACCENT, RULE_COLOUR, num, tokenColour } from '../expr.ts';
 import type { Timing } from '../motion.ts';
 import { areaSeries, revealed } from './curve.ts';
 import { cardText, placed } from './common.ts';
 import type { PartContext } from './common.ts';
 
 const TICK_SIZE = 20;
+/** The distance between the dashes of a dashed line. */
+const DASH = 8;
 /** Where the labels of a chart stand: left of the ticks, below the baseline. */
 const TICK_GAP = 14;
 const AXIS_GAP = 10;
@@ -36,7 +38,9 @@ export function playCountChart(context: PartContext, spec: PlayCountSpec): Style
   const peak = "indexOf(player.monthlyPlays, 'peak')";
   const marker = context.motions.progress(spec.peak);
   const dot = context.motions.progress(spec.peak, 'out-back(1.5)');
-  const lineColour = 'alpha(#ffffff, 0.5)';
+  const curveStyle = context.tokens.curve;
+  const lineColour = curveStyle.peak === 'accent' ? `alpha(${ACCENT}, 0.8)` : 'alpha(#ffffff, 0.5)';
+  const dotColour = curveStyle.peak === 'accent' ? ACCENT : '#ffffff';
   return [
     {
       type: 'repeat',
@@ -107,8 +111,8 @@ export function playCountChart(context: PartContext, spec: PlayCountSpec): Style
               value: 'item.y',
               width,
               height,
-              colour: ACCENT,
-              fill: context.tokens.curve.fill,
+              colour: tokenColour(curveStyle.colour),
+              fill: curveStyle.fill,
             }),
           ],
         },
@@ -127,26 +131,61 @@ export function playCountChart(context: PartContext, spec: PlayCountSpec): Style
         height: 0,
         opacity: marker,
         children: [
-          {
-            type: 'polygon',
-            id: `${id}-peakline`,
-            points: [
-              [0, y('item.y')],
-              [width, y('item.y')],
-            ],
-            close: 'none',
-            stroke: { width: 1.5, colour: lineColour },
-          },
-          {
-            type: 'ellipse',
-            id: `${id}-dot`,
-            x: `item.x * ${num(width)} - 6`,
-            y: `${y('item.y')} - 6`,
-            width: 12,
-            height: 12,
-            fill: '#ffffff',
-            scale: `0.6 + 0.4 * ${dot}`,
-          },
+          curveStyle.kind === 'line'
+            ? {
+                // A dashed line: short strokes along the top of the chart's highest month, in
+                // a group that stands at the height of the month.
+                type: 'group',
+                id: `${id}-peakline`,
+                x: 0,
+                y: y('item.y'),
+                width: 0,
+                height: 0,
+                children: [
+                  {
+                    type: 'repeat',
+                    id: `${id}-dashes`,
+                    count: String(Math.floor(width / DASH)),
+                    max: Math.floor(width / DASH),
+                    x: 0,
+                    y: 0,
+                    width: 0,
+                    height: 0,
+                    item: {
+                      type: 'rect',
+                      id: `${id}-dash`,
+                      x: `index * ${DASH}`,
+                      width: 2,
+                      height: 1.5,
+                      fill: lineColour,
+                    },
+                  },
+                ],
+              }
+            : {
+                type: 'polygon',
+                id: `${id}-peakline`,
+                points: [
+                  [0, y('item.y')],
+                  [width, y('item.y')],
+                ],
+                close: 'none',
+                stroke: { width: 1.5, colour: lineColour },
+              },
+          ...(curveStyle.dot
+            ? [
+                {
+                  type: 'ellipse',
+                  id: `${id}-dot`,
+                  x: `item.x * ${num(width)} - 6`,
+                  y: `${y('item.y')} - 6`,
+                  width: 12,
+                  height: 12,
+                  fill: dotColour,
+                  scale: `0.6 + 0.4 * ${dot}`,
+                } satisfies StyleNode,
+              ]
+            : []),
         ],
       },
     },
@@ -172,17 +211,19 @@ function strainLayers(
   stacked: boolean,
 ): { value: string; colour: string; fill: number }[] {
   const { skills, curve } = context.tokens;
-  if (!stacked) return [{ value: 'item.value', colour: ACCENT, fill: 0.18 }];
-  const colour = (value: string): string => (value === 'accent' ? ACCENT : value);
+  if (!stacked) {
+    return [{ value: 'item.value', colour: tokenColour(curve.colour), fill: 0.18 }];
+  }
+  const colour = tokenColour;
   return [
     {
       value: 'item.aim + item.speed + item.reading + item.flashlight',
-      colour: skills.flashlight,
+      colour: colour(skills.flashlight),
       fill: 0.55,
     },
-    { value: 'item.aim + item.speed + item.reading', colour: skills.reading, fill: 0.55 },
+    { value: 'item.aim + item.speed + item.reading', colour: colour(skills.reading), fill: 0.55 },
     { value: 'item.aim + item.speed', colour: colour(skills.speed), fill: 0.55 },
-    { value: 'item.aim', colour: skills.aim, fill: Math.max(curve.fill, 0.55) },
+    { value: 'item.aim', colour: colour(skills.aim), fill: Math.max(curve.fill, 0.55) },
   ];
 }
 

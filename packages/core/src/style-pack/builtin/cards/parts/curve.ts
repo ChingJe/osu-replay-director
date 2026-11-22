@@ -24,16 +24,17 @@ export interface SeriesSpec {
   readonly visible?: string;
 }
 
-/** The area and line of a series. */
+/** The area and line of a series (or its columns, or its line alone, by the look). */
 export function areaSeries(context: PartContext, spec: SeriesSpec): StyleNode {
   const style = context.tokens.curve;
+  const { width, height } = spec;
+  const visible = spec.visible === undefined ? {} : { visible: spec.visible };
   switch (style.kind) {
-    case 'area': {
-      const { width, height } = spec;
+    case 'area':
       return {
         type: 'polygon',
         id: spec.id,
-        ...(spec.visible === undefined ? {} : { visible: spec.visible }),
+        ...visible,
         each: spec.list,
         pointX: `item.x * ${num(width)}`,
         pointY: `${num(height)} - (${spec.value}) * ${num(height)}`,
@@ -43,6 +44,72 @@ export function areaSeries(context: PartContext, spec: SeriesSpec): StyleNode {
         strokePoints: true,
         fill: spec.fill === null ? 'alpha(#000000, 0)' : `alpha(${spec.colour}, ${num(spec.fill)})`,
         stroke: { width: style.lineWidth, colour: spec.colour, cap: 'round', join: 'round' },
+      };
+    case 'line':
+      // The line alone, without an area under it.
+      return {
+        type: 'polygon',
+        id: spec.id,
+        ...visible,
+        each: spec.list,
+        pointX: `item.x * ${num(width)}`,
+        pointY: `${num(height)} - (${spec.value}) * ${num(height)}`,
+        close: 'none',
+        stroke: { width: style.lineWidth, colour: spec.colour, cap: 'round', join: 'round' },
+      };
+    case 'columns': {
+      // The series cut into columns, each as high as the largest value of its part of the list.
+      const count = context.tests.use(`min(${style.bins}, length(${spec.list}))`);
+      const column = `${num(width)} / ${count}`;
+      const gap = style.shadow > 0 ? 3 : 2;
+      const high = `(${spec.value}) * ${num(height)}`;
+      return {
+        type: 'repeat',
+        id: spec.id,
+        ...visible,
+        each: `bins(${spec.list}, ${style.bins})`,
+        max: style.bins,
+        x: 0,
+        y: 0,
+        width: 0,
+        height: 0,
+        item:
+          style.shadow > 0
+            ? {
+                type: 'group',
+                id: `${spec.id}-column`,
+                x: `index * (${column})`,
+                width: 0,
+                height: 0,
+                children: [
+                  {
+                    type: 'rect',
+                    id: `${spec.id}-shadow`,
+                    x: style.shadow,
+                    y: `${num(height)} - ${high} + ${style.shadow}`,
+                    width: `${column} - ${gap}`,
+                    height: high,
+                    fill: '#000000',
+                  },
+                  {
+                    type: 'rect',
+                    id: `${spec.id}-bar`,
+                    y: `${num(height)} - ${high}`,
+                    width: `${column} - ${gap}`,
+                    height: high,
+                    fill: spec.colour,
+                  },
+                ],
+              }
+            : {
+                type: 'rect',
+                id: `${spec.id}-bar`,
+                x: `index * (${column})`,
+                y: `${num(height)} - ${high}`,
+                width: `${column} - ${gap}`,
+                height: high,
+                fill: spec.colour,
+              },
       };
     }
     default:

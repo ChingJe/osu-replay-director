@@ -4,7 +4,7 @@
  */
 
 import type { StyleNode } from '../../../types.ts';
-import { ACCENT } from '../expr.ts';
+import { tokenColour } from '../expr.ts';
 import { cardText } from './common.ts';
 import type { PartContext } from './common.ts';
 
@@ -17,12 +17,16 @@ export interface LegendSpec {
 /** The key of the skills of the difficulty chart, right-aligned in a row of `spec.width`. */
 export function legend(context: PartContext, spec: LegendSpec): StyleNode {
   const { skills } = context.tokens;
-  const colour = (value: string): string => (value === 'accent' ? ACCENT : value);
+  const colour = tokenColour;
   const entries = [
-    { name: 'aim', colour: skills.aim, visible: null },
+    { name: 'aim', colour: colour(skills.aim), visible: null },
     { name: 'speed', colour: colour(skills.speed), visible: null },
-    { name: 'reading', colour: skills.reading, visible: null },
-    { name: 'flashlight', colour: skills.flashlight, visible: 'beatmap.strainCurve.flashlight' },
+    { name: 'reading', colour: colour(skills.reading), visible: null },
+    {
+      name: 'flashlight',
+      colour: colour(skills.flashlight),
+      visible: 'beatmap.strainCurve.flashlight',
+    },
   ];
   return {
     type: 'group',
