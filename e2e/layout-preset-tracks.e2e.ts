@@ -166,7 +166,7 @@ describeWithLocalData(
         // A video element that mixes its sound in, and two texts.
         video = await addElement(page, 'video');
         await choosePicture(launched.app, page, path.join(videos, 'Colours.mp4'), 'Colours.mp4');
-        await page.click('[data-segmented=\"option-audio\"] [data-value=\"mix\"]');
+        await page.click('[data-segmented="option-audio"] [data-value="mix"]');
         trimmed = await addElement(page, 'text');
         whole = await addElement(page, 'text');
         const added = await savedWhen(page, (timeline) =>

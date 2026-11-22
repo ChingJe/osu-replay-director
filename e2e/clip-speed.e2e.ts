@@ -123,7 +123,7 @@ beforeAll(async () => {
     }
   }, BOX);
   await page.click('[data-switch="option-loop"]');
-  await page.click('[data-segmented=\"option-audio\"] [data-value=\"mix\"]');
+  await page.click('[data-segmented="option-audio"] [data-value="mix"]');
   await savedWhen(page, (timeline) => {
     const sound = soundOf(timeline);
     return videoClipOf(timeline) !== undefined && sound !== undefined;
