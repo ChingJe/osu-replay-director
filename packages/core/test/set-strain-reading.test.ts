@@ -123,7 +123,10 @@ describe('the Arc strain graph', () => {
   it('leaves the outline out when the reading never gets tall, and keeps the area', () => {
     const outline = (peak: number | null) =>
       find<PolygonFrame>(
-        draw('strainGraph', state('normal', { values: { ...at().values, 'strains.readingPeak': peak } })),
+        draw(
+          'strainGraph',
+          state('normal', { values: { ...at().values, 'strains.readingPeak': peak } }),
+        ),
         'reading-line',
       );
     expect(outline(0.01)).toBeUndefined();
