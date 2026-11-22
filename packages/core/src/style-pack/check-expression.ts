@@ -13,6 +13,7 @@ import {
   TRANSITION_VALUES,
   VALUES,
   isSceneType,
+  isThumbnailType,
 } from './catalogue.ts';
 import type { ExprType } from './catalogue.ts';
 import {
@@ -20,6 +21,7 @@ import {
   EASING_CALLS,
   EASING_NAMES,
   FUNCTIONS,
+  RADIAL_SHAPE,
   STOP_FUNCTION,
 } from './catalogue-functions.ts';
 import { STYLE_PACK_LIMITS } from './limits.ts';
@@ -29,6 +31,7 @@ import { ExpressionError } from './expression.ts';
 import type { Expr } from './expression.ts';
 import { colourOfHex } from './run/values.ts';
 import { SCENE_GENERAL_VALUES, sceneName } from './scene-names.ts';
+import { THUMBNAIL_GENERAL_VALUES, thumbnailName } from './thumbnail-names.ts';
 
 function describe(type: ExprType): string {
   return type === 'null' ? 'no value' : type;
@@ -90,7 +93,8 @@ function valueType(name: string, scope: ExprScope, usage: Usage): ExprType {
     return field;
   }
   const scene = isSceneType(scope.elementType);
-  const sceneValue = scene ? sceneName(name) : undefined;
+  const thumbnail = isThumbnailType(scope.elementType);
+  const sceneValue = scene ? sceneName(name) : thumbnail ? thumbnailName(name) : undefined;
   if (sceneValue !== undefined) {
     usage.values.add(name);
     if (sceneValue.need !== undefined)
@@ -104,6 +108,11 @@ function valueType(name: string, scope: ExprScope, usage: Usage): ExprType {
   }
   if (scene && !SCENE_GENERAL_VALUES.has(name)) {
     throw new ExpressionError(`"${name}" is a value of the play, not of a scene`);
+  }
+  if (thumbnail && !THUMBNAIL_GENERAL_VALUES.has(name)) {
+    throw new ExpressionError(
+      `"${name}" is a value of the play, not of a thumbnail (its texts are the token.… values)`,
+    );
   }
   if (info.scope !== 'general' && info.scope !== scope.elementType) {
     throw new ExpressionError(
@@ -224,7 +233,7 @@ function checkCall(
 ): ExprType {
   const { name, args } = expr;
   if (name === STOP_FUNCTION) {
-    throw new ExpressionError('has a colour stop outside linear-gradient');
+    throw new ExpressionError('has a colour stop outside a gradient');
   }
   const signature = FUNCTIONS[name];
   if (signature === undefined)
@@ -236,10 +245,14 @@ function checkCall(
     throw new ExpressionError(`calls ${name}(), which is not available here`);
   }
   if (name === 'linear-gradient') return checkGradient(args, scope, usage);
+  if (name === 'radial-gradient') return checkRadialGradient(args, scope, usage);
   if (name === 'transition' && isSceneType(scope.elementType)) {
     throw new ExpressionError(
       'calls transition(), which glides a value of the play, not of a scene',
     );
+  }
+  if ((name === 'transition' || name === 'since') && isThumbnailType(scope.elementType)) {
+    throw new ExpressionError(`calls ${name}(), but a thumbnail is a still picture with no time`);
   }
   if (name === 'since') {
     const [event] = args;
@@ -536,13 +549,9 @@ function checkMatch(args: readonly Expr[], scope: ExprScope, usage: Usage): Expr
   return joined;
 }
 
-function checkGradient(args: readonly Expr[], scope: ExprScope, usage: Usage): ExprType {
-  const [angle, ...stops] = args;
-  if (angle === undefined || !fits(check(angle, scope, usage), 'number')) {
-    throw new ExpressionError('calls linear-gradient() without an angle first');
-  }
-  if (stops.length < 2)
-    throw new ExpressionError('calls linear-gradient() with fewer than two colours');
+/** Checks the colour stops of a gradient (each a colour, with a position that is a number). */
+function checkStops(name: string, stops: readonly Expr[], scope: ExprScope, usage: Usage): void {
+  if (stops.length < 2) throw new ExpressionError(`calls ${name}() with fewer than two colours`);
   for (const stop of stops) {
     const colour = stop.kind === 'call' && stop.name === STOP_FUNCTION ? stop.args[0]! : stop;
     if (stop.kind === 'call' && stop.name === STOP_FUNCTION) {
@@ -554,6 +563,24 @@ function checkGradient(args: readonly Expr[], scope: ExprScope, usage: Usage): E
       throw new ExpressionError('has a gradient stop that is not a colour');
     }
   }
+}
+
+function checkGradient(args: readonly Expr[], scope: ExprScope, usage: Usage): ExprType {
+  const [angle, ...stops] = args;
+  if (angle === undefined || !fits(check(angle, scope, usage), 'number')) {
+    throw new ExpressionError('calls linear-gradient() without an angle first');
+  }
+  checkStops('linear-gradient', stops, scope, usage);
+  return 'gradient';
+}
+
+/** `radial-gradient(circle, stops…)`: the shape is the word `circle`, which is no value. */
+function checkRadialGradient(args: readonly Expr[], scope: ExprScope, usage: Usage): ExprType {
+  const [shape, ...stops] = args;
+  if (shape?.kind !== 'name' || shape.name !== RADIAL_SHAPE) {
+    throw new ExpressionError(`calls radial-gradient() without "${RADIAL_SHAPE}" first`);
+  }
+  checkStops('radial-gradient', stops, scope, usage);
   return 'gradient';
 }
 

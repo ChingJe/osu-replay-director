@@ -75,3 +75,17 @@ export function wrappedLines(
     height: lineBox,
   }));
 }
+
+/**
+ * The box that holds all of `lines` (the union of their boxes); null for no lines. A gradient
+ * colour of a text is spread over it, so that the same gradient fits a text of one line and one
+ * of several.
+ */
+export function lineUnion(lines: readonly TextLine[]): TextLine | null {
+  if (lines.length === 0) return null;
+  const left = Math.min(...lines.map((line) => line.x));
+  const top = Math.min(...lines.map((line) => line.y));
+  const right = Math.max(...lines.map((line) => line.x + line.width));
+  const bottom = Math.max(...lines.map((line) => line.y + line.height));
+  return { x: left, y: top, width: right - left, height: bottom - top };
+}

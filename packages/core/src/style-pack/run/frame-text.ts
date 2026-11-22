@@ -9,18 +9,27 @@ import type {
   FrameBase,
   FrameNode,
   Mutable,
+  Paint,
   TextAlign,
   TextFrame,
   TextVAlign,
 } from './frame-types.ts';
 import type { CompiledNode, Raw } from './program.ts';
 import { plateOf } from './frame-plate.ts';
-import { colourOf, keyword, number, numberText, shadowOf } from './raw-values.ts';
+import {
+  colourOf,
+  glowOf,
+  keyword,
+  number,
+  numberText,
+  outlineOf,
+  shadowOf,
+} from './raw-values.ts';
 import type { EvalScope } from './scope.ts';
 import { cutText } from './text-functions.ts';
 import type { TextMeasurer, TextMetrics, TextRun } from './text-measure.ts';
-import { wrappedLines } from './text-lines.ts';
-import type { Colour } from './values.ts';
+import { lineUnion, wrappedLines } from './text-lines.ts';
+import { isGradient } from './values.ts';
 
 const ALIGNS: readonly string[] = ['left', 'center', 'right'];
 const VALIGNS: readonly string[] = ['top', 'middle', 'baseline', 'bottom'];
@@ -46,7 +55,7 @@ function shrunk(metrics: TextMetrics, shrink: number): TextMetrics {
 
 /** The text properties a node passes to the nodes under it. */
 export interface Inherited {
-  readonly colour: Colour;
+  readonly colour: Paint;
   readonly font: string;
   readonly size: number;
   readonly weight: number;
@@ -142,17 +151,21 @@ export function textNode(
   if (lineHeight !== undefined) frame.lineHeight = lineHeight;
   const bleed = number(values.get('bleed'), 0);
   if (bleed > 0) frame.bleed = Math.min(STYLE_PACK_LIMITS.textBleed, bleed);
+  const outline = outlineOf(values.get('outline'));
+  if (outline !== null) frame.outline = outline;
+  const glow = glowOf(values.get('glow'));
+  if (glow !== null) frame.glow = glow;
+  // The plate and a gradient colour follow the text as drawn: a text squeezed in width only has
+  // narrower lines.
+  const asDrawn = both ? drawn : { ...drawn, lines: drawn.lines.map((width) => width * shrink) };
   const rawPlate = values.get('plate');
   if (rawPlate !== undefined && text !== '') {
-    // The plate follows the text as drawn: a text squeezed in width only has narrower lines.
-    const plate = plateOf(
-      rawPlate,
-      both ? drawn : { ...drawn, lines: drawn.lines.map((width) => width * shrink) },
-      align,
-      valign,
-      base,
-    );
+    const plate = plateOf(rawPlate, asDrawn, align, valign, base);
     if (plate !== null) frame.plate = plate;
+  }
+  if (isGradient(inherited.colour)) {
+    const box = lineUnion(wrappedLines(asDrawn, align, valign, base));
+    if (box !== null) frame.colourBox = box;
   }
   return frame;
 }

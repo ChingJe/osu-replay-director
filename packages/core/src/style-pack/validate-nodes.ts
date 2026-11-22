@@ -6,7 +6,7 @@
  */
 
 import { isPlainObject } from '../field-checks.ts';
-import { LIST_FIELDS, MOVE_LISTS, dict } from './catalogue.ts';
+import { LIST_FIELDS, MOVE_LISTS, dict, isThumbnailType } from './catalogue.ts';
 import type { ExprType } from './catalogue.ts';
 import type { ExprScope } from './check-scope.ts';
 import { LINE_HEIGHTS, STYLE_PACK_LIMITS } from './limits.ts';
@@ -14,8 +14,11 @@ import type { PackContext } from './pack-context.ts';
 import {
   checkAngle,
   checkFont,
+  checkGlow,
+  checkImageBlur,
   checkKeyword,
   checkLetterSpacing,
+  checkOutline,
   checkOrigin,
   checkPlate,
   checkRadius,
@@ -87,7 +90,7 @@ const OWN: Readonly<Record<NodeType, readonly string[]>> = dict({
     'fill',
     'stroke',
   ],
-  image: ['src', 'fit', 'tint', 'radius', 'stroke'],
+  image: ['src', 'fit', 'tint', 'radius', 'stroke', 'blur'],
   text: [
     'text',
     'wrap',
@@ -102,6 +105,8 @@ const OWN: Readonly<Record<NodeType, readonly string[]>> = dict({
     'lineHeight',
     'bleed',
     'plate',
+    'outline',
+    'glow',
     'tint',
   ],
   repeat: ['each', 'count', 'max', 'item', 'key', 'move', 'layout'],
@@ -115,7 +120,7 @@ const SIMPLE: Readonly<Record<string, PropKind>> = dict<PropKind>({
   height: 'geometry',
   opacity: 'number',
   visible: 'boolean',
-  colour: 'colour',
+  colour: 'fill',
   size: 'number',
   weight: 'number',
   italic: 'boolean',
@@ -134,6 +139,8 @@ const NODE_ID = /^[a-z][a-z0-9-]{0,31}$/;
 /** The running totals of one frame's budget. */
 interface Budget {
   nodes: number;
+  /** The images written with a `blur`: each costs a filter pass. */
+  blurred: number;
   ids: Set<string>;
 }
 
@@ -149,7 +156,7 @@ export function checkRoot(context: PackContext, root: unknown): number {
     context.report('root', 'must be a list of at least one node');
     return 0;
   }
-  const budget: Budget = { nodes: 0, ids: new Set() };
+  const budget: Budget = { nodes: 0, blurred: 0, ids: new Set() };
   const place: Place = { scope: context.scope(), depth: 1 };
   let primitives = 0;
   root.forEach((node, index) => {
@@ -157,6 +164,12 @@ export function checkRoot(context: PackContext, root: unknown): number {
   });
   if (budget.nodes > STYLE_PACK_LIMITS.nodes) {
     context.report('root', `has ${budget.nodes} nodes, more than ${STYLE_PACK_LIMITS.nodes}`);
+  }
+  if (budget.blurred > STYLE_PACK_LIMITS.blurredImages) {
+    context.report(
+      'root',
+      `has ${budget.blurred} images with a blur, more than ${STYLE_PACK_LIMITS.blurredImages}`,
+    );
   }
   if (primitives > STYLE_PACK_LIMITS.primitives) {
     context.report(
@@ -212,6 +225,7 @@ function checkNode(
       return 1;
     case 'image':
       checkImage(context, node, path, place.scope);
+      if (Object.hasOwn(node, 'blur')) budget.blurred++;
       return 1;
     case 'text':
       checkText(context, node, path, place.scope);
@@ -264,7 +278,9 @@ function checkCommon(
         checkKeyword(context, at, key, value);
         break;
       case 'animations':
-        checkAnimations(context, value, at, scope, canTrim(node));
+        if (isThumbnailType(context.elementType)) {
+          context.report(at, 'a thumbnail is a still picture: it has no animations');
+        } else checkAnimations(context, value, at, scope, canTrim(node));
         break;
       case 'weight':
         checkValue(context, at, value, 'number', scope);
@@ -664,6 +680,7 @@ function checkImage(
   if (Object.hasOwn(node, 'tint')) checkValue(context, `${path}.tint`, node.tint, 'colour', scope);
   if (Object.hasOwn(node, 'radius')) checkRadius(context, `${path}.radius`, node.radius, scope);
   if (Object.hasOwn(node, 'stroke')) checkStroke(context, `${path}.stroke`, node.stroke, scope);
+  if (Object.hasOwn(node, 'blur')) checkImageBlur(context, `${path}.blur`, node.blur, scope);
   checkSource(context, node.src, `${path}.src`, scope);
 }
 
@@ -744,6 +761,8 @@ function checkText(
   if (Object.hasOwn(node, 'tint')) checkValue(context, `${path}.tint`, node.tint, 'colour', scope);
   if (Object.hasOwn(node, 'shadow')) checkShadow(context, `${path}.shadow`, node.shadow, scope);
   if (Object.hasOwn(node, 'plate')) checkPlate(context, `${path}.plate`, node.plate, scope);
+  if (Object.hasOwn(node, 'outline')) checkOutline(context, `${path}.outline`, node.outline, scope);
+  if (Object.hasOwn(node, 'glow')) checkGlow(context, `${path}.glow`, node.glow, scope);
 }
 
 /**

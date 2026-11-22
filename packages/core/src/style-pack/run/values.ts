@@ -20,11 +20,25 @@ export interface GradientStop {
 }
 
 /** A linear gradient; the angle is in degrees as in CSS (0 points up, 90 points right). */
-export interface Gradient {
+export interface LinearGradient {
   readonly kind: 'gradient';
+  readonly radial?: undefined;
   readonly angle: number;
   readonly stops: readonly GradientStop[];
 }
+
+/**
+ * A round gradient (CSS `radial-gradient(circle, …)`): its centre is the centre of the box it
+ * fills and its radius reaches the box's farthest corner, so the stops' positions are shares of
+ * that radius and may be above 1.
+ */
+export interface RadialGradient {
+  readonly kind: 'gradient';
+  readonly radial: true;
+  readonly stops: readonly GradientStop[];
+}
+
+export type Gradient = LinearGradient | RadialGradient;
 
 /**
  * A picture a pack can show: one of its own images (`pack`), a picture of the library by its

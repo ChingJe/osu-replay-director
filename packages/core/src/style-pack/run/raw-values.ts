@@ -4,8 +4,10 @@
  * wrong kind reads as the fallback or as none.
  */
 
-import { STYLE_PACK_LIMITS } from '../limits.ts';
+import { GLOW_STRENGTHS, STYLE_PACK_LIMITS } from '../limits.ts';
 import type {
+  FrameGlow,
+  FrameOutline,
   FrameShadow,
   FrameStroke,
   LineStroke,
@@ -98,6 +100,33 @@ export function shadowOf(raw: Raw): FrameShadow | null {
         blur: Math.min(STYLE_PACK_LIMITS.shadowBlur, Math.max(0, number(blur, 0))),
         colour: paint,
       };
+}
+
+/** The outline of a text; null where its width is not above 0 or its colour is not a colour. */
+export function outlineOf(raw: Raw): FrameOutline | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const { width, colour } = raw as Record<string, Raw>;
+  const paint = colourOf(colour);
+  const w = Math.min(STYLE_PACK_LIMITS.outlineWidth, number(width, 0));
+  return paint === null || !(w > 0) ? null : { width: w, colour: paint };
+}
+
+/**
+ * The glow of a text; null where its blur is not above 0 or its colour is not a colour. The
+ * strength is a whole number of layers, 1 to 3 (2 when it is left out).
+ */
+export function glowOf(raw: Raw): FrameGlow | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const { blur, colour, strength } = raw as Record<string, Raw>;
+  const paint = colourOf(colour);
+  const b = Math.min(STYLE_PACK_LIMITS.glowBlur, number(blur, 0));
+  if (paint === null || !(b > 0)) return null;
+  const layers = Math.round(number(strength, GLOW_STRENGTHS.default));
+  return {
+    blur: b,
+    colour: paint,
+    strength: Math.min(GLOW_STRENGTHS.max, Math.max(GLOW_STRENGTHS.min, layers)),
+  };
 }
 
 /** A number written in a template, as a viewer reads it. */

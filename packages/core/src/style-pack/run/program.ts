@@ -154,6 +154,8 @@ const COMPOUND: Readonly<Record<string, readonly string[]>> = Object.freeze(
   Object.assign(Object.create(null) as Record<string, readonly string[]>, {
     stroke: ['width', 'colour', 'cap', 'join', 'align'],
     shadow: ['x', 'y', 'blur', 'colour'],
+    outline: ['width', 'colour'],
+    glow: ['blur', 'colour', 'strength'],
     plate: ['fill', 'stroke', 'radius', 'padding', 'height'],
   }),
 );
@@ -275,7 +277,13 @@ class Builder {
     if (name === 'scale' || name === 'radius' || name === 'translate') {
       return this.raw(source, 'number');
     }
-    if (name === 'stroke' || name === 'shadow' || name === 'plate') {
+    if (
+      name === 'stroke' ||
+      name === 'shadow' ||
+      name === 'outline' ||
+      name === 'glow' ||
+      name === 'plate'
+    ) {
       return this.compound(source, name);
     }
     if (PARAMETRIC_KEYWORDS.includes(name)) return this.keyword(source);

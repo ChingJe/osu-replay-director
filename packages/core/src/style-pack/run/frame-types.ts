@@ -36,6 +36,19 @@ export interface LineStroke extends FrameStroke {
   readonly join?: StrokeJoin;
 }
 
+/** The outline of a text: a band `width` wide round the glyphs, rounded at the corners. */
+export interface FrameOutline {
+  readonly width: number;
+  readonly colour: Colour;
+}
+
+/** The glow of a text: a blur round the glyphs that does not move, drawn in `strength` layers. */
+export interface FrameGlow {
+  readonly blur: number;
+  readonly colour: Colour;
+  readonly strength: number;
+}
+
 export interface FrameShadow {
   readonly x: number;
   readonly y: number;
@@ -116,6 +129,8 @@ export interface ImageFrame extends FrameBase {
   readonly tint: Colour | null;
   readonly radius: Radii;
   readonly stroke: FrameStroke | null;
+  /** The blur of the picture, reference px; left out when there is none. */
+  readonly blur?: number;
 }
 
 export type TextAlign = 'left' | 'center' | 'right';
@@ -151,7 +166,8 @@ export interface TextFrame extends FrameBase {
   readonly italic?: boolean;
   /** Pixels. */
   readonly letterSpacing: number;
-  readonly colour: Colour;
+  /** A colour, or a gradient over `colourBox` (the lines of the text). */
+  readonly colour: Paint;
   readonly align: TextAlign;
   readonly valign: TextVAlign;
   readonly uppercase: boolean;
@@ -161,6 +177,15 @@ export interface TextFrame extends FrameBase {
   /** The lines of a text that wraps as drawn: where and how large; empty without `wrap`. */
   readonly lines: readonly TextLine[];
   readonly shadow: FrameShadow | null;
+  /** The band round the glyphs, under their fill and over the glow; left out without one. */
+  readonly outline?: FrameOutline;
+  /** The glow round the glyphs, over the shadow and under the outline; left out without one. */
+  readonly glow?: FrameGlow;
+  /**
+   * What a gradient `colour` is spread over, in the text node's own coordinates: the union of
+   * the boxes of the text's lines as drawn. Set when, and only when, `colour` is a gradient.
+   */
+  readonly colourBox?: TextLine;
   /** The text's width as drawn (after `maxWidth` shrank it), and the font's measures. */
   readonly textWidth: number;
   readonly ascent: number;

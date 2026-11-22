@@ -121,7 +121,12 @@ function isStatic(expr: Expr): boolean {
     case 'cond':
       return isStatic(expr.test) && isStatic(expr.then) && isStatic(expr.otherwise);
     case 'call':
-      return expr.name !== 'transition' && expr.name !== 'since' && expr.args.every(isStatic);
+      // The shape word that starts a radial gradient reads nothing.
+      return (
+        expr.name !== 'transition' &&
+        expr.name !== 'since' &&
+        (expr.name === 'radial-gradient' ? expr.args.slice(1) : expr.args).every(isStatic)
+      );
   }
 }
 
@@ -270,6 +275,7 @@ function compileArithmetic(
 function compileCall(expr: Extract<Expr, { kind: 'call' }>): Evaluator {
   const { name, args } = expr;
   if (name === 'linear-gradient') return compileGradient(args);
+  if (name === 'radial-gradient') return compileRadialGradient(args);
   if (name === 'since') return compileSince(args[0]!);
   if (name === 'transition') return compileTransition(args);
   if (name === 'ease') return compileEase(args);
@@ -408,24 +414,46 @@ function compileEase(args: readonly Expr[]): Evaluator {
   };
 }
 
+/** The stops of a gradient: each a colour with a position, or none where it follows from the others. */
+function compileStops(args: readonly Expr[]): { colour: Evaluator; at: Evaluator | null }[] {
+  return args.map((arg) =>
+    arg.kind === 'call' && arg.name === STOP_FUNCTION
+      ? { colour: compile(arg.args[0]!), at: compile(arg.args[1]!) }
+      : { colour: compile(arg), at: null },
+  );
+}
+
+/** The stops as values; null when one is not a colour or has a position that is not a number. */
+function stopsAt(
+  stops: readonly { colour: Evaluator; at: Evaluator | null }[],
+  scope: EvalScope,
+): GradientStop[] | null {
+  const result: GradientStop[] = [];
+  for (const stop of stops) {
+    const colour = stop.colour(scope);
+    const at = stop.at === null ? null : stop.at(scope);
+    if (!isColour(colour) || (stop.at !== null && typeof at !== 'number')) return null;
+    result.push({ colour, at: at as number | null });
+  }
+  return result;
+}
+
 function compileGradient(args: readonly Expr[]): Evaluator {
-  const [angle, ...stops] = args.map((arg) => {
-    if (arg.kind === 'call' && arg.name === STOP_FUNCTION) {
-      return { colour: compile(arg.args[0]!), at: compile(arg.args[1]!) };
-    }
-    return { colour: compile(arg), at: null };
-  });
+  const [angle, ...stops] = compileStops(args);
   return (scope) => {
     const degrees = angle!.colour(scope);
     if (typeof degrees !== 'number') return null;
-    const result: GradientStop[] = [];
-    for (const stop of stops) {
-      const colour = stop.colour(scope);
-      const at = stop.at === null ? null : stop.at(scope);
-      if (!isColour(colour) || (stop.at !== null && typeof at !== 'number')) return null;
-      result.push({ colour, at: at as number | null });
-    }
-    return { kind: 'gradient', angle: degrees, stops: result };
+    const result = stopsAt(stops, scope);
+    return result === null ? null : { kind: 'gradient', angle: degrees, stops: result };
+  };
+}
+
+/** `radial-gradient(circle, stops…)`: the first argument is the shape, which carries no value. */
+function compileRadialGradient(args: readonly Expr[]): Evaluator {
+  const stops = compileStops(args.slice(1));
+  return (scope) => {
+    const result = stopsAt(stops, scope);
+    return result === null ? null : { kind: 'gradient', radial: true, stops: result };
   };
 }
 

@@ -88,6 +88,10 @@ export const STYLE_PACK_LIMIT_INFO = Object.freeze({
   separatorChars: size(2, 'characters', 'The separator `thousands()` puts between thousands.'),
   shadowBlur: size(32, 'px', 'The blur of a shadow.'),
   textBleed: size(64, 'px', 'The room a text keeps round its glyphs for its shadow.'),
+  outlineWidth: size(32, 'px', 'The width of a text’s outline.'),
+  glowBlur: size(64, 'px', 'The blur of a text’s glow.'),
+  imageBlur: size(64, 'reference px', 'The blur of an image.'),
+  blurredImages: count(4, 'Images with a `blur`: each costs a filter pass of the frame.'),
   nameChars: size(40, 'characters', 'The pack’s name.'),
   authorChars: size(80, 'characters', 'The pack’s author.'),
   licenseChars: size(80, 'characters', 'The pack’s license.'),
@@ -101,6 +105,9 @@ export const STYLE_PACK_LIMIT_INFO = Object.freeze({
 
 /** The range a text's `lineHeight` may have, in sizes of the font (the schema states the same). */
 export const LINE_HEIGHTS = Object.freeze({ min: 0.8, max: 3 });
+
+/** The strength of a text's glow: how many layers it is drawn in (the default is 2). */
+export const GLOW_STRENGTHS = Object.freeze({ min: 1, max: 3, default: 2 });
 
 /** The value of each limit (`STYLE_PACK_LIMIT_INFO` without the notes). */
 export const STYLE_PACK_LIMITS = Object.freeze(

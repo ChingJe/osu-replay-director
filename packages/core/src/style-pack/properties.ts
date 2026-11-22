@@ -11,7 +11,7 @@ import { dict } from './catalogue.ts';
 import type { ExprType } from './catalogue.ts';
 import type { ExprScope } from './check-scope.ts';
 import { fits } from './check-expression.ts';
-import { STYLE_PACK_LIMITS } from './limits.ts';
+import { GLOW_STRENGTHS, STYLE_PACK_LIMITS } from './limits.ts';
 import { PARAMETER_REFERENCE, PARAMETRIC_KEYWORDS } from './keyword-parameters.ts';
 import type { PackContext } from './pack-context.ts';
 
@@ -222,6 +222,85 @@ export function checkShadow(
   if (Object.hasOwn(value, 'colour'))
     checkValue(context, `${path}.colour`, value.colour, 'colour', scope);
   else context.report(`${path}.colour`, 'is required');
+}
+
+/** The most a number written out may be and the least; an expression is held to the range when drawn. */
+function checkRange(
+  context: PackContext,
+  path: string,
+  value: unknown,
+  min: number,
+  max: number,
+  unit = '',
+): void {
+  if (finite(value) && (value < min || value > max)) {
+    context.report(path, `${value} is outside ${min}–${max}${unit}`);
+  }
+}
+
+/** Checks the `outline` of a text: `{ width, colour }`, the width at most 32 px. */
+export function checkOutline(
+  context: PackContext,
+  path: string,
+  value: unknown,
+  scope: ExprScope,
+): void {
+  if (!isPlainObject(value)) {
+    context.report(path, 'must be an object');
+    return;
+  }
+  for (const key of Object.keys(value)) {
+    if (key !== 'width' && key !== 'colour') {
+      context.report(`${path}.${key}`, 'is not a property of an outline');
+    }
+  }
+  if (Object.hasOwn(value, 'width')) {
+    checkValue(context, `${path}.width`, value.width, 'number', scope);
+    checkRange(context, `${path}.width`, value.width, 0, STYLE_PACK_LIMITS.outlineWidth);
+  } else context.report(`${path}.width`, 'is required');
+  if (Object.hasOwn(value, 'colour'))
+    checkValue(context, `${path}.colour`, value.colour, 'colour', scope);
+  else context.report(`${path}.colour`, 'is required');
+}
+
+/** Checks the `glow` of a text: `{ blur, colour, strength? }`, the blur at most 64 px, the strength 1 to 3. */
+export function checkGlow(
+  context: PackContext,
+  path: string,
+  value: unknown,
+  scope: ExprScope,
+): void {
+  if (!isPlainObject(value)) {
+    context.report(path, 'must be an object');
+    return;
+  }
+  for (const key of Object.keys(value)) {
+    if (key !== 'blur' && key !== 'colour' && key !== 'strength') {
+      context.report(`${path}.${key}`, 'is not a property of a glow');
+    }
+  }
+  if (Object.hasOwn(value, 'blur')) {
+    checkValue(context, `${path}.blur`, value.blur, 'number', scope);
+    checkRange(context, `${path}.blur`, value.blur, 0, STYLE_PACK_LIMITS.glowBlur);
+  } else context.report(`${path}.blur`, 'is required');
+  if (Object.hasOwn(value, 'colour'))
+    checkValue(context, `${path}.colour`, value.colour, 'colour', scope);
+  else context.report(`${path}.colour`, 'is required');
+  if (Object.hasOwn(value, 'strength')) {
+    checkValue(context, `${path}.strength`, value.strength, 'number', scope);
+    checkRange(context, `${path}.strength`, value.strength, GLOW_STRENGTHS.min, GLOW_STRENGTHS.max);
+  }
+}
+
+/** Checks the `blur` of an image: a number of reference px from 0 to 64, not animated. */
+export function checkImageBlur(
+  context: PackContext,
+  path: string,
+  value: unknown,
+  scope: ExprScope,
+): void {
+  checkValue(context, path, value, 'number', scope);
+  checkRange(context, path, value, 0, STYLE_PACK_LIMITS.imageBlur);
 }
 
 /** The properties of a text's plate. */

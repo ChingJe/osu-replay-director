@@ -22,8 +22,11 @@ import type {
   PolygonFrame,
   GroupFrame,
   ImageFit,
+  ImageFrame,
   Mutable,
+  Paint,
 } from './frame-types.ts';
+import { STYLE_PACK_LIMITS } from '../limits.ts';
 import { MoveTable, itemKey } from './moves.ts';
 import { cutAfter, pushPoint, trimPoints } from './polygon-points.ts';
 import type { CompiledNode, Em, PackProgram, Raw } from './program.ts';
@@ -42,7 +45,7 @@ import type { EvalScope } from './scope.ts';
 import type { TextMeasurer } from './text-measure.ts';
 import { ALIGN_SHARE } from './text-lines.ts';
 import { isImage } from './values.ts';
-import type { Colour, Item } from './values.ts';
+import type { Item } from './values.ts';
 
 interface Parent {
   readonly width: number;
@@ -168,7 +171,7 @@ class FrameBuilder {
     const font = values.get('font');
     const italic = values.get('italic');
     const inherited: Inherited = {
-      colour: colourOf(values.get('colour')) ?? parent.inherited.colour,
+      colour: paintOf(values.get('colour')) ?? parent.inherited.colour,
       font: typeof font === 'string' ? font : parent.inherited.font,
       size,
       weight: number(values.get('weight'), parent.inherited.weight),
@@ -246,7 +249,7 @@ class FrameBuilder {
       case 'image': {
         const src = values.get('src');
         if (!isImage(src)) return null;
-        return {
+        const frame: Mutable<ImageFrame> = {
           ...base,
           type: 'image',
           src,
@@ -255,6 +258,9 @@ class FrameBuilder {
           radius: radiiOf(values.get('radius'), width, height),
           stroke: strokeOf(values.get('stroke')),
         };
+        const blur = Math.min(STYLE_PACK_LIMITS.imageBlur, number(values.get('blur'), 0));
+        if (blur > 0) frame.blur = blur;
+        return frame;
       }
       case 'text':
         return textNode(node, base, values, inherited, this.#scope, this.#measurer);
@@ -557,7 +563,7 @@ const DEFAULTS: Readonly<Record<string, Raw>> = Object.freeze(
 
 /** The classic text defaults a pack's root starts from. */
 export interface RootStyle {
-  readonly colour: Colour;
+  readonly colour: Paint;
   readonly font: string;
   readonly size: number;
   readonly weight: number;

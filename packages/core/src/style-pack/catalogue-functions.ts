@@ -137,6 +137,12 @@ export const FUNCTIONS: Readonly<Record<string, FunctionSignature>> = dict<Funct
     args: [],
     result: 'gradient',
   },
+  'radial-gradient': {
+    description:
+      'A round gradient: `circle`, then colour stops (`radial-gradient(circle, #0000 55%, #000000b3 130%)`). Its centre is the centre of the box it fills and its radius reaches the box’s farthest corner; a stop’s position is a share of that radius and may be above 100 %. Used as a fill, or as the colour of a text.',
+    args: [],
+    result: 'gradient',
+  },
   transition: {
     description:
       '`transition(value, ms, easing)`: the value glides to each change over ms (only the values listed under Values `transition()` can smooth).',
@@ -274,3 +280,6 @@ export const FUNCTIONS: Readonly<Record<string, FunctionSignature>> = dict<Funct
  * (`#ffffff00 80%`); it is not a function an author writes.
  */
 export const STOP_FUNCTION = 'stop';
+
+/** The shape word `radial-gradient()` starts with (the only shape: a circle). */
+export const RADIAL_SHAPE = 'circle';

@@ -290,7 +290,10 @@ class Parser {
           if (this.#isOp(',')) this.#next();
           const arg = this.#ternary();
           // A gradient's colour stop may carry a position: `#ffffff00 80%`.
-          if (name === 'linear-gradient' && this.#peek.type === 'num') {
+          if (
+            (name === 'linear-gradient' || name === 'radial-gradient') &&
+            this.#peek.type === 'num'
+          ) {
             args.push({ kind: 'call', name: STOP_FUNCTION, args: [arg, this.#primary()] });
           } else {
             args.push(arg);
