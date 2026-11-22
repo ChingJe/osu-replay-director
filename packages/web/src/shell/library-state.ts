@@ -8,6 +8,7 @@
  * only decides what is selected among its results. Pure.
  */
 
+import type { LocalSourceStatus } from '@ord/core';
 import { EMPTY_FILTER, RANGE_SPECS, activeConditions, clearCondition } from '../library/filter.ts';
 import type {
   DatePreset,
@@ -352,15 +353,43 @@ function plural(count: number, noun: string, nouns = `${noun}s`): string {
  */
 export function beatmapCountText(
   results: BeatmapResults,
-  totals: { readonly sets: number; readonly difficulties: number; readonly replays: number },
+  totals: {
+    readonly sets: number;
+    readonly difficulties: number;
+    /** Null while the replays are still being read: they are left out of the count. */
+    readonly replays: number | null;
+  },
 ): string {
   if (!results.filtered) {
-    return `${plural(totals.sets, 'set')} · ${plural(totals.difficulties, 'difficulty', 'difficulties')} · ${plural(totals.replays, 'replay')}`;
+    const sets = `${plural(totals.sets, 'set')} · ${plural(totals.difficulties, 'difficulty', 'difficulties')}`;
+    return totals.replays === null ? sets : `${sets} · ${plural(totals.replays, 'replay')}`;
   }
   return `${formatCount(results.sets.length)} of ${plural(totals.sets, 'set')} · ${formatCount(results.matchedDifficulties)} of ${formatCount(totals.difficulties)} difficulties match`;
 }
 
+/** What stands where the replays are not read yet (see {@link readingFirstTime}). */
+export const READING_REPLAYS = 'Reading replays…';
+
 /** `26 replays`, or while filtering `3 of 26 replays`. */
-export function replayCountText(shown: number, total: number, filtered: boolean): string {
+export function replayCountText(
+  shown: number,
+  total: number,
+  filtered: boolean,
+  reading = false,
+): string {
+  if (reading && total === 0) return READING_REPLAYS;
   return filtered ? `${formatCount(shown)} of ${plural(total, 'replay')}` : plural(total, 'replay');
+}
+
+/**
+ * Whether a source is being read for the first time: it has no index yet, so what is listed of
+ * it may be only the sets found so far, and its replays are not read yet. Also true while the
+ * state of the sources is not known yet.
+ */
+export function readingFirstTime(statuses: readonly LocalSourceStatus[] | null): boolean {
+  // Unknown until the sources have reported: the lists may be partial then too.
+  return (
+    statuses === null ||
+    statuses.some((status) => status.state === 'scanning' && status.scannedAt === null)
+  );
 }

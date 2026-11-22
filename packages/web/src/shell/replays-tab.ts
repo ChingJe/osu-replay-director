@@ -7,6 +7,7 @@
  * instead, and with the osu! API set up a button that looks the beatmap up on the website.
  */
 
+import { READING_REPLAYS } from './library-state.ts';
 import { el } from '../dom.ts';
 import { beatmapSetFileUrl } from '../library/files.ts';
 import type { IndexedReplay } from '../library/library-index.ts';
@@ -72,6 +73,7 @@ export class ReplaysTab {
   private selected: string | null = null;
   private sort: ReplaySort | null = null;
   private results: ReplayResults | null = null;
+  private reading = false;
   private withPp = false;
   /** The replay each rendered row shows; a relist brings new ones to fill the rows with. */
   private readonly shown = new WeakMap<HTMLElement, IndexedReplay>();
@@ -108,7 +110,9 @@ export class ReplaysTab {
     this.list.scrollTop = value;
   }
 
-  show(results: ReplayResults, sort: ReplaySort, selected: string | null): void {
+  /** `reading`: a source's replays are not read yet, so none listed does not mean none exist. */
+  show(results: ReplayResults, sort: ReplaySort, selected: string | null, reading = false): void {
+    this.reading = reading;
     this.results = results;
     this.sort = sort;
     this.selected = selected;
@@ -251,6 +255,12 @@ export class ReplaysTab {
     const replay = this.results?.replays.find((entry) => entry.id === this.selected) ?? null;
     if (replay === null) {
       this.panel.dataset.state = 'empty';
+      if (this.reading && !this.results?.replays.length) {
+        this.panel.replaceChildren(
+          el('div', { class: 'fempty' }, [el('b', { text: READING_REPLAYS })]),
+        );
+        return;
+      }
       this.panel.replaceChildren(
         el('div', { class: 'fempty' }, [
           el('b', { text: this.results?.replays.length ? 'Nothing selected' : 'No replays' }),

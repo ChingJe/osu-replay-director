@@ -10,6 +10,7 @@ import {
   libraryPrefsOf,
   rangeFromSlider,
   rangeLabel,
+  readingFirstTime,
   reconcileReplay,
   reconcileSelection,
   replayCountText,
@@ -285,7 +286,30 @@ describe('the counts', () => {
     expect(beatmapCountText(query(), { sets: 1, difficulties: 1, replays: 1 })).toBe(
       '1 set · 1 difficulty · 1 replay',
     );
+    // Without the replays still being read, their count is left out.
+    expect(beatmapCountText(query(), { sets: 3, difficulties: 4, replays: null })).toBe(
+      '3 sets · 4 difficulties',
+    );
+    expect(replayCountText(0, 0, false, true)).toBe('Reading replays…');
+    expect(replayCountText(1, 2, true, true)).toBe('1 of 2 replays');
     expect(replayCountText(1, 2, true)).toBe('1 of 2 replays');
     expect(replayCountText(1_500, 1_500, false)).toBe('1,500 replays');
+  });
+});
+
+describe('reading a source for the first time', () => {
+  const status = (state: string, scannedAt: number | null) =>
+    ({ source: 'stable', mode: 'auto', path: '/x', state, scannedAt, counts: {} }) as never;
+
+  it('is true while a source with no index yet scans, or the sources are not known', () => {
+    expect(readingFirstTime(null)).toBe(true);
+    expect(readingFirstTime([status('scanning', null)])).toBe(true);
+    expect(readingFirstTime([status('ready', 5), status('scanning', null)])).toBe(true);
+  });
+
+  it('is false once every source has an index or is not scanning', () => {
+    expect(readingFirstTime([])).toBe(false);
+    expect(readingFirstTime([status('scanning', 5)])).toBe(false);
+    expect(readingFirstTime([status('ready', 5), status('error', null)])).toBe(false);
   });
 });

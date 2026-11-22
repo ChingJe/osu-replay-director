@@ -30,6 +30,7 @@ import {
   starBadge,
 } from './library-parts.ts';
 import { formatLength } from './library-model.ts';
+import { READING_REPLAYS } from './library-state.ts';
 import type { Selection } from './library-state.ts';
 import { replayRows } from './replay-rows.ts';
 import type { ReplayActions } from './replay-rows.ts';
@@ -48,6 +49,8 @@ export interface DetailPanelOptions extends ReplayActions {
   readonly loader: DifficultyLoader;
   readonly leaderboard: LeaderboardTab;
   auto(): AutoSettings;
+  /** A source's replays are not read yet (see `readingFirstTime`). */
+  reading(): boolean;
   onSelect(selection: Selection): void;
   /** Plays `difficulty` with Auto (null) or a replay. */
   onPlay(difficulty: IndexedDifficulty, replay: IndexedReplay | null): void;
@@ -398,6 +401,9 @@ export class DetailPanel {
         }),
         el('div', { class: 'detail__help' }, [helpButton('auto-mods')]),
       ];
+    }
+    if (difficulty.replays.length === 0 && this.options.reading()) {
+      return [el('div', { class: 'empty-note' }, [el('b', { text: READING_REPLAYS })])];
     }
     if (difficulty.replays.length === 0) {
       return [

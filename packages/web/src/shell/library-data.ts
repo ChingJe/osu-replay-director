@@ -11,7 +11,7 @@ import type { LibraryIndex } from '../library/library-index.ts';
 import { queryBeatmaps, queryReplays } from '../library/query.ts';
 import type { BeatmapResults, ReplayResults } from '../library/query.ts';
 import { reconcileReplay, reconcileSelection, setIndexOf } from './library-state.ts';
-import type { ScreenState } from './library-state.ts';
+import type { ScreenState, Selection } from './library-state.ts';
 
 export interface LibraryDataHost {
   /** The screen's state, which the results are filtered and sorted by. */
@@ -33,7 +33,22 @@ export interface LibraryDataHost {
   chooseVideos(tokens: readonly string[]): Promise<boolean | null>;
   /** Selects a beatmap set that the results list. */
   selectSet(setId: string): void;
+  /**
+   * A source is read for the first time (see `readingFirstTime`): the lists may be only what has
+   * been found so far.
+   */
+  reading(): boolean;
 }
+
+/** What was selected before the first, partial list was shown, and what that list changed it to. */
+interface Remembered {
+  readonly selection: Selection | null;
+  readonly replayId: string | null;
+  chosen: { readonly selection: Selection | null; readonly replayId: string | null } | null;
+}
+
+const sameSelection = (a: Selection | null, b: Selection | null): boolean =>
+  a === b || (a !== null && b !== null && a.setId === b.setId && a.md5 === b.md5);
 
 export class LibraryData {
   index: LibraryIndex = buildIndex([], []);
@@ -41,6 +56,10 @@ export class LibraryData {
   replays: ReplayResults;
   /** The lists were read at least once. */
   listed = false;
+  /** The first list that is not a partial one was shown (see {@link refresh}). */
+  private restored = false;
+  /** The selection of the first, partial list: restored once the full list is there. */
+  private remembered: Remembered | null = null;
   /** The library is moving: nothing is read or played. */
   moving = false;
   private disposed = false;
@@ -71,14 +90,47 @@ export class LibraryData {
     this.refreshShown = number;
     this.index = buildIndex(nextSets, nextReplays);
     this.host.onSkins(nextSkins);
-    const firstShow = !this.listed;
+    // While a source is read for the first time the list may be partial (its sets, without its
+    // replays): what was selected before is not in it yet, and neither scroll nor selection are
+    // restored until the full list is there.
+    const reading = this.host.reading();
+    if (reading && !this.restored && this.remembered === null) {
+      const { selection, replayId } = this.host.state();
+      this.remembered = { selection, replayId, chosen: null };
+    }
+    if (!reading && this.remembered !== null) this.restoreRemembered();
+    const firstShow = !this.restored && !reading;
+    if (firstShow) this.restored = true;
     this.listed = true;
     this.recompute(false);
+    if (reading && this.remembered !== null && this.remembered.chosen === null) {
+      const { selection, replayId } = this.host.state();
+      this.remembered.chosen = { selection, replayId };
+    }
     if (this.pendingSetId !== null && setIndexOf(this.beatmaps, this.pendingSetId) >= 0) {
       this.host.selectSet(this.pendingSetId);
       this.pendingSetId = null;
     }
     this.host.onListed(firstShow);
+  }
+
+  /**
+   * Puts back what was selected before the partial list, unless the selection was changed since
+   * (it is no longer what the partial list chose).
+   */
+  private restoreRemembered(): void {
+    const { remembered } = this;
+    this.remembered = null;
+    if (remembered?.chosen == null) return;
+    const state = this.host.state();
+    this.host.setState({
+      ...state,
+      selection: sameSelection(state.selection, remembered.chosen.selection)
+        ? remembered.selection
+        : state.selection,
+      replayId:
+        state.replayId === remembered.chosen.replayId ? remembered.replayId : state.replayId,
+    });
   }
 
   /** Imports the files `tokens` name (from the import dialog or `library.dropFiles`). */

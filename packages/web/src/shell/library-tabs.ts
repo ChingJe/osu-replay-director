@@ -96,8 +96,14 @@ export class LibraryTabs {
             lib.data.index.replays.map((r) => r.info),
           );
         const was = shown();
+        const wasReading = lib.reading;
         lib.statuses = next;
-        if (shown() !== was) lib.detail.renderBody();
+        if (wasReading !== lib.reading) {
+          // The replays are there now (or the sources just reported): the lists are read again,
+          // which restores what the partial list could not.
+          lib.render();
+          if (wasReading) lib.data.refresh().catch((error) => lib.reportError(error));
+        } else if (shown() !== was) lib.detail.renderBody();
       },
       onError: (error) => lib.reportError(error),
     });
@@ -179,7 +185,8 @@ export class LibraryTabs {
 
   /** Shows the lists, the headers and the filter as the state has them. */
   render(): void {
-    const { state, data } = this.#lib;
+    const lib = this.#lib;
+    const { state, data } = lib;
     this.body.dataset.tab = state.tab;
     this.topBar.setTab(state.tab);
     // The conditions are those of beatmaps and replays; the projects tab has only the search box.
@@ -192,7 +199,7 @@ export class LibraryTabs {
       beatmapCountText(data.beatmaps, {
         sets: data.index.sets.length,
         difficulties: data.index.difficulties.size,
-        replays: data.index.replays.length,
+        replays: lib.reading ? null : data.index.replays.length,
       }),
       state.beatmapSort,
     );
@@ -201,11 +208,12 @@ export class LibraryTabs {
         data.replays.replays.length,
         data.index.replays.length,
         data.replays.filtered,
+        lib.reading,
       ),
     );
     this.setList.setSets(data.beatmaps.sets, data.beatmaps.filtered);
     this.setList.setSelection(state.selection);
-    this.replaysTab.show(data.replays, state.replaySort, state.replayId);
+    this.replaysTab.show(data.replays, state.replaySort, state.replayId, lib.reading);
     this.listElement.dataset.state = data.listed ? 'ready' : 'loading';
     this.renderEmpty();
   }

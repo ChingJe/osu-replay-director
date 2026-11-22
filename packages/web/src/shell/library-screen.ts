@@ -25,7 +25,7 @@ import { pickSkin } from './library-model.ts';
 import { LibrarySelection } from './library-selection.ts';
 import { askImportVideos } from './import-videos-dialog.ts';
 import { chooseImportVideos } from './import-videos.ts';
-import { initialState, libraryPrefsOf, withScroll } from './library-state.ts';
+import { initialState, libraryPrefsOf, readingFirstTime, withScroll } from './library-state.ts';
 import type { ScreenState } from './library-state.ts';
 import { LibraryTabs } from './library-tabs.ts';
 import type { LibraryViewOptions } from './library-types.ts';
@@ -53,6 +53,11 @@ export class LibraryScreen {
   readonly selection: LibrarySelection;
   readonly footer: HTMLElement;
   readonly backdrop: ReturnType<typeof createBackdrop>;
+  /** A source is read for the first time: the lists may lack its replays (see `readingFirstTime`). */
+  get reading(): boolean {
+    return readingFirstTime(this.statuses);
+  }
+
   #saveTimer = 0;
   #stopListening: () => void = () => {};
   #stopProgress: () => void = () => {};
@@ -89,6 +94,7 @@ export class LibraryScreen {
         for (const message of importSummary(results)) showToast(message.text, message.kind);
       },
       selectSet: (setId) => this.selection.selectSet(setId),
+      reading: () => this.reading,
       chooseVideos: (tokens) => this.#chooseVideos(tokens),
     });
     this.preview = new PreviewPlayer({

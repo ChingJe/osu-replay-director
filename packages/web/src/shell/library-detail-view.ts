@@ -53,6 +53,7 @@ export class LibraryDetail {
       leaderboard: this.online.leaderboard,
       replayMenu: (replay) => lib.actions.replayMenu(replay),
       auto: () => lib.prefs.auto,
+      reading: () => lib.reading,
       onSelect: (selection) => lib.selection.select(selection, { reveal: true }),
       onPlay: (difficulty, replay) => lib.selection.play(difficulty, replay),
       onAutoChange: (auto: AutoSettings) => {
