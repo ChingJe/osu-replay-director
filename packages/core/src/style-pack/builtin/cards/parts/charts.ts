@@ -8,7 +8,7 @@ import type { StyleNode } from '../../../types.ts';
 import { ACCENT, RULE_COLOUR, num } from '../expr.ts';
 import type { Timing } from '../motion.ts';
 import { areaSeries, revealed } from './curve.ts';
-import { cardText } from './common.ts';
+import { cardText, placed } from './common.ts';
 import type { PartContext } from './common.ts';
 
 const TICK_SIZE = 20;
@@ -156,6 +156,14 @@ export function playCountChart(context: PartContext, spec: PlayCountSpec): Style
 export interface StrainSpec extends ChartSpec {
   /** The skills are stacked (aim, then speed, reading and flashlight on top); else one curve. */
   readonly stacked?: boolean;
+  /**
+   * The chart of a play that failed: the curve is drawn in the danger colour up to where the
+   * play stopped (`play.failedFraction`), in the muted colour after it, with a line at that
+   * place; a play that did not fail has none of this and is drawn as `stacked` says.
+   */
+  readonly failed?: boolean;
+  /** The times under the chart (default: drawn). */
+  readonly axis?: boolean;
 }
 
 /** The layers of the strain curve, the topmost first: each is as high as the skills below it and itself. */
@@ -175,6 +183,50 @@ function strainLayers(
     { value: 'item.aim + item.speed + item.reading', colour: skills.reading, fill: 0.55 },
     { value: 'item.aim + item.speed', colour: colour(skills.speed), fill: 0.55 },
     { value: 'item.aim', colour: skills.aim, fill: Math.max(curve.fill, 0.55) },
+  ];
+}
+
+/** The line at the place a failed play stopped. */
+const FAIL_LINE = 4;
+
+/** The curve of a failed play: danger up to where it stopped, muted after it, and the line. */
+function failedSeries(context: PartContext, spec: StrainSpec): StyleNode[] {
+  const { width, height, id } = spec;
+  const stop = 'play.failedFraction';
+  const curve = (name: string, colour: string): StyleNode =>
+    areaSeries(context, {
+      id: `${id}-${name}`,
+      list: 'beatmap.strainCurve',
+      value: 'item.value',
+      width,
+      height,
+      colour,
+      fill: 0.3,
+    });
+  const half = (name: string, from: string, wide: string, colour: string): StyleNode => ({
+    type: 'group',
+    id: `${id}-${name}-clip`,
+    visible: 'play.failedAt != null',
+    x: from,
+    y: -20,
+    width: wide,
+    height: height + 40,
+    clip: true,
+    children: [placed(`${id}-${name}-at`, { x: `-(${from})`, y: 20 }, [curve(name, colour)])],
+  });
+  return [
+    half('before', '0', `${num(width)} * ${stop}`, 'theme.judgement.miss'),
+    half('after', `${num(width)} * ${stop}`, `${num(width)} * (1 - ${stop})`, 'theme.muted'),
+    {
+      type: 'rect',
+      id: `${id}-stop`,
+      visible: 'play.failedAt != null',
+      x: `${num(width)} * ${stop} - ${FAIL_LINE / 2}`,
+      y: -12,
+      width: FAIL_LINE,
+      height: height + 12,
+      fill: 'theme.judgement.miss',
+    },
   ];
 }
 
@@ -213,22 +265,27 @@ export function strainChart(context: PartContext, spec: StrainSpec): StyleNode[]
           y: 20,
           width,
           height,
-          children: layers.map((layer, at) =>
-            areaSeries(context, {
-              id: `${id}-layer${at}`,
-              list: 'beatmap.strainCurve',
-              value: layer.value,
-              width,
-              height,
-              colour: layer.colour,
-              fill: layer.fill,
-            }),
-          ),
+          children: [
+            ...(spec.failed === true ? failedSeries(context, spec) : []),
+            ...layers.map((layer, at) =>
+              areaSeries(context, {
+                id: `${id}-layer${at}`,
+                ...(spec.failed === true ? { visible: 'play.failedAt == null' } : {}),
+                list: 'beatmap.strainCurve',
+                value: layer.value,
+                width,
+                height,
+                colour: layer.colour,
+                fill: layer.fill,
+              }),
+            ),
+          ],
         },
       ],
     ),
     { type: 'rect', id: `${id}-axis`, x: 0, y: height, width, height: 1, fill: RULE_COLOUR },
-    label('first', 'left', 'item.x < 0.01'),
-    label('rest', 'center', 'item.x >= 0.01'),
+    ...(spec.axis === false
+      ? []
+      : [label('first', 'left', 'item.x < 0.01'), label('rest', 'center', 'item.x >= 0.01')]),
   ];
 }

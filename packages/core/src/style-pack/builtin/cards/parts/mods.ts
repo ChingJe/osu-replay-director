@@ -36,7 +36,7 @@ export interface ModChipsSpec {
   readonly size: number;
   /** The row's width and which end of it the chips stand at. */
   readonly width: number;
-  readonly align: 'start' | 'end';
+  readonly align: 'start' | 'center' | 'end';
 }
 
 /** What a chip takes up of a row, as a share of the text's size, for the size that fits many. */

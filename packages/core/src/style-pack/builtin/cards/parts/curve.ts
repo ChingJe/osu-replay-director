@@ -20,6 +20,8 @@ export interface SeriesSpec {
   readonly colour: string;
   /** The opacity of the area under the line; null: the line alone is drawn. */
   readonly fill: number | null;
+  /** An expression that is true while the series is drawn. */
+  readonly visible?: string;
 }
 
 /** The area and line of a series. */
@@ -31,6 +33,7 @@ export function areaSeries(context: PartContext, spec: SeriesSpec): StyleNode {
       return {
         type: 'polygon',
         id: spec.id,
+        ...(spec.visible === undefined ? {} : { visible: spec.visible }),
         each: spec.list,
         pointX: `item.x * ${num(width)}`,
         pointY: `${num(height)} - (${spec.value}) * ${num(height)}`,
