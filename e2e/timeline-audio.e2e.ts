@@ -156,6 +156,9 @@ describe('the waveforms during a drag', () => {
         await page.keyboard.press('Control+KeyZ');
         await savedWhen(page, (t) => audioClip(t, GAME_AUDIO).fadeInMs === 0);
       }
+      // The strip is drawn again after the undo: the next test finds its handle where it was.
+      await page.locator(`[data-clip="${GAME_AUDIO}"] .tl-fade--in`).waitFor();
+      await new Promise((resolve) => setTimeout(resolve, 500));
     }
   });
 });
