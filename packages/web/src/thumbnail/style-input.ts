@@ -6,6 +6,7 @@
 import { THUMBNAIL_TYPE, applyStyle, defaultOptions, resolveOptions } from '@ord/core';
 import type { InstalledStylePack, OptionValue, StyleDefinition, ThumbnailDesign } from '@ord/core';
 import { el } from '../dom.ts';
+import { helpButton } from '../help/help-button.ts';
 import { currentStyles } from '../render/pack/installed-packs.ts';
 import type { ThumbnailScene } from './render.ts';
 import { resolvedStyle } from './style-layer.ts';
@@ -103,6 +104,7 @@ export function styleContent(
     el('div', { class: 'studio-insp__head thumb-props__head' }, [
       el('span', { class: 'studio-insp__kind', text: 'Layer · Style (locked)' }),
       el('span', { class: 'thumb-props__style', text: name }),
+      helpButton('thumbnail-editing'),
     ]),
     ...rows.details(input),
   ];

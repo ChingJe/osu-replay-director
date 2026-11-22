@@ -102,7 +102,7 @@ The **Thumbnail** workspace of the studio (the switch at its top) designs a thum
 5. Choose an **Export size**, then **Export PNG**. The picture is drawn again at that size, not
    scaled up.
 
-While nothing is selected, the **?** beside "Select a layer to edit it" in Properties lists the
+While no layer of yours is selected, the **?** at the top of the style's Properties lists the
 shortcuts:
 
 - Drag to move a layer, the handles to resize it (hold Alt for no snapping).

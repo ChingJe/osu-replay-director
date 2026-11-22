@@ -157,13 +157,13 @@ describe('the thumbnail workspace', () => {
     await page.click('.thumb-insp [data-tab="properties"]');
   });
 
-  it('says in one line, and in a "?", how to edit while no layer is selected', async () => {
+  it('explains how to edit in a "?" on the style\'s Properties, which is shown while no layer is', async () => {
     await page.click('.thumb-insp [data-tab="properties"]');
-    await page.waitForSelector('[data-thumb-empty]');
-    expect(await page.textContent('[data-thumb-empty] p')).toBe('Select a layer to edit it');
+    await page.waitForSelector('[data-thumb="layers"] [data-layer="style"][aria-selected="true"]');
+    await page.waitForSelector('.thumb-props__head [data-help="thumbnail-editing"]');
     // The how-to lines and the note on tokens and CJK text are in the popover, not on the panel.
-    expect(await page.locator('[data-thumb-empty] li').count()).toBe(0);
-    await page.hover('[data-thumb-empty] [data-help="thumbnail-editing"]');
+    expect(await page.locator('.thumb-props__head li').count()).toBe(0);
+    await page.hover('.thumb-props__head [data-help="thumbnail-editing"]');
     await page.waitForSelector('.popover.is-open');
     expect(await page.locator('.popover.is-open li').count()).toBe(4);
     const text = await page.textContent('.popover.is-open');
