@@ -49,6 +49,7 @@ vi.mock('../src/render/media/sound-windows.ts', () => ({
       if (state.windowFails) throw new Error('The sound decodes to 1 channels at 24000 Hz.');
       throw new Error('not asked');
     }
+    note(): void {}
     close(): void {}
   },
 }));
