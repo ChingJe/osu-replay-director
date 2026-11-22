@@ -1,0 +1,234 @@
+/**
+ * The two charts of the cards: the plays per month of a player (a grid with its ticks, the
+ * years, the area and the month with the most plays marked) and the strain of a beatmap over its
+ * time (the area, the times under it; one curve, or the skills stacked).
+ */
+
+import type { StyleNode } from '../../../types.ts';
+import { ACCENT, RULE_COLOUR, num } from '../expr.ts';
+import type { Timing } from '../motion.ts';
+import { areaSeries, revealed } from './curve.ts';
+import { cardText } from './common.ts';
+import type { PartContext } from './common.ts';
+
+const TICK_SIZE = 20;
+/** Where the labels of a chart stand: left of the ticks, below the baseline. */
+const TICK_GAP = 14;
+const AXIS_GAP = 10;
+
+export interface ChartSpec {
+  readonly id: string;
+  readonly width: number;
+  readonly height: number;
+  /** The chart is uncovered from the left over this. */
+  readonly reveal: Timing;
+}
+
+export interface PlayCountSpec extends ChartSpec {
+  /** The month with the most plays is marked from this timing. */
+  readonly peak: Timing;
+}
+
+/** The nodes of the plays-per-month chart, at the origin of the chart's own group. */
+export function playCountChart(context: PartContext, spec: PlayCountSpec): StyleNode[] {
+  const { width, height, id } = spec;
+  const y = (share: string): string => `${num(height)} - ${share} * ${num(height)}`;
+  const peak = "indexOf(player.monthlyPlays, 'peak')";
+  const marker = context.motions.progress(spec.peak);
+  const dot = context.motions.progress(spec.peak, 'out-back(1.5)');
+  const lineColour = 'alpha(#ffffff, 0.5)';
+  return [
+    {
+      type: 'repeat',
+      id: `${id}-grid`,
+      each: 'player.monthlyPlays.ticks',
+      max: 12,
+      item: {
+        type: 'rect',
+        id: `${id}-gridline`,
+        x: 0,
+        y: y('item.y'),
+        width,
+        height: 1,
+        fill: RULE_COLOUR,
+      },
+    },
+    {
+      type: 'repeat',
+      id: `${id}-ticks`,
+      each: 'player.monthlyPlays.ticks',
+      max: 12,
+      item: cardText(context, {
+        id: `${id}-tick`,
+        text: '{item.label}',
+        x: -TICK_GAP,
+        y: y('item.y'),
+        align: 'right',
+        valign: 'middle',
+        size: TICK_SIZE,
+        weight: 700,
+        colour: 'theme.muted',
+        flat: true,
+      }),
+    },
+    {
+      type: 'repeat',
+      id: `${id}-years`,
+      each: 'player.monthlyPlays.years',
+      max: 12,
+      item: cardText(context, {
+        id: `${id}-year`,
+        text: '{item.label}',
+        x: `item.x * ${num(width)}`,
+        y: num(height + AXIS_GAP),
+        align: 'center',
+        size: TICK_SIZE,
+        weight: 700,
+        colour: 'theme.muted',
+        flat: true,
+      }),
+    },
+    revealed(
+      context,
+      { id: `${id}-reveal`, x: 0, y: -20, width, height: height + 40 },
+      spec.reveal,
+      [
+        {
+          type: 'group',
+          id: `${id}-series`,
+          x: 0,
+          y: 20,
+          width,
+          height,
+          children: [
+            areaSeries(context, {
+              id: `${id}-area`,
+              list: 'player.monthlyPlays',
+              value: 'item.y',
+              width,
+              height,
+              colour: ACCENT,
+              fill: context.tokens.curve.fill,
+            }),
+          ],
+        },
+      ],
+    ),
+    { type: 'rect', id: `${id}-axis`, x: 0, y: height, width, height: 1, fill: RULE_COLOUR },
+    {
+      type: 'repeat',
+      id: `${id}-peak`,
+      each: `slice(player.monthlyPlays, ${peak}, ${peak} + 1)`,
+      max: 1,
+      item: {
+        type: 'group',
+        id: `${id}-marker`,
+        width: 0,
+        height: 0,
+        opacity: marker,
+        children: [
+          {
+            type: 'polygon',
+            id: `${id}-peakline`,
+            points: [
+              [0, y('item.y')],
+              [width, y('item.y')],
+            ],
+            close: 'none',
+            stroke: { width: 1.5, colour: lineColour },
+          },
+          {
+            type: 'ellipse',
+            id: `${id}-dot`,
+            x: `item.x * ${num(width)} - 6`,
+            y: `${y('item.y')} - 6`,
+            width: 12,
+            height: 12,
+            fill: '#ffffff',
+            scale: `0.6 + 0.4 * ${dot}`,
+          },
+        ],
+      },
+    },
+  ];
+}
+
+export interface StrainSpec extends ChartSpec {
+  /** The skills are stacked (aim, then speed, reading and flashlight on top); else one curve. */
+  readonly stacked?: boolean;
+}
+
+/** The layers of the strain curve, the topmost first: each is as high as the skills below it and itself. */
+function strainLayers(
+  context: PartContext,
+  stacked: boolean,
+): { value: string; colour: string; fill: number }[] {
+  const { skills, curve } = context.tokens;
+  if (!stacked) return [{ value: 'item.value', colour: ACCENT, fill: 0.18 }];
+  const colour = (value: string): string => (value === 'accent' ? ACCENT : value);
+  return [
+    {
+      value: 'item.aim + item.speed + item.reading + item.flashlight',
+      colour: skills.flashlight,
+      fill: 0.55,
+    },
+    { value: 'item.aim + item.speed + item.reading', colour: skills.reading, fill: 0.55 },
+    { value: 'item.aim + item.speed', colour: colour(skills.speed), fill: 0.55 },
+    { value: 'item.aim', colour: skills.aim, fill: Math.max(curve.fill, 0.55) },
+  ];
+}
+
+/** The nodes of the strain chart, at the origin of the chart's own group. */
+export function strainChart(context: PartContext, spec: StrainSpec): StyleNode[] {
+  const { width, height, id } = spec;
+  const layers = strainLayers(context, spec.stacked === true);
+  const label = (name: string, align: 'left' | 'center', visible: string): StyleNode => ({
+    type: 'repeat',
+    id: `${id}-times-${name}`,
+    each: 'beatmap.strainCurve.ticks',
+    max: 12,
+    item: cardText(context, {
+      id: `${id}-time-${name}`,
+      visible,
+      text: '{item.label}',
+      x: `item.x * ${num(width)}`,
+      y: num(height + AXIS_GAP),
+      align,
+      size: TICK_SIZE,
+      weight: 700,
+      colour: 'theme.muted',
+      flat: true,
+    }),
+  });
+  return [
+    revealed(
+      context,
+      { id: `${id}-reveal`, x: 0, y: -20, width, height: height + 40 },
+      spec.reveal,
+      [
+        {
+          type: 'group',
+          id: `${id}-series`,
+          x: 0,
+          y: 20,
+          width,
+          height,
+          children: layers.map((layer, at) =>
+            areaSeries(context, {
+              id: `${id}-layer${at}`,
+              list: 'beatmap.strainCurve',
+              value: layer.value,
+              width,
+              height,
+              colour: layer.colour,
+              fill: layer.fill,
+            }),
+          ),
+        },
+      ],
+    ),
+    { type: 'rect', id: `${id}-axis`, x: 0, y: height, width, height: 1, fill: RULE_COLOUR },
+    label('first', 'left', 'item.x < 0.01'),
+    label('rest', 'center', 'item.x >= 0.01'),
+  ];
+}

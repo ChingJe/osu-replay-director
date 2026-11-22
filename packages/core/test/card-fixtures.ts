@@ -1,0 +1,89 @@
+/**
+ * What the tests of the cards in the new looks share: the made-up sample play with and without
+ * the osu! API, as Auto and with parts of its data missing, and the frame of a card pack at a
+ * moment of its own time.
+ */
+import { SAMPLE_SCENE_DATA } from '../src/scenes/sample-scene-data.ts';
+import type { SceneData } from '../src/scenes/scene-data.ts';
+import { CARD_LOOKS } from '../src/style-pack/builtin/cards/tokens.ts';
+import type { CardTokens } from '../src/style-pack/builtin/cards/tokens.ts';
+import type { FrameNode } from '../src/style-pack/run/frame-types.ts';
+import { sceneValues } from '../src/style-pack/run/scene-values.ts';
+import { themeColour, themeValues } from '../src/style-pack/run/theme-values.ts';
+import type { Value } from '../src/style-pack/run/values.ts';
+import type { StylePackManifest } from '../src/style-pack/types.ts';
+import type { ComponentTheme } from '../src/theme/theme.ts';
+import { frameOf } from './style-pack-run-fixtures.ts';
+
+/** The looks that are checked: all of `CARD_LOOKS`, each with the theme it is made for. */
+export const CHECKED_LOOKS: readonly { tokens: CardTokens; theme: Readonly<ComponentTheme> }[] =
+  CARD_LOOKS.map((tokens) => ({ tokens, theme: tokens.theme }));
+
+/** The sample play with the osu! API. */
+export const ONLINE: SceneData = SAMPLE_SCENE_DATA;
+
+/** The sample play without the osu! API. */
+export const OFFLINE: SceneData = {
+  ...SAMPLE_SCENE_DATA,
+  player: { ...SAMPLE_SCENE_DATA.player, online: null },
+  beatmap: { ...SAMPLE_SCENE_DATA.beatmap, online: null },
+  online: null,
+};
+
+/** Auto's play: no player, no date, no osu! API. */
+export const AUTO: SceneData = {
+  ...OFFLINE,
+  player: { name: 'Auto', playedAt: null, online: null },
+  play: { ...OFFLINE.play, auto: true },
+};
+
+/** The sample play with the website's data, a player and a beatmap that have given no more of it. */
+export function withoutOnline(parts: {
+  readonly badges?: boolean;
+  readonly monthlyPlays?: boolean;
+  readonly strains?: boolean;
+  readonly cover?: boolean;
+}): SceneData {
+  const user = SAMPLE_SCENE_DATA.player.online!;
+  return {
+    ...SAMPLE_SCENE_DATA,
+    player: {
+      ...SAMPLE_SCENE_DATA.player,
+      online: {
+        ...user,
+        ...(parts.badges === true ? { badges: 0, badgeList: [] } : {}),
+        ...(parts.monthlyPlays === true ? { monthlyPlayCounts: [] } : {}),
+        ...(parts.cover === true ? { coverUrl: null } : {}),
+      },
+    },
+    beatmap: {
+      ...SAMPLE_SCENE_DATA.beatmap,
+      ...(parts.strains === true ? { strains: null } : {}),
+    },
+  };
+}
+
+/** The frame of a card pack at `time` ms of its own time, for a play and a theme. */
+export function cardFrame(
+  manifest: StylePackManifest,
+  data: SceneData,
+  options: Record<string, boolean | string>,
+  time: number,
+  theme: Readonly<ComponentTheme>,
+): FrameNode[] {
+  const values = sceneValues(data);
+  values.set('scene.time', time);
+  values.set('scene.length', manifest.scene!.natural);
+  const params: Record<string, Value> = {};
+  for (const param of manifest.params ?? []) {
+    const given = options[param.key] ?? param.default;
+    params[param.key] = param.kind === 'colour' ? themeColour(theme.accent) : (given as Value);
+  }
+  return frameOf(manifest, {
+    values: Object.fromEntries(values),
+    params,
+    theme: Object.fromEntries(themeValues(theme)),
+    time,
+    box: { width: 1920, height: 1080 },
+  });
+}

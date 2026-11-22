@@ -1,0 +1,94 @@
+/**
+ * The mods of a play as a row of chips, each in the colour of its kind, and the colours the
+ * kinds have (the top plays' rows write a mod in its colour too).
+ */
+
+import { STYLE_PACK_LIMITS } from '../../../limits.ts';
+import type { StyleNode } from '../../../types.ts';
+import { cornerRadius, num } from '../expr.ts';
+import { cardText, strut, unhandled } from './common.ts';
+import type { PartContext } from './common.ts';
+
+/** The colour of the mods of each kind, and of one that has no kind. */
+const MOD_COLOURS: readonly (readonly [readonly string[], string])[] = [
+  [['HD', 'FL', 'FI', 'BL'], '#ffd36e'],
+  [['HR', 'SD', 'PF'], '#ff7a6e'],
+  [['DT', 'NC', 'DA'], '#c79cff'],
+  [['EZ', 'NF', 'HT', 'DC'], '#8fe3a5'],
+  [['RX', 'AP', 'AT', 'SO', 'CN'], '#7cc4ff'],
+];
+const NO_MOD_COLOUR = '#8d93a0';
+const OTHER_MOD_COLOUR = '#b4bccb';
+/** The ink on a chip. */
+const CHIP_INK = '#141414';
+
+/** The expression of the colour of the mod whose acronym `acronym` (an expression) is. */
+export function modColour(acronym: string): string {
+  const pairs = MOD_COLOURS.flatMap(([acronyms, colour]) =>
+    acronyms.map((name) => `'${name}', ${colour}`),
+  );
+  return `match(${acronym}, 'NM', ${NO_MOD_COLOUR}, ${pairs.join(', ')}, ${OTHER_MOD_COLOUR})`;
+}
+
+export interface ModChipsSpec {
+  readonly id: string;
+  /** The size of the text; a chip is 1.4 times as high. */
+  readonly size: number;
+  /** The row's width and which end of it the chips stand at. */
+  readonly width: number;
+  readonly align: 'start' | 'end';
+}
+
+/** The chips of `play.modBadges` (`NM` for a play with none), in a row of `spec.width`. */
+export function modChips(context: PartContext, spec: ModChipsSpec): StyleNode {
+  const style = context.tokens.mod;
+  switch (style.kind) {
+    case 'chip': {
+      const { size } = spec;
+      const height = Math.round(size * 1.4);
+      const side = size * 0.4;
+      return {
+        type: 'repeat',
+        id: spec.id,
+        each: 'play.modBadges',
+        max: STYLE_PACK_LIMITS.mods,
+        x: 0,
+        y: 0,
+        width: spec.width,
+        height,
+        layout: { direction: 'row', gap: size * 0.3, align: spec.align },
+        item: {
+          type: 'group',
+          id: `${spec.id}-chip`,
+          hug: true,
+          padding: [0, side, 0, side],
+          children: [
+            {
+              type: 'rect',
+              id: `${spec.id}-plate`,
+              width: '100%',
+              height: '100%',
+              radius: cornerRadius(context.tokens, style.radiusCap),
+              fill: modColour('item.acronym'),
+            },
+            strut(`${spec.id}-strut`, 0, height),
+            cardText(context, {
+              id: `${spec.id}-text`,
+              text: '{item.acronym}',
+              x: 0,
+              y: num(height / 2),
+              valign: 'middle',
+              size,
+              weight: 900,
+              colour: CHIP_INK,
+              font: 'body',
+              flat: true,
+            }),
+          ],
+        },
+      };
+    }
+    default:
+      return unhandled('mods', style.kind);
+  }
+}
