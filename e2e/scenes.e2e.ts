@@ -98,6 +98,41 @@ describe('scenes', () => {
     expect(pageErrors).toEqual([]);
   });
 
+  it('draws a failed play\u2019s strain graph coloured up to the fail point and grey after it', async () => {
+    // The Arc results: the graph of the left column (x 80-760, fill from y 440 to 676); the play
+    // failed at 70 % of the map, so the line stands at x 556.
+    const played: [number, number] = [300, 660];
+    const rest: [number, number] = [650, 660];
+    const marker: [number, number] = [556, 600];
+    const sample = (picture: string): Promise<number[][]> =>
+      page.evaluate(([shot, at]) => window.__sceneHarness!.sample(shot, at), [
+        picture,
+        [played, rest, marker],
+      ] as [string, [number, number][]]);
+    const options = { online: true, styleId: 'builtin:results.arc', preset: 'builtin:arc' };
+    const failed = await scene(settled('results', { ...options, failed: true }));
+    const passed = await scene(settled('results', { ...options, failed: false }));
+    const [left, right, line] = (await sample(failed)) as [number[], number[], number[]];
+    const detail = JSON.stringify({ left, right, line });
+    // Red before the fail point (red well above green and blue), nearly grey after it, and a
+    // red line on the point.
+    expect(left[0]! - Math.max(left[1]!, left[2]!), `played part ${detail}`).toBeGreaterThan(20);
+    expect(Math.max(...right) - Math.min(...right), `rest ${detail}`).toBeLessThan(30);
+    expect(line[0]! - Math.max(line[1]!, line[2]!), `fail line ${detail}`).toBeGreaterThan(60);
+    // A passed play's graph is in the accent colour all along, with no fail line.
+    const [ahead, , passedLine] = (await sample(passed)) as [number[], number[], number[]];
+    expect(
+      ahead[0]! - Math.max(ahead[1]!, ahead[2]!),
+      `passed ${JSON.stringify(ahead)}`,
+    ).toBeLessThan(10);
+    expect(
+      passedLine[0]! - Math.max(passedLine[1]!, passedLine[2]!),
+      `passed line ${JSON.stringify(passedLine)}`,
+    ).toBeLessThan(40);
+    expect((await compare(failed, passed)).pixels).toBeGreaterThan(1000);
+    expect(pageErrors).toEqual([]);
+  });
+
   it('is the same picture every time at the same instant', async () => {
     const shot = settled('results', { online: true, failed: false, sceneTime: 2600 });
     const first = await scene(shot);
