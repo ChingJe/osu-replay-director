@@ -27,7 +27,7 @@ import {
   toggleLink,
   ungroupSelection,
 } from './actions.ts';
-import { AXIS_PAD, TimeAxis, clampZoom, onFrame, zoomAnchorX, zoomRange } from './axis.ts';
+import { AXIS_PAD, TimeAxis, clampZoom, onFrame, zoomRange } from './axis.ts';
 import { CutLines } from './cut-lines.ts';
 import type { Reveal } from './follow.ts';
 import type { PanelTabs, PanelView } from './panel-tabs.ts';
@@ -389,22 +389,11 @@ export class StudioTimeline {
    */
   private zoomBy(factor: number, anchorClientX?: number): void {
     if (anchorClientX === undefined) {
-      this.setZoom(this.pxPerMs * factor, this.playheadAnchor());
+      this.setZoom(this.pxPerMs * factor, this.playheadView.anchorX());
       this.playheadView.resumeFollowing();
     } else {
       this.setZoom(this.pxPerMs * factor, anchorClientX);
     }
-  }
-
-  /** The pointer x (client px) a zoom around the playhead keeps still (see `zoomAnchorX`). */
-  private playheadAnchor(): number {
-    const x = HEAD_W + AXIS_PAD + this.playheadView.time * this.pxPerMs;
-    const view = {
-      scrollLeft: this.scroller.scrollLeft,
-      width: this.scrollerWidth.value,
-      headW: HEAD_W,
-    };
-    return this.scroller.getBoundingClientRect().left + zoomAnchorX(x, view) - view.scrollLeft;
   }
 
   /** Disables Zoom in and Zoom out at the highest and lowest zoom. */
@@ -568,7 +557,7 @@ export class StudioTimeline {
       // the view stays on the playhead as a zoom from the toolbar keeps it.
       const limited = clampZoom(this.pxPerMs, this.zoomLimits());
       if (limited !== this.pxPerMs) {
-        this.setZoom(limited, this.playheadAnchor());
+        this.setZoom(limited, this.playheadView.anchorX());
         return;
       }
     }
@@ -594,7 +583,14 @@ export class StudioTimeline {
   /** Draws the waveforms of the audio clips for the part of the timeline near the screen. */
   private drawWaves(): void {
     if (this.pxPerMs === 0) return;
-    this.waves.draw(this.grid, this.config.state.timeline, this.pxPerMs, this.rulerSpan);
+    // While a drag goes on, every move draws again: the canvases of clips it does not change stay.
+    this.waves.draw(
+      this.grid,
+      this.config.state.timeline,
+      this.pxPerMs,
+      this.rulerSpan,
+      this.drag !== null,
+    );
   }
 
   private render(): void {
@@ -602,7 +598,11 @@ export class StudioTimeline {
     const compact = this.config.density.compact();
     setCompactRows(compact);
     this.element.dataset.density = compact ? 'compact' : 'regular';
-    this.rulerSpan = drawnSpanOf(viewSpanOf(this.scroller, this.scrollerWidth.value, this.pxPerMs));
+    // Read before the rows are changed, so that the browser has nothing to lay out for it.
+    const scrollLeft = this.scroller.scrollLeft;
+    this.rulerSpan = drawnSpanOf(
+      viewSpanOf({ scrollLeft }, this.scrollerWidth.value, this.pxPerMs),
+    );
     this.audio.refresh();
     const model = this.model();
     this.grid.style.width = `${HEAD_W + laneWidth(model)}px`;
@@ -620,7 +620,7 @@ export class StudioTimeline {
       this.dropLine,
     ]);
     this.rendering = false;
-    this.playheadView.place();
+    this.playheadView.place(scrollLeft);
     this.order.update();
     this.updateTools();
     this.updateZoomButtons();

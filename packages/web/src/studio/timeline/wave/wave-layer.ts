@@ -22,6 +22,8 @@ export class WaveLayer {
   private readonly songUrl: string | null;
   private readonly elements: () => WaveEnvironment['elements'];
   private readonly onReady: () => void;
+  /** What each canvas was last drawn for, to leave it alone while that is still what it shows. */
+  private readonly drawn = new WeakMap<HTMLCanvasElement, { answer: unknown; shown: string }>();
 
   /** `elements` is asked once per drawing (it is worked out from the layout). */
   constructor(
@@ -35,8 +37,18 @@ export class WaveLayer {
     this.onReady = onReady;
   }
 
-  /** Draws every waveform canvas of `grid`, for the video times `span` at `pxPerMs`. */
-  draw(grid: HTMLElement, timeline: Readonly<EditTimeline>, pxPerMs: number, span: Span): void {
+  /**
+   * Draws every waveform canvas of `grid`, for the video times `span` at `pxPerMs`. With `reuse`
+   * (while a drag draws the timeline again at every move) a canvas that shows what it would be
+   * drawn as is left as it is: only the clips the drag changes are drawn again.
+   */
+  draw(
+    grid: HTMLElement,
+    timeline: Readonly<EditTimeline>,
+    pxPerMs: number,
+    span: Span,
+    reuse = false,
+  ): void {
     const canvases = grid.querySelectorAll<HTMLCanvasElement>('canvas.tl-wave');
     if (canvases.length === 0) return;
     const places = clipPlaces(timeline);
@@ -44,7 +56,7 @@ export class WaveLayer {
     for (const canvas of canvases) {
       const clip = places.get(canvas.dataset.waveClip!)?.clip as AudioClip | undefined;
       if (clip === undefined) continue;
-      this.drawClip(canvas, clip, env, timeline.clockRate, pxPerMs, span);
+      this.drawClip(canvas, clip, env, timeline.clockRate, pxPerMs, span, reuse);
     }
     grid.dataset.waveComputed = String(this.store.stats.computed);
     grid.dataset.waveHits = String(this.store.stats.hits);
@@ -58,6 +70,7 @@ export class WaveLayer {
     clockRate: number,
     pxPerMs: number,
     span: Span,
+    reuse: boolean,
   ): void {
     const length = Number(canvas.dataset.waveLength);
     const source = waveSourceOf(clip, env);
@@ -78,6 +91,15 @@ export class WaveLayer {
     const from = Math.max(0, Math.floor((span.start - clip.start) * pxPerMs));
     const to = Math.min(Math.ceil(length * pxPerMs), Math.ceil((span.end - clip.start) * pxPerMs));
     const columns = Math.max(0, to - from);
+    const shown = JSON.stringify([clip, clockRate, pxPerMs, from, columns, length]);
+    const before = this.drawn.get(canvas);
+    if (
+      reuse &&
+      canvas.dataset.wave === 'ready' &&
+      before?.answer === answer &&
+      before.shown === shown
+    )
+      return;
     canvas.height = WAVE_HEIGHT;
     canvas.style.left = `${from}px`;
     canvas.style.width = `${columns}px`;
@@ -97,6 +119,8 @@ export class WaveLayer {
       relOf: (at) => relOfPoint(clip, at, clockRate),
     });
     drawWave(canvas, heights, getComputedStyle(canvas).color);
+    this.drawn.set(canvas, { answer, shown });
+    canvas.dataset.waveDraws = String(Number(canvas.dataset.waveDraws ?? 0) + 1);
     canvas.dataset.wave = 'ready';
   }
 }

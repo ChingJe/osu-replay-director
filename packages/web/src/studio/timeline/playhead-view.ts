@@ -3,7 +3,7 @@
  * column, and not at all while it is out of the part shown) and the scrolling that keeps it in view.
  */
 
-import { AXIS_PAD } from './axis.ts';
+import { AXIS_PAD, zoomAnchorX } from './axis.ts';
 import { FollowState, playheadVisible, revealScroll } from './follow.ts';
 import type { Reveal, ScrollView } from './follow.ts';
 import { HEAD_W } from './view.ts';
@@ -107,24 +107,31 @@ export class PlayheadView {
     this.place();
   }
 
-  /** The line is drawn at the playhead, or hidden when the lanes do not show it. */
-  place(): void {
+  /**
+   * The line is drawn at the playhead, or hidden when the lanes do not show it. `scrollLeft` is
+   * where the lanes are scrolled, when the caller read it already: reading it makes the browser lay
+   * the page out first if anything was changed, which the timeline's draw does just before.
+   */
+  place(scrollLeft: number = this.scroller.scrollLeft): void {
     if (this.pxPerMs() === 0) return;
     const x = this.x();
     this.line.style.left = `${x}px`;
-    this.line.hidden = this.scrollerWidth() > 0 && !playheadVisible(x, this.view());
+    this.line.hidden = this.scrollerWidth() > 0 && !playheadVisible(x, this.view(scrollLeft));
+  }
+
+  /** The pointer x (client px) a zoom around the playhead keeps still (see `zoomAnchorX`). */
+  anchorX(): number {
+    const view = this.view();
+    const left = this.scroller.getBoundingClientRect().left;
+    return left + zoomAnchorX(this.x(), view) - view.scrollLeft;
   }
 
   private x(): number {
     return HEAD_W + AXIS_PAD + this.time * this.pxPerMs();
   }
 
-  private view(): ScrollView {
-    return {
-      scrollLeft: this.scroller.scrollLeft,
-      width: this.scrollerWidth(),
-      headW: HEAD_W,
-    };
+  private view(scrollLeft: number = this.scroller.scrollLeft): ScrollView {
+    return { scrollLeft, width: this.scrollerWidth(), headW: HEAD_W };
   }
 
   private scrollTo(how: Reveal): void {
