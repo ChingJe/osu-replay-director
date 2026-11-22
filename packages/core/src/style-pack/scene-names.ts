@@ -110,7 +110,7 @@ export const SCENE_VALUE_INFO: Readonly<Record<string, SceneNameInfo>> = dict<Sc
   }),
   'beatmap.strainCurve': sceneField(
     'list',
-    'The beatmap’s strain over time, one item per section; empty for fewer than two sections. A map of more than 4,000 sections lists the first 4,000, still placed along the whole map (`x`), so the curve stops short of the right edge.',
+    'The beatmap’s strain over time, one item per section; empty for fewer than two sections. A map of more than 600 sections is thinned to 600 points spread over the whole map, each the highest section of its stretch (so the peaks stay); `x` is where the point is along the map.',
     { need: 'performance' },
   ),
   'beatmap.strainCurve.flashlight': sceneField(

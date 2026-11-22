@@ -69,6 +69,10 @@ export const STYLE_PACK_LIMIT_INFO = Object.freeze({
     4000,
     'Sections of the strain graph `strains` lists (the first of a longer map).',
   ),
+  strainCurvePoints: count(
+    600,
+    'Points of `beatmap.strainCurve`: a longer curve is thinned evenly, keeping the highest section of each stretch.',
+  ),
   sceneMonths: count(600, 'The months `player.monthlyPlays` lists: the newest.'),
   sceneTicks: count(12, 'The ticks `player.monthlyPlays.ticks` lists.'),
   sceneYears: count(12, 'The years `player.monthlyPlays.years` lists.'),

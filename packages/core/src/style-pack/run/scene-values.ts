@@ -19,6 +19,7 @@ import {
   strainPoints,
   strainRangeMs,
   strainTicks,
+  thinnedPoints,
   thisPlayRow,
   topPlayWindow,
   topPlaysNow,
@@ -258,16 +259,16 @@ export function sceneValues(data: SceneData): Map<string, Value> {
   const { strains } = data.beatmap;
   set(
     'beatmap.strainCurve',
-    strainPoints(strains)
-      .slice(0, STYLE_PACK_LIMITS.strainSections)
-      .map(({ x, value, aim, speed, reading, flashlight }): Item => ({
+    thinnedPoints(strainPoints(strains), STYLE_PACK_LIMITS.strainCurvePoints).map(
+      ({ x, value, aim, speed, reading, flashlight }): Item => ({
         x,
         value,
         aim,
         speed,
         reading,
         flashlight,
-      })),
+      }),
+    ),
   );
   set('beatmap.strainCurve.flashlight', hasFlashlightStrain(strains));
   set(

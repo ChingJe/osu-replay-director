@@ -15,6 +15,7 @@ import {
   shortNumber,
   strainCurve,
   strainPoints,
+  thinnedPoints,
   thisPlayRow,
   topPlaysNow,
 } from '../src/scenes/scene-charts.ts';
@@ -68,6 +69,38 @@ describe('the strain curve', () => {
       { x: 0, value: 0, aim: 0, speed: 0, reading: 0, flashlight: 0 },
       { x: 1, value: 0, aim: 0, speed: 0, reading: 0, flashlight: 0 },
     ]);
+  });
+});
+
+describe('thinning the strain curve', () => {
+  const point = (index: number, value: number) => ({
+    x: index / 99,
+    value,
+    aim: value,
+    speed: 0,
+    reading: 0,
+    flashlight: 0,
+  });
+  const curve = Array.from({ length: 100 }, (_, index) => point(index, (index * 37) % 11));
+
+  it('keeps a curve of at most the points it is given as it is', () => {
+    expect(thinnedPoints(curve, 100)).toBe(curve);
+    expect(thinnedPoints(curve, 150)).toBe(curve);
+  });
+
+  it('keeps the ends and the highest point of each stretch, as the points themselves', () => {
+    const thin = thinnedPoints(curve, 10);
+    expect(thin).toHaveLength(10);
+    expect(thin[0]).toBe(curve[0]);
+    expect(thin[9]).toBe(curve[99]);
+    // Stretch 4 holds the points 40 to 49: its kept point is the highest of them, the first of equals.
+    const stretch = curve.slice(40, 50);
+    const best = stretch.reduce((top, next) => (next.value > top.value ? next : top));
+    expect(thin[4]).toBe(best);
+    // Each point stays where it was along the curve, in order.
+    expect(thin.map((kept) => kept.x)).toEqual(
+      [...thin.map((kept) => kept.x)].sort((a, b) => a - b),
+    );
   });
 });
 

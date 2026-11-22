@@ -102,6 +102,34 @@ export function strainPoints(strains: SceneData['beatmap']['strains']): StrainPo
   }));
 }
 
+/**
+ * At most `max` of the points, one for each stretch of an even division of the curve: the highest
+ * of the stretch, so that the peaks stay, except that the first and the last stretch give their
+ * first and last point, so that the curve still runs from end to end. A curve of at most `max`
+ * points is returned as it is.
+ */
+export function thinnedPoints(points: readonly StrainPoint[], max: number): readonly StrainPoint[] {
+  const length = points.length;
+  if (length <= max || max < 2) return points;
+  const kept: StrainPoint[] = [];
+  for (let bin = 0; bin < max; bin++) {
+    if (bin === 0) {
+      kept.push(points[0]!);
+      continue;
+    }
+    if (bin === max - 1) {
+      kept.push(points[length - 1]!);
+      continue;
+    }
+    const from = Math.floor((bin * length) / max);
+    const to = Math.floor(((bin + 1) * length) / max);
+    let best = points[from]!;
+    for (let at = from + 1; at < to; at++) if (points[at]!.value > best.value) best = points[at]!;
+    kept.push(best);
+  }
+  return kept;
+}
+
 /** Whether the strain has a flashlight skill, so that a legend lists it. */
 export function hasFlashlightStrain(strains: SceneData['beatmap']['strains']): boolean {
   return (strains?.skills.flashlight?.length ?? 0) > 0;

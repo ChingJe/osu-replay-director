@@ -296,9 +296,9 @@ describe('the lists of a card', () => {
     expect(Math.max(...curve.map((point) => point.value as number))).toBe(1);
   });
 
-  it('list the first sections of a very long map, still placed along the whole map', () => {
+  it('thin the curve of a very long map to the points it lists, along the whole map', () => {
     const data = sampleSceneData(VARIANTS[0]);
-    const sections = STYLE_PACK_LIMITS.strainSections + 500;
+    const sections = STYLE_PACK_LIMITS.strainCurvePoints * 3 + 7;
     const long: SceneData = {
       ...data,
       beatmap: {
@@ -311,12 +311,10 @@ describe('the lists of a card', () => {
       },
     };
     const curve = items(sceneValues(long), 'beatmap.strainCurve');
-    expect(curve).toHaveLength(STYLE_PACK_LIMITS.strainSections);
+    expect(curve).toHaveLength(STYLE_PACK_LIMITS.strainCurvePoints);
     expect(curve[0]).toMatchObject({ x: 0 });
-    // The last one kept is where it is on the whole map, not the right edge.
-    expect(curve[curve.length - 1]!.x).toBe(
-      (STYLE_PACK_LIMITS.strainSections - 1) / (sections - 1),
-    );
+    expect(curve[curve.length - 1]).toMatchObject({ x: 1 });
+    expect(Math.max(...curve.map((point) => point.value as number))).toBe(1);
   });
 
   it('give the judgements with where a bar of their counts puts each', () => {

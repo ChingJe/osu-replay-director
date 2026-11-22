@@ -372,7 +372,7 @@ text each is written as on the cards is the `<field>.text` below.
 | `player.monthlyPlays.ticks` | `list` | - | `online` | The ticks of the axis of `player.monthlyPlays`, from the bottom. |
 | `player.monthlyPlays.years` | `list` | - | `online` | The years the axis of `player.monthlyPlays` writes under it, each at its January. |
 | `player.monthlyPlays.span` | `text` | - | `online` | The years `player.monthlyPlays` covers. |
-| `beatmap.strainCurve` | `list` | - | `performance` | The beatmap’s strain over time, one item per section; empty for fewer than two sections. A map of more than 4,000 sections lists the first 4,000, still placed along the whole map (`x`), so the curve stops short of the right edge. |
+| `beatmap.strainCurve` | `list` | - | `performance` | The beatmap’s strain over time, one item per section; empty for fewer than two sections. A map of more than 600 sections is thinned to 600 points spread over the whole map, each the highest section of its stretch (so the peaks stay); `x` is where the point is along the map. |
 | `beatmap.strainCurve.flashlight` | `boolean` | - | `performance` | True when the beatmap’s strain has a flashlight skill (the play has Flashlight), so that a legend lists it. |
 | `beatmap.strainCurve.ticks` | `list` | - | `performance` | The ticks of the time axis under `beatmap.strainCurve`: every 15, 30, 60, 120, 300 or 600 seconds from the first strain section (not from time 0 of the play), the shortest step that makes at most six; empty without strain data. |
 | `play.judgements` | `list` | - | - | The four judgements of the play: 300, 100, 50 and miss, each with its share of all of them. |
@@ -618,6 +618,7 @@ unit counts things.
 | `keyPresses` | 400 | - | The key presses `keys.presses` lists: the newest of the last 10 seconds. |
 | `leaderboardRows` | 100 | - | The rows `leaderboard.rows` lists. |
 | `strainSections` | 4000 | - | Sections of the strain graph `strains` lists (the first of a longer map). |
+| `strainCurvePoints` | 600 | - | Points of `beatmap.strainCurve`: a longer curve is thinned evenly, keeping the highest section of each stretch. |
 | `sceneMonths` | 600 | - | The months `player.monthlyPlays` lists: the newest. |
 | `sceneTicks` | 12 | - | The ticks `player.monthlyPlays.ticks` lists. |
 | `sceneYears` | 12 | - | The years `player.monthlyPlays.years` lists. |
