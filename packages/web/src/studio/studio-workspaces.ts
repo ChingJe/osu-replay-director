@@ -11,7 +11,7 @@ import { el } from '../dom.ts';
 import { PLAYER_SHORTCUTS, STUDIO_SHORTCUTS, matchShortcut } from '../keys/shortcuts.ts';
 import type { LayoutPresetLibrary } from '../layout-presets/layout-preset-library.ts';
 import type { SourceData } from '../thumbnail/source-data.ts';
-import type { ThumbnailStyleRows } from '../thumbnail/thumbnail-workspace.ts';
+import type { ThumbnailStyleRows } from '../thumbnail/style-input.ts';
 import { ThumbnailWorkspace } from '../thumbnail/thumbnail-workspace.ts';
 import { Segmented } from '../ui/segmented.ts';
 import type { ToastKind } from '../messages.ts';

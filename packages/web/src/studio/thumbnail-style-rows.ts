@@ -7,7 +7,7 @@
 
 import type { StudioState } from '../project/studio-state.ts';
 import type { FileChooser } from '../ui/options-form.ts';
-import type { ThumbnailStyleInput, ThumbnailStyleRows } from '../thumbnail/thumbnail-workspace.ts';
+import type { ThumbnailStyleInput, ThumbnailStyleRows } from '../thumbnail/style-input.ts';
 import { styleDetails, stylePicker } from './panel/style-section.ts';
 import type { StyleSectionInput } from './panel/style-section.ts';
 import type { StyleFolds } from './style-fold.ts';

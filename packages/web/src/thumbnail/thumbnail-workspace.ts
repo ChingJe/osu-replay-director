@@ -63,8 +63,9 @@ import { propertiesContent } from './properties-panel.ts';
 import type { ElementAction } from './property-editor.ts';
 import type { ThumbnailScene } from './render.ts';
 import { saveThumbnailStyle } from './save-style.ts';
-import { resolvedStyle } from './style-layer.ts';
-import { thumbnailStyleTile } from './style-thumb.ts';
+import { forgetFailedStyles, resolvedStyle } from './style-layer.ts';
+import { styleContent, thumbnailStyleInput } from './style-input.ts';
+import type { ThumbnailStyleInput, ThumbnailStyleRows } from './style-input.ts';
 import type { SourceData } from './source-data.ts';
 import { ThumbnailSources } from './thumbnail-sources.ts';
 import { YoutubePanel } from './youtube-panel.ts';
@@ -80,28 +81,6 @@ const ARROWS: Readonly<Record<string, readonly [number, number]>> = {
   ArrowUp: [0, -1],
   ArrowDown: [0, 1],
 };
-
-/**
- * What the style rows are made from: the style in use and its option values, the styles on offer
- * and what the user does with them. (The studio adds its own state to make the rows; see
- * `studio/thumbnail-style-rows.ts`.)
- */
-export interface ThumbnailStyleInput {
-  readonly styleId: string;
-  readonly options: ThumbnailDesign['options'];
-  readonly styles: readonly StyleDefinition[];
-  readonly thumb: (style: StyleDefinition) => HTMLElement;
-  readonly onStyle: (styleId: string) => void;
-  readonly onInstalled: (pack: InstalledStylePack) => void;
-  readonly onOption: (key: string, value: OptionValue) => void;
-  readonly onReset: () => void;
-}
-
-/** The style picker and the rows under it, made by the studio. */
-export interface ThumbnailStyleRows {
-  picker(input: ThumbnailStyleInput): HTMLElement;
-  details(input: ThumbnailStyleInput): HTMLElement[];
-}
 
 export interface ThumbnailWorkspaceConfig {
   readonly state: StudioState;
@@ -351,6 +330,7 @@ export class ThumbnailWorkspace {
 
   /** The workspace is shown: its fonts and data are read (again, when they failed). */
   show(): void {
+    forgetFailedStyles();
     loadThumbnailFonts().then(
       () => {
         this.library.redrawStyles();
@@ -408,43 +388,13 @@ export class ThumbnailWorkspace {
     ]);
   }
 
-  /** What the style rows are made from, for the design as it is now. */
   private styleInput(): ThumbnailStyleInput {
     const { state } = this.config;
-    const resolved = resolvedStyle(this.scene());
-    const withOptions = (
-      style: StyleDefinition,
-      options: ThumbnailDesign['options'],
-      label: string,
-    ) => this.commit(applyStyle(state.committed.thumbnail, style.id, options), label);
-    return {
-      styleId: state.project.thumbnail.styleId,
-      options: state.project.thumbnail.options,
-      styles: currentStyles().stylesOf(THUMBNAIL_TYPE),
-      thumb: (style) => thumbnailStyleTile(style, this.scene(), style.id === resolved.styleId),
-      onStyle: (styleId) => {
-        const style = currentStyles().get(styleId);
-        if (style !== undefined)
-          withOptions(style, defaultOptions(style.options), 'Style of Thumbnail');
-      },
-      onInstalled: (pack) => {
-        const style = currentStyles().get(pack.manifest.id);
-        if (style !== undefined)
-          withOptions(style, defaultOptions(style.options), 'Style of Thumbnail');
-      },
-      onOption: (key, value) => {
-        const now = state.committed.thumbnail;
-        const style = currentStyles().get(now.styleId);
-        if (style === undefined) return;
-        const options = { ...resolveOptions(style.options, now.options).values, [key]: value };
-        withOptions(style, options, 'Option of Thumbnail');
-      },
-      onReset: () => {
-        const style = currentStyles().get(state.committed.thumbnail.styleId);
-        if (style !== undefined)
-          withOptions(style, defaultOptions(style.options), 'Reset options of Thumbnail');
-      },
-    };
+    return thumbnailStyleInput({
+      scene: () => this.scene(),
+      committed: () => state.committed.thumbnail,
+      commit: (design, label) => this.commit(design, label),
+    });
   }
 
   private scene(): ThumbnailScene {
@@ -562,7 +512,9 @@ export class ThumbnailWorkspace {
       return;
     }
     if (this.selected === STYLE_LAYER) {
-      this.body.replaceChildren(...this.styleContent());
+      this.body.replaceChildren(
+        ...styleContent(this.styleInput(), this.config.styleRows, this.styleName()),
+      );
       return;
     }
     this.body.replaceChildren(
@@ -578,18 +530,6 @@ export class ThumbnailWorkspace {
         pickPicture: () => this.pickPicture(),
       }),
     );
-  }
-
-  /** The Properties of the style's row: what the style is, then its options and pack. */
-  private styleContent(): HTMLElement[] {
-    const input = this.styleInput();
-    return [
-      el('div', { class: 'studio-insp__head thumb-props__head' }, [
-        el('span', { class: 'thumb-props__style', text: this.styleName() }),
-        el('span', { class: 'studio-insp__kind', text: 'Style · locked' }),
-      ]),
-      ...this.config.styleRows.details(input),
-    ];
   }
 
   /** The data shown, under the canvas: its source and a few of its values. */
