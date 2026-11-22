@@ -8,12 +8,7 @@
  * history (undone as the video's edits are), and its accent is the video's.
  */
 
-import {
-  THUMBNAIL_LIMITS,
-  THUMBNAIL_SIZES,
-  THUMBNAIL_TYPE_NAMES,
-  thumbnailData,
-} from '@ord/core';
+import { THUMBNAIL_LIMITS, THUMBNAIL_SIZES, THUMBNAIL_TYPE_NAMES, thumbnailData } from '@ord/core';
 import type {
   AddableThumbnailType,
   AssetRef,
