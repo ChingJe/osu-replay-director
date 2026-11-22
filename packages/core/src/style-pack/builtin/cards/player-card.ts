@@ -9,6 +9,7 @@
 import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { cardPack } from './card-pack.ts';
 import { ACCENT, anyOf } from './expr.ts';
+import { BANNER_RIGHT, CARD_WIDTH as WIDTH, CARD_X as X0, PANEL_RIGHT } from './geometry.ts';
 import {
   avatar,
   banner,
@@ -24,13 +25,6 @@ import type { PanelRow, PartContext } from './parts/index.ts';
 import { ACCENT_PARAM, ARC_CARD_TOKENS } from './tokens.ts';
 import type { CardTokens } from './tokens.ts';
 
-/** The card's left edge and width. */
-const X0 = 300;
-const WIDTH = 1320;
-/** The right edge of the figures on the banner, and of the labels over the chart. */
-const BANNER_RIGHT = 1584;
-const PANEL_RIGHT = 1590;
-
 const AVATAR = 164;
 /** The left edge of the name, past the avatar. */
 const NAME_X = 526;
@@ -38,13 +32,34 @@ const NAME_X = 526;
 const COVER = 'var(--cover) ? (player.cover ?? beatmap.background) : beatmap.background';
 const HAS_BADGES = "var(--badges) and (player.badges.text ?? '0') != '0'";
 const HAS_PLAYS = 'var(--playCount) and length(player.monthlyPlays) >= 2';
-const FACT_TESTS = [
-  'player.accuracy.text != null',
-  'player.playCount.text != null',
-  'player.playTime.text != null',
-  'player.level.text != null',
-];
+/** The facts of the row under the chart: the scene field of each, the id of its node and its label. */
+const PLAYER_FACTS = [
+  { id: 'accuracy', field: 'accuracy', name: 'accuracy' },
+  { id: 'plays', field: 'playCount', name: 'plays' },
+  { id: 'played', field: 'playTime', name: 'played' },
+  { id: 'level', field: 'level', name: 'level' },
+] as const;
+const FACT_TESTS = PLAYER_FACTS.map(({ field }) => `player.${field}.text != null`);
 const HAS_FACTS = `var(--facts) and ${anyOf(FACT_TESTS)}`;
+
+/** The room of the name of an offline card: the mods stand to the right of it. */
+const OFFLINE_NAME_ROOM = 440;
+/** The share of a glyph's width a digit of the rank takes in the numbers font, at most. */
+const RANK_GLYPH = 0.66;
+/** The most the country label takes, and the gaps round it. */
+const COUNTRY_ROOM = 70 + 2 * 20;
+
+/**
+ * How wide the name may be: what is left between the name's start and the rank, whose width is
+ * worked out from its number of characters (the longest a glyph of the numbers font is), at
+ * least 200 px and at most 520. The country label follows the name, so its room is taken off.
+ */
+function nameRoom(context: PartContext, tokens: CardTokens): string {
+  const left = BANNER_RIGHT - NAME_X - COUNTRY_ROOM;
+  return context.tests.use(
+    `clamp(${left} - length(player.globalRank.text ?? '') * ${tokens.sizes.rank * RANK_GLYPH}, 200, 520)`,
+  );
+}
 
 /** The name, with the country code after it, and the ranks under it. */
 function nameBlock(
@@ -65,7 +80,7 @@ function nameBlock(
       weight: 900,
       colour: 'theme.text',
       font: 'display',
-      fit: 520,
+      fit: online ? nameRoom(context, tokens) : OFFLINE_NAME_ROOM,
     }),
   ];
   if (online) {
@@ -247,7 +262,7 @@ function badgesRow(context: PartContext): PanelRow {
       cardText(context, {
         id: 'chart-title',
         text: 'Play count over time',
-        x: PANEL_RIGHT - X0 - 0,
+        x: PANEL_RIGHT - X0,
         y: 4,
         align: 'right',
         size: 22,
@@ -341,15 +356,10 @@ function factsRow(context: PartContext): PanelRow {
           width: WIDTH - 60,
           size: 30,
           enter: { delay: 1100, duration: 300, step: 90 },
-          facts: [
-            ['accuracy', 'accuracy'],
-            ['playCount', 'plays'],
-            ['playTime', 'played'],
-            ['level', 'level'],
-          ].map(([field, name], at) => ({
-            id: ['accuracy', 'plays', 'played', 'level'][at]!,
-            visible: FACT_TESTS[at]!,
-            pieces: piece(`player.${field}.text`, name!),
+          facts: PLAYER_FACTS.map(({ id, field, name }) => ({
+            id,
+            visible: `player.${field}.text != null`,
+            pieces: piece(`player.${field}.text`, name),
           })),
         }),
       ]),
@@ -492,7 +502,7 @@ function offlineNodes(context: PartContext, tokens: CardTokens): StyleNode {
                       size: 32,
                       weight: 700,
                       colour: 'theme.text',
-                      fit: 640,
+                      fit: 560,
                     }),
                     cardText(context, {
                       id: 'np-version',
@@ -500,7 +510,7 @@ function offlineNodes(context: PartContext, tokens: CardTokens): StyleNode {
                       size: 32,
                       weight: 700,
                       colour: ACCENT,
-                      fit: 300,
+                      fit: 220,
                     }),
                     cardText(context, {
                       id: 'np-artist',
@@ -508,7 +518,7 @@ function offlineNodes(context: PartContext, tokens: CardTokens): StyleNode {
                       size: 32,
                       weight: 700,
                       colour: 'theme.muted',
-                      fit: 360,
+                      fit: 280,
                     }),
                   ],
                 },

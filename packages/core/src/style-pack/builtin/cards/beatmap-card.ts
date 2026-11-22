@@ -7,6 +7,7 @@
 import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { cardPack } from './card-pack.ts';
 import { ACCENT, anyOf, cornerRadius } from './expr.ts';
+import { ATTRIBUTE_BARS, BANNER_RIGHT, CARD_WIDTH as WIDTH, CARD_X as X0 } from './geometry.ts';
 import {
   attributeBar,
   banner,
@@ -20,29 +21,40 @@ import type { Fact, PanelRow, PartContext } from './parts/index.ts';
 import { ACCENT_PARAM, ARC_CARD_TOKENS } from './tokens.ts';
 import type { CardTokens } from './tokens.ts';
 
-const X0 = 300;
-const WIDTH = 1320;
-const RIGHT = 1584;
+const RIGHT = BANNER_RIGHT;
 
-/** Where the title stops, so that it does not run into the star rating. */
-const TITLE_WIDTH = 700;
+/** The left edge of the titles, and the gap kept between them and the star rating. */
+const TITLES_X = 612;
+const TITLES_GAP = 24;
+/** The width of a glyph of the stars' text as a share of its size, at most, and its plate's padding. */
+const STARS_GLYPH = 0.66;
+const STARS_SIZE = 72;
+const STARS_PADDING = 22;
+/**
+ * The room of the version and of the mapper's name: with "mapped by" they end before the ranked
+ * line, which stands under the stars and takes at most about 280 px from the right edge.
+ */
+const VERSION_ROOM = 280;
+const CREATOR_ROOM = 220;
+
+/**
+ * How wide the title and the artist may be: up to the star rating's plate, whose width is worked
+ * out from the characters of its text (`★ ` and the number) at most as wide as the glyphs get.
+ */
+function titleRoom(context: PartContext): string {
+  const plate = `(length(beatmap.stars.text ?? '') + 2) * ${STARS_SIZE * STARS_GLYPH} + ${2 * STARS_PADDING}`;
+  return context.tests.use(`${RIGHT} - ${TITLES_X} - ${TITLES_GAP} - (${plate})`);
+}
 
 const HAS_CHART = 'var(--chart) and length(beatmap.strainCurve) >= 2';
 
-/** The four bars: AR, OD, CS and HP in two columns, each in its colour and full at its value. */
-const BARS = [
-  { name: 'AR', field: 'ar', detail: 'arMs', colour: '#7ee07a', full: 11 },
-  { name: 'OD', field: 'od', detail: 'odMs', colour: '#b98cff', full: 11 },
-  { name: 'CS', field: 'cs', detail: 'csPx', colour: '#ff7d7d', full: 10 },
-  { name: 'HP', field: 'hp', detail: undefined, colour: '#6f9bff', full: 10 },
-] as const;
 const BAR_WIDTH = 590;
 const BAR_GAP = 40;
 const BAR_ROW = 62;
 
 function barsRow(context: PartContext): PanelRow {
   const { motions } = context;
-  const bars = BARS.map((bar, at) => {
+  const bars = ATTRIBUTE_BARS.map((bar, at) => {
     const column = at % 2;
     const row = Math.floor(at / 2);
     return placed(
@@ -277,7 +289,7 @@ function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
     ),
     placed(
       'titles',
-      { x: 612, y: y + 26 },
+      { x: TITLES_X, y: y + 26 },
       [
         cardText(context, {
           id: 'title',
@@ -286,7 +298,7 @@ function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
           weight: 900,
           colour: 'theme.text',
           font: 'display',
-          fit: TITLE_WIDTH,
+          fit: titleRoom(context),
         }),
         cardText(context, {
           id: 'artist',
@@ -295,7 +307,7 @@ function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
           size: 30,
           weight: 700,
           colour: 'theme.muted',
-          fit: TITLE_WIDTH,
+          fit: titleRoom(context),
         }),
         {
           type: 'group',
@@ -312,7 +324,7 @@ function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
               size: 28,
               weight: 700,
               colour: ACCENT,
-              fit: 360,
+              fit: VERSION_ROOM,
             }),
             cardText(context, {
               id: 'mapped-by',
@@ -327,7 +339,7 @@ function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
               size: 28,
               weight: 700,
               colour: 'theme.text',
-              fit: 300,
+              fit: CREATOR_ROOM,
             }),
           ],
         },
@@ -338,6 +350,27 @@ function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
       'stars',
       { x: 0, y: y + 40 },
       [
+        // The plate is sized by the final text, kept clear, so that it does not grow while the
+        // number counts up.
+        cardText(context, {
+          id: 'stars-plate',
+          text: '★ {beatmap.stars.text}',
+          x: RIGHT - STARS_PADDING,
+          y: 0,
+          align: 'right',
+          size: STARS_SIZE,
+          weight: 900,
+          colour: 'alpha(#000000, 0)',
+          font: 'numbers',
+          flat: true,
+          extra: {
+            plate: {
+              fill: 'beatmap.stars.colour',
+              radius: cornerRadius(tokens, 10),
+              padding: [STARS_PADDING, 4],
+            },
+          },
+        }),
         cardText(context, {
           id: 'stars-text',
           text: motions.count(
@@ -345,21 +378,14 @@ function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
             { delay: 320, duration: 900 },
             { before: '★ ' },
           ),
-          x: RIGHT - 22,
+          x: RIGHT - STARS_PADDING,
           y: 0,
           align: 'right',
-          size: 72,
+          size: STARS_SIZE,
           weight: 900,
           colour: 'beatmap.stars.textColour',
           font: 'numbers',
           flat: true,
-          extra: {
-            plate: {
-              fill: 'beatmap.stars.colour',
-              radius: cornerRadius(tokens, 10),
-              padding: [22, 4],
-            },
-          },
         }),
       ],
       { motion: motions.from(40, 0, { delay: 240, duration: 520 }) },
