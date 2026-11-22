@@ -9,6 +9,7 @@ import { formatStars } from '../src/grades.ts';
 import { BUILTIN_PACKS } from '../src/style-pack/builtin/index.ts';
 import { CARD_MANIFESTS } from '../src/style-pack/builtin/cards/index.ts';
 import { SET_MANIFESTS } from '../src/style-pack/builtin/sets/index.ts';
+import { THUMBNAIL_MANIFESTS } from '../src/style-pack/builtin/thumbnails/index.ts';
 import type {
   FrameNode,
   GroupFrame,
@@ -68,6 +69,8 @@ describe('the built-in style packs', () => {
       ...SET_MANIFESTS.map((manifest) => manifest.id),
       // And the cards of the scenes.
       ...CARD_MANIFESTS.map((manifest) => manifest.id),
+      // And the thumbnails'.
+      ...THUMBNAIL_MANIFESTS.map((manifest) => manifest.id),
     ]);
     for (const { manifest } of BUILTIN_PACKS) {
       const result = validateStylePack(manifest, ['style.json'], { allowBuiltin: true });

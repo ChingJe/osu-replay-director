@@ -104,5 +104,6 @@ exports[`the style registry > keeps the ids of the built-in styles (stored layou
   "builtin:results.block",
   "builtin:results.hairline",
   "builtin:results.arcade",
+  "builtin:thumbnail.bold",
 ]
 `;

@@ -40,6 +40,7 @@ import { HIT_ERROR_UR } from './hit-error-ur.ts';
 import { IMAGE_PLAIN } from './image-plain.ts';
 import { CARD_MANIFESTS } from './cards/index.ts';
 import { SET_MANIFESTS } from './sets/index.ts';
+import { THUMBNAIL_MANIFESTS } from './thumbnails/index.ts';
 
 /** A built-in pack: its manifest and what the application derives from it. */
 export interface BuiltinPack {
@@ -83,6 +84,7 @@ const MANIFESTS: readonly StylePackManifest[] = [
   HEALTH_AVATAR,
   ...SET_MANIFESTS,
   ...CARD_MANIFESTS,
+  ...THUMBNAIL_MANIFESTS,
 ];
 
 /** The built-in packs, checked as a user's pack is; throws on the first one that is unsound. */
