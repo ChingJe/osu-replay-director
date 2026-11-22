@@ -10,7 +10,6 @@ import type { OptionValue, SceneChoice, SceneKind, StyleDefinition } from '@ord/
 import type { VideoClip } from '@ord/core/edit';
 import { el } from '../dom.ts';
 import { currentStyles } from '../render/pack/installed-packs.ts';
-import { scenePackOf } from '../scenes/create-scene-view.ts';
 import { drawnSceneTiming, lengthText } from '../scenes/drawn-timing.ts';
 import type { StudioState } from '../project/studio-state.ts';
 import { sceneName } from './timeline/labels.ts';
@@ -18,7 +17,6 @@ import { infoRow, withTip } from './panel/parts.ts';
 import type { PanelContext } from './panel/context.ts';
 import { styleSection } from './panel/style-section.ts';
 import { sceneStillThumb } from './scene-still-thumb.ts';
-import { sceneStyleThumb } from './thumbs.ts';
 import { projectTheme } from '../playback/video-look.ts';
 import { loadPrefs } from '../prefs/prefs-store.ts';
 
@@ -98,16 +96,12 @@ function sceneStyleRows(ctx: PanelContext, kind: SceneKind): HTMLElement[] {
     folds: ctx.styleFolds,
     files: ctx.files,
     thumb: (style) =>
-      scenePackOf(style.id) === undefined
-        ? sceneStyleThumb(style.id)
-        : sceneStillThumb(
-            style,
-            style.id === choice.styleId
-              ? resolveOptions(style.options, choice.options).values
-              : null,
-            projectTheme(state.project, loadPrefs()),
-            ctx.sceneData,
-          ),
+      sceneStillThumb(
+        style,
+        style.id === choice.styleId ? resolveOptions(style.options, choice.options).values : null,
+        projectTheme(state.project, loadPrefs()),
+        ctx.sceneData,
+      ),
     onStyle: (styleId) => {
       const style = currentStyles().get(styleId);
       if (style !== undefined) setScene(state, kind, freshChoice(style), `Style of ${name}`);

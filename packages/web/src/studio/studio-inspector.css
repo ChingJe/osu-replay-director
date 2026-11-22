@@ -188,7 +188,7 @@
   padding: var(--space-3) var(--space-1-5) 0;
 }
 
-/* Scene style thumbnails: a 16:9 miniature of where the style puts its parts. */
+/* Scene style thumbnails: the picture the style's pack draws, on the dark backdrop of a card. */
 .studio-scene-thumb {
   position: relative;
   aspect-ratio: 16 / 9;
@@ -197,71 +197,11 @@
   border-radius: 2px;
   background: linear-gradient(135deg, #1c1830, #0c1220);
 }
-.studio-scene-thumb[data-look='flat'] {
-  background: #0c0c0e;
-}
-/* The thumbnail of an installed pack's card: the picture the pack draws, on the dark backdrop of a card. */
 .studio-scene-thumb--still canvas {
   display: block;
   width: 100%;
   height: 100%;
 }
-.studio-scene-thumb i {
-  position: absolute;
-  display: grid;
-  place-items: center;
-  font-style: normal;
-}
-.studio-scene-thumb__card {
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 4px;
-  background: rgba(20, 23, 31, 0.7);
-}
-.studio-scene-thumb[data-look='flat'] .studio-scene-thumb__card,
-.studio-scene-thumb__band {
-  border: 1px solid #2f2f35;
-  border-radius: 1px;
-  background: #141416;
-}
-.studio-scene-thumb__dot {
-  border: 2px solid var(--color-accent);
-  border-radius: 50%;
-  background: #2b2f3a;
-}
-.studio-scene-thumb__line,
-.studio-scene-thumb__row {
-  border-radius: 1px;
-  background: rgba(237, 237, 240, 0.7);
-}
-.studio-scene-thumb__row {
-  background: rgba(255, 255, 255, 0.12);
-}
-.studio-scene-thumb__tile {
-  border-radius: 1px;
-  background: rgba(255, 255, 255, 0.1);
-}
-.studio-scene-thumb__area {
-  border-bottom: 1px solid var(--color-accent);
-  background: linear-gradient(to top, rgba(124, 196, 255, 0.3), transparent);
-}
-.studio-scene-thumb__bars {
-  background: repeating-linear-gradient(to bottom, var(--color-accent) 0 2px, transparent 2px 9px);
-  opacity: 0.8;
-}
-.studio-scene-thumb__text,
-.studio-scene-thumb__ring {
-  color: #f2c94c;
-  font: italic 900 14px/1 var(--font-display);
-}
-.studio-scene-thumb__ring {
-  border: 1px solid #404048;
-  border-radius: 50%;
-  background: #141416;
-  font:
-    600 16px/1 'Saira Semi Condensed',
-    var(--font-ui);
-}
-
 .studio-row--off {
   opacity: 0.45;
 }

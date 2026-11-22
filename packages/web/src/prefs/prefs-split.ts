@@ -50,7 +50,7 @@ export function splitPrefs(prefs: Prefs): { portable: SettingsObject; machine: S
       video: without(exported.video, 'encoder'),
       output: { fileNameTemplate: exported.output.fileNameTemplate },
       timeline: exported.timeline,
-      scenes: exported.scenes,
+      accent: exported.accent,
       rangeFade: exported.rangeFade,
     },
     shortcuts: prefs.shortcuts,

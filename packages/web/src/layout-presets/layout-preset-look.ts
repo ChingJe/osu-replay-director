@@ -115,7 +115,7 @@ export function lookFromParts(
     look.layout = resolveLayout(structuredClone(parts.layout), currentStyles()).layout;
   }
   if (parts.theme !== undefined) {
-    const classic = classicThemeWithAccent(prefs.export.scenes.accent);
+    const classic = classicThemeWithAccent(prefs.export.accent);
     look.theme = sameData(parts.theme, classic) ? null : structuredClone(parts.theme);
   }
   if (parts.thumb !== undefined) look.thumbnail = structuredClone(parts.thumb);

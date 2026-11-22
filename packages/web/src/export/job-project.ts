@@ -21,7 +21,7 @@ export async function openJobProject(
   prefs: Pick<Prefs, 'export'>,
   layoutPreset: LayoutPreset | undefined,
 ): Promise<OpenedProject> {
-  const scenes = settingsScenes(prefs.export);
+  const scenes = settingsScenes();
   const latest = latestVersion(await call('projects.list', {}), projectPlay.replay(replayId));
   const stored = latest === null ? null : await loadStoredProject(latest.id, { peek: true });
   return startNewProject(

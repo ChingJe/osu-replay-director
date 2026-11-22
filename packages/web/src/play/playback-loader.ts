@@ -311,7 +311,7 @@ function failOf(failTime: number | null): { fail?: FailPlan } {
   if (failTime === null) return {};
   const prefs = loadPrefs();
   const { style, effectMs } = prefs.export.timeline.failure;
-  const theme = classicThemeWithAccent(prefs.export.scenes.accent);
+  const theme = classicThemeWithAccent(prefs.export.accent);
   return {
     fail: {
       time: failTime,

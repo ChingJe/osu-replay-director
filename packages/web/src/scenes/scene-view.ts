@@ -1,26 +1,9 @@
 /**
- * Draws a scene (`SceneTemplate` with its `SceneData`) with PixiJS at any instant of the scene,
- * for the player's preview and the export alike: a pure function of the scene time (no real-time
- * animation), laid out in the 1920x1080 frame and scaled to the output's height like the
- * widgets. Text and colours follow the video's component theme. Elements whose data is missing
- * are not drawn.
- *
- * The card is transparent: it draws no background, so whatever lies under it shows (the beatmap's
- * picture is a clip of its own on the time line). The card (everything the template places) fades
- * and grows in over `inMs` and fades out over the last `outMs`, and each element appears by its
- * own motion (see `scene-timing.ts`). A frame of another shape keeps the card at the frame's
- * height, centred.
+ * What a scene's view offers the player's preview and the export: a display to put on a stage,
+ * laid out for the output's frame and drawn at any instant of the scene (`ScenePackView`).
  */
 
-import { Container, Text } from 'pixi.js';
-import type { ComponentTheme, OptionValues, SceneData, SceneRect, SceneTemplate } from '@ord/core';
-import { loadHudFont } from '../render/hud/font.ts';
-import { createElementView } from './scene-elements.ts';
-import { arrangeScene } from './scene-layout.ts';
-import { elementShown } from './scene-rules.ts';
-import { scenePalette } from './scene-style.ts';
-import type { ElementView } from './scene-style.ts';
-import { cardLook, motionLook, motionProgress, templateTime } from './scene-timing.ts';
+import type { Container } from 'pixi.js';
 
 export interface SceneView {
   /** What the scene draws, in the frame's pixels; the caller puts it on its stage. */
@@ -30,118 +13,4 @@ export interface SceneView {
   /** Shows the scene at `sceneTime` (ms since its start) of a scene lasting `duration` ms. */
   update(sceneTime: number, duration: number): void;
   destroy(): void;
-}
-
-const FRAME = { width: 1920, height: 1080 } as const;
-
-/**
- * Loads the fonts the scenes draw with: Inter, and the other shipped fonts a theme can name
- * (where one is not available on the page, Inter stands in).
- */
-function loadSceneFonts(): Promise<void> {
-  return loadHudFont();
-}
-
-interface PlacedElement {
-  view: ElementView;
-  holder: Container;
-  rect: SceneRect;
-  motion: SceneTemplate['elements'][number]['enter'];
-}
-
-/**
- * A built-in card: the template it is drawn from and the style's option values. (The built-in
- * cards are still templates; a card of a style pack is a `ScenePackView`.)
- */
-export interface TemplateLook {
-  readonly template: SceneTemplate;
-  readonly options: OptionValues;
-}
-
-/** The scene as PixiJS draws it; made by `createTemplateSceneView` once its fonts are loaded (exported for the tests). */
-export class PixiSceneView implements SceneView {
-  readonly display = new Container();
-  private readonly card = new Container();
-  private readonly placed: PlacedElement[] = [];
-  /** Frame pixels per template pixel. */
-  private frameScale = 1;
-
-  private readonly template: SceneTemplate;
-
-  constructor(
-    { template, options }: TemplateLook,
-    data: SceneData,
-    theme: Readonly<ComponentTheme>,
-  ) {
-    this.template = template;
-    this.display.addChild(this.card);
-
-    const context = { data, palette: scenePalette(theme) };
-    const shown = new Set(
-      template.elements.filter((element) => elementShown(element, data, options)).map((e) => e.id),
-    );
-    const rects = arrangeScene(template.elements, shown);
-    for (const element of template.elements) {
-      const rect = rects.get(element.id);
-      if (!rect) continue;
-      const view = createElementView(element, rect, context);
-      const holder = new Container();
-      holder.addChild(view.display);
-      this.card.addChild(holder);
-      this.placed.push({ view, holder, rect, motion: element.enter });
-    }
-  }
-
-  layout(frame: { width: number; height: number }): void {
-    const scale = frame.height / FRAME.height;
-    this.frameScale = scale;
-    this.card.scale.set(scale);
-    this.card.pivot.set(FRAME.width / 2, FRAME.height / 2);
-    this.card.position.set(frame.width / 2, frame.height / 2);
-    const resolution = Math.max(1, scale);
-    const sharpen = (node: Container): void => {
-      if (node instanceof Text) node.resolution = resolution;
-      for (const child of node.children) sharpen(child as Container);
-    };
-    sharpen(this.card);
-  }
-
-  update(sceneTime: number, duration: number): void {
-    const look = cardLook(this.template, sceneTime, duration);
-    this.card.alpha = look.alpha;
-    this.card.scale.set(this.frameScale * look.scale);
-    const time = templateTime(sceneTime, duration, this.template.idealMs);
-    for (const { view, holder, rect, motion } of this.placed) {
-      const progress = motionProgress(motion, time);
-      const elapsed = time - motion.delayMs;
-      view.update(progress, elapsed);
-      if (view.ownMotion) {
-        holder.position.set(rect.x, rect.y);
-        continue;
-      }
-      const moved = motionLook(motion.effect, progress, rect.x + rect.width / 2 > FRAME.width / 2);
-      holder.alpha = moved.alpha;
-      holder.visible = moved.alpha > 0;
-      holder.pivot.set(rect.width / 2, rect.height / 2);
-      holder.scale.set(moved.scale);
-      holder.position.set(rect.x + rect.width / 2 + moved.dx, rect.y + rect.height / 2 + moved.dy);
-    }
-  }
-
-  destroy(): void {
-    this.display.destroy({ children: true });
-  }
-}
-
-/**
- * Creates the view of a scene once the fonts it draws with are loaded: its template, with the
- * elements its style's switches leave out (`options`) left out.
- */
-export async function createTemplateSceneView(
-  look: TemplateLook,
-  data: SceneData,
-  theme: Readonly<ComponentTheme>,
-): Promise<SceneView> {
-  await loadSceneFonts();
-  return new PixiSceneView(look, data, theme);
 }

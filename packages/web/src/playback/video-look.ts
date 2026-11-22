@@ -53,7 +53,7 @@ export function projectTheme(
   project: Pick<ProjectVideo, 'theme'>,
   prefs: Pick<Prefs, 'export'>,
 ): ComponentTheme {
-  return project.theme ?? classicThemeWithAccent(prefs.export.scenes.accent);
+  return project.theme ?? classicThemeWithAccent(prefs.export.accent);
 }
 
 /** What the player's renderer reads of the time line: the element clock, what each element shows and where the playfield is. */

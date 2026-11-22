@@ -277,7 +277,7 @@ function showPlayback(
     showHit300: prefs.showHit300,
     playback: prefs.playback,
     timelineRules: prefs.export.timeline,
-    scenes: settingsScenes(prefs.export),
+    scenes: settingsScenes(),
     output,
     master,
     volume: prefs.volume,

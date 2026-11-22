@@ -41,7 +41,6 @@ import type { Container, RenderTexture } from 'pixi.js';
 import { BackgroundView } from '../../render/background-view.ts';
 import { createFailureEffect } from '../../scenes/failure-effect.ts';
 import type { FailureEffect } from '../../scenes/failure-effect.ts';
-import { parseColour } from '../../scenes/scene-style.ts';
 import type { SceneView } from '../../scenes/scene-view.ts';
 import { SKIN_HEALTH_STYLE } from '../../render/hud/element-layers.ts';
 import type { ElementLayers } from '../../render/hud/element-layers.ts';
@@ -614,4 +613,9 @@ export class Compositor {
     this.background?.destroy();
     this.kit.destroy();
   }
+}
+
+/** `#rrggbb` as a number; the fallback for anything else. */
+function parseColour(hex: string, fallback: number): number {
+  return /^#[0-9a-f]{6}$/i.test(hex) ? Number.parseInt(hex.slice(1), 16) : fallback;
 }

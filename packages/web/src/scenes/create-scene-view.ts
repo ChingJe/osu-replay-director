@@ -1,15 +1,13 @@
 /**
  * Makes the view of a scene from what a project or a job keeps of it (a style and its option
- * values): a card of an installed style pack is a `ScenePackView`; a built-in card is still drawn
- * from its template (`PixiSceneView`), until the built-in cards are style packs too.
+ * values): a card is a `ScenePackView` of its pack, built in or installed.
  */
 
-import { BUILTIN_PACKS, sceneStyleTemplate } from '@ord/core';
+import { BUILTIN_PACKS } from '@ord/core';
 import type { ComponentTheme, SceneChoice, SceneData } from '@ord/core';
 import { installedPacks } from '../render/pack/installed-packs.ts';
 import { createScenePackView } from './scene-pack-view.ts';
 import type { ScenePackSource } from './scene-pack-view.ts';
-import { createTemplateSceneView } from './scene-view.ts';
 import type { SceneView } from './scene-view.ts';
 
 /**
@@ -45,7 +43,5 @@ export async function createSceneView(
       { avatar: images.avatar, background: data.beatmap.backgroundUrl },
     );
   }
-  const template = sceneStyleTemplate(choice.styleId);
-  if (template === null) throw new Error(`No drawing for the scene style ${choice.styleId}`);
-  return createTemplateSceneView({ template, options: choice.options }, data, theme);
+  throw new Error(`No drawing for the scene style ${choice.styleId}`);
 }

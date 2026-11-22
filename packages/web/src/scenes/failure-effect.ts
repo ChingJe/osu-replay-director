@@ -20,12 +20,10 @@ import { ColorMatrixFilter, Container, Graphics } from 'pixi.js';
 import type { ColorMatrix, Filter } from 'pixi.js';
 import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import { clampUnit } from '@ord/core';
-import type { ComponentTheme, FailureStyle, SceneData, SceneElement } from '@ord/core';
+import type { ComponentTheme, FailureStyle, SceneData } from '@ord/core';
 import type { LookTarget, StageLook } from '../render/types.ts';
-import { drawStamp } from './scene-elements.ts';
-import { elementShown, fillSceneText } from './scene-rules.ts';
-import { labelOptions, placeText, sceneLabel, scenePalette } from './scene-style.ts';
-import type { ScenePalette } from './scene-style.ts';
+import { drawStamp, drawStampNote, stampNote, stampPalette } from './failure-stamp.ts';
+import type { StampPalette } from './failure-stamp.ts';
 import { easeOut } from './scene-timing.ts';
 
 export interface FailureEffect {
@@ -82,24 +80,10 @@ const FREEZE_DARKEN = 0.35;
 const FRAME_WIDTH = 1920;
 const FRAME_HEIGHT = 1080;
 
-/** The freeze stamp and the line under it, as scene elements centred in the 1920x1080 frame. */
-const STAMP: SceneElement = {
-  id: 'stamp',
-  type: 'stamp',
-  rect: { x: 550, y: 330, width: 820, height: 220 },
-  style: { size: 150, weight: 800, colour: 'judgement', align: 'center', font: 'display' },
-  enter: { delayMs: 0, durationMs: 200, effect: 'fade' },
-  requires: [],
-};
-const STAMP_NOTE: SceneElement = {
-  id: 'stamp-note',
-  type: 'text',
-  rect: { x: 550, y: 600, width: 820, height: 50 },
-  text: 'Failed at {play.failedAt} · {play.failedFraction} of the map',
-  style: { size: 38, weight: 600, colour: 'text', align: 'center', font: 'body' },
-  enter: { delayMs: 0, durationMs: 200, effect: 'fade' },
-  requires: ['failed'],
-};
+/** The freeze stamp and the line under it, centred in the 1920x1080 frame. */
+const STAMP = { rect: { x: 550, y: 330, width: 820, height: 220 }, size: 150 } as const;
+/** The line under the stamp: its box in the frame. */
+const NOTE = { x: 550, y: 600, width: 820, height: 50 } as const;
 
 const IDENTITY: ColorMatrix = [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0];
 
@@ -235,8 +219,7 @@ class FreezeEffect extends BaseEffect {
   private readonly stamp = new Container();
   /** Whether the stamp is drawn (on the first update, like the filter). */
   private stampDrawn = false;
-  private readonly data: SceneData | null;
-  private readonly palette: ScenePalette;
+  private readonly palette: StampPalette;
   /** The line under the stamp; null when the play has no fail to tell. */
   private readonly note: string | null;
   private readonly below: boolean;
@@ -245,13 +228,8 @@ class FreezeEffect extends BaseEffect {
     super();
     this.below = options.colour === 'below';
     this.display.addChild(this.stamp);
-    const { data } = options;
-    this.data = data;
-    this.palette = scenePalette(options.theme);
-    this.note =
-      data !== null && elementShown(STAMP_NOTE, data)
-        ? fillSceneText(STAMP_NOTE.text ?? '', data)
-        : null;
+    this.palette = stampPalette(options.theme);
+    this.note = stampNote(options.data);
   }
 
   protected time(at: number): number {
@@ -261,22 +239,19 @@ class FreezeEffect extends BaseEffect {
   /** Draws the stamp and its line, in template pixels about the stamp's centre. */
   private drawStamp(): void {
     for (const child of this.stamp.removeChildren()) child.destroy({ children: true });
-    const { rect, style } = STAMP;
+    const { rect } = STAMP;
     const centre = { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
-    const drawn = drawStamp(style.size, rect, this.palette);
+    const drawn = drawStamp(STAMP.size, rect, this.palette);
     drawn.position.set(-rect.width / 2, -rect.height / 2);
     this.stamp.addChild(drawn);
-    if (this.note !== null && this.data !== null) {
-      const note = STAMP_NOTE;
-      const label = sceneLabel(
-        this.note,
-        labelOptions(note.style, { palette: this.palette, data: this.data }),
-        this.palette,
+    if (this.note !== null) {
+      this.stamp.addChild(
+        drawStampNote(
+          this.note,
+          { width: NOTE.width, y: NOTE.y + NOTE.height / 2 - centre.y },
+          this.palette,
+        ),
       );
-      placeText(label, note.style.align, note.rect.x - centre.x, 0, note.rect.width);
-      label.anchor.y = 0.5;
-      label.y = note.rect.y + note.rect.height / 2 - centre.y;
-      this.stamp.addChild(label);
     }
   }
 

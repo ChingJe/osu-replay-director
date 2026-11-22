@@ -65,7 +65,6 @@ import type {
   LayoutPresetTracks,
   TimelineRules,
 } from '@ord/core/edit';
-import type { ExportPrefs } from '../prefs/export-prefs.ts';
 import { PlayLoadError } from '../playback/load.ts';
 import type { ProjectScenes } from '../playback/video-look.ts';
 import { currentStyles, installedPacks } from '../render/pack/installed-packs.ts';
@@ -295,9 +294,9 @@ function readKept(value: unknown): KeptProject | null {
   };
 }
 
-/** The scenes the export settings give: the intro cards centred or to the left, the classic results. */
-export function settingsScenes(settings: Pick<ExportPrefs, 'scenes'>): ProjectScenes {
-  return builtinSceneChoices(settings.scenes);
+/** The scenes of a new project: the Arc cards. */
+export function settingsScenes(): ProjectScenes {
+  return builtinSceneChoices();
 }
 
 /**

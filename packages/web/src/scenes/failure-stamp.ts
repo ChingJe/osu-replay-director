@@ -1,0 +1,135 @@
+/**
+ * What the freeze failure effect draws: the FAILED stamp (red letters in a red frame, turned
+ * slightly) and the line under it that says where the play failed and how much of the beatmap it
+ * got through. Text and colours follow the video's component theme.
+ */
+
+import { Container, Graphics, Text } from 'pixi.js';
+import type { TextStyleFontWeight } from 'pixi.js';
+import { sceneText } from '@ord/core';
+import type { ComponentTheme, SceneData } from '@ord/core';
+import { videoFontFamily } from '../render/hud/font.ts';
+import { colourOf, widgetColours } from '../render/hud/widget.ts';
+
+/** What the stamp takes from a component theme. */
+export interface StampPalette {
+  /** The failure colour: the theme's miss colour. */
+  readonly failed: number;
+  readonly text: number;
+  /** The font lists of the display and body roles. */
+  readonly fonts: Readonly<Record<'display' | 'body', string[]>>;
+  /** The strength (0–1) of the soft shadow under text. */
+  readonly textShadow: number;
+}
+
+/** A theme font's list, each family once (Inter stands in for the others). */
+function fontList(id: ComponentTheme['fonts']['body']): string[] {
+  return [...new Set(videoFontFamily(id))];
+}
+
+/** The stamp's look of `theme`. */
+export function stampPalette(theme: Readonly<ComponentTheme>): StampPalette {
+  return {
+    failed: widgetColours(theme).judgement.miss,
+    text: colourOf(theme.colours.text),
+    fonts: { display: fontList(theme.fonts.display), body: fontList(theme.fonts.body) },
+    textShadow: theme.text.shadow,
+  };
+}
+
+/** The line under the stamp for `data`; null for a play that did not fail. */
+export function stampNote(data: SceneData | null): string | null {
+  if (data === null || data.play.failed === null) return null;
+  const at = sceneText(data, 'play.failedAt');
+  const share = sceneText(data, 'play.failedFraction');
+  return at === null || share === null ? null : `Failed at ${at} · ${share} of the map`;
+}
+
+/** A line of text at the top left of its place, in the theme's fonts (callers place it). */
+function line(
+  content: string,
+  options: {
+    size: number;
+    weight: number;
+    fill: number;
+    font: 'display' | 'body';
+    letterSpacing?: number;
+    glow?: number;
+  },
+  palette: StampPalette,
+): Text {
+  const { glow } = options;
+  const shadow = glow === undefined && palette.textShadow > 0;
+  return new Text({
+    text: content,
+    style: {
+      fontFamily: palette.fonts[options.font],
+      fontSize: options.size,
+      fontWeight: String(options.weight) as TextStyleFontWeight,
+      fill: options.fill,
+      letterSpacing: (options.letterSpacing ?? 0) * options.size,
+      // Room around the letters for the shadow or glow, which would otherwise be cut off.
+      padding: glow === undefined ? 12 : 48,
+      dropShadow:
+        glow === undefined
+          ? shadow && {
+              color: 0x000000,
+              alpha: palette.textShadow,
+              blur: 8,
+              distance: 2,
+              angle: Math.PI / 2,
+            }
+          : { color: glow, alpha: 0.45, blur: 30, distance: 0, angle: 0 },
+    },
+  });
+}
+
+/** The FAILED stamp: red letters in a red frame, turned slightly, centred in `size`. */
+export function drawStamp(
+  fontSize: number,
+  size: { width: number; height: number },
+  palette: StampPalette,
+): Container {
+  const stamp = new Container();
+  const label = line(
+    'FAILED',
+    {
+      size: fontSize,
+      weight: 900,
+      fill: palette.failed,
+      letterSpacing: 0.12,
+      font: 'display',
+      glow: palette.failed,
+    },
+    palette,
+  );
+  label.anchor.set(0.5);
+  const width = label.width + fontSize * 0.5;
+  const height = fontSize * 1.25;
+  const border = Math.max(4, fontSize / 15);
+  const frame = new Graphics()
+    .roundRect(-width / 2, -height / 2, width, height, fontSize * 0.17)
+    .fill({ color: 0x140408, alpha: 0.45 })
+    .stroke({ width: border, color: palette.failed, alignment: 0.5 });
+  label.x = fontSize * 0.06;
+  stamp.addChild(frame, label);
+  stamp.rotation = (-7 * Math.PI) / 180;
+  stamp.position.set(size.width / 2, size.height / 2);
+  const fit = Math.min(1, (size.width * 0.98) / width, (size.height * 1.3) / height);
+  stamp.scale.set(fit);
+  const holder = new Container();
+  holder.addChild(stamp);
+  return holder;
+}
+
+/** The line under the stamp, centred on x 0 in a box `width` wide, its middle at `y`. */
+export function drawStampNote(
+  content: string,
+  box: { width: number; y: number },
+  palette: StampPalette,
+): Text {
+  const label = line(content, { size: 38, weight: 600, fill: palette.text, font: 'body' }, palette);
+  label.anchor.set(0.5, 0.5);
+  label.position.set(0, box.y);
+  return label;
+}

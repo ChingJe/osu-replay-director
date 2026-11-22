@@ -10,9 +10,9 @@
  */
 
 import {
+  CLASSIC_THEME,
   AAC_BITRATES,
   DEFAULT_FILE_NAME_TEMPLATE,
-  DEFAULT_SCENE_STYLE,
   DEFAULT_VIDEO_SETTINGS,
   FFMPEG_VIDEO_ENCODERS,
   FRAME_RATES,
@@ -22,7 +22,7 @@ import {
   QUALITY_PRESETS,
   WEBCODECS_CODECS,
 } from '@ord/core';
-import type { EncoderSettings, OutputSettings, SceneStyle, VideoSettings } from '@ord/core';
+import type { EncoderSettings, OutputSettings, VideoSettings } from '@ord/core';
 import {
   CARD_RULE_LIMITS,
   DEFAULT_MIX_RULES,
@@ -103,6 +103,9 @@ export interface RangeFadePrefs {
   readonly ms: number;
 }
 
+/** The accent of the classic theme (Sky). */
+const DEFAULT_ACCENT = CLASSIC_THEME.accent;
+
 /** Off, and a second long when it is switched on. */
 export const DEFAULT_RANGE_FADE: RangeFadePrefs = Object.freeze({ enabled: false, ms: 1000 });
 
@@ -112,7 +115,8 @@ export interface ExportPrefs {
   readonly output: OutputSettings;
   /** The rules a new project's time line is laid out by (the cards, the failure, the music, the mix). */
   readonly timeline: TimelineRules;
-  readonly scenes: SceneStyle;
+  /** The accent colour of the classic theme the cards and widgets are drawn in, `#rrggbb` (lower case). */
+  readonly accent: string;
   readonly rangeFade: RangeFadePrefs;
 }
 
@@ -120,7 +124,7 @@ export const DEFAULT_EXPORT_PREFS: ExportPrefs = Object.freeze({
   video: DEFAULT_VIDEO_SETTINGS,
   output: Object.freeze({ folder: null, fileNameTemplate: DEFAULT_FILE_NAME_TEMPLATE }),
   timeline: DEFAULT_TIMELINE_RULES,
-  scenes: DEFAULT_SCENE_STYLE,
+  accent: DEFAULT_ACCENT,
   rangeFade: DEFAULT_RANGE_FADE,
 });
 
@@ -360,15 +364,8 @@ function parseEdges(value: unknown, fallback: CardEdgeRules): CardEdgeRules {
   };
 }
 
-function parseSceneStyle(value: unknown): SceneStyle {
-  const source = record(value);
-  return {
-    accent:
-      typeof source.accent === 'string' && /^#[0-9a-f]{6}$/.test(source.accent)
-        ? source.accent
-        : DEFAULT_SCENE_STYLE.accent,
-    align: oneOf(['center', 'left'] as const, source.align, DEFAULT_SCENE_STYLE.align),
-  };
+function parseAccent(value: unknown): string {
+  return typeof value === 'string' && /^#[0-9a-f]{6}$/.test(value) ? value : DEFAULT_ACCENT;
 }
 
 function parseRangeFade(value: unknown): RangeFadePrefs {
@@ -386,7 +383,7 @@ export function parseExportPrefs(value: unknown): ExportPrefs {
     video: parseVideo(source.video),
     output: parseOutput(source.output),
     timeline: parseTimelineRules(source.timeline),
-    scenes: parseSceneStyle(source.scenes),
+    accent: parseAccent(source.accent),
     rangeFade: parseRangeFade(source.rangeFade),
   };
 }
