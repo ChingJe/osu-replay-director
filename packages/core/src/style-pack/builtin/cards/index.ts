@@ -7,6 +7,11 @@
 import type { StylePackManifest } from '../../types.ts';
 import { BEATMAP_CARD_ARC } from './beatmap-card.ts';
 import { PLAYER_CARD_ARC } from './player-card.ts';
+import { RESULTS_ARC } from './results.ts';
 
 /** The packs of the cards, in the order their styles are listed. */
-export const CARD_MANIFESTS: readonly StylePackManifest[] = [PLAYER_CARD_ARC, BEATMAP_CARD_ARC];
+export const CARD_MANIFESTS: readonly StylePackManifest[] = [
+  PLAYER_CARD_ARC,
+  BEATMAP_CARD_ARC,
+  RESULTS_ARC,
+];
