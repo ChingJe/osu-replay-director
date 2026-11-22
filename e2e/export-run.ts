@@ -8,12 +8,10 @@ import type { ExportJob, ExportQueueItem, PlayExtent, ReplayInfo } from '@ord/co
 import type { Page } from 'playwright';
 import { expect } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
-import { programClipsOf } from './edit-timeline.ts';
 import type { ZipEntry } from '../test-support/archives.ts';
 import { FFMPEG, FFPROBE } from '../test-support/ffmpeg.ts';
 import { answerImportDialog, invoke, screenshotDir } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
-import type { ProgramClip } from '../test-support/program-settings.ts';
 
 /**
  * The folder an export test writes its sample frames to: `ORD_EXPORT_FRAMES_DIR` when set, else
@@ -384,11 +382,6 @@ export async function exportedExtent(page: Page, item: ExportQueueItem): Promise
   if (extent === null)
     throw new Error('The test hook has nothing of the export (not a test build?)');
   return extent;
-}
-
-/** The clips of the main track of export `item`'s time line, as the former program had them. */
-export function exportedClips(item: ExportQueueItem): ProgramClip[] {
-  return programClipsOf(item.job.timeline);
 }
 
 /** The names a finished export's fingerprint files were given, by their base name (to number repeats). */

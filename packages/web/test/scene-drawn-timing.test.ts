@@ -6,7 +6,6 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { validateStylePack } from '@ord/core';
 import type { InstalledStylePack, StylePackManifest } from '@ord/core';
 import { scenePackManifest } from '../../../test-support/scene-pack.ts';
-import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import { settingsScenes } from '../src/project/project.ts';
 import { setInstalledPacks } from '../src/render/pack/installed-packs.ts';
 import { drawnSceneTiming, lengthText } from '../src/scenes/drawn-timing.ts';

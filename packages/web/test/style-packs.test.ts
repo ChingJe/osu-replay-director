@@ -18,7 +18,6 @@ import { defaultLayout } from '@ord/core';
 import { optionGroups } from '../src/studio/panel/style-section.ts';
 import { packUse, removalWarning } from '../src/studio/style-packs.ts';
 import { rowEnabled } from '../src/ui/options-form.ts';
-import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import { settingsScenes } from '../src/project/project.ts';
 
 const HASH = 'e'.repeat(64);

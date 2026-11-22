@@ -14,7 +14,6 @@ import type { ReplayRank } from '../api-library.ts';
 import type { OsuBeatmap, OsuRankStatus, OsuScore, OsuUser } from '../api-osu.ts';
 import type { StrainPeaks } from '../api-performance.ts';
 import { clampUnit } from '../math.ts';
-import type { SceneKind } from '../scene-kinds.ts';
 import type { AppliedMod } from '../mods.ts';
 import { formatAccuracy, gradeLetter } from '../grades.ts';
 import type { HitCounts } from '../rules/results.ts';

@@ -209,18 +209,7 @@ export * from './widgets/leaderboard-filter.ts';
 export { mergeLeaderboards, rankingOrder } from './widgets/leaderboard-merge.ts';
 export { isLeaderboardFilterKey } from './style-pack/leaderboard-filter-options.ts';
 export * from './scenes/scene-data.ts';
-export {
-  MIN_STRAIN_SECTIONS,
-  agoText,
-  scoreRow,
-  strainCurve,
-  strainPoints,
-  thisPlayRow,
-  topPlaysNow,
-} from './scenes/scene-charts.ts';
-export type { TopPlayRow } from './scenes/scene-charts.ts';
 export { scenePictureUrls } from './scenes/scene-pictures.ts';
-export { countUpText } from './style-pack/run/text-functions.ts';
 export {
   BUILTIN_ELEMENTS,
   LAYOUT_RECT_LIMITS,
