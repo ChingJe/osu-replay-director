@@ -30,7 +30,6 @@ import type { ScreenState } from './library-state.ts';
 import { LibraryTabs } from './library-tabs.ts';
 import type { LibraryViewOptions } from './library-types.ts';
 import { PreviewPlayer } from './preview-audio.ts';
-import { RefreshPacer } from './refresh-pacer.ts';
 
 /** How long the prefs wait for more changes before they are saved, ms. */
 const SAVE_DELAY_MS = 400;
@@ -55,10 +54,6 @@ export class LibraryScreen {
   readonly footer: HTMLElement;
   readonly backdrop: ReturnType<typeof createBackdrop>;
   #saveTimer = 0;
-  /** Refreshes the lists when the library changed, but not while a list is scrolled. */
-  readonly #changePacer = new RefreshPacer(() => {
-    this.data.refresh().catch((error) => this.reportError(error));
-  });
   #stopListening: () => void = () => {};
   #stopProgress: () => void = () => {};
 
@@ -141,12 +136,6 @@ export class LibraryScreen {
       dropzone,
     ]);
     root.replaceChildren(screen);
-    // Scroll events do not bubble; the lists' are heard on the way down.
-    screen.addEventListener('scroll', () => this.#changePacer.scrolled(), {
-      capture: true,
-      passive: true,
-      signal: this.lifetime.signal,
-    });
     this.backdrop = createBackdrop(screen, currentBackdrop(this.prefs.appearance));
     this.tabs.topBar.searchInput.value = this.state.search;
     listenLibraryKeys(
@@ -307,7 +296,9 @@ export class LibraryScreen {
     this.#stopProgress = onEvent(window.ord, 'library.ppProgress', (progress) =>
       this.tabs.listHead.showPerformance(progress),
     );
-    this.#stopListening = onLibraryChanged(window.ord, () => this.#changePacer.request());
+    this.#stopListening = onLibraryChanged(window.ord, () => {
+      this.data.refresh().catch((error) => this.reportError(error));
+    });
   }
 
   dispose(): void {
@@ -329,7 +320,6 @@ export class LibraryScreen {
     this.data.dispose();
     this.#stopListening();
     this.#stopProgress();
-    this.#changePacer.dispose();
     this.tabs.sourcesBar.dispose();
     this.tabs.queuePanel.dispose();
     this.lifetime.abort();
