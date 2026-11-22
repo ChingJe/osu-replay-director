@@ -277,4 +277,21 @@ describe('drawing one after another', () => {
     expect(fakes.textures).toHaveLength(2);
     expect(target.drawImage).toHaveBeenCalledTimes(2);
   });
+
+  it('paints nothing when the request is superseded while its picture is cached or being drawn', async () => {
+    const still = new StillPack();
+    await still.paint(request(), target);
+    vi.mocked(target.drawImage).mockClear();
+    // A cache hit comes back at once, but the caller no longer wants it by the time it does.
+    let wanted = true;
+    const hit = still.paint(request(), target, () => wanted);
+    wanted = false;
+    await hit;
+    expect(target.drawImage).not.toHaveBeenCalled();
+    // A picture drawn for a request that was wanted at its turn and was superseded meanwhile.
+    let turn = 0;
+    await still.paint(request({ inputs: { time: 9 } }), target, () => turn++ === 0);
+    expect(fakes.textures).toHaveLength(2);
+    expect(target.drawImage).not.toHaveBeenCalled();
+  });
 });
