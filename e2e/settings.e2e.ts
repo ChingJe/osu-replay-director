@@ -9,7 +9,7 @@ import path from 'node:path';
 import type { ElectronApplication, Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
-import { answerImportDialog, launchApp } from './launch.ts';
+import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { waitForPlayback } from './player.ts';
@@ -581,6 +581,43 @@ describe('the settings screen', () => {
     await expect.poll(seconds).toBeUndefined();
   });
 
+  it('sets the studio memory limit and the frames in flight to ffmpeg, which apply at once and are the computer’s', async () => {
+    await openSettings('performance');
+    const memory = '[data-setting="studio-memory"] [data-select="studio-memory"]';
+    const frames = '[data-setting="ffmpeg-frames"] [data-select="ffmpeg-frames"]';
+    const performance = async (): Promise<Record<string, number> | undefined> =>
+      (await stored()).performance as Record<string, number> | undefined;
+    const limit = (): Promise<number> => page.evaluate(() => window.__ordTestMedia!.memory().limit);
+    // The defaults are marked, and nothing is stored for them.
+    expect(await page.textContent(`${memory} .select__btn`)).toContain('1.5 GB (default)');
+    expect(await page.textContent(`${frames} .select__btn`)).toContain('(default)');
+    expect(await performance()).toBeUndefined();
+    expect(await limit()).toBe(1536 * 1024 * 1024);
+    // The tip says what lowering it costs.
+    expect(
+      await page.getAttribute('[data-setting="studio-memory"] [data-tip]', 'data-tip'),
+    ).toContain('jumping back to a place you left decodes it again');
+    await page.click(`${memory} .select__btn`);
+    await page.click('.menu [role="option"][data-value="512"]');
+    await expect.poll(performance).toEqual({ studioMemoryMb: 512 });
+    // Applied with no restart: the media caches have the new limit.
+    expect(await limit()).toBe(512 * 1024 * 1024);
+    await page.click(`${frames} .select__btn`);
+    await page.click('.menu [role="option"][data-value="8"]');
+    await expect.poll(performance).toEqual({ studioMemoryMb: 512, ffmpegFramesInFlight: 8 });
+    // They belong to this computer: not in the settings that go with the user.
+    const { portable } = await invoke(page, 'settings.read', {});
+    expect(portable ?? {}).not.toHaveProperty('performance');
+    await shot('settings-performance.png');
+    // A raised limit applies as well; this one stays for the restart check below.
+    await page.click(`${memory} .select__btn`);
+    await page.click('.menu [role="option"][data-value="768"]');
+    await expect.poll(limit).toBe(768 * 1024 * 1024);
+    await page.click(`${frames} .select__btn`);
+    await page.click('.menu [role="option"][data-value="3"]');
+    await expect.poll(performance).toEqual({ studioMemoryMb: 768 });
+  });
+
   it('rebinds a shortcut key, which the keys and the F1 list then use', async () => {
     await openSettings('shortcuts');
     expect(await keyOf('player.toggleHud')).toBe('H');
@@ -840,6 +877,7 @@ describe('the settings screen', () => {
         'appearance',
         'playback',
         'video',
+        'performance',
         'shortcuts',
         'privacy',
       ]) {
@@ -869,6 +907,14 @@ describe('the settings screen', () => {
     await fakeAnswers(launched.app);
     await page.waitForSelector('#beatmap-sets[data-state="ready"]');
     expect(await page.getAttribute('html', 'data-theme')).toBe('b');
+    // The studio memory limit is applied from the start, and shown as it was set.
+    expect(await page.evaluate(() => window.__ordTestMedia!.memory().limit)).toBe(
+      768 * 1024 * 1024,
+    );
+    await openSettings('performance');
+    expect(await page.textContent('[data-select="studio-memory"] .select__btn')).toContain(
+      '768 MB',
+    );
     await openSettings('video');
     expect(
       await page.getAttribute('[data-segmented="fps"] [data-value="120"]', 'aria-checked'),
