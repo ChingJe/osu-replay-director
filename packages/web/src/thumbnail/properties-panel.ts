@@ -408,8 +408,11 @@ export function propertiesContent(config: PropertiesConfig): HTMLElement[] {
       config.commit(element.id, { name: value }, 'Rename');
   });
   const head = el('div', { class: 'studio-insp__head thumb-props__head' }, [
+    el('span', {
+      class: 'studio-insp__kind',
+      text: `Layer · ${THUMBNAIL_TYPE_NAMES[element.type]}`,
+    }),
     el('label', { class: 'input input--sm thumb-props__name' }, [name]),
-    el('span', { class: 'studio-insp__kind', text: THUMBNAIL_TYPE_NAMES[element.type] }),
   ]);
   const actions = el('div', { class: 'thumb-actions' }, [
     action('Reset', 'reset'),

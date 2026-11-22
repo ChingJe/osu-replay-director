@@ -70,9 +70,6 @@ export class LibraryColumn {
     });
     const add = el('div', { class: 'thumb-add' }, this.addButtons);
     this.element = el('section', { class: 'studio-panel thumb-lib' }, [
-      el('div', { class: 'studio-panel__head' }, [
-        el('span', { class: 'studio-panel__title', text: 'Thumbnail' }),
-      ]),
       el('div', { class: 'studio-panel__body' }, [
         this.styles,
         el('div', { class: 'studio-sec', text: 'Add' }),
@@ -116,10 +113,11 @@ export class LibraryColumn {
     return layerRow({
       id: STYLE_LAYER,
       name: `Style · ${config.styleName()}`,
-      detail: 'Style',
+      detail: '',
       selected: config.selected() === STYLE_LAYER,
       visible: !hidden,
       locked: true,
+      lockedFor: 'Drawn by the style: adjust it with its options; it cannot be moved or split',
       canHide: true,
       select: () => config.select(STYLE_LAYER),
       toggle: (kind) => {

@@ -41,7 +41,7 @@
   grid-row: 2 / -1;
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: 248px minmax(0, 1fr) 300px;
+  grid-template-columns: 250px minmax(0, 1fr) 344px;
   grid-template-rows: auto minmax(0, 1fr);
   grid-template-areas:
     'lib head insp'
@@ -217,7 +217,7 @@
   overflow-x: hidden;
 }
 .thumb-props .studio-row {
-  grid-template-columns: 78px minmax(0, 1fr);
+  grid-template-columns: 96px minmax(0, 1fr);
 }
 .thumb-props .segmented {
   display: flex;
@@ -489,4 +489,42 @@
   padding-left: var(--space-4);
   color: var(--color-text-2);
   font-size: var(--text-sm);
+}
+
+/* The layer rows: name and kind first, then the lock and the eye at the right end. */
+.thumb-layers .studio-layer {
+  grid-template-columns: minmax(0, 1fr) auto 22px 22px;
+  padding-left: var(--space-1-5);
+}
+.thumb-layers .studio-layer__toggle[data-toggle='locked'] {
+  order: 3;
+}
+.thumb-layers .studio-layer__toggle[data-toggle='visible'] {
+  order: 4;
+}
+/* The style's lock cannot be turned: it stays shown, not dimmed. */
+.thumb-layers .studio-layer__toggle[data-toggle='locked']:disabled {
+  opacity: 1;
+  cursor: default;
+}
+/* Two columns of tiles, as the demo has. */
+.thumb-styles .studio-styles {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* The style's own selection: a thin dashed frame over the whole canvas, its name inside. */
+:root .thumb-ws .studio-sel[data-kind='style'] {
+  box-shadow: none;
+  outline: 1.5px dashed var(--color-accent-border);
+  outline-offset: -1px;
+}
+:root .thumb-ws .studio-sel[data-kind='style']::before {
+  display: none;
+}
+.thumb-ws .studio-sel[data-kind='style'] .studio-sel__tag {
+  top: 4px;
+  bottom: auto;
+  left: 4px;
+  background: var(--color-surface-4);
+  color: var(--color-text-2);
 }

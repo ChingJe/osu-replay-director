@@ -22,6 +22,8 @@ export interface LayerRowConfig {
   readonly locked: boolean;
   /** Whether the element can be hidden (its eye is disabled otherwise). */
   readonly canHide: boolean;
+  /** The lock is always on and cannot be turned (its toggle is shown, not usable); this is its tip. */
+  readonly lockedFor?: string;
   /** The list's drag; without it, rows are not dragged. */
   readonly drag?: LayerDrag;
   select(): void;
@@ -45,6 +47,7 @@ export function layerRow(config: LayerRowConfig): HTMLElement {
     iconName: 'eye' | 'eye-off' | 'lock',
     label: string,
     disabled: boolean,
+    tip?: string,
   ): HTMLButtonElement => {
     const button = el(
       'button',
@@ -55,6 +58,7 @@ export function layerRow(config: LayerRowConfig): HTMLElement {
           'aria-label': label,
           'aria-pressed': String(on),
           'data-toggle': kind,
+          ...(tip === undefined ? {} : { 'data-tip': tip }),
           ...(disabled ? { disabled: '' } : {}),
         },
       },
@@ -87,7 +91,14 @@ export function layerRow(config: LayerRowConfig): HTMLElement {
         config.visible ? 'Hide' : 'Show',
         !config.canHide,
       ),
-      toggle('locked', config.locked, 'lock', config.locked ? 'Unlock' : 'Lock', false),
+      toggle(
+        'locked',
+        config.locked,
+        'lock',
+        config.locked ? 'Unlock' : 'Lock',
+        config.lockedFor !== undefined,
+        config.lockedFor,
+      ),
       title,
       el('span', { class: 'studio-layer__style', text: config.detail }),
     ],
