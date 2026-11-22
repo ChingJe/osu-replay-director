@@ -152,7 +152,7 @@ describe('what a thumbnail may read', () => {
     expect(needs('{token.title} {token.mods}')).toEqual([]);
     expect(needs('{token.pp}')).toEqual(['performance']);
     expect(needs('{token.rank}')).toEqual(['online']);
-    expect(needs('{status.top}')).toEqual(['online', 'performance']);
+    expect(needs('{status.top}')).toEqual(['performance', 'online']);
   });
 
   it('has a token for each short token of a thumbnail’s text, and none for the file name’s', () => {

@@ -18,13 +18,14 @@ import type {
   StyledType,
 } from '@ord/core';
 import { el } from '../../dom.ts';
+import { projectTheme } from '../../playback/video-look.ts';
+import { loadPrefs } from '../../prefs/prefs-store.ts';
 import { describeStyleWarning } from '../../render/hud/hud.ts';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { icon } from '../../ui/icons.ts';
 import { showToast } from '../../ui/toast.ts';
 import { optionRows } from '../../ui/options-form.ts';
-import type { RoleColours } from '../../ui/options-form.ts';
-import type { FileChooser } from '../../ui/options-form.ts';
+import type { FileChooser, RoleColours } from '../../ui/options-form.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { packsFoldKey, packsOpenByDefault, pickerView, styleFoldKey } from '../style-fold.ts';
 import type { StyleFolds } from '../style-fold.ts';
@@ -199,7 +200,7 @@ function optionSections(
 
 /** What the project theme's roles stand for: the swatches of the colour options show them. */
 function roleColours(state: StudioState): RoleColours {
-  const { accent, colours } = state.project.theme;
+  const { accent, colours } = projectTheme(state.project, loadPrefs());
   return { accent, text: colours.text, muted: colours.muted, surface: colours.surface };
 }
 
