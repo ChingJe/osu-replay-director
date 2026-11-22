@@ -128,27 +128,40 @@ export function styleRequest(
 /**
  * The picture of `request` (see `StillPack.picture`), once the shipped fonts are loaded: a picture
  * drawn before them would be kept, in the fallback font, for every later request. Null when the
- * style could not be drawn: it is warned about once, and not tried again (each canvas draw and
- * each tile would run the failing pack again) until it is another pack (another hash) or
- * {@link forgetFailedStyles} is called. The thumbnail is then its layers on black.
+ * style could not be drawn. The pack's own failure is warned about once and not tried again at
+ * that size (each canvas draw and each tile would run the failing pack again) until it is another
+ * pack (another hash) or {@link forgetFailedStyles} is called; the thumbnail is then its layers
+ * on black. A failure of the fonts is not the pack's: it is warned about and tried again.
+ *
+ * With `strict` (an export) the memory of failures is not used and a failure is thrown, so that a
+ * file is never made without the style the user chose.
  */
 export async function styleBitmap(
   request: StillRequest,
   wanted: () => boolean,
+  strict = false,
 ): Promise<ImageBitmap | null> {
-  const key = `${request.pack.manifest.id}@${request.pack.sha256 ?? 'built-in'}`;
-  if (failed.has(key)) return null;
+  const { width, height } = request.size;
+  const key = `${request.pack.manifest.id}@${request.pack.sha256 ?? 'built-in'}@${width}x${height}`;
+  if (!strict && failed.has(key)) return null;
   try {
     await loadThumbnailFonts();
+  } catch (error) {
+    if (strict) throw error;
+    console.warn('The thumbnail fonts could not be loaded.', error);
+    return null;
+  }
+  try {
     return await stillPack().picture(request, wanted);
   } catch (error) {
+    if (strict) throw error;
     failed.add(key);
     console.warn(`The thumbnail style ${request.pack.manifest.id} could not be drawn.`, error);
     return null;
   }
 }
 
-/** The packs that could not be drawn, by id and hash. */
+/** The packs that could not be drawn, by id, hash and size. */
 const failed = new Set<string>();
 
 /** Lets the styles that failed be tried again (the workspace was opened again). */

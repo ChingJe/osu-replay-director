@@ -65,7 +65,8 @@ function pictureOf(element: Readonly<ThumbnailElement>, pictures: ThumbnailPictu
  * is not drawn (it is being typed in place). Resolves to the boxes of the layers, reference
  * pixels, as drawn (before their rotation); hidden ones too. `wanted` says whether the result is
  * still wanted when it is the style's turn to be drawn: when it is not, nothing is drawn and the
- * result is null.
+ * result is null. With `strict` (an export) a style that cannot be drawn throws, rather than the
+ * layers being drawn on black.
  */
 export async function renderThumbnail(
   context: Canvas2D,
@@ -73,12 +74,13 @@ export async function renderThumbnail(
   scale: number,
   skip: string | null = null,
   wanted: () => boolean = () => true,
+  strict = false,
 ): Promise<Map<string, Box> | null> {
   const width = Math.round(THUMBNAIL_FRAME.width * scale);
   const height = Math.round(THUMBNAIL_FRAME.height * scale);
   // The style's picture is made first (it may be drawn only when its turn comes); the canvas is
   // not touched until it is there, so that a canvas being redrawn is never shown blank.
-  const style = await styleFor(scene, { width, height }, wanted);
+  const style = await styleFor(scene, { width, height }, wanted, strict);
   // A picture from the cache comes back at once and one that is drawn comes back late: either
   // way a newer draw may have been made meanwhile, and what is on the canvas is then its.
   if (style === undefined || !wanted()) return null;
@@ -96,11 +98,12 @@ async function styleFor(
   scene: ThumbnailScene,
   size: { width: number; height: number },
   wanted: () => boolean,
+  strict: boolean,
 ): Promise<ImageBitmap | null | undefined> {
   const request = styleRequest(scene, size);
   if (request === null) return null;
   // A picture that could not be drawn is null; one no longer wanted is not drawn at all.
-  const picture = await styleBitmap(request, wanted);
+  const picture = await styleBitmap(request, wanted, strict);
   return picture ?? (wanted() ? null : undefined);
 }
 

@@ -22,7 +22,9 @@ async function thumbnailPng(
   // Read back often: the browser keeps it in memory rather than on the graphics card.
   const context = canvas.getContext('2d', { willReadFrequently: true });
   if (context === null) throw new Error('The thumbnail cannot be drawn here.');
-  if ((await renderThumbnail(context, scene, size.width / THUMBNAIL_FRAME.width)) === null) {
+  // Strict: a style that cannot be drawn is an error, not a file of the layers on black.
+  const scale = size.width / THUMBNAIL_FRAME.width;
+  if ((await renderThumbnail(context, scene, scale, null, () => true, true)) === null) {
     throw new Error('The thumbnail cannot be drawn here.');
   }
   const blob = await canvas.convertToBlob({ type: 'image/png' });

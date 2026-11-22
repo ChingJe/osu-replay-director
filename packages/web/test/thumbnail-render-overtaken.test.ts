@@ -6,6 +6,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { CLASSIC_THEME, newThumbnailDesign, thumbnailData } from '@ord/core';
 
+const flags = vi.hoisted(() => ({ strict: [] as boolean[], fail: false }));
 const pictures = vi.hoisted(() => ({
   /** Resolves a draw's picture: one is set for each call, in order. */
   pending: [] as ((picture: unknown) => void)[],
@@ -13,7 +14,11 @@ const pictures = vi.hoisted(() => ({
 
 vi.mock('../src/thumbnail/style-layer.ts', () => ({
   styleRequest: () => ({}),
-  styleBitmap: () => {
+  styleBitmap: (_request: unknown, _wanted: unknown, strict?: boolean) => {
+    if (flags.fail) {
+      flags.strict.push(strict === true);
+      return Promise.reject(new Error('cannot be drawn'));
+    }
     // The first draw is slow (it is being drawn); the second is a cache hit.
     if (pictures.pending.length === 0) {
       return new Promise((resolve) => pictures.pending.push((picture) => resolve(picture)));
@@ -55,5 +60,17 @@ describe('a thumbnail draw that was overtaken', () => {
     pictures.pending[0]!('older');
     expect(await first).toBeNull();
     expect(drawn).toEqual(['newer']);
+  });
+});
+
+describe('a thumbnail draw in an export (strict)', () => {
+  it('passes strictness on to the style and fails when the style does', async () => {
+    const { context } = canvas();
+    flags.strict = [];
+    flags.fail = true;
+    await expect(renderThumbnail(context, scene, 1, null, () => true, true)).rejects.toThrow(
+      'cannot',
+    );
+    expect(flags.strict).toEqual([true]);
   });
 });
