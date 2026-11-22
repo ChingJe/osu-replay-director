@@ -24,6 +24,26 @@ import type { MixPlan, MixSound, Pcm } from './mix-types.ts';
 /** Frames mixed between progress reports: one second. */
 export const BLOCK_FRAMES = EXPORT_SAMPLE_RATE;
 
+/** How long the mix works before it gives the thread back, ms. */
+const SLICE_MS = 8;
+
+/**
+ * Lets the messages and the timers of the thread be handled before the mix goes on. A message and
+ * not a timer: timers nested more than five deep are held back to 4 ms each, a block of the mix is
+ * a couple of milliseconds of work, and a timer between blocks made a mix of 22 minutes wait more
+ * than five seconds for nothing.
+ */
+function nextTask(): Promise<void> {
+  return new Promise((resolve) => {
+    const channel = new MessageChannel();
+    channel.port1.onmessage = () => {
+      channel.port1.close();
+      resolve();
+    };
+    channel.port2.postMessage(null);
+  });
+}
+
 /** The decoded audio a plan refers to (decoded at 48 kHz by the page, or at their own rate). */
 export interface MixAssets {
   /** The song; null when the beatmap has no audio (the music cues are then silent). */
@@ -102,6 +122,7 @@ export class BlockMixer {
     const { onProgress, signal, until = Number.POSITIVE_INFINITY, stop } = options;
     const renderer = this.#renderer;
     signal?.throwIfAborted();
+    let sliceStart = performance.now();
     while (renderer.position < renderer.length && renderer.position < until && stop?.() !== true) {
       const at = renderer.position;
       await this.#assets.prepare?.(
@@ -112,8 +133,11 @@ export class BlockMixer {
       const block = renderer.render(BLOCK_FRAMES);
       await onBlock({ sampleRate: EXPORT_SAMPLE_RATE, channels: block }, at);
       onProgress?.(renderer.position / renderer.length);
-      // Let the page breathe (and an abort arrive) between blocks.
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      // Let the thread breathe (and an abort arrive) now and then.
+      if (performance.now() - sliceStart >= SLICE_MS) {
+        await nextTask();
+        sliceStart = performance.now();
+      }
       signal?.throwIfAborted();
     }
     if (renderer.length === 0) onProgress?.(1);

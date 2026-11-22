@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { GainCurve } from '@ord/core';
 import type { Level } from '@ord/core/edit';
 import { MixRenderer } from '../src/export/audio/mix-render.ts';
@@ -326,6 +326,58 @@ describe('mixBlocks', () => {
       }
     });
     expect(seen.size).toBe(2 * Math.ceil(mixed.durationMs / 1000));
+  });
+
+  it('gives the thread back by a message after a few milliseconds of work, not after every block', async () => {
+    let clock = 0;
+    const now = vi.spyOn(performance, 'now').mockImplementation(() => (clock += 1.5));
+    let channels = 0;
+    const Real = globalThis.MessageChannel;
+    vi.stubGlobal(
+      'MessageChannel',
+      class extends Real {
+        constructor() {
+          super();
+          channels++;
+        }
+      },
+    );
+    let timers = 0;
+    const realTimeout = globalThis.setTimeout;
+    vi.stubGlobal('setTimeout', ((...args: Parameters<typeof setTimeout>) => {
+      timers++;
+      return realTimeout(...args);
+    }) as typeof setTimeout);
+    try {
+      let blocks = 0;
+      await mixBlocks(plan({ durationMs: 30_000 }), ASSETS, () => {
+        blocks++;
+      });
+      expect(blocks).toBe(30);
+      // Each block's two readings of the clock are 1.5 ms apart per call: about one yield in three blocks.
+      expect(channels).toBeGreaterThan(3);
+      expect(channels).toBeLessThan(30);
+      // No timer is used (nested timers are held to 4 ms each).
+      expect(timers).toBe(0);
+    } finally {
+      now.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('stops at an abort even when the thread is only given back now and then', async () => {
+    const control = new AbortController();
+    let blocks = 0;
+    const done = mixBlocks(
+      plan({ durationMs: 30_000 }),
+      ASSETS,
+      () => {
+        if (++blocks === 3) control.abort();
+      },
+      { signal: control.signal },
+    );
+    await expect(done).rejects.toThrow();
+    expect(blocks).toBe(3);
   });
 
   it('waits for a handler that is asynchronous before it mixes the next block', async () => {
