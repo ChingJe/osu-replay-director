@@ -49,6 +49,7 @@ import type { PointerRouter } from './routing.ts';
 import { buildTimeline } from './build-timeline.ts';
 import type { StudioTools, Toolbar } from './toolbar.ts';
 import { drawnSpanOf, viewSpanOf } from './view-span.ts';
+import type { ScrollerWidth } from './scroller-width.ts';
 import type { WaveLayer } from './wave/wave-layer.ts';
 import type { createWaveformStore } from './wave/wave-store.ts';
 import {
@@ -112,6 +113,7 @@ export class StudioTimeline {
   readonly element: HTMLElement;
   private readonly config: StudioTimelineConfig;
   private readonly scroller: HTMLElement;
+  private readonly scrollerWidth: ScrollerWidth;
   private readonly grid: HTMLElement;
   private readonly playheadView: PlayheadView;
   private readonly guideLine: HTMLElement;
@@ -203,6 +205,7 @@ export class StudioTimeline {
     this.dropLine = parts.dropLine;
     this.grid = parts.grid;
     this.scroller = parts.scroller;
+    this.scrollerWidth = parts.width;
     this.playheadView = parts.playheadView;
     this.keys = parts.keys;
     this.audio = parts.audio;
@@ -346,7 +349,7 @@ export class StudioTimeline {
    * at both ends). The first zoom, Fit and the lowest zoom all use it.
    */
   private fitWidth(): number {
-    return Math.max(200, this.scroller.clientWidth - HEAD_W);
+    return Math.max(200, this.scrollerWidth.value - HEAD_W);
   }
 
   /** The zooms the video allows: any length of video can be fitted whole. */
@@ -398,7 +401,7 @@ export class StudioTimeline {
     const x = HEAD_W + AXIS_PAD + this.playheadView.time * this.pxPerMs;
     const view = {
       scrollLeft: this.scroller.scrollLeft,
-      width: this.scroller.clientWidth,
+      width: this.scrollerWidth.value,
       headW: HEAD_W,
     };
     return this.scroller.getBoundingClientRect().left + zoomAnchorX(x, view) - view.scrollLeft;
@@ -558,7 +561,7 @@ export class StudioTimeline {
   /** Draws the timeline again for the project and the selection. */
   update(): void {
     if (this.pxPerMs === 0) {
-      if (this.scroller.clientWidth === 0) return;
+      if (this.scrollerWidth.value === 0) return;
       this.pxPerMs = TimeAxis.fit(Math.max(this.end(), 5000), this.fitWidth());
     } else {
       // A video that got shorter raises the lowest zoom: the lanes are not left below it, and
@@ -572,10 +575,18 @@ export class StudioTimeline {
     this.render();
   }
 
+  /** The video times on screen now. */
+  private viewSpan(): Span {
+    return viewSpanOf(
+      { scrollLeft: this.scroller.scrollLeft, clientWidth: this.scrollerWidth.value },
+      this.pxPerMs,
+    );
+  }
+
   /** Draws the ruler again when it was scrolled out of the part drawn (it keeps its ticks fine). */
   private refreshRuler(): void {
     if (this.pxPerMs === 0) return;
-    const view = viewSpanOf(this.scroller, this.pxPerMs);
+    const view = this.viewSpan();
     if (view.start >= this.rulerSpan.start && view.end <= this.rulerSpan.end) return;
     this.rulerSpan = drawnSpanOf(view);
     // Only the ticks are replaced: the lane itself stays (a press or a measurement of it must not
@@ -599,7 +610,7 @@ export class StudioTimeline {
     const compact = this.config.density.compact();
     setCompactRows(compact);
     this.element.dataset.density = compact ? 'compact' : 'regular';
-    this.rulerSpan = drawnSpanOf(viewSpanOf(this.scroller, this.pxPerMs));
+    this.rulerSpan = drawnSpanOf(this.viewSpan());
     this.audio.refresh();
     const model = this.model();
     this.grid.style.width = `${HEAD_W + laneWidth(model)}px`;

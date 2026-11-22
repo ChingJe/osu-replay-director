@@ -15,6 +15,7 @@ import { onFrame } from './axis.ts';
 import { PanelTabs } from './panel-tabs.ts';
 import type { PanelView } from './panel-tabs.ts';
 import { PlayheadView } from './playhead-view.ts';
+import { ScrollerWidth } from './scroller-width.ts';
 import { AudioController } from './audio-controller.ts';
 import { DrawOrderList } from './draw-order.ts';
 import { elementNames } from './labels.ts';
@@ -69,6 +70,8 @@ export interface TimelineParts {
   readonly dropLine: HTMLElement;
   readonly grid: HTMLElement;
   readonly scroller: HTMLElement;
+  /** The width of the scroller, without a layout to read it. */
+  readonly width: ScrollerWidth;
   readonly playheadView: PlayheadView;
   readonly keys: KeyController;
   readonly audio: AudioController;
@@ -189,9 +192,11 @@ export function buildTimeline(config: StudioTimelineConfig, hooks: TimelineHooks
   const scroller = el('div', { class: 'tl-scroll', attrs: { 'data-studio': 'timeline-scroll' } }, [
     grid,
   ]);
+  const width = new ScrollerWidth(scroller, cleanup.signal);
   const playheadView = new PlayheadView(
     el('div', { class: 'tl-playhead', attrs: { 'data-studio': 'playhead' } }),
     scroller,
+    () => width.value,
     () => hooks.pxPerMs(),
     () => hooks.refreshRuler(),
   );
@@ -321,6 +326,7 @@ export function buildTimeline(config: StudioTimelineConfig, hooks: TimelineHooks
     dropLine,
     grid,
     scroller,
+    width,
     playheadView,
     keys,
     audio,

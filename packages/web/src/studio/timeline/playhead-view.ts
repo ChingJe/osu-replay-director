@@ -13,6 +13,8 @@ export class PlayheadView {
   /** The playhead, video ms. */
   time = 0;
   private readonly scroller: HTMLElement;
+  /** The scroller's width, px (`ScrollerWidth`: read without a layout). */
+  private readonly scrollerWidth: () => number;
   private readonly pxPerMs: () => number;
   private readonly scrolled: () => void;
   private readonly following = new FollowState();
@@ -27,11 +29,13 @@ export class PlayheadView {
   constructor(
     line: HTMLElement,
     scroller: HTMLElement,
+    scrollerWidth: () => number,
     pxPerMs: () => number,
     scrolled: () => void,
   ) {
     this.line = line;
     this.scroller = scroller;
+    this.scrollerWidth = scrollerWidth;
     this.pxPerMs = pxPerMs;
     this.scrolled = scrolled;
   }
@@ -108,7 +112,7 @@ export class PlayheadView {
     if (this.pxPerMs() === 0) return;
     const x = this.x();
     this.line.style.left = `${x}px`;
-    this.line.hidden = this.scroller.clientWidth > 0 && !playheadVisible(x, this.view());
+    this.line.hidden = this.scrollerWidth() > 0 && !playheadVisible(x, this.view());
   }
 
   private x(): number {
@@ -118,13 +122,13 @@ export class PlayheadView {
   private view(): ScrollView {
     return {
       scrollLeft: this.scroller.scrollLeft,
-      width: this.scroller.clientWidth,
+      width: this.scrollerWidth(),
       headW: HEAD_W,
     };
   }
 
   private scrollTo(how: Reveal): void {
-    if (this.scroller.clientWidth === 0) return;
+    if (this.scrollerWidth() === 0) return;
     const left = revealScroll(this.x(), this.view(), how);
     if (left === null) return;
     const before = this.scroller.scrollLeft;

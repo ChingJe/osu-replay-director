@@ -21,6 +21,7 @@ function view() {
   const target = new PlayheadView(
     line as unknown as HTMLElement,
     scroller as unknown as HTMLElement,
+    () => scroller.clientWidth,
     () => 1,
     scrolled,
   );
