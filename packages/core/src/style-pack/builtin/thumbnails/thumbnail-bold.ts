@@ -31,13 +31,14 @@ const MOD_COLOURS: readonly (readonly [readonly string[], string])[] = [
 const OTHER_MOD = '#9aa1b1';
 const NO_MOD = '#5b6374';
 const SHADOW = { y: 4, blur: 14, colour: 'alpha(#000000, 0.6)' } as const;
+/** The distance from one line of a text to the next, in sizes of the text. */
+const LINE_PITCH = 1.12;
 /**
  * How far below the top of its box, in sizes of the text, a line of text that hangs from its top
  * starts in the renderer, compared with the Canvas 2D `top` baseline the thumbnails were drawn
  * with: the boxes are moved up by it so that the letters stay where they were drawn.
+ * `ROUNDED_LINE_TOP` is the same for the rounded face.
  */
-/** The distance from one line of a text to the next, in sizes of the text. */
-const LINE_PITCH = 1.12;
 const LINE_TOP = 0.155;
 const ROUNDED_LINE_TOP = 0.217;
 
