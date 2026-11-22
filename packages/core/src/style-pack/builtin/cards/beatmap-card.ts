@@ -1,0 +1,413 @@
+/**
+ * The beatmap card: the beatmap on a banner over a panel of its difficulty (CS, AR, OD and HP as
+ * bars, the strain over time as a chart) and a row of facts. With the osu! API it also says how
+ * the beatmap is ranked and what the website knows of it; everything else is the same without.
+ */
+
+import type { StyleNode, StylePackManifest } from '../../types.ts';
+import { cardPack } from './card-pack.ts';
+import { ACCENT, anyOf, cornerRadius } from './expr.ts';
+import {
+  attributeBar,
+  banner,
+  cardText,
+  facts,
+  panel,
+  placed,
+  strainChart,
+} from './parts/index.ts';
+import type { Fact, PanelRow, PartContext } from './parts/index.ts';
+import { ACCENT_PARAM, ARC_CARD_TOKENS } from './tokens.ts';
+import type { CardTokens } from './tokens.ts';
+
+const X0 = 300;
+const WIDTH = 1320;
+const RIGHT = 1584;
+
+/** Where the title stops, so that it does not run into the star rating. */
+const TITLE_WIDTH = 700;
+
+const HAS_CHART = 'var(--chart) and length(beatmap.strainCurve) >= 2';
+
+/** The four bars: AR, OD, CS and HP in two columns, each in its colour and full at its value. */
+const BARS = [
+  { name: 'AR', field: 'ar', detail: 'arMs', colour: '#7ee07a', full: 11 },
+  { name: 'OD', field: 'od', detail: 'odMs', colour: '#b98cff', full: 11 },
+  { name: 'CS', field: 'cs', detail: 'csPx', colour: '#ff7d7d', full: 10 },
+  { name: 'HP', field: 'hp', detail: undefined, colour: '#6f9bff', full: 10 },
+] as const;
+const BAR_WIDTH = 590;
+const BAR_GAP = 40;
+const BAR_ROW = 62;
+
+function barsRow(context: PartContext): PanelRow {
+  const { motions } = context;
+  const bars = BARS.map((bar, at) => {
+    const column = at % 2;
+    const row = Math.floor(at / 2);
+    return placed(
+      `bar-${bar.field}`,
+      { x: 30 + column * (BAR_WIDTH + BAR_GAP), y: row * BAR_ROW },
+      attributeBar(context, {
+        id: `bar-${bar.field}`,
+        width: BAR_WIDTH,
+        name: bar.name,
+        value: `beatmap.${bar.field}`,
+        text: `beatmap.${bar.field}.text`,
+        ...(bar.detail === undefined ? {} : { detail: `beatmap.${bar.detail}.text` }),
+        base: `beatmap.base.${bar.field}`,
+        full: bar.full,
+        colour: bar.colour,
+        fill: { delay: 620 + at * 90, duration: 600 },
+      }),
+      { motion: motions.from(-20, 0, { delay: 560 + at * 90, duration: 300 }) },
+    );
+  });
+  return {
+    height: 142,
+    visible: null,
+    node: placed('bars-row', { x: 0, y: 0, width: WIDTH, height: 142 }, bars),
+  };
+}
+
+function chartRow(context: PartContext): PanelRow {
+  const { motions } = context;
+  return {
+    height: 214,
+    visible: HAS_CHART,
+    node: placed(
+      'chart-row',
+      { x: 0, y: 0, width: WIDTH, height: 214 },
+      [
+        cardText(context, {
+          id: 'chart-title',
+          text: 'Difficulty over time',
+          x: 30,
+          y: 0,
+          size: 22,
+          weight: 700,
+          colour: 'theme.muted',
+          italic: true,
+          flat: true,
+        }),
+        placed(
+          'chart',
+          { x: 30, y: 38 },
+          strainChart(context, {
+            id: 'strain',
+            width: 1260,
+            height: 132,
+            reveal: { delay: 1050, duration: 1100 },
+          }),
+        ),
+      ],
+      { motion: { opacity: motions.progress({ delay: 520, duration: 520 }) } },
+    ),
+  };
+}
+
+/** A fact that has a figure, the figure before the play's mods when they changed it, and a label. */
+function fact(
+  id: string,
+  visible: string,
+  value: string,
+  options: { base?: string; label?: string; prefix?: string } = {},
+): Fact {
+  const pieces: Fact['pieces'][number][] = [
+    {
+      text: `${options.prefix ?? ''}{${value}}`,
+      size: 26,
+      weight: 900,
+      colour: 'theme.text',
+      font: 'numbers',
+    },
+  ];
+  if (options.base !== undefined) {
+    pieces.push({
+      text: `({${options.base}})`,
+      size: 17,
+      weight: 900,
+      colour: 'theme.text',
+      font: 'numbers',
+      opacity: 0.6,
+      visible: `${options.base} != ${value}`,
+    });
+  }
+  if (options.label !== undefined) {
+    pieces.push({ text: options.label, size: 19, weight: 700, colour: 'theme.muted' });
+  }
+  return { id, visible, pieces };
+}
+
+const FACTS: readonly Fact[] = [
+  fact('bpm', 'beatmap.bpm.text != null', 'beatmap.bpm.text', {
+    base: 'beatmap.base.bpm.text',
+    label: 'bpm',
+  }),
+  fact('length', 'beatmap.length.text != null', 'beatmap.length.text', {
+    base: 'beatmap.base.length.text',
+  }),
+  fact('combo', 'beatmap.maxCombo.text != null', 'beatmap.maxCombo.text', { label: 'combo' }),
+  fact('favourites', 'beatmap.favourites.text != null', 'beatmap.favourites.text', {
+    prefix: '♥ ',
+  }),
+  fact('plays', 'beatmap.playCount.text != null', 'beatmap.playCount.text', { label: 'plays' }),
+  fact('ranked', 'beatmap.rankedDate.text != null', 'beatmap.rankedDate.text', {
+    label: 'ranked',
+  }),
+];
+
+function factsRow(context: PartContext): PanelRow {
+  const { motions } = context;
+  return {
+    height: 48,
+    visible: `var(--facts) and ${anyOf(FACTS.map((entry) => entry.visible))}`,
+    node: placed('facts-row', { x: 0, y: 0, width: WIDTH, height: 48 }, [
+      {
+        type: 'rect',
+        id: 'facts-line',
+        x: 30,
+        y: 0,
+        width: WIDTH - 60,
+        height: 1,
+        fill: 'alpha(theme.muted, 0.24)',
+        opacity: motions.progress({ delay: 1300, duration: 600 }),
+      },
+      placed('facts-at', { x: 30, y: 14 }, [
+        facts(context, {
+          id: 'facts',
+          width: WIDTH - 60,
+          size: 26,
+          enter: { delay: 1300, duration: 300, step: 90 },
+          facts: FACTS,
+        }),
+      ]),
+    ]),
+  };
+}
+
+/** Two chevrons and the ranked status with its date, at the right edge. */
+function rankedStatus(context: PartContext): StyleNode {
+  const { motions } = context;
+  const chevron = (id: string, y: number): StyleNode => ({
+    type: 'polygon',
+    id,
+    points: [
+      [4, y + 11],
+      [17, y],
+      [30, y + 11],
+    ],
+    close: 'none',
+    stroke: { width: 5, colour: ACCENT, join: 'round', cap: 'round' },
+  });
+  return placed(
+    'ranked',
+    { x: RIGHT - 500, y: 370 },
+    [
+      {
+        type: 'group',
+        id: 'ranked-row',
+        x: 0,
+        y: 0,
+        width: 500,
+        height: 30,
+        layout: { direction: 'row', gap: 12, align: 'end' },
+        children: [
+          {
+            type: 'group',
+            id: 'ranked-icon',
+            width: 34,
+            height: 30,
+            children: [chevron('ranked-top', 0), chevron('ranked-bottom', 11)],
+          },
+          cardText(context, {
+            id: 'ranked-text',
+            text: '{beatmap.status.text} {beatmap.rankedDate.text}',
+            y: 2,
+            size: 22,
+            weight: 700,
+            colour: 'theme.muted',
+          }),
+        ],
+      },
+    ],
+    { visible: 'scene.online', motion: motions.from(0, 8, { delay: 1300, duration: 600 }) },
+  );
+}
+
+function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
+  const { motions } = context;
+  const y = 214;
+  const height = 206;
+  const radius = cornerRadius(tokens, 10);
+  return [
+    banner(context, {
+      id: 'banner',
+      x: X0,
+      y,
+      width: WIDTH,
+      height,
+      image: 'beatmap.background',
+      wipe: { delay: 0, duration: 560 },
+    }),
+    placed(
+      'thumb',
+      { x: 328, y: y + 27, width: 250, height: 152 },
+      [
+        {
+          type: 'rect',
+          id: 'thumb-base',
+          width: 250,
+          height: 152,
+          radius,
+          fill: 'theme.surfaceSolid',
+          shadow: { x: 0, y: 3, blur: 0, colour: 'alpha(#000000, 0.45)' },
+        },
+        {
+          type: 'image',
+          id: 'thumb-picture',
+          src: 'beatmap.background',
+          fit: 'cover',
+          width: 250,
+          height: 152,
+          radius,
+        },
+      ],
+      { motion: motions.from(-24, 0, { delay: 160, duration: 480 }) },
+    ),
+    placed(
+      'titles',
+      { x: 612, y: y + 26 },
+      [
+        cardText(context, {
+          id: 'title',
+          text: '{beatmap.title.text}',
+          size: 64,
+          weight: 900,
+          colour: 'theme.text',
+          font: 'display',
+          fit: TITLE_WIDTH,
+        }),
+        cardText(context, {
+          id: 'artist',
+          text: '{beatmap.artist.text}',
+          y: 78,
+          size: 30,
+          weight: 700,
+          colour: 'theme.muted',
+          fit: TITLE_WIDTH,
+        }),
+        {
+          type: 'group',
+          id: 'mapper-row',
+          x: 0,
+          y: 120,
+          width: 0,
+          height: 0,
+          layout: { direction: 'row', gap: 10 },
+          children: [
+            cardText(context, {
+              id: 'version',
+              text: '[{beatmap.version.text}]',
+              size: 28,
+              weight: 700,
+              colour: ACCENT,
+              fit: 360,
+            }),
+            cardText(context, {
+              id: 'mapped-by',
+              text: 'mapped by',
+              size: 28,
+              weight: 700,
+              colour: 'theme.muted',
+            }),
+            cardText(context, {
+              id: 'creator',
+              text: '{beatmap.creator.text}',
+              size: 28,
+              weight: 700,
+              colour: 'theme.text',
+              fit: 300,
+            }),
+          ],
+        },
+      ],
+      { motion: motions.from(-40, 0, { delay: 240, duration: 520 }) },
+    ),
+    placed(
+      'stars',
+      { x: 0, y: y + 40 },
+      [
+        cardText(context, {
+          id: 'stars-text',
+          text: motions.count(
+            'beatmap.stars.text',
+            { delay: 320, duration: 900 },
+            { before: '★ ' },
+          ),
+          x: RIGHT - 22,
+          y: 0,
+          align: 'right',
+          size: 72,
+          weight: 900,
+          colour: 'beatmap.stars.textColour',
+          font: 'numbers',
+          flat: true,
+          extra: {
+            plate: {
+              fill: 'beatmap.stars.colour',
+              radius: cornerRadius(tokens, 10),
+              padding: [22, 4],
+            },
+          },
+        }),
+      ],
+      { motion: motions.from(40, 0, { delay: 240, duration: 520 }) },
+    ),
+    rankedStatus(context),
+    panel(context, {
+      id: 'panel',
+      x: X0,
+      y: y + height,
+      width: WIDTH,
+      padding: { top: 34, bottom: 12 },
+      gap: 0,
+      rows: [barsRow(context), chartRow(context), factsRow(context)],
+      unfold: { delay: 500, duration: 520 },
+    }),
+  ];
+}
+
+/** The beatmap card in the look of `tokens`. */
+export function beatmapCard(tokens: CardTokens): StylePackManifest {
+  return cardPack({
+    tokens,
+    type: 'beatmapCard',
+    kind: 'beatmapCard',
+    description:
+      'The beatmap on a banner over its difficulty bars, strain chart and facts; the website data when there is any.',
+    params: [
+      ACCENT_PARAM,
+      {
+        key: 'chart',
+        kind: 'boolean',
+        label: 'Difficulty chart',
+        default: true,
+        help: 'The strain over time (needs the beatmap to be analysed).',
+      },
+      {
+        key: 'facts',
+        kind: 'boolean',
+        label: 'Facts',
+        default: true,
+        help: 'BPM, length, combo and what the website knows.',
+      },
+    ],
+    natural: 4500,
+    centred: true,
+    nodes: (context) => nodes(context, tokens),
+  });
+}
+
+/** The Arc beatmap card. */
+export const BEATMAP_CARD_ARC: StylePackManifest = beatmapCard(ARC_CARD_TOKENS);

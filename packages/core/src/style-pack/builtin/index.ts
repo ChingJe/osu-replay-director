@@ -38,6 +38,7 @@ import { HIT_ERROR_CLASSIC } from './hit-error-classic.ts';
 import { HIT_ERROR_GAME } from './hit-error-game.ts';
 import { HIT_ERROR_UR } from './hit-error-ur.ts';
 import { IMAGE_PLAIN } from './image-plain.ts';
+import { CARD_MANIFESTS } from './cards/index.ts';
 import { SCENE_MANIFESTS } from './scenes/index.ts';
 import { SET_MANIFESTS } from './sets/index.ts';
 
@@ -83,6 +84,7 @@ const MANIFESTS: readonly StylePackManifest[] = [
   HEALTH_AVATAR,
   ...SET_MANIFESTS,
   ...SCENE_MANIFESTS,
+  ...CARD_MANIFESTS,
 ];
 
 /** The built-in packs, checked as a user's pack is; throws on the first one that is unsound. */

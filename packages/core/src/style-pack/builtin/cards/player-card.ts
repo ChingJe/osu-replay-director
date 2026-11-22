@@ -1,0 +1,573 @@
+/**
+ * The player card: the player on a banner over a panel. With the osu! API the banner is the
+ * player's cover (or the beatmap's picture), the panel holds the badges, the plays per month and
+ * a row of facts; without it (and for Auto) the card is a deliberate title bar: the beatmap's
+ * picture, the player's name and, in a slim panel, what is being played. Which of the two is
+ * drawn follows `scene.online`.
+ */
+
+import type { StyleNode, StylePackManifest } from '../../types.ts';
+import { cardPack } from './card-pack.ts';
+import { ACCENT, anyOf } from './expr.ts';
+import {
+  avatar,
+  banner,
+  cardText,
+  facts,
+  label,
+  modChips,
+  panel,
+  placed,
+  playCountChart,
+} from './parts/index.ts';
+import type { PanelRow, PartContext } from './parts/index.ts';
+import { ACCENT_PARAM, ARC_CARD_TOKENS } from './tokens.ts';
+import type { CardTokens } from './tokens.ts';
+
+/** The card's left edge and width. */
+const X0 = 300;
+const WIDTH = 1320;
+/** The right edge of the figures on the banner, and of the labels over the chart. */
+const BANNER_RIGHT = 1584;
+const PANEL_RIGHT = 1590;
+
+const AVATAR = 164;
+/** The left edge of the name, past the avatar. */
+const NAME_X = 526;
+
+const COVER = 'var(--cover) ? (player.cover ?? beatmap.background) : beatmap.background';
+const HAS_BADGES = "var(--badges) and (player.badges.text ?? '0') != '0'";
+const HAS_PLAYS = 'var(--playCount) and length(player.monthlyPlays) >= 2';
+const FACT_TESTS = [
+  'player.accuracy.text != null',
+  'player.playCount.text != null',
+  'player.playTime.text != null',
+  'player.level.text != null',
+];
+const HAS_FACTS = `var(--facts) and ${anyOf(FACT_TESTS)}`;
+
+/** The name, with the country code after it, and the ranks under it. */
+function nameBlock(
+  context: PartContext,
+  tokens: CardTokens,
+  y: number,
+  online: boolean,
+): StyleNode {
+  const { motions } = context;
+  // The two cards have names of their own: a pack's node ids are unique.
+  const k = online ? '' : 'off-';
+  const size = tokens.sizes.name;
+  const row: StyleNode[] = [
+    cardText(context, {
+      id: `${k}name`,
+      text: '{player.name}',
+      size,
+      weight: 900,
+      colour: 'theme.text',
+      font: 'display',
+      fit: 520,
+    }),
+  ];
+  if (online) {
+    row.push({
+      ...label(context, {
+        id: `${k}country`,
+        value: 'player.country.text',
+        size: 24,
+        weight: 800,
+        fill: 'alpha(theme.surfaceSolid, 0.92)',
+        ink: 'theme.text',
+      }),
+      y: Math.round(size * 0.37),
+    });
+  }
+  const second: StyleNode[] = online
+    ? [
+        cardText(context, {
+          id: `${k}country-rank`,
+          text: '{player.countryRank.text}',
+          size: 32,
+          weight: 700,
+          colour: 'theme.text',
+        }),
+        cardText(context, {
+          id: `${k}country-name`,
+          text: '{player.countryName.text}',
+          size: 32,
+          weight: 700,
+          colour: 'theme.muted',
+        }),
+      ]
+    : [
+        cardText(context, {
+          id: `${k}played-label`,
+          visible: 'player.playedAt.text != null',
+          text: 'played',
+          size: 32,
+          weight: 700,
+          colour: 'theme.muted',
+        }),
+        cardText(context, {
+          id: `${k}played-at`,
+          text: '{player.playedAt.text}',
+          size: 32,
+          weight: 700,
+          colour: 'theme.text',
+        }),
+      ];
+  return placed(
+    `${k}name-block`,
+    { x: NAME_X, y },
+    [
+      {
+        type: 'group',
+        id: `${k}name-row`,
+        x: 0,
+        y: 0,
+        width: 0,
+        height: 0,
+        layout: { direction: 'row', gap: 20 },
+        children: row,
+      },
+      {
+        type: 'group',
+        id: `${k}second-row`,
+        x: 0,
+        y: 102,
+        width: 0,
+        height: 0,
+        layout: { direction: 'row', gap: 12 },
+        children: second,
+      },
+    ],
+    { motion: motions.from(-40, 0, { delay: 240, duration: 520 }) },
+  );
+}
+
+/** The global rank and the total pp at the right of the banner. */
+function standing(context: PartContext, tokens: CardTokens, y: number): StyleNode {
+  const { motions } = context;
+  return placed(
+    'standing',
+    { x: 0, y },
+    [
+      cardText(context, {
+        id: 'global-rank',
+        text: motions.count('player.globalRank.text', { delay: 300, duration: 1100 }),
+        x: BANNER_RIGHT,
+        y: 22,
+        align: 'right',
+        size: tokens.sizes.rank,
+        weight: 900,
+        colour: 'theme.text',
+        font: 'numbers',
+      }),
+      cardText(context, {
+        id: 'total-pp',
+        text: motions.count('player.pp.text', { delay: 300, duration: 1100 }),
+        x: BANNER_RIGHT - 2,
+        y: 138,
+        align: 'right',
+        size: 42,
+        weight: 900,
+        colour: 'theme.text',
+        font: 'numbers',
+      }),
+    ],
+    { motion: motions.from(40, 0, { delay: 240, duration: 520 }) },
+  );
+}
+
+/** The badges row: the count, the pictures of the first six, and what the chart is of. */
+function badgesRow(context: PartContext): PanelRow {
+  const { motions } = context;
+  const fade = { opacity: motions.progress({ delay: 520, duration: 520 }) };
+  const peak = "indexOf(player.monthlyPlays, 'peak')";
+  const badges = placed(
+    'badges',
+    { x: 0, y: 0 },
+    [
+      cardText(context, {
+        id: 'badge-count',
+        text: '{player.badges.text}',
+        x: 30,
+        y: 0,
+        size: 44,
+        weight: 900,
+        colour: ACCENT,
+        font: 'numbers',
+      }),
+      cardText(context, {
+        id: 'badge-label',
+        text: 'badges',
+        x: 30,
+        y: 52,
+        size: 20,
+        weight: 700,
+        colour: 'theme.muted',
+        flat: true,
+        caption: true,
+      }),
+      {
+        type: 'repeat',
+        id: 'badge-pictures',
+        each: 'player.badgeImages',
+        max: 6,
+        x: 150,
+        y: 8,
+        width: 6 * 120 + 5 * 12,
+        height: 56,
+        layout: { direction: 'row', gap: 12 },
+        item: {
+          type: 'group',
+          id: 'badge',
+          width: 120,
+          height: 56,
+          ...motions.from(0, 14, { delay: 640, duration: 320, step: 80, items: 6 }),
+          children: [
+            {
+              type: 'image',
+              id: 'badge-picture',
+              src: 'item.image',
+              fit: 'cover',
+              width: 120,
+              height: 56,
+              radius: 'min(theme.card.radius, 6)',
+            },
+          ],
+        },
+      },
+    ],
+    { visible: context.tests.use(HAS_BADGES) },
+  );
+  const header = placed(
+    'chart-header',
+    { x: 0, y: 0 },
+    [
+      cardText(context, {
+        id: 'chart-title',
+        text: 'Play count over time',
+        x: PANEL_RIGHT - X0 - 0,
+        y: 4,
+        align: 'right',
+        size: 22,
+        weight: 700,
+        colour: 'theme.muted',
+        italic: true,
+        flat: true,
+      }),
+      {
+        type: 'repeat',
+        id: 'chart-peak',
+        each: `slice(player.monthlyPlays, ${peak}, ${peak} + 1)`,
+        max: 1,
+        item: cardText(context, {
+          id: 'chart-peak-text',
+          text: 'peak {thousands(item.count)} · {item.month}',
+          x: PANEL_RIGHT - X0,
+          y: 36,
+          align: 'right',
+          size: 22,
+          weight: 700,
+          colour: 'theme.text',
+          flat: true,
+          extra: { opacity: motions.progress({ delay: 2020, duration: 300 }) },
+        }),
+      },
+    ],
+    { visible: context.tests.use(HAS_PLAYS) },
+  );
+  return {
+    // 14 px of space under the badges, so that the panel's rows need no gap between them.
+    height: 94,
+    visible: anyOf([HAS_BADGES, HAS_PLAYS]),
+    node: placed('badges-row', { x: 0, y: 0, width: WIDTH, height: 94 }, [badges, header], {
+      motion: fade,
+    }),
+  };
+}
+
+/** The chart of the plays per month. */
+function chartRow(context: PartContext): PanelRow {
+  const { motions } = context;
+  return {
+    height: 234,
+    visible: HAS_PLAYS,
+    node: placed(
+      'chart-row',
+      { x: 0, y: 0, width: WIDTH, height: 234 },
+      [
+        placed(
+          'chart',
+          { x: 82, y: 0 },
+          playCountChart(context, {
+            id: 'plays',
+            width: 1208,
+            height: 196,
+            reveal: { delay: 820, duration: 1200 },
+            peak: { delay: 2020, duration: 300 },
+          }),
+        ),
+      ],
+      { motion: { opacity: motions.progress({ delay: 520, duration: 520 }) } },
+    ),
+  };
+}
+
+/** The row of facts under a line. */
+function factsRow(context: PartContext): PanelRow {
+  const { motions } = context;
+  const piece = (text: string, name: string) => [
+    { text: `{${text}}`, size: 30, weight: 900, colour: 'theme.text', font: 'numbers' as const },
+    { text: name, size: 22, weight: 700, colour: 'theme.muted' },
+  ];
+  return {
+    height: 48,
+    visible: HAS_FACTS,
+    node: placed('facts-row', { x: 0, y: 0, width: WIDTH, height: 48 }, [
+      {
+        type: 'rect',
+        id: 'facts-line',
+        x: 30,
+        y: 0,
+        width: WIDTH - 60,
+        height: 1,
+        fill: 'alpha(theme.muted, 0.24)',
+        opacity: motions.progress({ delay: 1100, duration: 600 }),
+      },
+      placed('facts-at', { x: 30, y: 12 }, [
+        facts(context, {
+          id: 'facts',
+          width: WIDTH - 60,
+          size: 30,
+          enter: { delay: 1100, duration: 300, step: 90 },
+          facts: [
+            ['accuracy', 'accuracy'],
+            ['playCount', 'plays'],
+            ['playTime', 'played'],
+            ['level', 'level'],
+          ].map(([field, name], at) => ({
+            id: ['accuracy', 'plays', 'played', 'level'][at]!,
+            visible: FACT_TESTS[at]!,
+            pieces: piece(`player.${field}.text`, name!),
+          })),
+        }),
+      ]),
+    ]),
+  };
+}
+
+/** The card with the osu! API: the player's cover, and the badges, plays and facts under it. */
+function onlineNodes(context: PartContext, tokens: CardTokens): StyleNode {
+  const { motions } = context;
+  const y = 228;
+  const height = 212;
+  return placed(
+    'online',
+    { x: 0, y: 0, width: 1920, height: 1080 },
+    [
+      banner(context, {
+        id: 'banner',
+        x: X0,
+        y,
+        width: WIDTH,
+        height,
+        image: COVER,
+        wipe: { delay: 0, duration: 560 },
+      }),
+      placed(
+        'avatar',
+        { x: 328, y: y + 24, width: AVATAR, height: AVATAR },
+        avatar(context, 'avatar', AVATAR),
+        {
+          motion: motions.from(-24, 0, { delay: 160, duration: 480 }),
+        },
+      ),
+      nameBlock(context, tokens, y + 34, true),
+      standing(context, tokens, y),
+      panel(context, {
+        id: 'panel',
+        x: X0,
+        y: y + height,
+        width: WIDTH,
+        padding: { top: 22, bottom: 14 },
+        gap: 0,
+        rows: [badgesRow(context), chartRow(context), factsRow(context)],
+        unfold: { delay: 520, duration: 520 },
+      }),
+    ],
+    { visible: 'scene.online' },
+  );
+}
+
+/** The card without the API: a title bar, and what is being played in a slim panel. */
+function offlineNodes(context: PartContext, tokens: CardTokens): StyleNode {
+  const { motions } = context;
+  const y = 380;
+  const height = 236;
+  return placed(
+    'offline',
+    { x: 0, y: 0, width: 1920, height: 1080 },
+    [
+      banner(context, {
+        id: 'banner-offline',
+        x: X0,
+        y,
+        width: WIDTH,
+        height,
+        image: 'beatmap.background',
+        wipe: { delay: 0, duration: 560 },
+      }),
+      placed(
+        'avatar-offline',
+        { x: 328, y: y + (height - AVATAR) / 2, width: AVATAR, height: AVATAR },
+        avatar(context, 'avatar-offline', AVATAR),
+        { motion: motions.from(-24, 0, { delay: 160, duration: 480 }) },
+      ),
+      nameBlock(context, tokens, y + 44, false),
+      placed(
+        'play-info',
+        { x: 0, y },
+        [
+          {
+            type: 'group',
+            id: 'mods-offline',
+            x: BANNER_RIGHT - 600,
+            y: 52,
+            width: 600,
+            height: 56,
+            children: [modChips(context, { id: 'mods', size: 40, width: 600, align: 'end' })],
+          },
+          cardText(context, {
+            id: 'client',
+            text: "{match(client, 'stable', 'osu!stable', 'lazer', 'osu!lazer', client)}",
+            x: BANNER_RIGHT,
+            y: 136,
+            align: 'right',
+            size: 30,
+            weight: 700,
+            colour: 'theme.muted',
+          }),
+        ],
+        { motion: motions.from(40, 0, { delay: 240, duration: 520 }) },
+      ),
+      panel(context, {
+        id: 'panel-offline',
+        x: X0,
+        y: y + height,
+        width: WIDTH,
+        padding: { top: 0, bottom: 0 },
+        gap: 0,
+        rows: [
+          {
+            height: 78,
+            visible: null,
+            node: placed(
+              'now-playing-row',
+              { x: 0, y: 0, width: WIDTH, height: 78 },
+              [
+                cardText(context, {
+                  id: 'now-playing',
+                  text: 'now playing',
+                  x: 30,
+                  y: 28,
+                  size: 22,
+                  weight: 700,
+                  colour: 'theme.muted',
+                  flat: true,
+                  caption: true,
+                }),
+                {
+                  type: 'group',
+                  id: 'now-playing-title',
+                  x: 200,
+                  y: 20,
+                  width: 0,
+                  height: 0,
+                  layout: { direction: 'row', gap: 14 },
+                  children: [
+                    cardText(context, {
+                      id: 'np-title',
+                      text: '{beatmap.title.text}',
+                      size: 32,
+                      weight: 700,
+                      colour: 'theme.text',
+                      fit: 640,
+                    }),
+                    cardText(context, {
+                      id: 'np-version',
+                      text: '[{beatmap.version.text}]',
+                      size: 32,
+                      weight: 700,
+                      colour: ACCENT,
+                      fit: 300,
+                    }),
+                    cardText(context, {
+                      id: 'np-artist',
+                      text: '{beatmap.artist.text}',
+                      size: 32,
+                      weight: 700,
+                      colour: 'theme.muted',
+                      fit: 360,
+                    }),
+                  ],
+                },
+              ],
+              { motion: motions.from(0, -10, { delay: 520, duration: 520 }) },
+            ),
+          },
+        ],
+        unfold: { delay: 520, duration: 520 },
+      }),
+    ],
+    { visible: 'not scene.online' },
+  );
+}
+
+/** The player card in the look of `tokens`. */
+export function playerCard(tokens: CardTokens): StylePackManifest {
+  return cardPack({
+    tokens,
+    type: 'playerCard',
+    kind: 'playerCard',
+    description:
+      'The player on a banner over badges, plays per month and facts; a title bar without the osu! API.',
+    params: [
+      ACCENT_PARAM,
+      {
+        key: 'cover',
+        kind: 'boolean',
+        label: 'Cover',
+        default: true,
+        help: "The player's profile cover on the banner; off: the beatmap's picture.",
+      },
+      {
+        key: 'badges',
+        kind: 'boolean',
+        label: 'Badges',
+        default: true,
+        help: "The player's badges (osu! API).",
+      },
+      {
+        key: 'playCount',
+        kind: 'boolean',
+        label: 'Play count',
+        default: true,
+        help: 'Plays per month (osu! API).',
+      },
+      {
+        key: 'facts',
+        kind: 'boolean',
+        label: 'Facts',
+        default: true,
+        help: 'Accuracy, plays, time played and level (osu! API).',
+      },
+    ],
+    natural: 4500,
+    centred: true,
+    nodes: (context) => [onlineNodes(context, tokens), offlineNodes(context, tokens)],
+  });
+}
+
+/** The Arc player card. */
+export const PLAYER_CARD_ARC: StylePackManifest = playerCard(ARC_CARD_TOKENS);
