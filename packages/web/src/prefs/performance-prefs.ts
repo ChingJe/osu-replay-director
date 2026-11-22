@@ -20,8 +20,9 @@ export interface PerformancePrefs {
   readonly studioMemoryMb: number;
   /**
    * The frames that may be on their way to ffmpeg at once. Each takes a buffer (about 3 MB at
-   * 1080p, 12 MB at 4K); more of them hide the time a frame takes to be answered, up to the point
-   * where ffmpeg itself is the slowest part.
+   * 1080p, 12 MB at 4K). More hide the time ffmpeg takes to answer a frame, which matters only
+   * while the pipeline and not the encoder is the slowest part: measured with x264 at 1080p60,
+   * 1 to 16 gave the same speed within the noise of the runs, so the default stays at 3.
    */
   readonly ffmpegFramesInFlight: number;
 }

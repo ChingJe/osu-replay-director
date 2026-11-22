@@ -52,6 +52,13 @@ The built-in encoder needs nothing else. If you have [FFmpeg](https://ffmpeg.org
 **Settings → Video export → FFmpeg** lets you choose it and tests which hardware encoders work. Then
 the **ffmpeg** encoder offers the encoders it found and an audio bitrate.
 
+With ffmpeg, each frame is drawn, read back from the graphics card and handed to ffmpeg, which
+answers when it has taken it. **Settings → Performance → Frames in flight to ffmpeg** sets how many
+frames may be on that way at once: 1 to 16, 3 to start with. Each takes about 3 MB at 1080p (12 MB at
+4K). Encoding is usually the slowest part, so more frames in flight rarely make an export faster;
+fewer save a little memory, and more may help a fast hardware encoder that seems to wait for frames.
+ffmpeg gets the same frames in the same order at any number.
+
 ### The export queue
 
 **Export** puts the job in the queue. The queue button in the
