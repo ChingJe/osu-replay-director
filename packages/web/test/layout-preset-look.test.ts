@@ -6,7 +6,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   BUILTIN_LAYOUT_PRESETS,
-  DEFAULT_SCENE_STYLE,
   LAYOUT_PRESET_PARTS,
   checkLayoutPreset,
   layoutPresetChanges,
@@ -36,7 +35,7 @@ import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import type { LayoutPresetTracks, TimelineRules } from '@ord/core/edit';
 import { FACTS, loadProject, newState, projectMemory, saveProject } from './project-fixtures.ts';
 
-const SCENES = settingsScenes({ scenes: DEFAULT_SCENE_STYLE });
+const SCENES = settingsScenes();
 const SKINS: SkinInfo[] = [
   { id: 'builtin:clean', name: 'Clean', author: '', builtin: true },
   { id: 'imported:some', name: 'Some Skin', author: '', builtin: false },
@@ -113,7 +112,7 @@ describe('a layout preset applied, and the look saved again', () => {
     const showcase = currentParts({
       project: {
         ...base,
-        scenes: { ...base.scenes, results: { styleId: 'builtin:results.showcase', options: {} } },
+        scenes: { ...base.scenes, results: { styleId: 'builtin:results.block', options: {} } },
       },
       prefs: DEFAULT_PREFS,
       skinName: null,
@@ -121,11 +120,11 @@ describe('a layout preset applied, and the look saved again', () => {
     expect(
       projectFromParts(showcase, base, DEFAULT_PREFS, newState(base).editContext()).scenes!.results
         .styleId,
-    ).toBe('builtin:results.showcase');
+    ).toBe('builtin:results.block');
   });
 
   it('sets the background clips under the cards from the new card templates', () => {
-    const showcase = BUILTIN_LAYOUT_PRESETS.find((entry) => entry.id === 'builtin:showcase')!;
+    const block = BUILTIN_LAYOUT_PRESETS.find((entry) => entry.id === 'builtin:block')!;
     const base = project();
     const picturesOf = (timeline: StudioProject['timeline']) =>
       timeline.video
@@ -133,16 +132,16 @@ describe('a layout preset applied, and the look saved again', () => {
         .clips.flatMap((clip) =>
           clip.kind === 'background' ? [[clip.id, clip.dim, clip.blur, clip.colour]] : [],
         );
-    // A project in the classic look: the cards' pictures are blurred 28 and dimmed 0.7.
+    // A project in the Arc look: the cards' pictures are blurred 28 and dimmed 0.7.
     expect(picturesOf(base.timeline)).toContainEqual([
       'background-player-card',
       0.7,
       28,
       '#0c1220',
     ]);
-    // The parts of the project as it would look with the Showcase scenes.
+    // The parts of the project as it would look with the Block scenes.
     const parts = currentParts({
-      project: { ...base, scenes: showcase.scenes },
+      project: { ...base, scenes: block.scenes },
       prefs: DEFAULT_PREFS,
       skinName: null,
     });
@@ -150,7 +149,7 @@ describe('a layout preset applied, and the look saved again', () => {
       ...base,
       ...projectFromParts(parts, base, DEFAULT_PREFS, newState(base).editContext()),
     };
-    // The flat templates' values, and the play's picture as it was.
+    // The Block cards' values, and the play's picture as it was.
     const pictures = picturesOf(next.timeline);
     for (const card of [
       'background-player-card',
@@ -161,14 +160,14 @@ describe('a layout preset applied, and the look saved again', () => {
     }
     expect(pictures).toContainEqual(['background-gameplay', 0.7, 0, null]);
     // A layout preset without scenes leaves them alone.
-    const only = { layout: structuredClone(showcase.layout) };
+    const only = { layout: structuredClone(block.layout) };
     const kept = projectFromParts(only, base, DEFAULT_PREFS, newState(base).editContext());
     expect(picturesOf(kept.timeline ?? base.timeline)).toEqual(picturesOf(base.timeline));
   });
 
   it('sets the card backgrounds for a built-in preset the studio applies by its look', () => {
     const base = project();
-    const look = layoutPresetLook('builtin:showcase')!;
+    const look = layoutPresetLook('builtin:block')!;
     const timeline = timelineWithCardBackgrounds(base.timeline, look.scenes);
     const player = timeline.video
       .find((track) => track.id === 'background')!
@@ -535,7 +534,7 @@ describe('the parts in words', () => {
     ).toEqual([
       ['Layout', expect.stringMatching(/^\d+ elements shown · Gameplay \d+/)],
       ['Widget look & accent colour', '#ff5fa2 · from director'],
-      ['Scene cards', expect.stringContaining('Results: Showcase')],
+      ['Scene cards', expect.stringContaining('Results: Arc')],
       [
         'Intro, outro, failure & mix',
         'Player card 3 s · Beatmap card off · Results 9 s · failure: classic · loudness -14 LUFS',

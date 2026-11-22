@@ -116,8 +116,8 @@ describe('projectWithout with a card that shows the file', () => {
           styleId: 'example:playerCard.plain',
           options: { bar: true, colour: '#ff5050', size: 96, picture: CARD_PICTURE },
         },
-        beatmapCard: { styleId: 'builtin:beatmapCard.classic', options: {} },
-        results: { styleId: 'builtin:results.classic', options: {} },
+        beatmapCard: { styleId: 'builtin:beatmapCard.arc', options: {} },
+        results: { styleId: 'builtin:results.arc', options: {} },
       },
     };
   }

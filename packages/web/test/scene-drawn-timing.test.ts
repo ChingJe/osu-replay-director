@@ -25,7 +25,7 @@ function pack(natural: number, settle: number): InstalledStylePack {
 
 describe('drawnSceneTiming', () => {
   const scenes = {
-    ...settingsScenes(DEFAULT_PREFS.export),
+    ...settingsScenes(),
     results: { styleId: 'example:results.plain', options: {} },
   };
 

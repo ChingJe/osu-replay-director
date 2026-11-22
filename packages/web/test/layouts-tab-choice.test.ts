@@ -3,7 +3,7 @@
  * applied (also by Revert), saved to, or saved as; not a layout preset that has no layout.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_SCENE_STYLE, defaultLayout, templateDesign } from '@ord/core';
+import { defaultLayout, templateDesign } from '@ord/core';
 import type { LayoutPresetParts, StoredLayoutPreset } from '@ord/core';
 import { LayoutPresetLibrary } from '../src/layout-presets/layout-preset-library.ts';
 import { newLayoutPreset } from '../src/layout-presets/layout-preset-look.ts';
@@ -13,7 +13,7 @@ import { settingsScenes } from '../src/project/project.ts';
 import { LayoutsTab } from '../src/studio/layouts-tab.ts';
 import { loadProject, newState, projectMemory } from './project-fixtures.ts';
 
-const SCENES = settingsScenes({ scenes: DEFAULT_SCENE_STYLE });
+const SCENES = settingsScenes();
 
 function layoutPresetOf(id: string, name: string, parts: LayoutPresetParts): StoredLayoutPreset {
   return { id, modifiedAt: 0, layoutPreset: newLayoutPreset(name, parts, '1.0.0', null) };

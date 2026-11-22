@@ -32,10 +32,8 @@ let page: Page;
 const NATURAL = 4000;
 const SETTLE = 1000;
 const PACK_ID = 'example:playerCard.plain';
-/** The classic player card's natural length, ms (the built-in card's ideal length). */
-const CLASSIC_NATURAL = 4200;
-/** The natural length of the default player and beatmap cards (Arc). */
-const DEFAULT_NATURAL = 4500;
+/** The natural length of the built-in player and beatmap cards, ms. */
+const BUILTIN_NATURAL = 4500;
 
 beforeAll(async () => {
   launched = await launchApp();
@@ -119,16 +117,16 @@ describe('the inspector of a card clip', () => {
     expect(inspector).toContain('Card clip');
     expect(inspector).toContain('Player card');
     expect(await page.textContent('.studio-insp__kind')).toContain('playerCard');
-    // The default card is 5 s, the classic card's natural length 4.2 s: no speed-up.
-    expect(await lengthText()).toBe(`5.0 s · natural ${(CLASSIC_NATURAL / 1000).toFixed(1)} s`);
+    // The default card is 5 s, the card's natural length 4.5 s: no speed-up.
+    expect(await lengthText()).toBe(`5.0 s · natural ${(BUILTIN_NATURAL / 1000).toFixed(1)} s`);
     // The length is not typed here: it is dragged on the timeline.
     expect(await page.locator('[data-studio="clip-length"] input').count()).toBe(0);
     const tip = await page
       .locator('[data-studio="clip-length"]')
       .locator('xpath=..')
       .getAttribute('data-tip');
-    expect(tip).toContain('natural length (4.2 s)');
-    // The built-in styles (the four looks, the classic and the compact ones), with none of the packs' group.
+    expect(tip).toContain('natural length (4.5 s)');
+    // The built-in styles (the four looks), with none of the packs' group.
     const styles = await page
       .locator('[data-studio="styles"] [data-style]')
       .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-style')));
@@ -137,14 +135,12 @@ describe('the inspector of a card clip', () => {
       'builtin:playerCard.block',
       'builtin:playerCard.hairline',
       'builtin:playerCard.arcade',
-      'builtin:playerCard.classic',
-      'builtin:playerCard.compact',
     ]);
     expect(await page.locator('[data-studio="fold-style-packs"]').count()).toBe(0);
     expect(
-      await page.locator('[data-style="builtin:playerCard.classic"]').getAttribute('aria-pressed'),
+      await page.locator('[data-style="builtin:playerCard.arc"]').getAttribute('aria-pressed'),
     ).toBe('true');
-    // Built-in styles have no pack to show or remove, but the classic card has options to reset.
+    // Built-in styles have no pack to show or remove, but the Arc card has options to reset.
     expect(await page.locator('[data-studio="remove-style-pack"]').count()).toBe(0);
     expect(await page.locator('[data-studio="reset-style-options"]').count()).toBe(1);
     await saveShot(page, 'scene-inspector-player-card');
@@ -159,17 +155,17 @@ describe('the inspector of a card clip', () => {
     const at = Number(await mark.getAttribute('data-settle'));
     // As long as the style's natural length or longer: the style's own settle time.
     expect(at).toBeGreaterThan(0);
-    expect(at).toBeLessThanOrEqual(CLASSIC_NATURAL);
+    expect(at).toBeLessThanOrEqual(BUILTIN_NATURAL);
     const box = (await mark.boundingBox())!;
     const clipBox = (await page.locator('[data-clip="player-card"]').boundingBox())!;
     expect(Math.abs(box.x - clipBox.x - at * px)).toBeLessThan(2);
-    expect(clip.duration).toBeGreaterThan(CLASSIC_NATURAL);
+    expect(clip.duration).toBeGreaterThan(BUILTIN_NATURAL);
     // Only the selected clip has one.
     expect(await page.locator('.tl-settle').count()).toBe(1);
     await showCard('beatmap-card');
     expect(await page.locator('.tl-settle').count()).toBe(1);
     expect(await page.locator('[data-clip="beatmap-card"] .tl-settle').count()).toBe(1);
-    // The classic card has options, so it can be put back to their defaults.
+    // The Arc card has options, so it can be put back to their defaults.
     expect(await page.locator('[data-studio="reset-style-options"]').count()).toBe(1);
     await saveShot(page, 'scene-inspector-beatmap-card');
     await showCard('results');
@@ -199,7 +195,7 @@ describe('a pack of a card', () => {
     );
     // Every option at its default.
     expect(scenesOf(saved).playerCard.options).toEqual({ bar: true, colour: '#ff5050', size: 96 });
-    expect(scenesOf(saved).beatmapCard.styleId).toBe('builtin:beatmapCard.classic');
+    expect(scenesOf(saved).beatmapCard.styleId).toBe('builtin:beatmapCard.arc');
     // The packs' group, folded away to the style in use when there are many; here it shows.
     await page.waitForSelector('[data-studio="fold-style-packs"]');
     expect(await page.locator('[data-studio="pack-styles"] [data-style]').count()).toBe(1);
@@ -329,7 +325,7 @@ describe('a pack of a card', () => {
       'example:beatmapCard.plain',
     ]);
     // Drawn in the default (the length reads against its natural length); no tile is the card's.
-    expect(await lengthText()).toBe(`5.0 s · natural ${(DEFAULT_NATURAL / 1000).toFixed(1)} s`);
+    expect(await lengthText()).toBe(`5.0 s · natural ${(BUILTIN_NATURAL / 1000).toFixed(1)} s`);
     expect(await page.locator('[data-studio="style-picker"] [aria-pressed="true"]').count()).toBe(
       0,
     );

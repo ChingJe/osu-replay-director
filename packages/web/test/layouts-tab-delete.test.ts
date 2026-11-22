@@ -4,7 +4,7 @@
  * checked, and a failure is told as what it was.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_SCENE_STYLE, defaultLayout } from '@ord/core';
+import { defaultLayout } from '@ord/core';
 import type { StoredLayoutPreset } from '@ord/core';
 import { LayoutPresetLibrary } from '../src/layout-presets/layout-preset-library.ts';
 import { newLayoutPreset } from '../src/layout-presets/layout-preset-look.ts';
@@ -26,7 +26,7 @@ vi.mock('../src/studio/media-library/library-confirm.ts', () => ({
   confirmUnused: asks.unused,
 }));
 
-const SCENES = settingsScenes({ scenes: DEFAULT_SCENE_STYLE });
+const SCENES = settingsScenes();
 const unused = (...names: string[]) => ({
   files: names.map((sha256) => ({ sha256, name: sha256, bytes: 1, linked: false })),
   kept: [],

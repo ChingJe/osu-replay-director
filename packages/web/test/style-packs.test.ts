@@ -187,7 +187,7 @@ describe('removing a pack', () => {
       ),
     };
   };
-  const project = () => ({ layout: layout(), scenes: settingsScenes(DEFAULT_PREFS.export) });
+  const project = () => ({ layout: layout(), scenes: settingsScenes() });
   const preset = (name: string, ids: string[]) =>
     ({
       layoutPreset: {

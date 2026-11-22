@@ -4,12 +4,7 @@
  * does not have fall back, and changing a scene marks the look edited.
  */
 import { describe, expect, it } from 'vitest';
-import {
-  DEFAULT_SCENE_STYLE,
-  DEFAULT_YOUTUBE_TEMPLATES,
-  defaultLayout,
-  templateDesign,
-} from '@ord/core';
+import { DEFAULT_YOUTUBE_TEMPLATES, defaultLayout, templateDesign } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import { layoutPresetLook, projectOf, settingsScenes } from '../src/project/project.ts';
 import type { StudioProject } from '../src/project/project.ts';
@@ -22,8 +17,7 @@ import {
   saveProject,
 } from './project-fixtures.ts';
 
-const CENTRED = settingsScenes({ scenes: DEFAULT_SCENE_STYLE });
-const LEFT_CLASSIC = settingsScenes({ scenes: { ...DEFAULT_SCENE_STYLE, align: 'left' } });
+const CENTRED = settingsScenes();
 
 /** A stored project that lacks its scenes. */
 function storedWithoutScenes(project: StudioProject): unknown {
@@ -32,27 +26,17 @@ function storedWithoutScenes(project: StudioProject): unknown {
 }
 
 describe('the scenes of a project', () => {
-  it('come from the export settings for a new project', () => {
-    expect(CENTRED.playerCard).toEqual({
-      styleId: 'builtin:playerCard.classic',
-      options: { align: 'center', accent: 'accent' },
-    });
-    // The left-aligned card is the classic card with its alignment option.
-    expect(LEFT_CLASSIC.playerCard).toEqual({
-      styleId: 'builtin:playerCard.classic',
-      options: { align: 'left', accent: 'accent' },
-    });
-    expect(LEFT_CLASSIC.beatmapCard).toEqual({
-      styleId: 'builtin:beatmapCard.classic',
-      options: { align: 'left', accent: 'accent' },
-    });
+  it('are the Arc cards for a new project', () => {
+    expect(CENTRED.playerCard.styleId).toBe('builtin:playerCard.arc');
+    expect(CENTRED.beatmapCard.styleId).toBe('builtin:beatmapCard.arc');
+    expect(CENTRED.results.styleId).toBe('builtin:results.arc');
     // There is no scene of its own for a failure: the results come after the failure effect.
     expect(Object.keys(CENTRED).sort()).toEqual(['beatmapCard', 'playerCard', 'results']);
-    const fresh = loadProject('replay:1', LEFT_CLASSIC, projectMemory());
-    expect(fresh.scenes).toEqual(LEFT_CLASSIC);
+    const fresh = loadProject('replay:1', CENTRED, projectMemory());
+    expect(fresh.scenes).toEqual(CENTRED);
     // A copy: changing the project leaves the defaults.
     fresh.scenes.results.styleId = 'x';
-    expect(LEFT_CLASSIC.results.styleId).toBe('builtin:results.classic');
+    expect(CENTRED.results.styleId).toBe('builtin:results.arc');
   });
 
   it('start the project afresh when a stored project has none', () => {
@@ -62,8 +46,8 @@ describe('the scenes of a project', () => {
       edited: true,
     });
     store.set('replay:1', old);
-    const first = loadProject('replay:1', LEFT_CLASSIC, store);
-    expect(first.scenes).toEqual(LEFT_CLASSIC);
+    const first = loadProject('replay:1', CENTRED, store);
+    expect(first.scenes).toEqual(CENTRED);
     expect(first.edited).toBe(false);
   });
 
@@ -73,14 +57,14 @@ describe('the scenes of a project', () => {
     const scenes = {
       ...project.scenes,
       playerCard: {
-        styleId: 'builtin:playerCard.compact',
-        options: { stats: true, playCount: false, accent: 'accent' },
+        styleId: 'builtin:playerCard.block',
+        options: { accent: 'accent', cover: true, badges: true, playCount: false, facts: true },
       },
     };
     saveProject('replay:1', { ...project, scenes }, store);
     expect(loadProject('replay:1', CENTRED, store).scenes).toEqual(scenes);
     // A new project starts from the settings (or the preset chosen), not from this look.
-    expect(loadProject('replay:2', LEFT_CLASSIC, store).scenes).toEqual(LEFT_CLASSIC);
+    expect(loadProject('replay:2', CENTRED, store).scenes).toEqual(CENTRED);
   });
 
   it('fall back to the scene’s default for a style this version does not have', () => {
@@ -111,9 +95,9 @@ describe('the scenes of a project', () => {
     const project = loadProject('replay:1', CENTRED, store);
     const { playerCard: _gone, ...partial } = project.scenes;
     store.set('replay:1', { ...project, edited: true, scenes: partial });
-    const read = loadProject('replay:1', LEFT_CLASSIC, store);
+    const read = loadProject('replay:1', CENTRED, store);
     expect(read.edited).toBe(false);
-    expect(read.scenes).toEqual(LEFT_CLASSIC);
+    expect(read.scenes).toEqual(CENTRED);
   });
 
   it('start the project afresh when a stored project lacks its thumbnail', () => {
@@ -218,16 +202,16 @@ describe('presets and scenes', () => {
 
   it('give the results of the preset, which a failed play shows too', () => {
     expect(layoutPresetLook('builtin:stable-plus')!.scenes.results.styleId).toBe(
-      'builtin:results.classic',
+      'builtin:results.arc',
     );
     expect(layoutPresetLook('builtin:showcase')!.scenes.results.styleId).toBe(
-      'builtin:results.showcase',
+      'builtin:results.arc',
     );
   });
 
   it('rebuild the time line of a stored project that still has a failure card, keeping its look', () => {
     const store = projectMemory();
-    const project = loadProject('replay:1', LEFT_CLASSIC, store);
+    const project = loadProject('replay:1', CENTRED, store);
     // A project saved before the failure card went: its time line has the card.
     const stored = structuredClone(project);
     for (const track of stored.timeline.video) {
@@ -241,7 +225,7 @@ describe('presets and scenes', () => {
     const opened = openProject('replay:1', CENTRED, store);
     const { project: read, origin } = projectOf(opened, DEFAULT_TIMELINE_RULES, FACTS);
     expect(origin).toBe('rebuilt');
-    expect(read.scenes).toEqual(LEFT_CLASSIC);
+    expect(read.scenes).toEqual(CENTRED);
     const scenes = read.timeline.video.flatMap((track) =>
       track.clips.flatMap((clip) => (clip.kind === 'scene' ? [clip.scene] : [])),
     );
@@ -255,14 +239,14 @@ describe('presets and scenes', () => {
       {
         scenes: {
           ...state.project.scenes,
-          results: { styleId: 'builtin:results.showcase', options: {} },
+          results: { styleId: 'builtin:results.block', options: {} },
         },
       },
       'Style of Results',
     );
     expect(state.project.edited).toBe(true);
     expect(state.undo()).toBe('Style of Results');
-    expect(state.project.scenes.results.styleId).toBe('builtin:results.classic');
+    expect(state.project.scenes.results.styleId).toBe('builtin:results.arc');
     state.preview({ scenes: structuredClone(state.committed.scenes) });
     state.finish('Nothing');
     expect(state.undoLabel).toBeNull();

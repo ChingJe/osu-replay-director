@@ -3,7 +3,7 @@
  * refusal leaves, collapsing that is no step, and what an edit selects.
  */
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_SCENE_STYLE, defaultLayout } from '@ord/core';
+import { defaultLayout } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import type { TimelineEdit } from '@ord/core/edit';
 import { settingsScenes } from '../src/project/project.ts';
@@ -195,7 +195,7 @@ describe('the project of a replay', () => {
   const host = () =>
     new ProjectHost(
       { play: { kind: 'replay', hash: 'a'.repeat(32) } },
-      settingsScenes({ scenes: DEFAULT_SCENE_STYLE }),
+      settingsScenes(),
       () => DEFAULT_TIMELINE_RULES,
       () => 1000 / 60,
       (opened) => Promise.resolve(opened),
@@ -287,8 +287,8 @@ describe('deselecting everything', () => {
 describe('the note on keyframed values', () => {
   it('sets the background clips under the cards from the scenes it is given, in the same step', () => {
     const state = newState(project());
-    const scenes = settingsScenes({ scenes: DEFAULT_SCENE_STYLE });
-    const flat = { ...scenes, playerCard: { styleId: 'builtin:playerCard.compact', options: {} } };
+    const scenes = settingsScenes();
+    const flat = { ...scenes, playerCard: { styleId: 'builtin:playerCard.block', options: {} } };
     state.commit({ layout: state.layout }, 'Apply', true, flat);
     const pictures = state.timeline.video.find((track) => track.id === 'background')!.clips;
     expect(pictures.find((clip) => clip.id === 'background-player-card')).toMatchObject({

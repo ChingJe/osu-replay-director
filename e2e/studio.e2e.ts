@@ -318,28 +318,28 @@ describe('the studio', () => {
     await shot('studio-scene-results');
     const pressed = (style: string) =>
       `[data-studio="style-picker"] [data-style="${style}"][aria-pressed="true"]`;
-    await page.waitForSelector(pressed('builtin:results.classic'));
-    await page.click('[data-studio="style-picker"] [data-style="builtin:results.showcase"]');
-    await page.waitForSelector(pressed('builtin:results.showcase'));
+    await page.waitForSelector(pressed('builtin:results.arc'));
+    await page.click('[data-studio="style-picker"] [data-style="builtin:results.block"]');
+    await page.waitForSelector(pressed('builtin:results.block'));
     // Its options are a form made from the style's schema.
-    await page.click('[data-studio="inspector"] [data-switch="option-strain"]');
+    await page.click('[data-studio="inspector"] [data-switch="option-topPlays"]');
     const project = await savedProject();
     expect(project.scenes.results).toEqual({
-      styleId: 'builtin:results.showcase',
-      options: { strain: false, ranking: true, corners: true, ppSource: true },
+      styleId: 'builtin:results.block',
+      options: { accent: 'accent', topPlays: false, ppSource: true },
     });
     expect(project.edited).toBe(true);
     await page.waitForSelector('[data-studio="monitor"][data-scene="Results"]');
     await page.waitForFunction(() => window.__ordTestPreview?.snapshot().exact === true);
-    await shot('studio-scene-showcase');
+    await shot('studio-scene-block');
     // Back to the gameplay: the playhead goes into the play and the monitor shows it again.
     await page.keyboard.press('Escape');
     await seek(10_000);
     await page.waitForSelector('[data-studio="monitor"]:not([data-scene])');
     // The export takes the scenes as the studio left them.
     const job = await exportedJob();
-    expect(job.look.scenes.results.styleId).toBe('builtin:results.showcase');
-    expect(job.look.scenes.results.options.strain).toBe(false);
+    expect(job.look.scenes.results.styleId).toBe('builtin:results.block');
+    expect(job.look.scenes.results.options.topPlays).toBe(false);
   });
 
   it('splits at the playhead, trims and deletes a clip, and undoes it all', async () => {

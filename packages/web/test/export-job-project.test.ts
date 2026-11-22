@@ -122,7 +122,7 @@ describe('a choice that is gone', () => {
     const job = await openJobProject(REPLAY, DEFAULT_PREFS, undefined);
     expect(job.notice).toContain('is not available');
     expect(selectedLayoutPreset()).not.toBeNull();
-    const scenes = settingsScenes(DEFAULT_PREFS.export);
+    const scenes = settingsScenes();
     const studio = await startStudioProject(openProject(scenes), {
       scenes,
       prefs: DEFAULT_PREFS,

@@ -8,10 +8,8 @@ import {
   BUILTIN_PACKS,
   BUILTIN_STYLES,
   CLASSIC_THEME,
-  DEFAULT_SCENE_STYLE,
   classicThemeWithAccent,
   resolveSceneLooks,
-  sceneStyleTemplate,
 } from '@ord/core';
 import type { OptionValues } from '@ord/core';
 import type { FailureStyle, SceneKind } from '@ord/core';
@@ -20,16 +18,13 @@ import { PlayLook } from '../../src/render/play-look.ts';
 import { createFailureEffect } from '../../src/scenes/failure-effect.ts';
 import { createScenePackView } from '../../src/scenes/scene-pack-view.ts';
 import type { ScenePackSource } from '../../src/scenes/scene-pack-view.ts';
-import { createTemplateSceneView } from '../../src/scenes/scene-view.ts';
-import type { SceneView, TemplateLook } from '../../src/scenes/scene-view.ts';
+import type { SceneView } from '../../src/scenes/scene-view.ts';
 import '../../src/fonts.css';
 import { useSoftwareTextCanvases } from '../../src/render/text-canvas.ts';
 import { sampleSceneData } from '../../../../test-support/scene-data.ts';
-import { builtinSceneTemplate } from '../../../../test-support/scene-templates.ts';
 
 export interface SceneShot {
   kind: SceneKind;
-  align: 'center' | 'left';
   online: boolean;
   failed: boolean;
   /** Draw the play without the beatmap's difficulty data (a failed play then shows a bar). */
@@ -44,12 +39,12 @@ export interface SceneShot {
   accent?: string;
   /**
    * Whether a background image (a made-up gradient) is drawn behind the card, blurred and dimmed
-   * as the template's background says: a card draws none itself, a background clip does.
+   * as the pack's scene background says: a card draws none itself, a background clip does.
    */
   background: boolean;
   /**
-   * A scene style to draw instead of the built-in template of `kind` (with `options`, in the
-   * theme of the built-in preset `preset`, or the classic theme).
+   * The scene style to draw (the Arc card of `kind` when left out) with `options`, in the theme
+   * of the built-in preset `preset`, or the classic theme.
    */
   styleId?: string;
   options?: OptionValues;
@@ -180,36 +175,24 @@ function fakeGameplay(width: number, height: number): Container {
   return stage;
 }
 
-/** What draws a scene: a template, or a built-in style pack of a card. */
-type SceneLook =
-  | { kind: 'template'; look: TemplateLook }
-  | { kind: 'pack'; pack: ScenePackSource; options: OptionValues };
+/** What draws a scene: a built-in style pack of a card, with its options. */
+interface SceneLook {
+  pack: ScenePackSource;
+  options: OptionValues;
+}
 
 /** The look of a scene in the style `styleId` with `options` (completed with the defaults). */
 function styledLook(kind: SceneShot['kind'], styleId: string, options: OptionValues): SceneLook {
   const scenes = { ...BUILTIN_LAYOUT_PRESETS[0]!.scenes, [kind]: { styleId, options } };
   const choice = resolveSceneLooks(scenes, BUILTIN_STYLES).scenes[kind];
-  const pack = BUILTIN_PACKS.find((entry) => entry.manifest.id === choice.styleId);
-  if (pack !== undefined) {
-    const manifest = { ...pack.manifest, scene: pack.manifest.scene! };
-    return { kind: 'pack', pack: { manifest, sha256: null }, options: choice.options };
-  }
-  return {
-    kind: 'template',
-    look: { template: sceneStyleTemplate(choice.styleId)!, options: choice.options },
-  };
+  const pack = BUILTIN_PACKS.find((entry) => entry.manifest.id === choice.styleId)!;
+  const manifest = { ...pack.manifest, scene: pack.manifest.scene! };
+  return { pack: { manifest, sha256: null }, options: choice.options };
 }
 
-/** The card a shot draws: the settings' (the intro cards centred or left), or the style it names. */
+/** The card a shot draws: the style it names, or the Arc card of its kind. */
 function shotLook(shot: SceneShot): SceneLook {
-  if (shot.styleId !== undefined) return styledLook(shot.kind, shot.styleId, shot.options ?? {});
-  if (shot.kind === 'playerCard' || shot.kind === 'beatmapCard') {
-    return styledLook(shot.kind, `builtin:${shot.kind}.classic`, { align: shot.align });
-  }
-  return {
-    kind: 'template',
-    look: { template: builtinSceneTemplate(), options: {} },
-  };
+  return styledLook(shot.kind, shot.styleId ?? `builtin:${shot.kind}.arc`, shot.options ?? {});
 }
 
 // Drawn as the video draws its scenes: with the text canvases in software (the renderer installs
@@ -261,18 +244,13 @@ window.__sceneHarness = {
       skills.reading = (skills.aim ?? []).map((_, i) => 1.2 + Math.cos(i / 11));
     }
     const preset = BUILTIN_LAYOUT_PRESETS.find((entry) => entry.id === shot.preset);
-    const theme =
-      preset?.theme ?? classicThemeWithAccent(shot.accent ?? DEFAULT_SCENE_STYLE.accent);
+    const theme = preset?.theme ?? classicThemeWithAccent(shot.accent ?? CLASSIC_THEME.accent);
     const avatar = shot.online ? await pictureUrl(256, 256, [250, 290]) : null;
-    const view: SceneView =
-      look.kind === 'pack'
-        ? await createScenePackView(
-            { pack: look.pack, options: look.options, theme, data },
-            { avatar, background: null },
-          )
-        : await createTemplateSceneView(look.look, data, theme);
-    const background =
-      look.kind === 'pack' ? look.pack.manifest.scene.background : look.look.template.background;
+    const view: SceneView = await createScenePackView(
+      { pack: look.pack, options: look.options, theme, data },
+      { avatar, background: null },
+    );
+    const background = look.pack.manifest.scene.background;
     let behind: BackgroundView | null = null;
     let picture: Texture | null = null;
     if (shot.background) {

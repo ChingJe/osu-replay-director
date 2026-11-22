@@ -4,12 +4,7 @@
  * a drag shown live and kept as one step, Esc taking it back, undo and redo.
  */
 import { describe, expect, it } from 'vitest';
-import {
-  DEFAULT_SCENE_STYLE,
-  DEFAULT_YOUTUBE_TEMPLATES,
-  defaultLayout,
-  templateDesign,
-} from '@ord/core';
+import { DEFAULT_YOUTUBE_TEMPLATES, defaultLayout, templateDesign } from '@ord/core';
 import {
   addBuiltin,
   addElementOfType,
@@ -249,7 +244,7 @@ describe('the elements offered to put in the video', () => {
 });
 
 /** The scenes of the default export settings. */
-const SCENES = settingsScenes({ scenes: DEFAULT_SCENE_STYLE });
+const SCENES = settingsScenes();
 
 function project(): StudioProject {
   return {

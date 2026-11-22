@@ -55,7 +55,8 @@ type of the project's theme. The player card shows the player's cover, badges, p
 a few facts (each can be switched off in the style's options) and, without the osu! API or for
 Auto, a title bar with what is being played. The beatmap card shows the CS, AR, OD and HP bars (a
 white tick marks the value before the replay's mods), the difficulty over time and a row of facts.
-Whatever data is missing is left out and the card closes up around the rest.
+Whatever data is missing is left out and the card closes up around the rest. The results card has
+the same four looks (Arc, Block, Hairline and Arcade), and the project's theme sets its colours.
 
 A leaderboard's **Data** section sets how it ranks (Score or PP) and which scores it lists: all of
 them (Global), the ones with the replay's mods (Same as replay) or the combinations you pick

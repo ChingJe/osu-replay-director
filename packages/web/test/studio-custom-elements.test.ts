@@ -6,7 +6,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   checkLayoutPreset,
-  DEFAULT_SCENE_STYLE,
   DEFAULT_YOUTUBE_TEMPLATES,
   defaultLayout,
   MAX_ADDED_ELEMENTS,
@@ -41,7 +40,7 @@ function project(layout: VideoLayout = defaultLayout()): StudioProject {
   return {
     layout,
     theme: null,
-    scenes: settingsScenes({ scenes: DEFAULT_SCENE_STYLE }),
+    scenes: settingsScenes(),
     timeline: newTimeline(),
     inOut: { in: null, out: null },
     loudness: null,

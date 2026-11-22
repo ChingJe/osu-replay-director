@@ -6,13 +6,7 @@
  * settings and the export queue are kept by the main process too (see the server's tests).
  */
 import { describe, expect, it, vi } from 'vitest';
-import {
-  DEFAULT_SCENE_STYLE,
-  DEFAULT_YOUTUBE_TEMPLATES,
-  defaultLayout,
-  newElement,
-  templateDesign,
-} from '@ord/core';
+import { DEFAULT_YOUTUBE_TEMPLATES, defaultLayout, newElement, templateDesign } from '@ord/core';
 import type { ThumbnailElement, VideoLayout } from '@ord/core';
 import { newState, newTimeline } from './project-fixtures.ts';
 
@@ -42,7 +36,7 @@ function project(layout: VideoLayout = defaultLayout()): StudioProject {
   return {
     layout,
     theme: null,
-    scenes: settingsScenes({ scenes: DEFAULT_SCENE_STYLE }),
+    scenes: settingsScenes(),
     timeline: newTimeline(),
     inOut: { in: null, out: null },
     loudness: null,

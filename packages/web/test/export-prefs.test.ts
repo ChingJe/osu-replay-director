@@ -82,7 +82,7 @@ describe('reading stored settings', () => {
           master: { volumeDb: 2, normalize: false, targetLufs: -40 },
         },
       },
-      scenes: { accent: '#FFFFFF', align: 'left' },
+      accent: '#FFFFFF',
     });
     expect(prefs.video).toEqual({
       width: 3840,
@@ -108,7 +108,8 @@ describe('reading stored settings', () => {
       ...DEFAULT_TIMELINE_RULES.failure,
       style: 'classic',
     });
-    expect(prefs.scenes).toEqual({ accent: '#7cc4ff', align: 'left' });
+    // An accent that is not `#rrggbb` in lower case is not taken.
+    expect(prefs.accent).toBe('#7cc4ff');
   });
 
   it('keeps the range fade only within its limits, off and a second long to start with', () => {
@@ -231,7 +232,7 @@ describe('the export dialog and the settings share one copy', () => {
     expect(next.export.output).toEqual(chosen.output);
     expect(next.export.rangeFade).toEqual(chosen.rangeFade);
     expect(next.export.timeline).toBe(before.export.timeline);
-    expect(next.export.scenes).toBe(before.export.scenes);
+    expect(next.export.accent).toBe(before.export.accent);
     expect(next.skinId).toBe('builtin:neon');
     // Read back from storage, it is the same.
     expect(parseExportPrefs(JSON.parse(JSON.stringify(next.export)))).toEqual(next.export);

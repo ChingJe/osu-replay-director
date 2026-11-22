@@ -45,7 +45,7 @@ function project(
   return {
     layout,
     theme: null,
-    scenes: settingsScenes(DEFAULT_PREFS.export),
+    scenes: settingsScenes(),
     timeline: programTimeline(
       { ...DEFAULT_PROGRAM_SETTINGS, ...program, segments },
       { layout, facts, frameMs },
@@ -125,7 +125,7 @@ describe('buildExportJob', () => {
         ...DEFAULT_PREFS.export,
         video: { ...DEFAULT_PREFS.export.video, fps: 120, quality: 'draft' },
         output: { folder: '/videos', fileNameTemplate: '{title}' },
-        scenes: { accent: '#ff0000', align: 'left' },
+        accent: '#ff0000',
       },
     };
     const segments = [
@@ -143,7 +143,7 @@ describe('buildExportJob', () => {
     // A project made with these settings has their scenes.
     const made = {
       ...project(segments, layout, {}, 1000 / 120),
-      scenes: settingsScenes(prefs.export),
+      scenes: settingsScenes(),
     };
     const job = buildExportJob({ source: auto, prefs, project: made });
     expect(checkExportJob(job)).toBeNull();
@@ -160,14 +160,8 @@ describe('buildExportJob', () => {
     });
     expect(job.look.layout).toEqual(layout);
     expect(job.look.theme).toEqual({ ...CLASSIC_THEME, accent: '#ff0000' });
-    expect(job.look.scenes.playerCard).toEqual({
-      styleId: 'builtin:playerCard.classic',
-      options: { align: 'left', accent: 'accent' },
-    });
-    expect(job.look.scenes.beatmapCard).toEqual({
-      styleId: 'builtin:beatmapCard.classic',
-      options: { align: 'left', accent: 'accent' },
-    });
+    expect(job.look.scenes.playerCard.styleId).toBe('builtin:playerCard.arc');
+    expect(job.look.scenes.beatmapCard.styleId).toBe('builtin:beatmapCard.arc');
     expect(job).not.toHaveProperty('audio');
     expect(job.timeline.master).toEqual({ volumeDb: 0, normalize: true, targetLufs: -14 });
     expect(job.video).toMatchObject({ fps: 120, quality: 'draft' });
@@ -187,10 +181,10 @@ describe('buildExportJob', () => {
   it("takes the scenes' styles and options from the project, whatever the settings say", () => {
     const prefs: Prefs = {
       ...DEFAULT_PREFS,
-      export: { ...DEFAULT_PREFS.export, scenes: { accent: '#ff0000', align: 'left' } },
+      export: { ...DEFAULT_PREFS.export, accent: '#ff0000' },
     };
     const scenes = {
-      ...settingsScenes(DEFAULT_PREFS.export),
+      ...settingsScenes(),
       // A style this version does not have: the scene's default, with its options.
       results: { styleId: 'builtin:results.poster', options: { anything: true } },
     };
@@ -200,7 +194,7 @@ describe('buildExportJob', () => {
       project: { ...project(), scenes },
     });
     expect(checkExportJob(job)).toBeNull();
-    expect(job.look.scenes.playerCard.styleId).toBe('builtin:playerCard.classic');
+    expect(job.look.scenes.playerCard.styleId).toBe('builtin:playerCard.arc');
     expect(job.look.scenes.results.styleId).toBe('builtin:results.arc');
     expect(job.look.scenes.results.options).toEqual({
       accent: 'accent',
@@ -369,7 +363,7 @@ describe('a project’s look', () => {
 
   it('draws in its theme, or the classic theme with the accent of the export settings', () => {
     const prefs = {
-      export: { ...DEFAULT_PREFS.export, scenes: { accent: '#123456', align: 'center' as const } },
+      export: { ...DEFAULT_PREFS.export, accent: '#123456' },
     };
     expect(projectVideoLook(project(), prefs).theme).toEqual({
       ...CLASSIC_THEME,

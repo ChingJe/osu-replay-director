@@ -75,7 +75,7 @@ const job = (
 
 describe('a scene chosen in an installed pack', () => {
   it('is kept with its options when the pack is installed, and falls back to the default when it is not', () => {
-    const scenes = { ...settingsScenes(DEFAULT_PREFS.export), playerCard: CHOICE };
+    const scenes = { ...settingsScenes(), playerCard: CHOICE };
     setInstalledPacks([installed('playerCard')]);
     expect(projectScenesOf(scenes).playerCard).toEqual({
       styleId: 'example:playerCard.plain',
@@ -90,10 +90,10 @@ describe('a scene chosen in an installed pack', () => {
   });
 
   it('stays named in a saved layout preset after the pack is removed, as the layout’s styles do', () => {
-    const scenes = { ...settingsScenes(DEFAULT_PREFS.export), playerCard: { ...CHOICE } };
+    const scenes = { ...settingsScenes(), playerCard: { ...CHOICE } };
     setInstalledPacks([installed('playerCard')]);
     const project = {
-      ...loadProject('replay:1', settingsScenes(DEFAULT_PREFS.export), projectMemory()),
+      ...loadProject('replay:1', settingsScenes(), projectMemory()),
       scenes,
     };
     setInstalledPacks([]);
@@ -104,29 +104,27 @@ describe('a scene chosen in an installed pack', () => {
   it('is drawn from the pack only when it is a scene’s pack', () => {
     setInstalledPacks([installed('playerCard')]);
     expect(scenePackOf('example:playerCard.plain')?.sha256).toBe(SHA);
-    expect(scenePackOf('builtin:results.classic')).toBeUndefined();
+    expect(scenePackOf('builtin:results.poster')).toBeUndefined();
     // A built-in card that is a pack is drawn from its pack, which has no archive.
-    expect(scenePackOf('builtin:playerCard.classic')?.sha256).toBeNull();
-    expect(scenePackOf('builtin:playerCard.classic')?.manifest.id).toBe(
-      'builtin:playerCard.classic',
-    );
+    expect(scenePackOf('builtin:playerCard.arc')?.sha256).toBeNull();
+    expect(scenePackOf('builtin:playerCard.arc')?.manifest.id).toBe('builtin:playerCard.arc');
     expect(scenePackOf('example:playerCard.other')).toBeUndefined();
   });
 
   it('counts the pack as used by the layout preset that has the scene', () => {
     setInstalledPacks([installed('playerCard')]);
-    const scenes = { ...settingsScenes(DEFAULT_PREFS.export), playerCard: CHOICE };
+    const scenes = { ...settingsScenes(), playerCard: CHOICE };
     expect(installedPacksUsedBy({ scenes })).toEqual([
       { id: 'example:playerCard.plain', version: '1.0.0', sha256: SHA },
     ]);
-    expect(installedPacksUsedBy({ scenes: settingsScenes(DEFAULT_PREFS.export) })).toEqual([]);
+    expect(installedPacksUsedBy({ scenes: settingsScenes() })).toEqual([]);
   });
 });
 
 describe('the export job of a project with a scene in a pack', () => {
   it('carries the pack, and draws the scene in it, with every option given', () => {
     setInstalledPacks([installed('playerCard'), installed('results', { name: 'other' })]);
-    const made = job({ ...settingsScenes(DEFAULT_PREFS.export), playerCard: CHOICE });
+    const made = job({ ...settingsScenes(), playerCard: CHOICE });
     expect(made.look.stylePacks.map((pack) => pack.manifest.id)).toEqual([
       'example:playerCard.plain',
     ]);
@@ -139,7 +137,7 @@ describe('the export job of a project with a scene in a pack', () => {
 
   it('is not changed by a later update or removal of the pack', () => {
     setInstalledPacks([installed('playerCard')]);
-    const made = job({ ...settingsScenes(DEFAULT_PREFS.export), playerCard: CHOICE });
+    const made = job({ ...settingsScenes(), playerCard: CHOICE });
     const before = JSON.stringify(made);
     setInstalledPacks([installed('playerCard', { version: '2.0.0', natural: 9000 })]);
     expect(JSON.stringify(made)).toBe(before);
@@ -151,7 +149,7 @@ describe('the export job of a project with a scene in a pack', () => {
   });
 
   it('draws the default card, and carries no pack, once the pack is removed', () => {
-    const made = job({ ...settingsScenes(DEFAULT_PREFS.export), playerCard: CHOICE });
+    const made = job({ ...settingsScenes(), playerCard: CHOICE });
     expect(made.look.stylePacks).toEqual([]);
     expect(made.look.scenes.playerCard.styleId).toBe('builtin:playerCard.arc');
     expect(checkExportJob(made)).toBeNull();
@@ -164,7 +162,7 @@ describe('the library file a card of a pack shows', () => {
     setInstalledPacks([installed('results', { picture: true })]);
     return job(
       {
-        ...settingsScenes(DEFAULT_PREFS.export),
+        ...settingsScenes(),
         results: { styleId: 'example:results.plain', options: { size: 96, picture } },
       },
       assets,
@@ -205,7 +203,7 @@ describe('the background clip under a card', () => {
   it('starts as the pack says, over the defaults, and as the template says for a built-in style', () => {
     const background = { blur: 6, dim: 0.25, colour: '#102030' };
     setInstalledPacks([installed('playerCard', { background })]);
-    const scenes = { ...settingsScenes(DEFAULT_PREFS.export), playerCard: CHOICE };
+    const scenes = { ...settingsScenes(), playerCard: CHOICE };
     const looks = cardBackgroundLooks(scenes);
     expect(looks.playerCard).toEqual(background);
     expect(looks.beatmapCard).toEqual({ blur: 28, dim: 0.7, colour: '#0c1220' });

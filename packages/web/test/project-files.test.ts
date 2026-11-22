@@ -1,6 +1,5 @@
 /** How the page writes the projects as files and reads them back. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_SCENE_STYLE } from '@ord/core';
 import type { ProjectMeta, ProjectPlay, ReplayInfo } from '@ord/core';
 import {
   flushProjects,
@@ -455,7 +454,7 @@ describe('a project host', () => {
   const host = (id?: string) => {
     const made = new ProjectHost(
       { play: PLAY, id },
-      settingsScenes({ scenes: DEFAULT_SCENE_STYLE }),
+      settingsScenes(),
       () => DEFAULT_TIMELINE_RULES,
       () => 1000 / 60,
       (opened) => Promise.resolve(opened),
