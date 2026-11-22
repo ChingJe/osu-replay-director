@@ -37,9 +37,14 @@ const SHOTS: readonly {
   { card: 'playerCard', variant: 'auto', times: [2400] },
   { card: 'beatmapCard', variant: 'online', times: [300, 700, 1500, 2400, 4300] },
   { card: 'beatmapCard', variant: 'offline', times: [2400] },
+  { card: 'results', variant: 'online', times: [300, 900, 1500, 1925, 2400, 6800] },
+  { card: 'results', variant: 'failed', times: [900, 2400] },
+  { card: 'results', variant: 'offline', times: [2400] },
+  { card: 'results', variant: 'auto', times: [2400] },
 ];
 
-const NATURAL = 4500;
+/** The natural length of each card's pack. */
+const NATURAL = { playerCard: 4500, beatmapCard: 4500, results: 7000 };
 
 describe.skipIf(outDir === undefined)('the new cards drawn at chosen moments', () => {
   let harness: HarnessPage;
@@ -71,7 +76,7 @@ describe.skipIf(outDir === undefined)('the new cards drawn at chosen moments', (
           variant,
           preset: 'builtin:arc',
           sceneTime,
-          duration: NATURAL,
+          duration: NATURAL[card],
           width: 1920,
           height: 1080,
           pictures,

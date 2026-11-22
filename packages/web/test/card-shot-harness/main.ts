@@ -27,7 +27,7 @@ export interface CardShot {
   /** The built-in pack's id (`builtin:playerCard.arc`). */
   pack: string;
   /** The play: with the osu! API, without it, or Auto's. */
-  variant: 'online' | 'offline' | 'auto';
+  variant: 'online' | 'offline' | 'auto' | 'failed';
   options?: OptionValues;
   /** The id of the built-in layout preset whose theme the card is drawn in (`builtin:arc`). */
   preset: string;
@@ -94,6 +94,15 @@ function dataOf(shot: CardShot): SceneData {
   if (shot.variant === 'auto') {
     sample.player = { name: 'Auto', playedAt: null, online: null };
     sample.play.auto = true;
+  }
+  if (shot.variant === 'failed') {
+    sample.play.grade = 'F';
+    sample.play.pp = null;
+    sample.play.fcPp = null;
+    sample.play.counts = { count300: 301, count100: 31, count50: 6, countMiss: 14 };
+    sample.play.maxCombo = 214;
+    sample.play.failed = { atMs: 58_000, fraction: 0.453 };
+    if (sample.online !== null) sample.online.topPlayIndex = null;
   }
   const user = sample.player.online;
   if (shot.pictures.background !== undefined)
@@ -168,7 +177,10 @@ window.__cardShots = {
         media,
       },
       {
-        avatar: shot.variant === 'online' ? (shot.pictures.avatar ?? null) : null,
+        avatar:
+          shot.variant === 'online' || shot.variant === 'failed'
+            ? (shot.pictures.avatar ?? null)
+            : null,
         background: shot.pictures.background ?? null,
       },
     );
