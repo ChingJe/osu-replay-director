@@ -108,6 +108,43 @@ describe('the blur of a picture', () => {
     view.destroy();
   });
 
+  it('follows the scale of the groups it is in, down as well as up', () => {
+    const view = new PackView();
+    const group = (scale: number) => ({
+      type: 'group',
+      id: null,
+      x: 0,
+      y: 0,
+      width: 50,
+      height: 50,
+      originX: 0,
+      originY: 0,
+      rotation: 0,
+      scaleX: scale,
+      scaleY: scale,
+      opacity: 1,
+      blend: 'normal',
+      clip: false,
+      radius: [0, 0, 0, 0],
+      children: [imageFrame({ blur: 10 })],
+    });
+    const strengthIn = (scale: number): number => {
+      view.update([group(scale) as never], {
+        measurer: MEASURER,
+        picture: () => PICTURE,
+        resolution: 2,
+      });
+      const holder = view.display.children[0] as Container;
+      const inner = (holder.children[0] as Container).children[0] as Container;
+      const sprite = inner.children.find((child) => child instanceof Sprite) as Sprite;
+      return (sprite.filters as unknown as BlurFilter[])[0]!.strength;
+    };
+    expect(strengthIn(1)).toBe(20);
+    expect(strengthIn(0.5)).toBe(10);
+    expect(strengthIn(3)).toBe(60);
+    view.destroy();
+  });
+
   it('has no filter without a blur', () => {
     const view = new PackView();
     expect(drawn(view, imageFrame()).filters).toBeFalsy();

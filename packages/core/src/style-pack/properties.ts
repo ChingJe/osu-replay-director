@@ -289,6 +289,9 @@ export function checkGlow(
   if (Object.hasOwn(value, 'strength')) {
     checkValue(context, `${path}.strength`, value.strength, 'number', scope);
     checkRange(context, `${path}.strength`, value.strength, GLOW_STRENGTHS.min, GLOW_STRENGTHS.max);
+    if (finite(value.strength) && !Number.isInteger(value.strength)) {
+      context.report(`${path}.strength`, `${value.strength} is not a whole number of layers`);
+    }
   }
 }
 

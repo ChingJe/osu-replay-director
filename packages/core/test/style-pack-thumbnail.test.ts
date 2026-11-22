@@ -346,6 +346,13 @@ describe('thumbnailValues', () => {
     expect(values.get('play.modList')).toHaveLength(32);
   });
 
+  it('leaves an empty fact out of the list', () => {
+    const data = dataOf(BASIC, { rank: null, topPlay: null, misses: null });
+    expect(thumbnailValues({ ...data, status: ['', '#1', ''] }).get('status.list')).toEqual([
+      { text: '#1', kind: 'first' },
+    ]);
+  });
+
   it('is the same for the same data, every time', () => {
     const data = dataOf(BASIC, { rank: 1, topPlay: true, misses: 3 });
     expect(thumbnailValues(data)).toEqual(thumbnailValues(data));

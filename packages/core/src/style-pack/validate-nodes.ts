@@ -442,8 +442,12 @@ function checkRepeat(
     scope: { ...place.scope, repeat: { item: each?.fields ?? null, slot: moves } },
     depth: place.depth + 1,
   };
+  const times = typeof max === 'number' && Number.isInteger(max) ? max : 1;
+  const blurredBefore = budget.blurred;
   const items = checkNode(context, node.item, `${path}.item`, inner, budget);
-  return (typeof max === 'number' && Number.isInteger(max) ? max : 1) * items;
+  // Every item of the repeat has its own blur filter.
+  budget.blurred = blurredBefore + (budget.blurred - blurredBefore) * times;
+  return times * items;
 }
 
 /**

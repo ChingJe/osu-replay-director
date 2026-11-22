@@ -157,17 +157,20 @@ export function textNode(
   const glow = glowOf(values.get('glow'));
   if (glow !== null) frame.glow = glow;
   // The plate and a gradient colour follow the text as drawn: a text squeezed in width only has
-  // narrower lines.
-  const asDrawn = both ? drawn : { ...drawn, lines: drawn.lines.map((width) => width * shrink) };
+  // narrower lines. Only a text that has either works them out.
   const rawPlate = values.get('plate');
-  if (rawPlate !== undefined && text !== '') {
-    const plate = plateOf(rawPlate, asDrawn, align, valign, base);
-    if (plate !== null) frame.plate = plate;
-  }
-  if (inherited.gradient !== null) {
-    frame.gradient = inherited.gradient;
-    const box = lineUnion(wrappedLines(asDrawn, align, valign, base));
-    if (box !== null) frame.colourBox = box;
+  const hasPlate = rawPlate !== undefined && text !== '';
+  if (hasPlate || inherited.gradient !== null) {
+    const asDrawn = both ? drawn : { ...drawn, lines: drawn.lines.map((width) => width * shrink) };
+    if (hasPlate) {
+      const plate = plateOf(rawPlate, asDrawn, align, valign, base);
+      if (plate !== null) frame.plate = plate;
+    }
+    if (inherited.gradient !== null) {
+      frame.gradient = inherited.gradient;
+      const box = lineUnion(wrappedLines(asDrawn, align, valign, base));
+      if (box !== null) frame.colourBox = box;
+    }
   }
   return frame;
 }

@@ -74,11 +74,18 @@ class GroupView extends NodeView {
 
 /**
  * The context of what is in `group`: a group scaled up draws its text at a higher resolution, so
- * that the text stays sharp at its scale. A group scaled down leaves it as it is.
+ * that the text stays sharp at its scale. A group scaled down leaves it as it is. A blur follows
+ * the whole chain of scales, down as well as up (`pixelsPerUnit`).
  */
 function enlarged(context: ViewContext, group: FrameNode): ViewContext {
   const scale = Math.max(1, Math.abs(group.scaleX), Math.abs(group.scaleY));
-  return scale === 1 ? context : { ...context, resolution: context.resolution * scale };
+  const chain = Math.sqrt(Math.abs(group.scaleX * group.scaleY));
+  if (scale === 1 && chain === 1) return context;
+  return {
+    ...context,
+    resolution: context.resolution * scale,
+    pixelsPerUnit: (context.pixelsPerUnit ?? context.resolution) * chain,
+  };
 }
 
 type ShapeNode = RectFrame | EllipseFrame | PolygonFrame;
@@ -251,7 +258,7 @@ class ImageView extends NodeView {
       if (sprite.filters !== null && sprite.filters !== undefined) sprite.filters = null;
       return;
     }
-    const strength = blur * context.resolution;
+    const strength = blur * (context.pixelsPerUnit ?? context.resolution);
     this.blurFilter ??= new BlurFilter({ strength, quality: BLUR_QUALITY });
     if (this.blurFilter.strength !== strength) this.blurFilter.strength = strength;
     const filters = sprite.filters as readonly unknown[] | null | undefined;

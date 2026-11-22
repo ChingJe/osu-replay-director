@@ -109,6 +109,9 @@ describe('the glow of a text', () => {
     expect(problems(glow({ blur: 64 }))).toEqual([]);
     expect(problems(glow({ blur: 65 }))).toEqual(['root[0].glow.blur: 65 is outside 0–64']);
     expect(problems(glow({ strength: 4 }))).toEqual(['root[0].glow.strength: 4 is outside 1–3']);
+    expect(problems(glow({ strength: 1.5 }))).toEqual([
+      'root[0].glow.strength: 1.5 is not a whole number of layers',
+    ]);
     expect(problems(glow({ strength: 0 }))).toEqual(['root[0].glow.strength: 0 is outside 1–3']);
     expect(problems({ glow: { colour: '#fff' } })).toEqual(['root[0].glow.blur: is required']);
   });

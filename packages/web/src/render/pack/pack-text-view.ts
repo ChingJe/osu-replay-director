@@ -103,6 +103,7 @@ class TextPass {
   readonly text = new Text({ text: '', style: { fontSize: 16 } });
   private shadowAt = '';
   private strokeAt = '';
+  private fillAt = '';
 
   /** Draws the shadow `shadow` with the text, or none for null. */
   shadow(shadow: FrameShadow | null): void {
@@ -134,8 +135,19 @@ class TextPass {
   }
 
   fill(colour: number): void {
-    const { style } = this.text;
-    if (style.fill !== colour) style.fill = colour;
+    this.setFill(colour, String(colour));
+  }
+
+  /** Draws no glyphs of its own: the layer is only its shadow, glow or stroke. */
+  hideFill(): void {
+    this.setFill({ color: 0x000000, alpha: 0 }, 'hidden');
+  }
+
+  /** Sets what fills the glyphs, `key` naming it; the same key is not assigned again. */
+  setFill(fill: TextStyle['fill'], key: string): void {
+    if (key === this.fillAt) return;
+    this.fillAt = key;
+    this.text.style.fill = fill;
   }
 }
 
@@ -261,6 +273,7 @@ export class TextView extends NodeView {
   #gradient(node: TextFrame, gradient: Gradient, box: NonNullable<TextFrame['colourBox']>): void {
     const { text } = this.main;
     const { style } = text;
+    // PixiJS keeps what it measures by text and style, so this is a lookup after the first frame.
     const measured = CanvasTextMetrics.measureText(node.text, style);
     const padding = style.padding;
     const resolution = text.resolution;
@@ -282,6 +295,8 @@ export class TextView extends NodeView {
     let key: string;
     if (gradient.radial === true) {
       const { radius, offsets } = radialLayout(stops, box.width, box.height);
+      // A circle in the picture's pixels: a text squeezed in width only (shrink x) has a scale that
+      // is not the same both ways, and its circle is then slightly elliptical in the node's.
       const reach = radius / Math.max(text.scale.x, 1e-6);
       key = JSON.stringify([gradient, box, x(centre.x), y(centre.y), reach]);
       if (key === this.gradientKey) return;
@@ -317,7 +332,7 @@ export class TextView extends NodeView {
       });
     }
     this.gradientKey = key;
-    style.fill = fill;
+    this.main.setFill(fill, 'gradient');
     this.gradient?.destroy();
     this.gradient = fill;
   }
@@ -351,7 +366,8 @@ export class TextView extends NodeView {
         this.#draw(pass, node, context, bleed, Math.hypot(layer.shadow.x, layer.shadow.y), 0);
         pass.stroke(0, 0);
         pass.shadow(layer.shadow);
-        pass.fill(colourNumber(node.colour));
+        // Only the shadow shows: the glyphs are the top layer's, translucent or not.
+        pass.hideFill();
         text.tint = tint;
         text.alpha = alpha;
         return;
@@ -359,7 +375,7 @@ export class TextView extends NodeView {
         this.#draw(pass, node, context, Math.max(bleed, glowRoom(layer.blur)), 0, 0);
         pass.stroke(0, 0);
         pass.glow(layer.blur, layer.colour);
-        pass.fill(colourNumber(node.colour));
+        pass.hideFill();
         text.tint = tint;
         text.alpha = alpha;
         return;

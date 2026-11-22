@@ -32,7 +32,10 @@ export function thumbnailValues(data: Readonly<ThumbnailData>): Map<string, Valu
   values.set('status.misses', textOrNull(data.misses));
   values.set(
     'status.list',
-    data.status.slice(0, STATUS_FACTS).map((text): Item => ({ text, kind: statusKind(text) })),
+    data.status
+      .filter((text) => text !== '')
+      .slice(0, STATUS_FACTS)
+      .map((text): Item => ({ text, kind: statusKind(text) })),
   );
   values.set(
     'play.modList',

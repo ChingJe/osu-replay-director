@@ -52,7 +52,10 @@ function gradientFill(gradient: Gradient, width: number, height: number): FillGr
   });
 }
 
-/** The side of the texture a round fill is painted into, pixels. */
+/**
+ * The side of the texture a round fill is painted into, pixels. It is smooth for a vignette; a
+ * ring with hard stops a hair apart is blurred when the fill is much larger than this.
+ */
 const ROUND_TEXTURE = 256;
 
 /**

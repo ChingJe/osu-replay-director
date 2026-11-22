@@ -1260,7 +1260,7 @@
           }
         },
         "glow": {
-          "description": "A blur round the glyphs that does not move, drawn after the shadow and before the outline in strength layers (1 to 3, default 2) so that it shows round thick letters. It does not change the text's box or layout.",
+          "description": "A blur round the glyphs that does not move, drawn after the shadow and before the outline in strength layers (a whole number from 1 to 3, default 2) so that it shows round thick letters. It does not change the text's box or layout. Every layer is a picture of the text of its own, so on a text that changes every frame an effect costs a rasterisation per layer.",
           "type": "object",
           "additionalProperties": false,
           "required": ["blur", "colour"],

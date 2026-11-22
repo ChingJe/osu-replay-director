@@ -197,6 +197,21 @@ describe('the blur of an image', () => {
     ]);
   });
 
+  it('counts every item of a repeat', () => {
+    const repeated = (max: number): Json => ({
+      type: 'repeat',
+      each: 'play.modList',
+      max,
+      item: image(4),
+    });
+    expect(problems([repeated(4)])).toEqual([]);
+    expect(problems([repeated(5)])).toEqual(['root: has 5 images with a blur, more than 4']);
+    expect(problems([repeated(200)])).toEqual(['root: has 200 images with a blur, more than 4']);
+    expect(problems([repeated(2), repeated(3)])).toEqual([
+      'root: has 5 images with a blur, more than 4',
+    ]);
+  });
+
   it('cannot be animated', () => {
     expect(
       problems([image(4, { animations: [{ keyframes: 'k', on: 'hit', duration: 100 }] })], {

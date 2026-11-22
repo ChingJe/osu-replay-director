@@ -12,8 +12,7 @@
  * loading fonts) is the installer's.
  */
 
-import { ELEMENT_TYPES } from '../styles/element-types.ts';
-import { THUMBNAIL_TYPE } from '../styles/element-types.ts';
+import { ELEMENT_TYPES, THUMBNAIL_TYPE } from '../styles/element-types.ts';
 import type { StyledType } from '../styles/element-types.ts';
 import { isPlainObject } from '../field-checks.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';

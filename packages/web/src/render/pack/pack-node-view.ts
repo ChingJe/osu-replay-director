@@ -25,6 +25,12 @@ export interface ViewContext {
    * the text is in (see `GroupView`): a text is drawn at least at one pixel per pixel.
    */
   readonly resolution: number;
+  /**
+   * Device pixels per pixel of the pack at the node's place: `resolution` with the scale of every
+   * group above the node, down as well as up (a filter works in device pixels, so a blur must
+   * follow the whole chain). Left out: `resolution`.
+   */
+  readonly pixelsPerUnit?: number;
 }
 
 const NO_TRANSLATE: readonly [number, number] = [0, 0];

@@ -177,6 +177,16 @@ describe('the layers of a text with a glow and an outline', () => {
     expect(shadow.tint).toBe(0xff0000);
   });
 
+  it('draw no glyphs of their own in the shadow and glow, so a translucent text does not show them through', () => {
+    const layers = layersOf(node({ colour: { ...WHITE, a: 0.5 } }));
+    const [shadow, glowOne, glowTwo, outline, glyphs] = layers as [Text, Text, Text, Text, Text];
+    for (const layer of [shadow, glowOne, glowTwo]) {
+      expect((layer.style.fill as unknown as { alpha: number }).alpha).toBe(0);
+    }
+    expect(outline.style.fill).toBe(0x0000ff);
+    expect(glyphs.style.fill).toBe(0xffffff);
+  });
+
   it('keep room round the glyphs for the glow to fade out in', () => {
     const layers = layersOf(node());
     expect(layers[1]!.style.padding).toBeGreaterThanOrEqual(8);
