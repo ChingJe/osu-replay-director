@@ -1,7 +1,7 @@
 /**
  * The test-only way of running the application's windows without disturbing the person at the
  * machine. Automated runs on a desktop set `ORD_TEST_BACKGROUND_WINDOWS=1` (a packaged build
- * never reads it): windows open on screen at their normal size but without taking the focus,
+ * never reads it): windows open at their normal size but fully transparent, click-through and without the focus,
  * have no taskbar button (so the taskbar cannot flash), and keep rendering at full rate while
  * they are covered by other windows or not focused.
  */
@@ -21,7 +21,19 @@ export function backgroundWindowOptions(background: boolean): BrowserWindowConst
 
 /** Shows `window` when it is ready: with the focus, or without it when `background` is set. */
 export function showWhenReady(window: BrowserWindow, background: boolean): void {
-  window.once('ready-to-show', () => (background ? window.showInactive() : window.show()));
+  window.once('ready-to-show', () => {
+    if (!background) {
+      window.show();
+      return;
+    }
+    // Shown, yet invisible and out of the way: a window that appears over the person's own
+    // programs is a disturbance even without the focus, and an invisible one must not catch
+    // their clicks. The page still renders as usual and tests drive it through the browser
+    // protocol, not the mouse.
+    window.setOpacity(0);
+    window.setIgnoreMouseEvents(true);
+    window.showInactive();
+  });
 }
 
 /**
