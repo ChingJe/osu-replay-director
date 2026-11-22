@@ -6,7 +6,11 @@ group#card 0,0 1920x1080
       text#version 334,0 0x0 "[Crimson Insane]" display 46 w400 italic left/top #ff4f1f
     text#artist 80,112 0x0 "Lumen Drift · mapped by Kaelin" body 26 w700 left/top #a8a59f
   group#difficulty 0,0 0x0 opacity 0
-    text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w300 right/top #3e3bb5
+    group#rating-row 714,62 420x0
+      group#rating 306,0 114x38
+        text#rating-sizer 0,0 0x0 "★ 7.21" numbers 38 w300 left/top #000000@0
+        text#rating-number 0,0 0x0 "★ 7.21" numbers 38 w300 left/top #f2efe8
+        rect#rating-line 0,38 114x3 fill #3e3bb5
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #a8a59f
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w700 left/top #f2efe8
@@ -39,7 +43,6 @@ group#card 0,0 1920x1080
       group#difficulty-chart 80,372 0x0
         group#skills-reveal 0,-20 0x190 clip
           group#skills-series 0,20 320x150
-            polygon#skills-layer0 0,0 0x0 321 points 0,103.6..320,116.54 #5cf761be7a open fill none stroke 1.5 #e8c23a cap round join round
             polygon#skills-layer1 0,0 0x0 321 points 0,103.6..320,116.54 #5cf761be7a open fill none stroke 1.5 #a8a59f cap round join round
             polygon#skills-layer2 0,0 0x0 321 points 0,108.93..320,125.52 #4fe39c72b1 open fill none stroke 1.5 #f2efe8 cap round join round
             polygon#skills-layer3 0,0 0x0 321 points 0,131.35..320,140.19 #aa3cd7fc9c open fill none stroke 1.5 #ff4f1f cap round join round
@@ -187,11 +190,12 @@ group#card 0,0 1920x1080
         text#combo-full 50,0 0x0 "/ 1,284x" numbers 40 w300 left/top #a8a59f
     group#pp-row 1490,512 0x0 opacity 0
       group#pp-line 0,0 0x0
-        group#pp-label 0,0 72x63
+        group#pp-label 0,0 120x63
           rect#pp-label-strut 0,0 0x63 fill none
+          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0
           text#pp-label-text 0,31.5 0x0 "0pp" numbers 48 w300 left/middle #ff4f1f
-          rect#pp-label-line 0,63 72x3 fill #ff4f1f
-        text#pp-fc 94,10 0x0 "FC 597pp" body 30 w700 left/top #a8a59f
+          rect#pp-label-line 0,63 120x3 fill #ff4f1f
+        text#pp-fc 142,10 0x0 "FC 597pp" body 30 w700 left/top #a8a59f
     group#accuracy-row 1490,610 0x0 opacity 0
       text#accuracy 0,0 0x0 "0.00%" numbers 58 w300 left/top #f2efe8
     group#counts-at 1490,708 0x0
@@ -221,7 +225,11 @@ group#card 0,0 1920x1080
       text#version 334,0 0x0 "[Crimson Insane]" display 46 w400 italic left/top #ff4f1f
     text#artist 80,112 0x0 "Lumen Drift · mapped by Kaelin" body 26 w700 left/top #a8a59f
   group#difficulty 0,0 0x0 opacity 0.99
-    text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w300 right/top #3e3bb5
+    group#rating-row 714,62 420x0
+      group#rating 306,0 114x38
+        text#rating-sizer 0,0 0x0 "★ 7.21" numbers 38 w300 left/top #000000@0
+        text#rating-number 0,0 0x0 "★ 7.21" numbers 38 w300 left/top #f2efe8
+        rect#rating-line 0,38 114x3 fill #3e3bb5
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #a8a59f
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w700 left/top #f2efe8
@@ -254,7 +262,6 @@ group#card 0,0 1920x1080
       group#difficulty-chart 80,372 0x0
         group#skills-reveal 0,-20 0x190 clip
           group#skills-series 0,20 320x150
-            polygon#skills-layer0 0,0 0x0 321 points 0,103.6..320,116.54 #5cf761be7a open fill none stroke 1.5 #e8c23a cap round join round
             polygon#skills-layer1 0,0 0x0 321 points 0,103.6..320,116.54 #5cf761be7a open fill none stroke 1.5 #a8a59f cap round join round
             polygon#skills-layer2 0,0 0x0 321 points 0,108.93..320,125.52 #4fe39c72b1 open fill none stroke 1.5 #f2efe8 cap round join round
             polygon#skills-layer3 0,0 0x0 321 points 0,131.35..320,140.19 #aa3cd7fc9c open fill none stroke 1.5 #ff4f1f cap round join round
@@ -402,11 +409,12 @@ group#card 0,0 1920x1080
         text#combo-full 50,0 0x0 "/ 1,284x" numbers 40 w300 left/top #a8a59f
     group#pp-row 1490,512 0x0 opacity 0
       group#pp-line 0,0 0x0
-        group#pp-label 0,0 72x63
+        group#pp-label 0,0 120x63
           rect#pp-label-strut 0,0 0x63 fill none
+          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0
           text#pp-label-text 0,31.5 0x0 "0pp" numbers 48 w300 left/middle #ff4f1f
-          rect#pp-label-line 0,63 72x3 fill #ff4f1f
-        text#pp-fc 94,10 0x0 "FC 597pp" body 30 w700 left/top #a8a59f
+          rect#pp-label-line 0,63 120x3 fill #ff4f1f
+        text#pp-fc 142,10 0x0 "FC 597pp" body 30 w700 left/top #a8a59f
     group#accuracy-row 1490,610 0x0 opacity 0
       text#accuracy 0,0 0x0 "0.00%" numbers 58 w300 left/top #f2efe8
     group#counts-at 1490,708 0x0
@@ -436,7 +444,11 @@ group#card 0,0 1920x1080
       text#version 334,0 0x0 "[Crimson Insane]" display 46 w400 italic left/top #ff4f1f
     text#artist 80,112 0x0 "Lumen Drift · mapped by Kaelin" body 26 w700 left/top #a8a59f
   group#difficulty 0,0 0x0
-    text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w300 right/top #3e3bb5
+    group#rating-row 714,62 420x0
+      group#rating 306,0 114x38
+        text#rating-sizer 0,0 0x0 "★ 7.21" numbers 38 w300 left/top #000000@0
+        text#rating-number 0,0 0x0 "★ 7.21" numbers 38 w300 left/top #f2efe8
+        rect#rating-line 0,38 114x3 fill #3e3bb5
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #a8a59f
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w700 left/top #f2efe8
@@ -469,7 +481,6 @@ group#card 0,0 1920x1080
       group#difficulty-chart 80,372 0x0
         group#skills-reveal 0,-20 13.29x190 clip
           group#skills-series 0,20 320x150
-            polygon#skills-layer0 0,0 0x0 321 points 0,103.6..320,116.54 #5cf761be7a open fill none stroke 1.5 #e8c23a cap round join round
             polygon#skills-layer1 0,0 0x0 321 points 0,103.6..320,116.54 #5cf761be7a open fill none stroke 1.5 #a8a59f cap round join round
             polygon#skills-layer2 0,0 0x0 321 points 0,108.93..320,125.52 #4fe39c72b1 open fill none stroke 1.5 #f2efe8 cap round join round
             polygon#skills-layer3 0,0 0x0 321 points 0,131.35..320,140.19 #aa3cd7fc9c open fill none stroke 1.5 #ff4f1f cap round join round
@@ -619,6 +630,7 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 120x63
           rect#pp-label-strut 0,0 0x63 fill none
+          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0
           text#pp-label-text 0,31.5 0x0 "225pp" numbers 48 w300 left/middle #ff4f1f
           rect#pp-label-line 0,63 120x3 fill #ff4f1f
         text#pp-fc 142,10 0x0 "FC 597pp" body 30 w700 left/top #a8a59f
@@ -651,7 +663,11 @@ group#card 0,0 1920x1080
       text#version 334,0 0x0 "[Crimson Insane]" display 46 w400 italic left/top #ff4f1f
     text#artist 80,112 0x0 "Lumen Drift · mapped by Kaelin" body 26 w700 left/top #a8a59f
   group#difficulty 0,0 0x0
-    text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w300 right/top #3e3bb5
+    group#rating-row 714,62 420x0
+      group#rating 306,0 114x38
+        text#rating-sizer 0,0 0x0 "★ 7.21" numbers 38 w300 left/top #000000@0
+        text#rating-number 0,0 0x0 "★ 7.21" numbers 38 w300 left/top #f2efe8
+        rect#rating-line 0,38 114x3 fill #3e3bb5
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #a8a59f
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w700 left/top #f2efe8
@@ -684,7 +700,6 @@ group#card 0,0 1920x1080
       group#difficulty-chart 80,372 0x0
         group#skills-reveal 0,-20 317.14x190 clip
           group#skills-series 0,20 320x150
-            polygon#skills-layer0 0,0 0x0 321 points 0,103.6..320,116.54 #5cf761be7a open fill none stroke 1.5 #e8c23a cap round join round
             polygon#skills-layer1 0,0 0x0 321 points 0,103.6..320,116.54 #5cf761be7a open fill none stroke 1.5 #a8a59f cap round join round
             polygon#skills-layer2 0,0 0x0 321 points 0,108.93..320,125.52 #4fe39c72b1 open fill none stroke 1.5 #f2efe8 cap round join round
             polygon#skills-layer3 0,0 0x0 321 points 0,131.35..320,140.19 #aa3cd7fc9c open fill none stroke 1.5 #ff4f1f cap round join round
@@ -834,6 +849,7 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 120x63
           rect#pp-label-strut 0,0 0x63 fill none
+          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0
           text#pp-label-text 0,31.5 0x0 "573pp" numbers 48 w300 left/middle #ff4f1f
           rect#pp-label-line 0,63 120x3 fill #ff4f1f
         text#pp-fc 142,10 0x0 "FC 597pp" body 30 w700 left/top #a8a59f
@@ -866,7 +882,11 @@ group#card 0,0 1920x1080
       text#version 334,0 0x0 "[Crimson Insane]" display 46 w400 italic left/top #ff4f1f
     text#artist 80,112 0x0 "Lumen Drift · mapped by Kaelin" body 26 w700 left/top #a8a59f
   group#difficulty 0,0 0x0
-    text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w300 right/top #3e3bb5
+    group#rating-row 714,62 420x0
+      group#rating 306,0 114x38
+        text#rating-sizer 0,0 0x0 "★ 7.21" numbers 38 w300 left/top #000000@0
+        text#rating-number 0,0 0x0 "★ 7.21" numbers 38 w300 left/top #f2efe8
+        rect#rating-line 0,38 114x3 fill #3e3bb5
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #a8a59f
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w700 left/top #f2efe8
@@ -899,7 +919,6 @@ group#card 0,0 1920x1080
       group#difficulty-chart 80,372 0x0
         group#skills-reveal 0,-20 320x190 clip
           group#skills-series 0,20 320x150
-            polygon#skills-layer0 0,0 0x0 321 points 0,103.6..320,116.54 #5cf761be7a open fill none stroke 1.5 #e8c23a cap round join round
             polygon#skills-layer1 0,0 0x0 321 points 0,103.6..320,116.54 #5cf761be7a open fill none stroke 1.5 #a8a59f cap round join round
             polygon#skills-layer2 0,0 0x0 321 points 0,108.93..320,125.52 #4fe39c72b1 open fill none stroke 1.5 #f2efe8 cap round join round
             polygon#skills-layer3 0,0 0x0 321 points 0,131.35..320,140.19 #aa3cd7fc9c open fill none stroke 1.5 #ff4f1f cap round join round
@@ -1062,6 +1081,7 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 120x63
           rect#pp-label-strut 0,0 0x63 fill none
+          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0
           text#pp-label-text 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #ff4f1f
           rect#pp-label-line 0,63 120x3 fill #ff4f1f
         text#pp-fc 142,10 0x0 "FC 597pp" body 30 w700 left/top #a8a59f
@@ -1094,7 +1114,11 @@ group#card 0,0 1920x1080
       text#version 334,0 0x0 "[Crimson Insane]" display 46 w400 italic left/top #ff4f1f
     text#artist 80,112 0x0 "Lumen Drift · mapped by Kaelin" body 26 w700 left/top #a8a59f
   group#difficulty 0,0 0x0
-    text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w300 right/top #3e3bb5
+    group#rating-row 714,62 420x0
+      group#rating 306,0 114x38
+        text#rating-sizer 0,0 0x0 "★ 7.21" numbers 38 w300 left/top #000000@0
+        text#rating-number 0,0 0x0 "★ 7.21" numbers 38 w300 left/top #f2efe8
+        rect#rating-line 0,38 114x3 fill #3e3bb5
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #a8a59f
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w700 left/top #f2efe8
@@ -1127,7 +1151,6 @@ group#card 0,0 1920x1080
       group#difficulty-chart 80,372 0x0
         group#skills-reveal 0,-20 320x190 clip
           group#skills-series 0,20 320x150
-            polygon#skills-layer0 0,0 0x0 321 points 0,103.6..320,116.54 #5cf761be7a open fill none stroke 1.5 #e8c23a cap round join round
             polygon#skills-layer1 0,0 0x0 321 points 0,103.6..320,116.54 #5cf761be7a open fill none stroke 1.5 #a8a59f cap round join round
             polygon#skills-layer2 0,0 0x0 321 points 0,108.93..320,125.52 #4fe39c72b1 open fill none stroke 1.5 #f2efe8 cap round join round
             polygon#skills-layer3 0,0 0x0 321 points 0,131.35..320,140.19 #aa3cd7fc9c open fill none stroke 1.5 #ff4f1f cap round join round
@@ -1290,6 +1313,7 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 120x63
           rect#pp-label-strut 0,0 0x63 fill none
+          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0
           text#pp-label-text 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #ff4f1f
           rect#pp-label-line 0,63 120x3 fill #ff4f1f
         text#pp-fc 142,10 0x0 "FC 597pp" body 30 w700 left/top #a8a59f
@@ -1322,7 +1346,11 @@ group#card 0,0 1920x1080
       text#version 334,0 0x0 "[Crimson Insane]" display 46 w400 italic left/top #ff4f1f
     text#artist 80,112 0x0 "Lumen Drift · mapped by Kaelin" body 26 w700 left/top #a8a59f
   group#difficulty 0,0 0x0
-    text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w300 right/top #3e3bb5
+    group#rating-row 714,62 420x0
+      group#rating 306,0 114x38
+        text#rating-sizer 0,0 0x0 "★ 7.21" numbers 38 w300 left/top #000000@0
+        text#rating-number 0,0 0x0 "★ 7.21" numbers 38 w300 left/top #f2efe8
+        rect#rating-line 0,38 114x3 fill #3e3bb5
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #a8a59f
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w700 left/top #f2efe8
@@ -1355,7 +1383,6 @@ group#card 0,0 1920x1080
       group#difficulty-chart 80,372 0x0
         group#skills-reveal 0,-20 320x190 clip
           group#skills-series 0,20 320x150
-            polygon#skills-layer0 0,0 0x0 321 points 0,103.6..320,116.54 #5cf761be7a open fill none stroke 1.5 #e8c23a cap round join round
             polygon#skills-layer1 0,0 0x0 321 points 0,103.6..320,116.54 #5cf761be7a open fill none stroke 1.5 #a8a59f cap round join round
             polygon#skills-layer2 0,0 0x0 321 points 0,108.93..320,125.52 #4fe39c72b1 open fill none stroke 1.5 #f2efe8 cap round join round
             polygon#skills-layer3 0,0 0x0 321 points 0,131.35..320,140.19 #aa3cd7fc9c open fill none stroke 1.5 #ff4f1f cap round join round
@@ -1518,6 +1545,7 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 120x63
           rect#pp-label-strut 0,0 0x63 fill none
+          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0
           text#pp-label-text 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #ff4f1f
           rect#pp-label-line 0,63 120x3 fill #ff4f1f
         text#pp-fc 142,10 0x0 "FC 597pp" body 30 w700 left/top #a8a59f
@@ -1550,7 +1578,11 @@ group#card 0,0 1920x1080
       text#version 334,0 0x0 "[Crimson Insane]" display 46 w400 italic left/top #ff4f1f
     text#artist 80,112 0x0 "Lumen Drift · mapped by Kaelin" body 26 w700 left/top #a8a59f
   group#difficulty 0,0 0x0
-    text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w300 right/top #3e3bb5
+    group#rating-row 714,62 420x0
+      group#rating 306,0 114x38
+        text#rating-sizer 0,0 0x0 "★ 7.21" numbers 38 w300 left/top #000000@0
+        text#rating-number 0,0 0x0 "★ 7.21" numbers 38 w300 left/top #f2efe8
+        rect#rating-line 0,38 114x3 fill #3e3bb5
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #a8a59f
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w700 left/top #f2efe8
@@ -1583,7 +1615,6 @@ group#card 0,0 1920x1080
       group#difficulty-chart 80,372 0x0
         group#skills-reveal 0,-20 320x190 clip
           group#skills-series 0,20 320x150
-            polygon#skills-layer0 0,0 0x0 321 points 0,103.6..320,116.54 #5cf761be7a open fill none stroke 1.5 #e8c23a cap round join round
             polygon#skills-layer1 0,0 0x0 321 points 0,103.6..320,116.54 #5cf761be7a open fill none stroke 1.5 #a8a59f cap round join round
             polygon#skills-layer2 0,0 0x0 321 points 0,108.93..320,125.52 #4fe39c72b1 open fill none stroke 1.5 #f2efe8 cap round join round
             polygon#skills-layer3 0,0 0x0 321 points 0,131.35..320,140.19 #aa3cd7fc9c open fill none stroke 1.5 #ff4f1f cap round join round
@@ -1746,6 +1777,7 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 120x63
           rect#pp-label-strut 0,0 0x63 fill none
+          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0
           text#pp-label-text 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #ff4f1f
           rect#pp-label-line 0,63 120x3 fill #ff4f1f
         text#pp-fc 142,10 0x0 "FC 597pp" body 30 w700 left/top #a8a59f
@@ -1778,7 +1810,11 @@ group#card 0,0 1920x1080
       text#version 334,0 0x0 "[Crimson Insane]" display 46 w400 italic left/top #ff4f1f
     text#artist 80,112 0x0 "Lumen Drift · mapped by Kaelin" body 26 w700 left/top #a8a59f
   group#difficulty 0,0 0x0
-    text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w300 right/top #3e3bb5
+    group#rating-row 714,62 420x0
+      group#rating 306,0 114x38
+        text#rating-sizer 0,0 0x0 "★ 7.21" numbers 38 w300 left/top #000000@0
+        text#rating-number 0,0 0x0 "★ 7.21" numbers 38 w300 left/top #f2efe8
+        rect#rating-line 0,38 114x3 fill #3e3bb5
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #a8a59f
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w700 left/top #f2efe8
@@ -1811,7 +1847,6 @@ group#card 0,0 1920x1080
       group#difficulty-chart 80,372 0x0
         group#skills-reveal 0,-20 320x190 clip
           group#skills-series 0,20 320x150
-            polygon#skills-layer0 0,0 0x0 321 points 0,103.6..320,116.54 #5cf761be7a open fill none stroke 1.5 #e8c23a cap round join round
             polygon#skills-layer1 0,0 0x0 321 points 0,103.6..320,116.54 #5cf761be7a open fill none stroke 1.5 #a8a59f cap round join round
             polygon#skills-layer2 0,0 0x0 321 points 0,108.93..320,125.52 #4fe39c72b1 open fill none stroke 1.5 #f2efe8 cap round join round
             polygon#skills-layer3 0,0 0x0 321 points 0,131.35..320,140.19 #aa3cd7fc9c open fill none stroke 1.5 #ff4f1f cap round join round
@@ -1975,6 +2010,7 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 120x63
           rect#pp-label-strut 0,0 0x63 fill none
+          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0
           text#pp-label-text 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #ff4f1f
           rect#pp-label-line 0,63 120x3 fill #ff4f1f
         text#pp-fc 142,10 0x0 "FC 597pp" body 30 w700 left/top #a8a59f
@@ -2007,7 +2043,11 @@ group#card 0,0 1920x1080
       text#version 334,0 0x0 "[Crimson Insane]" display 46 w400 italic left/top #ff4f1f
     text#artist 80,112 0x0 "Lumen Drift · mapped by Kaelin" body 26 w700 left/top #a8a59f
   group#difficulty 0,0 0x0
-    text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w300 right/top #3e3bb5
+    group#rating-row 714,62 420x0
+      group#rating 306,0 114x38
+        text#rating-sizer 0,0 0x0 "★ 7.21" numbers 38 w300 left/top #000000@0
+        text#rating-number 0,0 0x0 "★ 7.21" numbers 38 w300 left/top #f2efe8
+        rect#rating-line 0,38 114x3 fill #3e3bb5
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #a8a59f
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w700 left/top #f2efe8
@@ -2131,7 +2171,11 @@ group#card 0,0 1920x1080
       text#version 334,0 0x0 "[Crimson Insane]" display 46 w400 italic left/top #ff4f1f
     text#artist 80,112 0x0 "Lumen Drift · mapped by Kaelin" body 26 w700 left/top #a8a59f
   group#difficulty 0,0 0x0
-    text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w300 right/top #3e3bb5
+    group#rating-row 714,62 420x0
+      group#rating 306,0 114x38
+        text#rating-sizer 0,0 0x0 "★ 7.21" numbers 38 w300 left/top #000000@0
+        text#rating-number 0,0 0x0 "★ 7.21" numbers 38 w300 left/top #f2efe8
+        rect#rating-line 0,38 114x3 fill #3e3bb5
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #a8a59f
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w700 left/top #f2efe8
@@ -2255,7 +2299,11 @@ group#card 0,0 1920x1080
       text#version 334,0 0x0 "[Crimson Insane]" display 46 w400 italic left/top #ff4f1f
     text#artist 80,112 0x0 "Lumen Drift · mapped by Kaelin" body 26 w700 left/top #a8a59f
   group#difficulty 0,0 0x0
-    text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w300 right/top #3e3bb5
+    group#rating-row 714,62 420x0
+      group#rating 306,0 114x38
+        text#rating-sizer 0,0 0x0 "★ 7.21" numbers 38 w300 left/top #000000@0
+        text#rating-number 0,0 0x0 "★ 7.21" numbers 38 w300 left/top #f2efe8
+        rect#rating-line 0,38 114x3 fill #3e3bb5
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #a8a59f
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w700 left/top #f2efe8
@@ -2299,7 +2347,6 @@ group#card 0,0 1920x1080
       group#graph-chart 80,446 0x0
         group#graph-reveal 0,-20 680x270 clip
           group#graph-series 0,20 680x230
-            polygon#graph-layer0 0,0 0x0 321 points 0,158.86..680,178.7 #0674b0607f open fill none stroke 1.5 #e8c23a cap round join round
             polygon#graph-layer1 0,0 0x0 321 points 0,158.86..680,178.7 #0674b0607f open fill none stroke 1.5 #a8a59f cap round join round
             polygon#graph-layer2 0,0 0x0 321 points 0,167.03..680,192.46 #4b658d7e32 open fill none stroke 1.5 #f2efe8 cap round join round
             polygon#graph-layer3 0,0 0x0 321 points 0,201.4..680,214.96 #d576db8f4c open fill none stroke 1.5 #ff4f1f cap round join round
@@ -2349,6 +2396,7 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 120x63
           rect#pp-label-strut 0,0 0x63 fill none
+          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0
           text#pp-label-text 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #ff4f1f
           rect#pp-label-line 0,63 120x3 fill #ff4f1f
         text#pp-ss 142,10 0x0 "SS pp" body 30 w700 left/top #a8a59f
@@ -2381,7 +2429,11 @@ group#card 0,0 1920x1080
       text#version 334,0 0x0 "[Crimson Insane]" display 46 w400 italic left/top #ff4f1f
     text#artist 80,112 0x0 "Lumen Drift · mapped by Kaelin" body 26 w700 left/top #a8a59f
   group#difficulty 0,0 0x0
-    text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w300 right/top #3e3bb5
+    group#rating-row 714,62 420x0
+      group#rating 306,0 114x38
+        text#rating-sizer 0,0 0x0 "★ 7.21" numbers 38 w300 left/top #000000@0
+        text#rating-number 0,0 0x0 "★ 7.21" numbers 38 w300 left/top #f2efe8
+        rect#rating-line 0,38 114x3 fill #3e3bb5
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #a8a59f
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w700 left/top #f2efe8
@@ -2426,7 +2478,6 @@ group#card 0,0 1920x1080
       group#graph-chart 80,446 0x0
         group#graph-reveal 0,-20 680x270 clip
           group#graph-series 0,20 680x230
-            polygon#graph-layer0 0,0 0x0 321 points 0,158.86..680,178.7 #0674b0607f open fill none stroke 1.5 #e8c23a cap round join round
             polygon#graph-layer1 0,0 0x0 321 points 0,158.86..680,178.7 #0674b0607f open fill none stroke 1.5 #a8a59f cap round join round
             polygon#graph-layer2 0,0 0x0 321 points 0,167.03..680,192.46 #4b658d7e32 open fill none stroke 1.5 #f2efe8 cap round join round
             polygon#graph-layer3 0,0 0x0 321 points 0,201.4..680,214.96 #d576db8f4c open fill none stroke 1.5 #ff4f1f cap round join round
@@ -2481,6 +2532,7 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 120x63
           rect#pp-label-strut 0,0 0x63 fill none
+          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0
           text#pp-label-text 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #ff4f1f
           rect#pp-label-line 0,63 120x3 fill #ff4f1f
         text#pp-fc 142,10 0x0 "FC 597pp" body 30 w700 left/top #a8a59f
@@ -2513,6 +2565,8 @@ group#card 0,0 1920x1080
       text#version 334,0 0x0 "[Crimson Insane]" display 46 w400 italic left/top #ff4f1f
     text#artist 80,112 0x0 "Lumen Drift · mapped by Kaelin" body 26 w700 left/top #a8a59f
   group#difficulty 0,0 0x0
+    group#rating-row 714,62 420x0
+      group#rating 420,0 0x0
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #a8a59f
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w700 left/top #f2efe8
@@ -2712,7 +2766,11 @@ group#card 0,0 1920x1080
       text#version 334,0 0x0 "[Crimson Insane]" display 46 w400 italic left/top #ff4f1f
     text#artist 80,112 0x0 "Lumen Drift · mapped by Kaelin" body 26 w700 left/top #a8a59f
   group#difficulty 0,0 0x0
-    text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w300 right/top #3e3bb5
+    group#rating-row 714,62 420x0
+      group#rating 306,0 114x38
+        text#rating-sizer 0,0 0x0 "★ 7.21" numbers 38 w300 left/top #000000@0
+        text#rating-number 0,0 0x0 "★ 7.21" numbers 38 w300 left/top #f2efe8
+        rect#rating-line 0,38 114x3 fill #3e3bb5
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #a8a59f
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w700 left/top #f2efe8
@@ -2745,7 +2803,6 @@ group#card 0,0 1920x1080
       group#difficulty-chart 80,372 0x0
         group#skills-reveal 0,-20 320x190 clip
           group#skills-series 0,20 320x150
-            polygon#skills-layer0 0,0 0x0 321 points 0,103.6..320,116.54 #5cf761be7a open fill none stroke 1.5 #e8c23a cap round join round
             polygon#skills-layer1 0,0 0x0 321 points 0,103.6..320,116.54 #5cf761be7a open fill none stroke 1.5 #a8a59f cap round join round
             polygon#skills-layer2 0,0 0x0 321 points 0,108.93..320,125.52 #4fe39c72b1 open fill none stroke 1.5 #f2efe8 cap round join round
             polygon#skills-layer3 0,0 0x0 321 points 0,131.35..320,140.19 #aa3cd7fc9c open fill none stroke 1.5 #ff4f1f cap round join round
@@ -2908,6 +2965,7 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 120x63
           rect#pp-label-strut 0,0 0x63 fill none
+          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0
           text#pp-label-text 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #ff4f1f
           rect#pp-label-line 0,63 120x3 fill #ff4f1f
         text#pp-fc 142,10 0x0 "FC 597pp" body 30 w700 left/top #a8a59f
@@ -2940,7 +2998,11 @@ group#card 0,0 1920x1080
       text#version 334,0 0x0 "[Crimson Insane]" display 46 w400 italic left/top #ff4f1f
     text#artist 80,112 0x0 "Lumen Drift · mapped by Kaelin" body 26 w700 left/top #a8a59f
   group#difficulty 0,0 0x0
-    text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w300 right/top #3e3bb5
+    group#rating-row 714,62 420x0
+      group#rating 306,0 114x38
+        text#rating-sizer 0,0 0x0 "★ 7.21" numbers 38 w300 left/top #000000@0
+        text#rating-number 0,0 0x0 "★ 7.21" numbers 38 w300 left/top #f2efe8
+        rect#rating-line 0,38 114x3 fill #3e3bb5
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #a8a59f
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w700 left/top #f2efe8
@@ -2973,7 +3035,6 @@ group#card 0,0 1920x1080
       group#difficulty-chart 80,372 0x0
         group#skills-reveal 0,-20 320x190 clip
           group#skills-series 0,20 320x150
-            polygon#skills-layer0 0,0 0x0 321 points 0,103.6..320,116.54 #5cf761be7a open fill none stroke 1.5 #e8c23a cap round join round
             polygon#skills-layer1 0,0 0x0 321 points 0,103.6..320,116.54 #5cf761be7a open fill none stroke 1.5 #a8a59f cap round join round
             polygon#skills-layer2 0,0 0x0 321 points 0,108.93..320,125.52 #4fe39c72b1 open fill none stroke 1.5 #f2efe8 cap round join round
             polygon#skills-layer3 0,0 0x0 321 points 0,131.35..320,140.19 #aa3cd7fc9c open fill none stroke 1.5 #ff4f1f cap round join round
@@ -3125,6 +3186,7 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 120x63
           rect#pp-label-strut 0,0 0x63 fill none
+          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0
           text#pp-label-text 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #ff4f1f
           rect#pp-label-line 0,63 120x3 fill #ff4f1f
         text#pp-fc 142,10 0x0 "FC 597pp" body 30 w700 left/top #a8a59f
@@ -3157,7 +3219,11 @@ group#card 0,0 1920x1080
       text#version 334,0 0x0 "[Crimson Insane]" display 46 w400 italic left/top #ff4f1f
     text#artist 80,112 0x0 "Lumen Drift · mapped by Kaelin" body 26 w700 left/top #a8a59f
   group#difficulty 0,0 0x0
-    text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w300 right/top #3e3bb5
+    group#rating-row 714,62 420x0
+      group#rating 306,0 114x38
+        text#rating-sizer 0,0 0x0 "★ 7.21" numbers 38 w300 left/top #000000@0
+        text#rating-number 0,0 0x0 "★ 7.21" numbers 38 w300 left/top #f2efe8
+        rect#rating-line 0,38 114x3 fill #3e3bb5
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #a8a59f
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w700 left/top #f2efe8
@@ -3190,7 +3256,6 @@ group#card 0,0 1920x1080
       group#difficulty-chart 80,372 0x0
         group#skills-reveal 0,-20 320x190 clip
           group#skills-series 0,20 320x150
-            polygon#skills-layer0 0,0 0x0 321 points 0,103.6..320,116.54 #5cf761be7a open fill none stroke 1.5 #e8c23a cap round join round
             polygon#skills-layer1 0,0 0x0 321 points 0,103.6..320,116.54 #5cf761be7a open fill none stroke 1.5 #a8a59f cap round join round
             polygon#skills-layer2 0,0 0x0 321 points 0,108.93..320,125.52 #4fe39c72b1 open fill none stroke 1.5 #f2efe8 cap round join round
             polygon#skills-layer3 0,0 0x0 321 points 0,131.35..320,140.19 #aa3cd7fc9c open fill none stroke 1.5 #ff4f1f cap round join round
@@ -3342,6 +3407,7 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 120x63
           rect#pp-label-strut 0,0 0x63 fill none
+          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0
           text#pp-label-text 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #ff4f1f
           rect#pp-label-line 0,63 120x3 fill #ff4f1f
         text#pp-fc 142,10 0x0 "FC 597pp" body 30 w700 left/top #a8a59f
@@ -3374,7 +3440,11 @@ group#card 0,0 1920x1080
       text#version 334,0 0x0 "[Crimson Insane]" display 46 w400 italic left/top #ff4f1f
     text#artist 80,112 0x0 "Lumen Drift · mapped by Kaelin" body 26 w700 left/top #a8a59f
   group#difficulty 0,0 0x0
-    text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w300 right/top #3e3bb5
+    group#rating-row 714,62 420x0
+      group#rating 306,0 114x38
+        text#rating-sizer 0,0 0x0 "★ 7.21" numbers 38 w300 left/top #000000@0
+        text#rating-number 0,0 0x0 "★ 7.21" numbers 38 w300 left/top #f2efe8
+        rect#rating-line 0,38 114x3 fill #3e3bb5
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #a8a59f
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w700 left/top #f2efe8
@@ -3498,7 +3568,11 @@ group#card 0,0 1920x1080
       text#version 334,0 0x0 "[Crimson Insane]" display 46 w400 italic left/top #ff4f1f
     text#artist 80,112 0x0 "Lumen Drift · mapped by Kaelin" body 26 w700 left/top #a8a59f
   group#difficulty 0,0 0x0
-    text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w300 right/top #3e3bb5
+    group#rating-row 714,62 420x0
+      group#rating 306,0 114x38
+        text#rating-sizer 0,0 0x0 "★ 7.21" numbers 38 w300 left/top #000000@0
+        text#rating-number 0,0 0x0 "★ 7.21" numbers 38 w300 left/top #f2efe8
+        rect#rating-line 0,38 114x3 fill #3e3bb5
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #a8a59f
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w700 left/top #f2efe8
@@ -3542,7 +3616,6 @@ group#card 0,0 1920x1080
       group#graph-chart 80,446 0x0
         group#graph-reveal 0,-20 680x270 clip
           group#graph-series 0,20 680x230
-            polygon#graph-layer0 0,0 0x0 321 points 0,158.86..680,178.7 #0674b0607f open fill none stroke 1.5 #e8c23a cap round join round
             polygon#graph-layer1 0,0 0x0 321 points 0,158.86..680,178.7 #0674b0607f open fill none stroke 1.5 #a8a59f cap round join round
             polygon#graph-layer2 0,0 0x0 321 points 0,167.03..680,192.46 #4b658d7e32 open fill none stroke 1.5 #f2efe8 cap round join round
             polygon#graph-layer3 0,0 0x0 321 points 0,201.4..680,214.96 #d576db8f4c open fill none stroke 1.5 #ff4f1f cap round join round
@@ -3592,6 +3665,7 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 120x63
           rect#pp-label-strut 0,0 0x63 fill none
+          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0
           text#pp-label-text 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #ff4f1f
           rect#pp-label-line 0,63 120x3 fill #ff4f1f
         text#pp-ss 142,10 0x0 "SS pp" body 30 w700 left/top #a8a59f
@@ -3624,7 +3698,11 @@ group#card 0,0 1920x1080
       text#version 334,0 0x0 "[Crimson Insane]" display 46 w400 italic left/top #ff4f1f
     text#artist 80,112 0x0 "Lumen Drift · mapped by Kaelin" body 26 w700 left/top #a8a59f
   group#difficulty 0,0 0x0
-    text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w300 right/top #3e3bb5
+    group#rating-row 714,62 420x0
+      group#rating 306,0 114x38
+        text#rating-sizer 0,0 0x0 "★ 7.21" numbers 38 w300 left/top #000000@0
+        text#rating-number 0,0 0x0 "★ 7.21" numbers 38 w300 left/top #f2efe8
+        rect#rating-line 0,38 114x3 fill #3e3bb5
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #a8a59f
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w700 left/top #f2efe8
@@ -3752,7 +3830,11 @@ group#card 0,0 1920x1080
       text#version 334,0 0x0 "[Crimson Insane]" display 46 w400 italic left/top #ff4f1f
     text#artist 80,112 0x0 "Lumen Drift · mapped by Kaelin" body 26 w700 left/top #a8a59f
   group#difficulty 0,0 0x0
-    text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w300 right/top #3e3bb5
+    group#rating-row 714,62 420x0
+      group#rating 306,0 114x38
+        text#rating-sizer 0,0 0x0 "★ 7.21" numbers 38 w300 left/top #000000@0
+        text#rating-number 0,0 0x0 "★ 7.21" numbers 38 w300 left/top #f2efe8
+        rect#rating-line 0,38 114x3 fill #3e3bb5
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #a8a59f
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w700 left/top #f2efe8
@@ -3796,7 +3878,6 @@ group#card 0,0 1920x1080
       group#graph-chart 80,446 0x0
         group#graph-reveal 0,-20 680x270 clip
           group#graph-series 0,20 680x230
-            polygon#graph-layer0 0,0 0x0 321 points 0,158.86..680,178.7 #0674b0607f open fill none stroke 1.5 #e8c23a cap round join round
             polygon#graph-layer1 0,0 0x0 321 points 0,158.86..680,178.7 #0674b0607f open fill none stroke 1.5 #a8a59f cap round join round
             polygon#graph-layer2 0,0 0x0 321 points 0,167.03..680,192.46 #4b658d7e32 open fill none stroke 1.5 #f2efe8 cap round join round
             polygon#graph-layer3 0,0 0x0 321 points 0,201.4..680,214.96 #d576db8f4c open fill none stroke 1.5 #ff4f1f cap round join round
@@ -3848,6 +3929,7 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 120x63
           rect#pp-label-strut 0,0 0x63 fill none
+          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0
           text#pp-label-text 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #ff4f1f
           rect#pp-label-line 0,63 120x3 fill #ff4f1f
         text#pp-fc 142,10 0x0 "FC 597pp" body 30 w700 left/top #a8a59f
@@ -3880,7 +3962,11 @@ group#card 0,0 1920x1080
       text#version 334,0 0x0 "[Crimson Insane]" display 46 w400 italic left/top #ff4f1f
     text#artist 80,112 0x0 "Lumen Drift · mapped by Kaelin" body 26 w700 left/top #a8a59f
   group#difficulty 0,0 0x0
-    text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w300 right/top #3e3bb5
+    group#rating-row 714,62 420x0
+      group#rating 306,0 114x38
+        text#rating-sizer 0,0 0x0 "★ 7.21" numbers 38 w300 left/top #000000@0
+        text#rating-number 0,0 0x0 "★ 7.21" numbers 38 w300 left/top #f2efe8
+        rect#rating-line 0,38 114x3 fill #3e3bb5
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #a8a59f
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w700 left/top #f2efe8
@@ -3913,7 +3999,6 @@ group#card 0,0 1920x1080
       group#difficulty-chart 80,372 0x0
         group#skills-reveal 0,-20 320x190 clip
           group#skills-series 0,20 320x150
-            polygon#skills-layer0 0,0 0x0 321 points 0,103.6..320,116.54 #5cf761be7a open fill none stroke 1.5 #e8c23a cap round join round
             polygon#skills-layer1 0,0 0x0 321 points 0,103.6..320,116.54 #5cf761be7a open fill none stroke 1.5 #a8a59f cap round join round
             polygon#skills-layer2 0,0 0x0 321 points 0,108.93..320,125.52 #4fe39c72b1 open fill none stroke 1.5 #f2efe8 cap round join round
             polygon#skills-layer3 0,0 0x0 321 points 0,131.35..320,140.19 #aa3cd7fc9c open fill none stroke 1.5 #ff4f1f cap round join round
@@ -4073,6 +4158,7 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 120x63
           rect#pp-label-strut 0,0 0x63 fill none
+          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0
           text#pp-label-text 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #ff4f1f
           rect#pp-label-line 0,63 120x3 fill #ff4f1f
         text#pp-fc 142,10 0x0 "FC 597pp" body 30 w700 left/top #a8a59f
@@ -4105,7 +4191,11 @@ group#card 0,0 1920x1080
       text#version 334,0 0x0 "[Crimson Insane]" display 46 w400 italic left/top #ff4f1f
     text#artist 80,112 0x0 "Lumen Drift · mapped by Kaelin" body 26 w700 left/top #a8a59f
   group#difficulty 0,0 0x0
-    text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w300 right/top #3e3bb5
+    group#rating-row 714,62 420x0
+      group#rating 306,0 114x38
+        text#rating-sizer 0,0 0x0 "★ 7.21" numbers 38 w300 left/top #000000@0
+        text#rating-number 0,0 0x0 "★ 7.21" numbers 38 w300 left/top #f2efe8
+        rect#rating-line 0,38 114x3 fill #3e3bb5
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #a8a59f
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w700 left/top #f2efe8
@@ -4138,7 +4228,6 @@ group#card 0,0 1920x1080
       group#difficulty-chart 80,372 0x0
         group#skills-reveal 0,-20 320x190 clip
           group#skills-series 0,20 320x150
-            polygon#skills-layer0 0,0 0x0 321 points 0,103.6..320,116.54 #5cf761be7a open fill none stroke 1.5 #e8c23a cap round join round
             polygon#skills-layer1 0,0 0x0 321 points 0,103.6..320,116.54 #5cf761be7a open fill none stroke 1.5 #a8a59f cap round join round
             polygon#skills-layer2 0,0 0x0 321 points 0,108.93..320,125.52 #4fe39c72b1 open fill none stroke 1.5 #f2efe8 cap round join round
             polygon#skills-layer3 0,0 0x0 321 points 0,131.35..320,140.19 #aa3cd7fc9c open fill none stroke 1.5 #ff4f1f cap round join round
@@ -4327,7 +4416,11 @@ group#card 0,0 1920x1080
       text#version 288,0 0x0 "[Crimson Insane]" display 46 w400 italic left/top #ff4f1f
     text#artist 80,112 0x0 "Lumen Drift · mapped by Kaelin" body 26 w700 left/top #a8a59f
   group#difficulty 0,0 0x0
-    text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w300 right/top #3e3bb5
+    group#rating-row 714,62 420x0
+      group#rating 306,0 114x38
+        text#rating-sizer 0,0 0x0 "★ 7.21" numbers 38 w300 left/top #000000@0
+        text#rating-number 0,0 0x0 "★ 7.21" numbers 38 w300 left/top #f2efe8
+        rect#rating-line 0,38 114x3 fill #3e3bb5
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #a8a59f
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w700 left/top #f2efe8
@@ -4360,7 +4453,6 @@ group#card 0,0 1920x1080
       group#difficulty-chart 80,372 0x0
         group#skills-reveal 0,-20 320x190 clip
           group#skills-series 0,20 320x150
-            polygon#skills-layer0 0,0 0x0 321 points 0,103.6..320,116.54 #5cf761be7a open fill none stroke 1.5 #e8c23a cap round join round
             polygon#skills-layer1 0,0 0x0 321 points 0,103.6..320,116.54 #5cf761be7a open fill none stroke 1.5 #a8a59f cap round join round
             polygon#skills-layer2 0,0 0x0 321 points 0,108.93..320,125.52 #4fe39c72b1 open fill none stroke 1.5 #f2efe8 cap round join round
             polygon#skills-layer3 0,0 0x0 321 points 0,131.35..320,140.19 #aa3cd7fc9c open fill none stroke 1.5 #ff4f1f cap round join round
@@ -4523,6 +4615,7 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 120x63
           rect#pp-label-strut 0,0 0x63 fill none
+          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0
           text#pp-label-text 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #ff4f1f
           rect#pp-label-line 0,63 120x3 fill #ff4f1f
         text#pp-fc 142,10 0x0 "FC 597pp" body 30 w700 left/top #a8a59f
@@ -4555,7 +4648,11 @@ group#card 0,0 1920x1080
       text#version 514.47,0 0x0 "[Somebody's Extra Insane Difficulty Name That Goes On]" display 46 w400 italic left/top #ff4f1f
     text#artist 80,112 0x0 "An Artist With A Name Almost As Long As The Title Of The Song Itself · mapped by AMapperWithAVeryLongName" body 26 w700 left/top #a8a59f
   group#difficulty 0,0 0x0
-    text#stars-plate 1134,62 0x0 "★ 10.23" numbers 38 w300 right/top #000000
+    group#rating-row 714,62 420x0
+      group#rating 287,0 133x38
+        text#rating-sizer 0,0 0x0 "★ 10.23" numbers 38 w300 left/top #000000@0
+        text#rating-number 0,0 0x0 "★ 10.23" numbers 38 w300 left/top #f2efe8
+        rect#rating-line 0,38 133x3 fill #000000
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #a8a59f
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w700 left/top #f2efe8
@@ -4588,7 +4685,6 @@ group#card 0,0 1920x1080
       group#difficulty-chart 80,372 0x0
         group#skills-reveal 0,-20 320x190 clip
           group#skills-series 0,20 320x150
-            polygon#skills-layer0 0,0 0x0 321 points 0,103.6..320,116.54 #5cf761be7a open fill none stroke 1.5 #e8c23a cap round join round
             polygon#skills-layer1 0,0 0x0 321 points 0,103.6..320,116.54 #5cf761be7a open fill none stroke 1.5 #a8a59f cap round join round
             polygon#skills-layer2 0,0 0x0 321 points 0,108.93..320,125.52 #4fe39c72b1 open fill none stroke 1.5 #f2efe8 cap round join round
             polygon#skills-layer3 0,0 0x0 321 points 0,131.35..320,140.19 #aa3cd7fc9c open fill none stroke 1.5 #ff4f1f cap round join round
@@ -4751,6 +4847,7 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 120x63
           rect#pp-label-strut 0,0 0x63 fill none
+          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0
           text#pp-label-text 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #ff4f1f
           rect#pp-label-line 0,63 120x3 fill #ff4f1f
         text#pp-fc 142,10 0x0 "FC 597pp" body 30 w700 left/top #a8a59f
@@ -4783,7 +4880,11 @@ group#card 0,0 1920x1080
       text#version 334,0 0x0 "[Crimson Insane]" display 46 w400 italic left/top #ff4f1f
     text#artist 80,112 0x0 "Lumen Drift · mapped by Kaelin" body 26 w700 left/top #a8a59f
   group#difficulty 0,0 0x0
-    text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w300 right/top #3e3bb5
+    group#rating-row 714,62 420x0
+      group#rating 306,0 114x38
+        text#rating-sizer 0,0 0x0 "★ 7.21" numbers 38 w300 left/top #000000@0
+        text#rating-number 0,0 0x0 "★ 7.21" numbers 38 w300 left/top #f2efe8
+        rect#rating-line 0,38 114x3 fill #3e3bb5
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #a8a59f
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w700 left/top #f2efe8
@@ -4828,7 +4929,6 @@ group#card 0,0 1920x1080
       group#graph-chart 80,446 0x0
         group#graph-reveal 0,-20 680x270 clip
           group#graph-series 0,20 680x230
-            polygon#graph-layer0 0,0 0x0 321 points 0,158.86..680,178.7 #0674b0607f open fill none stroke 1.5 #e8c23a cap round join round
             polygon#graph-layer1 0,0 0x0 321 points 0,158.86..680,178.7 #0674b0607f open fill none stroke 1.5 #a8a59f cap round join round
             polygon#graph-layer2 0,0 0x0 321 points 0,167.03..680,192.46 #4b658d7e32 open fill none stroke 1.5 #f2efe8 cap round join round
             polygon#graph-layer3 0,0 0x0 321 points 0,201.4..680,214.96 #d576db8f4c open fill none stroke 1.5 #ff4f1f cap round join round
@@ -4926,6 +5026,7 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 120x63
           rect#pp-label-strut 0,0 0x63 fill none
+          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0
           text#pp-label-text 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #ff4f1f
           rect#pp-label-line 0,63 120x3 fill #ff4f1f
         text#pp-fc 142,10 0x0 "FC 597pp" body 30 w700 left/top #a8a59f
@@ -4958,7 +5059,11 @@ group#card 0,0 1920x1080
       text#version 334,0 0x0 "[Crimson Insane]" display 46 w400 italic left/top #ff4f1f
     text#artist 80,112 0x0 "Lumen Drift · mapped by Kaelin" body 26 w700 left/top #a8a59f
   group#difficulty 0,0 0x0
-    text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w300 right/top #3e3bb5
+    group#rating-row 714,62 420x0
+      group#rating 306,0 114x38
+        text#rating-sizer 0,0 0x0 "★ 7.21" numbers 38 w300 left/top #000000@0
+        text#rating-number 0,0 0x0 "★ 7.21" numbers 38 w300 left/top #f2efe8
+        rect#rating-line 0,38 114x3 fill #3e3bb5
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #a8a59f
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w700 left/top #f2efe8
@@ -5002,7 +5107,6 @@ group#card 0,0 1920x1080
       group#graph-chart 80,446 0x0
         group#graph-reveal 0,-20 680x270 clip
           group#graph-series 0,20 680x230
-            polygon#graph-layer0 0,0 0x0 321 points 0,158.86..680,178.7 #0674b0607f open fill none stroke 1.5 #e8c23a cap round join round
             polygon#graph-layer1 0,0 0x0 321 points 0,158.86..680,178.7 #0674b0607f open fill none stroke 1.5 #a8a59f cap round join round
             polygon#graph-layer2 0,0 0x0 321 points 0,167.03..680,192.46 #4b658d7e32 open fill none stroke 1.5 #f2efe8 cap round join round
             polygon#graph-layer3 0,0 0x0 321 points 0,201.4..680,214.96 #d576db8f4c open fill none stroke 1.5 #ff4f1f cap round join round
@@ -5054,6 +5158,7 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 120x63
           rect#pp-label-strut 0,0 0x63 fill none
+          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0
           text#pp-label-text 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #ff4f1f
           rect#pp-label-line 0,63 120x3 fill #ff4f1f
         text#pp-fc 142,10 0x0 "FC 597pp" body 30 w700 left/top #a8a59f
@@ -5085,7 +5190,11 @@ group#card 0,0 1920x1080
       text#version 334,0 0x0 "[Crimson Insane]" display 46 w400 italic left/top #ff4f1f
     text#artist 80,112 0x0 "Lumen Drift · mapped by Kaelin" body 26 w700 left/top #a8a59f
   group#difficulty 0,0 0x0
-    text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w300 right/top #3e3bb5
+    group#rating-row 714,62 420x0
+      group#rating 306,0 114x38
+        text#rating-sizer 0,0 0x0 "★ 7.21" numbers 38 w300 left/top #000000@0
+        text#rating-number 0,0 0x0 "★ 7.21" numbers 38 w300 left/top #f2efe8
+        rect#rating-line 0,38 114x3 fill #3e3bb5
     group#diff-cs 1190,54 0x0
       text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #a8a59f
       text#diff-cs-value 34,0 0x0 "4.0" body 26 w700 left/top #f2efe8
@@ -5118,7 +5227,6 @@ group#card 0,0 1920x1080
       group#difficulty-chart 80,372 0x0
         group#skills-reveal 0,-20 320x190 clip
           group#skills-series 0,20 320x150
-            polygon#skills-layer0 0,0 0x0 321 points 0,103.6..320,116.54 #5cf761be7a open fill none stroke 1.5 #e8c23a cap round join round
             polygon#skills-layer1 0,0 0x0 321 points 0,103.6..320,116.54 #5cf761be7a open fill none stroke 1.5 #a8a59f cap round join round
             polygon#skills-layer2 0,0 0x0 321 points 0,108.93..320,125.52 #4fe39c72b1 open fill none stroke 1.5 #f2efe8 cap round join round
             polygon#skills-layer3 0,0 0x0 321 points 0,131.35..320,140.19 #aa3cd7fc9c open fill none stroke 1.5 #ff4f1f cap round join round
@@ -5281,6 +5389,7 @@ group#card 0,0 1920x1080
       group#pp-line 0,0 0x0
         group#pp-label 0,0 120x63
           rect#pp-label-strut 0,0 0x63 fill none
+          text#pp-label-sizer 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #000000@0
           text#pp-label-text 0,31.5 0x0 "584pp" numbers 48 w300 left/middle #ff4f1f
           rect#pp-label-line 0,63 120x3 fill #ff4f1f
         text#pp-fc 142,10 0x0 "FC 597pp" body 30 w700 left/top #a8a59f

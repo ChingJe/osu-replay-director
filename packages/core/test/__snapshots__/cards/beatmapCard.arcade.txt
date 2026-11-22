@@ -20,14 +20,15 @@ group#card 0,0 1920x1080
     text#stars-text 1562,0 0x0 "★ 0.00" numbers 72 w900 right/top #ffd966
   group#ranked 1084,368 0x0 opacity 0
     group#ranked-row 0,0 500x30
-      group#ranked-icon 262.76,0 34x30
+      group#ranked-icon 247.8,0 34x30
         polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #c6f432 cap round join round
         polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #c6f432 cap round join round
-      text#ranked-text 308.76,2 0x0 "Ranked 2025-03-14" body 22 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
+      text#ranked-text 293.8,2 0x0 "Ranked 2025-03-14" body 22 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
   group#panel-clip 300,418 1320x0 clip
+    rect#panel-plate 0,0 1320x418 fill #111111
+    rect#panel-strip 0,418 1288x32 fill #111111
+    polygon#panel-corner 1288,418 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #111111
     group#panel 0,0 1320x450
-      rect#panel-plate 0,0 1320x450 fill #111111
-      polygon#panel-corner 1320,450 0x0 3 points -32,0..0,-32 #ea7ed8d214 closed fill #0c0c0e
       group#bars-row 0,34 1320x142
         rect#bars-row-strut 0,0 1320x142 fill none
         group#bar-ar 30,0 0x0 opacity 0
@@ -213,7 +214,7 @@ group#card 0,0 1920x1080
           text#bar-hp-figure 590,2 0x0 "0.0" numbers 30 w900 right/top #ffffff shadow 3,3 blur 0 #000000
       group#chart-row 0,176 1320x214 opacity 0
         rect#chart-row-strut 0,0 1320x214 fill none
-        text#chart-title 30,0 0x0 "Difficulty over time" body 22 w700 italic left/top #cfcfcf
+        text#chart-title 30,0 0x0 "Difficulty over time" body 22 w700 left/top #cfcfcf
         group#chart 30,38 0x0
           group#strain-reveal 0,-20 0x172 clip
             group#strain-series 0,20 1260x132
@@ -469,14 +470,15 @@ group#card 0,0 1920x1080
     text#stars-text 1562,0 0x0 "★ 5.82" numbers 72 w900 right/top #ffd966
   group#ranked 1084,368 0x0 opacity 0
     group#ranked-row 0,0 500x30
-      group#ranked-icon 262.76,0 34x30
+      group#ranked-icon 247.8,0 34x30
         polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #c6f432 cap round join round
         polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #c6f432 cap round join round
-      text#ranked-text 308.76,2 0x0 "Ranked 2025-03-14" body 22 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
+      text#ranked-text 293.8,2 0x0 "Ranked 2025-03-14" body 22 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
   group#panel-clip 300,418 1320x345.13 clip
+    rect#panel-plate 0,0 1320x418 fill #111111
+    rect#panel-strip 0,418 1288x32 fill #111111
+    polygon#panel-corner 1288,418 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #111111
     group#panel 0,0 1320x450
-      rect#panel-plate 0,0 1320x450 fill #111111
-      polygon#panel-corner 1320,450 0x0 3 points -32,0..0,-32 #ea7ed8d214 closed fill #0c0c0e
       group#bars-row 0,34 1320x142
         rect#bars-row-strut 0,0 1320x142 fill none
         group#bar-ar 30,0 0x0 opacity 0.85
@@ -662,7 +664,7 @@ group#card 0,0 1920x1080
           text#bar-hp-figure 590,2 0x0 "0.0" numbers 30 w900 right/top #ffffff shadow 3,3 blur 0 #000000
       group#chart-row 0,176 1320x214 opacity 0.72
         rect#chart-row-strut 0,0 1320x214 fill none
-        text#chart-title 30,0 0x0 "Difficulty over time" body 22 w700 italic left/top #cfcfcf
+        text#chart-title 30,0 0x0 "Difficulty over time" body 22 w700 left/top #cfcfcf
         group#chart 30,38 0x0
           group#strain-reveal 0,-20 0x172 clip
             group#strain-series 0,20 1260x132
@@ -918,14 +920,15 @@ group#card 0,0 1920x1080
     text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #ffd966
   group#ranked 1084,368 0x0 opacity 0.7
     group#ranked-row 0,0 500x30
-      group#ranked-icon 262.76,0 34x30
+      group#ranked-icon 247.8,0 34x30
         polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #c6f432 cap round join round
         polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #c6f432 cap round join round
-      text#ranked-text 308.76,2 0x0 "Ranked 2025-03-14" body 22 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
+      text#ranked-text 293.8,2 0x0 "Ranked 2025-03-14" body 22 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
   group#panel-clip 300,418 1320x450 clip
+    rect#panel-plate 0,0 1320x418 fill #111111
+    rect#panel-strip 0,418 1288x32 fill #111111
+    polygon#panel-corner 1288,418 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #111111
     group#panel 0,0 1320x450
-      rect#panel-plate 0,0 1320x450 fill #111111
-      polygon#panel-corner 1320,450 0x0 3 points -32,0..0,-32 #ea7ed8d214 closed fill #0c0c0e
       group#bars-row 0,34 1320x142
         rect#bars-row-strut 0,0 1320x142 fill none
         group#bar-ar 30,0 0x0
@@ -1111,7 +1114,7 @@ group#card 0,0 1920x1080
           text#bar-hp-figure 590,2 0x0 "6.0" numbers 30 w900 right/top #ffffff shadow 3,3 blur 0 #000000
       group#chart-row 0,176 1320x214
         rect#chart-row-strut 0,0 1320x214 fill none
-        text#chart-title 30,0 0x0 "Difficulty over time" body 22 w700 italic left/top #cfcfcf
+        text#chart-title 30,0 0x0 "Difficulty over time" body 22 w700 left/top #cfcfcf
         group#chart 30,38 0x0
           group#strain-reveal 0,-20 340.14x172 clip
             group#strain-series 0,20 1260x132
@@ -1367,14 +1370,15 @@ group#card 0,0 1920x1080
     text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #ffd966
   group#ranked 1084,368 0x0
     group#ranked-row 0,0 500x30
-      group#ranked-icon 262.76,0 34x30
+      group#ranked-icon 247.8,0 34x30
         polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #c6f432 cap round join round
         polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #c6f432 cap round join round
-      text#ranked-text 308.76,2 0x0 "Ranked 2025-03-14" body 22 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
+      text#ranked-text 293.8,2 0x0 "Ranked 2025-03-14" body 22 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
   group#panel-clip 300,418 1320x450 clip
+    rect#panel-plate 0,0 1320x418 fill #111111
+    rect#panel-strip 0,418 1288x32 fill #111111
+    polygon#panel-corner 1288,418 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #111111
     group#panel 0,0 1320x450
-      rect#panel-plate 0,0 1320x450 fill #111111
-      polygon#panel-corner 1320,450 0x0 3 points -32,0..0,-32 #ea7ed8d214 closed fill #0c0c0e
       group#bars-row 0,34 1320x142
         rect#bars-row-strut 0,0 1320x142 fill none
         group#bar-ar 30,0 0x0
@@ -1560,7 +1564,7 @@ group#card 0,0 1920x1080
           text#bar-hp-figure 590,2 0x0 "6.0" numbers 30 w900 right/top #ffffff shadow 3,3 blur 0 #000000
       group#chart-row 0,176 1320x214
         rect#chart-row-strut 0,0 1320x214 fill none
-        text#chart-title 30,0 0x0 "Difficulty over time" body 22 w700 italic left/top #cfcfcf
+        text#chart-title 30,0 0x0 "Difficulty over time" body 22 w700 left/top #cfcfcf
         group#chart 30,38 0x0
           group#strain-reveal 0,-20 1260x172 clip
             group#strain-series 0,20 1260x132
@@ -1816,14 +1820,15 @@ group#card 0,0 1920x1080
     text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #ffd966
   group#ranked 1084,368 0x0
     group#ranked-row 0,0 500x30
-      group#ranked-icon 262.76,0 34x30
+      group#ranked-icon 247.8,0 34x30
         polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #c6f432 cap round join round
         polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #c6f432 cap round join round
-      text#ranked-text 308.76,2 0x0 "Ranked 2025-03-14" body 22 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
+      text#ranked-text 293.8,2 0x0 "Ranked 2025-03-14" body 22 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
   group#panel-clip 300,418 1320x450 clip
+    rect#panel-plate 0,0 1320x418 fill #111111
+    rect#panel-strip 0,418 1288x32 fill #111111
+    polygon#panel-corner 1288,418 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #111111
     group#panel 0,0 1320x450
-      rect#panel-plate 0,0 1320x450 fill #111111
-      polygon#panel-corner 1320,450 0x0 3 points -32,0..0,-32 #ea7ed8d214 closed fill #0c0c0e
       group#bars-row 0,34 1320x142
         rect#bars-row-strut 0,0 1320x142 fill none
         group#bar-ar 30,0 0x0
@@ -2009,7 +2014,7 @@ group#card 0,0 1920x1080
           text#bar-hp-figure 590,2 0x0 "6.0" numbers 30 w900 right/top #ffffff shadow 3,3 blur 0 #000000
       group#chart-row 0,176 1320x214
         rect#chart-row-strut 0,0 1320x214 fill none
-        text#chart-title 30,0 0x0 "Difficulty over time" body 22 w700 italic left/top #cfcfcf
+        text#chart-title 30,0 0x0 "Difficulty over time" body 22 w700 left/top #cfcfcf
         group#chart 30,38 0x0
           group#strain-reveal 0,-20 1260x172 clip
             group#strain-series 0,20 1260x132
@@ -2267,14 +2272,15 @@ group#card 0,0 1920x1080
     text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #ffd966
   group#ranked 1084,368 0x0
     group#ranked-row 0,0 500x30
-      group#ranked-icon 262.76,0 34x30
+      group#ranked-icon 247.8,0 34x30
         polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #c6f432 cap round join round
         polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #c6f432 cap round join round
-      text#ranked-text 308.76,2 0x0 "Ranked 2025-03-14" body 22 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
+      text#ranked-text 293.8,2 0x0 "Ranked 2025-03-14" body 22 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
   group#panel-clip 300,418 1320x450 clip
+    rect#panel-plate 0,0 1320x418 fill #111111
+    rect#panel-strip 0,418 1288x32 fill #111111
+    polygon#panel-corner 1288,418 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #111111
     group#panel 0,0 1320x450
-      rect#panel-plate 0,0 1320x450 fill #111111
-      polygon#panel-corner 1320,450 0x0 3 points -32,0..0,-32 #ea7ed8d214 closed fill #0c0c0e
       group#bars-row 0,34 1320x142
         rect#bars-row-strut 0,0 1320x142 fill none
         group#bar-ar 30,0 0x0
@@ -2460,7 +2466,7 @@ group#card 0,0 1920x1080
           text#bar-hp-figure 590,2 0x0 "6.0" numbers 30 w900 right/top #ffffff shadow 3,3 blur 0 #000000
       group#chart-row 0,176 1320x214
         rect#chart-row-strut 0,0 1320x214 fill none
-        text#chart-title 30,0 0x0 "Difficulty over time" body 22 w700 italic left/top #cfcfcf
+        text#chart-title 30,0 0x0 "Difficulty over time" body 22 w700 left/top #cfcfcf
         group#chart 30,38 0x0
           group#strain-reveal 0,-20 1260x172 clip
             group#strain-series 0,20 1260x132
@@ -2715,9 +2721,10 @@ group#card 0,0 1920x1080
     text#stars-plate 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #000000@0
     text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #ffd966
   group#panel-clip 300,418 1320x450 clip
+    rect#panel-plate 0,0 1320x418 fill #111111
+    rect#panel-strip 0,418 1288x32 fill #111111
+    polygon#panel-corner 1288,418 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #111111
     group#panel 0,0 1320x450
-      rect#panel-plate 0,0 1320x450 fill #111111
-      polygon#panel-corner 1320,450 0x0 3 points -32,0..0,-32 #ea7ed8d214 closed fill #0c0c0e
       group#bars-row 0,34 1320x142
         rect#bars-row-strut 0,0 1320x142 fill none
         group#bar-ar 30,0 0x0
@@ -2903,7 +2910,7 @@ group#card 0,0 1920x1080
           text#bar-hp-figure 590,2 0x0 "6.0" numbers 30 w900 right/top #ffffff shadow 3,3 blur 0 #000000
       group#chart-row 0,176 1320x214
         rect#chart-row-strut 0,0 1320x214 fill none
-        text#chart-title 30,0 0x0 "Difficulty over time" body 22 w700 italic left/top #cfcfcf
+        text#chart-title 30,0 0x0 "Difficulty over time" body 22 w700 left/top #cfcfcf
         group#chart 30,38 0x0
           group#strain-reveal 0,-20 1260x172 clip
             group#strain-series 0,20 1260x132
@@ -3147,9 +3154,10 @@ group#card 0,0 1920x1080
     text#stars-plate 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #000000@0
     text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #ffd966
   group#panel-clip 300,418 1320x450 clip
+    rect#panel-plate 0,0 1320x418 fill #111111
+    rect#panel-strip 0,418 1288x32 fill #111111
+    polygon#panel-corner 1288,418 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #111111
     group#panel 0,0 1320x450
-      rect#panel-plate 0,0 1320x450 fill #111111
-      polygon#panel-corner 1320,450 0x0 3 points -32,0..0,-32 #ea7ed8d214 closed fill #0c0c0e
       group#bars-row 0,34 1320x142
         rect#bars-row-strut 0,0 1320x142 fill none
         group#bar-ar 30,0 0x0
@@ -3335,7 +3343,7 @@ group#card 0,0 1920x1080
           text#bar-hp-figure 590,2 0x0 "6.0" numbers 30 w900 right/top #ffffff shadow 3,3 blur 0 #000000
       group#chart-row 0,176 1320x214
         rect#chart-row-strut 0,0 1320x214 fill none
-        text#chart-title 30,0 0x0 "Difficulty over time" body 22 w700 italic left/top #cfcfcf
+        text#chart-title 30,0 0x0 "Difficulty over time" body 22 w700 left/top #cfcfcf
         group#chart 30,38 0x0
           group#strain-reveal 0,-20 1260x172 clip
             group#strain-series 0,20 1260x132
@@ -3580,14 +3588,15 @@ group#card 0,0 1920x1080
     text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #ffd966
   group#ranked 1084,475 0x0
     group#ranked-row 0,0 500x30
-      group#ranked-icon 262.76,0 34x30
+      group#ranked-icon 247.8,0 34x30
         polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #c6f432 cap round join round
         polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #c6f432 cap round join round
-      text#ranked-text 308.76,2 0x0 "Ranked 2025-03-14" body 22 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
+      text#ranked-text 293.8,2 0x0 "Ranked 2025-03-14" body 22 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
   group#panel-clip 300,525 1320x236 clip
+    rect#panel-plate 0,0 1320x204 fill #111111
+    rect#panel-strip 0,204 1288x32 fill #111111
+    polygon#panel-corner 1288,204 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #111111
     group#panel 0,0 1320x236
-      rect#panel-plate 0,0 1320x236 fill #111111
-      polygon#panel-corner 1320,236 0x0 3 points -32,0..0,-32 #ea7ed8d214 closed fill #0c0c0e
       group#bars-row 0,34 1320x142
         rect#bars-row-strut 0,0 1320x142 fill none
         group#bar-ar 30,0 0x0
@@ -3820,14 +3829,15 @@ group#card 0,0 1920x1080
   group#stars 0,359 0x0
   group#ranked 1084,475 0x0
     group#ranked-row 0,0 500x30
-      group#ranked-icon 262.76,0 34x30
+      group#ranked-icon 247.8,0 34x30
         polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #c6f432 cap round join round
         polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #c6f432 cap round join round
-      text#ranked-text 308.76,2 0x0 "Ranked 2025-03-14" body 22 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
+      text#ranked-text 293.8,2 0x0 "Ranked 2025-03-14" body 22 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
   group#panel-clip 300,525 1320x236 clip
+    rect#panel-plate 0,0 1320x204 fill #111111
+    rect#panel-strip 0,204 1288x32 fill #111111
+    polygon#panel-corner 1288,204 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #111111
     group#panel 0,0 1320x236
-      rect#panel-plate 0,0 1320x236 fill #111111
-      polygon#panel-corner 1320,236 0x0 3 points -32,0..0,-32 #ea7ed8d214 closed fill #0c0c0e
       group#bars-row 0,34 1320x142
         rect#bars-row-strut 0,0 1320x142 fill none
         group#bar-ar 30,0 0x0
@@ -4058,14 +4068,15 @@ group#card 0,0 1920x1080
     text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #ffd966
   group#ranked 1084,368 0x0
     group#ranked-row 0,0 500x30
-      group#ranked-icon 262.76,0 34x30
+      group#ranked-icon 247.8,0 34x30
         polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #c6f432 cap round join round
         polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #c6f432 cap round join round
-      text#ranked-text 308.76,2 0x0 "Ranked 2025-03-14" body 22 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
+      text#ranked-text 293.8,2 0x0 "Ranked 2025-03-14" body 22 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
   group#panel-clip 300,418 1320x450 clip
+    rect#panel-plate 0,0 1320x418 fill #111111
+    rect#panel-strip 0,418 1288x32 fill #111111
+    polygon#panel-corner 1288,418 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #111111
     group#panel 0,0 1320x450
-      rect#panel-plate 0,0 1320x450 fill #111111
-      polygon#panel-corner 1320,450 0x0 3 points -32,0..0,-32 #ea7ed8d214 closed fill #0c0c0e
       group#bars-row 0,34 1320x142
         rect#bars-row-strut 0,0 1320x142 fill none
         group#bar-ar 30,0 0x0
@@ -4251,7 +4262,7 @@ group#card 0,0 1920x1080
           text#bar-hp-figure 590,2 0x0 "6.0" numbers 30 w900 right/top #ffffff shadow 3,3 blur 0 #000000
       group#chart-row 0,176 1320x214
         rect#chart-row-strut 0,0 1320x214 fill none
-        text#chart-title 30,0 0x0 "Difficulty over time" body 22 w700 italic left/top #cfcfcf
+        text#chart-title 30,0 0x0 "Difficulty over time" body 22 w700 left/top #cfcfcf
         group#chart 30,38 0x0
           group#strain-reveal 0,-20 1260x172 clip
             group#strain-series 0,20 1260x132
@@ -4507,14 +4518,15 @@ group#card 0,0 1920x1080
     text#stars-text 1562,0 0x0 "★ 10.23" numbers 72 w900 right/top #ffd966
   group#ranked 1084,368 0x0
     group#ranked-row 0,0 500x30
-      group#ranked-icon 262.76,0 34x30
+      group#ranked-icon 247.8,0 34x30
         polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #c6f432 cap round join round
         polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #c6f432 cap round join round
-      text#ranked-text 308.76,2 0x0 "Ranked 2025-03-14" body 22 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
+      text#ranked-text 293.8,2 0x0 "Ranked 2025-03-14" body 22 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
   group#panel-clip 300,418 1320x450 clip
+    rect#panel-plate 0,0 1320x418 fill #111111
+    rect#panel-strip 0,418 1288x32 fill #111111
+    polygon#panel-corner 1288,418 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #111111
     group#panel 0,0 1320x450
-      rect#panel-plate 0,0 1320x450 fill #111111
-      polygon#panel-corner 1320,450 0x0 3 points -32,0..0,-32 #ea7ed8d214 closed fill #0c0c0e
       group#bars-row 0,34 1320x142
         rect#bars-row-strut 0,0 1320x142 fill none
         group#bar-ar 30,0 0x0
@@ -4700,7 +4712,7 @@ group#card 0,0 1920x1080
           text#bar-hp-figure 590,2 0x0 "6.0" numbers 30 w900 right/top #ffffff shadow 3,3 blur 0 #000000
       group#chart-row 0,176 1320x214
         rect#chart-row-strut 0,0 1320x214 fill none
-        text#chart-title 30,0 0x0 "Difficulty over time" body 22 w700 italic left/top #cfcfcf
+        text#chart-title 30,0 0x0 "Difficulty over time" body 22 w700 left/top #cfcfcf
         group#chart 30,38 0x0
           group#strain-reveal 0,-20 1260x172 clip
             group#strain-series 0,20 1260x132
@@ -4956,14 +4968,15 @@ group#card 0,0 1920x1080
     text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #ffd966
   group#ranked 1084,368 0x0
     group#ranked-row 0,0 500x30
-      group#ranked-icon 262.76,0 34x30
+      group#ranked-icon 247.8,0 34x30
         polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #c6f432 cap round join round
         polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #c6f432 cap round join round
-      text#ranked-text 308.76,2 0x0 "Ranked 2025-03-14" body 22 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
+      text#ranked-text 293.8,2 0x0 "Ranked 2025-03-14" body 22 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
   group#panel-clip 300,418 1320x450 clip
+    rect#panel-plate 0,0 1320x418 fill #111111
+    rect#panel-strip 0,418 1288x32 fill #111111
+    polygon#panel-corner 1288,418 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #111111
     group#panel 0,0 1320x450
-      rect#panel-plate 0,0 1320x450 fill #111111
-      polygon#panel-corner 1320,450 0x0 3 points -32,0..0,-32 #ea7ed8d214 closed fill #0c0c0e
       group#bars-row 0,34 1320x142
         rect#bars-row-strut 0,0 1320x142 fill none
         group#bar-ar 30,0 0x0
@@ -5150,7 +5163,7 @@ group#card 0,0 1920x1080
           text#bar-hp-figure 590,2 0x0 "8.4" numbers 30 w900 right/top #ffffff shadow 3,3 blur 0 #000000
       group#chart-row 0,176 1320x214
         rect#chart-row-strut 0,0 1320x214 fill none
-        text#chart-title 30,0 0x0 "Difficulty over time" body 22 w700 italic left/top #cfcfcf
+        text#chart-title 30,0 0x0 "Difficulty over time" body 22 w700 left/top #cfcfcf
         group#chart 30,38 0x0
           group#strain-reveal 0,-20 1260x172 clip
             group#strain-series 0,20 1260x132
@@ -5405,14 +5418,15 @@ group#card 0,0 1920x1080
     text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #ffd966
   group#ranked 1084,368 0x0
     group#ranked-row 0,0 500x30
-      group#ranked-icon 262.76,0 34x30
+      group#ranked-icon 247.8,0 34x30
         polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #c6f432 cap round join round
         polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #c6f432 cap round join round
-      text#ranked-text 308.76,2 0x0 "Ranked 2025-03-14" body 22 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
+      text#ranked-text 293.8,2 0x0 "Ranked 2025-03-14" body 22 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
   group#panel-clip 300,418 1320x450 clip
+    rect#panel-plate 0,0 1320x418 fill #111111
+    rect#panel-strip 0,418 1288x32 fill #111111
+    polygon#panel-corner 1288,418 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #111111
     group#panel 0,0 1320x450
-      rect#panel-plate 0,0 1320x450 fill #111111
-      polygon#panel-corner 1320,450 0x0 3 points -32,0..0,-32 #ea7ed8d214 closed fill #0c0c0e
       group#bars-row 0,34 1320x142
         rect#bars-row-strut 0,0 1320x142 fill none
         group#bar-ar 30,0 0x0
@@ -5599,7 +5613,7 @@ group#card 0,0 1920x1080
           text#bar-hp-figure 590,2 0x0 "3.0" numbers 30 w900 right/top #ffffff shadow 3,3 blur 0 #000000
       group#chart-row 0,176 1320x214
         rect#chart-row-strut 0,0 1320x214 fill none
-        text#chart-title 30,0 0x0 "Difficulty over time" body 22 w700 italic left/top #cfcfcf
+        text#chart-title 30,0 0x0 "Difficulty over time" body 22 w700 left/top #cfcfcf
         group#chart 30,38 0x0
           group#strain-reveal 0,-20 1260x172 clip
             group#strain-series 0,20 1260x132
@@ -5854,14 +5868,15 @@ group#card 0,0 1920x1080
     text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #ffd966
   group#ranked 1084,368 0x0
     group#ranked-row 0,0 500x30
-      group#ranked-icon 262.76,0 34x30
+      group#ranked-icon 247.8,0 34x30
         polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #c6f432 cap round join round
         polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #c6f432 cap round join round
-      text#ranked-text 308.76,2 0x0 "Ranked 2025-03-14" body 22 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
+      text#ranked-text 293.8,2 0x0 "Ranked 2025-03-14" body 22 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
   group#panel-clip 300,418 1320x450 clip
+    rect#panel-plate 0,0 1320x418 fill #111111
+    rect#panel-strip 0,418 1288x32 fill #111111
+    polygon#panel-corner 1288,418 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #111111
     group#panel 0,0 1320x450
-      rect#panel-plate 0,0 1320x450 fill #111111
-      polygon#panel-corner 1320,450 0x0 3 points -32,0..0,-32 #ea7ed8d214 closed fill #0c0c0e
       group#bars-row 0,34 1320x142
         rect#bars-row-strut 0,0 1320x142 fill none
         group#bar-ar 30,0 0x0
@@ -6047,7 +6062,7 @@ group#card 0,0 1920x1080
           text#bar-hp-figure 590,2 0x0 "6.0" numbers 30 w900 right/top #ffffff shadow 3,3 blur 0 #000000
       group#chart-row 0,176 1320x214
         rect#chart-row-strut 0,0 1320x214 fill none
-        text#chart-title 30,0 0x0 "Difficulty over time" body 22 w700 italic left/top #cfcfcf
+        text#chart-title 30,0 0x0 "Difficulty over time" body 22 w700 left/top #cfcfcf
         group#chart 30,38 0x0
           group#strain-reveal 0,-20 1260x172 clip
             group#strain-series 0,20 1260x132
@@ -6303,14 +6318,15 @@ group#card 0,0 1920x1080
     text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #ffd966
   group#ranked 1084,499 0x0
     group#ranked-row 0,0 500x30
-      group#ranked-icon 262.76,0 34x30
+      group#ranked-icon 247.8,0 34x30
         polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #c6f432 cap round join round
         polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #c6f432 cap round join round
-      text#ranked-text 308.76,2 0x0 "Ranked 2025-03-14" body 22 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
+      text#ranked-text 293.8,2 0x0 "Ranked 2025-03-14" body 22 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
   group#panel-clip 300,549 1320x188 clip
+    rect#panel-plate 0,0 1320x156 fill #111111
+    rect#panel-strip 0,156 1288x32 fill #111111
+    polygon#panel-corner 1288,156 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #111111
     group#panel 0,0 1320x188
-      rect#panel-plate 0,0 1320x188 fill #111111
-      polygon#panel-corner 1320,188 0x0 3 points -32,0..0,-32 #ea7ed8d214 closed fill #0c0c0e
       group#bars-row 0,34 1320x142
         rect#bars-row-strut 0,0 1320x142 fill none
         group#bar-ar 30,0 0x0
@@ -6517,14 +6533,15 @@ group#card 0,0 1920x1080
     text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #ffd966
   group#ranked 1084,368 0x0
     group#ranked-row 0,0 500x30
-      group#ranked-icon 262.76,0 34x30
+      group#ranked-icon 247.8,0 34x30
         polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #c6f432 cap round join round
         polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #c6f432 cap round join round
-      text#ranked-text 308.76,2 0x0 "Ranked 2025-03-14" body 22 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
+      text#ranked-text 293.8,2 0x0 "Ranked 2025-03-14" body 22 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
   group#panel-clip 300,418 1320x450 clip
+    rect#panel-plate 0,0 1320x418 fill #111111
+    rect#panel-strip 0,418 1288x32 fill #111111
+    polygon#panel-corner 1288,418 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #111111
     group#panel 0,0 1320x450
-      rect#panel-plate 0,0 1320x450 fill #111111
-      polygon#panel-corner 1320,450 0x0 3 points -32,0..0,-32 #ea7ed8d214 closed fill #0c0c0e
       group#bars-row 0,34 1320x142
         rect#bars-row-strut 0,0 1320x142 fill none
         group#bar-ar 30,0 0x0
@@ -6710,7 +6727,7 @@ group#card 0,0 1920x1080
           text#bar-hp-figure 590,2 0x0 "6.0" numbers 30 w900 right/top #ffffff shadow 3,3 blur 0 #000000
       group#chart-row 0,176 1320x214
         rect#chart-row-strut 0,0 1320x214 fill none
-        text#chart-title 30,0 0x0 "Difficulty over time" body 22 w700 italic left/top #cfcfcf
+        text#chart-title 30,0 0x0 "Difficulty over time" body 22 w700 left/top #cfcfcf
         group#chart 30,38 0x0
           group#strain-reveal 0,-20 1260x172 clip
             group#strain-series 0,20 1260x132

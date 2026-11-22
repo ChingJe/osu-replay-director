@@ -39,7 +39,6 @@ group#card 0,0 1920x1080
       group#difficulty-chart 80,372 0x0
         group#skills-reveal 0,-20 0x190 clip
           group#skills-series 0,20 320x150
-            polygon#skills-layer0 0,0 0x0 323 points 0,150..320,150 #5a8c2c3dd7 closed fill #e8c23a@0.55 stroke 3 #e8c23a cap round join round
             polygon#skills-layer1 0,0 0x0 323 points 0,150..320,150 #5a8c2c3dd7 closed fill #ff6b6b@0.55 stroke 3 #ff6b6b cap round join round
             polygon#skills-layer2 0,0 0x0 323 points 0,150..320,150 #02e8e889c3 closed fill #4aa3df@0.55 stroke 3 #4aa3df cap round join round
             polygon#skills-layer3 0,0 0x0 323 points 0,150..320,150 #15392129b8 closed fill #7ee07a@0.55 stroke 3 #7ee07a cap round join round
@@ -259,7 +258,6 @@ group#card 0,0 1920x1080
       group#difficulty-chart 80,372 0x0
         group#skills-reveal 0,-20 0x190 clip
           group#skills-series 0,20 320x150
-            polygon#skills-layer0 0,0 0x0 323 points 0,150..320,150 #5a8c2c3dd7 closed fill #e8c23a@0.55 stroke 3 #e8c23a cap round join round
             polygon#skills-layer1 0,0 0x0 323 points 0,150..320,150 #5a8c2c3dd7 closed fill #ff6b6b@0.55 stroke 3 #ff6b6b cap round join round
             polygon#skills-layer2 0,0 0x0 323 points 0,150..320,150 #02e8e889c3 closed fill #4aa3df@0.55 stroke 3 #4aa3df cap round join round
             polygon#skills-layer3 0,0 0x0 323 points 0,150..320,150 #15392129b8 closed fill #7ee07a@0.55 stroke 3 #7ee07a cap round join round
@@ -479,7 +477,6 @@ group#card 0,0 1920x1080
       group#difficulty-chart 80,372 0x0
         group#skills-reveal 0,-20 13.29x190 clip
           group#skills-series 0,20 320x150
-            polygon#skills-layer0 0,0 0x0 323 points 0,150..320,150 #5a8c2c3dd7 closed fill #e8c23a@0.55 stroke 3 #e8c23a cap round join round
             polygon#skills-layer1 0,0 0x0 323 points 0,150..320,150 #5a8c2c3dd7 closed fill #ff6b6b@0.55 stroke 3 #ff6b6b cap round join round
             polygon#skills-layer2 0,0 0x0 323 points 0,150..320,150 #02e8e889c3 closed fill #4aa3df@0.55 stroke 3 #4aa3df cap round join round
             polygon#skills-layer3 0,0 0x0 323 points 0,150..320,150 #15392129b8 closed fill #7ee07a@0.55 stroke 3 #7ee07a cap round join round
@@ -699,7 +696,6 @@ group#card 0,0 1920x1080
       group#difficulty-chart 80,372 0x0
         group#skills-reveal 0,-20 317.14x190 clip
           group#skills-series 0,20 320x150
-            polygon#skills-layer0 0,0 0x0 323 points 0,150..320,150 #5a8c2c3dd7 closed fill #e8c23a@0.55 stroke 3 #e8c23a cap round join round
             polygon#skills-layer1 0,0 0x0 323 points 0,150..320,150 #5a8c2c3dd7 closed fill #ff6b6b@0.55 stroke 3 #ff6b6b cap round join round
             polygon#skills-layer2 0,0 0x0 323 points 0,150..320,150 #02e8e889c3 closed fill #4aa3df@0.55 stroke 3 #4aa3df cap round join round
             polygon#skills-layer3 0,0 0x0 323 points 0,150..320,150 #15392129b8 closed fill #7ee07a@0.55 stroke 3 #7ee07a cap round join round
@@ -919,7 +915,6 @@ group#card 0,0 1920x1080
       group#difficulty-chart 80,372 0x0
         group#skills-reveal 0,-20 320x190 clip
           group#skills-series 0,20 320x150
-            polygon#skills-layer0 0,0 0x0 323 points 0,150..320,150 #5a8c2c3dd7 closed fill #e8c23a@0.55 stroke 3 #e8c23a cap round join round
             polygon#skills-layer1 0,0 0x0 323 points 0,150..320,150 #5a8c2c3dd7 closed fill #ff6b6b@0.55 stroke 3 #ff6b6b cap round join round
             polygon#skills-layer2 0,0 0x0 323 points 0,150..320,150 #02e8e889c3 closed fill #4aa3df@0.55 stroke 3 #4aa3df cap round join round
             polygon#skills-layer3 0,0 0x0 323 points 0,150..320,150 #15392129b8 closed fill #7ee07a@0.55 stroke 3 #7ee07a cap round join round
@@ -1153,7 +1148,6 @@ group#card 0,0 1920x1080
       group#difficulty-chart 80,372 0x0
         group#skills-reveal 0,-20 320x190 clip
           group#skills-series 0,20 320x150
-            polygon#skills-layer0 0,0 0x0 323 points 0,150..320,150 #5a8c2c3dd7 closed fill #e8c23a@0.55 stroke 3 #e8c23a cap round join round
             polygon#skills-layer1 0,0 0x0 323 points 0,150..320,150 #5a8c2c3dd7 closed fill #ff6b6b@0.55 stroke 3 #ff6b6b cap round join round
             polygon#skills-layer2 0,0 0x0 323 points 0,150..320,150 #02e8e889c3 closed fill #4aa3df@0.55 stroke 3 #4aa3df cap round join round
             polygon#skills-layer3 0,0 0x0 323 points 0,150..320,150 #15392129b8 closed fill #7ee07a@0.55 stroke 3 #7ee07a cap round join round
@@ -1387,7 +1381,6 @@ group#card 0,0 1920x1080
       group#difficulty-chart 80,372 0x0
         group#skills-reveal 0,-20 320x190 clip
           group#skills-series 0,20 320x150
-            polygon#skills-layer0 0,0 0x0 323 points 0,150..320,150 #5a8c2c3dd7 closed fill #e8c23a@0.55 stroke 3 #e8c23a cap round join round
             polygon#skills-layer1 0,0 0x0 323 points 0,150..320,150 #5a8c2c3dd7 closed fill #ff6b6b@0.55 stroke 3 #ff6b6b cap round join round
             polygon#skills-layer2 0,0 0x0 323 points 0,150..320,150 #02e8e889c3 closed fill #4aa3df@0.55 stroke 3 #4aa3df cap round join round
             polygon#skills-layer3 0,0 0x0 323 points 0,150..320,150 #15392129b8 closed fill #7ee07a@0.55 stroke 3 #7ee07a cap round join round
@@ -1621,7 +1614,6 @@ group#card 0,0 1920x1080
       group#difficulty-chart 80,372 0x0
         group#skills-reveal 0,-20 320x190 clip
           group#skills-series 0,20 320x150
-            polygon#skills-layer0 0,0 0x0 323 points 0,150..320,150 #5a8c2c3dd7 closed fill #e8c23a@0.55 stroke 3 #e8c23a cap round join round
             polygon#skills-layer1 0,0 0x0 323 points 0,150..320,150 #5a8c2c3dd7 closed fill #ff6b6b@0.55 stroke 3 #ff6b6b cap round join round
             polygon#skills-layer2 0,0 0x0 323 points 0,150..320,150 #02e8e889c3 closed fill #4aa3df@0.55 stroke 3 #4aa3df cap round join round
             polygon#skills-layer3 0,0 0x0 323 points 0,150..320,150 #15392129b8 closed fill #7ee07a@0.55 stroke 3 #7ee07a cap round join round
@@ -1855,7 +1847,6 @@ group#card 0,0 1920x1080
       group#difficulty-chart 80,372 0x0
         group#skills-reveal 0,-20 320x190 clip
           group#skills-series 0,20 320x150
-            polygon#skills-layer0 0,0 0x0 323 points 0,150..320,150 #5a8c2c3dd7 closed fill #e8c23a@0.55 stroke 3 #e8c23a cap round join round
             polygon#skills-layer1 0,0 0x0 323 points 0,150..320,150 #5a8c2c3dd7 closed fill #ff6b6b@0.55 stroke 3 #ff6b6b cap round join round
             polygon#skills-layer2 0,0 0x0 323 points 0,150..320,150 #02e8e889c3 closed fill #4aa3df@0.55 stroke 3 #4aa3df cap round join round
             polygon#skills-layer3 0,0 0x0 323 points 0,150..320,150 #15392129b8 closed fill #7ee07a@0.55 stroke 3 #7ee07a cap round join round
@@ -2357,7 +2348,6 @@ group#card 0,0 1920x1080
       group#graph-chart 80,446 0x0
         group#graph-reveal 0,-20 680x270 clip
           group#graph-series 0,20 680x230
-            polygon#graph-layer0 0,0 0x0 323 points 0,230..680,230 #5b2d988942 closed fill #e8c23a@0.55 stroke 3 #e8c23a cap round join round
             polygon#graph-layer1 0,0 0x0 323 points 0,230..680,230 #5b2d988942 closed fill #ff6b6b@0.55 stroke 3 #ff6b6b cap round join round
             polygon#graph-layer2 0,0 0x0 323 points 0,230..680,230 #b6cd1521c7 closed fill #4aa3df@0.55 stroke 3 #4aa3df cap round join round
             polygon#graph-layer3 0,0 0x0 323 points 0,230..680,230 #3e1f8c5703 closed fill #7ee07a@0.55 stroke 3 #7ee07a cap round join round
@@ -2489,7 +2479,6 @@ group#card 0,0 1920x1080
       group#graph-chart 80,446 0x0
         group#graph-reveal 0,-20 680x270 clip
           group#graph-series 0,20 680x230
-            polygon#graph-layer0 0,0 0x0 323 points 0,230..680,230 #5b2d988942 closed fill #e8c23a@0.55 stroke 3 #e8c23a cap round join round
             polygon#graph-layer1 0,0 0x0 323 points 0,230..680,230 #5b2d988942 closed fill #ff6b6b@0.55 stroke 3 #ff6b6b cap round join round
             polygon#graph-layer2 0,0 0x0 323 points 0,230..680,230 #b6cd1521c7 closed fill #4aa3df@0.55 stroke 3 #4aa3df cap round join round
             polygon#graph-layer3 0,0 0x0 323 points 0,230..680,230 #3e1f8c5703 closed fill #7ee07a@0.55 stroke 3 #7ee07a cap round join round
@@ -2817,7 +2806,6 @@ group#card 0,0 1920x1080
       group#difficulty-chart 80,372 0x0
         group#skills-reveal 0,-20 320x190 clip
           group#skills-series 0,20 320x150
-            polygon#skills-layer0 0,0 0x0 323 points 0,150..320,150 #5a8c2c3dd7 closed fill #e8c23a@0.55 stroke 3 #e8c23a cap round join round
             polygon#skills-layer1 0,0 0x0 323 points 0,150..320,150 #5a8c2c3dd7 closed fill #ff6b6b@0.55 stroke 3 #ff6b6b cap round join round
             polygon#skills-layer2 0,0 0x0 323 points 0,150..320,150 #02e8e889c3 closed fill #4aa3df@0.55 stroke 3 #4aa3df cap round join round
             polygon#skills-layer3 0,0 0x0 323 points 0,150..320,150 #15392129b8 closed fill #7ee07a@0.55 stroke 3 #7ee07a cap round join round
@@ -3051,7 +3039,6 @@ group#card 0,0 1920x1080
       group#difficulty-chart 80,372 0x0
         group#skills-reveal 0,-20 320x190 clip
           group#skills-series 0,20 320x150
-            polygon#skills-layer0 0,0 0x0 323 points 0,150..320,150 #5a8c2c3dd7 closed fill #e8c23a@0.55 stroke 3 #e8c23a cap round join round
             polygon#skills-layer1 0,0 0x0 323 points 0,150..320,150 #5a8c2c3dd7 closed fill #ff6b6b@0.55 stroke 3 #ff6b6b cap round join round
             polygon#skills-layer2 0,0 0x0 323 points 0,150..320,150 #02e8e889c3 closed fill #4aa3df@0.55 stroke 3 #4aa3df cap round join round
             polygon#skills-layer3 0,0 0x0 323 points 0,150..320,150 #15392129b8 closed fill #7ee07a@0.55 stroke 3 #7ee07a cap round join round
@@ -3274,7 +3261,6 @@ group#card 0,0 1920x1080
       group#difficulty-chart 80,372 0x0
         group#skills-reveal 0,-20 320x190 clip
           group#skills-series 0,20 320x150
-            polygon#skills-layer0 0,0 0x0 323 points 0,150..320,150 #5a8c2c3dd7 closed fill #e8c23a@0.55 stroke 3 #e8c23a cap round join round
             polygon#skills-layer1 0,0 0x0 323 points 0,150..320,150 #5a8c2c3dd7 closed fill #ff6b6b@0.55 stroke 3 #ff6b6b cap round join round
             polygon#skills-layer2 0,0 0x0 323 points 0,150..320,150 #02e8e889c3 closed fill #4aa3df@0.55 stroke 3 #4aa3df cap round join round
             polygon#skills-layer3 0,0 0x0 323 points 0,150..320,150 #15392129b8 closed fill #7ee07a@0.55 stroke 3 #7ee07a cap round join round
@@ -3636,7 +3622,6 @@ group#card 0,0 1920x1080
       group#graph-chart 80,446 0x0
         group#graph-reveal 0,-20 680x270 clip
           group#graph-series 0,20 680x230
-            polygon#graph-layer0 0,0 0x0 323 points 0,230..680,230 #5b2d988942 closed fill #e8c23a@0.55 stroke 3 #e8c23a cap round join round
             polygon#graph-layer1 0,0 0x0 323 points 0,230..680,230 #5b2d988942 closed fill #ff6b6b@0.55 stroke 3 #ff6b6b cap round join round
             polygon#graph-layer2 0,0 0x0 323 points 0,230..680,230 #b6cd1521c7 closed fill #4aa3df@0.55 stroke 3 #4aa3df cap round join round
             polygon#graph-layer3 0,0 0x0 323 points 0,230..680,230 #3e1f8c5703 closed fill #7ee07a@0.55 stroke 3 #7ee07a cap round join round
@@ -3899,7 +3884,6 @@ group#card 0,0 1920x1080
       group#graph-chart 80,446 0x0
         group#graph-reveal 0,-20 680x270 clip
           group#graph-series 0,20 680x230
-            polygon#graph-layer0 0,0 0x0 323 points 0,230..680,230 #5b2d988942 closed fill #e8c23a@0.55 stroke 3 #e8c23a cap round join round
             polygon#graph-layer1 0,0 0x0 323 points 0,230..680,230 #5b2d988942 closed fill #ff6b6b@0.55 stroke 3 #ff6b6b cap round join round
             polygon#graph-layer2 0,0 0x0 323 points 0,230..680,230 #b6cd1521c7 closed fill #4aa3df@0.55 stroke 3 #4aa3df cap round join round
             polygon#graph-layer3 0,0 0x0 323 points 0,230..680,230 #3e1f8c5703 closed fill #7ee07a@0.55 stroke 3 #7ee07a cap round join round
@@ -4021,7 +4005,6 @@ group#card 0,0 1920x1080
       group#difficulty-chart 80,372 0x0
         group#skills-reveal 0,-20 320x190 clip
           group#skills-series 0,20 320x150
-            polygon#skills-layer0 0,0 0x0 323 points 0,150..320,150 #5a8c2c3dd7 closed fill #e8c23a@0.55 stroke 3 #e8c23a cap round join round
             polygon#skills-layer1 0,0 0x0 323 points 0,150..320,150 #5a8c2c3dd7 closed fill #ff6b6b@0.55 stroke 3 #ff6b6b cap round join round
             polygon#skills-layer2 0,0 0x0 323 points 0,150..320,150 #02e8e889c3 closed fill #4aa3df@0.55 stroke 3 #4aa3df cap round join round
             polygon#skills-layer3 0,0 0x0 323 points 0,150..320,150 #15392129b8 closed fill #7ee07a@0.55 stroke 3 #7ee07a cap round join round
@@ -4252,7 +4235,6 @@ group#card 0,0 1920x1080
       group#difficulty-chart 80,372 0x0
         group#skills-reveal 0,-20 320x190 clip
           group#skills-series 0,20 320x150
-            polygon#skills-layer0 0,0 0x0 323 points 0,150..320,150 #5a8c2c3dd7 closed fill #e8c23a@0.55 stroke 3 #e8c23a cap round join round
             polygon#skills-layer1 0,0 0x0 323 points 0,150..320,150 #5a8c2c3dd7 closed fill #ff6b6b@0.55 stroke 3 #ff6b6b cap round join round
             polygon#skills-layer2 0,0 0x0 323 points 0,150..320,150 #02e8e889c3 closed fill #4aa3df@0.55 stroke 3 #4aa3df cap round join round
             polygon#skills-layer3 0,0 0x0 323 points 0,150..320,150 #15392129b8 closed fill #7ee07a@0.55 stroke 3 #7ee07a cap round join round
@@ -4478,7 +4460,6 @@ group#card 0,0 1920x1080
       group#difficulty-chart 80,372 0x0
         group#skills-reveal 0,-20 320x190 clip
           group#skills-series 0,20 320x150
-            polygon#skills-layer0 0,0 0x0 323 points 0,150..320,150 #5a8c2c3dd7 closed fill #e8c23a@0.55 stroke 3 #e8c23a cap round join round
             polygon#skills-layer1 0,0 0x0 323 points 0,150..320,150 #5a8c2c3dd7 closed fill #ff6b6b@0.55 stroke 3 #ff6b6b cap round join round
             polygon#skills-layer2 0,0 0x0 323 points 0,150..320,150 #02e8e889c3 closed fill #4aa3df@0.55 stroke 3 #4aa3df cap round join round
             polygon#skills-layer3 0,0 0x0 323 points 0,150..320,150 #15392129b8 closed fill #7ee07a@0.55 stroke 3 #7ee07a cap round join round
@@ -4712,7 +4693,6 @@ group#card 0,0 1920x1080
       group#difficulty-chart 80,372 0x0
         group#skills-reveal 0,-20 320x190 clip
           group#skills-series 0,20 320x150
-            polygon#skills-layer0 0,0 0x0 323 points 0,150..320,150 #5a8c2c3dd7 closed fill #e8c23a@0.55 stroke 3 #e8c23a cap round join round
             polygon#skills-layer1 0,0 0x0 323 points 0,150..320,150 #5a8c2c3dd7 closed fill #ff6b6b@0.55 stroke 3 #ff6b6b cap round join round
             polygon#skills-layer2 0,0 0x0 323 points 0,150..320,150 #02e8e889c3 closed fill #4aa3df@0.55 stroke 3 #4aa3df cap round join round
             polygon#skills-layer3 0,0 0x0 323 points 0,150..320,150 #15392129b8 closed fill #7ee07a@0.55 stroke 3 #7ee07a cap round join round
@@ -4958,7 +4938,6 @@ group#card 0,0 1920x1080
       group#graph-chart 80,446 0x0
         group#graph-reveal 0,-20 680x270 clip
           group#graph-series 0,20 680x230
-            polygon#graph-layer0 0,0 0x0 323 points 0,230..680,230 #5b2d988942 closed fill #e8c23a@0.55 stroke 3 #e8c23a cap round join round
             polygon#graph-layer1 0,0 0x0 323 points 0,230..680,230 #5b2d988942 closed fill #ff6b6b@0.55 stroke 3 #ff6b6b cap round join round
             polygon#graph-layer2 0,0 0x0 323 points 0,230..680,230 #b6cd1521c7 closed fill #4aa3df@0.55 stroke 3 #4aa3df cap round join round
             polygon#graph-layer3 0,0 0x0 323 points 0,230..680,230 #3e1f8c5703 closed fill #7ee07a@0.55 stroke 3 #7ee07a cap round join round
@@ -5137,7 +5116,6 @@ group#card 0,0 1920x1080
       group#graph-chart 80,446 0x0
         group#graph-reveal 0,-20 680x270 clip
           group#graph-series 0,20 680x230
-            polygon#graph-layer0 0,0 0x0 323 points 0,230..680,230 #5b2d988942 closed fill #e8c23a@0.55 stroke 3 #e8c23a cap round join round
             polygon#graph-layer1 0,0 0x0 323 points 0,230..680,230 #5b2d988942 closed fill #ff6b6b@0.55 stroke 3 #ff6b6b cap round join round
             polygon#graph-layer2 0,0 0x0 323 points 0,230..680,230 #b6cd1521c7 closed fill #4aa3df@0.55 stroke 3 #4aa3df cap round join round
             polygon#graph-layer3 0,0 0x0 323 points 0,230..680,230 #3e1f8c5703 closed fill #7ee07a@0.55 stroke 3 #7ee07a cap round join round
@@ -5258,7 +5236,6 @@ group#card 0,0 1920x1080
       group#difficulty-chart 80,372 0x0
         group#skills-reveal 0,-20 320x190 clip
           group#skills-series 0,20 320x150
-            polygon#skills-layer0 0,0 0x0 323 points 0,150..320,150 #5a8c2c3dd7 closed fill #e8c23a@0.55 stroke 3 #e8c23a cap round join round
             polygon#skills-layer1 0,0 0x0 323 points 0,150..320,150 #5a8c2c3dd7 closed fill #ff6b6b@0.55 stroke 3 #ff6b6b cap round join round
             polygon#skills-layer2 0,0 0x0 323 points 0,150..320,150 #02e8e889c3 closed fill #4aa3df@0.55 stroke 3 #4aa3df cap round join round
             polygon#skills-layer3 0,0 0x0 323 points 0,150..320,150 #15392129b8 closed fill #7ee07a@0.55 stroke 3 #7ee07a cap round join round

@@ -31,7 +31,7 @@ group#card 0,0 1920x1080
             text#badge-label 30,52 0x0 "BADGES" body 20 w700 left/top #8d8d93
             group#badge-pictures 150,8 780x56
           group#chart-header 0,0 0x0
-            text#chart-title 1290,4 0x0 "Play count over time" body 22 w700 italic right/top #8d8d93
+            text#chart-title 1290,4 0x0 "PLAY COUNT OVER TIME" body 22 w700 right/top #8d8d93
             group#chart-peak 0,0 0x0
               text#chart-peak-text 1290,36 0x0 "peak 2,410 · Oct 2021" body 22 w700 right/top #f4f4f0 opacity 0
         group#chart-row 0,116 1320x234 opacity 0
@@ -213,7 +213,7 @@ group#card 0,0 1920x1080
             text#badge-label 30,52 0x0 "BADGES" body 20 w700 left/top #8d8d93
             group#badge-pictures 150,8 780x56
           group#chart-header 0,0 0x0
-            text#chart-title 1290,4 0x0 "Play count over time" body 22 w700 italic right/top #8d8d93
+            text#chart-title 1290,4 0x0 "PLAY COUNT OVER TIME" body 22 w700 right/top #8d8d93
             group#chart-peak 0,0 0x0
               text#chart-peak-text 1290,36 0x0 "peak 2,410 · Oct 2021" body 22 w700 right/top #f4f4f0 opacity 0
         group#chart-row 0,116 1320x234 opacity 0
@@ -395,7 +395,7 @@ group#card 0,0 1920x1080
             text#badge-label 30,52 0x0 "BADGES" body 20 w700 left/top #8d8d93
             group#badge-pictures 150,8 780x56
           group#chart-header 0,0 0x0
-            text#chart-title 1290,4 0x0 "Play count over time" body 22 w700 italic right/top #8d8d93
+            text#chart-title 1290,4 0x0 "PLAY COUNT OVER TIME" body 22 w700 right/top #8d8d93
             group#chart-peak 0,0 0x0
               text#chart-peak-text 1290,36 0x0 "peak 2,410 · Oct 2021" body 22 w700 right/top #f4f4f0 opacity 0
         group#chart-row 0,116 1320x234
@@ -577,7 +577,7 @@ group#card 0,0 1920x1080
             text#badge-label 30,52 0x0 "BADGES" body 20 w700 left/top #8d8d93
             group#badge-pictures 150,8 780x56
           group#chart-header 0,0 0x0
-            text#chart-title 1290,4 0x0 "Play count over time" body 22 w700 italic right/top #8d8d93
+            text#chart-title 1290,4 0x0 "PLAY COUNT OVER TIME" body 22 w700 right/top #8d8d93
             group#chart-peak 0,0 0x0
               text#chart-peak-text 1290,36 0x0 "peak 2,410 · Oct 2021" body 22 w700 right/top #f4f4f0
         group#chart-row 0,116 1320x234
@@ -759,7 +759,7 @@ group#card 0,0 1920x1080
             text#badge-label 30,52 0x0 "BADGES" body 20 w700 left/top #8d8d93
             group#badge-pictures 150,8 780x56
           group#chart-header 0,0 0x0
-            text#chart-title 1290,4 0x0 "Play count over time" body 22 w700 italic right/top #8d8d93
+            text#chart-title 1290,4 0x0 "PLAY COUNT OVER TIME" body 22 w700 right/top #8d8d93
             group#chart-peak 0,0 0x0
               text#chart-peak-text 1290,36 0x0 "peak 2,410 · Oct 2021" body 22 w700 right/top #f4f4f0
         group#chart-row 0,116 1320x234
@@ -950,7 +950,7 @@ group#card 0,0 1920x1080
               group#badge 396,0 120x56
                 image#badge-picture 0,0 120x56 picture:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd cover
           group#chart-header 0,0 0x0
-            text#chart-title 1290,4 0x0 "Play count over time" body 22 w700 italic right/top #8d8d93
+            text#chart-title 1290,4 0x0 "PLAY COUNT OVER TIME" body 22 w700 right/top #8d8d93
             group#chart-peak 0,0 0x0
               text#chart-peak-text 1290,36 0x0 "peak 2,410 · Oct 2021" body 22 w700 right/top #f4f4f0
         group#chart-row 0,116 1320x234
@@ -1141,7 +1141,7 @@ group#card 0,0 1920x1080
               group#badge 396,0 120x56
                 image#badge-picture 0,0 120x56 picture:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd cover
           group#chart-header 0,0 0x0
-            text#chart-title 1290,4 0x0 "Play count over time" body 22 w700 italic right/top #8d8d93
+            text#chart-title 1290,4 0x0 "PLAY COUNT OVER TIME" body 22 w700 right/top #8d8d93
             group#chart-peak 0,0 0x0
               text#chart-peak-text 1290,36 0x0 "peak 2,410 · Oct 2021" body 22 w700 right/top #f4f4f0 opacity 0
         group#chart-row 0,116 1320x234
@@ -1665,7 +1665,7 @@ group#card 0,0 1920x1080
             text#badge-label 30,52 0x0 "BADGES" body 20 w700 left/top #8d8d93
             group#badge-pictures 150,8 780x56
           group#chart-header 0,0 0x0
-            text#chart-title 1290,4 0x0 "Play count over time" body 22 w700 italic right/top #8d8d93
+            text#chart-title 1290,4 0x0 "PLAY COUNT OVER TIME" body 22 w700 right/top #8d8d93
             group#chart-peak 0,0 0x0
               text#chart-peak-text 1290,36 0x0 "peak 2,410 · Oct 2021" body 22 w700 right/top #f4f4f0
         group#chart-row 0,116 1320x234
@@ -1847,7 +1847,7 @@ group#card 0,0 1920x1080
             text#badge-label 30,52 0x0 "BADGES" body 20 w700 left/top #8d8d93
             group#badge-pictures 150,8 780x56
           group#chart-header 0,0 0x0
-            text#chart-title 1290,4 0x0 "Play count over time" body 22 w700 italic right/top #8d8d93
+            text#chart-title 1290,4 0x0 "PLAY COUNT OVER TIME" body 22 w700 right/top #8d8d93
             group#chart-peak 0,0 0x0
               text#chart-peak-text 1290,36 0x0 "peak 2,410 · Oct 2021" body 22 w700 right/top #f4f4f0
         group#chart-row 0,116 1320x234
@@ -2093,7 +2093,7 @@ group#card 0,0 1920x1080
             text#badge-label 30,52 0x0 "BADGES" body 20 w700 left/top #8d8d93
             group#badge-pictures 150,8 780x56
           group#chart-header 0,0 0x0
-            text#chart-title 1290,4 0x0 "Play count over time" body 22 w700 italic right/top #8d8d93
+            text#chart-title 1290,4 0x0 "PLAY COUNT OVER TIME" body 22 w700 right/top #8d8d93
             group#chart-peak 0,0 0x0
               text#chart-peak-text 1290,36 0x0 "peak 2,410 · Oct 2021" body 22 w700 right/top #f4f4f0
         group#chart-row 0,116 1320x234

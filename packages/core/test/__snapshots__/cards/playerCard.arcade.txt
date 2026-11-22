@@ -27,9 +27,10 @@ group#card 0,0 1920x1080
       text#global-rank 1584,22 0x0 "#0" numbers 100 w900 right/top #ffffff shadow 3,3 blur 0 #000000
       text#total-pp 1582,138 0x0 "0pp" numbers 42 w900 right/top #ffffff shadow 3,3 blur 0 #000000
     group#panel-clip 300,440 1320x0 clip
+      rect#panel-plate 0,0 1320x380 fill #111111
+      rect#panel-strip 0,380 1288x32 fill #111111
+      polygon#panel-corner 1288,380 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #111111
       group#panel 0,0 1320x412
-        rect#panel-plate 0,0 1320x412 fill #111111
-        polygon#panel-corner 1320,412 0x0 3 points -32,0..0,-32 #ea7ed8d214 closed fill #0c0c0e
         group#badges-row 0,22 1320x94 opacity 0
           rect#badges-row-strut 0,0 1320x94 fill none
           group#badges 0,0 0x0
@@ -37,7 +38,7 @@ group#card 0,0 1920x1080
             text#badge-label 30,52 0x0 "badges" body 20 w700 left/top #cfcfcf
             group#badge-pictures 150,8 780x56
           group#chart-header 0,0 0x0
-            text#chart-title 1290,4 0x0 "Play count over time" body 22 w700 italic right/top #cfcfcf
+            text#chart-title 1290,4 0x0 "Play count over time" body 22 w700 right/top #cfcfcf
             group#chart-peak 0,0 0x0
               text#chart-peak-text 1290,36 0x0 "peak 2,410 · Oct 2021" body 22 w700 right/top #ffffff opacity 0
         group#chart-row 0,116 1320x234 opacity 0
@@ -311,9 +312,10 @@ group#card 0,0 1920x1080
       text#global-rank 1584,22 0x0 "#319" numbers 100 w900 right/top #ffffff shadow 3,3 blur 0 #000000
       text#total-pp 1582,138 0x0 "2,455pp" numbers 42 w900 right/top #ffffff shadow 3,3 blur 0 #000000
     group#panel-clip 300,440 1320x0 clip
+      rect#panel-plate 0,0 1320x380 fill #111111
+      rect#panel-strip 0,380 1288x32 fill #111111
+      polygon#panel-corner 1288,380 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #111111
       group#panel 0,0 1320x412
-        rect#panel-plate 0,0 1320x412 fill #111111
-        polygon#panel-corner 1320,412 0x0 3 points -32,0..0,-32 #ea7ed8d214 closed fill #0c0c0e
         group#badges-row 0,22 1320x94 opacity 0
           rect#badges-row-strut 0,0 1320x94 fill none
           group#badges 0,0 0x0
@@ -321,7 +323,7 @@ group#card 0,0 1920x1080
             text#badge-label 30,52 0x0 "badges" body 20 w700 left/top #cfcfcf
             group#badge-pictures 150,8 780x56
           group#chart-header 0,0 0x0
-            text#chart-title 1290,4 0x0 "Play count over time" body 22 w700 italic right/top #cfcfcf
+            text#chart-title 1290,4 0x0 "Play count over time" body 22 w700 right/top #cfcfcf
             group#chart-peak 0,0 0x0
               text#chart-peak-text 1290,36 0x0 "peak 2,410 · Oct 2021" body 22 w700 right/top #ffffff opacity 0
         group#chart-row 0,116 1320x234 opacity 0
@@ -595,9 +597,10 @@ group#card 0,0 1920x1080
       text#global-rank 1584,22 0x0 "#1,276" numbers 100 w900 right/top #ffffff shadow 3,3 blur 0 #000000
       text#total-pp 1582,138 0x0 "9,813pp" numbers 42 w900 right/top #ffffff shadow 3,3 blur 0 #000000
     group#panel-clip 300,440 1320x412 clip
+      rect#panel-plate 0,0 1320x380 fill #111111
+      rect#panel-strip 0,380 1288x32 fill #111111
+      polygon#panel-corner 1288,380 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #111111
       group#panel 0,0 1320x412
-        rect#panel-plate 0,0 1320x412 fill #111111
-        polygon#panel-corner 1320,412 0x0 3 points -32,0..0,-32 #ea7ed8d214 closed fill #0c0c0e
         group#badges-row 0,22 1320x94
           rect#badges-row-strut 0,0 1320x94 fill none
           group#badges 0,0 0x0
@@ -605,7 +608,7 @@ group#card 0,0 1920x1080
             text#badge-label 30,52 0x0 "badges" body 20 w700 left/top #cfcfcf
             group#badge-pictures 150,8 780x56
           group#chart-header 0,0 0x0
-            text#chart-title 1290,4 0x0 "Play count over time" body 22 w700 italic right/top #cfcfcf
+            text#chart-title 1290,4 0x0 "Play count over time" body 22 w700 right/top #cfcfcf
             group#chart-peak 0,0 0x0
               text#chart-peak-text 1290,36 0x0 "peak 2,410 · Oct 2021" body 22 w700 right/top #ffffff opacity 0
         group#chart-row 0,116 1320x234
@@ -879,9 +882,10 @@ group#card 0,0 1920x1080
       text#global-rank 1584,22 0x0 "#1,284" numbers 100 w900 right/top #ffffff shadow 3,3 blur 0 #000000
       text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w900 right/top #ffffff shadow 3,3 blur 0 #000000
     group#panel-clip 300,440 1320x412 clip
+      rect#panel-plate 0,0 1320x380 fill #111111
+      rect#panel-strip 0,380 1288x32 fill #111111
+      polygon#panel-corner 1288,380 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #111111
       group#panel 0,0 1320x412
-        rect#panel-plate 0,0 1320x412 fill #111111
-        polygon#panel-corner 1320,412 0x0 3 points -32,0..0,-32 #ea7ed8d214 closed fill #0c0c0e
         group#badges-row 0,22 1320x94
           rect#badges-row-strut 0,0 1320x94 fill none
           group#badges 0,0 0x0
@@ -889,7 +893,7 @@ group#card 0,0 1920x1080
             text#badge-label 30,52 0x0 "badges" body 20 w700 left/top #cfcfcf
             group#badge-pictures 150,8 780x56
           group#chart-header 0,0 0x0
-            text#chart-title 1290,4 0x0 "Play count over time" body 22 w700 italic right/top #cfcfcf
+            text#chart-title 1290,4 0x0 "Play count over time" body 22 w700 right/top #cfcfcf
             group#chart-peak 0,0 0x0
               text#chart-peak-text 1290,36 0x0 "peak 2,410 · Oct 2021" body 22 w700 right/top #ffffff
         group#chart-row 0,116 1320x234
@@ -1163,9 +1167,10 @@ group#card 0,0 1920x1080
       text#global-rank 1584,22 0x0 "#1,284" numbers 100 w900 right/top #ffffff shadow 3,3 blur 0 #000000
       text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w900 right/top #ffffff shadow 3,3 blur 0 #000000
     group#panel-clip 300,440 1320x412 clip
+      rect#panel-plate 0,0 1320x380 fill #111111
+      rect#panel-strip 0,380 1288x32 fill #111111
+      polygon#panel-corner 1288,380 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #111111
       group#panel 0,0 1320x412
-        rect#panel-plate 0,0 1320x412 fill #111111
-        polygon#panel-corner 1320,412 0x0 3 points -32,0..0,-32 #ea7ed8d214 closed fill #0c0c0e
         group#badges-row 0,22 1320x94
           rect#badges-row-strut 0,0 1320x94 fill none
           group#badges 0,0 0x0
@@ -1173,7 +1178,7 @@ group#card 0,0 1920x1080
             text#badge-label 30,52 0x0 "badges" body 20 w700 left/top #cfcfcf
             group#badge-pictures 150,8 780x56
           group#chart-header 0,0 0x0
-            text#chart-title 1290,4 0x0 "Play count over time" body 22 w700 italic right/top #cfcfcf
+            text#chart-title 1290,4 0x0 "Play count over time" body 22 w700 right/top #cfcfcf
             group#chart-peak 0,0 0x0
               text#chart-peak-text 1290,36 0x0 "peak 2,410 · Oct 2021" body 22 w700 right/top #ffffff
         group#chart-row 0,116 1320x234
@@ -1448,9 +1453,10 @@ group#card 0,0 1920x1080
       text#global-rank 1584,22 0x0 "#1,284" numbers 100 w900 right/top #ffffff shadow 3,3 blur 0 #000000
       text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w900 right/top #ffffff shadow 3,3 blur 0 #000000
     group#panel-clip 300,440 1320x412 clip
+      rect#panel-plate 0,0 1320x380 fill #111111
+      rect#panel-strip 0,380 1288x32 fill #111111
+      polygon#panel-corner 1288,380 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #111111
       group#panel 0,0 1320x412
-        rect#panel-plate 0,0 1320x412 fill #111111
-        polygon#panel-corner 1320,412 0x0 3 points -32,0..0,-32 #ea7ed8d214 closed fill #0c0c0e
         group#badges-row 0,22 1320x94
           rect#badges-row-strut 0,0 1320x94 fill none
           group#badges 0,0 0x0
@@ -1466,7 +1472,7 @@ group#card 0,0 1920x1080
               group#badge 396,0 120x56
                 image#badge-picture 0,0 120x56 picture:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd cover
           group#chart-header 0,0 0x0
-            text#chart-title 1290,4 0x0 "Play count over time" body 22 w700 italic right/top #cfcfcf
+            text#chart-title 1290,4 0x0 "Play count over time" body 22 w700 right/top #cfcfcf
             group#chart-peak 0,0 0x0
               text#chart-peak-text 1290,36 0x0 "peak 2,410 · Oct 2021" body 22 w700 right/top #ffffff
         group#chart-row 0,116 1320x234
@@ -1741,9 +1747,10 @@ group#card 0,0 1920x1080
       text#global-rank 1584,22 0x0 "#1,284" numbers 100 w900 right/top #ffffff shadow 3,3 blur 0 #000000
       text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w900 right/top #ffffff shadow 3,3 blur 0 #000000
     group#panel-clip 300,440 1320x412 clip
+      rect#panel-plate 0,0 1320x380 fill #111111
+      rect#panel-strip 0,380 1288x32 fill #111111
+      polygon#panel-corner 1288,380 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #111111
       group#panel 0,0 1320x412
-        rect#panel-plate 0,0 1320x412 fill #111111
-        polygon#panel-corner 1320,412 0x0 3 points -32,0..0,-32 #ea7ed8d214 closed fill #0c0c0e
         group#badges-row 0,22 1320x94
           rect#badges-row-strut 0,0 1320x94 fill none
           group#badges 0,0 0x0
@@ -1759,7 +1766,7 @@ group#card 0,0 1920x1080
               group#badge 396,0 120x56
                 image#badge-picture 0,0 120x56 picture:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd cover
           group#chart-header 0,0 0x0
-            text#chart-title 1290,4 0x0 "Play count over time" body 22 w700 italic right/top #cfcfcf
+            text#chart-title 1290,4 0x0 "Play count over time" body 22 w700 right/top #cfcfcf
             group#chart-peak 0,0 0x0
               text#chart-peak-text 1290,36 0x0 "peak 2,410 · Oct 2021" body 22 w700 right/top #ffffff opacity 0
         group#chart-row 0,116 1320x234
@@ -2040,9 +2047,10 @@ group#card 0,0 1920x1080
             text#mods-text 14,28 0x0 "DT" body 40 w900 left/middle #141414
       text#client 1584,136 0x0 "osu!stable" body 30 w700 right/top #cfcfcf shadow 3,3 blur 0 #000000
     group#panel-offline-clip 300,616 1320x0 clip
+      rect#panel-offline-plate 0,0 1320x46 fill #111111
+      rect#panel-offline-strip 0,46 1288x32 fill #111111
+      polygon#panel-offline-corner 1288,46 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #111111
       group#panel-offline 0,0 1320x78
-        rect#panel-offline-plate 0,0 1320x78 fill #111111
-        polygon#panel-offline-corner 1320,78 0x0 3 points -32,0..0,-32 #ea7ed8d214 closed fill #0c0c0e
         group#now-playing-row 0,0 1320x78 opacity 0
           rect#now-playing-row-strut 0,0 1320x78 fill none
           text#now-playing 30,28 0x0 "now playing" body 22 w700 left/top #cfcfcf
@@ -2087,9 +2095,10 @@ group#card 0,0 1920x1080
             text#mods-text 14,28 0x0 "DT" body 40 w900 left/middle #141414
       text#client 1584,136 0x0 "osu!stable" body 30 w700 right/top #cfcfcf shadow 3,3 blur 0 #000000
     group#panel-offline-clip 300,616 1320x78 clip
+      rect#panel-offline-plate 0,0 1320x46 fill #111111
+      rect#panel-offline-strip 0,46 1288x32 fill #111111
+      polygon#panel-offline-corner 1288,46 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #111111
       group#panel-offline 0,0 1320x78
-        rect#panel-offline-plate 0,0 1320x78 fill #111111
-        polygon#panel-offline-corner 1320,78 0x0 3 points -32,0..0,-32 #ea7ed8d214 closed fill #0c0c0e
         group#now-playing-row 0,0 1320x78
           rect#now-playing-row-strut 0,0 1320x78 fill none
           text#now-playing 30,28 0x0 "now playing" body 22 w700 left/top #cfcfcf
@@ -2134,9 +2143,10 @@ group#card 0,0 1920x1080
             text#mods-text 14,28 0x0 "DT" body 40 w900 left/middle #141414
       text#client 1584,136 0x0 "osu!stable" body 30 w700 right/top #cfcfcf shadow 3,3 blur 0 #000000
     group#panel-offline-clip 300,616 1320x78 clip
+      rect#panel-offline-plate 0,0 1320x46 fill #111111
+      rect#panel-offline-strip 0,46 1288x32 fill #111111
+      polygon#panel-offline-corner 1288,46 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #111111
       group#panel-offline 0,0 1320x78
-        rect#panel-offline-plate 0,0 1320x78 fill #111111
-        polygon#panel-offline-corner 1320,78 0x0 3 points -32,0..0,-32 #ea7ed8d214 closed fill #0c0c0e
         group#now-playing-row 0,0 1320x78
           rect#now-playing-row-strut 0,0 1320x78 fill none
           text#now-playing 30,28 0x0 "now playing" body 22 w700 left/top #cfcfcf
@@ -2179,9 +2189,10 @@ group#card 0,0 1920x1080
             text#mods-text 14,28 0x0 "DT" body 40 w900 left/middle #141414
       text#client 1584,136 0x0 "osu!stable" body 30 w700 right/top #cfcfcf shadow 3,3 blur 0 #000000
     group#panel-offline-clip 300,616 1320x78 clip
+      rect#panel-offline-plate 0,0 1320x46 fill #111111
+      rect#panel-offline-strip 0,46 1288x32 fill #111111
+      polygon#panel-offline-corner 1288,46 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #111111
       group#panel-offline 0,0 1320x78
-        rect#panel-offline-plate 0,0 1320x78 fill #111111
-        polygon#panel-offline-corner 1320,78 0x0 3 points -32,0..0,-32 #ea7ed8d214 closed fill #0c0c0e
         group#now-playing-row 0,0 1320x78
           rect#now-playing-row-strut 0,0 1320x78 fill none
           text#now-playing 30,28 0x0 "now playing" body 22 w700 left/top #cfcfcf
@@ -2281,9 +2292,10 @@ group#card 0,0 1920x1080
             text#mods-text 5.95,11.9 0x0 "MM" body 17 w900 left/middle #141414
       text#client 1584,136 0x0 "osu!stable" body 30 w700 right/top #cfcfcf shadow 3,3 blur 0 #000000
     group#panel-offline-clip 300,616 1320x78 clip
+      rect#panel-offline-plate 0,0 1320x46 fill #111111
+      rect#panel-offline-strip 0,46 1288x32 fill #111111
+      polygon#panel-offline-corner 1288,46 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #111111
       group#panel-offline 0,0 1320x78
-        rect#panel-offline-plate 0,0 1320x78 fill #111111
-        polygon#panel-offline-corner 1320,78 0x0 3 points -32,0..0,-32 #ea7ed8d214 closed fill #0c0c0e
         group#now-playing-row 0,0 1320x78
           rect#now-playing-row-strut 0,0 1320x78 fill none
           text#now-playing 30,28 0x0 "now playing" body 22 w700 left/top #cfcfcf
@@ -2321,9 +2333,10 @@ group#card 0,0 1920x1080
       text#global-rank 1584,22 0x0 "#1,284" numbers 100 w900 right/top #ffffff shadow 3,3 blur 0 #000000
       text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w900 right/top #ffffff shadow 3,3 blur 0 #000000
     group#panel-clip 300,440 1320x84 clip
+      rect#panel-plate 0,0 1320x52 fill #111111
+      rect#panel-strip 0,52 1288x32 fill #111111
+      polygon#panel-corner 1288,52 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #111111
       group#panel 0,0 1320x84
-        rect#panel-plate 0,0 1320x84 fill #111111
-        polygon#panel-corner 1320,84 0x0 3 points -32,0..0,-32 #ea7ed8d214 closed fill #0c0c0e
         group#facts-row 0,22 1320x48
           rect#facts-row-strut 0,0 1320x48 fill none
           rect#facts-line 30,0 1260x1 fill #cfcfcf@0.24
@@ -2374,9 +2387,10 @@ group#card 0,0 1920x1080
       text#global-rank 1584,22 0x0 "#1,284" numbers 100 w900 right/top #ffffff shadow 3,3 blur 0 #000000
       text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w900 right/top #ffffff shadow 3,3 blur 0 #000000
     group#panel-clip 300,440 1320x178 clip
+      rect#panel-plate 0,0 1320x146 fill #111111
+      rect#panel-strip 0,146 1288x32 fill #111111
+      polygon#panel-corner 1288,146 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #111111
       group#panel 0,0 1320x178
-        rect#panel-plate 0,0 1320x178 fill #111111
-        polygon#panel-corner 1320,178 0x0 3 points -32,0..0,-32 #ea7ed8d214 closed fill #0c0c0e
         group#badges-row 0,22 1320x94
           rect#badges-row-strut 0,0 1320x94 fill none
           group#badges 0,0 0x0
@@ -2433,9 +2447,10 @@ group#card 0,0 1920x1080
       text#global-rank 1584,22 0x0 "#1,284" numbers 100 w900 right/top #ffffff shadow 3,3 blur 0 #000000
       text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w900 right/top #ffffff shadow 3,3 blur 0 #000000
     group#panel-clip 300,440 1320x412 clip
+      rect#panel-plate 0,0 1320x380 fill #111111
+      rect#panel-strip 0,380 1288x32 fill #111111
+      polygon#panel-corner 1288,380 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #111111
       group#panel 0,0 1320x412
-        rect#panel-plate 0,0 1320x412 fill #111111
-        polygon#panel-corner 1320,412 0x0 3 points -32,0..0,-32 #ea7ed8d214 closed fill #0c0c0e
         group#badges-row 0,22 1320x94
           rect#badges-row-strut 0,0 1320x94 fill none
           group#badges 0,0 0x0
@@ -2443,7 +2458,7 @@ group#card 0,0 1920x1080
             text#badge-label 30,52 0x0 "badges" body 20 w700 left/top #cfcfcf
             group#badge-pictures 150,8 780x56
           group#chart-header 0,0 0x0
-            text#chart-title 1290,4 0x0 "Play count over time" body 22 w700 italic right/top #cfcfcf
+            text#chart-title 1290,4 0x0 "Play count over time" body 22 w700 right/top #cfcfcf
             group#chart-peak 0,0 0x0
               text#chart-peak-text 1290,36 0x0 "peak 2,410 · Oct 2021" body 22 w700 right/top #ffffff
         group#chart-row 0,116 1320x234
@@ -2717,9 +2732,10 @@ group#card 0,0 1920x1080
       text#global-rank 1584,22 0x0 "#1,234,567" numbers 100 w900 right/top #ffffff shadow 3,3 blur 0 #000000
       text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w900 right/top #ffffff shadow 3,3 blur 0 #000000
     group#panel-clip 300,440 1320x412 clip
+      rect#panel-plate 0,0 1320x380 fill #111111
+      rect#panel-strip 0,380 1288x32 fill #111111
+      polygon#panel-corner 1288,380 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #111111
       group#panel 0,0 1320x412
-        rect#panel-plate 0,0 1320x412 fill #111111
-        polygon#panel-corner 1320,412 0x0 3 points -32,0..0,-32 #ea7ed8d214 closed fill #0c0c0e
         group#badges-row 0,22 1320x94
           rect#badges-row-strut 0,0 1320x94 fill none
           group#badges 0,0 0x0
@@ -2727,7 +2743,7 @@ group#card 0,0 1920x1080
             text#badge-label 30,52 0x0 "badges" body 20 w700 left/top #cfcfcf
             group#badge-pictures 150,8 780x56
           group#chart-header 0,0 0x0
-            text#chart-title 1290,4 0x0 "Play count over time" body 22 w700 italic right/top #cfcfcf
+            text#chart-title 1290,4 0x0 "Play count over time" body 22 w700 right/top #cfcfcf
             group#chart-peak 0,0 0x0
               text#chart-peak-text 1290,36 0x0 "peak 2,410 · Oct 2021" body 22 w700 right/top #ffffff
         group#chart-row 0,116 1320x234
@@ -3008,9 +3024,10 @@ group#card 0,0 1920x1080
             text#mods-text 14,28 0x0 "DT" body 40 w900 left/middle #141414
       text#client 1584,136 0x0 "osu!stable" body 30 w700 right/top #cfcfcf shadow 3,3 blur 0 #000000
     group#panel-offline-clip 300,616 1320x78 clip
+      rect#panel-offline-plate 0,0 1320x46 fill #111111
+      rect#panel-offline-strip 0,46 1288x32 fill #111111
+      polygon#panel-offline-corner 1288,46 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #111111
       group#panel-offline 0,0 1320x78
-        rect#panel-offline-plate 0,0 1320x78 fill #111111
-        polygon#panel-offline-corner 1320,78 0x0 3 points -32,0..0,-32 #ea7ed8d214 closed fill #0c0c0e
         group#now-playing-row 0,0 1320x78
           rect#now-playing-row-strut 0,0 1320x78 fill none
           text#now-playing 30,28 0x0 "now playing" body 22 w700 left/top #cfcfcf
@@ -3077,9 +3094,10 @@ group#card 0,0 1920x1080
       text#global-rank 1584,22 0x0 "#1,284" numbers 100 w900 right/top #ffffff shadow 3,3 blur 0 #000000
       text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w900 right/top #ffffff shadow 3,3 blur 0 #000000
     group#panel-clip 300,440 1320x412 clip
+      rect#panel-plate 0,0 1320x380 fill #111111
+      rect#panel-strip 0,380 1288x32 fill #111111
+      polygon#panel-corner 1288,380 0x0 3 points 0,0..0,32 #851d7c6d46 closed fill #111111
       group#panel 0,0 1320x412
-        rect#panel-plate 0,0 1320x412 fill #111111
-        polygon#panel-corner 1320,412 0x0 3 points -32,0..0,-32 #ea7ed8d214 closed fill #0c0c0e
         group#badges-row 0,22 1320x94
           rect#badges-row-strut 0,0 1320x94 fill none
           group#badges 0,0 0x0
@@ -3087,7 +3105,7 @@ group#card 0,0 1920x1080
             text#badge-label 30,52 0x0 "badges" body 20 w700 left/top #cfcfcf
             group#badge-pictures 150,8 780x56
           group#chart-header 0,0 0x0
-            text#chart-title 1290,4 0x0 "Play count over time" body 22 w700 italic right/top #cfcfcf
+            text#chart-title 1290,4 0x0 "Play count over time" body 22 w700 right/top #cfcfcf
             group#chart-peak 0,0 0x0
               text#chart-peak-text 1290,36 0x0 "peak 2,410 · Oct 2021" body 22 w700 right/top #ffffff
         group#chart-row 0,116 1320x234

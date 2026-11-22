@@ -33,6 +33,10 @@ import {
 } from './card-pack-states.ts';
 import type { SceneData } from '../src/scenes/scene-data.ts';
 
+/** The look of a pack: the last part of its id. */
+const look = (manifest: StylePackManifest): 'arc' | 'block' | 'hairline' | 'arcade' =>
+  manifest.id.slice(manifest.id.lastIndexOf('.') + 1) as 'arc';
+
 const themeOf = (manifest: StylePackManifest) =>
   CHECKED_LOOKS.find((look) => manifest.id.endsWith(`.${look.tokens.id}`))!.theme;
 
@@ -99,7 +103,6 @@ describe('the new cards as packs', () => {
       );
       expect(manifest.scene?.natural, manifest.id).toBe(manifest.type === 'results' ? 7000 : 4500);
     }
-    // The last entrance of the player card is the highest month's dot, of the beatmap card the chart.
     // The last entrance of the player card is the highest month's dot, of the beatmap card the
     // chart, of the results the footer; the looks of a card share them.
     const settle = { playerCard: 2320, beatmapCard: 2150, results: 2200 };
@@ -118,7 +121,9 @@ describe('the new cards as packs', () => {
         const nodes = placed(frame);
         // A frame has as many nodes as the pack draws (the columns of the charts are many); the
         // pack's own limit on the shapes of a frame (2,000) is checked when it is installed.
-        expect(nodes.length, `${manifest.id} ${state.name}`).toBeLessThanOrEqual(1100);
+        // Per look, so that a regression in the lighter ones is still seen.
+        const limit = { arc: 400, hairline: 400, block: 700, arcade: 1100 }[look(manifest)];
+        expect(nodes.length, `${manifest.id} ${state.name}`).toBeLessThanOrEqual(limit);
         // Every picture, plate and line is drawn inside the 1920 × 1080 frame.
         for (const { node, x, y } of nodes) {
           if (node.type === 'group' || node.type === 'text' || node.width === 0) continue;
@@ -428,10 +433,67 @@ describe('the results card', () => {
       const node = found.node;
       expect(node.type === 'text' && found.x + node.textWidth, id).toBeLessThan(plateLeft());
     }
-    const width = (time: number): number | undefined =>
-      byId(at(ONLINE, 0 + time), 'pp-label')?.node.width;
-    expect(width(640)).toBe(width(2200));
-    expect(width(640)).toBeGreaterThan(0);
+  });
+
+  it('keeps the plate of the pp the same width while it counts, in every look', () => {
+    for (const manifest of CARD_MANIFESTS.filter((entry) => entry.type === 'results')) {
+      const width = (time: number): number | undefined =>
+        byId(cardFrame(manifest, ONLINE, {}, time, themeOf(manifest)), 'pp-label')?.node.width;
+      expect(width(640), manifest.id).toBe(width(2200));
+      expect(width(640), manifest.id).toBeGreaterThan(0);
+    }
+  });
+
+  it('writes the stars of a look without plates in the text colour, at any rating', () => {
+    const high = { ...ONLINE, beatmap: { ...ONLINE.beatmap, stars: 9.63 } };
+    for (const id of ['results.hairline', 'beatmapCard.hairline']) {
+      const manifest = CARD_MANIFESTS.find((entry) => entry.id === `builtin:${id}`)!;
+      const frame = cardFrame(manifest, high, {}, manifest.scene!.settle!, themeOf(manifest));
+      const number = byId(frame, 'rating-number')!.node;
+      expect(number.type === 'text' && number.text, id).toBe('★ 9.63');
+      // The text colour of the Hairline theme, not the star colour.
+      expect(
+        number.type === 'text' && [number.colour.r, number.colour.g, number.colour.b],
+        id,
+      ).toEqual([0xf2, 0xef, 0xe8]);
+    }
+  });
+
+  it('draws the flashlight layer only for a play that has flashlight', () => {
+    const layer = (data: SceneData): boolean => byId(at(data, 2200), 'skills-layer0') !== undefined;
+    expect(layer(ONLINE)).toBe(false);
+    const strains = ONLINE.beatmap.strains!;
+    const withFlashlight = {
+      ...ONLINE,
+      beatmap: {
+        ...ONLINE.beatmap,
+        strains: {
+          ...strains,
+          skills: { ...strains.skills, flashlight: strains.skills.aim!.map(() => 0.1) },
+        },
+      },
+    } as SceneData;
+    expect(layer(withFlashlight)).toBe(true);
+  });
+
+  it('draws the letter of the Arcade grade on a hard shadow of 8 px', () => {
+    const arcade = CARD_MANIFESTS.find((entry) => entry.id === 'builtin:results.arcade')!;
+    const frame = cardFrame(arcade, ONLINE, {}, 2200, themeOf(arcade));
+    const letter = byId(frame, 'grade-letter')!.node;
+    expect(letter.type === 'text' && letter.shadow?.x).toBe(8);
+    expect(letter.type === 'text' && letter.shadow?.y).toBe(8);
+  });
+
+  it('titles the charts in italic for Arc and as captions in the other looks', () => {
+    for (const manifest of CARD_MANIFESTS.filter((entry) => entry.type !== 'results')) {
+      const id = manifest.type === 'playerCard' ? 'chart-title' : 'chart-title';
+      const title = byId(cardFrame(manifest, ONLINE, {}, 2400, themeOf(manifest)), id)!.node;
+      if (title.type !== 'text') throw new Error('not text');
+      expect(title.italic === true, manifest.id).toBe(look(manifest) === 'arc');
+      expect(title.uppercase, manifest.id).toBe(
+        look(manifest) !== 'arc' && themeOf(manifest).text.uppercaseLabels,
+      );
+    }
   });
 
   it('prints no pp for a previous first place without one', () => {

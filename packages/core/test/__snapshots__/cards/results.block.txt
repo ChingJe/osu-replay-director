@@ -40,103 +40,6 @@ group#card 0,0 1920x1080
       group#difficulty-chart 80,372 0x0
         group#skills-reveal 0,-20 0x190 clip
           group#skills-series 0,20 320x150
-            group#skills-layer0 0,0 0x0
-              rect#skills-layer0-bar 0,96.5 1.33x53.5 fill #e8c23a
-              rect#skills-layer0-bar 3.33,94.05 1.33x55.95 fill #e8c23a
-              rect#skills-layer0-bar 6.67,89.24 1.33x60.76 fill #e8c23a
-              rect#skills-layer0-bar 10,75.88 1.33x74.12 fill #e8c23a
-              rect#skills-layer0-bar 13.33,36.97 1.33x113.03 fill #e8c23a
-              rect#skills-layer0-bar 16.67,40.74 1.33x109.26 fill #e8c23a
-              rect#skills-layer0-bar 20,45.72 1.33x104.28 fill #e8c23a
-              rect#skills-layer0-bar 23.33,55.01 1.33x94.99 fill #e8c23a
-              rect#skills-layer0-bar 26.67,55.3 1.33x94.7 fill #e8c23a
-              rect#skills-layer0-bar 30,56.76 1.33x93.24 fill #e8c23a
-              rect#skills-layer0-bar 33.33,56.72 1.33x93.28 fill #e8c23a
-              rect#skills-layer0-bar 36.67,58.71 1.33x91.29 fill #e8c23a
-              rect#skills-layer0-bar 40,61.82 1.33x88.18 fill #e8c23a
-              rect#skills-layer0-bar 43.33,62.43 1.33x87.57 fill #e8c23a
-              rect#skills-layer0-bar 46.67,65.18 1.33x84.82 fill #e8c23a
-              rect#skills-layer0-bar 50,73 1.33x77 fill #e8c23a
-              rect#skills-layer0-bar 53.33,76.92 1.33x73.08 fill #e8c23a
-              rect#skills-layer0-bar 56.67,80 1.33x70 fill #e8c23a
-              rect#skills-layer0-bar 60,88.18 1.33x61.82 fill #e8c23a
-              rect#skills-layer0-bar 63.33,92.49 1.33x57.51 fill #e8c23a
-              rect#skills-layer0-bar 66.67,96 1.33x54 fill #e8c23a
-              rect#skills-layer0-bar 70,97.36 1.33x52.64 fill #e8c23a
-              rect#skills-layer0-bar 73.33,94.73 1.33x55.27 fill #e8c23a
-              rect#skills-layer0-bar 76.67,80.93 1.33x69.07 fill #e8c23a
-              rect#skills-layer0-bar 80,78.01 1.33x71.99 fill #e8c23a
-              rect#skills-layer0-bar 83.33,78.98 1.33x71.02 fill #e8c23a
-              rect#skills-layer0-bar 86.67,69.58 1.33x80.42 fill #e8c23a
-              rect#skills-layer0-bar 90,70.02 1.33x79.98 fill #e8c23a
-              rect#skills-layer0-bar 93.33,71.33 1.33x78.67 fill #e8c23a
-              rect#skills-layer0-bar 96.67,44.62 1.33x105.38 fill #e8c23a
-              rect#skills-layer0-bar 100,44.42 1.33x105.58 fill #e8c23a
-              rect#skills-layer0-bar 103.33,51.33 1.33x98.67 fill #e8c23a
-              rect#skills-layer0-bar 106.67,47.89 1.33x102.11 fill #e8c23a
-              rect#skills-layer0-bar 110,46.15 1.33x103.85 fill #e8c23a
-              rect#skills-layer0-bar 113.33,42.07 1.33x107.93 fill #e8c23a
-              rect#skills-layer0-bar 116.67,29.14 1.33x120.86 fill #e8c23a
-              rect#skills-layer0-bar 120,26.48 1.33x123.52 fill #e8c23a
-              rect#skills-layer0-bar 123.33,10.59 1.33x139.41 fill #e8c23a
-              rect#skills-layer0-bar 126.67,3.71 1.33x146.29 fill #e8c23a
-              rect#skills-layer0-bar 130,2.29 1.33x147.71 fill #e8c23a
-              rect#skills-layer0-bar 133.33,-1.15 1.33x151.15 fill #e8c23a
-              rect#skills-layer0-bar 136.67,0.3 1.33x149.7 fill #e8c23a
-              rect#skills-layer0-bar 140,6.86 1.33x143.14 fill #e8c23a
-              rect#skills-layer0-bar 143.33,32.41 1.33x117.59 fill #e8c23a
-              rect#skills-layer0-bar 146.67,41.27 1.33x108.73 fill #e8c23a
-              rect#skills-layer0-bar 150,40.96 1.33x109.04 fill #e8c23a
-              rect#skills-layer0-bar 153.33,43.86 1.33x106.14 fill #e8c23a
-              rect#skills-layer0-bar 156.67,53.42 1.33x96.58 fill #e8c23a
-              rect#skills-layer0-bar 160,40.24 1.33x109.76 fill #e8c23a
-              rect#skills-layer0-bar 163.33,42.68 1.33x107.32 fill #e8c23a
-              rect#skills-layer0-bar 166.67,43.58 1.33x106.42 fill #e8c23a
-              rect#skills-layer0-bar 170,45.09 1.33x104.91 fill #e8c23a
-              rect#skills-layer0-bar 173.33,41.58 1.33x108.42 fill #e8c23a
-              rect#skills-layer0-bar 176.67,50.46 1.33x99.54 fill #e8c23a
-              rect#skills-layer0-bar 180,60.41 1.33x89.59 fill #e8c23a
-              rect#skills-layer0-bar 183.33,65.55 1.33x84.45 fill #e8c23a
-              rect#skills-layer0-bar 186.67,74.23 1.33x75.77 fill #e8c23a
-              rect#skills-layer0-bar 190,75.17 1.33x74.83 fill #e8c23a
-              rect#skills-layer0-bar 193.33,75.44 1.33x74.56 fill #e8c23a
-              rect#skills-layer0-bar 196.67,56.82 1.33x93.18 fill #e8c23a
-              rect#skills-layer0-bar 200,38.99 1.33x111.01 fill #e8c23a
-              rect#skills-layer0-bar 203.33,29.13 1.33x120.87 fill #e8c23a
-              rect#skills-layer0-bar 206.67,23.17 1.33x126.83 fill #e8c23a
-              rect#skills-layer0-bar 210,14.03 1.33x135.97 fill #e8c23a
-              rect#skills-layer0-bar 213.33,18.77 1.33x131.23 fill #e8c23a
-              rect#skills-layer0-bar 216.67,23.33 1.33x126.67 fill #e8c23a
-              rect#skills-layer0-bar 220,18.69 1.33x131.31 fill #e8c23a
-              rect#skills-layer0-bar 223.33,20.73 1.33x129.27 fill #e8c23a
-              rect#skills-layer0-bar 226.67,21.89 1.33x128.11 fill #e8c23a
-              rect#skills-layer0-bar 230,25.32 1.33x124.68 fill #e8c23a
-              rect#skills-layer0-bar 233.33,31.93 1.33x118.07 fill #e8c23a
-              rect#skills-layer0-bar 236.67,35.05 1.33x114.95 fill #e8c23a
-              rect#skills-layer0-bar 240,30.75 1.33x119.25 fill #e8c23a
-              rect#skills-layer0-bar 243.33,29.61 1.33x120.39 fill #e8c23a
-              rect#skills-layer0-bar 246.67,27.67 1.33x122.33 fill #e8c23a
-              rect#skills-layer0-bar 250,24.3 1.33x125.7 fill #e8c23a
-              rect#skills-layer0-bar 253.33,21.01 1.33x128.99 fill #e8c23a
-              rect#skills-layer0-bar 256.67,49.86 1.33x100.14 fill #e8c23a
-              rect#skills-layer0-bar 260,45.19 1.33x104.81 fill #e8c23a
-              rect#skills-layer0-bar 263.33,47.15 1.33x102.85 fill #e8c23a
-              rect#skills-layer0-bar 266.67,52.69 1.33x97.31 fill #e8c23a
-              rect#skills-layer0-bar 270,46.87 1.33x103.13 fill #e8c23a
-              rect#skills-layer0-bar 273.33,55.4 1.33x94.6 fill #e8c23a
-              rect#skills-layer0-bar 276.67,63.47 1.33x86.53 fill #e8c23a
-              rect#skills-layer0-bar 280,62.79 1.33x87.21 fill #e8c23a
-              rect#skills-layer0-bar 283.33,60.2 1.33x89.8 fill #e8c23a
-              rect#skills-layer0-bar 286.67,62.11 1.33x87.89 fill #e8c23a
-              rect#skills-layer0-bar 290,54.75 1.33x95.25 fill #e8c23a
-              rect#skills-layer0-bar 293.33,50.24 1.33x99.76 fill #e8c23a
-              rect#skills-layer0-bar 296.67,50.66 1.33x99.34 fill #e8c23a
-              rect#skills-layer0-bar 300,43.9 1.33x106.1 fill #e8c23a
-              rect#skills-layer0-bar 303.33,43.82 1.33x106.18 fill #e8c23a
-              rect#skills-layer0-bar 306.67,46.61 1.33x103.39 fill #e8c23a
-              rect#skills-layer0-bar 310,66.05 1.33x83.95 fill #e8c23a
-              rect#skills-layer0-bar 313.33,106.48 1.33x43.52 fill #e8c23a
-              rect#skills-layer0-bar 316.67,109.56 1.33x40.44 fill #e8c23a
             group#skills-layer1 0,0 0x0
               rect#skills-layer1-bar 0,96.5 1.33x53.5 fill #ffd200
               rect#skills-layer1-bar 3.33,94.05 1.33x55.95 fill #ffd200
@@ -581,11 +484,12 @@ group#card 0,0 1920x1080
         text#combo-full 50,0 0x0 "/ 1,284x" numbers 40 w800 left/top #8d8d93
     group#pp-row 1490,512 0x0 opacity 0
       group#pp-line 0,0 0x0
-        group#pp-label 0,0 130x63
+        group#pp-label 0,0 178x63
           rect#pp-label-strut 29,0 0x63 fill none
-          rect#pp-label-plate 0,0 130x63 fill #ffd200
+          rect#pp-label-plate 0,0 178x63 fill #ffd200
+          text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0
           text#pp-label-text 29,31.5 0x0 "0pp" numbers 48 w800 left/middle #0b0b0c
-        text#pp-fc 152,10 0x0 "FC 597pp" body 30 w700 left/top #8d8d93
+        text#pp-fc 200,10 0x0 "FC 597pp" body 30 w700 left/top #8d8d93
     group#accuracy-row 1490,610 0x0 opacity 0
       text#accuracy 0,0 0x0 "0.00%" numbers 58 w800 left/top #f4f4f0
     group#counts-at 1490,708 0x0
@@ -650,103 +554,6 @@ group#card 0,0 1920x1080
       group#difficulty-chart 80,372 0x0
         group#skills-reveal 0,-20 0x190 clip
           group#skills-series 0,20 320x150
-            group#skills-layer0 0,0 0x0
-              rect#skills-layer0-bar 0,96.5 1.33x53.5 fill #e8c23a
-              rect#skills-layer0-bar 3.33,94.05 1.33x55.95 fill #e8c23a
-              rect#skills-layer0-bar 6.67,89.24 1.33x60.76 fill #e8c23a
-              rect#skills-layer0-bar 10,75.88 1.33x74.12 fill #e8c23a
-              rect#skills-layer0-bar 13.33,36.97 1.33x113.03 fill #e8c23a
-              rect#skills-layer0-bar 16.67,40.74 1.33x109.26 fill #e8c23a
-              rect#skills-layer0-bar 20,45.72 1.33x104.28 fill #e8c23a
-              rect#skills-layer0-bar 23.33,55.01 1.33x94.99 fill #e8c23a
-              rect#skills-layer0-bar 26.67,55.3 1.33x94.7 fill #e8c23a
-              rect#skills-layer0-bar 30,56.76 1.33x93.24 fill #e8c23a
-              rect#skills-layer0-bar 33.33,56.72 1.33x93.28 fill #e8c23a
-              rect#skills-layer0-bar 36.67,58.71 1.33x91.29 fill #e8c23a
-              rect#skills-layer0-bar 40,61.82 1.33x88.18 fill #e8c23a
-              rect#skills-layer0-bar 43.33,62.43 1.33x87.57 fill #e8c23a
-              rect#skills-layer0-bar 46.67,65.18 1.33x84.82 fill #e8c23a
-              rect#skills-layer0-bar 50,73 1.33x77 fill #e8c23a
-              rect#skills-layer0-bar 53.33,76.92 1.33x73.08 fill #e8c23a
-              rect#skills-layer0-bar 56.67,80 1.33x70 fill #e8c23a
-              rect#skills-layer0-bar 60,88.18 1.33x61.82 fill #e8c23a
-              rect#skills-layer0-bar 63.33,92.49 1.33x57.51 fill #e8c23a
-              rect#skills-layer0-bar 66.67,96 1.33x54 fill #e8c23a
-              rect#skills-layer0-bar 70,97.36 1.33x52.64 fill #e8c23a
-              rect#skills-layer0-bar 73.33,94.73 1.33x55.27 fill #e8c23a
-              rect#skills-layer0-bar 76.67,80.93 1.33x69.07 fill #e8c23a
-              rect#skills-layer0-bar 80,78.01 1.33x71.99 fill #e8c23a
-              rect#skills-layer0-bar 83.33,78.98 1.33x71.02 fill #e8c23a
-              rect#skills-layer0-bar 86.67,69.58 1.33x80.42 fill #e8c23a
-              rect#skills-layer0-bar 90,70.02 1.33x79.98 fill #e8c23a
-              rect#skills-layer0-bar 93.33,71.33 1.33x78.67 fill #e8c23a
-              rect#skills-layer0-bar 96.67,44.62 1.33x105.38 fill #e8c23a
-              rect#skills-layer0-bar 100,44.42 1.33x105.58 fill #e8c23a
-              rect#skills-layer0-bar 103.33,51.33 1.33x98.67 fill #e8c23a
-              rect#skills-layer0-bar 106.67,47.89 1.33x102.11 fill #e8c23a
-              rect#skills-layer0-bar 110,46.15 1.33x103.85 fill #e8c23a
-              rect#skills-layer0-bar 113.33,42.07 1.33x107.93 fill #e8c23a
-              rect#skills-layer0-bar 116.67,29.14 1.33x120.86 fill #e8c23a
-              rect#skills-layer0-bar 120,26.48 1.33x123.52 fill #e8c23a
-              rect#skills-layer0-bar 123.33,10.59 1.33x139.41 fill #e8c23a
-              rect#skills-layer0-bar 126.67,3.71 1.33x146.29 fill #e8c23a
-              rect#skills-layer0-bar 130,2.29 1.33x147.71 fill #e8c23a
-              rect#skills-layer0-bar 133.33,-1.15 1.33x151.15 fill #e8c23a
-              rect#skills-layer0-bar 136.67,0.3 1.33x149.7 fill #e8c23a
-              rect#skills-layer0-bar 140,6.86 1.33x143.14 fill #e8c23a
-              rect#skills-layer0-bar 143.33,32.41 1.33x117.59 fill #e8c23a
-              rect#skills-layer0-bar 146.67,41.27 1.33x108.73 fill #e8c23a
-              rect#skills-layer0-bar 150,40.96 1.33x109.04 fill #e8c23a
-              rect#skills-layer0-bar 153.33,43.86 1.33x106.14 fill #e8c23a
-              rect#skills-layer0-bar 156.67,53.42 1.33x96.58 fill #e8c23a
-              rect#skills-layer0-bar 160,40.24 1.33x109.76 fill #e8c23a
-              rect#skills-layer0-bar 163.33,42.68 1.33x107.32 fill #e8c23a
-              rect#skills-layer0-bar 166.67,43.58 1.33x106.42 fill #e8c23a
-              rect#skills-layer0-bar 170,45.09 1.33x104.91 fill #e8c23a
-              rect#skills-layer0-bar 173.33,41.58 1.33x108.42 fill #e8c23a
-              rect#skills-layer0-bar 176.67,50.46 1.33x99.54 fill #e8c23a
-              rect#skills-layer0-bar 180,60.41 1.33x89.59 fill #e8c23a
-              rect#skills-layer0-bar 183.33,65.55 1.33x84.45 fill #e8c23a
-              rect#skills-layer0-bar 186.67,74.23 1.33x75.77 fill #e8c23a
-              rect#skills-layer0-bar 190,75.17 1.33x74.83 fill #e8c23a
-              rect#skills-layer0-bar 193.33,75.44 1.33x74.56 fill #e8c23a
-              rect#skills-layer0-bar 196.67,56.82 1.33x93.18 fill #e8c23a
-              rect#skills-layer0-bar 200,38.99 1.33x111.01 fill #e8c23a
-              rect#skills-layer0-bar 203.33,29.13 1.33x120.87 fill #e8c23a
-              rect#skills-layer0-bar 206.67,23.17 1.33x126.83 fill #e8c23a
-              rect#skills-layer0-bar 210,14.03 1.33x135.97 fill #e8c23a
-              rect#skills-layer0-bar 213.33,18.77 1.33x131.23 fill #e8c23a
-              rect#skills-layer0-bar 216.67,23.33 1.33x126.67 fill #e8c23a
-              rect#skills-layer0-bar 220,18.69 1.33x131.31 fill #e8c23a
-              rect#skills-layer0-bar 223.33,20.73 1.33x129.27 fill #e8c23a
-              rect#skills-layer0-bar 226.67,21.89 1.33x128.11 fill #e8c23a
-              rect#skills-layer0-bar 230,25.32 1.33x124.68 fill #e8c23a
-              rect#skills-layer0-bar 233.33,31.93 1.33x118.07 fill #e8c23a
-              rect#skills-layer0-bar 236.67,35.05 1.33x114.95 fill #e8c23a
-              rect#skills-layer0-bar 240,30.75 1.33x119.25 fill #e8c23a
-              rect#skills-layer0-bar 243.33,29.61 1.33x120.39 fill #e8c23a
-              rect#skills-layer0-bar 246.67,27.67 1.33x122.33 fill #e8c23a
-              rect#skills-layer0-bar 250,24.3 1.33x125.7 fill #e8c23a
-              rect#skills-layer0-bar 253.33,21.01 1.33x128.99 fill #e8c23a
-              rect#skills-layer0-bar 256.67,49.86 1.33x100.14 fill #e8c23a
-              rect#skills-layer0-bar 260,45.19 1.33x104.81 fill #e8c23a
-              rect#skills-layer0-bar 263.33,47.15 1.33x102.85 fill #e8c23a
-              rect#skills-layer0-bar 266.67,52.69 1.33x97.31 fill #e8c23a
-              rect#skills-layer0-bar 270,46.87 1.33x103.13 fill #e8c23a
-              rect#skills-layer0-bar 273.33,55.4 1.33x94.6 fill #e8c23a
-              rect#skills-layer0-bar 276.67,63.47 1.33x86.53 fill #e8c23a
-              rect#skills-layer0-bar 280,62.79 1.33x87.21 fill #e8c23a
-              rect#skills-layer0-bar 283.33,60.2 1.33x89.8 fill #e8c23a
-              rect#skills-layer0-bar 286.67,62.11 1.33x87.89 fill #e8c23a
-              rect#skills-layer0-bar 290,54.75 1.33x95.25 fill #e8c23a
-              rect#skills-layer0-bar 293.33,50.24 1.33x99.76 fill #e8c23a
-              rect#skills-layer0-bar 296.67,50.66 1.33x99.34 fill #e8c23a
-              rect#skills-layer0-bar 300,43.9 1.33x106.1 fill #e8c23a
-              rect#skills-layer0-bar 303.33,43.82 1.33x106.18 fill #e8c23a
-              rect#skills-layer0-bar 306.67,46.61 1.33x103.39 fill #e8c23a
-              rect#skills-layer0-bar 310,66.05 1.33x83.95 fill #e8c23a
-              rect#skills-layer0-bar 313.33,106.48 1.33x43.52 fill #e8c23a
-              rect#skills-layer0-bar 316.67,109.56 1.33x40.44 fill #e8c23a
             group#skills-layer1 0,0 0x0
               rect#skills-layer1-bar 0,96.5 1.33x53.5 fill #ffd200
               rect#skills-layer1-bar 3.33,94.05 1.33x55.95 fill #ffd200
@@ -1191,11 +998,12 @@ group#card 0,0 1920x1080
         text#combo-full 50,0 0x0 "/ 1,284x" numbers 40 w800 left/top #8d8d93
     group#pp-row 1490,512 0x0 opacity 0
       group#pp-line 0,0 0x0
-        group#pp-label 0,0 130x63
+        group#pp-label 0,0 178x63
           rect#pp-label-strut 29,0 0x63 fill none
-          rect#pp-label-plate 0,0 130x63 fill #ffd200
+          rect#pp-label-plate 0,0 178x63 fill #ffd200
+          text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0
           text#pp-label-text 29,31.5 0x0 "0pp" numbers 48 w800 left/middle #0b0b0c
-        text#pp-fc 152,10 0x0 "FC 597pp" body 30 w700 left/top #8d8d93
+        text#pp-fc 200,10 0x0 "FC 597pp" body 30 w700 left/top #8d8d93
     group#accuracy-row 1490,610 0x0 opacity 0
       text#accuracy 0,0 0x0 "0.00%" numbers 58 w800 left/top #f4f4f0
     group#counts-at 1490,708 0x0
@@ -1260,103 +1068,6 @@ group#card 0,0 1920x1080
       group#difficulty-chart 80,372 0x0
         group#skills-reveal 0,-20 13.29x190 clip
           group#skills-series 0,20 320x150
-            group#skills-layer0 0,0 0x0
-              rect#skills-layer0-bar 0,96.5 1.33x53.5 fill #e8c23a
-              rect#skills-layer0-bar 3.33,94.05 1.33x55.95 fill #e8c23a
-              rect#skills-layer0-bar 6.67,89.24 1.33x60.76 fill #e8c23a
-              rect#skills-layer0-bar 10,75.88 1.33x74.12 fill #e8c23a
-              rect#skills-layer0-bar 13.33,36.97 1.33x113.03 fill #e8c23a
-              rect#skills-layer0-bar 16.67,40.74 1.33x109.26 fill #e8c23a
-              rect#skills-layer0-bar 20,45.72 1.33x104.28 fill #e8c23a
-              rect#skills-layer0-bar 23.33,55.01 1.33x94.99 fill #e8c23a
-              rect#skills-layer0-bar 26.67,55.3 1.33x94.7 fill #e8c23a
-              rect#skills-layer0-bar 30,56.76 1.33x93.24 fill #e8c23a
-              rect#skills-layer0-bar 33.33,56.72 1.33x93.28 fill #e8c23a
-              rect#skills-layer0-bar 36.67,58.71 1.33x91.29 fill #e8c23a
-              rect#skills-layer0-bar 40,61.82 1.33x88.18 fill #e8c23a
-              rect#skills-layer0-bar 43.33,62.43 1.33x87.57 fill #e8c23a
-              rect#skills-layer0-bar 46.67,65.18 1.33x84.82 fill #e8c23a
-              rect#skills-layer0-bar 50,73 1.33x77 fill #e8c23a
-              rect#skills-layer0-bar 53.33,76.92 1.33x73.08 fill #e8c23a
-              rect#skills-layer0-bar 56.67,80 1.33x70 fill #e8c23a
-              rect#skills-layer0-bar 60,88.18 1.33x61.82 fill #e8c23a
-              rect#skills-layer0-bar 63.33,92.49 1.33x57.51 fill #e8c23a
-              rect#skills-layer0-bar 66.67,96 1.33x54 fill #e8c23a
-              rect#skills-layer0-bar 70,97.36 1.33x52.64 fill #e8c23a
-              rect#skills-layer0-bar 73.33,94.73 1.33x55.27 fill #e8c23a
-              rect#skills-layer0-bar 76.67,80.93 1.33x69.07 fill #e8c23a
-              rect#skills-layer0-bar 80,78.01 1.33x71.99 fill #e8c23a
-              rect#skills-layer0-bar 83.33,78.98 1.33x71.02 fill #e8c23a
-              rect#skills-layer0-bar 86.67,69.58 1.33x80.42 fill #e8c23a
-              rect#skills-layer0-bar 90,70.02 1.33x79.98 fill #e8c23a
-              rect#skills-layer0-bar 93.33,71.33 1.33x78.67 fill #e8c23a
-              rect#skills-layer0-bar 96.67,44.62 1.33x105.38 fill #e8c23a
-              rect#skills-layer0-bar 100,44.42 1.33x105.58 fill #e8c23a
-              rect#skills-layer0-bar 103.33,51.33 1.33x98.67 fill #e8c23a
-              rect#skills-layer0-bar 106.67,47.89 1.33x102.11 fill #e8c23a
-              rect#skills-layer0-bar 110,46.15 1.33x103.85 fill #e8c23a
-              rect#skills-layer0-bar 113.33,42.07 1.33x107.93 fill #e8c23a
-              rect#skills-layer0-bar 116.67,29.14 1.33x120.86 fill #e8c23a
-              rect#skills-layer0-bar 120,26.48 1.33x123.52 fill #e8c23a
-              rect#skills-layer0-bar 123.33,10.59 1.33x139.41 fill #e8c23a
-              rect#skills-layer0-bar 126.67,3.71 1.33x146.29 fill #e8c23a
-              rect#skills-layer0-bar 130,2.29 1.33x147.71 fill #e8c23a
-              rect#skills-layer0-bar 133.33,-1.15 1.33x151.15 fill #e8c23a
-              rect#skills-layer0-bar 136.67,0.3 1.33x149.7 fill #e8c23a
-              rect#skills-layer0-bar 140,6.86 1.33x143.14 fill #e8c23a
-              rect#skills-layer0-bar 143.33,32.41 1.33x117.59 fill #e8c23a
-              rect#skills-layer0-bar 146.67,41.27 1.33x108.73 fill #e8c23a
-              rect#skills-layer0-bar 150,40.96 1.33x109.04 fill #e8c23a
-              rect#skills-layer0-bar 153.33,43.86 1.33x106.14 fill #e8c23a
-              rect#skills-layer0-bar 156.67,53.42 1.33x96.58 fill #e8c23a
-              rect#skills-layer0-bar 160,40.24 1.33x109.76 fill #e8c23a
-              rect#skills-layer0-bar 163.33,42.68 1.33x107.32 fill #e8c23a
-              rect#skills-layer0-bar 166.67,43.58 1.33x106.42 fill #e8c23a
-              rect#skills-layer0-bar 170,45.09 1.33x104.91 fill #e8c23a
-              rect#skills-layer0-bar 173.33,41.58 1.33x108.42 fill #e8c23a
-              rect#skills-layer0-bar 176.67,50.46 1.33x99.54 fill #e8c23a
-              rect#skills-layer0-bar 180,60.41 1.33x89.59 fill #e8c23a
-              rect#skills-layer0-bar 183.33,65.55 1.33x84.45 fill #e8c23a
-              rect#skills-layer0-bar 186.67,74.23 1.33x75.77 fill #e8c23a
-              rect#skills-layer0-bar 190,75.17 1.33x74.83 fill #e8c23a
-              rect#skills-layer0-bar 193.33,75.44 1.33x74.56 fill #e8c23a
-              rect#skills-layer0-bar 196.67,56.82 1.33x93.18 fill #e8c23a
-              rect#skills-layer0-bar 200,38.99 1.33x111.01 fill #e8c23a
-              rect#skills-layer0-bar 203.33,29.13 1.33x120.87 fill #e8c23a
-              rect#skills-layer0-bar 206.67,23.17 1.33x126.83 fill #e8c23a
-              rect#skills-layer0-bar 210,14.03 1.33x135.97 fill #e8c23a
-              rect#skills-layer0-bar 213.33,18.77 1.33x131.23 fill #e8c23a
-              rect#skills-layer0-bar 216.67,23.33 1.33x126.67 fill #e8c23a
-              rect#skills-layer0-bar 220,18.69 1.33x131.31 fill #e8c23a
-              rect#skills-layer0-bar 223.33,20.73 1.33x129.27 fill #e8c23a
-              rect#skills-layer0-bar 226.67,21.89 1.33x128.11 fill #e8c23a
-              rect#skills-layer0-bar 230,25.32 1.33x124.68 fill #e8c23a
-              rect#skills-layer0-bar 233.33,31.93 1.33x118.07 fill #e8c23a
-              rect#skills-layer0-bar 236.67,35.05 1.33x114.95 fill #e8c23a
-              rect#skills-layer0-bar 240,30.75 1.33x119.25 fill #e8c23a
-              rect#skills-layer0-bar 243.33,29.61 1.33x120.39 fill #e8c23a
-              rect#skills-layer0-bar 246.67,27.67 1.33x122.33 fill #e8c23a
-              rect#skills-layer0-bar 250,24.3 1.33x125.7 fill #e8c23a
-              rect#skills-layer0-bar 253.33,21.01 1.33x128.99 fill #e8c23a
-              rect#skills-layer0-bar 256.67,49.86 1.33x100.14 fill #e8c23a
-              rect#skills-layer0-bar 260,45.19 1.33x104.81 fill #e8c23a
-              rect#skills-layer0-bar 263.33,47.15 1.33x102.85 fill #e8c23a
-              rect#skills-layer0-bar 266.67,52.69 1.33x97.31 fill #e8c23a
-              rect#skills-layer0-bar 270,46.87 1.33x103.13 fill #e8c23a
-              rect#skills-layer0-bar 273.33,55.4 1.33x94.6 fill #e8c23a
-              rect#skills-layer0-bar 276.67,63.47 1.33x86.53 fill #e8c23a
-              rect#skills-layer0-bar 280,62.79 1.33x87.21 fill #e8c23a
-              rect#skills-layer0-bar 283.33,60.2 1.33x89.8 fill #e8c23a
-              rect#skills-layer0-bar 286.67,62.11 1.33x87.89 fill #e8c23a
-              rect#skills-layer0-bar 290,54.75 1.33x95.25 fill #e8c23a
-              rect#skills-layer0-bar 293.33,50.24 1.33x99.76 fill #e8c23a
-              rect#skills-layer0-bar 296.67,50.66 1.33x99.34 fill #e8c23a
-              rect#skills-layer0-bar 300,43.9 1.33x106.1 fill #e8c23a
-              rect#skills-layer0-bar 303.33,43.82 1.33x106.18 fill #e8c23a
-              rect#skills-layer0-bar 306.67,46.61 1.33x103.39 fill #e8c23a
-              rect#skills-layer0-bar 310,66.05 1.33x83.95 fill #e8c23a
-              rect#skills-layer0-bar 313.33,106.48 1.33x43.52 fill #e8c23a
-              rect#skills-layer0-bar 316.67,109.56 1.33x40.44 fill #e8c23a
             group#skills-layer1 0,0 0x0
               rect#skills-layer1-bar 0,96.5 1.33x53.5 fill #ffd200
               rect#skills-layer1-bar 3.33,94.05 1.33x55.95 fill #ffd200
@@ -1804,6 +1515,7 @@ group#card 0,0 1920x1080
         group#pp-label 0,0 178x63
           rect#pp-label-strut 29,0 0x63 fill none
           rect#pp-label-plate 0,0 178x63 fill #ffd200
+          text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0
           text#pp-label-text 29,31.5 0x0 "225pp" numbers 48 w800 left/middle #0b0b0c
         text#pp-fc 200,10 0x0 "FC 597pp" body 30 w700 left/top #8d8d93
     group#accuracy-row 1490,610 0x0 opacity 0.47
@@ -1870,103 +1582,6 @@ group#card 0,0 1920x1080
       group#difficulty-chart 80,372 0x0
         group#skills-reveal 0,-20 317.14x190 clip
           group#skills-series 0,20 320x150
-            group#skills-layer0 0,0 0x0
-              rect#skills-layer0-bar 0,96.5 1.33x53.5 fill #e8c23a
-              rect#skills-layer0-bar 3.33,94.05 1.33x55.95 fill #e8c23a
-              rect#skills-layer0-bar 6.67,89.24 1.33x60.76 fill #e8c23a
-              rect#skills-layer0-bar 10,75.88 1.33x74.12 fill #e8c23a
-              rect#skills-layer0-bar 13.33,36.97 1.33x113.03 fill #e8c23a
-              rect#skills-layer0-bar 16.67,40.74 1.33x109.26 fill #e8c23a
-              rect#skills-layer0-bar 20,45.72 1.33x104.28 fill #e8c23a
-              rect#skills-layer0-bar 23.33,55.01 1.33x94.99 fill #e8c23a
-              rect#skills-layer0-bar 26.67,55.3 1.33x94.7 fill #e8c23a
-              rect#skills-layer0-bar 30,56.76 1.33x93.24 fill #e8c23a
-              rect#skills-layer0-bar 33.33,56.72 1.33x93.28 fill #e8c23a
-              rect#skills-layer0-bar 36.67,58.71 1.33x91.29 fill #e8c23a
-              rect#skills-layer0-bar 40,61.82 1.33x88.18 fill #e8c23a
-              rect#skills-layer0-bar 43.33,62.43 1.33x87.57 fill #e8c23a
-              rect#skills-layer0-bar 46.67,65.18 1.33x84.82 fill #e8c23a
-              rect#skills-layer0-bar 50,73 1.33x77 fill #e8c23a
-              rect#skills-layer0-bar 53.33,76.92 1.33x73.08 fill #e8c23a
-              rect#skills-layer0-bar 56.67,80 1.33x70 fill #e8c23a
-              rect#skills-layer0-bar 60,88.18 1.33x61.82 fill #e8c23a
-              rect#skills-layer0-bar 63.33,92.49 1.33x57.51 fill #e8c23a
-              rect#skills-layer0-bar 66.67,96 1.33x54 fill #e8c23a
-              rect#skills-layer0-bar 70,97.36 1.33x52.64 fill #e8c23a
-              rect#skills-layer0-bar 73.33,94.73 1.33x55.27 fill #e8c23a
-              rect#skills-layer0-bar 76.67,80.93 1.33x69.07 fill #e8c23a
-              rect#skills-layer0-bar 80,78.01 1.33x71.99 fill #e8c23a
-              rect#skills-layer0-bar 83.33,78.98 1.33x71.02 fill #e8c23a
-              rect#skills-layer0-bar 86.67,69.58 1.33x80.42 fill #e8c23a
-              rect#skills-layer0-bar 90,70.02 1.33x79.98 fill #e8c23a
-              rect#skills-layer0-bar 93.33,71.33 1.33x78.67 fill #e8c23a
-              rect#skills-layer0-bar 96.67,44.62 1.33x105.38 fill #e8c23a
-              rect#skills-layer0-bar 100,44.42 1.33x105.58 fill #e8c23a
-              rect#skills-layer0-bar 103.33,51.33 1.33x98.67 fill #e8c23a
-              rect#skills-layer0-bar 106.67,47.89 1.33x102.11 fill #e8c23a
-              rect#skills-layer0-bar 110,46.15 1.33x103.85 fill #e8c23a
-              rect#skills-layer0-bar 113.33,42.07 1.33x107.93 fill #e8c23a
-              rect#skills-layer0-bar 116.67,29.14 1.33x120.86 fill #e8c23a
-              rect#skills-layer0-bar 120,26.48 1.33x123.52 fill #e8c23a
-              rect#skills-layer0-bar 123.33,10.59 1.33x139.41 fill #e8c23a
-              rect#skills-layer0-bar 126.67,3.71 1.33x146.29 fill #e8c23a
-              rect#skills-layer0-bar 130,2.29 1.33x147.71 fill #e8c23a
-              rect#skills-layer0-bar 133.33,-1.15 1.33x151.15 fill #e8c23a
-              rect#skills-layer0-bar 136.67,0.3 1.33x149.7 fill #e8c23a
-              rect#skills-layer0-bar 140,6.86 1.33x143.14 fill #e8c23a
-              rect#skills-layer0-bar 143.33,32.41 1.33x117.59 fill #e8c23a
-              rect#skills-layer0-bar 146.67,41.27 1.33x108.73 fill #e8c23a
-              rect#skills-layer0-bar 150,40.96 1.33x109.04 fill #e8c23a
-              rect#skills-layer0-bar 153.33,43.86 1.33x106.14 fill #e8c23a
-              rect#skills-layer0-bar 156.67,53.42 1.33x96.58 fill #e8c23a
-              rect#skills-layer0-bar 160,40.24 1.33x109.76 fill #e8c23a
-              rect#skills-layer0-bar 163.33,42.68 1.33x107.32 fill #e8c23a
-              rect#skills-layer0-bar 166.67,43.58 1.33x106.42 fill #e8c23a
-              rect#skills-layer0-bar 170,45.09 1.33x104.91 fill #e8c23a
-              rect#skills-layer0-bar 173.33,41.58 1.33x108.42 fill #e8c23a
-              rect#skills-layer0-bar 176.67,50.46 1.33x99.54 fill #e8c23a
-              rect#skills-layer0-bar 180,60.41 1.33x89.59 fill #e8c23a
-              rect#skills-layer0-bar 183.33,65.55 1.33x84.45 fill #e8c23a
-              rect#skills-layer0-bar 186.67,74.23 1.33x75.77 fill #e8c23a
-              rect#skills-layer0-bar 190,75.17 1.33x74.83 fill #e8c23a
-              rect#skills-layer0-bar 193.33,75.44 1.33x74.56 fill #e8c23a
-              rect#skills-layer0-bar 196.67,56.82 1.33x93.18 fill #e8c23a
-              rect#skills-layer0-bar 200,38.99 1.33x111.01 fill #e8c23a
-              rect#skills-layer0-bar 203.33,29.13 1.33x120.87 fill #e8c23a
-              rect#skills-layer0-bar 206.67,23.17 1.33x126.83 fill #e8c23a
-              rect#skills-layer0-bar 210,14.03 1.33x135.97 fill #e8c23a
-              rect#skills-layer0-bar 213.33,18.77 1.33x131.23 fill #e8c23a
-              rect#skills-layer0-bar 216.67,23.33 1.33x126.67 fill #e8c23a
-              rect#skills-layer0-bar 220,18.69 1.33x131.31 fill #e8c23a
-              rect#skills-layer0-bar 223.33,20.73 1.33x129.27 fill #e8c23a
-              rect#skills-layer0-bar 226.67,21.89 1.33x128.11 fill #e8c23a
-              rect#skills-layer0-bar 230,25.32 1.33x124.68 fill #e8c23a
-              rect#skills-layer0-bar 233.33,31.93 1.33x118.07 fill #e8c23a
-              rect#skills-layer0-bar 236.67,35.05 1.33x114.95 fill #e8c23a
-              rect#skills-layer0-bar 240,30.75 1.33x119.25 fill #e8c23a
-              rect#skills-layer0-bar 243.33,29.61 1.33x120.39 fill #e8c23a
-              rect#skills-layer0-bar 246.67,27.67 1.33x122.33 fill #e8c23a
-              rect#skills-layer0-bar 250,24.3 1.33x125.7 fill #e8c23a
-              rect#skills-layer0-bar 253.33,21.01 1.33x128.99 fill #e8c23a
-              rect#skills-layer0-bar 256.67,49.86 1.33x100.14 fill #e8c23a
-              rect#skills-layer0-bar 260,45.19 1.33x104.81 fill #e8c23a
-              rect#skills-layer0-bar 263.33,47.15 1.33x102.85 fill #e8c23a
-              rect#skills-layer0-bar 266.67,52.69 1.33x97.31 fill #e8c23a
-              rect#skills-layer0-bar 270,46.87 1.33x103.13 fill #e8c23a
-              rect#skills-layer0-bar 273.33,55.4 1.33x94.6 fill #e8c23a
-              rect#skills-layer0-bar 276.67,63.47 1.33x86.53 fill #e8c23a
-              rect#skills-layer0-bar 280,62.79 1.33x87.21 fill #e8c23a
-              rect#skills-layer0-bar 283.33,60.2 1.33x89.8 fill #e8c23a
-              rect#skills-layer0-bar 286.67,62.11 1.33x87.89 fill #e8c23a
-              rect#skills-layer0-bar 290,54.75 1.33x95.25 fill #e8c23a
-              rect#skills-layer0-bar 293.33,50.24 1.33x99.76 fill #e8c23a
-              rect#skills-layer0-bar 296.67,50.66 1.33x99.34 fill #e8c23a
-              rect#skills-layer0-bar 300,43.9 1.33x106.1 fill #e8c23a
-              rect#skills-layer0-bar 303.33,43.82 1.33x106.18 fill #e8c23a
-              rect#skills-layer0-bar 306.67,46.61 1.33x103.39 fill #e8c23a
-              rect#skills-layer0-bar 310,66.05 1.33x83.95 fill #e8c23a
-              rect#skills-layer0-bar 313.33,106.48 1.33x43.52 fill #e8c23a
-              rect#skills-layer0-bar 316.67,109.56 1.33x40.44 fill #e8c23a
             group#skills-layer1 0,0 0x0
               rect#skills-layer1-bar 0,96.5 1.33x53.5 fill #ffd200
               rect#skills-layer1-bar 3.33,94.05 1.33x55.95 fill #ffd200
@@ -2414,6 +2029,7 @@ group#card 0,0 1920x1080
         group#pp-label 0,0 178x63
           rect#pp-label-strut 29,0 0x63 fill none
           rect#pp-label-plate 0,0 178x63 fill #ffd200
+          text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0
           text#pp-label-text 29,31.5 0x0 "573pp" numbers 48 w800 left/middle #0b0b0c
         text#pp-fc 200,10 0x0 "FC 597pp" body 30 w700 left/top #8d8d93
     group#accuracy-row 1490,610 0x0
@@ -2480,103 +2096,6 @@ group#card 0,0 1920x1080
       group#difficulty-chart 80,372 0x0
         group#skills-reveal 0,-20 320x190 clip
           group#skills-series 0,20 320x150
-            group#skills-layer0 0,0 0x0
-              rect#skills-layer0-bar 0,96.5 1.33x53.5 fill #e8c23a
-              rect#skills-layer0-bar 3.33,94.05 1.33x55.95 fill #e8c23a
-              rect#skills-layer0-bar 6.67,89.24 1.33x60.76 fill #e8c23a
-              rect#skills-layer0-bar 10,75.88 1.33x74.12 fill #e8c23a
-              rect#skills-layer0-bar 13.33,36.97 1.33x113.03 fill #e8c23a
-              rect#skills-layer0-bar 16.67,40.74 1.33x109.26 fill #e8c23a
-              rect#skills-layer0-bar 20,45.72 1.33x104.28 fill #e8c23a
-              rect#skills-layer0-bar 23.33,55.01 1.33x94.99 fill #e8c23a
-              rect#skills-layer0-bar 26.67,55.3 1.33x94.7 fill #e8c23a
-              rect#skills-layer0-bar 30,56.76 1.33x93.24 fill #e8c23a
-              rect#skills-layer0-bar 33.33,56.72 1.33x93.28 fill #e8c23a
-              rect#skills-layer0-bar 36.67,58.71 1.33x91.29 fill #e8c23a
-              rect#skills-layer0-bar 40,61.82 1.33x88.18 fill #e8c23a
-              rect#skills-layer0-bar 43.33,62.43 1.33x87.57 fill #e8c23a
-              rect#skills-layer0-bar 46.67,65.18 1.33x84.82 fill #e8c23a
-              rect#skills-layer0-bar 50,73 1.33x77 fill #e8c23a
-              rect#skills-layer0-bar 53.33,76.92 1.33x73.08 fill #e8c23a
-              rect#skills-layer0-bar 56.67,80 1.33x70 fill #e8c23a
-              rect#skills-layer0-bar 60,88.18 1.33x61.82 fill #e8c23a
-              rect#skills-layer0-bar 63.33,92.49 1.33x57.51 fill #e8c23a
-              rect#skills-layer0-bar 66.67,96 1.33x54 fill #e8c23a
-              rect#skills-layer0-bar 70,97.36 1.33x52.64 fill #e8c23a
-              rect#skills-layer0-bar 73.33,94.73 1.33x55.27 fill #e8c23a
-              rect#skills-layer0-bar 76.67,80.93 1.33x69.07 fill #e8c23a
-              rect#skills-layer0-bar 80,78.01 1.33x71.99 fill #e8c23a
-              rect#skills-layer0-bar 83.33,78.98 1.33x71.02 fill #e8c23a
-              rect#skills-layer0-bar 86.67,69.58 1.33x80.42 fill #e8c23a
-              rect#skills-layer0-bar 90,70.02 1.33x79.98 fill #e8c23a
-              rect#skills-layer0-bar 93.33,71.33 1.33x78.67 fill #e8c23a
-              rect#skills-layer0-bar 96.67,44.62 1.33x105.38 fill #e8c23a
-              rect#skills-layer0-bar 100,44.42 1.33x105.58 fill #e8c23a
-              rect#skills-layer0-bar 103.33,51.33 1.33x98.67 fill #e8c23a
-              rect#skills-layer0-bar 106.67,47.89 1.33x102.11 fill #e8c23a
-              rect#skills-layer0-bar 110,46.15 1.33x103.85 fill #e8c23a
-              rect#skills-layer0-bar 113.33,42.07 1.33x107.93 fill #e8c23a
-              rect#skills-layer0-bar 116.67,29.14 1.33x120.86 fill #e8c23a
-              rect#skills-layer0-bar 120,26.48 1.33x123.52 fill #e8c23a
-              rect#skills-layer0-bar 123.33,10.59 1.33x139.41 fill #e8c23a
-              rect#skills-layer0-bar 126.67,3.71 1.33x146.29 fill #e8c23a
-              rect#skills-layer0-bar 130,2.29 1.33x147.71 fill #e8c23a
-              rect#skills-layer0-bar 133.33,-1.15 1.33x151.15 fill #e8c23a
-              rect#skills-layer0-bar 136.67,0.3 1.33x149.7 fill #e8c23a
-              rect#skills-layer0-bar 140,6.86 1.33x143.14 fill #e8c23a
-              rect#skills-layer0-bar 143.33,32.41 1.33x117.59 fill #e8c23a
-              rect#skills-layer0-bar 146.67,41.27 1.33x108.73 fill #e8c23a
-              rect#skills-layer0-bar 150,40.96 1.33x109.04 fill #e8c23a
-              rect#skills-layer0-bar 153.33,43.86 1.33x106.14 fill #e8c23a
-              rect#skills-layer0-bar 156.67,53.42 1.33x96.58 fill #e8c23a
-              rect#skills-layer0-bar 160,40.24 1.33x109.76 fill #e8c23a
-              rect#skills-layer0-bar 163.33,42.68 1.33x107.32 fill #e8c23a
-              rect#skills-layer0-bar 166.67,43.58 1.33x106.42 fill #e8c23a
-              rect#skills-layer0-bar 170,45.09 1.33x104.91 fill #e8c23a
-              rect#skills-layer0-bar 173.33,41.58 1.33x108.42 fill #e8c23a
-              rect#skills-layer0-bar 176.67,50.46 1.33x99.54 fill #e8c23a
-              rect#skills-layer0-bar 180,60.41 1.33x89.59 fill #e8c23a
-              rect#skills-layer0-bar 183.33,65.55 1.33x84.45 fill #e8c23a
-              rect#skills-layer0-bar 186.67,74.23 1.33x75.77 fill #e8c23a
-              rect#skills-layer0-bar 190,75.17 1.33x74.83 fill #e8c23a
-              rect#skills-layer0-bar 193.33,75.44 1.33x74.56 fill #e8c23a
-              rect#skills-layer0-bar 196.67,56.82 1.33x93.18 fill #e8c23a
-              rect#skills-layer0-bar 200,38.99 1.33x111.01 fill #e8c23a
-              rect#skills-layer0-bar 203.33,29.13 1.33x120.87 fill #e8c23a
-              rect#skills-layer0-bar 206.67,23.17 1.33x126.83 fill #e8c23a
-              rect#skills-layer0-bar 210,14.03 1.33x135.97 fill #e8c23a
-              rect#skills-layer0-bar 213.33,18.77 1.33x131.23 fill #e8c23a
-              rect#skills-layer0-bar 216.67,23.33 1.33x126.67 fill #e8c23a
-              rect#skills-layer0-bar 220,18.69 1.33x131.31 fill #e8c23a
-              rect#skills-layer0-bar 223.33,20.73 1.33x129.27 fill #e8c23a
-              rect#skills-layer0-bar 226.67,21.89 1.33x128.11 fill #e8c23a
-              rect#skills-layer0-bar 230,25.32 1.33x124.68 fill #e8c23a
-              rect#skills-layer0-bar 233.33,31.93 1.33x118.07 fill #e8c23a
-              rect#skills-layer0-bar 236.67,35.05 1.33x114.95 fill #e8c23a
-              rect#skills-layer0-bar 240,30.75 1.33x119.25 fill #e8c23a
-              rect#skills-layer0-bar 243.33,29.61 1.33x120.39 fill #e8c23a
-              rect#skills-layer0-bar 246.67,27.67 1.33x122.33 fill #e8c23a
-              rect#skills-layer0-bar 250,24.3 1.33x125.7 fill #e8c23a
-              rect#skills-layer0-bar 253.33,21.01 1.33x128.99 fill #e8c23a
-              rect#skills-layer0-bar 256.67,49.86 1.33x100.14 fill #e8c23a
-              rect#skills-layer0-bar 260,45.19 1.33x104.81 fill #e8c23a
-              rect#skills-layer0-bar 263.33,47.15 1.33x102.85 fill #e8c23a
-              rect#skills-layer0-bar 266.67,52.69 1.33x97.31 fill #e8c23a
-              rect#skills-layer0-bar 270,46.87 1.33x103.13 fill #e8c23a
-              rect#skills-layer0-bar 273.33,55.4 1.33x94.6 fill #e8c23a
-              rect#skills-layer0-bar 276.67,63.47 1.33x86.53 fill #e8c23a
-              rect#skills-layer0-bar 280,62.79 1.33x87.21 fill #e8c23a
-              rect#skills-layer0-bar 283.33,60.2 1.33x89.8 fill #e8c23a
-              rect#skills-layer0-bar 286.67,62.11 1.33x87.89 fill #e8c23a
-              rect#skills-layer0-bar 290,54.75 1.33x95.25 fill #e8c23a
-              rect#skills-layer0-bar 293.33,50.24 1.33x99.76 fill #e8c23a
-              rect#skills-layer0-bar 296.67,50.66 1.33x99.34 fill #e8c23a
-              rect#skills-layer0-bar 300,43.9 1.33x106.1 fill #e8c23a
-              rect#skills-layer0-bar 303.33,43.82 1.33x106.18 fill #e8c23a
-              rect#skills-layer0-bar 306.67,46.61 1.33x103.39 fill #e8c23a
-              rect#skills-layer0-bar 310,66.05 1.33x83.95 fill #e8c23a
-              rect#skills-layer0-bar 313.33,106.48 1.33x43.52 fill #e8c23a
-              rect#skills-layer0-bar 316.67,109.56 1.33x40.44 fill #e8c23a
             group#skills-layer1 0,0 0x0
               rect#skills-layer1-bar 0,96.5 1.33x53.5 fill #ffd200
               rect#skills-layer1-bar 3.33,94.05 1.33x55.95 fill #ffd200
@@ -3037,6 +2556,7 @@ group#card 0,0 1920x1080
         group#pp-label 0,0 178x63
           rect#pp-label-strut 29,0 0x63 fill none
           rect#pp-label-plate 0,0 178x63 fill #ffd200
+          text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0
           text#pp-label-text 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #0b0b0c
         text#pp-fc 200,10 0x0 "FC 597pp" body 30 w700 left/top #8d8d93
     group#accuracy-row 1490,610 0x0
@@ -3103,103 +2623,6 @@ group#card 0,0 1920x1080
       group#difficulty-chart 80,372 0x0
         group#skills-reveal 0,-20 320x190 clip
           group#skills-series 0,20 320x150
-            group#skills-layer0 0,0 0x0
-              rect#skills-layer0-bar 0,96.5 1.33x53.5 fill #e8c23a
-              rect#skills-layer0-bar 3.33,94.05 1.33x55.95 fill #e8c23a
-              rect#skills-layer0-bar 6.67,89.24 1.33x60.76 fill #e8c23a
-              rect#skills-layer0-bar 10,75.88 1.33x74.12 fill #e8c23a
-              rect#skills-layer0-bar 13.33,36.97 1.33x113.03 fill #e8c23a
-              rect#skills-layer0-bar 16.67,40.74 1.33x109.26 fill #e8c23a
-              rect#skills-layer0-bar 20,45.72 1.33x104.28 fill #e8c23a
-              rect#skills-layer0-bar 23.33,55.01 1.33x94.99 fill #e8c23a
-              rect#skills-layer0-bar 26.67,55.3 1.33x94.7 fill #e8c23a
-              rect#skills-layer0-bar 30,56.76 1.33x93.24 fill #e8c23a
-              rect#skills-layer0-bar 33.33,56.72 1.33x93.28 fill #e8c23a
-              rect#skills-layer0-bar 36.67,58.71 1.33x91.29 fill #e8c23a
-              rect#skills-layer0-bar 40,61.82 1.33x88.18 fill #e8c23a
-              rect#skills-layer0-bar 43.33,62.43 1.33x87.57 fill #e8c23a
-              rect#skills-layer0-bar 46.67,65.18 1.33x84.82 fill #e8c23a
-              rect#skills-layer0-bar 50,73 1.33x77 fill #e8c23a
-              rect#skills-layer0-bar 53.33,76.92 1.33x73.08 fill #e8c23a
-              rect#skills-layer0-bar 56.67,80 1.33x70 fill #e8c23a
-              rect#skills-layer0-bar 60,88.18 1.33x61.82 fill #e8c23a
-              rect#skills-layer0-bar 63.33,92.49 1.33x57.51 fill #e8c23a
-              rect#skills-layer0-bar 66.67,96 1.33x54 fill #e8c23a
-              rect#skills-layer0-bar 70,97.36 1.33x52.64 fill #e8c23a
-              rect#skills-layer0-bar 73.33,94.73 1.33x55.27 fill #e8c23a
-              rect#skills-layer0-bar 76.67,80.93 1.33x69.07 fill #e8c23a
-              rect#skills-layer0-bar 80,78.01 1.33x71.99 fill #e8c23a
-              rect#skills-layer0-bar 83.33,78.98 1.33x71.02 fill #e8c23a
-              rect#skills-layer0-bar 86.67,69.58 1.33x80.42 fill #e8c23a
-              rect#skills-layer0-bar 90,70.02 1.33x79.98 fill #e8c23a
-              rect#skills-layer0-bar 93.33,71.33 1.33x78.67 fill #e8c23a
-              rect#skills-layer0-bar 96.67,44.62 1.33x105.38 fill #e8c23a
-              rect#skills-layer0-bar 100,44.42 1.33x105.58 fill #e8c23a
-              rect#skills-layer0-bar 103.33,51.33 1.33x98.67 fill #e8c23a
-              rect#skills-layer0-bar 106.67,47.89 1.33x102.11 fill #e8c23a
-              rect#skills-layer0-bar 110,46.15 1.33x103.85 fill #e8c23a
-              rect#skills-layer0-bar 113.33,42.07 1.33x107.93 fill #e8c23a
-              rect#skills-layer0-bar 116.67,29.14 1.33x120.86 fill #e8c23a
-              rect#skills-layer0-bar 120,26.48 1.33x123.52 fill #e8c23a
-              rect#skills-layer0-bar 123.33,10.59 1.33x139.41 fill #e8c23a
-              rect#skills-layer0-bar 126.67,3.71 1.33x146.29 fill #e8c23a
-              rect#skills-layer0-bar 130,2.29 1.33x147.71 fill #e8c23a
-              rect#skills-layer0-bar 133.33,-1.15 1.33x151.15 fill #e8c23a
-              rect#skills-layer0-bar 136.67,0.3 1.33x149.7 fill #e8c23a
-              rect#skills-layer0-bar 140,6.86 1.33x143.14 fill #e8c23a
-              rect#skills-layer0-bar 143.33,32.41 1.33x117.59 fill #e8c23a
-              rect#skills-layer0-bar 146.67,41.27 1.33x108.73 fill #e8c23a
-              rect#skills-layer0-bar 150,40.96 1.33x109.04 fill #e8c23a
-              rect#skills-layer0-bar 153.33,43.86 1.33x106.14 fill #e8c23a
-              rect#skills-layer0-bar 156.67,53.42 1.33x96.58 fill #e8c23a
-              rect#skills-layer0-bar 160,40.24 1.33x109.76 fill #e8c23a
-              rect#skills-layer0-bar 163.33,42.68 1.33x107.32 fill #e8c23a
-              rect#skills-layer0-bar 166.67,43.58 1.33x106.42 fill #e8c23a
-              rect#skills-layer0-bar 170,45.09 1.33x104.91 fill #e8c23a
-              rect#skills-layer0-bar 173.33,41.58 1.33x108.42 fill #e8c23a
-              rect#skills-layer0-bar 176.67,50.46 1.33x99.54 fill #e8c23a
-              rect#skills-layer0-bar 180,60.41 1.33x89.59 fill #e8c23a
-              rect#skills-layer0-bar 183.33,65.55 1.33x84.45 fill #e8c23a
-              rect#skills-layer0-bar 186.67,74.23 1.33x75.77 fill #e8c23a
-              rect#skills-layer0-bar 190,75.17 1.33x74.83 fill #e8c23a
-              rect#skills-layer0-bar 193.33,75.44 1.33x74.56 fill #e8c23a
-              rect#skills-layer0-bar 196.67,56.82 1.33x93.18 fill #e8c23a
-              rect#skills-layer0-bar 200,38.99 1.33x111.01 fill #e8c23a
-              rect#skills-layer0-bar 203.33,29.13 1.33x120.87 fill #e8c23a
-              rect#skills-layer0-bar 206.67,23.17 1.33x126.83 fill #e8c23a
-              rect#skills-layer0-bar 210,14.03 1.33x135.97 fill #e8c23a
-              rect#skills-layer0-bar 213.33,18.77 1.33x131.23 fill #e8c23a
-              rect#skills-layer0-bar 216.67,23.33 1.33x126.67 fill #e8c23a
-              rect#skills-layer0-bar 220,18.69 1.33x131.31 fill #e8c23a
-              rect#skills-layer0-bar 223.33,20.73 1.33x129.27 fill #e8c23a
-              rect#skills-layer0-bar 226.67,21.89 1.33x128.11 fill #e8c23a
-              rect#skills-layer0-bar 230,25.32 1.33x124.68 fill #e8c23a
-              rect#skills-layer0-bar 233.33,31.93 1.33x118.07 fill #e8c23a
-              rect#skills-layer0-bar 236.67,35.05 1.33x114.95 fill #e8c23a
-              rect#skills-layer0-bar 240,30.75 1.33x119.25 fill #e8c23a
-              rect#skills-layer0-bar 243.33,29.61 1.33x120.39 fill #e8c23a
-              rect#skills-layer0-bar 246.67,27.67 1.33x122.33 fill #e8c23a
-              rect#skills-layer0-bar 250,24.3 1.33x125.7 fill #e8c23a
-              rect#skills-layer0-bar 253.33,21.01 1.33x128.99 fill #e8c23a
-              rect#skills-layer0-bar 256.67,49.86 1.33x100.14 fill #e8c23a
-              rect#skills-layer0-bar 260,45.19 1.33x104.81 fill #e8c23a
-              rect#skills-layer0-bar 263.33,47.15 1.33x102.85 fill #e8c23a
-              rect#skills-layer0-bar 266.67,52.69 1.33x97.31 fill #e8c23a
-              rect#skills-layer0-bar 270,46.87 1.33x103.13 fill #e8c23a
-              rect#skills-layer0-bar 273.33,55.4 1.33x94.6 fill #e8c23a
-              rect#skills-layer0-bar 276.67,63.47 1.33x86.53 fill #e8c23a
-              rect#skills-layer0-bar 280,62.79 1.33x87.21 fill #e8c23a
-              rect#skills-layer0-bar 283.33,60.2 1.33x89.8 fill #e8c23a
-              rect#skills-layer0-bar 286.67,62.11 1.33x87.89 fill #e8c23a
-              rect#skills-layer0-bar 290,54.75 1.33x95.25 fill #e8c23a
-              rect#skills-layer0-bar 293.33,50.24 1.33x99.76 fill #e8c23a
-              rect#skills-layer0-bar 296.67,50.66 1.33x99.34 fill #e8c23a
-              rect#skills-layer0-bar 300,43.9 1.33x106.1 fill #e8c23a
-              rect#skills-layer0-bar 303.33,43.82 1.33x106.18 fill #e8c23a
-              rect#skills-layer0-bar 306.67,46.61 1.33x103.39 fill #e8c23a
-              rect#skills-layer0-bar 310,66.05 1.33x83.95 fill #e8c23a
-              rect#skills-layer0-bar 313.33,106.48 1.33x43.52 fill #e8c23a
-              rect#skills-layer0-bar 316.67,109.56 1.33x40.44 fill #e8c23a
             group#skills-layer1 0,0 0x0
               rect#skills-layer1-bar 0,96.5 1.33x53.5 fill #ffd200
               rect#skills-layer1-bar 3.33,94.05 1.33x55.95 fill #ffd200
@@ -3660,6 +3083,7 @@ group#card 0,0 1920x1080
         group#pp-label 0,0 178x63
           rect#pp-label-strut 29,0 0x63 fill none
           rect#pp-label-plate 0,0 178x63 fill #ffd200
+          text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0
           text#pp-label-text 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #0b0b0c
         text#pp-fc 200,10 0x0 "FC 597pp" body 30 w700 left/top #8d8d93
     group#accuracy-row 1490,610 0x0
@@ -3726,103 +3150,6 @@ group#card 0,0 1920x1080
       group#difficulty-chart 80,372 0x0
         group#skills-reveal 0,-20 320x190 clip
           group#skills-series 0,20 320x150
-            group#skills-layer0 0,0 0x0
-              rect#skills-layer0-bar 0,96.5 1.33x53.5 fill #e8c23a
-              rect#skills-layer0-bar 3.33,94.05 1.33x55.95 fill #e8c23a
-              rect#skills-layer0-bar 6.67,89.24 1.33x60.76 fill #e8c23a
-              rect#skills-layer0-bar 10,75.88 1.33x74.12 fill #e8c23a
-              rect#skills-layer0-bar 13.33,36.97 1.33x113.03 fill #e8c23a
-              rect#skills-layer0-bar 16.67,40.74 1.33x109.26 fill #e8c23a
-              rect#skills-layer0-bar 20,45.72 1.33x104.28 fill #e8c23a
-              rect#skills-layer0-bar 23.33,55.01 1.33x94.99 fill #e8c23a
-              rect#skills-layer0-bar 26.67,55.3 1.33x94.7 fill #e8c23a
-              rect#skills-layer0-bar 30,56.76 1.33x93.24 fill #e8c23a
-              rect#skills-layer0-bar 33.33,56.72 1.33x93.28 fill #e8c23a
-              rect#skills-layer0-bar 36.67,58.71 1.33x91.29 fill #e8c23a
-              rect#skills-layer0-bar 40,61.82 1.33x88.18 fill #e8c23a
-              rect#skills-layer0-bar 43.33,62.43 1.33x87.57 fill #e8c23a
-              rect#skills-layer0-bar 46.67,65.18 1.33x84.82 fill #e8c23a
-              rect#skills-layer0-bar 50,73 1.33x77 fill #e8c23a
-              rect#skills-layer0-bar 53.33,76.92 1.33x73.08 fill #e8c23a
-              rect#skills-layer0-bar 56.67,80 1.33x70 fill #e8c23a
-              rect#skills-layer0-bar 60,88.18 1.33x61.82 fill #e8c23a
-              rect#skills-layer0-bar 63.33,92.49 1.33x57.51 fill #e8c23a
-              rect#skills-layer0-bar 66.67,96 1.33x54 fill #e8c23a
-              rect#skills-layer0-bar 70,97.36 1.33x52.64 fill #e8c23a
-              rect#skills-layer0-bar 73.33,94.73 1.33x55.27 fill #e8c23a
-              rect#skills-layer0-bar 76.67,80.93 1.33x69.07 fill #e8c23a
-              rect#skills-layer0-bar 80,78.01 1.33x71.99 fill #e8c23a
-              rect#skills-layer0-bar 83.33,78.98 1.33x71.02 fill #e8c23a
-              rect#skills-layer0-bar 86.67,69.58 1.33x80.42 fill #e8c23a
-              rect#skills-layer0-bar 90,70.02 1.33x79.98 fill #e8c23a
-              rect#skills-layer0-bar 93.33,71.33 1.33x78.67 fill #e8c23a
-              rect#skills-layer0-bar 96.67,44.62 1.33x105.38 fill #e8c23a
-              rect#skills-layer0-bar 100,44.42 1.33x105.58 fill #e8c23a
-              rect#skills-layer0-bar 103.33,51.33 1.33x98.67 fill #e8c23a
-              rect#skills-layer0-bar 106.67,47.89 1.33x102.11 fill #e8c23a
-              rect#skills-layer0-bar 110,46.15 1.33x103.85 fill #e8c23a
-              rect#skills-layer0-bar 113.33,42.07 1.33x107.93 fill #e8c23a
-              rect#skills-layer0-bar 116.67,29.14 1.33x120.86 fill #e8c23a
-              rect#skills-layer0-bar 120,26.48 1.33x123.52 fill #e8c23a
-              rect#skills-layer0-bar 123.33,10.59 1.33x139.41 fill #e8c23a
-              rect#skills-layer0-bar 126.67,3.71 1.33x146.29 fill #e8c23a
-              rect#skills-layer0-bar 130,2.29 1.33x147.71 fill #e8c23a
-              rect#skills-layer0-bar 133.33,-1.15 1.33x151.15 fill #e8c23a
-              rect#skills-layer0-bar 136.67,0.3 1.33x149.7 fill #e8c23a
-              rect#skills-layer0-bar 140,6.86 1.33x143.14 fill #e8c23a
-              rect#skills-layer0-bar 143.33,32.41 1.33x117.59 fill #e8c23a
-              rect#skills-layer0-bar 146.67,41.27 1.33x108.73 fill #e8c23a
-              rect#skills-layer0-bar 150,40.96 1.33x109.04 fill #e8c23a
-              rect#skills-layer0-bar 153.33,43.86 1.33x106.14 fill #e8c23a
-              rect#skills-layer0-bar 156.67,53.42 1.33x96.58 fill #e8c23a
-              rect#skills-layer0-bar 160,40.24 1.33x109.76 fill #e8c23a
-              rect#skills-layer0-bar 163.33,42.68 1.33x107.32 fill #e8c23a
-              rect#skills-layer0-bar 166.67,43.58 1.33x106.42 fill #e8c23a
-              rect#skills-layer0-bar 170,45.09 1.33x104.91 fill #e8c23a
-              rect#skills-layer0-bar 173.33,41.58 1.33x108.42 fill #e8c23a
-              rect#skills-layer0-bar 176.67,50.46 1.33x99.54 fill #e8c23a
-              rect#skills-layer0-bar 180,60.41 1.33x89.59 fill #e8c23a
-              rect#skills-layer0-bar 183.33,65.55 1.33x84.45 fill #e8c23a
-              rect#skills-layer0-bar 186.67,74.23 1.33x75.77 fill #e8c23a
-              rect#skills-layer0-bar 190,75.17 1.33x74.83 fill #e8c23a
-              rect#skills-layer0-bar 193.33,75.44 1.33x74.56 fill #e8c23a
-              rect#skills-layer0-bar 196.67,56.82 1.33x93.18 fill #e8c23a
-              rect#skills-layer0-bar 200,38.99 1.33x111.01 fill #e8c23a
-              rect#skills-layer0-bar 203.33,29.13 1.33x120.87 fill #e8c23a
-              rect#skills-layer0-bar 206.67,23.17 1.33x126.83 fill #e8c23a
-              rect#skills-layer0-bar 210,14.03 1.33x135.97 fill #e8c23a
-              rect#skills-layer0-bar 213.33,18.77 1.33x131.23 fill #e8c23a
-              rect#skills-layer0-bar 216.67,23.33 1.33x126.67 fill #e8c23a
-              rect#skills-layer0-bar 220,18.69 1.33x131.31 fill #e8c23a
-              rect#skills-layer0-bar 223.33,20.73 1.33x129.27 fill #e8c23a
-              rect#skills-layer0-bar 226.67,21.89 1.33x128.11 fill #e8c23a
-              rect#skills-layer0-bar 230,25.32 1.33x124.68 fill #e8c23a
-              rect#skills-layer0-bar 233.33,31.93 1.33x118.07 fill #e8c23a
-              rect#skills-layer0-bar 236.67,35.05 1.33x114.95 fill #e8c23a
-              rect#skills-layer0-bar 240,30.75 1.33x119.25 fill #e8c23a
-              rect#skills-layer0-bar 243.33,29.61 1.33x120.39 fill #e8c23a
-              rect#skills-layer0-bar 246.67,27.67 1.33x122.33 fill #e8c23a
-              rect#skills-layer0-bar 250,24.3 1.33x125.7 fill #e8c23a
-              rect#skills-layer0-bar 253.33,21.01 1.33x128.99 fill #e8c23a
-              rect#skills-layer0-bar 256.67,49.86 1.33x100.14 fill #e8c23a
-              rect#skills-layer0-bar 260,45.19 1.33x104.81 fill #e8c23a
-              rect#skills-layer0-bar 263.33,47.15 1.33x102.85 fill #e8c23a
-              rect#skills-layer0-bar 266.67,52.69 1.33x97.31 fill #e8c23a
-              rect#skills-layer0-bar 270,46.87 1.33x103.13 fill #e8c23a
-              rect#skills-layer0-bar 273.33,55.4 1.33x94.6 fill #e8c23a
-              rect#skills-layer0-bar 276.67,63.47 1.33x86.53 fill #e8c23a
-              rect#skills-layer0-bar 280,62.79 1.33x87.21 fill #e8c23a
-              rect#skills-layer0-bar 283.33,60.2 1.33x89.8 fill #e8c23a
-              rect#skills-layer0-bar 286.67,62.11 1.33x87.89 fill #e8c23a
-              rect#skills-layer0-bar 290,54.75 1.33x95.25 fill #e8c23a
-              rect#skills-layer0-bar 293.33,50.24 1.33x99.76 fill #e8c23a
-              rect#skills-layer0-bar 296.67,50.66 1.33x99.34 fill #e8c23a
-              rect#skills-layer0-bar 300,43.9 1.33x106.1 fill #e8c23a
-              rect#skills-layer0-bar 303.33,43.82 1.33x106.18 fill #e8c23a
-              rect#skills-layer0-bar 306.67,46.61 1.33x103.39 fill #e8c23a
-              rect#skills-layer0-bar 310,66.05 1.33x83.95 fill #e8c23a
-              rect#skills-layer0-bar 313.33,106.48 1.33x43.52 fill #e8c23a
-              rect#skills-layer0-bar 316.67,109.56 1.33x40.44 fill #e8c23a
             group#skills-layer1 0,0 0x0
               rect#skills-layer1-bar 0,96.5 1.33x53.5 fill #ffd200
               rect#skills-layer1-bar 3.33,94.05 1.33x55.95 fill #ffd200
@@ -4283,6 +3610,7 @@ group#card 0,0 1920x1080
         group#pp-label 0,0 178x63
           rect#pp-label-strut 29,0 0x63 fill none
           rect#pp-label-plate 0,0 178x63 fill #ffd200
+          text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0
           text#pp-label-text 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #0b0b0c
         text#pp-fc 200,10 0x0 "FC 597pp" body 30 w700 left/top #8d8d93
     group#accuracy-row 1490,610 0x0
@@ -4349,103 +3677,6 @@ group#card 0,0 1920x1080
       group#difficulty-chart 80,372 0x0
         group#skills-reveal 0,-20 320x190 clip
           group#skills-series 0,20 320x150
-            group#skills-layer0 0,0 0x0
-              rect#skills-layer0-bar 0,96.5 1.33x53.5 fill #e8c23a
-              rect#skills-layer0-bar 3.33,94.05 1.33x55.95 fill #e8c23a
-              rect#skills-layer0-bar 6.67,89.24 1.33x60.76 fill #e8c23a
-              rect#skills-layer0-bar 10,75.88 1.33x74.12 fill #e8c23a
-              rect#skills-layer0-bar 13.33,36.97 1.33x113.03 fill #e8c23a
-              rect#skills-layer0-bar 16.67,40.74 1.33x109.26 fill #e8c23a
-              rect#skills-layer0-bar 20,45.72 1.33x104.28 fill #e8c23a
-              rect#skills-layer0-bar 23.33,55.01 1.33x94.99 fill #e8c23a
-              rect#skills-layer0-bar 26.67,55.3 1.33x94.7 fill #e8c23a
-              rect#skills-layer0-bar 30,56.76 1.33x93.24 fill #e8c23a
-              rect#skills-layer0-bar 33.33,56.72 1.33x93.28 fill #e8c23a
-              rect#skills-layer0-bar 36.67,58.71 1.33x91.29 fill #e8c23a
-              rect#skills-layer0-bar 40,61.82 1.33x88.18 fill #e8c23a
-              rect#skills-layer0-bar 43.33,62.43 1.33x87.57 fill #e8c23a
-              rect#skills-layer0-bar 46.67,65.18 1.33x84.82 fill #e8c23a
-              rect#skills-layer0-bar 50,73 1.33x77 fill #e8c23a
-              rect#skills-layer0-bar 53.33,76.92 1.33x73.08 fill #e8c23a
-              rect#skills-layer0-bar 56.67,80 1.33x70 fill #e8c23a
-              rect#skills-layer0-bar 60,88.18 1.33x61.82 fill #e8c23a
-              rect#skills-layer0-bar 63.33,92.49 1.33x57.51 fill #e8c23a
-              rect#skills-layer0-bar 66.67,96 1.33x54 fill #e8c23a
-              rect#skills-layer0-bar 70,97.36 1.33x52.64 fill #e8c23a
-              rect#skills-layer0-bar 73.33,94.73 1.33x55.27 fill #e8c23a
-              rect#skills-layer0-bar 76.67,80.93 1.33x69.07 fill #e8c23a
-              rect#skills-layer0-bar 80,78.01 1.33x71.99 fill #e8c23a
-              rect#skills-layer0-bar 83.33,78.98 1.33x71.02 fill #e8c23a
-              rect#skills-layer0-bar 86.67,69.58 1.33x80.42 fill #e8c23a
-              rect#skills-layer0-bar 90,70.02 1.33x79.98 fill #e8c23a
-              rect#skills-layer0-bar 93.33,71.33 1.33x78.67 fill #e8c23a
-              rect#skills-layer0-bar 96.67,44.62 1.33x105.38 fill #e8c23a
-              rect#skills-layer0-bar 100,44.42 1.33x105.58 fill #e8c23a
-              rect#skills-layer0-bar 103.33,51.33 1.33x98.67 fill #e8c23a
-              rect#skills-layer0-bar 106.67,47.89 1.33x102.11 fill #e8c23a
-              rect#skills-layer0-bar 110,46.15 1.33x103.85 fill #e8c23a
-              rect#skills-layer0-bar 113.33,42.07 1.33x107.93 fill #e8c23a
-              rect#skills-layer0-bar 116.67,29.14 1.33x120.86 fill #e8c23a
-              rect#skills-layer0-bar 120,26.48 1.33x123.52 fill #e8c23a
-              rect#skills-layer0-bar 123.33,10.59 1.33x139.41 fill #e8c23a
-              rect#skills-layer0-bar 126.67,3.71 1.33x146.29 fill #e8c23a
-              rect#skills-layer0-bar 130,2.29 1.33x147.71 fill #e8c23a
-              rect#skills-layer0-bar 133.33,-1.15 1.33x151.15 fill #e8c23a
-              rect#skills-layer0-bar 136.67,0.3 1.33x149.7 fill #e8c23a
-              rect#skills-layer0-bar 140,6.86 1.33x143.14 fill #e8c23a
-              rect#skills-layer0-bar 143.33,32.41 1.33x117.59 fill #e8c23a
-              rect#skills-layer0-bar 146.67,41.27 1.33x108.73 fill #e8c23a
-              rect#skills-layer0-bar 150,40.96 1.33x109.04 fill #e8c23a
-              rect#skills-layer0-bar 153.33,43.86 1.33x106.14 fill #e8c23a
-              rect#skills-layer0-bar 156.67,53.42 1.33x96.58 fill #e8c23a
-              rect#skills-layer0-bar 160,40.24 1.33x109.76 fill #e8c23a
-              rect#skills-layer0-bar 163.33,42.68 1.33x107.32 fill #e8c23a
-              rect#skills-layer0-bar 166.67,43.58 1.33x106.42 fill #e8c23a
-              rect#skills-layer0-bar 170,45.09 1.33x104.91 fill #e8c23a
-              rect#skills-layer0-bar 173.33,41.58 1.33x108.42 fill #e8c23a
-              rect#skills-layer0-bar 176.67,50.46 1.33x99.54 fill #e8c23a
-              rect#skills-layer0-bar 180,60.41 1.33x89.59 fill #e8c23a
-              rect#skills-layer0-bar 183.33,65.55 1.33x84.45 fill #e8c23a
-              rect#skills-layer0-bar 186.67,74.23 1.33x75.77 fill #e8c23a
-              rect#skills-layer0-bar 190,75.17 1.33x74.83 fill #e8c23a
-              rect#skills-layer0-bar 193.33,75.44 1.33x74.56 fill #e8c23a
-              rect#skills-layer0-bar 196.67,56.82 1.33x93.18 fill #e8c23a
-              rect#skills-layer0-bar 200,38.99 1.33x111.01 fill #e8c23a
-              rect#skills-layer0-bar 203.33,29.13 1.33x120.87 fill #e8c23a
-              rect#skills-layer0-bar 206.67,23.17 1.33x126.83 fill #e8c23a
-              rect#skills-layer0-bar 210,14.03 1.33x135.97 fill #e8c23a
-              rect#skills-layer0-bar 213.33,18.77 1.33x131.23 fill #e8c23a
-              rect#skills-layer0-bar 216.67,23.33 1.33x126.67 fill #e8c23a
-              rect#skills-layer0-bar 220,18.69 1.33x131.31 fill #e8c23a
-              rect#skills-layer0-bar 223.33,20.73 1.33x129.27 fill #e8c23a
-              rect#skills-layer0-bar 226.67,21.89 1.33x128.11 fill #e8c23a
-              rect#skills-layer0-bar 230,25.32 1.33x124.68 fill #e8c23a
-              rect#skills-layer0-bar 233.33,31.93 1.33x118.07 fill #e8c23a
-              rect#skills-layer0-bar 236.67,35.05 1.33x114.95 fill #e8c23a
-              rect#skills-layer0-bar 240,30.75 1.33x119.25 fill #e8c23a
-              rect#skills-layer0-bar 243.33,29.61 1.33x120.39 fill #e8c23a
-              rect#skills-layer0-bar 246.67,27.67 1.33x122.33 fill #e8c23a
-              rect#skills-layer0-bar 250,24.3 1.33x125.7 fill #e8c23a
-              rect#skills-layer0-bar 253.33,21.01 1.33x128.99 fill #e8c23a
-              rect#skills-layer0-bar 256.67,49.86 1.33x100.14 fill #e8c23a
-              rect#skills-layer0-bar 260,45.19 1.33x104.81 fill #e8c23a
-              rect#skills-layer0-bar 263.33,47.15 1.33x102.85 fill #e8c23a
-              rect#skills-layer0-bar 266.67,52.69 1.33x97.31 fill #e8c23a
-              rect#skills-layer0-bar 270,46.87 1.33x103.13 fill #e8c23a
-              rect#skills-layer0-bar 273.33,55.4 1.33x94.6 fill #e8c23a
-              rect#skills-layer0-bar 276.67,63.47 1.33x86.53 fill #e8c23a
-              rect#skills-layer0-bar 280,62.79 1.33x87.21 fill #e8c23a
-              rect#skills-layer0-bar 283.33,60.2 1.33x89.8 fill #e8c23a
-              rect#skills-layer0-bar 286.67,62.11 1.33x87.89 fill #e8c23a
-              rect#skills-layer0-bar 290,54.75 1.33x95.25 fill #e8c23a
-              rect#skills-layer0-bar 293.33,50.24 1.33x99.76 fill #e8c23a
-              rect#skills-layer0-bar 296.67,50.66 1.33x99.34 fill #e8c23a
-              rect#skills-layer0-bar 300,43.9 1.33x106.1 fill #e8c23a
-              rect#skills-layer0-bar 303.33,43.82 1.33x106.18 fill #e8c23a
-              rect#skills-layer0-bar 306.67,46.61 1.33x103.39 fill #e8c23a
-              rect#skills-layer0-bar 310,66.05 1.33x83.95 fill #e8c23a
-              rect#skills-layer0-bar 313.33,106.48 1.33x43.52 fill #e8c23a
-              rect#skills-layer0-bar 316.67,109.56 1.33x40.44 fill #e8c23a
             group#skills-layer1 0,0 0x0
               rect#skills-layer1-bar 0,96.5 1.33x53.5 fill #ffd200
               rect#skills-layer1-bar 3.33,94.05 1.33x55.95 fill #ffd200
@@ -4906,6 +4137,7 @@ group#card 0,0 1920x1080
         group#pp-label 0,0 178x63
           rect#pp-label-strut 29,0 0x63 fill none
           rect#pp-label-plate 0,0 178x63 fill #ffd200
+          text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0
           text#pp-label-text 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #0b0b0c
         text#pp-fc 200,10 0x0 "FC 597pp" body 30 w700 left/top #8d8d93
     group#accuracy-row 1490,610 0x0
@@ -4972,103 +4204,6 @@ group#card 0,0 1920x1080
       group#difficulty-chart 80,372 0x0
         group#skills-reveal 0,-20 320x190 clip
           group#skills-series 0,20 320x150
-            group#skills-layer0 0,0 0x0
-              rect#skills-layer0-bar 0,96.5 1.33x53.5 fill #e8c23a
-              rect#skills-layer0-bar 3.33,94.05 1.33x55.95 fill #e8c23a
-              rect#skills-layer0-bar 6.67,89.24 1.33x60.76 fill #e8c23a
-              rect#skills-layer0-bar 10,75.88 1.33x74.12 fill #e8c23a
-              rect#skills-layer0-bar 13.33,36.97 1.33x113.03 fill #e8c23a
-              rect#skills-layer0-bar 16.67,40.74 1.33x109.26 fill #e8c23a
-              rect#skills-layer0-bar 20,45.72 1.33x104.28 fill #e8c23a
-              rect#skills-layer0-bar 23.33,55.01 1.33x94.99 fill #e8c23a
-              rect#skills-layer0-bar 26.67,55.3 1.33x94.7 fill #e8c23a
-              rect#skills-layer0-bar 30,56.76 1.33x93.24 fill #e8c23a
-              rect#skills-layer0-bar 33.33,56.72 1.33x93.28 fill #e8c23a
-              rect#skills-layer0-bar 36.67,58.71 1.33x91.29 fill #e8c23a
-              rect#skills-layer0-bar 40,61.82 1.33x88.18 fill #e8c23a
-              rect#skills-layer0-bar 43.33,62.43 1.33x87.57 fill #e8c23a
-              rect#skills-layer0-bar 46.67,65.18 1.33x84.82 fill #e8c23a
-              rect#skills-layer0-bar 50,73 1.33x77 fill #e8c23a
-              rect#skills-layer0-bar 53.33,76.92 1.33x73.08 fill #e8c23a
-              rect#skills-layer0-bar 56.67,80 1.33x70 fill #e8c23a
-              rect#skills-layer0-bar 60,88.18 1.33x61.82 fill #e8c23a
-              rect#skills-layer0-bar 63.33,92.49 1.33x57.51 fill #e8c23a
-              rect#skills-layer0-bar 66.67,96 1.33x54 fill #e8c23a
-              rect#skills-layer0-bar 70,97.36 1.33x52.64 fill #e8c23a
-              rect#skills-layer0-bar 73.33,94.73 1.33x55.27 fill #e8c23a
-              rect#skills-layer0-bar 76.67,80.93 1.33x69.07 fill #e8c23a
-              rect#skills-layer0-bar 80,78.01 1.33x71.99 fill #e8c23a
-              rect#skills-layer0-bar 83.33,78.98 1.33x71.02 fill #e8c23a
-              rect#skills-layer0-bar 86.67,69.58 1.33x80.42 fill #e8c23a
-              rect#skills-layer0-bar 90,70.02 1.33x79.98 fill #e8c23a
-              rect#skills-layer0-bar 93.33,71.33 1.33x78.67 fill #e8c23a
-              rect#skills-layer0-bar 96.67,44.62 1.33x105.38 fill #e8c23a
-              rect#skills-layer0-bar 100,44.42 1.33x105.58 fill #e8c23a
-              rect#skills-layer0-bar 103.33,51.33 1.33x98.67 fill #e8c23a
-              rect#skills-layer0-bar 106.67,47.89 1.33x102.11 fill #e8c23a
-              rect#skills-layer0-bar 110,46.15 1.33x103.85 fill #e8c23a
-              rect#skills-layer0-bar 113.33,42.07 1.33x107.93 fill #e8c23a
-              rect#skills-layer0-bar 116.67,29.14 1.33x120.86 fill #e8c23a
-              rect#skills-layer0-bar 120,26.48 1.33x123.52 fill #e8c23a
-              rect#skills-layer0-bar 123.33,10.59 1.33x139.41 fill #e8c23a
-              rect#skills-layer0-bar 126.67,3.71 1.33x146.29 fill #e8c23a
-              rect#skills-layer0-bar 130,2.29 1.33x147.71 fill #e8c23a
-              rect#skills-layer0-bar 133.33,-1.15 1.33x151.15 fill #e8c23a
-              rect#skills-layer0-bar 136.67,0.3 1.33x149.7 fill #e8c23a
-              rect#skills-layer0-bar 140,6.86 1.33x143.14 fill #e8c23a
-              rect#skills-layer0-bar 143.33,32.41 1.33x117.59 fill #e8c23a
-              rect#skills-layer0-bar 146.67,41.27 1.33x108.73 fill #e8c23a
-              rect#skills-layer0-bar 150,40.96 1.33x109.04 fill #e8c23a
-              rect#skills-layer0-bar 153.33,43.86 1.33x106.14 fill #e8c23a
-              rect#skills-layer0-bar 156.67,53.42 1.33x96.58 fill #e8c23a
-              rect#skills-layer0-bar 160,40.24 1.33x109.76 fill #e8c23a
-              rect#skills-layer0-bar 163.33,42.68 1.33x107.32 fill #e8c23a
-              rect#skills-layer0-bar 166.67,43.58 1.33x106.42 fill #e8c23a
-              rect#skills-layer0-bar 170,45.09 1.33x104.91 fill #e8c23a
-              rect#skills-layer0-bar 173.33,41.58 1.33x108.42 fill #e8c23a
-              rect#skills-layer0-bar 176.67,50.46 1.33x99.54 fill #e8c23a
-              rect#skills-layer0-bar 180,60.41 1.33x89.59 fill #e8c23a
-              rect#skills-layer0-bar 183.33,65.55 1.33x84.45 fill #e8c23a
-              rect#skills-layer0-bar 186.67,74.23 1.33x75.77 fill #e8c23a
-              rect#skills-layer0-bar 190,75.17 1.33x74.83 fill #e8c23a
-              rect#skills-layer0-bar 193.33,75.44 1.33x74.56 fill #e8c23a
-              rect#skills-layer0-bar 196.67,56.82 1.33x93.18 fill #e8c23a
-              rect#skills-layer0-bar 200,38.99 1.33x111.01 fill #e8c23a
-              rect#skills-layer0-bar 203.33,29.13 1.33x120.87 fill #e8c23a
-              rect#skills-layer0-bar 206.67,23.17 1.33x126.83 fill #e8c23a
-              rect#skills-layer0-bar 210,14.03 1.33x135.97 fill #e8c23a
-              rect#skills-layer0-bar 213.33,18.77 1.33x131.23 fill #e8c23a
-              rect#skills-layer0-bar 216.67,23.33 1.33x126.67 fill #e8c23a
-              rect#skills-layer0-bar 220,18.69 1.33x131.31 fill #e8c23a
-              rect#skills-layer0-bar 223.33,20.73 1.33x129.27 fill #e8c23a
-              rect#skills-layer0-bar 226.67,21.89 1.33x128.11 fill #e8c23a
-              rect#skills-layer0-bar 230,25.32 1.33x124.68 fill #e8c23a
-              rect#skills-layer0-bar 233.33,31.93 1.33x118.07 fill #e8c23a
-              rect#skills-layer0-bar 236.67,35.05 1.33x114.95 fill #e8c23a
-              rect#skills-layer0-bar 240,30.75 1.33x119.25 fill #e8c23a
-              rect#skills-layer0-bar 243.33,29.61 1.33x120.39 fill #e8c23a
-              rect#skills-layer0-bar 246.67,27.67 1.33x122.33 fill #e8c23a
-              rect#skills-layer0-bar 250,24.3 1.33x125.7 fill #e8c23a
-              rect#skills-layer0-bar 253.33,21.01 1.33x128.99 fill #e8c23a
-              rect#skills-layer0-bar 256.67,49.86 1.33x100.14 fill #e8c23a
-              rect#skills-layer0-bar 260,45.19 1.33x104.81 fill #e8c23a
-              rect#skills-layer0-bar 263.33,47.15 1.33x102.85 fill #e8c23a
-              rect#skills-layer0-bar 266.67,52.69 1.33x97.31 fill #e8c23a
-              rect#skills-layer0-bar 270,46.87 1.33x103.13 fill #e8c23a
-              rect#skills-layer0-bar 273.33,55.4 1.33x94.6 fill #e8c23a
-              rect#skills-layer0-bar 276.67,63.47 1.33x86.53 fill #e8c23a
-              rect#skills-layer0-bar 280,62.79 1.33x87.21 fill #e8c23a
-              rect#skills-layer0-bar 283.33,60.2 1.33x89.8 fill #e8c23a
-              rect#skills-layer0-bar 286.67,62.11 1.33x87.89 fill #e8c23a
-              rect#skills-layer0-bar 290,54.75 1.33x95.25 fill #e8c23a
-              rect#skills-layer0-bar 293.33,50.24 1.33x99.76 fill #e8c23a
-              rect#skills-layer0-bar 296.67,50.66 1.33x99.34 fill #e8c23a
-              rect#skills-layer0-bar 300,43.9 1.33x106.1 fill #e8c23a
-              rect#skills-layer0-bar 303.33,43.82 1.33x106.18 fill #e8c23a
-              rect#skills-layer0-bar 306.67,46.61 1.33x103.39 fill #e8c23a
-              rect#skills-layer0-bar 310,66.05 1.33x83.95 fill #e8c23a
-              rect#skills-layer0-bar 313.33,106.48 1.33x43.52 fill #e8c23a
-              rect#skills-layer0-bar 316.67,109.56 1.33x40.44 fill #e8c23a
             group#skills-layer1 0,0 0x0
               rect#skills-layer1-bar 0,96.5 1.33x53.5 fill #ffd200
               rect#skills-layer1-bar 3.33,94.05 1.33x55.95 fill #ffd200
@@ -5530,6 +4665,7 @@ group#card 0,0 1920x1080
         group#pp-label 0,0 178x63
           rect#pp-label-strut 29,0 0x63 fill none
           rect#pp-label-plate 0,0 178x63 fill #ffd200
+          text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0
           text#pp-label-text 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #0b0b0c
         text#pp-fc 200,10 0x0 "FC 597pp" body 30 w700 left/top #8d8d93
     group#accuracy-row 1490,610 0x0
@@ -6244,103 +5380,6 @@ group#card 0,0 1920x1080
       group#graph-chart 80,446 0x0
         group#graph-reveal 0,-20 680x270 clip
           group#graph-series 0,20 680x230
-            group#graph-layer0 0,0 0x0
-              rect#graph-layer0-bar 0,147.96 5.08x82.04 fill #e8c23a
-              rect#graph-layer0-bar 7.08,144.21 5.08x85.79 fill #e8c23a
-              rect#graph-layer0-bar 14.17,136.83 5.08x93.17 fill #e8c23a
-              rect#graph-layer0-bar 21.25,116.36 5.08x113.64 fill #e8c23a
-              rect#graph-layer0-bar 28.33,56.69 5.08x173.31 fill #e8c23a
-              rect#graph-layer0-bar 35.42,62.46 5.08x167.54 fill #e8c23a
-              rect#graph-layer0-bar 42.5,70.1 5.08x159.9 fill #e8c23a
-              rect#graph-layer0-bar 49.58,84.35 5.08x145.65 fill #e8c23a
-              rect#graph-layer0-bar 56.67,84.8 5.08x145.2 fill #e8c23a
-              rect#graph-layer0-bar 63.75,87.04 5.08x142.96 fill #e8c23a
-              rect#graph-layer0-bar 70.83,86.97 5.08x143.03 fill #e8c23a
-              rect#graph-layer0-bar 77.92,90.02 5.08x139.98 fill #e8c23a
-              rect#graph-layer0-bar 85,94.79 5.08x135.21 fill #e8c23a
-              rect#graph-layer0-bar 92.08,95.73 5.08x134.27 fill #e8c23a
-              rect#graph-layer0-bar 99.17,99.94 5.08x130.06 fill #e8c23a
-              rect#graph-layer0-bar 106.25,111.93 5.08x118.07 fill #e8c23a
-              rect#graph-layer0-bar 113.33,117.94 5.08x112.06 fill #e8c23a
-              rect#graph-layer0-bar 120.42,122.67 5.08x107.33 fill #e8c23a
-              rect#graph-layer0-bar 127.5,135.21 5.08x94.79 fill #e8c23a
-              rect#graph-layer0-bar 134.58,141.82 5.08x88.18 fill #e8c23a
-              rect#graph-layer0-bar 141.67,147.2 5.08x82.8 fill #e8c23a
-              rect#graph-layer0-bar 148.75,149.28 5.08x80.72 fill #e8c23a
-              rect#graph-layer0-bar 155.83,145.25 5.08x84.75 fill #e8c23a
-              rect#graph-layer0-bar 162.92,124.09 5.08x105.91 fill #e8c23a
-              rect#graph-layer0-bar 170,119.61 5.08x110.39 fill #e8c23a
-              rect#graph-layer0-bar 177.08,121.11 5.08x108.89 fill #e8c23a
-              rect#graph-layer0-bar 184.17,106.69 5.08x123.31 fill #e8c23a
-              rect#graph-layer0-bar 191.25,107.37 5.08x122.63 fill #e8c23a
-              rect#graph-layer0-bar 198.33,109.38 5.08x120.62 fill #e8c23a
-              rect#graph-layer0-bar 205.42,68.42 5.08x161.58 fill #e8c23a
-              rect#graph-layer0-bar 212.5,68.11 5.08x161.89 fill #e8c23a
-              rect#graph-layer0-bar 219.58,78.71 5.08x151.29 fill #e8c23a
-              rect#graph-layer0-bar 226.67,73.43 5.08x156.57 fill #e8c23a
-              rect#graph-layer0-bar 233.75,70.76 5.08x159.24 fill #e8c23a
-              rect#graph-layer0-bar 240.83,64.51 5.08x165.49 fill #e8c23a
-              rect#graph-layer0-bar 247.92,44.68 5.08x185.32 fill #e8c23a
-              rect#graph-layer0-bar 255,40.61 5.08x189.39 fill #e8c23a
-              rect#graph-layer0-bar 262.08,16.23 5.08x213.77 fill #e8c23a
-              rect#graph-layer0-bar 269.17,5.68 5.08x224.32 fill #e8c23a
-              rect#graph-layer0-bar 276.25,3.52 5.08x226.48 fill #e8c23a
-              rect#graph-layer0-bar 283.33,-1.76 5.08x231.76 fill #e8c23a
-              rect#graph-layer0-bar 290.42,0.47 5.08x229.53 fill #e8c23a
-              rect#graph-layer0-bar 297.5,10.51 5.08x219.49 fill #e8c23a
-              rect#graph-layer0-bar 304.58,49.69 5.08x180.31 fill #e8c23a
-              rect#graph-layer0-bar 311.67,63.28 5.08x166.72 fill #e8c23a
-              rect#graph-layer0-bar 318.75,62.81 5.08x167.19 fill #e8c23a
-              rect#graph-layer0-bar 325.83,67.26 5.08x162.74 fill #e8c23a
-              rect#graph-layer0-bar 332.92,81.91 5.08x148.09 fill #e8c23a
-              rect#graph-layer0-bar 340,61.7 5.08x168.3 fill #e8c23a
-              rect#graph-layer0-bar 347.08,65.44 5.08x164.56 fill #e8c23a
-              rect#graph-layer0-bar 354.17,66.82 5.08x163.18 fill #e8c23a
-              rect#graph-layer0-bar 361.25,69.14 5.08x160.86 fill #e8c23a
-              rect#graph-layer0-bar 368.33,63.75 5.08x166.25 fill #e8c23a
-              rect#graph-layer0-bar 375.42,77.38 5.08x152.62 fill #e8c23a
-              rect#graph-layer0-bar 382.5,92.63 5.08x137.37 fill #e8c23a
-              rect#graph-layer0-bar 389.58,100.52 5.08x129.48 fill #e8c23a
-              rect#graph-layer0-bar 396.67,113.82 5.08x116.18 fill #e8c23a
-              rect#graph-layer0-bar 403.75,115.25 5.08x114.75 fill #e8c23a
-              rect#graph-layer0-bar 410.83,115.67 5.08x114.33 fill #e8c23a
-              rect#graph-layer0-bar 417.92,87.12 5.08x142.88 fill #e8c23a
-              rect#graph-layer0-bar 425,59.79 5.08x170.21 fill #e8c23a
-              rect#graph-layer0-bar 432.08,44.67 5.08x185.33 fill #e8c23a
-              rect#graph-layer0-bar 439.17,35.53 5.08x194.47 fill #e8c23a
-              rect#graph-layer0-bar 446.25,21.52 5.08x208.48 fill #e8c23a
-              rect#graph-layer0-bar 453.33,28.78 5.08x201.22 fill #e8c23a
-              rect#graph-layer0-bar 460.42,35.77 5.08x194.23 fill #e8c23a
-              rect#graph-layer0-bar 467.5,28.65 5.08x201.35 fill #e8c23a
-              rect#graph-layer0-bar 474.58,31.78 5.08x198.22 fill #e8c23a
-              rect#graph-layer0-bar 481.67,33.57 5.08x196.43 fill #e8c23a
-              rect#graph-layer0-bar 488.75,38.82 5.08x191.18 fill #e8c23a
-              rect#graph-layer0-bar 495.83,48.97 5.08x181.03 fill #e8c23a
-              rect#graph-layer0-bar 502.92,53.75 5.08x176.25 fill #e8c23a
-              rect#graph-layer0-bar 510,47.14 5.08x182.86 fill #e8c23a
-              rect#graph-layer0-bar 517.08,45.4 5.08x184.6 fill #e8c23a
-              rect#graph-layer0-bar 524.17,42.43 5.08x187.57 fill #e8c23a
-              rect#graph-layer0-bar 531.25,37.27 5.08x192.73 fill #e8c23a
-              rect#graph-layer0-bar 538.33,32.22 5.08x197.78 fill #e8c23a
-              rect#graph-layer0-bar 545.42,76.45 5.08x153.55 fill #e8c23a
-              rect#graph-layer0-bar 552.5,69.29 5.08x160.71 fill #e8c23a
-              rect#graph-layer0-bar 559.58,72.3 5.08x157.7 fill #e8c23a
-              rect#graph-layer0-bar 566.67,80.79 5.08x149.21 fill #e8c23a
-              rect#graph-layer0-bar 573.75,71.87 5.08x158.13 fill #e8c23a
-              rect#graph-layer0-bar 580.83,84.94 5.08x145.06 fill #e8c23a
-              rect#graph-layer0-bar 587.92,97.32 5.08x132.68 fill #e8c23a
-              rect#graph-layer0-bar 595,96.28 5.08x133.72 fill #e8c23a
-              rect#graph-layer0-bar 602.08,92.3 5.08x137.7 fill #e8c23a
-              rect#graph-layer0-bar 609.17,95.24 5.08x134.76 fill #e8c23a
-              rect#graph-layer0-bar 616.25,83.94 5.08x146.06 fill #e8c23a
-              rect#graph-layer0-bar 623.33,77.04 5.08x152.96 fill #e8c23a
-              rect#graph-layer0-bar 630.42,77.68 5.08x152.32 fill #e8c23a
-              rect#graph-layer0-bar 637.5,67.31 5.08x162.69 fill #e8c23a
-              rect#graph-layer0-bar 644.58,67.2 5.08x162.8 fill #e8c23a
-              rect#graph-layer0-bar 651.67,71.47 5.08x158.53 fill #e8c23a
-              rect#graph-layer0-bar 658.75,101.28 5.08x128.72 fill #e8c23a
-              rect#graph-layer0-bar 665.83,163.27 5.08x66.73 fill #e8c23a
-              rect#graph-layer0-bar 672.92,167.99 5.08x62.01 fill #e8c23a
             group#graph-layer1 0,0 0x0
               rect#graph-layer1-bar 0,147.96 5.08x82.04 fill #ffd200
               rect#graph-layer1-bar 7.08,144.21 5.08x85.79 fill #ffd200
@@ -6680,6 +5719,7 @@ group#card 0,0 1920x1080
         group#pp-label 0,0 178x63
           rect#pp-label-strut 29,0 0x63 fill none
           rect#pp-label-plate 0,0 178x63 fill #ffd200
+          text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0
           text#pp-label-text 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #0b0b0c
         text#pp-ss 200,10 0x0 "SS pp" body 30 w700 left/top #8d8d93
     group#accuracy-row 1490,610 0x0
@@ -6758,103 +5798,6 @@ group#card 0,0 1920x1080
       group#graph-chart 80,446 0x0
         group#graph-reveal 0,-20 680x270 clip
           group#graph-series 0,20 680x230
-            group#graph-layer0 0,0 0x0
-              rect#graph-layer0-bar 0,147.96 5.08x82.04 fill #e8c23a
-              rect#graph-layer0-bar 7.08,144.21 5.08x85.79 fill #e8c23a
-              rect#graph-layer0-bar 14.17,136.83 5.08x93.17 fill #e8c23a
-              rect#graph-layer0-bar 21.25,116.36 5.08x113.64 fill #e8c23a
-              rect#graph-layer0-bar 28.33,56.69 5.08x173.31 fill #e8c23a
-              rect#graph-layer0-bar 35.42,62.46 5.08x167.54 fill #e8c23a
-              rect#graph-layer0-bar 42.5,70.1 5.08x159.9 fill #e8c23a
-              rect#graph-layer0-bar 49.58,84.35 5.08x145.65 fill #e8c23a
-              rect#graph-layer0-bar 56.67,84.8 5.08x145.2 fill #e8c23a
-              rect#graph-layer0-bar 63.75,87.04 5.08x142.96 fill #e8c23a
-              rect#graph-layer0-bar 70.83,86.97 5.08x143.03 fill #e8c23a
-              rect#graph-layer0-bar 77.92,90.02 5.08x139.98 fill #e8c23a
-              rect#graph-layer0-bar 85,94.79 5.08x135.21 fill #e8c23a
-              rect#graph-layer0-bar 92.08,95.73 5.08x134.27 fill #e8c23a
-              rect#graph-layer0-bar 99.17,99.94 5.08x130.06 fill #e8c23a
-              rect#graph-layer0-bar 106.25,111.93 5.08x118.07 fill #e8c23a
-              rect#graph-layer0-bar 113.33,117.94 5.08x112.06 fill #e8c23a
-              rect#graph-layer0-bar 120.42,122.67 5.08x107.33 fill #e8c23a
-              rect#graph-layer0-bar 127.5,135.21 5.08x94.79 fill #e8c23a
-              rect#graph-layer0-bar 134.58,141.82 5.08x88.18 fill #e8c23a
-              rect#graph-layer0-bar 141.67,147.2 5.08x82.8 fill #e8c23a
-              rect#graph-layer0-bar 148.75,149.28 5.08x80.72 fill #e8c23a
-              rect#graph-layer0-bar 155.83,145.25 5.08x84.75 fill #e8c23a
-              rect#graph-layer0-bar 162.92,124.09 5.08x105.91 fill #e8c23a
-              rect#graph-layer0-bar 170,119.61 5.08x110.39 fill #e8c23a
-              rect#graph-layer0-bar 177.08,121.11 5.08x108.89 fill #e8c23a
-              rect#graph-layer0-bar 184.17,106.69 5.08x123.31 fill #e8c23a
-              rect#graph-layer0-bar 191.25,107.37 5.08x122.63 fill #e8c23a
-              rect#graph-layer0-bar 198.33,109.38 5.08x120.62 fill #e8c23a
-              rect#graph-layer0-bar 205.42,68.42 5.08x161.58 fill #e8c23a
-              rect#graph-layer0-bar 212.5,68.11 5.08x161.89 fill #e8c23a
-              rect#graph-layer0-bar 219.58,78.71 5.08x151.29 fill #e8c23a
-              rect#graph-layer0-bar 226.67,73.43 5.08x156.57 fill #e8c23a
-              rect#graph-layer0-bar 233.75,70.76 5.08x159.24 fill #e8c23a
-              rect#graph-layer0-bar 240.83,64.51 5.08x165.49 fill #e8c23a
-              rect#graph-layer0-bar 247.92,44.68 5.08x185.32 fill #e8c23a
-              rect#graph-layer0-bar 255,40.61 5.08x189.39 fill #e8c23a
-              rect#graph-layer0-bar 262.08,16.23 5.08x213.77 fill #e8c23a
-              rect#graph-layer0-bar 269.17,5.68 5.08x224.32 fill #e8c23a
-              rect#graph-layer0-bar 276.25,3.52 5.08x226.48 fill #e8c23a
-              rect#graph-layer0-bar 283.33,-1.76 5.08x231.76 fill #e8c23a
-              rect#graph-layer0-bar 290.42,0.47 5.08x229.53 fill #e8c23a
-              rect#graph-layer0-bar 297.5,10.51 5.08x219.49 fill #e8c23a
-              rect#graph-layer0-bar 304.58,49.69 5.08x180.31 fill #e8c23a
-              rect#graph-layer0-bar 311.67,63.28 5.08x166.72 fill #e8c23a
-              rect#graph-layer0-bar 318.75,62.81 5.08x167.19 fill #e8c23a
-              rect#graph-layer0-bar 325.83,67.26 5.08x162.74 fill #e8c23a
-              rect#graph-layer0-bar 332.92,81.91 5.08x148.09 fill #e8c23a
-              rect#graph-layer0-bar 340,61.7 5.08x168.3 fill #e8c23a
-              rect#graph-layer0-bar 347.08,65.44 5.08x164.56 fill #e8c23a
-              rect#graph-layer0-bar 354.17,66.82 5.08x163.18 fill #e8c23a
-              rect#graph-layer0-bar 361.25,69.14 5.08x160.86 fill #e8c23a
-              rect#graph-layer0-bar 368.33,63.75 5.08x166.25 fill #e8c23a
-              rect#graph-layer0-bar 375.42,77.38 5.08x152.62 fill #e8c23a
-              rect#graph-layer0-bar 382.5,92.63 5.08x137.37 fill #e8c23a
-              rect#graph-layer0-bar 389.58,100.52 5.08x129.48 fill #e8c23a
-              rect#graph-layer0-bar 396.67,113.82 5.08x116.18 fill #e8c23a
-              rect#graph-layer0-bar 403.75,115.25 5.08x114.75 fill #e8c23a
-              rect#graph-layer0-bar 410.83,115.67 5.08x114.33 fill #e8c23a
-              rect#graph-layer0-bar 417.92,87.12 5.08x142.88 fill #e8c23a
-              rect#graph-layer0-bar 425,59.79 5.08x170.21 fill #e8c23a
-              rect#graph-layer0-bar 432.08,44.67 5.08x185.33 fill #e8c23a
-              rect#graph-layer0-bar 439.17,35.53 5.08x194.47 fill #e8c23a
-              rect#graph-layer0-bar 446.25,21.52 5.08x208.48 fill #e8c23a
-              rect#graph-layer0-bar 453.33,28.78 5.08x201.22 fill #e8c23a
-              rect#graph-layer0-bar 460.42,35.77 5.08x194.23 fill #e8c23a
-              rect#graph-layer0-bar 467.5,28.65 5.08x201.35 fill #e8c23a
-              rect#graph-layer0-bar 474.58,31.78 5.08x198.22 fill #e8c23a
-              rect#graph-layer0-bar 481.67,33.57 5.08x196.43 fill #e8c23a
-              rect#graph-layer0-bar 488.75,38.82 5.08x191.18 fill #e8c23a
-              rect#graph-layer0-bar 495.83,48.97 5.08x181.03 fill #e8c23a
-              rect#graph-layer0-bar 502.92,53.75 5.08x176.25 fill #e8c23a
-              rect#graph-layer0-bar 510,47.14 5.08x182.86 fill #e8c23a
-              rect#graph-layer0-bar 517.08,45.4 5.08x184.6 fill #e8c23a
-              rect#graph-layer0-bar 524.17,42.43 5.08x187.57 fill #e8c23a
-              rect#graph-layer0-bar 531.25,37.27 5.08x192.73 fill #e8c23a
-              rect#graph-layer0-bar 538.33,32.22 5.08x197.78 fill #e8c23a
-              rect#graph-layer0-bar 545.42,76.45 5.08x153.55 fill #e8c23a
-              rect#graph-layer0-bar 552.5,69.29 5.08x160.71 fill #e8c23a
-              rect#graph-layer0-bar 559.58,72.3 5.08x157.7 fill #e8c23a
-              rect#graph-layer0-bar 566.67,80.79 5.08x149.21 fill #e8c23a
-              rect#graph-layer0-bar 573.75,71.87 5.08x158.13 fill #e8c23a
-              rect#graph-layer0-bar 580.83,84.94 5.08x145.06 fill #e8c23a
-              rect#graph-layer0-bar 587.92,97.32 5.08x132.68 fill #e8c23a
-              rect#graph-layer0-bar 595,96.28 5.08x133.72 fill #e8c23a
-              rect#graph-layer0-bar 602.08,92.3 5.08x137.7 fill #e8c23a
-              rect#graph-layer0-bar 609.17,95.24 5.08x134.76 fill #e8c23a
-              rect#graph-layer0-bar 616.25,83.94 5.08x146.06 fill #e8c23a
-              rect#graph-layer0-bar 623.33,77.04 5.08x152.96 fill #e8c23a
-              rect#graph-layer0-bar 630.42,77.68 5.08x152.32 fill #e8c23a
-              rect#graph-layer0-bar 637.5,67.31 5.08x162.69 fill #e8c23a
-              rect#graph-layer0-bar 644.58,67.2 5.08x162.8 fill #e8c23a
-              rect#graph-layer0-bar 651.67,71.47 5.08x158.53 fill #e8c23a
-              rect#graph-layer0-bar 658.75,101.28 5.08x128.72 fill #e8c23a
-              rect#graph-layer0-bar 665.83,163.27 5.08x66.73 fill #e8c23a
-              rect#graph-layer0-bar 672.92,167.99 5.08x62.01 fill #e8c23a
             group#graph-layer1 0,0 0x0
               rect#graph-layer1-bar 0,147.96 5.08x82.04 fill #ffd200
               rect#graph-layer1-bar 7.08,144.21 5.08x85.79 fill #ffd200
@@ -7199,6 +6142,7 @@ group#card 0,0 1920x1080
         group#pp-label 0,0 178x63
           rect#pp-label-strut 29,0 0x63 fill none
           rect#pp-label-plate 0,0 178x63 fill #ffd200
+          text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0
           text#pp-label-text 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #0b0b0c
         text#pp-fc 200,10 0x0 "FC 597pp" body 30 w700 left/top #8d8d93
     group#accuracy-row 1490,610 0x0
@@ -7475,103 +6419,6 @@ group#card 0,0 1920x1080
       group#difficulty-chart 80,372 0x0
         group#skills-reveal 0,-20 320x190 clip
           group#skills-series 0,20 320x150
-            group#skills-layer0 0,0 0x0
-              rect#skills-layer0-bar 0,96.5 1.33x53.5 fill #e8c23a
-              rect#skills-layer0-bar 3.33,94.05 1.33x55.95 fill #e8c23a
-              rect#skills-layer0-bar 6.67,89.24 1.33x60.76 fill #e8c23a
-              rect#skills-layer0-bar 10,75.88 1.33x74.12 fill #e8c23a
-              rect#skills-layer0-bar 13.33,36.97 1.33x113.03 fill #e8c23a
-              rect#skills-layer0-bar 16.67,40.74 1.33x109.26 fill #e8c23a
-              rect#skills-layer0-bar 20,45.72 1.33x104.28 fill #e8c23a
-              rect#skills-layer0-bar 23.33,55.01 1.33x94.99 fill #e8c23a
-              rect#skills-layer0-bar 26.67,55.3 1.33x94.7 fill #e8c23a
-              rect#skills-layer0-bar 30,56.76 1.33x93.24 fill #e8c23a
-              rect#skills-layer0-bar 33.33,56.72 1.33x93.28 fill #e8c23a
-              rect#skills-layer0-bar 36.67,58.71 1.33x91.29 fill #e8c23a
-              rect#skills-layer0-bar 40,61.82 1.33x88.18 fill #e8c23a
-              rect#skills-layer0-bar 43.33,62.43 1.33x87.57 fill #e8c23a
-              rect#skills-layer0-bar 46.67,65.18 1.33x84.82 fill #e8c23a
-              rect#skills-layer0-bar 50,73 1.33x77 fill #e8c23a
-              rect#skills-layer0-bar 53.33,76.92 1.33x73.08 fill #e8c23a
-              rect#skills-layer0-bar 56.67,80 1.33x70 fill #e8c23a
-              rect#skills-layer0-bar 60,88.18 1.33x61.82 fill #e8c23a
-              rect#skills-layer0-bar 63.33,92.49 1.33x57.51 fill #e8c23a
-              rect#skills-layer0-bar 66.67,96 1.33x54 fill #e8c23a
-              rect#skills-layer0-bar 70,97.36 1.33x52.64 fill #e8c23a
-              rect#skills-layer0-bar 73.33,94.73 1.33x55.27 fill #e8c23a
-              rect#skills-layer0-bar 76.67,80.93 1.33x69.07 fill #e8c23a
-              rect#skills-layer0-bar 80,78.01 1.33x71.99 fill #e8c23a
-              rect#skills-layer0-bar 83.33,78.98 1.33x71.02 fill #e8c23a
-              rect#skills-layer0-bar 86.67,69.58 1.33x80.42 fill #e8c23a
-              rect#skills-layer0-bar 90,70.02 1.33x79.98 fill #e8c23a
-              rect#skills-layer0-bar 93.33,71.33 1.33x78.67 fill #e8c23a
-              rect#skills-layer0-bar 96.67,44.62 1.33x105.38 fill #e8c23a
-              rect#skills-layer0-bar 100,44.42 1.33x105.58 fill #e8c23a
-              rect#skills-layer0-bar 103.33,51.33 1.33x98.67 fill #e8c23a
-              rect#skills-layer0-bar 106.67,47.89 1.33x102.11 fill #e8c23a
-              rect#skills-layer0-bar 110,46.15 1.33x103.85 fill #e8c23a
-              rect#skills-layer0-bar 113.33,42.07 1.33x107.93 fill #e8c23a
-              rect#skills-layer0-bar 116.67,29.14 1.33x120.86 fill #e8c23a
-              rect#skills-layer0-bar 120,26.48 1.33x123.52 fill #e8c23a
-              rect#skills-layer0-bar 123.33,10.59 1.33x139.41 fill #e8c23a
-              rect#skills-layer0-bar 126.67,3.71 1.33x146.29 fill #e8c23a
-              rect#skills-layer0-bar 130,2.29 1.33x147.71 fill #e8c23a
-              rect#skills-layer0-bar 133.33,-1.15 1.33x151.15 fill #e8c23a
-              rect#skills-layer0-bar 136.67,0.3 1.33x149.7 fill #e8c23a
-              rect#skills-layer0-bar 140,6.86 1.33x143.14 fill #e8c23a
-              rect#skills-layer0-bar 143.33,32.41 1.33x117.59 fill #e8c23a
-              rect#skills-layer0-bar 146.67,41.27 1.33x108.73 fill #e8c23a
-              rect#skills-layer0-bar 150,40.96 1.33x109.04 fill #e8c23a
-              rect#skills-layer0-bar 153.33,43.86 1.33x106.14 fill #e8c23a
-              rect#skills-layer0-bar 156.67,53.42 1.33x96.58 fill #e8c23a
-              rect#skills-layer0-bar 160,40.24 1.33x109.76 fill #e8c23a
-              rect#skills-layer0-bar 163.33,42.68 1.33x107.32 fill #e8c23a
-              rect#skills-layer0-bar 166.67,43.58 1.33x106.42 fill #e8c23a
-              rect#skills-layer0-bar 170,45.09 1.33x104.91 fill #e8c23a
-              rect#skills-layer0-bar 173.33,41.58 1.33x108.42 fill #e8c23a
-              rect#skills-layer0-bar 176.67,50.46 1.33x99.54 fill #e8c23a
-              rect#skills-layer0-bar 180,60.41 1.33x89.59 fill #e8c23a
-              rect#skills-layer0-bar 183.33,65.55 1.33x84.45 fill #e8c23a
-              rect#skills-layer0-bar 186.67,74.23 1.33x75.77 fill #e8c23a
-              rect#skills-layer0-bar 190,75.17 1.33x74.83 fill #e8c23a
-              rect#skills-layer0-bar 193.33,75.44 1.33x74.56 fill #e8c23a
-              rect#skills-layer0-bar 196.67,56.82 1.33x93.18 fill #e8c23a
-              rect#skills-layer0-bar 200,38.99 1.33x111.01 fill #e8c23a
-              rect#skills-layer0-bar 203.33,29.13 1.33x120.87 fill #e8c23a
-              rect#skills-layer0-bar 206.67,23.17 1.33x126.83 fill #e8c23a
-              rect#skills-layer0-bar 210,14.03 1.33x135.97 fill #e8c23a
-              rect#skills-layer0-bar 213.33,18.77 1.33x131.23 fill #e8c23a
-              rect#skills-layer0-bar 216.67,23.33 1.33x126.67 fill #e8c23a
-              rect#skills-layer0-bar 220,18.69 1.33x131.31 fill #e8c23a
-              rect#skills-layer0-bar 223.33,20.73 1.33x129.27 fill #e8c23a
-              rect#skills-layer0-bar 226.67,21.89 1.33x128.11 fill #e8c23a
-              rect#skills-layer0-bar 230,25.32 1.33x124.68 fill #e8c23a
-              rect#skills-layer0-bar 233.33,31.93 1.33x118.07 fill #e8c23a
-              rect#skills-layer0-bar 236.67,35.05 1.33x114.95 fill #e8c23a
-              rect#skills-layer0-bar 240,30.75 1.33x119.25 fill #e8c23a
-              rect#skills-layer0-bar 243.33,29.61 1.33x120.39 fill #e8c23a
-              rect#skills-layer0-bar 246.67,27.67 1.33x122.33 fill #e8c23a
-              rect#skills-layer0-bar 250,24.3 1.33x125.7 fill #e8c23a
-              rect#skills-layer0-bar 253.33,21.01 1.33x128.99 fill #e8c23a
-              rect#skills-layer0-bar 256.67,49.86 1.33x100.14 fill #e8c23a
-              rect#skills-layer0-bar 260,45.19 1.33x104.81 fill #e8c23a
-              rect#skills-layer0-bar 263.33,47.15 1.33x102.85 fill #e8c23a
-              rect#skills-layer0-bar 266.67,52.69 1.33x97.31 fill #e8c23a
-              rect#skills-layer0-bar 270,46.87 1.33x103.13 fill #e8c23a
-              rect#skills-layer0-bar 273.33,55.4 1.33x94.6 fill #e8c23a
-              rect#skills-layer0-bar 276.67,63.47 1.33x86.53 fill #e8c23a
-              rect#skills-layer0-bar 280,62.79 1.33x87.21 fill #e8c23a
-              rect#skills-layer0-bar 283.33,60.2 1.33x89.8 fill #e8c23a
-              rect#skills-layer0-bar 286.67,62.11 1.33x87.89 fill #e8c23a
-              rect#skills-layer0-bar 290,54.75 1.33x95.25 fill #e8c23a
-              rect#skills-layer0-bar 293.33,50.24 1.33x99.76 fill #e8c23a
-              rect#skills-layer0-bar 296.67,50.66 1.33x99.34 fill #e8c23a
-              rect#skills-layer0-bar 300,43.9 1.33x106.1 fill #e8c23a
-              rect#skills-layer0-bar 303.33,43.82 1.33x106.18 fill #e8c23a
-              rect#skills-layer0-bar 306.67,46.61 1.33x103.39 fill #e8c23a
-              rect#skills-layer0-bar 310,66.05 1.33x83.95 fill #e8c23a
-              rect#skills-layer0-bar 313.33,106.48 1.33x43.52 fill #e8c23a
-              rect#skills-layer0-bar 316.67,109.56 1.33x40.44 fill #e8c23a
             group#skills-layer1 0,0 0x0
               rect#skills-layer1-bar 0,96.5 1.33x53.5 fill #ffd200
               rect#skills-layer1-bar 3.33,94.05 1.33x55.95 fill #ffd200
@@ -8032,6 +6879,7 @@ group#card 0,0 1920x1080
         group#pp-label 0,0 178x63
           rect#pp-label-strut 29,0 0x63 fill none
           rect#pp-label-plate 0,0 178x63 fill #ffd200
+          text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0
           text#pp-label-text 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #0b0b0c
         text#pp-fc 200,10 0x0 "FC 597pp" body 30 w700 left/top #8d8d93
     group#accuracy-row 1490,610 0x0
@@ -8098,103 +6946,6 @@ group#card 0,0 1920x1080
       group#difficulty-chart 80,372 0x0
         group#skills-reveal 0,-20 320x190 clip
           group#skills-series 0,20 320x150
-            group#skills-layer0 0,0 0x0
-              rect#skills-layer0-bar 0,96.5 1.33x53.5 fill #e8c23a
-              rect#skills-layer0-bar 3.33,94.05 1.33x55.95 fill #e8c23a
-              rect#skills-layer0-bar 6.67,89.24 1.33x60.76 fill #e8c23a
-              rect#skills-layer0-bar 10,75.88 1.33x74.12 fill #e8c23a
-              rect#skills-layer0-bar 13.33,36.97 1.33x113.03 fill #e8c23a
-              rect#skills-layer0-bar 16.67,40.74 1.33x109.26 fill #e8c23a
-              rect#skills-layer0-bar 20,45.72 1.33x104.28 fill #e8c23a
-              rect#skills-layer0-bar 23.33,55.01 1.33x94.99 fill #e8c23a
-              rect#skills-layer0-bar 26.67,55.3 1.33x94.7 fill #e8c23a
-              rect#skills-layer0-bar 30,56.76 1.33x93.24 fill #e8c23a
-              rect#skills-layer0-bar 33.33,56.72 1.33x93.28 fill #e8c23a
-              rect#skills-layer0-bar 36.67,58.71 1.33x91.29 fill #e8c23a
-              rect#skills-layer0-bar 40,61.82 1.33x88.18 fill #e8c23a
-              rect#skills-layer0-bar 43.33,62.43 1.33x87.57 fill #e8c23a
-              rect#skills-layer0-bar 46.67,65.18 1.33x84.82 fill #e8c23a
-              rect#skills-layer0-bar 50,73 1.33x77 fill #e8c23a
-              rect#skills-layer0-bar 53.33,76.92 1.33x73.08 fill #e8c23a
-              rect#skills-layer0-bar 56.67,80 1.33x70 fill #e8c23a
-              rect#skills-layer0-bar 60,88.18 1.33x61.82 fill #e8c23a
-              rect#skills-layer0-bar 63.33,92.49 1.33x57.51 fill #e8c23a
-              rect#skills-layer0-bar 66.67,96 1.33x54 fill #e8c23a
-              rect#skills-layer0-bar 70,97.36 1.33x52.64 fill #e8c23a
-              rect#skills-layer0-bar 73.33,94.73 1.33x55.27 fill #e8c23a
-              rect#skills-layer0-bar 76.67,80.93 1.33x69.07 fill #e8c23a
-              rect#skills-layer0-bar 80,78.01 1.33x71.99 fill #e8c23a
-              rect#skills-layer0-bar 83.33,78.98 1.33x71.02 fill #e8c23a
-              rect#skills-layer0-bar 86.67,69.58 1.33x80.42 fill #e8c23a
-              rect#skills-layer0-bar 90,70.02 1.33x79.98 fill #e8c23a
-              rect#skills-layer0-bar 93.33,71.33 1.33x78.67 fill #e8c23a
-              rect#skills-layer0-bar 96.67,44.62 1.33x105.38 fill #e8c23a
-              rect#skills-layer0-bar 100,44.42 1.33x105.58 fill #e8c23a
-              rect#skills-layer0-bar 103.33,51.33 1.33x98.67 fill #e8c23a
-              rect#skills-layer0-bar 106.67,47.89 1.33x102.11 fill #e8c23a
-              rect#skills-layer0-bar 110,46.15 1.33x103.85 fill #e8c23a
-              rect#skills-layer0-bar 113.33,42.07 1.33x107.93 fill #e8c23a
-              rect#skills-layer0-bar 116.67,29.14 1.33x120.86 fill #e8c23a
-              rect#skills-layer0-bar 120,26.48 1.33x123.52 fill #e8c23a
-              rect#skills-layer0-bar 123.33,10.59 1.33x139.41 fill #e8c23a
-              rect#skills-layer0-bar 126.67,3.71 1.33x146.29 fill #e8c23a
-              rect#skills-layer0-bar 130,2.29 1.33x147.71 fill #e8c23a
-              rect#skills-layer0-bar 133.33,-1.15 1.33x151.15 fill #e8c23a
-              rect#skills-layer0-bar 136.67,0.3 1.33x149.7 fill #e8c23a
-              rect#skills-layer0-bar 140,6.86 1.33x143.14 fill #e8c23a
-              rect#skills-layer0-bar 143.33,32.41 1.33x117.59 fill #e8c23a
-              rect#skills-layer0-bar 146.67,41.27 1.33x108.73 fill #e8c23a
-              rect#skills-layer0-bar 150,40.96 1.33x109.04 fill #e8c23a
-              rect#skills-layer0-bar 153.33,43.86 1.33x106.14 fill #e8c23a
-              rect#skills-layer0-bar 156.67,53.42 1.33x96.58 fill #e8c23a
-              rect#skills-layer0-bar 160,40.24 1.33x109.76 fill #e8c23a
-              rect#skills-layer0-bar 163.33,42.68 1.33x107.32 fill #e8c23a
-              rect#skills-layer0-bar 166.67,43.58 1.33x106.42 fill #e8c23a
-              rect#skills-layer0-bar 170,45.09 1.33x104.91 fill #e8c23a
-              rect#skills-layer0-bar 173.33,41.58 1.33x108.42 fill #e8c23a
-              rect#skills-layer0-bar 176.67,50.46 1.33x99.54 fill #e8c23a
-              rect#skills-layer0-bar 180,60.41 1.33x89.59 fill #e8c23a
-              rect#skills-layer0-bar 183.33,65.55 1.33x84.45 fill #e8c23a
-              rect#skills-layer0-bar 186.67,74.23 1.33x75.77 fill #e8c23a
-              rect#skills-layer0-bar 190,75.17 1.33x74.83 fill #e8c23a
-              rect#skills-layer0-bar 193.33,75.44 1.33x74.56 fill #e8c23a
-              rect#skills-layer0-bar 196.67,56.82 1.33x93.18 fill #e8c23a
-              rect#skills-layer0-bar 200,38.99 1.33x111.01 fill #e8c23a
-              rect#skills-layer0-bar 203.33,29.13 1.33x120.87 fill #e8c23a
-              rect#skills-layer0-bar 206.67,23.17 1.33x126.83 fill #e8c23a
-              rect#skills-layer0-bar 210,14.03 1.33x135.97 fill #e8c23a
-              rect#skills-layer0-bar 213.33,18.77 1.33x131.23 fill #e8c23a
-              rect#skills-layer0-bar 216.67,23.33 1.33x126.67 fill #e8c23a
-              rect#skills-layer0-bar 220,18.69 1.33x131.31 fill #e8c23a
-              rect#skills-layer0-bar 223.33,20.73 1.33x129.27 fill #e8c23a
-              rect#skills-layer0-bar 226.67,21.89 1.33x128.11 fill #e8c23a
-              rect#skills-layer0-bar 230,25.32 1.33x124.68 fill #e8c23a
-              rect#skills-layer0-bar 233.33,31.93 1.33x118.07 fill #e8c23a
-              rect#skills-layer0-bar 236.67,35.05 1.33x114.95 fill #e8c23a
-              rect#skills-layer0-bar 240,30.75 1.33x119.25 fill #e8c23a
-              rect#skills-layer0-bar 243.33,29.61 1.33x120.39 fill #e8c23a
-              rect#skills-layer0-bar 246.67,27.67 1.33x122.33 fill #e8c23a
-              rect#skills-layer0-bar 250,24.3 1.33x125.7 fill #e8c23a
-              rect#skills-layer0-bar 253.33,21.01 1.33x128.99 fill #e8c23a
-              rect#skills-layer0-bar 256.67,49.86 1.33x100.14 fill #e8c23a
-              rect#skills-layer0-bar 260,45.19 1.33x104.81 fill #e8c23a
-              rect#skills-layer0-bar 263.33,47.15 1.33x102.85 fill #e8c23a
-              rect#skills-layer0-bar 266.67,52.69 1.33x97.31 fill #e8c23a
-              rect#skills-layer0-bar 270,46.87 1.33x103.13 fill #e8c23a
-              rect#skills-layer0-bar 273.33,55.4 1.33x94.6 fill #e8c23a
-              rect#skills-layer0-bar 276.67,63.47 1.33x86.53 fill #e8c23a
-              rect#skills-layer0-bar 280,62.79 1.33x87.21 fill #e8c23a
-              rect#skills-layer0-bar 283.33,60.2 1.33x89.8 fill #e8c23a
-              rect#skills-layer0-bar 286.67,62.11 1.33x87.89 fill #e8c23a
-              rect#skills-layer0-bar 290,54.75 1.33x95.25 fill #e8c23a
-              rect#skills-layer0-bar 293.33,50.24 1.33x99.76 fill #e8c23a
-              rect#skills-layer0-bar 296.67,50.66 1.33x99.34 fill #e8c23a
-              rect#skills-layer0-bar 300,43.9 1.33x106.1 fill #e8c23a
-              rect#skills-layer0-bar 303.33,43.82 1.33x106.18 fill #e8c23a
-              rect#skills-layer0-bar 306.67,46.61 1.33x103.39 fill #e8c23a
-              rect#skills-layer0-bar 310,66.05 1.33x83.95 fill #e8c23a
-              rect#skills-layer0-bar 313.33,106.48 1.33x43.52 fill #e8c23a
-              rect#skills-layer0-bar 316.67,109.56 1.33x40.44 fill #e8c23a
             group#skills-layer1 0,0 0x0
               rect#skills-layer1-bar 0,96.5 1.33x53.5 fill #ffd200
               rect#skills-layer1-bar 3.33,94.05 1.33x55.95 fill #ffd200
@@ -8643,6 +7394,7 @@ group#card 0,0 1920x1080
         group#pp-label 0,0 178x63
           rect#pp-label-strut 29,0 0x63 fill none
           rect#pp-label-plate 0,0 178x63 fill #ffd200
+          text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0
           text#pp-label-text 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #0b0b0c
         text#pp-fc 200,10 0x0 "FC 597pp" body 30 w700 left/top #8d8d93
     group#accuracy-row 1490,610 0x0
@@ -8709,103 +7461,6 @@ group#card 0,0 1920x1080
       group#difficulty-chart 80,372 0x0
         group#skills-reveal 0,-20 320x190 clip
           group#skills-series 0,20 320x150
-            group#skills-layer0 0,0 0x0
-              rect#skills-layer0-bar 0,96.5 1.33x53.5 fill #e8c23a
-              rect#skills-layer0-bar 3.33,94.05 1.33x55.95 fill #e8c23a
-              rect#skills-layer0-bar 6.67,89.24 1.33x60.76 fill #e8c23a
-              rect#skills-layer0-bar 10,75.88 1.33x74.12 fill #e8c23a
-              rect#skills-layer0-bar 13.33,36.97 1.33x113.03 fill #e8c23a
-              rect#skills-layer0-bar 16.67,40.74 1.33x109.26 fill #e8c23a
-              rect#skills-layer0-bar 20,45.72 1.33x104.28 fill #e8c23a
-              rect#skills-layer0-bar 23.33,55.01 1.33x94.99 fill #e8c23a
-              rect#skills-layer0-bar 26.67,55.3 1.33x94.7 fill #e8c23a
-              rect#skills-layer0-bar 30,56.76 1.33x93.24 fill #e8c23a
-              rect#skills-layer0-bar 33.33,56.72 1.33x93.28 fill #e8c23a
-              rect#skills-layer0-bar 36.67,58.71 1.33x91.29 fill #e8c23a
-              rect#skills-layer0-bar 40,61.82 1.33x88.18 fill #e8c23a
-              rect#skills-layer0-bar 43.33,62.43 1.33x87.57 fill #e8c23a
-              rect#skills-layer0-bar 46.67,65.18 1.33x84.82 fill #e8c23a
-              rect#skills-layer0-bar 50,73 1.33x77 fill #e8c23a
-              rect#skills-layer0-bar 53.33,76.92 1.33x73.08 fill #e8c23a
-              rect#skills-layer0-bar 56.67,80 1.33x70 fill #e8c23a
-              rect#skills-layer0-bar 60,88.18 1.33x61.82 fill #e8c23a
-              rect#skills-layer0-bar 63.33,92.49 1.33x57.51 fill #e8c23a
-              rect#skills-layer0-bar 66.67,96 1.33x54 fill #e8c23a
-              rect#skills-layer0-bar 70,97.36 1.33x52.64 fill #e8c23a
-              rect#skills-layer0-bar 73.33,94.73 1.33x55.27 fill #e8c23a
-              rect#skills-layer0-bar 76.67,80.93 1.33x69.07 fill #e8c23a
-              rect#skills-layer0-bar 80,78.01 1.33x71.99 fill #e8c23a
-              rect#skills-layer0-bar 83.33,78.98 1.33x71.02 fill #e8c23a
-              rect#skills-layer0-bar 86.67,69.58 1.33x80.42 fill #e8c23a
-              rect#skills-layer0-bar 90,70.02 1.33x79.98 fill #e8c23a
-              rect#skills-layer0-bar 93.33,71.33 1.33x78.67 fill #e8c23a
-              rect#skills-layer0-bar 96.67,44.62 1.33x105.38 fill #e8c23a
-              rect#skills-layer0-bar 100,44.42 1.33x105.58 fill #e8c23a
-              rect#skills-layer0-bar 103.33,51.33 1.33x98.67 fill #e8c23a
-              rect#skills-layer0-bar 106.67,47.89 1.33x102.11 fill #e8c23a
-              rect#skills-layer0-bar 110,46.15 1.33x103.85 fill #e8c23a
-              rect#skills-layer0-bar 113.33,42.07 1.33x107.93 fill #e8c23a
-              rect#skills-layer0-bar 116.67,29.14 1.33x120.86 fill #e8c23a
-              rect#skills-layer0-bar 120,26.48 1.33x123.52 fill #e8c23a
-              rect#skills-layer0-bar 123.33,10.59 1.33x139.41 fill #e8c23a
-              rect#skills-layer0-bar 126.67,3.71 1.33x146.29 fill #e8c23a
-              rect#skills-layer0-bar 130,2.29 1.33x147.71 fill #e8c23a
-              rect#skills-layer0-bar 133.33,-1.15 1.33x151.15 fill #e8c23a
-              rect#skills-layer0-bar 136.67,0.3 1.33x149.7 fill #e8c23a
-              rect#skills-layer0-bar 140,6.86 1.33x143.14 fill #e8c23a
-              rect#skills-layer0-bar 143.33,32.41 1.33x117.59 fill #e8c23a
-              rect#skills-layer0-bar 146.67,41.27 1.33x108.73 fill #e8c23a
-              rect#skills-layer0-bar 150,40.96 1.33x109.04 fill #e8c23a
-              rect#skills-layer0-bar 153.33,43.86 1.33x106.14 fill #e8c23a
-              rect#skills-layer0-bar 156.67,53.42 1.33x96.58 fill #e8c23a
-              rect#skills-layer0-bar 160,40.24 1.33x109.76 fill #e8c23a
-              rect#skills-layer0-bar 163.33,42.68 1.33x107.32 fill #e8c23a
-              rect#skills-layer0-bar 166.67,43.58 1.33x106.42 fill #e8c23a
-              rect#skills-layer0-bar 170,45.09 1.33x104.91 fill #e8c23a
-              rect#skills-layer0-bar 173.33,41.58 1.33x108.42 fill #e8c23a
-              rect#skills-layer0-bar 176.67,50.46 1.33x99.54 fill #e8c23a
-              rect#skills-layer0-bar 180,60.41 1.33x89.59 fill #e8c23a
-              rect#skills-layer0-bar 183.33,65.55 1.33x84.45 fill #e8c23a
-              rect#skills-layer0-bar 186.67,74.23 1.33x75.77 fill #e8c23a
-              rect#skills-layer0-bar 190,75.17 1.33x74.83 fill #e8c23a
-              rect#skills-layer0-bar 193.33,75.44 1.33x74.56 fill #e8c23a
-              rect#skills-layer0-bar 196.67,56.82 1.33x93.18 fill #e8c23a
-              rect#skills-layer0-bar 200,38.99 1.33x111.01 fill #e8c23a
-              rect#skills-layer0-bar 203.33,29.13 1.33x120.87 fill #e8c23a
-              rect#skills-layer0-bar 206.67,23.17 1.33x126.83 fill #e8c23a
-              rect#skills-layer0-bar 210,14.03 1.33x135.97 fill #e8c23a
-              rect#skills-layer0-bar 213.33,18.77 1.33x131.23 fill #e8c23a
-              rect#skills-layer0-bar 216.67,23.33 1.33x126.67 fill #e8c23a
-              rect#skills-layer0-bar 220,18.69 1.33x131.31 fill #e8c23a
-              rect#skills-layer0-bar 223.33,20.73 1.33x129.27 fill #e8c23a
-              rect#skills-layer0-bar 226.67,21.89 1.33x128.11 fill #e8c23a
-              rect#skills-layer0-bar 230,25.32 1.33x124.68 fill #e8c23a
-              rect#skills-layer0-bar 233.33,31.93 1.33x118.07 fill #e8c23a
-              rect#skills-layer0-bar 236.67,35.05 1.33x114.95 fill #e8c23a
-              rect#skills-layer0-bar 240,30.75 1.33x119.25 fill #e8c23a
-              rect#skills-layer0-bar 243.33,29.61 1.33x120.39 fill #e8c23a
-              rect#skills-layer0-bar 246.67,27.67 1.33x122.33 fill #e8c23a
-              rect#skills-layer0-bar 250,24.3 1.33x125.7 fill #e8c23a
-              rect#skills-layer0-bar 253.33,21.01 1.33x128.99 fill #e8c23a
-              rect#skills-layer0-bar 256.67,49.86 1.33x100.14 fill #e8c23a
-              rect#skills-layer0-bar 260,45.19 1.33x104.81 fill #e8c23a
-              rect#skills-layer0-bar 263.33,47.15 1.33x102.85 fill #e8c23a
-              rect#skills-layer0-bar 266.67,52.69 1.33x97.31 fill #e8c23a
-              rect#skills-layer0-bar 270,46.87 1.33x103.13 fill #e8c23a
-              rect#skills-layer0-bar 273.33,55.4 1.33x94.6 fill #e8c23a
-              rect#skills-layer0-bar 276.67,63.47 1.33x86.53 fill #e8c23a
-              rect#skills-layer0-bar 280,62.79 1.33x87.21 fill #e8c23a
-              rect#skills-layer0-bar 283.33,60.2 1.33x89.8 fill #e8c23a
-              rect#skills-layer0-bar 286.67,62.11 1.33x87.89 fill #e8c23a
-              rect#skills-layer0-bar 290,54.75 1.33x95.25 fill #e8c23a
-              rect#skills-layer0-bar 293.33,50.24 1.33x99.76 fill #e8c23a
-              rect#skills-layer0-bar 296.67,50.66 1.33x99.34 fill #e8c23a
-              rect#skills-layer0-bar 300,43.9 1.33x106.1 fill #e8c23a
-              rect#skills-layer0-bar 303.33,43.82 1.33x106.18 fill #e8c23a
-              rect#skills-layer0-bar 306.67,46.61 1.33x103.39 fill #e8c23a
-              rect#skills-layer0-bar 310,66.05 1.33x83.95 fill #e8c23a
-              rect#skills-layer0-bar 313.33,106.48 1.33x43.52 fill #e8c23a
-              rect#skills-layer0-bar 316.67,109.56 1.33x40.44 fill #e8c23a
             group#skills-layer1 0,0 0x0
               rect#skills-layer1-bar 0,96.5 1.33x53.5 fill #ffd200
               rect#skills-layer1-bar 3.33,94.05 1.33x55.95 fill #ffd200
@@ -9254,6 +7909,7 @@ group#card 0,0 1920x1080
         group#pp-label 0,0 178x63
           rect#pp-label-strut 29,0 0x63 fill none
           rect#pp-label-plate 0,0 178x63 fill #ffd200
+          text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0
           text#pp-label-text 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #0b0b0c
         text#pp-fc 200,10 0x0 "FC 597pp" body 30 w700 left/top #8d8d93
     group#accuracy-row 1490,610 0x0
@@ -9649,103 +8305,6 @@ group#card 0,0 1920x1080
       group#graph-chart 80,446 0x0
         group#graph-reveal 0,-20 680x270 clip
           group#graph-series 0,20 680x230
-            group#graph-layer0 0,0 0x0
-              rect#graph-layer0-bar 0,147.96 5.08x82.04 fill #e8c23a
-              rect#graph-layer0-bar 7.08,144.21 5.08x85.79 fill #e8c23a
-              rect#graph-layer0-bar 14.17,136.83 5.08x93.17 fill #e8c23a
-              rect#graph-layer0-bar 21.25,116.36 5.08x113.64 fill #e8c23a
-              rect#graph-layer0-bar 28.33,56.69 5.08x173.31 fill #e8c23a
-              rect#graph-layer0-bar 35.42,62.46 5.08x167.54 fill #e8c23a
-              rect#graph-layer0-bar 42.5,70.1 5.08x159.9 fill #e8c23a
-              rect#graph-layer0-bar 49.58,84.35 5.08x145.65 fill #e8c23a
-              rect#graph-layer0-bar 56.67,84.8 5.08x145.2 fill #e8c23a
-              rect#graph-layer0-bar 63.75,87.04 5.08x142.96 fill #e8c23a
-              rect#graph-layer0-bar 70.83,86.97 5.08x143.03 fill #e8c23a
-              rect#graph-layer0-bar 77.92,90.02 5.08x139.98 fill #e8c23a
-              rect#graph-layer0-bar 85,94.79 5.08x135.21 fill #e8c23a
-              rect#graph-layer0-bar 92.08,95.73 5.08x134.27 fill #e8c23a
-              rect#graph-layer0-bar 99.17,99.94 5.08x130.06 fill #e8c23a
-              rect#graph-layer0-bar 106.25,111.93 5.08x118.07 fill #e8c23a
-              rect#graph-layer0-bar 113.33,117.94 5.08x112.06 fill #e8c23a
-              rect#graph-layer0-bar 120.42,122.67 5.08x107.33 fill #e8c23a
-              rect#graph-layer0-bar 127.5,135.21 5.08x94.79 fill #e8c23a
-              rect#graph-layer0-bar 134.58,141.82 5.08x88.18 fill #e8c23a
-              rect#graph-layer0-bar 141.67,147.2 5.08x82.8 fill #e8c23a
-              rect#graph-layer0-bar 148.75,149.28 5.08x80.72 fill #e8c23a
-              rect#graph-layer0-bar 155.83,145.25 5.08x84.75 fill #e8c23a
-              rect#graph-layer0-bar 162.92,124.09 5.08x105.91 fill #e8c23a
-              rect#graph-layer0-bar 170,119.61 5.08x110.39 fill #e8c23a
-              rect#graph-layer0-bar 177.08,121.11 5.08x108.89 fill #e8c23a
-              rect#graph-layer0-bar 184.17,106.69 5.08x123.31 fill #e8c23a
-              rect#graph-layer0-bar 191.25,107.37 5.08x122.63 fill #e8c23a
-              rect#graph-layer0-bar 198.33,109.38 5.08x120.62 fill #e8c23a
-              rect#graph-layer0-bar 205.42,68.42 5.08x161.58 fill #e8c23a
-              rect#graph-layer0-bar 212.5,68.11 5.08x161.89 fill #e8c23a
-              rect#graph-layer0-bar 219.58,78.71 5.08x151.29 fill #e8c23a
-              rect#graph-layer0-bar 226.67,73.43 5.08x156.57 fill #e8c23a
-              rect#graph-layer0-bar 233.75,70.76 5.08x159.24 fill #e8c23a
-              rect#graph-layer0-bar 240.83,64.51 5.08x165.49 fill #e8c23a
-              rect#graph-layer0-bar 247.92,44.68 5.08x185.32 fill #e8c23a
-              rect#graph-layer0-bar 255,40.61 5.08x189.39 fill #e8c23a
-              rect#graph-layer0-bar 262.08,16.23 5.08x213.77 fill #e8c23a
-              rect#graph-layer0-bar 269.17,5.68 5.08x224.32 fill #e8c23a
-              rect#graph-layer0-bar 276.25,3.52 5.08x226.48 fill #e8c23a
-              rect#graph-layer0-bar 283.33,-1.76 5.08x231.76 fill #e8c23a
-              rect#graph-layer0-bar 290.42,0.47 5.08x229.53 fill #e8c23a
-              rect#graph-layer0-bar 297.5,10.51 5.08x219.49 fill #e8c23a
-              rect#graph-layer0-bar 304.58,49.69 5.08x180.31 fill #e8c23a
-              rect#graph-layer0-bar 311.67,63.28 5.08x166.72 fill #e8c23a
-              rect#graph-layer0-bar 318.75,62.81 5.08x167.19 fill #e8c23a
-              rect#graph-layer0-bar 325.83,67.26 5.08x162.74 fill #e8c23a
-              rect#graph-layer0-bar 332.92,81.91 5.08x148.09 fill #e8c23a
-              rect#graph-layer0-bar 340,61.7 5.08x168.3 fill #e8c23a
-              rect#graph-layer0-bar 347.08,65.44 5.08x164.56 fill #e8c23a
-              rect#graph-layer0-bar 354.17,66.82 5.08x163.18 fill #e8c23a
-              rect#graph-layer0-bar 361.25,69.14 5.08x160.86 fill #e8c23a
-              rect#graph-layer0-bar 368.33,63.75 5.08x166.25 fill #e8c23a
-              rect#graph-layer0-bar 375.42,77.38 5.08x152.62 fill #e8c23a
-              rect#graph-layer0-bar 382.5,92.63 5.08x137.37 fill #e8c23a
-              rect#graph-layer0-bar 389.58,100.52 5.08x129.48 fill #e8c23a
-              rect#graph-layer0-bar 396.67,113.82 5.08x116.18 fill #e8c23a
-              rect#graph-layer0-bar 403.75,115.25 5.08x114.75 fill #e8c23a
-              rect#graph-layer0-bar 410.83,115.67 5.08x114.33 fill #e8c23a
-              rect#graph-layer0-bar 417.92,87.12 5.08x142.88 fill #e8c23a
-              rect#graph-layer0-bar 425,59.79 5.08x170.21 fill #e8c23a
-              rect#graph-layer0-bar 432.08,44.67 5.08x185.33 fill #e8c23a
-              rect#graph-layer0-bar 439.17,35.53 5.08x194.47 fill #e8c23a
-              rect#graph-layer0-bar 446.25,21.52 5.08x208.48 fill #e8c23a
-              rect#graph-layer0-bar 453.33,28.78 5.08x201.22 fill #e8c23a
-              rect#graph-layer0-bar 460.42,35.77 5.08x194.23 fill #e8c23a
-              rect#graph-layer0-bar 467.5,28.65 5.08x201.35 fill #e8c23a
-              rect#graph-layer0-bar 474.58,31.78 5.08x198.22 fill #e8c23a
-              rect#graph-layer0-bar 481.67,33.57 5.08x196.43 fill #e8c23a
-              rect#graph-layer0-bar 488.75,38.82 5.08x191.18 fill #e8c23a
-              rect#graph-layer0-bar 495.83,48.97 5.08x181.03 fill #e8c23a
-              rect#graph-layer0-bar 502.92,53.75 5.08x176.25 fill #e8c23a
-              rect#graph-layer0-bar 510,47.14 5.08x182.86 fill #e8c23a
-              rect#graph-layer0-bar 517.08,45.4 5.08x184.6 fill #e8c23a
-              rect#graph-layer0-bar 524.17,42.43 5.08x187.57 fill #e8c23a
-              rect#graph-layer0-bar 531.25,37.27 5.08x192.73 fill #e8c23a
-              rect#graph-layer0-bar 538.33,32.22 5.08x197.78 fill #e8c23a
-              rect#graph-layer0-bar 545.42,76.45 5.08x153.55 fill #e8c23a
-              rect#graph-layer0-bar 552.5,69.29 5.08x160.71 fill #e8c23a
-              rect#graph-layer0-bar 559.58,72.3 5.08x157.7 fill #e8c23a
-              rect#graph-layer0-bar 566.67,80.79 5.08x149.21 fill #e8c23a
-              rect#graph-layer0-bar 573.75,71.87 5.08x158.13 fill #e8c23a
-              rect#graph-layer0-bar 580.83,84.94 5.08x145.06 fill #e8c23a
-              rect#graph-layer0-bar 587.92,97.32 5.08x132.68 fill #e8c23a
-              rect#graph-layer0-bar 595,96.28 5.08x133.72 fill #e8c23a
-              rect#graph-layer0-bar 602.08,92.3 5.08x137.7 fill #e8c23a
-              rect#graph-layer0-bar 609.17,95.24 5.08x134.76 fill #e8c23a
-              rect#graph-layer0-bar 616.25,83.94 5.08x146.06 fill #e8c23a
-              rect#graph-layer0-bar 623.33,77.04 5.08x152.96 fill #e8c23a
-              rect#graph-layer0-bar 630.42,77.68 5.08x152.32 fill #e8c23a
-              rect#graph-layer0-bar 637.5,67.31 5.08x162.69 fill #e8c23a
-              rect#graph-layer0-bar 644.58,67.2 5.08x162.8 fill #e8c23a
-              rect#graph-layer0-bar 651.67,71.47 5.08x158.53 fill #e8c23a
-              rect#graph-layer0-bar 658.75,101.28 5.08x128.72 fill #e8c23a
-              rect#graph-layer0-bar 665.83,163.27 5.08x66.73 fill #e8c23a
-              rect#graph-layer0-bar 672.92,167.99 5.08x62.01 fill #e8c23a
             group#graph-layer1 0,0 0x0
               rect#graph-layer1-bar 0,147.96 5.08x82.04 fill #ffd200
               rect#graph-layer1-bar 7.08,144.21 5.08x85.79 fill #ffd200
@@ -10085,6 +8644,7 @@ group#card 0,0 1920x1080
         group#pp-label 0,0 178x63
           rect#pp-label-strut 29,0 0x63 fill none
           rect#pp-label-plate 0,0 178x63 fill #ffd200
+          text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0
           text#pp-label-text 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #0b0b0c
         text#pp-ss 200,10 0x0 "SS pp" body 30 w700 left/top #8d8d93
     group#accuracy-row 1490,610 0x0
@@ -10485,103 +9045,6 @@ group#card 0,0 1920x1080
       group#graph-chart 80,446 0x0
         group#graph-reveal 0,-20 680x270 clip
           group#graph-series 0,20 680x230
-            group#graph-layer0 0,0 0x0
-              rect#graph-layer0-bar 0,147.96 5.08x82.04 fill #e8c23a
-              rect#graph-layer0-bar 7.08,144.21 5.08x85.79 fill #e8c23a
-              rect#graph-layer0-bar 14.17,136.83 5.08x93.17 fill #e8c23a
-              rect#graph-layer0-bar 21.25,116.36 5.08x113.64 fill #e8c23a
-              rect#graph-layer0-bar 28.33,56.69 5.08x173.31 fill #e8c23a
-              rect#graph-layer0-bar 35.42,62.46 5.08x167.54 fill #e8c23a
-              rect#graph-layer0-bar 42.5,70.1 5.08x159.9 fill #e8c23a
-              rect#graph-layer0-bar 49.58,84.35 5.08x145.65 fill #e8c23a
-              rect#graph-layer0-bar 56.67,84.8 5.08x145.2 fill #e8c23a
-              rect#graph-layer0-bar 63.75,87.04 5.08x142.96 fill #e8c23a
-              rect#graph-layer0-bar 70.83,86.97 5.08x143.03 fill #e8c23a
-              rect#graph-layer0-bar 77.92,90.02 5.08x139.98 fill #e8c23a
-              rect#graph-layer0-bar 85,94.79 5.08x135.21 fill #e8c23a
-              rect#graph-layer0-bar 92.08,95.73 5.08x134.27 fill #e8c23a
-              rect#graph-layer0-bar 99.17,99.94 5.08x130.06 fill #e8c23a
-              rect#graph-layer0-bar 106.25,111.93 5.08x118.07 fill #e8c23a
-              rect#graph-layer0-bar 113.33,117.94 5.08x112.06 fill #e8c23a
-              rect#graph-layer0-bar 120.42,122.67 5.08x107.33 fill #e8c23a
-              rect#graph-layer0-bar 127.5,135.21 5.08x94.79 fill #e8c23a
-              rect#graph-layer0-bar 134.58,141.82 5.08x88.18 fill #e8c23a
-              rect#graph-layer0-bar 141.67,147.2 5.08x82.8 fill #e8c23a
-              rect#graph-layer0-bar 148.75,149.28 5.08x80.72 fill #e8c23a
-              rect#graph-layer0-bar 155.83,145.25 5.08x84.75 fill #e8c23a
-              rect#graph-layer0-bar 162.92,124.09 5.08x105.91 fill #e8c23a
-              rect#graph-layer0-bar 170,119.61 5.08x110.39 fill #e8c23a
-              rect#graph-layer0-bar 177.08,121.11 5.08x108.89 fill #e8c23a
-              rect#graph-layer0-bar 184.17,106.69 5.08x123.31 fill #e8c23a
-              rect#graph-layer0-bar 191.25,107.37 5.08x122.63 fill #e8c23a
-              rect#graph-layer0-bar 198.33,109.38 5.08x120.62 fill #e8c23a
-              rect#graph-layer0-bar 205.42,68.42 5.08x161.58 fill #e8c23a
-              rect#graph-layer0-bar 212.5,68.11 5.08x161.89 fill #e8c23a
-              rect#graph-layer0-bar 219.58,78.71 5.08x151.29 fill #e8c23a
-              rect#graph-layer0-bar 226.67,73.43 5.08x156.57 fill #e8c23a
-              rect#graph-layer0-bar 233.75,70.76 5.08x159.24 fill #e8c23a
-              rect#graph-layer0-bar 240.83,64.51 5.08x165.49 fill #e8c23a
-              rect#graph-layer0-bar 247.92,44.68 5.08x185.32 fill #e8c23a
-              rect#graph-layer0-bar 255,40.61 5.08x189.39 fill #e8c23a
-              rect#graph-layer0-bar 262.08,16.23 5.08x213.77 fill #e8c23a
-              rect#graph-layer0-bar 269.17,5.68 5.08x224.32 fill #e8c23a
-              rect#graph-layer0-bar 276.25,3.52 5.08x226.48 fill #e8c23a
-              rect#graph-layer0-bar 283.33,-1.76 5.08x231.76 fill #e8c23a
-              rect#graph-layer0-bar 290.42,0.47 5.08x229.53 fill #e8c23a
-              rect#graph-layer0-bar 297.5,10.51 5.08x219.49 fill #e8c23a
-              rect#graph-layer0-bar 304.58,49.69 5.08x180.31 fill #e8c23a
-              rect#graph-layer0-bar 311.67,63.28 5.08x166.72 fill #e8c23a
-              rect#graph-layer0-bar 318.75,62.81 5.08x167.19 fill #e8c23a
-              rect#graph-layer0-bar 325.83,67.26 5.08x162.74 fill #e8c23a
-              rect#graph-layer0-bar 332.92,81.91 5.08x148.09 fill #e8c23a
-              rect#graph-layer0-bar 340,61.7 5.08x168.3 fill #e8c23a
-              rect#graph-layer0-bar 347.08,65.44 5.08x164.56 fill #e8c23a
-              rect#graph-layer0-bar 354.17,66.82 5.08x163.18 fill #e8c23a
-              rect#graph-layer0-bar 361.25,69.14 5.08x160.86 fill #e8c23a
-              rect#graph-layer0-bar 368.33,63.75 5.08x166.25 fill #e8c23a
-              rect#graph-layer0-bar 375.42,77.38 5.08x152.62 fill #e8c23a
-              rect#graph-layer0-bar 382.5,92.63 5.08x137.37 fill #e8c23a
-              rect#graph-layer0-bar 389.58,100.52 5.08x129.48 fill #e8c23a
-              rect#graph-layer0-bar 396.67,113.82 5.08x116.18 fill #e8c23a
-              rect#graph-layer0-bar 403.75,115.25 5.08x114.75 fill #e8c23a
-              rect#graph-layer0-bar 410.83,115.67 5.08x114.33 fill #e8c23a
-              rect#graph-layer0-bar 417.92,87.12 5.08x142.88 fill #e8c23a
-              rect#graph-layer0-bar 425,59.79 5.08x170.21 fill #e8c23a
-              rect#graph-layer0-bar 432.08,44.67 5.08x185.33 fill #e8c23a
-              rect#graph-layer0-bar 439.17,35.53 5.08x194.47 fill #e8c23a
-              rect#graph-layer0-bar 446.25,21.52 5.08x208.48 fill #e8c23a
-              rect#graph-layer0-bar 453.33,28.78 5.08x201.22 fill #e8c23a
-              rect#graph-layer0-bar 460.42,35.77 5.08x194.23 fill #e8c23a
-              rect#graph-layer0-bar 467.5,28.65 5.08x201.35 fill #e8c23a
-              rect#graph-layer0-bar 474.58,31.78 5.08x198.22 fill #e8c23a
-              rect#graph-layer0-bar 481.67,33.57 5.08x196.43 fill #e8c23a
-              rect#graph-layer0-bar 488.75,38.82 5.08x191.18 fill #e8c23a
-              rect#graph-layer0-bar 495.83,48.97 5.08x181.03 fill #e8c23a
-              rect#graph-layer0-bar 502.92,53.75 5.08x176.25 fill #e8c23a
-              rect#graph-layer0-bar 510,47.14 5.08x182.86 fill #e8c23a
-              rect#graph-layer0-bar 517.08,45.4 5.08x184.6 fill #e8c23a
-              rect#graph-layer0-bar 524.17,42.43 5.08x187.57 fill #e8c23a
-              rect#graph-layer0-bar 531.25,37.27 5.08x192.73 fill #e8c23a
-              rect#graph-layer0-bar 538.33,32.22 5.08x197.78 fill #e8c23a
-              rect#graph-layer0-bar 545.42,76.45 5.08x153.55 fill #e8c23a
-              rect#graph-layer0-bar 552.5,69.29 5.08x160.71 fill #e8c23a
-              rect#graph-layer0-bar 559.58,72.3 5.08x157.7 fill #e8c23a
-              rect#graph-layer0-bar 566.67,80.79 5.08x149.21 fill #e8c23a
-              rect#graph-layer0-bar 573.75,71.87 5.08x158.13 fill #e8c23a
-              rect#graph-layer0-bar 580.83,84.94 5.08x145.06 fill #e8c23a
-              rect#graph-layer0-bar 587.92,97.32 5.08x132.68 fill #e8c23a
-              rect#graph-layer0-bar 595,96.28 5.08x133.72 fill #e8c23a
-              rect#graph-layer0-bar 602.08,92.3 5.08x137.7 fill #e8c23a
-              rect#graph-layer0-bar 609.17,95.24 5.08x134.76 fill #e8c23a
-              rect#graph-layer0-bar 616.25,83.94 5.08x146.06 fill #e8c23a
-              rect#graph-layer0-bar 623.33,77.04 5.08x152.96 fill #e8c23a
-              rect#graph-layer0-bar 630.42,77.68 5.08x152.32 fill #e8c23a
-              rect#graph-layer0-bar 637.5,67.31 5.08x162.69 fill #e8c23a
-              rect#graph-layer0-bar 644.58,67.2 5.08x162.8 fill #e8c23a
-              rect#graph-layer0-bar 651.67,71.47 5.08x158.53 fill #e8c23a
-              rect#graph-layer0-bar 658.75,101.28 5.08x128.72 fill #e8c23a
-              rect#graph-layer0-bar 665.83,163.27 5.08x66.73 fill #e8c23a
-              rect#graph-layer0-bar 672.92,167.99 5.08x62.01 fill #e8c23a
             group#graph-layer1 0,0 0x0
               rect#graph-layer1-bar 0,147.96 5.08x82.04 fill #ffd200
               rect#graph-layer1-bar 7.08,144.21 5.08x85.79 fill #ffd200
@@ -10923,6 +9386,7 @@ group#card 0,0 1920x1080
         group#pp-label 0,0 178x63
           rect#pp-label-strut 29,0 0x63 fill none
           rect#pp-label-plate 0,0 178x63 fill #ffd200
+          text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0
           text#pp-label-text 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #0b0b0c
         text#pp-fc 200,10 0x0 "FC 597pp" body 30 w700 left/top #8d8d93
     group#accuracy-row 1490,610 0x0
@@ -10989,103 +9453,6 @@ group#card 0,0 1920x1080
       group#difficulty-chart 80,372 0x0
         group#skills-reveal 0,-20 320x190 clip
           group#skills-series 0,20 320x150
-            group#skills-layer0 0,0 0x0
-              rect#skills-layer0-bar 0,96.5 1.33x53.5 fill #e8c23a
-              rect#skills-layer0-bar 3.33,94.05 1.33x55.95 fill #e8c23a
-              rect#skills-layer0-bar 6.67,89.24 1.33x60.76 fill #e8c23a
-              rect#skills-layer0-bar 10,75.88 1.33x74.12 fill #e8c23a
-              rect#skills-layer0-bar 13.33,36.97 1.33x113.03 fill #e8c23a
-              rect#skills-layer0-bar 16.67,40.74 1.33x109.26 fill #e8c23a
-              rect#skills-layer0-bar 20,45.72 1.33x104.28 fill #e8c23a
-              rect#skills-layer0-bar 23.33,55.01 1.33x94.99 fill #e8c23a
-              rect#skills-layer0-bar 26.67,55.3 1.33x94.7 fill #e8c23a
-              rect#skills-layer0-bar 30,56.76 1.33x93.24 fill #e8c23a
-              rect#skills-layer0-bar 33.33,56.72 1.33x93.28 fill #e8c23a
-              rect#skills-layer0-bar 36.67,58.71 1.33x91.29 fill #e8c23a
-              rect#skills-layer0-bar 40,61.82 1.33x88.18 fill #e8c23a
-              rect#skills-layer0-bar 43.33,62.43 1.33x87.57 fill #e8c23a
-              rect#skills-layer0-bar 46.67,65.18 1.33x84.82 fill #e8c23a
-              rect#skills-layer0-bar 50,73 1.33x77 fill #e8c23a
-              rect#skills-layer0-bar 53.33,76.92 1.33x73.08 fill #e8c23a
-              rect#skills-layer0-bar 56.67,80 1.33x70 fill #e8c23a
-              rect#skills-layer0-bar 60,88.18 1.33x61.82 fill #e8c23a
-              rect#skills-layer0-bar 63.33,92.49 1.33x57.51 fill #e8c23a
-              rect#skills-layer0-bar 66.67,96 1.33x54 fill #e8c23a
-              rect#skills-layer0-bar 70,97.36 1.33x52.64 fill #e8c23a
-              rect#skills-layer0-bar 73.33,94.73 1.33x55.27 fill #e8c23a
-              rect#skills-layer0-bar 76.67,80.93 1.33x69.07 fill #e8c23a
-              rect#skills-layer0-bar 80,78.01 1.33x71.99 fill #e8c23a
-              rect#skills-layer0-bar 83.33,78.98 1.33x71.02 fill #e8c23a
-              rect#skills-layer0-bar 86.67,69.58 1.33x80.42 fill #e8c23a
-              rect#skills-layer0-bar 90,70.02 1.33x79.98 fill #e8c23a
-              rect#skills-layer0-bar 93.33,71.33 1.33x78.67 fill #e8c23a
-              rect#skills-layer0-bar 96.67,44.62 1.33x105.38 fill #e8c23a
-              rect#skills-layer0-bar 100,44.42 1.33x105.58 fill #e8c23a
-              rect#skills-layer0-bar 103.33,51.33 1.33x98.67 fill #e8c23a
-              rect#skills-layer0-bar 106.67,47.89 1.33x102.11 fill #e8c23a
-              rect#skills-layer0-bar 110,46.15 1.33x103.85 fill #e8c23a
-              rect#skills-layer0-bar 113.33,42.07 1.33x107.93 fill #e8c23a
-              rect#skills-layer0-bar 116.67,29.14 1.33x120.86 fill #e8c23a
-              rect#skills-layer0-bar 120,26.48 1.33x123.52 fill #e8c23a
-              rect#skills-layer0-bar 123.33,10.59 1.33x139.41 fill #e8c23a
-              rect#skills-layer0-bar 126.67,3.71 1.33x146.29 fill #e8c23a
-              rect#skills-layer0-bar 130,2.29 1.33x147.71 fill #e8c23a
-              rect#skills-layer0-bar 133.33,-1.15 1.33x151.15 fill #e8c23a
-              rect#skills-layer0-bar 136.67,0.3 1.33x149.7 fill #e8c23a
-              rect#skills-layer0-bar 140,6.86 1.33x143.14 fill #e8c23a
-              rect#skills-layer0-bar 143.33,32.41 1.33x117.59 fill #e8c23a
-              rect#skills-layer0-bar 146.67,41.27 1.33x108.73 fill #e8c23a
-              rect#skills-layer0-bar 150,40.96 1.33x109.04 fill #e8c23a
-              rect#skills-layer0-bar 153.33,43.86 1.33x106.14 fill #e8c23a
-              rect#skills-layer0-bar 156.67,53.42 1.33x96.58 fill #e8c23a
-              rect#skills-layer0-bar 160,40.24 1.33x109.76 fill #e8c23a
-              rect#skills-layer0-bar 163.33,42.68 1.33x107.32 fill #e8c23a
-              rect#skills-layer0-bar 166.67,43.58 1.33x106.42 fill #e8c23a
-              rect#skills-layer0-bar 170,45.09 1.33x104.91 fill #e8c23a
-              rect#skills-layer0-bar 173.33,41.58 1.33x108.42 fill #e8c23a
-              rect#skills-layer0-bar 176.67,50.46 1.33x99.54 fill #e8c23a
-              rect#skills-layer0-bar 180,60.41 1.33x89.59 fill #e8c23a
-              rect#skills-layer0-bar 183.33,65.55 1.33x84.45 fill #e8c23a
-              rect#skills-layer0-bar 186.67,74.23 1.33x75.77 fill #e8c23a
-              rect#skills-layer0-bar 190,75.17 1.33x74.83 fill #e8c23a
-              rect#skills-layer0-bar 193.33,75.44 1.33x74.56 fill #e8c23a
-              rect#skills-layer0-bar 196.67,56.82 1.33x93.18 fill #e8c23a
-              rect#skills-layer0-bar 200,38.99 1.33x111.01 fill #e8c23a
-              rect#skills-layer0-bar 203.33,29.13 1.33x120.87 fill #e8c23a
-              rect#skills-layer0-bar 206.67,23.17 1.33x126.83 fill #e8c23a
-              rect#skills-layer0-bar 210,14.03 1.33x135.97 fill #e8c23a
-              rect#skills-layer0-bar 213.33,18.77 1.33x131.23 fill #e8c23a
-              rect#skills-layer0-bar 216.67,23.33 1.33x126.67 fill #e8c23a
-              rect#skills-layer0-bar 220,18.69 1.33x131.31 fill #e8c23a
-              rect#skills-layer0-bar 223.33,20.73 1.33x129.27 fill #e8c23a
-              rect#skills-layer0-bar 226.67,21.89 1.33x128.11 fill #e8c23a
-              rect#skills-layer0-bar 230,25.32 1.33x124.68 fill #e8c23a
-              rect#skills-layer0-bar 233.33,31.93 1.33x118.07 fill #e8c23a
-              rect#skills-layer0-bar 236.67,35.05 1.33x114.95 fill #e8c23a
-              rect#skills-layer0-bar 240,30.75 1.33x119.25 fill #e8c23a
-              rect#skills-layer0-bar 243.33,29.61 1.33x120.39 fill #e8c23a
-              rect#skills-layer0-bar 246.67,27.67 1.33x122.33 fill #e8c23a
-              rect#skills-layer0-bar 250,24.3 1.33x125.7 fill #e8c23a
-              rect#skills-layer0-bar 253.33,21.01 1.33x128.99 fill #e8c23a
-              rect#skills-layer0-bar 256.67,49.86 1.33x100.14 fill #e8c23a
-              rect#skills-layer0-bar 260,45.19 1.33x104.81 fill #e8c23a
-              rect#skills-layer0-bar 263.33,47.15 1.33x102.85 fill #e8c23a
-              rect#skills-layer0-bar 266.67,52.69 1.33x97.31 fill #e8c23a
-              rect#skills-layer0-bar 270,46.87 1.33x103.13 fill #e8c23a
-              rect#skills-layer0-bar 273.33,55.4 1.33x94.6 fill #e8c23a
-              rect#skills-layer0-bar 276.67,63.47 1.33x86.53 fill #e8c23a
-              rect#skills-layer0-bar 280,62.79 1.33x87.21 fill #e8c23a
-              rect#skills-layer0-bar 283.33,60.2 1.33x89.8 fill #e8c23a
-              rect#skills-layer0-bar 286.67,62.11 1.33x87.89 fill #e8c23a
-              rect#skills-layer0-bar 290,54.75 1.33x95.25 fill #e8c23a
-              rect#skills-layer0-bar 293.33,50.24 1.33x99.76 fill #e8c23a
-              rect#skills-layer0-bar 296.67,50.66 1.33x99.34 fill #e8c23a
-              rect#skills-layer0-bar 300,43.9 1.33x106.1 fill #e8c23a
-              rect#skills-layer0-bar 303.33,43.82 1.33x106.18 fill #e8c23a
-              rect#skills-layer0-bar 306.67,46.61 1.33x103.39 fill #e8c23a
-              rect#skills-layer0-bar 310,66.05 1.33x83.95 fill #e8c23a
-              rect#skills-layer0-bar 313.33,106.48 1.33x43.52 fill #e8c23a
-              rect#skills-layer0-bar 316.67,109.56 1.33x40.44 fill #e8c23a
             group#skills-layer1 0,0 0x0
               rect#skills-layer1-bar 0,96.5 1.33x53.5 fill #ffd200
               rect#skills-layer1-bar 3.33,94.05 1.33x55.95 fill #ffd200
@@ -11543,6 +9910,7 @@ group#card 0,0 1920x1080
         group#pp-label 0,0 178x63
           rect#pp-label-strut 29,0 0x63 fill none
           rect#pp-label-plate 0,0 178x63 fill #ffd200
+          text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0
           text#pp-label-text 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #0b0b0c
         text#pp-fc 200,10 0x0 "FC 597pp" body 30 w700 left/top #8d8d93
     group#accuracy-row 1490,610 0x0
@@ -11609,103 +9977,6 @@ group#card 0,0 1920x1080
       group#difficulty-chart 80,372 0x0
         group#skills-reveal 0,-20 320x190 clip
           group#skills-series 0,20 320x150
-            group#skills-layer0 0,0 0x0
-              rect#skills-layer0-bar 0,96.5 1.33x53.5 fill #e8c23a
-              rect#skills-layer0-bar 3.33,94.05 1.33x55.95 fill #e8c23a
-              rect#skills-layer0-bar 6.67,89.24 1.33x60.76 fill #e8c23a
-              rect#skills-layer0-bar 10,75.88 1.33x74.12 fill #e8c23a
-              rect#skills-layer0-bar 13.33,36.97 1.33x113.03 fill #e8c23a
-              rect#skills-layer0-bar 16.67,40.74 1.33x109.26 fill #e8c23a
-              rect#skills-layer0-bar 20,45.72 1.33x104.28 fill #e8c23a
-              rect#skills-layer0-bar 23.33,55.01 1.33x94.99 fill #e8c23a
-              rect#skills-layer0-bar 26.67,55.3 1.33x94.7 fill #e8c23a
-              rect#skills-layer0-bar 30,56.76 1.33x93.24 fill #e8c23a
-              rect#skills-layer0-bar 33.33,56.72 1.33x93.28 fill #e8c23a
-              rect#skills-layer0-bar 36.67,58.71 1.33x91.29 fill #e8c23a
-              rect#skills-layer0-bar 40,61.82 1.33x88.18 fill #e8c23a
-              rect#skills-layer0-bar 43.33,62.43 1.33x87.57 fill #e8c23a
-              rect#skills-layer0-bar 46.67,65.18 1.33x84.82 fill #e8c23a
-              rect#skills-layer0-bar 50,73 1.33x77 fill #e8c23a
-              rect#skills-layer0-bar 53.33,76.92 1.33x73.08 fill #e8c23a
-              rect#skills-layer0-bar 56.67,80 1.33x70 fill #e8c23a
-              rect#skills-layer0-bar 60,88.18 1.33x61.82 fill #e8c23a
-              rect#skills-layer0-bar 63.33,92.49 1.33x57.51 fill #e8c23a
-              rect#skills-layer0-bar 66.67,96 1.33x54 fill #e8c23a
-              rect#skills-layer0-bar 70,97.36 1.33x52.64 fill #e8c23a
-              rect#skills-layer0-bar 73.33,94.73 1.33x55.27 fill #e8c23a
-              rect#skills-layer0-bar 76.67,80.93 1.33x69.07 fill #e8c23a
-              rect#skills-layer0-bar 80,78.01 1.33x71.99 fill #e8c23a
-              rect#skills-layer0-bar 83.33,78.98 1.33x71.02 fill #e8c23a
-              rect#skills-layer0-bar 86.67,69.58 1.33x80.42 fill #e8c23a
-              rect#skills-layer0-bar 90,70.02 1.33x79.98 fill #e8c23a
-              rect#skills-layer0-bar 93.33,71.33 1.33x78.67 fill #e8c23a
-              rect#skills-layer0-bar 96.67,44.62 1.33x105.38 fill #e8c23a
-              rect#skills-layer0-bar 100,44.42 1.33x105.58 fill #e8c23a
-              rect#skills-layer0-bar 103.33,51.33 1.33x98.67 fill #e8c23a
-              rect#skills-layer0-bar 106.67,47.89 1.33x102.11 fill #e8c23a
-              rect#skills-layer0-bar 110,46.15 1.33x103.85 fill #e8c23a
-              rect#skills-layer0-bar 113.33,42.07 1.33x107.93 fill #e8c23a
-              rect#skills-layer0-bar 116.67,29.14 1.33x120.86 fill #e8c23a
-              rect#skills-layer0-bar 120,26.48 1.33x123.52 fill #e8c23a
-              rect#skills-layer0-bar 123.33,10.59 1.33x139.41 fill #e8c23a
-              rect#skills-layer0-bar 126.67,3.71 1.33x146.29 fill #e8c23a
-              rect#skills-layer0-bar 130,2.29 1.33x147.71 fill #e8c23a
-              rect#skills-layer0-bar 133.33,-1.15 1.33x151.15 fill #e8c23a
-              rect#skills-layer0-bar 136.67,0.3 1.33x149.7 fill #e8c23a
-              rect#skills-layer0-bar 140,6.86 1.33x143.14 fill #e8c23a
-              rect#skills-layer0-bar 143.33,32.41 1.33x117.59 fill #e8c23a
-              rect#skills-layer0-bar 146.67,41.27 1.33x108.73 fill #e8c23a
-              rect#skills-layer0-bar 150,40.96 1.33x109.04 fill #e8c23a
-              rect#skills-layer0-bar 153.33,43.86 1.33x106.14 fill #e8c23a
-              rect#skills-layer0-bar 156.67,53.42 1.33x96.58 fill #e8c23a
-              rect#skills-layer0-bar 160,40.24 1.33x109.76 fill #e8c23a
-              rect#skills-layer0-bar 163.33,42.68 1.33x107.32 fill #e8c23a
-              rect#skills-layer0-bar 166.67,43.58 1.33x106.42 fill #e8c23a
-              rect#skills-layer0-bar 170,45.09 1.33x104.91 fill #e8c23a
-              rect#skills-layer0-bar 173.33,41.58 1.33x108.42 fill #e8c23a
-              rect#skills-layer0-bar 176.67,50.46 1.33x99.54 fill #e8c23a
-              rect#skills-layer0-bar 180,60.41 1.33x89.59 fill #e8c23a
-              rect#skills-layer0-bar 183.33,65.55 1.33x84.45 fill #e8c23a
-              rect#skills-layer0-bar 186.67,74.23 1.33x75.77 fill #e8c23a
-              rect#skills-layer0-bar 190,75.17 1.33x74.83 fill #e8c23a
-              rect#skills-layer0-bar 193.33,75.44 1.33x74.56 fill #e8c23a
-              rect#skills-layer0-bar 196.67,56.82 1.33x93.18 fill #e8c23a
-              rect#skills-layer0-bar 200,38.99 1.33x111.01 fill #e8c23a
-              rect#skills-layer0-bar 203.33,29.13 1.33x120.87 fill #e8c23a
-              rect#skills-layer0-bar 206.67,23.17 1.33x126.83 fill #e8c23a
-              rect#skills-layer0-bar 210,14.03 1.33x135.97 fill #e8c23a
-              rect#skills-layer0-bar 213.33,18.77 1.33x131.23 fill #e8c23a
-              rect#skills-layer0-bar 216.67,23.33 1.33x126.67 fill #e8c23a
-              rect#skills-layer0-bar 220,18.69 1.33x131.31 fill #e8c23a
-              rect#skills-layer0-bar 223.33,20.73 1.33x129.27 fill #e8c23a
-              rect#skills-layer0-bar 226.67,21.89 1.33x128.11 fill #e8c23a
-              rect#skills-layer0-bar 230,25.32 1.33x124.68 fill #e8c23a
-              rect#skills-layer0-bar 233.33,31.93 1.33x118.07 fill #e8c23a
-              rect#skills-layer0-bar 236.67,35.05 1.33x114.95 fill #e8c23a
-              rect#skills-layer0-bar 240,30.75 1.33x119.25 fill #e8c23a
-              rect#skills-layer0-bar 243.33,29.61 1.33x120.39 fill #e8c23a
-              rect#skills-layer0-bar 246.67,27.67 1.33x122.33 fill #e8c23a
-              rect#skills-layer0-bar 250,24.3 1.33x125.7 fill #e8c23a
-              rect#skills-layer0-bar 253.33,21.01 1.33x128.99 fill #e8c23a
-              rect#skills-layer0-bar 256.67,49.86 1.33x100.14 fill #e8c23a
-              rect#skills-layer0-bar 260,45.19 1.33x104.81 fill #e8c23a
-              rect#skills-layer0-bar 263.33,47.15 1.33x102.85 fill #e8c23a
-              rect#skills-layer0-bar 266.67,52.69 1.33x97.31 fill #e8c23a
-              rect#skills-layer0-bar 270,46.87 1.33x103.13 fill #e8c23a
-              rect#skills-layer0-bar 273.33,55.4 1.33x94.6 fill #e8c23a
-              rect#skills-layer0-bar 276.67,63.47 1.33x86.53 fill #e8c23a
-              rect#skills-layer0-bar 280,62.79 1.33x87.21 fill #e8c23a
-              rect#skills-layer0-bar 283.33,60.2 1.33x89.8 fill #e8c23a
-              rect#skills-layer0-bar 286.67,62.11 1.33x87.89 fill #e8c23a
-              rect#skills-layer0-bar 290,54.75 1.33x95.25 fill #e8c23a
-              rect#skills-layer0-bar 293.33,50.24 1.33x99.76 fill #e8c23a
-              rect#skills-layer0-bar 296.67,50.66 1.33x99.34 fill #e8c23a
-              rect#skills-layer0-bar 300,43.9 1.33x106.1 fill #e8c23a
-              rect#skills-layer0-bar 303.33,43.82 1.33x106.18 fill #e8c23a
-              rect#skills-layer0-bar 306.67,46.61 1.33x103.39 fill #e8c23a
-              rect#skills-layer0-bar 310,66.05 1.33x83.95 fill #e8c23a
-              rect#skills-layer0-bar 313.33,106.48 1.33x43.52 fill #e8c23a
-              rect#skills-layer0-bar 316.67,109.56 1.33x40.44 fill #e8c23a
             group#skills-layer1 0,0 0x0
               rect#skills-layer1-bar 0,96.5 1.33x53.5 fill #ffd200
               rect#skills-layer1-bar 3.33,94.05 1.33x55.95 fill #ffd200
@@ -12226,103 +10497,6 @@ group#card 0,0 1920x1080
       group#difficulty-chart 80,372 0x0
         group#skills-reveal 0,-20 320x190 clip
           group#skills-series 0,20 320x150
-            group#skills-layer0 0,0 0x0
-              rect#skills-layer0-bar 0,96.5 1.33x53.5 fill #e8c23a
-              rect#skills-layer0-bar 3.33,94.05 1.33x55.95 fill #e8c23a
-              rect#skills-layer0-bar 6.67,89.24 1.33x60.76 fill #e8c23a
-              rect#skills-layer0-bar 10,75.88 1.33x74.12 fill #e8c23a
-              rect#skills-layer0-bar 13.33,36.97 1.33x113.03 fill #e8c23a
-              rect#skills-layer0-bar 16.67,40.74 1.33x109.26 fill #e8c23a
-              rect#skills-layer0-bar 20,45.72 1.33x104.28 fill #e8c23a
-              rect#skills-layer0-bar 23.33,55.01 1.33x94.99 fill #e8c23a
-              rect#skills-layer0-bar 26.67,55.3 1.33x94.7 fill #e8c23a
-              rect#skills-layer0-bar 30,56.76 1.33x93.24 fill #e8c23a
-              rect#skills-layer0-bar 33.33,56.72 1.33x93.28 fill #e8c23a
-              rect#skills-layer0-bar 36.67,58.71 1.33x91.29 fill #e8c23a
-              rect#skills-layer0-bar 40,61.82 1.33x88.18 fill #e8c23a
-              rect#skills-layer0-bar 43.33,62.43 1.33x87.57 fill #e8c23a
-              rect#skills-layer0-bar 46.67,65.18 1.33x84.82 fill #e8c23a
-              rect#skills-layer0-bar 50,73 1.33x77 fill #e8c23a
-              rect#skills-layer0-bar 53.33,76.92 1.33x73.08 fill #e8c23a
-              rect#skills-layer0-bar 56.67,80 1.33x70 fill #e8c23a
-              rect#skills-layer0-bar 60,88.18 1.33x61.82 fill #e8c23a
-              rect#skills-layer0-bar 63.33,92.49 1.33x57.51 fill #e8c23a
-              rect#skills-layer0-bar 66.67,96 1.33x54 fill #e8c23a
-              rect#skills-layer0-bar 70,97.36 1.33x52.64 fill #e8c23a
-              rect#skills-layer0-bar 73.33,94.73 1.33x55.27 fill #e8c23a
-              rect#skills-layer0-bar 76.67,80.93 1.33x69.07 fill #e8c23a
-              rect#skills-layer0-bar 80,78.01 1.33x71.99 fill #e8c23a
-              rect#skills-layer0-bar 83.33,78.98 1.33x71.02 fill #e8c23a
-              rect#skills-layer0-bar 86.67,69.58 1.33x80.42 fill #e8c23a
-              rect#skills-layer0-bar 90,70.02 1.33x79.98 fill #e8c23a
-              rect#skills-layer0-bar 93.33,71.33 1.33x78.67 fill #e8c23a
-              rect#skills-layer0-bar 96.67,44.62 1.33x105.38 fill #e8c23a
-              rect#skills-layer0-bar 100,44.42 1.33x105.58 fill #e8c23a
-              rect#skills-layer0-bar 103.33,51.33 1.33x98.67 fill #e8c23a
-              rect#skills-layer0-bar 106.67,47.89 1.33x102.11 fill #e8c23a
-              rect#skills-layer0-bar 110,46.15 1.33x103.85 fill #e8c23a
-              rect#skills-layer0-bar 113.33,42.07 1.33x107.93 fill #e8c23a
-              rect#skills-layer0-bar 116.67,29.14 1.33x120.86 fill #e8c23a
-              rect#skills-layer0-bar 120,26.48 1.33x123.52 fill #e8c23a
-              rect#skills-layer0-bar 123.33,10.59 1.33x139.41 fill #e8c23a
-              rect#skills-layer0-bar 126.67,3.71 1.33x146.29 fill #e8c23a
-              rect#skills-layer0-bar 130,2.29 1.33x147.71 fill #e8c23a
-              rect#skills-layer0-bar 133.33,-1.15 1.33x151.15 fill #e8c23a
-              rect#skills-layer0-bar 136.67,0.3 1.33x149.7 fill #e8c23a
-              rect#skills-layer0-bar 140,6.86 1.33x143.14 fill #e8c23a
-              rect#skills-layer0-bar 143.33,32.41 1.33x117.59 fill #e8c23a
-              rect#skills-layer0-bar 146.67,41.27 1.33x108.73 fill #e8c23a
-              rect#skills-layer0-bar 150,40.96 1.33x109.04 fill #e8c23a
-              rect#skills-layer0-bar 153.33,43.86 1.33x106.14 fill #e8c23a
-              rect#skills-layer0-bar 156.67,53.42 1.33x96.58 fill #e8c23a
-              rect#skills-layer0-bar 160,40.24 1.33x109.76 fill #e8c23a
-              rect#skills-layer0-bar 163.33,42.68 1.33x107.32 fill #e8c23a
-              rect#skills-layer0-bar 166.67,43.58 1.33x106.42 fill #e8c23a
-              rect#skills-layer0-bar 170,45.09 1.33x104.91 fill #e8c23a
-              rect#skills-layer0-bar 173.33,41.58 1.33x108.42 fill #e8c23a
-              rect#skills-layer0-bar 176.67,50.46 1.33x99.54 fill #e8c23a
-              rect#skills-layer0-bar 180,60.41 1.33x89.59 fill #e8c23a
-              rect#skills-layer0-bar 183.33,65.55 1.33x84.45 fill #e8c23a
-              rect#skills-layer0-bar 186.67,74.23 1.33x75.77 fill #e8c23a
-              rect#skills-layer0-bar 190,75.17 1.33x74.83 fill #e8c23a
-              rect#skills-layer0-bar 193.33,75.44 1.33x74.56 fill #e8c23a
-              rect#skills-layer0-bar 196.67,56.82 1.33x93.18 fill #e8c23a
-              rect#skills-layer0-bar 200,38.99 1.33x111.01 fill #e8c23a
-              rect#skills-layer0-bar 203.33,29.13 1.33x120.87 fill #e8c23a
-              rect#skills-layer0-bar 206.67,23.17 1.33x126.83 fill #e8c23a
-              rect#skills-layer0-bar 210,14.03 1.33x135.97 fill #e8c23a
-              rect#skills-layer0-bar 213.33,18.77 1.33x131.23 fill #e8c23a
-              rect#skills-layer0-bar 216.67,23.33 1.33x126.67 fill #e8c23a
-              rect#skills-layer0-bar 220,18.69 1.33x131.31 fill #e8c23a
-              rect#skills-layer0-bar 223.33,20.73 1.33x129.27 fill #e8c23a
-              rect#skills-layer0-bar 226.67,21.89 1.33x128.11 fill #e8c23a
-              rect#skills-layer0-bar 230,25.32 1.33x124.68 fill #e8c23a
-              rect#skills-layer0-bar 233.33,31.93 1.33x118.07 fill #e8c23a
-              rect#skills-layer0-bar 236.67,35.05 1.33x114.95 fill #e8c23a
-              rect#skills-layer0-bar 240,30.75 1.33x119.25 fill #e8c23a
-              rect#skills-layer0-bar 243.33,29.61 1.33x120.39 fill #e8c23a
-              rect#skills-layer0-bar 246.67,27.67 1.33x122.33 fill #e8c23a
-              rect#skills-layer0-bar 250,24.3 1.33x125.7 fill #e8c23a
-              rect#skills-layer0-bar 253.33,21.01 1.33x128.99 fill #e8c23a
-              rect#skills-layer0-bar 256.67,49.86 1.33x100.14 fill #e8c23a
-              rect#skills-layer0-bar 260,45.19 1.33x104.81 fill #e8c23a
-              rect#skills-layer0-bar 263.33,47.15 1.33x102.85 fill #e8c23a
-              rect#skills-layer0-bar 266.67,52.69 1.33x97.31 fill #e8c23a
-              rect#skills-layer0-bar 270,46.87 1.33x103.13 fill #e8c23a
-              rect#skills-layer0-bar 273.33,55.4 1.33x94.6 fill #e8c23a
-              rect#skills-layer0-bar 276.67,63.47 1.33x86.53 fill #e8c23a
-              rect#skills-layer0-bar 280,62.79 1.33x87.21 fill #e8c23a
-              rect#skills-layer0-bar 283.33,60.2 1.33x89.8 fill #e8c23a
-              rect#skills-layer0-bar 286.67,62.11 1.33x87.89 fill #e8c23a
-              rect#skills-layer0-bar 290,54.75 1.33x95.25 fill #e8c23a
-              rect#skills-layer0-bar 293.33,50.24 1.33x99.76 fill #e8c23a
-              rect#skills-layer0-bar 296.67,50.66 1.33x99.34 fill #e8c23a
-              rect#skills-layer0-bar 300,43.9 1.33x106.1 fill #e8c23a
-              rect#skills-layer0-bar 303.33,43.82 1.33x106.18 fill #e8c23a
-              rect#skills-layer0-bar 306.67,46.61 1.33x103.39 fill #e8c23a
-              rect#skills-layer0-bar 310,66.05 1.33x83.95 fill #e8c23a
-              rect#skills-layer0-bar 313.33,106.48 1.33x43.52 fill #e8c23a
-              rect#skills-layer0-bar 316.67,109.56 1.33x40.44 fill #e8c23a
             group#skills-layer1 0,0 0x0
               rect#skills-layer1-bar 0,96.5 1.33x53.5 fill #ffd200
               rect#skills-layer1-bar 3.33,94.05 1.33x55.95 fill #ffd200
@@ -12783,6 +10957,7 @@ group#card 0,0 1920x1080
         group#pp-label 0,0 178x63
           rect#pp-label-strut 29,0 0x63 fill none
           rect#pp-label-plate 0,0 178x63 fill #ffd200
+          text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0
           text#pp-label-text 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #0b0b0c
         text#pp-fc 200,10 0x0 "FC 597pp" body 30 w700 left/top #8d8d93
     group#accuracy-row 1490,610 0x0
@@ -12849,103 +11024,6 @@ group#card 0,0 1920x1080
       group#difficulty-chart 80,372 0x0
         group#skills-reveal 0,-20 320x190 clip
           group#skills-series 0,20 320x150
-            group#skills-layer0 0,0 0x0
-              rect#skills-layer0-bar 0,96.5 1.33x53.5 fill #e8c23a
-              rect#skills-layer0-bar 3.33,94.05 1.33x55.95 fill #e8c23a
-              rect#skills-layer0-bar 6.67,89.24 1.33x60.76 fill #e8c23a
-              rect#skills-layer0-bar 10,75.88 1.33x74.12 fill #e8c23a
-              rect#skills-layer0-bar 13.33,36.97 1.33x113.03 fill #e8c23a
-              rect#skills-layer0-bar 16.67,40.74 1.33x109.26 fill #e8c23a
-              rect#skills-layer0-bar 20,45.72 1.33x104.28 fill #e8c23a
-              rect#skills-layer0-bar 23.33,55.01 1.33x94.99 fill #e8c23a
-              rect#skills-layer0-bar 26.67,55.3 1.33x94.7 fill #e8c23a
-              rect#skills-layer0-bar 30,56.76 1.33x93.24 fill #e8c23a
-              rect#skills-layer0-bar 33.33,56.72 1.33x93.28 fill #e8c23a
-              rect#skills-layer0-bar 36.67,58.71 1.33x91.29 fill #e8c23a
-              rect#skills-layer0-bar 40,61.82 1.33x88.18 fill #e8c23a
-              rect#skills-layer0-bar 43.33,62.43 1.33x87.57 fill #e8c23a
-              rect#skills-layer0-bar 46.67,65.18 1.33x84.82 fill #e8c23a
-              rect#skills-layer0-bar 50,73 1.33x77 fill #e8c23a
-              rect#skills-layer0-bar 53.33,76.92 1.33x73.08 fill #e8c23a
-              rect#skills-layer0-bar 56.67,80 1.33x70 fill #e8c23a
-              rect#skills-layer0-bar 60,88.18 1.33x61.82 fill #e8c23a
-              rect#skills-layer0-bar 63.33,92.49 1.33x57.51 fill #e8c23a
-              rect#skills-layer0-bar 66.67,96 1.33x54 fill #e8c23a
-              rect#skills-layer0-bar 70,97.36 1.33x52.64 fill #e8c23a
-              rect#skills-layer0-bar 73.33,94.73 1.33x55.27 fill #e8c23a
-              rect#skills-layer0-bar 76.67,80.93 1.33x69.07 fill #e8c23a
-              rect#skills-layer0-bar 80,78.01 1.33x71.99 fill #e8c23a
-              rect#skills-layer0-bar 83.33,78.98 1.33x71.02 fill #e8c23a
-              rect#skills-layer0-bar 86.67,69.58 1.33x80.42 fill #e8c23a
-              rect#skills-layer0-bar 90,70.02 1.33x79.98 fill #e8c23a
-              rect#skills-layer0-bar 93.33,71.33 1.33x78.67 fill #e8c23a
-              rect#skills-layer0-bar 96.67,44.62 1.33x105.38 fill #e8c23a
-              rect#skills-layer0-bar 100,44.42 1.33x105.58 fill #e8c23a
-              rect#skills-layer0-bar 103.33,51.33 1.33x98.67 fill #e8c23a
-              rect#skills-layer0-bar 106.67,47.89 1.33x102.11 fill #e8c23a
-              rect#skills-layer0-bar 110,46.15 1.33x103.85 fill #e8c23a
-              rect#skills-layer0-bar 113.33,42.07 1.33x107.93 fill #e8c23a
-              rect#skills-layer0-bar 116.67,29.14 1.33x120.86 fill #e8c23a
-              rect#skills-layer0-bar 120,26.48 1.33x123.52 fill #e8c23a
-              rect#skills-layer0-bar 123.33,10.59 1.33x139.41 fill #e8c23a
-              rect#skills-layer0-bar 126.67,3.71 1.33x146.29 fill #e8c23a
-              rect#skills-layer0-bar 130,2.29 1.33x147.71 fill #e8c23a
-              rect#skills-layer0-bar 133.33,-1.15 1.33x151.15 fill #e8c23a
-              rect#skills-layer0-bar 136.67,0.3 1.33x149.7 fill #e8c23a
-              rect#skills-layer0-bar 140,6.86 1.33x143.14 fill #e8c23a
-              rect#skills-layer0-bar 143.33,32.41 1.33x117.59 fill #e8c23a
-              rect#skills-layer0-bar 146.67,41.27 1.33x108.73 fill #e8c23a
-              rect#skills-layer0-bar 150,40.96 1.33x109.04 fill #e8c23a
-              rect#skills-layer0-bar 153.33,43.86 1.33x106.14 fill #e8c23a
-              rect#skills-layer0-bar 156.67,53.42 1.33x96.58 fill #e8c23a
-              rect#skills-layer0-bar 160,40.24 1.33x109.76 fill #e8c23a
-              rect#skills-layer0-bar 163.33,42.68 1.33x107.32 fill #e8c23a
-              rect#skills-layer0-bar 166.67,43.58 1.33x106.42 fill #e8c23a
-              rect#skills-layer0-bar 170,45.09 1.33x104.91 fill #e8c23a
-              rect#skills-layer0-bar 173.33,41.58 1.33x108.42 fill #e8c23a
-              rect#skills-layer0-bar 176.67,50.46 1.33x99.54 fill #e8c23a
-              rect#skills-layer0-bar 180,60.41 1.33x89.59 fill #e8c23a
-              rect#skills-layer0-bar 183.33,65.55 1.33x84.45 fill #e8c23a
-              rect#skills-layer0-bar 186.67,74.23 1.33x75.77 fill #e8c23a
-              rect#skills-layer0-bar 190,75.17 1.33x74.83 fill #e8c23a
-              rect#skills-layer0-bar 193.33,75.44 1.33x74.56 fill #e8c23a
-              rect#skills-layer0-bar 196.67,56.82 1.33x93.18 fill #e8c23a
-              rect#skills-layer0-bar 200,38.99 1.33x111.01 fill #e8c23a
-              rect#skills-layer0-bar 203.33,29.13 1.33x120.87 fill #e8c23a
-              rect#skills-layer0-bar 206.67,23.17 1.33x126.83 fill #e8c23a
-              rect#skills-layer0-bar 210,14.03 1.33x135.97 fill #e8c23a
-              rect#skills-layer0-bar 213.33,18.77 1.33x131.23 fill #e8c23a
-              rect#skills-layer0-bar 216.67,23.33 1.33x126.67 fill #e8c23a
-              rect#skills-layer0-bar 220,18.69 1.33x131.31 fill #e8c23a
-              rect#skills-layer0-bar 223.33,20.73 1.33x129.27 fill #e8c23a
-              rect#skills-layer0-bar 226.67,21.89 1.33x128.11 fill #e8c23a
-              rect#skills-layer0-bar 230,25.32 1.33x124.68 fill #e8c23a
-              rect#skills-layer0-bar 233.33,31.93 1.33x118.07 fill #e8c23a
-              rect#skills-layer0-bar 236.67,35.05 1.33x114.95 fill #e8c23a
-              rect#skills-layer0-bar 240,30.75 1.33x119.25 fill #e8c23a
-              rect#skills-layer0-bar 243.33,29.61 1.33x120.39 fill #e8c23a
-              rect#skills-layer0-bar 246.67,27.67 1.33x122.33 fill #e8c23a
-              rect#skills-layer0-bar 250,24.3 1.33x125.7 fill #e8c23a
-              rect#skills-layer0-bar 253.33,21.01 1.33x128.99 fill #e8c23a
-              rect#skills-layer0-bar 256.67,49.86 1.33x100.14 fill #e8c23a
-              rect#skills-layer0-bar 260,45.19 1.33x104.81 fill #e8c23a
-              rect#skills-layer0-bar 263.33,47.15 1.33x102.85 fill #e8c23a
-              rect#skills-layer0-bar 266.67,52.69 1.33x97.31 fill #e8c23a
-              rect#skills-layer0-bar 270,46.87 1.33x103.13 fill #e8c23a
-              rect#skills-layer0-bar 273.33,55.4 1.33x94.6 fill #e8c23a
-              rect#skills-layer0-bar 276.67,63.47 1.33x86.53 fill #e8c23a
-              rect#skills-layer0-bar 280,62.79 1.33x87.21 fill #e8c23a
-              rect#skills-layer0-bar 283.33,60.2 1.33x89.8 fill #e8c23a
-              rect#skills-layer0-bar 286.67,62.11 1.33x87.89 fill #e8c23a
-              rect#skills-layer0-bar 290,54.75 1.33x95.25 fill #e8c23a
-              rect#skills-layer0-bar 293.33,50.24 1.33x99.76 fill #e8c23a
-              rect#skills-layer0-bar 296.67,50.66 1.33x99.34 fill #e8c23a
-              rect#skills-layer0-bar 300,43.9 1.33x106.1 fill #e8c23a
-              rect#skills-layer0-bar 303.33,43.82 1.33x106.18 fill #e8c23a
-              rect#skills-layer0-bar 306.67,46.61 1.33x103.39 fill #e8c23a
-              rect#skills-layer0-bar 310,66.05 1.33x83.95 fill #e8c23a
-              rect#skills-layer0-bar 313.33,106.48 1.33x43.52 fill #e8c23a
-              rect#skills-layer0-bar 316.67,109.56 1.33x40.44 fill #e8c23a
             group#skills-layer1 0,0 0x0
               rect#skills-layer1-bar 0,96.5 1.33x53.5 fill #ffd200
               rect#skills-layer1-bar 3.33,94.05 1.33x55.95 fill #ffd200
@@ -13406,6 +11484,7 @@ group#card 0,0 1920x1080
         group#pp-label 0,0 178x63
           rect#pp-label-strut 29,0 0x63 fill none
           rect#pp-label-plate 0,0 178x63 fill #ffd200
+          text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0
           text#pp-label-text 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #0b0b0c
         text#pp-fc 200,10 0x0 "FC 597pp" body 30 w700 left/top #8d8d93
     group#accuracy-row 1490,610 0x0
@@ -13484,103 +11563,6 @@ group#card 0,0 1920x1080
       group#graph-chart 80,446 0x0
         group#graph-reveal 0,-20 680x270 clip
           group#graph-series 0,20 680x230
-            group#graph-layer0 0,0 0x0
-              rect#graph-layer0-bar 0,147.96 5.08x82.04 fill #e8c23a
-              rect#graph-layer0-bar 7.08,144.21 5.08x85.79 fill #e8c23a
-              rect#graph-layer0-bar 14.17,136.83 5.08x93.17 fill #e8c23a
-              rect#graph-layer0-bar 21.25,116.36 5.08x113.64 fill #e8c23a
-              rect#graph-layer0-bar 28.33,56.69 5.08x173.31 fill #e8c23a
-              rect#graph-layer0-bar 35.42,62.46 5.08x167.54 fill #e8c23a
-              rect#graph-layer0-bar 42.5,70.1 5.08x159.9 fill #e8c23a
-              rect#graph-layer0-bar 49.58,84.35 5.08x145.65 fill #e8c23a
-              rect#graph-layer0-bar 56.67,84.8 5.08x145.2 fill #e8c23a
-              rect#graph-layer0-bar 63.75,87.04 5.08x142.96 fill #e8c23a
-              rect#graph-layer0-bar 70.83,86.97 5.08x143.03 fill #e8c23a
-              rect#graph-layer0-bar 77.92,90.02 5.08x139.98 fill #e8c23a
-              rect#graph-layer0-bar 85,94.79 5.08x135.21 fill #e8c23a
-              rect#graph-layer0-bar 92.08,95.73 5.08x134.27 fill #e8c23a
-              rect#graph-layer0-bar 99.17,99.94 5.08x130.06 fill #e8c23a
-              rect#graph-layer0-bar 106.25,111.93 5.08x118.07 fill #e8c23a
-              rect#graph-layer0-bar 113.33,117.94 5.08x112.06 fill #e8c23a
-              rect#graph-layer0-bar 120.42,122.67 5.08x107.33 fill #e8c23a
-              rect#graph-layer0-bar 127.5,135.21 5.08x94.79 fill #e8c23a
-              rect#graph-layer0-bar 134.58,141.82 5.08x88.18 fill #e8c23a
-              rect#graph-layer0-bar 141.67,147.2 5.08x82.8 fill #e8c23a
-              rect#graph-layer0-bar 148.75,149.28 5.08x80.72 fill #e8c23a
-              rect#graph-layer0-bar 155.83,145.25 5.08x84.75 fill #e8c23a
-              rect#graph-layer0-bar 162.92,124.09 5.08x105.91 fill #e8c23a
-              rect#graph-layer0-bar 170,119.61 5.08x110.39 fill #e8c23a
-              rect#graph-layer0-bar 177.08,121.11 5.08x108.89 fill #e8c23a
-              rect#graph-layer0-bar 184.17,106.69 5.08x123.31 fill #e8c23a
-              rect#graph-layer0-bar 191.25,107.37 5.08x122.63 fill #e8c23a
-              rect#graph-layer0-bar 198.33,109.38 5.08x120.62 fill #e8c23a
-              rect#graph-layer0-bar 205.42,68.42 5.08x161.58 fill #e8c23a
-              rect#graph-layer0-bar 212.5,68.11 5.08x161.89 fill #e8c23a
-              rect#graph-layer0-bar 219.58,78.71 5.08x151.29 fill #e8c23a
-              rect#graph-layer0-bar 226.67,73.43 5.08x156.57 fill #e8c23a
-              rect#graph-layer0-bar 233.75,70.76 5.08x159.24 fill #e8c23a
-              rect#graph-layer0-bar 240.83,64.51 5.08x165.49 fill #e8c23a
-              rect#graph-layer0-bar 247.92,44.68 5.08x185.32 fill #e8c23a
-              rect#graph-layer0-bar 255,40.61 5.08x189.39 fill #e8c23a
-              rect#graph-layer0-bar 262.08,16.23 5.08x213.77 fill #e8c23a
-              rect#graph-layer0-bar 269.17,5.68 5.08x224.32 fill #e8c23a
-              rect#graph-layer0-bar 276.25,3.52 5.08x226.48 fill #e8c23a
-              rect#graph-layer0-bar 283.33,-1.76 5.08x231.76 fill #e8c23a
-              rect#graph-layer0-bar 290.42,0.47 5.08x229.53 fill #e8c23a
-              rect#graph-layer0-bar 297.5,10.51 5.08x219.49 fill #e8c23a
-              rect#graph-layer0-bar 304.58,49.69 5.08x180.31 fill #e8c23a
-              rect#graph-layer0-bar 311.67,63.28 5.08x166.72 fill #e8c23a
-              rect#graph-layer0-bar 318.75,62.81 5.08x167.19 fill #e8c23a
-              rect#graph-layer0-bar 325.83,67.26 5.08x162.74 fill #e8c23a
-              rect#graph-layer0-bar 332.92,81.91 5.08x148.09 fill #e8c23a
-              rect#graph-layer0-bar 340,61.7 5.08x168.3 fill #e8c23a
-              rect#graph-layer0-bar 347.08,65.44 5.08x164.56 fill #e8c23a
-              rect#graph-layer0-bar 354.17,66.82 5.08x163.18 fill #e8c23a
-              rect#graph-layer0-bar 361.25,69.14 5.08x160.86 fill #e8c23a
-              rect#graph-layer0-bar 368.33,63.75 5.08x166.25 fill #e8c23a
-              rect#graph-layer0-bar 375.42,77.38 5.08x152.62 fill #e8c23a
-              rect#graph-layer0-bar 382.5,92.63 5.08x137.37 fill #e8c23a
-              rect#graph-layer0-bar 389.58,100.52 5.08x129.48 fill #e8c23a
-              rect#graph-layer0-bar 396.67,113.82 5.08x116.18 fill #e8c23a
-              rect#graph-layer0-bar 403.75,115.25 5.08x114.75 fill #e8c23a
-              rect#graph-layer0-bar 410.83,115.67 5.08x114.33 fill #e8c23a
-              rect#graph-layer0-bar 417.92,87.12 5.08x142.88 fill #e8c23a
-              rect#graph-layer0-bar 425,59.79 5.08x170.21 fill #e8c23a
-              rect#graph-layer0-bar 432.08,44.67 5.08x185.33 fill #e8c23a
-              rect#graph-layer0-bar 439.17,35.53 5.08x194.47 fill #e8c23a
-              rect#graph-layer0-bar 446.25,21.52 5.08x208.48 fill #e8c23a
-              rect#graph-layer0-bar 453.33,28.78 5.08x201.22 fill #e8c23a
-              rect#graph-layer0-bar 460.42,35.77 5.08x194.23 fill #e8c23a
-              rect#graph-layer0-bar 467.5,28.65 5.08x201.35 fill #e8c23a
-              rect#graph-layer0-bar 474.58,31.78 5.08x198.22 fill #e8c23a
-              rect#graph-layer0-bar 481.67,33.57 5.08x196.43 fill #e8c23a
-              rect#graph-layer0-bar 488.75,38.82 5.08x191.18 fill #e8c23a
-              rect#graph-layer0-bar 495.83,48.97 5.08x181.03 fill #e8c23a
-              rect#graph-layer0-bar 502.92,53.75 5.08x176.25 fill #e8c23a
-              rect#graph-layer0-bar 510,47.14 5.08x182.86 fill #e8c23a
-              rect#graph-layer0-bar 517.08,45.4 5.08x184.6 fill #e8c23a
-              rect#graph-layer0-bar 524.17,42.43 5.08x187.57 fill #e8c23a
-              rect#graph-layer0-bar 531.25,37.27 5.08x192.73 fill #e8c23a
-              rect#graph-layer0-bar 538.33,32.22 5.08x197.78 fill #e8c23a
-              rect#graph-layer0-bar 545.42,76.45 5.08x153.55 fill #e8c23a
-              rect#graph-layer0-bar 552.5,69.29 5.08x160.71 fill #e8c23a
-              rect#graph-layer0-bar 559.58,72.3 5.08x157.7 fill #e8c23a
-              rect#graph-layer0-bar 566.67,80.79 5.08x149.21 fill #e8c23a
-              rect#graph-layer0-bar 573.75,71.87 5.08x158.13 fill #e8c23a
-              rect#graph-layer0-bar 580.83,84.94 5.08x145.06 fill #e8c23a
-              rect#graph-layer0-bar 587.92,97.32 5.08x132.68 fill #e8c23a
-              rect#graph-layer0-bar 595,96.28 5.08x133.72 fill #e8c23a
-              rect#graph-layer0-bar 602.08,92.3 5.08x137.7 fill #e8c23a
-              rect#graph-layer0-bar 609.17,95.24 5.08x134.76 fill #e8c23a
-              rect#graph-layer0-bar 616.25,83.94 5.08x146.06 fill #e8c23a
-              rect#graph-layer0-bar 623.33,77.04 5.08x152.96 fill #e8c23a
-              rect#graph-layer0-bar 630.42,77.68 5.08x152.32 fill #e8c23a
-              rect#graph-layer0-bar 637.5,67.31 5.08x162.69 fill #e8c23a
-              rect#graph-layer0-bar 644.58,67.2 5.08x162.8 fill #e8c23a
-              rect#graph-layer0-bar 651.67,71.47 5.08x158.53 fill #e8c23a
-              rect#graph-layer0-bar 658.75,101.28 5.08x128.72 fill #e8c23a
-              rect#graph-layer0-bar 665.83,163.27 5.08x66.73 fill #e8c23a
-              rect#graph-layer0-bar 672.92,167.99 5.08x62.01 fill #e8c23a
             group#graph-layer1 0,0 0x0
               rect#graph-layer1-bar 0,147.96 5.08x82.04 fill #ffd200
               rect#graph-layer1-bar 7.08,144.21 5.08x85.79 fill #ffd200
@@ -13968,6 +11950,7 @@ group#card 0,0 1920x1080
         group#pp-label 0,0 178x63
           rect#pp-label-strut 29,0 0x63 fill none
           rect#pp-label-plate 0,0 178x63 fill #ffd200
+          text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0
           text#pp-label-text 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #0b0b0c
         text#pp-fc 200,10 0x0 "FC 597pp" body 30 w700 left/top #8d8d93
     group#accuracy-row 1490,610 0x0
@@ -14045,103 +12028,6 @@ group#card 0,0 1920x1080
       group#graph-chart 80,446 0x0
         group#graph-reveal 0,-20 680x270 clip
           group#graph-series 0,20 680x230
-            group#graph-layer0 0,0 0x0
-              rect#graph-layer0-bar 0,147.96 5.08x82.04 fill #e8c23a
-              rect#graph-layer0-bar 7.08,144.21 5.08x85.79 fill #e8c23a
-              rect#graph-layer0-bar 14.17,136.83 5.08x93.17 fill #e8c23a
-              rect#graph-layer0-bar 21.25,116.36 5.08x113.64 fill #e8c23a
-              rect#graph-layer0-bar 28.33,56.69 5.08x173.31 fill #e8c23a
-              rect#graph-layer0-bar 35.42,62.46 5.08x167.54 fill #e8c23a
-              rect#graph-layer0-bar 42.5,70.1 5.08x159.9 fill #e8c23a
-              rect#graph-layer0-bar 49.58,84.35 5.08x145.65 fill #e8c23a
-              rect#graph-layer0-bar 56.67,84.8 5.08x145.2 fill #e8c23a
-              rect#graph-layer0-bar 63.75,87.04 5.08x142.96 fill #e8c23a
-              rect#graph-layer0-bar 70.83,86.97 5.08x143.03 fill #e8c23a
-              rect#graph-layer0-bar 77.92,90.02 5.08x139.98 fill #e8c23a
-              rect#graph-layer0-bar 85,94.79 5.08x135.21 fill #e8c23a
-              rect#graph-layer0-bar 92.08,95.73 5.08x134.27 fill #e8c23a
-              rect#graph-layer0-bar 99.17,99.94 5.08x130.06 fill #e8c23a
-              rect#graph-layer0-bar 106.25,111.93 5.08x118.07 fill #e8c23a
-              rect#graph-layer0-bar 113.33,117.94 5.08x112.06 fill #e8c23a
-              rect#graph-layer0-bar 120.42,122.67 5.08x107.33 fill #e8c23a
-              rect#graph-layer0-bar 127.5,135.21 5.08x94.79 fill #e8c23a
-              rect#graph-layer0-bar 134.58,141.82 5.08x88.18 fill #e8c23a
-              rect#graph-layer0-bar 141.67,147.2 5.08x82.8 fill #e8c23a
-              rect#graph-layer0-bar 148.75,149.28 5.08x80.72 fill #e8c23a
-              rect#graph-layer0-bar 155.83,145.25 5.08x84.75 fill #e8c23a
-              rect#graph-layer0-bar 162.92,124.09 5.08x105.91 fill #e8c23a
-              rect#graph-layer0-bar 170,119.61 5.08x110.39 fill #e8c23a
-              rect#graph-layer0-bar 177.08,121.11 5.08x108.89 fill #e8c23a
-              rect#graph-layer0-bar 184.17,106.69 5.08x123.31 fill #e8c23a
-              rect#graph-layer0-bar 191.25,107.37 5.08x122.63 fill #e8c23a
-              rect#graph-layer0-bar 198.33,109.38 5.08x120.62 fill #e8c23a
-              rect#graph-layer0-bar 205.42,68.42 5.08x161.58 fill #e8c23a
-              rect#graph-layer0-bar 212.5,68.11 5.08x161.89 fill #e8c23a
-              rect#graph-layer0-bar 219.58,78.71 5.08x151.29 fill #e8c23a
-              rect#graph-layer0-bar 226.67,73.43 5.08x156.57 fill #e8c23a
-              rect#graph-layer0-bar 233.75,70.76 5.08x159.24 fill #e8c23a
-              rect#graph-layer0-bar 240.83,64.51 5.08x165.49 fill #e8c23a
-              rect#graph-layer0-bar 247.92,44.68 5.08x185.32 fill #e8c23a
-              rect#graph-layer0-bar 255,40.61 5.08x189.39 fill #e8c23a
-              rect#graph-layer0-bar 262.08,16.23 5.08x213.77 fill #e8c23a
-              rect#graph-layer0-bar 269.17,5.68 5.08x224.32 fill #e8c23a
-              rect#graph-layer0-bar 276.25,3.52 5.08x226.48 fill #e8c23a
-              rect#graph-layer0-bar 283.33,-1.76 5.08x231.76 fill #e8c23a
-              rect#graph-layer0-bar 290.42,0.47 5.08x229.53 fill #e8c23a
-              rect#graph-layer0-bar 297.5,10.51 5.08x219.49 fill #e8c23a
-              rect#graph-layer0-bar 304.58,49.69 5.08x180.31 fill #e8c23a
-              rect#graph-layer0-bar 311.67,63.28 5.08x166.72 fill #e8c23a
-              rect#graph-layer0-bar 318.75,62.81 5.08x167.19 fill #e8c23a
-              rect#graph-layer0-bar 325.83,67.26 5.08x162.74 fill #e8c23a
-              rect#graph-layer0-bar 332.92,81.91 5.08x148.09 fill #e8c23a
-              rect#graph-layer0-bar 340,61.7 5.08x168.3 fill #e8c23a
-              rect#graph-layer0-bar 347.08,65.44 5.08x164.56 fill #e8c23a
-              rect#graph-layer0-bar 354.17,66.82 5.08x163.18 fill #e8c23a
-              rect#graph-layer0-bar 361.25,69.14 5.08x160.86 fill #e8c23a
-              rect#graph-layer0-bar 368.33,63.75 5.08x166.25 fill #e8c23a
-              rect#graph-layer0-bar 375.42,77.38 5.08x152.62 fill #e8c23a
-              rect#graph-layer0-bar 382.5,92.63 5.08x137.37 fill #e8c23a
-              rect#graph-layer0-bar 389.58,100.52 5.08x129.48 fill #e8c23a
-              rect#graph-layer0-bar 396.67,113.82 5.08x116.18 fill #e8c23a
-              rect#graph-layer0-bar 403.75,115.25 5.08x114.75 fill #e8c23a
-              rect#graph-layer0-bar 410.83,115.67 5.08x114.33 fill #e8c23a
-              rect#graph-layer0-bar 417.92,87.12 5.08x142.88 fill #e8c23a
-              rect#graph-layer0-bar 425,59.79 5.08x170.21 fill #e8c23a
-              rect#graph-layer0-bar 432.08,44.67 5.08x185.33 fill #e8c23a
-              rect#graph-layer0-bar 439.17,35.53 5.08x194.47 fill #e8c23a
-              rect#graph-layer0-bar 446.25,21.52 5.08x208.48 fill #e8c23a
-              rect#graph-layer0-bar 453.33,28.78 5.08x201.22 fill #e8c23a
-              rect#graph-layer0-bar 460.42,35.77 5.08x194.23 fill #e8c23a
-              rect#graph-layer0-bar 467.5,28.65 5.08x201.35 fill #e8c23a
-              rect#graph-layer0-bar 474.58,31.78 5.08x198.22 fill #e8c23a
-              rect#graph-layer0-bar 481.67,33.57 5.08x196.43 fill #e8c23a
-              rect#graph-layer0-bar 488.75,38.82 5.08x191.18 fill #e8c23a
-              rect#graph-layer0-bar 495.83,48.97 5.08x181.03 fill #e8c23a
-              rect#graph-layer0-bar 502.92,53.75 5.08x176.25 fill #e8c23a
-              rect#graph-layer0-bar 510,47.14 5.08x182.86 fill #e8c23a
-              rect#graph-layer0-bar 517.08,45.4 5.08x184.6 fill #e8c23a
-              rect#graph-layer0-bar 524.17,42.43 5.08x187.57 fill #e8c23a
-              rect#graph-layer0-bar 531.25,37.27 5.08x192.73 fill #e8c23a
-              rect#graph-layer0-bar 538.33,32.22 5.08x197.78 fill #e8c23a
-              rect#graph-layer0-bar 545.42,76.45 5.08x153.55 fill #e8c23a
-              rect#graph-layer0-bar 552.5,69.29 5.08x160.71 fill #e8c23a
-              rect#graph-layer0-bar 559.58,72.3 5.08x157.7 fill #e8c23a
-              rect#graph-layer0-bar 566.67,80.79 5.08x149.21 fill #e8c23a
-              rect#graph-layer0-bar 573.75,71.87 5.08x158.13 fill #e8c23a
-              rect#graph-layer0-bar 580.83,84.94 5.08x145.06 fill #e8c23a
-              rect#graph-layer0-bar 587.92,97.32 5.08x132.68 fill #e8c23a
-              rect#graph-layer0-bar 595,96.28 5.08x133.72 fill #e8c23a
-              rect#graph-layer0-bar 602.08,92.3 5.08x137.7 fill #e8c23a
-              rect#graph-layer0-bar 609.17,95.24 5.08x134.76 fill #e8c23a
-              rect#graph-layer0-bar 616.25,83.94 5.08x146.06 fill #e8c23a
-              rect#graph-layer0-bar 623.33,77.04 5.08x152.96 fill #e8c23a
-              rect#graph-layer0-bar 630.42,77.68 5.08x152.32 fill #e8c23a
-              rect#graph-layer0-bar 637.5,67.31 5.08x162.69 fill #e8c23a
-              rect#graph-layer0-bar 644.58,67.2 5.08x162.8 fill #e8c23a
-              rect#graph-layer0-bar 651.67,71.47 5.08x158.53 fill #e8c23a
-              rect#graph-layer0-bar 658.75,101.28 5.08x128.72 fill #e8c23a
-              rect#graph-layer0-bar 665.83,163.27 5.08x66.73 fill #e8c23a
-              rect#graph-layer0-bar 672.92,167.99 5.08x62.01 fill #e8c23a
             group#graph-layer1 0,0 0x0
               rect#graph-layer1-bar 0,147.96 5.08x82.04 fill #ffd200
               rect#graph-layer1-bar 7.08,144.21 5.08x85.79 fill #ffd200
@@ -14483,6 +12369,7 @@ group#card 0,0 1920x1080
         group#pp-label 0,0 178x63
           rect#pp-label-strut 29,0 0x63 fill none
           rect#pp-label-plate 0,0 178x63 fill #ffd200
+          text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0
           text#pp-label-text 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #0b0b0c
         text#pp-fc 200,10 0x0 "FC 597pp" body 30 w700 left/top #8d8d93
     group#accuracy-row 1490,610 0x0
@@ -14548,103 +12435,6 @@ group#card 0,0 1920x1080
       group#difficulty-chart 80,372 0x0
         group#skills-reveal 0,-20 320x190 clip
           group#skills-series 0,20 320x150
-            group#skills-layer0 0,0 0x0
-              rect#skills-layer0-bar 0,96.5 1.33x53.5 fill #e8c23a
-              rect#skills-layer0-bar 3.33,94.05 1.33x55.95 fill #e8c23a
-              rect#skills-layer0-bar 6.67,89.24 1.33x60.76 fill #e8c23a
-              rect#skills-layer0-bar 10,75.88 1.33x74.12 fill #e8c23a
-              rect#skills-layer0-bar 13.33,36.97 1.33x113.03 fill #e8c23a
-              rect#skills-layer0-bar 16.67,40.74 1.33x109.26 fill #e8c23a
-              rect#skills-layer0-bar 20,45.72 1.33x104.28 fill #e8c23a
-              rect#skills-layer0-bar 23.33,55.01 1.33x94.99 fill #e8c23a
-              rect#skills-layer0-bar 26.67,55.3 1.33x94.7 fill #e8c23a
-              rect#skills-layer0-bar 30,56.76 1.33x93.24 fill #e8c23a
-              rect#skills-layer0-bar 33.33,56.72 1.33x93.28 fill #e8c23a
-              rect#skills-layer0-bar 36.67,58.71 1.33x91.29 fill #e8c23a
-              rect#skills-layer0-bar 40,61.82 1.33x88.18 fill #e8c23a
-              rect#skills-layer0-bar 43.33,62.43 1.33x87.57 fill #e8c23a
-              rect#skills-layer0-bar 46.67,65.18 1.33x84.82 fill #e8c23a
-              rect#skills-layer0-bar 50,73 1.33x77 fill #e8c23a
-              rect#skills-layer0-bar 53.33,76.92 1.33x73.08 fill #e8c23a
-              rect#skills-layer0-bar 56.67,80 1.33x70 fill #e8c23a
-              rect#skills-layer0-bar 60,88.18 1.33x61.82 fill #e8c23a
-              rect#skills-layer0-bar 63.33,92.49 1.33x57.51 fill #e8c23a
-              rect#skills-layer0-bar 66.67,96 1.33x54 fill #e8c23a
-              rect#skills-layer0-bar 70,97.36 1.33x52.64 fill #e8c23a
-              rect#skills-layer0-bar 73.33,94.73 1.33x55.27 fill #e8c23a
-              rect#skills-layer0-bar 76.67,80.93 1.33x69.07 fill #e8c23a
-              rect#skills-layer0-bar 80,78.01 1.33x71.99 fill #e8c23a
-              rect#skills-layer0-bar 83.33,78.98 1.33x71.02 fill #e8c23a
-              rect#skills-layer0-bar 86.67,69.58 1.33x80.42 fill #e8c23a
-              rect#skills-layer0-bar 90,70.02 1.33x79.98 fill #e8c23a
-              rect#skills-layer0-bar 93.33,71.33 1.33x78.67 fill #e8c23a
-              rect#skills-layer0-bar 96.67,44.62 1.33x105.38 fill #e8c23a
-              rect#skills-layer0-bar 100,44.42 1.33x105.58 fill #e8c23a
-              rect#skills-layer0-bar 103.33,51.33 1.33x98.67 fill #e8c23a
-              rect#skills-layer0-bar 106.67,47.89 1.33x102.11 fill #e8c23a
-              rect#skills-layer0-bar 110,46.15 1.33x103.85 fill #e8c23a
-              rect#skills-layer0-bar 113.33,42.07 1.33x107.93 fill #e8c23a
-              rect#skills-layer0-bar 116.67,29.14 1.33x120.86 fill #e8c23a
-              rect#skills-layer0-bar 120,26.48 1.33x123.52 fill #e8c23a
-              rect#skills-layer0-bar 123.33,10.59 1.33x139.41 fill #e8c23a
-              rect#skills-layer0-bar 126.67,3.71 1.33x146.29 fill #e8c23a
-              rect#skills-layer0-bar 130,2.29 1.33x147.71 fill #e8c23a
-              rect#skills-layer0-bar 133.33,-1.15 1.33x151.15 fill #e8c23a
-              rect#skills-layer0-bar 136.67,0.3 1.33x149.7 fill #e8c23a
-              rect#skills-layer0-bar 140,6.86 1.33x143.14 fill #e8c23a
-              rect#skills-layer0-bar 143.33,32.41 1.33x117.59 fill #e8c23a
-              rect#skills-layer0-bar 146.67,41.27 1.33x108.73 fill #e8c23a
-              rect#skills-layer0-bar 150,40.96 1.33x109.04 fill #e8c23a
-              rect#skills-layer0-bar 153.33,43.86 1.33x106.14 fill #e8c23a
-              rect#skills-layer0-bar 156.67,53.42 1.33x96.58 fill #e8c23a
-              rect#skills-layer0-bar 160,40.24 1.33x109.76 fill #e8c23a
-              rect#skills-layer0-bar 163.33,42.68 1.33x107.32 fill #e8c23a
-              rect#skills-layer0-bar 166.67,43.58 1.33x106.42 fill #e8c23a
-              rect#skills-layer0-bar 170,45.09 1.33x104.91 fill #e8c23a
-              rect#skills-layer0-bar 173.33,41.58 1.33x108.42 fill #e8c23a
-              rect#skills-layer0-bar 176.67,50.46 1.33x99.54 fill #e8c23a
-              rect#skills-layer0-bar 180,60.41 1.33x89.59 fill #e8c23a
-              rect#skills-layer0-bar 183.33,65.55 1.33x84.45 fill #e8c23a
-              rect#skills-layer0-bar 186.67,74.23 1.33x75.77 fill #e8c23a
-              rect#skills-layer0-bar 190,75.17 1.33x74.83 fill #e8c23a
-              rect#skills-layer0-bar 193.33,75.44 1.33x74.56 fill #e8c23a
-              rect#skills-layer0-bar 196.67,56.82 1.33x93.18 fill #e8c23a
-              rect#skills-layer0-bar 200,38.99 1.33x111.01 fill #e8c23a
-              rect#skills-layer0-bar 203.33,29.13 1.33x120.87 fill #e8c23a
-              rect#skills-layer0-bar 206.67,23.17 1.33x126.83 fill #e8c23a
-              rect#skills-layer0-bar 210,14.03 1.33x135.97 fill #e8c23a
-              rect#skills-layer0-bar 213.33,18.77 1.33x131.23 fill #e8c23a
-              rect#skills-layer0-bar 216.67,23.33 1.33x126.67 fill #e8c23a
-              rect#skills-layer0-bar 220,18.69 1.33x131.31 fill #e8c23a
-              rect#skills-layer0-bar 223.33,20.73 1.33x129.27 fill #e8c23a
-              rect#skills-layer0-bar 226.67,21.89 1.33x128.11 fill #e8c23a
-              rect#skills-layer0-bar 230,25.32 1.33x124.68 fill #e8c23a
-              rect#skills-layer0-bar 233.33,31.93 1.33x118.07 fill #e8c23a
-              rect#skills-layer0-bar 236.67,35.05 1.33x114.95 fill #e8c23a
-              rect#skills-layer0-bar 240,30.75 1.33x119.25 fill #e8c23a
-              rect#skills-layer0-bar 243.33,29.61 1.33x120.39 fill #e8c23a
-              rect#skills-layer0-bar 246.67,27.67 1.33x122.33 fill #e8c23a
-              rect#skills-layer0-bar 250,24.3 1.33x125.7 fill #e8c23a
-              rect#skills-layer0-bar 253.33,21.01 1.33x128.99 fill #e8c23a
-              rect#skills-layer0-bar 256.67,49.86 1.33x100.14 fill #e8c23a
-              rect#skills-layer0-bar 260,45.19 1.33x104.81 fill #e8c23a
-              rect#skills-layer0-bar 263.33,47.15 1.33x102.85 fill #e8c23a
-              rect#skills-layer0-bar 266.67,52.69 1.33x97.31 fill #e8c23a
-              rect#skills-layer0-bar 270,46.87 1.33x103.13 fill #e8c23a
-              rect#skills-layer0-bar 273.33,55.4 1.33x94.6 fill #e8c23a
-              rect#skills-layer0-bar 276.67,63.47 1.33x86.53 fill #e8c23a
-              rect#skills-layer0-bar 280,62.79 1.33x87.21 fill #e8c23a
-              rect#skills-layer0-bar 283.33,60.2 1.33x89.8 fill #e8c23a
-              rect#skills-layer0-bar 286.67,62.11 1.33x87.89 fill #e8c23a
-              rect#skills-layer0-bar 290,54.75 1.33x95.25 fill #e8c23a
-              rect#skills-layer0-bar 293.33,50.24 1.33x99.76 fill #e8c23a
-              rect#skills-layer0-bar 296.67,50.66 1.33x99.34 fill #e8c23a
-              rect#skills-layer0-bar 300,43.9 1.33x106.1 fill #e8c23a
-              rect#skills-layer0-bar 303.33,43.82 1.33x106.18 fill #e8c23a
-              rect#skills-layer0-bar 306.67,46.61 1.33x103.39 fill #e8c23a
-              rect#skills-layer0-bar 310,66.05 1.33x83.95 fill #e8c23a
-              rect#skills-layer0-bar 313.33,106.48 1.33x43.52 fill #e8c23a
-              rect#skills-layer0-bar 316.67,109.56 1.33x40.44 fill #e8c23a
             group#skills-layer1 0,0 0x0
               rect#skills-layer1-bar 0,96.5 1.33x53.5 fill #ffd200
               rect#skills-layer1-bar 3.33,94.05 1.33x55.95 fill #ffd200
@@ -15105,6 +12895,7 @@ group#card 0,0 1920x1080
         group#pp-label 0,0 178x63
           rect#pp-label-strut 29,0 0x63 fill none
           rect#pp-label-plate 0,0 178x63 fill #ffd200
+          text#pp-label-sizer 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #000000@0
           text#pp-label-text 29,31.5 0x0 "584pp" numbers 48 w800 left/middle #0b0b0c
         text#pp-fc 200,10 0x0 "FC 597pp" body 30 w700 left/top #8d8d93
     group#accuracy-row 1490,610 0x0
