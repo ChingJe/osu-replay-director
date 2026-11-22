@@ -17,7 +17,6 @@ import type {
   ThumbnailElement,
 } from '@ord/core';
 import { el } from '../dom.ts';
-import { helpButton } from '../help/help-button.ts';
 import { formRow } from '../ui/options-form.ts';
 import { choice, hint, number, section, toggle } from './property-controls.ts';
 import { badgeColours } from './render-shapes.ts';
@@ -372,17 +371,12 @@ function boxSection(config: PropertiesConfig, element: ThumbnailElement): HTMLEl
   ]);
 }
 
-/** The tab's content for the element `config.element()` (or what to do without one). */
+/** The tab's content for the layer `config.element()`. */
 export function propertiesContent(config: PropertiesConfig): HTMLElement[] {
   const element = config.element();
-  if (element === undefined) {
-    return [
-      el('div', { class: 'thumb-empty', attrs: { 'data-thumb-empty': '' } }, [
-        el('p', { text: 'Select a layer to edit it' }),
-        helpButton('thumbnail-editing'),
-      ]),
-    ];
-  }
+  // The workspace shows the style's own row when no layer is selected, so this is only reached
+  // for a layer; one that has just gone has nothing to show.
+  if (element === undefined) return [];
   const action = (label: string, name: ElementAction, danger = false): HTMLButtonElement => {
     const button = el('button', {
       class: danger ? 'btn btn--sm btn--ghost thumb-danger' : 'btn btn--sm',
