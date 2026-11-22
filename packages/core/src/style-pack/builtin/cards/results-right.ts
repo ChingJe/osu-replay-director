@@ -57,6 +57,7 @@ export function rightColumn(context: PartContext): StyleNode {
       fill,
       ink: inkOn(fill),
       height: 1.32,
+      big: true,
       ...(sizer === undefined ? {} : { sizer }),
     }),
     visible,
@@ -74,6 +75,7 @@ export function rightColumn(context: PartContext): StyleNode {
           fill: 'theme.text',
           ink: 'theme.surfaceSolid',
           caption: true,
+          scoreTag: true,
         }),
         cardText(context, {
           id: 'score',

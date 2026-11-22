@@ -18,7 +18,7 @@ import {
   strainChart,
 } from './parts/index.ts';
 import type { Fact, PanelRow, PartContext } from './parts/index.ts';
-import { ACCENT_PARAM, ARC_CARD_TOKENS } from './tokens.ts';
+import { ACCENT_PARAM } from './tokens.ts';
 import type { CardTokens } from './tokens.ts';
 
 const RIGHT = BANNER_RIGHT;
@@ -249,6 +249,7 @@ function rankedStatus(context: PartContext): StyleNode {
 
 function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
   const { motions } = context;
+  const plain = tokens.label.kind === 'outline';
   const y = 214;
   const height = 206;
   const radius = cornerRadius(tokens, 10);
@@ -352,25 +353,29 @@ function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
       [
         // The plate is sized by the final text, kept clear, so that it does not grow while the
         // number counts up.
-        cardText(context, {
-          id: 'stars-plate',
-          text: '★ {beatmap.stars.text}',
-          x: RIGHT - STARS_PADDING,
-          y: 0,
-          align: 'right',
-          size: STARS_SIZE,
-          weight: 900,
-          colour: 'alpha(#000000, 0)',
-          font: 'numbers',
-          flat: true,
-          extra: {
-            plate: {
-              fill: 'beatmap.stars.colour',
-              radius: cornerRadius(tokens, 10),
-              padding: [STARS_PADDING, 4],
-            },
-          },
-        }),
+        ...(plain
+          ? []
+          : [
+              cardText(context, {
+                id: 'stars-plate',
+                text: '★ {beatmap.stars.text}',
+                x: RIGHT - STARS_PADDING,
+                y: 0,
+                align: 'right',
+                size: STARS_SIZE,
+                weight: 900,
+                colour: 'alpha(#000000, 0)',
+                font: 'numbers',
+                flat: true,
+                extra: {
+                  plate: {
+                    fill: 'beatmap.stars.colour',
+                    radius: cornerRadius(tokens, 10),
+                    padding: [STARS_PADDING, 4],
+                  },
+                },
+              }),
+            ]),
         cardText(context, {
           id: 'stars-text',
           text: motions.count(
@@ -383,7 +388,8 @@ function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
           align: 'right',
           size: STARS_SIZE,
           weight: 900,
-          colour: 'beatmap.stars.textColour',
+          // Without plates the number takes the colour of the stars.
+          colour: plain ? 'beatmap.stars.colour' : 'beatmap.stars.textColour',
           font: 'numbers',
           flat: true,
         }),
@@ -434,6 +440,3 @@ export function beatmapCard(tokens: CardTokens): StylePackManifest {
     nodes: (context) => nodes(context, tokens),
   });
 }
-
-/** The Arc beatmap card. */
-export const BEATMAP_CARD_ARC: StylePackManifest = beatmapCard(ARC_CARD_TOKENS);

@@ -24,16 +24,24 @@ import type { PartContext } from '../src/style-pack/builtin/cards/parts/index.ts
 import { strut } from '../src/style-pack/builtin/cards/parts/common.ts';
 import { areaSeries, revealed } from '../src/style-pack/builtin/cards/parts/curve.ts';
 import { modColour } from '../src/style-pack/builtin/cards/parts/mods.ts';
-import { ACCENT_PARAM, ARC_CARD_TOKENS } from '../src/style-pack/builtin/cards/tokens.ts';
+import {
+  ACCENT_PARAM,
+  ARC_CARD_TOKENS,
+  CARD_LOOKS,
+} from '../src/style-pack/builtin/cards/tokens.ts';
+import type { CardTokens } from '../src/style-pack/builtin/cards/tokens.ts';
 import type { StyleNode } from '../src/style-pack/types.ts';
 import { validateStylePack } from '../src/style-pack/validate.ts';
 import { ONLINE, byId, cardFrame } from './card-fixtures.ts';
 import { outline } from './set-pack-outline.ts';
 
 /** A pack for the results that draws `nodes` and nothing else. */
-function partsPack(nodes: (context: PartContext) => StyleNode[]) {
+function partsPack(
+  nodes: (context: PartContext) => StyleNode[],
+  tokens: CardTokens = ARC_CARD_TOKENS,
+) {
   return cardPack({
-    tokens: ARC_CARD_TOKENS,
+    tokens,
     type: 'results',
     kind: 'results',
     description: 'A part on its own.',
@@ -219,18 +227,21 @@ const PARTS: Record<string, (context: PartContext) => StyleNode[]> = {
 };
 
 describe('the parts of the cards', () => {
-  for (const [name, nodes] of Object.entries(PARTS)) {
-    const manifest = partsPack(nodes);
+  // Every part in every look: a look is added by its tokens, and each part draws it.
+  for (const tokens of CARD_LOOKS) {
+    for (const [name, nodes] of Object.entries(PARTS)) {
+      const manifest = partsPack(nodes, tokens);
 
-    it(`${name} is a sound pack`, () => {
-      const result = validateStylePack(manifest, ['style.json'], { allowBuiltin: true });
-      expect(result.ok ? [] : result.errors).toEqual([]);
-    });
+      it(`${name} is a sound pack in ${tokens.id}`, () => {
+        const result = validateStylePack(manifest, ['style.json'], { allowBuiltin: true });
+        expect(result.ok ? [] : result.errors).toEqual([]);
+      });
 
-    it(`${name} draws something for the sample play`, () => {
-      const frame = cardFrame(manifest, ONLINE, {}, 4000, ARC_CARD_TOKENS.theme);
-      expect(outline(frame).split('\n').length).toBeGreaterThan(1);
-    });
+      it(`${name} draws something for the sample play in ${tokens.id}`, () => {
+        const frame = cardFrame(manifest, ONLINE, {}, 4000, tokens.theme);
+        expect(outline(frame).split('\n').length).toBeGreaterThan(1);
+      });
+    }
   }
 
   it('a slanted label is as wide as its text and leans by its size, whatever the glyphs', () => {

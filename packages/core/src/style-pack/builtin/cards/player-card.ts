@@ -22,7 +22,7 @@ import {
   playCountChart,
 } from './parts/index.ts';
 import type { PanelRow, PartContext } from './parts/index.ts';
-import { ACCENT_PARAM, ARC_CARD_TOKENS } from './tokens.ts';
+import { ACCENT_PARAM } from './tokens.ts';
 import type { CardTokens } from './tokens.ts';
 
 const AVATAR = 164;
@@ -90,8 +90,9 @@ function nameBlock(
         value: 'player.country.text',
         size: 24,
         weight: 800,
-        fill: 'alpha(theme.surfaceSolid, 0.92)',
-        ink: 'theme.text',
+        // Block writes the code on the text colour; the others on the surface.
+        fill: tokens.label.country === 'paper' ? 'theme.text' : 'alpha(theme.surfaceSolid, 0.92)',
+        ink: tokens.label.country === 'paper' ? 'theme.surfaceSolid' : 'theme.text',
       }),
       y: Math.round(size * 0.37),
     });
@@ -578,6 +579,3 @@ export function playerCard(tokens: CardTokens): StylePackManifest {
     nodes: (context) => [onlineNodes(context, tokens), offlineNodes(context, tokens)],
   });
 }
-
-/** The Arc player card. */
-export const PLAYER_CARD_ARC: StylePackManifest = playerCard(ARC_CARD_TOKENS);

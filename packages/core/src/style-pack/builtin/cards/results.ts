@@ -15,7 +15,7 @@ import { ATTRIBUTE_BARS } from './geometry.ts';
 import { avatar, cardText, facts, legend, placed, strainChart, topPlayRow } from './parts/index.ts';
 import type { Fact, PartContext } from './parts/index.ts';
 import { gradeBlock, rightColumn } from './results-right.ts';
-import { ACCENT_PARAM, ARC_CARD_TOKENS } from './tokens.ts';
+import { ACCENT_PARAM } from './tokens.ts';
 import type { CardTokens } from './tokens.ts';
 
 const DANGER = 'theme.judgement.miss';
@@ -173,16 +173,21 @@ function difficulty(context: PartContext, tokens: CardTokens): StyleNode {
         align: 'right',
         size: 38,
         weight: 900,
-        colour: 'beatmap.stars.textColour',
+        colour:
+          tokens.label.kind === 'outline' ? 'beatmap.stars.colour' : 'beatmap.stars.textColour',
         font: 'numbers',
         flat: true,
-        extra: {
-          plate: {
-            fill: 'beatmap.stars.colour',
-            radius: `min(theme.card.radius, ${tokens.radiusCap > 4 ? 8 : 4})`,
-            padding: [16, 2],
-          },
-        },
+        ...(tokens.label.kind === 'outline'
+          ? {}
+          : {
+              extra: {
+                plate: {
+                  fill: 'beatmap.stars.colour',
+                  radius: `min(theme.card.radius, ${Math.min(tokens.radiusCap, 8)})`,
+                  padding: [16, 2],
+                },
+              },
+            }),
       }),
       ...bars,
     ],
@@ -392,7 +397,32 @@ function bestScores(context: PartContext): StyleNode {
   const entered = `ease((scene.time - 480 - ${place} * 55) / 380, out-cubic)`;
   // The player's best scores stop at the hundredth: the one this play pushes to 101 goes out.
   const pushedOut = `clamp(1 - (${slot} - ${LIST.rows - 1}) * 2.5, 0, 1) * (item.rank > ${TOP_PLAYS_LIMIT} and not item.live ? 1 - ${inserted} : 1)`;
-  const row = topPlayRow(context, { id: 'row', width: LIST.width, height: LIST.rowHeight });
+  const rowsOf = (
+    id: string,
+    rowId: string,
+    each: string,
+    max: number,
+    visible: string,
+  ): StyleNode => ({
+    type: 'repeat',
+    id,
+    each,
+    max,
+    x: 0,
+    y: 0,
+    item: {
+      type: 'group',
+      id: `${id}-row`,
+      visible,
+      x: 0,
+      y: `${LIST.top} + ${slot} * ${LIST.rowHeight}`,
+      width: LIST.width,
+      height: LIST.rowHeight,
+      opacity: `item.live ? ${inserted} : ${entered} * ${pushedOut}`,
+      translate: [`item.live ? (1 - ${inserted}) * 70 : (1 - ${entered}) * (-40)`, 0],
+      children: [topPlayRow(context, { id: rowId, width: LIST.width, height: LIST.rowHeight })],
+    },
+  });
   return placed(
     'best-scores',
     { x: LIST.x, y: LIST.y },
@@ -419,26 +449,16 @@ function bestScores(context: PartContext): StyleNode {
         caption: true,
         extra: { opacity: `clamp((${inserted} - 0.5) * 20, 0, 1)` },
       }),
-      {
-        type: 'repeat',
-        id: 'best-rows',
-        each: 'online.topPlays',
-        max: 101,
-        x: 0,
-        y: 0,
-        item: {
-          type: 'group',
-          id: 'best-row',
-          visible: `${place} >= 0 and ${place} < ${LIST.rows} and (not item.live or ${inserted} > 0)`,
-          x: 0,
-          y: `${LIST.top} + ${slot} * ${LIST.rowHeight}`,
-          width: LIST.width,
-          height: LIST.rowHeight,
-          opacity: `item.live ? ${inserted} : ${entered} * ${pushedOut}`,
-          translate: [`item.live ? (1 - ${inserted}) * 70 : (1 - ${entered}) * (-40)`, 0],
-          children: [row],
-        },
-      },
+      // The scores in view (the window is nine places: the eighth and the one pushed out of
+      // it), and this play, which is the last of the list.
+      rowsOf(
+        'best-rows',
+        'row',
+        'slice(online.topPlays, online.topPlays.first, online.topPlays.first + 9)',
+        9,
+        `not item.live and ${place} >= 0 and ${place} < ${LIST.rows}`,
+      ),
+      rowsOf('best-live', 'lit', 'slice(online.topPlays, -1)', 1, `item.live and ${inserted} > 0`),
     ],
     { visible: tests.use(TOP_PLAYS) },
   );
@@ -625,6 +645,3 @@ export function resultsCard(tokens: CardTokens): StylePackManifest {
     ],
   });
 }
-
-/** The Arc results card. */
-export const RESULTS_ARC: StylePackManifest = resultsCard(ARC_CARD_TOKENS);

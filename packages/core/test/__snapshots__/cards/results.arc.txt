@@ -65,98 +65,99 @@ group#card 0,0 1920x1080
     text#best-title 0,0 0x0 "Top plays" body 20 w700 left/top #9aa0a6 opacity 0
     text#best-this 368,0 0x0 "this play #4" body 20 w700 right/top #4aa3df opacity 0
     group#best-rows 0,0 0x0
-      group#best-row 0,42 368x58 opacity 0
+      group#best-rows-row 0,42 368x58 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Glass Cathedral" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 146x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "3mo ago · #1" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "642pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,100 368x58 opacity 0
+      group#best-rows-row 0,100 368x58 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Paper Lanterns" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 137.5x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "HR" body 17 w900 left/top #ff7a6e
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "HR" body 17 w900 left/top #ff7a6e
             text#row-when 44,0 0x0 "1y ago · #2" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "611pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,158 368x58 opacity 0
+      group#best-rows-row 0,158 368x58 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Northbound Echo" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 125x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 23,0 0x0 "4mo ago · #3" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "598pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,216 368x58 opacity 0
+      group#best-rows-row 0,216 368x58 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Cinder & Salt" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 146x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "8mo ago · #5" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "571pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,274 368x58 opacity 0
+      group#best-rows-row 0,274 368x58 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #f2c94c
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Tidal Clockwork" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 116.5x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "NM" body 17 w900 left/top #8d93a0
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "NM" body 17 w900 left/top #8d93a0
             text#row-when 23,0 0x0 "2y ago · #6" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "566pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,332 368x58 opacity 0
+      group#best-rows-row 0,332 368x58 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #f2c94c
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Starlight Cascade" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 125x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HR" body 17 w900 left/top #ff7a6e
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HR" body 17 w900 left/top #ff7a6e
             text#row-when 23,0 0x0 "3mo ago · #7" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "559pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,390 368x58 opacity 0
+      group#best-rows-row 0,390 368x58 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Hollow Orbit" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 137.5x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "1y ago · #8" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "552pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,448 368x58 opacity 0
+      group#best-rows-row 0,448 368x58 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Ember Signal" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 125x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 23,0 0x0 "6mo ago · #9" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "548pp" numbers 26 w900 right/middle #f0f0f0
+    group#best-live 0,0 0x0
   group#grade-circle 858,308 584x584 scale 0.86,0.86 opacity 0 origin 292,292
     ellipse#grade-shadow 0,6 584x584 fill #000000@0.35
     ellipse#grade-ring 0,0 584x584 fill #f0f0f0@0.9
@@ -284,98 +285,99 @@ group#card 0,0 1920x1080
     text#best-title 0,0 0x0 "Top plays" body 20 w700 left/top #9aa0a6 opacity 0
     text#best-this 368,0 0x0 "this play #4" body 20 w700 right/top #4aa3df opacity 0
     group#best-rows 0,0 0x0
-      group#best-row 0,42 368x58 opacity 0
+      group#best-rows-row 0,42 368x58 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Glass Cathedral" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 146x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "3mo ago · #1" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "642pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,100 368x58 opacity 0
+      group#best-rows-row 0,100 368x58 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Paper Lanterns" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 137.5x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "HR" body 17 w900 left/top #ff7a6e
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "HR" body 17 w900 left/top #ff7a6e
             text#row-when 44,0 0x0 "1y ago · #2" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "611pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,158 368x58 opacity 0
+      group#best-rows-row 0,158 368x58 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Northbound Echo" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 125x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 23,0 0x0 "4mo ago · #3" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "598pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,216 368x58 opacity 0
+      group#best-rows-row 0,216 368x58 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Cinder & Salt" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 146x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "8mo ago · #5" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "571pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,274 368x58 opacity 0
+      group#best-rows-row 0,274 368x58 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #f2c94c
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Tidal Clockwork" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 116.5x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "NM" body 17 w900 left/top #8d93a0
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "NM" body 17 w900 left/top #8d93a0
             text#row-when 23,0 0x0 "2y ago · #6" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "566pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,332 368x58 opacity 0
+      group#best-rows-row 0,332 368x58 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #f2c94c
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Starlight Cascade" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 125x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HR" body 17 w900 left/top #ff7a6e
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HR" body 17 w900 left/top #ff7a6e
             text#row-when 23,0 0x0 "3mo ago · #7" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "559pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,390 368x58 opacity 0
+      group#best-rows-row 0,390 368x58 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Hollow Orbit" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 137.5x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "1y ago · #8" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "552pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,448 368x58 opacity 0
+      group#best-rows-row 0,448 368x58 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Ember Signal" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 125x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 23,0 0x0 "6mo ago · #9" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "548pp" numbers 26 w900 right/middle #f0f0f0
+    group#best-live 0,0 0x0
   group#grade-circle 858,308 584x584 scale 0.98,0.98 opacity 0.69 origin 292,292
     ellipse#grade-shadow 0,6 584x584 fill #000000@0.35
     ellipse#grade-ring 0,0 584x584 fill #f0f0f0@0.9
@@ -503,98 +505,99 @@ group#card 0,0 1920x1080
     text#best-title 0,0 0x0 "Top plays" body 20 w700 left/top #9aa0a6 opacity 1
     text#best-this 368,0 0x0 "this play #4" body 20 w700 right/top #4aa3df opacity 0
     group#best-rows 0,0 0x0
-      group#best-row 0,42 368x58 opacity 1
+      group#best-rows-row 0,42 368x58 opacity 1
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Glass Cathedral" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 146x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "3mo ago · #1" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "642pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,100 368x58 opacity 0.97
+      group#best-rows-row 0,100 368x58 opacity 0.97
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Paper Lanterns" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 137.5x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "HR" body 17 w900 left/top #ff7a6e
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "HR" body 17 w900 left/top #ff7a6e
             text#row-when 44,0 0x0 "1y ago · #2" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "611pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,158 368x58 opacity 0.91
+      group#best-rows-row 0,158 368x58 opacity 0.91
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Northbound Echo" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 125x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 23,0 0x0 "4mo ago · #3" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "598pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,216 368x58 opacity 0.79
+      group#best-rows-row 0,216 368x58 opacity 0.79
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Cinder & Salt" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 146x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "8mo ago · #5" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "571pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,274 368x58 opacity 0.6
+      group#best-rows-row 0,274 368x58 opacity 0.6
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #f2c94c
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Tidal Clockwork" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 116.5x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "NM" body 17 w900 left/top #8d93a0
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "NM" body 17 w900 left/top #8d93a0
             text#row-when 23,0 0x0 "2y ago · #6" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "566pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,332 368x58 opacity 0.31
+      group#best-rows-row 0,332 368x58 opacity 0.31
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #f2c94c
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Starlight Cascade" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 125x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HR" body 17 w900 left/top #ff7a6e
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HR" body 17 w900 left/top #ff7a6e
             text#row-when 23,0 0x0 "3mo ago · #7" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "559pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,390 368x58 opacity 0
+      group#best-rows-row 0,390 368x58 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Hollow Orbit" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 137.5x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "1y ago · #8" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "552pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,448 368x58 opacity 0
+      group#best-rows-row 0,448 368x58 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Ember Signal" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 125x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 23,0 0x0 "6mo ago · #9" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "548pp" numbers 26 w900 right/middle #f0f0f0
+    group#best-live 0,0 0x0
   group#grade-circle 858,308 584x584
     ellipse#grade-shadow 0,6 584x584 fill #000000@0.35
     ellipse#grade-ring 0,0 584x584 fill #f0f0f0@0.9
@@ -722,98 +725,99 @@ group#card 0,0 1920x1080
     text#best-title 0,0 0x0 "Top plays" body 20 w700 left/top #9aa0a6
     text#best-this 368,0 0x0 "this play #4" body 20 w700 right/top #4aa3df opacity 0
     group#best-rows 0,0 0x0
-      group#best-row 0,42 368x58
+      group#best-rows-row 0,42 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Glass Cathedral" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 146x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "3mo ago · #1" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "642pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,100 368x58
+      group#best-rows-row 0,100 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Paper Lanterns" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 137.5x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "HR" body 17 w900 left/top #ff7a6e
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "HR" body 17 w900 left/top #ff7a6e
             text#row-when 44,0 0x0 "1y ago · #2" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "611pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,158 368x58
+      group#best-rows-row 0,158 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Northbound Echo" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 125x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 23,0 0x0 "4mo ago · #3" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "598pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,216 368x58
+      group#best-rows-row 0,216 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Cinder & Salt" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 146x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "8mo ago · #5" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "571pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,274 368x58
+      group#best-rows-row 0,274 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #f2c94c
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Tidal Clockwork" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 116.5x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "NM" body 17 w900 left/top #8d93a0
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "NM" body 17 w900 left/top #8d93a0
             text#row-when 23,0 0x0 "2y ago · #6" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "566pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,332 368x58
+      group#best-rows-row 0,332 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #f2c94c
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Starlight Cascade" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 125x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HR" body 17 w900 left/top #ff7a6e
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HR" body 17 w900 left/top #ff7a6e
             text#row-when 23,0 0x0 "3mo ago · #7" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "559pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,390 368x58
+      group#best-rows-row 0,390 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Hollow Orbit" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 137.5x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "1y ago · #8" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "552pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,448 368x58
+      group#best-rows-row 0,448 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Ember Signal" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 125x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 23,0 0x0 "6mo ago · #9" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "548pp" numbers 26 w900 right/middle #f0f0f0
+    group#best-live 0,0 0x0
   group#grade-circle 858,308 584x584
     ellipse#grade-shadow 0,6 584x584 fill #000000@0.35
     ellipse#grade-ring 0,0 584x584 fill #f0f0f0@0.9
@@ -941,112 +945,113 @@ group#card 0,0 1920x1080
     text#best-title 0,0 0x0 "Top plays" body 20 w700 left/top #9aa0a6
     text#best-this 368,0 0x0 "this play #4" body 20 w700 right/top #4aa3df opacity 0
     group#best-rows 0,0 0x0
-      group#best-row 0,42 368x58
+      group#best-rows-row 0,42 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Glass Cathedral" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 146x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "3mo ago · #1" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "642pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,100 368x58
+      group#best-rows-row 0,100 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Paper Lanterns" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 137.5x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "HR" body 17 w900 left/top #ff7a6e
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "HR" body 17 w900 left/top #ff7a6e
             text#row-when 44,0 0x0 "1y ago · #2" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "611pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,158 368x58
+      group#best-rows-row 0,158 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Northbound Echo" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 125x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 23,0 0x0 "4mo ago · #3" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "598pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,219.09 368x58
+      group#best-rows-row 0,219.09 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Cinder & Salt" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 146x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "8mo ago · #5" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "571pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,277.09 368x58
+      group#best-rows-row 0,277.09 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #f2c94c
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Tidal Clockwork" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 116.5x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "NM" body 17 w900 left/top #8d93a0
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "NM" body 17 w900 left/top #8d93a0
             text#row-when 23,0 0x0 "2y ago · #6" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "566pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,335.09 368x58
+      group#best-rows-row 0,335.09 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #f2c94c
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Starlight Cascade" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 125x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HR" body 17 w900 left/top #ff7a6e
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HR" body 17 w900 left/top #ff7a6e
             text#row-when 23,0 0x0 "3mo ago · #7" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "559pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,393.09 368x58
+      group#best-rows-row 0,393.09 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Hollow Orbit" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 137.5x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "1y ago · #8" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "552pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,451.09 368x58 opacity 0.87
+      group#best-rows-row 0,451.09 368x58 opacity 0.87
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Ember Signal" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 125x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 23,0 0x0 "6mo ago · #9" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "548pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,216 368x58 opacity 0.05
-        group#row 0,0 368x58
-          rect#row-tint -14,-2 396x62 fill #4aa3df@0.18
-          rect#row-bar -14,-2 6x62 fill #4aa3df
-          text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
-          rect#row-blank 40,11 64x36 fill #16181b
-          text#row-title 116,4 0x0 "Velvet Horizon" body 22 w800 left/top #f0f0f0
-          group#row-line 116,32 163x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
-            text#row-when 44,0 0x0 "this play · #4" body 17 w700 left/top #9aa0a6
-          text#row-pp 368,29 0x0 "584pp" numbers 26 w900 right/middle #f0f0f0
+    group#best-live 0,0 0x0
+      group#best-live-row 0,216 368x58 opacity 0.05
+        group#lit 0,0 368x58
+          rect#lit-tint -14,-2 396x62 fill #4aa3df@0.18
+          rect#lit-bar -14,-2 6x62 fill #4aa3df
+          text#lit-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
+          rect#lit-blank 40,11 64x36 fill #16181b
+          text#lit-title 116,4 0x0 "Velvet Horizon" body 22 w800 left/top #f0f0f0
+          group#lit-line 116,32 163x17
+            group#lit-modbox-plain 0,0 38x17
+              group#lit-mods-plain 0,0 0x20
+                text#lit-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#lit-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            text#lit-when 44,0 0x0 "this play · #4" body 17 w700 left/top #9aa0a6
+          text#lit-pp 368,29 0x0 "584pp" numbers 26 w900 right/middle #f0f0f0
   group#grade-circle 858,308 584x584
     ellipse#grade-shadow 0,6 584x584 fill #000000@0.35
     ellipse#grade-ring 0,0 584x584 fill #f0f0f0@0.9
@@ -1174,112 +1179,113 @@ group#card 0,0 1920x1080
     text#best-title 0,0 0x0 "Top plays" body 20 w700 left/top #9aa0a6
     text#best-this 368,0 0x0 "this play #4" body 20 w700 right/top #4aa3df opacity 0
     group#best-rows 0,0 0x0
-      group#best-row 0,42 368x58
+      group#best-rows-row 0,42 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Glass Cathedral" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 146x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "3mo ago · #1" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "642pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,100 368x58
+      group#best-rows-row 0,100 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Paper Lanterns" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 137.5x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "HR" body 17 w900 left/top #ff7a6e
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "HR" body 17 w900 left/top #ff7a6e
             text#row-when 44,0 0x0 "1y ago · #2" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "611pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,158 368x58
+      group#best-rows-row 0,158 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Northbound Echo" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 125x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 23,0 0x0 "4mo ago · #3" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "598pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,245 368x58
+      group#best-rows-row 0,245 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Cinder & Salt" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 146x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "8mo ago · #5" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "571pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,303 368x58
+      group#best-rows-row 0,303 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #f2c94c
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Tidal Clockwork" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 116.5x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "NM" body 17 w900 left/top #8d93a0
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "NM" body 17 w900 left/top #8d93a0
             text#row-when 23,0 0x0 "2y ago · #6" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "566pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,361 368x58
+      group#best-rows-row 0,361 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #f2c94c
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Starlight Cascade" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 125x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HR" body 17 w900 left/top #ff7a6e
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HR" body 17 w900 left/top #ff7a6e
             text#row-when 23,0 0x0 "3mo ago · #7" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "559pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,419 368x58
+      group#best-rows-row 0,419 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Hollow Orbit" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 137.5x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "1y ago · #8" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "552pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,477 368x58 opacity 0
+      group#best-rows-row 0,477 368x58 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Ember Signal" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 125x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 23,0 0x0 "6mo ago · #9" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "548pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,216 368x58 opacity 0.5
-        group#row 0,0 368x58
-          rect#row-tint -14,-2 396x62 fill #4aa3df@0.18
-          rect#row-bar -14,-2 6x62 fill #4aa3df
-          text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
-          rect#row-blank 40,11 64x36 fill #16181b
-          text#row-title 116,4 0x0 "Velvet Horizon" body 22 w800 left/top #f0f0f0
-          group#row-line 116,32 163x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
-            text#row-when 44,0 0x0 "this play · #4" body 17 w700 left/top #9aa0a6
-          text#row-pp 368,29 0x0 "584pp" numbers 26 w900 right/middle #f0f0f0
+    group#best-live 0,0 0x0
+      group#best-live-row 0,216 368x58 opacity 0.5
+        group#lit 0,0 368x58
+          rect#lit-tint -14,-2 396x62 fill #4aa3df@0.18
+          rect#lit-bar -14,-2 6x62 fill #4aa3df
+          text#lit-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
+          rect#lit-blank 40,11 64x36 fill #16181b
+          text#lit-title 116,4 0x0 "Velvet Horizon" body 22 w800 left/top #f0f0f0
+          group#lit-line 116,32 163x17
+            group#lit-modbox-plain 0,0 38x17
+              group#lit-mods-plain 0,0 0x20
+                text#lit-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#lit-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            text#lit-when 44,0 0x0 "this play · #4" body 17 w700 left/top #9aa0a6
+          text#lit-pp 368,29 0x0 "584pp" numbers 26 w900 right/middle #f0f0f0
   group#grade-circle 858,308 584x584
     ellipse#grade-shadow 0,6 584x584 fill #000000@0.35
     ellipse#grade-ring 0,0 584x584 fill #f0f0f0@0.9
@@ -1407,112 +1413,113 @@ group#card 0,0 1920x1080
     text#best-title 0,0 0x0 "Top plays" body 20 w700 left/top #9aa0a6
     text#best-this 368,0 0x0 "this play #4" body 20 w700 right/top #4aa3df
     group#best-rows 0,0 0x0
-      group#best-row 0,42 368x58
+      group#best-rows-row 0,42 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Glass Cathedral" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 146x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "3mo ago · #1" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "642pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,100 368x58
+      group#best-rows-row 0,100 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Paper Lanterns" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 137.5x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "HR" body 17 w900 left/top #ff7a6e
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "HR" body 17 w900 left/top #ff7a6e
             text#row-when 44,0 0x0 "1y ago · #2" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "611pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,158 368x58
+      group#best-rows-row 0,158 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Northbound Echo" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 125x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 23,0 0x0 "4mo ago · #3" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "598pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,274 368x58
+      group#best-rows-row 0,274 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Cinder & Salt" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 146x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "8mo ago · #5" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "571pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,332 368x58
+      group#best-rows-row 0,332 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #f2c94c
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Tidal Clockwork" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 116.5x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "NM" body 17 w900 left/top #8d93a0
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "NM" body 17 w900 left/top #8d93a0
             text#row-when 23,0 0x0 "2y ago · #6" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "566pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,390 368x58
+      group#best-rows-row 0,390 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #f2c94c
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Starlight Cascade" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 125x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HR" body 17 w900 left/top #ff7a6e
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HR" body 17 w900 left/top #ff7a6e
             text#row-when 23,0 0x0 "3mo ago · #7" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "559pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,448 368x58
+      group#best-rows-row 0,448 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Hollow Orbit" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 137.5x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "1y ago · #8" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "552pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,506 368x58 opacity 0
+      group#best-rows-row 0,506 368x58 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Ember Signal" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 125x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 23,0 0x0 "6mo ago · #9" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "548pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,216 368x58
-        group#row 0,0 368x58
-          rect#row-tint -14,-2 396x62 fill #4aa3df@0.18
-          rect#row-bar -14,-2 6x62 fill #4aa3df
-          text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
-          rect#row-blank 40,11 64x36 fill #16181b
-          text#row-title 116,4 0x0 "Velvet Horizon" body 22 w800 left/top #f0f0f0
-          group#row-line 116,32 163x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
-            text#row-when 44,0 0x0 "this play · #4" body 17 w700 left/top #9aa0a6
-          text#row-pp 368,29 0x0 "584pp" numbers 26 w900 right/middle #f0f0f0
+    group#best-live 0,0 0x0
+      group#best-live-row 0,216 368x58
+        group#lit 0,0 368x58
+          rect#lit-tint -14,-2 396x62 fill #4aa3df@0.18
+          rect#lit-bar -14,-2 6x62 fill #4aa3df
+          text#lit-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
+          rect#lit-blank 40,11 64x36 fill #16181b
+          text#lit-title 116,4 0x0 "Velvet Horizon" body 22 w800 left/top #f0f0f0
+          group#lit-line 116,32 163x17
+            group#lit-modbox-plain 0,0 38x17
+              group#lit-mods-plain 0,0 0x20
+                text#lit-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#lit-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            text#lit-when 44,0 0x0 "this play · #4" body 17 w700 left/top #9aa0a6
+          text#lit-pp 368,29 0x0 "584pp" numbers 26 w900 right/middle #f0f0f0
   group#grade-circle 858,308 584x584
     ellipse#grade-shadow 0,6 584x584 fill #000000@0.35
     ellipse#grade-ring 0,0 584x584 fill #f0f0f0@0.9
@@ -1640,112 +1647,113 @@ group#card 0,0 1920x1080
     text#best-title 0,0 0x0 "Top plays" body 20 w700 left/top #9aa0a6
     text#best-this 368,0 0x0 "this play #4" body 20 w700 right/top #4aa3df
     group#best-rows 0,0 0x0
-      group#best-row 0,42 368x58
+      group#best-rows-row 0,42 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Glass Cathedral" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 146x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "3mo ago · #1" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "642pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,100 368x58
+      group#best-rows-row 0,100 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Paper Lanterns" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 137.5x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "HR" body 17 w900 left/top #ff7a6e
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "HR" body 17 w900 left/top #ff7a6e
             text#row-when 44,0 0x0 "1y ago · #2" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "611pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,158 368x58
+      group#best-rows-row 0,158 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Northbound Echo" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 125x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 23,0 0x0 "4mo ago · #3" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "598pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,274 368x58
+      group#best-rows-row 0,274 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Cinder & Salt" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 146x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "8mo ago · #5" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "571pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,332 368x58
+      group#best-rows-row 0,332 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #f2c94c
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Tidal Clockwork" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 116.5x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "NM" body 17 w900 left/top #8d93a0
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "NM" body 17 w900 left/top #8d93a0
             text#row-when 23,0 0x0 "2y ago · #6" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "566pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,390 368x58
+      group#best-rows-row 0,390 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #f2c94c
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Starlight Cascade" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 125x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HR" body 17 w900 left/top #ff7a6e
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HR" body 17 w900 left/top #ff7a6e
             text#row-when 23,0 0x0 "3mo ago · #7" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "559pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,448 368x58
+      group#best-rows-row 0,448 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Hollow Orbit" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 137.5x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "1y ago · #8" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "552pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,506 368x58 opacity 0
+      group#best-rows-row 0,506 368x58 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Ember Signal" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 125x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 23,0 0x0 "6mo ago · #9" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "548pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,216 368x58
-        group#row 0,0 368x58
-          rect#row-tint -14,-2 396x62 fill #4aa3df@0.18
-          rect#row-bar -14,-2 6x62 fill #4aa3df
-          text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
-          rect#row-blank 40,11 64x36 fill #16181b
-          text#row-title 116,4 0x0 "Velvet Horizon" body 22 w800 left/top #f0f0f0
-          group#row-line 116,32 163x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
-            text#row-when 44,0 0x0 "this play · #4" body 17 w700 left/top #9aa0a6
-          text#row-pp 368,29 0x0 "584pp" numbers 26 w900 right/middle #f0f0f0
+    group#best-live 0,0 0x0
+      group#best-live-row 0,216 368x58
+        group#lit 0,0 368x58
+          rect#lit-tint -14,-2 396x62 fill #4aa3df@0.18
+          rect#lit-bar -14,-2 6x62 fill #4aa3df
+          text#lit-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
+          rect#lit-blank 40,11 64x36 fill #16181b
+          text#lit-title 116,4 0x0 "Velvet Horizon" body 22 w800 left/top #f0f0f0
+          group#lit-line 116,32 163x17
+            group#lit-modbox-plain 0,0 38x17
+              group#lit-mods-plain 0,0 0x20
+                text#lit-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#lit-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            text#lit-when 44,0 0x0 "this play · #4" body 17 w700 left/top #9aa0a6
+          text#lit-pp 368,29 0x0 "584pp" numbers 26 w900 right/middle #f0f0f0
   group#grade-circle 858,308 584x584
     ellipse#grade-shadow 0,6 584x584 fill #000000@0.35
     ellipse#grade-ring 0,0 584x584 fill #f0f0f0@0.9
@@ -1873,112 +1881,113 @@ group#card 0,0 1920x1080
     text#best-title 0,0 0x0 "Top plays" body 20 w700 left/top #9aa0a6
     text#best-this 368,0 0x0 "this play #4" body 20 w700 right/top #4aa3df
     group#best-rows 0,0 0x0
-      group#best-row 0,42 368x58
+      group#best-rows-row 0,42 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Glass Cathedral" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 146x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "3mo ago · #1" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "642pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,100 368x58
+      group#best-rows-row 0,100 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Paper Lanterns" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 137.5x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "HR" body 17 w900 left/top #ff7a6e
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "HR" body 17 w900 left/top #ff7a6e
             text#row-when 44,0 0x0 "1y ago · #2" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "611pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,158 368x58
+      group#best-rows-row 0,158 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Northbound Echo" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 125x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 23,0 0x0 "4mo ago · #3" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "598pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,274 368x58
+      group#best-rows-row 0,274 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Cinder & Salt" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 146x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "8mo ago · #5" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "571pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,332 368x58
+      group#best-rows-row 0,332 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #f2c94c
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Tidal Clockwork" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 116.5x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "NM" body 17 w900 left/top #8d93a0
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "NM" body 17 w900 left/top #8d93a0
             text#row-when 23,0 0x0 "2y ago · #6" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "566pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,390 368x58
+      group#best-rows-row 0,390 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #f2c94c
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Starlight Cascade" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 125x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HR" body 17 w900 left/top #ff7a6e
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HR" body 17 w900 left/top #ff7a6e
             text#row-when 23,0 0x0 "3mo ago · #7" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "559pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,448 368x58
+      group#best-rows-row 0,448 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Hollow Orbit" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 137.5x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "1y ago · #8" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "552pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,506 368x58 opacity 0
+      group#best-rows-row 0,506 368x58 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Ember Signal" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 125x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 23,0 0x0 "6mo ago · #9" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "548pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,216 368x58
-        group#row 0,0 368x58
-          rect#row-tint -14,-2 396x62 fill #4aa3df@0.18
-          rect#row-bar -14,-2 6x62 fill #4aa3df
-          text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
-          image#row-cover 40,11 64x36 beatmap:background cover
-          text#row-title 116,4 0x0 "Velvet Horizon" body 22 w800 left/top #f0f0f0
-          group#row-line 116,32 163x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
-            text#row-when 44,0 0x0 "this play · #4" body 17 w700 left/top #9aa0a6
-          text#row-pp 368,29 0x0 "584pp" numbers 26 w900 right/middle #f0f0f0
+    group#best-live 0,0 0x0
+      group#best-live-row 0,216 368x58
+        group#lit 0,0 368x58
+          rect#lit-tint -14,-2 396x62 fill #4aa3df@0.18
+          rect#lit-bar -14,-2 6x62 fill #4aa3df
+          text#lit-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
+          image#lit-cover 40,11 64x36 beatmap:background cover
+          text#lit-title 116,4 0x0 "Velvet Horizon" body 22 w800 left/top #f0f0f0
+          group#lit-line 116,32 163x17
+            group#lit-modbox-plain 0,0 38x17
+              group#lit-mods-plain 0,0 0x20
+                text#lit-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#lit-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            text#lit-when 44,0 0x0 "this play · #4" body 17 w700 left/top #9aa0a6
+          text#lit-pp 368,29 0x0 "584pp" numbers 26 w900 right/middle #f0f0f0
   group#grade-circle 858,308 584x584
     ellipse#grade-shadow 0,6 584x584 fill #000000@0.35
     ellipse#grade-ring 0,0 584x584 fill #f0f0f0@0.9
@@ -2609,112 +2618,113 @@ group#card 0,0 1920x1080
     text#best-title 0,0 0x0 "Top plays" body 20 w700 left/top #9aa0a6
     text#best-this 368,0 0x0 "this play #4" body 20 w700 right/top #4aa3df
     group#best-rows 0,0 0x0
-      group#best-row 0,42 368x58
+      group#best-rows-row 0,42 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Glass Cathedral" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 146x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "3mo ago · #1" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "642pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,100 368x58
+      group#best-rows-row 0,100 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Paper Lanterns" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 137.5x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "HR" body 17 w900 left/top #ff7a6e
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "HR" body 17 w900 left/top #ff7a6e
             text#row-when 44,0 0x0 "1y ago · #2" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "611pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,158 368x58
+      group#best-rows-row 0,158 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Northbound Echo" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 125x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 23,0 0x0 "4mo ago · #3" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "598pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,274 368x58
+      group#best-rows-row 0,274 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Cinder & Salt" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 146x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "8mo ago · #5" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "571pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,332 368x58
+      group#best-rows-row 0,332 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #f2c94c
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Tidal Clockwork" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 116.5x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "NM" body 17 w900 left/top #8d93a0
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "NM" body 17 w900 left/top #8d93a0
             text#row-when 23,0 0x0 "2y ago · #6" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "566pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,390 368x58
+      group#best-rows-row 0,390 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #f2c94c
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Starlight Cascade" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 125x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HR" body 17 w900 left/top #ff7a6e
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HR" body 17 w900 left/top #ff7a6e
             text#row-when 23,0 0x0 "3mo ago · #7" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "559pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,448 368x58
+      group#best-rows-row 0,448 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Hollow Orbit" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 137.5x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "1y ago · #8" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "552pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,506 368x58 opacity 0
+      group#best-rows-row 0,506 368x58 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Ember Signal" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 125x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 23,0 0x0 "6mo ago · #9" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "548pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,216 368x58
-        group#row 0,0 368x58
-          rect#row-tint -14,-2 396x62 fill #4aa3df@0.18
-          rect#row-bar -14,-2 6x62 fill #4aa3df
-          text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
-          rect#row-blank 40,11 64x36 fill #16181b
-          text#row-title 116,4 0x0 "Velvet Horizon" body 22 w800 left/top #f0f0f0
-          group#row-line 116,32 163x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
-            text#row-when 44,0 0x0 "this play · #4" body 17 w700 left/top #9aa0a6
-          text#row-pp 368,29 0x0 "" numbers 26 w900 right/middle #f0f0f0
+    group#best-live 0,0 0x0
+      group#best-live-row 0,216 368x58
+        group#lit 0,0 368x58
+          rect#lit-tint -14,-2 396x62 fill #4aa3df@0.18
+          rect#lit-bar -14,-2 6x62 fill #4aa3df
+          text#lit-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
+          rect#lit-blank 40,11 64x36 fill #16181b
+          text#lit-title 116,4 0x0 "Velvet Horizon" body 22 w800 left/top #f0f0f0
+          group#lit-line 116,32 163x17
+            group#lit-modbox-plain 0,0 38x17
+              group#lit-mods-plain 0,0 0x20
+                text#lit-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#lit-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            text#lit-when 44,0 0x0 "this play · #4" body 17 w700 left/top #9aa0a6
+          text#lit-pp 368,29 0x0 "" numbers 26 w900 right/middle #f0f0f0
   group#grade-circle 858,308 584x584
     ellipse#grade-shadow 0,6 584x584 fill #000000@0.35
     ellipse#grade-ring 0,0 584x584 fill #f0f0f0@0.9
@@ -2833,112 +2843,113 @@ group#card 0,0 1920x1080
     text#best-title 0,0 0x0 "Top plays" body 20 w700 left/top #9aa0a6
     text#best-this 368,0 0x0 "this play #1" body 20 w700 right/top #4aa3df
     group#best-rows 0,0 0x0
-      group#best-row 0,100 368x58
+      group#best-rows-row 0,100 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Glass Cathedral" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 146x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "3mo ago · #2" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "700pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,158 368x58
+      group#best-rows-row 0,158 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Paper Lanterns" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 137.5x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "HR" body 17 w900 left/top #ff7a6e
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "HR" body 17 w900 left/top #ff7a6e
             text#row-when 44,0 0x0 "1y ago · #3" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "699pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,216 368x58
+      group#best-rows-row 0,216 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Northbound Echo" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 125x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 23,0 0x0 "4mo ago · #4" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "697pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,274 368x58
+      group#best-rows-row 0,274 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Cinder & Salt" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 146x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "8mo ago · #5" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "696pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,332 368x58
+      group#best-rows-row 0,332 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #f2c94c
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Tidal Clockwork" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 116.5x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "NM" body 17 w900 left/top #8d93a0
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "NM" body 17 w900 left/top #8d93a0
             text#row-when 23,0 0x0 "2y ago · #6" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "694pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,390 368x58
+      group#best-rows-row 0,390 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #f2c94c
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Starlight Cascade" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 125x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HR" body 17 w900 left/top #ff7a6e
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HR" body 17 w900 left/top #ff7a6e
             text#row-when 23,0 0x0 "3mo ago · #7" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "693pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,448 368x58
+      group#best-rows-row 0,448 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Hollow Orbit" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 137.5x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "1y ago · #8" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "691pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,506 368x58 opacity 0
+      group#best-rows-row 0,506 368x58 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Ember Signal" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 125x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 23,0 0x0 "6mo ago · #9" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "690pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,42 368x58
-        group#row 0,0 368x58
-          rect#row-tint -14,-2 396x62 fill #4aa3df@0.18
-          rect#row-bar -14,-2 6x62 fill #4aa3df
-          text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
-          rect#row-blank 40,11 64x36 fill #16181b
-          text#row-title 116,4 0x0 "Velvet Horizon" body 22 w800 left/top #f0f0f0
-          group#row-line 116,32 163x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
-            text#row-when 44,0 0x0 "this play · #1" body 17 w700 left/top #9aa0a6
-          text#row-pp 368,29 0x0 "584pp" numbers 26 w900 right/middle #f0f0f0
+    group#best-live 0,0 0x0
+      group#best-live-row 0,42 368x58
+        group#lit 0,0 368x58
+          rect#lit-tint -14,-2 396x62 fill #4aa3df@0.18
+          rect#lit-bar -14,-2 6x62 fill #4aa3df
+          text#lit-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
+          rect#lit-blank 40,11 64x36 fill #16181b
+          text#lit-title 116,4 0x0 "Velvet Horizon" body 22 w800 left/top #f0f0f0
+          group#lit-line 116,32 163x17
+            group#lit-modbox-plain 0,0 38x17
+              group#lit-mods-plain 0,0 0x20
+                text#lit-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#lit-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            text#lit-when 44,0 0x0 "this play · #1" body 17 w700 left/top #9aa0a6
+          text#lit-pp 368,29 0x0 "584pp" numbers 26 w900 right/middle #f0f0f0
   group#grade-circle 858,308 584x584
     ellipse#grade-shadow 0,6 584x584 fill #000000@0.35
     ellipse#grade-ring 0,0 584x584 fill #f0f0f0@0.9
@@ -3066,101 +3077,102 @@ group#card 0,0 1920x1080
     text#best-title 0,0 0x0 "Top plays" body 20 w700 left/top #9aa0a6
     text#best-this 368,0 0x0 "this play #100" body 20 w700 right/top #4aa3df opacity 0
     group#best-rows 0,0 0x0
-      group#best-row 0,42 368x58
+      group#best-rows-row 0,42 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #f2c94c
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Starlight Cascade" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 133.5x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HR" body 17 w900 left/top #ff7a6e
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HR" body 17 w900 left/top #ff7a6e
             text#row-when 23,0 0x0 "3mo ago · #94" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "561pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,100 368x58
+      group#best-rows-row 0,100 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Hollow Orbit" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 146x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "1y ago · #95" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "559pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,158 368x58
+      group#best-rows-row 0,158 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Ember Signal" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 133.5x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 23,0 0x0 "6mo ago · #96" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "558pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,216 368x58
+      group#best-rows-row 0,216 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Glass Cathedral" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 154.5x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "3mo ago · #97" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "556pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,274 368x58
+      group#best-rows-row 0,274 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Paper Lanterns" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 146x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "HR" body 17 w900 left/top #ff7a6e
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "HR" body 17 w900 left/top #ff7a6e
             text#row-when 44,0 0x0 "1y ago · #98" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "555pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,332 368x58
+      group#best-rows-row 0,332 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Northbound Echo" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 133.5x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 23,0 0x0 "4mo ago · #99" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "553pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,419 368x58 opacity 0.5
+      group#best-rows-row 0,419 368x58 opacity 0.5
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Cinder & Salt" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 163x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "8mo ago · #101" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "552pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,390 368x58 opacity 0.5
-        group#row 0,0 368x58
-          rect#row-tint -14,-2 396x62 fill #4aa3df@0.18
-          rect#row-bar -14,-2 6x62 fill #4aa3df
-          text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
-          rect#row-blank 40,11 64x36 fill #16181b
-          text#row-title 116,4 0x0 "Velvet Horizon" body 22 w800 left/top #f0f0f0
-          group#row-line 116,32 180x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
-            text#row-when 44,0 0x0 "this play · #100" body 17 w700 left/top #9aa0a6
-          text#row-pp 368,29 0x0 "584pp" numbers 26 w900 right/middle #f0f0f0
+    group#best-live 0,0 0x0
+      group#best-live-row 0,390 368x58 opacity 0.5
+        group#lit 0,0 368x58
+          rect#lit-tint -14,-2 396x62 fill #4aa3df@0.18
+          rect#lit-bar -14,-2 6x62 fill #4aa3df
+          text#lit-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
+          rect#lit-blank 40,11 64x36 fill #16181b
+          text#lit-title 116,4 0x0 "Velvet Horizon" body 22 w800 left/top #f0f0f0
+          group#lit-line 116,32 180x17
+            group#lit-modbox-plain 0,0 38x17
+              group#lit-mods-plain 0,0 0x20
+                text#lit-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#lit-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            text#lit-when 44,0 0x0 "this play · #100" body 17 w700 left/top #9aa0a6
+          text#lit-pp 368,29 0x0 "584pp" numbers 26 w900 right/middle #f0f0f0
   group#grade-circle 858,308 584x584
     ellipse#grade-shadow 0,6 584x584 fill #000000@0.35
     ellipse#grade-ring 0,0 584x584 fill #f0f0f0@0.9
@@ -3288,101 +3300,102 @@ group#card 0,0 1920x1080
     text#best-title 0,0 0x0 "Top plays" body 20 w700 left/top #9aa0a6
     text#best-this 368,0 0x0 "this play #100" body 20 w700 right/top #4aa3df
     group#best-rows 0,0 0x0
-      group#best-row 0,42 368x58
+      group#best-rows-row 0,42 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #f2c94c
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Starlight Cascade" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 133.5x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HR" body 17 w900 left/top #ff7a6e
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HR" body 17 w900 left/top #ff7a6e
             text#row-when 23,0 0x0 "3mo ago · #94" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "561pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,100 368x58
+      group#best-rows-row 0,100 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Hollow Orbit" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 146x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "1y ago · #95" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "559pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,158 368x58
+      group#best-rows-row 0,158 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Ember Signal" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 133.5x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 23,0 0x0 "6mo ago · #96" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "558pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,216 368x58
+      group#best-rows-row 0,216 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Glass Cathedral" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 154.5x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "3mo ago · #97" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "556pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,274 368x58
+      group#best-rows-row 0,274 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Paper Lanterns" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 146x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "HR" body 17 w900 left/top #ff7a6e
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "HR" body 17 w900 left/top #ff7a6e
             text#row-when 44,0 0x0 "1y ago · #98" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "555pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,332 368x58
+      group#best-rows-row 0,332 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Northbound Echo" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 133.5x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 23,0 0x0 "4mo ago · #99" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "553pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,448 368x58 opacity 0
+      group#best-rows-row 0,448 368x58 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Cinder & Salt" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 163x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "8mo ago · #101" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "552pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,390 368x58
-        group#row 0,0 368x58
-          rect#row-tint -14,-2 396x62 fill #4aa3df@0.18
-          rect#row-bar -14,-2 6x62 fill #4aa3df
-          text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
-          rect#row-blank 40,11 64x36 fill #16181b
-          text#row-title 116,4 0x0 "Velvet Horizon" body 22 w800 left/top #f0f0f0
-          group#row-line 116,32 180x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
-            text#row-when 44,0 0x0 "this play · #100" body 17 w700 left/top #9aa0a6
-          text#row-pp 368,29 0x0 "584pp" numbers 26 w900 right/middle #f0f0f0
+    group#best-live 0,0 0x0
+      group#best-live-row 0,390 368x58
+        group#lit 0,0 368x58
+          rect#lit-tint -14,-2 396x62 fill #4aa3df@0.18
+          rect#lit-bar -14,-2 6x62 fill #4aa3df
+          text#lit-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
+          rect#lit-blank 40,11 64x36 fill #16181b
+          text#lit-title 116,4 0x0 "Velvet Horizon" body 22 w800 left/top #f0f0f0
+          group#lit-line 116,32 180x17
+            group#lit-modbox-plain 0,0 38x17
+              group#lit-mods-plain 0,0 0x20
+                text#lit-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#lit-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            text#lit-when 44,0 0x0 "this play · #100" body 17 w700 left/top #9aa0a6
+          text#lit-pp 368,29 0x0 "584pp" numbers 26 w900 right/middle #f0f0f0
   group#grade-circle 858,308 584x584
     ellipse#grade-shadow 0,6 584x584 fill #000000@0.35
     ellipse#grade-ring 0,0 584x584 fill #f0f0f0@0.9
@@ -4031,112 +4044,113 @@ group#card 0,0 1920x1080
     text#best-title 0,0 0x0 "Top plays" body 20 w700 left/top #9aa0a6
     text#best-this 368,0 0x0 "this play #4" body 20 w700 right/top #4aa3df
     group#best-rows 0,0 0x0
-      group#best-row 0,42 368x58
+      group#best-rows-row 0,42 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Glass Cathedral" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 146x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "3mo ago · #1" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "642pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,100 368x58
+      group#best-rows-row 0,100 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Paper Lanterns" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 137.5x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "HR" body 17 w900 left/top #ff7a6e
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "HR" body 17 w900 left/top #ff7a6e
             text#row-when 44,0 0x0 "1y ago · #2" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "611pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,158 368x58
+      group#best-rows-row 0,158 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Northbound Echo" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 125x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 23,0 0x0 "4mo ago · #3" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "598pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,274 368x58
+      group#best-rows-row 0,274 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Cinder & Salt" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 146x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "8mo ago · #5" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "571pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,332 368x58
+      group#best-rows-row 0,332 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #f2c94c
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Tidal Clockwork" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 116.5x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "NM" body 17 w900 left/top #8d93a0
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "NM" body 17 w900 left/top #8d93a0
             text#row-when 23,0 0x0 "2y ago · #6" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "566pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,390 368x58
+      group#best-rows-row 0,390 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #f2c94c
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Starlight Cascade" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 125x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HR" body 17 w900 left/top #ff7a6e
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HR" body 17 w900 left/top #ff7a6e
             text#row-when 23,0 0x0 "3mo ago · #7" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "559pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,448 368x58
+      group#best-rows-row 0,448 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Hollow Orbit" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 137.5x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "1y ago · #8" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "552pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,506 368x58 opacity 0
+      group#best-rows-row 0,506 368x58 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Ember Signal" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 125x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 23,0 0x0 "6mo ago · #9" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "548pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,216 368x58
-        group#row 0,0 368x58
-          rect#row-tint -14,-2 396x62 fill #4aa3df@0.18
-          rect#row-bar -14,-2 6x62 fill #4aa3df
-          text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
-          rect#row-blank 40,11 64x36 fill #16181b
-          text#row-title 116,4 0x0 "Velvet Horizon" body 22 w800 left/top #f0f0f0
-          group#row-line 116,32 163x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
-            text#row-when 44,0 0x0 "this play · #4" body 17 w700 left/top #9aa0a6
-          text#row-pp 368,29 0x0 "584pp" numbers 26 w900 right/middle #f0f0f0
+    group#best-live 0,0 0x0
+      group#best-live-row 0,216 368x58
+        group#lit 0,0 368x58
+          rect#lit-tint -14,-2 396x62 fill #4aa3df@0.18
+          rect#lit-bar -14,-2 6x62 fill #4aa3df
+          text#lit-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
+          rect#lit-blank 40,11 64x36 fill #16181b
+          text#lit-title 116,4 0x0 "Velvet Horizon" body 22 w800 left/top #f0f0f0
+          group#lit-line 116,32 163x17
+            group#lit-modbox-plain 0,0 38x17
+              group#lit-mods-plain 0,0 0x20
+                text#lit-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#lit-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            text#lit-when 44,0 0x0 "this play · #4" body 17 w700 left/top #9aa0a6
+          text#lit-pp 368,29 0x0 "584pp" numbers 26 w900 right/middle #f0f0f0
   group#grade-circle 858,308 584x584
     ellipse#grade-shadow 0,6 584x584 fill #000000@0.35
     ellipse#grade-ring 0,0 584x584 fill #f0f0f0@0.9
@@ -4264,112 +4278,113 @@ group#card 0,0 1920x1080
     text#best-title 0,0 0x0 "Top plays" body 20 w700 left/top #9aa0a6
     text#best-this 368,0 0x0 "this play #4" body 20 w700 right/top #4aa3df
     group#best-rows 0,0 0x0
-      group#best-row 0,42 368x58
+      group#best-rows-row 0,42 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Glass Cathedral" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 146x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "3mo ago · #1" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "642pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,100 368x58
+      group#best-rows-row 0,100 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Paper Lanterns" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 137.5x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "HR" body 17 w900 left/top #ff7a6e
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "HR" body 17 w900 left/top #ff7a6e
             text#row-when 44,0 0x0 "1y ago · #2" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "611pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,158 368x58
+      group#best-rows-row 0,158 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Northbound Echo" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 125x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 23,0 0x0 "4mo ago · #3" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "598pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,274 368x58
+      group#best-rows-row 0,274 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Cinder & Salt" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 146x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "8mo ago · #5" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "571pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,332 368x58
+      group#best-rows-row 0,332 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #f2c94c
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Tidal Clockwork" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 116.5x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "NM" body 17 w900 left/top #8d93a0
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "NM" body 17 w900 left/top #8d93a0
             text#row-when 23,0 0x0 "2y ago · #6" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "566pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,390 368x58
+      group#best-rows-row 0,390 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #f2c94c
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Starlight Cascade" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 125x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HR" body 17 w900 left/top #ff7a6e
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HR" body 17 w900 left/top #ff7a6e
             text#row-when 23,0 0x0 "3mo ago · #7" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "559pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,448 368x58
+      group#best-rows-row 0,448 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Hollow Orbit" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 137.5x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "1y ago · #8" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "552pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,506 368x58 opacity 0
+      group#best-rows-row 0,506 368x58 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Ember Signal" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 125x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 23,0 0x0 "6mo ago · #9" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "548pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,216 368x58
-        group#row 0,0 368x58
-          rect#row-tint -14,-2 396x62 fill #4aa3df@0.18
-          rect#row-bar -14,-2 6x62 fill #4aa3df
-          text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
-          rect#row-blank 40,11 64x36 fill #16181b
-          text#row-title 116,4 0x0 "Velvet Horizon" body 22 w800 left/top #f0f0f0
-          group#row-line 116,32 163x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
-            text#row-when 44,0 0x0 "this play · #4" body 17 w700 left/top #9aa0a6
-          text#row-pp 368,29 0x0 "" numbers 26 w900 right/middle #f0f0f0
+    group#best-live 0,0 0x0
+      group#best-live-row 0,216 368x58
+        group#lit 0,0 368x58
+          rect#lit-tint -14,-2 396x62 fill #4aa3df@0.18
+          rect#lit-bar -14,-2 6x62 fill #4aa3df
+          text#lit-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
+          rect#lit-blank 40,11 64x36 fill #16181b
+          text#lit-title 116,4 0x0 "Velvet Horizon" body 22 w800 left/top #f0f0f0
+          group#lit-line 116,32 163x17
+            group#lit-modbox-plain 0,0 38x17
+              group#lit-mods-plain 0,0 0x20
+                text#lit-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#lit-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            text#lit-when 44,0 0x0 "this play · #4" body 17 w700 left/top #9aa0a6
+          text#lit-pp 368,29 0x0 "" numbers 26 w900 right/middle #f0f0f0
   group#grade-circle 858,308 584x584
     ellipse#grade-shadow 0,6 584x584 fill #000000@0.35
     ellipse#grade-ring 0,0 584x584 fill #f0f0f0@0.9
@@ -4489,112 +4504,113 @@ group#card 0,0 1920x1080
     text#best-title 0,0 0x0 "Top plays" body 20 w700 left/top #9aa0a6
     text#best-this 368,0 0x0 "this play #4" body 20 w700 right/top #4aa3df
     group#best-rows 0,0 0x0
-      group#best-row 0,42 368x58
+      group#best-rows-row 0,42 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Glass Cathedral" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 146x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "3mo ago · #1" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "642pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,100 368x58
+      group#best-rows-row 0,100 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Paper Lanterns" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 137.5x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "HR" body 17 w900 left/top #ff7a6e
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "HR" body 17 w900 left/top #ff7a6e
             text#row-when 44,0 0x0 "1y ago · #2" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "611pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,158 368x58
+      group#best-rows-row 0,158 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Northbound Echo" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 125x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 23,0 0x0 "4mo ago · #3" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "598pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,274 368x58
+      group#best-rows-row 0,274 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Cinder & Salt" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 146x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "8mo ago · #5" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "571pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,332 368x58
+      group#best-rows-row 0,332 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #f2c94c
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Tidal Clockwork" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 116.5x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "NM" body 17 w900 left/top #8d93a0
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "NM" body 17 w900 left/top #8d93a0
             text#row-when 23,0 0x0 "2y ago · #6" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "566pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,390 368x58
+      group#best-rows-row 0,390 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #f2c94c
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Starlight Cascade" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 125x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HR" body 17 w900 left/top #ff7a6e
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HR" body 17 w900 left/top #ff7a6e
             text#row-when 23,0 0x0 "3mo ago · #7" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "559pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,448 368x58
+      group#best-rows-row 0,448 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Hollow Orbit" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 137.5x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "1y ago · #8" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "552pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,506 368x58 opacity 0
+      group#best-rows-row 0,506 368x58 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Ember Signal" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 125x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 23,0 0x0 "6mo ago · #9" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "548pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,216 368x58
-        group#row 0,0 368x58
-          rect#row-tint -14,-2 396x62 fill #4aa3df@0.18
-          rect#row-bar -14,-2 6x62 fill #4aa3df
-          text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
-          rect#row-blank 40,11 64x36 fill #16181b
-          text#row-title 116,4 0x0 "Song {x} Mix" body 22 w800 left/top #f0f0f0
-          group#row-line 116,32 163x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
-            text#row-when 44,0 0x0 "this play · #4" body 17 w700 left/top #9aa0a6
-          text#row-pp 368,29 0x0 "584pp" numbers 26 w900 right/middle #f0f0f0
+    group#best-live 0,0 0x0
+      group#best-live-row 0,216 368x58
+        group#lit 0,0 368x58
+          rect#lit-tint -14,-2 396x62 fill #4aa3df@0.18
+          rect#lit-bar -14,-2 6x62 fill #4aa3df
+          text#lit-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
+          rect#lit-blank 40,11 64x36 fill #16181b
+          text#lit-title 116,4 0x0 "Song {x} Mix" body 22 w800 left/top #f0f0f0
+          group#lit-line 116,32 163x17
+            group#lit-modbox-plain 0,0 38x17
+              group#lit-mods-plain 0,0 0x20
+                text#lit-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#lit-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            text#lit-when 44,0 0x0 "this play · #4" body 17 w700 left/top #9aa0a6
+          text#lit-pp 368,29 0x0 "584pp" numbers 26 w900 right/middle #f0f0f0
   group#grade-circle 858,308 584x584
     ellipse#grade-shadow 0,6 584x584 fill #000000@0.35
     ellipse#grade-ring 0,0 584x584 fill #f0f0f0@0.9
@@ -4722,112 +4738,113 @@ group#card 0,0 1920x1080
     text#best-title 0,0 0x0 "Top plays" body 20 w700 left/top #9aa0a6
     text#best-this 368,0 0x0 "this play #4" body 20 w700 right/top #4aa3df
     group#best-rows 0,0 0x0
-      group#best-row 0,42 368x58
+      group#best-rows-row 0,42 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Glass Cathedral" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 146x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "3mo ago · #1" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "642pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,100 368x58
+      group#best-rows-row 0,100 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Paper Lanterns" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 137.5x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "HR" body 17 w900 left/top #ff7a6e
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "HR" body 17 w900 left/top #ff7a6e
             text#row-when 44,0 0x0 "1y ago · #2" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "611pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,158 368x58
+      group#best-rows-row 0,158 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Northbound Echo" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 125x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 23,0 0x0 "4mo ago · #3" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "598pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,274 368x58
+      group#best-rows-row 0,274 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Cinder & Salt" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 146x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "8mo ago · #5" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "571pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,332 368x58
+      group#best-rows-row 0,332 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #f2c94c
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Tidal Clockwork" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 116.5x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "NM" body 17 w900 left/top #8d93a0
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "NM" body 17 w900 left/top #8d93a0
             text#row-when 23,0 0x0 "2y ago · #6" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "566pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,390 368x58
+      group#best-rows-row 0,390 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #f2c94c
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Starlight Cascade" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 125x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HR" body 17 w900 left/top #ff7a6e
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HR" body 17 w900 left/top #ff7a6e
             text#row-when 23,0 0x0 "3mo ago · #7" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "559pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,448 368x58
+      group#best-rows-row 0,448 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Hollow Orbit" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 137.5x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "1y ago · #8" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "552pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,506 368x58 opacity 0
+      group#best-rows-row 0,506 368x58 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Ember Signal" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 125x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 23,0 0x0 "6mo ago · #9" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "548pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,216 368x58
-        group#row 0,0 368x58
-          rect#row-tint -14,-2 396x62 fill #4aa3df@0.18
-          rect#row-bar -14,-2 6x62 fill #4aa3df
-          text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
-          rect#row-blank 40,11 64x36 fill #16181b
-          text#row-title 116,4 0x0 "A Title So Long That It Has To Be Squeezed To Fit Beside The Stars" body 22 w800 left/top #f0f0f0
-          group#row-line 116,32 163x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
-            text#row-when 44,0 0x0 "this play · #4" body 17 w700 left/top #9aa0a6
-          text#row-pp 368,29 0x0 "584pp" numbers 26 w900 right/middle #f0f0f0
+    group#best-live 0,0 0x0
+      group#best-live-row 0,216 368x58
+        group#lit 0,0 368x58
+          rect#lit-tint -14,-2 396x62 fill #4aa3df@0.18
+          rect#lit-bar -14,-2 6x62 fill #4aa3df
+          text#lit-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
+          rect#lit-blank 40,11 64x36 fill #16181b
+          text#lit-title 116,4 0x0 "A Title So Long That It Has To Be Squeezed To Fit Beside The Stars" body 22 w800 left/top #f0f0f0
+          group#lit-line 116,32 163x17
+            group#lit-modbox-plain 0,0 38x17
+              group#lit-mods-plain 0,0 0x20
+                text#lit-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#lit-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            text#lit-when 44,0 0x0 "this play · #4" body 17 w700 left/top #9aa0a6
+          text#lit-pp 368,29 0x0 "584pp" numbers 26 w900 right/middle #f0f0f0
   group#grade-circle 858,308 584x584
     ellipse#grade-shadow 0,6 584x584 fill #000000@0.35
     ellipse#grade-ring 0,0 584x584 fill #f0f0f0@0.9
@@ -5267,112 +5284,113 @@ group#card 0,0 1920x1080
     text#best-title 0,0 0x0 "Top plays" body 20 w700 left/top #9aa0a6
     text#best-this 368,0 0x0 "this play #4" body 20 w700 right/top #4aa3df
     group#best-rows 0,0 0x0
-      group#best-row 0,42 368x58
+      group#best-rows-row 0,42 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Glass Cathedral" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 146x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "3mo ago · #1" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "642pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,100 368x58
+      group#best-rows-row 0,100 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Paper Lanterns" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 137.5x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "HR" body 17 w900 left/top #ff7a6e
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "HR" body 17 w900 left/top #ff7a6e
             text#row-when 44,0 0x0 "1y ago · #2" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "611pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,158 368x58
+      group#best-rows-row 0,158 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Northbound Echo" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 125x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 23,0 0x0 "4mo ago · #3" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "598pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,274 368x58
+      group#best-rows-row 0,274 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Cinder & Salt" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 146x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "8mo ago · #5" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "571pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,332 368x58
+      group#best-rows-row 0,332 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #f2c94c
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Tidal Clockwork" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 116.5x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "NM" body 17 w900 left/top #8d93a0
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "NM" body 17 w900 left/top #8d93a0
             text#row-when 23,0 0x0 "2y ago · #6" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "566pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,390 368x58
+      group#best-rows-row 0,390 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #f2c94c
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Starlight Cascade" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 125x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HR" body 17 w900 left/top #ff7a6e
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HR" body 17 w900 left/top #ff7a6e
             text#row-when 23,0 0x0 "3mo ago · #7" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "559pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,448 368x58
+      group#best-rows-row 0,448 368x58
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Hollow Orbit" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 137.5x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 44,0 0x0 "1y ago · #8" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "552pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,506 368x58 opacity 0
+      group#best-rows-row 0,506 368x58 opacity 0
         group#row 0,0 368x58
           text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
           rect#row-blank 40,11 64x36 fill #16181b
           text#row-title 116,4 0x0 "Ember Signal" body 22 w800 left/top #f0f0f0
           group#row-line 116,32 125x17
-            group#row-modbox 0,0 17x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "DT" body 17 w900 left/top #c79cff
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "DT" body 17 w900 left/top #c79cff
             text#row-when 23,0 0x0 "6mo ago · #9" body 17 w700 left/top #9aa0a6
           text#row-pp 368,29 0x0 "548pp" numbers 26 w900 right/middle #f0f0f0
-      group#best-row 0,216 368x58
-        group#row 0,0 368x58
-          rect#row-tint -14,-2 396x62 fill #4aa3df@0.18
-          rect#row-bar -14,-2 6x62 fill #4aa3df
-          text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
-          rect#row-blank 40,11 64x36 fill #16181b
-          text#row-title 116,4 0x0 "Velvet Horizon" body 22 w800 left/top #f0f0f0
-          group#row-line 116,32 163x17
-            group#row-modbox 0,0 38x17
-              group#row-mods 0,0 0x20
-                text#row-mod 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
-                text#row-mod 21,0 0x0 "DT" body 17 w900 left/top #c79cff
-            text#row-when 44,0 0x0 "this play · #4" body 17 w700 left/top #9aa0a6
-          text#row-pp 368,29 0x0 "584pp" numbers 26 w900 right/middle #f0f0f0
+    group#best-live 0,0 0x0
+      group#best-live-row 0,216 368x58
+        group#lit 0,0 368x58
+          rect#lit-tint -14,-2 396x62 fill #4aa3df@0.18
+          rect#lit-bar -14,-2 6x62 fill #4aa3df
+          text#lit-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
+          rect#lit-blank 40,11 64x36 fill #16181b
+          text#lit-title 116,4 0x0 "Velvet Horizon" body 22 w800 left/top #f0f0f0
+          group#lit-line 116,32 163x17
+            group#lit-modbox-plain 0,0 38x17
+              group#lit-mods-plain 0,0 0x20
+                text#lit-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#lit-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            text#lit-when 44,0 0x0 "this play · #4" body 17 w700 left/top #9aa0a6
+          text#lit-pp 368,29 0x0 "584pp" numbers 26 w900 right/middle #f0f0f0
   group#grade-circle 858,308 584x584
     ellipse#grade-shadow 0,6 584x584 fill #000000@0.35
     ellipse#grade-ring 0,0 584x584 fill #f0f0f0@0.9

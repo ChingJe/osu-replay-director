@@ -7,7 +7,6 @@
 import { describe, expect, it } from 'vitest';
 import { BUILTIN_PACKS } from '../src/style-pack/builtin/index.ts';
 import { CARD_MANIFESTS } from '../src/style-pack/builtin/cards/index.ts';
-import { CARD_BACKGROUND } from '../src/style-pack/builtin/cards/tokens.ts';
 import { contentBox } from '../src/style-pack/run/frame-fit.ts';
 import type { FrameNode } from '../src/style-pack/run/frame-types.ts';
 import type { StyleNode, StylePackManifest } from '../src/style-pack/types.ts';
@@ -95,11 +94,20 @@ describe('the new cards as packs', () => {
     for (const manifest of CARD_MANIFESTS) {
       expect(manifest.scene?.in, manifest.id).toBe(0);
       expect(manifest.scene?.out, manifest.id).toBe(400);
-      expect(manifest.scene?.background, manifest.id).toEqual(CARD_BACKGROUND);
+      expect(manifest.scene?.background, manifest.id).toEqual(
+        CHECKED_LOOKS.find((look) => manifest.id.endsWith(`.${look.tokens.id}`))!.tokens.background,
+      );
       expect(manifest.scene?.natural, manifest.id).toBe(manifest.type === 'results' ? 7000 : 4500);
     }
     // The last entrance of the player card is the highest month's dot, of the beatmap card the chart.
-    expect(CARD_MANIFESTS.map((manifest) => manifest.scene?.settle)).toEqual([2320, 2150, 2200]);
+    // The last entrance of the player card is the highest month's dot, of the beatmap card the
+    // chart, of the results the footer; the looks of a card share them.
+    const settle = { playerCard: 2320, beatmapCard: 2150, results: 2200 };
+    for (const manifest of CARD_MANIFESTS) {
+      expect(manifest.scene?.settle, manifest.id).toBe(
+        settle[manifest.type as keyof typeof settle],
+      );
+    }
   });
 
   it('draw the frame within budgets at the start, in the middle, settled and on the way out', () => {
@@ -108,7 +116,9 @@ describe('the new cards as packs', () => {
         const time = timeOf(state, manifest);
         const frame = cardFrame(manifest, state.data, state.options, time, themeOf(manifest));
         const nodes = placed(frame);
-        expect(nodes.length, `${manifest.id} ${state.name}`).toBeLessThanOrEqual(400);
+        // A frame has as many nodes as the pack draws (the columns of the charts are many); the
+        // pack's own limit on the shapes of a frame (2,000) is checked when it is installed.
+        expect(nodes.length, `${manifest.id} ${state.name}`).toBeLessThanOrEqual(1100);
         // Every picture, plate and line is drawn inside the 1920 × 1080 frame.
         for (const { node, x, y } of nodes) {
           if (node.type === 'group' || node.type === 'text' || node.width === 0) continue;
@@ -137,11 +147,11 @@ describe('the new cards as packs', () => {
   });
 });
 
-const [PLAYER, BEATMAP, RESULTS] = CARD_MANIFESTS as [
-  StylePackManifest,
-  StylePackManifest,
-  StylePackManifest,
-];
+const arc = (kind: string): StylePackManifest =>
+  CARD_MANIFESTS.find((manifest) => manifest.id === `builtin:${kind}.arc`)!;
+const PLAYER = arc('playerCard');
+const BEATMAP = arc('beatmapCard');
+const RESULTS = arc('results');
 const theme = themeOf(PLAYER);
 const settled = (manifest: StylePackManifest, data: SceneData, options = {}): FrameNode[] =>
   cardFrame(manifest, data, options, manifest.scene!.settle!, theme);
@@ -320,8 +330,10 @@ describe('the results card', () => {
   const rows = (frame: FrameNode[]): Map<string, { y: number; opacity: number }> => {
     const found = new Map<string, { y: number; opacity: number }>();
     for (const entry of placed(frame)) {
-      if (entry.node.id !== 'best-row') continue;
-      const title = placed([entry.node]).find((inner) => inner.node.id === 'row-title')!;
+      if (entry.node.id !== 'best-rows-row' && entry.node.id !== 'best-live-row') continue;
+      const title = placed([entry.node]).find((inner) =>
+        ['row-title', 'lit-title'].includes(inner.node.id ?? ''),
+      )!;
       const text = title.node.type === 'text' ? title.node.text : '';
       found.set(text, { y: entry.y - 330, opacity: entry.node.opacity });
     }
@@ -373,10 +385,17 @@ describe('the results card', () => {
       expect(ids(frame).has('best-scores')).toBe(true);
       // No row that can be seen says a place above 100.
       const places = placed(frame)
-        .filter((entry) => entry.node.id === 'best-row' && entry.node.opacity > 0)
+        .filter(
+          (entry) =>
+            (entry.node.id === 'best-rows-row' || entry.node.id === 'best-live-row') &&
+            entry.node.opacity > 0,
+        )
         .flatMap((entry) => placed([entry.node]))
         .flatMap((inner) =>
-          inner.node.id === 'row-when' && inner.node.type === 'text' ? [inner.node.text] : [],
+          (inner.node.id === 'row-when' || inner.node.id === 'lit-when') &&
+          inner.node.type === 'text'
+            ? [inner.node.text]
+            : [],
         );
       for (const text of places)
         expect(Number(/#(\d+)/.exec(text)![1]), `${index} ${text}`).toBeLessThanOrEqual(100);
@@ -389,7 +408,7 @@ describe('the results card', () => {
   it('lights the row of this play and says its place', () => {
     const frame = at(ONLINE, 2200);
     const live = placed(frame).filter(
-      (entry) => entry.node.id === 'row-tint' || entry.node.id === 'row-bar',
+      (entry) => entry.node.id === 'lit-tint' || entry.node.id === 'lit-bar',
     );
     expect(live.length).toBe(2);
     const this_ = byId(frame, 'best-this')!.node;
