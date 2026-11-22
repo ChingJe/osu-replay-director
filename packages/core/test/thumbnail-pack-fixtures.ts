@@ -1,0 +1,82 @@
+/**
+ * What the tests of the built-in thumbnail styles share: the parameter values of a style (the
+ * colour option as the renderer gives it), the facts of a play, the frame a style resolves to for
+ * them and the pictures they say there are, and the lookup of a node or its text in a frame.
+ */
+import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
+import type { FrameNode, TextFrame } from '../src/style-pack/run/frame-types.ts';
+import { thumbnailValues } from '../src/style-pack/run/thumbnail-values.ts';
+import { colourOfHex } from '../src/style-pack/run/values.ts';
+import type { Value } from '../src/style-pack/run/values.ts';
+import type { StylePackManifest } from '../src/style-pack/types.ts';
+import { thumbnailData } from '../src/thumbnail/thumbnail-data.ts';
+import { defaultOptions } from '../src/styles/option-schema.ts';
+import { frameOf } from './style-pack-run-fixtures.ts';
+
+/** The parameter values of the style `id` with `change`. */
+export function paramsOf(id: string, change: Record<string, unknown> = {}): Record<string, Value> {
+  const all = { ...defaultOptions(BUILTIN_STYLES.get(id)!.options), ...change };
+  return Object.fromEntries(
+    Object.entries(all).map(([key, value]) => [
+      key,
+      key === 'accent'
+        ? colourOfHex('#7cc4ff')!
+        : key === 'image' && value === ''
+          ? null
+          : (value as Value),
+    ]),
+  );
+}
+
+export interface Facts {
+  values: Record<string, string>;
+  status: { rank: number | null; topPlay: boolean | null; misses: number | null };
+}
+
+export const FACTS: Facts = {
+  values: {
+    player: 'Someone',
+    artist: 'An Artist',
+    title: 'A Title',
+    diff: 'Hard',
+    stars: '5.50',
+    mods: 'HDDT',
+    acc: '98.50',
+    pp: '412',
+    combo: '1234',
+    rank: '3',
+  },
+  status: { rank: 1, topPlay: false, misses: 0 },
+};
+
+/** The frame of `manifest` for `facts` (and the pictures `images` says there are). */
+export function thumbnailFrame(
+  manifest: StylePackManifest,
+  change: Record<string, unknown> = {},
+  facts: Facts = FACTS,
+  images: { avatar?: boolean; background?: boolean } = {},
+): FrameNode[] {
+  const values = thumbnailValues(thumbnailData(facts, {}));
+  const picture = (source: 'avatar' | 'beatmap'): Value => ({ kind: 'image', source, id: source });
+  values.set('player.avatar', images.avatar === true ? picture('avatar') : null);
+  values.set('beatmap.background', images.background === true ? picture('beatmap') : null);
+  return frameOf(manifest, {
+    values: Object.fromEntries(values),
+    params: paramsOf(manifest.id, change),
+  });
+}
+
+/** The node `id` anywhere in `nodes`; undefined when it is not drawn. */
+export function find(nodes: readonly FrameNode[], id: string): FrameNode | undefined {
+  for (const node of nodes) {
+    if (node.id === id) return node;
+    if ('children' in node) {
+      const inside = find(node.children as readonly FrameNode[], id);
+      if (inside !== undefined) return inside;
+    }
+  }
+  return undefined;
+}
+
+export const textOf = (nodes: readonly FrameNode[], id: string): string | undefined =>
+  (find(nodes, id) as TextFrame | undefined)?.text;

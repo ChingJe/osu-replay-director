@@ -32,7 +32,7 @@ const OTHER_MOD = '#9aa1b1';
 const NO_MOD = '#5b6374';
 export const SHADOW = { y: 4, blur: 14, colour: 'alpha(#000000, 0.6)' } as const;
 /** The distance from one line of a text to the next, in sizes of the text. */
-export const LINE_PITCH = 1.12;
+const LINE_PITCH = 1.12;
 /**
  * How far below the top of its box, in sizes of the text, a line of text that hangs from its top
  * starts in the renderer, compared with the Canvas 2D `top` baseline the thumbnails were drawn
@@ -141,8 +141,8 @@ export function background(spec: {
  */
 export function avatar(spec: {
   visible: string;
-  x: number;
-  y: number;
+  x: number | string;
+  y: number | string;
   size: number;
   radius: number;
   ring: number;
@@ -212,8 +212,8 @@ export function avatar(spec: {
 function inRow(spec: {
   id: string;
   visible: string;
-  x: number;
-  y: number;
+  x: number | string;
+  y: number | string;
   width: number;
   height: number;
   align: 'start' | 'center';
@@ -233,7 +233,12 @@ function inRow(spec: {
 }
 
 /** The status badge: a rounded plate in the colours of the kind of fact, glowing in its colour. */
-export function statusBadge(spec: { visible: string; x: number; y: number; h: number }): StyleNode {
+export function statusBadge(spec: {
+  visible: string;
+  x: number | string;
+  y: number | string;
+  h: number;
+}): StyleNode {
   const { h } = spec;
   const by = (index: 1 | 2 | 3): string =>
     `match(status.topKind, ${STATUS.map((row) => `'${row[0]}', ${row[index]}`).join(', ')}, ${STATUS[3]![index]})`;
@@ -290,8 +295,8 @@ export function statusBadge(spec: { visible: string; x: number; y: number; h: nu
 export function modBadges(spec: {
   visible: string;
   filled: string;
-  x: number;
-  y: number;
+  x: number | string;
+  y: number | string;
   width: number;
   h: number;
   align: 'start' | 'center';

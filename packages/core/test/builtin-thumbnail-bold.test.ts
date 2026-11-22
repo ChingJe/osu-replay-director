@@ -7,81 +7,20 @@
 import { describe, expect, it } from 'vitest';
 import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
 import { THUMBNAIL_BOLD } from '../src/style-pack/builtin/thumbnails/thumbnail-bold.ts';
-import type { FrameNode, TextFrame } from '../src/style-pack/run/frame-types.ts';
-import { thumbnailValues } from '../src/style-pack/run/thumbnail-values.ts';
-import { colourOfHex } from '../src/style-pack/run/values.ts';
+import type { TextFrame } from '../src/style-pack/run/frame-types.ts';
 import type { Value } from '../src/style-pack/run/values.ts';
-import { thumbnailData } from '../src/thumbnail/thumbnail-data.ts';
-import { defaultOptions } from '../src/styles/option-schema.ts';
 import { frameOf } from './style-pack-run-fixtures.ts';
+import { FACTS, find, paramsOf, textOf, thumbnailFrame } from './thumbnail-pack-fixtures.ts';
+import type { Facts } from './thumbnail-pack-fixtures.ts';
 
-const DEFAULTS = defaultOptions(BUILTIN_STYLES.get('builtin:thumbnail.bold')!.options);
-
-/** The parameter values of Bold with `change`: the colour option as the renderer gives it. */
-function params(change: Record<string, unknown> = {}): Record<string, Value> {
-  const all = { ...DEFAULTS, ...change };
-  return Object.fromEntries(
-    Object.entries(all).map(([key, value]) => [
-      key,
-      key === 'accent'
-        ? colourOfHex('#7cc4ff')!
-        : key === 'image' && value === ''
-          ? null
-          : (value as Value),
-    ]),
-  );
-}
-
-interface Facts {
-  values: Record<string, string>;
-  status: { rank: number | null; topPlay: boolean | null; misses: number | null };
-}
-
-const FACTS: Facts = {
-  values: {
-    player: 'Someone',
-    artist: 'An Artist',
-    title: 'A Title',
-    diff: 'Hard',
-    stars: '5.50',
-    mods: 'HDDT',
-    acc: '98.50',
-    pp: '412',
-  },
-  status: { rank: 1, topPlay: false, misses: 0 },
-};
+const params = (change: Record<string, unknown> = {}) => paramsOf('builtin:thumbnail.bold', change);
 
 /** The frame of Bold for `facts` (and the pictures `images` says there are). */
-function frame(
+const frame = (
   change: Record<string, unknown> = {},
   facts: Facts = FACTS,
   images: { avatar?: boolean; background?: boolean } = {},
-): FrameNode[] {
-  const values = thumbnailValues(thumbnailData(facts, {}));
-  const picture = (source: 'avatar' | 'beatmap'): Value => ({
-    kind: 'image',
-    source,
-    id: source,
-  });
-  values.set('player.avatar', images.avatar === true ? picture('avatar') : null);
-  values.set('beatmap.background', images.background === true ? picture('beatmap') : null);
-  return frameOf(THUMBNAIL_BOLD, { values: Object.fromEntries(values), params: params(change) });
-}
-
-/** The node `id` anywhere in `nodes`; undefined when it is not drawn. */
-function find(nodes: readonly FrameNode[], id: string): FrameNode | undefined {
-  for (const node of nodes) {
-    if (node.id === id) return node;
-    if ('children' in node) {
-      const inside = find(node.children as readonly FrameNode[], id);
-      if (inside !== undefined) return inside;
-    }
-  }
-  return undefined;
-}
-
-const textOf = (nodes: readonly FrameNode[], id: string): string | undefined =>
-  (find(nodes, id) as TextFrame | undefined)?.text;
+) => thumbnailFrame(THUMBNAIL_BOLD, change, facts, images);
 
 describe('Bold', () => {
   it('is a pack of a thumbnail in the builtin namespace, needing only the website for the avatar', () => {
