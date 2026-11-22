@@ -103,7 +103,7 @@ describe('byte blocks', () => {
       await blocks.prepare(0, 30 * MIB);
       const held = heldBytes();
       expect(held).toBeGreaterThan(0);
-      // An eighth of 128 MB is 16 MB: what was kept goes down to it with no further read.
+      // A sixteenth of 128 MB is 8 MB: what was kept goes down to it with no further read.
       mediaMemory.setLimit(128 * MIB);
       expect(heldBytes()).toBeLessThanOrEqual(mediaMemory.budget('blocks'));
       expect(heldBytes()).toBeLessThan(held);
