@@ -413,6 +413,26 @@ describe('the cover, country and badges of a profile', () => {
     expect(badge!.description).toBe('x'.repeat(256));
   });
 
+  it('does not cut a character that takes two units in half', async () => {
+    const { client, website } = setupClient(root);
+    // 255 letters and an emoji (two units): the 256th unit would be half of it.
+    const description = `${'x'.repeat(255)}\u{1F600}tail`;
+    website.on('GET /users/6000001/osu', {
+      json: extendedUser({
+        badges: [{ image_url: 'https://assets.ppy.sh/profile-badges/e.png', description }],
+        country: { code: 'ZZ', name: `${'c'.repeat(63)}\u{1F600}` },
+      }),
+    });
+    const user = await client.user({ userId: 6000001 });
+    expect(user.badgeList[0]!.description).toBe('x'.repeat(255));
+    expect(user.countryName).toBe('c'.repeat(63));
+    // A pair that fits whole is kept.
+    website.on('GET /users/6000002/osu', {
+      json: { ...extendedUser({ country: { code: 'ZZ', name: `${'c'.repeat(62)}\u{1F600}` } }), id: 6000002 },
+    });
+    expect((await client.user({ userId: 6000002 })).countryName).toBe(`${'c'.repeat(62)}\u{1F600}`);
+  });
+
   it('writes a badge without a description as an empty one', async () => {
     const { client, website } = setupClient(root);
     website.on('GET /users/6000001/osu', {

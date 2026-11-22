@@ -102,6 +102,16 @@ const MAX_KEPT_TEXT = 256;
 const MAX_COUNTRY_NAME = 64;
 
 /**
+ * `value` cut to at most `max` UTF-16 units (what the job check counts), without leaving half of
+ * a character that takes two (an emoji) at the end.
+ */
+function cut(value: string, max: number): string {
+  if (value.length <= max) return value;
+  const end = /[\ud800-\udbff]/.test(value[max - 1] ?? '') ? max - 1 : max;
+  return value.slice(0, end);
+}
+
+/**
  * A picture's address when it is of `kind` on the website's image hosts; null for none or an
  * address elsewhere (never fetched).
  */
@@ -139,7 +149,7 @@ function mapBadges(value: unknown): OsuBadge[] {
     badges.push({
       imageUrl,
       description:
-        typeof item.description === 'string' ? item.description.slice(0, MAX_KEPT_TEXT) : '',
+        typeof item.description === 'string' ? cut(item.description, MAX_KEPT_TEXT) : '',
     });
     if (badges.length === MAX_BADGE_LIST) break;
   }
@@ -152,8 +162,8 @@ function mapScoreBeatmap(beatmap: unknown, set: unknown): OsuScoreBeatmap | unde
   if (typeof set.title !== 'string' || typeof beatmap.version !== 'string') return undefined;
   const covers = isRecord(set.covers) ? set.covers : {};
   return {
-    title: set.title.slice(0, MAX_KEPT_TEXT),
-    version: beatmap.version.slice(0, MAX_KEPT_TEXT),
+    title: cut(set.title, MAX_KEPT_TEXT),
+    version: cut(beatmap.version, MAX_KEPT_TEXT),
     coverUrl: pictureUrl(covers.card, 'beatmapCover'),
   };
 }
@@ -291,7 +301,7 @@ export function mapUser(value: unknown, fetchedAt: number): OsuUser {
     coverUrl: coverUrl(json.cover),
     countryName:
       isRecord(json.country) && typeof json.country.name === 'string' && json.country.name !== ''
-        ? json.country.name.slice(0, MAX_COUNTRY_NAME)
+        ? cut(json.country.name, MAX_COUNTRY_NAME)
         : null,
     monthlyPlayCounts: monthly
       .map((item, index) => {
