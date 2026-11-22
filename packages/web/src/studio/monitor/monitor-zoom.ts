@@ -217,7 +217,7 @@ export class MonitorZoom {
    */
   key(event: KeyboardEvent): boolean {
     if (!this.config.active() || !this.over) return false;
-    if (event.ctrlKey || event.altKey) return false;
+    if (event.ctrlKey || event.altKey || event.metaKey) return false;
     if (event.code === 'Space' && canPan(this.current, this.sizes())) {
       this.spaceHeld = true;
       return true;

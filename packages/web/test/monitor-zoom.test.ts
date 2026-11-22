@@ -6,8 +6,11 @@ import { MonitorZoom } from '../src/studio/monitor/monitor-zoom.ts';
 function setUp() {
   const stage = { width: 1000 };
   const changed = vi.fn();
+  const listeners = new Map<string, () => void>();
   const element = {
-    addEventListener: () => {},
+    addEventListener: (type: string, listener: () => void) => {
+      listeners.set(type, listener);
+    },
     classList: { add: () => {}, remove: () => {} },
   };
   const zoom = new MonitorZoom({
@@ -23,7 +26,7 @@ function setUp() {
   });
   const told = vi.fn();
   zoom.subscribe(told);
-  return { zoom, stage, told, changed };
+  return { zoom, stage, told, changed, listeners };
 }
 
 beforeEach(() => {
@@ -53,5 +56,27 @@ describe('what the zoom tells its listeners', () => {
     expect(zoom.zoom).toBe(2);
     zoom.fit();
     expect(zoom.view.zoom).toBeNull();
+  });
+});
+
+describe('the keys the zoom takes', () => {
+  const press = (modifiers: Partial<KeyboardEvent> = {}) =>
+    ({
+      code: 'Space',
+      ctrlKey: false,
+      altKey: false,
+      metaKey: false,
+      ...modifiers,
+    }) as KeyboardEvent;
+
+  it('holds Space to pan a zoomed monitor, but not with Ctrl, Alt or Meta held', () => {
+    const { zoom, listeners } = setUp();
+    zoom.refresh();
+    zoom.zoomTo(4);
+    listeners.get('pointerenter')?.();
+    for (const modifier of ['ctrlKey', 'altKey', 'metaKey'] as const) {
+      expect(zoom.key(press({ [modifier]: true })), modifier).toBe(false);
+    }
+    expect(zoom.key(press())).toBe(true);
   });
 });
