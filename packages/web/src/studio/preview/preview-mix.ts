@@ -157,7 +157,7 @@ export class PreviewMix {
         setGain: (gain) => sound.setNormalization(gain),
         cancelMeasure: () => {
           this.feeding = null;
-          void sound.measure(null);
+          void sound.measure(null, new Map());
         },
         show: (reading) => this.show(reading),
       },
@@ -517,7 +517,7 @@ export class PreviewMix {
       if (this.feeding !== id) return;
       // Given up: the same project is measured again by the next mixing.
       this.feeding = null;
-      this.sound.measure(null);
+      this.sound.measure(null, new Map());
       this.tracker.answer(null, id);
       this.tracker.failed(mine);
     });

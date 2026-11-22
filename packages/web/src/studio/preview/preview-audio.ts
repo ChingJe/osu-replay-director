@@ -39,7 +39,7 @@ export interface PreviewSound {
    * is only given up. `sources` are the digests of the files the plan plays from (`mixSources`).
    * Returns the id of the measure, which its answer carries.
    */
-  measure(plan: MixPlan | null, sources?: ReadonlyMap<string, string>): number;
+  measure(plan: MixPlan | null, sources: ReadonlyMap<string, string>): number;
   /**
    * The video time (ms) the measure `id` is to be given the mix from, once the worker has said (a
    * mix like one measured before is measured from where it differs); 0 when the measure was given
@@ -134,7 +134,7 @@ export class PreviewAudio implements PreviewSound {
       // An answer to a measure that a newer one has replaced says nothing of the project now.
       else if (message.id !== this.measures) return;
       else if (message.type === 'started') {
-        if (this.startDone === null) this.startedAt = message.fromMs;
+        this.startedAt = message.fromMs;
         this.endStart(message.fromMs);
       } else if (message.type === 'progress') this.progressListener?.(message.fraction);
       else if (message.type === 'measured') this.endChunk(true);
@@ -213,7 +213,7 @@ export class PreviewAudio implements PreviewSound {
     this.toWorklet({ type: 'clear' });
   }
 
-  measure(plan: MixPlan | null, sources: ReadonlyMap<string, string> = new Map()): number {
+  measure(plan: MixPlan | null, sources: ReadonlyMap<string, string>): number {
     // A stretch that is waited for belongs to the measure that is given up now.
     this.endChunk(false);
     this.endStart(0);

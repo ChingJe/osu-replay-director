@@ -72,7 +72,7 @@ describe('the preview sound’s loudness answers', () => {
       heard.push(result);
       heardIds.push(id);
     });
-    const returned = [sound.measure(plan), sound.measure(plan)];
+    const returned = [sound.measure(plan, new Map()), sound.measure(plan, new Map())];
     const worker = workers[0]!;
     const ids = worker.sent.filter((message) => message.type === 'measure').map((m) => m.id!);
     // The id the page keeps for the request is the one its answer carries.
@@ -86,7 +86,7 @@ describe('the preview sound’s loudness answers', () => {
     expect(heard).toEqual([{ integratedLufs: -20, samplePeak: 0.2 }]);
     expect(heardIds).toEqual([ids[1]]);
     // A measure that failed answers null.
-    sound.measure(plan);
+    sound.measure(plan, new Map());
     const latest = worker.sent.filter((message) => message.type === 'measure').at(-1)!.id!;
     worker.say({ type: 'loudness', id: latest, result: null });
     expect(heard.at(-1)).toBeNull();
@@ -98,8 +98,8 @@ describe('the preview sound’s loudness answers', () => {
     const sound = await PreviewAudio.create();
     const heard: number[] = [];
     sound.onProgress((fraction) => heard.push(fraction));
-    sound.measure(plan);
-    sound.measure(plan);
+    sound.measure(plan, new Map());
+    sound.measure(plan, new Map());
     const worker = workers[0]!;
     const ids = worker.sent.filter((message) => message.type === 'measure').map((m) => m.id!);
     worker.say({ type: 'progress', id: ids[0], fraction: 0.9 });
@@ -120,8 +120,10 @@ describe('the preview sound’s loudness answers', () => {
     const waiting = sound.measureStart(first);
     worker.say({ type: 'started', id: first, fromMs: 12_000 });
     expect(await waiting).toBe(12_000);
+    // Asked again for the same measure, it is told again.
+    expect(await sound.measureStart(first)).toBe(12_000);
     // Said first: it is kept for the one that asks.
-    const second = sound.measure(plan);
+    const second = sound.measure(plan, new Map());
     worker.say({ type: 'started', id: second, fromMs: 3000 });
     expect(await sound.measureStart(second)).toBe(3000);
     // The start of an older measure is not the latest's.
@@ -135,15 +137,15 @@ describe('the preview sound’s loudness answers', () => {
     const { PreviewAudio } = await import('../src/studio/preview/preview-audio.ts');
     const sound = await PreviewAudio.create();
     const worker = workers[0]!;
-    const asked = sound.measure(plan);
+    const asked = sound.measure(plan, new Map());
     const waiting = sound.measureStart(asked);
-    sound.measure(null);
+    sound.measure(null, new Map());
     expect(await waiting).toBe(0);
-    const answered = sound.measure(plan);
+    const answered = sound.measure(plan, new Map());
     const waitingAnswer = sound.measureStart(answered);
     worker.say({ type: 'loudness', id: answered, result: null });
     expect(await waitingAnswer).toBe(0);
-    const failing = sound.measure(plan);
+    const failing = sound.measure(plan, new Map());
     const waitingFailure = sound.measureStart(failing);
     worker.onerror?.({ message: 'died' });
     expect(await waitingFailure).toBe(0);
