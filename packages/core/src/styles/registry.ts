@@ -55,8 +55,8 @@ export interface StyleDefinition {
 
 /** The default style of each scene, and of the thumbnail. */
 const OTHER_DEFAULT_STYLES: Readonly<Record<SceneKind | ThumbnailType, string>> = {
-  playerCard: 'builtin:playerCard.classic',
-  beatmapCard: 'builtin:beatmapCard.classic',
+  playerCard: 'builtin:playerCard.arc',
+  beatmapCard: 'builtin:beatmapCard.arc',
   results: 'builtin:results.classic',
   thumbnail: 'builtin:thumbnail.bold',
 };

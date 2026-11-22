@@ -83,8 +83,8 @@ const MANIFESTS: readonly StylePackManifest[] = [
   IMAGE_PLAIN,
   HEALTH_AVATAR,
   ...SET_MANIFESTS,
-  ...SCENE_MANIFESTS,
   ...CARD_MANIFESTS,
+  ...SCENE_MANIFESTS,
 ];
 
 /** The built-in packs, checked as a user's pack is; throws on the first one that is unsound. */

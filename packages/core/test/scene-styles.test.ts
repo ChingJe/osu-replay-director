@@ -75,8 +75,10 @@ describe('scene styles', () => {
 
   it('keep their ids, which projects, presets and layout presets store', () => {
     expect(SCENE_KINDS.flatMap((kind) => BUILTIN_STYLES.stylesOf(kind).map((s) => s.id))).toEqual([
+      'builtin:playerCard.arc',
       'builtin:playerCard.classic',
       'builtin:playerCard.compact',
+      'builtin:beatmapCard.arc',
       'builtin:beatmapCard.classic',
       'builtin:beatmapCard.compact',
       'builtin:results.classic',
@@ -90,8 +92,16 @@ describe('scene styles', () => {
           .map((style) => [style.id, style.options.map((o) => `${o.key}=${String(o.default)}`)]),
       ),
     ).toEqual({
+      'builtin:playerCard.arc': [
+        'accent=accent',
+        'cover=true',
+        'badges=true',
+        'playCount=true',
+        'facts=true',
+      ],
       'builtin:playerCard.classic': ['align=center', 'accent=accent'],
       'builtin:playerCard.compact': ['stats=true', 'playCount=false', 'accent=accent'],
+      'builtin:beatmapCard.arc': ['accent=accent', 'chart=true', 'facts=true'],
       'builtin:beatmapCard.classic': ['align=center', 'accent=accent'],
       'builtin:beatmapCard.compact': ['difficulty=true', 'website=true'],
       'builtin:results.showcase': ['strain=true', 'ranking=true', 'corners=true', 'ppSource=true'],
@@ -128,7 +138,7 @@ describe('resolveSceneLooks', () => {
       options: { align: 'left', accent: 'accent' },
     });
     expect(scenes.results).toEqual(builtinSceneChoice('results', 'builtin:results.classic'));
-    expect(scenes.beatmapCard.styleId).toBe('builtin:beatmapCard.classic');
+    expect(scenes.beatmapCard.styleId).toBe('builtin:beatmapCard.arc');
     expect(warnings.map((warning) => [warning.scene, warning.style.problem])).toEqual([
       ['beatmapCard', 'wrongType'],
       ['results', 'unknown'],
@@ -177,17 +187,17 @@ describe('resolveSceneLooks', () => {
       registry,
     );
     expect(wrong.scenes.playerCard).toEqual({
-      styleId: 'builtin:playerCard.classic',
-      options: { align: 'center', accent: 'accent' },
+      styleId: 'builtin:playerCard.arc',
+      options: { accent: 'accent', cover: true, badges: true, playCount: true, facts: true },
     });
     expect(wrong.warnings.map((w) => [w.scene, w.style.problem, w.style.fallback])).toEqual([
-      ['playerCard', 'wrongType', 'builtin:playerCard.classic'],
+      ['playerCard', 'wrongType', 'builtin:playerCard.arc'],
     ]);
     // The pack is not installed (any more): the scene's default, with its options at their defaults.
     const gone = resolveSceneLooks(choices, BUILTIN_STYLES);
     expect(gone.scenes.playerCard).toEqual({
-      styleId: 'builtin:playerCard.classic',
-      options: { align: 'center', accent: 'accent' },
+      styleId: 'builtin:playerCard.arc',
+      options: { accent: 'accent', cover: true, badges: true, playCount: true, facts: true },
     });
     expect(gone.warnings.map((w) => [w.scene, w.style.problem, w.style.styleId])).toEqual([
       ['playerCard', 'unknown', 'example:playerCard.plain'],
@@ -197,11 +207,11 @@ describe('resolveSceneLooks', () => {
   it('starts the options of a fallback style from its own defaults, not from the scene’s lost style', () => {
     // A registry whose default card has an option of its own, as a card in a pack has.
     const registry = createStyleRegistry([
-      ...BUILTIN_STYLES.styles.filter((style) => style.id !== 'builtin:playerCard.classic'),
+      ...BUILTIN_STYLES.styles.filter((style) => style.id !== 'builtin:playerCard.arc'),
       {
-        id: 'builtin:playerCard.classic',
+        id: 'builtin:playerCard.arc',
         type: 'playerCard',
-        name: 'Classic',
+        name: 'Arc',
         options: [{ key: 'bar', kind: 'boolean', label: 'Bar', default: true }],
         needs: [],
       },
@@ -211,13 +221,13 @@ describe('resolveSceneLooks', () => {
       playerCard: { styleId: 'example:playerCard.gone', options: { bar: false } },
     };
     expect(resolveSceneLooks(lost, registry).scenes.playerCard).toEqual({
-      styleId: 'builtin:playerCard.classic',
+      styleId: 'builtin:playerCard.arc',
       options: { bar: true },
     });
     // The same option kept when the style is the scene's own.
     const own = {
       ...lost,
-      playerCard: { styleId: 'builtin:playerCard.classic', options: { bar: false } },
+      playerCard: { styleId: 'builtin:playerCard.arc', options: { bar: false } },
     };
     expect(resolveSceneLooks(own, registry).scenes.playerCard.options).toEqual({ bar: false });
   });

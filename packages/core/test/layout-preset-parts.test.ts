@@ -95,7 +95,7 @@ describe('applyLayoutPresetToJob', () => {
     expect(checkExportJob(made)).toBeNull();
     // A job that does not carry the pack has no way to draw it: the scene falls back to its default.
     const without = applyLayoutPresetToJob(sampleExportJob(), parts, 'unused');
-    expect(without.look.scenes.playerCard.styleId).toBe('builtin:playerCard.classic');
+    expect(without.look.scenes.playerCard.styleId).toBe('builtin:playerCard.arc');
     expect(checkExportJob(without)).toBeNull();
   });
 

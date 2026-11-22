@@ -84,8 +84,8 @@ describe('a scene chosen in an installed pack', () => {
     });
     setInstalledPacks([]);
     expect(projectScenesOf(scenes).playerCard).toEqual({
-      styleId: 'builtin:playerCard.classic',
-      options: { align: 'center', accent: 'accent' },
+      styleId: 'builtin:playerCard.arc',
+      options: { accent: 'accent', cover: true, badges: true, playCount: true, facts: true },
     });
   });
 
@@ -153,7 +153,7 @@ describe('the export job of a project with a scene in a pack', () => {
   it('draws the default card, and carries no pack, once the pack is removed', () => {
     const made = job({ ...settingsScenes(DEFAULT_PREFS.export), playerCard: CHOICE });
     expect(made.look.stylePacks).toEqual([]);
-    expect(made.look.scenes.playerCard.styleId).toBe('builtin:playerCard.classic');
+    expect(made.look.scenes.playerCard.styleId).toBe('builtin:playerCard.arc');
     expect(checkExportJob(made)).toBeNull();
   });
 });
