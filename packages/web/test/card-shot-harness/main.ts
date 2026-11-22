@@ -70,6 +70,18 @@ async function pngBytes(dataUrl: string): Promise<Uint8Array> {
   return new Uint8Array(await blob.arrayBuffer());
 }
 
+/** A picture given as any data URL the browser reads, as a PNG data URL (SVG cannot be a bitmap). */
+async function toPng(dataUrl: string): Promise<string> {
+  const image = new Image();
+  image.src = dataUrl;
+  await image.decode();
+  const canvas = document.createElement('canvas');
+  canvas.width = image.naturalWidth || 1600;
+  canvas.height = image.naturalHeight || 900;
+  canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL('image/png');
+}
+
 /** The play the card shows, with the pictures given counted as downloaded. */
 function dataOf(shot: CardShot): SceneData {
   const sample = structuredClone(SAMPLE_SCENE_DATA) as SceneData;
@@ -100,7 +112,15 @@ function dataOf(shot: CardShot): SceneData {
 }
 
 window.__cardShots = {
-  async draw(shot) {
+  async draw(given) {
+    const pictures: ShotPictures = {};
+    if (given.pictures.avatar !== undefined) pictures.avatar = await toPng(given.pictures.avatar);
+    if (given.pictures.background !== undefined)
+      pictures.background = await toPng(given.pictures.background);
+    if (given.pictures.cover !== undefined) pictures.cover = await toPng(given.pictures.cover);
+    if (given.pictures.badges !== undefined)
+      pictures.badges = await Promise.all(given.pictures.badges.map(toPng));
+    const shot: CardShot = { ...given, pictures };
     const manifest = BUILTIN_PACKS.find((entry) => entry.manifest.id === shot.pack)?.manifest;
     if (manifest === undefined) throw new Error(`${shot.pack} is not a built-in pack`);
     const preset = BUILTIN_LAYOUT_PRESETS.find((entry) => entry.id === shot.preset);
