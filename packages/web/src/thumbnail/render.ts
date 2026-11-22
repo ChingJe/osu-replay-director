@@ -79,7 +79,9 @@ export async function renderThumbnail(
   // The style's picture is made first (it may be drawn only when its turn comes); the canvas is
   // not touched until it is there, so that a canvas being redrawn is never shown blank.
   const style = await styleFor(scene, { width, height }, wanted);
-  if (style === undefined) return null;
+  // A picture from the cache comes back at once and one that is drawn comes back late: either
+  // way a newer draw may have been made meanwhile, and what is on the canvas is then its.
+  if (style === undefined || !wanted()) return null;
   context.setTransform(1, 0, 0, 1, 0, 0);
   context.globalAlpha = 1;
   context.filter = 'none';

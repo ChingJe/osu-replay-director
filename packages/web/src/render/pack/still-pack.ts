@@ -140,7 +140,8 @@ export class StillPack {
     wanted: () => boolean = () => true,
   ): Promise<void> {
     const picture = await this.picture(request, wanted);
-    if (picture !== null) target.drawImage(picture, 0, 0);
+    // The picture is cached either way; whether it is still wanted is the caller's to say again.
+    if (picture !== null && wanted()) target.drawImage(picture, 0, 0);
   }
 
   private async draw(request: StillRequest, key: string): Promise<ImageBitmap> {
@@ -153,11 +154,12 @@ export class StillPack {
       onReady: () => {},
     });
     const holder = new Container();
-    const texture = RenderTexture.create({
-      width: request.size.width,
-      height: request.size.height,
-    });
+    let texture: RenderTexture | null = null;
     try {
+      texture = RenderTexture.create({
+        width: request.size.width,
+        height: request.size.height,
+      });
       await painter.ready;
       const { box } = request.pack.manifest;
       painter.resize(box.width, box.height);
@@ -177,7 +179,7 @@ export class StillPack {
       holder.removeChildren();
       painter.destroy();
       holder.destroy();
-      texture.destroy(true);
+      texture?.destroy(true);
       request.pictures.release?.();
     }
   }
