@@ -201,8 +201,12 @@ describe('buildExportJob', () => {
     });
     expect(checkExportJob(job)).toBeNull();
     expect(job.look.scenes.playerCard.styleId).toBe('builtin:playerCard.classic');
-    expect(job.look.scenes.results.styleId).toBe('builtin:results.classic');
-    expect(job.look.scenes.results.options).toEqual({});
+    expect(job.look.scenes.results.styleId).toBe('builtin:results.arc');
+    expect(job.look.scenes.results.options).toEqual({
+      accent: 'accent',
+      topPlays: true,
+      ppSource: true,
+    });
   });
 
   it('shares nothing with its input', () => {

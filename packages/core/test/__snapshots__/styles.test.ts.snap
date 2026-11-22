@@ -96,6 +96,7 @@ exports[`the style registry > keeps the ids of the built-in styles (stored layou
   "builtin:pp.arcade",
   "builtin:playerCard.arc",
   "builtin:beatmapCard.arc",
+  "builtin:results.arc",
   "builtin:playerCard.classic",
   "builtin:playerCard.compact",
   "builtin:beatmapCard.classic",

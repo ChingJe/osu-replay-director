@@ -35,7 +35,18 @@ describe('drawnSceneTiming', () => {
     setInstalledPacks([]);
     const fallback = drawnSceneTiming(scenes, 'results')!;
     expect(fallback.natural).not.toBe(5000);
-    expect(fallback).toEqual(drawnSceneTiming(settingsScenes(DEFAULT_PREFS.export), 'results'));
+    expect(fallback).toEqual(
+      drawnSceneTiming(
+        {
+          ...scenes,
+          results: {
+            styleId: 'builtin:results.arc',
+            options: { accent: 'accent', topPlays: true, ppSource: true },
+          },
+        },
+        'results',
+      ),
+    );
   });
 });
 

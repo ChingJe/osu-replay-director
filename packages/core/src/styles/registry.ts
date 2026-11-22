@@ -57,7 +57,7 @@ export interface StyleDefinition {
 const OTHER_DEFAULT_STYLES: Readonly<Record<SceneKind | ThumbnailType, string>> = {
   playerCard: 'builtin:playerCard.arc',
   beatmapCard: 'builtin:beatmapCard.arc',
-  results: 'builtin:results.classic',
+  results: 'builtin:results.arc',
   thumbnail: 'builtin:thumbnail.bold',
 };
 

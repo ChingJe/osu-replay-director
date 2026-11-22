@@ -92,7 +92,10 @@ describe('the scenes of a project', () => {
     };
     saveProject('replay:1', { ...project, scenes }, store);
     const read = loadProject('replay:1', CENTRED, store);
-    expect(read.scenes.results).toEqual({ styleId: 'builtin:results.classic', options: {} });
+    expect(read.scenes.results).toEqual({
+      styleId: 'builtin:results.arc',
+      options: { accent: 'accent', topPlays: true, ppSource: true },
+    });
     expect(read.layout).toEqual(defaultLayout());
   });
 

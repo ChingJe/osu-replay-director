@@ -83,6 +83,7 @@ describe('scene styles', () => {
       'builtin:beatmapCard.compact',
       'builtin:results.classic',
       'builtin:results.showcase',
+      'builtin:results.arc',
     ]);
     expect(
       Object.fromEntries(
@@ -104,6 +105,7 @@ describe('scene styles', () => {
       'builtin:beatmapCard.arc': ['accent=accent', 'chart=true', 'facts=true'],
       'builtin:beatmapCard.classic': ['align=center', 'accent=accent'],
       'builtin:beatmapCard.compact': ['difficulty=true', 'website=true'],
+      'builtin:results.arc': ['accent=accent', 'topPlays=true', 'ppSource=true'],
       'builtin:results.showcase': ['strain=true', 'ranking=true', 'corners=true', 'ppSource=true'],
     });
   });
@@ -137,7 +139,7 @@ describe('resolveSceneLooks', () => {
       styleId: 'builtin:playerCard.classic',
       options: { align: 'left', accent: 'accent' },
     });
-    expect(scenes.results).toEqual(builtinSceneChoice('results', 'builtin:results.classic'));
+    expect(scenes.results).toEqual(builtinSceneChoice('results', 'builtin:results.arc'));
     expect(scenes.beatmapCard.styleId).toBe('builtin:beatmapCard.arc');
     expect(warnings.map((warning) => [warning.scene, warning.style.problem])).toEqual([
       ['beatmapCard', 'wrongType'],
