@@ -3,9 +3,9 @@
 // (`scene-packs.e2e.ts`). It is built with Vite and opened in Electron; the test calls
 // `window.__scenePackHarness`, which draws a frame of the scene at a moment of a clip of some
 // length into a frame of some size, and reads pixels back from the PNG it returned.
-import { Application } from 'pixi.js';
+import { Application, Texture } from 'pixi.js';
 import { CLASSIC_THEME, sceneClock, sceneTimingOf, sceneValues } from '@ord/core';
-import type { OptionValues, StylePackManifest } from '@ord/core';
+import type { OptionValues, StylePackManifest, Value } from '@ord/core';
 import '../../src/fonts.css';
 import { useSoftwareTextCanvases } from '../../src/render/text-canvas.ts';
 import { StillPack, stillPack } from '../../src/render/pack/still-pack.ts';
@@ -25,6 +25,27 @@ export interface ScenePackShot {
   /** The frame, in pixels. */
   width: number;
   height: number;
+}
+
+/** A pack of any type drawn as a still picture with the values the test gives it. */
+export interface PackShot {
+  manifest: StylePackManifest;
+  options?: OptionValues;
+  /** The values the pack reads, by name (the time is 0). */
+  values: Record<string, Value>;
+  /**
+   * What the beatmap's background is: a picture of 1280 × 720 whose left half is red and right
+   * half blue, with a hard edge between; none for no picture.
+   */
+  background?: 'split';
+  width: number;
+  height: number;
+}
+
+/** The mean colour of the pixels that are not black, and how many there are. */
+export interface PixelMean {
+  mean: [number, number, number];
+  count: number;
 }
 
 /** What a read of a picture matches: a colour within `tolerance` of each channel. */
@@ -51,6 +72,17 @@ declare global {
        * time from its cache) and from one made new, each as a PNG data URL.
        */
       still(shot: ScenePackShot): Promise<{ shared: string; cached: string; fresh: string }>;
+      /**
+       * A pack of any type as `StillPack` draws it, from the page's shared renderer (twice, the
+       * second time from its cache) and from one made new, each as a PNG data URL.
+       */
+      pack(shot: PackShot): Promise<{ shared: string; cached: string; fresh: string }>;
+      /** The mean colour of the pixels in `box` that are brighter than black, by `floor`. */
+      mean(
+        picture: string,
+        box: { x: number; y: number; width: number; height: number },
+        floor?: number,
+      ): Promise<PixelMean | null>;
       /** The colours (r, g, b) of the picture at the given points (picture pixels). */
       sample(picture: string, points: [number, number][]): Promise<[number, number, number][]>;
       /** Where the pixels that match are (inside `box` if given), or null when none does. */
@@ -142,6 +174,67 @@ window.__scenePackHarness = {
     const shared = await drawn(stillPack());
     const cached = await drawn(stillPack());
     return { shared, cached, fresh: await drawn(new StillPack()) };
+  },
+
+  async pack(shot) {
+    let picture: Texture | null = null;
+    if (shot.background === 'split') {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1280;
+      canvas.height = 720;
+      const context = canvas.getContext('2d')!;
+      context.fillStyle = '#ff0000';
+      context.fillRect(0, 0, 640, 720);
+      context.fillStyle = '#0000ff';
+      context.fillRect(640, 0, 640, 720);
+      picture = Texture.from(canvas);
+    }
+    const values = new Map(Object.entries(shot.values));
+    const request: StillRequest = {
+      pack: { manifest: shot.manifest, sha256: null } as StillRequest['pack'],
+      options: shot.options ?? {},
+      theme: CLASSIC_THEME,
+      pictures: {
+        identity: shot.background ?? 'none',
+        of: (ref) =>
+          ref.source === 'beatmap' && picture !== null ? { texture: picture, slice: null } : null,
+      },
+      fill: (scope) => {
+        scope.values = values;
+        scope.time = 0;
+      },
+      inputs: { values: shot.values },
+      size: { width: shot.width, height: shot.height },
+    };
+    const drawn = async (still: StillPack): Promise<string> => {
+      const canvas = document.createElement('canvas');
+      canvas.width = shot.width;
+      canvas.height = shot.height;
+      await still.paint(request, canvas.getContext('2d')!);
+      return canvas.toDataURL('image/png');
+    };
+    const shared = await drawn(stillPack());
+    const cached = await drawn(stillPack());
+    return { shared, cached, fresh: await drawn(new StillPack()) };
+  },
+
+  async mean(picture, box, floor = 40) {
+    const { data, width } = await pixels(picture);
+    const sum = [0, 0, 0];
+    let count = 0;
+    for (let y = box.y; y < box.y + box.height; y++) {
+      for (let x = box.x; x < box.x + box.width; x++) {
+        const at = (y * width + x) * 4;
+        if (data[at]! + data[at + 1]! + data[at + 2]! <= floor) continue;
+        sum[0]! += data[at]!;
+        sum[1]! += data[at + 1]!;
+        sum[2]! += data[at + 2]!;
+        count++;
+      }
+    }
+    return count === 0
+      ? null
+      : { mean: [sum[0]! / count, sum[1]! / count, sum[2]! / count], count };
   },
 
   async sample(picture, points) {
