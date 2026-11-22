@@ -1,0 +1,224 @@
+/**
+ * The new cards as packs: sound, within the budgets the format has for a pack and the frame it
+ * draws, settled when their entrances are done, drawn inside the frame and centred on what is
+ * drawn of them, with their data missing or long, and showing the figures before the mods only
+ * where the mods change them.
+ */
+import { describe, expect, it } from 'vitest';
+import { BUILTIN_PACKS } from '../src/style-pack/builtin/index.ts';
+import { CARD_MANIFESTS } from '../src/style-pack/builtin/cards/index.ts';
+import { CARD_BACKGROUND } from '../src/style-pack/builtin/cards/tokens.ts';
+import { contentBox } from '../src/style-pack/run/frame-fit.ts';
+import type { FrameNode } from '../src/style-pack/run/frame-types.ts';
+import type { StyleNode, StylePackManifest } from '../src/style-pack/types.ts';
+import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
+import {
+  AUTO,
+  CHECKED_LOOKS,
+  OFFLINE,
+  ONLINE,
+  byId,
+  cardFrame,
+  placed,
+  withoutOnline,
+} from './card-fixtures.ts';
+import { statesOf, timeOf } from './card-pack-states.ts';
+import type { SceneData } from '../src/scenes/scene-data.ts';
+
+const themeOf = (manifest: StylePackManifest) =>
+  CHECKED_LOOKS.find((look) => manifest.id.endsWith(`.${look.tokens.id}`))!.theme;
+
+/** The node counts, depth and longest expression of a pack's frame. */
+function sizeOf(manifest: StylePackManifest): { nodes: number; depth: number; longest: number } {
+  let nodes = 0;
+  let depth = 0;
+  let longest = 0;
+  const measure = (text: string): void => {
+    longest = Math.max(longest, text.length);
+  };
+  const strings = (value: unknown, key: string): void => {
+    if (key === 'id' || key === 'type' || key === 'keyframes' || key === 'on') return;
+    if (typeof value === 'string') {
+      if (key === 'text') for (const part of value.matchAll(/\{([^}]*)\}/g)) measure(part[1]!);
+      else measure(value);
+    } else if (Array.isArray(value)) value.forEach((entry) => strings(entry, key));
+    else if (typeof value === 'object' && value !== null) {
+      for (const [name, entry] of Object.entries(value)) strings(entry, name);
+    }
+  };
+  const walk = (node: StyleNode, level: number): void => {
+    nodes++;
+    depth = Math.max(depth, level);
+    for (const [key, value] of Object.entries(node)) {
+      if (key === 'children') (value as StyleNode[]).forEach((child) => walk(child, level + 1));
+      else if (key === 'item') walk(value as StyleNode, level + 1);
+      else strings(value, key);
+    }
+  };
+  manifest.root.forEach((node) => walk(node, 1));
+  for (const expression of Object.values(manifest.vars ?? {})) measure(expression);
+  return { nodes, depth, longest };
+}
+
+describe('the new cards as packs', () => {
+  it('are built-in packs and styles of their scene, the Arc ones listed first', () => {
+    for (const manifest of CARD_MANIFESTS) {
+      expect(BUILTIN_PACKS.map((entry) => entry.manifest.id)).toContain(manifest.id);
+      expect(BUILTIN_STYLES.get(manifest.id)?.type, manifest.id).toBe(manifest.type);
+    }
+    expect(BUILTIN_STYLES.stylesOf('playerCard')[0]?.id).toBe('builtin:playerCard.arc');
+    expect(BUILTIN_STYLES.stylesOf('beatmapCard')[0]?.id).toBe('builtin:beatmapCard.arc');
+  });
+
+  it('fit the budgets: 400 nodes, 56 variables, expressions of 400 characters, 12 levels', () => {
+    for (const manifest of CARD_MANIFESTS) {
+      const size = sizeOf(manifest);
+      expect(size.nodes, manifest.id).toBeLessThanOrEqual(400);
+      expect(Object.keys(manifest.vars ?? {}).length, manifest.id).toBeLessThanOrEqual(56);
+      expect(size.longest, manifest.id).toBeLessThanOrEqual(400);
+      expect(size.depth, manifest.id).toBeLessThanOrEqual(12);
+    }
+  });
+
+  it('enter by themselves, are done at their settle time and fade out at the end', () => {
+    for (const manifest of CARD_MANIFESTS) {
+      expect(manifest.scene?.in, manifest.id).toBe(0);
+      expect(manifest.scene?.out, manifest.id).toBe(400);
+      expect(manifest.scene?.background, manifest.id).toEqual(CARD_BACKGROUND);
+      expect(manifest.scene?.natural, manifest.id).toBe(4500);
+    }
+    // The last entrance of the player card is the highest month's dot, of the beatmap card the chart.
+    expect(CARD_MANIFESTS.map((manifest) => manifest.scene?.settle)).toEqual([2320, 2150]);
+  });
+
+  it('draw the frame within budgets at the start, in the middle, settled and on the way out', () => {
+    for (const manifest of CARD_MANIFESTS) {
+      for (const state of statesOf(manifest)) {
+        const time = timeOf(state, manifest);
+        const frame = cardFrame(manifest, state.data, state.options, time, themeOf(manifest));
+        const nodes = placed(frame);
+        expect(nodes.length, `${manifest.id} ${state.name}`).toBeLessThanOrEqual(400);
+        // Every picture, plate and line is drawn inside the 1920 × 1080 frame.
+        for (const { node, x, y } of nodes) {
+          if (node.type === 'group' || node.type === 'text' || node.width === 0) continue;
+          const where = `${manifest.id} ${state.name} ${node.id}`;
+          expect(x, where).toBeGreaterThanOrEqual(-0.01);
+          expect(y, where).toBeGreaterThanOrEqual(-0.01);
+          expect(x + node.width, where).toBeLessThanOrEqual(1920.01);
+          expect(y + node.height, where).toBeLessThanOrEqual(1080.01);
+        }
+      }
+    }
+  });
+
+  it('stay centred on what is drawn of them, whatever data they lack', () => {
+    for (const manifest of CARD_MANIFESTS) {
+      for (const state of statesOf(manifest)) {
+        const time = timeOf(state, manifest);
+        const frame = cardFrame(manifest, state.data, state.options, time, themeOf(manifest));
+        const inside = contentBox(frame[0]!.type === 'group' ? frame[0].children : []);
+        expect(inside, `${manifest.id} ${state.name}`).not.toBeNull();
+        expect(inside!.y + inside!.height / 2, `${manifest.id} ${state.name}`).toBeCloseTo(540, 0);
+        expect(inside!.x + inside!.width / 2, `${manifest.id} ${state.name}`).toBeCloseTo(960, 0);
+      }
+    }
+  });
+});
+
+const [PLAYER, BEATMAP] = CARD_MANIFESTS as [StylePackManifest, StylePackManifest];
+const theme = themeOf(PLAYER);
+const settled = (manifest: StylePackManifest, data: SceneData, options = {}): FrameNode[] =>
+  cardFrame(manifest, data, options, manifest.scene!.settle!, theme);
+
+describe('the player card', () => {
+  it('is 412 px of panel under 212 px of banner with the osu! API, and a slim one without', () => {
+    const online = settled(PLAYER, ONLINE);
+    expect(byId(online, 'banner')?.node.height).toBe(212);
+    expect(byId(online, 'panel-clip')?.node.height).toBe(412);
+    // The rows stand where the card's design has them: badges, plays per month, the facts.
+    expect(['badges-row', 'chart-row', 'facts-row'].map((id) => byId(online, id)?.y)).toEqual([
+      462, 556, 790,
+    ]);
+    const offline = settled(PLAYER, OFFLINE);
+    expect(byId(offline, 'banner-offline')?.node.height).toBe(236);
+    expect(byId(offline, 'panel-offline-clip')?.node.height).toBe(78);
+    expect(byId(offline, 'panel-clip')).toBeUndefined();
+  });
+
+  it('closes up round the rows that have no data, and leaves no panel when none has', () => {
+    const noBadgesOrPlays = withoutOnline({ badges: true, monthlyPlays: true });
+    const frame = settled(PLAYER, noBadgesOrPlays);
+    expect(byId(frame, 'badges-row')).toBeUndefined();
+    expect(byId(frame, 'chart-row')).toBeUndefined();
+    // Padding above and below, and the facts' row.
+    expect(byId(frame, 'panel-clip')?.node.height).toBe(22 + 48 + 14);
+    const bare = settled(PLAYER, noBadgesOrPlays, { facts: false });
+    expect(byId(bare, 'panel-clip')).toBeUndefined();
+  });
+
+  it('draws the player without the date for Auto and keeps the name within its room', () => {
+    const auto = settled(PLAYER, AUTO);
+    expect(byId(auto, 'off-played-label')).toBeUndefined();
+    expect(byId(auto, 'off-played-at')).toBeUndefined();
+    const long = settled(PLAYER, { ...ONLINE, player: { ...ONLINE.player, name: 'x'.repeat(40) } });
+    const name = byId(long, 'name')!.node;
+    expect(name.type === 'text' && name.textWidth).toBeLessThanOrEqual(520.01);
+    expect(name.type === 'text' && name.shrink).toBeLessThan(1);
+  });
+});
+
+describe('the beatmap card', () => {
+  const ticks = (frame: FrameNode[]): string[] =>
+    ['ar', 'od', 'cs', 'hp'].filter((field) => byId(frame, `bar-${field}-base`) !== undefined);
+
+  const same = (): SceneData => ({
+    ...ONLINE,
+    beatmap: {
+      ...ONLINE.beatmap,
+      cs: 4,
+      ar: 9,
+      od: 8,
+      hp: 6,
+      bpm: { main: 180, min: 180, max: 180 },
+      lengthMs: 192_600,
+    },
+    play: { ...ONLINE.play, mods: [] },
+  });
+
+  it('puts a tick at the value before the mods on the bars the mods change, and on no other', () => {
+    expect(ticks(settled(BEATMAP, same()))).toEqual([]);
+    expect(byId(settled(BEATMAP, same()), 'facts-bpm-1')).toBeUndefined();
+    // The sample: DT makes AR and OD harder, and changes the bpm and the length.
+    const dt = settled(BEATMAP, ONLINE);
+    expect(ticks(dt)).toEqual(['ar', 'od']);
+    expect(byId(dt, 'facts-bpm-1')).toBeDefined();
+    expect(byId(dt, 'facts-length-1')).toBeDefined();
+    // HR and EZ change all four.
+    const hr = { ...same(), beatmap: { ...same().beatmap, cs: 5.2, ar: 9.9, od: 9.9, hp: 8.4 } };
+    expect(ticks(settled(BEATMAP, hr))).toEqual(['ar', 'od', 'cs', 'hp']);
+    const ez = { ...same(), beatmap: { ...same().beatmap, cs: 2, ar: 4.5, od: 4, hp: 3 } };
+    expect(ticks(settled(BEATMAP, ez))).toEqual(['ar', 'od', 'cs', 'hp']);
+  });
+
+  it('places a tick where the value before the mods is on the bar', () => {
+    const tick = byId(settled(BEATMAP, ONLINE), 'bar-ar-base')!;
+    const track = byId(settled(BEATMAP, ONLINE), 'bar-ar-track')!;
+    // AR 9 of 11 on a track of 526 px, the tick 4 px wide and centred on the value.
+    expect(tick.x - track.x).toBeCloseTo((526 * 9) / 11 - 2, 1);
+  });
+
+  it('leaves out the chart without strain data, the website data without the API, and keeps long names in their room', () => {
+    expect(byId(settled(BEATMAP, withoutOnline({ strains: true })), 'chart-row')).toBeUndefined();
+    const offline = settled(BEATMAP, OFFLINE);
+    for (const id of ['ranked', 'facts-favourites', 'facts-plays', 'facts-ranked']) {
+      expect(byId(offline, id), id).toBeUndefined();
+    }
+    expect(byId(offline, 'facts-combo')).toBeDefined();
+    const long = settled(BEATMAP, {
+      ...ONLINE,
+      beatmap: { ...ONLINE.beatmap, title: 'T'.repeat(80) },
+    });
+    const title = byId(long, 'title')!.node;
+    expect(title.type === 'text' && title.textWidth).toBeLessThanOrEqual(700.01);
+  });
+});

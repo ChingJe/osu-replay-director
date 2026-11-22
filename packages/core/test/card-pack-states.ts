@@ -1,0 +1,179 @@
+/**
+ * The states a card pack is looked at in, for the frame snapshots and the budget checks: the
+ * made-up sample play with and without the osu! API, as Auto, with parts of its data missing,
+ * with long names, with the mods that change the difficulty, and with every switch of the card
+ * off, each at the moments of the card's own time that matter (the start, in the middle of
+ * the entrances, settled, on the way out). Every value is made up: names, ranks and numbers
+ * belong to no one. A look added to `CARD_LOOKS` is checked in the same states.
+ */
+import type { OsuUser } from '../src/api-osu.ts';
+import type { SceneData } from '../src/scenes/scene-data.ts';
+import type { StylePackManifest } from '../src/style-pack/types.ts';
+import { AUTO, OFFLINE, ONLINE, withoutOnline } from './card-fixtures.ts';
+
+export interface CardState {
+  readonly name: string;
+  readonly data: SceneData;
+  readonly options: Record<string, boolean | string>;
+  /** Ms of the card's own time; `settle` and `exit` stand for those of the pack. */
+  readonly time: number | 'settle' | 'exit';
+}
+
+const PICTURES = {
+  avatar: 'a'.repeat(64),
+  background: 'b'.repeat(64),
+  cover: 'c'.repeat(64),
+  badge: 'd'.repeat(64),
+};
+
+/** The sample play with every picture of it downloaded (the application's pictures are by hash). */
+const WITH_PICTURES: SceneData = (() => {
+  const user = ONLINE.player.online!;
+  const badgeUrls = user.badgeList.map((badge) => badge.imageUrl);
+  const coverUrl = 'https://assets.ppy.sh/user-cover-presets/1/sample.jpg';
+  return {
+    ...ONLINE,
+    player: { ...ONLINE.player, online: { ...user, coverUrl } },
+    beatmap: { ...ONLINE.beatmap, backgroundUrl: 'ord://background/sample' },
+    pictures: {
+      [coverUrl]: PICTURES.cover,
+      ...Object.fromEntries(badgeUrls.map((url) => [url, PICTURES.badge])),
+    },
+  };
+})();
+
+/** The play with a long name, a long title, a long difficulty name and a long mapper's name. */
+const LONG_NAMES: SceneData = {
+  ...ONLINE,
+  player: { ...ONLINE.player, name: 'AVeryLongPlayerNameThatKeepsGoingOn' },
+  beatmap: {
+    ...ONLINE.beatmap,
+    title: 'A Title So Long That It Has To Be Squeezed To Fit Beside The Stars',
+    artist: 'An Artist With A Name Almost As Long As The Title Of The Song Itself',
+    version: "Somebody's Extra Insane Difficulty Name That Goes On",
+    creator: 'AMapperWithAVeryLongName',
+  },
+};
+
+/** The play with 32 mods (the most a play lists). */
+const MANY_MODS: SceneData = {
+  ...OFFLINE,
+  play: {
+    ...OFFLINE.play,
+    mods: Array.from({ length: 32 }, (_, at) => ({
+      acronym: `M${String.fromCharCode(65 + (at % 26))}`,
+    })),
+  },
+};
+
+/** The sample player, who has played in one month only. */
+const ONE_MONTH: SceneData = {
+  ...ONLINE,
+  player: {
+    ...ONLINE.player,
+    online: {
+      ...ONLINE.player.online!,
+      monthlyPlayCounts: [{ month: '2026-10', count: 312 }],
+    } as OsuUser,
+  },
+};
+
+/** The beatmap without the pp calculation: no stars, combo or strain. */
+const NO_PERFORMANCE: SceneData = {
+  ...ONLINE,
+  beatmap: { ...ONLINE.beatmap, stars: null, maxCombo: null, strains: null },
+  play: { ...ONLINE.play, pp: null, fcPp: null, ssPp: null },
+};
+
+/** The beatmap under HR (harder), EZ (easier) and DT (faster) against what its file says. */
+function modded(acronyms: readonly string[], change: Partial<SceneData['beatmap']>): SceneData {
+  return {
+    ...ONLINE,
+    beatmap: { ...ONLINE.beatmap, ...change },
+    play: { ...ONLINE.play, mods: acronyms.map((acronym) => ({ acronym })) },
+  };
+}
+const HR = modded(['HR'], { cs: 5.2, ar: 9.9, od: 9.9, hp: 8.4 });
+const EZ = modded(['EZ'], { cs: 2, ar: 4.5, od: 4, hp: 3 });
+const DT = modded(['DT'], {
+  bpm: { main: 270, min: 270, max: 270 },
+  lengthMs: 128_400,
+  ar: 10.333,
+  od: 9.778,
+});
+
+function playerStates(): CardState[] {
+  const at = (
+    name: string,
+    data: SceneData,
+    options: CardState['options'],
+    time: CardState['time'],
+  ) => ({ name, data, options, time }) satisfies CardState;
+  return [
+    ...[0, 400, 1200, 'settle', 'exit'].map((time) =>
+      at(`online, ${time}`, ONLINE, {}, time as CardState['time']),
+    ),
+    at('online with the pictures, settled', WITH_PICTURES, {}, 'settle'),
+    at('online with the pictures, entering', WITH_PICTURES, {}, 1400),
+    at('without the osu! API, entering', OFFLINE, {}, 400),
+    at('without the osu! API, settled', OFFLINE, {}, 'settle'),
+    at('without the osu! API, on the way out', OFFLINE, {}, 'exit'),
+    at('Auto, settled', AUTO, {}, 'settle'),
+    at('32 mods, settled', MANY_MODS, {}, 'settle'),
+    at(
+      'without the cover, the badges and the plays',
+      withoutOnline({ badges: true, monthlyPlays: true, cover: true }),
+      {},
+      'settle',
+    ),
+    at('one month of plays', ONE_MONTH, {}, 'settle'),
+    at('a long name', LONG_NAMES, {}, 'settle'),
+    at(
+      'every switch off',
+      ONLINE,
+      { cover: false, badges: false, playCount: false, facts: false },
+      'settle',
+    ),
+    at('a custom accent', ONLINE, { accent: '#ffcc22' }, 'settle'),
+  ];
+}
+
+function beatmapStates(): CardState[] {
+  const at = (
+    name: string,
+    data: SceneData,
+    options: CardState['options'],
+    time: CardState['time'],
+  ) => ({ name, data, options, time }) satisfies CardState;
+  return [
+    ...[0, 700, 1500, 'settle', 'exit'].map((time) =>
+      at(`online, ${time}`, ONLINE, {}, time as CardState['time']),
+    ),
+    at('online with the pictures, settled', WITH_PICTURES, {}, 'settle'),
+    at('without the osu! API, settled', OFFLINE, {}, 'settle'),
+    at('Auto, settled', AUTO, {}, 'settle'),
+    at('without the strain, settled', withoutOnline({ strains: true }), {}, 'settle'),
+    at('without the pp calculation, settled', NO_PERFORMANCE, {}, 'settle'),
+    at('long names, settled', LONG_NAMES, {}, 'settle'),
+    at('HR: the bars have a tick', HR, {}, 'settle'),
+    at('EZ: the bars have a tick', EZ, {}, 'settle'),
+    at('DT: bpm and length before the mod', DT, {}, 'settle'),
+    at('every switch off', ONLINE, { chart: false, facts: false }, 'settle'),
+    at('a custom accent', ONLINE, { accent: '#ffcc22' }, 'settle'),
+  ];
+}
+
+/** The states a pack is checked in; none for a pack that is not a player or a beatmap card. */
+export function statesOf(manifest: StylePackManifest): CardState[] {
+  if (manifest.type === 'playerCard') return playerStates();
+  if (manifest.type === 'beatmapCard') return beatmapStates();
+  return [];
+}
+
+/** The time of a state in ms of the pack's own time. */
+export function timeOf(state: CardState, manifest: StylePackManifest): number {
+  const { settle, natural } = manifest.scene!;
+  if (state.time === 'settle') return settle!;
+  if (state.time === 'exit') return natural - 200;
+  return state.time;
+}

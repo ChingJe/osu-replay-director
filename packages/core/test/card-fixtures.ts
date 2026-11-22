@@ -87,3 +87,23 @@ export function cardFrame(
     box: { width: 1920, height: 1080 },
   });
 }
+
+/** A node and where its parents put it: the box in the frame's pixels. */
+export interface Placed {
+  readonly node: FrameNode;
+  readonly x: number;
+  readonly y: number;
+}
+
+/** Every node of a frame with its place in the frame, in drawing order. */
+export function placed(nodes: readonly FrameNode[], dx = 0, dy = 0): Placed[] {
+  return nodes.flatMap((node): Placed[] => {
+    const here = { node, x: dx + node.x, y: dy + node.y };
+    return [here, ...(node.type === 'group' ? placed(node.children, here.x, here.y) : [])];
+  });
+}
+
+/** The first node of a frame with the id `id`, with its place. */
+export function byId(nodes: readonly FrameNode[], id: string): Placed | undefined {
+  return placed(nodes).find((entry) => entry.node.id === id);
+}

@@ -1,0 +1,1230 @@
+## online, 0 (0 ms)
+group#card 0,0 1920x1080
+  group#online 0,0 1920x1080
+    group#banner 300,228 0x212 clip
+      rect#banner-base 0,0 1320x212 fill #16181b
+      rect#banner-tint 0,0 1320x212 fill #16181b@0.58
+      rect#banner-rule 0,207 1320x5 fill #4aa3df
+    group#avatar 328,252 164x164 opacity 0
+      rect#avatar-base 0,0 164x164 fill #16181b shadow 0,3 blur 0 #000000@0.45
+      image#avatar-picture 0,0 164x164 avatar:4242 cover
+    group#name-block 526,262 0x0 opacity 0
+      group#name-row 0,0 0x0
+        text#name 0,0 0x0 "nightwhisk" display 76 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+        group#country 402,28 52.96x34
+          polygon#country-plate 0,0 0x0 4 points 8,0..0,34 #fa41ddea10 closed fill #16181b@0.92
+          text#country-text 26.48,17 0x0 "FI" body 24 w800 center/middle #f0f0f0
+      group#second-row 0,102 0x0
+        text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+        text#country-name 62,0 0x0 "Finland" body 32 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
+    group#standing 0,228 0x0 opacity 0
+      text#global-rank 1584,22 0x0 "#0" numbers 100 w900 right/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+      text#total-pp 1582,138 0x0 "0pp" numbers 42 w900 right/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+    group#panel-clip 300,440 1320x0 clip
+      group#panel 0,0 1320x412
+        rect#panel-plate 0,0 1320x412 fill #16181b
+        group#badges-row 0,22 1320x94 opacity 0
+          rect#badges-row-strut 0,0 1320x94 fill none
+          group#badges 0,0 0x0
+            text#badge-count 30,0 0x0 "4" numbers 44 w900 left/top #4aa3df shadow 0,2 blur 0 #000000@0.55
+            text#badge-label 30,52 0x0 "badges" body 20 w700 left/top #9aa0a6
+            group#badge-pictures 150,8 780x56
+          group#chart-header 0,0 0x0
+            text#chart-title 1290,4 0x0 "Play count over time" body 22 w700 italic right/top #9aa0a6
+            group#chart-peak 0,0 0x0
+              text#chart-peak-text 1290,36 0x0 "peak 2,410 · Oct 2021" body 22 w700 right/top #f0f0f0 opacity 0
+        group#chart-row 0,116 1320x234 opacity 0
+          rect#chart-row-strut 0,0 1320x234 fill none
+          group#chart 82,0 0x0
+            group#plays-grid 0,0 0x0
+              rect#plays-gridline 0,196 1208x1 fill #9aa0a6@0.24
+              rect#plays-gridline 0,130.67 1208x1 fill #9aa0a6@0.24
+              rect#plays-gridline 0,65.33 1208x1 fill #9aa0a6@0.24
+              rect#plays-gridline 0,0 1208x1 fill #9aa0a6@0.24
+            group#plays-ticks 0,0 0x0
+              text#plays-tick -14,196 0x0 "0" body 20 w700 right/middle #9aa0a6
+              text#plays-tick -14,130.67 0x0 "1k" body 20 w700 right/middle #9aa0a6
+              text#plays-tick -14,65.33 0x0 "2k" body 20 w700 right/middle #9aa0a6
+              text#plays-tick -14,0 0x0 "3k" body 20 w700 right/middle #9aa0a6
+            group#plays-years 0,0 0x0
+              text#plays-year 25.43,206 0x0 "2019" body 20 w700 center/top #9aa0a6
+              text#plays-year 178.02,206 0x0 "2020" body 20 w700 center/top #9aa0a6
+              text#plays-year 330.61,206 0x0 "2021" body 20 w700 center/top #9aa0a6
+              text#plays-year 483.2,206 0x0 "2022" body 20 w700 center/top #9aa0a6
+              text#plays-year 635.79,206 0x0 "2023" body 20 w700 center/top #9aa0a6
+              text#plays-year 788.38,206 0x0 "2024" body 20 w700 center/top #9aa0a6
+              text#plays-year 940.97,206 0x0 "2025" body 20 w700 center/top #9aa0a6
+              text#plays-year 1093.56,206 0x0 "2026" body 20 w700 center/top #9aa0a6
+            group#plays-reveal 0,-20 0x236 clip
+              group#plays-series 0,20 1208x196
+                polygon#plays-area 0,0 0x0 98 points 0,196..1208,196 #eb14f08faf closed fill #4aa3df@0.16 stroke 3 #4aa3df cap round join round
+            rect#plays-axis 0,196 1208x1 fill #9aa0a6@0.24
+            group#plays-peak 0,0 0x0
+              group#plays-marker 0,0 0x0 opacity 0
+                polygon#plays-peakline 0,0 0x0 2 points 0,38.55..1208,38.55 #4cc3554339 open fill none stroke 1.5 #ffffff@0.5
+                ellipse#plays-dot 439.05,32.55 12x12 fill #ffffff scale 0.6,0.6 origin 6,6
+        group#facts-row 0,350 1320x48
+          rect#facts-row-strut 0,0 1320x48 fill none
+          rect#facts-line 30,0 1260x1 fill #9aa0a6@0.24 opacity 0
+          group#facts-at 30,12 0x0
+            group#facts 0,0 1260x39
+              group#facts-accuracy 0,6 188x30 opacity 0
+                text#facts-accuracy-0 0,24 0x0 "98.41%" numbers 30 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+                text#facts-accuracy-1 100,24 0x0 "accuracy" body 22 w700 left/baseline #9aa0a6
+              rect#facts-line1 214,2 1x30 fill #9aa0a6@0.24 opacity 0
+              group#facts-plays 241,6 155x30 opacity 0
+                text#facts-plays-0 0,24 0x0 "84,231" numbers 30 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+                text#facts-plays-1 100,24 0x0 "plays" body 22 w700 left/baseline #9aa0a6
+              rect#facts-line2 422,2 1x30 fill #9aa0a6@0.24 opacity 0
+              group#facts-played 449,6 181x30 opacity 0
+                text#facts-played-0 0,24 0x0 "1,203 h" numbers 30 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+                text#facts-played-1 115,24 0x0 "played" body 22 w700 left/baseline #9aa0a6
+              rect#facts-line3 656,2 1x30 fill #9aa0a6@0.24 opacity 0
+              group#facts-level 683,6 110x30 opacity 0
+                text#facts-level-0 0,24 0x0 "102" numbers 30 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+                text#facts-level-1 55,24 0x0 "level" body 22 w700 left/baseline #9aa0a6
+
+## online, 400 (400 ms)
+group#card 0,0 1920x1080
+  group#online 0,0 1920x1080
+    group#banner 300,228 1289.21x212 clip
+      rect#banner-base 0,0 1320x212 fill #16181b
+      rect#banner-tint 0,0 1320x212 fill #16181b@0.58
+      rect#banner-rule 0,207 1320x5 fill #4aa3df
+    group#avatar 328,252 164x164 opacity 0.88
+      rect#avatar-base 0,0 164x164 fill #16181b shadow 0,3 blur 0 #000000@0.45
+      image#avatar-picture 0,0 164x164 avatar:4242 cover
+    group#name-block 526,262 0x0 opacity 0.67
+      group#name-row 0,0 0x0
+        text#name 0,0 0x0 "nightwhisk" display 76 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+        group#country 402,28 52.96x34
+          polygon#country-plate 0,0 0x0 4 points 8,0..0,34 #fa41ddea10 closed fill #16181b@0.92
+          text#country-text 26.48,17 0x0 "FI" body 24 w800 center/middle #f0f0f0
+      group#second-row 0,102 0x0
+        text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+        text#country-name 62,0 0x0 "Finland" body 32 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
+    group#standing 0,228 0x0 opacity 0.67
+      text#global-rank 1584,22 0x0 "#319" numbers 100 w900 right/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+      text#total-pp 1582,138 0x0 "2,455pp" numbers 42 w900 right/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+    group#panel-clip 300,440 1320x0 clip
+      group#panel 0,0 1320x412
+        rect#panel-plate 0,0 1320x412 fill #16181b
+        group#badges-row 0,22 1320x94 opacity 0
+          rect#badges-row-strut 0,0 1320x94 fill none
+          group#badges 0,0 0x0
+            text#badge-count 30,0 0x0 "4" numbers 44 w900 left/top #4aa3df shadow 0,2 blur 0 #000000@0.55
+            text#badge-label 30,52 0x0 "badges" body 20 w700 left/top #9aa0a6
+            group#badge-pictures 150,8 780x56
+          group#chart-header 0,0 0x0
+            text#chart-title 1290,4 0x0 "Play count over time" body 22 w700 italic right/top #9aa0a6
+            group#chart-peak 0,0 0x0
+              text#chart-peak-text 1290,36 0x0 "peak 2,410 · Oct 2021" body 22 w700 right/top #f0f0f0 opacity 0
+        group#chart-row 0,116 1320x234 opacity 0
+          rect#chart-row-strut 0,0 1320x234 fill none
+          group#chart 82,0 0x0
+            group#plays-grid 0,0 0x0
+              rect#plays-gridline 0,196 1208x1 fill #9aa0a6@0.24
+              rect#plays-gridline 0,130.67 1208x1 fill #9aa0a6@0.24
+              rect#plays-gridline 0,65.33 1208x1 fill #9aa0a6@0.24
+              rect#plays-gridline 0,0 1208x1 fill #9aa0a6@0.24
+            group#plays-ticks 0,0 0x0
+              text#plays-tick -14,196 0x0 "0" body 20 w700 right/middle #9aa0a6
+              text#plays-tick -14,130.67 0x0 "1k" body 20 w700 right/middle #9aa0a6
+              text#plays-tick -14,65.33 0x0 "2k" body 20 w700 right/middle #9aa0a6
+              text#plays-tick -14,0 0x0 "3k" body 20 w700 right/middle #9aa0a6
+            group#plays-years 0,0 0x0
+              text#plays-year 25.43,206 0x0 "2019" body 20 w700 center/top #9aa0a6
+              text#plays-year 178.02,206 0x0 "2020" body 20 w700 center/top #9aa0a6
+              text#plays-year 330.61,206 0x0 "2021" body 20 w700 center/top #9aa0a6
+              text#plays-year 483.2,206 0x0 "2022" body 20 w700 center/top #9aa0a6
+              text#plays-year 635.79,206 0x0 "2023" body 20 w700 center/top #9aa0a6
+              text#plays-year 788.38,206 0x0 "2024" body 20 w700 center/top #9aa0a6
+              text#plays-year 940.97,206 0x0 "2025" body 20 w700 center/top #9aa0a6
+              text#plays-year 1093.56,206 0x0 "2026" body 20 w700 center/top #9aa0a6
+            group#plays-reveal 0,-20 0x236 clip
+              group#plays-series 0,20 1208x196
+                polygon#plays-area 0,0 0x0 98 points 0,196..1208,196 #eb14f08faf closed fill #4aa3df@0.16 stroke 3 #4aa3df cap round join round
+            rect#plays-axis 0,196 1208x1 fill #9aa0a6@0.24
+            group#plays-peak 0,0 0x0
+              group#plays-marker 0,0 0x0 opacity 0
+                polygon#plays-peakline 0,0 0x0 2 points 0,38.55..1208,38.55 #4cc3554339 open fill none stroke 1.5 #ffffff@0.5
+                ellipse#plays-dot 439.05,32.55 12x12 fill #ffffff scale 0.6,0.6 origin 6,6
+        group#facts-row 0,350 1320x48
+          rect#facts-row-strut 0,0 1320x48 fill none
+          rect#facts-line 30,0 1260x1 fill #9aa0a6@0.24 opacity 0
+          group#facts-at 30,12 0x0
+            group#facts 0,0 1260x39
+              group#facts-accuracy 0,6 188x30 opacity 0
+                text#facts-accuracy-0 0,24 0x0 "98.41%" numbers 30 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+                text#facts-accuracy-1 100,24 0x0 "accuracy" body 22 w700 left/baseline #9aa0a6
+              rect#facts-line1 214,2 1x30 fill #9aa0a6@0.24 opacity 0
+              group#facts-plays 241,6 155x30 opacity 0
+                text#facts-plays-0 0,24 0x0 "84,231" numbers 30 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+                text#facts-plays-1 100,24 0x0 "plays" body 22 w700 left/baseline #9aa0a6
+              rect#facts-line2 422,2 1x30 fill #9aa0a6@0.24 opacity 0
+              group#facts-played 449,6 181x30 opacity 0
+                text#facts-played-0 0,24 0x0 "1,203 h" numbers 30 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+                text#facts-played-1 115,24 0x0 "played" body 22 w700 left/baseline #9aa0a6
+              rect#facts-line3 656,2 1x30 fill #9aa0a6@0.24 opacity 0
+              group#facts-level 683,6 110x30 opacity 0
+                text#facts-level-0 0,24 0x0 "102" numbers 30 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+                text#facts-level-1 55,24 0x0 "level" body 22 w700 left/baseline #9aa0a6
+
+## online, 1200 (1200 ms)
+group#card 0,0 1920x1080
+  group#online 0,0 1920x1080
+    group#banner 300,228 1320x212 clip
+      rect#banner-base 0,0 1320x212 fill #16181b
+      rect#banner-tint 0,0 1320x212 fill #16181b@0.58
+      rect#banner-rule 0,207 1320x5 fill #4aa3df
+    group#avatar 328,252 164x164
+      rect#avatar-base 0,0 164x164 fill #16181b shadow 0,3 blur 0 #000000@0.45
+      image#avatar-picture 0,0 164x164 avatar:4242 cover
+    group#name-block 526,262 0x0
+      group#name-row 0,0 0x0
+        text#name 0,0 0x0 "nightwhisk" display 76 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+        group#country 402,28 52.96x34
+          polygon#country-plate 0,0 0x0 4 points 8,0..0,34 #fa41ddea10 closed fill #16181b@0.92
+          text#country-text 26.48,17 0x0 "FI" body 24 w800 center/middle #f0f0f0
+      group#second-row 0,102 0x0
+        text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+        text#country-name 62,0 0x0 "Finland" body 32 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
+    group#standing 0,228 0x0
+      text#global-rank 1584,22 0x0 "#1,276" numbers 100 w900 right/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+      text#total-pp 1582,138 0x0 "9,813pp" numbers 42 w900 right/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+    group#panel-clip 300,440 1320x412 clip
+      group#panel 0,0 1320x412
+        rect#panel-plate 0,0 1320x412 fill #16181b
+        group#badges-row 0,22 1320x94
+          rect#badges-row-strut 0,0 1320x94 fill none
+          group#badges 0,0 0x0
+            text#badge-count 30,0 0x0 "4" numbers 44 w900 left/top #4aa3df shadow 0,2 blur 0 #000000@0.55
+            text#badge-label 30,52 0x0 "badges" body 20 w700 left/top #9aa0a6
+            group#badge-pictures 150,8 780x56
+          group#chart-header 0,0 0x0
+            text#chart-title 1290,4 0x0 "Play count over time" body 22 w700 italic right/top #9aa0a6
+            group#chart-peak 0,0 0x0
+              text#chart-peak-text 1290,36 0x0 "peak 2,410 · Oct 2021" body 22 w700 right/top #f0f0f0 opacity 0
+        group#chart-row 0,116 1320x234
+          rect#chart-row-strut 0,0 1320x234 fill none
+          group#chart 82,0 0x0
+            group#plays-grid 0,0 0x0
+              rect#plays-gridline 0,196 1208x1 fill #9aa0a6@0.24
+              rect#plays-gridline 0,130.67 1208x1 fill #9aa0a6@0.24
+              rect#plays-gridline 0,65.33 1208x1 fill #9aa0a6@0.24
+              rect#plays-gridline 0,0 1208x1 fill #9aa0a6@0.24
+            group#plays-ticks 0,0 0x0
+              text#plays-tick -14,196 0x0 "0" body 20 w700 right/middle #9aa0a6
+              text#plays-tick -14,130.67 0x0 "1k" body 20 w700 right/middle #9aa0a6
+              text#plays-tick -14,65.33 0x0 "2k" body 20 w700 right/middle #9aa0a6
+              text#plays-tick -14,0 0x0 "3k" body 20 w700 right/middle #9aa0a6
+            group#plays-years 0,0 0x0
+              text#plays-year 25.43,206 0x0 "2019" body 20 w700 center/top #9aa0a6
+              text#plays-year 178.02,206 0x0 "2020" body 20 w700 center/top #9aa0a6
+              text#plays-year 330.61,206 0x0 "2021" body 20 w700 center/top #9aa0a6
+              text#plays-year 483.2,206 0x0 "2022" body 20 w700 center/top #9aa0a6
+              text#plays-year 635.79,206 0x0 "2023" body 20 w700 center/top #9aa0a6
+              text#plays-year 788.38,206 0x0 "2024" body 20 w700 center/top #9aa0a6
+              text#plays-year 940.97,206 0x0 "2025" body 20 w700 center/top #9aa0a6
+              text#plays-year 1093.56,206 0x0 "2026" body 20 w700 center/top #9aa0a6
+            group#plays-reveal 0,-20 156.68x236 clip
+              group#plays-series 0,20 1208x196
+                polygon#plays-area 0,0 0x0 98 points 0,196..1208,196 #eb14f08faf closed fill #4aa3df@0.16 stroke 3 #4aa3df cap round join round
+            rect#plays-axis 0,196 1208x1 fill #9aa0a6@0.24
+            group#plays-peak 0,0 0x0
+              group#plays-marker 0,0 0x0 opacity 0
+                polygon#plays-peakline 0,0 0x0 2 points 0,38.55..1208,38.55 #4cc3554339 open fill none stroke 1.5 #ffffff@0.5
+                ellipse#plays-dot 439.05,32.55 12x12 fill #ffffff scale 0.6,0.6 origin 6,6
+        group#facts-row 0,350 1320x48
+          rect#facts-row-strut 0,0 1320x48 fill none
+          rect#facts-line 30,0 1260x1 fill #9aa0a6@0.24 opacity 0.42
+          group#facts-at 30,12 0x0
+            group#facts 0,0 1260x39
+              group#facts-accuracy 0,6 188x30 opacity 0.7
+                text#facts-accuracy-0 0,24 0x0 "98.41%" numbers 30 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+                text#facts-accuracy-1 100,24 0x0 "accuracy" body 22 w700 left/baseline #9aa0a6
+              rect#facts-line1 214,2 1x30 fill #9aa0a6@0.24 opacity 0.1
+              group#facts-plays 241,6 155x30 opacity 0.1
+                text#facts-plays-0 0,24 0x0 "84,231" numbers 30 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+                text#facts-plays-1 100,24 0x0 "plays" body 22 w700 left/baseline #9aa0a6
+              rect#facts-line2 422,2 1x30 fill #9aa0a6@0.24 opacity 0
+              group#facts-played 449,6 181x30 opacity 0
+                text#facts-played-0 0,24 0x0 "1,203 h" numbers 30 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+                text#facts-played-1 115,24 0x0 "played" body 22 w700 left/baseline #9aa0a6
+              rect#facts-line3 656,2 1x30 fill #9aa0a6@0.24 opacity 0
+              group#facts-level 683,6 110x30 opacity 0
+                text#facts-level-0 0,24 0x0 "102" numbers 30 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+                text#facts-level-1 55,24 0x0 "level" body 22 w700 left/baseline #9aa0a6
+
+## online, settle (2320 ms)
+group#card 0,0 1920x1080
+  group#online 0,0 1920x1080
+    group#banner 300,228 1320x212 clip
+      rect#banner-base 0,0 1320x212 fill #16181b
+      rect#banner-tint 0,0 1320x212 fill #16181b@0.58
+      rect#banner-rule 0,207 1320x5 fill #4aa3df
+    group#avatar 328,252 164x164
+      rect#avatar-base 0,0 164x164 fill #16181b shadow 0,3 blur 0 #000000@0.45
+      image#avatar-picture 0,0 164x164 avatar:4242 cover
+    group#name-block 526,262 0x0
+      group#name-row 0,0 0x0
+        text#name 0,0 0x0 "nightwhisk" display 76 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+        group#country 402,28 52.96x34
+          polygon#country-plate 0,0 0x0 4 points 8,0..0,34 #fa41ddea10 closed fill #16181b@0.92
+          text#country-text 26.48,17 0x0 "FI" body 24 w800 center/middle #f0f0f0
+      group#second-row 0,102 0x0
+        text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+        text#country-name 62,0 0x0 "Finland" body 32 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
+    group#standing 0,228 0x0
+      text#global-rank 1584,22 0x0 "#1,284" numbers 100 w900 right/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+      text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w900 right/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+    group#panel-clip 300,440 1320x412 clip
+      group#panel 0,0 1320x412
+        rect#panel-plate 0,0 1320x412 fill #16181b
+        group#badges-row 0,22 1320x94
+          rect#badges-row-strut 0,0 1320x94 fill none
+          group#badges 0,0 0x0
+            text#badge-count 30,0 0x0 "4" numbers 44 w900 left/top #4aa3df shadow 0,2 blur 0 #000000@0.55
+            text#badge-label 30,52 0x0 "badges" body 20 w700 left/top #9aa0a6
+            group#badge-pictures 150,8 780x56
+          group#chart-header 0,0 0x0
+            text#chart-title 1290,4 0x0 "Play count over time" body 22 w700 italic right/top #9aa0a6
+            group#chart-peak 0,0 0x0
+              text#chart-peak-text 1290,36 0x0 "peak 2,410 · Oct 2021" body 22 w700 right/top #f0f0f0
+        group#chart-row 0,116 1320x234
+          rect#chart-row-strut 0,0 1320x234 fill none
+          group#chart 82,0 0x0
+            group#plays-grid 0,0 0x0
+              rect#plays-gridline 0,196 1208x1 fill #9aa0a6@0.24
+              rect#plays-gridline 0,130.67 1208x1 fill #9aa0a6@0.24
+              rect#plays-gridline 0,65.33 1208x1 fill #9aa0a6@0.24
+              rect#plays-gridline 0,0 1208x1 fill #9aa0a6@0.24
+            group#plays-ticks 0,0 0x0
+              text#plays-tick -14,196 0x0 "0" body 20 w700 right/middle #9aa0a6
+              text#plays-tick -14,130.67 0x0 "1k" body 20 w700 right/middle #9aa0a6
+              text#plays-tick -14,65.33 0x0 "2k" body 20 w700 right/middle #9aa0a6
+              text#plays-tick -14,0 0x0 "3k" body 20 w700 right/middle #9aa0a6
+            group#plays-years 0,0 0x0
+              text#plays-year 25.43,206 0x0 "2019" body 20 w700 center/top #9aa0a6
+              text#plays-year 178.02,206 0x0 "2020" body 20 w700 center/top #9aa0a6
+              text#plays-year 330.61,206 0x0 "2021" body 20 w700 center/top #9aa0a6
+              text#plays-year 483.2,206 0x0 "2022" body 20 w700 center/top #9aa0a6
+              text#plays-year 635.79,206 0x0 "2023" body 20 w700 center/top #9aa0a6
+              text#plays-year 788.38,206 0x0 "2024" body 20 w700 center/top #9aa0a6
+              text#plays-year 940.97,206 0x0 "2025" body 20 w700 center/top #9aa0a6
+              text#plays-year 1093.56,206 0x0 "2026" body 20 w700 center/top #9aa0a6
+            group#plays-reveal 0,-20 1208x236 clip
+              group#plays-series 0,20 1208x196
+                polygon#plays-area 0,0 0x0 98 points 0,196..1208,196 #eb14f08faf closed fill #4aa3df@0.16 stroke 3 #4aa3df cap round join round
+            rect#plays-axis 0,196 1208x1 fill #9aa0a6@0.24
+            group#plays-peak 0,0 0x0
+              group#plays-marker 0,0 0x0
+                polygon#plays-peakline 0,0 0x0 2 points 0,38.55..1208,38.55 #4cc3554339 open fill none stroke 1.5 #ffffff@0.5
+                ellipse#plays-dot 439.05,32.55 12x12 fill #ffffff
+        group#facts-row 0,350 1320x48
+          rect#facts-row-strut 0,0 1320x48 fill none
+          rect#facts-line 30,0 1260x1 fill #9aa0a6@0.24
+          group#facts-at 30,12 0x0
+            group#facts 0,0 1260x39
+              group#facts-accuracy 0,6 188x30
+                text#facts-accuracy-0 0,24 0x0 "98.41%" numbers 30 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+                text#facts-accuracy-1 100,24 0x0 "accuracy" body 22 w700 left/baseline #9aa0a6
+              rect#facts-line1 214,2 1x30 fill #9aa0a6@0.24
+              group#facts-plays 241,6 155x30
+                text#facts-plays-0 0,24 0x0 "84,231" numbers 30 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+                text#facts-plays-1 100,24 0x0 "plays" body 22 w700 left/baseline #9aa0a6
+              rect#facts-line2 422,2 1x30 fill #9aa0a6@0.24
+              group#facts-played 449,6 181x30
+                text#facts-played-0 0,24 0x0 "1,203 h" numbers 30 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+                text#facts-played-1 115,24 0x0 "played" body 22 w700 left/baseline #9aa0a6
+              rect#facts-line3 656,2 1x30 fill #9aa0a6@0.24
+              group#facts-level 683,6 110x30
+                text#facts-level-0 0,24 0x0 "102" numbers 30 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+                text#facts-level-1 55,24 0x0 "level" body 22 w700 left/baseline #9aa0a6
+
+## online, exit (4300 ms)
+group#card 0,0 1920x1080
+  group#online 0,0 1920x1080
+    group#banner 300,228 1320x212 clip
+      rect#banner-base 0,0 1320x212 fill #16181b
+      rect#banner-tint 0,0 1320x212 fill #16181b@0.58
+      rect#banner-rule 0,207 1320x5 fill #4aa3df
+    group#avatar 328,252 164x164
+      rect#avatar-base 0,0 164x164 fill #16181b shadow 0,3 blur 0 #000000@0.45
+      image#avatar-picture 0,0 164x164 avatar:4242 cover
+    group#name-block 526,262 0x0
+      group#name-row 0,0 0x0
+        text#name 0,0 0x0 "nightwhisk" display 76 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+        group#country 402,28 52.96x34
+          polygon#country-plate 0,0 0x0 4 points 8,0..0,34 #fa41ddea10 closed fill #16181b@0.92
+          text#country-text 26.48,17 0x0 "FI" body 24 w800 center/middle #f0f0f0
+      group#second-row 0,102 0x0
+        text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+        text#country-name 62,0 0x0 "Finland" body 32 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
+    group#standing 0,228 0x0
+      text#global-rank 1584,22 0x0 "#1,284" numbers 100 w900 right/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+      text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w900 right/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+    group#panel-clip 300,440 1320x412 clip
+      group#panel 0,0 1320x412
+        rect#panel-plate 0,0 1320x412 fill #16181b
+        group#badges-row 0,22 1320x94
+          rect#badges-row-strut 0,0 1320x94 fill none
+          group#badges 0,0 0x0
+            text#badge-count 30,0 0x0 "4" numbers 44 w900 left/top #4aa3df shadow 0,2 blur 0 #000000@0.55
+            text#badge-label 30,52 0x0 "badges" body 20 w700 left/top #9aa0a6
+            group#badge-pictures 150,8 780x56
+          group#chart-header 0,0 0x0
+            text#chart-title 1290,4 0x0 "Play count over time" body 22 w700 italic right/top #9aa0a6
+            group#chart-peak 0,0 0x0
+              text#chart-peak-text 1290,36 0x0 "peak 2,410 · Oct 2021" body 22 w700 right/top #f0f0f0
+        group#chart-row 0,116 1320x234
+          rect#chart-row-strut 0,0 1320x234 fill none
+          group#chart 82,0 0x0
+            group#plays-grid 0,0 0x0
+              rect#plays-gridline 0,196 1208x1 fill #9aa0a6@0.24
+              rect#plays-gridline 0,130.67 1208x1 fill #9aa0a6@0.24
+              rect#plays-gridline 0,65.33 1208x1 fill #9aa0a6@0.24
+              rect#plays-gridline 0,0 1208x1 fill #9aa0a6@0.24
+            group#plays-ticks 0,0 0x0
+              text#plays-tick -14,196 0x0 "0" body 20 w700 right/middle #9aa0a6
+              text#plays-tick -14,130.67 0x0 "1k" body 20 w700 right/middle #9aa0a6
+              text#plays-tick -14,65.33 0x0 "2k" body 20 w700 right/middle #9aa0a6
+              text#plays-tick -14,0 0x0 "3k" body 20 w700 right/middle #9aa0a6
+            group#plays-years 0,0 0x0
+              text#plays-year 25.43,206 0x0 "2019" body 20 w700 center/top #9aa0a6
+              text#plays-year 178.02,206 0x0 "2020" body 20 w700 center/top #9aa0a6
+              text#plays-year 330.61,206 0x0 "2021" body 20 w700 center/top #9aa0a6
+              text#plays-year 483.2,206 0x0 "2022" body 20 w700 center/top #9aa0a6
+              text#plays-year 635.79,206 0x0 "2023" body 20 w700 center/top #9aa0a6
+              text#plays-year 788.38,206 0x0 "2024" body 20 w700 center/top #9aa0a6
+              text#plays-year 940.97,206 0x0 "2025" body 20 w700 center/top #9aa0a6
+              text#plays-year 1093.56,206 0x0 "2026" body 20 w700 center/top #9aa0a6
+            group#plays-reveal 0,-20 1208x236 clip
+              group#plays-series 0,20 1208x196
+                polygon#plays-area 0,0 0x0 98 points 0,196..1208,196 #eb14f08faf closed fill #4aa3df@0.16 stroke 3 #4aa3df cap round join round
+            rect#plays-axis 0,196 1208x1 fill #9aa0a6@0.24
+            group#plays-peak 0,0 0x0
+              group#plays-marker 0,0 0x0
+                polygon#plays-peakline 0,0 0x0 2 points 0,38.55..1208,38.55 #4cc3554339 open fill none stroke 1.5 #ffffff@0.5
+                ellipse#plays-dot 439.05,32.55 12x12 fill #ffffff
+        group#facts-row 0,350 1320x48
+          rect#facts-row-strut 0,0 1320x48 fill none
+          rect#facts-line 30,0 1260x1 fill #9aa0a6@0.24
+          group#facts-at 30,12 0x0
+            group#facts 0,0 1260x39
+              group#facts-accuracy 0,6 188x30
+                text#facts-accuracy-0 0,24 0x0 "98.41%" numbers 30 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+                text#facts-accuracy-1 100,24 0x0 "accuracy" body 22 w700 left/baseline #9aa0a6
+              rect#facts-line1 214,2 1x30 fill #9aa0a6@0.24
+              group#facts-plays 241,6 155x30
+                text#facts-plays-0 0,24 0x0 "84,231" numbers 30 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+                text#facts-plays-1 100,24 0x0 "plays" body 22 w700 left/baseline #9aa0a6
+              rect#facts-line2 422,2 1x30 fill #9aa0a6@0.24
+              group#facts-played 449,6 181x30
+                text#facts-played-0 0,24 0x0 "1,203 h" numbers 30 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+                text#facts-played-1 115,24 0x0 "played" body 22 w700 left/baseline #9aa0a6
+              rect#facts-line3 656,2 1x30 fill #9aa0a6@0.24
+              group#facts-level 683,6 110x30
+                text#facts-level-0 0,24 0x0 "102" numbers 30 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+                text#facts-level-1 55,24 0x0 "level" body 22 w700 left/baseline #9aa0a6
+
+## online with the pictures, settled (2320 ms)
+group#card 0,0 1920x1080
+  group#online 0,0 1920x1080
+    group#banner 300,228 1320x212 clip
+      rect#banner-base 0,0 1320x212 fill #16181b
+      image#banner-image 0,0 1320x212 picture:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc cover
+      rect#banner-tint 0,0 1320x212 fill #16181b@0.58
+      rect#banner-rule 0,207 1320x5 fill #4aa3df
+    group#avatar 328,252 164x164
+      rect#avatar-base 0,0 164x164 fill #16181b shadow 0,3 blur 0 #000000@0.45
+      image#avatar-picture 0,0 164x164 avatar:4242 cover
+    group#name-block 526,262 0x0
+      group#name-row 0,0 0x0
+        text#name 0,0 0x0 "nightwhisk" display 76 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+        group#country 402,28 52.96x34
+          polygon#country-plate 0,0 0x0 4 points 8,0..0,34 #fa41ddea10 closed fill #16181b@0.92
+          text#country-text 26.48,17 0x0 "FI" body 24 w800 center/middle #f0f0f0
+      group#second-row 0,102 0x0
+        text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+        text#country-name 62,0 0x0 "Finland" body 32 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
+    group#standing 0,228 0x0
+      text#global-rank 1584,22 0x0 "#1,284" numbers 100 w900 right/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+      text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w900 right/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+    group#panel-clip 300,440 1320x412 clip
+      group#panel 0,0 1320x412
+        rect#panel-plate 0,0 1320x412 fill #16181b
+        group#badges-row 0,22 1320x94
+          rect#badges-row-strut 0,0 1320x94 fill none
+          group#badges 0,0 0x0
+            text#badge-count 30,0 0x0 "4" numbers 44 w900 left/top #4aa3df shadow 0,2 blur 0 #000000@0.55
+            text#badge-label 30,52 0x0 "badges" body 20 w700 left/top #9aa0a6
+            group#badge-pictures 150,8 780x56
+              group#badge 0,0 120x56
+                image#badge-picture 0,0 120x56 picture:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd cover
+              group#badge 132,0 120x56
+                image#badge-picture 0,0 120x56 picture:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd cover
+              group#badge 264,0 120x56
+                image#badge-picture 0,0 120x56 picture:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd cover
+              group#badge 396,0 120x56
+                image#badge-picture 0,0 120x56 picture:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd cover
+          group#chart-header 0,0 0x0
+            text#chart-title 1290,4 0x0 "Play count over time" body 22 w700 italic right/top #9aa0a6
+            group#chart-peak 0,0 0x0
+              text#chart-peak-text 1290,36 0x0 "peak 2,410 · Oct 2021" body 22 w700 right/top #f0f0f0
+        group#chart-row 0,116 1320x234
+          rect#chart-row-strut 0,0 1320x234 fill none
+          group#chart 82,0 0x0
+            group#plays-grid 0,0 0x0
+              rect#plays-gridline 0,196 1208x1 fill #9aa0a6@0.24
+              rect#plays-gridline 0,130.67 1208x1 fill #9aa0a6@0.24
+              rect#plays-gridline 0,65.33 1208x1 fill #9aa0a6@0.24
+              rect#plays-gridline 0,0 1208x1 fill #9aa0a6@0.24
+            group#plays-ticks 0,0 0x0
+              text#plays-tick -14,196 0x0 "0" body 20 w700 right/middle #9aa0a6
+              text#plays-tick -14,130.67 0x0 "1k" body 20 w700 right/middle #9aa0a6
+              text#plays-tick -14,65.33 0x0 "2k" body 20 w700 right/middle #9aa0a6
+              text#plays-tick -14,0 0x0 "3k" body 20 w700 right/middle #9aa0a6
+            group#plays-years 0,0 0x0
+              text#plays-year 25.43,206 0x0 "2019" body 20 w700 center/top #9aa0a6
+              text#plays-year 178.02,206 0x0 "2020" body 20 w700 center/top #9aa0a6
+              text#plays-year 330.61,206 0x0 "2021" body 20 w700 center/top #9aa0a6
+              text#plays-year 483.2,206 0x0 "2022" body 20 w700 center/top #9aa0a6
+              text#plays-year 635.79,206 0x0 "2023" body 20 w700 center/top #9aa0a6
+              text#plays-year 788.38,206 0x0 "2024" body 20 w700 center/top #9aa0a6
+              text#plays-year 940.97,206 0x0 "2025" body 20 w700 center/top #9aa0a6
+              text#plays-year 1093.56,206 0x0 "2026" body 20 w700 center/top #9aa0a6
+            group#plays-reveal 0,-20 1208x236 clip
+              group#plays-series 0,20 1208x196
+                polygon#plays-area 0,0 0x0 98 points 0,196..1208,196 #eb14f08faf closed fill #4aa3df@0.16 stroke 3 #4aa3df cap round join round
+            rect#plays-axis 0,196 1208x1 fill #9aa0a6@0.24
+            group#plays-peak 0,0 0x0
+              group#plays-marker 0,0 0x0
+                polygon#plays-peakline 0,0 0x0 2 points 0,38.55..1208,38.55 #4cc3554339 open fill none stroke 1.5 #ffffff@0.5
+                ellipse#plays-dot 439.05,32.55 12x12 fill #ffffff
+        group#facts-row 0,350 1320x48
+          rect#facts-row-strut 0,0 1320x48 fill none
+          rect#facts-line 30,0 1260x1 fill #9aa0a6@0.24
+          group#facts-at 30,12 0x0
+            group#facts 0,0 1260x39
+              group#facts-accuracy 0,6 188x30
+                text#facts-accuracy-0 0,24 0x0 "98.41%" numbers 30 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+                text#facts-accuracy-1 100,24 0x0 "accuracy" body 22 w700 left/baseline #9aa0a6
+              rect#facts-line1 214,2 1x30 fill #9aa0a6@0.24
+              group#facts-plays 241,6 155x30
+                text#facts-plays-0 0,24 0x0 "84,231" numbers 30 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+                text#facts-plays-1 100,24 0x0 "plays" body 22 w700 left/baseline #9aa0a6
+              rect#facts-line2 422,2 1x30 fill #9aa0a6@0.24
+              group#facts-played 449,6 181x30
+                text#facts-played-0 0,24 0x0 "1,203 h" numbers 30 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+                text#facts-played-1 115,24 0x0 "played" body 22 w700 left/baseline #9aa0a6
+              rect#facts-line3 656,2 1x30 fill #9aa0a6@0.24
+              group#facts-level 683,6 110x30
+                text#facts-level-0 0,24 0x0 "102" numbers 30 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+                text#facts-level-1 55,24 0x0 "level" body 22 w700 left/baseline #9aa0a6
+
+## online with the pictures, entering (1400 ms)
+group#card 0,0 1920x1080
+  group#online 0,0 1920x1080
+    group#banner 300,228 1320x212 clip
+      rect#banner-base 0,0 1320x212 fill #16181b
+      image#banner-image 0,0 1320x212 picture:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc cover
+      rect#banner-tint 0,0 1320x212 fill #16181b@0.58
+      rect#banner-rule 0,207 1320x5 fill #4aa3df
+    group#avatar 328,252 164x164
+      rect#avatar-base 0,0 164x164 fill #16181b shadow 0,3 blur 0 #000000@0.45
+      image#avatar-picture 0,0 164x164 avatar:4242 cover
+    group#name-block 526,262 0x0
+      group#name-row 0,0 0x0
+        text#name 0,0 0x0 "nightwhisk" display 76 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+        group#country 402,28 52.96x34
+          polygon#country-plate 0,0 0x0 4 points 8,0..0,34 #fa41ddea10 closed fill #16181b@0.92
+          text#country-text 26.48,17 0x0 "FI" body 24 w800 center/middle #f0f0f0
+      group#second-row 0,102 0x0
+        text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+        text#country-name 62,0 0x0 "Finland" body 32 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
+    group#standing 0,228 0x0
+      text#global-rank 1584,22 0x0 "#1,284" numbers 100 w900 right/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+      text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w900 right/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+    group#panel-clip 300,440 1320x412 clip
+      group#panel 0,0 1320x412
+        rect#panel-plate 0,0 1320x412 fill #16181b
+        group#badges-row 0,22 1320x94
+          rect#badges-row-strut 0,0 1320x94 fill none
+          group#badges 0,0 0x0
+            text#badge-count 30,0 0x0 "4" numbers 44 w900 left/top #4aa3df shadow 0,2 blur 0 #000000@0.55
+            text#badge-label 30,52 0x0 "badges" body 20 w700 left/top #9aa0a6
+            group#badge-pictures 150,8 780x56
+              group#badge 0,0 120x56
+                image#badge-picture 0,0 120x56 picture:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd cover
+              group#badge 132,0 120x56
+                image#badge-picture 0,0 120x56 picture:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd cover
+              group#badge 264,0 120x56
+                image#badge-picture 0,0 120x56 picture:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd cover
+              group#badge 396,0 120x56
+                image#badge-picture 0,0 120x56 picture:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd cover
+          group#chart-header 0,0 0x0
+            text#chart-title 1290,4 0x0 "Play count over time" body 22 w700 italic right/top #9aa0a6
+            group#chart-peak 0,0 0x0
+              text#chart-peak-text 1290,36 0x0 "peak 2,410 · Oct 2021" body 22 w700 right/top #f0f0f0 opacity 0
+        group#chart-row 0,116 1320x234
+          rect#chart-row-strut 0,0 1320x234 fill none
+          group#chart 82,0 0x0
+            group#plays-grid 0,0 0x0
+              rect#plays-gridline 0,196 1208x1 fill #9aa0a6@0.24
+              rect#plays-gridline 0,130.67 1208x1 fill #9aa0a6@0.24
+              rect#plays-gridline 0,65.33 1208x1 fill #9aa0a6@0.24
+              rect#plays-gridline 0,0 1208x1 fill #9aa0a6@0.24
+            group#plays-ticks 0,0 0x0
+              text#plays-tick -14,196 0x0 "0" body 20 w700 right/middle #9aa0a6
+              text#plays-tick -14,130.67 0x0 "1k" body 20 w700 right/middle #9aa0a6
+              text#plays-tick -14,65.33 0x0 "2k" body 20 w700 right/middle #9aa0a6
+              text#plays-tick -14,0 0x0 "3k" body 20 w700 right/middle #9aa0a6
+            group#plays-years 0,0 0x0
+              text#plays-year 25.43,206 0x0 "2019" body 20 w700 center/top #9aa0a6
+              text#plays-year 178.02,206 0x0 "2020" body 20 w700 center/top #9aa0a6
+              text#plays-year 330.61,206 0x0 "2021" body 20 w700 center/top #9aa0a6
+              text#plays-year 483.2,206 0x0 "2022" body 20 w700 center/top #9aa0a6
+              text#plays-year 635.79,206 0x0 "2023" body 20 w700 center/top #9aa0a6
+              text#plays-year 788.38,206 0x0 "2024" body 20 w700 center/top #9aa0a6
+              text#plays-year 940.97,206 0x0 "2025" body 20 w700 center/top #9aa0a6
+              text#plays-year 1093.56,206 0x0 "2026" body 20 w700 center/top #9aa0a6
+            group#plays-reveal 0,-20 546.76x236 clip
+              group#plays-series 0,20 1208x196
+                polygon#plays-area 0,0 0x0 98 points 0,196..1208,196 #eb14f08faf closed fill #4aa3df@0.16 stroke 3 #4aa3df cap round join round
+            rect#plays-axis 0,196 1208x1 fill #9aa0a6@0.24
+            group#plays-peak 0,0 0x0
+              group#plays-marker 0,0 0x0 opacity 0
+                polygon#plays-peakline 0,0 0x0 2 points 0,38.55..1208,38.55 #4cc3554339 open fill none stroke 1.5 #ffffff@0.5
+                ellipse#plays-dot 439.05,32.55 12x12 fill #ffffff scale 0.6,0.6 origin 6,6
+        group#facts-row 0,350 1320x48
+          rect#facts-row-strut 0,0 1320x48 fill none
+          rect#facts-line 30,0 1260x1 fill #9aa0a6@0.24 opacity 0.88
+          group#facts-at 30,12 0x0
+            group#facts 0,0 1260x39
+              group#facts-accuracy 0,6 188x30
+                text#facts-accuracy-0 0,24 0x0 "98.41%" numbers 30 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+                text#facts-accuracy-1 100,24 0x0 "accuracy" body 22 w700 left/baseline #9aa0a6
+              rect#facts-line1 214,2 1x30 fill #9aa0a6@0.24 opacity 0.97
+              group#facts-plays 241,6 155x30 opacity 0.97
+                text#facts-plays-0 0,24 0x0 "84,231" numbers 30 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+                text#facts-plays-1 100,24 0x0 "plays" body 22 w700 left/baseline #9aa0a6
+              rect#facts-line2 422,2 1x30 fill #9aa0a6@0.24 opacity 0.78
+              group#facts-played 449,6 181x30 opacity 0.78
+                text#facts-played-0 0,24 0x0 "1,203 h" numbers 30 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+                text#facts-played-1 115,24 0x0 "played" body 22 w700 left/baseline #9aa0a6
+              rect#facts-line3 656,2 1x30 fill #9aa0a6@0.24 opacity 0.27
+              group#facts-level 683,6 110x30 opacity 0.27
+                text#facts-level-0 0,24 0x0 "102" numbers 30 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+                text#facts-level-1 55,24 0x0 "level" body 22 w700 left/baseline #9aa0a6
+
+## without the osu! API, entering (400 ms)
+group#card 0,0 1920x1080
+  group#offline 0,3 1920x1080
+    group#banner-offline 300,380 1289.21x236 clip
+      rect#banner-offline-base 0,0 1320x236 fill #16181b
+      rect#banner-offline-tint 0,0 1320x236 fill #16181b@0.58
+      rect#banner-offline-rule 0,231 1320x5 fill #4aa3df
+    group#avatar-offline 328,416 164x164 opacity 0.88
+      rect#avatar-offline-base 0,0 164x164 fill #16181b shadow 0,3 blur 0 #000000@0.45
+      rect#avatar-offline-standin 0,0 164x164 fill #5a7a62
+      text#avatar-offline-initial 82,82 0x0 "N" display 82 w900 center/middle #ffffff
+    group#off-name-block 526,424 0x0 opacity 0.67
+      group#off-name-row 0,0 0x0
+        text#off-name 0,0 0x0 "nightwhisk" display 76 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+      group#off-second-row 0,102 0x0
+        text#off-played-label 0,0 0x0 "played" body 32 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
+        text#off-played-at 110,0 0x0 "2026-10-12" body 32 w700 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+    group#play-info 0,380 0x0 opacity 0.67
+      group#mods-offline 984,52 600x56
+        group#mods 0,0 600x56
+          group#mods-chip 450,0 72x56
+            rect#mods-plate 0,0 72x56 fill #ffd36e
+            rect#mods-strut 16,0 0x56 fill none
+            text#mods-text 16,28 0x0 "HD" body 40 w900 left/middle #141414
+          group#mods-chip 528,0 72x56
+            rect#mods-plate 0,0 72x56 fill #c79cff
+            rect#mods-strut 16,0 0x56 fill none
+            text#mods-text 16,28 0x0 "DT" body 40 w900 left/middle #141414
+      text#client 1584,136 0x0 "osu!stable" body 30 w700 right/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
+    group#panel-offline-clip 300,616 1320x0 clip
+      group#panel-offline 0,0 1320x78
+        rect#panel-offline-plate 0,0 1320x78 fill #16181b
+        group#now-playing-row 0,0 1320x78 opacity 0
+          rect#now-playing-row-strut 0,0 1320x78 fill none
+          text#now-playing 30,28 0x0 "now playing" body 22 w700 left/top #9aa0a6
+          group#now-playing-title 200,20 0x0
+            text#np-title 0,0 0x0 "Velvet Horizon" body 32 w700 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+            text#np-version 240,0 0x0 "[Crimson Insane]" body 32 w700 left/top #4aa3df shadow 0,2 blur 0 #000000@0.55
+            text#np-artist 512,0 0x0 "Lumen Drift" body 32 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
+
+## without the osu! API, settled (2320 ms)
+group#card 0,0 1920x1080
+  group#offline 0,3 1920x1080
+    group#banner-offline 300,380 1320x236 clip
+      rect#banner-offline-base 0,0 1320x236 fill #16181b
+      rect#banner-offline-tint 0,0 1320x236 fill #16181b@0.58
+      rect#banner-offline-rule 0,231 1320x5 fill #4aa3df
+    group#avatar-offline 328,416 164x164
+      rect#avatar-offline-base 0,0 164x164 fill #16181b shadow 0,3 blur 0 #000000@0.45
+      rect#avatar-offline-standin 0,0 164x164 fill #5a7a62
+      text#avatar-offline-initial 82,82 0x0 "N" display 82 w900 center/middle #ffffff
+    group#off-name-block 526,424 0x0
+      group#off-name-row 0,0 0x0
+        text#off-name 0,0 0x0 "nightwhisk" display 76 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+      group#off-second-row 0,102 0x0
+        text#off-played-label 0,0 0x0 "played" body 32 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
+        text#off-played-at 110,0 0x0 "2026-10-12" body 32 w700 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+    group#play-info 0,380 0x0
+      group#mods-offline 984,52 600x56
+        group#mods 0,0 600x56
+          group#mods-chip 450,0 72x56
+            rect#mods-plate 0,0 72x56 fill #ffd36e
+            rect#mods-strut 16,0 0x56 fill none
+            text#mods-text 16,28 0x0 "HD" body 40 w900 left/middle #141414
+          group#mods-chip 528,0 72x56
+            rect#mods-plate 0,0 72x56 fill #c79cff
+            rect#mods-strut 16,0 0x56 fill none
+            text#mods-text 16,28 0x0 "DT" body 40 w900 left/middle #141414
+      text#client 1584,136 0x0 "osu!stable" body 30 w700 right/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
+    group#panel-offline-clip 300,616 1320x78 clip
+      group#panel-offline 0,0 1320x78
+        rect#panel-offline-plate 0,0 1320x78 fill #16181b
+        group#now-playing-row 0,0 1320x78
+          rect#now-playing-row-strut 0,0 1320x78 fill none
+          text#now-playing 30,28 0x0 "now playing" body 22 w700 left/top #9aa0a6
+          group#now-playing-title 200,20 0x0
+            text#np-title 0,0 0x0 "Velvet Horizon" body 32 w700 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+            text#np-version 240,0 0x0 "[Crimson Insane]" body 32 w700 left/top #4aa3df shadow 0,2 blur 0 #000000@0.55
+            text#np-artist 512,0 0x0 "Lumen Drift" body 32 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
+
+## without the osu! API, on the way out (4300 ms)
+group#card 0,0 1920x1080
+  group#offline 0,3 1920x1080
+    group#banner-offline 300,380 1320x236 clip
+      rect#banner-offline-base 0,0 1320x236 fill #16181b
+      rect#banner-offline-tint 0,0 1320x236 fill #16181b@0.58
+      rect#banner-offline-rule 0,231 1320x5 fill #4aa3df
+    group#avatar-offline 328,416 164x164
+      rect#avatar-offline-base 0,0 164x164 fill #16181b shadow 0,3 blur 0 #000000@0.45
+      rect#avatar-offline-standin 0,0 164x164 fill #5a7a62
+      text#avatar-offline-initial 82,82 0x0 "N" display 82 w900 center/middle #ffffff
+    group#off-name-block 526,424 0x0
+      group#off-name-row 0,0 0x0
+        text#off-name 0,0 0x0 "nightwhisk" display 76 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+      group#off-second-row 0,102 0x0
+        text#off-played-label 0,0 0x0 "played" body 32 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
+        text#off-played-at 110,0 0x0 "2026-10-12" body 32 w700 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+    group#play-info 0,380 0x0
+      group#mods-offline 984,52 600x56
+        group#mods 0,0 600x56
+          group#mods-chip 450,0 72x56
+            rect#mods-plate 0,0 72x56 fill #ffd36e
+            rect#mods-strut 16,0 0x56 fill none
+            text#mods-text 16,28 0x0 "HD" body 40 w900 left/middle #141414
+          group#mods-chip 528,0 72x56
+            rect#mods-plate 0,0 72x56 fill #c79cff
+            rect#mods-strut 16,0 0x56 fill none
+            text#mods-text 16,28 0x0 "DT" body 40 w900 left/middle #141414
+      text#client 1584,136 0x0 "osu!stable" body 30 w700 right/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
+    group#panel-offline-clip 300,616 1320x78 clip
+      group#panel-offline 0,0 1320x78
+        rect#panel-offline-plate 0,0 1320x78 fill #16181b
+        group#now-playing-row 0,0 1320x78
+          rect#now-playing-row-strut 0,0 1320x78 fill none
+          text#now-playing 30,28 0x0 "now playing" body 22 w700 left/top #9aa0a6
+          group#now-playing-title 200,20 0x0
+            text#np-title 0,0 0x0 "Velvet Horizon" body 32 w700 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+            text#np-version 240,0 0x0 "[Crimson Insane]" body 32 w700 left/top #4aa3df shadow 0,2 blur 0 #000000@0.55
+            text#np-artist 512,0 0x0 "Lumen Drift" body 32 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
+
+## Auto, settled (2320 ms)
+group#card 0,0 1920x1080
+  group#offline 0,3 1920x1080
+    group#banner-offline 300,380 1320x236 clip
+      rect#banner-offline-base 0,0 1320x236 fill #16181b
+      rect#banner-offline-tint 0,0 1320x236 fill #16181b@0.58
+      rect#banner-offline-rule 0,231 1320x5 fill #4aa3df
+    group#avatar-offline 328,416 164x164
+      rect#avatar-offline-base 0,0 164x164 fill #16181b shadow 0,3 blur 0 #000000@0.45
+      rect#avatar-offline-standin 0,0 164x164 fill #8a845a
+      text#avatar-offline-initial 82,82 0x0 "A" display 82 w900 center/middle #ffffff
+    group#off-name-block 526,424 0x0
+      group#off-name-row 0,0 0x0
+        text#off-name 0,0 0x0 "Auto" display 76 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+      group#off-second-row 0,102 0x0
+    group#play-info 0,380 0x0
+      group#mods-offline 984,52 600x56
+        group#mods 0,0 600x56
+          group#mods-chip 450,0 72x56
+            rect#mods-plate 0,0 72x56 fill #ffd36e
+            rect#mods-strut 16,0 0x56 fill none
+            text#mods-text 16,28 0x0 "HD" body 40 w900 left/middle #141414
+          group#mods-chip 528,0 72x56
+            rect#mods-plate 0,0 72x56 fill #c79cff
+            rect#mods-strut 16,0 0x56 fill none
+            text#mods-text 16,28 0x0 "DT" body 40 w900 left/middle #141414
+      text#client 1584,136 0x0 "osu!stable" body 30 w700 right/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
+    group#panel-offline-clip 300,616 1320x78 clip
+      group#panel-offline 0,0 1320x78
+        rect#panel-offline-plate 0,0 1320x78 fill #16181b
+        group#now-playing-row 0,0 1320x78
+          rect#now-playing-row-strut 0,0 1320x78 fill none
+          text#now-playing 30,28 0x0 "now playing" body 22 w700 left/top #9aa0a6
+          group#now-playing-title 200,20 0x0
+            text#np-title 0,0 0x0 "Velvet Horizon" body 32 w700 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+            text#np-version 240,0 0x0 "[Crimson Insane]" body 32 w700 left/top #4aa3df shadow 0,2 blur 0 #000000@0.55
+            text#np-artist 512,0 0x0 "Lumen Drift" body 32 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
+
+## 32 mods, settled (2320 ms)
+group#card 0,0 1920x1080
+  group#offline 0,3 1920x1080
+    group#banner-offline 300,380 1320x236 clip
+      rect#banner-offline-base 0,0 1320x236 fill #16181b
+      rect#banner-offline-tint 0,0 1320x236 fill #16181b@0.58
+      rect#banner-offline-rule 0,231 1320x5 fill #4aa3df
+    group#avatar-offline 328,416 164x164
+      rect#avatar-offline-base 0,0 164x164 fill #16181b shadow 0,3 blur 0 #000000@0.45
+      rect#avatar-offline-standin 0,0 164x164 fill #5a7a62
+      text#avatar-offline-initial 82,82 0x0 "N" display 82 w900 center/middle #ffffff
+    group#off-name-block 526,424 0x0
+      group#off-name-row 0,0 0x0
+        text#off-name 0,0 0x0 "nightwhisk" display 76 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+      group#off-second-row 0,102 0x0
+        text#off-played-label 0,0 0x0 "played" body 32 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
+        text#off-played-at 110,0 0x0 "2026-10-12" body 32 w700 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+    group#play-info 0,380 0x0
+      group#mods-offline 984,52 600x56
+        group#mods 0,0 600x56
+          group#mods-chip 14,23.14 12.5x9.72
+            rect#mods-plate 0,0 12.5x9.72 fill #b4bccb
+            rect#mods-strut 2.78,0 0x9.72 fill none
+            text#mods-text 2.78,4.86 0x0 "MA" body 6.94 w900 left/middle #141414
+          group#mods-chip 32.5,23.14 12.5x9.72
+            rect#mods-plate 0,0 12.5x9.72 fill #b4bccb
+            rect#mods-strut 2.78,0 0x9.72 fill none
+            text#mods-text 2.78,4.86 0x0 "MB" body 6.94 w900 left/middle #141414
+          group#mods-chip 51,23.14 12.5x9.72
+            rect#mods-plate 0,0 12.5x9.72 fill #b4bccb
+            rect#mods-strut 2.78,0 0x9.72 fill none
+            text#mods-text 2.78,4.86 0x0 "MC" body 6.94 w900 left/middle #141414
+          group#mods-chip 69.5,23.14 12.5x9.72
+            rect#mods-plate 0,0 12.5x9.72 fill #b4bccb
+            rect#mods-strut 2.78,0 0x9.72 fill none
+            text#mods-text 2.78,4.86 0x0 "MD" body 6.94 w900 left/middle #141414
+          group#mods-chip 88,23.14 12.5x9.72
+            rect#mods-plate 0,0 12.5x9.72 fill #b4bccb
+            rect#mods-strut 2.78,0 0x9.72 fill none
+            text#mods-text 2.78,4.86 0x0 "ME" body 6.94 w900 left/middle #141414
+          group#mods-chip 106.5,23.14 12.5x9.72
+            rect#mods-plate 0,0 12.5x9.72 fill #b4bccb
+            rect#mods-strut 2.78,0 0x9.72 fill none
+            text#mods-text 2.78,4.86 0x0 "MF" body 6.94 w900 left/middle #141414
+          group#mods-chip 125,23.14 12.5x9.72
+            rect#mods-plate 0,0 12.5x9.72 fill #b4bccb
+            rect#mods-strut 2.78,0 0x9.72 fill none
+            text#mods-text 2.78,4.86 0x0 "MG" body 6.94 w900 left/middle #141414
+          group#mods-chip 143.5,23.14 12.5x9.72
+            rect#mods-plate 0,0 12.5x9.72 fill #b4bccb
+            rect#mods-strut 2.78,0 0x9.72 fill none
+            text#mods-text 2.78,4.86 0x0 "MH" body 6.94 w900 left/middle #141414
+          group#mods-chip 162,23.14 12.5x9.72
+            rect#mods-plate 0,0 12.5x9.72 fill #b4bccb
+            rect#mods-strut 2.78,0 0x9.72 fill none
+            text#mods-text 2.78,4.86 0x0 "MI" body 6.94 w900 left/middle #141414
+          group#mods-chip 180.5,23.14 12.5x9.72
+            rect#mods-plate 0,0 12.5x9.72 fill #b4bccb
+            rect#mods-strut 2.78,0 0x9.72 fill none
+            text#mods-text 2.78,4.86 0x0 "MJ" body 6.94 w900 left/middle #141414
+          group#mods-chip 199,23.14 12.5x9.72
+            rect#mods-plate 0,0 12.5x9.72 fill #b4bccb
+            rect#mods-strut 2.78,0 0x9.72 fill none
+            text#mods-text 2.78,4.86 0x0 "MK" body 6.94 w900 left/middle #141414
+          group#mods-chip 217.5,23.14 12.5x9.72
+            rect#mods-plate 0,0 12.5x9.72 fill #b4bccb
+            rect#mods-strut 2.78,0 0x9.72 fill none
+            text#mods-text 2.78,4.86 0x0 "ML" body 6.94 w900 left/middle #141414
+          group#mods-chip 236,23.14 12.5x9.72
+            rect#mods-plate 0,0 12.5x9.72 fill #b4bccb
+            rect#mods-strut 2.78,0 0x9.72 fill none
+            text#mods-text 2.78,4.86 0x0 "MM" body 6.94 w900 left/middle #141414
+          group#mods-chip 254.5,23.14 12.5x9.72
+            rect#mods-plate 0,0 12.5x9.72 fill #b4bccb
+            rect#mods-strut 2.78,0 0x9.72 fill none
+            text#mods-text 2.78,4.86 0x0 "MN" body 6.94 w900 left/middle #141414
+          group#mods-chip 273,23.14 12.5x9.72
+            rect#mods-plate 0,0 12.5x9.72 fill #b4bccb
+            rect#mods-strut 2.78,0 0x9.72 fill none
+            text#mods-text 2.78,4.86 0x0 "MO" body 6.94 w900 left/middle #141414
+          group#mods-chip 291.5,23.14 12.5x9.72
+            rect#mods-plate 0,0 12.5x9.72 fill #b4bccb
+            rect#mods-strut 2.78,0 0x9.72 fill none
+            text#mods-text 2.78,4.86 0x0 "MP" body 6.94 w900 left/middle #141414
+          group#mods-chip 310,23.14 12.5x9.72
+            rect#mods-plate 0,0 12.5x9.72 fill #b4bccb
+            rect#mods-strut 2.78,0 0x9.72 fill none
+            text#mods-text 2.78,4.86 0x0 "MQ" body 6.94 w900 left/middle #141414
+          group#mods-chip 328.5,23.14 12.5x9.72
+            rect#mods-plate 0,0 12.5x9.72 fill #b4bccb
+            rect#mods-strut 2.78,0 0x9.72 fill none
+            text#mods-text 2.78,4.86 0x0 "MR" body 6.94 w900 left/middle #141414
+          group#mods-chip 347,23.14 12.5x9.72
+            rect#mods-plate 0,0 12.5x9.72 fill #b4bccb
+            rect#mods-strut 2.78,0 0x9.72 fill none
+            text#mods-text 2.78,4.86 0x0 "MS" body 6.94 w900 left/middle #141414
+          group#mods-chip 365.5,23.14 12.5x9.72
+            rect#mods-plate 0,0 12.5x9.72 fill #b4bccb
+            rect#mods-strut 2.78,0 0x9.72 fill none
+            text#mods-text 2.78,4.86 0x0 "MT" body 6.94 w900 left/middle #141414
+          group#mods-chip 384,23.14 12.5x9.72
+            rect#mods-plate 0,0 12.5x9.72 fill #b4bccb
+            rect#mods-strut 2.78,0 0x9.72 fill none
+            text#mods-text 2.78,4.86 0x0 "MU" body 6.94 w900 left/middle #141414
+          group#mods-chip 402.5,23.14 12.5x9.72
+            rect#mods-plate 0,0 12.5x9.72 fill #b4bccb
+            rect#mods-strut 2.78,0 0x9.72 fill none
+            text#mods-text 2.78,4.86 0x0 "MV" body 6.94 w900 left/middle #141414
+          group#mods-chip 421,23.14 12.5x9.72
+            rect#mods-plate 0,0 12.5x9.72 fill #b4bccb
+            rect#mods-strut 2.78,0 0x9.72 fill none
+            text#mods-text 2.78,4.86 0x0 "MW" body 6.94 w900 left/middle #141414
+          group#mods-chip 439.5,23.14 12.5x9.72
+            rect#mods-plate 0,0 12.5x9.72 fill #b4bccb
+            rect#mods-strut 2.78,0 0x9.72 fill none
+            text#mods-text 2.78,4.86 0x0 "MX" body 6.94 w900 left/middle #141414
+          group#mods-chip 458,23.14 12.5x9.72
+            rect#mods-plate 0,0 12.5x9.72 fill #b4bccb
+            rect#mods-strut 2.78,0 0x9.72 fill none
+            text#mods-text 2.78,4.86 0x0 "MY" body 6.94 w900 left/middle #141414
+          group#mods-chip 476.5,23.14 12.5x9.72
+            rect#mods-plate 0,0 12.5x9.72 fill #b4bccb
+            rect#mods-strut 2.78,0 0x9.72 fill none
+            text#mods-text 2.78,4.86 0x0 "MZ" body 6.94 w900 left/middle #141414
+          group#mods-chip 495,23.14 12.5x9.72
+            rect#mods-plate 0,0 12.5x9.72 fill #b4bccb
+            rect#mods-strut 2.78,0 0x9.72 fill none
+            text#mods-text 2.78,4.86 0x0 "MA" body 6.94 w900 left/middle #141414
+          group#mods-chip 513.5,23.14 12.5x9.72
+            rect#mods-plate 0,0 12.5x9.72 fill #b4bccb
+            rect#mods-strut 2.78,0 0x9.72 fill none
+            text#mods-text 2.78,4.86 0x0 "MB" body 6.94 w900 left/middle #141414
+          group#mods-chip 532,23.14 12.5x9.72
+            rect#mods-plate 0,0 12.5x9.72 fill #b4bccb
+            rect#mods-strut 2.78,0 0x9.72 fill none
+            text#mods-text 2.78,4.86 0x0 "MC" body 6.94 w900 left/middle #141414
+          group#mods-chip 550.5,23.14 12.5x9.72
+            rect#mods-plate 0,0 12.5x9.72 fill #b4bccb
+            rect#mods-strut 2.78,0 0x9.72 fill none
+            text#mods-text 2.78,4.86 0x0 "MD" body 6.94 w900 left/middle #141414
+          group#mods-chip 569,23.14 12.5x9.72
+            rect#mods-plate 0,0 12.5x9.72 fill #b4bccb
+            rect#mods-strut 2.78,0 0x9.72 fill none
+            text#mods-text 2.78,4.86 0x0 "ME" body 6.94 w900 left/middle #141414
+          group#mods-chip 587.5,23.14 12.5x9.72
+            rect#mods-plate 0,0 12.5x9.72 fill #b4bccb
+            rect#mods-strut 2.78,0 0x9.72 fill none
+            text#mods-text 2.78,4.86 0x0 "MF" body 6.94 w900 left/middle #141414
+      text#client 1584,136 0x0 "osu!stable" body 30 w700 right/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
+    group#panel-offline-clip 300,616 1320x78 clip
+      group#panel-offline 0,0 1320x78
+        rect#panel-offline-plate 0,0 1320x78 fill #16181b
+        group#now-playing-row 0,0 1320x78
+          rect#now-playing-row-strut 0,0 1320x78 fill none
+          text#now-playing 30,28 0x0 "now playing" body 22 w700 left/top #9aa0a6
+          group#now-playing-title 200,20 0x0
+            text#np-title 0,0 0x0 "Velvet Horizon" body 32 w700 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+            text#np-version 240,0 0x0 "[Crimson Insane]" body 32 w700 left/top #4aa3df shadow 0,2 blur 0 #000000@0.55
+            text#np-artist 512,0 0x0 "Lumen Drift" body 32 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
+
+## without the cover, the badges and the plays (2320 ms)
+group#card 0,0 1920x1080
+  group#online 0,164 1920x1080
+    group#banner 300,228 1320x212 clip
+      rect#banner-base 0,0 1320x212 fill #16181b
+      rect#banner-tint 0,0 1320x212 fill #16181b@0.58
+      rect#banner-rule 0,207 1320x5 fill #4aa3df
+    group#avatar 328,252 164x164
+      rect#avatar-base 0,0 164x164 fill #16181b shadow 0,3 blur 0 #000000@0.45
+      image#avatar-picture 0,0 164x164 avatar:4242 cover
+    group#name-block 526,262 0x0
+      group#name-row 0,0 0x0
+        text#name 0,0 0x0 "nightwhisk" display 76 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+        group#country 402,28 52.96x34
+          polygon#country-plate 0,0 0x0 4 points 8,0..0,34 #fa41ddea10 closed fill #16181b@0.92
+          text#country-text 26.48,17 0x0 "FI" body 24 w800 center/middle #f0f0f0
+      group#second-row 0,102 0x0
+        text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+        text#country-name 62,0 0x0 "Finland" body 32 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
+    group#standing 0,228 0x0
+      text#global-rank 1584,22 0x0 "#1,284" numbers 100 w900 right/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+      text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w900 right/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+    group#panel-clip 300,440 1320x84 clip
+      group#panel 0,0 1320x84
+        rect#panel-plate 0,0 1320x84 fill #16181b
+        group#facts-row 0,22 1320x48
+          rect#facts-row-strut 0,0 1320x48 fill none
+          rect#facts-line 30,0 1260x1 fill #9aa0a6@0.24
+          group#facts-at 30,12 0x0
+            group#facts 0,0 1260x39
+              group#facts-accuracy 0,6 188x30
+                text#facts-accuracy-0 0,24 0x0 "98.41%" numbers 30 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+                text#facts-accuracy-1 100,24 0x0 "accuracy" body 22 w700 left/baseline #9aa0a6
+              rect#facts-line1 214,2 1x30 fill #9aa0a6@0.24
+              group#facts-plays 241,6 155x30
+                text#facts-plays-0 0,24 0x0 "84,231" numbers 30 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+                text#facts-plays-1 100,24 0x0 "plays" body 22 w700 left/baseline #9aa0a6
+              rect#facts-line2 422,2 1x30 fill #9aa0a6@0.24
+              group#facts-played 449,6 181x30
+                text#facts-played-0 0,24 0x0 "1,203 h" numbers 30 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+                text#facts-played-1 115,24 0x0 "played" body 22 w700 left/baseline #9aa0a6
+              rect#facts-line3 656,2 1x30 fill #9aa0a6@0.24
+              group#facts-level 683,6 110x30
+                text#facts-level-0 0,24 0x0 "102" numbers 30 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+                text#facts-level-1 55,24 0x0 "level" body 22 w700 left/baseline #9aa0a6
+
+## one month of plays (2320 ms)
+group#card 0,0 1920x1080
+  group#online 0,117 1920x1080
+    group#banner 300,228 1320x212 clip
+      rect#banner-base 0,0 1320x212 fill #16181b
+      rect#banner-tint 0,0 1320x212 fill #16181b@0.58
+      rect#banner-rule 0,207 1320x5 fill #4aa3df
+    group#avatar 328,252 164x164
+      rect#avatar-base 0,0 164x164 fill #16181b shadow 0,3 blur 0 #000000@0.45
+      image#avatar-picture 0,0 164x164 avatar:4242 cover
+    group#name-block 526,262 0x0
+      group#name-row 0,0 0x0
+        text#name 0,0 0x0 "nightwhisk" display 76 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+        group#country 402,28 52.96x34
+          polygon#country-plate 0,0 0x0 4 points 8,0..0,34 #fa41ddea10 closed fill #16181b@0.92
+          text#country-text 26.48,17 0x0 "FI" body 24 w800 center/middle #f0f0f0
+      group#second-row 0,102 0x0
+        text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+        text#country-name 62,0 0x0 "Finland" body 32 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
+    group#standing 0,228 0x0
+      text#global-rank 1584,22 0x0 "#1,284" numbers 100 w900 right/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+      text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w900 right/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+    group#panel-clip 300,440 1320x178 clip
+      group#panel 0,0 1320x178
+        rect#panel-plate 0,0 1320x178 fill #16181b
+        group#badges-row 0,22 1320x94
+          rect#badges-row-strut 0,0 1320x94 fill none
+          group#badges 0,0 0x0
+            text#badge-count 30,0 0x0 "4" numbers 44 w900 left/top #4aa3df shadow 0,2 blur 0 #000000@0.55
+            text#badge-label 30,52 0x0 "badges" body 20 w700 left/top #9aa0a6
+            group#badge-pictures 150,8 780x56
+        group#facts-row 0,116 1320x48
+          rect#facts-row-strut 0,0 1320x48 fill none
+          rect#facts-line 30,0 1260x1 fill #9aa0a6@0.24
+          group#facts-at 30,12 0x0
+            group#facts 0,0 1260x39
+              group#facts-accuracy 0,6 188x30
+                text#facts-accuracy-0 0,24 0x0 "98.41%" numbers 30 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+                text#facts-accuracy-1 100,24 0x0 "accuracy" body 22 w700 left/baseline #9aa0a6
+              rect#facts-line1 214,2 1x30 fill #9aa0a6@0.24
+              group#facts-plays 241,6 155x30
+                text#facts-plays-0 0,24 0x0 "84,231" numbers 30 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+                text#facts-plays-1 100,24 0x0 "plays" body 22 w700 left/baseline #9aa0a6
+              rect#facts-line2 422,2 1x30 fill #9aa0a6@0.24
+              group#facts-played 449,6 181x30
+                text#facts-played-0 0,24 0x0 "1,203 h" numbers 30 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+                text#facts-played-1 115,24 0x0 "played" body 22 w700 left/baseline #9aa0a6
+              rect#facts-line3 656,2 1x30 fill #9aa0a6@0.24
+              group#facts-level 683,6 110x30
+                text#facts-level-0 0,24 0x0 "102" numbers 30 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+                text#facts-level-1 55,24 0x0 "level" body 22 w700 left/baseline #9aa0a6
+
+## a long name (2320 ms)
+group#card 0,0 1920x1080
+  group#online 0,0 1920x1080
+    group#banner 300,228 1320x212 clip
+      rect#banner-base 0,0 1320x212 fill #16181b
+      rect#banner-tint 0,0 1320x212 fill #16181b@0.58
+      rect#banner-rule 0,207 1320x5 fill #4aa3df
+    group#avatar 328,252 164x164
+      rect#avatar-base 0,0 164x164 fill #16181b shadow 0,3 blur 0 #000000@0.45
+      image#avatar-picture 0,0 164x164 avatar:4242 cover
+    group#name-block 526,262 0x0
+      group#name-row 0,0 0x0
+        text#name 0,0 0x0 "AVeryLongPlayerNameThatKeepsGoingOn" display 76 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+        group#country 540,28 52.96x34
+          polygon#country-plate 0,0 0x0 4 points 8,0..0,34 #fa41ddea10 closed fill #16181b@0.92
+          text#country-text 26.48,17 0x0 "FI" body 24 w800 center/middle #f0f0f0
+      group#second-row 0,102 0x0
+        text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+        text#country-name 62,0 0x0 "Finland" body 32 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
+    group#standing 0,228 0x0
+      text#global-rank 1584,22 0x0 "#1,284" numbers 100 w900 right/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+      text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w900 right/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+    group#panel-clip 300,440 1320x412 clip
+      group#panel 0,0 1320x412
+        rect#panel-plate 0,0 1320x412 fill #16181b
+        group#badges-row 0,22 1320x94
+          rect#badges-row-strut 0,0 1320x94 fill none
+          group#badges 0,0 0x0
+            text#badge-count 30,0 0x0 "4" numbers 44 w900 left/top #4aa3df shadow 0,2 blur 0 #000000@0.55
+            text#badge-label 30,52 0x0 "badges" body 20 w700 left/top #9aa0a6
+            group#badge-pictures 150,8 780x56
+          group#chart-header 0,0 0x0
+            text#chart-title 1290,4 0x0 "Play count over time" body 22 w700 italic right/top #9aa0a6
+            group#chart-peak 0,0 0x0
+              text#chart-peak-text 1290,36 0x0 "peak 2,410 · Oct 2021" body 22 w700 right/top #f0f0f0
+        group#chart-row 0,116 1320x234
+          rect#chart-row-strut 0,0 1320x234 fill none
+          group#chart 82,0 0x0
+            group#plays-grid 0,0 0x0
+              rect#plays-gridline 0,196 1208x1 fill #9aa0a6@0.24
+              rect#plays-gridline 0,130.67 1208x1 fill #9aa0a6@0.24
+              rect#plays-gridline 0,65.33 1208x1 fill #9aa0a6@0.24
+              rect#plays-gridline 0,0 1208x1 fill #9aa0a6@0.24
+            group#plays-ticks 0,0 0x0
+              text#plays-tick -14,196 0x0 "0" body 20 w700 right/middle #9aa0a6
+              text#plays-tick -14,130.67 0x0 "1k" body 20 w700 right/middle #9aa0a6
+              text#plays-tick -14,65.33 0x0 "2k" body 20 w700 right/middle #9aa0a6
+              text#plays-tick -14,0 0x0 "3k" body 20 w700 right/middle #9aa0a6
+            group#plays-years 0,0 0x0
+              text#plays-year 25.43,206 0x0 "2019" body 20 w700 center/top #9aa0a6
+              text#plays-year 178.02,206 0x0 "2020" body 20 w700 center/top #9aa0a6
+              text#plays-year 330.61,206 0x0 "2021" body 20 w700 center/top #9aa0a6
+              text#plays-year 483.2,206 0x0 "2022" body 20 w700 center/top #9aa0a6
+              text#plays-year 635.79,206 0x0 "2023" body 20 w700 center/top #9aa0a6
+              text#plays-year 788.38,206 0x0 "2024" body 20 w700 center/top #9aa0a6
+              text#plays-year 940.97,206 0x0 "2025" body 20 w700 center/top #9aa0a6
+              text#plays-year 1093.56,206 0x0 "2026" body 20 w700 center/top #9aa0a6
+            group#plays-reveal 0,-20 1208x236 clip
+              group#plays-series 0,20 1208x196
+                polygon#plays-area 0,0 0x0 98 points 0,196..1208,196 #eb14f08faf closed fill #4aa3df@0.16 stroke 3 #4aa3df cap round join round
+            rect#plays-axis 0,196 1208x1 fill #9aa0a6@0.24
+            group#plays-peak 0,0 0x0
+              group#plays-marker 0,0 0x0
+                polygon#plays-peakline 0,0 0x0 2 points 0,38.55..1208,38.55 #4cc3554339 open fill none stroke 1.5 #ffffff@0.5
+                ellipse#plays-dot 439.05,32.55 12x12 fill #ffffff
+        group#facts-row 0,350 1320x48
+          rect#facts-row-strut 0,0 1320x48 fill none
+          rect#facts-line 30,0 1260x1 fill #9aa0a6@0.24
+          group#facts-at 30,12 0x0
+            group#facts 0,0 1260x39
+              group#facts-accuracy 0,6 188x30
+                text#facts-accuracy-0 0,24 0x0 "98.41%" numbers 30 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+                text#facts-accuracy-1 100,24 0x0 "accuracy" body 22 w700 left/baseline #9aa0a6
+              rect#facts-line1 214,2 1x30 fill #9aa0a6@0.24
+              group#facts-plays 241,6 155x30
+                text#facts-plays-0 0,24 0x0 "84,231" numbers 30 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+                text#facts-plays-1 100,24 0x0 "plays" body 22 w700 left/baseline #9aa0a6
+              rect#facts-line2 422,2 1x30 fill #9aa0a6@0.24
+              group#facts-played 449,6 181x30
+                text#facts-played-0 0,24 0x0 "1,203 h" numbers 30 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+                text#facts-played-1 115,24 0x0 "played" body 22 w700 left/baseline #9aa0a6
+              rect#facts-line3 656,2 1x30 fill #9aa0a6@0.24
+              group#facts-level 683,6 110x30
+                text#facts-level-0 0,24 0x0 "102" numbers 30 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+                text#facts-level-1 55,24 0x0 "level" body 22 w700 left/baseline #9aa0a6
+
+## every switch off (2320 ms)
+group#card 0,0 1920x1080
+  group#online 0,206 1920x1080
+    group#banner 300,228 1320x212 clip
+      rect#banner-base 0,0 1320x212 fill #16181b
+      rect#banner-tint 0,0 1320x212 fill #16181b@0.58
+      rect#banner-rule 0,207 1320x5 fill #4aa3df
+    group#avatar 328,252 164x164
+      rect#avatar-base 0,0 164x164 fill #16181b shadow 0,3 blur 0 #000000@0.45
+      image#avatar-picture 0,0 164x164 avatar:4242 cover
+    group#name-block 526,262 0x0
+      group#name-row 0,0 0x0
+        text#name 0,0 0x0 "nightwhisk" display 76 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+        group#country 402,28 52.96x34
+          polygon#country-plate 0,0 0x0 4 points 8,0..0,34 #fa41ddea10 closed fill #16181b@0.92
+          text#country-text 26.48,17 0x0 "FI" body 24 w800 center/middle #f0f0f0
+      group#second-row 0,102 0x0
+        text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+        text#country-name 62,0 0x0 "Finland" body 32 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
+    group#standing 0,228 0x0
+      text#global-rank 1584,22 0x0 "#1,284" numbers 100 w900 right/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+      text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w900 right/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+
+## a custom accent (2320 ms)
+group#card 0,0 1920x1080
+  group#online 0,0 1920x1080
+    group#banner 300,228 1320x212 clip
+      rect#banner-base 0,0 1320x212 fill #16181b
+      rect#banner-tint 0,0 1320x212 fill #16181b@0.58
+      rect#banner-rule 0,207 1320x5 fill #4aa3df
+    group#avatar 328,252 164x164
+      rect#avatar-base 0,0 164x164 fill #16181b shadow 0,3 blur 0 #000000@0.45
+      image#avatar-picture 0,0 164x164 avatar:4242 cover
+    group#name-block 526,262 0x0
+      group#name-row 0,0 0x0
+        text#name 0,0 0x0 "nightwhisk" display 76 w900 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+        group#country 402,28 52.96x34
+          polygon#country-plate 0,0 0x0 4 points 8,0..0,34 #fa41ddea10 closed fill #16181b@0.92
+          text#country-text 26.48,17 0x0 "FI" body 24 w800 center/middle #f0f0f0
+      group#second-row 0,102 0x0
+        text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+        text#country-name 62,0 0x0 "Finland" body 32 w700 left/top #9aa0a6 shadow 0,2 blur 0 #000000@0.55
+    group#standing 0,228 0x0
+      text#global-rank 1584,22 0x0 "#1,284" numbers 100 w900 right/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+      text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w900 right/top #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+    group#panel-clip 300,440 1320x412 clip
+      group#panel 0,0 1320x412
+        rect#panel-plate 0,0 1320x412 fill #16181b
+        group#badges-row 0,22 1320x94
+          rect#badges-row-strut 0,0 1320x94 fill none
+          group#badges 0,0 0x0
+            text#badge-count 30,0 0x0 "4" numbers 44 w900 left/top #4aa3df shadow 0,2 blur 0 #000000@0.55
+            text#badge-label 30,52 0x0 "badges" body 20 w700 left/top #9aa0a6
+            group#badge-pictures 150,8 780x56
+          group#chart-header 0,0 0x0
+            text#chart-title 1290,4 0x0 "Play count over time" body 22 w700 italic right/top #9aa0a6
+            group#chart-peak 0,0 0x0
+              text#chart-peak-text 1290,36 0x0 "peak 2,410 · Oct 2021" body 22 w700 right/top #f0f0f0
+        group#chart-row 0,116 1320x234
+          rect#chart-row-strut 0,0 1320x234 fill none
+          group#chart 82,0 0x0
+            group#plays-grid 0,0 0x0
+              rect#plays-gridline 0,196 1208x1 fill #9aa0a6@0.24
+              rect#plays-gridline 0,130.67 1208x1 fill #9aa0a6@0.24
+              rect#plays-gridline 0,65.33 1208x1 fill #9aa0a6@0.24
+              rect#plays-gridline 0,0 1208x1 fill #9aa0a6@0.24
+            group#plays-ticks 0,0 0x0
+              text#plays-tick -14,196 0x0 "0" body 20 w700 right/middle #9aa0a6
+              text#plays-tick -14,130.67 0x0 "1k" body 20 w700 right/middle #9aa0a6
+              text#plays-tick -14,65.33 0x0 "2k" body 20 w700 right/middle #9aa0a6
+              text#plays-tick -14,0 0x0 "3k" body 20 w700 right/middle #9aa0a6
+            group#plays-years 0,0 0x0
+              text#plays-year 25.43,206 0x0 "2019" body 20 w700 center/top #9aa0a6
+              text#plays-year 178.02,206 0x0 "2020" body 20 w700 center/top #9aa0a6
+              text#plays-year 330.61,206 0x0 "2021" body 20 w700 center/top #9aa0a6
+              text#plays-year 483.2,206 0x0 "2022" body 20 w700 center/top #9aa0a6
+              text#plays-year 635.79,206 0x0 "2023" body 20 w700 center/top #9aa0a6
+              text#plays-year 788.38,206 0x0 "2024" body 20 w700 center/top #9aa0a6
+              text#plays-year 940.97,206 0x0 "2025" body 20 w700 center/top #9aa0a6
+              text#plays-year 1093.56,206 0x0 "2026" body 20 w700 center/top #9aa0a6
+            group#plays-reveal 0,-20 1208x236 clip
+              group#plays-series 0,20 1208x196
+                polygon#plays-area 0,0 0x0 98 points 0,196..1208,196 #eb14f08faf closed fill #4aa3df@0.16 stroke 3 #4aa3df cap round join round
+            rect#plays-axis 0,196 1208x1 fill #9aa0a6@0.24
+            group#plays-peak 0,0 0x0
+              group#plays-marker 0,0 0x0
+                polygon#plays-peakline 0,0 0x0 2 points 0,38.55..1208,38.55 #4cc3554339 open fill none stroke 1.5 #ffffff@0.5
+                ellipse#plays-dot 439.05,32.55 12x12 fill #ffffff
+        group#facts-row 0,350 1320x48
+          rect#facts-row-strut 0,0 1320x48 fill none
+          rect#facts-line 30,0 1260x1 fill #9aa0a6@0.24
+          group#facts-at 30,12 0x0
+            group#facts 0,0 1260x39
+              group#facts-accuracy 0,6 188x30
+                text#facts-accuracy-0 0,24 0x0 "98.41%" numbers 30 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+                text#facts-accuracy-1 100,24 0x0 "accuracy" body 22 w700 left/baseline #9aa0a6
+              rect#facts-line1 214,2 1x30 fill #9aa0a6@0.24
+              group#facts-plays 241,6 155x30
+                text#facts-plays-0 0,24 0x0 "84,231" numbers 30 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+                text#facts-plays-1 100,24 0x0 "plays" body 22 w700 left/baseline #9aa0a6
+              rect#facts-line2 422,2 1x30 fill #9aa0a6@0.24
+              group#facts-played 449,6 181x30
+                text#facts-played-0 0,24 0x0 "1,203 h" numbers 30 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+                text#facts-played-1 115,24 0x0 "played" body 22 w700 left/baseline #9aa0a6
+              rect#facts-line3 656,2 1x30 fill #9aa0a6@0.24
+              group#facts-level 683,6 110x30
+                text#facts-level-0 0,24 0x0 "102" numbers 30 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+                text#facts-level-1 55,24 0x0 "level" body 22 w700 left/baseline #9aa0a6
