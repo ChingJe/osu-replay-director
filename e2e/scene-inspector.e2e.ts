@@ -34,6 +34,8 @@ const SETTLE = 1000;
 const PACK_ID = 'example:playerCard.plain';
 /** The classic player card's natural length, ms (the built-in card's ideal length). */
 const CLASSIC_NATURAL = 4200;
+/** The natural length of the default player and beatmap cards (Arc). */
+const DEFAULT_NATURAL = 4500;
 
 beforeAll(async () => {
   launched = await launchApp();
@@ -130,7 +132,11 @@ describe('the inspector of a card clip', () => {
     const styles = await page
       .locator('[data-studio="styles"] [data-style]')
       .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-style')));
-    expect(styles).toEqual(['builtin:playerCard.classic', 'builtin:playerCard.compact']);
+    expect(styles).toEqual([
+      'builtin:playerCard.arc',
+      'builtin:playerCard.classic',
+      'builtin:playerCard.compact',
+    ]);
     expect(await page.locator('[data-studio="fold-style-packs"]').count()).toBe(0);
     expect(
       await page.locator('[data-style="builtin:playerCard.classic"]').getAttribute('aria-pressed'),
@@ -320,7 +326,7 @@ describe('a pack of a card', () => {
       'example:beatmapCard.plain',
     ]);
     // Drawn in the default (the length reads against its natural length); no tile is the card's.
-    expect(await lengthText()).toBe(`5.0 s · natural ${(CLASSIC_NATURAL / 1000).toFixed(1)} s`);
+    expect(await lengthText()).toBe(`5.0 s · natural ${(DEFAULT_NATURAL / 1000).toFixed(1)} s`);
     expect(await page.locator('[data-studio="style-picker"] [aria-pressed="true"]').count()).toBe(
       0,
     );
