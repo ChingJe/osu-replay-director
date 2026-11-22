@@ -51,6 +51,12 @@ import { DIALOG_FOLDERS_FILE, createDialogFolders, rememberingDialogs } from './
 import { OUTPUT_FOLDERS_FILE, createOutputFolders } from './output-folders.ts';
 import { DROP_CHANNEL, EVENT_CHANNEL, INVOKE_CHANNEL } from './shared.ts';
 import {
+  backgroundSwitches,
+  backgroundWindowOptions,
+  backgroundWindowsRequested,
+  showWhenReady,
+} from './background-windows.ts';
+import {
   channelAllowed,
   dropAllowed,
   isWorkerChannel,
