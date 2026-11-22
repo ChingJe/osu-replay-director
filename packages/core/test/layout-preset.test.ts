@@ -334,7 +334,7 @@ describe('checkLayoutPreset', () => {
       ],
       [
         'parts.scenes.results.styleId must be a style of the results scene',
-        edited((p) => (p.parts.scenes!.results.styleId = 'builtin:playerCard.compact')),
+        edited((p) => (p.parts.scenes!.results.styleId = 'builtin:playerCard.block')),
       ],
       [
         'parts.scenes.results must be an object with the fields styleId, options',

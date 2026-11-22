@@ -5,7 +5,6 @@
  * keep their real length.
  */
 
-import { CARD_IN_MS, CARD_OUT_MS } from '../scenes/template-parts.ts';
 import type { SceneTiming, StyleNode, StylePackManifest } from './types.ts';
 
 /**
@@ -13,8 +12,8 @@ import type { SceneTiming, StyleNode, StylePackManifest } from './types.ts';
  * clip under it, when a pack says nothing.
  */
 export const SCENE_DEFAULTS = Object.freeze({
-  in: CARD_IN_MS,
-  out: CARD_OUT_MS,
+  in: 500,
+  out: 400,
   background: Object.freeze({ blur: 28, dim: 0.7, colour: '#0c1220' }),
 });
 

@@ -3,7 +3,7 @@
  * player, with or without the osu! API, passed or failed. Every name, id and number is invented.
  */
 import type { ExportOnline, OsuScore, OsuUser, SceneData } from '../packages/core/src/index.ts';
-import { LEGACY_SAMPLE_SCENE_DATA as SAMPLE_SCENE_DATA } from './legacy-scene-data.ts';
+import { TEST_SAMPLE_SCENE_DATA as SAMPLE_SCENE_DATA } from './sample-play.ts';
 
 /** A deep copy of plain data, so that tests can change the data freely. */
 function copy<T>(value: T): T {

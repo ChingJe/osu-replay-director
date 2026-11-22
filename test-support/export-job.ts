@@ -5,10 +5,10 @@
  */
 import {
   DEFAULT_FILE_NAME_TEMPLATE,
-  DEFAULT_SCENE_STYLE,
   DEFAULT_VIDEO_SETTINGS,
   EXPORT_JOB_VERSION,
   NATURAL_TUNING_DEFAULTS,
+  CLASSIC_THEME,
   builtinSceneChoices,
   classicThemeWithAccent,
   defaultLayout,
@@ -85,8 +85,8 @@ export function sampleExportJob(): ExportJob {
       },
       layout,
       stylePacks: [],
-      theme: classicThemeWithAccent(DEFAULT_SCENE_STYLE.accent),
-      scenes: builtinSceneChoices(DEFAULT_SCENE_STYLE),
+      theme: classicThemeWithAccent(CLASSIC_THEME.accent),
+      scenes: builtinSceneChoices(),
       assets: [],
     },
     timeline: buildEditTimeline({

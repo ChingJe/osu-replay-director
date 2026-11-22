@@ -70,8 +70,8 @@ describe('the built-in presets', () => {
       scenes: ['gameplay'],
     });
     expect(show.warnings.scenes).toEqual([]);
-    expect(show.scenes.results.styleId).toBe('builtin:results.showcase');
-    expect(show.scenes.playerCard.styleId).toBe('builtin:playerCard.compact');
+    expect(show.scenes.results.styleId).toBe('builtin:results.arc');
+    expect(show.scenes.playerCard.styleId).toBe('builtin:playerCard.arc');
     expect(show.theme).toEqual(DIRECTOR_THEME);
 
     // A set: the twelve information elements, each in the pack of its type, with the cards of its look.

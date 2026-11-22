@@ -13,9 +13,9 @@
  *   countdown stays, as part of the map; the skip button, a prompt of the game, does not.
  *
  * Stable+, Showcase and Arc keep the playfield, the skip button and the countdown. Showcase is
- * drawn in the director theme (flat plates, condensed type) with the flat scenes (compact cards,
- * the showcase results with its large grade) and Arc in its own theme with the same scenes;
- * Stable+ and No HUD keep the classic theme and scenes.
+ * drawn in the director theme (flat plates, condensed type), Stable+ and No HUD in the classic
+ * theme and each set in its own; the scenes of all of them are the cards of the Arc look, and
+ * a set's are those of its own look, which follow the theme they are drawn in.
  * A preset has no tracks and no time line rules: applying one lays the elements of its layout
  * on the project's time line by the rules of a new one (`reconcileElementClips`).
  *
@@ -69,18 +69,15 @@ const GAME_PROMPTS = [
   element('countdown', 'countdown', 'classic', null),
 ];
 
-const CLASSIC_SCENES: BuiltinLayoutPreset['scenes'] = {
-  playerCard: { styleId: 'builtin:playerCard.classic', options: {} },
-  beatmapCard: { styleId: 'builtin:beatmapCard.classic', options: {} },
-  results: { styleId: 'builtin:results.classic', options: {} },
-};
-
-/** The flat scenes of the director theme. */
-const FLAT_SCENES: BuiltinLayoutPreset['scenes'] = {
-  playerCard: { styleId: 'builtin:playerCard.compact', options: {} },
-  beatmapCard: { styleId: 'builtin:beatmapCard.compact', options: {} },
-  results: { styleId: 'builtin:results.showcase', options: {} },
-};
+/** The Arc cards: the scenes of every layout preset that is not one of a set. */
+/** The three cards of a look of the cards (`arc`, `block`, `hairline` or `arcade`), at their defaults. */
+function cardScenes(look: CardTokens['id']): BuiltinLayoutPreset['scenes'] {
+  return {
+    playerCard: { styleId: `builtin:playerCard.${look}`, options: {} },
+    beatmapCard: { styleId: `builtin:beatmapCard.${look}`, options: {} },
+    results: { styleId: `builtin:results.${look}`, options: {} },
+  };
+}
 
 const STABLE_PLUS: BuiltinLayoutPreset = {
   id: 'builtin:stable-plus',
@@ -100,7 +97,7 @@ const STABLE_PLUS: BuiltinLayoutPreset = {
       element('pp', 'pp', 'plain', box(1736, 136, 170, 52), { size: 36 }),
     ],
   },
-  scenes: CLASSIC_SCENES,
+  scenes: cardScenes('arc'),
   theme: CLASSIC_THEME,
 };
 
@@ -122,18 +119,9 @@ const SHOWCASE: BuiltinLayoutPreset = {
       element('keys', 'keys', 'trail', box(1540, 400, 360, 96)),
     ],
   },
-  scenes: FLAT_SCENES,
+  scenes: cardScenes('arc'),
   theme: DIRECTOR_THEME,
 };
-
-/** The three cards of a look of the cards (`arc`, `block`, `hairline` or `arcade`), at their defaults. */
-function cardScenes(look: CardTokens['id']): BuiltinLayoutPreset['scenes'] {
-  return {
-    playerCard: { styleId: `builtin:playerCard.${look}`, options: {} },
-    beatmapCard: { styleId: `builtin:beatmapCard.${look}`, options: {} },
-    results: { styleId: `builtin:results.${look}`, options: {} },
-  };
-}
 
 /** An element of a set, in the box every set draws it in (so at its natural size). */
 function setElement(tokens: SetTokens, type: SetElementType): PlacedElement {
@@ -172,7 +160,7 @@ const NO_HUD: BuiltinLayoutPreset = {
   layout: {
     elements: [PLAYFIELD, element('countdown', 'countdown', 'classic', null)],
   },
-  scenes: CLASSIC_SCENES,
+  scenes: cardScenes('arc'),
   theme: CLASSIC_THEME,
 };
 

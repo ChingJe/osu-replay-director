@@ -1,8 +1,7 @@
 /**
- * The sample play the first built-in cards (the Classic and Compact player and beatmap cards)
- * were drawn from, kept as it was so that their frame snapshots stay what they were while the
- * public sample (`SAMPLE_SCENE_DATA`) follows the new cards' design. Made up like it: every name,
- * id and number is invented.
+ * The sample play the tests build their scene data from (`scene-data.ts`): a fictional difficulty
+ * played by a fictional player, with the website's data. Every name, id and number is invented.
+ * The public sample the cards are drawn from is `SAMPLE_SCENE_DATA` of the program.
  */
 
 import type { OsuScore, OsuUser, SceneData } from '../packages/core/src/index.ts';
@@ -137,7 +136,7 @@ const WEBSITE: NonNullable<SceneData['online']> = {
 };
 
 /** The sample play, passed, with the website's data. */
-export const LEGACY_SAMPLE_SCENE_DATA: Readonly<SceneData> = Object.freeze({
+export const TEST_SAMPLE_SCENE_DATA: Readonly<SceneData> = Object.freeze({
   ...BASE,
   player: { ...BASE.player, online: SAMPLE_USER },
   beatmap: {

@@ -1,12 +1,10 @@
 /**
- * The styles of the scenes: a scene's style is its card. A built-in scene style (listed in the
- * style registry) is a built-in style pack (`builtin:playerCard.classic`…) or stands for a
- * built-in template; a style pack of a scene (an installed one) draws its own card. An export job carries
- * the packs it uses, so that a card of an installed pack, or a built-in style that changes later,
- * does not change a video already made.
+ * The styles of the scenes: a scene's style is its card, a built-in style pack
+ * (`builtin:playerCard.arc`…) or an installed one. An export job carries the packs it uses, so
+ * that a card of an installed pack, or a built-in style that changes later, does not change a
+ * video already made.
  */
 
-import { copyData } from '../field-checks.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import { BUILTIN_STYLES } from '../style-pack/builtin-styles.ts';
@@ -14,28 +12,6 @@ import { defaultOptions, resolveOptions } from '../styles/option-schema.ts';
 import type { OptionValues } from '../styles/option-schema.ts';
 import { resolveStyle } from '../styles/registry.ts';
 import type { StyleRegistry, StyleWarning } from '../styles/registry.ts';
-import { resultsTemplate } from './builtin-templates.ts';
-import { showcaseResults } from './flat-templates.ts';
-import type { SceneTemplate } from './scene-data.ts';
-
-/** The style every scene of a video shares. */
-export interface SceneStyle {
-  /** Accent colour of the cards, `#rrggbb` (lower case). */
-  accent: string;
-  /** How the intro cards are laid out. */
-  align: 'center' | 'left';
-}
-
-export const DEFAULT_SCENE_STYLE: Readonly<SceneStyle> = Object.freeze({
-  accent: '#7cc4ff',
-  align: 'center',
-});
-
-/** The built-in template each built-in scene style stands for. */
-const BUILTIN_SCENE_TEMPLATES: Readonly<Record<string, () => SceneTemplate>> = {
-  'builtin:results.classic': resultsTemplate,
-  'builtin:results.showcase': showcaseResults,
-};
 
 /**
  * What a project, a layout preset or an export job keeps of a scene: its style and the style's
@@ -45,17 +21,6 @@ const BUILTIN_SCENE_TEMPLATES: Readonly<Record<string, () => SceneTemplate>> = {
 export interface SceneChoice {
   styleId: string;
   options: OptionValues;
-}
-
-/**
- * The template of a built-in scene style (a copy that shares nothing with the built-in data);
- * null for any other id. The built-in cards are drawn from templates until they are style
- * packs; a pack's style has none.
- */
-export function sceneStyleTemplate(styleId: string): SceneTemplate | null {
-  return Object.hasOwn(BUILTIN_SCENE_TEMPLATES, styleId)
-    ? copyData(BUILTIN_SCENE_TEMPLATES[styleId]!())
-    : null;
 }
 
 /**
@@ -95,26 +60,11 @@ export function resolveSceneLooks(
   return { scenes, warnings };
 }
 
-/** `choice` with some of its options set. */
-function withOptions(choice: SceneChoice, options: OptionValues): SceneChoice {
-  return { ...choice, options: { ...choice.options, ...options } };
-}
-
-/**
- * The scenes of the settings the player has (one scene style for every card): the intro cards
- * centred or to the left, and the classic results.
- */
-export function builtinSceneChoices(
-  style: Pick<SceneStyle, 'align'>,
-): Record<SceneKind, SceneChoice> {
-  const left = style.align === 'left';
+/** The scenes of a video nobody has changed: the Arc cards, every option at its default. */
+export function builtinSceneChoices(): Record<SceneKind, SceneChoice> {
   return {
-    playerCard: withOptions(builtinSceneChoice('playerCard', 'builtin:playerCard.classic'), {
-      align: left ? 'left' : 'center',
-    }),
-    beatmapCard: withOptions(builtinSceneChoice('beatmapCard', 'builtin:beatmapCard.classic'), {
-      align: left ? 'left' : 'center',
-    }),
-    results: builtinSceneChoice('results', 'builtin:results.classic'),
+    playerCard: builtinSceneChoice('playerCard', 'builtin:playerCard.arc'),
+    beatmapCard: builtinSceneChoice('beatmapCard', 'builtin:beatmapCard.arc'),
+    results: builtinSceneChoice('results', 'builtin:results.arc'),
   };
 }

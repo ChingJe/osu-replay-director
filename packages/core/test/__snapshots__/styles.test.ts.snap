@@ -11,8 +11,6 @@ exports[`the style registry > keeps the ids of the built-in styles (stored layou
   "builtin:keys.skin",
   "builtin:skip.skin",
   "builtin:countdown.classic",
-  "builtin:results.classic",
-  "builtin:results.showcase",
   "builtin:video.plain",
   "builtin:score.classic",
   "builtin:score.small",
@@ -106,9 +104,5 @@ exports[`the style registry > keeps the ids of the built-in styles (stored layou
   "builtin:results.block",
   "builtin:results.hairline",
   "builtin:results.arcade",
-  "builtin:playerCard.classic",
-  "builtin:playerCard.compact",
-  "builtin:beatmapCard.classic",
-  "builtin:beatmapCard.compact",
 ]
 `;

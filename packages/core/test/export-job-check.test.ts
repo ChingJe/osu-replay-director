@@ -76,26 +76,20 @@ describe('parseExportJob', () => {
 });
 
 describe('builtinSceneChoices', () => {
-  it('names the built-in style of each scene, every option at its default', () => {
-    expect(builtinSceneChoices({ align: 'center' })).toEqual({
+  it('names the Arc card of each scene, every option at its default', () => {
+    expect(builtinSceneChoices()).toEqual({
       playerCard: {
-        styleId: 'builtin:playerCard.classic',
-        options: { align: 'center', accent: 'accent' },
+        styleId: 'builtin:playerCard.arc',
+        options: { accent: 'accent', cover: true, badges: true, playCount: true, facts: true },
       },
       beatmapCard: {
-        styleId: 'builtin:beatmapCard.classic',
-        options: { align: 'center', accent: 'accent' },
+        styleId: 'builtin:beatmapCard.arc',
+        options: { accent: 'accent', chart: true, facts: true },
       },
-      results: { styleId: 'builtin:results.classic', options: {} },
-    });
-    const left = builtinSceneChoices({ align: 'left' });
-    expect(left.beatmapCard).toEqual({
-      styleId: 'builtin:beatmapCard.classic',
-      options: { align: 'left', accent: 'accent' },
-    });
-    expect(left.playerCard).toEqual({
-      styleId: 'builtin:playerCard.classic',
-      options: { align: 'left', accent: 'accent' },
+      results: {
+        styleId: 'builtin:results.arc',
+        options: { accent: 'accent', topPlays: true, ppSource: true },
+      },
     });
   });
 });
@@ -294,7 +288,7 @@ describe('checkExportJob', () => {
       ['look.theme.accent must be a colour', edited((job) => (job.look.theme.accent = '#FFF'))],
       [
         'look.scenes.results.styleId must be a style of the results scene',
-        edited((job) => (job.look.scenes.results.styleId = 'builtin:playerCard.compact')),
+        edited((job) => (job.look.scenes.results.styleId = 'builtin:playerCard.block')),
       ],
       [
         // A job made before the cards were styles has the card's template in it: no longer valid.

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { scenePackManifest } from '../../../test-support/scene-pack.ts';
 import { SCENE_KINDS } from '../src/scene-kinds.ts';
-import { sceneStyleTemplate } from '../src/scenes/scene-styles.ts';
 import { sceneSettleAt, sceneStyleTiming } from '../src/scenes/scene-style-timing.ts';
 import { SCENE_DEFAULTS, sceneClock } from '../src/style-pack/scene-timing.ts';
 import type { StylePackManifest } from '../src/style-pack/types.ts';
@@ -38,25 +37,17 @@ describe('sceneStyleTiming', () => {
     ).toEqual(background);
   });
 
-  it('works out a built-in style from its template: its ideal length, the end of its last entrance, its card background', () => {
+  it('says what a built-in pack says: every look of a card has the length of its kind', () => {
+    const natural = { playerCard: 4500, beatmapCard: 4500, results: 7000 };
     for (const kind of SCENE_KINDS) {
-      for (const id of [
-        `builtin:${kind}.classic`,
-        `builtin:${kind}.centred`,
-        `builtin:${kind}.compact`,
-      ]) {
-        const template = sceneStyleTemplate(id);
-        if (template === null) continue;
+      for (const look of ['arc', 'block', 'hairline', 'arcade']) {
+        const id = `builtin:${kind}.${look}`;
         const timing = sceneStyleTiming(id, [])!;
-        expect(timing.natural, id).toBe(template.idealMs);
-        expect(timing.settle, id).toBe(
-          Math.max(...template.elements.map((e) => e.enter.delayMs + e.enter.durationMs)),
-        );
-        // Every entrance is done within the style's natural length (the template's data says so).
+        expect(timing.natural, id).toBe(natural[kind]);
+        // Every entrance is done within the style's natural length.
         expect(timing.settle, id).toBeLessThanOrEqual(timing.natural);
         expect(timing.settle, id).toBeGreaterThan(0);
-        expect([timing.in, timing.out]).toEqual([template.inMs, template.outMs]);
-        expect(timing.background).toEqual(template.background);
+        expect([timing.in, timing.out], id).toEqual([0, 400]);
       }
     }
   });

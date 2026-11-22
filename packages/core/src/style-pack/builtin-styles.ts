@@ -69,19 +69,6 @@ const NATIVE_STYLES: readonly StyleDefinition[] = [
   skin('keys', 'Skin keys', ['keys']),
   skin('skip', 'Skin button'),
   style('countdown', 'classic', 'Classic'),
-  style('results', 'classic', 'Top plays', ['performance', 'online']),
-  style(
-    'results',
-    'showcase',
-    'Showcase',
-    ['performance', 'online'],
-    [
-      toggle('strain', 'Strain graph', true),
-      toggle('ranking', 'Leaderboard and rank', true),
-      toggle('corners', 'Frame corners', true),
-      toggle('ppSource', 'pp source', true),
-    ],
-  ),
   style(
     'video',
     'plain',

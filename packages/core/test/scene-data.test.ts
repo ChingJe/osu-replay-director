@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { SCENE_ELEMENT_TYPES, SCENE_FIELDS, sceneText } from '../src/index.ts';
-import type { SceneData, SceneField, SceneRequirement, SceneTemplate } from '../src/index.ts';
+import { SCENE_FIELDS, sceneText } from '../src/index.ts';
+import type { SceneData, SceneField } from '../src/index.ts';
 import { sampleSceneData } from '../../../test-support/scene-data.ts';
-import { builtinSceneTemplate } from '../../../test-support/scene-templates.ts';
 
 const ONLINE = sampleSceneData({ online: true, failed: false });
 const OFFLINE = sampleSceneData({ online: false, failed: false });
@@ -236,98 +235,5 @@ describe('sceneText', () => {
       'online.totalPp',
     ] as const)
       expect([field, sceneText(data, field)]).toEqual([field, null]);
-  });
-});
-
-/** Every template the built-in set has: the results (the cards are style packs). */
-function allTemplates(): SceneTemplate[] {
-  return [builtinSceneTemplate()];
-}
-
-describe('builtinSceneTemplate', () => {
-  it('has the template of the results', () => {
-    expect(builtinSceneTemplate().kind).toBe('results');
-    expect(allTemplates().map((template) => template.id)).toEqual(['results']);
-  });
-
-  it('builds a new template each time, so that callers can change it', () => {
-    const first = builtinSceneTemplate();
-    first.elements.length = 0;
-    expect(builtinSceneTemplate().elements.length).toBeGreaterThan(0);
-  });
-
-  it('uses only the fonts the program ships', () => {
-    for (const template of allTemplates())
-      for (const element of template.elements)
-        expect(element.style.font, `${template.id}/${element.id}`).not.toBe('mono');
-  });
-
-  it('has valid elements in the frame, in time', () => {
-    for (const template of allTemplates()) {
-      const ids = new Set<string>();
-      expect(template.inMs + template.outMs).toBeLessThan(template.idealMs);
-      for (const element of template.elements) {
-        const where = `${template.id}/${element.id}`;
-        expect(ids.has(element.id), where).toBe(false);
-        ids.add(element.id);
-        expect(SCENE_ELEMENT_TYPES, where).toContain(element.type);
-        const { x, y, width, height } = element.rect;
-        expect(width > 0 && height > 0, where).toBe(true);
-        expect(x >= 0 && y >= 0 && x + width <= 1920 && y + height <= 1080, where).toBe(true);
-        // Everything has appeared by the ideal length, before the card fades out.
-        expect(element.enter.delayMs + element.enter.durationMs, where).toBeLessThanOrEqual(
-          template.idealMs - template.outMs,
-        );
-        for (const match of (element.text ?? '').matchAll(/\{([^}]*)\}/g))
-          expect(SCENE_FIELDS, where).toContain(match[1]);
-        if (element.type === 'text') expect(element.text, where).toBeTruthy();
-        if (element.type === 'statGrid') {
-          expect(element.fields?.length, where).toBeGreaterThan(0);
-          for (const { field } of element.fields ?? [])
-            expect(SCENE_FIELDS, where).toContain(field);
-        }
-      }
-    }
-  });
-
-  it('marks what needs the API, and shows it only with the API', () => {
-    const onlineFields = new Set<SceneField>(
-      SCENE_FIELDS.filter(
-        (field) => sceneText(ONLINE, field) !== null && sceneText(OFFLINE, field) === null,
-      ),
-    );
-    const onlineTypes = new Set(['topPlays', 'leaderboardPlace']);
-    for (const template of allTemplates()) {
-      for (const element of template.elements) {
-        const fields = [
-          ...[...(element.text ?? '').matchAll(/\{([^}]*)\}/g)].map((match) => match[1]),
-          ...(element.type === 'statGrid' && element.fields?.every((f) => onlineFields.has(f.field))
-            ? element.fields.map((f) => f.field)
-            : []),
-        ];
-        const needsOnline =
-          onlineTypes.has(element.type) ||
-          fields.some((field) => onlineFields.has(field as SceneField));
-        if (needsOnline)
-          expect(element.requires, `${template.id}/${element.id}`).toContain('online');
-      }
-    }
-  });
-
-  it('shows a failed play on the results with the beatmap’s strain and where it failed instead of pp', () => {
-    const results = builtinSceneTemplate();
-    const ids = (...requirements: SceneRequirement[]) =>
-      results.elements
-        .filter((e) => requirements.every((requirement) => e.requires.includes(requirement)))
-        .map((e) => e.id);
-    // With the strain: the curve with the failure point; without it: the line and the bar.
-    expect(ids('failed', 'strains')).toEqual(['failed-curve', 'failed-at', 'failed-fraction']);
-    expect(ids('failed', 'noStrains')).toEqual(['failed', 'failed-progress']);
-    expect(ids('passed')).toEqual(['pp-box', 'pp', 'fc-pp']);
-    expect(results.elements.find((e) => e.id === 'failed-curve')).toMatchObject({
-      type: 'strainGraph',
-      failPoint: true,
-    });
-    expect(results.elements.some((e) => e.type === 'grade')).toBe(true);
   });
 });
