@@ -4,9 +4,9 @@ import {
   ByteBlocks,
   FILE_BUDGET_BYTES,
   MAX_REQUEST_BYTES,
-  WINDOW_BUDGET_BYTES,
   heldBytes,
 } from '../src/render/media/byte-blocks.ts';
+import { mediaMemory } from '../src/render/media/media-memory.ts';
 
 const MIB = 1024 * 1024;
 
@@ -84,7 +84,7 @@ describe('byte blocks', () => {
   it('keep at most the budget of the window across files', async () => {
     const files = Array.from({ length: 7 }, () => file(FILE_BUDGET_BYTES));
     for (const { blocks } of files) await blocks.prepare(0, FILE_BUDGET_BYTES);
-    expect(7 * FILE_BUDGET_BYTES).toBeGreaterThan(WINDOW_BUDGET_BYTES);
+    expect(7 * FILE_BUDGET_BYTES).toBeGreaterThan(mediaMemory.budget('blocks'));
     // The first file lost its oldest blocks to make room; the last is whole.
     files[0]!.requests.length = 0;
     await files[0]!.blocks.read(0, 10);
@@ -93,6 +93,24 @@ describe('byte blocks', () => {
     await files[6]!.blocks.read(FILE_BUDGET_BYTES - 10, 10);
     expect(files[6]!.requests).toHaveLength(0);
     for (const { blocks } of files) blocks.close();
+  });
+
+  it('let go of blocks at once when the media memory limit is lowered, and keep within the new budget', async () => {
+    const before = mediaMemory.limit;
+    const { blocks } = file(40 * MIB);
+    try {
+      mediaMemory.setLimit(1536 * MIB);
+      await blocks.prepare(0, 30 * MIB);
+      const held = heldBytes();
+      expect(held).toBeGreaterThan(0);
+      // An eighth of 128 MB is 16 MB: what was kept goes down to it with no further read.
+      mediaMemory.setLimit(128 * MIB);
+      expect(heldBytes()).toBeLessThanOrEqual(mediaMemory.budget('blocks'));
+      expect(heldBytes()).toBeLessThan(held);
+    } finally {
+      blocks.close();
+      mediaMemory.setLimit(before);
+    }
   });
 
   it('forget a file that is closed, also what was on its way', async () => {

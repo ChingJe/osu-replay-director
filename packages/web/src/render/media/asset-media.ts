@@ -22,6 +22,7 @@ import { VIDEO_TYPES, animationFrameAt, probeImage } from '@ord/core';
 import type { AssetRef, AvatarRef, ImageInfo } from '@ord/core';
 import { pictureKey, mediaPictureUrl } from './pictures.ts';
 import { FrameCache } from './frame-cache.ts';
+import { mediaMemory } from './media-memory.ts';
 import type { FrameOwner } from './frame-cache.ts';
 import { BROWSER_VIDEO_BACKEND, VideoClip } from './video-clip.ts';
 import type { VideoBackend } from './video-clip.ts';
@@ -100,9 +101,6 @@ const BROWSER_DECODER: PictureDecoder = {
     };
   },
 };
-
-/** How many bytes of decoded frames a window keeps (those an export is drawing aside). */
-const FRAME_BUDGET_BYTES = 384 * 1024 * 1024;
 
 export type PictureStatus = 'loading' | 'ready' | 'missing' | 'failed';
 
@@ -297,9 +295,13 @@ export class AssetMedia {
   /** The names of the files exports load, to name one that cannot be shown. */
   private readonly names = new Map<string, string>();
 
+  /**
+   * `budgetBytes`: how many bytes of decoded frames to keep (those an export is drawing aside);
+   * the frames' share of the media memory limit when not given, as it is now.
+   */
   constructor(
     decoder: PictureDecoder = BROWSER_DECODER,
-    budgetBytes = FRAME_BUDGET_BYTES,
+    budgetBytes: number | (() => number) = () => mediaMemory.budget('frames'),
     videoBackend: VideoBackend = BROWSER_VIDEO_BACKEND,
   ) {
     this.decoder = decoder;
@@ -310,6 +312,11 @@ export class AssetMedia {
   /** The bytes of decoded frames kept. */
   get frameBytes(): number {
     return this.cache.bytes;
+  }
+
+  /** Lets go of frames while over the budget (it was lowered). */
+  trimFrames(): void {
+    this.cache.trim();
   }
 
   /** Tells `listener` whenever a file was loaded or a frame decoded; returns its removal. */
@@ -520,6 +527,11 @@ let shared: AssetMedia | null = null;
 
 /** The window's pictures and videos: the one store every element of the window draws from. */
 export function windowAssetMedia(): AssetMedia {
-  shared ??= new AssetMedia();
+  if (shared === null) {
+    const media = new AssetMedia();
+    // A lower limit takes effect at once, not at the next frame decoded.
+    mediaMemory.onChange(() => media.trimFrames());
+    shared = media;
+  }
   return shared;
 }

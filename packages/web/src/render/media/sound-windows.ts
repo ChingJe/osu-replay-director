@@ -20,9 +20,7 @@ import { fromBase64, soundEndFrame, soundFirstFrame, soundWindowCount } from '@o
 import type { RecordPage, SoundIndexTrack } from '@ord/core';
 import type { MediaFile } from './media-file.ts';
 import { WINDOW_FRAMES } from './sparse-pcm.ts';
-
-/** How many windows of a track are kept (about 128 MB for stereo). */
-export const KEPT_WINDOWS = 32;
+import { windowCache } from './window-cache.ts';
 
 /** A decoded window: its first sample on the track's clock, and its samples by channel. */
 export interface SoundWindow {
@@ -212,13 +210,23 @@ async function packetOf(file: MediaFile, track: number, n: number): Promise<numb
   return page.first + a;
 }
 
-/** One sound track's windows. */
+/** The bytes of a decoded window. */
+function windowBytes(window: SoundWindow | null): number {
+  return window === null ? 0 : window.channels.reduce((sum, channel) => sum + channel.byteLength, 0);
+}
+
+/**
+ * One sound track's windows. The decoded ones are kept for the next time within the media
+ * memory limit, shared by every track of the window (`window-cache.ts`): the window asked for
+ * last is never let go of, and what is farthest from it goes first.
+ */
 export class SoundWindows {
   readonly track: SoundIndexTrack;
   private readonly file: MediaFile;
   private readonly index: number;
   private readonly make: CodecMaker;
   private readonly kept = new Map<number, Promise<SoundWindow | null>>();
+  private closed = false;
 
   constructor(file: MediaFile, index: number, make: CodecMaker = BROWSER_CODEC_MAKER) {
     this.file = file;
@@ -242,27 +250,43 @@ export class SoundWindows {
     return soundWindowCount(this.track);
   }
 
-  /** Window `w` (null when the track has no sound in it); kept for the next time, the oldest let go past `KEPT_WINDOWS`. */
+  /** Window `w` (null when the track has no sound in it); kept for the next time while the media memory allows. */
   window(w: number): Promise<SoundWindow | null> {
+    this.note(w);
     let pending = this.kept.get(w);
-    if (pending !== undefined) {
-      // Most recently used last.
-      this.kept.delete(w);
-      this.kept.set(w, pending);
-      return pending;
-    }
+    if (pending !== undefined) return pending;
     pending = this.decode(w);
-    pending.catch(() => this.kept.delete(w));
+    const decoding = pending;
+    pending.then(
+      (decoded) => {
+        // Counted once it is there; a window let go of or a track closed meanwhile is not.
+        if (!this.closed && this.kept.get(w) === decoding) {
+          windowCache.add(this, w, windowBytes(decoded));
+        }
+      },
+      () => this.kept.delete(w),
+    );
     this.kept.set(w, pending);
-    for (const key of this.kept.keys()) {
-      if (this.kept.size <= KEPT_WINDOWS) break;
-      if (key !== w) this.kept.delete(key);
-    }
     return pending;
+  }
+
+  /**
+   * Notes that the track is read at window `w` now, though it may be read from a copy held
+   * elsewhere: what is farthest from it is let go of first when the memory is short.
+   */
+  note(w: number): void {
+    windowCache.focus(this, w);
+  }
+
+  /** Lets go of the decoded window `w` (the cache's choice); it is decoded again if asked for. */
+  forget(w: number): void {
+    this.kept.delete(w);
   }
 
   /** Lets go of the decoded windows and of the file: nothing is asked of it again. */
   close(): void {
+    this.closed = true;
+    windowCache.drop(this);
     this.kept.clear();
     this.file.close();
   }

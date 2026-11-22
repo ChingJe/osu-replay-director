@@ -1,16 +1,18 @@
 /**
  * The bytes of the files of the asset folder, read a part at a time: `ord://asset/<key>` answers
  * byte ranges, and a window reads the parts it uses in blocks of {@link BLOCK_BYTES}, keeping
- * the most recently used ones within a budget for each file and for the whole window. A run of
+ * the most recently used ones within a budget for each file and for the whole window (the blocks'
+ * share of the media memory limit). A run of
  * blocks that are not there yet is asked for in one request (up to {@link MAX_REQUEST_BYTES}).
  */
+
+import { mediaMemory } from './media-memory.ts';
 
 /** The size of a block, bytes. */
 export const BLOCK_BYTES = 1024 * 1024;
 
-/** The most bytes of blocks kept for one file, and for the window. */
+/** The most bytes of blocks kept for one file. */
 export const FILE_BUDGET_BYTES = 32 * 1024 * 1024;
-export const WINDOW_BUDGET_BYTES = 192 * 1024 * 1024;
 
 /** The most bytes asked for in one request. */
 export const MAX_REQUEST_BYTES = 16 * 1024 * 1024;
@@ -23,6 +25,11 @@ const window = new Map<string, { owner: ByteBlocks; block: number; bytes: Uint8A
 let windowBytes = 0;
 
 let nextOwner = 0;
+
+/** The most bytes of blocks kept for the window, all files together. */
+function windowBudget(): number {
+  return mediaMemory.budget('blocks');
+}
 
 /**
  * The bytes of blocks the window holds now, all files together.
@@ -47,6 +54,17 @@ export class ByteBlocks {
     this.reader = reader;
   }
 
+  /** Lets go of the least recently used blocks of any file while the window is over its budget (it was lowered). */
+  static trimWindow(): void {
+    const budget = windowBudget();
+    for (const [key, entry] of window) {
+      if (windowBytes <= budget) break;
+      window.delete(key);
+      entry.owner.kept -= entry.bytes.length;
+      windowBytes -= entry.bytes.length;
+    }
+  }
+
   private key(block: number): string {
     return `${this.id}:${block}`;
   }
@@ -69,13 +87,13 @@ export class ByteBlocks {
     // Over the file's budget: its own least recently used blocks go, whoever else's come before them.
     this.evict(
       (entry) => entry.owner === this,
-      () => this.kept > FILE_BUDGET_BYTES,
+      () => this.kept > Math.min(FILE_BUDGET_BYTES, windowBudget()),
       block,
     );
     // Over the window's: the least recently used of any file.
     this.evict(
       () => true,
-      () => windowBytes > WINDOW_BUDGET_BYTES,
+      () => windowBytes > windowBudget(),
       block,
     );
   }
@@ -196,3 +214,5 @@ export class ByteBlocks {
     return out;
   }
 }
+
+mediaMemory.onChange(() => ByteBlocks.trimWindow());

@@ -194,6 +194,8 @@ declare global {
         sha256: string,
         track: number,
       ): Promise<{ codec: string; problem: string | null; config: unknown }>;
+      /** The window's media memory: its limit and what each cache holds now, bytes. */
+      memory(): { limit: number; frames: number; blocks: number; windows: number };
     };
     __ordTestPeaks?: {
       /** The waveform peaks of a sound track of the library file `sha256` for the part of it a clip shows. */

@@ -271,6 +271,8 @@ export async function mixMediaOf(
           for (const w of neededWindows(need.plan, key, sound, need.from, need.to)) needed.add(w);
         }
         for (const w of [...needed].sort((a, b) => a - b)) {
+          // Read from a window the sound holds already, or decoded now: the track is in use here.
+          file.windows!.note(w);
           if (!sound.has(w)) {
             let decoded: Awaited<ReturnType<SoundWindows['window']>>;
             try {

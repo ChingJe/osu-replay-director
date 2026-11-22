@@ -6,11 +6,15 @@
  */
 
 import { toBase64 } from '@ord/core';
+import { windowAssetMedia } from './asset-media.ts';
+import { heldBytes } from './byte-blocks.ts';
 import { hashBytes } from './hash-bytes.ts';
+import { mediaMemory } from './media-memory.ts';
 import { MediaFile } from './media-file.ts';
 import { SoundWindows, audioDecoderConfig, soundProblem } from './sound-windows.ts';
 import { TrackDecoder } from './track-decoder.ts';
 import { BROWSER_VIDEO_BACKEND, videoReorder } from './video-clip.ts';
+import { windowCache } from './window-cache.ts';
 
 /** A hash of the pixels of a decoded frame. */
 function hashFrame(frame: VideoFrame): string {
@@ -103,8 +107,18 @@ async function soundSupport(sha256: string, track: number) {
   }
 }
 
+/** The media memory limit and what the caches under it hold now. */
+function memory() {
+  return {
+    limit: mediaMemory.limit,
+    frames: windowAssetMedia().frameBytes,
+    blocks: heldBytes(),
+    windows: windowCache.bytes,
+  };
+}
+
 /** Exposes the hook. Does nothing outside test builds. */
 export function installMediaHook(): void {
   if (!__ORD_TEST_HOOKS__) return;
-  window.__ordTestMedia = { frameHashes, soundWindow, soundWhole, soundSupport };
+  window.__ordTestMedia = { frameHashes, soundWindow, soundWhole, soundSupport, memory };
 }

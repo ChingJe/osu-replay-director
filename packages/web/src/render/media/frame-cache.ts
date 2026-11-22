@@ -28,10 +28,16 @@ export class FrameCache {
   private readonly entries = new Map<string, { owner: FrameOwner; index: number; bytes: number }>();
   private pinned = new Set<string>();
   private used = 0;
-  readonly budget: number;
+  private readonly limit: number | (() => number);
 
-  constructor(budget: number) {
-    this.budget = budget;
+  /** `budget`: the bytes to keep, or what tells them now (a limit the user can change). */
+  constructor(budget: number | (() => number)) {
+    this.limit = budget;
+  }
+
+  /** The bytes the cache may keep now. */
+  get budget(): number {
+    return typeof this.limit === 'number' ? this.limit : this.limit();
   }
 
   /** The bytes of the frames kept. */
@@ -69,9 +75,11 @@ export class FrameCache {
     }
   }
 
-  private trim(): void {
+  /** Forgets old frames while the cache is over its budget (the budget was lowered). */
+  trim(): void {
+    const budget = this.budget;
     for (const [key, entry] of this.entries) {
-      if (this.used <= this.budget) break;
+      if (this.used <= budget) break;
       if (this.pinned.has(key) || entry.owner.shownFrame === entry.index) continue;
       this.entries.delete(key);
       this.used -= entry.bytes;
