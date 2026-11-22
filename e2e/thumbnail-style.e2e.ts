@@ -107,6 +107,29 @@ async function expectPixel(
 /** The region of the pack's title (a text 120 px high from y 200), clear of the layer's text. */
 const PACK_TEXT = { x0: 0.03, y0: 0.29, x1: 0.97, y1: 0.42 };
 
+/**
+ * The Properties column is 300 px wide and nothing of the style's rows spills out of it: no
+ * control reaches past the column's right edge, and the column does not scroll sideways.
+ */
+async function expectRowsFit(): Promise<void> {
+  const found = await page.evaluate(() => {
+    const body = document.querySelector<HTMLElement>('[data-thumb="panel"]')!;
+    const edge = body.getBoundingClientRect();
+    const spilling = [...body.querySelectorAll<HTMLElement>('.studio-row > *')].filter(
+      (node) => node.getBoundingClientRect().right > edge.right + 0.5,
+    ).length;
+    return {
+      width: Math.round(edge.width),
+      scrolls: body.scrollWidth > body.clientWidth,
+      spilling,
+    };
+  });
+  expect(found.width).toBeGreaterThanOrEqual(298);
+  expect(found.width).toBeLessThanOrEqual(300);
+  expect(found.scrolls).toBe(false);
+  expect(found.spilling).toBe(0);
+}
+
 const STYLE_TILE = (id: string) => `[data-thumb="styles"] [data-style="${id}"]`;
 const UNDO = '[data-thumb="undo"]';
 
@@ -300,6 +323,17 @@ describe('a pack of a thumbnail', () => {
     await expectPixel([0.02, 0.02], [0, 0, 0], 70);
     expect(await page.textContent('[data-thumb="panel"]')).toContain('builtin:thumbnail.minimal');
     expect(await page.locator('[data-studio="remove-style-pack"]').count()).toBe(0);
+    await expectRowsFit();
+    // The accent is a swatch beside the theme's role; a label with help is underlined with dots;
+    // what the style needs is listed.
+    expect(await page.locator('[data-thumb="panel"] .studio-swatch').count()).toBe(1);
+    expect(await page.textContent('[data-thumb="panel"] [data-select="option-accent"]')).toContain(
+      'Theme accent',
+    );
+    expect(
+      await page.locator('[data-thumb="panel"] .studio-row__label--help').count(),
+    ).toBeGreaterThan(0);
+    expect(await page.textContent('[data-thumb="panel"]')).toContain('performance, online');
     await shot('thumbnail-style-minimal');
     // An option of it: the divider off takes the bar away.
     await page.click('[data-thumb="panel"] [data-switch="option-divider"]');
@@ -325,6 +359,7 @@ describe('a pack of a thumbnail', () => {
     expect(panel.layers).toEqual(before.layers);
     // The panel is on the right: its stripe is the accent, the left of the canvas is the picture.
     await expectPixel([0.6445, 0.5], accent, 24);
+    await expectRowsFit();
     await shot('thumbnail-style-panel');
     await page.click('[data-thumb="panel"] [data-segmented="option-side"] [data-value="left"]');
     await savedProjectWhen(page, (project) => thumbnailOf(project).options.side === 'left');
@@ -338,6 +373,7 @@ describe('a pack of a thumbnail', () => {
     expect(bold.options).toMatchObject({ dim: 30, big: 'pp', upper: true });
     expect(bold.options).not.toHaveProperty('side');
     expect(bold.layers).toEqual(before.layers);
+    await expectRowsFit();
     await shot('thumbnail-style-bold');
     await page.click(STYLE_TILE(PACK_ID));
     const back = thumbnailOf(

@@ -41,7 +41,7 @@
   grid-row: 2 / -1;
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: 250px minmax(0, 1fr) 344px;
+  grid-template-columns: 250px minmax(0, 1fr) 300px;
   grid-template-rows: auto minmax(0, 1fr);
   grid-template-areas:
     'lib head insp'
@@ -195,14 +195,6 @@
   grid-template-columns: 1fr 1fr;
   gap: var(--space-1);
   padding: 2px var(--space-1-5) var(--space-2);
-}
-.thumb-add .btn {
-  justify-content: flex-start;
-}
-.thumb-add__t {
-  width: 14px;
-  font-family: serif;
-  text-align: center;
 }
 .thumb-layers {
   display: grid;

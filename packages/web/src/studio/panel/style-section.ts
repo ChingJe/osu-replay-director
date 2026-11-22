@@ -23,6 +23,7 @@ import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { icon } from '../../ui/icons.ts';
 import { showToast } from '../../ui/toast.ts';
 import { optionRows } from '../../ui/options-form.ts';
+import type { RoleColours } from '../../ui/options-form.ts';
 import type { FileChooser } from '../../ui/options-form.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { packsFoldKey, packsOpenByDefault, pickerView, styleFoldKey } from '../style-fold.ts';
@@ -188,11 +189,18 @@ function optionSections(
   values: OptionValues,
   onChange: (key: string, value: OptionValue) => void,
   files: FileChooser,
+  roles: RoleColours,
 ): HTMLElement[] {
   return optionGroups(schema, ungrouped).flatMap(([title, specs]) => [
     section(title),
-    ...optionRows(specs, values, onChange, files, schema),
+    ...optionRows(specs, values, onChange, files, schema, roles),
   ]);
+}
+
+/** What the project theme's roles stand for: the swatches of the colour options show them. */
+function roleColours(state: StudioState): RoleColours {
+  const { accent, colours } = state.project.theme;
+  return { accent, text: colours.text, muted: colours.muted, surface: colours.surface };
 }
 
 /**
@@ -258,6 +266,7 @@ export function styleDetails(input: StyleSectionInput): HTMLElement[] {
         input.options,
         input.onOption,
         input.files,
+        roleColours(input.state),
       ),
     );
     // Every style that has options can be put back to their defaults, whoever made it.

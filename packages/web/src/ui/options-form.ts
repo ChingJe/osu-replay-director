@@ -1,10 +1,12 @@
 /**
  * The inspector's form of a style's options, made from the style's option schema (core's
- * `OptionSpec`): a number is a slider with a field, a colour a theme role or a colour of its own,
- * a choice of up to three a segmented control and of more a select, a switch a switch (On or Off), a text or a template a text field, a font a select of the
- * theme's roles and the shipped fonts, a file of the library (`asset`) a picker: a thumbnail,
- * the file's name, "Choose…" (the main process's open dialog) and "Remove". A long text (the text
- * the user adds) is a text area. A new style needs no code here.
+ * `OptionSpec`): a number is a slider with a field; a colour is a theme role or a colour of its
+ * own, shown by a swatch; a choice of up to three short labels is a segmented control, and any
+ * other choice a select; a boolean is a switch (On or Off); a text or a template is a text
+ * field; a font is a select of the theme's roles and the shipped fonts; a file of the library
+ * (`asset`) is a picker: a thumbnail, the file's name, "Choose…" (the main process's open
+ * dialog) and "Remove". A long text (the text the user adds) is a text area. A new style needs
+ * no code here.
  */
 
 import { FONT_IDS, FONT_ROLES, isEnabled } from '@ord/core';
@@ -26,8 +28,8 @@ export function formRow(label: string, control: HTMLElement): HTMLElement {
 
 /**
  * Calls `commit` when the user is done with `field` (it lost the focus, the browser told of a
- * change, or the caller calls the function returned, on Enter) and its text is not the one last committed or drawn. The browser's change event alone
- * would miss text the inspector gave back to a field drawn again while it was typed in (it does
+ * change, or the caller calls the function returned, on Enter) and its text is not the one last
+ * committed or drawn. The browser's change event alone would miss text the inspector gave back to a field drawn again while it was typed in (it does
  * not report a value set by the page), and would leave it uncommitted.
  */
 function whenDone(field: HTMLInputElement | HTMLTextAreaElement, commit: () => void): () => void {
@@ -162,12 +164,28 @@ export function rangeControl(config: {
 }
 
 const COLOUR_ROLES = [
-  { value: 'accent', label: 'Accent' },
-  { value: 'text', label: 'Text' },
-  { value: 'muted', label: 'Muted' },
-  { value: 'surface', label: 'Surface' },
+  { value: 'accent', label: 'Theme accent' },
+  { value: 'text', label: 'Theme text' },
+  { value: 'muted', label: 'Theme muted' },
+  { value: 'surface', label: 'Theme surface' },
   { value: 'custom', label: 'Custom' },
 ] as const;
+
+/** The colours the theme's roles stand for, as the swatch of a colour option shows them. */
+export interface RoleColours {
+  readonly accent: string;
+  readonly text: string;
+  readonly muted: string;
+  readonly surface: string;
+}
+
+/** What a colour option shows for a role when the form is not given the theme's colours. */
+const NO_ROLE_COLOURS: RoleColours = {
+  accent: '#7cc4ff',
+  text: '#f3f5f9',
+  muted: '#a9b1c2',
+  surface: '#14171f',
+};
 
 const FONT_LABELS: Readonly<Record<string, string>> = {
   display: 'Theme display',
@@ -193,8 +211,20 @@ export interface FileChooser {
   thumbnail(sha256: string): HTMLElement;
 }
 
-/** An option of up to this many choices is a segmented control. */
+/**
+ * An option of up to this many choices is a segmented control, when its labels are short
+ * enough (`SEGMENTED_CHARACTERS` in all) to fit the inspector's column side by side.
+ */
 const SEGMENTED_MAX = 3;
+const SEGMENTED_CHARACTERS = 24;
+
+/** Whether a choice of `labels` is shown as a segmented control (see {@link SEGMENTED_MAX}). */
+export function isSegmented(labels: readonly string[]): boolean {
+  return (
+    labels.length <= SEGMENTED_MAX &&
+    labels.reduce((total, label) => total + label.length, 0) <= SEGMENTED_CHARACTERS
+  );
+}
 /** Texts longer than this are written in a text area. */
 const SHORT_TEXT = 200;
 
@@ -254,6 +284,7 @@ function control(
   spec: OptionSpec,
   value: OptionValue,
   files: FileChooser | null,
+  roles: RoleColours,
   onChange: (value: OptionValue) => void,
 ): HTMLElement {
   const name = `option-${spec.key}`;
@@ -271,15 +302,18 @@ function control(
       });
     case 'colour': {
       const custom = typeof value === 'string' && value.startsWith('#');
+      const shown = custom
+        ? (value as string)
+        : (roles[value as keyof RoleColours] ?? roles.accent);
+      // The swatch is the picker: the colour input lies over it, unseen.
       const picker = el('input', {
-        class: 'studio-colour',
-        attrs: {
-          type: 'color',
-          value: custom ? (value as string) : '#ffffff',
-          'aria-label': `${spec.label} colour`,
-        },
+        attrs: { type: 'color', value: shown, 'aria-label': `${spec.label} colour` },
       });
-      picker.hidden = !custom;
+      const swatch = el('span', { class: 'studio-swatch' }, [picker]);
+      swatch.style.background = shown;
+      picker.addEventListener('input', () => {
+        swatch.style.background = picker.value;
+      });
       picker.addEventListener('change', () => onChange(picker.value));
       const select = new Select<string>({
         label: spec.label,
@@ -288,19 +322,17 @@ function control(
         options: COLOUR_ROLES,
         value: custom ? 'custom' : (value as string),
         onChange(role) {
-          if (role === 'custom') {
-            picker.hidden = false;
-            onChange(picker.value);
-          } else {
-            onChange(role);
-          }
+          // A role keeps the colour that was on show until the form is drawn again; a custom
+          // colour starts as that colour too.
+          if (role === 'custom') onChange(picker.value);
+          else onChange(role);
         },
       });
-      return el('div', { class: 'studio-pair' }, [select.element, picker]);
+      return el('div', { class: 'studio-colour-pair' }, [swatch, select.element]);
     }
     case 'enum':
-      // A few short choices are all in view at once; more are in a menu.
-      if (spec.choices.length <= SEGMENTED_MAX) {
+      // A few short choices are all in view at once; more, or longer ones, are in a menu.
+      if (isSegmented(spec.choices.map((choice) => choice.label))) {
         return new Segmented<string>({
           label: spec.label,
           name,
@@ -428,15 +460,22 @@ export function optionRows(
   files: FileChooser | null = null,
   /** Every option of the style, when `schema` is one section of them (`enabledIf` reads the others). */
   all: readonly OptionSpec[] = schema,
+  /** What the theme's roles stand for, for the swatch of a colour option. */
+  roles: RoleColours = NO_ROLE_COLOURS,
 ): HTMLElement[] {
   return schema.map((spec) => {
     const row = formRow(
       spec.label,
-      control(spec, values[spec.key] ?? spec.default, files, (value) => onChange(spec.key, value)),
+      control(spec, values[spec.key] ?? spec.default, files, roles, (value) =>
+        onChange(spec.key, value),
+      ),
     );
     if (spec.help !== undefined) {
       const label = row.querySelector<HTMLElement>('.studio-row__label');
-      if (label !== null) label.dataset.tip = spec.help;
+      if (label !== null) {
+        label.dataset.tip = spec.help;
+        label.classList.add('studio-row__label--help');
+      }
     }
     // A row the other options turn off stays in place but cannot be used.
     if (!rowEnabled(spec, all, values)) {

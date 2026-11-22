@@ -8,8 +8,6 @@
 import { THUMBNAIL_LIMITS, THUMBNAIL_TYPE_NAMES } from '@ord/core';
 import type { AddableThumbnailType, ThumbnailElement } from '@ord/core';
 import { el } from '../dom.ts';
-import { icon } from '../ui/icons.ts';
-import type { IconName } from '../ui/icons.ts';
 import { layerRow } from '../ui/layer-row.ts';
 import type { LayerDrag } from '../ui/layer-row.ts';
 import type { ThumbnailScene } from './render.ts';
@@ -36,14 +34,13 @@ export interface LibraryColumnConfig {
   reorder(moved: string, onto: string): void;
 }
 
-const ADD_BUTTONS: readonly { type: AddableThumbnailType; label: string; icon: IconName | null }[] =
-  [
-    { type: 'text', label: 'Text', icon: null },
-    { type: 'image', label: 'Image…', icon: 'user' },
-    { type: 'rect', label: 'Rectangle', icon: 'layout-grid' },
-    { type: 'badge', label: 'Badge', icon: 'star' },
-    { type: 'mods', label: 'Mods', icon: 'sliders-horizontal' },
-  ];
+const ADD_BUTTONS: readonly { type: AddableThumbnailType; label: string }[] = [
+  { type: 'text', label: 'Text' },
+  { type: 'image', label: 'Image' },
+  { type: 'rect', label: 'Rectangle' },
+  { type: 'badge', label: 'Badge' },
+  { type: 'mods', label: 'Mods' },
+];
 
 export class LibraryColumn {
   readonly element: HTMLElement;
@@ -59,11 +56,11 @@ export class LibraryColumn {
     this.config = config;
     this.styles = el('div', { class: 'thumb-styles', attrs: { 'data-thumb': 'styles' } });
     this.layers = el('div', { class: 'thumb-layers', attrs: { 'data-thumb': 'layers' } });
-    this.addButtons = ADD_BUTTONS.map(({ type, label, icon: name }) => {
+    this.addButtons = ADD_BUTTONS.map(({ type, label }) => {
       const button = el(
         'button',
         { class: 'btn btn--sm', attrs: { type: 'button', 'data-thumb-add': type } },
-        [name === null ? el('b', { class: 'thumb-add__t', text: 'T' }) : icon(name, 'sm'), label],
+        [label],
       );
       button.addEventListener('click', () => config.add(type));
       return button;
