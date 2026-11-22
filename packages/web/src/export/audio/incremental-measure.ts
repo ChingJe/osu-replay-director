@@ -48,8 +48,18 @@ export class MeasureMemory {
     this.#capacity = capacity;
   }
 
-  /** Keeps `record`; the one that was used or made the longest ago goes when there are too many. */
+  /**
+   * Keeps `record`; the one that was used or made the longest ago goes when there are too many.
+   * A kept record of the very same mix is replaced, not kept twice: going back and forth between
+   * two mixes must not push the others out.
+   */
   keep(record: MeasureRecord): void {
+    const same = this.#records.findIndex(
+      (kept) =>
+        kept.checkpoints.length === record.checkpoints.length &&
+        compareSignatures(kept.signature, record.signature).first < 0,
+    );
+    if (same >= 0) this.#records.splice(same, 1);
     this.#records.push(record);
     while (this.#records.length > this.#capacity) this.#records.shift();
   }
