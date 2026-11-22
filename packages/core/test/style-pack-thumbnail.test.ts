@@ -144,6 +144,17 @@ describe('what a thumbnail may read', () => {
     }
   });
 
+  it('needs the pp calculator for the figures and the osu! API for the place on the map', () => {
+    const needs = (text: string) => {
+      const result = validateStylePack(thumbnailPack({}, text), ['style.json']);
+      return result.ok ? result.pack.needs : null;
+    };
+    expect(needs('{token.title} {token.mods}')).toEqual([]);
+    expect(needs('{token.pp}')).toEqual(['performance']);
+    expect(needs('{token.rank}')).toEqual(['online']);
+    expect(needs('{status.top}')).toEqual(['online', 'performance']);
+  });
+
   it('has a token for each short token of a thumbnail’s text, and none for the file name’s', () => {
     const names = Object.keys(THUMBNAIL_VALUES).filter((name) => name.startsWith('token.'));
     expect(names.map((name) => name.slice('token.'.length)).sort()).toEqual(

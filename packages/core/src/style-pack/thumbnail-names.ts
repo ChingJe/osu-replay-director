@@ -8,6 +8,7 @@
 import { tokensFor } from '../text-template.ts';
 import { dict, typesOf } from './catalogue.ts';
 import type { ExprType, NameInfo } from './catalogue.ts';
+import type { StyleNeed } from '../styles/registry.ts';
 
 function info(type: ExprType, description: string): NameInfo {
   return { type, description };
@@ -73,8 +74,35 @@ export const THUMBNAIL_GENERAL_VALUES: ReadonlySet<string> = new Set([
   'beatmap.background',
 ]);
 
-/** What a thumbnail reads by `name` that only thumbnails have: its type; undefined for others. */
-export function thumbnailName(name: string): { type: ExprType; need?: undefined } | undefined {
+/**
+ * What reading a name asks of the application, as the pack's "Needs" says: the figures come from
+ * the pp calculator, the place on the beatmap's leaderboard from the osu! API. The status
+ * (`#1`, a new top play, `FC`) is made of both.
+ */
+const THUMBNAIL_NEEDS: Readonly<Record<string, readonly StyleNeed[]>> = dict<readonly StyleNeed[]>({
+  'token.acc': ['performance'],
+  'token.pp': ['performance'],
+  'token.combo': ['performance'],
+  'token.maxcombo': ['performance'],
+  'token.misses': ['performance'],
+  'token.stars': ['performance'],
+  'token.grade': ['performance'],
+  'token.rank': ['online'],
+  'status.top': ['online', 'performance'],
+  'status.topKind': ['online', 'performance'],
+  'status.misses': ['performance'],
+  'status.list': ['online', 'performance'],
+});
+
+/**
+ * What a thumbnail reads by `name` that only thumbnails have: its type and what it needs;
+ * undefined for others.
+ */
+export function thumbnailName(
+  name: string,
+): { type: ExprType; need?: readonly StyleNeed[] } | undefined {
   const type = THUMBNAIL_VALUES[name];
-  return type === undefined ? undefined : { type };
+  if (type === undefined) return undefined;
+  const need = THUMBNAIL_NEEDS[name];
+  return need === undefined ? { type } : { type, need };
 }
