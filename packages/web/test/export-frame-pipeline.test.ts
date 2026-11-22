@@ -116,8 +116,8 @@ describe.each([1, 2, 5, 12])('the ffmpeg encoder with %i frames allowed in fligh
     expect(log.arrived).toEqual(Array.from({ length: 60 }, (_, index) => index % 251));
     expect(log.corrupted).toEqual([]);
     expect(log.maxInFlight).toBeLessThanOrEqual(limit);
-    // As many as are allowed are on their way when the answers are slow (the point of the limit).
-    expect(log.maxInFlight).toBe(limit);
+    // The sends overlap where they may (that the limit itself is reached is the next test's).
+    expect(log.maxInFlight).toBeGreaterThanOrEqual(Math.min(limit, 2));
     // A buffer of its own for every frame in flight, reused afterwards: memory is the limit's.
     expect(log.buffers.size).toBeLessThanOrEqual(limit + 1);
   });
