@@ -486,14 +486,42 @@ describe('the results card', () => {
 
   it('titles the charts in italic for Arc and as captions in the other looks', () => {
     for (const manifest of CARD_MANIFESTS.filter((entry) => entry.type !== 'results')) {
-      const id = manifest.type === 'playerCard' ? 'chart-title' : 'chart-title';
-      const title = byId(cardFrame(manifest, ONLINE, {}, 2400, themeOf(manifest)), id)!.node;
+      const title = byId(
+        cardFrame(manifest, ONLINE, {}, 2400, themeOf(manifest)),
+        'chart-title',
+      )!.node;
       if (title.type !== 'text') throw new Error('not text');
       expect(title.italic === true, manifest.id).toBe(look(manifest) === 'arc');
       expect(title.uppercase, manifest.id).toBe(
         look(manifest) !== 'arc' && themeOf(manifest).text.uppercaseLabels,
       );
     }
+  });
+
+  it('draws the Arcade panel with its lower right corner cut exactly, leaving no gap', () => {
+    const arcade = CARD_MANIFESTS.find((entry) => entry.id === 'builtin:playerCard.arcade')!;
+    const frame = cardFrame(arcade, ONLINE, {}, arcade.scene!.settle!, themeOf(arcade));
+    const clip = byId(frame, 'panel-clip')!;
+    const plate = byId(frame, 'panel-plate')!;
+    const strip = byId(frame, 'panel-strip')!;
+    const corner = byId(frame, 'panel-corner')!;
+    if (corner.node.type !== 'polygon') throw new Error('the corner is not a polygon');
+    const cut = corner.node.points[2]!;
+    expect(cut).toBeGreaterThan(0);
+    // Two rectangles and a triangle: the plate to the cut, the strip under it up to the corner,
+    // and the slant, whose points run from the strip's right end down to the plate's foot.
+    expect(corner.node.points).toEqual([0, 0, cut, 0, 0, cut]);
+    expect(plate.x).toBe(clip.x);
+    expect(plate.y).toBe(clip.y);
+    expect(plate.node.width).toBe(clip.node.width);
+    expect(strip.x).toBe(plate.x);
+    expect(strip.y).toBe(plate.y + plate.node.height);
+    expect(strip.node.width).toBe(clip.node.width - cut);
+    expect(strip.y + strip.node.height).toBe(clip.y + clip.node.height);
+    expect(corner.x).toBe(strip.x + strip.node.width);
+    expect(corner.y).toBe(strip.y);
+    expect(corner.x + cut).toBe(clip.x + clip.node.width);
+    expect(corner.y + cut).toBe(clip.y + clip.node.height);
   });
 
   it('prints no pp for a previous first place without one', () => {

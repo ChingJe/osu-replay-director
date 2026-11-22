@@ -5,6 +5,7 @@
  */
 
 import type { ComponentTheme } from '../../../theme/theme.ts';
+import type { LookId } from '../cards/tokens.ts';
 
 /** The three sizes of text of the bottom row: a label, a secondary number, a primary number. */
 export interface TypeRamp {
@@ -694,7 +695,7 @@ export interface BackingRule {
 
 export interface SetTokens {
   /** The set's id in the ids of its packs (`arc` in `score.arc`). */
-  readonly id: string;
+  readonly id: LookId;
   /** The set's name, which is the name of each of its packs. */
   readonly name: string;
   /** What the set's layout preset says about itself. */

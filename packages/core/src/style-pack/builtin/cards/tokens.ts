@@ -161,6 +161,9 @@ export interface TopPlayTokens {
   readonly bar: number;
 }
 
+/** The ids of the looks: the last part of the ids of a look's packs. */
+export type LookId = 'arc' | 'block' | 'hairline' | 'arcade';
+
 /** The colours the skills are drawn in on the results' difficulty chart. */
 export interface SkillTokens {
   /** Colour expressions, or `accent` / `text` / `muted` for the card's own. */
@@ -172,7 +175,7 @@ export interface SkillTokens {
 
 export interface CardTokens {
   /** The look's id: the last part of the ids of its packs (`builtin:playerCard.arc`). */
-  readonly id: 'arc' | 'block' | 'hairline' | 'arcade';
+  readonly id: LookId;
   readonly name: string;
   readonly description: string;
   /** The theme the look is made for: its layout preset's. */

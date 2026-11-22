@@ -29,7 +29,7 @@ import type { PlacedElement } from '../layout/layout.ts';
 import type { LayoutRect } from '../layout/resolution.ts';
 import { SET_BOXES, SET_ELEMENT_TYPES } from '../style-pack/builtin/sets/geometry.ts';
 import type { SetElementType } from '../style-pack/builtin/sets/geometry.ts';
-import type { CardTokens } from '../style-pack/builtin/cards/tokens.ts';
+import type { LookId } from '../style-pack/builtin/cards/tokens.ts';
 import { SETS } from '../style-pack/builtin/sets/index.ts';
 import type { SetTokens } from '../style-pack/builtin/sets/token-types.ts';
 import { CLASSIC_THEME, DIRECTOR_THEME } from '../theme/theme.ts';
@@ -69,9 +69,8 @@ const GAME_PROMPTS = [
   element('countdown', 'countdown', 'classic', null),
 ];
 
-/** The Arc cards: the scenes of every layout preset that is not one of a set. */
 /** The three cards of a look of the cards (`arc`, `block`, `hairline` or `arcade`), at their defaults. */
-function cardScenes(look: CardTokens['id']): BuiltinLayoutPreset['scenes'] {
+function cardScenes(look: LookId): BuiltinLayoutPreset['scenes'] {
   return {
     playerCard: { styleId: `builtin:playerCard.${look}`, options: {} },
     beatmapCard: { styleId: `builtin:beatmapCard.${look}`, options: {} },
@@ -111,7 +110,6 @@ const SHOWCASE: BuiltinLayoutPreset = {
       ...GAME_PROMPTS,
       element('mapInfo', 'mapInfo', 'broadcast', box(460, 0, 1000, 120)),
       element('strainGraph', 'strainGraph', 'area', box(14, 180, 320, 200)),
-      // In the gameplay only: the showcase results draw their own leaderboard where it would be.
       element('leaderboard', 'leaderboard', 'avatar', box(6, 396, 340, 440)),
       element('combo', 'combo', 'box', box(580, 996, 220, 64)),
       element('hitError', 'hitError', 'ur', box(820, 972, 280, 92)),
@@ -145,7 +143,7 @@ function setPreset(tokens: SetTokens): BuiltinLayoutPreset {
         ...SET_ELEMENT_TYPES.map((type) => setElement(tokens, type)),
       ],
     },
-    scenes: cardScenes(tokens.id as CardTokens['id']),
+    scenes: cardScenes(tokens.id),
     theme: tokens.theme,
   };
 }
