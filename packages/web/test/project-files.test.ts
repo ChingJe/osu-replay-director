@@ -1,5 +1,6 @@
 /** How the page writes the projects as files and reads them back. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { builtinSceneChoices } from '@ord/core';
 import type { ProjectMeta, ProjectPlay, ReplayInfo } from '@ord/core';
 import {
   flushProjects,
