@@ -386,11 +386,17 @@ export class PreviewTransport {
     const { sound } = this.config;
     if (time !== null) {
       // The sound turned back to a loop's start: the picture goes there too.
-      if (this.loop !== null && time < this.lastClock - this.config.frameMs() * 2) this.seeks++;
+      const turned = time < this.lastClock - this.config.frameMs() * 2;
+      if (this.loop !== null && turned) this.seeks++;
       // A late tick lets the extrapolated clock run past a loop's end before the turn is seen:
       // inside the loop, the clock stops at its end.
       const out = this.loop !== null && this.lastClock <= this.loop.out ? this.loop.out : Infinity;
-      this.lastClock = Math.min(time, duration, out);
+      const next = Math.min(time, duration, out);
+      // The sound's clock is an extrapolation from its latest report, so a report can land a few
+      // milliseconds behind where the last reading was (after a seek, on some systems). Time does
+      // not go back by that much: the clock waits for the sound to catch up, so that the picture
+      // never steps back to the frame before. A real turn back (a loop's) is followed.
+      this.lastClock = turned || next >= this.lastClock ? next : this.lastClock;
       if (
         this.loop === null &&
         (time >= duration - 1e-6 || (!this.soundLost && sound?.drained === true))

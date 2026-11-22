@@ -422,6 +422,27 @@ describe('the preview transport', () => {
     expect(transport.dropped).toBe(0);
   });
 
+  it('does not step the picture back when a report of the sound lands behind the clock', async () => {
+    const { transport, sound, picture, frame } = setUp();
+    transport.seek(1000);
+    transport.play();
+    sound!.ms = 1000;
+    await frame();
+    // The clock reached the next frame, then a report put the sound a few milliseconds behind it.
+    sound!.ms = 1000 + FRAME_MS * 1.2;
+    await frame();
+    sound!.ms = 1000 + FRAME_MS * 0.8;
+    await frame();
+    expect(transport.time).toBeCloseTo(1000 + FRAME_MS * 1.2, 6);
+    sound!.ms = 1000 + FRAME_MS * 2.2;
+    await frame();
+    expect(transport.time).toBeCloseTo(1000 + FRAME_MS * 2.2, 6);
+    const indexes = picture.drawn
+      .filter((entry) => entry.how.jump === 'follow')
+      .map((e) => e.index);
+    expect(indexes).toEqual([...indexes].sort((a, b) => a - b));
+  });
+
   it('drops frames when the picture is slow, and the clock does not wait for it', async () => {
     const { transport, sound, picture, clock, begun, frame } = setUp();
     transport.seek(1000);
