@@ -1,7 +1,8 @@
 /**
  * How much memory the window may spend on decoded media in all: the one number (the studio
  * memory limit of the settings) from which the budgets of the caches that hold decoded video
- * frames, decoded sound windows, the file bytes read for them and the video decoders are taken.
+ * frames, decoded sound windows, the file bytes read for them, the video decoders and the
+ * pictures of the style thumbnails are taken.
  * A cache asks for its budget when it adds something, so a lower limit takes effect at its next
  * addition; the listeners are told at once, so that what is over the new limit goes now.
  *
@@ -24,7 +25,9 @@ const SHARES = {
   /** The video decoders (the frames they work on and refer back to). */
   decoders: 5 / 16,
   /** The decoded windows of the sound tracks of media files. */
-  windows: 3 / 8,
+  windows: 1 / 4,
+  /** The pictures the style thumbnails keep (RGBA bitmaps, 192 MiB at the default limit). */
+  stills: 1 / 8,
 } as const;
 
 export type MediaMemoryKind = keyof typeof SHARES;

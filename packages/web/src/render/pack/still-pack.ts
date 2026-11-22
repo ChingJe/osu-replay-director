@@ -14,6 +14,7 @@ import { REFERENCE_FRAME } from '@ord/core';
 import type { FrameScope } from '@ord/core';
 import type { ComponentTheme, OptionValues } from '@ord/core';
 import { useSoftwareTextCanvases } from '../text-canvas.ts';
+import { mediaMemory } from '../media/media-memory.ts';
 import { PackRenderer } from './pack-renderer.ts';
 import type { PackRendererInit } from './pack-renderer.ts';
 import type { PackSource } from './pack-resources.ts';
@@ -23,12 +24,6 @@ import { StillCache, stillKey } from './still-cache.ts';
 export const STILL_MAX = Object.freeze({ width: 3840, height: 2160 });
 /** How many pictures are kept. */
 const KEPT = 64;
-/**
- * The most bytes of pictures that are kept (RGBA, 4 bytes a pixel): about seven pictures of the
- * largest size, or all 64 miniatures of the picker and a few exports. Without it 64 exports at
- * 3840×2160 (33 MB each) would hold about 2 GB.
- */
-const STILL_BYTES = 256 * 1024 * 1024;
 
 /**
  * The pictures of a still that are not the pack's own (the avatar, the beatmap's background, the
@@ -77,11 +72,18 @@ export class StillPack {
   /** Whether a failure to start the renderer has been warned about since one last started. */
   private warned = false;
   private readonly cache = new StillCache<ImageBitmap>(KEPT, (bitmap) => bitmap.close(), {
-    bytes: STILL_BYTES,
+    // The share of the media memory limit: without a cap 64 exports at 3840×2160 (33 MB each)
+    // would hold about 2 GB.
+    bytes: () => mediaMemory.budget('stills'),
     weigh: (bitmap) => bitmap.width * bitmap.height * 4,
   });
   /** Drawing is one at a time: the renderer is shared. */
   private queue: Promise<unknown> = Promise.resolve();
+
+  constructor() {
+    // A lower limit lets go of pictures at once, not at the next addition.
+    mediaMemory.onChange(() => this.cache.trim());
+  }
 
   /**
    * The one WebGL renderer, made when first needed and again when its context is lost. Drawing is

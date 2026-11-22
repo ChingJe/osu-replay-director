@@ -127,6 +127,22 @@ describe('the one limit the budgets are taken from', () => {
     }
   });
 
+  it('takes the budget of the style thumbnails from the limit, live', () => {
+    const before = mediaMemory.limit;
+    try {
+      mediaMemory.setLimit(DEFAULT_MEDIA_MEMORY_BYTES);
+      expect(mediaMemory.budget('stills')).toBe(192 * MB);
+      let told = 0;
+      const off = mediaMemory.onChange(() => told++);
+      mediaMemory.setLimit(DEFAULT_MEDIA_MEMORY_BYTES * 2);
+      off();
+      expect(told).toBe(1);
+      expect(mediaMemory.budget('stills')).toBe(384 * MB);
+    } finally {
+      mediaMemory.setLimit(before);
+    }
+  });
+
   it('shares the limit among the caches', () => {
     const before = mediaMemory.limit;
     try {
@@ -135,7 +151,8 @@ describe('the one limit the budgets are taken from', () => {
         mediaMemory.budget('frames') +
         mediaMemory.budget('blocks') +
         mediaMemory.budget('decoders') +
-        mediaMemory.budget('windows');
+        mediaMemory.budget('windows') +
+        mediaMemory.budget('stills');
       expect(Math.abs(total - 1000 * MB)).toBeLessThan(4);
       expect(() => mediaMemory.setLimit(0)).toThrow(RangeError);
     } finally {

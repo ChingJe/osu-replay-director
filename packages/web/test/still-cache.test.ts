@@ -37,7 +37,7 @@ describe('StillCache', () => {
   it('lets go of the least recently used beyond its bytes, but keeps the newest whatever its size', () => {
     const released: string[] = [];
     const cache = new StillCache<number>(10, (_value) => released.push(String(_value)), {
-      bytes: 100,
+      bytes: () => 100,
       weigh: (value) => value,
     });
     cache.set('a', 40);
@@ -58,6 +58,25 @@ describe('StillCache', () => {
     cache.set('f', 100);
     cache.set('g', 100);
     expect(cache.size).toBe(1);
+  });
+
+  it('lets go at once when the byte budget is lowered, and follows it live', () => {
+    const released: number[] = [];
+    let budget = 100;
+    const cache = new StillCache<number>(10, (value) => released.push(value), {
+      bytes: () => budget,
+      weigh: (value) => value,
+    });
+    cache.set('a', 40);
+    cache.set('b', 40);
+    expect(released).toEqual([]);
+    budget = 50;
+    cache.trim();
+    expect(released).toEqual([40]);
+    expect(cache.get('b')).toBe(40);
+    budget = 200;
+    cache.set('c', 100);
+    expect(released).toEqual([40]);
   });
 
   it('never keeps more than 64 pictures of a long run of requests', () => {

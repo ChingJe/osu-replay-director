@@ -5,6 +5,7 @@
  * that count what is made and let go of; that real pixels are right is checked on a real
  * renderer (`scene-packs.e2e.ts`).
  */
+import { mediaMemory } from '../src/render/media/media-memory.ts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const fakes = vi.hoisted(() => ({
@@ -253,9 +254,28 @@ describe('drawing one after another', () => {
     for (let i = 0; i < 10; i++) {
       await still.paint(request({ inputs: { time: i }, size: { ...STILL_MAX } }), target);
     }
-    // 256 MB holds 8 of 33 MB: the 2 oldest were closed, and the newest is open.
-    expect(bitmaps.filter((bitmap) => bitmap.closed)).toHaveLength(2);
+    // The budget is 1/8 of the media memory (192 MiB) and holds 6 of 31.6 MiB: the 4 oldest were
+    // closed, and the newest is open.
+    expect(bitmaps.filter((bitmap) => bitmap.closed)).toHaveLength(4);
     expect(bitmaps[9]!.closed).toBe(false);
+  });
+
+  it('lets go of pictures at once when the media memory limit is lowered', async () => {
+    const before = mediaMemory.limit;
+    try {
+      const still = new StillPack();
+      bitmapSize = { ...STILL_MAX };
+      for (let i = 0; i < 4; i++) {
+        await still.paint(request({ inputs: { time: i }, size: { ...STILL_MAX } }), target);
+      }
+      expect(bitmaps.filter((bitmap) => bitmap.closed)).toHaveLength(0);
+      mediaMemory.setLimit(before / 2);
+      // 96 MiB holds 3: the oldest went with no further draw.
+      expect(bitmaps.filter((bitmap) => bitmap.closed)).toHaveLength(1);
+      expect(bitmaps[0]!.closed).toBe(true);
+    } finally {
+      mediaMemory.setLimit(before);
+    }
   });
 
   it('draws a picture it has from its cache, without drawing it again', async () => {

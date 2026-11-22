@@ -5,8 +5,8 @@
 
 /** What a cache holds as a whole, besides how many: the bytes of its values. */
 interface StillBudget<T> {
-  /** The most bytes the cache keeps (the value just added is kept even when it alone is over). */
-  readonly bytes: number;
+  /** The most bytes the cache keeps, asked at each addition and trim (the value just added is kept even when it alone is over). */
+  readonly bytes: () => number;
   /** The bytes a value takes. */
   readonly weigh: (value: T) => number;
 }
@@ -56,10 +56,15 @@ export class StillCache<T> {
     this.entries.delete(key);
     this.entries.set(key, value);
     this.held += this.weight(value);
+    this.trim();
+  }
+
+  /** Lets go of the least recently used while over the limits (also when the byte budget was lowered). */
+  trim(): void {
     for (const [oldest, old] of this.entries) {
       const over =
         this.entries.size > this.limit ||
-        (this.budget !== null && this.held > this.budget.bytes && this.entries.size > 1);
+        (this.budget !== null && this.held > this.budget.bytes() && this.entries.size > 1);
       if (!over) break;
       this.entries.delete(oldest);
       this.held -= this.weight(old);
