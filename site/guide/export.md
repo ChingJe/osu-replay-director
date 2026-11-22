@@ -87,13 +87,20 @@ The **Thumbnail** workspace of the studio (the switch at its top) designs a thum
 
 <Shot name="export-thumbnail" caption="The thumbnail workspace" />
 
-1. Pick a template under **Templates**.
-2. **Add** a text, an image, a rectangle, a badge or the mods.
-3. Drag elements on the canvas to move and resize them; double-click a text to edit it in place.
+1. Pick a look under **Style**. A style is a [style pack](/guide/style-packs) of a thumbnail: it
+   draws the picture under everything else. Bold comes with the application; the **+** next to
+   **Style** imports another one. The style is the bottom row of the layers, locked: it can be hidden
+   but not moved. Select it (or click the canvas where no layer of yours is) to change its options
+   in **Properties**.
+2. **Add** a text, an image, a rectangle, a badge or the mods. These layers are yours: they stay when
+   you change the style.
+3. Drag layers on the canvas to move and resize them; double-click a text to edit it in place.
    Text can contain tokens like `{pp}`, which stay live and fill in from the data.
-4. The tabs at the right are **Properties** (the selected element), **Data** (which play the numbers
-   come from: this project's replay, another replay, or a beatmap) and **YouTube**.
-5. Choose an **Export size**, then **Export PNG**.
+4. The tabs at the right are **Properties** (the selected layer, or the style's options), **Data**
+   (which play the numbers come from: this project's replay, another replay, or a beatmap; a value
+   typed there is used by the style and by your texts alike) and **YouTube**.
+5. Choose an **Export size**, then **Export PNG**. The picture is drawn again at that size, not
+   scaled up.
 
 While nothing is selected, the **?** beside "Select a layer to edit it" in Properties lists the
 shortcuts:
@@ -105,8 +112,9 @@ shortcuts:
 
 Chinese, Japanese and Korean text is drawn in the system's fonts, which differ between computers.
 
-**Save as thumbnail style** keeps the design in a layout preset, so another replay gets the same look
-with its own data.
+**Save as thumbnail style** keeps the design (the style with its options, your layers and the values
+you typed) in a layout preset, so another replay gets the same look with its own data. An imported
+style goes into the layout preset with it.
 
 ## YouTube title and description
 

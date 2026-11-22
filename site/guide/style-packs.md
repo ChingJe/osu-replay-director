@@ -1,12 +1,14 @@
 # Style packs
 
 A **style** decides how an element or a card looks: the combo counter, the leaderboard, the player
-card at the start. The app comes with built-in styles, and **style packs** add more. A pack is one
-`.ordstyle` file.
+card at the start, the picture under a thumbnail. The app comes with built-in styles, and **style
+packs** add more. A pack is one `.ordstyle` file.
 
 ## Choose a style
 
 1. Open the [studio](/guide/studio) and select an element on the monitor, or a card on the timeline.
+   For a thumbnail, open the [thumbnail workspace](/guide/export#thumbnail): its styles are the
+   tiles at the left.
 2. In the inspector, find the **Style** section. It shows a tile for each style of that kind of
    element.
 3. Click a tile to use that style.
