@@ -1,7 +1,8 @@
 /**
  * A thumbnail as a PNG file: drawn again at the size chosen (not scaled from the editor's
- * canvas) on an offscreen canvas kept in memory (no graphics card), so that the same design,
- * data and pictures give the same bytes each time.
+ * canvas) on an offscreen canvas kept in memory: the style's picture by the style pack's
+ * renderer at that size, the layers on top by Canvas 2D. The same design, data and pictures give
+ * the same bytes each time (on the same computer and version).
  */
 
 import { THUMBNAIL_FRAME } from '@ord/core';
@@ -21,7 +22,9 @@ async function thumbnailPng(
   // Read back often: the browser keeps it in memory rather than on the graphics card.
   const context = canvas.getContext('2d', { willReadFrequently: true });
   if (context === null) throw new Error('The thumbnail cannot be drawn here.');
-  renderThumbnail(context, scene, size.width / THUMBNAIL_FRAME.width);
+  if ((await renderThumbnail(context, scene, size.width / THUMBNAIL_FRAME.width)) === null) {
+    throw new Error('The thumbnail cannot be drawn here.');
+  }
   const blob = await canvas.convertToBlob({ type: 'image/png' });
   return new Uint8Array(await blob.arrayBuffer());
 }

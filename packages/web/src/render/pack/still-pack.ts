@@ -32,6 +32,8 @@ const KEPT = 64;
 export interface StillPictures {
   readonly identity: string;
   readonly of: PackRendererInit['pictures'];
+  /** Called once the picture is drawn (or could not be): lets go of what `of` made for it. */
+  readonly release?: () => void;
 }
 
 export interface StillRequest {
@@ -104,33 +106,40 @@ export class StillPack {
   }
 
   /**
-   * Draws the picture `request` asks for onto `target` at its top left, from the cache when it
-   * has been drawn. Throws when the pack cannot be drawn or the size is beyond {@link STILL_MAX}.
-   * Pictures are drawn one at a time: when it is a request's turn and `wanted` says it is no
-   * longer, nothing is drawn (a tile that was replaced while it waited), so that a run of
-   * requests that each supersede the last costs one draw.
+   * The picture `request` asks for, from the cache when it has been drawn; the caller must not
+   * close it (the cache owns it). Throws when the pack cannot be drawn or the size is beyond
+   * {@link STILL_MAX}. Pictures are drawn one at a time: when it is a request's turn and `wanted`
+   * says it is no longer, nothing is drawn and the result is null (a tile that was replaced while
+   * it waited), so that a run of requests that each supersede the last costs one draw.
    */
-  async paint(
+  async picture(
     request: StillRequest,
-    target: CanvasRenderingContext2D,
     wanted: () => boolean = () => true,
-  ): Promise<void> {
+  ): Promise<ImageBitmap | null> {
     const { width, height } = request.size;
     if (!(width >= 1 && height >= 1 && width <= STILL_MAX.width && height <= STILL_MAX.height)) {
       throw new RangeError(`A still picture is from 1×1 to ${STILL_MAX.width}×${STILL_MAX.height}`);
     }
     const key = stillRequestKey(request);
     const kept = this.cache.get(key);
-    if (kept !== undefined) {
-      target.drawImage(kept, 0, 0);
-      return;
-    }
+    if (kept !== undefined) return kept;
     const made = this.queue.then(() => {
       if (!wanted()) return null;
       return this.cache.get(key) ?? this.draw(request, key);
     });
     this.queue = made.catch(() => {});
-    const picture = await made;
+    return made;
+  }
+
+  /**
+   * Draws the picture `request` asks for onto `target` at its top left (see {@link picture}).
+   */
+  async paint(
+    request: StillRequest,
+    target: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
+    wanted: () => boolean = () => true,
+  ): Promise<void> {
+    const picture = await this.picture(request, wanted);
     if (picture !== null) target.drawImage(picture, 0, 0);
   }
 
@@ -169,6 +178,7 @@ export class StillPack {
       painter.destroy();
       holder.destroy();
       texture.destroy(true);
+      request.pictures.release?.();
     }
   }
 }

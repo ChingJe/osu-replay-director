@@ -8,12 +8,13 @@
  * it draws what a later one would.
  */
 
-import { thumbnailAssetHashes } from '@ord/core';
+import { jobAssetHashes, thumbnailAssetHashes } from '@ord/core';
 import type { BeatmapIds, ThumbnailDesign, ThumbnailSource } from '@ord/core';
 import type { LibraryIndex } from '../library/library-index.ts';
 import { describeError } from '../messages.ts';
 import { DifficultyLoader } from '../library/difficulty-loader.ts';
 import type { ToastKind } from '../messages.ts';
+import { currentStyles } from '../render/pack/installed-packs.ts';
 import { PictureCache, assetPictureUrl } from './pictures.ts';
 import type { ThumbnailPictures } from './render.ts';
 import { loadReplayOnline } from './replay-online.ts';
@@ -163,7 +164,13 @@ export class ThumbnailSources {
 
   /** Reads the files of the asset folder `design` shows, and lets go of those it does not. */
   private readAssets(design: Readonly<ThumbnailDesign>): void {
-    const hashes = [...thumbnailAssetHashes(design)];
+    // The layers' pictures and the files the style's options name (a custom background).
+    const hashes = [
+      ...new Set([
+        ...thumbnailAssetHashes(design),
+        ...jobAssetHashes({ thumb: design }, currentStyles()),
+      ]),
+    ];
     const data = this.data;
     this.wanted = new Set(
       [data?.backgroundUrl ?? null, data?.avatarUrl ?? null, ...hashes.map(assetPictureUrl)].filter(

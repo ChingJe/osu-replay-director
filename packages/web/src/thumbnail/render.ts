@@ -1,23 +1,17 @@
 /**
- * Draws a thumbnail: its design filled in with a play's data, at any scale of the 1280×720
- * reference canvas (the editor's canvas, a template's miniature, an export at 1920×1080 or
- * 3840×2160). The same design, data and pictures draw the same picture each time.
+ * Draws a thumbnail: the picture of its style (`style-layer.ts`), then its layers filled in with
+ * a play's data, at any scale of the 1280×720 reference canvas (the editor's canvas, a style's
+ * miniature, an export at 1920×1080 or 3840×2160). The same design, data and pictures draw the
+ * same picture each time.
  */
 
 import { THUMBNAIL_FRAME, badgeText, formatTemplate } from '@ord/core';
-import type { ThumbnailData, ThumbnailDesign, ThumbnailElement } from '@ord/core';
+import type { ComponentTheme, ThumbnailData, ThumbnailDesign, ThumbnailElement } from '@ord/core';
 import type { Box, Canvas2D } from './paint.ts';
 import { layoutText, measureWith, drawText, textBox } from './render-text.ts';
-import {
-  badgeBox,
-  drawBackground,
-  drawBadge,
-  drawImage,
-  drawMods,
-  drawRect,
-  modsLayout,
-} from './render-shapes.ts';
+import { badgeBox, drawBadge, drawImage, drawMods, drawRect, modsLayout } from './render-shapes.ts';
 import type { Picture } from './render-shapes.ts';
+import { styleBitmap, styleRequest } from './style-layer.ts';
 
 /** The pictures a thumbnail shows, decoded. */
 export interface ThumbnailPictures {
@@ -33,8 +27,8 @@ export interface ThumbnailPictures {
 export interface ThumbnailScene {
   readonly design: Readonly<ThumbnailDesign>;
   readonly data: Readonly<ThumbnailData>;
-  /** The accent of the video's component theme. */
-  readonly accent: string;
+  /** The video's component theme: the style reads it, the layers take its accent. */
+  readonly theme: Readonly<ComponentTheme>;
   readonly pictures: ThumbnailPictures;
 }
 
@@ -55,13 +49,8 @@ export function shownText(
   return null;
 }
 
-/** The picture an element shows, among `pictures`. */
+/** The picture a layer shows, among `pictures`. */
 function pictureOf(element: Readonly<ThumbnailElement>, pictures: ThumbnailPictures) {
-  if (element.type === 'bg') {
-    return element.source === 'beatmap'
-      ? pictures.background
-      : (pictures.assets.get(element.source.sha256) ?? null);
-  }
   if (element.type === 'image') {
     return element.source === 'avatar'
       ? pictures.avatar
@@ -71,38 +60,69 @@ function pictureOf(element: Readonly<ThumbnailElement>, pictures: ThumbnailPictu
 }
 
 /**
- * Draws `scene` on `context` (a canvas of `scale` times the reference size), back to front;
- * `skip` names an element whose text is not drawn (it is being typed in place). The boxes of the
- * elements, reference pixels, as drawn (before their rotation); hidden ones too.
+ * Draws `scene` on `context` (a canvas of `scale` times the reference size): black, the style's
+ * picture (unless it is hidden), then the layers back to front; `skip` names a layer whose text
+ * is not drawn (it is being typed in place). Resolves to the boxes of the layers, reference
+ * pixels, as drawn (before their rotation); hidden ones too. `wanted` says whether the result is
+ * still wanted when it is the style's turn to be drawn: when it is not, nothing is drawn and the
+ * result is null.
  */
-export function renderThumbnail(
+export async function renderThumbnail(
   context: Canvas2D,
   scene: ThumbnailScene,
   scale: number,
   skip: string | null = null,
-): Map<string, Box> {
-  const { design, data, accent, pictures } = scene;
+  wanted: () => boolean = () => true,
+): Promise<Map<string, Box> | null> {
   const width = Math.round(THUMBNAIL_FRAME.width * scale);
   const height = Math.round(THUMBNAIL_FRAME.height * scale);
+  // The style's picture is made first (it may be drawn only when its turn comes); the canvas is
+  // not touched until it is there, so that a canvas being redrawn is never shown blank.
+  const style = await styleFor(scene, { width, height }, wanted);
+  if (style === undefined) return null;
   context.setTransform(1, 0, 0, 1, 0, 0);
   context.globalAlpha = 1;
   context.filter = 'none';
   context.fillStyle = '#000000';
   context.fillRect(0, 0, width, height);
+  if (style !== null) context.drawImage(style, 0, 0);
+  return renderLayers(context, scene, scale, skip);
+}
+
+/** The style's picture; null when there is none to draw, undefined when it is no longer wanted. */
+async function styleFor(
+  scene: ThumbnailScene,
+  size: { width: number; height: number },
+  wanted: () => boolean,
+): Promise<ImageBitmap | null | undefined> {
+  const request = styleRequest(scene, size);
+  if (request === null) return null;
+  // A picture that could not be drawn is null; one no longer wanted is not drawn at all.
+  const picture = await styleBitmap(request, wanted);
+  return picture ?? (wanted() ? null : undefined);
+}
+
+/**
+ * Draws the layers of `scene` on `context` (a canvas of `scale` times the reference size) back to
+ * front, over what is there. Returns the layers' boxes (see {@link renderThumbnail}).
+ */
+function renderLayers(
+  context: Canvas2D,
+  scene: ThumbnailScene,
+  scale: number,
+  skip: string | null = null,
+): Map<string, Box> {
+  const { design, data, theme, pictures } = scene;
+  const accent = theme.accent;
   const boxes = new Map<string, Box>();
   const player = data.values.player ?? '';
-  for (const element of design.elements) {
+  for (const element of design.layers) {
     context.save();
     context.setTransform(scale, 0, 0, scale, 0, 0);
     context.shadowColor = 'transparent';
     let draw: (() => void) | null = null;
     let box: Box;
     switch (element.type) {
-      case 'bg':
-        box = { x: 0, y: 0, w: THUMBNAIL_FRAME.width, h: THUMBNAIL_FRAME.height };
-        draw = () =>
-          drawBackground(context, element, pictureOf(element, pictures), { width, height, scale });
-        break;
       case 'text': {
         const layout = layoutText(
           shownText(element, data)!,
@@ -138,7 +158,7 @@ export function renderThumbnail(
     }
     boxes.set(element.id, { x: box.x, y: box.y, w: box.w, h: box.h });
     if (!element.hidden && draw !== null) {
-      if (element.rotation !== 0 && element.type !== 'bg') {
+      if (element.rotation !== 0) {
         const cx = box.x + box.w / 2;
         const cy = box.y + box.h / 2;
         context.translate(cx, cy);

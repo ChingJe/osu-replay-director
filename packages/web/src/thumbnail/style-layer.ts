@@ -1,0 +1,152 @@
+/**
+ * The picture a thumbnail's style draws under the user's layers: the style pack (built in or
+ * installed) of the design, drawn by `StillPack` with the values the thumbnail's data gives
+ * (`thumbnailValues`), the theme and the pictures the thumbnail shows. The same design, data,
+ * theme and pictures give the same pixels at a size, wherever and however often it is drawn.
+ */
+
+import { Texture } from 'pixi.js';
+import { BUILTIN_PACKS, THUMBNAIL_TYPE, resolveThumbnailStyle, thumbnailValues } from '@ord/core';
+import type { ImageRef, StyleWarning, Value } from '@ord/core';
+import { currentStyles, installedPacks } from '../render/pack/installed-packs.ts';
+import { fillTemplates, liveTemplates } from '../render/pack/pack-params.ts';
+import type { PackSource } from '../render/pack/pack-resources.ts';
+import { stillPack } from '../render/pack/still-pack.ts';
+import type { StillPictures, StillRequest } from '../render/pack/still-pack.ts';
+import { loadThumbnailFonts } from './fonts.ts';
+import type { Picture } from './render-shapes.ts';
+import type { ThumbnailPictures, ThumbnailScene } from './render.ts';
+
+/** The pack of the thumbnail style `styleId`: a built-in one or an installed one. */
+function packOf(styleId: string): PackSource | undefined {
+  const installed = installedPacks().find((entry) => entry.manifest.id === styleId);
+  const pack = installed ?? BUILTIN_PACKS.find((entry) => entry.manifest.id === styleId);
+  if (pack === undefined || pack.manifest.type !== THUMBNAIL_TYPE) return undefined;
+  return { sha256: installed?.sha256 ?? null, manifest: pack.manifest };
+}
+
+/** The ids of pictures, so that a picture is known by what it is, not by its place. */
+const IDS = new WeakMap<object, number>();
+let made = 0;
+
+function idOf(picture: Picture | null): string {
+  if (picture === null) return '-';
+  let id = IDS.get(picture);
+  if (id === undefined) {
+    id = made++;
+    IDS.set(picture, id);
+  }
+  return String(id);
+}
+
+/** The pictures of a thumbnail as the pack reads them: its avatar, background and library files. */
+function stillPictures(pictures: ThumbnailPictures): StillPictures {
+  const textures: Texture[] = [];
+  const textureOf = (picture: Picture | null): { texture: Texture; slice: null } | null => {
+    if (picture === null) return null;
+    const texture = Texture.from(picture);
+    textures.push(texture);
+    return { texture, slice: null };
+  };
+  const identity = [
+    idOf(pictures.avatar),
+    idOf(pictures.background),
+    ...[...pictures.assets].map(([hash, picture]) => `${hash}=${idOf(picture)}`).sort(),
+  ].join('|');
+  return {
+    identity,
+    of: (ref: ImageRef) => {
+      if (ref.source === 'avatar') return textureOf(pictures.avatar);
+      if (ref.source === 'beatmap') return textureOf(pictures.background);
+      if (ref.source === 'library') return textureOf(pictures.assets.get(ref.id) ?? null);
+      return null;
+    },
+    release: () => {
+      for (const texture of textures) texture.destroy(true);
+      textures.length = 0;
+    },
+  };
+}
+
+/** What the pack reads of `scene`: the thumbnail's values and the two pictures it may show. */
+function valuesOf(scene: ThumbnailScene): Map<string, Value> {
+  const values = thumbnailValues(scene.data);
+  const { pictures } = scene;
+  values.set(
+    'player.avatar',
+    pictures.avatar === null ? null : { kind: 'image', source: 'avatar', id: 'avatar' },
+  );
+  values.set(
+    'beatmap.background',
+    pictures.background === null ? null : { kind: 'image', source: 'beatmap', id: 'background' },
+  );
+  return values;
+}
+
+/**
+ * The style `scene`'s design names, as it is drawn now: the style it has, or the default's when
+ * its pack is not installed (`warning` says so).
+ */
+export function resolvedStyle(scene: Pick<ThumbnailScene, 'design'>): {
+  styleId: string;
+  options: ThumbnailScene['design']['options'];
+  warning: StyleWarning | null;
+} {
+  const { design, warning } = resolveThumbnailStyle(scene.design, currentStyles());
+  return { styleId: design.styleId, options: design.options, warning };
+}
+
+/**
+ * The request for the picture of `scene`'s style at `size` pixels; null when there is none to
+ * draw (the style is hidden, or no pack is found for it).
+ */
+export function styleRequest(
+  scene: ThumbnailScene,
+  size: { readonly width: number; readonly height: number },
+): StillRequest | null {
+  if (scene.design.styleHidden) return null;
+  const { styleId, options } = resolvedStyle(scene);
+  const pack = packOf(styleId);
+  if (pack === undefined) return null;
+  const values = valuesOf(scene);
+  const live = liveTemplates(pack.manifest, options);
+  return {
+    pack,
+    options,
+    theme: scene.theme,
+    pictures: stillPictures(scene.pictures),
+    fill: (frame) => {
+      frame.values = values;
+      frame.time = 0;
+      fillTemplates(frame.params as Map<string, Value>, live, scene.data.values);
+    },
+    inputs: { values: [...values], texts: scene.data.values },
+    size,
+  };
+}
+
+/**
+ * The picture of `request` (see `StillPack.picture`), once the shipped fonts are loaded: a picture
+ * drawn before them would be kept, in the fallback font, for every later request. Null when the
+ * style could not be drawn (it is warned about once for each pack): the thumbnail is then its
+ * layers on black.
+ */
+export async function styleBitmap(
+  request: StillRequest,
+  wanted: () => boolean,
+): Promise<ImageBitmap | null> {
+  try {
+    await loadThumbnailFonts();
+    return await stillPack().picture(request, wanted);
+  } catch (error) {
+    const id = request.pack.manifest.id;
+    if (!failed.has(id)) {
+      failed.add(id);
+      console.warn(`The thumbnail style ${id} could not be drawn.`, error);
+    }
+    return null;
+  }
+}
+
+/** The styles whose failure has been warned about. */
+const failed = new Set<string>();
