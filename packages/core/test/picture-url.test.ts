@@ -61,6 +61,9 @@ const REFUSED = [
   'https://assets.ppy.sh/beatmaps/3001/audio/preview.mp3',
   'https://assets.ppy.sh/Profile-Badges/1.png',
   // Ways out of a folder.
+  'https://assets.ppy.sh/profile-badges/%252e%252e/other/1.png',
+  'https://assets.ppy.sh/profile-badges/a%00.png',
+  'https://assets.ppy.sh/profile-badges/a%25.png',
   'https://assets.ppy.sh/profile-badges/../other/1.png',
   'https://assets.ppy.sh/profile-badges/%2e%2e/other/1.png',
   'https://assets.ppy.sh/profile-badges/%2E%2E/other/1.png',

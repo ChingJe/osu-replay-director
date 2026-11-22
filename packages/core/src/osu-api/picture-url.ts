@@ -11,8 +11,8 @@
 /** What a picture of the website is, which sets how large it may be. */
 export type WebsitePictureKind = 'avatar' | 'cover' | 'badge' | 'beatmapCover';
 
-/** The rest of an address after its folder: printable characters, and no way out of the folder. */
-const REST = String.raw`(?!.*(?:\.\.|\\|%2[eEfF]|%5[cC]))[\x21-\x7e]{0,2000}`;
+/** The rest of an address after its folder: printable characters, and no way out of the folder (and no `%00` or `%25`, which a second decoding could turn into one). */
+const REST = String.raw`(?!.*(?:\.\.|\\|%00|%25|%2[eEfF]|%5[cC]))[\x21-\x7e]{0,2000}`;
 
 /** The folders of the image hosts, with what lives in each. */
 const FOLDERS: readonly { kind: WebsitePictureKind; pattern: RegExp }[] = [
