@@ -20,7 +20,7 @@ describe('a window in the background', () => {
       const window = BrowserWindow.getAllWindows()[0]!;
       return {
         visible: window.isVisible(),
-        opacity: window.getOpacity(),
+        x: window.getBounds().x,
         focused: window.isFocused(),
       };
     });
