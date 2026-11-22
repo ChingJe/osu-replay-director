@@ -244,7 +244,7 @@ Moves: the `key` of a moving item may read `name`, `live`, `rank`.
 | Field | Type | Unit | Meaning |
 | --- | --- | --- | --- |
 | `x` | `number` | - | Where the tick is along the curve, 0 to 1. |
-| `label` | `text` | - | The time of the tick, `m:ss`. |
+| `label` | `text` | - | The time of the tick since the first strain section, `m:ss`. |
 
 ### `play.judgements`
 
@@ -364,7 +364,7 @@ text each is written as on the cards is the `<field>.text` below.
 | `player.monthlyPlays.span` | `text` | - | `online` | The years `player.monthlyPlays` covers. |
 | `beatmap.strainCurve` | `list` | - | `performance` | The beatmap’s strain over time, one item per section; empty for fewer than two sections. A map of more than 4,000 sections lists the first 4,000, still placed along the whole map (`x`), so the curve stops short of the right edge. |
 | `beatmap.strainCurve.flashlight` | `boolean` | - | `performance` | True when the beatmap’s strain has a flashlight skill (the play has Flashlight), so that a legend lists it. |
-| `beatmap.strainCurve.ticks` | `list` | - | `performance` | The ticks of the time axis under `beatmap.strainCurve`: every 15, 30, 60, 120, 300 or 600 seconds, the shortest step that makes at most six; empty without strain data. |
+| `beatmap.strainCurve.ticks` | `list` | - | `performance` | The ticks of the time axis under `beatmap.strainCurve`: every 15, 30, 60, 120, 300 or 600 seconds from the first strain section (not from time 0 of the play), the shortest step that makes at most six; empty without strain data. |
 | `play.judgements` | `list` | - | - | The four judgements of the play: 300, 100, 50 and miss, each with its share of all of them. |
 | `play.judgements.total` | `number` | - | - | How many judgements the play has in all: the four counts added up. |
 | `play.judgements.used` | `number` | - | - | How many of the judgements have a count. |

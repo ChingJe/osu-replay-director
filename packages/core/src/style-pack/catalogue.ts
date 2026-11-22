@@ -526,7 +526,7 @@ export const LIST_FIELD_INFO: Readonly<Record<string, Readonly<Record<string, Na
   }),
   'beatmap.strainCurve.ticks': fields({
     x: field('number', 'Where the tick is along the curve, 0 to 1.'),
-    label: field('text', 'The time of the tick, `m:ss`.'),
+    label: field('text', 'The time of the tick since the first strain section, `m:ss`.'),
   }),
   'play.judgements': fields({
     name: field('text', 'The judgement’s name: `300`, `100`, `50` or `Miss`.'),

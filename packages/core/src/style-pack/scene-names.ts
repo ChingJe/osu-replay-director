@@ -120,7 +120,7 @@ export const SCENE_VALUE_INFO: Readonly<Record<string, SceneNameInfo>> = dict<Sc
   ),
   'beatmap.strainCurve.ticks': sceneField(
     'list',
-    'The ticks of the time axis under `beatmap.strainCurve`: every 15, 30, 60, 120, 300 or 600 seconds, the shortest step that makes at most six; empty without strain data.',
+    'The ticks of the time axis under `beatmap.strainCurve`: every 15, 30, 60, 120, 300 or 600 seconds from the first strain section (not from time 0 of the play), the shortest step that makes at most six; empty without strain data.',
     { need: 'performance' },
   ),
   'play.judgements': sceneField(
