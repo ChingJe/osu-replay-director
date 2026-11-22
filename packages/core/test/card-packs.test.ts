@@ -396,3 +396,25 @@ describe('the results card', () => {
     });
   });
 });
+
+describe('every card in every state', () => {
+  it('draws no text with an expression left in it', () => {
+    for (const manifest of CARD_MANIFESTS) {
+      for (const state of statesOf(manifest)) {
+        const time = timeOf(state, manifest);
+        const frame = cardFrame(manifest, state.data, state.options, time, themeOf(manifest));
+        for (const { node } of placed(frame)) {
+          if (node.type !== 'text') continue;
+          const where = `${manifest.id} ${state.name} ${node.id}`;
+          expect(node.text, where).not.toMatch(/[{}]/);
+        }
+      }
+    }
+  });
+
+  it('draws the counts of the pp label as a number', () => {
+    const frame = cardFrame(RESULTS, ONLINE, {}, RESULTS.scene!.settle!, theme);
+    const text = byId(frame, 'pp-label-text')!.node;
+    expect(text.type === 'text' && text.text).toBe('584pp');
+  });
+});
