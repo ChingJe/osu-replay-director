@@ -1,29 +1,29 @@
 // End-to-end check of the studio's thumbnail workspace, on a synthetic map played by Auto: the
 // "Thumbnail" switch shows it (the playback paused, and no key of the player reaching it, even
-// from a focused button, checkbox or slider); each template applies (screenshots of each); a
-// title is typed in place on the canvas; an element is dragged, and the drag undone; changes of
-// a text's style made one after another all stay; a token is typed in by hand in the Data tab;
+// from a focused button, checkbox or slider); the Bold style is drawn under the layers (a
+// screenshot); a text layer is added and its text typed in place on the canvas; a layer is
+// dragged, and the drag undone; changes of a text's style made one after another all stay; a token is typed in by hand in the Data tab;
 // the PNG export (through the save dialog, answered by the test) writes a 1280×720 PNG, the same
 // bytes twice, also when it starts before another source's data is read; the YouTube tab fills
 // in its templates with the thumbnail's data as they are typed (keys typed never reaching the
 // player, a redraw never losing what is typed), inserts tokens at the caret, counts and warns,
-// copies the text filled in and undoes typing as one step; and the design and the YouTube
-// templates saved as a thumbnail style come back when that layout preset is applied.
+// copies the text filled in and undoes typing as one step; and the design (style, layers, typed
+// values) and the YouTube templates saved as a thumbnail style come back when that layout preset
+// is applied. The style's own checks (another style, hiding it, the export at each size) are in
+// `thumbnail-style.e2e.ts`.
 // Screenshots go to test-results/e2e.
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { DEFAULT_YOUTUBE_TEMPLATES } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { makeZip } from '../test-support/archives.ts';
-import { osuFile } from '../test-support/osu-file.ts';
-import { answerImportDialog, launchApp } from './launch.ts';
+import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { nextFrames } from './layout.ts';
 import { playbackSnapshot, waitForPlayback } from './player.ts';
 import type { PlaybackSnapshot } from './player.ts';
-import { clickTrackWav } from './synthetic-map.ts';
 import { saveShot } from './shots.ts';
+import { openThumbnailStudio } from './thumbnail-setup.ts';
 import { layoutPresetNamed } from './saved.ts';
 
 /** How long the page is watched for something that must not happen (a longer time is only safer). */
@@ -31,28 +31,6 @@ const QUIET_MS = 300;
 
 let launched: LaunchedApp;
 let page: Page;
-
-function mapFile(): string {
-  const hitObjects: string[] = [];
-  for (let time = 1000; time <= 12_000; time += 400) {
-    const k = hitObjects.length;
-    hitObjects.push(`${80 + ((k * 97) % 350)},${80 + ((k * 61) % 220)},${time},1,0`);
-  }
-  return osuFile({
-    general: { AudioFilename: 'click.wav', AudioLeadIn: 0, Mode: 0 },
-    metadata: {
-      Title: 'Thumbnail Song',
-      Artist: 'Synthetic Artist',
-      Creator: 'Test Mapper',
-      Version: 'Short',
-      BeatmapID: '777',
-      BeatmapSetID: '4242',
-    },
-    difficulty: { HPDrainRate: 4, CircleSize: 4, OverallDifficulty: 6, ApproachRate: 8 },
-    timingPoints: ['0,500,4,1,0,70,1,0'],
-    hitObjects,
-  });
-}
 
 async function shot(name: string): Promise<void> {
   // The canvas is drawn once its fonts have loaded and the play's data is read.
@@ -139,26 +117,7 @@ async function exportTo(file: string): Promise<Buffer> {
 beforeAll(async () => {
   launched = await launchApp();
   page = launched.page;
-  await page.setViewportSize({ width: 1600, height: 900 });
-  const archive = path.join(launched.tempDir, 'picked', 'Synthetic Artist - Thumbnail Song.osz');
-  await mkdir(path.dirname(archive), { recursive: true });
-  await writeFile(
-    archive,
-    makeZip([
-      { name: 'Synthetic Artist - Thumbnail Song (Test Mapper) [Short].osu', data: mapFile() },
-      { name: 'click.wav', data: clickTrackWav(16_000), deflate: true },
-    ]),
-  );
-  await answerImportDialog(launched.app, [archive]);
-  await page.waitForSelector('#beatmap-sets[data-state="ready"]');
-  await page.click('#import-button');
-  await page.click('[data-item="import-files"]');
-  await page.waitForSelector('#beatmap-sets[data-count="1"]');
-  await page.click('#play-button');
-  await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
-  await waitForPlayback(page, (now) => now.playing);
-  await page.keyboard.press('KeyE');
-  await page.waitForSelector('.playback[data-studio]');
+  await openThumbnailStudio(launched);
 });
 
 afterAll(async () => {
@@ -220,16 +179,30 @@ describe('the thumbnail workspace', () => {
     await page.waitForSelector('[data-manual="drawer"]', { state: 'hidden' });
   });
 
-  it('applies each template', async () => {
-    for (const id of ['minimal', 'stats-panel', 'bold']) {
-      await page.click(`[data-thumb-template="${id}"]`);
-      await page.waitForSelector(`[data-thumb-template="${id}"][aria-pressed="true"]`);
-      await shot(`thumbnail-${id}`);
-    }
+  it('draws the Bold style under the layers, and has its row at the bottom of the layers', async () => {
+    await page.waitForSelector(
+      '[data-thumb="styles"] [data-style="builtin:thumbnail.bold"][aria-pressed="true"]',
+    );
+    // The style's own row is the only one: locked, and selected at first.
+    expect(await page.locator('[data-thumb="layers"] [data-layer]').count()).toBe(1);
+    await page.waitForSelector('[data-thumb="layers"] [data-layer="style"][aria-selected="true"]');
+    expect(await page.textContent('[data-thumb="layers"] [data-layer="style"]')).toContain(
+      'Style · Bold',
+    );
+    await shot('thumbnail-bold');
   });
 
-  it('types a title in place, moves an element and undoes the move', async () => {
-    await page.click('[data-thumb="layers"] [data-layer="title"]');
+  it('types a title in place, moves a layer and undoes the move', async () => {
+    await page.click('[data-thumb-add="text"]');
+    await page.waitForSelector('[data-thumb="layers"] [data-layer="user-1"][aria-selected="true"]');
+    // The new layer is above the style's row.
+    expect(
+      await page
+        .locator('[data-thumb="layers"] [data-layer]')
+        .evaluateAll((rows) => rows.map((row) => row.getAttribute('data-layer'))),
+    ).toEqual(['user-1', 'style']);
+    // Focus leaves the button (Enter would press it again): the row of the layer takes it.
+    await page.click('[data-thumb="layers"] [data-layer="user-1"]');
     await page.waitForSelector('[data-thumb="selection"]:not([hidden])');
     await page.keyboard.press('Enter');
     await page.waitForSelector('[data-thumb="inline"]');
@@ -268,7 +241,7 @@ describe('the thumbnail workspace', () => {
   });
 
   it('keeps every change of a text’s style made one after another', async () => {
-    await page.click('[data-thumb="layers"] [data-layer="title"]');
+    await page.click('[data-thumb="layers"] [data-layer="user-1"]');
     const size = '[data-thumb="panel"] [data-field="Size"]';
     const weight = (value: string) =>
       `[data-thumb="panel"] [data-segmented="Font weight"] [data-value="${value}"]`;
@@ -581,15 +554,23 @@ describe('the thumbnail workspace', () => {
       description: `${DEFAULT_YOUTUBE_TEMPLATES.description}\nMore{skin}`,
     });
     const thumb = stored.layoutPreset.parts.thumb!;
-    expect(thumb.templateId).toBe('bold');
+    expect(thumb.styleId).toBe('builtin:thumbnail.bold');
     expect(thumb.fields.player).toEqual({ kind: 'manual', value: 'Hand Typed' });
-    expect(thumb.elements.find((element) => element.id === 'title')).toMatchObject({
+    expect(thumb.layers.find((layer) => layer.id === 'user-1')).toMatchObject({
       text: 'Typed {pp}pp',
     });
+    // The built-in style is not a pack: nothing to carry with the layout preset.
+    expect(stored.layoutPreset.stylePacks).toEqual([]);
 
-    // Another design and title meanwhile; the layout preset, applied, brings the saved ones back.
-    await page.click('[data-thumb-template="stats-panel"]');
-    await page.waitForSelector('[data-thumb-template="stats-panel"][aria-pressed="true"]');
+    // Another design and title meanwhile (the style hidden, the layer gone); the layout preset,
+    // applied, brings the saved ones back.
+    await page.click('[data-thumb="layers"] [data-layer="style"] [data-toggle="visible"]');
+    await page.waitForSelector('[data-thumb="layers"] [data-layer="style"][data-hidden="true"]');
+    await page.click('[data-thumb="layers"] [data-layer="user-1"]');
+    await page.click('[data-thumb-action="delete"]');
+    await page.waitForSelector('[data-thumb="layers"] [data-layer="user-1"]', {
+      state: 'detached',
+    });
     await page.click('.thumb-insp [data-tab="youtube"]');
     await page.fill(TITLE, 'Another title');
     await page.press(TITLE, 'Tab');
@@ -601,8 +582,9 @@ describe('the thumbnail workspace', () => {
       `[data-layout-preset="layoutPreset:${stored.id}"][aria-pressed="true"]`,
     );
     await page.click('[data-segmented="studio-workspace"] [data-value="thumbnail"]');
-    await page.waitForSelector('[data-thumb-template="bold"][aria-pressed="true"]');
-    await page.click('[data-thumb="layers"] [data-layer="title"]');
+    await page.waitForSelector('[data-thumb="layers"] [data-layer="user-1"]');
+    await page.waitForSelector('[data-thumb="layers"] [data-layer="style"][data-hidden="false"]');
+    await page.click('[data-thumb="layers"] [data-layer="user-1"]');
     expect(await fieldValue('[data-thumb-field="text"]')).toBe('Typed {pp}pp');
     await page.click('.thumb-insp [data-tab="youtube"]');
     expect(await fieldValue(TITLE)).toBe('Copy {title} {acc}% typed');

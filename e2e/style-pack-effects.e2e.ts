@@ -17,11 +17,10 @@
 // The pictures are kept in test-results/e2e/style-pack-effects/ to be looked at.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { thumbnailData, validateStylePack } from '@ord/core';
+import { thumbnailData, thumbnailValues, validateStylePack } from '@ord/core';
 import type { StylePackManifest, Value } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { thumbnailValues } from '../packages/core/src/style-pack/run/thumbnail-values.ts';
 import type { PackShot, PixelExtent } from '../packages/web/test/scene-pack-harness/main.ts';
 import { openHarness } from './harness-page.ts';
 import type { HarnessPage } from './harness-page.ts';
