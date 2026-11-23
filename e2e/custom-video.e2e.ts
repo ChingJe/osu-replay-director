@@ -26,7 +26,7 @@ import {
 import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { closeOpenDialogs } from './media-panel.ts';
-import { addMediaElement } from './studio-elements.ts';
+import { addMediaElement, extendElementClip, savedVideoEnd } from './studio-elements.ts';
 import { waitForPlayback } from './player.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import {
@@ -260,6 +260,8 @@ describeWithFfmpeg('the video element', () => {
         document.querySelector(`[data-switch="${name}"]`)?.getAttribute('aria-checked') === 'true',
       'option-loop',
     );
+    // A file put on the timeline lasts as long as it does: lengthen it to the end of the video.
+    await extendElementClip(page, id, await savedVideoEnd(page));
     expect(launched.consoleErrors).toEqual([]);
   });
 

@@ -5,6 +5,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { ExportJob, PlacedElement } from '@ord/core';
+import { clipEnd } from '@ord/core/edit';
 import type { ElementClip } from '@ord/core/edit';
 import type { ElectronApplication, Page } from 'playwright';
 import { makeZip } from '../test-support/archives.ts';
@@ -15,6 +16,7 @@ import { addFileThroughPanel, putRowOnTimeline } from './media-panel.ts';
 import { waitForPlayback } from './player.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { savedProject, savedProjectWhen } from './saved.ts';
+import { dragTo, xOfTime } from './timeline-parts.ts';
 
 const DIFFICULTY = 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu';
 
@@ -123,8 +125,43 @@ export async function addMediaElement(launched: LaunchedApp, file: string): Prom
     (element) => element !== undefined,
     { timeoutMs: 60_000 },
   );
-  await selectElement(page, added!.id);
+  // The element's panel, as from the clip's "Select the element"; its box on the monitor shows
+  // only when the playhead is in the clip, which a file just added need not be.
+  await clickClipOfElement(page, added!.id);
+  await page.click('[data-studio="select-element"]');
+  await page.waitForSelector('[data-studio="inspector"] [data-field="transform-opacity"]');
   return added!.id;
+}
+
+/** The video time where the last clip of the saved project ends. */
+export async function savedVideoEnd(page: Page): Promise<number> {
+  const { timeline } = (await savedProject(page)).project;
+  return Math.max(
+    ...timeline.video.flatMap((track) =>
+      track.clips.map((clip) => clipEnd(clip, timeline.clockRate)),
+    ),
+  );
+}
+
+/**
+ * Drags the end of the clip of the element `id` out to video time `endMs`, as a user lengthens a
+ * clip on the timeline; resolves once the saved project has the clip that long.
+ */
+export async function extendElementClip(page: Page, id: string, endMs: number): Promise<void> {
+  const edge = page.locator(`[data-clip][data-element="${id}"] [data-edge="end"]`).first();
+  await edge.scrollIntoViewIfNeeded();
+  const box = (await edge.boundingBox())!;
+  await dragTo(page, box.x + box.width / 2, box.y + box.height / 2, await xOfTime(page, endMs));
+  await savedProjectWhen(page, ({ project }) =>
+    project.timeline.video.some((track) =>
+      track.clips.some(
+        (clip) =>
+          clip.kind === 'element' &&
+          clip.elementId === id &&
+          clipEnd(clip, project.timeline.clockRate) >= endMs - 100,
+      ),
+    ),
+  );
 }
 
 /** Chooses `file` (named `name`) for the selected element's picture or video, through the open dialog. */
