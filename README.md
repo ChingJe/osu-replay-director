@@ -186,7 +186,7 @@ Inside `core` the folders are layered the same way: the leaf modules
 (`types.ts`, `mods.ts`, `math.ts`, `text.ts`, `file-names.ts`,
 `safe-names.ts`, `scene-kinds.ts`, `field-checks.ts`, `text-template.ts`,
 `asset-refs.ts`, `asset-magic.ts`) and the file readers `images/`, `sound/` and
-`video/`, with `beatmap/` and `skin/`, come first, then `objects/`, `rules/`,
+`media/`, with `beatmap/` and `skin/`, come first, then `objects/`, `rules/`,
 `game/` and `replay/`, and `auto/`, `hud/` and `assist/` on top; the lint keeps
 each lower layer from importing the ones above it. The rest of `core` builds
 on any of these layers: the IPC contract (`api*.ts`: types, constants,
@@ -201,6 +201,14 @@ elements), which `export/`, `edit/`, `scenes/`, `widgets/`, `thumbnail/`,
 `library/` and `osu-api/` build on; `layout-preset/` (built-in and saved
 layout presets) builds on those, and only `project/` (its archive packs layout
 presets), the IPC contract and the package entry build on `layout-preset/`.
+
+`style-pack/` holds the style pack format (the manifest, its expression
+language, the validator, the evaluator) and the built-in packs; it builds on
+`styles/` and `layout/`. Every built-in info element, scene card and
+thumbnail is such a pack; only the skin's own looks, the playfield, the
+countdown and the video are drawn natively by the renderer. In the code a
+"widget" (`widgets/`) is one of the data feeds the info elements' packs read
+(pp, stars, strain, leaderboard, player info...), not something that draws.
 
 Inside `server` the folders are layered the same way
 (`packages/server/folder-tiers.json`), lowest first: `fs/` (atomic writes,
