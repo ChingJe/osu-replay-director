@@ -115,6 +115,16 @@ describe('the versions of a play', () => {
   });
 
   it('saves as a new version with the next number, and goes on in the copy', async () => {
+    // The preview measures the mix on its own time: the copy is taken once the original's file
+    // holds the measure, so that both can hold it.
+    await until(
+      async () => {
+        await page.evaluate(() => window.__ordTestFlush?.());
+        return (await fileOf(firstId)).project as { loudness: unknown };
+      },
+      (project) => project.loudness !== null,
+      { timeoutMs: 30_000 },
+    );
     await page.keyboard.press('Control+Shift+KeyS');
     await page.waitForSelector(DIALOG);
     expect(await page.inputValue(FIELD)).toBe(`${title} 2`);
