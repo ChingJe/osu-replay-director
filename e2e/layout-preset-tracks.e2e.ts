@@ -122,6 +122,8 @@ describeWithLocalData(
       let trimmed = '';
       let whole = '';
       let full: StoredLayoutPreset;
+      /** How far the video's frame grid puts the end of a clip fitted to the first play from the play's end, ms. */
+      let endGap = 0;
       let partial: StoredLayoutPreset;
 
       beforeAll(async () => {
@@ -196,6 +198,8 @@ describeWithLocalData(
       it('trims a text to a few seconds of the play with the razor', async () => {
         const before = await savedTimeline(page);
         const span = playSpan(before);
+        const frameMs = 1000 / 60;
+        endGap = Math.round(span.end / frameMs) * frameMs - span.end;
         const lane = trackOfElement(before, trimmed).id;
         await page.locator(`[data-lane="${lane}"]`).scrollIntoViewIfNeeded();
         await page.keyboard.press('KeyC');
@@ -534,11 +538,12 @@ describeWithLocalData(
         ).toBe(true);
         // The clip over the whole play covers this play, which is of another length.
         expect(picture.start).toBeCloseTo(span.start, 6);
-        // Its end was trimmed on the video's frames, a few ms short of the play's end, and the new
-        // play keeps that distance from its end.
-        expect(
-          Math.abs(picture.start + (picture as { duration: number }).duration - span.end),
-        ).toBeLessThan(17);
+        // Its end was set on the video's frame grid, which put it `endGap` from the first play's
+        // end, and the new play keeps that distance from its end.
+        expect(picture.start + (picture as { duration: number }).duration - span.end).toBeCloseTo(
+          endGap,
+          0,
+        );
         // The trimmed text keeps its place relative to the start of the play.
         const text = trackOfElement(after, trimmed).clips[0]!;
         const original = full.layoutPreset.parts.tracks!.video.flatMap((track) =>

@@ -167,7 +167,7 @@ describeWithFfmpeg('Exporting the edit time line', () => {
     const part = await drawnFrameHashes(page, item);
     expect(part).toHaveLength(to - from);
     expect(part).toEqual(whole.slice(from, to));
-    // The audio of the range is a cut of the whole's (a different mix: its ends fade).
+    // The audio of the range is a cut of the whole's (a different mix: the range is shorter).
     expect(await mixedAudioHash(page, item)).not.toBe(await mixedAudioHash(page, wholeItem));
     // From inside the result card, where the elements that read the result
     // instead of the replay (their run began earlier: the warm-up has to reach back to it).

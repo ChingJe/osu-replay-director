@@ -43,7 +43,7 @@ export interface ProjectExport {
   readonly source: ExportSource;
   readonly online: Readonly<ExportOnline>;
   readonly prefs: Prefs;
-  /** Keeps `next` as the player's settings (the range fade the dialog was queued with is among them). */
+  /** Keeps `next` as the player's settings (what the dialog was queued with is among them). */
   onPrefsChange(next: Prefs): void;
   readonly state: StudioState;
   /** Shows the studio's Mixer tab (the dialog's link to the master's loudness). */

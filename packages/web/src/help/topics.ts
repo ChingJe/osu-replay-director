@@ -416,7 +416,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       'The Mixer tab of the timeline panel (Shift+6, or Ctrl+6 with the DaVinci Resolve keys) has a strip for each audio track: a fader from -inf to +12 dB (double-click puts it back to 0 dB), M and S, a level meter and a box to type the level in. M leaves a track out of the video; S solos it in the preview only. The meters show the sound you are hearing, before the Master volume.',
       'The game sound track has three more faders: Music, Hitsounds and Effects. They are levels of the track, like its own fader, and apply to every game sound clip on it; the same three values are in the inspector when a game sound clip is selected. Double-click a fader to put it back to 0 dB.',
       'The Master strip at the right is the whole video. While “Normalize loudness” is on, its target sets the final level and the Master fader is off; turn normalization off to mix the level yourself. The Listen volume under the picture never changes the video.',
-      'Every clip has its own fades: drag the square handles at the top corners of a clip on the timeline (double-click a handle to remove the fade). A picture fades its opacity, a sound its volume. A play and its game sound fade together by default; hold Alt to change only one, or turn “Link fades” off in the inspector. The inspector’s Signal path adds up the dB of each stage a sound passes through.',
+      'Every clip has its own fades: drag the square handles at the top corners of a clip on the timeline (double-click a handle to remove the fade). A picture fades its opacity, a sound its volume. A play and its game sound fade together by default; hold Alt to change only one, or turn “Link fades” off in the inspector.',
     ],
     keywords: [
       'mixer',

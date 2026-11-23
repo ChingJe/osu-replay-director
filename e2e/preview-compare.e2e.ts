@@ -320,10 +320,20 @@ describe('the stacking of tracks', () => {
       span: 2000,
       scenarios: [{ name: 'stacked pictures', at: 1000 }],
     };
-    const centre = (pixels: Buffer): [number, number, number] => {
-      const at = ((BOX.y + BOX.height / 2) * 1920 + (BOX.x + BOX.width / 2)) * 4;
-      return [pixels[at]!, pixels[at + 1]!, pixels[at + 2]!];
+    /** The colours at the middle of the box and at a point in its upper left part, both inside the overlap. */
+    const samples = (pixels: Buffer): [number, number, number][] => {
+      expect(pixels.length, 'the frame is 1920×1080 RGBA').toBe(1920 * 1080 * 4);
+      return [
+        [BOX.x + BOX.width / 2, BOX.y + BOX.height / 2],
+        [BOX.x + BOX.width / 4, BOX.y + BOX.height / 4],
+      ].map(([x, y]) => {
+        const at = (y! * 1920 + x!) * 4;
+        return [pixels[at]!, pixels[at + 1]!, pixels[at + 2]!];
+      });
     };
+    /** Whether every sample is mostly `colour` (red or blue) and not the other. */
+    const isOnTop = (pixels: Buffer, colour: 'red' | 'blue'): boolean =>
+      samples(pixels).every(([r, , b]) => (colour === 'blue' ? b! > r! + 100 : r! > b! + 100));
     const trackOf = (project: { timeline: EditTimeline }, id: string) =>
       project.timeline.video.findIndex((track) =>
         track.clips.some((clip) => clip.kind === 'element' && clip.elementId === id),
@@ -353,7 +363,7 @@ describe('the stacking of tracks', () => {
      * motion blur on, the preview of a frame with two pictures over the play is not blurred as the
      * export's is, with or without the removal of the draw priority.
      */
-    const exportedCentre = async (): Promise<[number, number, number]> => {
+    const exportedFrame = async (): Promise<Buffer> => {
       await comparePreviewWithExport(page, from, comparison);
       const queued = (await invoke(page, 'export.queue', {})).items.at(-1)!;
       const found = (await readdir(launched.tempDir, { recursive: true })).find(
@@ -363,22 +373,22 @@ describe('the stacking of tracks', () => {
       await mkdir(frames, { recursive: true });
       const png = path.join(frames, 'export.png');
       extractFrame(path.join(launched.tempDir, found!), 1, png);
-      return centre(rgba(await readFile(png)));
+      return rgba(await readFile(png));
     };
     await show(false);
     expect(trackOf((await savedProject(page)).project, second.id)).toBeGreaterThan(
       trackOf((await savedProject(page)).project, first.id),
     );
-    let [r, , b] = centre(await previewPixels(page, from + 1000));
-    expect(b, 'the higher track (blue) is in front in the preview').toBeGreaterThan(r + 100);
-    [r, , b] = await exportedCentre();
-    expect(b, 'the higher track (blue) is in front in the export').toBeGreaterThan(r + 100);
+    expect(isOnTop(await previewPixels(page, from + 1000), 'blue'), 'blue in front, preview').toBe(
+      true,
+    );
+    expect(isOnTop(await exportedFrame(), 'blue'), 'blue in front, export').toBe(true);
     // The two tracks change places: red is in front now.
     await show(true);
-    [r, , b] = centre(await previewPixels(page, from + 1000));
-    expect(r, 'the higher track (red) is in front in the preview').toBeGreaterThan(b + 100);
-    [r, , b] = await exportedCentre();
-    expect(r, 'the higher track (red) is in front in the export').toBeGreaterThan(b + 100);
+    expect(isOnTop(await previewPixels(page, from + 1000), 'red'), 'red in front, preview').toBe(
+      true,
+    );
+    expect(isOnTop(await exportedFrame(), 'red'), 'red in front, export').toBe(true);
   }, 900_000);
 });
 

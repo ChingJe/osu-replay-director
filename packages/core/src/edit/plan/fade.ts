@@ -1,6 +1,6 @@
 /**
- * Fades of the picture: a clip's own fade in and out. Plain IEEE arithmetic, so that the preview and the export compute the same
- * value for the same time.
+ * Fades of the picture: a clip's own fade in and out. Plain IEEE arithmetic, so that the preview
+ * and the export compute the same value for the same time.
  */
 
 import { clipDuration } from '../clips.ts';
