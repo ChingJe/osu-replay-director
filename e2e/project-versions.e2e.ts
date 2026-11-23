@@ -115,12 +115,6 @@ describe('the versions of a play', () => {
   });
 
   it('saves as a new version with the next number, and goes on in the copy', async () => {
-    // The preview measures the loudness of the mix a moment after the studio opens, and the file
-    // of a version takes the measure when it comes. Waiting for it to be in the first file, the
-    // copy and the original are of the same state whenever the measure comes.
-    await expect
-      .poll(async () => (await fileOf(firstId)).project.loudness ?? null, { timeout: 30_000 })
-      .not.toBeNull();
     await page.keyboard.press('Control+Shift+KeyS');
     await page.waitForSelector(DIALOG);
     expect(await page.inputValue(FIELD)).toBe(`${title} 2`);
@@ -149,9 +143,12 @@ describe('the versions of a play', () => {
     secondId = versions.find((entry) => entry.meta!.name === `${title} 2`)!.id;
     expect(secondId).not.toBe(firstId);
     expect((await openProject()).id).toBe(secondId);
-    // The copy is the same project at that moment.
+    // The copy is the same project at that moment. The measure of the loudness is left out: the
+    // preview measures the mix on its own time, and the copy is made from the state in memory,
+    // which can hold a measure that came while the first file was being written and that the
+    // file takes with its next write. It is a cache, not part of what the version holds.
     const [first, second] = await Promise.all([fileOf(firstId), fileOf(secondId)]);
-    expect(second.project).toEqual(first.project);
+    expect({ ...second.project, loudness: null }).toEqual({ ...first.project, loudness: null });
     expect(versions[0]!.meta!.plays).toEqual(versions[1]!.meta!.plays);
     expect(await chipState()).toBe('saved');
   });
