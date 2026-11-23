@@ -370,9 +370,9 @@ export function clipPanel(ctx: PanelContext, clipId: string): HTMLElement[] {
     head(headKind(place), name),
     ...fileSection(ctx, place, media),
     formRow(
-      'Plays',
+      'Enable',
       createSwitch({
-        label: 'Plays in the video',
+        label: 'Enable',
         name: 'clip-enabled',
         checked: !clip.disabled,
         onChange: (enabled) =>
