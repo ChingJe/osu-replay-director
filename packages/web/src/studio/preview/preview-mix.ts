@@ -98,7 +98,7 @@ function hasMediaSounds(timeline: Readonly<EditTimeline>): boolean {
   );
 }
 
-/** The most windows of one media sound the worker is kept holding: the ones needed longest ago go first. */
+/** The most windows of one media sound the worker holds; the least recently needed go first. */
 const MAX_HELD_WINDOWS = 40;
 
 export class PreviewMix {
@@ -112,6 +112,11 @@ export class PreviewMix {
   private readonly media: MediaDecodeCache = new Map();
   /** The media sounds the worker has been told of, and the windows it holds of each, by key. */
   private readonly sparseSent = new Map<string, Set<number>>();
+  /** What the worker was told each of those sounds is like: windows of one that left the mix are still let go of. */
+  private readonly sparseInfo = new Map<
+    string,
+    { sampleRate: number; frames: number; channelCount: number }
+  >();
   /**
    * What the windows ahead are topped up for: the files, the plan the sound plays first and the
    * lap it turns back to (each with the video ms its time 0 is).
@@ -219,49 +224,64 @@ export class PreviewMix {
   private async fill(media: MixedMedia, needs: readonly WindowNeed[]): Promise<void> {
     const added = new Map<string, [number, Float32Array[]][]>();
     const dropped = new Map<string, number[]>();
-    await media.ready(
-      needs,
-      {
-        needed: (key, window, channels) => {
-          const has = this.sparseSent.get(key) ?? new Set<number>();
-          this.sparseSent.set(key, has);
-          // Kept in the order the windows were last needed: the oldest go first when the worker holds too many.
-          const known = has.delete(window);
-          has.add(window);
-          if (known) return;
-          // The page keeps the arrays it decoded: the worker gets copies it may own.
-          const list = added.get(key) ?? [];
-          list.push([window, channels.map((channel) => channel.slice())]);
-          added.set(key, list);
+    try {
+      await media.ready(
+        needs,
+        {
+          needed: (key, window, channels) => {
+            const has = this.sparseSent.get(key) ?? new Set<number>();
+            this.sparseSent.set(key, has);
+            // Kept in the order the windows were last needed: the oldest go first when the worker holds too many.
+            const known = has.delete(window);
+            has.add(window);
+            if (known) return;
+            // The page keeps the arrays it decoded: the worker gets copies it may own.
+            const list = added.get(key) ?? [];
+            list.push([window, channels.map((channel) => channel.slice())]);
+            added.set(key, list);
+          },
+          dropped: (key, window) => {
+            this.sparseSent.get(key)?.delete(window);
+            dropped.set(key, [...(dropped.get(key) ?? []), window]);
+          },
         },
-        dropped: (key, window) => {
-          this.sparseSent.get(key)?.delete(window);
-          dropped.set(key, [...(dropped.get(key) ?? []), window]);
-        },
-      },
-      true,
-    );
-    // The worker holds what it is told to and nothing else: the windows beyond its cap are named
-    // as dropped here, so that the page never counts as sent a window the worker no longer has.
+        true,
+      );
+    } finally {
+      // Also when a window could not be read: `sparseSent` has been changed as far as the reading got,
+      // so the worker is told as far as that too, or the page would count as sent what it never got.
+      this.sendWindows(media, added, dropped);
+    }
+  }
+
+  /**
+   * Sends the worker what `fill` collected, and with it the windows beyond its cap as dropped: the
+   * worker holds exactly what it is told to, so that the page never counts as sent a window the
+   * worker no longer has.
+   */
+  private sendWindows(
+    media: MixedMedia,
+    added: Map<string, [number, Float32Array[]][]>,
+    dropped: Map<string, number[]>,
+  ): void {
     for (const [key, has] of this.sparseSent) {
       for (const window of [...has].slice(0, Math.max(0, has.size - MAX_HELD_WINDOWS))) {
         has.delete(window);
         // A window added in this same fill and dropped again was never needed to be sent.
         const list = added.get(key);
-        const at = list?.findIndex(([added]) => added === window) ?? -1;
+        const at = list?.findIndex(([number]) => number === window) ?? -1;
         if (list !== undefined && at >= 0) list.splice(at, 1);
         else dropped.set(key, [...(dropped.get(key) ?? []), window]);
       }
     }
     for (const key of new Set([...added.keys(), ...dropped.keys()])) {
       const sound = media.sounds.get(key);
-      if (!(sound instanceof SparsePcm)) continue;
-      this.sound.addWindows(
-        key,
-        { sampleRate: sound.sampleRate, frames: sound.frames, channelCount: sound.channelCount },
-        added.get(key) ?? [],
-        dropped.get(key) ?? [],
-      );
+      const info =
+        sound instanceof SparsePcm
+          ? { sampleRate: sound.sampleRate, frames: sound.frames, channelCount: sound.channelCount }
+          : this.sparseInfo.get(key);
+      if (info === undefined) continue;
+      this.sound.addWindows(key, info, added.get(key) ?? [], dropped.get(key) ?? []);
     }
   }
 
@@ -270,12 +290,13 @@ export class PreviewMix {
     for (const [key, sound] of sounds) {
       if (!(sound instanceof SparsePcm) || this.sparseSent.has(key)) continue;
       this.sparseSent.set(key, new Set());
-      this.sound.addWindows(
-        key,
-        { sampleRate: sound.sampleRate, frames: sound.frames, channelCount: sound.channelCount },
-        [],
-        [],
-      );
+      const info = {
+        sampleRate: sound.sampleRate,
+        frames: sound.frames,
+        channelCount: sound.channelCount,
+      };
+      this.sparseInfo.set(key, info);
+      this.sound.addWindows(key, info, [], []);
     }
   }
 
