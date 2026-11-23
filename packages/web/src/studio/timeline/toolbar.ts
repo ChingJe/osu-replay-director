@@ -164,7 +164,7 @@ export function buildToolbar(handlers: ToolbarHandlers, extra: StudioTools): Too
       handlers.link,
       { order: 7 },
     ),
-    make('group', 'Group', 'Group the selected tracks', 'folder', 'studio.group', handlers.group, {
+    make('group', 'Group', 'Group the selected tracks', 'folder', null, handlers.group, {
       order: 6,
     }),
     make(

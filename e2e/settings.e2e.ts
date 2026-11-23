@@ -683,7 +683,6 @@ describe('the settings screen', () => {
   it('switches the timeline keys between the two presets, rebinds one and lists the current set', async () => {
     await openSettings('shortcuts');
     expect(await keyOf('studio.link')).toBe('Ctrl+L');
-    expect(await keyOf('studio.group')).toBe('Ctrl+G');
     await page.click('[data-segmented="timeline-keymap"] [data-value="resolve"]');
     await page.waitForFunction(
       () =>

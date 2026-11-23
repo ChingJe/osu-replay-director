@@ -319,13 +319,6 @@ const ROWS: readonly TimelineRow[] = [
     ...same(k('C+KeyR')),
   },
   {
-    id: 'studio.group',
-    text: 'Group the selected tracks (or the tracks of the selected clips)',
-    action: { type: 'group' },
-    premiere: [k('C+KeyG')],
-    resolve: [k('C+A+KeyG')],
-  },
-  {
     id: 'studio.ungroup',
     text: 'Ungroup the selected group',
     action: { type: 'ungroup' },
