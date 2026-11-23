@@ -9,9 +9,10 @@ import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { waitForPlayback } from './player.ts';
 import type { PlaybackSnapshot } from './player.ts';
-import { waitForPreview } from './preview-rig.ts';
+import { playStart, waitForPreview } from './preview-rig.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { saveShot } from './shots.ts';
+import { rulerBox, savedTimeline } from './timeline-parts.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -81,9 +82,18 @@ describe("Auto's options in the studio", () => {
     // Between two objects, where the paths of two presets differ.
     await page.keyboard.press('Escape');
     await page.waitForSelector('.natural-panel-host[data-open]', { state: 'detached' });
-    // The arrows step frames in the studio: the transport's button jumps five seconds.
-    await page.click('[data-player="forward5"]');
-    const paused = await waitForPlayback(page, (state) => !state.playing && state.time > 3000);
+    // The studio's transport has no five-second jump: a click on the ruler moves the playhead, to
+    // four seconds into the play (the cards before it take the first seconds of the video).
+    const ruler = await rulerBox(page);
+    const px = Number(await page.getAttribute('[data-px-per-ms]', 'data-px-per-ms'));
+    await page.mouse.click(
+      ruler.x + (playStart(await savedTimeline(page)) + 4000) * px,
+      ruler.y + ruler.height / 2,
+    );
+    await expect
+      .poll(() => page.evaluate(() => window.__ordTestPreview!.time()))
+      .toBeGreaterThan(playStart(await savedTimeline(page)) + 3000);
+    const paused = await waitForPlayback(page, (state) => !state.playing);
     const original = await monitorPicture();
     await page.click('[data-player="auto-options"]');
     await page.waitForSelector('.natural-panel-host[data-open]', { state: 'visible' });

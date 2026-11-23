@@ -49,6 +49,8 @@ async function boxOf(selector: string): Promise<Box> {
   return box!;
 }
 
+/** A click on the player card selects its whole link: the card and the Background clip it is linked to. */
+const PLAYER_CARD_LINK = ['background-player-card', 'player-card'];
 const clipBox = (id: string): Promise<Box> => boxOf(`[data-clip="${id}"]`);
 const laneBox = (id: string): Promise<Box> => boxOf(`[data-lane="${id}"]`);
 
@@ -135,7 +137,7 @@ describe('the box dragged from empty space', () => {
     const first = await clipBox('player-card');
     // In the middle of the card: its start has the Dip to Black over it, a press there selects that.
     await page.mouse.click(first.x + first.width / 2, first.y + first.height / 2);
-    expect(await selected()).toEqual(['player-card']);
+    expect((await selected()).sort()).toEqual(PLAYER_CARD_LINK);
     // Selecting the card takes the playhead to it, which may scroll and re-render the time line.
     await waitForStableLayout(page, ['[data-studio="timeline"]']);
     const results = await clipBox('results');
@@ -209,7 +211,7 @@ describe('the box dragged from empty space', () => {
     expect(await selected()).toEqual([]);
     const card = await clipBox('player-card');
     await page.mouse.click(card.x + card.width / 2, card.y + card.height / 2);
-    expect(await selected()).toEqual(['player-card']);
+    expect((await selected()).sort()).toEqual(PLAYER_CARD_LINK);
     const before = (await page.locator('[data-studio="playhead"]').boundingBox())!.x;
     await page.mouse.click(x, music.y + music.height / 2);
     expect(await selected()).toEqual([]);
@@ -222,7 +224,7 @@ describe('the box dragged from empty space', () => {
   it('Esc takes the box back and leaves the selection as it was', async () => {
     const card = await clipBox('player-card');
     await page.mouse.click(card.x + card.width / 2, card.y + card.height / 2);
-    expect(await selected()).toEqual(['player-card']);
+    expect((await selected()).sort()).toEqual(PLAYER_CARD_LINK);
     const second = await clipBox('beatmap-card');
     const music = await laneBox('card-music');
     const main = await laneBox('cards');
@@ -236,7 +238,7 @@ describe('the box dragged from empty space', () => {
     await page.keyboard.press('Escape');
     await page.mouse.up();
     expect(await page.locator('.tl-marquee').count()).toBe(0);
-    expect(await selected()).toEqual(['player-card']);
+    expect((await selected()).sort()).toEqual(PLAYER_CARD_LINK);
   });
 
   it('scrolls the lanes while the pointer is held at their right edge, and selects what comes into the box', async () => {
