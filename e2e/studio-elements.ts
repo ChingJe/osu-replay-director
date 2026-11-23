@@ -144,9 +144,9 @@ export async function addMediaElement(launched: LaunchedApp, file: string): Prom
 }
 
 /**
- * Gives the clip of the element `id` the play's span exactly: it is moved to the play's start and
- * its end trimmed to the play's end, as two edits of the open studio (a drag would land within a
- * pixel of them, not on them). The linked sound clips follow, as they do for a user.
+ * Gives the clip of the element `id` the play's span, as far as edits go: it is moved to the play's
+ * start and its end trimmed to the play's end, as two edits of the open studio (edits land on the
+ * video's frames, so the end can be up to a frame short of the play's). The linked sound clips follow, as they do for a user.
  */
 export async function fitElementClipToPlay(page: Page, id: string): Promise<void> {
   const { timeline } = (await savedProject(page)).project;
@@ -179,8 +179,8 @@ export async function fitElementClipToPlay(page: Page, id: string): Promise<void
         (clip) =>
           clip.kind === 'element' &&
           clip.elementId === id &&
-          clip.start === play.start &&
-          clipEnd(clip, project.timeline.clockRate) === end,
+          Math.abs(clip.start - play.start) < 1 &&
+          Math.abs(clipEnd(clip, project.timeline.clockRate) - end) < 17,
       ),
     ),
   );

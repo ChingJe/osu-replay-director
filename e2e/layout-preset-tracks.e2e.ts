@@ -534,7 +534,11 @@ describeWithLocalData(
         ).toBe(true);
         // The clip over the whole play covers this play, which is of another length.
         expect(picture.start).toBeCloseTo(span.start, 6);
-        expect(picture.start + (picture as { duration: number }).duration).toBeCloseTo(span.end, 6);
+        // Its end was trimmed on the video's frames, a few ms short of the play's end, and the new
+        // play keeps that distance from its end.
+        expect(
+          Math.abs(picture.start + (picture as { duration: number }).duration - span.end),
+        ).toBeLessThan(17);
         // The trimmed text keeps its place relative to the start of the play.
         const text = trackOfElement(after, trimmed).clips[0]!;
         const original = full.layoutPreset.parts.tracks!.video.flatMap((track) =>
