@@ -7,7 +7,7 @@
 import { Sprite, Texture } from 'pixi.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { makeMp4 } from '../../../test-support/videos.ts';
-import { sleep } from '../../../test-support/timing.ts';
+import { sleep, until } from '../../../test-support/timing.ts';
 import { AssetMedia } from '../src/render/media/asset-media.ts';
 import type { PictureDecoder } from '../src/render/media/asset-media.ts';
 import { DECODER_IDLE_MS, DecoderPool } from '../src/render/media/decoder-pool.ts';
@@ -206,11 +206,15 @@ describe('videos and their decoders', () => {
       return seen;
     };
     const first = await read();
-    // The player's own prefetch goes on in the background for a moment: nothing is decoding after it.
-    await sleep(40);
     expect(first).toEqual(times.map((time) => `frame ${Math.min(11, Math.floor(time / 40))}`));
-    // The export's hold is what keeps `prepare` working: closed here by the player's own state.
-    expect(media.releaseDecoders(0)).toBe(1);
+    // The player's own prefetch goes on in the background for a moment, and a decoder that is
+    // decoding is not closed: release it as soon as the prefetch has ended, however long that takes.
+    let released = 0;
+    await until(() => {
+      released += media.releaseDecoders(0);
+      return released > 0;
+    });
+    expect(released).toBe(1);
     expect(count.closed).toBe(1);
     expect(media.decoderBytes).toBe(0);
     expect(await read()).toEqual(first);
