@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import type { ReplayInfo } from '../src/api-library.ts';
 import { localUtcOffset, zonedDateToken } from '../src/export/play-file-name.ts';
 import { formatTemplate } from '../src/text-template.ts';
 import {
@@ -134,23 +133,7 @@ describe('values typed by the user', () => {
   });
 });
 
-describe('the data of the library', () => {
-  const replay: ReplayInfo = {
-    id: 'imported:0000000000000000',
-    fileName: 'x.osr',
-    beatmapMd5: 'a'.repeat(32),
-    playerName: 'Sample Player',
-    client: 'stable',
-    version: 20260101,
-    mods: [{ acronym: 'HR' }, { acronym: 'CL' }],
-    timestamp: new Date(2026, 0, 2, 3).getTime(),
-    counts: { n300: 100, n100: 0, n50: 0, geki: 0, katu: 0, miss: 1 },
-    score: 1,
-    maxCombo: 77,
-    perfect: false,
-    starRating: 6.183,
-    pp: 612.49,
-  };
+describe('the data of a beatmap alone', () => {
   const difficulty = {
     artist: 'Lumen Drift',
     title: 'Velvet Horizon',

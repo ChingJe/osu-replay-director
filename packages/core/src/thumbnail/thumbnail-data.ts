@@ -1,13 +1,12 @@
 /**
- * The data a thumbnail shows: the token values of a play (from the project's own play, a
- * replay of the library or a beatmap only), with the values the user typed for some tokens in
- * place of the source's, and the play's status (#1 on the beatmap, a new top play, FC or the
+ * The data a thumbnail shows: the token values of a play, with the values the user typed for
+ * some tokens in place of the play's, and the play's status (#1 on the beatmap, a new top play, FC or the
  * misses), which the `{status}` token and the status badges show.
  */
 
-import type { DifficultyInfo, ReplayInfo } from '../api-library.ts';
+import type { DifficultyInfo } from '../api-library.ts';
 import type { BeatmapMetadata } from '../beatmap/types.ts';
-import { modsToken, playFileNameValues, zonedDateToken } from '../export/play-file-name.ts';
+import { modsToken, zonedDateToken } from '../export/play-file-name.ts';
 import { formatAccuracy, gradeLetter } from '../grades.ts';
 import type { SceneData } from '../scenes/scene-data.ts';
 import type { TextToken, TextValues } from '../text-template.ts';

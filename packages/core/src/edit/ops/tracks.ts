@@ -4,7 +4,7 @@
  * entering or leaving one changes the list and nothing else.
  */
 
-import { boolean, firstProblem, integer, number, text } from '../../field-checks.ts';
+import { boolean, firstProblem, number, text } from '../../field-checks.ts';
 import { checkStems } from '../check-clips.ts';
 import type { GameStems, Group } from '../edit-timeline.ts';
 import { EDIT_LIMITS, NAME_LIMITS, VOLUME_LIMITS } from '../limits.ts';

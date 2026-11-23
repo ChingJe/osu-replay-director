@@ -3,7 +3,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { clipLayers } from '@ord/core/edit';
 import type { FrameAdvance, FramePlan, Layer, Placement } from '@ord/core/edit';
-import { IDENTITY, croppedBox, placementMap } from '../src/geometry/affine.ts';
+import { croppedBox, placementMap } from '../src/geometry/affine.ts';
 import { Compositor } from '../src/export/compose/compositor.ts';
 import type { CompositorInput } from '../src/export/compose/compositor.ts';
 import { SKIN_HEALTH_STYLE } from '../src/render/hud/element-layers.ts';

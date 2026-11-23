@@ -289,7 +289,6 @@ export interface CueSpan {
 /** Renders a mix plan block by block; see the file's comment. */
 export class MixRenderer {
   readonly length: number;
-  private readonly plan: MixPlan;
   private readonly source: PcmSource | null;
   private readonly samples = new Map<string, Stereo | null>();
   private readonly sparse = new Map<string, SparseStereo | null>();
@@ -320,7 +319,6 @@ export class MixRenderer {
   private levels: RenderLevels | null = null;
 
   constructor(plan: MixPlan, assets: MixAssets, metered = false) {
-    this.plan = plan;
     this.assets = assets;
     this.metered = metered;
     this.length = Math.max(0, frameAt(plan.durationMs));

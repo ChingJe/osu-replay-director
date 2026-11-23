@@ -104,7 +104,6 @@ describe('ungroup', () => {
     const result = ok(base, { op: 'ungroup', group: 'cam-group' });
     expect(result.timeline.groups).toEqual([]);
     const over = track(result.timeline, 'over') as VideoTrack;
-    const cam = track(result.timeline, 'cam') as VideoTrack;
     expect([over.group, over.locked, over.disabled]).toEqual([
       null,
       true,

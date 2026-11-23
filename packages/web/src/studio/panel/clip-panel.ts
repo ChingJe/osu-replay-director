@@ -8,14 +8,7 @@
  */
 
 import type { OptionSpec, PlacedElement } from '@ord/core';
-import {
-  BACKGROUND_LIMITS,
-  clipEnd,
-  clipPlaces,
-  readsReplay,
-  replayClipOrigin,
-  replayOrigin,
-} from '@ord/core/edit';
+import { BACKGROUND_LIMITS, clipEnd, clipPlaces } from '@ord/core/edit';
 import type { ClipPlace, TimelineEdit, VideoClip } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import {

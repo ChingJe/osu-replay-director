@@ -4,8 +4,7 @@
  * the time line, one step of the history.
  */
 
-import type { AudioClip, AudioTrack, ClipPlace, GameStems, TimelineEdit } from '@ord/core/edit';
-import { el } from '../../dom.ts';
+import type { AudioClip, AudioTrack, GameStems, TimelineEdit } from '@ord/core/edit';
 import { commitVideoLoop, isLinkedVideoSound } from '../../project/loop-link.ts';
 import { createSwitch } from '../../ui/switch.ts';
 import { formRow, numberField } from '../../ui/options-form.ts';
@@ -13,7 +12,7 @@ import { formatTenths } from '../../ui/time-format.ts';
 import { clipField } from './clip-field.ts';
 import { fadeFields, linkFadesRow } from './clip-fades.ts';
 import type { PanelContext } from './context.ts';
-import { button, infoRow, note, section } from './parts.ts';
+import { button, section } from './parts.ts';
 
 /** The rows of the clip's sound itself: gain, fades, stems, loop, volume points. */
 export function soundRows(ctx: PanelContext, clip: AudioClip): HTMLElement[] {

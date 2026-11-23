@@ -51,13 +51,13 @@ export { CURVE_PRESETS } from './edit-timeline.ts';
 export { FAILURE_STYLES } from './play-facts.ts';
 export { playAppearances, unseenSpans } from './appearance.ts';
 export { audioSchedule } from './audio-schedule.ts';
-export { dbGain, masterGain } from './audio-levels.ts';
+export { masterGain } from './audio-levels.ts';
 export { clipLayers, framePlanAt } from './frame-plan.ts';
 export { FramePlanner } from './plan/planner.ts';
 export type { FrameAdvance } from './plan/advance.ts';
 export { cropAt, numberAt, vec2At } from './keyframes.ts';
 export { MEDIA_ELEMENT_TYPES, REPLAY_ELEMENT_TYPES, timelineEnd } from './clips.ts';
-export { readsReplay, replayClipOrigin, replayInPoint, replayOrigin } from './replay.ts';
+export { readsReplay, replayInPoint } from './replay.ts';
 export { playEnd } from './play-facts.ts';
 export { timelineAssets } from './media-assets.ts';
 export {
