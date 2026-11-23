@@ -46,8 +46,8 @@ export interface StyleSectionInput {
   readonly styles: readonly StyleDefinition[];
   readonly folds: StyleFolds;
   readonly files: FileChooser;
-  /** The tile of a style. */
-  readonly thumb: (style: StyleDefinition) => HTMLElement;
+  /** The picture of a style's tile; without it the picker is a plain list of names. */
+  readonly thumb?: (style: StyleDefinition) => HTMLElement;
   /** A style was picked (not the one in use). */
   readonly onStyle: (styleId: string) => void;
   /** A pack of this type was installed from the "+": use it. */
@@ -66,14 +66,14 @@ function styleButton(input: StyleSectionInput, entry: StyleDefinition): HTMLElem
   const tile = el(
     'button',
     {
-      class: 'studio-style',
+      class: input.thumb === undefined ? 'studio-style studio-style--plain' : 'studio-style',
       attrs: {
         type: 'button',
         'aria-pressed': String(entry.id === input.styleId),
         'data-style': entry.id,
       },
     },
-    [input.thumb(entry), el('span', { text: entry.name })],
+    [...(input.thumb === undefined ? [] : [input.thumb(entry)]), el('span', { text: entry.name })],
   );
   tile.addEventListener('click', () => {
     if (entry.id !== input.styleId) input.onStyle(entry.id);
@@ -143,7 +143,10 @@ export function stylePicker(input: StyleSectionInput): HTMLElement {
     const tiles = (list: readonly StyleDefinition[], shown: readonly string[], key: string) =>
       el(
         'div',
-        { class: 'studio-styles', attrs: { 'data-studio': key } },
+        {
+          class: input.thumb === undefined ? 'studio-styles studio-styles--list' : 'studio-styles',
+          attrs: { 'data-studio': key },
+        },
         list.filter((entry) => shown.includes(entry.id)).map((entry) => styleButton(input, entry)),
       );
     const styleFold = foldHeading('Style', 'fold-style', styleOpen, false);

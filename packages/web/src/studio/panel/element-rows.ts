@@ -13,7 +13,6 @@ import { elementName, setOption, setStyle } from '../../project/layout-edit.ts';
 import { commitVideoLoop } from '../../project/loop-link.ts';
 import type { FileChooser } from '../../ui/options-form.ts';
 import type { StudioState } from '../../project/studio-state.ts';
-import { styleThumb } from '../thumbs.ts';
 import type { StyleFolds } from '../style-fold.ts';
 import { editLayout } from './edit-layout.ts';
 import { leaderboardDataRows } from './leaderboard-data.ts';
@@ -46,7 +45,6 @@ export function styleRows(
     styles,
     folds,
     files,
-    thumb: (entry) => styleThumb(element.type, entry.id),
     onStyle: (styleId) => {
       const box = boxOnStyleChange(element.styleId, styleId);
       editLayout(state, `Style of ${name}`, (layout) => setStyle(layout, element.id, styleId, box));

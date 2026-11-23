@@ -28,7 +28,6 @@ import type { LayoutsTabConfig } from './layouts-tab.ts';
 import type { MediaPrefs } from '../prefs/media-prefs.ts';
 import type { FileChooser } from '../ui/options-form.ts';
 import type { StudioState } from '../project/studio-state.ts';
-import { styleThumb } from './thumbs.ts';
 import { startItemDrag } from './drop/item-drag.ts';
 import { lookAtFiles } from './place-file.ts';
 import { transitionsTab } from './transitions-tab.ts';
@@ -220,8 +219,6 @@ export class LibraryPanel {
   private addable(
     item: LibraryItem,
     attrs: Record<string, string>,
-    type: ElementType,
-    styleId: string,
     label: string,
   ): HTMLElement {
     const button = el(
@@ -234,7 +231,7 @@ export class LibraryPanel {
           ...attrs,
         },
       },
-      [styleThumb(type, styleId), el('span', { text: label }), icon('arrow-up', 'sm')],
+      [el('span', { text: label }), icon('arrow-up', 'sm')],
     );
     button.addEventListener('click', () => void this.add(item));
     this.draggable(button, item);
@@ -248,8 +245,6 @@ export class LibraryPanel {
       return this.addable(
         { kind: 'custom', type },
         { 'data-add-custom': type },
-        type,
-        info.defaultStyle,
         info.name,
       );
     });
@@ -257,8 +252,6 @@ export class LibraryPanel {
       this.addable(
         row.kind === 'builtin' ? { kind: 'builtin', id: row.id } : { kind: 'type', type: row.type },
         { 'data-add': row.type },
-        row.type,
-        row.styleId,
         ELEMENT_TYPE_INFO[row.type].name,
       ),
     );
