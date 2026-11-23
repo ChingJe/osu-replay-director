@@ -169,7 +169,12 @@ describe('a remount in the studio', () => {
 
   it('keeps the playhead and the playing preview, at a results card', async () => {
     await toggleStudio(true);
-    await page.waitForFunction(() => window.__ordTestPreview?.status().ready === true);
+    // Drawn exactly: the studio has put the playhead back where it was and drawn the frame there,
+    // which a seek made before that would be taken back by.
+    await page.waitForFunction(
+      () =>
+        window.__ordTestPreview?.status().ready === true && window.__ordTestPreview.status().exact,
+    );
     // A frame in the results card (60 fps): the video time is not the player's.
     await page.evaluate(() => window.__ordTestPreview!.seekFrame(1260));
     await page.evaluate(() => window.__ordTestPreview!.play());
