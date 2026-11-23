@@ -27,7 +27,7 @@ export function projectPanel(ctx: PanelContext): HTMLElement[] {
       'Select a clip, a group or a track to edit it.',
       'About the project panel',
     ),
-    ...skinSection(ctx.state),
+    ...skinSection(ctx.state, ctx.defaults),
     section('Master'),
     withTip(
       infoRow(

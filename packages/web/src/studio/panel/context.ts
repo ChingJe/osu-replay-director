@@ -7,12 +7,15 @@
 import type { SceneData } from '@ord/core';
 import type { PlayFacts } from '@ord/core/edit';
 import type { FileChooser } from '../../ui/options-form.ts';
+import type { SkinDefaults } from '../../project/skin-gameplay.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import type { StyleFolds } from '../style-fold.ts';
 import type { KeyController } from '../timeline/key-controller.ts';
 import type { ElementNames } from '../timeline/labels.ts';
 
 export interface PanelContext {
+  /** The settings a new project starts from (what Skin & gameplay resets to). */
+  readonly defaults: SkinDefaults;
   readonly state: StudioState;
   readonly facts: Readonly<PlayFacts>;
   /** The project's frame length, ms. */

@@ -15,6 +15,7 @@ import {
   SKIN_STEP,
   SWITCH_ROWS,
   sameAsDefaults,
+  skinGameplayActions,
   switchShown,
   withSwitch,
 } from '../src/project/skin-gameplay.ts';
@@ -37,41 +38,28 @@ function project(): StudioProject {
   };
 }
 
-/** What the section does to the state when a switch is flipped (as `skin-section.ts` does). */
-function flip(state: ReturnType<typeof newState>, key: (typeof SWITCH_ROWS)[number]['key']): void {
-  const row = SWITCH_ROWS.find((entry) => entry.key === key)!;
-  state.commit(
-    {
-      gameplay: withSwitch(
-        state.committed.gameplay,
-        row,
-        !switchShown(state.committed.gameplay, row),
-      ),
-    },
-    row.step,
-  );
+/** The section's own handlers over a state, and the steps of the history they made (the labels, oldest first). */
+function section(state: ReturnType<typeof newState>, defaults: Prefs = DEFAULT_PREFS) {
+  const actions = skinGameplayActions(state, () => defaults);
+  const row = (key: (typeof SWITCH_ROWS)[number]['key']) => SWITCH_ROWS.find((r) => r.key === key)!;
+  /** Undoes until nothing is left, giving the labels from the newest. */
+  const undone = (): string[] => {
+    const labels: string[] = [];
+    for (let label = state.undo(); label !== null; label = state.undo()) labels.push(label);
+    return labels;
+  };
+  return { actions, row, undone };
 }
 
 describe('the edits of the section', () => {
   it('are one named step of the history each, and undo puts the value back', () => {
     const state = newState(project());
-    const names: string[] = [];
-    state.commit({ skinId: 'imported:other' }, SKIN_STEP);
-    names.push(SKIN_STEP);
-    state.commit({ gameplay: { ...state.committed.gameplay, cursorSize: 1.5 } }, CURSOR_SIZE_STEP);
-    names.push(CURSOR_SIZE_STEP);
+    const { actions, undone } = section(state);
+    actions.chooseSkin('imported:other');
+    actions.setCursorSize(1.5);
     for (const row of SWITCH_ROWS) {
-      flip(state, row.key);
-      names.push(row.step);
+      actions.setSwitch(row, !switchShown(state.committed.gameplay, row));
     }
-    expect(names.slice(2)).toEqual([
-      'Follow circle size',
-      'Show 300s',
-      'Skip intro',
-      'Ignore beatmap skin',
-      'Ignore beatmap colours',
-      'Ignore beatmap hitsounds',
-    ]);
     expect(state.committed.gameplay).toEqual({
       cursorSize: 1.5,
       automaticCursorSize: true,
@@ -81,10 +69,27 @@ describe('the edits of the section', () => {
       ignoreBeatmapColours: true,
       ignoreBeatmapHitsounds: true,
     });
-    for (const name of [...names].reverse()) expect(state.undo()).toBe(name);
-    expect(state.undo()).toBeNull();
+    // Exactly one step per handler, with the names the section promises.
+    expect(undone()).toEqual([
+      'Ignore beatmap hitsounds',
+      'Ignore beatmap colours',
+      'Ignore beatmap skin',
+      'Skip intro',
+      'Show 300s',
+      'Follow circle size',
+      CURSOR_SIZE_STEP,
+      SKIN_STEP,
+    ]);
     expect(state.committed.skinId).toBe(SKIN_LOOK.skinId);
     expect(state.committed.gameplay).toEqual(SKIN_LOOK.gameplay);
+  });
+
+  it('make no step when the value is the one the project has', () => {
+    const state = newState(project());
+    const { actions } = section(state);
+    actions.chooseSkin(state.committed.skinId);
+    actions.setCursorSize(state.committed.gameplay.cursorSize);
+    expect(state.undoLabel).toBeNull();
   });
 
   it('show 300s is the opposite of the stored hideHit300', () => {
@@ -109,41 +114,26 @@ describe('the reset to the settings’ values', () => {
 
   it('is disabled while the project has the settings’ values and enabled after any edit', () => {
     const state = newState({ ...project(), ...skinOfPrefs(settings) });
+    const { actions, row } = section(state, settings);
     expect(sameAsDefaults(state.committed, settings)).toBe(true);
-    flip(state, 'skipIntro');
+    actions.setSwitch(row('skipIntro'), true);
     expect(sameAsDefaults(state.committed, settings)).toBe(false);
     state.undo();
-    state.commit({ skinId: 'imported:other' }, SKIN_STEP);
+    actions.chooseSkin('imported:other');
     expect(sameAsDefaults(state.committed, settings)).toBe(false);
   });
 
   it('brings the section to the settings’ values as one step called Reset skin & gameplay', () => {
     const state = newState(project());
+    const { actions } = section(state, settings);
     expect(sameAsDefaults(state.committed, settings)).toBe(false);
-    state.commit(skinOfPrefs(settings), RESET_STEP);
+    actions.reset();
     expect(state.committed.skinId).toBe('imported:favourite');
     expect(state.committed.gameplay).toEqual(skinOfPrefs(settings).gameplay);
     expect(sameAsDefaults(state.committed, settings)).toBe(true);
     expect(state.undo()).toBe(RESET_STEP);
+    expect(state.undoLabel).toBeNull();
     expect(state.committed.skinId).toBe(SKIN_LOOK.skinId);
-  });
-
-  it('does not change when the settings change: an open project keeps its own values', () => {
-    const state = newState(project());
-    const before = JSON.stringify([state.committed.skinId, state.committed.gameplay]);
-    // The settings are another value; nothing the section reads from them is written to the project.
-    sameAsDefaults(state.committed, settings);
-    expect(JSON.stringify([state.committed.skinId, state.committed.gameplay])).toBe(before);
-  });
-});
-
-describe('the skin', () => {
-  it('is the project’s skinId, the value the top bar’s Skin menu changes', () => {
-    const state = newState(project());
-    // The top bar commits the same step (see `chooseSkin` in the playback view).
-    state.commit({ skinId: 'imported:from-top-bar' }, SKIN_STEP);
-    expect(state.committed.skinId).toBe('imported:from-top-bar');
-    expect(state.undo()).toBe(SKIN_STEP);
   });
 });
 

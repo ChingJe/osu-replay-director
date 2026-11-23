@@ -14,7 +14,7 @@ import { onProjectFile } from '../src/project/project-files.ts';
 import type { ProjectFileEvent } from '../src/project/project-files.ts';
 import { ProjectHost, projectOfPlay } from '../src/studio/versions/project-host.ts';
 import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
-import { FACTS } from './project-fixtures.ts';
+import { FACTS, SKIN_LOOK } from './project-fixtures.ts';
 
 const toasts: string[] = [];
 vi.mock('../src/ui/toast.ts', () => ({
@@ -467,7 +467,7 @@ describe('a project host', () => {
   /** A project as a file of the library holds it (one that opens as it is). */
   const storedProject = (): unknown => {
     const probe = host();
-    probe.attach(FACTS, context);
+    probe.attach(FACTS, context, SKIN_LOOK);
     return JSON.parse(JSON.stringify(probe.state!.committed)) as unknown;
   };
 
@@ -475,7 +475,7 @@ describe('a project host', () => {
     const { calls, files } = page();
     const projects = host();
     await projects.ready();
-    projects.attach(FACTS, context);
+    projects.attach(FACTS, context, SKIN_LOOK);
     await flushProjects();
     expect(files.size).toBe(0);
     expect(saves(calls)).toHaveLength(0);
@@ -515,6 +515,29 @@ describe('a project host', () => {
     expect(projects.id).toBe(id);
   });
 
+  it('writes the time line a step of the look fitted to the play it moved', async () => {
+    const { files } = page();
+    const projects = host();
+    await projects.ready();
+    const { state } = projects.attach(FACTS, context, SKIN_LOOK);
+    const gameplay = {
+      ...state.committed.gameplay,
+      skipIntro: !state.committed.gameplay.skipIntro,
+    };
+    state.commit({ gameplay }, 'Skip intro');
+    await flushProjects();
+    // The play starts elsewhere with the new flag: the time line is fitted to it again.
+    const later = { ...FACTS, play: { ...FACTS.play, start: FACTS.play.start + 4000 } };
+    projects.attach(later, context, { ...SKIN_LOOK, gameplay });
+    await flushProjects();
+    const written = files.get(projects.id!) as { timeline: unknown; gameplay: unknown };
+    expect(written.gameplay).toEqual(gameplay);
+    expect(JSON.stringify(written.timeline)).toBe(JSON.stringify(state.committed.timeline));
+    expect(JSON.stringify(state.committed.timeline)).not.toBe(
+      JSON.stringify(projects.attach(FACTS, context, SKIN_LOOK).state.committed.timeline),
+    );
+  });
+
   it('names the version by the first free name when the play has a version of that name', async () => {
     const { calls, files, metas } = page();
     files.set(ID_A, { x: 1 });
@@ -523,7 +546,7 @@ describe('a project host', () => {
     const projects = host(ID_B);
     await projects.ready();
     expect(projects.id).toBeNull();
-    projects.attach(FACTS, context);
+    projects.attach(FACTS, context, SKIN_LOOK);
     projects.state!.commit({ edited: true }, 'Edit');
     await flushProjects();
     expect(saves(calls)[0]!.request).toMatchObject({ create: true, meta: { name: 'Song 2' } });
@@ -534,7 +557,7 @@ describe('a project host', () => {
     const { files, metas } = page();
     const projects = host();
     await projects.ready();
-    projects.attach(FACTS, context);
+    projects.attach(FACTS, context, SKIN_LOOK);
     const names: string[] = [];
     projects.onChange(() => names.push(projects.name));
     // Another window made "Song" after this page chose that name.
@@ -551,7 +574,7 @@ describe('a project host', () => {
     toasts.length = 0;
     const projects = host();
     await projects.ready();
-    projects.attach(FACTS, context);
+    projects.attach(FACTS, context, SKIN_LOOK);
     projects.state!.commit({ layoutPresetId: 'one' }, 'Edit');
     await flushProjects();
     const first = projects.id!;
@@ -584,7 +607,7 @@ describe('a project host', () => {
     const { calls, files, metas } = page();
     const projects = host();
     await projects.ready();
-    projects.attach(FACTS, context);
+    projects.attach(FACTS, context, SKIN_LOOK);
     projects.state!.commit({ layoutPresetId: 'one' }, 'Edit');
     const first = projects.id!;
     await projects.file.saveAs('  Song 2 ');
@@ -615,7 +638,7 @@ describe('a project host', () => {
     metas.set(ID_B, { ...META, name: 'Taken' });
     const projects = host(ID_B);
     await projects.ready();
-    projects.attach(FACTS, context);
+    projects.attach(FACTS, context, SKIN_LOOK);
     const before = projects.id;
     await expect(projects.file.saveAs('Taken')).rejects.toMatchObject({ code: 'CONFLICT' });
     expect(projects.id).toBe(before);
@@ -631,7 +654,7 @@ describe('a project host', () => {
     const { files, metas } = page();
     const projects = host();
     await projects.ready();
-    projects.attach(FACTS, context);
+    projects.attach(FACTS, context, SKIN_LOOK);
     await projects.file.saveAs('My cut');
     expect(files.size).toBe(1);
     expect([...metas.values()].map((meta) => meta.name)).toEqual(['My cut']);
@@ -643,7 +666,7 @@ describe('a project host', () => {
     const { files, state } = page();
     const projects = host();
     await projects.ready();
-    projects.attach(FACTS, context);
+    projects.attach(FACTS, context, SKIN_LOOK);
     let release!: () => void;
     state.saveGate = new Promise<void>((resolve) => (release = resolve));
     const saving = projects.file.saveAs('Copy');
@@ -660,7 +683,7 @@ describe('a project host', () => {
     const { calls, metas } = page();
     const projects = host();
     await projects.ready();
-    projects.attach(FACTS, context);
+    projects.attach(FACTS, context, SKIN_LOOK);
     projects.state!.commit({ layoutPresetId: 'one' }, 'Edit');
     await flushProjects();
     const id = projects.id!;
@@ -692,7 +715,7 @@ describe('a project host', () => {
     metas.set(ID_A, { ...META, name: 'Mine' });
     const projects = host(ID_A);
     await projects.ready();
-    projects.attach(FACTS, context);
+    projects.attach(FACTS, context, SKIN_LOOK);
     await expect(projects.file.rename('Other')).rejects.toMatchObject({ code: 'CONFLICT' });
     expect(projects.name).toBe('Mine');
   });
@@ -702,7 +725,7 @@ describe('a project host', () => {
     toasts.length = 0;
     const projects = host();
     await projects.ready();
-    projects.attach(FACTS, context);
+    projects.attach(FACTS, context, SKIN_LOOK);
     projects.state!.commit({ layoutPresetId: 'one' }, 'Edit');
     const id = projects.id!;
     // The file is only asked for: the main process has none to rename.
@@ -721,7 +744,7 @@ describe('a project host', () => {
     toasts.length = 0;
     const projects = host();
     await projects.ready();
-    projects.attach(FACTS, context);
+    projects.attach(FACTS, context, SKIN_LOOK);
     let release!: () => void;
     state.saveGate = new Promise<void>((resolve) => (release = resolve));
     projects.state!.commit({ layoutPresetId: 'one' }, 'Edit');
@@ -746,7 +769,7 @@ describe('a project host', () => {
     toasts.length = 0;
     const projects = host();
     await projects.ready();
-    projects.attach(FACTS, context);
+    projects.attach(FACTS, context, SKIN_LOOK);
     state.fail = true;
     projects.state!.commit({ layoutPresetId: 'one' }, 'Edit');
     await flushProjects();
@@ -765,7 +788,7 @@ describe('a project host', () => {
     const { files, metas } = page();
     const projects = host();
     await projects.ready();
-    projects.attach(FACTS, context);
+    projects.attach(FACTS, context, SKIN_LOOK);
     await projects.file.rename('First pass');
     expect(files.size).toBe(1);
     expect([...metas.values()].map((meta) => meta.name)).toEqual(['First pass']);
@@ -777,7 +800,7 @@ describe('a project host', () => {
     toasts.length = 0;
     const projects = host();
     await projects.ready();
-    projects.attach(FACTS, context);
+    projects.attach(FACTS, context, SKIN_LOOK);
     projects.state!.commit({ layoutPresetId: 'one' }, 'Edit');
     await flushProjects();
     files.clear();
@@ -822,7 +845,7 @@ describe('a project host', () => {
     const { calls, files, metas } = twoVersions();
     const projects = host(ID_A);
     await projects.ready();
-    projects.attach(FACTS, context);
+    projects.attach(FACTS, context, SKIN_LOOK);
     projects.state!.commit({ layoutPresetId: 'edited' }, 'Edit');
     let told = 0;
     projects.onChange(() => told++);
@@ -850,7 +873,7 @@ describe('a project host', () => {
     const { files, state } = twoVersions();
     const projects = host(ID_A);
     await projects.ready();
-    projects.attach(FACTS, context);
+    projects.attach(FACTS, context, SKIN_LOOK);
     let release!: () => void;
     state.getGate = new Promise<void>((resolve) => (release = resolve));
     const switching = projects.file.switchTo(ID_B);
@@ -871,7 +894,7 @@ describe('a project host', () => {
     const { files, state } = twoVersions();
     const projects = host(ID_A);
     await projects.ready();
-    projects.attach(FACTS, context);
+    projects.attach(FACTS, context, SKIN_LOOK);
     await expect(projects.file.switchTo('cccccccccccc')).rejects.toThrow(/no longer exists/);
     state.damaged = true;
     await expect(projects.file.switchTo(ID_B)).rejects.toThrow(/could not be read/);
@@ -892,7 +915,7 @@ describe('a project host', () => {
     toasts.length = 0;
     const projects = host();
     await projects.ready();
-    projects.attach(FACTS, context);
+    projects.attach(FACTS, context, SKIN_LOOK);
     // A draft has no file to lose.
     emit('projects.changed');
     await vi.advanceTimersByTimeAsync(2500);
@@ -926,7 +949,7 @@ describe('a project host', () => {
     const { calls, emit } = page();
     const projects = host();
     await projects.ready();
-    projects.attach(FACTS, context);
+    projects.attach(FACTS, context, SKIN_LOOK);
     const lists = () => calls.filter((call) => call.channel === 'projects.list').length;
     const before = lists();
     // The main process says the projects changed after each of the page's own writes.
@@ -944,7 +967,7 @@ describe('a project host', () => {
     const { files, emit, state } = page();
     const projects = host();
     await projects.ready();
-    projects.attach(FACTS, context);
+    projects.attach(FACTS, context, SKIN_LOOK);
     projects.state!.commit({ layoutPresetId: 'one' }, 'Edit');
     await flushProjects();
     const id = projects.id!;
@@ -966,7 +989,7 @@ describe('a project host', () => {
     const { files, metas, emit } = twoVersions();
     const projects = host(ID_A);
     await projects.ready();
-    projects.attach(FACTS, context);
+    projects.attach(FACTS, context, SKIN_LOOK);
     const told: string[] = [];
     projects.onChange(() => told.push(projects.name));
     expect(projects.name).toBe('Mine');
@@ -993,7 +1016,7 @@ describe('a project host', () => {
     toasts.length = 0;
     const projects = host(ID_A);
     await projects.ready();
-    projects.attach(FACTS, context);
+    projects.attach(FACTS, context, SKIN_LOOK);
     projects.state!.commit({ layoutPresetId: 'only in memory' }, 'Edit');
     fake.files.delete(ID_A);
     await vi.advanceTimersByTimeAsync(1100);
@@ -1023,7 +1046,7 @@ describe('a project host', () => {
     const { files } = twoVersions();
     const projects = host(ID_A);
     await projects.ready();
-    projects.attach(FACTS, context);
+    projects.attach(FACTS, context, SKIN_LOOK);
     files.delete(ID_A);
     projects.state!.commit({ layoutPresetId: 'last edit' }, 'Edit');
     // One flush, as closing the window makes: the write finds the file gone, and what the studio
@@ -1056,7 +1079,7 @@ describe('a project host', () => {
     const { files, emit } = twoVersions();
     const projects = host(ID_A);
     await projects.ready();
-    projects.attach(FACTS, context);
+    projects.attach(FACTS, context, SKIN_LOOK);
     files.delete(ID_A);
     emit('projects.changed');
     await vi.advanceTimersByTimeAsync(10_000);
@@ -1075,7 +1098,7 @@ describe('a project host', () => {
       const { files } = page();
       const projects = host();
       await projects.ready();
-      projects.attach(FACTS, context);
+      projects.attach(FACTS, context, SKIN_LOOK);
       projects.state!.commit({ edited: true }, 'Edit');
       projects.state!.setLoudness(LOUDNESS);
       await flushProjects();
@@ -1089,7 +1112,7 @@ describe('a project host', () => {
       state.saveGate = new Promise<void>((resolve) => (open = resolve));
       const projects = host();
       await projects.ready();
-      projects.attach(FACTS, context);
+      projects.attach(FACTS, context, SKIN_LOOK);
       projects.state!.commit({ edited: true }, 'Edit');
       const flushing = flushProjects();
       // The write has started and is held at the gate.
@@ -1106,7 +1129,7 @@ describe('a project host', () => {
       const { calls } = page();
       const projects = host();
       await projects.ready();
-      projects.attach(FACTS, context);
+      projects.attach(FACTS, context, SKIN_LOOK);
       projects.state!.setLoudness(LOUDNESS);
       await flushProjects();
       expect(saves(calls)).toHaveLength(0);
@@ -1119,7 +1142,7 @@ describe('a project host', () => {
     await projects.ready();
     await projects.keep();
     expect(files.size).toBe(0);
-    projects.attach(FACTS, context);
+    projects.attach(FACTS, context, SKIN_LOOK);
     await projects.keep();
     expect(files.size).toBe(1);
   });
@@ -1128,12 +1151,12 @@ describe('a project host', () => {
     const { files } = page();
     const projects = host();
     await projects.ready();
-    projects.attach(FACTS, context);
+    projects.attach(FACTS, context, SKIN_LOOK);
     projects.state!.commit({ edited: true }, 'Edit');
     await flushProjects();
     const written = JSON.stringify([...files.values()]);
     const longer = { ...FACTS, play: { ...FACTS.play, end: FACTS.play.end + 5000 } };
-    expect(projects.attach(longer, context).origin).toBe('fitted');
+    expect(projects.attach(longer, context, SKIN_LOOK).origin).toBe('fitted');
     await flushProjects();
     expect(JSON.stringify([...files.values()])).toBe(written);
   });
@@ -1166,18 +1189,18 @@ describe('a project host', () => {
     const { state } = page();
     const first = host();
     await first.ready();
-    first.attach(FACTS, context);
+    first.attach(FACTS, context, SKIN_LOOK);
     first.state!.commit({ edited: true }, 'Edit');
     await flushProjects();
     const second = host();
     await second.ready();
     expect(second.id).toBe(first.id);
-    expect(second.attach(FACTS, context).origin).toBe('kept');
+    expect(second.attach(FACTS, context, SKIN_LOOK).origin).toBe('kept');
     expect(second.state!.project.edited).toBe(true);
     state.damaged = true;
     const third = host();
     await third.ready();
-    const attached = third.attach(FACTS, context);
+    const attached = third.attach(FACTS, context, SKIN_LOOK);
     expect(attached.origin).toBe('new');
     expect(attached.notes.join(' ')).toMatch(/could not be read/);
     // What could not be read is a draft: its changes make a version with an id of its own.
@@ -1189,7 +1212,7 @@ describe('a project host', () => {
     files.set(ID_A, { layout: 5 });
     const projects = host();
     await projects.ready();
-    const attached = projects.attach(FACTS, context);
+    const attached = projects.attach(FACTS, context, SKIN_LOOK);
     projects.state!.commit({ edited: true }, 'Edit');
     await flushProjects();
     expect(attached.origin).toBe('new');
@@ -1206,7 +1229,7 @@ describe('a project host', () => {
     const { calls, files } = page();
     const first = host();
     await first.ready();
-    first.attach(FACTS, context);
+    first.attach(FACTS, context, SKIN_LOOK);
     first.state!.commit({ edited: true }, 'Edit');
     await flushProjects();
     const id = first.id!;
@@ -1215,7 +1238,7 @@ describe('a project host', () => {
     calls.length = 0;
     const second = host();
     await second.ready();
-    expect(second.attach(FACTS, context).origin).toBe('rebuilt');
+    expect(second.attach(FACTS, context, SKIN_LOOK).origin).toBe('rebuilt');
     second.state!.commit({ edited: true }, 'Edit');
     await flushProjects();
     const order = calls.map((call) => call.channel);
@@ -1231,7 +1254,7 @@ describe('a project host', () => {
     });
     const first = host();
     await first.ready();
-    first.attach(FACTS, context);
+    first.attach(FACTS, context, SKIN_LOOK);
     first.state!.commit({ edited: true }, 'Edit');
     await flushProjects();
     const id = first.id!;
@@ -1240,7 +1263,7 @@ describe('a project host', () => {
     const second = host();
     await second.ready();
     calls.length = 0;
-    second.attach(FACTS, context);
+    second.attach(FACTS, context, SKIN_LOOK);
     second.state!.commit({ edited: true }, 'Edit');
     const flushing = flushProjects();
     await vi.advanceTimersByTimeAsync(20);
@@ -1256,7 +1279,7 @@ describe('a project host', () => {
     const third = host();
     await third.ready();
     calls.length = 0;
-    third.attach(FACTS, context);
+    third.attach(FACTS, context, SKIN_LOOK);
     third.state!.commit({ edited: true }, 'Edit');
     await flushProjects();
     expect(calls.map((call) => call.channel)).toEqual(['projects.setAside']);
@@ -1280,7 +1303,7 @@ describe('a project host', () => {
     await expect(projects.ready()).rejects.toThrow();
     state.failGet = false;
     await projects.ready();
-    expect(projects.attach(FACTS, context).origin).toBe('new');
+    expect(projects.attach(FACTS, context, SKIN_LOOK).origin).toBe('new');
   });
 });
 

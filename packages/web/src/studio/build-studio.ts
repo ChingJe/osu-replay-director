@@ -277,6 +277,7 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
   });
   const inspector = new Inspector({
     state,
+    defaults: () => config.prefs(),
     boxes: () => preview.boxes(),
     facts: () => config.facts,
     frameMs: () => config.frameMs(),

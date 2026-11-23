@@ -8,7 +8,11 @@ import { sameData } from '@ord/core';
 import type { GameplayLook } from '@ord/core';
 import type { Prefs } from '../prefs/prefs.ts';
 import { skinOfPrefs } from './project.ts';
+import type { StudioState } from './studio-state.ts';
 import type { StudioProject } from './project.ts';
+
+/** What the section's reset goes back to: the settings that new projects start from. */
+export type SkinDefaults = Pick<Prefs, 'skinId' | 'playback' | 'showHit300'>;
 
 /** The switches of the gameplay look, in the order the section lists them. */
 export type GameplaySwitch =
@@ -90,8 +94,43 @@ export function switchShown(gameplay: GameplayLook, row: SwitchRow): boolean {
 /** Whether the project's skin and gameplay look are the settings' (the reset has nothing to do). */
 export function sameAsDefaults(
   project: Pick<StudioProject, 'skinId' | 'gameplay'>,
-  prefs: Pick<Prefs, 'skinId' | 'playback' | 'showHit300'>,
+  prefs: SkinDefaults,
 ): boolean {
   const defaults = skinOfPrefs(prefs);
   return project.skinId === defaults.skinId && sameData(project.gameplay, defaults.gameplay);
+}
+
+/**
+ * What the section's controls do to the project: each is one step of the history, named as the
+ * section says. The panel's controls call these and nothing else.
+ */
+export interface SkinGameplayActions {
+  chooseSkin(skinId: string): void;
+  setCursorSize(cursorSize: number): void;
+  setSwitch(row: SwitchRow, on: boolean): void;
+  reset(): void;
+}
+
+/** The actions of the section for `state`; `defaults()` is what the reset goes back to, read when it is used. */
+export function skinGameplayActions(
+  state: StudioState,
+  defaults: () => SkinDefaults,
+): SkinGameplayActions {
+  return {
+    chooseSkin(skinId) {
+      if (skinId !== state.committed.skinId) state.commit({ skinId }, SKIN_STEP);
+    },
+    setCursorSize(cursorSize) {
+      const current = state.committed.gameplay;
+      if (cursorSize !== current.cursorSize) {
+        state.commit({ gameplay: { ...current, cursorSize } }, CURSOR_SIZE_STEP);
+      }
+    },
+    setSwitch(row, on) {
+      state.commit({ gameplay: withSwitch(state.committed.gameplay, row, on) }, row.step);
+    },
+    reset() {
+      state.commit(skinOfPrefs(defaults()), RESET_STEP);
+    },
+  };
 }

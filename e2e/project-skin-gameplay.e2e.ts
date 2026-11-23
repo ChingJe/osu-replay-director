@@ -67,6 +67,16 @@ const undo = async (): Promise<void> => {
   await page.keyboard.press('Control+KeyZ');
 };
 
+/** Waits until the Undo button's tip names the step an undo would take back. */
+async function undoNames(step: string): Promise<void> {
+  await page.waitForFunction(
+    (name) =>
+      document.querySelector('[data-studio="undo"]')?.getAttribute('data-tip') === `Undo: ${name}`,
+    step,
+    { timeout: 10_000 },
+  );
+}
+
 const playStart = (job: ExportJob): number => {
   const clip = job.timeline.video
     .flatMap((track) => track.clips)
@@ -174,6 +184,7 @@ describe('Skip intro', () => {
     await reloaded();
     const off = await jobNow();
     expect(off.look.gameplay.skipIntro).toBe(false);
+    await undoNames('Skip intro');
     expect(playStart(off)).toBeLessThan(playStart(on));
     // One step that keeps the history: undo gives back the switch and where the gameplay starts.
     await undo();
@@ -219,6 +230,7 @@ describe('the settings and the reset', () => {
     expect(await page.inputValue(CURSOR)).toBe('0.8');
     expect(await page.isDisabled(RESET)).toBe(true);
     expect((await jobNow()).look.gameplay.cursorSize).toBe(0.8);
+    await undoNames('Reset skin & gameplay');
     await undo();
     await reloaded();
     expect(await page.inputValue(CURSOR)).toBe('1.5');

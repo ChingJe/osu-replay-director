@@ -20,6 +20,8 @@ import { mediaRows } from '../media/media-rows.ts';
 import type { ProjectVideo } from '../../playback/video-look.ts';
 import type { ReplayInfo } from '@ord/core';
 import { playerLabel } from '../../library/replay-model.ts';
+import { sameLook } from '../../play/project-look.ts';
+import type { LoadLook } from '../../play/project-look.ts';
 import { openProject, projectOf, projectPlay } from '../../project/project.ts';
 import { call, onEvent } from '../../ipc.ts';
 import {
@@ -88,11 +90,6 @@ export interface Attached {
 /** Gives a new project the look of the layout preset it starts from (see `startNewProject`). */
 export type Begin = (opened: OpenedProject) => Promise<OpenedProject>;
 
-/** The skin and gameplay look of `project` as one comparable text. */
-function lookKey(project: Pick<StudioProject, 'skinId' | 'gameplay'>): string {
-  return JSON.stringify([project.skinId, project.gameplay]);
-}
-
 export class ProjectHost {
   /** The play the project is made for. */
   readonly play: ProjectPlay;
@@ -114,8 +111,8 @@ export class ProjectHost {
   private current: StudioState | null = null;
   /** Whether the state is being fitted to the play again: that is not a change to keep. */
   private fitting = false;
-  /** The skin and gameplay look the play was last attached with (`lookKey`). */
-  private attachedLook = '';
+  /** The skin and gameplay look the play was last attached with. */
+  private attachedLook: LoadLook | null = null;
   private context: (() => Omit<EditContext, 'facts' | 'frameMs'>) | null = null;
   /** The facts of the play the state is fitted to (the latest attached). */
   private facts: Readonly<PlayFacts> | null = null;
@@ -422,12 +419,14 @@ export class ProjectHost {
    * The state for a play with `facts`. A first time it is made from the stored project (or a new
    * one); later the state is kept and its time line fitted to the facts; when that changed anything the
    * history is cleared, unless the play changed because a step changed the skin or the gameplay
-   * look: that step then keeps the history and takes the fitted time line with it. `context` gives what edits need of the page (the drawn boxes, the
-   * lengths of files), read at every edit.
+   * look: that step then keeps the history and takes the fitted time line with it (`loadedWith` is
+   * the look the play was loaded with). `context` gives what edits need of the page (the drawn
+   * boxes, the lengths of files), read at every edit.
    */
   attach(
     facts: Readonly<PlayFacts>,
     context: () => Omit<EditContext, 'facts' | 'frameMs'>,
+    loadedWith: LoadLook,
   ): Attached {
     this.context = context;
     this.facts = facts;
@@ -458,7 +457,7 @@ export class ProjectHost {
         }
       });
       this.current = state;
-      this.attachedLook = lookKey(state.committed);
+      this.attachedLook = loadedWith;
       // A time line made again replaces one that could not be used: that file is set aside first.
       if (origin === 'rebuilt') {
         const id = this.ident.id;
@@ -491,10 +490,12 @@ export class ProjectHost {
       // moves where the gameplay starts): the step keeps the history and takes the fitted time
       // line with it, so that one undo gives back both. Any other change of the play starts the
       // history anew.
-      const byLook = lookKey(state.committed) !== this.attachedLook;
-      this.asFitting(() => (byLook ? state.refit(project) : state.reset(project)));
+      const byLook = this.attachedLook === null || !sameLook(loadedWith, this.attachedLook);
+      // The refit is part of the step, so the file takes it too (no `asFitting`).
+      if (byLook) state.refit(project);
+      else this.asFitting(() => state.reset(project));
     }
-    this.attachedLook = lookKey(state.committed);
+    this.attachedLook = loadedWith;
     return { state, origin, notes };
   }
 

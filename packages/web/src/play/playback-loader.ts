@@ -18,6 +18,7 @@ import { clampToTimeline } from '../playback/timeline-range.ts';
 import { markersOf } from '../playback/timeline-markers.ts';
 import type { MarkersContent } from '../playback/timeline-markers.ts';
 import { projectVideoLook } from '../playback/video-look.ts';
+import { lookOfOptions } from './project-look.ts';
 import { createFailureEffect } from '../scenes/failure-effect.ts';
 import { openSettings } from '../settings/settings-screen.ts';
 import { icon } from '../ui/icons.ts';
@@ -121,6 +122,15 @@ export async function loadPlayback(
     notice: (message) => showToast(message, 'warning'),
   });
   const { data, replay, playedAt, rules, notices, bank, range, audioMissing } = setup;
+  if (ctx.disposed) {
+    // Another mount took this one's place while it loaded: its play must not reach the project
+    // (the time line would be fitted to a look the project no longer has). The caller ignores the
+    // error of a disposed mount.
+    setup.session.stop();
+    bank.dispose();
+    setup.renderer.destroy();
+    throw new Error('The playback was replaced while it loaded.');
+  }
   const panel = createPanel(ctx, setup);
   const markers = playMarkers(ctx, setup);
   const facts = playFactsOf(
@@ -129,10 +139,15 @@ export async function loadPlayback(
     markers.failTime,
   );
   // The project's time line for this play: kept, fitted to it, or new.
-  const attached = project.attach(facts, () => ({
-    mediaLengths: mediaLengths(),
-    resolvedRects: studioBoxes(ctx),
-  }));
+  const attached = project.attach(
+    facts,
+    () => ({
+      mediaLengths: mediaLengths(),
+      resolvedRects: studioBoxes(ctx),
+    }),
+    // The look the play was loaded with: the facts depend on it (Skip intro).
+    lookOfOptions({ target: options.target, showHit300: options.showHit300, playback: ctx.look }),
+  );
   if (attached.origin === 'fitted') {
     showToast('The timeline had parts outside this play; they were cut to fit it.', 'warning');
   } else if (attached.origin === 'rebuilt') {

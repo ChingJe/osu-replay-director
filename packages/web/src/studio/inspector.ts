@@ -40,8 +40,8 @@ import { elementNames } from './timeline/labels.ts';
 import type { KeyController } from './timeline/key-controller.ts';
 import { clipPanel } from './panel/clip-panel.ts';
 import type { PanelContext } from './panel/context.ts';
-import { loadPrefs } from '../prefs/prefs-store.ts';
 import { keepTyping } from './keep-typing.ts';
+import type { SkinDefaults } from '../project/skin-gameplay.ts';
 import { projectPanel } from './panel/project-panel.ts';
 import { gapPanel, multiPanel, trackPanel } from './panel/selection-panels.ts';
 import { transitionPanel } from './panel/transition-panel.ts';
@@ -65,6 +65,8 @@ export interface InspectorConfig {
   readonly state: StudioState;
   /** The boxes of the elements drawn (`GameRenderer.elementBoxes`), reference pixels. */
   boxes(): ReadonlyMap<string, LayoutRect>;
+  /** The settings a new project starts from (the Project panel's reset goes back to them). */
+  defaults(): SkinDefaults;
   /** The play's facts and the project's frame length, for the panel's frame-sized steps. */
   facts(): PlayFacts;
   frameMs(): number;
@@ -147,9 +149,9 @@ export class Inspector {
       // The project panel's Skin & gameplay section, and the settings it resets to.
       timeline ? state.committed.skinId : null,
       timeline ? state.committed.gameplay : null,
-      timeline ? loadPrefs().playback : null,
-      timeline ? loadPrefs().skinId : null,
-      timeline ? loadPrefs().showHit300 : null,
+      timeline ? this.config.defaults().playback : null,
+      timeline ? this.config.defaults().skinId : null,
+      timeline ? this.config.defaults().showHit300 : null,
     ];
   }
 
@@ -193,6 +195,7 @@ export class Inspector {
     const { state } = this.config;
     return {
       state,
+      defaults: this.config.defaults(),
       facts: this.config.facts(),
       frameMs: this.config.frameMs(),
       playhead: this.config.playhead(),

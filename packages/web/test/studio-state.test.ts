@@ -206,7 +206,7 @@ describe('the project of a replay', () => {
     const projects = host();
     expect(projects.state).toBeNull();
     expect(projects.video.timeline).toBeNull();
-    const { state, origin } = projects.attach(FACTS, context);
+    const { state, origin } = projects.attach(FACTS, context, SKIN_LOOK);
     expect(origin).toBe('new');
     expect(projects.state).toBe(state);
     expect(state.timeline.video.some((t) => t.id === 'playfield')).toBe(true);
@@ -214,23 +214,26 @@ describe('the project of a replay', () => {
 
   it('keeps the state for a reloaded playback and fits its time line to a longer play', () => {
     const projects = host();
-    const first = projects.attach(FACTS, context).state;
+    const first = projects.attach(FACTS, context, SKIN_LOOK).state;
     const longer = { ...FACTS, play: { ...FACTS.play, end: FACTS.play.end + 3000 } };
-    const again = projects.attach(longer, context);
+    const again = projects.attach(longer, context, SKIN_LOOK);
     expect(again.state).toBe(first);
     expect(again.origin).toBe('fitted');
-    expect(projects.attach(longer, context).origin).toBe('kept');
+    expect(projects.attach(longer, context, SKIN_LOOK).origin).toBe('kept');
   });
 
   it('keeps the history when a step of the look moves the play: one undo gives back both', () => {
     const projects = host();
-    const { state } = projects.attach(FACTS, context);
+    const { state } = projects.attach(FACTS, context, SKIN_LOOK);
     const before = JSON.stringify(state.committed.timeline);
     state.commit({ gameplay: { ...state.committed.gameplay, hideHit300: false } }, 'Show 300s');
     // Skip intro moves where the gameplay starts: the play is another when it loads again.
     const later = { ...FACTS, play: { ...FACTS.play, start: FACTS.play.start + 4000 } };
     state.commit({ gameplay: { ...state.committed.gameplay, skipIntro: false } }, 'Skip intro');
-    const fitted = projects.attach(later, context);
+    const fitted = projects.attach(later, context, {
+      ...SKIN_LOOK,
+      gameplay: state.committed.gameplay,
+    });
     expect(fitted.origin).toBe('fitted');
     const after = JSON.stringify(state.committed.timeline);
     expect(after).not.toBe(before);
@@ -240,20 +243,39 @@ describe('the project of a replay', () => {
     expect(state.undo()).toBe('Skip intro');
     expect(state.committed.gameplay.skipIntro).toBe(true);
     expect(JSON.stringify(state.committed.timeline)).toBe(before);
-    expect(projects.attach(FACTS, context).origin).toBe('kept');
+    expect(projects.attach(FACTS, context, SKIN_LOOK).origin).toBe('kept');
     expect(state.redo()).toBe('Skip intro');
     expect(JSON.stringify(state.committed.timeline)).toBe(after);
     expect(state.undo()).toBe('Skip intro');
     expect(state.undo()).toBe('Show 300s');
   });
 
+  it('compares the look a play was loaded with, not the look the project has when it attaches', () => {
+    const projects = host();
+    const first = SKIN_LOOK;
+    const { state } = projects.attach(FACTS, context, first);
+    // A step (Skip intro) while the next mount loads; that mount is replaced by another one, but
+    // it still gets to attach the play it was loaded with: the old one.
+    const gameplay = { ...state.committed.gameplay, skipIntro: false };
+    state.commit({ gameplay }, 'Skip intro');
+    expect(projects.attach(FACTS, context, first).origin).toBe('kept');
+    // The mount that loaded with the new look: its play is another, and the step keeps the history.
+    const later = { ...FACTS, play: { ...FACTS.play, start: FACTS.play.start + 4000 } };
+    expect(projects.attach(later, context, { ...first, gameplay }).origin).toBe('fitted');
+    expect(state.undoLabel).toBe('Skip intro');
+  });
+
   it('starts the history anew when the play changes with no step of the look', () => {
     const projects = host();
-    const { state } = projects.attach(FACTS, context);
+    const { state } = projects.attach(FACTS, context, SKIN_LOOK);
     state.commit({ skinId: 'imported:other' }, 'Change skin');
     // The playback loaded again for the new skin; the play is the same.
-    expect(projects.attach(FACTS, context).origin).toBe('kept');
-    projects.attach({ ...FACTS, play: { ...FACTS.play, end: FACTS.play.end + 3000 } }, context);
+    expect(projects.attach(FACTS, context, SKIN_LOOK).origin).toBe('kept');
+    projects.attach(
+      { ...FACTS, play: { ...FACTS.play, end: FACTS.play.end + 3000 } },
+      context,
+      SKIN_LOOK,
+    );
     expect(state.undoLabel).toBeNull();
   });
 });

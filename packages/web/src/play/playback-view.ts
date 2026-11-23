@@ -6,6 +6,7 @@
  * them.
  */
 
+import { SKIN_STEP } from '../project/skin-gameplay.ts';
 import { MusicPlayer } from '../audio/music-player.ts';
 import type { VolumeSettings } from '../audio/volume.ts';
 import { followVolume } from '../audio/volume-sync.ts';
@@ -120,7 +121,7 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
   const chooseSkin = (skinId: string, resume: Resume): void => {
     const state = project.state;
     if (resume.studio && state !== null) {
-      if (state.project.skinId !== skinId) state.commit({ skinId }, 'Change skin');
+      if (state.project.skinId !== skinId) state.commit({ skinId }, SKIN_STEP);
       return;
     }
     if (latest.target.skinId === skinId) return;
