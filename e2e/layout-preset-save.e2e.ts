@@ -108,7 +108,7 @@ async function untickVideo(kinds: readonly string[]): Promise<void> {
   for (const kind of kinds) {
     for (const box of await page.locator(`${SAVE} [data-save-${kind}]`).all()) {
       const name = (await box.locator('xpath=..').textContent()) ?? '';
-      if (/video|colours/i.test(name) && (await box.isChecked())) {
+      if (/video/i.test(name) && (await box.isChecked())) {
         await box.evaluate((input: HTMLInputElement) => input.click());
       }
     }
@@ -224,6 +224,13 @@ describeWithFfmpeg('a layout preset saved with a video left out', () => {
     await page.fill(`${SAVE} [data-field="layout-preset-name"]`, 'No clips');
     // Only its clips (its track) are unticked: the element goes with them, and the file.
     await untickVideo(['track']);
+    // The file's sound is a clip of the element too, on a sound track, linked to its picture.
+    for (const box of await page.locator(`${SAVE} [data-save-clip]`).all()) {
+      const row = await box.locator('xpath=ancestor::div[contains(@class,"save-row--clip")]');
+      if (((await row.textContent()) ?? '').includes('↔') && (await box.isChecked())) {
+        await box.evaluate((input: HTMLInputElement) => input.click());
+      }
+    }
     expect(await page.isChecked(`${SAVE} [data-save-element="${another}"]`)).toBe(false);
     await page.click(`${SAVE} [data-action="confirm"]`);
     await page.waitForSelector(SAVE, { state: 'detached' });
