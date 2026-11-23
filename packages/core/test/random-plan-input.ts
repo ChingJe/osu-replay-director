@@ -23,20 +23,8 @@ import {
   videoTrack,
 } from './edit-fixtures.ts';
 import { PICTURE, ramp } from './edit-plan-fixtures.ts';
+import { type Rng, random } from '../../../test-support/random.ts';
 
-export type Rng = () => number;
-
-/** A small seeded generator (mulberry32). */
-export function random(seed: number): Rng {
-  let state = seed >>> 0;
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = state;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 const pick = <T>(r: Rng, items: readonly T[]): T => items[Math.floor(r() * items.length)]!;
 const between = (r: Rng, low: number, high: number): number => low + r() * (high - low);

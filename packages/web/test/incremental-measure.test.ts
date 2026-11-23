@@ -13,20 +13,9 @@ import { measureLoudness } from '../src/export/audio/loudness.ts';
 import type { MixPlan, Pcm } from '../src/export/audio/mix-types.ts';
 import { BLOCK_FRAMES, mix } from '../src/export/audio/mixer.ts';
 import type { MixAssets } from '../src/export/audio/mixer.ts';
+import { random } from '../../../test-support/random.ts';
 
 const OUT = 48_000;
-
-/** A small deterministic generator of numbers in [0, 1). */
-function random(seed: number): () => number {
-  let state = seed >>> 0;
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = state;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 /** Noise with a slow swell, so that the blocks of the song are not alike. */
 function song(seconds: number, seed: number): Pcm {

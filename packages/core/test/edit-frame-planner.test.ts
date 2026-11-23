@@ -12,7 +12,8 @@ import { frameTime, subframeTimes } from '../src/export/frame-clock.ts';
 import { clipLayers, framePlanAt } from '../src/edit/frame-plan.ts';
 import { FramePlanner } from '../src/edit/plan/planner.ts';
 import { legacyAdvance, legacyFramePlan, legacyKeys } from './legacy-frame-plan.ts';
-import { BLURS, framesToCheck, random, randomInput, same } from './random-plan-input.ts';
+import { random } from '../../../test-support/random.ts';
+import { BLURS, framesToCheck, randomInput, same } from './random-plan-input.ts';
 
 const CASES = 60;
 
