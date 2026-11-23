@@ -8,7 +8,7 @@
  * it; a card shows a picture's first frame).
  *
  * The pack's box is the 1920 × 1080 frame; a frame of another shape keeps the card at the frame's
- * height, centred, as the scenes always were. The pack runs on the scene's clock (`sceneClock`):
+ * height, centred. The pack runs on the scene's clock (`sceneClock`):
  * a clip shorter than the pack's natural length runs its time faster, so that everything it does
  * still happens, while the card's own entrance and exit (`cardLook`) keep their real length. The
  * scene is transparent: whatever lies under it shows (the beatmap's picture is a clip of its own).
