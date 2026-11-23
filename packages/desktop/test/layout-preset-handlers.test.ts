@@ -180,7 +180,7 @@ describe('layout preset requests', () => {
     ['layoutPresets.rename', { id: 'abc', name: 'x' }],
     ['layoutPresets.duplicate', { id: 'abc' }],
     ['layoutPresets.delete', { id: 'abc' }],
-    ['layoutPresets.exportFile', { id: 'abc', parts: ['layout', 'theme'], author: '' }],
+    ['layoutPresets.exportFile', { id: 'abc', parts: ['tracks', 'theme'], author: '' }],
     ['layoutPresets.exportFile', { id: 'abc', parts: ['theme'], author: 'Ünïcode 名前' }],
     ['layoutPresets.pickFile', {}],
     ['layoutPresets.dropFile', { path: file }],
