@@ -143,6 +143,12 @@ describe('the export dialog', () => {
     // The loudness comes from the project's master: shown, not asked for.
     expect(await page.textContent('[data-export-loudness]')).toContain('Normalize to -14 LUFS');
     expect(await page.locator('[data-switch="export-normalize"]').count()).toBe(0);
+    // The job file is in the more menu beside the close button, not among the footer's buttons.
+    expect(await page.locator(`${DIALOG} .dialog__foot`).textContent()).not.toContain('job file');
+    await page.click('[data-export-more]');
+    await page.waitForSelector('.menu [data-item="save-job-file"]');
+    await page.click(`${DIALOG} .dialog__head h3`);
+    await page.waitForSelector('.menu', { state: 'detached' });
     // A whole video has no ends to fade: the options are out of reach, and the drawing is not there.
     expect(await fadeInert()).toBe(true);
     expect(await page.isVisible(FADE_DRAWING)).toBe(false);
