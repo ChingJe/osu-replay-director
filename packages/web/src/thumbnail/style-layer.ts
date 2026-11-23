@@ -6,9 +6,9 @@
  */
 
 import { Texture } from 'pixi.js';
-import { BUILTIN_PACKS, THUMBNAIL_TYPE, resolveThumbnailStyle, thumbnailValues } from '@ord/core';
+import { THUMBNAIL_TYPE, resolveThumbnailStyle, thumbnailValues } from '@ord/core';
 import type { ImageRef, StyleWarning, Value } from '@ord/core';
-import { currentStyles, installedPacks } from '../render/pack/installed-packs.ts';
+import { currentStyles, packSourceOf } from '../render/pack/installed-packs.ts';
 import { fillTemplates, liveTemplates } from '../render/pack/pack-params.ts';
 import type { PackSource } from '../render/pack/pack-resources.ts';
 import { stillPack } from '../render/pack/still-pack.ts';
@@ -19,10 +19,8 @@ import type { ThumbnailPictures, ThumbnailScene } from './render.ts';
 
 /** The pack of the thumbnail style `styleId`: a built-in one or an installed one. */
 function packOf(styleId: string): PackSource | undefined {
-  const installed = installedPacks().find((entry) => entry.manifest.id === styleId);
-  const pack = installed ?? BUILTIN_PACKS.find((entry) => entry.manifest.id === styleId);
-  if (pack === undefined || pack.manifest.type !== THUMBNAIL_TYPE) return undefined;
-  return { sha256: installed?.sha256 ?? null, manifest: pack.manifest };
+  const pack = packSourceOf(styleId);
+  return pack?.manifest.type === THUMBNAIL_TYPE ? pack : undefined;
 }
 
 /** The ids of pictures, so that a picture is known by what it is, not by its place. */

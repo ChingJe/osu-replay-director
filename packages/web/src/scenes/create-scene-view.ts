@@ -3,9 +3,8 @@
  * values): a card is a `ScenePackView` of its pack, built in or installed.
  */
 
-import { BUILTIN_PACKS } from '@ord/core';
 import type { ComponentTheme, SceneChoice, SceneData } from '@ord/core';
-import { installedPacks } from '../render/pack/installed-packs.ts';
+import { packSourceOf } from '../render/pack/installed-packs.ts';
 import { createScenePackView } from './scene-pack-view.ts';
 import type { ScenePackSource } from './scene-pack-view.ts';
 import type { SceneView } from './scene-view.ts';
@@ -15,13 +14,9 @@ import type { SceneView } from './scene-view.ts';
  * style.
  */
 export function scenePackOf(styleId: string): ScenePackSource | undefined {
-  const installed = installedPacks().find((entry) => entry.manifest.id === styleId);
-  const pack = installed ?? BUILTIN_PACKS.find((entry) => entry.manifest.id === styleId);
+  const pack = packSourceOf(styleId);
   if (pack === undefined || pack.manifest.scene === undefined) return undefined;
-  return {
-    sha256: installed?.sha256 ?? null,
-    manifest: { ...pack.manifest, scene: pack.manifest.scene },
-  };
+  return { sha256: pack.sha256, manifest: { ...pack.manifest, scene: pack.manifest.scene } };
 }
 
 /**

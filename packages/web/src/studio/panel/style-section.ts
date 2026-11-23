@@ -8,7 +8,7 @@
  * caller's: the section only tells it.
  */
 
-import { BUILTIN_PACKS, resolveStyle } from '@ord/core';
+import { resolveStyle } from '@ord/core';
 import type {
   InstalledStylePack,
   OptionSpec,
@@ -21,7 +21,7 @@ import { el } from '../../dom.ts';
 import { projectTheme } from '../../playback/video-look.ts';
 import { loadPrefs } from '../../prefs/prefs-store.ts';
 import { describeStyleWarning } from '../../render/hud/hud.ts';
-import { currentStyles } from '../../render/pack/installed-packs.ts';
+import { currentStyles, packSourceOf } from '../../render/pack/installed-packs.ts';
 import { icon } from '../../ui/icons.ts';
 import { showToast } from '../../ui/toast.ts';
 import { optionRows } from '../../ui/options-form.ts';
@@ -211,11 +211,7 @@ function roleColours(state: StudioState): RoleColours {
  */
 function packSection(state: StudioState, style: StyleDefinition): HTMLElement[] {
   const installed = style.pack;
-  const builtin =
-    installed === undefined
-      ? BUILTIN_PACKS.find((entry) => entry.manifest.id === style.id)?.manifest
-      : undefined;
-  const info = installed ?? builtin;
+  const info = packSourceOf(style.id)?.manifest;
   if (info === undefined) return [];
   const remove =
     installed === undefined

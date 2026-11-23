@@ -7,9 +7,10 @@
  * each time).
  */
 
-import { BUILTIN_STYLES, packStyleDefinition, registryWithPacks } from '@ord/core';
+import { BUILTIN_PACKS, BUILTIN_STYLES, packStyleDefinition, registryWithPacks } from '@ord/core';
 import type { InstalledStylePack, StyleRegistry } from '@ord/core';
 import { retainPackResources } from './pack-resources.ts';
+import type { PackSource } from './pack-resources.ts';
 
 let packs: readonly InstalledStylePack[] = [];
 let registry: StyleRegistry = BUILTIN_STYLES;
@@ -40,4 +41,16 @@ export function installedPacks(): readonly InstalledStylePack[] {
 /** Every style an element can have now: the application's own and those of the installed packs. */
 export function currentStyles(): StyleRegistry {
   return registry;
+}
+
+/**
+ * The pack behind style id `styleId`: an installed one (an installed pack wins over a built-in
+ * pack of the same id), else one of the application's own, with `sha256` null; undefined when
+ * the id is no pack's (a skin style, an unknown id). Callers check the pack's type themselves.
+ */
+export function packSourceOf(styleId: string): PackSource | undefined {
+  const installed = packs.find((entry) => entry.manifest.id === styleId);
+  if (installed !== undefined) return { sha256: installed.sha256, manifest: installed.manifest };
+  const builtin = BUILTIN_PACKS.find((entry) => entry.manifest.id === styleId);
+  return builtin === undefined ? undefined : { sha256: null, manifest: builtin.manifest };
 }
