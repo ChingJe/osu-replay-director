@@ -215,8 +215,13 @@ describe('the settings and the reset', () => {
     expect(await page.inputValue(CURSOR)).toBe('0.8');
     expect(await page.isDisabled(RESET)).toBe(true);
     expect((await jobNow()).look.gameplay.cursorSize).toBe(0.8);
-    expect(await page.getAttribute('[data-studio="undo"]', 'data-tip')).toBe(
-      'Undo: Reset skin & gameplay',
+    await page.waitForFunction(
+      () =>
+        [...document.querySelectorAll('[data-studio="undo"]')].some(
+          (button) => (button as HTMLElement).dataset.tip === 'Undo: Reset skin & gameplay',
+        ),
+      undefined,
+      { timeout: 10_000 },
     );
     await undo();
     await reloaded();
