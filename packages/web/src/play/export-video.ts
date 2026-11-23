@@ -57,7 +57,8 @@ export function exportVideoOf(ctx: PlayContext): () => Promise<void> {
         );
         return;
       }
-      // The studio's project as it stands (open or not).
+      // The studio's project as it stands (open or not), with a skin the library has.
+      await ctx.repairSkin();
       await openProjectExport({
         source: await exportSourceOf(options, ctx.loaded?.playedAt ?? Date.now()),
         online,

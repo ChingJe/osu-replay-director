@@ -85,6 +85,8 @@ export interface Resume {
   readonly hudHidden: boolean;
   /** Whether the studio was open. */
   readonly studio: boolean;
+  /** Where the studio's playhead was (video ms) and whether its preview played; with the studio open. */
+  readonly video?: { readonly time: number; readonly playing: boolean };
 }
 
 /** A playback on the screen. */
@@ -167,6 +169,8 @@ export interface PlayContext {
    * skin and gameplay look while the studio is open, the player's settings otherwise.
    */
   syncLook(): void;
+  /** Gives the project the default skin, as a step of its history, when the library lacks its skin. */
+  repairSkin(): Promise<void>;
   /** Shows that the playback could not load. */
   fail(error: unknown): void;
 }

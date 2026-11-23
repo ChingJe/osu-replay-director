@@ -236,6 +236,29 @@ export class Studio {
     return this.config.state;
   }
 
+  /** Where the playhead is (video ms) and whether the preview plays. */
+  position(): { time: number; playing: boolean } {
+    return { time: this.playhead.time, playing: this.preview.playing };
+  }
+
+  /**
+   * Puts the playhead back at video `time` and plays on when `playing`, once the preview is made
+   * (a studio made again after the playback loaded with another look).
+   */
+  resumeAt(time: number, playing: boolean): void {
+    let tries = 0;
+    const place = (): void => {
+      if (!this.open) return;
+      if (!this.preview.ready && tries++ < 600) {
+        requestAnimationFrame(place);
+        return;
+      }
+      this.seekVideo(time);
+      if (playing) this.preview.play();
+    };
+    place();
+  }
+
   /** Moves the playhead to video time `ms` (the timeline's ruler, the frame keys). */
   seekVideo(ms: number): void {
     this.playhead.seek(ms);

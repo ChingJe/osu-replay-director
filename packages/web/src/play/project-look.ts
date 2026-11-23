@@ -4,7 +4,8 @@
  * with the project's skin and gameplay look instead (see `mountPlayback`). Pure.
  */
 
-import type { GameplayLook } from '@ord/core';
+import { DEFAULT_SKIN_ID, sameData } from '@ord/core';
+import type { GameplayLook, SkinInfo } from '@ord/core';
 import type { PlaybackPrefs } from '../prefs/export-prefs.ts';
 import { gameplayLook } from '../prefs/gameplay-look.ts';
 import type { PlaybackOptions } from './playback-types.ts';
@@ -39,12 +40,36 @@ export function withProjectLook(options: PlaybackOptions, project: ProjectSkin):
   };
 }
 
-/** Whether two sets of options load a playback with the same skin and gameplay look. */
-export function sameLook(a: PlaybackOptions, b: PlaybackOptions): boolean {
-  const key = (options: PlaybackOptions): string =>
-    JSON.stringify([
-      options.target.skinId,
-      gameplayLook({ playback: options.playback, showHit300: options.showHit300 }),
-    ]);
-  return key(a) === key(b);
+/** What a playback is loaded with besides its beatmap: the skin and the gameplay look. */
+export interface LoadLook {
+  readonly skinId: string;
+  readonly gameplay: GameplayLook;
+}
+
+/** The look `options` load a playback with (the player's settings). */
+export function lookOfOptions(
+  options: Pick<PlaybackOptions, 'target' | 'showHit300' | 'playback'>,
+): LoadLook {
+  return {
+    skinId: options.target.skinId,
+    gameplay: gameplayLook({ playback: options.playback, showHit300: options.showHit300 }),
+  };
+}
+
+/** Whether two looks load a playback the same way (the values are compared as they are). */
+export function sameLook(a: LoadLook, b: LoadLook): boolean {
+  return a.skinId === b.skinId && sameData(a.gameplay, b.gameplay);
+}
+
+/**
+ * The skin a project that names `skinId` falls back to when the library lacks it: the default
+ * skin, with the name the library gives it; null when the library has `skinId`.
+ */
+export function skinFallback(
+  skins: readonly SkinInfo[],
+  skinId: string,
+): { skinId: string; name: string } | null {
+  if (skins.some((skin) => skin.id === skinId)) return null;
+  const fallback = skins.find((skin) => skin.id === DEFAULT_SKIN_ID);
+  return { skinId: DEFAULT_SKIN_ID, name: fallback?.name ?? 'the default skin' };
 }

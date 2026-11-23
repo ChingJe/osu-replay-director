@@ -10,6 +10,7 @@ import type { LaunchedApp } from './launch.ts';
 import { saveShot } from './shots.ts';
 import { openAutoStudio, playerJob } from './studio-elements.ts';
 import { waitForPlayback } from './player.ts';
+import { openStudioWith } from './preview-setup.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -160,5 +161,76 @@ describe('the skin of a project', () => {
     // Out of the studio the player has its own choice again.
     await toggleStudio(false);
     expect(await page.textContent(SKIN)).toBe(player);
+  });
+});
+
+describe('a remount in the studio', () => {
+  const status = () => page.evaluate(() => window.__ordTestPreview!.status());
+
+  it('keeps the playhead and the playing preview, at a results card', async () => {
+    await toggleStudio(true);
+    await page.waitForFunction(() => window.__ordTestPreview?.status().ready === true);
+    // A frame in the results card (60 fps): the video time is not the player's.
+    await page.evaluate(() => window.__ordTestPreview!.seekFrame(1260));
+    await page.evaluate(() => window.__ordTestPreview!.play());
+    await page.waitForFunction(() => window.__ordTestPreview!.status().playing === true);
+    await page.click('[data-select="player-skin"] .select__btn');
+    await page.click('[data-select="player-skin"] [role="option"][data-value="builtin:flat"]');
+    await page.waitForFunction(
+      () =>
+        window.__ordTestPreview?.status().ready === true &&
+        document.querySelector('.playback[data-state="ready"]') !== null,
+      undefined,
+      { timeout: 60_000 },
+    );
+    const after = await status();
+    expect(after.time).toBeGreaterThanOrEqual(20_900);
+    expect(after.playing || after.time > 27_000).toBe(true);
+    // Undo reloads again, and the playhead is still there.
+    await page.evaluate(() => window.__ordTestPreview!.pause());
+    await page.evaluate(() => window.__ordTestPreview!.seekFrame(1260));
+    await page.evaluate(() => window.__ordTestPreview!.play());
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press('Control+KeyZ');
+    await page.waitForFunction(
+      (name) => document.querySelector('[data-select="player-skin"] .val')?.textContent === name,
+      CLEAN,
+      { timeout: 60_000 },
+    );
+    await page.waitForFunction(
+      () =>
+        window.__ordTestPreview?.status().ready === true &&
+        document.querySelector('.playback[data-state="ready"]') !== null,
+      undefined,
+      { timeout: 60_000 },
+    );
+    expect((await status()).time).toBeGreaterThanOrEqual(20_900);
+  });
+});
+
+describe('a project whose skin is gone', () => {
+  it('plays with the default skin once the studio opens, says so, and exports', async () => {
+    await page.evaluate(() => window.__ordTestPreview?.pause());
+    await openStudioWith(
+      page,
+      false,
+      () => undefined,
+      (project) => {
+        project.skinId = 'imported:Gone';
+      },
+    );
+    // The warning is shown as the studio opens, before the playback is loaded again.
+    await page.waitForFunction(
+      () => document.body.textContent?.includes('not in the library') === true,
+      undefined,
+      { timeout: 30_000 },
+    );
+    await page.waitForFunction(
+      (name) => document.querySelector('[data-select="player-skin"] .val')?.textContent === name,
+      CLEAN,
+      { timeout: 60_000 },
+    );
+    await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+    expect((await jobNow()).look.skinId).toBe('builtin:clean');
   });
 });

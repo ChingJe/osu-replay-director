@@ -296,7 +296,10 @@ export function showLoadedPlayback(
       ) ?? [],
     ctx.signal,
   );
-  if (resume?.studio) result.studio.toggle();
+  if (resume?.studio) {
+    result.studio.toggle();
+    if (resume.video !== undefined) result.studio.resumeAt(resume.video.time, resume.video.playing);
+  }
   const from = resume?.time ?? null;
   if (from === null) controller.playFromStart();
   else if (resume?.playing) setup.session.start(clampToTimeline(from, result.range));

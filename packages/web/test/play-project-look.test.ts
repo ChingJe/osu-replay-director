@@ -4,8 +4,14 @@
  * have to be loaded again.
  */
 import { describe, expect, it } from 'vitest';
-import { sameLook, withProjectLook } from '../src/play/project-look.ts';
+import {
+  lookOfOptions,
+  sameLook,
+  skinFallback,
+  withProjectLook,
+} from '../src/play/project-look.ts';
 import type { PlaybackOptions } from '../src/play/playback-types.ts';
+import type { SkinInfo } from '@ord/core';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import { skinOfPrefs } from '../src/project/project.ts';
 
@@ -40,18 +46,20 @@ describe('the look a playback is loaded with', () => {
       PLAYER,
       skinOfPrefs({ ...DEFAULT_PREFS, skinId: 'builtin:clean' }),
     );
-    expect(sameLook(same, PLAYER)).toBe(true);
+    expect(sameLook(lookOfOptions(same), lookOfOptions(PLAYER))).toBe(true);
   });
 
   it('differs when the skin or any of the gameplay look differs, not when the audio offset does', () => {
-    expect(sameLook(withProjectLook(PLAYER, OTHER), PLAYER)).toBe(false);
+    expect(sameLook(lookOfOptions(withProjectLook(PLAYER, OTHER)), lookOfOptions(PLAYER))).toBe(
+      false,
+    );
     const skinOnly = withProjectLook(PLAYER, {
       ...skinOfPrefs({ ...DEFAULT_PREFS, skinId: 'builtin:clean' }),
       skinId: 'builtin:flat',
     });
-    expect(sameLook(skinOnly, PLAYER)).toBe(false);
+    expect(sameLook(lookOfOptions(skinOnly), lookOfOptions(PLAYER))).toBe(false);
     const offset = { ...PLAYER, playback: { ...PLAYER.playback, audioOffsetMs: -50 } };
-    expect(sameLook(offset, PLAYER)).toBe(true);
+    expect(sameLook(lookOfOptions(offset), lookOfOptions(PLAYER))).toBe(true);
     for (const change of [
       { cursorSize: 0.6 },
       { automaticCursorSize: true },
@@ -60,8 +68,47 @@ describe('the look a playback is loaded with', () => {
       { ignoreBeatmapSkin: true },
     ]) {
       const moved = { ...PLAYER, playback: { ...PLAYER.playback, ...change } };
-      expect(sameLook(moved, PLAYER), JSON.stringify(change)).toBe(false);
+      expect(sameLook(lookOfOptions(moved), lookOfOptions(PLAYER)), JSON.stringify(change)).toBe(
+        false,
+      );
     }
-    expect(sameLook({ ...PLAYER, showHit300: !PLAYER.showHit300 }, PLAYER)).toBe(false);
+    expect(
+      sameLook(lookOfOptions({ ...PLAYER, showHit300: !PLAYER.showHit300 }), lookOfOptions(PLAYER)),
+    ).toBe(false);
+  });
+});
+
+describe('comparing looks', () => {
+  it('compares the values the project keeps as they are, not through the settings’ percent', () => {
+    // 0.07 and 0.29 do not survive a trip through percent (x * 100 / 100) unchanged.
+    for (const dim of [0.07, 0.29, 0.57, 0.58]) {
+      const kept = {
+        skinId: 'builtin:clean',
+        gameplay: { ...skinOfPrefs(DEFAULT_PREFS).gameplay, backgroundDim: dim },
+      };
+      expect(sameLook(kept, { ...kept, gameplay: { ...kept.gameplay } }), String(dim)).toBe(true);
+      expect(
+        sameLook(kept, { ...kept, gameplay: { ...kept.gameplay, backgroundDim: dim + 0.01 } }),
+      ).toBe(false);
+    }
+  });
+});
+
+describe('a project whose skin the library lacks', () => {
+  const skins = [
+    { id: 'builtin:clean', name: 'Clean (built-in)' },
+    { id: 'imported:there', name: 'There' },
+  ] as unknown as SkinInfo[];
+
+  it('keeps its skin when the library has it', () => {
+    expect(skinFallback(skins, 'imported:there')).toBeNull();
+  });
+
+  it('falls back to the default skin, with the name the library gives it', () => {
+    expect(skinFallback(skins, 'imported:gone')).toEqual({
+      skinId: DEFAULT_PREFS.skinId,
+      name: 'Clean (built-in)',
+    });
+    expect(skinFallback([], 'imported:gone')?.skinId).toBe(DEFAULT_PREFS.skinId);
   });
 });

@@ -27,6 +27,8 @@ export interface PlayContextParts {
   readonly applyPrefs: (next: Prefs, resume: () => Resume) => void;
   /** Loads the playback again when it is not loaded with the look it should have. */
   readonly syncLook: () => void;
+  /** Gives the project the default skin when the library lacks its skin. */
+  readonly repairSkin: () => Promise<void>;
   /** Takes the playback down. */
   readonly dispose: () => void;
 }
@@ -64,12 +66,19 @@ export function createPlayContext(parts: PlayContextParts): PlayContext {
       applyAudibleVolume(ctx.volume, { master, music, effects: ctx.loaded?.bank ?? null }),
     here: () => {
       const session = controller.current?.session;
+      const studio = ctx.loaded?.studio;
       return {
         time: session?.time ?? null,
         playing: session?.playing ?? false,
         speed: controller.speed,
         hudHidden: controller.hudHidden,
-        studio: ctx.loaded?.studio.active ?? resume?.studio ?? false,
+        studio: studio?.active ?? resume?.studio ?? false,
+        // The studio's own position: its playhead is in video time, not the player's.
+        ...(studio?.active === true
+          ? { video: studio.position() }
+          : resume?.video === undefined
+            ? {}
+            : { video: resume.video }),
       };
     },
     exit(show?: ProjectPlay, importTokens?: readonly string[]) {
@@ -82,6 +91,7 @@ export function createPlayContext(parts: PlayContextParts): PlayContext {
     wake: () => controller.wake(),
     applyPrefs: parts.applyPrefs,
     syncLook: parts.syncLook,
+    repairSkin: parts.repairSkin,
     fail: (error) => showLoadFailure(chrome, options.replay !== null, error),
   };
   return ctx;
