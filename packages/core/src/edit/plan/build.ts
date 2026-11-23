@@ -115,7 +115,7 @@ export function planOfSelection(
           const own = replayTime(clip.replay.inPoint, clip.start, time, rate, range);
           data = { kind: 'replay', time: sessionTime(session, own), session };
         }
-        const file = elementClipFile(clip);
+        const file = elementClipFile(clip, input.styles);
         const fileName = file === null ? undefined : input.offline.get(file);
         return {
           kind: 'element',

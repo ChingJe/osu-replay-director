@@ -41,7 +41,7 @@ import type {
   TextValues,
   WidgetSources,
 } from '@ord/core';
-import type { EditTimeline } from '@ord/core/edit';
+import type { EditTimeline, ElementClip } from '@ord/core/edit';
 import { call } from '../ipc.ts';
 import { apiCacheGeneration } from './api-cache.ts';
 import {
@@ -117,18 +117,7 @@ interface ReadQuery {
  * (`problems` says so). Quiet: it can be asked on every change of the time line.
  */
 export function readLeaderboardQuery(timeline: Readonly<Pick<EditTimeline, 'video'>>): ReadQuery {
-  const shown = timeline.video
-    .flatMap((track, index) =>
-      track.disabled
-        ? []
-        : track.clips.flatMap((clip) =>
-            clip.kind === 'element' && clip.type === 'leaderboard' && !clip.disabled
-              ? [{ clip, index }]
-              : [],
-          ),
-    )
-    .sort((a, b) => a.clip.start - b.clip.start || a.index - b.index);
-  const queries = shown.map(({ clip }): LeaderboardQuery => ({
+  const queries = leaderboardClips(timeline).map(({ clip }): LeaderboardQuery => ({
     order: clip.options.order === 'pp' ? 'pp' : 'score',
     mods: modsFilterFromOptions(clip.options),
   }));
@@ -143,6 +132,38 @@ export function readLeaderboardQuery(timeline: Readonly<Pick<EditTimeline, 'vide
     problems.push('The leaderboards filter mods differently; all follow the first one.');
   }
   return { query, problems };
+}
+
+/**
+ * The leaderboard clips that are on (enabled, on a track that is on), by start and, at the same
+ * start, the lower track: the first is the one the leaderboard's data follows.
+ */
+export function leaderboardClips(
+  timeline: Readonly<Pick<EditTimeline, 'video'>>,
+): { clip: ElementClip; index: number }[] {
+  return timeline.video
+    .flatMap((track, index) =>
+      track.disabled
+        ? []
+        : track.clips.flatMap((clip) =>
+            clip.kind === 'element' && clip.type === 'leaderboard' && !clip.disabled
+              ? [{ clip, index }]
+              : [],
+          ),
+    )
+    .sort((a, b) => a.clip.start - b.clip.start || a.index - b.index);
+}
+
+/**
+ * Whether the leaderboard data (its order and mods filter) follows clip `clipId`: it is the first
+ * leaderboard clip that is on, or none is on (then any clip's data is as good as another's).
+ */
+export function leaderboardDataFollows(
+  timeline: Readonly<Pick<EditTimeline, 'video'>>,
+  clipId: string,
+): boolean {
+  const lead = leaderboardClips(timeline)[0]?.clip.id;
+  return lead === undefined || lead === clipId;
 }
 
 /** {@link readLeaderboardQuery}, with what is wrong with the time line's leaderboards on the console. */

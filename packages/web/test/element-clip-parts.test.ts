@@ -69,8 +69,33 @@ describe('the looks of the element clips', () => {
   it('are each once, whatever the number of clips that have them', () => {
     const timeline = newTimeline();
     const looks = clipLooks(timeline);
-    expect(clipLooks(withCopy(timeline, 'pp'))).toEqual(looks);
+    const copied = clipLooks(withCopy(timeline, 'pp'));
+    expect(new Set(copied.map((look) => look.look))).toEqual(
+      new Set(looks.map((look) => look.look)),
+    );
     expect(new Set(looks.map((look) => look.key)).size).toBe(looks.length);
+  });
+
+  it('are one for each track they are on, so that each stands in its own place in the stack', () => {
+    const timeline = newTimeline();
+    const looks = clipLooks(timeline);
+    const copied = clipLooks(withCopy(timeline, 'pp'));
+    expect(copied).toHaveLength(looks.length + 1);
+    const pp = copied.filter((look) => look.type === 'pp');
+    expect(pp).toHaveLength(2);
+    expect(pp[0]!.look).toBe(pp[1]!.look);
+    expect(pp[0]!.track).not.toBe(pp[1]!.track);
+    expect(pp[0]!.key).not.toBe(pp[1]!.key);
+    // A look on a track under the playfield's is behind it, whatever other tracks it is on.
+    const under = structuredClone(timeline) as EditTimeline;
+    const playfield = under.video.findIndex((track) =>
+      track.clips.some((c) => c.kind === 'playfield'),
+    );
+    const copyUnder = withCopy(under, 'pp');
+    const moved = copyUnder.video.pop()!;
+    copyUnder.video.splice(playfield, 0, moved);
+    const stacked = clipLooks(copyUnder).filter((look) => look.type === 'pp');
+    expect(stacked.map((look) => look.below).sort()).toEqual([false, true]);
   });
 
   it('are two when a clip has another option or style, even of the same type', () => {
@@ -78,7 +103,9 @@ describe('the looks of the element clips', () => {
     const other = withCopy(timeline, 'pp');
     const copy = elementClipsOf(other).find((clip) => clip.id.endsWith('-copy'))!;
     copy.options = { ...copy.options, showFc: false };
-    expect(clipLooks(other)).toHaveLength(clipLooks(timeline).length + 1);
+    expect(new Set(clipLooks(other).map((look) => look.look)).size).toBe(
+      new Set(clipLooks(timeline).map((look) => look.look)).size + 1,
+    );
   });
 });
 
@@ -92,10 +119,14 @@ describe('two clips of one look in the export', () => {
     const timeline = withCopy(base, 'combo');
     const looks = clipLooks(timeline);
     const key = keyOf(timeline, 'combo');
-    expect(looks.filter((look) => look.key === key)).toHaveLength(1);
+    expect(new Set(looks.filter((look) => look.look === key).map((look) => look.look)).size).toBe(
+      1,
+    );
     const layers = new ElementLayers(TEXTURES, defaultSkinIni(), WINDOWS, {
       theme: CLASSIC_THEME,
-      looks: looks.filter((look) => look.type === 'combo'),
+      looks: looks
+        .filter((look) => look.type === 'combo')
+        .map((look) => ({ ...look, key: look.look })),
     });
     layers.layout(FULL_HD);
     expect(layers.has(key)).toBe(true);
@@ -140,7 +171,7 @@ describe('two clips of one look in the export', () => {
 describe('partsOf', () => {
   it('is the sorted keys of the looks of the clips, each once', () => {
     const timeline = newTimeline();
-    const keys = clipLooks(timeline).map((look) => look.key);
+    const keys = clipLooks(timeline).map((look) => look.look);
     const expected = [...new Set(keys)].sort().join('\n');
     expect(partsOf({ timeline, absent: new Set() })).toBe(expected);
     // A copy of a clip, or the tracks in another order, make no other parts.

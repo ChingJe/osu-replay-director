@@ -10,7 +10,7 @@ import { elementLookKey } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import type { Prefs } from '../prefs/prefs.ts';
 import type {
-  ClipLook,
+  StackedLook,
   ElementClock,
   ElementsShown,
   PlayfieldAt,
@@ -57,22 +57,24 @@ export interface VideoTiming {
 }
 
 /**
- * The distinct looks of the element clips of `timeline`, bottom track first, each once: what the
- * player's HUD makes a part of. A look is `below` when its first clip is on a track under the
- * one the playfield is on.
+ * The distinct looks of the element clips of `timeline` on each track, bottom track first: what
+ * the player's HUD makes a part of. A look is `below` when its track is under the playfield's.
  */
-export function clipLooks(timeline: Readonly<Pick<EditTimeline, 'video'>>): ClipLook[] {
+export function clipLooks(timeline: Readonly<Pick<EditTimeline, 'video'>>): StackedLook[] {
   const playfieldAt = timeline.video.findIndex((track) =>
     track.clips.some((clip) => clip.kind === 'playfield'),
   );
-  const looks = new Map<string, ClipLook>();
+  const looks = new Map<string, StackedLook>();
   timeline.video.forEach((track, index) => {
     for (const clip of track.clips) {
       if (clip.kind !== 'element') continue;
-      const key = elementLookKey(clip);
+      const look = elementLookKey(clip);
+      const key = `${look}@${index}`;
       if (looks.has(key)) continue;
       looks.set(key, {
         key,
+        look,
+        track: index,
         type: clip.type,
         styleId: clip.styleId,
         options: clip.options,

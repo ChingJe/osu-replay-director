@@ -23,11 +23,12 @@ import type { Layout } from '../layout.ts';
 import type { SkinTextures } from '../skin-textures.ts';
 import { placedBox } from '../../geometry/affine.ts';
 import type {
-  ClipLook,
   ElementClock,
   ElementShown,
   ElementsShown,
   HudState,
+  PartLook,
+  StackedLook,
   VideoLook,
 } from '../types.ts';
 import type { FrameLayout, HudElement } from './element.ts';
@@ -135,7 +136,7 @@ const SKIN_HEALTH_STYLE = 'builtin:health.skin';
 
 /** A look as the HUD draws it. */
 interface PlacedPart {
-  readonly look: ClipLook;
+  readonly look: PartLook | StackedLook;
   readonly part: HudElement;
   readonly style: HudStyle;
   /** What holds the part's display (and its underlay); the placement is theirs. */
@@ -217,7 +218,7 @@ export class Hud {
       if (resolved.warning !== null) warnings.push(resolved.warning);
       if (!('style' in resolved)) continue;
       const { style, options } = resolved;
-      const stack = clipLook.below ? below : front;
+      const stack = 'below' in clipLook && clipLook.below ? below : front;
       const part =
         style.placement === 'box'
           ? style.create(context, options, style.defaultBox)
@@ -283,7 +284,11 @@ export class Hud {
    */
   boxes(frame: Layout): Map<string, LayoutRect> {
     const boxes = new Map<string, LayoutRect>();
-    for (const placed of this.parts) boxes.set(placed.look.key, boxOf(placed, null, frame));
+    for (const placed of this.parts)
+      boxes.set(
+        'look' in placed.look ? placed.look.look : placed.look.key,
+        boxOf(placed, null, frame),
+      );
     return boxes;
   }
 
@@ -408,7 +413,7 @@ export class Hud {
     const clips = this.timeline?.(time) ?? null;
     // Of the clips that show one look the last (the one in front) is drawn.
     const byLook = new Map<string, ElementShown>();
-    for (const clip of clips?.values() ?? []) byLook.set(clip.look, clip);
+    for (const clip of clips?.values() ?? []) byLook.set(`${clip.look}@${clip.track}`, clip);
     for (const placed of this.parts) {
       const clip = byLook.get(placed.look.key);
       placed.fileClock = clip?.clock ?? null;

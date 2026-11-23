@@ -4,6 +4,7 @@
  * `placeStandIns`) are the tracks of the blocks.
  */
 
+import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { elementClipFile } from '@ord/core/edit';
 import type { ProjectMediaParams } from '@ord/core/edit';
 import type { StudioState } from '../../project/studio-state.ts';
@@ -29,7 +30,9 @@ export function placeholderBlocks(
   const had = new Set([...before.video, ...before.audio].map((track) => track.id));
   const existing = (id: string): string | null => (had.has(id) ? id : null);
   const picture = after.video.find((track) =>
-    track.clips.some((clip) => clip.kind === 'element' && elementClipFile(clip) === STAND_IN_FILE),
+    track.clips.some(
+      (clip) => clip.kind === 'element' && elementClipFile(clip, currentStyles()) === STAND_IN_FILE,
+    ),
   );
   /** The sound track the sound clips of track `stream` went on; undefined when they went on none. */
   const soundTrack = (stream: number): string | null | undefined => {

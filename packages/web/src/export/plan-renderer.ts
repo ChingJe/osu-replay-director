@@ -22,6 +22,7 @@
  * - **Scenes and the failure effect** are drawn by `scenes/` instead of or over gameplay.
  */
 
+import { currentStyles } from '../render/pack/installed-packs.ts';
 import {
   frameKeysOf,
   goThroughFrame,
@@ -52,7 +53,7 @@ import type { ElementLayers } from '../render/hud/element-layers.ts';
 import { styleDefaultBox } from '../render/hud/hud-styles.ts';
 import { MissingPicture, windowAssetMedia } from '../render/media/asset-media.ts';
 import { GameRenderer } from '../render/renderer.ts';
-import type { ClipLook, HudState } from '../render/types.ts';
+import type { HudState, PartLook } from '../render/types.ts';
 import type { SceneView } from '../scenes/scene-view.ts';
 import { IDENTITY } from '../geometry/affine.ts';
 import { Compositor } from './compose/compositor.ts';
@@ -130,19 +131,18 @@ export class PlanRenderer {
     const { timeline } = project;
     // The looks some clip has, but not those whose file the library lacks: nothing is made of
     // them (a part would ask for the file), their clips draw the placeholder.
-    const looks = new Map<string, ClipLook>();
-    const lost = new Map<string, ClipLook>();
+    const looks = new Map<string, PartLook>();
+    const lost = new Map<string, PartLook>();
     for (const track of timeline.video) {
       for (const clip of track.clips) {
         if (clip.kind !== 'element') continue;
         const key = elementLookKey(clip);
-        const file = elementClipFile(clip);
-        const look: ClipLook = {
+        const file = elementClipFile(clip, currentStyles());
+        const look: PartLook = {
           key,
           type: clip.type,
           styleId: clip.styleId,
           options: clip.options,
-          below: false,
         };
         if (file === null || !project.absent.has(file)) looks.set(key, look);
         else lost.set(key, look);
@@ -171,6 +171,7 @@ export class PlanRenderer {
       facts: setup.facts,
       frameMs: 1000 / setup.fps,
       offline: project.offline,
+      styles: currentStyles(),
       resolvedRects,
     };
     this.planner = new FramePlanner(this.input);
@@ -416,7 +417,7 @@ export function partsOf(project: Pick<PlanProject, 'timeline' | 'absent'>): stri
   for (const track of project.timeline.video) {
     for (const clip of track.clips) {
       if (clip.kind !== 'element') continue;
-      const file = elementClipFile(clip);
+      const file = elementClipFile(clip, currentStyles());
       shown.add(`${elementLookKey(clip)}${file !== null && project.absent.has(file) ? '!' : ''}`);
     }
   }

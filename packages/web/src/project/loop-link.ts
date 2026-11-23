@@ -6,6 +6,7 @@
  * the video's Loop does the other direction (`setLook`).
  */
 
+import { currentStyles } from '../render/pack/installed-packs.ts';
 import { elementClipFile, linkOf } from '@ord/core/edit';
 import type { EditTimeline, ElementClip, MediaAudioClip } from '@ord/core/edit';
 import type { StudioState } from './studio-state.ts';
@@ -23,7 +24,7 @@ export function linkedVideoOf(
         clip.kind === 'element' &&
         clip.type === 'video' &&
         link.clips.includes(clip.id) &&
-        elementClipFile(clip) === sound.source.asset.sha256
+        elementClipFile(clip, currentStyles()) === sound.source.asset.sha256
       ) {
         return clip;
       }

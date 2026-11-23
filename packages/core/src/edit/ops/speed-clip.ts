@@ -27,7 +27,7 @@ function inPointOf(clip: Readonly<SpeedClip>): number {
 function fileLimit(draft: Draft, clip: Readonly<SpeedClip>): number | undefined {
   const loops = clip.kind === 'media' ? clip.loop : clip.options.loop === true;
   if (loops) return undefined;
-  const hash = clip.kind === 'media' ? clip.source.asset.sha256 : elementClipFile(clip);
+  const hash = clip.kind === 'media' ? clip.source.asset.sha256 : elementClipFile(clip, draft.ctx.styles);
   return hash === null ? undefined : draft.ctx.mediaLengths.get(hash);
 }
 

@@ -35,6 +35,7 @@ export function studioTiming({ state, plans }: TimingSources): VideoTiming {
         // Each clip by its id, back to front.
         shown.set(layer.clipId, {
           look: layer.look,
+          track: layer.track,
           anchor: layer.anchor,
           placement: layer.placement,
           opacity: layer.placement.opacity,

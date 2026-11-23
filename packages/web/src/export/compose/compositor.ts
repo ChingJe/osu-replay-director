@@ -163,6 +163,7 @@ export class Compositor {
 
   /** Forgets that any frame was drawn: everything starts fresh. */
   restart(): void {
+    this.textBoxes.clear();
     this.pool.restart();
   }
 

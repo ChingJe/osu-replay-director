@@ -14,7 +14,7 @@ import { Container } from 'pixi.js';
 import type { Texture } from 'pixi.js';
 import { windowAssetMedia } from '../media/asset-media.ts';
 import type { SkinTextures } from '../skin-textures.ts';
-import type { ClipLook, HudState, VideoLook } from '../types.ts';
+import type { HudState, PartLook, VideoLook } from '../types.ts';
 import type { FrameLayout, HudElement } from './element.ts';
 import { describeStyleWarning } from './hud.ts';
 import { resolveHudStyle } from './hud-styles.ts';
@@ -28,7 +28,7 @@ export const SKIN_HEALTH_STYLE = 'builtin:health.skin';
 
 /** A look as the export draws it. */
 interface Part {
-  readonly look: ClipLook;
+  readonly look: PartLook;
   readonly part: HudElement;
   readonly style: HudStyle;
   readonly styleId: string;

@@ -8,6 +8,7 @@
  * The video's sound is not used: no sound clip is made.
  */
 
+import { currentStyles } from '../render/pack/installed-packs.ts';
 import { REFERENCE_FRAME } from '@ord/core';
 import type { AssetInfo } from '@ord/core';
 import {
@@ -56,7 +57,9 @@ function hasVideoClip(timeline: Readonly<EditTimeline>, sha256: string): boolean
   return timeline.video.some(
     (track) =>
       isBeatmapVideoTrack(track) &&
-      track.clips.some((clip) => clip.kind === 'element' && elementClipFile(clip) === sha256),
+      track.clips.some(
+        (clip) => clip.kind === 'element' && elementClipFile(clip, currentStyles()) === sha256,
+      ),
   );
 }
 

@@ -5,7 +5,7 @@ import type { LayoutRect } from '@ord/core';
 import { applyEdit, clipLayers, elementClipsOf, elementLookKey, framePlanAt } from '@ord/core/edit';
 import type { EditTimeline, ElementClip, ElementClipType } from '@ord/core/edit';
 import { clipLooks } from '../src/playback/video-look.ts';
-import type { ClipLook, ElementShown, VideoLook } from '../src/render/types.ts';
+import type { ElementShown, StackedLook, VideoLook } from '../src/render/types.ts';
 import { FACTS, editContext, newTimeline } from './project-fixtures.ts';
 
 /** What of an element clip a test changes. */
@@ -40,6 +40,11 @@ export function keyOf(timeline: EditTimeline, type: ElementClipType): string {
   return elementLookKey(elementClipsOf(timeline).find((clip) => clip.type === type)!);
 }
 
+/** The key of the part the player's HUD makes of the first clip of `type`: its look and its track. */
+export function partOf(timeline: EditTimeline, type: ElementClipType): string {
+  return clipLooks(timeline).find((look) => look.type === type)!.key;
+}
+
 /** The elements of `timeline` as the video shows them at video time `at`, each clip by its id. */
 export function shownAt(timeline: EditTimeline, at = 12_000): Map<string, ElementShown> {
   const plan = framePlanAt(
@@ -52,6 +57,7 @@ export function shownAt(timeline: EditTimeline, at = 12_000): Map<string, Elemen
     if (layer.kind !== 'element') continue;
     shown.set(layer.clipId, {
       look: layer.look,
+      track: layer.track,
       anchor: layer.anchor,
       placement: layer.placement,
       opacity: layer.placement.opacity,
@@ -91,7 +97,7 @@ export function soloLookOf(
 /** An element clip as the HUD is given it: its look and the box its clip puts it in. */
 export interface Added {
   readonly id: string;
-  readonly look: ClipLook;
+  readonly look: StackedLook;
   readonly rect: LayoutRect;
 }
 
@@ -99,11 +105,12 @@ export function added(
   id: string,
   type: ElementClipType,
   styleId: string,
-  options: ClipLook['options'],
+  options: StackedLook['options'],
   rect = { x: 100, y: 200, width: 400, height: 100 },
 ): Added {
   const look = { type, styleId, options };
-  return { id, look: { ...look, key: elementLookKey(look), below: false }, rect };
+  const plain = elementLookKey(look);
+  return { id, look: { ...look, key: `${plain}@0`, look: plain, track: 0, below: false }, rect };
 }
 
 /** The look of a video whose time line has `clips` on at every time, each in its own box. */
@@ -116,7 +123,8 @@ export function videoLook(clips: readonly Added[], extra: Partial<VideoLook> = {
         clips.map((clip) => [
           clip.id,
           {
-            look: clip.look.key,
+            look: clip.look.look,
+            track: clip.look.track,
             anchor: 'auto' as const,
             opacity: 1,
             clock: null,

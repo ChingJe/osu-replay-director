@@ -406,13 +406,19 @@ export interface RendererConfig {
   video?: VideoLook;
 }
 
-/**
- * One look the video's element clips have: what the HUD makes a part of (one for each distinct
- * look, whatever number of clips show it). `key` is the look's key (`elementLookKey`); `below`:
- * every clip of it is on a track under the playfield's.
- */
-export interface ClipLook extends ElementLook {
+/** One look the video's element clips have: what a part is made of. `key` is the part's key. */
+export interface PartLook extends ElementLook {
   readonly key: string;
+}
+
+/**
+ * A look as the player's HUD stacks it: one part for each look on each track (clips of one look on
+ * different tracks stand at different places in the stack). `look` is the look's key
+ * (`elementLookKey`), `track` the track's place, `below`: the track is under the playfield's.
+ */
+export interface StackedLook extends PartLook {
+  readonly look: string;
+  readonly track: number;
   readonly below: boolean;
 }
 
@@ -422,7 +428,7 @@ export interface ClipLook extends ElementLook {
  * theme). Without `looks` (no time line yet) only the playfield is drawn.
  */
 export interface VideoLook {
-  readonly looks?: readonly ClipLook[];
+  readonly looks?: readonly (PartLook | StackedLook)[];
   readonly theme: Readonly<ComponentTheme>;
   /** Where the pictures of the elements the user adds come from; the window's by default. */
   readonly media?: AssetMedia;
@@ -454,8 +460,10 @@ export type ElementClock = (time: number) => number | null;
 
 /** An element clip as the time line shows it: its look, its placement and its opacity as drawn. */
 export interface ElementShown {
-  /** The key of the clip's look (`ClipLook.key`). */
+  /** The key of the clip's look (`elementLookKey`). */
   readonly look: string;
+  /** The place of the clip's track (`StackedLook.track`). */
+  readonly track: number;
   readonly anchor: Anchor;
   readonly placement: Placement;
   readonly opacity: number;

@@ -110,7 +110,10 @@ describe('the HUD', () => {
     // Every look in a box of its own, so that a holder's place says which look it belongs to.
     const shown = look.shown!(0)!;
     const boxes = new Map(
-      looks.map((entry, i) => [entry.key, { x: 50, y: 100 + 30 * i, width: 100, height: 20 }]),
+      looks.map((entry, i) => [
+        (entry as { look: string }).look,
+        { x: 50, y: 100 + 30 * i, width: 100, height: 20 },
+      ]),
     );
     const placed = new Map(
       [...shown].map(([id, clip]) => [
@@ -123,10 +126,19 @@ describe('the HUD', () => {
     hud.update(state, 1000);
     const holders = [...hud.below.children, ...hud.container.children];
     const levels = [...new Set(holders.map((holder) => holder.y))].sort((a, b) => a - b);
-    expect(levels).toHaveLength(looks.length);
+    expect(levels).toHaveLength(
+      new Set(looks.map((entry) => (entry as { look: string }).look)).size,
+    );
     // Which look each holder (bottom to top) belongs to.
+    // One box for each look: its first part stands for it.
+    const unique = looks.filter(
+      (entry, at) =>
+        looks.findIndex(
+          (other) => (other as { look: string }).look === (entry as { look: string }).look,
+        ) === at,
+    );
     const owners = holders.map((holder) => {
-      const look = looks[levels.indexOf(holder.y)]!;
+      const look = unique[levels.indexOf(holder.y)]!;
       return `${look.type}:${look.styleId.split('.')[1]}`;
     });
     expect(owners).toEqual([

@@ -6,6 +6,7 @@
 import type { LayoutRect } from '@ord/core';
 import { framePlanAt } from '@ord/core/edit';
 import type { FramePlan, PlayFacts } from '@ord/core/edit';
+import { currentStyles } from '../render/pack/installed-packs.ts';
 import { assetsVersion } from '../assets/asset-catalogue.ts';
 import { playfieldOfPlan } from '../geometry/layer-place.ts';
 import { pickTargets } from './monitor/monitor-pick.ts';
@@ -107,6 +108,7 @@ export class PlanSource {
           facts,
           frameMs: this.config.frameMs(),
           offline: new Map<string, string>(),
+          styles: currentStyles(),
           resolvedRects: this.resolvedRects(),
         },
         ms,

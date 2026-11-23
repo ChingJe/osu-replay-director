@@ -4,6 +4,7 @@
  * goes on past its end, which shows as hatching). Pure: the library is asked through arguments.
  */
 
+import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { MEDIA_ELEMENT_TYPES, clipDuration, elementClipFile, speedOf } from '@ord/core/edit';
 import type { AudioClip, VideoClip } from '@ord/core/edit';
 
@@ -43,7 +44,9 @@ export function clipFile(
   clip: Readonly<VideoClip | AudioClip>,
 ): { sha256: string; loop: boolean; inPoint: number } | null {
   if (clip.kind === 'element') {
-    const sha256 = MEDIA_ELEMENT_TYPES.includes(clip.type) ? elementClipFile(clip) : null;
+    const sha256 = MEDIA_ELEMENT_TYPES.includes(clip.type)
+      ? elementClipFile(clip, currentStyles())
+      : null;
     return sha256 === null
       ? null
       : { sha256, loop: clip.options.loop === true, inPoint: clip.media.inPoint };

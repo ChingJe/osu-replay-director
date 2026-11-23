@@ -4,6 +4,7 @@
  * the export, so the two draw the same. The renderer composites the plan; it decides nothing.
  */
 
+import type { StyleRegistry } from '../styles/registry.ts';
 import type { Anchor, LayoutRect } from '../layout/resolution.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import type { Crop, EditTimeline, ElementClipType, Vec2 } from './edit-timeline.ts';
@@ -20,6 +21,8 @@ export interface PlanInput {
    * the export: the check before the job starts); the plan itself never touches files.
    */
   offline: ReadonlyMap<string, string>;
+  /** The styles the clips are drawn in, to tell which have a file; the application's own when absent. */
+  styles?: StyleRegistry;
   /**
    * The boxes actually drawn of clips whose `rect` is null (an element clip's look key →
    * box; playfield clips under `playfield`; cards and failure effects always fill the frame),

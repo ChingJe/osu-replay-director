@@ -16,7 +16,7 @@ import { fakeTextMeasuring } from '../../../test-support/text-measure.ts';
 import type { SkinTextures } from '../src/render/skin-textures.ts';
 import type { ElementShown, HudState, VideoLook } from '../src/render/types.ts';
 import type { Placement } from '@ord/core/edit';
-import { hudLookOf, keyOf, soloLookOf, withChanges } from './hud-look.ts';
+import { hudLookOf, keyOf, partOf, soloLookOf, withChanges } from './hud-look.ts';
 import type { ClipChange } from './hud-look.ts';
 import { editContext, newTimeline } from './project-fixtures.ts';
 
@@ -238,7 +238,7 @@ describe('the HUD from element clips', () => {
     const timeline = newTimeline();
     const plain = hudOf(hudLookOf(timeline));
     const looks = hudLookOf(timeline).looks!;
-    const behind = looks.filter((look) => look.below).length;
+    const behind = looks.filter((look) => 'below' in look && look.below).length;
     expect(plain.below.children).toHaveLength(behind);
     // Every look has a holder in front, and the ones with an underlay another.
     expect(plain.container.children.length).toBeGreaterThanOrEqual(looks.length - behind);
@@ -277,7 +277,7 @@ describe('the HUD from element clips', () => {
   it('takes new places without making the parts again, and only when nothing else changed', () => {
     const timeline = newTimeline();
     const hud = hudOf(hudLookOf(timeline));
-    const key = keyOf(timeline, 'pp');
+    const key = partOf(timeline, 'pp');
     const holder = hud.container.children.find((child) => child.x === 1710)!;
     const moved = withChanges(timeline, {
       pp: { rect: { x: 100, y: 100, width: 380, height: 80 } },
@@ -328,14 +328,25 @@ describe('an element as the time line shows it', () => {
   };
   const frame = FRAME;
   const timeline = newTimeline();
-  const PP = keyOf(timeline, 'pp');
+  const PP = partOf(timeline, 'pp');
 
   /** What the time line shows of a clip of the look `look`. */
   const shownClip = (
     look: string,
     placement: Placement,
     opacity = placement.opacity,
-  ): ElementShown => ({ look, anchor: 'auto', placement, opacity, clock: null });
+  ): ElementShown => {
+    // `look` is a part's key: the look's key and the track it is on.
+    const at = look.lastIndexOf('@');
+    return {
+      look: look.slice(0, at),
+      track: Number(look.slice(at + 1)),
+      anchor: 'auto',
+      placement,
+      opacity,
+      clock: null,
+    };
+  };
 
   /** A HUD of the default looks over a time line that shows `at(time)`. */
   function followed(at: (time: number) => ReadonlyMap<string, ElementShown> | null): Hud {
@@ -370,7 +381,7 @@ describe('an element as the time line shows it', () => {
     expect(pp.opacity).toBe(0.5);
     expect(pp.visible).toBe(true);
     // A look the time line has no clip of there is not drawn.
-    expect(drawnOf(hud, keyOf(timeline, 'judgements')).visible).toBe(false);
+    expect(drawnOf(hud, partOf(timeline, 'judgements')).visible).toBe(false);
   });
 
   it('follows the clip’s turn, and takes the style’s box for a clip without one', () => {
@@ -400,7 +411,12 @@ describe('an element as the time line shows it', () => {
   it('keeps the box the studio works the clips’ places out of (`boxes`) the style’s', () => {
     const shown = new Map([['pp-1', shownClip(PP, { ...REST, position: [500, 0] })]]);
     const hud = followed(() => shown);
-    expect(hud.boxes(frame).get(PP)).toEqual({ x: 1710, y: 134, width: 190, height: 40 });
+    expect(hud.boxes(frame).get(PP.slice(0, PP.lastIndexOf('@')))).toEqual({
+      x: 1710,
+      y: 134,
+      width: 190,
+      height: 40,
+    });
     expect(drawnOf(hud, PP).box.x).toBeCloseTo(2210);
   });
 

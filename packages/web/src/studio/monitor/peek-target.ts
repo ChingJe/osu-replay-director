@@ -5,6 +5,7 @@
  * shows it, and a drag that only moves a clip shows nothing.
  */
 
+import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { elementClipFile } from '@ord/core/edit';
 import type { EditTimeline, ElementClip } from '@ord/core/edit';
 
@@ -29,7 +30,7 @@ function videoClips(
   for (const track of timeline.video) {
     for (const clip of track.clips) {
       if (clip.kind !== 'element') continue;
-      const file = clip.type === 'video' ? elementClipFile(clip) : null;
+      const file = clip.type === 'video' ? elementClipFile(clip, currentStyles()) : null;
       if (file !== null && isVideo(file)) found.set(clip.id, { clip, sha256: file });
     }
   }

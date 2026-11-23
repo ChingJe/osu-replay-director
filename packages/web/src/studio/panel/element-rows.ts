@@ -7,6 +7,7 @@
 
 import { isLeaderboardFilterKey } from '@ord/core';
 import type { ElementClip } from '@ord/core/edit';
+import { leaderboardDataFollows } from '../../playback/widget-sources.ts';
 import { drawnStylesOf } from '../../render/hud/hud-styles.ts';
 import type { FileChooser } from '../../ui/options-form.ts';
 import type { StudioState } from '../../project/studio-state.ts';
@@ -53,14 +54,22 @@ export function styleRows(
     hidden: (spec) =>
       (skipFiles && spec.kind === 'asset') ||
       (ownsData && (spec.key === 'order' || isLeaderboardFilterKey(spec.key))),
-    before: (chosen) =>
-      ownsData
-        ? leaderboardDataRows(
-            state,
-            clip,
-            replayMods,
-            chosen.options.some((spec) => spec.key === 'order'),
-          )
-        : [],
+    before: (chosen) => {
+      if (!ownsData) return [];
+      const rows = leaderboardDataRows(
+        state,
+        clip,
+        replayMods,
+        chosen.options.some((spec) => spec.key === 'order'),
+      );
+      // One leaderboard's data is loaded for all: the first one on the time line says which.
+      if (leaderboardDataFollows(state.timeline, clip.id)) return rows;
+      for (const row of rows) {
+        row.setAttribute('inert', '');
+        row.classList.add('is-disabled');
+        row.dataset.tip = 'All leaderboards follow the first one on the time line';
+      }
+      return rows;
+    },
   });
 }
