@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest';
 import { buildEditTimeline } from '../src/edit/build-timeline.ts';
 import type { EditTimeline, ElementClip } from '../src/edit/edit-timeline.ts';
 import { elementClipsOf, elementLookKey } from '../src/edit/element-look.ts';
-import { applyEdit } from '../src/edit/ops/apply-edit.ts';
 import { layLayoutPresetTracks } from '../src/edit/preset-tracks-place.ts';
 import { everythingSelected, layoutPresetTracksOf } from '../src/edit/preset-tracks-save.ts';
 import { resolveElementClips } from '../src/edit/resolve-element-clips.ts';
@@ -19,15 +18,7 @@ import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
 import { timelineStructure } from '../src/edit/preset-tracks.ts';
 import type { LayoutPresetTracks } from '../src/edit/preset-tracks.ts';
 import { CTX, ok, refused, scenario } from './edit-ops-fixtures.ts';
-import {
-  CLIP_FILE,
-  element,
-  FACTS,
-  facts,
-  media,
-  audioTrack,
-  videoTrack,
-} from './edit-fixtures.ts';
+import { element, FACTS, facts, media, audioTrack, videoTrack } from './edit-fixtures.ts';
 import { BARE_TRACKS, projectOf } from './project-fixtures.ts';
 
 const clip = (timeline: EditTimeline, id: string): ElementClip =>
