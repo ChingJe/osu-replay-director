@@ -314,7 +314,7 @@ describe('Reveal in Media', () => {
       .find((c) => c.kind === 'element' && c.elementId === element.id)!;
     // The section is folded and another tab is shown: the reveal opens both.
     await page.click('[data-bin-fold="media-imported"]');
-    await page.waitForSelector(row('reveal.png'), { state: 'detached' });
+    await page.waitForSelector(row('reveal.png'), { state: 'hidden' });
     await page.click('[data-tab="elements"]');
     await page.waitForSelector(row('reveal.png'), { state: 'detached' });
     await page.locator(`.tl-clip[data-clip="${clip.id}"]`).click({ button: 'right' });
