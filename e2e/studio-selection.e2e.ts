@@ -75,7 +75,7 @@ afterAll(async () => {
 describe('clicking on nothing', () => {
   it('starts at the Project when nothing is selected', async () => {
     await inspectorShows('project');
-    expect(await page.locator(inspector).innerText()).toMatch(/in and out/i);
+    expect(await page.locator(inspector).innerText()).toMatch(/master/i);
   });
 
   it('on the black around the picture clears the selection', async () => {
@@ -239,10 +239,8 @@ describe('the In and Out buttons under the monitor', () => {
     expect(await read('io-in')).not.toBe('—');
     expect(await read('io-out')).not.toBe('—');
     expect(await read('io-length')).not.toBe('whole video');
-    // The Project panel in the inspector reads the same marks.
     await page.keyboard.press('Control+Shift+KeyA');
     await inspectorShows('project');
-    expect(await page.locator(inspector).innerText()).toContain(await read('io-in'));
     await shot('studio-io-controls');
   });
 

@@ -16,7 +16,7 @@ import { addFileThroughPanel, putRowOnTimeline } from './media-panel.ts';
 import { waitForPlayback } from './player.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { savedProject, savedProjectWhen } from './saved.ts';
-import { dragTo, xOfTime } from './timeline-parts.ts';
+import { dragTo, rulerBox, xOfTime } from './timeline-parts.ts';
 
 const DIFFICULTY = 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu';
 
@@ -117,6 +117,12 @@ export async function addElement(page: Page, type: 'text'): Promise<string> {
 export async function addMediaElement(launched: LaunchedApp, file: string): Promise<string> {
   const { page } = launched;
   const known = new Set((await savedLayout(page)).map((element) => element.id));
+  // The playhead at the start of the play, where the file goes (the Media tab's Add puts it at
+  // the playhead), and it lasts to the end of the video as an element did before.
+  const { timeline } = (await savedProject(page)).project;
+  const play = timeline.video.flatMap((track) => track.clips).find((c) => c.kind === 'playfield')!;
+  const ruler = await rulerBox(page);
+  await page.mouse.click(await xOfTime(page, play.start + 100), ruler.y + ruler.height / 2);
   await page.click('[data-tab="media"]');
   await addFileThroughPanel(launched, file);
   await putRowOnTimeline(page, path.basename(file));
@@ -129,7 +135,11 @@ export async function addMediaElement(launched: LaunchedApp, file: string): Prom
   // only when the playhead is in the clip, which a file just added need not be.
   await clickClipOfElement(page, added!.id);
   await page.click('[data-studio="select-element"]');
-  await page.waitForSelector('[data-studio="inspector"] [data-field="transform-opacity"]');
+  await page.waitForSelector('[data-studio="inspector"] [data-field="transform-x"]');
+  await extendElementClip(page, added!.id, await savedVideoEnd(page));
+  await clickClipOfElement(page, added!.id);
+  await page.click('[data-studio="select-element"]');
+  await page.waitForSelector('[data-studio="inspector"] [data-field="transform-x"]');
   return added!.id;
 }
 
