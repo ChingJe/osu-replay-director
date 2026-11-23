@@ -543,7 +543,7 @@ describe('the parts in words', () => {
       ],
       // The sample has no saved tracks.
       ['Tracks & clips', ''],
-      ['Skin & gameplay look', 'Some Skin · dim 80%'],
+      ['Skin & gameplay look', 'Some Skin · cursor 1.2×'],
       ['Auto cursor', 'natural cursor'],
       ['Video export settings', '1920×1080 · 30 fps · built-in H264 · no blur'],
       ['Thumbnail style', 'Bold · 1 layer shown'],
