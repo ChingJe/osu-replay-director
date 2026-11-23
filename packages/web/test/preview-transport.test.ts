@@ -190,6 +190,23 @@ describe('the preview transport', () => {
     expect(picture.drawn).toHaveLength(2);
   });
 
+  it('is not exact once it is moved, even to the frame on show: that frame is about to be drawn again', async () => {
+    const { transport, picture, frame } = setUp();
+    transport.seek(2000);
+    await frame();
+    await frame(SETTLE_MS);
+    expect(transport.exact).toBe(true);
+    // Before the next frame of the clock the picture on show is still the exact one, but the move
+    // draws it quickly first: a reader that takes the picture now must not be told it is the export's.
+    transport.seek(2000);
+    expect(transport.exact).toBe(false);
+    await frame();
+    expect(transport.exact).toBe(false);
+    await frame(SETTLE_MS);
+    expect(transport.exact).toBe(true);
+    expect(picture.drawn.map((entry) => entry.how.quick)).toEqual([true, false, true, false]);
+  });
+
   it("does not draw a frame again that its quick draw already made the video's own", async () => {
     const { transport, picture, frame } = setUp();
     picture.sameQuick.on = true;
