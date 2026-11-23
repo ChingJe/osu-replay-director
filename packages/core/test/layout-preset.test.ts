@@ -82,7 +82,6 @@ function sampleTracks(): LayoutPresetTracks {
         id: 'logo',
         kind: 'video',
         disabled: false,
-        priority: null,
         transitions: [],
         clips: [
           {

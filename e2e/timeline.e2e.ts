@@ -1,8 +1,7 @@
 // End-to-end check of the studio's timeline on a synthetic map played by Auto: the track list with
 // its folders (collapsed, expanded, a group row's block moved, a member moved alone), dropping a
 // track into a folder with the insertion line and the status line (and Esc), linked clips that follow a drag
-// (and a linked sound moved alone with Alt), the Draw order list
-// and the numbers of the headers, the razor and the keys, and the window at 1280×720.
+// (and a linked sound moved alone with Alt), the razor and the keys, and the window at 1280×720.
 // Screenshots go to test-results/e2e.
 import type { EditTimeline } from '@ord/core/edit';
 import type { Page } from 'playwright';
@@ -176,30 +175,6 @@ describe('the timeline', () => {
     expect((await clip('gameplay-audio-1')).start).toBe(audio.start);
   });
 
-  it('numbers the headers by the real draw order, and the Draw order list sets a priority', async () => {
-    const timeline = await saved();
-    const back = timeline.video[0]!;
-    await page.click('[data-studio="draw-order"]');
-    await page.waitForSelector('[data-studio="draw-order"]');
-    const field = page.locator(`[data-priority="${back.id}"]`);
-    await field.fill('7');
-    await field.press('Enter');
-    await field.blur();
-    await page.waitForFunction((id) => {
-      const num = document.querySelector(`[data-track="${id}"] .tl-num`);
-      return num?.textContent?.startsWith('↑') === true;
-    }, back.id);
-    expect((await saved()).video[0]!.priority).toBe(7);
-    // It is drawn in front now: first in the list.
-    expect(await page.locator('.tl-order__row').first().getAttribute('data-order-row')).toBe(
-      back.id,
-    );
-    await page.click('[data-reset]');
-    await page.keyboard.press('Control+KeyZ');
-    await page.keyboard.press('Control+KeyZ');
-    await page.click('[data-studio="draw-order"]');
-  });
-
   it('switches to the razor with C and back with V, and splits a clip it hits', async () => {
     await page.locator('[data-studio="timeline"]').click({ position: { x: 4, y: 4 } });
     await page.keyboard.press('KeyC');
@@ -215,7 +190,7 @@ describe('the timeline', () => {
     await page.keyboard.press('Control+KeyZ');
   });
 
-  it('groups tracks with Ctrl+G, collapses with Ctrl+Shift+C, and moves a collapsed group’s block', async () => {
+  it('groups tracks with the Group button, collapses with Ctrl+Shift+C, and moves a collapsed group’s block', async () => {
     await page.click('[data-act="add-video"]');
     await page.click('[data-act="add-video"]');
     const empty = (await saved()).video.filter(
@@ -227,7 +202,7 @@ describe('the timeline', () => {
     await page
       .locator(`.tl-head--track[data-track="${b.id}"] .tl-name`)
       .click({ modifiers: ['Control'] });
-    await page.keyboard.press('Control+KeyG');
+    await page.click('[data-studio="group"]');
     await page.waitForFunction(
       (id) =>
         document

@@ -195,7 +195,6 @@ export function videoTrack(
   return {
     ...base,
     disabled: false,
-    priority: null,
     clips,
     transitions: [],
     ...extra,

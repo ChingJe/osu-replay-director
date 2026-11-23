@@ -1,7 +1,6 @@
 // Random plan inputs for the tests of the frame planner: time lines with clips and gaps,
 // dissolves and dips on edges and joins, cards, failure effects, pictures and videos with speeds,
-// hidden and disabled tracks and clips, fades, keyframes, a play at another rate and a range with
-// its fade.
+// hidden and disabled tracks and clips, fades, keyframes, a play at another rate.
 import { clipEnd } from '../src/edit/clips.ts';
 import { isDeepStrictEqual } from 'node:util';
 import { expect } from 'vitest';
@@ -154,7 +153,6 @@ export function randomInput(seed: number, fps: number): PlanInput {
       videoTrack(`track${t}`, clips, {
         transitions,
         disabled: r() < 0.1,
-        priority: r() < 0.3 ? Math.floor(between(r, -2, 3)) : null,
       }),
     );
   }
@@ -163,14 +161,6 @@ export function randomInput(seed: number, fps: number): PlanInput {
     playExtent: { start: 1000, end: 61_000 },
     video: tracks,
   });
-  const range =
-    r() < 0.3
-      ? {
-          start: between(r, 0, 4000),
-          end: between(r, 5000, 20_000),
-          fadeMs: pick(r, [0, 500, 1500]),
-        }
-      : null;
   return {
     timeline: base,
     facts: {
@@ -183,7 +173,6 @@ export function randomInput(seed: number, fps: number): PlanInput {
     offline: new Map<string, string>(r() < 0.3 ? [[PICTURE.sha256, 'picture.png']] : []),
     elements: ELEMENTS,
     resolvedRects: new Map(),
-    range,
   };
 }
 

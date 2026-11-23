@@ -38,21 +38,11 @@ export interface PlanInput {
    * from the layout and the skin when the job (or the preview's session) starts.
    */
   resolvedRects: ReadonlyMap<string, LayoutRect>;
-  /**
-   * The span being exported and the fade to black at its two ends (`ExportJob.output.range`);
-   * null for the whole video and for the preview, which fade nothing at their ends.
-   */
-  range: { start: number; end: number; fadeMs: number } | null;
 }
 
 export interface FramePlan {
-  /** Back to front, in the draw order (`drawOrder`). */
+  /** Back to front: the track order, the last track in front. */
   layers: Layer[];
-  /**
-   * How much black goes over the finished picture, 0 (none) to 1 (all black): the fade at the ends
-   * of an exported range (see {@link PlanInput.range}), drawn after every layer.
-   */
-  fadeToBlack: number;
   /** The video's length, ms (`timelineEnd`): the end of the last enabled clip on an enabled track, audio included. */
   durationMs: number;
 }

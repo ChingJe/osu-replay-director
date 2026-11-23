@@ -11,7 +11,6 @@ import {
   followingClips,
   groupIsSelected,
   memberFlag,
-  orderInfos,
   timelineRows,
   trackLabel,
 } from '../src/studio/timeline/model.ts';
@@ -175,26 +174,6 @@ describe('the clips outlined as following', () => {
     expect(followingClips(shorter, ['playfield-1'], drag).size).toBe(0);
     // A move of the same selection still carries it.
     expect([...followingClips(shorter, ['playfield-1'], null)]).toEqual(['gameplay-audio-1']);
-  });
-});
-
-describe('the draw order of the headers', () => {
-  it('is the position without priorities, and says when a priority moved a track', () => {
-    const timeline = newTimeline();
-    const infos = orderInfos(timeline);
-    timeline.video.forEach((track, index) => {
-      expect(infos.get(track.id)).toMatchObject({ rank: index + 1, moved: false, effective: null });
-    });
-    const back = timeline.video.at(-1)!;
-    const moved = edit(timeline, { op: 'setTrack', track: back.id, patch: { priority: -2 } });
-    const after = orderInfos(moved);
-    expect(after.get(back.id)).toMatchObject({ rank: 1, own: -2, moved: true });
-    expect(after.get(back.id)!.tip).toContain('Drawn by priority -2');
-    // Another track is pushed up by one and told so.
-    const other = moved.video.find((track) => track.id !== back.id && after.get(track.id)!.moved)!;
-    expect(after.get(other.id)!.tip).toContain(
-      'another track’s priority moved it'.replace('’', "'"),
-    );
   });
 });
 

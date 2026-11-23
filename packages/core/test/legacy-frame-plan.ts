@@ -7,11 +7,9 @@ import type { FrameAdvance } from '../src/edit/plan/advance.ts';
 import type { VideoClip, VideoTrack } from '../src/edit/edit-timeline.ts';
 import { clipLayers } from '../src/edit/frame-plan.ts';
 import type { ClipLayer, FramePlan, Layer, Placement, PlanInput } from '../src/edit/frame-plan.ts';
-import { drawOrder } from '../src/edit/draw-order.ts';
 import { replayClipOrigin, replaySession, replayTime } from '../src/edit/replay.ts';
 import { trackTransitions } from '../src/edit/transition-windows.ts';
 import type { TransitionWindow } from '../src/edit/transition-windows.ts';
-import { fadeToBlack } from '../src/edit/plan/fade.ts';
 import { placementOf } from '../src/edit/plan/placement.ts';
 import { clipAt } from '../src/edit/plan/presence.ts';
 import { clampMaxWins, ease, fadeBlack, fraction } from '../src/edit/plan/window-math.ts';
@@ -215,9 +213,9 @@ export function legacyFramePlan(
   }
 
   const layers: Layer[] = [];
-  for (const index of drawOrder(timeline)) layers.push(...(states[index]?.layers ?? []));
+  for (const state of states) layers.push(...(state?.layers ?? []));
   const durationMs = timelineEnd(timeline);
-  return { layers, fadeToBlack: fadeToBlack(input.range, time, durationMs), durationMs };
+  return { layers, durationMs };
 }
 
 /**

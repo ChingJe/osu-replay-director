@@ -49,28 +49,16 @@ describe('framePlanAt: a group is only a folder', () => {
 });
 
 describe('framePlanAt: the draw order', () => {
-  const tracks = (changes: { top?: number | null; own?: number | null }) =>
-    timeline({
+  it('draws by track position: the higher track in front, a group member included', () => {
+    const value = timeline({
       groups: [videoGroup('g')],
       video: [
         videoTrack('bottom', [element('e0', 'one', 0, 1000)]),
         videoTrack('m1', [element('e1', 'two', 0, 1000)], { group: 'g' }),
-        videoTrack('m2', [element('e2', 'two', 0, 1000)], {
-          group: 'g',
-          priority: changes.own ?? null,
-        }),
-        videoTrack('top', [element('e3', 'one', 0, 1000)], { priority: changes.top ?? null }),
+        videoTrack('m2', [element('e2', 'two', 0, 1000)], { group: 'g' }),
+        videoTrack('top', [element('e3', 'one', 0, 1000)]),
       ],
     });
-  const order = (value: EditTimeline) => layersAt(plan(value), 100).map((layer) => layer.track);
-
-  it('draws by position when no priority is set: the higher track in front', () => {
-    expect(order(tracks({}))).toEqual([0, 1, 2, 3]);
-  });
-
-  it("draws a positive priority in front of every track without one and a negative one behind, a member's included", () => {
-    expect(order(tracks({ top: -1 }))).toEqual([3, 0, 1, 2]);
-    expect(order(tracks({ own: -1 }))).toEqual([2, 0, 1, 3]);
-    expect(order(tracks({ own: 1 }))).toEqual([0, 1, 3, 2]);
+    expect(layersAt(plan(value), 100).map((layer) => layer.track)).toEqual([0, 1, 2, 3]);
   });
 });

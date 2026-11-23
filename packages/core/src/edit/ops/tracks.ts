@@ -7,7 +7,7 @@
 import { boolean, firstProblem, integer, number, text } from '../../field-checks.ts';
 import { checkStems } from '../check-clips.ts';
 import type { GameStems, Group } from '../edit-timeline.ts';
-import { EDIT_LIMITS, NAME_LIMITS, PRIORITY_LIMITS, VOLUME_LIMITS } from '../limits.ts';
+import { EDIT_LIMITS, NAME_LIMITS, VOLUME_LIMITS } from '../limits.ts';
 import {
   findGroup,
   findTrack,
@@ -71,7 +71,6 @@ export function addTrack(draft: Draft, edit: Extract<TimelineEdit, { op: 'addTra
           ...base,
           kind: 'video',
           disabled: false,
-          priority: null,
           clips: [],
           transitions: [],
         }
@@ -124,14 +123,9 @@ type PatchRules = Readonly<Record<string, (value: unknown) => unknown>>;
 const NAME_TRACK = (value: unknown) => text(value, 'name', NAME_LIMITS.track, 0);
 const NAME_GROUP = (value: unknown) => text(value, 'name', NAME_LIMITS.group);
 const FLAG = (value: unknown) => boolean(value, 'value');
-const PRIORITY = (value: unknown): number | null => {
-  if (value === null) return null;
-  const priority = integer(value, 'priority', PRIORITY_LIMITS.min, PRIORITY_LIMITS.max);
-  return priority === 0 ? null : priority;
-};
 
 const TRACK_RULES: Readonly<Record<'video' | 'audio', PatchRules>> = {
-  video: { name: NAME_TRACK, locked: FLAG, disabled: FLAG, priority: PRIORITY },
+  video: { name: NAME_TRACK, locked: FLAG, disabled: FLAG },
   audio: {
     name: NAME_TRACK,
     locked: FLAG,
@@ -189,8 +183,6 @@ function changeLabel(entries: readonly [string, unknown][], target: string): str
       return `${value ? 'Mute' : 'Unmute'} ${target}`;
     case 'collapsed':
       return `${value ? 'Collapse' : 'Expand'} ${target}`;
-    case 'priority':
-      return `Set draw priority of ${target}`;
     default:
       return `Set ${fieldName(field)} of ${target}`;
   }

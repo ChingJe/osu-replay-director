@@ -83,7 +83,6 @@ export function videoTrack(id: string, name: string, clips: VideoClip[]): VideoT
     ...shared,
     kind: 'video',
     disabled: false,
-    priority: null,
     clips,
     transitions: [],
   };

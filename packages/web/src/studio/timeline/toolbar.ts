@@ -1,8 +1,7 @@
 /**
  * The timeline's toolbar, on one line: each button is an icon (with its name and key in the tip)
  * and, when there is room, its name beside it. When the line is too narrow the names go first,
- * then the less used buttons move into the "⋯" menu, one by one: Draw order,
- * Preview, Ungroup, Group, Link and Loop. The selection and razor tools, Undo and
+ * then the less used buttons move into the "⋯" menu, one by one: Preview, Ungroup, Group, Link and Loop. The selection and razor tools, Undo and
  * Redo, Split, Snap and the zoom always stay. The video's length is at the right end. The menu
  * also has the height of the tracks (compact or regular).
  */
@@ -27,7 +26,6 @@ export interface ToolbarHandlers {
   zoomOut(): void;
   zoomIn(): void;
   fit(): void;
-  order(): void;
   /** The tracks' height: whether they are compact, and switching it. */
   compact(): boolean;
   setCompact(compact: boolean): void;
@@ -183,15 +181,6 @@ export function buildToolbar(handlers: ToolbarHandlers, extra: StudioTools): Too
     make('zoom-in', 'Zoom in', 'Zoom in', 'zoom-in', 'studio.zoomIn', handlers.zoomIn),
     make('fit', 'Fit', 'Fit the whole video', 'maximize', 'studio.zoomFit', handlers.fit),
     divider(),
-    make(
-      'draw-order',
-      'Draw order',
-      'The order the video tracks are drawn in',
-      'layers',
-      null,
-      handlers.order,
-      { order: 2 },
-    ),
     extra.preview,
     more,
     spacer,

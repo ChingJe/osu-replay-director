@@ -3,7 +3,6 @@
    right. The faders take the height the panel leaves. */
 
 .studio-tl[data-view='mixer'] .tl-scroll,
-.studio-tl[data-view='mixer'] .tl-order,
 .studio-tl[data-view='mixer'] .studio-tl__tools {
   display: none;
 }

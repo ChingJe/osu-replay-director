@@ -1,14 +1,14 @@
 /**
  * The marks the monitor's header shows about the frame at the playhead and the project: several
  * plays drawn at once (each is a playback of its own, so the video takes that many times as long
- * to export) and a draw priority that makes the order differ from the track list's. Pure.
+ * to export). Pure.
  */
 
 import { clipLayers } from '@ord/core/edit';
 import type { EditTimeline, FramePlan } from '@ord/core/edit';
 
 export interface Badge {
-  readonly id: 'layers' | 'priority' | 'solo';
+  readonly id: 'layers' | 'solo';
   readonly text: string;
   /** What it means, for the tooltip. */
   readonly tip: string;
@@ -49,13 +49,6 @@ export function monitorBadges(
       text: `${plays} replays playing · ~${plays}× export work`,
       tip: `${plays} replays are drawn at once, so the export takes about ${plays} times the work. Each replay playing on screen is a playback of its own, drawn every frame. A playfield and the HUD over it share one; a clip moved alone, away from its partner, is another.`,
       neutral: true,
-    });
-  }
-  if (timeline.video.some((track) => track.priority !== null)) {
-    badges.push({
-      id: 'priority',
-      text: 'DRAW PRIORITY ON',
-      tip: 'At least one video track has a draw priority, so the drawing order is not just the track order. Open Draw order in the timeline bar to see it.',
     });
   }
   return badges;

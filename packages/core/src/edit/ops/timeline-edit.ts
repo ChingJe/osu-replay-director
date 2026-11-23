@@ -73,9 +73,9 @@ export interface ClipPatch {
 }
 
 /**
- * The fields of a track an edit can set: the ones a video track has (`disabled`,
- * `priority`) and the ones an audio track has (`muted`, `volumeDb`); a field the track's kind
- * does not have is refused. A `priority` of 0 is stored as null.
+ * The fields of a track an edit can set: the ones a video track has (`disabled`) and the ones an
+ * audio track has (`muted`, `volumeDb`, `stems`); a field the track's kind does not have is
+ * refused.
  */
 export interface TrackPatch {
   name?: string;
@@ -84,7 +84,6 @@ export interface TrackPatch {
   muted?: boolean;
   volumeDb?: number;
   stems?: GameStems;
-  priority?: number | null;
 }
 
 /**

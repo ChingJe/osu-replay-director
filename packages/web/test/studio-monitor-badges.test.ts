@@ -1,4 +1,4 @@
-/** The marks of the monitor's header: several plays at once, a draw priority. */
+/** The marks of the monitor's header: several plays at once. */
 import { defaultLayout } from '@ord/core';
 import { framePlanAt } from '@ord/core/edit';
 import { describe, expect, it } from 'vitest';
@@ -18,7 +18,6 @@ function planOf(timeline: ReturnType<typeof newTimeline>, at: number) {
       resolvedRects: new Map(
         layout.elements.map((e) => [e.id, e.rect ?? { x: 0, y: 0, width: 10, height: 10 }]),
       ),
-      range: null,
     },
     at,
     at,
@@ -48,13 +47,5 @@ describe('the monitor’s marks', () => {
     expect(monitorBadges(timeline, two)).toEqual([
       expect.objectContaining({ id: 'layers', text: '2 replays playing · ~2× export work' }),
     ]);
-  });
-
-  it('show a draw priority on a track', () => {
-    const timeline = newTimeline(layout, FACTS);
-    timeline.video[0]!.priority = 3;
-    expect(monitorBadges(timeline, null).map((badge) => badge.id)).toEqual(['priority']);
-    timeline.video[0]!.priority = null;
-    expect(monitorBadges(timeline, null)).toEqual([]);
   });
 });

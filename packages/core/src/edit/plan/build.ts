@@ -10,9 +10,7 @@
 import { MEDIA_ELEMENT_TYPES, timelineEnd } from '../clips.ts';
 import type { VideoClip } from '../edit-timeline.ts';
 import type { ClipLayer, FramePlan, Layer, Placement, PlanInput } from '../frame-plan.ts';
-import { drawOrder } from '../draw-order.ts';
 import { replayClipOrigin, replaySession, replayTime } from '../replay.ts';
-import { fadeToBlack } from './fade.ts';
 import { placementOf } from './placement.ts';
 import { selectFrame, windowsCache } from './select.ts';
 import type { FrameSelection, TrackPick } from './select.ts';
@@ -177,9 +175,10 @@ export function planOfSelection(
   }
 
   const layers: Layer[] = [];
-  for (const index of drawOrder(timeline)) layers.push(...(made[index] ?? []));
+  // Track order is draw order: index 0 is at the back, the last track in front.
+  for (const group of made) if (group !== undefined) layers.push(...group);
   const durationMs = timelineEnd(timeline);
-  return { layers, fadeToBlack: fadeToBlack(input.range, time, durationMs), durationMs };
+  return { layers, durationMs };
 }
 
 /**

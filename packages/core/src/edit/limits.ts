@@ -63,9 +63,6 @@ export const CLOCK_RATE_LIMITS = Object.freeze({ min: 0.1, max: 10 });
 /** Names: a group's 1–40 characters, a track's 0–40, a clip's 0–80. */
 export const NAME_LIMITS = Object.freeze({ group: 40, track: 40, clip: 80 });
 
-/** A draw priority: a whole number in this range, never 0. */
-export const PRIORITY_LIMITS = Object.freeze({ min: -99, max: 99 });
-
 /** The values of transforms. */
 export const TRANSFORM_LIMITS = Object.freeze({
   /** Reference pixels: ten frames either way. */
@@ -87,9 +84,6 @@ export const VOLUME_LIMITS = Object.freeze({
 export const TRANSITION_LIMITS = Object.freeze({ min: 200, max: 3000 });
 /** The length a transition has when it is put on a clip. */
 export const TRANSITION_DEFAULT_MS = 1000;
-
-/** The lengths of the fade at the ends of an exported range, ms (0 switches it off). */
-export const RANGE_FADE_LIMITS = Object.freeze({ min: 100, max: 10_000 });
 
 /** The loudness targets the master bus accepts, LUFS (YouTube plays at -14). */
 export const TARGET_LUFS_LIMITS = Object.freeze({ min: -24, max: -9 });

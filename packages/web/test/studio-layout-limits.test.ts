@@ -56,7 +56,7 @@ describe('a size and the share the prefs keep', () => {
 });
 
 describe('which toolbar buttons move into the menu', () => {
-  // Orders as the toolbar has them: HUD 1, Draw order 2, Into sync 3, Preview 4, Ungroup 5,
+  // Orders as the toolbar had them: HUD 1, a button 2, Into sync 3, Preview 4, Ungroup 5,
   // Group 6, Link 7, Loop 8; the buttons that always stay have none (0).
   const orders = [0, 8, 7, 3, 6, 5, 0, 2, 4, 1];
 

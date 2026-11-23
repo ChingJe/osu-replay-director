@@ -176,18 +176,6 @@
   color: var(--color-text-3);
   cursor: grab;
 }
-.tl-num {
-  min-width: 16px;
-  padding: 1px 4px;
-  border-radius: 3px;
-  text-align: center;
-  font: 600 10.5px/1.2 var(--font-mono);
-  color: var(--color-text-3);
-}
-.tl-num--moved {
-  color: var(--color-warning);
-  background: rgba(242, 184, 75, 0.12);
-}
 .tl-btn {
   display: inline-flex;
   align-items: center;

@@ -8,7 +8,6 @@
 import type { VideoClip } from '../edit-timeline.ts';
 import type { FailureStyle } from '../play-facts.ts';
 import type { LayoutRect } from '../../layout/resolution.ts';
-import { drawOrder } from '../draw-order.ts';
 import {
   readsReplay,
   replayClipOrigin,
@@ -100,8 +99,7 @@ export function advanceTemplate(
   const listed = new Set<string>();
   const stages: AdvanceTemplate['stages'][number][] = [];
   const keys = new Set<string>();
-  for (const index of drawOrder(timeline)) {
-    const pick = picks[index];
+  for (const pick of picks) {
     if (pick === undefined || pick === null) continue;
     for (const clip of clipsOf(pick)) {
       const read = readOf(clip, clockRate);

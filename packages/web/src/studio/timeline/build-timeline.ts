@@ -18,7 +18,6 @@ import type { PanelView } from './panel-tabs.ts';
 import { PlayheadView } from './playhead-view.ts';
 import { ScrollerWidth } from './scroller-width.ts';
 import { AudioController } from './audio-controller.ts';
-import { DrawOrderList } from './draw-order.ts';
 import { mediaRows } from '../media/media-rows.ts';
 import { clipFile } from '../media/media-status.ts';
 import { elementNames } from './labels.ts';
@@ -58,7 +57,6 @@ export interface TimelineHooks {
   run(action: TimelineAction, alone: boolean): boolean;
   zoomBy(factor: number, anchorClientX?: number): void;
   fit(): void;
-  toggleOrder(open?: boolean): void;
   hoverRazor(event: PointerEvent): void;
   click(event: MouseEvent): void;
   contextMenu(event: MouseEvent): void;
@@ -68,7 +66,6 @@ export interface TimelineHooks {
 
 export interface TimelineParts {
   readonly scrubDrag: TimelineDrag;
-  readonly order: DrawOrderList;
   readonly guideLine: HTMLElement;
   readonly dropLine: HTMLElement;
   readonly grid: HTMLElement;
@@ -186,7 +183,6 @@ export function buildTimeline(config: StudioTimelineConfig, hooks: TimelineHooks
     scrub: (ms) => config.scrub.move(ms),
     scrubEnd: () => config.scrub.end(),
   });
-  const order = new DrawOrderList(state);
   const guideLine = el('div', { class: 'tl-guide' });
   guideLine.hidden = true;
   const dropLine = el('div', { class: 'tl-dropline' });
@@ -248,7 +244,6 @@ export function buildTimeline(config: StudioTimelineConfig, hooks: TimelineHooks
       zoomOut: () => hooks.zoomBy(0.8),
       zoomIn: () => hooks.zoomBy(1.25),
       fit: () => hooks.fit(),
-      order: () => hooks.toggleOrder(),
       compact: () => config.density.compact(),
       setCompact: (compact) => config.density.set(compact),
     },
@@ -270,7 +265,6 @@ export function buildTimeline(config: StudioTimelineConfig, hooks: TimelineHooks
     [
       el('div', { class: 'studio-panel__head' }, [tabs.element, toolbar.element]),
       scroller,
-      order.element,
       config.mixer.element,
       status,
     ],
@@ -311,7 +305,6 @@ export function buildTimeline(config: StudioTimelineConfig, hooks: TimelineHooks
     state,
     split: (alone) => splitSelection(state, onFrame(hooks.playhead(), config.frameMs()), alone),
     rename: (id) => renaming.start(id),
-    drawOrder: () => hooks.toggleOrder(true),
     fileOf: (id) => {
       const clip = clipPlaces(state.timeline).get(id)?.clip;
       const sha256 =
@@ -334,7 +327,6 @@ export function buildTimeline(config: StudioTimelineConfig, hooks: TimelineHooks
   });
   return {
     scrubDrag,
-    order,
     guideLine,
     dropLine,
     grid,

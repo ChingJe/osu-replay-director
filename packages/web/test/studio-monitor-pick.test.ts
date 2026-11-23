@@ -1,6 +1,6 @@
 import { defaultLayout } from '@ord/core';
 import type { LayoutRect, VideoLayout } from '@ord/core';
-import { drawOrder, framePlanAt } from '@ord/core/edit';
+import { framePlanAt } from '@ord/core/edit';
 import type { ClipLayer, EditTimeline, FramePlan, VideoClip } from '@ord/core/edit';
 import { describe, expect, it } from 'vitest';
 import { hitsAt, pickTargets } from '../src/studio/monitor/monitor-pick.ts';
@@ -35,7 +35,6 @@ function planOf({ layout, timeline }: World, at: number): FramePlan {
       elements: new Map(layout.elements.map((e) => [e.id, { type: e.type, asset: null }])),
       offline: new Map(),
       resolvedRects: rectsOf(layout),
-      range: null,
     },
     at,
     at,
@@ -104,27 +103,12 @@ describe('the layers a click can pick', () => {
     expect(targets.at(-1)!.shown).toEqual({ x: 0, y: 0, width: 1920, height: 1080 });
     expect(targets.at(-1)!.tag).toBe('PLAY');
     expect(targets.at(-1)!.trackLabel).toBe('V1');
-    const order = drawOrder(w.timeline).reverse();
+    // The track order is the draw order: the picked list is the tracks from the top down.
+    const order = w.timeline.video.map((_, i) => i).reverse();
     const trackIds = targets.map((t) => t.trackId);
     expect(trackIds).toEqual(
       order.map((i) => w.timeline.video[i]!.id).filter((id) => trackIds.includes(id)),
     );
-  });
-
-  it('follow a track’s priority, not only its place in the list', () => {
-    const w = world();
-    const before = ids(targetsOf(w));
-    // The playfield drawn in front of everything else.
-    w.timeline.video[0]!.priority = 5;
-    const after = ids(targetsOf(w));
-    expect(before.at(-1)).toBe('playfield-1');
-    expect(after[0]).toBe('playfield-1');
-    // A priority below zero sends a track behind the rest.
-    const w2 = world();
-    // The track under the cards: the last that draws at this time.
-    const top = w2.timeline.video.at(-2)!;
-    top.priority = -3;
-    expect(ids(targetsOf(w2)).at(-1)).toBe(top.clips[0]!.id);
   });
 
   it('leave out a layer at 0.5 % or less of opacity', () => {

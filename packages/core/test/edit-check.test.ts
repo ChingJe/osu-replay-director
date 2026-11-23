@@ -34,7 +34,6 @@ function valid(): EditTimeline {
       videoTrack('main', [gameplay('g1', 0, 1000, 11_000), gameplay('g2', 10_000, 20_000, 30_000)]),
       videoTrack('cam', [element('e1', 'custom-video', 0, 5000)], {
         group: 'cam-group',
-        priority: 3,
       }),
       videoTrack('text', [text], { group: 'cam-group' }),
     ],
@@ -317,18 +316,14 @@ describe('checkEditTimeline', () => {
     );
   });
 
-  it('refuses priorities of 0, out of range or not whole', () => {
-    for (const priority of [0, 100, -100, 1.5, '1', true]) {
-      expect(problem((v) => (v.video[1].priority = priority))).toMatch(/video\[1\]\.priority/);
-    }
-    expect(problem((v) => (v.video[1].priority = 99))).toBe(null);
+  it('refuses the beatmap video flag unless true, and on audio tracks', () => {
     // The beatmap video track's flag: true only, on a video track only.
     expect(problem((v) => (v.video[1].beatmapVideo = true))).toBe(null);
     expect(problem((v) => (v.video[1].beatmapVideo = false))).toMatch(/video\[1\]\.beatmapVideo/);
     expect(problem((v) => (v.audio[0].beatmapVideo = true))).toMatch(/audio\[0\]/);
     // Audio tracks and groups have none.
-    expect(problem((v) => (v.audio[0].priority = 1))).toMatch(
-      /audio\[0\] must be an object with the fields/,
+    expect(problem((v) => (v.video[1].priority = 1))).toMatch(
+      /video\[1\] must be an object with the fields/,
     );
   });
 

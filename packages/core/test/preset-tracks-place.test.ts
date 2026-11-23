@@ -119,7 +119,7 @@ describe('a new time line from saved tracks', () => {
       group: 'overlays',
       patch: { locked: true },
     });
-    original = edit(original, { op: 'setTrack', track: 'element-25', patch: { priority: -2 } });
+    original = edit(original, { op: 'setTrack', track: 'element-25', patch: { locked: true } });
     const saved = JSON.parse(JSON.stringify(save(original))) as LayoutPresetTracks;
     const built = build(saved);
     expect(built).toEqual(original);
@@ -212,7 +212,6 @@ describe('placing clips', () => {
       group: null,
       locked: false,
       disabled: false,
-      priority: null,
       transitions: [],
       clips: clips.map((clip, n) => ({
         id: `x${n + 1}`,

@@ -1,17 +1,15 @@
 /**
  * The panel's rows that tie a clip to the rest of the time line: the clips it is linked to, the
- * group its track is in, and, for a picture, its place in the
- * drawing order (the track's priority and the order it is drawn in).
+ * group its track is in.
  */
 
 import { clipPlaces, linkOf } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { selectGroupClips } from '../timeline/actions.ts';
 import { clipName } from '../timeline/labels.ts';
-import { orderInfos, trackLabel } from '../timeline/model.ts';
+import { trackLabel } from '../timeline/model.ts';
 import type { PanelContext } from './context.ts';
 import { actions, button, note, section, withTip } from './parts.ts';
-import { priorityRow } from './priority-field.ts';
 
 /** The rows of the link of `clipId`: the clips it is linked to, and Unlink. */
 export function linkRows(ctx: PanelContext, clipId: string): HTMLElement[] {
@@ -63,31 +61,5 @@ export function groupRow(ctx: PanelContext, clipId: string): HTMLElement[] {
       el('span', { text: `In group ${group.name}` }),
       select,
     ]),
-  ];
-}
-
-/**
- * The drawing order of a picture's track: where it is drawn among the video tracks, and its
- * priority (blank draws it by its position).
- */
-export function drawOrderRows(ctx: PanelContext, clipId: string): HTMLElement[] {
-  const { state } = ctx;
-  const place = clipPlaces(state.timeline).get(clipId);
-  if (place === undefined || place.kind !== 'video') return [];
-  const track = place.track;
-  const info = orderInfos(state.timeline).get(track.id);
-  if (info === undefined) return [];
-  const label = `Priority of ${track.name === '' ? trackLabel('video', place.trackIndex) : track.name}`;
-  return [
-    section('Draw order'),
-    withTip(
-      priorityRow(ctx, {
-        value: track.priority,
-        name: 'track-priority',
-        history: label,
-        edit: (priority) => ({ op: 'setTrack', track: track.id, patch: { priority } }),
-      }),
-      `${info.tip} Leave the priority blank to draw it by its position (${trackLabel('video', place.trackIndex)}).`,
-    ),
   ];
 }

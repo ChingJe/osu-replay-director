@@ -19,7 +19,6 @@ const FIELD_NAMES: Readonly<Record<string, string>> = Object.freeze({
   disabled: 'output',
   muted: 'mute',
   volumeDb: 'volume',
-  priority: 'draw priority',
   collapsed: 'collapsed state',
   position: 'position',
   scale: 'scale',

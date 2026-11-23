@@ -37,9 +37,9 @@ import { cardClipKind, sceneRows } from '../scene-inspector.ts';
 import { clipName } from '../timeline/labels.ts';
 import { formatLength, formatTenths } from '../../ui/time-format.ts';
 import { trackLabel } from '../timeline/model.ts';
-import { mixRows, soundRows } from './clip-audio.ts';
+import { soundRows } from './clip-audio.ts';
 import { pictureFadeRows } from './clip-fades.ts';
-import { drawOrderRows, groupRow, linkRows } from './clip-links.ts';
+import { groupRow, linkRows } from './clip-links.ts';
 import { fileRows, inPointRows } from './clip-media.ts';
 import type { Replacement } from './clip-media.ts';
 import type { PanelContext } from './context.ts';
@@ -123,35 +123,6 @@ function fileSection(ctx: PanelContext, place: ClipPlace, media: ClipMedia | nul
     };
   }
   return fileRows(ctx, clip.id, media, replacement);
-}
-
-/**
- * A note on the replays playing while `clip` is, and what that costs; null when it is alone. A
- * replay is a session (`replayClipOrigin`): a playfield and the HUD level with it are one, a clip
- * read out of step with it is another.
- */
-function overlapNote(
-  ctx: PanelContext,
-  clip: Extract<VideoClip, { kind: 'playfield' }>,
-): string | null {
-  const { timeline } = ctx.state;
-  const rate = timeline.clockRate;
-  const end = clipEnd(clip, rate);
-  const own = replayOrigin(clip.inPoint, clip.start, rate);
-  const others = new Set<number>();
-  for (const track of timeline.video) {
-    if (track.disabled) continue;
-    for (const other of track.clips) {
-      if (other.id === clip.id || other.disabled || !readsReplay(other)) continue;
-      if (other.start < end - 1e-6 && clipEnd(other, rate) > clip.start + 1e-6) {
-        const origin = replayClipOrigin(other, rate);
-        if (origin !== own) others.add(origin);
-      }
-    }
-  }
-  return others.size === 0
-    ? null
-    : `${others.size} other ${others.size === 1 ? 'replay is' : 'replays are'} playing while this one is. Every replay on screen is a playback of its own, drawn every frame (at most 4 at once); a HUD level with the playfield shares its playback.`;
 }
 
 /** The rows of an element clip: what it shows of the replay, the element's look, where it is in its file. */
@@ -285,16 +256,6 @@ function lengthRow(
   );
 }
 
-/** The playfield's own rows: its range of the replay and what it costs. */
-function playfieldRows(
-  ctx: PanelContext,
-  place: Extract<ClipPlace, { kind: 'video' }>,
-  clip: Extract<VideoClip, { kind: 'playfield' }>,
-): HTMLElement[] {
-  const overlap = overlapNote(ctx, clip);
-  return [...playfieldSourceRows(ctx, place), ...(overlap === null ? [] : [note(overlap)])];
-}
-
 /** The rows of a video clip that depend on its kind. */
 function videoRows(
   ctx: PanelContext,
@@ -326,7 +287,7 @@ function videoRows(
       ),
     );
   }
-  if (clip.kind === 'playfield') rows.push(...playfieldRows(ctx, place, clip));
+  if (clip.kind === 'playfield') rows.push(...playfieldSourceRows(ctx, place));
   rows.push(...elementRows(ctx, place, media));
   return rows;
 }
@@ -352,7 +313,6 @@ function audioRows(
   } else if (clip.kind === 'song') {
     rows.push(...inPointRows(ctx, clip, clip.inPoint, null, undefined));
   }
-  rows.push(...mixRows(ctx, place));
   return rows;
 }
 
@@ -389,12 +349,7 @@ export function clipPanel(ctx: PanelContext, clipId: string): HTMLElement[] {
   else rows.push(...audioRows(ctx, place, media));
   rows.push(...linkRows(ctx, clipId));
   if (place.kind === 'video') {
-    rows.push(
-      ...drawOrderRows(ctx, clipId),
-      section('Transform'),
-      ...clipPropertyRows(ctx, clipId, name),
-      ...curveRows(ctx),
-    );
+    rows.push(section('Transform'), ...clipPropertyRows(ctx, clipId, name), ...curveRows(ctx));
   }
   rows.push(
     actions(

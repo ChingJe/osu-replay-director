@@ -1,7 +1,6 @@
 /**
  * What a click on the studio's monitor can pick, worked out from the frame plan of the playhead
- * and not from what the screen happens to show: the layers in their real draw order (priority
- * included), each with the place its clip's transform gives it, and the shape that
+ * and not from what the screen happens to show: the layers in their real draw order, each with the place its clip's transform gives it, and the shape that
  * counts as being on it. Pure, in the 1920x1080 reference frame, so that the same code serves
  * when the monitor draws the full composition.
  *

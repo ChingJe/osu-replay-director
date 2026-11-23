@@ -41,7 +41,6 @@ export {
   MAX_VIDEO_MS,
   MEASURED_MIXES_KEPT,
   MIN_CLIP_MS,
-  RANGE_FADE_LIMITS,
   TARGET_LUFS_LIMITS,
   TRANSFORM_LIMITS,
   TRANSITION_DEFAULT_MS,
@@ -61,7 +60,6 @@ export { MEDIA_ELEMENT_TYPES, REPLAY_ELEMENT_TYPES, timelineEnd } from './clips.
 export { readsReplay, replayClipOrigin, replayInPoint, replayOrigin } from './replay.ts';
 export { playEnd } from './play-facts.ts';
 export { timelineAssets } from './media-assets.ts';
-export { drawOrder } from './draw-order.ts';
 export {
   clickedClips,
   fadeFollowers,

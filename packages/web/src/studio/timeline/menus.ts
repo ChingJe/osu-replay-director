@@ -24,8 +24,6 @@ export interface MenuHost {
   split(alone: boolean): void;
   /** Starts typing the name of the track or group `id`. */
   rename(id: string): void;
-  /** Opens the Draw order list. */
-  drawOrder(): void;
   /** The hash of the file the clip `id` plays; null for a clip that plays none. */
   fileOf(id: string): string | null;
   /** Shows the file `sha256` selected in the project's Media list. */
@@ -119,9 +117,6 @@ export function trackMenu(host: MenuHost, id: string): DropdownItem[] {
         ]),
     item('group', 'Group the selected tracks', 'folder', () => groupSelection(state), {
       disabled: state.selected.tracks.length < 2,
-    }),
-    item('priority', 'Draw priority…', 'arrow-up-down', () => host.drawOrder(), {
-      disabled: !video,
     }),
     item('add', video ? 'Add a video track' : 'Add an audio track', 'plus', () =>
       state.edit({

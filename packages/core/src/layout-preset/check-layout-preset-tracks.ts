@@ -6,7 +6,6 @@ import {
   checkFades,
   checkId,
   checkMediaSource,
-  checkPriority,
   checkStems,
   checkStreams,
   checkTransform,
@@ -158,7 +157,7 @@ function checkTrackList(
     const shared = ['id', 'kind', 'name', 'group', 'locked', 'clips'];
     const fields =
       kind === 'video'
-        ? object(entry, at, [...shared, 'disabled', 'priority', 'transitions'])
+        ? object(entry, at, [...shared, 'disabled', 'transitions'])
         : object(entry, at, [...shared, 'muted', 'volumeDb', 'stems']);
     context.unique(fields.id, `${at}.id`);
     oneOf(fields.kind, `${at}.kind`, [kind]);
@@ -167,7 +166,6 @@ function checkTrackList(
     boolean(fields.locked, `${at}.locked`);
     if (kind === 'video') {
       boolean(fields.disabled, `${at}.disabled`);
-      checkPriority(fields.priority, `${at}.priority`);
     } else {
       boolean(fields.muted, `${at}.muted`);
       number(fields.volumeDb, `${at}.volumeDb`, VOLUME_LIMITS.track.min, VOLUME_LIMITS.track.max);

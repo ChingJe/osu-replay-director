@@ -33,7 +33,6 @@ import {
   MAX_VOLUME_POINTS,
   MIN_CLIP_MS,
   NAME_LIMITS,
-  PRIORITY_LIMITS,
   SCENE_CLIP_LIMITS,
   TRANSFORM_LIMITS,
   VOLUME_LIMITS,
@@ -49,13 +48,6 @@ export interface CheckCounts {
 /** An id of the time line's form. */
 export function checkId(value: unknown, path: string): string {
   return pattern(value, path, TRACK_ID, 'an id of 1 to 32 lower-case letters, digits and -');
-}
-
-/** A draw priority: null, or a whole number from -99 to 99 but 0. */
-export function checkPriority(value: unknown, path: string): void {
-  if (value === null) return;
-  const priority = integer(value, path, PRIORITY_LIMITS.min, PRIORITY_LIMITS.max);
-  if (priority === 0) fail(path, 'null or a whole number other than 0');
 }
 
 /** A value of a property, checked and returned for the checks that compare values. */

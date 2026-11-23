@@ -168,7 +168,6 @@ describe('checkLayoutPresetTracks', () => {
           group: 'g',
           locked: false,
           disabled: false,
-          priority: 2,
           transitions: [],
           clips: [
             {
@@ -323,7 +322,7 @@ describe('checkLayoutPresetTracks', () => {
     expect(problem((v) => (v.groups[0].keysFrom = null))).toMatch(
       /groups\[0\] must be an object with the fields/,
     );
-    expect(problem((v) => (v.groups[0].priority = 0))).toMatch(
+    expect(problem((v) => (v.groups[0].priority = 1))).toMatch(
       /groups\[0\] must be an object with the fields/,
     );
     expect(problem((v) => delete v.groups[0].collapsed)).toMatch(

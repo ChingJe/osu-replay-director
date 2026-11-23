@@ -202,23 +202,21 @@ describe('layoutPresetTracksOf', () => {
     );
   });
 
-  it('keeps the flags and the priority of the tracks, whether a group row set them or not', () => {
+  it('keeps the flags of the tracks, whether a group row set them or not', () => {
     let timeline = base();
     timeline = edit(timeline, { op: 'setGroup', group: 'overlays', patch: { disabled: true } });
     timeline = edit(timeline, {
       op: 'setTrack',
       track: 'element-25',
-      patch: { priority: -3, locked: true },
+      patch: { locked: true },
     });
     const { tracks } = save(timeline);
     const flags = (id: string) => {
       const track = tracks.video.find((entry) => 'id' in entry && entry.id === id);
-      return track !== undefined && 'priority' in track
-        ? [track.disabled, track.priority, track.locked]
-        : null;
+      return track !== undefined && 'disabled' in track ? [track.disabled, track.locked] : null;
     };
-    expect(flags('element-25')).toEqual([true, -3, true]);
-    expect(flags('element-24')).toEqual([true, null, false]);
+    expect(flags('element-25')).toEqual([true, true]);
+    expect(flags('element-24')).toEqual([true, false]);
   });
 
   it('puts the place of a structure track the project lacks where a new time line has it', () => {

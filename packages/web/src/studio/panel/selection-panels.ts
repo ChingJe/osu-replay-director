@@ -1,7 +1,6 @@
 /**
  * The property panel for the selections that are no single clip, group or nothing: several clips
- * ("N items", with Disable all, Delete all, Link and Unlink), tracks (a track's name, flags, volume or
- * priority), and a stretch of empty time on a track.
+ * ("N items", with Disable all, Delete all, Link and Unlink), tracks (a track's name, flags, volume), and a stretch of empty time on a track.
  */
 
 import { clipPlaces, linkOf } from '@ord/core/edit';
@@ -12,10 +11,9 @@ import { formRow, numberField } from '../../ui/options-form.ts';
 import { clipName } from '../timeline/labels.ts';
 import { formatLength, formatTenths } from '../../ui/time-format.ts';
 import { groupSelection } from '../timeline/actions.ts';
-import { orderInfos, trackLabel } from '../timeline/model.ts';
+import { trackLabel } from '../timeline/model.ts';
 import type { PanelContext } from './context.ts';
 import { actions, button, head, infoRow, withTip } from './parts.ts';
-import { priorityRow } from './priority-field.ts';
 
 /** Several clips selected (Ctrl+click): who they are, and what can be done to all of them. */
 export function multiPanel(ctx: PanelContext, clips: readonly string[]): HTMLElement[] {
@@ -132,15 +130,7 @@ export function trackPanel(ctx: PanelContext, tracks: readonly string[]): HTMLEl
     flag('Locked', 'locked', track.locked),
   ];
   if (entry.kind === 'video' && track.kind === 'video') {
-    const info = orderInfos(timeline).get(track.id);
     rows.push(flag('Hidden', 'disabled', track.disabled));
-    const priority = priorityRow(ctx, {
-      value: track.priority,
-      name: 'track-priority',
-      history: `Priority of ${label}`,
-      edit: (priority) => ({ op: 'setTrack', track: track.id, patch: { priority } }),
-    });
-    rows.push(info === undefined ? priority : withTip(priority, info.tip));
   } else if (track.kind === 'audio') {
     rows.push(
       flag('Muted', 'muted', track.muted),

@@ -178,7 +178,6 @@ describe('transitions in a layout preset’s tracks', () => {
       group: null,
       locked: false,
       disabled: false,
-      priority: null,
       clips: [clip('t1', 0), clip('t2', 4000)],
       transitions: [
         { id: 'x1', kind: 'dipToBlack', durationMs: 500, at: { edge: 'start', clip: 't1' } },

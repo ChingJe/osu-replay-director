@@ -331,7 +331,6 @@ export function layoutPresetTracksOf(input: SaveTracksInput): SavedTracks {
       ...trackOf(track),
       kind: 'video',
       disabled: track.disabled,
-      priority: track.priority,
       clips,
       transitions: track.transitions.filter((transition) =>
         clipsOf(transition.at).every((id) => keptIds.has(id)),

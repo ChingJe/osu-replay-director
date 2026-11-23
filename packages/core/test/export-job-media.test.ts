@@ -79,7 +79,6 @@ function jobWithMedia(): ExportJob {
       group: null,
       locked: false,
       disabled: false,
-      priority: null,
       clips: [clip('cam-1', 'cam', 2000), clip('cam-2', 'cam', 9000, { disabled: true })],
       transitions: [],
     },
@@ -90,7 +89,6 @@ function jobWithMedia(): ExportJob {
       group: null,
       locked: false,
       disabled: false,
-      priority: null,
       clips: [clip('logo-1', 'logo', 3000)],
       transitions: [],
     },
@@ -132,13 +130,13 @@ describe('checkExportJob', () => {
     expect(checkExportJob(sampleExportJob())).toBeNull();
     expect(checkExportJob(jobWithMedia())).toBeNull();
     const ranged = sampleExportJob();
-    ranged.output.range = { start: 10_000, end: 20_000, fadeMs: 0 };
+    ranged.output.range = { start: 10_000, end: 20_000 };
     expect(checkExportJob(ranged)).toBeNull();
   });
 
   it('refuses a range that is empty, backwards, off the frame grid or past the video', () => {
     const job = sampleExportJob();
-    const attempts: [{ start: number; end: number; fadeMs?: number }, RegExp][] = [
+    const attempts: [{ start: number; end: number }, RegExp][] = [
       [{ start: 5000, end: 5000 }, /^output\.range\.end must be/],
       [{ start: 6000, end: 5000 }, /^output\.range\.end must be/],
       [{ start: -1, end: 5000 }, /^output\.range\.start must be/],
@@ -148,15 +146,15 @@ describe('checkExportJob', () => {
       [{ start: Number.NaN, end: 5000 }, /^output\.range\.start must be/],
     ];
     for (const [range, problem] of attempts) {
-      job.output.range = { fadeMs: 0, ...range };
+      job.output.range = { ...range };
       expect(checkExportJob(job)).toMatch(problem);
     }
     // A start on a frame but after the video's end (a minute of play: the video ends sooner).
-    job.output.range = { start: 5 * 3600 * 1000, end: 5 * 3600 * 1000 + 1000, fadeMs: 0 };
+    job.output.range = { start: 5 * 3600 * 1000, end: 5 * 3600 * 1000 + 1000 };
     expect(checkExportJob(job)).toBe('output.range.start must be before the end of the video');
-    job.output.range = { start: 1000 / 6, end: 5000, fadeMs: 0 };
+    job.output.range = { start: 1000 / 6, end: 5000 };
     expect(checkExportJob(job)).toBeNull();
-    job.output.range = { start: 0, fadeMs: 0 } as { start: number; end: number; fadeMs: number };
+    job.output.range = { start: 0 } as { start: number; end: number };
     expect(checkExportJob(job)).toBe('output.range.end must be present');
     delete (job.output as { range?: unknown }).range;
     expect(checkExportJob(job)).toBe('output.range must be present');

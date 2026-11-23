@@ -135,7 +135,6 @@ describe('the search over the frames of a time line', () => {
     id,
     kind: 'video',
     disabled: false,
-    priority: null,
     clips,
     transitions,
   });

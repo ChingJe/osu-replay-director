@@ -11,13 +11,7 @@
 
 import { boolean, fail, firstProblem, list, number, object, oneOf, text } from '../field-checks.ts';
 import type { Fields } from '../field-checks.ts';
-import {
-  checkAudioClip,
-  checkId,
-  checkPriority,
-  checkStems,
-  checkVideoClip,
-} from './check-clips.ts';
+import { checkAudioClip, checkId, checkStems, checkVideoClip } from './check-clips.ts';
 import type { CheckCounts } from './check-clips.ts';
 import { checkTransitions } from './check-transitions.ts';
 import { clipEnd, TIME_EPSILON } from './clips.ts';
@@ -169,7 +163,7 @@ function checkTrack(
   const shared = ['id', 'kind', 'name', 'group', 'locked', 'clips'];
   const fields =
     kind === 'video'
-      ? object(value, path, [...shared, 'disabled', 'priority', 'transitions'], ['beatmapVideo'])
+      ? object(value, path, [...shared, 'disabled', 'transitions'], ['beatmapVideo'])
       : object(value, path, [...shared, 'muted', 'volumeDb', 'stems']);
   check.unique(fields.id, `${path}.id`);
   oneOf(fields.kind, `${path}.kind`, [kind]);
@@ -178,7 +172,6 @@ function checkTrack(
   boolean(fields.locked, `${path}.locked`);
   if (kind === 'video') {
     boolean(fields.disabled, `${path}.disabled`);
-    checkPriority(fields.priority, `${path}.priority`);
     if (Object.hasOwn(fields, 'beatmapVideo')) {
       oneOf(fields.beatmapVideo, `${path}.beatmapVideo`, [true]);
     }

@@ -41,8 +41,7 @@ export interface EditTimeline {
   playExtent: { start: number; end: number };
   /**
    * The video tracks by position, bottom to top: index 0 is the bottom one (V1 in the interface).
-   * Without draw priorities, the position is the draw order: a track higher up draws in front
-   * (see `drawOrder`).
+   * The position is the draw order: a track higher up draws in front.
    */
   video: VideoTrack[];
   /** The audio tracks, top to bottom (A1 first). Their order does not change the mix. */
@@ -98,7 +97,7 @@ export interface Link {
 
 /**
  * A group: a plain folder of adjacent tracks of one kind (at least one; groups do not nest). It
- * holds no values of its own: no adjustment, no draw priority, no flags. Membership is only
+ * holds no values of its own: no adjustment, no flags. Membership is only
  * `track.group`; the interface selects the clips on a group's tracks when its row is clicked.
  */
 export type Group = VideoGroup | AudioGroup;
@@ -137,11 +136,6 @@ export interface VideoTrack extends TrackBase {
   kind: 'video';
   /** Off: the track is drawn neither in the preview nor in the export (the eye of its row). */
   disabled: boolean;
-  /**
-   * Draw priority (see `drawOrder`): null draws by the track's position. A whole number from -99
-   * to 99 except 0. Audio tracks have none.
-   */
-  priority: number | null;
   /**
    * Marks the track the beatmap's video is put on (see `placeMedia`), whatever the user renamed it
    * to. Absent on every other track.

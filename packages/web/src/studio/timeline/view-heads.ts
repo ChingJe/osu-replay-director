@@ -1,5 +1,5 @@
 /**
- * The headers of the track list: a track's (grip, keyframe toggle, name, draw order, lock, hide,
+ * The headers of the track list: a track's (grip, keyframe toggle, name, lock, hide,
  * disable, or the audio track's volume, mute and solo) and a group row's (grip, collapse, name,
  * lock, hide or mute: the buttons show and set the flag of every member track).
  */
@@ -68,14 +68,7 @@ export function trackHead(
         shown,
       ),
     );
-    const order = row.order!;
-    const own = order.own !== null ? (order.own > 0 ? '↑' : '↓') : '';
-    const num = el('span', {
-      class: order.moved || order.effective !== null ? 'tl-num tl-num--moved' : 'tl-num',
-      text: `${own}${order.rank}`,
-      attrs: { 'data-tip': order.tip, 'data-order': String(order.rank) },
-    });
-    head.append(label, nameNode(model, track.id, track.name, 'rename-track'), num);
+    head.append(label, nameNode(model, track.id, track.name, 'rename-track'));
     head.append(
       button(
         'lock',

@@ -33,7 +33,6 @@ import type { Reveal } from './follow.ts';
 import type { PanelTabs, PanelView } from './panel-tabs.ts';
 import type { PlayheadView } from './playhead-view.ts';
 import type { AudioController } from './audio-controller.ts';
-import type { DrawOrderList } from './draw-order.ts';
 import type { KeyController } from './key-controller.ts';
 import { headAction } from './head-actions.ts';
 import type { Renaming } from './renaming.ts';
@@ -116,7 +115,6 @@ export class StudioTimeline {
   private readonly guideLine: HTMLElement;
   private readonly dropLine: HTMLElement;
   private readonly status: HTMLElement;
-  private readonly order: DrawOrderList;
   private readonly keys: KeyController;
   private readonly audio: AudioController;
   private readonly waveStore: ReturnType<typeof createWaveformStore>;
@@ -189,7 +187,6 @@ export class StudioTimeline {
       run: (action, alone) => this.run(action, alone),
       zoomBy: (factor, anchorClientX) => this.zoomBy(factor, anchorClientX),
       fit: () => this.fit(),
-      toggleOrder: (open) => this.toggleOrder(open),
       hoverRazor: (event) => this.hoverRazor(event),
       click: (event) => this.click(event),
       contextMenu: (event) => this.contextMenu(event),
@@ -197,7 +194,6 @@ export class StudioTimeline {
       cancel: () => this.cancel(),
     });
     this.scrubDrag = parts.scrubDrag;
-    this.order = parts.order;
     this.guideLine = parts.guideLine;
     this.dropLine = parts.dropLine;
     this.grid = parts.grid;
@@ -330,11 +326,6 @@ export class StudioTimeline {
   /** Shows whether looping is on. */
   setLoop(on: boolean): void {
     this.buttons.get('loop')!.setAttribute('aria-pressed', String(on));
-  }
-
-  private toggleOrder(open = !this.order.open): void {
-    this.order.toggle(open);
-    this.buttons.get('draw-order')!.setAttribute('aria-pressed', String(this.order.open));
   }
 
   private end(): number {
@@ -618,7 +609,6 @@ export class StudioTimeline {
     ]);
     this.rendering = false;
     this.playheadView.place(scrollLeft);
-    this.order.update();
     this.updateTools();
     this.updateZoomButtons();
     this.updateStatus();
