@@ -131,6 +131,20 @@ export class StudioState {
     this.notify('project');
   }
 
+  /**
+   * Replaces the project of the current step with `project` (the same project fitted to a play
+   * that its last step changed), keeping the history: an undo goes back to the project as it was
+   * before the step, and a redo to the fitted one.
+   */
+  refit(project: StudioProject): void {
+    this.draft = null;
+    this.history.replaceCurrent(project);
+    this.marks = project.inOut;
+    this.stored = project.loudness;
+    this.dropMissingSelection();
+    this.notify('project');
+  }
+
   /** Edits read the play's facts and the frame length from `context` from now on (a playback reloaded). */
   rebase(context: EditContextSource): void {
     this.context = context;

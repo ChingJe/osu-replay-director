@@ -21,6 +21,11 @@ export class EditHistory<T> {
     for (const entry of this.entries) entry.state = change(entry.state);
   }
 
+  /** Replaces the current state, keeping the history around it (the state was made again for the same step). */
+  replaceCurrent(state: T): void {
+    this.entries[this.index]!.state = state;
+  }
+
   /** The label of the action an undo would take back; null when there is none. */
   get undoLabel(): string | null {
     return this.index > 0 ? this.entries[this.index]!.label : null;

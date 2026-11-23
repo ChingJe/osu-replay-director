@@ -175,11 +175,12 @@ describe('Skip intro', () => {
     const off = await jobNow();
     expect(off.look.gameplay.skipIntro).toBe(false);
     expect(playStart(off)).toBeLessThan(playStart(on));
-    // The gameplay starts elsewhere, so the studio fits the time line to it again and starts its
-    // history anew: the switch is flipped back, not undone.
-    await page.click('[data-switch="project-skipIntro"]');
+    // One step that keeps the history: undo gives back the switch and where the gameplay starts.
+    await undo();
     await reloaded();
-    expect((await jobNow()).look.gameplay.skipIntro).toBe(true);
+    const back = await jobNow();
+    expect(back.look.gameplay.skipIntro).toBe(true);
+    expect(playStart(back)).toBe(playStart(on));
   });
 });
 

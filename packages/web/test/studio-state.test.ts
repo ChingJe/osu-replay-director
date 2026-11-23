@@ -221,6 +221,41 @@ describe('the project of a replay', () => {
     expect(again.origin).toBe('fitted');
     expect(projects.attach(longer, context).origin).toBe('kept');
   });
+
+  it('keeps the history when a step of the look moves the play: one undo gives back both', () => {
+    const projects = host();
+    const { state } = projects.attach(FACTS, context);
+    const before = JSON.stringify(state.committed.timeline);
+    state.commit({ gameplay: { ...state.committed.gameplay, hideHit300: false } }, 'Show 300s');
+    // Skip intro moves where the gameplay starts: the play is another when it loads again.
+    const later = { ...FACTS, play: { ...FACTS.play, start: FACTS.play.start + 4000 } };
+    state.commit({ gameplay: { ...state.committed.gameplay, skipIntro: false } }, 'Skip intro');
+    const fitted = projects.attach(later, context);
+    expect(fitted.origin).toBe('fitted');
+    const after = JSON.stringify(state.committed.timeline);
+    expect(after).not.toBe(before);
+    expect(state.undoLabel).toBe('Skip intro');
+    expect(state.committed.gameplay.skipIntro).toBe(false);
+    // The earlier step is still there too.
+    expect(state.undo()).toBe('Skip intro');
+    expect(state.committed.gameplay.skipIntro).toBe(true);
+    expect(JSON.stringify(state.committed.timeline)).toBe(before);
+    expect(projects.attach(FACTS, context).origin).toBe('kept');
+    expect(state.redo()).toBe('Skip intro');
+    expect(JSON.stringify(state.committed.timeline)).toBe(after);
+    expect(state.undo()).toBe('Skip intro');
+    expect(state.undo()).toBe('Show 300s');
+  });
+
+  it('starts the history anew when the play changes with no step of the look', () => {
+    const projects = host();
+    const { state } = projects.attach(FACTS, context);
+    state.commit({ skinId: 'imported:other' }, 'Change skin');
+    // The playback loaded again for the new skin; the play is the same.
+    expect(projects.attach(FACTS, context).origin).toBe('kept');
+    projects.attach({ ...FACTS, play: { ...FACTS.play, end: FACTS.play.end + 3000 } }, context);
+    expect(state.undoLabel).toBeNull();
+  });
 });
 
 describe('what Delete acts on', () => {
