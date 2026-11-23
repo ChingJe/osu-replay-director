@@ -30,7 +30,8 @@ Click an element on the picture to select it. Then:
 - Drag a corner to resize it keeping its shape, an edge to scale it, or an edge with Shift to stretch
   it. The skin's own elements keep their shape.
 - Drag the round handle to turn it.
-- The arrow keys move it by 1 px, with Shift by 10. Esc takes a drag back.
+- With the monitor in focus (click it), the arrow keys move it by 1 px, with Shift by 10. Esc takes a
+  drag back.
 
 To look closely at the picture, choose a zoom in the menu above the monitor, or hold Ctrl and turn
 the wheel. Space and drag, or the middle button, pans. Shift+Z goes back to Fit. A zoomed picture is
@@ -121,7 +122,10 @@ DaVinci Resolve set (shown second where it differs) and lets you rebind any key;
 | Shift+E (Resolve: D)                             | Enable or disable the selected clips                                 |
 | Ctrl+L                                           | Link the selected clips, or take them out of their links             |
 | S (Resolve: N)                                   | Snapping on or off                                                   |
-| Left and Right arrow keys                        | One frame back or on (with Shift, 5 frames)                          |
+| Left and Right arrow keys                        | One frame back or on (with Shift, 5 frames) |
+| Home and End                                     | Go to the start or the end of the video                              |
+| Up and Down arrow keys                           | Go to the previous or next edit point: where a clip starts or ends   |
+| Ctrl+A                                           | Select every clip on the unlocked tracks                             |
 | P                                                | Preview the whole video                                              |
 | **Snap**, **Loop**, **Group**, **Zoom**, **Fit** | The tools along the top of the timeline                              |
 

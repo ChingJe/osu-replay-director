@@ -10,7 +10,7 @@ video will be able to show it, and it controls the playback. Press Esc to go bac
 | Key                       | What it does                                           |
 | ------------------------- | ------------------------------------------------------ |
 | Space                     | Play or pause                                          |
-| Left and Right arrow keys | Go 1 second back or on (with Shift, 5 seconds)         |
+| Left and Right arrow keys | Go 1 second back or on (with Shift, 5 seconds); in the studio they step frames |
 | `,` and `.`               | While paused, one frame back or on                     |
 | `1` to `6`                | Choose the preview speed                               |
 | `H`                       | Hide or show the HUD (score, combo and other elements) |
