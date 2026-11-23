@@ -146,7 +146,11 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
     else mounted.setPrefs(next.playback, next.volume);
   };
   const looks: Looks = { project, wanted, wantedLook, repairSkin, reload, chooseSkin, applyPrefs };
-  let mounted = mountOnce(root, tracked(), null, looks);
+  const first: Resume | null =
+    options.openStudio === true
+      ? { time: null, playing: false, speed: 1, hudHidden: false, studio: true }
+      : null;
+  let mounted = mountOnce(root, tracked(), first, looks);
   return {
     dispose() {
       mounted.dispose();

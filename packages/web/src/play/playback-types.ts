@@ -35,6 +35,8 @@ export interface PlaybackOptions {
   readonly beatmapMd5: string;
   /** The id of the project to open; by default the play's version saved last. */
   readonly projectId?: string | undefined;
+  /** Whether the studio is open when the playback has loaded. */
+  readonly openStudio?: boolean | undefined;
   /** How Auto plays, when it does. */
   readonly auto: AutoSettings;
   readonly showHit300: boolean;

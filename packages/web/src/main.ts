@@ -242,6 +242,7 @@ function showLibrary(show?: ProjectPlay, importTokens?: readonly string[]): void
         request.beatmapMd5,
         request.projectId,
         request.replay,
+        request.openStudio,
       );
     },
   });
@@ -255,6 +256,7 @@ function showPlayback(
   beatmapMd5: string,
   projectId: string | undefined,
   replay: ReplayInfo | null,
+  openStudio: boolean,
 ): void {
   dispose();
   // Created (or resumed) from the click that starts the playback, which lets it run.
@@ -267,6 +269,7 @@ function showPlayback(
     title,
     beatmapMd5,
     projectId,
+    openStudio,
     auto: prefs.auto,
     onAutoChange(auto) {
       // Only what the player changed: the settings may have changed the rest meanwhile.

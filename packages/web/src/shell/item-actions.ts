@@ -32,6 +32,8 @@ export interface ItemActionsOptions {
   findSet(id: string): IndexedSet | undefined;
   /** `item` is about to be deleted (confirmed): let go of what uses its files. */
   beforeDelete(item: LibraryItemKey): void;
+  /** Opens the replay's play with the studio open. */
+  openInStudio(replay: IndexedReplay): void;
   onError(error: unknown): void;
 }
 
@@ -43,7 +45,17 @@ export class ItemActions {
   }
 
   replayMenu(replay: IndexedReplay): DropdownItem[] {
-    return this.menu({ kind: 'replays', id: replay.id }, 'Delete', () => this.deleteReplay(replay));
+    const open: DropdownItem = {
+      label: 'Open in studio',
+      icon: 'film',
+      name: 'open-in-studio',
+      disabled: replay.difficulty === null,
+      run: () => this.options.openInStudio(replay),
+    };
+    return [
+      open,
+      ...this.menu({ kind: 'replays', id: replay.id }, 'Delete', () => this.deleteReplay(replay)),
+    ];
   }
 
   setMenu(setId: string): DropdownItem[] {

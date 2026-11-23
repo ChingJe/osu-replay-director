@@ -72,6 +72,7 @@ export class LibraryTabs {
       lookup: lib.detail.online.lookup,
       onSelect: (id) => lib.selection.selectReplay(id),
       onPlay: (replay) => lib.selection.playReplay(replay),
+      onOpenInStudio: (replay) => lib.selection.openReplayInStudio(replay),
       onSort: (replaySort) => {
         lib.state = { ...lib.state, replaySort };
         lib.data.recompute(false);

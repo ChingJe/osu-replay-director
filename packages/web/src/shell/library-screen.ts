@@ -117,6 +117,7 @@ export class LibraryScreen {
       beforeDelete: (item) => {
         if (item.kind === 'songs') this.preview.stop();
       },
+      openInStudio: (replay) => this.selection.openReplayInStudio(replay),
       onError: (error) => this.reportError(error),
     });
     this.detail = new LibraryDetail(this);

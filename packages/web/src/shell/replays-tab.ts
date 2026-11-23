@@ -36,6 +36,7 @@ export interface ReplaysTabOptions extends ReplayActions {
   readonly lookup: BeatmapLookup;
   onSelect(id: string): void;
   onPlay(replay: IndexedReplay): void;
+  onOpenInStudio(replay: IndexedReplay): void;
   onSort(sort: ReplaySort): void;
   onScroll(scrollTop: number): void;
 }
@@ -329,6 +330,19 @@ export class ReplaysTab {
       [icon('play', 'solid'), 'Play'],
     );
     play.addEventListener('click', () => this.options.onPlay(replay));
+    const studio = el(
+      'button',
+      {
+        class: 'btn btn--lg shbtn',
+        attrs: {
+          type: 'button',
+          'data-action': 'open-replay-in-studio',
+          'data-tip': 'Play it with the studio open, on the version you edited last',
+        },
+      },
+      [icon('film'), 'Open in studio'],
+    );
+    studio.addEventListener('click', () => this.options.onOpenInStudio(replay));
     return [
       el('div', { class: 'replay-panel__head' }, [
         art,
@@ -369,7 +383,7 @@ export class ReplaysTab {
           judgement('50', n50, '50'),
           judgement('Miss', miss, 'miss'),
         ]),
-        el('div', { class: 'btnrow' }, [play, replayMenuButton(replay, this.options)]),
+        el('div', { class: 'btnrow' }, [play, studio, replayMenuButton(replay, this.options)]),
       ]),
     ];
   }

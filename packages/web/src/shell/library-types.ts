@@ -15,6 +15,8 @@ export interface PlayRequest {
   readonly beatmapMd5: string;
   /** The id of the project to open; undefined opens the play's latest version. */
   readonly projectId: string | undefined;
+  /** Whether the playback opens with the studio open. */
+  readonly openStudio: boolean;
   /** The replay to play; null plays Auto. */
   readonly replay: IndexedReplay['info'] | null;
 }

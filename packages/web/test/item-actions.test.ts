@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { LibraryItemKey } from '@ord/core';
+import type { IndexedReplay } from '../src/library/library-index.ts';
 import { ItemActions } from '../src/shell/item-actions.ts';
 
 afterEach(() => {
@@ -26,6 +27,7 @@ describe('deleting from the item menus', () => {
       stopConfirming: () => {},
       findSet: () => undefined,
       beforeDelete: (item) => steps.push(`before ${item.kind} ${item.id}`),
+      openInStudio: () => {},
       onError: () => {},
     });
     actions.deleteSet('imported:Some Set');
@@ -34,5 +36,39 @@ describe('deleting from the item menus', () => {
     // Items of the osu! folders are never deleted, nor let go of.
     actions.deleteSet('stable:Some Set');
     expect(steps).toHaveLength(2);
+  });
+});
+
+describe('a replay’s menu', () => {
+  const replay = (difficulty: object | null) =>
+    ({ id: 'imported:abc', difficulty }) as unknown as IndexedReplay;
+
+  it('opens the replay in the studio, first in the list', () => {
+    const opened: string[] = [];
+    const actions = new ItemActions({
+      confirmDelete: () => false,
+      stopConfirming: () => {},
+      findSet: () => undefined,
+      beforeDelete: () => {},
+      openInStudio: (entry) => opened.push(entry.id),
+      onError: () => {},
+    });
+    const [first] = actions.replayMenu(replay({}));
+    expect(first).toMatchObject({ name: 'open-in-studio', label: 'Open in studio' });
+    expect(first?.disabled).toBeFalsy();
+    first?.run();
+    expect(opened).toEqual(['imported:abc']);
+  });
+
+  it('cannot open a replay whose beatmap is not in the library', () => {
+    const actions = new ItemActions({
+      confirmDelete: () => false,
+      stopConfirming: () => {},
+      findSet: () => undefined,
+      beforeDelete: () => {},
+      openInStudio: () => {},
+      onError: () => {},
+    });
+    expect(actions.replayMenu(replay(null))[0]?.disabled).toBe(true);
   });
 });
