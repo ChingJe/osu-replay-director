@@ -120,9 +120,8 @@ describe('media inspector', () => {
       timeoutMs: 150,
     });
     const file = await write('d.mp4', makeMp4({ samples: samples(2) }));
-    const started = Date.now();
+    // A request that was not given up on would not settle before the test times out.
     await expect(silent.inspect(file)).rejects.toThrow(/took too long/);
-    expect(Date.now() - started).toBeLessThan(3000);
     // Every request has its own time: the second also ends.
     await expect(silent.inspect(file)).rejects.toThrow(/took too long/);
     await silent.close();

@@ -1,6 +1,6 @@
 import { EventEmitter } from 'node:events';
 import type { Worker } from 'node:worker_threads';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { endWorker, startWorker } from '../src/media/worker-thread.ts';
 
 const fixture = (name: string) => new URL(`./fixtures/${name}`, import.meta.url);
@@ -18,9 +18,8 @@ describe('worker threads of the media code', () => {
   it('ends a worker at once when it is ready', async () => {
     const worker = startWorker(fixture('slow-start-worker.mjs'));
     await new Promise((resolve) => worker.once('message', resolve));
-    const started = Date.now();
-    await endWorker(worker);
-    expect(Date.now() - started).toBeLessThan(2000);
+    // Were it to wait for the ready wait, this would not return before the test times out.
+    await endWorker(worker, { readyMs: 600_000 });
   });
 
   it('does not wait for ever for a worker that never says it is ready', async () => {
@@ -50,9 +49,21 @@ describe('worker threads of the media code', () => {
       terminate: () => new Promise<number>(() => {}),
     } as unknown as Worker;
     // Not started by `startWorker`, so it is neither ready nor gone: ended after the ready wait.
-    const started = Date.now();
-    await endWorker(stuck, { readyMs: 20, terminateMs: 50 });
-    expect(Date.now() - started).toBeLessThan(2000);
+    // Fake timers, so that the waits are the test's to pass and the machine's load is not a factor.
+    vi.useFakeTimers();
+    try {
+      let settled = false;
+      const ending = endWorker(stuck, { readyMs: 20, terminateMs: 50 }).then(() => {
+        settled = true;
+      });
+      await vi.advanceTimersByTimeAsync(20 + 49);
+      expect(settled).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      await ending;
+      expect(settled).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('stops listening to a worker once it has ended it', async () => {
