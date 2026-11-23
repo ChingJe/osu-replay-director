@@ -3,7 +3,9 @@
  * machine. Automated runs on a desktop set `ORD_TEST_BACKGROUND_WINDOWS=1` (a packaged build
  * never reads it): windows open at their normal size but outside the screens, without the focus,
  * have no taskbar button (so the taskbar cannot flash), and keep rendering at full rate while
- * they are covered by other windows or not focused.
+ * they are covered by other windows or not focused. Full screen is the one thing that cannot stay
+ * off the screens (the system puts a full screen window on the display nearest to it, and
+ * takes the focus), so under the switch it is emulated: see `emulateFullScreen`.
  */
 import type { BrowserWindow, BrowserWindowConstructorOptions } from 'electron';
 
@@ -75,4 +77,25 @@ export function backgroundSwitches(existing: string): Array<[string, string]> {
     ['disable-background-timer-throttling', ''],
     ['disable-backgrounding-occluded-windows', ''],
   ];
+}
+
+/**
+ * Makes `window` keep a full screen state of its own instead of asking the system for one, so
+ * that a test run never covers a display of the person at the machine. The window's methods and
+ * events behave as the real ones do for the application (`setFullScreen`, `isFullScreen`, and
+ * the `enter-full-screen` / `leave-full-screen` events); what is not covered is the system's
+ * own full screen (the window's size and position, hiding the taskbar), which the Linux runs on
+ * a virtual display still exercise for real.
+ */
+export function emulateFullScreen(window: BrowserWindow): void {
+  let on = false;
+  window.setFullScreen = (next: boolean): void => {
+    if (next === on) return;
+    on = next;
+    // The real events come after the system has changed the window, never inside the call.
+    setImmediate(() => {
+      if (!window.isDestroyed()) window.emit(on ? 'enter-full-screen' : 'leave-full-screen');
+    });
+  };
+  window.isFullScreen = (): boolean => on;
 }

@@ -55,6 +55,7 @@ import {
   backgroundSwitches,
   backgroundWindowOptions,
   backgroundWindowsRequested,
+  emulateFullScreen,
   showWhenReady,
 } from './background-windows.ts';
 import {
@@ -295,6 +296,7 @@ function createWindow(): BrowserWindow {
     webPreferences: secureWebPreferences(preload, { devTools }),
   });
   showWhenReady(window, backgroundWindows);
+  if (backgroundWindows) emulateFullScreen(window);
 
   // The page follows the window's full screen (the player's fullscreen button shows it, and its
   // Esc leaves it), whether F11 or the page itself changed it.

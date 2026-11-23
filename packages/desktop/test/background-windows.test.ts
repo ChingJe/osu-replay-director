@@ -1,8 +1,11 @@
+import { EventEmitter } from 'node:events';
+import type { BrowserWindow } from 'electron';
 import { describe, expect, it } from 'vitest';
 import {
   backgroundSwitches,
   backgroundWindowOptions,
   backgroundWindowsRequested,
+  emulateFullScreen,
   positionOutside,
 } from '../src/background-windows.ts';
 
@@ -55,5 +58,33 @@ describe('backgroundSwitches', () => {
       'disable-features',
       'CalculateNativeWinOcclusion',
     ]);
+  });
+});
+
+describe('emulateFullScreen', () => {
+  function fakeWindow(): { window: BrowserWindow; events: string[] } {
+    const emitter = new EventEmitter();
+    const events: string[] = [];
+    emitter.on('enter-full-screen', () => events.push('enter'));
+    emitter.on('leave-full-screen', () => events.push('leave'));
+    Object.assign(emitter, { isDestroyed: () => false });
+    return { window: emitter as unknown as BrowserWindow, events };
+  }
+  const settle = () => new Promise((resolve) => setImmediate(resolve));
+
+  it('keeps its own state and tells the listeners after the call, once per change', async () => {
+    const { window, events } = fakeWindow();
+    emulateFullScreen(window);
+    expect(window.isFullScreen()).toBe(false);
+    window.setFullScreen(true);
+    window.setFullScreen(true);
+    expect(window.isFullScreen()).toBe(true);
+    expect(events).toEqual([]);
+    await settle();
+    expect(events).toEqual(['enter']);
+    window.setFullScreen(false);
+    await settle();
+    expect(window.isFullScreen()).toBe(false);
+    expect(events).toEqual(['enter', 'leave']);
   });
 });
