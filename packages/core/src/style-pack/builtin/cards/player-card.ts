@@ -22,7 +22,7 @@ import {
   playCountChart,
 } from './parts/index.ts';
 import type { PanelRow, PartContext } from './parts/index.ts';
-import { ACCENT_PARAM } from './tokens.ts';
+import { ACCENT_PARAM } from '../shared.ts';
 import type { CardTokens } from './tokens.ts';
 
 const AVATAR = 164;

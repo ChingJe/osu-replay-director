@@ -24,7 +24,7 @@ import {
 } from './parts/index.ts';
 import type { Fact, PartContext } from './parts/index.ts';
 import { gradeBlock, rightColumn } from './results-right.ts';
-import { ACCENT_PARAM } from './tokens.ts';
+import { ACCENT_PARAM } from '../shared.ts';
 import type { CardTokens } from './tokens.ts';
 
 const DANGER = 'theme.judgement.miss';

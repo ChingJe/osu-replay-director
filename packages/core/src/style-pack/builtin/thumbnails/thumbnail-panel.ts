@@ -5,9 +5,8 @@
  */
 
 import type { StyleNode, StyleParam } from '../../types.ts';
-import { builtinManifest } from '../shared.ts';
+import { ACCENT_PARAM, builtinManifest } from '../shared.ts';
 import {
-  ACCENT_PARAM,
   CONDENSED,
   ROUNDED,
   SHADOW,

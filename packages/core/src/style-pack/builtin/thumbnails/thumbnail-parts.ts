@@ -42,15 +42,6 @@ const LINE_PITCH = 1.12;
 export const LINE_TOP = 0.155;
 export const ROUNDED_LINE_TOP = 0.217;
 
-/** The accent every thumbnail style has: the theme's, or a colour of its own. */
-export const ACCENT_PARAM: StyleParam = {
-  key: 'accent',
-  kind: 'colour',
-  label: 'Accent',
-  default: 'accent',
-  help: 'The theme accent follows the project theme (the thumbnail shares it). A custom colour keeps its own.',
-};
-
 export function text(spec: Record<string, unknown>): StyleNode {
   return { type: 'text', ...spec };
 }

@@ -19,7 +19,7 @@ import {
   strainChart,
 } from './parts/index.ts';
 import type { Fact, PanelRow, PartContext } from './parts/index.ts';
-import { ACCENT_PARAM } from './tokens.ts';
+import { ACCENT_PARAM } from '../shared.ts';
 import type { CardTokens } from './tokens.ts';
 
 const RIGHT = BANNER_RIGHT;

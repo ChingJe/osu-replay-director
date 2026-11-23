@@ -1,4 +1,4 @@
-import type { StyleNode, StylePackManifest } from '../types.ts';
+import type { StyleNode, StylePackManifest, StyleParam } from '../types.ts';
 
 /**
  * The soft shadow under the built-in info packs' text: `text-shadow: 0 2px 6px` in black at
@@ -355,3 +355,12 @@ export function builtinManifest(spec: BuiltinSpec): StylePackManifest {
     box: { resize: 'scale', ...spec.box },
   };
 }
+
+/** The accent colour of a card or thumbnail: the theme's, unless the user chooses another. */
+export const ACCENT_PARAM: StyleParam = {
+  key: 'accent',
+  kind: 'colour',
+  label: 'Accent',
+  default: 'accent',
+  help: 'Theme accent follows the project theme (the thumbnail shares it). Custom keeps its own colour.',
+};

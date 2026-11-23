@@ -22,15 +22,6 @@ export interface CardBackground {
 /** The soft, dark background of cards on plates: the beatmap's picture, blurred and dimmed. */
 export const CARD_BACKGROUND: CardBackground = { blur: 28, dim: 0.7, colour: '#0c1220' };
 
-/** The accent colour of a card: the theme's, unless the user chooses another. */
-export const ACCENT_PARAM: StyleParam = {
-  key: 'accent',
-  kind: 'colour',
-  label: 'Accent',
-  default: 'accent',
-  help: 'Theme accent follows the project theme (the thumbnail shares it). Custom keeps its own colour.',
-};
-
 /** The flat, dark background of the cards of the other looks: near black, blurred and very dark. */
 export const FLAT_BACKGROUND: CardBackground = { blur: 32, dim: 0.82, colour: '#0c0c0e' };
 

@@ -2,7 +2,7 @@ import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { boardRoot } from '../leaderboard-shared.ts';
 import { boxAndPlace } from './geometry.ts';
 import { GLIDING_PP, boardParams, boardRows, boardVars } from './leaderboard-board.ts';
-import { inkOn, setManifest, setText, slantedPlate } from './tokens.ts';
+import { plateInk, setManifest, setText, slantedPlate } from './tokens.ts';
 import type { LeaderboardSlabs, SetTokens } from './token-types.ts';
 
 /**
@@ -16,12 +16,12 @@ function rowInk(shape: LeaderboardSlabs): {
   readonly onAccent: string;
   readonly onMods: string;
 } {
-  const onAccent = inkOn('theme.accent', shape.ink);
+  const onAccent = plateInk('theme.accent', shape.ink);
   return {
     ink: `item.live ? ${onAccent} : theme.text`,
-    muted: `item.live ? ${inkOn('theme.accent', shape.ink, 'muted')} : theme.muted`,
+    muted: `item.live ? ${plateInk('theme.accent', shape.ink, 'muted')} : theme.muted`,
     onAccent,
-    onMods: inkOn('theme.text', shape.ink),
+    onMods: plateInk('theme.text', shape.ink),
   };
 }
 

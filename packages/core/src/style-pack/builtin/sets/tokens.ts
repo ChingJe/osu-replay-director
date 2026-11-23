@@ -38,7 +38,7 @@ export function inkMuted(tokens: SetTokens): string {
  * plate is light, the light ink when it is dark, so a plate in a colour the user chose stays
  * readable. `which` is the main ink or the quieter one of the secondary text.
  */
-export function inkOn(plate: string, ink: PlateInk, which: 'ink' | 'muted' = 'ink'): string {
+export function plateInk(plate: string, ink: PlateInk, which: 'ink' | 'muted' = 'ink'): string {
   return `(luma(${plate}) > ${ink.threshold} ? ${ink.dark[which]} : ${ink.light[which]})`;
 }
 

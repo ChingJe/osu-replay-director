@@ -1,6 +1,6 @@
 import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { boxAndPlace } from './geometry.ts';
-import { baselineDrop, inkOn, setLabel, setManifest, setText, slantedPlate } from './tokens.ts';
+import { baselineDrop, plateInk, setLabel, setManifest, setText, slantedPlate } from './tokens.ts';
 import type { KeysChips, SetTokens } from './token-types.ts';
 
 /** One block of a key's trail: a rectangle, or a slanted plate when the shape leans. */
@@ -98,7 +98,7 @@ function keyButton(tokens: SetTokens, shape: KeysChips, index: number): StyleNod
         align: 'center',
         size,
         weight: 900,
-        colour: `${held} ? ${inkOn('theme.accent', heldInk)} : theme.text`,
+        colour: `${held} ? ${plateInk('theme.accent', heldInk)} : theme.text`,
         shadow: false,
       }),
     ],
