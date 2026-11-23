@@ -408,7 +408,12 @@ describe('the windows of media sounds', () => {
     await first;
     await flush();
     // The worker is told of the sound (empty), then given the windows needed.
-    expect(windows[0]).toMatchObject({ key: 'ord://asset/x', frames: 1_000_000, added: [], drop: [] });
+    expect(windows[0]).toMatchObject({
+      key: 'ord://asset/x',
+      frames: 1_000_000,
+      added: [],
+      drop: [],
+    });
     expect(windows.flatMap((entry) => entry.added)).toEqual([0, 1]);
     expect(begun).toHaveLength(1);
     // A mixing again needs the same windows: the worker has them.
