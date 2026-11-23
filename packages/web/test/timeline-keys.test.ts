@@ -92,8 +92,8 @@ describe('the Premiere keys', () => {
     expect(actionOf('premiere', press('KeyL'))).toEqual({ type: 'shuttle', direction: 'forward' });
   });
 
-  it('group with Ctrl+G, ungroup with Ctrl+Shift+G, collapse with Ctrl+Shift+C', () => {
-    expect(actionOf('premiere', press('KeyG', { ctrl: true }))).toEqual({ type: 'group' });
+  it('ungroup with Ctrl+Shift+G, collapse with Ctrl+Shift+C, and no key for group', () => {
+    expect(actionOf('premiere', press('KeyG', { ctrl: true }))).toBeUndefined();
     expect(actionOf('premiere', press('KeyG', { ctrl: true, shift: true }))).toEqual({
       type: 'ungroup',
     });
@@ -150,12 +150,10 @@ describe('the DaVinci Resolve keys', () => {
     expect(actionOf('resolve', press('KeyB', { ctrl: true }))).toEqual({ type: 'split' });
   });
 
-  it('link with Ctrl+Alt+L, group with Ctrl+Alt+G, ungroup with Ctrl+Alt+Shift+G', () => {
+  it('link with Ctrl+Alt+L, ungroup with Ctrl+Alt+Shift+G, and no key for group', () => {
     expect(actionOf('resolve', press('KeyL', { ctrl: true, alt: true }))).toEqual({ type: 'link' });
     expect(actionOf('resolve', press('KeyL', { ctrl: true }))).toBeUndefined();
-    expect(actionOf('resolve', press('KeyG', { ctrl: true, alt: true }))).toEqual({
-      type: 'group',
-    });
+    expect(actionOf('resolve', press('KeyG', { ctrl: true, alt: true }))).toBeUndefined();
     expect(actionOf('resolve', press('KeyG', { ctrl: true, alt: true, shift: true }))).toEqual({
       type: 'ungroup',
     });
