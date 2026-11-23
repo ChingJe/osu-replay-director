@@ -295,10 +295,10 @@ describe('planMix media', () => {
       from: 2000,
     });
     expect(cue.period).toBeUndefined();
-    expect(cue.level.constant).toBe(0.5 * 0.25);
+    expect(cue.level.constant).toBe(0.5);
     expect(levelAt(cue.level, 5000)).toBe(0);
-    expect(levelAt(cue.level, 5000 + MEDIA_FADE_MS)).toBe(0.125);
-    expect(levelAt(cue.level, 15_000 - MEDIA_FADE_MS)).toBe(0.125);
+    expect(levelAt(cue.level, 5000 + MEDIA_FADE_MS)).toBe(0.5);
+    expect(levelAt(cue.level, 15_000 - MEDIA_FADE_MS)).toBe(0.5);
     expect(levelAt(cue.level, 15_000)).toBe(0);
   });
 
