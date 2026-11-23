@@ -216,11 +216,7 @@ export class LibraryPanel {
   }
 
   /** One row of the Elements tab: a press adds the item, a drag puts it on a track. */
-  private addable(
-    item: LibraryItem,
-    attrs: Record<string, string>,
-    label: string,
-  ): HTMLElement {
+  private addable(item: LibraryItem, attrs: Record<string, string>, label: string): HTMLElement {
     const button = el(
       'button',
       {
