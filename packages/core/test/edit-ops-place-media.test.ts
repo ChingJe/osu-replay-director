@@ -37,13 +37,14 @@ function place(
   at: number,
   track: string | null = null,
   play: PlayFacts = FACTS,
+  params: ProjectMediaParams = PARAMS,
 ) {
   const edit: TimelineEdit = {
     op: 'placeMedia',
     item: { kind: 'project', item },
     at,
     track,
-    params: PARAMS,
+    params,
   };
   const result = applyEdit(timeline, LAYOUT, edit, context(play));
   if (!result.ok) throw new Error(`refused: ${result.reason}`);
@@ -194,6 +195,30 @@ describe('placeMedia: the tracks', () => {
     const made = trackOf(busy.timeline, busy.select![0]!);
     expect(made.id).not.toBe('gameplay-audio');
     expect(made.name).toBe('Gameplay audio');
+    expect(made.kind === 'audio' && made.stems).toEqual({
+      musicDb: 0,
+      hitsoundsDb: 0,
+      effectsDb: 0,
+    });
+  });
+
+  it('gives a new sound track for game sound the stems of the rules', () => {
+    const rules = structuredClone(DEFAULT_TIMELINE_RULES) as typeof DEFAULT_TIMELINE_RULES;
+    (rules.mix.gameplay as { stems: object }).stems = {
+      musicDb: -6,
+      hitsoundsDb: -2,
+      effectsDb: 3,
+    };
+    const busy = place(project(), 'gameplayAudio', 10_000, 'gameplay-audio', FACTS, {
+      ...PARAMS,
+      rules,
+    });
+    const made = trackOf(busy.timeline, busy.select![0]!);
+    expect(made.kind === 'audio' && made.stems).toEqual({
+      musicDb: -6,
+      hitsoundsDb: -2,
+      effectsDb: 3,
+    });
   });
 
   it('does not overlap, push or link anything it did not bring', () => {

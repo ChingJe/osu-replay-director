@@ -210,7 +210,11 @@ function nameOf(draft: Draft, clip: NewClip): string {
 }
 
 /** A new track for the clips of `group`, named as its sort says (or after its element). */
-function newTrack(draft: Draft, group: PlaceGroup): AnyTrack {
+function newTrack(
+  draft: Draft,
+  group: PlaceGroup,
+  rules: Readonly<ProjectMediaParams['rules']>,
+): AnyTrack {
   const sort = group.sort ?? sortOf(draft, group.clips[0]!);
   const index = group.lane === 'video' ? newVideoIndex(draft, sort) : newAudioIndex(draft, sort);
   const made = addTrack(draft, { op: 'addTrack', kind: group.lane, index, group: null });
@@ -220,6 +224,10 @@ function newTrack(draft: Draft, group: PlaceGroup): AnyTrack {
   )!;
   const fixed = TRACK_NAMES[sort];
   if (sort === 'beatmapVideo' && track.kind === 'video') track.beatmapVideo = true;
+  // Game sound on a track of its own starts at the levels the rules give the gameplay audio.
+  if (track.kind === 'audio' && group.clips[0]?.kind === 'gameplayAudio') {
+    track.stems = { ...rules.mix.gameplay.stems };
+  }
   if (fixed !== null) track.name = fixed;
   else if (group.lane === 'video') track.name = nameOf(draft, group.clips[0]!);
   return track;
@@ -378,7 +386,7 @@ export function placeMedia(
       notes.skippedSounds.push(group.stream);
       continue;
     }
-    track ??= newTrack(draft, group);
+    track ??= newTrack(draft, group, edit.params.rules);
     if (wanted !== null && track.id !== wanted) notes.pointedBusy = true;
     group.clips.forEach((clip, n) => {
       const id = pushClip(draft, track.id, clip).id;
