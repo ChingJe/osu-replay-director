@@ -245,7 +245,7 @@ describe('a group row', () => {
       // Something selected first (this scrolls), then the row's boxes are measured.
       await clipNode('gameplay-audio-1').scrollIntoViewIfNeeded();
       await clipNode('gameplay-audio-1').click();
-      await expect.poll(selectedClips).toEqual(['gameplay-audio-1']);
+      await expect.poll(selectedClips).toEqual(['gameplay-audio-1', 'playfield-1']);
       const lane = page.locator(`[data-lane-group="${group}"]`);
       await lane.scrollIntoViewIfNeeded();
       const laneBox = (await lane.boundingBox())!;

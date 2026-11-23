@@ -73,7 +73,8 @@ describe('Open in studio', () => {
     await page.click('#replay-panel [data-action="open-replay-in-studio"]');
     await studioOpensThenLeave();
     await page.click('[data-tab="replays"]');
-    await page.click('#replay-table [data-replay] [data-action="replay-menu"]');
+    await page.click('#replay-table [data-replay]');
+    await page.click('#replay-panel [data-action="replay-menu"]');
     await page.click('.menu [data-item="open-in-studio"]');
     await studioOpensThenLeave();
   });
