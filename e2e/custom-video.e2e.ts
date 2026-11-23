@@ -242,7 +242,7 @@ describeWithFfmpeg('the video element', () => {
       styleId: 'builtin:video.plain',
       options: { fit: 'contain', loop: false, audio: 'muted', volume: 100 },
     });
-    expect(element.options.file).toMatch(/^[0-9a-f]{64}$/);
+    expect(element.options.file).toMatch(/^(link-[0-9a-f]{32}|[0-9a-f]{64})$/);
     // The inspector shows its options.
     for (const selector of [
       '[data-segmented="option-fit"]',

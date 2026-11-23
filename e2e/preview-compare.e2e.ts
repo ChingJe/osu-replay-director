@@ -4,7 +4,7 @@
 // switched off with its eye (the preview and the export both leave it out).
 // The user's export settings have motion blur on, so every still frame is drawn with it, at the
 // export's size, as the export does.
-import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { PlacedElement } from '@ord/core';
 import type { EditTimeline } from '@ord/core/edit';
@@ -15,6 +15,7 @@ import { solidPng } from '../test-support/images.ts';
 import { makeVideo } from './test-videos.ts';
 import { onHostGpu } from '../test-support/e2e-display.ts';
 import { invoke } from './launch.ts';
+import { exportFramesDir, extractFrame } from './export-run.ts';
 import type { LaunchedApp } from './launch.ts';
 import {
   comparePreviewWithExport,
@@ -358,6 +359,18 @@ describe('the stacking of tracks', () => {
     let [r, , b] = centre(await previewPixels(page, from + 1000));
     expect(b, 'the higher track (blue) is in front').toBeGreaterThan(r + 100);
     const compared = await comparePreviewWithExport(page, from, comparison);
+    {
+      // For the eye: the preview's frame and the export's, side by side in the results folder.
+      const frames = exportFramesDir('stacking');
+      await mkdir(frames, { recursive: true });
+      const url = await page.evaluate(() => window.__ordTestPreview!.png());
+      await writeFile(path.join(frames, 'preview.png'), Buffer.from(url!.split(',')[1]!, 'base64'));
+      const queued = (await invoke(page, 'export.queue', {})).items.at(-1)!;
+      const found = (await readdir(launched.tempDir, { recursive: true })).find(
+        (name) => path.basename(name) === queued.fileName,
+      );
+      extractFrame(path.join(launched.tempDir, found!), 1, path.join(frames, 'export.png'));
+    }
     expect(
       [...one.unequal, ...compared.unequal],
       JSON.stringify([one.differing, compared.differing]),
