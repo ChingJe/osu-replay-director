@@ -1067,6 +1067,50 @@ describe('a project host', () => {
     expect([...files.keys()]).toEqual([ID_B]);
   });
 
+  describe('a measure of the loudness that arrives with the first write of a new project', () => {
+    const LOUDNESS = { key: 'd'.repeat(64), lufs: -18, peak: 0.6 };
+    const stored = (file: unknown): unknown => (file as { loudness: unknown }).loudness;
+
+    it('is written when it arrives while that write is still waiting', async () => {
+      const { files } = page();
+      const projects = host();
+      await projects.ready();
+      projects.attach(FACTS, context);
+      projects.state!.commit({ edited: true }, 'Edit');
+      projects.state!.setLoudness(LOUDNESS);
+      await flushProjects();
+      await flushProjects();
+      expect(stored([...files.values()][0])).toEqual(LOUDNESS);
+    });
+
+    it('is written when it arrives while that write is under way', async () => {
+      const { state, files } = page();
+      let open!: () => void;
+      state.saveGate = new Promise<void>((resolve) => (open = resolve));
+      const projects = host();
+      await projects.ready();
+      projects.attach(FACTS, context);
+      projects.state!.commit({ edited: true }, 'Edit');
+      const flushing = flushProjects();
+      projects.state!.setLoudness(LOUDNESS);
+      state.saveGate = null;
+      open();
+      await flushing;
+      await flushProjects();
+      expect(stored([...files.values()][0])).toEqual(LOUDNESS);
+    });
+
+    it('causes no write when the project has no file and nothing is waiting', async () => {
+      const { calls } = page();
+      const projects = host();
+      await projects.ready();
+      projects.attach(FACTS, context);
+      projects.state!.setLoudness(LOUDNESS);
+      await flushProjects();
+      expect(saves(calls)).toHaveLength(0);
+    });
+  });
+
   it('keeps the project of a play not changed when asked to', async () => {
     const { files } = page();
     const projects = host();

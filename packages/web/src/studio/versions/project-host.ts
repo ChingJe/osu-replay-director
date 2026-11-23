@@ -141,6 +141,8 @@ export class ProjectHost {
    * is opened, or by the next change.
    */
   private orphaned = false;
+  /** The version whose first write was made before a measure of the loudness arrived. */
+  private measureWaitsFor: string | null = null;
   private checkTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly stopFlushing: () => void;
   private readonly stopFiles: () => void;
@@ -277,6 +279,10 @@ export class ProjectHost {
     if (event.kind === 'written') {
       // The file is there now (a write only queued does not make one that can be renamed).
       this.ident.hasFile = true;
+      if (this.measureWaitsFor === event.id && this.current !== null) {
+        this.measureWaitsFor = null;
+        this.write(this.current, true);
+      }
       // Only a new file takes the name it was made with: a replaced one keeps the name it has,
       // which a rename may have changed since this write was asked for.
       if (!event.created || event.meta.name === this.ident.name) return;
@@ -299,6 +305,7 @@ export class ProjectHost {
     this.ident.name = null;
     this.ident.createdAt = null;
     this.ident.storedAt = null;
+    this.measureWaitsFor = null;
     this.orphaned = lost;
     void call('projects.list', {}).then(
       (listed) => {
@@ -434,7 +441,12 @@ export class ProjectHost {
         // nobody edited) gets it with its first write, which takes the project as it is.
         if (change === 'project') this.write(state, false);
         // A measure is no edit: the file takes it, and keeps the time of the last edit.
-        else if (change === 'stored' && this.ident.hasFile) this.write(state, true);
+        else if (change === 'stored') {
+          if (this.ident.hasFile) this.write(state, true);
+          // The first write of a new project is queued or under way: it holds the project as it
+          // was when it was queued, so the measure is written once that file exists.
+          else if (this.ident.id !== null) this.measureWaitsFor = this.ident.id;
+        }
       });
       this.current = state;
       // A time line made again replaces one that could not be used: that file is set aside first.
