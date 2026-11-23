@@ -13,13 +13,14 @@ import { resolveSceneLooks } from '../scenes/scene-styles.ts';
 import { BUILTIN_STYLES } from '../style-pack/builtin-styles.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import { timelineAssets } from '../edit/media-assets.ts';
-import { layoutAssetHashes } from '../layout/layout-assets.ts';
+import { savedElementClips } from '../edit/preset-tracks.ts';
+import { layoutAssetHashes } from '../styles/style-assets.ts';
 import { thumbnailAssetHashes } from '../thumbnail/check-design.ts';
 import { LAYOUT_PRESET_PARTS } from './layout-preset.ts';
 import type { LayoutPreset, LayoutPresetPart, LayoutPresetParts } from './layout-preset.ts';
 
 /**
- * The hashes of the files `parts` name: those the layout's elements name (see
+ * The hashes of the files `parts` name: those the saved element clips and the scenes name (see
  * `layoutAssetHashes`), the sound files of the saved tracks and the pictures of the thumbnail.
  */
 export function partsAssetHashes(
@@ -27,16 +28,25 @@ export function partsAssetHashes(
   registry: StyleRegistry = BUILTIN_STYLES,
 ): Set<string> {
   return new Set([
-    ...layoutAssetHashes(parts, registry),
+    ...layoutAssetHashes(
+      {
+        clips: parts.tracks === undefined ? [] : savedElementClips(parts.tracks),
+        scenes: parts.scenes,
+        thumb: parts.thumb,
+      },
+      registry,
+    ),
     ...(parts.tracks === undefined ? [] : timelineAssets(parts.tracks).map((a) => a.sha256)),
     ...thumbnailAssetHashes(parts.thumb),
   ]);
 }
 
-/** The ids of the styles outside the `builtin` namespace that the layout, the scenes and the thumbnail of `parts` use. */
+/** The ids of the styles outside the `builtin` namespace that the saved clips, the scenes and the thumbnail of `parts` use. */
 export function packStyleIds(parts: Readonly<LayoutPresetParts>): Set<string> {
   const ids = new Set<string>();
-  for (const element of parts.layout?.elements ?? []) ids.add(element.styleId);
+  for (const clip of parts.tracks === undefined ? [] : savedElementClips(parts.tracks)) {
+    ids.add(clip.styleId);
+  }
   for (const kind of SCENE_KINDS) {
     const scene = parts.scenes?.[kind];
     if (scene !== undefined) ids.add(scene.styleId);
@@ -47,8 +57,7 @@ export function packStyleIds(parts: Readonly<LayoutPresetParts>): Set<string> {
 
 /**
  * `layoutPreset` with only those of `parts` it has, and only the files they still use (a copy that
- * shares nothing with it). The tracks go only with the layout they show the elements of. The
- * result passes `checkLayoutPreset` when `layoutPreset` does.
+ * shares nothing with it). The result passes `checkLayoutPreset` when `layoutPreset` does.
  */
 export function layoutPresetWithParts(
   layoutPreset: Readonly<LayoutPreset>,
@@ -61,7 +70,6 @@ export function layoutPresetWithParts(
       (kept as Record<string, unknown>)[part] = copyData(layoutPreset.parts[part]);
     }
   }
-  if (kept.layout === undefined) delete kept.tracks;
   const used = partsAssetHashes(kept, registry);
   const packIds = packStyleIds(kept);
   return {
@@ -82,10 +90,9 @@ export function layoutPresetWithParts(
  * `job` in the look of `layoutPreset`: each part the layout preset has takes the place of the job's (the
  * theme, and the scenes resolved against the application's styles and the packs the job carries; the skin, as `skinId`, and the
  * gameplay look; Auto's cursor when Auto plays; the video settings and the file name
- * template); the parts it lacks are left as they are. The layout preset's layout and time line are not
- * applied here: the clips of the job's time line refer to its layout and its play, so the job is
- * made in the layout preset's layout and time line to begin with (the page that makes the job applies
- * them). `skinId` is the library's skin of the layout preset's skin name (ignored when the layout preset has
+ * template); the parts it lacks are left as they are. The layout preset's tracks are not
+ * applied here: the clips of the job's time line are cut to its play, so the job is made from the
+ * layout preset's tracks to begin with (the page that makes the job applies them). `skinId` is the library's skin of the layout preset's skin name (ignored when the layout preset has
  * no skin part).
  *
  * Throws a `RangeError` when the layout preset's frame rate is not the job's: the job's time line is

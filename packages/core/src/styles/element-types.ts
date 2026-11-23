@@ -5,16 +5,7 @@
  * elements of type `score` in different styles).
  */
 
-import { SCENE_KINDS } from '../scene-kinds.ts';
 import type { SceneKind } from '../scene-kinds.ts';
-
-/**
- * Every scene an element of the layout can show in: the gameplay, then the other scenes. An
- * element names the scenes it shows in (the leaderboard of a showcase layout can show in the
- * gameplay and the results).
- */
-export const VIDEO_SCENES = ['gameplay', ...SCENE_KINDS] as const;
-export type VideoScene = (typeof VIDEO_SCENES)[number];
 
 export const ELEMENT_TYPES = [
   'playfield',
@@ -77,20 +68,13 @@ export interface ElementTypeInfo {
    * lets the edges stretch it.
    */
   sizing: 'uniform' | 'free';
-  /** The scenes an element of the type can show in. */
-  scenes: readonly VideoScene[];
   /** Whether the user adds and deletes elements of the type (built-in elements are hidden). */
   userAdded: boolean;
 }
 
-const GAMEPLAY: readonly VideoScene[] = ['gameplay'];
-const GAMEPLAY_AND_RESULTS: readonly VideoScene[] = ['gameplay', 'results'];
-const ANY_SCENE: readonly VideoScene[] = ['gameplay', 'playerCard', 'beatmapCard', 'results'];
-
 function hud(
   name: string,
   type: string,
-  scenes = GAMEPLAY,
   sizing: ElementTypeInfo['sizing'] = 'uniform',
 ): ElementTypeInfo {
   return {
@@ -98,13 +82,12 @@ function hud(
     group: 'hud',
     defaultStyle: `builtin:${type}.classic`,
     sizing,
-    scenes,
     userAdded: false,
   };
 }
 
-function info(name: string, type: string, scenes = GAMEPLAY): ElementTypeInfo {
-  return { ...hud(name, type, scenes, 'free'), group: 'info' };
+function info(name: string, type: string): ElementTypeInfo {
+  return { ...hud(name, type, 'free'), group: 'info' };
 }
 
 function custom(name: string, defaultStyle: string): ElementTypeInfo {
@@ -113,7 +96,6 @@ function custom(name: string, defaultStyle: string): ElementTypeInfo {
     group: 'custom',
     defaultStyle,
     sizing: 'free',
-    scenes: ANY_SCENE,
     userAdded: true,
   };
 }
@@ -124,25 +106,24 @@ export const ELEMENT_TYPE_INFO: Readonly<Record<ElementType, Readonly<ElementTyp
     group: 'gameplay',
     defaultStyle: 'builtin:playfield.stable',
     sizing: 'uniform',
-    scenes: GAMEPLAY,
     userAdded: false,
   },
   score: hud('Score', 'score'),
   accuracy: hud('Accuracy', 'accuracy'),
   combo: hud('Combo', 'combo'),
-  pp: info('pp counter', 'pp', GAMEPLAY_AND_RESULTS),
+  pp: info('pp counter', 'pp'),
   stars: info('Star rating', 'stars'),
   bpm: info('BPM', 'bpm'),
-  keys: hud('Key overlay', 'keys', GAMEPLAY, 'free'),
+  keys: hud('Key overlay', 'keys', 'free'),
   hitError: {
-    ...hud('Hit error', 'hitError', GAMEPLAY, 'free'),
+    ...hud('Hit error', 'hitError', 'free'),
     defaultStyle: 'builtin:hitError.game',
   },
   judgements: hud('Judgement counts', 'judgements'),
-  health: hud('Health bar', 'health', GAMEPLAY, 'free'),
-  progress: hud('Song progress', 'progress', GAMEPLAY, 'free'),
+  health: hud('Health bar', 'health', 'free'),
+  progress: hud('Song progress', 'progress', 'free'),
   strainGraph: info('Strain graph', 'strainGraph'),
-  leaderboard: info('Leaderboard', 'leaderboard', GAMEPLAY_AND_RESULTS),
+  leaderboard: info('Leaderboard', 'leaderboard'),
   playerInfo: info('Player info', 'playerInfo'),
   mapInfo: { ...info('Map info bar', 'mapInfo'), defaultStyle: 'builtin:mapInfo.broadcast' },
   skip: { ...hud('Skip button', 'skip'), defaultStyle: 'builtin:skip.skin' },

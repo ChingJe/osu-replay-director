@@ -1,8 +1,8 @@
-import { boolean, fail, list, number, object, oneOf, pattern, text } from '../field-checks.ts';
+import { boolean, fail, list, number, object, oneOf, text } from '../field-checks.ts';
 import type { Fields } from '../field-checks.ts';
-import { ELEMENT_ID } from '../layout/layout.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import {
+  checkElementIdentity,
   checkFades,
   checkId,
   checkMediaSource,
@@ -15,7 +15,7 @@ import type { CheckCounts } from '../edit/check-clips.ts';
 import { checkGroups } from '../edit/check-edit-timeline.ts';
 import { checkSavedTransitions } from '../edit/check-transitions.ts';
 import {
-  checkElementRefs,
+  checkElementLooks,
   checkLinks,
   checkMembership,
   checkSoundRefs,
@@ -51,6 +51,7 @@ function checkAnchor(value: unknown, path: string): void {
   oneOf(fields.to, `${path}.to`, [
     'gameplayStart',
     'gameplayEnd',
+    'playEnd',
     'sceneStart',
     'sceneEnd',
     'videoStart',
@@ -79,10 +80,19 @@ function checkElementClip(
   path: string,
   counts: CheckCounts,
 ): LayoutPresetElementClip {
-  const fields = object(value, path, [...CLIP_KEYS, 'elementId', 'replay', 'media', 'transform']);
+  const fields = object(value, path, [
+    ...CLIP_KEYS,
+    'type',
+    'styleId',
+    'options',
+    'anchor',
+    'replay',
+    'media',
+    'transform',
+  ]);
   oneOf(fields.kind, `${path}.kind`, ['element']);
   checkClipShared(fields, path);
-  pattern(fields.elementId, `${path}.elementId`, ELEMENT_ID, 'an element id');
+  checkElementIdentity(fields, path);
   if (fields.replay !== null) {
     const replay = object(fields.replay, `${path}.replay`, ['offset']);
     number(replay.offset, `${path}.replay.offset`, -MAX_SOURCE_MS, MAX_SOURCE_MS);
@@ -147,8 +157,11 @@ function checkTrackList(
   const entries = list(value, path, max).map((entry, index) => {
     const at = `${path}[${index}]`;
     if (typeof entry === 'object' && entry !== null && 'role' in entry) {
-      const place = object(entry, at, ['role', 'id']);
+      // The playfield's place carries the transform its clips are given (with its keyframes).
+      const isPlayfield = (entry as { role?: unknown }).role === 'playfield';
+      const place = object(entry, at, isPlayfield ? ['role', 'id', 'transform'] : ['role', 'id']);
       const role = oneOf(place.role, `${at}.role`, roles);
+      if (isPlayfield) checkTransform(place.transform, `${at}.transform`, context.counts);
       if (seen.has(role)) fail(`${at}.role`, 'a place not given before');
       seen.add(role);
       context.unique(place.id, `${at}.id`);
@@ -198,7 +211,7 @@ function checkTrackList(
 
 /**
  * Throws `Invalid` at the first field of `value` that is not a valid tracks part for `context`
- * (the layout preset's layout and files).
+ * (the layout preset's files; its looks are stored, never resolved).
  */
 export function checkLayoutPresetTracks(
   value: unknown,
@@ -222,7 +235,7 @@ export function checkLayoutPresetTracks(
   checkMembership({ video: video.map(groupOf), audio: audio.map(groupOf), groups }, path, kinds);
   const refs = referable(context);
   for (const { clip, at } of saved.elementClips) {
-    checkElementRefs(clip, at, refs);
+    checkElementLooks(clip, at, refs);
   }
   for (const { clip, at } of saved.sounds) checkSoundRefs(clip.source, `${at}.source`, refs);
   checkLinks(fields.links, `${path}.links`, saved.clips, unique);

@@ -13,10 +13,10 @@
  */
 
 import { copyData } from '../field-checks.ts';
-import type { VideoLayout } from '../layout/layout.ts';
 import { ELEMENT_TYPE_INFO } from '../styles/element-types.ts';
+import { SEEN_AT_TIMES } from './appearance.ts';
 import { clipEnd, clipPlaces } from './clips.ts';
-import { elementCategory } from './element-tracks.ts';
+import { elementCategory } from './element-look.ts';
 import type {
   Animated,
   AudioClip,
@@ -62,8 +62,6 @@ export interface SavableClip {
   /** Video ms. */
   start: number;
   end: number;
-  /** The layout element it shows or plays the file of; null for a sound file. */
-  elementId: string | null;
   /** The other clips of its link (saved or not); the link is kept only for the ones saved, and only when two clips or more of it are. */
   partners: { id: string; name: string }[];
 }
@@ -88,23 +86,14 @@ export type SavableEntry =
     }
   | { group: null; tracks: [SavableTrack] };
 
-function elementName(layout: Readonly<VideoLayout>, elementId: string): string {
-  const element = layout.elements.find((entry) => entry.id === elementId);
-  return (
-    element?.name ?? (element === undefined ? elementId : ELEMENT_TYPE_INFO[element.type].name)
-  );
-}
-
 /** What the time line shows for a clip, for a list: its name, else what it is of. */
-function clipLabel(clip: Readonly<VideoClip | AudioClip>, layout: Readonly<VideoLayout>): string {
+function clipLabel(clip: Readonly<VideoClip | AudioClip>): string {
   if (clip.name !== null && clip.name !== '') return clip.name;
   switch (clip.kind) {
     case 'element':
-      return elementName(layout, clip.elementId);
+      return ELEMENT_TYPE_INFO[clip.type].name;
     case 'media':
-      return clip.source.kind === 'asset'
-        ? clip.source.asset.name
-        : `${elementName(layout, clip.source.elementId)} sound`;
+      return clip.source.asset.name;
     case 'background':
       return 'Background';
     case 'playfield':
@@ -120,22 +109,12 @@ function clipLabel(clip: Readonly<VideoClip | AudioClip>, layout: Readonly<Video
   }
 }
 
-/** The element a clip shows, or plays the file of; null for none. */
-function elementOf(clip: Readonly<VideoClip | AudioClip>): string | null {
-  if (clip.kind === 'element') return clip.elementId;
-  if (clip.kind === 'media' && clip.source.kind === 'element') return clip.source.elementId;
-  return null;
-}
-
 /**
  * What of `timeline` a layout preset can carry, as the save dialog's tree: the tracks a layout preset
  * replaces (see `replaceableTrack`) with their clips, those of a group under it, from the top of
  * the screen down, video then sound. Structure tracks are not listed.
  */
-export function savableTree(
-  timeline: Readonly<EditTimeline>,
-  layout: Readonly<VideoLayout>,
-): SavableEntry[] {
+export function savableTree(timeline: Readonly<EditTimeline>): SavableEntry[] {
   const structure = structureTracks(timeline);
   const places = clipPlaces(timeline);
   const listed = (track: VideoTrack | AudioTrack, index: number): SavableTrack => ({
@@ -144,13 +123,12 @@ export function savableTree(
     name: track.name !== '' ? track.name : `${track.kind === 'video' ? 'V' : 'A'}${index + 1}`,
     clips: (track.clips as (VideoClip | AudioClip)[]).map((clip) => ({
       id: clip.id,
-      name: clipLabel(clip, layout),
+      name: clipLabel(clip),
       start: clip.start,
       end: clipEnd(clip, timeline.clockRate),
-      elementId: elementOf(clip),
       partners: (linkOf(timeline, clip.id)?.clips ?? []).flatMap((id) => {
         const partner = id === clip.id ? undefined : places.get(id)?.clip;
-        return partner === undefined ? [] : [{ id, name: clipLabel(partner, layout) }];
+        return partner === undefined ? [] : [{ id, name: clipLabel(partner) }];
       }),
     })),
   });
@@ -191,7 +169,6 @@ export interface SavedTracks {
 
 export interface SaveTracksInput {
   timeline: Readonly<EditTimeline>;
-  layout: Readonly<VideoLayout>;
   selection: TracksSelection;
   /** Whether the keyframes stay; else every property keeps its value where its clip starts. */
   keepKeyframes: boolean;
@@ -227,18 +204,13 @@ function settledTransform(transform: Readonly<ClipTransform>): ClipTransform {
 function placeMissingRoles(
   video: LayoutPresetTracks['video'],
   structure: Readonly<StructureTracks>,
-  layout: Readonly<VideoLayout>,
   placeOf: (role: LayoutPresetTrackPlace['role'], id: string | null) => LayoutPresetTrackPlace,
-): void {
-  const categories = new Map(layout.elements.map((el) => [el.id, elementCategory(el)]));
-  const indexOfRole = (role: string): number =>
+): void {  const indexOfRole = (role: string): number =>
     video.findIndex((entry) => 'role' in entry && entry.role === role);
   /** Whether the entry is a saved track of the user's own elements. */
   const isOverlay = (entry: LayoutPresetTracks['video'][number]): boolean =>
     !('role' in entry) &&
-    entry.clips.some(
-      (clip) => clip.kind === 'element' && categories.get(clip.elementId) === 'overlays',
-    );
+    entry.clips.some((clip) => elementCategory(clip) === 'overlays');
   for (const role of VIDEO_ROLES) {
     if (structure[role] !== null) continue;
     let at = 0;
@@ -256,7 +228,7 @@ function placeMissingRoles(
 
 /** The tracks part of a layout preset from `input.timeline`: see the module's notes. */
 export function layoutPresetTracksOf(input: SaveTracksInput): SavedTracks {
-  const { timeline, layout, selection, keepKeyframes, context } = input;
+  const { timeline, selection, keepKeyframes, context } = input;
   const structure = structureTracks(timeline);
   const saved = new Set<string>();
   for (const track of [...timeline.video, ...timeline.audio]) {
@@ -301,12 +273,26 @@ export function layoutPresetTracksOf(input: SaveTracksInput): SavedTracks {
   for (const track of timeline.video) {
     const role = VIDEO_ROLES.find((entry) => structure[entry] === track.id);
     if (role !== undefined) {
-      video.push(placeOf(role, track.id));
+      const place = placeOf(role, track.id);
+      // The playfield's place carries the look of its clips: their first one's transform.
+      const first = role === 'playfield' ? track.clips.find((c) => c.kind === 'playfield') : undefined;
+      if (first !== undefined) {
+        place.transform = keepKeyframes ? first.transform : settledTransform(first.transform);
+      }
+      video.push(place);
       continue;
     }
     if (!saved.has(track.id)) continue;
+    // What is seen only at times (the skip button, the countdown) is saved as the fact that the
+    // track has it: one clip over the whole play, cut to the times of the play it is laid on.
+    const wholePlay = new Set<string>();
     const clips = track.clips.flatMap((clip): LayoutPresetElementClip[] => {
       if (clip.kind !== 'element' || !wasSaved(clip, track)) return [];
+      const seenAtTimes = SEEN_AT_TIMES.includes(clip.type) && clip.replay !== null;
+      if (seenAtTimes && where.gameplay !== null) {
+        if (wholePlay.has(clip.type)) return [];
+        wholePlay.add(clip.type);
+      }
       savedIds.add(clip.id);
       const { start: _start, duration: _duration, ...rest } = clip as ElementClip;
       return [
@@ -321,7 +307,13 @@ export function layoutPresetTracksOf(input: SaveTracksInput): SavedTracks {
                     (playfieldTimeAt(timeline, clip.start) ?? timeline.playExtent.start),
                 },
           transform: keepKeyframes ? clip.transform : settledTransform(clip.transform),
-          timing: timingOf(clip),
+          timing:
+            seenAtTimes && where.gameplay !== null
+              ? {
+                  start: { to: 'gameplayStart', offset: 0 },
+                  end: { to: 'playEnd', offset: 0 },
+                }
+              : timingOf(clip),
         },
       ];
     });
@@ -340,7 +332,7 @@ export function layoutPresetTracksOf(input: SaveTracksInput): SavedTracks {
   }
   // A structure track the time line lacks goes where a new time line has it, never at the bottom
   // (cards under the background would be hidden by it).
-  placeMissingRoles(video, structure, layout, placeOf);
+  placeMissingRoles(video, structure, placeOf);
 
   const audio: LayoutPresetTracks['audio'] = [];
   for (const track of timeline.audio) {

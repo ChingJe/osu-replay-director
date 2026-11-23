@@ -17,7 +17,6 @@ import type { NormalizedAutoCursor } from '../auto/auto-cursor.ts';
 import type { GameplayLook, VideoSettings } from '../export/job.ts';
 import type { LayoutPresetTracks } from '../edit/preset-tracks.ts';
 import type { TimelineRules } from '../edit/rules.ts';
-import type { VideoLayout } from '../layout/layout.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import type { SceneChoice } from '../scenes/scene-styles.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
@@ -35,14 +34,13 @@ export const LAYOUT_PRESET_FORMAT_VERSION = 8;
 
 /**
  * The parts a layout preset can have:
- * - `layout`: every element of the video, in every scene.
  * - `theme`: the component theme (widget look, accent colour, fonts).
  * - `scenes`: each scene's style and the style's option values.
  * - `timeline`: the rules a new time line is laid out by: the cards' switches and lengths, the
  *   failure screen and the music of the intro and outro.
- * - `tracks`: the groups, the element tracks and the user's sound tracks with their clips (timed
- *   against the structure of a play, so that they fit another), and the links between them. It
- *   needs the `layout` (its clips show the layout's elements) and is read with it.
+ * - `tracks`: the groups, the element tracks and the user's sound tracks with their clips (each
+ *   element clip with its own look; timed against the structure of a play, so that they fit
+ *   another), the playfield's place and the links between them.
  * - `skin`: the skin by name, and how the gameplay looks with it.
  * - `cursor`: Auto's cursor.
  * - `export`: the video settings and the file name template.
@@ -51,7 +49,6 @@ export const LAYOUT_PRESET_FORMAT_VERSION = 8;
  * - `youtube`: the title and description templates.
  */
 export const LAYOUT_PRESET_PARTS = [
-  'layout',
   'theme',
   'scenes',
   'timeline',
@@ -81,7 +78,6 @@ export interface LayoutPresetManifest {
 }
 
 export interface LayoutPresetParts {
-  layout?: VideoLayout;
   theme?: ComponentTheme;
   scenes?: Record<SceneKind, SceneChoice>;
   timeline?: TimelineRules;
@@ -112,7 +108,7 @@ export interface LayoutPresetAsset {
 }
 
 /**
- * A style pack a layout preset's elements or scenes use: which pack (`id`, the `version` the
+ * A style pack a layout preset's saved clips or scenes use: which pack (`id`, the `version` the
  * author gave it) and which file (`sha256` of its `.ordstyle`, carried in the `.ordlayout` file
  * as `styles/<sha256>.ordstyle`). Importing installs the packs the user does not have; when the
  * user has another version of the same id, the user chooses which one the layout preset uses.
@@ -129,13 +125,13 @@ export interface LayoutPreset {
   manifest: LayoutPresetManifest;
   parts: LayoutPresetParts;
   /**
-   * The files the parts name (asset options of the layout, files of the saved tracks, pictures of
+   * The files the parts name (asset options of the saved element clips, files of the saved tracks, pictures of
    * the thumbnail), each once; those marked `packed` go alongside.
    */
   assets: LayoutPresetAsset[];
   /**
-   * The style packs the parts use, each once: each of these is used by a style of the layout's
-   * elements or of the scenes. A style outside the application's own `builtin` namespace whose
+   * The style packs the parts use, each once: each of these is used by a style of the saved
+   * element clips or of the scenes. A style outside the application's own `builtin` namespace whose
    * pack is not listed was not installed where the layout preset was made.
    */
   stylePacks: LayoutPresetStylePack[];

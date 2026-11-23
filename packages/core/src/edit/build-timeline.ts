@@ -1,35 +1,21 @@
 /**
- * A new project's time line, laid out from a play, the time line rules and the layout
- * (`buildEditTimeline`): the background track with one clip of the beatmap's picture under each
- * scene; the playfield track with the play and the failure; the cards track with the cards; a track
- * for each shown element over the clips of its scenes, in folders by category; the gameplay audio,
- * the cards' music and the video elements' sounds; and the links between each picture and its sound.
+ * A new project's time line, laid out from a play, the time line rules and a layout preset's
+ * tracks (`buildEditTimeline`): the background track with one clip of the beatmap's picture under
+ * each scene; the playfield track with the play and the failure; the cards track with the cards;
+ * the gameplay audio and the cards' music; the links between each picture and its sound; and the
+ * tracks of the layout preset (the element tracks, in folders by category) laid over them.
  */
 
-import type { VideoLayout } from '../layout/layout.ts';
 import type { SceneKind } from '../scene-kinds.ts';
-import { ELEMENT_TYPE_INFO } from '../styles/element-types.ts';
 import type {
   AudioClip,
-  AudioTrack,
   BackgroundClip,
   EditTimeline,
   Link,
-  MediaAudioClip,
   SongClip,
   VideoClip,
-  VideoTrack,
 } from './edit-timeline.ts';
-import {
-  AUDIO_DEFAULTS,
-  audioTrack,
-  elementCategory,
-  elementClips,
-  foldered,
-  hasSound,
-  videoTrack,
-} from './element-tracks.ts';
-import type { ElementCategory } from './element-tracks.ts';
+import { audioTrack, videoTrack } from './element-tracks.ts';
 import { clipEnd, fitFades } from './clips.ts';
 import {
   backgroundClip,
@@ -44,7 +30,7 @@ import { cardSongFades, setRuleTransitions } from './rule-transitions.ts';
 import { MIN_SEGMENT_MS, playEnd } from './play-facts.ts';
 import type { PlayFacts } from './play-facts.ts';
 import type { CardRule, TimelineRules } from './rules.ts';
-import { withLayoutPresetTracks } from './preset-tracks-place.ts';
+import { layLayoutPresetTracks } from './preset-tracks-place.ts';
 import type { LayoutPresetTracks } from './preset-tracks.ts';
 import { STRUCTURE_IDS } from './structure-tracks.ts';
 
@@ -81,13 +67,11 @@ export interface BuildInput {
   rules: Readonly<TimelineRules>;
   /** The background clips' starting look; the defaults when left out. */
   backgrounds?: Readonly<BackgroundDefaults>;
-  /** The look's layout: which elements show, in which scenes, where. */
-  layout: Readonly<VideoLayout>;
   /**
-   * A layout preset's tracks, laid out instead of the elements' default tracks (the elements
-   * without a saved clip still get theirs); null for none.
+   * The tracks laid over the structure: a layout preset's, or the default look's
+   * (`DEFAULT_PRESET_TRACKS`).
    */
-  tracks: Readonly<LayoutPresetTracks> | null;
+  tracks: Readonly<LayoutPresetTracks>;
   facts: Readonly<PlayFacts>;
 }
 
@@ -97,11 +81,7 @@ export interface BuildInput {
  * ends. They are laid on two tracks: the cards on the cards track, the play and the failure on the
  * playfield track.
  */
-function sequenceClips(
-  rules: Readonly<TimelineRules>,
-  layout: Readonly<VideoLayout>,
-  facts: Readonly<PlayFacts>,
-) {
+function sequenceClips(rules: Readonly<TimelineRules>, facts: Readonly<PlayFacts>) {
   const { play } = facts;
   const rate = play.clockRate;
   const clips: VideoClip[] = [];
@@ -113,10 +93,9 @@ function sequenceClips(
   };
   card('player-card', 'playerCard', rules.intro.playerCard);
   card('beatmap-card', 'beatmapCard', rules.intro.beatmapCard);
-  const playfield = layout.elements.find((element) => element.type === 'playfield');
   const inPoint = play.start;
   const outPoint = playEnd(play);
-  clips.push({ id: 'playfield-1', ...playfieldClip(at, inPoint, outPoint, playfield) });
+  clips.push({ id: 'playfield-1', ...playfieldClip(at, inPoint, outPoint) });
   at += (outPoint - inPoint) / rate;
   const failed = play.failTime !== null;
   if (failed) {
@@ -159,39 +138,30 @@ function backgroundClips(
 }
 
 /**
- * The time line of a new project, bottom to top: the background track; the elements the layout
- * draws before the playfield, a track each; the "Playfield" track with the whole play and, for a
- * failed play, the failure effect; the HUD and widget elements, a track each; the "Cards" track
- * with the enabled intro cards and the results when the rules have them; the user's elements
- * (text, pictures, videos). Each shown element other than the playfield gets a track named
- * after it, in the layout's order, with a clip over each run of the playfield and the cards of its
- * scenes (`elementClips`): the clip that is over the play reads the replay from where the
- * playfield is, the one over a card shows the result. Element tracks of a category (`elementCategory`)
- * are put in a folder when it has two tracks or more ("Skin HUD" and "Widgets" collapsed,
- * "Overlays" open); a folder's tracks are brought together at the place of its first one.
+ * The time line of a new project: the structure of the play (the "Background" track with a clip
+ * under each scene; the "Playfield" track with the whole play and, for a failed play, the failure
+ * effect; the "Cards" track with the enabled intro cards and the results when the rules have
+ * them; the gameplay audio and the cards' music) with the layout preset's tracks laid over it
+ * (`layLayoutPresetTracks`): their order, folders, clips and links are the layout preset's, the
+ * element clips over the play reading the replay from where the playfield is.
  *
  * Audio: "Gameplay audio" with the play's sound and the failure's, "Card music" with a song clip
  * per card that has music (the intro cards continue one preview, the results of a passed play
- * play on at the play's rate; those of a failed play have none), then a track per video element
- * whose sound is mixed in. Every picture is linked to its sound, in sync; each card is linked to
- * its song and to the background clip under it.
- *
- * With layout preset tracks (`input.tracks`), the structure tracks and the sound of the play and
- * the cards are laid out as above and the element tracks, their folders, clips and links are the
- * layout preset's (see `layLayoutPresetTracks`); a shown element the layout preset has no clip of
- * gets its default track.
+ * play on at the play's rate; those of a failed play have none). Each card is linked to its song
+ * and to the background clip under it; the play and the failure to their sounds.
  *
  * Throws a `RangeError` for play facts that cannot make a time line (no play to show), and for
  * layout preset tracks that do not make a valid one.
  *
- * `report`, when given, is filled in with what laying the layout preset's tracks could not do as the
- * layout preset has it: how many clips are disabled for want of a place, and how many were left out.
+ * `report`, when given, is filled in with what laying the layout preset's tracks could not do as
+ * the layout preset has it: how many clips are disabled for want of a place, and how many were
+ * left out.
  */
 export function buildEditTimeline(
   input: BuildInput,
   report?: { unplaced: number; dropped: number },
 ): EditTimeline {
-  const { rules, layout, facts } = input;
+  const { rules, facts } = input;
   const { mix } = rules;
   const { play } = facts;
   const rate = play.clockRate;
@@ -200,56 +170,13 @@ export function buildEditTimeline(
   if (!(playEnd(play) - play.start >= MIN_SEGMENT_MS)) {
     throw new RangeError(`The play must last at least ${MIN_SEGMENT_MS} ms`);
   }
-  const sequence = sequenceClips(rules, layout, facts);
+  const sequence = sequenceClips(rules, facts);
   const links: Link[] = [];
   const link = (video: VideoClip, ...others: readonly { id: string }[]): void => {
     const clips = [video.id, ...others.map((other) => other.id)].sort();
     links.push({ id: `link-${video.id}`, clips, fadesLinked: true });
   };
 
-  const below: VideoTrack[] = [];
-  const above: { track: VideoTrack; category: ElementCategory }[] = [];
-  const elementSounds: AudioTrack[] = [];
-  const playfieldAt = layout.elements.findIndex((element) => element.type === 'playfield');
-  // A layout preset's tracks come in place of the elements' own (see below).
-  const own = input.tracks === null ? layout.elements : [];
-  own.forEach((element, index) => {
-    if (!element.visible || element.type === 'playfield') return;
-    const key = `element-${index + 1}`;
-    const appears = facts.appears[element.type];
-    const clips = elementClips(element, key, sequence, rate, appears);
-    // An element the play never shows has no track.
-    if (appears !== undefined && clips.length === 0) return;
-    const name = element.name ?? ELEMENT_TYPE_INFO[element.type].name;
-    const track = videoTrack(key, name, clips);
-    if (index < playfieldAt) below.push(track);
-    else above.push({ track, category: elementCategory(element) });
-    if (!hasSound(element)) return;
-    const sounds = clips.map((clip, n): MediaAudioClip => {
-      const sound: MediaAudioClip = {
-        id: `${key}-audio-${n + 1}`,
-        kind: 'media',
-        start: clip.start,
-        ...AUDIO_DEFAULTS,
-        volume: [],
-        source: { kind: 'element', elementId: element.id },
-        inPoint: clip.media.inPoint,
-        duration: clip.duration,
-        stream: 0,
-        loop: element.options.loop !== false,
-        speed: clip.media.speed,
-        keepPitch: true,
-      };
-      link(clip, sound);
-      return sound;
-    });
-    elementSounds.push(audioTrack(`${key}-audio`, name, sounds));
-  });
-
-  // The user's own elements go over the cards; the HUD and the widgets under them.
-  const hud = foldered(above.filter(({ category }) => category !== 'overlays'));
-  const overlays = foldered(above.filter(({ category }) => category === 'overlays'));
-  const groups = [...hud.groups, ...overlays.groups];
   const gameplaySounds: AudioClip[] = [];
   const music: SongClip[] = [];
   let preview = previewPoint(facts);
@@ -325,19 +252,16 @@ export function buildEditTimeline(
         'Background',
         backgroundClips(sequence, input.backgrounds ?? DEFAULT_BACKGROUNDS, rate),
       ),
-      ...below,
       videoTrack(
         STRUCTURE_IDS.playfield,
         'Playfield',
         sequence.filter((clip) => clip.kind === 'playfield' || clip.kind === 'fail'),
       ),
-      ...hud.tracks,
       videoTrack(
         STRUCTURE_IDS.cards,
         'Cards',
         sequence.filter((clip) => clip.kind === 'scene'),
       ),
-      ...overlays.tracks,
     ],
     audio: [
       audioTrack(
@@ -348,9 +272,8 @@ export function buildEditTimeline(
         mix.gameplay.stems,
       ),
       audioTrack(STRUCTURE_IDS.cardMusic, 'Card music', music, mix.cardMusic.volumeDb),
-      ...elementSounds,
     ],
-    groups,
+    groups: [],
     links,
     master: { ...mix.master },
   };
@@ -359,8 +282,7 @@ export function buildEditTimeline(
     results: rules.transitions.results,
     failureOut: rules.failure.out,
   });
-  if (input.tracks === null) return built;
-  const laid = withLayoutPresetTracks(built, input.tracks, layout, facts.appears);
+  const laid = layLayoutPresetTracks(built, input.tracks, facts.appears);
   if (report !== undefined) {
     report.unplaced = laid.unplaced;
     report.dropped = laid.dropped;

@@ -5,7 +5,7 @@
  */
 
 import { copyData } from '../../field-checks.ts';
-import type { VideoLayout } from '../../layout/layout.ts';
+import { ELEMENT_TYPE_INFO } from '../../styles/element-types.ts';
 import { clipEnd, clipPlaces, TIME_EPSILON } from '../clips.ts';
 import type { ClipPlace } from '../clips.ts';
 import { takenIds } from '../ids.ts';
@@ -38,7 +38,6 @@ export interface Draft {
   before: Readonly<EditTimeline>;
   /** A deep copy of the time line: edits change it freely; a refusal throws it away. */
   tl: EditTimeline;
-  layout: Readonly<VideoLayout>;
   ctx: Readonly<EditContext>;
   /** Clips the edit changed as its own (moved, resized, added). */
   touched: Set<string>;
@@ -52,13 +51,11 @@ export interface Draft {
 
 export function newDraft(
   timeline: Readonly<EditTimeline>,
-  layout: Readonly<VideoLayout>,
   ctx: Readonly<EditContext>,
 ): Draft {
   return {
     before: timeline,
     tl: copyData(timeline) as EditTimeline,
-    layout,
     ctx,
     touched: new Set(),
     partners: new Set(),
@@ -120,10 +117,9 @@ const SCENE_NAMES: Readonly<Record<string, string>> = {
   results: 'Results',
 };
 
-/** What the time line shows for a clip: its name, else its kind's (or element's) name. */
+/** What the time line shows for a clip: its name, else its kind's (or type's) name. */
 export function clipName(draft: Draft, clip: Readonly<AnyClip>): string {
   if (clip.name !== null && clip.name !== '') return clip.name;
-  const element = (id: string) => draft.layout.elements.find((e) => e.id === id);
   switch (clip.kind) {
     case 'background':
       return 'Background';
@@ -134,15 +130,13 @@ export function clipName(draft: Draft, clip: Readonly<AnyClip>): string {
     case 'fail':
       return 'Failure';
     case 'element':
-      return element(clip.elementId)?.name ?? element(clip.elementId)?.type ?? clip.elementId;
+      return ELEMENT_TYPE_INFO[clip.type].name;
     case 'gameplayAudio':
       return clip.part === 'play' ? 'Game audio' : 'Fail sound';
     case 'song':
       return 'Song';
     case 'media':
-      return clip.source.kind === 'asset'
-        ? clip.source.asset.name
-        : (element(clip.source.elementId)?.name ?? 'Video sound');
+      return clip.source.asset.name;
   }
 }
 

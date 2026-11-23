@@ -7,13 +7,15 @@
 
 import type { AssetRef } from '../asset-refs.ts';
 import { clipEnd } from '../edit/clips.ts';
+import { ELEMENT_TYPE_INFO } from '../styles/element-types.ts';
+import { elementClipFile } from '../edit/element-look.ts';
 import type { ExportJob } from './job.ts';
-import { jobElements } from './job-elements.ts';
+import { jobStyles } from './job-packs.ts';
 
 /** A clip that uses a missing file: where it is, for the warning that lists them. */
 export interface OfflineUse {
   clipId: string;
-  /** The clip's name, else its kind's (an element clip: the element's id). */
+  /** The clip's name, else its kind's (an element clip: its type's name). */
   clip: string;
   /** The track's name, or its place (`V3`, `A2`) when it has none. */
   track: string;
@@ -37,7 +39,7 @@ export interface OfflineMedia {
 
 /**
  * The files of `job` that `has` says the library lacks and an enabled clip uses: the file of an
- * element clip's element, the file of a sound clip. A clip is enabled when it and its track
+ * element clip, the file of a sound clip. A clip is enabled when it and its track
  * are. A missing file no enabled clip uses is of no concern.
  */
 export function findOfflineMedia(
@@ -45,7 +47,8 @@ export function findOfflineMedia(
   has: (sha256: string) => boolean,
 ): OfflineMedia {
   const { timeline } = job;
-  const elements = jobElements(job.look.layout, job.look.assets);
+  const styles = jobStyles(job.look.stylePacks);
+  const byHash = new Map(job.look.assets.map((asset) => [asset.sha256, asset]));
   const found = new Map<string, OfflineFile>();
   const use = (asset: AssetRef | null, entry: OfflineUse): void => {
     if (asset === null || has(asset.sha256)) return;
@@ -61,9 +64,10 @@ export function findOfflineMedia(
     const label = track.name === '' ? `V${index + 1}` : track.name;
     for (const clip of track.clips) {
       if (clip.disabled || clip.kind !== 'element') continue;
-      use(elements.get(clip.elementId)?.asset ?? null, {
+      const file = elementClipFile(clip, styles);
+      use(file === null ? null : (byHash.get(file) ?? null), {
         clipId: clip.id,
-        clip: clip.name ?? clip.elementId,
+        clip: clip.name ?? ELEMENT_TYPE_INFO[clip.type].name,
         track: label,
         start: clip.start,
         end: clipEnd(clip, timeline.clockRate),
@@ -75,11 +79,7 @@ export function findOfflineMedia(
     const label = track.name === '' ? `A${index + 1}` : track.name;
     for (const clip of track.clips) {
       if (clip.disabled || clip.kind !== 'media') continue;
-      const asset =
-        clip.source.kind === 'asset'
-          ? clip.source.asset
-          : (elements.get(clip.source.elementId)?.asset ?? null);
-      use(asset, {
+      use(clip.source.asset, {
         clipId: clip.id,
         clip: clip.name ?? 'Sound',
         track: label,

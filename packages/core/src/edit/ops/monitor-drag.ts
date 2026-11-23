@@ -7,6 +7,7 @@ import type { LayoutRect } from '../../layout/resolution.ts';
 import { REFERENCE_FRAME } from '../../layout/resolution.ts';
 import { TIME_EPSILON } from '../clips.ts';
 import type { Vec2, VideoClip } from '../edit-timeline.ts';
+import { elementLookKey } from '../element-look.ts';
 import { numberAt, vec2At } from '../keyframes.ts';
 import { TRANSFORM_LIMITS } from '../limits.ts';
 import { endOf, listed, placeOf, quoted, refuse, snap, touch } from './draft.ts';
@@ -45,7 +46,7 @@ function boxOf(draft: Draft, clip: Readonly<VideoClip>): LayoutRect {
     return REFERENCE_FRAME_RECT;
   }
   const rect = draft.ctx.resolvedRects.get(
-    clip.kind === 'playfield' ? 'playfield' : clip.elementId,
+    clip.kind === 'element' ? elementLookKey(clip) : 'playfield',
   );
   if (rect === undefined) refuse(`${quoted(draft, clip)} has no place on the picture to drag from`);
   return rect;

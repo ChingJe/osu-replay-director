@@ -24,12 +24,11 @@ import {
   sceneClip,
   songClip,
 } from './media-clips.ts';
-import { elementCategory } from './element-tracks.ts';
+import { elementCategory } from './element-look.ts';
 import { MIN_CLIP_MS } from './limits.ts';
 import type { NewClip } from './ops/timeline-edit.ts';
 import type { PlayFacts } from './play-facts.ts';
 import type { TimelineRules } from './rules.ts';
-import type { VideoLayout } from '../layout/layout.ts';
 
 /** The items of the project's own media, in the order the Media tab lists them. */
 export const PROJECT_MEDIA = [
@@ -81,13 +80,9 @@ export type MediaSort =
 
 /**
  * The sort of a clip; null for a clip that is no media (an element of the skin's HUD or a
- * built-in info element). An element's sort is its layout's category, so the layout is needed to
- * tell an element clip.
+ * built-in info element). An element clip's sort is the category of its look.
  */
-export function mediaSortOf(
-  clip: Readonly<VideoClip | AudioClip>,
-  layout: Readonly<VideoLayout>,
-): MediaSort | null {
+export function mediaSortOf(clip: Readonly<VideoClip | AudioClip>): MediaSort | null {
   switch (clip.kind) {
     case 'scene':
       return 'card';
@@ -102,10 +97,8 @@ export function mediaSortOf(
       return 'gameplay';
     case 'media':
       return 'sound';
-    case 'element': {
-      const element = layout.elements.find((entry) => entry.id === clip.elementId);
-      return element !== undefined && elementCategory(element) === 'overlays' ? 'overlay' : null;
-    }
+    case 'element':
+      return elementCategory(clip) === 'overlays' ? 'overlay' : null;
   }
 }
 
@@ -176,7 +169,6 @@ export interface ProjectMediaClips {
 export function projectMediaClips(
   item: ProjectMedia,
   timeline: Readonly<EditTimeline>,
-  layout: Readonly<VideoLayout>,
   facts: Readonly<PlayFacts>,
   params: Readonly<ProjectMediaParams>,
   at: number,
@@ -215,13 +207,8 @@ export function projectMediaClips(
           }),
         ],
       };
-    case 'playfield': {
-      const playfield = layout.elements.find((element) => element.type === 'playfield');
-      return {
-        video: [playfieldClip(at, playExtent.start, playExtent.end, playfield)],
-        audio: [],
-      };
-    }
+    case 'playfield':
+      return { video: [playfieldClip(at, playExtent.start, playExtent.end)], audio: [] };
     case 'background': {
       const failed = facts.play.failTime !== null;
       return {

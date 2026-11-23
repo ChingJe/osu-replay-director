@@ -10,6 +10,9 @@ import { SCENE_KINDS } from '../scene-kinds.ts';
 import { BUILTIN_STYLES } from '../style-pack/builtin-styles.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import type { LayoutPresetPart, LayoutPresetParts } from './layout-preset.ts';
+import { sameData } from './same-data.ts';
+import { tracksChange } from './tracks-changes.ts';
+import type { TracksContext } from './tracks-changes.ts';
 
 export interface LayoutPresetChange {
   part: LayoutPresetPart;
@@ -21,21 +24,6 @@ export interface LayoutPresetChange {
    */
   from: string;
   to: string;
-}
-
-/** Whether two plain data values are equal, whatever the order of their keys. */
-export function sameData(a: unknown, b: unknown): boolean {
-  if (a === b) return true;
-  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
-  if (Array.isArray(a) !== Array.isArray(b)) return false;
-  const keysA = Object.keys(a);
-  const keysB = Object.keys(b);
-  if (keysA.length !== keysB.length) return false;
-  return keysA.every(
-    (key) =>
-      Object.hasOwn(b, key) &&
-      sameData((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key]),
-  );
 }
 
 const SCENE_NAMES: Readonly<Record<SceneKind, string>> = {
@@ -64,7 +52,7 @@ function slot(value: Readonly<CardRule>): string {
 }
 
 /**
- * The changes of the elements of a part's list (`label`): how many were added, taken out and
+ * The changes of the layers of the thumbnail (`label`): how many were added, taken out and
  * changed, and whether their order changed.
  */
 function elementsChange(
@@ -97,11 +85,13 @@ function elementsChange(
 
 /**
  * The changes from `saved` (a layout preset's parts) to `now` (the same parts of the look as it is),
- * in the order of the parts; empty when the look is the layout preset's. `registry` names the styles.
+ * in the order of the parts; empty when the look is the layout preset's. `registry` names the
+ * styles; `tracks` says where the clips of the tracks are on this project's play.
  */
 export function layoutPresetChanges(
   saved: Readonly<LayoutPresetParts>,
   now: Readonly<LayoutPresetParts>,
+  tracks: TracksContext,
   registry: StyleRegistry = BUILTIN_STYLES,
 ): LayoutPresetChange[] {
   const changes: LayoutPresetChange[] = [];
@@ -109,10 +99,6 @@ export function layoutPresetChanges(
     if (!sameData(from, to)) changes.push({ part, label, from: words(from), to: words(to) });
   };
   const styleName = (id: string): string => registry.get(id)?.name ?? id;
-  if (saved.layout !== undefined && now.layout !== undefined) {
-    const change = elementsChange('layout', 'Layout', saved.layout.elements, now.layout.elements);
-    if (change !== null) changes.push(change);
-  }
   if (saved.theme !== undefined && now.theme !== undefined) {
     push('theme', 'Accent colour', saved.theme.accent, now.theme.accent);
     const { accent: _a, ...savedRest } = saved.theme;
@@ -187,6 +173,10 @@ export function layoutPresetChanges(
     push('timeline', 'Master volume', level(masterBefore.volumeDb), level(masterAfter.volumeDb));
     push('timeline', 'Normalise loudness', masterBefore.normalize, masterAfter.normalize);
     push('timeline', 'Target loudness', masterBefore.targetLufs, masterAfter.targetLufs);
+  }
+  if (saved.tracks !== undefined && now.tracks !== undefined) {
+    const told = tracksChange(saved.tracks, now.tracks, tracks);
+    if (told !== null) changes.push({ part: 'tracks', label: 'Elements & tracks', from: '', to: told });
   }
   if (saved.skin !== undefined && now.skin !== undefined) {
     push('skin', 'Skin', saved.skin.name, now.skin.name);

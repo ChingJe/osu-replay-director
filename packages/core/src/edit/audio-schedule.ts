@@ -5,7 +5,6 @@
  */
 
 import type { AssetRef } from '../asset-refs.ts';
-import type { ElementType } from '../styles/element-types.ts';
 import { audible } from './audio-context.ts';
 import type { Context } from './audio-context.ts';
 import { collectFailJoins, addFail } from './audio-fail.ts';
@@ -27,12 +26,6 @@ export interface AudioScheduleOptions {
   range: { start: number; end: number } | null;
   /** The hashes of missing files: their clips are left out (silent). */
   offline: ReadonlySet<string>;
-  /**
-   * The elements of the layout (element id → type and file), for a sound clip whose source is an
-   * element (`source.kind: 'element'`): the schedule needs the element's video file (`media.asset`)
-   * and its type, which the time line does not hold. `asset` is null for an element without a file.
-   */
-  elements: ReadonlyMap<string, { type: ElementType; asset: AssetRef | null }>;
   /** The project's frame length, ms. */
   frameMs: number;
 }

@@ -25,6 +25,12 @@ export interface LayoutRect {
   height: number;
 }
 
+/** How far outside the reference frame a rectangle may be, and how large, reference pixels. */
+export const LAYOUT_RECT_LIMITS = Object.freeze({
+  position: { min: -100_000, max: 100_000 },
+  size: { min: 1, max: 100_000 },
+});
+
 /** Output pixels per reference pixel in a frame `frameHeight` pixels high. */
 export function referenceScale(frameHeight: number): number {
   return frameHeight / REFERENCE_FRAME.height;
@@ -74,5 +80,28 @@ export function toFrameRect(
     y: rect.y * scale,
     width: rect.width * scale,
     height: rect.height * scale,
+  };
+}
+
+/**
+ * `rect` at `size`, keeping the point it is anchored by: in each direction its near edge when it
+ * is in the first or last third of the reference frame, otherwise its middle (as elements keep
+ * their distance from the nearest edge or the centre on frames of other shapes).
+ */
+export function resizedInPlace(
+  rect: Readonly<LayoutRect>,
+  size: { readonly width: number; readonly height: number },
+): LayoutRect {
+  const place = (start: number, length: number, next: number, frame: number): number => {
+    const middle = start + length / 2;
+    if (middle < frame / 3) return start;
+    if (middle > (frame * 2) / 3) return start + length - next;
+    return middle - next / 2;
+  };
+  return {
+    x: place(rect.x, rect.width, size.width, REFERENCE_FRAME.width),
+    y: place(rect.y, rect.height, size.height, REFERENCE_FRAME.height),
+    width: size.width,
+    height: size.height,
   };
 }

@@ -159,63 +159,8 @@ export function pushClip(draft: Draft, trackId: string, input: NewClip): AnyClip
   return clip;
 }
 
-/** Adds a clip to a track; a video element with sound also gets its sound, on a new audio track, linked. */
+/** Adds a clip to a track. */
 export function addClip(draft: Draft, trackId: string, input: NewClip): Outcome {
   const clip = pushClip(draft, trackId, input);
-  if (clip.kind === 'element') addElementSound(draft, clip, allIds(draft));
   return { label: `Add ${clipName(draft, clip)}`, select: [clip.id] };
-}
-
-/** The sound of a video element's clip: a media sound clip of the element on a new audio track, linked (sync 0). */
-function addElementSound(
-  draft: Draft,
-  clip: VideoClip & { kind: 'element' },
-  taken: Set<string>,
-): void {
-  const element = draft.layout.elements.find((e) => e.id === clip.elementId);
-  if (element?.type !== 'video' || element.options.audio !== 'mix') return;
-  if (draft.tl.audio.length >= EDIT_LIMITS.audioTracks) {
-    refuse(
-      `A time line holds at most ${EDIT_LIMITS.audioTracks} audio tracks, and this video's sound needs one; delete an audio track first`,
-    );
-  }
-  const sound: AudioClip = {
-    id: newId(draft, `${clip.id}-sound`, taken),
-    kind: 'media',
-    start: clip.start,
-    disabled: clip.disabled,
-    name: null,
-    gainDb: 0,
-    fadeInMs: 0,
-    fadeOutMs: 0,
-    volume: [],
-    source: { kind: 'element', elementId: clip.elementId },
-    inPoint: clip.media.inPoint,
-    duration: clip.duration,
-    stream: 0,
-    loop: false,
-    speed: clip.media.speed,
-    keepPitch: true,
-  };
-  const audio: AudioTrack = {
-    id: newId(draft, 'audio', taken),
-    kind: 'audio',
-    name: '',
-    group: null,
-    locked: false,
-    muted: false,
-    volumeDb: 0,
-    stems: { musicDb: 0, hitsoundsDb: 0, effectsDb: 0 },
-    clips: [sound],
-  };
-  draft.tl.audio.push(audio);
-  const link: Link = {
-    id: newId(draft, `link-${clip.id}`, taken),
-    clips: [clip.id, sound.id].sort(),
-    fadesLinked: true,
-  };
-  draft.tl.links.push(link);
-  sortLinks(draft);
-  draft.touched.add(sound.id);
-  moved(draft);
 }

@@ -4,11 +4,9 @@
  * the export, so the two draw the same. The renderer composites the plan; it decides nothing.
  */
 
-import type { AssetRef } from '../asset-refs.ts';
-import type { LayoutRect } from '../layout/resolution.ts';
+import type { Anchor, LayoutRect } from '../layout/resolution.ts';
 import type { SceneKind } from '../scene-kinds.ts';
-import type { ElementType } from '../styles/element-types.ts';
-import type { Crop, EditTimeline, Vec2 } from './edit-timeline.ts';
+import type { Crop, EditTimeline, ElementClipType, Vec2 } from './edit-timeline.ts';
 import type { FailureStyle, PlayFacts } from './play-facts.ts';
 import { buildFramePlan } from './plan/build.ts';
 
@@ -23,19 +21,10 @@ export interface PlanInput {
    */
   offline: ReadonlyMap<string, string>;
   /**
-   * The elements of the layout that element clips refer to (element id → its type and file),
-   * given by the caller from `look.layout` and the look's files. The plan needs the type to know
-   * which clips have a file clock (`clock` is null for the other types) and the file to look up
-   * `offline` by its hash; the time line itself holds only the element's id. `asset` is null for
-   * an element without a file. `loop` says whether a file element goes on from its start past its
-   * end (absent: it holds its last frame); a transition that reaches past a clip's trimmed range
-   * shows the clip's first or last frame unless it loops.
-   */
-  elements: ReadonlyMap<string, { type: ElementType; asset: AssetRef | null; loop?: boolean }>;
-  /**
-   * The boxes actually drawn of clips whose `rect` is null (element id → box; playfield clips under
-   * `playfield`; cards and failure effects always fill the frame), worked out once by the caller
-   * from the layout and the skin when the job (or the preview's session) starts.
+   * The boxes actually drawn of clips whose `rect` is null (an element clip's look key →
+   * box; playfield clips under `playfield`; cards and failure effects always fill the frame),
+   * worked out once by the caller from the clips' styles and the skin when the job (or the
+   * preview's session) starts.
    */
   resolvedRects: ReadonlyMap<string, LayoutRect>;
 }
@@ -123,7 +112,10 @@ export type ClipLayer =
       kind: 'element';
       clipId: string;
       track: number;
-      elementId: string;
+      /** What it draws, and how: the clip's type, the key of its look (`elementLookKey`) and its anchor. */
+      type: ElementClipType;
+      look: string;
+      anchor: Anchor;
       placement: Placement;
       /** A picture's animation or a video's file time, ms: `media.inPoint + (t − clip start) × media.speed`; null for other types. */
       clock: number | null;

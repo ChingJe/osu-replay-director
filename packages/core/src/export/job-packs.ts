@@ -1,10 +1,10 @@
 /**
  * The style packs an export job carries (`ExportLook.stylePacks`): the pack of every element
- * or scene whose style is not one of the application's own, as the studio had it installed when
+ * clip or scene whose style is not one of the application's own, as the studio had it installed when
  * the job was made. The job holds each pack's checked `style.json` and the hash of its archive (where its
  * pictures and fonts are kept), so a queued job draws what the preview did whatever is installed
  * or removed later. The check opens each pack again with the validator, as strictly as an install,
- * and requires exactly the packs the layout and the scenes use.
+ * and requires exactly the packs the time line's element clips and the scenes use.
  */
 
 import type { InstalledStylePack } from '../api-style-packs.ts';
@@ -14,12 +14,11 @@ import { BUILTIN_STYLES } from '../style-pack/builtin-styles.ts';
 import { packStyleDefinition } from '../style-pack/pack-style.ts';
 import { validateStylePack, formatStylePackError } from '../style-pack/validate.ts';
 import { registryWithPacks } from '../styles/registry.ts';
-import type { VideoLayout } from '../layout/layout.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import type { SceneChoice } from '../scenes/scene-styles.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 
-/** Most packs one job can carry: as many as the layout can have different elements' styles. */
+/** Most packs one job can carry. */
 const MAX_JOB_PACKS = 64;
 const SHA256 = /^[0-9a-f]{64}$/;
 
@@ -43,9 +42,9 @@ function fileNamesOf(manifest: Record<string, unknown>): string[] {
   return names;
 }
 
-/** What the packs of a job are checked against: the styles the elements and the scenes name. */
+/** What the packs of a job are checked against: the styles the element clips and the scenes name. */
 export interface StyleUsers {
-  readonly layout: Pick<VideoLayout, 'elements'>;
+  readonly clips: readonly { readonly styleId: string }[];
   readonly scenes: Readonly<Record<SceneKind, Pick<SceneChoice, 'styleId'>>>;
 }
 
@@ -87,10 +86,10 @@ export function checkJobStylePacks(
     packs.push({ sha256: entry.sha256, manifest, needs });
   }
   const used = new Set([
-    ...users.layout.elements.map((element) => element.styleId),
+    ...users.clips.map((clip) => clip.styleId),
     ...SCENE_KINDS.map((kind) => users.scenes[kind].styleId),
   ]);
   for (const id of ids)
-    if (!used.has(id)) fail(path, `only packs the layout or the scenes use (${id} is not used)`);
+    if (!used.has(id)) fail(path, `only packs the clips or the scenes use (${id} is not used)`);
   return packs;
 }

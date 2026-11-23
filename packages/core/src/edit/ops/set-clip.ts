@@ -84,12 +84,9 @@ export function setClip(
         label = `Rename ${before}`;
         break;
       case 'source': {
-        const type = draft.layout.elements.find(
-          (entry) => entry.id === (clip as { elementId?: string }).elementId,
-        )?.type;
         only(
           'an element that reads the replay',
-          clip.kind === 'element' && type !== undefined && REPLAY_ELEMENT_TYPES.includes(type),
+          clip.kind === 'element' && REPLAY_ELEMENT_TYPES.includes(clip.type),
           'source',
         );
         if (clip.kind !== 'element') break;

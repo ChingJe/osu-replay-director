@@ -16,15 +16,14 @@ import type {
 type KeptClip = Pick<AudioClip, 'kind'> | Pick<MediaAudioClip, 'kind' | 'source'>;
 
 /**
- * The files of the media sound clips in `clips` whose source is a file (a video element's sound
- * is the element's own file, listed with the layout), one entry for each distinct file, in the
- * order the clips first use them. Disabled clips and muted tracks count: the user can turn them
- * on again.
+ * The files of the media sound clips in `clips`, one entry for each distinct file, in the order
+ * the clips first use them. Disabled clips and muted tracks count: the user can turn them on
+ * again.
  */
 function clipAssets(clips: readonly KeptClip[]): AssetRef[] {
   const found = new Map<string, AssetRef>();
   for (const clip of clips) {
-    if (clip.kind !== 'media' || !('source' in clip) || clip.source.kind !== 'asset') continue;
+    if (clip.kind !== 'media' || !('source' in clip)) continue;
     const { asset } = clip.source;
     if (!found.has(asset.sha256)) found.set(asset.sha256, asset);
   }

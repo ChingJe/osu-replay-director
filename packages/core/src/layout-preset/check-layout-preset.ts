@@ -5,7 +5,7 @@
  * first wrong field is reported by its path.
  *
  * The parts are checked as stored data: a style id need only be of the id form and name its
- * element's type (a layout preset made by a newer version may use styles this one does not have, and
+ * clip's type (a layout preset made by a newer version may use styles this one does not have, and
  * applying it falls back to the type's default, with a warning), and the option values of a
  * style this version does not know need only be plain values. The values of the options a known
  * style has are checked against its schema.
@@ -20,6 +20,7 @@ import {
   MAX_TEMPLATE_LENGTH,
 } from '../export/check-job-parts.ts';
 import { timelineAssets } from '../edit/media-assets.ts';
+import { savedElementClips } from '../edit/preset-tracks.ts';
 import type { LayoutPresetTracks } from '../edit/preset-tracks.ts';
 import { checkTimelineRules } from '../edit/rules.ts';
 import {
@@ -33,9 +34,7 @@ import {
   pattern,
   text,
 } from '../field-checks.ts';
-import { checkVideoLayout } from '../layout/check-layout.ts';
-import type { VideoLayout } from '../layout/layout.ts';
-import { assetReferences } from '../layout/layout-assets.ts';
+import { assetReferences } from '../styles/style-assets.ts';
 import { checkStoredScenes } from '../scenes/check-scene-choices.ts';
 import { BUILTIN_STYLES } from '../style-pack/builtin-styles.ts';
 import { checkKnownOptionValues } from '../styles/option-schema.ts';
@@ -82,7 +81,6 @@ function checkManifest(value: unknown, path: string): void {
 
 /** The parts that name files of the asset folder. */
 interface FileParts {
-  layout: VideoLayout | undefined;
   tracks: LayoutPresetTracks | undefined;
   thumb: ThumbnailDesign | undefined;
   scenes: LayoutPresetParts['scenes'];
@@ -95,30 +93,24 @@ function checkParts(
   assets: readonly LayoutPresetAsset[],
 ): FileParts {
   const parts = object(value, path, [], LAYOUT_PRESET_PARTS);
-  if (Object.hasOwn(parts, 'layout')) {
-    checkVideoLayout(parts.layout, `${path}.layout`, null);
-    const { elements } = parts.layout as VideoLayout;
-    // The values of options a known style has must be valid; options it does not have (added
-    // by a newer version) are dropped when the layout preset is applied.
-    for (const [index, element] of elements.entries()) {
-      checkKnownOptionValues(
-        registry.get(element.styleId)?.options,
-        element.options,
-        `${path}.layout.elements[${index}].options`,
-      );
-    }
-  }
   if (Object.hasOwn(parts, 'theme')) checkComponentTheme(parts.theme, `${path}.theme`);
   if (Object.hasOwn(parts, 'scenes')) checkStoredScenes(parts.scenes, `${path}.scenes`, registry);
   if (Object.hasOwn(parts, 'timeline')) checkTimelineRules(parts.timeline, `${path}.timeline`);
   if (Object.hasOwn(parts, 'tracks')) {
-    // The saved clips show the layout's elements and play the layout preset's sound files.
-    if (!Object.hasOwn(parts, 'layout'))
-      fail(`${path}.tracks`, 'a layout preset that has the layout too');
+    // The saved clips play the layout preset's sound files; their looks are stored, not resolved.
     checkLayoutPresetTracks(parts.tracks, `${path}.tracks`, {
-      layout: parts.layout as VideoLayout,
+      looks: 'stored',
       assets: assets.map(({ sha256, type, name }) => ({ sha256, type, name })),
     });
+    // The values of options a known style has must be valid; options it does not have (added
+    // by a newer version) are dropped when the layout preset is applied.
+    for (const [index, clip] of savedElementClips(parts.tracks as LayoutPresetTracks).entries()) {
+      checkKnownOptionValues(
+        registry.get(clip.styleId)?.options,
+        clip.options,
+        `${path}.tracks.clips[${index}].options`,
+      );
+    }
   }
   if (Object.hasOwn(parts, 'skin')) {
     const skin = object(parts.skin, `${path}.skin`, ['name', 'gameplay']);
@@ -139,7 +131,6 @@ function checkParts(
     checkThumbnailDesign(parts.thumb, `${path}.thumb`, registry);
   }
   return {
-    layout: parts.layout as VideoLayout | undefined,
     tracks: parts.tracks as LayoutPresetTracks | undefined,
     thumb: parts.thumb as ThumbnailDesign | undefined,
     scenes: parts.scenes as LayoutPresetParts['scenes'],
@@ -155,7 +146,14 @@ function fileReferences(
   parts: FileParts,
   registry: StyleRegistry,
 ): { known: Map<string, readonly AssetType[]>; possible: Set<string> } {
-  const { known, possible } = assetReferences(parts, registry);
+  const { known, possible } = assetReferences(
+    {
+      clips: parts.tracks === undefined ? [] : savedElementClips(parts.tracks),
+      scenes: parts.scenes,
+      thumb: parts.thumb,
+    },
+    registry,
+  );
   const all = new Map(known);
   const named: [string, readonly AssetType[]][] = [...thumbnailAssetTypes(parts.thumb)];
   if (parts.tracks !== undefined) {

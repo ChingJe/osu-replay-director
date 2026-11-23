@@ -1,6 +1,8 @@
 /**
  * Laying a layout preset's saved tracks on a time line (`layLayoutPresetTracks`), for a new project
  * (`buildEditTimeline`) and for one that exists (`withLayoutPresetTracks`, after `withoutLayoutPresetTracks`).
+ * The element clips carry their own look, so laying them needs nothing but the play's facts: when
+ * the elements that are seen only at times can be seen.
  *
  * Each saved clip's anchors become the times of this play. A clip whose structure the time line
  * lacks (a card that is off) cannot be placed: it is made disabled, next to where the structure
@@ -14,7 +16,6 @@
  */
 
 import { copyData } from '../field-checks.ts';
-import type { VideoLayout } from '../layout/layout.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import { editTimelineProblem } from './check-edit-timeline.ts';
 import type {
@@ -26,10 +27,9 @@ import type {
   VideoTrack,
   VideoTransition,
 } from './edit-timeline.ts';
+import { replayVideoSpans, SEEN_AT_TIMES } from './appearance.ts';
 import { fitFades } from './clips.ts';
 import { clipsOf, settleTimelineTransitions } from './settle-transitions.ts';
-import { CATEGORY_GROUPS, elementCategory, foldered } from './element-tracks.ts';
-import type { ElementCategory } from './element-tracks.ts';
 import { takenIds, uniqueId } from './ids.ts';
 import { withoutClips } from './links.ts';
 import { EDIT_LIMITS, MIN_CLIP_MS } from './limits.ts';
@@ -44,7 +44,6 @@ import type {
   TimelineStructure,
 } from './preset-tracks.ts';
 import type { Appearances } from './play-facts.ts';
-import { reconcileElementClips } from './reconcile.ts';
 import { replaceableTrack, structureTracks } from './structure-tracks.ts';
 
 /** How long a clip is whose end cannot be found (its structure is missing), ms. */
@@ -162,17 +161,8 @@ export interface LaidTracks {
   timeline: EditTimeline;
   /** Clips made disabled for want of a place or length (see the module's notes). */
   unplaced: number;
-  /** Clips left out for naming an element, or a kind of element, the layout does not have. */
+  /** Clips left out for want of room (the limits of tracks and clips). */
   dropped: number;
-}
-
-/** Whether a saved clip can be shown with `layout`: the element it names is there. */
-function usable(clip: SavedClip, elements: ReadonlyMap<string, string>): boolean {
-  if (clip.kind === 'element') {
-    const type = elements.get(clip.elementId);
-    return type !== undefined && type !== 'playfield';
-  }
-  return clip.source.kind === 'asset' || elements.get(clip.source.elementId) === 'video';
 }
 
 /**
@@ -185,7 +175,7 @@ function usable(clip: SavedClip, elements: ReadonlyMap<string, string>): boolean
 export function layLayoutPresetTracks(
   base: Readonly<EditTimeline>,
   tracks: Readonly<LayoutPresetTracks>,
-  layout: Readonly<VideoLayout>,
+  appears: Appearances,
 ): LaidTracks {
   const result = copyData(base) as EditTimeline;
   const structure = structureTracks(result);
@@ -198,7 +188,6 @@ export function layLayoutPresetTracks(
     rename.set(id, made);
     return made;
   };
-  const elements = new Map(layout.elements.map((element) => [element.id, element.type]));
   for (const entry of [...tracks.video, ...tracks.audio]) {
     const id = 'role' in entry ? structure[entry.role] : null;
     if ('role' in entry && id !== null) rename.set(entry.id, id);
@@ -218,7 +207,14 @@ export function layLayoutPresetTracks(
   for (const entry of tracks.video) {
     if ('role' in entry) {
       const found = result.video.find((track) => track.id === structure[entry.role]);
-      if (found !== undefined) videoOut.push(found);
+      if (found === undefined) continue;
+      videoOut.push(found);
+      // The playfield's clips take the saved look of the playfield.
+      if (entry.transform !== undefined) {
+        for (const clip of found.clips) {
+          if (clip.kind === 'playfield') clip.transform = copyData(entry.transform);
+        }
+      }
       continue;
     }
     const { clips, transitions, ...rest } = copyData(entry);
@@ -266,13 +262,7 @@ export function layLayoutPresetTracks(
   const placedClips = new Set<string>();
   for (const { track, clips } of toFill) {
     const items: Item[] = [];
-    for (const saved of clips) {
-      if (!usable(saved, elements)) {
-        dropped++;
-        continue;
-      }
-      items.push({ saved, ...spanOf(where, saved.timing) });
-    }
+    for (const saved of clips) items.push({ saved, ...spanOf(where, saved.timing) });
     const list: (VideoTrack | AudioTrack)[] = track.kind === 'video' ? videoOut : audioOut;
     const room = track.kind === 'video' ? EDIT_LIMITS.videoTracks : EDIT_LIMITS.audioTracks;
     let current = track;
@@ -295,6 +285,35 @@ export function layLayoutPresetTracks(
               : replayOf(result, item.start, item.length, savedReplay);
           // A shorter place holds shorter fades.
           fitFades(fades, read.length);
+          const times = appears[saved.type];
+          if (times !== undefined && read.replay !== null) {
+            // Seen only at times: a clip over each of the stretches of the play that show it.
+            const rate = result.clockRate;
+            const spans = replayVideoSpans(
+              item.start,
+              read.replay.inPoint,
+              read.replay.inPoint + read.length * rate,
+              rate,
+              times,
+            ).filter((span) => span.end - span.start >= MIN_CLIP_MS);
+            spans.forEach((span, n) => {
+              const spanId = n === 0 ? id : uniqueId(taken, `${id}-${n + 1}`);
+              placedClips.add(spanId);
+              const spanFades = { ...fades };
+              fitFades(spanFades, span.end - span.start);
+              (current.clips as ElementClip[]).push({
+                ...copyData(saved),
+                id: spanId,
+                start: span.start,
+                disabled,
+                duration: span.end - span.start,
+                ...spanFades,
+                replay: { inPoint: read.replay!.inPoint + (span.start - item.start) * rate },
+              });
+            });
+            if (spans.length === 0) placedClips.delete(id);
+            continue;
+          }
           (current.clips as ElementClip[]).push({
             ...saved,
             id,
@@ -331,6 +350,14 @@ export function layLayoutPresetTracks(
     }
   }
 
+  // A track of what is seen only at times that the play never shows has no clips: it is not made.
+  for (const { track, clips } of toFill) {
+    if (track.kind !== 'video' || track.clips.length > 0 || clips.length === 0) continue;
+    if (!(clips as LayoutPresetElementClip[]).every((clip) => SEEN_AT_TIMES.includes(clip.type))) {
+      continue;
+    }
+    videoOut.splice(videoOut.indexOf(track), 1);
+  }
   result.video = videoOut;
   result.audio = audioOut;
   // Transitions go on the track their clips were placed on; one whose clips were left out, or
@@ -348,7 +375,8 @@ export function layLayoutPresetTracks(
     owner.transitions.push({ ...saved, id: fresh(saved.id), at });
   }
   settleTimelineTransitions(result);
-  result.groups = [...result.groups, ...groups];
+  const usedGroups = new Set([...videoOut, ...audioOut].flatMap((track) => (track.group === null ? [] : [track.group])));
+  result.groups = [...result.groups, ...groups.filter((group) => usedGroups.has(group.id))];
   // A link joins the clips of it that were placed (the clips are placed by their own anchors, and
   // one may be unplaced); fewer than two of them and it is not made.
   for (const link of tracks.links) {
@@ -359,7 +387,7 @@ export function layLayoutPresetTracks(
     result.links.push({ id: fresh(link.id), clips: placed.sort(), fadesLinked: link.fadesLinked });
   }
   result.links.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  const problem = editTimelineProblem(result, { layout, assets: timelineAssets(result) });
+  const problem = editTimelineProblem(result, { looks: 'stored', assets: timelineAssets(result) });
   if (problem !== null) throw new RangeError(`The layout preset's tracks do not fit: ${problem}`);
   return { timeline: result, unplaced, dropped };
 }
@@ -387,87 +415,4 @@ export function withoutLayoutPresetTracks(timeline: Readonly<EditTimeline>): Edi
   );
   result.groups = result.groups.filter((group) => used.has(group.id));
   return result;
-}
-
-/** The ids of the elements the saved clips show or play. */
-function coveredElements(tracks: Readonly<LayoutPresetTracks>): Set<string> {
-  const covered = new Set<string>();
-  for (const track of [...tracks.video, ...tracks.audio]) {
-    if (!('clips' in track)) continue;
-    for (const clip of track.clips as SavedClip[]) {
-      if (clip.kind === 'element') covered.add(clip.elementId);
-      else if (clip.source.kind === 'element') covered.add(clip.source.elementId);
-    }
-  }
-  return covered;
-}
-
-/**
- * `after` (a time line `reconcileElementClips` gave `before`) with the element tracks it added
- * over the playfield track put in the folder of their category, as a new time line has them: a
- * category with two such tracks or more and no folder gets one (same id, name and state), the
- * tracks brought together at the place of its first. Folders and tracks already there are not
- * touched, and a folder the user took away is made again only here, never by an ordinary edit.
- */
-export function withCategoryFolders(
-  after: EditTimeline,
-  before: Readonly<EditTimeline>,
-  layout: Readonly<VideoLayout>,
-): EditTimeline {
-  const elements = new Map(layout.elements.map((element) => [element.id, element]));
-  // A track is told by its id and its element: an id freed by an element that went is taken by
-  // the next one added, and that track is new all the same.
-  const keyOf = (track: Readonly<VideoTrack>): string => {
-    const first = track.clips[0];
-    return `${track.id}|${first?.kind === 'element' ? first.elementId : ''}`;
-  };
-  const known = new Set(before.video.map(keyOf));
-  const floor = after.video.findIndex((track) => track.id === structureTracks(after).playfield);
-  const added: { track: VideoTrack; category: ElementCategory }[] = [];
-  after.video.forEach((track, index) => {
-    if (known.has(keyOf(track)) || track.group !== null || index < floor) return;
-    const first = track.clips[0];
-    const element = first?.kind === 'element' ? elements.get(first.elementId) : undefined;
-    if (element === undefined) return;
-    const category = elementCategory(element);
-    if (after.groups.some((group) => group.id === CATEGORY_GROUPS[category].id)) return;
-    added.push({ track, category });
-  });
-  if (added.length === 0) return after;
-  const moved = new Set(added.map(({ track }) => track.id));
-  // Those the user did not add go over the cards, as in a new time line; the rest under them.
-  const hud = foldered(added.filter(({ category }) => category !== 'overlays'));
-  const overlays = foldered(added.filter(({ category }) => category === 'overlays'));
-  const rest = after.video.filter((track) => !moved.has(track.id));
-  const cards = rest.findIndex((track) => track.id === structureTracks(after).cards);
-  const under = cards < 0 ? rest.length : cards;
-  return {
-    ...after,
-    video: [...rest.slice(0, under), ...hud.tracks, ...rest.slice(under), ...overlays.tracks],
-    groups: [...after.groups, ...hud.groups, ...overlays.groups],
-  };
-}
-
-/**
- * `timeline` with the tracks of a layout preset laid on it (`layLayoutPresetTracks`), the elements of the
- * layout that are shown and have no saved clip getting theirs by the rules of a new time line
- * (`appears`: when the ones seen only at times can be seen), in the folders of their categories
- * (made again where the switch took them away, see `withCategoryFolders`).
- */
-export function withLayoutPresetTracks(
-  base: Readonly<EditTimeline>,
-  tracks: Readonly<LayoutPresetTracks>,
-  layout: Readonly<VideoLayout>,
-  appears: Appearances,
-): LaidTracks {
-  const laid = layLayoutPresetTracks(base, tracks, layout);
-  const covered = coveredElements(tracks);
-  const known: VideoLayout = {
-    ...layout,
-    elements: layout.elements.filter(
-      (element) => element.type === 'playfield' || covered.has(element.id),
-    ),
-  };
-  const reconciled = reconcileElementClips(laid.timeline, layout, known, appears);
-  return { ...laid, timeline: withCategoryFolders(reconciled, laid.timeline, layout) };
 }

@@ -1,23 +1,21 @@
 /**
  * Built-in layout presets: a whole look in one click, as a video editor's templates. A layout
- * preset is which elements the video has, each one's style, options and place, the style of each
- * scene and the component theme. Applying one gives a layout, scenes and a theme the user can
- * then change at will (`applyBuiltinLayoutPreset`); a changed look can be saved as the user's own
- * layout preset or exported as an `.ordlayout` file.
+ * preset is which elements the video has (a track each, with its clip's style, options and
+ * place), the style of each scene and the component theme. Applying one gives tracks, scenes and
+ * a theme the user can then change at will (`applyBuiltinLayoutPreset`); a changed look can be
+ * saved as the user's own layout preset or exported as an `.ordlayout` file.
  *
- * Built-in layout presets may name styles that this version does not have yet; those elements
- * and scenes fall back to their type's default style (an element whose type has no style yet is
- * left out), and the warnings say so.
+ * Built-in layout presets may name styles that this version does not have yet; those clips and
+ * scenes fall back to their type's default style, and the warnings say so.
  */
 
-import type { VideoLayout } from '../layout/layout.ts';
-import { resolveLayout } from '../layout/resolve-layout.ts';
-import type { ElementWarning } from '../layout/resolve-layout.ts';
+import type { LayoutPresetParts } from './layout-preset.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import { resolveSceneLooks } from '../scenes/scene-styles.ts';
 import type { SceneChoice } from '../scenes/scene-styles.ts';
 import type { StyleRegistry, StyleWarning } from '../styles/registry.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
+import type { LayoutPresetTracks } from '../edit/preset-tracks.ts';
 import { copyData } from '../field-checks.ts';
 
 export interface BuiltinLayoutPreset {
@@ -26,38 +24,34 @@ export interface BuiltinLayoutPreset {
   /** English, for the library. */
   name: string;
   description: string;
-  layout: VideoLayout;
-  /** Each scene's style and its option values. */
-  scenes: Record<SceneKind, SceneChoice>;
-  theme: ComponentTheme;
+  /** The tracks, the scenes (each one's style and option values) and the theme. */
+  parts: Required<Pick<LayoutPresetParts, 'tracks' | 'scenes' | 'theme'>>;
 }
 
-/** What applying a preset changed of it: the elements' and the scenes' styles and options. */
+/** What applying a preset changed of it: the scenes' styles (the clips' are resolved with the time line). */
 export interface BuiltinLayoutPresetWarnings {
-  elements: ElementWarning[];
   scenes: { scene: SceneKind; style: StyleWarning }[];
 }
 
 /**
- * The layout, scenes and theme of `preset`, resolved against `registry`: every element and
- * scene in a style it has, every option complete (see `resolveLayout`). Shares nothing with the
- * preset.
+ * The tracks, scenes and theme of `preset`, the scenes resolved against `registry`: every scene
+ * in a style it has, every option complete. The clips' looks are resolved once they are on a time
+ * line (`resolveElementClips`). Shares nothing with the preset.
  */
 export function applyBuiltinLayoutPreset(
   preset: BuiltinLayoutPreset,
   registry: StyleRegistry,
 ): {
-  layout: VideoLayout;
+  tracks: LayoutPresetTracks;
   scenes: Record<SceneKind, SceneChoice>;
   theme: ComponentTheme;
   warnings: BuiltinLayoutPresetWarnings;
 } {
-  const { layout, warnings: elements } = resolveLayout(copyData(preset.layout), registry);
-  const { scenes, warnings: sceneWarnings } = resolveSceneLooks(preset.scenes, registry);
+  const { scenes, warnings: sceneWarnings } = resolveSceneLooks(preset.parts.scenes, registry);
   return {
-    layout,
+    tracks: copyData(preset.parts.tracks),
     scenes,
-    theme: copyData(preset.theme),
-    warnings: { elements, scenes: sceneWarnings },
+    theme: copyData(preset.parts.theme),
+    warnings: { scenes: sceneWarnings },
   };
 }

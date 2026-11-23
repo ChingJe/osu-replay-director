@@ -13,8 +13,10 @@
  */
 
 import type { AssetRef } from '../asset-refs.ts';
-import type { LayoutRect } from '../layout/resolution.ts';
+import type { Anchor, LayoutRect } from '../layout/resolution.ts';
 import type { SceneKind } from '../scene-kinds.ts';
+import type { ElementType } from '../styles/element-types.ts';
+import type { OptionValues } from '../styles/option-schema.ts';
 import type { FailureStyle } from './play-facts.ts';
 
 /**
@@ -280,13 +282,32 @@ export interface FailClip extends ClipBase {
   transform: ClipTransform;
 }
 
+/** The type of an element clip: any element type but the playfield (playfield clips are the playfield). */
+export type ElementClipType = Exclude<ElementType, 'playfield'>;
+
+/**
+ * A clip that draws an element: the score, the pp, the leaderboard, text, a picture, a video. The
+ * clip owns its look (type, style, options and place); nothing is shared with other clips of the
+ * same element type, so splitting a clip copies all of it.
+ */
 export interface ElementClip extends ClipBase {
   kind: 'element';
+  /** What it draws. */
+  type: ElementClipType;
   /**
-   * The element of `look.layout` it shows: its type, style, options and files are the element's,
-   * shared by all of its clips. Never the playfield (playfield clips are the playfield).
+   * The style it is drawn in, `<namespace>:<type>.<name>`, of `type`. A project or a layout preset
+   * may hold a style this version does not have (it is drawn in the type's default style); an
+   * export job's styles are all registered (built in, or in the job's style packs).
    */
-  elementId: string;
+  styleId: string;
+  /**
+   * The style's option values. In a project or a layout preset plain values, those left out take
+   * their defaults; in an export job every option is given and valid. The files of pictures and
+   * videos are asset options (by hash).
+   */
+  options: OptionValues;
+  /** How the box keeps its place in an output that is not 16:9; not animated. */
+  anchor: Anchor;
   /** At least 100 ms. */
   duration: number;
   /**
@@ -425,16 +446,14 @@ export interface SongClip extends AudioClipBase {
   speed: 'normal' | 'play';
 }
 
-/** A sound file of the user, or the sound of a video element (from the same video file). */
+/**
+ * A sound file of the user, or the sound of a video clip (the video's own file, tied to the video
+ * clip by a link).
+ */
 export interface MediaAudioClip extends AudioClipBase {
   kind: 'media';
-  /**
-   * A file of the user (an asset of the job), or the sound of an **element of the layout** (not of
-   * one of its clips): the element's video file, so that replacing the file replaces the sound too.
-   * It does not depend on a link: unlinking it, or deleting the video clip alone, leaves the sound
-   * playing; removing the element from the layout deletes the clips that refer to it.
-   */
-  source: { kind: 'asset'; asset: AssetRef } | { kind: 'element'; elementId: string };
+  /** The file it plays (an asset of the job). */
+  source: { kind: 'asset'; asset: AssetRef };
   /** Ms of the file, ≥ 0. */
   inPoint: number;
   /** At least 100 ms. */

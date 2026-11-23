@@ -5,7 +5,6 @@
  * cannot drift apart.
  */
 
-import type { PlacedElement } from '../layout/layout.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import type {
   BackgroundClip,
@@ -39,16 +38,15 @@ export function sceneClip(scene: SceneKind, start: number, duration: number): Wi
     scene,
     duration,
     inPoint: 0,
-    transform: restingTransform(null, 0, 1),
+    transform: restingTransform(),
   };
 }
 
-/** A playfield clip of the beatmap range `[inPoint, outPoint)`, in the box of the layout's playfield element. */
+/** A playfield clip of the beatmap range `[inPoint, outPoint)`, in the playfield's own place. */
 export function playfieldClip(
   start: number,
   inPoint: number,
   outPoint: number,
-  playfield: Readonly<PlacedElement> | undefined,
 ): WithoutId<PlayfieldClip> {
   return {
     kind: 'playfield',
@@ -56,11 +54,7 @@ export function playfieldClip(
     ...CLIP_DEFAULTS,
     inPoint,
     outPoint,
-    transform: restingTransform(
-      playfield?.rect ?? null,
-      playfield?.rotation ?? 0,
-      playfield?.opacity ?? 1,
-    ),
+    transform: restingTransform(),
   };
 }
 
@@ -75,7 +69,7 @@ export function failClip(
     ...CLIP_DEFAULTS,
     style,
     duration,
-    transform: restingTransform(null, 0, 1),
+    transform: restingTransform(),
   };
 }
 
@@ -92,7 +86,7 @@ export function backgroundClip(
     dim: look.dim,
     blur: look.blur,
     colour: look.colour,
-    transform: restingTransform(null, 0, 1),
+    transform: restingTransform(),
   };
 }
 

@@ -2,7 +2,7 @@
  * The strict check of an edit time line from outside (a project, an export job, a style layout
  * preset's tracks): exactly the fields of the types, none filled in or clamped, and the parts
  * fitting together: ids unique, clips sorted and not overlapping, groups of adjacent tracks of
- * their own kind, links between clips, references to the layout's elements and the job's files,
+ * their own kind, links between clips, the element clips' looks and the job's files,
  * and the limits.
  *
  * Only references are checked, never whether a file exists: a missing file draws a placeholder
@@ -29,7 +29,7 @@ import {
 } from './limits.ts';
 import {
   checkLinks,
-  checkElementRefs,
+  checkElementLooks,
   checkMembership,
   checkSoundRefs,
   referable,
@@ -212,14 +212,14 @@ function checkTrack(
   return fields;
 }
 
-/** Element clips name elements of the layout; sounds name elements or files of the job. */
+/** Element clips' looks and files, and the files sounds name. */
 function checkReferences(timeline: EditTimeline, path: string, context: EditCheckContext): void {
   const refs = referable(context);
   timeline.video.forEach((track, trackIndex) => {
     track.clips.forEach((clip, index) => {
       if (clip.kind !== 'element') return;
       const at = `${path}.video[${trackIndex}].clips[${index}]`;
-      checkElementRefs(clip, at, refs);
+      checkElementLooks(clip, at, refs);
     });
   });
   timeline.audio.forEach((track, trackIndex) => {

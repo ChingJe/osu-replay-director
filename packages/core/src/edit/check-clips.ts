@@ -17,8 +17,9 @@ import {
   text,
 } from '../field-checks.ts';
 import type { Fields } from '../field-checks.ts';
-import { checkLayoutRect } from '../layout/check-layout.ts';
-import { ELEMENT_ID } from '../layout/layout.ts';
+import { ANCHORS, LAYOUT_RECT_LIMITS } from '../layout/resolution.ts';
+import { ELEMENT_TYPES } from '../styles/element-types.ts';
+import { STYLE_ID, styleIdType } from '../styles/registry.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import { TRACK_ID } from './edit-timeline.ts';
 import type { AudioClip, VideoClip } from './edit-timeline.ts';
@@ -129,6 +130,16 @@ export function checkAnimated(
 /** Keys of a clip's property: ms from the clip's start, within the longest video either way. */
 const CLIP_KEY_TIMES = Object.freeze({ min: -MAX_VIDEO_MS, max: MAX_VIDEO_MS });
 
+/** Throws `Invalid` at the first field of `value` that is not a valid rectangle. */
+export function checkLayoutRect(value: unknown, path: string): void {
+  const fields = object(value, path, ['x', 'y', 'width', 'height']);
+  const { position, size } = LAYOUT_RECT_LIMITS;
+  number(fields.x, `${path}.x`, position.min, position.max);
+  number(fields.y, `${path}.y`, position.min, position.max);
+  number(fields.width, `${path}.width`, size.min, size.max);
+  number(fields.height, `${path}.height`, size.min, size.max);
+}
+
 export function checkTransform(value: unknown, path: string, counts: CheckCounts): void {
   const fields = object(value, path, ['rect', 'position', 'scale', 'rotation', 'opacity', 'crop']);
   if (fields.rect !== null) checkLayoutRect(fields.rect, `${path}.rect`);
@@ -146,7 +157,7 @@ const VIDEO_CLIP_KEYS = {
   playfield: ['inPoint', 'outPoint', 'transform'],
   scene: ['scene', 'duration', 'inPoint', 'transform'],
   fail: ['style', 'duration', 'transform'],
-  element: ['elementId', 'duration', 'replay', 'media', 'transform'],
+  element: ['type', 'styleId', 'options', 'anchor', 'duration', 'replay', 'media', 'transform'],
 } as const;
 const AUDIO_KEYS = ['gainDb', 'volume'];
 const AUDIO_CLIP_KEYS = {
@@ -166,6 +177,19 @@ function clipFields(
     fail(`${path}.kind`, `one of ${Object.keys(kinds).join(', ')}`);
   }
   return { kind, extra: kinds[kind]! };
+}
+
+/**
+ * An element clip's type, style id and anchor (shared with the layout preset's saved clips). The
+ * options are checked with the time line (`checkElementLooks`): how strictly depends on whether the
+ * styles are a registry's.
+ */
+export function checkElementIdentity(fields: Fields, path: string): void {
+  const type = oneOf(fields.type, `${path}.type`, ELEMENT_TYPES);
+  if (type === 'playfield') fail(`${path}.type`, 'an element type other than the playfield');
+  const styleId = pattern(fields.styleId, `${path}.styleId`, STYLE_ID, 'a style id');
+  if (styleIdType(styleId) !== type) fail(`${path}.styleId`, `a style of ${type}`);
+  oneOf(fields.anchor, `${path}.anchor`, ANCHORS);
 }
 
 function checkClipBase(fields: Fields, path: string): void {
@@ -237,14 +261,14 @@ export function checkVideoClip(
       );
       break;
     case 'element': {
-      pattern(fields.elementId, `${path}.elementId`, ELEMENT_ID, 'an element id');
+      checkElementIdentity(fields, path);
       length = number(fields.duration, `${path}.duration`, MIN_CLIP_MS, MAX_VIDEO_MS);
       if (fields.replay !== null) {
         const replay = object(fields.replay, `${path}.replay`, ['inPoint']);
         number(replay.inPoint, `${path}.replay.inPoint`, -MAX_SOURCE_MS, MAX_SOURCE_MS);
       }
       const media = object(fields.media, `${path}.media`, ['inPoint', 'speed']);
-      // Negative only for an element without a file; `checkElementRefs` holds the others to 0.
+      // Negative only for a clip without a file; `checkElementLooks` holds the others to 0.
       number(media.inPoint, `${path}.media.inPoint`, -MAX_SOURCE_MS, MAX_SOURCE_MS);
       number(media.speed, `${path}.media.speed`, CLIP_SPEED_LIMITS.min, CLIP_SPEED_LIMITS.max);
       break;
@@ -282,12 +306,7 @@ export function checkVolumeLine(value: unknown, path: string): void {
 export function checkMediaSource(value: unknown, path: string): void {
   if (typeof value !== 'object' || value === null) fail(path, 'a source');
   const kind = (value as { kind?: unknown }).kind;
-  if (kind === 'element') {
-    const fields = object(value, path, ['kind', 'elementId']);
-    pattern(fields.elementId, `${path}.elementId`, ELEMENT_ID, 'an element id');
-    return;
-  }
-  if (kind !== 'asset') fail(`${path}.kind`, 'one of asset, element');
+  if (kind !== 'asset') fail(`${path}.kind`, 'asset');
   const fields = object(value, path, ['kind', 'asset']);
   const asset = object(fields.asset, `${path}.asset`, ['sha256', 'type', 'name']);
   pattern(asset.sha256, `${path}.asset.sha256`, ASSET_KEY, 'a SHA-256 or link key');

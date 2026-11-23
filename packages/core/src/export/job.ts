@@ -1,5 +1,5 @@
 /**
- * A video export job: what is played (a replay or Auto), how it looks (the layout, theme and
+ * A video export job: what is played (a replay or Auto), how it looks (the theme and
  * scenes), its time line (the edit time line: the tracks of clips that make the video and its
  * sound, see `edit/`), and how the video and its audio are encoded and named.
  *
@@ -20,7 +20,6 @@ import type { EditTimeline } from '../edit/edit-timeline.ts';
 import type { AppliedMod } from '../mods.ts';
 import type { TextToken } from '../text-template.ts';
 import type { AssetRef } from '../asset-refs.ts';
-import type { VideoLayout } from '../layout/layout.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import type { SceneChoice } from '../scenes/scene-styles.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
@@ -116,12 +115,7 @@ export interface ExportLook {
   skinId: string;
   gameplay: GameplayLook;
   /**
-   * Every style registered (the application's, and those of `stylePacks`), every option valid
-   * (see `resolveLayout`).
-   */
-  layout: VideoLayout;
-  /**
-   * The style packs the layout's elements and the scenes use, each as it was installed when the
+   * The style packs the time line's element clips and the scenes use, each as it was installed when the
    * job was made (see `job-packs.ts`); empty when every one is in a style of the application's own.
    */
   stylePacks: InstalledStylePack[];
@@ -130,9 +124,8 @@ export interface ExportLook {
   scenes: Record<SceneKind, SceneChoice>;
   /**
    * Every file the job reads, each once and no others, with the name it had when it was added
-   * (shown on the placeholder of a missing file): the files the layout's elements name (the
-   * pictures and videos of added elements, a hidden element's too, since a clip can show it) and
-   * the files of the time line's own sound clips. The export reads them from the library by their
+   * (shown on the placeholder of a missing file): the files the time line's element clips name
+   * (pictures and videos) and the files of its sound clips. The export reads them from the library by their
    * hashes. A missing file is not an error of the job: the video draws a placeholder where it
    * would show and is silent for it.
    */

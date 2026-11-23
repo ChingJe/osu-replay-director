@@ -6,6 +6,7 @@
 
 import { fitFades, MEDIA_ELEMENT_TYPES, TIME_EPSILON } from '../clips.ts';
 import type { ClipTransform } from '../edit-timeline.ts';
+import type { ElementType } from '../../styles/element-types.ts';
 import { FAIL_CLIP_LIMITS, MAX_SOURCE_MS, MIN_CLIP_MS, SCENE_CLIP_LIMITS } from '../limits.ts';
 import { MIN_SEGMENT_MS } from '../play-facts.ts';
 import { endOf, placeOf, quoted, refuse, trackLabel } from './draft.ts';
@@ -84,10 +85,9 @@ export function shiftKeys(transform: ClipTransform, delta: number): void {
   }
 }
 
-/** Whether an element clip's element shows a file (so its clips have an in-point). */
-export function hasMedia(draft: Draft, elementId: string): boolean {
-  const element = draft.layout.elements.find((candidate) => candidate.id === elementId);
-  return element !== undefined && MEDIA_ELEMENT_TYPES.includes(element.type);
+/** Whether an element clip shows a file (so it has an in-point). */
+export function hasMedia(clip: Readonly<{ type: ElementType }>): boolean {
+  return MEDIA_ELEMENT_TYPES.includes(clip.type);
 }
 
 /** The length of a user's sound file, ms; undefined when unknown (a missing file, a video element's sound). */
@@ -160,7 +160,7 @@ export function trimClip(
       // file there is no source to run out of, so the anchor may go below 0 (within the bound).
       if (edge === 'start') {
         const inPoint = clip.media.inPoint + dv * clip.media.speed;
-        if (hasMedia(draft, clip.elementId) ? inPoint < 0 : inPoint < -MAX_SOURCE_MS) {
+        if (hasMedia(clip) ? inPoint < 0 : inPoint < -MAX_SOURCE_MS) {
           fail('cannot start earlier: its file begins there');
         }
         clip.media.inPoint = inPoint;

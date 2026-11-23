@@ -21,7 +21,7 @@
 import { TIME_EPSILON, clipEnd } from '../clips.ts';
 import { BEATMAP_VIDEO_TRACK, isBeatmapVideoTrack } from '../beatmap-video.ts';
 import type { AudioClip, VideoClip, VideoTrack } from '../edit-timeline.ts';
-import { elementCategory } from '../element-tracks.ts';
+import { elementCategory } from '../element-look.ts';
 import { fileMediaClips } from '../file-media.ts';
 import type { FileItem, MediaItem, PlaceNotes } from '../file-media.ts';
 import { EDIT_LIMITS, MAX_VIDEO_MS, MIN_CLIP_MS } from '../limits.ts';
@@ -91,7 +91,7 @@ function holds(draft: Draft, track: Readonly<AnyTrack>, sort: MediaSort): boolea
   const clips = track.clips as readonly (VideoClip | AudioClip)[];
   return clips.length === 0
     ? track.id === STRUCTURE_TRACKS[sort]
-    : clips.some((clip) => mediaSortOf(clip, draft.layout) === sort);
+    : clips.some((clip) => mediaSortOf(clip) === sort);
 }
 
 /** `index` moved out of a group: a new track cannot go between two tracks of one group. */
@@ -135,16 +135,14 @@ function newVideoIndex(draft: Draft, sort: MediaSort): number {
   if (sort === 'overlay') return outsideGroups(list, list.length);
   if (sort === 'playfield')
     return outsideGroups(list, top((track) => holds(draft, track, 'background')) + 1);
-  const own = (id: string): boolean => {
-    const element = draft.layout.elements.find((entry) => entry.id === id);
-    return element !== undefined && elementCategory(element) !== 'overlays';
-  };
+  const own = (clip: Readonly<VideoClip & { kind: 'element' }>): boolean =>
+    elementCategory(clip) !== 'overlays';
   // Over the background and the play and what is drawn from the replay, never under the background.
   const under = Math.max(
     top((track) => holds(draft, track, 'background')),
     top((track) =>
       track.clips.some(
-        (clip) => clip.kind === 'playfield' || (clip.kind === 'element' && own(clip.elementId)),
+        (clip) => clip.kind === 'playfield' || (clip.kind === 'element' && own(clip)),
       ),
     ),
   );
@@ -163,7 +161,7 @@ function newAudioIndex(draft: Draft, sort: MediaSort): number {
 
 /** The sort of a clip to place. */
 function sortOf(draft: Draft, clip: NewClip): MediaSort {
-  const sort = mediaSortOf(standIn(clip), draft.layout);
+  const sort = mediaSortOf(standIn(clip));
   // Only the clips of media are placed, and every one of those has a sort.
   if (sort === null) refuse('That clip is no media');
   return sort;
@@ -199,14 +197,9 @@ function existingTrack(draft: Draft, group: PlaceGroup, pointed: string | null):
   return order.find((track) => holds(draft, track, sort) && fits(track)) ?? null;
 }
 
-/** What a picture or video clip is called: its element's name, else its kind's (Picture, Video). */
+/** What a picture or video clip is called: its type's name (Picture, Video). */
 function nameOf(draft: Draft, clip: NewClip): string {
-  if (clip.kind !== 'element') return clipName(draft, standIn(clip));
-  const element = draft.layout.elements.find((entry) => entry.id === clip.elementId);
-  return (
-    element?.name ??
-    (element === undefined ? clipName(draft, standIn(clip)) : ELEMENT_TYPE_INFO[element.type].name)
-  );
+  return clip.kind === 'element' ? ELEMENT_TYPE_INFO[clip.type].name : clipName(draft, standIn(clip));
 }
 
 /** A new track for the clips of `group`, named as its sort says (or after its element). */
@@ -260,8 +253,8 @@ function fileGroups(draft: Draft, files: readonly FileItem[], at: number): Made 
       return;
     }
     const duration = Math.max(MIN_CLIP_MS, Math.min(file.duration, room));
-    const made = fileMediaClips({ ...file, duration }, draft.layout, cursor);
-    if (made === null) refuse('The layout has no such element');
+    const made = fileMediaClips({ ...file, duration }, cursor);
+    if (made === null) refuse('There is no style to show that file');
     for (const clip of made.video) {
       video.clips.push(clip);
       video.owners.push(owner);
@@ -282,7 +275,7 @@ function fileGroups(draft: Draft, files: readonly FileItem[], at: number): Made 
   });
   const groups: PlaceGroup[] = [];
   const beatmapVideo = files.some(
-    (file) => file.kind === 'element' && file.track === 'beatmapVideo',
+    (file) => (file.kind === 'picture' || file.kind === 'video') && file.track === 'beatmapVideo',
   );
   if (video.clips.length > 0) {
     groups.push({
@@ -315,7 +308,6 @@ function groupsOf(
   const made = projectMediaClips(
     item.item,
     draft.tl,
-    draft.layout,
     draft.ctx.facts,
     edit.params,
     at,

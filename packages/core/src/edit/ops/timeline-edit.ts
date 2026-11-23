@@ -9,6 +9,8 @@
  */
 
 import type { LayoutRect } from '../../layout/resolution.ts';
+import type { OptionValue } from '../../styles/option-schema.ts';
+import type { StyleRegistry } from '../../styles/registry.ts';
 import type {
   AudioClip,
   Curve,
@@ -155,6 +157,15 @@ export type TimelineEdit =
     }
   | { op: 'setClip'; clip: string; patch: ClipPatch; alone: boolean }
   /**
+   * Change the look of element clips (each clip's own; nothing is shared): draw them in another
+   * style of their type (the options go back to the style's defaults, the box follows
+   * `EditContext.boxOnStyleChange`), set one option on the clips whose style has it (a video's Loop
+   * also sets the linked sounds of the same file), or put every option back to the defaults.
+   */
+  | { op: 'setLook'; clips: string[]; styleId: string }
+  | { op: 'setLook'; clips: string[]; option: { key: string; value: OptionValue } }
+  | { op: 'setLook'; clips: string[]; resetOptions: true }
+  /**
    * Set the speed (file ms per video ms, 0.1 to 10) of video and sound-file clips, and of what they
    * are linked to unless `alone`; a link's clips get one length. `chained`: the clips keep what
    * they show of their file and their length follows; `{ duration }`: the clips are that long
@@ -217,14 +228,25 @@ export type TimelineEdit =
       drag: { kind: 'move'; delta: Vec2 } | { kind: 'scale'; factor: number; anchor: Vec2 };
     };
 
-/** What an edit needs besides the time line and the layout. */
+/**
+ * What happens to a clip's box when its style changes (`from` to `to`): `keep` it, take the new
+ * style's own place (`own`), or take the size given, staying where it is.
+ */
+export type BoxOnStyleChange =
+  'keep' | 'own' | { readonly width: number; readonly height: number };
+
+/** What an edit needs besides the time line. */
 export interface EditContext {
+  /** The styles the clips can be drawn in (the application's own and the installed packs). */
+  styles: StyleRegistry;
+  /** What a style change does to the box of a clip (known to the renderer, which places the styles). */
+  boxOnStyleChange(from: string, to: string): BoxOnStyleChange;
   facts: PlayFacts;
   /** The project's frame length, ms: edits keep times on its grid. */
   frameMs: number;
   /** The files' lengths, ms, by hash (a file missing has none). */
   mediaLengths: ReadonlyMap<string, number>;
-  /** The boxes drawn of clips whose `rect` is null (as `PlanInput.resolvedRects`). */
+  /** The boxes drawn of clips whose `rect` is null, by look key (as `PlanInput.resolvedRects`). */
   resolvedRects: ReadonlyMap<string, LayoutRect>;
 }
 

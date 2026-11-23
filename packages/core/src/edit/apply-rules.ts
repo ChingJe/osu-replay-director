@@ -6,7 +6,6 @@
  */
 
 import { copyData } from '../field-checks.ts';
-import type { VideoLayout } from '../layout/layout.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import { TIME_EPSILON, clipDuration, clipEnd, clipPlaces, fitFades } from './clips.ts';
 import type { AudioClip, AudioTrack, EditTimeline, SceneClip, VideoClip } from './edit-timeline.ts';
@@ -97,13 +96,12 @@ function rippleAt(timeline: Readonly<EditTimeline>, at: number, delta: number): 
  */
 export function applyTimelineRules(
   timeline: Readonly<EditTimeline>,
-  layout: Readonly<VideoLayout>,
   rules: Readonly<TimelineRules>,
   context: EditContext,
 ): EditResult {
   let current: EditTimeline = timeline as EditTimeline;
   const run = (edit: TimelineEdit): string | null => {
-    const result = applyEdit(current, layout, edit, context);
+    const result = applyEdit(current, edit, context);
     if (!result.ok) return result.reason;
     current = result.timeline;
     return null;
@@ -116,7 +114,7 @@ export function applyTimelineRules(
     const was = clipEnd(place.clip, current.clockRate);
     if (Math.abs(end - was) < context.frameMs / 2) return null;
     const rippled = rippleAt(current, was, end - was);
-    const problem = editTimelineProblem(rippled, { layout, assets: timelineAssets(rippled) });
+    const problem = editTimelineProblem(rippled, { looks: 'stored', assets: timelineAssets(rippled) });
     if (problem !== null) return `That would make the time line invalid: ${problem}`;
     current = rippled;
     return null;

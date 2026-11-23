@@ -1,5 +1,5 @@
 /**
- * The media sound of the audio schedule: a sound clip from a file or a video element. See
+ * The media sound of the audio schedule: a sound clip from a file (a video's sound too). See
  * `audio-schedule.ts`.
  */
 
@@ -14,14 +14,8 @@ export function addMedia(
   track: Readonly<AudioTrack>,
   clip: Readonly<MediaAudioClip>,
 ): void {
-  const { options } = ctx;
-  let asset = null;
-  if (clip.source.kind === 'asset') asset = clip.source.asset;
-  else {
-    const element = options.elements.get(clip.source.elementId);
-    if (element?.type === 'video') asset = element.asset;
-  }
-  if (asset === null || options.offline.has(asset.sha256)) return;
+  const { asset } = clip.source;
+  if (ctx.options.offline.has(asset.sha256)) return;
   const end = clip.start + clip.duration;
   const span = { start: clip.start, end, at: clip.start, last: end };
   const toVideo = (time: number): number => clip.start + (time - clip.inPoint) / clip.speed;

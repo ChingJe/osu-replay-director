@@ -9,6 +9,7 @@
 
 import { MEDIA_ELEMENT_TYPES, timelineEnd } from '../clips.ts';
 import type { VideoClip } from '../edit-timeline.ts';
+import { elementClipFile, elementLookKey } from '../element-look.ts';
 import type { ClipLayer, FramePlan, Layer, Placement, PlanInput } from '../frame-plan.ts';
 import { replayClipOrigin, replaySession, replayTime } from '../replay.ts';
 import { placementOf } from './placement.ts';
@@ -108,24 +109,26 @@ export function planOfSelection(
         };
       case 'element': {
         // Each reads its own range of the replay, or the result.
-        const info = input.elements.get(clip.elementId);
-        if (info === undefined) throw new RangeError(`No layout element ${clip.elementId}`);
         let data: Extract<ClipLayer, { kind: 'element' }>['data'] = { kind: 'result' };
         if (clip.replay !== null) {
           const session = replaySession(replayClipOrigin({ ...clip, replay: clip.replay }, rate));
           const own = replayTime(clip.replay.inPoint, clip.start, time, rate, range);
           data = { kind: 'replay', time: sessionTime(session, own), session };
         }
-        const asset = info.asset;
-        const fileName = asset === null ? undefined : input.offline.get(asset.sha256);
+        const file = elementClipFile(clip);
+        const fileName = file === null ? undefined : input.offline.get(file);
         return {
           kind: 'element',
           clipId: clip.id,
           track: index,
-          elementId: clip.elementId,
+          type: clip.type,
+          look: elementLookKey(clip),
+          anchor: clip.anchor,
           placement: place(clip),
-          clock: MEDIA_ELEMENT_TYPES.includes(info.type)
-            ? mediaClock(clip, info.loop === true)
+          // A file goes on from its start past its end only with the Loop option; otherwise it
+          // holds its last frame.
+          clock: MEDIA_ELEMENT_TYPES.includes(clip.type)
+            ? mediaClock(clip, clip.options.loop === true)
             : null,
           offline: fileName === undefined ? null : { fileName },
           data,

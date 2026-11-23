@@ -108,7 +108,6 @@ export type { ExportOnline } from './export/online.ts';
 export { parseExportJob } from './export/parse-job.ts';
 export { findOfflineMedia, offlineWarning } from './export/offline-media.ts';
 export type { OfflineMedia } from './export/offline-media.ts';
-export { jobElements } from './export/job-elements.ts';
 export { isIpcChannel, isIpcEventName, isPlainObject } from './api.ts';
 export {
   DEFAULT_SKIN_ID,
@@ -212,25 +211,16 @@ export { isLeaderboardFilterKey } from './style-pack/leaderboard-filter-options.
 export * from './scenes/scene-data.ts';
 export { scenePictureUrls } from './scenes/scene-pictures.ts';
 export {
-  BUILTIN_ELEMENTS,
+  ANCHORS,
   LAYOUT_RECT_LIMITS,
-  MAX_ADDED_ELEMENTS,
-  MAX_ELEMENT_NAME,
-  defaultLayout,
-  placedBuiltin,
-} from './layout/layout.ts';
-export type { PlacedElement, VideoLayout } from './layout/layout.ts';
-export { checkVideoLayout } from './layout/check-layout.ts';
-export { resolveLayout } from './layout/resolve-layout.ts';
-export { ANCHORS, REFERENCE_FRAME, referenceScale, toFrameRect } from './layout/resolution.ts';
+  REFERENCE_FRAME,
+  referenceScale,
+  resizedInPlace,
+  toFrameRect,
+} from './layout/resolution.ts';
 export type { Anchor, LayoutRect } from './layout/resolution.ts';
-export {
-  ELEMENT_TYPES,
-  ELEMENT_TYPE_INFO,
-  THUMBNAIL_TYPE,
-  VIDEO_SCENES,
-} from './styles/element-types.ts';
-export type { ElementType, StyledType, VideoScene } from './styles/element-types.ts';
+export { ELEMENT_TYPES, ELEMENT_TYPE_INFO, THUMBNAIL_TYPE } from './styles/element-types.ts';
+export type { ElementType, StyledType } from './styles/element-types.ts';
 export { defaultOptions, resolveOptions } from './styles/option-schema.ts';
 export type { OptionSpec, OptionValue, OptionValues } from './styles/option-schema.ts';
 export { BUILTIN_STYLES } from './style-pack/builtin-styles.ts';
@@ -311,7 +301,10 @@ export {
   classicThemeWithAccent,
 } from './theme/theme.ts';
 export { applyBuiltinLayoutPreset } from './layout-preset/builtin-layout-preset.ts';
-export { BUILTIN_LAYOUT_PRESETS } from './layout-preset/builtin-layout-presets.ts';
+export {
+  BUILTIN_LAYOUT_PRESETS,
+  DEFAULT_PRESET_TRACKS,
+} from './layout-preset/builtin-layout-presets.ts';
 export {
   LAYOUT_PRESET_FORMAT,
   LAYOUT_PRESET_FORMAT_VERSION,
@@ -347,11 +340,12 @@ export {
   layoutPresetWithParts,
   skinByName,
 } from './layout-preset/layout-preset-parts.ts';
-export { layoutPresetChanges, sameData } from './layout-preset/layout-preset-changes.ts';
+export { layoutPresetChanges } from './layout-preset/layout-preset-changes.ts';
+export { sameData } from './layout-preset/same-data.ts';
 export type { LayoutPresetChange } from './layout-preset/layout-preset-changes.ts';
 export { assetTypeOfBytes } from './asset-magic.ts';
-export { jobAssetHashes, jobAssetTypes } from './layout/layout-assets.ts';
-export type { AssetUsers } from './layout/layout-assets.ts';
+export { jobAssetHashes, jobAssetTypes } from './styles/style-assets.ts';
+export type { AssetUsers } from './styles/style-assets.ts';
 export { MAX_ASSETS } from './asset-refs.ts';
 export {
   ASSET_KEY,

@@ -16,16 +16,13 @@
  * drawn in the director theme (flat plates, condensed type), Stable+ and No HUD in the classic
  * theme and each set in its own; the scenes of all of them are the cards of the Arc look, and
  * a set's are those of its own look, which follow the theme they are drawn in.
- * A preset has no tracks and no time line rules: applying one lays the elements of its layout
- * on the project's time line by the rules of a new one (`reconcileElementClips`).
+ * A preset has no time line rules: its tracks have one clip for each element over the whole play,
+ * and are laid out on the project's time line like any layout preset's tracks.
  *
  * A style a preset names that this version does not have shows in its type's default style
- * (`applyBuiltinLayoutPreset`).
+ * (`resolveElementClips`).
  */
 
-import type { ElementType } from '../styles/element-types.ts';
-import type { OptionValues } from '../styles/option-schema.ts';
-import type { PlacedElement } from '../layout/layout.ts';
 import type { LayoutRect } from '../layout/resolution.ts';
 import { SET_BOXES, SET_ELEMENT_TYPES } from '../style-pack/builtin/sets/geometry.ts';
 import type { SetElementType } from '../style-pack/builtin/sets/geometry.ts';
@@ -34,43 +31,44 @@ import { SETS } from '../style-pack/builtin/sets/index.ts';
 import type { SetTokens } from '../style-pack/builtin/sets/token-types.ts';
 import { CLASSIC_THEME, DIRECTOR_THEME } from '../theme/theme.ts';
 import type { BuiltinLayoutPreset } from './builtin-layout-preset.ts';
+import type { LayoutPresetParts } from './layout-preset.ts';
+import { builtinTracks } from './builtin-tracks.ts';
+import type { BuiltinTrackEntry } from './builtin-tracks.ts';
+import type { LayoutPresetTracks } from '../edit/preset-tracks.ts';
+import type { OptionValues } from '../styles/option-schema.ts';
 
+/** An element of a preset: the track id is the type's name in kebab-case unless given. */
 function element(
   id: string,
-  type: ElementType,
+  type: BuiltinTrackEntry['type'],
   style: string,
   rect: LayoutRect | null,
   options: OptionValues = {},
-): PlacedElement {
-  return {
-    id,
-    type,
-    styleId: `builtin:${type}.${style}`,
-    options,
-    rect,
-    anchor: 'auto',
-    rotation: 0,
-    opacity: 1,
-    locked: false,
-    name: null,
-    visible: true,
-    scenes: ['gameplay'],
-  };
+): BuiltinTrackEntry {
+  return { id, type, style, rect, options };
 }
 
 function box(x: number, y: number, width: number, height: number): LayoutRect {
   return { x, y, width, height };
 }
 
-/** What every preset keeps: the playfield, then the skip button and the countdown on top. */
-const PLAYFIELD = element('playfield', 'playfield', 'stable', null);
+/** What every preset keeps over the playfield: the skip button and the countdown. */
 const GAME_PROMPTS = [
   element('skip', 'skip', 'skin', null),
   element('countdown', 'countdown', 'classic', null),
 ];
 
+/** `value` with every object in it frozen, so that shared built-in data cannot be changed. */
+function deepFreeze<T>(value: T): T {
+  if (typeof value === 'object' && value !== null && !Object.isFrozen(value)) {
+    Object.freeze(value);
+    for (const entry of Object.values(value)) deepFreeze(entry);
+  }
+  return value;
+}
+
 /** The three cards of a look of the cards (`arc`, `block`, `hairline` or `arcade`), at their defaults. */
-function cardScenes(look: LookId): BuiltinLayoutPreset['scenes'] {
+function cardScenes(look: LookId): Required<LayoutPresetParts>['scenes'] {
   return {
     playerCard: { styleId: `builtin:playerCard.${look}`, options: {} },
     beatmapCard: { styleId: `builtin:beatmapCard.${look}`, options: {} },
@@ -82,49 +80,52 @@ const STABLE_PLUS: BuiltinLayoutPreset = {
   id: 'builtin:stable-plus',
   name: 'Stable+',
   description: 'Looks like stable gameplay, plus a live pp counter.',
-  layout: {
-    elements: [
-      PLAYFIELD,
-      element('skinScore', 'score', 'skin', null),
-      element('skinAccuracy', 'accuracy', 'skin', null),
-      element('skinProgress', 'progress', 'skin', null),
-      element('skinHealth', 'health', 'skin', null),
-      element('skinCombo', 'combo', 'skin', null),
-      element('skinKeys', 'keys', 'skin', null),
+  parts: {
+    tracks: builtinTracks([
+      element('skin-score', 'score', 'skin', null),
+      element('skin-accuracy', 'accuracy', 'skin', null),
+      element('skin-progress', 'progress', 'skin', null),
+      element('skin-health', 'health', 'skin', null),
+      element('skin-combo', 'combo', 'skin', null),
+      element('skin-keys', 'keys', 'skin', null),
       ...GAME_PROMPTS,
-      element('hitError', 'hitError', 'game', box(625, 1053, 670, 27)),
+      element('hit-error', 'hitError', 'game', box(625, 1053, 670, 27)),
       element('pp', 'pp', 'plain', box(1736, 136, 170, 52), { size: 36 }),
-    ],
+    ]),
+    scenes: cardScenes('arc'),
+    theme: CLASSIC_THEME,
   },
-  scenes: cardScenes('arc'),
-  theme: CLASSIC_THEME,
 };
 
 const SHOWCASE: BuiltinLayoutPreset = {
   id: 'builtin:showcase',
   name: 'Showcase',
   description: 'For showcase videos: a map info bar, strain graph and leaderboard, boxes below.',
-  layout: {
-    elements: [
-      PLAYFIELD,
+  parts: {
+    tracks: builtinTracks([
       ...GAME_PROMPTS,
-      element('mapInfo', 'mapInfo', 'broadcast', box(460, 0, 1000, 120)),
-      element('strainGraph', 'strainGraph', 'area', box(14, 180, 320, 200)),
+      element('map-info', 'mapInfo', 'broadcast', box(460, 0, 1000, 120)),
+      element('strain-graph', 'strainGraph', 'area', box(14, 180, 320, 200)),
       element('leaderboard', 'leaderboard', 'avatar', box(6, 396, 340, 440)),
       element('combo', 'combo', 'box', box(580, 996, 220, 64)),
-      element('hitError', 'hitError', 'ur', box(820, 972, 280, 92)),
+      element('hit-error', 'hitError', 'ur', box(820, 972, 280, 92)),
       element('pp', 'pp', 'box', box(1120, 996, 220, 64)),
       element('keys', 'keys', 'trail', box(1540, 400, 360, 96)),
-    ],
+    ]),
+    scenes: cardScenes('arc'),
+    theme: DIRECTOR_THEME,
   },
-  scenes: cardScenes('arc'),
-  theme: DIRECTOR_THEME,
 };
 
 /** An element of a set, in the box every set draws it in (so at its natural size). */
-function setElement(tokens: SetTokens, type: SetElementType): PlacedElement {
+function setElement(tokens: SetTokens, type: SetElementType): BuiltinTrackEntry {
   const { x, y, width, height } = SET_BOXES[type];
-  return element(type, type, tokens.id, box(x, y, width, height));
+  return element(kebab(type), type, tokens.id, box(x, y, width, height));
+}
+
+/** `hitError` as `hit-error`: the id of the track an element of that type gets. */
+function kebab(type: string): string {
+  return type.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
 }
 
 /**
@@ -136,15 +137,14 @@ function setPreset(tokens: SetTokens): BuiltinLayoutPreset {
     id: `builtin:${tokens.id}`,
     name: tokens.name,
     description: tokens.description,
-    layout: {
-      elements: [
-        PLAYFIELD,
+    parts: {
+      tracks: builtinTracks([
         ...GAME_PROMPTS,
         ...SET_ELEMENT_TYPES.map((type) => setElement(tokens, type)),
-      ],
+      ]),
+      scenes: cardScenes(tokens.id),
+      theme: tokens.theme,
     },
-    scenes: cardScenes(tokens.id),
-    theme: tokens.theme,
   };
 }
 
@@ -155,21 +155,12 @@ const NO_HUD: BuiltinLayoutPreset = {
   id: 'builtin:no-hud',
   name: 'No HUD',
   description: 'Clean gameplay for map showcases and edits: no score, combo or other overlays.',
-  layout: {
-    elements: [PLAYFIELD, element('countdown', 'countdown', 'classic', null)],
+  parts: {
+    tracks: builtinTracks([element('countdown', 'countdown', 'classic', null)]),
+    scenes: cardScenes('arc'),
+    theme: CLASSIC_THEME,
   },
-  scenes: cardScenes('arc'),
-  theme: CLASSIC_THEME,
 };
-
-/** `value` with every object in it frozen, so that shared built-in data cannot be changed. */
-function deepFreeze<T>(value: T): T {
-  if (typeof value === 'object' && value !== null && !Object.isFrozen(value)) {
-    Object.freeze(value);
-    for (const entry of Object.values(value)) deepFreeze(entry);
-  }
-  return value;
-}
 
 /**
  * The built-in presets, in the order the library lists them; frozen all the way down
@@ -181,3 +172,26 @@ export const BUILTIN_LAYOUT_PRESETS: readonly Readonly<BuiltinLayoutPreset>[] = 
   ...SET_PRESETS,
   NO_HUD,
 ]);
+
+/**
+ * The tracks of a video made without a layout preset: the skin's HUD (score, accuracy, progress,
+ * health and combo), the skip button and the countdown, the key overlay, hit error bar and
+ * judgement counts, and the pp, leaderboard, player info and progress widgets.
+ */
+export const DEFAULT_PRESET_TRACKS: Readonly<LayoutPresetTracks> = deepFreeze(
+  builtinTracks([
+    element('skin-score', 'score', 'skin', null),
+    element('skin-accuracy', 'accuracy', 'skin', null),
+    element('skin-progress', 'progress', 'skin', null),
+    element('skin-health', 'health', 'skin', null),
+    element('skin-combo', 'combo', 'skin', null),
+    ...GAME_PROMPTS,
+    element('keys', 'keys', 'classic', box(1832, 380, 72, 160)),
+    element('hit-error', 'hitError', 'game', box(625, 1053, 670, 27)),
+    element('judgements', 'judgements', 'classic', box(1590, 394, 200, 132)),
+    element('pp', 'pp', 'classic', box(1710, 134, 190, 40)),
+    element('leaderboard', 'leaderboard', 'classic', box(24, 290, 280, 216)),
+    element('player-info', 'playerInfo', 'classic', box(24, 126, 300, 72)),
+    element('progress', 'progress', 'classic', box(24, 78, 340, 28)),
+  ]),
+);

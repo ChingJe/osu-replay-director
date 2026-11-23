@@ -6,7 +6,6 @@
 
 import { Invalid } from '../../field-checks.ts';
 import type { AssetRef } from '../../asset-refs.ts';
-import type { VideoLayout } from '../../layout/layout.ts';
 import { editTimelineProblem } from '../check-edit-timeline.ts';
 import type { EditTimeline } from '../edit-timeline.ts';
 import { settleTimelineTransitions } from '../settle-transitions.ts';
@@ -22,6 +21,7 @@ import { setLinkFades, setMaster } from './mix.ts';
 import type { Outcome } from './outcome.ts';
 import { closeGap, rippleDelete } from './ripple.ts';
 import { setClip } from './set-clip.ts';
+import { setLook } from './set-look.ts';
 import { setClipSpeed } from './speed-clip.ts';
 import { splitAll, splitClips } from './split.ts';
 import type { EditContext, EditResult, TimelineEdit } from './timeline-edit.ts';
@@ -34,8 +34,7 @@ function assetsOf(timeline: Readonly<EditTimeline>): AssetRef[] {
   const assets = new Map<string, AssetRef>();
   for (const track of timeline.audio) {
     for (const clip of track.clips) {
-      if (clip.kind === 'media' && clip.source.kind === 'asset')
-        assets.set(clip.source.asset.sha256, clip.source.asset);
+      if (clip.kind === 'media') assets.set(clip.source.asset.sha256, clip.source.asset);
     }
   }
   return [...assets.values()];
@@ -87,6 +86,8 @@ function run(draft: Draft, edit: Readonly<TimelineEdit>): Outcome {
       return placeMedia(draft, edit);
     case 'setClip':
       return setClip(draft, edit);
+    case 'setLook':
+      return setLook(draft, edit);
     case 'setClipSpeed':
       return setClipSpeed(draft, edit);
     case 'addTransition':
@@ -117,16 +118,15 @@ function run(draft: Draft, edit: Readonly<TimelineEdit>): Outcome {
  */
 export function applyEdit(
   timeline: Readonly<EditTimeline>,
-  layout: Readonly<VideoLayout>,
   edit: Readonly<TimelineEdit>,
   context: Readonly<EditContext>,
 ): EditResult {
-  const draft = newDraft(timeline, layout, context);
+  const draft = newDraft(timeline, context);
   try {
     const outcome = run(draft, edit);
     verifyTracks(draft);
     settleTimelineTransitions(draft.tl);
-    const problem = editTimelineProblem(draft.tl, { layout, assets: assetsOf(draft.tl) });
+    const problem = editTimelineProblem(draft.tl, { looks: 'stored', assets: assetsOf(draft.tl) });
     if (problem !== null) refuse(`That would make the time line invalid: ${problem}`);
     return {
       ok: true,

@@ -14,6 +14,7 @@ import { clipEnd } from './clips.ts';
 import { structureTracks } from './structure-tracks.ts';
 import type {
   AudioTrack,
+  ClipTransform,
   EditTimeline,
   ElementClip,
   Group,
@@ -24,8 +25,12 @@ import type {
 
 /** A point of the time line: a point of its structure plus `offset` ms (either way). */
 export type ClipAnchor =
-  /** The start of the playfield track's first playfield clip; the end of its last playfield clip or failure effect. */
-  | { to: 'gameplayStart' | 'gameplayEnd'; offset: number }
+  /**
+   * The start of the playfield track's first playfield clip; the end of its last playfield clip
+   * or failure effect (`gameplayEnd`), or of its last playfield clip alone (`playEnd`: where a
+   * failed play stops, before the failure effect; the same as `gameplayEnd` for a passed play).
+   */
+  | { to: 'gameplayStart' | 'gameplayEnd' | 'playEnd'; offset: number }
   /** The start or end of the first card of `scene` on any video track. */
   | { to: 'sceneStart' | 'sceneEnd'; scene: SceneKind; offset: number }
   /** The video's start (0), or the end of the structure's last clip. */
@@ -48,7 +53,7 @@ export type LayoutPresetElementClip = Omit<ElementClip, 'start' | 'duration' | '
   replay: { offset: number } | null;
   timing: LayoutPresetClipTiming;
 };
-/** A saved sound clip of the user (a file, or a video element's sound), timed by `timing`. */
+/** A saved sound clip of the user (a file, or a video's sound), timed by `timing`. */
 export type LayoutPresetMediaClip = Omit<MediaAudioClip, 'start' | 'duration'> & {
   timing: LayoutPresetClipTiming;
 };
@@ -61,6 +66,11 @@ export type LayoutPresetMediaClip = Omit<MediaAudioClip, 'start' | 'duration'> &
 export interface LayoutPresetTrackPlace {
   role: 'background' | 'playfield' | 'cards' | 'gameplayAudio' | 'cardMusic';
   id: string;
+  /**
+   * Only on the playfield's place: the transform (place, scale, keyframes…) of the playfield's
+   * clips, from the first playfield clip of the track it was saved from.
+   */
+  transform?: ClipTransform;
 }
 
 /** A saved video track: its transitions are the ones between its saved clips (by their saved ids). */
@@ -82,9 +92,18 @@ export interface LayoutPresetTracks {
   links: Link[];
 }
 
+/** The element clips of saved `tracks`, track by track. */
+export function savedElementClips(tracks: Readonly<LayoutPresetTracks>): LayoutPresetElementClip[] {
+  return tracks.video.flatMap((track) => ('clips' in track ? track.clips : []));
+}
+
 /** The points anchors refer to, on one time line; null where the structure is missing. */
 export interface TimelineStructure {
-  gameplay: { start: number; end: number } | null;
+  /**
+   * The play: from the first playfield clip's start to the end of the last playfield clip or
+   * failure effect (`end`); `playEnd` is the end of the last playfield clip alone.
+   */
+  gameplay: { start: number; end: number; playEnd: number } | null;
   /** The first card of each kind on any video track. */
   scenes: Partial<Record<SceneKind, { start: number; end: number }>>;
   /** The end of the last clip of the background, playfield and cards tracks (0 without one). */
@@ -112,8 +131,9 @@ export function timelineStructure(timeline: Readonly<EditTimeline>): TimelineStr
         }
       } else if (track.id === ids.playfield) {
         if (clip.kind === 'playfield') {
-          structure.gameplay ??= { start: clip.start, end };
+          structure.gameplay ??= { start: clip.start, end, playEnd: end };
           structure.gameplay.end = end;
+          structure.gameplay.playEnd = end;
         } else if (clip.kind === 'fail' && structure.gameplay !== null) {
           structure.gameplay.end = end;
         }
@@ -123,7 +143,7 @@ export function timelineStructure(timeline: Readonly<EditTimeline>): TimelineStr
   return structure;
 }
 
-/** The structures a start can be in, the gameplay first, then the cards in time order. */
+/** The structures a start can be in, in time order: the gameplay and the cards. */
 function spans(structure: Readonly<TimelineStructure>) {
   const list: {
     start: number;
@@ -132,7 +152,8 @@ function spans(structure: Readonly<TimelineStructure>) {
   }[] = [];
   if (structure.gameplay !== null) {
     list.push({
-      ...structure.gameplay,
+      start: structure.gameplay.start,
+      end: structure.gameplay.end,
       anchor: (edge, offset) => ({
         to: edge === 'start' ? 'gameplayStart' : 'gameplayEnd',
         offset,
@@ -140,7 +161,6 @@ function spans(structure: Readonly<TimelineStructure>) {
     });
   }
   const scenes = Object.entries(structure.scenes) as [SceneKind, { start: number; end: number }][];
-  scenes.sort((a, b) => a[1].start - b[1].start);
   for (const [scene, span] of scenes) {
     list.push({
       ...span,
@@ -151,16 +171,17 @@ function spans(structure: Readonly<TimelineStructure>) {
       }),
     });
   }
-  return list;
+  return list.sort((a, b) => a.start - b.start);
 }
 
 /**
- * The anchors of a clip from `start` to `end` (video ms) on a time line of `structure`: its start
+ * The anchors of a clip from `start` to `end` (video ms) on a time line of `structure`. Its start
  * is anchored to the start of the structure it is in (the gameplay, from its start to the end of
  * the play or its failure effect; or a card); in no structure, to the end of the last one before it
- * (the start of the video when none is). Its end is anchored to the end of that same structure
- * when within a frame (`frameMs`) of it (a HUD over the whole play, an element over a whole card),
- * else kept as a length.
+ * (the start of the video when none is). Its end is anchored to the first of these that is within
+ * a frame (`frameMs`) of it: where the play stops (`playEnd`), the end of the gameplay, the end of
+ * the structure its start is in and of each card after it, in time order, and the end of the
+ * video; when none is, the end is kept as a length.
  */
 export function anchorsOf(
   structure: Readonly<TimelineStructure>,
@@ -169,23 +190,37 @@ export function anchorsOf(
 ): LayoutPresetClipTiming {
   const duration = { duration: clip.end - clip.start };
   const candidates = spans(structure);
-  const inside = candidates.find((span) => clip.start >= span.start && clip.start < span.end);
-  if (inside !== undefined) {
-    const start = inside.anchor('start', clip.start - inside.start);
-    const end =
-      Math.abs(clip.end - inside.end) <= frameMs
-        ? inside.anchor('end', clip.end - inside.end)
-        : duration;
-    return { start, end };
-  }
+  const insideAt = candidates.findIndex((span) => clip.start >= span.start && clip.start < span.end);
   let before: (typeof candidates)[number] | null = null;
-  for (const span of candidates) {
-    if (span.end <= clip.start && (before === null || span.end > before.end)) before = span;
+  if (insideAt < 0) {
+    for (const span of candidates) {
+      if (span.end <= clip.start && (before === null || span.end > before.end)) before = span;
+    }
   }
-  const start =
-    before === null
-      ? ({ to: 'videoStart', offset: clip.start } as const)
-      : before.anchor('end', clip.start - before.end);
+  let start: ClipAnchor;
+  if (insideAt >= 0) {
+    const inside = candidates[insideAt]!;
+    start = inside.anchor('start', clip.start - inside.start);
+  } else if (before === null) {
+    start = { to: 'videoStart', offset: clip.start };
+  } else {
+    start = before.anchor('end', clip.start - before.end);
+  }
+  const ends: { time: number; anchor: (offset: number) => ClipAnchor }[] = [];
+  if (structure.gameplay !== null) {
+    ends.push({ time: structure.gameplay.playEnd, anchor: (offset) => ({ to: 'playEnd', offset }) });
+    ends.push({ time: structure.gameplay.end, anchor: (offset) => ({ to: 'gameplayEnd', offset }) });
+  }
+  for (const span of insideAt >= 0 ? candidates.slice(insideAt) : candidates) {
+    if (insideAt < 0 && span.start < clip.start) continue;
+    ends.push({ time: span.end, anchor: (offset) => span.anchor('end', offset) });
+  }
+  ends.push({ time: structure.videoEnd, anchor: (offset) => ({ to: 'videoEnd', offset }) });
+  for (const end of ends) {
+    if (Math.abs(clip.end - end.time) <= frameMs) {
+      return { start, end: end.anchor(clip.end - end.time) };
+    }
+  }
   return { start, end: duration };
 }
 
@@ -200,10 +235,17 @@ function anchorTime(
     case 'videoEnd':
       return structure.videoEnd + anchor.offset;
     case 'gameplayStart':
-    case 'gameplayEnd': {
+    case 'gameplayEnd':
+    case 'playEnd': {
       const span = structure.gameplay;
       if (span === null) return null;
-      return (anchor.to === 'gameplayStart' ? span.start : span.end) + anchor.offset;
+      const at =
+        anchor.to === 'gameplayStart'
+          ? span.start
+          : anchor.to === 'playEnd'
+            ? span.playEnd
+            : span.end;
+      return at + anchor.offset;
     }
     case 'sceneStart':
     case 'sceneEnd': {

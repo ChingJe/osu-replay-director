@@ -10,6 +10,7 @@
 
 import { TIME_EPSILON, fitFades } from '../clips.ts';
 import { hasSpeed, noSpeedReason, speedOf } from '../clip-speed.ts';
+import { elementClipFile } from '../element-look.ts';
 import type { SpeedClip } from '../clip-speed.ts';
 import { CLIP_SPEED_LIMITS, MIN_CLIP_MS } from '../limits.ts';
 import { endOf, partnersOf, placeOf, quoted, refuse, touch } from './draft.ts';
@@ -22,27 +23,12 @@ function inPointOf(clip: Readonly<SpeedClip>): number {
   return clip.kind === 'element' ? clip.media.inPoint : clip.inPoint;
 }
 
-/** The video element behind a clip's file: the clip's own, or the one a media sound plays the sound of. */
-function elementOf(draft: Draft, clip: Readonly<SpeedClip>) {
-  const id =
-    clip.kind === 'element'
-      ? clip.elementId
-      : clip.source.kind === 'element'
-        ? clip.source.elementId
-        : null;
-  return draft.layout.elements.find((candidate) => candidate.id === id);
-}
-
 /** The file ms a clip's file has, or undefined when it is not known or the clip loops (no end to reach). */
 function fileLimit(draft: Draft, clip: Readonly<SpeedClip>): number | undefined {
-  const element = elementOf(draft, clip);
-  const loops =
-    clip.kind === 'media' ? clip.loop : element === undefined || element.options['loop'] !== false;
+  const loops = clip.kind === 'media' ? clip.loop : clip.options['loop'] !== false;
   if (loops) return undefined;
-  let hash: unknown;
-  if (clip.kind === 'media' && clip.source.kind === 'asset') hash = clip.source.asset.sha256;
-  else hash = element?.options['file'];
-  return typeof hash === 'string' ? draft.ctx.mediaLengths.get(hash) : undefined;
+  const hash = clip.kind === 'media' ? clip.source.asset.sha256 : elementClipFile(clip);
+  return hash === null ? undefined : draft.ctx.mediaLengths.get(hash);
 }
 
 /** How long `clip` may be without passing the next clip of its track, video ms. */
@@ -64,15 +50,15 @@ function unitsOf(draft: Draft, ids: readonly string[], alone: boolean): SpeedCli
   for (const id of ids) {
     if (seen.has(id)) continue;
     const own = placeOf(draft, id).clip;
-    if (!hasSpeed(draft.layout, own)) {
-      refuse(`${quoted(draft, own)} has no speed: ${noSpeedReason(draft.layout, own)}`);
+    if (!hasSpeed(own)) {
+      refuse(`${quoted(draft, own)} has no speed: ${noSpeedReason(own)}`);
     }
     const unit: SpeedClip[] = [own];
     seen.add(id);
     if (!alone) {
       for (const partner of partnersOf(draft, id)) {
         const clip = placeOf(draft, partner).clip;
-        if (seen.has(partner) || !hasSpeed(draft.layout, clip)) continue;
+        if (seen.has(partner) || !hasSpeed(clip)) continue;
         seen.add(partner);
         unit.push(clip);
       }

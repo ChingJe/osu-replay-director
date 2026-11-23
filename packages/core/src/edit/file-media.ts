@@ -1,15 +1,15 @@
 /**
- * The files of the user as items to put on the time line (`placeMedia`): a picture or a video that
- * the layout already shows as an element, and a sound file. An item says what to play and for how
- * long; `fileMediaClips` makes its clips the way a video editor puts a file on the time line: the
- * picture once, and one sound clip for each sound track chosen. `placeMedia` (ops/place-media.ts)
- * finds their tracks.
+ * The files of the user as items to put on the time line (`placeMedia`): a picture or a video, and
+ * a sound file. An item says what to play and for how long; `fileMediaClips` makes its clips the
+ * way a video editor puts a file on the time line: the picture once (a clip of its own look: the
+ * type's default style with the file in it), and one sound clip for each sound track chosen.
+ * `placeMedia` (ops/place-media.ts) finds their tracks.
  */
 
 import type { AssetRef } from '../asset-refs.ts';
-import type { PlacedElement, VideoLayout } from '../layout/layout.ts';
 import type { SoundChoice } from '../media/inspection.ts';
 import { AUDIO_DEFAULTS, CLIP_DEFAULTS, restingTransform } from './element-tracks.ts';
+import { newElementLook } from './element-look.ts';
 import type { NewClip } from './ops/timeline-edit.ts';
 import type { ProjectMedia } from './project-media.ts';
 
@@ -48,12 +48,12 @@ export type MediaItem =
 /** One file of the user: a picture or video, or a sound file. */
 export type FileItem =
   /**
-   * A picture or video element of the layout (added before the edit): its clip plays `duration`
-   * ms of the file from `inPoint`, and each of `sounds` is a clip of the video's sound.
+   * A picture or a video: its clip plays `duration` ms of the file from `inPoint`, and each of
+   * `sounds` is a clip of the video's sound.
    */
   | {
-      kind: 'element';
-      elementId: string;
+      kind: 'picture' | 'video';
+      asset: AssetRef;
       inPoint: number;
       /** Video ms the clip lasts (the file plays `duration × speed` ms). */
       duration: number;
@@ -122,37 +122,33 @@ function soundClip(
 
 /**
  * The clips of a picture, video or sound file starting at video time `at`. A picture or video
- * is one clip that shows the element as the layout has it; a sound is a clip for each track.
- * `null` when the layout has no such element.
+ * is one clip that shows the file in the type's default style; a sound is a clip for each track.
+ * `null` when the type has no style that shows a file.
  */
-export function fileMediaClips(
-  item: FileItem,
-  layout: Readonly<VideoLayout>,
-  at: number,
-): FileMediaClips | null {
+export function fileMediaClips(item: FileItem, at: number): FileMediaClips | null {
+  const source = { kind: 'asset' as const, asset: item.asset };
   if (item.kind === 'sound') {
-    const source = { kind: 'asset' as const, asset: item.asset };
     return {
       video: [],
       audio: item.sounds.map((pick) => [soundClip(pick, source, at, item.inPoint, item.duration)]),
     };
   }
-  const element: PlacedElement | undefined = layout.elements.find(
-    (entry) => entry.id === item.elementId,
-  );
-  if (element === undefined) return null;
-  const source = { kind: 'element' as const, elementId: item.elementId };
+  const type = item.kind === 'picture' ? 'image' : 'video';
+  const look = newElementLook(type, item.asset);
+  if (look === null) return null;
   return {
     video: [
       {
         kind: 'element',
         start: at,
         ...CLIP_DEFAULTS,
-        elementId: item.elementId,
+        type,
+        ...look,
+        anchor: 'auto',
         duration: item.duration,
         replay: null,
         media: { inPoint: item.inPoint, speed: item.speed ?? 1 },
-        transform: restingTransform(element.rect, element.rotation, element.opacity),
+        transform: restingTransform(),
       },
     ],
     audio: item.sounds.map((pick) => [

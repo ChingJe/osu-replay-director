@@ -7,11 +7,19 @@
  */
 
 import type { ProcessedBeatmap } from '../objects/types.ts';
+import type { ElementType } from '../styles/element-types.ts';
 import { countdownSections } from '../game/countdown-sections.ts';
 import { skipTargetTime } from '../game/game.ts';
 import { clipEnd } from './clips.ts';
 import type { EditTimeline, ElementClip, PlayfieldClip } from './edit-timeline.ts';
 import type { Appearances, BeatmapSpan } from './play-facts.ts';
+
+/**
+ * The element types that are seen only at times (`playAppearances` gives their times): a layout
+ * preset saves their clips as one over the whole play and lays them over the times of the play it
+ * is put on.
+ */
+export const SEEN_AT_TIMES: readonly ElementType[] = ['skip', 'countdown'];
 
 /**
  * When the elements that are not always on screen can be seen in an attempt of `beatmap` that
@@ -44,7 +52,7 @@ export function playfieldVideoSpans(
 }
 
 /** The video times from `start` at which a clip reading the replay over `[from, to)` is at the beatmap times `spans`. */
-function replayVideoSpans(
+export function replayVideoSpans(
   start: number,
   from: number,
   to: number,

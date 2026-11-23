@@ -1,22 +1,23 @@
 /**
- * The files a video's styles name by the hash of their content: the pictures (and later videos)
- * of the layout's elements and the files of the scenes' cards, by their `asset` options. Layout
- * presets and export jobs list exactly these files (see `LayoutPreset.assets`,
- * `ExportLook.assets`). Elements and scenes go through one collector, so that a style gets the
- * same treatment wherever it is used.
+ * The files a video's styles name by the hash of their content: the pictures and videos of the
+ * element clips and the files of the scenes' cards, by their `asset` options. Layout presets and
+ * export jobs list exactly these files (see `LayoutPreset.assets`, `ExportLook.assets`). Clips and
+ * scenes go through one collector, so that a style gets the same treatment wherever it is used.
  */
 
 import { ASSET_KEY } from '../asset-refs.ts';
 import type { AssetType } from '../asset-refs.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import { BUILTIN_STYLES } from '../style-pack/builtin-styles.ts';
-import type { StyleRegistry } from '../styles/registry.ts';
-import type { VideoLayout } from './layout.ts';
+import type { StyleRegistry } from './registry.ts';
 
-/** What names files by styles: the layout's elements, the scenes' cards and the thumbnail's style (each optional). */
+/** What names files by styles: element clips, the scenes' cards and the thumbnail's style (each optional). */
 export interface AssetUsers {
-  readonly layout?: Readonly<VideoLayout> | undefined;
-  /** Each scene's style and option values (a `SceneChoice`; the layout does not import the scenes). */
+  /** The element clips of a time line (only their style and options are read). */
+  readonly clips?:
+    | readonly Readonly<{ styleId: string; options: Readonly<Record<string, unknown>> }>[]
+    | undefined;
+  /** Each scene's style and option values (a `SceneChoice`; the styles do not import the scenes). */
   readonly scenes?:
     | Readonly<
         Partial<
@@ -60,7 +61,7 @@ export function choiceWithoutAsset<T extends SceneChoiceOptions>(
 }
 
 /**
- * The files the layout's elements, the scenes and the thumbnail's style name: by asset options of styles `registry` has (`known`,
+ * The files the element clips, the scenes and the thumbnail's style name: by asset options of styles `registry` has (`known`,
  * with the kinds of file every option naming it accepts: a file named by several options must
  * suit all of them, whatever the order of the elements), and by option values in the form of a
  * hash under keys no known style has (`possible`: options of a style this version does not
@@ -89,7 +90,7 @@ export function assetReferences(
       }
     }
   };
-  for (const element of users.layout?.elements ?? []) collect(element.styleId, element.options);
+  for (const clip of users.clips ?? []) collect(clip.styleId, clip.options);
   for (const scene of Object.values(users.scenes ?? {})) collect(scene.styleId, scene.options);
   if (users.thumb !== undefined) collect(users.thumb.styleId, users.thumb.options);
   return { known, possible };
@@ -109,8 +110,8 @@ export function layoutAssetHashes(
 }
 
 /**
- * The hashes of the files the elements and scenes of `users` name (by asset options of styles
- * `registry` has; a hidden element's too, since a clip of the time line can show it): the files
+ * The hashes of the files the clips and scenes of `users` name (by asset options of styles
+ * `registry` has): the files
  * an export job lists, and needs.
  */
 export function jobAssetHashes(
