@@ -60,7 +60,10 @@ async function started(kinds: string[], answer: unknown = null) {
       removeAttribute: () => {},
       getBoundingClientRect: () => ({ width: 0, height: 0 }),
     },
-    state: { timeline: { video: [], audio: [], groups: [], clockRate: 1 } },
+    state: {
+      timeline: { video: [], audio: [], groups: [], clockRate: 1 },
+      project: { gameplay: {} },
+    },
     facts: {},
     playback: () => ({
       parts: {},

@@ -109,7 +109,6 @@ describe('ungroup', () => {
       null,
       true,
       true,
-      false,
       null,
     ]);
     expect(cam.priority).toBe(7);

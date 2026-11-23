@@ -55,7 +55,7 @@ function setUp() {
       removeAttribute: () => {},
       getBoundingClientRect: () => ({ width: 0, height: 0 }),
     },
-    state: {},
+    state: { project: { gameplay: {} } },
     facts: {},
     playback: () => ({
       parts: {},
