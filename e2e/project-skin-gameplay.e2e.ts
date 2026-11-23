@@ -174,7 +174,6 @@ describe('Skip intro', () => {
     await reloaded();
     const off = await jobNow();
     expect(off.look.gameplay.skipIntro).toBe(false);
-    console.log('SKIP', playStart(on), playStart(off));
     expect(playStart(off)).toBeLessThan(playStart(on));
     await undo();
     await reloaded();
@@ -187,6 +186,10 @@ describe('the settings and the reset', () => {
   it('do not change an open project, and the reset goes to the settings’ values in one step', async () => {
     await page.locator(CURSOR).fill('1.5');
     await reloaded();
+    // Out of the studio (E), then out of the player (Esc).
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press('KeyE');
+    await page.waitForSelector('.playback:not([data-studio])');
     await page.keyboard.press('Escape');
     await page.waitForSelector('#beatmap-sets[data-state="ready"]');
     // Another cursor size in the settings: the project keeps its own.
