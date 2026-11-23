@@ -148,7 +148,11 @@ describe('the versions of a play', () => {
     // which can hold a measure that came while the first file was being written and that the
     // file takes with its next write. It is a cache, not part of what the version holds.
     const [first, second] = await Promise.all([fileOf(firstId), fileOf(secondId)]);
-    expect({ ...second.project, loudness: null }).toEqual({ ...first.project, loudness: null });
+    const withoutMeasure = (stored: { project: unknown }): object => ({
+      ...(stored.project as object),
+      loudness: null,
+    });
+    expect(withoutMeasure(second)).toEqual(withoutMeasure(first));
     expect(versions[0]!.meta!.plays).toEqual(versions[1]!.meta!.plays);
     expect(await chipState()).toBe('saved');
   });
