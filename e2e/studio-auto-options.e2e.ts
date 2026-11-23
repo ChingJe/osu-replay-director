@@ -90,10 +90,8 @@ describe("Auto's options in the studio", () => {
       ruler.x + (playStart(await savedTimeline(page)) + 4000) * px,
       ruler.y + ruler.height / 2,
     );
-    await expect
-      .poll(() => page.evaluate(() => window.__ordTestPreview!.time()))
-      .toBeGreaterThan(playStart(await savedTimeline(page)) + 3000);
-    const paused = await waitForPlayback(page, (state) => !state.playing);
+    // The player's time follows the preview's: the play's own time, from its start.
+    const paused = await waitForPlayback(page, (state) => !state.playing && state.time > 3000);
     const original = await monitorPicture();
     await page.click('[data-player="auto-options"]');
     await page.waitForSelector('.natural-panel-host[data-open]', { state: 'visible' });
