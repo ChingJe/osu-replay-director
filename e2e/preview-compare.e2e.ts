@@ -14,7 +14,7 @@ import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { solidPng } from '../test-support/images.ts';
 import { makeVideo } from './test-videos.ts';
 import { onHostGpu } from '../test-support/e2e-display.ts';
-import { answerImportDialog, invoke } from './launch.ts';
+import { invoke } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import {
   comparePreviewWithExport,
@@ -28,6 +28,7 @@ import type { Comparison } from './preview-rig.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { savedProject, savedProjectWhen } from './saved.ts';
 import { saveShot } from './shots.ts';
+import { addMediaElement } from './studio-elements.ts';
 
 /** The time the page is given to notice a file that is gone, after its window gets the focus. */
 const FOCUS_REFRESH_MS = 2000;
@@ -188,27 +189,13 @@ describe('the preview of a clip that fades', () => {
 const BOX = { x: 0, y: 120, width: 480, height: 270 };
 
 /**
- * Adds a custom element of `kind` in the studio, chooses `file` for it through the open dialog
- * (shown as `name`) and gives it a box; resolves to its id and the project saved with it.
+ * Adds the picture or video `file` in the studio from the Media tab and gives its element a box;
+ * resolves to its id and the project saved with it.
  */
 async function addElement(
-  kind: 'video' | 'image',
   file: string,
-  name: string,
 ): Promise<{ id: string; timeline: EditTimeline; sha: string }> {
-  await page.click('[data-tab="elements"]');
-  await page.dblclick(`[data-add-custom="${kind}"]`);
-  const shown = await page.waitForFunction(() => {
-    const text = document.querySelector('.studio-insp__kind')?.textContent ?? '';
-    return text.includes('custom-') ? text : null;
-  });
-  const id = (await shown.jsonValue())!.split('·')[1]!.trim();
-  await answerImportDialog(launched.app, [file]);
-  await page.click('[data-asset-pick="file"]');
-  await page.waitForFunction(
-    (wanted) => document.querySelector('[data-field="option-file-name"]')?.textContent === wanted,
-    name,
-  );
+  const id = await addMediaElement(launched, file);
   await page.evaluate((box) => {
     for (const [field, value] of [
       ['transform-x', box.x],
@@ -256,7 +243,7 @@ describeWithFfmpeg('the preview of a video element', () => {
       () => undefined,
       () => {},
     );
-    const saved = await addElement('video', path.join(videos, 'Colours.mp4'), 'Colours.mp4');
+    const saved = await addElement(path.join(videos, 'Colours.mp4'));
     from = onFrameGrid(playStart(saved.timeline) + 1000);
     videoHash = saved.sha;
     await expectSame(from, comparison);
@@ -297,7 +284,7 @@ describeWithFfmpeg('the preview of a video element', () => {
   it('draws the placeholder of a picture whose file is missing as the export does', async () => {
     const png = path.join(launched.tempDir, 'banner.png');
     await writeFile(png, solidPng(64, 36, [200, 40, 40, 255]));
-    const added = await addElement('image', png, 'banner.png');
+    const added = await addElement(png);
     // The file is taken out of the library, as when the folder is cleaned outside the application.
     await rm(path.join(launched.dataDir, 'assets', `${added.sha}.png`));
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));
@@ -314,6 +301,62 @@ describeWithFfmpeg('the preview of a video element', () => {
     await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
     const { unequal } = await comparePreviewWithExport(page, from, comparison);
     expect(unequal).toEqual([]);
+  }, 900_000);
+});
+
+describe('the stacking of tracks', () => {
+  it('draws a higher track in front, in the preview and in the export, and a lower one behind', async () => {
+    const red = path.join(launched.tempDir, 'stack-red.png');
+    const blue = path.join(launched.tempDir, 'stack-blue.png');
+    await writeFile(red, solidPng(64, 36, [220, 30, 30, 255]));
+    await writeFile(blue, solidPng(64, 36, [30, 30, 220, 255]));
+    // Both pictures get the same box, so one covers the other; blue is added last: its track is higher.
+    const first = await addElement(red);
+    const second = await addElement(blue);
+    const from = onFrameGrid(playStart(second.timeline) + 1000);
+    const comparison: Comparison = {
+      span: 2000,
+      scenarios: [{ name: 'stacked pictures', at: 1000 }],
+    };
+    const centre = (pixels: Buffer): [number, number, number] => {
+      const at = ((BOX.y + BOX.height / 2) * 1920 + (BOX.x + BOX.width / 2)) * 4;
+      return [pixels[at]!, pixels[at + 1]!, pixels[at + 2]!];
+    };
+    const trackOf = (project: { timeline: EditTimeline }, id: string) =>
+      project.timeline.video.findIndex((track) =>
+        track.clips.some((clip) => clip.kind === 'element' && clip.elementId === id),
+      );
+    const show = async (swap: boolean): Promise<void> => {
+      await openStudioWith(
+        page,
+        false,
+        () => undefined,
+        (project) => {
+          if (swap) {
+            const a = trackOf(project, first.id);
+            const b = trackOf(project, second.id);
+            [project.timeline.video[a], project.timeline.video[b]] = [
+              project.timeline.video[b]!,
+              project.timeline.video[a]!,
+            ];
+          }
+          project.inOut = { in: from, out: from + comparison.span };
+        },
+      );
+      await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
+    };
+    await show(false);
+    expect(trackOf((await savedProject(page)).project, second.id)).toBeGreaterThan(
+      trackOf((await savedProject(page)).project, first.id),
+    );
+    let [r, , b] = centre(await previewPixels(page, from + 1000));
+    expect(b, 'the higher track (blue) is in front').toBeGreaterThan(r + 100);
+    expect((await comparePreviewWithExport(page, from, comparison)).unequal).toEqual([]);
+    // The two tracks change places: red is in front now.
+    await show(true);
+    [r, , b] = centre(await previewPixels(page, from + 1000));
+    expect(r, 'the higher track (red) is in front').toBeGreaterThan(b + 100);
+    expect((await comparePreviewWithExport(page, from, comparison)).unequal).toEqual([]);
   }, 900_000);
 });
 

@@ -20,7 +20,7 @@ import { makePng } from '../test-support/images.ts';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { nextFrames, waitForStableLayout } from './layout.ts';
-import { addElement, choosePicture, openAutoStudio, placeElement } from './studio-elements.ts';
+import { addElement, addMediaElement, openAutoStudio, placeElement } from './studio-elements.ts';
 import { makeVideo } from './test-videos.ts';
 import { rulerBox, savedTimeline } from './timeline-parts.ts';
 import { saveShot } from './shots.ts';
@@ -208,10 +208,8 @@ beforeAll(async () => {
     ),
   );
   await openAutoStudio(launched);
-  const cam = await addElement(page, 'video');
-  await choosePicture(launched.app, page, video, 'Webcam.mp4');
-  const picture = await addElement(page, 'image');
-  await choosePicture(launched.app, page, border, 'Frame.png');
+  const cam = await addMediaElement(launched, video);
+  const picture = await addMediaElement(launched, border);
   webcam = (await clipOfElement(cam)).id;
   frame = (await clipOfElement(picture)).id;
   // The playhead a little way into the play, where the HUD and the added clips are all there.
@@ -433,7 +431,7 @@ describeWithFfmpeg('picking and dragging on the monitor', () => {
     await click(MIDDLE);
     await click(BORDER, { modifiers: ['Control'] });
     await expect.poll(async () => new Set(await selected()).size).toBe(2);
-    await page.keyboard.press('Control+KeyG');
+    await page.click('[data-studio="group"]');
     // The new group's name is typed at once.
     await page.waitForSelector('input.tl-rename');
     await page.keyboard.press('Enter');
@@ -719,8 +717,7 @@ describeWithFfmpeg('picking and dragging on the monitor', () => {
       big,
       makePng(side, side, () => [0, 0, 0, 0], { idat: deflateSync(raw) }),
     );
-    const id = await addElement(page, 'image');
-    await choosePicture(launched.app, page, big, 'Big.png');
+    const id = await addMediaElement(launched, big);
     // Stretched over a box of 1600×600 at (160, 100): the border is 15 of its pixels wide.
     await page.evaluate(() => {
       for (const [field, value] of [

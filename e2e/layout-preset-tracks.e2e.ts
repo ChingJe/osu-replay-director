@@ -25,7 +25,7 @@ import type { ImportedPlay } from './export-run.ts';
 import { invoke, launchApp, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
-import { addElement, choosePicture, openReplayStudio } from './studio-elements.ts';
+import { addElement, addMediaElement, openReplayStudio } from './studio-elements.ts';
 import { savedTimeline, savedWhen, xOfTime } from './timeline-parts.ts';
 import { makeVideo } from './test-videos.ts';
 import { saveShot } from './shots.ts';
@@ -164,8 +164,7 @@ describeWithLocalData(
         );
         await openReplayStudio(page, first);
         // A video element that mixes its sound in, and two texts.
-        video = await addElement(page, 'video');
-        await choosePicture(launched.app, page, path.join(videos, 'Colours.mp4'), 'Colours.mp4');
+        video = await addMediaElement(launched, path.join(videos, 'Colours.mp4'));
         await page.click('[data-segmented="option-audio"] [data-value="mix"]');
         trimmed = await addElement(page, 'text');
         whole = await addElement(page, 'text');
@@ -179,7 +178,7 @@ describeWithLocalData(
         await page.locator(heads[0]!).click();
         for (const head of heads.slice(1))
           await page.locator(head).click({ modifiers: ['Control'] });
-        await page.keyboard.press('Control+KeyG');
+        await page.click('[data-studio="group"]');
         await page.waitForSelector('input.tl-rename');
         await page.keyboard.type('Cam');
         await page.keyboard.press('Enter');

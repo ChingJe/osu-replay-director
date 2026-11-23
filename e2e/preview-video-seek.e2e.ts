@@ -16,7 +16,7 @@ import { sleep } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForPreview } from './preview-rig.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
-import { addElement, choosePicture, savedElementClip } from './studio-elements.ts';
+import { addMediaElement, savedElementClip } from './studio-elements.ts';
 import { ffmpeg } from './test-videos.ts';
 import { rulerBox, xOfTime } from './timeline-parts.ts';
 
@@ -162,8 +162,7 @@ beforeAll(async () => {
     () => {},
   );
   await page.setViewportSize({ width: 1920, height: 1080 });
-  id = await addElement(page, 'video');
-  await choosePicture(launched.app, page, path.join(videos, 'Frames.mp4'), 'Frames.mp4');
+  id = await addMediaElement(launched, path.join(videos, 'Frames.mp4'));
   await page.evaluate((box) => {
     for (const [field, value] of [
       ['transform-x', box.x],

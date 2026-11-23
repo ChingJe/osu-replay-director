@@ -1,6 +1,6 @@
 // Helpers of the end-to-end tests that add elements in the studio: a synthetic map played by Auto
-// opened in the studio, elements added from the Elements tab and placed with the inspector, their
-// pictures chosen through the open dialog (answered by the test), and the export job the player
+// opened in the studio, text elements added from the Elements tab, pictures and videos added from the Media tab and
+// placed with the inspector, and the export job the player
 // queues.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -8,9 +8,10 @@ import type { ExportJob, PlacedElement } from '@ord/core';
 import type { ElementClip } from '@ord/core/edit';
 import type { ElectronApplication, Page } from 'playwright';
 import { makeZip } from '../test-support/archives.ts';
-import { answerImportDialog, invoke } from './launch.ts';
+import { answerImportDialog, invoke, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import type { ImportedPlay } from './export-run.ts';
+import { addFileThroughPanel, putRowOnTimeline } from './media-panel.ts';
 import { waitForPlayback } from './player.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { savedProject, savedProjectWhen } from './saved.ts';
@@ -91,8 +92,8 @@ export async function savedLayout(page: Page): Promise<PlacedElement[]> {
   return (await savedProject(page)).project.layout.elements;
 }
 
-/** Adds an element of `type` from the Elements tab; resolves to its id. */
-export async function addElement(page: Page, type: 'text' | 'image' | 'video'): Promise<string> {
+/** Adds a text element from the Elements tab; resolves to its id. */
+export async function addElement(page: Page, type: 'text'): Promise<string> {
   const before = await page
     .locator('.studio-insp__kind')
     .textContent({ timeout: 100 })
@@ -104,6 +105,26 @@ export async function addElement(page: Page, type: 'text' | 'image' | 'video'): 
     return shown !== null && shown !== last && shown.includes('custom-') ? shown : null;
   }, before);
   return (await kind.jsonValue())!.split('·')[1]!.trim();
+}
+
+/**
+ * Adds the picture or video `file` to the project as a user does: Add file… in the Media tab (the
+ * import panel confirms it), then the row's Add button puts it on the timeline at the playhead.
+ * Resolves to the id of the element it made, selected in the studio.
+ */
+export async function addMediaElement(launched: LaunchedApp, file: string): Promise<string> {
+  const { page } = launched;
+  const known = new Set((await savedLayout(page)).map((element) => element.id));
+  await page.click('[data-tab="media"]');
+  await addFileThroughPanel(launched, file);
+  await putRowOnTimeline(page, path.basename(file));
+  const added = await until(
+    async () => (await savedLayout(page)).find((element) => !known.has(element.id)),
+    (element) => element !== undefined,
+    { timeoutMs: 60_000 },
+  );
+  await selectElement(page, added!.id);
+  return added!.id;
 }
 
 /** Chooses `file` (named `name`) for the selected element's picture or video, through the open dialog. */

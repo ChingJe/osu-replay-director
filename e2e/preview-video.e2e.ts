@@ -21,7 +21,7 @@ import { waitForPlayback } from './player.ts';
 import { FRAME_MS, onFrameGrid, previewHash, waitForPreview } from './preview-rig.ts';
 import { savedProjectWhen } from './saved.ts';
 import {
-  addElement,
+  addMediaElement,
   choosePicture,
   openAutoStudio,
   playerJob,
@@ -195,7 +195,7 @@ async function editedBoxIsTheExports(
     ...job.output,
     folder: path.join(launched.tempDir, 'out'),
     fileNameTemplate: `compare-${name}`,
-    range: { start: first, end: first + 1700, fadeMs: 0 },
+    range: { start: first, end: first + 1700 },
   };
   const item = await runExport(page, job);
   expect(item.error).toBeNull();
@@ -242,7 +242,7 @@ beforeAll(async () => {
   ]);
   await openAutoStudio(launched);
   await page.setViewportSize({ width: 1920, height: 1080 });
-  id = await addElement(page, 'video');
+  id = await addMediaElement(launched, path.join(videos, 'Colours.mp4'));
   // A new video plays once; these checks follow the colours as it loops.
   await page.click('[data-switch="option-loop"]');
   await page.waitForFunction(

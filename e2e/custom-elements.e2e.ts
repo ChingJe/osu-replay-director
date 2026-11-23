@@ -18,7 +18,7 @@ import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import {
   addElement,
-  choosePicture as pickPicture,
+  addMediaElement,
   openAutoStudio,
   placeElement,
   playerJob,
@@ -58,12 +58,8 @@ let pictures: string;
 const shot = (name: string, target: Page = page): Promise<unknown> =>
   saveShot(target, name, { stable: ['.playback-stage canvas', '[data-studio="library"]'] });
 
-/** Adds an element of `type` from the Elements tab; resolves to its id. */
-const add = (type: 'text' | 'image'): Promise<string> => addElement(page, type);
-
-/** Chooses `file` for the selected element's picture, through the open dialog. */
-const choosePicture = (file: string, name: string): Promise<void> =>
-  pickPicture(launched.app, page, file, name);
+/** Adds a text element from the Elements tab; resolves to its id. */
+const add = (type: 'text'): Promise<string> => addElement(page, type);
 
 /** Moves the selected element `id`'s box to (`x`, `y`) (see `placeElement`). */
 const place = (id: string, x: number, y: number): Promise<void> => placeElement(page, id, x, y);
@@ -99,14 +95,12 @@ describeWithFfmpeg('elements of the user', () => {
     );
     await shot('custom-text');
 
-    const banner = await add('image');
-    await choosePicture(path.join(pictures, 'Banner.png'), 'Banner.png');
+    const banner = await addMediaElement(launched, path.join(pictures, 'Banner.png'));
     // Below the text, out of its way.
     await place(banner, 1100, 720);
     await shot('custom-image');
 
-    const walker = await add('image');
-    await choosePicture(path.join(pictures, 'walker.gif'), 'walker.gif');
+    const walker = await addMediaElement(launched, path.join(pictures, 'walker.gif'));
     // Bottom left, out of the others' way.
     await place(walker, 300, 700);
 

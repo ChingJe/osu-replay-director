@@ -333,8 +333,8 @@ export function roundRect(rect: Readonly<LayoutRect>): LayoutRect {
   };
 }
 
-/** The kinds of element the studio's library adds for the user. */
-export const ADDED_TYPES = ['text', 'image', 'video'] as const;
+/** The kinds of element the user adds: text from the Elements tab, pictures and videos from files. */
+const ADDED_TYPES = ['text', 'image', 'video'] as const;
 export type AddedType = (typeof ADDED_TYPES)[number];
 
 /** The shortest side of the box of an added picture or video, reference pixels. */

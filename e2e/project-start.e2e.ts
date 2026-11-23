@@ -23,7 +23,7 @@ import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import {
   addElement,
-  choosePicture,
+  addMediaElement,
   openReplayStudio,
   placeElement,
   selectElement,
@@ -142,8 +142,7 @@ describeWithLocalData(
           ['-c:a', 'aac'],
         );
         await openReplayStudio(page, first);
-        video = await addElement(page, 'video');
-        await choosePicture(launched.app, page, path.join(videos, 'Colours.mp4'), 'Colours.mp4');
+        video = await addMediaElement(launched, path.join(videos, 'Colours.mp4'));
         await page.click('[data-segmented="option-audio"] [data-value="mix"]');
         text = await addElement(page, 'text');
         await savedWhen(page, (timeline) =>

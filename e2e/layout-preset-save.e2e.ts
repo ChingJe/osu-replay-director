@@ -17,7 +17,7 @@ import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { waitForPlayback } from './player.ts';
 import { savedProject, savedProjectWhen, layoutPresetNamed } from './saved.ts';
-import { addElement, choosePicture, playerJob, selectElement } from './studio-elements.ts';
+import { addMediaElement, playerJob, selectElement } from './studio-elements.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { makeVideo } from './test-videos.ts';
 import { saveShot } from './shots.ts';
@@ -125,13 +125,7 @@ describeWithFfmpeg('a layout preset saved with a video left out', () => {
     bar = (await drawn(BAR)).box;
     await page.keyboard.press('KeyE');
     await page.waitForSelector('.playback[data-studio]');
-    video = await addElement(page, 'video');
-    await choosePicture(
-      launched.app,
-      page,
-      path.join(launched.tempDir, 'videos', 'Colours.mp4'),
-      'Colours.mp4',
-    );
+    video = await addMediaElement(launched, path.join(launched.tempDir, 'videos', 'Colours.mp4'));
     // Its clip is taken off the time line: nothing of it shows.
     const clip = clipsOf((await savedProject(page)).project.timeline, video)[0]!;
     await page.click(`[data-clip="${clip.id}"]`);
@@ -219,12 +213,9 @@ describeWithFfmpeg('a layout preset saved with a video left out', () => {
   it('leaves out an element of which no clip is ticked, without being asked about the element', async () => {
     await page.keyboard.press('KeyE');
     await page.waitForSelector('.playback[data-studio]');
-    const another = await addElement(page, 'video');
-    await choosePicture(
-      launched.app,
-      page,
+    const another = await addMediaElement(
+      launched,
       path.join(launched.tempDir, 'videos', 'Colours.mp4'),
-      'Colours.mp4',
     );
     await savedProjectWhen(page, (saved) => clipsOf(saved.project.timeline, another).length > 0);
     await page.click('[data-tab="layouts"]');

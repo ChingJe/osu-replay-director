@@ -14,7 +14,7 @@ import { solidPng } from '../test-support/images.ts';
 import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { patchSavedProject, savedProjectWhen, layoutPresetNamed } from './saved.ts';
-import { addElement, choosePicture, openAutoStudio } from './studio-elements.ts';
+import { addMediaElement, openAutoStudio } from './studio-elements.ts';
 import { waitForStableLayout } from './layout.ts';
 import { saveShot } from './shots.ts';
 
@@ -86,10 +86,8 @@ describe('the files a saved layout preset packs', () => {
     await mkdir(pictures, { recursive: true });
     await writeFile(path.join(pictures, 'a.png'), solidPng(64, 64, [200, 30, 30, 255]));
     await writeFile(path.join(pictures, 'b.png'), solidPng(96, 64, [30, 200, 30, 255]));
-    aId = await addElement(page, 'image');
-    await choosePicture(launched.app, page, path.join(pictures, 'a.png'), 'a.png');
-    bId = await addElement(page, 'image');
-    await choosePicture(launched.app, page, path.join(pictures, 'b.png'), 'b.png');
+    aId = await addMediaElement(launched, path.join(pictures, 'a.png'));
+    bId = await addMediaElement(launched, path.join(pictures, 'b.png'));
     const assets = await invoke(page, 'assets.list', {});
     aHash = assets.find((asset) => asset.name === 'a.png')!.sha256;
     bHash = assets.find((asset) => asset.name === 'b.png')!.sha256;

@@ -27,6 +27,7 @@ import { closeOpenDialogs } from './media-panel.ts';
 import { waitForPlayback } from './player.ts';
 import { savedProject } from './saved.ts';
 import { saveShot } from './shots.ts';
+import { addMediaElement } from './studio-elements.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { savedTimeline, savedWhen, xOfTime, rulerBox } from './timeline-parts.ts';
 import {
@@ -97,18 +98,7 @@ beforeAll(async () => {
   await page.keyboard.press('KeyE');
   await page.waitForSelector('.playback[data-studio]');
   // A video element that loops and mixes its sound in: its clip comes with a linked sound clip.
-  await page.click('[data-tab="elements"]');
-  await page.dblclick('[data-add-custom="video"]');
-  const kind = await page.waitForFunction(() => {
-    const shown = document.querySelector('.studio-insp__kind')?.textContent ?? '';
-    return shown.includes('custom-') ? shown : null;
-  });
-  id = (await kind.jsonValue())!.split('·')[1]!.trim();
-  await answerImportDialog(launched.app, [path.join(videos, 'Colours.mp4')]);
-  await page.click('[data-asset-pick="file"]');
-  await page.waitForFunction(
-    () => document.querySelector('[data-field="option-file-name"]')?.textContent === 'Colours.mp4',
-  );
+  id = await addMediaElement(launched, path.join(videos, 'Colours.mp4'));
   await page.evaluate((box) => {
     for (const [field, value] of [
       ['transform-x', box.x],

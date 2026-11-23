@@ -26,6 +26,7 @@ import {
 import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { closeOpenDialogs } from './media-panel.ts';
+import { addMediaElement } from './studio-elements.ts';
 import { waitForPlayback } from './player.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import {
@@ -206,26 +207,20 @@ describeWithFfmpeg('the video element', () => {
   const out = () => path.join(launched.tempDir, 'out');
 
   it('is added in the studio, with a key frame from a third of the way in as its thumbnail', async () => {
-    await page.click('[data-tab="elements"]');
-    await page.dblclick('[data-add-custom="video"]');
-    const kind = await page.waitForFunction(() => {
-      const shown = document.querySelector('.studio-insp__kind')?.textContent ?? '';
-      return shown.includes('custom-') ? shown : null;
-    });
-    id = (await kind.jsonValue())!.split('·')[1]!.trim();
-    // A codec not taken is refused, saying why.
+    // The recording has a sound, which the Media tab mixes in; this element is muted.
+    id = await addMediaElement(launched, path.join(videos, 'Colours.mp4'));
+    await page.click('[data-segmented="option-audio"] [data-value="muted"]');
+    await savedProjectWhen(page, (saved) =>
+      saved.project.layout.elements.some(
+        (entry) => entry.id === id && entry.options.audio === 'muted',
+      ),
+    );
+    // A codec not taken is refused, saying why, and the file stays.
     await answerImportDialog(launched.app, [path.join(videos, 'h265.mp4')]);
     await page.click('[data-asset-pick="file"]');
     // By its words: an earlier toast (the import of the map) can still be on the screen.
     await page.locator('.toast', { hasText: /converted/ }).waitFor({ timeout: 10_000 });
-    expect(await page.textContent('[data-field="option-file-name"]')).toBe('None');
-
-    await answerImportDialog(launched.app, [path.join(videos, 'Colours.mp4')]);
-    await page.click('[data-asset-pick="file"]');
-    await page.waitForFunction(
-      () =>
-        document.querySelector('[data-field="option-file-name"]')?.textContent === 'Colours.mp4',
-    );
+    expect(await page.textContent('[data-field="option-file-name"]')).toBe('Colours.mp4');
     await page.waitForSelector('.studio-file__thumb canvas[data-thumb="ready"]', {
       timeout: 30_000,
     });

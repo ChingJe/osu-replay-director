@@ -13,7 +13,7 @@ import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForPlayback } from './player.ts';
 import { FRAME_MS, onFrameGrid, previewHash, waitForPreview } from './preview-rig.ts';
-import { addElement, choosePicture, openAutoStudio, savedElementClip } from './studio-elements.ts';
+import { addMediaElement, openAutoStudio, savedElementClip } from './studio-elements.ts';
 import { ffmpeg } from './test-videos.ts';
 import { rulerBox, xOfTime } from './timeline-parts.ts';
 
@@ -91,8 +91,7 @@ beforeAll(async () => {
   ]);
   await openAutoStudio(launched);
   await page.setViewportSize({ width: 1920, height: 1080 });
-  id = await addElement(page, 'video');
-  await choosePicture(launched.app, page, path.join(videos, 'Counter.mp4'), 'Counter.mp4');
+  id = await addMediaElement(launched, path.join(videos, 'Counter.mp4'));
 }, 240_000);
 
 afterAll(async () => {

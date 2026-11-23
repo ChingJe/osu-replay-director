@@ -21,7 +21,7 @@ import { addBeatmapVideo, describeAdded } from './beatmap-video.ts';
 import type { BeatmapVideoFile } from './beatmap-video-import.ts';
 import { addAndReport } from './library-add.ts';
 import type { LibraryItem } from './library-add.ts';
-import { ADDED_TYPES, addableRows } from '../project/layout-edit.ts';
+import { addableRows } from '../project/layout-edit.ts';
 import { MediaTab } from './media/media-tab.ts';
 import { projectMediaParams } from './media/project-media-params.ts';
 import { LayoutsTab } from './layouts-tab.ts';
@@ -295,10 +295,14 @@ export class LibraryPanel {
 
   private elements(): HTMLElement[] {
     const { state } = this.config;
-    const customs = ADDED_TYPES.map((type) => {
-      const info = ELEMENT_TYPE_INFO[type];
-      return this.addable({ kind: 'custom', type }, { 'data-add-custom': type }, info.name);
-    });
+    // Pictures and videos come from the Media tab; text is the one element made from nothing.
+    const customs = [
+      this.addable(
+        { kind: 'custom', type: 'text' },
+        { 'data-add-custom': 'text' },
+        ELEMENT_TYPE_INFO.text.name,
+      ),
+    ];
     const rows = addableRows(state.layout).map((row) =>
       this.addable(
         row.kind === 'builtin' ? { kind: 'builtin', id: row.id } : { kind: 'type', type: row.type },
