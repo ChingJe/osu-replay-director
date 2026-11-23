@@ -83,6 +83,9 @@ osu! stable or osu!lazer, with its mods. A replay whose beatmap is not in the li
 **Look up on osu!** asks the website which beatmap has that hash and links to its page; download the
 beatmap there and import it.
 
+**Open in studio**, in a replay's panel and its "…" menu, plays the replay with the studio open, on
+the version of its project you edited last (a new project if there is none).
+
 To download a replay from a score link, choose **Import → Paste score link…** and paste the link of
 a score on the osu! website. The dialog shows the score and whether the library has its beatmap.
 

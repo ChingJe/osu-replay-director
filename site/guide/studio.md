@@ -50,7 +50,9 @@ drawn at a lower resolution while the video plays; paused, it is the exported pi
 ## Elements and styles
 
 An **element** is one thing on the picture: the score, the combo, the leaderboard, the pp counter.
-The **Elements** tab adds back the ones the video does not show yet.
+The **Elements** tab adds back the ones the video does not show yet: click a row to select it,
+double-click it, press its **+** button or press Enter to add it, or drag it onto the picture or a
+track.
 
 The inspector chooses the selected element's **Style** and the style's options, its place, size,
 turn and opacity, and the scenes it shows in. A style changes how the element looks, and the same
@@ -140,9 +142,10 @@ not scroll with them.
 | **Snap**, **Loop**, **Group**, **Zoom**, **Fit** | The tools along the top of the timeline                                                    |
 
 To select several clips, drag a box from empty space on the lanes (Shift adds, Ctrl toggles) or
-click them with Ctrl or Shift, which add a clip to the selection or take it out. A linked clip is
-moved, cut and deleted together with the clips it is linked to;
-hold Alt to act on one alone. A locked track is never cut or moved.
+click them with Ctrl or Shift, which add a clip to the selection or take it out. Clicking a linked
+clip selects the whole link (the video and its sound), and a box, Shift or Ctrl does the same; hold
+Alt to select or act on one clip alone. A linked clip is moved, cut and deleted together with the
+clips it is linked to. A locked track is never cut or moved.
 
 Drag an intro or outro card's right edge to set its length. Drag an element's bar ends to choose
 when it shows.
@@ -196,7 +199,8 @@ it. A transition never changes the sound: fade a sound clip with its own fade ha
 
 The **Mixer** tab has a strip for each sound track: a fader, **M** (mute) and **S** (solo, for the
 preview only), a level meter and a box to type the level. The game's sound has three more faders for
-the music, the hitsounds and the effects. The **Master** strip at the right is the whole video, with
+the music, the hitsounds and the effects; they are levels of the track and apply to every game sound clip
+on it. The **Master** strip at the right is the whole video, with
 **Normalize loudness** to set the final level: with it on, the master volume is not applied. The
 final mix is brought to the target when the video is exported. The measure is of the whole video;
 an In to Out export is measured on its own. Hover the **Loudness** title in the mixer for the same
