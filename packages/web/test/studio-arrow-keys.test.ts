@@ -91,6 +91,16 @@ describe('the arrow keys in the studio', () => {
     expect(act).not.toHaveBeenCalled();
   });
 
+  it('are swallowed, not left to the player, when no timeline key uses them', () => {
+    const { keys, runTimeline, act } = setup();
+    const event = arrow('ArrowUp', true);
+    keys.key(event as unknown as KeyboardEvent);
+    expect(runTimeline).not.toHaveBeenCalled();
+    expect(act).not.toHaveBeenCalled();
+    expect(event.stopPropagation).toHaveBeenCalled();
+    expect(event.preventDefault).toHaveBeenCalled();
+  });
+
   it('are left to a field being typed into', () => {
     const { keys, runTimeline, act } = setup();
     const field = { closest: () => null, matches: (s: string) => s.startsWith('input') };

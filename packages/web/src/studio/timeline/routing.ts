@@ -315,9 +315,9 @@ export class PointerRouter {
   }
 
   /**
-   * A press on a group row's lane: selects every clip on the member tracks (Ctrl or Shift adds them, or
-   * takes them out); from then on it is a selection like any other. On the row's block it also
-   * cuts them (razor) or drags them all, as a selection of those clips is dragged.
+   * A press on a group row's lane: selects every clip on the member tracks (Ctrl or Shift adds
+   * them, or takes them out); from then on it is a selection like any other. On the row's block it
+   * also cuts them (razor) or drags them all, as a selection of those clips is dragged.
    */
   private groupDown(event: PointerEvent, group: string): void {
     const { state, pointer } = this.host;

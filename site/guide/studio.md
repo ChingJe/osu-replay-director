@@ -30,8 +30,8 @@ Click an element on the picture to select it. Then:
 - Drag a corner to resize it keeping its shape, an edge to scale it, or an edge with Shift to stretch
   it. The skin's own elements keep their shape.
 - Drag the round handle to turn it.
-- With the monitor in focus (click it), the arrow keys move it by 1 px, with Shift by 10. Esc takes a
-  drag back.
+- With the monitor in focus (click it), the arrow keys move it by 1 px, with Shift by 10. Esc takes
+  a drag back.
 
 To look closely at the picture, choose a zoom in the menu above the monitor, or hold Ctrl and turn
 the wheel. Space and drag, or the middle button, pans. Shift+Z goes back to Fit. A zoomed picture is
@@ -108,6 +108,8 @@ A clip that shows the replay has its own range of it:
 
 The keys below are the Premiere set, the default. **Settings → Keyboard shortcuts** switches to the
 DaVinci Resolve set (shown second where it differs) and lets you rebind any key; F1 lists them all.
+The arrow keys, Home and End belong to the studio: they move the playhead, so a focused panel does
+not scroll with them.
 
 | Key or tool                                      | What it does                                                                               |
 | ------------------------------------------------ | ------------------------------------------------------------------------------------------ |
@@ -130,7 +132,8 @@ DaVinci Resolve set (shown second where it differs) and lets you rebind any key;
 | **Snap**, **Loop**, **Group**, **Zoom**, **Fit** | The tools along the top of the timeline                                                    |
 
 To select several clips, drag a box from empty space on the lanes (Shift adds, Ctrl toggles) or
-click them with Ctrl or Shift, which add a clip to the selection or take it out. A linked clip is moved, cut and deleted together with the clips it is linked to;
+click them with Ctrl or Shift, which add a clip to the selection or take it out. A linked clip is
+moved, cut and deleted together with the clips it is linked to;
 hold Alt to act on one alone. A locked track is never cut or moved.
 
 Drag an intro or outro card's right edge to set its length. Drag an element's bar ends to choose
