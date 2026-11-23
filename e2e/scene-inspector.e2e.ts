@@ -199,11 +199,13 @@ describe('a pack of a card', () => {
     // The packs' group, folded away to the style in use when there are many; here it shows.
     await page.waitForSelector('[data-studio="fold-style-packs"]');
     expect(await page.locator('[data-studio="pack-styles"] [data-style]').count()).toBe(1);
-    // The form of the pack, Reset options and the pack's info.
+    // The form of the pack and Reset options; the pack's info is the tip of its tile.
     const inspector = (await page.textContent('[data-studio="inspector"]'))!;
-    for (const text of ['Bar colour', 'Text size', 'Reset options', 'Pack', PACK_ID, 'Needs']) {
+    for (const text of ['Bar colour', 'Text size', 'Reset options']) {
       expect(inspector).toContain(text);
     }
+    const about = (await page.getAttribute(`[data-style="${PACK_ID}"]`, 'data-tip'))!;
+    for (const text of [PACK_ID, 'Needs']) expect(about).toContain(text);
     // The length now reads against the pack's natural length.
     expect(await lengthText()).toBe(`5.0 s · natural ${(NATURAL / 1000).toFixed(1)} s`);
     // The tile is the picture the pack draws: the bar of the pack, red, under the name.

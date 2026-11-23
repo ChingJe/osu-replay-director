@@ -174,11 +174,13 @@ describe('a pack of a thumbnail', () => {
         }),
       )
       .toBe(true);
-    // The form of the pack, and its info, are the Properties of the style's row.
+    // The form of the pack is the Properties of the style's row; its info is the tip of its tile.
     const panel = (await page.textContent('[data-thumb="panel"]'))!;
-    for (const text of ['Fill colour', 'Text size', 'Reset options', 'Pack', PACK_ID, 'Needs']) {
+    for (const text of ['Fill colour', 'Text size', 'Reset options']) {
       expect(panel).toContain(text);
     }
+    const about = (await page.getAttribute(`[data-style="${PACK_ID}"]`, 'data-tip'))!;
+    for (const text of [PACK_ID, 'Needs']) expect(about).toContain(text);
     await shot('thumbnail-style-pack');
   });
 

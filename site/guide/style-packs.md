@@ -40,7 +40,8 @@ the pack's `style.json`.
 
 ### What a pack "needs"
 
-Some styles read data that takes work to prepare. The **Needs** line lists it:
+Hover a style in the inspector to see what it says about itself: its id, version, author, licence,
+fonts and what it needs. Some styles read data that takes work to prepare. **Needs** lists it:
 
 - `performance`: pp and star ratings (the app calculates them).
 - `online`: data from the osu! website, so it needs the

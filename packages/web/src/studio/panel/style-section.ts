@@ -3,8 +3,8 @@
  * a HUD element (`element-rows.ts`) and a card (`scene-inspector.ts`). A section is the style
  * picker (the tiles of the built-in styles, the "Installed packs" group and the "+" that installs
  * a pack of this type), a note when the chosen style is not installed, the form of the style's
- * options, "Reset options" and what the pack says about itself (for an installed pack with the
- * button that removes it). What a change does (which history step, which part of the project) is the
+ * options, "Reset options" and the button that removes an installed pack (what a pack says about
+ * itself is in the tip of its tile). What a change does (which history step, which part of the project) is the
  * caller's: the section only tells it.
  */
 
@@ -30,7 +30,7 @@ import type { StudioState } from '../../project/studio-state.ts';
 import { packsFoldKey, packsOpenByDefault, pickerView, styleFoldKey } from '../style-fold.ts';
 import type { StyleFolds } from '../style-fold.ts';
 import { importStylePack, removeStylePack } from '../style-packs.ts';
-import { actions, button, infoRow, problem, section, withTip } from './parts.ts';
+import { actions, button, problem, section, withTip } from './parts.ts';
 
 /** What a style section is made from and what it tells the caller. */
 export interface StyleSectionInput {
@@ -130,6 +130,14 @@ export function stylePicker(input: StyleSectionInput): HTMLElement {
   const styleKey = styleFoldKey(input.type);
   const packsKey = packsFoldKey(input.type);
   const picker = el('div', { attrs: { 'data-studio': 'style-picker' } });
+  // One style leaves nothing to choose: the heading stays, for the "+" that imports another and
+  // for the tip about the style, and the tiles and folds go.
+  if (styles.length === 1) {
+    const only = styles[0]!;
+    const label = withTip(el('span', { text: 'Style' }), aboutStyle(only));
+    picker.append(styleHeading(input, label));
+    return picker;
+  }
   const draw = (): void => {
     const styleOpen = folds.isOpen(styleKey, true);
     const packsOpen = folds.isOpen(packsKey, packsOpenByDefault(packs.length));
@@ -147,7 +155,9 @@ export function stylePicker(input: StyleSectionInput): HTMLElement {
           class: input.thumb === undefined ? 'studio-styles studio-styles--list' : 'studio-styles',
           attrs: { 'data-studio': key },
         },
-        list.filter((entry) => shown.includes(entry.id)).map((entry) => styleButton(input, entry)),
+        list
+          .filter((entry) => shown.includes(entry.id))
+          .map((entry) => withTip(styleButton(input, entry), aboutStyle(entry))),
       );
     const styleFold = foldHeading('Style', 'fold-style', styleOpen, false);
     styleFold.addEventListener('click', () => {
@@ -208,45 +218,42 @@ function roleColours(state: StudioState): RoleColours {
 }
 
 /**
- * What a pack says about itself: its id, version, author, licence and what it needs, with the
- * button that removes it when it is an installed pack. The application's own styles are packs
- * too, and say the same (without the button).
+ * What a style says about itself, for a tip: its name, id, version, author, licence, the fonts
+ * it brings and what it needs. The application's own styles are packs too, and say the same.
  */
-function packSection(state: StudioState, style: StyleDefinition): HTMLElement[] {
-  const installed = style.pack;
+function aboutStyle(style: StyleDefinition): string {
   const info = packSourceOf(style.id)?.manifest;
-  if (info === undefined) return [];
-  const remove =
-    installed === undefined
-      ? null
-      : button(
-          'Remove pack',
-          'remove-style-pack',
-          () =>
-            void removeStylePack(style.id, {
-              layout: state.layout,
-              scenes: state.project.scenes,
-              thumbnail: state.project.thumbnail,
-            }),
-        );
+  const lines = [style.name, style.id];
+  if (info !== undefined) {
+    lines.push(`Version ${info.version}`, `Author ${info.author}`, `Licence ${info.license}`);
+  }
+  for (const font of style.pack?.fonts ?? []) lines.push(`Font ${font.family} (${font.license})`);
+  lines.push(`Needs ${style.needs.length === 0 ? 'nothing' : style.needs.join(', ')}`);
+  return lines.join(' · ');
+}
+
+/** The button that removes an installed pack (the application's own styles cannot be removed). */
+function removePackRow(state: StudioState, style: StyleDefinition): HTMLElement[] {
+  if (style.pack === undefined) return [];
   return [
-    section('Pack'),
-    infoRow('Id', style.id),
-    infoRow('Version', info.version),
-    infoRow('Author', info.author),
-    infoRow('Licence', info.license),
-    ...(installed?.fonts ?? []).map((font) => infoRow('Font', `${font.family} (${font.license})`)),
-    withTip(
-      infoRow('Needs', style.needs.length === 0 ? 'nothing' : style.needs.join(', ')),
-      'Worked out from the values and events the pack reads: what an export must load.',
+    actions(
+      button(
+        'Remove pack',
+        'remove-style-pack',
+        () =>
+          void removeStylePack(style.id, {
+            layout: state.layout,
+            scenes: state.project.scenes,
+            thumbnail: state.project.thumbnail,
+          }),
+      ),
     ),
-    ...(remove === null ? [] : [actions(remove)]),
   ];
 }
 
 /**
  * The rows under the picker: the note when the style is not installed, the caller's rows, the
- * options, "Reset options" and the pack's info.
+ * options, "Reset options" and the button that removes an installed pack.
  */
 export function styleDetails(input: StyleSectionInput): HTMLElement[] {
   const { styles } = input;
@@ -272,7 +279,7 @@ export function styleDetails(input: StyleSectionInput): HTMLElement[] {
     // Every style that has options can be put back to their defaults, whoever made it.
     parts.push(actions(button('Reset options', 'reset-style-options', input.onReset)));
   }
-  parts.push(...packSection(input.state, style));
+  parts.push(...removePackRow(input.state, style));
   return parts;
 }
 

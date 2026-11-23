@@ -99,12 +99,14 @@ describe('style packs', () => {
     expect((await invoke(page, 'stylePacks.list', {})).map((pack) => pack.manifest.id)).toEqual([
       PACK_ID,
     ]);
-    // The inspector: the options of the pack and its info.
+    // The inspector: the options of the pack; its info is the tip of its tile.
     await page.waitForSelector('[data-studio="remove-style-pack"]');
     const inspector = (await page.textContent('[data-studio="inspector"]'))!;
-    for (const text of ['Text size', 'Pop scale', 'Reset options', 'Pack', 'CC0-1.0', 'Needs']) {
+    for (const text of ['Text size', 'Pop scale', 'Reset options']) {
       expect(inspector).toContain(text);
     }
+    const about = (await page.getAttribute(`[data-style="${PACK_ID}"]`, 'data-tip'))!;
+    for (const text of ['CC0-1.0', 'Needs']) expect(about).toContain(text);
     await saveShot(page, 'style-pack-used');
   });
 });
