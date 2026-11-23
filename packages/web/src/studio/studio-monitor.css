@@ -38,6 +38,13 @@
   letter-spacing: 0.04em;
   white-space: nowrap;
 }
+.studio-badge--plain {
+  border-color: var(--color-border);
+  background: var(--color-surface-2);
+  color: var(--color-text-2);
+  font: var(--weight-regular) var(--text-xs) / 1 var(--font-ui);
+  letter-spacing: 0;
+}
 .studio-readout--warn {
   color: var(--color-warning);
 }

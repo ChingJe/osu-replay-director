@@ -222,7 +222,7 @@ export class MonitorHeader {
     this.badges.replaceChildren(
       ...badges.map((badge) =>
         el('span', {
-          class: 'studio-badge',
+          class: badge.neutral === true ? 'studio-badge studio-badge--plain' : 'studio-badge',
           text: badge.text,
           attrs: { 'data-badge': badge.id, 'data-tip': badge.tip },
         }),

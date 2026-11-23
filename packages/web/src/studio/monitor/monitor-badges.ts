@@ -13,6 +13,8 @@ export interface Badge {
   readonly text: string;
   /** What it means, for the tooltip. */
   readonly tip: string;
+  /** A plain fact, drawn quietly, not a warning in the warning colour. */
+  readonly neutral?: boolean;
 }
 
 /**
@@ -45,8 +47,9 @@ export function monitorBadges(
   if (plays >= 2) {
     badges.push({
       id: 'layers',
-      text: `${plays} REPLAYS PLAYING · ~${plays}× EXPORT WORK`,
-      tip: 'Each replay playing on screen is a playback of its own, drawn every frame. A playfield and the HUD over it share one; a clip moved alone, away from its partner, is another.',
+      text: `${plays} replays playing · ~${plays}× export work`,
+      tip: `${plays} replays are drawn at once, so the export takes about ${plays} times the work. Each replay playing on screen is a playback of its own, drawn every frame. A playfield and the HUD over it share one; a clip moved alone, away from its partner, is another.`,
+      neutral: true,
     });
   }
   if (timeline.video.some((track) => track.priority !== null)) {
