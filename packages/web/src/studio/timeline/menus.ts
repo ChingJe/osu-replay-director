@@ -86,7 +86,7 @@ export function trackMenu(host: MenuHost, id: string): DropdownItem[] {
   if (!state.selected.tracks.includes(id)) state.select({ tracks: [id] });
   const video = track.kind === 'video';
   return [
-    item('rename', 'Rename', 'sliders-horizontal', () => host.rename(id)),
+    item('rename', 'Rename', 'pencil', () => host.rename(id)),
     item('lock', track.locked ? 'Unlock' : 'Lock', 'lock', () =>
       state.edit({ op: 'setTrack', track: id, patch: { locked: !track.locked } }),
     ),
@@ -104,7 +104,7 @@ export function trackMenu(host: MenuHost, id: string): DropdownItem[] {
       : item('volume', 'Volume 0 dB', 'volume-2', () =>
           state.edit({ op: 'setTrack', track: id, patch: { volumeDb: 0 } }),
         ),
-    item('group', 'Group the selected tracks', 'layout-grid', () => groupSelection(state), {
+    item('group', 'Group the selected tracks', 'folder', () => groupSelection(state), {
       disabled: state.selected.tracks.length < 2,
     }),
     item('priority', 'Draw priority…', 'arrow-up-down', () => host.drawOrder(), {
@@ -135,11 +135,11 @@ export function groupMenu(host: MenuHost, id: string): DropdownItem[] {
   const { state } = host;
   const group = state.timeline.groups.find((g) => g.id === id)!;
   return [
-    item('rename', 'Rename', 'sliders-horizontal', () => host.rename(id)),
+    item('rename', 'Rename', 'pencil', () => host.rename(id)),
     item('collapse', group.collapsed ? 'Expand' : 'Collapse', 'chevron-down', () =>
       toggleCollapse(state, id),
     ),
-    item('ungroup', 'Ungroup', 'unlock', () => ungroupSelection(state, id)),
+    item('ungroup', 'Ungroup', 'folder-open', () => ungroupSelection(state, id)),
     item(
       'delete-group',
       'Delete the group with its tracks',
