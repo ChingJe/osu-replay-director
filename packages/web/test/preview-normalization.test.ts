@@ -3,7 +3,6 @@
  * known, the sound the stream plays is the export's mix times that gain, sample for sample.
  */
 import { describe, expect, it } from 'vitest';
-import { defaultLayout } from '@ord/core';
 import { mixPlanOf } from '../src/export/audio/audio-plan.ts';
 import type { PlaySounds } from '../src/export/audio/audio-plan.ts';
 import { measureLoudness, normalizationGain } from '../src/export/audio/loudness.ts';
@@ -40,10 +39,8 @@ const ASSETS = { music: null, samples: new Map([['click', click()]]) };
 describe('the preview’s loudness normalisation', () => {
   it('plays the export’s normalised mix once its gain is known', async () => {
     const plan = mixPlanOf({
-      timeline: newTimeline(defaultLayout()),
+      timeline: newTimeline(),
       facts: FACTS,
-      layout: defaultLayout(),
-      assets: [],
       frameMs: 1000 / 60,
       offline: new Set(),
       sounds: sounds(),

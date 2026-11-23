@@ -4,9 +4,9 @@
  * has no sound for the picture to follow.
  */
 import { describe, expect, it, vi } from 'vitest';
+import { DEFAULT_PRESET_TRACKS } from '@ord/core';
 import { buildEditTimeline, DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
-import { defaultLayout } from '@ord/core';
 import type { PanelContext } from '../src/studio/panel/context.ts';
 import { FACTS } from './project-fixtures.ts';
 
@@ -34,8 +34,7 @@ describe('the switch that links the fades of a picture and its sounds', () => {
   const built = (): EditTimeline =>
     buildEditTimeline({
       rules: structuredClone(DEFAULT_TIMELINE_RULES),
-      layout: defaultLayout(),
-      tracks: null,
+      tracks: DEFAULT_PRESET_TRACKS,
       facts: FACTS,
     });
 

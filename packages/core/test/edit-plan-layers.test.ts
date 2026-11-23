@@ -330,10 +330,9 @@ describe('framePlanAt: an element over a card', () => {
       timeline({
         video: [
           videoTrack('main', [scene('card', 0, 3000, { scene: 'results' })]),
-          videoTrack('text', [element('t1', 'custom-text', 0, 3000)]),
+          videoTrack('text', [element('t1', 'text', 0, 3000)]),
         ],
       }),
-      { elements: new Map([['custom-text', { type: 'text', asset: null }]]) },
     );
     // In the card's exit (its last 400 ms or so) the card is drawn at its own time and the element
     // at full opacity: the element is a clip of its own, whatever it lies over.
@@ -348,17 +347,11 @@ describe('framePlanAt: an element over a card', () => {
 describe('framePlanAt: an element without a play', () => {
   it('reads the result when nothing plays and does not follow', () => {
     const value = input(
-      timeline({ video: [videoTrack('text', [element('t1', 'custom-text', 0, 1000)])] }),
-      { elements: new Map([['custom-text', { type: 'text', asset: null }]]) },
+      timeline({ video: [videoTrack('text', [element('t1', 'text', 0, 1000)])] }),
     );
     expect(layersAt(value, 100)[0]).toMatchObject({
       kind: 'element',
       data: { kind: 'result' },
     });
-  });
-
-  it('refuses an element the caller did not describe', () => {
-    const value = input(timeline({ video: [videoTrack('t', [element('t1', 'nope', 0, 1000)])] }));
-    expect(() => planAt(value, 100)).toThrow(RangeError);
   });
 });

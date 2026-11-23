@@ -18,7 +18,8 @@ import {
   packStyleIds,
   partsAssetHashes,
 } from '../src/layout-preset/layout-preset-parts.ts';
-import { assetReferences } from '../src/layout/layout-assets.ts';
+import { assetReferences } from '../src/style-pack/style-assets.ts';
+import { savedElementClips } from '../src/edit/preset-tracks.ts';
 import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
 import { registryWithPacks } from '../src/styles/registry.ts';
 import { packStyleDefinition } from '../src/style-pack/pack-style.ts';
@@ -75,7 +76,8 @@ describe('the style packs of a layout preset', () => {
       checkLayoutPreset(edited((p) => p.stylePacks.push({ ...PACK, id: 'example:pp.x' }))),
     ).toBe('stylePacks[1].sha256 must be a file not listed before');
     const builtin = edited((p) => {
-      p.parts.layout!.elements.at(-1)!.styleId = 'builtin:combo.classic';
+      savedElementClips(p.parts.tracks!).find((clip) => clip.id === 'pack-1')!.styleId =
+        'builtin:combo.classic';
       p.stylePacks = [{ ...PACK, id: 'builtin:combo.classic' }];
     });
     expect(checkLayoutPreset(builtin)).toContain("outside the application's own");
@@ -86,10 +88,10 @@ describe('the style packs of a layout preset', () => {
 
   it('keeps only the packs the chosen parts use when it is cut down to parts', () => {
     const preset = layoutPresetWithPack(PACK);
-    expect(layoutPresetWithParts(preset, ['layout']).stylePacks).toEqual([PACK]);
+    expect(layoutPresetWithParts(preset, ['tracks']).stylePacks).toEqual([PACK]);
     expect(layoutPresetWithParts(preset, ['theme']).stylePacks).toEqual([]);
     expect(checkLayoutPreset(layoutPresetWithParts(preset, ['theme', 'cursor']))).toBeNull();
-    const cut = layoutPresetWithParts(preset, ['layout']);
+    const cut = layoutPresetWithParts(preset, ['tracks']);
     cut.stylePacks[0]!.version = '9.9.9';
     expect(preset.stylePacks[0]!.version).toBe('1.0.0');
   });
@@ -129,16 +131,16 @@ describe('the style packs of a layout preset’s scenes', () => {
   it('keeps the pack of a scene only with the scenes part', () => {
     const preset = withScenePack();
     expect(layoutPresetWithParts(preset, ['scenes']).stylePacks).toEqual([SCENE_PACK]);
-    expect(layoutPresetWithParts(preset, ['layout', 'theme']).stylePacks).toEqual([]);
+    expect(layoutPresetWithParts(preset, ['tracks', 'theme']).stylePacks).toEqual([]);
     expect(checkLayoutPreset(layoutPresetWithParts(preset, ['scenes']))).toBeNull();
     // Both a scene's pack and an element's are kept with both parts.
     const both = withScenePack((p) => {
       const combo = layoutPresetWithPack(PACK);
-      p.parts.layout = combo.parts.layout!;
+      p.parts.tracks = combo.parts.tracks!;
       p.stylePacks.push(PACK);
     });
     expect(
-      layoutPresetWithParts(both, ['layout', 'scenes']).stylePacks.map((pack) => pack.id),
+      layoutPresetWithParts(both, ['tracks', 'scenes']).stylePacks.map((pack) => pack.id),
     ).toEqual(['example:results.plain', 'example:combo.pop']);
   });
 
@@ -223,7 +225,7 @@ describe('library pictures chosen for a pack asset parameter', () => {
       { ...PACK, id: 'example:combo.pic' },
       { picture: 'd'.repeat(64) },
     );
-    const { known } = assetReferences(preset.parts, registry);
+    const { known } = assetReferences({ clips: savedElementClips(preset.parts.tracks!) }, registry);
     expect(known.get('d'.repeat(64))).toEqual(['png', 'jpeg', 'webp', 'gif']);
   });
 });

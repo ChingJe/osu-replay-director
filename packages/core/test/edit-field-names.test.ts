@@ -32,7 +32,7 @@ describe('the names of fields in labels', () => {
       at: null,
       value: 0.5,
     };
-    expect(ok(scenario(), property).label).toBe('Set opacity of ‘text’');
+    expect(ok(scenario(), property).label).toBe('Set opacity of ‘Text’');
     const master: TimelineEdit = { op: 'setMaster', patch: { normalize: false } };
     expect(ok(scenario(), master).label).toBe('Set master normalization');
   });

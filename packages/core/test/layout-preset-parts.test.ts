@@ -1,3 +1,4 @@
+import { TRACKS_CONTEXT } from './tracks-context.ts';
 import { describe, expect, it } from 'vitest';
 import {
   sampleExportJob,
@@ -42,8 +43,8 @@ describe('the thumbnail part', () => {
     layoutPreset.assets = [{ sha256: hash, type: 'png', name: 'me.png', bytes: 10, packed: true }];
     expect(checkLayoutPreset(layoutPreset)).toBeNull();
     expect(layoutPresetWithParts(layoutPreset, ['thumb']).assets).toEqual(layoutPreset.assets);
-    expect(layoutPresetWithParts(layoutPreset, ['layout', 'youtube']).assets).toEqual([]);
-    expect(checkLayoutPreset(layoutPresetWithParts(layoutPreset, ['layout']))).toBeNull();
+    expect(layoutPresetWithParts(layoutPreset, ['tracks', 'youtube']).assets).toEqual([]);
+    expect(checkLayoutPreset(layoutPresetWithParts(layoutPreset, ['tracks']))).toBeNull();
   });
 });
 
@@ -54,8 +55,7 @@ describe('applyLayoutPresetToJob', () => {
     base.video = { ...base.video, fps: layoutPreset.parts.export!.video.fps };
     const job = applyLayoutPresetToJob(base, layoutPreset, 'imported:some-skin');
     expect(checkExportJob(job)).toBeNull();
-    // The layout and the time line are the job's own: its clips refer to them.
-    expect(job.look.layout).toEqual(sampleExportJob().look.layout);
+    // The time line is the job's own: its clips carry their looks.
     expect(job.timeline).toEqual(sampleExportJob().timeline);
     expect(job.look.theme).toEqual(layoutPreset.parts.theme);
     expect(job.look.scenes).toEqual(layoutPreset.parts.scenes);
@@ -132,11 +132,12 @@ describe('layoutPresetChanges', () => {
                 .map(([key, entry]) => [key, reversed(entry)]),
             )
           : value;
-    expect(layoutPresetChanges(layoutPreset.parts, layoutPreset.parts)).toEqual([]);
+    expect(layoutPresetChanges(layoutPreset.parts, layoutPreset.parts, TRACKS_CONTEXT)).toEqual([]);
     expect(
       layoutPresetChanges(
         layoutPreset.parts,
         reversed(layoutPreset.parts) as typeof layoutPreset.parts,
+        TRACKS_CONTEXT,
       ),
     ).toEqual([]);
   });
@@ -144,8 +145,9 @@ describe('layoutPresetChanges', () => {
   it('says what changed, part by part', () => {
     const saved = sampleLayoutPreset().parts;
     const now = structuredClone(saved);
-    now.layout!.elements[1]!.rect = { x: 1, y: 2, width: 3, height: 4 };
-    now.layout!.elements.pop();
+    const tracks = now.tracks!.video.filter((track) => 'clips' in track);
+    tracks[1]!.clips[0]!.transform.rect = { x: 1, y: 2, width: 3, height: 4 };
+    now.tracks!.video.splice(now.tracks!.video.indexOf(tracks.at(-1)!), 1);
     now.theme!.accent = '#00ff00';
     now.theme!.card.radius = 0;
     now.scenes!.results = { ...saved.scenes!.playerCard, styleId: 'builtin:results.block' };
@@ -161,13 +163,7 @@ describe('layoutPresetChanges', () => {
     now.thumb.layers.push(newElement('text', 'user-9', 'Note'));
     now.thumb.fields = {};
     now.youtube!.title = 'x';
-    expect(layoutPresetChanges(saved, now)).toEqual([
-      {
-        part: 'layout',
-        label: 'Layout',
-        from: '',
-        to: '1 element changed, 1 element taken out',
-      },
+    expect(layoutPresetChanges(saved, now, TRACKS_CONTEXT)).toEqual([
       { part: 'theme', label: 'Accent colour', from: '#ff5fa2', to: '#00ff00' },
       { part: 'theme', label: 'Widget look', from: '', to: 'card' },
       { part: 'scenes', label: 'Results', from: 'Arc', to: 'Block' },
@@ -175,6 +171,12 @@ describe('layoutPresetChanges', () => {
       { part: 'timeline', label: 'Failure screen', from: 'classic', to: 'freeze' },
       { part: 'timeline', label: 'Hit sounds level', from: '0 dB', to: '-2 dB' },
       { part: 'timeline', label: 'Master volume', from: '0 dB', to: '-3 dB' },
+      {
+        part: 'tracks',
+        label: 'Elements & tracks',
+        from: '',
+        to: '1 track changed, 1 taken out',
+      },
       { part: 'skin', label: 'Skin', from: 'Some Skin', to: 'Another' },
       { part: 'skin', label: 'Cursor size', from: '1.2', to: '1.5' },
       { part: 'cursor', label: 'Auto cursor', from: 'natural', to: 'dancer' },
@@ -189,7 +191,7 @@ describe('layoutPresetChanges', () => {
   it('counts only the parts the layout preset has', () => {
     const saved = layoutPresetWithParts(sampleLayoutPreset(), ['theme']).parts;
     const { skin: _skin, ...now } = sampleLayoutPreset().parts;
-    expect(layoutPresetChanges(saved, now)).toEqual([]);
+    expect(layoutPresetChanges(saved, now, TRACKS_CONTEXT)).toEqual([]);
   });
 });
 

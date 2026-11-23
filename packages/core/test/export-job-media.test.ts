@@ -1,97 +1,34 @@
 import { describe, expect, it } from 'vitest';
 import { sampleExportJob } from '../../../test-support/export-job.ts';
 import type { AssetRef } from '../src/asset-refs.ts';
-import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
-import { defaultOptions } from '../src/styles/option-schema.ts';
+import { newElementLook } from '../src/edit/element-look.ts';
 import { EXPORT_JOB_VERSION } from '../src/export/job.ts';
 import type { ExportJob } from '../src/export/job.ts';
 import { checkExportJob } from '../src/export/validate.ts';
-import { jobElements } from '../src/export/job-elements.ts';
 import { findOfflineMedia, offlineWarning } from '../src/export/offline-media.ts';
 import { parseExportJob } from '../src/export/parse-job.ts';
-import type { MediaAudioClip, VideoClip } from '../src/edit/edit-timeline.ts';
-import { transform } from './edit-fixtures.ts';
+import type { MediaAudioClip } from '../src/edit/edit-timeline.ts';
+import { element, videoTrack } from './edit-fixtures.ts';
 
 const VIDEO_FILE: AssetRef = { sha256: 'a'.repeat(64), type: 'mp4', name: 'hand-cam.mp4' };
 const PICTURE_FILE: AssetRef = { sha256: 'b'.repeat(64), type: 'png', name: 'logo.png' };
 const SOUND_FILE: AssetRef = { sha256: 'c'.repeat(64), type: 'webm', name: 'voice.webm' };
 
-/** The sample job with a video element, a picture element and a sound clip, each with a file. */
+/** The sample job with a video clip, a picture clip and a sound clip, each with a file. */
 function jobWithMedia(): ExportJob {
   const job = sampleExportJob();
-  job.look.layout.elements.push(
-    {
-      id: 'cam',
-      type: 'video',
-      styleId: 'builtin:video.plain',
-      options: {
-        ...defaultOptions(BUILTIN_STYLES.get('builtin:video.plain')!.options),
-        file: VIDEO_FILE.sha256,
-      },
-      rect: { x: 0, y: 0, width: 400, height: 300 },
-      anchor: 'auto',
-      rotation: 0,
-      opacity: 1,
-      locked: false,
-      name: null,
-      visible: true,
-      scenes: ['gameplay'],
-    },
-    {
-      id: 'logo',
-      type: 'image',
-      styleId: 'builtin:image.plain',
-      options: {
-        ...defaultOptions(BUILTIN_STYLES.get('builtin:image.plain')!.options),
-        file: PICTURE_FILE.sha256,
-      },
-      rect: { x: 0, y: 0, width: 100, height: 100 },
-      anchor: 'auto',
-      rotation: 0,
-      opacity: 1,
-      locked: false,
-      name: null,
-      visible: true,
-      scenes: ['gameplay'],
-    },
-  );
   job.look.assets = [VIDEO_FILE, PICTURE_FILE, SOUND_FILE];
-  const clip = (id: string, elementId: string, start: number, extra = {}): VideoClip => ({
-    id,
-    kind: 'element',
-    start,
-    disabled: false,
-    name: null,
-    fadeInMs: 0,
-    fadeOutMs: 0,
-    elementId,
-    duration: 5000,
-    replay: null,
-    media: { inPoint: 0, speed: 1 },
-    transform: transform(null),
-    ...extra,
-  });
+  const clip = (id: string, type: 'video' | 'image', file: AssetRef, start: number, extra = {}) =>
+    element(id, type, start, 5000, { ...newElementLook(type, file)!, ...extra });
   job.timeline.video.push(
     {
-      id: 'cam-track',
-      kind: 'video',
+      ...videoTrack('cam-track', [
+        clip('cam-1', 'video', VIDEO_FILE, 2000),
+        clip('cam-2', 'video', VIDEO_FILE, 9000, { disabled: true }),
+      ]),
       name: 'Cam',
-      group: null,
-      locked: false,
-      disabled: false,
-      clips: [clip('cam-1', 'cam', 2000), clip('cam-2', 'cam', 9000, { disabled: true })],
-      transitions: [],
     },
-    {
-      id: 'logo-track',
-      kind: 'video',
-      name: '',
-      group: null,
-      locked: false,
-      disabled: false,
-      clips: [clip('logo-1', 'logo', 3000)],
-      transitions: [],
-    },
+    videoTrack('logo-track', [clip('logo-1', 'image', PICTURE_FILE, 3000)]),
   );
   const sound: MediaAudioClip = {
     id: 'voice-1',
@@ -160,7 +97,7 @@ describe('checkExportJob', () => {
     expect(checkExportJob(job)).toBe('output.range must be present');
   });
 
-  it('requires the file list to be exactly the files the layout and the sound clips name', () => {
+  it('requires the file list to be exactly the files the clips name', () => {
     const job = jobWithMedia();
     job.look.assets = [VIDEO_FILE, PICTURE_FILE];
     expect(checkExportJob(job)).toMatch(
@@ -168,7 +105,7 @@ describe('checkExportJob', () => {
     );
     job.look.assets = [VIDEO_FILE, SOUND_FILE];
     expect(checkExportJob(job)).toMatch(
-      /^look\.assets must be a list with every file the job uses/,
+      /^timeline\.video\[\d+\]\.clips\[0\]\.options must be a file of the job's assets/,
     );
     job.look.assets = [
       VIDEO_FILE,
@@ -177,7 +114,7 @@ describe('checkExportJob', () => {
       { ...SOUND_FILE, sha256: 'd'.repeat(64) },
     ];
     expect(checkExportJob(job)).toBe(
-      'look.assets[3] must be a file the layout, a scene or a sound clip uses',
+      'look.assets[3] must be a file a clip, a scene or a sound clip uses',
     );
     job.look.assets = [{ ...VIDEO_FILE, type: 'png' }, PICTURE_FILE, SOUND_FILE];
     expect(checkExportJob(job)).toBe('look.assets[0].type must be a kind of file its option takes');
@@ -189,8 +126,11 @@ describe('checkExportJob', () => {
 
   it('refuses clips of the time line that name what the job does not have', () => {
     const job = jobWithMedia();
-    (job.timeline.video[2]!.clips[0] as { elementId: string }).elementId = 'nothing';
-    expect(checkExportJob(job)).toMatch(/^timeline\.video\[\d+\]\.clips\[0\]\.elementId must be/);
+    const clip = job.timeline.video
+      .flatMap((track) => track.clips)
+      .find((c) => c.kind === 'element')!;
+    (clip as { styleId: string }).styleId = 'builtin:score.nothing';
+    expect(checkExportJob(job)).toMatch(/^timeline\.video\[\d+\]\.clips\[0\]\.styleId must be/);
   });
 });
 
@@ -202,7 +142,7 @@ describe('parseExportJob', () => {
 
   it('refuses a job of another format, saying which it is and which is read', () => {
     expect(EXPORT_JOB_VERSION).toBe(8);
-    for (const version of [1, 2, 4, 5, 99]) {
+    for (const version of [1, 2, 4, 5, 7, 99]) {
       expect(parseExportJob({ ...sampleExportJob(), version })).toEqual({
         error: `This job was made by another version of osu-replay-director (format ${version}); this version reads format ${EXPORT_JOB_VERSION}.`,
       });
@@ -224,16 +164,6 @@ describe('parseExportJob', () => {
   });
 });
 
-describe('jobElements', () => {
-  it('gives every element its type and the file its asset option names', () => {
-    const job = jobWithMedia();
-    const elements = jobElements(job.look.layout, job.look.assets);
-    expect(elements.get('cam')).toEqual({ type: 'video', asset: VIDEO_FILE, loop: false });
-    expect(elements.get('logo')).toEqual({ type: 'image', asset: PICTURE_FILE, loop: false });
-    expect(elements.get('playfield')).toEqual({ type: 'playfield', asset: null, loop: false });
-  });
-});
-
 describe('findOfflineMedia', () => {
   it('finds the missing files that enabled clips use, with the clips', () => {
     const job = jobWithMedia();
@@ -245,7 +175,7 @@ describe('findOfflineMedia', () => {
     ]);
     // The disabled second clip of the camera is not a use; the unnamed audio track is "A" + place.
     expect(found.files[0]!.uses).toEqual([
-      { clipId: 'cam-1', clip: 'cam', track: 'Cam', start: 2000, end: 7000 },
+      { clipId: 'cam-1', clip: 'Video', track: 'Cam', start: 2000, end: 7000 },
     ]);
     expect(found.files[1]!.uses).toEqual([
       {
@@ -275,7 +205,7 @@ describe('findOfflineMedia', () => {
     expect(findOfflineMedia(job, () => false).files.map((f) => f.asset.name)).toEqual(['logo.png']);
   });
 
-  it('counts the video element file once for its picture and its linked sound', () => {
+  it('counts the video file once for its picture and its linked sound', () => {
     const job = jobWithMedia();
     job.timeline.audio[job.timeline.audio.length - 1]!.clips.push({
       id: 'cam-sound',
@@ -287,7 +217,7 @@ describe('findOfflineMedia', () => {
       fadeInMs: 0,
       fadeOutMs: 0,
       volume: [],
-      source: { kind: 'element', elementId: 'cam' },
+      source: { kind: 'asset', asset: VIDEO_FILE },
       inPoint: 0,
       duration: 1000,
       stream: 0,

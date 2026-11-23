@@ -9,12 +9,14 @@ import type { EditTimeline, VideoClip, Vec2 } from '../src/edit/edit-timeline.ts
 import { clipLayers, framePlanAt } from '../src/edit/frame-plan.ts';
 import { applyEdit } from '../src/edit/ops/apply-edit.ts';
 import { facts, fail, gameplay, scene, timeline, videoTrack } from './edit-fixtures.ts';
-import { LAYOUT } from './edit-ops-fixtures.ts';
+import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
 
 /** A playfield whose centre (960, 558) is not the frame's (960, 540). */
 const PLAYFIELD: LayoutRect = { x: 384, y: 126, width: 1152, height: 864 };
 const FACTS = facts({ failTime: 40_000 });
 const CONTEXT: EditContext = {
+  styles: BUILTIN_STYLES,
+  boxOnStyleChange: () => 'keep' as const,
   facts: FACTS,
   frameMs: 20,
   mediaLengths: new Map(),
@@ -33,7 +35,6 @@ function drawnCorners(line: EditTimeline, id: string, at: number): Vec2[] {
       facts: FACTS,
       frameMs: CONTEXT.frameMs,
       offline: new Map(),
-      elements: new Map(),
       resolvedRects: CONTEXT.resolvedRects,
     },
     at,
@@ -91,7 +92,6 @@ describe('a corner dragged on a whole-frame layer', () => {
         const factor = 0.6;
         const result = applyEdit(
           before,
-          LAYOUT,
           { op: 'monitorDrag', clips: ['c'], at: AT, drag: { kind: 'scale', factor, anchor } },
           CONTEXT,
         );
@@ -110,7 +110,6 @@ describe('a corner dragged on a whole-frame layer', () => {
     const was = drawnCorners(before, 'c', AT);
     const result = applyEdit(
       before,
-      LAYOUT,
       { op: 'monitorDrag', clips: ['c'], at: AT, drag: { kind: 'move', delta: [37, -21] } },
       CONTEXT,
     );

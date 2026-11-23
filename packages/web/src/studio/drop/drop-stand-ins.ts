@@ -18,8 +18,10 @@ export interface FilePlan {
   readonly soundTracks: number;
 }
 
-/** The hash a stand-in sound file has. */
+/** The hash a stand-in picture or video file has. */
 export const STAND_IN_FILE = '0'.repeat(64);
+/** The hash a stand-in sound file has (another file than the video's). */
+export const STAND_IN_SOUND = '1'.repeat(64);
 
 /** What placing the stand-ins came to. */
 export type StandInPlacing =
@@ -49,7 +51,7 @@ export function placeStandIns(
     return file.sound
       ? {
           kind: 'sound',
-          asset: { sha256: STAND_IN_FILE, type: 'wav', name: 'sound' },
+          asset: { sha256: STAND_IN_SOUND, type: 'wav', name: 'sound' },
           inPoint: 0,
           duration,
           sounds,

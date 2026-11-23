@@ -3,7 +3,7 @@ import { buildEditTimeline } from '../src/edit/build-timeline.ts';
 import type { EditTimeline } from '../src/edit/edit-timeline.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import type { TimelineRules } from '../src/edit/rules.ts';
-import { defaultLayout } from '../src/layout/layout.ts';
+import { DEFAULT_PRESET_TRACKS } from '../src/layout-preset/builtin-layout-presets.ts';
 import { clipOf } from './edit-ops-fixtures.ts';
 import { FACTS } from './edit-fixtures.ts';
 
@@ -11,7 +11,7 @@ import { FACTS } from './edit-fixtures.ts';
 export function cards(): EditTimeline {
   const rules = structuredClone(DEFAULT_TIMELINE_RULES) as TimelineRules;
   rules.intro.music = 'preview';
-  return buildEditTimeline({ rules, layout: defaultLayout(), tracks: null, facts: FACTS });
+  return buildEditTimeline({ rules, tracks: DEFAULT_PRESET_TRACKS, facts: FACTS });
 }
 
 export const fades = (timeline: EditTimeline, id: string): [number, number] => {

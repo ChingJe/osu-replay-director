@@ -19,14 +19,14 @@ import { launchApp, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForPlayback } from './player.ts';
 import { FRAME_MS, onFrameGrid, previewHash, waitForPreview } from './preview-rig.ts';
-import { savedProjectWhen } from './saved.ts';
 import {
   addMediaElement,
   choosePicture,
   openAutoStudio,
+  placeClipBox,
   playerJob,
   savedElementClip,
-  selectElement,
+  selectClipOnMonitor,
 } from './studio-elements.ts';
 import { COLOURS, VIDEO_MS, colourName, ffmpeg, makeVideo } from './test-videos.ts';
 import { rulerBox, xOfTime } from './timeline-parts.ts';
@@ -84,30 +84,9 @@ async function seekVideo(ms: number): Promise<void> {
   await page.mouse.click(await xOfTime(page, ms), ruler.y + ruler.height / 2);
 }
 
-/** Sets the selected element's box with the inspector's fields. */
+/** Makes the selected clip's box `box` (see `placeClipBox`). */
 async function setBox(box: Box): Promise<void> {
-  await page.evaluate((box) => {
-    for (const [field, value] of [
-      ['transform-x', box.x],
-      ['transform-y', box.y],
-      ['transform-width', box.width],
-      ['transform-height', box.height],
-    ] as const) {
-      const input = document.querySelector(`[data-field="${field}"]`) as HTMLInputElement | null;
-      if (input === null) continue;
-      input.value = String(value);
-      input.dispatchEvent(new Event('change'));
-    }
-  }, box);
-  await savedProjectWhen(page, (saved) => {
-    for (const track of saved.project.timeline.video) {
-      for (const clip of track.clips) {
-        if (clip.kind !== 'element' || clip.elementId !== id) continue;
-        return JSON.stringify(clip.transform.rect) === JSON.stringify(box);
-      }
-    }
-    return false;
-  });
+  await placeClipBox(page, id, box);
 }
 
 /** Chooses `name` of the test videos for the selected element. */
@@ -286,7 +265,7 @@ describeWithFfmpeg('a video element in the preview', () => {
 
   it('shows a box scaled with a corner handle of the monitor at once while paused', async () => {
     await setBox(FIRST);
-    await selectElement(page, id);
+    await selectClipOnMonitor(page, id);
     await editedBoxIsTheExports(
       await savedElementClip(page, id),
       'colours-handle',

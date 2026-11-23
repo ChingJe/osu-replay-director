@@ -1,9 +1,8 @@
 // Helpers of the tests of the studio's project: the facts of a play, a project loaded or made
 // for it, and a studio state over it (its edits read the facts and a 60 fps frame).
-import { defaultLayout } from '@ord/core';
-import type { VideoLayout } from '@ord/core';
-import { DEFAULT_TIMELINE_RULES, buildEditTimeline } from '@ord/core/edit';
-import type { EditTimeline, PlayFacts } from '@ord/core/edit';
+import { BUILTIN_STYLES, DEFAULT_PRESET_TRACKS } from '@ord/core';
+import { DEFAULT_TIMELINE_RULES, applyEdit, buildEditTimeline } from '@ord/core/edit';
+import type { EditTimeline, ElementClipType, PlayFacts } from '@ord/core/edit';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import {
   openProject as openStoredProject,
@@ -55,17 +54,58 @@ export function loadProject(
   return projectOf(openProject(key, scenes, store), DEFAULT_TIMELINE_RULES, facts).project;
 }
 
-/** The time line of a new project with `layout` for `facts`. */
+/** The time line of a new project on `tracks` (the default look) for `facts`. */
 export function newTimeline(
-  layout: VideoLayout = defaultLayout(),
+  tracks: typeof DEFAULT_PRESET_TRACKS = DEFAULT_PRESET_TRACKS,
   facts: PlayFacts = FACTS,
 ): EditTimeline {
-  return buildEditTimeline({ rules: DEFAULT_TIMELINE_RULES, layout, tracks: null, facts });
+  return buildEditTimeline({ rules: DEFAULT_TIMELINE_RULES, tracks, facts });
+}
+
+/** What an edit context needs besides the play: the styles, and what a style change does to a box. */
+export const STYLE_CONTEXT = {
+  styles: BUILTIN_STYLES,
+  boxOnStyleChange: () => 'keep' as const,
+};
+
+/** An edit context for `facts` on a 60 fps grid, with no media lengths and no drawn boxes. */
+export function editContext(facts: PlayFacts = FACTS) {
+  return {
+    ...STYLE_CONTEXT,
+    facts,
+    frameMs: 1000 / 60,
+    mediaLengths: new Map<string, number>(),
+    resolvedRects: new Map(),
+  };
+}
+
+/**
+ * `timeline` with a clip of `type` added on a new track (as the studio's Add does), the file of a
+ * picture or video as its `file` option (a hash). Gives the new clip's id too.
+ */
+export function withElement(
+  timeline: EditTimeline,
+  type: ElementClipType,
+  file: string | null = null,
+  at = 0,
+): { timeline: EditTimeline; id: string } {
+  const added = applyEdit(timeline, { op: 'addElement', type, at }, editContext());
+  if (!added.ok) throw new Error(added.reason);
+  const id = added.select![0]!;
+  if (file === null) return { timeline: added.timeline, id };
+  const set = applyEdit(
+    added.timeline,
+    { op: 'setLook', clips: [id], option: { key: 'file', value: file } },
+    editContext(),
+  );
+  if (!set.ok) throw new Error(set.reason);
+  return { timeline: set.timeline, id };
 }
 
 /** A studio state over `project`, editing for `facts`. */
 export function newState(project: StudioProject, facts: PlayFacts = FACTS): StudioState {
   return new StudioState(project, () => ({
+    ...STYLE_CONTEXT,
     facts,
     frameMs: 1000 / 60,
     mediaLengths: new Map(),

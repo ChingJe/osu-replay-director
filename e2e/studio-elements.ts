@@ -4,9 +4,9 @@
 // queues.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { ExportJob, PlacedElement } from '@ord/core';
+import type { ExportJob } from '@ord/core';
 import { clipEnd } from '@ord/core/edit';
-import type { ElementClip, TimelineEdit } from '@ord/core/edit';
+import type { EditTimeline, ElementClip, TimelineEdit } from '@ord/core/edit';
 import type { ElectronApplication, Page } from 'playwright';
 import { makeZip } from '../test-support/archives.ts';
 import { answerImportDialog, invoke, until } from './launch.ts';
@@ -89,36 +89,67 @@ export async function openReplayStudio(page: Page, play: ImportedPlay): Promise<
   await waitForPreviewCanvas(page);
 }
 
-/** The layout the page keeps for the play (its storage), as the studio last saved it. */
-export async function savedLayout(page: Page): Promise<PlacedElement[]> {
-  return (await savedProject(page)).project.layout.elements;
+/** Every element clip of the project the page keeps (its storage), as the studio last saved it. */
+export async function savedElementClips(page: Page): Promise<ElementClip[]> {
+  const { timeline } = (await savedProject(page)).project;
+  return timeline.video.flatMap((track) =>
+    track.clips.filter((clip): clip is ElementClip => clip.kind === 'element'),
+  );
 }
 
-/** Adds a text element from the Elements tab; resolves to its id. */
+/**
+ * The element clips of the project as the studio has it now (not as its file has it: a write
+ * that is held back, or blocked by the test, leaves the file behind).
+ */
+async function liveElementClips(page: Page): Promise<ElementClip[]> {
+  const live = await page.evaluate(() => window.__ordTestProject?.() ?? null);
+  if (live === null) return savedElementClips(page);
+  const { timeline } = live.project as { timeline: EditTimeline };
+  return timeline.video.flatMap((track) =>
+    track.clips.filter((clip): clip is ElementClip => clip.kind === 'element'),
+  );
+}
+
+/** The ids of the element clips the project has now. */
+async function elementClipIds(page: Page): Promise<Set<string>> {
+  return new Set((await liveElementClips(page)).map((clip) => clip.id));
+}
+
+/** The element clip made after the clips `known`: waits for the project to keep it. */
+async function newElementClip(
+  page: Page,
+  known: ReadonlySet<string>,
+  type?: ElementClip['type'],
+): Promise<ElementClip> {
+  const found = await until(
+    async () =>
+      (await liveElementClips(page)).find(
+        (clip) => !known.has(clip.id) && (type === undefined || clip.type === type),
+      ),
+    (clip) => clip !== undefined,
+    { timeoutMs: 60_000 },
+  );
+  return found!;
+}
+
+/** Adds a text element from the Elements tab; resolves to the id of its clip (selected). */
 export async function addElement(page: Page, type: 'text'): Promise<string> {
-  const before = await page
-    .locator('.studio-insp__kind')
-    .textContent({ timeout: 100 })
-    .catch(() => null);
+  const known = await elementClipIds(page);
   await page.click('[data-tab="elements"]');
   await page.dblclick(`[data-add-custom="${type}"]`);
-  const kind = await page.waitForFunction((last) => {
-    const shown = document.querySelector('.studio-insp__kind')?.textContent ?? null;
-    return shown !== null && shown !== last && shown.includes('custom-') ? shown : null;
-  }, before);
-  return (await kind.jsonValue())!.split('·')[1]!.trim();
+  return (await newElementClip(page, known, type)).id;
 }
 
 /**
  * Adds the picture or video `file` to the project as a user does: Add file… in the Media tab (the
  * import panel confirms it), then the row's Add button puts it on the timeline at the playhead.
- * Resolves to the id of the element it made, selected in the studio.
+ * Resolves to the id of the element clip it made, selected in the studio.
  */
 export async function addMediaElement(launched: LaunchedApp, file: string): Promise<string> {
   const { page } = launched;
-  const known = new Set((await savedLayout(page)).map((element) => element.id));
+  const known = await elementClipIds(page);
   // The playhead at the start of the play, where the file goes (the Media tab's Add puts it at
-  // the playhead), and it lasts to the end of the video as an element did before.
+  // the playhead), and it lasts to the end of the video.
   const { timeline } = (await savedProject(page)).project;
   const play = timeline.video.flatMap((track) => track.clips).find((c) => c.kind === 'playfield')!;
   const ruler = await rulerBox(page);
@@ -126,25 +157,18 @@ export async function addMediaElement(launched: LaunchedApp, file: string): Prom
   await page.click('[data-tab="media"]');
   await addFileThroughPanel(launched, file);
   await putRowOnTimeline(page, path.basename(file));
-  const added = await until(
-    async () => (await savedLayout(page)).find((element) => !known.has(element.id)),
-    (element) => element !== undefined,
-    { timeoutMs: 60_000 },
-  );
-  // The element's panel, as from the clip's "Select the element"; its box on the monitor shows
-  // only when the playhead is in the clip, which a file just added need not be.
-  await clickClipOfElement(page, added!.id);
-  await page.click('[data-studio="select-element"]');
-  await page.waitForSelector('[data-studio="inspector"] [data-field="transform-x"]');
-  await fitElementClipToPlay(page, added!.id);
-  await clickClipOfElement(page, added!.id);
-  await page.click('[data-studio="select-element"]');
-  await page.waitForSelector('[data-studio="inspector"] [data-field="transform-x"]');
-  return added!.id;
+  const added = await newElementClip(page, known);
+  // The clip's panel; its box on the monitor shows only when the playhead is in the clip, which
+  // a file just added need not be.
+  await selectClip(page, added.id);
+  await fitElementClipToPlay(page, added.id);
+  await selectClip(page, added.id);
+  await page.waitForSelector('[data-studio="inspector"] [data-field="prop-position-x"]');
+  return added.id;
 }
 
 /**
- * Gives the clip of the element `id` the play's span, as far as edits go: it is moved to the play's
+ * Gives the element clip `id` the play's span, as far as edits go: it is moved to the play's
  * start and its end trimmed to the play's end, as two edits of the open studio (edits land on the
  * video's frames, so the end can be up to a frame short of the play's). The linked sound clips follow, as they do for a user.
  */
@@ -152,7 +176,7 @@ export async function fitElementClipToPlay(page: Page, id: string): Promise<void
   const { timeline } = (await savedProject(page)).project;
   const clips = timeline.video.flatMap((track) => track.clips.map((clip) => ({ clip, track })));
   const play = clips.find((entry) => entry.clip.kind === 'playfield')!.clip;
-  const mine = clips.find(({ clip }) => clip.kind === 'element' && clip.elementId === id)!;
+  const mine = clips.find(({ clip }) => clip.id === id)!;
   const end = clipEnd(play, timeline.clockRate);
   const edits: TimelineEdit[] = [];
   // An edit that changes nothing is refused ("Nothing to move"), so only what differs is done.
@@ -177,8 +201,7 @@ export async function fitElementClipToPlay(page: Page, id: string): Promise<void
     project.timeline.video.some((track) =>
       track.clips.some(
         (clip) =>
-          clip.kind === 'element' &&
-          clip.elementId === id &&
+          clip.id === id &&
           Math.abs(clip.start - play.start) < 1 &&
           Math.abs(clipEnd(clip, project.timeline.clockRate) - end) < 17,
       ),
@@ -186,7 +209,7 @@ export async function fitElementClipToPlay(page: Page, id: string): Promise<void
   );
 }
 
-/** Chooses `file` (named `name`) for the selected element's picture or video, through the open dialog. */
+/** Replaces the selected clip's file with `file` (named `name`), through the open dialog and Replace file…. */
 export async function choosePicture(
   app: ElectronApplication,
   page: Page,
@@ -194,24 +217,24 @@ export async function choosePicture(
   name: string,
 ): Promise<void> {
   await answerImportDialog(app, [file]);
-  await page.click('[data-asset-pick="file"]');
+  await page.click('[data-studio="replace-file"]');
   await page.waitForFunction(
-    (shown) => document.querySelector('[data-field="option-file-name"]')?.textContent === shown,
+    (shown) => document.querySelector('[data-file="name"]')?.textContent === shown,
     name,
   );
 }
 
 /**
- * Moves the selected element `id`'s box to (`x`, `y`) with the inspector's X and Y fields, both
- * committed at once (before the panel is drawn again, as a quick typist can), then waits for the
- * project to keep that box.
+ * Offsets the selected clip `id`'s box to (`x`, `y`) from the place its style gives it, with the
+ * inspector's Position fields, both committed at once (before the panel is drawn again, as a quick
+ * typist can), then waits for the project to keep that offset.
  */
 export async function placeElement(page: Page, id: string, x: number, y: number): Promise<void> {
   await page.evaluate(
     ([x, y]) => {
       for (const [field, value] of [
-        ['transform-x', x],
-        ['transform-y', y],
+        ['prop-position-x', x],
+        ['prop-position-y', y],
       ] as const) {
         const input = document.querySelector(`[data-field="${field}"]`) as HTMLInputElement;
         input.value = String(value);
@@ -220,10 +243,61 @@ export async function placeElement(page: Page, id: string, x: number, y: number)
     },
     [x, y] as const,
   );
-  await savedProjectWhen(page, (saved) => {
-    const rect = saved.project.layout.elements.find((element) => element.id === id)?.rect;
-    return rect?.x === x && rect.y === y;
-  });
+  await savedProjectWhen(page, (saved) =>
+    saved.project.timeline.video.some((track) =>
+      track.clips.some((clip) => {
+        if (clip.id !== id || clip.kind !== 'element') return false;
+        const [px, py] = clip.transform.position.value;
+        return px === x && py === y;
+      }),
+    ),
+  );
+}
+
+/**
+ * Makes the box of the selected clip `id` the box `box` (reference pixels) with the inspector's
+ * Position and Scale fields: the clip's own box is where its file was put, and the clip is scaled
+ * about its middle and moved (the box itself is not a field). The box must have the proportions of
+ * the clip's own.
+ */
+export async function placeClipBox(
+  page: Page,
+  id: string,
+  box: { x: number; y: number; width: number; height: number },
+): Promise<void> {
+  const { rect } = (await savedElementClip(page, id)).transform;
+  if (rect === null) throw new Error('The clip has no box of its own');
+  const scale = box.width / rect.width;
+  const position = [
+    Math.round(box.x + box.width / 2 - (rect.x + rect.width / 2)),
+    Math.round(box.y + box.height / 2 - (rect.y + rect.height / 2)),
+  ] as const;
+  await page.evaluate(
+    ([percent, x, y]) => {
+      for (const [field, value] of [
+        ['prop-scale', percent],
+        ['prop-position-x', x],
+        ['prop-position-y', y],
+      ] as const) {
+        const input = document.querySelector(`[data-field="${field}"]`) as HTMLInputElement;
+        input.value = String(value);
+        input.dispatchEvent(new Event('change'));
+      }
+    },
+    [scale * 100, ...position] as const,
+  );
+  await savedProjectWhen(page, (saved) =>
+    saved.project.timeline.video.some((track) =>
+      track.clips.some(
+        (clip) =>
+          clip.kind === 'element' &&
+          clip.id === id &&
+          Math.abs(clip.transform.scale.value - scale) < 1e-6 &&
+          clip.transform.position.value[0] === position[0] &&
+          clip.transform.position.value[1] === position[1],
+      ),
+    ),
+  );
 }
 
 /**
@@ -251,13 +325,13 @@ export function quickJob(job: ExportJob, folder: string, name: string): ExportJo
 }
 
 /**
- * Clicks the first clip of the element `id` on the timeline, opening the groups its track is in
- * first: the skin's and the widgets' groups start collapsed, so their member tracks are opened.
- * One closed group is looked for and pressed in the page in one step: the timeline draws its rows
- * again as a group opens, so a button counted a moment ago may already be gone.
+ * Clicks the clip `id` on the timeline, opening the groups its track is in first: the skin's and
+ * the widgets' groups start collapsed, so their member tracks are opened. One closed group is
+ * looked for and pressed in the page in one step: the timeline draws its rows again as a group
+ * opens, so a button counted a moment ago may already be gone.
  */
-export async function clickClipOfElement(page: Page, id: string): Promise<void> {
-  const clip = page.locator(`[data-clip][data-element="${id}"]`).first();
+export async function clickClip(page: Page, id: string): Promise<void> {
+  const clip = page.locator(`[data-clip="${id}"]`).first();
   for (let tries = 0; tries < 100 && (await clip.count()) === 0; tries++) {
     const pressed = await page.evaluate(() => {
       const button = document.querySelector<HTMLElement>(
@@ -278,24 +352,37 @@ export async function clickClipOfElement(page: Page, id: string): Promise<void> 
 }
 
 /**
- * Selects the element `id` as a user does from the timeline: its clip is clicked, then "Select
- * the element" in the clip's panel; resolves once the monitor shows its box.
+ * Selects the clip `id` as a user does from the timeline: it is clicked; resolves once the
+ * clip's panel is drawn (its Transform rows).
  */
-export async function selectElement(page: Page, id: string): Promise<void> {
-  await clickClipOfElement(page, id);
-  await page.click('[data-studio="select-element"]');
-  await page.waitForSelector('[data-studio="selection"]:not([hidden])');
-  // The panel of the element is drawn on the next frame.
-  await page.waitForSelector('[data-studio="inspector"] [data-field="transform-opacity"]');
+export async function selectClip(page: Page, id: string): Promise<void> {
+  await clickClip(page, id);
+  await page.waitForSelector('[data-studio="inspector"] [data-field="prop-opacity"]');
 }
 
-/** The clip of the element `id` as the project the page keeps has it; throws when it has none. */
+/**
+ * Selects the clip `id` and has its box on the monitor: the playhead is put in the middle of the
+ * clip first (the monitor shows the box of a selected clip only while the playhead is in it).
+ */
+export async function selectClipOnMonitor(page: Page, id: string): Promise<void> {
+  const clip = await savedElementClip(page, id);
+  const ruler = await rulerBox(page);
+  await page.mouse.click(
+    await xOfTime(page, clip.start + clip.duration / 2),
+    ruler.y + ruler.height / 2,
+  );
+  await selectClip(page, id);
+  await page.waitForSelector('[data-studio="selection"]:not([hidden])');
+}
+
+/** The ids of the element clips of `type` the project the page keeps has, in time line order. */
+export async function savedClipIdsOfType(page: Page, type: ElementClip['type']): Promise<string[]> {
+  return (await savedElementClips(page)).filter((clip) => clip.type === type).map((c) => c.id);
+}
+
+/** The element clip `id` as the project the page keeps has it; throws when it has none. */
 export async function savedElementClip(page: Page, id: string): Promise<ElementClip> {
-  const { timeline } = (await savedProject(page)).project;
-  for (const track of timeline.video) {
-    for (const clip of track.clips) {
-      if (clip.kind === 'element' && clip.elementId === id) return clip;
-    }
-  }
-  throw new Error('The element has no clip');
+  const found = (await savedElementClips(page)).find((clip) => clip.id === id);
+  if (found === undefined) throw new Error('The element has no clip');
+  return found;
 }

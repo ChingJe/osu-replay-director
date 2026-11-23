@@ -185,10 +185,7 @@ export function attachTransitionDrop(grid: HTMLElement, host: TransitionDropHost
     lane.append(block);
     const { window } = found;
     const taken = part.closest<HTMLElement>('[data-zone]')!.dataset.zoneTaken;
-    const where = transitionPlace(
-      window,
-      videoTrackName(found.track, found.trackIndex),
-    );
+    const where = transitionPlace(window, videoTrackName(found.track, found.trackIndex));
     const lines = [
       `${TRANSITION_NAMES[kind]} → ${where}${at.edge === 'join' ? ` · ${ALIGN_LABELS[at.align].toLowerCase()}` : ''}`,
       taken === undefined ? null : `replaces ${TRANSITION_NAMES[taken as TransitionKind]}`,

@@ -1,11 +1,9 @@
-import { defaultLayout } from '@ord/core';
-import type { LayoutRect, VideoLayout } from '@ord/core';
 import { framePlanAt } from '@ord/core/edit';
 import type { ClipLayer, EditTimeline, FramePlan, VideoClip } from '@ord/core/edit';
 import { describe, expect, it } from 'vitest';
 import { hitsAt, pickTargets } from '../src/studio/monitor/monitor-pick.ts';
 import type { PickSurface, PickTarget } from '../src/studio/monitor/monitor-pick.ts';
-import { elementNames } from '../src/studio/timeline/labels.ts';
+import { rectsOf } from './monitor-fixtures.ts';
 import { FACTS, newTimeline } from './project-fixtures.ts';
 
 /** The video time of the play's first moments: the play, the HUD and the widgets are all there. */
@@ -13,28 +11,15 @@ const T = 12_000;
 
 const NO_SURFACE: PickSurface = { alphaAt: () => null, textLines: () => null };
 
-/** Everything drawn has a place: the skin's elements have none of their own, so they are given one. */
-function rectsOf(layout: VideoLayout): Map<string, LayoutRect> {
-  return new Map<string, LayoutRect>([
-    ...layout.elements.map((e): [string, LayoutRect] => [
-      e.id,
-      e.rect ?? { x: 100, y: 800, width: 300, height: 100 },
-    ]),
-    // After the elements: the playfield element has this name too.
-    ['playfield', { x: 384, y: 126, width: 1152, height: 864 }],
-  ]);
-}
-
 /** The frame plan of `world` at `at`. */
-function planOf({ layout, timeline }: World, at: number): FramePlan {
+function planOf({ timeline }: World, at: number): FramePlan {
   return framePlanAt(
     {
       timeline,
       facts: FACTS,
       frameMs: 1000 / 60,
-      elements: new Map(layout.elements.map((e) => [e.id, { type: e.type, asset: null }])),
       offline: new Map(),
-      resolvedRects: rectsOf(layout),
+      resolvedRects: rectsOf(timeline),
     },
     at,
     at,
@@ -42,25 +27,24 @@ function planOf({ layout, timeline }: World, at: number): FramePlan {
 }
 
 interface World {
-  layout: VideoLayout;
   timeline: EditTimeline;
 }
 
 /** The default time line without its background track (the picks of the other layers are tested here). */
 function world(): World {
-  const layout = defaultLayout();
-  const timeline = newTimeline(layout, FACTS);
+  const timeline = newTimeline(undefined, FACTS);
   timeline.video = timeline.video.filter((track) => track.id !== 'background');
-  return { layout, timeline };
+  return { timeline };
 }
 
-function clipOfElement(timeline: EditTimeline, id: string): VideoClip & { kind: 'element' } {
+/** The first clip of the element `type`. */
+function clipOfElement(timeline: EditTimeline, type: string): VideoClip & { kind: 'element' } {
   for (const track of timeline.video) {
     for (const clip of track.clips) {
-      if (clip.kind === 'element' && clip.elementId === id) return clip;
+      if (clip.kind === 'element' && clip.type === type) return clip;
     }
   }
-  throw new Error(`No clip of ${id}`);
+  throw new Error(`No clip of ${type}`);
 }
 
 /** The picks of the frame at `at`; `edit` may change the plan first (a layer the real plan does not make here). */
@@ -72,8 +56,7 @@ function targetsOf(
   return pickTargets({
     plan: edit(planOf(w, at)),
     timeline: w.timeline,
-    names: elementNames(w.layout),
-    resolvedRects: rectsOf(w.layout),
+    resolvedRects: rectsOf(w.timeline),
   });
 }
 
@@ -134,7 +117,9 @@ describe('the layers a click can pick', () => {
 
   it('leave out an off track', () => {
     const w = world();
-    const track = w.timeline.video.find((t) => t.clips.some((c) => c.id.startsWith('element-16')))!;
+    const track = w.timeline.video.find((t) =>
+      t.clips.some((c) => c.kind === 'element' && c.type === 'keys'),
+    )!;
     track.disabled = true;
     expect(ids(targetsOf(w))).not.toContain(track.clips[0]!.id);
   });

@@ -4,7 +4,7 @@
  * keeps its pack, and the background clip a pack starts with.
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import { builtinSceneChoices, checkExportJob, defaultLayout, validateStylePack } from '@ord/core';
+import { builtinSceneChoices, checkExportJob, validateStylePack } from '@ord/core';
 import type { AssetInfo, ExportSource, InstalledStylePack, StylePackManifest } from '@ord/core';
 import type { PlayFacts } from '@ord/core/edit';
 import {
@@ -56,20 +56,19 @@ const CHOICE = { styleId: 'example:playerCard.plain', options: { bar: false, siz
 
 afterEach(() => setInstalledPacks([]));
 
-/** The export job of a project with the default layout and the scenes `scenes`. */
+/** The export job of a project with the default look and the scenes `scenes`. */
 const job = (
   scenes: ReturnType<typeof builtinSceneChoices>,
   assets?: ReadonlyMap<string, AssetInfo>,
 ) => {
-  const layout = defaultLayout();
   const timeline = programTimeline(
     { ...DEFAULT_PROGRAM_SETTINGS, segments: [] },
-    { layout, facts: FACTS, frameMs: 1000 / 60 },
+    { facts: FACTS, frameMs: 1000 / 60 },
   );
   return buildExportJob({
     source: SOURCE,
     prefs: DEFAULT_PREFS,
-    project: { layout, theme: null, scenes, ...SKIN_LOOK, timeline },
+    project: { theme: null, scenes, ...SKIN_LOOK, timeline },
     ...(assets === undefined ? {} : { assets }),
   });
 };
@@ -98,7 +97,12 @@ describe('a scene chosen in an installed pack', () => {
       scenes,
     };
     setInstalledPacks([]);
-    const parts = currentParts({ project, prefs: DEFAULT_PREFS, skinName: null });
+    const parts = currentParts({
+      project,
+      prefs: DEFAULT_PREFS,
+      skinName: null,
+      frameMs: 1000 / 60,
+    });
     expect(parts.scenes?.playerCard).toEqual(CHOICE);
   });
 

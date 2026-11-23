@@ -5,6 +5,7 @@
 // drawn in the default style with a warning, and the pack is gone from the picker and the list.
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { elementClipsOf } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { layoutPresetArchive, sha256Hex } from '../test-support/layout-preset-archives.ts';
@@ -18,7 +19,12 @@ import { scenePackFile } from '../test-support/scene-pack.ts';
 import { exampleManifest, stylePackZip } from '../test-support/style-packs.ts';
 import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
-import { openAutoStudio, savedLayout, selectElement } from './studio-elements.ts';
+import {
+  openAutoStudio,
+  savedElementClip,
+  savedElementClips,
+  selectClip,
+} from './studio-elements.ts';
 import { selectClipAndShow } from './timeline-parts.ts';
 import { savedProjectWhen } from './saved.ts';
 import type { SavedProject } from './saved.ts';
@@ -34,9 +40,9 @@ beforeAll(async () => {
   launched = await launchApp();
   page = launched.page;
   await openAutoStudio(launched);
-  const combo = (await savedLayout(page)).find((element) => element.type === 'combo');
+  const combo = (await savedElementClips(page)).find((clip) => clip.type === 'combo');
   comboId = combo!.id;
-  await selectElement(page, comboId);
+  await selectClip(page, comboId);
 });
 
 afterAll(async () => {
@@ -51,13 +57,13 @@ async function importFile(file: string): Promise<void> {
 
 describe('style packs', () => {
   it('changes nothing when the open dialog is cancelled', async () => {
-    const before = await savedLayout(page);
+    const before = await savedElementClips(page);
     await answerImportDialog(launched.app, []);
     await page.click('[data-studio="import-style-pack"]');
     await page.waitForTimeout(500);
     expect(await page.locator('dialog[open]').count()).toBe(0);
     expect(await invoke(page, 'stylePacks.list', {})).toEqual([]);
-    expect(await savedLayout(page)).toEqual(before);
+    expect(await savedElementClips(page)).toEqual(before);
   });
 
   it('refuses a pack with mistakes, listing where each is, and installs nothing', async () => {
@@ -91,10 +97,10 @@ describe('style packs', () => {
     await saveShot(page, 'style-pack-install');
     await page.click('dialog[data-dialog="style-pack-install"] [data-action="confirm"]');
     await page.waitForSelector(`[data-style="${PACK_ID}"][aria-pressed="true"]`);
-    const saved = await savedProjectWhen(page, (project) =>
-      project.project.layout.elements.some((element) => element.styleId === PACK_ID),
+    await savedProjectWhen(page, (project) =>
+      elementClipsOf(project.project.timeline).some((clip) => clip.styleId === PACK_ID),
     );
-    const element = saved.project.layout.elements.find((entry) => entry.id === comboId)!;
+    const element = await savedElementClip(page, comboId);
     expect(element.options).toMatchObject({ size: 64, pop: 1.2, label: true });
     expect((await invoke(page, 'stylePacks.list', {})).map((pack) => pack.manifest.id)).toEqual([
       PACK_ID,
@@ -126,8 +132,7 @@ describe('removing a pack', () => {
     expect(await page.locator('[data-studio="pack-styles"]').count()).toBe(0);
     expect(await invoke(page, 'stylePacks.list', {})).toEqual([]);
     // The element still names the pack: installing it again brings it back.
-    const element = (await savedLayout(page)).find((entry) => entry.id === comboId)!;
-    expect(element.styleId).toBe(PACK_ID);
+    expect((await savedElementClip(page, comboId)).styleId).toBe(PACK_ID);
     await saveShot(page, 'style-pack-removed');
   });
 });
@@ -137,8 +142,8 @@ describe('a layout preset file that carries a pack the app does not have', () =>
     expect(await invoke(page, 'stylePacks.list', {})).toEqual([]);
     const zip = stylePackZip(exampleManifest('combo-pop', '1.2.0'));
     const preset = layoutPresetWithPack({ id: PACK_ID, version: '1.2.0', sha256: sha256Hex(zip) });
-    // Only the layout part, so that nothing else of the player changes.
-    const layoutOnly = { ...preset, parts: { layout: preset.parts.layout } };
+    // Only the tracks part, so that nothing else of the player changes.
+    const layoutOnly = { ...preset, parts: { tracks: preset.parts.tracks } };
     const file = path.join(launched.tempDir, 'with-pack.ordlayout');
     await writeFile(
       file,
@@ -159,14 +164,13 @@ describe('a layout preset file that carries a pack the app does not have', () =>
     expect((await invoke(page, 'stylePacks.list', {})).map((pack) => pack.manifest.id)).toEqual([
       PACK_ID,
     ]);
-    // The page's registry had the pack when the layout was applied: the element keeps its style.
-    const saved = await savedProjectWhen(page, (project) =>
-      project.project.layout.elements.some(
-        (element) => element.id === 'pack-1' && element.styleId === PACK_ID,
+    // The page's registry had the pack when the tracks were laid: the clip keeps its style.
+    await savedProjectWhen(page, (project) =>
+      elementClipsOf(project.project.timeline).some(
+        (clip) => clip.id === 'pack-1' && clip.styleId === PACK_ID,
       ),
     );
-    const element = saved.project.layout.elements.find((entry) => entry.id === 'pack-1')!;
-    expect(element.type).toBe('combo');
+    expect((await savedElementClip(page, 'pack-1')).type).toBe('combo');
   });
 });
 
@@ -180,10 +184,13 @@ describe('folding the style picker', () => {
       [tiles, count] as const,
     );
 
-  // The layout preset above left two combo elements: "combo" in a built-in style and "pack-1"
+  // The layout preset above left two combo clips: the Showcase's in a built-in style and "pack-1"
   // in the pack's.
   it('shows only the style in use, and stays folded for another element of the type', async () => {
-    await selectElement(page, 'pack-1');
+    const plain = (await savedElementClips(page)).find(
+      (clip) => clip.type === 'combo' && clip.styleId !== PACK_ID,
+    )!;
+    await selectClip(page, 'pack-1');
     await page.waitForSelector(`[data-style="${PACK_ID}"][aria-pressed="true"]`);
     expect(await page.locator(tiles).count()).toBeGreaterThan(1);
     await page.click('[data-studio="fold-style"]');
@@ -193,14 +200,14 @@ describe('folding the style picker', () => {
     expect(await page.getAttribute(tiles, 'aria-pressed')).toBe('true');
     await saveShot(page, 'style-picker-folded');
     // Another combo element: the picker is folded for the type, and shows that element's style.
-    await selectElement(page, 'combo');
+    await selectClip(page, plain.id);
     await only(1);
     expect(await folded()).toBe('false');
-    expect(await page.getAttribute(tiles, 'data-style')).toBe('builtin:combo.box');
+    expect(await page.getAttribute(tiles, 'data-style')).toBe(plain.styleId);
     // Opened again it shows every style, and that is remembered too.
     await page.click('[data-studio="fold-style"]');
     expect(await page.locator(tiles).count()).toBeGreaterThan(1);
-    await selectElement(page, 'pack-1');
+    await selectClip(page, 'pack-1');
     await page.waitForSelector(`[data-style="${PACK_ID}"][aria-pressed="true"]`);
     expect(await folded()).toBe('true');
   });

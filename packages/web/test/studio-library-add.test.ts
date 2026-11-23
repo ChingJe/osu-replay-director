@@ -2,8 +2,7 @@
  * Adding a library item from a button or a drop: a failure is told instead of lost, and a sound
  * that is still being read is not added twice.
  */
-import { defaultLayout } from '@ord/core';
-import { DEFAULT_BACKGROUNDS, DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
+import { DEFAULT_BACKGROUNDS, DEFAULT_TIMELINE_RULES, elementClipsOf } from '@ord/core/edit';
 import { describe, expect, it, vi } from 'vitest';
 import type { StudioProject } from '../src/project/project.ts';
 import { FACTS, newState, newTimeline, SKIN_LOOK } from './project-fixtures.ts';
@@ -27,11 +26,10 @@ vi.mock('../src/assets/asset-catalogue.ts', () => ({
   mediaLengths: () => new Map(),
 }));
 
-const { addAndReport, isBeingAdded } = await import('../src/studio/library-add.ts');
+const { addAndReport, isBeingAdded, planElement } = await import('../src/studio/library-add.ts');
 
 function project(): StudioProject {
   return {
-    layout: defaultLayout(),
     theme: null,
     scenes: {} as StudioProject['scenes'],
     timeline: newTimeline(),
@@ -39,7 +37,6 @@ function project(): StudioProject {
     loudness: null,
     ...SKIN_LOOK,
     layoutPresetId: null,
-    edited: false,
     thumbnail: {} as StudioProject['thumbnail'],
     media: [],
     youtube: {} as StudioProject['youtube'],
@@ -51,7 +48,6 @@ const PARAMS = {
   gameplayBackground: DEFAULT_BACKGROUNDS.gameplay,
 };
 const OPTIONS = {
-  scene: 'gameplay',
   playhead: 0,
   drop: null,
   params: PARAMS,
@@ -111,6 +107,59 @@ describe('the project’s own media as a library item', () => {
     expect(state.committed.timeline.video.length).toBe(before.video.length + 2);
     state.undo();
     expect(state.committed.timeline).toEqual(once);
+    state.undo();
+    expect(state.committed.timeline).toEqual(before);
+  });
+});
+
+describe('an element of the Elements tab as a library item', () => {
+  it('adds a text on a new track from the playhead, to the end of the clip it is over', () => {
+    const state = newState(project(), FACTS);
+    const before = state.committed.timeline;
+    const plan = planElement(
+      state,
+      { kind: 'element', type: 'text' },
+      { ...OPTIONS, playhead: 12_000 },
+    );
+    if (typeof plan === 'string') throw new Error(plan);
+    // Nothing is made until the plan is committed.
+    expect(state.committed.timeline).toBe(before);
+    expect(plan.timeline.video.length).toBe(before.video.length + 1);
+    const track = plan.timeline.video.at(-1)!;
+    expect(track.clips).toHaveLength(1);
+    const [clip] = elementClipsOf(plan.timeline).filter((entry) => entry.id === plan.clip);
+    expect(clip).toMatchObject({ type: 'text', start: 12_000 });
+    expect(track.clips[0]!.id).toBe(plan.clip);
+    // It lasts to the end of the play it starts over.
+    const play = before.video.find((entry) => entry.id === 'playfield')!.clips[0]!;
+    expect(clip!.start + clip!.duration).toBeCloseTo(
+      play.start + (play as { outPoint: number }).outPoint - (play as { inPoint: number }).inPoint,
+      3,
+    );
+  });
+
+  it('adds a HUD element on a new track over the playfield, reading the replay with it', () => {
+    const state = newState(project(), FACTS);
+    const before = state.committed.timeline;
+    // The default look has no stars widget: the Elements tab offers it.
+    const plan = planElement(
+      state,
+      { kind: 'element', type: 'stars' },
+      { ...OPTIONS, playhead: 12_000 },
+    );
+    if (typeof plan === 'string') throw new Error(plan);
+    const clip = elementClipsOf(plan.timeline).find((entry) => entry.id === plan.clip)!;
+    const play = before.video
+      .flatMap((track) => track.clips)
+      .find((entry) => entry.kind === 'playfield')!;
+    expect(clip.type).toBe('stars');
+    expect(clip.start).toBe(play.start);
+    expect(clip.replay).not.toBeNull();
+    expect(plan.timeline.video.length).toBe(before.video.length + 1);
+    // As one step of the history: committed through the state, one Undo takes it back.
+    const done = state.edit({ op: 'addElement', type: 'stars', at: 12_000 });
+    expect(done.ok).toBe(true);
+    expect(elementClipsOf(state.timeline).some((entry) => entry.type === 'stars')).toBe(true);
     state.undo();
     expect(state.committed.timeline).toEqual(before);
   });

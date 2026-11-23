@@ -3,14 +3,7 @@ import { checkEditTimeline } from '../src/edit/check-edit-timeline.ts';
 import type { EditTimeline, VideoTrack } from '../src/edit/edit-timeline.ts';
 import { trackTransitions } from '../src/edit/transition-windows.ts';
 import { firstProblem } from '../src/field-checks.ts';
-import {
-  layoutWithMedia,
-  gameplay,
-  scene,
-  timeline,
-  transition,
-  videoTrack,
-} from './edit-fixtures.ts';
+import { gameplay, scene, timeline, transition, videoTrack } from './edit-fixtures.ts';
 
 const FRAME = 1000 / 60;
 const EXTENT = { start: 1000, end: 61_000 };
@@ -145,7 +138,7 @@ describe('the windows of transitions', () => {
 });
 
 describe('the check of transitions', () => {
-  const context = { layout: layoutWithMedia(), assets: [] };
+  const context = { looks: 'stored' as const, assets: [] };
   function problem(change: (track: VideoTrack) => void): string | null {
     const track = twoPlays([
       transition('x', 'crossDissolve', 1000, {

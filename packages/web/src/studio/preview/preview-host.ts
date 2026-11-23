@@ -520,7 +520,7 @@ export class PreviewHost {
 
   private mixProject(): MixProject {
     const prefs = this.config.prefs();
-    const { timeline, assets, absent } = this.lookOf();
+    const { timeline, absent } = this.lookOf();
     return {
       timeline,
       facts: this.config.facts,

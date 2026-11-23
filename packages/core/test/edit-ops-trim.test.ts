@@ -31,7 +31,7 @@ describe('trim', () => {
   it('trims an end inward and leaves a gap', () => {
     const result = ok(scenario(), trim('e1', 'end', 7000));
     expect((clipOf(result.timeline, 'e1') as ElementClip).duration).toBe(2000);
-    expect(result.label).toBe('Trim ‘text’');
+    expect(result.label).toBe('Trim ‘Text’');
   });
 
   it('trims a start: the keyframes stay where they were in video time', () => {
@@ -248,7 +248,7 @@ describe('split', () => {
       [1000, 1],
     ]);
     expect(idsOf(result.timeline, 'over')).toEqual(['e1', rightId, 'e2']);
-    expect(result.label).toBe('Split ‘text’ at 6.00 s');
+    expect(result.label).toBe('Split ‘Text’ at 6.00 s');
   });
 
   it('splits gameplay and its sound together: two links, HUD numbers continue', () => {

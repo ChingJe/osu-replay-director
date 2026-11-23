@@ -242,7 +242,15 @@ export class Hud {
           waiting = [];
         }
       }
-      parts.push({ look: clipLook, part, style, holders, shown: null, fileClock: null, visible: false });
+      parts.push({
+        look: clipLook,
+        part,
+        style,
+        holders,
+        shown: null,
+        fileClock: null,
+        visible: false,
+      });
     }
     for (const entry of waiting) {
       entry.stack.splice(entry.stack.indexOf(entry.after) + 1, 0, entry.front);

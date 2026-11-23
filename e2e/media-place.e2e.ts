@@ -25,7 +25,8 @@ import type { LaunchedApp } from './launch.ts';
 import { addFileThroughPanel, putRowOnTimeline } from './media-panel.ts';
 import { savedProject } from './saved.ts';
 import { saveShot } from './shots.ts';
-import { openAutoStudio } from './studio-elements.ts';
+import { soundsOf } from './edit-timeline.ts';
+import { openAutoStudio, savedElementClips } from './studio-elements.ts';
 import { rulerBox, savedTimeline, savedWhen, xOfTime } from './timeline-parts.ts';
 
 /** A frame of the video at 60 fps, ms: a clip cut to the video's end stops within one frame of it. */
@@ -49,31 +50,27 @@ afterAll(async () => {
   await launched?.close();
 });
 
-/** The clips of the time line that show the elements `elementIds`: their pictures, and the sound clips they play. */
-function clipsOf(timeline: EditTimeline, elementIds: readonly string[]) {
+/** The clips of the time line that are `clipIds`: their pictures, and the sound clips linked to them. */
+function clipsOf(timeline: EditTimeline, clipIds: readonly string[]) {
   const pictures = timeline.video
     .flatMap((track) => track.clips)
-    .filter(
-      (clip): clip is ElementClip => clip.kind === 'element' && elementIds.includes(clip.elementId),
-    );
-  const sounds = timeline.audio.flatMap((track) =>
-    track.clips.flatMap((clip): { clip: MediaAudioClip; track: string }[] =>
-      clip.kind === 'media' &&
-      clip.source.kind === 'element' &&
-      elementIds.includes(clip.source.elementId)
-        ? [{ clip, track: track.id }]
-        : [],
-    ),
-  );
+    .filter((clip): clip is ElementClip => clip.kind === 'element' && clipIds.includes(clip.id));
+  const sounds = clipIds
+    .flatMap((id) =>
+      soundsOf(timeline, id).map((clip): { clip: MediaAudioClip; track: string } => ({
+        clip,
+        track: timeline.audio.find((track) => track.clips.some((c) => c.id === clip.id))!.id,
+      })),
+    )
+    .sort((a, b) => a.clip.stream - b.clip.stream);
   return { pictures, sounds };
 }
 
-/** The ids of the elements that show `sha256`, as the saved project has them. */
+/** The ids of the element clips that show `sha256`, as the saved project has them. */
 async function elementsShowing(sha256: string): Promise<string[]> {
-  const { project } = await savedProject(page);
-  return project.layout.elements
-    .filter((element) => element.options.file === sha256)
-    .map((element) => element.id);
+  return (await savedElementClips(page))
+    .filter((clip) => clip.options.file === sha256)
+    .map((clip) => clip.id);
 }
 
 /** The file as the library lists it (hash and length), once its import has finished. */
@@ -157,9 +154,9 @@ describeWithLocalData(
       // The picture and both sounds start at the same part of the file now.
       const trimmed = await savedWhen(
         page,
-        (t) => clipsOf(t, [video.elementId]).pictures[0]!.media.inPoint > 0,
+        (t) => clipsOf(t, [video.id]).pictures[0]!.media.inPoint > 0,
       );
-      const after = clipsOf(trimmed, [video.elementId]);
+      const after = clipsOf(trimmed, [video.id]);
       const moved = after.pictures[0]!.media.inPoint;
       expect(after.sounds.map(({ clip }) => (clip as { inPoint: number }).inPoint)).toEqual([
         moved,
@@ -167,7 +164,7 @@ describeWithLocalData(
       ]);
       // One step of the history.
       await page.keyboard.press('Control+KeyZ');
-      await savedWhen(page, (t) => clipsOf(t, [video.elementId]).pictures[0]!.media.inPoint === 0);
+      await savedWhen(page, (t) => clipsOf(t, [video.id]).pictures[0]!.media.inPoint === 0);
     }, 120_000);
 
     it('lets the end go past the end of the file, with the sounds following it', async () => {
@@ -182,9 +179,9 @@ describeWithLocalData(
       await page.mouse.up();
       const longer = await savedWhen(
         page,
-        (t) => clipsOf(t, [video.elementId]).pictures[0]!.duration > video.duration + 500,
+        (t) => clipsOf(t, [video.id]).pictures[0]!.duration > video.duration + 500,
       );
-      const found = clipsOf(longer, [video.elementId]);
+      const found = clipsOf(longer, [video.id]);
       // The picture holds the file's last frame and the sounds go silent there: their clips are as
       // long as the picture's, past the file's end.
       expect(found.sounds.map(({ clip }) => clip.duration)).toEqual([
@@ -198,17 +195,14 @@ describeWithLocalData(
       );
       await shot('end-past-file');
       await page.keyboard.press('Control+KeyZ');
-      await savedWhen(
-        page,
-        (t) => clipsOf(t, [video.elementId]).pictures[0]!.duration === video.duration,
-      );
+      await savedWhen(page, (t) => clipsOf(t, [video.id]).pictures[0]!.duration === video.duration);
     }, 120_000);
 
     it('turns Loop of the picture and of its sound on and off together, one step each', async () => {
       const loopsOf = async () => {
         const { project } = await savedProject(page);
-        const found = clipsOf(project.timeline, [video.elementId]);
-        const element = project.layout.elements.find((entry) => entry.id === video.elementId)!;
+        const found = clipsOf(project.timeline, [video.id]);
+        const element = found.pictures[0]!;
         return {
           option: element.options.loop === true,
           sounds: found.sounds.map(({ clip }) => clip.loop),
@@ -254,20 +248,17 @@ describeWithLocalData(
       await peek.waitFor({ state: 'hidden' });
       const trimmed = await savedWhen(
         page,
-        (t) => clipsOf(t, [video.elementId]).pictures[0]!.duration < video.duration,
+        (t) => clipsOf(t, [video.id]).pictures[0]!.duration < video.duration,
       );
       // The sounds linked to it are as short as the picture; the file's part before the cut is unchanged.
-      const shorter = clipsOf(trimmed, [video.elementId]);
+      const shorter = clipsOf(trimmed, [video.id]);
       expect(shorter.pictures[0]!.media.inPoint).toBe(0);
       expect(shorter.sounds.map(({ clip }) => clip.duration)).toEqual([
         shorter.pictures[0]!.duration,
         shorter.pictures[0]!.duration,
       ]);
       await page.keyboard.press('Control+KeyZ');
-      await savedWhen(
-        page,
-        (t) => clipsOf(t, [video.elementId]).pictures[0]!.duration === video.duration,
-      );
+      await savedWhen(page, (t) => clipsOf(t, [video.id]).pictures[0]!.duration === video.duration);
     }, 120_000);
 
     it('leaves the results card alone when the video gets longer, and its edge lengthens it with its song and its background', async () => {

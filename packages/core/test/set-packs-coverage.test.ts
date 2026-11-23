@@ -8,6 +8,8 @@
  * (the end-to-end tests): its width is the font's.
  */
 import { describe, expect, it } from 'vitest';
+import { savedElementClips } from '../src/edit/preset-tracks.ts';
+import type { BuiltinLayoutPreset } from '../src/layout-preset/builtin-layout-preset.ts';
 import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-preset/builtin-layout-presets.ts';
 import { SET_BOXES } from '../src/style-pack/builtin/sets/geometry.ts';
 import type { Value } from '../src/style-pack/run/values.ts';
@@ -23,6 +25,16 @@ const FRAME = { width: 1920, height: 1080 };
 const GAME_ELEMENTS = new Set(['playfield', 'skip', 'countdown']);
 
 const PRESET_IDS = CHECKED_SETS.map(({ tokens }) => `builtin:${tokens.id}`);
+
+/** The elements of a built-in preset: its tracks' ids (kebab-case) and the look and box of their clips. */
+function presetElements(preset: Readonly<BuiltinLayoutPreset>) {
+  return savedElementClips(preset.parts.tracks).map((clip) => ({
+    id: clip.id.replace(/-1$/, ''),
+    type: clip.type,
+    styleId: clip.styleId,
+    rect: clip.transform.rect,
+  }));
+}
 
 describe('the layout presets of the sets', () => {
   it('give each element the box its pack is drawn in, at its natural size', () => {
@@ -48,7 +60,7 @@ describe('the layout presets of the sets', () => {
     for (const id of PRESET_IDS) {
       const preset = BUILTIN_LAYOUT_PRESETS.find((entry) => entry.id === id)!;
       const set = id.replace('builtin:', '');
-      for (const element of preset.layout.elements) {
+      for (const element of presetElements(preset)) {
         if (GAME_ELEMENTS.has(element.id)) continue;
         const pack = packs.get(`builtin:${element.type}.${set}`)!;
         expect(element.styleId, element.id).toBe(pack.id);
@@ -65,7 +77,7 @@ describe('the layout presets of the sets', () => {
   it('keep every information element inside the frame and out of the playfield', () => {
     for (const id of PRESET_IDS) {
       const preset = BUILTIN_LAYOUT_PRESETS.find((entry) => entry.id === id)!;
-      const placed = preset.layout.elements.filter((element) => !GAME_ELEMENTS.has(element.id));
+      const placed = presetElements(preset).filter((element) => !GAME_ELEMENTS.has(element.id));
       expect(placed.map((element) => element.type).sort()).toEqual(Object.keys(SET_BOXES).sort());
       for (const { id: name, rect } of placed) {
         const box = rect!;

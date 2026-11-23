@@ -10,19 +10,23 @@
 // Screenshots of each state go to test-results/e2e.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { ExportJob, ExportWork, IpcResult, PlacedElement, VideoLayout } from '@ord/core';
-import type { EditTimeline } from '@ord/core/edit';
+import { BUILTIN_LAYOUT_PRESETS, layoutPresetChanges } from '@ord/core';
+import type { ExportJob, ExportWork, IpcResult } from '@ord/core';
+import { elementClipsOf, timelineStructure } from '@ord/core/edit';
+import type { EditTimeline, ElementClip } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
 import { osuFile } from '../test-support/osu-file.ts';
-import { answerImportDialog, launchApp } from './launch.ts';
+import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForPlayback } from './player.ts';
 import type { PlaybackSnapshot } from './player.ts';
-import { selectElement } from './studio-elements.ts';
+import { selectClip } from './studio-elements.ts';
 import { clickTrackWav } from './synthetic-map.ts';
-import { savedProject as lastProject, savedProjectWhen } from './saved.ts';
+import { currentParts } from '../packages/web/src/layout-presets/layout-preset-look.ts';
+import type { Prefs } from '../packages/web/src/prefs/prefs.ts';
+import { effectivePrefs, savedProject as lastProject, savedProjectWhen } from './saved.ts';
 import { rulerBox, selectClipAndShow } from './timeline-parts.ts';
 import { saveShot } from './shots.ts';
 
@@ -61,17 +65,46 @@ const shot = (name: string): Promise<unknown> =>
 
 /** The project the page keeps for the play (its storage), as the studio last saved it. */
 async function savedProject(): Promise<{
-  layout: VideoLayout;
   timeline: EditTimeline;
   layoutPresetId: string | null;
-  edited: boolean;
   scenes: ExportJob['look']['scenes'];
 }> {
   return (await lastProject(page)).project as never;
 }
 
-function elementOf(layout: VideoLayout, id: string): PlacedElement {
-  return layout.elements.find((element) => element.id === id)!;
+/** The first element clip of `type` in `timeline`. */
+function clipOfType(timeline: EditTimeline, type: ElementClip['type']): ElementClip {
+  const found = elementClipsOf(timeline).find((clip) => clip.type === type);
+  if (found === undefined) throw new Error(`The time line has no ${type} clip`);
+  return found;
+}
+
+/** Whether the status line marks the project as edited from its layout preset. */
+const markedEdited = (): Promise<boolean> =>
+  page.locator('[data-studio="status"] .studio-edited').isVisible();
+
+/** What differs between the built-in preset `id` and the project (for a failure message). */
+async function whyEdited(project: { timeline: EditTimeline }, id: string): Promise<string> {
+  const prefs = (await effectivePrefs(page)) as never as Prefs;
+  const skins = await invoke(page, 'library.listSkins', {});
+  const full = (await lastProject(page)).project as never as Parameters<
+    typeof currentParts
+  >[0]['project'];
+  const skin = skins.find((entry) => entry.id === full.skinId);
+  const frameMs = 1000 / prefs.export.video.fps;
+  const now = currentParts({
+    project: full,
+    prefs,
+    skinName: skin?.name ?? null,
+    frameMs,
+  });
+  const preset = BUILTIN_LAYOUT_PRESETS.find((entry) => entry.id === id)!;
+  return JSON.stringify(
+    layoutPresetChanges(preset.parts, now, {
+      structure: timelineStructure(project.timeline),
+      frameMs,
+    }),
+  );
 }
 
 /** Calls a render window channel from the main process, as the render window would. */
@@ -101,9 +134,9 @@ async function exportedJob(): Promise<ExportJob> {
   return work!.job;
 }
 
-/** Selects the element `id` through its clip on the timeline. */
-async function selectLayer(id: string): Promise<void> {
-  await selectElement(page, id);
+/** Selects the first clip of the element type `type` on the timeline. */
+async function selectLayer(type: ElementClip['type']): Promise<void> {
+  await selectClip(page, clipOfType((await savedProject()).timeline, type).id);
 }
 
 /** The play's clip on the playfield track: where it is in the video and which beatmap time it shows. */
@@ -200,22 +233,15 @@ describe('the studio', () => {
     await page.waitForSelector('.playback[data-studio]');
   });
 
-  /** The position of the clip of element `id` in the project the page keeps. */
-  async function clipPosition(id: string): Promise<[number, number]> {
-    const { timeline } = await savedProject();
-    for (const track of timeline.video) {
-      for (const clip of track.clips) {
-        if (clip.kind === 'element' && clip.elementId === id) {
-          return clip.transform.position.value as [number, number];
-        }
-      }
-    }
-    throw new Error(`No clip of ${id}`);
+  /** The position of the (first) clip of element type `type` in the project the page keeps. */
+  async function clipPosition(type: ElementClip['type']): Promise<[number, number]> {
+    return clipOfType((await savedProject()).timeline, type).transform.position.value;
   }
 
   it('selects and moves a clip on the monitor; Esc takes a drag back; the arrows nudge', async () => {
     await seek(10_000);
     await selectLayer('pp');
+    await page.waitForSelector('[data-studio="selection"]:not([hidden])');
     const before = await clipPosition('pp');
     const box = (await page.locator('[data-studio="selection"]').boundingBox())!;
     const from = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
@@ -245,12 +271,7 @@ describe('the studio', () => {
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('Shift+ArrowDown');
     await savedProjectWhen(page, (saved) => {
-      const clip = saved.project.timeline.video
-        .flatMap((track) => track.clips)
-        .find((entry) => entry.kind === 'element' && entry.elementId === 'pp') as unknown as {
-        transform: { position: { value: [number, number] } };
-      };
-      const [px, py] = clip.transform.position.value;
+      const [px, py] = clipOfType(saved.project.timeline, 'pp').transform.position.value;
       return Math.abs(px - (moved[0] + 1)) < 0.01 && Math.abs(py - (moved[1] + 10)) < 0.01;
     });
     // The safe areas show over the picture while their button is on.
@@ -262,26 +283,25 @@ describe('the studio', () => {
   });
 
   it('changes an element’s style and option in the inspector', async () => {
-    await selectLayer('skinScore');
+    await selectLayer('score');
     await page.click('[data-style="builtin:score.classic"]');
     await page.waitForSelector('[data-style="builtin:score.classic"][aria-pressed="true"]');
-    expect(elementOf((await savedProject()).layout, 'skinScore').styleId).toBe(
+    expect(clipOfType((await savedProject()).timeline, 'score').styleId).toBe(
       'builtin:score.classic',
     );
     await selectLayer('leaderboard');
     await page.fill('[data-field="option-rows"]', '8');
     await page.press('[data-field="option-rows"]', 'Enter');
-    await savedProjectWhen(page, (saved) =>
-      saved.project.layout.elements.some(
-        (element) => element.id === 'leaderboard' && element.options.rows === 8,
-      ),
+    await savedProjectWhen(
+      page,
+      (saved) => clipOfType(saved.project.timeline, 'leaderboard').options.rows === 8,
     );
     await shot('studio-inspector');
     const job = await exportedJob();
-    expect(elementOf(job.look.layout, 'skinScore').styleId).toBe('builtin:score.classic');
-    expect(elementOf(job.look.layout, 'leaderboard').options.rows).toBe(8);
-    expect(elementOf(job.look.layout, 'pp').rect).toEqual(
-      elementOf((await savedProject()).layout, 'pp').rect,
+    expect(clipOfType(job.timeline, 'score').styleId).toBe('builtin:score.classic');
+    expect(clipOfType(job.timeline, 'leaderboard').options.rows).toBe(8);
+    expect(clipOfType(job.timeline, 'pp').transform).toEqual(
+      clipOfType((await savedProject()).timeline, 'pp').transform,
     );
   });
 
@@ -291,8 +311,10 @@ describe('the studio', () => {
     await page.waitForSelector('[data-layout-preset="builtin:no-hud"][aria-pressed="true"]');
     let project = await savedProject();
     expect(project.layoutPresetId).toBe('builtin:no-hud');
-    expect(project.edited).toBe(false);
-    expect(project.layout.elements.some((element) => element.id === 'leaderboard')).toBe(false);
+    expect(await markedEdited(), await whyEdited(project, 'builtin:no-hud')).toBe(false);
+    expect(elementClipsOf(project.timeline).some((clip) => clip.type === 'leaderboard')).toBe(
+      false,
+    );
     expect(await page.textContent('[data-studio="status"]')).toBe('Layout No HUD');
     await shot('studio-layout-presets');
     // The leaderboard and the pp counter come back from the elements, and the preset shows as
@@ -301,11 +323,15 @@ describe('the studio', () => {
     await page.dblclick('[data-add="leaderboard"]');
     await page.dblclick('[data-add="pp"]');
     project = await savedProject();
-    expect(project.edited).toBe(true);
     await page.waitForSelector('[data-studio="status"] .studio-edited');
+    // Each is a track of its own with a clip in the type's default style.
+    expect(
+      elementClipsOf(project.timeline).filter((clip) => clip.type === 'leaderboard'),
+    ).toHaveLength(1);
+    expect(elementClipsOf(project.timeline).filter((clip) => clip.type === 'pp')).toHaveLength(1);
     const job = await exportedJob();
-    expect(job.look.layout.elements.map((element) => element.id)).toEqual(
-      project.layout.elements.map((element) => element.id),
+    expect(elementClipsOf(job.timeline).map((clip) => [clip.type, clip.styleId])).toEqual(
+      elementClipsOf(project.timeline).map((clip) => [clip.type, clip.styleId]),
     );
   });
 
@@ -328,7 +354,7 @@ describe('the studio', () => {
       styleId: 'builtin:results.block',
       options: { accent: 'accent', topPlays: false, ppSource: true },
     });
-    expect(project.edited).toBe(true);
+    await page.waitForSelector('[data-studio="status"] .studio-edited');
     await page.waitForSelector('[data-studio="monitor"][data-scene="Results"]');
     await page.waitForFunction(() => window.__ordTestPreview?.snapshot().exact === true);
     await shot('studio-scene-block');
@@ -458,20 +484,17 @@ describe('the studio', () => {
     await page.waitForSelector('[data-field="option-speed"]');
     await shot('studio-showcase-trail');
     let job = await exportedJob();
-    const preset = (await savedProject()).layout;
-    expect(job.look.layout.elements.map((element) => element.styleId)).toEqual(
-      preset.elements.map((element) => element.styleId),
+    const preset = (await savedProject()).timeline;
+    expect(elementClipsOf(job.timeline).map((clip) => clip.styleId)).toEqual(
+      elementClipsOf(preset).map((clip) => clip.styleId),
     );
-    expect(elementOf(job.look.layout, 'mapInfo').styleId).toBe('builtin:mapInfo.broadcast');
-    // Hidden, the bar is offered by the elements and comes back where it was.
-    await selectElement(page, 'mapInfo');
-    await page.click('[data-studio="toggle-element"]');
-    await page.waitForFunction(
-      () => document.querySelector('[data-studio="toggle-element"]')?.textContent === 'Show',
-    );
+    expect(clipOfType(job.timeline, 'mapInfo').styleId).toBe('builtin:mapInfo.broadcast');
+    // Its clip taken off the time line, the bar is offered by the elements and comes back.
+    await selectLayer('mapInfo');
+    await page.keyboard.press('Delete');
     await page.click('[data-tab="elements"]');
     await page.dblclick('[data-add="mapInfo"]');
     job = await exportedJob();
-    expect(elementOf(job.look.layout, 'mapInfo')).toMatchObject({ visible: true });
+    expect(clipOfType(job.timeline, 'mapInfo')).toMatchObject({ type: 'mapInfo', disabled: false });
   });
 });

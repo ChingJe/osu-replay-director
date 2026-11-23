@@ -1,3 +1,5 @@
+import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
+import { DEFAULT_PRESET_TRACKS } from '../src/layout-preset/builtin-layout-presets.ts';
 import { describe, expect, it } from 'vitest';
 import { buildEditTimeline, DEFAULT_BACKGROUNDS } from '../src/edit/build-timeline.ts';
 import { clipEnd } from '../src/edit/clips.ts';
@@ -8,25 +10,29 @@ import { PROJECT_MEDIA, projectMediaUses } from '../src/edit/project-media.ts';
 import type { ProjectMedia, ProjectMediaParams } from '../src/edit/project-media.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import type { PlayFacts } from '../src/edit/play-facts.ts';
-import { defaultLayout } from '../src/layout/layout.ts';
 import { FACTS, facts } from './edit-fixtures.ts';
 import { videoTrack } from '../src/edit/element-tracks.ts';
 
-const LAYOUT = defaultLayout();
 const PARAMS: ProjectMediaParams = {
   rules: DEFAULT_TIMELINE_RULES,
   gameplayBackground: DEFAULT_BACKGROUNDS.gameplay,
 };
 
 function context(play: PlayFacts): EditContext {
-  return { facts: play, frameMs: 20, mediaLengths: new Map(), resolvedRects: new Map() };
+  return {
+    styles: BUILTIN_STYLES,
+    boxOnStyleChange: () => 'keep' as const,
+    facts: play,
+    frameMs: 20,
+    mediaLengths: new Map(),
+    resolvedRects: new Map(),
+  };
 }
 
 function project(play: PlayFacts = FACTS): EditTimeline {
   return buildEditTimeline({
     rules: DEFAULT_TIMELINE_RULES,
-    layout: LAYOUT,
-    tracks: null,
+    tracks: DEFAULT_PRESET_TRACKS,
     facts: play,
   });
 }
@@ -46,7 +52,7 @@ function place(
     track,
     params,
   };
-  const result = applyEdit(timeline, LAYOUT, edit, context(play));
+  const result = applyEdit(timeline, edit, context(play));
   if (!result.ok) throw new Error(`refused: ${result.reason}`);
   return result;
 }
@@ -353,7 +359,6 @@ describe('placeMedia: the items', () => {
   it('refuses the failure effect of a play that did not fail', () => {
     const result = applyEdit(
       project(),
-      LAYOUT,
       {
         op: 'placeMedia',
         item: { kind: 'project', item: 'failure' },

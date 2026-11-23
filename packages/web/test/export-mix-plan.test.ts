@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_TIMELINE_RULES, audioSchedule, buildEditTimeline } from '@ord/core/edit';
 import type { AudioSchedule, EditTimeline, PlayFacts } from '@ord/core/edit';
-import { HitSoundFlags, defaultLayout, gainAt } from '@ord/core';
+import { DEFAULT_PRESET_TRACKS, HitSoundFlags, gainAt } from '@ord/core';
 import type { AssetRef, GainCurve, HitSoundInfo } from '@ord/core';
 import type { LoopSpan } from '../src/export/audio/loops.ts';
 import type { Level } from '@ord/core/edit';
@@ -56,8 +56,7 @@ function timeline(facts: PlayFacts = FACTS): EditTimeline {
       ...DEFAULT_TIMELINE_RULES,
       intro: { ...DEFAULT_TIMELINE_RULES.intro, music: 'preview' },
     },
-    layout: defaultLayout(),
-    tracks: null,
+    tracks: DEFAULT_PRESET_TRACKS,
     facts,
   });
 }
@@ -72,7 +71,6 @@ function scheduleOf(
     solo: new Set(),
     range: range === null ? null : { ...range },
     offline: new Set(),
-    elements: new Map(),
     frameMs: FRAME_MS,
   });
 }
@@ -190,8 +188,7 @@ describe('planMix', () => {
         ...DEFAULT_TIMELINE_RULES,
         failure: { ...DEFAULT_TIMELINE_RULES.failure, style: 'classic' },
       },
-      layout: defaultLayout(),
-      tracks: null,
+      tracks: DEFAULT_PRESET_TRACKS,
       facts: failing,
     });
     const schedule = scheduleOf(value, failing);

@@ -114,7 +114,10 @@ export function applyTimelineRules(
     const was = clipEnd(place.clip, current.clockRate);
     if (Math.abs(end - was) < context.frameMs / 2) return null;
     const rippled = rippleAt(current, was, end - was);
-    const problem = editTimelineProblem(rippled, { looks: 'stored', assets: timelineAssets(rippled) });
+    const problem = editTimelineProblem(rippled, {
+      looks: 'stored',
+      assets: timelineAssets(rippled),
+    });
     if (problem !== null) return `That would make the time line invalid: ${problem}`;
     current = rippled;
     return null;

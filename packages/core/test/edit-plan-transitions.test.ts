@@ -188,8 +188,14 @@ describe('transitions in the frame plan', () => {
             videoTrack(
               'v',
               [
-                element('e1', 'cam', 0, 5000, { media: { inPoint: 2000, speed: 1 } }),
-                element('e2', 'cam', 5000, 5000, { media: { inPoint: 0, speed: 1 } }),
+                element('e1', 'video', 0, 5000, {
+                  options: { loop },
+                  media: { inPoint: 2000, speed: 1 },
+                }),
+                element('e2', 'video', 5000, 5000, {
+                  options: { loop },
+                  media: { inPoint: 0, speed: 1 },
+                }),
               ],
               {
                 transitions: [
@@ -204,7 +210,6 @@ describe('transitions in the frame plan', () => {
             ),
           ],
         }),
-        { elements: new Map([['cam', { type: 'video', asset: null, loop }]]) },
       );
     const clocks = (loop: boolean, t: number): [number | null, number | null] => {
       const layer = layersAt(cam(loop), t)[0]!;

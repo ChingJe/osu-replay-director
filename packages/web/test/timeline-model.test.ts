@@ -4,7 +4,6 @@
  * beatmap time.
  */
 import { describe, expect, it } from 'vitest';
-import { defaultLayout } from '@ord/core';
 import { applyEdit } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import {
@@ -17,12 +16,10 @@ import {
 import { videoTimeOfBeatmap } from '../src/studio/timeline/playhead.ts';
 import { blackRegions, multiPlayRegions, videoTimesOf } from '../src/studio/timeline/regions.ts';
 import { snapSpanShift } from '../src/studio/timeline/snap.ts';
-import { FACTS, newTimeline } from './project-fixtures.ts';
+import { editContext, newTimeline } from './project-fixtures.ts';
 
-const CTX = { facts: FACTS, frameMs: 1000 / 60, mediaLengths: new Map(), resolvedRects: new Map() };
-
-function edit(timeline: EditTimeline, op: Parameters<typeof applyEdit>[2]): EditTimeline {
-  const result = applyEdit(timeline, defaultLayout(), op, CTX);
+function edit(timeline: EditTimeline, op: Parameters<typeof applyEdit>[1]): EditTimeline {
+  const result = applyEdit(timeline, op, editContext());
   if (!result.ok) throw new Error(result.reason);
   return result.timeline;
 }

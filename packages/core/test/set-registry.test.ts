@@ -3,6 +3,7 @@
  * packs, and the checks of the sets (snapshots, boxes) include all of them. A set added to
  * `SETS` that lacks one of these fails here, so that no set goes unchecked.
  */
+import { savedElementClips } from '../src/edit/preset-tracks.ts';
 import { describe, expect, it } from 'vitest';
 import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-preset/builtin-layout-presets.ts';
 import { ARC_TOKENS } from '../src/style-pack/builtin/sets/arc.ts';
@@ -27,8 +28,8 @@ describe('the sets of styles', () => {
       const preset = BUILTIN_LAYOUT_PRESETS.find((entry) => entry.id === `builtin:${tokens.id}`);
       expect(preset, tokens.id).toBeDefined();
       expect(preset!.name).toBe(tokens.name);
-      expect(preset!.theme).toBe(tokens.theme);
-      const own = preset!.layout.elements.filter((element) =>
+      expect(preset!.parts.theme).toBe(tokens.theme);
+      const own = savedElementClips(preset!.parts.tracks).filter((element) =>
         element.styleId.endsWith(`.${tokens.id}`),
       );
       expect(own.map((element) => element.type).sort(), tokens.id).toEqual(types);

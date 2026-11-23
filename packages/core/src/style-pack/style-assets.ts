@@ -8,8 +8,8 @@
 import { ASSET_KEY } from '../asset-refs.ts';
 import type { AssetType } from '../asset-refs.ts';
 import type { SceneKind } from '../scene-kinds.ts';
-import { BUILTIN_STYLES } from '../style-pack/builtin-styles.ts';
-import type { StyleRegistry } from './registry.ts';
+import { BUILTIN_STYLES } from './builtin-styles.ts';
+import type { StyleRegistry } from '../styles/registry.ts';
 
 /** What names files by styles: element clips, the scenes' cards and the thumbnail's style (each optional). */
 export interface AssetUsers {

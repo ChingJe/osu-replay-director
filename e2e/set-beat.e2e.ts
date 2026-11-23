@@ -166,7 +166,7 @@ function describeBeat(id: string, preset: string): void {
         start = playStart(project.timeline);
         for (const track of project.timeline.video) {
           const own = track.clips.some(
-            (clip) => clip.kind === 'element' && GAME_ELEMENTS.includes(clip.elementId),
+            (clip) => clip.kind === 'element' && GAME_ELEMENTS.includes(clip.type),
           );
           if (track.id === 'playfield' || own) track.disabled = true;
           // The map has no picture: the background track is a black frame.

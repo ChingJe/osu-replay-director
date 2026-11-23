@@ -78,7 +78,8 @@ function clipRuns(
   const plays = playfieldClips(draft);
   if (plays.length === 0) refuse('Add a playfield first: there is nothing to show this over');
   const over = structureClipAt(draft, edit.at);
-  const play = over?.kind === 'playfield' ? over : (plays.find((p) => p.start >= edit.at) ?? plays[0]!);
+  const play =
+    over?.kind === 'playfield' ? over : (plays.find((p) => p.start >= edit.at) ?? plays[0]!);
   const appears = draft.ctx.facts.appears[type];
   if (appears === undefined) {
     return [
@@ -92,7 +93,8 @@ function clipRuns(
   const spans = playfieldVideoSpans(play, rate, appears).filter(
     (span) => span.end - span.start >= MIN_CLIP_MS,
   );
-  if (spans.length === 0) refuse(`This play never shows a ${ELEMENT_TYPE_INFO[type].name.toLowerCase()}`);
+  if (spans.length === 0)
+    refuse(`This play never shows a ${ELEMENT_TYPE_INFO[type].name.toLowerCase()}`);
   return spans.map((span) => ({
     start: span.start,
     duration: span.end - span.start,
@@ -121,7 +123,11 @@ function freeFor(
  * line has it (as its last member); else, for the kinds the user adds, on top, and for the HUD and
  * the widgets just under the cards track (on top without one).
  */
-function placeTrack(draft: Draft, track: VideoTrack, category: ReturnType<typeof elementCategory>): void {
+function placeTrack(
+  draft: Draft,
+  track: VideoTrack,
+  category: ReturnType<typeof elementCategory>,
+): void {
   const list = draft.tl.video;
   const { cards } = structureTracks(draft.tl);
   const folder = CATEGORY_GROUPS[category];
@@ -142,7 +148,10 @@ function placeTrack(draft: Draft, track: VideoTrack, category: ReturnType<typeof
 
 /** The id of a new track of `type`: its kebab-case name, with a number after it if that is taken. */
 function trackIdOf(draft: Draft, type: string): string {
-  return newId(draft, type.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`));
+  return newId(
+    draft,
+    type.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`),
+  );
 }
 
 export function addElement(draft: Draft, edit: AddElement): Outcome {
@@ -172,7 +181,8 @@ export function addElement(draft: Draft, edit: AddElement): Outcome {
     edit.track === undefined || edit.track === null
       ? undefined
       : draft.tl.video.find((track) => track.id === edit.track);
-  let target = pointed !== undefined && freeFor(pointed, runs, draft.tl.clockRate) ? pointed : undefined;
+  let target =
+    pointed !== undefined && freeFor(pointed, runs, draft.tl.clockRate) ? pointed : undefined;
   if (target === undefined) {
     if (draft.tl.video.length >= EDIT_LIMITS.videoTracks) {
       refuse(`A time line holds at most ${EDIT_LIMITS.videoTracks} video tracks`);

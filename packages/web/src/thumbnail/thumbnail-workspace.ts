@@ -128,14 +128,12 @@ export class ThumbnailWorkspace {
     });
     this.nudging = new Nudge({
       show: (id, start, dx, dy) =>
-        state.preview(
-          {
-            thumbnail: updateElement(state.committed.thumbnail, id, {
-              x: start.x + dx,
-              y: start.y + dy,
-            }),
-          },
-        ),
+        state.preview({
+          thumbnail: updateElement(state.committed.thumbnail, id, {
+            x: start.x + dx,
+            y: start.y + dy,
+          }),
+        }),
       finish: (id) =>
         state.finish(`Nudge ${findElement(state.committed.thumbnail, id)?.name ?? 'element'}`),
       cancel: () => state.cancel(),

@@ -1,57 +1,24 @@
-import { defaultLayout } from '@ord/core';
-import type { PlacedElement, VideoLayout } from '@ord/core';
+import type { AssetRef } from '@ord/core';
 import { DEFAULT_BACKGROUNDS, DEFAULT_TIMELINE_RULES, applyEdit } from '@ord/core/edit';
 import type { EditTimeline, TimelineEdit } from '@ord/core/edit';
 import { describe, expect, it } from 'vitest';
 import { peekTarget } from '../src/studio/monitor/peek-target.ts';
 import { formatClock } from '../src/ui/time-format.ts';
-import { FACTS, newTimeline } from './project-fixtures.ts';
+import { editContext, newTimeline } from './project-fixtures.ts';
 
-const FILE = 'f'.repeat(64);
-const PICTURE = 'a'.repeat(64);
+const FILE: AssetRef = { sha256: 'f'.repeat(64), type: 'mp4', name: 'clip.mp4' };
+const PICTURE: AssetRef = { sha256: 'a'.repeat(64), type: 'png', name: 'logo.png' };
 const FRAME = 1000 / 60;
 
-/** The default layout with a video and a picture of the user's, each showing a file. */
-function layoutWithFiles(): VideoLayout {
-  const base = defaultLayout();
-  const playfield = base.elements.find((element) => element.type === 'playfield')!;
-  const own = (id: string, type: 'video' | 'image', file: string): PlacedElement => ({
-    ...playfield,
-    id,
-    type,
-    styleId: type === 'video' ? 'video.default' : 'image.default',
-    options: { file },
-    scenes: ['gameplay'],
-  });
-  return {
-    elements: [
-      ...base.elements,
-      own('custom-1', 'video', FILE),
-      own('custom-2', 'image', PICTURE),
-      own('custom-3', 'video', FILE),
-    ],
-  };
-}
-
-const LAYOUT = layoutWithFiles();
-const CONTEXT = {
-  facts: FACTS,
-  frameMs: FRAME,
-  mediaLengths: new Map<string, number>(),
-  resolvedRects: new Map(),
-};
-
 function apply(timeline: EditTimeline, edit: TimelineEdit): EditTimeline {
-  const result = applyEdit(timeline, LAYOUT, edit, CONTEXT);
+  const result = applyEdit(timeline, edit, editContext());
   if (!result.ok) throw new Error(result.reason);
   return result.timeline;
 }
 
-const isVideo = (sha256: string): boolean => sha256 === FILE;
-const find = (timeline: EditTimeline, elementId: string) =>
-  timeline.video
-    .flatMap((track) => track.clips)
-    .find((clip) => clip.kind === 'element' && clip.elementId === elementId)!;
+const isVideo = (sha256: string): boolean => sha256 === FILE.sha256;
+const find = (timeline: EditTimeline, id: string) =>
+  timeline.video.flatMap((track) => track.clips).find((clip) => clip.id === id)!;
 
 /** A project with the video (one minute of its file from 10 s in) and a picture on the time line. */
 function scenario(): { before: EditTimeline; video: string; picture: string; other: string } {
@@ -60,42 +27,39 @@ function scenario(): { before: EditTimeline; video: string; picture: string; oth
     gameplayBackground: DEFAULT_BACKGROUNDS.gameplay,
   };
   let timeline = newTimeline();
-  timeline = apply(timeline, {
-    op: 'placeMedia',
-    item: { kind: 'element', elementId: 'custom-1', inPoint: 10_000, duration: 60_000, sounds: [] },
-    at: 100_000,
-    track: null,
-    params,
-  });
-  timeline = apply(timeline, {
-    op: 'placeMedia',
-    item: { kind: 'element', elementId: 'custom-2', inPoint: 0, duration: 5000, sounds: [] },
-    at: 100_000,
-    track: null,
-    params,
-  });
-  timeline = apply(timeline, {
-    op: 'placeMedia',
-    item: { kind: 'element', elementId: 'custom-3', inPoint: 0, duration: 8000, sounds: [] },
-    at: 200_000,
-    track: null,
-    params,
-  });
-  return {
-    before: timeline,
-    video: find(timeline, 'custom-1').id,
-    picture: find(timeline, 'custom-2').id,
-    other: find(timeline, 'custom-3').id,
+  /** Places `item` and gives the id of its picture clip. */
+  const place = (item: Extract<TimelineEdit, { op: 'placeMedia' }>['item'], at: number): string => {
+    const result = applyEdit(
+      timeline,
+      { op: 'placeMedia', item, at, track: null, params },
+      editContext(),
+    );
+    if (!result.ok) throw new Error(result.reason);
+    timeline = result.timeline;
+    return result.select![0]!;
   };
+  const video = place(
+    { kind: 'video', asset: FILE, inPoint: 10_000, duration: 60_000, sounds: [] },
+    100_000,
+  );
+  const picture = place(
+    { kind: 'picture', asset: PICTURE, inPoint: 0, duration: 5000, sounds: [] },
+    100_000,
+  );
+  const other = place(
+    { kind: 'video', asset: FILE, inPoint: 0, duration: 8000, sounds: [] },
+    200_000,
+  );
+  return { before: timeline, video, picture, other };
 }
 
 describe('the frame shown while a clip’s in or out point is dragged', () => {
   const { before, video, picture, other } = scenario();
   const show = (after: EditTimeline, selected: string[] = [video]) =>
-    peekTarget(before, after, LAYOUT, isVideo, selected, FRAME);
+    peekTarget(before, after, isVideo, selected, FRAME);
 
   it('is the frame at the new in point when the start is trimmed', () => {
-    const start = (find(before, 'custom-1') as { start: number }).start;
+    const start = (find(before, video) as { start: number }).start;
     const after = apply(before, {
       op: 'trim',
       clips: [video],
@@ -109,7 +73,7 @@ describe('the frame shown while a clip’s in or out point is dragged', () => {
   });
 
   it('is the last frame before the new out point when the end is trimmed', () => {
-    const clip = find(before, 'custom-1') as { start: number; duration: number };
+    const clip = find(before, video) as { start: number; duration: number };
     const after = apply(before, {
       op: 'trim',
       clips: [video],
@@ -126,7 +90,7 @@ describe('the frame shown while a clip’s in or out point is dragged', () => {
   it('shows nothing for a move, for a picture, or when nothing changed', () => {
     const moved = apply(before, { op: 'move', clips: [video], delta: 1000, alone: false });
     expect(show(moved)).toBeNull();
-    const clip = find(before, 'custom-2') as { start: number };
+    const clip = find(before, picture) as { start: number };
     const trimmed = apply(before, {
       op: 'trim',
       clips: [picture],
@@ -139,8 +103,8 @@ describe('the frame shown while a clip’s in or out point is dragged', () => {
   });
 
   it('shows the clip selected last when several changed', () => {
-    const first = find(before, 'custom-1') as { start: number };
-    const second = find(before, 'custom-3') as { start: number };
+    const first = find(before, video) as { start: number };
+    const second = find(before, other) as { start: number };
     let after = apply(before, {
       op: 'trim',
       clips: [video],

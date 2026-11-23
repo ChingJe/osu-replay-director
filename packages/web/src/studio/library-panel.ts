@@ -297,11 +297,7 @@ export class LibraryPanel {
       ),
     ];
     const rows = addableTypes(state.timeline).map((type) =>
-      this.addable(
-        { kind: 'element', type },
-        { 'data-add': type },
-        ELEMENT_TYPE_INFO[type].name,
-      ),
+      this.addable({ kind: 'element', type }, { 'data-add': type }, ELEMENT_TYPE_INFO[type].name),
     );
     return [
       ...bin(

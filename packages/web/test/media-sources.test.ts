@@ -3,7 +3,6 @@
  * when this computer cannot decode the codec, and a window the decoder gives in another shape
  * fails the read as a `MediaSoundError` (a sentence for the user), not as silence.
  */
-import { defaultLayout } from '@ord/core';
 import { describe, expect, it, vi } from 'vitest';
 import { MediaSoundError, mixMediaOf } from '../src/export/audio/media-sources.ts';
 import type { MediaCue } from '../src/export/audio/mix-types.ts';
@@ -57,7 +56,7 @@ vi.mock('../src/render/media/sound-windows.ts', () => ({
 const HASH = 'a'.repeat(64);
 
 function job(clip: Record<string, unknown> = {}) {
-  const timeline = newTimeline(defaultLayout());
+  const timeline = newTimeline();
   timeline.audio = [
     {
       id: 't',
@@ -74,7 +73,7 @@ function job(clip: Record<string, unknown> = {}) {
       ],
     },
   ] as never;
-  return { timeline, look: { layout: defaultLayout(), assets: [] } };
+  return { timeline, look: { assets: [] } };
 }
 
 const cue: MediaCue = {

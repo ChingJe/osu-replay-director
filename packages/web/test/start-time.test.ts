@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PLAY_TAIL_MS, defaultLayout, skipTargetTime } from '@ord/core';
+import { DEFAULT_PRESET_TRACKS, PLAY_TAIL_MS, skipTargetTime } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES, buildEditTimeline } from '@ord/core/edit';
 import { playExtent, playStartTime, playbackStart } from '../src/playback/start-time.ts';
 import { makeMap } from './play-helpers.ts';
@@ -52,8 +52,7 @@ describe('where a playback starts from the beginning', () => {
     expect(play).toEqual({ start: 8000, end: 10_000 + PLAY_TAIL_MS, failTime: null, clockRate: 1 });
     const timeline = buildEditTimeline({
       rules: DEFAULT_TIMELINE_RULES,
-      layout: defaultLayout(),
-      tracks: null,
+      tracks: DEFAULT_PRESET_TRACKS,
       facts: { play, previewTime: -1, songLength: 60_000, appears: {} },
     });
     const gameplay = timeline.video.find((track) => track.id === 'playfield')!.clips;

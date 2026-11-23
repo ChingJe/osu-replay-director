@@ -31,7 +31,7 @@ describeWithLocalData(
 
     beforeAll(async () => {
       real = await openReal(firstStableReplay(), (project) => {
-        const timeline = scenarioTimeline(project.timeline, project.layout);
+        const timeline = scenarioTimeline(project.timeline);
         start = playStart(timeline);
         project.timeline = timeline;
         project.inOut = { in: start, out: start + SPAN };

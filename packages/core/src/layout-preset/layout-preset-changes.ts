@@ -8,6 +8,7 @@ import type { CardRule } from '../edit/rules.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import { BUILTIN_STYLES } from '../style-pack/builtin-styles.ts';
+import { resolveOptions } from '../styles/option-schema.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import type { LayoutPresetPart, LayoutPresetParts } from './layout-preset.ts';
 import { sameData } from './same-data.ts';
@@ -118,9 +119,16 @@ export function layoutPresetChanges(
     for (const kind of SCENE_KINDS) {
       const before = saved.scenes[kind];
       const after = now.scenes[kind];
+      // A built-in layout preset names only the options it sets; the project has every option.
+      const completed = (choice: { styleId: string; options: unknown }): unknown => {
+        const style = registry.get(choice.styleId);
+        return style === undefined
+          ? choice.options
+          : resolveOptions(style.options, choice.options).values;
+      };
       if (before.styleId !== after.styleId) {
         push('scenes', SCENE_NAMES[kind], styleName(before.styleId), styleName(after.styleId));
-      } else if (!sameData(before.options, after.options)) {
+      } else if (!sameData(completed(before), completed(after))) {
         changes.push({
           part: 'scenes',
           label: `${SCENE_NAMES[kind]} options`,
@@ -176,7 +184,8 @@ export function layoutPresetChanges(
   }
   if (saved.tracks !== undefined && now.tracks !== undefined) {
     const told = tracksChange(saved.tracks, now.tracks, tracks);
-    if (told !== null) changes.push({ part: 'tracks', label: 'Elements & tracks', from: '', to: told });
+    if (told !== null)
+      changes.push({ part: 'tracks', label: 'Elements & tracks', from: '', to: told });
   }
   if (saved.skin !== undefined && now.skin !== undefined) {
     push('skin', 'Skin', saved.skin.name, now.skin.name);

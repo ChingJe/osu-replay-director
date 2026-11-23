@@ -1,6 +1,6 @@
 // Small builders of edit time lines for the tests of `src/edit`.
-import { defaultLayout } from '../src/layout/layout.ts';
-import type { PlacedElement, VideoLayout } from '../src/layout/layout.ts';
+import type { AssetRef } from '../src/asset-refs.ts';
+import { ELEMENT_TYPE_INFO } from '../src/styles/element-types.ts';
 import type { LayoutRect } from '../src/layout/resolution.ts';
 import type {
   AudioClip,
@@ -9,6 +9,7 @@ import type {
   ClipTransform,
   EditTimeline,
   ElementClip,
+  ElementClipType,
   FailClip,
   GameplayAudioClip,
   PlayfieldClip,
@@ -114,7 +115,7 @@ export function fail(id: string, start: number, duration = 1500): FailClip {
 
 export function element(
   id: string,
-  elementId: string,
+  type: ElementClipType,
   start: number,
   duration: number,
   extra: Partial<ElementClip> = {},
@@ -124,7 +125,10 @@ export function element(
     kind: 'element',
     start,
     ...CLIP,
-    elementId,
+    type,
+    styleId: ELEMENT_TYPE_INFO[type].defaultStyle,
+    options: type === 'video' ? { file: CLIP_FILE.sha256 } : {},
+    anchor: 'auto',
     duration,
     replay: null,
     media: { inPoint: 0, speed: 1 },
@@ -132,6 +136,9 @@ export function element(
     ...extra,
   };
 }
+
+/** The file the test sound clips play. */
+export const CLIP_FILE: AssetRef = { sha256: 'c'.repeat(64), type: 'mp4', name: 'clip.mp4' };
 
 const AUDIO = { ...CLIP, gainDb: 0, volume: [] } as const;
 
@@ -175,7 +182,7 @@ export function media(
     start,
     ...AUDIO,
     volume: [],
-    source: { kind: 'element', elementId: 'custom-video' },
+    source: { kind: 'asset', asset: CLIP_FILE },
     inPoint: 0,
     duration,
     stream: 0,
@@ -241,40 +248,6 @@ export function timeline(extra: Partial<EditTimeline> = {}): EditTimeline {
     master: { volumeDb: 0, normalize: true, targetLufs: -14 },
     ...extra,
   };
-}
-
-/** An element the user adds, at its defaults. */
-export function addedElement(
-  id: string,
-  type: 'text' | 'image' | 'video',
-  extra: Partial<PlacedElement> = {},
-): PlacedElement {
-  const style = { text: 'plain', image: 'plain', video: 'plain' }[type];
-  return {
-    id,
-    type,
-    styleId: `builtin:${type}.${style}`,
-    options: {},
-    rect: { x: 100, y: 100, width: 320, height: 180 },
-    anchor: 'auto',
-    rotation: 0,
-    opacity: 1,
-    locked: false,
-    name: null,
-    visible: true,
-    scenes: ['gameplay'],
-    ...extra,
-  };
-}
-
-/** The default layout and a video element `custom-video` (with sound) and a text `custom-text`. */
-export function layoutWithMedia(): VideoLayout {
-  const layout = defaultLayout();
-  layout.elements.push(
-    addedElement('custom-video', 'video', { options: { audio: 'mix' } }),
-    addedElement('custom-text', 'text'),
-  );
-  return layout;
 }
 
 /** The selection of every track and clip in `entries` (what the save dialog starts with). */

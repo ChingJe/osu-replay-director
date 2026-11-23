@@ -23,7 +23,6 @@ export function options(extra: Partial<AudioScheduleOptions> = {}): AudioSchedul
     solo: new Set(),
     range: null,
     offline: new Set(),
-    elements: new Map(),
     frameMs: FRAME,
     ...extra,
   };

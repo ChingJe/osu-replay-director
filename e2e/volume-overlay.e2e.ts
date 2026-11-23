@@ -445,10 +445,10 @@ describe('the volume display in the studio', () => {
     const clips = (timeline: EditTimeline) =>
       timeline.video
         .flatMap((track) => track.clips)
-        .filter((entry) => entry.kind === 'element' && entry.elementId.startsWith('custom-'));
+        .filter((entry) => entry.kind === 'element' && entry.type === 'text');
     const made = (await savedWhen(page, (timeline) => clips(timeline).length === 1)).video
       .flatMap((track) => track.clips)
-      .find((entry) => entry.kind === 'element' && entry.elementId.startsWith('custom-'))!;
+      .find((entry) => entry.kind === 'element' && entry.type === 'text')!;
     const id = made.id;
     await page.locator(`[data-clip="${id}"]`).first().click();
     await page.locator('[data-studio="timeline"]').focus();

@@ -12,9 +12,8 @@ import type { LaunchedApp } from './launch.ts';
 import { dragOver, letGo, pickUpFiles } from './drop-files.ts';
 import { addFileThroughPanel, putRowOnTimeline } from './media-panel.ts';
 import { previewPixels } from './preview-rig.ts';
-import { savedProject } from './saved.ts';
 import { saveShot } from './shots.ts';
-import { openAutoStudio } from './studio-elements.ts';
+import { openAutoStudio, savedElementClip, savedElementClips } from './studio-elements.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -31,18 +30,17 @@ afterAll(async () => {
   await launched?.close();
 });
 
-/** The colour (RGB) of the preview at the centre of the element's box at video time `ms`. */
-async function colourOfElement(elementId: string, ms: number): Promise<number[]> {
+/** The colour (RGB) of the preview at the centre of the box of the clip `clipId` at video time `ms`. */
+async function colourOfElement(clipId: string, ms: number): Promise<number[]> {
   const pixels = await previewPixels(page, ms);
-  const info = await page.evaluate((id) => {
-    const preview = window.__ordTestPreview!;
-    return { size: preview.snapshot().size!, rect: preview.rects()[id] };
-  }, elementId);
-  if (info.rect === undefined) throw new Error(`The preview has no box for ${elementId}`);
-  const scale = info.size.width / 1920;
-  const x = Math.round((info.rect.x + info.rect.width / 2) * scale);
-  const y = Math.round((info.rect.y + info.rect.height / 2) * scale);
-  const at = (y * info.size.width + x) * 4;
+  const size = await page.evaluate(() => window.__ordTestPreview!.snapshot().size!);
+  // A picture put on the timeline has a box of its own.
+  const rect = (await savedElementClip(page, clipId)).transform.rect;
+  if (rect === null) throw new Error(`The clip ${clipId} has no box`);
+  const scale = size.width / 1920;
+  const x = Math.round((rect.x + rect.width / 2) * scale);
+  const y = Math.round((rect.y + rect.height / 2) * scale);
+  const at = (y * size.width + x) * 4;
   return [pixels[at]!, pixels[at + 1]!, pixels[at + 2]!];
 }
 
@@ -61,15 +59,14 @@ async function expectRed(elementId: string, ms: number): Promise<void> {
   expect(colour, `the picture at ${ms} ms`).toEqual([200, 60, 60]);
 }
 
-/** The element of the saved project that shows the file `name` of the library (once it is placed). */
+/** The (last) clip of the saved project that shows the file `name` of the library (once it is placed). */
 async function elementShowing(name: string): Promise<string> {
   return until(
     async () => {
       const file = (await invoke(page, 'assets.list', {})).find((entry) => entry.name === name);
       if (file === undefined) return null;
-      const { project } = await savedProject(page);
-      const found = project.layout.elements.filter(
-        (element) => element.options.file === file.sha256,
+      const found = (await savedElementClips(page)).filter(
+        (clip) => clip.options.file === file.sha256,
       );
       return found.at(-1)?.id ?? null;
     },

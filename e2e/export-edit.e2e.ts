@@ -5,14 +5,12 @@
 // the render window, whose test hook keeps a hash of each frame it drew.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { defaultLayout } from '@ord/core';
-import type { ExportJob, ExportQueueItem, PlacedElement } from '@ord/core';
-import { editTimelineProblem } from '@ord/core/edit';
+import type { ExportJob, ExportQueueItem } from '@ord/core';
 import type { PlayfieldClip, VideoTrack } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
-import { editTimelineOf } from './edit-timeline.ts';
+import { editTimelineOf, jobTimelineProblem, withElementClips } from './edit-timeline.ts';
 import { sampleExportJob } from '../test-support/export-job.ts';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import {
@@ -114,9 +112,7 @@ function withPlays(job: ExportJob, plays: number): ExportJob {
     };
     copy.timeline.video.push(track);
   }
-  expect(
-    editTimelineProblem(copy.timeline, { layout: copy.look.layout, assets: copy.look.assets }),
-  ).toBeNull();
+  expect(jobTimelineProblem(copy)).toBeNull();
   return copy;
 }
 
@@ -207,7 +203,7 @@ describeWithFfmpeg('Exporting the edit time line', () => {
       const copy = structuredClone(job);
       for (const track of copy.timeline.video) {
         const isScore = track.clips.some(
-          (clip) => clip.kind === 'element' && clip.elementId === 'skinScore',
+          (clip) => clip.kind === 'element' && clip.type === 'score',
         );
         if (!isScore && track.id !== 'background') track.disabled = true;
       }
@@ -217,19 +213,14 @@ describeWithFfmpeg('Exporting the edit time line', () => {
     const slipped = scoreOnly(base);
     const score = slipped.timeline.video
       .flatMap((track) => track.clips)
-      .find((clip) => clip.kind === 'element' && clip.elementId === 'skinScore');
+      .find((clip) => clip.kind === 'element' && clip.type === 'score');
     if (score?.kind !== 'element' || score.replay === null)
       throw new Error('The score reads no replay');
     // The score reads a second further on in the replay, and is a second shorter so that it still ends with the play.
     const slip = 1000;
     score.replay = { inPoint: score.replay.inPoint + slip };
     score.duration -= slip;
-    expect(
-      editTimelineProblem(slipped.timeline, {
-        layout: slipped.look.layout,
-        assets: slipped.look.assets,
-      }),
-    ).toBeNull();
+    expect(jobTimelineProblem(slipped)).toBeNull();
     const own = await drawnFrameHashes(page, await runExport(page, named(slipped, 'slipped-hud')));
     const level = await drawnFrameHashes(page, await runExport(page, named(plain, 'level-hud')));
     const first = Math.round(score.start / FRAME_MS);
@@ -252,51 +243,19 @@ describeWithFfmpeg('Exporting the edit time line', () => {
   });
 
   it('exports a missing picture as a placeholder, in silence, with a warning', async () => {
-    const job = structuredClone(base);
     const sha256 = 'f'.repeat(64);
-    const layout = defaultLayout();
-    const picture: PlacedElement = {
-      ...layout.elements.find((element) => element.id === 'pp')!,
-      id: 'lost-picture',
-      type: 'image',
-      styleId: 'builtin:image.plain',
-      options: { file: sha256, fit: 'contain' },
-      rect: { x: 200, y: 200, width: 640, height: 360 },
-      scenes: ['gameplay'],
-      visible: true,
-    };
-    job.look.layout.elements.push(picture);
+    const job = withElementClips(base, [
+      {
+        id: 'lost',
+        type: 'image',
+        styleId: 'builtin:image.plain',
+        options: { file: sha256, fit: 'contain' },
+        rect: { x: 200, y: 200, width: 640, height: 360 },
+        duration: 2000,
+      },
+    ]);
     job.look.assets = [{ sha256, type: 'png', name: 'hand-cam-overlay.png' }];
-    const main = job.timeline.video.find((track) => track.id === 'playfield')!;
-    const gameplay = main.clips.find((clip) => clip.kind === 'playfield')!;
-    job.timeline.video.push({
-      id: 'lost-track',
-      kind: 'video',
-      name: 'Lost',
-      group: null,
-      locked: false,
-      disabled: false,
-      transitions: [],
-      clips: [
-        {
-          id: 'lost-clip',
-          kind: 'element',
-          start: gameplay.start,
-          disabled: false,
-          name: null,
-          fadeInMs: 0,
-          fadeOutMs: 0,
-          elementId: picture.id,
-          duration: 2000,
-          replay: null,
-          media: { inPoint: 0, speed: 1 },
-          transform: { ...structuredClone(gameplay.transform), rect: picture.rect },
-        },
-      ],
-    });
-    expect(
-      editTimelineProblem(job.timeline, { layout: job.look.layout, assets: job.look.assets }),
-    ).toBeNull();
+    expect(jobTimelineProblem(job)).toBeNull();
     const first = await runExport(page, named(job, 'offline-1'));
     expect(first.error).toBeNull();
     expect(first.warnings).toEqual([

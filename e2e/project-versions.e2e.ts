@@ -5,6 +5,8 @@
 // started again); F2 renames without making the version the one opened by default; opening the
 // play again opens the version edited last; a version deleted while open becomes a draft that
 // keeps its changes. Screenshots go to test-results/e2e.
+import { elementClipsOf } from '@ord/core/edit';
+import type { EditTimeline } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { invoke, launchApp, until } from './launch.ts';
@@ -71,11 +73,17 @@ async function switchTo(id: string, name: string): Promise<void> {
   expect((await openProject()).id).toBe(id);
 }
 
-/** The elements of the open project's layout that the user added. */
+/** The ids of the clips of the open project that the user added (text, pictures and videos). */
 const customElements = async (): Promise<string[]> =>
-  (await openProject()).project.layout.elements
-    .map((element) => element.id)
-    .filter((id) => id.startsWith('custom-'));
+  elementClipsOf((await openProject()).project.timeline)
+    .filter((clip) => ['text', 'image', 'video'].includes(clip.type))
+    .map((clip) => clip.id);
+
+/** Whether the stored project `stored` has the clip `id`. */
+const hasClip = (stored: { project: unknown }, id: string): boolean =>
+  elementClipsOf((stored.project as { timeline: EditTimeline }).timeline).some(
+    (clip) => clip.id === id,
+  );
 
 /** Types `name` into the open name dialog. */
 async function typeName(name: string): Promise<void> {
@@ -164,12 +172,12 @@ describe('the versions of a play', () => {
     const before = (await customElements()).length;
     const added = await addElement(page, 'text');
     await savedProjectWhen(page, (found) =>
-      found.project.layout.elements.some((element) => element.id === added),
+      found.project.timeline.video.some((track) => track.clips.some((clip) => clip.id === added)),
     );
     const [first, second] = await Promise.all([fileOf(firstId), fileOf(secondId)]);
     const idsOf = (stored: { project: unknown }) =>
-      (stored.project as { layout: { elements: { id: string }[] } }).layout.elements.map(
-        (element) => element.id,
+      elementClipsOf((stored.project as { timeline: EditTimeline }).timeline).map(
+        (clip) => clip.id,
       );
     expect(idsOf(first)).not.toContain(added);
     expect(idsOf(second)).toContain(added);
@@ -195,19 +203,19 @@ describe('the versions of a play', () => {
     await switchTo(firstId, title);
     // What the first version holds is what the studio shows: no element of the copy.
     const first = await fileOf(firstId);
-    expect((await openProject()).project.layout).toEqual(
-      (first.project as { layout: unknown }).layout,
+    expect((await openProject()).project.timeline).toEqual(
+      (first.project as { timeline: unknown }).timeline,
     );
-    expect((await openProject()).project.layout).not.toEqual(
-      (second.project as { layout: unknown }).layout,
+    expect((await openProject()).project.timeline).not.toEqual(
+      (second.project as { timeline: unknown }).timeline,
     );
     // The history is the other version's: there is nothing to undo here.
     await page.keyboard.press('Control+KeyZ');
     await page.waitForSelector('.toast:has-text("Nothing to undo")');
     // The copy is as it was written, and coming back shows it again.
     await switchTo(secondId, `${title} 2`);
-    expect((await openProject()).project.layout).toEqual(
-      (second.project as { layout: unknown }).layout,
+    expect((await openProject()).project.timeline).toEqual(
+      (second.project as { timeline: unknown }).timeline,
     );
   });
 
@@ -217,7 +225,7 @@ describe('the versions of a play', () => {
     let added = '';
     for (let attempt = 0; attempt < 5 && added === ''; attempt++) {
       const element = await addElement(page, 'text');
-      const waiting = !JSON.stringify((await fileOf(secondId)).project).includes(element);
+      const waiting = !hasClip(await fileOf(secondId), element);
       if (waiting) {
         await switchTo(firstId, title);
         added = element;
@@ -225,8 +233,8 @@ describe('the versions of a play', () => {
     }
     expect(added, 'a change still waiting to be written was caught').not.toBe('');
     const second = await fileOf(secondId);
-    expect(JSON.stringify(second.project)).toContain(added);
-    expect(JSON.stringify((await fileOf(firstId)).project)).not.toContain(added);
+    expect(hasClip(second, added)).toBe(true);
+    expect(hasClip(await fileOf(firstId), added)).toBe(false);
     await switchTo(secondId, `${title} 2`);
   });
 
@@ -369,7 +377,7 @@ describe('the versions of a play', () => {
       page,
       (found) => found.id !== null && found.id !== open.id,
     );
-    expect(saved.project.layout.elements.map((element) => element.id)).toEqual(
+    expect(elementClipsOf(saved.project.timeline).map((clip) => clip.id)).toEqual(
       expect.arrayContaining([...kept, added]),
     );
     expect((await listed()).map((entry) => entry.id)).toContain(saved.id!);
@@ -401,7 +409,7 @@ describe('the versions of a play', () => {
     let added = '';
     for (let attempt = 0; attempt < 5 && added === ''; attempt++) {
       const element = await addElement(page, 'text');
-      if (!JSON.stringify((await fileOf(open.id!)).project).includes(element)) {
+      if (!hasClip(await fileOf(open.id!), element)) {
         await invoke(page, 'projects.delete', { id: open.id! });
         added = element;
       }
@@ -442,7 +450,7 @@ describe('the versions of a play', () => {
     const found = await Promise.all(
       (await invoke(page, 'projects.list', {})).map((entry) => fileOf(entry.id)),
     );
-    expect(found.some((stored) => JSON.stringify(stored.project).includes(added))).toBe(true);
+    expect(found.some((stored) => hasClip(stored, added))).toBe(true);
   });
 
   it('logged no console errors', () => {

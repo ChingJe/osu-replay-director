@@ -14,7 +14,7 @@ import { BUILTIN_STYLES } from '../style-pack/builtin-styles.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import { timelineAssets } from '../edit/media-assets.ts';
 import { savedElementClips } from '../edit/preset-tracks.ts';
-import { layoutAssetHashes } from '../styles/style-assets.ts';
+import { layoutAssetHashes } from '../style-pack/style-assets.ts';
 import { thumbnailAssetHashes } from '../thumbnail/check-design.ts';
 import { LAYOUT_PRESET_PARTS } from './layout-preset.ts';
 import type { LayoutPreset, LayoutPresetPart, LayoutPresetParts } from './layout-preset.ts';

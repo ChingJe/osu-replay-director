@@ -82,7 +82,10 @@ export function projectOfPlay(play: {
 }
 
 /** What an edit needs of the page: the lengths of the files and the boxes drawn (the rest the host adds). */
-export type PageEditContext = Omit<EditContext, 'facts' | 'frameMs' | 'styles' | 'boxOnStyleChange'>;
+export type PageEditContext = Omit<
+  EditContext,
+  'facts' | 'frameMs' | 'styles' | 'boxOnStyleChange'
+>;
 
 /** What `attach` found of the project's time line. */
 export interface Attached {

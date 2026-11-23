@@ -4,7 +4,7 @@
  * checked, and a failure is told as what it was.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { builtinSceneChoices, defaultLayout } from '@ord/core';
+import { DEFAULT_PRESET_TRACKS, builtinSceneChoices } from '@ord/core';
 import type { StoredLayoutPreset } from '@ord/core';
 import { LayoutPresetLibrary } from '../src/layout-presets/layout-preset-library.ts';
 import { newLayoutPreset } from '../src/layout-presets/layout-preset-look.ts';
@@ -74,7 +74,7 @@ function page(script: Script): void {
 const stored: StoredLayoutPreset = {
   id: '7',
   modifiedAt: 0,
-  layoutPreset: newLayoutPreset('Mine', { layout: defaultLayout() }, '1.0.0', null),
+  layoutPreset: newLayoutPreset('Mine', { tracks: DEFAULT_PRESET_TRACKS }, '1.0.0', null),
 };
 
 function setup(script: Partial<Script>, refresh?: () => Promise<void>) {

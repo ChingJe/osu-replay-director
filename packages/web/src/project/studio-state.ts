@@ -291,7 +291,11 @@ export class StudioState {
    * clips under the cards are set from those scenes' card templates (what applying a layout
    * preset's look does).
    */
-  commit(change: Partial<StudioProject>, label: string, cardScenes?: StudioProject['scenes']): void {
+  commit(
+    change: Partial<StudioProject>,
+    label: string,
+    cardScenes?: StudioProject['scenes'],
+  ): void {
     this.draft = null;
     const next = { ...this.history.current, ...change };
     if (cardScenes !== undefined) {

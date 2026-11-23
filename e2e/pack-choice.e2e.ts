@@ -163,10 +163,10 @@ describe('the files an exported project packs', () => {
     expect(
       await page.textContent(`${dialog} .pack-row:has([data-pack-asset="${blocked[0]!.hash}"])`),
     ).toContain('Not enough room');
-    // Where each file is used, and the total.
+    // Where each file is used (the project), and the total.
     expect(
       await page.textContent(`${dialog} .pack-row:has([data-pack-asset="${bHash}"])`),
-    ).toContain('custom-2');
+    ).toContain('The project');
     expect(await page.textContent(`${dialog} [data-pack-total]`)).toMatch(/Total: \d/);
     await shot('export-dialog');
     // Unticking one of the packed sounds makes room for the last.
@@ -219,11 +219,9 @@ describe('the files an exported project packs', () => {
       if ((await target.locator('.playback[data-studio]').count()) === 0)
         await target.keyboard.press('KeyE');
       await target.waitForSelector('.playback[data-studio]');
-      await target.waitForSelector(`[data-clip][data-element="${bId}"][data-offline="true"]`);
-      expect(await target.locator(`[data-clip][data-element="${aId}"]`).count()).toBeGreaterThan(0);
-      expect(
-        await target.locator(`[data-clip][data-element="${aId}"][data-offline="true"]`).count(),
-      ).toBe(0);
+      await target.waitForSelector(`[data-clip="${bId}"][data-offline="true"]`);
+      expect(await target.locator(`[data-clip="${aId}"]`).count()).toBeGreaterThan(0);
+      expect(await target.locator(`[data-clip="${aId}"][data-offline="true"]`).count()).toBe(0);
       expect(other.consoleErrors).toEqual([]);
     } finally {
       await other.close();

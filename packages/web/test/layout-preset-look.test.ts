@@ -12,6 +12,7 @@ import {
   layoutPresetChanges,
   layoutPresetWithParts,
 } from '@ord/core';
+import { BUILTIN_STYLES, applyBuiltinLayoutPreset } from '@ord/core';
 import type { LayoutPreset, SkinInfo } from '@ord/core';
 import { layoutPresetWithAsset, sampleLayoutPreset } from '../../../test-support/layout-presets.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
@@ -19,25 +20,42 @@ import type { Prefs } from '../src/prefs/prefs.ts';
 import { PART_TITLES, partSummary } from '../src/layout-presets-ui/part-summaries.ts';
 import { layoutPresetIdOf, layoutPresetKey } from '../src/layout-presets/layout-preset-library.ts';
 import {
-  currentParts,
+  currentParts as currentPartsOf,
   newLayoutPreset,
   prefsFromParts,
   skinFromParts,
   layoutPresetSavedTo,
   projectFromParts,
 } from '../src/layout-presets/layout-preset-look.ts';
+import type { LookSources } from '../src/layout-presets/layout-preset-look.ts';
 import { layoutPresetLook, timelineWithCardBackgrounds } from '../src/project/project.ts';
 import type { StudioProject } from '../src/project/project.ts';
-import { layoutPresetTracksOf, savableTree } from '@ord/core/edit';
-import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
+import {
+  DEFAULT_TIMELINE_RULES,
+  elementClipsOf,
+  everythingSelected,
+  layoutPresetTracksOf,
+  timelineStructure,
+} from '@ord/core/edit';
 import type { LayoutPresetTracks, TimelineRules } from '@ord/core/edit';
 import { FACTS, loadProject, newState, projectMemory, saveProject } from './project-fixtures.ts';
 
 const SCENES = builtinSceneChoices();
+const FRAME_MS = 1000 / 60;
+
+/** The look as it is now as parts, on the 60 fps grid of the test projects. */
+const currentParts = (sources: Omit<LookSources, 'frameMs'>) =>
+  currentPartsOf({ ...sources, frameMs: FRAME_MS });
+
 const SKINS: SkinInfo[] = [
   { id: 'builtin:clean', name: 'Clean', author: '', builtin: true },
   { id: 'imported:some', name: 'Some Skin', author: '', builtin: false },
 ];
+
+/** What the tracks of a layout preset are compared on: `project`'s play. */
+function tracksContext(project: StudioProject) {
+  return { structure: timelineStructure(project.timeline), frameMs: FRAME_MS };
+}
 
 function project(): StudioProject {
   return loadProject('replay:1', SCENES, projectMemory());
@@ -68,7 +86,7 @@ describe('a layout preset applied, and the look saved again', () => {
     for (const part of LAYOUT_PRESET_PARTS) {
       expect(now[part], part).toEqual(layoutPreset.parts[part]);
     }
-    expect(layoutPresetChanges(layoutPreset.parts, now)).toEqual([]);
+    expect(layoutPresetChanges(layoutPreset.parts, now, tracksContext(next))).toEqual([]);
   });
 
   it('leaves the parts a layout preset does not have as they were', () => {
@@ -146,7 +164,7 @@ describe('a layout preset applied, and the look saved again', () => {
     ]);
     // The parts of the project as it would look with the Block scenes.
     const parts = currentParts({
-      project: { ...base, scenes: block.scenes },
+      project: { ...base, scenes: applyBuiltinLayoutPreset(block, BUILTIN_STYLES).scenes },
       prefs: DEFAULT_PREFS,
       skinName: null,
     });
@@ -165,7 +183,7 @@ describe('a layout preset applied, and the look saved again', () => {
     }
     expect(pictures).toContainEqual(['background-gameplay', 0.7, 0, null]);
     // A layout preset without scenes leaves them alone.
-    const only = { layout: structuredClone(block.layout) };
+    const only = {};
     const kept = projectFromParts(only, base, DEFAULT_PREFS, newState(base).editContext());
     expect(picturesOf(kept.timeline ?? base.timeline)).toEqual(picturesOf(base.timeline));
   });
@@ -182,48 +200,22 @@ describe('a layout preset applied, and the look saved again', () => {
     expect(timelineWithCardBackgrounds(timeline, look.scenes)).toBe(timeline);
   });
 
-  it('puts the element tracks back in their folders when a layout preset with tracks is applied', () => {
+  it('puts the element tracks in their folders when a layout preset with tracks is applied', () => {
     const showcase = BUILTIN_LAYOUT_PRESETS.find((entry) => entry.id === 'builtin:showcase')!;
     const widgetsOf = (timeline: StudioProject['timeline']): string[] =>
       timeline.video.filter((track) => track.group === 'widgets').map((track) => track.id);
     const base = project();
-    const state = newState(base);
-    // Showcase without a saved clip for any of its elements.
-    const parts = {
-      layout: structuredClone(showcase.layout),
-      tracks: { video: [], audio: [], groups: [], links: [] },
+    const parts = { tracks: applyBuiltinLayoutPreset(showcase, BUILTIN_STYLES).tracks };
+    const next = {
+      ...base,
+      ...projectFromParts(parts, base, DEFAULT_PREFS, newState(base).editContext()),
     };
-    const next = { ...base, ...projectFromParts(parts, base, DEFAULT_PREFS, state.editContext()) };
     expect(widgetsOf(next.timeline).length).toBeGreaterThan(1);
     expect(next.timeline.groups.find((group) => group.id === 'widgets')).toMatchObject({
       name: 'Widgets',
-      collapsed: true,
     });
-  });
-
-  it('makes the folders again when a layout preset without tracks brings the elements back', () => {
-    const showcase = BUILTIN_LAYOUT_PRESETS.find((entry) => entry.id === 'builtin:showcase')!;
-    const widgetsOf = (timeline: StudioProject['timeline']): string[] =>
-      timeline.video.filter((track) => track.group === 'widgets').map((track) => track.id);
-    let base = project();
-    const switchTo = (layout: StudioProject['layout']): StudioProject => {
-      const state = newState(base);
-      const change = projectFromParts({ layout }, base, DEFAULT_PREFS, state.editContext());
-      base = { ...base, ...change };
-      return base;
-    };
-    const shown = switchTo(structuredClone(showcase.layout));
-    expect(widgetsOf(shown.timeline).length).toBeGreaterThan(1);
-    // A layout of the playfield alone: the widgets go, and the folder with them.
-    const playfield = showcase.layout.elements.filter((element) => element.type === 'playfield');
-    const bare = switchTo({ elements: structuredClone(playfield) });
-    expect(bare.timeline.groups.some((group) => group.id === 'widgets')).toBe(false);
-    // The widgets come back; their tracks take the ids the others freed, and are in the folder.
-    const again = switchTo(structuredClone(showcase.layout));
-    expect(widgetsOf(again.timeline).length).toBeGreaterThan(1);
-    expect(again.timeline.groups.find((group) => group.id === 'widgets')).toMatchObject({
-      name: 'Widgets',
-    });
+    // The clips carry their own looks: those of the preset's tracks.
+    expect(elementClipsOf(next.timeline).length).toBeGreaterThan(0);
   });
 
   it('makes a valid layout preset of the look', () => {
@@ -270,17 +262,24 @@ describe('the difference from a layout preset', () => {
   it('lists what the look changed since', () => {
     const layoutPreset = sampleLayoutPreset();
     const { project: next, prefs } = applied(layoutPreset);
+    // The first element clip is taken out of the time line.
+    const first = elementClipsOf(next.timeline)[0]!;
+    const timeline = structuredClone(next.timeline);
+    for (const track of timeline.video) {
+      track.clips = track.clips.filter((clip) => clip.id !== first.id) as typeof track.clips;
+    }
     const edited = {
       ...next,
-      layout: { elements: next.layout.elements.slice(1) },
+      timeline,
       gameplay: { ...next.gameplay, hideHit300: false },
     };
     const changes = layoutPresetChanges(
       layoutPreset.parts,
       currentParts({ project: edited, prefs, skinName: 'Some Skin' }),
+      tracksContext(edited),
     );
     expect(changes.map((change) => [change.label, change.to])).toEqual([
-      ['Layout', '1 element taken out'],
+      ['Elements & tracks', '1 track changed'],
       ['Hide 300s', 'off'],
     ]);
   });
@@ -289,28 +288,18 @@ describe('the difference from a layout preset', () => {
 describe('a layout preset with tracks applied to a project', () => {
   /** The tracks of a project, all ticked, as a layout preset saves them. */
   function savedTracks(base: StudioProject): LayoutPresetTracks {
-    const entries = savableTree(base.timeline, base.layout);
-    const saved = layoutPresetTracksOf({
+    return layoutPresetTracksOf({
       timeline: base.timeline,
-      layout: base.layout,
-      selection: {
-        tracks: new Set(entries.flatMap((entry) => entry.tracks.map((track) => track.id))),
-        clips: new Set(
-          entries.flatMap((entry) =>
-            entry.tracks.flatMap((track) => track.clips.map((clip) => clip.id)),
-          ),
-        ),
-      },
+      selection: everythingSelected(base.timeline),
       keepKeyframes: true,
       context: newState(base).editContext(),
-    });
-    return saved.tracks;
+    }).tracks;
   }
 
-  /** The layout preset of `base`'s layout and tracks, for another play. */
-  function layoutPresetOf(base: StudioProject, tracks: LayoutPresetTracks): LayoutPreset {
+  /** The layout preset of `base`'s tracks, for another play. */
+  function layoutPresetOf(_base: StudioProject, tracks: LayoutPresetTracks): LayoutPreset {
     const layoutPreset = sampleLayoutPreset();
-    layoutPreset.parts = { layout: base.layout, tracks };
+    layoutPreset.parts = { tracks };
     layoutPreset.assets = [];
     return layoutPreset;
   }
@@ -503,7 +492,7 @@ describe('a layout preset with tracks applied to a project', () => {
     expect(next.timeline.video.some((track) => track.name === 'n'.repeat(100))).toBe(false);
   });
 
-  it('keeps the tracks of a project when only the layout is applied', () => {
+  it('keeps the tracks of a project when the layout preset has none', () => {
     const base = project();
     const layoutPreset = layoutPresetOf(base, savedTracks(base));
     delete layoutPreset.parts.tracks;
@@ -534,15 +523,16 @@ describe('the parts in words', () => {
     expect(
       LAYOUT_PRESET_PARTS.map((part) => [PART_TITLES[part], partSummary(layoutPreset, part)]),
     ).toEqual([
-      ['Layout', expect.stringMatching(/^\d+ elements shown · Gameplay \d+/)],
       ['Widget look & accent colour', '#ff5fa2 · from director'],
       ['Scene cards', expect.stringContaining('Results: Arc')],
       [
         'Intro, outro, failure & mix',
         'Player card 3 s · Beatmap card off · Results 9 s · failure: classic · loudness -14 LUFS',
       ],
-      // The sample has no saved tracks.
-      ['Tracks & clips', ''],
+      [
+        'Elements & tracks',
+        expect.stringMatching(/^\d+ tracks · \d+ clips · \d+ groups? · 0 links$/),
+      ],
       ['Skin & gameplay look', 'Some Skin · cursor 1.2×'],
       ['Auto cursor', 'natural cursor'],
       ['Video export settings', '1920×1080 · 30 fps · built-in H264 · no blur'],
@@ -561,7 +551,7 @@ describe('the parts in words', () => {
     const unnormalised = structuredClone(layoutPreset);
     unnormalised.parts.timeline!.mix.master = { volumeDb: -3, normalize: false, targetLufs: -14 };
     expect(partSummary(unnormalised, 'timeline')).toMatch(/ · master -3 dB, not normalised$/);
-    expect(partSummary(layoutPresetWithParts(layoutPreset, ['theme']), 'layout')).toBe('');
+    expect(partSummary(layoutPresetWithParts(layoutPreset, ['theme']), 'tracks')).toBe('');
     expect(BUILTIN_LAYOUT_PRESETS.length).toBeGreaterThan(0);
   });
 });

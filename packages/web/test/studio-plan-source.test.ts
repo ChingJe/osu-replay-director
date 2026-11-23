@@ -1,5 +1,4 @@
 /** The frame plan of the studio is made once for the same project and time, and a failure is said once. */
-import { defaultLayout } from '@ord/core';
 import type { LayoutRect } from '@ord/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PlanSource } from '../src/studio/plan-source.ts';
@@ -7,17 +6,14 @@ import type { StudioProject } from '../src/project/project.ts';
 import { FACTS, newState, newTimeline, SKIN_LOOK } from './project-fixtures.ts';
 
 function project(): StudioProject {
-  const layout = defaultLayout();
   return {
-    layout,
     theme: null,
     scenes: {} as StudioProject['scenes'],
-    timeline: newTimeline(layout, FACTS),
+    timeline: newTimeline(undefined, FACTS),
     inOut: { in: null, out: null },
     loudness: null,
     ...SKIN_LOOK,
     layoutPresetId: null,
-    edited: false,
     thumbnail: {} as StudioProject['thumbnail'],
     media: [],
     youtube: {} as StudioProject['youtube'],
@@ -64,8 +60,8 @@ describe('the plan the studio draws from', () => {
   it('says a failure once, however often it is asked again', () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const line = project();
-    // A clip of an element the layout no longer has cannot be drawn.
-    line.layout.elements = line.layout.elements.filter((element) => element.id !== 'pp');
+    // A time line that cannot be planned: its tracks are damaged.
+    (line.timeline as { video: unknown }).video = null;
     const plans = source(newState(line), () => new Map());
     for (const ms of [12_000, 12_020, 12_040]) expect(plans.at(ms)).toBeNull();
     expect(log).toHaveBeenCalledTimes(1);

@@ -169,7 +169,7 @@ async function openWithSet(
     // time line: switched off, they draw nothing and the elements are the only thing left.
     for (const track of project.timeline.video) {
       const own = track.clips.some(
-        (clip) => clip.kind === 'element' && GAME_ELEMENTS.includes(clip.elementId),
+        (clip) => clip.kind === 'element' && GAME_ELEMENTS.includes(clip.type),
       );
       if (track.id === 'background' || track.id === 'playfield' || own) track.disabled = true;
     }

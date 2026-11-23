@@ -273,12 +273,7 @@ async function cutOut(
     songLength: 3_600_000,
     appears: {},
   };
-  const cut = cutEveryTrack(
-    timeline,
-    { layout: project.layout, facts, frameMs: 1000 / fps },
-    startMs,
-    endMs,
-  );
+  const cut = cutEveryTrack(timeline, { facts, frameMs: 1000 / fps }, startMs, endMs);
   await patchSavedProject(page, (saved) => {
     saved.timeline = cut;
   });

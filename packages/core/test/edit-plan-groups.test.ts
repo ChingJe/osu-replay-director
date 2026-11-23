@@ -1,21 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import type { AssetRef } from '../src/asset-refs.ts';
 import type { EditTimeline } from '../src/edit/edit-timeline.ts';
-import type { ElementType } from '../src/styles/element-types.ts';
 import { element, timeline, transform, videoGroup, videoTrack } from './edit-fixtures.ts';
 import { input, layersAt } from './edit-plan-fixtures.ts';
 
-const ELEMENTS = new Map<string, { type: ElementType; asset: AssetRef | null }>([
-  ['one', { type: 'text', asset: null }],
-  ['two', { type: 'text', asset: null }],
-]);
 const RECT_ONE = { x: 0, y: 0, width: 100, height: 100 };
 const RECT_TWO = { x: 200, y: 100, width: 100, height: 100 };
 
 /** Two element tracks, in the folder `cam` or not. */
 function cam(grouped: boolean): EditTimeline {
   const place = (id: string, rect: typeof RECT_ONE) =>
-    element(id, id === 'c1' ? 'one' : 'two', 0, 10_000, { transform: transform(rect) });
+    element(id, id === 'c1' ? 'text' : 'score', 0, 10_000, { transform: transform(rect) });
   return timeline({
     groups: grouped ? [videoGroup('cam')] : [],
     video: [
@@ -25,8 +19,7 @@ function cam(grouped: boolean): EditTimeline {
   });
 }
 
-const plan = (value: EditTimeline, extra: object = {}) =>
-  input(value, { elements: ELEMENTS, ...extra });
+const plan = (value: EditTimeline, extra: object = {}) => input(value, extra);
 
 describe('framePlanAt: a group is only a folder', () => {
   it('draws exactly as outside any group, down to the bits', () => {
@@ -53,10 +46,10 @@ describe('framePlanAt: the draw order', () => {
     const value = timeline({
       groups: [videoGroup('g')],
       video: [
-        videoTrack('bottom', [element('e0', 'one', 0, 1000)]),
-        videoTrack('m1', [element('e1', 'two', 0, 1000)], { group: 'g' }),
-        videoTrack('m2', [element('e2', 'two', 0, 1000)], { group: 'g' }),
-        videoTrack('top', [element('e3', 'one', 0, 1000)]),
+        videoTrack('bottom', [element('e0', 'text', 0, 1000)]),
+        videoTrack('m1', [element('e1', 'score', 0, 1000)], { group: 'g' }),
+        videoTrack('m2', [element('e2', 'score', 0, 1000)], { group: 'g' }),
+        videoTrack('top', [element('e3', 'text', 0, 1000)]),
       ],
     });
     expect(layersAt(plan(value), 100).map((layer) => layer.track)).toEqual([0, 1, 2, 3]);

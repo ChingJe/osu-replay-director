@@ -20,7 +20,7 @@ import { elementClipsOf } from '../edit/element-look.ts';
 import { MAX_VIDEO_MS } from '../edit/limits.ts';
 import { fail, firstProblem, number, object, text } from '../field-checks.ts';
 import { checkExportLoudness } from './loudness.ts';
-import { assetReferences } from '../styles/style-assets.ts';
+import { assetReferences } from '../style-pack/style-assets.ts';
 import { checkJobScenes } from '../scenes/check-scene-choices.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import { checkComponentTheme } from '../theme/theme.ts';

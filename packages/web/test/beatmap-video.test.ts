@@ -4,9 +4,8 @@
  * project taking it only when the setting says so.
  */
 import { describe, expect, it, vi } from 'vitest';
-import { defaultLayout } from '@ord/core';
 import type { AssetInfo, BeatmapSetManifest } from '@ord/core';
-import { DEFAULT_BACKGROUNDS, DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
+import { DEFAULT_BACKGROUNDS, DEFAULT_TIMELINE_RULES, elementClipsOf } from '@ord/core/edit';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import type { Prefs } from '../src/prefs/prefs.ts';
 import type { StudioProject } from '../src/project/project.ts';
@@ -65,7 +64,6 @@ const HERE: PlaceOptions = { params: () => PARAMS, gone: () => false, select: tr
 
 function project(): StudioProject {
   return {
-    layout: defaultLayout(),
     theme: null,
     scenes: {} as StudioProject['scenes'],
     timeline: newTimeline(),
@@ -73,7 +71,6 @@ function project(): StudioProject {
     loudness: null,
     ...SKIN_LOOK,
     layoutPresetId: null,
-    edited: false,
     thumbnail: {} as StudioProject['thumbnail'],
     media: [],
     youtube: {} as StudioProject['youtube'],
@@ -130,24 +127,18 @@ describe('putting the video on the time line', () => {
     expect(names[at]).toBe('Beatmap video');
     const [clip] = state.timeline.video[at]!.clips;
     expect(clip).toMatchObject({ kind: 'element', start: 11_000, duration: 6000 });
-    const element = state.layout.elements.find(
-      (entry) => entry.id === (clip as { elementId: string }).elementId,
-    )!;
-    expect(element).toMatchObject({
+    expect(clip).toMatchObject({
       type: 'video',
       name: 'Beatmap video',
-      scenes: ['gameplay'],
-      options: { file: VIDEO, fit: 'cover', audio: 'muted', dim: 70 },
-      rect: { x: 0, y: 0, width: 1920, height: 1080 },
+      options: { file: VIDEO, fit: 'cover', dim: 70 },
+      transform: { rect: { x: 0, y: 0, width: 1920, height: 1080 } },
     });
-    // First in the layout's order, behind the playfield, as the player draws it.
-    expect(state.layout.elements[0]!.id).toBe(element.id);
     // The sound of the video is not on the time line.
     expect(state.timeline.audio.flatMap((track) => track.clips)).toEqual(
       before.timeline.audio.flatMap((track) => track.clips),
     );
     expect(state.project.media.map((asset) => asset.sha256)).toEqual([VIDEO]);
-    expect(state.undo()).toMatch(/^Add Beatmap video/);
+    expect(state.undo()).toMatch(/^Add Video/);
     expect(state.committed).toEqual(before);
   });
 
@@ -157,9 +148,9 @@ describe('putting the video on the time line', () => {
       ...HERE,
       params: () => ({ ...PARAMS, gameplayBackground: { dim: 0.4, blur: 0, colour: null } }),
     });
-    const element = state.layout.elements.find((entry) => entry.options.file === VIDEO)!;
-    expect(element.options.dim).toBe(40);
-    expect(element.opacity).toBe(1);
+    const clip = elementClipsOf(state.timeline).find((entry) => entry.options.file === VIDEO)!;
+    expect(clip.options.dim).toBe(40);
+    expect(clip.transform.opacity.value).toBe(1);
   });
 
   it('puts nothing on the time line for a video that is outside the play', async () => {
@@ -200,13 +191,9 @@ describe('putting the video on the time line while things happen', () => {
 
   it('waits for an edit in progress to end and keeps the edit', async () => {
     const state = newState(project());
-    const named = {
-      ...state.layout,
-      elements: state.layout.elements.map((element, index) =>
-        index === 0 ? { ...element, name: 'Mine' } : element,
-      ),
-    };
-    state.preview({ layout: named });
+    const named = structuredClone(state.timeline);
+    named.video[0]!.clips[0]!.name = 'Mine';
+    state.preview({ timeline: named });
     expect(state.dragging).toBe(true);
     const waiting = placing(state);
     await new Promise((resolve) => setTimeout(resolve, 250));
@@ -215,8 +202,8 @@ describe('putting the video on the time line while things happen', () => {
     expect(state.undoLabel).toBeNull();
     state.finish('Rename');
     expect(await waiting).toEqual({ status: 'placed' });
-    expect(state.layout.elements.find((element) => element.name === 'Mine')).toBeDefined();
-    expect(state.undo()).toMatch(/^Add Beatmap video/);
+    expect(state.timeline.video[0]!.clips[0]!.name).toBe('Mine');
+    expect(state.undo()).toMatch(/^Add Video/);
     expect(state.undo()).toBe('Rename');
   });
 

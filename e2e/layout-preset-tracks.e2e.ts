@@ -25,6 +25,7 @@ import type { ImportedPlay } from './export-run.ts';
 import { invoke, launchApp, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
+import { soundsOf } from './edit-timeline.ts';
 import { addElement, addMediaElement, openReplayStudio } from './studio-elements.ts';
 import { savedTimeline, savedWhen, xOfTime } from './timeline-parts.ts';
 import { makeVideo } from './test-videos.ts';
@@ -66,11 +67,24 @@ async function shotTimeline(name: string): Promise<void> {
 
 const tracksOf = (timeline: EditTimeline) => [...timeline.video, ...timeline.audio];
 
-/** The track of `timeline` that holds a clip of element `elementId`. */
-function trackOfElement(timeline: EditTimeline, elementId: string) {
-  return timeline.video.find((track) =>
-    track.clips.some((clip) => clip.kind === 'element' && clip.elementId === elementId),
+/**
+ * The tracks the clips added in the studio are on, by the ids the clips had then (a cut makes new
+ * clips, so a track is told by its own id afterwards).
+ */
+const addedTracks = new Map<string, string>();
+
+/** The video track of `timeline` that holds the clip `clipId` (or, for a clip added in the studio, its track). */
+function trackOfElement(timeline: EditTimeline, clipId: string) {
+  const track = addedTracks.get(clipId);
+  return timeline.video.find((entry) =>
+    track === undefined ? entry.clips.some((clip) => clip.id === clipId) : entry.id === track,
   )!;
+}
+
+/** The sound track of `timeline` that holds the sound linked to the video clip `clipId`. */
+function soundTrackOf(timeline: EditTimeline, clipId: string) {
+  const sound = soundsOf(timeline, clipId)[0];
+  return timeline.audio.find((track) => track.clips.some((clip) => clip.id === sound?.id))!;
 }
 
 /** Where the play is on `timeline`: from the start of its gameplay to the end of its failure. */
@@ -165,14 +179,14 @@ describeWithLocalData(
           ['-c:a', 'aac'],
         );
         await openReplayStudio(page, first);
-        // A video element that mixes its sound in, and two texts.
+        // A video element (its sound is linked to it), and two texts.
         video = await addMediaElement(launched, path.join(videos, 'Colours.mp4'));
-        await page.click('[data-segmented="option-audio"] [data-value="mix"]');
         trimmed = await addElement(page, 'text');
         whole = await addElement(page, 'text');
         const added = await savedWhen(page, (timeline) =>
           [video, trimmed, whole].every((id) => trackOfElement(timeline, id) !== undefined),
         );
+        for (const id of [video, trimmed, whole]) addedTracks.set(id, trackOfElement(added, id).id);
         // The three of them in a group of their own, "Cam".
         const heads = [video, trimmed, whole].map(
           (id) => `.tl-head--track[data-track="${trackOfElement(added, id).id}"] .tl-name`,
@@ -235,16 +249,7 @@ describeWithLocalData(
 
       it('lists the tracks and clips to save, with the links to drop and the group to dissolve', async () => {
         const timeline = await savedTimeline(page);
-        const sound = tracksOf(timeline).find(
-          (track) =>
-            track.kind === 'audio' &&
-            track.clips.some(
-              (clip) =>
-                clip.kind === 'media' &&
-                clip.source.kind === 'element' &&
-                clip.source.elementId === video,
-            ),
-        )!;
+        const sound = soundTrackOf(timeline, video);
         const overlays = timeline.groups.find((group) => group.name === 'Cam')!;
         await openSaveDialog();
         // The groups and tracks, the structure not among them.
@@ -294,27 +299,6 @@ describeWithLocalData(
         await page.waitForSelector(SAVE, { state: 'detached' });
       });
 
-      it('puts a clip back with its element only if the user had not turned it off', async () => {
-        const timeline = await savedTimeline(page);
-        const clip = trackOfElement(timeline, video).clips[0]!;
-        const clipBox = `${SAVE} [data-save-clip="${clip.id}"]`;
-        await openSaveDialog();
-        await page.setChecked(clipBox, false);
-        // Leaving the element out and taking it back does not tick the clip again.
-        await page.click(`${SAVE} .save-elements > summary`);
-        await tick(`[data-save-element="${video}"]`, false);
-        await tick(`[data-save-element="${video}"]`, true);
-        expect(await page.isChecked(clipBox)).toBe(false);
-        // An element left out and taken back brings the clips the user had not turned off.
-        const text = trackOfElement(timeline, whole).clips[0]!;
-        await tick(`[data-save-element="${whole}"]`, false);
-        expect(await page.isChecked(`${SAVE} [data-save-clip="${text.id}"]`)).toBe(false);
-        await tick(`[data-save-element="${whole}"]`, true);
-        expect(await page.isChecked(`${SAVE} [data-save-clip="${text.id}"]`)).toBe(true);
-        await page.click(`${SAVE} [data-action="cancel"]`);
-        await page.waitForSelector(SAVE, { state: 'detached' });
-      });
-
       it('saves a layout preset without the tracks left out, and without their links', async () => {
         const timeline = await savedTimeline(page);
         const sound = tracksOf(timeline).find(
@@ -355,7 +339,7 @@ describeWithLocalData(
         const find = (id: string) =>
           tracks.video.find(
             (track): track is Extract<typeof track, { clips: unknown[] }> =>
-              'clips' in track && track.clips.some((c) => 'elementId' in c && c.elementId === id),
+              'clips' in track && track.id === addedTracks.get(id),
           )!;
         const text = find(trimmed).clips[0]!;
         // The structure is saved as places, one each; the text reads the replay level with the playfield.
@@ -374,9 +358,10 @@ describeWithLocalData(
         const start = trackOfElement(timeline, trimmed).clips[0]!.start;
         expect(text.timing.start).toEqual({ to: 'gameplayStart', offset: start - span.start });
         expect('duration' in text.timing.end).toBe(true);
+        // Its end is where the play stops (`playEnd`: the same as the gameplay's for a passed play).
         expect(find(whole).clips[0]!.timing).toEqual({
           start: { to: 'gameplayStart', offset: 0 },
-          end: { to: 'gameplayEnd', offset: 0 },
+          end: { to: 'playEnd', offset: 0 },
         });
         // One clip more, on the results card (a failed play has it too, after its failure effect).
         const edited: LayoutPresetTracks = structuredClone(tracks);
@@ -484,7 +469,7 @@ describeWithLocalData(
           6,
         );
         const original = full.layoutPreset.parts.tracks!.video.flatMap((track) =>
-          'clips' in track ? track.clips.filter((c) => c.elementId === trimmed) : [],
+          'clips' in track ? track.clips.filter(() => track.id === addedTracks.get(trimmed)) : [],
         )[0]!;
         const offset = (original.timing.start as { offset: number }).offset;
         expect(text.start).toBeCloseTo(span.start + offset, 6);
@@ -521,14 +506,7 @@ describeWithLocalData(
         // The folder of the layout preset, with its three tracks, and the video's sound linked to it.
         const cam = after.groups.find((group) => group.name === 'Cam')!;
         expect(after.video.filter((track) => track.group === cam.id)).toHaveLength(3);
-        const sound = after.audio.find((track) =>
-          track.clips.some(
-            (clip) =>
-              clip.kind === 'media' &&
-              clip.source.kind === 'element' &&
-              clip.source.elementId === video,
-          ),
-        )!;
+        const sound = soundTrackOf(after, video);
         expect(sound).toBeDefined();
         const picture = trackOfElement(after, video).clips[0]!;
         expect(
@@ -547,7 +525,7 @@ describeWithLocalData(
         // The trimmed text keeps its place relative to the start of the play.
         const text = trackOfElement(after, trimmed).clips[0]!;
         const original = full.layoutPreset.parts.tracks!.video.flatMap((track) =>
-          'clips' in track ? track.clips.filter((c) => c.elementId === trimmed) : [],
+          'clips' in track ? track.clips.filter(() => track.id === addedTracks.get(trimmed)) : [],
         )[0]!;
         expect(text.start).toBeCloseTo(
           span.start + (original.timing.start as { offset: number }).offset,

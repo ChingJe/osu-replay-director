@@ -52,7 +52,10 @@ import { StudioTimeline } from './timeline/timeline.ts';
 import { LeaderboardFollow } from './leaderboard-follow.ts';
 
 /** The element clip `clipId` of `timeline`; undefined when there is none. */
-function elementClipById(timeline: Readonly<EditTimeline>, clipId: string): ElementClip | undefined {
+function elementClipById(
+  timeline: Readonly<EditTimeline>,
+  clipId: string,
+): ElementClip | undefined {
   for (const track of timeline.video) {
     for (const clip of track.clips) if (clip.id === clipId && clip.kind === 'element') return clip;
   }

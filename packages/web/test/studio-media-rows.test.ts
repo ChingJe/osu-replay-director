@@ -3,15 +3,15 @@
  * listing them, each once, with how much of the project uses it.
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import { defaultLayout, validateStylePack } from '@ord/core';
-import type { AssetInfo, AssetRef, PlacedElement, StylePackManifest } from '@ord/core';
+import { validateStylePack } from '@ord/core';
+import type { AssetInfo, AssetRef, StylePackManifest } from '@ord/core';
 import type { EditTimeline } from '@ord/core/edit';
 import { MAX_ASSETS } from '@ord/core';
 import { withMedia, withoutMedia } from '../src/studio/media/media-list.ts';
 import { mediaKind, mediaRows, mediaUse, useText } from '../src/studio/media/media-rows.ts';
 import { setInstalledPacks } from '../src/render/pack/installed-packs.ts';
 import { scenePackManifest } from '../../../test-support/scene-pack.ts';
-import { newTimeline } from './project-fixtures.ts';
+import { newTimeline, withElement } from './project-fixtures.ts';
 
 const VIDEO = 'a'.repeat(64);
 const PICTURE = 'b'.repeat(64);
@@ -42,28 +42,11 @@ const LIBRARY = new Map<string, AssetInfo>([
 
 const nameOf = (sha256: string): string => `${sha256.slice(0, 4)}…`;
 
-function element(id: string, type: 'image' | 'video', file: string): PlacedElement {
-  return {
-    id,
-    type,
-    styleId: `builtin:${type}.plain`,
-    options: { file },
-    rect: { x: 0, y: 0, width: 100, height: 100 },
-    anchor: 'auto',
-    rotation: 0,
-    opacity: 1,
-    locked: false,
-    name: null,
-    visible: true,
-    scenes: ['gameplay'],
-  };
-}
-
+/** A project whose time line has a video clip of VIDEO and a picture clip of PICTURE. */
 function project(media: AssetRef[]) {
-  const layout = defaultLayout();
-  layout.elements.push(element('custom-1', 'video', VIDEO), element('custom-2', 'image', PICTURE));
-  const timeline: EditTimeline = { ...newTimeline(layout) };
-  return { layout, timeline, media };
+  const video = withElement(newTimeline(), 'video', VIDEO).timeline;
+  const timeline: EditTimeline = withElement(video, 'image', PICTURE).timeline;
+  return { timeline, media };
 }
 
 describe('mediaRows', () => {
@@ -81,18 +64,16 @@ describe('mediaRows', () => {
     expect(rows.map((row) => row.sha256)).toEqual([VIDEO, PICTURE]);
   });
 
-  it('lists a file the project only lists, and one only the layout uses', () => {
-    const none = mediaRows({ ...project([]), layout: defaultLayout() }, LIBRARY, nameOf);
-    expect(none).toEqual([]);
-    const listed = mediaRows(
-      { ...project([ref(SPARE, 'spare.png')]), layout: defaultLayout() },
-      LIBRARY,
-      nameOf,
-    );
+  it('lists a file the project only lists, and one only a clip uses', () => {
+    const bare = { timeline: newTimeline(), media: [] as AssetRef[] };
+    expect(mediaRows(bare, LIBRARY, nameOf)).toEqual([]);
+    const listed = mediaRows({ ...bare, media: [ref(SPARE, 'spare.png')] }, LIBRARY, nameOf);
     expect(listed.map((row) => row.sha256)).toEqual([SPARE]);
+    const used = mediaRows({ ...bare, timeline: project([]).timeline }, LIBRARY, nameOf);
+    expect(used.map((row) => row.sha256)).toEqual([VIDEO, PICTURE]);
   });
 
-  it('lists the sound files of the time line after the layout’s files', () => {
+  it('lists the sound files of the time line after the clips’ files', () => {
     const base = project([]);
     const timeline = structuredClone(base.timeline);
     timeline.audio.push({
@@ -140,19 +121,17 @@ describe('mediaRows', () => {
 });
 
 describe('mediaUse and useText', () => {
-  it('counts the clips and the elements that use a file', () => {
+  it('counts the clips that use a file', () => {
     const base = project([]);
-    expect(mediaUse(base, VIDEO)).toEqual({ clips: expect.any(Number), elements: 1, cards: 0 });
-    expect(mediaUse(base, VIDEO).clips).toBeGreaterThan(0);
-    expect(mediaUse(base, SPARE)).toEqual({ clips: 0, elements: 0, cards: 0 });
+    expect(mediaUse(base, VIDEO)).toEqual({ clips: 1, cards: 0 });
+    expect(mediaUse(base, SPARE)).toEqual({ clips: 0, cards: 0 });
   });
 
   it('says it in words', () => {
-    expect(useText({ clips: 2, elements: 1, cards: 0 })).toBe('2 clips · 1 element');
-    expect(useText({ clips: 1, elements: 2, cards: 1 })).toBe('1 clip · 2 elements · 1 card');
-    expect(useText({ clips: 0, elements: 1, cards: 0 })).toBe('1 element');
-    expect(useText({ clips: 0, elements: 0, cards: 2 })).toBe('2 cards');
-    expect(useText({ clips: 0, elements: 0, cards: 0 })).toBe('Not used yet');
+    expect(useText({ clips: 2, cards: 0 })).toBe('2 clips');
+    expect(useText({ clips: 1, cards: 1 })).toBe('1 clip · 1 card');
+    expect(useText({ clips: 0, cards: 2 })).toBe('2 cards');
+    expect(useText({ clips: 0, cards: 0 })).toBe('Not used yet');
   });
 
   describe('with a card that shows a file of the library', () => {
@@ -182,7 +161,7 @@ describe('mediaUse and useText', () => {
     afterEach(() => setInstalledPacks([]));
 
     it('counts the card as a use of the file', () => {
-      expect(mediaUse(withCard(), CARD_PICTURE)).toEqual({ clips: 0, elements: 0, cards: 1 });
+      expect(mediaUse(withCard(), CARD_PICTURE)).toEqual({ clips: 0, cards: 1 });
       expect(mediaUse(withCard(), SPARE).cards).toBe(0);
     });
 

@@ -11,7 +11,8 @@
 import { appendFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { AssetInfo, ExportJob, PlacedElement } from '@ord/core';
+import { DEFAULT_PRESET_TRACKS } from '@ord/core';
+import type { AssetInfo, ExportJob } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES, buildEditTimeline } from '@ord/core/edit';
 import type { TimelineRules } from '@ord/core/edit';
 import type { Page } from 'playwright';
@@ -19,7 +20,7 @@ import { afterAll, beforeAll, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
 import { sampleExportJob } from '../test-support/export-job.ts';
 import { LOCAL_DIR, LOCAL_FILES, describeWithLocalData } from '../test-support/local-data.ts';
-import { withLayout } from './edit-timeline.ts';
+import { withPlacedMedia } from './edit-timeline.ts';
 import { decodeAudio } from './test-videos.ts';
 import { difficultyKey, runExport, watchRenderWindow } from './export-run.ts';
 import { answerImportDialog, invoke, launchApp } from './launch.ts';
@@ -101,42 +102,15 @@ async function exported(job: ExportJob): Promise<string> {
 }
 
 function withVideo(info: AssetInfo): ExportJob {
-  const job = withLayout(base, (layout) => {
-    const element: PlacedElement = {
-      id: 'long-video',
-      type: 'video',
-      styleId: 'builtin:video.plain',
-      options: {
-        file: info.sha256,
-        fit: 'contain',
-        loop: false,
-        audio: 'mix',
-        volume: 100,
-        dim: 0,
-      },
-      rect: { x: 0, y: 120, width: 480, height: 270 },
-      anchor: 'auto',
-      rotation: 0,
-      opacity: 1,
-      locked: false,
-      name: null,
-      visible: true,
-      scenes: ['gameplay'],
-    };
-    layout.elements.push(element);
-  });
-  job.look.assets = [{ sha256: info.sha256, type: info.type, name: info.name }];
   // The recording is shown from 1:23:41, picture and sound.
-  for (const track of job.timeline.video) {
-    for (const clip of track.clips) {
-      if (clip.kind === 'element' && clip.elementId === 'long-video') clip.media.inPoint = IN_POINT;
-    }
-  }
-  for (const track of job.timeline.audio) {
-    for (const clip of track.clips) {
-      if (clip.kind === 'media' && clip.source.kind === 'element') clip.inPoint = IN_POINT;
-    }
-  }
+  const job = withPlacedMedia(base, {
+    kind: 'video',
+    asset: { sha256: info.sha256, type: info.type, name: info.name },
+    rect: { x: 0, y: 120, width: 480, height: 270 },
+    options: { fit: 'contain', loop: false, dim: 0 },
+    sounds: [0],
+    inPoint: IN_POINT,
+  });
   job.output = { ...job.output, folder: output, fileNameTemplate: 'with-video' };
   return job;
 }
@@ -173,8 +147,7 @@ beforeAll(async () => {
   rules.outro.results = { enabled: false, duration: 1500 };
   base.timeline = buildEditTimeline({
     rules,
-    layout: base.look.layout,
-    tracks: null,
+    tracks: DEFAULT_PRESET_TRACKS,
     facts: {
       play: { start: 500, end: 500 + LENGTH, failTime: null, clockRate: 1 },
       previewTime: -1,
@@ -192,7 +165,7 @@ describeWithLocalData('a two-hour video', [LOCAL_FILES.mediaSampleManifest], () 
   it('uses memory for the part it shows, and reads only that part of the file', async () => {
     const file = path.join(LOCAL_DIR, 'media-samples', 'long-2h.mkv');
     // The same project without the video: what the renderers use for the picture, the sound and the app.
-    const without = withLayout(base, () => undefined);
+    const without = structuredClone(base);
     without.output = { ...without.output, folder: output, fileNameTemplate: 'without-video' };
     const reference = await peakDuring('Tab', () => exported(without));
 

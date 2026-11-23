@@ -13,7 +13,8 @@ import {
   tokensFor,
   validateStylePack,
 } from '@ord/core';
-import type { ComponentTheme, OptionValues, PlacedElement } from '@ord/core';
+import type { ComponentTheme, OptionValues } from '@ord/core';
+import type { ElementLook } from '@ord/core/edit';
 import { fakeTextMeasuring } from '../../../test-support/text-measure.ts';
 import { PackElement } from '../src/render/pack/pack-element.ts';
 import { resolveHudStyle } from '../src/render/hud/hud-styles.ts';
@@ -58,21 +59,8 @@ const DEFAULTS: OptionValues = {
   font: 'display',
 };
 
-function element(options: OptionValues): PlacedElement {
-  return {
-    id: 'custom-1',
-    type: 'text',
-    styleId: 'builtin:text.plain',
-    options,
-    rect: { x: 100, y: 200, width: 400, height: 100 },
-    anchor: 'auto',
-    rotation: 0,
-    opacity: 1,
-    locked: false,
-    name: null,
-    visible: true,
-    scenes: ['gameplay'],
-  };
+function element(options: OptionValues): ElementLook {
+  return { type: 'text', styleId: 'builtin:text.plain', options };
 }
 
 /** The element in a box of `width`×`height`, laid out, with its first frame drawn. */

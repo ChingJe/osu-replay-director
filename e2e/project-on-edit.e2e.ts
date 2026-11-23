@@ -67,7 +67,7 @@ describe('when a project becomes a file', () => {
     await page.waitForSelector('.playback[data-studio]');
     const text = await addElement(page, 'text');
     const saved = await savedProjectWhen(page, (project) =>
-      project.project.layout.elements.some((element) => element.id === text),
+      project.project.timeline.video.some((track) => track.clips.some((clip) => clip.id === text)),
     );
     expect(await files()).toBe(1);
     // The default time line, and the clip of the added element on top of it.

@@ -1,6 +1,6 @@
 /** The project an export job without a playback starts from. */
 import { afterEach, describe, expect, it } from 'vitest';
-import { builtinSceneChoices, defaultLayout } from '@ord/core';
+import { DEFAULT_PRESET_TRACKS, builtinSceneChoices } from '@ord/core';
 import type { LayoutPreset, ProjectSummary } from '@ord/core';
 import { openJobProject } from '../src/export/job-project.ts';
 import { newLayoutPreset } from '../src/layout-presets/layout-preset-look.ts';
@@ -12,13 +12,21 @@ import { startStudioProject } from '../src/layout-presets/project-start.ts';
 /** The id of a replay: its file's hash after the source. */
 const REPLAY = `imported:${'ab'.repeat(16)}`;
 
-function layoutMoved(dx: number) {
-  const layout = defaultLayout();
-  const element = layout.elements.find(
-    (entry) => entry.type !== 'playfield' && entry.rect !== null,
-  )!;
-  element.rect = { ...element.rect!, x: element.rect!.x + dx };
-  return layout;
+type Tracks = typeof DEFAULT_PRESET_TRACKS;
+
+/** The first saved clip that has a box of its own. */
+function movable(tracks: Tracks) {
+  return tracks.video
+    .flatMap((track) => ('clips' in track ? track.clips : []))
+    .find((clip) => clip.transform.rect !== null)!;
+}
+
+/** The default tracks with the first box moved right by `dx`. */
+function tracksMoved(dx: number): Tracks {
+  const tracks = structuredClone(DEFAULT_PRESET_TRACKS) as Tracks;
+  const rect = movable(tracks).transform.rect!;
+  movable(tracks).transform.rect = { ...rect, x: rect.x + dx };
+  return tracks;
 }
 
 /**
@@ -56,18 +64,17 @@ afterEach(() => {
   delete (globalThis as unknown as { window?: unknown }).window;
 });
 
-const xOf = (layout: ReturnType<typeof defaultLayout>) =>
-  layout.elements.find((entry) => entry.type !== 'playfield' && entry.rect !== null)!.rect!.x;
+const xOf = (tracks: Tracks) => movable(tracks).transform.rect!.x;
 
 describe('the project of a job for a replay never opened', () => {
-  const studio = newLayoutPreset('Studio choice', { layout: layoutMoved(10) }, '1.0.0', null);
-  const own = newLayoutPreset('Own', { layout: layoutMoved(90) }, '1.0.0', null);
+  const studio = newLayoutPreset('Studio choice', { tracks: tracksMoved(10) }, '1.0.0', null);
+  const own = newLayoutPreset('Own', { tracks: tracksMoved(90) }, '1.0.0', null);
 
   it('starts from the preset chosen in the studio when the job names no layout preset', async () => {
     const { reads } = page(studio);
     const opened = await openJobProject(REPLAY, DEFAULT_PREFS, undefined);
     expect(reads).toEqual(['7']);
-    expect(xOf(opened.look.layout)).toBe(xOf(layoutMoved(10)));
+    expect(xOf(opened.tracks!)).toBe(xOf(tracksMoved(10)));
     expect(opened.look.layoutPresetId).toBe('layoutPreset:7');
   });
 
@@ -75,7 +82,7 @@ describe('the project of a job for a replay never opened', () => {
     const { reads } = page(studio);
     const opened = await openJobProject(REPLAY, DEFAULT_PREFS, own);
     expect(reads).toEqual([]);
-    expect(xOf(opened.look.layout)).toBe(xOf(layoutMoved(90)));
+    expect(xOf(opened.tracks!)).toBe(xOf(tracksMoved(90)));
     expect(opened.look.layoutPresetId).toBeNull();
   });
 });

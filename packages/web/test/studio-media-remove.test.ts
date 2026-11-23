@@ -4,12 +4,13 @@
  * end-to-end test's.)
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { defaultLayout, validateStylePack } from '@ord/core';
-import type { AssetRef, PlacedElement, StylePackManifest } from '@ord/core';
+import { validateStylePack } from '@ord/core';
+import type { AssetRef, StylePackManifest } from '@ord/core';
+import { elementClipsOf } from '@ord/core/edit';
 import { scenePackManifest } from '../../../test-support/scene-pack.ts';
 import { setInstalledPacks } from '../src/render/pack/installed-packs.ts';
 import type { StudioProject } from '../src/project/project.ts';
-import { FACTS, newState, newTimeline, SKIN_LOOK } from './project-fixtures.ts';
+import { FACTS, newState, newTimeline, SKIN_LOOK, withElement } from './project-fixtures.ts';
 
 const PICTURE = 'b'.repeat(64);
 const SPARE = 'd'.repeat(64);
@@ -29,34 +30,15 @@ const { commitRemoval, projectWithout, projectWithoutAll, removeFromProject } =
 
 const ref = (sha256: string, name: string): AssetRef => ({ sha256, type: 'png', name });
 
-const picture: PlacedElement = {
-  id: 'custom-1',
-  type: 'image',
-  styleId: 'builtin:image.plain',
-  options: { file: PICTURE },
-  rect: { x: 0, y: 0, width: 100, height: 100 },
-  anchor: 'auto',
-  rotation: 0,
-  opacity: 1,
-  locked: false,
-  name: 'Logo',
-  visible: true,
-  scenes: ['gameplay'],
-};
-
 function project(media: AssetRef[]): StudioProject {
-  const layout = defaultLayout();
-  layout.elements.push(picture);
   return {
-    layout,
     theme: null,
     scenes: {} as StudioProject['scenes'],
-    timeline: newTimeline(layout),
+    timeline: withElement(newTimeline(), 'image', PICTURE).timeline,
     inOut: { in: null, out: null },
     loudness: null,
     ...SKIN_LOOK,
     layoutPresetId: null,
-    edited: false,
     thumbnail: {} as StudioProject['thumbnail'],
     media,
     youtube: {} as StudioProject['youtube'],
@@ -64,26 +46,21 @@ function project(media: AssetRef[]): StudioProject {
 }
 
 describe('projectWithout', () => {
-  it('takes the element, its clips and the file’s place in the media list', () => {
+  it('takes the clips that use the file and its place in the media list', () => {
     const base = project([ref(SPARE, 'spare.png'), ref(PICTURE, 'logo.png')]);
     const result = projectWithout(base, PICTURE);
     if (!result.ok) throw new Error(result.reason);
-    expect(result.layoutChanged).toBe(true);
-    expect(result.uses.elements.map((element) => element.name)).toEqual(['Logo']);
-    expect(result.change.layout.elements.some((element) => element.id === 'custom-1')).toBe(false);
+    expect(result.uses.clips).toHaveLength(1);
     expect(result.change.media).toEqual([ref(SPARE, 'spare.png')]);
-    const clips = result.change.timeline.video.flatMap((track) => track.clips);
-    expect(clips.some((clip) => clip.kind === 'element' && clip.elementId === 'custom-1')).toBe(
-      false,
-    );
+    expect(
+      elementClipsOf(result.change.timeline).some((clip) => clip.options.file === PICTURE),
+    ).toBe(false);
   });
 
-  it('only drops a listed file that nothing uses, leaving the layout and time line as they are', () => {
+  it('only drops a listed file that nothing uses, leaving the time line as it is', () => {
     const base = project([ref(SPARE, 'spare.png')]);
     const result = projectWithout(base, SPARE);
     if (!result.ok) throw new Error(result.reason);
-    expect(result.layoutChanged).toBe(false);
-    expect(result.change.layout).toBe(base.layout);
     expect(result.change.timeline).toBe(base.timeline);
     expect(result.change.media).toEqual([]);
   });
@@ -129,16 +106,14 @@ describe('projectWithout with a card that shows the file', () => {
     const result = projectWithout(base, CARD_PICTURE);
     if (!result.ok) throw new Error(result.reason);
     expect(result.uses.scenes).toEqual([{ kind: 'playerCard' }]);
-    expect(result.layoutChanged).toBe(true);
     expect(result.change.scenes.playerCard.options).toEqual({
       bar: true,
       colour: '#ff5050',
       size: 96,
       picture: '',
     });
-    // The other scenes are the ones given, and the layout and time line are untouched.
+    // The other scenes are the ones given, and the time line is untouched.
     expect(result.change.scenes.results).toBe(base.scenes.results);
-    expect(result.change.layout).toBe(base.layout);
     expect(result.change.timeline).toBe(base.timeline);
     expect(result.change.media).toEqual([]);
   });
@@ -148,19 +123,17 @@ describe('projectWithout with a card that shows the file', () => {
     const result = projectWithout(base, SPARE);
     if (!result.ok) throw new Error(result.reason);
     expect(result.change.scenes).toBe(base.scenes);
-    expect(result.layoutChanged).toBe(false);
   });
 
-  it('counts a card among the uses of several files, and says the look changed for it alone', () => {
+  it('counts a card among the uses of several files', () => {
     const base = withCard();
-    // The card's picture is the only use: no element or clip goes, but the card is edited.
+    // The card's picture is the only use: no clip goes, but the card is edited.
     const result = projectWithoutAll(base, [CARD_PICTURE, SPARE]);
     if (!result.ok) throw new Error(result.reason);
-    expect(result.uses).toEqual({ clips: 0, elements: 0, cards: 1 });
-    expect(result.layoutChanged).toBe(true);
-    expect(result.change.layout).toBe(base.layout);
+    expect(result.uses).toEqual({ clips: 0, cards: 1 });
+    expect(result.change.timeline).toBe(base.timeline);
     const untouched = projectWithoutAll(base, [SPARE]);
-    expect(untouched.ok && untouched.layoutChanged).toBe(false);
+    expect(untouched.ok && untouched.change.scenes).toBe(base.scenes);
   });
 });
 
@@ -186,18 +159,12 @@ describe('removeFromProject', () => {
     expect(state.undoLabel).toBeNull();
   });
 
-  it('marks the look edited only when an element went with the file', async () => {
-    const state = newState(project([ref(SPARE, 'spare.png')]), FACTS);
-    await removeFromProject(state, ref(SPARE, 'spare.png'));
-    expect(state.project.edited).toBe(false);
-  });
-
   it('does not undo what is not its own step', async () => {
     shown.length = 0;
     const state = newState(project([ref(SPARE, 'spare.png')]), FACTS);
     await removeFromProject(state, ref(SPARE, 'spare.png'));
     const undo = shown.at(-1)!.options.action!.run;
-    state.commit({ edited: true }, 'Another edit');
+    state.commit({ inOut: { in: 1, out: null } }, 'Another edit');
     undo();
     expect(state.undoLabel).toBe('Another edit');
     expect(state.project.media).toEqual([]);

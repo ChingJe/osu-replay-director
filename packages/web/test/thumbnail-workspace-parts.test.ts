@@ -136,10 +136,10 @@ describe('long texts', () => {
 
 describe('the video drawn again', () => {
   it('only for a change of the video, not of the thumbnail alone', () => {
-    const video = { layout: {}, theme: null, scenes: {}, timeline: {} } as never as Parameters<
+    const video = { theme: null, scenes: {}, timeline: {} } as never as Parameters<
       typeof sameVideo
     >[0];
     expect(sameVideo(video, { ...video })).toBe(true);
-    expect(sameVideo(video, { ...video, layout: { ...video.layout } })).toBe(false);
+    expect(sameVideo(video, { ...video, timeline: {} as never })).toBe(false);
   });
 });

@@ -1,0 +1,176 @@
+/**
+ * The parts the looks of the element clips make: clips of one look share ONE part (in the player's
+ * HUD and in the export's `ElementLayers`), each shows its own state when its layer is drawn, and
+ * `partsOf` names the looks a time line needs, so that an edit that changes none of them keeps the
+ * parts.
+ */
+import { describe, expect, it } from 'vitest';
+import { BUILTIN_STYLES, CLASSIC_THEME, NO_KEYS, defaultOptions, defaultSkinIni } from '@ord/core';
+import { elementClipsOf } from '@ord/core/edit';
+import type { EditTimeline, ElementClip } from '@ord/core/edit';
+import { partsOf } from '../src/export/plan-renderer.ts';
+import { clipLooks } from '../src/playback/video-look.ts';
+import { ElementLayers } from '../src/render/hud/element-layers.ts';
+import { computeLayout } from '../src/render/layout.ts';
+import type { SkinTextures } from '../src/render/skin-textures.ts';
+import type { HudState } from '../src/render/types.ts';
+import { Text } from 'pixi.js';
+import type { Container } from 'pixi.js';
+import { fakeTextMeasuring } from '../../../test-support/text-measure.ts';
+import { keyOf } from './hud-look.ts';
+import { newTimeline, withElement } from './project-fixtures.ts';
+
+fakeTextMeasuring();
+
+const TEXTURES = {
+  image: () => null,
+  animation: () => [],
+  frameDuration: () => 1000,
+  font: () => new Map(),
+} as unknown as SkinTextures;
+const WINDOWS = { hit300: 31.5, hit100: 75.5, hit50: 119.5, missAfter: 121 };
+const FULL_HD = { frame: computeLayout(1920, 1080), resolution: 1 };
+
+const STATE: HudState = {
+  score: 0,
+  combo: 12,
+  maxCombo: 345,
+  accuracy: 1,
+  client: 'lazer',
+  health: 1,
+  showSkip: false,
+  countdown: null,
+  songProgress: null,
+  keys: { ...NO_KEYS, labels: ['K1', 'K2'], down: [false, false], counts: [0, 0] },
+  hitError: { unstableRate: null, marks: [], average: 0 },
+  judgements: { count300: 0, count100: 0, count50: 0, countMiss: 0 },
+};
+
+/** `timeline` with a copy of the first clip of `type` on a track of its own (the same look). */
+function withCopy(timeline: EditTimeline, type: ElementClip['type']): EditTimeline {
+  const copy = structuredClone(timeline) as EditTimeline;
+  const track = copy.video.find((entry) =>
+    entry.clips.some((clip) => clip.kind === 'element' && clip.type === type),
+  )!;
+  const clip = track.clips.find((entry) => entry.kind === 'element')! as ElementClip;
+  copy.video.push({
+    ...structuredClone(track),
+    id: `${track.id}-copy`,
+    group: null,
+    clips: [{ ...structuredClone(clip), id: `${clip.id}-copy` }],
+  });
+  return copy;
+}
+
+const texts = (node: Container): string[] =>
+  node instanceof Text ? [node.text] : node.children.flatMap((child) => texts(child as Container));
+
+describe('the looks of the element clips', () => {
+  it('are each once, whatever the number of clips that have them', () => {
+    const timeline = newTimeline();
+    const looks = clipLooks(timeline);
+    expect(clipLooks(withCopy(timeline, 'pp'))).toEqual(looks);
+    expect(new Set(looks.map((look) => look.key)).size).toBe(looks.length);
+  });
+
+  it('are two when a clip has another option or style, even of the same type', () => {
+    const timeline = newTimeline();
+    const other = withCopy(timeline, 'pp');
+    const copy = elementClipsOf(other).find((clip) => clip.id.endsWith('-copy'))!;
+    copy.options = { ...copy.options, showFc: false };
+    expect(clipLooks(other)).toHaveLength(clipLooks(timeline).length + 1);
+  });
+});
+
+describe('two clips of one look in the export', () => {
+  it('share one part, shown with the state of the layer right before it is drawn', async () => {
+    // The combo counter in a style that writes its number (the skin's draws pictures).
+    const base = newTimeline();
+    const combo = elementClipsOf(base).find((clip) => clip.type === 'combo')!;
+    combo.styleId = 'builtin:combo.small';
+    combo.options = defaultOptions(BUILTIN_STYLES.get(combo.styleId)!.options);
+    const timeline = withCopy(base, 'combo');
+    const looks = clipLooks(timeline);
+    const key = keyOf(timeline, 'combo');
+    expect(looks.filter((look) => look.key === key)).toHaveLength(1);
+    const layers = new ElementLayers(TEXTURES, defaultSkinIni(), WINDOWS, {
+      theme: CLASSIC_THEME,
+      looks: looks.filter((look) => look.type === 'combo'),
+    });
+    layers.layout(FULL_HD);
+    expect(layers.has(key)).toBe(true);
+    // A pack's element draws once its resources (none, for this one) have settled.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    const first = layers.show(
+      key,
+      { x: 100, y: 100, width: 200, height: 80 },
+      'auto',
+      { ...STATE, combo: 12 },
+      0,
+      null,
+    );
+    const afterFirst = texts(first.front).join('');
+    const second = layers.show(
+      key,
+      { x: 900, y: 500, width: 200, height: 80 },
+      'auto',
+      { ...STATE, combo: 7 },
+      0,
+      null,
+    );
+    // One part: the holder is the same, brought to the state and the place of the last show.
+    expect(second.front).toBe(first.front);
+    expect(texts(second.front).join('')).not.toBe(afterFirst);
+    expect(second.front.position.x).toBeCloseTo(900);
+    // Shown again with the first clip's state, it draws what the first clip draws.
+    const again = layers.show(
+      key,
+      { x: 100, y: 100, width: 200, height: 80 },
+      'auto',
+      { ...STATE, combo: 12 },
+      0,
+      null,
+    );
+    expect(texts(again.front).join('')).toBe(afterFirst);
+    expect(again.front.position.x).toBeCloseTo(100);
+    layers.destroy();
+  });
+});
+
+describe('partsOf', () => {
+  it('is the sorted keys of the looks of the clips, each once', () => {
+    const timeline = newTimeline();
+    const keys = clipLooks(timeline).map((look) => look.key);
+    const expected = [...new Set(keys)].sort().join('\n');
+    expect(partsOf({ timeline, absent: new Set() })).toBe(expected);
+    // A copy of a clip, or the tracks in another order, make no other parts.
+    expect(partsOf({ timeline: withCopy(timeline, 'pp'), absent: new Set() })).toBe(expected);
+    const reversed = structuredClone(timeline) as EditTimeline;
+    reversed.video.reverse();
+    expect(partsOf({ timeline: reversed, absent: new Set() })).toBe(expected);
+  });
+
+  it('marks a look whose file is missing, so that the parts are made again when it comes back', () => {
+    const FILE = 'a'.repeat(64);
+    const { timeline } = withElement(newTimeline(), 'image', FILE);
+    const present = partsOf({ timeline, absent: new Set() });
+    const missing = partsOf({ timeline, absent: new Set([FILE]) });
+    expect(missing).not.toBe(present);
+    const lines = missing.split('\n');
+    expect(lines.filter((line) => line.endsWith('!'))).toHaveLength(1);
+    expect(lines.filter((line) => line.endsWith('!'))[0]).toContain(FILE);
+    // The files other clips play do not matter.
+    expect(partsOf({ timeline, absent: new Set(['b'.repeat(64)]) })).toBe(present);
+  });
+
+  it('changes with the style and options of a clip, not with where it is', () => {
+    const timeline = newTimeline();
+    const before = partsOf({ timeline, absent: new Set() });
+    const moved = structuredClone(timeline) as EditTimeline;
+    for (const clip of elementClipsOf(moved)) clip.transform.position.value = [10, 20];
+    expect(partsOf({ timeline: moved, absent: new Set() })).toBe(before);
+    const restyled = structuredClone(timeline) as EditTimeline;
+    elementClipsOf(restyled).find((clip) => clip.type === 'pp')!.options = { showFc: false };
+    expect(partsOf({ timeline: restyled, absent: new Set() })).not.toBe(before);
+  });
+});

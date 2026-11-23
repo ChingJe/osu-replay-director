@@ -34,6 +34,19 @@ afterEach(async () => {
   if (shared !== null) await rm(shared, { recursive: true, force: true });
 });
 
+/** The kept part of the play every job shows. */
+const PROGRAM = { ...DEFAULT_PROGRAM_SETTINGS, segments: [{ start: 1600, end: 2600 }] };
+
+/**
+ * `base` as the layout preset makes it: its parts applied to the job and its tracks laid on the
+ * time line (the page that makes a job lays them as it opens the studio).
+ */
+function inLayoutPreset(base: ExportJob, layoutPreset: LayoutPreset, skinId: string): ExportJob {
+  const job = applyLayoutPresetToJob(base, layoutPreset, skinId);
+  job.timeline = editTimelineOf(PROGRAM, job, longPlayFacts(1), layoutPreset.parts.tracks);
+  return job;
+}
+
 /** The frame rate of the layout preset the test saves. */
 const LAYOUT_PRESET_FPS = 30;
 
@@ -69,14 +82,7 @@ async function installation(): Promise<{ launched: LaunchedApp; base: ExportJob 
   // The layout preset's frame rate: the time line is cut at the job's frames, and a layout preset is only
   // applied to a job of the same rate.
   job.video = { ...job.video, fps: LAYOUT_PRESET_FPS };
-  job.timeline = editTimelineOf(
-    {
-      ...DEFAULT_PROGRAM_SETTINGS,
-      segments: [{ start: 1600, end: 2600 }],
-    },
-    job,
-    longPlayFacts(1),
-  );
+  job.timeline = editTimelineOf(PROGRAM, job, longPlayFacts(1));
   job.online = await fakeOnlineOf(page, {
     md5: beatmap.md5,
     playerName: played.playerName ?? 'Synthetic Player',
@@ -98,8 +104,10 @@ function channelLayoutPreset(): LayoutPreset {
   parts.timeline!.intro.playerCard = { enabled: true, duration: 2000 };
   parts.timeline!.intro.beatmapCard = { enabled: true, duration: 2000 };
   parts.timeline!.outro.results = { enabled: true, duration: 2000 };
-  const element = parts.layout!.elements.find((entry) => entry.type === 'pp')!;
-  element.rect = { x: 100, y: 700, width: 260, height: 90 };
+  const element = parts
+    .tracks!.video.flatMap((track) => ('clips' in track ? track.clips : []))
+    .find((clip) => clip.type === 'pp')!;
+  element.transform.rect = { x: 100, y: 700, width: 260, height: 90 };
   parts.export!.video = {
     ...parts.export!.video,
     width: 1280,
@@ -132,7 +140,7 @@ describeWithFfmpeg('A layout preset imported into another installation', () => {
       author: 'Tester',
     });
     expect(written).toBe('Channel look.ordlayout');
-    const firstJob = applyLayoutPresetToJob(first.base, saved.layoutPreset, 'builtin:clean');
+    const firstJob = inLayoutPreset(first.base, saved.layoutPreset, 'builtin:clean');
     const one = await runExport(first.launched.page, firstJob);
     expect(one.error).toBeNull();
     expect(one.warnings).toEqual([]);
@@ -167,7 +175,7 @@ describeWithFfmpeg('A layout preset imported into another installation', () => {
       await invoke(page, 'library.listSkins', {}),
       stored!.layoutPreset.parts.skin!.name,
     );
-    const secondJob = applyLayoutPresetToJob(second.base, stored!.layoutPreset, skin!.id);
+    const secondJob = inLayoutPreset(second.base, stored!.layoutPreset, skin!.id);
     expect(secondJob.look).toEqual(firstJob.look);
     const two = await runExport(page, secondJob);
     expect(two.error).toBeNull();

@@ -8,16 +8,9 @@ import { NO_KEYS } from '@ord/core';
 import { Sprite, Text, Texture } from 'pixi.js';
 import type { Container } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
-import {
-  BUILTIN_LAYOUT_PRESETS,
-  BUILTIN_STYLES,
-  CLASSIC_THEME,
-  applyBuiltinLayoutPreset,
-  defaultLayout,
-  defaultOptions,
-  defaultSkinIni,
-} from '@ord/core';
-import type { LeaderboardRow, OsuUser, PlacedElement, WidgetFrame, WidgetSources } from '@ord/core';
+import { BUILTIN_STYLES, CLASSIC_THEME, defaultOptions, defaultSkinIni } from '@ord/core';
+import type { ElementType, LeaderboardRow, OsuUser, WidgetFrame, WidgetSources } from '@ord/core';
+import type { ElementLook } from '@ord/core/edit';
 import { solidPng } from '../../../test-support/images.ts';
 import { fakeTextMeasuring } from '../../../test-support/text-measure.ts';
 import type { HudElement } from '../src/render/hud/element.ts';
@@ -121,16 +114,10 @@ const STATE: HudState = {
   widgetSources: SOURCES,
 };
 
-/** An element in the style `styleId`, with its default options, where the presets put it. */
-function element(styleId: string): PlacedElement {
-  const placed = [
-    ...BUILTIN_LAYOUT_PRESETS.flatMap(
-      (preset) => applyBuiltinLayoutPreset(preset, BUILTIN_STYLES).layout.elements,
-    ),
-    ...defaultLayout().elements,
-  ].find((candidate) => candidate.styleId === styleId);
-  if (placed === undefined) throw new Error(styleId);
-  return { ...placed, options: defaultOptions(BUILTIN_STYLES.get(styleId)!.options) };
+/** A look in the style `styleId`, with its default options. */
+function element(styleId: string): ElementLook {
+  const style = BUILTIN_STYLES.get(styleId)!;
+  return { type: style.type as ElementType, styleId, options: defaultOptions(style.options) };
 }
 
 function made(styleId: string, media: AssetMedia): HudElement {

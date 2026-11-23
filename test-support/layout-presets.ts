@@ -12,6 +12,8 @@ import {
   applyBuiltinLayoutPreset,
 } from '../packages/core/src/index.ts';
 import type { LayoutPreset } from '../packages/core/src/index.ts';
+import type { ElementClipType } from '../packages/core/src/edit/edit-timeline.ts';
+import type { LayoutPresetVideoTrack } from '../packages/core/src/edit/preset-tracks.ts';
 import { DEFAULT_TIMELINE_RULES } from '../packages/core/src/edit/rules.ts';
 import {
   LAYOUT_PRESET_FORMAT,
@@ -36,7 +38,7 @@ export function sampleLayoutPreset(name = 'Sample look'): LayoutPreset {
       baseLayoutPreset: 'builtin:showcase',
     },
     parts: {
-      layout: applied.layout,
+      tracks: applied.tracks,
       theme: { ...applied.theme, accent: '#ff5fa2' },
       scenes: applied.scenes,
       timeline: {
@@ -97,20 +99,28 @@ export function layoutPresetWithAsset(
   hash: string = TINY_PNG_SHA256,
 ): LayoutPreset {
   const layoutPreset = sampleLayoutPreset('Look with a logo');
-  const first = layoutPreset.parts.layout!.elements[0]!;
-  layoutPreset.parts.layout!.elements.push({
-    ...structuredClone(first),
-    id: 'logo-1',
-    type: 'image',
-    styleId: 'builtin:image.logo',
-    options: { picture: hash },
-    rect: { x: 40, y: 40, width: 200, height: 200 },
-    scenes: ['gameplay'],
-  });
+  addElementTrack(layoutPreset, 'logo', 'image', 'builtin:image.logo', { picture: hash });
   layoutPreset.assets = [
     { sha256: hash, type: 'png', name: 'logo.png', bytes: file.length, packed: true },
   ];
   return layoutPreset;
+}
+
+/** Adds to the layout preset's tracks one track with one element clip of the given look. */
+function addElementTrack(
+  layoutPreset: LayoutPreset,
+  id: string,
+  type: ElementClipType,
+  styleId: string,
+  options: Record<string, number | string | boolean>,
+): void {
+  const tracks = layoutPreset.parts.tracks!;
+  const source = tracks.video.find((entry) => 'clips' in entry)!;
+  const base = structuredClone(source) as LayoutPresetVideoTrack;
+  const clip = { ...base.clips[0]!, id: `${id}-1`, type, styleId, options };
+  const track: LayoutPresetVideoTrack = { ...base, id, name: id, group: null, clips: [clip] };
+  const cards = tracks.video.findIndex((entry) => 'role' in entry && entry.role === 'cards');
+  tracks.video.splice(cards, 0, track);
 }
 
 /**
@@ -123,15 +133,7 @@ export function layoutPresetWithPack(
   name = 'Look with a pack',
 ): LayoutPreset {
   const layoutPreset = sampleLayoutPreset(name);
-  const first = layoutPreset.parts.layout!.elements[0]!;
-  layoutPreset.parts.layout!.elements.push({
-    ...structuredClone(first),
-    id: 'pack-1',
-    type: 'combo',
-    styleId: pack.id,
-    options,
-    scenes: ['gameplay'],
-  });
+  addElementTrack(layoutPreset, 'pack', 'combo', pack.id, options);
   layoutPreset.stylePacks = [{ ...pack }];
   return layoutPreset;
 }

@@ -6,7 +6,6 @@
 // export's size, as the export does.
 import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { PlacedElement } from '@ord/core';
 import type { EditTimeline } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
@@ -28,9 +27,9 @@ import {
 } from './preview-rig.ts';
 import type { Comparison } from './preview-rig.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
-import { savedProject, savedProjectWhen } from './saved.ts';
+import { savedProject } from './saved.ts';
 import { saveShot } from './shots.ts';
-import { addMediaElement } from './studio-elements.ts';
+import { addMediaElement, savedElementClip } from './studio-elements.ts';
 
 /** The time the page is given to notice a file that is gone, after its window gets the focus. */
 const FOCUS_REFRESH_MS = 2000;
@@ -205,37 +204,23 @@ describe('the preview of a clip that fades', () => {
   }, 900_000);
 });
 
-/** Where the added elements go (reference pixels): the left of the frame, below the health bar. */
-const BOX = { x: 0, y: 120, width: 480, height: 270 };
+/** Where an added 16:9 picture or video goes (reference pixels): the middle of the frame. */
+const BOX = { x: 800, y: 450, width: 320, height: 180 };
 
 /**
- * Adds the picture or video `file` in the studio from the Media tab and gives its element a box;
- * resolves to its id and the project saved with it.
+ * Adds the picture or video `file` in the studio from the Media tab; resolves to the id of its
+ * clip and the project saved with it.
  */
 async function addElement(
   file: string,
 ): Promise<{ id: string; timeline: EditTimeline; sha: string }> {
   const id = await addMediaElement(launched, file);
-  await page.evaluate((box) => {
-    for (const [field, value] of [
-      ['transform-x', box.x],
-      ['transform-y', box.y],
-      ['transform-width', box.width],
-      ['transform-height', box.height],
-    ] as const) {
-      const input = document.querySelector(`[data-field="${field}"]`) as HTMLInputElement | null;
-      if (input === null) continue;
-      input.value = String(value);
-      input.dispatchEvent(new Event('change'));
-    }
-  }, BOX);
-  const saved = await savedProjectWhen(page, (project) =>
-    project.project.layout.elements.some(
-      (element) => element.id === id && JSON.stringify(element).includes('"rect"'),
-    ),
-  );
-  const element = saved.project.layout.elements.find((entry: PlacedElement) => entry.id === id)!;
-  return { id, timeline: saved.project.timeline, sha: String(element.options.file) };
+  const saved = await savedProject(page);
+  return {
+    id,
+    timeline: saved.project.timeline,
+    sha: String((await savedElementClip(page, id)).options.file),
+  };
 }
 
 describeWithFfmpeg('the preview of a video element', () => {
@@ -289,8 +274,8 @@ describeWithFfmpeg('the preview of a video element', () => {
     // What is drawn in the video's box is the dark placeholder, not one of the video's colours.
     const pixels = await previewPixels(page, from + comparison.scenarios[0]!.at);
     for (const [x, y] of [
-      [60, 150],
-      [420, 360],
+      [830, 480],
+      [1090, 600],
     ] as const) {
       const at = (y * 1920 + x) * 4;
       const [red, green, blue] = [pixels[at]!, pixels[at + 1]!, pixels[at + 2]!];
@@ -353,9 +338,7 @@ describe('the stacking of tracks', () => {
     const isOnTop = (pixels: Buffer, colour: 'red' | 'blue'): boolean =>
       samples(pixels).every(([r, , b]) => (colour === 'blue' ? b! > r! + 100 : r! > b! + 100));
     const trackOf = (project: { timeline: EditTimeline }, id: string) =>
-      project.timeline.video.findIndex((track) =>
-        track.clips.some((clip) => clip.kind === 'element' && clip.elementId === id),
-      );
+      project.timeline.video.findIndex((track) => track.clips.some((clip) => clip.id === id));
     const show = async (swap: boolean): Promise<void> => {
       await openStudioWith(
         page,
@@ -468,10 +451,14 @@ describe('a track switched off', () => {
       },
     );
     await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
-    // The HUD is drawn: its elements have boxes in the frame on show.
-    const rects = await page.evaluate(() => window.__ordTestPreview!.rects());
-    for (const id of ['skinScore', 'skinAccuracy', 'skinCombo'])
-      expect(rects[id], id).toBeDefined();
+    // The HUD is drawn: its elements have boxes in the frame on show (by their looks' keys, which
+    // start with the type).
+    const rects = Object.keys(await page.evaluate(() => window.__ordTestPreview!.rects()));
+    for (const type of ['score', 'accuracy', 'combo'])
+      expect(
+        rects.some((key) => key.startsWith(`["${type}",`)),
+        type,
+      ).toBe(true);
     // The picture is not black: the beatmap's background is under the HUD.
     expect(await previewLevel(page, from + 1000)).toBeGreaterThan(5);
     await saveShot(page, 'preview-playfield-hidden-hud-stays');

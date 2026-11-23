@@ -11,18 +11,13 @@ import {
   CLASSIC_THEME,
   builtinSceneChoices,
   classicThemeWithAccent,
-  defaultLayout,
 } from '../packages/core/src/index.ts';
+import { DEFAULT_PRESET_TRACKS } from '../packages/core/src/layout-preset/builtin-layout-presets.ts';
 import { buildEditTimeline } from '../packages/core/src/edit/build-timeline.ts';
 import { DEFAULT_TIMELINE_RULES } from '../packages/core/src/edit/rules.ts';
 import type { PlayFacts } from '../packages/core/src/edit/play-facts.ts';
 import { validateStylePack } from '../packages/core/src/index.ts';
-import type {
-  ExportJob,
-  SceneKind,
-  StylePackManifest,
-  VideoLayout,
-} from '../packages/core/src/index.ts';
+import type { ExportJob, SceneKind, StylePackManifest } from '../packages/core/src/index.ts';
 import { scenePackManifest } from './scene-pack.ts';
 import type { ScenePackOptions } from './scene-pack.ts';
 import { EMPTY_ONLINE } from './scene-data.ts';
@@ -37,19 +32,6 @@ export const SAMPLE_BEATMAP = { setId: 'imported:Sample Set', md5: '0123456789ab
 /** The date the sample Auto play is given, ms since 1970. */
 export const SAMPLE_PLAYED_AT = Date.UTC(2026, 0, 1);
 
-/** The default layout with the keys shown and the pp moved (at its own size) to the corner. */
-function sampleLayout(): VideoLayout {
-  const layout = defaultLayout();
-  for (const element of layout.elements) {
-    if (element.id === 'keys') element.visible = true;
-    if (element.id === 'pp') {
-      element.visible = true;
-      element.rect = { x: 24, y: 24, width: 190, height: 40 };
-    }
-  }
-  return layout;
-}
-
 /** The play facts of the sample jobs: a minute of play at DT's rate, a two-minute song. */
 export const SAMPLE_FACTS: PlayFacts = Object.freeze({
   play: Object.freeze({ start: 1000, end: 61_000, failTime: null, clockRate: 1.2 }),
@@ -60,7 +42,6 @@ export const SAMPLE_FACTS: PlayFacts = Object.freeze({
 
 /** Auto with the natural cursor on {@link SAMPLE_BEATMAP}, default settings, the default time line. */
 export function sampleExportJob(): ExportJob {
-  const layout = sampleLayout();
   return copy<ExportJob>({
     version: EXPORT_JOB_VERSION,
     source: {
@@ -82,7 +63,6 @@ export function sampleExportJob(): ExportJob {
         ignoreBeatmapColours: false,
         ignoreBeatmapSkin: false,
       },
-      layout,
       stylePacks: [],
       theme: classicThemeWithAccent(CLASSIC_THEME.accent),
       scenes: builtinSceneChoices(),
@@ -90,8 +70,7 @@ export function sampleExportJob(): ExportJob {
     },
     timeline: buildEditTimeline({
       rules: DEFAULT_TIMELINE_RULES,
-      layout,
-      tracks: null,
+      tracks: DEFAULT_PRESET_TRACKS,
       facts: SAMPLE_FACTS,
     }),
     video: DEFAULT_VIDEO_SETTINGS,

@@ -4,15 +4,16 @@
  * packs a layout preset lists.
  */
 import { afterEach, describe, expect, it } from 'vitest';
+import { BUILTIN_STYLES, builtinSceneChoices, defaultOptions, newThumbnailDesign } from '@ord/core';
+import type { InstalledStylePack, OptionSpec } from '@ord/core';
 import {
-  BUILTIN_STYLES,
-  builtinSceneChoices,
-  defaultOptions,
-  newThumbnailDesign,
-  resolveLayout,
-} from '@ord/core';
-import type { InstalledStylePack, OptionSpec, VideoLayout } from '@ord/core';
-import { setStyle, elementOf } from '../src/project/layout-edit.ts';
+  applyEdit,
+  elementClipsOf,
+  everythingSelected,
+  layoutPresetTracksOf,
+  resolveElementClips,
+} from '@ord/core/edit';
+import type { EditTimeline } from '@ord/core/edit';
 import { installedPacksUsedBy } from '../src/layout-presets/layout-preset-look.ts';
 import { boxOnStyleChange, drawnStylesOf, resolveHudStyle } from '../src/render/hud/hud-styles.ts';
 import {
@@ -20,10 +21,10 @@ import {
   installedPacks,
   setInstalledPacks,
 } from '../src/render/pack/installed-packs.ts';
-import { defaultLayout } from '@ord/core';
 import { optionGroups } from '../src/studio/panel/style-section.ts';
 import { packUse, removalWarning } from '../src/studio/style-packs.ts';
 import { rowEnabled } from '../src/ui/options-form.ts';
+import { editContext, newTimeline } from './project-fixtures.ts';
 
 const HASH = 'e'.repeat(64);
 
@@ -51,8 +52,13 @@ function pack(version = '1.0.0'): InstalledStylePack {
   };
 }
 
-function layoutWithCombo(): VideoLayout {
-  return defaultLayout();
+/** The default time line with its combo clip stored as drawn in the pack's style `example:combo.pop`. */
+function timelineWithPopCombo(): EditTimeline {
+  const timeline = newTimeline();
+  const combo = elementClipsOf(timeline).find((clip) => clip.type === 'combo')!;
+  combo.styleId = 'example:combo.pop';
+  combo.options = {};
+  return timeline;
 }
 
 afterEach(() => setInstalledPacks([]));
@@ -73,25 +79,27 @@ describe('the registry with packs', () => {
   });
 });
 
-describe('an element in a pack style', () => {
-  it('can be chosen, with the pack options at their defaults', () => {
+describe('an element clip in a pack style', () => {
+  it('can be chosen, with the pack options at their defaults and the style’s own box', () => {
     setInstalledPacks([pack()]);
-    const layout = layoutWithCombo();
-    const combo = layout.elements.find((element) => element.type === 'combo')!;
-    const next = setStyle(layout, combo.id, 'example:combo.pop', 'own');
-    const element = elementOf(next, combo.id);
-    expect(element.styleId).toBe('example:combo.pop');
-    expect(element.options).toEqual(
-      defaultOptions(currentStyles().get('example:combo.pop')!.options),
+    const timeline = newTimeline();
+    const combo = elementClipsOf(timeline).find((entry) => entry.type === 'combo')!;
+    const result = applyEdit(
+      timeline,
+      { op: 'setLook', clips: [combo.id], styleId: 'example:combo.pop' },
+      { ...editContext(), styles: currentStyles(), boxOnStyleChange },
     );
-    expect(element.rect).toBeNull();
+    if (!result.ok) throw new Error(result.reason);
+    const clip = elementClipsOf(result.timeline).find((entry) => entry.id === combo.id)!;
+    expect(clip.styleId).toBe('example:combo.pop');
+    expect(clip.options).toEqual(defaultOptions(currentStyles().get('example:combo.pop')!.options));
+    expect(clip.transform.rect).toBeNull();
   });
 
   it('is drawn as a box of the pack natural size at its place, until packs are drawn', () => {
     setInstalledPacks([pack()]);
     expect(drawnStylesOf('combo').map((style) => style.id)).toContain('example:combo.pop');
-    const combo = layoutWithCombo().elements.find((element) => element.type === 'combo')!;
-    const resolved = resolveHudStyle({ ...combo, styleId: 'example:combo.pop', options: {} });
+    const resolved = resolveHudStyle({ type: 'combo', styleId: 'example:combo.pop', options: {} });
     expect('style' in resolved && resolved.style).toMatchObject({
       placement: 'box',
       defaultBox: { x: 24, y: 960, width: 260, height: 100 },
@@ -105,26 +113,25 @@ describe('an element in a pack style', () => {
 
   it('falls back to the default style, with a warning, when the pack is removed', () => {
     setInstalledPacks([pack()]);
-    const combo = layoutWithCombo().elements.find((element) => element.type === 'combo')!;
-    const element = { ...combo, styleId: 'example:combo.pop', options: {} };
+    const look = { type: 'combo', styleId: 'example:combo.pop', options: {} } as const;
     setInstalledPacks([]);
     expect(drawnStylesOf('combo').map((style) => style.id)).not.toContain('example:combo.pop');
-    const resolved = resolveHudStyle(element);
+    const resolved = resolveHudStyle(look);
     expect(resolved.warning).toMatchObject({ problem: 'unknown', styleId: 'example:combo.pop' });
     expect('id' in resolved && resolved.id).toBe('builtin:combo.classic');
   });
 
-  it('is kept when a layout is read while the pack is installed, and falls back when it is not', () => {
-    const layout = layoutWithCombo();
-    const combo = layout.elements.find((element) => element.type === 'combo')!;
+  it('is kept when a time line is read while the pack is installed, and falls back when it is not', () => {
     setInstalledPacks([pack()]);
-    const chosen = setStyle(layout, combo.id, 'example:combo.pop', 'own');
-    expect(elementOf(resolveLayout(chosen, currentStyles()).layout, combo.id).styleId).toBe(
+    const chosen = timelineWithPopCombo();
+    const styleOf = (timeline: EditTimeline) =>
+      elementClipsOf(timeline).find((clip) => clip.type === 'combo')!.styleId;
+    expect(styleOf(resolveElementClips(chosen, currentStyles()).timeline)).toBe(
       'example:combo.pop',
     );
     setInstalledPacks([]);
-    const resolved = resolveLayout(chosen, currentStyles());
-    expect(elementOf(resolved.layout, combo.id).styleId).toBe('builtin:combo.classic');
+    const resolved = resolveElementClips(chosen, currentStyles());
+    expect(styleOf(resolved.timeline)).toBe('builtin:combo.classic');
     expect(resolved.warnings.length).toBeGreaterThan(0);
   });
 });
@@ -132,13 +139,20 @@ describe('an element in a pack style', () => {
 describe('the packs a layout preset lists', () => {
   it('are the installed packs the parts use, with the version and file', () => {
     setInstalledPacks([pack('2.1.0')]);
-    const layout = layoutWithCombo();
-    const combo = layout.elements.find((element) => element.type === 'combo')!;
-    expect(installedPacksUsedBy({ layout })).toEqual([]);
-    const chosen = setStyle(layout, combo.id, 'example:combo.pop', 'own');
-    expect(installedPacksUsedBy({ layout: chosen })).toEqual([
+    const tracksOf = (timeline: EditTimeline) =>
+      layoutPresetTracksOf({
+        timeline,
+        selection: everythingSelected(timeline),
+        keepKeyframes: true,
+        context: editContext(),
+      }).tracks;
+    expect(installedPacksUsedBy({ tracks: tracksOf(newTimeline()) })).toEqual([]);
+    expect(installedPacksUsedBy({ tracks: tracksOf(timelineWithPopCombo()) })).toEqual([
       { id: 'example:combo.pop', version: '2.1.0', sha256: HASH },
     ]);
+    // A pack that is not installed is left out.
+    setInstalledPacks([]);
+    expect(installedPacksUsedBy({ tracks: tracksOf(timelineWithPopCombo()) })).toEqual([]);
   });
 });
 
@@ -182,17 +196,8 @@ describe('the inspector of a pack', () => {
 });
 
 describe('removing a pack', () => {
-  const layout = (): VideoLayout => {
-    const base = layoutWithCombo();
-    return {
-      ...base,
-      elements: base.elements.map((element) =>
-        element.type === 'combo' ? { ...element, styleId: 'example:combo.pop' } : element,
-      ),
-    };
-  };
   const project = () => ({
-    layout: layout(),
+    timeline: timelineWithPopCombo(),
     scenes: builtinSceneChoices(),
     thumbnail: newThumbnailDesign(),
   });
@@ -210,7 +215,7 @@ describe('removing a pack', () => {
       preset('Other', []),
     ]);
     expect(use.layoutPresets).toEqual(['Mine']);
-    expect(use.elements).toHaveLength(2);
+    expect(use.elements).toEqual(['Combo']);
     expect(packUse('example:combo.none', project(), [])).toEqual({
       elements: [],
       layoutPresets: [],

@@ -1,13 +1,12 @@
 // End-to-end check that the element tracks go back in the folders of their categories when a
 // layout preset with tracks is applied, in the studio of a synthetic map played by Auto. Showcase
-// puts its widgets in the Widgets folder; a layout preset saved from it without those tracks and
-// applied over No HUD brings the widgets back with the tracks the time line gives them. The
-// switch takes the element tracks and the folders they leave empty away first, and used to put
-// the new tracks on top, outside any folder.
+// puts its widgets in the Widgets folder; a layout preset saved from it and applied over No HUD
+// brings the widgets back in their folder. The switch takes the element tracks and the folders
+// they leave empty away first, and used to put the new tracks on top, outside any folder.
 import type { EditTimeline } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { invoke, launchApp } from './launch.ts';
+import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { layoutPresetNamed, savedProjectWhen } from './saved.ts';
 import { openAutoStudio } from './studio-elements.ts';
@@ -47,35 +46,27 @@ it('makes the Widgets folder again when a layout preset with tracks brings the w
   const widgets = members(first, 'widgets');
   expect(widgets.length).toBeGreaterThan(1);
 
-  // The look saved with its tracks, then edited to have no track for the widgets: the layout
-  // preset shows them, and the time line gives them the tracks it gives new elements.
+  // The look saved with its tracks, then No HUD applied over it: the widgets and their folder go.
   await page.click('[data-studio="save-layout-preset"]');
   await page.waitForSelector(`${SAVE}[open]`);
-  await page.fill(`${SAVE} [data-field="layout-preset-name"]`, 'Without widget tracks');
+  await page.fill(`${SAVE} [data-field="layout-preset-name"]`, 'With widget tracks');
   await page.click(`${SAVE} [data-action="confirm"]`);
   await page.waitForSelector(SAVE, { state: 'detached' });
-  const full = await layoutPresetNamed(page, 'Without widget tracks');
-  const tracks = structuredClone(full.layoutPreset.parts.tracks!);
-  tracks.video = tracks.video.filter((track) => !('id' in track && widgets.includes(track.id)));
-  tracks.groups = tracks.groups.filter((group) => group.id !== 'widgets');
-  await invoke(page, 'layoutPresets.save', {
-    id: full.id,
-    layoutPreset: {
-      ...full.layoutPreset,
-      parts: { ...full.layoutPreset.parts, tracks },
-    },
-  });
-
-  // No HUD has no widgets; then the layout preset is applied over it.
+  const full = await layoutPresetNamed(page, 'With widget tracks');
   await choose('builtin:no-hud');
   await savedProjectWhen(page, (project) => project.project.layoutPresetId === 'builtin:no-hud');
+  const without = await savedWhen(
+    page,
+    (timeline) => !timeline.groups.some((group) => group.id === 'widgets'),
+  );
+  expect(widgets.some((id) => without.video.some((track) => track.id === id))).toBe(false);
+
+  // The saved layout preset applied over it brings the widget tracks back, in their folder.
   await choose(`layoutPreset:${full.id}`);
   const back = await savedWhen(page, (timeline) =>
     timeline.groups.some((group) => group.id === 'widgets'),
   );
-  // The widgets of the layout are in the folder again (the tracks are the time line's own, with
-  // their own ids, not those the first time line had).
-  expect(members(back, 'widgets').length).toBeGreaterThan(1);
+  expect(members(back, 'widgets')).toEqual(widgets);
   expect(back.groups.find((group) => group.id === 'widgets')).toMatchObject({
     name: 'Widgets',
     collapsed: true,

@@ -1,3 +1,5 @@
+import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
+import { DEFAULT_PRESET_TRACKS } from '../src/layout-preset/builtin-layout-presets.ts';
 import { describe, expect, it } from 'vitest';
 import { buildEditTimeline, DEFAULT_BACKGROUNDS } from '../src/edit/build-timeline.ts';
 import { clipEnd } from '../src/edit/clips.ts';
@@ -16,8 +18,7 @@ import { EDIT_LIMITS, MAX_VIDEO_MS } from '../src/edit/limits.ts';
 import { applyEdit } from '../src/edit/ops/apply-edit.ts';
 import type { EditContext, EditResult } from '../src/edit/ops/timeline-edit.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
-import { defaultLayout } from '../src/layout/layout.ts';
-import type { PlacedElement, VideoLayout } from '../src/layout/layout.ts';
+import type { AssetRef } from '../src/asset-refs.ts';
 import { FACTS } from './edit-fixtures.ts';
 
 /** The file the video element shows: a minute long. */
@@ -30,53 +31,43 @@ const PARAMS: ProjectMediaParams = {
 const CONTEXT: EditContext = {
   facts: FACTS,
   frameMs: 20,
+  styles: BUILTIN_STYLES,
+  boxOnStyleChange: () => 'keep' as const,
   mediaLengths: new Map([[VIDEO_FILE, 60_000]]),
   resolvedRects: new Map(),
 };
 
-/** The default layout with a video element and a picture element of the user's. */
-function layoutWithFiles(): VideoLayout {
-  const base = defaultLayout();
-  const own = (id: string, type: 'video' | 'image', name: string): PlacedElement => ({
-    ...base.elements.find((element) => element.type === 'playfield')!,
-    id,
-    type,
-    name,
-    styleId: type === 'video' ? 'video.default' : 'image.default',
-    options: type === 'video' ? { file: VIDEO_FILE } : {},
-    rect: { x: 100, y: 100, width: 640, height: 360 },
-    rotation: 15,
-    opacity: 0.5,
-    scenes: ['gameplay'],
-  });
-  return {
-    elements: [
-      ...base.elements,
-      own('custom-1', 'video', 'Face cam'),
-      own('custom-2', 'image', 'Logo'),
-    ],
-  };
-}
-
-const LAYOUT = layoutWithFiles();
+const VIDEO_ASSET: AssetRef = { sha256: VIDEO_FILE, type: 'mp4', name: 'cam.mp4' };
+const LOGO_ASSET: AssetRef = { sha256: 'e'.repeat(64), type: 'png', name: 'logo.png' };
+const BOX = { x: 100, y: 100, width: 640, height: 360 };
 
 function project(): EditTimeline {
   return buildEditTimeline({
     rules: DEFAULT_TIMELINE_RULES,
-    // The user's elements are added after the time line was made: they have no clips yet.
-    layout: defaultLayout(),
-    tracks: null,
+    tracks: DEFAULT_PRESET_TRACKS,
     facts: FACTS,
   });
 }
 
+/** A file item: `custom-1` is a video of the user's (named Face cam), `custom-2` a picture (Logo). */
 function video(
-  elementId: string,
+  key: string,
   duration: number,
   sounds: readonly SoundPick[] = [],
   inPoint = 0,
 ): FileItem {
-  return { kind: 'element', elementId, inPoint, duration, sounds };
+  if (key === 'custom-1') {
+    return {
+      kind: 'video',
+      asset: VIDEO_ASSET,
+      name: 'Face cam',
+      rect: BOX,
+      inPoint,
+      duration,
+      sounds,
+    };
+  }
+  return { kind: 'picture', asset: LOGO_ASSET, name: 'Logo', rect: BOX, inPoint, duration, sounds };
 }
 
 function placed(
@@ -87,7 +78,6 @@ function placed(
 ): Extract<EditResult, { ok: true }> {
   const result = applyEdit(
     timeline,
-    LAYOUT,
     { op: 'placeMedia', item, at, track, params: PARAMS },
     CONTEXT,
   );
@@ -98,7 +88,6 @@ function placed(
 function refused(timeline: EditTimeline, item: MediaItem, at: number): string {
   const result = applyEdit(
     timeline,
-    LAYOUT,
     { op: 'placeMedia', item, at, track: null, params: PARAMS },
     CONTEXT,
   );
@@ -127,23 +116,23 @@ describe('sound picks of a choice of sound tracks', () => {
 });
 
 describe('placeMedia: a picture or a video of the user', () => {
-  it('puts a picture on a new track on top, named after its element, outside the groups', () => {
+  it('puts a picture on a new track on top, named after the item, outside the groups', () => {
     const base = project();
     const result = placed(base, video('custom-2', 5000), 12_000);
     const [only] = added(base, result.timeline);
     expect(only!.clip).toMatchObject({
       kind: 'element',
-      elementId: 'custom-2',
+      type: 'image',
       start: 12_000,
       duration: 5000,
       replay: null,
       media: { inPoint: 0, speed: 1 },
     });
-    // It shows the element as the layout has it.
-    expect(
-      (only!.clip as { transform: { rect: unknown; rotation: { value: number } } }).transform,
-    ).toMatchObject({ rect: { x: 100, y: 100, width: 640, height: 360 }, rotation: { value: 15 } });
-    expect(only!.track.name).toBe('Logo');
+    // It has the box of the item and the picture as its file.
+    expect((only!.clip as { transform: { rect: unknown } }).transform).toMatchObject({ rect: BOX });
+    expect(only!.clip).toMatchObject({ options: { file: LOGO_ASSET.sha256 } });
+    expect(only!.track.name).toBe('Image');
+    expect(only!.clip.name).toBe('Logo');
     expect(only!.track.group).toBeNull();
     expect(result.timeline.video.at(-1)!.id).toBe(only!.track.id);
     expect(result.timeline.video.length).toBe(base.video.length + 1);
@@ -175,7 +164,7 @@ describe('placeMedia: a picture or a video of the user', () => {
     for (const [n, entry] of [first!, second!].entries()) {
       expect(entry.clip).toMatchObject({
         kind: 'media',
-        source: { kind: 'element', elementId: 'custom-1' },
+        source: { kind: 'asset', asset: VIDEO_ASSET },
         stream: n,
         start: 5000,
         duration: 30_000,
@@ -313,10 +302,6 @@ describe('placeMedia: a picture or a video of the user', () => {
     expect(placed(base, video('custom-1', 1000), 0).notes!.trimmedAtMax).toBe(false);
     expect(refused(base, video('custom-1', 1000), MAX_VIDEO_MS - 20)).toMatch(/no room/);
   });
-
-  it('refuses an element the layout does not have', () => {
-    expect(refused(project(), video('custom-9', 1000), 0)).toMatch(/no such element/);
-  });
 });
 
 describe('placing a file leaves the other clips alone', () => {
@@ -347,7 +332,6 @@ describe('placing a file leaves the other clips alone', () => {
     const to = clipEnd(results, 1) + 30_000;
     const result = applyEdit(
       base,
-      LAYOUT,
       { op: 'trim', clips: ['results'], edge: 'end', to, alone: false },
       CONTEXT,
     );
@@ -458,8 +442,10 @@ describe('placeMedia: several files in a row', () => {
   const lengthOf = (clip: AudioClip | VideoClip): number => (clip as { duration: number }).duration;
   const row = (...items: FileItem[]): MediaItem => ({ kind: 'row', items });
   const picture = (duration: number): FileItem => ({
-    kind: 'element',
-    elementId: 'custom-2',
+    kind: 'picture',
+    asset: LOGO_ASSET,
+    name: 'Logo',
+    rect: BOX,
     inPoint: 0,
     duration,
     sounds: [],
@@ -538,7 +524,6 @@ describe('placeMedia: several files in a row', () => {
     // Free from 6 s on, but not for a row that runs into the picture at 0.
     const fits = applyEdit(
       first.timeline,
-      LAYOUT,
       {
         op: 'placeMedia',
         item: row(picture(2000), picture(2000)),
@@ -551,7 +536,6 @@ describe('placeMedia: several files in a row', () => {
     expect(fits.ok && fits.notes!.pointedBusy).toBe(false);
     const runs = applyEdit(
       first.timeline,
-      LAYOUT,
       { op: 'placeMedia', item: row(picture(2000), picture(5000)), at: 0, track, params: PARAMS },
       CONTEXT,
     );

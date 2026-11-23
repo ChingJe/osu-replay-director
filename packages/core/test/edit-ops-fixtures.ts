@@ -5,13 +5,13 @@ import { applyEdit } from '../src/edit/ops/apply-edit.ts';
 import type { EditContext, TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
 import { editTimelineProblem } from '../src/edit/check-edit-timeline.ts';
 import type { EditTimeline } from '../src/edit/edit-timeline.ts';
-import type { VideoLayout } from '../src/layout/layout.ts';
+import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
+import { elementLookKey } from '../src/edit/element-look.ts';
 import {
   audioTrack,
   element,
   FACTS,
   gameplay,
-  layoutWithMedia,
   media,
   playAudio,
   scene,
@@ -19,27 +19,25 @@ import {
   videoTrack,
 } from './edit-fixtures.ts';
 
-export const LAYOUT: VideoLayout = layoutWithMedia();
-
 export const CTX: EditContext = {
+  styles: BUILTIN_STYLES,
+  boxOnStyleChange: () => 'keep' as const,
   facts: FACTS,
   frameMs: 20,
   mediaLengths: new Map(),
   resolvedRects: new Map([
     ['playfield', { x: 480, y: 0, width: 960, height: 1080 }],
-    ['custom-video', { x: 100, y: 100, width: 320, height: 180 }],
-    ['custom-text', { x: 100, y: 100, width: 320, height: 180 }],
+    [elementLookKey(element('x', 'video', 0, 100)), { x: 100, y: 100, width: 320, height: 180 }],
+    [elementLookKey(element('x', 'text', 0, 100)), { x: 100, y: 100, width: 320, height: 180 }],
   ]),
 };
 
-/** The time line problems of `timeline` for the test layout (null: valid). */
+/** The time line problems of `timeline` for the built-in styles (null: valid). */
 export function problemOf(timeline: EditTimeline): string | null {
   const assets = timeline.audio.flatMap((track) =>
-    track.clips.flatMap((clip) =>
-      clip.kind === 'media' && clip.source.kind === 'asset' ? [clip.source.asset] : [],
-    ),
+    track.clips.flatMap((clip) => (clip.kind === 'media' ? [clip.source.asset] : [])),
   );
-  return editTimelineProblem(timeline, { layout: LAYOUT, assets });
+  return editTimelineProblem(timeline, { looks: 'stored', assets });
 }
 
 /** Applies an edit that must succeed: the input stays as it was and the result is valid. */
@@ -49,7 +47,7 @@ export function ok(
   context: EditContext = CTX,
 ): { timeline: EditTimeline; label: string; select: string[] | undefined; history: boolean } {
   const before = JSON.stringify(timeline);
-  const result = applyEdit(timeline, LAYOUT, edit, context);
+  const result = applyEdit(timeline, edit, context);
   expect(JSON.stringify(timeline)).toBe(before);
   if (!result.ok) throw new Error(`refused: ${result.reason}`);
   expect(problemOf(result.timeline)).toBeNull();
@@ -68,7 +66,7 @@ export function refused(
   context: EditContext = CTX,
 ): string {
   const before = JSON.stringify(timeline);
-  const result = applyEdit(timeline, LAYOUT, edit, context);
+  const result = applyEdit(timeline, edit, context);
   expect(JSON.stringify(timeline)).toBe(before);
   if (result.ok) throw new Error(`expected a refusal, got: ${result.label}`);
   return result.reason;
@@ -104,11 +102,8 @@ export function scenario(): EditTimeline {
         gameplay('g2', 20_000, 21_000, 41_000),
         scene('card', 40_000, 5000),
       ]),
-      videoTrack('over', [
-        element('e1', 'custom-text', 5000, 3000),
-        element('e2', 'custom-text', 12_000, 2000),
-      ]),
-      videoTrack('cam', [element('v1', 'custom-video', 30_000, 8000)]),
+      videoTrack('over', [element('e1', 'text', 5000, 3000), element('e2', 'text', 12_000, 2000)]),
+      videoTrack('cam', [element('v1', 'video', 30_000, 8000)]),
     ],
     audio: [
       audioTrack('game', [

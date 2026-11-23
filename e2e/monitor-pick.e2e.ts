@@ -22,7 +22,7 @@ import type { LaunchedApp } from './launch.ts';
 import { nextFrames, waitForStableLayout } from './layout.ts';
 import { addElement, addMediaElement, openAutoStudio, placeElement } from './studio-elements.ts';
 import { makeVideo } from './test-videos.ts';
-import { rulerBox, savedTimeline } from './timeline-parts.ts';
+import { rulerBox, savedTimeline, savedWhen } from './timeline-parts.ts';
 import { saveShot } from './shots.ts';
 
 let launched: LaunchedApp;
@@ -109,10 +109,10 @@ async function clips(): Promise<(VideoClip & { track: string })[]> {
   );
 }
 
-/** The clip of the element `id`. */
+/** The clip `id`. */
 async function clipOfElement(id: string): Promise<VideoClip & { track: string }> {
-  const found = (await clips()).find((clip) => clip.kind === 'element' && clip.elementId === id);
-  if (found === undefined) throw new Error(`No clip of ${id}`);
+  const found = (await clips()).find((clip) => clip.id === id);
+  if (found === undefined) throw new Error(`No clip ${id}`);
   return found;
 }
 
@@ -666,20 +666,11 @@ describeWithFfmpeg('picking and dragging on the monitor', () => {
 
   it('picks a text where its lines are and not elsewhere in its box', async () => {
     const id = await addElement(page, 'text');
-    await page.fill('[data-field="option-text"]', 'WWWW WWWW');
+    // Long words in the added text's 400×200 box, so that they wrap into two lines.
+    await page.fill('[data-field="option-text"]', 'WWWWWWW WWWWWWW');
     await page.locator('[data-field="option-text"]').blur();
-    // A narrow, tall box, so that the words wrap into two lines.
-    await page.evaluate(() => {
-      for (const [field, value] of [
-        ['transform-width', 200],
-        ['transform-height', 180],
-      ] as const) {
-        const input = document.querySelector(`[data-field="${field}"]`) as HTMLInputElement;
-        input.value = String(value);
-        input.dispatchEvent(new Event('change'));
-      }
-    });
-    await placeElement(page, id, 700, 150);
+    // From the box it is added in, (760, 440), to (300, 150).
+    await placeElement(page, id, -460, -290);
     const clip = await clipOfElement(id);
     // The playhead into the clip (the play was split earlier: the clip may be over one half).
     await seekVideo(clip.start + 500);
@@ -687,17 +678,17 @@ describeWithFfmpeg('picking and dragging on the monitor', () => {
       const state = window.__ordTestPreview!.snapshot();
       return state.exact && Math.abs(state.time - target) < 200;
     }, clip.start + 500);
-    // The box is 200×180 at (700, 150): two centred lines of 48 pixels fill y 192–288.
-    const there = (x: number, y: number) => hoveredAt({ x: 700 + x, y: 150 + y });
+    // The box is 400×200 at (300, 150): two centred lines of 48 pixels fill its y 52–148.
+    const there = (x: number, y: number) => hoveredAt({ x: 300 + x, y: 150 + y });
     // On the glyphs of each line, and between the two lines.
-    expect(await there(100, 70)).toBe(clip.id);
-    expect(await there(100, 110)).toBe(clip.id);
-    expect(await there(100, 90)).toBe(clip.id);
+    expect(await there(200, 76)).toBe(clip.id);
+    expect(await there(200, 124)).toBe(clip.id);
+    expect(await there(200, 100)).toBe(clip.id);
     // Inside the box but far from the lines: the corners, the sides of the lines, under them.
     expect(await there(6, 6)).not.toBe(clip.id);
-    expect(await there(6, 90)).not.toBe(clip.id);
-    expect(await there(194, 90)).not.toBe(clip.id);
-    expect(await there(100, 172)).not.toBe(clip.id);
+    expect(await there(6, 100)).not.toBe(clip.id);
+    expect(await there(394, 100)).not.toBe(clip.id);
+    expect(await there(200, 190)).not.toBe(clip.id);
   });
 
   it('picks the faint border of a large picture and not its empty middle', async () => {
@@ -718,25 +709,24 @@ describeWithFfmpeg('picking and dragging on the monitor', () => {
       makePng(side, side, () => [0, 0, 0, 0], { idat: deflateSync(raw) }),
     );
     const id = await addMediaElement(launched, big);
-    // Stretched over a box of 1600×600 at (160, 100): the border is 15 of its pixels wide.
-    await page.evaluate(() => {
-      for (const [field, value] of [
-        ['transform-width', 1600],
-        ['transform-height', 600],
-      ] as const) {
-        const input = document.querySelector(`[data-field="${field}"]`) as HTMLInputElement;
-        input.value = String(value);
-        input.dispatchEvent(new Event('change'));
-      }
-    });
-    await page.click('[data-segmented="option-fit"] [data-value="fill"]');
-    await placeElement(page, id, 160, 100);
+    // Scaled to 400 % about the middle of its 240×240 box: 960×960 over x 480–1440, the border
+    // is 9 of its pixels wide.
+    await page.fill('[data-field="prop-scale"]', '400');
+    await page.keyboard.press('Enter');
+    await savedWhen(page, (timeline) =>
+      timeline.video.some((track) =>
+        track.clips.some(
+          (entry) =>
+            entry.id === id && entry.kind === 'element' && entry.transform.scale.value === 4,
+        ),
+      ),
+    );
     const clip = await clipOfElement(id);
     await seekVideo(clip.start + 500);
     await page.keyboard.press('Escape');
     await page.keyboard.press('Escape');
-    expect(await hoveredAt({ x: 160 + 7, y: 400 })).toBe(clip.id);
-    expect(await hoveredAt({ x: 160 + 800, y: 400 })).not.toBe(clip.id);
+    expect(await hoveredAt({ x: 480 + 4, y: 540 })).toBe(clip.id);
+    expect(await hoveredAt({ x: 960, y: 540 })).not.toBe(clip.id);
   });
 
   it('keeps the name tags of a box at the top of the picture inside the monitor', async () => {

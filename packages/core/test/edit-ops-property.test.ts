@@ -5,6 +5,7 @@
 // covers; a move keeps lengths; a trim changes only the edge it names (and what it pushes); clips
 // an edit does not name, link with or push stay put; no edit throws.
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_PRESET_TRACKS } from '../src/layout-preset/builtin-layout-presets.ts';
 import { buildEditTimeline } from '../src/edit/build-timeline.ts';
 import { clipEnd, TIME_EPSILON } from '../src/edit/clips.ts';
 import type { AnyClip } from '../src/edit/ops/draft.ts';
@@ -13,7 +14,7 @@ import { applyEdit } from '../src/edit/ops/apply-edit.ts';
 import type { TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import { audioTrack, FACTS, song, videoGroup } from './edit-fixtures.ts';
-import { CTX, LAYOUT, problemOf, scenario } from './edit-ops-fixtures.ts';
+import { CTX, problemOf, scenario } from './edit-ops-fixtures.ts';
 import { random } from '../../../test-support/random.ts';
 
 type Rng = () => number;
@@ -159,7 +160,10 @@ function randomEdit(r: Rng, timeline: EditTimeline): TimelineEdit {
           name: null,
           fadeInMs: 0,
           fadeOutMs: 0,
-          elementId: pick(r, ['custom-text', 'custom-video']),
+          type: 'text' as const,
+          styleId: 'builtin:text.plain',
+          options: {},
+          anchor: 'auto' as const,
           duration: 1000 + whole(r, 40) * 20,
           replay: null,
           media: { inPoint: 0, speed: 1 },
@@ -273,7 +277,7 @@ function run(
   for (let step = 0; step < steps; step++) {
     const edit = randomEdit(r, timeline);
     const before = JSON.stringify(timeline);
-    const result = applyEdit(timeline, LAYOUT, edit, CTX);
+    const result = applyEdit(timeline, edit, CTX);
     expect(JSON.stringify(timeline)).toBe(before);
     if (!result.ok) {
       expect(result.reason.length).toBeGreaterThan(0);
@@ -428,7 +432,7 @@ function crowded(): EditTimeline {
 }
 
 const REAL = () =>
-  buildEditTimeline({ rules: DEFAULT_TIMELINE_RULES, layout: LAYOUT, tracks: null, facts: FACTS });
+  buildEditTimeline({ rules: DEFAULT_TIMELINE_RULES, tracks: DEFAULT_PRESET_TRACKS, facts: FACTS });
 
 /** How many random sequences to run (ORD_PROPERTY_SEEDS for a longer search). */
 const SEEDS = Number(process.env.ORD_PROPERTY_SEEDS ?? 40);

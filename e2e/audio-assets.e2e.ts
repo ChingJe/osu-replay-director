@@ -5,8 +5,8 @@
 // are refused with the reason.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { DEFAULT_PRESET_TRACKS } from '@ord/core';
 import type { AssetInfo, AssetRef, ExportJob } from '@ord/core';
-import { editTimelineProblem } from '@ord/core/edit';
 import type { MediaAudioClip } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
@@ -15,6 +15,7 @@ import { sampleExportJob } from '../test-support/export-job.ts';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { convertSound, headerOnlyFiles, toneWav } from '../test-support/sounds.ts';
 import type { Conversion } from '../test-support/sounds.ts';
+import { jobTimelineProblem } from './edit-timeline.ts';
 import { difficultyKey, runExport, watchRenderWindow } from './export-run.ts';
 import { answerImportDialog, invoke, invokeResult, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
@@ -113,8 +114,7 @@ beforeAll(async () => {
   // The part of the play from 0.5 s to 3.5 s of the beatmap.
   base.timeline = buildEditTimeline({
     rules,
-    layout: base.look.layout,
-    tracks: null,
+    tracks: DEFAULT_PRESET_TRACKS,
     facts: {
       play: { start: 500, end: 3500, failTime: null, clockRate: 1 },
       previewTime: -1,
@@ -209,9 +209,7 @@ describeWithFfmpeg('sound files as assets', () => {
         keepPitch: true,
       })),
     });
-    expect(
-      editTimelineProblem(job.timeline, { layout: job.look.layout, assets: job.look.assets }),
-    ).toBeNull();
+    expect(jobTimelineProblem(job)).toBeNull();
 
     const item = await runExport(page, job);
     expect(item.error).toBeNull();

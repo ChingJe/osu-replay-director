@@ -82,7 +82,7 @@ const STRUCTURE_TRACKS: Readonly<Partial<Record<MediaSort, string>>> = {
  * Whether `track` holds a clip of `sort`; so does the empty track a new time line has for it (the
  * Cards track after its last card was deleted, say), which is where such a clip belongs.
  */
-function holds(draft: Draft, track: Readonly<AnyTrack>, sort: MediaSort): boolean {
+function holds(_draft: Draft, track: Readonly<AnyTrack>, sort: MediaSort): boolean {
   // The beatmap's video track is told by its flag; no other sort is put on it (its clip is of
   // an element, like the user's pictures, but it stays under the play).
   const beatmapVideo = isBeatmapVideoTrack(track);
@@ -160,7 +160,7 @@ function newAudioIndex(draft: Draft, sort: MediaSort): number {
 }
 
 /** The sort of a clip to place. */
-function sortOf(draft: Draft, clip: NewClip): MediaSort {
+function sortOf(_draft: Draft, clip: NewClip): MediaSort {
   const sort = mediaSortOf(standIn(clip));
   // Only the clips of media are placed, and every one of those has a sort.
   if (sort === null) refuse('That clip is no media');
@@ -199,7 +199,9 @@ function existingTrack(draft: Draft, group: PlaceGroup, pointed: string | null):
 
 /** What a picture or video clip is called: its type's name (Picture, Video). */
 function nameOf(draft: Draft, clip: NewClip): string {
-  return clip.kind === 'element' ? ELEMENT_TYPE_INFO[clip.type].name : clipName(draft, standIn(clip));
+  return clip.kind === 'element'
+    ? ELEMENT_TYPE_INFO[clip.type].name
+    : clipName(draft, standIn(clip));
 }
 
 /** A new track for the clips of `group`, named as its sort says (or after its element). */
@@ -238,7 +240,7 @@ interface Made {
  * clips of each sound track. A file's clips end by the longest video at the latest; a file after
  * that is left out (the first has to fit).
  */
-function fileGroups(draft: Draft, files: readonly FileItem[], at: number): Made {
+function fileGroups(_draft: Draft, files: readonly FileItem[], at: number): Made {
   const video: { clips: NewClip[]; owners: number[] } = { clips: [], owners: [] };
   const audio: { clips: NewClip[]; owners: number[]; stream: number }[] = [];
   let cursor = at;
@@ -305,13 +307,7 @@ function groupsOf(
     return fileGroups(draft, item.items, at);
   }
   if (item.kind !== 'project') return fileGroups(draft, [item], at);
-  const made = projectMediaClips(
-    item.item,
-    draft.tl,
-    draft.ctx.facts,
-    edit.params,
-    at,
-  );
+  const made = projectMediaClips(item.item, draft.tl, draft.ctx.facts, edit.params, at);
   if (made === null) return null;
   const groups: PlaceGroup[] = [];
   const group = (lane: 'video' | 'audio', clips: readonly NewClip[]): PlaceGroup => ({

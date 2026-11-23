@@ -4,7 +4,6 @@
  * the edits land in the project: the dragged clip follows the pointer, a locked clip stays, one
  * drag is one step and an animated value gets a keyframe.
  */
-import { defaultLayout } from '@ord/core';
 import type { EditTimeline, TimelineEdit, VideoClip } from '@ord/core/edit';
 import { describe, expect, it } from 'vitest';
 import {
@@ -26,7 +25,7 @@ import { newState, project, T, targetsOf } from './monitor-fixtures.ts';
 function clipOf(timeline: EditTimeline, elementId: string): VideoClip & { kind: 'element' } {
   for (const track of timeline.video) {
     for (const clip of track.clips) {
-      if (clip.kind === 'element' && clip.elementId === elementId) return clip;
+      if (clip.kind === 'element' && clip.type === elementId) return clip;
     }
   }
   throw new Error(`No clip of ${elementId}`);
@@ -91,13 +90,11 @@ describe('the numbers of a drag', () => {
 });
 
 describe('a drag of clips as edits of the time line', () => {
-  const layout = defaultLayout();
-
   it('moves by the pointer, from where the drag began, and is one step', () => {
-    const timeline = newTimeline(layout, FACTS);
-    const state = newState(project(layout, timeline));
+    const timeline = newTimeline(undefined, FACTS);
+    const state = newState(project(timeline));
     const pp = clipOf(timeline, 'pp');
-    const targets = targetsOf(layout, timeline);
+    const targets = targetsOf(timeline);
     const session = moveClips(targets, [pp.id], T, { x: 1800, y: 150 })!;
     expect(session.label).toBe('Move pp counter');
     for (const dx of [-10, -40, -97]) {
@@ -113,13 +110,13 @@ describe('a drag of clips as edits of the time line', () => {
   });
 
   it('keeps a scaled and turned clip in a group under the pointer', () => {
-    const timeline = newTimeline(layout, FACTS);
+    const timeline = newTimeline(undefined, FACTS);
     const pp = clipOf(timeline, 'pp');
     pp.transform.scale.value = 1.5;
     pp.transform.rotation.value = 20;
     expect(timeline.groups.some((g) => g.id === 'widgets')).toBe(true);
-    const state = newState(project(layout, timeline));
-    const targets = targetsOf(layout, timeline);
+    const state = newState(project(timeline));
+    const targets = targetsOf(timeline);
     const before = targets.find((t) => t.clipId === pp.id)!;
     const centre = (t: PickTarget) => ({
       x: (t.quad[0].x + t.quad[2].x) / 2,
@@ -130,17 +127,17 @@ describe('a drag of clips as edits of the time line', () => {
     const to = { x: from.x - 130, y: from.y + 70 };
     const { edit } = session.edit(to, false);
     expect(state.previewEdit(edit).ok).toBe(true);
-    const after = targetsOf(layout, state.timeline).find((t) => t.clipId === pp.id)!;
+    const after = targetsOf(state.timeline).find((t) => t.clipId === pp.id)!;
     // Where the clip is drawn is where the pointer went, to well under a pixel.
     expect(centre(after).x).toBeCloseTo(to.x, 1);
     expect(centre(after).y).toBeCloseTo(to.y, 1);
   });
 
   it('scales a clip about the corner across, and several about their shared centre', () => {
-    const timeline = newTimeline(layout, FACTS);
-    const state = newState(project(layout, timeline));
+    const timeline = newTimeline(undefined, FACTS);
+    const state = newState(project(timeline));
     const pp = clipOf(timeline, 'pp');
-    const targets = targetsOf(layout, timeline);
+    const targets = targetsOf(timeline);
     const target = targets.find((t) => t.clipId === pp.id)!;
     // pp: 190×40 at (1710, 134). The south-east corner drags; the north-west corner stays.
     const se = target.quad[2];
@@ -154,7 +151,7 @@ describe('a drag of clips as edits of the time line', () => {
       factor: 1.5,
     });
     expect(state.previewEdit(edit).ok).toBe(true);
-    const grown = targetsOf(layout, state.timeline).find((t) => t.clipId === pp.id)!;
+    const grown = targetsOf(state.timeline).find((t) => t.clipId === pp.id)!;
     expect(grown.quad[0].x).toBeCloseTo(1710, 6);
     expect(grown.quad[0].y).toBeCloseTo(134, 6);
     expect(grown.quad[2].x).toBeCloseTo(1710 + 190 * 1.5, 6);
@@ -170,12 +167,12 @@ describe('a drag of clips as edits of the time line', () => {
   });
 
   it('leaves a locked clip where it is and moves the rest', () => {
-    const timeline = newTimeline(layout, FACTS);
+    const timeline = newTimeline(undefined, FACTS);
     const pp = clipOf(timeline, 'pp');
     const keys = clipOf(timeline, 'keys');
     timeline.video.find((t) => t.clips.some((c) => c.id === keys.id))!.locked = true;
-    const state = newState(project(layout, timeline));
-    const targets = targetsOf(layout, timeline);
+    const state = newState(project(timeline));
+    const targets = targetsOf(timeline);
     const session = moveClips(targets, [pp.id, keys.id], T, { x: 0, y: 0 })!;
     expect(session.label).toBe('Move 2 items');
     expect(state.previewEdit(session.edit({ x: 30, y: 10 }, false).edit).ok).toBe(true);
@@ -184,15 +181,15 @@ describe('a drag of clips as edits of the time line', () => {
   });
 
   it('sets a keyframe at the playhead for an animated position', () => {
-    const timeline = newTimeline(layout, FACTS);
+    const timeline = newTimeline(undefined, FACTS);
     const pp = clipOf(timeline, 'pp');
     pp.transform.position.keys = [
       { id: 'k1', at: 0, value: [0, 0], curve: [0, 0, 1, 1] },
       { id: 'k2', at: 4000, value: [100, 0], curve: [0, 0, 1, 1] },
     ];
-    const state = newState(project(layout, timeline));
+    const state = newState(project(timeline));
     const at = pp.start + 2000;
-    const targets = targetsOf(layout, timeline, at);
+    const targets = targetsOf(timeline, at);
     const session = moveClips(targets, [pp.id], at, { x: 1800, y: 150 })!;
     expect(state.previewEdit(session.edit({ x: 1820, y: 150 }, false).edit).ok).toBe(true);
     const keys = clipOf(state.timeline, 'pp').transform.position.keys;
@@ -202,8 +199,8 @@ describe('a drag of clips as edits of the time line', () => {
   });
 
   it('reports a drag the playhead is not on, and does not change the project', () => {
-    const timeline = newTimeline(layout, FACTS);
-    const state = newState(project(layout, timeline));
+    const timeline = newTimeline(undefined, FACTS);
+    const state = newState(project(timeline));
     const pp = clipOf(timeline, 'pp');
     const outcome = state.previewEdit({
       op: 'monitorDrag',
@@ -217,16 +214,14 @@ describe('a drag of clips as edits of the time line', () => {
 });
 
 describe('the arrow keys', () => {
-  const layout = defaultLayout();
-
   it('move the clips on the picture even when the selection holds one that is not', () => {
-    const timeline = newTimeline(layout, FACTS);
-    const state = newState(project(layout, timeline));
+    const timeline = newTimeline(undefined, FACTS);
+    const state = newState(project(timeline));
     const pp = clipOf(timeline, 'pp');
     const keys = clipOf(timeline, 'keys');
     // The results card is not on the picture at the playhead, and neither is a sound.
     const selection = [pp.id, 'results', keys.id, 'no-such-clip'];
-    const targets = targetsOf(layout, timeline);
+    const targets = targetsOf(timeline);
     // Whole, the edit is refused.
     expect(state.previewEdit(nudgeClips(selection, T, 1, 0)).ok).toBe(false);
     const here = clipsOnPicture(targets, selection);

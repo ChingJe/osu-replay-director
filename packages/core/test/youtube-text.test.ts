@@ -1,3 +1,4 @@
+import { TRACKS_CONTEXT } from './tracks-context.ts';
 import { describe, expect, it } from 'vitest';
 import { sampleLayoutPreset } from '../../../test-support/layout-presets.ts';
 import { Invalid } from '../src/field-checks.ts';
@@ -158,13 +159,21 @@ describe('the templates as data', () => {
     layoutPreset.parts.youtube = { ...DEFAULT_YOUTUBE_TEMPLATES };
     expect(checkLayoutPreset(layoutPreset)).toBeNull();
     const saved = layoutPreset.parts;
-    expect(layoutPresetChanges(saved, { youtube: { ...DEFAULT_YOUTUBE_TEMPLATES } })).toEqual([]);
     expect(
-      layoutPresetChanges(saved, {
-        youtube: { title: '{player}', description: DEFAULT_YOUTUBE_TEMPLATES.description },
-      }),
+      layoutPresetChanges(saved, { youtube: { ...DEFAULT_YOUTUBE_TEMPLATES } }, TRACKS_CONTEXT),
+    ).toEqual([]);
+    expect(
+      layoutPresetChanges(
+        saved,
+        {
+          youtube: { title: '{player}', description: DEFAULT_YOUTUBE_TEMPLATES.description },
+        },
+        TRACKS_CONTEXT,
+      ),
     ).toEqual([{ part: 'youtube', label: 'YouTube title', from: '', to: 'changed' }]);
-    expect(layoutPresetChanges(saved, { youtube: { title: '', description: '' } })).toEqual([
+    expect(
+      layoutPresetChanges(saved, { youtube: { title: '', description: '' } }, TRACKS_CONTEXT),
+    ).toEqual([
       { part: 'youtube', label: 'YouTube title', from: '', to: 'changed' },
       { part: 'youtube', label: 'YouTube description', from: '', to: 'changed' },
     ]);

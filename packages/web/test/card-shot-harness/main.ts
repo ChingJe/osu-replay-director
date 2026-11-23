@@ -184,7 +184,7 @@ window.__cardShots = {
       {
         pack,
         options: shot.options ?? {},
-        theme: shot.bright === true ? darkText(preset.theme) : preset.theme,
+        theme: shot.bright === true ? darkText(preset.parts.theme) : preset.parts.theme,
         data,
         media,
       },

@@ -2,19 +2,19 @@
  * The files the page keeps from removal (`pageAssetKeep`): what an open studio holds (its undo
  * history). The main process keeps the files the saved projects name by reading their text, so
  * every place of a project that refers to files must show up as a hash in the project's JSON
- * text: its layouts, its thumbnail and its time line's sound files. The layout presets, the
+ * text: its element clips, its thumbnail and its time line's sound files. The layout presets, the
  * settings and the export queue are kept by the main process too (see the server's tests).
  */
 import { describe, expect, it, vi } from 'vitest';
 import {
   DEFAULT_YOUTUBE_TEMPLATES,
   builtinSceneChoices,
-  defaultLayout,
   newElement,
   newThumbnailDesign,
 } from '@ord/core';
-import type { ThumbnailElement, VideoLayout } from '@ord/core';
-import { newState, newTimeline, SKIN_LOOK } from './project-fixtures.ts';
+import type { ThumbnailElement } from '@ord/core';
+import type { EditTimeline } from '@ord/core/edit';
+import { newState, newTimeline, SKIN_LOOK, withElement } from './project-fixtures.ts';
 
 vi.mock('../src/ipc.ts', async (original) => ({
   ...(await original<typeof import('../src/ipc.ts')>()),
@@ -22,7 +22,6 @@ vi.mock('../src/ipc.ts', async (original) => ({
 }));
 
 const { keepWhileOpen, pageAssetKeep } = await import('../src/project/asset-keep.ts');
-const { addCustomElement, setOption } = await import('../src/project/layout-edit.ts');
 type StudioProject = import('../src/project/project.ts').StudioProject;
 
 const hash = (c: string): string => c.repeat(64);
@@ -32,22 +31,15 @@ function savedHashes(saved: unknown): Set<string> {
   return new Set(JSON.stringify(saved).match(/[0-9a-f]{64}/g) ?? []);
 }
 
-function withPicture(file: string): VideoLayout {
-  const added = addCustomElement(defaultLayout(), 'image')!;
-  return setOption(added.layout, added.id, 'file', file);
-}
-
-function project(layout: VideoLayout = defaultLayout()): StudioProject {
+function project(timeline: EditTimeline = newTimeline()): StudioProject {
   return {
-    layout,
     theme: null,
     scenes: builtinSceneChoices(),
-    timeline: newTimeline(),
+    timeline,
     inOut: { in: null, out: null },
     loudness: null,
     ...SKIN_LOOK,
     layoutPresetId: null,
-    edited: false,
     thumbnail: newThumbnailDesign(),
     media: [],
     youtube: { ...DEFAULT_YOUTUBE_TEMPLATES },
@@ -55,12 +47,11 @@ function project(layout: VideoLayout = defaultLayout()): StudioProject {
 }
 
 describe('the files a saved project names', () => {
-  it('are those of its layout, in any scene', () => {
-    expect(savedHashes(project(withPicture(hash('a'))))).toEqual(new Set([hash('a')]));
-    const results = addCustomElement(defaultLayout(), 'video', 'results')!;
-    expect(savedHashes(project(setOption(results.layout, results.id, 'file', hash('b'))))).toEqual(
-      new Set([hash('b')]),
-    );
+  it('are those of the element clips on its time line', () => {
+    const picture = withElement(newTimeline(), 'image', hash('a')).timeline;
+    expect(savedHashes(project(picture))).toEqual(new Set([hash('a')]));
+    const video = withElement(newTimeline(), 'video', hash('b')).timeline;
+    expect(savedHashes(project(video))).toEqual(new Set([hash('b')]));
   });
 
   it('are those of its thumbnail', () => {
@@ -115,8 +106,9 @@ describe('the files the page keeps', () => {
 
   it('are those an open studio can bring back with an undo, until it closes', () => {
     const state = newState(project());
-    state.commit({ layout: withPicture(hash('f')) }, 'Add picture');
-    state.commit({ layout: defaultLayout() }, 'Delete picture');
+    const bare = state.timeline;
+    state.commit({ timeline: withElement(bare, 'image', hash('f')).timeline }, 'Add picture');
+    state.commit({ timeline: bare }, 'Delete picture');
     // Saved without it, but one undo away.
     expect(savedHashes(state.committed)).toEqual(new Set());
     const close = keepWhileOpen(() => state.projects);

@@ -4,10 +4,9 @@
  * position, scale and group, and the cuts between several plays), not the first play clip's box.
  */
 import { describe, expect, it } from 'vitest';
-import { defaultLayout } from '@ord/core';
 import type { LayoutRect } from '@ord/core';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
-import { projectVideoLook } from '../src/playback/video-look.ts';
+import { clipLooks, projectVideoLook } from '../src/playback/video-look.ts';
 import { PlanSource } from '../src/studio/plan-source.ts';
 import type { StudioState } from '../src/project/studio-state.ts';
 import { FACTS, newState, newTimeline, SKIN_LOOK } from './project-fixtures.ts';
@@ -19,27 +18,23 @@ function setup(): {
   plans: PlanSource;
   clips: { id: string; start: number }[];
 } {
-  const layout = defaultLayout();
   const state = newState({
-    layout,
     theme: null,
     scenes: {} as never,
-    timeline: newTimeline(layout),
+    timeline: newTimeline(),
     inOut: { in: null, out: null },
     loudness: null,
     ...SKIN_LOOK,
     layoutPresetId: null,
-    edited: false,
     thumbnail: {} as never,
     media: [],
     youtube: {} as never,
   });
-  const playfield = layout.elements.find((element) => element.type === 'playfield')!;
   const plans = new PlanSource({
     state,
     facts: FACTS,
     frameMs: () => 1000 / 60,
-    boxes: () => new Map([[playfield.id, PLAYFIELD]]),
+    boxes: () => new Map([['playfield', PLAYFIELD]]),
   });
   const clips = state.timeline.video
     .flatMap((track) => track.clips)
@@ -59,7 +54,7 @@ function patchProperty(
 }
 
 describe('where the plain player draws the playfield', () => {
-  it('is the layout’s place while the play is at rest and has no box', () => {
+  it('is the playfield’s own place while the play is at rest and has no box', () => {
     const { plans, clips } = setup();
     expect(plans.playfieldAt(clips[0]!.start + 1000)).toBeNull();
   });
@@ -112,7 +107,7 @@ describe('where the plain player draws the playfield', () => {
 });
 
 describe('the look of the plain player', () => {
-  it('keeps the layout’s playfield and asks the time line for where it is, instead of taking the first play clip’s box', () => {
+  it('keeps the clips’ looks and asks the time line for where it is, instead of taking the first play clip’s box', () => {
     const { state, clips } = setup();
     const clip = state.timeline.video.flatMap((t) => t.clips).find((c) => c.id === clips[0]!.id)!;
     if (clip.kind !== 'playfield') throw new Error('not a play');
@@ -120,7 +115,6 @@ describe('the look of the plain player', () => {
     const playfield = (): LayoutRect | null => ({ x: 1, y: 2, width: 3, height: 4 });
     const look = projectVideoLook(
       {
-        layout: state.layout,
         theme: null,
         scenes: {} as never,
         timeline: state.timeline,
@@ -128,7 +122,8 @@ describe('the look of the plain player', () => {
       DEFAULT_PREFS,
       { clock: () => null, shown: () => null, playfield },
     );
-    expect(look.layout).toBe(state.layout);
+    // The looks are those of the time line's clips.
+    expect(look.looks).toEqual(clipLooks(state.timeline));
     expect(look.playfield).toBe(playfield);
   });
 });

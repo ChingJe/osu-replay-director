@@ -49,10 +49,7 @@ export interface Draft {
   places: Map<string, ClipPlace> | null;
 }
 
-export function newDraft(
-  timeline: Readonly<EditTimeline>,
-  ctx: Readonly<EditContext>,
-): Draft {
+export function newDraft(timeline: Readonly<EditTimeline>, ctx: Readonly<EditContext>): Draft {
   return {
     before: timeline,
     tl: copyData(timeline) as EditTimeline,
@@ -118,7 +115,7 @@ const SCENE_NAMES: Readonly<Record<string, string>> = {
 };
 
 /** What the time line shows for a clip: its name, else its kind's (or type's) name. */
-export function clipName(draft: Draft, clip: Readonly<AnyClip>): string {
+export function clipName(_draft: Draft, clip: Readonly<AnyClip>): string {
   if (clip.name !== null && clip.name !== '') return clip.name;
   switch (clip.kind) {
     case 'background':

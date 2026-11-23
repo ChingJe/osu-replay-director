@@ -59,8 +59,9 @@ const REGISTRY = createStyleRegistry([
   },
 ]);
 
-/** Saved tracks: a logo over the play and a voice-over file, linked, in the sample layout. */
+/** Saved tracks: the Showcase preset's, a logo over the play and a voice-over file, linked. */
 function sampleTracks(): LayoutPresetTracks {
+  const tracks = applyBuiltinLayoutPreset(BUILTIN_LAYOUT_PRESETS[1]!, BUILTIN_STYLES).tracks;
   const track = { name: '', group: null, locked: false };
   const sound = {
     gainDb: 0,
@@ -74,75 +75,83 @@ function sampleTracks(): LayoutPresetTracks {
     keepPitch: true,
   };
   const timing = { start: { to: 'gameplayStart', offset: 0 }, end: { duration: 4000 } } as const;
-  return {
-    video: [
-      { role: 'playfield', id: 'playfield' },
+  tracks.video.push({
+    ...track,
+    id: 'logo',
+    kind: 'video',
+    disabled: false,
+    transitions: [],
+    clips: [
       {
-        ...track,
-        id: 'logo',
-        kind: 'video',
+        id: 'logo-1',
+        kind: 'element',
         disabled: false,
-        transitions: [],
-        clips: [
-          {
-            id: 'logo-1',
-            kind: 'element',
-            disabled: false,
-            name: null,
-            fadeInMs: 0,
-            fadeOutMs: 0,
-            elementId: 'custom-1',
-            replay: null,
-            media: { inPoint: 0, speed: 1 },
-            transform: transform(),
-            timing,
-          },
-        ],
+        name: null,
+        fadeInMs: 0,
+        fadeOutMs: 0,
+        type: 'image',
+        styleId: 'builtin:image.plain',
+        options: { asset: HASH_A },
+        anchor: 'auto',
+        replay: null,
+        media: { inPoint: 0, speed: 1 },
+        transform: transform({ x: 40, y: 40, width: 200, height: 200 }),
+        timing,
       },
-      { role: 'background', id: 'background' },
-      { role: 'cards', id: 'cards' },
     ],
-    audio: [
-      { role: 'gameplayAudio', id: 'gameplay-audio' },
-      { role: 'cardMusic', id: 'card-music' },
+  });
+  tracks.audio.push({
+    ...track,
+    id: 'voice',
+    kind: 'audio',
+    muted: false,
+    volumeDb: 0,
+    stems: { musicDb: 0, hitsoundsDb: 0, effectsDb: 0 },
+    clips: [
       {
-        ...track,
-        id: 'voice',
-        kind: 'audio',
-        muted: false,
-        volumeDb: 0,
-        stems: { musicDb: 0, hitsoundsDb: 0, effectsDb: 0 },
-        clips: [
-          {
-            id: 'voice-1',
-            kind: 'media',
-            disabled: false,
-            name: null,
-            ...sound,
-            source: { kind: 'asset', asset: { sha256: HASH_S, type: 'wav', name: 'voice.wav' } },
-            timing,
-          },
-        ],
+        id: 'voice-1',
+        kind: 'media',
+        disabled: false,
+        name: null,
+        ...sound,
+        source: { kind: 'asset', asset: { sha256: HASH_S, type: 'wav', name: 'voice.wav' } },
+        timing,
       },
     ],
-    groups: [],
-    links: [{ id: 'link-logo-1', clips: ['logo-1', 'voice-1'], fadesLinked: true }],
-  };
+  });
+  tracks.links.push({ id: 'link-logo-1', clips: ['logo-1', 'voice-1'], fadesLinked: true });
+  return tracks;
+}
+
+/** The saved video track `id` of a layout preset, and its path. */
+function trackOf(preset: LayoutPreset, id: string) {
+  const index = preset.parts.tracks!.video.findIndex((entry) => 'id' in entry && entry.id === id);
+  const track = preset.parts.tracks!.video[index];
+  if (track === undefined || !('clips' in track)) throw new Error(`no track ${id}`);
+  return { track, clip: track.clips[0]!, path: `parts.tracks.video[${index}]` };
+}
+
+/** A track of one image clip of the file `hash` over the play, added to the tracks. */
+function addImageTrack(
+  preset: LayoutPreset,
+  id: string,
+  hash: string,
+  styleId = 'builtin:image.plain',
+) {
+  const { track } = trackOf(preset, 'logo');
+  const copy = structuredClone(track);
+  copy.id = id;
+  copy.clips[0]!.id = `${id}-1`;
+  copy.clips[0]!.styleId = styleId;
+  copy.clips[0]!.options = { asset: hash };
+  const places = preset.parts.tracks!.video.length;
+  preset.parts.tracks!.video.splice(places, 0, copy);
+  return copy;
 }
 
 /** A complete layout preset of every part, made up (no real player, file or path). */
 function sampleLayoutPreset(): LayoutPreset {
   const applied = applyBuiltinLayoutPreset(BUILTIN_LAYOUT_PRESETS[1]!, BUILTIN_STYLES);
-  const layout = applied.layout;
-  layout.elements.push({
-    ...layout.elements[0]!,
-    id: 'custom-1',
-    type: 'image',
-    styleId: 'builtin:image.plain',
-    options: { asset: HASH_A },
-    rect: { x: 40, y: 40, width: 200, height: 200 },
-    scenes: ['gameplay', 'playerCard'],
-  });
   return {
     format: LAYOUT_PRESET_FORMAT,
     version: LAYOUT_PRESET_FORMAT_VERSION,
@@ -155,7 +164,6 @@ function sampleLayoutPreset(): LayoutPreset {
       baseLayoutPreset: 'builtin:showcase',
     },
     parts: {
-      layout,
       theme: applied.theme,
       scenes: applied.scenes,
       timeline: structuredClone(DEFAULT_TIMELINE_RULES),
@@ -223,20 +231,15 @@ describe('checkLayoutPreset', () => {
     const parts: LayoutPresetPart[] = [...LAYOUT_PRESET_PARTS];
     expect(Object.keys(full.parts).sort()).toEqual([...parts].sort());
     for (const part of parts) {
-      // The saved tracks show the layout's elements, so they come with it.
-      const kept =
-        part === 'tracks' ? { layout: full.parts.layout, tracks: full.parts.tracks } : {};
       const only = {
         ...full,
-        parts: { ...kept, [part]: full.parts[part] },
+        parts: { [part]: full.parts[part] },
         assets:
-          part === 'layout'
-            ? [full.assets[0]]
-            : part === 'tracks'
-              ? [full.assets[0], full.assets[2]]
-              : part === 'thumb'
-                ? [full.assets[1]]
-                : [],
+          part === 'tracks'
+            ? [full.assets[0], full.assets[2]]
+            : part === 'thumb'
+              ? [full.assets[1]]
+              : [],
       };
       expect(check(only), part).toBeNull();
     }
@@ -246,10 +249,11 @@ describe('checkLayoutPreset', () => {
     expect(
       check(
         edited((p) => {
-          p.parts.layout!.elements[1]!.styleId = 'builtin:skip.neon';
-          p.parts.layout!.elements[1]!.options = { glow: 3, colour: '#ffffff' };
+          const skip = trackOf(p, 'skip').clip;
+          skip.styleId = 'builtin:skip.neon';
+          skip.options = { glow: 3, colour: '#ffffff' };
           // An option a newer version added to a style this one has.
-          p.parts.layout!.elements[0]!.options = { warp: true };
+          trackOf(p, 'countdown').clip.options = { warp: true };
         }),
       ),
     ).toBeNull();
@@ -261,7 +265,10 @@ describe('checkLayoutPreset', () => {
       ['layoutPreset must be an object', [sampleLayoutPreset()]],
       ['layoutPreset must be an object with the fields', edited((p) => (p.extra = 1))],
       ['layoutPreset.format must be', edited((p) => Object.assign(p, { format: 'zip' }))],
-      ['layoutPreset.version must be 8', edited((p) => Object.assign(p, { version: 4 }))],
+      [
+        `layoutPreset.version must be ${LAYOUT_PRESET_FORMAT_VERSION}`,
+        edited((p) => Object.assign(p, { version: 4 })),
+      ],
       [
         'manifest.name must be a text of 1 to 80',
         edited((p) => (p.manifest.name = 'x'.repeat(81))),
@@ -303,29 +310,26 @@ describe('checkLayoutPreset', () => {
         edited((p) => Object.assign(p.parts.skin!, { path: '/home/someone/skins' })),
       ],
       [
-        'parts.layout.elements[1].styleId must be a style of skip',
-        edited((p) => (p.parts.layout!.elements[1]!.styleId = 'builtin:pp.classic')),
+        'parts.tracks.video[',
+        edited((p) => (trackOf(p, 'skip').clip.styleId = 'builtin:pp.classic')),
       ],
       [
-        'parts.layout.elements[1].options must be keyed by option keys',
-        edited((p) => (p.parts.layout!.elements[1]!.options = JSON.parse('{"__proto__": 1}'))),
+        '.options must be keyed by option keys',
+        edited((p) => (trackOf(p, 'skip').clip.options = JSON.parse('{"__proto__": 1}'))),
       ],
       [
-        'parts.layout.elements[1].options.x must be a number, true, false or a text',
-        edited((p) => (p.parts.layout!.elements[1]!.options = { x: [1] } as never)),
+        '.options.x must be a number, true, false or a text',
+        edited((p) => (trackOf(p, 'skip').clip.options = { x: [1] } as never)),
       ],
       [
-        'parts.layout.elements[3].options.fc must be a valid boolean option',
-        edited((p) => {
-          const pp = p.parts.layout!.elements.find((e) => e.id === 'pp')!;
-          pp.options = { fc: 'yes' };
-          p.parts.layout!.elements.splice(p.parts.layout!.elements.indexOf(pp), 1);
-          p.parts.layout!.elements.splice(3, 0, pp);
-        }),
+        '.options.fc must be a valid boolean option',
+        edited((p) => (trackOf(p, 'pp').clip.options = { fc: 'yes' })),
       ],
       [
-        'parts.layout.elements[0].rotation must be a number',
-        edited((p) => (p.parts.layout!.elements[0]!.rotation = Number.POSITIVE_INFINITY)),
+        '.transform.rotation.value must be a number',
+        edited(
+          (p) => (trackOf(p, 'skip').clip.transform.rotation.value = Number.POSITIVE_INFINITY),
+        ),
       ],
       [
         'parts.theme.fonts.body must be one of',
@@ -405,6 +409,8 @@ describe('checkLayoutPreset', () => {
         edited((p) => {
           // Four files of 300 MB each, all used.
           delete p.parts.thumb;
+          p.parts.tracks!.audio.pop();
+          p.parts.tracks!.links = [];
           p.assets = [HASH_A, HASH_B, 'c'.repeat(64), 'd'.repeat(64)].map((sha256, i) => ({
             sha256,
             type: 'png' as const,
@@ -412,14 +418,9 @@ describe('checkLayoutPreset', () => {
             bytes: 300 * 1024 * 1024,
             packed: true,
           }));
-          const image = p.parts.layout!.elements.at(-1)!;
-          p.parts.layout!.elements.push(
-            ...[HASH_B, 'c'.repeat(64), 'd'.repeat(64)].map((hash, i) => ({
-              ...image,
-              id: `custom-${i + 2}`,
-              options: { asset: hash },
-            })),
-          );
+          for (const [i, hash] of [HASH_B, 'c'.repeat(64), 'd'.repeat(64)].entries()) {
+            addImageTrack(p, `extra-${i}`, hash);
+          }
         }),
       ],
     ];
@@ -429,7 +430,7 @@ describe('checkLayoutPreset', () => {
   it('counts a hash under an option a known style does not have as a file it may use', () => {
     // A newer version added a file option to a style this one has.
     const layoutPreset = edited((p) => {
-      const pp = p.parts.layout!.elements.find((element) => element.id === 'pp')!;
+      const pp = trackOf(p, 'pp').clip;
       pp.options = { ...pp.options, badge: HASH_B };
       p.assets.push({ sha256: HASH_B, type: 'png', name: 'badge.png', bytes: 10, packed: true });
     });
@@ -440,7 +441,7 @@ describe('checkLayoutPreset', () => {
     const LINK = `link-${'c'.repeat(32)}`;
     const named = (packed: boolean) =>
       edited((p) => {
-        const pp = p.parts.layout!.elements.find((element) => element.id === 'pp')!;
+        const pp = trackOf(p, 'pp').clip;
         pp.options = { ...pp.options, badge: LINK };
         p.assets.push({ sha256: LINK, type: 'mp4', name: 'clip.mp4', bytes: 99, packed });
       });
@@ -461,15 +462,17 @@ describe('checkLayoutPreset', () => {
     ]);
     for (const order of ['narrow first', 'plain first']) {
       const layoutPreset = edited((p) => {
-        const image = p.parts.layout!.elements.at(-1)!;
-        const second = {
-          ...image,
-          id: 'custom-2',
-          type: 'image' as const,
-          styleId: 'builtin:image.narrow',
-        };
-        if (order === 'narrow first') p.parts.layout!.elements.splice(1, 0, second);
-        else p.parts.layout!.elements.push(second);
+        const second = addImageTrack(p, 'narrow', HASH_A, 'builtin:image.narrow');
+        if (order === 'narrow first') {
+          // Before the logo in the tracks.
+          const list = p.parts.tracks!.video;
+          list.splice(list.indexOf(second), 1);
+          list.splice(
+            list.findIndex((entry) => 'id' in entry && entry.id === 'logo'),
+            0,
+            second,
+          );
+        }
       });
       // The plain picture takes png and webp, the narrow one webp only: png suits one, webp both.
       expect(checkLayoutPreset(layoutPreset, narrow), order).toBe(
@@ -482,29 +485,18 @@ describe('checkLayoutPreset', () => {
 
   it('counts a hash among the options of an unknown style as a file it may use', () => {
     const layoutPreset = edited((p) => {
-      p.parts.layout!.elements.at(-1)!.styleId = 'builtin:image.framed';
+      trackOf(p, 'logo').clip.styleId = 'builtin:image.framed';
     });
     expect(check(layoutPreset)).toBeNull();
   });
 });
 
 describe('the tracks part', () => {
-  it('needs the layout, whose elements the clips show', () => {
-    const layoutPreset = edited((p) => delete p.parts.layout);
-    expect(check(layoutPreset)).toBe(
-      'parts.tracks must be a layout preset that has the layout too',
-    );
-  });
-
-  it('is checked against the layout and the files', () => {
+  it('is checked against the registry’s styles and the files', () => {
     const cases: [string, unknown][] = [
       [
-        'parts.tracks.video[1].clips[0].elementId must be an element of the layout',
-        edited(
-          (p) =>
-            ((p.parts.tracks!.video[1] as { clips: { elementId: string }[] }).clips[0]!.elementId =
-              'nothing'),
-        ),
+        '.type must be',
+        edited((p) => ((trackOf(p, 'logo').clip as { type: string }).type = 'playfield')),
       ],
       [
         "parts.tracks.audio[2].clips[0].source.asset must be a file of the job's assets",
@@ -535,14 +527,14 @@ describe('the tracks part', () => {
   it('puts the sound files of the tracks among the files a part uses', () => {
     const layoutPreset = sampleLayoutPreset();
     expect(partsAssetHashes(layoutPreset.parts).has(HASH_S)).toBe(true);
-    expect(
-      layoutPresetWithParts(layoutPreset, ['layout', 'tracks']).assets.map((a) => a.sha256),
-    ).toEqual([HASH_A, HASH_S]);
-    // Without the layout the tracks have nothing to show and are left out, files and all.
-    const alone = layoutPresetWithParts(layoutPreset, ['tracks']);
-    expect(alone.parts).toEqual({});
-    expect(alone.assets).toEqual([]);
-    expect(check(alone)).toBeNull();
+    expect(layoutPresetWithParts(layoutPreset, ['tracks']).assets.map((a) => a.sha256)).toEqual([
+      HASH_A,
+      HASH_S,
+    ]);
+    // Without the tracks there is nothing to show: no file of theirs is packed.
+    const without = layoutPresetWithParts(layoutPreset, ['theme']);
+    expect(without.assets).toEqual([]);
+    expect(check(without)).toBeNull();
   });
 });
 

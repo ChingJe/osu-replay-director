@@ -1,5 +1,5 @@
 // The edit time line is reached through its own entry point, `@ord/core/edit`, from the renderer.
-import { defaultLayout } from '@ord/core';
+import { BUILTIN_STYLES, DEFAULT_PRESET_TRACKS } from '@ord/core';
 import {
   DEFAULT_TIMELINE_RULES,
   applyEdit,
@@ -21,16 +21,19 @@ import { describe, expect, it } from 'vitest';
 
 describe('@ord/core/edit', () => {
   it('builds a time line that passes its own check', () => {
-    const layout = defaultLayout();
     const facts: PlayFacts = {
       play: { start: 1000, end: 61_000, failTime: null, clockRate: 1 },
       previewTime: 30_000,
       songLength: 120_000,
       appears: {},
     };
-    const input: BuildInput = { rules: DEFAULT_TIMELINE_RULES, layout, tracks: null, facts };
+    const input: BuildInput = {
+      rules: DEFAULT_TIMELINE_RULES,
+      tracks: DEFAULT_PRESET_TRACKS,
+      facts,
+    };
     const timeline: EditTimeline = buildEditTimeline(input);
-    const context: EditCheckContext = { layout, assets: [] };
+    const context: EditCheckContext = { looks: 'stored', assets: [] };
     expect(editTimelineProblem(timeline, context)).toBeNull();
     // Names that the root entry also uses (`Vec2`) are the edit time line's here.
     const origin: Vec2 = [0, 0];
@@ -38,7 +41,6 @@ describe('@ord/core/edit', () => {
   });
 
   it('applies an edit and gives back a time line that passes its own check', () => {
-    const layout = defaultLayout();
     const facts: PlayFacts = {
       play: { start: 1000, end: 61_000, failTime: null, clockRate: 1 },
       previewTime: 30_000,
@@ -47,11 +49,12 @@ describe('@ord/core/edit', () => {
     };
     const timeline = buildEditTimeline({
       rules: DEFAULT_TIMELINE_RULES,
-      layout,
-      tracks: null,
+      tracks: DEFAULT_PRESET_TRACKS,
       facts,
     });
     const context: EditContext = {
+      styles: BUILTIN_STYLES,
+      boxOnStyleChange: () => 'keep',
       facts,
       frameMs: 20,
       mediaLengths: new Map(),
@@ -63,13 +66,13 @@ describe('@ord/core/edit', () => {
       enabled: false,
       alone: false,
     };
-    const result = applyEdit(timeline, layout, edit, context);
+    const result = applyEdit(timeline, edit, context);
     expect(result.ok).toBe(true);
-    if (result.ok) expect(editTimelineProblem(result.timeline, { layout, assets: [] })).toBeNull();
+    if (result.ok)
+      expect(editTimelineProblem(result.timeline, { looks: 'stored', assets: [] })).toBeNull();
   });
 
   it('plans a frame of a built time line, which ends where the video does', () => {
-    const layout = defaultLayout();
     const facts: PlayFacts = {
       play: { start: 1000, end: 61_000, failTime: null, clockRate: 1 },
       previewTime: 30_000,
@@ -78,8 +81,7 @@ describe('@ord/core/edit', () => {
     };
     const timeline = buildEditTimeline({
       rules: DEFAULT_TIMELINE_RULES,
-      layout,
-      tracks: null,
+      tracks: DEFAULT_PRESET_TRACKS,
       facts,
     });
     const plan = framePlanAt(
@@ -88,7 +90,6 @@ describe('@ord/core/edit', () => {
         facts,
         frameMs: 1000 / 60,
         offline: new Map(),
-        elements: new Map(),
         resolvedRects: new Map(),
       },
       0,

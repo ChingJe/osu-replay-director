@@ -7,8 +7,8 @@ import { NO_KEYS } from '@ord/core';
 import { Sprite, Text, Texture } from 'pixi.js';
 import type { Container } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
-import { CLASSIC_THEME, defaultLayout, defaultSkinIni } from '@ord/core';
-import type { ImageInfo, PlacedElement } from '@ord/core';
+import { defaultSkinIni } from '@ord/core';
+import type { ImageInfo } from '@ord/core';
 import { makeGif, solidPng } from '../../../test-support/images.ts';
 import { elementTime } from '../src/render/hud/custom-picture.ts';
 import { liveTextValues } from '../src/render/hud/live-text.ts';
@@ -19,6 +19,7 @@ import type { PictureDecoder } from '../src/render/media/asset-media.ts';
 import { pictureKey, mediaPictureUrl } from '../src/render/media/pictures.ts';
 import type { SkinTextures } from '../src/render/skin-textures.ts';
 import type { HudState } from '../src/render/types.ts';
+import { added, videoLook } from './hud-look.ts';
 import { sleep } from '../../../test-support/timing.ts';
 
 const WINDOWS = { hit300: 31.5, hit100: 75.5, hit50: 119.5, missAfter: 121 };
@@ -107,29 +108,6 @@ const STATE: HudState = {
   hitError: { unstableRate: null, marks: [], average: 0 },
   judgements: { count300: 40, count100: 3, count50: 1, countMiss: 2 },
 };
-
-function added(
-  id: string,
-  type: PlacedElement['type'],
-  styleId: string,
-  options: PlacedElement['options'],
-  rect = { x: 100, y: 200, width: 400, height: 100 },
-): PlacedElement {
-  return {
-    id,
-    type,
-    styleId,
-    options,
-    rect,
-    anchor: 'auto',
-    rotation: 0,
-    opacity: 1,
-    locked: false,
-    name: null,
-    visible: true,
-    scenes: ['gameplay'],
-  };
-}
 
 function sprites(container: Container): Sprite[] {
   const found: Sprite[] = [];
@@ -331,26 +309,17 @@ describe('the text the user adds', () => {
 });
 
 describe('the HUD with added elements', () => {
-  const layout = () => {
-    const base = defaultLayout();
-    base.elements.push(
-      added('custom-1', 'text', 'builtin:text.plain', { text: 'Hello {player}' }),
-      added('custom-2', 'image', 'builtin:image.plain', { file: STILL_HASH, fit: 'contain' }),
-      added('custom-3', 'image', 'builtin:image.plain', { file: '' }),
-    );
-    return base;
-  };
+  const clips = () => [
+    added('custom-1', 'text', 'builtin:text.plain', { text: 'Hello {player}' }),
+    added('custom-2', 'image', 'builtin:image.plain', { file: STILL_HASH, fit: 'contain' }),
+    added('custom-3', 'image', 'builtin:image.plain', { file: '' }),
+  ];
 
   it('draws each into its box at its size, the picture fitted whole', async () => {
     const media = new AssetMedia(fakeDecoder());
-    const hud = new Hud(NO_TEXTURES, defaultSkinIni(), WINDOWS, {
-      layout: layout(),
-      theme: CLASSIC_THEME,
-      media,
-    });
+    const all = clips();
+    const hud = new Hud(NO_TEXTURES, defaultSkinIni(), WINDOWS, videoLook(all, { media }));
     expect(hud.warnings).toEqual([]);
-    const boxes = hud.boxes(FULL_HD.frame);
-    expect(boxes.get('custom-1')).toEqual({ x: 100, y: 200, width: 400, height: 100 });
     hud.layout(FULL_HD);
     await sleep(0);
     // The first frame asks the pictures of the library to load; the next one draws them.
@@ -358,6 +327,11 @@ describe('the HUD with added elements', () => {
     await sleep(0);
     await media.prepare([0]);
     hud.update(STATE, 0);
+    expect(hud.drawn(FULL_HD.frame)[0]).toMatchObject({
+      id: all[0]!.look.key,
+      visible: true,
+      box: { x: 100, y: 200, width: 400, height: 100 },
+    });
     const holders = hud.container.children.slice(-3);
     // Drawn at the box's size: a placement without any scaling at 1080p.
     for (const holder of holders) expect(holder.scale.x).toBeCloseTo(1, 9);
@@ -377,18 +351,12 @@ describe('the HUD with added elements', () => {
 describe('the clock of the pictures in the preview', () => {
   it("shows the frame of the look's clock, and an export's own video time first", async () => {
     const media = new AssetMedia(fakeDecoder());
-    const base = defaultLayout();
-    base.elements.push(
+    const base = [
       added('custom-1', 'image', 'builtin:image.plain', { file: ANIMATION_HASH, fit: 'fill' }),
-    );
+    ];
     // A clock as across a cut: beatmap time 10,000 is element time 120 (the second frame).
     const clock = (time: number): number | null => (time >= 10_000 ? time - 9_880 : null);
-    const hud = new Hud(NO_TEXTURES, defaultSkinIni(), WINDOWS, {
-      layout: base,
-      theme: CLASSIC_THEME,
-      media,
-      clock,
-    });
+    const hud = new Hud(NO_TEXTURES, defaultSkinIni(), WINDOWS, videoLook(base, { media, clock }));
     hud.layout(FULL_HD);
     await sleep(0);
     /** The frame shown at beatmap time `time`, the frame of element time `at` decoded first. */
@@ -408,7 +376,7 @@ describe('the clock of the pictures in the preview', () => {
     // An export's frame carries its own.
     expect(await shownAt({ ...STATE, videoTime: 420 }, 10_000, 420)).toBe('frame 0');
     // A look without a clock (the retargeted one) falls back again: 10,000 is a whole loop.
-    expect(hud.retarget({ layout: base, theme: CLASSIC_THEME, media })).toBe(true);
+    expect(hud.retarget(videoLook(base, { media }))).toBe(true);
     expect(await shownAt(STATE, 10_000, 10_000)).toBe('frame 0');
     hud.destroy();
   });
@@ -417,11 +385,10 @@ describe('the clock of the pictures in the preview', () => {
 describe("the first frame of an export's pictures", () => {
   it('shows a still picture and the first frame of an animation in the first draw', async () => {
     const media = new AssetMedia(fakeDecoder());
-    const base = defaultLayout();
-    base.elements.push(
+    const base = [
       added('custom-1', 'image', 'builtin:image.plain', { file: STILL_HASH, fit: 'contain' }),
       added('custom-2', 'image', 'builtin:image.plain', { file: ANIMATION_HASH, fit: 'contain' }),
-    );
+    ];
     // As an export does before its first frame: the files are loaded and held, then the frames
     // of the clocks it will draw are decoded.
     const release = await media.load([
@@ -429,11 +396,7 @@ describe("the first frame of an export's pictures", () => {
       { sha256: ANIMATION_HASH, type: 'gif', name: 'walker.gif' },
     ]);
     await media.prepare([0]);
-    const hud = new Hud(NO_TEXTURES, defaultSkinIni(), WINDOWS, {
-      layout: base,
-      theme: CLASSIC_THEME,
-      media,
-    });
+    const hud = new Hud(NO_TEXTURES, defaultSkinIni(), WINDOWS, videoLook(base, { media }));
     hud.layout(FULL_HD);
     await sleep(0);
     // One draw, none before it.

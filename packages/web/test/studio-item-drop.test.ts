@@ -4,8 +4,12 @@
  * placing on a copy of the project. Dropping on the monitor is told from the same plans.
  */
 import { describe, expect, it, vi } from 'vitest';
-import { defaultLayout } from '@ord/core';
-import { DEFAULT_BACKGROUNDS, DEFAULT_TIMELINE_RULES, clipDuration } from '@ord/core/edit';
+import {
+  DEFAULT_BACKGROUNDS,
+  DEFAULT_TIMELINE_RULES,
+  clipDuration,
+  elementClipsOf,
+} from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import type { StudioProject } from '../src/project/project.ts';
 import { FACTS, newState, newTimeline, SKIN_LOOK } from './project-fixtures.ts';
@@ -50,7 +54,6 @@ type LibraryItem = import('../src/studio/library-add.ts').LibraryItem;
 
 function project(): StudioProject {
   return {
-    layout: defaultLayout(),
     theme: null,
     scenes: {} as StudioProject['scenes'],
     timeline: newTimeline(),
@@ -58,7 +61,6 @@ function project(): StudioProject {
     loudness: null,
     ...SKIN_LOOK,
     layoutPresetId: null,
-    edited: false,
     thumbnail: {} as StudioProject['thumbnail'],
     media: [],
     youtube: {} as StudioProject['youtube'],
@@ -127,7 +129,7 @@ describe('the ghost of a dragged item is the clip the drop makes', () => {
     ['a picture of the library', { kind: 'file', sha256: PICTURE }],
     ['a video with its sound', { kind: 'file', sha256: VIDEO }],
     ['a sound file', { kind: 'file', sha256: SOUND }],
-    ['an element of the Elements tab', { kind: 'custom', type: 'text' }],
+    ['an element of the Elements tab', { kind: 'element', type: 'text' }],
   ] as const)('for %s dropped where no track is pointed', async (_name, item) => {
     const state = newState(project(), FACTS);
     const { ghost, actual } = await ghostAndDrop(state, item, null, 41_200);
@@ -181,7 +183,7 @@ describe('the ghost of a dragged item is the clip the drop makes', () => {
     previewItemOnTimeline(
       state,
       CONTEXT,
-      { id: 'drag', item: { kind: 'custom', type: 'text' }, looked: null },
+      { id: 'drag', item: { kind: 'element', type: 'text' }, looked: null },
       null,
       5000,
     );
@@ -260,7 +262,9 @@ describe('an item dragged over the monitor', () => {
     );
     const [clip] = made(before, state.committed.timeline);
     expect(clip).toMatchObject({ start: 3000, duration: 5000 });
-    const element = state.committed.layout.elements.find((e) => e.options.file === PICTURE)!;
-    expect(element.rect).toMatchObject({ x: 640, y: 300, width: 640, height: 480 });
+    const picture = elementClipsOf(state.committed.timeline).find(
+      (entry) => entry.options.file === PICTURE,
+    )!;
+    expect(picture.transform.rect).toMatchObject({ x: 640, y: 300, width: 640, height: 480 });
   });
 });

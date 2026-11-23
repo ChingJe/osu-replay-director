@@ -4,7 +4,6 @@
  * ends or is taken back and builds the snap targets once.
  */
 import { describe, expect, it } from 'vitest';
-import { defaultLayout } from '@ord/core';
 import { clipPlaces } from '@ord/core/edit';
 import type { AudioClip, PlayFacts } from '@ord/core/edit';
 import { pointDrag } from '../src/studio/timeline/audio-drag.ts';
@@ -17,10 +16,8 @@ const FRAME = 1000 / 60;
 const GAME_AUDIO = 'gameplay-audio-1';
 
 function setUp(facts: PlayFacts = FACTS) {
-  const layout = defaultLayout();
   const project = {
-    layout,
-    timeline: newTimeline(layout, facts),
+    timeline: newTimeline(undefined, facts),
     inOut: { in: null, out: null },
   } as StudioProject;
   const state = newState(project, facts);

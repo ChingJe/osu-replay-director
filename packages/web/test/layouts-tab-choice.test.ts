@@ -1,9 +1,9 @@
 /**
  * Which built-in or saved layout preset the Layouts tab remembers as the one new projects start from: the one
- * applied (also by Revert), saved to, or saved as; not a layout preset that has no layout.
+ * applied (also by Revert), saved to, or saved as; not a layout preset that has no tracks.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { builtinSceneChoices, defaultLayout, newThumbnailDesign } from '@ord/core';
+import { DEFAULT_PRESET_TRACKS, builtinSceneChoices, newThumbnailDesign } from '@ord/core';
 import type { LayoutPresetParts, StoredLayoutPreset } from '@ord/core';
 import { LayoutPresetLibrary } from '../src/layout-presets/layout-preset-library.ts';
 import { newLayoutPreset } from '../src/layout-presets/layout-preset-look.ts';
@@ -11,6 +11,15 @@ import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import { forgetLayoutPreset, selectedLayoutPreset } from '../src/prefs/prefs-store.ts';
 import { LayoutsTab } from '../src/studio/layouts-tab.ts';
 import { loadProject, newState, projectMemory } from './project-fixtures.ts';
+
+// The dialog that asks which tracks to save needs a page: the whole of the look is chosen here.
+vi.mock('../src/layout-presets-ui/save-look.ts', () => ({
+  chooseLookToSave: async (input: { now: LayoutPresetParts }) => ({
+    name: 'Mine',
+    parts: input.now,
+    files: [],
+  }),
+}));
 
 const SCENES = builtinSceneChoices();
 
@@ -78,11 +87,11 @@ describe('the preset new projects start from', () => {
 
   it('is the layout preset applied, which is also what Revert does', async () => {
     page();
-    await tab().applyLayoutPreset(layoutPresetOf('7', 'Mine', { layout: defaultLayout() }));
+    await tab().applyLayoutPreset(layoutPresetOf('7', 'Mine', { tracks: DEFAULT_PRESET_TRACKS }));
     expect(selectedLayoutPreset()).toEqual({ id: 'layoutPreset:7', name: 'Mine' });
   });
 
-  it('is not a layout preset without a layout, whose look no project starts from', async () => {
+  it('is not a layout preset without tracks, whose look no project starts from', async () => {
     page();
     await tab().applyLayoutPreset(
       layoutPresetOf('8', 'Thumbnail', { thumb: newThumbnailDesign() }),
@@ -92,7 +101,7 @@ describe('the preset new projects start from', () => {
 
   it('is the layout preset the look is saved to', async () => {
     const { saved } = page();
-    await tab().saveTo(layoutPresetOf('7', 'Mine', { layout: defaultLayout() }));
+    await tab().saveTo(layoutPresetOf('7', 'Mine', { tracks: DEFAULT_PRESET_TRACKS }));
     expect(saved).toHaveLength(1);
     expect(selectedLayoutPreset()).toEqual({ id: 'layoutPreset:7', name: 'Mine' });
   });
@@ -107,7 +116,7 @@ describe('the preset new projects start from', () => {
         ? { ok: false, error: { code: 'BAD_REQUEST', message: 'no' } }
         : { ok: true, value: [] };
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    await failing.saveTo(layoutPresetOf('7', 'Mine', { layout: defaultLayout() }));
+    await failing.saveTo(layoutPresetOf('7', 'Mine', { tracks: DEFAULT_PRESET_TRACKS }));
     expect(selectedLayoutPreset()).toBeNull();
   });
 });

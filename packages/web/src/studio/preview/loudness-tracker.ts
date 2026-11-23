@@ -53,8 +53,7 @@ function sameProject(
   project: { timeline: unknown; offline: ReadonlySet<string> },
 ): boolean {
   return (
-    claim.timeline === project.timeline &&
-    claim.offline === JSON.stringify([...project.offline])
+    claim.timeline === project.timeline && claim.offline === JSON.stringify([...project.offline])
   );
 }
 

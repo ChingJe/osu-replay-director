@@ -1,3 +1,6 @@
+import type { AssetRef } from '../src/asset-refs.ts';
+import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
+import { DEFAULT_PRESET_TRACKS } from '../src/layout-preset/builtin-layout-presets.ts';
 import { describe, expect, it } from 'vitest';
 import { buildEditTimeline, DEFAULT_BACKGROUNDS } from '../src/edit/build-timeline.ts';
 import { BEATMAP_VIDEO_TRACK, beatmapVideoSpan } from '../src/edit/beatmap-video.ts';
@@ -8,8 +11,6 @@ import type { ProjectMediaParams } from '../src/edit/project-media.ts';
 import { applyEdit } from '../src/edit/ops/apply-edit.ts';
 import type { EditContext } from '../src/edit/ops/timeline-edit.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
-import { defaultLayout } from '../src/layout/layout.ts';
-import type { VideoLayout } from '../src/layout/layout.ts';
 import { FACTS, facts } from './edit-fixtures.ts';
 
 const FILE = 'f'.repeat(64);
@@ -20,34 +21,18 @@ const PARAMS: ProjectMediaParams = {
 const CONTEXT: EditContext = {
   facts: FACTS,
   frameMs: 20,
+  styles: BUILTIN_STYLES,
+  boxOnStyleChange: () => 'keep' as const,
   mediaLengths: new Map(),
   resolvedRects: new Map(),
 };
 
-function layout(): VideoLayout {
-  const base = defaultLayout();
-  return {
-    elements: [
-      ...base.elements,
-      {
-        ...base.elements.find((element) => element.type === 'playfield')!,
-        id: 'custom-1',
-        type: 'video',
-        name: 'Beatmap video',
-        styleId: 'builtin:video.plain',
-        options: { file: FILE },
-        rect: { x: 0, y: 0, width: 1920, height: 1080 },
-        scenes: ['gameplay'],
-      },
-    ],
-  };
-}
+const VIDEO: AssetRef = { sha256: FILE, type: 'mp4', name: 'video.mp4' };
 
 function project(play: Partial<(typeof FACTS)['play']> = {}): EditTimeline {
   return buildEditTimeline({
     rules: DEFAULT_TIMELINE_RULES,
-    layout: defaultLayout(),
-    tracks: null,
+    tracks: DEFAULT_PRESET_TRACKS,
     facts: facts(play),
   });
 }
@@ -133,9 +118,9 @@ describe('the span of the beatmap video', () => {
 });
 
 describe('placing the beatmap video', () => {
-  const item = (duration = 20_000): Extract<FileItem, { kind: 'element' }> => ({
-    kind: 'element',
-    elementId: 'custom-1',
+  const item = (duration = 20_000): Extract<FileItem, { kind: 'picture' | 'video' }> => ({
+    kind: 'video',
+    asset: VIDEO,
     inPoint: 0,
     duration,
     sounds: [],
@@ -145,7 +130,6 @@ describe('placing the beatmap video', () => {
   function place(timeline: EditTimeline, at: number, which = item()) {
     const result = applyEdit(
       timeline,
-      layout(),
       { op: 'placeMedia', item: which, at, track: null, params: PARAMS },
       CONTEXT,
     );
@@ -170,7 +154,8 @@ describe('placing the beatmap video', () => {
     expect(result.timeline.video[at + 1]!.beatmapVideo).toBeUndefined();
     expect(track.clips).toHaveLength(1);
     const clip = track.clips[0] as ElementClip;
-    expect(clip).toMatchObject({ kind: 'element', elementId: 'custom-1', start: 12_000 });
+    expect(clip).toMatchObject({ kind: 'element', type: 'video', start: 12_000 });
+    expect(clip.options).toMatchObject({ file: FILE });
     expect(clip.media).toEqual({ inPoint: 0, speed: 1 });
     // Nothing is in the sound: no audio clip came with it.
     expect(result.timeline.audio.flatMap((t) => t.clips)).toHaveLength(
@@ -202,10 +187,9 @@ describe('placing the beatmap video', () => {
     const first = place(project(), 12_000).timeline;
     const own = applyEdit(
       first,
-      layout(),
       {
         op: 'placeMedia',
-        item: { kind: 'element', elementId: 'custom-1', inPoint: 0, duration: 5000, sounds: [] },
+        item: { kind: 'video', asset: VIDEO, inPoint: 0, duration: 5000, sounds: [] },
         at: 60_000,
         track: null,
         params: PARAMS,

@@ -9,7 +9,6 @@ import { videoTimeOfBeatmap } from '../src/studio/timeline/playhead.ts';
 import { PlayheadView } from '../src/studio/timeline/playhead-view.ts';
 import type { Reveal } from '../src/studio/timeline/follow.ts';
 import { HEAD_W } from '../src/studio/timeline/view.ts';
-import { defaultLayout } from '@ord/core';
 import type { StudioProject } from '../src/project/project.ts';
 import { FACTS, newState, newTimeline } from './project-fixtures.ts';
 
@@ -115,10 +114,8 @@ describe('the playhead view', () => {
 describe('the studio playhead', () => {
   function playhead(preview: { seek(ms: number): void } | null = null) {
     const calls: { ms: number; how: Reveal }[] = [];
-    const layout = defaultLayout();
     const state = newState({
-      layout,
-      timeline: newTimeline(layout, FACTS),
+      timeline: newTimeline(undefined, FACTS),
       inOut: { in: null, out: null },
     } as StudioProject);
     const result = new StudioPlayhead({

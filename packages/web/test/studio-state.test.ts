@@ -3,8 +3,8 @@
  * refusal leaves, collapsing that is no step, and what an edit selects.
  */
 import { describe, expect, it } from 'vitest';
-import { builtinSceneChoices, defaultLayout } from '@ord/core';
-import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
+import { BUILTIN_STYLES, builtinSceneChoices } from '@ord/core';
+import { DEFAULT_TIMELINE_RULES, elementClipsOf } from '@ord/core/edit';
 import type { TimelineEdit } from '@ord/core/edit';
 import type { StudioProject } from '../src/project/project.ts';
 import { ProjectHost } from '../src/studio/versions/project-host.ts';
@@ -12,7 +12,6 @@ import { FACTS, newState, newTimeline, SKIN_LOOK } from './project-fixtures.ts';
 
 function project(): StudioProject {
   return {
-    layout: defaultLayout(),
     theme: null,
     scenes: {} as StudioProject['scenes'],
     timeline: newTimeline(),
@@ -20,7 +19,6 @@ function project(): StudioProject {
     loudness: null,
     ...SKIN_LOOK,
     layoutPresetId: null,
-    edited: false,
     thumbnail: {} as StudioProject['thumbnail'],
     media: [],
     youtube: {} as StudioProject['youtube'],
@@ -280,72 +278,42 @@ describe('the project of a replay', () => {
   });
 });
 
-describe('what Delete acts on', () => {
-  it('is the timeline once anything of it is selected after an element', () => {
-    const state = newState(project());
-    const main = state.timeline.video[0]!.id;
-    const selections = [
-      { tracks: [main] },
-      { gap: { track: main, start: 100, end: 200 } },
-      { clips: ['results'] },
-    ];
-    for (const selection of selections) {
-      state.select({});
-      state.selectElement('element-2');
-      expect(state.lastSelected).toBe('element');
-      state.select(selection);
-      expect(state.lastSelected).toBe('clip');
-    }
-    // Picking an element again hands Delete back to it.
-    state.selectElement('element-2');
-    expect(state.lastSelected).toBe('element');
-  });
-});
-
 describe('deselecting everything', () => {
-  it('clears the element and every kind of selection of the timeline, with one notice', () => {
+  it('clears every kind of selection of the timeline, with one notice', () => {
     const state = newState(project());
     const main = state.timeline.video[0]!.id;
     const selections = [
       { tracks: [main] },
       { gap: { track: main, start: 100, end: 200 } },
-      { unit: ['results'], group: state.timeline.groups[0]!.id },
+      { transition: 'a-transition' },
       { clips: ['results'] },
     ];
     for (const selection of selections) {
-      state.selectElement('element-2');
       state.select(selection);
       const changes: string[] = [];
       const stop = state.subscribe((change) => changes.push(change));
       state.deselectAll();
       stop();
       expect(changes).toEqual(['selection']);
-      expect(state.element).toBeNull();
       expect(state.hasSelection).toBe(false);
-      expect(state.lastSelected).toBeNull();
     }
   });
 
-  it('tells nobody when there was nothing selected, and clears an element alone', () => {
+  it('tells nobody when there was nothing selected', () => {
     const state = newState(project());
     const changes: string[] = [];
     state.subscribe((change) => changes.push(change));
     state.deselectAll();
     expect(changes).toEqual([]);
-    state.selectElement('element-2');
-    changes.length = 0;
-    state.deselectAll();
-    expect(changes).toEqual(['selection']);
-    expect(state.element).toBeNull();
   });
 });
 
-describe('the note on keyframed values', () => {
+describe('the card backgrounds of a commit', () => {
   it('sets the background clips under the cards from the scenes it is given, in the same step', () => {
     const state = newState(project());
     const scenes = builtinSceneChoices();
     const flat = { ...scenes, playerCard: { styleId: 'builtin:playerCard.block', options: {} } };
-    state.commit({ layout: state.layout }, 'Apply', true, flat);
+    state.commit({}, 'Apply', flat);
     const pictures = state.timeline.video.find((track) => track.id === 'background')!.clips;
     expect(pictures.find((clip) => clip.id === 'background-player-card')).toMatchObject({
       dim: 0.82,
@@ -359,82 +327,71 @@ describe('the note on keyframed values', () => {
         .clips.find((clip) => clip.id === 'background-player-card'),
     ).toMatchObject({ dim: 0.7, blur: 28 });
   });
+});
 
-  it('says which clips keep a keyframed turn the layout did not reach', () => {
-    const base = project();
-    const timeline = base.timeline;
-    const track = timeline.video.find((t) => t.clips.some((c) => c.kind === 'element'))!;
-    const clip = track.clips.find((c) => c.kind === 'element')!;
-    if (clip.kind !== 'element') throw new Error('no element clip');
-    clip.transform.rotation.keys = [{ time: 0, value: 10 } as never];
-    const state = newState(base);
-    const layout = state.layout;
-    const elements = layout.elements.map((element) =>
-      element.id === clip.elementId ? { ...element, rotation: element.rotation + 15 } : element,
-    );
-    state.commit({ layout: { ...layout, elements } }, 'Rotate');
-    expect(state.status).toContain('keyframed turn or opacity');
-    expect(state.status).toMatch(/^1 clip keeps its/);
-    // A layout change that reaches no keyed property says nothing.
-    state.say(null);
-    state.commit(
-      { layout: { ...state.layout, elements: state.layout.elements.map((e) => ({ ...e })) } },
-      'Same',
-    );
-    expect(state.status).toBeNull();
+describe('an element clip of its own', () => {
+  const elementsOf = (state: ReturnType<typeof newState>, type: string) =>
+    elementClipsOf(state.timeline).filter((clip) => clip.type === type);
+
+  it('splits into two halves whose looks are independent', () => {
+    const state = newState(project());
+    const [clip] = elementsOf(state, 'pp');
+    // The play runs from video time 10,000 (after two cards of 5 s) for 10 s.
+    const at = clip!.start + clip!.duration / 2;
+    expect(state.edit({ op: 'split', clips: [clip!.id], at, alone: true }).ok).toBe(true);
+    const [first, second] = elementsOf(state, 'pp');
+    expect(first!.id).not.toBe(second!.id);
+    expect(first!.styleId).toBe(second!.styleId);
+    // Changing the look of one half leaves the other as it was.
+    const styles = BUILTIN_STYLES.stylesOf('pp').filter((style) => style.id !== first!.styleId);
+    state.edit({ op: 'setLook', clips: [first!.id], styleId: styles[0]!.id });
+    const [changed, untouched] = elementsOf(state, 'pp');
+    expect(changed!.styleId).toBe(styles[0]!.id);
+    expect(untouched!.styleId).toBe(second!.styleId);
+    state.edit({
+      op: 'setLook',
+      clips: [untouched!.id],
+      option: { key: 'showFc', value: false },
+    });
+    const [again, other] = elementsOf(state, 'pp');
+    expect(other!.options.showFc).toBe(false);
+    expect(again!.options.showFc).not.toBe(false);
+  });
+
+  it('is deleted with the step of its own, and an undo brings it back', () => {
+    const state = newState(project());
+    const before = elementsOf(state, 'pp').map((clip) => clip.id);
+    expect(before.length).toBeGreaterThan(0);
+    state.edit({ op: 'delete', clips: before, alone: false });
+    expect(elementsOf(state, 'pp')).toEqual([]);
+    state.undo();
+    expect(elementsOf(state, 'pp').map((clip) => clip.id)).toEqual(before);
   });
 });
 
-describe('an element whose last clip is deleted', () => {
-  const clipsOf = (state: ReturnType<typeof newState>, id: string): string[] =>
-    state.timeline.video.flatMap((track) =>
-      track.clips.flatMap((clip) =>
-        clip.kind === 'element' && clip.elementId === id ? [clip.id] : [],
-      ),
-    );
+describe('the loudness kept with the project', () => {
+  const LOUDNESS = { key: 'd'.repeat(64), lufs: -18, peak: 0.6 };
 
-  it('is hidden in the layout (a built-in one), with the same step, which an undo takes back', () => {
+  it('is no step of the history, and is in the project that is saved', () => {
     const state = newState(project());
-    const clips = clipsOf(state, 'pp');
-    expect(clips.length).toBeGreaterThan(0);
-    expect(state.layout.elements.find((element) => element.id === 'pp')!.visible).toBe(true);
-    // Not the last one: the element stays as it was.
-    if (clips.length > 1) {
-      state.edit({ op: 'delete', clips: [clips[0]!], alone: false });
-      expect(state.layout.elements.find((element) => element.id === 'pp')!.visible).toBe(true);
-    }
-    state.edit({ op: 'delete', clips: clipsOf(state, 'pp'), alone: false });
-    expect(clipsOf(state, 'pp')).toEqual([]);
-    expect(state.layout.elements.find((element) => element.id === 'pp')!.visible).toBe(false);
+    const changes: string[] = [];
+    state.subscribe((change) => changes.push(change));
+    state.setLoudness(LOUDNESS);
+    expect(changes).toEqual(['stored']);
+    expect(state.project.loudness).toEqual(LOUDNESS);
+    expect(state.committed.loudness).toEqual(LOUDNESS);
+    // An edit and its undo leave it as it is.
+    state.edit({ op: 'setMaster', patch: { volumeDb: -3 } });
+    expect(state.project.loudness).toEqual(LOUDNESS);
     state.undo();
-    expect(state.layout.elements.find((element) => element.id === 'pp')!.visible).toBe(true);
-    expect(clipsOf(state, 'pp').length).toBeGreaterThan(0);
+    expect(state.project.loudness).toEqual(LOUDNESS);
+    expect(state.undoLabel).toBeNull();
   });
 
-  describe('the loudness kept with the project', () => {
-    const LOUDNESS = { key: 'd'.repeat(64), lufs: -18, peak: 0.6 };
-
-    it('is no step of the history, and is in the project that is saved', () => {
-      const state = newState(project());
-      const changes: string[] = [];
-      state.subscribe((change) => changes.push(change));
-      state.setLoudness(LOUDNESS);
-      expect(changes).toEqual(['stored']);
-      expect(state.project.loudness).toEqual(LOUDNESS);
-      expect(state.committed.loudness).toEqual(LOUDNESS);
-      // An edit and its undo leave it as it is.
-      state.edit({ op: 'setMaster', patch: { volumeDb: -3 } });
-      expect(state.project.loudness).toEqual(LOUDNESS);
-      state.undo();
-      expect(state.project.loudness).toEqual(LOUDNESS);
-      expect(state.undoLabel).toBeNull();
-    });
-
-    it('is taken from a project the state starts again from', () => {
-      const state = newState(project());
-      state.setLoudness(LOUDNESS);
-      state.reset({ ...project(), loudness: null });
-      expect(state.project.loudness).toBeNull();
-    });
+  it('is taken from a project the state starts again from', () => {
+    const state = newState(project());
+    state.setLoudness(LOUDNESS);
+    state.reset({ ...project(), loudness: null });
+    expect(state.project.loudness).toBeNull();
   });
 });

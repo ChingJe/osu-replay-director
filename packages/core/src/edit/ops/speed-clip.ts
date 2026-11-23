@@ -25,7 +25,7 @@ function inPointOf(clip: Readonly<SpeedClip>): number {
 
 /** The file ms a clip's file has, or undefined when it is not known or the clip loops (no end to reach). */
 function fileLimit(draft: Draft, clip: Readonly<SpeedClip>): number | undefined {
-  const loops = clip.kind === 'media' ? clip.loop : clip.options['loop'] !== false;
+  const loops = clip.kind === 'media' ? clip.loop : clip.options.loop === true;
   if (loops) return undefined;
   const hash = clip.kind === 'media' ? clip.source.asset.sha256 : elementClipFile(clip);
   return hash === null ? undefined : draft.ctx.mediaLengths.get(hash);

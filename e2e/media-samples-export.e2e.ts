@@ -8,7 +8,8 @@
 // read leaves the output alone.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { AssetInfo, ExportJob, PlacedElement } from '@ord/core';
+import { DEFAULT_PRESET_TRACKS } from '@ord/core';
+import type { AssetInfo, ExportJob } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES, buildEditTimeline } from '@ord/core/edit';
 import type { TimelineRules } from '@ord/core/edit';
 import type { Page } from 'playwright';
@@ -16,7 +17,7 @@ import { afterAll, beforeAll, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
 import { sampleExportJob } from '../test-support/export-job.ts';
 import { LOCAL_DIR, LOCAL_FILES, describeWithLocalData } from '../test-support/local-data.ts';
-import { withLayout } from './edit-timeline.ts';
+import { withPlacedMedia } from './edit-timeline.ts';
 import { difficultyKey, drawnFrameHashes, runExport, watchRenderWindow } from './export-run.ts';
 import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
@@ -41,31 +42,13 @@ let output: string;
 
 /** The job: a short play with a video element showing `info`'s file, its sound mixed in. */
 function jobWith(info: AssetInfo, name: string): ExportJob {
-  const job = withLayout(base, (layout) => {
-    const element: PlacedElement = {
-      id: 'sample-video',
-      type: 'video',
-      styleId: 'builtin:video.plain',
-      options: {
-        file: info.sha256,
-        fit: 'contain',
-        loop: false,
-        audio: 'mix',
-        volume: 100,
-        dim: 0,
-      },
-      rect: { x: 480, y: 220, width: 960, height: 540 },
-      anchor: 'auto',
-      rotation: 0,
-      opacity: 1,
-      locked: false,
-      name: null,
-      visible: true,
-      scenes: ['gameplay'],
-    };
-    layout.elements.push(element);
+  const job = withPlacedMedia(base, {
+    kind: 'video',
+    asset: { sha256: info.sha256, type: info.type, name: info.name },
+    rect: { x: 480, y: 220, width: 960, height: 540 },
+    options: { fit: 'contain', loop: false, dim: 0 },
+    sounds: [0],
   });
-  job.look.assets = [{ sha256: info.sha256, type: info.type, name: info.name }];
   job.output = { ...job.output, folder: output, fileNameTemplate: name };
   return job;
 }
@@ -102,8 +85,7 @@ beforeAll(async () => {
   rules.outro.results = { enabled: false, duration: 1500 };
   base.timeline = buildEditTimeline({
     rules,
-    layout: base.look.layout,
-    tracks: null,
+    tracks: DEFAULT_PRESET_TRACKS,
     facts: {
       play: { start: 500, end: 3500, failTime: null, clockRate: 1 },
       previewTime: -1,

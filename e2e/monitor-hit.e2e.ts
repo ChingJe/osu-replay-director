@@ -18,8 +18,8 @@ let play: VideoClip;
 
 const MONITOR = '[data-studio="monitor"]';
 const HOVER = '[data-studio="hover"]:not([hidden])';
-/** The text's box (200×180 at (700, 150)); its two lines fill the middle of it. */
-const GLYPHS = { x: 800, y: 240 };
+/** The text's box (the added text's 400×200 box at (760, 440), offset to (300, 150)); its line fills the middle of it. */
+const GLYPHS = { x: 500, y: 250 };
 
 async function onMonitor(ref: { x: number; y: number }): Promise<{ x: number; y: number }> {
   const box = (await page.locator(MONITOR).boundingBox())!;
@@ -63,19 +63,9 @@ beforeAll(async () => {
   const id = await addElement(page, 'text');
   await page.fill('[data-field="option-text"]', 'WWWW WWWW');
   await page.locator('[data-field="option-text"]').blur();
-  await page.evaluate(() => {
-    for (const [field, value] of [
-      ['transform-width', 200],
-      ['transform-height', 180],
-    ] as const) {
-      const input = document.querySelector(`[data-field="${field}"]`) as HTMLInputElement;
-      input.value = String(value);
-      input.dispatchEvent(new Event('change'));
-    }
-  });
-  await placeElement(page, id, 700, 150);
+  await placeElement(page, id, -460, -290);
   const all = await clips();
-  text = all.find((clip) => clip.kind === 'element' && clip.elementId === id)!;
+  text = all.find((clip) => clip.id === id)!;
   play = all.find((clip) => clip.kind === 'playfield')!;
   const ruler = await rulerBox(page);
   const px = Number(await page.getAttribute('[data-px-per-ms]', 'data-px-per-ms'));

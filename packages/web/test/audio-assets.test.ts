@@ -4,7 +4,6 @@
  * read as text, so a time line saved in a project holds its sound files whatever its shape).
  */
 import { describe, expect, it, vi } from 'vitest';
-import { defaultLayout } from '@ord/core';
 import type { AssetInfo, AssetRef } from '@ord/core';
 import type { EditTimeline } from '@ord/core/edit';
 
@@ -36,13 +35,13 @@ describe('sound files on the page', () => {
     for (const type of ['png', 'mp4', 'webm', null] as const) expect(isAudioType(type)).toBe(false);
   });
 
-  it('are listed by an export job with the files of the layout', () => {
+  it('are listed by an export job with the files of the element clips', () => {
     const known = new Map<string, AssetInfo>([
       [TONE.sha256, { ...TONE, name: 'Tone', bytes: 10, durationMs: 1000, lastUsedMs: 0 }],
     ]);
-    const listed = layoutAssets({ layout: defaultLayout() }, known, timeline(TONE, MUSIC, TONE));
+    const listed = layoutAssets({}, known, timeline(TONE, MUSIC, TONE));
     // The library's name wins; a file the library lost keeps the type and name its clip gave.
     expect(listed).toEqual([{ ...TONE, name: 'Tone' }, MUSIC]);
-    expect(layoutAssets({ layout: defaultLayout() }, known)).toEqual([]);
+    expect(layoutAssets({}, known)).toEqual([]);
   });
 });

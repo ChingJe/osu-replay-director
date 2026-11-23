@@ -31,11 +31,8 @@ function many(): EditTimeline {
   return timeline({
     video: [
       videoTrack('v', [gameplay('g', 2000, 1000, 5000)]),
-      videoTrack('w', [element('e', 'custom-text', 2000, 4000)]),
-      videoTrack('u', [
-        element('q', 'custom-text', 7000, 1000),
-        element('x', 'custom-text', 9000, 1000),
-      ]),
+      videoTrack('w', [element('e', 'text', 2000, 4000)]),
+      videoTrack('u', [element('q', 'text', 7000, 1000), element('x', 'text', 9000, 1000)]),
     ],
     audio: [
       audioTrack('a', [playAudio('ga', 2000, 1000, 5000), song('s', 9000, 0, 1000)]),
@@ -154,8 +151,8 @@ describe('fadeLinkOf', () => {
   it('never names a picture for a picture, and is null for a picture whose link holds no sound', () => {
     const pictures = timeline({
       video: [
-        videoTrack('v', [element('e', 'custom-text', 0, 4000)]),
-        videoTrack('w', [element('f', 'custom-text', 0, 4000)]),
+        videoTrack('v', [element('e', 'text', 0, 4000)]),
+        videoTrack('w', [element('f', 'text', 0, 4000)]),
       ],
       links: [{ id: 'l', clips: ['e', 'f'], fadesLinked: true }],
     });

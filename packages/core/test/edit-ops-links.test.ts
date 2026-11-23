@@ -16,13 +16,13 @@ describe('link and unlink', () => {
   it('unlinks from either side, leaving the clips where they are', () => {
     const result = ok(scenario(), { op: 'unlink', clips: ['m1'] });
     expect(result.timeline.links.map((link) => link.id)).toEqual(['link-g1', 'link-g2']);
-    expect(result.label).toBe('Unlink ‘Video sound’');
+    expect(result.label).toBe('Unlink ‘clip.mp4’');
     expect(clipOf(result.timeline, 'm1')!.start).toBe(30_000);
     expect(result.select).toEqual(['m1']);
   });
 
   it('refuses to unlink clips that have no link', () => {
-    expect(refused(scenario(), { op: 'unlink', clips: ['e1'] })).toBe('‘text’ is not linked');
+    expect(refused(scenario(), { op: 'unlink', clips: ['e1'] })).toBe('‘Text’ is not linked');
     expect(refused(scenario(), { op: 'unlink', clips: ['e1', 'e2'] })).toBe(
       'None of the selected clips is linked',
     );
@@ -35,7 +35,7 @@ describe('link and unlink', () => {
       clips: ['m1', 'v1'],
       fadesLinked: true,
     });
-    expect(result.label).toBe('Link ‘Video sound’ and ‘video’');
+    expect(result.label).toBe('Link ‘clip.mp4’ and ‘Video’');
     expect(result.select).toEqual(['m1', 'v1']);
     const pictures = ok(scenario(), { op: 'link', clips: ['e1', 'e2'] });
     expect(pictures.timeline.links.find((link) => link.clips.includes('e1'))!.clips).toEqual([
@@ -83,13 +83,13 @@ describe('link and unlink', () => {
       'm1',
       'v1',
     ]);
-    expect(result.label).toBe('Unlink ‘text’');
+    expect(result.label).toBe('Unlink ‘Text’');
     const two = ok(together(), { op: 'unlink', clips: ['e1', 'e2'] });
     expect(two.timeline.links.find((link) => link.clips.includes('v1'))!.clips).toEqual([
       'm1',
       'v1',
     ]);
-    expect(two.label).toBe('Unlink ‘text’ and ‘text’');
+    expect(two.label).toBe('Unlink ‘Text’ and ‘Text’');
   });
 
   it('dissolves a link that is left with one clip', () => {

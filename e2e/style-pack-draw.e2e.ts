@@ -9,7 +9,8 @@
 // strokes of every alignment. The pictures of the run are kept in the shots folder.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { PlacedElement } from '@ord/core';
+import { elementClipsOf } from '@ord/core/edit';
+import type { ElementClip } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
@@ -28,7 +29,7 @@ import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { savedProject, savedProjectWhen } from './saved.ts';
 import type { SavedProjectData } from './saved.ts';
 import { saveShot } from './shots.ts';
-import { selectElement } from './studio-elements.ts';
+import { savedElementClips, selectClip } from './studio-elements.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -56,38 +57,43 @@ async function install(name: string, zip: Buffer): Promise<void> {
 }
 
 /**
- * The layout the play's project first had, before any pack was put in it. A project keeps what a
- * test changes in it, so a later test would draw an earlier test's packs too (the framed score
- * of the font test showed as a red box in the new-format picture): each test that uses packs
- * starts from this layout (`restoreLayout`) and puts in only its own.
+ * The element clips the play's project first had, before any pack was put in them. A project keeps
+ * what a test changes in it, so a later test would draw an earlier test's packs too (the framed
+ * score of the font test showed as a red box in the new-format picture): each test that uses packs
+ * starts from these clips (`restoreLayout`) and puts in only its own.
  */
-let pristineLayout: SavedProjectData['layout'] | undefined;
+let pristineClips: ElementClip[] | undefined;
 
-/** Puts back the layout the project first had, whatever earlier tests put in it. */
-function restoreLayout(project: SavedProjectData): void {
-  if (pristineLayout === undefined)
-    throw new Error('The first layout of the project was not kept.');
-  project.layout = structuredClone(pristineLayout);
+/** The element clips of `project`'s time line. */
+function clipsOf(project: SavedProjectData): ElementClip[] {
+  return elementClipsOf(project.timeline);
 }
 
-/** Puts the first element of `type` in the style of `manifest`, in the box the pack places it in. */
-function usePack(
-  project: SavedProjectData,
-  type: string,
-  manifest: Manifest,
-  id?: string,
-): PlacedElement {
-  const element = project.layout.elements.find(
-    (entry) => entry.type === type && (id === undefined || entry.id === id),
-  )!;
+/** Puts back the look and box of the element clips the project first had, whatever earlier tests put in them. */
+function restoreLayout(project: SavedProjectData): void {
+  if (pristineClips === undefined) throw new Error('The first clips of the project were not kept.');
+  for (const clip of clipsOf(project)) {
+    const first = pristineClips.find((entry) => entry.id === clip.id);
+    if (first === undefined) continue;
+    const { type, styleId, options, transform, disabled } = structuredClone(first);
+    Object.assign(clip, { type, styleId, options, disabled });
+    clip.transform.rect = transform.rect;
+  }
+}
+
+/** Puts the element clips of `type` in the style of `manifest`, in the box the pack places them in; resolves to the first. */
+function usePack(project: SavedProjectData, type: string, manifest: Manifest): ElementClip {
+  const clips = clipsOf(project).filter((entry) => entry.type === type);
   const params = (manifest.params ?? []) as { key: string; default: unknown }[];
   const box = manifest.box as { width: number; height: number };
   const place = manifest.place as { x: number; y: number };
-  element.styleId = manifest.id;
-  element.options = Object.fromEntries(params.map((param) => [param.key, param.default])) as never;
-  element.rect = { x: place.x, y: place.y, width: box.width, height: box.height };
-  element.visible = true;
-  return element;
+  for (const clip of clips) {
+    clip.styleId = manifest.id;
+    clip.options = Object.fromEntries(params.map((param) => [param.key, param.default])) as never;
+    clip.transform.rect = { x: place.x, y: place.y, width: box.width, height: box.height };
+    clip.disabled = false;
+  }
+  return clips[0]!;
 }
 
 beforeAll(async () => {
@@ -105,14 +111,14 @@ beforeAll(async () => {
     true,
     () => undefined,
     (project) => {
-      pristineLayout = structuredClone(project.layout);
+      pristineClips = structuredClone(clipsOf(project));
       usePack(project, 'health', HEALTH);
       usePack(project, 'combo', COMBO);
       usePack(project, 'hitError', HIT_ERROR);
     },
   );
   // Every test starts from this layout: without it the set-up failed and no test can be trusted.
-  if (pristineLayout === undefined) throw new Error('The set-up did not keep the first layout.');
+  if (pristineClips === undefined) throw new Error('The set-up did not keep the first layout.');
   await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
 }, 300_000);
 
@@ -227,16 +233,14 @@ describeWithFfmpeg('an export of the project', () => {
 
 describe('a parameter changed in the inspector', () => {
   it('changes what the pack draws', async () => {
-    const element = (await savedProject(page)).project.layout.elements.find(
-      (entry) => entry.type === 'combo',
-    )!;
-    await selectElement(page, element.id);
+    const element = (await savedElementClips(page)).find((entry) => entry.type === 'combo')!;
+    await selectClip(page, element.id);
     const at = await moment(5000);
     const before = await previewPixels(page, at);
     await page.fill('[data-field="option-size"]', '40');
     await page.press('[data-field="option-size"]', 'Enter');
     await savedProjectWhen(page, (project) =>
-      project.project.layout.elements.some(
+      clipsOf(project.project).some(
         (entry) => entry.id === element.id && entry.options.size === 40,
       ),
     );
@@ -420,15 +424,7 @@ describe('a pack of the later additions to the format', () => {
       () => undefined,
       (project) => {
         restoreLayout(project);
-        const element = usePack(project, 'keys', NEW_FORMAT, 'keys');
-        // The element's clips on the time line carry their own box; take the layout's.
-        for (const track of project.timeline.video) {
-          for (const clip of track.clips) {
-            if (clip.kind === 'element' && clip.elementId === element.id) {
-              clip.transform.rect = null;
-            }
-          }
-        }
+        usePack(project, 'keys', NEW_FORMAT);
       },
     );
     await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
@@ -438,9 +434,9 @@ describe('a pack of the later additions to the format', () => {
   }, 300_000);
 
   it('has no pack of an earlier test in the project', async () => {
-    const packs = (await savedProject(page)).project.layout.elements
-      .filter((element) => element.styleId.startsWith('example:'))
-      .map((element) => element.styleId);
+    const packs = (await savedElementClips(page))
+      .filter((clip) => clip.styleId.startsWith('example:'))
+      .map((clip) => clip.styleId);
     expect(packs).toEqual([NEW_FORMAT.id]);
   });
 
@@ -491,14 +487,14 @@ describe('a pack of the later additions to the format', () => {
     };
     const spaced = ink(frame);
     expect(spaced).toBeGreaterThan(300);
-    const element = (await savedProject(page)).project.layout.elements.find(
+    const element = (await savedElementClips(page)).find(
       (entry) => entry.styleId === NEW_FORMAT.id,
     )!;
-    await selectElement(page, element.id);
+    await selectClip(page, element.id);
     const choose = async (value: string): Promise<void> => {
       await page.click(`[data-segmented="option-separator"] [data-value="${value}"]`);
       await savedProjectWhen(page, (project) =>
-        project.project.layout.elements.some(
+        clipsOf(project.project).some(
           (entry) => entry.id === element.id && entry.options.separator === value,
         ),
       );
@@ -822,14 +818,7 @@ describe('a pack that fits groups, and draws plates and strokes of every alignme
       () => undefined,
       (project) => {
         restoreLayout(project);
-        const element = usePack(project, 'keys', FITTING, 'keys');
-        for (const track of project.timeline.video) {
-          for (const clip of track.clips) {
-            if (clip.kind === 'element' && clip.elementId === element.id) {
-              clip.transform.rect = null;
-            }
-          }
-        }
+        usePack(project, 'keys', FITTING);
       },
     );
     await waitForPreview(page, (now) => now.ready && now.exact, 120_000);

@@ -12,11 +12,12 @@ import {
   BUILTIN_LAYOUT_PRESETS,
   BUILTIN_STYLES,
   createRules,
-  defaultLayout,
   modsFilterFromOptions,
   parseBeatmap,
   processBeatmap,
 } from '@ord/core';
+import { elementClipsOf } from '@ord/core/edit';
+import type { EditTimeline } from '@ord/core/edit';
 import type { IpcChannel, IpcRequest, IpcResult, OrdBridge, OsuScore, Replay } from '@ord/core';
 import { osuFile } from '../../../test-support/osu-file.ts';
 import { SAMPLE_USER, sampleScore } from '../../../test-support/scene-data.ts';
@@ -117,14 +118,19 @@ function feed(ord: Pick<OrdBridge, 'invoke'>, notice?: (message: string) => void
   return fed;
 }
 
+/** `timeline` without its cards and failure effects. */
+function withoutScenes(timeline: EditTimeline): EditTimeline {
+  return {
+    ...timeline,
+    video: timeline.video.map((track) => ({
+      ...track,
+      clips: track.clips.filter((clip) => clip.kind !== 'scene' && clip.kind !== 'fail'),
+    })),
+  };
+}
+
 const WITH_SCENES = newTimeline();
-const NO_SCENES = {
-  ...WITH_SCENES,
-  video: WITH_SCENES.video.map((track) => ({
-    ...track,
-    clips: track.clips.filter((clip) => clip.kind !== 'scene' && clip.kind !== 'fail'),
-  })),
-};
+const NO_SCENES = withoutScenes(WITH_SCENES);
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -286,29 +292,36 @@ describe('a job’s online data', () => {
       ],
     };
     const showcase = BUILTIN_LAYOUT_PRESETS.find((preset) => preset.id === 'builtin:showcase')!;
-    const boards = applyBuiltinLayoutPreset(showcase, BUILTIN_STYLES).layout;
+    const boards = withoutScenes(
+      newTimeline(applyBuiltinLayoutPreset(showcase, BUILTIN_STYLES).tracks),
+    );
     // The leaderboard with avatars: every player's.
-    expect(drawnAvatars(online, boards, NO_SCENES)).toEqual(online.avatars);
+    expect(drawnAvatars(online, boards)).toEqual(online.avatars);
     // Its avatars off, and no other element with a picture: none.
     const off = structuredClone(boards);
-    for (const element of off.elements) {
-      if (element.type === 'leaderboard') element.options = { ...element.options, avatar: false };
-      if (element.type === 'mapInfo') element.visible = false;
+    for (const clip of elementClipsOf(off)) {
+      if (clip.type === 'leaderboard') clip.options = { ...clip.options, avatar: false };
+      if (clip.type === 'mapInfo') clip.disabled = true;
     }
-    expect(drawnAvatars(online, off, NO_SCENES)).toEqual([]);
+    expect(drawnAvatars(online, off)).toEqual([]);
     // The player info: the player's alone; scenes too.
-    const layout = defaultLayout();
-    const info = layout.elements.find((element) => element.type === 'playerInfo');
-    expect(info?.visible).toBe(true);
-    expect(drawnAvatars(online, layout, NO_SCENES)).toEqual([online.avatars[0]]);
-    info!.visible = false;
-    expect(drawnAvatars(online, layout, NO_SCENES)).toEqual([]);
-    const scenes = WITH_SCENES;
-    expect(drawnAvatars(online, layout, scenes)).toEqual([online.avatars[0]]);
+    const own = NO_SCENES;
+    expect(drawnAvatars(online, own)).toEqual([online.avatars[0]]);
+    const hidden = structuredClone(own);
+    for (const clip of elementClipsOf(hidden)) {
+      if (clip.type === 'playerInfo') clip.disabled = true;
+    }
+    expect(drawnAvatars(online, hidden)).toEqual([]);
+    // With the cards, which show it, the player's picture is drawn whatever the elements say.
+    const cards = structuredClone(WITH_SCENES);
+    for (const clip of elementClipsOf(cards)) {
+      if (clip.type === 'playerInfo') clip.disabled = true;
+    }
+    expect(drawnAvatars(online, cards)).toEqual([online.avatars[0]]);
   });
 });
 
-describe('the leaderboard follows the layout', () => {
+describe('the leaderboard follows the time line', () => {
   /** The website's answer for a request: a player per mods asked, so that boards differ by filter. */
   const boardFor = (request: { mods: string[] }) => {
     const text = request.mods.join('');
@@ -494,7 +507,7 @@ describe('the leaderboard follows the layout', () => {
     ).rejects.toThrow('The leaderboard could not be loaded for its filter: offline');
   });
 
-  it('gives a job the board of the layout of now: it loads it when it is another', async () => {
+  it('gives a job the board of the time line of now: it loads it when it is another', async () => {
     const website = bridge({
       leaderboard: (request) => (request.mods.length === 0 ? undefined : boardFor(request)),
     });
@@ -512,7 +525,7 @@ describe('the leaderboard follows the layout', () => {
     expect(online.leaderboard).toEqual(fed.sources?.leaderboard?.scores);
   });
 
-  it('shows a job the board as it is when the layout still asks for it', async () => {
+  it('shows a job the board as it is when the time line still asks for it', async () => {
     const website = bridge();
     website.release();
     const fed = feed(website.ord);

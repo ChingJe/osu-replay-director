@@ -9,11 +9,12 @@
 // test-results/e2e.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { ExportJob, ExportQueueItem, PlacedElement } from '@ord/core';
+import type { ExportJob, ExportQueueItem } from '@ord/core';
+import { elementClipsOf } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
-import { withLayout } from './edit-timeline.ts';
+import { elementLooksOf, soundsOf, withElementClips, withoutClips } from './edit-timeline.ts';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { makeMp4 } from '../test-support/videos.ts';
 import {
@@ -26,7 +27,7 @@ import {
 import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { closeOpenDialogs } from './media-panel.ts';
-import { addMediaElement } from './studio-elements.ts';
+import { addMediaElement, savedElementClip } from './studio-elements.ts';
 import { waitForPlayback } from './player.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import {
@@ -39,7 +40,7 @@ import {
   makeVideo,
   pixelAt,
 } from './test-videos.ts';
-import { savedProject, savedProjectWhen, layoutPresetNamed } from './saved.ts';
+import { layoutPresetNamed, savedProject } from './saved.ts';
 import { saveShot, keepShot } from './shots.ts';
 
 const DIFFICULTY = 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu';
@@ -83,37 +84,6 @@ async function openStudio(app: LaunchedApp): Promise<void> {
   await target.waitForSelector('.playback[data-studio]');
 }
 
-/** The elements of the layout the page keeps for the play, as the studio last saved it. */
-async function savedLayout(): Promise<PlacedElement[]> {
-  return (await savedProject(page)).project.layout.elements;
-}
-
-/** Waits until the project keeps element `id` matching `check`. */
-async function savedElement(id: string, check: string): Promise<void> {
-  await savedProjectWhen(page, (saved) => {
-    const element = saved.project.layout.elements.find((entry) => entry.id === id);
-    return element !== undefined && JSON.stringify(element).includes(check);
-  });
-}
-
-/** Sets the selected element's box with the inspector's fields, then waits for the project. */
-async function placeBox(id: string): Promise<void> {
-  await page.evaluate((box) => {
-    for (const [field, value] of [
-      ['transform-x', box.x],
-      ['transform-y', box.y],
-      ['transform-width', box.width],
-      ['transform-height', box.height],
-    ] as const) {
-      const input = document.querySelector(`[data-field="${field}"]`) as HTMLInputElement | null;
-      if (input === null) continue;
-      input.value = String(value);
-      input.dispatchEvent(new Event('change'));
-    }
-  }, BOX);
-  await savedElement(id, `"rect":${JSON.stringify(BOX)}`);
-}
-
 /** Queues an export of what the player shows through the export dialog, takes its job and cancels it. */
 async function playerJob(target: Page): Promise<ExportJob> {
   await target.keyboard.press('Control+KeyE');
@@ -123,7 +93,19 @@ async function playerJob(target: Page): Promise<ExportJob> {
   const state = await invoke(target, 'export.queue', {});
   const item = state.items.at(-1)!;
   await invoke(target, 'export.cancel', { id: item.id });
-  return item.job;
+  // The video's box is not an inspector field: the export shows it in `BOX`.
+  const job = structuredClone(item.job);
+  for (const clip of elementClipsOf(job.timeline)) {
+    if (clip.type === 'video') clip.transform.rect = { ...BOX };
+  }
+  return job;
+}
+
+/** `job` without the sound of the video clip `id` (the clip's sound is a clip of its own). */
+function silent(job: ExportJob, id: string): ExportJob {
+  const link = job.timeline.links.find((entry) => entry.clips.includes(id));
+  const sounds = new Set(link?.clips.filter((clip) => clip !== id));
+  return withoutClips(job, sounds);
 }
 
 /** `job` small and short enough to draw quickly, into `folder` as `name`. */
@@ -206,50 +188,26 @@ describeWithFfmpeg('the video element', () => {
   let id: string;
   const out = () => path.join(launched.tempDir, 'out');
 
-  it('is added in the studio, with a key frame from a third of the way in as its thumbnail', async () => {
-    // The recording has a sound, which the Media tab mixes in; this element is muted.
+  it('is added in the studio, with its sound on a sound track', async () => {
+    // The recording has a sound, which the Media tab puts on a sound track, linked to the video.
     id = await addMediaElement(launched, path.join(videos, 'Colours.mp4'));
-    await page.click('[data-segmented="option-audio"] [data-value="muted"]');
-    await savedProjectWhen(page, (saved) =>
-      saved.project.layout.elements.some(
-        (entry) => entry.id === id && entry.options.audio === 'muted',
-      ),
-    );
+    const sounds = soundsOf((await savedProject(page)).project.timeline, id);
+    expect(sounds).toHaveLength(1);
     // A codec not taken is refused, saying why, and the file stays.
     await answerImportDialog(launched.app, [path.join(videos, 'h265.mp4')]);
-    await page.click('[data-asset-pick="file"]');
+    await page.click('[data-studio="replace-file"]');
     // By its words: an earlier toast (the import of the map) can still be on the screen.
     await page.locator('.toast', { hasText: /converted/ }).waitFor({ timeout: 10_000 });
-    expect(await page.textContent('[data-field="option-file-name"]')).toBe('Colours.mp4');
-    await page.waitForSelector('.studio-file__thumb canvas[data-thumb="ready"]', {
-      timeout: 30_000,
-    });
-    // The thumbnail is the key frame at 0.6 s (30 % of the two seconds): the second colour, not the first.
-    const thumb = await page.evaluate(() => {
-      const canvas = document.querySelector(
-        '.studio-file__thumb canvas',
-      ) as HTMLCanvasElement | null;
-      const data = canvas
-        ?.getContext('2d')
-        ?.getImageData(canvas.width / 2, canvas.height / 2, 1, 1).data;
-      return data === undefined ? null : [...data].slice(0, 3);
-    });
-    expect(colourName(thumb!)).toBe('green');
-    await placeBox(id);
-    const element = (await savedLayout()).find((entry) => entry.id === id)!;
+    expect(await page.textContent('[data-file="name"]')).toBe('Colours.mp4');
+    const element = await savedElementClip(page, id);
     expect(element).toMatchObject({
       type: 'video',
       styleId: 'builtin:video.plain',
-      options: { fit: 'contain', loop: false, audio: 'muted', volume: 100 },
+      options: { fit: 'contain', loop: false },
     });
     expect(element.options.file).toMatch(/^(link-[0-9a-f]{32}|[0-9a-f]{64})$/);
     // The inspector shows its options.
-    for (const selector of [
-      '[data-segmented="option-fit"]',
-      '[data-switch="option-loop"]',
-      '[data-segmented="option-audio"]',
-      '[data-field="option-volume"]',
-    ]) {
+    for (const selector of ['[data-segmented="option-fit"]', '[data-switch="option-loop"]']) {
       await page.waitForSelector(selector, { state: 'attached' });
     }
     await shot('custom-video');
@@ -283,9 +241,11 @@ describeWithFfmpeg('the video element', () => {
     expect(job.look.assets.map((asset) => [asset.name, asset.type])).toEqual([
       ['Colours.mp4', 'mp4'],
     ]);
-    const first = await runExport(page, quick(job, out(), 'first'));
+    // Without the sound (it is mixed in below).
+    const quiet = silent(job, id);
+    const first = await runExport(page, quick(quiet, out(), 'first'));
     expect(first.error).toBeNull();
-    const second = await runExport(page, quick(job, out(), 'second'));
+    const second = await runExport(page, quick(quiet, out(), 'second'));
     expect(second.error).toBeNull();
     drawn = await drawnFrameHashes(page, first);
     expect(await drawnFrameHashes(page, second)).toEqual(drawn);
@@ -305,8 +265,8 @@ describeWithFfmpeg('the video element', () => {
   });
 
   it('holds its last frame when not looping, and draws a WebM the same', async () => {
-    const held = structuredClone(job);
-    const element = held.look.layout.elements.find((entry) => entry.id === id)!;
+    const held = silent(job, id);
+    const element = elementClipsOf(held.timeline).find((entry) => entry.id === id)!;
     element.options = { ...element.options, loop: false };
     const item = await runExport(page, quick(held, out(), 'held'));
     expect(item.error).toBeNull();
@@ -321,8 +281,8 @@ describeWithFfmpeg('the video element', () => {
     await answerImportDialog(launched.app, [path.join(videos, 'Colours.webm')]);
     const webm = await invoke(page, 'dialog.pickAsset', { types: ['mp4', 'webm'] });
     expect(webm).toMatchObject({ type: 'webm', name: 'Colours.webm' });
-    const other = structuredClone(job);
-    const swapped = other.look.layout.elements.find((entry) => entry.id === id)!;
+    const other = silent(job, id);
+    const swapped = elementClipsOf(other.timeline).find((entry) => entry.id === id)!;
     swapped.options = { ...swapped.options, file: webm!.sha256 };
     other.look.assets = [{ sha256: webm!.sha256, type: 'webm', name: 'Colours.webm' }];
     const vp9 = await runExport(page, quick(other, out(), 'webm'));
@@ -354,32 +314,30 @@ describeWithFfmpeg('the video element', () => {
     ]);
     await answerImportDialog(launched.app, [file]);
     const open = (await invoke(page, 'dialog.pickAsset', { types: ['mp4'] }))!;
-    const base = job.look.layout.elements.find((entry) => entry.id === id)!;
     /** The video over the whole frame, on top of everything (so the drawn frames are its). */
-    const whole = (elementId: string, loop: boolean): PlacedElement => ({
-      ...structuredClone(base),
-      id: elementId,
+    const whole = (track: string, loop: boolean) => ({
+      id: track,
+      type: 'video' as const,
+      styleId: 'builtin:video.plain',
       rect: { x: 0, y: 0, width: 1920, height: 1080 },
-      options: { ...base.options, file: open.sha256, fit: 'fill', loop, audio: 'muted' },
+      options: { file: open.sha256, fit: 'fill', loop, dim: 0 },
     });
-    const withVideo = (elements: PlacedElement[]): ExportJob => {
-      const copy = withLayout(job, (layout) => {
-        layout.elements = [...layout.elements.filter((entry) => entry.id !== id), ...elements];
-      });
+    const withVideo = (elements: ReturnType<typeof whole>[]): ExportJob => {
+      const copy = withElementClips(withoutClips(job, new Set([id])), elements);
       copy.look.assets = [{ sha256: open.sha256, type: 'mp4', name: 'Open groups.mp4' }];
       return copy;
     };
     // Played straight through (looping: once more from its start).
     const straight = await runExport(
       page,
-      quick(withVideo([whole('custom-90', true)]), out(), 'open'),
+      quick(withVideo([whole('whole-90', true)]), out(), 'open'),
     );
     expect(straight.error).toBeNull();
     // With an element beneath it that holds the last frame, the decoder starts again for every
     // frame once the video has looped, reaching each frame from where it can start.
     const seeking = await runExport(
       page,
-      quick(withVideo([whole('custom-91', false), whole('custom-90', true)]), out(), 'open-seek'),
+      quick(withVideo([whole('whole-91', false), whole('whole-90', true)]), out(), 'open-seek'),
     );
     expect(seeking.error).toBeNull();
     // The video is what is drawn, however its frames were reached.
@@ -391,10 +349,8 @@ describeWithFfmpeg('the video element', () => {
   });
 
   it('mixes in its sound only when asked, the same in every export', async () => {
-    const mixed = withLayout(job, (layout) => {
-      const element = layout.elements.find((entry) => entry.id === id)!;
-      element.options = { ...element.options, audio: 'mix', volume: 100 };
-    });
+    // The job as it is: the video's sound clip plays.
+    const mixed = job;
     const first = await runExport(page, quick(mixed, out(), 'mixed'));
     expect(first.error).toBeNull();
     const second = await runExport(page, quick(mixed, out(), 'mixed-again'));
@@ -439,7 +395,7 @@ describeWithFfmpeg('the video element', () => {
     }, file);
     await invoke(page, 'layoutPresets.exportFile', {
       id: stored.id,
-      parts: ['layout', 'theme', 'scenes', 'timeline', 'skin', 'cursor', 'export'],
+      parts: ['tracks', 'theme', 'scenes', 'timeline', 'skin', 'cursor', 'export'],
       author: '',
     });
 
@@ -460,7 +416,7 @@ describeWithFfmpeg('the video element', () => {
       });
       await other.page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
       const theirs = await playerJob(other.page);
-      expect(theirs.look.layout).toEqual(job.look.layout);
+      expect(elementLooksOf(theirs)).toEqual(elementLooksOf(job));
       expect(theirs.look.assets).toEqual(job.look.assets);
       const item = await runExport(
         other.page,

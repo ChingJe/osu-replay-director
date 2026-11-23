@@ -63,14 +63,18 @@ drawn at a lower resolution while the video plays; paused, it is the exported pi
 ## Elements and styles
 
 An **element** is one thing on the picture: the score, the combo, the leaderboard, the pp counter.
-The **Elements** tab adds back the ones the video does not show yet: click a row to select it,
-double-click it, press its **+** button or press Enter or Space to add it (the arrow keys move
-between rows), or drag it onto the picture or a track. **Text** adds your own words.
+Every element on the time line is a **clip** that owns its look. The **Elements** tab lists the
+ones the time line has no clip of yet: click a row to select it, double-click it, press its **+**
+button or press Enter or Space to add it (the arrow keys move between rows), or drag it onto the
+picture or a track. Adding makes a new track with a clip over the play, in the element's default
+style and place. **Text** adds your own words.
 Pictures and videos of your own are added from the **Media** tab.
 
-The inspector chooses the selected element's **Style** and the style's options, its place, size,
-turn and opacity, and the scenes it shows in. A style changes how the element looks, and the same
-element can be drawn in several styles. [Style packs](/guide/style-packs) explains how to get more.
+Select a clip, on the timeline or on the monitor, and the inspector chooses **its** Style and the
+style's options, and its transform (position, scale, turn, opacity, crop). Nothing is shared with
+other clips: splitting a clip copies its style, options and transform, and the two halves can then
+look different. A clip shows where it lies on the timeline; to hide it, disable it (Shift+E) or
+turn its track's eye off. [Style packs](/guide/style-packs) explains how to get more.
 
 The same goes for the cards: the intro cards (the player and the beatmap), the results card and the
 failure scene each have a style.
@@ -89,8 +93,8 @@ them (Global), the ones with the replay's mods (Same as replay) or the combinati
 
 ## Layout presets
 
-A **layout preset** saves a whole look: which elements are shown, where, in which styles, with the
-cards and the colours. The **Layouts** tab lists the built-in ones and your own, and applies one in a
+A **layout preset** saves a whole look: the element and sound tracks with every clip's style, options
+and place, with the cards and the colours (the tracks part is called **Elements & tracks**). The **Layouts** tab lists the built-in ones and your own, and applies one in a
 single step.
 
 - **Save current as layout preset…** keeps the current look.
@@ -108,7 +112,7 @@ bottom up, and a **clip** is a piece of a track.
 - **Background** holds the beatmap's picture, one clip under each scene. Select one to set its dim and
   blur.
 - **Playfield** holds the play, and the failure effect after a failed one.
-- The elements (the game's HUD, the widgets) have a track each.
+- The element clips (the game's HUD, the widgets) have a track each.
 - **Cards** holds the intro cards and the results.
 - **Overlays** holds your own text, pictures and videos.
 - Sound tracks hold the game's sound and your own sounds.

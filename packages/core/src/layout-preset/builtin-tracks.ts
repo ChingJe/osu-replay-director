@@ -8,6 +8,7 @@
  */
 
 import type { LayoutRect } from '../layout/resolution.ts';
+import { REPLAY_ELEMENT_TYPES } from '../edit/clips.ts';
 import { CLIP_DEFAULTS, foldered, restingTransform } from '../edit/element-tracks.ts';
 import { elementCategory } from '../edit/element-look.ts';
 import type { ElementCategory } from '../edit/element-look.ts';
@@ -49,7 +50,7 @@ function entryClip(entry: Readonly<BuiltinTrackEntry>): LayoutPresetElementClip 
     styleId,
     options: resolveOptions(style.options, entry.options ?? {}).values,
     anchor: 'auto',
-    replay: { offset: 0 },
+    replay: REPLAY_ELEMENT_TYPES.includes(entry.type) ? { offset: 0 } : null,
     media: { inPoint: 0, speed: 1 },
     transform: restingTransform(entry.rect),
     timing: {
@@ -101,4 +102,3 @@ export function builtinTracks(entries: readonly BuiltinTrackEntry[]): LayoutPres
     links: [],
   };
 }
-

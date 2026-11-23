@@ -1,13 +1,12 @@
 // End-to-end check of the rows of the studio's Elements tab, as the Media tab's rows are: a click
 // selects a row and adds nothing; a double click, the row's + button and Enter add the element;
-// a drag still places it. A synthetic map played by Auto, with the "No HUD" layout preset so that
+// a drag still places it. The tab lists the element types that have no clip on the timeline. A synthetic map played by Auto, with the "No HUD" layout preset so that
 // the built-in elements are all rows to add.
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
-import { savedProject } from './saved.ts';
-import { openAutoStudio } from './studio-elements.ts';
+import { openAutoStudio, savedElementClips } from './studio-elements.ts';
 import { saveShot } from './shots.ts';
 
 let launched: LaunchedApp;
@@ -15,9 +14,9 @@ let page: Page;
 
 const row = (type: string) => `[data-studio="library"] [data-add="${type}"]`;
 
-/** The ids of the layout's elements in the saved project. */
+/** The types of the element clips on the time line of the saved project. */
 async function elementIds(): Promise<string[]> {
-  return (await savedProject(page)).project.layout.elements.map((element) => element.id);
+  return (await savedElementClips(page)).map((clip) => clip.type);
 }
 
 beforeAll(async () => {

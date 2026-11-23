@@ -111,7 +111,7 @@ describe('fades of the clips', () => {
     expect(fades(result.timeline, 'v1')).toEqual([500, 0]);
     expect(fades(result.timeline, 'm1')).toEqual([0, 0]);
     expect(result.label).toBe(
-      'Set fade in of ‘video’ (not linked: no linked clip starts and ends with it)',
+      'Set fade in of ‘Video’ (not linked: no linked clip starts and ends with it)',
     );
     const shorter = ok(scenario(), {
       op: 'trim',

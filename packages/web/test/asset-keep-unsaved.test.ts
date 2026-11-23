@@ -4,17 +4,11 @@
  * nothing uses while something is not written.
  */
 import { describe, expect, it } from 'vitest';
-import {
-  DEFAULT_YOUTUBE_TEMPLATES,
-  builtinSceneChoices,
-  defaultLayout,
-  newThumbnailDesign,
-} from '@ord/core';
+import { DEFAULT_YOUTUBE_TEMPLATES, builtinSceneChoices, newThumbnailDesign } from '@ord/core';
 import { pageAssetKeep, removeUnusedAssets, unusedAssets } from '../src/project/asset-keep.ts';
 import { loadPrefs, savePrefs } from '../src/prefs/prefs-store.ts';
-import { addCustomElement, setOption } from '../src/project/layout-edit.ts';
 import { flushProjects, saveProject } from '../src/project/project-files.ts';
-import { newTimeline } from './project-fixtures.ts';
+import { newTimeline, withElement } from './project-fixtures.ts';
 
 const hash = (c: string): string => c.repeat(64);
 
@@ -33,8 +27,7 @@ function failingPage(calls: string[] = []): void {
 describe('the files the page keeps while it holds unwritten changes', () => {
   it('are those a project that could not be written uses, and those of the settings in memory', async () => {
     failingPage();
-    const added = addCustomElement(defaultLayout(), 'image')!;
-    const layout = setOption(added.layout, added.id, 'file', hash('a'));
+    const timeline = withElement(newTimeline(), 'image', hash('a')).timeline;
     saveProject(
       '111111111111',
       {
@@ -48,10 +41,9 @@ describe('the files the page keeps while it holds unwritten changes', () => {
         createdAt: 0,
       },
       {
-        layout,
         theme: null,
         scenes: builtinSceneChoices(),
-        timeline: newTimeline(),
+        timeline,
         thumbnail: newThumbnailDesign(),
         youtube: { ...DEFAULT_YOUTUBE_TEMPLATES },
       },

@@ -375,7 +375,9 @@ export function layLayoutPresetTracks(
     owner.transitions.push({ ...saved, id: fresh(saved.id), at });
   }
   settleTimelineTransitions(result);
-  const usedGroups = new Set([...videoOut, ...audioOut].flatMap((track) => (track.group === null ? [] : [track.group])));
+  const usedGroups = new Set(
+    [...videoOut, ...audioOut].flatMap((track) => (track.group === null ? [] : [track.group])),
+  );
   result.groups = [...result.groups, ...groups.filter((group) => usedGroups.has(group.id))];
   // A link joins the clips of it that were placed (the clips are placed by their own anchors, and
   // one may be unplaced); fewer than two of them and it is not made.

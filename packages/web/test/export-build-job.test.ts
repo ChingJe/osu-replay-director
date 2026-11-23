@@ -1,7 +1,13 @@
 import { EMPTY_ONLINE, sampleOnline } from '../../../test-support/scene-data.ts';
 import { describe, expect, it } from 'vitest';
-import { CLASSIC_THEME, builtinSceneChoices, checkExportJob, defaultLayout } from '@ord/core';
-import type { ExportSource, VideoLayout } from '@ord/core';
+import {
+  CLASSIC_THEME,
+  DEFAULT_PRESET_TRACKS,
+  builtinSceneChoices,
+  checkExportJob,
+} from '@ord/core';
+import type { ExportSource } from '@ord/core';
+import { elementClipsOf } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts } from '@ord/core/edit';
 import {
   DEFAULT_PROGRAM_SETTINGS,
@@ -15,6 +21,7 @@ import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import { skinOfPrefs } from '../src/project/project.ts';
 import type { StudioProject } from '../src/project/project.ts';
 import type { Prefs } from '../src/prefs/prefs.ts';
+import { withElement } from './project-fixtures.ts';
 
 /** A play from 1 s to 61 s at DT's rate. */
 const FACTS: PlayFacts = {
@@ -35,22 +42,21 @@ const auto: ExportSource = {
   utcOffset: 540,
 };
 
-/** A project with `layout` and the time line of `segments` (the cards and the failure as `program` says). */
+/** A project with `tracks` and the time line of `segments` (the cards and the failure as `program` says). */
 function project(
   segments: Segment[] = [],
-  layout: VideoLayout = defaultLayout(),
+  tracks: typeof DEFAULT_PRESET_TRACKS = DEFAULT_PRESET_TRACKS,
   program: Partial<ProgramSettings> = {},
   frameMs = 1000 / 60,
   facts: PlayFacts = FACTS,
 ): ProjectVideo & Pick<StudioProject, 'skinId' | 'gameplay'> & { timeline: EditTimeline } {
   return {
-    layout,
     theme: null,
     scenes: builtinSceneChoices(),
     ...skinOfPrefs(DEFAULT_PREFS),
     timeline: programTimeline(
       { ...DEFAULT_PROGRAM_SETTINGS, ...program, segments },
-      { layout, facts, frameMs },
+      { tracks, facts, frameMs },
     ),
   };
 }
@@ -134,17 +140,9 @@ describe('buildExportJob', () => {
       { start: 1000, end: 5000 },
       { start: 9000, end: 12_000 },
     ];
-    const layout = defaultLayout();
-    layout.elements.find((element) => element.id === 'pp')!.visible = false;
-    layout.elements.find((element) => element.id === 'keys')!.rect = {
-      x: 1,
-      y: 2,
-      width: 3,
-      height: 4,
-    };
     // A project made with these settings has their scenes.
     const made = {
-      ...project(segments, layout, {}, 1000 / 120),
+      ...project(segments, DEFAULT_PRESET_TRACKS, {}, 1000 / 120),
       scenes: builtinSceneChoices(),
       ...skinOfPrefs(prefs),
     };
@@ -160,7 +158,6 @@ describe('buildExportJob', () => {
       ignoreBeatmapColours: false,
       ignoreBeatmapSkin: true,
     });
-    expect(job.look.layout).toEqual(layout);
     expect(job.look.theme).toEqual({ ...CLASSIC_THEME, accent: '#ff0000' });
     expect(job.look.scenes.playerCard.styleId).toBe('builtin:playerCard.arc');
     expect(job.look.scenes.beatmapCard.styleId).toBe('builtin:beatmapCard.arc');
@@ -217,13 +214,13 @@ describe('buildExportJob', () => {
       .find((track) => track.id === 'playfield')!
       .clips.find((clip) => clip.kind === 'playfield')!;
     if (gameplay.kind === 'playfield') gameplay.outPoint = 2;
-    job.look.layout.elements.find((element) => element.id === 'pp')!.visible = false;
+    elementClipsOf(job.timeline)[0]!.disabled = true;
     job.video.motionBlur.frames = 3;
     const before = input.timeline.video
       .find((track) => track.id === 'playfield')!
       .clips.find((clip) => clip.kind === 'playfield')!;
     expect(before.kind === 'playfield' && before.outPoint).not.toBe(2);
-    expect(input.layout.elements.find((element) => element.id === 'pp')!.visible).toBe(true);
+    expect(elementClipsOf(input.timeline)[0]!.disabled).toBe(false);
     expect(DEFAULT_PREFS.export.video.motionBlur.frames).toBe(8);
   });
 
@@ -253,27 +250,18 @@ describe('buildExportJob', () => {
     expect(job.look.gameplay).not.toBe(kept.gameplay);
   });
 
-  it('makes the video of the project alone: its elements and clips as they are', () => {
+  it('makes the video of the project alone: its clips as they are', () => {
     const made = project();
     const job = buildExportJob({ source: replay, prefs: DEFAULT_PREFS, project: made });
     expect(checkExportJob(job)).toBeNull();
-    expect(
-      job.look.layout.elements.filter((element) => element.visible).map((element) => element.id),
-    ).toEqual(made.layout.elements.filter((e) => e.visible).map((e) => e.id));
     expect(job.timeline).toEqual(made.timeline);
   });
 
-  it("lists the files of the layout's pictures, by their kind and name", () => {
+  it('lists the files of the pictures on the time line, by their kind and name', () => {
     const sha256 = 'a'.repeat(64);
-    const layout = defaultLayout();
-    layout.elements.push({
-      ...layout.elements.find((element) => element.id === 'pp')!,
-      id: 'custom-1',
-      type: 'image',
-      styleId: 'builtin:image.plain',
-      options: { file: sha256, fit: 'cover' },
-      rect: { x: 10, y: 10, width: 200, height: 100 },
-    });
+    const withPicture = project();
+    const picture = withElement(withPicture.timeline, 'image', sha256);
+    withPicture.timeline = picture.timeline;
     const assets = new Map([
       [
         sha256,
@@ -290,7 +278,7 @@ describe('buildExportJob', () => {
     const job = buildExportJob({
       source: replay,
       prefs: DEFAULT_PREFS,
-      project: project([], layout),
+      project: withPicture,
       assets,
     });
     expect(job.look.assets).toEqual([{ sha256, type: 'gif', name: 'wave.gif' }]);
@@ -299,40 +287,35 @@ describe('buildExportJob', () => {
     const gone = buildExportJob({
       source: replay,
       prefs: DEFAULT_PREFS,
-      project: project([], layout),
+      project: withPicture,
     });
     expect(gone.look.assets).toEqual([{ sha256, type: 'png', name: 'aaaaaaaaaaaa…' }]);
     expect(checkExportJob(gone)).toBeNull();
     expect(
       buildExportJob({ source: replay, prefs: DEFAULT_PREFS, project: project() }).look.assets,
     ).toEqual([]);
-    // A hidden element's file is listed too: a clip of the time line can show it.
-    layout.elements.at(-1)!.visible = false;
+    // A disabled clip's file is listed too: the clip can be switched on again.
+    const hiddenProject = project();
+    hiddenProject.timeline = structuredClone(withPicture.timeline);
+    elementClipsOf(hiddenProject.timeline).find((clip) => clip.id === picture.id)!.disabled = true;
     const hidden = buildExportJob({
       source: replay,
       prefs: DEFAULT_PREFS,
-      project: project([], layout),
+      project: hiddenProject,
       assets,
     });
     expect(hidden.look.assets).toEqual([{ sha256, type: 'gif', name: 'wave.gif' }]);
     expect(checkExportJob(hidden)).toBeNull();
   });
 
-  it('lists a video the library lost as a file of a kind the video element takes', () => {
+  it('lists a video the library lost as a file of a kind a video clip takes', () => {
     const sha256 = 'c'.repeat(64);
-    const layout = defaultLayout();
-    layout.elements.push({
-      ...layout.elements.find((element) => element.id === 'pp')!,
-      id: 'custom-2',
-      type: 'video',
-      styleId: 'builtin:video.plain',
-      options: { file: sha256, fit: 'contain', loop: true, audio: 'muted', volume: 100, dim: 0 },
-      rect: { x: 10, y: 10, width: 200, height: 100 },
-    });
+    const withVideo = project();
+    withVideo.timeline = withElement(withVideo.timeline, 'video', sha256).timeline;
     const gone = buildExportJob({
       source: replay,
       prefs: DEFAULT_PREFS,
-      project: project([], layout),
+      project: withVideo,
     });
     // Missing files do not stop a job: the export draws the placeholder where the video shows.
     expect(gone.look.assets).toEqual([{ sha256, type: 'mp4', name: 'cccccccccccc…' }]);
@@ -347,7 +330,7 @@ describe('buildExportJob', () => {
       project: project(),
       online,
     });
-    // The default layout and scenes draw the player's picture alone (the player info, the cards).
+    // The default look and scenes draw the player's picture alone (the player info, the cards).
     expect(job.online).toEqual({ ...online, avatars: [online.avatars[0]] });
     expect(checkExportJob(job)).toBeNull();
     job.online!.leaderboard![0]!.pp = 1;

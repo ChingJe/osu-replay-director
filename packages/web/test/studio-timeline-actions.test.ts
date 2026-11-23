@@ -3,7 +3,6 @@
  * what the monitor names a frame of the plan.
  */
 import { describe, expect, it } from 'vitest';
-import { defaultLayout, jobElements } from '@ord/core';
 import { framePlanAt, linkOf } from '@ord/core/edit';
 import { frameCard, frameName, playTimeOf } from '../src/studio/frame-name.ts';
 import {
@@ -24,7 +23,6 @@ import { FACTS, newState, newTimeline, SKIN_LOOK } from './project-fixtures.ts';
 
 function project(): StudioProject {
   return {
-    layout: defaultLayout(),
     theme: null,
     scenes: {} as StudioProject['scenes'],
     timeline: newTimeline(),
@@ -32,7 +30,6 @@ function project(): StudioProject {
     loudness: null,
     ...SKIN_LOOK,
     layoutPresetId: null,
-    edited: false,
     thumbnail: {} as StudioProject['thumbnail'],
     media: [],
     youtube: {} as StudioProject['youtube'],
@@ -190,7 +187,10 @@ describe('a group row', () => {
               name: null,
               fadeInMs: 0,
               fadeOutMs: 0,
-              elementId: 'pp',
+              type: 'pp',
+              styleId: 'builtin:pp.classic',
+              options: {},
+              anchor: 'auto',
               duration: 2000,
               replay: null,
               media: { inPoint: 0, speed: 1 },
@@ -343,7 +343,6 @@ describe('the picture of a frame', () => {
     facts: FACTS,
     preview: true,
     frameMs: 1000 / 60,
-    elements: jobElements(defaultLayout(), []),
     offline: new Map<string, string>(),
     resolvedRects: new Map(),
   };

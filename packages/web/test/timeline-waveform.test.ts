@@ -291,10 +291,6 @@ describe('where a clip’s sound comes from', () => {
   const video = { sha256: 'b'.repeat(64), type: 'mp4', name: 'cam.mp4' } as const;
   const env: WaveEnvironment = {
     songUrl: 'osu://set/song.mp3',
-    elements: new Map([
-      ['cam', { type: 'video', asset: video }],
-      ['plain', { type: 'video', asset: null }],
-    ]),
   };
   const common = {
     id: 'c',
@@ -338,22 +334,19 @@ describe('where a clip’s sound comes from', () => {
     expect(waveSourceOf(file, env)!.key).toContain(asset.sha256);
   });
 
-  it('is the video file of a video element for its sound, and nothing where there is no file', () => {
-    const element = (elementId: string) =>
-      ({
-        ...common,
-        kind: 'media',
-        source: { kind: 'element', elementId },
-        inPoint: 0,
-        duration: 1000,
-        stream: 0,
-        loop: false,
-        speed: 1,
-        keepPitch: true,
-      }) as unknown as AudioClip;
-    expect(waveSourceOf(element('cam'), env)!.key).toContain(video.sha256);
-    expect(waveSourceOf(element('plain'), env)).toBeNull();
-    expect(waveSourceOf(element('gone'), env)).toBeNull();
+  it('is the video file of a video clip for its sound, and nothing for a failure sound', () => {
+    const sound = {
+      ...common,
+      kind: 'media',
+      source: { kind: 'asset', asset: video },
+      inPoint: 0,
+      duration: 1000,
+      stream: 0,
+      loop: false,
+      speed: 1,
+      keepPitch: true,
+    } as unknown as AudioClip;
+    expect(waveSourceOf(sound, env)!.key).toContain(video.sha256);
     const fail = {
       ...common,
       kind: 'gameplayAudio',

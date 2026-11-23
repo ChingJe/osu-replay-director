@@ -324,13 +324,7 @@ export class GameRenderer {
     this.playfieldAt = video.playfield ?? null;
     if (!this.hud.retarget(video)) {
       const old = this.hud;
-      const hud = new Hud(
-        this.textures,
-        this.skinIni,
-        this.hitWindows,
-        video,
-        this.background,
-      );
+      const hud = new Hud(this.textures, this.skinIni, this.hitWindows, video, this.background);
       hud.setShown(old.container.visible);
       this.stage.addChildAt(hud.below, this.stage.getChildIndex(old.below));
       this.stage.addChildAt(hud.container, this.stage.getChildIndex(old.container));
@@ -414,9 +408,7 @@ export class GameRenderer {
     if (this.playfieldAt === null) return;
     const rect = this.playfieldAt(time);
     const next =
-      rect === null
-        ? this.base
-        : computeLayout(this.frame.width, this.frame.height, rect);
+      rect === null ? this.base : computeLayout(this.frame.width, this.frame.height, rect);
     if (sameLayout(next, this.layout)) return;
     this.layout = next;
     this.placeLayout(this.fit.resolution, this.fit.scale, false);

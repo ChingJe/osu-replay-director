@@ -43,10 +43,7 @@ export const ALIGN_LABELS: Readonly<Record<TransitionAlign, string>> = {
 };
 
 /** What a transition is on, in words: "cut in Playfield", "start of Beatmap card". */
-export function transitionPlace(
-  window: Readonly<TransitionWindow>,
-  trackName: string,
-): string {
+export function transitionPlace(window: Readonly<TransitionWindow>, trackName: string): string {
   const { at } = window.transition;
   if (at.edge === 'join') return `cut in ${trackName}`;
   const clip = window.left ?? window.right;

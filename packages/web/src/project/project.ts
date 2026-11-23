@@ -122,13 +122,7 @@ export interface StudioProject {
  */
 export type ProjectLook = Pick<
   StudioProject,
-  | 'theme'
-  | 'scenes'
-  | 'skinId'
-  | 'gameplay'
-  | 'layoutPresetId'
-  | 'thumbnail'
-  | 'youtube'
+  'theme' | 'scenes' | 'skinId' | 'gameplay' | 'layoutPresetId' | 'thumbnail' | 'youtube'
 >;
 
 /** The skin and gameplay look a new project takes: the player's choices now. */

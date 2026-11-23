@@ -24,7 +24,6 @@ describe('timelineAssets', () => {
         audioTrack('a2', [media('m3', 0, 500, { source: { kind: 'asset', asset: TONE } })], {
           muted: true,
         }),
-        audioTrack('a3', [media('m4', 0, 500, { source: { kind: 'element', elementId: 'x' } })]),
       ],
     });
     expect(timelineAssets(built)).toEqual([TONE, MUSIC]);

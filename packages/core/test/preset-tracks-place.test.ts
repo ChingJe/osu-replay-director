@@ -1,16 +1,13 @@
+import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
 import { describe, expect, it } from 'vitest';
-import { buildEditTimeline } from '../src/edit/build-timeline.ts';
 import type { EditTimeline, ElementClip, VideoTrack } from '../src/edit/edit-timeline.ts';
 import { editTimelineProblem } from '../src/edit/check-edit-timeline.ts';
 import { applyEdit } from '../src/edit/ops/apply-edit.ts';
 import type { EditContext, TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
 import {
   layLayoutPresetTracks,
-  withCategoryFolders,
-  withLayoutPresetTracks,
   withoutLayoutPresetTracks,
 } from '../src/edit/preset-tracks-place.ts';
-import { reconcileElementClips } from '../src/edit/reconcile.ts';
 import { ALWAYS_SEEN } from '../../../test-support/always-seen.ts';
 import { layoutPresetTracksOf, savableTree } from '../src/edit/preset-tracks-save.ts';
 import type { TracksSelection } from '../src/edit/preset-tracks-save.ts';
@@ -19,58 +16,47 @@ import type {
   LayoutPresetTracks,
   LayoutPresetVideoTrack,
 } from '../src/edit/preset-tracks.ts';
-import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
+import { DEFAULT_PRESET_TRACKS } from '../src/layout-preset/builtin-layout-presets.ts';
 import type { TimelineRules } from '../src/edit/rules.ts';
-import type { VideoLayout } from '../src/layout/layout.ts';
-import { addedElement, facts, fullSelection, layoutWithMedia } from './edit-fixtures.ts';
 import type { PlayFacts } from '../src/edit/play-facts.ts';
+import { audioTrack, facts, fullSelection, media, transform } from './edit-fixtures.ts';
+import { BARE_TRACKS, PROJECT_TRACKS, projectOf, rules } from './project-fixtures.ts';
 
-const LAYOUT: VideoLayout = layoutWithMedia();
-LAYOUT.elements.push(addedElement('custom-note', 'text'));
-const BOXES: Record<string, { x: number; y: number; width: number; height: number }> = {
-  'custom-video': { x: 1300, y: 700, width: 320, height: 180 },
-  'custom-text': { x: 100, y: 80, width: 320, height: 180 },
-  'custom-note': { x: 700, y: 400, width: 200, height: 100 },
-};
-for (const element of LAYOUT.elements) element.rect = BOXES[element.id] ?? element.rect;
-
-const BOX = { x: 100, y: 100, width: 320, height: 180 };
 const CONTEXT: EditContext = {
   facts: facts({}),
   frameMs: 20,
+  styles: BUILTIN_STYLES,
+  boxOnStyleChange: () => 'keep' as const,
   mediaLengths: new Map(),
-  resolvedRects: new Map(LAYOUT.elements.map((element) => [element.id, element.rect ?? BOX])),
+  resolvedRects: new Map(),
 };
 
-function rules(change: (rules: TimelineRules) => void = () => {}): TimelineRules {
-  const copy = structuredClone(DEFAULT_TIMELINE_RULES) as TimelineRules;
-  change(copy);
-  return copy;
-}
-
 function build(
-  tracks: LayoutPresetTracks | null,
-  options: { facts?: PlayFacts; rules?: TimelineRules; layout?: VideoLayout } = {},
+  tracks: Readonly<LayoutPresetTracks> = PROJECT_TRACKS,
+  options: { facts?: PlayFacts; rules?: TimelineRules } = {},
 ): EditTimeline {
-  return buildEditTimeline({
-    rules: options.rules ?? rules(),
-    layout: options.layout ?? LAYOUT,
-    tracks,
-    facts: options.facts ?? CONTEXT.facts,
-  });
+  return projectOf(tracks, { facts: options.facts ?? CONTEXT.facts, rules: options.rules });
 }
 
 /** A time line of the cards and the play only, as a layout preset is laid on. */
 function structure(options: { facts?: PlayFacts; rules?: TimelineRules } = {}): EditTimeline {
-  const bare: VideoLayout = {
-    ...LAYOUT,
-    elements: LAYOUT.elements.filter((element) => element.type === 'playfield'),
-  };
-  return build(null, { ...options, layout: bare });
+  return build(BARE_TRACKS, options);
+}
+
+/** The project with a sound clip of a file linked to its video clip, on a track of its own. */
+function withVoice(): EditTimeline {
+  const timeline = build();
+  const video = clipOf(timeline, 'video-1');
+  timeline.audio.push(
+    audioTrack('voice', [media('voice-1', video.start, video.duration)], { name: 'Voice' }),
+  );
+  timeline.links.push({ id: 'link-video-1', clips: ['video-1', 'voice-1'], fadesLinked: true });
+  timeline.links.sort((a, b) => (a.id < b.id ? -1 : 1));
+  return timeline;
 }
 
 function edit(timeline: EditTimeline, change: TimelineEdit): EditTimeline {
-  const result = applyEdit(timeline, LAYOUT, change, CONTEXT);
+  const result = applyEdit(timeline, change, CONTEXT);
   if (!result.ok) throw new Error(`refused: ${result.reason}`);
   return result.timeline;
 }
@@ -81,8 +67,7 @@ function save(
 ): LayoutPresetTracks {
   const result = layoutPresetTracksOf({
     timeline,
-    layout: LAYOUT,
-    selection: pick(fullSelection(savableTree(timeline, LAYOUT))),
+    selection: pick(fullSelection(savableTree(timeline))),
     keepKeyframes: true,
     context: CONTEXT,
   });
@@ -108,95 +93,76 @@ const clipOf = (timeline: EditTimeline, id: string): ElementClip =>
 
 describe('a new time line from saved tracks', () => {
   it('is the time line the tracks were saved from, for the same play', () => {
-    const original = build(null);
+    const original = build();
     expect(build(save(original))).toEqual(original);
   });
 
   it('keeps the layout preset’s groups, links and settings through JSON', () => {
-    let original = build(null);
+    let original = withVoice();
     original = edit(original, {
       op: 'setGroup',
       group: 'overlays',
       patch: { locked: true },
     });
-    original = edit(original, { op: 'setTrack', track: 'element-25', patch: { locked: true } });
+    original = edit(original, { op: 'setTrack', track: 'note', patch: { locked: true } });
     const saved = JSON.parse(JSON.stringify(save(original))) as LayoutPresetTracks;
     const built = build(saved);
     expect(built).toEqual(original);
-    expect(built.links.find((link) => link.id === 'link-element-24-1')).toBeDefined();
+    expect(built.links.find((link) => link.id === 'link-video-1')).toBeDefined();
   });
 
   it('stretches a clip over the play to a longer play that fails, and keeps a fixed one in place', () => {
-    const original = build(null);
+    const original = build();
     // A clip 5 s into the play, 3 s long.
-    const note = clipOf(original, 'element-25-1');
+    const note = clipOf(original, 'note-1');
     note.start = 15_000;
     note.duration = 3000;
     const saved = save(original);
     const longer = facts({ end: 121_000 });
     const built = build(saved, { facts: longer });
-    const hud = clipOf(built, 'element-2-1');
+    const hud = clipOf(built, 'pp-1');
     expect([hud.start, hud.duration]).toEqual([10_000, 120_000]);
-    expect([clipOf(built, 'element-25-1').start, clipOf(built, 'element-25-1').duration]).toEqual([
+    expect([clipOf(built, 'note-1').start, clipOf(built, 'note-1').duration]).toEqual([
       15_000, 3000,
     ]);
-    expect(editTimelineProblem(built, { layout: LAYOUT, assets: [] })).toBeNull();
+    expect(editTimelineProblem(built, { looks: 'stored', assets: [] })).toBeNull();
     // The same layout preset on a failed play: the clip over the play ends at the fail, where
     // the replay does, not with the failure effect.
     const failed = build(saved, { facts: facts({ end: 31_000, failTime: 31_000 }) });
     const main = videoTrack(failed, 'playfield');
-    const failedHud = clipOf(failed, 'element-2-1');
+    const failedHud = clipOf(failed, 'pp-1');
     const fail = main.clips.find((clip) => clip.kind === 'fail')!;
     expect(failedHud.start + failedHud.duration).toBeCloseTo(fail.start, 6);
   });
 
-  it('gives a shown element with no saved clip its default track', () => {
-    const original = build(null);
-    // The text `custom-note` is not saved at all.
-    const saved = save(original, (all) => all);
-    const noNote = structuredClone(saved);
-    noNote.video = noNote.video.filter((track) => !('id' in track) || track.id !== 'element-26');
-    const built = build(noNote);
-    const note = built.video.find((track) =>
-      track.clips.some((clip) => clip.kind === 'element' && clip.elementId === 'custom-note'),
-    );
-    expect(note).toBeDefined();
-    // It starts and ends with the play, as a new time line's would.
-    const clip = note!.clips[0] as ElementClip;
-    expect([clip.start, clip.duration]).toEqual([10_000, 60_000]);
-    // With the element out of the layout, nothing is added.
-    const layout: VideoLayout = {
-      ...LAYOUT,
-      elements: LAYOUT.elements.filter((element) => element.id !== 'custom-note'),
-    };
-    expect(
-      build(noNote, { layout }).video.some((track) =>
-        track.clips.some((clip) => clip.kind === 'element' && clip.elementId === 'custom-note'),
-      ),
-    ).toBe(false);
+  it('lays a clip of a style this version does not have as it is, to be drawn in the default', () => {
+    const tracks = structuredClone(PROJECT_TRACKS) as LayoutPresetTracks;
+    const note = tracks.video.find((track) => 'id' in track && track.id === 'note')!;
+    if (!('clips' in note)) throw new Error('no clips');
+    note.clips[0]!.styleId = 'builtin:text.later';
+    const built = build(tracks);
+    expect(clipOf(built, 'note-1').styleId).toBe('builtin:text.later');
   });
 });
 
 describe('what a saved link keeps', () => {
   it('keep a link, with its fades setting, as the clips of it are placed on their own', () => {
-    const original = build(null);
-    original.links.find((link) => link.id === 'link-element-24-1')!.fadesLinked = false;
+    const original = withVoice();
+    original.links.find((link) => link.id === 'link-video-1')!.fadesLinked = false;
     const saved = JSON.parse(JSON.stringify(save(original))) as LayoutPresetTracks;
     expect(saved.links.map((link) => link.fadesLinked)).toEqual([false]);
     const built = build(saved, { rules: rules((r) => (r.intro.playerCard.enabled = false)) });
-    expect(built.links.find((link) => link.id === 'link-element-24-1')!.fadesLinked).toBe(false);
+    expect(built.links.find((link) => link.id === 'link-video-1')!.fadesLinked).toBe(false);
   });
 
   it('keep a link of several clips whole', () => {
-    const original = build(null);
-    const link = original.links.find((entry) => entry.id === 'link-element-24-1')!;
-    link.clips = [...link.clips, 'element-25-1'].sort();
+    const original = withVoice();
+    const link = original.links.find((entry) => entry.id === 'link-video-1')!;
+    link.clips = [...link.clips, 'note-1'].sort();
     const saved = JSON.parse(JSON.stringify(save(original))) as LayoutPresetTracks;
     expect(saved.links.map((entry) => entry.clips)).toEqual([link.clips]);
     const built = build(saved);
-    expect(built.links.find((entry) => entry.id === 'link-element-24-1')!.clips).toEqual(
-      link.clips,
-    );
+    expect(built.links.find((entry) => entry.id === 'link-video-1')!.clips).toEqual(link.clips);
   });
 });
 
@@ -220,10 +186,13 @@ describe('placing clips', () => {
         name: null,
         fadeInMs: 0,
         fadeOutMs: 0,
-        elementId: 'custom-note',
+        type: 'text',
+        styleId: 'builtin:text.plain',
+        options: {},
+        anchor: 'auto',
         replay: null,
         media: { inPoint: 0, speed: 1 },
-        transform: structuredClone(clipOf(build(null), 'element-25-1').transform),
+        transform: transform({ x: 700, y: 400, width: 200, height: 100 }),
         timing: { start: gameplayStart, end: { duration: 1000 } },
         ...clip,
       })),
@@ -245,7 +214,7 @@ describe('placing clips', () => {
   }
 
   const lay = (tracks: LayoutPresetTracks, base = structure()) =>
-    layLayoutPresetTracks(base, tracks, LAYOUT);
+    layLayoutPresetTracks(base, tracks, ALWAYS_SEEN);
 
   it('makes a clip disabled where the card it is anchored to is off', () => {
     const tracks = tracksWith({
@@ -334,14 +303,7 @@ describe('placing clips', () => {
     const other = lay(tracks, structure({ facts: facts({ start: 5000, end: 65_000 }) })).timeline;
     const [shifted] = videoTrack(other, 'extra').clips as ElementClip[];
     expect(shifted!.replay).toEqual({ inPoint: 10_300 });
-    expect(editTimelineProblem(laid, { layout: LAYOUT, assets: [] })).toBeNull();
-  });
-
-  it('leaves out a clip of an element the layout does not have', () => {
-    const tracks = tracksWith({ elementId: 'custom-missing' });
-    const laid = lay(tracks);
-    expect(laid.dropped).toBe(1);
-    expect(videoTrack(laid.timeline, 'extra').clips).toEqual([]);
+    expect(editTimelineProblem(laid, { looks: 'stored', assets: [] })).toBeNull();
   });
 
   it('refuses tracks that do not make a valid time line', () => {
@@ -363,36 +325,29 @@ describe('placing clips', () => {
 });
 
 describe('saved groups are plain folders', () => {
-  // The layout the layout preset is laid with has only the elements it saved a clip of, so that no
-  // default track joins the group again.
-  const without = (id: string): VideoLayout => ({
-    ...LAYOUT,
-    elements: LAYOUT.elements.filter((element) => element.id !== id),
-  });
-
   it('saves the single saved track of a group as a plain track', () => {
-    const original = build(null);
-    const saved = save(original, only(original, 'element-25'));
+    const original = build();
+    const saved = save(original, only(original, 'note'));
     expect(saved.groups.find((group) => group.id === 'overlays')).toBeUndefined();
-    const built = build(saved, { layout: without('custom-video') });
+    const built = build(saved, {});
     expect(built.groups.some((group) => group.id === 'overlays')).toBe(false);
-    expect(videoTrack(built, 'element-25').group).toBeNull();
-    expect(clipOf(built, 'element-25-1')).toEqual(clipOf(original, 'element-25-1'));
+    expect(videoTrack(built, 'note').group).toBeNull();
+    expect(clipOf(built, 'note-1')).toEqual(clipOf(original, 'note-1'));
   });
 
   it('keeps the tracks that stay in the group when another is left out', () => {
-    const original = build(null);
+    const original = build();
     // The video is left out of the group: the two texts stay in it.
-    const saved = save(original, only(original, 'element-25', 'element-26'));
+    const saved = save(original, only(original, 'text', 'note'));
     const group = saved.groups.find((entry) => entry.id === 'overlays');
     expect(group).toEqual(original.groups.find((entry) => entry.id === 'overlays'));
-    const built = build(saved, { layout: without('custom-video') });
-    expect(videoTrack(built, 'element-25').group).toBe('overlays');
-    expect(videoTrack(built, 'element-26').group).toBe('overlays');
+    const built = build(saved);
+    expect(videoTrack(built, 'text').group).toBe('overlays');
+    expect(videoTrack(built, 'note').group).toBe('overlays');
   });
 
   it('carries no value of its own: a group row`s flags were written to its tracks', () => {
-    const original = edit(build(null), {
+    const original = edit(build(), {
       op: 'setGroup',
       group: 'overlays',
       patch: { disabled: true },
@@ -413,114 +368,25 @@ describe('saved groups are plain folders', () => {
 });
 
 describe('the folders of the element tracks when a layout preset is switched', () => {
-  const NO_TRACKS: LayoutPresetTracks = { video: [], audio: [], groups: [], links: [] };
   const membership = (timeline: EditTimeline): [string, string | null][] =>
     timeline.video.map((track) => [track.id, track.group]);
 
   it('are made again for the element tracks it adds, as a new time line has them', () => {
-    const fresh = build(null);
+    const fresh = build(DEFAULT_PRESET_TRACKS);
     expect(fresh.groups.length).toBeGreaterThan(1);
     // The switch takes the element tracks, and the folders they leave empty, away first.
     const without = withoutLayoutPresetTracks(fresh);
     expect(without.groups).toEqual([]);
-    const laid = withLayoutPresetTracks(without, NO_TRACKS, LAYOUT, ALWAYS_SEEN).timeline;
+    const laid = layLayoutPresetTracks(without, DEFAULT_PRESET_TRACKS, ALWAYS_SEEN).timeline;
     expect(laid.groups).toEqual(fresh.groups);
     expect(membership(laid)).toEqual(membership(fresh));
-    expect(editTimelineProblem(laid, { layout: LAYOUT, assets: [] })).toBeNull();
+    expect(editTimelineProblem(laid, { looks: 'stored', assets: [] })).toBeNull();
   });
 
-  it('are not made again by an ordinary edit of the layout', () => {
-    const fresh = build(null);
-    const bare: VideoLayout = {
-      ...LAYOUT,
-      elements: LAYOUT.elements.filter((element) => element.type === 'playfield'),
-    };
+  it('leaves the cut of the play and the structure alone', () => {
+    const fresh = build(DEFAULT_PRESET_TRACKS);
     const without = withoutLayoutPresetTracks(fresh);
-    // The elements come back one by one by the rules of an ordinary edit: no folder.
-    const next = reconcileElementClips(without, LAYOUT, bare, ALWAYS_SEEN);
-    expect(next.groups).toEqual([]);
-    expect(next.video.some((track) => track.group !== null)).toBe(false);
-  });
-
-  it('keep the folder that is there: its tracks are added to it, none is made twice', () => {
-    const fresh = build(null);
-    const again = withLayoutPresetTracks(
-      withoutLayoutPresetTracks(fresh),
-      NO_TRACKS,
-      LAYOUT,
-      ALWAYS_SEEN,
-    ).timeline;
-    const twice = withLayoutPresetTracks(again, NO_TRACKS, LAYOUT, ALWAYS_SEEN).timeline;
-    expect(new Set(twice.groups.map((group) => group.id)).size).toBe(twice.groups.length);
-    expect(twice.groups).toEqual(fresh.groups);
-  });
-});
-
-describe('the folders of element tracks added by a switch that keeps the time line', () => {
-  /** A layout of the playfield and the elements `ids` (text and the like). */
-  const layoutOf = (...ids: string[]): VideoLayout => ({
-    ...LAYOUT,
-    elements: [
-      ...LAYOUT.elements.filter((element) => element.type === 'playfield'),
-      ...LAYOUT.elements.filter((element) => ids.includes(element.id)),
-    ],
-  });
-
-  it('are made for the tracks a reconcile adds when none of them was there', () => {
-    const before = reconcileElementClips(
-      build(null, { layout: layoutOf() }),
-      layoutOf(),
-      layoutOf(),
-      ALWAYS_SEEN,
-    );
-    const layout = layoutOf('custom-video', 'custom-text', 'custom-note');
-    const bare = layoutOf();
-    const after = withCategoryFolders(
-      reconcileElementClips(before, layout, bare, ALWAYS_SEEN),
-      before,
-      layout,
-    );
-    expect(after.groups.map((group) => group.id)).toEqual(['overlays']);
-    expect(after.video.filter((track) => track.group === 'overlays')).toHaveLength(3);
-    expect(editTimelineProblem(after, { layout, assets: [] })).toBeNull();
-  });
-
-  it('count a track whose id an element that went had as added all the same', () => {
-    // The time line has the text and the picture-less note, then the layout drops both and
-    // adds two other elements: the new tracks take the ids the old ones freed.
-    const first = layoutOf('custom-text', 'custom-note');
-    const before = reconcileElementClips(
-      build(null, { layout: layoutOf() }),
-      first,
-      layoutOf(),
-      ALWAYS_SEEN,
-    );
-    const ids = before.video.map((track) => track.id);
-    const next: VideoLayout = {
-      ...LAYOUT,
-      elements: [
-        ...LAYOUT.elements.filter((element) => element.type === 'playfield'),
-        addedElement('custom-a', 'text'),
-        addedElement('custom-b', 'text'),
-      ],
-    };
-    const reconciled = reconcileElementClips(before, next, first, ALWAYS_SEEN);
-    // Their ids are the ones the old tracks had.
-    const reused = reconciled.video.filter((track) => ids.includes(track.id));
-    expect(reused.some((track) => track.clips[0]?.kind === 'element')).toBe(true);
-    const after = withCategoryFolders(reconciled, before, next);
-    expect(after.groups.map((group) => group.id)).toEqual(['overlays']);
-    expect(after.video.filter((track) => track.group === 'overlays')).toHaveLength(2);
-  });
-
-  it('leave a track that was there and a folder that is', () => {
-    const layout = layoutOf('custom-video', 'custom-text');
-    const there = reconcileElementClips(
-      build(null, { layout: layoutOf() }),
-      layout,
-      layoutOf(),
-      ALWAYS_SEEN,
-    );
-    expect(withCategoryFolders(there, there, layout)).toEqual(there);
+    expect(without.video.map((track) => track.id)).toEqual(['background', 'playfield', 'cards']);
+    expect(without.audio.map((track) => track.id)).toEqual(['gameplay-audio', 'card-music']);
   });
 });

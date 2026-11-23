@@ -9,7 +9,7 @@
 // system's drag gives them. Screenshots go to test-results/e2e.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { AssetInfo, PlacedElement } from '@ord/core';
+import type { AssetInfo } from '@ord/core';
 import type { EditTimeline, ElementClip, MediaAudioClip } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
@@ -22,7 +22,7 @@ import type { LaunchedApp } from './launch.ts';
 import { PANEL, closeOpenDialogs, confirmImportPanel, openImportPanel } from './media-panel.ts';
 import { savedProject } from './saved.ts';
 import { saveShot } from './shots.ts';
-import { openAutoStudio } from './studio-elements.ts';
+import { openAutoStudio, savedElementClips } from './studio-elements.ts';
 import { savedTimeline, savedWhen, xOfTime } from './timeline-parts.ts';
 
 let launched: LaunchedApp;
@@ -434,16 +434,15 @@ describeWithLocalData('files dragged into the studio', [LOCAL_FILES.mediaSampleM
     const before = await savedTimeline(page);
     await drop([wide], point);
     await savedWhen(page, (t) => newClips(before, t).length >= 1);
-    const elementOf = async (name: string): Promise<PlacedElement> => {
+    const elementOf = async (name: string): Promise<ElementClip> => {
       const { sha256 } = await asset(name);
-      const { project } = await savedProject(page);
-      return project.layout.elements.find((element) => element.options.file === sha256)!;
+      return (await savedElementClips(page)).find((clip) => clip.options.file === sha256)!;
     };
     const first = await elementOf('wide.png');
     // The longer side is a third of the picture's, the box is centred on the drop.
-    expect(first.rect!).toMatchObject({ width: 640, height: 320 });
-    expect(Math.abs(first.rect!.x - 640)).toBeLessThanOrEqual(2);
-    expect(Math.abs(first.rect!.y - 380)).toBeLessThanOrEqual(2);
+    expect(first.transform.rect!).toMatchObject({ width: 640, height: 320 });
+    expect(Math.abs(first.transform.rect!.x - 640)).toBeLessThanOrEqual(2);
+    expect(Math.abs(first.transform.rect!.y - 380)).toBeLessThanOrEqual(2);
     const placed = newClips(before, await savedTimeline(page));
     expect(placed).toHaveLength(1);
     expect((placed[0]!.clip as ElementClip).duration).toBe(5000);
@@ -458,9 +457,15 @@ describeWithLocalData('files dragged into the studio', [LOCAL_FILES.mediaSampleM
     expect((await page.textContent(`${PANEL} [data-action="confirm"]`))?.trim()).toMatch(/& add$/);
     await confirmImportPanel(page);
     await savedWhen(page, (t) => newClips(again, t).length >= 2);
-    const { project } = await savedProject(page);
-    const files = project.layout.elements.filter((element) => element.options.file !== undefined);
-    const rects = files.slice(-2).map((element) => element.rect!);
+    // The two clips this drop made (a track holds them where they fit, so they are told by their files).
+    const made = newClips(again, await savedTimeline(page)).flatMap((entry) =>
+      entry.clip.kind === 'element' ? [entry.clip] : [],
+    );
+    const rectOf = async (name: string) => {
+      const { sha256 } = await asset(name);
+      return made.find((clip) => clip.options.file === sha256)!.transform.rect!;
+    };
+    const rects = [await rectOf('wide.png'), await rectOf('tall.png')];
     expect(rects.map(({ width, height }) => [width, height])).toEqual([
       [640, 320],
       [320, 640],

@@ -3,23 +3,13 @@ import { editTimelineProblem } from '../src/edit/check-edit-timeline.ts';
 import type { EditTimeline, ElementClip, MediaAudioClip } from '../src/edit/edit-timeline.ts';
 import { applyEdit } from '../src/edit/ops/apply-edit.ts';
 import type { EditContext, TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
-import type { VideoLayout } from '../src/layout/layout.ts';
-import { audioTrack, element, media, timeline, videoTrack } from './edit-fixtures.ts';
-import { CTX, LAYOUT, clipOf, ok, refused, scenario } from './edit-ops-fixtures.ts';
+import { audioTrack, CLIP_FILE, element, media, timeline, videoTrack } from './edit-fixtures.ts';
+import { CTX, clipOf, ok, refused, scenario } from './edit-ops-fixtures.ts';
 
-const FILE = 'f'.repeat(64);
+const FILE = CLIP_FILE.sha256;
 
-/** The test layout with `custom-video` playing a 10 s file once (no loop). */
-function layoutWithFile(loop: boolean): VideoLayout {
-  return {
-    ...LAYOUT,
-    elements: LAYOUT.elements.map((entry) =>
-      entry.id === 'custom-video'
-        ? { ...entry, options: { ...entry.options, file: FILE, loop } }
-        : entry,
-    ),
-  };
-}
+/** The options of a video clip playing the 10 s file once (no loop) or looping. */
+const playing = (loop: boolean) => ({ file: FILE, loop });
 
 const WITH_LENGTH: EditContext = { ...CTX, mediaLengths: new Map([[FILE, 10_000]]) };
 
@@ -33,13 +23,13 @@ const speed = (
 const video = (tl: EditTimeline, id: string) => clipOf(tl, id) as ElementClip;
 const sound = (tl: EditTimeline, id: string) => clipOf(tl, id) as MediaAudioClip;
 
-/** Applies against `layout`, which must succeed; the result must be valid and the input unchanged. */
-function okOn(tl: EditTimeline, layout: VideoLayout, edit: TimelineEdit) {
+/** Applies with the file's length known, which must succeed; the result must be valid and the input unchanged. */
+function okOn(tl: EditTimeline, edit: TimelineEdit) {
   const before = JSON.stringify(tl);
-  const result = applyEdit(tl, layout, edit, WITH_LENGTH);
+  const result = applyEdit(tl, edit, WITH_LENGTH);
   expect(JSON.stringify(tl)).toBe(before);
   if (!result.ok) throw new Error(`refused: ${result.reason}`);
-  expect(editTimelineProblem(result.timeline, { layout, assets: [] })).toBeNull();
+  expect(editTimelineProblem(result.timeline, { looks: 'stored', assets: [] })).toBeNull();
   return result;
 }
 
@@ -49,7 +39,7 @@ describe('setClipSpeed', () => {
     expect(video(result.timeline, 'v1')).toMatchObject({ start: 30_000, duration: 16_000 });
     expect(video(result.timeline, 'v1').media).toEqual({ inPoint: 0, speed: 0.5 });
     expect(sound(result.timeline, 'm1')).toMatchObject({ duration: 16_000, speed: 0.5 });
-    expect(result.label).toBe('Speed 50 % ‘video’');
+    expect(result.label).toBe('Speed 50 % ‘Video’');
     expect(result.select).toEqual(['v1']);
   });
 
@@ -94,8 +84,8 @@ describe('setClipSpeed', () => {
 
   it('stops at the next clip of the track and says so', () => {
     const base = scenario();
-    base.video[2]!.clips.push(element('v2', 'custom-video', 40_000, 2000));
-    const result = applyEdit(base, LAYOUT, speed(['v1'], 0.5), CTX);
+    base.video[2]!.clips.push(element('v2', 'video', 40_000, 2000));
+    const result = applyEdit(base, speed(['v1'], 0.5), CTX);
     if (!result.ok) throw new Error(result.reason);
     expect(video(result.timeline, 'v1').duration).toBe(10_000);
     expect(sound(result.timeline, 'm1').duration).toBe(10_000);
@@ -107,10 +97,10 @@ describe('setClipSpeed', () => {
   it("stops at the next clip of the partner's track: a linked pair has one length", () => {
     const base = scenario();
     base.audio[1]!.clips.push(
-      media('m2', 40_000, 1000, { source: { kind: 'element', elementId: 'custom-video' } }),
+      media('m2', 40_000, 1000, { source: { kind: 'asset', asset: CLIP_FILE } }),
     );
     // m2 begins 2 s after the pair ends: the pair stops there, the video too.
-    const result = applyEdit(base, LAYOUT, speed(['v1'], 0.5), CTX);
+    const result = applyEdit(base, speed(['v1'], 0.5), CTX);
     if (!result.ok) throw new Error(result.reason);
     expect(video(result.timeline, 'v1').duration).toBe(10_000);
     expect(sound(result.timeline, 'm1').duration).toBe(10_000);
@@ -118,7 +108,7 @@ describe('setClipSpeed', () => {
   });
 
   it('is not cut short when it fits', () => {
-    const result = applyEdit(scenario(), LAYOUT, speed(['v1'], 0.5), CTX);
+    const result = applyEdit(scenario(), speed(['v1'], 0.5), CTX);
     expect(result.ok && result.cutShort).toBeFalsy();
   });
 
@@ -126,31 +116,26 @@ describe('setClipSpeed', () => {
     const base = timeline({
       video: [
         videoTrack('cam', [
-          element('v1', 'custom-video', 0, 4000, { media: { inPoint: 2000, speed: 1 } }),
+          element('v1', 'video', 0, 4000, {
+            options: playing(false),
+            media: { inPoint: 2000, speed: 1 },
+          }),
         ]),
       ],
     });
     // Asking for 20 s at normal speed: 8 s of the 10 s file are left after the in-point.
-    const once = applyEdit(
-      base,
-      layoutWithFile(false),
-      speed(['v1'], 1, { duration: 20_000 }),
-      WITH_LENGTH,
-    );
+    const once = applyEdit(base, speed(['v1'], 1, { duration: 20_000 }), WITH_LENGTH);
     if (!once.ok) throw new Error(once.reason);
     expect(video(once.timeline, 'v1').duration).toBe(8000);
     expect(once.cutShort).toBe(true);
     // At 2x the 8 s left last 4 s.
-    const fast = applyEdit(
-      base,
-      layoutWithFile(false),
-      speed(['v1'], 2, { duration: 20_000 }),
-      WITH_LENGTH,
-    );
+    const fast = applyEdit(base, speed(['v1'], 2, { duration: 20_000 }), WITH_LENGTH);
     if (!fast.ok) throw new Error(fast.reason);
     expect(video(fast.timeline, 'v1').duration).toBe(4000);
     // A looping video has no end.
-    const looped = okOn(base, layoutWithFile(true), speed(['v1'], 1, { duration: 20_000 }));
+    const loops = structuredClone(base);
+    video(loops, 'v1').options = playing(true);
+    const looped = okOn(loops, speed(['v1'], 1, { duration: 20_000 }));
     expect(video(looped.timeline, 'v1').duration).toBe(20_000);
     expect(looped.cutShort).toBeUndefined();
   });
@@ -182,7 +167,7 @@ describe('setClipSpeed', () => {
 
   it('gives each unlinked clip of the selection its own length', () => {
     const base = scenario();
-    base.video[2]!.clips.push(element('v3', 'custom-video', 50_000, 4000));
+    base.video[2]!.clips.push(element('v3', 'video', 50_000, 4000));
     const result = ok(base, speed(['v1', 'v3'], 2));
     expect([video(result.timeline, 'v1').duration, video(result.timeline, 'v3').duration]).toEqual([
       4000, 2000,
@@ -192,7 +177,7 @@ describe('setClipSpeed', () => {
   it('is one step: the input is untouched and one result comes back', () => {
     const base = scenario();
     const before = JSON.stringify(base);
-    const result = applyEdit(base, LAYOUT, speed(['v1'], 0.5), CTX);
+    const result = applyEdit(base, speed(['v1'], 0.5), CTX);
     expect(result.ok && result.history).toBe(true);
     expect(JSON.stringify(base)).toBe(before);
   });
@@ -235,17 +220,20 @@ describe('setClipSpeed leaves the geometry alone when only the pitch or nothing 
     const base = timeline({
       video: [
         videoTrack('cam', [
-          element('v1', 'custom-video', 0, 12_000, { media: { inPoint: 2000, speed: 1 } }),
+          element('v1', 'video', 0, 12_000, {
+            options: playing(false),
+            media: { inPoint: 2000, speed: 1 },
+          }),
         ]),
       ],
     });
-    const result = okOn(base, layoutWithFile(false), speed(['v1'], 2));
+    const result = okOn(base, speed(['v1'], 2));
     // Chained: 12 s of video show 12 s of file; at 2x they take 6 s. The 8 s of file left at 2x
     // would last 4 s, but a clip that gets shorter is not clamped to it.
     expect(video(result.timeline, 'v1').duration).toBe(6000);
     expect(result.cutShort).toBeUndefined();
     // Growing it is stopped at the end of the file.
-    const grown = okOn(base, layoutWithFile(false), speed(['v1'], 2, { duration: 20_000 }));
+    const grown = okOn(base, speed(['v1'], 2, { duration: 20_000 }));
     expect(video(grown.timeline, 'v1').duration).toBe(12_000);
   });
 });
@@ -305,7 +293,7 @@ describe('the in-point with a speed', () => {
 
   it('keeps the origin of a start trim for an element without a file: speed 1 changes nothing', () => {
     const base = timeline({
-      video: [videoTrack('over', [element('e1', 'custom-text', 5000, 3000)])],
+      video: [videoTrack('over', [element('e1', 'text', 5000, 3000)])],
       audio: [audioTrack('a', [])],
     });
     const result = ok(base, trimEdit('e1', 6000, true));

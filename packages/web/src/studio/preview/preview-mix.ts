@@ -372,11 +372,7 @@ export class PreviewMix {
     if (mine === null) return;
     try {
       const sounds = this.soundsOf();
-      const media = await mixMediaOf(
-        { timeline: project.timeline },
-        project.offline,
-        this.media,
-      );
+      const media = await mixMediaOf({ timeline: project.timeline }, project.offline, this.media);
       // A newer measure came while the sound files were decoded: it measures the project now.
       if (!this.tracker.isLatest(mine)) return;
       await this.measureWhole(mine, project, sounds, media);
@@ -412,11 +408,7 @@ export class PreviewMix {
         : ms;
     const total = timelineEnd(project.timeline);
     const sounds = this.soundsOf();
-    const media = await mixMediaOf(
-      { timeline: project.timeline },
-      project.offline,
-      this.media,
-    );
+    const media = await mixMediaOf({ timeline: project.timeline }, project.offline, this.media);
     if (gen !== this.generation || this.disposed) return;
     for (const problem of media.problems) this.tell(problem);
     const planFrom = (start: number): FeedPlan | null => {

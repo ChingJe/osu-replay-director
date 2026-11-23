@@ -7,6 +7,7 @@
 // the pp because the pack reads them. The pictures of the run are kept in the shots folder.
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import type { EditTimeline, ElementClip } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
@@ -134,12 +135,14 @@ async function install(name: string, manifest: Manifest): Promise<void> {
 
 /** Puts the score element in the style of `manifest`, in the box the pack places it in. */
 function usePack(project: Awaited<ReturnType<typeof savedProject>>['project'], manifest: Manifest) {
-  const element = project.layout.elements.find((entry) => entry.type === 'score')!;
+  const clip = (project.timeline as EditTimeline).video
+    .flatMap((track) => track.clips)
+    .find((entry) => entry.kind === 'element' && entry.type === 'score') as ElementClip;
   const box = manifest.box as { width: number; height: number };
-  element.styleId = manifest.id;
-  element.options = {} as never;
-  element.rect = { x: 0, y: PACK_Y, width: box.width, height: box.height };
-  element.visible = true;
+  clip.styleId = manifest.id;
+  clip.options = {};
+  clip.transform.rect = { x: 0, y: PACK_Y, width: box.width, height: box.height };
+  clip.disabled = false;
 }
 
 beforeAll(async () => {

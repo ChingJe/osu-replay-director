@@ -6,7 +6,8 @@
 // studio and in the player with the studio closed.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { ExportJob, PlacedElement, StoredLayoutPreset } from '@ord/core';
+import type { ExportJob, StoredLayoutPreset } from '@ord/core';
+import { elementClipsOf } from '@ord/core/edit';
 import type { EditTimeline, ElementClip } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -17,7 +18,12 @@ import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { waitForPlayback } from './player.ts';
 import { savedProject, savedProjectWhen, layoutPresetNamed } from './saved.ts';
-import { addMediaElement, playerJob, selectElement } from './studio-elements.ts';
+import {
+  addMediaElement,
+  playerJob,
+  savedElementClips,
+  selectClipOnMonitor,
+} from './studio-elements.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { makeVideo } from './test-videos.ts';
 import { saveShot } from './shots.ts';
@@ -26,28 +32,29 @@ const FIRST = 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu';
 const SECOND = 'Synthetic Artist - Synthetic Song (Test Mapper) [Second].osu';
 const SAVE = 'dialog[data-dialog="layout-preset-save"]';
 /** The health bar of the skin: the element the monitor drags. */
-const BAR = 'skinHealth';
+const BAR = 'health';
 
 let launched: LaunchedApp;
 let page: Page;
 let video = '';
 
-/** The player's picture as it is drawn of element `id` (the test build's hook). */
-async function drawn(id: string) {
+/** Whether the player's element `id` (a look's key: a JSON list starting with the type, or `playfield`) is of `type`. */
+const isOfType = (id: string, type: string): boolean => id === type || id.startsWith(`["${type}",`);
+
+/** The player's picture as it is drawn of the (first) element of `type` (the test build's hook). */
+async function drawn(type: string) {
   const state = await waitForPlayback(page, () => true);
-  const found = state.elements.find((element) => element.id === id);
-  if (found === undefined) throw new Error(`The player draws no element ${id}`);
+  const found = state.elements.find((element) => isOfType(element.id, type));
+  if (found === undefined) throw new Error(`The player draws no ${type}`);
   return found;
 }
 
-/** The clips of element `id` in `timeline`. */
-function clipsOf(timeline: EditTimeline, id: string): ElementClip[] {
-  return timeline.video.flatMap((track) =>
-    track.clips.filter(
-      (clip): clip is ElementClip => clip.kind === 'element' && clip.elementId === id,
-    ),
-  );
+/** The element clips of `timeline` that `pick` takes. */
+function clipsOf(timeline: EditTimeline, pick: (clip: ElementClip) => boolean): ElementClip[] {
+  return elementClipsOf(timeline).filter(pick);
 }
+
+const ofType = (type: string) => (clip: ElementClip) => clip.type === type;
 
 /** A screenshot of the page at 1920×1080, the window it is otherwise run at put back. */
 async function shotAtFullHd(name: string): Promise<void> {
@@ -103,7 +110,7 @@ afterAll(async () => {
   await launched?.close();
 });
 
-/** Unticks, in the open save dialog, what it offers of `kind` (`element`, `track`, `group`) named like a video. */
+/** Unticks, in the open save dialog, what it offers of `kind` (`track`, `group`) named like a video. */
 async function untickVideo(kinds: readonly string[]): Promise<void> {
   for (const kind of kinds) {
     for (const box of await page.locator(`${SAVE} [data-save-${kind}]`).all()) {
@@ -127,12 +134,14 @@ describeWithFfmpeg('a layout preset saved with a video left out', () => {
     await page.waitForSelector('.playback[data-studio]');
     video = await addMediaElement(launched, path.join(launched.tempDir, 'videos', 'Colours.mp4'));
     // Its clip is taken off the time line: nothing of it shows.
-    const clip = clipsOf((await savedProject(page)).project.timeline, video)[0]!;
-    await page.click(`[data-clip="${clip.id}"]`);
+    await page.click(`[data-clip="${video}"]`);
     await page.keyboard.press('Delete');
-    await savedProjectWhen(page, (saved) => clipsOf(saved.project.timeline, video).length === 0);
+    await savedProjectWhen(
+      page,
+      (saved) => clipsOf(saved.project.timeline, (clip) => clip.id === video).length === 0,
+    );
     // The health bar is dragged on the monitor.
-    await selectElement(page, BAR);
+    await selectClipOnMonitor(page, (await savedElementClips(page)).find(ofType(BAR))!.id);
     const box = (await page.locator('[data-studio="selection"]').boundingBox())!;
     const from = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
     await page.mouse.move(from.x, from.y);
@@ -142,7 +151,7 @@ describeWithFfmpeg('a layout preset saved with a video left out', () => {
     await page.mouse.up();
     await page.keyboard.up('Alt');
     await savedProjectWhen(page, (saved) => {
-      const clips = clipsOf(saved.project.timeline, BAR);
+      const clips = clipsOf(saved.project.timeline, ofType(BAR));
       return clips.some((entry) => JSON.stringify(entry.transform.position.value) !== '[0,0]');
     });
     // Back to the player: it draws the bar where the studio has it.
@@ -162,17 +171,18 @@ describeWithFfmpeg('a layout preset saved with a video left out', () => {
     await page.waitForSelector(`${SAVE}[open]`);
     await page.fill(`${SAVE} [data-field="layout-preset-name"]`, 'Moved bar');
     // Whatever the dialog offers of the video is left unticked.
-    await untickVideo(['element', 'track', 'group']);
+    await untickVideo(['track', 'group']);
     await page.click(`${SAVE} [data-action="confirm"]`);
     await page.waitForSelector(SAVE, { state: 'detached' });
     stored = await layoutPresetNamed(page, 'Moved bar');
     const { parts, assets } = stored.layoutPreset;
     // Not the element, not its file, not a clip of it.
-    expect(parts.layout!.elements.some((element: PlacedElement) => element.type === 'video')).toBe(
-      false,
-    );
+    expect(
+      parts.tracks!.video.some(
+        (track) => 'clips' in track && track.clips.some((clip) => clip.type === 'video'),
+      ),
+    ).toBe(false);
     expect(assets.map((asset) => asset.name)).not.toContain('Colours.mp4');
-    expect(JSON.stringify(parts.tracks)).not.toContain(video);
     // The dragged bar is in it.
     expect(JSON.stringify(parts.tracks)).toContain(BAR);
   });
@@ -186,11 +196,10 @@ describeWithFfmpeg('a layout preset saved with a video left out', () => {
       await page.waitForSelector('.playback[data-studio]');
       expect(await page.textContent('[data-studio="status"]')).toContain('Moved bar');
       job = await playerJob(page);
-      expect(job.look.layout.elements.some((element) => element.type === 'video')).toBe(false);
+      expect(elementClipsOf(job.timeline).some(ofType('video'))).toBe(false);
       expect(job.look.assets.map((asset) => asset.name)).not.toContain('Colours.mp4');
-      expect(clipsOf(job.timeline, video)).toEqual([]);
-      const there = clipsOf(job.timeline, BAR);
-      const was = clipsOf((await savedProject(page)).project.timeline, BAR);
+      const there = clipsOf(job.timeline, ofType(BAR));
+      const was = clipsOf((await savedProject(page)).project.timeline, ofType(BAR));
       expect(there.length).toBeGreaterThan(0);
       expect(JSON.stringify(there[0]!.transform)).toBe(JSON.stringify(was[0]!.transform));
       await waitForStableLayout(page, ['.preview-canvas']);
@@ -203,26 +212,29 @@ describeWithFfmpeg('a layout preset saved with a video left out', () => {
       await waitForStableLayout(page, ['.playback-stage canvas']);
       const now = (await drawn(BAR)).box;
       expect(now).toEqual(moved);
-      expect((await waitForPlayback(page, () => true)).elements.map((e) => e.id)).not.toContain(
-        video,
-      );
+      expect(
+        (await waitForPlayback(page, () => true)).elements.some((e) => isOfType(e.id, 'video')),
+      ).toBe(false);
       await shotAtFullHd('layout-preset-save-new-player');
     });
   });
 
-  it('leaves out an element of which no clip is ticked, without being asked about the element', async () => {
+  it('leaves out the file of a video whose clips are all unticked', async () => {
     await page.keyboard.press('KeyE');
     await page.waitForSelector('.playback[data-studio]');
     const another = await addMediaElement(
       launched,
       path.join(launched.tempDir, 'videos', 'Colours.mp4'),
     );
-    await savedProjectWhen(page, (saved) => clipsOf(saved.project.timeline, another).length > 0);
+    await savedProjectWhen(
+      page,
+      (saved) => clipsOf(saved.project.timeline, (clip) => clip.id === another).length > 0,
+    );
     await page.click('[data-tab="layouts"]');
     await page.click('[data-studio="save-layout-preset"]');
     await page.waitForSelector(`${SAVE}[open]`);
     await page.fill(`${SAVE} [data-field="layout-preset-name"]`, 'No clips');
-    // Only its clips (its track) are unticked: the element goes with them, and the file.
+    // Only its clips (its track) are unticked: the file goes with them.
     await untickVideo(['track']);
     // The file's sound is a clip of the element too, on a sound track, linked to its picture.
     for (const box of await page.locator(`${SAVE} [data-save-clip]`).all()) {
@@ -231,13 +243,12 @@ describeWithFfmpeg('a layout preset saved with a video left out', () => {
         await box.evaluate((input: HTMLInputElement) => input.click());
       }
     }
-    expect(await page.isChecked(`${SAVE} [data-save-element="${another}"]`)).toBe(false);
     await page.click(`${SAVE} [data-action="confirm"]`);
     await page.waitForSelector(SAVE, { state: 'detached' });
     const layoutPreset = await layoutPresetNamed(page, 'No clips');
     expect(
-      layoutPreset.layoutPreset.parts.layout!.elements.some(
-        (element: PlacedElement) => element.id === another,
+      layoutPreset.layoutPreset.parts.tracks!.video.some(
+        (track) => 'clips' in track && track.clips.some((clip) => clip.type === 'video'),
       ),
     ).toBe(false);
     expect(layoutPreset.layoutPreset.assets.map((asset) => asset.name)).not.toContain(
@@ -258,12 +269,10 @@ describeWithFfmpeg('a layout preset saved with a video left out', () => {
     // The playhead is where the play is, so that the inspector shows the clip's fields.
     await page.click(`[data-clip="${play.id}"]`);
     await page.waitForSelector('[data-field="prop-scale"]');
-    const layout = (await savedProject(page)).project.layout;
-    const playfield = layout.elements.find((element) => element.type === 'playfield')!.id;
     await page.click('[data-player="studio"]');
     await page.waitForSelector('.playback:not([data-studio])');
     await waitForStableLayout(page, ['.playback-stage canvas']);
-    const rest = (await drawn(playfield)).box;
+    const rest = (await drawn('playfield')).box;
     await page.keyboard.press('KeyE');
     await page.waitForSelector('.playback[data-studio]');
     await page.click(`[data-clip="${play.id}"]`);
@@ -281,7 +290,7 @@ describeWithFfmpeg('a layout preset saved with a video left out', () => {
     await page.waitForSelector('.playback:not([data-studio])');
     await waitForStableLayout(page, ['.playback-stage canvas']);
     // The playfield of the player: half the size about its centre, moved by (200, 100).
-    const moved = (await drawn(playfield)).box;
+    const moved = (await drawn('playfield')).box;
     expect(moved.width).toBeCloseTo(rest.width / 2, 3);
     expect(moved.height).toBeCloseTo(rest.height / 2, 3);
     expect(moved.x + moved.width / 2).toBeCloseTo(rest.x + rest.width / 2 + 200, 3);

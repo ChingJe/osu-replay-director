@@ -70,8 +70,7 @@ function sameClip(a: SavedClip, b: SavedClip, context: TracksContext): boolean {
   const to = resolveAnchors(context.structure, b.timing);
   if (at === null || to === null) return at === to;
   return (
-    Math.abs(at.start - to.start) <= context.frameMs &&
-    Math.abs(at.end - to.end) <= context.frameMs
+    Math.abs(at.start - to.start) <= context.frameMs && Math.abs(at.end - to.end) <= context.frameMs
   );
 }
 
@@ -120,10 +119,7 @@ export function tracksChange(
   const removed = [...before.keys()].filter((id) => !after.has(id)).length;
   const common = (list: Iterable<string>, other: Map<string, SavedTrack>): string[] =>
     [...list].filter((id) => other.has(id));
-  const reordered = !sameData(
-    common(before.keys(), after),
-    common(after.keys(), before),
-  );
+  const reordered = !sameData(common(before.keys(), after), common(after.keys(), before));
   // The ids in the lists above are in the order of video then audio tracks, as saved.
   if (changed + added + removed === 0 && !reordered) return null;
   const tracks = (count: number): string => `${count} track${count === 1 ? '' : 's'}`;

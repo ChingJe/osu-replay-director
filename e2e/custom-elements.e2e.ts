@@ -9,6 +9,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { ExportJob, ExportQueueItem } from '@ord/core';
+import { elementClipsOf } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
@@ -23,8 +24,9 @@ import {
   placeElement,
   playerJob,
   quickJob,
-  savedLayout,
+  savedElementClips,
 } from './studio-elements.ts';
+import { elementLooksOf, withoutClips } from './edit-timeline.ts';
 import { savedProject, savedProjectWhen, layoutPresetNamed } from './saved.ts';
 import { saveShot } from './shots.ts';
 
@@ -61,7 +63,7 @@ const shot = (name: string, target: Page = page): Promise<unknown> =>
 /** Adds a text element from the Elements tab; resolves to its id. */
 const add = (type: 'text'): Promise<string> => addElement(page, type);
 
-/** Moves the selected element `id`'s box to (`x`, `y`) (see `placeElement`). */
+/** Offsets the selected clip `id`'s box by (`x`, `y`) from the place its style gives it (see `placeElement`). */
 const place = (id: string, x: number, y: number): Promise<void> => placeElement(page, id, x, y);
 
 beforeAll(async () => {
@@ -87,7 +89,8 @@ describeWithFfmpeg('elements of the user', () => {
 
   it('add a text with tokens, pictures and a second text in the studio', async () => {
     const text = await add('text');
-    await place(text, 760, 300);
+    // From the added box (760, 440) to (760, 300).
+    await place(text, 0, -140);
     await page.fill('[data-field="option-text"]', 'Played by {player} · {acc}%');
     await page.locator('[data-field="option-text"]').blur();
     await savedProjectWhen(page, (saved) =>
@@ -96,31 +99,32 @@ describeWithFfmpeg('elements of the user', () => {
     await shot('custom-text');
 
     const banner = await addMediaElement(launched, path.join(pictures, 'Banner.png'));
-    // Below the text, out of its way.
-    await place(banner, 1100, 720);
+    // Below the text, out of its way: from the added box (760, 440) to (1100, 720).
+    await place(banner, 340, 280);
     await shot('custom-image');
 
     const walker = await addMediaElement(launched, path.join(pictures, 'walker.gif'));
     // Bottom left, out of the others' way.
-    await place(walker, 300, 700);
+    await place(walker, -519, 301);
 
     // An SVG is refused, whatever its name says, and nothing changes.
     await answerImportDialog(launched.app, [path.join(pictures, 'sneaky.png')]);
-    await page.click('[data-asset-pick="file"]');
+    await page.click('[data-studio="replace-file"]');
     // The earlier toast ("added to the library") may still be on screen: wait for this one.
     await page
       .locator('.toast', { hasText: 'not a PNG, JPEG, WebP or GIF' })
       .waitFor({ timeout: 10_000 });
-    expect(await page.textContent('[data-field="option-file-name"]')).toBe('walker.gif');
+    expect(await page.textContent('[data-file="name"]')).toBe('walker.gif');
 
     const label = await add('text');
-    await place(label, 1720, 860);
+    // To the bottom right corner.
+    await place(label, 760, 360);
     // Typing in a field while the inspector is about to be drawn again (a change just committed
     // from another field, drawn on the next frame) keeps what was typed, and the focus.
     const typed = await page.evaluate(async () => {
-      const width = document.querySelector('[data-field="transform-width"]') as HTMLInputElement;
-      width.value = '160';
-      width.dispatchEvent(new Event('change'));
+      const field = document.querySelector('[data-field="prop-position-x"]') as HTMLInputElement;
+      field.value = '700';
+      field.dispatchEvent(new Event('change'));
       const channel = document.querySelector('[data-field="option-text"]') as HTMLInputElement;
       channel.focus();
       channel.value = 'Typed before the redraw';
@@ -145,21 +149,21 @@ describeWithFfmpeg('elements of the user', () => {
     await shot('custom-label');
 
     ids = { text, banner, walker, label };
-    const elements = await savedLayout(page);
-    const of = (id: string) => elements.find((element) => element.id === id)!;
+    const elements = await savedElementClips(page);
+    const of = (id: string) => elements.find((clip) => clip.id === id)!;
     expect(of(text)).toMatchObject({ type: 'text', styleId: 'builtin:text.plain' });
     expect(of(banner).options.file).toMatch(/^[0-9a-f]{64}$/);
     expect(of(walker).options.file).toMatch(/^[0-9a-f]{64}$/);
-    expect(of(walker).rect).toMatchObject({ x: 300, y: 700 });
+    expect(of(walker).transform.position.value).toEqual([-519, 301]);
     expect(of(label).options).toMatchObject({ text: 'Synthetic Channel' });
     // The timeline has a clip for each, and undo takes the second text back.
     for (const id of [text, banner, walker, label]) {
-      await page.waitForSelector(`[data-clip][data-element="${id}"]`);
+      await page.waitForSelector(`[data-clip="${id}"]`);
     }
     // Its names, its size, its place and its adding are undone one step at a time, and redone.
     let undone = 0;
     // Counted by the project kept (the timeline is drawn on the next frame).
-    while ((await savedLayout(page)).some((element) => element.id === label)) {
+    while ((await savedElementClips(page)).some((clip) => clip.id === label)) {
       expect(undone).toBeLessThan(10);
       const before = JSON.stringify((await savedProject(page)).project);
       await page.keyboard.press('Control+KeyZ');
@@ -167,9 +171,9 @@ describeWithFfmpeg('elements of the user', () => {
       undone++;
     }
     expect(undone).toBe(6);
-    await page.waitForSelector(`[data-clip][data-element="${label}"]`, { state: 'detached' });
+    await page.waitForSelector(`[data-clip="${label}"]`, { state: 'detached' });
     for (let step = 0; step < undone; step++) await page.keyboard.press('Control+Shift+KeyZ');
-    await page.waitForSelector(`[data-clip][data-element="${label}"]`);
+    await page.waitForSelector(`[data-clip="${label}"]`);
     await savedProjectWhen(page, (saved) =>
       JSON.stringify(saved.project).includes('Synthetic Channel'),
     );
@@ -201,31 +205,7 @@ describeWithFfmpeg('elements of the user', () => {
   });
 
   it('show where they were put: without them the frames differ', async () => {
-    const plain = structuredClone(job);
-    const added = new Set(Object.values(ids));
-    plain.look.layout.elements = plain.look.layout.elements.filter(
-      (element) => !added.has(element.id),
-    );
-    for (const track of plain.timeline.video) {
-      track.clips = track.clips.filter(
-        (clip) => clip.kind !== 'element' || !added.has(clip.elementId),
-      );
-    }
-    for (const track of plain.timeline.audio) {
-      track.clips = track.clips.filter(
-        (clip) =>
-          clip.kind !== 'media' ||
-          clip.source.kind !== 'element' ||
-          !added.has(clip.source.elementId),
-      );
-    }
-    const kept = new Set([
-      ...plain.timeline.video.flatMap((track) => track.clips.map((clip) => clip.id)),
-      ...plain.timeline.audio.flatMap((track) => track.clips.map((clip) => clip.id)),
-    ]);
-    plain.timeline.links = plain.timeline.links
-      .map((link) => ({ ...link, clips: link.clips.filter((id) => kept.has(id)) }))
-      .filter((link) => link.clips.length >= 2);
+    const plain = withoutClips(job, new Set(Object.values(ids)));
     plain.look.assets = [];
     const item = await runExport(
       page,
@@ -242,7 +222,7 @@ describeWithFfmpeg('elements of the user', () => {
   it('draw a placeholder for a picture that is no longer in the library, and say so', async () => {
     const gone = structuredClone(job);
     const missing = 'c'.repeat(64);
-    const element = gone.look.layout.elements.find((entry) => entry.id === ids.banner)!;
+    const element = elementClipsOf(gone.timeline).find((entry) => entry.id === ids.banner)!;
     const had = element.options.file;
     element.options = { ...element.options, file: missing };
     gone.look.assets = gone.look.assets.map((asset) =>
@@ -280,7 +260,7 @@ describeWithFfmpeg('elements of the user', () => {
     }, file);
     await invoke(page, 'layoutPresets.exportFile', {
       id: stored.id,
-      parts: ['layout', 'theme', 'scenes', 'timeline', 'skin', 'cursor', 'export'],
+      parts: ['tracks', 'theme', 'scenes', 'timeline', 'skin', 'cursor', 'export'],
       author: '',
     });
 
@@ -302,7 +282,8 @@ describeWithFfmpeg('elements of the user', () => {
       await other.page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
       await shot('custom-imported', other.page);
       const theirs = await playerJob(other.page);
-      expect(theirs.look.layout).toEqual(job.look.layout);
+      // The same element clips, as they were saved: the look of each (ids aside).
+      expect(elementLooksOf(theirs)).toEqual(elementLooksOf(job));
       expect(theirs.look.assets).toEqual(job.look.assets);
       const item = await runExport(
         other.page,

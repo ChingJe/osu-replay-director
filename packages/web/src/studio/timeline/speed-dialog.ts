@@ -203,9 +203,7 @@ export function openSpeedDialog(state: StudioState, alone: boolean): void {
   }
 
   const who =
-    state.selected.clips.length > 1
-      ? `${state.selected.clips.length} clips`
-      : clipName(first);
+    state.selected.clips.length > 1 ? `${state.selected.clips.length} clips` : clipName(first);
   dialog.body.append(
     el('div', { class: 'speed-dialog__who' }, [
       `${who}${partners.length > 0 ? ' and its linked sound' : ''}`,

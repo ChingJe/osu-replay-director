@@ -1,3 +1,4 @@
+import { DEFAULT_PRESET_TRACKS } from '../src/layout-preset/builtin-layout-presets.ts';
 import { describe, expect, it } from 'vitest';
 import { applyTimelineRules, timelineRulesOf } from '../src/edit/apply-rules.ts';
 import { buildEditTimeline } from '../src/edit/build-timeline.ts';
@@ -5,7 +6,7 @@ import type { EditTimeline, VideoTrack } from '../src/edit/edit-timeline.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import type { TimelineRules } from '../src/edit/rules.ts';
 import { layoutPresetTracksOf, savableTree } from '../src/edit/preset-tracks-save.ts';
-import { facts, FACTS, fullSelection, layoutWithMedia } from './edit-fixtures.ts';
+import { element, facts, FACTS, fullSelection } from './edit-fixtures.ts';
 import { CTX } from './edit-ops-fixtures.ts';
 
 function rules(change: (rules: TimelineRules) => void = () => {}): TimelineRules {
@@ -15,7 +16,7 @@ function rules(change: (rules: TimelineRules) => void = () => {}): TimelineRules
 }
 
 function build(rule: TimelineRules = rules(), play = FACTS): EditTimeline {
-  return buildEditTimeline({ rules: rule, layout: layoutWithMedia(), tracks: null, facts: play });
+  return buildEditTimeline({ rules: rule, tracks: DEFAULT_PRESET_TRACKS, facts: play });
 }
 
 function track(timeline: EditTimeline, id: string): VideoTrack {
@@ -100,13 +101,13 @@ describe('the transitions of a new time line', () => {
       r.transitions.intro.in = { kind: 'crossDissolve', durationMs: 700 };
       r.transitions.results.out = null;
     });
-    const result = applyTimelineRules(built, layoutWithMedia(), wanted, CTX);
+    const result = applyTimelineRules(built, wanted, CTX);
     if (!result.ok) throw new Error(result.reason);
     expect(timelineRulesOf(result.timeline, rules()).transitions).toEqual(wanted.transitions);
     // The input is not changed.
     expect(track(built, 'cards').transitions).toHaveLength(4);
     // Applying the defaults again gives the time line back.
-    const again = applyTimelineRules(result.timeline, layoutWithMedia(), rules(), CTX);
+    const again = applyTimelineRules(result.timeline, rules(), CTX);
     if (!again.ok) throw new Error(again.reason);
     expect(JSON.stringify(again.timeline)).toBe(JSON.stringify(built));
   });
@@ -130,7 +131,7 @@ describe('the songs’ fades follow the transitions when the rules are applied',
       r.transitions.intro.in = { kind: 'dipToBlack', durationMs: 300 };
       r.transitions.intro.out = { kind: 'crossDissolve', durationMs: 600 };
     });
-    const result = applyTimelineRules(built, layoutWithMedia(), wanted, CTX);
+    const result = applyTimelineRules(built, wanted, CTX);
     if (!result.ok) throw new Error(result.reason);
     expect(song(result.timeline, 'results-music')).toMatchObject({ fadeInMs: 2000, fadeOutMs: 0 });
     // The first intro card's song fades in, the last one's out.
@@ -155,21 +156,8 @@ describe('transitions in a layout preset’s tracks', () => {
   it('saves the transitions between saved clips and lays them on the clips of another play', () => {
     const base = build();
     // Two touching text clips on a track of their own, with a dissolve on the cut and a dip on the first start.
-    const layout = layoutWithMedia();
-    const clip = (id: string, start: number) => ({
-      id,
-      kind: 'element' as const,
-      start,
-      disabled: false,
-      name: null,
-      fadeInMs: 0,
-      fadeOutMs: 0,
-      elementId: 'custom-text',
-      duration: 4000,
-      replay: null,
-      media: { inPoint: 0, speed: 1 },
-      transform: base.video[0]!.clips[0]!.transform,
-    });
+    const clip = (id: string, start: number) =>
+      element(id, 'text', start, 4000, { transform: base.video[0]!.clips[0]!.transform });
     const timeline = structuredClone(base);
     timeline.video.push({
       id: 'titles',
@@ -191,8 +179,7 @@ describe('transitions in a layout preset’s tracks', () => {
     });
     const saved = layoutPresetTracksOf({
       timeline,
-      layout,
-      selection: fullSelection(savableTree(timeline, layout)),
+      selection: fullSelection(savableTree(timeline)),
       keepKeyframes: true,
       context: CTX,
     });
@@ -204,7 +191,6 @@ describe('transitions in a layout preset’s tracks', () => {
     // On another play the transitions are on the clips that were laid there.
     const other = buildEditTimeline({
       rules: rules(),
-      layout,
       tracks: saved.tracks,
       facts: facts({ end: 41_000 }),
     });
@@ -218,7 +204,6 @@ describe('transitions in a layout preset’s tracks', () => {
 
   it('drops a saved transition whose clip is not saved, or that no longer joins', () => {
     const base = build();
-    const layout = layoutWithMedia();
     const timeline = structuredClone(base);
     const titles = structuredClone(track(base, 'cards'));
     titles.id = 'titles';
@@ -228,8 +213,7 @@ describe('transitions in a layout preset’s tracks', () => {
     // between non-saved clips is left out.
     const saved = layoutPresetTracksOf({
       timeline,
-      layout,
-      selection: fullSelection(savableTree(timeline, layout)),
+      selection: fullSelection(savableTree(timeline)),
       keepKeyframes: true,
       context: CTX,
     });

@@ -211,16 +211,14 @@ export { isLeaderboardFilterKey } from './style-pack/leaderboard-filter-options.
 export * from './scenes/scene-data.ts';
 export { scenePictureUrls } from './scenes/scene-pictures.ts';
 export {
-  ANCHORS,
   LAYOUT_RECT_LIMITS,
   REFERENCE_FRAME,
   referenceScale,
-  resizedInPlace,
   toFrameRect,
 } from './layout/resolution.ts';
 export type { Anchor, LayoutRect } from './layout/resolution.ts';
 export { ELEMENT_TYPES, ELEMENT_TYPE_INFO, THUMBNAIL_TYPE } from './styles/element-types.ts';
-export type { ElementType, StyledType } from './styles/element-types.ts';
+export type { StyledType } from './styles/element-types.ts';
 export { defaultOptions, resolveOptions } from './styles/option-schema.ts';
 export type { OptionSpec, OptionValue, OptionValues } from './styles/option-schema.ts';
 export { BUILTIN_STYLES } from './style-pack/builtin-styles.ts';
@@ -342,12 +340,11 @@ export {
 } from './layout-preset/layout-preset-parts.ts';
 export { savedElementClips } from './edit/preset-tracks.ts';
 export { layoutPresetChanges } from './layout-preset/layout-preset-changes.ts';
-export type { TracksContext } from './layout-preset/tracks-changes.ts';
 export { sameData } from './layout-preset/same-data.ts';
 export type { LayoutPresetChange } from './layout-preset/layout-preset-changes.ts';
 export { assetTypeOfBytes } from './asset-magic.ts';
-export { jobAssetHashes, jobAssetTypes } from './styles/style-assets.ts';
-export type { AssetUsers } from './styles/style-assets.ts';
+export { jobAssetHashes, jobAssetTypes } from './style-pack/style-assets.ts';
+export type { AssetUsers } from './style-pack/style-assets.ts';
 export { MAX_ASSETS } from './asset-refs.ts';
 export {
   ASSET_KEY,

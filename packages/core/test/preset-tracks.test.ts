@@ -1,3 +1,4 @@
+import { DEFAULT_PRESET_TRACKS } from '../src/layout-preset/builtin-layout-presets.ts';
 import { describe, expect, it } from 'vitest';
 import type { AssetRef } from '../src/asset-refs.ts';
 import { buildEditTimeline } from '../src/edit/build-timeline.ts';
@@ -8,8 +9,8 @@ import type { TimelineRules } from '../src/edit/rules.ts';
 import { firstProblem } from '../src/field-checks.ts';
 import { checkLayoutPresetTracks } from '../src/layout-preset/check-layout-preset-tracks.ts';
 import { anchorsOf, resolveAnchors, timelineStructure } from '../src/edit/preset-tracks.ts';
-import type { LayoutPresetTracks } from '../src/edit/preset-tracks.ts';
-import { facts, layoutWithMedia, transform } from './edit-fixtures.ts';
+import type { LayoutPresetTracks, TimelineStructure } from '../src/edit/preset-tracks.ts';
+import { facts, transform } from './edit-fixtures.ts';
 import type { Damaged } from './edit-fixtures.ts';
 
 const FRAME = 1000 / 60;
@@ -20,13 +21,13 @@ function built(
 ): EditTimeline {
   const rules = structuredClone(DEFAULT_TIMELINE_RULES) as TimelineRules;
   change(rules);
-  return buildEditTimeline({ rules, layout: layoutWithMedia(), tracks: null, facts: facts(play) });
+  return buildEditTimeline({ rules, tracks: DEFAULT_PRESET_TRACKS, facts: facts(play) });
 }
 
 describe('timelineStructure', () => {
   it('finds the play, the cards and the end of the structure', () => {
     expect(timelineStructure(built())).toEqual({
-      gameplay: { start: 10_000, end: 70_000 },
+      gameplay: { start: 10_000, end: 70_000, playEnd: 70_000 },
       scenes: {
         playerCard: { start: 0, end: 5000 },
         beatmapCard: { start: 5000, end: 10_000 },
@@ -38,7 +39,8 @@ describe('timelineStructure', () => {
 
   it('counts the failure effect into the play', () => {
     const failed = timelineStructure(built({ end: 31_000, failTime: 31_000 }));
-    expect(failed.gameplay).toEqual({ start: 10_000, end: 41_500 });
+    // The play stops at the fail time; the failure effect follows it.
+    expect(failed.gameplay).toEqual({ start: 10_000, end: 41_500, playEnd: 40_000 });
     expect(failed.scenes.results).toEqual({ start: 41_500, end: 50_500 });
   });
 
@@ -57,12 +59,46 @@ describe('anchors', () => {
   it('anchor a clip over the whole play to both its ends', () => {
     expect(anchorsOf(structure, { start: 10_000, end: 70_000 }, FRAME)).toEqual({
       start: { to: 'gameplayStart', offset: 0 },
-      end: { to: 'gameplayEnd', offset: 0 },
+      end: { to: 'playEnd', offset: 0 },
     });
     // Within a frame of the end is the end.
     expect(anchorsOf(structure, { start: 10_000, end: 69_990 }, FRAME).end).toEqual({
-      to: 'gameplayEnd',
+      to: 'playEnd',
       offset: -10,
+    });
+  });
+
+  it('anchor the end of a clip on a failed play to where the play stops, or the failure effect’s end', () => {
+    const failed = timelineStructure(built({ end: 31_000, failTime: 31_000 }));
+    expect(anchorsOf(failed, { start: 10_000, end: 40_000 }, FRAME).end).toEqual({
+      to: 'playEnd',
+      offset: 0,
+    });
+    expect(anchorsOf(failed, { start: 10_000, end: 41_500 }, FRAME).end).toEqual({
+      to: 'gameplayEnd',
+      offset: 0,
+    });
+    // The clip is laid again on a play that fails sooner: it ends where that play stops.
+    const sooner = timelineStructure(built({ end: 21_000, failTime: 21_000 }));
+    expect(
+      resolveAnchors(sooner, anchorsOf(failed, { start: 10_000, end: 40_000 }, FRAME)),
+    ).toEqual({ start: 10_000, end: 30_000 });
+  });
+
+  it('anchor an end that falls on the end of a later card to that card, and on the video’s end to it', () => {
+    expect(anchorsOf(structure, { start: 10_000, end: 79_000 }, FRAME).end).toEqual({
+      to: 'sceneEnd',
+      scene: 'results',
+      offset: 0,
+    });
+    const bare: TimelineStructure = { gameplay: null, scenes: {}, videoEnd: 900 };
+    expect(anchorsOf(bare, { start: 300, end: 900 }, FRAME).end).toEqual({
+      to: 'videoEnd',
+      offset: 0,
+    });
+    // Nothing is within a frame of it: a length.
+    expect(anchorsOf(structure, { start: 12_000, end: 50_000 }, FRAME).end).toEqual({
+      duration: 38_000,
     });
   });
 
@@ -144,7 +180,7 @@ describe('anchors', () => {
 
 describe('checkLayoutPresetTracks', () => {
   const ASSET: AssetRef = { sha256: 'c'.repeat(64), type: 'webm', name: 'voice.webm' };
-  const context = { layout: layoutWithMedia(), assets: [ASSET] };
+  const context = { looks: 'stored' as const, assets: [ASSET] };
 
   function tracks(): LayoutPresetTracks {
     const audio = {
@@ -160,7 +196,7 @@ describe('checkLayoutPresetTracks', () => {
     };
     return {
       video: [
-        { role: 'playfield', id: 'playfield' },
+        { role: 'playfield', id: 'playfield', transform: transform() },
         {
           id: 'cam',
           kind: 'video',
@@ -177,7 +213,10 @@ describe('checkLayoutPresetTracks', () => {
               name: null,
               fadeInMs: 0,
               fadeOutMs: 0,
-              elementId: 'custom-video',
+              type: 'video',
+              styleId: 'builtin:video.plain',
+              options: {},
+              anchor: 'auto',
               replay: null,
               media: { inPoint: 300, speed: 1 },
               transform: transform(),
@@ -209,7 +248,7 @@ describe('checkLayoutPresetTracks', () => {
               disabled: false,
               name: null,
               ...audio,
-              source: { kind: 'element', elementId: 'custom-video' },
+              source: { kind: 'asset', asset: { ...ASSET } },
               timing: { start: { to: 'gameplayStart', offset: 0 }, end: { duration: 4000 } },
             },
             {
@@ -256,14 +295,16 @@ describe('checkLayoutPresetTracks', () => {
       /tracks\.video must be a list with the place of playfield/,
     );
     expect(problem((v) => v.audio.pop())).toMatch(/place of cardMusic/);
-    expect(problem((v) => v.video.push({ role: 'playfield', id: 'playfield2' }))).toMatch(
-      /role must be a place not given before/,
+    expect(
+      problem((v) =>
+        v.video.push({ role: 'playfield', id: 'playfield2', transform: v.video[0].transform }),
+      ),
+    ).toMatch(/role must be a place not given before/);
+    expect(problem((v) => (v.video[2].role = 'cardMusic'))).toMatch(
+      /video\[2\]\.role must be one of background, playfield, cards/,
     );
-    expect(problem((v) => (v.video[0].role = 'cardMusic'))).toMatch(
-      /video\[0\]\.role must be one of background, playfield, cards/,
-    );
-    expect(problem((v) => (v.video[0].group = 'g'))).toMatch(
-      /video\[0\] must be an object with the fields role, id/,
+    expect(problem((v) => (v.video[2].group = 'g'))).toMatch(
+      /video\[2\] must be an object with the fields role, id/,
     );
   });
 
@@ -300,7 +341,7 @@ describe('checkLayoutPresetTracks', () => {
     expect(problem((v) => (v.video[1].clips[0].replay = { offset: 'x' }))).toMatch(
       /replay\.offset must be a number/,
     );
-    expect(problem((v) => (v.video[1].clips[0].elementId = 'playfield'))).toMatch(/elementId/);
+    expect(problem((v) => (v.video[1].clips[0].type = 'playfield'))).toMatch(/type/);
     expect(problem((v) => (v.audio[1].clips[1].source.asset.sha256 = 'd'.repeat(64)))).toMatch(
       /source\.asset must be a file/,
     );

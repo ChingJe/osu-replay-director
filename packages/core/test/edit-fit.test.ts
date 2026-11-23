@@ -1,22 +1,22 @@
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_PRESET_TRACKS } from '../src/layout-preset/builtin-layout-presets.ts';
 import { buildEditTimeline } from '../src/edit/build-timeline.ts';
 import { checkEditTimeline } from '../src/edit/check-edit-timeline.ts';
 import { clipEnd } from '../src/edit/clips.ts';
-import type { EditTimeline, PlayfieldClip } from '../src/edit/edit-timeline.ts';
+import type { EditTimeline, ElementClip, PlayfieldClip } from '../src/edit/edit-timeline.ts';
 import { fitTimelineToPlay } from '../src/edit/fit-play.ts';
 import type { PlayFacts } from '../src/edit/play-facts.ts';
 import { SCENE_CLIP_LIMITS } from '../src/edit/limits.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import { firstProblem } from '../src/field-checks.ts';
-import { defaultLayout } from '../src/layout/layout.ts';
 import {
   FACTS,
-  addedElement,
   audioTrack,
+  CLIP_FILE,
   element,
   facts,
   gameplay,
-  layoutWithMedia,
+  media,
   playAudio,
   scene,
   timeline,
@@ -24,17 +24,21 @@ import {
 } from './edit-fixtures.ts';
 
 describe('fitTimelineToPlay', () => {
-  function built(play: Partial<PlayFacts['play']> = {}, layout = layoutWithMedia()): EditTimeline {
-    return buildEditTimeline({
+  /** The default time line, with a track of its own on top for each of `extra` (element clips). */
+  function built(play: Partial<PlayFacts['play']> = {}, extra: ElementClip[] = []): EditTimeline {
+    const value = buildEditTimeline({
       rules: DEFAULT_TIMELINE_RULES,
-      layout,
-      tracks: null,
+      tracks: DEFAULT_PRESET_TRACKS,
       facts: facts(play),
     });
+    for (const clip of extra) value.video.push(videoTrack(`extra-${clip.id}`, [clip]));
+    return value;
   }
 
-  const valid = (value: EditTimeline, layout = layoutWithMedia()) =>
-    firstProblem(() => checkEditTimeline(value, 'timeline', { layout, assets: [] }));
+  const valid = (value: EditTimeline) =>
+    firstProblem(() =>
+      checkEditTimeline(value, 'timeline', { looks: 'stored', assets: [CLIP_FILE] }),
+    );
   const clip = (value: EditTimeline, id: string) =>
     [...value.video, ...value.audio]
       .flatMap((t) => t.clips as { id: string }[])
@@ -62,10 +66,10 @@ describe('fitTimelineToPlay', () => {
       const playfield = clip(value, 'playfield-1');
       value.video.push(
         videoTrack('plain', [
-          element('plain', 'text-1', playfield.start + 1234.567 + end / 7, 4321.123 + end / 11),
+          element('plain', 'text', playfield.start + 1234.567 + end / 7, 4321.123 + end / 11),
         ]),
         videoTrack('reading', [
-          element('reading', 'text-1', playfield.start + 100.3 + end / 13, 3333.3 + end / 17, {
+          element('reading', 'text', playfield.start + 100.3 + end / 13, 3333.3 + end / 17, {
             replay: { inPoint: 2345.67 },
           }),
         ]),
@@ -73,13 +77,13 @@ describe('fitTimelineToPlay', () => {
       value.video.push(
         videoTrack('whole', [
           // Over the whole play, as a HUD element is: its range ends where the play does, give or take a bit.
-          element('whole', 'text-1', playfield.start, (end - 1234.5) / 1.5, {
+          element('whole', 'text', playfield.start, (end - 1234.5) / 1.5, {
             replay: { inPoint: 1234.5 },
           }),
         ]),
         videoTrack('held', [
           // Held at the last state: its range ends past the play's.
-          element('held', 'text-1', playfield.start + 100.7 + end / 19, 99_999.1 + end / 23, {
+          element('held', 'text', playfield.start + 100.7 + end / 19, 99_999.1 + end / 23, {
             replay: { inPoint: end - 3000.3 },
           }),
         ]),
@@ -101,7 +105,14 @@ describe('fitTimelineToPlay', () => {
   });
 
   it('fits a new rate: gameplay lasts its range over it, what follows moves, linked clips stay together', () => {
-    const value = built();
+    const value = built({}, [element('video-1', 'video', 10_000, 60_000)]);
+    value.audio.push(audioTrack('video-sound', [media('video-sound-1', 10_000, 60_000)]));
+    value.links.push({
+      id: 'link-video-1',
+      clips: ['video-1', 'video-sound-1'],
+      fadesLinked: true,
+    });
+    value.links.sort((a, b) => (a.id < b.id ? -1 : 1));
     const before = structuredClone(value);
     const fitted = fitTimelineToPlay(value, facts({ clockRate: 1.5 }));
     expect(value).toStrictEqual(before);
@@ -116,9 +127,9 @@ describe('fitTimelineToPlay', () => {
     });
     expect(clip(fitted, 'results-music').start).toBe(50_000);
     // The HUD over the whole play still covers it.
-    expect(clip(fitted, 'element-2-1')).toMatchObject({ start: 10_000, duration: 40_000 });
-    // The video element's sound stays with its picture.
-    const video = fitted.links.find((link) => link.clips.some((id) => id.startsWith('element-')))!;
+    expect(clip(fitted, 'skin-score-1')).toMatchObject({ start: 10_000, duration: 40_000 });
+    // The video's sound stays with its picture.
+    const video = fitted.links.find((link) => link.clips.includes('video-1'))!;
     for (const id of video.clips) {
       expect(clip(fitted, id)).toMatchObject({ start: 10_000, duration: 40_000 });
     }
@@ -130,13 +141,13 @@ describe('fitTimelineToPlay', () => {
   it('holds shorter fades on every clip that gets shorter (gameplay, its HUD and its sound)', () => {
     const value = built();
     // The 60 s play has fades of 30 s in and 30 s out, as its HUD and sound have.
-    for (const id of ['playfield-1', 'gameplay-audio-1', 'element-2-1']) {
+    for (const id of ['playfield-1', 'gameplay-audio-1', 'skin-score-1']) {
       Object.assign(clip(value, id), { fadeInMs: 30_000, fadeOutMs: 30_000 });
     }
     expect(valid(value)).toBe(null);
     // DT 1.5: the play lasts 40 s.
     const fitted = fitTimelineToPlay(value, facts({ clockRate: 1.5 }));
-    for (const id of ['playfield-1', 'gameplay-audio-1', 'element-2-1']) {
+    for (const id of ['playfield-1', 'gameplay-audio-1', 'skin-score-1']) {
       const faded = clip(fitted, id) as unknown as { fadeInMs: number; fadeOutMs: number };
       expect(faded.fadeInMs, id).toBe(30_000);
       expect(faded.fadeInMs + faded.fadeOutMs, id).toBeLessThanOrEqual(40_000);
@@ -158,7 +169,7 @@ describe('fitTimelineToPlay', () => {
       outPoint: 61_000,
     });
     expect(clip(fitted, 'results').start).toBe(66_000);
-    expect(clip(fitted, 'element-2-1')).toMatchObject({ start: 10_000, duration: 56_000 });
+    expect(clip(fitted, 'skin-score-1')).toMatchObject({ start: 10_000, duration: 56_000 });
     expect(valid(fitted)).toBe(null);
     // An edge the user trimmed stays where it was.
     const trimmed = built();
@@ -174,19 +185,14 @@ describe('fitTimelineToPlay', () => {
   });
 
   it('keeps an element at the same beatmap time inside the play', () => {
-    const layout = defaultLayout();
-    layout.elements.push(addedElement('custom-clip', 'video'));
-    const value = built({}, layout);
-    const moving = value.video
-      .flatMap((t) => t.clips)
-      .find((c) => c.kind === 'element' && c.elementId === 'custom-clip')!;
     // From 5 s into the play (beatmap 6,000) for 3 s.
-    Object.assign(moving, { start: 15_000, duration: 3000 });
+    const moving = element('custom-clip', 'video', 15_000, 3000);
+    const value = built({}, [moving]);
     const fitted = fitTimelineToPlay(value, facts({ clockRate: 2 }));
     const moved = clip(fitted, moving.id);
     expect(moved.start).toBe(12_500);
     expect(moved.duration).toBe(1500);
-    expect(valid(fitted, layout)).toBe(null);
+    expect(valid(fitted)).toBe(null);
   });
 
   it('disables a playfield clip left with too little of the play, with its audio', () => {
@@ -210,19 +216,13 @@ describe('fitTimelineToPlay', () => {
     expect(clip(fitted, 'sb')).toMatchObject({ disabled: true, inPoint: 29_500, outPoint: 30_000 });
     expect(clip(fitted, 'a').disabled).toBe(false);
     expect(
-      firstProblem(() =>
-        checkEditTimeline(fitted, 'timeline', { layout: defaultLayout(), assets: [] }),
-      ),
+      firstProblem(() => checkEditTimeline(fitted, 'timeline', { looks: 'stored', assets: [] })),
     ).toBe(null);
   });
 
   it('keeps the background under the play and the overlays over it with the play, and stores the extent', () => {
-    const layout = layoutWithMedia();
-    layout.elements.push(addedElement('custom-title', 'text'));
-    const value = built({}, layout);
-    const title = value.video
-      .flatMap((track) => track.clips)
-      .find((c) => c.kind === 'element' && c.elementId === 'custom-title')!;
+    const title = element('custom-title', 'text', 10_000, 60_000, { replay: { inPoint: 1000 } });
+    const value = built({}, [title]);
     const fitted = fitTimelineToPlay(value, facts({ clockRate: 2, start: 5000 }));
     expect(fitted.clockRate).toBe(2);
     expect(fitted.playExtent).toEqual({ start: 5000, end: 61_000 });
@@ -234,7 +234,7 @@ describe('fitTimelineToPlay', () => {
     expect(clip(fitted, 'background-results').start).toBe(38_000);
     // A text that read the whole replay reads it all and stretches with it.
     expect(clip(fitted, title.id)).toMatchObject({ start: 10_000, duration: 28_000 });
-    expect(valid(fitted, layout)).toBe(null);
+    expect(valid(fitted)).toBe(null);
   });
 
   it('lets the lowest track that reads the replay set the map', () => {
@@ -257,8 +257,8 @@ describe('fitTimelineToPlay', () => {
     const value = timeline({
       video: [
         videoTrack('pieces', [
-          element('h1', 'custom-text', 2000, 1000, { replay: { inPoint: 3000 } }),
-          element('h2', 'custom-text', 8000, 1000, { replay: { inPoint: 9000 } }),
+          element('h1', 'text', 2000, 1000, { replay: { inPoint: 3000 } }),
+          element('h2', 'text', 8000, 1000, { replay: { inPoint: 9000 } }),
         ]),
         videoTrack('play', [gameplay('g', 0, 1000, 21_000)]),
         videoTrack('cards', [scene('card', 20_000, 5000)]),
@@ -303,16 +303,11 @@ describe('fitTimelineToPlay', () => {
   });
 
   it('moves a clip that comes after the replay as a whole and a clip inside it with its beatmap time', () => {
-    const layout = layoutWithMedia();
-    layout.elements.push(addedElement('custom-clip', 'video'), addedElement('custom-end', 'image'));
-    const value = built({}, layout);
-    const find = (elementId: string) =>
-      value.video
-        .flatMap((t) => t.clips)
-        .find((c) => c.kind === 'element' && c.elementId === elementId)!;
     // The image sits 3 s after the results began; the video is inside the replay.
-    Object.assign(find('custom-end'), { start: 73_000, duration: 2000 });
-    Object.assign(find('custom-clip'), { start: 15_000, duration: 3000 });
+    const end = element('custom-end', 'image', 73_000, 2000);
+    const inside = element('custom-clip', 'video', 15_000, 3000);
+    const value = built({}, [inside, end]);
+    const find = (id: string) => (id === 'custom-end' ? end : inside);
     const fitted = fitTimelineToPlay(value, facts({ clockRate: 2 }));
     // The play is 30 s now, not 60: what was after it is 30 s earlier.
     expect(clip(fitted, find('custom-end').id)).toMatchObject({ start: 43_000, duration: 2000 });

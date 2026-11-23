@@ -2,6 +2,7 @@
 // call, one frame time, everything worked out from the time line each time). The tests of the
 // planner keep it as the reference its results are compared with.
 
+import { elementClipFile, elementLookKey } from '../src/edit/element-look.ts';
 import { MEDIA_ELEMENT_TYPES, timelineEnd } from '../src/edit/clips.ts';
 import type { FrameAdvance } from '../src/edit/plan/advance.ts';
 import type { VideoClip, VideoTrack } from '../src/edit/edit-timeline.ts';
@@ -117,24 +118,24 @@ export function legacyFramePlan(
         };
       case 'element': {
         // Each reads its own range of the replay, or the result.
-        const info = input.elements.get(clip.elementId);
-        if (info === undefined) throw new RangeError(`No layout element ${clip.elementId}`);
         let data: Extract<ClipLayer, { kind: 'element' }>['data'] = { kind: 'result' };
         if (clip.replay !== null) {
           const session = replaySession(replayClipOrigin({ ...clip, replay: clip.replay }, rate));
           const own = replayTime(clip.replay.inPoint, clip.start, time, rate, range);
           data = { kind: 'replay', time: sessionTime(session, own), session };
         }
-        const asset = info.asset;
-        const fileName = asset === null ? undefined : input.offline.get(asset.sha256);
+        const file = elementClipFile(clip);
+        const fileName = file === null ? undefined : input.offline.get(file);
         return {
           kind: 'element',
           clipId: clip.id,
           track: index,
-          elementId: clip.elementId,
+          type: clip.type,
+          look: elementLookKey(clip),
+          anchor: clip.anchor,
           placement: place(clip),
-          clock: MEDIA_ELEMENT_TYPES.includes(info.type)
-            ? mediaClock(clip, info.loop === true)
+          clock: MEDIA_ELEMENT_TYPES.includes(clip.type)
+            ? mediaClock(clip, clip.options.loop === true)
             : null,
           offline: fileName === undefined ? null : { fileName },
           data,
@@ -258,7 +259,7 @@ export function legacyKeys(layers: readonly Layer[]): Set<string> {
     if (layer.kind === 'play') keys.add(`session:${layer.session}`);
     else if (layer.kind === 'fail') keys.add(`session:fail:${layer.clipId}`);
     else if (layer.kind === 'element') {
-      keys.add(`element:${layer.elementId}`);
+      keys.add(`element:${layer.look}`);
       if (layer.data.kind === 'replay') keys.add(`session:${layer.data.session}`);
     }
   }

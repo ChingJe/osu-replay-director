@@ -1,16 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import type { ElementType } from '../src/styles/element-types.ts';
-import type { AssetRef } from '../src/asset-refs.ts';
+import type { ElementClipType } from '../src/edit/edit-timeline.ts';
 import type { EditTimeline } from '../src/edit/edit-timeline.ts';
 import { framePlanAt } from '../src/edit/frame-plan.ts';
-import { element, fail, gameplay, scene, timeline, videoTrack } from './edit-fixtures.ts';
-import { input, kinds, layersAt, ofKind, PICTURE, ramp } from './edit-plan-fixtures.ts';
+import {
+  CLIP_FILE,
+  element,
+  fail,
+  gameplay,
+  scene,
+  timeline,
+  videoTrack,
+} from './edit-fixtures.ts';
+import { input, kinds, layersAt, ofKind, ramp } from './edit-plan-fixtures.ts';
 import type { LayerOf } from './edit-plan-fixtures.ts';
-
-const ELEMENTS = new Map<string, { type: ElementType; asset: AssetRef | null }>([
-  ['hud-score', { type: 'score', asset: null }],
-  ['free-text', { type: 'text', asset: null }],
-]);
 
 const reads = (inPoint: number) => ({ replay: { inPoint } });
 
@@ -28,14 +30,13 @@ function withHud(extra: Partial<EditTimeline> = {}) {
           fail('fx', 13_000, 1500),
         ]),
         videoTrack('hud', [
-          element('h0', 'hud-score', 0, 3000),
-          element('h1', 'hud-score', 3000, 10_000, reads(0)),
+          element('h0', 'score', 0, 3000),
+          element('h1', 'score', 3000, 10_000, reads(0)),
         ]),
-        videoTrack('free', [element('f1', 'free-text', 0, 20_000)]),
+        videoTrack('free', [element('f1', 'text', 0, 20_000)]),
       ],
       ...extra,
     }),
-    { elements: ELEMENTS },
   );
 }
 
@@ -94,10 +95,9 @@ describe('framePlanAt: elements that read the replay', () => {
   it('hold the end of the replay when they run past it', () => {
     const past = input(
       timeline({
-        video: [videoTrack('hud', [element('h', 'hud-score', 0, 5000, reads(98_000))])],
+        video: [videoTrack('hud', [element('h', 'score', 0, 5000, reads(98_000))])],
         playExtent: { start: 0, end: 100_000 },
       }),
-      { elements: ELEMENTS },
     );
     expect(layersAt(past, 4000)[0]).toMatchObject({ data: { kind: 'replay', time: 100_000 } });
   });
@@ -120,16 +120,14 @@ const across = () =>
   withHud({
     video: [
       videoTrack('main', [gameplay('a', 0, 0, 10_000), gameplay('b', 10_000, 20_000, 30_000)]),
-      videoTrack('hud', [element('h1', 'hud-score', 0, 20_000, reads(0))]),
+      videoTrack('hud', [element('h1', 'score', 0, 20_000, reads(0))]),
     ],
   });
 
 describe('framePlanAt: a subframe of a frame', () => {
   it('reads the media clock at its own time', () => {
-    const clip = element('m1', 'media', 1000, 5000, { media: { inPoint: 500, speed: 1 } });
-    const media = input(timeline({ video: [videoTrack('m', [clip])] }), {
-      elements: new Map([['media', { type: 'video' as const, asset: PICTURE }]]),
-    });
+    const clip = element('m1', 'video', 1000, 5000, { media: { inPoint: 500, speed: 1 } });
+    const media = input(timeline({ video: [videoTrack('m', [clip])] }));
     expect(ofKind(framePlanAt(media, 1700, 1000).layers, 'element')[0]!.clock).toBe(1200);
     clip.transform.opacity = ramp([
       [0, 0],
@@ -142,23 +140,20 @@ describe('framePlanAt: a subframe of a frame', () => {
 });
 
 describe('framePlanAt: media elements', () => {
-  const media = (type: ElementType, asset: AssetRef | null) =>
+  const media = (type: ElementClipType) =>
     input(
       timeline({
         video: [
-          videoTrack('m', [
-            element('m1', 'media', 1000, 5000, { media: { inPoint: 500, speed: 1 } }),
-          ]),
+          videoTrack('m', [element('m1', type, 1000, 5000, { media: { inPoint: 500, speed: 1 } })]),
         ],
       }),
-      { elements: new Map([['media', { type, asset }]]) },
     );
 
   it('gives pictures and videos the file time inPoint + (t − start)', () => {
     for (const type of ['image', 'video'] as const) {
-      expect(ofKind(layersAt(media(type, PICTURE), 1700), 'element')[0]!.clock, type).toBe(1200);
+      expect(ofKind(layersAt(media(type), 1700), 'element')[0]!.clock, type).toBe(1200);
     }
-    expect(ofKind(layersAt(media('video', PICTURE), 1000), 'element')[0]!.clock).toBe(500);
+    expect(ofKind(layersAt(media('video'), 1000), 'element')[0]!.clock).toBe(500);
   });
 
   it('plays the file at the clip speed: inPoint + (t − start) × speed', () => {
@@ -166,11 +161,10 @@ describe('framePlanAt: media elements', () => {
       timeline({
         video: [
           videoTrack('m', [
-            element('m1', 'media', 1000, 5000, { media: { inPoint: 500, speed: 2 } }),
+            element('m1', 'video', 1000, 5000, { media: { inPoint: 500, speed: 2 } }),
           ]),
         ],
       }),
-      { elements: new Map([['media', { type: 'video' as const, asset: PICTURE }]]) },
     );
     expect(ofKind(layersAt(fast, 1700), 'element')[0]!.clock).toBe(1900);
     expect(ofKind(layersAt(fast, 1000), 'element')[0]!.clock).toBe(500);
@@ -179,26 +173,24 @@ describe('framePlanAt: media elements', () => {
 
   it('gives other types no clock', () => {
     for (const type of ['text', 'score', 'leaderboard'] as const) {
-      expect(ofKind(layersAt(media(type, null), 1700), 'element')[0]!.clock, type).toBeNull();
+      expect(ofKind(layersAt(media(type), 1700), 'element')[0]!.clock, type).toBeNull();
     }
   });
 
   it('marks a missing file with its name and still gives the clock', () => {
-    const offline = new Map([[PICTURE.sha256, 'holiday.mp4']]);
-    const layer = ofKind(layersAt({ ...media('video', PICTURE), offline }, 1700), 'element')[0]!;
+    const offline = new Map([[CLIP_FILE.sha256, 'holiday.mp4']]);
+    const layer = ofKind(layersAt({ ...media('video'), offline }, 1700), 'element')[0]!;
     expect(layer.offline).toEqual({ fileName: 'holiday.mp4' });
     expect(layer.clock).toBe(1200);
     const other = new Map([['b'.repeat(64), 'other.mp4']]);
     expect(
-      ofKind(layersAt({ ...media('video', PICTURE), offline: other }, 1700), 'element')[0]!.offline,
+      ofKind(layersAt({ ...media('video'), offline: other }, 1700), 'element')[0]!.offline,
     ).toBeNull();
-    expect(
-      ofKind(layersAt({ ...media('text', null), offline }, 1700), 'element')[0]!.offline,
-    ).toBeNull();
+    expect(ofKind(layersAt({ ...media('text'), offline }, 1700), 'element')[0]!.offline).toBeNull();
   });
 
   it('evaluates keyframes at the clip time', () => {
-    const base = media('image', PICTURE);
+    const base = media('image');
     const clip = base.timeline.video[0]!.clips[0]!;
     clip.transform.opacity = {
       value: 0,

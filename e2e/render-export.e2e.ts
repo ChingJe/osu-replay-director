@@ -391,11 +391,10 @@ describeWithFfmpeg('Exporting real videos', () => {
     });
     const edited = structuredClone(plain);
     edited.output.fileNameTemplate = 'layout-edited';
-    // The clips of an element: where an element shows and how is the time line's (the layout's
-    // places and switches are only the defaults of a new time line).
-    const clipsOf = (id: string) =>
+    // The clips of an element type: where it shows and how is the clip's.
+    const clipsOf = (type: string) =>
       edited.timeline.video.flatMap((track) =>
-        track.clips.filter((clip) => clip.kind === 'element' && clip.elementId === id),
+        track.clips.filter((clip) => clip.kind === 'element' && clip.type === type),
       );
     // The judgement counts (200 x 132) half as large again, turned a quarter, at the left; the
     // skin's score gone.
@@ -405,9 +404,7 @@ describeWithFfmpeg('Exporting real videos', () => {
     }
     expect(clipsOf('judgements').length).toBeGreaterThan(0);
     for (const track of edited.timeline.video) {
-      track.clips = track.clips.filter(
-        (clip) => clip.kind !== 'element' || clip.elementId !== 'skinScore',
-      );
+      track.clips = track.clips.filter((clip) => clip.kind !== 'element' || clip.type !== 'score');
     }
     const [before, after] = [await runExport(page, plain), await runExport(page, edited)];
     expect([before.error, after.error]).toEqual([null, null]);
@@ -612,8 +609,8 @@ describeWithFfmpeg('Exporting real videos', () => {
     const item = await exportEnd(page, queued.id);
     expect(item.error).toBeNull();
 
-    // The queue holds the job the studio's project makes: its time line has the clip, the
-    // elements' tracks are off, and its layout is the project's, whatever the player hides.
+    // The queue holds the job the studio's project makes: its time line has the clip and the
+    // elements' tracks are off.
     const kept = item.job.timeline.video
       .flatMap((track) => track.clips)
       .filter((clip) => clip.kind === 'playfield');
@@ -621,12 +618,6 @@ describeWithFfmpeg('Exporting real videos', () => {
     const segment = { start: kept[0]!.inPoint, end: kept[0]!.outPoint };
     expect(segment.start).toBeGreaterThan(1300);
     expect(segment.end).toBeLessThan(4700);
-    const shown = item.job.look.layout.elements.filter((element) => element.visible);
-    const projectShown = (await savedProject(page)).project.layout.elements.filter(
-      (element) => element.visible,
-    );
-    expect(projectShown.length).toBeGreaterThan(1);
-    expect(shown.map((element) => element.id)).toEqual(projectShown.map((element) => element.id));
     const drawn = item.job.timeline.video.flatMap((track) =>
       track.disabled ? [] : track.clips.filter((clip) => clip.kind === 'element' && !clip.disabled),
     );

@@ -66,7 +66,9 @@ export const ELEMENT_CATEGORIES = ['skinHud', 'widgets', 'overlays'] as const;
 export type ElementCategory = (typeof ELEMENT_CATEGORIES)[number];
 
 /** A look's category: `overlays` for the kinds the user adds, `skinHud` when its style draws the skin's, else `widgets`. */
-export function elementCategory(look: Readonly<Pick<ElementLook, 'type' | 'styleId'>>): ElementCategory {
+export function elementCategory(
+  look: Readonly<Pick<ElementLook, 'type' | 'styleId'>>,
+): ElementCategory {
   if (ELEMENT_TYPE_INFO[look.type].group === 'custom') return 'overlays';
   const { style } = resolveStyle(BUILTIN_STYLES, look.type, look.styleId);
   return style?.needs.includes('skin') === true ? 'skinHud' : 'widgets';

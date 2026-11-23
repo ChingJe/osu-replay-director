@@ -4,7 +4,8 @@
 // colour in the quadrant it belongs to. The thumbnail in the studio's file list is upright too.
 import { copyFile, mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { AssetInfo, ExportJob, PlacedElement } from '@ord/core';
+import { DEFAULT_PRESET_TRACKS } from '@ord/core';
+import type { AssetInfo, ExportJob } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES, buildEditTimeline } from '@ord/core/edit';
 import type { TimelineRules } from '@ord/core/edit';
 import type { Page } from 'playwright';
@@ -12,7 +13,7 @@ import { afterAll, beforeAll, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
 import { sampleExportJob } from '../test-support/export-job.ts';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
-import { withLayout } from './edit-timeline.ts';
+import { withPlacedMedia } from './edit-timeline.ts';
 import { difficultyKey, runExport, watchRenderWindow } from './export-run.ts';
 import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
@@ -38,33 +39,14 @@ const SHOWN: Readonly<Record<number, readonly string[]>> = {
 
 /** A video element showing `info`, in a box of the proportions the video has once turned. */
 function jobWith(info: AssetInfo, name: string, portrait: boolean): ExportJob {
-  const job = withLayout(base, (layout) => {
-    const element: PlacedElement = {
-      id: 'quarter-video',
-      type: 'video',
-      styleId: 'builtin:video.plain',
-      options: {
-        file: info.sha256,
-        fit: 'contain',
-        loop: true,
-        audio: 'muted',
-        volume: 100,
-        dim: 0,
-      },
-      rect: portrait
-        ? { x: 0, y: 120, width: 270, height: 480 }
-        : { x: 0, y: 120, width: 480, height: 270 },
-      anchor: 'auto',
-      rotation: 0,
-      opacity: 1,
-      locked: false,
-      name: null,
-      visible: true,
-      scenes: ['gameplay'],
-    };
-    layout.elements.push(element);
+  const job = withPlacedMedia(base, {
+    kind: 'video',
+    asset: { sha256: info.sha256, type: info.type, name: info.name },
+    rect: portrait
+      ? { x: 0, y: 120, width: 270, height: 480 }
+      : { x: 0, y: 120, width: 480, height: 270 },
+    options: { fit: 'contain', loop: true, dim: 0 },
   });
-  job.look.assets = [{ sha256: info.sha256, type: info.type, name: info.name }];
   job.output = { ...job.output, folder: output, fileNameTemplate: name };
   return job;
 }
@@ -102,8 +84,7 @@ beforeAll(async () => {
   rules.outro.results = { enabled: false, duration: 1500 };
   base.timeline = buildEditTimeline({
     rules,
-    layout: base.look.layout,
-    tracks: null,
+    tracks: DEFAULT_PRESET_TRACKS,
     facts: {
       play: { start: 500, end: 3500, failTime: null, clockRate: 1 },
       previewTime: -1,

@@ -146,7 +146,9 @@ export function readLeaderboardQuery(timeline: Readonly<Pick<EditTimeline, 'vide
 }
 
 /** {@link readLeaderboardQuery}, with what is wrong with the time line's leaderboards on the console. */
-export function leaderboardQuery(timeline: Readonly<Pick<EditTimeline, 'video'>>): LeaderboardQuery {
+export function leaderboardQuery(
+  timeline: Readonly<Pick<EditTimeline, 'video'>>,
+): LeaderboardQuery {
   const { query, problems } = readLeaderboardQuery(timeline);
   for (const problem of problems) console.warn(problem);
   return query;

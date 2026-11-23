@@ -10,6 +10,7 @@
 // ignore CL, SD and PF in a request as the website does; the players are fictional.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { elementClipsOf } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
@@ -22,7 +23,13 @@ import type { LaunchedApp } from './launch.ts';
 import { waitForPlayback } from './player.ts';
 import { savedProjectWhen } from './saved.ts';
 import { saveShot } from './shots.ts';
-import { playerJob, quickJob, selectElement } from './studio-elements.ts';
+import {
+  playerJob,
+  quickJob,
+  savedElementClips,
+  savedClipIdsOfType,
+  selectClip,
+} from './studio-elements.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { syntheticReplayFile } from './synthetic-replay.ts';
 
@@ -85,6 +92,11 @@ const MODS = '[data-studio="leaderboard-mods"]';
 
 /** The mode button of the Mods control. */
 const mode = (value: 'global' | 'replay' | 'custom'): string => `${MODE} [data-value="${value}"]`;
+
+/** Selects the leaderboard's clip on the time line (its panel has the data settings). */
+async function selectBoard(): Promise<void> {
+  await selectClip(page, (await savedClipIdsOfType(page, 'leaderboard'))[0]!);
+}
 
 /** Waits until the "Website requests" line says `text` (the panel is drawn on the next frame). */
 async function expectRequests(text: string): Promise<void> {
@@ -219,7 +231,7 @@ describe('the leaderboard mods filter', () => {
   });
 
   it('shows Order and Mods in a Data section, global first', async () => {
-    await selectElement(page, 'leaderboard');
+    await selectBoard();
     const inspector = page.locator(ROWS);
     expect(await inspector.locator('.studio-sec', { hasText: /^Data$/ }).count()).toBe(1);
     expect(await page.isVisible('[data-segmented="leaderboard-order"]')).toBe(true);
@@ -306,9 +318,7 @@ describe('the leaderboard mods filter', () => {
     expect(await isPressed(hr)).toBe(false);
     expect(await isPressed(dt)).toBe(false);
     expect(await page.textContent('[data-studio="leaderboard-picked"]')).toBe('NM');
-    expect(await page.textContent('[data-studio="inspector"] .studio-note')).toContain(
-      'No combinations',
-    );
+    expect(await page.textContent('[data-studio="inspector"]')).toContain('No combinations');
     await expectRequests('0 requests');
   });
 
@@ -348,12 +358,17 @@ describe('the leaderboard mods filter', () => {
     await page.click('[data-combo="HR"] [data-studio="leaderboard-remove"]');
     await page.waitForSelector('[data-combo="HR"]', { state: 'detached' });
     await expectRequests('4 requests');
-    const kept = await savedProjectWhen(page, (saved) =>
-      saved.project.layout.elements.some(
-        (element) => element.id === 'leaderboard' && element.options.modsCombos === 'DT',
+    await savedProjectWhen(page, (saved) =>
+      saved.project.timeline.video.some((track) =>
+        track.clips.some(
+          (clip) =>
+            clip.kind === 'element' &&
+            clip.type === 'leaderboard' &&
+            clip.options.modsCombos === 'DT',
+        ),
       ),
     );
-    const saved = kept.project.layout.elements.find((element) => element.id === 'leaderboard')!;
+    const saved = (await savedElementClips(page)).find((clip) => clip.type === 'leaderboard')!;
     expect(saved.options).toMatchObject({
       modsMode: 'custom',
       modsCombos: 'DT',
@@ -436,8 +451,8 @@ describe('the leaderboard mods filter', () => {
     // Same as replay: NM and HD (no record of these has SD).
     expect(names).toEqual(['Fake NM E', 'Fake HD F']);
     expect(job.online!.leaderboardIncomplete).toBe(false);
-    const options = job.look.layout.elements.find(
-      (element) => element.id === 'leaderboard',
+    const options = elementClipsOf(job.timeline).find(
+      (clip) => clip.type === 'leaderboard',
     )!.options;
     expect(options).toMatchObject({ modsMode: 'replay', modsSd: false });
     await waitForBoard(['Fake NM E', 'Fake HD F']);
@@ -513,7 +528,7 @@ describe('the leaderboard mods filter', () => {
     expect((await leaderboardAsks(launched)).length).toBe(asks);
     await page.keyboard.press('KeyE');
     await page.waitForSelector('.playback[data-studio]');
-    await selectElement(page, 'leaderboard');
+    await selectBoard();
   });
 
   it('shows the board of the layout after the studio is left within a moment of a change', async () => {
@@ -524,7 +539,7 @@ describe('the leaderboard mods filter', () => {
     await waitForBoard(EVERYONE);
     await page.keyboard.press('KeyE');
     await page.waitForSelector('.playback[data-studio]');
-    await selectElement(page, 'leaderboard');
+    await selectBoard();
     await page.click('[data-segmented="leaderboard-order"] [data-value="score"]');
     await until(board, (now) => now.order === 'score', { timeoutMs: 20_000, intervalMs: 200 });
   });

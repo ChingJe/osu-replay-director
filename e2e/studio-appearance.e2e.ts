@@ -45,10 +45,10 @@ async function shot(name: string): Promise<void> {
   await saveShot(page, name);
 }
 
-const clipsOf = (timeline: EditTimeline, elementId: string): ElementClip[] =>
+const clipsOf = (timeline: EditTimeline, type: string): ElementClip[] =>
   timeline.video.flatMap((track) =>
     track.clips.filter(
-      (clip): clip is ElementClip => clip.kind === 'element' && clip.elementId === elementId,
+      (clip): clip is ElementClip => clip.kind === 'element' && clip.type === type,
     ),
   );
 
@@ -89,7 +89,7 @@ describe('elements seen only at times', () => {
     expect(countdown[1]!.start - play.start).toBe(12_000);
     expect(countdown[1]!.duration).toBe(4000);
     // The other elements of the look keep their clip over the whole play.
-    const accuracy = clipsOf(timeline, 'skinAccuracy');
+    const accuracy = clipsOf(timeline, 'accuracy');
     expect(accuracy.map((clip) => clip.duration)).toEqual([play.outPoint - play.inPoint]);
   });
 

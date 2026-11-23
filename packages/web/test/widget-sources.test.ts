@@ -9,7 +9,6 @@ import {
   DEFAULT_MODS_FILTER,
   createGame,
   createRules,
-  defaultLayout,
   framesFromInputs,
   framesWithUpdates,
   generateAutoInputs,
@@ -34,6 +33,9 @@ import {
   loadWidgetSources,
   readLeaderboardQuery,
 } from '../src/playback/widget-sources.ts';
+import { elementClipsOf } from '@ord/core/edit';
+import type { EditTimeline, ElementClip } from '@ord/core/edit';
+import { newTimeline } from './project-fixtures.ts';
 import { askOnlineParts, askThrough, loadAvatars } from '../src/playback/online-play.ts';
 import type { LeaderboardQuery, OnlineParts } from '../src/playback/online-play.ts';
 import type { WidgetSourceInput } from '../src/playback/widget-sources.ts';
@@ -237,7 +239,7 @@ describe('loadWidgetSources', () => {
     }
   });
 
-  it('ranks the leaderboard as the layout’s leaderboard asks', async () => {
+  it('ranks the leaderboard as the time line’s leaderboard asks', async () => {
     const answers = {
       'osuApi.beatmap': ONLINE_BEATMAP,
       'osuApi.leaderboard': {
@@ -268,25 +270,70 @@ describe('loadWidgetSources', () => {
     warn.mockRestore();
   });
 
-  it('reads what the layout’s leaderboard asks for', () => {
-    const layout = defaultLayout();
-    expect(leaderboardQuery(layout)).toEqual(query('score'));
-    const board = layout.elements.find((element) => element.id === 'leaderboard')!;
+  /** The default time line's leaderboard clip (the first one), and the time line. */
+  function boards(): { timeline: EditTimeline; board: ElementClip } {
+    const timeline = newTimeline();
+    return { timeline, board: elementClipsOf(timeline).find((c) => c.type === 'leaderboard')! };
+  }
+
+  /** `timeline` with a copy of `board` on a track of its own, above the others. */
+  function withCopy(
+    timeline: EditTimeline,
+    board: ElementClip,
+    change: Partial<ElementClip>,
+  ): ElementClip {
+    const copy: ElementClip = { ...structuredClone(board), id: 'other-board-1', ...change };
+    timeline.video.push({
+      id: 'other-board',
+      name: 'Other board',
+      group: null,
+      locked: false,
+      kind: 'video',
+      disabled: false,
+      clips: [copy],
+      transitions: [],
+    } as EditTimeline['video'][number]);
+    return copy;
+  }
+
+  it('reads what the time line’s leaderboard asks for', () => {
+    const { timeline, board } = boards();
+    expect(leaderboardQuery(timeline)).toEqual(query('score'));
     board.options = { ...board.options, order: 'pp', modsMode: 'custom', modsCombos: 'DT' };
-    const asked = leaderboardQuery(layout);
+    const asked = leaderboardQuery(timeline);
     expect(asked.order).toBe('pp');
     expect(asked.mods).toMatchObject({ mode: 'custom', combos: ['DT'] });
-    // A hidden one is not drawn: the global leaderboard by score.
-    board.visible = false;
-    expect(leaderboardQuery(layout)).toEqual(query('score'));
-    // One of the results only, before or after the gameplay's: the gameplay's comes first.
-    const results = { ...board, id: 'results-board', visible: true, scenes: ['results' as const] };
-    layout.elements.unshift(results);
-    expect(leaderboardQuery(layout).order).toBe('pp');
-    board.visible = true;
-    board.options = { ...board.options, order: 'score', modsMode: 'replay' };
+    // A disabled clip is not drawn: the global leaderboard by score.
+    board.disabled = true;
+    expect(leaderboardQuery(timeline)).toEqual(query('score'));
+    // So is one on a track that is off.
+    board.disabled = false;
+    const track = timeline.video.find((entry) => entry.clips.includes(board))!;
+    track.disabled = true;
+    expect(leaderboardQuery(timeline)).toEqual(query('score'));
+  });
+
+  it('takes the first leaderboard clip by start, and at the same start the lower track', () => {
+    const { timeline, board } = boards();
+    board.options = { ...board.options, order: 'pp' };
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const first = leaderboardQuery(layout);
+    // A second one on a track above, from the same start: the lower track's clip comes first.
+    const other = withCopy(timeline, board, {});
+    other.options = { ...other.options, order: 'score' };
+    expect(leaderboardQuery(timeline).order).toBe('pp');
+    // One that starts earlier comes first, whatever its track.
+    other.start = board.start - 1000;
+    expect(leaderboardQuery(timeline).order).toBe('score');
+    warn.mockRestore();
+  });
+
+  it('warns once for each way two leaderboard clips disagree', () => {
+    const { timeline, board } = boards();
+    board.options = { ...board.options, order: 'score', modsMode: 'replay' };
+    const other = withCopy(timeline, board, {});
+    other.options = { ...other.options, order: 'pp', modsMode: 'global' };
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const first = leaderboardQuery(timeline);
     expect(first.order).toBe('score');
     expect(first.mods.mode).toBe('replay');
     // The two leaderboards disagree in the order and in the filter: one warning each.
@@ -298,40 +345,29 @@ describe('loadWidgetSources', () => {
   });
 
   it('does not call two filters different when they list the same scores', () => {
-    const layout = defaultLayout();
-    const board = layout.elements.find((element) => element.id === 'leaderboard')!;
+    const { timeline, board } = boards();
     // A global filter has no use for its combinations and switches: they may be left over.
     board.options = { ...board.options, modsMode: 'global', modsCombos: 'NM,DT', modsSd: false };
-    const other: typeof board = {
-      ...board,
-      id: 'other-board',
-      options: { ...board.options, modsCombos: '' },
-    };
-    other.options = { ...other.options, modsSd: true, modsHd: false };
-    layout.elements.push(other);
+    const other = withCopy(timeline, board, {});
+    other.options = { ...other.options, modsCombos: '', modsSd: true, modsHd: false };
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    leaderboardQuery(layout);
+    leaderboardQuery(timeline);
     expect(warn).not.toHaveBeenCalled();
     // Custom ones do differ by their switches.
-    for (const element of [board, other]) {
-      element.options = { ...element.options, modsMode: 'custom', modsCombos: 'DT' };
+    for (const clip of [board, other]) {
+      clip.options = { ...clip.options, modsMode: 'custom', modsCombos: 'DT' };
     }
-    leaderboardQuery(layout);
+    leaderboardQuery(timeline);
     expect(warn).toHaveBeenCalledOnce();
     expect(String(warn.mock.calls[0]![0])).toContain('filter mods differently');
     warn.mockRestore();
   });
 
-  it('reads the layout quietly for readLeaderboardQuery, naming what is wrong', () => {
-    const layout = defaultLayout();
-    const board = layout.elements.find((element) => element.id === 'leaderboard')!;
-    layout.elements.push({
-      ...board,
-      id: 'other-board',
-      options: { ...board.options, order: 'pp' },
-    });
+  it('reads the time line quietly for readLeaderboardQuery, naming what is wrong', () => {
+    const { timeline, board } = boards();
+    withCopy(timeline, board, { options: { ...board.options, order: 'pp' } });
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const { query: read, problems } = readLeaderboardQuery(layout);
+    const { query: read, problems } = readLeaderboardQuery(timeline);
     expect(read.order).toBe('score');
     expect(problems).toEqual([expect.stringContaining('sorted differently')]);
     expect(warn).not.toHaveBeenCalled();

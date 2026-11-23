@@ -4,7 +4,6 @@
  * plan there, sample for sample.
  */
 import { describe, expect, it } from 'vitest';
-import { defaultLayout } from '@ord/core';
 import { timelineEnd } from '@ord/core/edit';
 import { mixPlanOf } from '../src/export/audio/audio-plan.ts';
 import type { MixPlanInput, PlaySounds } from '../src/export/audio/audio-plan.ts';
@@ -41,10 +40,8 @@ function sounds(): PlaySounds {
 
 function input(range: MixPlanInput['range']): MixPlanInput {
   return {
-    timeline: newTimeline(defaultLayout()),
+    timeline: newTimeline(),
     facts: FACTS,
-    layout: defaultLayout(),
-    assets: [],
     frameMs: 1000 / 60,
     offline: new Set(),
     sounds: sounds(),

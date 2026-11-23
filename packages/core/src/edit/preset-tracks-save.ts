@@ -17,6 +17,7 @@ import { ELEMENT_TYPE_INFO } from '../styles/element-types.ts';
 import { SEEN_AT_TIMES } from './appearance.ts';
 import { clipEnd, clipPlaces } from './clips.ts';
 import { elementCategory } from './element-look.ts';
+import { restingTransform } from './element-tracks.ts';
 import type {
   Animated,
   AudioClip,
@@ -214,12 +215,12 @@ function placeMissingRoles(
   video: LayoutPresetTracks['video'],
   structure: Readonly<StructureTracks>,
   placeOf: (role: LayoutPresetTrackPlace['role'], id: string | null) => LayoutPresetTrackPlace,
-): void {  const indexOfRole = (role: string): number =>
+): void {
+  const indexOfRole = (role: string): number =>
     video.findIndex((entry) => 'role' in entry && entry.role === role);
   /** Whether the entry is a saved track of the user's own elements. */
   const isOverlay = (entry: LayoutPresetTracks['video'][number]): boolean =>
-    !('role' in entry) &&
-    entry.clips.some((clip) => elementCategory(clip) === 'overlays');
+    !('role' in entry) && entry.clips.some((clip) => elementCategory(clip) === 'overlays');
   for (const role of VIDEO_ROLES) {
     if (structure[role] !== null) continue;
     let at = 0;
@@ -231,7 +232,9 @@ function placeMissingRoles(
         while (at < video.length && !('role' in video[at]!) && !isOverlay(video[at]!)) at++;
       }
     }
-    video.splice(at, 0, placeOf(role, null));
+    const missing = placeOf(role, null);
+    if (role === 'playfield') missing.transform = restingTransform();
+    video.splice(at, 0, missing);
   }
 }
 
@@ -284,7 +287,8 @@ export function layoutPresetTracksOf(input: SaveTracksInput): SavedTracks {
     if (role !== undefined) {
       const place = placeOf(role, track.id);
       // The playfield's place carries the look of its clips: their first one's transform.
-      const first = role === 'playfield' ? track.clips.find((c) => c.kind === 'playfield') : undefined;
+      const first =
+        role === 'playfield' ? track.clips.find((c) => c.kind === 'playfield') : undefined;
       if (first !== undefined) {
         place.transform = keepKeyframes ? first.transform : settledTransform(first.transform);
       }

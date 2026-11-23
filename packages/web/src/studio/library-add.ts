@@ -84,7 +84,12 @@ export interface ElementPlan {
   /** Said to the user when the drop could not be made as asked (the clip is where the rules put it). */
   readonly note: string | null;
   /** The box the clip is drawn in when it is dropped on the monitor (reference pixels); null when it is not or is not known. */
-  readonly box: { readonly x: number; readonly y: number; readonly width: number; readonly height: number } | null;
+  readonly box: {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+  } | null;
 }
 
 /**

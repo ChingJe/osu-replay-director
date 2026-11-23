@@ -13,7 +13,7 @@ import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
 import { solidPng } from '../test-support/images.ts';
-import { editTimelineOf, longPlayFacts, withLayout } from './edit-timeline.ts';
+import { editTimelineOf, longPlayFacts } from './edit-timeline.ts';
 import { sampleExportJob, withScenePack } from '../test-support/export-job.ts';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import {
@@ -42,6 +42,18 @@ let launched: LaunchedApp;
 let page: Page;
 let render: { log: string[]; errors: string[] };
 let base: ExportJob;
+/** The cards, the results and the part of the play every preset's export shows. */
+const PROGRAM = {
+  ...DEFAULT_PROGRAM_SETTINGS,
+  intro: {
+    ...DEFAULT_PROGRAM_SETTINGS.intro,
+    playerCard: { enabled: true, durationMs: 2000 },
+    beatmapCard: { enabled: true, durationMs: 2000 },
+  },
+  outro: { ...DEFAULT_PROGRAM_SETTINGS.outro, results: { enabled: true, durationMs: 2000 } },
+  segments: [{ start: 1600, end: 2600 }],
+};
+
 let videos: string;
 
 beforeAll(async () => {
@@ -74,20 +86,7 @@ beforeAll(async () => {
   job.source = { kind: 'replay', replayId: played.id, beatmap, utcOffset: null };
   job.look.skinId = 'builtin:clean';
   job.video = { ...job.video, width: 1920, height: 1080, fps: 30 };
-  job.timeline = editTimelineOf(
-    {
-      ...DEFAULT_PROGRAM_SETTINGS,
-      intro: {
-        ...DEFAULT_PROGRAM_SETTINGS.intro,
-        playerCard: { enabled: true, durationMs: 2000 },
-        beatmapCard: { enabled: true, durationMs: 2000 },
-      },
-      outro: { ...DEFAULT_PROGRAM_SETTINGS.outro, results: { enabled: true, durationMs: 2000 } },
-      segments: [{ start: 1600, end: 2600 }],
-    },
-    job,
-    longPlayFacts(1),
-  );
+  job.timeline = editTimelineOf(PROGRAM, job, longPlayFacts(1));
   job.online = await fakeOnlineOf(page, {
     md5: beatmap.md5,
     playerName: played.playerName ?? 'Synthetic Player',
@@ -113,13 +112,10 @@ afterAll(async () => {
 function inPreset(id: string, name: string): ExportJob {
   const preset = BUILTIN_LAYOUT_PRESETS.find((entry) => entry.id === id)!;
   const applied = applyBuiltinLayoutPreset(preset, BUILTIN_STYLES);
-  expect(applied.warnings.elements).toEqual([]);
   // Every scene in the style the preset names: none falls back.
   expect(applied.warnings.scenes).toEqual([]);
-  const job = withLayout(base, (layout) => {
-    layout.elements = applied.layout.elements;
-  });
-  job.look.layout = applied.layout;
+  const job = structuredClone(base);
+  job.timeline = editTimelineOf(PROGRAM, job, longPlayFacts(1), applied.tracks);
   job.look.theme = applied.theme;
   job.look.scenes = applied.scenes;
   job.output.fileNameTemplate = name;

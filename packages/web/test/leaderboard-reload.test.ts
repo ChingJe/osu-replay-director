@@ -1,12 +1,13 @@
 /**
- * Loading a leaderboard again when the layout asks for another (`LeaderboardLoads`,
- * `leaderboardQueryKey`, `debounced`), and the studio that follows the layout
+ * Loading a leaderboard again when the time line asks for another (`LeaderboardLoads`,
+ * `leaderboardQueryKey`, `debounced`), and the studio that follows the time line
  * (`LeaderboardFollow`): only the newest ask is ever shown, a slower older load never overwrites
  * a newer one, and a burst of changes makes one load.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { defaultLayout, modsFilterFromOptions } from '@ord/core';
-import type { VideoLayout } from '@ord/core';
+import { modsFilterFromOptions } from '@ord/core';
+import { elementClipsOf } from '@ord/core/edit';
+import type { EditTimeline } from '@ord/core/edit';
 import type { LeaderboardQuery } from '../src/playback/online-play.ts';
 import {
   LeaderboardLoads,
@@ -15,6 +16,7 @@ import {
 } from '../src/playback/leaderboard-reload.ts';
 import { readLeaderboardQuery } from '../src/playback/widget-sources.ts';
 import { LeaderboardFollow } from '../src/studio/leaderboard-follow.ts';
+import { newTimeline } from './project-fixtures.ts';
 
 const global = (order: 'score' | 'pp' = 'score'): LeaderboardQuery => ({
   order,
@@ -192,20 +194,20 @@ describe('LeaderboardFollow', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  /** A layout whose leaderboard element has `options`. */
-  function layoutWith(options: Record<string, string | number | boolean>): VideoLayout {
-    const layout = defaultLayout();
-    const board = layout.elements.find((element) => element.type === 'leaderboard')!;
+  /** A time line whose leaderboard clip has `options`. */
+  function timelineWith(options: Record<string, string | number | boolean>): EditTimeline {
+    const timeline = newTimeline();
+    const board = elementClipsOf(timeline).find((clip) => clip.type === 'leaderboard')!;
     board.options = { ...board.options, ...options };
-    return layout;
+    return timeline;
   }
 
   /**
    * A follow over a fake feed that shows what it was last asked for (`showing`) unless a load
    * fails (`fail`); `present` false stands for no playback.
    */
-  function follow(initial: VideoLayout, shown?: VideoLayout) {
-    let layout = initial;
+  function follow(initial: EditTimeline, shown?: EditTimeline) {
+    let timeline = initial;
     const asked: LeaderboardQuery[] = [];
     const failures: unknown[] = [];
     const state = {
@@ -214,7 +216,7 @@ describe('LeaderboardFollow', () => {
       present: true,
     };
     const parts = new LeaderboardFollow({
-      layout: () => layout,
+      timeline: () => timeline,
       feed: () =>
         state.present
           ? {
@@ -234,38 +236,38 @@ describe('LeaderboardFollow', () => {
       asked,
       failures,
       state,
-      set(next: VideoLayout) {
-        layout = next;
+      set(next: EditTimeline) {
+        timeline = next;
         parts.changed();
       },
     };
   }
 
   it('asks for the new leaderboard 400 ms after the last change of the filter or the order', () => {
-    const { asked, set } = follow(layoutWith({}));
-    set(layoutWith({ modsMode: 'custom', modsCombos: 'DT' }));
+    const { asked, set } = follow(timelineWith({}));
+    set(timelineWith({ modsMode: 'custom', modsCombos: 'DT' }));
     vi.advanceTimersByTime(399);
     expect(asked).toEqual([]);
-    set(layoutWith({ modsMode: 'custom', modsCombos: 'DT', order: 'pp' }));
+    set(timelineWith({ modsMode: 'custom', modsCombos: 'DT', order: 'pp' }));
     vi.advanceTimersByTime(399);
     expect(asked).toEqual([]);
     vi.advanceTimersByTime(1);
-    // One load for the burst, of the last layout.
+    // One load for the burst, of the last time line.
     expect(asked).toHaveLength(1);
     expect(asked[0]).toMatchObject({ order: 'pp', mods: { mode: 'custom', combos: ['DT'] } });
   });
 
   it('does nothing for a change that leaves the leaderboard as it was', () => {
-    const { asked, set } = follow(layoutWith({}));
+    const { asked, set } = follow(timelineWith({}));
     // Another option of the element, and a global filter's switch: nothing to load again.
-    set(layoutWith({ rows: 7 }));
-    set(layoutWith({ modsSd: false }));
+    set(timelineWith({ rows: 7 }));
+    set(timelineWith({ modsSd: false }));
     vi.advanceTimersByTime(2000);
     expect(asked).toEqual([]);
   });
 
-  it('loads at once for a playback that shows another board than the layout names', () => {
-    const { asked, parts } = follow(layoutWith({ order: 'pp' }), layoutWith({}));
+  it('loads at once for a playback that shows another board than the time line names', () => {
+    const { asked, parts } = follow(timelineWith({ order: 'pp' }), timelineWith({}));
     parts.changed();
     vi.advanceTimersByTime(400);
     expect(asked).toHaveLength(1);
@@ -273,28 +275,28 @@ describe('LeaderboardFollow', () => {
   });
 
   it('tries again at the next change after a load failed, and tells of the failure', async () => {
-    const { asked, set, state, failures } = follow(layoutWith({}));
+    const { asked, set, state, failures } = follow(timelineWith({}));
     state.fail = true;
-    set(layoutWith({ order: 'pp' }));
+    set(timelineWith({ order: 'pp' }));
     await vi.advanceTimersByTimeAsync(400);
     expect(asked).toHaveLength(1);
     expect(failures).toHaveLength(1);
-    // The same layout again (the user clicks the same value): the board is still the old one.
+    // The same time line again (the user clicks the same value): the board is still the old one.
     state.fail = false;
-    set(layoutWith({ order: 'pp' }));
+    set(timelineWith({ order: 'pp' }));
     await vi.advanceTimersByTimeAsync(400);
     expect(asked).toHaveLength(2);
     expect(failures).toHaveLength(1);
     // Shown now: nothing more to load.
-    set(layoutWith({ order: 'pp' }));
+    set(timelineWith({ order: 'pp' }));
     await vi.advanceTimersByTimeAsync(400);
     expect(asked).toHaveLength(2);
   });
 
-  it('loads when the playback appears after the layout changed', async () => {
-    const { asked, set, state } = follow(layoutWith({}));
+  it('loads when the playback appears after the time line changed', async () => {
+    const { asked, set, state } = follow(timelineWith({}));
     state.present = false;
-    set(layoutWith({ order: 'pp' }));
+    set(timelineWith({ order: 'pp' }));
     await vi.advanceTimersByTimeAsync(2000);
     expect(asked).toEqual([]);
     state.present = true;
@@ -304,8 +306,8 @@ describe('LeaderboardFollow', () => {
   });
 
   it('is quiet once disposed', () => {
-    const { asked, set, parts } = follow(layoutWith({}));
-    set(layoutWith({ order: 'pp' }));
+    const { asked, set, parts } = follow(timelineWith({}));
+    set(timelineWith({ order: 'pp' }));
     parts.dispose();
     vi.advanceTimersByTime(2000);
     expect(asked).toEqual([]);
@@ -313,7 +315,7 @@ describe('LeaderboardFollow', () => {
 
   it('gives up waiting for a playback after a while', () => {
     const parts = new LeaderboardFollow({
-      layout: () => layoutWith({ order: 'pp' }),
+      timeline: () => timelineWith({ order: 'pp' }),
       feed: () => null,
     });
     parts.changed();

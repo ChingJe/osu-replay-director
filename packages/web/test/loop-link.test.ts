@@ -1,58 +1,30 @@
-import { defaultLayout } from '@ord/core';
-import type { PlacedElement, VideoLayout } from '@ord/core';
-import { DEFAULT_BACKGROUNDS, DEFAULT_TIMELINE_RULES, applyEdit } from '@ord/core/edit';
-import type { EditTimeline, MediaAudioClip, TimelineEdit } from '@ord/core/edit';
-import { describe, expect, it } from 'vitest';
 import {
-  commitVideoLoop,
-  isLinkedVideoSound,
-  soundsOfVideo,
-  withVideoLoop,
-} from '../src/project/loop-link.ts';
-import type { StudioState } from '../src/project/studio-state.ts';
-import { FACTS, newTimeline } from './project-fixtures.ts';
+  DEFAULT_BACKGROUNDS,
+  DEFAULT_TIMELINE_RULES,
+  applyEdit,
+  elementClipsOf,
+} from '@ord/core/edit';
+import type { EditTimeline, ElementClip, MediaAudioClip, TimelineEdit } from '@ord/core/edit';
+import { describe, expect, it } from 'vitest';
+import { commitSoundLoop, linkedVideoOf } from '../src/project/loop-link.ts';
+import { project as projectOver } from './monitor-fixtures.ts';
+import { editContext, newState, newTimeline } from './project-fixtures.ts';
 
-const FILE = 'f'.repeat(64);
+const FILE = { sha256: 'f'.repeat(64), type: 'mp4' as const, name: 'clip.mp4' };
 
-/** The default layout with two videos of the user's. */
-function layout(): VideoLayout {
-  const base = defaultLayout();
-  const playfield = base.elements.find((element) => element.type === 'playfield')!;
-  const own = (id: string): PlacedElement => ({
-    ...playfield,
-    id,
-    type: 'video',
-    styleId: 'video.default',
-    options: { file: FILE, audio: 'mix' },
-    scenes: ['gameplay'],
-  });
-  return { elements: [...base.elements, own('custom-1'), own('custom-2')] };
-}
-
-const LAYOUT = layout();
-
-/** A time line with each video placed with two sound tracks (a picture and two linked sounds). */
+/** A time line with two videos of one file, each placed with two sound tracks (two linked sounds). */
 function placed(): EditTimeline {
-  const context = {
-    facts: FACTS,
-    frameMs: 1000 / 60,
-    mediaLengths: new Map<string, number>(),
-    resolvedRects: new Map(),
-  };
   const params = {
     rules: DEFAULT_TIMELINE_RULES,
     gameplayBackground: DEFAULT_BACKGROUNDS.gameplay,
   };
   let timeline = newTimeline();
-  for (const [elementId, at] of [
-    ['custom-1', 100_000],
-    ['custom-2', 200_000],
-  ] as const) {
+  for (const at of [100_000, 200_000]) {
     const edit: TimelineEdit = {
       op: 'placeMedia',
       item: {
-        kind: 'element',
-        elementId,
+        kind: 'video',
+        asset: FILE,
         inPoint: 0,
         duration: 5000,
         sounds: [{ stream: 0 }, { stream: 1 }],
@@ -60,142 +32,105 @@ function placed(): EditTimeline {
       at,
       track: null,
       params,
-    } as TimelineEdit;
-    const result = applyEdit(timeline, LAYOUT, edit, context);
+    };
+    const result = applyEdit(timeline, edit, editContext());
     if (!result.ok) throw new Error(result.reason);
     timeline = result.timeline;
   }
   return timeline;
 }
 
-const loops = (timeline: EditTimeline): boolean[] =>
+const sounds = (timeline: EditTimeline): MediaAudioClip[] =>
   timeline.audio.flatMap((track) =>
-    track.clips.flatMap((clip) => (clip.kind === 'media' ? [clip.loop] : [])),
+    track.clips.flatMap((clip) => (clip.kind === 'media' ? [clip] : [])),
   );
+const videos = (timeline: EditTimeline): ElementClip[] =>
+  elementClipsOf(timeline).filter((clip) => clip.type === 'video');
 
-describe('the Loop of a video and of its linked sounds', () => {
-  it('finds the sounds linked to the pictures of the video, and no others', () => {
+describe('the video a sound is linked to', () => {
+  it('finds the video clip of a sound linked to it, and no other', () => {
     const timeline = placed();
-    const first = soundsOfVideo(timeline, 'custom-1');
-    expect(first).toHaveLength(2);
-    expect(
-      first.every((clip) => clip.source.kind === 'element' && clip.source.elementId === 'custom-1'),
-    ).toBe(true);
-    expect(soundsOfVideo(timeline, 'custom-2')).toHaveLength(2);
-    expect(soundsOfVideo(timeline, 'missing')).toEqual([]);
+    const [first, second] = videos(timeline);
+    expect(first!.start).toBeLessThan(second!.start);
+    const [one, two, three, four] = sounds(timeline).sort((a, b) => a.start - b.start);
+    expect(linkedVideoOf(timeline, one!)?.id).toBe(first!.id);
+    expect(linkedVideoOf(timeline, two!)?.id).toBe(first!.id);
+    expect(linkedVideoOf(timeline, three!)?.id).toBe(second!.id);
+    expect(linkedVideoOf(timeline, four!)?.id).toBe(second!.id);
   });
 
-  it('sets the option and every linked sound of that video, and leaves the other video alone', () => {
-    const project = { layout: LAYOUT, timeline: placed() };
-    const before = loops(project.timeline);
-    expect(before.every((loop) => !loop)).toBe(true);
-    const next = withVideoLoop(project, 'custom-1', true);
-    expect(next.layout.elements.find((element) => element.id === 'custom-1')!.options.loop).toBe(
-      true,
-    );
-    expect(
-      next.layout.elements.find((element) => element.id === 'custom-2')!.options.loop,
-    ).not.toBe(true);
-    const second = new Set(soundsOfVideo(next.timeline, 'custom-2').map((clip) => clip.id));
-    for (const track of next.timeline.audio) {
-      for (const clip of track.clips as MediaAudioClip[]) {
-        if (second.has(clip.id)) expect(clip.loop).toBe(false);
-        else if (clip.kind === 'media') expect(clip.loop).toBe(true);
-      }
-    }
-    // The time line it was made from is unchanged.
-    expect(loops(project.timeline)).toEqual(before);
-  });
-
-  it('sets every sound of every picture of the video, whichever sound was toggled', () => {
-    const base = placed();
-    // A second picture of custom-1 with its own linked sound.
-    const context = {
-      facts: FACTS,
-      frameMs: 1000 / 60,
-      mediaLengths: new Map<string, number>(),
-      resolvedRects: new Map(),
-    };
-    const more = applyEdit(
-      base,
-      LAYOUT,
-      {
-        op: 'placeMedia',
-        item: {
-          kind: 'element',
-          elementId: 'custom-1',
-          inPoint: 0,
-          duration: 5000,
-          sounds: [{ stream: 0 }],
-        },
-        at: 300_000,
-        track: null,
-        params: { rules: DEFAULT_TIMELINE_RULES, gameplayBackground: DEFAULT_BACKGROUNDS.gameplay },
-      } as TimelineEdit,
-      context,
-    );
-    if (!more.ok) throw new Error(more.reason);
-    const timeline = more.timeline;
-    const linked = soundsOfVideo(timeline, 'custom-1');
-    expect(linked).toHaveLength(3);
-    const next = withVideoLoop({ layout: LAYOUT, timeline }, 'custom-1', true);
-    expect(soundsOfVideo(next.timeline, 'custom-1').map((clip) => clip.loop)).toEqual([
-      true,
-      true,
-      true,
-    ]);
-  });
-
-  it('tells a sound linked to a picture of its element from one that is not', () => {
+  it('finds none for a sound that is not linked, or that plays another file than the video', () => {
     const timeline = placed();
-    const [one] = soundsOfVideo(timeline, 'custom-1');
-    expect(isLinkedVideoSound(timeline, one!)).toBe(true);
+    const [sound] = sounds(timeline);
     const unlinked = structuredClone(timeline);
     unlinked.links = [];
-    expect(isLinkedVideoSound(unlinked, one!)).toBe(false);
+    expect(linkedVideoOf(unlinked, sound!)).toBeNull();
+    const other = structuredClone(timeline);
+    const copy = sounds(other).find((clip) => clip.id === sound!.id)!;
+    copy.source = { kind: 'asset', asset: { ...FILE, sha256: 'e'.repeat(64) } };
+    expect(linkedVideoOf(other, copy)).toBeNull();
   });
 });
 
-/** A state over `timeline` that records what is committed and said. */
-function stateOver(timeline: EditTimeline) {
-  const calls = { commits: [] as unknown[], said: [] as (string | null)[] };
-  const state = {
-    layout: LAYOUT,
-    timeline,
-    project: { layout: LAYOUT, timeline },
-    commit: (next: unknown) => calls.commits.push(next),
-    say: (message: string | null) => calls.said.push(message),
-  } as unknown as StudioState;
-  return { state, calls };
-}
-
 describe('committing the Loop of a video', () => {
-  it('changes nothing and says so when a picture of the video is on a locked track', () => {
+  it('sets the option and every linked sound of that video as one step, and leaves the other video alone', () => {
     const timeline = placed();
-    const track = timeline.video.find((entry) =>
-      entry.clips.some((clip) => clip.kind === 'element' && clip.elementId === 'custom-1'),
-    )!;
-    track.locked = true;
-    const { state, calls } = stateOver(timeline);
-    commitVideoLoop(state, 'custom-1', true);
-    expect(calls.commits).toEqual([]);
-    expect(calls.said).toHaveLength(1);
+    const state = newState(projectOver(timeline));
+    const [first, second] = videos(timeline);
+    commitSoundLoop(state, first!, true);
+    const next = state.timeline;
+    const byId = (id: string) => videos(next).find((clip) => clip.id === id)!;
+    expect(byId(first!.id).options.loop).toBe(true);
+    expect(byId(second!.id).options.loop).not.toBe(true);
+    const own = new Set(
+      sounds(timeline)
+        .filter((clip) => linkedVideoOf(timeline, clip)?.id === first!.id)
+        .map((clip) => clip.id),
+    );
+    expect(own.size).toBe(2);
+    for (const clip of sounds(next)) expect(clip.loop).toBe(own.has(clip.id));
+    // One step: a single undo brings every loop back.
+    state.undo();
+    expect(sounds(state.timeline).every((clip) => !clip.loop)).toBe(true);
+    expect(videos(state.timeline).every((clip) => clip.options.loop !== true)).toBe(true);
+  });
+
+  it('sets every sound of the video clip, whichever of its sounds was toggled', () => {
+    const timeline = placed();
+    const state = newState(projectOver(timeline));
+    const [first] = videos(timeline);
+    commitSoundLoop(state, first!, true);
+    const loud = sounds(state.timeline).filter(
+      (clip) => linkedVideoOf(state.timeline, clip)?.id === first!.id,
+    );
+    expect(loud.map((clip) => clip.loop)).toEqual([true, true]);
+  });
+
+  it('changes nothing and says so when the video is on a locked track', () => {
+    const timeline = placed();
+    const [first] = videos(timeline);
+    timeline.video.find((track) => track.clips.some((clip) => clip.id === first!.id))!.locked =
+      true;
+    const state = newState(projectOver(timeline));
+    commitSoundLoop(state, first!, true);
+    expect(state.undoLabel).toBeNull();
+    expect(state.status).not.toBeNull();
+    expect(sounds(state.timeline).every((clip) => !clip.loop)).toBe(true);
   });
 
   it('changes nothing and says so when a linked sound is on a locked track', () => {
     const timeline = placed();
-    const ids = new Set(soundsOfVideo(timeline, 'custom-1').map((clip) => clip.id));
-    timeline.audio.find((entry) => entry.clips.some((clip) => ids.has(clip.id)))!.locked = true;
-    const { state, calls } = stateOver(timeline);
-    commitVideoLoop(state, 'custom-1', true);
-    expect(calls.commits).toEqual([]);
-    expect(calls.said).toHaveLength(1);
-  });
-
-  it('commits when nothing is locked', () => {
-    const { state, calls } = stateOver(placed());
-    commitVideoLoop(state, 'custom-1', true);
-    expect(calls.commits).toHaveLength(1);
-    expect(calls.said).toEqual([]);
+    const [first] = videos(timeline);
+    const ids = new Set(
+      sounds(timeline)
+        .filter((clip) => linkedVideoOf(timeline, clip)?.id === first!.id)
+        .map((clip) => clip.id),
+    );
+    timeline.audio.find((track) => track.clips.some((clip) => ids.has(clip.id)))!.locked = true;
+    const state = newState(projectOver(timeline));
+    commitSoundLoop(state, first!, true);
+    expect(state.undoLabel).toBeNull();
+    expect(state.status).not.toBeNull();
+    expect(videos(state.timeline).every((clip) => clip.options.loop !== true)).toBe(true);
   });
 });

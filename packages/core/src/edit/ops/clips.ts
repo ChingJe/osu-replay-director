@@ -6,7 +6,7 @@
 
 import { TIME_EPSILON } from '../clips.ts';
 import { checkAudioClip, checkVideoClip } from '../check-clips.ts';
-import type { AudioClip, AudioTrack, Link, VideoClip, VideoTrack } from '../edit-timeline.ts';
+import type { AudioTrack, VideoTrack } from '../edit-timeline.ts';
 import { firstProblem, copyData } from '../../field-checks.ts';
 import { EDIT_LIMITS } from '../limits.ts';
 import {
@@ -21,7 +21,6 @@ import {
   refuse,
   removeClips,
   snap,
-  sortLinks,
   touch,
   touchTrack,
   trackLabel,

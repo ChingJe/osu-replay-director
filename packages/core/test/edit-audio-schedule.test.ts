@@ -1,3 +1,4 @@
+import { DEFAULT_PRESET_TRACKS } from '../src/layout-preset/builtin-layout-presets.ts';
 import { describe, expect, it } from 'vitest';
 import type { AssetRef } from '../src/asset-refs.ts';
 import { buildEditTimeline } from '../src/edit/build-timeline.ts';
@@ -5,16 +6,7 @@ import { clipEnd } from '../src/edit/clips.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import type { FailAudioClip } from './edit-audio-fixtures.ts';
 import { failAudio, levelAt, link, playTimeline, schedule } from './edit-audio-fixtures.ts';
-import {
-  audioTrack,
-  FACTS,
-  facts,
-  fail,
-  layoutWithMedia,
-  media,
-  playAudio,
-  videoTrack,
-} from './edit-fixtures.ts';
+import { audioTrack, FACTS, facts, fail, media, playAudio, videoTrack } from './edit-fixtures.ts';
 
 const HALF_POWER = Math.SQRT1_2;
 /** Two clips cut at video time 2000: [0, 2000] then [5000, 9000]. */
@@ -332,7 +324,6 @@ describe('audioSchedule: failure', () => {
 
 describe('audioSchedule: songs and media', () => {
   const ASSET: AssetRef = { sha256: 'a'.repeat(64), type: 'mp4', name: 'cam.mp4' };
-  const ELEMENTS = new Map([['custom-video', { type: 'video' as const, asset: ASSET }]]);
 
   it('lists songs with their source position, speed and fades', () => {
     const value = playTimeline(RANGES, 1, {}, {});
@@ -367,15 +358,19 @@ describe('audioSchedule: songs and media', () => {
     expect(levelAt(songs[0]!.level, 2000)).toBe(1);
   });
 
-  it('plays a media clip of an element from the element file, and of an asset from the asset', () => {
+  it('plays a media clip from its file', () => {
     const value = playTimeline(RANGES);
     value.audio.push(
       audioTrack('m', [
-        media('fromElement', 0, 3000, { inPoint: 700, loop: true }),
+        media('fromElement', 0, 3000, {
+          inPoint: 700,
+          loop: true,
+          source: { kind: 'asset', asset: ASSET },
+        }),
         media('fromAsset', 3000, 2000, { source: { kind: 'asset', asset: ASSET } }),
       ]),
     );
-    const { media: sounds } = schedule(value, { elements: ELEMENTS });
+    const { media: sounds } = schedule(value);
     expect(sounds.map((s) => s.clipId)).toEqual(['fromElement', 'fromAsset']);
     expect(sounds[0]).toMatchObject({
       asset: ASSET,
@@ -402,7 +397,7 @@ describe('audioSchedule: songs and media', () => {
         }),
       ]),
     );
-    const { media: sounds } = schedule(value, { elements: ELEMENTS });
+    const { media: sounds } = schedule(value);
     expect(sounds[0]).toMatchObject({ speed: 2, keepPitch: false, inPoint: 2000, duration: 4000 });
     // Source 2000 is at video 1000 (the start), source 6000 at video 3000 (two video seconds on).
     near(levelAt(sounds[0]!.level, 1000), 0);
@@ -414,7 +409,6 @@ describe('audioSchedule: songs and media', () => {
     const value = playTimeline(RANGES);
     value.audio.push(audioTrack('m', [media('fast', 1000, 4000, { inPoint: 2000, speed: 2 })]));
     const { media: sounds } = schedule(value, {
-      elements: ELEMENTS,
       range: { start: 1500, end: 20_000 },
     });
     // 500 video ms are cut off the front: 1000 file ms.
@@ -429,25 +423,19 @@ describe('audioSchedule: songs and media', () => {
         media('both', 1000, 1000, { stream: 0, streams: [0, 1] }),
       ]),
     );
-    const { media: sounds } = schedule(value, { elements: ELEMENTS });
+    const { media: sounds } = schedule(value);
     expect(sounds.map((s) => s.streams)).toEqual([[1], [0, 1]]);
   });
 
-  it('leaves out media of a missing file, a missing element, or an element that is not a video', () => {
+  it('leaves out media of a missing file', () => {
     const value = playTimeline(RANGES);
-    value.audio.push(audioTrack('m', [media('x', 0, 3000)]));
-    expect(schedule(value, { elements: ELEMENTS, offline: new Set([ASSET.sha256]) }).media).toEqual(
-      [],
+    value.audio.push(
+      audioTrack('m', [media('x', 0, 3000, { source: { kind: 'asset', asset: ASSET } })]),
     );
-    expect(schedule(value).media).toEqual([]);
-    const text = new Map([['custom-video', { type: 'text' as const, asset: ASSET }]]);
-    expect(schedule(value, { elements: text }).media).toEqual([]);
-    const noFile = new Map([['custom-video', { type: 'video' as const, asset: null }]]);
-    expect(schedule(value, { elements: noFile }).media).toEqual([]);
+    expect(schedule(value, { offline: new Set([ASSET.sha256]) }).media).toEqual([]);
+    expect(schedule(value).media).toHaveLength(1);
     // A missing file does not touch the other sounds.
-    expect(
-      schedule(value, { elements: ELEMENTS, offline: new Set([ASSET.sha256]) }).gameplay,
-    ).toHaveLength(2);
+    expect(schedule(value, { offline: new Set([ASSET.sha256]) }).gameplay).toHaveLength(2);
   });
 });
 
@@ -459,14 +447,7 @@ describe('audioSchedule: what is mixed', () => {
       { ...track!, id: 'a', clips: [track!.clips[0]!, { ...track!.clips[1]!, disabled: true }] },
       { ...track!, id: 'muted', muted: true, clips: [media('mm', 0, 1000)] },
     ];
-    const sounds = schedule(value, {
-      elements: new Map([
-        [
-          'custom-video',
-          { type: 'video', asset: { sha256: 'b'.repeat(64), type: 'mp4', name: 'x' } },
-        ],
-      ]),
-    });
+    const sounds = schedule(value, {});
     expect(sounds.gameplay.map((s) => s.clipId)).toEqual(['s0']);
     expect(sounds.media).toEqual([]);
   });
@@ -477,27 +458,16 @@ describe('audioSchedule: what is mixed', () => {
       audioTrack('b', [media('mb', 0, 1000)]),
       audioTrack('c', [media('mc', 0, 1000)]),
     );
-    const elements = new Map([
-      [
-        'custom-video',
-        {
-          type: 'video' as const,
-          asset: { sha256: 'c'.repeat(64), type: 'mp4' as const, name: 'x' },
-        },
-      ],
-    ]);
     const solo = new Set(['b']);
-    const preview = schedule(value, { preview: true, solo, elements });
+    const preview = schedule(value, { preview: true, solo });
     expect(preview.media.map((s) => s.clipId)).toEqual(['mb']);
     expect(preview.gameplay).toEqual([]);
-    const output = schedule(value, { preview: false, solo, elements });
+    const output = schedule(value, { preview: false, solo });
     expect(output.media.map((s) => s.clipId)).toEqual(['mb', 'mc']);
     expect(output.gameplay).toHaveLength(2);
     // The same preview with nothing soloed (or a track that is not there) mixes everything.
-    expect(schedule(value, { preview: true, solo: new Set(), elements }).gameplay).toHaveLength(2);
-    expect(
-      schedule(value, { preview: true, solo: new Set(['nowhere']), elements }).gameplay,
-    ).toHaveLength(2);
+    expect(schedule(value, { preview: true, solo: new Set() }).gameplay).toHaveLength(2);
+    expect(schedule(value, { preview: true, solo: new Set(['nowhere']) }).gameplay).toHaveLength(2);
   });
 
   it('keeps a muted track out even when soloed', () => {
@@ -554,8 +524,7 @@ describe('audioSchedule: a built time line', () => {
     rules.intro.music = 'preview';
     const built = buildEditTimeline({
       rules,
-      layout: layoutWithMedia(),
-      tracks: null,
+      tracks: DEFAULT_PRESET_TRACKS,
       facts: FACTS,
     });
     const { songs } = schedule(built, {}, FACTS);
@@ -594,20 +563,10 @@ describe('audioSchedule: a built time line', () => {
   it('schedules each sound of the default time line once, in the length of its video', () => {
     const built = buildEditTimeline({
       rules: DEFAULT_TIMELINE_RULES,
-      layout: layoutWithMedia(),
-      tracks: null,
+      tracks: DEFAULT_PRESET_TRACKS,
       facts: FACTS,
     });
-    const elements = new Map([
-      [
-        'custom-video',
-        {
-          type: 'video' as const,
-          asset: { sha256: 'e'.repeat(64), type: 'mp4' as const, name: 'cam.mp4' },
-        },
-      ],
-    ]);
-    const sounds = schedule(built, { elements }, FACTS);
+    const sounds = schedule(built, {}, FACTS);
     const clips = built.audio.flatMap((track) => track.clips);
     const played = clips.filter((clip) => clip.kind === 'gameplayAudio');
     expect(sounds.gameplay.map((s) => s.clipId).sort()).toEqual(played.map((c) => c.id).sort());

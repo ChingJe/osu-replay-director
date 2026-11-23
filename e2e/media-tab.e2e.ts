@@ -22,7 +22,7 @@ import {
   openLibraryFromMedia,
 } from './library-window.ts';
 import { closeOpenDialogs } from './media-panel.ts';
-import { openAutoStudio } from './studio-elements.ts';
+import { openAutoStudio, savedElementClips } from './studio-elements.ts';
 import { savedProject } from './saved.ts';
 import { saveShot } from './shots.ts';
 
@@ -47,11 +47,10 @@ async function addToLibrary(name: string, colour: [number, number, number, numbe
   hashes.set(name, added!.sha256);
 }
 
-/** What the saved project says of the files: its layout, time line and media list, as text. */
+/** What the saved project says of the files: its time line and media list, as text. */
 async function contents(): Promise<string> {
   const { project } = await savedProject(page);
   return JSON.stringify({
-    layout: project.layout,
     timeline: project.timeline,
     media: project.media,
   });
@@ -75,13 +74,13 @@ async function importFiles(...names: string[]): Promise<void> {
   for (const name of names) await page.waitForSelector(row(name));
 }
 
-/** Puts `name` on the timeline from its row (an element and its clips), and waits for the project to have them. */
+/** Puts `name` on the timeline from its row (a clip and its sounds), and waits for the project to have them. */
 async function putOnTimeline(name: string): Promise<void> {
   await page.hover(row(name));
   await page.click(`${row(name)} [data-media-use]`);
   await until(
-    async () => (await savedProject(page)).project.layout.elements,
-    (elements) => elements.some((element) => element.options.file === sha(name)),
+    () => savedElementClips(page),
+    (clips) => clips.some((clip) => clip.options.file === sha(name)),
   );
 }
 
@@ -190,17 +189,16 @@ describe('Remove from project', () => {
     await importFiles('logo.png');
     await putOnTimeline('logo.png');
     const before = await contents();
-    const { project } = await savedProject(page);
-    const element = project.layout.elements.find((e) => e.options.file === sha('logo.png'))!;
-    const clips = project.timeline.video
-      .flatMap((track) => track.clips)
-      .filter((clip) => clip.kind === 'element' && clip.elementId === element.id);
+    const clips = (await savedElementClips(page)).filter(
+      (clip) => clip.options.file === sha('logo.png'),
+    );
     expect(clips.length).toBeGreaterThan(0);
     await openMenu('logo.png', 'remove');
     await page.waitForSelector('dialog[data-dialog="media-remove"][open]');
     const dialog = await page.textContent('dialog[data-dialog="media-remove"]');
-    expect(dialog).toContain(`${clips.length} clip${clips.length === 1 ? '' : 's'} · 1 element`);
-    expect(await page.locator('[data-removal-list] li').count()).toBe(clips.length + 1);
+    expect(dialog).toContain(`${clips.length} clip${clips.length === 1 ? '' : 's'}`);
+    expect(dialog).not.toContain('element');
+    expect(await page.locator('[data-removal-list] li').count()).toBe(clips.length);
     expect(dialog).toContain('The file stays in your library');
     await shot('remove');
     // Cancel changes nothing.
@@ -215,7 +213,10 @@ describe('Remove from project', () => {
     await page.waitForSelector('dialog[data-dialog="media-remove"]', { state: 'detached' });
     const after = await until(
       async () => (await savedProject(page)).project,
-      (saved) => !saved.layout.elements.some((e) => e.id === element.id),
+      (saved) =>
+        !saved.timeline.video.some((track) =>
+          track.clips.some((clip) => clips.some((gone) => gone.id === clip.id)),
+        ),
     );
     expect((after.media as { name: string }[]).some((asset) => asset.name === 'logo.png')).toBe(
       false,
@@ -223,10 +224,10 @@ describe('Remove from project', () => {
     expect(
       after.timeline.video
         .flatMap((track) => track.clips)
-        .some((clip) => clip.kind === 'element' && clip.elementId === element.id),
+        .some((clip) => clips.some((gone) => gone.id === clip.id)),
     ).toBe(false);
     await page.waitForSelector(row('logo.png'), { state: 'detached' });
-    // One step brings the file, the element and every clip back.
+    // One step brings the file and every clip back.
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     await page.keyboard.press('Control+KeyZ');
     await until(contents, (text) => text === before);
@@ -307,11 +308,7 @@ describe('Reveal in Media', () => {
     await addToLibrary('reveal.png', [200, 30, 30, 255]);
     await importFiles('reveal.png');
     await putOnTimeline('reveal.png');
-    const { project } = await savedProject(page);
-    const element = project.layout.elements.find((e) => e.options.file === sha('reveal.png'))!;
-    const clip = project.timeline.video
-      .flatMap((track) => track.clips)
-      .find((c) => c.kind === 'element' && c.elementId === element.id)!;
+    const clip = (await savedElementClips(page)).find((c) => c.options.file === sha('reveal.png'))!;
     // The section is folded and another tab is shown: the reveal opens both.
     await page.click('[data-bin-fold="media-imported"]');
     await page.waitForSelector(row('reveal.png'), { state: 'hidden' });

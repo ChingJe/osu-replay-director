@@ -13,7 +13,8 @@
 // Screenshots go to test-results/e2e.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { ExportJob, ExportQueueItem, PlacedElement } from '@ord/core';
+import type { ExportJob, ExportQueueItem } from '@ord/core';
+import { elementClipsOf } from '@ord/core/edit';
 import type { EditTimeline, ElementClip, MediaAudioClip } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
@@ -25,9 +26,9 @@ import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { closeOpenDialogs } from './media-panel.ts';
 import { waitForPlayback } from './player.ts';
-import { savedProject } from './saved.ts';
+import { soundsOf } from './edit-timeline.ts';
 import { saveShot } from './shots.ts';
-import { addMediaElement } from './studio-elements.ts';
+import { addMediaElement, savedElementClips } from './studio-elements.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { savedTimeline, savedWhen, xOfTime, rulerBox } from './timeline-parts.ts';
 import {
@@ -52,17 +53,9 @@ let id = '';
 
 const out = () => path.join(launched.tempDir, 'out');
 const videoClipOf = (timeline: EditTimeline): ElementClip =>
-  timeline.video
-    .flatMap((track) => track.clips)
-    .find((clip) => clip.kind === 'element' && clip.elementId === id) as ElementClip;
-const soundOf = (timeline: EditTimeline): MediaAudioClip =>
-  timeline.audio
-    .flatMap((track) => track.clips)
-    .find(
-      (clip) =>
-        clip.kind === 'media' && clip.source.kind === 'element' && clip.source.elementId === id,
-    ) as MediaAudioClip;
-const clipNode = () => page.locator(`.tl-clip[data-element="${id}"]`).first();
+  timeline.video.flatMap((track) => track.clips).find((clip) => clip.id === id) as ElementClip;
+const soundOf = (timeline: EditTimeline): MediaAudioClip => soundsOf(timeline, id)[0]!;
+const clipNode = () => page.locator(`.tl-clip[data-clip="${id}"]`).first();
 const dialog = 'dialog[data-dialog="clip-speed"]';
 
 beforeAll(async () => {
@@ -99,21 +92,7 @@ beforeAll(async () => {
   await page.waitForSelector('.playback[data-studio]');
   // A video element that loops and mixes its sound in: its clip comes with a linked sound clip.
   id = await addMediaElement(launched, path.join(videos, 'Colours.mp4'));
-  await page.evaluate((box) => {
-    for (const [field, value] of [
-      ['transform-x', box.x],
-      ['transform-y', box.y],
-      ['transform-width', box.width],
-      ['transform-height', box.height],
-    ] as const) {
-      const input = document.querySelector(`[data-field="${field}"]`) as HTMLInputElement | null;
-      if (input === null) continue;
-      input.value = String(value);
-      input.dispatchEvent(new Event('change'));
-    }
-  }, BOX);
   await page.click('[data-switch="option-loop"]');
-  await page.click('[data-segmented="option-audio"] [data-value="mix"]');
   await savedWhen(page, (timeline) => {
     const sound = soundOf(timeline);
     return videoClipOf(timeline) !== undefined && sound !== undefined;
@@ -124,9 +103,6 @@ beforeAll(async () => {
 afterAll(async () => {
   await launched?.close();
 });
-
-const layoutOf = async (): Promise<PlacedElement[]> =>
-  (await savedProject(page)).project.layout.elements;
 
 /** Opens the dialog from the clip's right-click menu. */
 async function openFromMenu(selector: string): Promise<void> {
@@ -142,7 +118,7 @@ describeWithFfmpeg('the clip speed', () => {
     expect(videoClipOf(timeline).media.speed).toBe(1);
     expect(soundOf(timeline)).toMatchObject({ speed: 1, keepPitch: true });
     expect(await page.locator('.tl-clip__speed').count()).toBe(0);
-    expect((await layoutOf()).some((element) => element.id === id)).toBe(true);
+    expect((await savedElementClips(page)).some((clip) => clip.id === id)).toBe(true);
   });
 
   it('is disabled on the gameplay clip, with the reason', async () => {
@@ -157,7 +133,7 @@ describeWithFfmpeg('the clip speed', () => {
 
   it('opens from the right-click menu, and 150 % shortens the clip and its sound together', async () => {
     const before = videoClipOf(await savedTimeline(page));
-    await openFromMenu(`.tl-clip[data-element="${id}"]`);
+    await openFromMenu(`.tl-clip[data-clip="${id}"]`);
     expect(await page.textContent(`${dialog} .speed-dialog__who`)).toMatch(/linked sound/);
     await page.fill(`${dialog} [data-field="Speed"]`, '150');
     // Chained: the length follows (to 2/3 of what it was).
@@ -191,7 +167,7 @@ describeWithFfmpeg('the clip speed', () => {
 
   it('leaves the linked sound alone when Alt is held on the right-click that opens the menu', async () => {
     const before = await savedTimeline(page);
-    await page.click(`.tl-clip[data-element="${id}"]`, { button: 'right', modifiers: ['Alt'] });
+    await page.click(`.tl-clip[data-clip="${id}"]`, { button: 'right', modifiers: ['Alt'] });
     await page.waitForSelector('[role="menu"] [data-item="speed"]');
     // Alt is let go before the item is chosen: it counted when the menu opened.
     await page.click('[role="menu"] [data-item="speed"]');
@@ -255,12 +231,13 @@ describeWithFfmpeg('the clip speed', () => {
     copy.video.motionBlur = { ...copy.video.motionBlur, enabled: false };
     copy.output = { folder: out(), fileNameTemplate: name, range: null };
     copy.timeline.master.normalize = false;
+    // The video's box on the export (the box is not an inspector field).
+    for (const clip of elementClipsOf(copy.timeline)) {
+      if (clip.type === 'video') clip.transform.rect = { ...BOX };
+    }
+    const sounds = new Set(soundsOf(copy.timeline, id).map((clip) => clip.id));
     for (const track of copy.timeline.audio) {
-      const ours = track.clips.some(
-        (clip) =>
-          clip.kind === 'media' && clip.source.kind === 'element' && clip.source.elementId === id,
-      );
-      track.muted = !(ours && tone);
+      track.muted = !(track.clips.some((clip) => sounds.has(clip.id)) && tone);
     }
     const exported = await runExport(page, copy);
     expect(exported.error).toBeNull();
@@ -328,7 +305,7 @@ describeWithFfmpeg('the clip speed', () => {
   });
 
   it('exports at 75 % by the source time too, with the pitch kept', async () => {
-    await openFromMenu(`.tl-clip[data-element="${id}"]`);
+    await openFromMenu(`.tl-clip[data-clip="${id}"]`);
     await page.fill(`${dialog} [data-field="Speed"]`, '75');
     await page.click(`${dialog} [data-action="confirm"]`);
     await savedWhen(page, (timeline) => Math.abs(videoClipOf(timeline).media.speed - 0.75) < 1e-6);
@@ -351,7 +328,7 @@ describeWithFfmpeg('the clip speed', () => {
 
   it('stops at the next clip when slowed down and says so in a toast', async () => {
     // Back to 100 %, then two cuts and the middle piece deleted leave a gap before the next piece.
-    await openFromMenu(`.tl-clip[data-element="${id}"]`);
+    await openFromMenu(`.tl-clip[data-clip="${id}"]`);
     await page.fill(`${dialog} [data-field="Speed"]`, '100');
     await page.click(`${dialog} [data-action="confirm"]`);
     const whole = videoClipOf(await savedWhen(page, (t) => videoClipOf(t).media.speed === 1));
@@ -367,12 +344,12 @@ describeWithFfmpeg('the clip speed', () => {
     const pieces = await savedWhen(page, (t) =>
       t.video.some(
         (track) =>
-          track.clips.filter((c) => c.kind === 'element' && c.elementId === id).length === 3,
+          track.clips.filter((c) => c.kind === 'element' && c.type === 'video').length === 3,
       ),
     );
     const [first, middle, last] = pieces.video
       .flatMap((track) => track.clips)
-      .filter((c): c is ElementClip => c.kind === 'element' && c.elementId === id)
+      .filter((c): c is ElementClip => c.kind === 'element' && c.type === 'video')
       .sort((a, b) => a.start - b.start);
     await page.locator(`.tl-clip[data-clip="${middle!.id}"]`).click();
     await page.keyboard.press('Delete');

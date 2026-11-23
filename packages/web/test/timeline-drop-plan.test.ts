@@ -4,13 +4,12 @@
  * edit it comes to and that the edit is accepted.
  */
 import { describe, expect, it } from 'vitest';
-import { defaultLayout } from '@ord/core';
 import { applyEdit } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { planDrop } from '../src/studio/timeline/drop-plan.ts';
 import type { DropRow } from '../src/studio/timeline/drop-plan.ts';
 import { timelineRows } from '../src/studio/timeline/model.ts';
-import { FACTS, newTimeline } from './project-fixtures.ts';
+import { editContext, newTimeline } from './project-fixtures.ts';
 
 const HEIGHT = 28;
 
@@ -45,7 +44,7 @@ function videoRows(timeline: EditTimeline, expand: readonly string[] = []): Drop
 }
 
 function timelineWithGroups(): EditTimeline {
-  return newTimeline(defaultLayout());
+  return newTimeline();
 }
 
 const GRIP = 26;
@@ -134,12 +133,7 @@ describe('planDrop', () => {
       expect(plan.edit).toMatchObject({ op: 'moveTracks', group: 'widgets' });
       expect([...plan.edit!.tracks].sort()).toEqual([...members].sort());
       // The plan is an edit the time line accepts.
-      const result = applyEdit(timeline, defaultLayout(), plan.edit!, {
-        facts: FACTS,
-        frameMs: 1000 / 60,
-        mediaLengths: new Map(),
-        resolvedRects: new Map(),
-      });
+      const result = applyEdit(timeline, plan.edit!, editContext());
       expect(result.ok).toBe(true);
     }
   });
@@ -164,7 +158,7 @@ describe('planDrop', () => {
 
 describe('planDrop of a group', () => {
   it('does not drop a group between the members of another group', () => {
-    const timeline = newTimeline(defaultLayout());
+    const timeline = newTimeline();
     const groups = timeline.groups.filter((group) => group.kind === 'video');
     expect(groups.length).toBeGreaterThan(1);
     const [moving, other] = groups as [(typeof groups)[number], (typeof groups)[number]];
@@ -183,12 +177,7 @@ describe('planDrop of a group', () => {
     expect(plan.edit?.group ?? moving.id).toBe(moving.id);
     // Whatever it plans leaves both groups whole and their tracks adjacent.
     if (plan.edit !== null) {
-      const result = applyEdit(timeline, defaultLayout(), plan.edit, {
-        facts: FACTS,
-        frameMs: 1000 / 60,
-        mediaLengths: new Map(),
-        resolvedRects: new Map(),
-      });
+      const result = applyEdit(timeline, plan.edit, editContext());
       expect(result.ok).toBe(true);
     }
   });

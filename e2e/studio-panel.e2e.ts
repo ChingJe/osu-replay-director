@@ -17,7 +17,7 @@ import { addFileThroughPanel, putRowOnTimeline } from './media-panel.ts';
 import { answerImportDialog, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
-import { clickClipOfElement, openAutoStudio } from './studio-elements.ts';
+import { clickClip, openAutoStudio } from './studio-elements.ts';
 import { rulerBox, savedTimeline, savedWhen, xOfTime } from './timeline-parts.ts';
 import { savedProject } from './saved.ts';
 import { saveShotsAtSizes } from './shots.ts';
@@ -276,19 +276,17 @@ describe('the property panel', () => {
   });
 
   it('shows a HUD clip with the range of the replay it reads as text and shows the result instead', async () => {
-    const clipsOf = (timeline: EditTimeline, element: string): ElementClip[] =>
+    const clipsOf = (timeline: EditTimeline, type: string): ElementClip[] =>
       timeline.video
         .flatMap((track) => track.clips)
-        .filter(
-          (clip): clip is ElementClip => clip.kind === 'element' && clip.elementId === element,
-        )
+        .filter((clip): clip is ElementClip => clip.kind === 'element' && clip.type === type)
         .sort((a, b) => a.start - b.start);
     const byId = (timeline: EditTimeline, id: string): ElementClip =>
-      clipsOf(timeline, 'skinScore').find((clip) => clip.id === id)!;
+      clipsOf(timeline, 'score').find((clip) => clip.id === id)!;
     const timeline = await savedTimeline(page);
-    const [whole] = clipsOf(timeline, 'skinScore');
+    const [whole] = clipsOf(timeline, 'score');
     expect(whole?.replay, 'the skin’s score reads the replay').not.toBeNull();
-    await clickClipOfElement(page, 'skinScore');
+    await clickClip(page, whole!.id);
     // The clip reads the replay from where the playfield is, as the playfield's own row says: as
     // text, with no field to change it.
     /** The time the inspector's "Replay in" says, ms (null while it says none). */
@@ -330,10 +328,7 @@ describe('the property panel', () => {
     await shot('panel-hud-clip-replay');
     // Cut at the playhead: the right half (selected by the cut) reads from where the cut is.
     await page.keyboard.press('Control+KeyK');
-    const halves = clipsOf(
-      await savedWhen(page, (t) => clipsOf(t, 'skinScore').length === 2),
-      'skinScore',
-    );
+    const halves = clipsOf(await savedWhen(page, (t) => clipsOf(t, 'score').length === 2), 'score');
     const right = halves[1]!;
     expect(right.replay!.inPoint).toBeCloseTo(
       whole!.replay!.inPoint + (right.start - whole!.start) * timeline.clockRate,
@@ -360,7 +355,7 @@ describe('the property panel', () => {
     await savedWhen(page, (t) => byId(t, right.id).replay !== null);
     // The cut is undone, and the play's clip is selected again, as the tests before left it.
     await page.keyboard.press('Control+KeyZ');
-    await savedWhen(page, (t) => clipsOf(t, 'skinScore').length === 1);
+    await savedWhen(page, (t) => clipsOf(t, 'score').length === 1);
     await page.locator('[data-clip="playfield-1"]').click();
   });
 });
@@ -399,12 +394,12 @@ describe('the library', () => {
     await putRowOnTimeline(page, 'banner.png');
     const timeline = await savedWhen(page, (t) =>
       t.video.some((track) =>
-        track.clips.some((clip) => clip.kind === 'element' && clip.elementId.startsWith('custom-')),
+        track.clips.some((clip) => clip.kind === 'element' && clip.type === 'image'),
       ),
     );
     const made = timeline.video
       .flatMap((track) => track.clips)
-      .find((clip) => clip.kind === 'element' && clip.elementId.startsWith('custom-'))!;
+      .find((clip) => clip.kind === 'element' && clip.type === 'image')!;
     await page.locator(`[data-clip="${made.id}"]`).first().click();
     await page.waitForSelector('[data-studio="replace-file"]');
     expect(await page.textContent('[data-file="name"]')).toBe('banner.png');
@@ -427,8 +422,16 @@ describe('the library', () => {
     // Everything of the clip is as it was: its times, its transform and its keyframes.
     expect(same).toEqual(
       made.kind === 'element'
-        ? { ...made, transform: same.kind === 'element' ? same.transform : null }
+        ? {
+            ...made,
+            transform: same.kind === 'element' ? same.transform : null,
+            options: same.kind === 'element' ? same.options : null,
+          }
         : made,
+    );
+    // Its file is the one chosen: the clip's own option (the look is the clip's).
+    expect(made.kind === 'element' && same.kind === 'element' && made.options.file).not.toBe(
+      same.kind === 'element' && same.options.file,
     );
     expect((property(after, made.id, 'scale') as Animated<number>).keys).toHaveLength(1);
     expect(await page.textContent('[data-studio="inspector"]')).toContain(
@@ -458,13 +461,11 @@ describe('putting things on tracks', () => {
       targetPosition: { x: x - box.x, y: box.height / 2 },
     });
     const after = await savedWhen(page, (t) =>
-      t.video
-        .at(-1)!
-        .clips.some((clip) => clip.kind === 'element' && clip.elementId.startsWith('custom-')),
+      t.video.at(-1)!.clips.some((clip) => clip.kind === 'element' && clip.type === 'text'),
     );
     const clip = after.video
       .at(-1)!
-      .clips.find((entry) => entry.kind === 'element' && entry.elementId.startsWith('custom-'))!;
+      .clips.find((entry) => entry.kind === 'element' && entry.type === 'text')!;
     expect(Math.abs(clip.start - 12_000)).toBeLessThan(40);
     // One step: Ctrl+Z takes the element and its clip away together.
     await page.keyboard.press('Control+KeyZ');
@@ -515,14 +516,12 @@ describe('a file that is gone', () => {
     const timeline = await savedTimeline(page);
     const made = timeline.video
       .flatMap((track) => track.clips)
-      .find((clip) => clip.kind === 'element' && clip.elementId.startsWith('custom-'))!;
+      .find((clip): clip is ElementClip => clip.kind === 'element' && clip.type === 'image')!;
     await page.locator(`[data-clip="${made.id}"]`).first().click();
     // The playhead on the clip (a picture put on the timeline lasts 5 s from where it was put).
     const ruler = await rulerBox(page);
     await page.mouse.click(await xOfTime(page, made.start + 500), ruler.y + ruler.height / 2);
-    const shown = (await savedProject(page)).project.layout.elements.find((e) =>
-      e.id.startsWith('custom-'),
-    )!.options.file as string;
+    const shown = made.options.file as string;
     const stash = path.join(launched.tempDir, 'stash.png');
     await copyFile(path.join(assets, `${shown}.png`), stash);
     await rm(path.join(assets, `${shown}.png`));

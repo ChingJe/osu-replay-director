@@ -26,8 +26,7 @@ vi.mock('../src/studio/media/import/import-panel.ts', () => ({ openImportPanel }
 vi.mock('../src/studio/media/import/add-files.ts', () => ({ startImports }));
 vi.mock('../src/assets/asset-catalogue.ts', () => ({ rememberAsset: vi.fn() }));
 vi.mock('../src/studio/drop/drop-placeholders.ts', () => ({
-  placeholderBlocks: (_s: unknown, _p: unknown, _sc: unknown, files: unknown[]) =>
-    files.map(() => []),
+  placeholderBlocks: (_s: unknown, _p: unknown, files: unknown[]) => files.map(() => []),
 }));
 
 const { handleDroppedFiles, placingOf } = await import('../src/studio/drop/dropped-files.ts');
@@ -78,7 +77,7 @@ const item = (file: MediaInspection): MediaImportItem => ({
 const asset = (name: string): AssetInfo =>
   ({ sha256: name.padEnd(64, 'b').slice(0, 64), type: 'mp4', name }) as AssetInfo;
 
-/** A host whose studio can be left and whose playhead and scene can move. */
+/** A host whose studio can be left and whose playhead can move. */
 const STEP = { step: 'placing' };
 
 function setup(prefs: Record<string, unknown> = {}) {
@@ -86,13 +85,12 @@ function setup(prefs: Record<string, unknown> = {}) {
   const state = { committed: project, undoStep: STEP as object | null, undo: vi.fn() };
   const toasts: [string, string | undefined][] = [];
   const pending = new PendingPlacements();
-  const now = { playhead: 3000, scene: 'player card', alive: true };
+  const now = { playhead: 3000, alive: true };
   const host = {
     state,
     pending,
     prefs: () => ({ ...PREFS, ...prefs }),
     params: () => ({}),
-    scene: () => now.scene,
     playhead: () => now.playhead,
     toast: (message: string, kind?: string) => toasts.push([message, kind]),
     openSettings: vi.fn(),
@@ -176,17 +174,15 @@ describe('placing the files of a drop once every import has ended', () => {
     expect(toasts).toEqual([]);
   });
 
-  it('puts a monitor drop at the playhead and in the scene of the moment of the drop', () => {
+  it('puts a monitor drop at the playhead of the moment of the drop', () => {
     const { host, now } = setup();
     const a = inspection('a.mp4');
     const placing = placingOf(host, { kind: 'monitor', point: { x: 960, y: 540 } }, [a], [item(a)]);
-    // The playhead and the monitor moved while the file imported.
+    // The playhead moved while the file imported.
     now.playhead = 20_000;
-    now.scene = 'gameplay';
     placing.ended(a.token, end('1', asset('a.mp4')));
     expect(placeFiles.mock.calls[0]![2]).toMatchObject({
       playhead: 3000,
-      scene: 'player card',
       drop: null,
       arrangement: 'each',
     });

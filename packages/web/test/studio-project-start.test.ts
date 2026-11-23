@@ -4,10 +4,15 @@
  * layout preset again.
  */
 import { beforeEach, describe, expect, it } from 'vitest';
-import { builtinSceneChoices, defaultLayout } from '@ord/core';
+import { DEFAULT_PRESET_TRACKS, builtinSceneChoices } from '@ord/core';
 import type { LayoutPreset, LayoutPresetParts } from '@ord/core';
-import { DEFAULT_TIMELINE_RULES, layoutPresetTracksOf, savableTree } from '@ord/core/edit';
-import type { PlayFacts, LayoutPresetTracks, TimelineRules } from '@ord/core/edit';
+import {
+  DEFAULT_TIMELINE_RULES,
+  elementClipsOf,
+  everythingSelected,
+  layoutPresetTracksOf,
+} from '@ord/core/edit';
+import type { EditTimeline, PlayFacts, LayoutPresetTracks, TimelineRules } from '@ord/core/edit';
 import { newLayoutPreset } from '../src/layout-presets/layout-preset-look.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import {
@@ -34,54 +39,44 @@ beforeEach(() => forgetLayoutPreset());
 const SCENES = builtinSceneChoices();
 const INPUTS = { scenes: SCENES, prefs: DEFAULT_PREFS };
 
-/** The tracks of `base`, all ticked, as a layout preset saves them. */
-function savedTracks(base: StudioProject): LayoutPresetTracks {
-  const entries = savableTree(base.timeline, base.layout);
-  const tracks = entries.flatMap((entry) => entry.tracks);
-  const saved = layoutPresetTracksOf({
-    timeline: base.timeline,
-    layout: base.layout,
-    selection: {
-      tracks: new Set(tracks.map((track) => track.id)),
-      clips: new Set(tracks.flatMap((track) => track.clips.map((clip) => clip.id))),
-    },
+/** The tracks of `timeline`, all ticked, as a layout preset saves them. */
+function savedTracks(base: StudioProject, timeline = base.timeline): LayoutPresetTracks {
+  return layoutPresetTracksOf({
+    timeline,
+    selection: everythingSelected(timeline),
     keepKeyframes: true,
     context: newState(base).editContext(),
-  });
-  return saved.tracks;
+  }).tracks;
 }
 
-/** The first element of `layout` that has a place of its own and is not the play. */
-function movable(layout: ReturnType<typeof defaultLayout>) {
-  return layout.elements.find((entry) => entry.type !== 'playfield' && entry.rect !== null)!;
+/** The first element clip of `timeline` that has a box of its own. */
+function movable(timeline: EditTimeline) {
+  return elementClipsOf(timeline).find((clip) => clip.transform.rect !== null)!;
 }
 
-/** Where that element is. */
-function xOf(layout: ReturnType<typeof defaultLayout>): number {
-  return movable(layout).rect!.x;
+/** Where that clip is. */
+function xOf(timeline: EditTimeline): number {
+  return movable(timeline).transform.rect!.x;
 }
 
-/** The layout of the default look with that element moved right by `dx` (so it is not default). */
-function movedLayout(dx: number) {
-  const layout = defaultLayout();
-  const element = movable(layout);
-  element.rect = { ...element.rect!, x: element.rect!.x + dx };
-  return layout;
+/** The time line of the default look with that clip moved right by `dx` (so it is not default). */
+function movedTimeline(dx: number, base = loadProject('replay:0', SCENES, projectMemory())) {
+  const timeline = structuredClone(base.timeline);
+  const clip = movable(timeline);
+  clip.transform.rect = { ...clip.transform.rect!, x: clip.transform.rect!.x + dx };
+  return timeline;
 }
 
-/** A layout preset with a moved layout, a folder renamed "My HUD" and rules without the player card. */
+/** A layout preset with a moved clip, a folder renamed "My HUD" and rules without the player card. */
 function layoutPresetWith(
   rules: TimelineRules = DEFAULT_TIMELINE_RULES as TimelineRules,
 ): LayoutPreset {
-  const layout = movedLayout(40);
   const base = loadProject('replay:0', SCENES, projectMemory());
-  const project = { ...base, layout };
-  const timeline = loadProject('replay:0', SCENES, projectMemory()).timeline;
+  const timeline = movedTimeline(40, base);
   timeline.groups.find((group) => group.id === 'skin-hud')!.name = 'My HUD';
   const parts: LayoutPresetParts = {
-    layout,
     timeline: rules,
-    tracks: savedTracks({ ...project, timeline }),
+    tracks: savedTracks(base, timeline),
   };
   return newLayoutPreset('Mine', parts, '1.0.0', null);
 }
@@ -112,13 +107,13 @@ async function opened(
   return projectOf(open, DEFAULT_TIMELINE_RULES, facts);
 }
 
-/** `project` as the user edits it: an element moved, and a clip of the time line deleted. */
+/** `project` as the user edits it: a clip moved, and a card of the time line deleted. */
 function edited(project: StudioProject): StudioProject {
   const state = newState(project);
-  state.commit({ layout: movedLayout(-90) }, 'Move');
+  state.commit({ timeline: movedTimeline(-90, project) }, 'Move');
   const clip = state.timeline.video.find((t) => t.id === 'cards')!.clips[0]!;
   state.edit({ op: 'delete', clips: [clip.id], alone: false });
-  return { ...state.committed, edited: true };
+  return state.committed;
 }
 
 describe('the look of a new project', () => {
@@ -132,15 +127,14 @@ describe('the look of a new project', () => {
     expect(held.reads).toBe(0);
   });
 
-  it('is the chosen layout preset as saved: layout, tracks, rules', async () => {
+  it('is the chosen layout preset as saved: tracks, rules', async () => {
     const layoutPreset = layoutPresetWith();
     const store = projectMemory();
     rememberLayoutPreset(MINE);
     const made = await opened('replay:1', store, library(layoutPreset).source);
     expect(made.notes).toEqual([]);
     expect(made.project.layoutPresetId).toBe('layoutPreset:7');
-    expect(made.project.edited).toBe(false);
-    expect(xOf(made.project.layout)).toBe(xOf(movedLayout(40)));
+    expect(xOf(made.project.timeline)).toBe(xOf(movedTimeline(40)));
     expect(made.project.timeline.groups.map((g) => g.name)).toContain('My HUD');
   });
 
@@ -162,14 +156,13 @@ describe('the look of a new project', () => {
     const { source } = library(layoutPresetWith());
     const a = await opened('replay:1', store, source);
     const first = await opened('replay:2', store, source);
-    // A is edited (layout and time line), and kept.
+    // A is edited (a clip moved and a card deleted), and kept.
     const changed = edited(a.project);
-    expect(changed.layout).not.toEqual(a.project.layout);
+    expect(xOf(changed.timeline)).not.toBe(xOf(a.project.timeline));
     expect(changed.timeline).not.toEqual(a.project.timeline);
     saveProject('replay:1', changed, store);
     const b = await opened('replay:3', store, source);
     expect(b.project).toEqual(first.project);
-    expect(b.project.layout).toEqual(a.project.layout);
     expect(b.project.timeline).toEqual(a.project.timeline);
     // A itself is as it was edited.
     expect((await opened('replay:1', store, source)).project).toEqual(changed);
@@ -182,13 +175,16 @@ describe('the look of a new project', () => {
     const { source, held } = library(layoutPreset);
     const a = await opened('replay:1', store, source);
     const before = await opened('replay:2', store, source);
-    expect(before.project.layout).toEqual(a.project.layout);
-    // A is edited and saved to the layout preset (its layout in place of the layout preset's).
-    const layout = movedLayout(-90);
-    held.layoutPreset = { ...layoutPreset, parts: { ...layoutPreset.parts, layout } };
+    expect(xOf(before.project.timeline)).toBe(xOf(a.project.timeline));
+    // A is edited and saved to the layout preset (its tracks in place of the layout preset's).
+    const timeline = movedTimeline(-90, a.project);
+    held.layoutPreset = {
+      ...layoutPreset,
+      parts: { ...layoutPreset.parts, tracks: savedTracks(a.project, timeline) },
+    };
     const c = await opened('replay:3', store, source);
-    expect(xOf(c.project.layout)).toBe(xOf(layout));
-    expect(c.project.layout).not.toEqual(before.project.layout);
+    expect(xOf(c.project.timeline)).toBe(xOf(timeline));
+    expect(xOf(c.project.timeline)).not.toBe(xOf(before.project.timeline));
   });
 
   it('is the default look, with a notice, when the chosen layout preset is gone', async () => {
@@ -220,7 +216,9 @@ describe('the look of a new project', () => {
     const { source, held } = library(layoutPresetWith());
     const made = await opened('replay:1', store, source);
     expect(made.project.layoutPresetId).toBe('builtin:showcase');
-    expect(made.project.layout).not.toEqual(defaultLayout());
+    expect(made.project.timeline).not.toEqual(
+      loadProject('replay:1', SCENES, projectMemory()).timeline,
+    );
     expect(made.notes).toEqual([]);
     expect(held.reads).toBe(0);
     // One this version does not have is gone like a layout preset.
@@ -263,7 +261,7 @@ describe('a project that is stored', () => {
     const same = (await opened('replay:1', store, source)).project;
     expect(same).toEqual(changed);
     // The layout preset is overwritten, then deleted: the project does not change either time.
-    held.layoutPreset = { ...layoutPreset, parts: { layout: defaultLayout() } };
+    held.layoutPreset = { ...layoutPreset, parts: { tracks: DEFAULT_PRESET_TRACKS } };
     expect((await opened('replay:1', store, source)).project).toEqual(changed);
     held.layoutPreset = null;
     const after = await opened('replay:1', store, source);
@@ -286,7 +284,7 @@ describe('a project that is stored', () => {
     });
     const made = await opened('replay:1', store, source);
     expect(made.origin).toBe('rebuilt');
-    expect(made.project.layout).toEqual(changed.layout);
+    expect(made.project.layoutPresetId).toBe('layoutPreset:7');
     // No tracks of the layout preset: its own look decides, and the layout preset is not read again.
     expect(made.project.timeline.groups.map((g) => g.name)).not.toContain('My HUD');
   });
@@ -298,13 +296,16 @@ describe('a new project made for a command line job', () => {
     rememberLayoutPreset({ id: 'builtin:showcase', name: 'Showcase' });
     const { source, held } = library(layoutPresetWith());
     const given = layoutPresetWith();
-    given.parts.layout = movedLayout(70);
+    given.parts.tracks = savedTracks(
+      loadProject('replay:0', SCENES, projectMemory()),
+      movedTimeline(70),
+    );
     const open = await startNewProject(openProject('replay:1', SCENES, store), INPUTS, {
       source,
       given,
     });
     const made = projectOf(open, DEFAULT_TIMELINE_RULES, FACTS);
-    expect(xOf(made.project.layout)).toBe(xOf(movedLayout(70)));
+    expect(xOf(made.project.timeline)).toBe(xOf(movedTimeline(70)));
     // Not the preset of the studio, and a layout preset from a file has no id in the library.
     expect(made.project.layoutPresetId).toBeNull();
     expect(held.reads).toBe(0);
@@ -365,7 +366,6 @@ describe('a stored project whose time line is missing', () => {
       held.reads = 0;
       const made = await opened('replay:1', store, source);
       expect(made.origin).toBe('rebuilt');
-      expect(made.project.layout).toEqual(changed.layout);
       expect(made.project.layoutPresetId).toBe('layoutPreset:7');
       expect(made.project.timeline.groups.map((g) => g.name)).not.toContain('My HUD');
       expect(held.reads).toBe(0);

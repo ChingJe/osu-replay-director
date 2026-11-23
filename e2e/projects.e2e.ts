@@ -130,7 +130,7 @@ describe('projects kept as files', () => {
     await page.waitForSelector('.playback[data-studio]');
     const text = await addElement(page, 'text');
     await savedProjectWhen(page, (saved) =>
-      saved.project.layout.elements.some((element) => element.id === text),
+      saved.project.timeline.video.some((track) => track.clips.some((clip) => clip.id === text)),
     );
     before = await savedProject(page);
     const files = await readdir(path.join(library, 'projects'));
@@ -169,7 +169,7 @@ describe('projects kept as files', () => {
     await shot('list');
     await openRow(0);
     await page.waitForSelector(
-      `[data-clip][data-element="${before.project.layout.elements.at(-1)!.id}"]`,
+      `[data-clip="${before.project.timeline.video.flatMap((track) => track.clips).find((clip) => clip.kind === 'element' && clip.type === 'text')!.id}"]`,
     );
     await backToLibrary();
     await projectsTab();
@@ -217,7 +217,6 @@ describe('projects kept as files', () => {
     expect(after.id).toMatch(/^[0-9a-z]{12}$/);
     expect(after.id).not.toBe(before.id);
     expect(after.meta).toMatchObject({ name: before.meta.name, plays: before.meta.plays });
-    expect(after.project.layout).toEqual(before.project.layout);
     expect(after.project.timeline).toEqual(before.project.timeline);
   });
 
@@ -303,7 +302,7 @@ describe('projects kept as files', () => {
     await page.waitForSelector('.library-top');
     await projectsTab();
     await openRow(0);
-    await page.waitForSelector(`[data-clip][data-element="${text}"]`);
+    await page.waitForSelector(`[data-clip="${text}"]`);
     await backToLibrary();
   });
 

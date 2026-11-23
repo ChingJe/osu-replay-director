@@ -1,13 +1,12 @@
 /**
  * The scenes of a studio project: a new project takes those of the export settings, a stored
  * project missing a scene (or any field) is rebuilt, presets set them, stored styles this version
- * does not have fall back, and changing a scene marks the look edited.
+ * does not have fall back, and a scene change is a step of the history.
  */
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_YOUTUBE_TEMPLATES,
   builtinSceneChoices,
-  defaultLayout,
   newElement,
   newThumbnailDesign,
 } from '@ord/core';
@@ -22,6 +21,9 @@ import {
   projectMemory,
   saveProject,
 } from './project-fixtures.ts';
+
+/** A layout preset id a stored project carries, which a project started afresh does not. */
+const MARKER = 'layoutPreset:9';
 
 const CENTRED = builtinSceneChoices();
 
@@ -49,12 +51,12 @@ describe('the scenes of a project', () => {
     const store = projectMemory();
     const old = storedWithoutScenes({
       ...loadProject('replay:1', CENTRED, projectMemory()),
-      edited: true,
+      layoutPresetId: MARKER,
     });
     store.set('replay:1', old);
     const first = loadProject('replay:1', CENTRED, store);
     expect(first.scenes).toEqual(CENTRED);
-    expect(first.edited).toBe(false);
+    expect(first.layoutPresetId).toBeNull();
   });
 
   it('are kept with the project, and are not given to the next new one', () => {
@@ -86,23 +88,22 @@ describe('the scenes of a project', () => {
       styleId: 'builtin:results.arc',
       options: { accent: 'accent', topPlays: true, ppSource: true },
     });
-    expect(read.layout).toEqual(defaultLayout());
   });
 
   it('drop a stored project whose scenes are not scenes', () => {
     const store = projectMemory();
     const project = loadProject('replay:1', CENTRED, store);
-    store.set('replay:1', { ...project, edited: true, scenes: 5 });
-    expect(loadProject('replay:1', CENTRED, store).edited).toBe(false);
+    store.set('replay:1', { ...project, layoutPresetId: MARKER, scenes: 5 });
+    expect(loadProject('replay:1', CENTRED, store).layoutPresetId).toBeNull();
   });
 
   it('start the project afresh when a stored project is missing a scene', () => {
     const store = projectMemory();
     const project = loadProject('replay:1', CENTRED, store);
     const { playerCard: _gone, ...partial } = project.scenes;
-    store.set('replay:1', { ...project, edited: true, scenes: partial });
+    store.set('replay:1', { ...project, layoutPresetId: MARKER, scenes: partial });
     const read = loadProject('replay:1', CENTRED, store);
-    expect(read.edited).toBe(false);
+    expect(read.layoutPresetId).toBeNull();
     expect(read.scenes).toEqual(CENTRED);
   });
 
@@ -110,8 +111,8 @@ describe('the scenes of a project', () => {
     const store = projectMemory();
     const project = loadProject('replay:1', CENTRED, store);
     const { thumbnail: _thumbnail, ...partial } = project;
-    store.set('replay:1', { ...partial, edited: true });
-    expect(loadProject('replay:1', CENTRED, store).edited).toBe(false);
+    store.set('replay:1', { ...partial, layoutPresetId: MARKER });
+    expect(loadProject('replay:1', CENTRED, store).layoutPresetId).toBeNull();
   });
 });
 
@@ -141,18 +142,18 @@ describe('the media list of a project', () => {
     const store = projectMemory();
     const project = loadProject('replay:1', CENTRED, store);
     const { media: _media, ...partial } = project;
-    store.set('replay:1', { ...partial, edited: true });
+    store.set('replay:1', { ...partial, layoutPresetId: MARKER });
     const opened = openProject('replay:1', CENTRED, store);
     expect(opened.kept).toBeNull();
     expect(opened.notice).toContain('could not be used');
-    expect(loadProject('replay:1', CENTRED, store).edited).toBe(false);
+    expect(loadProject('replay:1', CENTRED, store).layoutPresetId).toBeNull();
   });
 
   it('starts the project afresh when it is not a list of files', () => {
     for (const bad of [5, [{ sha256: 'nope', type: 'png', name: 'x' }], [PICTURE, PICTURE]]) {
       const store = projectMemory();
       const project = loadProject('replay:1', CENTRED, store);
-      store.set('replay:1', { ...project, edited: true, media: bad });
+      store.set('replay:1', { ...project, layoutPresetId: MARKER, media: bad });
       expect(openProject('replay:1', CENTRED, store).kept, JSON.stringify(bad)).toBeNull();
     }
   });
@@ -194,12 +195,11 @@ describe('presets and scenes', () => {
     const store = projectMemory();
     const project = loadProject('replay:1', CENTRED, store);
     // Minimal was a built-in preset of an earlier version.
-    const kept = { ...project, layoutPresetId: 'builtin:minimal', edited: false };
+    const kept = { ...project, layoutPresetId: 'builtin:minimal' };
     saveProject('replay:1', kept, store);
     const read = loadProject('replay:1', CENTRED, store);
     expect(read.layoutPresetId).toBeNull();
-    expect(read.edited).toBe(true);
-    expect(read.layout).toEqual(project.layout);
+    expect(read.timeline).toEqual(project.timeline);
     // A layout preset's id is kept as it is.
     saveProject('replay:1', { ...project, layoutPresetId: 'layoutPreset:3' }, store);
     expect(loadProject('replay:1', CENTRED, store).layoutPresetId).toBe('layoutPreset:3');
@@ -238,7 +238,7 @@ describe('presets and scenes', () => {
     expect(scenes).toEqual(['playerCard', 'beatmapCard', 'results']);
   });
 
-  it('mark the look edited when a scene changes, and keep no step for a drag that changed nothing', () => {
+  it('keep a scene change as a step of the history, and no step for a drag that changed nothing', () => {
     const base = loadProject('replay:1', CENTRED, projectMemory());
     const state = newState({ ...base, layoutPresetId: 'builtin:stable-plus' });
     state.commit(
@@ -250,7 +250,6 @@ describe('presets and scenes', () => {
       },
       'Style of Results',
     );
-    expect(state.project.edited).toBe(true);
     expect(state.undo()).toBe('Style of Results');
     expect(state.project.scenes.results.styleId).toBe('builtin:results.arc');
     state.preview({ scenes: structuredClone(state.committed.scenes) });
@@ -347,15 +346,14 @@ describe('the YouTube text of a project', () => {
     for (const key of ['replay:1', 'replay:2', 'replay:3']) {
       const read = loadProject(key, CENTRED, store);
       expect(read.youtube, key).toEqual(DEFAULT_YOUTUBE_TEMPLATES);
-      expect(read.layout, key).toEqual(project.layout);
+      expect(read.timeline, key).toEqual(project.timeline);
     }
   });
 
   it('is undone as one step of the history', () => {
     const state = newState(loadProject('replay:1', CENTRED, projectMemory()));
-    state.commit({ youtube: { ...state.project.youtube, title: 'New' } }, 'YouTube title', false);
+    state.commit({ youtube: { ...state.project.youtube, title: 'New' } }, 'YouTube title');
     expect(state.project.youtube.title).toBe('New');
-    expect(state.project.edited).toBe(false);
     expect(state.undo()).toBe('YouTube title');
     expect(state.project.youtube).toEqual(DEFAULT_YOUTUBE_TEMPLATES);
   });

@@ -8,7 +8,7 @@ import path from 'node:path';
 import type { AssetInfo, ExportJob } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES, buildEditTimeline } from '@ord/core/edit';
 import type { MediaAudioClip, TimelineRules } from '@ord/core/edit';
-import { PEAKS_PER_WINDOW } from '@ord/core';
+import { DEFAULT_PRESET_TRACKS, PEAKS_PER_WINDOW } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
@@ -55,8 +55,7 @@ beforeAll(async () => {
   rules.outro.results = { enabled: false, duration: 1500 };
   base.timeline = buildEditTimeline({
     rules,
-    layout: base.look.layout,
-    tracks: null,
+    tracks: DEFAULT_PRESET_TRACKS,
     facts: {
       play: { start: 500, end: 3500, failTime: null, clockRate: 1 },
       previewTime: -1,

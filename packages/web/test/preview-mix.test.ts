@@ -17,7 +17,6 @@ import type { LoudnessMemory } from '../src/studio/preview/loudness-memory.ts';
 import type { MixProject } from '../src/studio/preview/preview-mix.ts';
 import { LoudnessStatus } from '../src/studio/preview/loudness-status.ts';
 import { FACTS, newTimeline } from './project-fixtures.ts';
-import { defaultLayout } from '@ord/core';
 
 const decoding = vi.hoisted(() => ({
   waiting: new Map<string, (pcm: Pcm | null) => void>(),
@@ -254,10 +253,8 @@ function setUp(
     },
   };
   const project = {
-    timeline: newTimeline(defaultLayout()),
+    timeline: newTimeline(),
     facts: FACTS,
-    layout: defaultLayout(),
-    assets: [],
     frameMs: 1000 / 60,
     offline: new Set<string>(),
     solo: new Set<string>(),
@@ -894,7 +891,7 @@ describe('when the loudness is measured', () => {
     expect(measured).toHaveLength(1);
     // Another time line that sounds different.
     decoding.tag = 'b';
-    current.project = { ...project, timeline: newTimeline(defaultLayout()) };
+    current.project = { ...project, timeline: newTimeline() };
     await mix.begin(900, 'splice', null);
     await flush();
     expect(measured).toHaveLength(2);
@@ -906,7 +903,7 @@ describe('when the loudness is measured', () => {
     await measureOnce(mix, MEASURE, heard);
     expect(measured).toHaveLength(1);
     // A picture moved: another time line, the same sound.
-    current.project = { ...project, timeline: newTimeline(defaultLayout()) };
+    current.project = { ...project, timeline: newTimeline() };
     await mix.refreshLoudness();
     await flush();
     expect(measured).toHaveLength(1);
@@ -942,7 +939,7 @@ describe('when the loudness is measured', () => {
     await measureOnce(mix, MEASURE, heard);
     const seen: string[] = [];
     status.subscribe(() => seen.push(status.reading.state));
-    current.project = { ...project, timeline: newTimeline(defaultLayout()) };
+    current.project = { ...project, timeline: newTimeline() };
     await mix.refreshLoudness();
     await flush();
     expect(seen).not.toContain('measuring');
@@ -954,7 +951,7 @@ describe('when the loudness is measured', () => {
     const { mix, measured, current, project, heard, gains } = setUp({ normalize: -14 });
     await measureOnce(mix, MEASURE, heard);
     decoding.tag = 'b';
-    current.project = { ...project, timeline: newTimeline(defaultLayout()) };
+    current.project = { ...project, timeline: newTimeline() };
     await measureOnce(mix, { integratedLufs: -26, samplePeak: 0.1 }, heard);
     expect(measured).toHaveLength(2);
     expect(gains.at(-1)).toBeCloseTo(
@@ -962,7 +959,7 @@ describe('when the loudness is measured', () => {
     );
     // Back to the first sound: its measure is still kept.
     decoding.tag = 'a';
-    current.project = { ...project, timeline: newTimeline(defaultLayout()) };
+    current.project = { ...project, timeline: newTimeline() };
     await mix.refreshLoudness();
     await flush();
     expect(measured).toHaveLength(2);
@@ -974,17 +971,17 @@ describe('when the loudness is measured', () => {
     const { mix, measured, current, project, heard } = setUp({ normalize: -14 });
     for (const tag of ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i']) {
       decoding.tag = tag;
-      current.project = { ...project, timeline: newTimeline(defaultLayout()) };
+      current.project = { ...project, timeline: newTimeline() };
       await measureOnce(mix, MEASURE, heard);
     }
     expect(measured).toHaveLength(9);
     decoding.tag = 'b';
-    current.project = { ...project, timeline: newTimeline(defaultLayout()) };
+    current.project = { ...project, timeline: newTimeline() };
     await mix.refreshLoudness();
     await flush();
     expect(measured).toHaveLength(9);
     decoding.tag = 'a';
-    current.project = { ...project, timeline: newTimeline(defaultLayout()) };
+    current.project = { ...project, timeline: newTimeline() };
     await measureOnce(mix);
     expect(measured).toHaveLength(10);
   });
@@ -996,7 +993,7 @@ describe('when the loudness is measured', () => {
     expect(measured).toHaveLength(1);
     heard.progress(0.5);
     // A picture moved while the mix is being measured: another time line, the same sound.
-    current.project = { ...project, timeline: newTimeline(defaultLayout()) };
+    current.project = { ...project, timeline: newTimeline() };
     await mix.refreshLoudness();
     await flush();
     expect(measured).toHaveLength(1);
@@ -1013,7 +1010,7 @@ describe('when the loudness is measured', () => {
     const first = mix.refreshLoudness();
     await until(() => decoding.waiting.has('late'));
     // An edit of the picture: another time line, the same sound; its refresh finds the same key.
-    current.project = { ...project, timeline: newTimeline(defaultLayout()) };
+    current.project = { ...project, timeline: newTimeline() };
     const second = mix.refreshLoudness();
     await flush();
     await decoded('song', 'hit', 'late');
@@ -1047,7 +1044,7 @@ describe('when the loudness is measured', () => {
     // The sound changes (another sample too, which has to be decoded before its measure is sent).
     decoding.tag = 'b';
     decoding.plans.whole = ['hit', 'late'];
-    current.project = { ...project, timeline: newTimeline(defaultLayout()) };
+    current.project = { ...project, timeline: newTimeline() };
     const second = mix.refreshLoudness();
     await until(() => decoding.waiting.has('late'));
     // The answer for the first mix arrives now.
@@ -1066,7 +1063,7 @@ describe('when the loudness is measured', () => {
     // Going back to the first mix finds its own measure in the cache, not the other's.
     decoding.tag = 'a';
     decoding.plans.whole = ['hit'];
-    current.project = { ...project, timeline: newTimeline(defaultLayout()) };
+    current.project = { ...project, timeline: newTimeline() };
     await mix.refreshLoudness();
     await flush();
     expect(status.reading).toMatchObject({ state: 'measured', lufs: -30 });
@@ -1239,7 +1236,7 @@ describe('when play can start: the gain is known', () => {
     expect(mix.gainKnown).toBe(false);
     heard.fail(new Error('the worker died'));
     expect(mix.gainKnown).toBe(true);
-    current.project = { ...project, timeline: newTimeline(defaultLayout()) };
+    current.project = { ...project, timeline: newTimeline() };
     expect(mix.gainKnown).toBe(true);
   });
 
@@ -1349,7 +1346,7 @@ describe('the loudness reading', () => {
     const { mix, measured, current, project } = setUp({ normalize: null });
     await mix.refreshLoudness();
     // An edit (another time line) and a request to measure again.
-    current.project = { ...project, timeline: newTimeline(defaultLayout()) };
+    current.project = { ...project, timeline: newTimeline() };
     await mix.refreshLoudness();
     await mix.analyze();
     expect(decoding.mediaCalls).toBe(0);
@@ -1366,7 +1363,7 @@ describe('the loudness reading', () => {
     const older = mix.refreshLoudness();
     await flush();
     // An edit: another time line, whose refresh is quick and finishes first.
-    const newer = { ...project, timeline: newTimeline(defaultLayout()) };
+    const newer = { ...project, timeline: newTimeline() };
     current.project = newer;
     const newerRefresh = mix.refreshLoudness();
     await decoded('song', 'hit');

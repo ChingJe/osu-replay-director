@@ -1,16 +1,35 @@
 import { describe, expect, it } from 'vitest';
+import { clipEnd } from '../src/edit/clips.ts';
+import type { EditTimeline, ElementClip } from '../src/edit/edit-timeline.ts';
+import { elementCategory, elementClipsOf } from '../src/edit/element-look.ts';
+import { resolveElementClips } from '../src/edit/resolve-element-clips.ts';
+import { savedElementClips } from '../src/edit/preset-tracks.ts';
+import type { LayoutPresetTracks } from '../src/edit/preset-tracks.ts';
 import { firstProblem } from '../src/field-checks.ts';
-import { checkVideoLayout } from '../src/layout/check-layout.ts';
-import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-preset/builtin-layout-presets.ts';
+import {
+  BUILTIN_LAYOUT_PRESETS,
+  DEFAULT_PRESET_TRACKS,
+} from '../src/layout-preset/builtin-layout-presets.ts';
 import { applyBuiltinLayoutPreset } from '../src/layout-preset/builtin-layout-preset.ts';
+import { checkLayoutPresetTracks } from '../src/layout-preset/check-layout-preset-tracks.ts';
 import { SETS } from '../src/style-pack/builtin/sets/index.ts';
 import { SCENE_KINDS } from '../src/scene-kinds.ts';
 import { checkJobScenes } from '../src/scenes/check-scene-choices.ts';
 import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
+import { ELEMENT_TYPE_INFO } from '../src/styles/element-types.ts';
 import { DIRECTOR_THEME, checkComponentTheme } from '../src/theme/theme.ts';
+import { facts } from './edit-fixtures.ts';
+import { projectOf } from './project-fixtures.ts';
+
+/** The saved element clip of the track `id` of a preset's tracks. */
+function clipOfTrack(tracks: Readonly<LayoutPresetTracks>, id: string) {
+  const track = tracks.video.find((entry) => 'id' in entry && entry.id === id);
+  if (track === undefined || !('clips' in track)) throw new Error(`no track ${id}`);
+  return track.clips[0]!;
+}
 
 describe('the built-in presets', () => {
-  it('are Stable+, Showcase, a preset for each set of styles and No HUD, with stored layouts that keep the playfield', () => {
+  it('are Stable+, Showcase, a preset for each set of styles and No HUD, with tracks that keep the playfield', () => {
     expect(BUILTIN_LAYOUT_PRESETS.map((preset) => preset.id)).toEqual([
       'builtin:stable-plus',
       'builtin:showcase',
@@ -18,11 +37,20 @@ describe('the built-in presets', () => {
       'builtin:no-hud',
     ]);
     for (const preset of BUILTIN_LAYOUT_PRESETS) {
-      expect(firstProblem(() => checkVideoLayout(preset.layout, 'layout', null))).toBeNull();
-      expect(firstProblem(() => checkComponentTheme(preset.theme, 'theme'))).toBeNull();
-      expect(Object.keys(preset.scenes).sort()).toEqual([...SCENE_KINDS].sort());
-      const ids = preset.layout.elements.map((element) => element.id);
-      expect(ids).toContain('playfield');
+      const { tracks, theme, scenes } = preset.parts;
+      expect(
+        firstProblem(() =>
+          checkLayoutPresetTracks(tracks, 'tracks', { looks: 'stored', assets: [] }),
+        ),
+      ).toBeNull();
+      expect(firstProblem(() => checkComponentTheme(theme, 'theme'))).toBeNull();
+      expect(Object.keys(scenes).sort()).toEqual([...SCENE_KINDS].sort());
+      expect(tracks.video.some((entry) => 'role' in entry && entry.role === 'playfield')).toBe(
+        true,
+      );
+      // Track ids are kebab-case, and the countdown is in every preset.
+      const ids = tracks.video.flatMap((entry) => ('clips' in entry ? [entry.id] : []));
+      for (const id of ids) expect(id).toMatch(/^[a-z]+(-[a-z]+)*$/);
       expect(ids).toContain('countdown');
     }
   });
@@ -31,8 +59,11 @@ describe('the built-in presets', () => {
     for (const preset of BUILTIN_LAYOUT_PRESETS) {
       const applied = applyBuiltinLayoutPreset(preset, BUILTIN_STYLES);
       expect(
-        firstProblem(() => checkVideoLayout(applied.layout, 'layout', BUILTIN_STYLES)),
+        firstProblem(() =>
+          checkLayoutPresetTracks(applied.tracks, 'tracks', { looks: 'stored', assets: [] }),
+        ),
       ).toBeNull();
+      expect(applied.tracks).toEqual(preset.parts.tracks);
       expect(
         firstProblem(() => checkJobScenes(applied.scenes, 'scenes', BUILTIN_STYLES)),
       ).toBeNull();
@@ -45,30 +76,31 @@ describe('the built-in presets', () => {
       preset(`builtin:${id}`),
     );
     for (const preset of BUILTIN_LAYOUT_PRESETS) {
-      const applied = applyBuiltinLayoutPreset(preset, BUILTIN_STYLES);
-      expect(applied.warnings.elements).toEqual([]);
-      expect(applied.layout.elements.map((element) => element.styleId)).toEqual(
-        preset.layout.elements.map((element) => element.styleId),
-      );
+      // On a time line the clips resolve with nothing to say: every style is one this version has.
+      const timeline = projectOf(preset.parts.tracks);
+      const resolved = resolveElementClips(timeline, BUILTIN_STYLES);
+      expect(resolved.warnings, preset.id).toEqual([]);
+      expect(
+        elementClipsOf(resolved.timeline).map((clip) => clip.styleId),
+        preset.id,
+      ).toEqual(savedElementClips(preset.parts.tracks).map((clip) => clip.styleId));
     }
     const plus = applyBuiltinLayoutPreset(stablePlus!, BUILTIN_STYLES);
-    expect(plus.layout.elements.find((element) => element.id === 'pp')).toMatchObject({
+    expect(clipOfTrack(plus.tracks, 'pp')).toMatchObject({
       styleId: 'builtin:pp.plain',
       options: { size: 36, decimals: 0, plate: true },
-      rect: { x: 1736, y: 136 },
+      transform: { rect: { x: 1736, y: 136 } },
     });
     expect(plus.warnings.scenes).toEqual([]);
     expect(plus.theme.baseId).toBe('classic');
 
     const show = applyBuiltinLayoutPreset(showcase!, BUILTIN_STYLES);
-    expect(show.layout.elements.find((element) => element.id === 'mapInfo')).toMatchObject({
+    expect(clipOfTrack(show.tracks, 'map-info')).toMatchObject({
+      type: 'mapInfo',
       styleId: 'builtin:mapInfo.broadcast',
       options: { corners: true, player: true },
     });
-    expect(show.layout.elements.find((element) => element.id === 'leaderboard')).toMatchObject({
-      styleId: 'builtin:leaderboard.avatar',
-      scenes: ['gameplay'],
-    });
+    expect(clipOfTrack(show.tracks, 'leaderboard').styleId).toBe('builtin:leaderboard.avatar');
     expect(show.warnings.scenes).toEqual([]);
     expect(show.scenes.results.styleId).toBe('builtin:results.arc');
     expect(show.scenes.playerCard.styleId).toBe('builtin:playerCard.arc');
@@ -78,9 +110,9 @@ describe('the built-in presets', () => {
     for (const tokens of SETS) {
       const shown = applyBuiltinLayoutPreset(preset(`builtin:${tokens.id}`), BUILTIN_STYLES);
       expect(
-        shown.layout.elements
-          .filter((element) => !['playfield', 'skip', 'countdown'].includes(element.id))
-          .map((element) => element.styleId),
+        savedElementClips(shown.tracks)
+          .filter((clip) => !['playfield', 'skip', 'countdown'].includes(clip.type))
+          .map((clip) => clip.styleId),
         tokens.id,
       ).toEqual(
         [
@@ -98,7 +130,6 @@ describe('the built-in presets', () => {
           'pp',
         ].map((type) => `builtin:${type}.${tokens.id}`),
       );
-      expect(shown.warnings.elements, tokens.id).toEqual([]);
       expect(shown.warnings.scenes, tokens.id).toEqual([]);
       // The set's cards are the cards of its own look, with their options at the defaults.
       for (const kind of ['playerCard', 'beatmapCard', 'results'] as const) {
@@ -111,18 +142,21 @@ describe('the built-in presets', () => {
 
     // No HUD: the playfield (with the cursor) and the beatmap's countdown, nothing else.
     const bare = applyBuiltinLayoutPreset(noHud!, BUILTIN_STYLES);
-    expect(bare.layout.elements.map((element) => element.id)).toEqual(['playfield', 'countdown']);
+    expect(savedElementClips(bare.tracks).map((clip) => clip.type)).toEqual(['countdown']);
     expect(bare.warnings.scenes).toEqual([]);
     expect(bare.theme.baseId).toBe('classic');
   });
 
-  it('draw nothing over their own scenes: every element shows in the gameplay only', () => {
+  it('draw nothing over their own scenes: every clip runs from the start of the play to its end', () => {
     for (const preset of BUILTIN_LAYOUT_PRESETS) {
-      for (const element of preset.layout.elements) {
-        expect([preset.id, element.id, element.scenes]).toEqual([
+      for (const clip of savedElementClips(preset.parts.tracks)) {
+        expect([preset.id, clip.id, clip.timing]).toEqual([
           preset.id,
-          element.id,
-          ['gameplay'],
+          clip.id,
+          {
+            start: { to: 'gameplayStart', offset: 0 },
+            end: { to: 'playEnd', offset: 0 },
+          },
         ]);
       }
     }
@@ -130,19 +164,113 @@ describe('the built-in presets', () => {
 
   it('are frozen all the way down', () => {
     const preset = BUILTIN_LAYOUT_PRESETS[0]!;
-    expect(Object.isFrozen(preset.layout.elements[1]!.options)).toBe(true);
-    expect(Object.isFrozen(preset.scenes.results)).toBe(true);
+    const clips = savedElementClips(preset.parts.tracks);
+    expect(Object.isFrozen(clips[1]!.options)).toBe(true);
+    expect(Object.isFrozen(preset.parts.scenes.results)).toBe(true);
     expect(() => {
-      (preset.layout.elements[0] as { locked: boolean }).locked = true;
+      (clips[0] as { disabled: boolean }).disabled = true;
     }).toThrow(TypeError);
   });
 
   it('share nothing with what applying them gives', () => {
     const preset = BUILTIN_LAYOUT_PRESETS[0]!;
     const applied = applyBuiltinLayoutPreset(preset, BUILTIN_STYLES);
-    applied.layout.elements[0]!.locked = true;
+    savedElementClips(applied.tracks)[0]!.disabled = true;
     applied.theme.accent = '#000000';
-    expect(preset.layout.elements[0]!.locked).toBe(false);
-    expect(preset.theme.accent).toBe('#7cc4ff');
+    expect(savedElementClips(preset.parts.tracks)[0]!.disabled).toBe(false);
+    expect(preset.parts.theme.accent).toBe('#7cc4ff');
+  });
+});
+
+/** The video's tracks of a time line other than the structure's three, in order. */
+function elementTracks(timeline: EditTimeline) {
+  return timeline.video.filter((track) => !['background', 'playfield', 'cards'].includes(track.id));
+}
+
+/** Every preset's tracks, and the default look's. */
+const LOOKS: [string, Readonly<LayoutPresetTracks>][] = [
+  ...BUILTIN_LAYOUT_PRESETS.map((preset): [string, Readonly<LayoutPresetTracks>] => [
+    preset.id,
+    preset.parts.tracks,
+  ]),
+  ['the default look', DEFAULT_PRESET_TRACKS],
+];
+
+describe('a new time line from the built-in tracks', () => {
+  const plays = {
+    'a play with its cards': facts({}),
+    'a play that failed': facts({ end: 31_000, failTime: 31_000 }),
+  };
+
+  for (const [look, tracks] of LOOKS) {
+    for (const [play, playFacts] of Object.entries(plays)) {
+      it(`${look} has its tracks in order, named after their types, in folders (${play})`, () => {
+        const timeline = projectOf(tracks, { facts: playFacts });
+        const saved = savedElementClips(tracks);
+        const savedTracks = tracks.video.flatMap((entry) => ('clips' in entry ? [entry] : []));
+        // The order: the background, the playfield, the elements over it, the cards.
+        const ids = timeline.video.map((track) => track.id);
+        expect(ids.slice(0, 2)).toEqual(['background', 'playfield']);
+        expect(ids.at(-1)).toBe('cards');
+        expect(elementTracks(timeline).map((track) => track.id)).toEqual(
+          savedTracks.map((track) => track.id),
+        );
+        // Named after the type, not after the id.
+        for (const track of elementTracks(timeline)) {
+          expect(track.name).toBe(ELEMENT_TYPE_INFO[(track.clips[0] as ElementClip).type].name);
+        }
+        // A folder for a category of two tracks or more, collapsed; none for fewer.
+        const counts = new Map<string, number>();
+        for (const clip of saved) {
+          const category = elementCategory(clip);
+          counts.set(category, (counts.get(category) ?? 0) + 1);
+        }
+        const folders = (['skinHud', 'widgets', 'overlays'] as const).filter(
+          (category) => (counts.get(category) ?? 0) >= 2,
+        );
+        expect(folders).not.toContain('overlays');
+        const expectedFolders = folders.map((category) =>
+          category === 'skinHud' ? 'skin-hud' : category,
+        );
+        expect(timeline.groups.map((group) => group.id)).toEqual(expectedFolders);
+        for (const group of timeline.groups) expect(group.collapsed).toBe(true);
+        for (const track of elementTracks(timeline)) {
+          const category = elementCategory(track.clips[0] as ElementClip);
+          const folder = category === 'skinHud' ? 'skin-hud' : category;
+          expect(track.group, track.id).toBe(expectedFolders.includes(folder) ? folder : null);
+        }
+      });
+
+      it(`${look} spans its element clips from the start of the play to its end (${play})`, () => {
+        const timeline = projectOf(tracks, { facts: playFacts });
+        const playClips = timeline.video
+          .find((track) => track.id === 'playfield')!
+          .clips.filter((clip) => clip.kind === 'playfield');
+        const start = playClips[0]!.start;
+        const end = clipEnd(playClips.at(-1)!, timeline.clockRate);
+        const clips = elementClipsOf(timeline);
+        expect(clips.length).toBe(savedElementClips(tracks).length);
+        for (const clip of clips) {
+          expect([clip.id, clip.start, clip.start + clip.duration]).toEqual([clip.id, start, end]);
+        }
+        if (playFacts.play.failTime !== null) {
+          // Where the replay ends, before the failure effect.
+          const fail = timeline.video
+            .flatMap((track) => track.clips)
+            .find((c) => c.kind === 'fail')!;
+          expect(end).toBeCloseTo(fail.start, 6);
+        }
+      });
+    }
+  }
+
+  it('puts the user’s own kinds over the cards, in an open folder when there are two or more', () => {
+    const timeline = projectOf();
+    const ids = timeline.video.map((track) => track.id);
+    expect(ids.slice(ids.indexOf('cards') + 1)).toEqual(['video', 'text', 'note']);
+    expect(timeline.groups.find((group) => group.id === 'overlays')).toMatchObject({
+      name: 'Overlays',
+      collapsed: false,
+    });
   });
 });

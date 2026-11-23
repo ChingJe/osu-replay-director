@@ -76,9 +76,7 @@ export function linkFadesRow(ctx: PanelContext, clipId: string): HTMLElement[] {
   const partners = found.partners.filter((partner) => following.has(partner.clip.id));
   if (partners.length === 0) return [];
   const name =
-    partners.length === 1
-      ? `‘${clipName(partners[0]!.clip)}’`
-      : `${partners.length} linked clips`;
+    partners.length === 1 ? `‘${clipName(partners[0]!.clip)}’` : `${partners.length} linked clips`;
   return [
     el('div', { class: 'studio-switch-line' }, [
       createSwitch({

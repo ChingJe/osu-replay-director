@@ -17,7 +17,8 @@ import { osuFile } from '../test-support/osu-file.ts';
 import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForPlayback } from './player.ts';
-import { selectElement } from './studio-elements.ts';
+import { elementLooksOf } from './edit-timeline.ts';
+import { savedClipIdsOfType } from './studio-elements.ts';
 import { clickTrackWav } from './synthetic-map.ts';
 import { saveShot } from './shots.ts';
 import { layoutPresetNamed } from './saved.ts';
@@ -146,7 +147,6 @@ describe('layout presets', () => {
     saved = await layoutPresetNamed(page, 'Channel look');
     expect(saved.layoutPreset.manifest.baseLayoutPreset).toBe('builtin:showcase');
     expect(Object.keys(saved.layoutPreset.parts)).toEqual([
-      'layout',
       'theme',
       'scenes',
       'timeline',
@@ -166,12 +166,16 @@ describe('layout presets', () => {
   });
 
   it('show what changed since, and save it to the layout preset', async () => {
-    // Hiding an element changes the layout.
-    await selectElement(page, 'pp');
-    await page.click('[data-studio="toggle-element"]');
+    // Turning off the pp clip changes the tracks.
+    const [pp] = await savedClipIdsOfType(page, 'pp');
+    const refused = await page.evaluate(
+      (id) => window.__ordTestEdit!({ op: 'setEnabled', clips: [id], enabled: false, alone: true }),
+      pp!,
+    );
+    expect(refused).toBeNull();
     await page.click('[data-tab="layouts"]');
     await page.waitForSelector('[data-studio="modified"]');
-    expect(await page.textContent('[data-studio="modified"]')).toContain('Layout');
+    expect(await page.textContent('[data-studio="modified"]')).toContain('Elements & tracks');
     expect(await page.textContent('[data-studio="status"]')).toContain('edited');
     await shot('layout-presets-layouts-tab');
     await page.click('[data-studio="save-to-layout-preset"]');
@@ -180,7 +184,7 @@ describe('layout presets', () => {
     await page.click('dialog[data-dialog="layout-preset-save"] [data-action="confirm"]');
     await page.waitForSelector('[data-studio="modified"]', { state: 'detached' });
     const after = (await layoutPresets()).find((entry) => entry.id === saved.id)!;
-    expect(after.layoutPreset.parts.layout).not.toEqual(saved.layoutPreset.parts.layout);
+    expect(after.layoutPreset.parts.tracks).not.toEqual(saved.layoutPreset.parts.tracks);
     saved = after;
   });
 
@@ -215,7 +219,11 @@ describe('layout presets', () => {
     expect(preview).toContain('Channel look');
     expect(preview).toContain('by Tester');
     expect(preview).toContain('Channel look.ordlayout');
-    for (const title of ['Layout', 'Widget look & accent colour', 'Skin & gameplay look']) {
+    for (const title of [
+      'Elements & tracks',
+      'Widget look & accent colour',
+      'Skin & gameplay look',
+    ]) {
       expect(preview).toContain(title);
     }
     // Nothing is written before Import.
@@ -237,7 +245,12 @@ describe('layout presets', () => {
     await page.locator('[data-studio="import-layout-preset"]').scrollIntoViewIfNeeded();
     await shot('layout-presets-mine');
     const job = await exportedJob();
-    expect(job.look.layout).toEqual(imported.layoutPreset.parts.layout);
+    const savedClips = imported.layoutPreset.parts.tracks!.video.flatMap((track) =>
+      'clips' in track ? track.clips : [],
+    );
+    expect(
+      elementLooksOf(job).map(({ type, styleId, options }) => ({ type, styleId, options })),
+    ).toEqual(savedClips.map(({ type, styleId, options }) => ({ type, styleId, options })));
     expect(job.look.theme).toEqual(imported.layoutPreset.parts.theme);
     expect(job.look.scenes).toEqual(imported.layoutPreset.parts.scenes);
     expect(job.video).toEqual(imported.layoutPreset.parts.export!.video);

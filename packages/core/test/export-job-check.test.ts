@@ -8,7 +8,10 @@ import {
   parseExportJob,
   readExportLoudness,
 } from '../src/index.ts';
-import type { ExportJob, OsuScore, PlacedElement } from '../src/index.ts';
+import type { ExportJob, OsuScore } from '../src/index.ts';
+import type { ElementClipType } from '../src/edit/edit-timeline.ts';
+import { newElementLook } from '../src/edit/element-look.ts';
+import { element, videoTrack } from './edit-fixtures.ts';
 
 describe('parseExportJob', () => {
   it('takes a valid current job as it is', () => {
@@ -28,7 +31,7 @@ describe('parseExportJob', () => {
 
   it('refuses a job of any other version, saying which version it is and which is read', () => {
     expect(EXPORT_JOB_VERSION).toBe(8);
-    for (const version of [1, 2, 3, 4, 5, 6, 99]) {
+    for (const version of [1, 2, 3, 4, 5, 6, 7, 99]) {
       expect(parseExportJob({ ...sampleExportJob(), version })).toEqual({
         error: `This job was made by another version of osu-replay-director (format ${version}); this version reads format ${EXPORT_JOB_VERSION}.`,
       });
@@ -99,7 +102,11 @@ describe('the sample jobs', () => {
     for (const job of [sampleExportJob(), sampleReplayJob()])
       expect(checkExportJob(job)).toBeNull();
     const job = sampleExportJob();
-    const options = Object.fromEntries(job.look.layout.elements.map((e) => [e.id, e.options]));
+    const options = Object.fromEntries(
+      job.timeline.video.flatMap((track) =>
+        track.clips.flatMap((clip) => (clip.kind === 'element' ? [[clip.type, clip.options]] : [])),
+      ),
+    );
     expect(options.leaderboard).toEqual({
       rows: 5,
       order: 'score',
@@ -113,14 +120,15 @@ describe('the sample jobs', () => {
     expect(options.keys).toEqual({ counts: true });
     expect(options.hitError).toEqual({ ur: true });
     const partial = sampleExportJob();
-    partial.look.layout.elements.find((e) => e.id === 'leaderboard')!.options = { rows: 5 };
-    expect(checkExportJob(partial)).toBe('look.layout.elements[19].options.order must be present');
+    const at = clipPath(partial, 'leaderboard');
+    at.clip.options = { rows: 5 };
+    expect(checkExportJob(partial)).toBe(`${at.path}.options.order must be present`);
   });
 
   it('share nothing between calls', () => {
     const job = sampleReplayJob();
     job.video.motionBlur.frames = 3;
-    job.look.layout.elements[1]!.visible = false;
+    job.timeline.video[2]!.disabled = true;
     if (job.source.kind === 'replay') job.source.beatmap.md5 = 'f'.repeat(32);
     expect(sampleReplayJob().video.motionBlur.frames).toBe(8);
     expect(sampleReplayJob().source.beatmap.md5).not.toBe('f'.repeat(32));
@@ -241,22 +249,25 @@ describe("the website's data of a job", () => {
   });
 });
 
-/** An image element of `file` (no file when empty). */
-function pictureElement(file: string): PlacedElement {
-  return {
-    id: 'picture',
-    type: 'image',
-    styleId: 'builtin:image.plain',
-    options: { file, fit: 'contain' },
-    rect: { x: 0, y: 0, width: 100, height: 100 },
-    anchor: 'auto',
-    rotation: 0,
-    opacity: 1,
-    locked: false,
-    name: null,
-    visible: true,
-    scenes: ['gameplay'],
-  };
+/** The first element clip of `type` in the job's time line, and its path in the job. */
+function clipPath(job: ExportJob, type: ElementClipType) {
+  for (const [t, track] of job.timeline.video.entries()) {
+    for (const [c, clip] of track.clips.entries()) {
+      if (clip.kind === 'element' && clip.type === type) {
+        return { clip, path: `timeline.video[${t}].clips[${c}]` };
+      }
+    }
+  }
+  throw new Error(`no ${type} clip`);
+}
+
+/** A track of one image clip of `file` (no file when empty), at its look's defaults. */
+function pictureTrack(file: string, id = 'picture') {
+  const look = newElementLook(
+    'image',
+    file === '' ? null : { sha256: file, type: 'png', name: 'x.png' },
+  )!;
+  return videoTrack(id, [element(`${id}-1`, 'image', 0, 1000, look)]);
 }
 
 describe('checkExportJob', () => {
@@ -278,12 +289,12 @@ describe('checkExportJob', () => {
         edited((job) => Object.assign(job.look.gameplay, { skipIntro: undefined })),
       ],
       [
-        'look.layout.elements[1].styleId must be a style this version has',
-        edited((job) => (job.look.layout.elements[1]!.styleId = 'builtin:score.neon')),
+        'styleId must be a style this version has',
+        edited((job) => (clipPath(job, 'score').clip.styleId = 'builtin:score.neon')),
       ],
       [
-        'look.layout.elements[15].options.showFc must be a valid boolean option',
-        edited((job) => (job.look.layout.elements[15]!.options = { showFc: 1 })),
+        '.options.showFc must be a valid boolean option',
+        edited((job) => (clipPath(job, 'pp').clip.options = { showFc: 1 })),
       ],
       ['look.theme.accent must be a colour', edited((job) => (job.look.theme.accent = '#FFF'))],
       [
@@ -316,35 +327,26 @@ describe('checkExportJob', () => {
         }),
       ],
       [
-        'look.assets[0] must be a file the layout, a scene or a sound clip uses',
+        'look.assets[0] must be a file a clip, a scene or a sound clip uses',
         edited((job) => {
           job.look.assets = [{ sha256: 'a'.repeat(64), type: 'png', name: 'logo.png' }];
         }),
       ],
       [
-        'look.assets must be a list with every file the job uses',
-        edited((job) => job.look.layout.elements.push(pictureElement('c'.repeat(64)))),
+        ".options must be a file of the job's assets",
+        edited((job) => job.timeline.video.push(pictureTrack('c'.repeat(64)))),
       ],
       [
         'look.assets[0].type must be a kind of file its option takes',
         edited((job) => {
-          job.look.layout.elements.push(pictureElement('c'.repeat(64)));
+          job.timeline.video.push(pictureTrack('c'.repeat(64)));
           job.look.assets = [{ sha256: 'c'.repeat(64), type: 'webm', name: 'x.webm' }];
         }),
       ],
       [
-        'look.layout.elements must be a list with at most 100 added elements',
+        '.type must be',
         edited((job) => {
-          for (let n = 0; n < 101; n++) {
-            job.look.layout.elements.push({ ...pictureElement(''), id: `custom-${n}` });
-          }
-        }),
-      ],
-      [
-        'timeline.video[2].clips[0].elementId must be an element of the layout',
-        edited((job) => {
-          const clip = job.timeline.video[2]!.clips[0]!;
-          if (clip.kind === 'element') clip.elementId = 'nowhere';
+          (clipPath(job, 'score').clip as { type: string }).type = 'playfield';
         }),
       ],
       [
@@ -375,39 +377,46 @@ describe('checkExportJob', () => {
     expect(checkExportJob(withRange(null))).toBeNull();
   });
 
-  it('lists the file of a hidden element too, which a clip can show', () => {
-    const hidden = { ...pictureElement('c'.repeat(64)), visible: false };
-    expect(checkExportJob(edited((job) => job.look.layout.elements.push(hidden)))).toContain(
-      'look.assets must be a list with every file the job uses',
+  it('lists the file of a disabled clip too, which can be enabled', () => {
+    const hidden = pictureTrack('c'.repeat(64));
+    hidden.disabled = true;
+    expect(checkExportJob(edited((job) => job.timeline.video.push(hidden)))).toContain(
+      ".options must be a file of the job's assets",
     );
     expect(
       checkExportJob(
         edited((job) => {
-          job.look.layout.elements.push(hidden);
+          job.timeline.video.push(hidden);
           job.look.assets = [{ sha256: 'c'.repeat(64), type: 'png', name: 'x.png' }];
         }),
       ),
     ).toBeNull();
   });
 
-  it('accepts added elements and files', () => {
+  it('accepts added clips and files', () => {
     const job = edited((job) => {
-      job.look.layout.elements.push({
-        ...job.look.layout.elements[15]!,
-        id: 'custom-1',
-        options: { showFc: false },
-        scenes: ['gameplay', 'results'],
-        rotation: -30,
-        opacity: 0.4,
-      });
-      job.look.layout.elements.push({
-        ...job.look.layout.elements[15]!,
-        id: 'custom-2',
-        type: 'image',
-        styleId: 'builtin:image.plain',
-        options: { file: 'b'.repeat(64), fit: 'cover' },
-        rect: { x: 10, y: 10, width: 300, height: 200 },
-      });
+      const pp = clipPath(job, 'pp').clip;
+      job.timeline.video.push(
+        videoTrack('custom-1', [
+          element('custom-1-1', 'pp', 0, 1000, {
+            options: { ...pp.options, showFc: false },
+            replay: { inPoint: 1000 },
+          }),
+        ]),
+      );
+      const look = newElementLook('image', {
+        sha256: 'b'.repeat(64),
+        type: 'gif',
+        name: 'clip.gif',
+      })!;
+      job.timeline.video.push(
+        videoTrack('custom-2', [
+          element('custom-2-1', 'image', 0, 1000, {
+            ...look,
+            options: { ...look.options, fit: 'cover' },
+          }),
+        ]),
+      );
       job.look.assets = [{ sha256: 'b'.repeat(64), type: 'gif', name: 'clip.gif' }];
     });
     expect(checkExportJob(job)).toBeNull();

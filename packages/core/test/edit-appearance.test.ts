@@ -1,15 +1,14 @@
 /** Elements that are on screen only at times: their clips cover only those times. */
+import { DEFAULT_PRESET_TRACKS } from '../src/layout-preset/builtin-layout-presets.ts';
 import { describe, expect, it } from 'vitest';
 import { playAppearances, unseenSpans } from '../src/edit/appearance.ts';
-import { ALWAYS_SEEN } from '../../../test-support/always-seen.ts';
 import { buildEditTimeline } from '../src/edit/build-timeline.ts';
 import { editTimelineProblem } from '../src/edit/check-edit-timeline.ts';
 import type { EditTimeline, ElementClip } from '../src/edit/edit-timeline.ts';
+import { elementClipsOf } from '../src/edit/element-look.ts';
 import type { Appearances } from '../src/edit/play-facts.ts';
-import { reconcileElementClips } from '../src/edit/reconcile.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
-import { defaultLayout } from '../src/layout/layout.ts';
-import type { VideoLayout } from '../src/layout/layout.ts';
+import type { LayoutPresetTracks } from '../src/edit/preset-tracks.ts';
 import type { ProcessedBeatmap } from '../src/objects/types.ts';
 import { FACTS, facts } from './edit-fixtures.ts';
 
@@ -58,29 +57,24 @@ const APPEARS: Appearances = {
   ],
 };
 
-const clipsOf = (timeline: EditTimeline, elementId: string): ElementClip[] =>
-  timeline.video.flatMap((track) =>
-    track.clips.filter(
-      (clip): clip is ElementClip => clip.kind === 'element' && clip.elementId === elementId,
-    ),
-  );
+const clipsOf = (timeline: EditTimeline, type: ElementClip['type']): ElementClip[] =>
+  elementClipsOf(timeline).filter((clip) => clip.type === type);
 const spans = (clips: ElementClip[]) =>
   clips.map((clip) => [clip.start, clip.start + clip.duration]);
 
-function build(layout: VideoLayout, appears: Appearances) {
+function build(tracks: Readonly<LayoutPresetTracks>, appears: Appearances) {
   const timeline = buildEditTimeline({
     rules: structuredClone(DEFAULT_TIMELINE_RULES),
-    layout,
-    tracks: null,
+    tracks,
     facts: { ...FACTS, appears },
   });
-  expect(editTimelineProblem(timeline, { layout, assets: [] })).toBeNull();
+  expect(editTimelineProblem(timeline, { looks: 'stored', assets: [] })).toBeNull();
   return timeline;
 }
 
 describe('the clips of elements seen only at times', () => {
   it('lays the skip button and the countdown only over the times the play shows them', () => {
-    const timeline = build(defaultLayout(), APPEARS);
+    const timeline = build(DEFAULT_PRESET_TRACKS, APPEARS);
     expect(spans(clipsOf(timeline, 'skip'))).toEqual([[10_000, 14_000]]);
     expect(spans(clipsOf(timeline, 'countdown'))).toEqual([
       [10_000, 12_000],
@@ -89,16 +83,15 @@ describe('the clips of elements seen only at times', () => {
   });
 
   it('keeps every other element over the whole play', () => {
-    const timeline = build(defaultLayout(), APPEARS);
-    for (const element of defaultLayout().elements) {
-      if (element.type === 'playfield' || !element.visible || element.id in APPEARS) continue;
-      if (element.type === 'skip' || element.type === 'countdown') continue;
-      expect(spans(clipsOf(timeline, element.id)), element.id).toEqual([[10_000, 70_000]]);
+    const timeline = build(DEFAULT_PRESET_TRACKS, APPEARS);
+    for (const clip of elementClipsOf(timeline)) {
+      if (clip.type === 'skip' || clip.type === 'countdown') continue;
+      expect(spans([clip]), clip.id).toEqual([[10_000, 70_000]]);
     }
   });
 
   it('gives an element that is never seen no track at all', () => {
-    const timeline = build(defaultLayout(), { skip: [], countdown: [] });
+    const timeline = build(DEFAULT_PRESET_TRACKS, { skip: [], countdown: [] });
     expect(timeline.video.map((track) => track.name)).not.toContain('Skip button');
     expect(timeline.video.map((track) => track.name)).not.toContain('Countdown');
     expect(clipsOf(timeline, 'skip')).toEqual([]);
@@ -109,8 +102,7 @@ describe('the clips of elements seen only at times', () => {
     const rate = facts({ clockRate: 2 }, { appears: APPEARS });
     const timeline = buildEditTimeline({
       rules: structuredClone(DEFAULT_TIMELINE_RULES),
-      layout: defaultLayout(),
-      tracks: null,
+      tracks: DEFAULT_PRESET_TRACKS,
       facts: rate,
     });
     // 4000 beatmap ms of skip at twice the speed: 2000 video ms.
@@ -119,31 +111,13 @@ describe('the clips of elements seen only at times', () => {
   });
 
   it('leaves out a stretch shorter than the shortest clip', () => {
-    const timeline = build(defaultLayout(), { skip: [{ start: 1000, end: 1050 }] });
+    const timeline = build(DEFAULT_PRESET_TRACKS, { skip: [{ start: 1000, end: 1050 }] });
     expect(clipsOf(timeline, 'skip')).toEqual([]);
-  });
-
-  it('lays the same clips on an element shown later by the layout', () => {
-    const hidden = defaultLayout();
-    const before: VideoLayout = {
-      ...hidden,
-      elements: hidden.elements.map((element) =>
-        element.id === 'skip' ? { ...element, visible: false } : element,
-      ),
-    };
-    const timeline = build(before, APPEARS);
-    expect(clipsOf(timeline, 'skip')).toEqual([]);
-    const next = reconcileElementClips(timeline, hidden, before, APPEARS);
-    expect(spans(clipsOf(next, 'skip'))).toEqual([[10_000, 14_000]]);
-    // Without the facts' times it is laid over the whole play, as before.
-    const whole = reconcileElementClips(timeline, hidden, before, ALWAYS_SEEN);
-    expect(spans(clipsOf(whole, 'skip'))).toEqual([[10_000, 70_000]]);
   });
 });
 
 describe('unseenSpans', () => {
-  const layout = defaultLayout();
-  const timeline = build(layout, APPEARS);
+  const timeline = build(DEFAULT_PRESET_TRACKS, APPEARS);
   /** `clip` moved to `start` and made `duration` long, still reading the replay level with the playfield (rate 1). */
   const whole = (clip: ElementClip, start: number, duration: number): ElementClip => ({
     ...clip,

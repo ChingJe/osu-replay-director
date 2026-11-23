@@ -2,7 +2,7 @@
 // library) and the prefs (the settings files). The page writes them a moment after a change; a
 // helper has the page write what is waiting first (the test build exposes `__ordTestFlush`).
 import { newProjectId } from '@ord/core';
-import type { PlacedElement, ProjectMeta, StoredLayoutPreset } from '@ord/core';
+import type { ProjectMeta, StoredLayoutPreset } from '@ord/core';
 import type { EditTimeline, VideoTrack } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { parsePrefs } from '../packages/web/src/prefs/prefs.ts';
@@ -16,7 +16,6 @@ export async function flushSaves(page: Page): Promise<void> {
 
 /** The parts of a saved project the tests read. */
 export interface SavedProjectData {
-  layout: { elements: PlacedElement[] };
   timeline: EditTimeline;
   inOut: { in: number | null; out: number | null };
   /** The loudness measured for the mix, with the mix's key; null before it is measured. */

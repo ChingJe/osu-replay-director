@@ -51,7 +51,7 @@ describe('set a clip property', () => {
   it('sets the static value of a property without keys', () => {
     const result = ok(scenario(), prop({}));
     expect(opacityOf(result.timeline)).toEqual({ value: 0.5, keys: [] });
-    expect(result.label).toBe('Set opacity of ‘text’');
+    expect(result.label).toBe('Set opacity of ‘Text’');
     const moved = ok(scenario(), prop({ property: 'position', value: [10, -20] }));
     expect((clipOf(moved.timeline, 'e1') as ElementClip).transform.position.value).toEqual([
       10, -20,
@@ -79,7 +79,7 @@ describe('set a clip property', () => {
   it('refuses an animated property without a time, or off the clip', () => {
     expect(refused(keyed(), prop({ at: null }))).toContain('has keyframes');
     expect(refused(keyed(), prop({ at: 9000 }))).toBe(
-      'Move the playhead onto ‘text’ to change its animated opacity',
+      'Move the playhead onto ‘Text’ to change its animated opacity',
     );
   });
 
@@ -110,7 +110,7 @@ describe('keyframes', () => {
       [1020, 0.51],
       [2000, 1],
     ]);
-    expect(result.label).toBe('Add opacity keyframe of ‘text’');
+    expect(result.label).toBe('Add opacity keyframe of ‘Text’');
     const first = ok(scenario(), key({ kind: 'add', at: 500 }));
     expect(opacityOf(first.timeline).keys).toEqual([
       { id: 'k1', at: 500, value: 1, curve: LINEAR },
@@ -127,7 +127,7 @@ describe('keyframes', () => {
     expect(opacityOf(one).keys).toHaveLength(1);
     const none = ok(one, key({ kind: 'remove', key: 'k2' }));
     expect(opacityOf(none.timeline)).toEqual({ value: 1, keys: [] });
-    expect(none.label).toBe('Delete opacity keyframe of ‘text’');
+    expect(none.label).toBe('Delete opacity keyframe of ‘Text’');
   });
 
   it('moves a key, also past another, keeping the keys sorted', () => {
@@ -189,7 +189,7 @@ describe('volume line', () => {
     ]);
     result = ok(result.timeline, point('m1', { kind: 'move', point: 'p2', at: 5000, db: -3 }));
     expect(sound().volume.map((p) => p.id)).toEqual(['p1', 'p2']);
-    expect(result.label).toBe('Move volume point of ‘Video sound’');
+    expect(result.label).toBe('Move volume point of ‘clip.mp4’');
     result = ok(result.timeline, point('m1', { kind: 'remove', point: 'p1' }));
     expect(sound().volume).toEqual([{ id: 'p2', at: 5000, db: -3 }]);
   });
@@ -238,7 +238,7 @@ describe('clip fields', () => {
     ).toBe(-6);
     const faded = ok(scenario(), patch('m1', { fadeInMs: 500 }));
     expect((clipOf(faded.timeline, 'm1') as MediaAudioClip).fadeInMs).toBe(500);
-    expect(ok(scenario(), patch('m1', { loop: true })).label).toBe('Set loop of ‘Video sound’');
+    expect(ok(scenario(), patch('m1', { loop: true })).label).toBe('Set loop of ‘clip.mp4’');
   });
 
   it('sets a failure effect’s style, a clip’s name (or none)', () => {
@@ -255,7 +255,7 @@ describe('clip fields', () => {
     // e1 (a text) starts at video 5000, where the first playfield clip shows beatmap 6000.
     const replay = ok(scenario(), patch('e1', { source: 'replay' }));
     expect((clipOf(replay.timeline, 'e1') as ElementClip).replay).toEqual({ inPoint: 6000 });
-    expect(replay.label).toBe('Show the replay in ‘text’');
+    expect(replay.label).toBe('Show the replay in ‘Text’');
     const result = ok(replay.timeline, patch('e1', { source: 'result' }));
     expect((clipOf(result.timeline, 'e1') as ElementClip).replay).toBeNull();
     // Where no playfield is, from the start of the replay.

@@ -3,7 +3,6 @@
  * move the selected clips on the monitor, and the typing of a track's name in its header.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { defaultLayout } from '@ord/core';
 import { MonitorNudge } from '../src/studio/monitor/monitor-nudge.ts';
 import type { PickTarget } from '../src/studio/monitor/monitor-pick.ts';
 import type { StudioProject } from '../src/project/project.ts';
@@ -11,10 +10,8 @@ import { Renaming } from '../src/studio/timeline/renaming.ts';
 import { FACTS, newState, newTimeline } from './project-fixtures.ts';
 
 function setUp() {
-  const layout = defaultLayout();
   const project = {
-    layout,
-    timeline: newTimeline(layout, FACTS),
+    timeline: newTimeline(undefined, FACTS),
     inOut: { in: null, out: null },
   } as StudioProject;
   return newState(project, FACTS);

@@ -482,7 +482,7 @@ describe('a project host', () => {
     // A draft has no id and is named by its play.
     expect(projects.id).toBeNull();
     expect(projects.name).toBe('Song');
-    projects.state!.commit({ edited: true }, 'Edit');
+    projects.state!.commit({ layoutPresetId: 'edited' }, 'Edit');
     await flushProjects();
     const id = projects.id!;
     expect(id).toMatch(/^[0-9a-z]{12}$/);
@@ -505,7 +505,7 @@ describe('a project host', () => {
     expect(Number.isInteger(saves(calls)[0]!.request.meta!.durationMs)).toBe(true);
     // The id, the name and the time are fixed from then on.
     const { createdAt } = saves(calls)[0]!.request.meta!;
-    projects.state!.commit({ edited: false }, 'Edit');
+    projects.state!.commit({ layoutPresetId: null }, 'Edit');
     await flushProjects();
     expect(saves(calls)[1]!.request).toMatchObject({
       id,
@@ -547,7 +547,7 @@ describe('a project host', () => {
     await projects.ready();
     expect(projects.id).toBeNull();
     projects.attach(FACTS, context, SKIN_LOOK);
-    projects.state!.commit({ edited: true }, 'Edit');
+    projects.state!.commit({ layoutPresetId: 'edited' }, 'Edit');
     await flushProjects();
     expect(saves(calls)[0]!.request).toMatchObject({ create: true, meta: { name: 'Song 2' } });
     expect(files.size).toBe(2);
@@ -563,7 +563,7 @@ describe('a project host', () => {
     // Another window made "Song" after this page chose that name.
     files.set(ID_A, {});
     metas.set(ID_A, { ...META, name: 'Song' });
-    projects.state!.commit({ edited: true }, 'Edit');
+    projects.state!.commit({ layoutPresetId: 'edited' }, 'Edit');
     await flushProjects();
     expect(projects.name).toBe('Song 2');
     expect(names).toEqual(['Song 2']);
@@ -1099,7 +1099,7 @@ describe('a project host', () => {
       const projects = host();
       await projects.ready();
       projects.attach(FACTS, context, SKIN_LOOK);
-      projects.state!.commit({ edited: true }, 'Edit');
+      projects.state!.commit({ layoutPresetId: 'edited' }, 'Edit');
       projects.state!.setLoudness(LOUDNESS);
       await flushProjects();
       await flushProjects();
@@ -1113,7 +1113,7 @@ describe('a project host', () => {
       const projects = host();
       await projects.ready();
       projects.attach(FACTS, context, SKIN_LOOK);
-      projects.state!.commit({ edited: true }, 'Edit');
+      projects.state!.commit({ layoutPresetId: 'edited' }, 'Edit');
       const flushing = flushProjects();
       // The write has started and is held at the gate.
       await vi.waitFor(() => expect(saves(calls)).toHaveLength(1));
@@ -1152,7 +1152,7 @@ describe('a project host', () => {
     const projects = host();
     await projects.ready();
     projects.attach(FACTS, context, SKIN_LOOK);
-    projects.state!.commit({ edited: true }, 'Edit');
+    projects.state!.commit({ layoutPresetId: 'edited' }, 'Edit');
     await flushProjects();
     const written = JSON.stringify([...files.values()]);
     const longer = { ...FACTS, play: { ...FACTS.play, end: FACTS.play.end + 5000 } };
@@ -1190,13 +1190,13 @@ describe('a project host', () => {
     const first = host();
     await first.ready();
     first.attach(FACTS, context, SKIN_LOOK);
-    first.state!.commit({ edited: true }, 'Edit');
+    first.state!.commit({ layoutPresetId: 'edited' }, 'Edit');
     await flushProjects();
     const second = host();
     await second.ready();
     expect(second.id).toBe(first.id);
     expect(second.attach(FACTS, context, SKIN_LOOK).origin).toBe('kept');
-    expect(second.state!.project.edited).toBe(true);
+    expect(second.state!.project.layoutPresetId).toBe('edited');
     state.damaged = true;
     const third = host();
     await third.ready();
@@ -1213,7 +1213,7 @@ describe('a project host', () => {
     const projects = host();
     await projects.ready();
     const attached = projects.attach(FACTS, context, SKIN_LOOK);
-    projects.state!.commit({ edited: true }, 'Edit');
+    projects.state!.commit({ layoutPresetId: 'edited' }, 'Edit');
     await flushProjects();
     expect(attached.origin).toBe('new');
     expect(attached.notes.join(' ')).toMatch(/could not be used.*kept as abc\.json\.damaged/);
@@ -1230,7 +1230,7 @@ describe('a project host', () => {
     const first = host();
     await first.ready();
     first.attach(FACTS, context, SKIN_LOOK);
-    first.state!.commit({ edited: true }, 'Edit');
+    first.state!.commit({ layoutPresetId: 'edited' }, 'Edit');
     await flushProjects();
     const id = first.id!;
     const stored = files.get(id) as { timeline: unknown };
@@ -1239,7 +1239,7 @@ describe('a project host', () => {
     const second = host();
     await second.ready();
     expect(second.attach(FACTS, context, SKIN_LOOK).origin).toBe('rebuilt');
-    second.state!.commit({ edited: true }, 'Edit');
+    second.state!.commit({ layoutPresetId: 'edited' }, 'Edit');
     await flushProjects();
     const order = calls.map((call) => call.channel);
     expect(order.indexOf('projects.setAside')).toBeLessThan(order.indexOf('projects.save'));
@@ -1255,7 +1255,7 @@ describe('a project host', () => {
     const first = host();
     await first.ready();
     first.attach(FACTS, context, SKIN_LOOK);
-    first.state!.commit({ edited: true }, 'Edit');
+    first.state!.commit({ layoutPresetId: 'edited' }, 'Edit');
     await flushProjects();
     const id = first.id!;
     const stored = files.get(id) as { timeline: unknown };
@@ -1264,7 +1264,7 @@ describe('a project host', () => {
     await second.ready();
     calls.length = 0;
     second.attach(FACTS, context, SKIN_LOOK);
-    second.state!.commit({ edited: true }, 'Edit');
+    second.state!.commit({ layoutPresetId: 'edited' }, 'Edit');
     const flushing = flushProjects();
     await vi.advanceTimersByTimeAsync(20);
     // The file is being set aside: the new project is not sent yet.
@@ -1280,7 +1280,7 @@ describe('a project host', () => {
     await third.ready();
     calls.length = 0;
     third.attach(FACTS, context, SKIN_LOOK);
-    third.state!.commit({ edited: true }, 'Edit');
+    third.state!.commit({ layoutPresetId: 'edited' }, 'Edit');
     await flushProjects();
     expect(calls.map((call) => call.channel)).toEqual(['projects.setAside']);
     expect(saveProblem()).not.toBeNull();

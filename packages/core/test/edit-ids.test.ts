@@ -31,7 +31,7 @@ describe('uniqueId', () => {
 describe('takenIds', () => {
   it('holds the ids of groups, tracks, clips and links', () => {
     const one = timeline({
-      video: [videoTrack('v1', [element('e1', 'custom-text', 0, 1000)])],
+      video: [videoTrack('v1', [element('e1', 'text', 0, 1000)])],
       audio: [audioTrack('a1', [])],
       groups: [videoGroup('g1')],
       links: [{ id: 'l1', clips: ['e1', 'x'], fadesLinked: true }],

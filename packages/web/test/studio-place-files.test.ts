@@ -3,8 +3,7 @@
  * history, in a row or each from the playhead, and the places held for files still being imported.
  */
 import { describe, expect, it, vi } from 'vitest';
-import { defaultLayout } from '@ord/core';
-import { DEFAULT_BACKGROUNDS, DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
+import { DEFAULT_BACKGROUNDS, DEFAULT_TIMELINE_RULES, elementClipsOf } from '@ord/core/edit';
 import type { StudioProject } from '../src/project/project.ts';
 import { FACTS, newState, newTimeline, SKIN_LOOK } from './project-fixtures.ts';
 
@@ -48,7 +47,6 @@ const { PendingPlacements, pendingBlockViews, progressText } =
 
 function project(): StudioProject {
   return {
-    layout: defaultLayout(),
     theme: null,
     scenes: {} as StudioProject['scenes'],
     timeline: newTimeline(),
@@ -56,7 +54,6 @@ function project(): StudioProject {
     loudness: null,
     ...SKIN_LOOK,
     layoutPresetId: null,
-    edited: false,
     thumbnail: {} as StudioProject['thumbnail'],
     media: [],
     youtube: {} as StudioProject['youtube'],
@@ -104,7 +101,9 @@ describe('placing several files', () => {
     // One undo takes the lot back.
     expect(state.undo()).toMatch(/^Add 3 files/);
     expect(state.project.media).toEqual([]);
-    expect(state.layout.elements.some((e) => e.options.file === PICTURE)).toBe(false);
+    expect(elementClipsOf(state.timeline).some((clip) => clip.options.file === PICTURE)).toBe(
+      false,
+    );
     expect(state.undoLabel).toBeNull();
   });
 
@@ -118,8 +117,10 @@ describe('placing several files', () => {
       boxOf: (shape, index) => ({ x: index * 10, y: 5, width: shape?.width ?? 1, height: 7 }),
     });
     expect(result.ok).toBe(true);
-    const pictures = state.layout.elements.filter((e) => e.options.file !== undefined);
-    expect(pictures.map((e) => e.rect)).toEqual([
+    const pictures = elementClipsOf(state.timeline).filter(
+      (clip) => clip.options.file !== undefined,
+    );
+    expect(pictures.map((clip) => clip.transform.rect)).toEqual([
       { x: 0, y: 5, width: 800, height: 7 },
       { x: 10, y: 5, width: 800, height: 7 },
     ]);
@@ -127,7 +128,9 @@ describe('placing several files', () => {
     expect(starts[0]).toBeCloseTo(2000, 3);
     expect(starts[1]).toBeCloseTo(2000, 3);
     expect(state.undo()).not.toBeNull();
-    expect(state.layout.elements.some((e) => e.options.file === PICTURE)).toBe(false);
+    expect(elementClipsOf(state.timeline).some((clip) => clip.options.file === PICTURE)).toBe(
+      false,
+    );
   });
 
   it('refuses a list with a file the library no longer has, and changes nothing', async () => {
@@ -150,7 +153,7 @@ describe('the places held while files import', () => {
 
   it('are on the tracks the files will go on, one block for each clip, from where they were dropped', () => {
     const state = newState(project(), FACTS);
-    const [picture, video, sound] = placeholderBlocks(state, PARAMS, 'gameplay', plans, null, 1000);
+    const [picture, video, sound] = placeholderBlocks(state, PARAMS, plans, null, 1000);
     // No track of the kind exists yet: every block is on a new one.
     expect(picture).toEqual([{ lane: 'video', track: null, start: 1000, duration: 5000 }]);
     expect(video).toEqual([
@@ -165,7 +168,7 @@ describe('the places held while files import', () => {
     const had = new Set(state.timeline.video.map((entry) => entry.id));
     await placeFiles(state, [PICTURE], { ...OPTIONS, drop: { track: null, at: 0 } });
     const track = state.timeline.video.find((entry) => !had.has(entry.id))!;
-    const [blocks] = placeholderBlocks(state, PARAMS, 'gameplay', [plans[0]!], track.id, 9000);
+    const [blocks] = placeholderBlocks(state, PARAMS, [plans[0]!], track.id, 9000);
     expect(blocks).toEqual([{ lane: 'video', track: track.id, start: 9000, duration: 5000 }]);
   });
 

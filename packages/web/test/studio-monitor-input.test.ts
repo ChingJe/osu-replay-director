@@ -3,7 +3,6 @@
  * (the capture is taken, the window loses the focus, no button-up ever comes) is taken back and
  * does not leave the monitor deaf to the next press.
  */
-import { defaultLayout } from '@ord/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { hitsAt } from '../src/studio/monitor/monitor-pick.ts';
 import type { PickSurface } from '../src/studio/monitor/monitor-pick.ts';
@@ -71,9 +70,8 @@ describe('a drag on the monitor that loses its pointer', () => {
 
   /** An input over the default project, and a spot on its front-most clip. */
   function setup() {
-    const layout = defaultLayout();
-    const timeline = newTimeline(layout, FACTS);
-    const state = newState(project(layout, timeline));
+    const timeline = newTimeline(undefined, FACTS);
+    const state = newState(project(timeline));
     const frame = new FakeFrame();
     const backdrop = new FakeFrame();
     const view = {
@@ -86,7 +84,7 @@ describe('a drag on the monitor that loses its pointer', () => {
       showGuides: () => {},
       showHover: () => {},
     } as unknown as MonitorView;
-    const targets = targetsOf(layout, timeline);
+    const targets = targetsOf(timeline);
     const input = new MonitorInput({
       state,
       view,
@@ -172,9 +170,8 @@ describe('a click on the black around the picture', () => {
   afterEach(() => vi.unstubAllGlobals());
 
   function setup() {
-    const layout = defaultLayout();
-    const timeline = newTimeline(layout, FACTS);
-    const state = newState(project(layout, timeline));
+    const timeline = newTimeline(undefined, FACTS);
+    const state = newState(project(timeline));
     const backdrop = new FakeFrame();
     const view = {
       frame: new FakeFrame(),
@@ -189,11 +186,10 @@ describe('a click on the black around the picture', () => {
     const input = new MonitorInput({
       state,
       view,
-      targets: () => targetsOf(layout, timeline),
+      targets: () => targetsOf(timeline),
       surface: SURFACE,
       playhead: () => T,
     });
-    state.selectElement('element-2');
     state.select({ clips: ['results'] });
     return { state, backdrop, input };
   }
@@ -202,21 +198,18 @@ describe('a click on the black around the picture', () => {
     backdrop.dispatchEvent(Object.assign(pointer('pointerdown', x, y), extra));
   const release = (x: number, y: number) => win.dispatchEvent(pointer('pointerup', x, y, 0));
 
-  it('selects nothing: no element, no clip, not even the project’s other selections', () => {
+  it('selects nothing: no clip, not even the project’s other selections', () => {
     const { state, backdrop } = setup();
     press(backdrop);
     expect(state.hasSelection).toBe(true);
     release(6, 5);
-    expect(state.element).toBeNull();
     expect(state.hasSelection).toBe(false);
-    expect(state.lastSelected).toBeNull();
   });
 
   it('leaves the selection to a press that goes on to drag', () => {
     const { state, backdrop } = setup();
     press(backdrop);
     release(40, 30);
-    expect(state.element).toBe('element-2');
     expect(state.selected.clips).toEqual(['results']);
   });
 
@@ -241,9 +234,8 @@ describe('a press on the selection’s own drawing', () => {
 
   /** A spot with at least two clips under it, the one behind selected, and the one in front of it. */
   function setup() {
-    const layout = defaultLayout();
-    const timeline = newTimeline(layout, FACTS);
-    const state = newState(project(layout, timeline));
+    const timeline = newTimeline(undefined, FACTS);
+    const state = newState(project(timeline));
     const frame = new FakeFrame();
     const view = {
       frame,
@@ -255,7 +247,7 @@ describe('a press on the selection’s own drawing', () => {
       showGuides: () => {},
       showHover: () => {},
     } as unknown as MonitorView;
-    const targets = targetsOf(layout, timeline);
+    const targets = targetsOf(timeline);
     const input = new MonitorInput({
       state,
       view,

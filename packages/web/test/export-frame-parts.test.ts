@@ -3,13 +3,18 @@
  * pp at all.
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import { defaultLayout, validateStylePack } from '@ord/core';
-import type { VideoLayout } from '@ord/core';
-import { DEFAULT_TIMELINE_RULES, buildEditTimeline } from '@ord/core/edit';
+import { DEFAULT_PRESET_TRACKS, validateStylePack } from '@ord/core';
+import {
+  DEFAULT_TIMELINE_RULES,
+  applyEdit,
+  buildEditTimeline,
+  elementClipsOf,
+} from '@ord/core/edit';
 import type { EditTimeline, PlayFacts } from '@ord/core/edit';
 import { exportNeedsPerformance } from '../src/export/export-load.ts';
-import { setInstalledPacks } from '../src/render/pack/installed-packs.ts';
+import { currentStyles, setInstalledPacks } from '../src/render/pack/installed-packs.ts';
 import { ProgressMeter } from '../src/export/progress-meter.ts';
+import { editContext } from './project-fixtures.ts';
 
 describe('ProgressMeter', () => {
   it('reports at most 4 times a second, and at once on a new phase', () => {
@@ -60,7 +65,14 @@ describe('exportNeedsPerformance', () => {
     songLength: 120_000,
     appears: {},
   };
-  const timeline = (layout: VideoLayout, scenes: boolean): EditTimeline =>
+  const context = () => ({ ...editContext(facts), styles: currentStyles() });
+  const apply = (timeline: EditTimeline, edit: Parameters<typeof applyEdit>[1]): EditTimeline => {
+    const result = applyEdit(timeline, edit, context());
+    if (!result.ok) throw new Error(result.reason);
+    return result.timeline;
+  };
+  /** The default look's time line, with or without the player card. */
+  const timeline = (scenes: boolean): EditTimeline =>
     buildEditTimeline({
       rules: {
         ...DEFAULT_TIMELINE_RULES,
@@ -71,27 +83,36 @@ describe('exportNeedsPerformance', () => {
         },
         outro: { ...DEFAULT_TIMELINE_RULES.outro, results: { enabled: false, duration: 2000 } },
       },
-      layout,
-      tracks: null,
+      tracks: DEFAULT_PRESET_TRACKS,
       facts,
     });
+  /** `timeline` without the clips of `types`. */
+  const without = (timeline: EditTimeline, types: readonly string[]): EditTimeline =>
+    apply(timeline, {
+      op: 'delete',
+      clips: elementClipsOf(timeline)
+        .filter((clip) => types.includes(clip.type))
+        .map((clip) => clip.id),
+      alone: true,
+    });
+  /** `timeline` with the clips of `type` in style `styleId`. */
+  const restyled = (timeline: EditTimeline, type: string, styleId: string): EditTimeline =>
+    apply(timeline, {
+      op: 'setLook',
+      clips: elementClipsOf(timeline)
+        .filter((clip) => clip.type === type)
+        .map((clip) => clip.id),
+      styleId,
+    });
 
-  it('asks for pp while an element whose style needs it has a clip, or a scene does', () => {
-    const layout = defaultLayout();
-    const set = (id: string, visible: boolean) => {
-      layout.elements.find((element) => element.id === id)!.visible = visible;
-    };
-    // The pp widget shows by default.
-    expect(exportNeedsPerformance(layout, timeline(layout, false))).toBe(true);
-    set('pp', false);
-    set('leaderboard', false);
-    expect(exportNeedsPerformance(layout, timeline(layout, false))).toBe(false);
-    expect(exportNeedsPerformance(layout, timeline(layout, true))).toBe(true);
-    set('stars', true);
-    expect(exportNeedsPerformance(layout, timeline(layout, false))).toBe(true);
-    // Only in a scene the time line does not have: no clip, so nothing is drawn over the play.
-    layout.elements.find((element) => element.id === 'stars')!.scenes = ['results'];
-    expect(exportNeedsPerformance(layout, timeline(layout, false))).toBe(false);
+  it('asks for pp while an element clip whose style needs it is there, or a scene is', () => {
+    // The pp widget and the leaderboard show by default.
+    expect(exportNeedsPerformance(timeline(false))).toBe(true);
+    const quiet = without(timeline(false), ['pp', 'leaderboard']);
+    expect(exportNeedsPerformance(quiet)).toBe(false);
+    expect(exportNeedsPerformance(without(timeline(true), ['pp', 'leaderboard']))).toBe(true);
+    const stars = apply(quiet, { op: 'addElement', type: 'stars', at: 0 });
+    expect(exportNeedsPerformance(stars)).toBe(true);
   });
 
   describe('with a style pack', () => {
@@ -121,24 +142,16 @@ describe('exportNeedsPerformance', () => {
       return `test:${type}.reads`;
     };
 
-    const layoutWith = (styleId: string, type = 'score'): VideoLayout => {
-      const layout = defaultLayout();
-      for (const element of layout.elements) {
-        if (element.type === 'pp' || element.type === 'leaderboard') element.visible = false;
-      }
-      const target = layout.elements.find((element) => element.type === type)!;
-      target.styleId = styleId;
-      target.visible = true;
-      return layout;
-    };
+    /** The default look without the pp widget and the leaderboard, its `type` in `styleId`. */
+    const quietWith = (styleId: string, type = 'score'): EditTimeline =>
+      restyled(without(timeline(false), ['pp', 'leaderboard']), type, styleId);
 
     it('asks for pp when the pack reads a value that needs them, and not otherwise', () => {
-      const reading = layoutWith(install('{pp}'));
-      expect(exportNeedsPerformance(reading, timeline(reading, false))).toBe(true);
-      const stars = layoutWith(install('{stars}'));
-      expect(exportNeedsPerformance(stars, timeline(stars, false))).toBe(true);
-      const plain = layoutWith(install('{beat.index} {count.sliderBreak}'));
-      expect(exportNeedsPerformance(plain, timeline(plain, false))).toBe(false);
+      expect(exportNeedsPerformance(quietWith(install('{pp}')))).toBe(true);
+      expect(exportNeedsPerformance(quietWith(install('{stars}')))).toBe(true);
+      expect(exportNeedsPerformance(quietWith(install('{beat.index} {count.sliderBreak}')))).toBe(
+        false,
+      );
     });
 
     it('loads what the built-in element that shows the value loads', () => {
@@ -152,17 +165,14 @@ describe('exportNeedsPerformance', () => {
         { type: 'stars', text: '{stars}', performance: true },
       ];
       for (const { type, text, performance } of cases) {
-        const layout = layoutWith(install(text, type), type);
-        expect(exportNeedsPerformance(layout, timeline(layout, false)), type).toBe(performance);
+        const styleId = install(text, type);
+        const base = without(timeline(false), ['pp', 'leaderboard']);
+        const has = elementClipsOf(base).some((clip) => clip.type === type);
+        const shown = has ? base : apply(base, { op: 'addElement', type: type as 'stars', at: 0 });
+        expect(exportNeedsPerformance(restyled(shown, type, styleId)), type).toBe(performance);
         // The same element in its built-in style gives the same answer.
-        const builtIn = defaultLayout();
-        for (const element of builtIn.elements) {
-          if (element.type !== type && (element.type === 'pp' || element.type === 'leaderboard')) {
-            element.visible = false;
-          }
-        }
-        builtIn.elements.find((element) => element.type === type)!.visible = true;
-        expect(exportNeedsPerformance(builtIn, timeline(builtIn, false)), type).toBe(performance);
+        const builtIn = type === 'leaderboard' ? timeline(false) : shown;
+        expect(exportNeedsPerformance(builtIn), type).toBe(performance);
       }
     });
   });

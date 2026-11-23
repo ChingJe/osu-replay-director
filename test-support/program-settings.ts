@@ -12,6 +12,7 @@ import { MIN_SEGMENT_MS } from '../packages/core/src/edit/play-facts.ts';
 import type { FailureStyle } from '../packages/core/src/edit/play-facts.ts';
 import { DEFAULT_TIMELINE_RULES } from '../packages/core/src/edit/rules.ts';
 import type { TimelineRules } from '../packages/core/src/edit/rules.ts';
+import { BUILTIN_STYLES } from '../packages/core/src/style-pack/builtin-styles.ts';
 import { buildEditTimeline } from '../packages/core/src/edit/build-timeline.ts';
 import { applyEdit } from '../packages/core/src/edit/ops/apply-edit.ts';
 import type { TimelineEdit } from '../packages/core/src/edit/ops/timeline-edit.ts';
@@ -19,7 +20,8 @@ import { playEnd } from '../packages/core/src/edit/play-facts.ts';
 import type { EditTimeline, PlayfieldClip } from '../packages/core/src/edit/edit-timeline.ts';
 import type { PlayFacts } from '../packages/core/src/edit/play-facts.ts';
 import type { SceneKind } from '../packages/core/src/scene-kinds.ts';
-import type { VideoLayout } from '../packages/core/src/layout/layout.ts';
+import { DEFAULT_PRESET_TRACKS } from '../packages/core/src/layout-preset/builtin-layout-presets.ts';
+import type { LayoutPresetTracks } from '../packages/core/src/edit/preset-tracks.ts';
 
 /** A kept part of the play, in beatmap time. */
 export interface Segment {
@@ -68,7 +70,8 @@ export type ProgramClip =
 
 /** What the edit time line is made from. */
 export interface BridgeInput {
-  layout: Readonly<VideoLayout>;
+  /** The tracks the time line starts from (the default look's when absent). */
+  tracks?: Readonly<LayoutPresetTracks>;
   facts: Readonly<PlayFacts>;
   /** The frame length, ms (edits keep times on its grid). */
   frameMs: number;
@@ -105,7 +108,9 @@ function gameplayOf(timeline: Readonly<EditTimeline>): PlayfieldClip[] {
 
 /** Applies `edit` to `timeline`, which must accept it. */
 function apply(timeline: EditTimeline, input: BridgeInput, edit: TimelineEdit): EditTimeline {
-  const result = applyEdit(timeline, input.layout, edit, {
+  const result = applyEdit(timeline, edit, {
+    styles: BUILTIN_STYLES,
+    boxOnStyleChange: () => 'keep' as const,
     facts: input.facts,
     frameMs: input.frameMs,
     mediaLengths: new Map(),
@@ -215,8 +220,7 @@ function bridgeTimeline(program: Readonly<ProgramSettings>, input: BridgeInput):
   const { facts, frameMs } = input;
   let timeline = buildEditTimeline({
     rules: rulesOf(program),
-    layout: input.layout,
-    tracks: null,
+    tracks: input.tracks ?? DEFAULT_PRESET_TRACKS,
     facts,
   });
   const rate = facts.play.clockRate;

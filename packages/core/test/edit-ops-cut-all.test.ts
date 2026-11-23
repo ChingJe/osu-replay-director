@@ -128,7 +128,7 @@ describe('splitAll: cut every unlocked track', () => {
 
   it('leaves what cannot be cut whole and says so, cutting the rest', () => {
     // A failure effect at 50–51.5 s, and a text clip over the whole of it.
-    const base = withClip(element('e3', 'custom-text', 49_000, 3000));
+    const base = withClip(element('e3', 'text', 49_000, 3000));
     base.video[0]!.clips.push(fail('f1', 50_000));
     const result = ok(base, cut(50_500));
     expect(result.label).toBe(
@@ -140,7 +140,7 @@ describe('splitAll: cut every unlocked track', () => {
 
   it('leaves a clip whole when a half would be too short, naming it', () => {
     // The card is 40–45 s and at least 1 s long on each side of a cut; the text clip may be cut.
-    const result = ok(withClip(element('e3', 'custom-text', 40_000, 2000)), cut(40_500));
+    const result = ok(withClip(element('e3', 'text', 40_000, 2000)), cut(40_500));
     expect(result.label).toBe(
       'Cut 1 track at 40.50 s · ‘Player card’ would leave a part shorter than 1.00 s and was left whole',
     );
@@ -166,8 +166,8 @@ describe('splitAll: cut every unlocked track', () => {
   it('keeps the link of a clip left whole on the side that overlaps it more, in a link of many', () => {
     // g1 and its sound are cut at 10 s (0–20 s). `early` (2–8 s) lies in the left part, `late`
     // (12–19 s) in the right; both are left whole on the locked cam track.
-    const base = withClip(element('early', 'custom-text', 2000, 6000), 'cam');
-    base.video[2]!.clips.splice(1, 0, element('late', 'custom-text', 12_000, 7000));
+    const base = withClip(element('early', 'text', 2000, 6000), 'cam');
+    base.video[2]!.clips.splice(1, 0, element('late', 'text', 12_000, 7000));
     base.links = base.links.filter((link) => link.id !== 'link-g1');
     base.links.push({ id: 'link-g1', clips: ['early', 'g1', 'late', 'pa1'], fadesLinked: true });
     const result = ok(locked(base, 'cam'), cut(10_000));
@@ -181,7 +181,7 @@ describe('splitAll: cut every unlocked track', () => {
 
   it('puts a clip left whole that overlaps both sides equally on the left, and a hair more on the right', () => {
     // `mid` is 5–15 s, centred on the cut at 10 s: a tie goes to the left half.
-    const tie = withClip(element('mid', 'custom-text', 5000, 10_000), 'cam');
+    const tie = withClip(element('mid', 'text', 5000, 10_000), 'cam');
     tie.links = tie.links.filter((link) => link.id !== 'link-g1');
     tie.links.push({ id: 'link-g1', clips: ['g1', 'mid', 'pa1'], fadesLinked: true });
     const tied = ok(locked(tie, 'cam'), cut(10_000));
@@ -191,7 +191,7 @@ describe('splitAll: cut every unlocked track', () => {
       'pa1',
     ]);
     // Longer on the right by less than the tolerance is still a tie.
-    const hair = withClip(element('mid', 'custom-text', 5000, 10_000.0000005), 'cam');
+    const hair = withClip(element('mid', 'text', 5000, 10_000.0000005), 'cam');
     hair.links = hair.links.filter((link) => link.id !== 'link-g1');
     hair.links.push({ id: 'link-g1', clips: ['g1', 'mid', 'pa1'], fadesLinked: true });
     const hairy = ok(locked(hair, 'cam'), cut(10_000));
@@ -201,7 +201,7 @@ describe('splitAll: cut every unlocked track', () => {
       'pa1',
     ]);
     // A real difference goes right.
-    const more = withClip(element('mid', 'custom-text', 5000, 10_100), 'cam');
+    const more = withClip(element('mid', 'text', 5000, 10_100), 'cam');
     more.links = more.links.filter((link) => link.id !== 'link-g1');
     more.links.push({ id: 'link-g1', clips: ['g1', 'mid', 'pa1'], fadesLinked: true });
     const moved = ok(locked(more, 'cam'), cut(10_000));
@@ -342,7 +342,7 @@ describe('rippleDelete: take the time out of every unlocked track', () => {
 
   it('cuts a clip that both edges cross twice and drops the middle part', () => {
     // 3–10 s on the cam track crosses e1's 5–8 s at both edges: 3–5 s stays, and 8–10 s moves up.
-    const base = withClip(element('wide', 'custom-text', 3000, 7000), 'cam');
+    const base = withClip(element('wide', 'text', 3000, 7000), 'cam');
     const result = ok(base, ripple(['e1']));
     const parts = idsOf(result.timeline, 'cam').filter((id) => id !== 'v1');
     expect(parts).toHaveLength(2);
@@ -354,14 +354,14 @@ describe('rippleDelete: take the time out of every unlocked track', () => {
 
   it('moves the clips between two separate stretches by the first one, and those after by both', () => {
     // e1 (5–8 s) and e2 (12–14 s): `between` (9–11 s) moves 3 s, v1 (30 s) moves 5 s.
-    const base = withClip(element('between', 'custom-text', 9000, 2000), 'cam');
+    const base = withClip(element('between', 'text', 9000, 2000), 'cam');
     const result = ok(base, ripple(['e1', 'e2']));
     expect(startsOf(result.timeline, 'between', 'v1')).toEqual([6000, 25_000]);
   });
 
   it('takes touching stretches together, cutting the clip over them at the outer edges only', () => {
     // e1 (5–8 s) and `next` (8–10 s) touch; g1 (0–20 s) crosses 5 s and 10 s only.
-    const base = withClip(element('next', 'custom-text', 8000, 2000), 'over');
+    const base = withClip(element('next', 'text', 8000, 2000), 'over');
     base.video[1]!.clips.sort((a, b) => a.start - b.start);
     const result = ok(base, ripple(['e1', 'next']));
     expect(result.label).toBe('Ripple delete · removed 5.00 s from 5 tracks');
@@ -396,7 +396,7 @@ describe('rippleDelete: take the time out of every unlocked track', () => {
   });
 
   it('refuses when an edge would cut the failure effect, and deletes one inside the time', () => {
-    const base = withClip(element('e3', 'custom-text', 50_500, 500));
+    const base = withClip(element('e3', 'text', 50_500, 500));
     base.video[0]!.clips.push(fail('f1', 50_000));
     expect(refused(base, ripple(['e3']))).toBe(
       'Ripple delete would cut the failure effect; lock its track or delete a shorter part',
@@ -404,7 +404,7 @@ describe('rippleDelete: take the time out of every unlocked track', () => {
     // Locking its track is the way out.
     expect(ok(locked(base, 'main'), ripple(['e3'])).label).toContain('removed 0.50 s');
     // A time that covers it takes it whole.
-    const covering = withClip(element('e3', 'custom-text', 49_000, 3000));
+    const covering = withClip(element('e3', 'text', 49_000, 3000));
     covering.video[0]!.clips.push(fail('f1', 50_000));
     const result = ok(covering, ripple(['e3']));
     expect(idsOf(result.timeline, 'main')).not.toContain('f1');
@@ -412,7 +412,7 @@ describe('rippleDelete: take the time out of every unlocked track', () => {
 
   it('refuses a cut that would leave a part too short, naming the clip', () => {
     // The card (40–45 s) would keep 0.5 s.
-    const base = withClip(element('e3', 'custom-text', 40_500, 1000));
+    const base = withClip(element('e3', 'text', 40_500, 1000));
     expect(refused(base, ripple(['e3']))).toBe(
       'Ripple delete: ‘Player card’ would leave a part shorter than 1.00 s',
     );

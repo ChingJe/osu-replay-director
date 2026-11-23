@@ -152,7 +152,9 @@ function element(id: string, extra: Record<string, unknown> = {}): Layer {
     kind: 'element',
     clipId: `clip-${id}`,
     track: 1,
-    elementId: id,
+    look: id,
+    type: 'score',
+    anchor: 'auto',
     placement: placement(),
     clock: null,
     offline: null,
@@ -201,18 +203,34 @@ function rig(extra: Partial<CompositorInput> = {}, known: string[] = []): Rig {
       stages.push({ rect: null, target, shot: options.shot });
     },
   };
-  const parts = (id: string) => ({
-    under: id.startsWith('under') ? { name: `${id}:under`, alpha: 1 } : null,
-    front: { name: `${id}:front`, alpha: 1 },
-  });
+  // One holder pair for each look, as the real part is shared by the clips of its look: `show`
+  // names its front by the anchor it was last shown with, so that a draw tells whose state it
+  // was drawn with.
+  const holders = new Map<
+    string,
+    { under: { name: string; alpha: number } | null; front: { name: string; alpha: number } }
+  >();
+  const parts = (id: string, anchor: string) => {
+    let held = holders.get(id);
+    if (held === undefined) {
+      held = {
+        under: id.startsWith('under') ? { name: `${id}:under`, alpha: 1 } : null,
+        front: { name: `${id}:front`, alpha: 1 },
+      };
+      holders.set(id, held);
+    }
+    held.front.name = anchor === 'auto' ? `${id}:front` : `${id}:front@${anchor}`;
+    return held;
+  };
   const elements = {
     has: (id: string) => known.includes(id),
     box: (_id: string, rect: unknown) => rect ?? { x: 100, y: 100, width: 400, height: 200 },
     styleOf: (id: string) => (id === 'health' ? SKIN_HEALTH_STYLE : 'style'),
-    show: (id: string) => {
+    show: (id: string, _rect: unknown, anchor: string) => {
       shown.push(id);
-      return parts(id);
+      return parts(id, anchor);
     },
+    textLines: () => null,
   };
   const input = {
     game,
@@ -641,6 +659,46 @@ describe('the elements', () => {
       'under-b:under',
       'under-b:front',
     ]);
+  });
+
+  it('shows the part of a look with each clip’s state right before drawing that clip’s layer', () => {
+    // Two clips of one look (the halves of a split clip) share one part; here each has its own anchor.
+    const rigged = rig({}, ['hud']);
+    frame(
+      rigged,
+      planOf(
+        element('hud', { anchor: 'left' }),
+        element('hud', { clipId: 'clip-other', anchor: 'right' }),
+      ),
+    );
+    expect(rigged.shown).toEqual(['hud', 'hud']);
+    // Drawn as each was shown, not both as the last one.
+    expect(callsOf('drawMapped').flatMap((call) => call.contents as string[])).toEqual([
+      'hud:front@left',
+      'hud:front@right',
+    ]);
+  });
+
+  it('shows the part again, with the clip’s own state, when a deferred front is drawn', () => {
+    const rigged = rig({}, ['under-a', 'health']);
+    frame(
+      rigged,
+      planOf(
+        element('under-a', { anchor: 'left' }),
+        element('under-a', { clipId: 'clip-other', anchor: 'right' }),
+        element('health'),
+      ),
+    );
+    expect(callsOf('drawMapped').flatMap((call) => call.contents as string[])).toEqual([
+      'under-a:under',
+      'under-a:under',
+      'health:front',
+      // The fronts wait for the bar; each is brought to its own clip's state again as it is drawn.
+      'under-a:front@left',
+      'under-a:front@right',
+    ]);
+    // Shown once when each layer was reached, and once more for each deferred front.
+    expect(rigged.shown).toEqual(['under-a', 'under-a', 'health', 'under-a', 'under-a']);
   });
 
   it('draws what waits at the end when there is no health bar', () => {

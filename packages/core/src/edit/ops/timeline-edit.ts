@@ -239,8 +239,7 @@ export type TimelineEdit =
  * What happens to a clip's box when its style changes (`from` to `to`): `keep` it, take the new
  * style's own place (`own`), or take the size given, staying where it is.
  */
-export type BoxOnStyleChange =
-  'keep' | 'own' | { readonly width: number; readonly height: number };
+export type BoxOnStyleChange = 'keep' | 'own' | { readonly width: number; readonly height: number };
 
 /** What an edit needs besides the time line. */
 export interface EditContext {

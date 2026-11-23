@@ -12,18 +12,22 @@ import {
   BUILTIN_LAYOUT_PRESETS,
   BUILTIN_STYLES,
   CLASSIC_THEME,
+  DEFAULT_PRESET_TRACKS,
   applyBuiltinLayoutPreset,
-  defaultLayout,
   defaultOptions,
   defaultSkinIni,
+  savedElementClips,
 } from '@ord/core';
-import type { ComponentTheme, PlacedElement, WidgetFrame, WidgetSources } from '@ord/core';
+import type { ComponentTheme, LayoutRect, WidgetFrame, WidgetSources } from '@ord/core';
+import type { ElementLook } from '@ord/core/edit';
 import { Hud } from '../src/render/hud/hud.ts';
 import { AssetMedia } from '../src/render/media/asset-media.ts';
 import { boxOnStyleChange, resolveHudStyle } from '../src/render/hud/hud-styles.ts';
 import { computeLayout } from '../src/render/layout.ts';
 import type { SkinTextures } from '../src/render/skin-textures.ts';
 import type { HudState } from '../src/render/types.ts';
+import { hudLookOf } from './hud-look.ts';
+import { newTimeline } from './project-fixtures.ts';
 import { fakeTextMeasuring } from '../../../test-support/text-measure.ts';
 
 fakeTextMeasuring();
@@ -63,10 +67,26 @@ const FRAME: WidgetFrame = {
   leaderboard: null,
 };
 
-/** The small text styles, which no built-in preset uses: on the default layout's elements. */
-function smallTextElements(): PlacedElement[] {
-  return defaultLayout()
-    .elements.filter((element) => ['score', 'accuracy', 'combo'].includes(element.type))
+/** A look of a saved clip: with the id of the clip, and its box (null: the style's own). */
+interface Look extends ElementLook {
+  id: string;
+  rect: LayoutRect | null;
+}
+
+function looksOf(tracks: typeof DEFAULT_PRESET_TRACKS): Look[] {
+  return savedElementClips(tracks).map((clip) => ({
+    id: clip.id,
+    type: clip.type,
+    styleId: clip.styleId,
+    options: clip.options,
+    rect: clip.transform.rect,
+  }));
+}
+
+/** The small text styles, which no built-in preset uses: on the default look's clips. */
+function smallTextElements(): Look[] {
+  return looksOf(DEFAULT_PRESET_TRACKS)
+    .filter((element) => ['score', 'accuracy', 'combo'].includes(element.type))
     .map((element) => {
       const styleId = `builtin:${element.type}.small`;
       const options = defaultOptions(BUILTIN_STYLES.get(styleId)!.options);
@@ -75,13 +95,13 @@ function smallTextElements(): PlacedElement[] {
 }
 
 /**
- * Every element of the built-in presets' layouts but the playfield, in their styles, and the
+ * Every element of the built-in presets' tracks but the playfield, in their styles, and the
  * small text styles.
  */
-function layoutPresetElements(): PlacedElement[] {
+function layoutPresetElements(): Look[] {
   return [
-    ...BUILTIN_LAYOUT_PRESETS.flatMap(
-      (preset) => applyBuiltinLayoutPreset(preset, BUILTIN_STYLES).layout.elements,
+    ...BUILTIN_LAYOUT_PRESETS.flatMap((preset) =>
+      looksOf(applyBuiltinLayoutPreset(preset, BUILTIN_STYLES).tracks),
     ),
     ...smallTextElements(),
   ].filter((element) => element.type !== 'playfield');
@@ -94,7 +114,7 @@ function texts(node: Container): string[] {
   return node.children.flatMap((child) => texts(child));
 }
 
-function made(element: PlacedElement, theme: ComponentTheme = CLASSIC_THEME) {
+function made(element: Look, theme: ComponentTheme = CLASSIC_THEME) {
   const resolved = resolveHudStyle(element);
   if (!('style' in resolved) || resolved.style.placement !== 'box') throw new Error(element.id);
   expect(resolved.warning).toBeNull();
@@ -184,13 +204,13 @@ describe('the overlay styles', () => {
 
   it('have boxes of their own that the built-in presets place them in at their size', () => {
     for (const preset of BUILTIN_LAYOUT_PRESETS) {
-      for (const element of preset.layout.elements) {
+      for (const element of looksOf(applyBuiltinLayoutPreset(preset, BUILTIN_STYLES).tracks)) {
         if (element.rect === null) continue;
-        const resolved = resolveHudStyle(element as PlacedElement);
+        const resolved = resolveHudStyle(element);
         if (!('style' in resolved) || resolved.style.placement !== 'box') continue;
         const { width, height } = resolved.style.defaultBox;
         // Documented deviation: Stable+ draws the classic hit error bar (400 x 44) flatter.
-        if (preset.id === 'builtin:stable-plus' && element.id === 'hitError') continue;
+        if (preset.id === 'builtin:stable-plus' && element.type === 'hitError') continue;
         expect([element.rect.width, element.rect.height], `${preset.id} ${element.id}`).toEqual([
           width,
           height,
@@ -201,7 +221,8 @@ describe('the overlay styles', () => {
 
   it('are drawn by the HUD from a preset with no warning', () => {
     const preset = applyBuiltinLayoutPreset(BUILTIN_LAYOUT_PRESETS[1]!, BUILTIN_STYLES);
-    const hud = new Hud(NO_TEXTURES, defaultSkinIni(), WINDOWS, preset);
+    const look = hudLookOf(newTimeline(preset.tracks), { theme: preset.theme });
+    const hud = new Hud(NO_TEXTURES, defaultSkinIni(), WINDOWS, look);
     expect(hud.warnings).toEqual([]);
     hud.layout(FULL_HD);
     hud.update({ ...BASE, widgets: FRAME, widgetSources: {} as WidgetSources }, 2000);

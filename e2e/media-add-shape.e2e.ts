@@ -16,7 +16,8 @@ import { addFromLibrary } from './library-window.ts';
 import { closeOpenDialogs } from './media-panel.ts';
 import { savedProject } from './saved.ts';
 import { saveShot } from './shots.ts';
-import { openAutoStudio } from './studio-elements.ts';
+import { soundsOf } from './edit-timeline.ts';
+import { openAutoStudio, savedElementClips } from './studio-elements.ts';
 import { ffmpeg } from './test-videos.ts';
 
 const VIDEO_MS = 1500;
@@ -37,15 +38,13 @@ async function addFromMedia(name: string, types: ('png' | 'mp4')[]): Promise<voi
   await page.hover(row(name));
   await page.click(`${row(name)} [data-media-use]`);
   await until(
-    async () => (await savedProject(page)).project.layout.elements,
-    (elements) => elements.some((element) => element.options.file === added!.sha256),
+    () => savedElementClips(page),
+    (clips) => clips.some((clip) => clip.options.file === added!.sha256),
   );
 }
 
 const elementOf = async (name: string) =>
-  (await savedProject(page)).project.layout.elements.find(
-    (element) => element.options.file === hashes.get(name),
-  )!;
+  (await savedElementClips(page)).find((clip) => clip.options.file === hashes.get(name))!;
 
 beforeAll(async () => {
   launched = await launchApp();
@@ -86,7 +85,7 @@ afterAll(async () => {
 describeWithFfmpeg('a picture or video put on the time line from Media', () => {
   it('gives a portrait picture a portrait box with the area of the default one', async () => {
     await addFromMedia('tall.png', ['png']);
-    const { rect } = await elementOf('tall.png');
+    const { rect } = (await elementOf('tall.png')).transform;
     expect(rect!.width / rect!.height).toBeCloseTo(27 / 48, 2);
     expect(rect!.width * rect!.height).toBeCloseTo(320 * 180, -2);
     expect(rect!.x + rect!.width / 2).toBeCloseTo(960, 0);
@@ -98,16 +97,14 @@ describeWithFfmpeg('a picture or video put on the time line from Media', () => {
     const playhead = await page.evaluate(() => window.__ordTestPreview!.time());
     await addFromMedia('tall.mp4', ['mp4']);
     const element = await elementOf('tall.mp4');
-    expect(element.rect!.width / element.rect!.height).toBeCloseTo(90 / 160, 2);
-    expect(element.options).toMatchObject({ loop: false, audio: 'mix' });
+    expect(element.transform.rect!.width / element.transform.rect!.height).toBeCloseTo(90 / 160, 2);
+    expect(element.options).toMatchObject({ loop: false });
     const { timeline } = (await savedProject(page)).project;
-    const clips = timeline.video.flatMap((track) =>
-      track.clips.filter(
-        (clip): clip is ElementClip => clip.kind === 'element' && clip.elementId === element.id,
-      ),
+    const clips = (await savedElementClips(page)).filter(
+      (clip) => clip.options.file === hashes.get('tall.mp4'),
     );
     expect(clips).toHaveLength(1);
-    const clip = clips[0]!;
+    const clip: ElementClip = clips[0]!;
     // The length of the video (to a frame), from the playhead, not over the whole play.
     // On a frame of the 60 fps video, the nearest to the playhead.
     const frameMs = 1000 / 60;
@@ -115,12 +112,7 @@ describeWithFfmpeg('a picture or video put on the time line from Media', () => {
     expect(Math.abs(clip.start - playhead)).toBeLessThanOrEqual(frameMs / 2 + 1e-6);
     expect(Math.abs(clip.duration - VIDEO_MS)).toBeLessThan(70);
     expect(clip.replay).toBeNull();
-    const sound = timeline.audio
-      .flatMap((track) => track.clips)
-      .find(
-        (c) =>
-          c.kind === 'media' && c.source.kind === 'element' && c.source.elementId === element.id,
-      )!;
+    const sound = soundsOf(timeline, clip.id)[0]!;
     expect(sound).toMatchObject({ start: clip.start, duration: clip.duration, inPoint: 0 });
     expect(
       timeline.links.some((l) => l.clips.includes(clip.id) && l.clips.includes(sound.id)),
@@ -130,8 +122,8 @@ describeWithFfmpeg('a picture or video put on the time line from Media', () => {
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     await page.keyboard.press('Control+KeyZ');
     await until(
-      async () => (await savedProject(page)).project.layout.elements,
-      (elements) => !elements.some((e) => e.options.file === hashes.get('tall.mp4')),
+      () => savedElementClips(page),
+      (clips) => !clips.some((c) => c.options.file === hashes.get('tall.mp4')),
     );
     const after = (await savedProject(page)).project.timeline;
     expect(after.links).toEqual(before.links);

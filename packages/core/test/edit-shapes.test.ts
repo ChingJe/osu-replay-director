@@ -1,5 +1,7 @@
 // The shapes the later steps of the edit time line are written against: the frame plan, the audio
 // schedule, the edits and the new export job.
+import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
+import { DEFAULT_PRESET_TRACKS } from '../src/layout-preset/builtin-layout-presets.ts';
 import { describe, expect, it } from 'vitest';
 import { audioSchedule } from '../src/edit/audio-schedule.ts';
 import type { AudioSchedule } from '../src/edit/audio-schedule.ts';
@@ -11,13 +13,12 @@ import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import { EXPORT_JOB_VERSION } from '../src/export/job.ts';
 import type { ExportJob } from '../src/export/job.ts';
 import { sampleExportJob } from '../../../test-support/export-job.ts';
-import { FACTS, layoutWithMedia } from './edit-fixtures.ts';
+import { FACTS } from './edit-fixtures.ts';
 
 const timeline = () =>
   buildEditTimeline({
     rules: DEFAULT_TIMELINE_RULES,
-    layout: layoutWithMedia(),
-    tracks: null,
+    tracks: DEFAULT_PRESET_TRACKS,
     facts: FACTS,
   });
 
@@ -73,6 +74,8 @@ describe('the shells of later steps', () => {
     const context: EditContext = {
       facts: FACTS,
       frameMs: 1000 / 60,
+      styles: BUILTIN_STYLES,
+      boxOnStyleChange: () => 'keep' as const,
       mediaLengths: new Map(),
       resolvedRects: new Map(),
     };
@@ -105,7 +108,7 @@ describe('the shells of later steps', () => {
     ];
     const value = timeline();
     for (const edit of edits) {
-      const result = applyEdit(value, layoutWithMedia(), edit, context);
+      const result = applyEdit(value, edit, context);
       expect(typeof result.ok).toBe('boolean');
     }
     expect(value).toStrictEqual(timeline());

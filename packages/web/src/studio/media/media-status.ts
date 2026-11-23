@@ -35,7 +35,6 @@ export interface ClipMedia {
   readonly spentFrom: number | null;
 }
 
-
 /**
  * The file `clip` plays and where in it the clip starts, or null for a clip that plays none (a
  * picture, a video or a sound, as its own file or as the file of its element).

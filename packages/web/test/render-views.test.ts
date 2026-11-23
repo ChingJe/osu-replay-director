@@ -1,6 +1,6 @@
 import { Container, Texture } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
-import { BUILTIN_ELEMENTS, NO_KEYS, defaultSkinIni } from '@ord/core';
+import { NO_KEYS, defaultSkinIni } from '@ord/core';
 import type { ComboView } from '../src/render/anim/combo-view.ts';
 import type { RenderContext } from '../src/render/context.ts';
 import { AccuracyCounter } from '../src/render/hud/accuracy.ts';
@@ -12,6 +12,8 @@ import type { SkinTextures } from '../src/render/skin-textures.ts';
 import { ShakeTimes } from '../src/render/shakes.ts';
 import type { HudState } from '../src/render/types.ts';
 import { JudgementSprite } from '../src/render/views/judgement-sprite.ts';
+import { hudLookOf } from './hud-look.ts';
+import { newTimeline } from './project-fixtures.ts';
 
 /** The part of a render context a judgement sprite reads. */
 function judgementContext(hideHit300: boolean): { context: RenderContext; layer: Container } {
@@ -100,69 +102,49 @@ describe('the HUD', () => {
     judgements: { count300: 4, count100: 1, count50: 0, countMiss: 0 },
   };
   const frame = { frame: computeLayout(1920, 1080), resolution: 1 };
-  /** The ids of the elements of the default layout the HUD draws. */
-  const HUD_IDS = BUILTIN_ELEMENTS.filter((element) => element.type !== 'playfield').map(
-    (element) => element.id,
-  );
   const windows = { hit300: 31.5, hit100: 75.5, hit50: 119.5, missAfter: 121 };
 
-  it('hides one element and leaves the others alone', () => {
-    const hud = new Hud(textures, skin.ini, windows);
+  it('stacks the looks in stable’s order, the health bar between the pie’s fill and frame', () => {
+    const look = hudLookOf(newTimeline());
+    const looks = look.looks!;
+    // Every look in a box of its own, so that a holder's place says which look it belongs to.
+    const shown = look.shown!(0)!;
+    const boxes = new Map(
+      looks.map((entry, i) => [entry.key, { x: 50, y: 100 + 30 * i, width: 100, height: 20 }]),
+    );
+    const placed = new Map(
+      [...shown].map(([id, clip]) => [
+        id,
+        { ...clip, placement: { ...clip.placement, rect: boxes.get(clip.look)! } },
+      ]),
+    );
+    const hud = new Hud(textures, skin.ini, windows, { ...look, shown: () => placed });
     hud.layout(frame);
-    for (const id of HUD_IDS) hud.setVisible(id, true);
     hud.update(state, 1000);
-    const shown = () => hud.container.children.map((holder) => holder.children[0]!.visible);
-    expect(shown().every(Boolean)).toBe(true);
-    for (const id of HUD_IDS) {
-      hud.setVisible(id, false);
-      hud.update(state, 1016);
-      // The pie has two parts: its fill under the health bar and its frame over it.
-      expect(shown().filter((visible) => !visible)).toHaveLength(id === 'skinProgress' ? 2 : 1);
-      hud.setVisible(id, true);
-      hud.update(state, 1032);
-      expect(shown().every(Boolean)).toBe(true);
-    }
-  });
-
-  it('stacks the elements in stable’s order, the health bar between the pie’s fill and frame', () => {
-    const hud = new Hud(textures, skin.ini, windows);
-    hud.layout(frame);
-    for (const id of HUD_IDS) hud.setVisible(id, true);
-    hud.update(state, 1000);
-    // Which element each child of the container (bottom to top) belongs to.
-    const owners: string[] = hud.container.children.map(() => '');
-    for (const id of HUD_IDS) {
-      hud.setVisible(id, false);
-      hud.container.children.forEach((holder, index) => {
-        if (!holder.children[0]!.visible)
-          owners[index] = owners[index] ? `${owners[index]},${id}` : id;
-      });
-      hud.setVisible(id, true);
-    }
+    const holders = [...hud.below.children, ...hud.container.children];
+    const levels = [...new Set(holders.map((holder) => holder.y))].sort((a, b) => a - b);
+    expect(levels).toHaveLength(looks.length);
+    // Which look each holder (bottom to top) belongs to.
+    const owners = holders.map((holder) => {
+      const look = looks[levels.indexOf(holder.y)]!;
+      return `${look.type}:${look.styleId.split('.')[1]}`;
+    });
     expect(owners).toEqual([
-      'skinScore',
-      'skinAccuracy',
-      'skinProgress',
-      'skinHealth',
-      'skinProgress',
-      'skinCombo',
-      'skinKeys',
-      'skip',
-      'countdown',
-      'keys',
-      'hitError',
-      'judgements',
-      'score',
-      'accuracy',
-      'combo',
-      'pp',
-      'stars',
-      'bpm',
-      'strainGraph',
-      'leaderboard',
-      'playerInfo',
-      'health',
-      'progress',
+      'score:skin',
+      'accuracy:skin',
+      'progress:skin',
+      'health:skin',
+      'progress:skin',
+      'combo:skin',
+      'skip:skin',
+      'countdown:classic',
+      'keys:classic',
+      'hitError:game',
+      'judgements:classic',
+      'pp:classic',
+      'leaderboard:classic',
+      'playerInfo:classic',
+      'progress:classic',
     ]);
   });
 

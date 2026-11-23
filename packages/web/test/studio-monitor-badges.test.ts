@@ -1,11 +1,9 @@
 /** The marks of the monitor's header: several plays at once. */
-import { defaultLayout } from '@ord/core';
 import { framePlanAt } from '@ord/core/edit';
 import { describe, expect, it } from 'vitest';
 import { monitorBadges } from '../src/studio/monitor/monitor-badges.ts';
+import { rectsOf } from './monitor-fixtures.ts';
 import { FACTS, newTimeline } from './project-fixtures.ts';
-
-const layout = defaultLayout();
 
 function planOf(timeline: ReturnType<typeof newTimeline>, at: number) {
   return framePlanAt(
@@ -13,11 +11,8 @@ function planOf(timeline: ReturnType<typeof newTimeline>, at: number) {
       timeline,
       facts: FACTS,
       frameMs: 1000 / 60,
-      elements: new Map(layout.elements.map((e) => [e.id, { type: e.type, asset: null }])),
       offline: new Map(),
-      resolvedRects: new Map(
-        layout.elements.map((e) => [e.id, e.rect ?? { x: 0, y: 0, width: 10, height: 10 }]),
-      ),
+      resolvedRects: rectsOf(timeline),
     },
     at,
     at,
@@ -26,7 +21,7 @@ function planOf(timeline: ReturnType<typeof newTimeline>, at: number) {
 
 describe('the monitor’s marks', () => {
   it('say nothing for a plain frame', () => {
-    const timeline = newTimeline(layout, FACTS);
+    const timeline = newTimeline(undefined, FACTS);
     expect(monitorBadges(planOf(timeline, 12_000))).toEqual([]);
     expect(monitorBadges(null)).toEqual([]);
   });
@@ -39,7 +34,7 @@ describe('the monitor’s marks', () => {
   });
 
   it('count the plays drawn at once and the work they make', () => {
-    const timeline = newTimeline(layout, FACTS);
+    const timeline = newTimeline(undefined, FACTS);
     const plan = planOf(timeline, 12_000);
     const play = plan.layers.find((layer) => layer.kind === 'play')!;
     const two = { ...plan, layers: [...plan.layers, { ...play, session: 'replay:another' }] };

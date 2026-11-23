@@ -4,12 +4,15 @@
 import { clipEnd } from '../src/edit/clips.ts';
 import { isDeepStrictEqual } from 'node:util';
 import { expect } from 'vitest';
-import type { AssetRef } from '../src/asset-refs.ts';
 import type { MotionBlurSettings } from '../src/export/job.ts';
-import type { EditTimeline, VideoClip, VideoTrack } from '../src/edit/edit-timeline.ts';
+import type {
+  EditTimeline,
+  ElementClipType,
+  VideoClip,
+  VideoTrack,
+} from '../src/edit/edit-timeline.ts';
 import type { PlanInput } from '../src/edit/frame-plan.ts';
 import { trackTransitions } from '../src/edit/transition-windows.ts';
-import type { ElementType } from '../src/styles/element-types.ts';
 import {
   background,
   element,
@@ -27,13 +30,19 @@ import { type Rng, random } from '../../../test-support/random.ts';
 const pick = <T>(r: Rng, items: readonly T[]): T => items[Math.floor(r() * items.length)]!;
 const between = (r: Rng, low: number, high: number): number => low + r() * (high - low);
 
-const ELEMENTS = new Map<string, { type: ElementType; asset: AssetRef | null; loop?: boolean }>([
-  ['score', { type: 'score', asset: null }],
-  ['text', { type: 'text', asset: null }],
-  ['picture', { type: 'image', asset: PICTURE }],
-  ['clip', { type: 'video', asset: PICTURE, loop: true }],
-  ['movie', { type: 'video', asset: { ...PICTURE, sha256: 'b'.repeat(64) } }],
-]);
+const OTHER_FILE = { ...PICTURE, sha256: 'b'.repeat(64) };
+
+/** The looks the random element clips draw: text, a counter, a picture and videos (one looping). */
+const LOOKS: readonly {
+  type: ElementClipType;
+  options: Record<string, number | string | boolean>;
+}[] = [
+  { type: 'score', options: {} },
+  { type: 'text', options: {} },
+  { type: 'image', options: { file: PICTURE.sha256 } },
+  { type: 'video', options: { file: PICTURE.sha256, loop: true } },
+  { type: 'video', options: { file: OTHER_FILE.sha256 } },
+];
 
 /** A random clip of the kind that suits `track`'s turn, at `start`, `length` ms long. */
 function clipAtStart(
@@ -61,10 +70,11 @@ function clipAtStart(
       break;
     }
     case 'element': {
-      const elementId = pick(r, [...ELEMENTS.keys()]);
-      const reads = elementId === 'score' || elementId === 'text';
+      const look = pick(r, LOOKS);
+      const reads = look.type === 'score' || look.type === 'text';
       const replay = reads && r() < 0.7 ? { inPoint: origin + start * rate } : null;
-      clip = element(id, elementId, start, length, {
+      clip = element(id, look.type, start, length, {
+        options: look.options,
         replay,
         media: { inPoint: between(r, 0, 3000), speed: pick(r, [1, 1, 0.5, 2, 1.25]) },
       });
@@ -171,7 +181,6 @@ export function randomInput(seed: number, fps: number): PlanInput {
     },
     frameMs,
     offline: new Map<string, string>(r() < 0.3 ? [[PICTURE.sha256, 'picture.png']] : []),
-    elements: ELEMENTS,
     resolvedRects: new Map(),
   };
 }

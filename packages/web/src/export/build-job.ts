@@ -69,7 +69,11 @@ export function buildExportJob(input: ExportJobInput): ExportJob {
       ),
       theme: projectTheme(project, prefs),
       scenes,
-      assets: layoutAssets({ clips: elementClipsOf(timeline), scenes }, input.assets ?? new Map(), timeline),
+      assets: layoutAssets(
+        { clips: elementClipsOf(timeline), scenes },
+        input.assets ?? new Map(),
+        timeline,
+      ),
     },
     timeline,
     video: defaults.video,

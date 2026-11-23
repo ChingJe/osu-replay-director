@@ -3,7 +3,7 @@
  * use, worked out by placing stand-ins on a copy of the project, which stays as it was.
  */
 import { describe, expect, it } from 'vitest';
-import { LAYOUT_RECT_LIMITS, REFERENCE_FRAME, defaultLayout } from '@ord/core';
+import { LAYOUT_RECT_LIMITS, REFERENCE_FRAME } from '@ord/core';
 import { DEFAULT_BACKGROUNDS, DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import type { StudioProject } from '../src/project/project.ts';
 import { droppedBox } from '../src/studio/drop/drop-box.ts';
@@ -18,7 +18,6 @@ import { FACTS, newState, newTimeline, SKIN_LOOK } from './project-fixtures.ts';
 
 function project(): StudioProject {
   return {
-    layout: defaultLayout(),
     theme: null,
     scenes: {} as StudioProject['scenes'],
     timeline: newTimeline(),
@@ -26,7 +25,6 @@ function project(): StudioProject {
     loudness: null,
     ...SKIN_LOOK,
     layoutPresetId: null,
-    edited: false,
     thumbnail: {} as StudioProject['thumbnail'],
     media: [],
     youtube: {} as StudioProject['youtube'],
@@ -41,19 +39,17 @@ function preview(
   pointed: string | null,
   at: number,
 ) {
-  return previewTimelineDrop({ state, params: PARAMS, scene: 'gameplay', kinds, pointed, at });
+  return previewTimelineDrop({ state, params: PARAMS, kinds, pointed, at });
 }
 
 describe('the mark of files over the timeline', () => {
   it('says the track and the time, and leaves the project as it was', () => {
     const state = newState(project(), FACTS);
     const before = structuredClone(state.committed.timeline);
-    const layout = structuredClone(state.committed.layout);
     const shown = preview(state, ['picture'], null, 41_200);
     expect(shown).toMatchObject({ ok: true, newTrack: true, track: null });
     expect(shown.text).toMatch(/^Place on a new track above V\d+ at 0:41\.20$/);
     expect(state.committed.timeline).toEqual(before);
-    expect(state.committed.layout).toEqual(layout);
     expect(state.undoLabel).toBeNull();
   });
 

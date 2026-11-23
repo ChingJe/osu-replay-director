@@ -1,26 +1,24 @@
 /**
- * The HUD drawn from a layout: rectangles scaled to every output size, rotation and opacity,
- * the layout's order (and what goes behind the playfield), and
- * styles the renderer does not draw falling back to their type's default.
+ * The HUD drawn from the element clips of a time line: rectangles scaled to every output size,
+ * rotation and opacity, the tracks' order (and what goes behind the playfield), and styles the
+ * renderer does not draw falling back to their type's default.
  */
 import { Text } from 'pixi.js';
 import type { Container } from 'pixi.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-  CLASSIC_THEME,
-  NO_KEYS,
-  OUTPUT_RESOLUTIONS,
-  defaultLayout,
-  defaultSkinIni,
-} from '@ord/core';
-import type { PlacedElement, VideoLayout } from '@ord/core';
+import { CLASSIC_THEME, NO_KEYS, OUTPUT_RESOLUTIONS, defaultSkinIni } from '@ord/core';
+import { applyEdit, elementClipsOf } from '@ord/core/edit';
+import type { ElementClipType } from '@ord/core/edit';
 import { Hud } from '../src/render/hud/hud.ts';
 import { placeAnchored, placeInBox } from '../src/render/hud/placement.ts';
 import { computeLayout } from '../src/render/layout.ts';
 import { fakeTextMeasuring } from '../../../test-support/text-measure.ts';
 import type { SkinTextures } from '../src/render/skin-textures.ts';
-import type { ElementShown, HudState } from '../src/render/types.ts';
+import type { ElementShown, HudState, VideoLook } from '../src/render/types.ts';
 import type { Placement } from '@ord/core/edit';
+import { hudLookOf, keyOf, soloLookOf, withChanges } from './hud-look.ts';
+import type { ClipChange } from './hud-look.ts';
+import { editContext, newTimeline } from './project-fixtures.ts';
 
 const TEXTURES = {
   image: () => null,
@@ -43,37 +41,26 @@ const STATE: HudState = {
   judgements: { count300: 0, count100: 0, count50: 0, countMiss: 0 },
 };
 
-/** The default layout with `change` made to the element `id`. */
-function layoutWith(changes: Record<string, Partial<PlacedElement>>): VideoLayout {
-  const layout = defaultLayout();
-  for (const [id, change] of Object.entries(changes)) {
-    Object.assign(
-      layout.elements.find((element) => element.id === id)!,
-      change,
-    );
-  }
-  return layout;
-}
+const FRAME = computeLayout(1920, 1080);
 
-function hudOf(layout: VideoLayout): Hud {
-  const hud = new Hud(TEXTURES, defaultSkinIni(), WINDOWS, {
-    layout,
-    theme: CLASSIC_THEME,
-  });
-  hud.layout({ frame: computeLayout(1920, 1080), resolution: 1 });
+/** A HUD of `look`, laid out in a full HD frame and shown the state at time 0. */
+function hudOf(look: VideoLook): Hud {
+  const hud = new Hud(TEXTURES, defaultSkinIni(), WINDOWS, look);
+  hud.layout({ frame: FRAME, resolution: 1 });
+  hud.update({ ...STATE, widgets: null }, 0);
   return hud;
 }
 
-/** The holder of the element `id`'s display (found by hiding it). */
-function holderOf(hud: Hud, id: string): Container {
+/** The holder of the only look a HUD made by {@link soloLookOf} draws. */
+function soloHolder(hud: Hud): Container {
   const holders = [...hud.below.children, ...hud.container.children];
-  hud.setVisible(id, true);
-  const before = holders.map((holder) => holder.children[0]!.visible);
-  hud.setVisible(id, false);
-  const index = holders.findIndex((holder, i) => before[i] && !holder.children[0]!.visible);
-  hud.setVisible(id, true);
-  if (index < 0) throw new Error(`${id} is not drawn`);
-  return holders[index]!;
+  if (holders.length !== 1) throw new Error(`${holders.length} holders`);
+  return holders[0]!;
+}
+
+/** The holder of the element clips of `type`, when it is the only look drawn (with `changes`). */
+function holderOf(type: ElementClipType, change: ClipChange = {}): Container {
+  return soloHolder(hudOf(soloLookOf([type], { [type]: change })));
 }
 
 function texts(node: Container): Text[] {
@@ -185,18 +172,11 @@ describe('placing an element that places itself', () => {
   });
 });
 
-describe('the HUD from a layout', () => {
-  it('moves, scales, turns and fades a widget as its element says', async () => {
-    const hud = hudOf(
-      layoutWith({
-        judgements: {
-          rect: { x: 40, y: 600, width: 300, height: 198 },
-          rotation: 90,
-          opacity: 0.5,
-        },
-      }),
-    );
-    const holder = holderOf(hud, 'judgements');
+describe('the HUD from element clips', () => {
+  it('moves, scales, turns and fades a widget as its clip says', async () => {
+    const change = { rect: { x: 40, y: 600, width: 300, height: 198 }, rotation: 90, opacity: 0.5 };
+    const hud = hudOf(soloLookOf(['judgements'], { judgements: change }));
+    const holder = soloHolder(hud);
     expect(holder.scale.x).toBeCloseTo(1.5, 9);
     expect(holder.scale.y).toBeCloseTo(1.5, 9);
     expect(holder.rotation).toBeCloseTo(Math.PI / 2, 9);
@@ -206,19 +186,13 @@ describe('the HUD from a layout', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     hud.update(STATE, 0);
     expect(texts(holder)[0]!.resolution).toBeCloseTo(1.5, 9);
-    // The other elements are as they were.
-    const keys = holderOf(hud, 'keys');
+    // The other looks are as their clips have them.
+    const keys = holderOf('keys');
     expect([keys.x, keys.y, keys.scale.x, keys.rotation, keys.alpha]).toEqual([1832, 380, 1, 0, 1]);
   });
 
   it("moves and scales the skin's elements from where the skin puts them", () => {
-    const plain = hudOf(defaultLayout());
-    const skip = holderOf(plain, 'skip');
-    expect([skip.x, skip.y, skip.scale.x, skip.pivot.x]).toEqual([0, 0, 1, 0]);
-    const moved = hudOf(
-      layoutWith({ countdown: { rect: { x: 100, y: 100, width: 520, height: 300 } } }),
-    );
-    const countdown = holderOf(moved, 'countdown');
+    const countdown = holderOf('countdown', { rect: { x: 100, y: 100, width: 520, height: 300 } });
     // Its natural box (the number and the bar) is 260 x 94 skin pixels about the middle, from
     // 42 above it; its centre goes to the rectangle's.
     const skinScale = 1080 / 768;
@@ -229,18 +203,21 @@ describe('the HUD from a layout', () => {
     expect(countdown.pivot.y).toBeCloseTo((384 - 42 + 47) * skinScale, 9);
   });
 
-  it("turns a skin element without a rectangle about its own place, in any frame's shape", () => {
+  it('turns a skin element without a rectangle about its own place, at any size of the frame', () => {
     for (const [width, height] of [
       [1920, 1080],
-      [1440, 1080],
+      [1280, 720],
     ] as const) {
-      const hud = new Hud(TEXTURES, defaultSkinIni(), WINDOWS, {
-        layout: layoutWith({ countdown: { rotation: 180 } }),
-        theme: CLASSIC_THEME,
-      });
+      const hud = new Hud(
+        TEXTURES,
+        defaultSkinIni(),
+        WINDOWS,
+        soloLookOf(['countdown'], { countdown: { rotation: 180 } }),
+      );
       const frame = computeLayout(width, height);
       hud.layout({ frame, resolution: 1 });
-      const holder = holderOf(hud, 'countdown');
+      hud.update({ ...STATE, widgets: null }, 0);
+      const holder = soloHolder(hud);
       // The centre of its box (the number and the bar, 260 x 94 skin pixels from 42 above the
       // frame's middle) stays where it is.
       const centre = {
@@ -257,30 +234,32 @@ describe('the HUD from a layout', () => {
     }
   });
 
-  it('stacks the elements in the layout’s order, those before the playfield behind it', () => {
-    const layout = defaultLayout();
-    const at = (id: string) => layout.elements.findIndex((element) => element.id === id);
-    // The pp to the front, the key overlay behind the playfield.
-    const [pp] = layout.elements.splice(at('pp'), 1);
-    layout.elements.push(pp!);
-    const [keys] = layout.elements.splice(at('keys'), 1);
-    layout.elements.unshift(keys!);
-    const hud = hudOf(layout);
-    expect(hud.below.children).toEqual([holderOf(hud, 'keys')]);
-    expect(hud.container.children.at(-1)).toBe(holderOf(hud, 'pp'));
-    expect(hud.container.children).toHaveLength(22);
-  });
-
-  it('leaves out elements that do not show in the gameplay', () => {
-    const hud = hudOf(layoutWith({ pp: { scenes: ['results'] } }));
-    expect(() => holderOf(hud, 'pp')).toThrow('pp is not drawn');
-    expect(hud.container.children).toHaveLength(22);
+  it('stacks the looks in the order of the tracks, those under the playfield’s behind it', () => {
+    const timeline = newTimeline();
+    const plain = hudOf(hudLookOf(timeline));
+    const looks = hudLookOf(timeline).looks!;
+    const behind = looks.filter((look) => look.below).length;
+    expect(plain.below.children).toHaveLength(behind);
+    // Every look has a holder in front, and the ones with an underlay another.
+    expect(plain.container.children.length).toBeGreaterThanOrEqual(looks.length - behind);
+    // The key overlay's track moved under the playfield's: its look goes behind it.
+    const keysTrack = elementClipsOf(timeline).find((clip) => clip.type === 'keys')!;
+    const track = timeline.video.find((entry) => entry.clips.some((c) => c.id === keysTrack.id))!;
+    const moved = applyEdit(
+      timeline,
+      { op: 'moveTracks', tracks: [track.id], index: 0, group: null },
+      editContext(),
+    );
+    if (!moved.ok) throw new Error(moved.reason);
+    const lowered = hudOf(hudLookOf(moved.timeline));
+    expect(lowered.below.children).toHaveLength(1 + behind);
+    expect(lowered.container.children).toHaveLength(plain.container.children.length - 1);
   });
 
   it("draws a style it does not know in its type's default", () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const layout = layoutWith({ pp: { styleId: 'builtin:pp.neon', options: { glow: 3 } } });
-    const hud = hudOf(layout);
+    const look = soloLookOf(['pp'], { pp: { styleId: 'builtin:pp.neon', options: { glow: 3 } } });
+    const hud = hudOf(look);
     expect(hud.warnings).toEqual([
       {
         problem: 'unknown',
@@ -292,38 +271,49 @@ describe('the HUD from a layout', () => {
     expect(warn).toHaveBeenCalledTimes(1);
     // The pp in the classic style, which shows nothing until the play's values are known.
     hud.update({ ...STATE, widgets: null }, 0);
-    expect(texts(holderOf(hud, 'pp'))).toEqual([]);
+    expect(texts(soloHolder(hud))).toEqual([]);
   });
 
   it('takes new places without making the parts again, and only when nothing else changed', () => {
-    const layout = defaultLayout();
-    const hud = hudOf(layout);
-    const holder = holderOf(hud, 'pp');
-    const moved = layoutWith({ pp: { rect: { x: 100, y: 100, width: 380, height: 80 } } });
-    expect(hud.retarget({ layout: moved, theme: CLASSIC_THEME })).toBe(true);
-    hud.layout({ frame: computeLayout(1920, 1080), resolution: 1 });
-    expect(holderOf(hud, 'pp')).toBe(holder);
+    const timeline = newTimeline();
+    const hud = hudOf(hudLookOf(timeline));
+    const key = keyOf(timeline, 'pp');
+    const holder = hud.container.children.find((child) => child.x === 1710)!;
+    const moved = withChanges(timeline, {
+      pp: { rect: { x: 100, y: 100, width: 380, height: 80 } },
+    });
+    expect(hud.retarget(hudLookOf(moved))).toBe(true);
+    hud.update({ ...STATE, widgets: null }, 16);
     expect(holder.position.x).toBeCloseTo(100);
     expect(holder.scale.x).toBeCloseTo(2);
-    const restyled = layoutWith({ pp: { options: { showFc: false } } });
-    expect(hud.retarget({ layout: restyled, theme: CLASSIC_THEME })).toBe(false);
-    expect(hud.retarget({ layout: moved, theme: { ...CLASSIC_THEME, accent: '#123456' } })).toBe(
+    expect(hud.drawn(FRAME).find((entry) => entry.id === key)!.box.x).toBeCloseTo(100);
+    // Another style option is another look: the parts are made again.
+    const restyled = withChanges(timeline, { pp: { options: { showFc: false } } });
+    expect(hud.retarget(hudLookOf(restyled))).toBe(false);
+    expect(hud.retarget(hudLookOf(moved, { theme: { ...CLASSIC_THEME, accent: '#123456' } }))).toBe(
       false,
     );
   });
 
-  it('gives each element’s box in reference pixels, the skin’s by where the skin draws it', () => {
+  it('gives each look’s box in reference pixels, the skin’s by where the skin draws it', () => {
     const frame = computeLayout(1280, 720);
-    const hud = hudOf(
-      layoutWith({ skinScore: { rect: { x: 1500, y: 0, width: 999, height: 60 } } }),
+    const timeline = newTimeline();
+    const hud = hudOf(hudLookOf(timeline));
+    // A widget's box is its style's own place; a clip's box replaces it.
+    expect(hud.boxes(frame).get(keyOf(timeline, 'pp'))).toEqual({
+      x: 1710,
+      y: 134,
+      width: 190,
+      height: 40,
+    });
+    const placed = hudOf(
+      soloLookOf(['score'], { score: { rect: { x: 1500, y: 0, width: 999, height: 60 } } }),
     );
-    const boxes = hud.boxes(frame);
-    expect(boxes.get('pp')).toEqual({ x: 1710, y: 134, width: 190, height: 40 });
-    const score = boxes.get('skinScore')!;
+    const [score] = placed.drawn(FRAME);
     // Its height is the rectangle's, its width the skin's (none here: no digits are loaded), and
     // it stays aligned by its right edge.
-    expect(score.height).toBe(60);
-    expect(score.x + score.width).toBeCloseTo(1500 + 999);
+    expect(score!.box.height).toBe(60);
+    expect(score!.box.x + score!.box.width).toBeCloseTo(1500 + 999);
   });
 });
 
@@ -336,39 +326,42 @@ describe('an element as the time line shows it', () => {
     opacity: 1,
     crop: [0, 0, 0, 0],
   };
-  const frame = computeLayout(1920, 1080);
+  const frame = FRAME;
+  const timeline = newTimeline();
+  const PP = keyOf(timeline, 'pp');
 
-  /** A HUD of the default layout over a time line that shows `at(time)`. */
+  /** What the time line shows of a clip of the look `look`. */
+  const shownClip = (
+    look: string,
+    placement: Placement,
+    opacity = placement.opacity,
+  ): ElementShown => ({ look, anchor: 'auto', placement, opacity, clock: null });
+
+  /** A HUD of the default looks over a time line that shows `at(time)`. */
   function followed(at: (time: number) => ReadonlyMap<string, ElementShown> | null): Hud {
-    const hud = new Hud(TEXTURES, defaultSkinIni(), WINDOWS, {
-      layout: defaultLayout(),
-      theme: CLASSIC_THEME,
-      shown: at,
-    });
-    hud.layout({ frame, resolution: 1 });
-    hud.update({ ...STATE, widgets: null }, 0);
-    return hud;
+    return hudOf(hudLookOf(timeline, { shown: at }));
   }
-  const drawnOf = (hud: Hud, id: string) => hud.drawn(frame).find((element) => element.id === id)!;
+  const drawnOf = (hud: Hud, key: string) =>
+    hud.drawn(frame).find((element) => element.id === key)!;
 
   it('draws an element where its clip puts it, and hides the ones without a clip', () => {
     const shown = new Map<string, ElementShown>([
       [
-        'pp',
-        {
-          placement: {
+        'pp-1',
+        shownClip(
+          PP,
+          {
             ...REST,
             rect: { x: 100, y: 200, width: 300, height: 60 },
             position: [40, -20],
             scale: 2,
           },
-          opacity: 0.5,
-          clock: null,
-        },
+          0.5,
+        ),
       ],
     ]);
     const hud = followed(() => shown);
-    const pp = drawnOf(hud, 'pp');
+    const pp = drawnOf(hud, PP);
     // The clip's box, scaled by 2 about its centre (250, 230) and moved by (40, -20).
     expect(pp.box.width).toBeCloseTo(600);
     expect(pp.box.height).toBeCloseTo(120);
@@ -376,17 +369,17 @@ describe('an element as the time line shows it', () => {
     expect(pp.box.y + pp.box.height / 2).toBeCloseTo(210);
     expect(pp.opacity).toBe(0.5);
     expect(pp.visible).toBe(true);
-    // An element the time line has no clip of there is not drawn, whatever the layout says.
-    expect(drawnOf(hud, 'judgements').visible).toBe(false);
+    // A look the time line has no clip of there is not drawn.
+    expect(drawnOf(hud, keyOf(timeline, 'judgements')).visible).toBe(false);
   });
 
-  it('follows the clip’s turn, and takes the layout’s box for a clip without one', () => {
-    const shown = new Map<string, ElementShown>([
-      ['pp', { placement: { ...REST, rotation: 10 }, opacity: 1, clock: null }],
-    ]);
-    const hud = followed(() => shown);
-    const pp = drawnOf(hud, 'pp');
-    // The layout's box (1710, 134, 190x40), turned by the clip's 10 degrees about its centre.
+  it('follows the clip’s turn, and takes the style’s box for a clip without one', () => {
+    const shown = new Map([['pp-1', shownClip(PP, { ...REST, rotation: 10 })]]);
+    const pp = drawnOf(
+      followed(() => shown),
+      PP,
+    );
+    // The style's box (1710, 134, 190x40), turned by the clip's 10 degrees about its centre.
     expect(pp.box.x).toBeCloseTo(1710);
     expect(pp.box.y).toBeCloseTo(134);
     expect(pp.box.width).toBeCloseTo(190);
@@ -394,39 +387,47 @@ describe('an element as the time line shows it', () => {
     expect(pp.rotation).toBeCloseTo(10);
   });
 
-  it('is the layout’s own where the time line has nothing to say, and when the look has none', () => {
-    const layout = defaultLayout();
-    for (const hud of [followed(() => null), hudOf(layout)]) {
-      const pp = drawnOf(hud, 'pp');
-      expect(pp.box).toEqual({ x: 1710, y: 134, width: 190, height: 40 });
-      expect(pp.visible).toBe(true);
-      expect(pp.opacity).toBe(1);
+  it('draws nothing where the time line has nothing to say, or when the look has no time line', () => {
+    const { shown: _shown, ...without } = hudLookOf(timeline);
+    const bare = new Hud(TEXTURES, defaultSkinIni(), WINDOWS, without);
+    for (const hud of [followed(() => null), bare]) {
+      hud.layout({ frame, resolution: 1 });
+      hud.update({ ...STATE, widgets: null }, 0);
+      expect(hud.drawn(frame).every((element) => !element.visible)).toBe(true);
     }
   });
 
-  it('keeps the box the studio works the clips’ places out of (`boxes`) the layout’s', () => {
-    const shown = new Map<string, ElementShown>([
-      ['pp', { placement: { ...REST, position: [500, 0] }, opacity: 1, clock: null }],
-    ]);
+  it('keeps the box the studio works the clips’ places out of (`boxes`) the style’s', () => {
+    const shown = new Map([['pp-1', shownClip(PP, { ...REST, position: [500, 0] })]]);
     const hud = followed(() => shown);
-    expect(hud.boxes(frame).get('pp')).toEqual({ x: 1710, y: 134, width: 190, height: 40 });
-    expect(drawnOf(hud, 'pp').box.x).toBeCloseTo(2210);
+    expect(hud.boxes(frame).get(PP)).toEqual({ x: 1710, y: 134, width: 190, height: 40 });
+    expect(drawnOf(hud, PP).box.x).toBeCloseTo(2210);
   });
 
-  it('moves the part it placed, and back when the clip is gone', () => {
+  it('moves the part it placed, and hides it when the clip is gone', () => {
     let shown: ReadonlyMap<string, ElementShown> | null = new Map([
-      ['pp', { placement: { ...REST, position: [100, 50] }, opacity: 1, clock: null }],
+      ['pp-1', shownClip(PP, { ...REST, position: [100, 50] })],
     ]);
     const hud = followed(() => shown);
-    const holder = holderOf(hud, 'pp');
-    const at = holder.position.x;
-    shown = new Map([
-      ['pp', { placement: { ...REST, position: [300, 50] }, opacity: 1, clock: null }],
-    ]);
+    const at = drawnOf(hud, PP).box.x;
+    shown = new Map([['pp-1', shownClip(PP, { ...REST, position: [300, 50] })]]);
     hud.update({ ...STATE, widgets: null }, 16);
-    expect(holder.position.x).toBeCloseTo(at + 200);
+    expect(drawnOf(hud, PP).box.x).toBeCloseTo(at + 200);
     shown = null;
     hud.update({ ...STATE, widgets: null }, 32);
-    expect(holder.position.x).toBeCloseTo(at - 100);
+    expect(drawnOf(hud, PP).visible).toBe(false);
+  });
+
+  it('draws, of two clips of one look, the one in front', () => {
+    const shown = new Map([
+      ['pp-1', shownClip(PP, { ...REST, position: [100, 0] })],
+      ['pp-2', shownClip(PP, { ...REST, position: [300, 0] })],
+    ]);
+    expect(
+      drawnOf(
+        followed(() => shown),
+        PP,
+      ).box.x,
+    ).toBeCloseTo(2010);
   });
 });

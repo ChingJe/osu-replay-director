@@ -5,6 +5,7 @@
 import { spawnSync } from 'node:child_process';
 import { appendFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { BUILTIN_STYLES } from '@ord/core';
 import { applyEdit } from '@ord/core/edit';
 import type {
   EditContext,
@@ -231,12 +232,11 @@ export function factsOf(timeline: EditTimeline): PlayFacts {
  * The time line of the scenarios: the play split in four with a part cut out, and a play in a
  * group of its own over the cuts, scaled and turned.
  */
-export function scenarioTimeline(
-  base: EditTimeline,
-  layout: Parameters<typeof applyEdit>[1],
-): EditTimeline {
+export function scenarioTimeline(base: EditTimeline): EditTimeline {
   const facts = factsOf(base);
   const ctx: EditContext = {
+    styles: BUILTIN_STYLES,
+    boxOnStyleChange: () => 'keep',
     facts,
     frameMs: FRAME_MS,
     mediaLengths: new Map(),
@@ -244,7 +244,7 @@ export function scenarioTimeline(
   };
   let timeline = base;
   const run = (edit: TimelineEdit): void => {
-    const result = applyEdit(timeline, layout, edit, ctx);
+    const result = applyEdit(timeline, edit, ctx);
     if (!result.ok) throw new Error(`${edit.op}: ${result.reason}`);
     timeline = result.timeline;
   };

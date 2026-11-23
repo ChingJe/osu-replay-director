@@ -3,6 +3,7 @@
 // is its output switch (one control, no preview-only state) and reaches the job; and the project
 // keeps its skin, which the player's own choice does not change.
 import type { ExportJob } from '@ord/core';
+import { elementClipsOf } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { launchApp } from './launch.ts';
@@ -66,13 +67,9 @@ describe('the player’s Hide UI', () => {
     await page.waitForSelector('[data-player="hideHud"][aria-pressed="true"]');
     await saveShot(page, 'ux2-player-hud-hidden');
     const job = await jobNow();
-    const shown = job.look.layout.elements.filter((element) => element.visible);
-    expect(shown.length).toBeGreaterThan(1);
-    expect(shown.map((element) => element.id)).toContain('pp');
-    const elementClips = job.timeline.video
-      .flatMap((track) => track.clips)
-      .filter((clip) => clip.kind === 'element' && !clip.disabled);
+    const elementClips = elementClipsOf(job.timeline).filter((clip) => !clip.disabled);
     expect(elementClips.length).toBeGreaterThan(1);
+    expect(elementClips.map((clip) => clip.type)).toContain('pp');
     // Back as it was.
     await page.keyboard.press('KeyH');
     await page.waitForSelector('[data-player="hideHud"][aria-pressed="false"]');

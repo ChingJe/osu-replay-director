@@ -96,14 +96,7 @@ describe('audioSchedule: a range', () => {
 
 describe('audioSchedule: the track of every sound', () => {
   it('names the audio track of the gameplay sound, the song, the media sound and the failsound', () => {
-    const value = schedule(everything({}), {
-      elements: new Map([
-        [
-          'custom-video',
-          { type: 'video', asset: { sha256: 'b'.repeat(64), type: 'mp4', name: 'x' } },
-        ],
-      ]),
-    });
+    const value = schedule(everything({}));
     const game = value.gameplay[0]!.track;
     expect(game).toBeTruthy();
     expect(value.gameplay.every((entry) => entry.track === game)).toBe(true);
@@ -117,12 +110,6 @@ describe('audioSchedule: the track of every sound', () => {
   it('keeps the track when the schedule is cut to a range', () => {
     const value = schedule(everything({}), {
       range: { start: 500, end: 3500 },
-      elements: new Map([
-        [
-          'custom-video',
-          { type: 'video', asset: { sha256: 'b'.repeat(64), type: 'mp4', name: 'x' } },
-        ],
-      ]),
     });
     expect(value.media).toHaveLength(1);
     expect(value.songs.every((entry) => entry.track === 'm')).toBe(true);

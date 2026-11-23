@@ -1,15 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { AssetRef } from '../src/asset-refs.ts';
 import type { EditTimeline } from '../src/edit/edit-timeline.ts';
 import type { PlanInput } from '../src/edit/frame-plan.ts';
-import type { ElementType } from '../src/styles/element-types.ts';
 import { element, gameplay, scene, timeline, videoTrack } from './edit-fixtures.ts';
 import { input, layersAt, ofKind, planAt, ramp } from './edit-plan-fixtures.ts';
-
-const ELEMENTS = new Map<string, { type: ElementType; asset: AssetRef | null }>([
-  ['hud-score', { type: 'score', asset: null }],
-  ['free-text', { type: 'text', asset: null }],
-]);
 
 /** A 10 s clip of gameplay from 2 s, a HUD element reading the same replay, and a card before it. */
 function faded(play: Partial<ReturnType<typeof gameplay>> = {}): PlanInput {
@@ -17,10 +10,9 @@ function faded(play: Partial<ReturnType<typeof gameplay>> = {}): PlanInput {
     timeline({
       video: [
         videoTrack('main', [scene('card', 0, 2000), gameplay('g', 2000, 0, 10_000, play)]),
-        videoTrack('hud', [element('h', 'hud-score', 2000, 10_000, { replay: { inPoint: 0 } })]),
+        videoTrack('hud', [element('h', 'score', 2000, 10_000, { replay: { inPoint: 0 } })]),
       ],
     }),
-    { elements: ELEMENTS },
   );
 }
 
@@ -58,10 +50,9 @@ describe('framePlanAt: the fades of a clip', () => {
       timeline({
         video: [
           videoTrack('main', [scene('card', 0, 4000, { fadeInMs: 1000, fadeOutMs: 2000 })]),
-          videoTrack('free', [element('f', 'free-text', 0, 4000, { fadeInMs: 400 })]),
+          videoTrack('free', [element('f', 'text', 0, 4000, { fadeInMs: 400 })]),
         ],
       }),
-      { elements: ELEMENTS },
     );
     expect(opacityOf(value, 500, 'scene')).toBe(0.5);
     expect(opacityOf(value, 3000, 'scene')).toBe(0.5);
@@ -81,10 +72,9 @@ describe('framePlanAt: the fades of a clip', () => {
       timeline({
         video: [
           videoTrack('main', [scene('card', 0, 4000, { fadeInMs: 1000 })]),
-          videoTrack('free', [element('f', 'hud-score', 0, 4000, { fadeInMs: 500 })]),
+          videoTrack('free', [element('f', 'score', 0, 4000, { fadeInMs: 500 })]),
         ],
       }),
-      { elements: ELEMENTS },
     );
     expect(ofKind(layersAt(value, 250), 'element')[0]!.placement.opacity).toBe(0.5);
     expect(ofKind(layersAt(value, 2000), 'element')[0]!.placement.opacity).toBe(1);
@@ -111,7 +101,7 @@ describe('framePlanAt: the fades of a clip', () => {
   it('does not change a timeline it was given', () => {
     const value: EditTimeline = faded({ fadeInMs: 500 }).timeline;
     const before = JSON.stringify(value);
-    planAt(input(value, { elements: ELEMENTS }), 2100);
+    planAt(input(value), 2100);
     expect(JSON.stringify(value)).toBe(before);
   });
 });

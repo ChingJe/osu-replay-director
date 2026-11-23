@@ -257,13 +257,10 @@ describeWithFfmpeg('the beatmap video', () => {
       beatmapVideo: { title: 'Synthetic Artist - Video Song [Off]', source: 'stable' },
     });
     expect(video!.sounds?.tracks ?? []).toEqual([]);
-    const element = (await savedProject(page)).project.layout.elements.find(
-      (entry) => entry.id === clip.elementId,
-    )!;
-    expect(element).toMatchObject({
+    expect(clip).toMatchObject({
       type: 'video',
       name: TRACK,
-      options: { fit: 'cover', audio: 'muted', dim: 70 },
+      options: { fit: 'cover', dim: 70 },
     });
     expect(
       timeline.audio.flatMap((track) => track.clips).some((entry) => entry.kind === 'media'),

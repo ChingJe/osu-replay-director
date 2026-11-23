@@ -1,6 +1,7 @@
 // Clips lengthened past the end of their content: the end of a trim is open (a picture holds its
 // last state, a sound is silent), a clip can always be dragged back to the length it started with,
 // and a time line that has such a clip is still valid.
+import { DEFAULT_PRESET_TRACKS } from '../src/layout-preset/builtin-layout-presets.ts';
 import { describe, expect, it } from 'vitest';
 import { buildEditTimeline } from '../src/edit/build-timeline.ts';
 import { editTimelineProblem } from '../src/edit/check-edit-timeline.ts';
@@ -9,7 +10,6 @@ import { fitTimelineToPlay } from '../src/edit/fit-play.ts';
 import { applyEdit } from '../src/edit/ops/apply-edit.ts';
 import type { TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
-import { defaultLayout } from '../src/layout/layout.ts';
 import { videoFrameAt } from '../src/media/video-info.ts';
 import {
   audioTrack,
@@ -22,8 +22,8 @@ import {
   videoTrack,
 } from './edit-fixtures.ts';
 import { failAudio, levelAt, link, playTimeline, schedule } from './edit-audio-fixtures.ts';
-import { CTX, LAYOUT, ok } from './edit-ops-fixtures.ts';
-import { input, layersAt, ofKind, PICTURE } from './edit-plan-fixtures.ts';
+import { CTX, ok } from './edit-ops-fixtures.ts';
+import { input, layersAt, ofKind } from './edit-plan-fixtures.ts';
 
 const trim = (clip: string, edge: 'start' | 'end', to: number): TimelineEdit => ({
   op: 'trim',
@@ -39,16 +39,13 @@ describe('a HUD clip shortened and dragged back', () => {
   const built = (): EditTimeline =>
     buildEditTimeline({
       rules: structuredClone(DEFAULT_TIMELINE_RULES),
-      layout: defaultLayout(),
-      tracks: null,
+      tracks: DEFAULT_PRESET_TRACKS,
       facts: real,
     });
   const hud = (timeline: EditTimeline): ElementClip =>
     timeline.video
       .flatMap((track) => track.clips)
-      .find(
-        (clip): clip is ElementClip => clip.kind === 'element' && clip.elementId === 'hitError',
-      )!;
+      .find((clip): clip is ElementClip => clip.kind === 'element' && clip.type === 'hitError')!;
 
   it('reaches its original length, and the frame after it', () => {
     let current = built();
@@ -63,7 +60,7 @@ describe('a HUD clip shortened and dragged back', () => {
     expect(hud(current).duration).toBe(30_000);
     const frame = Math.ceil(end / 20) * 20;
     for (const to of [end, frame]) {
-      const result = applyEdit(current, defaultLayout(), trim(first.id, 'end', to), CTX);
+      const result = applyEdit(current, trim(first.id, 'end', to), CTX);
       expect(result.ok ? 'ok' : result.reason).toBe('ok');
     }
   });
@@ -74,7 +71,7 @@ describe('a play lengthened past the replay’s end', () => {
   const extended = (): EditTimeline => playTimeline([[50_000, 65_000]]);
 
   it('is a valid time line', () => {
-    expect(editTimelineProblem(extended(), { layout: LAYOUT, assets: [] })).toBeNull();
+    expect(editTimelineProblem(extended(), { looks: 'stored', assets: [] })).toBeNull();
   });
 
   it('holds the replay’s last moment in the picture', () => {
@@ -121,7 +118,7 @@ describe('a play lengthened past the replay’s end', () => {
   it('can be trimmed longer, and cannot start before the replay', () => {
     const result = ok(playTimeline([[50_000, 61_000]]), trim('c0', 'end', 15_000));
     expect((result.timeline.video[0]!.clips[0] as PlayfieldClip).outPoint).toBe(65_000);
-    const early = applyEdit(extended(), LAYOUT, trim('c0', 'start', -1000), CTX);
+    const early = applyEdit(extended(), trim('c0', 'start', -1000), CTX);
     expect(early.ok).toBe(false);
   });
 });
@@ -134,11 +131,13 @@ describe('a video lengthened past the end of its file', () => {
       timeline({
         video: [
           videoTrack('v', [
-            element('v1', 'clip', 1000, 10_000, { media: { inPoint: 0, speed: 1 } }),
+            element('v1', 'video', 1000, 10_000, {
+              options: { loop },
+              media: { inPoint: 0, speed: 1 },
+            }),
           ]),
         ],
       }),
-      { elements: new Map([['clip', { type: 'video' as const, asset: PICTURE, loop }]]) },
     );
   const frameAt = (value: ReturnType<typeof long>, at: number, loop: boolean): number => {
     const clock = ofKind(layersAt(value, at), 'element')[0]!.clock!;

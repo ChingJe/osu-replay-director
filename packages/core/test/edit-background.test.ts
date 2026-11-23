@@ -1,5 +1,6 @@
 // The background clip: the beatmap's picture under each scene of a new time line, its checks, its
 // layer in the frame plan, how the edits treat it, and how it follows the scenes when they move.
+import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
 import { describe, expect, it } from 'vitest';
 import { applyTimelineRules } from '../src/edit/apply-rules.ts';
 import { buildEditTimeline } from '../src/edit/build-timeline.ts';
@@ -11,7 +12,7 @@ import { withCardBackgrounds } from '../src/edit/card-backgrounds.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import type { TimelineRules } from '../src/edit/rules.ts';
 import { firstProblem } from '../src/field-checks.ts';
-import { defaultLayout } from '../src/layout/layout.ts';
+import { DEFAULT_PRESET_TRACKS } from '../src/layout-preset/builtin-layout-presets.ts';
 import {
   background,
   FACTS,
@@ -24,8 +25,6 @@ import {
 import { input, kinds, layersAt, ofKind } from './edit-plan-fixtures.ts';
 import { ok, refused } from './edit-ops-fixtures.ts';
 
-const layout = defaultLayout();
-
 function rules(change: (rules: TimelineRules) => void = () => {}): TimelineRules {
   const copy = structuredClone(DEFAULT_TIMELINE_RULES) as TimelineRules;
   change(copy);
@@ -33,7 +32,12 @@ function rules(change: (rules: TimelineRules) => void = () => {}): TimelineRules
 }
 
 function build(extra: Partial<Parameters<typeof buildEditTimeline>[0]> = {}): EditTimeline {
-  return buildEditTimeline({ rules: rules(), layout, tracks: null, facts: FACTS, ...extra });
+  return buildEditTimeline({
+    rules: rules(),
+    tracks: DEFAULT_PRESET_TRACKS,
+    facts: FACTS,
+    ...extra,
+  });
 }
 
 const backgroundTrack = (value: EditTimeline) =>
@@ -116,7 +120,7 @@ describe('buildEditTimeline: the background track', () => {
     for (const play of [FACTS, facts({ end: 31_000, failTime: 31_000 })]) {
       const value = build({ facts: play });
       expect(
-        firstProblem(() => checkEditTimeline(value, 'timeline', { layout, assets: [] })),
+        firstProblem(() => checkEditTimeline(value, 'timeline', { looks: 'stored', assets: [] })),
       ).toBeNull();
       const clips = backgroundTrack(value).clips;
       clips.slice(1).forEach((clip, index) => {
@@ -132,7 +136,9 @@ describe('the check of a background clip', () => {
       video: [videoTrack('background', [background('b', 0, 5000)])],
     }) as unknown as EditTimeline;
     change(value.video[0]!.clips[0] as unknown as Record<string, unknown>);
-    return firstProblem(() => checkEditTimeline(value, 'timeline', { layout, assets: [] }));
+    return firstProblem(() =>
+      checkEditTimeline(value, 'timeline', { looks: 'stored', assets: [] }),
+    );
   };
 
   it('takes a dimming from 0 to 1 and a blur from 0 to 100', () => {
@@ -293,6 +299,8 @@ describe('the background follows its scenes', () => {
   const ctx = {
     facts: FACTS,
     frameMs: 1000 / 60,
+    styles: BUILTIN_STYLES,
+    boxOnStyleChange: () => 'keep' as const,
     mediaLengths: new Map(),
     resolvedRects: new Map(),
   };
@@ -303,7 +311,7 @@ describe('the background follows its scenes', () => {
       r.intro.playerCard.duration = 3000;
       r.outro.results.duration = 4000;
     });
-    const result = applyTimelineRules(value, layout, short, ctx);
+    const result = applyTimelineRules(value, short, ctx);
     if (!result.ok) throw new Error(result.reason);
     const clips = backgroundTrack(result.timeline).clips as BackgroundClip[];
     expect(clips.map(span)).toEqual([
@@ -319,7 +327,7 @@ describe('the background follows its scenes', () => {
     const longer = rules((r) => {
       r.failure.effectMs = 2500;
     });
-    const result = applyTimelineRules(failing, layout, longer, ctx);
+    const result = applyTimelineRules(failing, longer, ctx);
     if (!result.ok) throw new Error(result.reason);
     const clips = backgroundTrack(result.timeline).clips as BackgroundClip[];
     expect(clips.map(span).slice(2)).toEqual([

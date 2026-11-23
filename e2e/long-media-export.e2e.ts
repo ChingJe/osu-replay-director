@@ -4,14 +4,16 @@
 // tone at the end of the six minutes, normalised to the target loudness.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { DEFAULT_PRESET_TRACKS } from '@ord/core';
 import type { ExportJob } from '@ord/core';
-import { DEFAULT_TIMELINE_RULES, buildEditTimeline, editTimelineProblem } from '@ord/core/edit';
+import { DEFAULT_TIMELINE_RULES, buildEditTimeline } from '@ord/core/edit';
 import type { MediaAudioClip, TimelineRules } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
 import { sampleExportJob } from '../test-support/export-job.ts';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
+import { jobTimelineProblem } from './edit-timeline.ts';
 import { difficultyKey, runExport, watchRenderWindow } from './export-run.ts';
 import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
@@ -63,8 +65,7 @@ beforeAll(async () => {
   rules.outro.results = { enabled: false, duration: 1500 };
   base.timeline = buildEditTimeline({
     rules,
-    layout: base.look.layout,
-    tracks: null,
+    tracks: DEFAULT_PRESET_TRACKS,
     facts: {
       play: { start: 500, end: 3500, failTime: null, clockRate: 1 },
       previewTime: -1,
@@ -134,9 +135,7 @@ describeWithFfmpeg('a sound of six minutes from a media file', () => {
       stems: { musicDb: 0, hitsoundsDb: 0, effectsDb: 0 },
       clips: [clip],
     });
-    expect(
-      editTimelineProblem(job.timeline, { layout: job.look.layout, assets: job.look.assets }),
-    ).toBeNull();
+    expect(jobTimelineProblem(job)).toBeNull();
 
     const item = await runExport(page, job);
     expect(item.error).toBeNull();

@@ -9,9 +9,7 @@ import { NO_KEYS } from '@ord/core';
 import { Sprite, Texture } from 'pixi.js';
 import type { Container } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
-import { CLASSIC_THEME, defaultLayout, defaultSkinIni } from '@ord/core';
-import type { PlacedElement } from '@ord/core';
-import type { Placement } from '@ord/core/edit';
+import { defaultSkinIni } from '@ord/core';
 import { makeMp4 } from '../../../test-support/videos.ts';
 import type { Mp4Sample } from '../../../test-support/videos.ts';
 import { ElementLayers } from '../src/render/hud/element-layers.ts';
@@ -28,6 +26,7 @@ import type { HudState } from '../src/render/types.ts';
 import { sleep } from '../../../test-support/timing.ts';
 import { fakeCodec } from './fake-video-codec.ts';
 import { openMemoryFile } from './media-memory.ts';
+import { added, videoLook } from './hud-look.ts';
 
 /**
  * Twelve frames of 40 ms in groups of four, each group coded I P B B (so that frames 1 and 2 are
@@ -429,32 +428,18 @@ describe('the video element', () => {
 
   it('draws the frame of the video time into its box', async () => {
     const media = new AssetMedia(NO_PICTURES, 1024 * 1024, fakeBackend().backend);
-    const layout = defaultLayout();
-    const element: PlacedElement = {
-      id: 'custom-1',
-      type: 'video',
-      styleId: 'builtin:video.plain',
-      options: { file: HASH, fit: 'fill', loop: false, audio: 'muted', volume: 100 },
-      rect: { x: 100, y: 200, width: 320, height: 160 },
-      anchor: 'auto',
-      rotation: 0,
-      opacity: 1,
-      locked: false,
-      name: null,
-      visible: true,
-      scenes: ['gameplay'],
-    };
-    layout.elements.push(element);
+    const clip = added(
+      'custom-1',
+      'video',
+      'builtin:video.plain',
+      { file: HASH, fit: 'fill', loop: false },
+      { x: 100, y: 200, width: 320, height: 160 },
+    );
     const hud = new Hud(
       NO_TEXTURES,
       defaultSkinIni(),
-      {
-        hit300: 31.5,
-        hit100: 75.5,
-        hit50: 119.5,
-        missAfter: 121,
-      },
-      { layout, theme: CLASSIC_THEME, media },
+      { hit300: 31.5, hit100: 75.5, hit50: 119.5, missAfter: 121 },
+      videoLook([clip], { media }),
     );
     expect(hud.warnings).toEqual([]);
     // As an export does: the job's files are loaded before anything is drawn.
@@ -486,42 +471,26 @@ describe('the video element', () => {
 
   it('plays the file from where its clip starts, not from the start of the video', async () => {
     const media = new AssetMedia(NO_PICTURES, 1024 * 1024, fakeBackend().backend);
-    const layout = defaultLayout();
-    layout.elements.push({
-      id: 'custom-1',
-      type: 'video',
-      styleId: 'builtin:video.plain',
-      options: { file: HASH, fit: 'fill', loop: false, audio: 'muted', volume: 100 },
-      rect: { x: 0, y: 0, width: 320, height: 160 },
-      anchor: 'auto',
-      rotation: 0,
-      opacity: 1,
-      locked: false,
-      name: null,
-      visible: true,
-      scenes: ['gameplay'],
-    });
-    // The time line shows the element with a clip that reads its file at 130 ms (the frame 3),
-    // while the video itself is at 5000 ms.
+    const clip = added(
+      'custom-1',
+      'video',
+      'builtin:video.plain',
+      { file: HASH, fit: 'fill', loop: false },
+      { x: 0, y: 0, width: 320, height: 160 },
+    );
+    // The time line shows the clip with a file clock at 130 ms (the frame 3), while the video
+    // itself is at 5000 ms.
     let fileClock: number | null = 130;
-    const placement: Placement = {
-      rect: null,
-      position: [0, 0],
-      scale: 1,
-      rotation: 0,
-      opacity: 1,
-      crop: [0, 0, 0, 0],
+    const base = videoLook([clip], { media });
+    const shownWith = (clock: number | null) => {
+      const [entry] = base.shown!(0)!;
+      return new Map([[entry![0], { ...entry![1], clock }]]);
     };
     const hud = new Hud(
       NO_TEXTURES,
       defaultSkinIni(),
       { hit300: 31.5, hit100: 75.5, hit50: 119.5, missAfter: 121 },
-      {
-        layout,
-        theme: CLASSIC_THEME,
-        media,
-        shown: () => new Map([['custom-1', { placement, opacity: 1, clock: fileClock }]]),
-      },
+      { ...base, shown: () => shownWith(fileClock) },
     );
     const release = await media.load([{ sha256: HASH, type: 'mp4', name: 'clip.mp4' }]);
     hud.layout({ frame: computeLayout(1920, 1080), resolution: 1 });
@@ -544,26 +513,18 @@ describe('the video element', () => {
 
   it("dims the video's own pixels, never its opacity", async () => {
     const media = new AssetMedia(NO_PICTURES, 1024 * 1024, fakeBackend().backend);
-    const layout = defaultLayout();
-    layout.elements.push({
-      id: 'custom-1',
-      type: 'video',
-      styleId: 'builtin:video.plain',
-      options: { file: HASH, fit: 'fill', loop: false, audio: 'muted', volume: 100, dim: 70 },
-      rect: { x: 0, y: 0, width: 1920, height: 1080 },
-      anchor: 'auto',
-      rotation: 0,
-      opacity: 1,
-      locked: false,
-      name: null,
-      visible: true,
-      scenes: ['gameplay'],
-    });
+    const clip = added(
+      'custom-1',
+      'video',
+      'builtin:video.plain',
+      { file: HASH, fit: 'fill', loop: false, dim: 70 },
+      { x: 0, y: 0, width: 1920, height: 1080 },
+    );
     const hud = new Hud(
       NO_TEXTURES,
       defaultSkinIni(),
       { hit300: 31.5, hit100: 75.5, hit50: 119.5, missAfter: 121 },
-      { layout, theme: CLASSIC_THEME, media },
+      videoLook([clip], { media }),
     );
     const release = await media.load([{ sha256: HASH, type: 'mp4', name: 'clip.mp4' }]);
     hud.layout({ frame: computeLayout(1920, 1080), resolution: 1 });
@@ -590,35 +551,25 @@ describe('the video element', () => {
   it('asks the media for the frame of a video element when it is shown', async () => {
     const { backend, codec } = fakeBackend();
     const media = new AssetMedia(NO_PICTURES, 1024 * 1024, backend);
-    const element: PlacedElement = {
-      id: 'custom-1',
-      type: 'video',
-      styleId: 'builtin:video.plain',
-      options: { file: HASH, fit: 'fill', loop: false, audio: 'muted', volume: 100 },
-      rect: { x: 100, y: 200, width: 320, height: 160 },
-      anchor: 'auto',
-      rotation: 0,
-      opacity: 1,
-      locked: false,
-      name: null,
-      visible: true,
-      scenes: ['gameplay'],
-    };
-    const layout = defaultLayout();
-    layout.elements.push(element);
+    const clip = added(
+      'custom-1',
+      'video',
+      'builtin:video.plain',
+      { file: HASH, fit: 'fill', loop: false },
+      { x: 100, y: 200, width: 320, height: 160 },
+    );
     const layers = new ElementLayers(
       NO_TEXTURES,
       defaultSkinIni(),
       { hit300: 31.5, hit100: 75.5, hit50: 119.5, missAfter: 121 },
-      { layout, theme: CLASSIC_THEME, media },
-      new Set([element.id]),
+      videoLook([clip], { media }),
     );
     layers.layout({ frame: computeLayout(1920, 1080), resolution: 1 });
     const video = media.useVideo(HASH, false);
     await video.loaded;
     await video.warm([0], false);
     expect(codec.fed).toEqual([]);
-    layers.show(element.id, element.rect, STATE, 0, 130);
+    layers.show(clip.look.key, clip.rect, 'auto', STATE, 0, 130);
     await expect.poll(() => codec.fed.length).toBeGreaterThan(0);
     media.releaseVideo(video, false);
     layers.destroy();

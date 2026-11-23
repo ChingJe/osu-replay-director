@@ -4,12 +4,13 @@ import { checkEditTimeline, editTimelineProblem } from '../src/edit/check-edit-t
 import type { EditCheckContext } from '../src/edit/check-refs.ts';
 import type { EditTimeline, Keyframe, Vec2 } from '../src/edit/edit-timeline.ts';
 import { EDIT_LIMITS, MAX_KEYS_PER_PROPERTY, MAX_VOLUME_POINTS } from '../src/edit/limits.ts';
+import { newElementLook } from '../src/edit/element-look.ts';
 import { firstProblem } from '../src/field-checks.ts';
+import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
 import {
   audioTrack,
   element,
   gameplay,
-  layoutWithMedia,
   media,
   playAudio,
   timeline,
@@ -19,7 +20,7 @@ import {
 import type { Damaged } from './edit-fixtures.ts';
 
 const ASSET: AssetRef = { sha256: 'a'.repeat(64), type: 'mp4', name: 'voice.mp4' };
-const CONTEXT: EditCheckContext = { layout: layoutWithMedia(), assets: [ASSET] };
+const CONTEXT: EditCheckContext = { looks: 'stored', assets: [ASSET] };
 
 /** A valid time line with two touching plays, groups of both kinds, keyframes, links and both kinds of sound. */
 function valid(): EditTimeline {
@@ -27,12 +28,12 @@ function valid(): EditTimeline {
     { id: 'k1', at: 0, value: [0, 0], curve: [0.32, 0, 0.67, 0] },
     { id: 'k2', at: 2000, value: [100, -50], curve: 'hold' },
   ];
-  const text = element('e2', 'custom-text', 0, 5000);
+  const text = element('e2', 'text', 0, 5000);
   text.transform.position.keys = keys;
   return timeline({
     video: [
       videoTrack('main', [gameplay('g1', 0, 1000, 11_000), gameplay('g2', 10_000, 20_000, 30_000)]),
-      videoTrack('cam', [element('e1', 'custom-video', 0, 5000)], {
+      videoTrack('cam', [element('e1', 'video', 0, 5000, { options: { file: ASSET.sha256 } })], {
         group: 'cam-group',
       }),
       videoTrack('text', [text], { group: 'cam-group' }),
@@ -47,7 +48,13 @@ function valid(): EditTimeline {
         [media('m1', 0, 8000, { source: { kind: 'asset', asset: { ...ASSET } }, loop: true })],
         { group: 'voices' },
       ),
-      audioTrack('video-sound', [media('m2', 0, 5000)], { group: 'voices' }),
+      audioTrack(
+        'video-sound',
+        [media('m2', 0, 5000, { source: { kind: 'asset', asset: { ...ASSET } } })],
+        {
+          group: 'voices',
+        },
+      ),
     ],
     groups: [
       videoGroup('cam-group'),
@@ -141,8 +148,8 @@ describe('checkEditTimeline', () => {
     // All tracks' clips together.
     expect(
       problem((v) => {
-        v.video[1].clips = many(1500, (i) => element(`c${i}`, 'custom-video', i * 100, 100));
-        v.video[2].clips = many(600, (i) => element(`d${i}`, 'custom-text', i * 100, 100));
+        v.video[1].clips = many(1500, (i) => element(`c${i}`, 'video', i * 100, 100));
+        v.video[2].clips = many(600, (i) => element(`d${i}`, 'text', i * 100, 100));
         v.links = [];
       }),
     ).toMatch(/video\[2\]\.clips must be a list of at most 498/);
@@ -191,7 +198,7 @@ describe('checkEditTimeline', () => {
             curve: 'hold',
           }));
         v.video[1].clips = Array.from({ length: 10 }, (_, c) => {
-          const clip = element(`c${c}`, 'custom-video', c * 100, 100);
+          const clip = element(`c${c}`, 'video', c * 100, 100);
           const own = clip.transform as Damaged;
           own.scale.keys = keys(c);
           own.rotation.keys = keys(c).map((k) => ({ ...k, value: 0 }));
@@ -233,7 +240,7 @@ describe('checkEditTimeline', () => {
       /groups\[0\]\.kind must be one of video, audio/,
     );
     expect(problem((v) => (v.audio[1].clips[0].source.kind = 'url'))).toMatch(
-      /source\.kind must be one of asset, element/,
+      /source\.kind must be asset/,
     );
     expect(problem((v) => (v.video[0].clips[0].name = 5))).toMatch(/name must be a text/);
   });
@@ -268,7 +275,7 @@ describe('checkEditTimeline', () => {
   it('refuses clips out of order or overlapping on a track; touching is fine', () => {
     expect(
       problem((v) => {
-        v.video[1].clips.unshift(element('e0', 'custom-video', 6000, 1000));
+        v.video[1].clips.unshift(element('e0', 'video', 6000, 1000));
       }),
     ).toMatch(/video\[1\]\.clips\[1\]\.start must be at or after the end/);
     expect(problem((v) => (v.video[0].clips[1].start = 9999))).toMatch(
@@ -276,12 +283,12 @@ describe('checkEditTimeline', () => {
     );
     expect(
       problem((v) => {
-        v.video[1].clips.push(element('e3', 'custom-video', 4000, 1000));
+        v.video[1].clips.push(element('e3', 'video', 4000, 1000));
       }),
     ).toMatch(/video\[1\]\.clips\[1\]\.start must be at or after/);
     expect(
       problem((v) => {
-        v.video[1].clips.push(element('e3', 'custom-video', 5000, 1000));
+        v.video[1].clips.push(element('e3', 'video', 5000, 1000));
       }),
     ).toBe(null);
   });
@@ -465,16 +472,14 @@ describe('checkEditTimeline', () => {
     );
   });
 
-  it('refuses references to elements, tracks and files that are not there', () => {
-    expect(problem((v) => (v.video[1].clips[0].elementId = 'nothing'))).toMatch(
-      /elementId must be an element of the layout other than the playfield/,
-    );
-    expect(problem((v) => (v.video[1].clips[0].elementId = 'playfield'))).toMatch(
+  it('refuses references to types, tracks and files that are not there', () => {
+    expect(problem((v) => (v.video[1].clips[0].type = 'nothing'))).toMatch(/type must be one of/);
+    expect(problem((v) => (v.video[1].clips[0].type = 'playfield'))).toMatch(
       /other than the playfield/,
     );
     // A video reads nothing of the replay; a text can.
     expect(problem((v) => (v.video[1].clips[0].replay = { inPoint: 1000 }))).toMatch(
-      /replay must be null: an element of this type reads nothing of the replay/,
+      /replay must be null: a clip of this type reads nothing of the replay/,
     );
     expect(problem((v) => (v.video[2].clips[0].replay = { inPoint: 1000 }))).toBe(null);
     expect(problem((v) => (v.video[2].clips[0].replay = { inPoint: 'x' }))).toMatch(
@@ -488,9 +493,6 @@ describe('checkEditTimeline', () => {
     expect(problem((v) => (v.video[2].clips[0].media.inPoint = -10))).toBe(null);
     expect(problem((v) => (v.video[1].clips[0].media.inPoint = -10))).toMatch(/media\.inPoint/);
     expect(problem((v) => (v.video[1].clips[0].media.inPoint = 10))).toBe(null);
-    expect(problem((v) => (v.audio[2].clips[0].source.elementId = 'custom-text'))).toMatch(
-      /source\.elementId must be a video element/,
-    );
     expect(problem((v) => (v.audio[1].clips[0].source.asset.sha256 = 'b'.repeat(64)))).toMatch(
       /source\.asset must be a file of the job/,
     );
@@ -512,7 +514,7 @@ describe('checkEditTimeline', () => {
     expect(problem((v) => v.video.push(...plays(3)))).toBe(null);
     // A clip that reads the replay from the same origin is the same playback; one slipped is not.
     const reading = (inPoint: number) =>
-      videoTrack('hud', [element('h', 'custom-text', 0, 1000, { replay: { inPoint } })]);
+      videoTrack('hud', [element('h', 'text', 0, 1000, { replay: { inPoint } })]);
     expect(problem((v) => v.video.push(...plays(3), reading(5077)))).toBe(null);
     expect(problem((v) => v.video.push(...plays(3), reading(5577)))).toMatch(
       /at most 4 replays at once/,
@@ -536,5 +538,66 @@ describe('checkEditTimeline', () => {
         v.audio[0].clips = [];
       }),
     ).toBe(null);
+  });
+});
+
+describe('checkEditTimeline: the looks of the element clips', () => {
+  const FILE: AssetRef = { sha256: 'e'.repeat(64), type: 'png', name: 'logo.png' };
+  /** A time line of one element clip with `change` applied to it. */
+  const withClip = (clip: ReturnType<typeof element>) =>
+    timeline({ video: [videoTrack('t', [clip])] });
+  const stored: EditCheckContext = { looks: 'stored', assets: [] };
+  const resolved = (assets: AssetRef[] = []): EditCheckContext => ({
+    looks: 'resolved',
+    styles: BUILTIN_STYLES,
+    assets,
+  });
+  const check = (value: EditTimeline, context: EditCheckContext) =>
+    editTimelineProblem(value, context);
+
+  it('accepts a style this version does not have when the looks are stored, and refuses it when resolved', () => {
+    const later = withClip(element('e1', 'text', 0, 1000, { styleId: 'builtin:text.later' }));
+    expect(check(later, stored)).toBeNull();
+    expect(check(later, resolved())).toMatch(/styleId must be a style this version has/);
+  });
+
+  it('accepts sparse options when stored, and wants every option when resolved', () => {
+    const sparse = withClip(element('e1', 'text', 0, 1000, { options: {} }));
+    expect(check(sparse, stored)).toBeNull();
+    expect(check(sparse, resolved())).toMatch(/options\.[a-zA-Z]+ must be present/);
+    const complete = withClip(element('e1', 'text', 0, 1000, { ...newElementLook('text')! }));
+    expect(check(complete, resolved())).toBeNull();
+  });
+
+  it('refuses an option value its style does not accept when resolved; stored values are plain data', () => {
+    const look = newElementLook('pp')!;
+    const key = Object.keys(look.options)[0]!;
+    const bad = withClip(
+      element('e1', 'pp', 0, 1000, { ...look, options: { ...look.options, [key]: {} as never } }),
+    );
+    expect(check(bad, resolved())).toMatch(new RegExp(`options\\.${key} must be`));
+    // A layout preset's check holds stored values to their styles; this check holds them to plain values.
+    expect(check(bad, stored)).toMatch(
+      new RegExp(`options\\.${key} must be a number, true, false or a text`),
+    );
+  });
+
+  it('wants the file an asset option names among the job’s assets, when resolved', () => {
+    const look = newElementLook('image', FILE)!;
+    const picture = withClip(element('e1', 'image', 0, 1000, look));
+    expect(check(picture, resolved([FILE]))).toBeNull();
+    expect(check(picture, resolved())).toMatch(/options must be a file of the job's assets/);
+    // Stored looks name files a layout preset packs: no list to hold them to.
+    expect(check(picture, stored)).toBeNull();
+  });
+
+  it('refuses a picture or a video that reads the replay, and a counter that cannot', () => {
+    const picture = withClip(
+      element('e1', 'image', 0, 1000, { ...newElementLook('image')!, replay: { inPoint: 2000 } }),
+    );
+    expect(check(picture, stored)).toMatch(
+      /replay must be null: a clip of this type reads nothing of the replay/,
+    );
+    expect(check(picture, resolved())).toMatch(/replay must be null/);
   });
 });

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { EditTimeline } from '../src/edit/edit-timeline.ts';
-import { EDIT_LIMITS } from '../src/edit/limits.ts';
-import { audioTrack, element, media, videoGroup } from './edit-fixtures.ts';
+import { element, media, videoGroup } from './edit-fixtures.ts';
 import { clipOf, idsOf, ok, refused, scenario } from './edit-ops-fixtures.ts';
 
 function locked(timeline: EditTimeline, trackId: string): EditTimeline {
@@ -15,7 +14,7 @@ describe('move', () => {
     const result = ok(scenario(), { op: 'move', clips: ['v1'], delta: 1000, alone: false });
     expect(clipOf(result.timeline, 'v1')!.start).toBe(31_000);
     expect(clipOf(result.timeline, 'm1')!.start).toBe(31_000);
-    expect(result.label).toBe('Move ‘video’');
+    expect(result.label).toBe('Move ‘Video’');
     // The link stays selected, the clip moved last.
     expect(result.select).toEqual(['m1', 'v1']);
   });
@@ -68,7 +67,7 @@ describe('move', () => {
     });
     expect(idsOf(result.timeline, 'cam')).toEqual(['e1', 'v1']);
     expect(idsOf(result.timeline, 'over')).toEqual(['e2']);
-    expect(result.label).toBe('Move ‘text’ to V3');
+    expect(result.label).toBe('Move ‘Text’ to V3');
   });
 
   it('does not move the partner to another track', () => {
@@ -88,13 +87,13 @@ describe('move', () => {
     base.groups = [videoGroup('fx', { name: 'Effects' })];
     base.video[1]!.group = 'fx';
     const result = ok(base, { op: 'move', clips: ['v1'], delta: 0, toTrack: 'over', alone: false });
-    expect(result.label).toBe('Move ‘video’ to V2');
+    expect(result.label).toBe('Move ‘Video’ to V2');
     expect(clipOf(result.timeline, 'v1')).toEqual(clipOf(base, 'v1'));
   });
 
   it('refuses a clip that would run into another, naming it and the track', () => {
     const reason = refused(scenario(), { op: 'move', clips: ['e1'], delta: 7000, alone: false });
-    expect(reason).toBe('‘text’ would run into ‘text’ (on V2)');
+    expect(reason).toBe('‘Text’ would run into ‘Text’ (on V2)');
   });
 
   it('refuses to jump over a clip', () => {
@@ -106,7 +105,7 @@ describe('move', () => {
 
   it('refuses a move before the start of the video', () => {
     expect(refused(scenario(), { op: 'move', clips: ['e1'], delta: -6000, alone: false })).toBe(
-      '‘text’ would start before the beginning of the video',
+      '‘Text’ would start before the beginning of the video',
     );
   });
 
@@ -119,9 +118,7 @@ describe('move', () => {
   it('refuses when the partner sits on a locked track', () => {
     expect(
       refused(locked(scenario(), 'voice'), { op: 'move', clips: ['v1'], delta: 100, alone: false }),
-    ).toBe(
-      '‘Video sound’ is linked to a moving clip, but A2 is locked. Unlock it or unlink first.',
-    );
+    ).toBe('‘clip.mp4’ is linked to a moving clip, but A2 is locked. Unlock it or unlink first.');
   });
 
   it('moves a clip alone even when the partner track is locked', () => {
@@ -132,7 +129,7 @@ describe('move', () => {
     const base = scenario();
     base.audio[1]!.clips.push(media('m2', 40_000, 2000, { name: 'voice-over.wav' }));
     expect(refused(base, { op: 'move', clips: ['v1'], delta: 2020, alone: false })).toBe(
-      '‘Video sound’ (linked, on A2) would run into ‘voice-over.wav’. Unlink it or make room first.',
+      '‘clip.mp4’ (linked, on A2) would run into ‘voice-over.wav’. Unlink it or make room first.',
     );
   });
 
@@ -145,7 +142,7 @@ describe('move', () => {
     base.audio[0]!.clips = [];
     const shifted = ok(base, { op: 'move', clips: ['m1'], delta: 400, alone: true }).timeline;
     expect(refused(shifted, { op: 'move', clips: ['v1'], delta: -200, alone: false })).toBe(
-      '‘video’ would start before the beginning of the video',
+      '‘Video’ would start before the beginning of the video',
     );
   });
 
@@ -200,7 +197,7 @@ describe('nudge', () => {
     const result = ok(scenario(), { op: 'nudge', clips: ['v1'], frames: 1, alone: false });
     expect(clipOf(result.timeline, 'v1')!.start).toBe(30_020);
     expect(clipOf(result.timeline, 'm1')!.start).toBe(30_020);
-    expect(result.label).toBe('Nudge ‘video’');
+    expect(result.label).toBe('Nudge ‘Video’');
     const back = ok(scenario(), { op: 'nudge', clips: ['v1'], frames: -1, alone: true });
     expect(clipOf(back.timeline, 'v1')!.start).toBe(29_980);
   });
@@ -222,7 +219,7 @@ describe('enable and disable', () => {
     const both = ok(scenario(), { op: 'setEnabled', clips: ['v1'], enabled: false, alone: false });
     expect(clipOf(both.timeline, 'v1')!.disabled).toBe(true);
     expect(clipOf(both.timeline, 'm1')!.disabled).toBe(true);
-    expect(both.label).toBe('Disable ‘video’');
+    expect(both.label).toBe('Disable ‘Video’');
     const alone = ok(both.timeline, {
       op: 'setEnabled',
       clips: ['v1'],
@@ -259,7 +256,7 @@ describe('delete', () => {
     expect(clipOf(result.timeline, 'v1')).toBeUndefined();
     expect(clipOf(result.timeline, 'm1')).toBeUndefined();
     expect(result.timeline.links.map((link) => link.id)).toEqual(['link-g1', 'link-g2']);
-    expect(result.label).toBe('Delete ‘video’');
+    expect(result.label).toBe('Delete ‘Video’');
   });
 
   it('with alone keeps the partner without a link', () => {
@@ -280,7 +277,7 @@ describe('delete', () => {
 });
 
 describe('add a clip', () => {
-  const text = element('x', 'custom-text', 20_000, 1000);
+  const text = element('x', 'text', 20_000, 1000);
   const { id: _id, ...newText } = text;
 
   it('adds a clip with a new id', () => {
@@ -289,33 +286,13 @@ describe('add a clip', () => {
     expect(result.select).toHaveLength(1);
   });
 
-  it('adds the sound of a video element, linked, on a new audio track', () => {
-    const { id: _v, ...video } = element('x', 'custom-video', 50_000, 4000);
+  it('adds a video clip alone: its sound is a clip of the file the user places beside it', () => {
+    const { id: _v, ...video } = element('x', 'video', 50_000, 4000);
     const result = ok(scenario(), { op: 'addClip', track: 'cam', clip: video });
-    expect(result.timeline.audio).toHaveLength(3);
-    const added = result.timeline.audio[2]!.clips[0]!;
-    expect(added.kind).toBe('media');
-    expect(result.timeline.links).toHaveLength(4);
-    const link = result.timeline.links.find((candidate) => candidate.clips.includes(added.id))!;
-    expect(link.clips).toHaveLength(2);
-    expect(link.clips).toContain(result.select![0]);
-  });
-
-  it('gives the sound of a disabled video clip the same state', () => {
-    const { id: _v, ...video } = element('x', 'custom-video', 50_000, 4000, { disabled: true });
-    const result = ok(scenario(), { op: 'addClip', track: 'cam', clip: video });
-    expect(result.timeline.audio[2]!.clips[0]!.disabled).toBe(true);
-  });
-
-  it('refuses a video with sound when there is no room for its audio track', () => {
-    const base = scenario();
-    while (base.audio.length < EDIT_LIMITS.audioTracks) {
-      base.audio.push(audioTrack(`extra-${base.audio.length}`, []));
-    }
-    const { id: _v, ...video } = element('x', 'custom-video', 50_000, 4000);
-    expect(refused(base, { op: 'addClip', track: 'cam', clip: video })).toContain(
-      `at most ${EDIT_LIMITS.audioTracks} audio tracks`,
-    );
+    // No sound track and no link come with it.
+    expect(result.timeline.audio).toHaveLength(2);
+    expect(result.timeline.links).toHaveLength(3);
+    expect(result.select).toHaveLength(1);
   });
 
   it('refuses an overlap, a locked track, a clip of the wrong kind and an invalid clip', () => {
@@ -336,9 +313,9 @@ describe('add a clip', () => {
       refused(scenario(), {
         op: 'addClip',
         track: 'over',
-        clip: { ...newText, elementId: 'nope' },
+        clip: { ...newText, type: 'playfield' as never },
       }),
-    ).toContain('invalid');
+    ).toContain('not valid');
   });
 
   it('adds a sound clip', () => {

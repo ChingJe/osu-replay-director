@@ -190,7 +190,9 @@ export function anchorsOf(
 ): LayoutPresetClipTiming {
   const duration = { duration: clip.end - clip.start };
   const candidates = spans(structure);
-  const insideAt = candidates.findIndex((span) => clip.start >= span.start && clip.start < span.end);
+  const insideAt = candidates.findIndex(
+    (span) => clip.start >= span.start && clip.start < span.end,
+  );
   let before: (typeof candidates)[number] | null = null;
   if (insideAt < 0) {
     for (const span of candidates) {
@@ -208,8 +210,14 @@ export function anchorsOf(
   }
   const ends: { time: number; anchor: (offset: number) => ClipAnchor }[] = [];
   if (structure.gameplay !== null) {
-    ends.push({ time: structure.gameplay.playEnd, anchor: (offset) => ({ to: 'playEnd', offset }) });
-    ends.push({ time: structure.gameplay.end, anchor: (offset) => ({ to: 'gameplayEnd', offset }) });
+    ends.push({
+      time: structure.gameplay.playEnd,
+      anchor: (offset) => ({ to: 'playEnd', offset }),
+    });
+    ends.push({
+      time: structure.gameplay.end,
+      anchor: (offset) => ({ to: 'gameplayEnd', offset }),
+    });
   }
   for (const span of insideAt >= 0 ? candidates.slice(insideAt) : candidates) {
     if (insideAt < 0 && span.start < clip.start) continue;

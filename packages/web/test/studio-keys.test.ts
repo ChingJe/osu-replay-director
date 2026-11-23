@@ -6,8 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { matchTimelineKey, setTimelineKeymap, shortcutKeyRefusal } from '../src/keys/shortcuts.ts';
 import { runStudioAction } from '../src/studio/studio-actions.ts';
 import { videoTimeOfBeatmap } from '../src/studio/timeline/playhead.ts';
-import { newState, newTimeline, FACTS } from './project-fixtures.ts';
-import { defaultLayout } from '@ord/core';
+import { editContext, newState, newTimeline, FACTS } from './project-fixtures.ts';
 import { applyEdit } from '@ord/core/edit';
 import type { StudioProject } from '../src/project/project.ts';
 
@@ -99,7 +98,6 @@ describe('the timeline keys', () => {
 describe('the studio’s timeline actions', () => {
   const project = (): StudioProject =>
     ({
-      layout: defaultLayout(),
       timeline: newTimeline(),
       inOut: { in: null, out: null },
     }) as StudioProject;
@@ -210,12 +208,10 @@ describe('the studio’s timeline actions', () => {
     expect(seen).toEqual([400, 2400]);
   });
 
-  it('deselects everything, the element too', () => {
+  it('deselects everything', () => {
     const { base, state } = host();
-    state.selectElement('element-2');
     state.select({ clips: ['results'] });
     runStudioAction({ type: 'deselect' }, base);
-    expect(state.element).toBeNull();
     expect(state.hasSelection).toBe(false);
   });
 
@@ -241,7 +237,7 @@ describe('the studio’s timeline actions', () => {
 describe('where a beatmap time is in the video', () => {
   it('counts the play’s rate, and finds nothing outside the plays', () => {
     const facts = { ...FACTS, play: { ...FACTS.play, clockRate: 1.5 } };
-    const timeline = newTimeline(defaultLayout(), facts);
+    const timeline = newTimeline(undefined, facts);
     const play = timeline.video.flatMap((t) => t.clips).find((c) => c.kind === 'playfield')!;
     if (play.kind !== 'playfield') throw new Error('no play');
     expect(videoTimeOfBeatmap(timeline, play.inPoint + 1500)).toBeCloseTo(play.start + 1000, 6);
@@ -251,10 +247,9 @@ describe('where a beatmap time is in the video', () => {
 
   it('skips a gap left by a cut, a disabled play and a play on a disabled track', () => {
     const timeline = newTimeline();
-    const ctx = { facts: FACTS, frameMs: 20, mediaLengths: new Map(), resolvedRects: new Map() };
+    const ctx = { ...editContext(), frameMs: 20 };
     const split = applyEdit(
       timeline,
-      defaultLayout(),
       { op: 'split', clips: ['playfield-1'], at: 15_000, alone: false },
       ctx,
     );
@@ -262,18 +257,12 @@ describe('where a beatmap time is in the video', () => {
     const main = split.timeline.video.find((t) => t.id === 'playfield')!;
     const [a, b] = main.clips.filter((c) => c.kind === 'playfield');
     if (a?.kind !== 'playfield' || b?.kind !== 'playfield') throw new Error('no plays');
-    const cut = applyEdit(
-      split.timeline,
-      defaultLayout(),
-      { op: 'delete', clips: [b.id], alone: false },
-      ctx,
-    );
+    const cut = applyEdit(split.timeline, { op: 'delete', clips: [b.id], alone: false }, ctx);
     if (!cut.ok) throw new Error(cut.reason);
     expect(videoTimeOfBeatmap(cut.timeline, b.inPoint + 100)).toBeNull();
     expect(videoTimeOfBeatmap(cut.timeline, a.inPoint + 100)).toBeCloseTo(a.start + 100, 6);
     const off = applyEdit(
       cut.timeline,
-      defaultLayout(),
       { op: 'setTrack', track: 'playfield', patch: { disabled: true } },
       ctx,
     );
@@ -283,7 +272,7 @@ describe('where a beatmap time is in the video', () => {
 
   it('stops at the fail of a failed play', () => {
     const facts = { ...FACTS, play: { ...FACTS.play, failTime: 5000, end: 9000 } };
-    const timeline = newTimeline(defaultLayout(), facts);
+    const timeline = newTimeline(undefined, facts);
     expect(videoTimeOfBeatmap(timeline, 4000)).not.toBeNull();
     expect(videoTimeOfBeatmap(timeline, 6000)).toBeNull();
   });

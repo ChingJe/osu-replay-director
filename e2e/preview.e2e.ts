@@ -62,7 +62,7 @@ beforeAll(async () => {
     page,
     true,
     (saved) => {
-      const timeline = scenarioTimeline(saved.project.timeline, saved.project.layout);
+      const timeline = scenarioTimeline(saved.project.timeline);
       start = playStart(timeline);
       return timeline;
     },

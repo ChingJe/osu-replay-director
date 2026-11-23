@@ -160,8 +160,11 @@ export function projectFromParts(
       if (!(error instanceof RangeError)) throw error;
       // The cards and rules applied above stay; the elements have the tracks the default look
       // gives them.
-      timeline = layLayoutPresetTracks(timeline, DEFAULT_PRESET_TRACKS, context.facts.appears)
-        .timeline;
+      timeline = layLayoutPresetTracks(
+        timeline,
+        DEFAULT_PRESET_TRACKS,
+        context.facts.appears,
+      ).timeline;
       warn(
         `The layout preset's tracks were not applied (${error.message}); the elements have their default tracks.`,
       );

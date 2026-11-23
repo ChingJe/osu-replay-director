@@ -3,7 +3,6 @@
  * (both key sets), and the edit points themselves: locked and off tracks have none.
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import { defaultLayout } from '@ord/core';
 import { clipEnd, timelineEnd } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { matchTimelineKey, setTimelineKeymap } from '../src/keys/shortcuts.ts';
@@ -105,7 +104,6 @@ describe('the edit points', () => {
 describe('the studio actions', () => {
   function host(videoTime: number) {
     const state = newState({
-      layout: defaultLayout(),
       timeline: newTimeline(),
       inOut: { in: null, out: null },
     } as StudioProject);

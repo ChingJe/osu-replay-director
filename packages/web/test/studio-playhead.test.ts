@@ -1,13 +1,12 @@
 /** The studio's playhead: it moves the preview, the player follows it, and it follows the preview. */
 import { describe, expect, it, vi } from 'vitest';
-import { defaultLayout } from '@ord/core';
 import { PlanSource } from '../src/studio/plan-source.ts';
 import { StudioPlayhead } from '../src/studio/studio-playhead.ts';
 import type { StudioProject } from '../src/project/project.ts';
 import { FACTS, newState, newTimeline } from './project-fixtures.ts';
 
-function setUp(inOut: { in: number | null; out: number | null }, layout = defaultLayout()) {
-  const project = { layout, timeline: newTimeline(layout), inOut } as StudioProject;
+function setUp(inOut: { in: number | null; out: number | null }) {
+  const project = { timeline: newTimeline(), inOut } as StudioProject;
   const state = newState(project);
   const calls: string[] = [];
   const preview = {

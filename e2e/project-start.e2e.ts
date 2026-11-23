@@ -10,7 +10,8 @@
 import { readFileSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
-import type { PlacedElement, StoredLayoutPreset } from '@ord/core';
+import type { StoredLayoutPreset } from '@ord/core';
+import { elementClipsOf } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
@@ -26,7 +27,7 @@ import {
   addMediaElement,
   openReplayStudio,
   placeElement,
-  selectElement,
+  selectClip,
 } from './studio-elements.ts';
 import { savedWhen } from './timeline-parts.ts';
 import { makeVideo } from './test-videos.ts';
@@ -58,7 +59,6 @@ async function shot(name: string): Promise<void> {
 }
 
 interface Stored {
-  layout: { elements: PlacedElement[] };
   timeline: EditTimeline;
   layoutPresetId: string | null;
 }
@@ -96,8 +96,9 @@ async function keptProject(play: ImportedPlay): Promise<Stored> {
   return stored(play);
 }
 
-const textOf = (elements: readonly PlacedElement[], id: string) =>
-  elements.find((element) => element.id === id)!;
+/** The element clips of type `type` in `timeline`. */
+const clipsOfType = (timeline: EditTimeline, type: string) =>
+  elementClipsOf(timeline).filter((clip) => clip.type === type);
 
 const SAVE = 'dialog[data-dialog="layout-preset-save"]';
 
@@ -143,13 +144,10 @@ describeWithLocalData(
         );
         await openReplayStudio(page, first);
         video = await addMediaElement(launched, path.join(videos, 'Colours.mp4'));
-        await page.click('[data-segmented="option-audio"] [data-value="mix"]');
         text = await addElement(page, 'text');
         await savedWhen(page, (timeline) =>
           [video, text].every((id) =>
-            timeline.video.some((track) =>
-              track.clips.some((clip) => clip.kind === 'element' && clip.elementId === id),
-            ),
+            timeline.video.some((track) => track.clips.some((clip) => clip.id === id)),
           ),
         );
         // The look so far is saved as the layout preset "Base", which makes it the one chosen.
@@ -166,17 +164,20 @@ describeWithLocalData(
         await launched?.close();
       });
 
-      /** The element `id` of the layout preset's layout. */
-      const inPreset = (id: string) => textOf(base.layoutPreset.parts.layout!.elements, id);
+      /** The clip `id` of the layout preset's tracks. */
+      const inPreset = (id: string) =>
+        base.layoutPreset.parts
+          .tracks!.video.flatMap((track) => ('clips' in track ? track.clips : []))
+          .find((clip) => clip.id === id)!;
 
-      it('edits the first play: the text moves and its clip is deleted, which takes it out of the layout', async () => {
-        await selectElement(page, text);
+      it('edits the first play: the text moves and its clip is deleted', async () => {
+        await selectClip(page, text);
         await placeElement(page, text, 111, 222);
         const before = await stored(first);
-        expect(textOf(before.layout.elements, text).rect).toMatchObject({ x: 111, y: 222 });
         const clip = before.timeline.video
           .flatMap((track) => track.clips)
-          .find((entry) => entry.kind === 'element' && entry.elementId === text)!;
+          .find((entry) => entry.id === text)!;
+        expect(clip.kind === 'element' && clip.transform.position.value).toEqual([111, 222]);
         await page.click(`[data-clip="${clip.id}"]`);
         await page.keyboard.press('Delete');
         await savedWhen(
@@ -184,23 +185,20 @@ describeWithLocalData(
           (timeline) =>
             !timeline.video.some((track) => track.clips.some((entry) => entry.id === clip.id)),
         );
-        // With its last clip the element left the layout (it is not "in the video" any more).
-        const edited = await stored(first);
-        expect(edited.layout.elements.some((element) => element.id === text)).toBe(false);
-        expect(inPreset(text).rect).not.toMatchObject({ x: 111, y: 222 });
+        // The layout preset keeps the text as it was saved.
+        expect(clipsOfType((await stored(first)).timeline, 'text')).toEqual([]);
+        expect(inPreset(text).transform.position.value).not.toEqual([111, 222]);
       });
 
       it('lays a play never opened out as the layout preset was saved, not as the first one was edited', async () => {
         await openReplayStudio(page, second);
         const project = await keptProject(second);
         expect(project.layoutPresetId).toBe(`layoutPreset:${base.id}`);
-        expect(textOf(project.layout.elements, text).rect).toEqual(inPreset(text).rect);
-        // The text's clip, deleted in the first play, is on the second one's time line.
-        expect(
-          project.timeline.video.some((track) =>
-            track.clips.some((clip) => clip.kind === 'element' && clip.elementId === text),
-          ),
-        ).toBe(true);
+        // The text's clip, deleted in the first play, is on the second one's time line as saved.
+        const texts = clipsOfType(project.timeline, 'text');
+        expect(texts).toHaveLength(1);
+        expect(texts[0]!.transform).toEqual(inPreset(text).transform);
+        expect(texts[0]!.options).toEqual(inPreset(text).options);
         // The video's sound is linked to it, as saved.
         expect(project.timeline.links.length).toBeGreaterThan(0);
         const status = await page.textContent('[data-studio="status"]');
@@ -212,7 +210,7 @@ describeWithLocalData(
       it('keeps the first play as it was edited when it is opened again', async () => {
         await openReplayStudio(page, first);
         const project = await stored(first);
-        expect(project.layout.elements.some((element) => element.id === text)).toBe(false);
+        expect(clipsOfType(project.timeline, 'text')).toEqual([]);
         expect(await page.textContent('[data-studio="status"]')).toContain('edited');
       });
 
@@ -250,7 +248,7 @@ describeWithLocalData(
         await openReplayStudio(page, third);
         const project = await keptProject(third);
         expect(project.layoutPresetId).toBeNull();
-        expect(project.layout.elements.some((element) => element.id === text)).toBe(false);
+        expect(clipsOfType(project.timeline, 'text')).toEqual([]);
         await page.waitForFunction(() =>
           [...document.querySelectorAll('.toast')].some((toast) =>
             toast.textContent?.includes(

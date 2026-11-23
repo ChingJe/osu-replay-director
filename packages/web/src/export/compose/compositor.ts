@@ -24,7 +24,7 @@
 
 import { playEnd } from '@ord/core/edit';
 import { referenceScale } from '@ord/core';
-import type { Anchor, ComponentTheme, LayoutRect, SceneData, SceneKind } from '@ord/core';
+import type { ComponentTheme, LayoutRect, SceneData, SceneKind } from '@ord/core';
 import { clipLayers } from '@ord/core/edit';
 import type {
   ClipLayer,

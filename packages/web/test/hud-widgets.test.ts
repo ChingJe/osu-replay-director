@@ -6,7 +6,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   CLASSIC_THEME,
-  BUILTIN_ELEMENTS,
   BUILTIN_STYLES,
   ELEMENT_TYPE_INFO,
   NO_KEYS,
@@ -14,8 +13,9 @@ import {
   toFrameRect,
 } from '@ord/core';
 import type { KeyRecord, PlayRecord } from '@ord/core';
+import { elementClipsOf } from '@ord/core/edit';
 import { applyHudRecords, createHudRecords } from '../src/playback/hud-records.ts';
-import { Hud, defaultVideoLook } from '../src/render/hud/hud.ts';
+import { Hud } from '../src/render/hud/hud.ts';
 import { placeInBox } from '../src/render/hud/placement.ts';
 import { HUD_STYLE_IDS } from '../src/render/hud/hud-styles.ts';
 import { HIT_ERROR_FADE_MS } from '../src/render/hud/hit-error-timing.ts';
@@ -23,13 +23,15 @@ import { widgetColours } from '../src/render/hud/widget.ts';
 import { computeLayout } from '../src/render/layout.ts';
 import type { SkinTextures } from '../src/render/skin-textures.ts';
 import type { HudState } from '../src/render/types.ts';
+import { soloLookOf } from './hud-look.ts';
+import { newTimeline } from './project-fixtures.ts';
 import tokensCss from '../src/ui/tokens.css?raw';
 
 const WINDOWS = { hit300: 31.5, hit100: 75.5, hit50: 119.5, missAfter: 121 };
 const FULL_HD = { frame: computeLayout(1920, 1080), resolution: 1 };
 
-/** The application's widgets of the default layout, with their boxes and visibility. */
-const WIDGETS = BUILTIN_ELEMENTS.filter((element) => element.rect !== null);
+/** The clips of the default look that have a box of their own. */
+const WIDGETS = elementClipsOf(newTimeline()).filter((clip) => clip.transform.rect !== null);
 
 const STATE: HudState = {
   score: 123456,
@@ -59,30 +61,8 @@ describe('the HUD widgets by default', () => {
     font: () => new Map(),
   } as unknown as SkinTextures;
 
-  it("shows the key overlay, the hit error bar and the judgement counts, not the widgets' score, accuracy and combo", () => {
-    const hud = new Hud(textures, defaultSkinIni(), WINDOWS);
-    // The widgets are stacked after the skin's elements, in this order, the information widgets
-    // after them.
-    // Each element is held by a container the layout places; it shows or hides itself.
-    const children = hud.container.children;
-    const widgets = children.slice(-14, -8).map((child) => child.children[0]!.visible);
-    expect(widgets).toEqual([true, true, true, false, false, false]);
-    expect(WIDGETS.slice(0, 6).map((element) => element.id)).toEqual([
-      'keys',
-      'hitError',
-      'judgements',
-      'score',
-      'accuracy',
-      'combo',
-    ]);
-  });
-
-  it("draws every style of core's built-in elements but the playfield's", () => {
-    for (const element of BUILTIN_ELEMENTS) {
-      if (element.type === 'playfield') continue;
-      expect(HUD_STYLE_IDS).toContain(element.styleId);
-    }
-    // And every element style core has (the scenes are drawn by the scene views).
+  it('draws every style core has for the elements of the video', () => {
+    // Every element style core has (the scenes are drawn by the scene views).
     const elementStyles = BUILTIN_STYLES.styles.filter(
       (style) =>
         style.type !== 'playfield' &&
@@ -90,34 +70,35 @@ describe('the HUD widgets by default', () => {
         !style.id.startsWith('builtin:results.'),
     );
     expect([...HUD_STYLE_IDS].sort()).toEqual(elementStyles.map((style) => style.id).sort());
+    // The styles of the default look's clips are among them.
+    for (const clip of WIDGETS) expect(HUD_STYLE_IDS).toContain(clip.styleId);
   });
 
-  it("are placed at the layout editor's default positions, scaled with the frame", () => {
-    const hud = new Hud(textures, defaultSkinIni(), WINDOWS);
+  it("are placed at the default look's positions, scaled with the frame", () => {
+    const hud = new Hud(textures, defaultSkinIni(), WINDOWS, soloLookOf(['keys']));
     hud.layout(FULL_HD);
-    const keys = hud.container.children.at(-14)!;
+    hud.update(STATE, 0);
+    const keys = hud.container.children[0]!;
     expect([keys.x, keys.y, keys.scale.x]).toEqual([1832, 380, 1]);
     hud.layout({ frame: computeLayout(1280, 720), resolution: 2 });
+    hud.update(STATE, 1);
     expect(keys.x).toBeCloseTo((1832 * 1280) / 1920, 9);
     expect(keys.y).toBeCloseTo(380 * (720 / 1080), 9);
     expect(keys.scale.x).toBeCloseTo(720 / 1080, 9);
   });
 
   it("places an element drawn by a style pack in its rectangle, as a widget's: where and how big", () => {
-    const base = defaultVideoLook();
     for (const rect of [
       { x: 24, y: 24, width: 460, height: 14 },
       { x: 300, y: 200, width: 700, height: 28 },
       { x: 40, y: 500, width: 230, height: 70 },
     ]) {
-      const elements = base.layout.elements.map((element) =>
-        element.id === 'health'
-          ? { ...element, styleId: 'builtin:health.classic', visible: true, rect }
-          : element,
-      );
-      const look = { ...base, layout: { ...base.layout, elements } };
+      const look = soloLookOf(['health'], {
+        health: { styleId: 'builtin:health.classic', options: {}, rect },
+      });
       const hud = new Hud(textures, defaultSkinIni(), WINDOWS, look);
       hud.layout(FULL_HD);
+      hud.update(STATE, 0);
       const expected = placeInBox(
         { frameWidth: 1920, frameHeight: 1080, rect, anchor: 'auto', rotation: 0 },
         { width: 460, height: 14 },
@@ -131,19 +112,19 @@ describe('the HUD widgets by default', () => {
           child.scale.y === expected.scaleY,
       );
       expect(placed, JSON.stringify(rect)).toHaveLength(1);
-      expect(hud.boxes(FULL_HD.frame).get('health')).toEqual(rect);
+      expect(hud.drawn(FULL_HD.frame)[0]!.box).toEqual(rect);
     }
   });
 
   it('keep their distance from the nearest edge or the centre on a frame of another shape', () => {
-    const rectOf = (id: string) => WIDGETS.find((element) => element.id === id)!.rect!;
+    const rectOf = (type: string) => WIDGETS.find((clip) => clip.type === type)!.transform.rect!;
     // 4:3 at 1440x1080: the same scale, 480 pixels narrower.
     expect(toFrameRect(rectOf('keys'), 1440, 1080).x).toBe(1832 - 480);
     expect(toFrameRect(rectOf('hitError'), 1440, 1080).x).toBe(625 - 240);
-    expect(toFrameRect(rectOf('combo'), 1440, 1080).x).toBe(24);
+    expect(toFrameRect(rectOf('leaderboard'), 1440, 1080).x).toBe(24);
     // Every default widget stays inside the frame.
-    for (const { rect } of WIDGETS) {
-      if (rect === null) continue;
+    for (const { transform } of WIDGETS) {
+      const rect = transform.rect!;
       for (const [width, height] of [
         [1440, 1080],
         [2560, 1080],

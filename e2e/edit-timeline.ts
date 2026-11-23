@@ -3,13 +3,28 @@
  * (`ProgramSettings`: cards, kept parts, the failure screen) for a play whose facts the
  * test knows, made as the page makes a job's (`bridgeTimeline`).
  */
-import type { ExportJob } from '../packages/core/src/index.ts';
-import { clipEnd } from '../packages/core/src/edit/clips.ts';
-import type { EditTimeline, VideoClip } from '../packages/core/src/edit/edit-timeline.ts';
+import { BUILTIN_STYLES, defaultOptions } from '../packages/core/src/index.ts';
+import type { AssetRef, ExportJob, LayoutRect, OptionValues } from '../packages/core/src/index.ts';
+import { clipEnd, REPLAY_ELEMENT_TYPES } from '../packages/core/src/edit/clips.ts';
+import { elementClipsOf } from '../packages/core/src/edit/element-look.ts';
+import type {
+  EditTimeline,
+  ElementClip,
+  ElementClipType,
+  MediaAudioClip,
+  VideoClip,
+} from '../packages/core/src/edit/edit-timeline.ts';
+import { editTimelineProblem } from '../packages/core/src/edit/check-edit-timeline.ts';
+import {
+  CLIP_DEFAULTS,
+  restingTransform,
+  videoTrack,
+} from '../packages/core/src/edit/element-tracks.ts';
+import { applyEdit } from '../packages/core/src/edit/ops/apply-edit.ts';
+import type { EditContext, TimelineEdit } from '../packages/core/src/edit/ops/timeline-edit.ts';
+import type { LayoutPresetTracks } from '../packages/core/src/edit/preset-tracks.ts';
 import type { PlayFacts } from '../packages/core/src/edit/play-facts.ts';
-import { buildEditTimeline } from '../packages/core/src/edit/build-timeline.ts';
 import { DEFAULT_TIMELINE_RULES } from '../packages/core/src/edit/rules.ts';
-import type { TimelineRules } from '../packages/core/src/edit/rules.ts';
 import { programTimeline } from '../test-support/program-settings.ts';
 import type { ProgramClip, ProgramSettings } from '../test-support/program-settings.ts';
 
@@ -43,16 +58,17 @@ export function syntheticFacts(change: {
 }
 
 /**
- * The edit time line of `program` for a play with `facts`, drawn as `job` draws (its layout and
- * frame rate).
+ * The edit time line of `program` for a play with `facts`, on the default look's tracks, at the
+ * frame rate `job` is drawn at.
  */
 export function editTimelineOf(
   program: Readonly<ProgramSettings>,
   job: Pick<ExportJob, 'look' | 'video'>,
   facts: PlayFacts = SYNTHETIC_FACTS,
+  tracks?: Readonly<LayoutPresetTracks>,
 ): EditTimeline {
   return programTimeline(program, {
-    layout: job.look.layout,
+    ...(tracks === undefined ? {} : { tracks }),
     facts,
     frameMs: 1000 / job.video.fps,
   });
@@ -126,99 +142,206 @@ export function programClipsOf(timeline: Readonly<EditTimeline>): ProgramClip[] 
   return clips;
 }
 
-/** What `withLayout` may make differently from the job's own time line. */
-export interface RelayoutOptions {
-  /** The play's facts, when the job is for another play than its time line is (the time line is then made new). */
-  facts?: PlayFacts;
-  /** Rules over those the job's cards show (for example results the job has none of). */
-  rules?: Partial<TimelineRules>;
-}
-
-/**
- * `job` with its layout changed by `change`, and the element tracks (their clips, sounds, folders
- * and links) made again for the new layout over the same cards and play. For a job whose time line
- * has one play clip: the cards and the failure are read from its playfield and cards tracks, which
- * must come out the same (in time) when made again. With `options.facts` the whole time line is made new.
- */
-export function withLayout(
-  job: Readonly<ExportJob>,
-  change: (layout: ExportJob['look']['layout']) => void,
-  options: RelayoutOptions = {},
-): ExportJob {
-  const copy = structuredClone(job) as ExportJob;
-  change(copy.look.layout);
-  const old = copy.timeline;
-  const structure = structureClipsOf(old);
-  if (structure.length === 0) throw new Error('The time line has no playfield or cards');
-  const plays = structure.filter((clip) => clip.kind === 'playfield');
-  const play = plays[0];
-  if (plays.length !== 1 || play?.kind !== 'playfield') {
-    throw new Error('Only a time line with one play clip can be laid out again');
-  }
-  const fail = structure.find((clip) => clip.kind === 'fail');
-  const card = (scene: string): { enabled: boolean; duration: number } => {
-    const clip = structure.find((entry) => entry.kind === 'scene' && entry.scene === scene);
-    return clip?.kind === 'scene'
-      ? { enabled: true, duration: clip.duration }
-      : { enabled: false, duration: 5000 };
-  };
-  const music = old.audio.find((track) => track.id === 'card-music')?.clips ?? [];
-  const rules: TimelineRules = {
-    ...DEFAULT_TIMELINE_RULES,
-    intro: {
-      playerCard: card('playerCard'),
-      beatmapCard: card('beatmapCard'),
-      music: music.some((clip) => clip.start === 0) ? 'preview' : 'none',
-    },
-    outro: {
-      results: card('results'),
-      music: music.some((clip) => clip.id === 'results-music') ? 'continue' : 'none',
-    },
-    failure: {
-      ...DEFAULT_TIMELINE_RULES.failure,
-      style: fail?.kind === 'fail' ? fail.style : DEFAULT_TIMELINE_RULES.failure.style,
-      effectMs: fail?.kind === 'fail' ? fail.duration : DEFAULT_TIMELINE_RULES.failure.effectMs,
-    },
-    ...options.rules,
-  };
-  const facts: PlayFacts = options.facts ?? {
+/** The play's facts as the time line of `job` says them (one play clip; the fail effect follows it). */
+function factsOfTimeline(timeline: Readonly<EditTimeline>): PlayFacts {
+  const clips = timeline.video.flatMap((track) => track.clips);
+  const play = clips.find((clip) => clip.kind === 'playfield');
+  if (play?.kind !== 'playfield') throw new Error('The time line has no play clip');
+  return {
     play: {
       start: play.inPoint,
       end: play.outPoint,
-      failTime: fail === undefined ? null : play.outPoint,
-      clockRate: old.clockRate,
+      failTime: clips.some((clip) => clip.kind === 'fail') ? play.outPoint : null,
+      clockRate: timeline.clockRate,
     },
     previewTime: -1,
     songLength: 3_600_000,
     appears: {},
   };
-  const fresh = buildEditTimeline({ rules, layout: copy.look.layout, tracks: null, facts });
-  if (options.facts !== undefined) {
-    copy.timeline = fresh;
-    return copy;
-  }
-  const spans = (clips: readonly VideoClip[] | undefined): string[] =>
-    (clips ?? []).map(
-      (clip) => `${clip.kind}@${clip.start.toFixed(3)}-${clipEnd(clip, old.clockRate).toFixed(3)}`,
-    );
-  if (spans(structureClipsOf(fresh)).join() !== spans(structure).join()) {
-    throw new Error('The cards and the play could not be made again from their own clips');
-  }
-  const structural = (id: string): boolean => !id.startsWith('element-');
-  copy.timeline = {
-    ...old,
-    video: fresh.video.map((track) =>
-      structural(track.id) ? (old.video.find((entry) => entry.id === track.id) ?? track) : track,
-    ),
-    audio: [
-      ...old.audio.filter((track) => structural(track.id)),
-      ...fresh.audio.filter((track) => !structural(track.id)),
-    ],
-    groups: fresh.groups,
-    links: [
-      ...old.links.filter((link) => !link.id.startsWith('link-element-')),
-      ...fresh.links.filter((link) => link.id.startsWith('link-element-')),
-    ].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)),
+}
+
+/** What a test's edits of an export job's time line need: the built-in styles and no known files. */
+function editContextOf(timeline: Readonly<EditTimeline>, job: Readonly<ExportJob>): EditContext {
+  return {
+    styles: BUILTIN_STYLES,
+    boxOnStyleChange: () => 'keep',
+    facts: factsOfTimeline(timeline),
+    frameMs: 1000 / job.video.fps,
+    mediaLengths: new Map(),
+    resolvedRects: new Map(),
   };
+}
+
+/** `job` with `edits` applied to its time line in order, as the studio applies them; throws when one is refused. */
+export function withEdits(job: Readonly<ExportJob>, ...edits: TimelineEdit[]): ExportJob {
+  const copy = structuredClone(job) as ExportJob;
+  for (const edit of edits) {
+    const result = applyEdit(copy.timeline, edit, editContextOf(copy.timeline, copy));
+    if (!result.ok) throw new Error(`${edit.op}: ${result.reason}`);
+    copy.timeline = result.timeline;
+  }
   return copy;
+}
+
+/** What `withPlacedMedia` puts: a picture or a video of `asset` over the whole play, with its sound. */
+export interface PlacedFile {
+  kind: 'picture' | 'video';
+  asset: AssetRef;
+  /** The box in the reference frame; null: the style's own place. */
+  rect?: LayoutRect | null;
+  /** Option values over the style's defaults. */
+  options?: OptionValues;
+  /** The sound tracks of the file to play (none: silent). */
+  sounds?: readonly number[];
+  /** File ms the clip starts at. */
+  inPoint?: number;
+}
+
+/**
+ * `job` with the file `file` placed on its time line as the Media tab does: a clip over the whole
+ * play (a track of its own) and, for each of `file.sounds`, a linked sound clip. The file is
+ * added to the job's assets.
+ */
+export function withPlacedMedia(job: Readonly<ExportJob>, file: PlacedFile): ExportJob {
+  const { play, start } = (() => {
+    const clip = job.timeline.video
+      .flatMap((track) => track.clips)
+      .find((entry) => entry.kind === 'playfield');
+    if (clip?.kind !== 'playfield') throw new Error('The time line has no play clip');
+    return { play: clip, start: clip.start };
+  })();
+  const duration = clipEnd(play, job.timeline.clockRate) - start;
+  const placed = withEdits(job, {
+    op: 'placeMedia',
+    item: {
+      kind: file.kind,
+      asset: file.asset,
+      rect: file.rect ?? null,
+      options: file.options ?? {},
+      inPoint: file.inPoint ?? 0,
+      duration,
+      sounds: (file.sounds ?? []).map((stream) => ({ stream })),
+    },
+    at: start,
+    track: null,
+    params: {
+      rules: DEFAULT_TIMELINE_RULES,
+      gameplayBackground: { dim: 0, blur: 0, colour: null },
+    },
+  });
+  placed.look.assets = [
+    ...placed.look.assets.filter((entry) => entry.sha256 !== file.asset.sha256),
+    file.asset,
+  ];
+  return placed;
+}
+
+/** A clip of an element of the time line the tests make by hand. */
+export interface JobElement {
+  /** The track's id and name; the clip's id is `<id>-clip`. */
+  id: string;
+  type: ElementClipType;
+  styleId: string;
+  options: OptionValues;
+  /** The box; null (the default): the style's own place. */
+  rect?: LayoutRect | null;
+  rotation?: number;
+  opacity?: number;
+  /** How long the clip lasts, video ms; the whole play when left out. */
+  duration?: number;
+}
+
+/**
+ * `job` with a track for each of `elements`, over every track of the time line, each with one
+ * clip from the start of the play to its end (the replay-reading ones read the play).
+ */
+export function withElementClips(
+  job: Readonly<ExportJob>,
+  elements: readonly JobElement[],
+): ExportJob {
+  const copy = structuredClone(job) as ExportJob;
+  const play = copy.timeline.video
+    .flatMap((track) => track.clips)
+    .find((clip) => clip.kind === 'playfield');
+  if (play?.kind !== 'playfield') throw new Error('The time line has no play clip');
+  const whole = clipEnd(play, copy.timeline.clockRate) - play.start;
+  for (const element of elements) {
+    const transform = restingTransform(element.rect ?? null);
+    transform.rotation.value = element.rotation ?? 0;
+    transform.opacity.value = element.opacity ?? 1;
+    const clip: ElementClip = {
+      id: `${element.id}-clip`,
+      kind: 'element',
+      start: play.start,
+      ...CLIP_DEFAULTS,
+      type: element.type,
+      styleId: element.styleId,
+      // A job's options are all given: the ones left out take the style's defaults.
+      options: {
+        ...defaultOptions(BUILTIN_STYLES.get(element.styleId)?.options ?? []),
+        ...element.options,
+      },
+      anchor: 'auto',
+      duration: element.duration ?? whole,
+      replay: REPLAY_ELEMENT_TYPES.includes(element.type) ? { inPoint: play.inPoint } : null,
+      media: { inPoint: 0, speed: 1 },
+      transform,
+    };
+    copy.timeline.video.push(videoTrack(element.id, element.id, [clip]));
+  }
+  return copy;
+}
+
+/** Why the time line of `job` is not a valid one for an export of the application's own styles; null when it is. */
+export function jobTimelineProblem(job: Readonly<ExportJob>): string | null {
+  return editTimelineProblem(job.timeline, {
+    looks: 'resolved',
+    styles: BUILTIN_STYLES,
+    assets: job.look.assets,
+  });
+}
+
+/** The sound clips of the file linked to the video clip `clipId` (a video's sound), in audio track order. */
+export function soundsOf(timeline: Readonly<EditTimeline>, clipId: string): MediaAudioClip[] {
+  const link = timeline.links.find((entry) => entry.clips.includes(clipId));
+  if (link === undefined) return [];
+  return timeline.audio
+    .flatMap((track) => track.clips)
+    .filter(
+      (clip): clip is MediaAudioClip => clip.kind === 'media' && link.clips.includes(clip.id),
+    );
+}
+
+/**
+ * `job` without the clips `ids` (and the sound clips linked to them), as deleting them leaves the
+ * time line; the links left with one clip go.
+ */
+export function withoutClips(job: Readonly<ExportJob>, ids: ReadonlySet<string>): ExportJob {
+  const copy = structuredClone(job) as ExportJob;
+  const timeline = copy.timeline;
+  const gone = new Set(ids);
+  // A video clip's sound clips go with it (a sound clip alone goes without the picture).
+  const sounds = new Set(timeline.audio.flatMap((track) => track.clips.map((clip) => clip.id)));
+  for (const link of timeline.links) {
+    if (link.clips.some((clip) => ids.has(clip) && !sounds.has(clip))) {
+      for (const clip of link.clips) if (sounds.has(clip)) gone.add(clip);
+    }
+  }
+  for (const track of timeline.video) track.clips = track.clips.filter((c) => !gone.has(c.id));
+  for (const track of timeline.audio) track.clips = track.clips.filter((c) => !gone.has(c.id));
+  timeline.links = timeline.links
+    .map((link) => ({ ...link, clips: link.clips.filter((clip) => !gone.has(clip)) }))
+    .filter((link) => link.clips.length >= 2);
+  return copy;
+}
+
+/** What each element clip of `job` is drawn as, in time line order, without its id and times. */
+export function elementLooksOf(job: Readonly<ExportJob>) {
+  return elementClipsOf(job.timeline).map(({ type, styleId, options, transform, anchor }) => ({
+    type,
+    styleId,
+    options,
+    transform,
+    anchor,
+  }));
 }

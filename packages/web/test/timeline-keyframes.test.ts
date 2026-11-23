@@ -5,7 +5,6 @@
  * (presets, shapes, handles).
  */
 import { describe, expect, it } from 'vitest';
-import { defaultLayout } from '@ord/core';
 import { CURVE_PRESETS } from '@ord/core/edit';
 import type { EditTimeline, VideoClip } from '@ord/core/edit';
 import { keyDrag } from '../src/studio/timeline/key-drag.ts';
@@ -42,7 +41,6 @@ const FRAME = 1000 / 60;
 
 function project(): StudioProject {
   return {
-    layout: defaultLayout(),
     theme: null,
     scenes: {} as StudioProject['scenes'],
     timeline: newTimeline(),
@@ -50,7 +48,6 @@ function project(): StudioProject {
     loudness: null,
     ...SKIN_LOOK,
     layoutPresetId: null,
-    edited: false,
     thumbnail: {} as StudioProject['thumbnail'],
     media: [],
     youtube: {} as StudioProject['youtube'],
@@ -137,8 +134,7 @@ describe('the time of a keyframe', () => {
   it('keeps a key added past a clip that ends between frames on the last frame inside it', () => {
     // At 1.4× the play's clip is 428.57 frames long: its end is not on the grid.
     const facts = { ...FACTS, play: { ...FACTS.play, clockRate: 1.4 } };
-    const layout = defaultLayout();
-    const state = newState({ ...project(), layout, timeline: newTimeline(layout, facts) }, facts);
+    const state = newState({ ...project(), timeline: newTimeline(undefined, facts) }, facts);
     const clip = clips(state.timeline).find((entry) => entry.kind === 'playfield')!;
     const owner: KeyOwner = { id: clip.id };
     const end = keySpan(state.timeline, owner).end;

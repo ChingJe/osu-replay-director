@@ -5,10 +5,18 @@ import {
   withScenePack,
 } from '../../../test-support/export-job.ts';
 import { checkExportJob, validateStylePack } from '../src/index.ts';
-import type { ExportJob, InstalledStylePack, PlacedElement } from '../src/index.ts';
+import type { ExportJob, InstalledStylePack } from '../src/index.ts';
+import type { ElementClip } from '../src/edit/edit-timeline.ts';
 import { examplePack } from './style-pack-fixtures.ts';
 
 const SHA = 'a'.repeat(64);
+
+/** The combo clip of a job's time line. */
+function comboClip(job: ExportJob): ElementClip {
+  return job.timeline.video
+    .flatMap((track) => track.clips)
+    .find((clip): clip is ElementClip => clip.kind === 'element' && clip.type === 'combo')!;
+}
 
 /** The sample job with its combo in the pop counter pack. */
 function jobWithPack(): ExportJob {
@@ -17,9 +25,7 @@ function jobWithPack(): ExportJob {
   const result = validateStylePack(manifest, ['style.json']);
   if (!result.ok) throw new Error('the example is not sound');
   const pack: InstalledStylePack = { sha256: SHA, manifest, needs: result.pack.needs };
-  const combo = job.look.layout.elements.find(
-    (element) => element.type === 'combo',
-  ) as PlacedElement;
+  const combo = comboClip(job);
   combo.styleId = manifest.id;
   combo.options = {
     size: 64,
@@ -43,14 +49,14 @@ describe('the style packs of an export job', () => {
   it('refuses a style that no pack of the job gives', () => {
     const job = jobWithPack();
     job.look.stylePacks = [];
-    expect(checkExportJob(job)).toMatch(/^look\.layout\./);
+    expect(checkExportJob(job)).toMatch(/^timeline\.video\[\d+\]\.clips\[0\]\.styleId/);
   });
 
   it('refuses a pack the layout does not use', () => {
     const job = sampleExportJob();
     job.look.stylePacks = jobWithPack().look.stylePacks;
     expect(checkExportJob(job)).toBe(
-      'look.stylePacks must be only packs the layout or the scenes use (example:combo.pop is not used)',
+      'look.stylePacks must be only packs the clips or the scenes use (example:combo.pop is not used)',
     );
   });
 
@@ -92,11 +98,11 @@ describe('the style packs of an export job', () => {
     expect(checkExportJob(manifest)).toMatch(/^look\.stylePacks\[0\]\.manifest/);
   });
 
-  it("refuses a layout with a pack style whose options are not the pack's", () => {
+  it("refuses a clip with a pack style whose options are not the pack's", () => {
     const job = jobWithPack();
-    const combo = job.look.layout.elements.find((element) => element.type === 'combo')!;
+    const combo = comboClip(job);
     combo.options = { ...combo.options, popMs: 5 };
-    expect(checkExportJob(job)).toMatch(/^look\.layout\./);
+    expect(checkExportJob(job)).toMatch(/^timeline\.video\[\d+\]\.clips\[0\]\.options/);
   });
 });
 
@@ -120,7 +126,7 @@ describe('the style packs of a job’s scenes', () => {
     const unused = jobWithScenePack();
     unused.look.scenes.playerCard = sampleExportJob().look.scenes.playerCard;
     expect(checkExportJob(unused)).toBe(
-      'look.stylePacks must be only packs the layout or the scenes use (example:playerCard.plain is not used)',
+      'look.stylePacks must be only packs the clips or the scenes use (example:playerCard.plain is not used)',
     );
     const wrong = jobWithScenePack();
     wrong.look.scenes.results = { ...wrong.look.scenes.playerCard };
@@ -178,7 +184,7 @@ describe('the files of a job’s scene cards', () => {
     job.look.assets = [{ sha256: PICTURE, type: 'png', name: 'card.png' }];
     job.look.scenes.results.options = { ...job.look.scenes.results.options, picture: '' };
     expect(checkExportJob(job)).toBe(
-      'look.assets[0] must be a file the layout, a scene or a sound clip uses',
+      'look.assets[0] must be a file a clip, a scene or a sound clip uses',
     );
   });
 });
