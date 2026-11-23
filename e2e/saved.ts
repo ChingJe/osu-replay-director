@@ -3,7 +3,7 @@
 // helper has the page write what is waiting first (the test build exposes `__ordTestFlush`).
 import { newProjectId } from '@ord/core';
 import type { PlacedElement, ProjectMeta, StoredLayoutPreset } from '@ord/core';
-import type { EditTimeline } from '@ord/core/edit';
+import type { EditTimeline, VideoTrack } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { parsePrefs } from '../packages/web/src/prefs/prefs.ts';
 import { invoke, until } from './launch.ts';
@@ -142,4 +142,9 @@ export async function layoutPresetNamed(
     options,
   );
   return found!;
+}
+
+/** The video track `id` of `timeline`; the track must exist. */
+export function trackOf(timeline: EditTimeline, id: string): VideoTrack {
+  return timeline.video.find((track) => track.id === id)!;
 }

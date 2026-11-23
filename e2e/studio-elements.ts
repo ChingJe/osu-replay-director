@@ -5,6 +5,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { ExportJob, PlacedElement } from '@ord/core';
+import type { ElementClip } from '@ord/core/edit';
 import type { ElectronApplication, Page } from 'playwright';
 import { makeZip } from '../test-support/archives.ts';
 import { answerImportDialog, invoke } from './launch.ts';
@@ -206,4 +207,15 @@ export async function selectElement(page: Page, id: string): Promise<void> {
   await page.waitForSelector('[data-studio="selection"]:not([hidden])');
   // The panel of the element is drawn on the next frame.
   await page.waitForSelector('[data-studio="inspector"] [data-field="transform-opacity"]');
+}
+
+/** The clip of the element `id` as the project the page keeps has it; throws when it has none. */
+export async function savedElementClip(page: Page, id: string): Promise<ElementClip> {
+  const { timeline } = (await savedProject(page)).project;
+  for (const track of timeline.video) {
+    for (const clip of track.clips) {
+      if (clip.kind === 'element' && clip.elementId === id) return clip;
+    }
+  }
+  throw new Error('The element has no clip');
 }

@@ -15,9 +15,8 @@ import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { sleep } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForPreview } from './preview-rig.ts';
-import { savedProject } from './saved.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
-import { addElement, choosePicture } from './studio-elements.ts';
+import { addElement, choosePicture, savedElementClip } from './studio-elements.ts';
 import { ffmpeg } from './test-videos.ts';
 import { rulerBox, xOfTime } from './timeline-parts.ts';
 
@@ -30,17 +29,6 @@ const BOX = { x: 100, y: 200, width: 960, height: 540 };
 let launched: LaunchedApp;
 let page: Page;
 let id: string;
-
-/** The element's clip as the project the page keeps has it. */
-async function clipOf(): Promise<ElementClip> {
-  const { timeline } = (await savedProject(page)).project;
-  for (const track of timeline.video) {
-    for (const clip of track.clips) {
-      if (clip.kind === 'element' && clip.elementId === id) return clip;
-    }
-  }
-  throw new Error('The element has no clip');
-}
 
 /** One reading of the picture: the frame number it holds (-1 when no block reads clearly) and the preview's time. */
 interface Reading {
@@ -197,7 +185,7 @@ afterAll(async () => {
 
 describeWithFfmpeg('a video element in the preview around a seek', () => {
   it('stays on the frame it showed until the new time is decoded, then plays on from it', async () => {
-    const clip = await clipOf();
+    const clip = await savedElementClip(page, id);
     const mediaAt = (previewMs: number): number => previewMs - clip.start + clip.media.inPoint;
     // Paused at one second into the video, then playing.
     await seekClip(clip, 1000);
@@ -255,7 +243,7 @@ describeWithFfmpeg('a video element in the preview around a seek', () => {
   }, 120_000);
 
   it('shows the frame of the new time when the seek is made while paused', async () => {
-    const clip = await clipOf();
+    const clip = await savedElementClip(page, id);
     const mediaAt = (previewMs: number): number => previewMs - clip.start + clip.media.inPoint;
     await startReading();
     for (const ms of [17_300, 2200, 2230, 20_100]) {

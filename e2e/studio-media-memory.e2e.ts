@@ -6,7 +6,6 @@
 // whatever the limit was, before and after the frames were let go of and decoded again.
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
-import type { ElementClip } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
@@ -14,8 +13,7 @@ import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForPlayback } from './player.ts';
 import { FRAME_MS, onFrameGrid, previewHash, waitForPreview } from './preview-rig.ts';
-import { savedProject } from './saved.ts';
-import { addElement, choosePicture, openAutoStudio } from './studio-elements.ts';
+import { addElement, choosePicture, openAutoStudio, savedElementClip } from './studio-elements.ts';
 import { ffmpeg } from './test-videos.ts';
 import { rulerBox, xOfTime } from './timeline-parts.ts';
 
@@ -30,17 +28,6 @@ let id: string;
 /** What the window's media caches hold now, bytes, and the limit they share. */
 const memory = (): Promise<{ limit: number; frames: number; blocks: number; windows: number }> =>
   page.evaluate(() => window.__ordTestMedia!.memory());
-
-/** The element's clip as the project the page keeps has it. */
-async function clipOf(): Promise<ElementClip> {
-  const { timeline } = (await savedProject(page)).project;
-  for (const track of timeline.video) {
-    for (const clip of track.clips) {
-      if (clip.kind === 'element' && clip.elementId === id) return clip;
-    }
-  }
-  throw new Error('The element has no clip');
-}
 
 /** Moves the playhead to video time `ms` with a click on the ruler. */
 async function seekVideo(ms: number): Promise<void> {
@@ -114,7 +101,7 @@ afterAll(async () => {
 
 describeWithFfmpeg('the studio memory limit', () => {
   it('keeps the decoded frames of a played video within their share of the limit, and the preview the same at any limit', async () => {
-    const clip = await clipOf();
+    const clip = await savedElementClip(page, id);
     const times = [1000, 4000, 8500, 2500].map((ms) => onFrameGrid(clip.start + ms));
     const hashesAt = async (): Promise<string[]> => {
       const found: string[] = [];
@@ -157,7 +144,7 @@ describeWithFfmpeg('the studio memory limit', () => {
   }, 600_000);
 
   it('never lets go of the frame on show, even at the smallest limit', async () => {
-    const clip = await clipOf();
+    const clip = await savedElementClip(page, id);
     await chooseLimit(512);
     const at = onFrameGrid(clip.start + 3000);
     const hash = await previewHash(page, at, 120_000);

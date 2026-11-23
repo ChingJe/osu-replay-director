@@ -19,12 +19,13 @@ import { launchApp, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForPlayback } from './player.ts';
 import { FRAME_MS, onFrameGrid, previewHash, waitForPreview } from './preview-rig.ts';
-import { savedProject, savedProjectWhen } from './saved.ts';
+import { savedProjectWhen } from './saved.ts';
 import {
   addElement,
   choosePicture,
   openAutoStudio,
   playerJob,
+  savedElementClip,
   selectElement,
 } from './studio-elements.ts';
 import { COLOURS, VIDEO_MS, colourName, ffmpeg, makeVideo } from './test-videos.ts';
@@ -41,17 +42,6 @@ let launched: LaunchedApp;
 let page: Page;
 let id: string;
 let videos: string;
-
-/** The element's clip as the project the page keeps has it. */
-async function clipOf(): Promise<ElementClip> {
-  const { timeline } = (await savedProject(page)).project;
-  for (const track of timeline.video) {
-    for (const clip of track.clips) {
-      if (clip.kind === 'element' && clip.elementId === id) return clip;
-    }
-  }
-  throw new Error('The element has no clip');
-}
 
 /** The colour the video of colours shows `time` ms into it, looping. */
 const expected = (time: number): string =>
@@ -270,7 +260,7 @@ describeWithFfmpeg('a video element in the preview', () => {
   it('plays a video of colours with the media time: the colours of the export', async () => {
     await useVideo('Colours.mp4');
     await setBox(FIRST);
-    const clip = await clipOf();
+    const clip = await savedElementClip(page, id);
     const seen = await playReading(clip, FIRST, 5000, 'colours');
     // A sample is read some frames after the time it is stamped with, and the picture itself a
     // frame or two behind the clock: a colour counts when the video has it within a quarter of a
@@ -291,19 +281,19 @@ describeWithFfmpeg('a video element in the preview', () => {
   });
 
   it('shows a change of the box of a video of colours at once while paused, as the export draws it', async () => {
-    await editedBoxIsTheExports(await clipOf(), 'colours', () => setBox(MOVED));
+    await editedBoxIsTheExports(await savedElementClip(page, id), 'colours', () => setBox(MOVED));
   });
 
   it('shows a box scaled with a corner handle of the monitor at once while paused', async () => {
     await setBox(FIRST);
     await selectElement(page, id);
-    await editedBoxIsTheExports(await clipOf(), 'colours-handle', dragCornerHandle);
+    await editedBoxIsTheExports(await savedElementClip(page, id), 'colours-handle', dragCornerHandle);
   });
 
   it('plays a video that takes work to decode: the picture goes on', async () => {
     await useVideo('Heavy.mp4');
     await setBox(FIRST);
-    const clip = await clipOf();
+    const clip = await savedElementClip(page, id);
     const seen = await playReading(clip, FIRST, 4000, 'heavy');
     // Its counter changes every frame: the picture is not the one frame it started on.
     console.info(seen.map((s) => `${Math.round(s.before)}:${s.sum}`).join(' '));
@@ -312,7 +302,7 @@ describeWithFfmpeg('a video element in the preview', () => {
   });
 
   it('shows a change of the box of a video that takes work to decode at once while paused', async () => {
-    await editedBoxIsTheExports(await clipOf(), 'heavy', () => setBox(MOVED), 4500);
+    await editedBoxIsTheExports(await savedElementClip(page, id), 'heavy', () => setBox(MOVED), 4500);
   }, 300_000);
 });
 
@@ -321,7 +311,7 @@ describeWithLocalData('a recorded video in the preview', [LOCAL_FILES.recordedVi
     const file = localPath(LOCAL_FILES.recordedVideo);
     await choosePicture(launched.app, page, file, path.basename(file));
     await setBox(FIRST);
-    const clip = await clipOf();
+    const clip = await savedElementClip(page, id);
     const seen = await playReading(clip, FIRST, 4000, 'recorded');
     // The picture of a recording changes every frame where something moves: not one frame held.
     const pictures = new Set(seen.filter((sample) => sample.before >= 300).map((s) => s.sum));
@@ -329,6 +319,6 @@ describeWithLocalData('a recorded video in the preview', [LOCAL_FILES.recordedVi
   }, 120_000);
 
   it('shows a change of the box of a recording at once while paused, as the export draws it', async () => {
-    await editedBoxIsTheExports(await clipOf(), 'recorded', () => setBox(MOVED), 5200);
+    await editedBoxIsTheExports(await savedElementClip(page, id), 'recorded', () => setBox(MOVED), 5200);
   }, 300_000);
 });

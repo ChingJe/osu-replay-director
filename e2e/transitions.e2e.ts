@@ -20,16 +20,12 @@ import {
 } from './preview-rig.ts';
 import { onHostGpu } from '../test-support/e2e-display.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
-import { savedProject, savedProjectWhen } from './saved.ts';
+import { savedProject, savedProjectWhen, trackOf } from './saved.ts';
 import { saveShot } from './shots.ts';
 
 let launched: LaunchedApp;
 let page: Page;
 let render: { log: string[]; errors: string[] };
-
-function trackOf(timeline: EditTimeline, id: string): VideoTrack {
-  return timeline.video.find((track) => track.id === id)!;
-}
 
 /** What each transition of `track` is: kind, length, where. */
 function summary(track: VideoTrack): [string, number, string][] {

@@ -2,20 +2,17 @@
 // whole video fitted, so a one second block is a few pixels wide): every block can be pressed to
 // select it, the drop zones of a dragged transition do not overlap, a locked track has no zones and
 // no length handles, and nothing in a lane is drawn over the sticky track headers.
-import type { EditTimeline, VideoTrack } from '@ord/core/edit';
+import type { EditTimeline } from '@ord/core/edit';
 import type { Locator, Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { LaunchedApp } from './launch.ts';
 import { waitForPreview } from './preview-rig.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
+import { trackOf } from './saved.ts';
 import { saveShot } from './shots.ts';
 
 let launched: LaunchedApp;
 let page: Page;
-
-function trackOf(timeline: EditTimeline, id: string): VideoTrack {
-  return timeline.video.find((track) => track.id === id)!;
-}
 
 const lane = (id: string) => page.locator(`.tl-lane[data-lane="${id}"]`);
 

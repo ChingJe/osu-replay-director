@@ -3,22 +3,18 @@
 // pointer, dropping on a cut's thirds and on a clip's start and end, replacing one, one undo step
 // per drop, and changing a length by dragging the edge of its block (snapping, the frame grid and
 // the longest it can be).
-import type { EditTimeline, VideoTrack } from '@ord/core/edit';
+import type { EditTimeline } from '@ord/core/edit';
 import type { Locator, Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { LaunchedApp } from './launch.ts';
 import { waitForPreview } from './preview-rig.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
-import { savedProject } from './saved.ts';
+import { savedProject, trackOf } from './saved.ts';
 import { saveShot } from './shots.ts';
 import { savedWhen } from './timeline-parts.ts';
 
 let launched: LaunchedApp;
 let page: Page;
-
-function trackOf(timeline: EditTimeline, id: string): VideoTrack {
-  return timeline.video.find((track) => track.id === id)!;
-}
 
 const lane = (id: string) => page.locator(`.tl-lane[data-lane="${id}"]`);
 const zone = (track: string, edge: string) => lane(track).locator(`.tl-zone[data-zone="${edge}"]`);
