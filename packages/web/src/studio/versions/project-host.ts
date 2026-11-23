@@ -32,6 +32,7 @@ import {
   writeStatusOf,
 } from '../../project/project-files.ts';
 import type { ProjectFileEvent } from '../../project/project-files.ts';
+import { exposeEditHook } from '../../play/test-hook.ts';
 import { showToast } from '../../ui/toast.ts';
 import type {
   OpenedProject,
@@ -449,6 +450,10 @@ export class ProjectHost {
         }
       });
       this.current = state;
+      exposeEditHook((applied) => {
+        const result = state.edit(applied);
+        return result.ok ? null : result.reason;
+      });
       // A time line made again replaces one that could not be used: that file is set aside first.
       if (origin === 'rebuilt') {
         const id = this.ident.id;

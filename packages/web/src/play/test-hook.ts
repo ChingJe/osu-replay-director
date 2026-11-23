@@ -6,6 +6,7 @@
  */
 
 import type { GameFrame, ProcessedBeatmap, ProjectMeta } from '@ord/core';
+import type { TimelineEdit } from '@ord/core/edit';
 import type { TimelineRange } from '../playback/timeline-range.ts';
 import type { PlaybackSession } from '../playback/session.ts';
 import { liveTextValues } from '../render/hud/live-text.ts';
@@ -126,4 +127,14 @@ export function exposeScenesHook(scenes: { playScenes(): Promise<object | null> 
     if (!names.has(made)) names.set(made, ++count);
     return names.get(made)!;
   };
+}
+
+/**
+ * Exposes the studio's edit as `window.__ordTestEdit`: applies one timeline edit as a user's edit
+ * would be (one step of the history) and gives the reason it was refused, or null. Does nothing
+ * outside test builds.
+ */
+export function exposeEditHook(apply: (edit: TimelineEdit) => string | null): void {
+  if (!__ORD_TEST_HOOKS__) return;
+  window.__ordTestEdit = apply;
 }

@@ -6,7 +6,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { ExportJob, PlacedElement } from '@ord/core';
 import { clipEnd } from '@ord/core/edit';
-import type { ElementClip } from '@ord/core/edit';
+import type { ElementClip, TimelineEdit } from '@ord/core/edit';
 import type { ElectronApplication, Page } from 'playwright';
 import { makeZip } from '../test-support/archives.ts';
 import { answerImportDialog, invoke, until } from './launch.ts';
@@ -16,7 +16,7 @@ import { addFileThroughPanel, putRowOnTimeline } from './media-panel.ts';
 import { waitForPlayback } from './player.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { savedProject, savedProjectWhen } from './saved.ts';
-import { dragTo, rulerBox, xOfTime } from './timeline-parts.ts';
+import { rulerBox, xOfTime } from './timeline-parts.ts';
 
 const DIFFICULTY = 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu';
 
@@ -122,7 +122,7 @@ export async function addMediaElement(launched: LaunchedApp, file: string): Prom
   const { timeline } = (await savedProject(page)).project;
   const play = timeline.video.flatMap((track) => track.clips).find((c) => c.kind === 'playfield')!;
   const ruler = await rulerBox(page);
-  await page.mouse.click(await xOfTime(page, play.start + 100), ruler.y + ruler.height / 2);
+  await page.mouse.click(await xOfTime(page, play.start), ruler.y + ruler.height / 2);
   await page.click('[data-tab="media"]');
   await addFileThroughPanel(launched, file);
   await putRowOnTimeline(page, path.basename(file));
@@ -136,36 +136,46 @@ export async function addMediaElement(launched: LaunchedApp, file: string): Prom
   await clickClipOfElement(page, added!.id);
   await page.click('[data-studio="select-element"]');
   await page.waitForSelector('[data-studio="inspector"] [data-field="transform-x"]');
-  await extendElementClip(page, added!.id, await savedPlayEnd(page));
+  await fitElementClipToPlay(page, added!.id);
   await clickClipOfElement(page, added!.id);
   await page.click('[data-studio="select-element"]');
   await page.waitForSelector('[data-studio="inspector"] [data-field="transform-x"]');
   return added!.id;
 }
 
-/** The video time where the play's clip ends in the saved project. */
-export async function savedPlayEnd(page: Page): Promise<number> {
-  const { timeline } = (await savedProject(page)).project;
-  const play = timeline.video.flatMap((track) => track.clips).find((c) => c.kind === 'playfield')!;
-  return clipEnd(play, timeline.clockRate);
-}
-
 /**
- * Drags the end of the clip of the element `id` out to video time `endMs`, as a user lengthens a
- * clip on the timeline; resolves once the saved project has the clip that long.
+ * Gives the clip of the element `id` the play's span exactly: it is moved to the play's start and
+ * its end trimmed to the play's end, as two edits of the open studio (a drag would land within a
+ * pixel of them, not on them). The linked sound clips follow, as they do for a user.
  */
-export async function extendElementClip(page: Page, id: string, endMs: number): Promise<void> {
-  const edge = page.locator(`[data-clip][data-element="${id}"] [data-edge="end"]`).first();
-  await edge.scrollIntoViewIfNeeded();
-  const box = (await edge.boundingBox())!;
-  await dragTo(page, box.x + box.width / 2, box.y + box.height / 2, await xOfTime(page, endMs));
+export async function fitElementClipToPlay(page: Page, id: string): Promise<void> {
+  const { timeline } = (await savedProject(page)).project;
+  const clips = timeline.video.flatMap((track) => track.clips.map((clip) => ({ clip, track })));
+  const play = clips.find((entry) => entry.clip.kind === 'playfield')!.clip;
+  const mine = clips.find(({ clip }) => clip.kind === 'element' && clip.elementId === id)!;
+  const end = clipEnd(play, timeline.clockRate);
+  const edits = [
+    {
+      op: 'move',
+      clips: [mine.clip.id],
+      delta: play.start - mine.clip.start,
+      toTrack: mine.track.id,
+      alone: false,
+    },
+    { op: 'trim', clips: [mine.clip.id], edge: 'end', to: end, alone: false },
+  ] satisfies TimelineEdit[];
+  for (const edit of edits) {
+    const refused = await page.evaluate((applied) => window.__ordTestEdit!(applied), edit);
+    if (refused !== null) throw new Error(`The edit ${edit.op} was refused: ${refused}`);
+  }
   await savedProjectWhen(page, ({ project }) =>
     project.timeline.video.some((track) =>
       track.clips.some(
         (clip) =>
           clip.kind === 'element' &&
           clip.elementId === id &&
-          clipEnd(clip, project.timeline.clockRate) >= endMs - 100,
+          clip.start === play.start &&
+          clipEnd(clip, project.timeline.clockRate) === end,
       ),
     ),
   );

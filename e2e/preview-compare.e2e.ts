@@ -312,8 +312,14 @@ describe('the stacking of tracks', () => {
     await writeFile(blue, solidPng(64, 36, [30, 30, 220, 255]));
     // Both pictures get the same box, so one covers the other; blue is added last: its track is higher.
     const first = await addElement(red);
+    const from = onFrameGrid(playStart(first.timeline) + 1000);
+    const alone: Comparison = {
+      span: 2000,
+      scenarios: [{ name: 'one picture', at: 1000 }],
+    };
+    await openMarked(from, alone.span);
+    const one = await comparePreviewWithExport(page, from, alone);
     const second = await addElement(blue);
-    const from = onFrameGrid(playStart(second.timeline) + 1000);
     const comparison: Comparison = {
       span: 2000,
       scenarios: [{ name: 'stacked pictures', at: 1000 }],
@@ -352,7 +358,10 @@ describe('the stacking of tracks', () => {
     let [r, , b] = centre(await previewPixels(page, from + 1000));
     expect(b, 'the higher track (blue) is in front').toBeGreaterThan(r + 100);
     const compared = await comparePreviewWithExport(page, from, comparison);
-    expect(compared.unequal, JSON.stringify(compared.differing)).toEqual([]);
+    expect(
+      [...one.unequal, ...compared.unequal],
+      JSON.stringify([one.differing, compared.differing]),
+    ).toEqual([]);
     // The two tracks change places: red is in front now.
     await show(true);
     [r, , b] = centre(await previewPixels(page, from + 1000));
