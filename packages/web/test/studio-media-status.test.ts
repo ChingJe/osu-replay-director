@@ -3,7 +3,7 @@ import { defaultLayout } from '@ord/core';
 import { ALWAYS_SEEN, reconcileElementClips } from '@ord/core/edit';
 import type { AudioClip, EditTimeline } from '@ord/core/edit';
 import { describe, expect, it } from 'vitest';
-import { clipMedia } from '../src/studio/media/media-status.ts';
+import { clipFile, clipMedia } from '../src/studio/media/media-status.ts';
 import type { MediaSource } from '../src/studio/media/media-status.ts';
 import {
   replaceEverywhere,
@@ -12,7 +12,9 @@ import {
   replacementTypesFor,
 } from '../src/assets/replace-file.ts';
 import { elementNames } from '../src/studio/timeline/labels.ts';
-import { FACTS, newTimeline } from './project-fixtures.ts';
+import { clipMenu } from '../src/studio/timeline/menus.ts';
+import type { StudioProject } from '../src/project/project.ts';
+import { FACTS, newState, newTimeline } from './project-fixtures.ts';
 
 const VIDEO = 'a'.repeat(64);
 const NEW_VIDEO = 'b'.repeat(64);
@@ -70,6 +72,55 @@ describe('the status of the file a clip plays', () => {
       clipMedia(once.clip, names, media(true, [[VIDEO, once.clip.duration + 5000]]), 1)?.spentFrom,
     ).toBeNull();
     expect(clipMedia(once.clip, names, media(true), 1)?.spentFrom).toBeNull();
+  });
+});
+
+describe('the file a clip plays', () => {
+  it('is the element’s file, with the clip’s in-point', () => {
+    const { layout, clip } = withVideo(true);
+    expect(clipFile(clip, elementNames(layout))).toMatchObject({ sha256: VIDEO, loop: true });
+  });
+
+  it('is none for a clip that plays none', () => {
+    const { layout, timeline } = withVideo(true);
+    const gameplay = timeline.video.flatMap((t) => t.clips).find((c) => c.kind === 'playfield')!;
+    expect(clipFile(gameplay, elementNames(layout))).toBeNull();
+  });
+});
+
+describe('the clip menu’s Reveal in Media', () => {
+  const host = (file: string | null) => {
+    const revealed: string[] = [];
+    return {
+      revealed,
+      host: {
+        state: newState({
+          layout: defaultLayout(),
+          timeline: newTimeline(),
+          inOut: { in: null, out: null },
+        } as StudioProject),
+        split: () => {},
+        rename: () => {},
+        drawOrder: () => {},
+        fileOf: () => file,
+        revealMedia: (sha256: string) => void revealed.push(sha256),
+      },
+    };
+  };
+
+  it('is there for a clip with a file, and shows that file', () => {
+    const { host: h, revealed } = host(VIDEO);
+    const clip = h.state.timeline.video.flatMap((t) => t.clips)[0]!;
+    const reveal = clipMenu(h, clip.id).find((entry) => entry.name === 'reveal');
+    expect(reveal?.label).toBe('Reveal in Media');
+    reveal!.run({} as MouseEvent);
+    expect(revealed).toEqual([VIDEO]);
+  });
+
+  it('is left out for a clip that plays no file', () => {
+    const { host: h } = host(null);
+    const clip = h.state.timeline.video.flatMap((t) => t.clips)[0]!;
+    expect(clipMenu(h, clip.id).some((entry) => entry.name === 'reveal')).toBe(false);
   });
 });
 

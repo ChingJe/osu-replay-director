@@ -144,6 +144,7 @@ The **Media** tab lists the pictures, videos and sounds of your project.
   to be.
 - A row's **+** button, or dragging the row onto a track, puts it on the timeline at the playhead or
   where you drop it.
+- Right-click a clip that plays a file and choose **Reveal in Media** to find its row in the list.
 - You can also drag files from your desktop into the studio. Over the timeline a label says which
   track they will go on.
 - A video with several sound tracks, for example a screen recording with the desktop sound and a

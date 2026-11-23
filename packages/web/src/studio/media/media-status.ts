@@ -48,6 +48,27 @@ function elementFile(
   return { sha256: file, loop: element.options.loop === true };
 }
 
+/**
+ * The file `clip` plays and where in it the clip starts, or null for a clip that plays none (a
+ * picture, a video or a sound, as its own file or as the file of its element).
+ */
+export function clipFile(
+  clip: Readonly<VideoClip | AudioClip>,
+  elements: ElementNames,
+): { sha256: string; loop: boolean; inPoint: number } | null {
+  if (clip.kind === 'element') {
+    const file = elementFile(elements, clip.elementId);
+    return file === null ? null : { ...file, inPoint: clip.media.inPoint };
+  }
+  if (clip.kind !== 'media') return null;
+  // The clip's own loop switch decides, whichever way it names the file.
+  const sha256 =
+    clip.source.kind === 'asset'
+      ? clip.source.asset.sha256
+      : elementFile(elements, clip.source.elementId)?.sha256;
+  return sha256 === undefined ? null : { sha256, loop: clip.loop, inPoint: clip.inPoint };
+}
+
 /** The status of the file `clip` plays; null for a clip that plays none. */
 export function clipMedia(
   clip: Readonly<VideoClip | AudioClip>,
@@ -55,20 +76,9 @@ export function clipMedia(
   media: MediaSource,
   clockRate: number,
 ): ClipMedia | null {
-  let file: { sha256: string; loop: boolean } | null = null;
-  let inPoint = 0;
-  if (clip.kind === 'element') {
-    file = elementFile(elements, clip.elementId);
-    inPoint = clip.media.inPoint;
-  } else if (clip.kind === 'media') {
-    inPoint = clip.inPoint;
-    file =
-      clip.source.kind === 'asset'
-        ? { sha256: clip.source.asset.sha256, loop: clip.loop }
-        : elementFile(elements, clip.source.elementId);
-    if (clip.source.kind === 'element' && file !== null) file = { ...file, loop: clip.loop };
-  }
+  const file = clipFile(clip, elements);
   if (file === null) return null;
+  const { inPoint } = file;
   const offline = !media.has(file.sha256);
   const length = media.lengths.get(file.sha256);
   let spentFrom: number | null = null;

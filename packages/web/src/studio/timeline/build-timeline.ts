@@ -6,6 +6,7 @@
  */
 
 import { jobElements } from '@ord/core';
+import { clipPlaces } from '@ord/core/edit';
 import { knownAssets, layoutAssets } from '../../assets/asset-catalogue.ts';
 import { el } from '../../dom.ts';
 import type { TimelineAction } from '../../keys/timeline-keys.ts';
@@ -18,6 +19,7 @@ import { PlayheadView } from './playhead-view.ts';
 import { ScrollerWidth } from './scroller-width.ts';
 import { AudioController } from './audio-controller.ts';
 import { DrawOrderList } from './draw-order.ts';
+import { clipFile } from '../media/media-status.ts';
 import { elementNames } from './labels.ts';
 import { attachTransitionDrop } from './transition-drop.ts';
 import { KeyController } from './key-controller.ts';
@@ -309,6 +311,11 @@ export function buildTimeline(config: StudioTimelineConfig, hooks: TimelineHooks
     split: (alone) => splitSelection(state, onFrame(hooks.playhead(), config.frameMs()), alone),
     rename: (id) => renaming.start(id),
     drawOrder: () => hooks.toggleOrder(true),
+    fileOf: (id) => {
+      const clip = clipPlaces(state.timeline).get(id)?.clip;
+      return clip === undefined ? null : (clipFile(clip, elementNames(state.layout))?.sha256 ?? null);
+    },
+    revealMedia: (sha256) => config.revealMedia(sha256),
   };
   listenToTimeline(config, hooks, cleanup.signal, {
     grid,

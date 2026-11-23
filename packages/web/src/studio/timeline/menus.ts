@@ -26,6 +26,10 @@ export interface MenuHost {
   rename(id: string): void;
   /** Opens the Draw order list. */
   drawOrder(): void;
+  /** The hash of the file the clip `id` plays; null for a clip that plays none. */
+  fileOf(id: string): string | null;
+  /** Shows the file `sha256` selected in the project's Media list. */
+  revealMedia(sha256: string): void;
 }
 
 const item = (
@@ -54,6 +58,7 @@ export function clipMenu(host: MenuHost, id: string, alone = false): DropdownIte
   const linked = clips.some((id) => linkOf(timeline, id) !== undefined);
   const places = clipPlaces(timeline);
   const allOff = clips.every((c) => places.get(c)?.clip.disabled === true);
+  const file = clips.length === 1 ? host.fileOf(id) : null;
   return [
     item('split', 'Split at the playhead', 'scissors', () => host.split(false)),
     item('split-one', 'Split this side only', 'scissors', () => host.split(true), {
@@ -75,6 +80,9 @@ export function clipMenu(host: MenuHost, id: string, alone = false): DropdownIte
     ),
     item('link', 'Link', 'link', () => linkSelection(state), { disabled: clips.length < 2 }),
     item('unlink', 'Unlink', 'unlink', () => unlinkSelection(state), { disabled: !linked }),
+    ...(file === null
+      ? []
+      : [item('reveal', 'Reveal in Media', 'folder-open', () => host.revealMedia(file))]),
   ];
 }
 

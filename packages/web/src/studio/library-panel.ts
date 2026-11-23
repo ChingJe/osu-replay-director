@@ -122,6 +122,12 @@ export class LibraryPanel {
     this.update();
   }
 
+  /** Shows the Media tab with the file `sha256` selected. */
+  revealMedia(sha256: string): void {
+    this.tab = 'media';
+    this.media.reveal(sha256);
+  }
+
   /** Stops what the panel listens to. */
   destroy(): void {
     this.media.destroy();

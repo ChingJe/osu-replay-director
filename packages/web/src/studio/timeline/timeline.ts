@@ -97,6 +97,8 @@ export interface StudioTimelineConfig {
   keysChanged(): void;
   /** Moves the playhead to video time `ms` (a jump to a keyframe). */
   seek(ms: number): void;
+  /** Shows the file `sha256` selected in the project's Media list (a clip's "Reveal in Media"). */
+  revealMedia(sha256: string): void;
   /** The address of the beatmap's song (its waveform); null when the set has none. */
   readonly songUrl: string | null;
   /** The places held for files that are being imported, to be drawn on the tracks. */

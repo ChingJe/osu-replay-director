@@ -383,6 +383,7 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     },
     keysChanged: () => inspector.update(),
     seek: (ms) => hooks.seekVideo(ms),
+    revealMedia: (sha256) => library.revealMedia(sha256),
     songUrl: config.songUrl,
     tools: toolbar.tools,
     markerKinds: {

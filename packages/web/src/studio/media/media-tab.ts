@@ -509,6 +509,20 @@ export class MediaTab {
     row.focus();
   }
 
+  /**
+   * Makes the file `sha256` the selected row and scrolls it into view (a clip's "Reveal in
+   * Media"). The keyboard stays where it is, so that Delete still acts on the timeline.
+   */
+  reveal(sha256: string): void {
+    this.selected = sha256;
+    this.config.refresh();
+    for (const row of document.querySelectorAll<HTMLElement>('[data-media]')) {
+      if (row.dataset.media !== sha256) continue;
+      this.mark(row);
+      row.scrollIntoView({ block: 'nearest' });
+    }
+  }
+
   /** Shows `row` as the selected one. */
   private mark(row: HTMLElement): void {
     const list = row.parentElement;
