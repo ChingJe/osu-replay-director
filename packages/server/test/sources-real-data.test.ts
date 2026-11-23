@@ -3,7 +3,6 @@ import { existsSync } from 'node:fs';
 import { readFile, readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { parseOsr } from '@ord/core';
-import type { LocalSourceStatus } from '@ord/core';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { describeRealDataWithHelper, helperExecutable } from '../../../test-support/helper.ts';
 import { LOCAL_FILES, describeWithLocalData, localPath } from '../../../test-support/local-data.ts';
@@ -12,7 +11,7 @@ import { dataPaths, openLibrary } from '../src/index.ts';
 import { nodeDetectHost } from '../src/installs/detect.ts';
 import { lazerCacheDir } from '../src/installs/lazer/lazer-scan.ts';
 import { LocalSources } from '../src/installs/sources.ts';
-import { makeTempRoot, removeTempRoot } from './helpers.ts';
+import { makeTempRoot, removeTempRoot, settled } from './helpers.ts';
 
 interface InstallManifest {
   lazer: { beatmapSets: number; beatmaps: number; scores: number };
@@ -43,12 +42,6 @@ async function listing(folder: string): Promise<string[]> {
 /** Within a factor of two: the installations grow after the manifest was written. */
 function sameMagnitude(actual: number, expected: number): boolean {
   return actual >= expected / 2 && actual <= expected * 2;
-}
-
-/** Waits until no scan is queued or running, a quiet check included. */
-async function settled(sources: LocalSources): Promise<LocalSourceStatus[]> {
-  await sources.idle();
-  return sources.statuses();
 }
 
 function every<T>(items: readonly T[], count: number): T[] {

@@ -25,6 +25,7 @@ import {
   isCaseSensitiveDir,
   makeTempRoot,
   removeTempRoot,
+  settled,
 } from './helpers.ts';
 import { sleep } from '../../../test-support/timing.ts';
 
@@ -67,12 +68,6 @@ function makeSources(
   });
   opened.push(sources);
   return sources;
-}
-
-/** Waits until no scan is queued or running, a quiet check included. */
-async function settled(sources: LocalSources): Promise<LocalSourceStatus[]> {
-  await sources.idle();
-  return sources.statuses();
 }
 
 /** Whether `promise` settles within `ms` milliseconds. */

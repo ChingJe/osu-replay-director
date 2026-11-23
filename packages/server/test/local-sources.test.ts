@@ -20,7 +20,7 @@ import type { LazerIndex } from '../src/installs/lazer/lazer-index.ts';
 import { lazerCacheDir, scanLazer } from '../src/installs/lazer/lazer-scan.ts';
 import { LocalSources } from '../src/installs/sources.ts';
 import type { LocalSourcesOptions } from '../src/installs/sources.ts';
-import { makeTempRoot, removeTempRoot } from './helpers.ts';
+import { makeTempRoot, removeTempRoot, settled } from './helpers.ts';
 import { until } from '../../../test-support/timing.ts';
 
 const FAKE_HELPER = fileURLToPath(
@@ -158,12 +158,6 @@ function makeSources(
   const sources = new LocalSources(sourceOptions);
   opened.push({ sources, helper });
   return sources;
-}
-
-/** Waits until no scan is queued or running, a quiet check included. */
-async function settled(sources: LocalSources): Promise<LocalSourceStatus[]> {
-  await sources.idle();
-  return sources.statuses();
 }
 
 async function helperReads(method = 'lazer.readIndex'): Promise<number> {

@@ -4,13 +4,20 @@ import { once } from 'node:events';
 import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import type { ImportResult } from '@ord/core';
+import type { ImportResult, LocalSourceStatus } from '@ord/core';
 import { StylePackService, dataPaths, openLibrary } from '../src/index.ts';
+import type { LocalSources } from '../src/installs/sources.ts';
 import type { LibraryService } from '../src/index.ts';
 import type { ImportLimits } from '../src/model/limits.ts';
 
 export { makeZip } from '../../../test-support/archives.ts';
 export { sampleOsuFile } from '../../../test-support/osu-file.ts';
+
+/** Waits until no scan is queued or running, a quiet check included, and answers the statuses. */
+export async function settled(sources: LocalSources): Promise<LocalSourceStatus[]> {
+  await sources.idle();
+  return sources.statuses();
+}
 
 /** Creates a fresh temporary directory that holds one test's files. */
 export function makeTempRoot(): Promise<string> {
