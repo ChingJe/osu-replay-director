@@ -207,7 +207,7 @@ describeWithFfmpeg('the video element', () => {
 
   it('is added in the studio, with a key frame from a third of the way in as its thumbnail', async () => {
     await page.click('[data-tab="elements"]');
-    await page.click('[data-add-custom="video"]');
+    await page.dblclick('[data-add-custom="video"]');
     const kind = await page.waitForFunction(() => {
       const shown = document.querySelector('.studio-insp__kind')?.textContent ?? '';
       return shown.includes('custom-') ? shown : null;

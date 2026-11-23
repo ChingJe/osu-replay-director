@@ -253,6 +253,7 @@
   background: var(--color-hover-layer, rgba(255, 255, 255, 0.05));
 }
 .studio-layout-preset[aria-pressed='true'],
+.studio-addable[aria-selected='true'],
 .studio-layer[aria-selected='true'],
 .studio-style[aria-pressed='true'] {
   background: var(--color-surface-3);

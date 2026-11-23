@@ -98,7 +98,7 @@ export async function addElement(page: Page, type: 'text' | 'image' | 'video'): 
     .textContent({ timeout: 100 })
     .catch(() => null);
   await page.click('[data-tab="elements"]');
-  await page.click(`[data-add-custom="${type}"]`);
+  await page.dblclick(`[data-add-custom="${type}"]`);
   const kind = await page.waitForFunction((last) => {
     const shown = document.querySelector('.studio-insp__kind')?.textContent ?? null;
     return shown !== null && shown !== last && shown.includes('custom-') ? shown : null;

@@ -298,8 +298,8 @@ describe('the studio', () => {
     // The leaderboard and the pp counter come back from the elements, and the preset shows as
     // edited.
     await page.click('[data-tab="elements"]');
-    await page.click('[data-add="leaderboard"]');
-    await page.click('[data-add="pp"]');
+    await page.dblclick('[data-add="leaderboard"]');
+    await page.dblclick('[data-add="pp"]');
     project = await savedProject();
     expect(project.edited).toBe(true);
     await page.waitForSelector('[data-studio="status"] .studio-edited');
@@ -470,7 +470,7 @@ describe('the studio', () => {
       () => document.querySelector('[data-studio="toggle-element"]')?.textContent === 'Show',
     );
     await page.click('[data-tab="elements"]');
-    await page.click('[data-add="mapInfo"]');
+    await page.dblclick('[data-add="mapInfo"]');
     job = await exportedJob();
     expect(elementOf(job.look.layout, 'mapInfo')).toMatchObject({ visible: true });
   });

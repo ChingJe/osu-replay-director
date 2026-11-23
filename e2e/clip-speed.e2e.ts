@@ -98,7 +98,7 @@ beforeAll(async () => {
   await page.waitForSelector('.playback[data-studio]');
   // A video element that loops and mixes its sound in: its clip comes with a linked sound clip.
   await page.click('[data-tab="elements"]');
-  await page.click('[data-add-custom="video"]');
+  await page.dblclick('[data-add-custom="video"]');
   const kind = await page.waitForFunction(() => {
     const shown = document.querySelector('.studio-insp__kind')?.textContent ?? '';
     return shown.includes('custom-') ? shown : null;

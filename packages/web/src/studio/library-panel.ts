@@ -3,8 +3,9 @@
  * - **Layouts**: the built-in presets and the user's layout presets, each a whole look in one
  *   click (see `layouts-tab.ts`).
  * - **Elements**: elements of the user's own (text, a picture, a video), and the
- *   built-in elements the video does not show (hidden, or left out by a layout preset), to add: a press
- *   on one adds it where the rules put it, a drag puts it on a track of the timeline.
+ *   built-in elements the video does not show (hidden, or left out by a layout preset), to add: a click
+ *   selects a row; a double click, its plus button or Enter adds it where the rules put it, a drag
+ *   puts it on a track of the timeline.
  * - **Media**: the files the project uses (pictures, videos and sound files; a missing one is
  *   red), with buttons to add pictures, videos and sound files to the timeline.
  * - **Transitions**: the transitions to drag onto a clip's edge or a cut (see `transitions-tab.ts`).
@@ -71,6 +72,8 @@ export class LibraryPanel {
   private readonly body: HTMLElement;
   private readonly media: MediaTab;
   private tab: Tab = 'elements';
+  /** The Elements row that is selected (the key of its attributes); null for none. */
+  private selectedRow: string | null = null;
   /** The Layouts tab (its content, and what it does). */
   readonly layouts: LayoutsTab;
 
@@ -221,23 +224,58 @@ export class LibraryPanel {
     });
   }
 
-  /** One row of the Elements tab: a press adds the item, a drag puts it on a track. */
+  /**
+   * One row of the Elements tab, as a row of the Media tab: a click selects it, a double click, its
+   * plus button or Enter adds the item, a drag puts it on a track.
+   */
   private addable(item: LibraryItem, attrs: Record<string, string>, label: string): HTMLElement {
-    const button = el(
+    const key = Object.values(attrs).join(':');
+    const plus = el(
       'button',
+      {
+        class: 'icon-btn icon-btn--sm studio-addable__add',
+        attrs: { type: 'button', 'aria-label': `Add ${label}`, 'data-add-use': '' },
+      },
+      [icon('plus', 'sm')],
+    );
+    const row = el(
+      'div',
       {
         class: 'studio-addable',
         attrs: {
-          type: 'button',
-          'data-tip': 'Press to add it, or drag it onto the picture or a track',
+          'data-tip': 'Double-click or press + to add it, or drag it onto the picture or a track',
+          'aria-selected': String(this.selectedRow === key),
+          tabindex: '0',
           ...attrs,
         },
       },
-      [el('span', { text: label }), icon('arrow-up', 'sm')],
+      [el('span', { text: label }), plus],
     );
-    button.addEventListener('click', () => void this.add(item));
-    this.draggable(button, item);
-    return button;
+    const select = (): void => {
+      this.selectedRow = key;
+      for (const other of row.parentElement?.querySelectorAll('.studio-addable') ?? []) {
+        other.setAttribute('aria-selected', String(other === row));
+      }
+    };
+    plus.addEventListener('click', () => {
+      select();
+      void this.add(item);
+    });
+    row.addEventListener('click', (event) => {
+      if (!(event.target as Element).closest('button')) select();
+    });
+    row.addEventListener('dblclick', (event) => {
+      if (!(event.target as Element).closest('button')) void this.add(item);
+    });
+    row.addEventListener('focus', select);
+    row.addEventListener('keydown', (event) => {
+      if (event.target !== row || event.key !== 'Enter') return;
+      event.preventDefault();
+      event.stopPropagation();
+      void this.add(item);
+    });
+    this.draggable(row, item);
+    return row;
   }
 
   private elements(): HTMLElement[] {

@@ -114,6 +114,18 @@
 .studio-addable .icon {
   color: var(--color-text-3);
 }
+.studio-addable:focus-visible {
+  outline: 1px solid var(--color-accent);
+  outline-offset: -1px;
+}
+.studio-addable__add {
+  opacity: 0;
+}
+.studio-addable:hover .studio-addable__add,
+.studio-addable:focus-within .studio-addable__add,
+.studio-addable[aria-selected='true'] .studio-addable__add {
+  opacity: 1;
+}
 /* A transition of the Transitions tab: a tag in the colour of its block on the timeline, and words. */
 .studio-transition {
   grid-template-columns: 34px minmax(0, 1fr) auto auto;

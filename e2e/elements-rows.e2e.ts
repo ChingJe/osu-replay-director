@@ -1,0 +1,69 @@
+// End-to-end check of the rows of the studio's Elements tab, as the Media tab's rows are: a click
+// selects a row and adds nothing; a double click, the row's + button and Enter add the element;
+// a drag still places it. A synthetic map played by Auto, with the "No HUD" layout preset so that
+// the built-in elements are all rows to add.
+import type { Page } from 'playwright';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { launchApp } from './launch.ts';
+import type { LaunchedApp } from './launch.ts';
+import { savedProject } from './saved.ts';
+import { openAutoStudio } from './studio-elements.ts';
+import { saveShot } from './shots.ts';
+
+let launched: LaunchedApp;
+let page: Page;
+
+const row = (type: string) => `[data-studio="library"] [data-add="${type}"]`;
+
+/** The ids of the layout's elements in the saved project. */
+async function elementIds(): Promise<string[]> {
+  return (await savedProject(page)).project.layout.elements.map((element) => element.id);
+}
+
+beforeAll(async () => {
+  launched = await launchApp();
+  page = launched.page;
+  await openAutoStudio(launched);
+  await page.click('[data-tab="layouts"]');
+  await page.click('[data-layout-preset="builtin:no-hud"]');
+  await page.waitForSelector('[data-layout-preset="builtin:no-hud"][aria-pressed="true"]');
+  await page.click('[data-tab="elements"]');
+}, 120_000);
+
+afterAll(async () => {
+  await launched?.close();
+});
+
+describe('a row of the Elements tab', () => {
+  it('is selected by a click, which adds nothing', async () => {
+    const before = await elementIds();
+    expect(before).not.toContain('pp');
+    await page.click(row('pp'));
+    expect(await page.getAttribute(row('pp'), 'aria-selected')).toBe('true');
+    await page.click(row('leaderboard'));
+    expect(await page.getAttribute(row('leaderboard'), 'aria-selected')).toBe('true');
+    expect(await page.getAttribute(row('pp'), 'aria-selected')).toBe('false');
+    await saveShot(page, 'elements-row-selected');
+    await page.waitForTimeout(700);
+    expect(await elementIds()).toEqual(before);
+  });
+
+  it('is added by a double click', async () => {
+    await page.dblclick(row('pp'));
+    await expect.poll(elementIds).toContain('pp');
+  });
+
+  it('is added by its + button', async () => {
+    expect(await elementIds()).not.toContain('leaderboard');
+    await page.hover(row('leaderboard'));
+    await page.click(`${row('leaderboard')} [data-add-use]`);
+    await expect.poll(elementIds).toContain('leaderboard');
+  });
+
+  it('is added by Enter while it has the focus', async () => {
+    expect(await elementIds()).not.toContain('mapInfo');
+    await page.focus(row('mapInfo'));
+    await page.keyboard.press('Enter');
+    await expect.poll(elementIds).toContain('mapInfo');
+  });
+});

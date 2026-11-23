@@ -197,7 +197,7 @@ async function addElement(
   name: string,
 ): Promise<{ id: string; timeline: EditTimeline; sha: string }> {
   await page.click('[data-tab="elements"]');
-  await page.click(`[data-add-custom="${kind}"]`);
+  await page.dblclick(`[data-add-custom="${kind}"]`);
   const shown = await page.waitForFunction(() => {
     const text = document.querySelector('.studio-insp__kind')?.textContent ?? '';
     return text.includes('custom-') ? text : null;
