@@ -160,7 +160,7 @@ describeWithFfmpeg('the clip speed', () => {
     const item = page.locator('[role="menu"] [data-item="speed"]');
     await item.waitFor();
     expect(await item.getAttribute('aria-disabled')).toBe('true');
-    expect(await item.locator('.shortcut').textContent()).toMatch(/replay.s rate/);
+    expect(await item.getAttribute('data-tip')).toMatch(/replay.s rate/);
     await page.keyboard.press('Escape');
     await page.waitForSelector('[role="menu"]', { state: 'detached' });
   });

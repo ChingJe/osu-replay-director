@@ -81,7 +81,8 @@ describe("Auto's options in the studio", () => {
     // Between two objects, where the paths of two presets differ.
     await page.keyboard.press('Escape');
     await page.waitForSelector('.natural-panel-host[data-open]', { state: 'detached' });
-    await page.keyboard.press('Shift+ArrowRight');
+    // The arrows step frames in the studio: the transport's button jumps five seconds.
+    await page.click('[data-player="forward5"]');
     const paused = await waitForPlayback(page, (state) => !state.playing && state.time > 3000);
     const original = await monitorPicture();
     await page.click('[data-player="auto-options"]');

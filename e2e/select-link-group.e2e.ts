@@ -1,5 +1,5 @@
 // End-to-end check that the timeline keeps selection, link and group apart, on a synthetic map
-// played by Auto. A click selects only the clip it is on (Ctrl adds or takes one out), and the
+// played by Auto. A click selects only the clip it is on (Ctrl or Shift adds or takes one out), and the
 // inspector and the monitor act on that selection alone. A link only shows (a chain on each clip;
 // its partners that a timeline action will carry are outlined in the link colour) and carries
 // the partners in a drag, which Alt leaves out. A group is a folder: a click on its row selects
@@ -131,6 +131,15 @@ describe('selection', () => {
     await expect.poll(selectedClips).toEqual(['gameplay-audio-1', 'playfield-1']);
     await page.waitForTimeout(600);
     await clipNode('gameplay-audio-1').click();
+    await expect.poll(selectedClips).toEqual(['gameplay-audio-1']);
+  });
+
+  it('adds a clip with Shift+click and takes it out again, as Ctrl+click does', async () => {
+    await page.waitForTimeout(600);
+    await clipNode('playfield-1').click({ modifiers: ['Shift'] });
+    await expect.poll(selectedClips).toEqual(['gameplay-audio-1', 'playfield-1']);
+    await page.waitForTimeout(600);
+    await clipNode('playfield-1').click({ modifiers: ['Shift'] });
     await expect.poll(selectedClips).toEqual(['gameplay-audio-1']);
   });
 

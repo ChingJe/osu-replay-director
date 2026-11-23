@@ -302,6 +302,32 @@ describe('Delete file from library…', () => {
   });
 });
 
+describe('Reveal in Media', () => {
+  it('selects the file of a clip in the Media list, opening the tab', async () => {
+    await addToLibrary('reveal.png', [200, 30, 30, 255]);
+    await importFiles('reveal.png');
+    await putOnTimeline('reveal.png');
+    const { project } = await savedProject(page);
+    const element = project.layout.elements.find((e) => e.options.file === sha('reveal.png'))!;
+    const clip = project.timeline.video
+      .flatMap((track) => track.clips)
+      .find((c) => c.kind === 'element' && c.elementId === element.id)!;
+    // Another tab is shown, and another file's row is the selected one.
+    await page.click('[data-tab="elements"]');
+    await page.waitForSelector(row('reveal.png'), { state: 'detached' });
+    await page.locator(`.tl-clip[data-clip="${clip.id}"]`).click({ button: 'right' });
+    await page.click('[role="menu"] [data-item="reveal"]');
+    await page.waitForSelector(`${row('reveal.png')}[data-selected="true"]`);
+    expect(await page.getAttribute('[data-tab="media"]', 'aria-selected')).toBe('true');
+    // A clip that plays no file has no such item.
+    await page.locator('.tl-clip[data-kind="playfield"]').first().click({ button: 'right' });
+    await page.waitForSelector('[role="menu"] [data-item="split"]');
+    expect(await page.locator('[role="menu"] [data-item="reveal"]').count()).toBe(0);
+    await page.keyboard.press('Escape');
+    await shot('reveal-in-media');
+  });
+});
+
 const realTrash = process.platform === 'win32' || process.env.ORD_REAL_TRASH === '1';
 
 describe.skipIf(!realTrash)('the system’s trash', () => {
