@@ -98,6 +98,9 @@ function hasMediaSounds(timeline: Readonly<EditTimeline>): boolean {
   );
 }
 
+/** The most windows of one media sound the worker is kept holding: the ones needed longest ago go first. */
+const MAX_HELD_WINDOWS = 40;
+
 export class PreviewMix {
   private readonly sound: PreviewSound;
   private readonly play: MixPlay;
@@ -222,8 +225,10 @@ export class PreviewMix {
         needed: (key, window, channels) => {
           const has = this.sparseSent.get(key) ?? new Set<number>();
           this.sparseSent.set(key, has);
-          if (has.has(window)) return;
+          // Kept in the order the windows were last needed: the oldest go first when the worker holds too many.
+          const known = has.delete(window);
           has.add(window);
+          if (known) return;
           // The page keeps the arrays it decoded: the worker gets copies it may own.
           const list = added.get(key) ?? [];
           list.push([window, channels.map((channel) => channel.slice())]);
@@ -236,6 +241,18 @@ export class PreviewMix {
       },
       true,
     );
+    // The worker holds what it is told to and nothing else: the windows beyond its cap are named
+    // as dropped here, so that the page never counts as sent a window the worker no longer has.
+    for (const [key, has] of this.sparseSent) {
+      for (const window of [...has].slice(0, Math.max(0, has.size - MAX_HELD_WINDOWS))) {
+        has.delete(window);
+        // A window added in this same fill and dropped again was never needed to be sent.
+        const list = added.get(key);
+        const at = list?.findIndex(([added]) => added === window) ?? -1;
+        if (list !== undefined && at >= 0) list.splice(at, 1);
+        else dropped.set(key, [...(dropped.get(key) ?? []), window]);
+      }
+    }
     for (const key of new Set([...added.keys(), ...dropped.keys()])) {
       const sound = media.sounds.get(key);
       if (!(sound instanceof SparsePcm)) continue;

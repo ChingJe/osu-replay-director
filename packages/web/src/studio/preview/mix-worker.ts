@@ -22,8 +22,6 @@ const PUMP_MS = 10;
 /** Mutable copies of what a `MixAssets` has: the sound arrives in messages. */
 const assets = { music: null as Pcm | null, samples: new Map<string, MixSound>() };
 
-/** The most windows of one media sound held: the oldest go, as the page's choice of what to hold is only a hint of what is needed next. */
-const MAX_HELD_WINDOWS = 40;
 // Metered: the page's mixer shows the peaks of the tracks and of the mix.
 const feeder = new MixFeeder(assets, true);
 let stream: MessagePort | null = null;
@@ -201,11 +199,6 @@ self.onmessage = (event: MessageEvent<ToWorker>) => {
       }
       for (const [window, channels] of message.add) sound.set(window, channels);
       for (const window of message.drop) sound.delete(window);
-      // Only the newest windows are kept (the numbers are in the order they arrived).
-      const held = sound.held();
-      for (const window of held.slice(0, Math.max(0, held.length - MAX_HELD_WINDOWS))) {
-        sound.delete(window);
-      }
       return;
     }
     case 'link':
