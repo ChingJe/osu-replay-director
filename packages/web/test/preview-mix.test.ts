@@ -438,6 +438,71 @@ describe('the media files of the mix', () => {
   });
 });
 
+describe('the windows the worker holds of a long media sound', () => {
+  /** What the worker holds of a sound once it has applied the messages it was sent, window by its first sample. */
+  function worker(windows: { key: string; added: number[]; drop: number[] }[]): Set<number> {
+    const held = new Set<number>();
+    for (const message of windows) {
+      for (const window of message.added) held.add(window);
+      for (const window of message.drop) held.delete(window);
+    }
+    return held;
+  }
+
+  it('are as many as the page decides, and the ones a seek back needs are among them', async () => {
+    reset();
+    const { mix, windows } = setUp();
+    const wanted = Array.from({ length: 60 }, (_, window) => window);
+    decoding.sparse = { key: 'ord://asset/x', needed: wanted.slice(0, 50) };
+    const first = mix.begin(0, 'seek', null);
+    await decoded('song', 'hit');
+    await first;
+    await flush();
+    // The worker keeps what it is told to: the page names what goes, so that both agree.
+    expect(worker(windows).size).toBeLessThanOrEqual(40);
+    // Back at the start: the windows played from there are sent again if the worker let them go.
+    decoding.sparse.needed = [0, 1, 2];
+    const second = mix.begin(0, 'seek', null);
+    await flush();
+    await second;
+    await flush();
+    const held = worker(windows);
+    expect([0, 1, 2].filter((window) => !held.has(window))).toEqual([]);
+    expect(held.size).toBeLessThanOrEqual(40);
+  });
+
+  it('hold the same samples after a seek back as after a fresh play of the same stretch', async () => {
+    reset();
+    const data = new Map<number, number>();
+    const play = async (needed: number[][]): Promise<Map<number, number>> => {
+      const { mix, windows } = setUp();
+      decoding.sparse = { key: 'ord://asset/x', needed: needed[0]! };
+      const first = mix.begin(0, 'seek', null);
+      await decoded('song', 'hit');
+      await first;
+      await flush();
+      for (const step of needed.slice(1)) {
+        decoding.sparse.needed = step;
+        const next = mix.begin(0, 'seek', null);
+        await flush();
+        await next;
+        await flush();
+      }
+      // The samples of the windows the worker holds: each window's values are its number + 1.
+      const held = new Map<number, number>();
+      for (const window of worker(windows)) held.set(window, window + 1);
+      for (const [window, value] of held) data.set(window, value);
+      return held;
+    };
+    const long = Array.from({ length: 50 }, (_, window) => window);
+    const seekBack = await play([long, [0, 1, 2]]);
+    reset();
+    const fresh = await play([[0, 1, 2]]);
+    for (const window of [0, 1, 2]) expect(seekBack.get(window)).toBe(fresh.get(window));
+    expect(seekBack.has(0)).toBe(true);
+  });
+});
+
 describe('the windows of media sounds while the sound plays', () => {
   it('are topped up for the lap a loop turns back to, and for the plan being played, together', async () => {
     reset();
