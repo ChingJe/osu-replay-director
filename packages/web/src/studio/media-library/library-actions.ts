@@ -9,7 +9,7 @@
 
 import { knownAssets } from '../../assets/asset-catalogue.ts';
 import { trashAsset } from '../../assets/trash-asset.ts';
-import { countOf, formatBytes } from '../../messages.ts';
+import { formatBytes, plural } from '../../text-format.ts';
 import type { ToastKind } from '../../messages.ts';
 import { MEDIA_FULL, withMedia } from '../media/media-list.ts';
 import { askRemoval } from '../media/library-removal.ts';
@@ -48,7 +48,7 @@ function addToProject(host: ActionHost, files: readonly LibraryFile[], skipped: 
     false,
   );
   host.say(
-    `Added ${countOf(chosen.length, 'file')} to the project${skippedNote(skipped)}`,
+    `Added ${plural(chosen.length, 'file')} to the project${skippedNote(skipped)}`,
     'success',
   );
 }
@@ -82,7 +82,7 @@ async function removeLinks(
   if (edit !== null) host.say(edit, 'error');
   if (removed.length > 0) {
     host.say(
-      `Removed ${countOf(removed.length, 'link')}${removed.length < files.length ? ` (${files.length - removed.length} could not be removed)` : ''}${skippedNote(skipped)}`,
+      `Removed ${plural(removed.length, 'link')}${removed.length < files.length ? ` (${files.length - removed.length} could not be removed)` : ''}${skippedNote(skipped)}`,
       'success',
     );
   }
@@ -113,7 +113,7 @@ async function deleteFiles(
   else if (problems.length > 0) host.say(problems[0]!, 'error');
   if (trashed.length > 0) {
     host.say(
-      `Deleted ${countOf(trashed.length, 'file')} · ${formatBytes(freed)} freed${problems.length > 0 ? ` (${problems.length} could not be deleted)` : ''}${skippedNote(skipped)}`,
+      `Deleted ${plural(trashed.length, 'file')} · ${formatBytes(freed)} freed${problems.length > 0 ? ` (${problems.length} could not be deleted)` : ''}${skippedNote(skipped)}`,
       'success',
     );
   }

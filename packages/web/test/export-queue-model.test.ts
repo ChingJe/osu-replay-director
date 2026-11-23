@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { BeatmapSetInfo, ExportQueueItem, ReplayInfo } from '@ord/core';
 import { fileNameValues } from '../src/export-ui/job-names.ts';
-import { formatBytes } from '../src/messages.ts';
+import { formatBytes } from '../src/text-format.ts';
 import {
   formatDuration,
   itemDetail,
@@ -80,6 +80,15 @@ describe('the queue panel’s words', () => {
     expect(formatBytes(512)).toBe('512 bytes');
     expect(formatBytes(1536)).toBe('1.5 KB');
     expect(formatBytes(300 * 1024 ** 3)).toBe('300 GB');
+  });
+
+  it('pick the size unit on the rounded value', () => {
+    expect(formatBytes(1023.4)).toBe('1023 bytes');
+    expect(formatBytes(1023.5)).toBe('1.0 KB');
+    expect(formatBytes(1048524)).toBe('1.0 MB');
+    expect(formatBytes(1023.95 * 1024 ** 2)).toBe('1.0 GB');
+    expect(formatBytes(1023.4 * 1024)).toBe('1023 KB');
+    expect(formatBytes(1024 ** 4 * 2000)).toBe('2000 TB');
   });
 
   it('apply progress to the listed item only', () => {

@@ -6,7 +6,7 @@
 
 import type { ImportVideoOffer } from '@ord/core';
 import { el } from '../dom.ts';
-import { formatBytes } from '../messages.ts';
+import { formatBytes } from '../text-format.ts';
 import { openDialog } from '../ui/dialog.ts';
 
 export interface ImportVideosAnswer {

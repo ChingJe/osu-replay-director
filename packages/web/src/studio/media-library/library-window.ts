@@ -18,7 +18,8 @@ import {
 } from '../../assets/asset-catalogue.ts';
 import { el } from '../../dom.ts';
 import { call, onEvent } from '../../ipc.ts';
-import { countOf, describeError, formatBytes } from '../../messages.ts';
+import { describeError } from '../../messages.ts';
+import { formatBytes, plural } from '../../text-format.ts';
 import type { ToastKind } from '../../messages.ts';
 import { judgeLibrary, removeUnusedAssets } from '../../project/asset-keep.ts';
 import type { KeepJudgement } from '../../project/asset-keep.ts';
@@ -330,7 +331,7 @@ class LibraryWindow {
         this.say(
           recent.length === 0
             ? 'No unused files.'
-            : `No unused files to remove · ${countOf(recent.length, 'file')} kept for a few minutes after being added`,
+            : `No unused files to remove · ${plural(recent.length, 'file')} kept for a few minutes after being added`,
         );
         return;
       }
@@ -338,7 +339,7 @@ class LibraryWindow {
       const removed = await removeUnusedAssets(files.map((file) => file.sha256));
       for (const file of files) forgetAsset(file.sha256);
       await refreshAssets();
-      this.say(`Removed ${countOf(removed, 'unused file')}`, 'success');
+      this.say(`Removed ${plural(removed, 'unused file')}`, 'success');
       await this.#readUsage();
     } catch (error) {
       this.say(describeError(error), 'error');
@@ -561,7 +562,7 @@ class LibraryWindow {
       button.dataset.tip = tip;
     }
     const totals = libraryTotals(this.#files);
-    this.#totals.textContent = `${countOf(totals.files, 'file')} · ${formatBytes(totals.bytes)} in the library${
+    this.#totals.textContent = `${plural(totals.files, 'file')} · ${formatBytes(totals.bytes)} in the library${
       selected.length === 0 ? '' : ` · ${selected.length} selected (${selectedSize(selected)})`
     }`;
   }

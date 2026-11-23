@@ -10,7 +10,8 @@ import { IpcCallError, call, onEvent } from '../ipc.ts';
 import { openDialog } from '../ui/dialog.ts';
 import { icon } from '../ui/icons.ts';
 import { showToast } from '../ui/toast.ts';
-import { MOVE_PROBLEM_TEXTS, describeError, formatBytes, moveProgressText } from '../messages.ts';
+import { MOVE_PROBLEM_TEXTS, describeError, moveProgressText } from '../messages.ts';
+import { formatBytes, plural } from '../text-format.ts';
 import { goesInside } from './move-target.ts';
 
 function button(
@@ -212,7 +213,7 @@ export function openMoveDialog(options: MoveDialogOptions): void {
           class: 'faint',
           text: location.fixed
             ? MOVE_PROBLEM_TEXTS.fixed
-            : `${location.files.toLocaleString('en-US')} files, ${formatBytes(location.bytes)}${location.isDefault ? ' · the default folder' : ''}`,
+            : `${plural(location.files, 'file')}, ${formatBytes(location.bytes)}${location.isDefault ? ' · the default folder' : ''}`,
         }),
       );
     }
@@ -243,7 +244,7 @@ export function openMoveDialog(options: MoveDialogOptions): void {
         el('p', {
           class: ok ? 'move-check__ok' : 'move-check__problem',
           text: ok
-            ? `${target.files.toLocaleString('en-US')} files (${formatBytes(target.bytes)}) will be copied${free}.`
+            ? `${plural(target.files, 'file')} (${formatBytes(target.bytes)}) will be copied${free}.`
             : MOVE_PROBLEM_TEXTS[target.problem!],
           attrs: { 'data-problem': target.problem ?? '' },
         }),

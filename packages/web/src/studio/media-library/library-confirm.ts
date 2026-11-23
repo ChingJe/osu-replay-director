@@ -5,7 +5,7 @@
  */
 
 import { el } from '../../dom.ts';
-import { countOf, formatBytes } from '../../messages.ts';
+import { formatBytes, plural } from '../../text-format.ts';
 import type { UnusedAsset } from '../../project/asset-keep.ts';
 import { confirmDialog } from '../../ui/confirm-dialog.ts';
 import { icon } from '../../ui/icons.ts';
@@ -25,7 +25,7 @@ export function confirmUnused(files: readonly UnusedAsset[]): Promise<boolean> {
     ),
   );
   return confirmDialog({
-    title: `Remove ${countOf(count, 'unused file')}?`,
+    title: `Remove ${plural(count, 'unused file')}?`,
     name: 'library-unused',
     size: 'md',
     body: [

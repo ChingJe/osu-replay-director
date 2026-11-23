@@ -6,7 +6,7 @@
 
 import type { MediaInspection } from '@ord/core';
 import { el } from '../../dom.ts';
-import { countOf } from '../../messages.ts';
+import { plural } from '../../text-format.ts';
 
 /** What each kind of file is called in the card. */
 const KIND_NAMES: Readonly<Record<NonNullable<MediaInspection['libraryKind']>, string>> = {
@@ -91,7 +91,7 @@ export function showLibraryCard(
   const note =
     files.length === 1 || kinds.size === 1
       ? 'It is not imported in the studio.'
-      : `${countOf(files.length, 'file')} are not imported in the studio.`;
+      : `${plural(files.length, 'file')} are not imported in the studio.`;
   card.append(
     el('b', { text: libraryCardTitle(files) }),
     ...rows,

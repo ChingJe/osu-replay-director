@@ -7,7 +7,7 @@
 
 import type { MediaInspection } from '@ord/core';
 import { el } from '../../../dom.ts';
-import { formatBytes } from '../../../messages.ts';
+import { formatBytes } from '../../../text-format.ts';
 import { icon } from '../../../ui/icons.ts';
 import { Segmented } from '../../../ui/segmented.ts';
 import { importable, isLibraryFile, oneLine, resultWord, soundSummary } from './import-model.ts';

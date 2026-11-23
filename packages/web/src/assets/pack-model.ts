@@ -5,7 +5,7 @@
  */
 
 import { PROJECT_ARCHIVE_LIMITS, packingBlock, packingBlockText } from '@ord/core';
-import { formatBytes } from '../messages.ts';
+import { formatBytes } from '../text-format.ts';
 
 /**
  * For each file of `files` not in `packed`, why it cannot be ticked now (null: it can); a file

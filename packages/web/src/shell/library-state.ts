@@ -22,7 +22,7 @@ import type {
 import type { IndexedDifficulty, IndexedReplay } from '../library/library-index.ts';
 import type { BeatmapResults, BeatmapSort, ReplaySort, SetMatch } from '../library/query.ts';
 import { filterFromSearch, formatSearch, parseSearch } from '../library/search-syntax.ts';
-import { formatCount, plural } from '../messages.ts';
+import { formatCount, plural } from '../text-format.ts';
 import type { LibraryPrefs } from '../prefs/library-prefs.ts';
 import { formatLength } from './library-model.ts';
 

@@ -12,7 +12,7 @@ import { el } from '../dom.ts';
 import { notPackedText } from '../assets/pack-model.ts';
 import { openDialog } from '../ui/dialog.ts';
 import { icon } from '../ui/icons.ts';
-import { formatBytes } from '../messages.ts';
+import { formatBytes } from '../text-format.ts';
 import { formatTenths } from '../ui/time-format.ts';
 
 /** What the user ticked. */

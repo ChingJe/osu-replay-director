@@ -6,7 +6,8 @@
 import type { ProjectBeatmapState, ProjectImportPreview } from '@ord/core';
 import { el } from '../dom.ts';
 import { call } from '../ipc.ts';
-import { describeError, formatBytes } from '../messages.ts';
+import { describeError } from '../messages.ts';
+import { formatBytes } from '../text-format.ts';
 import { openDialog } from '../ui/dialog.ts';
 import { icon } from '../ui/icons.ts';
 import { showToast } from '../ui/toast.ts';

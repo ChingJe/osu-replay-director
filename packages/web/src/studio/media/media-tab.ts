@@ -44,7 +44,8 @@ import type { Prefs } from '../../prefs/prefs.ts';
 import type { FileChooser } from '../../ui/options-form.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { formatLength } from '../../ui/time-format.ts';
-import { describeError, formatBytes } from '../../messages.ts';
+import { describeError } from '../../messages.ts';
+import { formatBytes } from '../../text-format.ts';
 import type { IconName } from '../../ui/icons.ts';
 
 export interface MediaTabConfig extends Pick<RemovalProject, 'projectId'> {

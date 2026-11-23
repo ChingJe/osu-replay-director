@@ -6,7 +6,7 @@
  */
 
 import type { AssetUsage } from '@ord/core';
-import { countOf, formatBytes } from '../../messages.ts';
+import { formatBytes, plural } from '../../text-format.ts';
 
 /** Delete a copy from the library (to the system's trash), or remove a linked file's link. */
 export type RemovalAct = 'delete' | 'unlink';
@@ -71,13 +71,13 @@ export interface RemovalInput {
 /** Most places told for one user before "…". */
 const MAX_PLACES = 3;
 
-const plural = (count: number, one: string, many: string): string => (count === 1 ? one : many);
+const wordFor = (count: number, one: string, many: string): string => (count === 1 ? one : many);
 
 /** "2 projects and 1 layout preset" ("2 other projects" when the current project is left out). */
 function usersText(projects: number, presets: number, other: boolean): string {
   return [
-    projects > 0 ? countOf(projects, other ? 'other project' : 'project') : null,
-    presets > 0 ? countOf(presets, 'layout preset') : null,
+    projects > 0 ? plural(projects, other ? 'other project' : 'project') : null,
+    presets > 0 ? plural(presets, 'layout preset') : null,
   ]
     .filter((part) => part !== null)
     .join(' and ');
@@ -190,7 +190,7 @@ export function describeRemoval(input: RemovalInput): RemovalFacts {
       );
     }
   }
-  const them = plural(files.length, 'it', 'them');
+  const them = wordFor(files.length, 'it', 'them');
   const title =
     act === 'delete'
       ? many
@@ -214,19 +214,19 @@ export function describeRemoval(input: RemovalInput): RemovalFacts {
     offline:
       users.length === 0
         ? null
-        : `Where ${plural(files.length, 'it is', 'they are')} used shows Media offline; replace ${them} from the panel of a clip.`,
+        : `Where ${wordFor(files.length, 'it is', 'they are')} used shows Media offline; replace ${them} from the panel of a clip.`,
     unlisted:
       unreadable === 0
         ? null
-        : `${countOf(unreadable, 'file')} that could not be read as a project or layout preset, or the settings, also ${unreadable === 1 ? 'names' : 'name'} ${them}; not listed above.`,
+        : `${plural(unreadable, 'file')} that could not be read as a project or layout preset, or the settings, also ${unreadable === 1 ? 'names' : 'name'} ${them}; not listed above.`,
     queued:
       queuedJobs === 0
         ? null
-        : `${countOf(queuedJobs, 'job')} in the export queue ${plural(queuedJobs, 'uses', 'use')} ${them}; ${plural(queuedJobs, 'it ends', 'they end')} with a warning.`,
+        : `${plural(queuedJobs, 'job')} in the export queue ${wordFor(queuedJobs, 'uses', 'use')} ${them}; ${wordFor(queuedJobs, 'it ends', 'they end')} with a warning.`,
     held:
       held.length === 0
         ? null
-        : `${held.map((file) => file.name).join(', ')} ${plural(held.length, 'is', 'are')} still held by what is open in the studio, such as its undo history; removing ${plural(held.length, 'it', 'them')} shows Media offline there.`,
+        : `${held.map((file) => file.name).join(', ')} ${wordFor(held.length, 'is', 'are')} still held by what is open in the studio, such as its undo history; removing ${wordFor(held.length, 'it', 'them')} shows Media offline there.`,
     fate,
   };
 }

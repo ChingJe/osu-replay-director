@@ -14,7 +14,7 @@
 import type { LayoutRect, VideoScene } from '@ord/core';
 import type { ProjectMediaParams } from '@ord/core/edit';
 import type { StudioState } from '../../project/studio-state.ts';
-import { countOf } from '../../messages.ts';
+import { plural } from '../../text-format.ts';
 import type { LibraryItem } from '../library-add.ts';
 import type { DropSite } from '../timeline/drop-site.ts';
 import { droppedBox, LANDSCAPE } from './drop-box.ts';
@@ -156,7 +156,7 @@ export class FileDrops {
       const point = host.monitorPoint(event.clientX, event.clientY);
       const text = denied
         ? 'Sound cannot be shown on screen · Import to Media'
-        : `${shown === 1 ? 'Add as element here' : `Add ${shown} elements here`}${sounds > 0 ? ` (${countOf(sounds, 'file')} to Media only)` : ''}`;
+        : `${shown === 1 ? 'Add as element here' : `Add ${shown} elements here`}${sounds > 0 ? ` (${plural(sounds, 'file')} to Media only)` : ''}`;
       return {
         kind: 'monitor',
         text,

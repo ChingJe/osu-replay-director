@@ -8,7 +8,8 @@
 import type { OfferedUseCheck } from '@ord/core';
 import { el } from '../dom.ts';
 import { call } from '../ipc.ts';
-import { USE_PROBLEM_TEXTS, describeError, plural } from '../messages.ts';
+import { USE_PROBLEM_TEXTS, describeError } from '../messages.ts';
+import { plural } from '../text-format.ts';
 import { settleSaves } from '../project/save-guard.ts';
 import { saveProblem } from '../save-problems.ts';
 import { openDialog } from './dialog.ts';

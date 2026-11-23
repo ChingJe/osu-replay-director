@@ -15,7 +15,8 @@ import type {
 } from '@ord/core';
 import { el } from '../dom.ts';
 import { IpcCallError, call } from '../ipc.ts';
-import { MOVE_PROBLEM_TEXTS, describeError, formatBytes } from '../messages.ts';
+import { MOVE_PROBLEM_TEXTS, describeError } from '../messages.ts';
+import { formatBytes, plural } from '../text-format.ts';
 import { statusText } from '../library/source-model.ts';
 import { icon } from '../ui/icons.ts';
 import { showToast } from '../ui/toast.ts';
@@ -81,10 +82,8 @@ export function logsFolderControl(ctx: SettingsContext): HTMLElement {
 // ---- osu! folders -------------------------------------------------------------------------------
 
 function countsText(status: LocalSourceStatus): string {
-  const count = (n: number, one: string, many: string) =>
-    `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
   const { beatmapSets, replays } = status.counts;
-  return `${count(beatmapSets, 'beatmap set', 'beatmap sets')} · ${count(replays, 'replay', 'replays')}`;
+  return `${plural(beatmapSets, 'beatmap set')} · ${plural(replays, 'replay')}`;
 }
 
 function sourceState(status: LocalSourceStatus): HTMLElement {
@@ -254,7 +253,7 @@ export function locationControl(ctx: SettingsContext): HTMLElement {
   } else if (location === null) {
     detail = el('span', { class: 'spinner' });
   } else {
-    const facts = `${location.files.toLocaleString('en-US')} files · ${formatBytes(location.bytes)}`;
+    const facts = `${plural(location.files, 'file')} · ${formatBytes(location.bytes)}`;
     detail = el('p', {
       class: 'setting-detail',
       attrs: { 'data-field': 'library-facts' },

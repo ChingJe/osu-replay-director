@@ -5,7 +5,7 @@
  */
 
 import { el } from '../../dom.ts';
-import { formatBytes } from '../../messages.ts';
+import { formatBytes } from '../../text-format.ts';
 import { assetThumbnail } from '../../ui/asset-chooser.ts';
 import { icon } from '../../ui/icons.ts';
 import type { ImportJob } from '../media/import/import-jobs.ts';

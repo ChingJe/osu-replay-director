@@ -13,7 +13,7 @@ import type {
   LocalSourceStatus,
   ReplayInfo,
 } from '@ord/core';
-import { formatCount } from '../messages.ts';
+import { formatCount } from '../text-format.ts';
 
 /** The sources the library screen filters by, in the order of their chips. */
 export const FILTER_SOURCES = ['stable', 'lazer', 'imported'] as const;

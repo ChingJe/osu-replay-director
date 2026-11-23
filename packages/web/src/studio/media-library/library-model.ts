@@ -8,7 +8,7 @@
 import { SOUND_TYPES, VIDEO_TYPES } from '@ord/core';
 import type { AssetInfo, AssetUsage, MediaStatus } from '@ord/core';
 import type { KeepJudgement } from '../../project/asset-keep.ts';
-import { countOf } from '../../messages.ts';
+import { plural } from '../../text-format.ts';
 
 export type LibraryKind = 'video' | 'picture' | 'sound';
 /** How the library holds a file: only pointed to, a private copy, or a copy made by converting. */
@@ -316,8 +316,8 @@ export function deleteKeyAction(selected: readonly LibraryFile[]): LibraryAction
 /** "2 projects · 1 layout preset"; null for a file nothing uses. */
 export function usedByText(file: LibraryFile): string | null {
   const parts = [
-    file.projects.length > 0 ? countOf(file.projects.length, 'project') : null,
-    file.layoutPresets.length > 0 ? countOf(file.layoutPresets.length, 'layout preset') : null,
+    file.projects.length > 0 ? plural(file.projects.length, 'project') : null,
+    file.layoutPresets.length > 0 ? plural(file.layoutPresets.length, 'layout preset') : null,
   ].filter((part) => part !== null);
   return parts.length === 0 ? null : parts.join(' · ');
 }

@@ -6,7 +6,7 @@
 
 import type { FfmpegInfo, MediaFact, MediaInspection, Verdict } from '@ord/core';
 import { el } from '../../../dom.ts';
-import { formatBytes } from '../../../messages.ts';
+import { formatBytes } from '../../../text-format.ts';
 import { icon } from '../../../ui/icons.ts';
 import { Segmented } from '../../../ui/segmented.ts';
 import {

@@ -4,7 +4,7 @@
  */
 
 import { formatClockTime } from '@ord/core';
-import { formatBytes } from '../messages.ts';
+import { formatBytes } from '../text-format.ts';
 import type { ExportProgress, ExportQueueItem, ExportQueueState, ExportState } from '@ord/core';
 
 export const STATE_LABELS: Readonly<Record<ExportState, string>> = Object.freeze({

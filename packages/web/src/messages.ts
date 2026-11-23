@@ -11,6 +11,7 @@ import type {
   UseProblem,
 } from '@ord/core';
 import { IpcCallError } from './ipc.ts';
+import { formatBytes, formatCount, plural } from './text-format.ts';
 
 /** How a message to the user is meant: it sets the toast's icon and how long it stays. */
 export type ToastKind = 'info' | 'success' | 'warning' | 'error';
@@ -79,12 +80,12 @@ const IMPORT_CHANGES: readonly { change: ImportChange; lead: string; kind: Toast
 
 /** "2 beatmap sets and 1 skin", or null when the counts are all 0. */
 function countList(counts: Readonly<Record<ImportKind, number>>): string | null {
-  const plural = (count: number, noun: string): string | null =>
-    count > 0 ? `${count} ${noun}${count === 1 ? '' : 's'}` : null;
+  const some = (count: number, noun: string): string | null =>
+    count > 0 ? plural(count, noun) : null;
   const parts = [
-    plural(counts.beatmapset, 'beatmap set'),
-    plural(counts.skin, 'skin'),
-    plural(counts.replay, 'replay'),
+    some(counts.beatmapset, 'beatmap set'),
+    some(counts.skin, 'skin'),
+    some(counts.replay, 'replay'),
   ].filter((part) => part !== null);
   if (parts.length === 0) return null;
   return parts.length === 1 ? parts[0]! : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`;
@@ -151,37 +152,6 @@ export const USE_PROBLEM_TEXTS: Readonly<Record<UseProblem, string>> = {
   overlapsLibrary: 'This folder is inside the library in use, or holds it.',
 };
 
-/** `1,234`: a whole number with thousands separators. */
-export function formatCount(value: number): string {
-  return value.toLocaleString('en-US');
-}
-
-/** `1,234 sets`, `1 set`: a count with thousands separators and its noun (`many` defaults to `one` plus an `s`). */
-export function plural(count: number, one: string, many = `${one}s`): string {
-  return `${formatCount(count)} ${count === 1 ? one : many}`;
-}
-
-/** `1 file`, `2 files`: a count with its noun (`one`, and an `s` unless there is exactly one). */
-export function countOf(count: number, one: string): string {
-  return `${count} ${one}${count === 1 ? '' : 's'}`;
-}
-
-/** `1.5 GB`, `320 KB`, `12 bytes`: a size for people, in powers of 1,024. */
-export function formatBytes(bytes: number): string {
-  if (!Number.isFinite(bytes) || bytes < 1024) {
-    const whole = Math.max(0, Math.round(bytes || 0));
-    return `${whole} byte${whole === 1 ? '' : 's'}`;
-  }
-  const units = ['KB', 'MB', 'GB', 'TB'];
-  let value = bytes / 1024;
-  let unit = 0;
-  while (value >= 1024 && unit < units.length - 1) {
-    value /= 1024;
-    unit++;
-  }
-  return `${value >= 10 ? Math.round(value) : value.toFixed(1)} ${units[unit]}`;
-}
-
 const MOVE_PHASES: Readonly<Record<MoveProgress['phase'], string>> = {
   copy: 'Copying files',
   verify: 'Checking the copies',
@@ -190,7 +160,7 @@ const MOVE_PHASES: Readonly<Record<MoveProgress['phase'], string>> = {
 
 /** What the move dialog says while the library moves: `Copying files… 12 of 340 (4.1 MB of 96 MB)`. */
 export function moveProgressText(progress: MoveProgress): string {
-  const files = `${progress.done.toLocaleString('en-US')} of ${progress.total.toLocaleString('en-US')}`;
+  const files = `${formatCount(progress.done)} of ${formatCount(progress.total)}`;
   const sizes =
     progress.totalBytes > 0
       ? ` (${formatBytes(progress.bytes)} of ${formatBytes(progress.totalBytes)})`
@@ -201,7 +171,7 @@ export function moveProgressText(progress: MoveProgress): string {
 /** What the list's header says while star ratings or pp are computed: `Computing star ratings… 120/1,600`. */
 export function performanceText(progress: PerformanceProgress): string {
   const what = progress.phase === 'difficulties' ? 'star ratings' : 'pp of the replays';
-  return `Computing ${what}… ${progress.done.toLocaleString('en-US')}/${progress.total.toLocaleString('en-US')}`;
+  return `Computing ${what}… ${formatCount(progress.done)}/${formatCount(progress.total)}`;
 }
 
 /**

@@ -13,7 +13,7 @@ import type {
   SoundChoice,
 } from '@ord/core';
 import { spaceMargin } from '@ord/core';
-import { countOf, formatBytes } from '../../../messages.ts';
+import { formatBytes, plural } from '../../../text-format.ts';
 
 /** What the user chose for one file. */
 export interface ImportChoice {
@@ -117,7 +117,7 @@ export function factLabel(fact: MediaFact): string {
 export function soundSummary(inspection: MediaInspection): string {
   return inspection.sounds.length === 0
     ? 'No sound'
-    : countOf(inspection.sounds.length, 'sound track');
+    : plural(inspection.sounds.length, 'sound track');
 }
 
 /** The one-line description of a file in the list of several: "Matroska · 1920 × 1080 · 60 fps · 12:04 · 1.1 GB". */

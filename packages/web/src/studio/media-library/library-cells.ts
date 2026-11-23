@@ -4,7 +4,7 @@
  * without a page.
  */
 
-import { countOf, formatBytes } from '../../messages.ts';
+import { formatBytes, plural } from '../../text-format.ts';
 import { formatLength } from '../../ui/time-format.ts';
 import { usedByText, usedByTip } from './library-model.ts';
 import type { LibraryFile } from './library-model.ts';
@@ -72,7 +72,7 @@ export function usedByCell(file: LibraryFile, now: number): UsedByCell {
       return {
         text: `Kept ${minutesLeft(keep.untilMs, now)} more min`,
         muted: true,
-        tip: `Added or used ${agoText(keep.sinceMs, now)}. A file added or used in the last ${countOf(minutes, 'minute')} is kept even when nothing uses it, and Remove unused files leaves it.`,
+        tip: `Added or used ${agoText(keep.sinceMs, now)}. A file added or used in the last ${plural(minutes, 'minute')} is kept even when nothing uses it, and Remove unused files leaves it.`,
       };
     }
     case 'open':
@@ -85,7 +85,7 @@ export function usedByCell(file: LibraryFile, now: number): UsedByCell {
       return {
         text: 'Export queue',
         muted: true,
-        tip: `${countOf(file.queuedJobs, 'job')} in the export queue ${file.queuedJobs === 1 ? 'uses' : 'use'} it. Remove unused files leaves it.`,
+        tip: `${plural(file.queuedJobs, 'job')} in the export queue ${file.queuedJobs === 1 ? 'uses' : 'use'} it. Remove unused files leaves it.`,
       };
     case 'used':
       return {

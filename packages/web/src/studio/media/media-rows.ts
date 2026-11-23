@@ -8,7 +8,7 @@ import { SOUND_TYPES, VIDEO_TYPES, jobAssetHashes } from '@ord/core';
 import type { AssetInfo, AssetRef, VideoLayout } from '@ord/core';
 import { assetUses, timelineAssets } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
-import { countOf } from '../../messages.ts';
+import { plural } from '../../text-format.ts';
 import type { StudioProject } from '../../project/project.ts';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
 
@@ -103,9 +103,9 @@ export function mediaUse(project: MediaProject, sha256: string): MediaUse {
 /** "2 clips · 1 element · 1 card"; "Not used yet" for a file nothing of the project uses. */
 export function useText(use: MediaUse): string {
   const parts = [
-    use.clips > 0 ? countOf(use.clips, 'clip') : null,
-    use.elements > 0 ? countOf(use.elements, 'element') : null,
-    use.cards > 0 ? countOf(use.cards, 'card') : null,
+    use.clips > 0 ? plural(use.clips, 'clip') : null,
+    use.elements > 0 ? plural(use.elements, 'element') : null,
+    use.cards > 0 ? plural(use.cards, 'card') : null,
   ].filter((part) => part !== null);
   return parts.length === 0 ? 'Not used yet' : parts.join(' · ');
 }

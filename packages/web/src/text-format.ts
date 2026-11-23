@@ -1,0 +1,36 @@
+/**
+ * Text for counts and sizes shared by every screen, kept at the top of `src` (it imports no
+ * folder) so that the lowest folders, such as `library/`, can use it too.
+ */
+
+/** `1,234`: a whole number with thousands separators. */
+export function formatCount(value: number): string {
+  return value.toLocaleString('en-US');
+}
+
+/**
+ * `1,234 sets`, `1 set`: a count with thousands separators and its noun (`many` defaults to
+ * `one` plus an `s`).
+ */
+export function plural(count: number, one: string, many = `${one}s`): string {
+  return `${formatCount(count)} ${count === 1 ? one : many}`;
+}
+
+/** `1.5 GB`, `320 KB`, `12 bytes`: a size for people, in powers of 1,024. */
+export function formatBytes(bytes: number): string {
+  const text = (value: number): string =>
+    value >= 10 ? String(Math.round(value)) : value.toFixed(1);
+  if (!Number.isFinite(bytes) || Math.round(bytes) < 1024) {
+    const whole = Math.max(0, Math.round(bytes || 0));
+    return `${whole} byte${whole === 1 ? '' : 's'}`;
+  }
+  const units = ['KB', 'MB', 'GB', 'TB'];
+  let value = bytes / 1024;
+  let unit = 0;
+  // The unit is chosen on the rounded text, so that 1,023.96 KB reads as 1.0 MB, not 1024 KB.
+  while (Number(text(value)) >= 1024 && unit < units.length - 1) {
+    value /= 1024;
+    unit++;
+  }
+  return `${text(value)} ${units[unit]}`;
+}
