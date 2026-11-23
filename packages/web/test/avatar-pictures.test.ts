@@ -1,3 +1,4 @@
+import type { ElementClipType } from '@ord/core/edit';
 /**
  * The players' profile pictures in the style packs: the leaderboard's rows (`leaderboard.avatar`),
  * the player info and the map info bar draw the picture the widgets' sources hold for a player,

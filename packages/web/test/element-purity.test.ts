@@ -1,3 +1,4 @@
+import type { ElementClipType } from '@ord/core/edit';
 /**
  * Every element of the HUD shows a function of the play's state and the time alone: the display
  * after a fresh element's first `update(t)` is the display after the element has been updated
