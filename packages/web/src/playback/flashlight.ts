@@ -21,7 +21,7 @@
  *   by 80 %.
  */
 
-import { PLAYFIELD_CENTRE } from '@ord/core';
+import { PLAYFIELD_CENTRE, lastIndexAtOrBefore } from '@ord/core';
 import type { GameEvent, GameFrame, ProcessedBeatmap, Vec2 } from '@ord/core';
 import type { FlashlightState } from '../render/types.ts';
 
@@ -204,21 +204,9 @@ function sizeTargets(
   return targets;
 }
 
-/** Index of the last entry of `times` at or before `time`; -1 when there is none. */
-function lastAtOrBefore(times: readonly number[], time: number): number {
-  let low = 0;
-  let high = times.length;
-  while (low < high) {
-    const middle = (low + high) >>> 1;
-    if (times[middle]! <= time) low = middle + 1;
-    else high = middle;
-  }
-  return low - 1;
-}
-
 function cursorAt(timeline: FlashlightTimeline, time: number): Readonly<Vec2> {
   const { cursorTimes, cursorPositions } = timeline;
-  const index = lastAtOrBefore(cursorTimes, time);
+  const index = lastIndexAtOrBefore(cursorTimes, time);
   const at = cursorPositions[Math.max(0, index)] ?? PLAYFIELD_CENTRE;
   const next = cursorPositions[index + 1];
   if (!timeline.interpolated || index < 0 || next === undefined) return at;
@@ -263,7 +251,7 @@ function approach(value: number, target: number, maxChange: number): number {
 /** The light at `time`. */
 export function flashlightAt(timeline: FlashlightTimeline, time: number): FlashlightState {
   const { x, y } = lightPosition(timeline, time);
-  const tracking = lastAtOrBefore(timeline.trackingTimes, time);
+  const tracking = lastIndexAtOrBefore(timeline.trackingTimes, time);
   const followed = tracking >= 0 && timeline.trackingCounts[tracking]! > 0;
   return {
     x,

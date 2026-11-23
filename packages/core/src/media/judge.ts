@@ -17,6 +17,7 @@
  */
 
 import { IMAGE_LIMITS } from '../images/image-info.ts';
+import { formatClockTime } from '../text.ts';
 import type { FfmpegMediaSupport } from './capabilities.ts';
 import type { MediaFacts, SoundFacts, VideoFacts } from './facts.ts';
 import type {
@@ -98,15 +99,6 @@ const READ_CONTAINERS: ReadonlySet<string> = new Set([
   'webp',
   'gif',
 ]);
-
-function clock(ms: number): string {
-  const total = Math.round(ms / 1000);
-  const hours = Math.floor(total / 3600);
-  const minutes = Math.floor((total % 3600) / 60);
-  const seconds = total % 60;
-  const pad = (value: number) => String(value).padStart(2, '0');
-  return hours > 0 ? `${hours}:${pad(minutes)}:${pad(seconds)}` : `${minutes}:${pad(seconds)}`;
-}
 
 /** A rate such as 29.97 or 60, without trailing zeros. */
 function rate(value: number): string {
@@ -517,7 +509,8 @@ export function judgeMedia(facts: MediaFacts, env: JudgeEnv): MediaJudgement {
     list.push(color.fact);
     hdr = color.hdr;
   }
-  if (facts.durationMs !== null) list.push(fact('length', clock(facts.durationMs), 'direct'));
+  if (facts.durationMs !== null)
+    list.push(fact('length', formatClockTime(facts.durationMs / 1000, 'round', true), 'direct'));
   for (const sound of facts.sounds) {
     const long =
       facts.kind === 'audio' &&

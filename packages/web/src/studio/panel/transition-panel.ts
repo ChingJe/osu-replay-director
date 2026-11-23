@@ -8,7 +8,7 @@ import { TRANSITION_LIMITS } from '@ord/core/edit';
 import type { TransitionAlign, TransitionKind } from '@ord/core/edit';
 import { Select } from '../../ui/select.ts';
 import { formRow, numberField } from '../../ui/options-form.ts';
-import { formatTenths } from '../../ui/time-format.ts';
+import { formatClock, formatTenths } from '../../ui/time-format.ts';
 import {
   ALIGN_LABELS,
   findWindow,
@@ -20,14 +20,6 @@ import {
 } from '../timeline/transition-view.ts';
 import type { PanelContext } from './context.ts';
 import { actions, button, head, infoRow, note, withTip } from './parts.ts';
-
-/** A video time to the hundredth of a second: `0:37.50`. */
-function clock(ms: number): string {
-  const centis = Math.round(Math.max(0, ms) / 10);
-  const minutes = Math.floor(centis / 6000);
-  const rest = centis % 6000;
-  return `${minutes}:${String(Math.floor(rest / 100)).padStart(2, '0')}.${String(rest % 100).padStart(2, '0')}`;
-}
 
 /** The panel of the selected transition (nothing when it is gone). */
 export function transitionPanel(ctx: PanelContext): HTMLElement[] {
@@ -94,7 +86,7 @@ export function transitionPanel(ctx: PanelContext): HTMLElement[] {
   const rows: HTMLElement[] = [
     head(
       TRANSITION_NAMES[transition.kind],
-      `${where} · V${trackIndex + 1} · ${clock(window.start)} – ${clock(window.end)}`,
+      `${where} · V${trackIndex + 1} · ${formatClock(window.start)} – ${formatClock(window.end)}`,
     ),
     withTip(
       kind,

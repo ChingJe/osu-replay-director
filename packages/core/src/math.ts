@@ -57,3 +57,18 @@ export function cubicBezier(p0: Point, p1: Point, p2: Point, p3: Point, u: numbe
     a * p0.y + b * p1.y + c * p2.y + d * p3.y,
   );
 }
+
+/**
+ * The index of the last of `times` (in ascending order) that is at or before `time`; -1 when
+ * there is none. Of equal times, the last one.
+ */
+export function lastIndexAtOrBefore(times: readonly number[], time: number): number {
+  let low = 0;
+  let high = times.length;
+  while (low < high) {
+    const middle = (low + high) >>> 1;
+    if (times[middle]! <= time) low = middle + 1;
+    else high = middle;
+  }
+  return low - 1;
+}

@@ -11,6 +11,7 @@
  * the view is the same however the playback got to a time.
  */
 
+import { lastIndexAtOrBefore } from '@ord/core';
 import type { RulesClient, ValueEntry } from '@ord/core';
 import { easeInQuad, easeOutQuad, clamp01, progress } from './easing.ts';
 
@@ -203,21 +204,9 @@ function rollValue(roll: Roll, time: number): number {
   );
 }
 
-/** Index of the last entry of `times` at or before `time`, -1 when none. */
-function lastAtOrBefore(times: readonly number[], time: number): number {
-  let low = 0;
-  let high = times.length;
-  while (low < high) {
-    const middle = (low + high) >>> 1;
-    if (times[middle]! <= time) low = middle + 1;
-    else high = middle;
-  }
-  return low - 1;
-}
-
 /** What the counter shows at `time`, written into `out` (the pop-out copy's object is reused). */
 export function comboViewAt(track: ComboTrack, time: number, out: ComboView): ComboView {
-  const step = track.steps[lastAtOrBefore(track.stepTimes, time)];
+  const step = track.steps[lastIndexAtOrBefore(track.stepTimes, time)];
   if (step === undefined) {
     out.shown = 0;
     out.alpha = 0;
@@ -247,7 +236,7 @@ export function comboViewAt(track: ComboTrack, time: number, out: ComboView): Co
         : BUMP_SCALE -
           (BUMP_SCALE - 1) * easeOutQuad((bumped - BUMP_DURATION / 2) / (BUMP_DURATION / 2));
 
-  const pop = track.pops[lastAtOrBefore(track.popTimes, time)];
+  const pop = track.pops[lastIndexAtOrBefore(track.popTimes, time)];
   if (pop === undefined || time - pop.time >= COMBO_POP_DURATION * track.scale) {
     out.pop = null;
   } else {

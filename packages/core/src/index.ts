@@ -47,6 +47,7 @@ export type * from './api-updates.ts';
 export { UPDATE_CHECK_SETTING } from './api-updates.ts';
 export { MAX_LAYOUT_PRESETS, LAYOUT_PRESET_ID } from './api-layout-presets.ts';
 export { MAX_EXPORT_WARNINGS } from './api-export.ts';
+export { usableEncoders } from './usable-encoders.ts';
 export { isFinishedItem } from './export/queue-item.ts';
 export { rawFrameBytes } from './export/raw-frame.ts';
 export {
@@ -95,7 +96,7 @@ export * from './scene-kinds.ts';
 export * from './export/frame-clock.ts';
 export * from './export/frame-steps.ts';
 export * from './export/file-name.ts';
-export { clampUnit } from './math.ts';
+export { clampUnit, lastIndexAtOrBefore } from './math.ts';
 export { formatClockTime, localDateToken } from './text.ts';
 export { formatTemplate, hasTokens, tokensFor } from './text-template.ts';
 export type { TextPurpose, TextToken, TextValues } from './text-template.ts';
