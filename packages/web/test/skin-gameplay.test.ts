@@ -3,7 +3,7 @@
  * settings' values, the skin shared with the top bar, and what the settings do not touch.
  */
 import { describe, expect, it } from 'vitest';
-import { builtinSceneChoices, defaultLayout } from '@ord/core';
+import { builtinSceneChoices } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import type { Prefs } from '../src/prefs/prefs.ts';
@@ -23,7 +23,6 @@ import { FACTS, SKIN_LOOK, newState, newTimeline } from './project-fixtures.ts';
 
 function project(): StudioProject {
   return {
-    layout: defaultLayout(),
     theme: null,
     scenes: {} as StudioProject['scenes'],
     timeline: newTimeline(),
@@ -31,7 +30,6 @@ function project(): StudioProject {
     loudness: null,
     ...SKIN_LOOK,
     layoutPresetId: null,
-    edited: false,
     thumbnail: {} as StudioProject['thumbnail'],
     media: [],
     youtube: {} as StudioProject['youtube'],
