@@ -22,6 +22,7 @@ import type {
 import type { IndexedDifficulty, IndexedReplay } from '../library/library-index.ts';
 import type { BeatmapResults, BeatmapSort, ReplaySort, SetMatch } from '../library/query.ts';
 import { filterFromSearch, formatSearch, parseSearch } from '../library/search-syntax.ts';
+import { formatCount, plural } from '../messages.ts';
 import type { LibraryPrefs } from '../prefs/library-prefs.ts';
 import { formatLength } from './library-model.ts';
 
@@ -337,15 +338,6 @@ export function reconcileReplay(
 }
 
 // ---- Counts ---------------------------------------------------------------------------------
-
-/** `1,234`. */
-export function formatCount(value: number): string {
-  return value.toLocaleString('en-US');
-}
-
-function plural(count: number, noun: string, nouns = `${noun}s`): string {
-  return `${formatCount(count)} ${count === 1 ? noun : nouns}`;
-}
 
 /**
  * The count in the list's header: `41 sets · 252 difficulties · 26 replays`, or while

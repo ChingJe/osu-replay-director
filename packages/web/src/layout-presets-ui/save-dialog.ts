@@ -12,7 +12,8 @@ import { el } from '../dom.ts';
 import { notPackedText } from '../assets/pack-model.ts';
 import { openDialog } from '../ui/dialog.ts';
 import { icon } from '../ui/icons.ts';
-import { formatBytes } from './part-summaries.ts';
+import { formatBytes } from '../messages.ts';
+import { formatTenths } from '../ui/time-format.ts';
 
 /** What the user ticked. */
 export interface SaveSelection {
@@ -55,13 +56,6 @@ export interface SaveDialogInput {
 
 export interface SaveChoice extends SaveSelection {
   name: string;
-}
-
-function clock(ms: number): string {
-  const seconds = Math.max(0, ms) / 1000;
-  const minutes = Math.floor(seconds / 60);
-  const rest = seconds - minutes * 60;
-  return `${minutes}:${rest.toFixed(1).padStart(4, '0')}`;
 }
 
 function tick(
@@ -207,7 +201,10 @@ export function askSaveLayoutPreset(input: SaveDialogInput): Promise<SaveChoice 
           const partner = el('span', { class: 'save-row__partner' });
           const cell = el('div', { class: 'save-row save-row--clip' }, [
             clipRow,
-            el('small', { class: 'faint', text: `${clock(clip.start)}–${clock(clip.end)}` }),
+            el('small', {
+              class: 'faint',
+              text: `${formatTenths(clip.start)}–${formatTenths(clip.end)}`,
+            }),
             partner,
           ]);
           rows.push(cell);

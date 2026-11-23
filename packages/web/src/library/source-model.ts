@@ -13,6 +13,7 @@ import type {
   LocalSourceStatus,
   ReplayInfo,
 } from '@ord/core';
+import { formatCount } from '../messages.ts';
 
 /** The sources the library screen filters by, in the order of their chips. */
 export const FILTER_SOURCES = ['stable', 'lazer', 'imported'] as const;
@@ -37,11 +38,6 @@ export function itemSources(item: Pick<BeatmapSetInfo, 'id' | 'alsoIn'>): Librar
     if (source !== undefined && !sources.includes(source)) sources.push(source);
   }
   return sources;
-}
-
-/** `1,234`. */
-function formatCount(value: number): string {
-  return value.toLocaleString('en-US');
 }
 
 type ScanProgressEvent = IpcEvents['library.scanProgress'];

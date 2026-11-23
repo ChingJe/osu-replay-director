@@ -4,6 +4,7 @@
  */
 
 import { formatClockTime } from '@ord/core';
+import { formatBytes } from '../messages.ts';
 import type { ExportProgress, ExportQueueItem, ExportQueueState, ExportState } from '@ord/core';
 
 export const STATE_LABELS: Readonly<Record<ExportState, string>> = Object.freeze({
@@ -43,19 +44,6 @@ export function progressText(progress: ExportProgress): string {
   if (progress.renderFps !== null) parts.push(`${progress.renderFps.toFixed(1)} fps`);
   if (progress.etaSeconds !== null) parts.push(`${formatDuration(progress.etaSeconds)} left`);
   return parts.join(' · ');
-}
-
-/** "120.5 MB" */
-export function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  const units = ['kB', 'MB', 'GB', 'TB'];
-  let value = bytes / 1024;
-  let unit = 0;
-  while (value >= 1024 && unit < units.length - 1) {
-    value /= 1024;
-    unit++;
-  }
-  return `${value.toFixed(value >= 100 ? 0 : 1)} ${units[unit]}`;
 }
 
 /** The second line of an item: its progress, error, size or place in the queue. */

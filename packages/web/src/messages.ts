@@ -151,6 +151,16 @@ export const USE_PROBLEM_TEXTS: Readonly<Record<UseProblem, string>> = {
   overlapsLibrary: 'This folder is inside the library in use, or holds it.',
 };
 
+/** `1,234`: a whole number with thousands separators. */
+export function formatCount(value: number): string {
+  return value.toLocaleString('en-US');
+}
+
+/** `1,234 sets`, `1 set`: a count with thousands separators and its noun (`many` defaults to `one` plus an `s`). */
+export function plural(count: number, one: string, many = `${one}s`): string {
+  return `${formatCount(count)} ${count === 1 ? one : many}`;
+}
+
 /** `1 file`, `2 files`: a count with its noun (`one`, and an `s` unless there is exactly one). */
 export function countOf(count: number, one: string): string {
   return `${count} ${one}${count === 1 ? '' : 's'}`;

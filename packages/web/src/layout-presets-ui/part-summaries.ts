@@ -27,13 +27,6 @@ const SCENE_NAMES: Readonly<Record<string, string>> = {
   results: 'Results',
 };
 
-/** `1.5 MB`, `840 KB`, `12 B`. */
-export function formatBytes(bytes: number): string {
-  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-  if (bytes >= 1024) return `${Math.round(bytes / 1024)} KB`;
-  return `${bytes} B`;
-}
-
 function slot(name: string, value: Readonly<CardRule>): string {
   return `${name} ${value.enabled ? `${value.duration / 1000} s` : 'off'}`;
 }

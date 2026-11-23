@@ -17,7 +17,8 @@ import type {
 import { el } from '../dom.ts';
 import { openDialog } from '../ui/dialog.ts';
 import { icon } from '../ui/icons.ts';
-import { formatBytes, partSummary } from './part-summaries.ts';
+import { formatBytes } from '../messages.ts';
+import { partSummary } from './part-summaries.ts';
 import { linkTracksToLayout, partRow } from './layout-preset-dialogs.ts';
 
 /** What the user chose to import. */

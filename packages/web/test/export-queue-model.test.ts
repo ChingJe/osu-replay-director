@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { BeatmapSetInfo, ExportQueueItem, ReplayInfo } from '@ord/core';
 import { fileNameValues } from '../src/export-ui/job-names.ts';
+import { formatBytes } from '../src/messages.ts';
 import {
-  formatBytes,
   formatDuration,
   itemDetail,
   loudnessNote,
@@ -77,8 +77,8 @@ describe('the queue panel’s words', () => {
   it('format durations and sizes', () => {
     expect(formatDuration(65)).toBe('1:05');
     expect(formatDuration(3723)).toBe('1:02:03');
-    expect(formatBytes(512)).toBe('512 B');
-    expect(formatBytes(1536)).toBe('1.5 kB');
+    expect(formatBytes(512)).toBe('512 bytes');
+    expect(formatBytes(1536)).toBe('1.5 KB');
     expect(formatBytes(300 * 1024 ** 3)).toBe('300 GB');
   });
 
