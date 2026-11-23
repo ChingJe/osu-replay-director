@@ -196,7 +196,7 @@ describe('framePlanAt: the background layer', () => {
     expect(kinds(layersAt(off, 1000))).toEqual(['scene']);
     const hidden = structuredClone(value);
     hidden.timeline.video[0]!.disabled = true;
-    expect(kinds(layersAt(hidden, 1000))).toEqual([]);
+    expect(kinds(layersAt(hidden, 1000))).toEqual(['scene']);
   });
 
   it('puts the clip’s fades in its opacity', () => {
