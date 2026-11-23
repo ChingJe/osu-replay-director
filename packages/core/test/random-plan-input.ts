@@ -25,7 +25,6 @@ import {
 import { PICTURE, ramp } from './edit-plan-fixtures.ts';
 import { type Rng, random } from '../../../test-support/random.ts';
 
-
 const pick = <T>(r: Rng, items: readonly T[]): T => items[Math.floor(r() * items.length)]!;
 const between = (r: Rng, low: number, high: number): number => low + r() * (high - low);
 

@@ -287,7 +287,11 @@ describeWithFfmpeg('a video element in the preview', () => {
   it('shows a box scaled with a corner handle of the monitor at once while paused', async () => {
     await setBox(FIRST);
     await selectElement(page, id);
-    await editedBoxIsTheExports(await savedElementClip(page, id), 'colours-handle', dragCornerHandle);
+    await editedBoxIsTheExports(
+      await savedElementClip(page, id),
+      'colours-handle',
+      dragCornerHandle,
+    );
   });
 
   it('plays a video that takes work to decode: the picture goes on', async () => {
@@ -302,7 +306,12 @@ describeWithFfmpeg('a video element in the preview', () => {
   });
 
   it('shows a change of the box of a video that takes work to decode at once while paused', async () => {
-    await editedBoxIsTheExports(await savedElementClip(page, id), 'heavy', () => setBox(MOVED), 4500);
+    await editedBoxIsTheExports(
+      await savedElementClip(page, id),
+      'heavy',
+      () => setBox(MOVED),
+      4500,
+    );
   }, 300_000);
 });
 
@@ -319,6 +328,11 @@ describeWithLocalData('a recorded video in the preview', [LOCAL_FILES.recordedVi
   }, 120_000);
 
   it('shows a change of the box of a recording at once while paused, as the export draws it', async () => {
-    await editedBoxIsTheExports(await savedElementClip(page, id), 'recorded', () => setBox(MOVED), 5200);
+    await editedBoxIsTheExports(
+      await savedElementClip(page, id),
+      'recorded',
+      () => setBox(MOVED),
+      5200,
+    );
   }, 300_000);
 });
