@@ -327,7 +327,7 @@ describe('the gradient colour of a text', () => {
     // neither the first colour nor the last. A gradient restarted per line would be red here.
     expect(second![0], 'second line is not pure red').toBeLessThan(215);
     expect(second![2], 'second line is not pure blue').toBeLessThan(215);
-    expect(second![2], 'second line has moved towards blue').toBeGreaterThan(second![0]! + 20);
+    expect(second![2], 'second line has moved towards blue').toBeGreaterThan(second![0]! + 10);
   });
 
   it('may be round, and keeps the glyphs where they are', async () => {

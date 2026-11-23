@@ -1084,7 +1084,7 @@ describe('a project host', () => {
     });
 
     it('is written when it arrives while that write is under way', async () => {
-      const { state, files } = page();
+      const { state, files, calls } = page();
       let open!: () => void;
       state.saveGate = new Promise<void>((resolve) => (open = resolve));
       const projects = host();
@@ -1092,6 +1092,8 @@ describe('a project host', () => {
       projects.attach(FACTS, context);
       projects.state!.commit({ edited: true }, 'Edit');
       const flushing = flushProjects();
+      // The write has started and is held at the gate.
+      await vi.waitFor(() => expect(saves(calls)).toHaveLength(1));
       projects.state!.setLoudness(LOUDNESS);
       state.saveGate = null;
       open();
