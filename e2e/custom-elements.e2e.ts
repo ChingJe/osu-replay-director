@@ -19,8 +19,6 @@ import type { LaunchedApp } from './launch.ts';
 import {
   addElement,
   addMediaElement,
-  extendElementClip,
-  savedVideoEnd,
   openAutoStudio,
   placeElement,
   playerJob,
@@ -98,13 +96,11 @@ describeWithFfmpeg('elements of the user', () => {
     await shot('custom-text');
 
     const banner = await addMediaElement(launched, path.join(pictures, 'Banner.png'));
-    await extendElementClip(page, banner, await savedVideoEnd(page));
     // Below the text, out of its way.
     await place(banner, 1100, 720);
     await shot('custom-image');
 
     const walker = await addMediaElement(launched, path.join(pictures, 'walker.gif'));
-    await extendElementClip(page, walker, await savedVideoEnd(page));
     // Bottom left, out of the others' way.
     await place(walker, 300, 700);
 

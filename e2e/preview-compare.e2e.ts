@@ -351,12 +351,14 @@ describe('the stacking of tracks', () => {
     );
     let [r, , b] = centre(await previewPixels(page, from + 1000));
     expect(b, 'the higher track (blue) is in front').toBeGreaterThan(r + 100);
-    expect((await comparePreviewWithExport(page, from, comparison)).unequal).toEqual([]);
+    const compared = await comparePreviewWithExport(page, from, comparison);
+    expect(compared.unequal, JSON.stringify(compared.differing)).toEqual([]);
     // The two tracks change places: red is in front now.
     await show(true);
     [r, , b] = centre(await previewPixels(page, from + 1000));
     expect(r, 'the higher track (red) is in front').toBeGreaterThan(b + 100);
-    expect((await comparePreviewWithExport(page, from, comparison)).unequal).toEqual([]);
+    const swapped = await comparePreviewWithExport(page, from, comparison);
+    expect(swapped.unequal, JSON.stringify(swapped.differing)).toEqual([]);
   }, 900_000);
 });
 

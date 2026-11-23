@@ -108,7 +108,7 @@ async function untickVideo(kinds: readonly string[]): Promise<void> {
   for (const kind of kinds) {
     for (const box of await page.locator(`${SAVE} [data-save-${kind}]`).all()) {
       const name = (await box.locator('xpath=..').textContent()) ?? '';
-      if (/video/i.test(name) && (await box.isChecked())) {
+      if (/video|colours/i.test(name) && (await box.isChecked())) {
         await box.evaluate((input: HTMLInputElement) => input.click());
       }
     }

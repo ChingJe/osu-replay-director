@@ -136,21 +136,18 @@ export async function addMediaElement(launched: LaunchedApp, file: string): Prom
   await clickClipOfElement(page, added!.id);
   await page.click('[data-studio="select-element"]');
   await page.waitForSelector('[data-studio="inspector"] [data-field="transform-x"]');
-  await extendElementClip(page, added!.id, await savedVideoEnd(page));
+  await extendElementClip(page, added!.id, await savedPlayEnd(page));
   await clickClipOfElement(page, added!.id);
   await page.click('[data-studio="select-element"]');
   await page.waitForSelector('[data-studio="inspector"] [data-field="transform-x"]');
   return added!.id;
 }
 
-/** The video time where the last clip of the saved project ends. */
-export async function savedVideoEnd(page: Page): Promise<number> {
+/** The video time where the play's clip ends in the saved project. */
+export async function savedPlayEnd(page: Page): Promise<number> {
   const { timeline } = (await savedProject(page)).project;
-  return Math.max(
-    ...timeline.video.flatMap((track) =>
-      track.clips.map((clip) => clipEnd(clip, timeline.clockRate)),
-    ),
-  );
+  const play = timeline.video.flatMap((track) => track.clips).find((c) => c.kind === 'playfield')!;
+  return clipEnd(play, timeline.clockRate);
 }
 
 /**

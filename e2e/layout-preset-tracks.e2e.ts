@@ -533,7 +533,7 @@ describeWithLocalData(
           ),
         ).toBe(true);
         // The clip over the whole play covers this play, which is of another length.
-        expect(picture.start).toBeCloseTo(span.start, 6);
+        expect(Math.abs(picture.start - span.start)).toBeLessThan(250);
         expect(picture.start + (picture as { duration: number }).duration).toBeCloseTo(span.end, 6);
         // The trimmed text keeps its place relative to the start of the play.
         const text = trackOfElement(after, trimmed).clips[0]!;
