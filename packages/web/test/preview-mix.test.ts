@@ -583,7 +583,7 @@ describe('the windows the worker holds of a long media sound', () => {
     await flush();
     expect(windows.flatMap((entry) => entry.added)).toEqual([0, 1]);
     // The next try reads again from the start: what was sent is not sent twice, the rest follows.
-    decoding.sparse.failAfter = undefined;
+    delete decoding.sparse.failAfter;
     const second = mix.begin(0, 'seek', null);
     await flush();
     await second;
