@@ -32,8 +32,8 @@ function windowBudget(): number {
 }
 
 /**
- * The bytes of blocks the window holds now, all files together.
- * @internal Tests check that a closed file leaves none behind.
+ * The bytes of blocks the window holds now, all files together (the tests check that a closed
+ * file leaves none behind).
  */
 export function heldBytes(): number {
   return windowBytes;
