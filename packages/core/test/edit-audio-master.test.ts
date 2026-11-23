@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { EditTimeline } from '../src/edit/edit-timeline.ts';
 import { failAudio, playTimeline, schedule } from './edit-audio-fixtures.ts';
 import { media, scene, song, audioTrack, videoTrack } from './edit-fixtures.ts';
 
