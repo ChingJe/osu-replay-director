@@ -20,10 +20,7 @@ export interface Badge {
  * The marks for the frame `plan` of the playhead (null: none planned); `solo`
  * says whether any audio track is soloed (the preview then plays only those; the export ignores it).
  */
-export function monitorBadges(
-  plan: FramePlan | null,
-  solo = false,
-): Badge[] {
+export function monitorBadges(plan: FramePlan | null, solo = false): Badge[] {
   const badges: Badge[] = [];
   if (solo) {
     badges.push({
