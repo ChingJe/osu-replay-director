@@ -129,6 +129,7 @@ export class VersionMenu {
       el('div', {
         class: 'menu__header',
         text: `Versions · ${versions.length}`,
+        attrs: { 'data-tip': 'Opening this replay again opens the version edited last.' },
       }),
       ...draft,
       ...rows,
@@ -148,10 +149,6 @@ export class VersionMenu {
         [el('span', { class: 'menu__label', text: 'Show all versions in Library › Projects' })],
         () => this.o.showInProjects(),
       ),
-      el('p', {
-        class: 'version-menu__hint',
-        text: 'Opening this replay again opens the version edited last.',
-      }),
     ]);
     const close = (): void => {
       if (this.shown === null) return;

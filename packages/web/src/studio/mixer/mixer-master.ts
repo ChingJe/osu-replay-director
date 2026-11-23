@@ -18,6 +18,15 @@ import { analyzeEnabled, formatDb, loudnessHint, loudnessText, spread } from './
 import { levelBox } from './mixer-strips.ts';
 
 /** The targets the menu offers (-24 to -9 LUFS can be typed beside it). */
+/** What the master fader's tip says while the mix is normalized. */
+const NORMALIZING_TIP = 'Normalization sets the final level, so the master volume is not applied.';
+
+/** `node` with a hover tip. */
+function tipped<T extends HTMLElement>(node: T, text: string): T {
+  node.dataset.tip = text;
+  return node;
+}
+
 const TARGETS = [
   { value: '-14', label: '-14 LUFS · streaming' },
   { value: '-16', label: '-16 LUFS · podcasts' },
@@ -39,7 +48,8 @@ export class MasterStrip {
   readonly fader: Fader;
   private readonly state: StudioState;
   private readonly box: ReturnType<typeof levelBox>;
-  private readonly note: HTMLElement;
+  /** The column of the fader and the number: its tip says why the fader is off while normalizing. */
+  private readonly column: HTMLElement;
   private readonly loudness: HTMLElement;
   private readonly source: LoudnessSource;
   /** Stops following the preview's measure; null before the strip is first drawn. */
@@ -71,11 +81,10 @@ export class MasterStrip {
     this.box = levelBox('mixer-master', 'Master volume in dB', (db) => {
       state.edit({ op: 'setMaster', patch: { volumeDb: db } });
     });
-    this.note = el('p', {
-      class: 'mx-master__note',
-      text: 'Normalization sets the final level',
-      attrs: { 'data-mixer-note': 'master' },
-    });
+    this.column = el('div', { class: 'mx-col', attrs: { 'data-mixer-note': 'master' } }, [
+      el('div', { class: 'mx-fm' }, [this.fader.element, this.meter.element]),
+      this.box.element,
+    ]);
     this.loudness = el('div', { class: 'mx-loudness', attrs: { 'data-mixer': 'loudness' } });
     this.element = el('div', { class: 'mx-master', attrs: { 'data-mixer-master': '' } }, [
       el('div', { class: 'mx-strip mx-strip--master' }, [
@@ -87,11 +96,7 @@ export class MasterStrip {
           el('span', { class: 'mx-strip__sub', text: 'Export mix' }),
         ]),
         el('div', { class: 'mx-strip__body' }, [
-          el('div', { class: 'mx-col' }, [
-            el('div', { class: 'mx-fm' }, [this.fader.element, this.meter.element]),
-            this.box.element,
-            this.note,
-          ]),
+          this.column,
         ]),
       ]),
       this.loudness,
@@ -113,7 +118,8 @@ export class MasterStrip {
     this.unsubscribe ??= this.source.subscribe(() => this.showResult());
     const master = this.master();
     this.box.show(formatDb(master.volumeDb), master.normalize);
-    this.note.hidden = !master.normalize;
+    if (master.normalize) this.column.dataset.tip = NORMALIZING_TIP;
+    else delete this.column.dataset.tip;
     this.element.toggleAttribute('data-normalized', master.normalize);
     this.fader.update();
     const key = JSON.stringify([master.normalize, master.targetLufs]);
@@ -175,20 +181,20 @@ export class MasterStrip {
     });
     analyze.addEventListener('click', () => this.source.analyze());
     this.result = { text, analyze };
+    const hint = loudnessHint(master.normalize);
     this.loudness.replaceChildren(
-      el('div', { class: 'mx-loudness__title', text: 'Loudness' }),
-      createSwitch({
-        label: 'Normalize loudness',
-        name: 'master-normalize',
-        checked: master.normalize,
-        onChange: (normalize) => state.edit({ op: 'setMaster', patch: { normalize } }),
-      }),
+      tipped(el('div', { class: 'mx-loudness__title', text: 'Loudness' }), hint),
+      tipped(
+        createSwitch({
+          label: 'Normalize loudness',
+          name: 'master-normalize',
+          checked: master.normalize,
+          onChange: (normalize) => state.edit({ op: 'setMaster', patch: { normalize } }),
+        }),
+        hint,
+      ),
       el('div', { class: 'mx-loudness__row' }, [target.element, custom]),
       el('div', { class: 'mx-loudness__measure' }, [text, analyze]),
-      el('p', {
-        class: 'mx-loudness__hint',
-        text: loudnessHint(master.normalize),
-      }),
     );
   }
 }

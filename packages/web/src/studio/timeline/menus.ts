@@ -40,9 +40,9 @@ const item = (
   extra: Partial<DropdownItem> = {},
 ): DropdownItem => ({ name, label, icon, run, ...extra });
 
-/** The disabled state of the Speed/Duration item, with the reason as its note. */
+/** The disabled state of the Speed/Duration item, with the reason as its tip. */
 function speedNote(reason: string | null): Partial<DropdownItem> {
-  return reason === null ? {} : { disabled: true, note: reason };
+  return reason === null ? {} : { disabled: true, tip: reason };
 }
 
 /**

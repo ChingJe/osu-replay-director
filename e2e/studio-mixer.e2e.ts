@@ -238,17 +238,16 @@ describe('the master', () => {
     await showTab('mixer');
     const note = '[data-mixer-note="master"]';
     expect((await savedTimeline(page)).master.normalize).toBe(true);
-    expect(await page.isVisible(note)).toBe(true);
-    expect(await page.textContent(note)).toBe('Normalization sets the final level');
+    expect(await page.getAttribute(note, 'data-tip')).toContain('Normalization sets the final level');
     expect(await page.getAttribute('[data-fader="master"]', 'aria-disabled')).toBe('true');
     expect(await page.locator('[data-field="mixer-master"]').isDisabled()).toBe(true);
     await dragCap('master', 60);
     expect((await savedTimeline(page)).master.volumeDb).toBe(0);
     await shot('mixer-master-off');
-    // Turn normalization off: the fader works and the note is gone.
+    // Turn normalization off: the fader works and its tip is gone.
     await page.click('[data-switch="master-normalize"]');
     await savedWhen(page, (t) => !t.master.normalize);
-    expect(await page.isVisible(note)).toBe(false);
+    expect(await page.getAttribute(note, 'data-tip')).toBeNull();
     expect(await page.getAttribute('[data-fader="master"]', 'aria-disabled')).toBe('false');
     await dragCap('master', 60);
     const lowered = await savedWhen(page, (t) => t.master.volumeDb < -1);

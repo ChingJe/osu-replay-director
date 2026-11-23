@@ -394,15 +394,7 @@
   color: var(--color-accent-hover);
 }
 
-/* The master strip's note and the loudness section. */
-.mx-master__note {
-  margin: 0;
-  padding: 0 6px;
-  font-size: 10px;
-  line-height: 12px;
-  text-align: center;
-  color: var(--color-warning);
-}
+/* The loudness section of the master strip. */
 .mx-loudness {
   display: flex;
   flex-direction: column;
@@ -440,12 +432,6 @@
 }
 .mx-loudness__result[data-state='measuring'],
 .mx-loudness__result[data-state='none'] {
-  color: var(--color-text-3);
-}
-.mx-loudness__hint {
-  margin: 0;
-  font-size: 10.5px;
-  line-height: 13px;
   color: var(--color-text-3);
 }
 

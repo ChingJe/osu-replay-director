@@ -186,7 +186,10 @@ it. A transition never changes the sound: fade a sound clip with its own fade ha
 The **Mixer** tab has a strip for each sound track: a fader, **M** (mute) and **S** (solo, for the
 preview only), a level meter and a box to type the level. The game's sound has three more faders for
 the music, the hitsounds and the effects. The **Master** strip at the right is the whole video, with
-**Normalize loudness** to set the final level.
+**Normalize loudness** to set the final level: with it on, the master volume is not applied. The
+final mix is brought to the target when the video is exported. The measure is of the whole video;
+an In to Out export is measured on its own. Hover the **Loudness** title in the mixer for the same
+note.
 
 Every clip has its own fades: drag the square handles at the top corners of a clip. A picture fades
 its opacity and a sound its volume.
@@ -201,5 +204,6 @@ over, and the [export dialog](/guide/export) can write only that part.
 ## Projects and saving
 
 The studio saves your work as a project with several versions of each play. The library's Projects
-tab lists them (see [Library](/guide/library#projects)). The project menu in the top bar offers
+tab lists them (see [Library](/guide/library#projects)). Opening a replay again opens the version
+edited last. The project menu in the top bar offers
 **Export project…**, which writes a `.ordproject` file you can open on another computer.

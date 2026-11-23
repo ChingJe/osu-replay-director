@@ -20,9 +20,12 @@ export interface DropdownItem {
   run(event: MouseEvent): void;
   /** Called with true while the pointer or the keyboard is on the item, and false when it leaves it. */
   hover?(over: boolean): void;
-  /** Shown but not usable (a feature that comes later); `note` says why. */
+  /** Shown but not usable (a feature that comes later); `tip` says why. */
   disabled?: boolean;
+  /** A short hint drawn at the item's right edge (a key, "Double-click"). */
   note?: string;
+  /** Said in a tip over the item: why it is disabled, what it does. */
+  tip?: string;
   /** Destroys something (Delete): drawn in the danger colour. */
   danger?: boolean;
 }
@@ -64,6 +67,7 @@ function showMenu(
       ],
     );
     if (item.disabled) entry.setAttribute('aria-disabled', 'true');
+    if (item.tip !== undefined) entry.dataset.tip = item.tip;
     entry.addEventListener('click', (event) => {
       if (item.disabled) return;
       close();

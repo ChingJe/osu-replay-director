@@ -57,7 +57,10 @@ export function projectPanel(ctx: PanelContext): HTMLElement[] {
     state.setInOut(next);
   };
   const rows: HTMLElement[] = [
-    head('Project', end <= 0 ? 'No video' : `Video ${formatLength(end)}`),
+    withTip(
+      head('Project', end <= 0 ? 'No video' : `Video ${formatLength(end)}`),
+      'Select a clip, a group or a track to edit it.',
+    ),
     infoRow(
       'Tracks',
       `${timeline.video.length} video, ${timeline.audio.length} audio, ${timeline.groups.length} ${
@@ -72,7 +75,6 @@ export function projectPanel(ctx: PanelContext): HTMLElement[] {
       'Failure',
       `${rules.failure.style} effect ${formatLength(rules.failure.effectMs)}, then the results`,
     ),
-    note('Select a clip, a group or a track to edit it.'),
     withTip(
       section('In and Out'),
       'Loop plays between them; the export dialog can write only that part.',
