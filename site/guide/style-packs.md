@@ -9,13 +9,13 @@ packs** add more. A pack is one `.ordstyle` file.
 1. Open the [studio](/guide/studio) and select an element on the monitor, or a card on the timeline.
    For a thumbnail, open the [thumbnail workspace](/guide/export#thumbnail): its styles are the
    tiles at the left.
-2. In the inspector, find the **Style** section. It shows a tile for each style of that kind of
-   element.
-3. Click a tile to use that style.
+2. In the inspector, find the **Style** section. It lists the styles of that kind of element
+   by name (a card or a thumbnail shows a picture of each).
+3. Click a style to use it.
 
-The style's own options appear under the tiles, with **Reset options** to go back to their defaults.
+The style's own options appear under the list, with **Reset options** to go back to their defaults.
 
-<Shot name="style-packs-picker" caption="The Style section of the inspector, with the tiles of the styles" />
+<Shot name="style-packs-picker" caption="The Style section of the inspector, with the styles to choose from" />
 
 ### Built-in looks
 
