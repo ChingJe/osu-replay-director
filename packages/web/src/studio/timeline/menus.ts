@@ -3,7 +3,7 @@
  * lists what can be done with it and runs the same edits the buttons and keys do.
  */
 
-import { clickedClips, clipPlaces, linkOf } from '@ord/core/edit';
+import { clickedClips, clipPlaces, isWholeLink, linkOf } from '@ord/core/edit';
 import type { DropdownItem } from '../../ui/dropdown.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { openSpeedDialog, speedBlock } from './speed-dialog.ts';
@@ -62,7 +62,8 @@ export function clipMenu(host: MenuHost, id: string, alone = false): DropdownIte
   const linked = clips.some((id) => linkOf(timeline, id) !== undefined);
   const places = clipPlaces(timeline);
   const allOff = clips.every((c) => places.get(c)?.clip.disabled === true);
-  const file = clips.length === 1 ? host.fileOf(id) : null;
+  // A selected link (a picture and its sound) offers its clicked clip's file too.
+  const file = clips.length === 1 || isWholeLink(timeline, clips) ? host.fileOf(id) : null;
   return [
     item('split', 'Split at the playhead', 'scissors', () => host.split(false)),
     item('split-one', 'Split this side only', 'scissors', () => host.split(true), {
