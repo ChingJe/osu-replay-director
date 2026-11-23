@@ -412,6 +412,8 @@ describe('LocalSources', () => {
     await sources.start();
     await readsAsked(1);
     await sources.close();
+    // The fake helper records the request from its own process, which may be a moment after close.
+    await until(async () => (await helperReads('$/cancel')) >= 1);
     expect(await helperReads('$/cancel')).toBe(1);
   });
 
