@@ -1,8 +1,6 @@
 /**
  * A typical play's questions to the osu! API, as the application asks them: the playback's
- * widgets (with a leaderboard of 50 players), its scenes, an export of it, a thumbnail made from
- * another replay of the same player on the beatmap, and the YouTube text (which reads only what
- * the thumbnail has). The web side checks that its code asks nothing else of the API; the server
+ * widgets (with a leaderboard of 50 players), its scenes and an export of it. The web side checks that its code asks nothing else of the API; the server
  * side that its client sends one request for each question (and one for a token), however often
  * and however close together they are asked, and downloads the 51 profile pictures without a
  * single API request. Together they fail when the play costs more requests.

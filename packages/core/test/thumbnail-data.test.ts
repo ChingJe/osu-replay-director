@@ -8,7 +8,6 @@ import {
   beatmapPageUrl,
   fixedPlayTokens,
   modsOf,
-  replayFacts,
   sceneFacts,
   statusKind,
   statusToken,
@@ -159,25 +158,6 @@ describe('the data of the library', () => {
     creator: 'Kaelin',
     starRating: 5.5,
   };
-
-  it('fills a replay’s tokens from what the library lists', () => {
-    const facts = replayFacts(replay, difficulty, 'A', 'Clean', null);
-    expect(facts.values).toMatchObject({
-      player: 'Sample Player',
-      title: 'Velvet Horizon',
-      mapper: 'Kaelin',
-      stars: '6.18',
-      mods: 'HR',
-      acc: '99.01',
-      pp: '612',
-      combo: '77',
-      misses: '1',
-      grade: 'A',
-      date: '2026-01-02',
-    });
-    expect(facts.values.rank).toBeUndefined();
-    expect(thumbnailData(facts, {}).status).toEqual(['1 MISS']);
-  });
 
   it('leaves the play’s tokens empty for a beatmap alone', () => {
     const data = thumbnailData(beatmapFacts(difficulty, 'Clean', null), {});

@@ -12,7 +12,6 @@
  */
 
 import type { AssetRef } from '../asset-refs.ts';
-import type { ExportBeatmap } from '../export/job.ts';
 import type { OptionValues } from '../styles/option-schema.ts';
 import type { TextToken } from '../text-template.ts';
 
@@ -183,16 +182,6 @@ export interface ThumbnailDesign {
   /** Each token's source; a token not listed comes from the data source. */
   fields: Partial<Record<TextToken, FieldSource>>;
 }
-
-/**
- * Whose data a thumbnail shows (it belongs to a project, never to a layout preset): the project's own
- * play, another replay of the library (its stats as the library lists them), or a beatmap only
- * (the player's and the score's tokens are then empty until typed in).
- */
-export type ThumbnailSource =
-  | { kind: 'project' }
-  | { kind: 'replay'; replayId: string }
-  | { kind: 'beatmap'; beatmap: ExportBeatmap };
 
 /** The limits of a design; data beyond them is refused, never cut. */
 export const THUMBNAIL_LIMITS = Object.freeze({

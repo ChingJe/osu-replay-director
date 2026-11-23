@@ -23,7 +23,6 @@ import {
   checkAssetRefs,
   checkComponentTheme,
   checkGameplayLook,
-  checkThumbnailSource,
   checkVideoLayout,
   checkYoutubeTemplates,
   defaultLayout,
@@ -45,7 +44,6 @@ import type {
   SceneChoice,
   SceneKind,
   ThumbnailDesign,
-  ThumbnailSource,
   VideoLayout,
   YoutubeTemplates,
 } from '@ord/core';
@@ -118,8 +116,6 @@ export interface StudioProject {
   edited: boolean;
   /** The video's thumbnail. */
   thumbnail: ThumbnailDesign;
-  /** Whose data the thumbnail shows. */
-  thumbnailSource: ThumbnailSource;
   /** The YouTube title and description, filled in with the thumbnail's data. */
   youtube: YoutubeTemplates;
 }
@@ -234,16 +230,6 @@ function readYoutube(value: unknown): YoutubeTemplates {
   }
 }
 
-/** The thumbnail's source stored as `value`; the project's own play when it is none. */
-function readThumbnailSource(value: unknown): ThumbnailSource {
-  try {
-    checkThumbnailSource(value, 'thumbnailSource');
-    return value as ThumbnailSource;
-  } catch {
-    return { kind: 'project' };
-  }
-}
-
 function readTheme(value: unknown): ComponentTheme | null | undefined {
   if (value === null) return null;
   try {
@@ -298,7 +284,6 @@ interface KeptProject {
   readonly inOut: InOut;
   readonly loudness: StoredLoudness | null;
   readonly media: AssetRef[];
-  readonly thumbnailSource: ThumbnailSource;
 }
 
 /** The marks stored as `value`; unset when they do not pass. */
@@ -330,7 +315,7 @@ function readMedia(value: unknown): AssetRef[] | null {
  */
 function readKept(value: unknown): KeptProject | null {
   if (typeof value !== 'object' || value === null) return null;
-  const { timeline, inOut, loudness, thumbnailSource, media } = value as Record<string, unknown>;
+  const { timeline, inOut, loudness, media } = value as Record<string, unknown>;
   const list = readMedia(media);
   if (list === null) return null;
   return {
@@ -338,7 +323,6 @@ function readKept(value: unknown): KeptProject | null {
     media: list,
     inOut: readInOut(inOut),
     loudness: readExportLoudness(loudness),
-    thumbnailSource: readThumbnailSource(thumbnailSource),
   };
 }
 
@@ -378,7 +362,6 @@ export interface OpenedProject {
   readonly look: ProjectLook;
   /** The stored project's time line and marks; null for a project that is new. */
   readonly kept: KeptProject | null;
-  readonly thumbnailSource: ThumbnailSource;
   /** Of a new project, laid out by these rules (null: the settings') with these tracks. */
   readonly rules: TimelineRules | null;
   readonly tracks: LayoutPresetTracks | null;
@@ -401,7 +384,6 @@ export function openProject(scenes: SceneDefaults, stored: unknown = null): Open
     return {
       look,
       kept,
-      thumbnailSource: kept.thumbnailSource,
       rules: null,
       tracks: null,
       notice: null,
@@ -410,7 +392,6 @@ export function openProject(scenes: SceneDefaults, stored: unknown = null): Open
   return {
     look: defaultLook(scenes),
     kept: null,
-    thumbnailSource: { kind: 'project' },
     rules: null,
     tracks: null,
     notice:
@@ -571,7 +552,6 @@ export function projectOf(
         loudness: null,
         // A time line made again keeps the media list the stored project had.
         media: kept?.media ?? [],
-        thumbnailSource: opened.thumbnailSource,
       };
     } catch (error) {
       if (!(error instanceof RangeError)) throw error;
@@ -596,7 +576,6 @@ export function projectOf(
         // A time line fitted to the play sounds different: its measure is made again.
         loudness: same ? kept.loudness : null,
         media: kept.media,
-        thumbnailSource: kept.thumbnailSource,
       },
       origin: same ? 'kept' : 'fitted',
       notes,

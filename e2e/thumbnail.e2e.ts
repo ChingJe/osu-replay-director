@@ -303,54 +303,6 @@ describe('the thumbnail workspace', () => {
     expect(remembered.folders['export-thumbnail']).toBe(folder);
   });
 
-  it('waits for the data of a source just chosen before it exports', async () => {
-    const folder = path.join(launched.tempDir, 'thumbs');
-    await page.click('.thumb-insp [data-tab="data"]');
-    await page.click('[data-select="thumbnail-source"] .select__btn');
-    await page.click('[data-select="thumbnail-source"] [role="option"][data-value="beatmap"]');
-    await page.waitForSelector('dialog[data-dialog="thumbnail-source"] [data-thumb-pick-item]');
-    // Chosen, and the YouTube tab shown as soon as the data starts being read (it is read over
-    // IPC, never within the task that starts it): its text cannot be copied until it is read.
-    const reading = await page.evaluate(async () => {
-      const find = (selector: string) => document.querySelector<HTMLElement>(selector)!;
-      find('dialog[data-dialog="thumbnail-source"] [data-thumb-pick-item]').click();
-      // The source is set once the dialog has closed.
-      for (let i = 0; i < 500; i++) {
-        if (find('[data-thumb="data-strip"]').textContent?.includes('Reading')) break;
-        await new Promise((resolve) => setTimeout(resolve, 0));
-      }
-      find('.thumb-insp [data-tab="youtube"]').click();
-      const status = find('[data-yt="status"]');
-      return {
-        status: status.hidden ? null : status.textContent,
-        copy: (find('[data-yt-copy="title"]') as HTMLButtonElement).disabled,
-      };
-    });
-    expect(reading).toEqual({ status: 'Reading the thumbnail’s data…', copy: true });
-    // At once, while the beatmap's data is read.
-    const early = await exportTo(path.join(folder, 'early.png'));
-    await page.waitForFunction(() =>
-      document.querySelector('[data-thumb="data-strip"]')?.textContent?.startsWith('Synthetic'),
-    );
-    await page.waitForSelector('[data-yt="status"]', { state: 'hidden' });
-    expect(await page.isEnabled('[data-yt-copy="title"]')).toBe(true);
-    expect(await preview('title')).toContain('Synthetic Artist - Thumbnail Song [Short]');
-    await page.click('.thumb-insp [data-tab="data"]');
-    const later = await exportTo(path.join(folder, 'later.png'));
-    expect(early.equals(later)).toBe(true);
-    // Another of the same kind is chosen with the button beside the list.
-    await page.click('[data-thumb="choose-source"]');
-    await page.waitForSelector('dialog[data-dialog="thumbnail-source"][open]');
-    await page.click('dialog[data-dialog="thumbnail-source"] [data-action="cancel"]');
-    await page.waitForSelector('dialog[data-dialog="thumbnail-source"]', { state: 'detached' });
-    // Back to the project's own play.
-    await page.click('[data-select="thumbnail-source"] .select__btn');
-    await page.click('[data-select="thumbnail-source"] [role="option"][data-value="project"]');
-    await page.waitForFunction(() =>
-      document.querySelector('[data-thumb="data-strip"]')?.textContent?.startsWith('Auto'),
-    );
-  });
-
   it('fills in the YouTube text with the thumbnail’s data as it is typed', async () => {
     await page.click('.thumb-insp [data-tab="youtube"]');
     await page.waitForSelector(TITLE);

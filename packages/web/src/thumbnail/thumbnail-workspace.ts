@@ -77,8 +77,6 @@ export interface ThumbnailWorkspaceConfig {
   theme(): Readonly<ComponentTheme>;
   /** The data of the project's own play. */
   projectData(): Promise<SourceData>;
-  /** The name of the skin the video is drawn with. */
-  skinName(): Promise<string>;
   readonly layoutPresets: LayoutPresetLibrary;
   toast(message: string, kind?: ToastKind): void;
 }
@@ -122,7 +120,6 @@ export class ThumbnailWorkspace {
     const { state } = config;
     this.sources = new ThumbnailSources({
       projectData: () => config.projectData(),
-      skinName: () => config.skinName(),
       toast: (message, kind) => config.toast(message, kind),
       changed: () => {
         this.arrivals++;
@@ -345,7 +342,7 @@ export class ThumbnailWorkspace {
     if (this.selected !== STYLE_LAYER && findElement(design, this.selected) === undefined) {
       this.selected = STYLE_LAYER;
     }
-    this.sources.follow(state.project.thumbnailSource, design);
+    this.sources.follow(design);
     if (document.activeElement !== this.accentPicker)
       this.accentPicker.value = this.config.theme().accent;
     this.undoButton.disabled = state.undoLabel === null;
@@ -482,19 +479,16 @@ export class ThumbnailWorkspace {
     if (this.tab === 'data') {
       this.body.replaceChildren(
         ...dataContent({
-          source: () => state.project.thumbnailSource,
           sourceLabel: () => this.sources.data?.label ?? null,
           // As drawn: the status follows the values typed in.
           values: () => (this.sources.data === null ? null : this.scene().data.values),
           fields: () => state.project.thumbnail.fields,
-          setSource: (source) => state.commit({ thumbnailSource: source }, 'Thumbnail data', false),
           setField: (token, source) => {
             const fields = { ...state.committed.thumbnail.fields };
             if (source === undefined) delete fields[token];
             else fields[token] = source;
             this.commit({ ...state.committed.thumbnail, fields }, `{${token}}`);
           },
-          library: () => this.sources.readIndex(),
         }),
       );
       return;

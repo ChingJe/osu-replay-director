@@ -38,7 +38,6 @@ describe('the label of a dragged element', () => {
         edited: false,
         thumbnail: {},
         media: [],
-        thumbnailSource: { kind: 'project' },
         youtube: {},
       } as unknown as StudioProject,
       FACTS,

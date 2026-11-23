@@ -78,7 +78,6 @@ export interface StudioHost {
  */
 function thumbnailHost(host: StudioHost, scenes: PlayScenesCache): ThumbnailHost {
   return {
-    skinName: () => skinName(host.target.skinId),
     async projectData() {
       const [played, skin] = await Promise.all([scenes.playScenes(), skinName(host.target.skinId)]);
       const { data, replay } = host.setup;

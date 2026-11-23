@@ -455,7 +455,6 @@ export class StudioState {
         project.scenes,
         project.timeline,
         project.thumbnail,
-        project.thumbnailSource,
         project.youtube,
       ]);
     if (made(draft.project) === made(this.history.current)) {

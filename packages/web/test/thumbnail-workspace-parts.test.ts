@@ -101,22 +101,21 @@ describe('the data of a workspace', () => {
     const changed = vi.fn();
     const sources = new ThumbnailSources({
       projectData,
-      skinName: async () => 'Clean',
       toast: () => {},
       changed,
     });
     const design = newThumbnailDesign();
-    sources.follow({ kind: 'project' }, design);
+    sources.follow(design);
     expect(sources.label).toBe('Reading the data…');
     await sources.ready();
     expect(sources.failed).toBe(true);
     expect(sources.label).toBe('The data could not be read');
     // Followed again without asking: not read again.
-    sources.follow({ kind: 'project' }, design);
+    sources.follow(design);
     await sources.ready();
     expect(projectData).toHaveBeenCalledTimes(1);
     sources.retry();
-    sources.follow({ kind: 'project' }, design);
+    sources.follow(design);
     await sources.ready();
     expect(sources.data).toBe(DATA);
     expect(sources.label).toBe('P — Song');

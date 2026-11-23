@@ -1,6 +1,6 @@
 /**
  * What a typical play asks of the osu! API (`test-support/online-flow.ts`): the questions the
- * playback's widgets, the scenes, an export and a thumbnail of another replay ask, each counted
+ * playback's widgets, the scenes, and an export ask, each counted
  * once (the API client answers the same question again from its cache), are exactly the flow's;
  * the profile pictures of the player and the 50 players of the leaderboard are asked for once,
  * in one request of the image downloads, and the export asks nothing at all (its job keeps what
@@ -26,7 +26,6 @@ import type {
   OrdBridge,
   OsuScore,
   OsuUser,
-  ReplayInfo,
 } from '@ord/core';
 import {
   FLOW_BEATMAP_ID,
@@ -48,7 +47,6 @@ import { WidgetFeed, feedWidgets, loadWidgetSources } from '../src/playback/widg
 import type { WidgetSourceInput } from '../src/playback/widget-sources.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import { loadSceneOnline } from '../src/scenes/scene-sources.ts';
-import { loadReplayOnline } from '../src/thumbnail/replay-online.ts';
 import { SKIN_LOOK, newTimeline } from './project-fixtures.ts';
 
 const PLAYER: OsuUser = {
@@ -201,13 +199,6 @@ const SOURCE: ExportSource = {
   utcOffset: null,
 };
 
-/** Another replay of the player on the beatmap, which the leaderboard does not list. */
-const OTHER_REPLAY = {
-  playerName: FLOW_PLAYER.username,
-  counts: { n300: 100, n100: 0, n50: 0, geki: 0, katu: 0, miss: 0 },
-  maxCombo: 100,
-} as ReplayInfo;
-
 afterEach(() => vi.unstubAllGlobals());
 
 describe('the API requests of a typical play', () => {
@@ -236,8 +227,6 @@ describe('the API requests of a typical play', () => {
     const before = calls.length;
     const exported = await loadWidgetSources(exportInput(bridge, job));
     const exportCalls = calls.slice(before);
-    // A thumbnail of another replay of the player on the beatmap (its `.osu` gives the id).
-    await loadReplayOnline(OTHER_REPLAY, FLOW_MD5, FLOW_BEATMAP_ID);
 
     const questions = new Map(
       calls
@@ -252,8 +241,8 @@ describe('the API requests of a typical play', () => {
     );
 
     const downloads = calls.filter((call) => call.channel === 'osuApi.pictures');
-    // The preview's (the player and the leaderboard's 50) and the thumbnail's (the player).
-    expect(downloads).toHaveLength(2);
+    // The preview's: the player and the leaderboard's 50.
+    expect(downloads).toHaveLength(1);
     const [all] = downloads.map((call) => (call.request as { urls: string[] }).urls);
     expect(new Set(all)).toEqual(
       new Set([FLOW_PLAYER.userId, ...flowRivalIds()].map(flowAvatarUrl)),

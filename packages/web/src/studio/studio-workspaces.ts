@@ -23,8 +23,6 @@ export type StudioWorkspace = 'video' | 'thumbnail';
 export interface ThumbnailHost {
   /** The data of the project's own play. */
   projectData(): Promise<SourceData>;
-  /** The name of the skin the video is drawn with. */
-  skinName(): Promise<string>;
 }
 
 export interface StudioWorkspacesConfig {
@@ -97,7 +95,6 @@ export class StudioWorkspaces {
       styleRows: config.styleRows,
       theme: () => config.theme(),
       projectData: () => config.thumbnail.projectData(),
-      skinName: () => config.thumbnail.skinName(),
       layoutPresets: config.layoutPresets,
       toast: (message, kind) => config.toast(message, kind),
     });

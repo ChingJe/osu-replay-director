@@ -443,7 +443,6 @@ export type { ComponentTheme, FontId } from './theme/theme.ts';
 export type * from './thumbnail/design.ts';
 export { keptThumbnailDesign, thumbnailAssetHashes } from './thumbnail/check-design.ts';
 export { fitElement } from './thumbnail/ranges.ts';
-export { checkThumbnailSource } from './thumbnail/check-source.ts';
 export { THUMBNAIL_FRAME, THUMBNAIL_LIMITS } from './thumbnail/design.ts';
 export {
   THUMBNAIL_TYPE_NAMES,
@@ -459,7 +458,6 @@ export {
   badgeText,
   beatmapFacts,
   fixedPlayTokens,
-  replayFacts,
   sceneFacts,
   statusKind,
   statusToken,

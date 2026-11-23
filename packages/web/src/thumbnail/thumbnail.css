@@ -437,27 +437,6 @@
 
 /* ---- Dialogs ---------------------------------------------------------------- */
 
-.thumb-pick-list {
-  display: grid;
-  gap: 1px;
-  max-height: 50vh;
-  margin-top: var(--space-2);
-  overflow: auto;
-}
-.thumb-pick {
-  padding: var(--space-1-5) var(--space-2);
-  border: 0;
-  border-radius: var(--radius-xs);
-  background: none;
-  color: var(--color-text-2);
-  text-align: left;
-  cursor: pointer;
-}
-.thumb-pick:hover,
-.thumb-pick:focus-visible {
-  background: var(--color-surface-3);
-  color: var(--color-text);
-}
 .thumb-choice {
   display: flex;
   align-items: center;

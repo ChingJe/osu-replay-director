@@ -32,7 +32,6 @@ function setup(): {
     edited: false,
     thumbnail: {} as never,
     media: [],
-    thumbnailSource: { kind: 'project' },
     youtube: {} as never,
   });
   const playfield = layout.elements.find((element) => element.type === 'playfield')!;

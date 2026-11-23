@@ -6,7 +6,6 @@ import {
   keptThumbnailDesign,
   thumbnailAssetTypes,
 } from '../src/thumbnail/check-design.ts';
-import { checkThumbnailSource } from '../src/thumbnail/check-source.ts';
 import { THUMBNAIL_LIMITS } from '../src/thumbnail/design.ts';
 import type { ImageElement, TextElement, ThumbnailDesign } from '../src/thumbnail/design.ts';
 import { fitElement, normalRotation } from '../src/thumbnail/ranges.ts';
@@ -309,27 +308,6 @@ describe('checkThumbnailDesign', () => {
     expect(check(Object.assign(new (class {})(), newThumbnailDesign()))).toBe(
       'thumb must be an object',
     );
-  });
-});
-
-describe('checkThumbnailSource', () => {
-  const source = (value: unknown) => firstProblem(() => checkThumbnailSource(value, 'source'));
-
-  it('accepts the project, a replay or a beatmap of the library', () => {
-    expect(source({ kind: 'project' })).toBeNull();
-    expect(source({ kind: 'replay', replayId: 'imported:0123456789abcdef' })).toBeNull();
-    expect(
-      source({ kind: 'beatmap', beatmap: { setId: 'stable:12', md5: 'a'.repeat(32) } }),
-    ).toBeNull();
-  });
-
-  it('refuses anything else', () => {
-    expect(source({ kind: 'url' })).toContain(
-      'source.kind must be one of project, replay, beatmap',
-    );
-    expect(source({ kind: 'replay', replayId: '/etc/passwd' })).toContain('a library id');
-    expect(source({ kind: 'beatmap', beatmap: { setId: 'stable:12', md5: 'x' } })).toContain('MD5');
-    expect(source({ kind: 'project', path: '/x' })).toContain('must be an object with the fields');
   });
 });
 

@@ -49,7 +49,6 @@ function project(layout: VideoLayout = defaultLayout()): StudioProject {
     edited: false,
     thumbnail: newThumbnailDesign(),
     media: [],
-    thumbnailSource: { kind: 'project' },
     youtube: { ...DEFAULT_YOUTUBE_TEMPLATES },
   };
 }
