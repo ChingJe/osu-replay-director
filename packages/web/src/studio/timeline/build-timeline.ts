@@ -7,7 +7,7 @@
 
 import { jobElements } from '@ord/core';
 import { clipPlaces } from '@ord/core/edit';
-import { knownAssets, layoutAssets } from '../../assets/asset-catalogue.ts';
+import { assetName, hasAsset, knownAssets, layoutAssets } from '../../assets/asset-catalogue.ts';
 import { el } from '../../dom.ts';
 import type { TimelineAction } from '../../keys/timeline-keys.ts';
 import { TimelineDrag } from '../../ui/timeline-drag.ts';
@@ -19,6 +19,7 @@ import { PlayheadView } from './playhead-view.ts';
 import { ScrollerWidth } from './scroller-width.ts';
 import { AudioController } from './audio-controller.ts';
 import { DrawOrderList } from './draw-order.ts';
+import { mediaRows } from '../media/media-rows.ts';
 import { clipFile } from '../media/media-status.ts';
 import { elementNames } from './labels.ts';
 import { attachTransitionDrop } from './transition-drop.ts';
@@ -313,9 +314,12 @@ export function buildTimeline(config: StudioTimelineConfig, hooks: TimelineHooks
     drawOrder: () => hooks.toggleOrder(true),
     fileOf: (id) => {
       const clip = clipPlaces(state.timeline).get(id)?.clip;
-      return clip === undefined
-        ? null
-        : (clipFile(clip, elementNames(state.layout))?.sha256 ?? null);
+      const sha256 =
+        clip === undefined ? undefined : clipFile(clip, elementNames(state.layout))?.sha256;
+      if (sha256 === undefined || !hasAsset(sha256)) return null;
+      // Only a file the Media list shows has a row to reveal.
+      const listed = mediaRows(state.project, knownAssets(), assetName);
+      return listed.some((asset) => asset.sha256 === sha256) ? sha256 : null;
     },
     revealMedia: (sha256) => config.revealMedia(sha256),
   };

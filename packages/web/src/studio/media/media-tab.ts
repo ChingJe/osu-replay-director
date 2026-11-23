@@ -515,12 +515,19 @@ export class MediaTab {
    */
   reveal(sha256: string): void {
     this.selected = sha256;
+    // The row is in a section the user may have folded: open it.
+    const beatmapVideo = knownAssets().get(sha256)?.beatmapVideo !== undefined;
+    this.config.bins.setOpen(beatmapVideo ? 'media-beatmap-videos' : 'media-imported', true);
     this.config.refresh();
-    for (const row of document.querySelectorAll<HTMLElement>('[data-media]')) {
-      if (row.dataset.media !== sha256) continue;
-      this.mark(row);
-      row.scrollIntoView({ block: 'nearest' });
+    const row = [...document.querySelectorAll<HTMLElement>('[data-media]')].find(
+      (node) => node.dataset.media === sha256,
+    );
+    if (row === undefined) {
+      this.config.toast('That file is not in the Media list', 'info');
+      return;
     }
+    this.mark(row);
+    row.scrollIntoView({ block: 'nearest' });
   }
 
   /** Shows `row` as the selected one. */

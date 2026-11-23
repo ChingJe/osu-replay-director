@@ -312,13 +312,21 @@ describe('Reveal in Media', () => {
     const clip = project.timeline.video
       .flatMap((track) => track.clips)
       .find((c) => c.kind === 'element' && c.elementId === element.id)!;
-    // Another tab is shown, and another file's row is the selected one.
+    // The section is folded and another tab is shown: the reveal opens both.
+    await page.click('[data-bin-fold="media-imported"]');
+    await page.waitForSelector(row('reveal.png'), { state: 'detached' });
     await page.click('[data-tab="elements"]');
     await page.waitForSelector(row('reveal.png'), { state: 'detached' });
     await page.locator(`.tl-clip[data-clip="${clip.id}"]`).click({ button: 'right' });
     await page.click('[role="menu"] [data-item="reveal"]');
     await page.waitForSelector(`${row('reveal.png')}[data-selected="true"]`);
     expect(await page.getAttribute('[data-tab="media"]', 'aria-selected')).toBe('true');
+    // A clip whose file is missing has nothing to reveal either.
+    await page.locator('.tl-clip[data-offline="true"]').first().click({ button: 'right' });
+    await page.waitForSelector('[role="menu"] [data-item="split"]');
+    expect(await page.locator('[role="menu"] [data-item="reveal"]').count()).toBe(0);
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('[role="menu"]', { state: 'detached' });
     // A clip that plays no file has no such item.
     await page.locator('.tl-clip[data-kind="playfield"]').first().click({ button: 'right' });
     await page.waitForSelector('[role="menu"] [data-item="split"]');
