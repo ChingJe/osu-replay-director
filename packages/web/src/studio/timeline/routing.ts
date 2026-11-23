@@ -6,7 +6,7 @@
  * and hands the timeline the drag that follows.
  */
 
-import { clickedClips, clipDuration, clipPlaces } from '@ord/core/edit';
+import { clickedClips, clipDuration, clipPlaces, linkOf } from '@ord/core/edit';
 import type { TimelineDrag } from '../../ui/timeline-drag.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { crossing, cutAllTracks, selectGroupClips } from './actions.ts';
@@ -395,7 +395,10 @@ export class PointerRouter {
       return;
     }
     // Alt drags this clip alone: the rest of the selection and the linked clips stay.
-    const moved = alone ? [id] : clips;
+    // The partners of the clip pressed follow it by their link: the drag lists only the clip, so
+    // that a move to another track does not try to take the sound along.
+    const mine = linkOf(state.timeline, id)?.clips ?? [];
+    const moved = alone ? [id] : clips.filter((entry) => entry === id || !mine.includes(entry));
     const drag = moveDrag(pointer, event, id, moved, alone, true);
     this.host.setDrag(
       clips.length > 1 && !additive
