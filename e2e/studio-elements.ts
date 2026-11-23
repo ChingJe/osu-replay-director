@@ -154,16 +154,21 @@ export async function fitElementClipToPlay(page: Page, id: string): Promise<void
   const play = clips.find((entry) => entry.clip.kind === 'playfield')!.clip;
   const mine = clips.find(({ clip }) => clip.kind === 'element' && clip.elementId === id)!;
   const end = clipEnd(play, timeline.clockRate);
-  const edits = [
-    {
+  const edits: TimelineEdit[] = [];
+  // An edit that changes nothing is refused ("Nothing to move"), so only what differs is done.
+  if (play.start !== mine.clip.start) {
+    edits.push({
       op: 'move',
       clips: [mine.clip.id],
       delta: play.start - mine.clip.start,
       toTrack: mine.track.id,
       alone: false,
-    },
-    { op: 'trim', clips: [mine.clip.id], edge: 'end', to: end, alone: false },
-  ] satisfies TimelineEdit[];
+    });
+  }
+  const movedEnd = play.start + clipEnd(mine.clip, timeline.clockRate) - mine.clip.start;
+  if (movedEnd !== end) {
+    edits.push({ op: 'trim', clips: [mine.clip.id], edge: 'end', to: end, alone: false });
+  }
   for (const edit of edits) {
     const refused = await page.evaluate((applied) => window.__ordTestEdit!(applied), edit);
     if (refused !== null) throw new Error(`The edit ${edit.op} was refused: ${refused}`);
