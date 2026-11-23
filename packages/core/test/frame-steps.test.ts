@@ -15,14 +15,8 @@ import type { AdvanceSink } from '../src/export/frame-steps.ts';
 import type { FrameAdvance } from '../src/edit/plan/advance.ts';
 import { FramePlanner } from '../src/edit/plan/planner.ts';
 import { legacyAdvance, legacyFramePlan, legacyKeys } from './legacy-frame-plan.ts';
-import {
-  BLURS,
-  changeTimes,
-  framesToCheck,
-  random,
-  randomInput,
-  same,
-} from './random-plan-input.ts';
+import { random } from '../../../test-support/random.ts';
+import { BLURS, changeTimes, framesToCheck, randomInput, same } from './random-plan-input.ts';
 
 const CASES = 40;
 
