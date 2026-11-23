@@ -123,7 +123,7 @@
 }
 .studio-addable:hover .studio-addable__add,
 .studio-addable:focus-within .studio-addable__add,
-.studio-addable[aria-selected='true'] .studio-addable__add {
+.studio-addable[data-selected='true'] .studio-addable__add {
   opacity: 1;
 }
 /* A transition of the Transitions tab: a tag in the colour of its block on the timeline, and words. */

@@ -39,10 +39,10 @@ describe('a row of the Elements tab', () => {
     const before = await elementIds();
     expect(before).not.toContain('pp');
     await page.click(row('pp'));
-    expect(await page.getAttribute(row('pp'), 'aria-selected')).toBe('true');
+    expect(await page.getAttribute(row('pp'), 'data-selected')).toBe('true');
     await page.click(row('leaderboard'));
-    expect(await page.getAttribute(row('leaderboard'), 'aria-selected')).toBe('true');
-    expect(await page.getAttribute(row('pp'), 'aria-selected')).toBe('false');
+    expect(await page.getAttribute(row('leaderboard'), 'data-selected')).toBe('true');
+    expect(await page.getAttribute(row('pp'), 'data-selected')).toBe('false');
     await saveShot(page, 'elements-row-selected');
     await page.waitForTimeout(700);
     expect(await elementIds()).toEqual(before);
@@ -65,5 +65,21 @@ describe('a row of the Elements tab', () => {
     await page.focus(row('mapInfo'));
     await page.keyboard.press('Enter');
     await expect.poll(elementIds).toContain('mapInfo');
+  });
+
+  it('moves between rows with the arrow keys and is added by Space', async () => {
+    await page.focus('[data-studio="library"] .studio-addable');
+    const start = await page.evaluate(
+      () => document.activeElement?.getAttribute('data-add') ?? null,
+    );
+    await page.keyboard.press('ArrowDown');
+    const focused = await page.evaluate(
+      () => document.activeElement?.closest('.studio-addable')?.getAttribute('data-add') ?? null,
+    );
+    expect(focused).not.toBe(start);
+    expect(focused).not.toBeNull();
+    const before = await elementIds();
+    await page.keyboard.press('Space');
+    await expect.poll(async () => (await elementIds()).length).toBe(before.length + 1);
   });
 });

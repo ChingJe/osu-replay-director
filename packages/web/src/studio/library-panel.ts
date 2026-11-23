@@ -234,7 +234,13 @@ export class LibraryPanel {
       'button',
       {
         class: 'icon-btn icon-btn--sm studio-addable__add',
-        attrs: { type: 'button', 'aria-label': `Add ${label}`, 'data-add-use': '' },
+        attrs: {
+          type: 'button',
+          'aria-label': `Add ${label}`,
+          'data-add-use': '',
+          // The row handles the keys.
+          tabindex: '-1',
+        },
       },
       [icon('plus', 'sm')],
     );
@@ -244,7 +250,7 @@ export class LibraryPanel {
         class: 'studio-addable',
         attrs: {
           'data-tip': 'Double-click or press + to add it, or drag it onto the picture or a track',
-          'aria-selected': String(this.selectedRow === key),
+          'data-selected': String(this.selectedRow === key),
           tabindex: '0',
           ...attrs,
         },
@@ -254,7 +260,7 @@ export class LibraryPanel {
     const select = (): void => {
       this.selectedRow = key;
       for (const other of row.parentElement?.querySelectorAll('.studio-addable') ?? []) {
-        other.setAttribute('aria-selected', String(other === row));
+        other.setAttribute('data-selected', String(other === row));
       }
     };
     plus.addEventListener('click', () => {
@@ -269,7 +275,16 @@ export class LibraryPanel {
     });
     row.addEventListener('focus', select);
     row.addEventListener('keydown', (event) => {
-      if (event.target !== row || event.key !== 'Enter') return;
+      if (event.target !== row) return;
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        const rows = [...this.body.querySelectorAll<HTMLElement>('.studio-addable')];
+        const next = rows[rows.indexOf(row) + (event.key === 'ArrowDown' ? 1 : -1)];
+        event.preventDefault();
+        event.stopPropagation();
+        next?.focus();
+        return;
+      }
+      if (event.key !== 'Enter' && event.key !== ' ') return;
       event.preventDefault();
       event.stopPropagation();
       void this.add(item);
