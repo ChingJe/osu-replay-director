@@ -14,7 +14,7 @@
 import { freeVersionName, latestVersion, newProjectId, versionNames } from '@ord/core';
 import type { ProjectMeta, ProjectPlay, ProjectSummary } from '@ord/core';
 import { DEFAULT_BACKGROUNDS, timelineEnd } from '@ord/core/edit';
-import type { EditContext, PlayFacts, TimelineRules } from '@ord/core/edit';
+import type { EditContext, PlayFacts, TimelineEdit, TimelineRules } from '@ord/core/edit';
 import { assetName, knownAssets } from '../../assets/asset-catalogue.ts';
 import { mediaRows } from '../media/media-rows.ts';
 import type { ProjectVideo } from '../../playback/video-look.ts';
@@ -32,7 +32,6 @@ import {
   writeStatusOf,
 } from '../../project/project-files.ts';
 import type { ProjectFileEvent } from '../../project/project-files.ts';
-import { exposeEditHook } from '../../play/test-hook.ts';
 import { showToast } from '../../ui/toast.ts';
 import type {
   OpenedProject,
@@ -44,6 +43,7 @@ import type { ProjectFile } from './file-host.ts';
 import { VersionOps } from './version-ops.ts';
 import type { FileIdentity } from './version-ops.ts';
 import { StudioState } from '../../project/studio-state.ts';
+import type { EditOutcome } from '../../project/studio-state.ts';
 
 /** How long the library's projects stay unchanged before the open version's file is looked for, ms. */
 const CHECK_QUIET_MS = 2000;
@@ -450,10 +450,6 @@ export class ProjectHost {
         }
       });
       this.current = state;
-      exposeEditHook((applied) => {
-        const result = state.edit(applied);
-        return result.ok ? null : result.reason;
-      });
       // A time line made again replaces one that could not be used: that file is set aside first.
       if (origin === 'rebuilt') {
         const id = this.ident.id;
@@ -516,6 +512,11 @@ export class ProjectHost {
       meta: this.metaOf(this.current.committed),
       project: JSON.parse(JSON.stringify(this.current.committed)) as unknown,
     };
+  }
+
+  /** Applies `edit` to the project the studio has open, as an edit of the user's; null: none open. */
+  editOpen(edit: TimelineEdit): EditOutcome | null {
+    return this.current?.edit(edit) ?? null;
   }
 
   /** What the list shows of the project `project`: the version's name (that it would get, for a draft), the play and the project's size. */

@@ -29,7 +29,7 @@ import { addBeatmapVideoToNewProject } from './new-project-video.ts';
 import { PlayerPanel } from './player-panel.ts';
 import { setScreenState } from './playback-chrome.ts';
 import type { Loaded, PlayContext, Resume } from './playback-types.ts';
-import { exposePlaybackHook, exposeProjectHook } from './test-hook.ts';
+import { exposeEditHook, exposePlaybackHook, exposeProjectHook } from './test-hook.ts';
 import { breakSpans, objectDensity } from './timeline-data.ts';
 
 /** Bins of the timeline's density graph. */
@@ -246,6 +246,10 @@ export function showLoadedPlayback(
   // elements), which it was made without.
   setup.renderer.setVideo(projectVideoLook(project.video, ctx.videoPrefs, ctx.timing));
   exposeProjectHook(() => project.snapshot());
+  exposeEditHook((edit) => {
+    const result = project.editOpen(edit);
+    return result === null ? 'No project is open' : result.ok ? null : result.reason;
+  });
   watchContext(setup.renderer);
   const { data } = result;
   const general = data.parsed.metadata;
