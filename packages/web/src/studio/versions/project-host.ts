@@ -20,8 +20,8 @@ import { mediaRows } from '../media/media-rows.ts';
 import type { ProjectVideo } from '../../playback/video-look.ts';
 import type { ReplayInfo } from '@ord/core';
 import { playerLabel } from '../../library/replay-model.ts';
-import { sameLook } from '../../play/project-look.ts';
-import type { LoadLook } from '../../play/project-look.ts';
+import { sameLook } from '../../project/load-look.ts';
+import type { LoadLook } from '../../project/load-look.ts';
 import { openProject, projectOf, projectPlay } from '../../project/project.ts';
 import { call, onEvent } from '../../ipc.ts';
 import {

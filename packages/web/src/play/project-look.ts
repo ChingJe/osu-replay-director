@@ -4,10 +4,11 @@
  * with the project's skin and gameplay look instead (see `mountPlayback`). Pure.
  */
 
-import { DEFAULT_SKIN_ID, sameData } from '@ord/core';
+import { DEFAULT_SKIN_ID } from '@ord/core';
 import type { GameplayLook, SkinInfo } from '@ord/core';
 import type { PlaybackPrefs } from '../prefs/export-prefs.ts';
 import { gameplayLook } from '../prefs/gameplay-look.ts';
+import type { LoadLook } from '../project/load-look.ts';
 import type { PlaybackOptions } from './playback-types.ts';
 
 /** What of a project the playback is loaded with. */
@@ -39,12 +40,6 @@ export function withProjectLook(options: PlaybackOptions, project: ProjectSkin):
   };
 }
 
-/** What a playback is loaded with besides its beatmap: the skin and the gameplay look. */
-export interface LoadLook {
-  readonly skinId: string;
-  readonly gameplay: GameplayLook;
-}
-
 /** The look `options` load a playback with (the player's settings). */
 export function lookOfOptions(
   options: Pick<PlaybackOptions, 'target' | 'showHit300' | 'playback'>,
@@ -53,11 +48,6 @@ export function lookOfOptions(
     skinId: options.target.skinId,
     gameplay: gameplayLook({ playback: options.playback, showHit300: options.showHit300 }),
   };
-}
-
-/** Whether two looks load a playback the same way (the values are compared as they are). */
-export function sameLook(a: LoadLook, b: LoadLook): boolean {
-  return a.skinId === b.skinId && sameData(a.gameplay, b.gameplay);
 }
 
 /**

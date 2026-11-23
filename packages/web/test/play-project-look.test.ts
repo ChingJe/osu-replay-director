@@ -4,12 +4,8 @@
  * have to be loaded again.
  */
 import { describe, expect, it } from 'vitest';
-import {
-  lookOfOptions,
-  sameLook,
-  skinFallback,
-  withProjectLook,
-} from '../src/play/project-look.ts';
+import { lookOfOptions, skinFallback, withProjectLook } from '../src/play/project-look.ts';
+import { sameLook } from '../src/project/load-look.ts';
 import type { PlaybackOptions } from '../src/play/playback-types.ts';
 import type { SkinInfo } from '@ord/core';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
