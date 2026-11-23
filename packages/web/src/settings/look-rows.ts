@@ -32,9 +32,9 @@ import type { SettingsContext } from './settings-context.ts';
 // ---- Appearance ---------------------------------------------------------------------------------
 
 const THEME_OPTIONS: readonly { value: ThemeId; label: string }[] = [
-  { value: 'a', label: 'A · Lazer' },
-  { value: 'b', label: 'B · Tool' },
-  { value: 'c', label: 'C · Monitor' },
+  { value: 'a', label: 'Lazer' },
+  { value: 'b', label: 'Tool' },
+  { value: 'c', label: 'Monitor' },
 ];
 
 function setAppearance(ctx: SettingsContext, appearance: AppearanceSettings): void {

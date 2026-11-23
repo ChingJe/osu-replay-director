@@ -132,7 +132,7 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     'settings-theme',
     'Theme',
     [
-      'Changes the look of the whole interface: A is close to osu!lazer, B is a calm tool, C (the default) looks like a director’s monitor. Videos are not affected.',
+      'Changes the look of the whole interface: Lazer is close to osu!lazer, Tool is a calm tool, Monitor (the default) looks like a director’s monitor. Videos are not affected.',
       '“Use the theme’s layout” also sets the list style and side of the detail panel the theme was designed with.',
     ],
     ['theme', 'look', 'colours', 'appearance'],
