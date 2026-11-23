@@ -297,9 +297,16 @@ describe('the gradient colour of a text', () => {
     const plain = await draw(wrapped('#ffffff'));
     const glyphs = (await extent(plain, WHITE))!;
     const painted = await draw(wrapped('linear-gradient(180deg, #ff0000, #0000ff)'), {}, 'wrapped');
+    // A point inside a glyph of each of the two lines: the first pixel of the plain picture's
+    // glyphs on a row near the top and one near the bottom of the block, moved a little inwards.
+    // (A fixed point can fall between the strokes of a letter, which differ from font to font.)
+    const inside = async (y: number): Promise<[number, number]> => {
+      const row = (await extent(plain, WHITE, 40, { x: 0, y, width: 1280, height: 1 }))!;
+      return [row.left + 3, y];
+    };
     const [top, bottom] = await sample(painted, [
-      [Math.round((glyphs.left + glyphs.right) / 2) - 100, glyphs.top + 8],
-      [Math.round((glyphs.left + glyphs.right) / 2) - 100, glyphs.bottom - 8],
+      await inside(glyphs.top + 8),
+      await inside(glyphs.bottom - 8),
     ]);
     expect(top![0]).toBeGreaterThan(top![2]! + 100);
     expect(bottom![2]).toBeGreaterThan(bottom![0]! + 100);
