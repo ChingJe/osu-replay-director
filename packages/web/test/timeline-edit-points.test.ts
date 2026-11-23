@@ -1,6 +1,6 @@
 /**
  * The keys that go to the start or end, to the previous or next edit point and select every clip
- * (both key sets), and the edit points themselves: locked and hidden tracks have none.
+ * (both key sets), and the edit points themselves: locked and off tracks have none.
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import { defaultLayout } from '@ord/core';
@@ -67,7 +67,7 @@ describe('the edit points', () => {
     }
   });
 
-  it('leave out a locked track and a hidden one', () => {
+  it('leave out a locked track and an off one', () => {
     const timeline = fixture();
     const [a, b] = timeline.video;
     const lockedStart = a!.clips[0]!.start;

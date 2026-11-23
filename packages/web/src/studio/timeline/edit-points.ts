@@ -11,7 +11,7 @@ import type { EditTimeline } from '@ord/core/edit';
 const SAME_PLACE_MS = 0.01;
 
 /**
- * The tracks whose clips count: not locked, and for a video track not hidden (the eye is off,
+ * The tracks whose clips count: not locked, and for a video track not switched off (the eye is off,
  * so its clips are out of sight and out of the export). A muted track still counts: its clips are there.
  */
 function reachableTracks(timeline: Readonly<EditTimeline>) {
@@ -20,7 +20,7 @@ function reachableTracks(timeline: Readonly<EditTimeline>) {
   );
 }
 
-/** The start and the end of every clip on the unlocked, visible tracks: ascending, no repeats. */
+/** The start and the end of every clip on the unlocked, switched-on tracks: ascending, no repeats. */
 export function editPoints(timeline: Readonly<EditTimeline>): number[] {
   const points = new Set<number>();
   for (const track of reachableTracks(timeline)) {
@@ -46,7 +46,7 @@ export function neighbourEditPoint(
   return points.findLast((at) => at < from - SAME_PLACE_MS) ?? null;
 }
 
-/** The ids of every clip on the unlocked tracks (a hidden track's too: it is only out of sight). */
+/** The ids of every clip on the unlocked tracks (an off track's too: it is out of the preview and the export, but still there to select). */
 export function selectableClips(timeline: Readonly<EditTimeline>): string[] {
   return [...timeline.video, ...timeline.audio]
     .filter((track) => !track.locked)

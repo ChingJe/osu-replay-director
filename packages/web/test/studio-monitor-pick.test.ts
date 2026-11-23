@@ -132,7 +132,7 @@ describe('the layers a click can pick', () => {
     expect(ids(hitsAt(locked, point, NO_SURFACE))).not.toContain(pp.id);
   });
 
-  it('leave out a hidden track', () => {
+  it('leave out an off track', () => {
     const w = world();
     const track = w.timeline.video.find((t) => t.clips.some((c) => c.id.startsWith('element-16')))!;
     track.disabled = true;
