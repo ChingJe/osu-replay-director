@@ -23,7 +23,6 @@ import type { PlaybackSession } from '../../playback/session.ts';
 import { resultHud } from '../../playback/result-hud.ts';
 import type { HudState } from '../../render/types.ts';
 import { projectTheme } from '../../playback/video-look.ts';
-import { gameplayLook } from '../../prefs/gameplay-look.ts';
 import type { Prefs } from '../../prefs/prefs.ts';
 import type { ToastKind } from '../../messages.ts';
 import type { PlayScenes } from '../play-scenes.ts';
@@ -40,7 +39,6 @@ import { PreviewScreen } from './preview-screen.ts';
 import { RestTimer } from './rest-timer.ts';
 import { needsSceneData } from './scene-need.ts';
 import { PreviewTransport } from './preview-transport.ts';
-import { ShownVideoCache } from './shown-video.ts';
 import { exposePreviewHook } from './test-hook.ts';
 
 /** The tallest picture the preview draws, pixels: a video taller than this is drawn smaller. */
@@ -65,8 +63,6 @@ export interface PreviewHostConfig {
   prefs(): Prefs;
   /** The gain the preview plays at: the listening volume, 0 while it is muted. */
   listenGain(): number;
-  /** Whether the player hides the HUD (H). */
-  hudHidden(): boolean;
   /** The play's scene data, asked for when the time line shows scenes (made once). */
   scenes(): Promise<PlayScenes | null>;
   /** The audio tracks soloed in the timeline. */
@@ -128,8 +124,6 @@ export class PreviewHost {
   private preparing: ReturnType<typeof setTimeout> | null = null;
   /** Whether the clips of the project last looked at have a card or a failure effect. */
   private needsScenes = false;
-  private lastHidden = false;
-  private readonly shown = new ShownVideoCache();
   private looks: {
     scenes: unknown;
     packs: unknown;
@@ -335,7 +329,7 @@ export class PreviewHost {
         play: playback.parts,
         widgets: feed ?? { sources: playback.session.widgetSources },
         facts: this.config.facts,
-        look: gameplayLook(prefs),
+        look: this.config.state.project.gameplay,
         size,
         videoSize: { width: video.width, height: video.height },
         motionBlur: video.motionBlur,
@@ -367,7 +361,7 @@ export class PreviewHost {
               {
                 play: playback.parts,
                 events: playback.session.events,
-                look: gameplayLook(prefs),
+                look: this.config.state.project.gameplay,
                 songUrl: playback.songUrl,
               },
               () => this.mixProject(),
@@ -475,12 +469,6 @@ export class PreviewHost {
     return this.looks.value;
   }
 
-  /** The video as the export would make its job of the project: the HUD as the player shows it. */
-  private videoOf(): { layout: PreviewProject['layout']; timeline: EditTimeline } {
-    const { state } = this.config;
-    return this.shown.of(state.layout, state.timeline, this.config.hudHidden());
-  }
-
   /** The video's look and the files of its elements, and which of them the library lacks. */
   private lookOf(): {
     layout: PreviewProject['layout'];
@@ -488,7 +476,7 @@ export class PreviewHost {
     assets: ReturnType<typeof layoutAssets>;
     absent: Set<string>;
   } {
-    const { layout, timeline } = this.videoOf();
+    const { layout, timeline } = this.config.state;
     const assets = layoutAssets({ layout, scenes: this.sceneLooks() }, knownAssets(), timeline);
     const absent = new Set(assets.filter((asset) => !hasAsset(asset.sha256)).map((a) => a.sha256));
     return { layout, timeline, assets, absent };
@@ -580,11 +568,6 @@ export class PreviewHost {
     const renderer = this.renderer;
     if (transport === null || renderer === null || !this.visible) return;
     const now = performance.now();
-    const hidden = this.config.hudHidden();
-    if (hidden !== this.lastHidden) {
-      this.lastHidden = hidden;
-      this.dirty = true;
-    }
     if (installedPacks() !== this.packs) {
       this.packs = installedPacks();
       this.dirty = true;

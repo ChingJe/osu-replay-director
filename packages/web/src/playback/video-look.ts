@@ -1,7 +1,6 @@
 /**
  * How a project's video looks, as the preview draws it and an export of it renders it: the
- * project's layout (with the HUD hidden while the player hides it, so that the video shows what
- * the preview does), its theme (the classic theme with the export settings' accent when it has
+ * project's layout, its theme (the classic theme with the export settings' accent when it has
  * none of its own) and its scenes.
  */
 
@@ -35,17 +34,6 @@ export function sameVideo(before: ProjectVideo, after: ProjectVideo): boolean {
     before.scenes === after.scenes &&
     before.timeline === after.timeline
   );
-}
-
-/** `layout` with every element but the playfield hidden when `hudHidden` (the player's H). */
-export function shownLayout(layout: Readonly<VideoLayout>, hudHidden: boolean): VideoLayout {
-  if (!hudHidden) return layout;
-  return {
-    elements: layout.elements.map((element) => ({
-      ...element,
-      visible: element.type === 'playfield' && element.visible,
-    })),
-  };
 }
 
 /** The theme of `project`: its own, or the classic theme with the export settings' accent. */

@@ -229,10 +229,16 @@
 
 /* The In and Out controls in the transport row under the monitor (studio only). The row is only as
    wide as the monitor, so the controls shrink with the window rather than take a row of their own
-   (which would take height from the picture): icons alone on a window under 1500 px (and the
-   "Hide UI" label of the row goes to make room), the short labels and the length from 1500 px, and
-   the full words and marks from 1760 px. */
+   (which would take height from the picture): icons alone on a window under 1500 px, the short
+   labels and the length from 1500 px, and the full words and marks from 1760 px. */
 .playback:not([data-studio]) .studio-io {
+  display: none;
+}
+/* The studio's monitor shows the video as it will export: the player's own view toggles and its
+   five-second jumps are not in its transport row (it steps by frame and goes to In and Out). */
+.playback[data-studio] [data-player='hideHud'],
+.playback[data-studio] [data-player='back5'],
+.playback[data-studio] [data-player='forward5'] {
   display: none;
 }
 .studio-io {
@@ -288,9 +294,6 @@
   color: var(--color-warning);
 }
 @media (max-width: 1499px) {
-  .playback[data-studio] [data-player='hideHud'] .hide-label {
-    display: none;
-  }
   /* The row is as tight as it can be: closer controls, and the cluster's own spacing smaller. */
   .playback[data-studio] .player-ctl .controls {
     gap: 2px;

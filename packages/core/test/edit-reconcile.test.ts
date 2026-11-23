@@ -4,7 +4,7 @@ import { buildEditTimeline } from '../src/edit/build-timeline.ts';
 import { editTimelineProblem } from '../src/edit/check-edit-timeline.ts';
 import { clipPlaces } from '../src/edit/clips.ts';
 import type { EditTimeline, ElementClip } from '../src/edit/edit-timeline.ts';
-import { ALWAYS_SEEN } from '../src/edit/appearance.ts';
+import { ALWAYS_SEEN } from '../../../test-support/always-seen.ts';
 import { layoutAfterClipsLeft, reconcileElementClips } from '../src/edit/reconcile.ts';
 import { checkTimelineRules, DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import type { TimelineRules } from '../src/edit/rules.ts';

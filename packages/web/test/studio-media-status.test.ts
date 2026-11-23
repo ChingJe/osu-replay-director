@@ -1,6 +1,7 @@
 import { addCustomElement, setOption } from '../src/project/layout-edit.ts';
 import { defaultLayout } from '@ord/core';
-import { ALWAYS_SEEN, reconcileElementClips } from '@ord/core/edit';
+import { reconcileElementClips } from '@ord/core/edit';
+import { ALWAYS_SEEN } from '../../../test-support/always-seen.ts';
 import type { AudioClip, EditTimeline } from '@ord/core/edit';
 import { describe, expect, it } from 'vitest';
 import { clipFile, clipMedia } from '../src/studio/media/media-status.ts';

@@ -214,7 +214,7 @@ describe('the loudness of a long project', () => {
 
   it('does not measure again for an edit of the picture', async () => {
     const count = (await said()).length;
-    // The HUD hidden in the player is hidden in the video too: another time line, the same sound.
+    // The player's H is no part of the project (and does nothing in the studio): the same sound.
     // (The key goes to the studio, not to the field the target was typed in.)
     await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     await page.keyboard.press('KeyH');

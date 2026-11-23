@@ -37,7 +37,6 @@ export interface StudioController {
       textLines(id: string, onCard: boolean): LayoutRect[] | null;
     };
   } | null;
-  readonly hudHidden: boolean;
   readonly speed: number;
   scrubStart(): void;
   scrub(time: number): void;

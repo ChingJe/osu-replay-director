@@ -1,6 +1,7 @@
 /** Elements that are on screen only at times: their clips cover only those times. */
 import { describe, expect, it } from 'vitest';
-import { ALWAYS_SEEN, playAppearances, unseenSpans } from '../src/edit/appearance.ts';
+import { playAppearances, unseenSpans } from '../src/edit/appearance.ts';
+import { ALWAYS_SEEN } from '../../../test-support/always-seen.ts';
 import { buildEditTimeline } from '../src/edit/build-timeline.ts';
 import { editTimelineProblem } from '../src/edit/check-edit-timeline.ts';
 import type { EditTimeline, ElementClip } from '../src/edit/edit-timeline.ts';

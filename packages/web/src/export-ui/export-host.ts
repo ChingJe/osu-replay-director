@@ -45,8 +45,6 @@ export interface ProjectExport {
   readonly source: ExportSource;
   readonly online: Readonly<ExportOnline>;
   readonly prefs: Prefs;
-  /** Whether the player hides the HUD (the video then shows the playfield only). */
-  readonly hudHidden: boolean;
   /** Keeps `next` as the player's settings (the range fade the dialog was queued with is among them). */
   onPrefsChange(next: Prefs): void;
   readonly state: StudioState;
@@ -65,7 +63,6 @@ export async function openProjectExport(input: ProjectExport): Promise<void> {
       source: input.source,
       prefs: input.prefs,
       project: input.state.committed,
-      hudHidden: input.hudHidden,
       assets: knownAssets(),
       online: input.online,
     });

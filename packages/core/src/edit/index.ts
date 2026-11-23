@@ -50,7 +50,7 @@ export {
 } from './limits.ts';
 export { CURVE_PRESETS } from './edit-timeline.ts';
 export { FAILURE_STYLES } from './play-facts.ts';
-export { ALWAYS_SEEN, playAppearances, unseenSpans } from './appearance.ts';
+export { playAppearances, unseenSpans } from './appearance.ts';
 export { audioSchedule } from './audio-schedule.ts';
 export { dbGain, masterGain } from './audio-levels.ts';
 export { clipLayers, framePlanAt } from './frame-plan.ts';

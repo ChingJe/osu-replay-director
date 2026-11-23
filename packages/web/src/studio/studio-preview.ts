@@ -92,7 +92,6 @@ export class StudioPreview {
       },
       prefs: () => config.prefs(),
       listenGain: () => this.studio.listenGain(),
-      hudHidden: () => config.controller.hudHidden,
       scenes: () => config.scenes.playScenes(),
       solo: () => this.studio.solo(),
       loudness: this.loudness,

@@ -246,7 +246,9 @@ export class PlaybackController<
         this.config.toast(`Speed ${action.speed}×`);
         return;
       case 'toggleHud':
-        this.toggleHud();
+        // The studio's monitor shows the project as it exports; the player's view toggle is not
+        // part of it.
+        if (this.delegate === null) this.toggleHud();
         return;
       case 'marker':
         this.jumpToMarker(action.direction);

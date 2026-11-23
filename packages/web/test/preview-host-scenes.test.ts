@@ -71,7 +71,6 @@ async function started(kinds: string[], answer: unknown = null) {
       export: { video: { width: 1280, height: 720, fps: 60, motionBlur: { enabled: false } } },
     }),
     listenGain: () => 1,
-    hudHidden: () => false,
     solo: () => new Set(),
     loop: () => null,
     loudness: { set: () => {} },
