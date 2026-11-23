@@ -330,7 +330,7 @@ describe('a pack of a thumbnail', () => {
     expect(await page.locator('[data-studio="remove-style-pack"]').count()).toBe(0);
     await expectRowsFit();
     // The accent is a swatch beside the theme's role; a label with help is underlined with dots;
-    // what the style needs is listed.
+    // what the style needs is in the tip of its tile.
     expect(await page.locator('[data-thumb="panel"] .studio-swatch').count()).toBe(1);
     expect(await page.textContent('[data-thumb="panel"] [data-select="option-accent"]')).toContain(
       'Theme accent',
@@ -338,7 +338,9 @@ describe('a pack of a thumbnail', () => {
     expect(
       await page.locator('[data-thumb="panel"] .studio-row__label--help').count(),
     ).toBeGreaterThan(0);
-    expect(await page.textContent('[data-thumb="panel"]')).toContain('performance, online');
+    expect(
+      await page.getAttribute('[data-style="builtin:thumbnail.minimal"]', 'data-tip'),
+    ).toContain('performance, online');
     await shot('thumbnail-style-minimal');
     // An option of it: the divider off takes the bar away.
     await page.click('[data-thumb="panel"] [data-switch="option-divider"]');
