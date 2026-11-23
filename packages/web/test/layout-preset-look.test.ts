@@ -234,14 +234,14 @@ describe('a layout preset applied, and the look saved again', () => {
 });
 
 describe('the look saved to a layout preset', () => {
-  it('lists only the files its layout still uses, so that the layout preset stays valid', () => {
-    // A layout preset packing a file named by a style this version lacks: applying it drops that
-    // option (the element falls back to its type's default style).
+  it('lists the files its clips still use, so that the layout preset stays valid', () => {
+    // A layout preset packing a file named by a style this version lacks: the clip keeps its
+    // look as stored (it is drawn in the type's default style), so the file stays listed.
     const layoutPreset = layoutPresetWithAsset();
     const { project: next, prefs } = applied(layoutPreset);
     const now = currentParts({ project: next, prefs, skinName: 'Some Skin' });
     const saved = layoutPresetSavedTo(layoutPreset, now);
-    expect(saved.assets).toEqual([]);
+    expect(saved.assets.map((asset) => asset.name)).toEqual(['logo.png']);
     expect(checkLayoutPreset(saved)).toBeNull();
     expect(saved.manifest).toEqual(layoutPreset.manifest);
   });
