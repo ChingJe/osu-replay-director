@@ -7,6 +7,7 @@ import {
   checkId,
   checkMediaSource,
   checkPriority,
+  checkStems,
   checkStreams,
   checkTransform,
   checkVolumeLine,
@@ -158,7 +159,7 @@ function checkTrackList(
     const fields =
       kind === 'video'
         ? object(entry, at, [...shared, 'disabled', 'priority', 'transitions'])
-        : object(entry, at, [...shared, 'muted', 'volumeDb']);
+        : object(entry, at, [...shared, 'muted', 'volumeDb', 'stems']);
     context.unique(fields.id, `${at}.id`);
     oneOf(fields.kind, `${at}.kind`, [kind]);
     text(fields.name, `${at}.name`, NAME_LIMITS.track, 0);
@@ -170,6 +171,7 @@ function checkTrackList(
     } else {
       boolean(fields.muted, `${at}.muted`);
       number(fields.volumeDb, `${at}.volumeDb`, VOLUME_LIMITS.track.min, VOLUME_LIMITS.track.max);
+      checkStems(fields.stems, `${at}.stems`);
     }
     const clips = list(fields.clips, `${at}.clips`, EDIT_LIMITS.clips - context.clips.count);
     context.clips.count += clips.length;

@@ -1,85 +1,34 @@
 import { describe, expect, it } from 'vitest';
 import type {
   EditTimeline,
-  GameplayAudioClip,
   PlayfieldClip,
   VideoClip,
 } from '../src/edit/edit-timeline.ts';
 import type { TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
 import { clipOf, ok, refused, scenario } from './edit-ops-fixtures.ts';
 
-const stemsOf = (timeline: EditTimeline, id: string) =>
-  (clipOf(timeline, id) as GameplayAudioClip).stems;
+const stemsOf = (timeline: EditTimeline) =>
+  timeline.audio.find((track) => track.clips.some((clip) => clip.id === 'pa1'))!.stems;
+const setStems = (stems: object): TimelineEdit =>
+  ({ op: 'setTrack', track: 'a1', patch: { stems } }) as TimelineEdit;
 
-/** The scenario with different stems on the two game sound clips. */
-function stemmed(): EditTimeline {
-  const base = scenario();
-  (clipOf(base, 'pa1') as GameplayAudioClip).stems = {
-    musicDb: -6,
-    hitsoundsDb: -3,
-    effectsDb: 0,
-  };
-  (clipOf(base, 'pa2') as GameplayAudioClip).stems = {
-    musicDb: 0,
-    hitsoundsDb: 4,
-    effectsDb: 0,
-  };
-  return base;
-}
-
-const stems = (
-  clips: string[],
-  mode: 'set' | 'offset',
-  value: number,
-  stem: 'musicDb' | 'hitsoundsDb' | 'effectsDb' = 'hitsoundsDb',
-): TimelineEdit => ({ op: 'setStems', clips, stem, mode, value });
-
-describe('setStems', () => {
-  it('sets one stem of every listed clip to the same value, leaving the other stems', () => {
-    const result = ok(stemmed(), stems(['pa1', 'pa2'], 'set', -2));
-    expect(stemsOf(result.timeline, 'pa1')).toEqual({ musicDb: -6, hitsoundsDb: -2, effectsDb: 0 });
-    expect(stemsOf(result.timeline, 'pa2')).toEqual({ musicDb: 0, hitsoundsDb: -2, effectsDb: 0 });
-    expect(result.label).toBe('Set Hitsounds of 2 clips to -2.0 dB');
-    expect(result.select).toEqual(['pa1', 'pa2']);
+describe('the stems of the game sound track', () => {
+  it('sets the three stems of the track, the clips carrying none', () => {
+    const result = ok(scenario(), setStems({ musicDb: -6, hitsoundsDb: -2, effectsDb: 3 }));
+    expect(stemsOf(result.timeline)).toEqual({ musicDb: -6, hitsoundsDb: -2, effectsDb: 3 });
+    expect(clipOf(result.timeline, 'pa1')).not.toHaveProperty('stems');
+    expect(result.label).toBe('Set game sound levels of A1');
   });
 
-  it('offsets every listed clip, keeping the differences between them', () => {
-    const result = ok(stemmed(), stems(['pa1', 'pa2'], 'offset', 3));
-    expect(stemsOf(result.timeline, 'pa1').hitsoundsDb).toBe(0);
-    expect(stemsOf(result.timeline, 'pa2').hitsoundsDb).toBe(7);
-    expect(result.label).toBe('Offset Hitsounds of 2 clips by +3.0 dB');
-  });
-
-  it('names the clip when there is only one', () => {
-    expect(ok(stemmed(), stems(['pa1'], 'set', 0, 'musicDb')).label).toBe(
-      'Set Music of ‘Game audio’ to +0.0 dB',
-    );
-  });
-
-  it('takes the range of a clip’s stems, -60 to +24 dB, and lowers a stem above +12 by an offset', () => {
-    const loud = ok(stemmed(), stems(['pa1', 'pa2'], 'set', 18)).timeline;
-    expect(stemsOf(loud, 'pa1').hitsoundsDb).toBe(18);
-    const lower = ok(loud, stems(['pa1', 'pa2'], 'offset', -3)).timeline;
-    expect(stemsOf(lower, 'pa2').hitsoundsDb).toBe(15);
-    expect(stemsOf(ok(stemmed(), stems(['pa1'], 'set', 24)).timeline, 'pa1').hitsoundsDb).toBe(24);
-  });
-
-  it('refuses a result beyond the stems’ range (-60 to +24 dB) instead of clamping it', () => {
-    expect(refused(stemmed(), stems(['pa1', 'pa2'], 'offset', 21))).toContain(
-      'beyond -60 to +24 dB',
-    );
-    expect(refused(stemmed(), stems(['pa1'], 'set', 25))).toContain('beyond -60 to +24 dB');
-    expect(refused(stemmed(), stems(['pa1'], 'set', -61))).toContain('beyond -60 to +24 dB');
-    expect(refused(stemmed(), stems(['pa1'], 'set', Number.NaN))).toContain('number of dB');
-  });
-
-  it('refuses clips that are not game sound, a locked track and nothing listed', () => {
-    expect(refused(stemmed(), stems(['m1'], 'set', 0))).toContain('is not game sound');
-    const locked = stemmed();
-    locked.audio[0]!.locked = true;
-    expect(refused(locked, stems(['pa1'], 'set', 0))).toBe('A1 is locked');
-    expect(refused(stemmed(), stems([], 'set', 0))).toBe('Select a clip first');
-    expect(refused(stemmed(), stems(['nope'], 'set', 0))).toBe('There is no clip nope');
+  it('takes the range of a stem, -60 to +24 dB, and refuses beyond it instead of clamping', () => {
+    const loud = ok(scenario(), setStems({ musicDb: 24, hitsoundsDb: -60, effectsDb: 18 }));
+    expect(stemsOf(loud.timeline)).toEqual({ musicDb: 24, hitsoundsDb: -60, effectsDb: 18 });
+    for (const bad of [25, -61, Number.NaN]) {
+      expect(refused(scenario(), setStems({ musicDb: bad, hitsoundsDb: 0, effectsDb: 0 }))).toContain(
+        'Not a valid game sound levels',
+      );
+    }
+    expect(refused(scenario(), setStems({ musicDb: 0 }))).toContain('Not a valid game sound levels');
   });
 });
 

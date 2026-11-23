@@ -365,6 +365,7 @@ export function layoutPresetTracksOf(input: SaveTracksInput): SavedTracks {
       kind: 'audio',
       muted: track.muted,
       volumeDb: track.volumeDb,
+      stems: { ...track.stems },
       clips,
     };
     audio.push(out);

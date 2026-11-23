@@ -181,57 +181,12 @@ export function faderKeyStep(key: string): number | null {
   return null;
 }
 
-/**
- * The stem edit of a fader gesture that reached `db`: an Alt gesture (or a nudge of mixed values)
- * moves every clip by how far the fader moved from `base`, which keeps the differences between
- * them; otherwise every clip is set to `db`.
- */
-export function stemChange(
-  db: number,
-  gesture: { alt: boolean; base: number },
-): { mode: 'set' | 'offset'; value: number } {
-  return gesture.alt
-    ? { mode: 'offset', value: Math.round((db - gesture.base) * 10) / 10 }
-    : { mode: 'set', value: db };
-}
-
-/** The game sound clips a track's stem faders act on, and why those. */
-export interface StemTargets {
-  /** 'selected': clips of the track that are selected; 'all': none are, so every clip of the track. */
-  readonly mode: 'selected' | 'all';
-  readonly list: readonly GameplayAudioClip[];
-  readonly all: readonly GameplayAudioClip[];
-}
-
 /** The game sound clips of the audio track `trackId`; empty for a track without any. */
 export function gameClips(timeline: Readonly<EditTimeline>, trackId: string): GameplayAudioClip[] {
   const track = timeline.audio.find((entry) => entry.id === trackId);
   return (track?.clips ?? []).filter(
     (clip): clip is GameplayAudioClip => clip.kind === 'gameplayAudio',
   );
-}
-
-/** What the stem faders of `trackId` act on: its selected game sound clips, else all of them. */
-export function stemTargets(
-  timeline: Readonly<EditTimeline>,
-  selected: readonly string[],
-  trackId: string,
-): StemTargets {
-  const all = gameClips(timeline, trackId);
-  const chosen = all.filter((clip) => selected.includes(clip.id));
-  return chosen.length > 0
-    ? { mode: 'selected', list: chosen, all }
-    : { mode: 'all', list: all, all };
-}
-
-/** The line under the stem faders: "2 selected clips (of 3 on A1)" / "all 3 clips on A1". */
-export function scopeText(targets: StemTargets, trackName: string): string {
-  const count = (n: number): string => `${n} clip${n === 1 ? '' : 's'}`;
-  if (targets.mode === 'all') return `all ${count(targets.all.length)} on ${trackName}`;
-  const { list, all } = targets;
-  return `${list.length} selected ${list.length === 1 ? 'clip' : 'clips'}${
-    list.length < all.length ? ` (of ${all.length} on ${trackName})` : ''
-  }`;
 }
 
 /** The lowest and highest level a meter shows, dBFS. */

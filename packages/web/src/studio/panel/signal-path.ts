@@ -59,9 +59,9 @@ export function signalPath(
   return STEMS.map(([key, name]) =>
     line(
       name,
-      [`clip ${signed(clip.gainDb)}`, `stem ${name} ${signed(clip.stems[key])}`],
-      base + clip.stems[key],
-      stageSilent || dbGain(clip.stems[key]) === 0,
+      [`clip ${signed(clip.gainDb)}`, `stem ${name} ${signed(track.stems[key])}`],
+      base + track.stems[key],
+      stageSilent || dbGain(track.stems[key]) === 0,
     ),
   );
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dbGain, volumeLineGain } from '../src/edit/audio-levels.ts';
-import type { AudioClip, SongClip } from '../src/edit/edit-timeline.ts';
+import type { SongClip } from '../src/edit/edit-timeline.ts';
 import { failAudio, levelAt, playTimeline, schedule } from './edit-audio-fixtures.ts';
 import { audioTrack, facts, fail, scene, song, videoTrack } from './edit-fixtures.ts';
 
@@ -49,8 +49,7 @@ describe('audioSchedule: levels multiply', () => {
 
   it('puts the stems of a gameplay sound in their own levels', () => {
     const value = playTimeline([[0, 4000]]);
-    const clip = value.audio[0]!.clips[0]! as AudioClip & { stems: Record<string, number> };
-    clip.stems = { musicDb: -6, hitsoundsDb: 3, effectsDb: -60 };
+    value.audio[0]!.stems = { musicDb: -6, hitsoundsDb: 3, effectsDb: -60 };
     const [sound] = schedule(value).gameplay;
     expect(sound!.stems.music).toStrictEqual({ constant: dbGain(-6), curves: [] });
     expect(sound!.stems.hitsounds).toStrictEqual({ constant: dbGain(3), curves: [] });
@@ -151,7 +150,6 @@ describe('audioSchedule: volume line', () => {
         { id: 'p', at: 0, db: 0 },
         { id: 'q', at: 1000, db: -60 },
       ],
-      stems: { musicDb: 0, hitsoundsDb: 0, effectsDb: 0 },
       part: 'fail',
       duration: 1500,
     });

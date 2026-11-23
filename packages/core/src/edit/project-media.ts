@@ -61,7 +61,7 @@ export const PROJECT_MEDIA_NAMES: Readonly<Record<ProjectMedia, string>> = Objec
 
 /** What a new clip of an item takes besides the play: the time line rules, and the gameplay's background. */
 export interface ProjectMediaParams {
-  /** The cards' lengths, the failure effect's style and length, the stems of the game sound. */
+  /** The cards' lengths, the failure effect's style and length. */
   rules: Readonly<TimelineRules>;
   /** How the background clip under the gameplay starts out. */
   gameplayBackground: Readonly<BackgroundLook>;
@@ -208,11 +208,11 @@ export function projectMediaClips(
       return {
         video: [],
         audio: [
-          gameplayAudioClip(
-            at,
-            { part: 'play', inPoint: playExtent.start, outPoint: playExtent.end },
-            rules.mix.gameplay.stems,
-          ),
+          gameplayAudioClip(at, {
+            part: 'play',
+            inPoint: playExtent.start,
+            outPoint: playExtent.end,
+          }),
         ],
       };
     case 'playfield': {
@@ -239,9 +239,7 @@ export function projectMediaClips(
       const { style, effectMs } = rules.failure;
       return {
         video: [failClip(at, style, effectMs)],
-        audio: [
-          gameplayAudioClip(at, { part: 'fail', duration: effectMs }, rules.mix.gameplay.stems),
-        ],
+        audio: [gameplayAudioClip(at, { part: 'fail', duration: effectMs })],
       };
     }
   }

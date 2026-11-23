@@ -102,6 +102,6 @@ export function addPlay(
     kind: 'play',
     windDown: null,
     level: clipLevel(ctx, track, clip, span, toVideo, [...lead.curves, ...tail.curves]),
-    stems: stemsOf(clip),
+    stems: stemsOf(track),
   });
 }

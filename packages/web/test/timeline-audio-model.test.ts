@@ -34,7 +34,6 @@ const game = (extra: Partial<AudioClip> = {}) =>
     part: 'play',
     inPoint: 4000,
     outPoint: 9000,
-    stems: { musicDb: 0, hitsoundsDb: 0, effectsDb: 0 },
     ...extra,
   }) as AudioClip;
 const media = {
@@ -53,7 +52,6 @@ const fail = {
   kind: 'gameplayAudio',
   part: 'fail',
   duration: 1000,
-  stems: {},
 } as unknown as AudioClip;
 
 describe('the time of a volume point', () => {

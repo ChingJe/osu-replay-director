@@ -423,7 +423,7 @@ describe('checkEditTimeline', () => {
       }),
     ).toMatch(/fadeOutMs must be with the fade in at most the clip/);
     expect(problem((v) => (v.audio[1].clips[0].gainDb = 25))).toMatch(/gainDb/);
-    expect(problem((v) => (v.audio[0].clips[0].stems.musicDb = -61))).toMatch(/stems\.musicDb/);
+    expect(problem((v) => (v.audio[0].stems.musicDb = -61))).toMatch(/audio\[0\]\.stems\.musicDb/);
     expect(problem((v) => (v.audio[0].volumeDb = 12.5))).toMatch(/audio\[0\]\.volumeDb/);
     expect(
       problem(

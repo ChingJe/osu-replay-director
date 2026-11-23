@@ -5,7 +5,6 @@
  */
 
 import { boolean, firstProblem, number, oneOf, text } from '../../field-checks.ts';
-import { checkStems } from '../check-clips.ts';
 import { clipDuration, fitFades, REPLAY_ELEMENT_TYPES } from '../clips.ts';
 import { BACKGROUND_LIMITS, NAME_LIMITS, VOLUME_LIMITS } from '../limits.ts';
 import { fadeLinkOf } from '../links.ts';
@@ -134,13 +133,6 @@ export function setClip(
         if (!edit.alone) note = followFade(draft, clip, field, ms);
         break;
       }
-      case 'stems':
-        only('game audio', clip.kind === 'gameplayAudio', 'stems');
-        if (clip.kind === 'gameplayAudio') {
-          valid('stems', () => checkStems(value, 'stems'));
-          clip.stems = { ...(value as typeof clip.stems) };
-        }
-        break;
       case 'loop':
         only('a sound file', clip.kind === 'media', 'loop');
         if (clip.kind === 'media') clip.loop = valid('loop', () => boolean(value, 'loop'));

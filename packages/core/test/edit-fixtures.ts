@@ -141,14 +141,12 @@ export function playAudio(
   inPoint: number,
   outPoint: number,
 ): GameplayAudioClip {
-  const stems = { musicDb: 0, hitsoundsDb: 0, effectsDb: 0 };
   return {
     id,
     kind: 'gameplayAudio',
     start,
     ...AUDIO,
     volume: [],
-    stems,
     part: 'play',
     inPoint,
     outPoint,
@@ -220,7 +218,13 @@ export function audioTrack(
   extra: Partial<AudioTrack> = {},
 ): AudioTrack {
   const base = { id, kind: 'audio', name: '', group: null, locked: false, muted: false };
-  return { ...base, volumeDb: 0, clips, ...extra } as AudioTrack;
+  return {
+    ...base,
+    volumeDb: 0,
+    stems: { musicDb: 0, hitsoundsDb: 0, effectsDb: 0 },
+    clips,
+    ...extra,
+  } as AudioTrack;
 }
 
 export function videoGroup(id: string, extra: Partial<VideoGroup> = {}): VideoGroup {

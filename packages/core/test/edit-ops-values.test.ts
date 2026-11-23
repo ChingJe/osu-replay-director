@@ -3,7 +3,6 @@ import type {
   EditTimeline,
   ElementClip,
   FailClip,
-  GameplayAudioClip,
   MediaAudioClip,
 } from '../src/edit/edit-timeline.ts';
 import type { TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
@@ -233,15 +232,12 @@ describe('clip fields', () => {
   const patch = (clip: string, fields: object, alone = false): TimelineEdit =>
     ({ op: 'setClip', clip, patch: fields, alone }) as TimelineEdit;
 
-  it('sets the gain, the fades and the stems of a sound', () => {
+  it('sets the gain and the fades of a sound', () => {
     expect(
       (clipOf(ok(scenario(), patch('m1', { gainDb: -6 })).timeline, 'm1') as MediaAudioClip).gainDb,
     ).toBe(-6);
     const faded = ok(scenario(), patch('m1', { fadeInMs: 500 }));
     expect((clipOf(faded.timeline, 'm1') as MediaAudioClip).fadeInMs).toBe(500);
-    const stems = { musicDb: -3, hitsoundsDb: 0, effectsDb: 2 };
-    const set = ok(scenario(), patch('pa1', { stems }));
-    expect((clipOf(set.timeline, 'pa1') as GameplayAudioClip).stems).toEqual(stems);
     expect(ok(scenario(), patch('m1', { loop: true })).label).toBe('Set loop of ‘Video sound’');
   });
 
@@ -291,9 +287,7 @@ describe('clip fields', () => {
       'not a failure effect',
     );
     expect(refused(scenario(), patch('e1', { loop: true }))).toContain('not a sound file');
-    expect(
-      refused(scenario(), patch('e1', { stems: { musicDb: 0, hitsoundsDb: 0, effectsDb: 0 } })),
-    ).toContain('not game audio');
+    expect(refused(scenario(), patch('pa1', { stems: { musicDb: 0 } }))).toContain('no game sound levels');
     expect(refused(scenario(), patch('m1', { gainDb: 30 }))).toContain('Not a valid gain');
     expect(refused(scenario(), patch('m1', { fadeInMs: 9000 }))).toContain('Not a valid fade in');
     expect(refused(scenario(), patch('e1', { source: 'nothing' as 'replay' }))).toContain(

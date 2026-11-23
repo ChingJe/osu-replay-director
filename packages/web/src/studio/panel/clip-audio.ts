@@ -1,11 +1,11 @@
 /**
- * The panel's rows for a sound clip: its gain, fades, the stems of the game's sound, whether a
+ * The panel's rows for a sound clip: its gain, fades, whether a
  * sound file loops, the points of its volume line, and how the sound is mixed (the clip's gain,
  * its track's volume). Every change is an edit of the time
  * line, one step of the history.
  */
 
-import type { AudioClip, AudioTrack, ClipPlace, TimelineEdit } from '@ord/core/edit';
+import type { AudioClip, AudioTrack, ClipPlace, GameStems, TimelineEdit } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { commitVideoLoop, isLinkedVideoSound } from '../../project/loop-link.ts';
 import { createSwitch } from '../../ui/switch.ts';
@@ -44,31 +44,6 @@ export function soundRows(ctx: PanelContext, clip: AudioClip): HTMLElement[] {
     ...fadeFields(ctx, clip, 'clip'),
     ...linkFadesRow(ctx, clip.id),
   ];
-  if (clip.kind === 'gameplayAudio') {
-    const stems = clip.stems;
-    for (const [key, label] of [
-      ['musicDb', 'Music'],
-      ['hitsoundsDb', 'Hit sounds'],
-      ['effectsDb', 'Effects'],
-    ] as const) {
-      rows.push(
-        formRow(
-          label,
-          clipField(ctx, {
-            label: `${label} of the game's sound`,
-            name: `clip-stem-${key}`,
-            value: stems[key],
-            unit: 'dB',
-            perPixel: 0.1,
-            min: -60,
-            max: 24,
-            decimals: 1,
-            patch: (value) => set({ stems: { ...stems, [key]: value } }),
-          }),
-        ),
-      );
-    }
-  }
   if (clip.kind === 'media') {
     rows.push(
       formRow(
@@ -142,6 +117,47 @@ function volumePointRows(ctx: PanelContext, clip: AudioClip): HTMLElement[] {
   return rows;
 }
 
+/** The track's levels of the game's sound (music, hit sounds, effects): one value for every game sound clip on it. */
+function stemRows(
+  ctx: PanelContext,
+  track: Readonly<AudioTrack>,
+  trackName: string,
+): HTMLElement[] {
+  const { state } = ctx;
+  const edit = (key: keyof GameStems, value: number): TimelineEdit => ({
+    op: 'setTrack',
+    track: track.id,
+    patch: { stems: { ...track.stems, [key]: value } },
+  });
+  return [
+    ['musicDb', 'Music'],
+    ['hitsoundsDb', 'Hit sounds'],
+    ['effectsDb', 'Effects'],
+  ].map(([key, label]) => {
+    const field = key as keyof GameStems;
+    return formRow(
+      label!,
+      numberField({
+        value: track.stems[field],
+        name: `track-stem-${key}`,
+        unit: 'dB',
+        scrub: {
+          perPixel: 0.1,
+          min: -60,
+          max: 24,
+          decimals: 1,
+          live: (value) => state.previewEdit(edit(field, value)),
+          end: () => {
+            state.finish(`${label} of ${trackName}`);
+          },
+          cancel: () => state.cancel(),
+        },
+        onCommit: (value) => state.edit(edit(field, Math.min(24, Math.max(-60, value)))),
+      }),
+    );
+  });
+}
+
 /** How the clip's sound is mixed: its gain, the track's volume and mute. */
 export function mixRows(
   ctx: PanelContext,
@@ -179,6 +195,7 @@ export function mixRows(
       }),
     ),
   ];
+  if (place.clip.kind === 'gameplayAudio') rows.push(...stemRows(ctx, track, trackName));
   if (track.muted) {
     rows.push(infoRow('Sound', 'muted (not in the video)'));
   } else {

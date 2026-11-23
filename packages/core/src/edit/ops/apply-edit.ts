@@ -18,7 +18,7 @@ import { keyframe, setProperty, volumePoint } from './keys.ts';
 import { linkClips, unlinkClips } from './links.ts';
 import { placeMedia } from './place-media.ts';
 import { monitorDrag } from './monitor-drag.ts';
-import { setLinkFades, setMaster, setStems } from './mix.ts';
+import { setLinkFades, setMaster } from './mix.ts';
 import type { Outcome } from './outcome.ts';
 import { closeGap, rippleDelete } from './ripple.ts';
 import { setClip } from './set-clip.ts';
@@ -95,8 +95,6 @@ function run(draft: Draft, edit: Readonly<TimelineEdit>): Outcome {
       return setTransition(draft, edit);
     case 'removeTransition':
       return removeTransition(draft, edit.transition);
-    case 'setStems':
-      return setStems(draft, edit);
     case 'setMaster':
       return setMaster(draft, edit.patch);
     case 'setLinkFades':

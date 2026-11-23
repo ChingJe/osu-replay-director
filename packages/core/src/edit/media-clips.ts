@@ -17,7 +17,6 @@ import type {
 } from './edit-timeline.ts';
 import { AUDIO_DEFAULTS, CLIP_DEFAULTS, restingTransform } from './element-tracks.ts';
 import type { FailureStyle, PlayFacts } from './play-facts.ts';
-import type { TimelineMixRules } from './rules.ts';
 
 /** A clip as made, before it has an id. */
 type WithoutId<C> = C extends unknown ? Omit<C, 'id'> : never;
@@ -100,14 +99,12 @@ export function backgroundClip(
 export function gameplayAudioClip(
   start: number,
   part: { part: 'play'; inPoint: number; outPoint: number } | { part: 'fail'; duration: number },
-  stems: Readonly<TimelineMixRules['gameplay']['stems']>,
 ): WithoutId<GameplayAudioClip> {
   return {
     kind: 'gameplayAudio',
     start,
     ...AUDIO_DEFAULTS,
     volume: [],
-    stems: { ...stems },
     ...part,
   };
 }

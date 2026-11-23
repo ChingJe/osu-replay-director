@@ -435,14 +435,12 @@ describe('the mix rules on a time line', () => {
     expect(timelineRulesOf(build(layout, mixed()), rules()).mix).toEqual(mixed().mix);
   });
 
-  it('reads the faders of the tracks, the stems of the first game sound and the master', () => {
+  it('reads the faders of the tracks, the stems of the game sound track and the master', () => {
     const layout = defaultLayout();
     const timeline = build(layout);
     const game = timeline.audio.find((track) => track.id === 'gameplay-audio')!;
     game.volumeDb = -3;
-    const sound = game.clips[0]!;
-    if (sound.kind !== 'gameplayAudio') throw new Error('expected game sound');
-    sound.stems = { musicDb: 0, hitsoundsDb: -2, effectsDb: 0 };
+    game.stems = { musicDb: 0, hitsoundsDb: -2, effectsDb: 0 };
     timeline.master = { volumeDb: -1, normalize: false, targetLufs: -23 };
     const read = timelineRulesOf(timeline, rules()).mix;
     expect(read.gameplay).toEqual({
@@ -453,11 +451,13 @@ describe('the mix rules on a time line', () => {
     expect(read.master).toEqual({ volumeDb: -1, normalize: false, targetLufs: -23 });
   });
 
-  it('reads a stem a clip may have above +12 dB into rules that are valid', () => {
+  it('reads a stem above +12 dB into rules that are valid', () => {
     const timeline = build(defaultLayout());
-    const sound = timeline.audio.find((track) => track.id === 'gameplay-audio')!.clips[0]!;
-    if (sound.kind !== 'gameplayAudio') throw new Error('expected game sound');
-    sound.stems = { musicDb: 18, hitsoundsDb: 24, effectsDb: -60 };
+    timeline.audio.find((track) => track.id === 'gameplay-audio')!.stems = {
+      musicDb: 18,
+      hitsoundsDb: 24,
+      effectsDb: -60,
+    };
     const read = timelineRulesOf(timeline, rules());
     expect(read.mix.gameplay.stems).toEqual({ musicDb: 18, hitsoundsDb: 24, effectsDb: -60 });
     expect(firstProblem(() => checkTimelineRules(read, 'rules'))).toBe(null);

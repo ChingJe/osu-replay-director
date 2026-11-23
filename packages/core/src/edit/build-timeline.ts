@@ -266,7 +266,7 @@ export function buildEditTimeline(
       const { inPoint, outPoint } = clip;
       const sound = {
         id: 'gameplay-audio-1',
-        ...gameplayAudioClip(clip.start, { part: 'play', inPoint, outPoint }, mix.gameplay.stems),
+        ...gameplayAudioClip(clip.start, { part: 'play', inPoint, outPoint }),
       };
       gameplaySounds.push(sound);
       link(clip, sound);
@@ -274,11 +274,7 @@ export function buildEditTimeline(
     } else if (clip.kind === 'fail') {
       const sound = {
         id: 'fail-audio',
-        ...gameplayAudioClip(
-          clip.start,
-          { part: 'fail', duration: clip.duration },
-          mix.gameplay.stems,
-        ),
+        ...gameplayAudioClip(clip.start, { part: 'fail', duration: clip.duration }),
       };
       gameplaySounds.push(sound);
       link(clip, sound);
@@ -349,6 +345,7 @@ export function buildEditTimeline(
         'Gameplay audio',
         gameplaySounds,
         mix.gameplay.volumeDb,
+        mix.gameplay.stems,
       ),
       audioTrack(STRUCTURE_IDS.cardMusic, 'Card music', music, mix.cardMusic.volumeDb),
       ...elementSounds,

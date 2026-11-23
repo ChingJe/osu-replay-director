@@ -74,10 +74,10 @@ export function clipLevel(
   ]);
 }
 
-export function stemsOf(clip: Readonly<GameplayAudioClip>) {
+export function stemsOf(track: Readonly<AudioTrack>) {
   return {
-    music: constantLevel(dbGain(clip.stems.musicDb)),
-    hitsounds: constantLevel(dbGain(clip.stems.hitsoundsDb)),
-    effects: constantLevel(dbGain(clip.stems.effectsDb)),
+    music: constantLevel(dbGain(track.stems.musicDb)),
+    hitsounds: constantLevel(dbGain(track.stems.hitsoundsDb)),
+    effects: constantLevel(dbGain(track.stems.effectsDb)),
   };
 }

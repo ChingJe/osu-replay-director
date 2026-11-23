@@ -105,20 +105,18 @@ describe('buildEditTimeline: the mix and the fades', () => {
     });
     expect(audioTrack(value, 'gameplay-audio').volumeDb).toBe(-3);
     expect(audioTrack(value, 'card-music').volumeDb).toBe(-9);
-    const game = audioTrack(value, 'gameplay-audio').clips;
-    expect(game.map((clip) => clip.id)).toEqual(['gameplay-audio-1', 'fail-audio']);
-    for (const clip of game) {
-      expect(clip).toMatchObject({ stems: { musicDb: -6, hitsoundsDb: -2, effectsDb: 1.5 } });
-    }
+    const game = audioTrack(value, 'gameplay-audio');
+    expect(game.clips.map((clip) => clip.id)).toEqual(['gameplay-audio-1', 'fail-audio']);
+    expect(game.stems).toEqual({ musicDb: -6, hitsoundsDb: -2, effectsDb: 1.5 });
+    // The stems are the track's: no clip carries a copy.
+    for (const clip of game.clips) expect(clip).not.toHaveProperty('stems');
     expect(value.master).toEqual({ volumeDb: 2, normalize: false, targetLufs: -16 });
   });
 
-  it('gives each game sound clip stems of its own, not shared with the rules', () => {
+  it('gives the game sound track stems of its own, not shared with the rules', () => {
     const base = rules();
     const value = build(defaultLayout(), { rules: base });
-    const [first] = audioTrack(value, 'gameplay-audio').clips;
-    if (first?.kind !== 'gameplayAudio') throw new Error('expected game sound');
-    first.stems.musicDb = -5;
+    audioTrack(value, 'gameplay-audio').stems.musicDb = -5;
     expect(base.mix.gameplay.stems.musicDb).toBe(0);
   });
 });
@@ -439,7 +437,6 @@ describe('buildEditTimeline', () => {
         fadeInMs: 0,
         fadeOutMs: 0,
         volume: [],
-        stems: { musicDb: 0, hitsoundsDb: 0, effectsDb: 0 },
         part: 'play',
         inPoint: 1000,
         outPoint: 61_000,

@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest';
 import type { AudioClip, AudioTrack, EditTimeline } from '@ord/core/edit';
 import { signalPath, signed } from '../src/studio/panel/signal-path.ts';
 
-const track = (volumeDb: number): AudioTrack =>
-  ({ id: 'a1', volumeDb, group: null, muted: false, clips: [] }) as unknown as AudioTrack;
+const track = (
+  volumeDb: number,
+  stems = { musicDb: 0, hitsoundsDb: -3, effectsDb: 2 },
+): AudioTrack =>
+  ({ id: 'a1', volumeDb, stems, group: null, muted: false, clips: [] }) as unknown as AudioTrack;
 
 function timeline(master: Partial<EditTimeline['master']>): EditTimeline {
   return {
@@ -16,7 +19,6 @@ const game = (gainDb: number): AudioClip =>
   ({
     kind: 'gameplayAudio',
     gainDb,
-    stems: { musicDb: 0, hitsoundsDb: -3, effectsDb: 2 },
   }) as unknown as AudioClip;
 
 describe('the signal path', () => {
@@ -59,11 +61,12 @@ describe('the signal path', () => {
     const line = signalPath(timeline({}), gain, track(-60), 'A2')[0]!;
     expect(line.text.endsWith('= -inf dB')).toBe(true);
     // A silent stem silences that stem's line only.
-    const stems = {
-      ...game(24),
-      stems: { musicDb: -60, hitsoundsDb: 6, effectsDb: 0 },
-    } as AudioClip;
-    const lines = signalPath(timeline({}), stems, track(0), 'A1');
+    const lines = signalPath(
+      timeline({}),
+      game(24),
+      track(0, { musicDb: -60, hitsoundsDb: 6, effectsDb: 0 }),
+      'A1',
+    );
     expect(lines[0]!.text.endsWith('= -inf dB')).toBe(true);
     expect(lines[1]!.text.endsWith('= +30.0 dB')).toBe(true);
     // The master at its floor silences the mix even while it normalises.

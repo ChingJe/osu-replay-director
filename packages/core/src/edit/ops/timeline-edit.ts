@@ -14,6 +14,7 @@ import type {
   Curve,
   EditTimeline,
   FailClip,
+  GameStems,
   MasterBus,
   TransitionAlign,
   TransitionKind,
@@ -65,7 +66,6 @@ export interface ClipPatch {
   gainDb?: number;
   fadeInMs?: number;
   fadeOutMs?: number;
-  stems?: { musicDb: number; hitsoundsDb: number; effectsDb: number };
   loop?: boolean;
   style?: FailClip['style'];
   dim?: number;
@@ -83,6 +83,7 @@ export interface TrackPatch {
   disabled?: boolean;
   muted?: boolean;
   volumeDb?: number;
+  stems?: GameStems;
   priority?: number | null;
 }
 
@@ -188,18 +189,6 @@ export type TimelineEdit =
       patch: { kind?: TransitionKind; durationMs?: number; align?: TransitionAlign };
     }
   | { op: 'removeTransition'; transition: string }
-  /**
-   * The stem faders of the mixer: `clips` are game sound clips (the selected ones, or all of a
-   * track's). `set`: every clip's `stem` becomes `value` dB; `offset`: `value` dB is added to
-   * each, keeping the differences between them. A result outside -60 to +24 dB (a clip stem's range) refuses the edit.
-   */
-  | {
-      op: 'setStems';
-      clips: string[];
-      stem: 'musicDb' | 'hitsoundsDb' | 'effectsDb';
-      mode: 'set' | 'offset';
-      value: number;
-    }
   /** The master bus: the fields given change, the others stay. */
   | { op: 'setMaster'; patch: Partial<MasterBus> }
   /**

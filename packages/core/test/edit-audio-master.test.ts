@@ -64,7 +64,7 @@ describe('audioSchedule: the master volume', () => {
     }
   });
 
-  it('does not touch the stems, which are the clips’ own', () => {
+  it('does not touch the stems, which are the track’s own', () => {
     const [entry] = schedule(everything({ ...off, volumeDb: -6 })).gameplay;
     expect(entry!.stems.music.constant).toBe(1);
   });
