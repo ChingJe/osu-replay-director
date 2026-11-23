@@ -170,7 +170,7 @@ describe('the library’s files', () => {
       { timeout: 60_000 },
     );
     await saveShot(page, 'library-location-moved');
-    expect(await page.textContent('.toast')).toContain(target);
+    await page.locator('.toast', { hasText: target }).first().waitFor({ timeout: 10_000 });
     expect(await lists()).toEqual(before);
     expect(existsSync(defaultDir)).toBe(false);
     expect((await readdir(path.join(target, 'songs'))).length).toBe(SET_COUNT - 1);

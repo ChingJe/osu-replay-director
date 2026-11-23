@@ -272,7 +272,9 @@ describe('the library screen', () => {
     await page.check('dialog[data-dialog="confirm-delete"] [data-field="dont-ask"]');
     await page.click('dialog[data-dialog="confirm-delete"] [data-action="confirm"]');
     await page.waitForSelector('#beatmap-sets[data-count="0"]');
-    expect(await page.textContent('.toast')).toContain('Deleted the beatmap set.');
+    await page
+      .locator('.toast', { hasText: 'Deleted the beatmap set.' })
+      .waitFor({ timeout: 10_000 });
     // The next delete does not ask.
     await select(second!.title);
     await page.click('#detail [data-action="set-menu"]');

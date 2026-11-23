@@ -66,7 +66,9 @@ describe('the check for a newer version', () => {
     const launched = await launch(true);
     const { page } = launched;
     await page.waitForSelector('[data-toast-action="open release page"]');
-    expect(await page.textContent('.toast')).toContain(`Version ${NEWER} is available`);
+    await page
+      .locator('.toast', { hasText: `Version ${NEWER} is available` })
+      .waitFor({ timeout: 10_000 });
     await saveShot(page, 'update-notice.png');
     await page.click('[data-toast-action="not for this version"]');
     await until(

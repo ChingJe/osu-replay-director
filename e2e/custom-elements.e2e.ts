@@ -107,8 +107,10 @@ describeWithFfmpeg('elements of the user', () => {
     // An SVG is refused, whatever its name says, and nothing changes.
     await answerImportDialog(launched.app, [path.join(pictures, 'sneaky.png')]);
     await page.click('[data-asset-pick="file"]');
-    await page.waitForSelector('.toast', { timeout: 10_000 });
-    expect(await page.textContent('.toast')).toContain('not a PNG, JPEG, WebP or GIF');
+    // The earlier toast ("added to the library") may still be on screen: wait for this one.
+    await page
+      .locator('.toast', { hasText: 'not a PNG, JPEG, WebP or GIF' })
+      .waitFor({ timeout: 10_000 });
     expect(await page.textContent('[data-field="option-file-name"]')).toBe('walker.gif');
 
     const label = await add('text');
