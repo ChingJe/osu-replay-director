@@ -122,7 +122,9 @@ describe('selection', () => {
     for (const key of ['Control', 'Shift'] as const) {
       await page.waitForTimeout(600);
       await clipNode('gameplay-audio-1').click({ modifiers: [key] });
-      await expect.poll(selectedClips).toEqual(['background-gameplay', 'gameplay-audio-1', 'playfield-1']);
+      await expect
+        .poll(selectedClips)
+        .toEqual(['background-gameplay', 'gameplay-audio-1', 'playfield-1']);
       await page.waitForTimeout(600);
       await clipNode('playfield-1').click({ modifiers: [key] });
       await expect.poll(selectedClips).toEqual(['background-gameplay']);

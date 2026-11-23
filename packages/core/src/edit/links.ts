@@ -29,7 +29,10 @@ export function clickedClips(
  * `ids` and the other members of the links they are in, in their order (a member comes where its
  * link is first met). What a box or a Shift/Ctrl click selects, since a link is selected whole.
  */
-export function withLinkMembers(timeline: Readonly<EditTimeline>, ids: readonly string[]): string[] {
+export function withLinkMembers(
+  timeline: Readonly<EditTimeline>,
+  ids: readonly string[],
+): string[] {
   const out: string[] = [];
   const add = (id: string): void => {
     if (!out.includes(id)) out.push(id);
@@ -47,7 +50,9 @@ export function isWholeLink(timeline: Readonly<EditTimeline>, ids: readonly stri
   const first = ids[0];
   const link = first === undefined ? undefined : linkOf(timeline, first);
   return (
-    link !== undefined && link.clips.length === ids.length && link.clips.every((id) => ids.includes(id))
+    link !== undefined &&
+    link.clips.length === ids.length &&
+    link.clips.every((id) => ids.includes(id))
   );
 }
 

@@ -595,7 +595,10 @@ describe('several items and a group row', () => {
     await shot('panel-group');
     await page.keyboard.press('Escape');
     // Several clips: N items. A click on a linked clip selects the whole link, so Alt picks one clip.
-    await page.locator('[data-clip="playfield-1"]').first().click({ modifiers: ['Alt'] });
+    await page
+      .locator('[data-clip="playfield-1"]')
+      .first()
+      .click({ modifiers: ['Alt'] });
     await page.waitForFunction(
       () => document.querySelector('.studio-insp__kind')?.textContent === 'Video clip',
     );

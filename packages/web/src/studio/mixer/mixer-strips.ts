@@ -10,13 +10,7 @@ import { el } from '../../dom.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { Fader } from './fader.ts';
 import { Meter } from './meter.ts';
-import {
-  STEM_SCALE,
-  formatDb,
-  gameClips,
-  parseDb,
-  spread,
-} from './mixer-model.ts';
+import { STEM_SCALE, formatDb, gameClips, parseDb, spread } from './mixer-model.ts';
 
 /** The stems the faders edit, with their field in a track's `stems`. */
 const STEM_FADERS = [

@@ -202,6 +202,7 @@ describe('checkLayoutPresetTracks', () => {
           locked: false,
           muted: false,
           volumeDb: -3,
+          stems: { musicDb: 0, hitsoundsDb: 0, effectsDb: 0 },
           clips: [
             {
               id: 'm1',

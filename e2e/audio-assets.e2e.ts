@@ -189,6 +189,7 @@ describeWithFfmpeg('sound files as assets', () => {
       locked: false,
       muted: false,
       volumeDb: 0,
+      stems: { musicDb: 0, hitsoundsDb: 0, effectsDb: 0 },
       clips: TONES.map((tone, index): MediaAudioClip => ({
         id: `tone-${index}`,
         kind: 'media',
@@ -249,6 +250,7 @@ describeWithFfmpeg('sound files as assets', () => {
       locked: false,
       muted: false,
       volumeDb: 0,
+      stems: { musicDb: 0, hitsoundsDb: 0, effectsDb: 0 },
       clips: [
         {
           id: 'lost-tone',

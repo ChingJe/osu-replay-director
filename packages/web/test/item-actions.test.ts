@@ -56,7 +56,7 @@ describe('a replay’s menu', () => {
     const [first] = actions.replayMenu(replay({}));
     expect(first).toMatchObject({ name: 'open-in-studio', label: 'Open in studio' });
     expect(first?.disabled).toBeFalsy();
-    first?.run();
+    first?.run({} as MouseEvent);
     expect(opened).toEqual(['imported:abc']);
   });
 

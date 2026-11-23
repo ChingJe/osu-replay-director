@@ -75,7 +75,14 @@ export function addTrack(draft: Draft, edit: Extract<TimelineEdit, { op: 'addTra
           clips: [],
           transitions: [],
         }
-      : { ...base, kind: 'audio', muted: false, volumeDb: 0, stems: { musicDb: 0, hitsoundsDb: 0, effectsDb: 0 }, clips: [] };
+      : {
+          ...base,
+          kind: 'audio',
+          muted: false,
+          volumeDb: 0,
+          stems: { musicDb: 0, hitsoundsDb: 0, effectsDb: 0 },
+          clips: [],
+        };
   list.splice(edit.index, 0, track);
   moved(draft);
   return { label: `Add ${edit.kind} track`, select: [id] };

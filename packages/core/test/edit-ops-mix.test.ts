@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type {
-  EditTimeline,
-  PlayfieldClip,
-  VideoClip,
-} from '../src/edit/edit-timeline.ts';
+import type { EditTimeline, PlayfieldClip, VideoClip } from '../src/edit/edit-timeline.ts';
 import type { TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
 import { clipOf, ok, refused, scenario } from './edit-ops-fixtures.ts';
 
@@ -24,11 +20,13 @@ describe('the stems of the game sound track', () => {
     const loud = ok(scenario(), setStems({ musicDb: 24, hitsoundsDb: -60, effectsDb: 18 }));
     expect(stemsOf(loud.timeline)).toEqual({ musicDb: 24, hitsoundsDb: -60, effectsDb: 18 });
     for (const bad of [25, -61, Number.NaN]) {
-      expect(refused(scenario(), setStems({ musicDb: bad, hitsoundsDb: 0, effectsDb: 0 }))).toContain(
-        'Not a valid game sound levels',
-      );
+      expect(
+        refused(scenario(), setStems({ musicDb: bad, hitsoundsDb: 0, effectsDb: 0 })),
+      ).toContain('Not a valid game sound levels');
     }
-    expect(refused(scenario(), setStems({ musicDb: 0 }))).toContain('Not a valid game sound levels');
+    expect(refused(scenario(), setStems({ musicDb: 0 }))).toContain(
+      'Not a valid game sound levels',
+    );
   });
 });
 

@@ -11,7 +11,13 @@
 
 import { boolean, fail, firstProblem, list, number, object, oneOf, text } from '../field-checks.ts';
 import type { Fields } from '../field-checks.ts';
-import { checkAudioClip, checkId, checkPriority, checkStems, checkVideoClip } from './check-clips.ts';
+import {
+  checkAudioClip,
+  checkId,
+  checkPriority,
+  checkStems,
+  checkVideoClip,
+} from './check-clips.ts';
 import type { CheckCounts } from './check-clips.ts';
 import { checkTransitions } from './check-transitions.ts';
 import { clipEnd, TIME_EPSILON } from './clips.ts';

@@ -131,6 +131,7 @@ describeWithFfmpeg('a sound of six minutes from a media file', () => {
       locked: false,
       muted: false,
       volumeDb: 0,
+      stems: { musicDb: 0, hitsoundsDb: 0, effectsDb: 0 },
       clips: [clip],
     });
     expect(

@@ -9,13 +9,7 @@ import { copyData } from '../field-checks.ts';
 import type { VideoLayout } from '../layout/layout.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import { TIME_EPSILON, clipDuration, clipEnd, clipPlaces, fitFades } from './clips.ts';
-import type {
-  AudioClip,
-  AudioTrack,
-  EditTimeline,
-  SceneClip,
-  VideoClip,
-} from './edit-timeline.ts';
+import type { AudioClip, AudioTrack, EditTimeline, SceneClip, VideoClip } from './edit-timeline.ts';
 import { editTimelineProblem } from './check-edit-timeline.ts';
 import { linkOf } from './links.ts';
 import { backgroundsOfCards } from './card-backgrounds.ts';
