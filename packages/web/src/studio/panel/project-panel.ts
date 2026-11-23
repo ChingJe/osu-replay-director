@@ -1,4 +1,4 @@
-/** The property panel when nothing is selected: the project's length and its master mix. */
+/** The property panel when nothing is selected: the project's skin and gameplay look, and its master mix. */
 
 import { timelineEnd } from '@ord/core/edit';
 import type { MasterBus } from '@ord/core/edit';
@@ -6,6 +6,7 @@ import { formatLength } from '../../ui/time-format.ts';
 import { formatDb } from '../mixer/mixer-model.ts';
 import type { PanelContext } from './context.ts';
 import { button, head, infoRow, section, withFocusTip, withTip } from './parts.ts';
+import { skinSection } from './skin-section.ts';
 
 /**
  * "0.0 dB · Loudness -14 LUFS": the master volume, and the loudness the export normalises to
@@ -26,6 +27,7 @@ export function projectPanel(ctx: PanelContext): HTMLElement[] {
       'Select a clip, a group or a track to edit it.',
       'About the project panel',
     ),
+    ...skinSection(ctx.state),
     section('Master'),
     withTip(
       infoRow(

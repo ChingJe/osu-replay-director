@@ -37,7 +37,8 @@ import { Segmented } from '../ui/segmented.ts';
 import { Select } from '../ui/select.ts';
 import { createSwitch } from '../ui/switch.ts';
 import { fileNamePreview, fileNameWarnings } from './file-name-preview.ts';
-import { actionButton, note, pathText, slider, statusBadge } from './settings-context.ts';
+import { slider } from '../ui/slider.ts';
+import { actionButton, note, pathText, statusBadge } from './settings-context.ts';
 import type { SettingsContext } from './settings-context.ts';
 import { EXAMPLE_VIDEO_MINUTES, renderEstimate } from './video-estimate.ts';
 

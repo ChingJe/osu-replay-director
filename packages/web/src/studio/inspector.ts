@@ -40,6 +40,7 @@ import { elementNames } from './timeline/labels.ts';
 import type { KeyController } from './timeline/key-controller.ts';
 import { clipPanel } from './panel/clip-panel.ts';
 import type { PanelContext } from './panel/context.ts';
+import { loadPrefs } from '../prefs/prefs-store.ts';
 import { keepTyping } from './keep-typing.ts';
 import { projectPanel } from './panel/project-panel.ts';
 import { gapPanel, multiPanel, trackPanel } from './panel/selection-panels.ts';
@@ -143,6 +144,12 @@ export class Inspector {
       timeline ? this.config.keys().selection : null,
       assetsVersion(),
       installedPacks(),
+      // The project panel's Skin & gameplay section, and the settings it resets to.
+      timeline ? state.committed.skinId : null,
+      timeline ? state.committed.gameplay : null,
+      timeline ? loadPrefs().playback : null,
+      timeline ? loadPrefs().skinId : null,
+      timeline ? loadPrefs().showHit300 : null,
     ];
   }
 

@@ -41,6 +41,11 @@ describe('the look a playback is loaded with', () => {
     });
   });
 
+  it('keeps the player’s background dim: the project has none (its background is a clip)', () => {
+    const dimmed = { ...PLAYER, playback: { ...PLAYER.playback, backgroundDim: 35 } };
+    expect(withProjectLook(dimmed, OTHER).playback.backgroundDim).toBe(35);
+  });
+
   it('is the same as the player’s when the project has the player’s look', () => {
     const same = withProjectLook(
       PLAYER,
@@ -84,11 +89,11 @@ describe('comparing looks', () => {
     for (const dim of [0.07, 0.29, 0.57, 0.58]) {
       const kept = {
         skinId: 'builtin:clean',
-        gameplay: { ...skinOfPrefs(DEFAULT_PREFS).gameplay, backgroundDim: dim },
+        gameplay: { ...skinOfPrefs(DEFAULT_PREFS).gameplay, cursorSize: dim },
       };
       expect(sameLook(kept, { ...kept, gameplay: { ...kept.gameplay } }), String(dim)).toBe(true);
       expect(
-        sameLook(kept, { ...kept, gameplay: { ...kept.gameplay, backgroundDim: dim + 0.01 } }),
+        sameLook(kept, { ...kept, gameplay: { ...kept.gameplay, cursorSize: dim + 0.01 } }),
       ).toBe(false);
     }
   });

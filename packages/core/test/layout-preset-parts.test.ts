@@ -152,7 +152,7 @@ describe('layoutPresetChanges', () => {
     now.timeline!.intro.beatmapCard = { enabled: true, duration: 6000 };
     now.timeline!.failure.style = 'freeze';
     now.skin!.name = 'Another';
-    now.skin!.gameplay.backgroundDim = 0.5;
+    now.skin!.gameplay.cursorSize = 1.5;
     now.cursor = { auto: { ...now.cursor!.auto, style: 'dancer' } };
     now.export!.video.fps = 60;
     now.timeline!.mix.master.volumeDb = -3;
@@ -176,7 +176,7 @@ describe('layoutPresetChanges', () => {
       { part: 'timeline', label: 'Hit sounds level', from: '0 dB', to: '-2 dB' },
       { part: 'timeline', label: 'Master volume', from: '0 dB', to: '-3 dB' },
       { part: 'skin', label: 'Skin', from: 'Some Skin', to: 'Another' },
-      { part: 'skin', label: 'Background dim', from: '0.8', to: '0.5' },
+      { part: 'skin', label: 'Cursor size', from: '1.2', to: '1.5' },
       { part: 'cursor', label: 'Auto cursor', from: 'natural', to: 'dancer' },
       { part: 'export', label: 'Frame rate', from: '30', to: '60' },
       { part: 'thumb', label: 'Thumbnail style options', from: '', to: 'changed' },

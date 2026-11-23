@@ -179,7 +179,6 @@ export function checkVideo(value: unknown, path: string): void {
 /** How the gameplay looks (`GameplayLook`), every switch given. */
 export function checkGameplayLook(value: unknown, path: string): void {
   const fields = object(value, path, [
-    'backgroundDim',
     'cursorSize',
     'automaticCursorSize',
     'hideHit300',
@@ -188,7 +187,6 @@ export function checkGameplayLook(value: unknown, path: string): void {
     'ignoreBeatmapColours',
     'ignoreBeatmapSkin',
   ]);
-  number(fields.backgroundDim, `${path}.backgroundDim`, 0, 1);
   number(fields.cursorSize, `${path}.cursorSize`, 0.5, 2);
   for (const key of [
     'automaticCursorSize',

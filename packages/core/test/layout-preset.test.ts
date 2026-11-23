@@ -163,7 +163,6 @@ function sampleLayoutPreset(): LayoutPreset {
       skin: {
         name: 'Some Skin',
         gameplay: {
-          backgroundDim: 0.8,
           cursorSize: 1,
           automaticCursorSize: false,
           hideHit300: true,

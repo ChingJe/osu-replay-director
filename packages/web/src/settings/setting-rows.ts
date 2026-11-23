@@ -49,7 +49,10 @@ export const CATEGORY_INFO: Readonly<Record<SettingsCategory, CategoryInfo>> = {
     lead: 'Optional. Lets the app show online leaderboards, open score links and download replays.',
   },
   appearance: { title: 'Appearance', lead: 'The look of the interface. Videos are not affected.' },
-  playback: { title: 'Playback', lead: 'How replays and Auto are shown in the player.' },
+  playback: {
+    title: 'Playback',
+    lead: 'How the player shows replays and Auto, and what new projects start with.',
+  },
   video: {
     title: 'Video export',
     lead: 'What every export starts from.',
@@ -72,6 +75,8 @@ export interface SettingRow {
   readonly category: SettingsCategory;
   /** A heading the row starts a group under, in its category. */
   readonly group?: string;
+  /** The hover tip of the group's heading (on the row that starts the group). */
+  readonly groupTip?: string;
   readonly label: string;
   /** What the row does: its name's hover tip (and the search finds the row by it). */
   readonly description?: string;
@@ -344,7 +349,8 @@ export const SETTING_ROWS: readonly SettingRow[] = [
   {
     id: 'skin',
     category: 'playback',
-    group: 'Look',
+    group: 'Defaults for new projects and the player',
+    groupTip: 'An open project is changed in the Project inspector, not here.',
     label: 'Default skin',
     description: 'Built-in skins and those of your osu! folders and library.',
     keywords: 'skin clean',
@@ -423,6 +429,14 @@ export const SETTING_ROWS: readonly SettingRow[] = [
     help: 'settings-ignore-beatmap-colours',
   },
   {
+    id: 'ignore-beatmap-hitsounds',
+    category: 'playback',
+    label: 'Ignore beatmap hitsounds',
+    description: 'Plays the skin’s hitsounds instead of the beatmap’s own samples.',
+    keywords: 'beatmap hitsounds samples sounds skin custom',
+    help: 'settings-ignore-beatmap-hitsounds',
+  },
+  {
     id: 'audio-offset',
     category: 'playback',
     group: 'Audio',
@@ -431,14 +445,6 @@ export const SETTING_ROWS: readonly SettingRow[] = [
       'Positive values play the audio later. Only the preview on this computer moves; videos are always in sync.',
     keywords: 'latency sync delay ms',
     help: 'settings-audio-offset',
-  },
-  {
-    id: 'ignore-beatmap-hitsounds',
-    category: 'playback',
-    label: 'Ignore beatmap hitsounds',
-    description: 'Plays the skin’s hitsounds instead of the beatmap’s own samples.',
-    keywords: 'beatmap hitsounds samples sounds skin custom',
-    help: 'settings-ignore-beatmap-hitsounds',
   },
   {
     id: 'volume-master',

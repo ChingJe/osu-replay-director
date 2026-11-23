@@ -95,7 +95,7 @@ export function partSummary(layoutPreset: Readonly<LayoutPreset>, part: LayoutPr
     case 'skin':
       return parts.skin === undefined
         ? ''
-        : `${parts.skin.name} · dim ${Math.round(parts.skin.gameplay.backgroundDim * 100)}%`;
+        : `${parts.skin.name} · cursor ${parts.skin.gameplay.cursorSize}×`;
     case 'cursor':
       return parts.cursor === undefined ? '' : `${parts.cursor.auto.style} cursor`;
     case 'export': {

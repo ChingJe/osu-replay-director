@@ -166,7 +166,12 @@ export class SettingsPage {
       for (const row of rows.filter((candidate) => candidate.category === this.category)) {
         if (row.group !== undefined && row.group !== group) {
           group = row.group;
-          children.push(el('div', { class: 'section-label settings__section', text: row.group }));
+          const heading = el('div', {
+            class: 'section-label settings__section',
+            text: row.group,
+          });
+          if (row.groupTip !== undefined) heading.dataset.tip = row.groupTip;
+          children.push(heading);
         }
         children.push(this.#rowElement(row, words));
       }

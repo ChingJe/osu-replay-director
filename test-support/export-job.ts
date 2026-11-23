@@ -74,7 +74,6 @@ export function sampleExportJob(): ExportJob {
     look: {
       skinId: 'builtin:clean',
       gameplay: {
-        backgroundDim: 0.7,
         cursorSize: 1,
         automaticCursorSize: false,
         hideHit300: true,

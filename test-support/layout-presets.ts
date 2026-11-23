@@ -50,7 +50,6 @@ export function sampleLayoutPreset(name = 'Sample look'): LayoutPreset {
       skin: {
         name: 'Some Skin',
         gameplay: {
-          backgroundDim: 0.8,
           cursorSize: 1.2,
           automaticCursorSize: false,
           hideHit300: true,

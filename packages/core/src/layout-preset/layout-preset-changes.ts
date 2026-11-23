@@ -45,7 +45,6 @@ const SCENE_NAMES: Readonly<Record<SceneKind, string>> = {
 };
 
 const GAMEPLAY_NAMES: Readonly<Record<string, string>> = {
-  backgroundDim: 'Background dim',
   cursorSize: 'Cursor size',
   automaticCursorSize: 'Automatic cursor size',
   hideHit300: 'Hide 300s',

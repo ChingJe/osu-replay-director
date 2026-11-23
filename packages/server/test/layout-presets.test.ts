@@ -639,10 +639,10 @@ describe('a malicious or broken .ordlayout', () => {
       'a number out of range',
       () => {
         const layoutPreset = sampleLayoutPreset();
-        layoutPreset.parts.skin!.gameplay.backgroundDim = 7;
+        layoutPreset.parts.skin!.gameplay.cursorSize = 7;
         return layoutPresetArchive(layoutPreset);
       },
-      /parts\.skin\.gameplay\.backgroundDim/,
+      /parts\.skin\.gameplay\.cursorSize/,
     ],
     [
       'a packed file no part uses',

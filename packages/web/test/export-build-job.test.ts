@@ -152,7 +152,6 @@ describe('buildExportJob', () => {
     expect(checkExportJob(job)).toBeNull();
     expect(job.look.skinId).toBe('imported:mine');
     expect(job.look.gameplay).toEqual({
-      backgroundDim: 0.4,
       cursorSize: 1.25,
       automaticCursorSize: true,
       hideHit300: false,

@@ -26,7 +26,8 @@ import type {
   ListStyle,
   ThemeId,
 } from '../prefs/appearance-prefs.ts';
-import { actionButton, slider } from './settings-context.ts';
+import { slider } from '../ui/slider.ts';
+import { actionButton } from './settings-context.ts';
 import type { SettingsContext } from './settings-context.ts';
 
 // ---- Appearance ---------------------------------------------------------------------------------

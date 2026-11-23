@@ -31,7 +31,7 @@ import type { ExportOnline } from './online.ts';
  * The version of the job format. `parseExportJob` reads only this version; a job of any other
  * version is rejected.
  */
-export const EXPORT_JOB_VERSION = 7;
+export const EXPORT_JOB_VERSION = 8;
 
 // ---------------------------------------------------------------------------
 // What is played
@@ -82,7 +82,6 @@ export type ExportSource =
 
 /**
  * How the gameplay looks: the player's settings when the job was made, every one given.
- * - `backgroundDim`: 0 (none) to 1 (black).
  * - `cursorSize`: 1 being the skin's; 0.5–2.
  * - `automaticCursorSize`: osu!'s automatic cursor size: the cursor size is also scaled by the
  *   beatmap's circle size (`automaticCursorScale`).
@@ -98,7 +97,6 @@ export type ExportSource =
  *   elements in the beatmap's folder are left out).
  */
 export interface GameplayLook {
-  backgroundDim: number;
   cursorSize: number;
   automaticCursorSize: boolean;
   hideHit300: boolean;

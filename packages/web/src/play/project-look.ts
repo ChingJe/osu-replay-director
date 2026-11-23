@@ -16,11 +16,10 @@ interface ProjectSkin {
   readonly gameplay: GameplayLook;
 }
 
-/** `playback` with the gameplay look `look` in place of the settings' (the audio offset stays the player's). */
+/** `playback` with the gameplay look `look` in place of the settings' (the audio offset and the background dim stay the player's: the project's background is a clip). */
 function playbackWithGameplay(playback: PlaybackPrefs, look: GameplayLook): PlaybackPrefs {
   return {
     ...playback,
-    backgroundDim: look.backgroundDim * 100,
     cursorSize: look.cursorSize,
     automaticCursorSize: look.automaticCursorSize,
     skipIntro: look.skipIntro,
