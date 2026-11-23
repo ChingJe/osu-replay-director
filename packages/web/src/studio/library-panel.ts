@@ -242,11 +242,7 @@ export class LibraryPanel {
     const { state } = this.config;
     const customs = ADDED_TYPES.map((type) => {
       const info = ELEMENT_TYPE_INFO[type];
-      return this.addable(
-        { kind: 'custom', type },
-        { 'data-add-custom': type },
-        info.name,
-      );
+      return this.addable({ kind: 'custom', type }, { 'data-add-custom': type }, info.name);
     });
     const rows = addableRows(state.layout).map((row) =>
       this.addable(
