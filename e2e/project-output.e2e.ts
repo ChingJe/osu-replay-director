@@ -153,6 +153,8 @@ describe('the skin of a project', () => {
       CLEAN,
       { timeout: 60_000 },
     );
+    await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+    await waitForPlayback(page, () => true);
     expect((await jobNow()).look.skinId).toBe('builtin:clean');
 
     // Out of the studio the player has its own choice again.
