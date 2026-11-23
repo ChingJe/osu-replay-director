@@ -16,7 +16,16 @@ describe('move', () => {
     expect(clipOf(result.timeline, 'v1')!.start).toBe(31_000);
     expect(clipOf(result.timeline, 'm1')!.start).toBe(31_000);
     expect(result.label).toBe('Move ‘video’');
-    expect(result.select).toEqual(['v1']);
+    // The link stays selected, the clip moved last.
+    expect(result.select).toEqual(['m1', 'v1']);
+  });
+
+  it('keeps only the clip selected when it moves alone, and names a whole link by one clip', () => {
+    const alone = ok(scenario(), { op: 'move', clips: ['v1'], delta: 1000, alone: true });
+    expect(alone.select).toEqual(['v1']);
+    const both = ok(scenario(), { op: 'nudge', clips: ['v1', 'm1'], frames: 1, alone: false });
+    expect(both.label).toMatch(/^Nudge ‘/);
+    expect(both.label).not.toContain('2 clips');
   });
 
   it('moves the partner when the sound is the one listed', () => {

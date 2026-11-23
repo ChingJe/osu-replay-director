@@ -28,6 +28,7 @@ import {
   withPartners,
 } from './draft.ts';
 import type { AnyClip, Draft } from './draft.ts';
+import { isWholeLink } from '../links.ts';
 import { refuseClip } from './geometry.ts';
 import type { Outcome } from './outcome.ts';
 import type { NewClip, TimelineEdit } from './timeline-edit.ts';
@@ -52,7 +53,10 @@ export function moveClips(
   const sameTrack = toTrack === undefined || placeOf(draft, own[0]!).track.id === toTrack;
   if (delta === 0 && sameTrack) refuse('Nothing to move');
   const moving = new Set([...own, ...partners]);
-  const label = describe(draft, own);
+  // A whole link is named by one clip, not counted.
+  const label = isWholeLink(draft.tl, own)
+    ? quoted(draft, placeOf(draft, own[own.length - 1]!).clip)
+    : describe(draft, own);
   let destination: VideoTrack | AudioTrack | null = null;
   for (const id of moving) {
     const role = partners.includes(id) ? 'partner' : 'own';
@@ -97,7 +101,8 @@ export function moveClips(
   }
   const verb = edit.op === 'nudge' ? 'Nudge' : 'Move';
   const where = destination === null ? '' : ` to ${trackLabel(draft.tl, destination)}`;
-  return { label: `${verb} ${label}${where}`, select: own };
+  // The link of a clip dragged by itself stays selected, the clip dragged last.
+  return { label: `${verb} ${label}${where}`, select: edit.alone ? own : [...partners, ...own] };
 }
 
 /** Enables or disables the clips (and their partners). */

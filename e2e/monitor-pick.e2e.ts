@@ -583,6 +583,7 @@ describeWithFfmpeg('picking and dragging on the monitor', () => {
     const right = halves.sort((a, b) => a.start - b.start)[1]!;
     await page.click('[data-act="add-video"]');
     const added = (await savedTimeline(page)).video.find((track) => track.clips.length === 0)!;
+    const beforeDrag = await savedTimeline(page);
     // Drag the right half up to the new track.
     const from = (await page.locator(`[data-clip="${right.id}"]`).boundingBox())!;
     const lane = (await page.locator(`[data-lane="${added.id}"]`).boundingBox())!;
@@ -590,6 +591,31 @@ describeWithFfmpeg('picking and dragging on the monitor', () => {
     await page.mouse.down();
     await page.mouse.move(from.x + from.width / 2, lane.y + lane.height / 2, { steps: 10 });
     await page.mouse.up();
+    await expect
+      .poll(async () => (await clips()).find((clip) => clip.id === right.id)!.track)
+      .toBe(added.id);
+    // Its sound (linked to the half) stays on its audio track at the matching time; the whole
+    // link is still selected, and one undo takes the move back.
+    const afterDrag = await savedTimeline(page);
+    const link = afterDrag.links.find((entry) => entry.clips.includes(right.id))!;
+    const soundId = link.clips.find((id) => id !== right.id)!;
+    const soundTrack = (timeline: EditTimeline) =>
+      timeline.audio.find((track) => track.clips.some((clip) => clip.id === soundId))!;
+    const moved = (await clips()).find((clip) => clip.id === right.id)!;
+    expect(soundTrack(afterDrag).clips.find((clip) => clip.id === soundId)!.start).toBeCloseTo(
+      moved.start,
+      3,
+    );
+    expect(soundTrack(beforeDrag).id).toBe(soundTrack(afterDrag).id);
+    const selectedClips = await page
+      .locator('.tl-clip[aria-selected="true"]')
+      .evaluateAll((nodes) => nodes.map((node) => (node as HTMLElement).dataset.clip!));
+    expect(selectedClips.sort()).toEqual([soundId, right.id].sort());
+    await page.keyboard.press('Control+KeyZ');
+    await expect
+      .poll(async () => (await clips()).find((clip) => clip.id === right.id)!.track)
+      .toBe(right.track);
+    await page.keyboard.press('Control+Shift+KeyZ');
     await expect
       .poll(async () => (await clips()).find((clip) => clip.id === right.id)!.track)
       .toBe(added.id);
