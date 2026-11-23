@@ -80,8 +80,8 @@ export type MediaSort =
   'card' | 'playfield' | 'background' | 'beatmapVideo' | 'song' | 'gameplay' | 'overlay' | 'sound';
 
 /**
- * The sort of a clip; null for a clip that is no media (an element of the skin's HUD or the
- * application's widgets). An element's sort is its layout's category, so the layout is needed to
+ * The sort of a clip; null for a clip that is no media (an element of the skin's HUD or a
+ * built-in info element). An element's sort is its layout's category, so the layout is needed to
  * tell an element clip.
  */
 export function mediaSortOf(

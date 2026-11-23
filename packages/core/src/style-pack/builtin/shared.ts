@@ -1,20 +1,20 @@
 import type { StyleNode, StylePackManifest } from '../types.ts';
 
 /**
- * The soft shadow under the application's own widgets' text: `text-shadow: 0 2px 6px` in black at
+ * The soft shadow under the built-in info packs' text: `text-shadow: 0 2px 6px` in black at
  * 70 %.
  */
 export const WIDGET_TEXT_SHADOW = { y: 2, blur: 6, colour: 'alpha(#000000, 0.7)' } as const;
 
 /**
- * The distance of the widgets' text shadow. PixiJS adds a shadow's distance to the width and
+ * The distance of the info packs' text shadow. PixiJS adds a shadow's distance to the width and
  * height of a text and places the text by its anchor times that size, while the pack format
  * places a text by its own box; `widgetText` offsets positions by this distance so that the text
  * lands where an anchored text would.
  */
 const SHADOW_DISTANCE = 2;
 
-/** A text of the application's own widgets: Inter, white, in the soft shadow. */
+/** A text of the built-in info packs: Inter, white, in the soft shadow. */
 interface WidgetTextSpec {
   readonly id: string;
   readonly text: string;
@@ -93,7 +93,7 @@ export const FREE_TEXT_SHADOW = { y: 'var(--grow)', blur: 4, colour: 'var(--shad
 
 /**
  * Nothing shows until the play's values are known (the length of the play is one of them), as
- * with the application's other information widgets.
+ * with the other built-in info packs.
  */
 export const READY = 'progress.total != null';
 

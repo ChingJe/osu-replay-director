@@ -35,7 +35,7 @@ export function themeTones(theme: Readonly<ComponentTheme>): { soft: number; fai
 
 /**
  * The theme's names as values: colours (the plate's `surface` and `border` with their opacity,
- * as the widgets' plates have them, and the surface without it and its opacity on its own), the
+ * as the info packs' plates have them, and the surface without it and its opacity on its own), the
  * two tones between and below the text colours, the three font roles, which stand for the role
  * itself (the drawing resolves a role to the theme's font), and how the theme draws plates,
  * labels and cards.

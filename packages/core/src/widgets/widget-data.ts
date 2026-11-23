@@ -1,6 +1,7 @@
 /**
- * What the application's information widgets (pp, stars, BPM, strain graph, leaderboard, player
- * info, health, progress) show, as data. Everything a widget draws on a frame comes from
+ * What the information elements (pp, stars, BPM, strain graph, leaderboard, player info, health,
+ * progress) show, as data. In the code a "widget" is one of these data feeds: the values the
+ * info elements' style packs read, not something that draws. Everything a widget supplies for a frame comes from
  * {@link widgetFrameAt}: a pure function of what is known about the play before it is drawn
  * (`WidgetSources`), the engine's values at that instant (`LiveValues`) and the beatmap time.
  * The player and the export call it the same way, so a widget looks the same in the preview and

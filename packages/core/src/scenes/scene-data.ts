@@ -1,9 +1,8 @@
 /**
- * The scenes of a video (player card, beatmap card, results) as data: a template
- * places elements on a 1920x1080 card and binds each to a field of the play's `SceneData`; the
- * renderer draws a template at any instant of the scene (`sceneTime`). Templates are data so
- * that the layout editor can change them and style files can carry them later; for now there is
- * one built-in template per scene (the results show a failed play's too).
+ * The scenes of a video (player card, beatmap card, results) as data: `SceneData` holds the
+ * fields of the play that a scene's style pack can read (see {@link SCENE_FIELDS}); the pack
+ * draws the card on a 1920x1080 canvas at any instant of the scene (`sceneTime`). The built-in
+ * card styles are packs like any other (the results card also covers a failed play).
  *
  * Without the osu! API the online fields are null and the elements that need them are not
  * drawn (nothing shows an empty box); a hint to connect the API is shown by the application,
@@ -126,7 +125,7 @@ export interface SceneData {
 }
 
 /**
- * The fields a template element can show, by path into {@link SceneData}. Fields that are null
+ * The fields a pack's element can show, by path into {@link SceneData}. Fields that are null
  * (missing data) make their element hidden.
  */
 export const SCENE_FIELDS = [

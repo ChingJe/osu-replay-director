@@ -4,7 +4,7 @@
  * (`placement.ts`): moved and scaled to its rectangle, turned, made translucent, stacked in the
  * layout's order (elements before the playfield go behind it, `below`), shown or hidden. The default layout is the HUD as it always was: the
  * skin's score, accuracy, song progress pie, health bar, combo and keys where the skin puts
- * them, the skip button and the countdown, then the application's widgets in their boxes.
+ * them, the skip button and the countdown, then the built-in info elements in their boxes.
  *
  * As in stable, the song progress pie's fill is behind the skin's health bar and its border and
  * dot in front (a skin's full-window `scorebar-bg` frames the score and the pie; stable footage

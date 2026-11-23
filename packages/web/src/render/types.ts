@@ -408,7 +408,7 @@ export interface RendererConfig {
 
 /**
  * How the video looks around the play: where the playfield and every element of the HUD are,
- * in which style, and which show (the layout), the colours of the application's widgets (the
+ * in which style, and which show (the layout), the colours the info elements use (the
  * theme).
  */
 export interface VideoLook {

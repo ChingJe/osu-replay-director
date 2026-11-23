@@ -7,7 +7,7 @@
  *
  * The built-in elements ({@link BUILTIN_ELEMENTS}) are the ones the renderer has always drawn,
  * under the same ids: the playfield, the skin's HUD (`skin*`, the skip button, the countdown)
- * and the application's widgets. They cannot be deleted, only hidden. Elements the user adds
+ * and the info elements (pp, stars, leaderboard...). They cannot be deleted, only hidden. Elements the user adds
  * get ids of their own (`custom-1`…).
  */
 
@@ -73,7 +73,7 @@ export interface BuiltinElement {
   readonly type: ElementType;
   readonly styleId: string;
   readonly visible: boolean;
-  /** The application's widgets' default boxes; null for what the skin or the playfield places. */
+  /** The info elements' default boxes; null for what the skin or the playfield places. */
   readonly rect: LayoutRect | null;
 }
 

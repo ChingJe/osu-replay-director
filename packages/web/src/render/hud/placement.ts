@@ -7,7 +7,7 @@
  * shows them scaled by its height and placed by their anchor (core's `toFrameRect`). An element
  * is placed in one of two ways:
  *
- * - **In its box** (`placeInBox`, the application's widgets): it draws at its natural size in
+ * - **In its box** (`placeInBox`, style packs and the other info elements): it draws at its natural size in
  *   reference pixels from its top left corner, and is scaled to its rectangle. A type the
  *   editor sizes uniformly keeps its proportions (the smaller of the two ratios, centred in the
  *   rectangle); one sized freely is stretched to it.

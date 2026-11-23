@@ -1,5 +1,5 @@
 /**
- * What the application's own HUD widgets (as opposed to the skin's HUD
+ * What the info elements drawn natively (as opposed to the skin's HUD
  * elements) share: their look (white text with a soft shadow, the theme's
  * accent and judgement colours, Inter) and how they are drawn.
  *

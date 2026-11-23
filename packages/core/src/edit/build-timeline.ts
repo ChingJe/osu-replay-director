@@ -60,7 +60,7 @@ export interface BackgroundLook {
 
 /**
  * What the background clips of a new time line start with: under the gameplay (the play's
- * background dimming and no blur) and under each kind of card (what its template gives).
+ * background dimming and no blur) and under each kind of card (what its style gives).
  */
 export interface BackgroundDefaults {
   gameplay: BackgroundLook;

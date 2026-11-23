@@ -1,10 +1,9 @@
 /**
- * The application's own styles (namespace `builtin`): the skin's HUD (`*.skin`), the application's
- * first widgets (`*.classic`), the flat overlay styles drawn from the component theme (small text,
- * info boxes, the leaderboard rows and cards, the strain area, the map info bar),
- * the elements the user adds (text, a picture, a video) and the scene cards. Layouts and layout
- * presets may name styles this version does not have (made by a newer one); those fall back to
- * their type's default (see `resolveStyle`).
+ * The application's own styles (namespace `builtin`). Native styles are drawn by the renderer
+ * itself: the skin's HUD (`*.skin`), the playfield, the countdown and the video. Everything else,
+ * including the info elements, the scene cards and the thumbnails, is a built-in style pack
+ * (`BUILTIN_PACKS`). Layouts and layout presets may name styles this version does not have (made
+ * by a newer one); those fall back to their type's default (see `resolveStyle`).
  */
 
 import type { ElementType, StyledType } from '../styles/element-types.ts';
@@ -56,8 +55,8 @@ const FIT: OptionSpec = {
 };
 
 /**
- * The styles that are not style packs: the skin's own looks, the playfield, the countdown, the
- * scene cards and the video. The packs' styles come after them (see `DEFINITIONS`).
+ * The styles that are not style packs: the skin's own looks, the playfield, the countdown and
+ * the video. The packs' styles come after them (see `DEFINITIONS`).
  */
 const NATIVE_STYLES: readonly StyleDefinition[] = [
   style('playfield', 'stable', 'Stable', ['skin', 'hits']),
