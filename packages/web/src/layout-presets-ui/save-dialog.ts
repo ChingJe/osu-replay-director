@@ -1,7 +1,7 @@
 /**
  * The dialog that saves the look as a layout preset: its name, which tracks and clips of the time
  * line go in it (a tree of groups, tracks and clips, each with a tick; a group's tick is all its
- * tracks), whether the keyframes stay, and which elements of the layout go in. Below the tree it
+ * tracks) and whether the keyframes stay. Below the tree it
  * says what saving does: the groups that become plain tracks (one track saved), the links that
  * are dropped (a clip's partner not saved), and the files, those packed and those only referred
  * to because they are too large for a layout preset file.
@@ -19,8 +19,6 @@ import { formatTenths } from '../ui/time-format.ts';
 export interface SaveSelection {
   selection: TracksSelection;
   keepKeyframes: boolean;
-  /** Elements of the layout left out of the layout preset (their clips go with them). */
-  leftOut: ReadonlySet<string>;
   /** Files (by hash) the user chose not to pack: the layout preset only names them. */
   unpacked: ReadonlySet<string>;
 }
@@ -48,8 +46,6 @@ export interface SaveDialogInput {
   name: string | null;
   action: string;
   entries: readonly SavableEntry[];
-  /** The elements of the layout that can be left out (not the playfield). */
-  elements: readonly { id: string; name: string }[];
   /** Works out what saving `choice` would do (asked at every change). */
   preview(choice: SaveSelection): SavePreview;
 }
@@ -80,46 +76,23 @@ export function askSaveLayoutPreset(input: SaveDialogInput): Promise<SaveChoice 
     });
     const tracks = new Set<string>();
     const clips = new Set<string>();
-    /** Elements left out: those the user unticked, and those none of whose clips is ticked. */
-    const leftOut = new Set<string>();
-    /** The elements the user unticked, and those the user ticked while none of their clips is. */
-    const userLeft = new Set<string>();
-    const userKept = new Set<string>();
     /** Files the user unticked: only named in the layout preset. */
     const unpacked = new Set<string>();
     /** Clips the user turned off themselves (by their own tick, or their track's or group's). */
     const manual = new Set<string>();
     const allTracks = input.entries.flatMap((entry) => entry.tracks);
     const clipById = new Map<string, SavableClip>();
-    /** The clips of each element of the layout that has any. */
-    const clipsOfElement = new Map<string, SavableClip[]>();
     for (const track of allTracks) {
       tracks.add(track.id);
       for (const clip of track.clips) {
         clips.add(clip.id);
         clipById.set(clip.id, clip);
-        if (clip.elementId !== null) {
-          clipsOfElement.set(clip.elementId, [...(clipsOfElement.get(clip.elementId) ?? []), clip]);
-        }
       }
     }
 
     /** Redraws the ticks and the notes from the sets. */
     const redraw: (() => void)[] = [];
-    /**
-     * An element none of whose clips is ticked is left out with them (else a new project would
-     * lay its default clip: the video the user left out would come back); ticking one of its
-     * clips takes it back in, unless the user left it out.
-     */
-    const syncElements = (): void => {
-      for (const [id, own] of clipsOfElement) {
-        const any = own.some((clip) => clips.has(clip.id));
-        if (!any && !userKept.has(id)) leftOut.add(id);
-        else if (any && !userLeft.has(id)) leftOut.delete(id);
-      }
-    };
     const changed = (): void => {
-      syncElements();
       for (const run of redraw) run();
     };
     const trackOn = (track: SavableTrack): void => {
@@ -135,9 +108,6 @@ export function askSaveLayoutPreset(input: SaveDialogInput): Promise<SaveChoice 
       for (const clip of track.clips) {
         if (on) manual.delete(clip.id);
         else manual.add(clip.id);
-        if (clip.elementId !== null) userKept.delete(clip.elementId);
-        // A clip of an element the user left out cannot be ticked.
-        if (on && clip.elementId !== null && userLeft.has(clip.elementId)) continue;
         if (on) clips.add(clip.id);
         else clips.delete(clip.id);
       }
@@ -209,7 +179,6 @@ export function askSaveLayoutPreset(input: SaveDialogInput): Promise<SaveChoice 
           ]);
           rows.push(cell);
           clipBox.addEventListener('change', () => {
-            if (clip.elementId !== null) userKept.delete(clip.elementId);
             if (clipBox.checked) {
               clips.add(clip.id);
               manual.delete(clip.id);
@@ -222,8 +191,6 @@ export function askSaveLayoutPreset(input: SaveDialogInput): Promise<SaveChoice 
           });
           redraw.push(() => {
             clipBox.checked = clips.has(clip.id);
-            const blocked = clip.elementId !== null && userLeft.has(clip.elementId);
-            clipBox.disabled = blocked;
             cell.classList.toggle('is-off', !clipBox.checked);
             partner.replaceChildren();
             if (clip.partners.length > 0) {
@@ -244,36 +211,6 @@ export function askSaveLayoutPreset(input: SaveDialogInput): Promise<SaveChoice 
       }
       treeRows.push(el('div', { class: 'save-group' }, rows));
     }
-
-    const elementRows = input.elements.map((element) => {
-      const { box, row } = tick('data-save-element', element.id, element.name);
-      box.checked = true;
-      redraw.push(() => {
-        box.checked = !leftOut.has(element.id);
-      });
-      box.addEventListener('change', () => {
-        if (box.checked) {
-          leftOut.delete(element.id);
-          userLeft.delete(element.id);
-          userKept.add(element.id);
-        } else {
-          leftOut.add(element.id);
-          userLeft.add(element.id);
-          userKept.delete(element.id);
-        }
-        for (const track of allTracks) {
-          for (const clip of track.clips) {
-            if (clip.elementId !== element.id) continue;
-            // Back in, a clip comes back unless the user had turned it off.
-            if (box.checked && !manual.has(clip.id)) clips.add(clip.id);
-            else if (!box.checked) clips.delete(clip.id);
-          }
-          trackOn(track);
-        }
-        changed();
-      });
-      return el('div', { class: 'save-row save-row--element' }, [row]);
-    });
 
     const keep = el('input', {
       attrs: { type: 'checkbox', checked: '', 'data-field': 'save-keep-keys' },
@@ -304,7 +241,6 @@ export function askSaveLayoutPreset(input: SaveDialogInput): Promise<SaveChoice 
     const choice = (): SaveSelection => ({
       selection: { tracks: new Set(tracks), clips: new Set(clips) },
       keepKeyframes: keep.checked,
-      leftOut: new Set(leftOut),
       unpacked: new Set(unpacked),
     });
     const note = (kind: string, text: string, warn = false): HTMLElement =>
@@ -385,31 +321,13 @@ export function askSaveLayoutPreset(input: SaveDialogInput): Promise<SaveChoice 
         ]),
         el('div', { class: 'save-tree' }, rows),
       ]);
-    /** The elements of the layout, folded away: most of the time all of them go in. */
-    const elementsSection = (rows: HTMLElement[]): HTMLElement => {
-      const count = el('span', { class: 'faint', attrs: { 'data-save-elements': '' } });
-      redraw.push(() => {
-        count.textContent = `${rows.length - leftOut.size} of ${rows.length} saved`;
-      });
-      return el('details', { class: 'save-section save-elements' }, [
-        el('summary', { class: 'save-section__head' }, [
-          el('b', { text: 'Layout elements' }),
-          count,
-        ]),
-        el('small', {
-          class: 'faint',
-          text: 'An element you leave out is not in the layout preset. A shown element without a saved clip gets its default clip in a new project.',
-        }),
-        el('div', { class: 'save-tree' }, rows),
-      ]);
-    };
     dialog.body.append(
       ...(input.name === null ? [] : [el('label', { class: 'input' }, [name])]),
       ...(treeRows.length === 0
         ? [
             el('p', {
               class: 'faint',
-              text: 'The time line has no element or sound tracks to save; the layout and the rest of the look are saved.',
+              text: 'The time line has no element or sound tracks to save; the rest of the look is saved.',
             }),
           ]
         : [
@@ -419,7 +337,6 @@ export function askSaveLayoutPreset(input: SaveDialogInput): Promise<SaveChoice 
               treeRows,
             ),
           ]),
-      ...(elementRows.length === 0 ? [] : [elementsSection(elementRows)]),
       el('label', { class: 'save-keep' }, [keep, el('span', { text: 'Keep keyframes' })]),
       el('small', {
         class: 'faint save-keep__hint',

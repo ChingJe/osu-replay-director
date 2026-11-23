@@ -34,13 +34,12 @@ export interface TrackerEffects {
 /** A project to measure: what makes it another one than the last that was measured. */
 export interface Claim {
   readonly timeline: unknown;
-  readonly layout: unknown;
   /** The hashes of the files the library lacks (as one text). */
   readonly offline: string;
 }
 
 /** The project as it is now, for `gainKnown`: a claim's fields, and whether the mix has sounds of media files. */
-export interface ProjectNow extends Pick<Claim, 'timeline' | 'layout'> {
+export interface ProjectNow extends Pick<Claim, 'timeline'> {
   readonly offline: ReadonlySet<string>;
   readonly media: boolean;
 }
@@ -51,11 +50,10 @@ export type Keyed = 'known' | 'going' | 'send';
 /** Whether `claim` was made for `project`. */
 function sameProject(
   claim: Claim,
-  project: { timeline: unknown; layout: unknown; offline: ReadonlySet<string> },
+  project: { timeline: unknown; offline: ReadonlySet<string> },
 ): boolean {
   return (
     claim.timeline === project.timeline &&
-    claim.layout === project.layout &&
     claim.offline === JSON.stringify([...project.offline])
   );
 }
@@ -214,18 +212,14 @@ export class LoudnessTracker {
    * Takes the project on, unless the loudness was measured for it already (null then). The claim
    * that is returned is the latest, until another is taken.
    */
-  claim(project: {
-    timeline: unknown;
-    layout: unknown;
-    offline: ReadonlySet<string>;
-  }): Claim | null {
+  claim(project: { timeline: unknown; offline: ReadonlySet<string> }): Claim | null {
     const offline = JSON.stringify([...project.offline]);
     const last = this.latest;
     if (last !== null && sameProject(last, project)) {
       this.targetChanged();
       return null;
     }
-    const mine = { timeline: project.timeline, layout: project.layout, offline };
+    const mine = { timeline: project.timeline, offline };
     this.latest = mine;
     this.busy = true;
     this.gaveUp = false;

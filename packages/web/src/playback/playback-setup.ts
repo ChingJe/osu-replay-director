@@ -46,7 +46,8 @@ import type { ReplayNotice } from './replay-source.ts';
 import { PlaybackSession } from './session.ts';
 import type { SessionOptions } from './session.ts';
 import { playStartTime } from './start-time.ts';
-import { WidgetFeed, feedWidgets, leaderboardQuery } from './widget-sources.ts';
+import { WidgetFeed, feedWidgets } from './widget-sources.ts';
+import type { LeaderboardQuery } from './online-play.ts';
 
 /** How a playback's renderer is made. */
 export interface RendererSettings {
@@ -58,8 +59,10 @@ export interface RendererSettings {
    * and whether the beatmap's hit sounds and colours are ignored.
    */
   look(): PlaybackPrefs;
-  /** The video's layout and theme right now. */
+  /** The video's look (the theme, the looks of its element clips) right now. */
   video(): VideoLook;
+  /** What the video's leaderboard lists and how it ranks right now. */
+  leaderboard(): LeaderboardQuery;
   /** Whether the "hide UI" toggle is on right now. */
   hudHidden(): boolean;
 }
@@ -297,7 +300,7 @@ export async function setUpPlayback(options: PlaybackSetupOptions): Promise<Play
         replay,
         startTime,
         playedAt,
-        leaderboard: leaderboardQuery(options.renderer.video().layout),
+        leaderboard: options.renderer.leaderboard(),
       });
       return session;
     };

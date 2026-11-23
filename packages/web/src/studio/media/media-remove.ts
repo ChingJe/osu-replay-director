@@ -1,6 +1,5 @@
 /**
- * Taking a file out of the project from the Media tab: the elements that name it and the clips
- * that use it go with it (see `removeAssetUses`), after the user has been told which, as one step
+ * Taking a file out of the project from the Media tab: the clips that use it go with it (see `removeAssetUses`), after the user has been told which, as one step
  * of the history that also drops the file from the media list. The file stays in the library and
  * in the other projects.
  */
@@ -22,7 +21,7 @@ import { formatSeconds } from '../../ui/time-format.ts';
 import { sceneName } from '../timeline/labels.ts';
 
 /** The parts of a project a removal changes. */
-type Removable = Pick<StudioProject, 'layout' | 'timeline' | 'media' | 'scenes'>;
+type Removable = Pick<StudioProject, 'timeline' | 'media' | 'scenes'>;
 
 /** The project with the file `sha256` taken out of it, and what that took along. */
 export type ProjectWithout =
@@ -30,8 +29,6 @@ export type ProjectWithout =
       readonly ok: true;
       readonly change: Removable;
       readonly uses: AssetUses;
-      /** Whether the layout or a card changed (an element went, an option was emptied): the look is then edited. */
-      readonly layoutChanged: boolean;
     }
   | { readonly ok: false; readonly reason: string };
 
@@ -40,26 +37,18 @@ export type ProjectWithout =
  * media list.
  */
 export function projectWithout(project: Removable, sha256: string): ProjectWithout {
-  const removal = removeAssetUses(
-    project.layout,
-    project.timeline,
-    sha256,
-    currentStyles(),
-    project.scenes,
-  );
+  const removal = removeAssetUses(project.timeline, sha256, currentStyles(), project.scenes);
   if (!removal.ok) return removal;
   const scenes =
     removal.uses.scenes.length === 0 ? project.scenes : (removal.scenes as Removable['scenes']);
   return {
     ok: true,
     change: {
-      layout: removal.layout,
       timeline: removal.timeline,
       scenes,
       media: withoutMedia(project.media, sha256),
     },
     uses: removal.uses,
-    layoutChanged: removal.layout !== project.layout || scenes !== project.scenes,
   };
 }
 
@@ -68,7 +57,7 @@ function range(use: AssetClipUse): string {
   return `${formatSeconds(use.start)}–${formatSeconds(use.end)}`;
 }
 
-/** The rows of what a removal takes along: each clip with its track and time, each element. */
+/** The rows of what a removal takes along: each clip with its track and time. */
 function usesList(uses: AssetUses): HTMLElement {
   return el('ul', { class: 'studio-removal', attrs: { 'data-removal-list': '' } }, [
     ...uses.clips.map((use) =>
@@ -76,9 +65,6 @@ function usesList(uses: AssetUses): HTMLElement {
         el('b', { text: use.trackName === '' ? use.track : `${use.track} · ${use.trackName}` }),
         el('span', { text: `${use.kind === 'video' ? 'clip' : 'sound'} · ${range(use)}` }),
       ]),
-    ),
-    ...uses.elements.map((element) =>
-      el('li', {}, [el('b', { text: element.name }), el('span', { text: 'element' })]),
     ),
     ...uses.scenes.map((use) =>
       el('li', {}, [
@@ -96,7 +82,7 @@ function confirmRemoval(
   thumbnail: boolean,
   beatmapVideo: boolean,
 ): Promise<boolean> {
-  const items = uses.clips.length + uses.elements.length + uses.scenes.length;
+  const items = uses.clips.length + uses.scenes.length;
   const note = thumbnail ? el('p', { class: 'faint', text: 'The thumbnail still uses it.' }) : null;
   return confirmDialog({
     title: `Remove “${asset.name}” from this project?`,
@@ -108,7 +94,6 @@ function confirmRemoval(
         el('b', {
           text: useText({
             clips: uses.clips.length,
-            elements: uses.elements.length,
             cards: uses.scenes.length,
           }),
         }),
@@ -136,9 +121,8 @@ export type ProjectWithoutAll =
   | {
       readonly ok: true;
       readonly change: Removable;
-      /** How many clips, elements and cards use the files, over all of them. */
-      readonly uses: { readonly clips: number; readonly elements: number; readonly cards: number };
-      readonly layoutChanged: boolean;
+      /** How many clips and cards use the files, over all of them. */
+      readonly uses: { readonly clips: number; readonly cards: number };
     }
   | { readonly ok: false; readonly reason: string };
 
@@ -146,21 +130,18 @@ export type ProjectWithoutAll =
 export function projectWithoutAll(project: Removable, keys: readonly string[]): ProjectWithoutAll {
   let now = project;
   let clips = 0;
-  let elements = 0;
   let cards = 0;
   for (const key of keys) {
     const step = projectWithout(now, key);
     if (!step.ok) return step;
     now = step.change;
     clips += step.uses.clips.length;
-    elements += step.uses.elements.length;
     cards += step.uses.scenes.length;
   }
   return {
     ok: true,
     change: now,
-    uses: { clips, elements, cards },
-    layoutChanged: now.layout !== project.layout || now.scenes !== project.scenes,
+    uses: { clips, cards },
   };
 }
 
@@ -188,12 +169,12 @@ export function commitRemoval(
   if (!now.ok) {
     return `${now.reason}: unlock it to remove ${assets.length === 1 ? `“${assets[0]!.name}”` : 'the files'}.`;
   }
-  state.commit(now.change, removalLabel(assets), now.layoutChanged);
+  state.commit(now.change, removalLabel(assets));
   return null;
 }
 
 /**
- * Removes `asset` from the project as one step (the elements and clips that use it, and its place
+ * Removes `asset` from the project as one step (the clips that use it, and its place
  * in the media list), after the user has been told what goes along when anything does. A refusal
  * (a locked track holds a clip to delete) is told. The toast it ends with offers to undo it.
  * Resolves to whether the file was removed; never rejects.
@@ -206,7 +187,7 @@ export async function removeFromProject(state: StudioState, asset: AssetRef): Pr
   }
   const { uses } = first;
   const beatmapVideo = knownAssets().get(asset.sha256)?.beatmapVideo !== undefined;
-  if (uses.clips.length + uses.elements.length + uses.scenes.length > 0) {
+  if (uses.clips.length + uses.scenes.length > 0) {
     if (
       !(await confirmRemoval(
         asset,

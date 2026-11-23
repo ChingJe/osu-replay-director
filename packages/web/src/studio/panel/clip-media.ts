@@ -31,8 +31,8 @@ let justReplaced: {
   clip: string;
   from: string;
   to: string;
-  /** The layout and time line the note was first drawn for; null before it was drawn. */
-  shownFor: readonly [unknown, unknown] | null;
+  /** The time line the note was first drawn for; null before it was drawn. */
+  shownFor: unknown;
 } | null = null;
 
 /** The rows that name the file and replace it. */
@@ -86,10 +86,10 @@ export function fileRows(
   }
   // Said once: while the project is as the replacement left it (any other edit, or another clip's
   // panel, ends it), however often the panel is drawn again meanwhile.
-  const now = [ctx.state.layout, ctx.state.timeline] as const;
+  const now = ctx.state.timeline;
   if (justReplaced?.clip === clipId) {
     justReplaced.shownFor ??= now;
-    if (justReplaced.shownFor[0] === now[0] && justReplaced.shownFor[1] === now[1]) {
+    if (justReplaced.shownFor === now) {
       rows.push(
         note(
           `Replaced ${justReplaced.from} with ${justReplaced.to}. Times, transform and links are kept.`,
@@ -172,7 +172,7 @@ function speedEdit(
  */
 function speedRows(ctx: PanelContext, clip: Readonly<VideoClip | AudioClip>): HTMLElement[] {
   const { state } = ctx;
-  if (!hasSpeed(state.layout, clip)) return [];
+  if (!hasSpeed(clip)) return [];
   /** Whether the drag in progress was cut short by the last live result. */
   let cutShort = false;
   const rows = [

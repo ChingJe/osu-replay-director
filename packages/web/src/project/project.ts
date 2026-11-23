@@ -17,20 +17,20 @@ import {
   BUILTIN_LAYOUT_PRESETS,
   BUILTIN_STYLES,
   CLASSIC_THEME,
+  DEFAULT_PRESET_TRACKS,
   DEFAULT_YOUTUBE_TEMPLATES,
   SCENE_KINDS,
   applyBuiltinLayoutPreset,
   checkAssetRefs,
   checkComponentTheme,
   checkGameplayLook,
-  checkVideoLayout,
   checkYoutubeTemplates,
-  defaultLayout,
   keptThumbnailDesign,
   parseLibraryId,
   readExportLoudness,
-  resolveLayout,
+  savedElementClips,
   resolveSceneLooks,
+  resolveStyle,
   sceneStyleTiming,
   sameData,
   newThumbnailDesign,
@@ -44,7 +44,6 @@ import type {
   SceneChoice,
   SceneKind,
   ThumbnailDesign,
-  VideoLayout,
   YoutubeTemplates,
 } from '@ord/core';
 import {
@@ -81,7 +80,6 @@ export interface InOut {
 export type StoredLoudness = ExportLoudness;
 
 export interface StudioProject {
-  layout: VideoLayout;
   /** The component theme; null for the classic theme with the export settings' accent. */
   theme: ComponentTheme | null;
   /** Each scene's style and options (its card is the style's template). */
@@ -112,8 +110,6 @@ export interface StudioProject {
   media: AssetRef[];
   /** The layout preset the look started from (`builtin:…` or `layoutPreset:…`); null for none. */
   layoutPresetId: string | null;
-  /** Whether the look was changed since the layout preset (or the default look) was applied. */
-  edited: boolean;
   /** The video's thumbnail. */
   thumbnail: ThumbnailDesign;
   /** The YouTube title and description, filled in with the thumbnail's data. */
@@ -126,13 +122,11 @@ export interface StudioProject {
  */
 export type ProjectLook = Pick<
   StudioProject,
-  | 'layout'
   | 'theme'
   | 'scenes'
   | 'skinId'
   | 'gameplay'
   | 'layoutPresetId'
-  | 'edited'
   | 'thumbnail'
   | 'youtube'
 >;
@@ -165,16 +159,6 @@ export type SceneDefaults = Readonly<ProjectScenes>;
 /** A copy of `scenes` that shares nothing with it. */
 function copyScenes(scenes: Readonly<ProjectScenes>): ProjectScenes {
   return structuredClone(scenes) as ProjectScenes;
-}
-
-/** `layout` resolved against the application's styles, or null when it is not a stored layout. */
-function readLayout(value: unknown): VideoLayout | null {
-  try {
-    checkVideoLayout(value, 'layout', null);
-    return resolveLayout(value as VideoLayout, currentStyles()).layout;
-  } catch {
-    return null;
-  }
 }
 
 /** A scene choice as stored, or null when `value` is not one. */
@@ -244,13 +228,11 @@ function readTheme(value: unknown): ComponentTheme | null | undefined {
 function readLook(value: unknown): ProjectLook | null {
   if (typeof value !== 'object' || value === null) return null;
   const source = value as Record<string, unknown>;
-  const layout = readLayout(source.layout);
   const theme = readTheme(source.theme);
   const scenes = readScenes(source.scenes);
   const skinId = readSkinId(source.skinId);
   const gameplay = readGameplay(source.gameplay);
   if (
-    layout === null ||
     theme === undefined ||
     scenes === null ||
     skinId === null ||
@@ -266,13 +248,11 @@ function readLook(value: unknown): ProjectLook | null {
     stored?.startsWith('builtin:') === true &&
     !BUILTIN_LAYOUT_PRESETS.some((preset) => preset.id === stored);
   return {
-    layout,
     theme,
     scenes,
     skinId,
     gameplay,
     layoutPresetId: gone ? null : stored,
-    edited: gone || source.edited === true,
     thumbnail: readThumbnail(source.thumbnail),
     youtube: readYoutube(source.youtube),
   };
@@ -327,18 +307,16 @@ function readKept(value: unknown): KeptProject | null {
 }
 
 /**
- * The look of a project nobody has edited: the default layout in the classic theme, with
+ * The look of a project nobody has edited: the classic theme, with
  * `scenes`, and the default skin and gameplay look (a new project is given the player's choices
  * where it starts, see `startNewProject`).
  */
 export function defaultLook(scenes: SceneDefaults): ProjectLook {
   return {
-    layout: defaultLayout(),
     theme: null,
     scenes: copyScenes(scenes),
     ...skinOfPrefs(DEFAULT_PREFS),
     layoutPresetId: null,
-    edited: false,
     thumbnail: newThumbnailDesign(),
     youtube: { ...DEFAULT_YOUTUBE_TEMPLATES },
   };
@@ -434,10 +412,7 @@ export type TimelineOrigin = 'kept' | 'fitted' | 'new' | 'rebuilt';
  * assets its audio clips name) is read first, so that a badly shaped value is a problem like any
  * other and not an error.
  */
-function storedTimelineProblem(
-  stored: EditTimeline,
-  layout: StudioProject['layout'],
-): string | null {
+function storedTimelineProblem(stored: EditTimeline): string | null {
   let assets: ReturnType<typeof timelineAssets>;
   try {
     assets = timelineAssets(stored);
@@ -445,7 +420,7 @@ function storedTimelineProblem(
     if (error instanceof TypeError) return 'the stored time line is not shaped like one';
     throw error;
   }
-  return editTimelineProblem(stored, { layout, assets });
+  return editTimelineProblem(stored, { looks: 'stored', assets });
 }
 
 /** What the background clip under each card starts with: its scene style says (a pack's `scene.background`). */
@@ -493,7 +468,7 @@ export function layingNotes(laid: { unplaced: number; dropped: number }): string
   }
   if (laid.dropped > 0) {
     notes.push(
-      `${laid.dropped} clip${laid.dropped === 1 ? ' was' : 's were'} left out: the layout does not have its element`,
+      `${laid.dropped} clip${laid.dropped === 1 ? ' was' : 's were'} left out: the time line has no room for ${laid.dropped === 1 ? 'it' : 'them'}`,
     );
   }
   return notes;
@@ -519,11 +494,10 @@ export function projectOf(
   let notes: string[] = opened.notice === null ? [] : [opened.notice];
   const fresh = (): StudioProject => {
     const laid = { unplaced: 0, dropped: 0 };
-    const build = (tracks: LayoutPresetTracks | null): EditTimeline =>
+    const build = (tracks: LayoutPresetTracks): EditTimeline =>
       buildEditTimeline(
         {
           rules: opened.rules ?? rules,
-          layout: look.layout,
           tracks,
           facts,
           backgrounds: backgroundsOf(look.scenes, gameplayDim),
@@ -533,12 +507,12 @@ export function projectOf(
     try {
       let timeline: EditTimeline;
       try {
-        timeline = build(laidTracks);
+        timeline = build(laidTracks ?? DEFAULT_PRESET_TRACKS);
       } catch (error) {
         // Tracks that do not fit this play (a limit) are not the play's problem: its time line
-        // is made without them.
+        // is made with the default look's.
         if (!(error instanceof RangeError) || laidTracks === null) throw error;
-        timeline = build(null);
+        timeline = build(DEFAULT_PRESET_TRACKS);
         notes = [
           ...notes,
           `The layout preset's tracks could not be laid on this play: ${error.message}`,
@@ -564,7 +538,7 @@ export function projectOf(
   }
   try {
     const stored = kept.timeline as EditTimeline;
-    const problem = storedTimelineProblem(stored, look.layout);
+    const problem = storedTimelineProblem(stored);
     if (problem !== null) throw new RangeError(problem);
     const timeline = fitTimelineToPlay(stored, facts);
     const same = JSON.stringify(timeline) === JSON.stringify(stored);
@@ -613,24 +587,24 @@ export const projectPlay = {
 export function layoutPresetFallbacks(layoutPresetId: string): number {
   const builtin = BUILTIN_LAYOUT_PRESETS.find((preset) => preset.id === layoutPresetId);
   if (builtin === undefined) return 0;
-  const { warnings } = applyBuiltinLayoutPreset(builtin, BUILTIN_STYLES);
-  return (
-    warnings.elements.filter((warning) => warning.style !== null || warning.dropped).length +
-    warnings.scenes.length
+  const { warnings, tracks } = applyBuiltinLayoutPreset(builtin, BUILTIN_STYLES);
+  const clips = savedElementClips(tracks).filter(
+    (clip) => resolveStyle(currentStyles(), clip.type, clip.styleId).warning !== null,
   );
+  return clips.length + warnings.scenes.length;
 }
 
 /** The look the built-in preset `layoutPresetId` gives, or null when unknown. */
 export function layoutPresetLook(
   layoutPresetId: string,
-): Pick<StudioProject, 'layout' | 'theme' | 'scenes'> | null {
+): (Pick<StudioProject, 'theme' | 'scenes'> & { tracks: LayoutPresetTracks }) | null {
   const builtin = BUILTIN_LAYOUT_PRESETS.find((preset) => preset.id === layoutPresetId);
   if (builtin === undefined) return null;
   const applied = applyBuiltinLayoutPreset(builtin, BUILTIN_STYLES);
   // The classic theme follows the export settings' accent, as the default look does.
   const classic = JSON.stringify(applied.theme) === JSON.stringify(CLASSIC_THEME);
   return {
-    layout: applied.layout,
+    tracks: applied.tracks,
     theme: classic ? null : applied.theme,
     scenes: applied.scenes,
   };

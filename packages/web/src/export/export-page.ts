@@ -19,12 +19,13 @@ import type {
   ExportPageApi,
   ExportWork,
   PeakLimitedLoudness,
-  VideoLayout,
 } from '@ord/core';
 import type { EditTimeline } from '@ord/core/edit';
 import { IpcCallError, bridge, call, onEvent } from '../ipc.ts';
 import { PlayLoadError } from '../playback/load.ts';
 import { askThrough, loadPlayOnline } from '../playback/online-play.ts';
+import { boxOnStyleChange } from '../render/hud/hud-styles.ts';
+import { currentStyles } from '../render/pack/installed-packs.ts';
 import { leaderboardQuery } from '../playback/widget-sources.ts';
 import { timelineNeedsScenes } from './job-online.ts';
 import { initPrefs, loadPrefs } from '../prefs/prefs-store.ts';
@@ -223,7 +224,6 @@ async function replayOnline(
   replayId: string,
   md5: string,
   timeline: Readonly<EditTimeline>,
-  layout: Readonly<VideoLayout>,
 ): Promise<ExportOnline> {
   const [replays, status] = await Promise.all([
     call('library.listReplays', {}),
@@ -235,7 +235,7 @@ async function replayOnline(
     playerName: replay?.playerName ?? '',
     replayMods: (replay?.mods ?? []).map((mod) => mod.acronym),
     client: replay?.client ?? 'lazer',
-    query: leaderboardQuery(layout),
+    query: leaderboardQuery(timeline),
     online: status?.state === 'connected',
     topPlays: timelineNeedsScenes(timeline),
     avatars: true,
@@ -283,6 +283,8 @@ export async function startExportPage(): Promise<void> {
           ...projectFromParts(layoutPreset.parts, project, basePrefs, {
             facts,
             frameMs: 1000 / prefs.export.video.fps,
+            styles: currentStyles(),
+            boxOnStyleChange,
             mediaLengths: new Map(),
             resolvedRects: new Map(),
           }),
@@ -290,7 +292,7 @@ export async function startExportPage(): Promise<void> {
       }
       const [assets, online] = await Promise.all([
         refreshAssets(),
-        replayOnline(replayId, beatmap.md5, project.timeline, project.layout),
+        replayOnline(replayId, beatmap.md5, project.timeline),
       ]);
       try {
         return buildExportJob({

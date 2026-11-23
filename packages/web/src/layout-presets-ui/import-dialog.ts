@@ -19,7 +19,7 @@ import { openDialog } from '../ui/dialog.ts';
 import { icon } from '../ui/icons.ts';
 import { formatBytes } from '../text-format.ts';
 import { partSummary } from './part-summaries.ts';
-import { linkTracksToLayout, partRow } from './layout-preset-dialogs.ts';
+import { partRow } from './layout-preset-dialogs.ts';
 
 /** What the user chose to import. */
 export interface ImportChoice {
@@ -107,23 +107,21 @@ function partNotes(preview: LayoutPresetImportPreview, part: LayoutPresetPart): 
     ];
   }
   if (part === 'tracks') {
-    const named = layoutPreset.assets.filter((asset) => !asset.packed);
-    return named.length === 0
-      ? []
-      : [
-          note(
-            'warn',
-            `${named.length === 1 ? 'A file is' : `${named.length} files are`} only referred to (${named.map((asset) => asset.name).join(', ')}): the clips that use ${named.length === 1 ? 'it show' : 'them show'} as missing until you point them to a file with Replace file…`,
-          ),
-        ];
-  }
-  if (part === 'layout') {
     const notes: HTMLElement[] = [];
+    const named = layoutPreset.assets.filter((asset) => !asset.packed);
+    if (named.length > 0) {
+      notes.push(
+        note(
+          'warn',
+          `${named.length === 1 ? 'A file is' : `${named.length} files are`} only referred to (${named.map((asset) => asset.name).join(', ')}): the clips that use ${named.length === 1 ? 'it show' : 'them show'} as missing until you point them to a file with Replace file…`,
+        ),
+      );
+    }
     if (preview.unknownStyles.length > 0) {
       notes.push(
         note(
           'warn',
-          `Made with styles this version does not have (${preview.unknownStyles.join(', ')}): those elements show in their default style.`,
+          `Made with styles this version does not have (${preview.unknownStyles.join(', ')}): those clips show in their default style.`,
         ),
       );
     }
@@ -173,7 +171,6 @@ export function openImportDialog(
   const rows = LAYOUT_PRESET_PARTS.filter((part) => Object.hasOwn(layoutPreset.parts, part)).map(
     (part) => partRow(part, partSummary(layoutPreset, part), true, partNotes(preview, part)),
   );
-  linkTracksToLayout(rows);
   const name = el('input', {
     attrs: {
       type: 'text',

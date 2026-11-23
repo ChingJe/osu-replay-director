@@ -20,20 +20,13 @@ export const WAVE_HEIGHT = 38;
 export class WaveLayer {
   private readonly store: WaveformStore;
   private readonly songUrl: string | null;
-  private readonly elements: () => WaveEnvironment['elements'];
   private readonly onReady: () => void;
   /** What each canvas was last drawn for, to leave it alone while that is still what it shows. */
   private readonly drawn = new WeakMap<HTMLCanvasElement, { answer: unknown; shown: string }>();
 
-  /** `elements` is asked once per drawing (it is worked out from the layout). */
-  constructor(
-    store: WaveformStore,
-    env: { songUrl: string | null; elements: () => WaveEnvironment['elements'] },
-    onReady: () => void,
-  ) {
+  constructor(store: WaveformStore, env: { songUrl: string | null }, onReady: () => void) {
     this.store = store;
     this.songUrl = env.songUrl;
-    this.elements = env.elements;
     this.onReady = onReady;
   }
 
@@ -52,7 +45,7 @@ export class WaveLayer {
     const canvases = grid.querySelectorAll<HTMLCanvasElement>('canvas.tl-wave');
     if (canvases.length === 0) return;
     const places = clipPlaces(timeline);
-    const env: WaveEnvironment = { songUrl: this.songUrl, elements: this.elements() };
+    const env: WaveEnvironment = { songUrl: this.songUrl };
     for (const canvas of canvases) {
       const clip = places.get(canvas.dataset.waveClip!)?.clip as AudioClip | undefined;
       if (clip === undefined) continue;

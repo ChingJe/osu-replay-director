@@ -4,7 +4,6 @@
  * "Replay in", and for an element the choice between the replay and its result.
  */
 
-import type { PlacedElement } from '@ord/core';
 import { clipDuration, readsReplay, replayInPoint, REPLAY_ELEMENT_TYPES } from '@ord/core/edit';
 import type { ClipPlace } from '@ord/core/edit';
 import { formRow } from '../../ui/options-form.ts';
@@ -14,11 +13,6 @@ import type { PanelContext } from './context.ts';
 import { infoRow, withTip } from './parts.ts';
 
 type VideoPlace = Extract<ClipPlace, { kind: 'video' }>;
-
-/** Whether `element` is of a type that can read the replay. */
-function readsReplayType(element: Readonly<PlacedElement>): boolean {
-  return REPLAY_ELEMENT_TYPES.includes(element.type);
-}
 
 /** The rows for the range of the replay `place`'s clip reads: the note and where it starts. */
 function rangeRows(ctx: PanelContext, place: VideoPlace): HTMLElement[] {
@@ -41,13 +35,9 @@ function rangeRows(ctx: PanelContext, place: VideoPlace): HTMLElement[] {
  * The "Source" rows of an element clip that can read the replay: Replay or Result, then the
  * range when it reads the replay. No rows for an element that reads nothing of it.
  */
-export function elementSourceRows(
-  ctx: PanelContext,
-  place: VideoPlace,
-  element: Readonly<PlacedElement>,
-): HTMLElement[] {
+export function elementSourceRows(ctx: PanelContext, place: VideoPlace): HTMLElement[] {
   const clip = place.clip;
-  if (clip.kind !== 'element' || !readsReplayType(element)) return [];
+  if (clip.kind !== 'element' || !REPLAY_ELEMENT_TYPES.includes(clip.type)) return [];
   const { state } = ctx;
   const select = formRow(
     'Source',

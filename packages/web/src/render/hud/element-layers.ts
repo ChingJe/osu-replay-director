@@ -1,19 +1,20 @@
 /**
- * The elements of the layout as an export draws them: one part for each element some clip of the
- * time line shows (`ElementLayers`), brought to the state a layer says and put where the clip's
- * box is. Unlike the `Hud`, which keeps every element of a scene in the layout's order with the
- * layout's places, this holds only the parts and their base places; what shows, in which order and
- * with which transform is the time line's (`FramePlan`), and the caller draws each part where it
- * stands in the plan.
+ * The looks of the element clips as an export draws them: one part for each distinct look some
+ * clip of the time line has (`ElementLayers`), brought to the state a layer says and put where the
+ * clip's box is. Clips of one look (the two halves of a split clip, two clips of one style and
+ * options) share a part, so the caller `show`s it right before it draws each layer. Unlike the
+ * `Hud`, which keeps every look in the track order with the clips' places, this holds only the
+ * parts and their base places; what shows, in which order and with which transform is the time
+ * line's (`FramePlan`), and the caller draws each part where it stands in the plan.
  */
 
 import { ELEMENT_TYPE_INFO, referenceScale } from '@ord/core';
-import type { HitWindows, LayoutRect, PlacedElement, SkinIni, StyleWarning } from '@ord/core';
+import type { Anchor, HitWindows, LayoutRect, SkinIni, StyleWarning } from '@ord/core';
 import { Container } from 'pixi.js';
 import type { Texture } from 'pixi.js';
 import { windowAssetMedia } from '../media/asset-media.ts';
 import type { SkinTextures } from '../skin-textures.ts';
-import type { HudState, VideoLook } from '../types.ts';
+import type { ClipLook, HudState, VideoLook } from '../types.ts';
 import type { FrameLayout, HudElement } from './element.ts';
 import { describeStyleWarning } from './hud.ts';
 import { resolveHudStyle } from './hud-styles.ts';
@@ -25,9 +26,9 @@ import { widgetColours } from './widget.ts';
 /** The style whose element the front of an underlaid element goes in front of. */
 export const SKIN_HEALTH_STYLE = 'builtin:health.skin';
 
-/** An element of the layout as the export draws it. */
+/** A look as the export draws it. */
 interface Part {
-  readonly element: Readonly<PlacedElement>;
+  readonly look: ClipLook;
   readonly part: HudElement;
   readonly style: HudStyle;
   readonly styleId: string;
@@ -52,15 +53,13 @@ export class ElementLayers {
   private frame: FrameLayout | null = null;
 
   /**
-   * Makes the parts of the elements of `look.layout` listed in `only` (no playfield; a hidden
-   * element too, since a clip can show it). An element whose style is not drawn is left out.
+   * Makes the parts of the looks of `look.looks`. A look whose style is not drawn is left out.
    */
   constructor(
     textures: SkinTextures,
     ini: SkinIni,
     hitWindows: Readonly<HitWindows>,
     look: Readonly<VideoLook>,
-    only: ReadonlySet<string>,
     background: () => Texture | null = () => null,
   ) {
     const context = {
@@ -72,9 +71,8 @@ export class ElementLayers {
       background,
     };
     const warnings: StyleWarning[] = [];
-    for (const element of look.layout.elements) {
-      if (element.type === 'playfield' || !only.has(element.id)) continue;
-      const resolved = resolveHudStyle(element);
+    for (const clipLook of look.looks ?? []) {
+      const resolved = resolveHudStyle(clipLook);
       if (resolved.warning !== null) warnings.push(resolved.warning);
       if (!('style' in resolved)) continue;
       const { style, options } = resolved;
@@ -90,8 +88,8 @@ export class ElementLayers {
         under = new Container();
         under.addChild(part.underlay);
       }
-      this.parts.set(element.id, {
-        element,
+      this.parts.set(clipLook.key, {
+        look: clipLook,
         part,
         style,
         styleId: resolved.id,
@@ -110,19 +108,19 @@ export class ElementLayers {
     for (const placed of this.parts.values()) placed.laidOut = '';
   }
 
-  /** Whether element `id` has a part (it is in the layout, shown by some clip, in a style that is drawn). */
-  has(id: string): boolean {
-    return this.parts.has(id);
+  /** Whether the look `key` has a part (some clip has it, in a style that is drawn). */
+  has(key: string): boolean {
+    return this.parts.has(key);
   }
 
-  /** The style `id` is drawn in, as the registry names it; undefined without a part. */
-  styleOf(id: string): string | undefined {
-    return this.parts.get(id)?.styleId;
+  /** The style the look `key` is drawn in, as the registry names it; undefined without a part. */
+  styleOf(key: string): string | undefined {
+    return this.parts.get(key)?.styleId;
   }
 
-  private placed(id: string): Part {
-    const placed = this.parts.get(id);
-    if (placed === undefined) throw new RangeError(`Element ${id} has no part`);
+  private placed(key: string): Part {
+    const placed = this.parts.get(key);
+    if (placed === undefined) throw new RangeError(`Look ${key} has no part`);
     return placed;
   }
 
@@ -132,11 +130,11 @@ export class ElementLayers {
   }
 
   /**
-   * Element `id`'s box in reference pixels before any transform: `rect` when a clip gives one,
-   * else where its style draws it (a widget's default box, the skin's place).
+   * The box of the look `key` in reference pixels before any transform: `rect` when a clip gives
+   * one, else where its style draws it (a widget's default box, the skin's place).
    */
-  box(id: string, rect: Readonly<LayoutRect> | null): LayoutRect {
-    const { part, style } = this.placed(id);
+  box(key: string, rect: Readonly<LayoutRect> | null): LayoutRect {
+    const { part, style } = this.placed(key);
     if (rect !== null) return { ...rect };
     if (style.placement !== 'anchored') return { ...style.defaultBox };
     const { frame } = this.frameLayout();
@@ -150,14 +148,13 @@ export class ElementLayers {
     };
   }
 
-  private placement(placed: Part, rect: Readonly<LayoutRect> | null): Placement {
+  private placement(placed: Part, rect: Readonly<LayoutRect> | null, anchor: Anchor): Placement {
     const { frame } = this.frameLayout();
-    const { part, style, element } = placed;
+    const { part, style, look } = placed;
     const { width: frameWidth, height: frameHeight } = frame;
-    const anchor = element.anchor;
     if (style.placement === 'box') {
       const box = rect ?? style.defaultBox;
-      const uniform = ELEMENT_TYPE_INFO[element.type].sizing === 'uniform';
+      const uniform = ELEMENT_TYPE_INFO[look.type].sizing === 'uniform';
       return placeInBox(
         { frameWidth, frameHeight, rect: box, anchor, rotation: 0 },
         style.defaultBox,
@@ -178,30 +175,32 @@ export class ElementLayers {
   }
 
   /**
-   * Brings element `id` to `state` at beatmap time `time` (`clock`: the file time of a picture
-   * or video, ms) and puts it where a clip with box `rect` has it (before the clip's transform).
-   * Returns the holders to draw, underlay first. What an element shows is a function of the
-   * state and the time alone (it keeps nothing from one frame to the next but caches), so a
-   * frame that is skipped needs no call: the one after it shows what it would have.
+   * Brings the part of look `key` to `state` at beatmap time `time` (`clock`: the file time of a
+   * picture or video, ms) and puts it where a clip with box `rect` and `anchor` has it (before
+   * the clip's transform). Returns the holders to draw, underlay first. What a part shows is a
+   * function of the state and the time alone (it keeps nothing from one frame to the next but
+   * caches), so a frame that is skipped needs no call: the one after it shows what it would have.
+   * Clips of one look share the part: call it right before drawing each clip's layer.
    */
   show(
-    id: string,
+    key: string,
     rect: Readonly<LayoutRect> | null,
+    anchor: Anchor,
     state: Readonly<HudState>,
     time: number,
     clock: number | null,
   ): ShownElement {
-    const placed = this.placed(id);
+    const placed = this.placed(key);
     const { part, style } = placed;
     if (style.placement === 'fill') {
       const box = rect ?? style.defaultBox;
       (part as FillingElement).resize(box.width, box.height);
     }
-    const placement = this.placement(placed, rect);
+    const placement = this.placement(placed, rect, anchor);
     const resolution = this.frameLayout().resolution * placement.contentScale;
-    const key = `${resolution}|${rect === null ? '' : `${rect.width}x${rect.height}`}`;
-    if (placed.laidOut !== key) {
-      placed.laidOut = key;
+    const laidFor = `${resolution}|${rect === null ? '' : `${rect.width}x${rect.height}`}`;
+    if (placed.laidOut !== laidFor) {
+      placed.laidOut = laidFor;
       part.layout({ frame: this.frameLayout().frame, resolution });
     }
     for (const holder of placed.under === null ? [placed.front] : [placed.under, placed.front]) {
@@ -216,11 +215,11 @@ export class ElementLayers {
   }
 
   /**
-   * The lines of the text element `id` as drawn, in its own coordinates (see
-   * `HudElement.lineBoxes`); null for an element with no wrapping text, or no part.
+   * The lines of the text of the look `key` as drawn, in its own coordinates (see
+   * `HudElement.lineBoxes`); null for a look with no wrapping text, or no part.
    */
-  textLines(id: string): LayoutRect[] | null {
-    const lines = this.parts.get(id)?.part.lineBoxes?.() ?? [];
+  textLines(key: string): LayoutRect[] | null {
+    const lines = this.parts.get(key)?.part.lineBoxes?.() ?? [];
     return lines.length === 0 ? null : lines;
   }
 

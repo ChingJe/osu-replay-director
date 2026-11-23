@@ -5,7 +5,7 @@
  * shows it, and a drag that only moves a clip shows nothing.
  */
 
-import type { VideoLayout } from '@ord/core';
+import { elementClipFile } from '@ord/core/edit';
 import type { EditTimeline, ElementClip } from '@ord/core/edit';
 
 /** What to show: a frame of the file `sha256`. */
@@ -23,15 +23,14 @@ export interface PeekTarget {
 /** The element clips with a video file, by id: the clip and the file it plays. */
 function videoClips(
   timeline: Readonly<EditTimeline>,
-  layout: Readonly<VideoLayout>,
   isVideo: (sha256: string) => boolean,
 ): Map<string, { clip: ElementClip; sha256: string }> {
   const found = new Map<string, { clip: ElementClip; sha256: string }>();
   for (const track of timeline.video) {
     for (const clip of track.clips) {
       if (clip.kind !== 'element') continue;
-      const file = layout.elements.find((element) => element.id === clip.elementId)?.options.file;
-      if (typeof file === 'string' && isVideo(file)) found.set(clip.id, { clip, sha256: file });
+      const file = clip.type === 'video' ? elementClipFile(clip) : null;
+      if (file !== null && isVideo(file)) found.set(clip.id, { clip, sha256: file });
     }
   }
   return found;
@@ -45,14 +44,13 @@ function videoClips(
 export function peekTarget(
   before: Readonly<EditTimeline>,
   after: Readonly<EditTimeline>,
-  layout: Readonly<VideoLayout>,
   isVideo: (sha256: string) => boolean,
   selected: readonly string[],
   frameMs: number,
 ): PeekTarget | null {
-  const was = videoClips(before, layout, isVideo);
+  const was = videoClips(before, isVideo);
   const targets: PeekTarget[] = [];
-  for (const [id, { clip, sha256 }] of videoClips(after, layout, isVideo)) {
+  for (const [id, { clip, sha256 }] of videoClips(after, isVideo)) {
     const old = was.get(id)?.clip;
     if (old === undefined) continue;
     if (clip.media.inPoint !== old.media.inPoint) {

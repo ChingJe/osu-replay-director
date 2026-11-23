@@ -17,7 +17,7 @@ import { actions, button, head, infoRow, withTip } from './parts.ts';
 
 /** Several clips selected (Ctrl+click): who they are, and what can be done to all of them. */
 export function multiPanel(ctx: PanelContext, clips: readonly string[]): HTMLElement[] {
-  const { state, elements } = ctx;
+  const { state } = ctx;
   const places = clipPlaces(state.timeline);
   const found = clips.flatMap((id) => {
     const place = places.get(id);
@@ -28,7 +28,7 @@ export function multiPanel(ctx: PanelContext, clips: readonly string[]): HTMLEle
     rows.push(
       infoRow(
         place.track.name === '' ? trackLabel(place.kind, place.trackIndex) : place.track.name,
-        clipName(place.clip, elements),
+        clipName(place.clip),
       ),
     );
   }

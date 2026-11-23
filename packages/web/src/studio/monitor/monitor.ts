@@ -67,7 +67,6 @@ export class Monitor {
       ? peekTarget(
           state.committed.timeline,
           state.timeline,
-          state.layout,
           (sha256) => (VIDEO_TYPES as readonly string[]).includes(assetType(sha256) ?? ''),
           state.selected.clips,
           state.editContext().frameMs,

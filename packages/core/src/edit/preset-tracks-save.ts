@@ -55,6 +55,15 @@ export interface TracksSelection {
   clips: ReadonlySet<string>;
 }
 
+/** Every track and clip of `timeline` ticked: what is saved when nothing is left out. */
+export function everythingSelected(timeline: Readonly<EditTimeline>): TracksSelection {
+  const tracks = [...timeline.video, ...timeline.audio];
+  return {
+    tracks: new Set(tracks.map((track) => track.id)),
+    clips: new Set(tracks.flatMap((track) => track.clips.map((clip) => clip.id))),
+  };
+}
+
 /** A clip the save dialog lists. */
 export interface SavableClip {
   id: string;

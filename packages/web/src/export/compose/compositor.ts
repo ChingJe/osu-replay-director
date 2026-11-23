@@ -42,7 +42,7 @@ import { createFailureEffect } from '../../scenes/failure-effect.ts';
 import type { FailureEffect } from '../../scenes/failure-effect.ts';
 import type { SceneView } from '../../scenes/scene-view.ts';
 import { SKIN_HEALTH_STYLE } from '../../render/hud/element-layers.ts';
-import type { ElementLayers } from '../../render/hud/element-layers.ts';
+import type { ElementLayers, ShownElement } from '../../render/hud/element-layers.ts';
 import type { GameRenderer } from '../../render/renderer.ts';
 import type { HudState } from '../../render/types.ts';
 import { capturedFrame } from '../shot-capture.ts';
@@ -75,8 +75,6 @@ export interface CompositorInput {
   readonly elements: ElementLayers;
   /** What elements show where the play's result is (cards, or no play). */
   readonly result: Readonly<HudState>;
-  /** The playfield element's anchor (a play clip's box is placed by it). */
-  readonly playfieldAnchor: Anchor;
   /** Boxes of the clips whose `rect` is null (`PlanInput.resolvedRects`). */
   readonly resolvedRects: ReadonlyMap<string, LayoutRect>;
 }
@@ -155,6 +153,14 @@ export class Compositor {
     this.pool.endFrame();
   }
 
+  /** The lines of the text each clip drew last, in its own coordinates (see `textLinesOf`). */
+  private readonly textBoxes = new Map<string, LayoutRect[] | null>();
+
+  /** The lines of the text clip `clipId` as the last frame drew it, in its box's own coordinates; null for none. */
+  textLinesOf(clipId: string): LayoutRect[] | null {
+    return this.textBoxes.get(clipId) ?? null;
+  }
+
   /** Forgets that any frame was drawn: everything starts fresh. */
   restart(): void {
     this.pool.restart();
@@ -186,7 +192,7 @@ export class Compositor {
     layers.forEach((layer, index) => {
       if (
         layer.kind === 'element' &&
-        this.input.elements.styleOf(layer.elementId) === SKIN_HEALTH_STYLE
+        this.input.elements.styleOf(layer.look) === SKIN_HEALTH_STYLE
       ) {
         healthAt = index;
       }
@@ -353,8 +359,8 @@ export class Compositor {
     time: number,
     target: RenderTexture | null,
   ): void {
-    const { game, playfieldAnchor } = this.input;
-    game.setPlayfield(rect, playfieldAnchor);
+    const { game } = this.input;
+    game.setPlayfield(rect, 'auto');
     game.drawTo(capturedFrame(shot.captured, time), target, {
       hud: 'hidden',
       hudOpacity: 0,
@@ -370,8 +376,8 @@ export class Compositor {
 
   /** What a frame that is gone through does of drawing a play: the cursor's trail and the shakes. */
   private trackStage(shot: Shot, rect: LayoutRect | null, time: number): void {
-    const { game, playfieldAnchor } = this.input;
-    game.setPlayfield(rect, playfieldAnchor);
+    const { game } = this.input;
+    game.setPlayfield(rect, 'auto');
     game.trackShot(capturedFrame(shot.captured, time), shot.index);
   }
 
@@ -557,7 +563,7 @@ export class Compositor {
     waiting: (() => void)[],
     frontWaits: boolean,
   ): void {
-    const { placement, elementId } = layer;
+    const { placement, look: key } = layer;
     const data = this.dataOf(layer, time);
     if (data === null) return;
     const opacity = placement.opacity;
@@ -565,9 +571,9 @@ export class Compositor {
     const rect = placement.rect;
     if (layer.offline !== null) {
       if (!(opacity > 0)) return;
-      const box = elements.has(elementId)
-        ? elements.box(elementId, rect)
-        : (rect ?? resolvedRects.get(elementId) ?? REFERENCE_FRAME);
+      const box = elements.has(key)
+        ? elements.box(key, rect)
+        : (rect ?? resolvedRects.get(key) ?? REFERENCE_FRAME);
       this.ensureBase(target, canvas);
       this.offline.update(box.width, box.height, layer.offline.fileName);
       const card = this.offline.display;
@@ -578,9 +584,15 @@ export class Compositor {
       this.kit.drawMapped([card], map, opacity, crop, target);
       return;
     }
-    if (!elements.has(elementId)) return;
-    const box = elements.box(elementId, rect);
-    const shown = elements.show(elementId, rect, data.state, data.beatmapTime, layer.clock);
+    if (!elements.has(key)) return;
+    const box = elements.box(key, rect);
+    // The part is shared by every clip of its look: it is brought to this layer's state right
+    // before it is drawn, and again when a deferred front is drawn.
+    const show = (): ShownElement =>
+      elements.show(key, rect, layer.anchor, data.state, data.beatmapTime, layer.clock);
+    const shown = show();
+    // The part is shared: what a text drew is kept with the clip that made it, for the monitor.
+    if (layer.type === 'text') this.textBoxes.set(layer.clipId, elements.textLines(key));
     // An element at no opacity (the first frame of a dissolve in) still counts as there, so that
     // it starts fresh and its media is brought to the frame; it just draws nothing.
     if (!(opacity > 0)) return;
@@ -589,10 +601,14 @@ export class Compositor {
     const crop = croppedBox(box, placement.crop, this.perReference);
     const k = this.kit;
     if (shown.under !== null) k.drawMapped([shown.under], map, opacity, crop, target);
-    const front = (): void => k.drawMapped([shown.front], map, opacity, crop, target);
-    if (shown.under !== null && frontWaits) waiting.push(front);
-    else front();
-    if (elements.styleOf(elementId) === SKIN_HEALTH_STYLE) {
+    if (shown.under !== null && frontWaits) {
+      // Drawn later: another clip of the look may have drawn the part since, so it shows this
+      // layer's state again then.
+      waiting.push(() => k.drawMapped([show().front], map, opacity, crop, target));
+    } else {
+      k.drawMapped([shown.front], map, opacity, crop, target);
+    }
+    if (elements.styleOf(key) === SKIN_HEALTH_STYLE) {
       for (const draw of waiting.splice(0)) draw();
     }
   }

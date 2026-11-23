@@ -57,10 +57,10 @@ function projectBox(project: RemovalProject, files: readonly RemovalFile[]): Pro
   );
   if (!removal.ok) return { uses: 'in use', locked: removal.reason };
   const inList = removal.change.media.length !== committed.media.length;
-  const { clips, elements, cards } = removal.uses;
-  if (!inList && clips + elements + cards === 0) return null;
+  const { clips, cards } = removal.uses;
+  if (!inList && clips + cards === 0) return null;
   return {
-    uses: clips + elements + cards === 0 ? 'in the media list' : useText(removal.uses),
+    uses: clips + cards === 0 ? 'in the media list' : useText(removal.uses),
     locked: null,
   };
 }

@@ -51,5 +51,5 @@ export function putInProject(
     return;
   }
   if (media.length === base.media.length) return;
-  state.commit({ media }, `Add ${asset.name} to the project`, false);
+  state.commit({ media }, `Add ${asset.name} to the project`);
 }

@@ -11,7 +11,7 @@
  * everywhere else are only imported; while a dialog is open nothing is accepted.
  */
 
-import type { LayoutRect, VideoScene } from '@ord/core';
+import type { LayoutRect } from '@ord/core';
 import type { ProjectMediaParams } from '@ord/core/edit';
 import type { StudioState } from '../../project/studio-state.ts';
 import { plural } from '../../text-format.ts';
@@ -43,8 +43,6 @@ export interface FileDropsHost {
   active(): boolean;
   readonly state: StudioState;
   params(): ProjectMediaParams;
-  /** The scene the monitor shows. */
-  scene(): VideoScene;
   readonly regions: {
     readonly screen: HTMLElement;
     readonly timeline: HTMLElement;
@@ -236,7 +234,6 @@ export class FileDrops {
     const preview = previewTimelineDrop({
       state: this.host.state,
       params: this.host.params(),
-      scene: this.host.scene(),
       kinds,
       pointed,
       at,

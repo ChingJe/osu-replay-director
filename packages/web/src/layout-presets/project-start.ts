@@ -47,7 +47,6 @@ export function startFromLayoutPreset(
       ...lookFromParts(parts, inputs.prefs),
       scenes: parts.scenes === undefined ? base.scenes : projectScenesOf(parts.scenes),
       layoutPresetId: id,
-      edited: false,
     },
     rules,
     tracks: parts.tracks ?? null,
@@ -84,12 +83,12 @@ export async function startOf(
       start: {
         look: {
           ...defaultLook(inputs.scenes),
-          ...look,
+          theme: look.theme,
+          scenes: look.scenes,
           layoutPresetId: selected.id,
-          edited: false,
         },
         rules: null,
-        tracks: null,
+        tracks: look.tracks,
         notice: null,
       },
       gone: false,

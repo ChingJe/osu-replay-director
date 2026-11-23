@@ -6,7 +6,7 @@
  * nothing. The page keeps the list of installed packs (`installed-packs.ts`) up to date.
  */
 
-import { SCENE_KINDS } from '@ord/core';
+import { ELEMENT_TYPE_INFO, SCENE_KINDS } from '@ord/core';
 import type {
   InstalledStylePack,
   SceneChoice,
@@ -14,13 +14,13 @@ import type {
   StoredLayoutPreset,
   StylePackInstallPreview,
   ThumbnailDesign,
-  VideoLayout,
 } from '@ord/core';
 import { el } from '../dom.ts';
 import { call } from '../ipc.ts';
 import { describeError } from '../messages.ts';
 import { setInstalledPacks } from '../render/pack/installed-packs.ts';
-import { elementName } from '../project/layout-edit.ts';
+import { elementClipsOf } from '@ord/core/edit';
+import type { EditTimeline } from '@ord/core/edit';
 import { sceneName } from './timeline/labels.ts';
 import { confirmDialog } from '../ui/confirm-dialog.ts';
 import { openDialog } from '../ui/dialog.ts';
@@ -174,20 +174,20 @@ export async function importStylePack(
 
 /** What would fall back to a default if the pack `id` were removed: what is drawn in it and layout presets. */
 export interface PackUse {
-  /** The names of the project's elements, cards and thumbnail in the pack's style. */
+  /** The names of the project's clips, cards and thumbnail in the pack's style. */
   elements: string[];
   /** The names of the saved layout presets that carry the pack. */
   layoutPresets: string[];
 }
 
-/** What the project draws in styles: its layout's elements, its cards and its thumbnail. */
+/** What the project draws in styles: its element clips, its cards and its thumbnail. */
 export interface StyledProject {
-  readonly layout: Pick<VideoLayout, 'elements'>;
+  readonly timeline: Pick<EditTimeline, 'video'>;
   readonly scenes: Readonly<Record<SceneKind, Pick<SceneChoice, 'styleId'>>>;
   readonly thumbnail: Pick<ThumbnailDesign, 'styleId'>;
 }
 
-/** Where the pack `id` is used: by `project`'s elements and cards and by the saved layout presets `presets`. */
+/** Where the pack `id` is used: by `project`'s clips and cards and by the saved layout presets `presets`. */
 export function packUse(
   id: string,
   project: StyledProject,
@@ -195,7 +195,9 @@ export function packUse(
 ): PackUse {
   return {
     elements: [
-      ...project.layout.elements.filter((element) => element.styleId === id).map(elementName),
+      ...elementClipsOf(project.timeline)
+        .filter((clip) => clip.styleId === id)
+        .map((clip) => clip.name ?? ELEMENT_TYPE_INFO[clip.type].name),
       ...SCENE_KINDS.filter((kind) => project.scenes[kind].styleId === id).map(sceneName),
       ...(project.thumbnail.styleId === id ? ['Thumbnail'] : []),
     ],

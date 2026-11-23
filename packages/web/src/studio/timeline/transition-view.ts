@@ -17,7 +17,6 @@ import type {
 import { el } from '../../dom.ts';
 import type { TimeAxis } from './axis.ts';
 import { clipName } from './labels.ts';
-import type { ElementNames } from './labels.ts';
 import { trackLabel } from './model.ts';
 import { place } from './view-parts.ts';
 
@@ -47,12 +46,11 @@ export const ALIGN_LABELS: Readonly<Record<TransitionAlign, string>> = {
 export function transitionPlace(
   window: Readonly<TransitionWindow>,
   trackName: string,
-  elements: ElementNames,
 ): string {
   const { at } = window.transition;
   if (at.edge === 'join') return `cut in ${trackName}`;
   const clip = window.left ?? window.right;
-  return `${at.edge} of ${clip === null ? 'clip' : clipName(clip, elements)}`;
+  return `${at.edge} of ${clip === null ? 'clip' : clipName(clip)}`;
 }
 
 /** The name of the video track at `index`: its own, or V1, V2… */

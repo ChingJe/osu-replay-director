@@ -21,17 +21,17 @@ export async function replaceMissingFile(
   sha256: string,
   rebuild: () => ExportJob,
 ): Promise<ExportJob | null> {
-  const { layout, timeline } = state.committed;
-  const types = replacementTypesFor(layout, timeline, sha256);
+  const { timeline } = state.committed;
+  const types = replacementTypesFor(timeline, sha256);
   if (types === null) return null;
   const picked = await files.pick(types);
   const info = picked === null ? undefined : knownAssets().get(picked);
   if (info === undefined) return null;
-  const next = replaceEverywhere(layout, timeline, sha256, {
+  const next = replaceEverywhere(timeline, sha256, {
     sha256: info.sha256,
     type: info.type,
     name: info.name,
   });
-  state.commit({ layout: next.layout, timeline: next.timeline }, 'Replace file', false);
+  state.commit({ timeline: next }, 'Replace file');
   return rebuild();
 }

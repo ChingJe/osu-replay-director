@@ -42,7 +42,7 @@ export function exportVideoOf(ctx: PlayContext): () => Promise<void> {
         {
           waiting: () => showToast('Preparing online data…'),
           open,
-          leaderboard: leaderboardQuery(project.state!.committed.layout),
+          leaderboard: leaderboardQuery(project.state!.committed.timeline),
           play: () => {
             const sources = asked.session?.widgetSources;
             return sources == null ? null : scenePlayOf(sources);

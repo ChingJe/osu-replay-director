@@ -45,7 +45,6 @@ function addToProject(host: ActionHost, files: readonly LibraryFile[], skipped: 
     chosen.length === 1
       ? `Add ${chosen[0]!.name} to the project`
       : `Add ${chosen.length} files to the project`,
-    false,
   );
   host.say(
     `Added ${plural(chosen.length, 'file')} to the project${skippedNote(skipped)}`,

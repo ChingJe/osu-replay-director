@@ -18,6 +18,7 @@ import {
   layoutPresetChanges,
   layoutPresetWithParts,
 } from '@ord/core';
+import { timelineStructure } from '@ord/core/edit';
 import type {
   LayoutPreset,
   LayoutPresetAsset,
@@ -62,7 +63,7 @@ import { newlyUnused, removeUnusedAssets, unusedAssets } from '../project/asset-
 import type { UnusedAsset } from '../project/asset-keep.ts';
 import { confirmUnused } from './media-library/library-confirm.ts';
 import { rememberLayoutPreset } from '../prefs/prefs-store.ts';
-import { layoutPresetFallbacks, layoutPresetLook } from '../project/project.ts';
+import { layoutPresetFallbacks } from '../project/project.ts';
 import type { StudioState } from '../project/studio-state.ts';
 import { layoutThumb } from './thumbs.ts';
 
@@ -91,7 +92,8 @@ export class LayoutsTab {
   /** The changes last worked out, and what from. */
   private lastChanges: {
     project: object;
-    stored: StoredLayoutPreset;
+    /** The parts the look is compared with (a built-in preset's, or a saved layout preset's). */
+    saved: LayoutPresetParts;
     skins: readonly SkinInfo[];
     prefs: string;
     changes: LayoutPresetChange[];
@@ -130,7 +132,34 @@ export class LayoutsTab {
       project,
       prefs: this.config.prefs(),
       skinName: skin?.name ?? null,
+      frameMs: this.config.state.editContext().frameMs,
     });
+  }
+
+  /**
+   * What the look changed of `saved` (the parts of a built-in preset or a saved layout preset):
+   * asked for on every redraw (a drag redraws each frame), worked out again only when the project,
+   * the parts, the skins or the settings changed.
+   */
+  private changesOf(saved: LayoutPresetParts): LayoutPresetChange[] {
+    const { project } = this.config.state;
+    const prefs = JSON.stringify(this.config.prefs());
+    const last = this.lastChanges;
+    if (
+      last !== null &&
+      last.project === project &&
+      last.saved === saved &&
+      last.skins === this.skins &&
+      last.prefs === prefs
+    ) {
+      return last.changes;
+    }
+    const changes = layoutPresetChanges(saved, this.nowParts(), {
+      structure: timelineStructure(project.timeline),
+      frameMs: this.config.state.editContext().frameMs,
+    });
+    this.lastChanges = { project, saved, skins: this.skins, prefs, changes };
+    return changes;
   }
 
   /** The layout preset the project was made with, and what changed since; null when none. */
@@ -138,23 +167,7 @@ export class LayoutsTab {
     const { project } = this.config.state;
     const stored = this.config.layoutPresets.find(project.layoutPresetId);
     if (stored === null) return null;
-    // Asked for on every redraw (a drag redraws each frame): worked out again only when the
-    // project, the layout preset, the skins or the settings changed.
-    const prefs = JSON.stringify(this.config.prefs());
-    const last = this.lastChanges;
-    if (
-      last !== null &&
-      last.project === project &&
-      last.stored === stored &&
-      last.skins === this.skins &&
-      last.prefs === prefs
-    ) {
-      return { stored, changes: last.changes };
-    }
-    const saved = stored.layoutPreset.parts;
-    const changes = layoutPresetChanges(saved, this.nowParts());
-    this.lastChanges = { project, stored, skins: this.skins, prefs, changes };
-    return { stored, changes };
+    return { stored, changes: this.changesOf(stored.layoutPreset.parts) };
   }
 
   /**
@@ -173,7 +186,7 @@ export class LayoutsTab {
 
   /** The name of the built-in or saved layout preset the look started from, and whether it changed since. */
   status(): { name: string | null; edited: boolean } {
-    const { layoutPresetId, edited } = this.config.state.project;
+    const { layoutPresetId } = this.config.state.project;
     if (this.layoutPresetGone()) return { name: 'Layout preset not available', edited: false };
     const applied = this.applied();
     if (applied !== null) {
@@ -183,7 +196,10 @@ export class LayoutsTab {
       };
     }
     const builtin = BUILTIN_LAYOUT_PRESETS.find((entry) => entry.id === layoutPresetId);
-    return { name: builtin?.name ?? null, edited };
+    return {
+      name: builtin?.name ?? null,
+      edited: builtin !== undefined && this.changesOf(builtin.parts).length > 0,
+    };
   }
 
   render(): HTMLElement[] {
@@ -234,7 +250,7 @@ export class LayoutsTab {
         preset.id,
         preset.name,
         '',
-        layoutThumb(layoutPresetLook(preset.id)!.layout),
+        layoutThumb(preset.parts.tracks),
         () => this.applyBuiltin(preset.id, preset.name),
         undefined,
         preset.description,
@@ -248,7 +264,7 @@ export class LayoutsTab {
         manifest.name,
         // Non-breaking hyphens keep the date on one line.
         `Saved ${formatReplayDate(stored.modifiedAt).replaceAll('-', '\u2011')}${by}`,
-        layoutThumb(stored.layoutPreset.parts.layout ?? { elements: [] }),
+        layoutThumb(stored.layoutPreset.parts.tracks),
         () => void this.applyLayoutPreset(stored),
         this.menu(stored),
       );
@@ -408,11 +424,11 @@ export class LayoutsTab {
   }
 
   /**
-   * Remembers the built-in or saved layout preset that new projects start from. A layout preset without a layout (a
+   * Remembers the built-in or saved layout preset that new projects start from. A layout preset without tracks (a
    * thumbnail's style alone) is no look to start a project from.
    */
   private remember(id: string, name: string, parts: LayoutPresetParts): void {
-    if (parts.layout !== undefined) rememberLayoutPreset({ id, name });
+    if (parts.tracks !== undefined) rememberLayoutPreset({ id, name });
   }
 
   private fail(error: unknown): void {
@@ -421,22 +437,19 @@ export class LayoutsTab {
   }
 
   private applyBuiltin(id: string, name: string): void {
-    const look = layoutPresetLook(id);
-    if (look === null) return;
-    // The background clips under the cards start as the preset's card templates say.
-    this.config.state.commit(
-      { ...look, layoutPresetId: id, edited: false },
-      `Apply ${name}`,
-      true,
-      look.scenes,
-    );
+    const preset = BUILTIN_LAYOUT_PRESETS.find((entry) => entry.id === id);
+    if (preset === undefined) return;
+    // The tracks, the scenes and the theme, as a saved layout preset's parts are applied (the
+    // background clips under the cards start as the preset's card templates say).
+    const applied = this.applyParts(preset.parts, id, `Apply ${name}`);
     rememberLayoutPreset({ id, name });
-    // Elements in styles this version does not draw yet are said so, not hidden.
+    // Clips in styles this version does not draw yet are said so, not hidden.
     const fallbacks = layoutPresetFallbacks(id);
-    this.config.toast(
+    this.appliedToast(
       fallbacks === 0
         ? `Applied ${name}`
         : `Applied ${name} · ${fallbacks} element${fallbacks === 1 ? '' : 's'} in a style that comes later, shown in the default style for now`,
+      applied,
     );
   }
 
@@ -459,10 +472,7 @@ export class LayoutsTab {
     // The skin is the project's: it goes in the same step as the rest of the look.
     const skin = skinFromParts(parts, this.skins);
     const change = { ...project, ...skin?.skin };
-    state.commit(
-      layoutPresetId === null ? change : { ...change, layoutPresetId, edited: false },
-      label,
-    );
+    state.commit(layoutPresetId === null ? change : { ...change, layoutPresetId }, label);
     const next = prefsFromParts(parts, prefs);
     if (next !== prefs) this.config.applyPrefs(next);
     return { missingSkin: skin?.missingSkin ?? null, notes };
@@ -543,9 +553,8 @@ export class LayoutsTab {
       const stored = await call('layoutPresets.save', { id: null, layoutPreset });
       await this.config.layoutPresets.refresh();
       this.config.state.commit(
-        { layoutPresetId: layoutPresetKey(stored.id), edited: false },
+        { layoutPresetId: layoutPresetKey(stored.id) },
         `Save layout preset ${name}`,
-        false,
       );
       this.remember(layoutPresetKey(stored.id), name, chosen.parts);
       this.config.toast(`Saved layout preset ${name}`, 'success');

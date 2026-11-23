@@ -36,7 +36,6 @@ import type { AudioController } from './audio-controller.ts';
 import type { KeyController } from './key-controller.ts';
 import { headAction } from './head-actions.ts';
 import type { Renaming } from './renaming.ts';
-import { elementNames } from './labels.ts';
 import { menuFor } from './menus.ts';
 import { followingClips, timelineRows } from './model.ts';
 import type { MenuHost } from './menus.ts';
@@ -513,7 +512,6 @@ export class StudioTimeline {
       axis: new TimeAxis(this.pxPerMs),
       end: this.end(),
       visible: this.rulerSpan,
-      elements: elementNames(state.layout),
       sceneTiming: (kind) => drawnSceneTiming(state.project.scenes, kind),
       media: {
         has: hasAsset,

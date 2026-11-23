@@ -126,8 +126,8 @@ export class StudioKeys {
     }
     if (event.repeat && action.type !== 'undo' && action.type !== 'redo' && action.type !== 'nudge')
       return;
-    // Delete acts on the element when it was selected last; else on the timeline's clips.
-    if (action.type === 'delete' && this.h.state.lastSelected !== 'element') {
+    // Delete acts on the timeline's clips.
+    if (action.type === 'delete') {
       const timeline = matchTimelineKey(event);
       if (timeline !== null) {
         event.preventDefault();
@@ -164,7 +164,7 @@ export class StudioKeys {
       this.h.timeline.setRazor(false);
       return true;
     }
-    if (state.element !== null || state.hasSelection) {
+    if (state.hasSelection) {
       state.deselectAll();
       return true;
     }

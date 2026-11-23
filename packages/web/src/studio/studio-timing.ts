@@ -32,8 +32,10 @@ export function studioTiming({ state, plans }: TimingSources): VideoTiming {
       const shown = new Map<string, ElementShown>();
       for (const layer of clipLayers(plan.layers)) {
         if (layer.kind !== 'element') continue;
-        // Of two layers of an element, the one in front is drawn.
-        shown.set(layer.elementId, {
+        // Each clip by its id, back to front.
+        shown.set(layer.clipId, {
+          look: layer.look,
+          anchor: layer.anchor,
           placement: layer.placement,
           opacity: layer.placement.opacity,
           clock: layer.clock,

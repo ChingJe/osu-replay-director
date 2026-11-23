@@ -1,13 +1,12 @@
 /**
  * Putting a file of the library on the time line (the Media tab's Add button, a drop on a track):
- * a picture or video becomes an element of the layout and a clip of it, a sound file a sound
- * clip. Everything goes through `placeMedia`, so the tracks are found by the same rules as for
- * the project's own media, and the element, the clips and the project's media list arrive as one
- * step of the history.
+ * a picture or video becomes an element clip showing it, a sound file a sound clip. Everything
+ * goes through `placeMedia`, so the tracks are found by the same rules as for the project's own
+ * media, and the clips and the project's media list arrive as one step of the history.
  */
 
-import { MAX_ADDED_ELEMENTS, SOUND_TYPES, VIDEO_TYPES } from '@ord/core';
-import type { AssetInfo, AssetRef } from '@ord/core';
+import { SOUND_TYPES, VIDEO_TYPES } from '@ord/core';
+import type { AssetInfo, AssetRef, LayoutRect } from '@ord/core';
 import { MIN_CLIP_MS, applyEdit, soundPicks, timelineEnd } from '@ord/core/edit';
 import type {
   EditTimeline,
@@ -21,16 +20,12 @@ import { knownAssets, mediaLengths } from '../assets/asset-catalogue.ts';
 import { audioProblem } from '../assets/audio-files.ts';
 import { mediaShape } from '../assets/media-shape.ts';
 import type { MediaShape } from '../assets/media-shape.ts';
-import { addCustomElement, setOption, updateElement } from '../project/layout-edit.ts';
-import type { AddedType } from '../project/layout-edit.ts';
+import { addedBox } from '../project/element-clips.ts';
 import type { StudioState } from '../project/studio-state.ts';
-import type { LayoutRect, VideoLayout, VideoScene } from '@ord/core';
 import { MEDIA_FULL, withMedia } from './media/media-list.ts';
 
 /** Where and how a file is put on the time line. */
 export interface PlaceOptions {
-  /** The scene the monitor shows: the element of a picture or video is in it. */
-  readonly scene: VideoScene;
   /** The playhead, video ms. */
   readonly playhead: number;
   /** Where the file was dropped (a track and a video time); null when its button was pressed. */
@@ -126,49 +121,33 @@ async function look(
   };
 }
 
-/** What a picture or video's element is set to once it is added: a box other than its default. */
+/** The box a picture or video is put in, if not the default one (`addedBox`). */
 type BoxOf = (shape: MediaShape | null, index: number) => LayoutRect | null;
 
 /**
- * The item for the file number `index` looked at (it lasts as long as it was found to), and, for a picture or
- * video, `layout` with its element: added by the rules of the layout editor, with the proportions
- * of the file (or the box `boxOf` gives) and a video that plays its own sound once.
+ * The item for the file number `index` looked at (it lasts as long as it was found to): a
+ * picture or video clip in a box with the proportions of the file (or the box `boxOf` gives)
+ * with a clip of each sound track chosen, or a sound file's clips.
  */
 function itemOf(
   asset: Readonly<AssetInfo>,
   looked: Looked,
-  layout: Readonly<VideoLayout>,
-  scene: VideoScene,
   index: number,
   boxOf: BoxOf | undefined,
-): { item: FileItem; layout: VideoLayout; element: string | null } | string {
+): FileItem {
   const duration = looked.length;
   if (looked.kind === 'sound') {
     return {
-      item: {
-        kind: 'sound',
-        asset: referenceOf(asset),
-        inPoint: 0,
-        duration,
-        sounds: chosenSounds(asset, 1),
-      },
-      layout,
-      element: null,
+      kind: 'sound',
+      asset: referenceOf(asset),
+      inPoint: 0,
+      duration,
+      sounds: chosenSounds(asset, 1),
     };
   }
-  const type: AddedType = looked.kind === 'video' ? 'video' : 'image';
-  const added = addCustomElement(layout, type, scene, looked.shape);
-  if (added === null) return `A video has at most ${MAX_ADDED_ELEMENTS} elements of your own.`;
-  let next = setOption(added.layout, added.id, 'file', asset.sha256);
-  const box = boxOf?.(looked.shape, index) ?? null;
-  if (box !== null) next = updateElement(next, added.id, { rect: box });
+  const rect = boxOf?.(looked.shape, index) ?? addedBox(looked.shape);
   const sounds = looked.kind === 'video' ? chosenSounds(asset, looked.shape?.soundTracks ?? 0) : [];
-  if (sounds.length > 0) next = setOption(next, added.id, 'audio', 'mix');
-  return {
-    item: { kind: 'element', elementId: added.id, inPoint: 0, duration, sounds },
-    layout: next,
-    element: added.id,
-  };
+  return { kind: looked.kind, asset: referenceOf(asset), rect, inPoint: 0, duration, sounds };
 }
 
 /** How several files go on the time line: one after another as a row, or each on its own from the same time. */
@@ -177,7 +156,7 @@ export type Arrangement = 'row' | 'each';
 /** What differs when files are put on the monitor (a box of their own) rather than the time line. */
 export interface PlaceFilesOptions extends PlaceOptions {
   readonly arrangement?: Arrangement;
-  /** The box of each picture or video's element (index in the files), if not its default. */
+  /** The box of each picture or video (index in the files), if not its default. */
   readonly boxOf?: BoxOf;
 }
 
@@ -226,11 +205,8 @@ export async function lookAtFiles(
 
 /** What placing files comes to, worked out and not yet made. */
 export interface FilesPlan {
-  readonly layout: VideoLayout;
   readonly timeline: EditTimeline;
   readonly media: AssetRef[];
-  /** The elements added for the pictures and videos; none for sounds only. */
-  readonly elements: readonly string[];
   readonly label: string;
   readonly selected: readonly string[];
   readonly notes: PlaceNotes;
@@ -240,8 +216,7 @@ export interface FilesPlan {
 
 /**
  * Works out putting the looked-at files on the time line as one step of the history, without
- * touching the project: their elements (for pictures and videos), their clips and their place in
- * the project's media list. By default (`row`) they follow each other from the playhead (or where
+ * touching the project: their clips and their place in the project's media list. By default (`row`) they follow each other from the playhead (or where
  * they were dropped) on one track and one track for each of their sound tracks; with `each`, every
  * file starts at the playhead and finds its own tracks. A video lasts its whole length (a clip is
  * cut at the longest video); to use a part of it, trim the clip. The marks of a drag and the drop
@@ -255,16 +230,9 @@ export function planFiles(
   const { assets, seen } = looked;
   const frameMs = state.editContext().frameMs;
   const base = state.committed;
-  let layout: VideoLayout = base.layout;
-  const items: FileItem[] = [];
-  const elements: string[] = [];
-  for (const [index, asset] of assets.entries()) {
-    const made = itemOf(asset, seen[index]!, layout, options.scene, index, options.boxOf);
-    if (typeof made === 'string') return made;
-    layout = made.layout;
-    items.push(made.item);
-    if (made.element !== null) elements.push(made.element);
-  }
+  const items: FileItem[] = assets.map((asset, index) =>
+    itemOf(asset, seen[index]!, index, options.boxOf),
+  );
   const media = withMedia(
     base.media,
     assets.map((asset) => referenceOf(asset)),
@@ -288,33 +256,18 @@ export function planFiles(
   const selected: string[] = [];
   let label = '';
   for (const edit of edits) {
-    const result = applyEdit(timeline, layout, edit, state.editContext());
+    const result = applyEdit(timeline, edit, state.editContext());
     if (!result.ok) return result.reason;
     timeline = result.timeline;
     notes.push(result.notes!);
     selected.push(...(result.select ?? []));
     label = edits.length === 1 ? result.label : `Add ${items.length} files`;
   }
-  // The sound of a video none of whose sound tracks got a track is not mixed in: its element is muted.
-  const soundOf = new Set(
-    timeline.audio.flatMap((track) =>
-      track.clips.flatMap((clip) =>
-        clip.kind === 'media' && clip.source.kind === 'element' ? [clip.source.elementId] : [],
-      ),
-    ),
-  );
-  for (const item of items) {
-    if (item.kind === 'element' && item.sounds.length > 0 && !soundOf.has(item.elementId)) {
-      layout = setOption(layout, item.elementId, 'audio', 'muted');
-    }
-  }
   const was = timelineEnd(base.timeline);
   const now = timelineEnd(timeline);
   return {
-    layout,
     timeline,
     media,
-    elements,
     label,
     selected,
     notes: mergeNotes(notes),
@@ -341,15 +294,7 @@ export async function placeFiles(
 /** Makes the plan one step of the history; the answer {@link placeFiles} gives. */
 export function commitFilesPlan(state: StudioState, plan: FilesPlan | string): PlaceResult {
   if (typeof plan === 'string') return refuse(plan);
-  state.commit(
-    {
-      ...(plan.elements.length === 0 ? {} : { layout: plan.layout }),
-      timeline: plan.timeline,
-      media: plan.media,
-    },
-    plan.label,
-    plan.elements.length > 0,
-  );
+  state.commit({ timeline: plan.timeline, media: plan.media }, plan.label);
   state.select({ clips: [...plan.selected] });
   return {
     ok: true,

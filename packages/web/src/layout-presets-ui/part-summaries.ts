@@ -8,11 +8,10 @@ import type { LayoutPreset, LayoutPresetPart } from '@ord/core';
 import type { CardRule, TimelineRules } from '@ord/core/edit';
 
 export const PART_TITLES: Readonly<Record<LayoutPresetPart, string>> = {
-  layout: 'Layout',
   theme: 'Widget look & accent colour',
   scenes: 'Scene cards',
   timeline: 'Intro, outro, failure & mix',
-  tracks: 'Tracks & clips',
+  tracks: 'Elements & tracks',
   skin: 'Skin & gameplay look',
   cursor: 'Auto cursor',
   export: 'Video export settings',
@@ -21,7 +20,6 @@ export const PART_TITLES: Readonly<Record<LayoutPresetPart, string>> = {
 };
 
 const SCENE_NAMES: Readonly<Record<string, string>> = {
-  gameplay: 'Gameplay',
   playerCard: 'Player card',
   beatmapCard: 'Beatmap card',
   results: 'Results',
@@ -42,19 +40,6 @@ function mixSummary({ master }: Readonly<TimelineRules['mix']>): string {
 export function partSummary(layoutPreset: Readonly<LayoutPreset>, part: LayoutPresetPart): string {
   const { parts } = layoutPreset;
   switch (part) {
-    case 'layout': {
-      const elements = parts.layout?.elements;
-      if (elements === undefined) return '';
-      const shown = elements.filter((element) => element.visible);
-      const counts = Object.keys(SCENE_NAMES)
-        .map((scene) => [
-          SCENE_NAMES[scene],
-          shown.filter((element) => element.scenes.includes(scene as never)).length,
-        ])
-        .filter(([, count]) => count !== 0)
-        .map(([name, count]) => `${name} ${count}`);
-      return `${shown.length} element${shown.length === 1 ? '' : 's'} shown · ${counts.join(' · ')}`;
-    }
     case 'theme':
       return parts.theme === undefined ? '' : `${parts.theme.accent} · from ${parts.theme.baseId}`;
     case 'scenes': {

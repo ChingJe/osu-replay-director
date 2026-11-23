@@ -9,6 +9,7 @@ import type { AssetRef } from '../../asset-refs.ts';
 import { editTimelineProblem } from '../check-edit-timeline.ts';
 import type { EditTimeline } from '../edit-timeline.ts';
 import { settleTimelineTransitions } from '../settle-transitions.ts';
+import { addElement } from './add-element.ts';
 import { addClip, deleteClips, moveClips, setEnabled } from './clips.ts';
 import { newDraft, refuse, Refusal, verifyTracks } from './draft.ts';
 import type { Draft } from './draft.ts';
@@ -86,6 +87,8 @@ function run(draft: Draft, edit: Readonly<TimelineEdit>): Outcome {
       return placeMedia(draft, edit);
     case 'setClip':
       return setClip(draft, edit);
+    case 'addElement':
+      return addElement(draft, edit);
     case 'setLook':
       return setLook(draft, edit);
     case 'setClipSpeed':

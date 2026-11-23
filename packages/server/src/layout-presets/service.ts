@@ -15,6 +15,7 @@ import {
   SCENE_KINDS,
   checkLayoutPreset,
   layoutPresetWithParts,
+  savedElementClips,
   shownName,
   skinByName,
 } from '@ord/core';
@@ -65,7 +66,8 @@ export interface LayoutPresetServiceOptions {
  */
 function unknownStyles(layoutPreset: Readonly<LayoutPreset>): string[] {
   const ids = new Set<string>();
-  for (const element of layoutPreset.parts.layout?.elements ?? []) ids.add(element.styleId);
+  const { tracks } = layoutPreset.parts;
+  for (const clip of tracks === undefined ? [] : savedElementClips(tracks)) ids.add(clip.styleId);
   for (const kind of SCENE_KINDS) {
     const scene = layoutPreset.parts.scenes?.[kind];
     if (scene !== undefined) ids.add(scene.styleId);

@@ -10,6 +10,7 @@
  */
 
 import type {
+  Anchor,
   BaseResult,
   ComponentTheme,
   HitCounts,
@@ -25,11 +26,10 @@ import type {
   Rgb,
   RulesClient,
   SliderState,
-  VideoLayout,
   WidgetFrame,
   WidgetSources,
 } from '@ord/core';
-import type { Placement } from '@ord/core/edit';
+import type { ElementLook, Placement } from '@ord/core/edit';
 import type { ComboView } from './anim/combo-view.ts';
 import type { Filter } from 'pixi.js';
 import type { SkinResolver } from '../skin/types.ts';
@@ -402,17 +402,27 @@ export interface RendererConfig {
    */
   drawBackground?: boolean;
   options: RendererOptions;
-  /** The video's layout and theme; the default layout in the classic theme when absent. */
+  /** The video's look; the playfield alone in the classic theme when absent. */
   video?: VideoLook;
 }
 
 /**
- * How the video looks around the play: where the playfield and every element of the HUD are,
- * in which style, and which show (the layout), the colours the info elements use (the
- * theme).
+ * One look the video's element clips have: what the HUD makes a part of (one for each distinct
+ * look, whatever number of clips show it). `key` is the look's key (`elementLookKey`); `below`:
+ * every clip of it is on a track under the playfield's.
+ */
+export interface ClipLook extends ElementLook {
+  readonly key: string;
+  readonly below: boolean;
+}
+
+/**
+ * How the video looks around the play: the looks of its element clips (what the HUD draws and in
+ * which style, in the order of the time line's tracks) and the colours the info elements use (the
+ * theme). Without `looks` (no time line yet) only the playfield is drawn.
  */
 export interface VideoLook {
-  readonly layout: Readonly<VideoLayout>;
+  readonly looks?: readonly ClipLook[];
   readonly theme: Readonly<ComponentTheme>;
   /** Where the pictures of the elements the user adds come from; the window's by default. */
   readonly media?: AssetMedia;
@@ -424,16 +434,14 @@ export interface VideoLook {
    */
   readonly clock?: ElementClock;
   /**
-   * What the time line shows of each element at beatmap time `time`: the elements with a clip
-   * there, each as that clip places it. The HUD draws the elements so (an element without a
-   * clip there is not drawn) instead of by the layout's own place, turn, opacity and visibility.
-   * Null, or no function: the layout's own.
+   * What the time line shows of each element clip at beatmap time `time`: the clips there, each
+   * as it places itself. The HUD draws a look where a clip of it is (a look with none there is
+   * not drawn). Null, or no function: nothing is drawn.
    */
   readonly shown?: ElementsShown;
   /**
    * Where the time line puts the playfield at beatmap time `time` (a rectangle of the 1920x1080
-   * reference frame, as a play clip's box is). The playfield is drawn there instead of where the
-   * layout's own playfield element is. Null, or no function: the layout's.
+   * reference frame, as a play clip's box is). Null, or no function: its own place.
    */
   readonly playfield?: PlayfieldAt;
 }
@@ -444,8 +452,11 @@ export type PlayfieldAt = (time: number) => LayoutRect | null;
 /** See `VideoLook.clock`. */
 export type ElementClock = (time: number) => number | null;
 
-/** An element as a clip of the time line shows it: its placement and its opacity as drawn. */
+/** An element clip as the time line shows it: its look, its placement and its opacity as drawn. */
 export interface ElementShown {
+  /** The key of the clip's look (`ClipLook.key`). */
+  readonly look: string;
+  readonly anchor: Anchor;
   readonly placement: Placement;
   readonly opacity: number;
   /**
@@ -457,7 +468,7 @@ export interface ElementShown {
   readonly clock: number | null;
 }
 
-/** See `VideoLook.shown`. */
+/** See `VideoLook.shown`: the clips shown by their ids, back to front. */
 export type ElementsShown = (time: number) => ReadonlyMap<string, ElementShown> | null;
 
 /**

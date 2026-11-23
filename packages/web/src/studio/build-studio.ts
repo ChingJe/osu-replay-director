@@ -5,7 +5,8 @@
  * `StudioHooks`.
  */
 
-import type { PlacedElement } from '@ord/core';
+import { elementLookKey } from '@ord/core/edit';
+import type { EditTimeline, ElementClip } from '@ord/core/edit';
 import { el } from '../dom.ts';
 import type { StudioAction } from '../keys/shortcuts.ts';
 import type { TimelineAction } from '../keys/timeline-keys.ts';
@@ -49,11 +50,13 @@ import type { StudioConfig } from './studio-config.ts';
 import { Mixer } from './mixer/mixer-panel.ts';
 import { StudioTimeline } from './timeline/timeline.ts';
 import { LeaderboardFollow } from './leaderboard-follow.ts';
-import { currentStyles } from '../render/pack/installed-packs.ts';
 
-/** The name of the style an element is drawn in. */
-function styleName(element: Readonly<PlacedElement>): string {
-  return currentStyles().get(element.styleId)?.name ?? element.styleId;
+/** The element clip `clipId` of `timeline`; undefined when there is none. */
+function elementClipById(timeline: Readonly<EditTimeline>, clipId: string): ElementClip | undefined {
+  for (const track of timeline.video) {
+    for (const clip of track.clips) if (clip.id === clipId && clip.kind === 'element') return clip;
+  }
+  return undefined;
 }
 
 /** What the parts ask of the studio itself. */
@@ -267,18 +270,20 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     targets: () => plans.targetsAt(playhead.time),
     surface: createPickSurface({
       media: windowAssetMedia(),
-      element: (id) => state.layout.elements.find((entry) => entry.id === id),
-      textLines: (id, onCard) =>
-        preview.ready
-          ? preview.textLines(id)
-          : (config.controller.current?.renderer.textLines(id, onCard) ?? null),
+      element: (clipId) => elementClipById(state.timeline, clipId),
+      textLines: (clipId, onCard) => {
+        if (preview.ready) return preview.textLines(clipId);
+        const clip = elementClipById(state.timeline, clipId);
+        return clip === undefined
+          ? null
+          : (config.controller.current?.renderer.textLines(elementLookKey(clip), onCard) ?? null);
+      },
     }),
     playhead: () => playhead.time,
   });
   const inspector = new Inspector({
     state,
     defaults: () => config.prefs(),
-    boxes: () => preview.boxes(),
     facts: () => config.facts,
     frameMs: () => config.frameMs(),
     files: libraryFileChooser((message, kind) => config.toast(message, kind)),
@@ -315,8 +320,6 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
   );
   const library = new LibraryPanel({
     state,
-    styleName,
-    scene: () => playhead.card() ?? 'gameplay',
     playhead: () => playhead.time,
     fitTimeline: () => timeline.zoom('fit'),
     files: libraryFileChooser((message, kind) => config.toast(message, kind)),
@@ -454,7 +457,6 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     active: () => hooks.isOpen(),
     state,
     params: () => projectMediaParams(state, config.prefs()),
-    scene: () => playhead.card() ?? 'gameplay',
     regions: {
       screen: config.screen,
       timeline: timeline.element,
@@ -507,7 +509,7 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     monitor,
     preview,
     follow: new LeaderboardFollow({
-      layout: () => state.layout,
+      timeline: () => state.timeline,
       feed: () => config.controller.current?.session.widgetFeed ?? null,
       failed: (error) => {
         console.error(error);

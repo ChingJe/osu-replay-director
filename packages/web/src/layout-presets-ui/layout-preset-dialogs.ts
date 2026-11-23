@@ -110,32 +110,6 @@ export function partRow(
 }
 
 /**
- * Ties the tracks part to the layout in a list of part rows: its clips show the layout's
- * elements, so ticking the tracks ticks the layout, and unticking the layout unticks the tracks.
- */
-export function linkTracksToLayout(rows: readonly { box: HTMLInputElement }[]): void {
-  const find = (part: LayoutPresetPart) => rows.find((entry) => entry.box.dataset.part === part);
-  const layout = find('layout');
-  const tracks = find('tracks');
-  if (layout === undefined || tracks === undefined) return;
-  const changed = (box: HTMLInputElement): void => {
-    box.dispatchEvent(new Event('change', { bubbles: true }));
-  };
-  tracks.box.addEventListener('change', () => {
-    if (tracks.box.checked && !layout.box.checked) {
-      layout.box.checked = true;
-      changed(layout.box);
-    }
-  });
-  layout.box.addEventListener('change', () => {
-    if (!layout.box.checked && tracks.box.checked) {
-      tracks.box.checked = false;
-      changed(tracks.box);
-    }
-  });
-}
-
-/**
  * The application of `stored` to the project, part by part (all ticked): `run` applies the parts
  * ticked as one step of the project's history; the dialog closes when it is done.
  */
@@ -162,16 +136,9 @@ export function openApplyDialog(
                 'Replaces this project’s element and sound tracks, their groups and links. The background, playfield and cards tracks, the game audio, the cards’ music and your cuts of the play stay.',
               ),
             ]
-          : part === 'layout'
-            ? [
-                note(
-                  'Elements shown get clips by the rules of a new time line when the tracks are not applied too.',
-                ),
-              ]
-            : [],
+          : [],
       ),
   );
-  linkTracksToLayout(rows);
   dialog.body.append(
     el('p', { text: 'Choose what to apply to this project. It is one step you can undo.' }),
     el(
@@ -226,7 +193,6 @@ export function openExportDialog(
           : []),
       ]),
   );
-  linkTracksToLayout(rows);
   const author = el('input', {
     attrs: {
       type: 'text',

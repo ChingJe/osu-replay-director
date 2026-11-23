@@ -7,7 +7,7 @@
  */
 
 import { clockRate, framesWithUpdates, musicPitch } from '@ord/core';
-import type { AssetRef, GameEvent, VideoLayout } from '@ord/core';
+import type { GameEvent } from '@ord/core';
 import { audioSchedule } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts } from '@ord/core/edit';
 import { createSampleSources, skinSoundUrl } from '../../audio/hitsounds.ts';
@@ -17,7 +17,6 @@ import { createPlayGame } from '../../playback/playback-setup.ts';
 import type { PlayParts } from '../../playback/playback-setup.ts';
 import { soundTimeline } from '../../playback/sounds.ts';
 import type { TimedSound } from '../../playback/sounds.ts';
-import { jobElements } from '@ord/core';
 import { loopSpans } from './loops.ts';
 import type { LoopSpan } from './loops.ts';
 import type { MixedMedia } from './media-sources.ts';
@@ -66,8 +65,6 @@ export function playSounds(
 export interface MixPlanInput {
   readonly timeline: Readonly<EditTimeline>;
   readonly facts: Readonly<PlayFacts>;
-  readonly layout: Readonly<VideoLayout>;
-  readonly assets: readonly AssetRef[];
   /** The project's frame length, ms. */
   readonly frameMs: number;
   /** The hashes of the files the library lacks: their clips are silent. */
@@ -87,7 +84,6 @@ export function mixPlanOf(input: MixPlanInput): MixPlan {
     solo: input.solo.tracks,
     range: input.range,
     offline: input.offline,
-    elements: jobElements(input.layout, input.assets),
     frameMs: input.frameMs,
   });
   const { sounds } = input;

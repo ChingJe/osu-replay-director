@@ -22,7 +22,7 @@ import type { StudioState } from '../../project/studio-state.ts';
 import { openDialog } from '../../ui/dialog.ts';
 import { icon } from '../../ui/icons.ts';
 import { toastIfCutShort } from '../cut-short.ts';
-import { clipName, elementNames } from './labels.ts';
+import { clipName } from './labels.ts';
 
 /** `1:05.250`: a length as the dialog's field shows it. */
 export function formatPrecise(ms: number): string {
@@ -47,7 +47,7 @@ export function speedBlock(state: StudioState): string | null {
   if (clips.length === 0) return 'Select a clip first';
   for (const clip of clips) {
     if (clip === undefined) return 'Select a clip first';
-    const why = noSpeedReason(state.layout, clip);
+    const why = noSpeedReason(clip);
     if (why !== null) return why;
   }
   return null;
@@ -59,7 +59,7 @@ function trial(
   edit: TimelineEdit,
   id: string,
 ): { clip: VideoClip | AudioClip | undefined; cutShort: boolean; problem: string | null } {
-  const result = applyEdit(state.timeline, state.layout, edit, state.editContext());
+  const result = applyEdit(state.timeline, edit, state.editContext());
   if (!result.ok) return { clip: undefined, cutShort: false, problem: result.reason };
   const clip = clipPlaces(result.timeline as EditTimeline).get(id)?.clip;
   return { clip, cutShort: result.cutShort === true, problem: null };
@@ -79,13 +79,13 @@ export function openSpeedDialog(state: StudioState, alone: boolean): void {
   const ids = [...state.selected.clips];
   const places = clipPlaces(state.timeline);
   const first = places.get(ids[0]!)!.clip;
-  if (!hasSpeed(state.layout, first)) return;
+  if (!hasSpeed(first)) return;
   const linked = alone ? [] : state.timeline.links.filter((link) => link.clips.includes(first.id));
   const partners = linked
     .flatMap((link) => link.clips)
     .filter((id) => id !== first.id)
     .map((id) => places.get(id)?.clip)
-    .filter((clip): clip is SpeedClip => clip !== undefined && hasSpeed(state.layout, clip));
+    .filter((clip): clip is SpeedClip => clip !== undefined && hasSpeed(clip));
   const sounds = [first, ...partners].filter(
     (clip): clip is SpeedClip & { kind: 'media' } => clip.kind === 'media',
   );
@@ -205,7 +205,7 @@ export function openSpeedDialog(state: StudioState, alone: boolean): void {
   const who =
     state.selected.clips.length > 1
       ? `${state.selected.clips.length} clips`
-      : clipName(first, elementNames(state.layout));
+      : clipName(first);
   dialog.body.append(
     el('div', { class: 'speed-dialog__who' }, [
       `${who}${partners.length > 0 ? ' and its linked sound' : ''}`,

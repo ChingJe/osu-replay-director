@@ -1,15 +1,13 @@
 /**
  * The property panel for a clip of the time line: whether it plays, where it lies, what is its
- * own (a card's length and style, a play's range, an element's style,
- * options and file, a sound's gain and fades), its link, its group, its place in the drawing
- * order, and, for a picture, its transform with the keyframes and their curve. Every change is an
- * edit of the time line (or, for an element's look and file, of the layout), one step of the
- * history. A clip whose file is gone says so in its first row.
+ * own (a card's length and style, a play's range, an element clip's style, options and file, a
+ * sound's gain and fades), its link, its group, and, for a picture, its transform with the
+ * keyframes and their curve. Every change is an edit of the time line, one step of the history. A
+ * clip whose file is gone says so in its first row.
  */
 
-import type { OptionSpec, PlacedElement } from '@ord/core';
 import { BACKGROUND_LIMITS, clipEnd, clipPlaces } from '@ord/core/edit';
-import type { ClipPlace, TimelineEdit, VideoClip } from '@ord/core/edit';
+import type { ClipPlace, ElementClip, TimelineEdit, VideoClip } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import {
   assetName,
@@ -21,11 +19,15 @@ import {
 } from '../../assets/asset-catalogue.ts';
 import { Select } from '../../ui/select.ts';
 import { createSwitch } from '../../ui/switch.ts';
-import { elementName, setOption } from '../../project/layout-edit.ts';
 import { clipMedia } from '../media/media-status.ts';
 import type { ClipMedia } from '../media/media-status.ts';
 import { formRow, numberField } from '../../ui/options-form.ts';
-import { replaceSoundFile, replacementTypes } from '../../assets/replace-file.ts';
+import {
+  clipFileTypes,
+  replaceClipFile,
+  replaceSoundFile,
+  replacementTypes,
+} from '../../assets/replace-file.ts';
 import { cardClipKind, sceneRows } from '../scene-inspector.ts';
 import { clipName } from '../timeline/labels.ts';
 import { formatLength, formatTenths } from '../../ui/time-format.ts';
@@ -38,11 +40,9 @@ import type { Replacement } from './clip-media.ts';
 import type { PanelContext } from './context.ts';
 import { elementSourceRows, playfieldSourceRows } from './clip-replay.ts';
 import { curveRows } from './curve-rows.ts';
-import { editLayout } from './edit-layout.ts';
 import { styleRows } from './element-rows.ts';
 import { actions, button, head, note, section } from './parts.ts';
 import { clipPropertyRows } from './property-row.ts';
-import { currentStyles } from '../../render/pack/installed-packs.ts';
 
 /** What the panel's head calls a clip: a card clip says which card. */
 function headKind(place: ClipPlace): string {
@@ -59,7 +59,6 @@ function trackName(place: ClipPlace): string {
 function mediaOf(ctx: PanelContext, clip: ClipPlace['clip']): ClipMedia | null {
   return clipMedia(
     clip,
-    ctx.elements,
     {
       has: hasAsset,
       changed: (sha256) => linkStatus(sha256)?.state === 'changed',
@@ -68,14 +67,6 @@ function mediaOf(ctx: PanelContext, clip: ClipPlace['clip']): ClipMedia | null {
     },
     ctx.state.timeline.clockRate,
   );
-}
-
-/** The option of `element`'s style that chooses its file; undefined for an element without one. */
-function fileOption(element: PlacedElement): Extract<OptionSpec, { kind: 'asset' }> | undefined {
-  const spec = currentStyles()
-    .get(element.styleId)
-    ?.options.find((option) => option.kind === 'asset');
-  return spec?.kind === 'asset' ? spec : undefined;
 }
 
 /**
@@ -88,18 +79,24 @@ function fileSection(ctx: PanelContext, place: ClipPlace, media: ClipMedia | nul
   const clip = place.clip;
   let replacement: Replacement | null = null;
   if (clip.kind === 'element') {
-    const element = ctx.elements.get(clip.elementId);
-    const option = element === undefined ? undefined : fileOption(element);
-    if (element !== undefined && option !== undefined) {
+    const types = clipFileTypes(clip);
+    if (types !== null) {
       replacement = {
-        types: option.types,
-        apply: (sha256) =>
-          editLayout(state, `Replace file of ${elementName(element)}`, (layout) =>
-            setOption(layout, element.id, option.key, sha256),
-          ),
+        types,
+        // This clip, and the sounds linked to it that play the same file.
+        apply: (sha256) => {
+          const info = knownAssets().get(sha256);
+          if (info === undefined) return;
+          const next = replaceClipFile(state.timeline, clip.id, {
+            sha256,
+            type: info.type,
+            name: info.name,
+          });
+          if (next !== null) state.commit({ timeline: next }, 'Replace file of the clip');
+        },
       };
     }
-  } else if (clip.kind === 'media' && clip.source.kind === 'asset') {
+  } else if (clip.kind === 'media') {
     const asset = clip.source.asset;
     replacement = {
       types: replacementTypes(assetType(media.sha256) ?? asset.type),
@@ -111,33 +108,31 @@ function fileSection(ctx: PanelContext, place: ClipPlace, media: ClipMedia | nul
           type: info.type,
           name: info.name,
         });
-        if (next !== null) state.commit({ timeline: next }, 'Replace file of the clip', false);
+        if (next !== null) state.commit({ timeline: next }, 'Replace file of the clip');
       },
     };
   }
   return fileRows(ctx, clip.id, media, replacement);
 }
 
-/** The rows of an element clip: what it shows of the replay, the element's look, where it is in its file. */
+/** The rows of an element clip: what it shows of the replay, its own look, where it is in its file. */
 function elementRows(
   ctx: PanelContext,
   place: Extract<ClipPlace, { kind: 'video' }>,
   media: ClipMedia | null,
 ): HTMLElement[] {
   const { state } = ctx;
-  const clip = place.clip;
+  const clip: ElementClip | VideoClip = place.clip;
   if (clip.kind !== 'element') return [];
-  const element = ctx.elements.get(clip.elementId);
-  if (element === undefined) return [];
   const rows: HTMLElement[] = [
-    ...elementSourceRows(ctx, place, element),
+    ...elementSourceRows(ctx, place),
     ...styleRows(
       state,
-      element,
+      clip,
       ctx.files,
       ctx.styleFolds,
       ctx.replayMods,
-      fileOption(element) !== undefined,
+      clipFileTypes(clip) !== null,
     ),
   ];
   if (media !== null) {
@@ -145,12 +140,6 @@ function elementRows(
       ...inPointRows(ctx, clip, clip.media.inPoint, media, mediaLengths().get(media.sha256)),
     );
   }
-  rows.push(
-    el('div', { class: 'studio-note studio-note--row' }, [
-      el('span', { text: 'Place and scenes are the element’s' }),
-      button('Select the element', 'select-element', () => state.selectElement(element.id)),
-    ]),
-  );
   return rows;
 }
 
@@ -320,7 +309,7 @@ export function clipPanel(ctx: PanelContext, clipId: string): HTMLElement[] {
   const place = clipPlaces(timeline).get(clipId);
   if (place === undefined) return [];
   const { clip } = place;
-  const name = clipName(clip, ctx.elements);
+  const name = clipName(clip);
   const length = clipEnd(clip, timeline.clockRate) - clip.start;
   const media = mediaOf(ctx, clip);
   const rows: HTMLElement[] = [

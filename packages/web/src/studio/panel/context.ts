@@ -11,7 +11,6 @@ import type { SkinDefaults } from '../../project/skin-gameplay.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import type { StyleFolds } from '../style-fold.ts';
 import type { KeyController } from '../timeline/key-controller.ts';
-import type { ElementNames } from '../timeline/labels.ts';
 
 export interface PanelContext {
   /** The settings a new project starts from (what Skin & gameplay resets to). */
@@ -30,7 +29,6 @@ export interface PanelContext {
   play(): void;
   /** The timeline's keyframe controls: the keyframe selected and its curve editor. */
   readonly keys: KeyController;
-  readonly elements: ElementNames;
   /** How files of the library are chosen and shown. */
   readonly files: FileChooser;
   /** What the style picker has folded. */

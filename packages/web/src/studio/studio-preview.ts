@@ -200,14 +200,7 @@ export class StudioPreview {
     const own = this.host.resolvedRects;
     if (own.size === 0) return drawn;
     const boxes = new Map(drawn);
-    for (const element of this.studio.state.layout.elements) {
-      const box = own.get(element.id);
-      if (box !== undefined && !boxes.has(element.id) && element.rect === null) {
-        boxes.set(element.id, box);
-      }
-    }
-    const playfield = own.get('playfield');
-    if (playfield !== undefined && !boxes.has('playfield')) boxes.set('playfield', playfield);
+    for (const [key, box] of own) if (!boxes.has(key)) boxes.set(key, box);
     return boxes;
   }
 

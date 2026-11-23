@@ -13,7 +13,7 @@ import { actions, button, note, section, withTip } from './parts.ts';
 
 /** The rows of the link of `clipId`: the clips it is linked to, and Unlink. */
 export function linkRows(ctx: PanelContext, clipId: string): HTMLElement[] {
-  const { state, elements } = ctx;
+  const { state } = ctx;
   const timeline = state.timeline;
   const link = linkOf(timeline, clipId);
   const places = clipPlaces(timeline);
@@ -21,7 +21,7 @@ export function linkRows(ctx: PanelContext, clipId: string): HTMLElement[] {
   if (place === undefined) return [];
   if (link === undefined) {
     const element = place.kind === 'video' && place.clip.kind === 'element' ? place.clip : null;
-    const silent = element !== null && elements.get(element.elementId)?.type === 'video';
+    const silent = element !== null && element.type === 'video';
     return [
       section('Link'),
       note(silent ? 'Silent — no linked sound.' : 'Not linked to another clip.'),
@@ -32,7 +32,7 @@ export function linkRows(ctx: PanelContext, clipId: string): HTMLElement[] {
     if (partner === undefined) return [];
     const track =
       partner.track.name === '' ? trackLabel(partner.kind, partner.trackIndex) : partner.track.name;
-    return [`${clipName(partner.clip, elements)} (${track})`];
+    return [`${clipName(partner.clip)} (${track})`];
   });
   return [
     withTip(

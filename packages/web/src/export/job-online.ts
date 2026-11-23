@@ -5,8 +5,8 @@
  * no picture it does not need (and a cleared cache cannot fail a video that draws none).
  */
 
-import type { AvatarRef, ExportOnline, VideoLayout } from '@ord/core';
-import type { EditTimeline } from '@ord/core/edit';
+import type { AvatarRef, ExportOnline } from '@ord/core';
+import type { EditTimeline, ElementClip } from '@ord/core/edit';
 import { loadScenePictures } from '../playback/online-pictures.ts';
 import { NO_ONLINE, loadTopPlays } from '../playback/online-play.ts';
 import type { Ask, LeaderboardQuery, OnlineParts } from '../playback/online-play.ts';
@@ -36,19 +36,29 @@ export function timelineNeedsScenes(timeline: Readonly<EditTimeline>): boolean {
   );
 }
 
-/** The pictures of `online` that a video of `layout` and `timeline` draws, each once. */
+/** The element clips that are drawn: enabled, on a track that is on. */
+function drawnClips(timeline: Readonly<EditTimeline>): ElementClip[] {
+  return timeline.video.flatMap((track) =>
+    track.disabled
+      ? []
+      : track.clips.filter(
+          (clip): clip is ElementClip => clip.kind === 'element' && !clip.disabled,
+        ),
+  );
+}
+
+/** The pictures of `online` that a video of `timeline` draws, each once. */
 export function drawnAvatars(
   online: Pick<ExportOnline, 'leaderboard' | 'player' | 'avatars'>,
-  layout: Readonly<VideoLayout>,
   timeline: Readonly<EditTimeline>,
 ): AvatarRef[] {
-  const shown = layout.elements.filter((element) => element.visible);
+  const shown = drawnClips(timeline);
   const board = shown.some(
-    (element) => element.styleId === BOARD_PICTURE_STYLE && element.options.avatar === true,
+    (clip) => clip.styleId === BOARD_PICTURE_STYLE && clip.options.avatar === true,
   );
   const player =
     board ||
-    shown.some((element) => PLAYER_PICTURE_STYLES.has(element.styleId)) ||
+    shown.some((clip) => PLAYER_PICTURE_STYLES.has(clip.styleId)) ||
     timelineNeedsScenes(timeline);
   const wanted = new Set<number>();
   if (player && online.player !== null) wanted.add(online.player.userId);
@@ -107,7 +117,7 @@ export interface PreviewWait {
   waiting: () => void;
   /** Whether the playback asked of is still the one open; asked again after every wait. */
   open: () => boolean;
-  /** What the layout asks of the leaderboard now: the job's leaderboard is the one it names. */
+  /** What the time line asks of the leaderboard now: the job's leaderboard is the one it names. */
   leaderboard: Readonly<LeaderboardQuery>;
   /** At most this long (ms). */
   waitMs?: number;
@@ -117,7 +127,7 @@ export interface PreviewWait {
 
 /**
  * What a job of the preview keeps of the website's data: the `feed`'s once it has settled (the
- * answers and the pictures) and its leaderboard is the one the layout asks for now (a load that
+ * answers and the pictures) and its leaderboard is the one the time line asks for now (a load that
  * is still running is waited for, and one is made when the leaderboard shown is another), at most
  * `waitMs`; `'loading'` when it has not by then, so that no
  * job is made of less than the preview shows. Nothing without a feed (a play the website is not

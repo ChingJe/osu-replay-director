@@ -6,7 +6,7 @@
 
 import { THUMBNAIL_LIMITS, fitElement, newElement, newElementId } from '@ord/core';
 import type { AddableThumbnailType, ThumbnailDesign, ThumbnailElement } from '@ord/core';
-import type { Handle } from '../project/layout-edit.ts';
+import type { Handle } from './handle.ts';
 import type { Box } from './paint.ts';
 
 /** The smallest an element is resized to, reference pixels. */

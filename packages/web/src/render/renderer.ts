@@ -133,7 +133,6 @@ export class GameRenderer {
   private base: Layout;
   /** Where the time line puts the playfield at a time, and the anchor its box is placed by (see `followPlayfield`). */
   private playfieldAt: PlayfieldAt | null;
-  private playfieldAnchor: Anchor | undefined;
   /** How the frame was last fitted in its container (see `resize`). */
   private fit = { resolution: 1, scale: 1 };
   /** How the frame is shown in the container, from the last `resize`. */
@@ -235,9 +234,8 @@ export class GameRenderer {
     this.frame = config.frame ?? OUTPUT_FRAME;
     this.fixed = config.fixedSize === true;
     const video: VideoLook = config.video ?? defaultVideoLook();
-    this.layout = this.base = this.layoutOf(video);
+    this.layout = this.base = this.layoutOf();
     this.playfieldAt = video.playfield ?? null;
-    this.playfieldAnchor = playfieldOf(video)?.anchor;
     this.skinIni = skin.ini;
     this.hitWindows = config.hitWindows;
     this.dimAmount = Math.min(1, Math.max(0, config.options.backgroundDim));
@@ -279,8 +277,8 @@ export class GameRenderer {
       pixelsPerUnit: 1,
     });
 
-    this.hud = new Hud(textures, skin.ini, config.hitWindows, video, 'gameplay', this.background);
-    // Elements before the playfield in the layout's order are behind it.
+    this.hud = new Hud(textures, skin.ini, config.hitWindows, video, this.background);
+    // The parts of tracks under the playfield's are behind it.
     this.stage.addChildAt(this.hud.below, this.stage.getChildIndex(this.playfield));
     this.circleSize = beatmap.difficulty.circleSize;
     this.shots = new RendererShots(
@@ -310,27 +308,20 @@ export class GameRenderer {
     this.resize();
   }
 
-  /** The layout of the frame for `video`, whose playfield element places the playfield. */
-  private layoutOf(video: Readonly<VideoLook>): Layout {
-    const playfield = playfieldOf(video);
-    return computeLayout(
-      this.frame.width,
-      this.frame.height,
-      playfield?.rect ?? null,
-      playfield?.anchor,
-    );
+  /** The layout of the frame with the playfield in its own place (the time line moves it, see `VideoLook.playfield`). */
+  private layoutOf(): Layout {
+    return computeLayout(this.frame.width, this.frame.height, null);
   }
 
   /**
-   * Draws `video` from the next frame on (the studio's edits): the playfield where its layout
-   * puts it, and the HUD made again, or only placed again when nothing but the elements' places,
+   * Draws `video` from the next frame on (the studio's edits): the playfield where the time line
+   * puts it, and the HUD made again, or only placed again when nothing but the clips' places,
    * turns and opacity changed.
    */
   setVideo(video: Readonly<VideoLook>): void {
     if (this.destroyed || this.lost) return;
-    this.layout = this.base = this.layoutOf(video);
+    this.layout = this.base = this.layoutOf();
     this.playfieldAt = video.playfield ?? null;
-    this.playfieldAnchor = playfieldOf(video)?.anchor;
     if (!this.hud.retarget(video)) {
       const old = this.hud;
       const hud = new Hud(
@@ -338,7 +329,6 @@ export class GameRenderer {
         this.skinIni,
         this.hitWindows,
         video,
-        'gameplay',
         this.background,
       );
       hud.setShown(old.container.visible);
@@ -351,29 +341,28 @@ export class GameRenderer {
   }
 
   /**
-   * Each drawn element's box in the 1920x1080 reference frame before it is turned, by element id
-   * (see `Hud.boxes`), and the playfield's: what the studio selects and moves.
+   * Each drawn look's box in the 1920x1080 reference frame before it is turned, by look key (see
+   * `Hud.boxes`), and the playfield's under `playfield`: what the studio selects and moves.
    */
-  elementBoxes(playfieldId: string): Map<string, LayoutRect> {
-    return this.hud.boxes(this.layout).set(playfieldId, playfieldBox(this.base));
+  elementBoxes(): Map<string, LayoutRect> {
+    return this.hud.boxes(this.layout).set('playfield', playfieldBox(this.base));
   }
 
   /**
-   * What each element is drawn as now (see `Hud.drawn`), and the playfield (named `playfieldId`) as
-   * the frame has it now.
+   * What each look is drawn as now (see `Hud.drawn`), and the playfield as the frame has it now.
    */
-  drawnElements(playfieldId: string): DrawnElement[] {
+  drawnElements(): DrawnElement[] {
     return [
       ...this.hud.drawn(this.layout),
-      { id: playfieldId, visible: true, box: playfieldBox(this.layout), rotation: 0, opacity: 1 },
+      { id: 'playfield', visible: true, box: playfieldBox(this.layout), rotation: 0, opacity: 1 },
     ];
   }
 
   /**
-   * The lines of the text element `id` as drawn, in its box's own coordinates; null for none.
+   * The lines of the text of the look `key` as drawn, in its box's own coordinates; null for none.
    */
-  textLines(id: string): LayoutRect[] | null {
-    return this.hud.textLines(id);
+  textLines(key: string): LayoutRect[] | null {
+    return this.hud.textLines(key);
   }
 
   /** Call after the container element changed size. */
@@ -427,7 +416,7 @@ export class GameRenderer {
     const next =
       rect === null
         ? this.base
-        : computeLayout(this.frame.width, this.frame.height, rect, this.playfieldAnchor);
+        : computeLayout(this.frame.width, this.frame.height, rect);
     if (sameLayout(next, this.layout)) return;
     this.layout = next;
     this.placeLayout(this.fit.resolution, this.fit.scale, false);
@@ -463,16 +452,9 @@ export class GameRenderer {
     this.shots.cursor.update(frame.cursor, this.layout, frame.wallTime ?? performance.now());
   }
 
-  /** The parts that draw `look`'s elements `only` (not the playfield) in this skin (`ElementLayers`). */
-  elementLayers(look: Readonly<VideoLook>, only: ReadonlySet<string>): ElementLayers {
-    return new ElementLayers(
-      this.textures,
-      this.skinIni,
-      this.hitWindows,
-      look,
-      only,
-      this.background,
-    );
+  /** The parts that draw `look`'s looks (not the playfield) in this skin (`ElementLayers`). */
+  elementLayers(look: Readonly<VideoLook>): ElementLayers {
+    return new ElementLayers(this.textures, this.skinIni, this.hitWindows, look, this.background);
   }
 
   /**
@@ -772,13 +754,6 @@ export class GameRenderer {
     // Also loses the WebGL context, which frees whatever is left on the GPU.
     this.renderer.destroy({ removeView: true });
   }
-}
-
-/** The video's playfield element, if its layout has one. */
-function playfieldOf(
-  video: Readonly<VideoLook>,
-): VideoLook['layout']['elements'][number] | undefined {
-  return video.layout.elements.find((element) => element.type === 'playfield');
 }
 
 /** Whether two layouts put everything in the same place. */

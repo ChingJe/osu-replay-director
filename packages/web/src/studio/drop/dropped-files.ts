@@ -10,7 +10,6 @@
 import type { AssetInfo, MediaImportItem, MediaInspection } from '@ord/core';
 import { EDIT_LIMITS, soundPicks } from '@ord/core/edit';
 import type { ProjectMediaParams } from '@ord/core/edit';
-import type { VideoScene } from '@ord/core';
 import { describeError } from '../../messages.ts';
 import type { ToastKind } from '../../messages.ts';
 import { dropMediaFiles, call } from '../../ipc.ts';
@@ -47,8 +46,6 @@ export interface DroppedFilesHost {
   prefs(): MediaPrefs;
   /** What `placeMedia` takes from the rules and the settings. */
   params(): ProjectMediaParams;
-  /** The scene the monitor shows. */
-  scene(): VideoScene;
   /** The playhead, video ms. */
   playhead(): number;
   toast(message: string, kind?: ToastKind): void;
@@ -86,7 +83,6 @@ function destinationOf(
     const preview = previewTimelineDrop({
       state: host.state,
       params: host.params(),
-      scene: host.scene(),
       kinds,
       pointed: where.track,
       at: where.at,
@@ -149,7 +145,6 @@ export function placingOf(
     const inspection = byToken.get(item.token);
     return inspection === undefined ? [] : [{ inspection, item }];
   });
-  const scene = host.scene();
   const playhead = host.playhead();
   // On the monitor a sound is only imported.
   const goesOnScreen = (inspection: MediaInspection): boolean =>
@@ -160,7 +155,6 @@ export function placingOf(
     const found = placeholderBlocks(
       host.state,
       host.params(),
-      scene,
       plansOf(host, shown),
       where.track,
       where.at,
@@ -200,7 +194,6 @@ export function placingOf(
       state,
       placed.map(({ asset }) => asset.sha256),
       {
-        scene,
         playhead,
         drop: where.kind === 'timeline' ? { track: where.track, at: where.at } : null,
         params: host.params(),

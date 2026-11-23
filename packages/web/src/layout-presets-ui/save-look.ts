@@ -1,11 +1,9 @@
 /**
  * What the look saves into a layout preset when the user chooses (`chooseLookToSave`): the parts
- * of the look as it is now, with the layout cut down to the elements ticked, and the saved tracks
- * of the time line for the clips ticked, worked out by `layoutPresetTracksOf` and shown in the save
- * dialog before anything is written.
+ * of the look as it is now, and the saved tracks of the time line for the clips ticked, worked out
+ * by `layoutPresetTracksOf` and shown in the save dialog before anything is written.
  */
 
-import { ELEMENT_TYPE_INFO } from '@ord/core';
 import type { LayoutPresetAsset, LayoutPresetParts } from '@ord/core';
 import { layoutPresetTracksOf, savableTree } from '@ord/core/edit';
 import type { EditContext } from '@ord/core/edit';
@@ -24,20 +22,12 @@ export interface LookToSave {
   files: LayoutPresetAsset[];
 }
 
-/** The layout of `project` without the elements `leftOut`. */
-function layoutWithout(
-  layout: StudioProject['layout'],
-  leftOut: ReadonlySet<string>,
-): StudioProject['layout'] {
-  return { ...layout, elements: layout.elements.filter((element) => !leftOut.has(element.id)) };
-}
-
 /**
  * Works out what saving `choice` makes of `now` (the look as it is): the parts, the files they
  * name, and what the dialog tells of it; `problem` says why it cannot be saved.
  */
 function worked(
-  project: Pick<StudioProject, 'timeline' | 'layout'>,
+  project: Pick<StudioProject, 'timeline'>,
   now: LayoutPresetParts,
   context: EditContext,
   choice: SaveSelection,
@@ -46,20 +36,15 @@ function worked(
   const none = { dissolved: [], droppedLinks: 0, files: [] };
   const saved = layoutPresetTracksOf({
     timeline: project.timeline,
-    layout: project.layout,
     selection: choice.selection,
     keepKeyframes: choice.keepKeyframes,
     context,
   });
-  const parts = orderedParts({
-    ...now,
-    layout: layoutWithout(project.layout, choice.leftOut),
-    tracks: saved.tracks,
-  });
+  const parts = orderedParts({ ...now, tracks: saved.tracks });
   const files = layoutPresetAssets(parts, catalogue, choice.unpacked);
   if (files === null) {
     const problem =
-      'A file of the look is not in the library any more; choose it again, or leave out the element that uses it.';
+      'A file of the look is not in the library any more; choose it again, or remove the clip that uses it.';
     return { preview: { problem, ...none }, parts: null, files: [] };
   }
   return {
@@ -85,15 +70,15 @@ function worked(
 }
 
 /**
- * Asks what to save (`now`: the parts of the look as it is, the layout and tracks of the project
- * replaced by the choice); resolves to it, or null when the dialog was closed. `name` is the
+ * Asks what to save (`now`: the parts of the look as it is, the tracks of the project replaced by
+ * the choice); resolves to it, or null when the dialog was closed. `name` is the
  * layout preset's name to suggest, null for a layout preset that has its own.
  */
 export async function chooseLookToSave(input: {
   title: string;
   action: string;
   name: string | null;
-  project: Pick<StudioProject, 'timeline' | 'layout'>;
+  project: Pick<StudioProject, 'timeline'>;
   now: LayoutPresetParts;
   context: EditContext;
 }): Promise<LookToSave | null> {
@@ -103,13 +88,7 @@ export async function chooseLookToSave(input: {
     title: input.title,
     action: input.action,
     name: input.name,
-    entries: savableTree(project.timeline, project.layout),
-    elements: project.layout.elements
-      .filter((element) => element.type !== 'playfield')
-      .map((element) => ({
-        id: element.id,
-        name: element.name ?? ELEMENT_TYPE_INFO[element.type].name,
-      })),
+    entries: savableTree(project.timeline),
     preview: (picked) => worked(project, now, context, picked, catalogue).preview,
   });
   if (choice === null) return null;

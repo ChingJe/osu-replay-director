@@ -13,6 +13,14 @@ import { defaultOptions } from '../styles/option-schema.ts';
 import type { OptionValues } from '../styles/option-schema.ts';
 import { resolveStyle } from '../styles/registry.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
+import type { EditTimeline, ElementClip } from './edit-timeline.ts';
+
+/** Every element clip of the time line, track by track (enabled or not). */
+export function elementClipsOf(timeline: Pick<EditTimeline, 'video'>): ElementClip[] {
+  return timeline.video.flatMap((track) =>
+    track.clips.filter((clip): clip is ElementClip => clip.kind === 'element'),
+  );
+}
 
 /** The parts of an element clip that make its look. */
 export interface ElementLook {

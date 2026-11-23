@@ -1,14 +1,14 @@
 /**
  * The state of the studio, without its DOM: the project being edited with its undo history, the
  * edit in progress (a drag shows live and becomes one step of the history when it ends, or is
- * taken back with Esc), and what is selected (an element of the layout; clips, tracks, a gap or a
- * transition of the time line). Everything that changes the project goes through here, so that
+ * taken back with Esc), and what is selected (clips, tracks, a gap or a transition of the time
+ * line). Everything that changes the project goes through here, so that
  * every edit can be undone and the views are told. Edits of the time line are `TimelineEdit`s
  * applied by `applyEdit`; a refused one leaves the project as it was and says why in the status
  * line.
  */
 
-import { applyEdit, clipEnd, layoutAfterClipsLeft, reconcileElementClips } from '@ord/core/edit';
+import { applyEdit, clipEnd } from '@ord/core/edit';
 import type {
   AudioClip,
   EditContext,
@@ -81,11 +81,11 @@ export type EditInput = Readonly<TimelineEdit> | readonly Readonly<TimelineEdit>
  * refusing all, the label that of the first.
  */
 function applyInput(base: StudioProject, input: EditInput, context: EditContext): EditResult {
-  if ('op' in input) return applyEdit(base.timeline, base.layout, input, context);
+  if ('op' in input) return applyEdit(base.timeline, input, context);
   let first: (EditResult & { ok: true }) | null = null;
   let timeline = base.timeline;
   for (const edit of input) {
-    const next = applyEdit(timeline, base.layout, edit, context);
+    const next = applyEdit(timeline, edit, context);
     if (!next.ok) return next;
     timeline = next.timeline;
     first ??= next;
@@ -96,10 +96,7 @@ function applyInput(base: StudioProject, input: EditInput, context: EditContext)
 export class StudioState {
   /** The project while an edit is in progress; null otherwise. */
   private draft: { project: StudioProject; label: string | null } | null = null;
-  private selectedElement: string | null = null;
   private selection: TimelineSelection = NO_SELECTION;
-  /** Which of the two was selected last: what Del acts on. */
-  private last: 'element' | 'clip' = 'element';
   private message: string | null = null;
   /** How many edits were refused and how many drags or edits ended: panels draw again on each. */
   private refusals = 0;
@@ -161,24 +158,9 @@ export class StudioState {
     return { ...project, inOut: this.marks, loudness: this.stored };
   }
 
-  /**
-   * Whether the element or something of the timeline (clips, tracks, a gap or a transition) was
-   * selected last (null: nothing is selected).
-   */
-  get lastSelected(): 'element' | 'clip' | null {
-    const timeline = this.hasSelection;
-    if (this.last === 'clip' && timeline) return 'clip';
-    if (this.selectedElement !== null) return 'element';
-    return timeline ? 'clip' : null;
-  }
-
   /** The project as shown: with the edit in progress, if any. */
   get project(): StudioProject {
     return this.withMarks(this.draft?.project ?? this.history.current);
-  }
-
-  get layout(): StudioProject['layout'] {
-    return this.project.layout;
   }
 
   get timeline(): EditTimeline {
@@ -197,10 +179,6 @@ export class StudioState {
 
   get dragging(): boolean {
     return this.draft !== null;
-  }
-
-  get element(): string | null {
-    return this.selectedElement;
   }
 
   /** The clip selected last; null for none. */
@@ -264,30 +242,17 @@ export class StudioState {
     this.notify('message');
   }
 
-  /** Selects the element `id` (null: none); the clip selection stays. */
-  selectElement(id: string | null): void {
-    if (id !== null) this.last = 'element';
-    if (id === this.selectedElement) return;
-    this.selectedElement = id;
-    this.notify('selection');
-  }
-
   /** Selects the clip `id` of the time line alone (null: none). */
   selectClip(id: string | null): void {
     this.select(id === null ? NO_SELECTION : { ...NO_SELECTION, clips: [id] });
   }
 
   /**
-   * Selects nothing, neither an element of the layout nor anything of the time line (a click on
-   * an empty place, Esc): what the inspector shows is then the project.
+   * Selects nothing of the time line (a click on an empty place, Esc): what the inspector shows is
+   * then the project.
    */
   deselectAll(): void {
-    const hadElement = this.selectedElement !== null;
-    this.selectedElement = null;
-    if (!hasAnySelected(this.selection)) {
-      if (hadElement) this.notify('selection');
-      return;
-    }
+    if (!hasAnySelected(this.selection)) return;
     this.selection = NO_SELECTION;
     this.notify('selection');
   }
@@ -295,7 +260,6 @@ export class StudioState {
   /** Makes `selection` (what it does not name is not selected) the time line's selection. */
   select(partial: Partial<TimelineSelection>): void {
     const selection = { ...NO_SELECTION, ...partial };
-    if (hasAnySelected(selection)) this.last = 'clip';
     if (JSON.stringify(selection) === JSON.stringify(this.selection)) return;
     this.selection = selection;
     this.notify('selection');
@@ -323,55 +287,24 @@ export class StudioState {
   }
 
   /**
-   * The project with `change` made to it: its look marked as changed from its layout preset (or from the
-   * default look) unless `look` is false (an edit of the time line only), and the time line's
-   * element clips brought to a layout that changed.
-   */
-  private changed(
-    base: StudioProject,
-    change: Partial<StudioProject>,
-    look: boolean,
-  ): StudioProject {
-    const next = { ...base, ...change };
-    if (look && change.edited === undefined) next.edited = true;
-    if (change.layout !== undefined && change.timeline === undefined) {
-      next.timeline = reconcileElementClips(
-        next.timeline,
-        next.layout,
-        base.layout,
-        this.context().facts.appears,
-      );
-    }
-    return next;
-  }
-
-  /**
    * Makes `change` one step of the history, called `label`. With `cardScenes`, the background
    * clips under the cards are set from those scenes' card templates (what applying a layout
-   * preset's look does), after the elements follow the layout.
+   * preset's look does).
    */
-  commit(
-    change: Partial<StudioProject>,
-    label: string,
-    look = true,
-    cardScenes?: StudioProject['scenes'],
-  ): void {
+  commit(change: Partial<StudioProject>, label: string, cardScenes?: StudioProject['scenes']): void {
     this.draft = null;
-    const base = this.history.current;
-    const next = this.changed(base, change, look);
+    const next = { ...this.history.current, ...change };
     if (cardScenes !== undefined) {
       next.timeline = timelineWithCardBackgrounds(next.timeline, cardScenes);
     }
     this.history.push(next, label);
     this.dropMissingSelection();
     this.notify('project');
-    const note = change.layout === undefined ? null : keyedNote(base, this.history.current);
-    if (note !== null) this.say(note);
   }
 
   /** Shows `change` as an edit in progress (from the committed project, not the last preview). */
-  preview(change: Partial<StudioProject>, look = true): void {
-    this.draft = { project: this.changed(this.history.current, change, look), label: null };
+  preview(change: Partial<StudioProject>): void {
+    this.draft = { project: { ...this.history.current, ...change }, label: null };
     this.notify('project');
   }
 
@@ -396,9 +329,7 @@ export class StudioState {
       this.notify('project');
       return { ok: true, label: result.label };
     }
-    // An element that lost its last clip is no longer in the video: the layout says so too.
-    const layout = layoutAfterClipsLeft(base.layout, base.timeline, result.timeline);
-    this.history.push({ ...base, layout, timeline: result.timeline }, result.label);
+    this.history.push({ ...base, timeline: result.timeline }, result.label);
     this.say(result.label);
     if (result.select !== undefined) this.selectResult(result.select, result.timeline);
     this.dropMissingSelection();
@@ -461,10 +392,8 @@ export class StudioState {
       return;
     }
     this.draft = null;
-    // What the video and its thumbnail are made of: the edited flag alone is no change.
     const made = (project: StudioProject): string =>
       JSON.stringify([
-        project.layout,
         project.theme,
         project.scenes,
         project.timeline,
@@ -512,13 +441,7 @@ export class StudioState {
 
   /** Forgets a selection the project no longer has (after an undo, a layout preset). */
   private dropMissingSelection(): void {
-    const { layout, timeline } = this.history.current;
-    if (
-      this.selectedElement !== null &&
-      !layout.elements.some((element) => element.id === this.selectedElement)
-    ) {
-      this.selectedElement = null;
-    }
+    const { timeline } = this.history.current;
     const tracks = [...timeline.video, ...timeline.audio];
     const clips = new Set(tracks.flatMap((track) => track.clips.map((clip) => clip.id)));
     const trackIds = new Set(tracks.map((track) => track.id));
@@ -549,40 +472,6 @@ export class StudioState {
     );
     return taken ? null : gap;
   }
-}
-
-/**
- * Says which clips keep a keyframed turn or opacity after the layout changed those of their
- * element (the layout's value goes only into properties without keyframes); null when none.
- */
-function keyedNote(before: StudioProject, after: StudioProject): string | null {
-  const was = new Map(before.layout.elements.map((element) => [element.id, element]));
-  let kept = 0;
-  for (const element of after.layout.elements) {
-    const old = was.get(element.id);
-    if (old === undefined) continue;
-    const turned = old.rotation !== element.rotation;
-    const faded = old.opacity !== element.opacity;
-    if (!turned && !faded) continue;
-    for (const track of after.timeline.video) {
-      for (const clip of track.clips) {
-        const own =
-          (clip.kind === 'element' && clip.elementId === element.id) ||
-          (clip.kind === 'playfield' && element.type === 'playfield');
-        if (!own) continue;
-        const { transform } = clip;
-        if (
-          (turned && transform.rotation.keys.length > 0) ||
-          (faded && transform.opacity.keys.length > 0)
-        ) {
-          kept++;
-        }
-      }
-    }
-  }
-  return kept === 0
-    ? null
-    : `${kept} clip${kept === 1 ? ' keeps its' : 's keep their'} keyframed turn or opacity: the layout's value does not reach it`;
 }
 
 /** `timeline` with the groups' collapsed flags of `source`. */

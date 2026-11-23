@@ -16,6 +16,7 @@ import type { LayoutRect, SceneChoice, SceneData, SceneKind } from '@ord/core';
 import { timelineEnd } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts } from '@ord/core/edit';
 import { assetName, hasAsset, knownAssets, layoutAssets } from '../../assets/asset-catalogue.ts';
+import { elementClipsOf } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { windowAssetMedia } from '../../render/media/asset-media.ts';
 import type { PlayParts } from '../../playback/playback-setup.ts';
@@ -471,23 +472,25 @@ export class PreviewHost {
 
   /** The video's look and the files of its elements, and which of them the library lacks. */
   private lookOf(): {
-    layout: PreviewProject['layout'];
     timeline: EditTimeline;
     assets: ReturnType<typeof layoutAssets>;
     absent: Set<string>;
   } {
-    const { layout, timeline } = this.config.state;
-    const assets = layoutAssets({ layout, scenes: this.sceneLooks() }, knownAssets(), timeline);
+    const { timeline } = this.config.state;
+    const assets = layoutAssets(
+      { clips: elementClipsOf(timeline), scenes: this.sceneLooks() },
+      knownAssets(),
+      timeline,
+    );
     const absent = new Set(assets.filter((asset) => !hasAsset(asset.sha256)).map((a) => a.sha256));
-    return { layout, timeline, assets, absent };
+    return { timeline, assets, absent };
   }
 
   private projectOf(): PreviewProject {
     const { state } = this.config;
-    const { layout, timeline, assets, absent } = this.lookOf();
+    const { timeline, assets, absent } = this.lookOf();
     return {
       timeline,
-      layout,
       theme: projectTheme(state.project, this.config.prefs()),
       sceneLooks: this.sceneLooks(),
       assets,
@@ -517,12 +520,10 @@ export class PreviewHost {
 
   private mixProject(): MixProject {
     const prefs = this.config.prefs();
-    const { layout, timeline, assets, absent } = this.lookOf();
+    const { timeline, assets, absent } = this.lookOf();
     return {
       timeline,
       facts: this.config.facts,
-      layout,
-      assets,
       frameMs: 1000 / prefs.export.video.fps,
       offline: absent,
       solo: this.config.solo(),

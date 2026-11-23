@@ -15,7 +15,7 @@
  * the target from a guess made of the song alone, and the sound ramps to each new gain.
  */
 
-import type { AssetRef, GameEvent, VideoLayout } from '@ord/core';
+import type { GameEvent } from '@ord/core';
 import { EXPORT_SAMPLE_RATE } from '@ord/core';
 import { timelineEnd } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts } from '@ord/core/edit';
@@ -71,8 +71,6 @@ export interface MixPlay {
 export interface MixProject {
   readonly timeline: Readonly<EditTimeline>;
   readonly facts: Readonly<PlayFacts>;
-  readonly layout: Readonly<VideoLayout>;
-  readonly assets: readonly AssetRef[];
   readonly frameMs: number;
   /** The hashes of the files the library lacks. */
   readonly offline: ReadonlySet<string>;
@@ -175,7 +173,6 @@ export class PreviewMix {
         const project = this.project();
         return {
           timeline: project.timeline,
-          layout: project.layout,
           offline: project.offline,
           media: hasMediaSounds(project.timeline),
         };
@@ -376,7 +373,7 @@ export class PreviewMix {
     try {
       const sounds = this.soundsOf();
       const media = await mixMediaOf(
-        { timeline: project.timeline, look: { layout: project.layout, assets: project.assets } },
+        { timeline: project.timeline },
         project.offline,
         this.media,
       );
@@ -416,7 +413,7 @@ export class PreviewMix {
     const total = timelineEnd(project.timeline);
     const sounds = this.soundsOf();
     const media = await mixMediaOf(
-      { timeline: project.timeline, look: { layout: project.layout, assets: project.assets } },
+      { timeline: project.timeline },
       project.offline,
       this.media,
     );
@@ -431,8 +428,6 @@ export class PreviewMix {
       const plan = mixPlanOf({
         timeline: project.timeline,
         facts: project.facts,
-        layout: project.layout,
-        assets: project.assets,
         frameMs: project.frameMs,
         offline: project.offline,
         sounds,
@@ -526,8 +521,6 @@ export class PreviewMix {
     const plan = mixPlanOf({
       timeline: project.timeline,
       facts: project.facts,
-      layout: project.layout,
-      assets: project.assets,
       frameMs: project.frameMs,
       offline: project.offline,
       sounds,

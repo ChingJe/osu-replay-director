@@ -3,7 +3,7 @@
  * (`PlanRenderer`: the time line's `framePlanAt` through the compositor), on a canvas of its own at
  * the video's size, which the monitor shows. It is made once for a playback and follows the
  * project: an edit that changes only what the plan says (the clips) goes into the renderer in
- * place, one that changes the parts (the layout, the theme, the scenes, the files) makes them
+ * place, one that changes the parts (the theme, the scenes, the files; the looks of the clips are the time line's) makes them
  * again. The playbacks it draws from are kept across that, so an edit while the video plays does
  * not start the plays over.
  *
@@ -20,7 +20,6 @@ import type {
   SceneData,
   SceneChoice,
   SceneKind,
-  VideoLayout,
 } from '@ord/core';
 import { clipLayers } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts } from '@ord/core/edit';
@@ -43,7 +42,6 @@ export const QUICK_WARM_SECONDS = 1.5;
 /** What of the project the picture is drawn from. */
 export interface PreviewProject {
   readonly timeline: EditTimeline;
-  readonly layout: VideoLayout;
   readonly theme: Readonly<ComponentTheme>;
   readonly sceneLooks: Readonly<Record<SceneKind, SceneChoice>>;
   readonly assets: readonly AssetRef[];
@@ -125,7 +123,6 @@ export class PreviewRenderer {
       play: input.play,
       look: input.look,
       size: input.size,
-      layout: input.project.layout,
       theme: input.project.theme,
     });
     return new PreviewRenderer(input, game);
@@ -251,19 +248,11 @@ export class PreviewRenderer {
       return;
     }
     this.plan?.dispose();
-    // The playfield is where the layout puts it before the parts' boxes are worked out.
-    this.game.setVideo({
-      layout: {
-        ...project.layout,
-        elements: project.layout.elements.filter((element) => element.type === 'playfield'),
-      },
-      theme: project.theme,
-    });
+    // The playfield is where the renderer puts it before the parts' boxes are worked out.
+    this.game.setVideo({ theme: project.theme });
     const planProject: PlanProject = {
       timeline: project.timeline,
-      layout: project.layout,
       theme: project.theme,
-      assets: project.assets,
       absent: project.absent,
       offline: project.offline,
       scenes: looks,
@@ -366,12 +355,11 @@ export class PreviewRenderer {
 
 /**
  * What the parts and the compositor of a project depend on besides its clips, as a string to
- * compare: the layout, the theme, the scenes' looks and the files (which a project made again
+ * compare: the theme, the scenes' looks and the files (which a project made again
  * from the studio's state holds in new objects, so they are compared by what they say).
  */
 function lookKey(project: PreviewProject): string {
   return JSON.stringify([
-    project.layout,
     project.theme,
     Object.entries(project.sceneLooks).map(([kind, look]) => [kind, look.styleId, look.options]),
     project.assets.map((asset) => asset.sha256),

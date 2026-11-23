@@ -60,7 +60,6 @@ function dryRun(
   if (item.kind === 'project') {
     const result = applyEdit(
       base.timeline,
-      base.layout,
       projectMediaEdit(item.item, options),
       state.editContext(),
     );
@@ -102,7 +101,6 @@ export function previewItemOnTimeline(
     const preview = previewTimelineDrop({
       state,
       params: context.params,
-      scene: context.scene,
       kinds: [kindOfItem(drag.item)],
       pointed,
       at,
@@ -155,7 +153,5 @@ export function previewItemOnMonitor(
     return { text, denied: false, box: droppedBox(point, shape ?? LANDSCAPE, 0) };
   }
   const plan = planElement(state, item, { ...context, drop: null, point });
-  const element =
-    typeof plan === 'string' ? undefined : plan.layout.elements.find((e) => e.id === plan.id);
-  return { text, denied: false, box: element?.rect ?? null };
+  return { text, denied: false, box: typeof plan === 'string' ? null : plan.box };
 }

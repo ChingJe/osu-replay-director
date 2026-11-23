@@ -5,7 +5,7 @@
  * where it places itself (the skin's elements and the countdown; see `placement.ts`).
  *
  * Adding a style is a module that draws it (a `HudElement`) and one line below; core lists the
- * style and its options. An element whose style the renderer does not draw (a layout preset made
+ * style and its options. A look whose style the renderer does not draw (a layout preset made
  * by a newer version) is drawn in its type's default style with its default options, with
  * core's warning (`resolveStyle`); one whose type has no style drawn is left out, with a
  * warning too.
@@ -26,12 +26,12 @@ import type {
   LayoutRect,
   OptionValue,
   OptionValues,
-  PlacedElement,
   StyleDefinition,
   StyleRegistry,
   StyledType,
   StyleWarning,
 } from '@ord/core';
+import type { ElementLook } from '@ord/core/edit';
 import type { AssetMedia } from '../media/asset-media.ts';
 import { currentStyles, installedPacks } from '../pack/installed-packs.ts';
 import { PackElement } from '../pack/pack-element.ts';
@@ -226,25 +226,25 @@ export interface ResolvedHudStyle {
 }
 
 /**
- * The style `element` is drawn in (see the module's notes), or the warning that it is not
+ * The style `look` is drawn in (see the module's notes), or the warning that it is not
  * drawn at all.
  */
 export function resolveHudStyle(
-  element: Readonly<PlacedElement>,
+  look: Readonly<ElementLook>,
 ): ResolvedHudStyle | { readonly warning: StyleWarning } {
-  const { style, warning } = resolveStyle(drawnWithPacks().drawn, element.type, element.styleId);
+  const { style, warning } = resolveStyle(drawnWithPacks().drawn, look.type, look.styleId);
   if (style === null) return { warning: warning! };
-  const options = resolveOptions(style.options, warning === null ? element.options : {}).values;
+  const options = resolveOptions(style.options, warning === null ? look.options : {}).values;
   return { id: style.id, style: hudStyleOf(style.id)!, options, warning };
 }
 
 /**
- * The box `element` has in its style's own place and size (what a clip with no rectangle of its
- * own gets), without making the element; null for a style that places itself (the skin's), whose
+ * The box `look` has in its style's own place and size (what a clip with no rectangle of its
+ * own gets), without making the part; null for a style that places itself (the skin's), whose
  * box depends on the skin, or one that is not drawn.
  */
-export function styleDefaultBox(element: Readonly<PlacedElement>): LayoutRect | null {
-  const resolved = resolveHudStyle(element);
+export function styleDefaultBox(look: Readonly<ElementLook>): LayoutRect | null {
+  const resolved = resolveHudStyle(look);
   if (!('style' in resolved) || resolved.style.placement === 'anchored') return null;
   return { ...resolved.style.defaultBox };
 }

@@ -74,16 +74,9 @@ function createPanel(ctx: PlayContext, setup: PlaybackSetup): PlayerPanel {
   });
 }
 
-/** The boxes drawn of the elements without a rect of their own, as the edits need them. */
+/** The boxes drawn of the looks without a rect of their own (by look key), and the playfield's, as the edits need them. */
 function studioBoxes(ctx: PlayContext): ReadonlyMap<string, LayoutRect> {
-  const boxes = new Map<string, LayoutRect>();
-  const layout = ctx.project.video.layout;
-  const playfield = layout.elements.find((element) => element.type === 'playfield');
-  const drawn = ctx.controller.current?.renderer.elementBoxes(playfield?.id ?? 'playfield');
-  for (const [id, box] of drawn ?? []) boxes.set(id, box);
-  const box = playfield === undefined ? undefined : boxes.get(playfield.id);
-  if (box !== undefined) boxes.set('playfield', box);
-  return boxes;
+  return ctx.controller.current?.renderer.elementBoxes() ?? new Map();
 }
 
 /** Auto's cursor menu and options, regenerating the play on every change. */
@@ -308,11 +301,7 @@ export function showLoadedPlayback(
       music: ctx.music.volume,
       effects: result.bank.volume,
     }),
-    () =>
-      controller.current?.renderer.drawnElements(
-        project.video.layout.elements.find((element) => element.type === 'playfield')?.id ??
-          'playfield',
-      ) ?? [],
+    () => controller.current?.renderer.drawnElements() ?? [],
     ctx.signal,
   );
   if (resume?.studio) {

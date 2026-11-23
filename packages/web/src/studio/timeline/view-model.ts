@@ -9,7 +9,6 @@ import type { PlayFacts } from '@ord/core/edit';
 import type { MediaSource } from '../media/media-status.ts';
 import type { TimelineSelection } from '../../project/studio-state.ts';
 import type { PointSelection } from './audio-view.ts';
-import type { ElementNames } from './labels.ts';
 import type { KeyViewModel } from './key-view.ts';
 import type { OpenKeys } from './model.ts';
 import type { MarkerKind } from '../../playback/timeline-markers.ts';
@@ -41,7 +40,6 @@ export interface ViewModel extends KeyViewModel {
   readonly end: number;
   /** The video times on screen, with a screen's width around them (the ruler is drawn for it). */
   readonly visible: Span;
-  readonly elements: ElementNames;
   /** The natural length and the end of the entrance of the style a card is drawn in; null for none. */
   readonly sceneTiming: (kind: SceneKind) => { natural: number; settle: number } | null;
   /** The library's files: which are missing and how long they play. */

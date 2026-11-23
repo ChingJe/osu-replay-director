@@ -5,7 +5,7 @@
  */
 
 import type { AudioClip, AudioTrack, GameStems, TimelineEdit } from '@ord/core/edit';
-import { commitVideoLoop, isLinkedVideoSound } from '../../project/loop-link.ts';
+import { commitSoundLoop, linkedVideoOf } from '../../project/loop-link.ts';
 import { createSwitch } from '../../ui/switch.ts';
 import { formRow, numberField } from '../../ui/options-form.ts';
 import { formatTenths } from '../../ui/time-format.ts';
@@ -51,10 +51,11 @@ export function soundRows(ctx: PanelContext, clip: AudioClip): HTMLElement[] {
           checked: clip.loop,
           // The sound of a video loops with its pictures: the same step changes all of them. A
           // sound with no picture linked to it only changes itself.
-          onChange: (loop) =>
-            clip.source.kind === 'element' && isLinkedVideoSound(state.timeline, clip)
-              ? commitVideoLoop(state, clip.source.elementId, loop)
-              : state.edit(set({ loop })),
+          onChange: (loop) => {
+            const video = linkedVideoOf(state.timeline, clip);
+            if (video === null) state.edit(set({ loop }));
+            else commitSoundLoop(state, video, loop);
+          },
         }),
       ),
     );

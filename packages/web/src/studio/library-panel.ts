@@ -2,17 +2,15 @@
  * The studio's library, beside the monitor, in four tabs:
  * - **Layouts**: the built-in presets and the user's layout presets, each a whole look in one
  *   click (see `layouts-tab.ts`).
- * - **Elements**: elements of the user's own (text, a picture, a video), and the
- *   built-in elements the video does not show (hidden, or left out by a layout preset), to add: a click
- *   selects a row; a double click, its plus button or Enter adds it where the rules put it, a drag
- *   puts it on a track of the timeline.
+ * - **Elements**: text, and the element types the time line has no clip of ("Not in the
+ *   video"), to add: a click selects a row; a double click, its plus button or Enter adds a track
+ *   with a clip of it where the rules put it, a drag puts it on a track of the timeline.
  * - **Media**: the files the project uses (pictures, videos and sound files; a missing one is
  *   red), with buttons to add pictures, videos and sound files to the timeline.
  * - **Transitions**: the transitions to drag onto a clip's edge or a cut (see `transitions-tab.ts`).
  */
 
 import { ELEMENT_TYPE_INFO } from '@ord/core';
-import type { PlacedElement, VideoScene } from '@ord/core';
 import { el } from '../dom.ts';
 import { keepingOpenMenu } from '../ui/dropdown.ts';
 import { icon } from '../ui/icons.ts';
@@ -21,7 +19,7 @@ import { addBeatmapVideo, describeAdded } from './beatmap-video.ts';
 import type { BeatmapVideoFile } from './beatmap-video-import.ts';
 import { addAndReport } from './library-add.ts';
 import type { LibraryItem } from './library-add.ts';
-import { addableRows } from '../project/layout-edit.ts';
+import { addableTypes } from '../project/element-clips.ts';
 import { MediaTab } from './media/media-tab.ts';
 import { projectMediaParams } from './media/project-media-params.ts';
 import { LayoutsTab } from './layouts-tab.ts';
@@ -44,10 +42,6 @@ const TABS: readonly { readonly value: Tab; readonly label: string }[] = [
 
 export interface LibraryConfig extends Omit<LayoutsTabConfig, 'changed'> {
   readonly state: StudioState;
-  /** The scene the monitor shows: elements the user adds go into it. */
-  scene(): VideoScene;
-  /** The style name of an element, for the layers. */
-  styleName(element: Readonly<PlacedElement>): string;
   /** The playhead, video ms: new sound clips start there. */
   playhead(): number;
   /** Zooms the timeline to show the whole video. */
@@ -179,7 +173,6 @@ export class LibraryPanel {
       this.config.state,
       item,
       {
-        scene: this.config.scene(),
         playhead: this.config.playhead(),
         drop: null,
         params: projectMediaParams(this.config.state, this.config.prefs()),
@@ -298,16 +291,16 @@ export class LibraryPanel {
     // Pictures and videos come from the Media tab; text is the one element made from nothing.
     const customs = [
       this.addable(
-        { kind: 'custom', type: 'text' },
+        { kind: 'element', type: 'text' },
         { 'data-add-custom': 'text' },
         ELEMENT_TYPE_INFO.text.name,
       ),
     ];
-    const rows = addableRows(state.layout).map((row) =>
+    const rows = addableTypes(state.timeline).map((type) =>
       this.addable(
-        row.kind === 'builtin' ? { kind: 'builtin', id: row.id } : { kind: 'type', type: row.type },
-        { 'data-add': row.type },
-        ELEMENT_TYPE_INFO[row.type].name,
+        { kind: 'element', type },
+        { 'data-add': type },
+        ELEMENT_TYPE_INFO[type].name,
       ),
     );
     return [
@@ -321,7 +314,7 @@ export class LibraryPanel {
         { id: 'elements-hidden', title: 'Not in the video', count: rows.length },
         rows.length > 0
           ? rows
-          : [el('p', { class: 'studio-empty', text: 'Every built-in element is in the video.' })],
+          : [el('p', { class: 'studio-empty', text: 'Every element is in the video.' })],
       ),
     ];
   }

@@ -3,19 +3,19 @@
  * studio's project, and the player's settings for what a project does not keep), and the look a
  * layout preset's parts give.
  *
- * A project keeps the layout, the theme, the scenes, the skin and how the gameplay looks, the time
- * line, the thumbnail and the YouTube text; Auto's cursor and the video export settings are the
+ * A project keeps the theme, the scenes, the skin and how the gameplay looks, the time line (whose
+ * element clips carry their own looks), the thumbnail and the YouTube text; Auto's cursor and the video export settings are the
  * player's settings, so applying a layout preset sets those there, as the player's own menus do.
  * No volume the user listens at is among them: the mix is the project's (the time line rules).
  */
 
 import {
+  DEFAULT_PRESET_TRACKS,
   DEFAULT_SKIN_ID,
   LAYOUT_PRESET_FORMAT,
   LAYOUT_PRESET_FORMAT_VERSION,
   LAYOUT_PRESET_PARTS,
   classicThemeWithAccent,
-  resolveLayout,
   resolveSceneLooks,
   layoutPresetWithParts,
   packStyleIds,
@@ -31,10 +31,10 @@ import type {
 } from '@ord/core';
 import {
   applyTimelineRules,
-  reconcileElementClips,
+  everythingSelected,
+  layLayoutPresetTracks,
+  layoutPresetTracksOf,
   timelineRulesOf,
-  withCategoryFolders,
-  withLayoutPresetTracks,
   withoutLayoutPresetTracks,
 } from '@ord/core/edit';
 import type { EditContext } from '@ord/core/edit';
@@ -49,25 +49,32 @@ import { currentStyles, installedPacks } from '../render/pack/installed-packs.ts
 export interface LookSources {
   readonly project: Pick<
     StudioProject,
-    'layout' | 'theme' | 'scenes' | 'skinId' | 'gameplay' | 'timeline' | 'thumbnail' | 'youtube'
+    'theme' | 'scenes' | 'skinId' | 'gameplay' | 'timeline' | 'thumbnail' | 'youtube'
   >;
   readonly prefs: Pick<Prefs, 'auto' | 'export'>;
+  /** The project's frame length, ms (the tracks' anchors are rounded to it). */
+  readonly frameMs: number;
   /** The name of the skin the video is drawn with; null when it is not known (yet). */
   readonly skinName: string | null;
 }
 
 /**
- * Every part of the look as it is now (the skin only when its name is known). The layout and the
+ * Every part of the look as it is now (the skin only when its name is known). The tracks and the
  * scenes are what the project names, a style of a removed pack included (as the project keeps
  * them until it is opened again): the preset keeps what the project says.
  */
 export function currentParts(sources: LookSources): LayoutPresetParts {
   const { project, prefs, skinName } = sources;
   const parts: LayoutPresetParts = structuredClone({
-    layout: project.layout,
     theme: projectTheme(project, prefs),
     scenes: project.scenes,
     timeline: timelineRulesOf(project.timeline, prefs.export.timeline),
+    tracks: layoutPresetTracksOf({
+      timeline: project.timeline,
+      selection: everythingSelected(project.timeline),
+      keepKeyframes: true,
+      context: { frameMs: sources.frameMs },
+    }).tracks,
     cursor: { auto: prefs.auto.cursor },
     export: {
       video: prefs.export.video,
@@ -96,13 +103,11 @@ export function projectScenesOf(scenes: NonNullable<LayoutPresetParts['scenes']>
 }
 
 /** The part of a project's look, besides its scenes, that a layout preset's parts give. */
-export type LookFromParts = Partial<
-  Pick<StudioProject, 'layout' | 'theme' | 'thumbnail' | 'youtube'>
->;
+export type LookFromParts = Partial<Pick<StudioProject, 'theme' | 'thumbnail' | 'youtube'>>;
 
 /**
- * The layout, theme (none of its own when it is the classic theme with the settings' accent),
- * thumbnail and YouTube text that `parts` give; nothing for a part it does not have. Shared by
+ * The theme (none of its own when it is the classic theme with the settings' accent), thumbnail
+ * and YouTube text that `parts` give; nothing for a part it does not have. Shared by
  * applying a layout preset to a project and by a new project starting from one.
  */
 export function lookFromParts(
@@ -110,9 +115,6 @@ export function lookFromParts(
   prefs: Pick<Prefs, 'export'>,
 ): LookFromParts {
   const look: LookFromParts = {};
-  if (parts.layout !== undefined) {
-    look.layout = resolveLayout(structuredClone(parts.layout), currentStyles()).layout;
-  }
   if (parts.theme !== undefined) {
     const classic = classicThemeWithAccent(prefs.export.accent);
     look.theme = sameData(parts.theme, classic) ? null : structuredClone(parts.theme);
@@ -123,59 +125,43 @@ export function lookFromParts(
 }
 
 /**
- * What applying the parts of `parts` changes of `project`: the layout (the time line's element
- * clips follow it, `reconcileElementClips`; with the layout preset's tracks they are replaced by them,
- * the structure tracks, the sound of the play and the cards and the user's cuts of the play staying),
- * the theme (none of its own when it is the classic theme with the settings' accent), the scenes, the
- * time line's cards, failure screen and music, the thumbnail (whose data it
- * shows stays the project's) and the YouTube text.
+ * What applying the parts of `parts` changes of `project`: the time line's element and sound
+ * tracks when the layout preset has tracks (they are replaced by them, the structure tracks, the
+ * sound of the play and the cards and the user's cuts of the play staying; without a tracks part
+ * the elements are not touched), the theme (none of its own when it is the classic theme with the
+ * settings' accent), the scenes, the time line's cards, failure screen and music, the thumbnail
+ * (whose data it shows stays the project's) and the YouTube text.
  */
 export function projectFromParts(
   parts: Readonly<LayoutPresetParts>,
-  project: Pick<StudioProject, 'timeline' | 'layout'>,
+  project: Pick<StudioProject, 'timeline'>,
   prefs: Pick<Prefs, 'export'>,
   context: EditContext,
   warn: (message: string) => void = (message) => console.warn(message),
 ): Partial<StudioProject> {
   const change: Partial<StudioProject> = lookFromParts(parts, prefs);
   let timeline = project.timeline;
-  const layout = change.layout ?? project.layout;
   if (parts.tracks !== undefined) {
-    // The tracks of the layout preset come in place of the element and sound tracks (below), so the
-    // old ones are taken out first: they refer to the layout the project had.
+    // The tracks of the layout preset come in place of the element and sound tracks (below), so
+    // the old ones are taken out first.
     timeline = withoutLayoutPresetTracks(timeline);
-  } else if (change.layout !== undefined) {
-    // The tracks of the elements the layout no longer has take their folders with them when
-    // they were its last; the new ones get a folder again, as a new time line has them.
-    const reconciled = reconcileElementClips(
-      timeline,
-      change.layout,
-      project.layout,
-      context.facts.appears,
-    );
-    timeline = withCategoryFolders(reconciled, timeline, change.layout);
   }
   if (parts.timeline !== undefined) {
-    const applied = applyTimelineRules(timeline, layout, parts.timeline, context);
+    const applied = applyTimelineRules(timeline, parts.timeline, context);
     if (applied.ok) timeline = applied.timeline;
     else warn(`The layout preset's cards and failure screen were not applied: ${applied.reason}`);
   }
   if (parts.tracks !== undefined) {
     try {
-      const laid = withLayoutPresetTracks(timeline, parts.tracks, layout, context.facts.appears);
+      const laid = layLayoutPresetTracks(timeline, parts.tracks, context.facts.appears);
       timeline = laid.timeline;
       for (const note of layingNotes(laid)) warn(note);
     } catch (error) {
       if (!(error instanceof RangeError)) throw error;
-      // The cards and rules applied above stay; the elements, with the tracks that were to
-      // replace the old ones, have the tracks a new time line gives them.
-      const bare = { ...layout, elements: layout.elements.filter((e) => e.type === 'playfield') };
-      const before = timeline;
-      timeline = withCategoryFolders(
-        reconcileElementClips(timeline, layout, bare, context.facts.appears),
-        before,
-        layout,
-      );
+      // The cards and rules applied above stay; the elements have the tracks the default look
+      // gives them.
+      timeline = layLayoutPresetTracks(timeline, DEFAULT_PRESET_TRACKS, context.facts.appears)
+        .timeline;
       warn(
         `The layout preset's tracks were not applied (${error.message}); the elements have their default tracks.`,
       );
@@ -262,7 +248,7 @@ export function layoutPresetSavedTo(
   );
 }
 
-/** The installed packs the layout and scenes of `parts` use (a style that is not installed is left out). */
+/** The installed packs the saved clips and scenes of `parts` use (a style that is not installed is left out). */
 export function installedPacksUsedBy(parts: Readonly<LayoutPresetParts>): LayoutPresetStylePack[] {
   const used = packStyleIds(parts);
   return installedPacks()

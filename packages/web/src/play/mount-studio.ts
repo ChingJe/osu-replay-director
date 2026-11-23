@@ -155,10 +155,8 @@ export function mountStudio(host: StudioHost): Studio {
       controller.current?.renderer.setVideo(
         projectVideoLook(project.project, host.videoPrefs(), made?.timing),
       ),
-    boxes: (): ReadonlyMap<string, LayoutRect> => {
-      const playfield = project.layout.elements.find((element) => element.type === 'playfield');
-      return controller.current?.renderer.elementBoxes(playfield?.id ?? 'playfield') ?? new Map();
-    },
+    boxes: (): ReadonlyMap<string, LayoutRect> =>
+      controller.current?.renderer.elementBoxes() ?? new Map(),
     range,
     facts,
     parts: () => setup.parts(),

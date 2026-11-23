@@ -8,14 +8,20 @@
  * text) is asked of a {@link PickSurface}, which the renderer's side implements.
  */
 
-import type { ElementType, LayoutRect } from '@ord/core';
+import type { LayoutRect } from '@ord/core';
 import { clipLayers } from '@ord/core/edit';
-import type { ClipLayer, EditTimeline, FramePlan, Placement, VideoClip } from '@ord/core/edit';
+import type {
+  ClipLayer,
+  EditTimeline,
+  ElementClipType,
+  FramePlan,
+  Placement,
+  VideoClip,
+} from '@ord/core/edit';
 import { apply, invert, placementMap } from '../../geometry/affine.ts';
 import type { Affine } from '../../geometry/affine.ts';
 import { REFERENCE_FRAME, boxOfPlay, centreOf } from '../../geometry/layer-place.ts';
 import { clipName, clipTag } from '../timeline/labels.ts';
-import type { ElementNames } from '../timeline/labels.ts';
 import { trackLabel } from '../timeline/model.ts';
 
 export interface Point {
@@ -32,23 +38,23 @@ export type PickShape = 'box' | 'alpha' | 'text';
 /** The content a picture or text shows, asked at the points a click or a pointer move reaches. */
 export interface PickSurface {
   /**
-   * The opacity (0–1) of the picture or video the element `query.elementId` shows `query.clock` ms
+   * The opacity (0–1) of the picture or video the clip `query.clipId` shows `query.clock` ms
    * into its file, at (`x`, `y`) of its box (reference pixels from the top left; the box is
    * `width`×`height`); null when it cannot say (the picture is not loaded): the whole box then
    * counts.
    */
   alphaAt(query: AlphaQuery): number | null;
   /**
-   * The lines of the text element `elementId` as drawn, in its box's own coordinates (reference
+   * The lines of the text of clip `clipId` as drawn, in its box's own coordinates (reference
    * pixels from the box's top left); null when it cannot say: the whole box then counts.
    * `onCard`: the plan has it over a card (else over the gameplay).
    */
-  textLines(elementId: string, onCard: boolean): readonly LayoutRect[] | null;
+  textLines(clipId: string, onCard: boolean): readonly LayoutRect[] | null;
 }
 
-/** Where in a picture or video element the opacity is asked. */
+/** Where in the picture or video of a clip the opacity is asked. */
 export interface AlphaQuery {
-  readonly elementId: string;
+  readonly clipId: string;
   readonly clock: number | null;
   readonly x: number;
   readonly y: number;
@@ -67,7 +73,8 @@ export interface PickTarget {
   readonly trackLabel: string;
   readonly tag: string;
   readonly kind: ClipLayer['kind'];
-  readonly elementId: string | null;
+  /** The type of the element clip it is a layer of; null for the other layers. */
+  readonly type: ElementClipType | null;
   /** Whether it is drawn over a card (else over the gameplay): what a text's lines are asked by. */
   readonly onCard: boolean;
   /** How far in its file a picture or video is, ms; null for the rest. */
@@ -100,7 +107,7 @@ export const TEXT_MARGIN = 4;
 /** How near (CSS pixels) a second click must be to the first to go a layer deeper. */
 export const SAME_SPOT = 4;
 
-const MEDIA_TYPES: readonly ElementType[] = ['image', 'video'];
+const MEDIA_TYPES: readonly ElementClipType[] = ['image', 'video'];
 
 /** The part of `box` that a crop (fractions of the box from each side) leaves. */
 export function croppedRect(
@@ -152,8 +159,6 @@ export function boundsOf(quads: readonly Quad[]): LayoutRect | null {
 export interface PickInput {
   readonly plan: FramePlan;
   readonly timeline: Readonly<EditTimeline>;
-  /** The layout's elements by id (their types, names). */
-  readonly names: ElementNames;
   /** The boxes of the layers whose clip has no `rect` (`PlanInput.resolvedRects`). */
   readonly resolvedRects: ReadonlyMap<string, LayoutRect>;
 }
@@ -183,7 +188,7 @@ function boxOfLayer(
         opacity: layer.placement.opacity,
       };
     case 'element': {
-      const box = layer.placement.rect ?? resolvedRects.get(layer.elementId);
+      const box = layer.placement.rect ?? resolvedRects.get(layer.look);
       if (box === undefined) return null;
       return { box, centre: centreOf(box), opacity: layer.placement.opacity };
     }
@@ -191,8 +196,8 @@ function boxOfLayer(
 }
 
 /** The shape that counts as being on a layer of an element of `type`. */
-function shapeOf(type: ElementType | undefined, offline: boolean): PickShape {
-  if (offline || type === undefined) return 'box';
+function shapeOf(type: ElementClipType | null, offline: boolean): PickShape {
+  if (offline || type === null) return 'box';
   if (MEDIA_TYPES.includes(type)) return 'alpha';
   return type === 'text' ? 'text' : 'box';
 }
@@ -203,7 +208,7 @@ function shapeOf(type: ElementType | undefined, offline: boolean): PickShape {
  * listed, marked `locked`, so that the monitor can still outline it.
  */
 export function pickTargets(input: PickInput): PickTarget[] {
-  const { plan, timeline, names } = input;
+  const { plan, timeline } = input;
   const clips = new Map<string, VideoClip>();
   for (const track of timeline.video) for (const clip of track.clips) clips.set(clip.id, clip);
   const targets: PickTarget[] = [];
@@ -218,18 +223,17 @@ export function pickTargets(input: PickInput): PickTarget[] {
     const { placement } = layer;
     const map = placementMap(placement, placed.centre, 1);
     const shown = croppedRect(placed.box, placement.crop);
-    const elementId = layer.kind === 'element' ? layer.elementId : null;
+    const type = layer.kind === 'element' ? layer.type : null;
     const onCard = layer.kind === 'element' && layer.data.kind === 'result';
-    const type = elementId === null ? undefined : names.get(elementId)?.type;
     targets.push({
       clipId: layer.clipId,
       track: layer.track,
       trackId: track.id,
-      name: clipName(clip, names),
+      name: clipName(clip),
       trackLabel: trackLabel('video', layer.track),
-      tag: clipTag(clip, names),
+      tag: clipTag(clip),
       kind: layer.kind,
-      elementId,
+      type,
       onCard,
       clock: layer.kind === 'element' ? layer.clock : null,
       shape: shapeOf(type, layer.kind === 'element' && layer.offline !== null),
@@ -253,10 +257,10 @@ function isOn(target: PickTarget, point: Point, surface: PickSurface): boolean {
   if (x < shown.x || x > shown.x + shown.width || y < shown.y || y > shown.y + shown.height) {
     return false;
   }
-  if (target.shape === 'box' || target.elementId === null) return true;
+  if (target.shape === 'box' || target.type === null) return true;
   if (target.shape === 'alpha') {
     const alpha = surface.alphaAt({
-      elementId: target.elementId,
+      clipId: target.clipId,
       clock: target.clock,
       x: x - box.x,
       y: y - box.y,
@@ -265,7 +269,7 @@ function isOn(target: PickTarget, point: Point, surface: PickSurface): boolean {
     });
     return alpha === null || alpha >= MIN_PICK_ALPHA;
   }
-  const lines = surface.textLines(target.elementId, target.onCard);
+  const lines = surface.textLines(target.clipId, target.onCard);
   if (lines === null) return true;
   const local = { x: x - box.x, y: y - box.y };
   return lines.some(

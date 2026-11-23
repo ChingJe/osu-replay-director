@@ -9,7 +9,8 @@
  * point through a one-pixel canvas.
  */
 
-import type { LayoutRect, PlacedElement } from '@ord/core';
+import type { LayoutRect } from '@ord/core';
+import type { ElementClip } from '@ord/core/edit';
 import type { Texture } from 'pixi.js';
 import type { AssetMedia } from '../../render/media/asset-media.ts';
 import type { AlphaQuery, PickSurface } from './monitor-pick.ts';
@@ -172,13 +173,13 @@ export function pictureSpot(
 export interface PickSurfaceHost {
   /** The window's pictures and videos (looked at, not used). */
   readonly media: Pick<AssetMedia, 'peek' | 'peekVideo'>;
-  /** The layout's elements by id, now. */
-  element(id: string): Readonly<PlacedElement> | undefined;
-  /** The renderer's lines of the text element `id` over a card or the gameplay (`GameRenderer.textLines`). */
-  textLines(id: string, onCard: boolean): LayoutRect[] | null;
+  /** The element clip `clipId` of the project, now. */
+  element(clipId: string): Readonly<Pick<ElementClip, 'type' | 'options'>> | undefined;
+  /** The renderer's lines of the text of clip `clipId` over a card or the gameplay. */
+  textLines(clipId: string, onCard: boolean): LayoutRect[] | null;
 }
 
-function fitOf(element: Readonly<PlacedElement>): Fit {
+function fitOf(element: Readonly<Pick<ElementClip, 'options'>>): Fit {
   const { fit } = element.options;
   return fit === 'cover' || fit === 'fill' ? fit : 'contain';
 }
@@ -186,7 +187,7 @@ function fitOf(element: Readonly<PlacedElement>): Fit {
 /** The texture an element shows `clock` ms into its file; null when none is there yet. */
 function textureOf(
   host: PickSurfaceHost,
-  element: Readonly<PlacedElement>,
+  element: Readonly<Pick<ElementClip, 'type' | 'options'>>,
   clock: number,
 ): Texture | null {
   const file = element.options.file;
@@ -200,7 +201,7 @@ function textureOf(
 export function createPickSurface(host: PickSurfaceHost): PickSurface {
   return {
     alphaAt(query) {
-      const element = host.element(query.elementId);
+      const element = host.element(query.clipId);
       if (element === undefined) return null;
       const texture = textureOf(host, element, query.clock ?? 0);
       if (texture === null) return null;

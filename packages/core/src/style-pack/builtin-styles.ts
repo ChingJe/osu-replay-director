@@ -77,26 +77,6 @@ const NATIVE_STYLES: readonly StyleDefinition[] = [
       VIDEO,
       FIT,
       toggle('loop', 'Loop', false),
-      {
-        key: 'audio',
-        kind: 'enum',
-        label: 'Sound',
-        default: 'muted',
-        choices: [
-          { value: 'muted', label: 'Muted' },
-          { value: 'mix', label: 'Mix in' },
-        ],
-      },
-      {
-        key: 'volume',
-        kind: 'number',
-        label: 'Volume',
-        default: 100,
-        min: 0,
-        max: 100,
-        step: 1,
-        unit: '%',
-      },
       // Darkens the video's own pixels (like a black layer over the video alone), unlike opacity,
       // which would let what is behind it show through.
       {

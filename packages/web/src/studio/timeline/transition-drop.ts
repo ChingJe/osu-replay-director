@@ -19,7 +19,6 @@ import type {
 import { el } from '../../dom.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { TimeAxis } from './axis.ts';
-import type { ElementNames } from './labels.ts';
 import {
   ALIGN_LABELS,
   findWindow,
@@ -140,7 +139,6 @@ export interface TransitionDropHost {
   readonly state: StudioState;
   frameMs(): number;
   pxPerMs(): number;
-  elements(): ElementNames;
   /** Draws the timeline with (or without) the drop zones. */
   showZones(on: boolean): void;
 }
@@ -170,7 +168,6 @@ export function attachTransitionDrop(grid: HTMLElement, host: TransitionDropHost
     const { track, at } = targetOf(part);
     const result = applyEdit(
       state.timeline,
-      state.layout,
       { op: 'addTransition', track, kind, durationMs: TRANSITION_DEFAULT_MS, at },
       state.editContext(),
     );
@@ -191,7 +188,6 @@ export function attachTransitionDrop(grid: HTMLElement, host: TransitionDropHost
     const where = transitionPlace(
       window,
       videoTrackName(found.track, found.trackIndex),
-      host.elements(),
     );
     const lines = [
       `${TRANSITION_NAMES[kind]} → ${where}${at.edge === 'join' ? ` · ${ALIGN_LABELS[at.align].toLowerCase()}` : ''}`,

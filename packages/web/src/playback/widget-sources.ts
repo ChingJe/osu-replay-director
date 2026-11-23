@@ -39,9 +39,9 @@ import type {
   RuleSet,
   RulesClient,
   TextValues,
-  VideoLayout,
   WidgetSources,
 } from '@ord/core';
+import type { EditTimeline } from '@ord/core/edit';
 import { call } from '../ipc.ts';
 import { apiCacheGeneration } from './api-cache.ts';
 import {
@@ -103,31 +103,34 @@ export interface WidgetSourceInput {
   leaderboard?: Readonly<LeaderboardQuery>;
 }
 
-/** What {@link readLeaderboardQuery} found: the query and what is wrong with the layout's leaderboards. */
+/** What {@link readLeaderboardQuery} found: the query and what is wrong with the time line's leaderboards. */
 interface ReadQuery {
   query: LeaderboardQuery;
   problems: string[];
 }
 
 /**
- * What the layout's leaderboard lists and how it ranks the play: the `order` and the mods filter
- * of the first leaderboard that shows in the gameplay, else of the first that shows in another
- * scene (the results); the global leaderboard by score without one. The widgets share one
- * leaderboard, so leaderboards that disagree are drawn as the first one says (`problems` says
- * so). Quiet: it can be asked on every change of the layout.
+ * What the time line's leaderboard lists and how it ranks the play: the `order` and the mods
+ * filter of the first leaderboard clip that is on (enabled, on a track that is on), by start time
+ * and, at the same start, the lower track; the global leaderboard by score without one. The
+ * widgets share one leaderboard, so leaderboards that disagree are drawn as the first one says
+ * (`problems` says so). Quiet: it can be asked on every change of the time line.
  */
-export function readLeaderboardQuery(layout: Readonly<VideoLayout>): ReadQuery {
-  const shown = layout.elements.filter(
-    (element) => element.type === 'leaderboard' && element.visible,
-  );
-  const inGameplay = (element: (typeof shown)[number]): boolean =>
-    element.scenes.includes('gameplay');
-  const queries = [
-    ...shown.filter(inGameplay),
-    ...shown.filter((element) => !inGameplay(element)),
-  ].map((element): LeaderboardQuery => ({
-    order: element.options.order === 'pp' ? 'pp' : 'score',
-    mods: modsFilterFromOptions(element.options),
+export function readLeaderboardQuery(timeline: Readonly<Pick<EditTimeline, 'video'>>): ReadQuery {
+  const shown = timeline.video
+    .flatMap((track, index) =>
+      track.disabled
+        ? []
+        : track.clips.flatMap((clip) =>
+            clip.kind === 'element' && clip.type === 'leaderboard' && !clip.disabled
+              ? [{ clip, index }]
+              : [],
+          ),
+    )
+    .sort((a, b) => a.clip.start - b.clip.start || a.index - b.index);
+  const queries = shown.map(({ clip }): LeaderboardQuery => ({
+    order: clip.options.order === 'pp' ? 'pp' : 'score',
+    mods: modsFilterFromOptions(clip.options),
   }));
   const [query = { ...DEFAULT_LEADERBOARD_QUERY }] = queries;
   const problems: string[] = [];
@@ -142,9 +145,9 @@ export function readLeaderboardQuery(layout: Readonly<VideoLayout>): ReadQuery {
   return { query, problems };
 }
 
-/** {@link readLeaderboardQuery}, with what is wrong with the layout's leaderboards on the console. */
-export function leaderboardQuery(layout: Readonly<VideoLayout>): LeaderboardQuery {
-  const { query, problems } = readLeaderboardQuery(layout);
+/** {@link readLeaderboardQuery}, with what is wrong with the time line's leaderboards on the console. */
+export function leaderboardQuery(timeline: Readonly<Pick<EditTimeline, 'video'>>): LeaderboardQuery {
+  const { query, problems } = readLeaderboardQuery(timeline);
   for (const problem of problems) console.warn(problem);
   return query;
 }

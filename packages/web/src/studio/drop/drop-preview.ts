@@ -5,7 +5,6 @@
  * lasts {@link STAND_IN_MS}, and a sound is taken to have one sound track.
  */
 
-import type { VideoScene } from '@ord/core';
 import type { StudioState } from '../../project/studio-state.ts';
 import { clipDuration } from '@ord/core/edit';
 import type { AudioClip, EditTimeline, ProjectMediaParams, VideoClip } from '@ord/core/edit';
@@ -37,8 +36,6 @@ export type TimelineDropPreview =
 export interface DropPreviewInput {
   readonly state: StudioState;
   readonly params: ProjectMediaParams;
-  /** The scene the monitor shows (the stand-in picture is an element of it). */
-  readonly scene: VideoScene;
   readonly kinds: readonly DraggedKind[];
   /** The track under the pointer; null when the pointer is not over one. */
   readonly pointed: string | null;
@@ -133,7 +130,6 @@ export function previewTimelineDrop(input: DropPreviewInput): TimelineDropPrevie
   const placing = placeStandIns(
     state,
     input.params,
-    input.scene,
     kinds.map((kind) => ({
       sound: kind === 'sound',
       durationMs: STAND_IN_MS,

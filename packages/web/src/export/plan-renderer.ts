@@ -26,22 +26,19 @@ import {
   frameKeysOf,
   goThroughFrame,
   hasMod,
-  jobElements,
   planAtFrame,
   resolveComboColours,
   subframePlans,
 } from '@ord/core';
 import type {
-  AssetRef,
   FrameKeys,
   ComponentTheme,
   LayoutRect,
   MotionBlurSettings,
   SceneData,
   SceneKind,
-  VideoLayout,
 } from '@ord/core';
-import { FramePlanner, clipLayers } from '@ord/core/edit';
+import { FramePlanner, clipLayers, elementClipFile, elementLookKey } from '@ord/core/edit';
 import type { FramePlan } from '@ord/core/edit';
 import type { EditTimeline, Layer, PlanInput, PlayFacts } from '@ord/core/edit';
 import { playedBeatmapColours } from '../playback/beatmap-overrides.ts';
@@ -55,7 +52,7 @@ import type { ElementLayers } from '../render/hud/element-layers.ts';
 import { styleDefaultBox } from '../render/hud/hud-styles.ts';
 import { MissingPicture, windowAssetMedia } from '../render/media/asset-media.ts';
 import { GameRenderer } from '../render/renderer.ts';
-import type { HudState } from '../render/types.ts';
+import type { ClipLook, HudState } from '../render/types.ts';
 import type { SceneView } from '../scenes/scene-view.ts';
 import { IDENTITY } from '../geometry/affine.ts';
 import { Compositor } from './compose/compositor.ts';
@@ -91,11 +88,8 @@ export interface PlanRenderSetup {
 /** What the time line and the look of the video are, which an edit of the project changes. */
 export interface PlanProject {
   readonly timeline: EditTimeline;
-  readonly layout: VideoLayout;
   readonly theme: Readonly<ComponentTheme>;
-  /** The files of the layout's elements (names the elements' files by hash). */
-  readonly assets: readonly AssetRef[];
-  /** The hashes of the files the library does not have: their elements draw the placeholder. */
+  /** The hashes of the files the library does not have: their clips draw the placeholder. */
   readonly absent: ReadonlySet<string>;
   /** Missing files by hash, with the name the placeholder shows (`PlanInput.offline`). */
   readonly offline: ReadonlyMap<string, string>;
@@ -133,37 +127,43 @@ export class PlanRenderer {
     this.setup = setup;
     this.scenes = project.scenes;
     const { game } = setup;
-    const { timeline, layout } = project;
-    const files = jobElements(layout, project.assets);
-    // The elements some clip shows, but not those whose file the library lacks: nothing is made
-    // of them (a part would ask for the file), their clips draw the placeholder.
-    const clipped = new Set<string>();
-    const lost = new Set<string>();
+    const { timeline } = project;
+    // The looks some clip has, but not those whose file the library lacks: nothing is made of
+    // them (a part would ask for the file), their clips draw the placeholder.
+    const looks = new Map<string, ClipLook>();
+    const lost = new Map<string, ClipLook>();
     for (const track of timeline.video) {
       for (const clip of track.clips) {
         if (clip.kind !== 'element') continue;
-        const asset = files.get(clip.elementId)?.asset;
-        if (asset == null || !project.absent.has(asset.sha256)) clipped.add(clip.elementId);
-        else lost.add(clip.elementId);
+        const key = elementLookKey(clip);
+        const file = elementClipFile(clip);
+        const look: ClipLook = {
+          key,
+          type: clip.type,
+          styleId: clip.styleId,
+          options: clip.options,
+          below: false,
+        };
+        if (file === null || !project.absent.has(file)) looks.set(key, look);
+        else lost.set(key, look);
       }
     }
-    const elements = game.elementLayers({ layout, theme: project.theme }, clipped);
+    const elements = game.elementLayers({ looks: [...looks.values()], theme: project.theme });
     this.elements = elements;
     elements.layout(game.frameLayout);
     this.warnings = elements.warnings.map(describeStyleWarning);
     // The boxes of the clips that have none of their own, worked out once.
     const resolvedRects = new Map<string, LayoutRect>();
-    for (const id of clipped) if (elements.has(id)) resolvedRects.set(id, elements.box(id, null));
-    // An element whose file is missing has no part, but its clips draw the placeholder in the
-    // box the style gives.
-    for (const element of layout.elements) {
-      const box = lost.has(element.id) ? styleDefaultBox(element) : null;
-      if (box !== null) resolvedRects.set(element.id, box);
+    for (const key of looks.keys()) {
+      if (elements.has(key)) resolvedRects.set(key, elements.box(key, null));
     }
-    const playfield = layout.elements.find((element) => element.type === 'playfield');
-    const playfieldBox = game
-      .elementBoxes(playfield?.id ?? 'playfield')
-      .get(playfield?.id ?? 'playfield');
+    // A look whose file is missing has no part, but its clips draw the placeholder in the box
+    // the style gives.
+    for (const [key, look] of lost) {
+      const box = styleDefaultBox(look);
+      if (box !== null) resolvedRects.set(key, box);
+    }
+    const playfieldBox = game.elementBoxes().get('playfield');
     if (playfieldBox !== undefined) resolvedRects.set('playfield', playfieldBox);
     this.resolvedRects = resolvedRects;
     this.input = {
@@ -171,7 +171,6 @@ export class PlanRenderer {
       facts: setup.facts,
       frameMs: 1000 / setup.fps,
       offline: project.offline,
-      elements: files,
       resolvedRects,
     };
     this.planner = new FramePlanner(this.input);
@@ -187,7 +186,6 @@ export class PlanRenderer {
       theme: project.theme,
       elements,
       result: project.result,
-      playfieldAnchor: playfield?.anchor ?? 'auto',
       resolvedRects,
     });
     this.run = new FrameRun({
@@ -315,9 +313,9 @@ export class PlanRenderer {
     }
   }
 
-  /** The lines of the text element `id` as the last frame drew it, in its own coordinates; null for none. */
-  textLines(id: string): LayoutRect[] | null {
-    return this.elements.textLines(id);
+  /** The lines of the text clip `clipId` as the last frame drew it, in its own coordinates; null for none. */
+  textLines(clipId: string): LayoutRect[] | null {
+    return this.compositor.textLinesOf(clipId);
   }
 
   /** The number of playbacks made so far (see `ShotPool`). */
@@ -368,24 +366,19 @@ export interface PlanGameInput {
   };
   /** The video's size in pixels. */
   readonly size: { readonly width: number; readonly height: number };
-  readonly layout: VideoLayout;
   readonly theme: Readonly<ComponentTheme>;
 }
 
 /**
- * The fixed-size renderer that draws the plays of a video (the gameplay only: the layout's other
- * elements are `PlanRenderer`'s). Its canvas is the video's size, and keeps what was drawn.
+ * The fixed-size renderer that draws the plays of a video (the gameplay only: the element clips
+ * are `PlanRenderer`'s). Its canvas is the video's size, and keeps what was drawn.
  */
 export async function createPlanGame(input: PlanGameInput): Promise<GameRenderer> {
   const { look, size } = input;
   const { data, rules } = input.play;
   const colours = playedBeatmapColours(data.parsed.colours, look);
   await loadHudFont();
-  // The renderer draws the plays only: the elements are the compositor's (`ElementLayers`).
-  const playfieldOnly = {
-    ...input.layout,
-    elements: input.layout.elements.filter((element) => element.type === 'playfield'),
-  };
+  // The renderer draws the plays only: the element clips are the compositor's (`ElementLayers`).
   return GameRenderer.create({
     container: input.container,
     frame: { width: size.width, height: size.height },
@@ -409,25 +402,23 @@ export async function createPlanGame(input: PlanGameInput): Promise<GameRenderer
       automaticCursorSize: look.automaticCursorSize,
       hideHit300: look.hideHit300,
     },
-    video: { layout: playfieldOnly, theme: input.theme },
+    video: { theme: input.theme },
   });
 }
 
 /**
  * What the parts a `PlanRenderer` makes for a project depend on besides the project's look: the
- * elements the time line's clips show, and which of those are missing (as a string, to compare).
+ * looks the time line's clips have (each once, whatever number of clips have it), and which of
+ * those are missing (as a string, to compare).
  */
-export function partsOf(
-  project: Pick<PlanProject, 'timeline' | 'layout' | 'assets' | 'absent'>,
-): string {
-  const files = jobElements(project.layout, project.assets);
+export function partsOf(project: Pick<PlanProject, 'timeline' | 'absent'>): string {
   const shown = new Set<string>();
   for (const track of project.timeline.video) {
     for (const clip of track.clips) {
       if (clip.kind !== 'element') continue;
-      const asset = files.get(clip.elementId)?.asset;
-      shown.add(`${clip.elementId}${asset != null && project.absent.has(asset.sha256) ? '!' : ''}`);
+      const file = elementClipFile(clip);
+      shown.add(`${elementLookKey(clip)}${file !== null && project.absent.has(file) ? '!' : ''}`);
     }
   }
-  return [...shown].sort().join(',');
+  return [...shown].sort().join('\n');
 }

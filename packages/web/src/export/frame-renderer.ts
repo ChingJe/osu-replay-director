@@ -75,9 +75,7 @@ class ExportFrameRenderer implements FrameRenderer {
       },
       {
         timeline: job.timeline,
-        layout: job.look.layout,
         theme: job.look.theme,
-        assets: job.look.assets,
         absent: loaded.absent,
         offline: loaded.offline.names,
         scenes,
@@ -159,7 +157,6 @@ export async function createFrameRenderer(loaded: LoadedExport): Promise<FrameRe
       play: loaded.play.play,
       look: job.look.gameplay,
       size: job.video,
-      layout: job.look.layout,
       theme: job.look.theme,
     });
     const scenes = await createScenes(loaded);

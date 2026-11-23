@@ -10,12 +10,10 @@
  * missing file.
  */
 
-import { EXPORT_SAMPLE_RATE, jobElements, resolveOptions, resolveStyle } from '@ord/core';
-import type { AssetRef, VideoLayout } from '@ord/core';
+import { EXPORT_SAMPLE_RATE } from '@ord/core';
+import type { AssetRef } from '@ord/core';
 import type { EditTimeline } from '@ord/core/edit';
 
-import { volumeGain } from '../../audio/volume.ts';
-import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { decodeSound, isAudioType } from '../../assets/audio-files.ts';
 import { assetBytes } from '../../render/media/asset-bytes.ts';
 import { MediaFile } from '../../render/media/media-file.ts';
@@ -199,40 +197,21 @@ export function neededWindows(
 }
 
 /**
- * The files of `job`'s enabled media sound clips, opened, and the clips' base volumes; the files
+ * The files of `job`'s enabled media sound clips, opened; the files
  * in `offline` (missing) are left out. `cache` keeps what was opened for the next call.
  */
 export async function mixMediaOf(
-  job: {
-    readonly timeline: Readonly<EditTimeline>;
-    readonly look: { readonly layout: Readonly<VideoLayout>; readonly assets: readonly AssetRef[] };
-  },
+  job: { readonly timeline: Readonly<EditTimeline> },
   offline: ReadonlySet<string>,
   cache: MediaDecodeCache = new Map(),
 ): Promise<MixedMedia> {
-  const elements = jobElements(job.look.layout, job.look.assets);
-  const volumes = new Map<string, number>();
   const wanted = new Map<string, { asset: AssetRef; stream: number }>();
   for (const track of job.timeline.audio) {
     if (track.muted) continue;
     for (const clip of track.clips) {
       if (clip.disabled || clip.kind !== 'media') continue;
-      const { source } = clip;
-      let asset = null;
-      if (source.kind === 'asset') asset = source.asset;
-      else {
-        asset = elements.get(source.elementId)?.asset ?? null;
-        const placed = job.look.layout.elements.find((e) => e.id === source.elementId);
-        if (placed !== undefined) {
-          const { style, warning } = resolveStyle(currentStyles(), placed.type, placed.styleId);
-          const options =
-            style === null
-              ? {}
-              : resolveOptions(style.options, warning === null ? placed.options : {}).values;
-          volumes.set(clip.id, volumeGain(Number(options.volume ?? 100)));
-        }
-      }
-      if (asset === null || offline.has(asset.sha256)) continue;
+      const { asset } = clip.source;
+      if (offline.has(asset.sha256)) continue;
       // A sound file has one track; the numbers of a container's tracks are the clip's own.
       const streams = isAudioType(asset.type) ? [0] : (clip.streams ?? [clip.stream]);
       for (const stream of streams) wanted.set(mediaKey(asset.sha256, stream), { asset, stream });
@@ -262,7 +241,7 @@ export async function mixMediaOf(
     files,
     sounds,
     problems,
-    gainOf: (clipId) => volumes.get(clipId) ?? 1,
+    gainOf: () => 1,
     async ready(needs, listener, trim = true) {
       for (const [key, file] of filling) {
         const sound = file.sound as SparsePcm;

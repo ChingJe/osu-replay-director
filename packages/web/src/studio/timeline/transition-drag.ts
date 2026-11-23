@@ -23,7 +23,6 @@ function longestOf(host: PointerHost, id: string): number {
   const { state } = host;
   const result = applyEdit(
     state.committed.timeline,
-    state.layout,
     {
       op: 'setTransition',
       transition: id,

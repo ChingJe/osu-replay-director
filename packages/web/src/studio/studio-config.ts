@@ -33,8 +33,8 @@ export interface StudioController {
       Pick<PlaybackSession, 'events' | 'widgetFeed' | 'widgetSources' | 'result'>;
     readonly renderer: {
       setHudShown(shown: boolean, scenes?: boolean): void;
-      /** The lines of the text element `id` as drawn, in its own coordinates; null for none. */
-      textLines(id: string, onCard: boolean): LayoutRect[] | null;
+      /** The lines of the text of the look `key` as drawn, in its own coordinates; null for none. */
+      textLines(key: string, onCard: boolean): LayoutRect[] | null;
     };
   } | null;
   readonly speed: number;

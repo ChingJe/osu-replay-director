@@ -13,12 +13,19 @@ export { buildEditTimeline, DEFAULT_BACKGROUNDS } from './build-timeline.ts';
 export type { BackgroundDefaults, BackgroundLook } from './build-timeline.ts';
 export { resolveElementClips } from './resolve-element-clips.ts';
 export type { ClipLookWarning } from './resolve-element-clips.ts';
-export { elementCategory, elementClipFile, elementLookKey, newElementLook } from './element-look.ts';
+export {
+  elementCategory,
+  elementClipFile,
+  elementClipsOf,
+  elementLookKey,
+  newElementLook,
+} from './element-look.ts';
+export type { ElementLook } from './element-look.ts';
 export { SEEN_AT_TIMES } from './appearance.ts';
 export { layLayoutPresetTracks, withoutLayoutPresetTracks } from './preset-tracks-place.ts';
 export { removeClipsAndEmptyTracks } from './remove-clips.ts';
-export { savedElementClips, timelineStructure } from './preset-tracks.ts';
-export { layoutPresetTracksOf, savableTree } from './preset-tracks-save.ts';
+export { timelineStructure } from './preset-tracks.ts';
+export { everythingSelected, layoutPresetTracksOf, savableTree } from './preset-tracks-save.ts';
 export type {
   SavableClip,
   SavableEntry,

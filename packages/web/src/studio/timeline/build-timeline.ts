@@ -5,9 +5,8 @@
  * timeline's own state and operations through `TimelineHooks`.
  */
 
-import { jobElements } from '@ord/core';
 import { clipPlaces } from '@ord/core/edit';
-import { assetName, hasAsset, knownAssets, layoutAssets } from '../../assets/asset-catalogue.ts';
+import { assetName, hasAsset, knownAssets } from '../../assets/asset-catalogue.ts';
 import { el } from '../../dom.ts';
 import type { TimelineAction } from '../../keys/timeline-keys.ts';
 import { TimelineDrag } from '../../ui/timeline-drag.ts';
@@ -20,7 +19,6 @@ import { ScrollerWidth } from './scroller-width.ts';
 import { AudioController } from './audio-controller.ts';
 import { mediaRows } from '../media/media-rows.ts';
 import { clipFile } from '../media/media-status.ts';
-import { elementNames } from './labels.ts';
 import { attachTransitionDrop } from './transition-drop.ts';
 import { KeyController } from './key-controller.ts';
 import { Renaming } from './renaming.ts';
@@ -112,7 +110,6 @@ function listenToTimeline(
     state: config.state,
     frameMs: () => config.frameMs(),
     pxPerMs: () => hooks.pxPerMs(),
-    elements: () => elementNames(config.state.layout),
     showZones: (on) => hooks.showZones(on),
   });
   signal.addEventListener('abort', detachTransitions);
@@ -220,11 +217,7 @@ export function buildTimeline(config: StudioTimelineConfig, hooks: TimelineHooks
   });
   const waves = new WaveLayer(
     waveStore,
-    {
-      songUrl: config.songUrl,
-      elements: () =>
-        jobElements(state.layout, layoutAssets({ layout: state.layout }, knownAssets())),
-    },
+    { songUrl: config.songUrl },
     () => hooks.drawWaves(),
   );
   const status = el('div', {
@@ -307,8 +300,7 @@ export function buildTimeline(config: StudioTimelineConfig, hooks: TimelineHooks
     rename: (id) => renaming.start(id),
     fileOf: (id) => {
       const clip = clipPlaces(state.timeline).get(id)?.clip;
-      const sha256 =
-        clip === undefined ? undefined : clipFile(clip, elementNames(state.layout))?.sha256;
+      const sha256 = clip === undefined ? undefined : clipFile(clip)?.sha256;
       if (sha256 === undefined || !hasAsset(sha256)) return null;
       // Only a file the Media list shows has a row to reveal.
       const listed = mediaRows(state.project, knownAssets(), assetName);

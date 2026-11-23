@@ -1,25 +1,22 @@
 /**
  * The frame plan the studio draws and previews from: what `framePlanAt` needs of the project now
- * (the time line, the play's facts, the layout's elements and their files, the boxes the renderer
- * draws), and the plan of a video time.
+ * (the time line, the play's facts, the boxes the renderer draws), and the plan of a video time.
  */
 
-import { jobElements } from '@ord/core';
 import type { LayoutRect } from '@ord/core';
 import { framePlanAt } from '@ord/core/edit';
 import type { FramePlan, PlayFacts } from '@ord/core/edit';
-import { assetsVersion, knownAssets, layoutAssets } from '../assets/asset-catalogue.ts';
+import { assetsVersion } from '../assets/asset-catalogue.ts';
 import { playfieldOfPlan } from '../geometry/layer-place.ts';
 import { pickTargets } from './monitor/monitor-pick.ts';
 import type { PickTarget } from './monitor/monitor-pick.ts';
 import type { StudioState } from '../project/studio-state.ts';
-import { elementNames } from './timeline/labels.ts';
 
 export interface PlanSourceConfig {
   readonly state: StudioState;
   readonly facts: Readonly<PlayFacts>;
   frameMs(): number;
-  /** The boxes of the elements as drawn now, reference pixels. */
+  /** The boxes of the looks as drawn now (by look key, and the playfield's under `playfield`), reference pixels. */
   boxes(): ReadonlyMap<string, LayoutRect>;
 }
 
@@ -38,16 +35,9 @@ export class PlanSource {
     this.config = config;
   }
 
-  /** The boxes of what is drawn, and the playfield's under its own name (`PlanInput.resolvedRects`). */
+  /** The boxes of what is drawn (`PlanInput.resolvedRects`). */
   private resolvedRects(): Map<string, LayoutRect> {
-    const boxes = this.config.boxes();
-    const resolved = new Map(boxes);
-    const playfield = this.config.state.layout.elements.find(
-      (element) => element.type === 'playfield',
-    );
-    const playfieldBox = playfield === undefined ? undefined : boxes.get(playfield.id);
-    if (playfieldBox !== undefined) resolved.set('playfield', playfieldBox);
-    return resolved;
+    return new Map(this.config.boxes());
   }
 
   /**
@@ -60,7 +50,6 @@ export class PlanSource {
     for (const [id, box] of resolved) boxes.push(id, box.x, box.y, box.width, box.height);
     return [
       state.timeline,
-      state.layout,
       state.project.scenes,
       assetsVersion(),
       this.config.frameMs(),
@@ -93,7 +82,6 @@ export class PlanSource {
     entry.targets ??= pickTargets({
       plan: entry.plan,
       timeline: state.timeline,
-      names: elementNames(state.layout),
       resolvedRects: this.resolvedRects(),
     });
     return entry.targets;
@@ -112,14 +100,12 @@ export class PlanSource {
 
   private make(ms: number): FramePlan | null {
     const { state, facts } = this.config;
-    const layout = state.layout;
     try {
       return framePlanAt(
         {
           timeline: state.timeline,
           facts,
           frameMs: this.config.frameMs(),
-          elements: jobElements(layout, layoutAssets({ layout }, knownAssets())),
           offline: new Map<string, string>(),
           resolvedRects: this.resolvedRects(),
         },

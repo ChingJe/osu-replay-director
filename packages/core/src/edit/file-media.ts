@@ -7,6 +7,8 @@
  */
 
 import type { AssetRef } from '../asset-refs.ts';
+import type { LayoutRect } from '../layout/resolution.ts';
+import type { OptionValues } from '../styles/option-schema.ts';
 import type { SoundChoice } from '../media/inspection.ts';
 import { AUDIO_DEFAULTS, CLIP_DEFAULTS, restingTransform } from './element-tracks.ts';
 import { newElementLook } from './element-look.ts';
@@ -54,6 +56,12 @@ export type FileItem =
   | {
       kind: 'picture' | 'video';
       asset: AssetRef;
+      /** The clip's box in the reference frame; absent or null: the style's own place. */
+      rect?: LayoutRect | null;
+      /** Option values set over the style's defaults (the beatmap's video is fitted to cover and dimmed). */
+      options?: OptionValues;
+      /** The clip's name; absent or null: its type's. */
+      name?: string | null;
       inPoint: number;
       /** Video ms the clip lasts (the file plays `duration × speed` ms). */
       duration: number;
@@ -142,13 +150,15 @@ export function fileMediaClips(item: FileItem, at: number): FileMediaClips | nul
         kind: 'element',
         start: at,
         ...CLIP_DEFAULTS,
+        name: item.name ?? null,
         type,
-        ...look,
+        styleId: look.styleId,
+        options: { ...look.options, ...item.options },
         anchor: 'auto',
         duration: item.duration,
         replay: null,
         media: { inPoint: item.inPoint, speed: item.speed ?? 1 },
-        transform: restingTransform(),
+        transform: restingTransform(item.rect ?? null),
       },
     ],
     audio: item.sounds.map((pick) => [

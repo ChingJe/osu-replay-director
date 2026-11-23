@@ -1,9 +1,9 @@
 /**
- * The inspector's "Data" section of a leaderboard element: how it ranks the play (Order) and
+ * The inspector's "Data" section of a leaderboard clip: how it ranks the play (Order) and
  * which scores it lists (Mods: all, those with the replay's mods, or the combinations picked),
  * with the number of requests the osu! website is asked for. The mods filter is stored in the
- * element's options (`MODS_OPTION_KEYS`), like every other setting of the element. Every edit is
- * made from the layout as it is when it is applied, never from what the panel was drawn with.
+ * clip's options (`MODS_OPTION_KEYS`), like every other setting of the clip. Every edit is
+ * made from the project as it is when it is applied, never from what the panel was drawn with.
  */
 
 import {
@@ -20,15 +20,14 @@ import {
   modsOfCombination,
   requestCount,
 } from '@ord/core';
-import type { LeaderboardModsFilter, LeaderboardModsMode, PlacedElement } from '@ord/core';
+import type { LeaderboardModsFilter, LeaderboardModsMode } from '@ord/core';
+import type { ElementClip } from '@ord/core/edit';
 import { el } from '../../dom.ts';
-import { elementName, setOption } from '../../project/layout-edit.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { icon } from '../../ui/icons.ts';
 import { formRow } from '../../ui/options-form.ts';
 import { Segmented } from '../../ui/segmented.ts';
 import { createSwitch } from '../../ui/switch.ts';
-import { editLayout } from './edit-layout.ts';
 import { section, withTip } from './parts.ts';
 
 /** Mods that cannot be in one combination: choosing one turns the other off, as in osu!. */
@@ -55,7 +54,7 @@ const REFUSALS = {
   requests: `The website would be asked for more than ${MAX_LEADERBOARD_REQUESTS} requests.`,
 } as const;
 
-/** Changes the filter the layout has now: `change` gets it and gives the one to store. */
+/** Changes the filter the project has now: `change` gets it and gives the one to store. */
 type FilterEdit = (change: (current: LeaderboardModsFilter) => LeaderboardModsFilter) => void;
 
 /** A row with its label above the control (the control needs the whole width). */
@@ -73,30 +72,33 @@ function requestsText(n: number): string {
 }
 
 /**
- * The "Data" section of the leaderboard `element`. `replayMods` are the acronyms of the replay's
- * mods ("Same as replay" lists those); `hasOrder`: the element's style sorts by an `order`
+ * The "Data" section of the leaderboard clip `clip`. `replayMods` are the acronyms of the replay's
+ * mods ("Same as replay" lists those); `hasOrder`: the clip's style sorts by an `order`
  * option.
  */
 export function leaderboardDataRows(
   state: StudioState,
-  element: PlacedElement,
+  clip: ElementClip,
   replayMods: readonly string[],
   hasOrder: boolean,
 ): HTMLElement[] {
-  const name = elementName(element);
-  const filter = modsFilterFromOptions(element.options);
-  // The filter is read from the layout again when the edit is applied: two controls used before
+  const filter = modsFilterFromOptions(clip.options);
+  // The filter is read from the project again when the edit is applied: two controls used before
   // the panel is drawn again each change their own part.
-  const edit: FilterEdit = (change) =>
-    editLayout(state, `Mods of ${name}`, (layout) => {
-      const now = layout.elements.find((candidate) => candidate.id === element.id);
-      if (now === undefined) return layout;
-      const next = change(modsFilterFromOptions(now.options));
-      return Object.entries(modsFilterToOptions(next)).reduce(
-        (changed, [key, value]) => setOption(changed, element.id, key, value),
-        layout,
-      );
-    });
+  const edit: FilterEdit = (change) => {
+    const now = state.timeline.video
+      .flatMap((track) => track.clips)
+      .find((candidate) => candidate.id === clip.id);
+    if (now?.kind !== 'element') return;
+    const next = change(modsFilterFromOptions(now.options));
+    state.edit(
+      Object.entries(modsFilterToOptions(next)).map(([key, value]) => ({
+        op: 'setLook' as const,
+        clips: [clip.id],
+        option: { key, value },
+      })),
+    );
+  };
   const rows: HTMLElement[] = [section('Data')];
 
   if (hasOrder) {
@@ -107,11 +109,9 @@ export function leaderboardDataRows(
         { value: 'score', label: 'Score' },
         { value: 'pp', label: 'PP' },
       ],
-      value: element.options.order === 'pp' ? 'pp' : 'score',
+      value: clip.options.order === 'pp' ? 'pp' : 'score',
       onChange: (value) =>
-        editLayout(state, `Order of ${name}`, (layout) =>
-          setOption(layout, element.id, 'order', value),
-        ),
+        void state.edit({ op: 'setLook', clips: [clip.id], option: { key: 'order', value } }),
     });
     rows.push(formRow('Order', order.element));
   }

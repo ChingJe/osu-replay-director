@@ -340,7 +340,9 @@ export {
   layoutPresetWithParts,
   skinByName,
 } from './layout-preset/layout-preset-parts.ts';
+export { savedElementClips } from './edit/preset-tracks.ts';
 export { layoutPresetChanges } from './layout-preset/layout-preset-changes.ts';
+export type { TracksContext } from './layout-preset/tracks-changes.ts';
 export { sameData } from './layout-preset/same-data.ts';
 export type { LayoutPresetChange } from './layout-preset/layout-preset-changes.ts';
 export { assetTypeOfBytes } from './asset-magic.ts';

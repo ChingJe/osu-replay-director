@@ -135,7 +135,6 @@ export class ThumbnailWorkspace {
               y: start.y + dy,
             }),
           },
-          false,
         ),
       finish: (id) =>
         state.finish(`Nudge ${findElement(state.committed.thumbnail, id)?.name ?? 'element'}`),
@@ -194,7 +193,6 @@ export class ThumbnailWorkspace {
         state.commit(
           { youtube: { ...state.committed.youtube, [field]: text } },
           field === 'title' ? 'YouTube title' : 'YouTube description',
-          false,
         ),
       toast: (message, kind) => config.toast(message, kind),
     });
@@ -404,7 +402,7 @@ export class ThumbnailWorkspace {
   }
 
   private commit(design: ThumbnailDesign, label: string): void {
-    this.config.state.commit({ thumbnail: design }, label, false);
+    this.config.state.commit({ thumbnail: design }, label);
   }
 
   private change(id: string, change: Partial<ThumbnailElement>, label: string): void {
@@ -413,7 +411,7 @@ export class ThumbnailWorkspace {
 
   private preview(id: string, change: Partial<ThumbnailElement>): void {
     const { state } = this.config;
-    state.preview({ thumbnail: updateElement(state.committed.thumbnail, id, change) }, false);
+    state.preview({ thumbnail: updateElement(state.committed.thumbnail, id, change) });
   }
 
   private reorder(moved: string, onto: string): void {

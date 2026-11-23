@@ -4,8 +4,8 @@
  * `placeStandIns`) are the tracks of the blocks.
  */
 
+import { elementClipFile } from '@ord/core/edit';
 import type { ProjectMediaParams } from '@ord/core/edit';
-import type { VideoScene } from '@ord/core';
 import type { StudioState } from '../../project/studio-state.ts';
 import { STAND_IN_FILE, placeStandIns } from './drop-stand-ins.ts';
 import type { FilePlan } from './drop-stand-ins.ts';
@@ -19,18 +19,19 @@ import type { PendingBlock } from './pending-placements.ts';
 export function placeholderBlocks(
   state: StudioState,
   params: ProjectMediaParams,
-  scene: VideoScene,
   files: readonly FilePlan[],
   pointed: string | null,
   at: number,
 ): PendingBlock[][] {
-  const placing = placeStandIns(state, params, scene, files, pointed, at);
+  const placing = placeStandIns(state, params, files, pointed, at);
   if (!placing.ok) return files.map((): PendingBlock[] => []);
   const { before, after } = placing;
   const had = new Set([...before.video, ...before.audio].map((track) => track.id));
   const existing = (id: string): string | null => (had.has(id) ? id : null);
   const picture = after.video.find((track) =>
-    track.clips.some((clip) => clip.kind === 'element' && clip.elementId === placing.element),
+    track.clips.some(
+      (clip) => clip.kind === 'element' && elementClipFile(clip) === STAND_IN_FILE,
+    ),
   );
   /** The sound track the sound clips of track `stream` went on; undefined when they went on none. */
   const soundTrack = (stream: number): string | null | undefined => {
@@ -39,9 +40,7 @@ export function placeholderBlocks(
         (clip) =>
           clip.kind === 'media' &&
           clip.stream === stream &&
-          (clip.source.kind === 'asset'
-            ? clip.source.asset.sha256 === STAND_IN_FILE
-            : clip.source.elementId === placing.element),
+          clip.source.asset.sha256 === STAND_IN_FILE,
       ),
     );
     return track === undefined ? undefined : existing(track.id);

@@ -30,7 +30,7 @@ export function transitionPanel(ctx: PanelContext): HTMLElement[] {
   if (found === null) return [];
   const { track, trackIndex, window } = found;
   const { transition } = window;
-  const where = transitionPlace(window, videoTrackName(track, trackIndex), ctx.elements);
+  const where = transitionPlace(window, videoTrackName(track, trackIndex));
   const length = window.end - window.start;
 
   const kind = formRow(

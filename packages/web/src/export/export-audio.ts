@@ -151,8 +151,6 @@ export async function exportAudio(
     const plan = mixPlanOf({
       timeline: job.timeline,
       facts,
-      layout: job.look.layout,
-      assets: job.look.assets,
       frameMs: 1000 / job.video.fps,
       offline: missing,
       sounds,

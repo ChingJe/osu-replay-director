@@ -26,7 +26,7 @@ import { askRename, askSaveAs } from './versions/version-actions.ts';
 import type { VersionMenu } from './versions/version-menu.ts';
 import type { Inspector } from './inspector.ts';
 import type { StudioPlayhead } from './studio-playhead.ts';
-import { deleteSelectedElement, runStudioAction } from './studio-actions.ts';
+import { runStudioAction } from './studio-actions.ts';
 import type { PlanSource } from './plan-source.ts';
 import { addAndReport } from './library-add.ts';
 import { projectMediaParams } from './media/project-media-params.ts';
@@ -398,7 +398,6 @@ export class Studio {
   /** What putting an item of the panels takes besides where it goes. */
   private itemContext(): ItemContext {
     return {
-      scene: this.playhead.card() ?? 'gameplay',
       playhead: this.playhead.time,
       params: projectMediaParams(this.config.state, this.config.prefs()),
       pictureMs: this.config.prefs().media.pictureSeconds * 1000,
@@ -439,7 +438,6 @@ export class Studio {
         pending: this.pending,
         prefs: () => config.prefs().media,
         params: () => projectMediaParams(config.state, config.prefs()),
-        scene: () => this.playhead.card() ?? 'gameplay',
         playhead: () => this.playhead.time,
         toast: (message, kind) => config.toast(message, kind),
         openSettings: () => config.openSettings('video'),
@@ -476,7 +474,7 @@ export class Studio {
         this.nudging.move(action.dx, action.dy);
         return;
       case 'delete':
-        deleteSelectedElement(state);
+        // Delete is the timeline's (`StudioKeys` hands it over).
         return;
       case 'preview':
         this.previewWhole();

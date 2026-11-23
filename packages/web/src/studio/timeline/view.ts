@@ -89,12 +89,7 @@ function kindClass(clip: Readonly<VideoClip | AudioClip>): string {
 /** The stretches of an element clip its element cannot be seen in (the skip button outside the intro…), as dimmed nodes. */
 function unseenNodes(model: ViewModel, clip: Readonly<ElementClip>): HTMLElement[] {
   const { axis, timeline } = model;
-  const type = model.elements.get(clip.elementId)?.type;
-  const unseen = unseenSpans(
-    timeline,
-    clip,
-    type === undefined ? undefined : model.facts.appears[type],
-  );
+  const unseen = unseenSpans(timeline, clip, model.facts.appears[clip.type]);
   if (unseen === null) return [];
   return unseen.map((span) =>
     place(
@@ -171,11 +166,11 @@ function clipNode(
     axis.x(clip.start),
     axis.x(end - clip.start),
   );
-  const file = clipMedia(clip, model.elements, model.media, timeline.clockRate);
-  const name = clipName(clip, model.elements);
+  const file = clipMedia(clip, model.media, timeline.clockRate);
+  const name = clipName(clip);
   const label = el('span', { class: 'tl-clip__label' }, [
     context.linked.has(clip.id) ? icon('link', 'sm') : null,
-    el('b', { class: 'tl-clip__tag', text: clipTag(clip, model.elements) }),
+    el('b', { class: 'tl-clip__tag', text: clipTag(clip) }),
     el('span', {
       class: 'tl-clip__name',
       text:
@@ -187,7 +182,7 @@ function clipNode(
     }),
     speedBadge(clip),
   ]);
-  if (clip.kind === 'element') node.dataset.element = clip.elementId;
+  if (clip.kind === 'element') node.dataset.element = clip.type;
   if (file?.offline === true) {
     node.dataset.offline = file.changed ? 'changed' : 'true';
     node.dataset.tip = file.changed

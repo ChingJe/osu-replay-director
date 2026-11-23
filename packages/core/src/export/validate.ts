@@ -15,7 +15,8 @@ import type { InstalledStylePack } from '../api-style-packs.ts';
 import type { AssetRef } from '../asset-refs.ts';
 import { checkEditTimeline } from '../edit/check-edit-timeline.ts';
 import { timelineEnd } from '../edit/clips.ts';
-import type { EditTimeline, ElementClip } from '../edit/edit-timeline.ts';
+import type { EditTimeline } from '../edit/edit-timeline.ts';
+import { elementClipsOf } from '../edit/element-look.ts';
 import { MAX_VIDEO_MS } from '../edit/limits.ts';
 import { fail, firstProblem, number, object, text } from '../field-checks.ts';
 import { checkExportLoudness } from './loudness.ts';
@@ -72,13 +73,6 @@ function styleUsers(fields: Record<string, unknown>, timeline: unknown): StyleUs
   };
 }
 
-/** The element clips of a checked time line. */
-function elementClips(timeline: EditTimeline): ElementClip[] {
-  return timeline.video.flatMap((track) =>
-    track.clips.filter((clip): clip is ElementClip => clip.kind === 'element'),
-  );
-}
-
 /** Throws at the first problem of `look` other than its files, which depend on the time line. */
 function checkLook(
   value: unknown,
@@ -130,7 +124,7 @@ function checkAssetList(
   path: string,
   packs: readonly InstalledStylePack[],
 ): void {
-  const { known } = assetReferences({ clips: elementClips(timeline), scenes }, jobStyles(packs));
+  const { known } = assetReferences({ clips: elementClipsOf(timeline), scenes }, jobStyles(packs));
   const sounds = new Set<string>();
   for (const track of timeline.audio) {
     for (const clip of track.clips) {

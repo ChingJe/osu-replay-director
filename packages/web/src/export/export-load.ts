@@ -10,7 +10,7 @@
  */
 
 import { findOfflineMedia, frameCount, offlineWarning } from '@ord/core';
-import { timelineEnd } from '@ord/core/edit';
+import { elementClipsOf, timelineEnd } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts } from '@ord/core/edit';
 import type {
   AssetRef,
@@ -18,7 +18,6 @@ import type {
   ExportJob,
   OfflineMedia,
   SceneData,
-  VideoLayout,
   WidgetSources,
 } from '@ord/core';
 import { isAudioType } from '../assets/audio-files.ts';
@@ -78,23 +77,14 @@ function hasClip(timeline: Readonly<EditTimeline>, ...kinds: readonly string[]):
 }
 
 /**
- * Whether the export shows anything the pp calculator gives: an element some clip shows, in a
+ * Whether the export shows anything the pp calculator gives: an element clip in a
  * style that needs it (core's `StyleDefinition.needs`: the pp, the stars, the strain graph, the
  * leaderboard), or a scene (the cards show the stars and the pp). Without it the export does not
  * ask for pp at all.
  */
-export function exportNeedsPerformance(
-  layout: VideoLayout,
-  timeline: Readonly<EditTimeline>,
-): boolean {
-  const shown = new Set<string>();
-  for (const track of timeline.video) {
-    for (const clip of track.clips) if (clip.kind === 'element') shown.add(clip.elementId);
-  }
-  const needs = layout.elements.some(
-    (element) =>
-      shown.has(element.id) &&
-      currentStyles().get(element.styleId)?.needs.includes('performance') === true,
+export function exportNeedsPerformance(timeline: Readonly<EditTimeline>): boolean {
+  const needs = elementClipsOf(timeline).some(
+    (clip) => currentStyles().get(clip.styleId)?.needs.includes('performance') === true,
   );
   return needs || hasClip(timeline, 'scene');
 }
@@ -281,8 +271,8 @@ async function loadExportParts(
     utcOffset: job.source.utcOffset,
     skinName: await skinName(job.look.skinId),
     online,
-    performance: exportNeedsPerformance(job.look.layout, timeline),
-    leaderboard: leaderboardQuery(job.look.layout),
+    performance: exportNeedsPerformance(timeline),
+    leaderboard: leaderboardQuery(timeline),
   });
   let scenes: SceneData | null = null;
   let avatarUrl: string | null = null;

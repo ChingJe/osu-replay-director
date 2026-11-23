@@ -5,27 +5,22 @@
  * Project row both come through `addBeatmapVideo`, which does the whole thing, once per project and
  * file at a time.
  *
- * The video's sound is not used: the element is muted and no sound clip is made.
+ * The video's sound is not used: no sound clip is made.
  */
 
 import { REFERENCE_FRAME } from '@ord/core';
-import type { AssetInfo, VideoLayout } from '@ord/core';
+import type { AssetInfo } from '@ord/core';
 import {
   BEATMAP_VIDEO_TRACK,
   applyEdit,
   beatmapVideoSpan,
+  elementClipFile,
   isBeatmapVideoTrack,
 } from '@ord/core/edit';
 import type { EditTimeline, ProjectMediaParams } from '@ord/core/edit';
 import { mediaLengths } from '../assets/asset-catalogue.ts';
 import { mediaShape } from '../assets/media-shape.ts';
 import type { MediaPrefs } from '../prefs/media-prefs.ts';
-import {
-  addCustomElement,
-  renameElement,
-  setOption,
-  updateElement,
-} from '../project/layout-edit.ts';
 import type { StudioState } from '../project/studio-state.ts';
 import { importBeatmapVideo } from './beatmap-video-import.ts';
 import type { BeatmapVideoFile } from './beatmap-video-import.ts';
@@ -57,19 +52,11 @@ export type Placed =
   | { readonly status: 'failed'; readonly problem: string };
 
 /** Whether a clip of the library file `sha256` is on a beatmap video track of `timeline`. */
-function hasVideoClip(
-  timeline: Readonly<EditTimeline>,
-  layout: Readonly<VideoLayout>,
-  sha256: string,
-): boolean {
+function hasVideoClip(timeline: Readonly<EditTimeline>, sha256: string): boolean {
   return timeline.video.some(
     (track) =>
       isBeatmapVideoTrack(track) &&
-      track.clips.some(
-        (clip) =>
-          clip.kind === 'element' &&
-          layout.elements.find((element) => element.id === clip.elementId)?.options.file === sha256,
-      ),
+      track.clips.some((clip) => clip.kind === 'element' && elementClipFile(clip) === sha256),
   );
 }
 
@@ -92,8 +79,8 @@ async function waitForIdle(
 
 /**
  * Puts the imported video `asset` on the time line of `state` as one step of the history: its
- * element (the whole frame, covering it, muted, dimmed as the background under the gameplay is)
- * and its clip on the beatmap video track, which starts where the first play clip puts the
+ * clip (the whole frame, covering it, dimmed as the background under the gameplay is) on the
+ * beatmap video track, which starts where the first play clip puts the
  * video's first frame (a time line with its play cut into several pieces gets it by the first).
  * Nothing is made when the screen is gone, when a clip of the file is on the track already, or when
  * the video lies outside the play. Everything that waits is done first: the project is read, and
@@ -118,43 +105,28 @@ export async function placeBeatmapVideo(
     };
   }
   const base = state.committed;
-  if (hasVideoClip(base.timeline, base.layout, asset.sha256)) return { status: 'already' };
+  if (hasVideoClip(base.timeline, asset.sha256)) return { status: 'already' };
   const { frameMs } = state.editContext();
   const span = beatmapVideoSpan(base.timeline, {
     offsetMs,
     lengthMs: Math.round(length / frameMs) * frameMs,
   });
   if (span === null) return { status: 'failed', problem: 'it does not overlap the play' };
-  const added = addCustomElement(base.layout, 'video', 'gameplay', shape);
-  if (added === null) {
-    return { status: 'failed', problem: 'the layout has no room for another video' };
-  }
   const params = options.params();
-  let layout = setOption(added.layout, added.id, 'file', asset.sha256);
-  layout = setOption(layout, added.id, 'fit', 'cover');
-  layout = setOption(layout, added.id, 'dim', Math.round(params.gameplayBackground.dim * 100));
-  layout = updateElement(layout, added.id, { rect: { ...REFERENCE_FRAME, x: 0, y: 0 } });
-  layout = renameElement(layout, added.id, BEATMAP_VIDEO_TRACK);
-  // First in the layout's order, which is the back: the player (without the time line's draw
-  // order) draws it behind the playfield too, over the background picture only.
-  layout = {
-    elements: [
-      ...layout.elements.filter((element) => element.id === added.id),
-      ...layout.elements.filter((element) => element.id !== added.id),
-    ],
-  };
   const media = withMedia(base.media, [
     { sha256: asset.sha256, type: asset.type, name: asset.name },
   ]);
   if (media === null) return { status: 'failed', problem: MEDIA_FULL };
   const placed = applyEdit(
     base.timeline,
-    layout,
     {
       op: 'placeMedia',
       item: {
-        kind: 'element',
-        elementId: added.id,
+        kind: 'video',
+        asset: { sha256: asset.sha256, type: asset.type, name: asset.name },
+        rect: { ...REFERENCE_FRAME, x: 0, y: 0 },
+        options: { fit: 'cover', dim: Math.round(params.gameplayBackground.dim * 100) },
+        name: BEATMAP_VIDEO_TRACK,
         inPoint: span.inPoint,
         speed: span.speed,
         duration: span.duration,
@@ -168,7 +140,7 @@ export async function placeBeatmapVideo(
     state.editContext(),
   );
   if (!placed.ok) return { status: 'failed', problem: placed.reason };
-  state.commit({ layout, timeline: placed.timeline, media }, placed.label, true);
+  state.commit({ timeline: placed.timeline, media }, placed.label);
   if (options.select) state.select({ clips: [...(placed.select ?? [])] });
   return { status: 'placed' };
 }

@@ -15,6 +15,7 @@ import type {
   AudioClip,
   Curve,
   EditTimeline,
+  ElementClipType,
   FailClip,
   GameStems,
   MasterBus,
@@ -162,6 +163,12 @@ export type TimelineEdit =
    * `EditContext.boxOnStyleChange`), set one option on the clips whose style has it (a video's Loop
    * also sets the linked sounds of the same file), or put every option back to the defaults.
    */
+  /**
+   * Add an element to the video: a new track with a clip of `type` in the type's default style at
+   * its own place. A HUD or information clip covers the playfield clip under `at` and reads the
+   * replay with it; a text starts at `at`. With `track` the clip goes there when it is free.
+   */
+  | { op: 'addElement'; type: ElementClipType; at: number; track?: string | null }
   | { op: 'setLook'; clips: string[]; styleId: string }
   | { op: 'setLook'; clips: string[]; option: { key: string; value: OptionValue } }
   | { op: 'setLook'; clips: string[]; resetOptions: true }

@@ -1,7 +1,7 @@
 /**
  * The project of a replay (or difficulty) on the player screen, through reloads of the playback:
  * the version of the play that was asked for, else the one saved last, else a draft.
- * Its look (layout, theme, scenes) is known before the playback loads, which the renderer needs
+ * Its look (theme, scenes) is known before the playback loads, which the renderer needs
  * to be made (a new project reads the layout preset it starts from first, `ready`); its time line needs the play's facts, so the studio's state (`StudioState`) is made
  * when the playback has loaded (`attach`): from the stored project fitted to the play, or a new
  * one laid out by the rules. A reloaded playback (another skin, intro skipped) fits the same
@@ -23,6 +23,8 @@ import { playerLabel } from '../../library/replay-model.ts';
 import { sameLook } from '../../project/load-look.ts';
 import type { LoadLook } from '../../project/load-look.ts';
 import { openProject, projectOf, projectPlay } from '../../project/project.ts';
+import { boxOnStyleChange } from '../../render/hud/hud-styles.ts';
+import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { call, onEvent } from '../../ipc.ts';
 import {
   flushProjects,
@@ -79,6 +81,9 @@ export function projectOfPlay(play: {
   };
 }
 
+/** What an edit needs of the page: the lengths of the files and the boxes drawn (the rest the host adds). */
+export type PageEditContext = Omit<EditContext, 'facts' | 'frameMs' | 'styles' | 'boxOnStyleChange'>;
+
 /** What `attach` found of the project's time line. */
 export interface Attached {
   readonly state: StudioState;
@@ -113,7 +118,7 @@ export class ProjectHost {
   private fitting = false;
   /** The skin and gameplay look the play was last attached with. */
   private attachedLook: LoadLook | null = null;
-  private context: (() => Omit<EditContext, 'facts' | 'frameMs'>) | null = null;
+  private context: (() => PageEditContext) | null = null;
   /** The facts of the play the state is fitted to (the latest attached). */
   private facts: Readonly<PlayFacts> | null = null;
   private readonly rules: () => Readonly<TimelineRules>;
@@ -425,13 +430,15 @@ export class ProjectHost {
    */
   attach(
     facts: Readonly<PlayFacts>,
-    context: () => Omit<EditContext, 'facts' | 'frameMs'>,
+    context: () => PageEditContext,
     loadedWith: LoadLook,
   ): Attached {
     this.context = context;
     this.facts = facts;
     const edit = (): EditContext => ({
       ...this.context!(),
+      styles: currentStyles(),
+      boxOnStyleChange,
       facts,
       frameMs: this.frameLength(),
     });

@@ -7,8 +7,6 @@
 
 import { MIN_CLIP_MS, applyEdit } from '@ord/core/edit';
 import type { EditTimeline, FileItem, MediaItem, ProjectMediaParams } from '@ord/core/edit';
-import type { VideoScene } from '@ord/core';
-import { addCustomElement } from '../../project/layout-edit.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 
 /** What is known of a file that is to be placed. */
@@ -32,8 +30,6 @@ export type StandInPlacing =
       readonly after: EditTimeline;
       readonly select: readonly string[];
       readonly notes: NonNullable<Extract<ReturnType<typeof applyEdit>, { ok: true }>['notes']>;
-      /** The element the stand-in pictures show; null when every file is a sound. */
-      readonly element: string | null;
     }
   | { readonly ok: false; readonly reason: string };
 
@@ -41,24 +37,12 @@ export type StandInPlacing =
 export function placeStandIns(
   state: StudioState,
   params: ProjectMediaParams,
-  scene: VideoScene,
   files: readonly FilePlan[],
   pointed: string | null,
   at: number,
 ): StandInPlacing {
   if (files.length === 0) return { ok: false, reason: 'Nothing to place' };
   const base = state.committed;
-  // A video element is what a picture or video would be; sounds need none.
-  let layout = base.layout;
-  let element: string | null = null;
-  if (files.some((file) => !file.sound)) {
-    const added = addCustomElement(base.layout, 'video', scene);
-    if (added === null) {
-      return { ok: false, reason: 'The layout has no room for another picture or video' };
-    }
-    layout = added.layout;
-    element = added.id;
-  }
   const items: FileItem[] = files.map((file) => {
     const duration = Math.max(MIN_CLIP_MS, file.durationMs);
     const sounds = Array.from({ length: file.soundTracks }, (_, stream) => ({ stream }));
@@ -70,12 +54,17 @@ export function placeStandIns(
           duration,
           sounds,
         }
-      : { kind: 'element', elementId: element!, inPoint: 0, duration, sounds };
+      : {
+          kind: 'video',
+          asset: { sha256: STAND_IN_FILE, type: 'mp4', name: 'video' },
+          inPoint: 0,
+          duration,
+          sounds,
+        };
   });
   const item: MediaItem = items.length === 1 ? items[0]! : { kind: 'row', items };
   const result = applyEdit(
     base.timeline,
-    layout,
     { op: 'placeMedia', item, at, track: pointed, params },
     state.editContext(),
   );
@@ -86,6 +75,5 @@ export function placeStandIns(
     after: result.timeline,
     select: result.select ?? [],
     notes: result.notes!,
-    element,
   };
 }

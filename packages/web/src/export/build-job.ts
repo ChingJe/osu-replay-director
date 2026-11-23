@@ -1,12 +1,13 @@
 /**
  * The export job of a project: the playback's source (the replay, or Auto with its mods and
  * cursor), the studio's project (its skin and gameplay look: cursor size, hidden 300s, whether
- * the beatmap's hit sounds and colours are ignored; its layout, its theme, its scenes' styles and options, and its edit time line), the files of its pictures, what the osu! website told the preview of the
+ * the beatmap's hit sounds and colours are ignored; its theme, its scenes' styles and options, and its edit time line), the files of its pictures, what the osu! website told the preview of the
  * play (with the players' pictures the video draws), and the export defaults (`Prefs.export`) as the export dialog left them. The dialog shows the result's
  * file name (`formatFileName`) and length (`timelineEnd`) before it is queued.
  */
 
-import { EXPORT_JOB_VERSION, SCENE_KINDS, resolveLayout, resolveSceneLooks } from '@ord/core';
+import { EXPORT_JOB_VERSION, SCENE_KINDS, resolveSceneLooks } from '@ord/core';
+import { elementClipsOf, resolveElementClips } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import type {
   AssetInfo,
@@ -35,7 +36,7 @@ export interface ExportJobInput {
     /** What the preview measured of the loudness of the whole video's mix; the job carries it. */
     readonly loudness?: ExportLoudness | null;
   };
-  /** The files of the library by hash (`assets.list`), which name the layout's pictures. */
+  /** The files of the library by hash (`assets.list`), which name the clips' pictures. */
   assets?: ReadonlyMap<string, AssetInfo>;
   /**
    * What the osu! website told the preview of the play (`jobOnline`), with every picture the
@@ -49,9 +50,8 @@ export function buildExportJob(input: ExportJobInput): ExportJob {
   const { prefs, project } = input;
   const defaults = prefs.export;
   // The job names the styles the application has and the packs installed now; it carries the
-  // packs its layout uses, so that the export draws them as the preview does.
-  const layout = resolveLayout(project.layout, currentStyles()).layout;
-  const { timeline } = project;
+  // packs its clips use, so that the export draws them as the preview does.
+  const { timeline } = resolveElementClips(project.timeline, currentStyles());
   const scenes = resolveSceneLooks(project.scenes, currentStyles()).scenes;
   const online = input.online ?? NO_ONLINE;
   // A copy: the job travels and is kept, and must not share objects with the prefs or the
@@ -62,20 +62,19 @@ export function buildExportJob(input: ExportJobInput): ExportJob {
     look: {
       skinId: project.skinId,
       gameplay: project.gameplay,
-      layout,
       stylePacks: installedPacks().filter(
         (pack) =>
-          layout.elements.some((element) => element.styleId === pack.manifest.id) ||
+          elementClipsOf(timeline).some((clip) => clip.styleId === pack.manifest.id) ||
           SCENE_KINDS.some((kind) => scenes[kind].styleId === pack.manifest.id),
       ),
       theme: projectTheme(project, prefs),
       scenes,
-      assets: layoutAssets({ layout, scenes }, input.assets ?? new Map(), timeline),
+      assets: layoutAssets({ clips: elementClipsOf(timeline), scenes }, input.assets ?? new Map(), timeline),
     },
     timeline,
     video: defaults.video,
     output: { ...defaults.output, range: null },
-    online: { ...online, avatars: drawnAvatars(online, layout, timeline) },
+    online: { ...online, avatars: drawnAvatars(online, timeline) },
     ...(project.loudness == null ? {} : { loudness: project.loudness }),
   });
 }
