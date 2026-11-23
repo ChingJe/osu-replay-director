@@ -68,13 +68,13 @@ describe('a row of the Elements tab', () => {
   });
 
   it('moves between rows with the arrow keys and is added by Space', async () => {
-    await page.focus('[data-studio="library"] .studio-addable');
+    await page.focus('[data-studio="library"] [data-add]');
     const start = await page.evaluate(
-      () => document.activeElement?.getAttribute('data-add') ?? null,
+      () => document.activeElement?.closest('.studio-addable')?.textContent ?? null,
     );
     await page.keyboard.press('ArrowDown');
     const focused = await page.evaluate(
-      () => document.activeElement?.closest('.studio-addable')?.getAttribute('data-add') ?? null,
+      () => document.activeElement?.closest('.studio-addable')?.textContent ?? null,
     );
     expect(focused).not.toBe(start);
     expect(focused).not.toBeNull();
