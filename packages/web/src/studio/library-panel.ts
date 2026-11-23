@@ -11,7 +11,7 @@
  */
 
 import { ELEMENT_TYPE_INFO } from '@ord/core';
-import type { ElementType, PlacedElement, VideoScene } from '@ord/core';
+import type { PlacedElement, VideoScene } from '@ord/core';
 import { el } from '../dom.ts';
 import { keepingOpenMenu } from '../ui/dropdown.ts';
 import { icon } from '../ui/icons.ts';
