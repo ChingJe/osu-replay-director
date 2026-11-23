@@ -13,6 +13,45 @@ export function linkOf(timeline: Readonly<EditTimeline>, clipId: string): Link |
 }
 
 /**
+ * The clips a click on `clipId` selects: the whole link it is in (the clicked clip last, so the
+ * inspector shows it), or only the clip when it is in none or `alone`.
+ */
+export function clickedClips(
+  timeline: Readonly<EditTimeline>,
+  clipId: string,
+  alone: boolean,
+): string[] {
+  const link = alone ? undefined : linkOf(timeline, clipId);
+  return link === undefined ? [clipId] : [...link.clips.filter((id) => id !== clipId), clipId];
+}
+
+/**
+ * `ids` and the other members of the links they are in, in their order (a member comes where its
+ * link is first met). What a box or a Shift/Ctrl click selects, since a link is selected whole.
+ */
+export function withLinkMembers(timeline: Readonly<EditTimeline>, ids: readonly string[]): string[] {
+  const out: string[] = [];
+  const add = (id: string): void => {
+    if (!out.includes(id)) out.push(id);
+  };
+  for (const id of ids) {
+    const link = linkOf(timeline, id);
+    if (link === undefined) add(id);
+    else for (const member of link.clips) add(member);
+  }
+  return out;
+}
+
+/** Whether `ids` are exactly the clips of one link: a selection made by clicking a linked clip. */
+export function isWholeLink(timeline: Readonly<EditTimeline>, ids: readonly string[]): boolean {
+  const first = ids[0];
+  const link = first === undefined ? undefined : linkOf(timeline, first);
+  return (
+    link !== undefined && link.clips.length === ids.length && link.clips.every((id) => ids.includes(id))
+  );
+}
+
+/**
  * `links` without the clips `gone`: a link left with fewer than two clips is dissolved (its last
  * clip stays, unlinked).
  */

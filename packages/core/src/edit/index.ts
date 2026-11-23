@@ -62,7 +62,15 @@ export { readsReplay, replayClipOrigin, replayInPoint, replayOrigin } from './re
 export { playEnd } from './play-facts.ts';
 export { timelineAssets } from './media-assets.ts';
 export { drawOrder } from './draw-order.ts';
-export { fadeFollowers, levelPartners, linkOf, linkedPartners } from './links.ts';
+export {
+  clickedClips,
+  fadeFollowers,
+  isWholeLink,
+  levelPartners,
+  linkOf,
+  linkedPartners,
+  withLinkMembers,
+} from './links.ts';
 export { clipDuration, clipEnd, clipPlaces } from './clips.ts';
 export type { ClipPlace } from './clips.ts';
 export { fitTimelineToPlay } from './fit-play.ts';

@@ -594,13 +594,13 @@ describe('several items and a group row', () => {
     expect(await page.textContent('[data-studio="inspector"]')).not.toContain('Group adjustments');
     await shot('panel-group');
     await page.keyboard.press('Escape');
-    // Several clips: N items. A click selects only the clip, not the clips it is linked to.
-    await page.locator('[data-clip="playfield-1"]').first().click();
+    // Several clips: N items. A click on a linked clip selects the whole link, so Alt picks one clip.
+    await page.locator('[data-clip="playfield-1"]').first().click({ modifiers: ['Alt'] });
     await page.waitForFunction(
       () => document.querySelector('.studio-insp__kind')?.textContent === 'Video clip',
     );
     const sound = page.locator('[data-clip][data-kind="media"]').first();
-    await sound.click({ modifiers: ['Control'] });
+    await sound.click({ modifiers: ['Control', 'Alt'] });
     await page.waitForFunction(() =>
       /^2 items$/.test(document.querySelector('.studio-insp__name')?.textContent ?? ''),
     );

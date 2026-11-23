@@ -2,12 +2,12 @@
  * The box drawn by a drag from empty space on the lanes: every clip it touches is selected (the
  * way video editors do it; the box does not have to hold a clip whole). Shift adds what the box
  * touches to the selection, Ctrl toggles it; without either the selection is what the box
- * touches. Over the row of a collapsed group it touches the clips of the group's tracks that
+ * touches. A linked clip brings its whole link (Alt: only the clips the box touches). Over the row of a collapsed group it touches the clips of the group's tracks that
  * the box covers in time. The box follows the pointer while the lanes scroll under it when the
  * pointer is held at their edge.
  */
 
-import { clipEnd, clipPlaces } from '@ord/core/edit';
+import { clipEnd, clipPlaces, withLinkMembers } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import type { StudioState, TimelineSelection } from '../../project/studio-state.ts';
@@ -187,7 +187,13 @@ export function marqueeDrag(
     box.style.top = `${area.top}px`;
     box.style.width = `${area.right - area.left}px`;
     box.style.height = `${area.bottom - area.top}px`;
-    const next = selectionAfterBox(base, touched(area), mode);
+    // A link is selected whole, as by a click; Alt selects only what the box touches.
+    const hit = touched(area);
+    const next = selectionAfterBox(
+      base,
+      press.altKey ? hit : withLinkMembers(state.timeline, hit),
+      mode,
+    );
     if (next === null) state.deselectAll();
     else state.select(next);
   };

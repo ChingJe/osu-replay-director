@@ -2,7 +2,7 @@
 // line across the unlocked tracks and cuts them all with a click, Ctrl+Shift+K cuts at the playhead
 // and says what it did, Split with nothing selected cuts nothing, Shift+Delete takes the time of the selected clips out of every unlocked
 // track, and any number of clips linked together move together (Alt leaves the others), while a
-// click selects only one of them and outlines the rest.
+// click selects all of them (Alt: only one, and the rest are outlined).
 import { clipEnd } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import type { Locator, Page } from 'playwright';
@@ -289,7 +289,7 @@ describe('Ripple delete across the tracks', () => {
 });
 
 describe('linking many clips', () => {
-  it('links six clips with Ctrl+L, selects one of them alone, and moves them together', async () => {
+  it('links six clips with Ctrl+L, selects them together or one alone with Alt, and moves them together', async () => {
     // Tall, so that the track list shows its rows without scrolling.
     await page.setViewportSize({ width: 1600, height: 1500 });
     await openFresh();
@@ -320,13 +320,20 @@ describe('linking many clips', () => {
       line.links.some((link) => six.every((id) => link.clips.includes(id))),
     );
     expect(made.links.find((link) => link.clips.includes(six[0]!))!.clips).toEqual([...six].sort());
-    // Selecting nothing, then one of them: only it is selected, and the other five are outlined.
+    // Selecting nothing, then a click on one of them selects all six; Alt+click selects it alone,
+    // and the other five are outlined.
     await page.keyboard.press('Control+Shift+KeyA');
     await page.waitForFunction(
       () => document.querySelectorAll('.tl-clip[aria-selected="true"]').length === 0,
     );
     const at = await centre(clipNode(six[2]!));
     await page.mouse.click(at.x, at.y);
+    await expect.poll(selectedClips, { timeout: 10_000 }).toEqual([...six].sort());
+    await page.keyboard.press('Control+Shift+KeyA');
+    await page.waitForTimeout(500);
+    await page.keyboard.down('Alt');
+    await page.mouse.click(at.x, at.y);
+    await page.keyboard.up('Alt');
     await expect.poll(selectedClips, { timeout: 10_000 }).toEqual([six[2]!]);
     await expect
       .poll(() => page.locator('.tl-clip[data-follow="true"]').count(), { timeout: 10_000 })

@@ -125,7 +125,7 @@ describe('the timeline', () => {
     await page.keyboard.press('Control+KeyZ');
   });
 
-  it('selects only the clip clicked, outlines its partner, and carries it in a drag; Alt moves a sound alone', async () => {
+  it('selects the whole link of the clip clicked, and carries it in a drag; Alt moves a sound alone', async () => {
     const audio = await clip('gameplay-audio-1');
     const picture = await clip('playfield-1');
     const selectedClips = async (): Promise<string[]> =>
@@ -138,16 +138,15 @@ describe('the timeline', () => {
     await node.scrollIntoViewIfNeeded();
     const box = (await node.boundingBox())!;
     const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-    // A click on the sound selects the sound only; the picture it is linked to is outlined as a
-    // partner that will follow a timeline action, and both show the chain.
+    // A click on the sound selects the link: the picture is selected with it, and both show the chain.
     await page.mouse.click(at.x, at.y);
     await page.waitForFunction(
       () =>
         document.querySelector('[data-clip="gameplay-audio-1"]')?.getAttribute('aria-selected') ===
         'true',
     );
-    expect(await selectedClips()).toEqual(['gameplay-audio-1']);
-    expect(await page.getAttribute('[data-clip="playfield-1"]', 'data-follow')).toBe('true');
+    expect(await selectedClips()).toEqual(['gameplay-audio-1', 'playfield-1']);
+    expect(await page.getAttribute('[data-clip="playfield-1"]', 'data-follow')).toBe('false');
     expect(await page.getAttribute('[data-clip="gameplay-audio-1"]', 'data-follow')).toBe('false');
     for (const id of ['gameplay-audio-1', 'playfield-1']) {
       expect(await page.getAttribute(`[data-clip="${id}"]`, 'data-linked')).toBe('true');

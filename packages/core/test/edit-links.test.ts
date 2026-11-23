@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import type { EditTimeline } from '../src/edit/edit-timeline.ts';
 import { clipPlaces } from '../src/edit/clips.ts';
-import { fadeLinkOf, linkedPartners, linkOf, withoutClips } from '../src/edit/links.ts';
+import {
+  clickedClips,
+  fadeLinkOf,
+  isWholeLink,
+  linkedPartners,
+  linkOf,
+  withLinkMembers,
+  withoutClips,
+} from '../src/edit/links.ts';
 import {
   audioTrack,
   element,
@@ -55,6 +63,31 @@ describe('linkOf and linkedPartners', () => {
     expect([...linkedPartners(value, ['e', 'g', 'ga', 'm', 'q'])]).toEqual([]);
     expect([...linkedPartners(value, ['x'])]).toEqual(['s']);
     expect([...linkedPartners(value, ['unknown'])]).toEqual([]);
+  });
+});
+
+describe('selecting links', () => {
+  it('selects the whole link of a clicked clip, the clicked clip last; Alt or no link: that clip', () => {
+    const value = many();
+    expect(clickedClips(value, 'g', false)).toEqual(['e', 'ga', 'm', 'q', 'g']);
+    expect(clickedClips(value, 'ga', false).at(-1)).toBe('ga');
+    expect(clickedClips(value, 'g', true)).toEqual(['g']);
+    expect(clickedClips(value, 'unknown', false)).toEqual(['unknown']);
+  });
+
+  it('adds the members of the links of the clips a box touched, once each', () => {
+    const value = many();
+    expect(withLinkMembers(value, ['x', 'g'])).toEqual(['x', 's', 'e', 'g', 'ga', 'm', 'q']);
+    expect(withLinkMembers(value, ['unknown'])).toEqual(['unknown']);
+  });
+
+  it('knows a selection that is exactly one link', () => {
+    const value = many();
+    expect(isWholeLink(value, clickedClips(value, 'm', false))).toBe(true);
+    expect(isWholeLink(value, ['g'])).toBe(false);
+    expect(isWholeLink(value, ['e', 'g', 'ga', 'm'])).toBe(false);
+    expect(isWholeLink(value, ['e', 'g', 'ga', 'm', 'q', 'x'])).toBe(false);
+    expect(isWholeLink(value, [])).toBe(false);
   });
 });
 

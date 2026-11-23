@@ -9,6 +9,7 @@
 
 import { ANCHORS, ELEMENT_TYPE_INFO, MAX_ELEMENT_NAME, VIDEO_SCENES } from '@ord/core';
 import type { Anchor, LayoutRect, PlacedElement, SceneData, VideoScene } from '@ord/core';
+import { isWholeLink } from '@ord/core/edit';
 import type { PlayFacts } from '@ord/core/edit';
 import { assetsVersion } from '../assets/asset-catalogue.ts';
 import { el } from '../dom.ts';
@@ -214,8 +215,10 @@ export class Inspector {
     let rows: HTMLElement[];
     if (selected.transition !== null) rows = transitionPanel(ctx);
     else if (selected.gap !== null) rows = gapPanel(ctx);
-    else if (selected.clips.length === 1) rows = clipPanel(ctx, selected.clips[0]!);
-    else if (selected.clips.length > 1) rows = multiPanel(ctx, selected.clips);
+    else if (selected.clips.length === 1 || isWholeLink(state.timeline, selected.clips)) {
+      // A clicked link is selected whole; the inspector shows the clip that was clicked (the last).
+      rows = clipPanel(ctx, selected.clips[selected.clips.length - 1]!);
+    } else if (selected.clips.length > 1) rows = multiPanel(ctx, selected.clips);
     else if (selected.tracks.length > 0) rows = trackPanel(ctx, selected.tracks);
     else rows = projectPanel(ctx);
     this.body.replaceChildren(...rows);

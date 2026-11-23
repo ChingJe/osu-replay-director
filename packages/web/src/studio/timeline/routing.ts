@@ -6,7 +6,7 @@
  * and hands the timeline the drag that follows.
  */
 
-import { clipDuration, clipPlaces } from '@ord/core/edit';
+import { clickedClips, clipDuration, clipPlaces } from '@ord/core/edit';
 import type { TimelineDrag } from '../../ui/timeline-drag.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { crossing, cutAllTracks, selectGroupClips } from './actions.ts';
@@ -369,18 +369,21 @@ export class PointerRouter {
     }
     const edge = edgeOf(event.target as HTMLElement);
     const current = state.selected.clips;
-    // A click selects only the clip it is on, not the clips it is linked to: a link acts on the
-    // timeline's edits (a drag, a trim, a delete) and nowhere else. A press on a clip of a
-    // selection of several keeps the selection, so that the whole selection can be dragged.
+    // A click selects the clip's whole link (Alt: only the clip), as Shift and Ctrl add or remove
+    // it. A press on a clip of a selection of several keeps the selection, so that the whole
+    // selection can be dragged.
+    const group = clickedClips(state.timeline, id, alone);
     let clips: string[];
     if (additive) {
-      clips = current.includes(id) ? current.filter((entry) => entry !== id) : [...current, id];
+      clips = current.includes(id)
+        ? current.filter((entry) => !group.includes(entry))
+        : [...current.filter((entry) => !group.includes(entry)), ...group];
       state.select({ clips });
       if (!clips.includes(id)) return;
     } else if (current.includes(id) && current.length > 1 && edge === undefined) {
       clips = [...current];
     } else {
-      clips = [id];
+      clips = group;
       state.select({ clips });
     }
     const place = clipPlaces(state.timeline).get(id)?.clip;
@@ -396,7 +399,7 @@ export class PointerRouter {
     const drag = moveDrag(pointer, event, id, moved, alone, true);
     this.host.setDrag(
       clips.length > 1 && !additive
-        ? onClickSelect(drag, event, () => state.select({ clips: [id] }))
+        ? onClickSelect(drag, event, () => state.select({ clips: group }))
         : drag,
     );
   }

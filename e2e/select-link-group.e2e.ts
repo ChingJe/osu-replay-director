@@ -1,7 +1,7 @@
 // End-to-end check that the timeline keeps selection, link and group apart, on a synthetic map
-// played by Auto. A click selects only the clip it is on (Ctrl or Shift adds or takes one out), and the
-// inspector and the monitor act on that selection alone. A link only shows (a chain on each clip;
-// its partners that a timeline action will carry are outlined in the link colour) and carries
+// played by Auto. A click on a linked clip selects the whole link (Alt: only the clip; Ctrl or Shift
+// adds or takes out a whole link), and the inspector shows the clip clicked. A link shows as a chain
+// on each clip (a partner left out of the selection is outlined in the link colour) and carries
 // the partners in a drag, which Alt leaves out. A group is a folder: a click on its row selects
 // every clip of its tracks and then it is an ordinary selection; the row shows as selected while
 // all of them are, its block follows them while they are dragged, its tracks are marked while it
@@ -79,68 +79,63 @@ afterAll(async () => {
 });
 
 describe('selection', () => {
-  it('selects only the clip clicked; the clip it is linked to is outlined, not selected', async () => {
+  it('selects the whole link of the clip clicked; the inspector shows the clip clicked', async () => {
     const node = clipNode('gameplay-audio-1');
     await node.scrollIntoViewIfNeeded();
     await node.click();
-    await expect.poll(selectedClips).toEqual(['gameplay-audio-1']);
-    // The picture is its partner: it follows a timeline action, so it is outlined, and both show the chain.
-    expect(await attr('[data-clip="playfield-1"]', 'data-follow')).toBe('true');
-    expect(await attr('[data-clip="playfield-1"]', 'aria-selected')).toBe('false');
-    expect(await attr('[data-clip="gameplay-audio-1"]', 'data-follow')).toBe('false');
+    await expect.poll(selectedClips).toEqual(['gameplay-audio-1', 'playfield-1']);
+    // Both are selected, so neither is outlined as a partner; both show the chain.
     for (const id of ['gameplay-audio-1', 'playfield-1']) {
+      expect(await attr(`[data-clip="${id}"]`, 'data-follow')).toBe('false');
       expect(await attr(`[data-clip="${id}"]`, 'data-linked')).toBe('true');
     }
-    // A clip with no link has no chain and no outline.
+    // A clip with no link has no chain.
     expect(await attr('[data-clip="background-gameplay"]', 'data-linked')).toBe('false');
-    // The inspector shows the one clip, and the monitor has no box for the partner.
+    // The inspector shows the clip that was clicked, not "2 items".
     await page.waitForFunction(
       () => document.querySelector('.studio-insp__kind')?.textContent === 'Audio clip',
     );
     await shot('select-a-linked-clip');
-  });
-
-  it('shows the picture alone on the monitor and the inspector when it is the clip clicked', async () => {
+    await page.waitForTimeout(600);
     await clipNode('playfield-1').click();
-    await expect.poll(selectedClips).toEqual(['playfield-1']);
+    await expect.poll(selectedClips).toEqual(['gameplay-audio-1', 'playfield-1']);
     await page.waitForFunction(
       () => document.querySelector('.studio-insp__kind')?.textContent === 'Video clip',
     );
-    const boxes = await page
-      .locator('[data-studio="selection"]')
-      .evaluateAll((nodes) => nodes.map((node) => (node as HTMLElement).dataset.monitorClip));
-    expect(boxes).toEqual(['playfield-1']);
-    expect(await attr('[data-clip="gameplay-audio-1"]', 'data-follow')).toBe('true');
   });
 
-  it('adds a clip with Ctrl+click and takes it out again; the partner stops being outlined once selected', async () => {
-    await clipNode('gameplay-audio-1').click({ modifiers: ['Control'] });
-    await expect.poll(selectedClips).toEqual(['gameplay-audio-1', 'playfield-1']);
-    expect(await attr('[data-clip="gameplay-audio-1"]', 'data-follow')).toBe('false');
+  it('selects one side of a link with Alt+click; its partner is outlined, not selected', async () => {
+    await page.waitForTimeout(600);
+    await clipNode('gameplay-audio-1').click({ modifiers: ['Alt'] });
+    await expect.poll(selectedClips).toEqual(['gameplay-audio-1']);
+    expect(await attr('[data-clip="playfield-1"]', 'data-follow')).toBe('true');
+    expect(await attr('[data-clip="playfield-1"]', 'aria-selected')).toBe('false');
     await page.waitForFunction(
-      () => document.querySelector('.studio-insp__name')?.textContent === '2 items',
+      () => document.querySelector('.studio-insp__kind')?.textContent === 'Audio clip',
     );
+  });
+
+  it('adds and takes out whole links with Ctrl+click and Shift+click', async () => {
+    await page.waitForTimeout(600);
+    await clipNode('background-gameplay').click();
+    await expect.poll(selectedClips).toEqual(['background-gameplay']);
+    for (const key of ['Control', 'Shift'] as const) {
+      await page.waitForTimeout(600);
+      await clipNode('gameplay-audio-1').click({ modifiers: [key] });
+      await expect.poll(selectedClips).toEqual(['background-gameplay', 'gameplay-audio-1', 'playfield-1']);
+      await page.waitForTimeout(600);
+      await clipNode('playfield-1').click({ modifiers: [key] });
+      await expect.poll(selectedClips).toEqual(['background-gameplay']);
+    }
+    // With Alt too, only the clip itself is added.
+    await page.waitForTimeout(600);
+    await clipNode('gameplay-audio-1').click({ modifiers: ['Control', 'Alt'] });
+    await expect.poll(selectedClips).toEqual(['background-gameplay', 'gameplay-audio-1']);
     await shot('select-two-clips');
-    // Not a double press with the click before (two quick presses on one spot add a volume point).
-    await page.waitForTimeout(600);
-    await clipNode('gameplay-audio-1').click({ modifiers: ['Control'] });
-    await expect.poll(selectedClips).toEqual(['playfield-1']);
-    // A click on one clip of a selection of several, without a drag, leaves just that clip.
-    await page.waitForTimeout(600);
-    await clipNode('gameplay-audio-1').click({ modifiers: ['Control'] });
-    await expect.poll(selectedClips).toEqual(['gameplay-audio-1', 'playfield-1']);
+    // A click on one clip of a selection of several, without a drag, leaves its link.
     await page.waitForTimeout(600);
     await clipNode('gameplay-audio-1').click();
-    await expect.poll(selectedClips).toEqual(['gameplay-audio-1']);
-  });
-
-  it('adds a clip with Shift+click and takes it out again, as Ctrl+click does', async () => {
-    await page.waitForTimeout(600);
-    await clipNode('playfield-1').click({ modifiers: ['Shift'] });
     await expect.poll(selectedClips).toEqual(['gameplay-audio-1', 'playfield-1']);
-    await page.waitForTimeout(600);
-    await clipNode('playfield-1').click({ modifiers: ['Shift'] });
-    await expect.poll(selectedClips).toEqual(['gameplay-audio-1']);
   });
 
   it('carries the partner in a drag and marks both as moving, which Alt does not', async () => {
@@ -382,9 +377,10 @@ describe('edits on a selection of several clips', () => {
     await page.keyboard.press('Escape');
     await page.waitForTimeout(600);
     const names = ['playfield-1', 'results'];
-    await clipNode('playfield-1').click();
+    // Alt picks the clips alone, leaving their links out of the selection.
+    await clipNode('playfield-1').click({ modifiers: ['Alt'] });
     await page.waitForTimeout(600);
-    await clipNode('results').click({ modifiers: ['Control'] });
+    await clipNode('results').click({ modifiers: ['Control', 'Alt'] });
     await expect.poll(selectedClips).toEqual([...names].sort());
     const was = await Promise.all(
       ['playfield-1', 'gameplay-audio-1', 'results'].map(
