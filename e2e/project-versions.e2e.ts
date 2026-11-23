@@ -115,6 +115,12 @@ describe('the versions of a play', () => {
   });
 
   it('saves as a new version with the next number, and goes on in the copy', async () => {
+    // The preview measures the loudness of the mix a moment after the studio opens, and the file
+    // of a version takes the measure when it comes. Waiting for it to be in the first file, the
+    // copy and the original are of the same state whenever the measure comes.
+    await expect
+      .poll(async () => (await fileOf(firstId)).project.loudness ?? null, { timeout: 30_000 })
+      .not.toBeNull();
     await page.keyboard.press('Control+Shift+KeyS');
     await page.waitForSelector(DIALOG);
     expect(await page.inputValue(FIELD)).toBe(`${title} 2`);
