@@ -30,7 +30,7 @@ import type { ExportOnline } from './online.ts';
  * The version of the job format. `parseExportJob` reads only this version; a job of any other
  * version is rejected.
  */
-export const EXPORT_JOB_VERSION = 8;
+export const EXPORT_JOB_VERSION = 9;
 
 // ---------------------------------------------------------------------------
 // What is played

@@ -46,7 +46,7 @@ describe('the export queue file', () => {
     for (const [id, version] of [
       ['b', 1],
       ['c', 4],
-      ['d', 9],
+      ['d', 10],
     ] as const) {
       const other = { ...item(id), job: { ...sampleExportJob(), version } };
       saved.entries.push({ ...saved.entries[0]!, item: other });
