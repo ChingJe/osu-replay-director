@@ -50,7 +50,7 @@ describe('clashes', () => {
     // Keys the player cannot change (the arrows jump, or move the studio's selection).
     expect(texts('player.toggleHud', chord('ArrowLeft'))).toEqual([
       '1 s back / on',
-      'Move the selected element by 1 px',
+      'Move the selected clips by 1 px (while the monitor has the focus)',
     ]);
     // The library's / is not on the player's screen, the studio's Del is.
     expect(texts('player.toggleHud', chord('Slash'))).toEqual([]);

@@ -4,9 +4,10 @@
  * gives the table of one preset, which `shortcuts.ts` lists, matches and lets the user rebind
  * key by key (the overrides apply on top of the chosen preset).
  *
- * These keys work while the timeline has the focus. They never clash with the keys of the
- * player or of the monitor, which have their own scope, only with each other and with the keys
- * that work everywhere.
+ * These keys work anywhere in the studio but in a field being typed into, except the arrows
+ * while the monitor has the focus and clips are selected, which then nudge them. They never
+ * clash with the keys of the player or of the monitor, which have their own scope, only with
+ * each other and with the keys that work everywhere.
  */
 
 import type { KeyChord, ShortcutBinding, ShortcutRow, ShortcutTable } from './shortcuts.ts';
@@ -32,7 +33,10 @@ export type TimelineAction =
   | { readonly type: 'delete'; readonly ripple: boolean }
   | { readonly type: 'toggleEnabled' }
   | { readonly type: 'nudge'; readonly frames: 1 | -1 }
-  | { readonly type: 'frame'; readonly frames: 1 | -1 }
+  | { readonly type: 'frame'; readonly frames: 1 | -1 | 5 | -5 }
+  | { readonly type: 'goTo'; readonly where: 'start' | 'end' }
+  | { readonly type: 'editPoint'; readonly direction: 'previous' | 'next' }
+  | { readonly type: 'selectAll' }
   | { readonly type: 'snap' }
   | { readonly type: 'shuttle'; readonly direction: 'reverse' | 'pause' | 'forward' }
   | { readonly type: 'mark'; readonly which: 'in' | 'out' }
@@ -184,6 +188,42 @@ const ROWS: readonly TimelineRow[] = [
     ...same(k('ArrowRight')),
   },
   {
+    id: 'studio.frameBack5',
+    text: 'Five frames back',
+    action: { type: 'frame', frames: -5 },
+    ...same(k('S+ArrowLeft')),
+  },
+  {
+    id: 'studio.frameForward5',
+    text: 'Five frames on',
+    action: { type: 'frame', frames: 5 },
+    ...same(k('S+ArrowRight')),
+  },
+  {
+    id: 'studio.goToStart',
+    text: 'Go to the start of the video',
+    action: { type: 'goTo', where: 'start' },
+    ...same(k('Home')),
+  },
+  {
+    id: 'studio.goToEnd',
+    text: 'Go to the end of the video',
+    action: { type: 'goTo', where: 'end' },
+    ...same(k('End')),
+  },
+  {
+    id: 'studio.previousEdit',
+    text: 'Go to the previous edit point (a clip’s start or end on an unlocked, visible track)',
+    action: { type: 'editPoint', direction: 'previous' },
+    ...same(k('ArrowUp')),
+  },
+  {
+    id: 'studio.nextEdit',
+    text: 'Go to the next edit point (a clip’s start or end on an unlocked, visible track)',
+    action: { type: 'editPoint', direction: 'next' },
+    ...same(k('ArrowDown')),
+  },
+  {
     id: 'studio.markIn',
     text: 'Set the In point at the playhead',
     action: { type: 'mark', which: 'in' },
@@ -245,6 +285,12 @@ const ROWS: readonly TimelineRow[] = [
     text: 'Rename the project’s version…',
     action: { type: 'renameProject' },
     ...same(k('F2')),
+  },
+  {
+    id: 'studio.selectAll',
+    text: 'Select every clip on the unlocked tracks',
+    action: { type: 'selectAll' },
+    ...same(k('C+KeyA')),
   },
   {
     id: 'studio.deselectAll',

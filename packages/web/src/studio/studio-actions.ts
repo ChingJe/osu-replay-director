@@ -1,8 +1,10 @@
 /**
  * The timeline actions that belong to the studio rather than to the timeline's own edits: stepping
- * a frame, playing and pausing, the In and Out marks, looping, saving (and saving as, renaming), deselecting everything.
+ * a frame, going to the ends or an edit point, playing and pausing, the In and Out marks, looping,
+ * saving (and saving as, renaming), selecting and deselecting everything.
  */
 
+import { timelineEnd } from '@ord/core/edit';
 import { STUDIO_SHORTCUTS, matchShortcut } from '../keys/shortcuts.ts';
 import type { KeyPress, StudioAction } from '../keys/shortcuts.ts';
 import type { TimelineAction } from '../keys/timeline-keys.ts';
@@ -15,6 +17,7 @@ import {
   updateElement,
 } from '../project/layout-edit.ts';
 import type { StudioState } from '../project/studio-state.ts';
+import { neighbourEditPoint, selectableClips } from './timeline/edit-points.ts';
 import { openSpeedDialog } from './timeline/speed-dialog.ts';
 
 export interface StudioActionHost {
@@ -46,6 +49,17 @@ export function runStudioAction(action: TimelineAction, host: StudioActionHost):
   switch (action.type) {
     case 'frame':
       host.seek(Math.round(host.videoTime / frameMs + action.frames) * frameMs);
+      return true;
+    case 'goTo':
+      host.seek(action.where === 'start' ? 0 : timelineEnd(state.timeline));
+      return true;
+    case 'editPoint': {
+      const at = neighbourEditPoint(state.timeline, host.videoTime, action.direction);
+      if (at !== null) host.seek(at);
+      return true;
+    }
+    case 'selectAll':
+      state.select({ clips: selectableClips(state.timeline) });
       return true;
     case 'shuttle':
       if (action.direction === 'reverse') {

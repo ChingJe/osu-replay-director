@@ -1,0 +1,109 @@
+/**
+ * What the arrow keys do while the studio is open: a frame step (five with Shift) wherever the
+ * keyboard is, except in a field being typed into; a nudge of the selected clips only while the
+ * monitor has the keyboard. They are never left for the player's jump of a second.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { setTimelineKeymap } from '../src/keys/shortcuts.ts';
+import { StudioKeys } from '../src/studio/studio-keys.ts';
+import type { StudioKeysHost } from '../src/studio/studio-keys.ts';
+
+beforeEach(() => {
+  vi.stubGlobal('document', { querySelector: () => null, activeElement: null });
+  setTimelineKeymap('premiere');
+});
+afterEach(() => vi.unstubAllGlobals());
+
+interface Setup {
+  readonly keys: StudioKeys;
+  readonly runTimeline: ReturnType<typeof vi.fn>;
+  readonly act: ReturnType<typeof vi.fn>;
+}
+
+function setup(opts: { monitorFocused?: boolean; selected?: string[]; open?: boolean } = {}): Setup {
+  const runTimeline = vi.fn();
+  const act = vi.fn();
+  const host = {
+    isOpen: () => opts.open ?? true,
+    state: { selected: { clips: opts.selected ?? [] }, dragging: false, lastSelected: 'clip' },
+    nudging: { end: vi.fn(), cancel: () => false, active: false },
+    workspaces: { thumbnail: false, key: () => false, escape: vi.fn() },
+    zoom: { key: () => false },
+    monitor: { focused: opts.monitorFocused ?? false, cancel: () => false },
+    timeline: { dragging: false, razorOn: false, cancel: () => false, setRazor: vi.fn() },
+    preview: { playing: false, pause: vi.fn() },
+    act,
+    runTimeline,
+  } as unknown as StudioKeysHost;
+  return { keys: new StudioKeys(host), runTimeline, act };
+}
+
+function arrow(code: string, shiftKey = false, target: object | null = null) {
+  const event = {
+    code,
+    key: code,
+    shiftKey,
+    ctrlKey: false,
+    altKey: false,
+    metaKey: false,
+    repeat: false,
+    target: target ?? { closest: () => null, matches: () => false },
+    preventDefault: vi.fn(),
+    stopPropagation: vi.fn(),
+  };
+  return event;
+}
+
+describe('the arrow keys in the studio', () => {
+  it('step a frame from anywhere, and take the key from the player', () => {
+    const { keys, runTimeline } = setup();
+    const event = arrow('ArrowRight');
+    keys.key(event as unknown as KeyboardEvent);
+    expect(runTimeline).toHaveBeenCalledWith({ type: 'frame', frames: 1 }, false);
+    expect(event.stopPropagation).toHaveBeenCalled();
+  });
+
+  it('step five frames with Shift', () => {
+    const { keys, runTimeline } = setup();
+    keys.key(arrow('ArrowLeft', true) as unknown as KeyboardEvent);
+    expect(runTimeline).toHaveBeenCalledWith({ type: 'frame', frames: -5 }, false);
+  });
+
+  it('go to the edit points with up and down', () => {
+    const { keys, runTimeline } = setup();
+    keys.key(arrow('ArrowDown') as unknown as KeyboardEvent);
+    expect(runTimeline).toHaveBeenCalledWith({ type: 'editPoint', direction: 'next' }, false);
+  });
+
+  it('nudge the selected clips while the monitor has the keyboard', () => {
+    const { keys, runTimeline, act } = setup({ monitorFocused: true, selected: ['a'] });
+    keys.key(arrow('ArrowRight') as unknown as KeyboardEvent);
+    expect(runTimeline).not.toHaveBeenCalled();
+    expect(act).toHaveBeenCalledWith({ type: 'nudge', dx: 1, dy: 0 });
+  });
+
+  it('step a frame on the monitor when nothing is selected', () => {
+    const { keys, runTimeline, act } = setup({ monitorFocused: true, selected: [] });
+    keys.key(arrow('ArrowRight') as unknown as KeyboardEvent);
+    expect(runTimeline).toHaveBeenCalledWith({ type: 'frame', frames: 1 }, false);
+    expect(act).not.toHaveBeenCalled();
+  });
+
+  it('are left to a field being typed into', () => {
+    const { keys, runTimeline, act } = setup();
+    const field = { closest: () => null, matches: (s: string) => s.startsWith('input') };
+    const event = arrow('ArrowLeft', false, field);
+    keys.key(event as unknown as KeyboardEvent);
+    expect(runTimeline).not.toHaveBeenCalled();
+    expect(act).not.toHaveBeenCalled();
+  });
+
+  it('are not the studio’s while it is closed', () => {
+    const { keys, runTimeline, act } = setup({ open: false });
+    const event = arrow('ArrowRight');
+    keys.key(event as unknown as KeyboardEvent);
+    expect(runTimeline).not.toHaveBeenCalled();
+    expect(act).not.toHaveBeenCalled();
+    expect(event.stopPropagation).not.toHaveBeenCalled();
+  });
+});

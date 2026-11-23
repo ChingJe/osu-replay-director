@@ -26,7 +26,6 @@ export interface StudioKeysHost {
   readonly zoom: { key(event: KeyboardEvent): boolean };
   readonly monitor: { readonly focused: boolean; cancel(): boolean };
   readonly timeline: {
-    readonly element: HTMLElement;
     readonly dragging: boolean;
     readonly razorOn: boolean;
     cancel(): boolean;
@@ -42,11 +41,6 @@ export class StudioKeys {
 
   constructor(host: StudioKeysHost) {
     this.h = host;
-  }
-
-  /** Whether the timeline has the keyboard focus (the arrows then step frames). */
-  private timelineFocused(): boolean {
-    return this.h.timeline.element.contains(document.activeElement);
   }
 
   key(event: KeyboardEvent): void {
@@ -83,13 +77,13 @@ export class StudioKeys {
       return;
     }
     const action = studioKey(event);
-    // The timeline's keys (the arrows step a frame only while it has the focus).
+    // The arrows move the clips selected while the monitor has the keyboard (and some are
+    // selected); anywhere else in the studio they are the timeline's keys: a frame, five with
+    // Shift, an edit point. They are never the player's jumps there.
+    const nudging =
+      action?.type === 'nudge' && this.h.monitor.focused && this.h.state.selected.clips.length > 0;
     const timelineKey =
-      this.h.isOpen() &&
-      !this.h.workspaces.thumbnail &&
-      !(action?.type === 'nudge' && !this.timelineFocused())
-        ? matchTimelineKey(event)
-        : null;
+      this.h.isOpen() && !this.h.workspaces.thumbnail && !nudging ? matchTimelineKey(event) : null;
     if (timelineKey !== null && (action === null || action.type === 'nudge')) {
       this.h.nudging.end();
       if (this.h.state.dragging || this.h.timeline.dragging) {
@@ -110,12 +104,10 @@ export class StudioKeys {
     }
     if (action === null) return;
     if (action.type !== 'toggle' && (!this.h.isOpen() || this.h.workspaces.thumbnail)) return;
-    // The arrows move the clips selected only while the monitor has the keyboard (and some are
-    // selected); else they are the player's jumps.
-    if (
-      action.type === 'nudge' &&
-      !(this.h.monitor.focused && this.h.state.selected.clips.length > 0)
-    ) {
+    // A nudge key that is not one of the timeline's has no other meaning in the studio.
+    if (action.type === 'nudge' && !nudging) {
+      event.preventDefault();
+      event.stopPropagation();
       return;
     }
     if (action.type === 'nudge' && this.h.nudging.active) {

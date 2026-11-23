@@ -466,8 +466,9 @@ export const NUDGE_PX = 1;
 const nudge = (dx: number, dy: number): StudioAction => ({ type: 'nudge', dx, dy });
 
 /**
- * The studio's keys. The arrows move the selected element (the player's jumps without one; on
- * the timeline they step a frame); undo and redo use Ctrl, which the tables leave out:
+ * The studio's keys. The arrows move the selected clips while the monitor has the focus; anywhere
+ * else in the studio they are the timeline's (a frame, an edit point), never the player's
+ * jumps; undo and redo use Ctrl, which the tables leave out:
  * `studioKey` matches them on its own. The timeline's own keys are in `timeline-keys.ts`.
  */
 export const STUDIO_SHORTCUTS: ShortcutTable<StudioAction> = {
@@ -486,7 +487,7 @@ export const STUDIO_SHORTCUTS: ShortcutTable<StudioAction> = {
         bind(key('ArrowUp'), nudge(0, -NUDGE_PX)),
         bind(key('ArrowDown'), nudge(0, NUDGE_PX)),
       ],
-      text: 'Move the selected element by 1 px',
+      text: 'Move the selected clips by 1 px (while the monitor has the focus)',
       label: '← ↑ → ↓',
     },
     {
@@ -496,7 +497,7 @@ export const STUDIO_SHORTCUTS: ShortcutTable<StudioAction> = {
         bind(key('ArrowUp', true), nudge(0, -10 * NUDGE_PX)),
         bind(key('ArrowDown', true), nudge(0, 10 * NUDGE_PX)),
       ],
-      text: 'Move the selected element by 10 px',
+      text: 'Move the selected clips by 10 px (while the monitor has the focus)',
       label: 'Shift+arrows',
     },
     {
