@@ -30,10 +30,6 @@ const onWindows = process.platform === 'win32';
 const STABLE_SET = `stable:${STABLE_FOLDER}`;
 const LAZER_SET_ID = `lazer:${LAZER_SET}`;
 
-async function shot(page: Page, name: string): Promise<void> {
-  await saveShot(page, name);
-}
-
 /** Waits until no installation is being read (the scan line is gone). */
 async function waitForScans(page: Page): Promise<void> {
   await page.waitForFunction(async () => {
@@ -223,9 +219,9 @@ describe.skipIf(onWindows)('local osu! stable and lazer (lazer needs a POSIX fak
     );
     expect(replays.sort()).toEqual(['lazer', 'stable']);
     await page.click('[data-tab="beatmaps"]');
-    await shot(page, 'sources-library-1440.png');
+    await saveShot(page, 'sources-library-1440.png');
     await page.setViewportSize({ width: 1280, height: 720 });
-    await shot(page, 'sources-library-1280.png');
+    await saveShot(page, 'sources-library-1280.png');
     await page.setViewportSize({ width: 1440, height: 900 });
   });
 
@@ -236,7 +232,7 @@ describe.skipIf(onWindows)('local osu! stable and lazer (lazer needs a POSIX fak
     await page.click(chip('stable'));
     expect(await count()).toBe('1');
     expect(await page.getAttribute(chip('stable'), 'aria-pressed')).toBe('true');
-    await shot(page, 'sources-chip-stable.png');
+    await saveShot(page, 'sources-chip-stable.png');
     await page.click(chip('imported'));
     expect(await count()).toBe('1');
     await page.click(chip('stable'));
@@ -259,7 +255,7 @@ describe.skipIf(onWindows)('local osu! stable and lazer (lazer needs a POSIX fak
       ),
     );
     expect(await page.isDisabled('#rescan-button')).toBe(true);
-    await shot(page, 'sources-scanning.png');
+    await saveShot(page, 'sources-scanning.png');
     // The scan text gives way in a narrower window; nothing is pushed off the screen.
     await page.setViewportSize({ width: 1280, height: 720 });
     expect(
@@ -269,7 +265,7 @@ describe.skipIf(onWindows)('local osu! stable and lazer (lazer needs a POSIX fak
           window.innerWidth,
       ),
     ).toBe(true);
-    await shot(page, 'sources-scanning-1280.png');
+    await saveShot(page, 'sources-scanning-1280.png');
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.waitForSelector(
       '.toast >> text=/Scan finished: stable 1 set, lazer 2 sets, nothing new/',
@@ -306,7 +302,7 @@ describe.skipIf(onWindows)('local osu! stable and lazer (lazer needs a POSIX fak
       'Nothing in your osu! folders is ever written, moved or deleted.',
     );
     await waitForStableLayout(page, ['.settings__page']);
-    await shot(page, 'sources-folders-settings.png');
+    await saveShot(page, 'sources-folders-settings.png');
     await page.keyboard.press('Escape');
     await page.waitForSelector('.settings', { state: 'detached' });
   });
@@ -315,7 +311,7 @@ describe.skipIf(onWindows)('local osu! stable and lazer (lazer needs a POSIX fak
     await playSet(page, LAZER_SET_ID);
     await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
     await waitForPlayback(page, (state) => state.playing && state.time > 1200);
-    await shot(page, 'sources-lazer-playing.png');
+    await saveShot(page, 'sources-lazer-playing.png');
     await backToLibrary(page);
     await page.click(`#detail [data-replay^="lazer:"] [data-action="play-replay"]`);
     await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
@@ -365,9 +361,9 @@ describe('without osu!', () => {
       return { svg: url.includes('svg'), width: image.naturalWidth, height: image.naturalHeight };
     });
     expect(mark).toEqual({ svg: true, width: 256, height: 256 });
-    await shot(page, 'sources-onboarding-1440.png');
+    await saveShot(page, 'sources-onboarding-1440.png');
     await page.setViewportSize({ width: 1280, height: 720 });
-    await shot(page, 'sources-onboarding-1280.png');
+    await saveShot(page, 'sources-onboarding-1280.png');
   });
 
   it('opens the settings’ osu! folders from the welcome', async () => {
@@ -378,7 +374,7 @@ describe('without osu!', () => {
     );
     expect(states).toEqual(['Not found', 'Not found']);
     await waitForStableLayout(page, ['.settings__page']);
-    await shot(page, 'sources-folders-not-found.png');
+    await saveShot(page, 'sources-folders-not-found.png');
     await page.keyboard.press('Escape');
     await page.waitForSelector('.settings', { state: 'detached' });
     expect(launched.consoleErrors).toEqual([]);
