@@ -97,7 +97,6 @@ vi.mock('../src/export/audio/audio-plan.ts', () => ({
       sounds: (input.range === null ? decoding.plans.whole : decoding.plans.range).map(
         (sample) => ({ at: 0, sample, level: { constant: 1, curves: [] } }),
       ),
-      master: [],
       media: [],
       start: input.range?.start ?? 0,
     };

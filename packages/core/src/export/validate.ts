@@ -16,7 +16,7 @@ import type { AssetRef } from '../asset-refs.ts';
 import { checkEditTimeline } from '../edit/check-edit-timeline.ts';
 import { timelineEnd } from '../edit/clips.ts';
 import type { EditTimeline } from '../edit/edit-timeline.ts';
-import { MAX_VIDEO_MS, RANGE_FADE_LIMITS } from '../edit/limits.ts';
+import { MAX_VIDEO_MS } from '../edit/limits.ts';
 import { fail, firstProblem, number, object, text } from '../field-checks.ts';
 import { checkExportLoudness } from './loudness.ts';
 import { checkVideoLayout } from '../layout/check-layout.ts';
@@ -140,7 +140,7 @@ function checkOutput(value: unknown, path: string, timeline: EditTimeline, fps: 
   if (fields.folder !== null) text(fields.folder, `${path}.folder`, MAX_PATH_LENGTH);
   text(fields.fileNameTemplate, `${path}.fileNameTemplate`, MAX_TEMPLATE_LENGTH);
   if (fields.range === null) return;
-  const range = object(fields.range, `${path}.range`, ['start', 'end', 'fadeMs']);
+  const range = object(fields.range, `${path}.range`, ['start', 'end']);
   const start = number(range.start, `${path}.range.start`, 0, MAX_VIDEO_MS);
   const end = number(range.end, `${path}.range.end`, 0, MAX_VIDEO_MS);
   if (!(end > start)) fail(`${path}.range.end`, 'after the range start');
@@ -150,10 +150,6 @@ function checkOutput(value: unknown, path: string, timeline: EditTimeline, fps: 
     fail(`${path}.range.start`, 'a time on a frame of the video');
   }
   if (!(start < timelineEnd(timeline))) fail(`${path}.range.start`, 'before the end of the video');
-  // 0 switches the fade off; otherwise it has a length of its own.
-  if (range.fadeMs !== 0) {
-    number(range.fadeMs, `${path}.range.fadeMs`, RANGE_FADE_LIMITS.min, RANGE_FADE_LIMITS.max);
-  }
 }
 
 /**

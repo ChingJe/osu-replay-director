@@ -1,12 +1,11 @@
 /**
  * What each block of a mix (a second of it) is made of, so that two plans can be compared block
  * by block: the sound of a block is a function of the cues that sound in it (each by all that is
- * in it and in the file it plays), their order, and the part of the master curve over it. Two
+ * in it and in the file it plays), their order, and the block's length. Two
  * blocks with the same parts are the same samples, which is what lets a mix that was measured
  * once be measured again from the first block that an edit changed.
  */
 
-import type { GainCurve } from '@ord/core';
 import type { CueSpan } from './mix-render.ts';
 
 /** What the blocks of one plan are made of. */
@@ -15,44 +14,19 @@ export interface BlockSignature {
   readonly cues: readonly string[];
   /** For each block, which cues (indexes into `cues`) sound in it, in the order they are added up. */
   readonly members: readonly (readonly number[])[];
-  /** For each block, the rest of what it is made of: the master curve over it and its length. */
+  /** For each block, the rest of what it is made of: its length. */
   readonly rest: readonly string[];
-}
-
-/**
- * The part of `curve` that the gains of the frames [`first`, `end`) come from: the points among
- * them and the one before and the one after. Frames are at `msPerFrame`.
- */
-function curveSlice(curve: GainCurve, first: number, end: number, msPerFrame: number): string {
-  const from = first * msPerFrame;
-  const to = end * msPerFrame;
-  let before = -1;
-  let after = curve.length;
-  for (let i = 0; i < curve.length; i++) {
-    if (curve[i]!.at <= from) before = i;
-    if (curve[i]!.at > to) {
-      after = i;
-      break;
-    }
-  }
-  return JSON.stringify([
-    before < 0,
-    after >= curve.length,
-    curve.slice(Math.max(0, before), after + 1),
-  ]);
 }
 
 /**
  * The signature of a mix `frames` long, in blocks of `grid` frames, of the cues `spans` (as the
  * renderer has them; `keyOf` says what each one's sound depends on besides its place in the plan:
- * the file it plays) and the master curve.
+ * the file it plays).
  */
 export function blockSignature(
   spans: readonly CueSpan[],
-  master: GainCurve,
   frames: number,
   grid: number,
-  msPerFrame: number,
   keyOf: (span: CueSpan) => string,
 ): BlockSignature {
   const count = Math.ceil(frames / grid);
@@ -66,7 +40,7 @@ export function blockSignature(
   const rest = members.map((_, b) => {
     const first = b * grid;
     const end = Math.min(frames, first + grid);
-    return `${end - first}|${curveSlice(master, first, end, msPerFrame)}`;
+    return String(end - first);
   });
   return { cues, members, rest };
 }

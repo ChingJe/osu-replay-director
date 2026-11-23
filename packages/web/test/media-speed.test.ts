@@ -52,7 +52,6 @@ const plan = (durationMs: number, media: MediaCue[]): MixPlan => ({
   durationMs,
   music: [],
   sounds: [],
-  master: [],
   media,
 });
 

@@ -33,7 +33,6 @@ const plan = {
   durationMs: 5000,
   music: [],
   sounds: [],
-  master: [],
   media: [],
 } as unknown as MixPlan;
 
@@ -90,7 +89,7 @@ describe('the loudness an export may reuse', () => {
   it('is nothing for a range, which is measured on its own', async () => {
     const key = await mixKey(plan);
     const job = {
-      output: { range: { start: 1000, end: 3000, fadeMs: 0 } },
+      output: { range: { start: 1000, end: 3000 } },
       loudness: { key, lufs: -17.5, peak: 0.8 },
     };
     expect(await reusableLoudness(job, plan, null)).toBeNull();

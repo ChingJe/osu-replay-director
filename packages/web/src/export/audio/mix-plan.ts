@@ -243,7 +243,6 @@ export function planMix(sources: MixSources): MixPlan {
     music,
     // `Array.prototype.sort` is stable: sounds of the same instant keep their order.
     sounds: sounds.sort((a, b) => a.at - b.at),
-    master: schedule.master,
     media,
   };
 }

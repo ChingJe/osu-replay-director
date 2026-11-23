@@ -163,12 +163,7 @@ function element(id: string, extra: Record<string, unknown> = {}): Layer {
 }
 
 function planOf(...layers: Layer[]): FramePlan {
-  return { layers, fadeToBlack: 0, durationMs: 10_000 };
-}
-
-/** A plan with `fadeToBlack` over `layers`. */
-function fadingPlan(fadeToBlack: number, ...layers: Layer[]): FramePlan {
-  return { ...planOf(...layers), fadeToBlack };
+  return { layers, durationMs: 10_000 };
 }
 
 interface Rig {
@@ -718,41 +713,10 @@ describe('the cards', () => {
   });
 });
 
-describe('the fade to black at the ends of a range', () => {
-  it('lays black at that opacity over the whole finished frame, after every layer', () => {
-    const rigged = rig({}, ['hud']);
-    frame(rigged, fadingPlan(0.4, play(), element('hud')));
-    const draws = callsOf('drawMapped');
-    expect(draws).toHaveLength(2);
-    // The last draw is the black, over the frame as a whole: no transform, no crop.
-    expect(draws[1]).toMatchObject({
-      alphas: [0.4],
-      map: IDENTITY,
-      opacity: 1,
-      crop: null,
-      target: null,
-    });
-    expect(draws[0]).toMatchObject({ contents: ['hud:front'] });
-  });
-
-  it('is black alone over an empty frame, and draws into the target the frame is composed on', () => {
-    const rigged = rig();
-    rigged.compositor.beginFrame();
-    const target = { texture: 'frame' } as never;
-    rigged.compositor.compose(fadingPlan(1), 0, target);
-    rigged.compositor.endFrame();
-    expect(hoisted.calls.map((call) => call.op)).toEqual(['clearBlack', 'drawMapped']);
-    expect(callsOf('drawMapped')[0]).toMatchObject({ alphas: [1], target });
-  });
-
-  it('draws nothing without a fade, and nothing in a frame that is only gone through', () => {
-    const none = rig();
-    frame(none, planOf(play()));
-    // Only the black the play is drawn on.
-    expect(hoisted.calls).toEqual([{ op: 'clearBlack', target: null }]);
-    hoisted.calls.length = 0;
+describe('a frame that is only gone through', () => {
+  it('draws nothing', () => {
     const advanced = rig();
-    frame(advanced, fadingPlan(0.5, play()), true);
+    frame(advanced, planOf(play()), true);
     expect(hoisted.calls).toEqual([]);
   });
 });

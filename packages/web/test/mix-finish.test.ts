@@ -38,7 +38,6 @@ function plan(amplitude = 1): { plan: MixPlan; assets: MixAssets } {
         },
       ],
       sounds: Array.from({ length: 50 }, (_, i) => ({ at: i * 100, sample: 'hit', level: LEVEL })),
-      master: [],
       media: [],
     } as unknown as MixPlan,
     assets: { music: sine(8, 330, 0.3), samples: new Map([['hit', click()]]) },

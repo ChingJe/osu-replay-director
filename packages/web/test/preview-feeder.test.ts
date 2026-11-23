@@ -49,10 +49,6 @@ function plan(seconds: number, withSong: boolean, from = 0, hits = true): MixPla
         ]
       : [],
     sounds,
-    master: [
-      { at: (seconds - 1) * 1000, gain: 1 },
-      { at: seconds * 1000, gain: 0 },
-    ],
     media: [],
   };
 }
@@ -133,10 +129,6 @@ describe('MixFeeder', () => {
       sounds: whole.sounds
         .filter((sound) => sound.at >= 2500)
         .map((sound) => ({ ...sound, at: sound.at - 2500 })),
-      master: [
-        { at: 2500, gain: 1 },
-        { at: 3500, gain: 0 },
-      ],
     };
     const feeder = new MixFeeder(ASSETS);
     feeder.begin({

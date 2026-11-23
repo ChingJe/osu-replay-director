@@ -160,7 +160,7 @@ describe('videoSummary', () => {
     const play = { lengthMs: 60_000, clockRate: 1.2 };
     const whole = videoSummary(job, play);
     expect(whole).toMatch(/^About \d+:\d\d · [\d,]+ frames$/);
-    job.output.range = { start: 0, end: 10_000, fadeMs: 0 };
+    job.output.range = { start: 0, end: 10_000 };
     expect(videoSummary(job, play)).toBe('About 0:10 · 600 frames');
   });
 

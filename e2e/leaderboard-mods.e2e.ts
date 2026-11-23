@@ -561,7 +561,7 @@ describeWithFfmpeg('an export of a leaderboard that is not complete', () => {
     await waitForBoard(EVERYONE.filter((name) => name !== 'Fake NC C'));
     const job = quickJob(await playerJob(page), launched.tempDir, 'incomplete-board');
     expect(job.online!.leaderboardIncomplete).toBe(true);
-    job.output.range = { start: 0, end: 500, fadeMs: 0 };
+    job.output.range = { start: 0, end: 500 };
     const queued = await invoke(page, 'export.enqueue', { job });
     const done = await exportEnd(page, queued.id);
     expect(done.error).toBeNull();

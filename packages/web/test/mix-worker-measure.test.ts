@@ -58,7 +58,6 @@ function planOf(): MixPlan {
     durationMs: 40_500,
     music: [],
     sounds: [],
-    master: [],
     media: [
       { at: 0, duration: 25_000, sample: KEY, from: 1000, speed: 1, keepPitch: true, level: LEVEL },
       {
@@ -121,11 +120,14 @@ async function posting<T extends ToPage['type']>(
 }
 
 /**
- * `plan` with a master gain of its own: the worker measures a mix that is like one it measured
- * before from where it differs, and these are all different from the first block.
+ * `plan` with its first file at a level of its own: the worker measures a mix that is like one it
+ * measured before from where it differs, and these are all different from the first block.
  */
 function distinct(plan: MixPlan, n: number): MixPlan {
-  return { ...plan, master: [{ at: 0, gain: 1 - n / 1000 }] };
+  const media = plan.media.map((cue, i) =>
+    i === 0 ? { ...cue, level: { constant: 0.5 - n / 10_000, curves: [] } } : cue,
+  );
+  return { ...plan, media };
 }
 
 /**

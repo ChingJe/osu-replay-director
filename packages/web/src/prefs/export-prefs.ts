@@ -29,7 +29,6 @@ import {
   DEFAULT_TIMELINE_RULES,
   FAILURE_STYLES,
   FAIL_CLIP_LIMITS,
-  RANGE_FADE_LIMITS,
   TARGET_LUFS_LIMITS,
   TRANSITION_DEFAULT_MS,
   TRANSITION_LIMITS,
@@ -95,20 +94,8 @@ export const DEFAULT_PLAYBACK_PREFS: PlaybackPrefs = Object.freeze({
   beatmapVideo: false,
 });
 
-/**
- * The fade at the two ends of a written range, as the export dialog last had it (the dialog
- * starts from it): whether there is one, and how long (ms, `RANGE_FADE_LIMITS`).
- */
-export interface RangeFadePrefs {
-  readonly enabled: boolean;
-  readonly ms: number;
-}
-
 /** The accent of the classic theme (Sky). */
 const DEFAULT_ACCENT = CLASSIC_THEME.accent;
-
-/** Off, and a second long when it is switched on. */
-export const DEFAULT_RANGE_FADE: RangeFadePrefs = Object.freeze({ enabled: false, ms: 1000 });
 
 /** The Video export category: what a new export starts from. */
 export interface ExportPrefs {
@@ -118,7 +105,6 @@ export interface ExportPrefs {
   readonly timeline: TimelineRules;
   /** The accent colour of the classic theme the cards and widgets are drawn in, `#rrggbb` (lower case). */
   readonly accent: string;
-  readonly rangeFade: RangeFadePrefs;
 }
 
 export const DEFAULT_EXPORT_PREFS: ExportPrefs = Object.freeze({
@@ -126,14 +112,12 @@ export const DEFAULT_EXPORT_PREFS: ExportPrefs = Object.freeze({
   output: Object.freeze({ folder: null, fileNameTemplate: DEFAULT_FILE_NAME_TEMPLATE }),
   timeline: DEFAULT_TIMELINE_RULES,
   accent: DEFAULT_ACCENT,
-  rangeFade: DEFAULT_RANGE_FADE,
 });
 
 /** The settings the export dialog edits, which stay as the user left them when a job is queued. */
 export interface ExportSettingsChoice {
   readonly video: VideoSettings;
   readonly output: Pick<OutputSettings, 'folder' | 'fileNameTemplate'>;
-  readonly rangeFade: RangeFadePrefs;
 }
 
 /** `prefs` with the Video export settings the dialog was queued with; the rest is kept. */
@@ -141,7 +125,7 @@ export function withExportChoice<T extends { readonly export: ExportPrefs }>(
   prefs: T,
   choice: ExportSettingsChoice,
 ): T {
-  const { video, output, rangeFade } = choice;
+  const { video, output } = choice;
   return {
     ...prefs,
     export: {
@@ -152,7 +136,6 @@ export function withExportChoice<T extends { readonly export: ExportPrefs }>(
         folder: output.folder,
         fileNameTemplate: output.fileNameTemplate,
       },
-      rangeFade,
     },
   };
 }
@@ -365,14 +348,6 @@ function parseAccent(value: unknown): string {
   return typeof value === 'string' && /^#[0-9a-f]{6}$/.test(value) ? value : DEFAULT_ACCENT;
 }
 
-function parseRangeFade(value: unknown): RangeFadePrefs {
-  const source = record(value);
-  return {
-    enabled: flag(source.enabled, DEFAULT_RANGE_FADE.enabled),
-    ms: inRange(source.ms, RANGE_FADE_LIMITS.min, RANGE_FADE_LIMITS.max, DEFAULT_RANGE_FADE.ms),
-  };
-}
-
 /** Reads the Video export category's prefs. */
 export function parseExportPrefs(value: unknown): ExportPrefs {
   const source = record(value);
@@ -381,6 +356,5 @@ export function parseExportPrefs(value: unknown): ExportPrefs {
     output: parseOutput(source.output),
     timeline: parseTimelineRules(source.timeline),
     accent: parseAccent(source.accent),
-    rangeFade: parseRangeFade(source.rangeFade),
   };
 }

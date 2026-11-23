@@ -28,16 +28,15 @@ The dialog starts from **Settings → Video export**, so you set the usual choic
 | **Folder**              | Where the video is written. The default is a folder named `osu-replay-director` in your Videos folder.                            |
 | **File name**           | A template; click a token such as `{player}` or `{title}` to insert it.                                                           |
 
-A **?** beside a label (Encoder, Range, Fade ends) explains it in short: point at it, or click it to
+A **?** beside a label (Encoder, Range) explains it in short: point at it, or click it to
 keep it open.
 
 ### Writing only a part
 
 Set the **In** and **Out** marks in the studio with `I` and `O`, then choose **In to Out** for
 **Range**. The video starts on the first frame at or after In. A part can start or end in the middle
-of a clip, so its first and last frames are hard cuts. **Fade ends** fades the picture and the sound
-over the length you set (0.1 to 10 seconds, at most half of the part), on top of the fades the clips
-have. A whole video has only the fades its clips have, so Fade ends is off for it.
+of a clip, so its first and last frames are hard cuts. The video is exactly what the timeline shows,
+so to fade at the ends, put a **Dip to Black** transition or a fade on the clips in the studio.
 
 The dialog also shows:
 
@@ -97,8 +96,8 @@ The **Thumbnail** workspace of the studio (the switch at its top) designs a thum
 3. Drag layers on the canvas to move and resize them; double-click a text to edit it in place.
    Text can contain tokens like `{pp}`, which stay live and fill in from the data.
 4. The tabs at the right are **Properties** (the selected layer, or the style's options), **Data**
-   (which play the numbers come from: this project's replay, another replay, or a beatmap; a value
-   typed there is used by the style and by your texts alike) and **YouTube**.
+   (the numbers of this project's replay; a value typed there is used by the style and by your
+   texts alike) and **YouTube**.
 5. Choose an **Export size**, then **Export PNG**. The picture is drawn again at that size, not
    scaled up.
 

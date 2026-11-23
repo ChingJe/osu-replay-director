@@ -88,7 +88,5 @@ export interface MixPlan {
   readonly durationMs: number;
   readonly music: readonly MusicCue[];
   readonly sounds: readonly SoundCue[];
-  /** The whole mix's fade in and out. */
-  readonly master: GainCurve;
   readonly media: readonly MediaCue[];
 }

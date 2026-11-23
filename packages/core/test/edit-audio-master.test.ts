@@ -48,11 +48,10 @@ describe('audioSchedule: the master volume', () => {
     });
   });
 
-  it('is a gain of exactly 1 and no master curve at 0 dB', () => {
+  it('is a gain of exactly 1 at 0 dB', () => {
     for (const normalize of [true, false]) {
       const value = schedule(everything({ normalize, volumeDb: 0 }));
       for (const level of levels(value)) expect(level.constant).toBe(1);
-      expect(value.master).toEqual([]);
     }
   });
 
@@ -86,55 +85,13 @@ describe('audioSchedule: the master volume', () => {
   });
 });
 
-describe('audioSchedule: the fades of a range', () => {
-  it('has no master curve for a range with no fade, and does not fade in at its start', () => {
+describe('audioSchedule: a range', () => {
+  it('cuts the sound hard at the range’s ends, whatever the video starts with', () => {
     for (const cardFirst of [false, true]) {
-      const { master, durationMs } = schedule(video(cardFirst), {
-        range: { start: 1000, end: 3000, fadeMs: 0 },
-      });
-      expect(durationMs).toBe(2000);
-      expect(master).toEqual([]);
+      const value = schedule(video(cardFirst), { range: { start: 1000, end: 3000 } });
+      expect(value.durationMs).toBe(2000);
+      expect(value).not.toHaveProperty('master');
     }
-  });
-
-  it('has no master curve for the whole video, and does not fade a video that starts with gameplay', () => {
-    expect(schedule(video(false)).master).toEqual([]);
-    expect(schedule(video(true)).master).toEqual([]);
-  });
-
-  it('fades in and out at both ends of a range with a fade, whatever the video starts with', () => {
-    for (const cardFirst of [false, true]) {
-      const { master, durationMs } = schedule(video(cardFirst), {
-        range: { start: 1000, end: 3000, fadeMs: 500 },
-      });
-      expect(durationMs).toBe(2000);
-      expect(gainAt(master, 0)).toBe(0);
-      expect(gainAt(master, 250)).toBeCloseTo(0.5, 9);
-      expect(gainAt(master, 500)).toBe(1);
-      expect(gainAt(master, 1000)).toBe(1);
-      expect(gainAt(master, 1750)).toBeCloseTo(0.5, 9);
-      expect(gainAt(master, 2000)).toBe(0);
-    }
-  });
-
-  it('lasts half the range at most: 1000 ms over a range of 1500 ms is 750 ms', () => {
-    const { master, durationMs } = schedule(video(false), {
-      range: { start: 0, end: 1500, fadeMs: 1000 },
-    });
-    expect(durationMs).toBe(1500);
-    expect(gainAt(master, 0)).toBe(0);
-    expect(gainAt(master, 375)).toBeCloseTo(0.5, 9);
-    expect(gainAt(master, 750)).toBe(1);
-    expect(gainAt(master, 1125)).toBeCloseTo(0.5, 9);
-    expect(gainAt(master, 1500)).toBe(0);
-  });
-
-  it('does not change the sounds’ levels', () => {
-    const plain = schedule(everything({}));
-    const faded = schedule(everything({}), { range: { start: 0, end: 5500, fadeMs: 500 } });
-    expect(faded.gameplay.map((entry) => levelAt(entry.level, 1000))).toEqual(
-      plain.gameplay.map((entry) => levelAt(entry.level, 1000)),
-    );
   });
 });
 
@@ -160,7 +117,7 @@ describe('audioSchedule: the track of every sound', () => {
 
   it('keeps the track when the schedule is cut to a range', () => {
     const value = schedule(everything({}), {
-      range: { start: 500, end: 3500, fadeMs: 0 },
+      range: { start: 500, end: 3500 },
       elements: new Map([
         [
           'custom-video',

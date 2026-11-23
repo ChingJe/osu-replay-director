@@ -25,7 +25,6 @@ describe('the shells of later steps', () => {
   it('fix the frame plan’s shape', () => {
     const plan: FramePlan = {
       durationMs: 79_000,
-      fadeToBlack: 0.25,
       layers: [
         {
           kind: 'play',
@@ -51,10 +50,10 @@ describe('the shells of later steps', () => {
     const options = {
       preview: true,
       solo: new Set<string>(),
-      range: null,
       offline: new Set<string>(),
       elements: new Map(),
       frameMs: 1000 / 60,
+      range: null,
     };
     const built = audioSchedule(timeline(), FACTS, options);
     expect(built.gameplay.length).toBeGreaterThan(0);
@@ -62,10 +61,6 @@ describe('the shells of later steps', () => {
     const level = { constant: 1, curves: [] };
     const schedule: AudioSchedule = {
       durationMs: 1000,
-      master: [
-        { at: 0, gain: 0 },
-        { at: 500, gain: 1 },
-      ],
       gameplay: [],
       oneShots: [{ track: 't', at: 0, duration: 300, offset: 20, sample: 'failsound', level }],
       songs: [{ clipId: 's', track: 't', at: 0, duration: 1000, from: 0, speed: 'normal', level }],
@@ -122,7 +117,7 @@ describe('the shells of later steps', () => {
       ...current,
       version: EXPORT_JOB_VERSION,
       timeline: timeline(),
-      output: { ...current.output, range: { start: 10_000, end: 20_000, fadeMs: 0 } },
+      output: { ...current.output, range: { start: 10_000, end: 20_000 } },
     };
     expect(EXPORT_JOB_VERSION).toBe(7);
     expect(JSON.parse(JSON.stringify(job))).toStrictEqual(job);

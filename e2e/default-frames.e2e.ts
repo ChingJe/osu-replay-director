@@ -242,7 +242,7 @@ async function drawWindow(
   const range = windowRange(window, job.video.fps);
   const item = await runExport(page, {
     ...job,
-    output: { ...job.output, fileNameTemplate: name, range: { ...range, fadeMs: 0 } },
+    output: { ...job.output, fileNameTemplate: name, range: { ...range } },
   });
   expect(item.error, `${name} failed`).toBeNull();
   const hashes = await drawnFrameHashes(page, item);

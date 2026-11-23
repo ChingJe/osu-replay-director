@@ -90,7 +90,6 @@ describe('@ord/core/edit', () => {
         offline: new Map(),
         elements: new Map(),
         resolvedRects: new Map(),
-        range: null,
       },
       0,
       0,

@@ -76,12 +76,8 @@ export interface MixPlanInput {
   readonly media: Pick<MixedMedia, 'files' | 'gainOf'>;
   /** Preview: the user's solo applies. The export never has it. */
   readonly solo: { readonly preview: boolean; readonly tracks: ReadonlySet<string> };
-  /** Only video ms `[start, end)`, as time 0 on, fading over `fadeMs` at its ends; null for the whole video. */
-  readonly range: {
-    readonly start: number;
-    readonly end: number;
-    readonly fadeMs: number;
-  } | null;
+  /** Only video ms `[start, end)`, as time 0 on; null for the whole video. */
+  readonly range: { readonly start: number; readonly end: number } | null;
 }
 
 /** The plan of the time line for `input`. Pure. */

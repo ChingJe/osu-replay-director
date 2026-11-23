@@ -32,7 +32,6 @@ export function targetsOf(layout: VideoLayout, timeline: EditTimeline, at = T): 
       elements: new Map(layout.elements.map((e) => [e.id, { type: e.type, asset: null }])),
       offline: new Map(),
       resolvedRects: rects,
-      range: null,
     },
     at,
     at,
@@ -58,7 +57,6 @@ export function project(layout: VideoLayout, timeline: EditTimeline): StudioProj
     edited: false,
     thumbnail: {} as StudioProject['thumbnail'],
     media: [],
-    thumbnailSource: { kind: 'project' },
     youtube: {} as StudioProject['youtube'],
   };
 }

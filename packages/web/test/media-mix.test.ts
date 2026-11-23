@@ -44,7 +44,6 @@ function plan(cue: Partial<MediaCue>, durationMs: number): MixPlan {
     durationMs,
     music: [],
     sounds: [],
-    master: [],
     media: [
       {
         at: 0,

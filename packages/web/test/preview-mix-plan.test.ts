@@ -96,7 +96,7 @@ describe('the preview’s mix of the time line', () => {
     // Inside the play, well away from the ends of the video: a cut on the sound's frame grid.
     const from = 14_000;
     const fromFrame = frameOfMs(from);
-    const range = { start: (fromFrame * 1000) / PREVIEW_RATE, end: total, fadeMs: 0 };
+    const range = { start: (fromFrame * 1000) / PREVIEW_RATE, end: total };
     const heard = feed(mixPlanOf(input(range)), fromFrame);
     expect(heard.length).toBe(whole.length - fromFrame);
     // Over the span that leaves out the last 2.5 seconds of the video: the
@@ -120,7 +120,7 @@ describe('the preview’s mix of the time line', () => {
     const from = 14_000;
     const fromFrame = frameOfMs(from);
     const heard = feed(
-      mixPlanOf(input({ start: (fromFrame * 1000) / PREVIEW_RATE, end: total, fadeMs: 0 })),
+      mixPlanOf(input({ start: (fromFrame * 1000) / PREVIEW_RATE, end: total })),
       fromFrame,
     );
     const tail = heard.subarray(heard.length - 100);

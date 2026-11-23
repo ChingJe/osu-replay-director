@@ -264,11 +264,9 @@ describe('audioSchedule: failure', () => {
     value.audio[0]!.clips.push(failAudio('fs', 5000, 1500));
     value.links.push(link('f', 'fs'));
     const whole = schedule(value, {}, facts4800).gameplay.find((s) => s.kind === 'fail')!;
-    const cut = schedule(
-      value,
-      { range: { start: 5300, end: 6000, fadeMs: 0 } },
-      facts4800,
-    ).gameplay.find((s) => s.kind === 'fail')!;
+    const cut = schedule(value, { range: { start: 5300, end: 6000 } }, facts4800).gameplay.find(
+      (s) => s.kind === 'fail',
+    )!;
     expect(whole.source.from).toBe(4800);
     // The speed falls 1 → 0 over 1500 ms: 300 ms in, 300 − 300² / 3000 = 270 ms of the source passed.
     expect(cut.source.from).toBeCloseTo(4800 + 270, 9);
@@ -309,11 +307,8 @@ describe('audioSchedule: failure', () => {
     value.audio[0]!.clips.push(failAudio('fs', 5000, 1500));
     value.links.push(link('f', 'fs'));
     const cutAt = (start: number, end = 20_000) =>
-      schedule(
-        value,
-        { range: { start, end, fadeMs: 0 } },
-        facts({ start: 0, end: 100_000, failTime: 4800 }),
-      ).oneShots;
+      schedule(value, { range: { start, end } }, facts({ start: 0, end: 100_000, failTime: 4800 }))
+        .oneShots;
     // Starting 300 ms in: it goes on from the start of the range, 300 ms of it gone.
     expect(cutAt(5300)).toMatchObject([{ sample: 'failsound', at: 0, offset: 300 }]);
     // Even after the failure effect has ended: the mixer drops it once the sample is over.
@@ -420,7 +415,7 @@ describe('audioSchedule: songs and media', () => {
     value.audio.push(audioTrack('m', [media('fast', 1000, 4000, { inPoint: 2000, speed: 2 })]));
     const { media: sounds } = schedule(value, {
       elements: ELEMENTS,
-      range: { start: 1500, end: 20_000, fadeMs: 0 },
+      range: { start: 1500, end: 20_000 },
     });
     // 500 video ms are cut off the front: 1000 file ms.
     expect(sounds[0]).toMatchObject({ at: 0, duration: 3500, inPoint: 3000, speed: 2 });
@@ -516,7 +511,6 @@ describe('audioSchedule: what is mixed', () => {
     value.audio = [];
     expect(schedule(value)).toStrictEqual({
       durationMs: 0,
-      master: [],
       gameplay: [],
       oneShots: [],
       songs: [],

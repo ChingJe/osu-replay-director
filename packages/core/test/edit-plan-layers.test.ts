@@ -133,7 +133,7 @@ describe('framePlanAt: one track', () => {
       }),
     );
     expect(planAt(off, 0).durationMs).toBe(5000);
-    expect(planAt(input(timeline()), 0)).toEqual({ layers: [], fadeToBlack: 0, durationMs: 0 });
+    expect(planAt(input(timeline()), 0)).toEqual({ layers: [], durationMs: 0 });
   });
 
   it('treats a disabled clip as empty time', () => {
@@ -198,16 +198,16 @@ describe('framePlanAt: tracks that do not draw', () => {
     expect(layersAt(off, 1000).map((layer) => layer.track)).toEqual([1]);
   });
 
-  it("keeps a layer's track as its index in `video`, not its place in the draw order", () => {
+  it("keeps a layer's track as its index in `video`", () => {
     const order = input(
       timeline({
         video: [
-          videoTrack('a', [gameplay('g0', 0, 0, 5000)], { priority: 5 }),
+          videoTrack('a', [gameplay('g0', 0, 0, 5000)]),
           videoTrack('b', [gameplay('g1', 0, 0, 5000)]),
         ],
       }),
     );
-    expect(layersAt(order, 100).map((layer) => layer.track)).toEqual([1, 0]);
+    expect(layersAt(order, 100).map((layer) => layer.track)).toEqual([0, 1]);
   });
 });
 

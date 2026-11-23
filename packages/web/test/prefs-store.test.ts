@@ -56,14 +56,6 @@ describe('the two halves of the prefs', () => {
     expect(machine.playback).toEqual({ audioOffsetMs: 0 });
   });
 
-  it('keep the range fade of the export dialog with the user', () => {
-    expect((portable.export as Record<string, unknown>).rangeFade).toEqual({
-      enabled: false,
-      ms: 1000,
-    });
-    expect(machine.export).not.toHaveProperty('rangeFade');
-  });
-
   it('are put together again, the computer’s over the portable', () => {
     expect(joinPrefs({ a: { x: 1, y: 2 } }, { a: { y: 3 } })).toEqual({ a: { x: 1, y: 3 } });
     expect(joinPrefs('text', 5)).toBe(5);

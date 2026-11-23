@@ -70,7 +70,7 @@ function scheduleOf(
   return audioSchedule(value, facts, {
     preview: false,
     solo: new Set(),
-    range: range === null ? null : { ...range, fadeMs: 0 },
+    range: range === null ? null : { ...range },
     offline: new Set(),
     elements: new Map(),
     frameMs: FRAME_MS,
@@ -101,7 +101,6 @@ describe('planMix', () => {
     const schedule = scheduleOf(timeline());
     const plan = planMix(sources(schedule));
     expect(plan.durationMs).toBe(schedule.durationMs);
-    expect(plan.master).toBe(schedule.master);
     // One music cue per gameplay item and per song, in that order.
     expect(plan.music).toHaveLength(schedule.gameplay.length + schedule.songs.length);
     const play = schedule.gameplay[0]!;
@@ -252,7 +251,6 @@ describe('planMix media', () => {
   function mediaSchedule(extra: Partial<AudioSchedule['media'][number]> = {}): AudioSchedule {
     return {
       durationMs: 60_000,
-      master: [],
       gameplay: [],
       oneShots: [],
       songs: [],

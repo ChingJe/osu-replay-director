@@ -340,47 +340,6 @@
   font-size: var(--text-sm);
 }
 
-/* The "Fade ends" row: switch, seconds and, for a range, the drawing of the two ramps. */
-.export-fade-row {
-  align-items: start;
-}
-.export-fade-row .export-row__label {
-  min-height: 32px;
-}
-.export-fade-row.is-disabled {
-  opacity: 0.45;
-}
-.export-range-fade {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-  flex: 1 1 0;
-  min-width: 0;
-}
-.export-range-fade__input {
-  flex: none;
-  width: 84px;
-}
-.export-range-fade__drawing {
-  display: block;
-  flex: 1 1 100%;
-  width: 100%;
-  height: 26px;
-}
-.export-range-fade__drawing[hidden] {
-  display: none;
-}
-.export-range-fade__frame {
-  fill: var(--color-surface-3);
-  stroke: var(--color-border-strong);
-}
-.export-range-fade__ramps {
-  fill: rgba(0, 0, 0, 0.55);
-  stroke: var(--color-text);
-  stroke-width: 1;
-  vector-effect: non-scaling-stroke;
-}
 .export-loudness__link {
   margin-left: var(--space-2);
   padding: 0;

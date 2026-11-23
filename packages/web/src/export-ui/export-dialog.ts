@@ -1,7 +1,7 @@
 /**
  * The export dialog (from the player's "Export video…", Ctrl+E): the export settings (encoder,
  * size, frame rate, quality, motion blur, folder, name, which Settings › Video export edits too:
- * queueing a job keeps what was chosen there) with this job's range and the fade at its ends, the
+ * queueing a job keeps what was chosen there) with this job's range, the
  * loudness the project's master bus sets (shown, not set here), the
  * file name preview, the video's length (with intro and outro) and the estimated
  * render time; "Export" queues the job (`export.enqueue`) and "Save job file…" writes it as JSON
@@ -32,7 +32,7 @@ import type {
 } from '@ord/core';
 import { el } from '../dom.ts';
 import { helpButton } from '../help/help-button.ts';
-import type { ExportSettingsChoice, RangeFadePrefs } from '../prefs/export-prefs.ts';
+import type { ExportSettingsChoice } from '../prefs/export-prefs.ts';
 import { call } from '../ipc.ts';
 import { ENCODER_HELP, describeError } from '../messages.ts';
 import { openDialog } from '../ui/dialog.ts';
@@ -48,7 +48,6 @@ import { showToast } from '../ui/toast.ts';
 import { fileNameValues } from './job-names.ts';
 import { formatLength } from '../ui/time-format.ts';
 import { exportRow } from './export-row.ts';
-import { RangeFadeOptions } from './range-fade-options.ts';
 import { playEstimate, videoSummary } from './video-summary.ts';
 import type { PlayEstimate } from './video-summary.ts';
 
@@ -113,8 +112,6 @@ function saveJobFile(job: ExportJob, name: string): void {
 export interface ExportDialogHost extends OfflineHost {
   /** The In and Out marks (video ms; null: not set) and the video's length. */
   readonly marks: { readonly in: number | null; readonly out: number | null; readonly end: number };
-  /** The range fade the dialog starts with (the last one chosen). */
-  readonly rangeFade: RangeFadePrefs;
   /**
    * Keeps what the dialog was queued with as the settings (Video export): the dialog and the
    * settings edit one copy, so that the next dialog, and the settings page, start from it. The
@@ -294,7 +291,6 @@ export function openExportDialog(job: ExportJob, host: ExportDialogHost): Promis
     /** The marks on the frame grid of the video as it is set to be written. */
     const gridRange = (): ReturnType<typeof rangeOnGrid> | null =>
       marked === null ? null : rangeOnGrid(marked, draft.video.fps, host.marks.end);
-    const fade = new RangeFadeOptions(host.rangeFade, () => update());
     const rangeSelect = new Segmented<'whole' | 'marks'>({
       label: 'Range',
       name: 'export-range',
@@ -305,8 +301,7 @@ export function openExportDialog(job: ExportJob, host: ExportDialogHost): Promis
       value: draft.output.range === null ? 'whole' : 'marks',
       onChange: (value) => {
         const range = value === 'marks' ? gridRange()?.range : undefined;
-        // The fade at its ends is set with the range's length, in `update`.
-        draft.output.range = range === undefined ? null : { ...range, fadeMs: 0 };
+        draft.output.range = range === undefined ? null : { ...range };
         update();
       },
     });
@@ -321,8 +316,7 @@ export function openExportDialog(job: ExportJob, host: ExportDialogHost): Promis
     const updateRange = (): void => {
       const grid = gridRange();
       const written = draft.output.range !== null && grid !== null ? grid.range : null;
-      fade.update(written === null ? null : written.end - written.start);
-      if (written !== null) draft.output.range = { ...written, fadeMs: fade.fadeMs };
+      if (written !== null) draft.output.range = { ...written };
       // Without marks there is nothing to say here; the "?" beside Range explains how to set them.
       rangeNote.textContent =
         grid === null
@@ -399,7 +393,6 @@ export function openExportDialog(job: ExportJob, host: ExportDialogHost): Promis
           rangeSelect.element,
           rangeNote,
         ),
-        fade.element,
         row('Folder', folderText, browse, defaultFolder),
         row('File name', el('label', { class: 'input export-name' }, [nameInput])),
         namePreview,
@@ -517,7 +510,6 @@ export function openExportDialog(job: ExportJob, host: ExportDialogHost): Promis
       host.remember({
         video: structuredClone(job.video),
         output: { folder: job.output.folder, fileNameTemplate: job.output.fileNameTemplate },
-        rangeFade: fade.value,
       });
       showToast(`Queued ${item.fileName}`, 'success');
       parts.close();

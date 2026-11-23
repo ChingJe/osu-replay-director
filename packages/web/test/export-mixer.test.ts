@@ -63,9 +63,9 @@ const FADE_OUT_AT_2000: GainCurve = [
   { at: 2000, gain: 0 },
 ];
 
-/** A plan with the cues given, 1 s of master fade at both ends. */
+/** A plan with the cues given. */
 function plan(parts: Partial<MixPlan> & { durationMs: number }): MixPlan {
-  return { music: [], sounds: [], master: [], media: [], ...parts };
+  return { music: [], sounds: [], media: [], ...parts };
 }
 
 /** Every kind of cue: DT (stretched music), hit sounds with a fade, loops, a classic failure. */
@@ -113,12 +113,6 @@ function busyPlan(): MixPlan {
         ],
       },
       { at: 4500, sample: 'failsound', level: level(0.7) },
-    ],
-    master: [
-      { at: 0, gain: 0 },
-      { at: 1000, gain: 1 },
-      { at: 4000, gain: 1 },
-      { at: 6000, gain: 0 },
     ],
   });
 }
@@ -238,10 +232,7 @@ describe('mix', () => {
   it('winds the music down over a classic failure: its pitch falls, then it is silent', async () => {
     const mixed = busyPlan();
     const windDown = mixed.music.find((cue) => cue.windDown)!;
-    const music = await mix(
-      { ...mixed, sounds: [], master: [] },
-      { music: ASSETS.music, samples: new Map() },
-    );
+    const music = await mix({ ...mixed, sounds: [] }, { music: ASSETS.music, samples: new Map() });
     const left = music.channels[0]!;
     const end = windDown.at + windDown.duration;
     // DT keeps the pitch: 440 Hz at the fail, falling linearly to 0.

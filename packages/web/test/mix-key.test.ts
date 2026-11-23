@@ -7,7 +7,6 @@ function plan(overrides: Partial<MixPlan> = {}): MixPlan {
     durationMs: 10_000,
     music: [],
     sounds: [{ at: 100, sample: 'ord://hit', level: { base: 1, curves: [] } }] as never,
-    master: [],
     media: [],
     ...overrides,
   } as MixPlan;

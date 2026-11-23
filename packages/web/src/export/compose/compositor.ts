@@ -11,8 +11,7 @@
  *   crop and opacity.
  * - **Failure effects** are drawn like the play; the one that takes the colour out (freeze) takes
  *   it from everything drawn so far (`DrawKit.filterBelow`). **Cards** are transparent.
- * - **The fade to black** at the ends of an exported range is a black layer over the finished
- *   frame (`FramePlan.fadeToBlack`); a clip's own fade is in its placement's opacity.
+ * - **A clip's own fade** is in its placement's opacity; a dip to black is a `cover` layer.
  * - **An element** is a part of the layout (`ElementLayers`) brought to the state of the play it
  *   reads or of the play's result, and drawn under its clip's transform. An element whose file is missing is
  *   replaced by the "Media offline" card.
@@ -206,7 +205,6 @@ export class Compositor {
     });
     for (const draw of waiting.splice(0)) draw();
     this.ensureBase(target, canvas);
-    if (plan.fadeToBlack > 0) this.drawBlack(plan.fadeToBlack, target);
     if (target !== output && target !== null) this.kit.present(target);
   }
 

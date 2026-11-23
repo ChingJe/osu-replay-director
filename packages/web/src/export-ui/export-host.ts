@@ -25,14 +25,12 @@ import { replaceMissingFile } from './replace-missing.ts';
 function exportDialogHost(
   state: StudioState,
   makeJob: () => ExportJob,
-  rangeFade: ExportDialogHost['rangeFade'],
   remember: ExportDialogHost['remember'],
   openMixer: () => void,
 ): ExportDialogHost {
   const files = libraryFileChooser((message, kind) => showToast(message, kind));
   return {
     marks: { ...state.committed.inOut, end: timelineEnd(state.committed.timeline) },
-    rangeFade,
     remember,
     openMixer,
     missing: (job) => findOfflineMedia(job, hasAsset),
@@ -66,13 +64,12 @@ export async function openProjectExport(input: ProjectExport): Promise<void> {
       assets: knownAssets(),
       online: input.online,
     });
-  const rangeFade = input.prefs.export.rangeFade;
   // The settings are read again when the dialog is queued: they may have changed meanwhile.
   const remember: ExportDialogHost['remember'] = (choice) => {
     input.onPrefsChange(withExportChoice(loadPrefs(), choice));
   };
   await openExportDialog(
     makeJob(),
-    exportDialogHost(input.state, makeJob, rangeFade, remember, () => input.openMixer()),
+    exportDialogHost(input.state, makeJob, remember, () => input.openMixer()),
   );
 }

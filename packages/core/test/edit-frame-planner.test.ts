@@ -52,8 +52,6 @@ describe('FramePlanner against the plan made one call at a time', () => {
                 for (const layer of reference.layers) {
                   seen.set(layer.kind, (seen.get(layer.kind) ?? 0) + 1);
                 }
-                if (reference.fadeToBlack > 0)
-                  seen.set('rangeFade', (seen.get('rangeFade') ?? 0) + 1);
                 reads += advance.reads.length;
               }
             }
@@ -71,7 +69,6 @@ describe('FramePlanner against the plan made one call at a time', () => {
           'background',
           'dissolve',
           'cover',
-          'rangeFade',
         ]) {
           expect(seen.get(kind) ?? 0, kind).toBeGreaterThan(20);
         }

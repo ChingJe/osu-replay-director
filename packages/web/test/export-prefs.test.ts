@@ -112,23 +112,6 @@ describe('reading stored settings', () => {
     expect(prefs.accent).toBe('#7cc4ff');
   });
 
-  it('keeps the range fade only within its limits, off and a second long to start with', () => {
-    expect(DEFAULT_EXPORT_PREFS.rangeFade).toEqual({ enabled: false, ms: 1000 });
-    expect(parseExportPrefs({ rangeFade: { enabled: true, ms: 2500 } }).rangeFade).toEqual({
-      enabled: true,
-      ms: 2500,
-    });
-    // Each bad field falls back alone.
-    expect(parseExportPrefs({ rangeFade: { enabled: 'yes', ms: 50 } }).rangeFade).toEqual(
-      DEFAULT_EXPORT_PREFS.rangeFade,
-    );
-    expect(parseExportPrefs({ rangeFade: { enabled: true, ms: 10_001 } }).rangeFade).toEqual({
-      enabled: true,
-      ms: 1000,
-    });
-    expect(parseExportPrefs({}).rangeFade).toEqual(DEFAULT_EXPORT_PREFS.rangeFade);
-  });
-
   it('falls back to the defaults for anything that is not an object', () => {
     for (const value of [null, 1, 'x', []]) {
       expect(parseExportPrefs(value)).toEqual(DEFAULT_EXPORT_PREFS);
@@ -222,7 +205,6 @@ describe('the export dialog and the settings share one copy', () => {
       motionBlur: { ...DEFAULT_VIDEO_SETTINGS.motionBlur, enabled: true },
     },
     output: { folder: '/videos/mine', fileNameTemplate: '{title} {diff}' },
-    rangeFade: { enabled: true, ms: 500 },
   };
 
   it('keeps what a job was queued with as the settings, and the rest as it was', () => {
@@ -230,7 +212,6 @@ describe('the export dialog and the settings share one copy', () => {
     const next = withExportChoice(before, chosen);
     expect(next.export.video).toEqual(chosen.video);
     expect(next.export.output).toEqual(chosen.output);
-    expect(next.export.rangeFade).toEqual(chosen.rangeFade);
     expect(next.export.timeline).toBe(before.export.timeline);
     expect(next.export.accent).toBe(before.export.accent);
     expect(next.skinId).toBe('builtin:neon');

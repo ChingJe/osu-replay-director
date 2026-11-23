@@ -365,24 +365,12 @@ describe('checkExportJob', () => {
     for (const [message, job] of cases) expect(checkExportJob(job)).toContain(message);
   });
 
-  it('checks the range of a part of the video, and the fade at its ends', () => {
+  it('checks the range of a part of the video', () => {
     const withRange = (range: unknown): unknown =>
       edited((job) => Object.assign(job.output, { range }));
-    const range = (fadeMs: unknown) => ({ start: 10_000, end: 20_000, fadeMs });
-    // 0 switches the fade off; otherwise 100 to 10,000 ms.
-    for (const fadeMs of [0, 100, 1000, 10_000]) {
-      expect(checkExportJob(withRange(range(fadeMs))), String(fadeMs)).toBeNull();
-    }
-    for (const fadeMs of [1, 99, 10_001, -100, Number.NaN, '1000', null, undefined]) {
-      expect(checkExportJob(withRange(range(fadeMs))), String(fadeMs)).toContain(
-        'output.range.fadeMs must be',
-      );
-    }
-    expect(checkExportJob(withRange({ start: 10_000, end: 20_000 }))).toBe(
-      'output.range.fadeMs must be present',
-    );
-    expect(checkExportJob(withRange({ ...range(0), extra: 1 }))).toContain(
-      'output.range must be an object with the fields start, end, fadeMs',
+    expect(checkExportJob(withRange({ start: 10_000, end: 20_000 }))).toBeNull();
+    expect(checkExportJob(withRange({ start: 10_000, end: 20_000, fadeMs: 0 }))).toContain(
+      'output.range must be an object with the fields start, end',
     );
     expect(checkExportJob(withRange(null))).toBeNull();
   });

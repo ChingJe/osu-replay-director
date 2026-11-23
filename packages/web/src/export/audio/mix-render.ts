@@ -427,13 +427,6 @@ export class MixRenderer {
     this.renderMusic(out, first, end);
     this.renderSounds(out, first, end);
     this.renderMedia(out, first, end);
-    // The master fade, over everything.
-    fillGains(this.plan.master, first, MS_PER_FRAME, this.gainBuffer, size);
-    for (let i = 0; i < size; i++) {
-      const gain = this.gainBuffer[i]!;
-      out[0][i]! *= gain;
-      out[1][i]! *= gain;
-    }
     // Read after the mix is done: the meters only look.
     if (this.buses !== null) this.levels = this.buses.levels(out);
     this.buses = null;

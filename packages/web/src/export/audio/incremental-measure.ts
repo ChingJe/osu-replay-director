@@ -23,8 +23,6 @@ import type { MixPlan } from './mix-types.ts';
 import { BLOCK_FRAMES, BlockMixer } from './mixer.ts';
 import type { MixAssets, MixOptions } from './mixer.ts';
 
-const MS_PER_FRAME = 1000 / EXPORT_SAMPLE_RATE;
-
 /** What is kept of a mix that was measured: enough to measure one that differs a little from it. */
 export interface MeasureRecord {
   readonly signature: BlockSignature;
@@ -127,13 +125,8 @@ export class IncrementalMeasure {
     this.#memory = memory;
     const frames = this.#mixer.length;
     this.#blocks = Math.ceil(frames / BLOCK_FRAMES);
-    this.#signature = blockSignature(
-      this.#mixer.cueSpans(),
-      plan.master,
-      frames,
-      BLOCK_FRAMES,
-      MS_PER_FRAME,
-      (span) => cueKey(span, sources),
+    this.#signature = blockSignature(this.#mixer.cueSpans(), frames, BLOCK_FRAMES, (span) =>
+      cueKey(span, sources),
     );
     this.#base = this.#baseFor();
     // The last block is always measured: the record has no meter state for the end of a mix.

@@ -83,12 +83,6 @@ function basePlan(next: () => number, steady: boolean): MixPlan {
         ],
       },
     ],
-    master: [
-      { at: 0, gain: 0 },
-      { at: 800, gain: 1 },
-      { at: 23_000, gain: 1 },
-      { at: 24_000, gain: 0 },
-    ],
     media: [
       {
         at: 6000,
@@ -160,13 +154,7 @@ function edited(plan: MixPlan, next: () => number): { plan: MixPlan; what: strin
     }
     case 6: {
       const end = Math.round(15_000 + next() * 9000);
-      const master = [
-        { at: 0, gain: 0 },
-        { at: 800, gain: 1 },
-        { at: end - 1000, gain: 1 },
-        { at: end, gain: 0 },
-      ];
-      return { plan: { ...plan, durationMs: end, master }, what: 'trimmed the end' };
+      return { plan: { ...plan, durationMs: end }, what: 'trimmed the end' };
     }
     case 7: {
       const music = plan.music.map((cue) => ({ ...cue, level: level(0.3 + next() * 0.5) }));
@@ -361,14 +349,6 @@ function plain(): MixPlan {
       { at: 9000, duration: 9000, from: 12_000, speed: { rate: 1, pitch: 1 }, level: level(0.4) },
     ],
     sounds: [3000, 7000, 12_000, 16_000].map((at) => ({ at, sample: 'hit', level: level(0.7) })),
-    master: [
-      { at: 0, gain: 0 },
-      { at: 500, gain: 1 },
-      { at: 10_000, gain: 1 },
-      { at: 10_500, gain: 0.5 },
-      { at: 19_000, gain: 0.5 },
-      { at: 20_000, gain: 0 },
-    ],
     media: [],
   };
 }
@@ -403,21 +383,14 @@ async function edit(
 const block = (n: number): number => n * BLOCK_FRAMES;
 
 describe('IncrementalMeasure, case by case', () => {
-  it('measures a master curve point edited in the middle of the mix from the blocks it changes', async () => {
+  it('measures a hit sound edited in the middle of the mix from the block it sounds in', async () => {
     const before = plain();
-    const moved = before.master.map((point) =>
-      point.at === 10_500 ? { ...point, gain: 0.8 } : point,
+    const louder = before.sounds.map((sound) =>
+      sound.at === 12_000 ? { ...sound, level: level(0.9) } : sound,
     );
-    // The segment before the point is moved too: the block that ends where the segment before begins is not.
-    const first = await edit(before, { ...before, master: moved });
-    expect(first.measuredFrom).toBeGreaterThanOrEqual(block(9));
-    expect(first.measuredFrom).toBeLessThanOrEqual(block(10));
-    // A point that only a later segment ends at changes the blocks inside the segment as well.
-    const ends = before.master.map((point) =>
-      point.at === 19_000 ? { ...point, gain: 0.9 } : point,
-    );
-    const second = await edit(before, { ...before, master: ends });
-    expect(second.measuredFrom).toBe(block(10));
+    const first = await edit(before, { ...before, sounds: louder });
+    expect(first.measuredFrom).toBeGreaterThanOrEqual(block(11));
+    expect(first.measuredFrom).toBeLessThanOrEqual(block(12));
   });
 
   it('measures after a music cue that winds down, whether the edit is late or inside it', async () => {

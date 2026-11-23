@@ -439,7 +439,7 @@ export class PreviewMix {
         media,
         solo: { preview: true, tracks: project.solo },
         // A cut in the middle has no fade of its own: the stream ramps where the sound joins.
-        range: from > 0 ? { start: from, end: total, fadeMs: 0 } : null,
+        range: from > 0 ? { start: from, end: total } : null,
       });
       return { plan, fromFrame };
     };

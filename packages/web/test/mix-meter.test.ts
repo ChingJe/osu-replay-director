@@ -59,7 +59,6 @@ function plan(): MixPlan {
       },
     ],
     sounds,
-    master: [],
     media: [
       {
         track: 'a3',

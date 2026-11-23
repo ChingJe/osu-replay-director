@@ -16,7 +16,6 @@ import { addSong } from './audio-song.ts';
 import { clipPlaces, timelineEnd } from './clips.ts';
 import type { EditTimeline } from './edit-timeline.ts';
 import type { GainCurve } from './gain-curve.ts';
-import { minCurve, rampDown, rampUp } from './gain-curve.ts';
 import type { PlayFacts } from './play-facts.ts';
 
 export interface AudioScheduleOptions {
@@ -24,11 +23,8 @@ export interface AudioScheduleOptions {
   preview: boolean;
   /** The soloed audio tracks' ids (the preview only). */
   solo: ReadonlySet<string>;
-  /**
-   * Only video ms `[start, end)`; null for the whole video. `fadeMs` fades the sound in and out
-   * at the two ends of the span (each fade at most half the span); 0: the span is cut hard.
-   */
-  range: { start: number; end: number; fadeMs: number } | null;
+  /** Only video ms `[start, end)`; null for the whole video. The span is cut hard. */
+  range: { start: number; end: number } | null;
   /** The hashes of missing files: their clips are left out (silent). */
   offline: ReadonlySet<string>;
   /**
@@ -65,12 +61,6 @@ export interface WindDown {
 export interface AudioSchedule {
   /** The video's length, ms (`timelineEnd`): the end of the last enabled clip on an enabled track, audio included. */
   durationMs: number;
-  /**
-   * The whole mix's gain over the video's time: the fades at the two ends of an exported range
-   * (`range.fadeMs`); empty without them. The schedule's other levels do not include it. Loudness
-   * normalisation is the mixer's.
-   */
-  master: GainCurve;
   /** Gameplay sound: each a source range played at a steady rate at a time of the video, with its gains. */
   gameplay: {
     clipId: string;
@@ -125,18 +115,6 @@ export interface AudioSchedule {
 }
 
 /**
- * The master curve of the span `[from, to)` of the video (in the span's own time, from 0): the
- * range's fade in and out, each at most half the span; empty when the range does not fade.
- */
-function masterCurve(options: Readonly<AudioScheduleOptions>, from: number, to: number): GainCurve {
-  const fadeMs = options.range?.fadeMs ?? 0;
-  const length = to - from;
-  const fade = Math.min(fadeMs, length / 2);
-  if (!(fade > 0)) return [];
-  return minCurve(rampUp(0, fade), rampDown(length - fade, length));
-}
-
-/**
  * The schedule of `timeline` for `facts`: the sounds of the enabled clips of the tracks that are
  * mixed, in the order of the tracks, then by time.
  *
@@ -157,8 +135,6 @@ function masterCurve(options: Readonly<AudioScheduleOptions>, from: number, to: 
  *   the master volume (not while the master normalises: its target sets the level, except at
  *   the silence setting) and the shapes above; 0 dB is exactly 1 and makes no curve.
  * - **Media sound** whose file is missing (`options.offline`) is left out.
- * - **Master**: with a `range` that has a `fadeMs`, the whole mix fades in and out at both ends of
- *   that span; nothing else fades it.
  * - Only video time `[0, length)` is scheduled; with a `range`, that span of it, as time 0 on.
  *
  * Pure: the same input gives the same schedule.
@@ -191,7 +167,6 @@ export function audioSchedule(
   collectFailJoins(ctx);
   const out: AudioSchedule = {
     durationMs: total,
-    master: [],
     gameplay: [],
     oneShots: [],
     songs: [],
@@ -230,5 +205,5 @@ export function audioSchedule(
   out.oneShots.sort((a, b) => a.at - b.at);
   out.songs.sort((a, b) => a.at - b.at);
   out.media.sort((a, b) => a.at - b.at);
-  return cutSchedule(out, from, to, timeline.clockRate, masterCurve(options, from, to));
+  return cutSchedule(out, from, to, timeline.clockRate);
 }

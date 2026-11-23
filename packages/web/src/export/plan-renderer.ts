@@ -105,8 +105,6 @@ export interface PlanProject {
   readonly sceneData: SceneData | null;
   /** What elements show where the play's result is (cards, or no play). */
   readonly result: Readonly<HudState>;
-  /** The range an export writes, with the fade to black at its ends (`PlanInput.range`); null in the preview. */
-  readonly range: PlanInput['range'];
 }
 
 /** How `PlanRenderer.render` gets to a frame that does not follow the last one (see `RunOptions`). */
@@ -175,7 +173,6 @@ export class PlanRenderer {
       offline: project.offline,
       elements: files,
       resolvedRects,
-      range: project.range,
     };
     this.planner = new FramePlanner(this.input);
     this.frameKeys = frameKeysOf(this.planner, setup.fps);
