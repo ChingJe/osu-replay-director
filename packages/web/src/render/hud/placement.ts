@@ -7,10 +7,10 @@
  * shows them scaled by its height and placed by their anchor (core's `toFrameRect`). An element
  * is placed in one of two ways:
  *
- * - **In its box** (`placeInBox`, style packs and the other info elements): it draws at its natural size in
- *   reference pixels from its top left corner, and is scaled to its rectangle. A type the
- *   editor sizes uniformly keeps its proportions (the smaller of the two ratios, centred in the
- *   rectangle); one sized freely is stretched to it.
+ * - **In its box** (`placeInBox`, style packs and the user's picture): it draws at its natural
+ *   size in reference pixels from its top left corner, and is scaled to its rectangle. A type
+ *   the editor sizes uniformly keeps its proportions (the smaller of the two ratios, centred
+ *   in the rectangle); one sized freely is stretched to it.
  * - **Where it places itself** (`placeAnchored`, the skin's elements and the countdown): it
  *   draws in the frame where the skin puts it. Without a rectangle it stays there. With one,
  *   its natural box is scaled by the rectangle's height (its width follows the skin, so a skin

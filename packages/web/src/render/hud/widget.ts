@@ -1,9 +1,10 @@
 /**
- * What the info elements drawn natively (as opposed to the skin's HUD
- * elements) share: their look (white text with a soft shadow, the theme's
- * accent and judgement colours, Inter) and how they are drawn.
+ * What the elements the renderer draws itself, outside the skin's looks and the style packs
+ * (the user's picture, the skin key overlay's labels and the failure stamp), share: their look
+ * (white text with a soft shadow, the theme's accent and judgement colours, Inter) and how
+ * they are drawn.
  *
- * A widget draws at its natural size in pixels of the 1920x1080 reference
+ * A `Widget` draws at its natural size in pixels of the 1920x1080 reference
  * frame, from its top left corner; the HUD places it (see `placement.ts`):
  * it scales it to the box the layout gives it and to the output frame, turns
  * it and sets its opacity.

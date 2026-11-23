@@ -79,7 +79,7 @@ function divider(tokens: SetTokens, index: number, width: number, visible?: stri
 
 /**
  * The nodes that show the unstable rate: its label and number side by side, from `x` or centred
- * on it. (The value itself comes from `unstableRate` in `hud/hud-values.ts`; this only draws it.)
+ * on it. (The value itself comes from `unstableRate` in `core/src/hud/hud-values.ts`; this only draws it.)
  */
 function unstableRateRow(
   tokens: SetTokens,

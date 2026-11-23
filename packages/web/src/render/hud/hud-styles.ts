@@ -1,14 +1,14 @@
 /**
  * The HUD's style renderers: for each style of core's registry (`BUILTIN_STYLES`) the renderer
  * can draw, how to make an element in it. A style is drawn either in a box (style packs:
- * drawn at their natural size in reference pixels and scaled to the element's rectangle) or where it places itself (the skin's elements and the countdown; see
- * `placement.ts`).
+ * drawn at their natural size in reference pixels and scaled to the element's rectangle) or
+ * where it places itself (the skin's elements and the countdown; see `placement.ts`).
  *
  * Adding a style is a module that draws it (a `HudElement`) and one line below; core lists the
- * style and its options. An element whose style the renderer does not draw (a layout preset made by a
- * newer version) is drawn in its type's default style with its
- * default options, with core's warning (`resolveStyle`); one whose type has no style drawn is
- * left out, with a warning too.
+ * style and its options. An element whose style the renderer does not draw (a layout preset made
+ * by a newer version) is drawn in its type's default style with its default options, with
+ * core's warning (`resolveStyle`); one whose type has no style drawn is left out, with a
+ * warning too.
  */
 
 import type { Texture } from 'pixi.js';
@@ -51,7 +51,7 @@ import type { WidgetColours } from './widget.ts';
 
 /**
  * What an element is made from: the skin, the play's hit windows, the theme and its colours as
- * the first widgets take them, and the pictures of the library.
+ * the elements take them, and the pictures of the library.
  */
 export interface HudStyleContext {
   readonly skin: HudSkin;
