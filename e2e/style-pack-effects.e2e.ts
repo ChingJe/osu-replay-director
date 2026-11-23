@@ -301,15 +301,33 @@ describe('the gradient colour of a text', () => {
     // glyphs on a row near the top and one near the bottom of the block, moved a little inwards.
     // (A fixed point can fall between the strokes of a letter, which differ from font to font.)
     const inside = async (y: number): Promise<[number, number]> => {
-      const row = (await extent(plain, WHITE, 40, { x: 0, y, width: 1280, height: 1 }))!;
+      const row = await extent(plain, WHITE, 40, { x: 0, y, width: 1280, height: 1 });
+      if (!row) throw new Error(`no glyph pixel on row ${y} of the plain picture`);
       return [row.left + 3, y];
     };
-    const [top, bottom] = await sample(painted, [
+    // The start of the second line: the first glyph row below the middle of the block, which
+    // falls in the gap between the two lines.
+    const middle = Math.round((glyphs.top + glyphs.bottom) / 2);
+    const lower = await extent(plain, WHITE, 40, {
+      x: 0,
+      y: middle,
+      width: 1280,
+      height: glyphs.bottom - middle + 1,
+    });
+    if (!lower) throw new Error('no glyph pixel below the middle of the plain picture');
+    expect(lower.top, 'the text wraps into two lines').toBeGreaterThan(middle);
+    const [top, second, bottom] = await sample(painted, [
       await inside(glyphs.top + 8),
+      await inside(lower.top + 4),
       await inside(glyphs.bottom - 8),
     ]);
     expect(top![0]).toBeGreaterThan(top![2]! + 100);
     expect(bottom![2]).toBeGreaterThan(bottom![0]! + 100);
+    // One gradient over the block: the second line starts part of the way through it, so it is
+    // neither the first colour nor the last. A gradient restarted per line would be red here.
+    expect(second![0], 'second line is not pure red').toBeLessThan(215);
+    expect(second![2], 'second line is not pure blue').toBeLessThan(215);
+    expect(second![2], 'second line has moved towards blue').toBeGreaterThan(second![0]! + 20);
   });
 
   it('may be round, and keeps the glyphs where they are', async () => {
