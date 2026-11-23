@@ -313,7 +313,9 @@ export function buildTimeline(config: StudioTimelineConfig, hooks: TimelineHooks
     drawOrder: () => hooks.toggleOrder(true),
     fileOf: (id) => {
       const clip = clipPlaces(state.timeline).get(id)?.clip;
-      return clip === undefined ? null : (clipFile(clip, elementNames(state.layout))?.sha256 ?? null);
+      return clip === undefined
+        ? null
+        : (clipFile(clip, elementNames(state.layout))?.sha256 ?? null);
     },
     revealMedia: (sha256) => config.revealMedia(sha256),
   };

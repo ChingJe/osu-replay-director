@@ -145,9 +145,15 @@ describe('the studio actions', () => {
     const { base, seen, state } = host(1);
     const points = editPoints(state.timeline);
     runStudioAction({ type: 'editPoint', direction: 'next' }, { ...base, videoTime: points[0]! });
-    runStudioAction({ type: 'editPoint', direction: 'previous' }, { ...base, videoTime: points[1]! });
+    runStudioAction(
+      { type: 'editPoint', direction: 'previous' },
+      { ...base, videoTime: points[1]! },
+    );
     expect(seen).toEqual([points[1], points[0]]);
-    runStudioAction({ type: 'editPoint', direction: 'previous' }, { ...base, videoTime: points[0]! });
+    runStudioAction(
+      { type: 'editPoint', direction: 'previous' },
+      { ...base, videoTime: points[0]! },
+    );
     expect(seen).toHaveLength(2);
   });
 

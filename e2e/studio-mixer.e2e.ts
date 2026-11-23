@@ -238,7 +238,9 @@ describe('the master', () => {
     await showTab('mixer');
     const note = '[data-mixer-note="master"]';
     expect((await savedTimeline(page)).master.normalize).toBe(true);
-    expect(await page.getAttribute(note, 'data-tip')).toContain('Normalization sets the final level');
+    expect(await page.getAttribute(note, 'data-tip')).toContain(
+      'Normalization sets the final level',
+    );
     expect(await page.getAttribute('[data-fader="master"]', 'aria-disabled')).toBe('true');
     expect(await page.locator('[data-field="mixer-master"]').isDisabled()).toBe(true);
     await dragCap('master', 60);

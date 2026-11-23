@@ -109,25 +109,25 @@ A clip that shows the replay has its own range of it:
 The keys below are the Premiere set, the default. **Settings → Keyboard shortcuts** switches to the
 DaVinci Resolve set (shown second where it differs) and lets you rebind any key; F1 lists them all.
 
-| Key or tool                                      | What it does                                                         |
-| ------------------------------------------------ | -------------------------------------------------------------------- |
-| Ctrl+K (Resolve: Ctrl+\\ or Ctrl+B)              | Split the selected clips at the playhead                             |
-| Ctrl+Shift+K                                     | Cut every unlocked track at the playhead                             |
+| Key or tool                                      | What it does                                                                               |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| Ctrl+K (Resolve: Ctrl+\\ or Ctrl+B)              | Split the selected clips at the playhead                                                   |
+| Ctrl+Shift+K                                     | Cut every unlocked track at the playhead                                                   |
 | V and C (Resolve: A and B)                       | The Selection tool and the **Razor** tool; with Shift, the razor cuts every unlocked track |
-| Drag a clip's edge                               | Trim it                                                              |
-| I and O                                          | Set the In and Out points of the export range at the playhead        |
-| Del                                              | Delete the selected clips, leaving a gap                             |
-| Shift+Del                                        | Take the time of the selected clips out of every track, and close up |
-| Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y                   | Undo and redo                                                        |
-| Shift+E (Resolve: D)                             | Enable or disable the selected clips                                 |
-| Ctrl+L                                           | Link the selected clips, or take them out of their links             |
-| S (Resolve: N)                                   | Snapping on or off                                                   |
-| Left and Right arrow keys                        | One frame back or on (with Shift, 5 frames) |
-| Home and End                                     | Go to the start or the end of the video                              |
-| Up and Down arrow keys                           | Go to the previous or next edit point: where a clip starts or ends   |
-| Ctrl+A                                           | Select every clip on the unlocked tracks                             |
-| P                                                | Preview the whole video                                              |
-| **Snap**, **Loop**, **Group**, **Zoom**, **Fit** | The tools along the top of the timeline                              |
+| Drag a clip's edge                               | Trim it                                                                                    |
+| I and O                                          | Set the In and Out points of the export range at the playhead                              |
+| Del                                              | Delete the selected clips, leaving a gap                                                   |
+| Shift+Del                                        | Take the time of the selected clips out of every track, and close up                       |
+| Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y                   | Undo and redo                                                                              |
+| Shift+E (Resolve: D)                             | Enable or disable the selected clips                                                       |
+| Ctrl+L                                           | Link the selected clips, or take them out of their links                                   |
+| S (Resolve: N)                                   | Snapping on or off                                                                         |
+| Left and Right arrow keys                        | One frame back or on (with Shift, 5 frames)                                                |
+| Home and End                                     | Go to the start or the end of the video                                                    |
+| Up and Down arrow keys                           | Go to the previous or next edit point: where a clip starts or ends                         |
+| Ctrl+A                                           | Select every clip on the unlocked tracks                                                   |
+| P                                                | Preview the whole video                                                                    |
+| **Snap**, **Loop**, **Group**, **Zoom**, **Fit** | The tools along the top of the timeline                                                    |
 
 To select several clips, drag a box from empty space on the lanes (Shift adds, Ctrl toggles) or
 click them with Ctrl or Shift, which add a clip to the selection or take it out. A linked clip is moved, cut and deleted together with the clips it is linked to;

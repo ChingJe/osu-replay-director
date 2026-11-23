@@ -415,9 +415,7 @@ export function openExportDialog(job: ExportJob, host: ExportDialogHost): Promis
       attrs: { type: 'button', 'aria-label': 'More', 'data-export-more': '' },
     });
     moreButton.append(icon('ellipsis'));
-    parts.dialog
-      .querySelector('.dialog__head .icon-btn')
-      ?.before(moreButton);
+    parts.dialog.querySelector('.dialog__head .icon-btn')?.before(moreButton);
     attachDropdown(moreButton, [
       {
         label: 'Save job file…',

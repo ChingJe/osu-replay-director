@@ -7,17 +7,17 @@ video will be able to show it, and it controls the playback. Press Esc to go bac
 
 ## Controls
 
-| Key                       | What it does                                           |
-| ------------------------- | ------------------------------------------------------ |
-| Space                     | Play or pause                                          |
+| Key                       | What it does                                                                   |
+| ------------------------- | ------------------------------------------------------------------------------ |
+| Space                     | Play or pause                                                                  |
 | Left and Right arrow keys | Go 1 second back or on (with Shift, 5 seconds); in the studio they step frames |
-| `,` and `.`               | While paused, one frame back or on                     |
-| `1` to `6`                | Choose the preview speed                               |
-| `H`                       | Hide or show the HUD (score, combo and other elements) |
-| `N` and Shift+`N`         | Jump to the next or previous timeline marker           |
-| `E`                       | Open or close the [studio](/guide/studio)              |
-| F11                       | Fullscreen                                             |
-| Esc                       | Back to the library                                    |
+| `,` and `.`               | While paused, one frame back or on                                             |
+| `1` to `6`                | Choose the preview speed                                                       |
+| `H`                       | Hide or show the HUD (score, combo and other elements)                         |
+| `N` and Shift+`N`         | Jump to the next or previous timeline marker                                   |
+| `E`                       | Open or close the [studio](/guide/studio)                                      |
+| F11                       | Fullscreen                                                                     |
+| Esc                       | Back to the library                                                            |
 
 Click or drag on the timeline to go anywhere. Its shading shows how dense the objects are, and
 breaks are marked. F1 lists all the keys of the current screen, and the keys that take a single key

@@ -95,9 +95,7 @@ export class MasterStrip {
           ]),
           el('span', { class: 'mx-strip__sub', text: 'Export mix' }),
         ]),
-        el('div', { class: 'mx-strip__body' }, [
-          this.column,
-        ]),
+        el('div', { class: 'mx-strip__body' }, [this.column]),
       ]),
       this.loudness,
     ]);

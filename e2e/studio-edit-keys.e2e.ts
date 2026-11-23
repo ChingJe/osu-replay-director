@@ -93,13 +93,9 @@ describe('the edit keys', () => {
   it('select every clip with Ctrl+A, and nothing with Ctrl+Shift+A', async () => {
     await page.locator('[data-studio="timeline"]').focus();
     await page.keyboard.press('Control+KeyA');
-    await expect
-      .poll(() => page.locator('.tl-clip[aria-selected="false"]').count())
-      .toBe(0);
+    await expect.poll(() => page.locator('.tl-clip[aria-selected="false"]').count()).toBe(0);
     expect(await page.locator('.tl-clip[aria-selected="true"]').count()).toBeGreaterThan(3);
     await page.keyboard.press('Control+Shift+KeyA');
-    await expect
-      .poll(() => page.locator('.tl-clip[aria-selected="true"]').count())
-      .toBe(0);
+    await expect.poll(() => page.locator('.tl-clip[aria-selected="true"]').count()).toBe(0);
   });
 });

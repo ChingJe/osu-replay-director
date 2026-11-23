@@ -20,7 +20,9 @@ interface Setup {
   readonly act: ReturnType<typeof vi.fn>;
 }
 
-function setup(opts: { monitorFocused?: boolean; selected?: string[]; open?: boolean } = {}): Setup {
+function setup(
+  opts: { monitorFocused?: boolean; selected?: string[]; open?: boolean } = {},
+): Setup {
   const runTimeline = vi.fn();
   const act = vi.fn();
   const host = {
