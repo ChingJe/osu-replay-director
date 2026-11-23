@@ -327,7 +327,7 @@ describe('the stacking of tracks', () => {
         [BOX.x + BOX.width / 2, BOX.y + BOX.height / 2],
         [BOX.x + BOX.width / 4, BOX.y + BOX.height / 4],
       ].map(([x, y]) => {
-        const at = (y! * 1920 + x!) * 4;
+        const at = (Math.round(y!) * 1920 + Math.round(x!)) * 4;
         return [pixels[at]!, pixels[at + 1]!, pixels[at + 2]!];
       });
     };
