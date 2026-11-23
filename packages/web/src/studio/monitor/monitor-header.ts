@@ -4,7 +4,7 @@
  * the safe areas' button.
  */
 
-import type { EditTimeline, FramePlan } from '@ord/core/edit';
+import type { FramePlan } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { shortcutLabel } from '../../keys/shortcuts.ts';
 import { Select } from '../../ui/select.ts';
@@ -21,7 +21,6 @@ export interface HeaderMarks {
   readonly inOut: InOut;
   /** The video's length, ms (where a loop with no Out ends). */
   readonly end: number;
-  readonly timeline: Readonly<EditTimeline>;
   /** The frame plan of the playhead; null when none could be made. */
   readonly plan: FramePlan | null;
   /** Frames the preview did not draw in the last second because the computer was behind. */
@@ -215,7 +214,7 @@ export class MonitorHeader {
     const wait = loudnessWaitText(marks.loudnessWait);
     this.loudness.hidden = wait === '';
     if (this.loudness.textContent !== wait) this.loudness.textContent = wait;
-    const badges = monitorBadges(marks.timeline, marks.plan, marks.solo);
+    const badges = monitorBadges(marks.plan, marks.solo);
     const shown = badges.map((badge) => `${badge.id}:${badge.text}`).join('|');
     if (this.badges.dataset.marks === shown) return;
     this.badges.dataset.marks = shown;

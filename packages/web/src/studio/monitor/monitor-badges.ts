@@ -5,7 +5,7 @@
  */
 
 import { clipLayers } from '@ord/core/edit';
-import type { EditTimeline, FramePlan } from '@ord/core/edit';
+import type { FramePlan } from '@ord/core/edit';
 
 export interface Badge {
   readonly id: 'layers' | 'solo';
@@ -17,11 +17,10 @@ export interface Badge {
 }
 
 /**
- * The marks for `timeline` and the frame `plan` of the playhead (null: none planned); `solo`
+ * The marks for the frame `plan` of the playhead (null: none planned); `solo`
  * says whether any audio track is soloed (the preview then plays only those; the export ignores it).
  */
 export function monitorBadges(
-  timeline: Readonly<EditTimeline>,
   plan: FramePlan | null,
   solo = false,
 ): Badge[] {

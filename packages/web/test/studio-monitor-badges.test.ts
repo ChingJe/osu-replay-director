@@ -27,16 +27,15 @@ function planOf(timeline: ReturnType<typeof newTimeline>, at: number) {
 describe('the monitor’s marks', () => {
   it('say nothing for a plain frame', () => {
     const timeline = newTimeline(layout, FACTS);
-    expect(monitorBadges(timeline, planOf(timeline, 12_000))).toEqual([]);
-    expect(monitorBadges(timeline, null)).toEqual([]);
+    expect(monitorBadges(planOf(timeline, 12_000))).toEqual([]);
+    expect(monitorBadges(null)).toEqual([]);
   });
 
   it('say that a solo is for the preview only, first', () => {
-    const timeline = newTimeline(layout, FACTS);
-    expect(monitorBadges(timeline, null, true)).toEqual([
+    expect(monitorBadges(null, true)).toEqual([
       expect.objectContaining({ id: 'solo', text: 'SOLO · PREVIEW ONLY' }),
     ]);
-    expect(monitorBadges(timeline, null, false)).toEqual([]);
+    expect(monitorBadges(null, false)).toEqual([]);
   });
 
   it('count the plays drawn at once and the work they make', () => {
@@ -44,7 +43,7 @@ describe('the monitor’s marks', () => {
     const plan = planOf(timeline, 12_000);
     const play = plan.layers.find((layer) => layer.kind === 'play')!;
     const two = { ...plan, layers: [...plan.layers, { ...play, session: 'replay:another' }] };
-    expect(monitorBadges(timeline, two)).toEqual([
+    expect(monitorBadges(two)).toEqual([
       expect.objectContaining({ id: 'layers', text: '2 replays playing · ~2× export work' }),
     ]);
   });

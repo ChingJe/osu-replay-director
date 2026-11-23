@@ -368,7 +368,6 @@ export class Studio {
       looping: this.looping,
       inOut: this.state.project.inOut,
       end: timelineEnd(this.state.timeline),
-      timeline: this.state.timeline,
       plan: this.plans.at(this.playhead.time),
       dropped: this.preview.dropped,
       exactProgress: this.preview.exactProgress,
