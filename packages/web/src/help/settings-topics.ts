@@ -160,7 +160,8 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     'settings-background-dim',
     'Background dim',
     [
-      'Darkens the beatmap’s background behind the gameplay, from 0% (the picture as it is) to 100% (black). The player shows the change at once.',
+      'Darkens the beatmap’s background in the player, from 0% (the picture as it is) to 100% (black). The player shows the change at once.',
+      'A new project’s Background clip starts with this Dim; after that the clip has its own, which an exported video uses. Changing it here never changes a project that exists.',
     ],
     ['dim', 'background', 'brightness', 'dark'],
   ),
@@ -188,7 +189,7 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     'Automatic cursor size',
     [
       'Scales the cursor, its middle and its trail with the beatmap’s circle size, as the same option in osu! does: the cursor keeps its size at CS 4 and gets smaller as the circles do. The circle size counts after Hard Rock, Easy and difficulty changes. Off by default.',
-      'It multiplies the cursor size above. The player shows the change at once, and exports use it too.',
+      'It multiplies the cursor size above. The player shows the change at once; a new project takes it and keeps its own after that.',
     ],
     ['cursor', 'size', 'automatic', 'circle', 'cs', 'scale'],
   ),
@@ -197,7 +198,7 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     'Skip intro automatically',
     [
       'Where a beatmap has an intro long enough to show the skip button, a playback starts past it, as if skip had been pressed at once; when it plays again from the end, it skips again. Moving back into the intro on the timeline still works. On by default.',
-      'Exported videos use the same choice: their gameplay starts at that point, after the intro cards.',
+      'A new project takes this choice, and an exported video starts its gameplay at that point, after the intro cards. The project keeps its own Skip intro in the studio’s Project panel.',
     ],
     ['skip', 'intro', 'start', 'automatic', 'beginning'],
   ),
@@ -207,7 +208,7 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     [
       'A beatmap can bring skin elements in its folder, such as its own hit circles, numbers, slider ball or cursor; as in osu!, they are drawn in place of the skin’s, and the skin fills in everything else. With this on, only the skin’s images are used, as with the same switch in osu!.',
       'Sounds in the beatmap’s folder follow “Ignore beatmap hitsounds” instead, and the beatmap’s colours “Ignore beatmap colours”.',
-      'An open playback loads again with the change, where it was. Exported videos use the same choice.',
+      'An open playback loads again with the change, where it was. A new project takes this choice and keeps its own after that (Project panel in the studio).',
     ],
     ['beatmap', 'skin', 'elements', 'images', 'hitcircle', 'cursor'],
   ),

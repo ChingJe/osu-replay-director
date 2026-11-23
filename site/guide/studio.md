@@ -13,7 +13,7 @@ export draws it.
 - The **monitor** in the middle is the picture. Elements on it can be picked, moved and resized.
 - The panel at the left has four tabs: **Layouts**, **Elements**, **Media** and **Transitions**.
 - The **inspector** at the right edits whatever is selected. With nothing selected it shows the
-  **Project** panel: the video's length and the master level.
+  **Project** panel: **Skin & gameplay** (the skin and how the gameplay looks) and the master level.
 - The **timeline** below has two tabs, **Timeline** and **Mixer**.
 - The switch at the top, **Video** and **Thumbnail**, changes the workspace. The thumbnail workspace
   is described in [Export](/guide/export#thumbnail).
@@ -22,12 +22,25 @@ The studio keeps its work for each replay (or each difficulty played by Auto). A
 the look you used last. **Export video…** exports the project as it is: the monitor shows exactly
 that, whatever the player's **Hide UI** (`H`) is set to.
 
-The project also keeps its **skin** and how the gameplay looks (cursor size, **Show 300s**, and
-whether the beatmap's own skin, colours and hit sounds are ignored). A new project takes the
-choices the player has at that moment, and the **Skin** menu of the top bar then changes the
-project's skin, as a step you can undo. Changing the player's skin or the settings afterwards does
-not change the video of a project that exists. A layout preset that has a skin part applies it to
-the project.
+### Skin & gameplay
+
+The project keeps its own **skin** and how the gameplay looks. A new project takes the defaults in
+**Settings → Playback** at that moment; after that the project's values are its own, so changing
+the settings never changes a project that is open or one you made before. With nothing selected,
+the first section of the inspector's **Project** panel is **Skin & gameplay**:
+
+- **Skin** is the same choice as the **Skin** menu of the top bar; each change is a step you can undo.
+- **Cursor size** and **Follow circle size** (the cursor also scales with the beatmap's circle size).
+- **Show 300s**, which draws the 300 judgements osu! normally hides.
+- **Skip intro**, which starts the gameplay where the skip button would go.
+- **Ignore beatmap skin**, **Ignore beatmap colours** and **Ignore beatmap hitsounds**, which use the
+  skin's images, the skin's colours and the skin's hit sounds instead of the beatmap's own.
+
+Hover a row for what it does. Each change is one step of the history (the cursor size when you let
+go of the slider). The **↺** button at the right of the heading sets the whole section back to the
+current defaults in **Settings → Playback**; it is greyed out when they already match. How dark the
+background is belongs to the **Background** clip, whose **Dim** you set in the inspector. A layout
+preset that has a skin part applies it to the project.
 
 ## The monitor
 

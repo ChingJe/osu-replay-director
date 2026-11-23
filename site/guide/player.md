@@ -53,8 +53,9 @@ Auto plays have no markers.
 
 The player's top bar chooses the skin the play is drawn with; the choice is remembered, and the
 default skin is set in **Settings → Playback**. **Show 300s** in the same category draws the 300
-judgements too, which osu! normally hides. These are the player's own choices: a new studio project
-takes them, and from then on keeps its own (see [the studio](/guide/studio)).
+judgements too, which osu! normally hides. Those settings are the defaults for the player and for new
+projects: a studio project takes them when it is made and from then on keeps its own, which you
+change in the studio's **Project** panel (see [the studio](/guide/studio#skin-gameplay)).
 
 For an Auto play, the top bar also changes the cursor style, and the play is worked out again at
 once. With the Natural cursor, **Auto options** opens its panel:
