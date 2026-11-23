@@ -188,13 +188,13 @@ const ROWS: readonly TimelineRow[] = [
     ...same(k('ArrowRight')),
   },
   {
-    id: 'studio.frameBack5',
+    id: 'studio.frameBackFive',
     text: 'Five frames back',
     action: { type: 'frame', frames: -5 },
     ...same(k('S+ArrowLeft')),
   },
   {
-    id: 'studio.frameForward5',
+    id: 'studio.frameForwardFive',
     text: 'Five frames on',
     action: { type: 'frame', frames: 5 },
     ...same(k('S+ArrowRight')),

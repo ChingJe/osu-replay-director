@@ -68,12 +68,6 @@ import type { DropSite } from './drop-site.ts';
 import type { PendingBlockView } from './pending-view.ts';
 import { type MarkerKindsPref, MarkerLaneControl } from './marker-lane-control.ts';
 
-/** The beatmap's breaks, beatmap ms. */
-interface BreakSpan {
-  readonly start: number;
-  readonly end: number;
-}
-
 export interface StudioTimelineConfig {
   readonly state: StudioState;
   /** The play's facts now (the edits read them). */
@@ -81,7 +75,8 @@ export interface StudioTimelineConfig {
   /** The project's frame length, ms. */
   frameMs(): number;
   readonly markers: MarkersContent;
-  readonly breaks: readonly BreakSpan[];
+  /** The beatmap's breaks, beatmap ms. */
+  readonly breaks: readonly { readonly start: number; readonly end: number }[];
   /** A click or drag on the ruler moves the playhead (video ms). */
   readonly scrub: { start(): void; move(ms: number): void; end(): void };
   /** What the studio adds to the toolbar (undo, redo, preview, the video's length). */

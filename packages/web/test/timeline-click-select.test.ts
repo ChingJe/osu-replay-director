@@ -22,6 +22,8 @@ function setup(selected: string[]) {
   const host = {
     state: { selected: { clips: selected }, timeline: { video: [], audio: [] }, select },
     pointer: {},
+    keys: { clear: () => {}, select: () => {}, selectionOf: () => null },
+    audio: { clear: () => {}, select: () => {} },
     focus: () => {},
     razor: () => false,
   } as unknown as RouterHost;
