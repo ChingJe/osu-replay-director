@@ -1,6 +1,6 @@
 /**
  * Laying a layout preset's saved tracks on a time line (`layLayoutPresetTracks`), for a new project
- * (`buildEditTimeline`) and for one that exists (`withLayoutPresetTracks`, after `withoutLayoutPresetTracks`).
+ * (`buildEditTimeline`) and for one that exists (`layLayoutPresetTracks`, after `withoutLayoutPresetTracks`).
  * The element clips carry their own look, so laying them needs nothing but the play's facts: when
  * the elements that are seen only at times can be seen.
  *
@@ -404,6 +404,8 @@ export function withoutLayoutPresetTracks(timeline: Readonly<EditTimeline>): Edi
   const gone = new Set<string>();
   for (const track of [...result.video, ...result.audio]) {
     if (!replaceableTrack(track, structure)) continue;
+    // The user's own sound files (put from Media) are the project's, not the layout preset's.
+    if (track.kind === 'audio' && track.clips.some((clip) => clip.kind === 'media')) continue;
     gone.add(track.id);
     for (const clip of track.clips) gone.add(clip.id);
   }

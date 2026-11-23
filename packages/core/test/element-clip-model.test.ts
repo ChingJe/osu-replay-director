@@ -5,7 +5,10 @@ import { describe, expect, it } from 'vitest';
 import { buildEditTimeline } from '../src/edit/build-timeline.ts';
 import type { EditTimeline, ElementClip } from '../src/edit/edit-timeline.ts';
 import { elementClipsOf, elementLookKey } from '../src/edit/element-look.ts';
-import { layLayoutPresetTracks } from '../src/edit/preset-tracks-place.ts';
+import {
+  layLayoutPresetTracks,
+  withoutLayoutPresetTracks,
+} from '../src/edit/preset-tracks-place.ts';
 import { everythingSelected, layoutPresetTracksOf } from '../src/edit/preset-tracks-save.ts';
 import { resolveElementClips } from '../src/edit/resolve-element-clips.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
@@ -329,8 +332,10 @@ describe('layoutPresetChanges of tracks', () => {
       ['default', DEFAULT_PRESET_TRACKS],
       ...BUILTIN_LAYOUT_PRESETS.map((p) => [p.id, p.parts.tracks] as const),
     ] as const) {
-      const timeline = projectOf(tracks, { facts: SKIP_FACTS });
-      expect(changes(tracks, timeline), name).toEqual([]);
+      for (const play of [SKIP_FACTS, facts({}, { appears: { skip: [], countdown: [] } })]) {
+        const timeline = projectOf(tracks, { facts: play });
+        expect(changes(tracks, timeline), name).toEqual([]);
+      }
     }
   });
 
@@ -356,5 +361,14 @@ describe('layoutPresetChanges of tracks', () => {
     const pp = elementClipsOf(timeline).find((c) => c.type === 'pp')!;
     const cut = ok(timeline, { op: 'split', clips: [pp.id], at: pp.start + 10_000, alone: true });
     expect(changes(DEFAULT_PRESET_TRACKS, cut.timeline)).toHaveLength(1);
+  });
+});
+
+describe('replacing the tracks of a layout preset', () => {
+  it('keeps the audio tracks of the user’s own sound files', () => {
+    const kept = withoutLayoutPresetTracks(scenario());
+    expect(kept.audio.map((track) => track.id)).toContain('voice');
+    expect(kept.video.map((track) => track.id)).not.toContain('over');
+    expect(kept.video.map((track) => track.id)).not.toContain('cam');
   });
 });

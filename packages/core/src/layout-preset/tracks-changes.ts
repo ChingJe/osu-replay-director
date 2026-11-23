@@ -7,6 +7,7 @@
  * are not compared directly: the same clip can be anchored to different points of two plays).
  */
 
+import { SEEN_AT_TIMES } from '../edit/appearance.ts';
 import { elementLookKey } from '../edit/element-look.ts';
 import { resolveAnchors } from '../edit/preset-tracks.ts';
 import type {
@@ -36,6 +37,15 @@ function savedTracks(tracks: Readonly<LayoutPresetTracks>): Map<string, SavedTra
     if (!('role' in entry)) found.set(entry.id, entry);
   }
   return found;
+}
+
+/** Whether `track` holds element clips of types seen only at times, and nothing else. */
+function seenOnlyAtTimes(track: SavedTrack): boolean {
+  const clips = track.clips as SavedClip[];
+  return (
+    clips.length > 0 &&
+    clips.every((clip) => clip.kind === 'element' && SEEN_AT_TIMES.includes(clip.type))
+  );
 }
 
 function placeOf(
@@ -104,8 +114,14 @@ export function tracksChange(
   now: Readonly<LayoutPresetTracks>,
   context: TracksContext,
 ): string | null {
-  const before = savedTracks(saved);
   const after = savedTracks(now);
+  // A track of what is seen only at times (the skip button, the countdown) is not made on a play
+  // that never shows it: its absence is the play's, not a change.
+  const before = new Map(
+    [...savedTracks(saved)].filter(
+      ([id, track]) => after.has(id) || !seenOnlyAtTimes(track as SavedTrack),
+    ),
+  );
   let changed = 0;
   for (const [id, track] of after) {
     const was = before.get(id);
