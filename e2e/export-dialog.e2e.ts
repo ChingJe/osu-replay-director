@@ -14,6 +14,7 @@ import { exportEnd, probe, videoFile, watchRenderWindow } from './export-run.ts'
 import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { addFileThroughPanel, putRowOnTimeline } from './media-panel.ts';
+import { waitForStableLayout } from './layout.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { markAt } from './timeline-parts.ts';
 import { saveShotsAtSizes } from './shots.ts';
@@ -64,6 +65,15 @@ describeWithFfmpeg('exporting a part of the video', () => {
     expect(await page.textContent('[data-export-summary]')).toContain('frames');
     // The "?" beside Encoder says which is usually the fastest, and nothing is written under it.
     expect(await page.locator('[data-export-encoder-help]').count()).toBe(0);
+    // The dialog is centred and settles after it opens (its summary, the notes of its rows), and
+    // the "?" opens its popover only while the pointer stays on it. A "?" that moved from under
+    // a pointer that was already on it gets no new hover, so the page settles first and the
+    // pointer comes from outside.
+    await waitForStableLayout(page, [
+      '[data-help="export-encoder"]',
+      'dialog[data-dialog="export"]',
+    ]);
+    await page.mouse.move(0, 0);
     await page.hover('[data-help="export-encoder"]');
     await page.waitForSelector('.popover.is-open');
     expect(await page.textContent('.popover.is-open')).toContain(
