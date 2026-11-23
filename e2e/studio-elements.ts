@@ -55,6 +55,18 @@ export async function openAutoStudio(
   await openAutoPlay(app, osu);
   await app.page.keyboard.press('KeyE');
   await app.page.waitForSelector('.playback[data-studio]');
+  await waitForPreviewCanvas(app.page);
+}
+
+/**
+ * Waits for the preview's canvas. The studio is on the page before its preview is made (a
+ * renderer is made asynchronously), so a test that measures the canvas at once can find none.
+ */
+async function waitForPreviewCanvas(page: Page): Promise<void> {
+  await page.waitForSelector('.playback-stage .preview-canvas', {
+    state: 'attached',
+    timeout: 30_000,
+  });
 }
 
 /** Returns to the library and opens the studio of `play`'s replay, paused. */
@@ -70,6 +82,7 @@ export async function openReplayStudio(page: Page, play: ImportedPlay): Promise<
   await waitForPlayback(page, (now) => !now.playing);
   await page.keyboard.press('KeyE');
   await page.waitForSelector('.playback[data-studio]');
+  await waitForPreviewCanvas(page);
 }
 
 /** The layout the page keeps for the play (its storage), as the studio last saved it. */
