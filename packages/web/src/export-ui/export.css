@@ -382,13 +382,12 @@
   vector-effect: non-scaling-stroke;
 }
 .export-loudness__link {
-  margin-left: var(--space-1);
+  margin-left: var(--space-2);
   padding: 0;
   border: 0;
   background: none;
-  color: var(--color-text-3);
+  color: var(--color-accent);
   font: inherit;
-  font-size: var(--text-xs);
   cursor: pointer;
 }
 .export-loudness__link:hover,
