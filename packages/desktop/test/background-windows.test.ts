@@ -87,4 +87,13 @@ describe('emulateFullScreen', () => {
     expect(window.isFullScreen()).toBe(false);
     expect(events).toEqual(['enter', 'leave']);
   });
+
+  it('emits one event per change, in order, when the state changes twice in one tick', async () => {
+    const { window, events } = fakeWindow();
+    emulateFullScreen(window);
+    window.setFullScreen(true);
+    window.setFullScreen(false);
+    await settle();
+    expect(events).toEqual(['enter', 'leave']);
+  });
 });

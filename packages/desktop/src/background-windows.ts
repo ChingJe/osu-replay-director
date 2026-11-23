@@ -85,16 +85,19 @@ export function backgroundSwitches(existing: string): Array<[string, string]> {
  * events behave as the real ones do for the application (`setFullScreen`, `isFullScreen`, and
  * the `enter-full-screen` / `leave-full-screen` events); what is not covered is the system's
  * own full screen (the window's size and position, hiding the taskbar), which the Linux runs on
- * a virtual display still exercise for real.
+ * a virtual display still exercise for real. Also not emulated: `setSimpleFullScreen`, the
+ * `fullScreen` property, `fullscreenable` and the page's HTML fullscreen API (the application
+ * uses none of them).
  */
 export function emulateFullScreen(window: BrowserWindow): void {
   let on = false;
   window.setFullScreen = (next: boolean): void => {
     if (next === on) return;
     on = next;
-    // The real events come after the system has changed the window, never inside the call.
+    // The real events come after the system has changed the window, never inside the call. The
+    // state is captured here so that two changes in one tick each emit their own event, in order.
     setImmediate(() => {
-      if (!window.isDestroyed()) window.emit(on ? 'enter-full-screen' : 'leave-full-screen');
+      if (!window.isDestroyed()) window.emit(next ? 'enter-full-screen' : 'leave-full-screen');
     });
   };
   window.isFullScreen = (): boolean => on;
