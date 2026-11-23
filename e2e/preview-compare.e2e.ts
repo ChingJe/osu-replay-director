@@ -9,7 +9,7 @@ import path from 'node:path';
 import type { PlacedElement } from '@ord/core';
 import type { EditTimeline } from '@ord/core/edit';
 import type { Page } from 'playwright';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { solidPng } from '../test-support/images.ts';
 import { makeVideo } from './test-videos.ts';
@@ -136,6 +136,24 @@ describe('the preview of a still frame, with the export’s motion blur on', () 
         { name: 'play blurred later', at: 2000 },
       ],
     });
+  }, 900_000);
+});
+
+describe('the preview of a frame that is already on show', () => {
+  it('shows it as the export draws it after a seek to it, and not the quick picture the seek draws first', async () => {
+    const timeline = (await savedProject(page)).project.timeline;
+    const from = onFrameGrid(playStart(timeline) + 1000);
+    const comparison: Comparison = {
+      span: 2000,
+      scenarios: [{ name: 'the frame on show', at: 1000 }],
+    };
+    await openMarked(from, comparison.span);
+    // The frame is on show, drawn exactly, when the comparison asks the preview for it again: the
+    // seek that asks is for the frame the preview already shows.
+    await previewPixels(page, from + comparison.scenarios[0]!.at);
+    const { unequal } = await comparePreviewWithExport(page, from, comparison);
+    expect(unequal).toEqual([]);
+    expect(render.errors).toEqual([]);
   }, 900_000);
 });
 
@@ -358,13 +376,13 @@ describe('the stacking of tracks', () => {
       await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
     };
     /**
-     * The colour at the middle of the box in the frame the export wrote one second into its range
-     * (a frame of the video file). The whole frame is not compared with the preview's here: with
-     * motion blur on, the preview of a frame with two pictures over the play is not blurred as the
-     * export's is, with or without the removal of the draw priority.
+     * The frame the export wrote one second into its range (a frame of the video file), after the
+     * whole frame has been compared with the preview's: a still frame equals the export's, motion
+     * blur included.
      */
     const exportedFrame = async (): Promise<Buffer> => {
-      await comparePreviewWithExport(page, from, comparison);
+      const { unequal } = await comparePreviewWithExport(page, from, comparison);
+      expect(unequal).toEqual([]);
       const queued = (await invoke(page, 'export.queue', {})).items.at(-1)!;
       const found = (await readdir(launched.tempDir, { recursive: true })).find(
         (name) => path.basename(name) === queued.fileName,
@@ -393,6 +411,19 @@ describe('the stacking of tracks', () => {
 });
 
 describe('a track switched off', () => {
+  // A switched-off track is saved with the project: left off, it would take its picture out of the
+  // preview in every test after these, which then differs from the export for that reason alone.
+  afterEach(async () => {
+    await openStudioWith(
+      page,
+      false,
+      () => undefined,
+      (project) => {
+        for (const track of project.timeline.video) track.disabled = false;
+      },
+    );
+  }, 120_000);
+
   it('is left out of the preview and of the export alike', async () => {
     const timeline = (await savedProject(page)).project.timeline;
     const from = onFrameGrid(playStart(timeline) + 1000);
