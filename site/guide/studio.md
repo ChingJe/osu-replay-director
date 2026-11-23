@@ -19,7 +19,15 @@ export draws it.
   is described in [Export](/guide/export#thumbnail).
 
 The studio keeps its work for each replay (or each difficulty played by Auto). A new one starts from
-the look you used last. **Export video…** exports the project as it is.
+the look you used last. **Export video…** exports the project as it is: the monitor shows exactly
+that, whatever the player's **Hide UI** (`H`) is set to.
+
+The project also keeps its **skin** and how the gameplay looks (cursor size, **Show 300s**, and
+whether the beatmap's own skin, colours and hit sounds are ignored). A new project takes the
+choices the player has at that moment, and the **Skin** menu of the top bar then changes the
+project's skin, as a step you can undo. Changing the player's skin or the settings afterwards does
+not change the video of a project that exists. A layout preset that has a skin part applies it to
+the project.
 
 ## The monitor
 
@@ -91,8 +99,8 @@ bottom up, and a **clip** is a piece of a track.
 
 Things to know about tracks:
 
-- Hiding or deleting a track takes away only that layer. Hide Playfield and the HUD and the
-  background stay.
+- The eye on a video track, and on a group of tracks, switches it on or off in the monitor and in
+  the exported video alike. Hide Playfield and the HUD and the background stay.
 - A higher track is drawn in front of a lower one.
 - The number on a track is its real draw order, with 1 at the back.
 

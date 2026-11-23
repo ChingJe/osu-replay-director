@@ -34,6 +34,7 @@ import {
   newTimeline,
   projectMemory,
   saveProject,
+  SKIN_LOOK,
 } from './project-fixtures.ts';
 
 describe('snapping', () => {
@@ -256,6 +257,7 @@ function project(): StudioProject {
     layout: defaultLayout(),
     theme: null,
     scenes: SCENES,
+    ...SKIN_LOOK,
     timeline: newTimeline(),
     inOut: { in: null, out: null },
     loudness: null,

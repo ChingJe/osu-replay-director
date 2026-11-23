@@ -13,7 +13,7 @@ import {
 import type { AssetRef } from '@ord/core';
 import type { ElementClip, SceneClip } from '@ord/core/edit';
 import type { StudioProject } from '../src/project/project.ts';
-import { FACTS, newState, newTimeline } from './project-fixtures.ts';
+import { FACTS, newState, newTimeline, SKIN_LOOK } from './project-fixtures.ts';
 
 const PICTURE = 'b'.repeat(64);
 const OTHER = 'e'.repeat(64);
@@ -118,6 +118,7 @@ function project(media: AssetRef[] = []): StudioProject {
     timeline: newTimeline(),
     inOut: { in: null, out: null },
     loudness: null,
+    ...SKIN_LOOK,
     layoutPresetId: null,
     edited: false,
     thumbnail: {} as StudioProject['thumbnail'],

@@ -19,6 +19,9 @@ video will be able to show it, and it controls the playback. Press Esc to go bac
 | F11                       | Fullscreen                                                                     |
 | Esc                       | Back to the library                                                            |
 
+`H` changes only what the player shows. A video you export from the studio is the project as the
+studio shows it, whatever the player hides, and the studio does not use `H`.
+
 Click or drag on the timeline to go anywhere. Its shading shows how dense the objects are, and
 breaks are marked. F1 lists all the keys of the current screen, and the keys that take a single key
 can be changed in **Settings → Keyboard shortcuts**.
@@ -50,7 +53,8 @@ Auto plays have no markers.
 
 The player's top bar chooses the skin the play is drawn with; the choice is remembered, and the
 default skin is set in **Settings → Playback**. **Show 300s** in the same category draws the 300
-judgements too, which osu! normally hides.
+judgements too, which osu! normally hides. These are the player's own choices: a new studio project
+takes them, and from then on keeps its own (see [the studio](/guide/studio)).
 
 For an Auto play, the top bar also changes the cursor style, and the play is worked out again at
 once. With the Natural cursor, **Auto options** opens its panel:

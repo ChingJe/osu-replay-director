@@ -102,7 +102,7 @@ export { formatTemplate, hasTokens, tokensFor } from './text-template.ts';
 export type { TextPurpose, TextToken, TextValues } from './text-template.ts';
 export { localUtcOffset, modsToken, playFileNameValues } from './export/play-file-name.ts';
 export { jobDifficulty, jobReplay } from './export/job-library.ts';
-export { MAX_TEMPLATE_LENGTH } from './export/check-job-parts.ts';
+export { MAX_TEMPLATE_LENGTH, checkGameplayLook } from './export/check-job-parts.ts';
 export { checkExportJob } from './export/validate.ts';
 export type { ExportOnline } from './export/online.ts';
 export { parseExportJob } from './export/parse-job.ts';

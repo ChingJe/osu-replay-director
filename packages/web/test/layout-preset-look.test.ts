@@ -22,6 +22,7 @@ import {
   currentParts,
   newLayoutPreset,
   prefsFromParts,
+  skinFromParts,
   layoutPresetSavedTo,
   projectFromParts,
 } from '../src/layout-presets/layout-preset-look.ts';
@@ -44,12 +45,17 @@ function project(): StudioProject {
 
 /** The project and the settings after applying every part of `layoutPreset`. */
 function applied(layoutPreset: LayoutPreset, base = project(), prefs: Prefs = DEFAULT_PREFS) {
+  const skin = skinFromParts(layoutPreset.parts, SKINS);
   const next = {
     ...base,
     ...projectFromParts(layoutPreset.parts, base, prefs, newState(base).editContext()),
+    ...skin?.skin,
   };
-  const settings = prefsFromParts(layoutPreset.parts, prefs, SKINS);
-  return { project: next, prefs: settings.prefs, missingSkin: settings.missingSkin };
+  return {
+    project: next,
+    prefs: prefsFromParts(layoutPreset.parts, prefs),
+    missingSkin: skin?.missingSkin ?? null,
+  };
 }
 
 describe('a layout preset applied, and the look saved again', () => {
@@ -57,7 +63,7 @@ describe('a layout preset applied, and the look saved again', () => {
     const layoutPreset = sampleLayoutPreset();
     const { project: next, prefs, missingSkin } = applied(layoutPreset);
     expect(missingSkin).toBeNull();
-    expect(prefs.skinId).toBe('imported:some');
+    expect(next.skinId).toBe('imported:some');
     const now = currentParts({ project: next, prefs, skinName: 'Some Skin' });
     for (const part of LAYOUT_PRESET_PARTS) {
       expect(now[part], part).toEqual(layoutPreset.parts[part]);
@@ -84,14 +90,16 @@ describe('a layout preset applied, and the look saved again', () => {
     }
   });
 
-  it('keeps the settings a project has no place for, and names a skin the library lacks', () => {
+  it('gives the skin part to the project, not to the settings, and names a skin the library lacks', () => {
     const layoutPreset = sampleLayoutPreset();
     layoutPreset.parts.skin!.name = 'Not Here';
-    const { prefs, missingSkin } = applied(layoutPreset);
+    const { project: next, prefs, missingSkin } = applied(layoutPreset);
     expect(missingSkin).toBe('Not Here');
+    expect(next.skinId).toBe(DEFAULT_PREFS.skinId);
+    expect(next.gameplay).toEqual(layoutPreset.parts.skin!.gameplay);
     expect(prefs.skinId).toBe(DEFAULT_PREFS.skinId);
-    expect(prefs.playback.backgroundDim).toBe(80);
-    expect(prefs.showHit300).toBe(false);
+    expect(prefs.playback).toEqual(DEFAULT_PREFS.playback);
+    expect(prefs.showHit300).toBe(DEFAULT_PREFS.showHit300);
     // The volumes the user listens at are not the layout preset's: applying one leaves them.
     expect(prefs.volume).toEqual(DEFAULT_PREFS.volume);
     expect(prefs.export.output.folder).toBe(DEFAULT_PREFS.export.output.folder);
@@ -265,14 +273,11 @@ describe('the difference from a layout preset', () => {
     const edited = {
       ...next,
       layout: { elements: next.layout.elements.slice(1) },
+      gameplay: { ...next.gameplay, hideHit300: false },
     };
     const changes = layoutPresetChanges(
       layoutPreset.parts,
-      currentParts({
-        project: edited,
-        prefs: { ...prefs, showHit300: true },
-        skinName: 'Some Skin',
-      }),
+      currentParts({ project: edited, prefs, skinName: 'Some Skin' }),
     );
     expect(changes.map((change) => [change.label, change.to])).toEqual([
       ['Layout', '1 element taken out'],

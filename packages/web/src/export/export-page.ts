@@ -27,12 +27,15 @@ import { PlayLoadError } from '../playback/load.ts';
 import { askThrough, loadPlayOnline } from '../playback/online-play.ts';
 import { leaderboardQuery } from '../playback/widget-sources.ts';
 import { timelineNeedsScenes } from './job-online.ts';
-import { gameplayLook } from '../prefs/gameplay-look.ts';
 import { initPrefs, loadPrefs } from '../prefs/prefs-store.ts';
 import { buildExportJob } from './build-job.ts';
 import { exportPlayFacts, loadExportPlay } from './export-play.ts';
 import { openJobProject } from './job-project.ts';
-import { projectFromParts, prefsFromParts } from '../layout-presets/layout-preset-look.ts';
+import {
+  projectFromParts,
+  prefsFromParts,
+  skinFromParts,
+} from '../layout-presets/layout-preset-look.ts';
 import { projectOf } from '../project/project.ts';
 import { createExportEncoder } from './encode/video-encoder.ts';
 import type { ExportEncoder, ExportSink } from './encode/video-encoder.ts';
@@ -251,13 +254,13 @@ export async function startExportPage(): Promise<void> {
       let prefs = basePrefs;
       // The studio's project of the replay, as the player would export it.
       const opened = await openJobProject(replayId, prefs, layoutPreset);
+      // The skin and gameplay look are the project's (a layout preset the job is made in gives
+      // its own: its clips refer to the layout it is made with).
+      let skin = { skinId: opened.look.skinId, gameplay: opened.look.gameplay };
       if (layoutPreset !== undefined) {
-        // The job is made in the layout preset's look: its clips refer to the layout it is made with.
-        prefs = prefsFromParts(
-          layoutPreset.parts,
-          prefs,
-          await call('library.listSkins', {}),
-        ).prefs;
+        prefs = prefsFromParts(layoutPreset.parts, prefs);
+        const given = skinFromParts(layoutPreset.parts, await call('library.listSkins', {}));
+        if (given !== null) skin = given.skin;
       }
       // The time line is cut at the frames of the job's rate, so a rate the user gave is set
       // before the job is made.
@@ -265,10 +268,7 @@ export async function startExportPage(): Promise<void> {
         prefs = { ...prefs, export: { ...prefs.export, video: { ...prefs.export.video, fps } } };
       }
       const source = { kind: 'replay', replayId, beatmap, utcOffset: null } as const;
-      const played = await loadExportPlay({
-        source,
-        look: { skinId: prefs.skinId, gameplay: gameplayLook(prefs) },
-      });
+      const played = await loadExportPlay({ source, look: skin });
       const facts = exportPlayFacts(played);
       let { project } = projectOf(
         opened,
@@ -276,6 +276,7 @@ export async function startExportPage(): Promise<void> {
         facts,
         prefs.playback.backgroundDim / 100,
       );
+      project = { ...project, ...skin };
       if (layoutPreset !== undefined) {
         project = {
           ...project,

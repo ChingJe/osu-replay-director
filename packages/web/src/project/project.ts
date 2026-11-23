@@ -22,6 +22,7 @@ import {
   applyBuiltinLayoutPreset,
   checkAssetRefs,
   checkComponentTheme,
+  checkGameplayLook,
   checkThumbnailSource,
   checkVideoLayout,
   checkYoutubeTemplates,
@@ -39,6 +40,7 @@ import type {
   AssetRef,
   ComponentTheme,
   ExportLoudness,
+  GameplayLook,
   ProjectPlay,
   SceneChoice,
   SceneKind,
@@ -65,6 +67,9 @@ import type {
   TimelineRules,
 } from '@ord/core/edit';
 import { PlayLoadError } from '../playback/load.ts';
+import { gameplayLook } from '../prefs/gameplay-look.ts';
+import { DEFAULT_PREFS } from '../prefs/prefs.ts';
+import type { Prefs } from '../prefs/prefs.ts';
 import type { ProjectScenes } from '../playback/video-look.ts';
 import { currentStyles, installedPacks } from '../render/pack/installed-packs.ts';
 
@@ -83,6 +88,14 @@ export interface StudioProject {
   theme: ComponentTheme | null;
   /** Each scene's style and options (its card is the style's template). */
   scenes: ProjectScenes;
+  /** The library id of the skin the video is drawn with. */
+  skinId: string;
+  /**
+   * How the gameplay looks (cursor size, whether 300s show, and what of the beatmap's own skin,
+   * colours and hit sounds is ignored). The project keeps it, so that its video is the same
+   * whatever the player's settings become.
+   */
+  gameplay: GameplayLook;
   /** The video's edit time line. */
   timeline: EditTimeline;
   /** The In and Out marks, video time; not a step of the undo history. */
@@ -117,8 +130,38 @@ export interface StudioProject {
  */
 export type ProjectLook = Pick<
   StudioProject,
-  'layout' | 'theme' | 'scenes' | 'layoutPresetId' | 'edited' | 'thumbnail' | 'youtube'
+  | 'layout'
+  | 'theme'
+  | 'scenes'
+  | 'skinId'
+  | 'gameplay'
+  | 'layoutPresetId'
+  | 'edited'
+  | 'thumbnail'
+  | 'youtube'
 >;
+
+/** The skin and gameplay look a new project takes: the player's choices now. */
+export function skinOfPrefs(
+  prefs: Pick<Prefs, 'skinId' | 'playback' | 'showHit300'>,
+): Pick<StudioProject, 'skinId' | 'gameplay'> {
+  return { skinId: prefs.skinId, gameplay: gameplayLook(prefs) };
+}
+
+/** The skin id stored as `value`, or null when it is not a library id. */
+function readSkinId(value: unknown): string | null {
+  return typeof value === 'string' && parseLibraryId(value) !== null ? value : null;
+}
+
+/** The gameplay look stored as `value`, or null when it does not pass. */
+function readGameplay(value: unknown): GameplayLook | null {
+  try {
+    checkGameplayLook(value, 'gameplay');
+    return structuredClone(value as GameplayLook);
+  } catch {
+    return null;
+  }
+}
 
 /** What a new project takes its scenes from. */
 export type SceneDefaults = Readonly<ProjectScenes>;
@@ -218,10 +261,14 @@ function readLook(value: unknown): ProjectLook | null {
   const layout = readLayout(source.layout);
   const theme = readTheme(source.theme);
   const scenes = readScenes(source.scenes);
+  const skinId = readSkinId(source.skinId);
+  const gameplay = readGameplay(source.gameplay);
   if (
     layout === null ||
     theme === undefined ||
     scenes === null ||
+    skinId === null ||
+    gameplay === null ||
     source.thumbnail === undefined ||
     source.youtube === undefined
   ) {
@@ -236,6 +283,8 @@ function readLook(value: unknown): ProjectLook | null {
     layout,
     theme,
     scenes,
+    skinId,
+    gameplay,
     layoutPresetId: gone ? null : stored,
     edited: gone || source.edited === true,
     thumbnail: readThumbnail(source.thumbnail),
@@ -295,13 +344,15 @@ function readKept(value: unknown): KeptProject | null {
 
 /**
  * The look of a project nobody has edited: the default layout in the classic theme, with
- * `scenes`.
+ * `scenes`, and the default skin and gameplay look (a new project is given the player's choices
+ * where it starts, see `startNewProject`).
  */
 export function defaultLook(scenes: SceneDefaults): ProjectLook {
   return {
     layout: defaultLayout(),
     theme: null,
     scenes: copyScenes(scenes),
+    ...skinOfPrefs(DEFAULT_PREFS),
     layoutPresetId: null,
     edited: false,
     thumbnail: newThumbnailDesign(),

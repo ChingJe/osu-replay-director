@@ -14,7 +14,7 @@ import {
   newThumbnailDesign,
 } from '@ord/core';
 import type { ThumbnailElement, VideoLayout } from '@ord/core';
-import { newState, newTimeline } from './project-fixtures.ts';
+import { newState, newTimeline, SKIN_LOOK } from './project-fixtures.ts';
 
 vi.mock('../src/ipc.ts', async (original) => ({
   ...(await original<typeof import('../src/ipc.ts')>()),
@@ -45,6 +45,7 @@ function project(layout: VideoLayout = defaultLayout()): StudioProject {
     timeline: newTimeline(),
     inOut: { in: null, out: null },
     loudness: null,
+    ...SKIN_LOOK,
     layoutPresetId: null,
     edited: false,
     thumbnail: newThumbnailDesign(),

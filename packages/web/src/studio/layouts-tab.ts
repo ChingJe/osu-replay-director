@@ -49,6 +49,7 @@ import {
   currentParts,
   newLayoutPreset,
   prefsFromParts,
+  skinFromParts,
   layoutPresetSavedTo,
   projectFromParts,
 } from '../layout-presets/layout-preset-look.ts';
@@ -123,11 +124,11 @@ export class LayoutsTab {
 
   /** The parts of the look as it is now. */
   private nowParts(): LayoutPresetParts {
-    const prefs = this.config.prefs();
-    const skin = this.skins.find((entry) => entry.id === prefs.skinId);
+    const { project } = this.config.state;
+    const skin = this.skins.find((entry) => entry.id === project.skinId);
     return currentParts({
-      project: this.config.state.project,
-      prefs,
+      project,
+      prefs: this.config.prefs(),
       skinName: skin?.name ?? null,
     });
   }
@@ -441,7 +442,7 @@ export class LayoutsTab {
 
   /**
    * Applies the parts of `parts`: those of the project as one step of its history, those of the
-   * settings to the player. Returns what the user is told besides: the skin the library lacks,
+   * settings to the player (the skin is the project's). Returns what the user is told besides: the skin the library lacks,
    * if any, and what could not be applied as the layout preset has it (clips that could not be placed).
    */
   private applyParts(
@@ -455,13 +456,16 @@ export class LayoutsTab {
     const project = projectFromParts(parts, state.project, prefs, state.editContext(), (message) =>
       notes.push(message),
     );
+    // The skin is the project's: it goes in the same step as the rest of the look.
+    const skin = skinFromParts(parts, this.skins);
+    const change = { ...project, ...skin?.skin };
     state.commit(
-      layoutPresetId === null ? project : { ...project, layoutPresetId, edited: false },
+      layoutPresetId === null ? change : { ...change, layoutPresetId, edited: false },
       label,
     );
-    const { prefs: next, missingSkin } = prefsFromParts(parts, prefs, this.skins);
+    const next = prefsFromParts(parts, prefs);
     if (next !== prefs) this.config.applyPrefs(next);
-    return { missingSkin, notes };
+    return { missingSkin: skin?.missingSkin ?? null, notes };
   }
 
   /** Tells what was applied, with what came of it besides (a warning when something did). */

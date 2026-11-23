@@ -3,8 +3,8 @@
  * studio's project, and the player's settings for what a project does not keep), and the look a
  * layout preset's parts give.
  *
- * A project keeps the layout, the theme, the scenes, the time line, the thumbnail and the YouTube
- * text; the skin and how the gameplay looks, Auto's cursor and the video export settings are the
+ * A project keeps the layout, the theme, the scenes, the skin and how the gameplay looks, the time
+ * line, the thumbnail and the YouTube text; Auto's cursor and the video export settings are the
  * player's settings, so applying a layout preset sets those there, as the player's own menus do.
  * No volume the user listens at is among them: the mix is the project's (the time line rules).
  */
@@ -40,19 +40,18 @@ import {
 import type { EditContext } from '@ord/core/edit';
 import { projectTheme } from '../playback/video-look.ts';
 import type { ProjectScenes } from '../playback/video-look.ts';
-import { gameplayLook } from '../prefs/gameplay-look.ts';
 import type { Prefs } from '../prefs/prefs.ts';
 import { layingNotes, timelineWithCardBackgrounds } from '../project/project.ts';
 import type { StudioProject } from '../project/project.ts';
 import { currentStyles, installedPacks } from '../render/pack/installed-packs.ts';
 
-/** What of the application makes the look: the project, the settings and the skin's name. */
+/** What of the application makes the look: the project, the settings and the project's skin's name. */
 export interface LookSources {
   readonly project: Pick<
     StudioProject,
-    'layout' | 'theme' | 'scenes' | 'timeline' | 'thumbnail' | 'youtube'
+    'layout' | 'theme' | 'scenes' | 'skinId' | 'gameplay' | 'timeline' | 'thumbnail' | 'youtube'
   >;
-  readonly prefs: Pick<Prefs, 'playback' | 'showHit300' | 'auto' | 'export'>;
+  readonly prefs: Pick<Prefs, 'auto' | 'export'>;
   /** The name of the skin the video is drawn with; null when it is not known (yet). */
   readonly skinName: string | null;
 }
@@ -77,7 +76,7 @@ export function currentParts(sources: LookSources): LayoutPresetParts {
     thumb: project.thumbnail,
     youtube: project.youtube,
   });
-  if (skinName !== null) parts.skin = { name: skinName, gameplay: gameplayLook(prefs) };
+  if (skinName !== null) parts.skin = { name: skinName, gameplay: project.gameplay };
   return orderedParts(parts);
 }
 
@@ -193,37 +192,28 @@ export function projectFromParts(
 }
 
 /**
- * The settings with the parts of `parts` the settings keep: the skin (the library's of the
+ * The skin and gameplay look the skin part of `parts` gives a project (the library's skin of the
  * layout preset's skin name; the default skin when the library has none, then named by
- * `missingSkin`) and the gameplay look, Auto's cursor, and the video export settings.
+ * `missingSkin`); null for a layout preset without a skin part.
  */
-export function prefsFromParts(
+export function skinFromParts(
   parts: Readonly<LayoutPresetParts>,
-  prefs: Prefs,
   skins: readonly SkinInfo[],
-): { prefs: Prefs; missingSkin: string | null } {
+): { skin: Pick<StudioProject, 'skinId' | 'gameplay'>; missingSkin: string | null } | null {
+  if (parts.skin === undefined) return null;
+  const skin = skinByName(skins, parts.skin.name);
+  return {
+    skin: { skinId: skin?.id ?? DEFAULT_SKIN_ID, gameplay: structuredClone(parts.skin.gameplay) },
+    missingSkin: skin === null ? parts.skin.name : null,
+  };
+}
+
+/**
+ * The settings with the parts of `parts` the settings keep: Auto's cursor and the video export
+ * settings.
+ */
+export function prefsFromParts(parts: Readonly<LayoutPresetParts>, prefs: Prefs): Prefs {
   let next = prefs;
-  let missingSkin: string | null = null;
-  if (parts.skin !== undefined) {
-    const skin = skinByName(skins, parts.skin.name);
-    if (skin === null) missingSkin = parts.skin.name;
-    const look = parts.skin.gameplay;
-    next = {
-      ...next,
-      skinId: skin?.id ?? DEFAULT_SKIN_ID,
-      showHit300: !look.hideHit300,
-      playback: {
-        ...next.playback,
-        backgroundDim: look.backgroundDim * 100,
-        cursorSize: look.cursorSize,
-        automaticCursorSize: look.automaticCursorSize,
-        skipIntro: look.skipIntro,
-        ignoreBeatmapHitsounds: look.ignoreBeatmapHitsounds,
-        ignoreBeatmapColours: look.ignoreBeatmapColours,
-        ignoreBeatmapSkin: look.ignoreBeatmapSkin,
-      },
-    };
-  }
   if (parts.cursor !== undefined) {
     next = { ...next, auto: { ...next.auto, cursor: structuredClone(parts.cursor.auto) } };
   }
@@ -237,7 +227,7 @@ export function prefsFromParts(
       },
     };
   }
-  return { prefs: next, missingSkin };
+  return next;
 }
 
 /**

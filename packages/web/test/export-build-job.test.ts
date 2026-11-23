@@ -9,9 +9,11 @@ import {
 } from '../../../test-support/program-settings.ts';
 import type { ProgramSettings, Segment } from '../../../test-support/program-settings.ts';
 import { buildExportJob } from '../src/export/build-job.ts';
-import { projectVideoLook, shownLayout } from '../src/playback/video-look.ts';
+import { projectVideoLook } from '../src/playback/video-look.ts';
 import type { ProjectVideo } from '../src/playback/video-look.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
+import { skinOfPrefs } from '../src/project/project.ts';
+import type { StudioProject } from '../src/project/project.ts';
 import type { Prefs } from '../src/prefs/prefs.ts';
 
 /** A play from 1 s to 61 s at DT's rate. */
@@ -40,11 +42,12 @@ function project(
   program: Partial<ProgramSettings> = {},
   frameMs = 1000 / 60,
   facts: PlayFacts = FACTS,
-): ProjectVideo & { timeline: EditTimeline } {
+): ProjectVideo & Pick<StudioProject, 'skinId' | 'gameplay'> & { timeline: EditTimeline } {
   return {
     layout,
     theme: null,
     scenes: builtinSceneChoices(),
+    ...skinOfPrefs(DEFAULT_PREFS),
     timeline: programTimeline(
       { ...DEFAULT_PROGRAM_SETTINGS, ...program, segments },
       { layout, facts, frameMs },
@@ -103,7 +106,7 @@ describe('buildExportJob', () => {
       expect(build(volume), JSON.stringify(volume)).toStrictEqual(reference);
   });
 
-  it('takes the look from the player, the project, and the rest from the export defaults', () => {
+  it('takes the look from the project, and the rest from the export defaults', () => {
     const prefs: Prefs = {
       ...DEFAULT_PREFS,
       skinId: 'imported:mine',
@@ -143,6 +146,7 @@ describe('buildExportJob', () => {
     const made = {
       ...project(segments, layout, {}, 1000 / 120),
       scenes: builtinSceneChoices(),
+      ...skinOfPrefs(prefs),
     };
     const job = buildExportJob({ source: auto, prefs, project: made });
     expect(checkExportJob(job)).toBeNull();
@@ -224,20 +228,40 @@ describe('buildExportJob', () => {
     expect(DEFAULT_PREFS.export.video.motionBlur.frames).toBe(8);
   });
 
-  it('hides the HUD in the video while the player hides it', () => {
-    const job = buildExportJob({
-      source: replay,
-      prefs: DEFAULT_PREFS,
-      project: project(),
-      hudHidden: true,
+  it('draws the skin and gameplay look the project keeps, whatever the settings are now', () => {
+    const kept = skinOfPrefs({
+      ...DEFAULT_PREFS,
+      skinId: 'imported:kept',
+      showHit300: true,
+      playback: { ...DEFAULT_PREFS.playback, cursorSize: 0.75, ignoreBeatmapSkin: true },
     });
+    const now: Prefs = {
+      ...DEFAULT_PREFS,
+      skinId: 'imported:other',
+      showHit300: false,
+      playback: { ...DEFAULT_PREFS.playback, cursorSize: 1.5, ignoreBeatmapSkin: false },
+    };
+    const job = buildExportJob({ source: replay, prefs: now, project: { ...project(), ...kept } });
+    expect(checkExportJob(job)).toBeNull();
+    expect(job.look.skinId).toBe('imported:kept');
+    expect(job.look.gameplay).toEqual(kept.gameplay);
+    expect(job.look.gameplay).toMatchObject({
+      cursorSize: 0.75,
+      hideHit300: false,
+      ignoreBeatmapSkin: true,
+    });
+    // A copy: the job travels and must not share the project's object.
+    expect(job.look.gameplay).not.toBe(kept.gameplay);
+  });
+
+  it('makes the video of the project alone: its elements and clips as they are', () => {
+    const made = project();
+    const job = buildExportJob({ source: replay, prefs: DEFAULT_PREFS, project: made });
     expect(checkExportJob(job)).toBeNull();
     expect(
       job.look.layout.elements.filter((element) => element.visible).map((element) => element.id),
-    ).toEqual(['playfield']);
-    // The elements' clips go with them: none is left to draw.
-    const clips = job.timeline.video.flatMap((track) => track.clips);
-    expect(clips.filter((clip) => clip.kind === 'element' && !clip.disabled)).toEqual([]);
+    ).toEqual(made.layout.elements.filter((e) => e.visible).map((e) => e.id));
+    expect(job.timeline).toEqual(made.timeline);
   });
 
   it("lists the files of the layout's pictures, by their kind and name", () => {
@@ -329,15 +353,6 @@ describe('buildExportJob', () => {
     expect(checkExportJob(job)).toBeNull();
     job.online!.leaderboard![0]!.pp = 1;
     expect(online.leaderboard![0]!.pp).toBe(700);
-    // Without the HUD the cards still show the player's picture.
-    const hidden = buildExportJob({
-      source: replay,
-      prefs: DEFAULT_PREFS,
-      project: project(),
-      online,
-      hudHidden: true,
-    });
-    expect(hidden.online?.avatars).toEqual([online.avatars[0]]);
     expect(
       buildExportJob({ source: replay, prefs: DEFAULT_PREFS, project: project() }).online,
     ).toEqual(EMPTY_ONLINE);
@@ -345,21 +360,6 @@ describe('buildExportJob', () => {
 });
 
 describe('a project’s look', () => {
-  it('is its layout while the HUD shows', () => {
-    const layout = defaultLayout();
-    expect(shownLayout(layout, false)).toBe(layout);
-  });
-
-  it('hides every element but the playfield while the player hides the HUD', () => {
-    const { elements } = shownLayout(defaultLayout(), true);
-    expect(elements.filter((element) => element.visible).map((element) => element.id)).toEqual([
-      'playfield',
-    ]);
-    expect(elements.map((element) => element.id)).toEqual(
-      defaultLayout().elements.map((element) => element.id),
-    );
-  });
-
   it('draws in its theme, or the classic theme with the accent of the export settings', () => {
     const prefs = {
       export: { ...DEFAULT_PREFS.export, accent: '#123456' },

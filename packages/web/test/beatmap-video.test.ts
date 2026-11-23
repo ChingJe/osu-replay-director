@@ -11,7 +11,7 @@ import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import type { Prefs } from '../src/prefs/prefs.ts';
 import type { StudioProject } from '../src/project/project.ts';
 import type { PlaceOptions } from '../src/studio/beatmap-video.ts';
-import { newState, newTimeline } from './project-fixtures.ts';
+import { newState, newTimeline, SKIN_LOOK } from './project-fixtures.ts';
 
 const VIDEO = 'd'.repeat(64);
 const ASSET: AssetInfo = {
@@ -71,6 +71,7 @@ function project(): StudioProject {
     timeline: newTimeline(),
     inOut: { in: null, out: null },
     loudness: null,
+    ...SKIN_LOOK,
     layoutPresetId: null,
     edited: false,
     thumbnail: {} as StudioProject['thumbnail'],

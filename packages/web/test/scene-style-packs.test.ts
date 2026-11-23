@@ -24,6 +24,7 @@ import {
 import { cardBackgroundLooks } from '../src/project/project.ts';
 import { setInstalledPacks } from '../src/render/pack/installed-packs.ts';
 import { scenePackOf } from '../src/scenes/create-scene-view.ts';
+import { SKIN_LOOK } from './project-fixtures.ts';
 
 const SHA = 'c'.repeat(64);
 
@@ -68,7 +69,7 @@ const job = (
   return buildExportJob({
     source: SOURCE,
     prefs: DEFAULT_PREFS,
-    project: { layout, theme: null, scenes, timeline },
+    project: { layout, theme: null, scenes, ...SKIN_LOOK, timeline },
     ...(assets === undefined ? {} : { assets }),
   });
 };

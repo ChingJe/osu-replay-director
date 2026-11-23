@@ -8,7 +8,7 @@ import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import type { TimelineEdit } from '@ord/core/edit';
 import type { StudioProject } from '../src/project/project.ts';
 import { ProjectHost } from '../src/studio/versions/project-host.ts';
-import { FACTS, newState, newTimeline } from './project-fixtures.ts';
+import { FACTS, newState, newTimeline, SKIN_LOOK } from './project-fixtures.ts';
 
 function project(): StudioProject {
   return {
@@ -18,6 +18,7 @@ function project(): StudioProject {
     timeline: newTimeline(),
     inOut: { in: null, out: null },
     loudness: null,
+    ...SKIN_LOOK,
     layoutPresetId: null,
     edited: false,
     thumbnail: {} as StudioProject['thumbnail'],

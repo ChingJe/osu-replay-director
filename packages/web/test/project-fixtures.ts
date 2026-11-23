@@ -4,9 +4,17 @@ import { defaultLayout } from '@ord/core';
 import type { VideoLayout } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES, buildEditTimeline } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts } from '@ord/core/edit';
-import { openProject as openStoredProject, projectOf } from '../src/project/project.ts';
+import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
+import {
+  openProject as openStoredProject,
+  projectOf,
+  skinOfPrefs,
+} from '../src/project/project.ts';
 import type { OpenedProject, SceneDefaults, StudioProject } from '../src/project/project.ts';
 import { StudioState } from '../src/project/studio-state.ts';
+
+/** The skin and gameplay look of a project made with the default settings. */
+export const SKIN_LOOK = skinOfPrefs(DEFAULT_PREFS);
 
 /** A play from -1 s to 9 s of a 60 s song, not failed, at the normal rate. */
 export const FACTS: PlayFacts = {

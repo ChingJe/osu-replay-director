@@ -141,7 +141,8 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     'settings-skin',
     'Default skin',
     [
-      'The skin replays and Auto are drawn with: a built-in one, or a skin from your osu! folders or imported. The skin menu in the player’s top bar changes the same choice.',
+      'The skin replays and Auto are drawn with in the player: a built-in one, or a skin from your osu! folders or imported. The skin menu in the player’s top bar changes the same choice.',
+      'A studio project keeps its own skin and gameplay look, taken from these choices when the project is made; changing them later does not change an existing project’s video.',
       'A playback that is open keeps its skin; the change applies from the next one.',
     ],
     ['skin', 'built-in', 'clean'],

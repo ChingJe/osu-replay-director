@@ -6,7 +6,7 @@ import { defaultLayout } from '@ord/core';
 import { DEFAULT_BACKGROUNDS, DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import { describe, expect, it, vi } from 'vitest';
 import type { StudioProject } from '../src/project/project.ts';
-import { FACTS, newState, newTimeline } from './project-fixtures.ts';
+import { FACTS, newState, newTimeline, SKIN_LOOK } from './project-fixtures.ts';
 
 const SOUND = 'c'.repeat(64);
 
@@ -37,6 +37,7 @@ function project(): StudioProject {
     timeline: newTimeline(),
     inOut: { in: null, out: null },
     loudness: null,
+    ...SKIN_LOOK,
     layoutPresetId: null,
     edited: false,
     thumbnail: {} as StudioProject['thumbnail'],

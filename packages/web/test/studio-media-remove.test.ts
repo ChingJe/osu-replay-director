@@ -9,7 +9,7 @@ import type { AssetRef, PlacedElement, StylePackManifest } from '@ord/core';
 import { scenePackManifest } from '../../../test-support/scene-pack.ts';
 import { setInstalledPacks } from '../src/render/pack/installed-packs.ts';
 import type { StudioProject } from '../src/project/project.ts';
-import { FACTS, newState, newTimeline } from './project-fixtures.ts';
+import { FACTS, newState, newTimeline, SKIN_LOOK } from './project-fixtures.ts';
 
 const PICTURE = 'b'.repeat(64);
 const SPARE = 'd'.repeat(64);
@@ -54,6 +54,7 @@ function project(media: AssetRef[]): StudioProject {
     timeline: newTimeline(layout),
     inOut: { in: null, out: null },
     loudness: null,
+    ...SKIN_LOOK,
     layoutPresetId: null,
     edited: false,
     thumbnail: {} as StudioProject['thumbnail'],

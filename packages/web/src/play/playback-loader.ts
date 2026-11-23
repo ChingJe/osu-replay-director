@@ -168,7 +168,7 @@ export async function loadPlayback(
       markers,
       videoPrefs: () => ctx.videoPrefs,
       frameMs: () => project.frameMs(),
-      prefs: () => ({ ...loadPrefs(), skinId: options.target.skinId, volume: ctx.volume }),
+      prefs: () => ({ ...loadPrefs(), volume: ctx.volume }),
       setListenVolume: (listen) => {
         ctx.volume = { ...ctx.volume, listen };
         options.onVolumeChange(ctx.volume);
@@ -185,6 +185,7 @@ export async function loadPlayback(
       showInLibrary: (tokens) => ctx.exit(undefined, tokens),
       toast: (message, kind) => showToast(message, kind),
       wake: () => ctx.wake(),
+      syncLook: () => ctx.syncLook(),
     }),
     auto: options.replay ? null : autoOptions(ctx, setup),
     facts,

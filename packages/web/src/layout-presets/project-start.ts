@@ -14,7 +14,7 @@ import { layoutPresetIdOf, readLayoutPreset } from './layout-preset-library.ts';
 import type { Prefs } from '../prefs/prefs.ts';
 import { forgetLayoutPreset, selectedLayoutPreset } from '../prefs/prefs-store.ts';
 import type { SelectedLayoutPreset } from '../prefs/prefs-store.ts';
-import { defaultLook, layoutPresetLook, withStart } from '../project/project.ts';
+import { defaultLook, layoutPresetLook, skinOfPrefs, withStart } from '../project/project.ts';
 import type { OpenedProject, SceneDefaults, Start } from '../project/project.ts';
 
 /** Reads the layout preset of the library with this id; null when the library has none. */
@@ -23,7 +23,8 @@ export type LayoutPresetSource = (id: string) => Promise<LayoutPreset | null>;
 /** What a new project's look is made with besides the layout preset: the settings' scenes and theme. */
 export interface StartInputs {
   readonly scenes: SceneDefaults;
-  readonly prefs: Pick<Prefs, 'export'>;
+  /** The settings now: the skin and gameplay look a new project takes, and the accent and timeline rules. */
+  readonly prefs: Pick<Prefs, 'export' | 'skinId' | 'playback' | 'showHit300'>;
 }
 
 /** The start of a project that starts from the default look, telling `notice` if there is one. */
@@ -127,23 +128,34 @@ export interface StartSources {
   readonly forgetsGone?: boolean | undefined;
 }
 
-/**
- * `opened` with what it starts from, when it is a new project: the layout preset given for it, else
- * the layout preset the user chose before. A stored project, or no choice, leaves it as it is. A choice
- * that is gone is told, and forgotten when `forgetsGone`.
- */
-export async function startNewProject(
+/** What a new project starts from: the layout preset given for it, else the one the user chose before. */
+async function startedFrom(
   opened: OpenedProject,
   inputs: StartInputs,
   { source, given, forgetsGone }: StartSources,
 ): Promise<OpenedProject> {
-  if (opened.kept !== null) return opened;
   if (given !== undefined) return withStart(opened, startFromLayoutPreset(null, given, inputs));
   const selected = selectedLayoutPreset();
   if (selected === null) return opened;
   const resolved = await startOf(selected, inputs, source);
   if (resolved.gone && forgetsGone === true) forgetLayoutPreset();
   return withStart(opened, resolved.start);
+}
+
+/**
+ * `opened` with what it starts from, when it is a new project: the layout preset given for it, else
+ * the layout preset the user chose before, and the skin and gameplay look of the settings now. A
+ * stored project is left as it is, and so is a new project's look when no layout preset is chosen.
+ * A choice that is gone is told, and forgotten when `forgetsGone`.
+ */
+export async function startNewProject(
+  opened: OpenedProject,
+  inputs: StartInputs,
+  sources: StartSources,
+): Promise<OpenedProject> {
+  if (opened.kept !== null) return opened;
+  const started = await startedFrom(opened, inputs, sources);
+  return { ...started, look: { ...started.look, ...skinOfPrefs(inputs.prefs) } };
 }
 
 /**

@@ -10,6 +10,7 @@ import { MusicPlayer } from '../audio/music-player.ts';
 import type { VolumeSettings } from '../audio/volume.ts';
 import { followVolume } from '../audio/volume-sync.ts';
 import { projectVideoLook } from '../playback/video-look.ts';
+import { sameLook, withProjectLook } from './project-look.ts';
 import { loadPrefs } from '../prefs/prefs-store.ts';
 import type { Prefs } from '../prefs/prefs.ts';
 import { describeError } from '../messages.ts';
@@ -30,7 +31,10 @@ import type { MountedPlayback, PlayController, PlaybackOptions, Resume } from '.
 
 /**
  * Mounts the playback screen into `root`. A change of skin in the player mounts it again with
- * the new skin, where it was.
+ * the new skin, where it was. While the studio is open the playback is the project's: it is
+ * loaded with the project's skin and gameplay look, and mounted again when they change (a skin
+ * chosen in the studio, an undo, a layout preset applied) or the studio opens or closes on a
+ * look that differs from the player's settings.
  */
 export function mountPlayback(root: HTMLElement, options: PlaybackOptions): MountedPlayback {
   /** The options with the changes made in the player so far, for the next mount. */
@@ -58,15 +62,34 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
     options.scenes,
     () => timelineRules,
     () => frameMs,
-    (opened) => startStudioProject(opened, { scenes: options.scenes, prefs: loadPrefs() }),
+    (opened) =>
+      startStudioProject(opened, {
+        scenes: options.scenes,
+        // A new project takes the choices the player has now.
+        prefs: { ...loadPrefs(), skinId: options.target.skinId },
+      }),
     play.describe,
     () => loadPrefs().playback.backgroundDim / 100,
   );
-  const reload = (skinId: string, resume: Resume): void => {
-    options.onSkinChange(skinId);
+  /** The options a playback is loaded with: the player's settings, or the project's look in the studio. */
+  const wanted = (studio: boolean): PlaybackOptions => {
+    const state = project.state;
+    return studio && state !== null ? withProjectLook(tracked(), state.project) : tracked();
+  };
+  const reload = (resume: Resume): void => {
     mounted.dispose();
+    mounted = mountOnce(root, wanted(resume.studio), resume, looks);
+  };
+  /** In the studio the skin is the project's (one step of its history); in the player it is the player's. */
+  const chooseSkin = (skinId: string, resume: Resume): void => {
+    const state = project.state;
+    if (resume.studio && state !== null) {
+      state.commit({ skinId }, 'Change skin');
+      return;
+    }
+    options.onSkinChange(skinId);
     latest = { ...latest, target: { ...latest.target, skinId } };
-    mounted = mountOnce(root, tracked(), resume, reload, project, applyPrefs);
+    reload(resume);
   };
   /** Settings a layout preset gives: kept, and shown (loading again when the look changed). */
   const applyPrefs = (next: Prefs, resume: () => Resume): void => {
@@ -81,15 +104,12 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
       playback: next.playback,
       volume: next.volume,
     };
-    const reloads =
-      next.skinId !== before.target.skinId ||
-      next.showHit300 !== before.showHit300 ||
-      JSON.stringify(next.playback) !== JSON.stringify(before.playback) ||
-      JSON.stringify(next.auto.cursor) !== JSON.stringify(before.auto.cursor);
-    if (reloads) reload(next.skinId, resume());
+    // The skin and gameplay look are the project's: only Auto's cursor loads the playback again.
+    if (JSON.stringify(next.auto.cursor) !== JSON.stringify(before.auto.cursor)) reload(resume());
     else mounted.setPrefs(next.playback, next.volume);
   };
-  let mounted = mountOnce(root, tracked(), null, reload, project, applyPrefs);
+  const looks: Looks = { project, wanted, reload, chooseSkin, applyPrefs };
+  let mounted = mountOnce(root, tracked(), null, looks);
   return {
     dispose() {
       mounted.dispose();
@@ -110,15 +130,26 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
   };
 }
 
+/** What a mounted playback asks of the screen that mounts it: the look it is loaded with, and mounting again. */
+interface Looks {
+  readonly project: ProjectHost;
+  /** The options a playback is loaded with: the player's, or the project's look while the studio is open. */
+  wanted(studio: boolean): PlaybackOptions;
+  /** Mounts the playback again, where `resume` says. */
+  reload(resume: Resume): void;
+  /** Another skin was chosen: the project's in the studio, else the player's. */
+  chooseSkin(skinId: string, resume: Resume): void;
+  applyPrefs(next: Prefs, resume: () => Resume): void;
+}
+
 /** Mounts the playback once; a reload (another skin, other settings) mounts it again. */
 function mountOnce(
   root: HTMLElement,
   options: PlaybackOptions,
   resume: Resume | null,
-  reload: (skinId: string, resume: Resume) => void,
-  project: ProjectHost,
-  applyPrefs: (next: Prefs, resume: () => Resume) => void,
+  looks: Looks,
 ): MountedPlayback {
+  const { project, reload, applyPrefs } = looks;
   const { output, master } = options;
   const lifetime = new AbortController();
   // Created at once: its clock estimate improves with every read, so it has
@@ -127,7 +158,7 @@ function mountOnce(
   const skinMenu = new SkinMenu({
     skinId: options.target.skinId,
     onChange(skinId) {
-      reload(skinId, ctx.here());
+      looks.chooseSkin(skinId, ctx.here());
     },
     onError(error) {
       console.error(error);
@@ -158,6 +189,8 @@ function mountOnce(
     signal: lifetime.signal,
     resume,
     applyPrefs,
+    // Not at once: what asks (a toggle, an edit) goes on with the rest of its work first.
+    syncLook: () => queueMicrotask(syncLook),
     dispose: () => dispose(),
   });
   ctx.applyVolumes();
@@ -167,6 +200,7 @@ function mountOnce(
     controller.setSpeed(resume.speed);
     if (resume.hudHidden) controller.toggleHud();
   }
+  let stopFollowing: (() => void) | undefined;
   const exportVideo = exportVideoOf(ctx);
   const stopListening = listenToWindow(ctx, exportVideo);
   const watchContext = contextRecovery({
@@ -180,10 +214,26 @@ function mountOnce(
     install: (renderer) => controller.replaceRenderer(renderer),
     onError: ctx.fail,
   });
+  /**
+   * Mounts the playback again when it is not loaded with the look it should have: the project's
+   * while the studio is open (it changed, or the studio opened on one that differs from the
+   * player's), the player's otherwise.
+   */
+  const syncLook = (): void => {
+    if (ctx.disposed || ctx.loaded === null) return;
+    const loadedWith = { ...options, playback: ctx.look };
+    if (!sameLook(looks.wanted(ctx.loaded.studio.active), loadedWith)) reload(ctx.here());
+  };
   loadPlayback(ctx).then(
     ({ loaded, setup }) => {
-      if (ctx.disposed) releasePlayback(loaded, setup);
-      else showLoadedPlayback(ctx, loaded, setup, resume, watchContext);
+      if (ctx.disposed) {
+        releasePlayback(loaded, setup);
+        return;
+      }
+      showLoadedPlayback(ctx, loaded, setup, resume, watchContext);
+      stopFollowing = project.state?.subscribe((change) => {
+        if (change === 'project') ctx.syncLook();
+      });
     },
     (error: unknown) => {
       if (!ctx.disposed) ctx.fail(error);
@@ -207,6 +257,7 @@ function mountOnce(
     stopListening();
     setToastSlot(null);
     skinMenu.dispose();
+    stopFollowing?.();
     if (ctx.loaded && live) releasePlayback(ctx.loaded, live);
     ctx.loaded = null;
     music.dispose();
@@ -214,19 +265,20 @@ function mountOnce(
 
   return {
     dispose,
-    setPrefs(next, nextVolume) {
+    setPrefs(_look, nextVolume) {
       ctx.videoPrefs = loadPrefs();
       controller.current?.renderer.setVideo(
         projectVideoLook(project.video, ctx.videoPrefs, ctx.timing),
       );
       // The beatmap's skin elements, hit sounds and colours, and the play's extent in the
       // studio (which the intro skip changes), are set when a playback loads: it loads again,
-      // where it was.
-      if (overridesChanged(ctx.look, next) || ctx.look.skipIntro !== next.skipIntro) {
-        reload(options.target.skinId, ctx.here());
+      // where it was. In the studio they are the project's, whatever the settings become.
+      const wanted = looks.wanted(ctx.loaded?.studio.active ?? false).playback;
+      if (overridesChanged(ctx.look, wanted) || ctx.look.skipIntro !== wanted.skipIntro) {
+        reload(ctx.here());
         return;
       }
-      ctx.look = next;
+      ctx.look = wanted;
       controller.current?.renderer.setLook({
         backgroundDim: ctx.look.backgroundDim / 100,
         cursorSize: ctx.look.cursorSize,

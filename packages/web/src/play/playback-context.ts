@@ -25,6 +25,8 @@ export interface PlayContextParts {
   /** What the playback goes on from, when it replaces another. */
   readonly resume: Resume | null;
   readonly applyPrefs: (next: Prefs, resume: () => Resume) => void;
+  /** Loads the playback again when it is not loaded with the look it should have. */
+  readonly syncLook: () => void;
   /** Takes the playback down. */
   readonly dispose: () => void;
 }
@@ -79,6 +81,7 @@ export function createPlayContext(parts: PlayContextParts): PlayContext {
     },
     wake: () => controller.wake(),
     applyPrefs: parts.applyPrefs,
+    syncLook: parts.syncLook,
     fail: (error) => showLoadFailure(chrome, options.replay !== null, error),
   };
   return ctx;

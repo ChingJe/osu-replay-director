@@ -57,12 +57,11 @@ export function exportVideoOf(ctx: PlayContext): () => Promise<void> {
         );
         return;
       }
-      // The studio's project as it stands (open or not), and the HUD as shown.
+      // The studio's project as it stands (open or not).
       await openProjectExport({
         source: await exportSourceOf(options, ctx.loaded?.playedAt ?? Date.now()),
         online,
-        prefs: { ...loadPrefs(), skinId: options.target.skinId, volume: ctx.volume },
-        hudHidden: controller.hudHidden,
+        prefs: { ...loadPrefs(), volume: ctx.volume },
         onPrefsChange: options.onPrefsChange,
         state: project.state!,
         openMixer: () => ctx.loaded?.studio.showMixer(),

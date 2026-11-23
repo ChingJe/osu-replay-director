@@ -14,7 +14,7 @@ import {
   onlySounds,
 } from '../src/studio/drop/drop-kinds.ts';
 import { previewTimelineDrop } from '../src/studio/drop/drop-preview.ts';
-import { FACTS, newState, newTimeline } from './project-fixtures.ts';
+import { FACTS, newState, newTimeline, SKIN_LOOK } from './project-fixtures.ts';
 
 function project(): StudioProject {
   return {
@@ -24,6 +24,7 @@ function project(): StudioProject {
     timeline: newTimeline(),
     inOut: { in: null, out: null },
     loudness: null,
+    ...SKIN_LOOK,
     layoutPresetId: null,
     edited: false,
     thumbnail: {} as StudioProject['thumbnail'],

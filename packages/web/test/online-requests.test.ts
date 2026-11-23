@@ -49,7 +49,7 @@ import type { WidgetSourceInput } from '../src/playback/widget-sources.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import { loadSceneOnline } from '../src/scenes/scene-sources.ts';
 import { loadReplayOnline } from '../src/thumbnail/replay-online.ts';
-import { newTimeline } from './project-fixtures.ts';
+import { SKIN_LOOK, newTimeline } from './project-fixtures.ts';
 
 const PLAYER: OsuUser = {
   ...FLOW_PLAYER,
@@ -228,7 +228,7 @@ describe('the API requests of a typical play', () => {
     const job = buildExportJob({
       source: SOURCE,
       prefs: DEFAULT_PREFS,
-      project: { ...project, timeline: project.timeline! },
+      project: { ...project, ...SKIN_LOOK, timeline: project.timeline! },
       online,
     });
     expect(checkExportJob(job)).toBeNull();
@@ -305,7 +305,7 @@ describe('the pictures of a play’s scenes', () => {
     const job = buildExportJob({
       source: SOURCE,
       prefs: DEFAULT_PREFS,
-      project: { ...project, timeline: project.timeline! },
+      project: { ...project, ...SKIN_LOOK, timeline: project.timeline! },
       online,
     });
     return { job, calls, fed };

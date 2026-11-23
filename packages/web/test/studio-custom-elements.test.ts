@@ -24,7 +24,7 @@ import {
   setOption,
 } from '../src/project/layout-edit.ts';
 import type { StudioProject } from '../src/project/project.ts';
-import { newState, newTimeline } from './project-fixtures.ts';
+import { newState, newTimeline, SKIN_LOOK } from './project-fixtures.ts';
 
 const PICTURE: AssetInfo = {
   sha256: 'a'.repeat(64),
@@ -44,6 +44,7 @@ function project(layout: VideoLayout = defaultLayout()): StudioProject {
     timeline: newTimeline(),
     inOut: { in: null, out: null },
     loudness: null,
+    ...SKIN_LOOK,
     layoutPresetId: null,
     edited: false,
     thumbnail: newThumbnailDesign(),

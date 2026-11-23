@@ -8,7 +8,7 @@
 
 import { builtinSceneChoices, latestVersion } from '@ord/core';
 import type { LayoutPreset } from '@ord/core';
-import type { Prefs } from '../prefs/prefs.ts';
+import type { StartInputs } from '../layout-presets/project-start.ts';
 import { readLayoutPreset } from '../layout-presets/layout-preset-library.ts';
 import { openProject, projectPlay } from '../project/project.ts';
 import { call } from '../ipc.ts';
@@ -18,7 +18,7 @@ import { startNewProject } from '../layout-presets/project-start.ts';
 
 export async function openJobProject(
   replayId: string,
-  prefs: Pick<Prefs, 'export'>,
+  prefs: StartInputs['prefs'],
   layoutPreset: LayoutPreset | undefined,
 ): Promise<OpenedProject> {
   const scenes = builtinSceneChoices();

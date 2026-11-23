@@ -162,6 +162,11 @@ export interface PlayContext {
   wake(): void;
   /** Takes the settings a layout preset gives (see `mountPlayback`). */
   applyPrefs(next: Prefs, resume: () => Resume): void;
+  /**
+   * Loads the playback again when it is not loaded with the look it should have: the project's
+   * skin and gameplay look while the studio is open, the player's settings otherwise.
+   */
+  syncLook(): void;
   /** Shows that the playback could not load. */
   fail(error: unknown): void;
 }
