@@ -51,7 +51,7 @@ drawn at a lower resolution while the video plays; paused, it is the exported pi
 
 An **element** is one thing on the picture: the score, the combo, the leaderboard, the pp counter.
 The **Elements** tab adds back the ones the video does not show yet: click a row to select it,
-double-click it, press its **+** button or press Enter to add it, or drag it onto the picture or a
+double-click it, press its **+** button or press Enter or Space to add it (the arrow keys move between rows), or drag it onto the picture or a
 track.
 
 The inspector chooses the selected element's **Style** and the style's options, its place, size,
@@ -200,7 +200,7 @@ it. A transition never changes the sound: fade a sound clip with its own fade ha
 The **Mixer** tab has a strip for each sound track: a fader, **M** (mute) and **S** (solo, for the
 preview only), a level meter and a box to type the level. The game's sound has three more faders for
 the music, the hitsounds and the effects; they are levels of the track and apply to every game sound clip
-on it. The **Master** strip at the right is the whole video, with
+on it. Moving a game sound clip to another sound track gives it that track's levels, since the levels belong to the track. The **Master** strip at the right is the whole video, with
 **Normalize loudness** to set the final level: with it on, the master volume is not applied. The
 final mix is brought to the target when the video is exported. The measure is of the whole video;
 an In to Out export is measured on its own. Hover the **Loudness** title in the mixer for the same

@@ -2,8 +2,8 @@
  * The box drawn by a drag from empty space on the lanes: every clip it touches is selected (the
  * way video editors do it; the box does not have to hold a clip whole). Shift adds what the box
  * touches to the selection, Ctrl toggles it; without either the selection is what the box
- * touches. A linked clip brings its whole link (Alt: only the clips the box touches). Over the row of a collapsed group it touches the clips of the group's tracks that
- * the box covers in time. The box follows the pointer while the lanes scroll under it when the
+ * touches. A linked clip brings its whole link (Alt: only the clips the box touches). Over the
+ * row of a collapsed group it touches the clips of the group's tracks that the box covers in time. The box follows the pointer while the lanes scroll under it when the
  * pointer is held at their edge.
  */
 

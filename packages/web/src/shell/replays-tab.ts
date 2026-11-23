@@ -337,6 +337,7 @@ export class ReplaysTab {
         attrs: {
           type: 'button',
           'data-action': 'open-replay-in-studio',
+          ...(replay.difficulty === null ? { disabled: '' } : {}),
           'data-tip': 'Play it with the studio open, on the version you edited last',
         },
       },

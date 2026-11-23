@@ -146,9 +146,10 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
     else mounted.setPrefs(next.playback, next.volume);
   };
   const looks: Looks = { project, wanted, wantedLook, repairSkin, reload, chooseSkin, applyPrefs };
+  // Paused at the start of the video, as a studio opened on a loaded playback is.
   const first: Resume | null =
     options.openStudio === true
-      ? { time: null, playing: false, speed: 1, hudHidden: false, studio: true }
+      ? { time: 0, playing: false, speed: 1, hudHidden: false, studio: true }
       : null;
   let mounted = mountOnce(root, tracked(), first, looks);
   return {

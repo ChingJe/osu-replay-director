@@ -10,6 +10,7 @@ import { answerImportDialog, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { syntheticReplayFile } from './synthetic-replay.ts';
+import { waitForPlayback } from './player.ts';
 import { saveShot } from './shots.ts';
 
 let launched: LaunchedApp;
@@ -21,6 +22,8 @@ const OSU_TEXT = syntheticOsuFile('click.wav');
 async function studioOpensThenLeave(): Promise<void> {
   await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
   await page.waitForSelector('.playback[data-studio]');
+  // It opens paused, at the start of the video.
+  await waitForPlayback(page, (now) => !now.playing && now.time < 100);
   await page.keyboard.press('Space');
   await page.keyboard.press('Escape');
   await page.click('button:has-text("Library")');
