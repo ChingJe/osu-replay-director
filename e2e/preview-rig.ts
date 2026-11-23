@@ -145,7 +145,7 @@ export interface Bounds {
 }
 
 /** The pixels of a PNG as RGBA bytes (decoded through ffmpeg). */
-function rgba(png: Buffer): Buffer {
+export function rgba(png: Buffer): Buffer {
   const result = spawnSync(
     FFMPEG,
     ['-v', 'error', '-i', 'pipe:0', '-f', 'rawvideo', '-pix_fmt', 'rgba', 'pipe:1'],
