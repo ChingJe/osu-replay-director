@@ -181,7 +181,7 @@ describe('.ordlayout files', () => {
     expect(await readLayoutPresetArchive(file, take)).toEqual(layoutPreset);
     expect(written).toEqual([]);
     // Imported, the layout preset is kept without the file; saving it again does not need it.
-    const result = await layoutPresets.import(file, await fileHash(file), ['layout'], 'Named');
+    const result = await layoutPresets.import(file, await fileHash(file), ['tracks'], 'Named');
     expect(result.stored!.layoutPreset.assets).toEqual([asset]);
     expect(await libraryFiles()).not.toContain(path.join('assets', `${asset.sha256}.png`));
     const again = await layoutPresets.save(result.stored!.id, result.stored!.layoutPreset);
@@ -207,7 +207,7 @@ describe('.ordlayout files', () => {
     expect(Object.keys(themeOnly.parts)).toEqual(['theme', 'skin']);
     expect(themeOnly.assets).toEqual([]);
     expect(themeOnly.manifest.author).toBe('Me');
-    await layoutPresets.exportFile(stored!.id, ['layout'], '', out);
+    await layoutPresets.exportFile(stored!.id, ['tracks'], '', out);
     const withLayout = await readLayoutPresetArchive(out);
     expect(withLayout.assets).toEqual(layoutPreset.assets);
     const unpacked = path.join(root, 'unpacked.png');
@@ -216,7 +216,7 @@ describe('.ordlayout files', () => {
     // A file the layout preset packs that the library lost: refused, and the target left as it was.
     const before = await readFile(out);
     await rm(path.join(library, 'assets'), { recursive: true });
-    await expect(layoutPresets.exportFile(stored!.id, ['layout'], '', out)).rejects.toMatchObject({
+    await expect(layoutPresets.exportFile(stored!.id, ['tracks'], '', out)).rejects.toMatchObject({
       code: 'NOT_FOUND',
     });
     expect(await readFile(out)).toEqual(before);
@@ -267,15 +267,15 @@ describe('.ordlayout files', () => {
       ...layoutPresetWithParts(layoutPreset, parts),
       manifest: { ...layoutPreset.manifest, name: 'Some parts' },
     });
-    // Without the layout, the file it packs is not copied.
+    // Without the tracks, the file it packs is not copied.
     expect(await libraryFiles()).toEqual([
       'layout-presets',
       path.join('layout-presets', `${stored!.id}.json`),
     ]);
     // Applied only: the files the parts use are kept, no layout preset is written.
-    const applied = await layoutPresets.import(file, await fileHash(file), ['layout'], null);
+    const applied = await layoutPresets.import(file, await fileHash(file), ['tracks'], null);
     expect(applied.stored).toBeNull();
-    expect(applied.layoutPreset.parts).toEqual({ layout: layoutPreset.parts.layout });
+    expect(applied.layoutPreset.parts).toEqual({ tracks: layoutPreset.parts.tracks });
     expect(await libraryFiles()).toContain(
       path.join('assets', `${layoutPreset.assets[0]!.sha256}.png`),
     );
@@ -306,7 +306,7 @@ describe('.ordlayout files', () => {
     );
     const sha256 = await fileHash(file);
     // Removals asked for at every moment of an import that writes a layout preset.
-    const importing = layoutPresets.import(file, sha256, ['layout'], 'Kept');
+    const importing = layoutPresets.import(file, sha256, ['tracks'], 'Kept');
     const removals = [assets.removeUnused([]), assets.removeUnused([])];
     const { stored } = await importing;
     expect(await Promise.all(removals)).toEqual([0, 0]);
@@ -314,7 +314,7 @@ describe('.ordlayout files', () => {
     // Applied only: the page refers to the file a moment later; it is kept meanwhile.
     await layoutPresets.delete(stored!.id, async (trashed) => rm(trashed));
     later = 0;
-    await layoutPresets.import(file, sha256, ['layout'], null);
+    await layoutPresets.import(file, sha256, ['tracks'], null);
     expect(await assets.removeUnused([])).toBe(0);
     expect(await libraryFiles()).toContain(entry);
     later = 60 * 60 * 1000;

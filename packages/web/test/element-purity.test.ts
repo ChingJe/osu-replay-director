@@ -18,7 +18,7 @@ import {
   defaultOptions,
   defaultSkinIni,
 } from '@ord/core';
-import type { ElementType, OptionSpec, OptionValues } from '@ord/core';
+import type { OptionSpec, OptionValues } from '@ord/core';
 import { Container, Rectangle, Text, Texture } from 'pixi.js';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { HudElement } from '../src/render/hud/element.ts';
@@ -137,7 +137,7 @@ function variantsOf(styleId: string): Variant[] {
   const definition = BUILTIN_STYLES.get(styleId)!;
   const variants: Variant[] = [];
   const add = (name: string, options: OptionValues): void => {
-    const element = { type: definition.type as ElementType, styleId, options };
+    const element = { type: definition.type as ElementClipType, styleId, options };
     const resolved = resolveHudStyle(element);
     if (!('style' in resolved)) throw new Error(`${styleId} is not drawn`);
     expect(resolved.warning, styleId).toBeNull();

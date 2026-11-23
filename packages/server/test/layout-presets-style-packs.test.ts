@@ -64,7 +64,7 @@ async function exported(from: Awaited<ReturnType<typeof user>>, version: string)
   });
   const stored = await from.layoutPresets.save(null, preset);
   const file = path.join(root, `look-${version}.ordlayout`);
-  await from.layoutPresets.exportFile(stored.id, ['layout'], 'Author', file);
+  await from.layoutPresets.exportFile(stored.id, ['tracks'], 'Author', file);
   return { file, pack, installed, preset };
 }
 
@@ -111,7 +111,7 @@ describe('a layout preset that uses a style pack', () => {
     );
     await rm(path.join(root, 'author', 'styles', archive!));
     const out = path.join(root, 'out.ordlayout');
-    await author.layoutPresets.exportFile(stored.id, ['layout'], '', out);
+    await author.layoutPresets.exportFile(stored.id, ['tracks'], '', out);
     expect((await author.layoutPresets.previewImport(out)).layoutPreset.stylePacks).toEqual([]);
   });
 });
@@ -138,7 +138,7 @@ describe('importing a layout preset with a style pack', () => {
     const result = await reader.layoutPresets.import(
       file,
       preview.sha256,
-      ['layout'],
+      ['tracks'],
       'Imported',
       {},
     );
@@ -149,7 +149,7 @@ describe('importing a layout preset with a style pack', () => {
     // The imported preset can be exported again.
     await reader.layoutPresets.exportFile(
       result.stored!.id,
-      ['layout'],
+      ['tracks'],
       '',
       path.join(root, 'again.ordlayout'),
     );
@@ -160,7 +160,7 @@ describe('importing a layout preset with a style pack', () => {
     const { file } = await exported(author, '1.0.0');
     const preview = await author.layoutPresets.previewImport(file);
     expect(preview.stylePacks[0]).toMatchObject({ state: 'same', installedVersion: '1.0.0' });
-    await author.layoutPresets.import(file, preview.sha256, ['layout'], null, {});
+    await author.layoutPresets.import(file, preview.sha256, ['tracks'], null, {});
     expect(await author.stylePacks.list()).toHaveLength(1);
   });
 
@@ -181,7 +181,7 @@ describe('importing a layout preset with a style pack', () => {
     });
     // No choice: refused, nothing changed.
     await expect(
-      reader.layoutPresets.import(file, preview.sha256, ['layout'], 'A', {}),
+      reader.layoutPresets.import(file, preview.sha256, ['tracks'], 'A', {}),
     ).rejects.toMatchObject({
       code: 'BAD_REQUEST',
       message: expect.stringContaining('Choose which version'),
@@ -189,7 +189,7 @@ describe('importing a layout preset with a style pack', () => {
     expect((await reader.stylePacks.list())[0]!.sha256).toBe(mine.sha256);
     expect(await reader.layoutPresets.list()).toEqual([]);
     // Keep mine: the pack stays and the layout preset names it.
-    const kept = await reader.layoutPresets.import(file, preview.sha256, ['layout'], 'Kept', {
+    const kept = await reader.layoutPresets.import(file, preview.sha256, ['tracks'], 'Kept', {
       'example:combo.pop': 'mine',
     });
     expect((await reader.stylePacks.list())[0]!.manifest.version).toBe('1.1.0');
@@ -197,7 +197,7 @@ describe('importing a layout preset with a style pack', () => {
       { id: 'example:combo.pop', version: '1.1.0', sha256: mine.sha256 },
     ]);
     // Use the preset's: the pack is replaced.
-    const used = await reader.layoutPresets.import(file, preview.sha256, ['layout'], 'Used', {
+    const used = await reader.layoutPresets.import(file, preview.sha256, ['tracks'], 'Used', {
       'example:combo.pop': 'preset',
     });
     expect((await reader.stylePacks.list())[0]!.sha256).toBe(installed.sha256);
@@ -309,7 +309,7 @@ describe('importing a layout preset with a style pack', () => {
     // The layout presets folder cannot be made: saving fails after the pack was installed.
     await writeFile(path.join(root, 'reader', 'library', 'layout-presets'), 'in the way');
     await expect(
-      reader.layoutPresets.import(file, preview.sha256, ['layout'], 'Used', {
+      reader.layoutPresets.import(file, preview.sha256, ['tracks'], 'Used', {
         'example:combo.pop': 'preset',
       }),
     ).rejects.toBeTruthy();

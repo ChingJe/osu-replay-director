@@ -117,7 +117,15 @@ function addElementTrack(
   const tracks = layoutPreset.parts.tracks!;
   const source = tracks.video.find((entry) => 'clips' in entry)!;
   const base = structuredClone(source) as LayoutPresetVideoTrack;
-  const clip = { ...base.clips[0]!, id: `${id}-1`, type, styleId, options };
+  const reads = type !== 'image' && type !== 'video';
+  const clip = {
+    ...base.clips[0]!,
+    id: `${id}-1`,
+    type,
+    styleId,
+    options,
+    replay: reads ? base.clips[0]!.replay : null,
+  };
   const track: LayoutPresetVideoTrack = { ...base, id, name: id, group: null, clips: [clip] };
   const cards = tracks.video.findIndex((entry) => 'role' in entry && entry.role === 'cards');
   tracks.video.splice(cards, 0, track);
