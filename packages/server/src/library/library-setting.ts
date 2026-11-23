@@ -7,9 +7,10 @@
  * be removed (see `library-location.ts`).
  */
 
-import { mkdir, readdir, readFile, rename, rmdir, stat } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rename, rmdir } from 'node:fs/promises';
 import path from 'node:path';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
+import { isFolder } from '../fs/is-folder.ts';
 import { dataPaths } from '../data-dir.ts';
 import { retryWhileLocked } from '../fs/file-locks.ts';
 import { caseInsensitiveAt } from '../installs/folder-overlap.ts';
@@ -114,14 +115,6 @@ async function removeEmptySkeleton(dir: string): Promise<boolean> {
     for (const name of await readdir(dir)) await rmdir(path.join(dir, name));
     await rmdir(dir);
     return true;
-  } catch {
-    return false;
-  }
-}
-
-export async function isFolder(dir: string): Promise<boolean> {
-  try {
-    return (await stat(dir)).isDirectory();
   } catch {
     return false;
   }

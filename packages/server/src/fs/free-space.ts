@@ -3,19 +3,12 @@
  * write, and the margin they leave so that the disk is never filled to the last byte.
  */
 
-import { stat, statfs } from 'node:fs/promises';
+import { statfs } from 'node:fs/promises';
 import path from 'node:path';
 import { spaceMargin } from '@ord/core';
+import { isFolder } from './is-folder.ts';
 
 export { spaceMargin };
-
-async function isFolder(dir: string): Promise<boolean> {
-  try {
-    return (await stat(dir)).isDirectory();
-  } catch {
-    return false;
-  }
-}
 
 /** The deepest folder of `target` and its parents that exists; null when none does. */
 export async function existingAncestor(target: string): Promise<string | null> {

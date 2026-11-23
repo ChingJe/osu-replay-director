@@ -4,7 +4,6 @@
  * library comes in through {@link HandlerContext}, so they can be tested
  * without either.
  */
-import { stat } from 'node:fs/promises';
 import type {
   AppInfo,
   DifficultyPerformance,
@@ -19,7 +18,13 @@ import type {
   PlayPerformance,
   PlayPerformanceRequest,
 } from '@ord/core';
-import { MAX_ENTRIES_PER_SECOND, OrdError, createEntryLimit, toIpcError } from '@ord/server';
+import {
+  MAX_ENTRIES_PER_SECOND,
+  OrdError,
+  createEntryLimit,
+  isFolder,
+  toIpcError,
+} from '@ord/server';
 import type {
   FfmpegService,
   LibraryLocationService,
@@ -260,15 +265,6 @@ function droppedFile(offered: OfferedPaths, file: string): DroppedFile {
     ? NETWORK_SHARE_MESSAGE
     : 'This is not a file on this computer.';
   return { ok: false, name: fileName(file), error: { code: 'BAD_REQUEST', message } };
-}
-
-/** Whether `folder` is an existing folder. */
-async function isFolder(folder: string): Promise<boolean> {
-  try {
-    return (await stat(folder)).isDirectory();
-  } catch {
-    return false;
-  }
 }
 
 /** The path of the folder `name` (`shell.openFolder`); null when there is none. */

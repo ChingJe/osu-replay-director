@@ -48,11 +48,11 @@ import {
   overlapsAny,
   realPathOf,
 } from '../installs/folder-overlap.ts';
+import { isFolder } from '../fs/is-folder.ts';
 import type { LibraryService } from './library.ts';
 import {
   asideName,
   isEmptySkeleton,
-  isFolder,
   RENAME_RETRY_DELAYS_MS,
   readLibrarySetting,
   readLibrarySettings,

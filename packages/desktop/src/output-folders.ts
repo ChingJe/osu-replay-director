@@ -6,8 +6,9 @@
  * here, so a page that was taken over cannot make the main process reach a network host of its
  * choosing.
  */
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { writeFileAtomic } from '@ord/server';
 
 /** The settings file of the chosen folders, in the application's settings folder. */
 export const OUTPUT_FOLDERS_FILE = 'output-folders.json';
@@ -52,9 +53,7 @@ export function createOutputFolders(file: string): OutputFolders {
         );
         folders = Promise.resolve(next);
         await mkdir(path.dirname(file), { recursive: true });
-        const temporary = `${file}.tmp`;
-        await writeFile(temporary, `${JSON.stringify({ folders: next }, null, 2)}\n`);
-        await rename(temporary, file);
+        await writeFileAtomic(file, `${JSON.stringify({ folders: next }, null, 2)}\n`);
       });
       // A failed save does not stop the later ones.
       saving = save.catch(() => {});

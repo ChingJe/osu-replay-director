@@ -4,8 +4,9 @@
  * its own folder: the folder of a project file is not the folder of the pictures. The folders are
  * kept in a settings file of the main process; the video export's folder has a setting of its own.
  */
-import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { isFolder, writeFileAtomic } from '@ord/server';
 
 /** The settings file of the remembered folders, in the application's settings folder. */
 export const DIALOG_FOLDERS_FILE = 'dialog-folders.json';
@@ -35,14 +36,6 @@ export interface DialogFolders {
   startPath(purpose: DialogPurpose, fileName?: string): Promise<string | undefined>;
   /** Remembers the folder of `file`, which the user chose in a dialog of `purpose`. */
   remember(purpose: DialogPurpose, file: string): Promise<void>;
-}
-
-async function isFolder(folder: string): Promise<boolean> {
-  try {
-    return (await stat(folder)).isDirectory();
-  } catch {
-    return false;
-  }
 }
 
 /** The folders of `file` by purpose; none when it is missing or not of the expected form. */
@@ -81,9 +74,7 @@ export function createDialogFolders(file: string): DialogFolders {
         const next = { ...known, [purpose]: folder };
         folders = Promise.resolve(next);
         await mkdir(path.dirname(file), { recursive: true });
-        const temporary = `${file}.tmp`;
-        await writeFile(temporary, `${JSON.stringify({ folders: next }, null, 2)}\n`);
-        await rename(temporary, file);
+        await writeFileAtomic(file, `${JSON.stringify({ folders: next }, null, 2)}\n`);
       });
       // A failed save does not stop the later ones, and never fails the dialog.
       saving = save.catch(() => {});

@@ -10,6 +10,8 @@ export { NotInLibraryError } from './export/describe-job.ts';
 export { openLibrary } from './library/library.ts';
 export type { LibraryService } from './library/library.ts';
 export type { TrashItem } from './fs/trash.ts';
+export { writeFileAtomic } from './fs/atomic-write.ts';
+export { isFolder } from './fs/is-folder.ts';
 export { DirectoryListings } from './directory-listings.ts';
 export { resolveOrdUrl } from './ord-url.ts';
 export type { OrdRoots } from './ord-url.ts';

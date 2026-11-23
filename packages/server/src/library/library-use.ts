@@ -14,7 +14,7 @@ import {
   realPathOf,
 } from '../installs/folder-overlap.ts';
 import { dataPaths } from '../data-dir.ts';
-import { isFolder } from './library-setting.ts';
+import { isFolder } from '../fs/is-folder.ts';
 
 export const USE_PROBLEM_MESSAGES: Readonly<Record<UseProblem, string>> = {
   fixed: 'The library folder is fixed and cannot be changed.',
