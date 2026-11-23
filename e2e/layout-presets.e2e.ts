@@ -4,7 +4,7 @@
 // .ordlayout file (through the save dialog, answered by the test), deleted, and imported again
 // from the file with its preview (the parts it holds, the skin it names missing); applied, the
 // export job the player queues has the layout preset's look. A broken file is refused with nothing
-// written, and the old presets of the page's storage become layout presets of the library.
+// written.
 // Screenshots go to test-results/e2e.
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
