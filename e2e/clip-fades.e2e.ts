@@ -162,32 +162,6 @@ describe('the fade handles of a playfield clip', () => {
   });
 });
 
-describe('the inspector of a game sound', () => {
-  it('writes the signal path of each stem, adding the stages up', async () => {
-    const { audio } = pair(await savedTimeline(page));
-    const node = page.locator(`[data-clip="${audio.id}"]`);
-    await node.scrollIntoViewIfNeeded();
-    const box = (await node.boundingBox())!;
-    await node.click({ position: { x: Math.min(60, box.width / 2), y: box.height / 2 } });
-    await page.waitForSelector('[data-studio="signal-path"]');
-    const lines = await page.locator('[data-studio="signal-path"]').allTextContents();
-    expect(lines).toHaveLength(3);
-    expect(lines[1]).toContain('Hitsounds: clip 0.0 · stem Hitsounds 0.0');
-    expect(lines[1]).toContain('Master — (normalization sets the level)');
-    expect(lines[1]).toMatch(/= 0\.0 dB$/);
-    // The clip's gain goes into the sum.
-    await page.fill('.studio-insp [data-field="clip-gain"]', '-6');
-    await page.keyboard.press('Enter');
-    await savedWhen(page, (t) => pair(t).audio.gainDb === -6);
-    const path = page.locator('[data-studio="signal-path"]').first();
-    await until(
-      async () => (await path.textContent()) ?? '',
-      (shown) => shown.endsWith('= -6.0 dB'),
-    );
-    await page.keyboard.press('Control+KeyZ');
-  });
-});
-
 describeWithFfmpeg('the fade in the preview and in an export', () => {
   it('draws the picture in the middle of a fade as the export does: neither black nor in full', async () => {
     const { video } = pair(await savedTimeline(page));

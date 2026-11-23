@@ -65,9 +65,10 @@ describe('the property panel', () => {
     await page.waitForSelector('[data-studio="inspector"] .studio-insp__kind');
     expect(await page.textContent('.studio-insp__kind')).toBe('Project');
     const text = await page.textContent('[data-studio="inspector"]');
-    expect(text).toContain('How the video is cut');
-    expect(text).toContain('In and Out');
-    expect(text).toContain('What the export mixes');
+    expect(text).toContain('Master');
+    for (const gone of ['How the video is cut', 'In and Out', 'What the export mixes', 'Keys']) {
+      expect(text).not.toContain(gone);
+    }
     await shot('panel-project');
   });
 
@@ -85,14 +86,14 @@ describe('the property panel', () => {
     await page.waitForSelector('[data-studio="mixer"]', { state: 'hidden' });
   });
 
-  it('sets In and Out at the playhead as it is when the buttons are pressed', async () => {
+  it('sets In and Out at the playhead as it is when the transport buttons are pressed', async () => {
     // The panel is drawn once, with the playhead where it was; the marks are set after it moved.
     await page.waitForSelector('[data-lane="ruler"]', { state: 'visible' });
     const ruler = await rulerBox(page);
     const laneHandle = (await page.locator('[data-lane="ruler"]').elementHandle())!;
     for (const [button, ms] of [
-      ['set-in', 12_000],
-      ['set-out', 14_000],
+      ['mark-in', 12_000],
+      ['mark-out', 14_000],
     ] as const) {
       await page.mouse.click(await xOfTime(page, ms), ruler.y + ruler.height / 2);
       await page.click(`[data-studio="${button}"]`);
@@ -108,7 +109,7 @@ describe('the property panel', () => {
     expect(marks.in!).toBeLessThan(12_050);
     expect(marks.out!).toBeGreaterThan(13_950);
     expect(marks.out!).toBeLessThan(14_050);
-    await page.click('[data-studio="clear-marks"]');
+    await page.click('[data-studio="io-clear"]');
   });
 
   it('has no Layers tab, and a Media tab', async () => {
@@ -122,7 +123,7 @@ describe('the property panel', () => {
     await page.waitForSelector('[data-field="prop-scale"]');
     expect(await page.textContent('.studio-insp__kind')).toBe('Video clip');
     const text = await page.textContent('[data-studio="inspector"]');
-    for (const heading of ['Transform', 'Draw order', 'Keyframe curve']) {
+    for (const heading of ['Transform', 'Keyframe curve']) {
       expect(text).toContain(heading);
     }
     const before = (property(await savedTimeline(page), 'playfield-1', 'scale') as Animated<number>)
@@ -155,17 +156,6 @@ describe('the property panel', () => {
       (t) => (property(t, 'playfield-1', 'rotation') as Animated<number>).value === 0,
     );
     await shot('panel-clip-drag');
-  });
-
-  it('shows the value again when an edit is refused, and says why', async () => {
-    const priority = field('track-priority');
-    await priority.fill('100');
-    await priority.press('Enter');
-    await page.waitForFunction(
-      () =>
-        (document.querySelector('[data-field="track-priority"]') as HTMLInputElement).value === '',
-    );
-    expect(await page.textContent('[data-studio="status-line"]')).not.toBe('');
   });
 
   it('builds the second of two fields edited in one frame on the first', async () => {

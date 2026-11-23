@@ -50,7 +50,7 @@ export class IoControls {
           attrs: {
             type: 'button',
             'data-studio': `mark-${which}`,
-            'data-tip': `Set the ${which === 'in' ? 'In' : 'Out'} point at the playhead`,
+            'data-tip': `Set the ${which === 'in' ? 'In' : 'Out'} point at the playhead. Loop plays between In and Out; the export can write only that part.`,
             'data-tip-shortcut': which === 'in' ? 'studio.markIn' : 'studio.markOut',
           },
         },

@@ -37,7 +37,7 @@ import { cardClipKind, sceneRows } from '../scene-inspector.ts';
 import { clipName } from '../timeline/labels.ts';
 import { formatLength, formatTenths } from '../../ui/time-format.ts';
 import { trackLabel } from '../timeline/model.ts';
-import { soundRows } from './clip-audio.ts';
+import { soundRows, stemRows } from './clip-audio.ts';
 import { pictureFadeRows } from './clip-fades.ts';
 import { groupRow, linkRows } from './clip-links.ts';
 import { fileRows, inPointRows } from './clip-media.ts';
@@ -300,6 +300,10 @@ function audioRows(
 ): HTMLElement[] {
   const clip = place.clip;
   const rows: HTMLElement[] = [...soundRows(ctx, clip)];
+  if (clip.kind === 'gameplayAudio') {
+    const { track } = place;
+    rows.push(...stemRows(ctx, track, track.name === '' ? `A${place.trackIndex + 1}` : track.name));
+  }
   if (clip.kind === 'media') {
     rows.push(
       ...inPointRows(

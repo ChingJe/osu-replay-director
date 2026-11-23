@@ -176,12 +176,3 @@
   font-size: var(--text-sm);
   white-space: normal;
 }
-
-/* The signal path of a sound clip: one wrapping line for each stem. */
-.studio-path {
-  margin-block: var(--space-0-5, 2px);
-  font-variant-numeric: tabular-nums;
-}
-.studio-path b {
-  color: var(--color-text);
-}

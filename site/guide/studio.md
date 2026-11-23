@@ -13,7 +13,7 @@ export draws it.
 - The **monitor** in the middle is the picture. Elements on it can be picked, moved and resized.
 - The panel at the left has four tabs: **Layouts**, **Elements**, **Media** and **Transitions**.
 - The **inspector** at the right edits whatever is selected. With nothing selected it shows the
-  **Project** panel: the video's length, how it is cut, the In and Out points and the master level.
+  **Project** panel: the video's length and the master level.
 - The **timeline** below has two tabs, **Timeline** and **Mixer**.
 - The switch at the top, **Video** and **Thumbnail**, changes the workspace. The thumbnail workspace
   is described in [Export](/guide/export#thumbnail).
@@ -51,8 +51,9 @@ drawn at a lower resolution while the video plays; paused, it is the exported pi
 
 An **element** is one thing on the picture: the score, the combo, the leaderboard, the pp counter.
 The **Elements** tab adds back the ones the video does not show yet: click a row to select it,
-double-click it, press its **+** button or press Enter or Space to add it (the arrow keys move between rows), or drag it onto the picture or a
-track.
+double-click it, press its **+** button or press Enter or Space to add it (the arrow keys move
+between rows), or drag it onto the picture or a track. **Text** adds your own words.
+Pictures and videos of your own are added from the **Media** tab.
 
 The inspector chooses the selected element's **Style** and the style's options, its place, size,
 turn and opacity, and the scenes it shows in. A style changes how the element looks, and the same
@@ -103,8 +104,8 @@ Things to know about tracks:
 
 - The eye on a video track, and on a group of tracks, switches it on or off in the monitor and in
   the exported video alike. Hide Playfield and the HUD and the background stay.
-- A higher track is drawn in front of a lower one.
-- The number on a track is its real draw order, with 1 at the back.
+- A higher track is drawn in front of a lower one, in the monitor and in the export. To put a track in
+  front, drag it up.
 
 A clip that shows the replay has its own range of it:
 

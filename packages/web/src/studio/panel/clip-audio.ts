@@ -1,8 +1,7 @@
 /**
- * The panel's rows for a sound clip: its gain, fades, whether a
- * sound file loops, the points of its volume line, and how the sound is mixed (the clip's gain,
- * its track's volume). Every change is an edit of the time
- * line, one step of the history.
+ * The panel's rows for a sound clip: its gain, fades, whether a sound file loops, the points of its
+ * volume line, and the levels of the game's sound (kept on its track). Every change is an edit of
+ * the time line, one step of the history.
  */
 
 import type { AudioClip, AudioTrack, ClipPlace, GameStems, TimelineEdit } from '@ord/core/edit';
@@ -15,7 +14,6 @@ import { clipField } from './clip-field.ts';
 import { fadeFields, linkFadesRow } from './clip-fades.ts';
 import type { PanelContext } from './context.ts';
 import { button, infoRow, note, section } from './parts.ts';
-import { signalPath } from './signal-path.ts';
 
 /** The rows of the clip's sound itself: gain, fades, stems, loop, volume points. */
 export function soundRows(ctx: PanelContext, clip: AudioClip): HTMLElement[] {
@@ -116,9 +114,8 @@ function volumePointRows(ctx: PanelContext, clip: AudioClip): HTMLElement[] {
   }
   return rows;
 }
-
 /** The track's levels of the game's sound (music, hit sounds, effects): one value for every game sound clip on it. */
-function stemRows(
+export function stemRows(
   ctx: PanelContext,
   track: Readonly<AudioTrack>,
   trackName: string,
@@ -156,59 +153,4 @@ function stemRows(
       }),
     );
   });
-}
-
-/** How the clip's sound is mixed: its gain, the track's volume and mute. */
-export function mixRows(
-  ctx: PanelContext,
-  place: Extract<ClipPlace, { kind: 'audio' }>,
-): HTMLElement[] {
-  const { state } = ctx;
-  const track: AudioTrack = place.track;
-  const trackName = track.name === '' ? `A${place.trackIndex + 1}` : track.name;
-  const label = `Volume of ${trackName}`;
-  const edit = (volumeDb: number): TimelineEdit => ({
-    op: 'setTrack',
-    track: track.id,
-    patch: { volumeDb },
-  });
-  const rows: HTMLElement[] = [
-    section('Mix'),
-    formRow(
-      `Track ${trackName}`,
-      numberField({
-        value: track.volumeDb,
-        name: 'track-volume',
-        unit: 'dB',
-        scrub: {
-          perPixel: 0.1,
-          min: -60,
-          max: 12,
-          decimals: 1,
-          live: (value) => state.previewEdit(edit(value)),
-          end: () => {
-            state.finish(label);
-          },
-          cancel: () => state.cancel(),
-        },
-        onCommit: (value) => state.edit(edit(Math.min(12, Math.max(-60, value)))),
-      }),
-    ),
-  ];
-  if (place.clip.kind === 'gameplayAudio') rows.push(...stemRows(ctx, track, trackName));
-  if (track.muted) {
-    rows.push(infoRow('Sound', 'muted (not in the video)'));
-  } else {
-    rows.push(
-      section('Signal path'),
-      ...signalPath(state.timeline, place.clip, track, trackName).map((line) =>
-        el('p', { class: 'studio-note studio-path', attrs: { 'data-studio': 'signal-path' } }, [
-          el('b', { text: `${line.label}: ` }),
-          el('span', { text: line.text }),
-        ]),
-      ),
-      note('Before the fades and the volume points, which change with time.'),
-    );
-  }
-  return rows;
 }
