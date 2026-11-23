@@ -21,6 +21,17 @@ export function withTip<T extends HTMLElement>(node: T, text: string): T {
   return node;
 }
 
+/**
+ * `node` with a tip that a keyboard user reaches too: it takes the focus (the tooltip shows on a
+ * focused element) and is named by `label`, for assistive technology.
+ */
+export function withFocusTip<T extends HTMLElement>(node: T, text: string, label: string): T {
+  node.dataset.tip = text;
+  node.tabIndex = 0;
+  node.setAttribute('aria-label', label);
+  return node;
+}
+
 /** A note under a row. */
 export function note(text: string): HTMLElement {
   return el('p', { class: 'studio-note', text });

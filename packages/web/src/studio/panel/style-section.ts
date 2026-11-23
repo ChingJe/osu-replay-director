@@ -30,7 +30,7 @@ import type { StudioState } from '../../project/studio-state.ts';
 import { packsFoldKey, packsOpenByDefault, pickerView, styleFoldKey } from '../style-fold.ts';
 import type { StyleFolds } from '../style-fold.ts';
 import { importStylePack, removeStylePack } from '../style-packs.ts';
-import { actions, button, problem, section, withTip } from './parts.ts';
+import { actions, button, problem, section, withFocusTip, withTip } from './parts.ts';
 
 /** What a style section is made from and what it tells the caller. */
 export interface StyleSectionInput {
@@ -134,7 +134,7 @@ export function stylePicker(input: StyleSectionInput): HTMLElement {
   // for the tip about the style, and the tiles and folds go.
   if (styles.length === 1) {
     const only = styles[0]!;
-    const label = withTip(el('span', { text: 'Style' }), aboutStyle(only));
+    const label = withFocusTip(el('span', { text: 'Style' }), aboutStyle(only), 'About this style');
     picker.append(styleHeading(input, label));
     return picker;
   }
@@ -228,7 +228,9 @@ function aboutStyle(style: StyleDefinition): string {
     lines.push(`Version ${info.version}`, `Author ${info.author}`, `Licence ${info.license}`);
   }
   for (const font of style.pack?.fonts ?? []) lines.push(`Font ${font.family} (${font.license})`);
-  lines.push(`Needs ${style.needs.length === 0 ? 'nothing' : style.needs.join(', ')}`);
+  lines.push(
+    `Needs ${style.needs.length === 0 ? 'nothing' : style.needs.join(', ')} (worked out from the values and events the pack reads: what an export must load)`,
+  );
   return lines.join(' · ');
 }
 

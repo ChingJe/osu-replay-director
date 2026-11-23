@@ -16,17 +16,22 @@ import { Fader } from './fader.ts';
 import { Meter } from './meter.ts';
 import { analyzeEnabled, formatDb, loudnessHint, loudnessText, spread } from './mixer-model.ts';
 import { levelBox } from './mixer-strips.ts';
+import { withTip } from '../panel/parts.ts';
 
-/** The targets the menu offers (-24 to -9 LUFS can be typed beside it). */
 /** What the master fader's tip says while the mix is normalized. */
 const NORMALIZING_TIP = 'Normalization sets the final level, so the master volume is not applied.';
 
-/** `node` with a hover tip. */
-function tipped<T extends HTMLElement>(node: T, text: string): T {
-  node.dataset.tip = text;
-  return node;
+/**
+ * A switch with a tip: on its row (the pointer over the label) and on the button itself, which is
+ * what the keyboard focuses.
+ */
+function tipSwitch(row: HTMLElement, text: string): HTMLElement {
+  const button = row.querySelector<HTMLElement>('button');
+  if (button !== null) withTip(button, text);
+  return withTip(row, text);
 }
 
+/** The targets the menu offers (-24 to -9 LUFS can be typed beside it). */
 const TARGETS = [
   { value: '-14', label: '-14 LUFS · streaming' },
   { value: '-16', label: '-16 LUFS · podcasts' },
@@ -116,8 +121,11 @@ export class MasterStrip {
     this.unsubscribe ??= this.source.subscribe(() => this.showResult());
     const master = this.master();
     this.box.show(formatDb(master.volumeDb), master.normalize);
-    if (master.normalize) this.column.dataset.tip = NORMALIZING_TIP;
-    else delete this.column.dataset.tip;
+    // The fader takes the keyboard, the column the pointer over the number and the meter.
+    for (const node of [this.column, this.fader.element]) {
+      if (master.normalize) withTip(node, NORMALIZING_TIP);
+      else delete node.dataset.tip;
+    }
     this.element.toggleAttribute('data-normalized', master.normalize);
     this.fader.update();
     const key = JSON.stringify([master.normalize, master.targetLufs]);
@@ -180,17 +188,15 @@ export class MasterStrip {
     analyze.addEventListener('click', () => this.source.analyze());
     this.result = { text, analyze };
     const hint = loudnessHint(master.normalize);
+    const normalizeSwitch = createSwitch({
+      label: 'Normalize loudness',
+      name: 'master-normalize',
+      checked: master.normalize,
+      onChange: (normalize) => state.edit({ op: 'setMaster', patch: { normalize } }),
+    });
     this.loudness.replaceChildren(
-      tipped(el('div', { class: 'mx-loudness__title', text: 'Loudness' }), hint),
-      tipped(
-        createSwitch({
-          label: 'Normalize loudness',
-          name: 'master-normalize',
-          checked: master.normalize,
-          onChange: (normalize) => state.edit({ op: 'setMaster', patch: { normalize } }),
-        }),
-        hint,
-      ),
+      el('div', { class: 'mx-loudness__title', text: 'Loudness' }),
+      tipSwitch(normalizeSwitch, hint),
       el('div', { class: 'mx-loudness__row' }, [target.element, custom]),
       el('div', { class: 'mx-loudness__measure' }, [text, analyze]),
     );

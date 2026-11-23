@@ -11,6 +11,7 @@ import { focusItem, placeVertically } from '../../ui/popup-place.ts';
 import type { ToastKind } from '../../messages.ts';
 import { shortcutLabel } from '../../keys/shortcuts.ts';
 import { ago } from '../../time-ago.ts';
+import { withTip } from '../panel/parts.ts';
 import type { VersionFile } from './file-host.ts';
 
 export interface VersionMenuOptions {
@@ -129,7 +130,6 @@ export class VersionMenu {
       el('div', {
         class: 'menu__header',
         text: `Versions · ${versions.length}`,
-        attrs: { 'data-tip': 'Opening this replay again opens the version edited last.' },
       }),
       ...draft,
       ...rows,
@@ -144,10 +144,13 @@ export class VersionMenu {
         [el('span', { class: 'menu__label', text: 'Rename…' }), this.key('studio.renameProject')],
         () => this.o.rename(),
       ),
-      item(
-        'show-projects',
-        [el('span', { class: 'menu__label', text: 'Show all versions in Library › Projects' })],
-        () => this.o.showInProjects(),
+      withTip(
+        item(
+          'show-projects',
+          [el('span', { class: 'menu__label', text: 'Show all versions in Library › Projects' })],
+          () => this.o.showInProjects(),
+        ),
+        'Opening this replay again opens the version edited last.',
       ),
     ]);
     const close = (): void => {

@@ -224,7 +224,7 @@ export class MonitorHeader {
         el('span', {
           class: badge.neutral === true ? 'studio-badge studio-badge--plain' : 'studio-badge',
           text: badge.text,
-          attrs: { 'data-badge': badge.id, 'data-tip': badge.tip },
+          attrs: { 'data-badge': badge.id, 'data-tip': badge.tip, tabindex: '0' },
         }),
       ),
     );

@@ -11,7 +11,7 @@ import { formatLength, formatTenths } from '../../ui/time-format.ts';
 import { formatDb } from '../mixer/mixer-model.ts';
 import { trackLabel } from '../timeline/model.ts';
 import type { PanelContext } from './context.ts';
-import { actions, button, head, infoRow, note, section, withTip } from './parts.ts';
+import { actions, button, head, infoRow, note, section, withFocusTip, withTip } from './parts.ts';
 
 /** The keys the studio answers to most, as they are now (the key preset and the rebound keys). */
 function keysSummary(): string {
@@ -57,9 +57,10 @@ export function projectPanel(ctx: PanelContext): HTMLElement[] {
     state.setInOut(next);
   };
   const rows: HTMLElement[] = [
-    withTip(
+    withFocusTip(
       head('Project', end <= 0 ? 'No video' : `Video ${formatLength(end)}`),
       'Select a clip, a group or a track to edit it.',
+      'About the project panel',
     ),
     infoRow(
       'Tracks',
