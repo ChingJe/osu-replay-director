@@ -330,7 +330,6 @@ export function layoutPresetTracksOf(input: SaveTracksInput): SavedTracks {
     const out: LayoutPresetVideoTrack = {
       ...trackOf(track),
       kind: 'video',
-      hidden: track.hidden,
       disabled: track.disabled,
       priority: track.priority,
       clips,

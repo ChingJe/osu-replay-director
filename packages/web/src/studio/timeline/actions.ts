@@ -211,7 +211,7 @@ export function selectGroupClips(state: StudioState, group: string, additive: bo
 export function setGroupFlag(
   state: StudioState,
   group: string,
-  flag: 'locked' | 'hidden' | 'disabled' | 'muted',
+  flag: 'locked' | 'disabled' | 'muted',
   value: boolean,
 ): void {
   state.edit({ op: 'setGroup', group, patch: { [flag]: value } });

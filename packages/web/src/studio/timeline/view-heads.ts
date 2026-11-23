@@ -86,19 +86,8 @@ export function trackHead(
       ),
       button(
         'hide',
-        track.hidden ? 'eye-off' : 'eye',
-        track.hidden
-          ? 'Show in the preview'
-          : 'Hide in the preview only (the export still draws it)',
-        { 'data-track': track.id },
-        track.hidden,
-      ),
-      button(
-        'disable',
-        'power',
-        track.disabled
-          ? 'Enable the track'
-          : 'Disable the track (neither the preview nor the export draws it)',
+        track.disabled ? 'eye-off' : 'eye',
+        track.disabled ? 'Show the track' : 'Hide the track (in the preview and the export)',
         { 'data-track': track.id },
         track.disabled,
       ),
@@ -152,7 +141,7 @@ export function trackHead(
 /** A group row's flag button: pressed when every member track has the flag, `data-mixed` when only some do. */
 function memberButton(
   row: Extract<TimelineRow, { kind: 'group' }>,
-  flag: 'locked' | 'hidden' | 'muted',
+  flag: 'locked' | 'disabled' | 'muted',
   parts: {
     act: string;
     on: IconName | null;
@@ -220,12 +209,12 @@ export function groupHead(
   );
   head.append(
     group.kind === 'video'
-      ? memberButton(row, 'hidden', {
+      ? memberButton(row, 'disabled', {
           act: 'group-hide',
           on: 'eye-off',
           off: 'eye',
-          onTip: 'Show every track of the group in the preview',
-          offTip: 'Hide every track of the group in the preview',
+          onTip: 'Show every track of the group',
+          offTip: 'Hide every track of the group (in the preview and the export)',
         })
       : memberButton(row, 'muted', {
           act: 'group-mute',

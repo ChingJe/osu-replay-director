@@ -148,7 +148,6 @@ export function legacyFramePlan(
   /** What `track` shows: its clip, or what its transition at this frame makes of its clips. */
   const trackFrame = (index: number, track: VideoTrack): TrackFrame | null => {
     if (track.disabled) return null;
-    if (input.preview && track.hidden) return null;
     const state: TrackFrame = { index, track, make: null, pass: 1, layers: [] };
     const window =
       track.transitions.length === 0

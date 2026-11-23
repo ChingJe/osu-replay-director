@@ -92,14 +92,12 @@ export type MemberFlag = 'on' | 'off' | 'mixed';
 /** The state of `flag` over `members`: what a group row's lock, eye and mute buttons show. */
 export function memberFlag(
   members: readonly AnyTrack[],
-  flag: 'locked' | 'hidden' | 'disabled' | 'muted',
+  flag: 'locked' | 'disabled' | 'muted',
 ): MemberFlag {
   const set = (track: AnyTrack): boolean => {
     switch (flag) {
       case 'locked':
         return track.locked;
-      case 'hidden':
-        return track.kind === 'video' && track.hidden;
       case 'disabled':
         return track.kind === 'video' && track.disabled;
       case 'muted':

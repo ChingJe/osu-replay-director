@@ -59,7 +59,7 @@ a minute the app allows itself.
 
 Make sure the element is selected in the studio and that you are looking at the scene it shows in:
 the inspector says which scenes an element is in. Also check that the track of that element is not
-hidden on the timeline.
+switched off with its eye on the timeline.
 
 ## Can I undo a mistake in the studio?
 

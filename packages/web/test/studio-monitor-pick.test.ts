@@ -26,12 +26,11 @@ function rectsOf(layout: VideoLayout): Map<string, LayoutRect> {
 }
 
 /** The frame plan of `world` at `at`. */
-function planOf({ layout, timeline }: World, at: number, preview: boolean): FramePlan {
+function planOf({ layout, timeline }: World, at: number): FramePlan {
   return framePlanAt(
     {
       timeline,
       facts: FACTS,
-      preview,
       frameMs: 1000 / 60,
       elements: new Map(layout.elements.map((e) => [e.id, { type: e.type, asset: null }])),
       offline: new Map(),
@@ -69,11 +68,10 @@ function clipOfElement(timeline: EditTimeline, id: string): VideoClip & { kind: 
 function targetsOf(
   w: World,
   at = T,
-  preview = true,
   edit: (plan: FramePlan) => FramePlan = (plan) => plan,
 ): PickTarget[] {
   return pickTargets({
-    plan: edit(planOf(w, at, preview)),
+    plan: edit(planOf(w, at)),
     timeline: w.timeline,
     names: elementNames(w.layout),
     resolvedRects: rectsOf(w.layout),
@@ -150,12 +148,11 @@ describe('the layers a click can pick', () => {
     expect(ids(hitsAt(locked, point, NO_SURFACE))).not.toContain(pp.id);
   });
 
-  it('leave out a hidden track in the preview and keep it for the export', () => {
+  it('leave out a hidden track', () => {
     const w = world();
     const track = w.timeline.video.find((t) => t.clips.some((c) => c.id.startsWith('element-16')))!;
-    track.hidden = true;
-    expect(ids(targetsOf(w, T, true))).not.toContain(track.clips[0]!.id);
-    expect(ids(targetsOf(w, T, false))).toContain(track.clips[0]!.id);
+    track.disabled = true;
+    expect(ids(targetsOf(w))).not.toContain(track.clips[0]!.id);
   });
 });
 
@@ -228,7 +225,7 @@ describe('the layers as the compositor draws them', () => {
     const w = world();
     const play = w.timeline.video[0]!.clips.find((c) => c.kind === 'playfield')!;
     const asFail = (placement: Partial<Extract<ClipLayer, { kind: 'fail' }>['placement']>) =>
-      targetsOf(w, T, true, (plan) =>
+      targetsOf(w, T, (plan) =>
         withLayer(plan, play.id, (layer) => {
           if (layer.kind !== 'play') return layer;
           return {
@@ -269,7 +266,7 @@ describe('the layers as the compositor draws them', () => {
     const pp = clipOfElement(w.timeline, 'pp');
     const has = (targets: readonly PickTarget[], id: string) => ids(targets).includes(id);
     const faded = (id: string, opacity: number) =>
-      targetsOf(w, T, true, (plan) =>
+      targetsOf(w, T, (plan) =>
         withLayer(plan, id, (layer) => ({
           ...layer,
           placement: { ...layer.placement, opacity },

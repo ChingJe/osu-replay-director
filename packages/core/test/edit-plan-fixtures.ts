@@ -16,7 +16,6 @@ export function input(timeline: EditTimeline, extra: Partial<PlanInput> = {}): P
     timeline,
     facts: PLAY,
     frameMs: FRAME,
-    preview: false,
     offline: new Map(),
     elements: new Map(),
     resolvedRects: new Map(),

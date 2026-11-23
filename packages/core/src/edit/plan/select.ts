@@ -59,7 +59,6 @@ function pickOf(
   frameTime: number,
 ): TrackPick | null {
   if (track.disabled) return null;
-  if (input.preview && track.hidden) return null;
   const window = track.transitions.length === 0 ? null : playingAt(windows(), frameTime);
   if (window === null) {
     const clip = clipAt(track, input.timeline.clockRate, frameTime);

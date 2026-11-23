@@ -69,7 +69,6 @@ export function addTrack(draft: Draft, edit: Extract<TimelineEdit, { op: 'addTra
       ? {
           ...base,
           kind: 'video',
-          hidden: false,
           disabled: false,
           priority: null,
           clips: [],
@@ -124,7 +123,7 @@ const PRIORITY = (value: unknown): number | null => {
 };
 
 const TRACK_RULES: Readonly<Record<'video' | 'audio', PatchRules>> = {
-  video: { name: NAME_TRACK, locked: FLAG, hidden: FLAG, disabled: FLAG, priority: PRIORITY },
+  video: { name: NAME_TRACK, locked: FLAG, disabled: FLAG, priority: PRIORITY },
   audio: {
     name: NAME_TRACK,
     locked: FLAG,
@@ -136,7 +135,7 @@ const TRACK_RULES: Readonly<Record<'video' | 'audio', PatchRules>> = {
 
 /** What a group row sets: its own name and fold, and the flags of every member track at once. */
 const GROUP_RULES: Readonly<Record<'video' | 'audio', PatchRules>> = {
-  video: { name: NAME_GROUP, collapsed: FLAG, locked: FLAG, hidden: FLAG, disabled: FLAG },
+  video: { name: NAME_GROUP, collapsed: FLAG, locked: FLAG, disabled: FLAG },
   audio: { name: NAME_GROUP, collapsed: FLAG, locked: FLAG, muted: FLAG },
 };
 
@@ -172,10 +171,8 @@ function changeLabel(entries: readonly [string, unknown][], target: string): str
       return `Rename ${target}`;
     case 'locked':
       return `${value ? 'Lock' : 'Unlock'} ${target}`;
-    case 'hidden':
-      return `${value ? 'Hide' : 'Show'} ${target}`;
     case 'disabled':
-      return `${value ? 'Disable' : 'Enable'} ${target}`;
+      return `${value ? 'Hide' : 'Show'} ${target}`;
     case 'muted':
       return `${value ? 'Mute' : 'Unmute'} ${target}`;
     case 'collapsed':

@@ -169,7 +169,7 @@ function describeLight(id: string, preset: string): void {
           const own = track.clips.some(
             (clip) => clip.kind === 'element' && GAME_ELEMENTS.includes(clip.elementId),
           );
-          if (track.id === 'playfield' || own) track.hidden = true;
+          if (track.id === 'playfield' || own) track.disabled = true;
           // The map has no picture: the background track fills the frame with its colour.
           for (const clip of track.clips) {
             if (clip.kind === 'background') {

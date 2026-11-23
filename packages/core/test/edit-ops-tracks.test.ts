@@ -99,13 +99,13 @@ describe('ungroup', () => {
   it('dissolves the group and leaves every track as it is', () => {
     const base = grouped();
     base.video[1]!.locked = true;
-    base.video[1]!.hidden = true;
+    base.video[1]!.disabled = true;
     base.video[2]!.priority = 7;
     const result = ok(base, { op: 'ungroup', group: 'cam-group' });
     expect(result.timeline.groups).toEqual([]);
     const over = track(result.timeline, 'over') as VideoTrack;
     const cam = track(result.timeline, 'cam') as VideoTrack;
-    expect([over.group, over.locked, over.hidden, over.disabled, over.priority]).toEqual([
+    expect([over.group, over.locked, over.disabled, over.priority]).toEqual([
       null,
       true,
       true,
@@ -218,7 +218,6 @@ describe('add a track', () => {
       name: '',
       group: null,
       locked: false,
-      hidden: false,
       disabled: false,
       priority: null,
       clips: [],
@@ -261,8 +260,8 @@ describe('set a track or group', () => {
     const base = scenario();
     expect(ok(base, setTrack('over', { name: 'Titles' })).label).toBe('Rename V2');
     expect(ok(base, setTrack('over', { locked: true })).label).toBe('Lock V2');
-    expect(ok(base, setTrack('over', { hidden: true })).label).toBe('Hide V2');
-    expect(ok(base, setTrack('over', { disabled: true })).label).toBe('Disable V2');
+    expect(ok(base, setTrack('over', { disabled: true })).label).toBe('Hide V2');
+    expect(ok(base, setTrack('over', { disabled: false })).label).toBe('Show V2');
     expect(ok(base, setTrack('over', { priority: 5 })).label).toBe('Set draw priority of V2');
     expect(ok(base, setTrack('over', { priority: 0 })).timeline.video[1]!.priority).toBeNull();
     expect(ok(base, setTrack('over', { priority: -99 })).timeline.video[1]!.priority).toBe(-99);
@@ -279,7 +278,7 @@ describe('set a track or group', () => {
   it('refuses fields the track does not have, bad values and an empty patch', () => {
     const base = scenario();
     expect(refused(base, setTrack('over', { muted: true }))).toContain('no mute to set');
-    expect(refused(base, setTrack('voice', { hidden: true }))).toContain('no visibility to set');
+    expect(refused(base, setTrack('voice', { disabled: true }))).toContain('no output to set');
     expect(refused(base, setTrack('over', { name: 'x'.repeat(41) }))).toContain('Not a valid');
     expect(refused(base, setTrack('over', { priority: 100 }))).toContain('Not a valid');
     expect(refused(base, setTrack('over', { priority: 1.5 }))).toContain('Not a valid');
@@ -309,10 +308,10 @@ describe('set a track or group', () => {
 
   it('writes a flag set on the group row to every member track, in one step', () => {
     const base = grouped();
-    const hidden = ok(base, setGroup('cam-group', { hidden: true }));
+    const hidden = ok(base, setGroup('cam-group', { disabled: true }));
     expect(hidden.label).toBe('Hide ‘Cam’');
     expect(hidden.history).toBe(true);
-    expect(hidden.timeline.video.map((t) => t.hidden)).toEqual([false, true, true]);
+    expect(hidden.timeline.video.map((t) => t.disabled)).toEqual([false, true, true]);
     expect(hidden.timeline.groups[0]).toEqual(base.groups[0]);
     const locked = ok(base, setGroup('cam-group', { locked: true }));
     expect(locked.timeline.video.map((t) => t.locked)).toEqual([false, true, true]);
@@ -328,7 +327,7 @@ describe('set a track or group', () => {
     expect(
       ok(muted, setGroup('voices', { muted: true })).timeline.audio.map((t) => t.muted),
     ).toEqual([true, true]);
-    expect(ok(base, setGroup('cam-group', { disabled: true, hidden: true })).label).toBe(
+    expect(ok(base, setGroup('cam-group', { disabled: true, locked: true })).label).toBe(
       'Change ‘Cam’',
     );
   });
@@ -369,11 +368,11 @@ describe('move tracks', () => {
 
   it('takes a track out of its group without changing it', () => {
     const base = grouped();
-    base.video[2]!.hidden = true;
+    base.video[2]!.disabled = true;
     base.video[2]!.priority = 4;
     const result = ok(base, move(['cam'], 2));
     const cam = track(result.timeline, 'cam') as VideoTrack;
-    expect([cam.group, cam.hidden, cam.priority]).toEqual([null, true, 4]);
+    expect([cam.group, cam.disabled, cam.priority]).toEqual([null, true, 4]);
     expect(clipOf(result.timeline, 'v1')).toEqual(clipOf(base, 'v1'));
     expect(track(result.timeline, 'over').group).toBe('cam-group');
     expect(result.timeline.groups).toHaveLength(1);

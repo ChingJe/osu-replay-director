@@ -8,7 +8,7 @@ import type { PickTarget } from '../src/studio/monitor/monitor-pick.ts';
 import type { StudioProject } from '../src/project/project.ts';
 import { StudioState } from '../src/project/studio-state.ts';
 import { elementNames } from '../src/studio/timeline/labels.ts';
-import { FACTS } from './project-fixtures.ts';
+import { FACTS, SKIN_LOOK } from './project-fixtures.ts';
 
 export const T = 12_000;
 
@@ -28,7 +28,6 @@ export function targetsOf(layout: VideoLayout, timeline: EditTimeline, at = T): 
     {
       timeline,
       facts: FACTS,
-      preview: true,
       frameMs: 1000 / 60,
       elements: new Map(layout.elements.map((e) => [e.id, { type: e.type, asset: null }])),
       offline: new Map(),
@@ -54,6 +53,7 @@ export function project(layout: VideoLayout, timeline: EditTimeline): StudioProj
     timeline,
     inOut: { in: null, out: null },
     loudness: null,
+    ...SKIN_LOOK,
     layoutPresetId: null,
     edited: false,
     thumbnail: {} as StudioProject['thumbnail'],

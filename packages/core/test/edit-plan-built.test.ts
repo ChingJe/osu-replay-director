@@ -81,8 +81,8 @@ describe('framePlanAt over a built time line', () => {
   });
 
   it('draws the HUD with the playfield hidden', () => {
-    const value = { ...built(), preview: true };
-    value.timeline.video.find((track) => track.id === 'playfield')!.hidden = true;
+    const value = built();
+    value.timeline.video.find((track) => track.id === 'playfield')!.disabled = true;
     const layers = framePlanAt(value, 30_000, 30_000).layers;
     expect(layers.some((layer) => layer.kind === 'play')).toBe(false);
     expect(layers.some((layer) => layer.kind === 'background')).toBe(true);

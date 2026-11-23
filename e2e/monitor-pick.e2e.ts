@@ -769,20 +769,10 @@ describeWithFfmpeg('picking and dragging on the monitor', () => {
       .not.toBe(-450);
   });
 
-  it('shows the loop range and a mark for tracks hidden in the preview in the header', async () => {
+  it('shows the loop range in the header', async () => {
     await page.click('[data-studio="loop"]');
     await page.waitForSelector('[data-studio="loop-range"]:not([hidden])');
     expect(await page.textContent('[data-studio="loop-range"]')).toMatch(/^Loop .+ – .+$/);
-    const clip = (await clips()).find((entry) => entry.id === webcam)!;
-    expect(await page.locator('[data-badge="hidden"]').count()).toBe(0);
-    await page.click(`[data-act="hide"][data-track="${clip.track}"]`);
-    await page.waitForSelector('[data-badge="hidden"]');
-    expect(await page.textContent('[data-badge="hidden"]')).toBe('TRACKS HIDDEN IN PREVIEW');
-    await shots('marks', async () => {
-      await page.waitForSelector('[data-badge="hidden"]');
-    });
-    await page.click(`[data-act="hide"][data-track="${clip.track}"]`);
-    await page.waitForFunction(() => document.querySelector('[data-badge="hidden"]') === null);
     await page.click('[data-studio="loop"]');
     await page.waitForSelector('[data-studio="loop-range"]', { state: 'hidden' });
   });

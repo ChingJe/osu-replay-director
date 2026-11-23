@@ -105,8 +105,6 @@ export interface PlanProject {
   readonly sceneData: SceneData | null;
   /** What elements show where the play's result is (cards, or no play). */
   readonly result: Readonly<HudState>;
-  /** Whether the plan leaves out the tracks the user hid (the preview does). */
-  readonly preview: boolean;
   /** The range an export writes, with the fade to black at its ends (`PlanInput.range`); null in the preview. */
   readonly range: PlanInput['range'];
 }
@@ -174,7 +172,6 @@ export class PlanRenderer {
       timeline,
       facts: setup.facts,
       frameMs: 1000 / setup.fps,
-      preview: project.preview,
       offline: project.offline,
       elements: files,
       resolvedRects,

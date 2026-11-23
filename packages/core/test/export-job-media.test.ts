@@ -78,7 +78,6 @@ function jobWithMedia(): ExportJob {
       name: 'Cam',
       group: null,
       locked: false,
-      hidden: false,
       disabled: false,
       priority: null,
       clips: [clip('cam-1', 'cam', 2000), clip('cam-2', 'cam', 9000, { disabled: true })],
@@ -90,7 +89,6 @@ function jobWithMedia(): ExportJob {
       name: '',
       group: null,
       locked: false,
-      hidden: false,
       disabled: false,
       priority: null,
       clips: [clip('logo-1', 'logo', 3000)],
@@ -204,7 +202,7 @@ describe('parseExportJob', () => {
   });
 
   it('refuses a job of another format, saying which it is and which is read', () => {
-    expect(EXPORT_JOB_VERSION).toBe(6);
+    expect(EXPORT_JOB_VERSION).toBe(7);
     for (const version of [1, 2, 4, 5, 99]) {
       expect(parseExportJob({ ...sampleExportJob(), version })).toEqual({
         error: `This job was made by another version of osu-replay-director (format ${version}); this version reads format ${EXPORT_JOB_VERSION}.`,

@@ -154,7 +154,6 @@ export function randomInput(seed: number, fps: number): PlanInput {
       videoTrack(`track${t}`, clips, {
         transitions,
         disabled: r() < 0.1,
-        hidden: r() < 0.15,
         priority: r() < 0.3 ? Math.floor(between(r, -2, 3)) : null,
       }),
     );
@@ -181,7 +180,6 @@ export function randomInput(seed: number, fps: number): PlanInput {
       appears: {},
     },
     frameMs,
-    preview: r() < 0.5,
     offline: new Map<string, string>(r() < 0.3 ? [[PICTURE.sha256, 'picture.png']] : []),
     elements: ELEMENTS,
     resolvedRects: new Map(),

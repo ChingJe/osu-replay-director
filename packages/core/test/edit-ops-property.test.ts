@@ -146,7 +146,7 @@ function randomEdit(r: Rng, timeline: EditTimeline): TimelineEdit {
                 op: 'setGroup',
                 group: pick(r, timeline.groups).id,
                 patch:
-                  r() < 0.5 ? { collapsed: r() < 0.5 } : { locked: r() < 0.3, hidden: r() < 0.3 },
+                  r() < 0.5 ? { collapsed: r() < 0.5 } : { locked: r() < 0.3, disabled: r() < 0.3 },
               };
     case 24:
       return {

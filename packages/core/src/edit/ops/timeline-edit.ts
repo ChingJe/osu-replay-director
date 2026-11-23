@@ -73,14 +73,13 @@ export interface ClipPatch {
 }
 
 /**
- * The fields of a track an edit can set: the ones a video track has (`hidden`, `disabled`,
+ * The fields of a track an edit can set: the ones a video track has (`disabled`,
  * `priority`) and the ones an audio track has (`muted`, `volumeDb`); a field the track's kind
  * does not have is refused. A `priority` of 0 is stored as null.
  */
 export interface TrackPatch {
   name?: string;
   locked?: boolean;
-  hidden?: boolean;
   disabled?: boolean;
   muted?: boolean;
   volumeDb?: number;
@@ -89,14 +88,13 @@ export interface TrackPatch {
 
 /**
  * The fields of a group an edit can set: its `name`, and `collapsed` (no step of the history). The
- * flags (`locked`, `hidden`, `disabled`, `muted`) are not the group's: they are written to every
+ * flags (`locked`, `disabled`, `muted`) are not the group's: they are written to every
  * member track at once, as one step.
  */
 export interface GroupPatch {
   name?: string;
   collapsed?: boolean;
   locked?: boolean;
-  hidden?: boolean;
   disabled?: boolean;
   muted?: boolean;
 }

@@ -17,8 +17,6 @@ export interface PlanInput {
   facts: PlayFacts;
   /** The project's frame length, ms (`1000 / fps`). */
   frameMs: number;
-  /** True for the preview: hidden tracks are left out (the export draws them). */
-  preview: boolean;
   /**
    * Missing files: asset hash → file name. Given by the caller (the preview: the asset library;
    * the export: the check before the job starts); the plan itself never touches files.

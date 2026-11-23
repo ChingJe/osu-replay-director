@@ -167,7 +167,6 @@ describe('checkLayoutPresetTracks', () => {
           name: 'Cam',
           group: 'g',
           locked: false,
-          hidden: false,
           disabled: false,
           priority: 2,
           transitions: [],

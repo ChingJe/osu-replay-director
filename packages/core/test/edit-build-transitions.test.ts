@@ -177,7 +177,6 @@ describe('transitions in a layout preset’s tracks', () => {
       name: 'Titles',
       group: null,
       locked: false,
-      hidden: false,
       disabled: false,
       priority: null,
       clips: [clip('t1', 0), clip('t2', 4000)],

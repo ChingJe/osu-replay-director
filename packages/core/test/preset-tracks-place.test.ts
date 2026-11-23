@@ -11,7 +11,7 @@ import {
   withoutLayoutPresetTracks,
 } from '../src/edit/preset-tracks-place.ts';
 import { reconcileElementClips } from '../src/edit/reconcile.ts';
-import { ALWAYS_SEEN } from '../src/edit/appearance.ts';
+import { ALWAYS_SEEN } from '../../../test-support/always-seen.ts';
 import { layoutPresetTracksOf, savableTree } from '../src/edit/preset-tracks-save.ts';
 import type { TracksSelection } from '../src/edit/preset-tracks-save.ts';
 import type {
@@ -211,7 +211,6 @@ describe('placing clips', () => {
       name: 'Extra',
       group: null,
       locked: false,
-      hidden: false,
       disabled: false,
       priority: null,
       transitions: [],
@@ -397,7 +396,7 @@ describe('saved groups are plain folders', () => {
     const original = edit(build(null), {
       op: 'setGroup',
       group: 'overlays',
-      patch: { hidden: true },
+      patch: { disabled: true },
     });
     const saved = save(original);
     expect(saved.groups.find((entry) => entry.id === 'overlays')).toEqual({
@@ -409,7 +408,7 @@ describe('saved groups are plain folders', () => {
     expect(
       saved.video
         .filter((entry) => 'group' in entry && entry.group === 'overlays')
-        .map((t) => (t as LayoutPresetVideoTrack).hidden),
+        .map((t) => (t as LayoutPresetVideoTrack).disabled),
     ).toEqual([true, true, true]);
   });
 });

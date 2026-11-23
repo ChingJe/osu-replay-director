@@ -62,7 +62,7 @@ describe('framePlanAt: elements that read the replay', () => {
     expect(layers[2]).toMatchObject({ clipId: 'f1', data: { kind: 'result' } });
   });
 
-  it('stand on their own: a hidden or disabled playfield track does not take them away', () => {
+  it('stand on their own: a disabled playfield track does not take them away', () => {
     expect(kinds(layersAt(value, 13_500))).toEqual(['fail', 'element']);
     expect(layersAt(value, 13_500)[1]).toMatchObject({ clipId: 'f1' });
     expect(kinds(layersAt(value, 16_000))).toEqual(['element']);
@@ -71,14 +71,6 @@ describe('framePlanAt: elements that read the replay', () => {
     expect(layersAt(off, 5000).map((layer) => layer.kind === 'element' && layer.clipId)).toEqual([
       'h1',
       'f1',
-    ]);
-    const hidden = withHud();
-    hidden.timeline.video[0]!.hidden = true;
-    expect(layersAt({ ...hidden, preview: true }, 5000).map((layer) => layer.track)).toEqual([
-      1, 2,
-    ]);
-    expect(layersAt({ ...hidden, preview: false }, 5000).map((layer) => layer.track)).toEqual([
-      0, 1, 2,
     ]);
     const clipOff = withHud();
     clipOff.timeline.video[0]!.clips[1]!.disabled = true;

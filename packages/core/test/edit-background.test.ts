@@ -189,15 +189,14 @@ describe('framePlanAt: the background layer', () => {
     expect(ofKind(late, 'background')[0]).toMatchObject({ clipId: 'b2', dim: 0.9, blur: 0 });
   });
 
-  it('is not drawn where there is no clip, nor from a disabled clip or a hidden track in the preview', () => {
+  it('is not drawn where there is no clip, nor from a disabled clip or a disabled track', () => {
     expect(kinds(layersAt(value, 7000))).toEqual([]);
     const off = structuredClone(value);
     off.timeline.video[0]!.clips[0]!.disabled = true;
     expect(kinds(layersAt(off, 1000))).toEqual(['scene']);
     const hidden = structuredClone(value);
-    hidden.timeline.video[0]!.hidden = true;
-    expect(kinds(layersAt({ ...hidden, preview: true }, 1000))).toEqual(['scene']);
-    expect(kinds(layersAt({ ...hidden, preview: false }, 1000))).toEqual(['background', 'scene']);
+    hidden.timeline.video[0]!.disabled = true;
+    expect(kinds(layersAt(hidden, 1000))).toEqual([]);
   });
 
   it('puts the clip’s fades in its opacity', () => {

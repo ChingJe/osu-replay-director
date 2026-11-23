@@ -27,8 +27,8 @@ describe('parseExportJob', () => {
   });
 
   it('refuses a job of any other version, saying which version it is and which is read', () => {
-    expect(EXPORT_JOB_VERSION).toBe(6);
-    for (const version of [1, 2, 3, 4, 5, 7, 99]) {
+    expect(EXPORT_JOB_VERSION).toBe(7);
+    for (const version of [1, 2, 3, 4, 5, 6, 99]) {
       expect(parseExportJob({ ...sampleExportJob(), version })).toEqual({
         error: `This job was made by another version of osu-replay-director (format ${version}); this version reads format ${EXPORT_JOB_VERSION}.`,
       });

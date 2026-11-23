@@ -118,7 +118,6 @@ export class PlanSource {
         {
           timeline: state.timeline,
           facts,
-          preview: true,
           frameMs: this.config.frameMs(),
           elements: jobElements(layout, layoutAssets({ layout }, knownAssets())),
           offline: new Map<string, string>(),

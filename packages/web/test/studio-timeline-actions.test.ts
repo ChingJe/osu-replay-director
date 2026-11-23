@@ -20,7 +20,7 @@ import {
   unlinkSelection,
 } from '../src/studio/timeline/actions.ts';
 import type { StudioProject } from '../src/project/project.ts';
-import { FACTS, newState, newTimeline } from './project-fixtures.ts';
+import { FACTS, newState, newTimeline, SKIN_LOOK } from './project-fixtures.ts';
 
 function project(): StudioProject {
   return {
@@ -30,6 +30,7 @@ function project(): StudioProject {
     timeline: newTimeline(),
     inOut: { in: null, out: null },
     loudness: null,
+    ...SKIN_LOOK,
     layoutPresetId: null,
     edited: false,
     thumbnail: {} as StudioProject['thumbnail'],
@@ -291,11 +292,10 @@ describe('a group row', () => {
     setGroupFlag(state, ids[0]!, 'locked', true);
     expect(members(ids[0]!).map((t) => t.locked)).toEqual([true, true]);
     expect(members(ids[1]!).map((t) => t.locked)).toEqual([false, false]);
-    setGroupFlag(state, ids[0]!, 'hidden', true);
     setGroupFlag(state, ids[0]!, 'disabled', true);
     expect(members(ids[0]!)).toMatchObject([
-      { locked: true, hidden: true, disabled: true },
-      { locked: true, hidden: true, disabled: true },
+      { locked: true, disabled: true },
+      { locked: true, disabled: true },
     ]);
     state.undo();
     state.undo();

@@ -186,34 +186,16 @@ describe('framePlanAt: one track', () => {
 describe('framePlanAt: tracks that do not draw', () => {
   const clips = () => [gameplay('g', 0, 0, 5000)];
 
-  it('leaves out disabled tracks, in the preview and the export', () => {
-    for (const preview of [false, true]) {
-      const off = input(
-        timeline({
-          video: [
-            videoTrack('a', clips(), { disabled: true }),
-            videoTrack('b', [gameplay('k', 0, 0, 5000)]),
-          ],
-        }),
-        { preview },
-      );
-      expect(layersAt(off, 1000).map((layer) => layer.track)).toEqual([1]);
-    }
-  });
-
-  it('leaves out hidden tracks in the preview only', () => {
-    const hidden = timeline({
-      video: [
-        videoTrack('a', clips(), { hidden: true }),
-        videoTrack('b', [gameplay('k', 0, 0, 5000)]),
-      ],
-    });
-    expect(layersAt(input(hidden, { preview: true }), 1000).map((layer) => layer.track)).toEqual([
-      1,
-    ]);
-    expect(layersAt(input(hidden, { preview: false }), 1000).map((layer) => layer.track)).toEqual([
-      0, 1,
-    ]);
+  it('leaves out disabled tracks', () => {
+    const off = input(
+      timeline({
+        video: [
+          videoTrack('a', clips(), { disabled: true }),
+          videoTrack('b', [gameplay('k', 0, 0, 5000)]),
+        ],
+      }),
+    );
+    expect(layersAt(off, 1000).map((layer) => layer.track)).toEqual([1]);
   });
 
   it("keeps a layer's track as its index in `video`, not its place in the draw order", () => {

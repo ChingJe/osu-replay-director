@@ -533,7 +533,7 @@ describeWithFfmpeg('Exporting real videos', () => {
     const { range } = await waitForPlayback(page, (state) => state.playing);
     await page.keyboard.press('Space');
     await waitForPlayback(page, (state) => !state.playing);
-    // One playfield clip trimmed from its edges in the studio, and the HUD hidden (H). The player's own timeline moves the playhead while the studio is closed.
+    // One playfield clip trimmed from its edges in the studio, then the HUD hidden in the player (H), which the video does not follow. The player's own timeline moves the playhead while the studio is closed.
     await clickTimeline(page, 1500, range);
     await page.keyboard.press('KeyE');
     await page.waitForSelector('.playback[data-studio]');
@@ -581,6 +581,23 @@ describeWithFfmpeg('Exporting real videos', () => {
         lane,
       );
     }
+    // The elements' tracks are switched off with their eyes (a group's row has one for its
+    // members), so that the video is the clip alone.
+    const { timeline } = (await savedProject(page)).project;
+    const onlyElements = (clips: readonly { kind: string }[]): boolean =>
+      clips.length > 0 && clips.every((clip) => clip.kind === 'element');
+    for (const group of timeline.groups) {
+      const members = timeline.video.filter((track) => track.group === group.id);
+      if (members.length > 0 && members.every((track) => onlyElements(track.clips))) {
+        await page.click(`[data-act="group-hide"][data-group="${group.id}"]`);
+      }
+    }
+    for (const track of timeline.video) {
+      if (track.group === null && onlyElements(track.clips)) {
+        await page.click(`[data-act="hide"][data-track="${track.id}"]`);
+      }
+    }
+    // The HUD hidden in the player does not reach the video: it is the project that is exported.
     await page.keyboard.press('KeyE');
     await page.waitForSelector('.playback:not([data-studio])');
     await page.keyboard.press('KeyH');
@@ -595,8 +612,8 @@ describeWithFfmpeg('Exporting real videos', () => {
     const item = await exportEnd(page, queued.id);
     expect(item.error).toBeNull();
 
-    // The queue holds the job the studio's project makes: its time line has the clip, and
-    // its layout hides every element.
+    // The queue holds the job the studio's project makes: its time line has the clip, the
+    // elements' tracks are off, and its layout is the project's, whatever the player hides.
     const kept = item.job.timeline.video
       .flatMap((track) => track.clips)
       .filter((clip) => clip.kind === 'playfield');
@@ -605,7 +622,15 @@ describeWithFfmpeg('Exporting real videos', () => {
     expect(segment.start).toBeGreaterThan(1300);
     expect(segment.end).toBeLessThan(4700);
     const shown = item.job.look.layout.elements.filter((element) => element.visible);
-    expect(shown.map((element) => element.id)).toEqual(['playfield']);
+    const projectShown = (await savedProject(page)).project.layout.elements.filter(
+      (element) => element.visible,
+    );
+    expect(projectShown.length).toBeGreaterThan(1);
+    expect(shown.map((element) => element.id)).toEqual(projectShown.map((element) => element.id));
+    const drawn = item.job.timeline.video.flatMap((track) =>
+      track.disabled ? [] : track.clips.filter((clip) => clip.kind === 'element' && !clip.disabled),
+    );
+    expect(drawn).toEqual([]);
     // The video is the segment alone (no cards, a single part), to within a frame.
     const probed = probe(videoFile(videos, item));
     const frames = item.progress?.frames ?? 0;

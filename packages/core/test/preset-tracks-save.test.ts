@@ -204,7 +204,7 @@ describe('layoutPresetTracksOf', () => {
 
   it('keeps the flags and the priority of the tracks, whether a group row set them or not', () => {
     let timeline = base();
-    timeline = edit(timeline, { op: 'setGroup', group: 'overlays', patch: { hidden: true } });
+    timeline = edit(timeline, { op: 'setGroup', group: 'overlays', patch: { disabled: true } });
     timeline = edit(timeline, {
       op: 'setTrack',
       track: 'element-25',
@@ -214,7 +214,7 @@ describe('layoutPresetTracksOf', () => {
     const flags = (id: string) => {
       const track = tracks.video.find((entry) => 'id' in entry && entry.id === id);
       return track !== undefined && 'priority' in track
-        ? [track.hidden, track.priority, track.locked]
+        ? [track.disabled, track.priority, track.locked]
         : null;
     };
     expect(flags('element-25')).toEqual([true, -3, true]);

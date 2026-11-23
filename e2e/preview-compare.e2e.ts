@@ -1,7 +1,7 @@
 // End-to-end check that what the studio's preview shows of a still frame is what an export of
 // the project draws, on more than the plays of `preview.e2e.ts`: the title cards and the results
-// card, a video element and one whose file is missing (the offline placeholder), and a hidden
-// track (hidden tracks are left out of the preview only, so the two differ there by design).
+// card, a video element and one whose file is missing (the offline placeholder), and a track
+// switched off with its eye (the preview and the export both leave it out).
 // The user's export settings have motion blur on, so every still frame is drawn with it, at the
 // export's size, as the export does.
 import { mkdir, rm, writeFile } from 'node:fs/promises';
@@ -317,8 +317,8 @@ describeWithFfmpeg('the preview of a video element', () => {
   }, 900_000);
 });
 
-describe('a hidden track', () => {
-  it('leaves a hidden track out of the preview only', async () => {
+describe('a track switched off', () => {
+  it('is left out of the preview and of the export alike', async () => {
     const timeline = (await savedProject(page)).project.timeline;
     const from = onFrameGrid(playStart(timeline) + 1000);
     const comparison: Comparison = {
@@ -328,58 +328,24 @@ describe('a hidden track', () => {
     const widgets = timeline.groups.find(
       (group) => group.kind === 'video' && group.name === 'Widgets',
     )!;
-    const elementIds = new Set(
-      timeline.video
-        .filter((track) => track.group === widgets.id)
-        .flatMap((track) => track.clips)
-        .flatMap((clip) => (clip.kind === 'element' ? [clip.elementId] : [])),
-    );
-    // Where the widgets are drawn, from the preview with the track shown.
     await openStudioWith(
       page,
       false,
       () => undefined,
       (project) => {
-        project.inOut = { in: from, out: from + comparison.span };
-      },
-    );
-    await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
-    const rects = await page.evaluate(() => window.__ordTestPreview!.rects());
-    const boxes = [...elementIds].flatMap((id) => (rects[id] === undefined ? [] : [rects[id]]));
-    expect(boxes.length).toBeGreaterThan(0);
-    // The widgets draw a little beyond their boxes (shadows, ticks).
-    const margin = 48;
-    const area = {
-      left: Math.min(...boxes.map((box) => box.x)) - margin,
-      top: Math.min(...boxes.map((box) => box.y)) - margin,
-      right: Math.max(...boxes.map((box) => box.x + box.width)) + margin,
-      bottom: Math.max(...boxes.map((box) => box.y + box.height)) + margin,
-    };
-    await openStudioWith(
-      page,
-      false,
-      () => undefined,
-      (project) => {
-        // A group holds no flag: its row hides every track in it.
+        // A group holds no flag: its row switches off every track in it.
         for (const track of project.timeline.video) {
-          if (track.group === widgets.id) track.hidden = true;
+          if (track.group === widgets.id) track.disabled = true;
         }
         project.inOut = { in: from, out: from + comparison.span };
       },
     );
     await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
-    const { unequal, differing } = await comparePreviewWithExport(page, from, comparison);
-    // The export draws the widgets, the preview does not: they differ there and nowhere else.
-    expect(unequal).toHaveLength(1);
-    const bounds = differing[0]!.bounds!;
-    expect(bounds).not.toBeNull();
-    expect(bounds.left).toBeGreaterThanOrEqual(area.left);
-    expect(bounds.top).toBeGreaterThanOrEqual(area.top);
-    expect(bounds.right).toBeLessThanOrEqual(area.right);
-    expect(bounds.bottom).toBeLessThanOrEqual(area.bottom);
+    const { unequal } = await comparePreviewWithExport(page, from, comparison);
+    expect(unequal).toEqual([]);
   }, 900_000);
 
-  it('takes away only the playfield when its track is hidden: the HUD and the background stay', async () => {
+  it('takes away only the playfield when its track is switched off: the HUD and the background stay', async () => {
     const timeline = (await savedProject(page)).project.timeline;
     const from = onFrameGrid(playStart(timeline) + 1000);
     const comparison: Comparison = {
@@ -391,7 +357,7 @@ describe('a hidden track', () => {
       false,
       () => undefined,
       (project) => {
-        project.timeline.video.find((track) => track.id === 'playfield')!.hidden = true;
+        project.timeline.video.find((track) => track.id === 'playfield')!.disabled = true;
         project.inOut = { in: from, out: from + comparison.span };
       },
     );
@@ -403,16 +369,12 @@ describe('a hidden track', () => {
     // The picture is not black: the beatmap's background is under the HUD.
     expect(await previewLevel(page, from + 1000)).toBeGreaterThan(5);
     await saveShot(page, 'preview-playfield-hidden-hud-stays');
-    // The export draws the playfield, the preview does not; the frames differ there and the
-    // difference is not the whole frame (the background and the HUD are the same in both).
-    const { unequal, differing } = await comparePreviewWithExport(page, from, comparison);
-    expect(unequal).toHaveLength(1);
-    const bounds = differing[0]!.bounds!;
-    expect(bounds).not.toBeNull();
-    expect(bounds.right - bounds.left).toBeLessThan(1920);
+    // The export leaves the playfield out too: the frames are the same.
+    const { unequal } = await comparePreviewWithExport(page, from, comparison);
+    expect(unequal).toEqual([]);
   }, 900_000);
 
-  it('draws the cards over black when the Background track is hidden', async () => {
+  it('draws the cards over black when the Background track is switched off', async () => {
     const timeline = (await savedProject(page)).project.timeline;
     const cardAt = 2500;
     const comparison: Comparison = {
@@ -424,7 +386,7 @@ describe('a hidden track', () => {
       false,
       () => undefined,
       (project) => {
-        project.timeline.video.find((track) => track.id === 'background')!.hidden = true;
+        project.timeline.video.find((track) => track.id === 'background')!.disabled = true;
         project.inOut = { in: 1500, out: 1500 + comparison.span };
       },
     );
@@ -436,7 +398,7 @@ describe('a hidden track', () => {
       false,
       () => undefined,
       (project) => {
-        project.timeline.video.find((track) => track.id === 'background')!.hidden = false;
+        project.timeline.video.find((track) => track.id === 'background')!.disabled = false;
         project.inOut = { in: 1500, out: 1500 + comparison.span };
       },
     );

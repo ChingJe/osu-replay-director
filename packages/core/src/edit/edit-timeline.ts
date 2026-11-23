@@ -135,9 +135,7 @@ interface TrackBase {
 
 export interface VideoTrack extends TrackBase {
   kind: 'video';
-  /** Hidden only in the preview (to see what is under it); the export draws it. */
-  hidden: boolean;
-  /** Disabled: drawn neither in the preview nor in the export. */
+  /** Off: the track is drawn neither in the preview nor in the export (the eye of its row). */
   disabled: boolean;
   /**
    * Draw priority (see `drawOrder`): null draws by the track's position. A whole number from -99

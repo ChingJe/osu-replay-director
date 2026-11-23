@@ -99,19 +99,19 @@ export function trackMenu(host: MenuHost, id: string): DropdownItem[] {
       state.edit({ op: 'setTrack', track: id, patch: { locked: !track.locked } }),
     ),
     video
-      ? item('hide', track.hidden ? 'Show in the preview' : 'Hide in the preview', 'eye', () =>
-          state.edit({ op: 'setTrack', track: id, patch: { hidden: !track.hidden } }),
+      ? item('hide', track.disabled ? 'Show the track' : 'Hide the track', 'eye', () =>
+          state.edit({ op: 'setTrack', track: id, patch: { disabled: !track.disabled } }),
         )
       : item('mute', track.muted ? 'Unmute' : 'Mute', 'volume-2', () =>
           state.edit({ op: 'setTrack', track: id, patch: { muted: !track.muted } }),
         ),
-    video
-      ? item('disable', track.disabled ? 'Enable the track' : 'Disable the track', 'power', () =>
-          state.edit({ op: 'setTrack', track: id, patch: { disabled: !track.disabled } }),
-        )
-      : item('volume', 'Volume 0 dB', 'volume-2', () =>
-          state.edit({ op: 'setTrack', track: id, patch: { volumeDb: 0 } }),
-        ),
+    ...(video
+      ? []
+      : [
+          item('volume', 'Volume 0 dB', 'volume-2', () =>
+            state.edit({ op: 'setTrack', track: id, patch: { volumeDb: 0 } }),
+          ),
+        ]),
     item('group', 'Group the selected tracks', 'folder', () => groupSelection(state), {
       disabled: state.selected.tracks.length < 2,
     }),

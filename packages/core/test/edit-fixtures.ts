@@ -193,7 +193,7 @@ export function videoTrack(
   clips: VideoClip[],
   extra: Partial<VideoTrack> = {},
 ): VideoTrack {
-  const base = { id, kind: 'video', name: '', group: null, locked: false, hidden: false };
+  const base = { id, kind: 'video', name: '', group: null, locked: false };
   return {
     ...base,
     disabled: false,

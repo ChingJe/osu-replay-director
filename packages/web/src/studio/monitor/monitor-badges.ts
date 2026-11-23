@@ -1,15 +1,14 @@
 /**
  * The marks the monitor's header shows about the frame at the playhead and the project: several
  * plays drawn at once (each is a playback of its own, so the video takes that many times as long
- * to export), a draw priority that makes the order differ from the track list's, and tracks hidden
- * in the preview only. Pure.
+ * to export) and a draw priority that makes the order differ from the track list's. Pure.
  */
 
 import { clipLayers } from '@ord/core/edit';
 import type { EditTimeline, FramePlan } from '@ord/core/edit';
 
 export interface Badge {
-  readonly id: 'layers' | 'priority' | 'hidden' | 'solo';
+  readonly id: 'layers' | 'priority' | 'solo';
   readonly text: string;
   /** What it means, for the tooltip. */
   readonly tip: string;
@@ -57,13 +56,6 @@ export function monitorBadges(
       id: 'priority',
       text: 'DRAW PRIORITY ON',
       tip: 'At least one video track has a draw priority, so the drawing order is not just the track order. Open Draw order in the timeline bar to see it.',
-    });
-  }
-  if (timeline.video.some((track) => track.hidden)) {
-    badges.push({
-      id: 'hidden',
-      text: 'TRACKS HIDDEN IN PREVIEW',
-      tip: 'Hidden tracks are still in the export.',
     });
   }
   return badges;

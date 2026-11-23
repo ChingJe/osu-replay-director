@@ -81,7 +81,6 @@ export function videoTrack(id: string, name: string, clips: VideoClip[]): VideoT
   return {
     ...shared,
     kind: 'video',
-    hidden: false,
     disabled: false,
     priority: null,
     clips,

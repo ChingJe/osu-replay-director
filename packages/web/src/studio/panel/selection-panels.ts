@@ -113,7 +113,7 @@ export function trackPanel(ctx: PanelContext, tracks: readonly string[]): HTMLEl
   });
   const flag = (
     text: string,
-    key: 'locked' | 'hidden' | 'disabled' | 'muted',
+    key: 'locked' | 'disabled' | 'muted',
     checked: boolean,
   ): HTMLElement =>
     formRow(
@@ -133,7 +133,7 @@ export function trackPanel(ctx: PanelContext, tracks: readonly string[]): HTMLEl
   ];
   if (entry.kind === 'video' && track.kind === 'video') {
     const info = orderInfos(timeline).get(track.id);
-    rows.push(flag('Hidden', 'hidden', track.hidden), flag('Disabled', 'disabled', track.disabled));
+    rows.push(flag('Hidden', 'disabled', track.disabled));
     const priority = priorityRow(ctx, {
       value: track.priority,
       name: 'track-priority',

@@ -87,7 +87,6 @@ describe('@ord/core/edit', () => {
         timeline,
         facts,
         frameMs: 1000 / 60,
-        preview: false,
         offline: new Map(),
         elements: new Map(),
         resolvedRects: new Map(),

@@ -23,13 +23,6 @@ export function headAction(state: StudioState, button: HTMLElement): void {
       if (track) {
         const t = trackOf(track);
         if (t?.kind === 'video')
-          state.edit({ op: 'setTrack', track, patch: { hidden: !t.hidden } });
-      }
-      break;
-    case 'disable':
-      if (track) {
-        const t = trackOf(track);
-        if (t?.kind === 'video')
           state.edit({ op: 'setTrack', track, patch: { disabled: !t.disabled } });
       }
       break;
@@ -50,7 +43,7 @@ export function headAction(state: StudioState, button: HTMLElement): void {
       break;
     case 'group-hide':
       if (group)
-        setGroupFlag(state, group, 'hidden', memberFlag(membersOf(group), 'hidden') !== 'on');
+        setGroupFlag(state, group, 'disabled', memberFlag(membersOf(group), 'disabled') !== 'on');
       break;
     case 'group-mute':
       if (group)

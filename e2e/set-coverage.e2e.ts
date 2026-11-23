@@ -166,12 +166,12 @@ async function openWithSet(
     times.length =
       results === undefined ? times.playEnd - times.start : results.start - times.start;
     // The beatmap's picture, the playfield, the skip button and the countdown are tracks of the
-    // time line: hidden, they draw nothing and the elements are the only thing left.
+    // time line: switched off, they draw nothing and the elements are the only thing left.
     for (const track of project.timeline.video) {
       const own = track.clips.some(
         (clip) => clip.kind === 'element' && GAME_ELEMENTS.includes(clip.elementId),
       );
-      if (track.id === 'background' || track.id === 'playfield' || own) track.hidden = true;
+      if (track.id === 'background' || track.id === 'playfield' || own) track.disabled = true;
     }
   });
   await reopenStudio(real);

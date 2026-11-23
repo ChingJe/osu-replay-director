@@ -157,7 +157,7 @@ function checkTrackList(
     const shared = ['id', 'kind', 'name', 'group', 'locked', 'clips'];
     const fields =
       kind === 'video'
-        ? object(entry, at, [...shared, 'hidden', 'disabled', 'priority', 'transitions'])
+        ? object(entry, at, [...shared, 'disabled', 'priority', 'transitions'])
         : object(entry, at, [...shared, 'muted', 'volumeDb']);
     context.unique(fields.id, `${at}.id`);
     oneOf(fields.kind, `${at}.kind`, [kind]);
@@ -165,7 +165,6 @@ function checkTrackList(
     if (fields.group !== null) checkId(fields.group, `${at}.group`);
     boolean(fields.locked, `${at}.locked`);
     if (kind === 'video') {
-      boolean(fields.hidden, `${at}.hidden`);
       boolean(fields.disabled, `${at}.disabled`);
       checkPriority(fields.priority, `${at}.priority`);
     } else {
