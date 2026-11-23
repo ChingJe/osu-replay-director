@@ -323,7 +323,10 @@ describe('a pack of a thumbnail', () => {
     expect(minimal.fields).toEqual(before.fields);
     await expectPixel([0.5, 0.585], accent, 24);
     await expectPixel([0.02, 0.02], [0, 0, 0], 70);
-    expect(await page.textContent('[data-thumb="panel"]')).toContain('builtin:thumbnail.minimal');
+    // What the style says about itself is the tip of its tile.
+    expect(
+      await page.getAttribute('[data-style="builtin:thumbnail.minimal"]', 'data-tip'),
+    ).toContain('builtin:thumbnail.minimal');
     expect(await page.locator('[data-studio="remove-style-pack"]').count()).toBe(0);
     await expectRowsFit();
     // The accent is a swatch beside the theme's role; a label with help is underlined with dots;
