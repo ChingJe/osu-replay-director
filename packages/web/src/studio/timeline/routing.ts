@@ -22,6 +22,11 @@ import { reorderDrag } from './reorder.ts';
 import { transitionDrag } from './transition-drag.ts';
 import { HEAD_W } from './view.ts';
 
+/** Whether a click adds to the selection or takes from it: Ctrl or Shift, as in a video editor. */
+export function togglesSelection(event: Pick<PointerEvent, 'ctrlKey' | 'shiftKey'>): boolean {
+  return event.ctrlKey || event.shiftKey;
+}
+
 export interface RouterHost {
   readonly state: StudioState;
   readonly grid: HTMLElement;
@@ -97,7 +102,7 @@ export class PointerRouter {
     // Buttons act on their own.
     if (target.closest('button')) return;
     const alone = event.altKey;
-    const additive = event.ctrlKey;
+    const additive = togglesSelection(event);
     const key = target.closest<HTMLElement>('.tl-key');
     if (key) {
       const selection = this.host.keys.selectionOf(key);
@@ -310,13 +315,13 @@ export class PointerRouter {
   }
 
   /**
-   * A press on a group row's lane: selects every clip on the member tracks (Ctrl adds them, or
+   * A press on a group row's lane: selects every clip on the member tracks (Ctrl or Shift adds them, or
    * takes them out); from then on it is a selection like any other. On the row's block it also
    * cuts them (razor) or drags them all, as a selection of those clips is dragged.
    */
   private groupDown(event: PointerEvent, group: string): void {
     const { state, pointer } = this.host;
-    const additive = event.ctrlKey;
+    const additive = togglesSelection(event);
     selectGroupClips(state, group, additive);
     if (additive) return;
     const clips = [...state.selected.clips];
