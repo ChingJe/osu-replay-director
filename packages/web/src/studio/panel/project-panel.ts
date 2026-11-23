@@ -24,7 +24,7 @@ function keysSummary(): string {
     `${key('studio.link')} link`,
     `${key('studio.group')} group`,
     'Ctrl+Z undo',
-    '? lists them all.',
+    `${key('common.shortcuts')} lists them all.`,
   ].join(' · ');
 }
 
