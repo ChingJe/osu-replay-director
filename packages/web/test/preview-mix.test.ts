@@ -40,6 +40,10 @@ const decoding = vi.hoisted(() => ({
     at?: (from: number, to: number) => number[];
     /** The sound the media decoder made last: the windows the page holds of it. */
     sound?: SparsePcm;
+    /** `ready` fails with a sound error after this many windows were said to be needed. */
+    failAfter?: number;
+    /** Windows `ready` says the page let go of, after those needed. */
+    drops?: number[];
   } | null,
   /** The length of the plans, video ms. */
   durationMs: 1000,
@@ -115,6 +119,7 @@ vi.mock('../src/export/audio/media-sources.ts', () => ({
         needs: { plan: { start: number }; from: number; to: number }[],
         listener?: {
           needed?: (key: string, window: number, channels: readonly Float32Array[]) => void;
+          dropped?: (key: string, window: number) => void;
         },
         trim?: boolean,
       ) => {
@@ -127,10 +132,15 @@ vi.mock('../src/export/audio/media-sources.ts', () => ({
         const windows = sparse?.at
           ? [...new Set(needs.flatMap((need) => sparse.at!(need.from, need.to)))]
           : (sparse?.needed ?? []);
+        let told = 0;
         for (const window of windows) {
+          if (sparse?.failAfter !== undefined && told++ >= sparse.failAfter) {
+            throw new decoding.SoundError('window unreadable');
+          }
           if (!sound.has(window)) sound.set(window, [new Float32Array(4).fill(window + 1)]);
           listener?.needed?.(sparse!.key, window, sound.get(window)!);
         }
+        for (const window of sparse?.drops ?? []) listener?.dropped?.(sparse!.key, window);
       },
       windowsNeeded: (_plan: unknown, from: number, to: number) =>
         sparse?.at?.(from, to).length ?? sparse?.needed.length ?? 0,
@@ -167,7 +177,13 @@ function setUp(
   } = {},
 ) {
   const added: { music: Pcm | null | undefined; keys: string[] }[] = [];
-  const windows: { key: string; frames: number; added: number[]; drop: number[] }[] = [];
+  const windows: {
+    key: string;
+    frames: number;
+    added: number[];
+    drop: number[];
+    data: [number, Float32Array[]][];
+  }[] = [];
   const begun: FeedStart[] = [];
   const measured: unknown[] = [];
   const chunks: { id: number; chunk: MeasureChunk }[] = [];
@@ -213,6 +229,7 @@ function setUp(
         frames: info.frames,
         added: add.map(([window]) => window),
         drop: [...drop],
+        data: add.map(([window, channels]) => [window, [...channels]]),
       });
     },
     addAssets: (music: Pcm | null | undefined, samples: readonly [string, Pcm][]) => {
@@ -391,7 +408,7 @@ describe('the windows of media sounds', () => {
     await first;
     await flush();
     // The worker is told of the sound (empty), then given the windows needed.
-    expect(windows[0]).toEqual({ key: 'ord://asset/x', frames: 1_000_000, added: [], drop: [] });
+    expect(windows[0]).toMatchObject({ key: 'ord://asset/x', frames: 1_000_000, added: [], drop: [] });
     expect(windows.flatMap((entry) => entry.added)).toEqual([0, 1]);
     expect(begun).toHaveLength(1);
     // A mixing again needs the same windows: the worker has them.
@@ -472,34 +489,106 @@ describe('the windows the worker holds of a long media sound', () => {
   });
 
   it('hold the same samples after a seek back as after a fresh play of the same stretch', async () => {
-    reset();
-    const data = new Map<number, number>();
-    const play = async (needed: number[][]): Promise<Map<number, number>> => {
+    /** The worker's sound after the messages: what it would mix from. */
+    const model = (
+      windows: { added: number[]; drop: number[]; data: [number, Float32Array[]][] }[],
+    ): SparsePcm => {
+      const sound = new SparsePcm(48_000, 1_000_000, 1);
+      for (const message of windows) {
+        for (const [window, channels] of message.data) sound.set(window, channels);
+        for (const window of message.drop) sound.delete(window);
+      }
+      return sound;
+    };
+    const play = async (steps: number[][]): Promise<SparsePcm> => {
+      reset();
       const { mix, windows } = setUp();
-      decoding.sparse = { key: 'ord://asset/x', needed: needed[0]! };
+      decoding.sparse = { key: 'ord://asset/x', needed: steps[0]! };
       const first = mix.begin(0, 'seek', null);
       await decoded('song', 'hit');
       await first;
       await flush();
-      for (const step of needed.slice(1)) {
+      for (const step of steps.slice(1)) {
         decoding.sparse.needed = step;
         const next = mix.begin(0, 'seek', null);
         await flush();
         await next;
         await flush();
       }
-      // The samples of the windows the worker holds: each window's values are its number + 1.
-      const held = new Map<number, number>();
-      for (const window of worker(windows)) held.set(window, window + 1);
-      for (const [window, value] of held) data.set(window, value);
-      return held;
+      return model(windows);
     };
-    const long = Array.from({ length: 50 }, (_, window) => window);
-    const seekBack = await play([long, [0, 1, 2]]);
-    reset();
+    const seekBack = await play([Array.from({ length: 50 }, (_, window) => window), [0, 1, 2]]);
     const fresh = await play([[0, 1, 2]]);
-    for (const window of [0, 1, 2]) expect(seekBack.get(window)).toBe(fresh.get(window));
-    expect(seekBack.has(0)).toBe(true);
+    for (const window of [0, 1, 2]) {
+      expect(seekBack.get(window)).toEqual(fresh.get(window));
+      expect(fresh.get(window)?.[0]?.[0]).toBe(window + 1);
+    }
+  });
+
+  it('are not sent when added and let go of by the cap in the same fill', async () => {
+    reset();
+    const { mix, windows } = setUp();
+    decoding.sparse = { key: 'ord://asset/x', needed: Array.from({ length: 45 }, (_, i) => i) };
+    const first = mix.begin(0, 'seek', null);
+    await decoded('song', 'hit');
+    await first;
+    await flush();
+    const sent = windows.flatMap((entry) => entry.added);
+    expect(sent).toEqual(Array.from({ length: 40 }, (_, i) => i + 5));
+    expect(windows.flatMap((entry) => entry.drop)).toEqual([]);
+  });
+
+  it('let go of the least recently needed first, not the oldest sent', async () => {
+    reset();
+    const { mix, windows } = setUp();
+    decoding.sparse = { key: 'ord://asset/x', needed: Array.from({ length: 40 }, (_, i) => i) };
+    const first = mix.begin(0, 'seek', null);
+    await decoded('song', 'hit');
+    await first;
+    await flush();
+    // Window 0 is needed again, then five new ones come: 1 to 5 go, not 0.
+    decoding.sparse.needed = [0, 40, 41, 42, 43, 44];
+    const second = mix.begin(0, 'seek', null);
+    await flush();
+    await second;
+    await flush();
+    expect(windows.flatMap((entry) => entry.drop).sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  it('are let go of as the page lets them go, and sent again when needed', async () => {
+    reset();
+    const { mix, windows } = setUp();
+    decoding.sparse = { key: 'ord://asset/x', needed: [0, 1, 2], drops: [1] };
+    const first = mix.begin(0, 'seek', null);
+    await decoded('song', 'hit');
+    await first;
+    await flush();
+    expect(windows.flatMap((entry) => entry.drop)).toEqual([1]);
+    decoding.sparse.drops = [];
+    const second = mix.begin(0, 'seek', null);
+    await flush();
+    await second;
+    await flush();
+    // The worker was told to let 1 go, so the page sends it again.
+    expect(windows.flatMap((entry) => entry.added)).toEqual([0, 1, 2, 1]);
+  });
+
+  it('are told of as far as the reading got when a window cannot be read', async () => {
+    reset();
+    const { mix, windows } = setUp({ onProblem: () => {} });
+    decoding.sparse = { key: 'ord://asset/x', needed: [0, 1, 2, 3], failAfter: 2 };
+    const first = mix.begin(0, 'seek', null);
+    await decoded('song', 'hit');
+    await first;
+    await flush();
+    expect(windows.flatMap((entry) => entry.added)).toEqual([0, 1]);
+    // The next try reads again from the start: what was sent is not sent twice, the rest follows.
+    decoding.sparse.failAfter = undefined;
+    const second = mix.begin(0, 'seek', null);
+    await flush();
+    await second;
+    await flush();
+    expect(windows.flatMap((entry) => entry.added)).toEqual([0, 1, 2, 3]);
   });
 });
 
