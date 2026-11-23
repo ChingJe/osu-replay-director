@@ -36,6 +36,7 @@ import type { ExportSettingsChoice, RangeFadePrefs } from '../prefs/export-prefs
 import { call } from '../ipc.ts';
 import { ENCODER_HELP, describeError } from '../messages.ts';
 import { openDialog } from '../ui/dialog.ts';
+import { attachDropdown } from '../ui/dropdown.ts';
 import { markedRange, rangeOnGrid } from './export-range.ts';
 import { confirmOffline } from './offline-warning.ts';
 import type { OfflineHost } from './offline-warning.ts';
@@ -275,7 +276,7 @@ export function openExportDialog(job: ExportJob, host: ExportDialogHost): Promis
     const { master } = draft.timeline;
     const mixerLink = el('button', {
       class: 'export-loudness__link',
-      text: '(Mixer › Master)',
+      text: 'Mixer › Master',
       attrs: { type: 'button', 'data-export-mixer-link': '' },
     });
     mixerLink.addEventListener('click', () => {
@@ -408,11 +409,23 @@ export function openExportDialog(job: ExportJob, host: ExportDialogHost): Promis
     );
 
     // ---- Footer ----
-    const saveButton = el('button', {
-      class: 'btn btn--ghost',
-      attrs: { type: 'button', 'data-export-action': 'save' },
+    // The job file is for the command line, a power feature: it sits in a menu in the header.
+    const moreButton = el('button', {
+      class: 'icon-btn icon-btn--sm',
+      attrs: { type: 'button', 'aria-label': 'More', 'data-export-more': '' },
     });
-    saveButton.append(icon('download'), 'Save job file…');
+    moreButton.append(icon('ellipsis'));
+    parts.dialog
+      .querySelector('.dialog__head .icon-btn')
+      ?.before(moreButton);
+    attachDropdown(moreButton, [
+      {
+        label: 'Save job file…',
+        icon: 'download',
+        name: 'save-job-file',
+        run: () => saveJobFile(draft, fileName().name),
+      },
+    ]);
     const cancelButton = el('button', {
       class: 'btn',
       text: 'Cancel',
@@ -423,12 +436,7 @@ export function openExportDialog(job: ExportJob, host: ExportDialogHost): Promis
       attrs: { type: 'button', id: 'export-start', 'data-export-action': 'export' },
     });
     exportButton.append(icon('film'), 'Export');
-    parts.footer.append(
-      saveButton,
-      el('span', { class: 'toolbar__spacer' }),
-      cancelButton,
-      exportButton,
-    );
+    parts.footer.append(el('span', { class: 'toolbar__spacer' }), cancelButton, exportButton);
 
     function fileName(): ReturnType<typeof formatFileName> {
       return formatFileName(draft.output.fileNameTemplate, {
@@ -472,7 +480,6 @@ export function openExportDialog(job: ExportJob, host: ExportDialogHost): Promis
       exportButton.disabled = busy || blocked;
     }
 
-    saveButton.addEventListener('click', () => saveJobFile(draft, fileName().name));
     cancelButton.addEventListener('click', () => parts.close());
     exportButton.addEventListener('click', () => {
       busy = true;

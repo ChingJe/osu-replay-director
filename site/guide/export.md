@@ -66,7 +66,7 @@ top bar opens the **Exports** panel with each job's progress. A job can be cance
 up or down, and the whole queue paused and resumed. A finished job has **Show in folder**. A hidden
 window draws the frames, so the app stays usable while a video is made.
 
-To write the job's settings as a file for the command line, choose **Save job file…**.
+To write the job's settings as a file for the command line, open the **⋯** menu at the top of the dialog and choose **Save job file…**.
 
 ## Export from the command line
 
