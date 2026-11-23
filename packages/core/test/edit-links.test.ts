@@ -77,7 +77,7 @@ describe('selecting links', () => {
 
   it('adds the members of the links of the clips a box touched, once each', () => {
     const value = many();
-    expect(withLinkMembers(value, ['x', 'g'])).toEqual(['x', 's', 'e', 'g', 'ga', 'm', 'q']);
+    expect(withLinkMembers(value, ['x', 'g'])).toEqual(['s', 'x', 'e', 'g', 'ga', 'm', 'q']);
     expect(withLinkMembers(value, ['unknown'])).toEqual(['unknown']);
   });
 

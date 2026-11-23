@@ -20,7 +20,7 @@ function clipPress(id: string, mods: { ctrl?: boolean; shift?: boolean; alt?: bo
 function setup(selected: string[]) {
   const select = vi.fn();
   const host = {
-    state: { selected: { clips: selected }, timeline: { video: [], audio: [] }, select },
+    state: { selected: { clips: selected }, timeline: { video: [], audio: [], links: [] }, select },
     pointer: {},
     keys: { clear: () => {}, select: () => {}, selectionOf: () => null },
     audio: { clear: () => {}, select: () => {} },

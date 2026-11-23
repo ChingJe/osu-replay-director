@@ -5,8 +5,10 @@ import { clipOf, ok, refused, scenario } from './edit-ops-fixtures.ts';
 
 const stemsOf = (timeline: EditTimeline) =>
   timeline.audio.find((track) => track.clips.some((clip) => clip.id === 'pa1'))!.stems;
+const gameTrackId = (): string =>
+  scenario().audio.find((track) => track.clips.some((clip) => clip.id === 'pa1'))!.id;
 const setStems = (stems: object): TimelineEdit =>
-  ({ op: 'setTrack', track: 'a1', patch: { stems } }) as TimelineEdit;
+  ({ op: 'setTrack', track: gameTrackId(), patch: { stems } }) as TimelineEdit;
 
 describe('the stems of the game sound track', () => {
   it('sets the three stems of the track, the clips carrying none', () => {
