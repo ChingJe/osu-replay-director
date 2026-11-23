@@ -9,6 +9,7 @@
  * Every edit can be undone (Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y) and is kept with the project.
  */
 
+import { resumeWhenReady } from './studio-resume.ts';
 import { timelineEnd } from '@ord/core/edit';
 import { el } from '../dom.ts';
 import type { StudioAction } from '../keys/shortcuts.ts';
@@ -246,17 +247,18 @@ export class Studio {
    * (a studio made again after the playback loaded with another look).
    */
   resumeAt(time: number, playing: boolean): void {
-    let tries = 0;
-    const place = (): void => {
-      if (!this.open) return;
-      if (!this.preview.ready && tries++ < 600) {
-        requestAnimationFrame(place);
-        return;
-      }
-      this.seekVideo(time);
-      if (playing) this.preview.play();
-    };
-    place();
+    resumeWhenReady(
+      {
+        isOpen: () => this.open,
+        isReady: () => this.preview.ready,
+        moved: () => this.playhead.wasMoved,
+        seek: (ms) => this.seekVideo(ms),
+        play: () => this.preview.play(),
+        later: (callback) => void requestAnimationFrame(callback),
+      },
+      time,
+      playing,
+    );
   }
 
   /** Moves the playhead to video time `ms` (the timeline's ruler, the frame keys). */

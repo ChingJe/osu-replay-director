@@ -47,6 +47,11 @@ export class StudioPlayhead {
     return this.videoTime;
   }
 
+  /** Whether the playhead was moved since the studio opened. */
+  get wasMoved(): boolean {
+    return this.moved;
+  }
+
   /** A press on the ruler or a lane begins to place the playhead (see {@link scrubMove}). */
   scrubStart(): void {
     this.pressed = true;
