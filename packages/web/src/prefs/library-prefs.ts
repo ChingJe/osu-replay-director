@@ -27,6 +27,7 @@ import {
   REPLAY_SORT_KEYS,
 } from '../library/query.ts';
 import type { BeatmapSort, ReplaySort, SortOrder } from '../library/query.ts';
+import { oneOf } from './stored-values.ts';
 
 /**
  * The library screen's state that is restored on the next start. The search box's free text
@@ -84,10 +85,6 @@ function record(value: unknown): Record<string, unknown> {
 
 function flag(value: unknown, fallback: boolean): boolean {
   return typeof value === 'boolean' ? value : fallback;
-}
-
-function oneOf<T extends string>(options: readonly T[], value: unknown, fallback: T): T {
-  return (options as readonly unknown[]).includes(value) ? (value as T) : fallback;
 }
 
 /** The members of `options` that `value` (an array) holds, once each, in the order of `options`. */

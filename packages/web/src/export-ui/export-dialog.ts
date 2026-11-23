@@ -83,14 +83,6 @@ function helpRow(label: string, help: HTMLElement, ...controls: Node[]): HTMLEle
 const RANGE_HELP =
   'Writes the whole video, or only the part between In and Out. Set In and Out in the studio (I and O) to write only a part.';
 
-/** The encoders of this ffmpeg the dialog offers: those that work or may (not tried yet). */
-function usableEncoders(info: FfmpegInfo | null): FfmpegVideoEncoder[] {
-  if (!info?.found) return [];
-  return info.encoders
-    .filter((support) => support.state === 'available' || support.state === 'untested')
-    .map((support) => support.encoder);
-}
-
 /** What the library tells of the job's play, for the file name preview. */
 async function libraryLists(
   job: ExportJob,

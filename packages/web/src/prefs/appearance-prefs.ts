@@ -4,6 +4,9 @@
  * defaults, and how they are read back from storage. What each choice looks like, and the
  * contract with the stylesheets, is in `ui/themes.ts`.
  */
+
+import { oneOf } from './stored-values.ts';
+
 export const THEME_IDS = ['a', 'b', 'c'] as const;
 export type ThemeId = (typeof THEME_IDS)[number];
 export const DEFAULT_THEME: ThemeId = 'c';
@@ -73,10 +76,6 @@ function record(value: unknown): Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : {};
-}
-
-function oneOf<T extends string>(options: readonly T[], value: unknown, fallback: T): T {
-  return (options as readonly unknown[]).includes(value) ? (value as T) : fallback;
 }
 
 /** A stored whole number within `limits`, rounded and clamped; `fallback` for a non-number. */

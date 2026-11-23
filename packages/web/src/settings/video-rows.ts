@@ -16,6 +16,7 @@ import {
   OPUS_BITRATE,
   OUTPUT_RESOLUTIONS,
   QUALITY_PRESETS,
+  usableEncoders,
   videoBitrate,
 } from '@ord/core';
 import type {
@@ -130,13 +131,6 @@ export function findFfmpeg(ctx: SettingsContext, request: () => Promise<FfmpegIn
       ctx.data.ffmpegBusy = false;
       ctx.refreshRow('ffmpeg');
     });
-}
-
-/** The encoders that can be chosen: those that worked or were not tried yet. */
-function usableEncoders(info: FfmpegInfo): FfmpegVideoEncoder[] {
-  return info.encoders
-    .filter((support) => support.state === 'available' || support.state === 'untested')
-    .map((support) => support.encoder);
 }
 
 export function ffmpegControl(ctx: SettingsContext): HTMLElement {

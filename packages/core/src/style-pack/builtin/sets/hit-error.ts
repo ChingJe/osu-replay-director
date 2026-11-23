@@ -77,8 +77,11 @@ function divider(tokens: SetTokens, index: number, width: number, visible?: stri
   };
 }
 
-/** The unstable rate: its label and number side by side, from `x` or centred on it. */
-function unstableRate(
+/**
+ * The nodes that show the unstable rate: its label and number side by side, from `x` or centred
+ * on it. (The value itself comes from `unstableRate` in `hud/hud-values.ts`; this only draws it.)
+ */
+function unstableRateRow(
   tokens: SetTokens,
   id: string,
   y: number,
@@ -272,7 +275,7 @@ export function hitErrorSet(tokens: SetTokens): StylePackManifest {
             height: 'box.height',
             children: [
               ...panelBacking(tokens, width, height),
-              unstableRate(tokens, 'ur', headerY, padding, 'start'),
+              unstableRateRow(tokens, 'ur', headerY, padding, 'start'),
               setLabel(tokens, {
                 id: 'mean',
                 visible: 'var(--average) and hitError.average != null',
@@ -284,7 +287,7 @@ export function hitErrorSet(tokens: SetTokens): StylePackManifest {
             ],
           },
           {
-            ...unstableRate(tokens, 'ur-free', freeBar.unstableRateY, 0, 'center'),
+            ...unstableRateRow(tokens, 'ur-free', freeBar.unstableRateY, 0, 'center'),
             visible: 'var(--ur) and not var(--panel)',
           },
           ...windowBar(tokens),

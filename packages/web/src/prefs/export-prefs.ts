@@ -36,6 +36,7 @@ import {
   VOLUME_LIMITS,
 } from '@ord/core/edit';
 import type { CardEdgeRules, CardRule, TimelineRules, TransitionSpec } from '@ord/core/edit';
+import { oneOf } from './stored-values.ts';
 
 /** The Playback category's defaults for the player. */
 export interface PlaybackPrefs {
@@ -160,10 +161,6 @@ function record(value: unknown): Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : {};
-}
-
-function oneOf<T>(options: readonly T[], value: unknown, fallback: T): T {
-  return options.includes(value as T) ? (value as T) : fallback;
 }
 
 /** `value` when it is a finite number within `[min, max]`, else `fallback` (never clamped). */
