@@ -3,7 +3,7 @@
  * lists what can be done with it and runs the same edits the buttons and keys do.
  */
 
-import { clipPlaces, linkOf } from '@ord/core/edit';
+import { clickedClips, clipPlaces, linkOf } from '@ord/core/edit';
 import type { DropdownItem } from '../../ui/dropdown.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { openSpeedDialog, speedBlock } from './speed-dialog.ts';
@@ -52,8 +52,12 @@ function speedNote(reason: string | null): Partial<DropdownItem> {
 export function clipMenu(host: MenuHost, id: string, alone = false): DropdownItem[] {
   const { state } = host;
   const timeline = state.timeline;
-  // A clip that is not selected is selected alone, as a click does (its link is not).
-  if (!state.selected.clips.includes(id)) state.select({ clips: [id] });
+  // A clip that is not selected is selected as a click does (its whole link; with Alt, itself
+  // alone). Alt on a clip of a larger selection narrows it to the clip.
+  if (alone) state.select({ clips: [id] });
+  else if (!state.selected.clips.includes(id)) {
+    state.select({ clips: clickedClips(timeline, id, false) });
+  }
   const clips = [...state.selected.clips];
   const linked = clips.some((id) => linkOf(timeline, id) !== undefined);
   const places = clipPlaces(timeline);
