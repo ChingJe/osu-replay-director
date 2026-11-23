@@ -94,8 +94,8 @@ them (Global), the ones with the replay's mods (Same as replay) or the combinati
 ## Layout presets
 
 A **layout preset** saves a whole look: the element and sound tracks with every clip's style, options
-and place, with the cards and the colours (the tracks part is called **Elements & tracks**). The **Layouts** tab lists the built-in ones and your own, and applies one in a
-single step.
+and place, with the cards and the colours (the tracks part is called **Elements & tracks**). The
+**Layouts** tab lists the built-in ones and your own, and applies one in a single step.
 
 - **Save current as layout preset…** keeps the current look.
 - **Import layout preset…** reads an `.ordlayout` file. A preview of what it holds comes first.

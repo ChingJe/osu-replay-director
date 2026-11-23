@@ -34,7 +34,7 @@ import type { NewClip, TimelineEdit } from './timeline-edit.ts';
 
 /** `‘A’`, or `3 clips` for a label. */
 function describe(draft: Draft, ids: readonly string[]): string {
-  return ids.length === 1 ? quoted(draft, placeOf(draft, ids[0]!).clip) : `${ids.length} clips`;
+  return ids.length === 1 ? quoted(placeOf(draft, ids[0]!).clip) : `${ids.length} clips`;
 }
 
 /** Moves the clips by `delta` ms, and the one clip of a single-clip move to `toTrack`. */
@@ -54,7 +54,7 @@ export function moveClips(
   const moving = new Set([...own, ...partners]);
   // A whole link is named by one clip, not counted.
   const label = isWholeLink(draft.tl, own)
-    ? quoted(draft, placeOf(draft, own[own.length - 1]!).clip)
+    ? quoted(placeOf(draft, own[own.length - 1]!).clip)
     : describe(draft, own);
   let destination: VideoTrack | AudioTrack | null = null;
   for (const id of moving) {
@@ -85,7 +85,7 @@ export function moveClips(
         draft,
         clip,
         role,
-        `would run into ${quoted(draft, blocker)}${role === 'own' ? ` (on ${onTrack})` : ''}`,
+        `would run into ${quoted(blocker)}${role === 'own' ? ` (on ${onTrack})` : ''}`,
       );
     }
   }
@@ -161,5 +161,5 @@ export function pushClip(draft: Draft, trackId: string, input: NewClip): AnyClip
 /** Adds a clip to a track. */
 export function addClip(draft: Draft, trackId: string, input: NewClip): Outcome {
   const clip = pushClip(draft, trackId, input);
-  return { label: `Add ${clipName(draft, clip)}`, select: [clip.id] };
+  return { label: `Add ${clipName(clip)}`, select: [clip.id] };
 }

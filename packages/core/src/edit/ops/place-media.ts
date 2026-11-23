@@ -82,7 +82,7 @@ const STRUCTURE_TRACKS: Readonly<Partial<Record<MediaSort, string>>> = {
  * Whether `track` holds a clip of `sort`; so does the empty track a new time line has for it (the
  * Cards track after its last card was deleted, say), which is where such a clip belongs.
  */
-function holds(_draft: Draft, track: Readonly<AnyTrack>, sort: MediaSort): boolean {
+function holds(track: Readonly<AnyTrack>, sort: MediaSort): boolean {
   // The beatmap's video track is told by its flag; no other sort is put on it (its clip is of
   // an element, like the user's pictures, but it stays under the play).
   const beatmapVideo = isBeatmapVideoTrack(track);
@@ -124,22 +124,22 @@ function newVideoIndex(draft: Draft, sort: MediaSort): number {
     for (let i = list.length - 1; i >= 0; i--) if (match(list[i]!)) return i;
     return -1;
   };
-  const same = top((track) => holds(draft, track, sort));
+  const same = top((track) => holds(track, sort));
   if (same >= 0 && sort !== 'beatmapVideo') return outsideGroups(list, same + 1);
   if (sort === 'background') return 0;
   // Right above the background, under the play.
   if (sort === 'beatmapVideo') {
-    return outsideGroups(list, top((track) => holds(draft, track, 'background')) + 1);
+    return outsideGroups(list, top((track) => holds(track, 'background')) + 1);
   }
   // The user's own pictures go on top, where a new project has its overlays.
   if (sort === 'overlay') return outsideGroups(list, list.length);
   if (sort === 'playfield')
-    return outsideGroups(list, top((track) => holds(draft, track, 'background')) + 1);
+    return outsideGroups(list, top((track) => holds(track, 'background')) + 1);
   const own = (clip: Readonly<VideoClip & { kind: 'element' }>): boolean =>
     elementCategory(clip) !== 'overlays';
   // Over the background and the play and what is drawn from the replay, never under the background.
   const under = Math.max(
-    top((track) => holds(draft, track, 'background')),
+    top((track) => holds(track, 'background')),
     top((track) =>
       track.clips.some(
         (clip) => clip.kind === 'playfield' || (clip.kind === 'element' && own(clip)),
@@ -154,13 +154,13 @@ function newAudioIndex(draft: Draft, sort: MediaSort): number {
   const list = draft.tl.audio;
   let last = -1;
   list.forEach((track, index) => {
-    if (holds(draft, track, sort)) last = index;
+    if (holds(track, sort)) last = index;
   });
   return outsideGroups(list, last < 0 ? list.length : last + 1);
 }
 
 /** The sort of a clip to place. */
-function sortOf(_draft: Draft, clip: NewClip): MediaSort {
+function sortOf(clip: NewClip): MediaSort {
   const sort = mediaSortOf(standIn(clip));
   // Only the clips of media are placed, and every one of those has a sort.
   if (sort === null) refuse('That clip is no media');
@@ -192,16 +192,14 @@ function existingTrack(draft: Draft, group: PlaceGroup, pointed: string | null):
   const fits = (track: AnyTrack): boolean => !track.locked && freeAt(draft, track, from, to);
   const target = pointed === null ? undefined : list.find((track) => track.id === pointed);
   if (target !== undefined && fits(target)) return target;
-  const sort = group.sort ?? sortOf(draft, group.clips[0]!);
+  const sort = group.sort ?? sortOf(group.clips[0]!);
   const order = group.lane === 'video' ? [...list].reverse() : [...list];
-  return order.find((track) => holds(draft, track, sort) && fits(track)) ?? null;
+  return order.find((track) => holds(track, sort) && fits(track)) ?? null;
 }
 
 /** What a picture or video clip is called: its type's name (Picture, Video). */
-function nameOf(draft: Draft, clip: NewClip): string {
-  return clip.kind === 'element'
-    ? ELEMENT_TYPE_INFO[clip.type].name
-    : clipName(draft, standIn(clip));
+function nameOf(clip: NewClip): string {
+  return clip.kind === 'element' ? ELEMENT_TYPE_INFO[clip.type].name : clipName(standIn(clip));
 }
 
 /** A new track for the clips of `group`, named as its sort says (or after its element). */
@@ -210,7 +208,7 @@ function newTrack(
   group: PlaceGroup,
   rules: Readonly<ProjectMediaParams['rules']>,
 ): AnyTrack {
-  const sort = group.sort ?? sortOf(draft, group.clips[0]!);
+  const sort = group.sort ?? sortOf(group.clips[0]!);
   const index = group.lane === 'video' ? newVideoIndex(draft, sort) : newAudioIndex(draft, sort);
   const made = addTrack(draft, { op: 'addTrack', kind: group.lane, index, group: null });
   const id = made.select![0]!;
@@ -224,7 +222,7 @@ function newTrack(
     track.stems = { ...rules.mix.gameplay.stems };
   }
   if (fixed !== null) track.name = fixed;
-  else if (group.lane === 'video') track.name = nameOf(draft, group.clips[0]!);
+  else if (group.lane === 'video') track.name = nameOf(group.clips[0]!);
   return track;
 }
 
@@ -240,7 +238,7 @@ interface Made {
  * clips of each sound track. A file's clips end by the longest video at the latest; a file after
  * that is left out (the first has to fit).
  */
-function fileGroups(_draft: Draft, files: readonly FileItem[], at: number): Made {
+function fileGroups(files: readonly FileItem[], at: number): Made {
   const video: { clips: NewClip[]; owners: number[] } = { clips: [], owners: [] };
   const audio: { clips: NewClip[]; owners: number[]; stream: number }[] = [];
   let cursor = at;
@@ -304,9 +302,9 @@ function groupsOf(
   const { item } = edit;
   if (item.kind === 'row') {
     if (item.items.length === 0) refuse('There is no file to place');
-    return fileGroups(draft, item.items, at);
+    return fileGroups(item.items, at);
   }
-  if (item.kind !== 'project') return fileGroups(draft, [item], at);
+  if (item.kind !== 'project') return fileGroups([item], at);
   const made = projectMediaClips(item.item, draft.tl, draft.ctx.facts, edit.params, at);
   if (made === null) return null;
   const groups: PlaceGroup[] = [];
@@ -322,11 +320,11 @@ function groupsOf(
 }
 
 /** What a placed item is called in the label of the step. */
-function itemName(draft: Draft, item: MediaItem, first: NewClip): string {
+function itemName(item: MediaItem, first: NewClip): string {
   if (item.kind === 'project') return PROJECT_MEDIA_NAMES[item.item];
   if (item.kind === 'row') return `${item.items.length} files`;
   if (item.kind === 'sound') return item.asset.name;
-  return nameOf(draft, first);
+  return nameOf(first);
 }
 
 /**
@@ -405,7 +403,7 @@ export function placeMedia(
   if (linked) sortLinks(draft);
   const first = made.groups.find((group) => group.lane === 'video') ?? made.groups[0]!;
   return {
-    label: `Add ${itemName(draft, edit.item, first.clips[0]!)} to ${notes.where.join(' and ')}`,
+    label: `Add ${itemName(edit.item, first.clips[0]!)} to ${notes.where.join(' and ')}`,
     // The project's own media select all they placed; a file selects its first clip (the picture).
     select:
       edit.item.kind === 'project'

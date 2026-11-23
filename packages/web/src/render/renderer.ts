@@ -47,7 +47,7 @@ import { PlayLook } from './play-look.ts';
 import type { FrameLayout } from './hud/element.ts';
 import { ElementLayers } from './hud/element-layers.ts';
 import { Hud, defaultVideoLook } from './hud/hud.ts';
-import type { DrawnElement } from './hud/hud.ts';
+import type { DrawnPart } from './hud/hud.ts';
 import { OUTPUT_FRAME, computeLayout, fitFrame, playfieldBox } from './layout.ts';
 import type { FrameFit, FrameSize, Layout } from './layout.ts';
 import { aliveRange, followPointLifetimes, isAlive, objectLifetimes } from './lifetime.ts';
@@ -345,7 +345,7 @@ export class GameRenderer {
   /**
    * What each look is drawn as now (see `Hud.drawn`), and the playfield as the frame has it now.
    */
-  drawnElements(): DrawnElement[] {
+  drawnElements(): DrawnPart[] {
     return [
       ...this.hud.drawn(this.layout),
       { id: 'playfield', visible: true, box: playfieldBox(this.layout), rotation: 0, opacity: 1 },

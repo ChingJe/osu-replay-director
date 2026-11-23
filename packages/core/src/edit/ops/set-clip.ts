@@ -48,7 +48,7 @@ function followFade(
     const partner = place.clip;
     if (place.track.locked) {
       refuse(
-        `${quoted(draft, partner)} is linked to this clip, but ${trackLabel(draft.tl, place.track)} is locked, so its fade cannot follow. Unlock it, unlink the fades, or hold Alt to change only this clip.`,
+        `${quoted(partner)} is linked to this clip, but ${trackLabel(draft.tl, place.track)} is locked, so its fade cannot follow. Unlock it, unlink the fades, or hold Alt to change only this clip.`,
       );
     }
     // The partner holds as much of the fade as fits beside its other one (it can be a little
@@ -69,7 +69,7 @@ export function setClip(
   const fields = Object.entries(edit.patch).filter(([, value]) => value !== undefined);
   if (fields.length === 0) refuse('Nothing to change');
   const { clip } = touch(draft, edit.clip, 'own');
-  const before = quoted(draft, clip);
+  const before = quoted(clip);
   const only = (kind: string, ok: boolean, field: string): void => {
     if (!ok) refuse(`${before} is not ${kind}, so it has no ${fieldName(field)}`);
   };

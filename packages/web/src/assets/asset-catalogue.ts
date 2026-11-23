@@ -249,7 +249,7 @@ export function layoutAssets(
 }
 
 /**
- * The files `parts` name (the layout's, the saved sound tracks' and the thumbnail's), as a style
+ * The files `parts` name (the saved element clips', the saved sound tracks' and the thumbnail's), as a style
  * layout preset lists them (with their sizes, and whether the file is packed or, being too large for
  * a layout preset file, or left out by the user, only named: `planPacking`); null when one is not in the library (the layout preset
  * cannot be saved then).

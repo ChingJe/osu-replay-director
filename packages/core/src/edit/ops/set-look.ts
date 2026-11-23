@@ -9,9 +9,9 @@ import { resizedInPlace } from '../../layout/resolution.ts';
 import { isLeaderboardFilterKey } from '../../style-pack/leaderboard-filter-options.ts';
 import { acceptsValue, defaultOptions } from '../../styles/option-schema.ts';
 import type { OptionValue } from '../../styles/option-schema.ts';
-import { elementClipFile } from '../element-look.ts';
+import { linkedSoundsOf } from '../element-look.ts';
 import type { ElementClip } from '../edit-timeline.ts';
-import { clipName, listed, partnersOf, placeOf, refuse, touch } from './draft.ts';
+import { clipName, listed, placeOf, refuse, touch } from './draft.ts';
 import type { Draft } from './draft.ts';
 import type { Outcome } from './outcome.ts';
 import type { TimelineEdit } from './timeline-edit.ts';
@@ -21,13 +21,13 @@ type SetLook = Extract<TimelineEdit, { op: 'setLook' }>;
 /** The element clip `id`; refuses any other clip. */
 function elementClipOf(draft: Draft, id: string): ElementClip {
   const { clip } = placeOf(draft, id);
-  if (clip.kind !== 'element') refuse(`${clipName(draft, clip)} has no look to change`);
+  if (clip.kind !== 'element') refuse(`${clipName(clip)} has no look to change`);
   return clip;
 }
 
 /** What a step is called after the clips it changes: the clip's name, or the count. */
-function subject(draft: Draft, clips: readonly ElementClip[]): string {
-  return clips.length === 1 ? clipName(draft, clips[0]!) : `${clips.length} clips`;
+function subject(clips: readonly ElementClip[]): string {
+  return clips.length === 1 ? clipName(clips[0]!) : `${clips.length} clips`;
 }
 
 /**
@@ -67,19 +67,10 @@ function setStyle(draft: Draft, clip: ElementClip, styleId: string): void {
   clip.styleId = styleId;
 }
 
-/** The sound clips linked to video clip `clip` that play the file it shows. */
-function soundsOfVideo(draft: Draft, clip: Readonly<ElementClip>) {
-  const file = elementClipFile(clip, draft.ctx.styles);
-  return partnersOf(draft, clip.id).flatMap((id) => {
-    const partner = placeOf(draft, id).clip;
-    return partner.kind === 'media' && partner.source.asset.sha256 === file ? [partner] : [];
-  });
-}
-
 export function setLook(draft: Draft, edit: SetLook): Outcome {
   const clips = listed(draft, edit.clips).map((id) => elementClipOf(draft, id));
   for (const clip of clips) touch(draft, clip.id);
-  const name = subject(draft, clips);
+  const name = subject(clips);
   if ('styleId' in edit) {
     for (const clip of clips) setStyle(draft, clip, edit.styleId);
     return { label: `Style of ${name}` };
@@ -97,7 +88,7 @@ export function setLook(draft: Draft, edit: SetLook): Outcome {
     clip.options = { ...clip.options, [key]: value };
     changed++;
     if (clip.type === 'video' && key === 'loop' && typeof value === 'boolean') {
-      for (const sound of soundsOfVideo(draft, clip)) {
+      for (const sound of linkedSoundsOf(draft.tl, clip, draft.ctx.styles)) {
         touch(draft, sound.id, 'partner');
         sound.loop = value;
       }

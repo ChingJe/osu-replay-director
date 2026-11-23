@@ -10,7 +10,7 @@ import type { TimelineEdit } from '@ord/core/edit';
 import type { TimelineRange } from '../playback/timeline-range.ts';
 import type { PlaybackSession } from '../playback/session.ts';
 import { liveTextValues } from '../render/hud/live-text.ts';
-import type { DrawnElement } from '../render/hud/hud.ts';
+import type { DrawnPart } from '../render/hud/hud.ts';
 
 /** How often Auto was generated again in the playback (a change of its cursor), and the latest frames. */
 export interface AutoGenerations {
@@ -34,7 +34,7 @@ export function exposePlaybackHook(
   range: TimelineRange,
   beatmap: ProcessedBeatmap,
   gains: () => { master: number; music: number; effects: number },
-  elements: () => readonly DrawnElement[],
+  elements: () => readonly DrawnPart[],
   signal: AbortSignal,
 ): void {
   if (!__ORD_TEST_HOOKS__) return;

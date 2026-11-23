@@ -93,7 +93,7 @@ export class PlanSource {
     return this.planned(ms).plan;
   }
 
-  /** Where the frame at video time `ms` puts the playfield (`playfieldOfPlan`); null where the layout's place stands. */
+  /** Where the frame at video time `ms` puts the playfield (`playfieldOfPlan`); null where the playfield's own place stands. */
   playfieldAt(ms: number): LayoutRect | null {
     const plan = this.planned(ms).plan;
     return plan === null ? null : playfieldOfPlan(plan, this.resolvedRects());

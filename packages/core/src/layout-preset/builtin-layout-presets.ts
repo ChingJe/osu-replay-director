@@ -37,7 +37,7 @@ import type { BuiltinTrackEntry } from './builtin-tracks.ts';
 import type { LayoutPresetTracks } from '../edit/preset-tracks.ts';
 import type { OptionValues } from '../styles/option-schema.ts';
 
-/** An element of a preset: the track id is the type's name in kebab-case unless given. */
+/** An element of a preset: the id of its track (kebab-case), its type and style, and its box. */
 function element(
   id: string,
   type: BuiltinTrackEntry['type'],

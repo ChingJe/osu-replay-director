@@ -1,5 +1,5 @@
 /**
- * The files the time line's media sound clips play (a video element's sound, a sound clip's
+ * The files the time line's media sound clips play (a video clip's sound, a sound clip's
  * file), as the mix plan takes them, with their sound ready for the mixer. A sound file (MP3,
  * Ogg, WAV, FLAC) is fetched and decoded whole, at the export's sample rate, its length that of
  * the decoded sound. A container file (a video, and later MOV, MKV and M4A) is opened as a
@@ -101,7 +101,7 @@ export function closeMedia(cache: MediaDecodeCache): void {
   cache.clear();
 }
 
-/** What the mix plan takes of the media sound clips (`MixSources.files`, `MixSources.mediaGain`), and their sound. */
+/** What the mix plan takes of the media sound clips (`MixSources.files`), and their sound. */
 export interface MixedMedia {
   /** By the track's `mediaKey`: the key of its sound in `sounds`, and the file's duration, ms. */
   readonly files: Map<string, { sample: string; durationMs: number }>;
@@ -109,8 +109,6 @@ export interface MixedMedia {
   readonly sounds: Map<string, MixSound>;
   /** What keeps the sound of a file the plan plays from being played, as sentences for the user (empty when nothing does). */
   readonly problems: readonly string[];
-  /** The base volume of a media clip, linear: a video element's volume option; 1 for a sound clip. */
-  gainOf(clipId: string): number;
   /**
    * Fills the sparse sounds with the windows the cues of the plans of `needs` play between their
    * video times `from` and `to` (ms) and, with `trim`, lets go of those that none of them needs
@@ -241,7 +239,6 @@ export async function mixMediaOf(
     files,
     sounds,
     problems,
-    gainOf: () => 1,
     async ready(needs, listener, trim = true) {
       for (const [key, file] of filling) {
         const sound = file.sound as SparsePcm;

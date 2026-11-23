@@ -44,7 +44,7 @@ describe('the preview’s loudness normalisation', () => {
       frameMs: 1000 / 60,
       offline: new Set(),
       sounds: sounds(),
-      media: { files: new Map(), gainOf: () => 1 },
+      media: { files: new Map() },
       solo: { preview: false, tracks: new Set() },
       range: null,
     });

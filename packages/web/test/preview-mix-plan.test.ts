@@ -45,7 +45,7 @@ function input(range: MixPlanInput['range']): MixPlanInput {
     frameMs: 1000 / 60,
     offline: new Set(),
     sounds: sounds(),
-    media: { files: new Map(), gainOf: () => 1 },
+    media: { files: new Map() },
     solo: { preview: true, tracks: new Set() },
     range,
   };

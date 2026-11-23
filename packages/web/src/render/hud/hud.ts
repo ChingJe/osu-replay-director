@@ -40,7 +40,7 @@ import type { Placement } from './placement.ts';
 import { widgetColours } from './widget.ts';
 
 /** A look as the HUD draws it now (`Hud.drawn`). */
-export interface DrawnElement {
+export interface DrawnPart {
   /** The look's key. */
   readonly id: string;
   readonly visible: boolean;
@@ -293,7 +293,7 @@ export class Hud {
   }
 
   /** What each part is drawn as now: its box (where the time line puts it), whether it shows, its turn (degrees) and its opacity. */
-  drawn(frame: Layout): DrawnElement[] {
+  drawn(frame: Layout): DrawnPart[] {
     return this.parts.map((placed) => {
       const { shown } = placed;
       return {

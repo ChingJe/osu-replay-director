@@ -21,9 +21,9 @@ import type { Outcome } from './outcome.ts';
 
 /** `‘A’`, `‘A’ and ‘B’`, or `3 clips`. */
 function describe(draft: Draft, ids: readonly string[]): string {
-  if (ids.length === 1) return quoted(draft, placeOf(draft, ids[0]!).clip);
+  if (ids.length === 1) return quoted(placeOf(draft, ids[0]!).clip);
   if (ids.length === 2) {
-    return `${quoted(draft, placeOf(draft, ids[0]!).clip)} and ${quoted(draft, placeOf(draft, ids[1]!).clip)}`;
+    return `${quoted(placeOf(draft, ids[0]!).clip)} and ${quoted(placeOf(draft, ids[1]!).clip)}`;
   }
   return `${ids.length} clips`;
 }
@@ -67,7 +67,7 @@ export function unlinkClips(draft: Draft, ids: readonly string[]): Outcome {
   if (linked.length === 0) {
     refuse(
       own.length === 1
-        ? `${quoted(draft, placeOf(draft, own[0]!).clip)} is not linked`
+        ? `${quoted(placeOf(draft, own[0]!).clip)} is not linked`
         : 'None of the selected clips is linked',
     );
   }

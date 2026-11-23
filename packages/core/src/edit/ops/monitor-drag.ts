@@ -48,7 +48,7 @@ function boxOf(draft: Draft, clip: Readonly<VideoClip>): LayoutRect {
   const rect = draft.ctx.resolvedRects.get(
     clip.kind === 'element' ? elementLookKey(clip) : 'playfield',
   );
-  if (rect === undefined) refuse(`${quoted(draft, clip)} has no place on the picture to drag from`);
+  if (rect === undefined) refuse(`${quoted(clip)} has no place on the picture to drag from`);
   return rect;
 }
 
@@ -101,22 +101,20 @@ export function monitorDrag(
 ): Outcome {
   const ids = listed(draft, edit.clips);
   const free = ids.filter((id) => !placeOf(draft, id).track.locked);
-  if (free.length === 0)
-    refuse(`${quoted(draft, placeOf(draft, ids[0]!).clip)} is on a locked track`);
+  if (free.length === 0) refuse(`${quoted(placeOf(draft, ids[0]!).clip)} is on a locked track`);
   const at = snap(draft, edit.at);
   const dragged: Dragged[] = [];
   for (const id of free) {
     const { clip, track } = touch(draft, id, 'own');
     if (clip.kind === 'gameplayAudio' || !('transform' in clip) || track.kind !== 'video')
-      refuse(`${quoted(draft, clip)} is not on the picture`);
+      refuse(`${quoted(clip)} is not on the picture`);
     if (at < clip.start - TIME_EPSILON || at > endOf(draft, clip) + TIME_EPSILON) {
-      refuse(`Move the playhead onto ${quoted(draft, clip)} to drag it`);
+      refuse(`Move the playhead onto ${quoted(clip)} to drag it`);
     }
     dragged.push({ clip, rel: at - clip.start });
   }
   for (const entry of dragged) dragClip(draft, entry, edit.drag);
-  const what =
-    free.length === 1 ? quoted(draft, placeOf(draft, free[0]!).clip) : `${free.length} clips`;
+  const what = free.length === 1 ? quoted(placeOf(draft, free[0]!).clip) : `${free.length} clips`;
   return {
     label: `${edit.drag.kind === 'move' ? 'Move' : 'Scale'} ${what} on the picture`,
     select: free,

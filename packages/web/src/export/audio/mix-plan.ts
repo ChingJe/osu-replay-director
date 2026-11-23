@@ -18,8 +18,7 @@
  *   start and stop, inside the part that sounds.
  *
  * Volumes: the schedule's levels (the time line's own: clips, tracks, master) × the
- * stems; a sample's own volume for the hit sounds and skin sounds; a video element's sound × its
- * own volume (the caller's `gainOf`). The volumes of the player's sliders are not applied: the mix
+ * stems; a sample's own volume for the hit sounds and skin sounds. The volumes of the player's sliders are not applied: the mix
  * is the project's.
  */
 
@@ -57,8 +56,6 @@ export interface MixSources {
    * and the file's duration, ms (where a looping file's time wraps). A track without one is silent.
    */
   files: ReadonlyMap<string, { sample: string; durationMs: number }>;
-  /** The base volume of a media clip, linear (a video element's volume option; 1 for a sound clip). */
-  mediaGain(clipId: string): number;
 }
 
 /** `level` times each of `extra` (the constants multiplied, the curves after its own). */
@@ -185,11 +182,7 @@ function planMedia(
     speed: item.speed,
     keepPitch: item.keepPitch,
     ...(item.loop && file.durationMs > 0 ? { period: file.durationMs } : {}),
-    level: scaled(
-      item.level,
-      { constant: sources.mediaGain(item.clipId), curves: [] },
-      { constant: 1, curves: [edges] },
-    ),
+    level: scaled(item.level, { constant: 1, curves: [] }, { constant: 1, curves: [edges] }),
   };
 }
 

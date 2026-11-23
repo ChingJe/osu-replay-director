@@ -2,7 +2,7 @@
  * Makes the playback's leaderboard follow the project's time line while the studio edits it: when
  * the order or the mods filter of the leaderboard changes, the leaderboard is loaded again
  * (`WidgetFeed.reloadLeaderboard`) shortly after the last change, without reopening the
- * playback. What is compared is what the feed shows, not what the layout asked last: a load that
+ * playback. What is compared is what the feed shows, not what the time line asked last: a load that
  * was dropped (no playback yet) or failed is tried again at the next change, and a playback
  * opened with another time line is brought to the studio's.
  */

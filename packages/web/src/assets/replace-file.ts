@@ -9,7 +9,7 @@
 
 import { SOUND_TYPES, VIDEO_TYPES } from '@ord/core';
 import type { AssetRef, AssetType } from '@ord/core';
-import { elementClipFile, linkOf } from '@ord/core/edit';
+import { elementClipFile, elementFileOption, linkOf } from '@ord/core/edit';
 import type { EditTimeline, ElementClip } from '@ord/core/edit';
 import { currentStyles } from '../render/pack/installed-packs.ts';
 
@@ -20,19 +20,9 @@ export function replacementTypes(type: AssetType): readonly AssetType[] {
   return ['png', 'jpeg', 'webp', 'gif'];
 }
 
-/** The key of the option of `clip`'s style that chooses its file; undefined for a clip without one. */
-function fileOptionKey(clip: Readonly<ElementClip>): string | undefined {
-  return currentStyles()
-    .get(clip.styleId)
-    ?.options.find((option) => option.kind === 'asset')?.key;
-}
-
 /** The kinds of file that can replace the file of element clip `clip`; null for a clip without one. */
 export function clipFileTypes(clip: Readonly<ElementClip>): readonly AssetType[] | null {
-  const spec = currentStyles()
-    .get(clip.styleId)
-    ?.options.find((option) => option.kind === 'asset');
-  return spec?.kind === 'asset' ? spec.types : null;
+  return elementFileOption(clip, currentStyles())?.types ?? null;
 }
 
 /**
@@ -70,7 +60,7 @@ export function replaceClipFile(
     const found = track.clips.find((entry) => entry.id === clipId);
     if (found?.kind === 'element') clip = found;
   }
-  const key = clip === undefined ? undefined : fileOptionKey(clip);
+  const key = clip === undefined ? undefined : elementFileOption(clip, currentStyles())?.key;
   const from = clip === undefined ? null : elementClipFile(clip, currentStyles());
   if (clip === undefined || key === undefined || from === null) return null;
   const linked = new Set(linkOf(timeline, clipId)?.clips ?? []);

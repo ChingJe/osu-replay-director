@@ -65,7 +65,7 @@ export interface SoundCue extends Metered {
   readonly rate?: number | GainCurve;
 }
 
-/** A stretch of a file's sound in the video (a video element's sound, a sound clip). */
+/** A stretch of a file's sound in the video (a video's sound, a sound clip). */
 export interface MediaCue extends Metered {
   /** Where it starts and how long it plays, video ms. */
   readonly at: number;

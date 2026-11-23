@@ -81,14 +81,13 @@ export function setProperty(
   edit: { clip: string; property: TransformProperty; at: number | null; value: unknown },
 ): Outcome {
   const { clip } = touch(draft, edit.clip, 'own');
-  if (!('transform' in clip))
-    refuse(`${quoted(draft, clip)} has no ${fieldName(edit.property)} to set`);
+  if (!('transform' in clip)) refuse(`${quoted(clip)} has no ${fieldName(edit.property)} to set`);
   const animated = clip.transform[edit.property] as AnyAnimated;
   const value = validValue(edit.property, edit.value);
   if (edit.at === null || keysOf(animated).length === 0) {
     if (edit.at === null && keysOf(animated).length > 0) {
       refuse(
-        `${fieldName(edit.property)} of ${quoted(draft, clip)} has keyframes: set it at a time instead`,
+        `${fieldName(edit.property)} of ${quoted(clip)} has keyframes: set it at a time instead`,
       );
     }
     (animated as Animated<Value>).value = value;
@@ -96,13 +95,13 @@ export function setProperty(
     const time = snap(draft, edit.at);
     if (time < clip.start - TIME_EPSILON || time > endOf(draft, clip) + TIME_EPSILON) {
       refuse(
-        `Move the playhead onto ${quoted(draft, clip)} to change its animated ${fieldName(edit.property)}`,
+        `Move the playhead onto ${quoted(clip)} to change its animated ${fieldName(edit.property)}`,
       );
     }
     writeValue(animated, time - clip.start, value);
   }
   return {
-    label: `Set ${fieldName(edit.property)} of ${quoted(draft, clip)}`,
+    label: `Set ${fieldName(edit.property)} of ${quoted(clip)}`,
     select: [edit.clip],
   };
 }
@@ -171,7 +170,7 @@ export function keyframe(
 ): Outcome {
   const { clip } = touch(draft, edit.clip, 'own');
   if (!('transform' in clip))
-    refuse(`${quoted(draft, clip)} has no ${fieldName(edit.property)} to animate`);
+    refuse(`${quoted(clip)} has no ${fieldName(edit.property)} to animate`);
   const label = applyKeyAction(
     draft,
     clip.transform[edit.property] as AnyAnimated,
@@ -179,7 +178,7 @@ export function keyframe(
     clip.start,
     edit.action,
   );
-  return { label: `${label} of ${quoted(draft, clip)}`, select: [edit.clip] };
+  return { label: `${label} of ${quoted(clip)}`, select: [edit.clip] };
 }
 
 /** An audio clip's volume line: add, remove or move a point. */
@@ -188,7 +187,7 @@ export function volumePoint(
   edit: { clip: string; action: VolumePointAction },
 ): Outcome {
   const { clip } = touch(draft, edit.clip, 'own');
-  if (!('volume' in clip)) refuse(`${quoted(draft, clip)} has no volume line`);
+  if (!('volume' in clip)) refuse(`${quoted(clip)} has no volume line`);
   const points = clip.volume;
   const checkPoint = (at: number, db: number): void => {
     const { min, max } = VOLUME_LIMITS.gain;
@@ -234,5 +233,5 @@ export function volumePoint(
     }
   }
   points.sort((a, b) => a.at - b.at);
-  return { label: `${label} of ${quoted(draft, clip)}`, select: [edit.clip] };
+  return { label: `${label} of ${quoted(clip)}`, select: [edit.clip] };
 }

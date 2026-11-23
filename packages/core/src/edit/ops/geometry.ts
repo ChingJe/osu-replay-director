@@ -17,10 +17,10 @@ export type Role = 'own' | 'partner';
 
 /** Refuses with a message about `clip`; a partner's names the clip's track and says how to go on. */
 export function refuseClip(draft: Draft, clip: Readonly<AnyClip>, role: Role, text: string): never {
-  if (role === 'own') refuse(`${quoted(draft, clip)} ${text}`);
+  if (role === 'own') refuse(`${quoted(clip)} ${text}`);
   const place = placeOf(draft, clip.id);
   refuse(
-    `${quoted(draft, clip)} (linked, on ${trackLabel(draft.tl, place.track)}) ${text}. Unlink it or make room first.`,
+    `${quoted(clip)} (linked, on ${trackLabel(draft.tl, place.track)}) ${text}. Unlink it or make room first.`,
   );
 }
 

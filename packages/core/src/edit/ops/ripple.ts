@@ -46,7 +46,7 @@ export function shiftWithPartners(
       } else if (Math.abs(other - delta) > TIME_EPSILON) {
         const clip = placeOf(draft, partner).clip;
         refuse(
-          `${quoted(draft, clip)} is linked to a clip that moves by a different amount; unlink it first`,
+          `${quoted(clip)} is linked to a clip that moves by a different amount; unlink it first`,
         );
       }
     }
@@ -109,7 +109,7 @@ export function rippleDelete(draft: Draft, ids: readonly string[], alone: boolea
           );
         }
         const problem = problemAt(draft, clip, at);
-        if (problem !== null) refuse(`Ripple delete: ${quoted(draft, clip)} ${problem}`);
+        if (problem !== null) refuse(`Ripple delete: ${quoted(clip)} ${problem}`);
       }
       if (crossing.length > 0) {
         cutAt(

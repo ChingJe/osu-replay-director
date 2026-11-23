@@ -2,7 +2,7 @@
  * The renderer behind `mix`: produces a plan's samples block after block, in blocks of any size.
  * Every output sample is the sum of the cues over it, added in the same order whatever the blocks
  * are (music cues, then sounds, each in the order they start and in plan order among those that
- * start together, then the sound of video elements in plan order), and every
+ * start together, then the sound of media files in plan order), and every
  * gain is a function of the sample's own time, so rendering in one go or in blocks gives the same
  * bits.
  */
@@ -590,7 +590,7 @@ export class MixRenderer {
   }
 
   /**
-   * The sound of video elements: frame by frame from the element's time, wrapping where a
+   * The sound of media files (a video's too): frame by frame from the clip's time, wrapping where a
    * looping video does, silent past the end of the sound.
    */
   private renderMedia(out: Stereo, first: number, end: number): void {

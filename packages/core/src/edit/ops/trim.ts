@@ -59,7 +59,7 @@ export function trimClips(draft: Draft, edit: Extract<TimelineEdit, { op: 'trim'
     }
   }
   if (pushing) shiftWithPartners(draft, shifts, new Set(parts));
-  const name = quoted(draft, placeOf(draft, own[0]!).clip);
+  const name = quoted(placeOf(draft, own[0]!).clip);
   return {
     label: pushing ? `Extend ${name} (pushes ${seconds(growth)})` : `Trim ${name}`,
     select: own,

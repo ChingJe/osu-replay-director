@@ -12,7 +12,13 @@ export { applyEdit } from './ops/apply-edit.ts';
 export { buildEditTimeline, DEFAULT_BACKGROUNDS } from './build-timeline.ts';
 export type { BackgroundDefaults, BackgroundLook } from './build-timeline.ts';
 export { resolveElementClips } from './resolve-element-clips.ts';
-export { elementClipFile, elementClipsOf, elementLookKey } from './element-look.ts';
+export {
+  elementClipFile,
+  elementClipsOf,
+  elementFileOption,
+  elementLookKey,
+  linkedVideoOf,
+} from './element-look.ts';
 export type { ElementLook } from './element-look.ts';
 export { layLayoutPresetTracks, withoutLayoutPresetTracks } from './preset-tracks-place.ts';
 export { timelineStructure } from './preset-tracks.ts';

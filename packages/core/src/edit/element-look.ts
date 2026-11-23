@@ -10,10 +10,11 @@ import { BUILTIN_STYLES } from '../style-pack/builtin-styles.ts';
 import { ELEMENT_TYPE_INFO } from '../styles/element-types.ts';
 import type { ElementType } from '../styles/element-types.ts';
 import { defaultOptions } from '../styles/option-schema.ts';
-import type { OptionValues } from '../styles/option-schema.ts';
+import type { OptionSpec, OptionValues } from '../styles/option-schema.ts';
 import { resolveStyle } from '../styles/registry.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
-import type { EditTimeline, ElementClip } from './edit-timeline.ts';
+import type { EditTimeline, ElementClip, MediaAudioClip } from './edit-timeline.ts';
+import { linkOf } from './links.ts';
 
 /** Every element clip of the time line, track by track (enabled or not). */
 export function elementClipsOf(timeline: Pick<EditTimeline, 'video'>): ElementClip[] {
@@ -49,12 +50,50 @@ export function elementClipFile(
   clip: Readonly<Pick<ElementLook, 'styleId' | 'options'>>,
   registry: StyleRegistry = BUILTIN_STYLES,
 ): string | null {
-  for (const spec of registry.get(clip.styleId)?.options ?? []) {
-    if (spec.kind !== 'asset') continue;
-    const value = clip.options[spec.key];
-    if (typeof value === 'string' && ASSET_KEY.test(value)) return value;
-  }
-  return null;
+  const value = clip.options[elementFileOption(clip, registry)?.key ?? ''];
+  return typeof value === 'string' && ASSET_KEY.test(value) ? value : null;
+}
+
+/** The option of the clip's style that chooses its file; undefined for a style without one. */
+export function elementFileOption(
+  clip: Readonly<Pick<ElementLook, 'styleId'>>,
+  registry: StyleRegistry = BUILTIN_STYLES,
+): Extract<OptionSpec, { kind: 'asset' }> | undefined {
+  const spec = registry.get(clip.styleId)?.options.find((option) => option.kind === 'asset');
+  return spec?.kind === 'asset' ? spec : undefined;
+}
+
+/** The sound clips linked to video clip `video` that play the file it shows. */
+export function linkedSoundsOf(
+  timeline: Readonly<EditTimeline>,
+  video: Readonly<ElementClip>,
+  registry: StyleRegistry = BUILTIN_STYLES,
+): MediaAudioClip[] {
+  const file = elementClipFile(video, registry);
+  const linked = new Set(linkOf(timeline, video.id)?.clips ?? []);
+  return timeline.audio.flatMap((track) =>
+    track.clips.filter(
+      (clip): clip is MediaAudioClip =>
+        clip.kind === 'media' && linked.has(clip.id) && clip.source.asset.sha256 === file,
+    ),
+  );
+}
+
+/** The video clip `sound` is linked to and plays the sound of (the same file); null for none. */
+export function linkedVideoOf(
+  timeline: Readonly<EditTimeline>,
+  sound: Readonly<MediaAudioClip>,
+  registry: StyleRegistry = BUILTIN_STYLES,
+): ElementClip | null {
+  const linked = new Set(linkOf(timeline, sound.id)?.clips ?? []);
+  return (
+    elementClipsOf(timeline).find(
+      (clip) =>
+        clip.type === 'video' &&
+        linked.has(clip.id) &&
+        elementClipFile(clip, registry) === sound.source.asset.sha256,
+    ) ?? null
+  );
 }
 
 /**
@@ -62,7 +101,7 @@ export function elementClipFile(
  * in a style of the skin), the built-in info elements, and what the user adds (text, pictures and
  * videos).
  */
-export const ELEMENT_CATEGORIES = ['skinHud', 'widgets', 'overlays'] as const;
+const ELEMENT_CATEGORIES = ['skinHud', 'widgets', 'overlays'] as const;
 export type ElementCategory = (typeof ELEMENT_CATEGORIES)[number];
 
 /** A look's category: `overlays` for the kinds the user adds, `skinHud` when its style draws the skin's, else `widgets`. */

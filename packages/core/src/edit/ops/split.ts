@@ -234,7 +234,7 @@ export function splitClips(
       }
     }
   }
-  const first = quoted(draft, placeOf(draft, targets[0]!).clip);
+  const first = quoted(placeOf(draft, targets[0]!).clip);
   const rights = cutAt(draft, targets, partnerCuts, at);
   return {
     label: `Split ${targets.length > 1 ? `${targets.length} clips` : first} at ${seconds(at)}`,
@@ -243,12 +243,12 @@ export function splitClips(
 }
 
 /** What is said of a clip that `splitAll` leaves whole. */
-function leftWhole(draft: Draft, clip: Readonly<AnyClip>, problem: string): string {
+function leftWhole(clip: Readonly<AnyClip>, problem: string): string {
   if (clip.kind === 'fail') return 'the failure effect is one piece and was left whole';
   if (clip.kind === 'gameplayAudio' && clip.part === 'fail') {
     return 'the failure sound is one piece and was left whole';
   }
-  return `${quoted(draft, clip)} ${problem} and was left whole`;
+  return `${quoted(clip)} ${problem} and was left whole`;
 }
 
 /**
@@ -271,7 +271,7 @@ export function splitAll(draft: Draft, rawAt: number): Outcome {
         cuts.push(clip.id);
         tracks.add(track.id);
       } else {
-        notes.add(leftWhole(draft, clip, problem));
+        notes.add(leftWhole(clip, problem));
       }
     }
   }

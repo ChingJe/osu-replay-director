@@ -27,7 +27,8 @@ function inPointOf(clip: Readonly<SpeedClip>): number {
 function fileLimit(draft: Draft, clip: Readonly<SpeedClip>): number | undefined {
   const loops = clip.kind === 'media' ? clip.loop : clip.options.loop === true;
   if (loops) return undefined;
-  const hash = clip.kind === 'media' ? clip.source.asset.sha256 : elementClipFile(clip, draft.ctx.styles);
+  const hash =
+    clip.kind === 'media' ? clip.source.asset.sha256 : elementClipFile(clip, draft.ctx.styles);
   return hash === null ? undefined : draft.ctx.mediaLengths.get(hash);
 }
 
@@ -51,7 +52,7 @@ function unitsOf(draft: Draft, ids: readonly string[], alone: boolean): SpeedCli
     if (seen.has(id)) continue;
     const own = placeOf(draft, id).clip;
     if (!hasSpeed(own)) {
-      refuse(`${quoted(draft, own)} has no speed: ${noSpeedReason(own)}`);
+      refuse(`${quoted(own)} has no speed: ${noSpeedReason(own)}`);
     }
     const unit: SpeedClip[] = [own];
     seen.add(id);
@@ -135,9 +136,7 @@ export function setClipSpeed(
       length = Math.min(length, Math.max(cap, clip.duration));
     }
     if (length < MIN_CLIP_MS - TIME_EPSILON) {
-      refuse(
-        `${quoted(draft, first!)} would be shorter than ${seconds(MIN_CLIP_MS)} at that speed`,
-      );
+      refuse(`${quoted(first!)} would be shorter than ${seconds(MIN_CLIP_MS)} at that speed`);
     }
     if (length < asked - TIME_EPSILON) cutShort = true;
     for (const clip of unit) {
@@ -153,7 +152,7 @@ export function setClipSpeed(
     }
   }
   if (!changed) refuse('Nothing to change');
-  const name = quoted(draft, placeOf(draft, own[0]!).clip);
+  const name = quoted(placeOf(draft, own[0]!).clip);
   return {
     label: `Speed ${percent(speed)} ${name}`,
     select: own,

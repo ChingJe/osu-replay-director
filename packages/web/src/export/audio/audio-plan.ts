@@ -70,7 +70,7 @@ export interface MixPlanInput {
   /** The hashes of the files the library lacks: their clips are silent. */
   readonly offline: ReadonlySet<string>;
   readonly sounds: PlaySounds;
-  readonly media: Pick<MixedMedia, 'files' | 'gainOf'>;
+  readonly media: Pick<MixedMedia, 'files'>;
   /** Preview: the user's solo applies. The export never has it. */
   readonly solo: { readonly preview: boolean; readonly tracks: ReadonlySet<string> };
   /** Only video ms `[start, end)`, as time 0 on; null for the whole video. */
@@ -95,6 +95,5 @@ export function mixPlanOf(input: MixPlanInput): MixPlan {
     speed: sounds.speed,
     failSound: sounds.failSound,
     files: input.media.files,
-    mediaGain: input.media.gainOf,
   });
 }

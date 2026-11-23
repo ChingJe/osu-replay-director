@@ -1,5 +1,5 @@
 /**
- * A small static preview for the layout picker: each element's box in a miniature frame. It is
+ * A small static preview for the layout picker: each element track's box in a miniature frame. It is
  * a drawing of the idea, not a render.
  */
 

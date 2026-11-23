@@ -41,7 +41,7 @@ export function setLinkFades(
   if (link === undefined) refuse(`There is no link ${edit.link}`);
   if (!link.clips.includes(edit.from)) refuse(`${edit.from} is not a clip of link ${edit.link}`);
   const own = placeOf(draft, edit.from).clip;
-  const name = quoted(draft, own);
+  const name = quoted(own);
   if (!edit.linked) {
     link.fadesLinked = false;
     return { label: `Unlink the fades of ${name} and its linked clips`, select: [edit.from] };

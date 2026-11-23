@@ -5,7 +5,9 @@
  */
 
 import type { AudioClip, AudioTrack, GameStems, TimelineEdit } from '@ord/core/edit';
-import { commitSoundLoop, linkedVideoOf } from '../../project/loop-link.ts';
+import { linkedVideoOf } from '@ord/core/edit';
+import { currentStyles } from '../../render/pack/installed-packs.ts';
+import { commitSoundLoop } from '../../project/loop-link.ts';
 import { createSwitch } from '../../ui/switch.ts';
 import { formRow, numberField } from '../../ui/options-form.ts';
 import { formatTenths } from '../../ui/time-format.ts';
@@ -52,7 +54,7 @@ export function soundRows(ctx: PanelContext, clip: AudioClip): HTMLElement[] {
           // The sound of a video loops with its pictures: the same step changes all of them. A
           // sound with no picture linked to it only changes itself.
           onChange: (loop) => {
-            const video = linkedVideoOf(state.timeline, clip);
+            const video = linkedVideoOf(state.timeline, clip, currentStyles());
             if (video === null) state.edit(set({ loop }));
             else commitSoundLoop(state, video, loop);
           },

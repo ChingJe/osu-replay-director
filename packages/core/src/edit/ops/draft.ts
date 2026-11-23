@@ -115,7 +115,7 @@ const SCENE_NAMES: Readonly<Record<string, string>> = {
 };
 
 /** What the time line shows for a clip: its name, else its kind's (or type's) name. */
-export function clipName(_draft: Draft, clip: Readonly<AnyClip>): string {
+export function clipName(clip: Readonly<AnyClip>): string {
   if (clip.name !== null && clip.name !== '') return clip.name;
   switch (clip.kind) {
     case 'background':
@@ -138,8 +138,8 @@ export function clipName(_draft: Draft, clip: Readonly<AnyClip>): string {
 }
 
 /** `‘Name’`: a clip's name in a message. */
-export function quoted(draft: Draft, clip: Readonly<AnyClip>): string {
-  return `‘${clipName(draft, clip)}’`;
+export function quoted(clip: Readonly<AnyClip>): string {
+  return `‘${clipName(clip)}’`;
 }
 
 /** A clip's end, video ms. */
@@ -154,7 +154,7 @@ export function touch(draft: Draft, clipId: string, role: 'own' | 'partner' = 'o
     refuse(
       role === 'own'
         ? `${trackLabel(draft.tl, place.track)} is locked`
-        : `${quoted(draft, place.clip)} is linked to a moving clip, but ${trackLabel(draft.tl, place.track)} is locked. Unlock it or unlink first.`,
+        : `${quoted(place.clip)} is linked to a moving clip, but ${trackLabel(draft.tl, place.track)} is locked. Unlock it or unlink first.`,
     );
   }
   (role === 'own' ? draft.touched : draft.partners).add(clipId);
@@ -280,8 +280,8 @@ export function verifyTracks(draft: Draft): void {
         const partner = draft.partners.has(clip.id);
         refuse(
           partner
-            ? `${quoted(draft, clip)} (linked, on ${label}) would run into the start of the video. Unlink it or make room first.`
-            : `${quoted(draft, clip)} would start before the beginning of the video`,
+            ? `${quoted(clip)} (linked, on ${label}) would run into the start of the video. Unlink it or make room first.`
+            : `${quoted(clip)} would start before the beginning of the video`,
         );
       }
       const before = index > 0 ? clips[index - 1]! : null;
@@ -290,8 +290,8 @@ export function verifyTracks(draft: Draft): void {
       const other = mover === clip ? before : clip;
       refuse(
         draft.partners.has(mover.id) && !draft.touched.has(mover.id)
-          ? `${quoted(draft, mover)} (linked, on ${label}) would run into ${quoted(draft, other)}. Unlink it or make room first.`
-          : `${quoted(draft, mover)} would run into ${quoted(draft, other)} (on ${label})`,
+          ? `${quoted(mover)} (linked, on ${label}) would run into ${quoted(other)}. Unlink it or make room first.`
+          : `${quoted(mover)} would run into ${quoted(other)} (on ${label})`,
       );
     }
   }

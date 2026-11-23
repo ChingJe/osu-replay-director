@@ -6,7 +6,8 @@ import {
 } from '@ord/core/edit';
 import type { EditTimeline, ElementClip, MediaAudioClip, TimelineEdit } from '@ord/core/edit';
 import { describe, expect, it } from 'vitest';
-import { commitSoundLoop, linkedVideoOf } from '../src/project/loop-link.ts';
+import { linkedVideoOf } from '@ord/core/edit';
+import { commitSoundLoop } from '../src/project/loop-link.ts';
 import { project as projectOver } from './monitor-fixtures.ts';
 import { editContext, newState, newTimeline } from './project-fixtures.ts';
 

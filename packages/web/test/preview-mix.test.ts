@@ -111,7 +111,6 @@ vi.mock('../src/export/audio/media-sources.ts', () => ({
     return {
       files: new Map(),
       sounds: sparse === null ? new Map() : new Map([[sparse.key, sound]]),
-      gainOf: () => 1,
       problems: decoding.problems,
       ready: async (
         needs: { plan: { start: number }; from: number; to: number }[],

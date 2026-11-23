@@ -84,7 +84,6 @@ function sources(schedule: AudioSchedule, extra: Partial<MixSources> = {}): MixS
     speed: { rate: 1.5, pitch: 1 },
     failSound: 'failsound',
     files: new Map(),
-    mediaGain: () => 1,
     ...extra,
   };
 }
@@ -275,19 +274,17 @@ describe('planMix media', () => {
   it('makes a cue for each sound track of a clip, each from its own sound', () => {
     const second = `${FILE.sha256}:1`;
     const both = new Map([...files, [second, { sample: 'file#1', durationMs: 18_000 }]]);
-    const plan = planMix(
-      sources(mediaSchedule({ streams: [0, 1] }), { files: both, mediaGain: () => 1 }),
-    );
+    const plan = planMix(sources(mediaSchedule({ streams: [0, 1] }), { files: both }));
     expect(plan.media.map((cue) => cue.sample)).toEqual(['file', 'file#1']);
     // Only the tracks whose sound the mixer has are played.
-    const first = planMix(sources(mediaSchedule({ streams: [1] }), { files, mediaGain: () => 1 }));
+    const first = planMix(sources(mediaSchedule({ streams: [1] }), { files }));
     expect(first.media).toEqual([]);
     expect(mediaKey(FILE.sha256, 0)).toBe(FILE.sha256);
     expect(mediaKey(FILE.sha256, 2)).toBe(`${FILE.sha256}:2`);
   });
 
   it('plays the file from its inPoint, ramping 40 ms at the start and the stop', () => {
-    const plan = planMix(sources(mediaSchedule(), { files, mediaGain: () => 0.25 }));
+    const plan = planMix(sources(mediaSchedule(), { files }));
     expect(plan.media).toHaveLength(1);
     const cue = plan.media[0]!;
     expect(cue).toMatchObject({

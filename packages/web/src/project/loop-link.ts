@@ -6,32 +6,8 @@
  * the video's Loop does the other direction (`setLook`).
  */
 
-import { currentStyles } from '../render/pack/installed-packs.ts';
-import { elementClipFile, linkOf } from '@ord/core/edit';
-import type { EditTimeline, ElementClip, MediaAudioClip } from '@ord/core/edit';
+import type { ElementClip } from '@ord/core/edit';
 import type { StudioState } from './studio-state.ts';
-
-/** The video clip `sound` is linked to and plays the sound of (the same file); null for none. */
-export function linkedVideoOf(
-  timeline: Readonly<EditTimeline>,
-  sound: Readonly<MediaAudioClip>,
-): ElementClip | null {
-  const link = linkOf(timeline, sound.id);
-  if (link === undefined) return null;
-  for (const track of timeline.video) {
-    for (const clip of track.clips) {
-      if (
-        clip.kind === 'element' &&
-        clip.type === 'video' &&
-        link.clips.includes(clip.id) &&
-        elementClipFile(clip, currentStyles()) === sound.source.asset.sha256
-      ) {
-        return clip;
-      }
-    }
-  }
-  return null;
-}
 
 /**
  * Sets Loop of the sound clip of a video as one step: the video clip's look and its linked

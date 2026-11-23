@@ -336,7 +336,7 @@ export interface ElementClip extends ClipBase {
 
 export interface ClipTransform {
   /**
-   * The static box, in pixels of the 1920×1080 reference frame (as `PlacedElement.rect`); null:
+   * The static box, in pixels of the 1920×1080 reference frame (the same box an element clip's look gives); null:
    * the style's own place and size (the skin's elements, the playfield's default, full-frame
    * cards).
    */

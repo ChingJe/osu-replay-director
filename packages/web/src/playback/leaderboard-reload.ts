@@ -1,5 +1,5 @@
 /**
- * Keeps a playback's leaderboard in step with the layout while it plays: when the layout asks
+ * Keeps a playback's leaderboard in step with the time line while it plays: when the time line asks
  * for another order or another mods filter, the leaderboard is loaded again without reopening
  * the playback. A load takes a while (a filtered leaderboard is up to thirty requests), so only
  * the newest ask is ever shown: an older, slower load never overwrites a newer one.
