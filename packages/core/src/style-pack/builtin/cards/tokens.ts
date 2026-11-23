@@ -10,7 +10,6 @@
 
 import { ARC_THEME, ARCADE_THEME, BLOCK_THEME, HAIRLINE_THEME } from '../../../theme/theme.ts';
 import type { ComponentTheme } from '../../../theme/theme.ts';
-import type { StyleParam } from '../../types.ts';
 
 /** What a card's background clip starts with (see the pack's `scene.background`). */
 export interface CardBackground {

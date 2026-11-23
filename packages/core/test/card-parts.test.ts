@@ -25,10 +25,7 @@ import { strut } from '../src/style-pack/builtin/cards/parts/common.ts';
 import { areaSeries, revealed } from '../src/style-pack/builtin/cards/parts/curve.ts';
 import { modColour } from '../src/style-pack/builtin/cards/parts/mods.ts';
 import { ACCENT_PARAM } from '../src/style-pack/builtin/shared.ts';
-import {
-  ARC_CARD_TOKENS,
-  CARD_LOOKS,
-} from '../src/style-pack/builtin/cards/tokens.ts';
+import { ARC_CARD_TOKENS, CARD_LOOKS } from '../src/style-pack/builtin/cards/tokens.ts';
 import type { CardTokens } from '../src/style-pack/builtin/cards/tokens.ts';
 import type { StyleNode } from '../src/style-pack/types.ts';
 import { validateStylePack } from '../src/style-pack/validate.ts';

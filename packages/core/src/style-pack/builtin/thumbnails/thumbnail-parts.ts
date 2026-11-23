@@ -7,7 +7,7 @@
  * application ships and the only colour that follows the theme is the accent.
  */
 
-import type { StyleNode, StyleParam } from '../../types.ts';
+import type { StyleNode } from '../../types.ts';
 import { PLACEHOLDER_TONES } from '../shared.ts';
 
 export const CONDENSED = 'saira-semi-condensed';
