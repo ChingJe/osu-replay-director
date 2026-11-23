@@ -12,11 +12,11 @@ const SAME_PLACE_MS = 0.01;
 
 /**
  * The tracks whose clips count: not locked, and for a video track not hidden (the eye is off,
- * so its clips are out of sight). A muted or disabled track still counts: its clips are there.
+ * so its clips are out of sight and out of the export). A muted track still counts: its clips are there.
  */
 function reachableTracks(timeline: Readonly<EditTimeline>) {
   return [...timeline.video, ...timeline.audio].filter(
-    (track) => !track.locked && !(track.kind === 'video' && track.hidden),
+    (track) => !track.locked && !(track.kind === 'video' && track.disabled),
   );
 }
 

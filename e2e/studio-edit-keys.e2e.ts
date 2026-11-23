@@ -26,7 +26,7 @@ const timeIs = (ms: number) => expect.poll(time, { timeout: 10_000 }).toBeCloseT
 function editPoints(timeline: EditTimeline): number[] {
   const points = new Set<number>();
   for (const track of [...timeline.video, ...timeline.audio]) {
-    if (track.locked || (track.kind === 'video' && track.hidden)) continue;
+    if (track.locked || (track.kind === 'video' && track.disabled)) continue;
     for (const clip of track.clips) {
       points.add(clip.start);
       points.add(clipEnd(clip, timeline.clockRate));

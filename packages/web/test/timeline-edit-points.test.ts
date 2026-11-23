@@ -72,7 +72,7 @@ describe('the edit points', () => {
     const [a, b] = timeline.video;
     const lockedStart = a!.clips[0]!.start;
     a!.locked = true;
-    b!.hidden = true;
+    b!.disabled = true;
     const points = editPoints(timeline);
     expect(points).not.toContain(lockedStart);
     for (const clip of b!.clips) expect(points).not.toContain(clip.start);
