@@ -4,8 +4,6 @@ The time line is at the bottom of the [studio](/guide/studio). It works like the
 editor. Each **track** draws one layer of the picture, and a **clip** is a piece of a track. This page
 is about cutting, moving and trimming clips.
 
-<Shot name="timeline-overview" caption="The time line: the tools along the top, then the tracks with their clips" />
-
 ## Tracks and clips
 
 From the bottom up:
@@ -54,6 +52,8 @@ DaVinci Resolve set and lets you rebind any key; F1 lists them all. Splitting a 
 options and transform, so the two halves can then look different.
 
 <Shot name="timeline-razor" caption="The Razor tool is on: click a clip to cut it" />
+
+<Shot name="timeline-clip-menu" caption="The right-click menu of a clip" />
 
 A split or a delete on a linked clip applies to the whole link. Hold Alt, or choose **Split this
 side only** from the right-click menu, to cut one side of a link alone.

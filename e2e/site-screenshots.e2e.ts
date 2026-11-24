@@ -16,12 +16,15 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
 import { osuFile } from '../test-support/osu-file.ts';
 import { makeFakeLibrary } from './fake-library.ts';
-import { importFiles, launchApp, sleep } from './launch.ts';
+import { answerImportDialog, importFiles, launchApp, sleep } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
-import { closeOpenDialogs } from './media-panel.ts';
+import { closeOpenDialogs, PANEL, putRowOnTimeline } from './media-panel.ts';
 import { waitForPlayback } from './player.ts';
 import { waitForInspector } from './inspector.ts';
+import { savedClipIdsOfType } from './studio-elements.ts';
+import { markAt, rulerBox } from './timeline-parts.ts';
+import { ffmpeg } from './test-videos.ts';
 import { autoReplayFile } from './synthetic-replay.ts';
 import { clickTrackWav } from './synthetic-map.ts';
 
@@ -140,10 +143,38 @@ let launched: LaunchedApp;
 let page: Page;
 const shown = new Set<string>();
 
-/** Saves a picture of the page (or of `clip`, a part of it with a margin) as `name`. */
+/** A rectangle of the page, in CSS pixels. */
+interface Box {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** The smallest box that holds every one of `boxes`. */
+function union(boxes: readonly Box[]): Box {
+  const x = Math.min(...boxes.map((box) => box.x));
+  const y = Math.min(...boxes.map((box) => box.y));
+  return {
+    x,
+    y,
+    width: Math.max(...boxes.map((box) => box.x + box.width)) - x,
+    height: Math.max(...boxes.map((box) => box.y + box.height)) - y,
+  };
+}
+
+/** Where the elements `targets` are on the page, as one box. */
+async function boxOf(...targets: Locator[]): Promise<Box> {
+  return union(await Promise.all(targets.map(async (target) => (await target.boundingBox())!)));
+}
+
+/**
+ * Saves a picture of the page as `name`: the whole window, or `clip` (an element, or a box of
+ * the page) with a margin.
+ */
 async function save(
   name: string,
-  clip?: { target: Locator; margin?: number } | undefined,
+  clip?: { target: Locator | Box; margin?: number } | undefined,
 ): Promise<void> {
   await mkdir(outDir, { recursive: true });
   const file = path.join(outDir, `${name}.png`);
@@ -156,7 +187,7 @@ async function save(
       clip: { x: 0, y: 0, width: WINDOW.width, height: footer?.y ?? WINDOW.height },
     });
   } else {
-    const box = (await clip.target.boundingBox())!;
+    const box = 'boundingBox' in clip.target ? (await clip.target.boundingBox())! : clip.target;
     const margin = clip.margin ?? 12;
     const x = Math.max(0, Math.floor(box.x - margin));
     const y = Math.max(0, Math.floor(box.y - margin));
@@ -348,6 +379,16 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
     await save('player-overview');
   };
 
+  steps['first-video-edit-button'] = async () => {
+    // The row of the player's bottom-right controls, with the button that opens the studio.
+    const button = page.locator('[data-player="studio"]');
+    await settle(['[data-player="studio"]']);
+    await save('first-video-edit-button', {
+      target: await boxOf(button, button.locator('..')),
+      margin: 10,
+    });
+  };
+
   steps['studio-overview'] = async () => {
     await page.keyboard.press('KeyE');
     await page.waitForSelector('.playback[data-studio]');
@@ -424,6 +465,218 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
     await page.waitForSelector('.playback[data-workspace="thumbnail"] [data-thumb="canvas"]');
     await settle(['[data-thumb="canvas"]']);
     await save('export-thumbnail');
+  };
+
+  // The task pages: back in the video workspace, with the Showcase layout preset on the project.
+  steps['first-video-layouts'] = async () => {
+    await page.click('[data-segmented="studio-workspace"] [data-value="video"]');
+    await page.waitForSelector('[data-studio="timeline"]');
+    await page.click('[data-tab="layouts"]');
+    await page.waitForSelector('[data-layout-preset="builtin:showcase"]');
+    await calm();
+    await settle(['.studio-lib']);
+    await save('first-video-layouts', { target: page.locator('.studio-lib'), margin: 0 });
+  };
+
+  steps['first-video-in-out'] = async () => {
+    await markAt(page, 6000, 'KeyI');
+    await markAt(page, 24_000, 'KeyO');
+    await page.waitForFunction(() =>
+      document.querySelector('[data-studio="io-controls"]')?.textContent?.includes('OUT'),
+    );
+    await calm();
+    await settle(['[data-studio="io-controls"]', '[data-studio="timeline"]']);
+    await save('first-video-in-out', {
+      target: await boxOf(
+        page.locator('[data-studio="io-controls"]'),
+        page.locator('[data-studio="timeline"]'),
+      ),
+      margin: 6,
+    });
+  };
+
+  steps['first-video-export-range'] = async () => {
+    await page.keyboard.press('Control+KeyE');
+    await page.waitForSelector('dialog[data-dialog="export"][open]');
+    await page.click('[data-segmented="export-range"] [data-value="marks"]');
+    await settle(['dialog[data-dialog="export"]']);
+    await save('first-video-export-range', {
+      target: page.locator('dialog[data-dialog="export"]'),
+      margin: 16,
+    });
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
+    await page.click('button[aria-label="Clear In and Out"]');
+  };
+
+  const saveDialog = 'dialog[data-dialog="layout-preset-save"]';
+  steps['layout-presets-save'] = async () => {
+    await page.click('[data-studio="save-layout-preset"]');
+    await page.waitForSelector(`${saveDialog}[open]`);
+    await page.fill('[data-field="layout-preset-name"]', 'My channel look');
+    await page.click(`${saveDialog} summary`);
+    await settle([saveDialog]);
+    await save('layout-presets-save', { target: page.locator(saveDialog), margin: 16 });
+    await page.click(`${saveDialog} [data-action="confirm"]`);
+    await page.waitForSelector(saveDialog, { state: 'detached' });
+    await page.waitForSelector('[data-layout-preset^="layoutPreset:"][aria-pressed="true"]');
+    await calm();
+  };
+
+  steps['layout-presets-tab'] = async () => {
+    await settle(['.studio-lib']);
+    await save('layout-presets-tab', { target: page.locator('.studio-lib'), margin: 0 });
+  };
+
+  steps['layout-presets-modified'] = async () => {
+    // Turning the pp counter off is a change since the layout preset was saved.
+    const [pp] = await savedClipIdsOfType(page, 'pp');
+    await page.evaluate(
+      (id) => window.__ordTestEdit!({ op: 'setEnabled', clips: [id], enabled: false, alone: true }),
+      pp!,
+    );
+    await page.waitForSelector('[data-studio="modified"]');
+    await calm();
+    await settle(['.studio-lib']);
+    await save('layout-presets-modified', { target: page.locator('.studio-lib'), margin: 0 });
+    await page.click('[data-studio="revert-layout-preset"]');
+    await page.waitForSelector('[data-studio="modified"]', { state: 'detached' });
+    await calm();
+  };
+
+  steps['timeline-razor'] = async () => {
+    await page.click('[data-studio="razor-tool"]');
+    await page.waitForSelector('[data-studio="razor-tool"][aria-pressed="true"]');
+    await settle(['[data-studio="timeline"]']);
+    await save('timeline-razor', {
+      target: await boxOf(page.locator('.studio-tl__tools'), page.locator('[data-lane="cards"]')),
+      margin: 6,
+    });
+    await page.click('[data-studio="select-tool"]');
+  };
+
+  steps['timeline-clip-menu'] = async () => {
+    const clip = page.locator('.tl-clip[data-kind="playfield"]').first();
+    await clip.click({ button: 'right' });
+    await page.waitForSelector('[role="menu"] [data-item="ripple"]');
+    await settle(['[role="menu"]']);
+    await save('timeline-clip-menu', {
+      target: await boxOf(page.locator('[data-studio="timeline"]'), page.locator('[role="menu"]')),
+      margin: 6,
+    });
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('[role="menu"]', { state: 'detached' });
+  };
+
+  steps['timeline-transitions'] = async () => {
+    await page.click('button[data-tab="transitions"]');
+    const row = page.locator('[data-transition-row="dissolve"]');
+    await row.waitFor();
+    const from = (await row.boundingBox())!;
+    const lane = (await page.locator('[data-lane="cards"]').first().boundingBox())!;
+    const scroll = (await page.locator('[data-studio="timeline-scroll"]').boundingBox())!;
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(scroll.x + scroll.width / 4, lane.y + lane.height / 2, { steps: 12 });
+    await page.waitForSelector('.tl-zone');
+    await page.mouse.up();
+    await page.waitForSelector('.tl-transition');
+    await calm();
+    await settle(['[data-studio="timeline"]']);
+    await save('timeline-transitions');
+  };
+
+  // The made-up video of the Media pictures: a test pattern with two sound tracks.
+  const recording = (): string => path.join(launched.tempDir, 'screen-recording.mp4');
+
+  steps['media-import-panel'] = async () => {
+    ffmpeg([
+      '-f',
+      'lavfi',
+      '-i',
+      'testsrc2=size=640x360:rate=10:duration=4',
+      '-f',
+      'lavfi',
+      '-i',
+      'sine=frequency=440:sample_rate=48000:duration=4',
+      '-f',
+      'lavfi',
+      '-i',
+      'sine=frequency=660:sample_rate=48000:duration=4',
+      '-map',
+      '0:v',
+      '-map',
+      '1:a',
+      '-map',
+      '2:a',
+      '-c:v',
+      'libx264',
+      '-pix_fmt',
+      'yuv420p',
+      '-c:a',
+      'aac',
+      '-metadata:s:a:0',
+      'title=Desktop sound',
+      '-metadata:s:a:1',
+      'title=Microphone',
+      recording(),
+    ]);
+    await page.click('[data-tab="media"]');
+    await answerImportDialog(launched.app, [recording()]);
+    await page.click('[data-media-add="file"]');
+    await page.waitForSelector(`${PANEL} [data-action="confirm"]`);
+    await settle([PANEL]);
+    await save('media-import-panel', { target: page.locator(PANEL), margin: 16 });
+    await page.click(`${PANEL} [data-action="confirm"]:not([disabled])`);
+    await page.waitForSelector(PANEL, { state: 'detached' });
+    await page.waitForSelector('[data-media]');
+  };
+
+  steps['media-tab'] = async () => {
+    await calm();
+    await settle(['.studio-lib']);
+    await save('media-tab', { target: page.locator('.studio-lib'), margin: 0 });
+  };
+
+  steps['media-row-menu'] = async () => {
+    const row = page.locator('[data-media]', { hasText: 'screen-recording' }).first();
+    await row.hover();
+    await row.locator('[data-media-menu]').click();
+    await page.waitForSelector('[role="menu"]');
+    await save('media-row-menu', {
+      target: await boxOf(row, page.locator('[role="menu"]')),
+      margin: 10,
+    });
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('[role="menu"]', { state: 'detached' });
+  };
+
+  steps['media-on-timeline'] = async () => {
+    const ruler = await rulerBox(page);
+    await page.mouse.click(ruler.x + 2, ruler.y + ruler.height / 2);
+    await putRowOnTimeline(page, 'screen-recording');
+    await page.waitForSelector('.tl-clip[data-kind="element"]:has-text("screen-recording")');
+    await calm();
+    await settle(['[data-studio="timeline"]']);
+    await save('media-on-timeline', {
+      target: page.locator('[data-studio="timeline"]'),
+      margin: 0,
+    });
+  };
+
+  steps['timeline-speed'] = async () => {
+    await page
+      .locator('.tl-clip[data-kind="element"]:has-text("screen-recording")')
+      .first()
+      .click({ button: 'right' });
+    await page.click('[role="menu"] [data-item="speed"]');
+    await page.waitForSelector('dialog[data-dialog="clip-speed"][open]');
+    await settle(['dialog[data-dialog="clip-speed"]']);
+    await save('timeline-speed', {
+      target: page.locator('dialog[data-dialog="clip-speed"]'),
+      margin: 16,
+    });
+    await page.keyboard.press('Escape');
   };
 
   // The steps run in the order they are written above: each leaves the app where the next begins.
