@@ -440,10 +440,15 @@ describe('layout presets', () => {
     await page.click('[data-layout-preset="builtin:showcase"]');
     await page.waitForSelector('[data-layout-preset="builtin:showcase"][aria-pressed="true"]');
     expect(await page.isVisible('[data-studio="modified"]')).toBe(false);
-    // Turning off a clip changes the tracks of the built-in layout preset.
+    // Changing the look of a clip is a change from the built-in layout preset.
     const [pp] = await savedClipIdsOfType(page, 'pp');
     const refused = await page.evaluate(
-      (id) => window.__ordTestEdit!({ op: 'setEnabled', clips: [id], enabled: false, alone: true }),
+      (id) =>
+        window.__ordTestEdit!({
+          op: 'setLook',
+          clips: [id],
+          styleId: 'builtin:pp.classic',
+        }),
       pp!,
     );
     expect(refused).toBeNull();
