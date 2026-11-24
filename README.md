@@ -137,6 +137,7 @@ npm run typecheck   # type-check every package
 npm run build       # build the renderer, the main process and the helper
 npm run site:dev    # the user manual site, with hot reload (site/)
 npm run site:build  # build the manual site into site/.vitepress/dist (also fails on broken links)
+npm run site:shots  # take the manual's pictures (site/public/screenshots/, not versioned) by driving the app on made-up data
 npm run lint        # formatting, lint rules, package and folder boundaries, unused code, file sizes
 npm run format      # rewrite files in the project's formatting
 npm run audit:deps  # fail on known high or critical vulnerabilities in the dependencies (needs the npm registry)

@@ -5,11 +5,13 @@
 //   node scripts/site-shots.mjs            lists the names that have no picture yet; exits 1 if any
 //   node scripts/site-shots.mjs --list     prints every <Shot> of the pages as JSON
 //                                          ([{ page, name, caption }], pages relative to site/)
+//   node scripts/site-shots.mjs --run      takes every picture: drives the app through
+//                                          e2e/site-screenshots.e2e.ts (`npm run site:shots`)
 //
 // The command that publishes the site is meant to refuse while the first form fails.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { root } from './lib.mjs';
+import { root, run } from './lib.mjs';
 
 const SITE = path.join(root, 'site');
 const SCREENSHOTS = path.join(SITE, 'public', 'screenshots');
@@ -42,7 +44,14 @@ function listShots() {
   return shots;
 }
 
-if (process.argv.includes('--list')) {
+if (process.argv.includes('--run')) {
+  // Through the end-to-end runner, which builds the app and provides the virtual display.
+  process.exitCode = await run(
+    process.execPath,
+    [path.join(root, 'scripts', 'test-e2e.mjs'), 'e2e/site-screenshots.e2e.ts'],
+    { cwd: root, env: { ...process.env, ORD_SITE_SHOTS: '1', ORD_MUTE_AUDIO: '1' } },
+  );
+} else if (process.argv.includes('--list')) {
   console.log(JSON.stringify(listShots()));
 } else {
   const missing = listShots().filter(

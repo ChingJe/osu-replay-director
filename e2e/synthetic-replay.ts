@@ -127,6 +127,33 @@ export function syntheticReplayFile(
 }
 
 /**
+ * A replay of the whole of the beatmap `osuText` played by Auto's frames, with a header that
+ * states `objects` objects hit as 300s and `maxCombo`. For pictures that need a longer play
+ * than the synthetic map's; the numbers are the caller's, not the engine's.
+ */
+export function autoReplayFile(
+  osuText: string,
+  options: { playerName: string; objects: number; maxCombo: number; timestamp: number },
+): Uint8Array {
+  const beatmap = processBeatmap(parseBeatmap(osuText));
+  const auto = framesFromInputs(generateAutoInputs(beatmap, { cursor: { style: 'lazer' } }));
+  const frames = autoReplayFrames(auto, { x: 256, y: 192 }).map((frame) => ({
+    ...frame,
+    time: Math.round(frame.time),
+  }));
+  return osrFile({
+    timestamp: options.timestamp,
+    beatmapMd5: syntheticBeatmapMd5(osuText),
+    playerName: options.playerName,
+    counts: { n300: options.objects, n100: 0, n50: 0, geki: 0, katu: 0, miss: 0 },
+    maxCombo: options.maxCombo,
+    score: 1_000_000,
+    frames,
+    stableStartFrames: true,
+  });
+}
+
+/**
  * The same play recorded by osu!lazer: lazer's version and score
  * information, no stable start frames. Lazer's rules give it the same
  * counts and max combo (the slider's head is the 300 of the slider).

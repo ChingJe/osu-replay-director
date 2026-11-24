@@ -33,6 +33,7 @@
     "site:dev": "vitepress dev site",
     "site:build": "vitepress build site",
     "site:preview": "vitepress preview site",
+    "site:shots": "node scripts/site-shots.mjs --run",
     "site:shots:missing": "node scripts/site-shots.mjs",
     "check": "npm run typecheck && npm run lint && npm run site:build && npm run audit:deps && npm run test:helper && npm test"
   },
