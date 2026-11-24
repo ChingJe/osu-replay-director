@@ -501,6 +501,9 @@ describeWithFfmpeg('picking and dragging on the monitor', () => {
     await click(AWAY);
     await click(MIDDLE);
     await expect.poll(selected).toEqual([webcam]);
+    // The monitor outlines a pick at once, but the inspector is drawn on the next frame: until
+    // then its fields are the previous selection's (the play's), and an edit would reach that.
+    await nextFrames(page);
     const setField = (name: string, value: number) =>
       page.evaluate(
         ([field, number]) => {
