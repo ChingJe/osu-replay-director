@@ -49,6 +49,10 @@ A video file can have sound. The import panel lists it under **Sound** with one 
   the checked tracks into one clip** makes a single clip instead.
 - **Settings → Media → Sound tracks of a video** sets what is ticked to start with.
 
+A video placed without its sound can get it later: right-click the video clip and choose **Add the
+video's sound**. The item is greyed out when the video already has its sound, or when the file has
+no sound track.
+
 Because the clips are linked, dragging, cutting or deleting one of them does the same to the others.
 Hold Alt to act on one clip alone. See [Link and group](/guide/timeline#link-and-group).
 

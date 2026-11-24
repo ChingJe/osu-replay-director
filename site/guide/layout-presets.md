@@ -50,16 +50,14 @@ put back to what its new style starts with. The cards' times, cuts and places st
 ## The Modified badge
 
 Change anything after applying a layout preset, and the preset's row shows a **Modified** badge.
-For one of your own layout presets, a **Modified** box above the list also names what changed, for
-example "Results 2: Arc → Block". It has three buttons:
+A **Modified** box above the list also names what changed, for example "Results 2: Arc → Block". It
+has three buttons:
 
 - **Save to layout preset** saves the changes back to the preset in one click. It keeps only the
-  parts the preset already had.
+  parts the preset already had. A built-in layout preset cannot be written over, so for one of
+  those the button opens **Save as new…** instead.
 - **Save as new…** saves the project's look as a new layout preset.
 - **Revert** applies the layout preset again, and so puts every change back.
-
-A built-in layout preset shows the badge only. To keep your changes, use **Save current as layout
-preset…**.
 
 Right after saving or applying, the box is empty. A card is listed only once you change its look
 from what the preset would give it.
