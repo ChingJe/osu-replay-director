@@ -574,9 +574,13 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
     await clip.click({ button: 'right' });
     await page.waitForSelector('[role="menu"] [data-item="ripple"]');
     await settle(['[role="menu"]']);
-    // No margin: below the time line is the status line, which still names the last edit.
+    // Without the last 20 pixels of the time line: its status line still names the last edit.
+    const shown = await boxOf(
+      page.locator('[data-studio="timeline"]'),
+      page.locator('[role="menu"]'),
+    );
     await save('timeline-clip-menu', {
-      target: await boxOf(page.locator('[data-studio="timeline"]'), page.locator('[role="menu"]')),
+      target: { ...shown, height: shown.height - 20 },
       margin: 0,
     });
     await page.keyboard.press('Escape');
