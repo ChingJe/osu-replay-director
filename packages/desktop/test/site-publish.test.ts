@@ -1,0 +1,41 @@
+/** The pure parts of the manual site's publishing command (`scripts/site-publish.mjs`). */
+import { describe, expect, it } from 'vitest';
+
+const { parseArgs, picturesRefusal, dryRunReport } = (await import(
+  new URL('../../../scripts/site-publish.mjs', import.meta.url).href
+)) as {
+  parseArgs: (argv: string[]) => { push: boolean } | { error: string };
+  picturesRefusal: (shots: { code: number | null; output: string }) => string | null;
+  dryRunReport: (distDir: string, remoteUrl: string) => string[];
+};
+
+describe('site publish command', () => {
+  it('is a dry run unless --push is given', () => {
+    expect(parseArgs([])).toEqual({ push: false });
+    expect(parseArgs(['--push'])).toEqual({ push: true });
+  });
+
+  it('rejects an unknown argument', () => {
+    expect(parseArgs(['--force'])).toEqual({ error: expect.stringContaining('--force') });
+  });
+
+  it('refuses while pictures are missing and names the command that takes them', () => {
+    const refusal = picturesRefusal({ code: 1, output: 'guide/player.md: player\n1 screenshot(s) missing.\n' });
+    expect(refusal).toContain('guide/player.md: player');
+    expect(refusal).toContain('npm run site:shots');
+    // A crash of the check (no exit code) must not read as "all pictures present".
+    expect(picturesRefusal({ code: null, output: '' })).not.toBeNull();
+  });
+
+  it('goes on when no picture is missing', () => {
+    expect(picturesRefusal({ code: 0, output: '0 screenshot(s) missing.' })).toBeNull();
+  });
+
+  it('reports the built folder and the target of a dry run', () => {
+    const text = dryRunReport('/site/dist', 'https://example.test/r.git').join('\n');
+    expect(text).toContain('/site/dist');
+    expect(text).toContain('gh-pages');
+    expect(text).toContain('https://example.test/r.git');
+    expect(text).toContain('Dry run');
+  });
+});
