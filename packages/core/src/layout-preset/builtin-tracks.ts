@@ -7,7 +7,7 @@
  * more), the user's own over the cards.
  */
 
-import type { LayoutRect } from '../layout/resolution.ts';
+import type { LayoutRect } from '../styles/reference-frame.ts';
 import { REPLAY_ELEMENT_TYPES } from '../edit/clips.ts';
 import { CLIP_DEFAULTS, foldered, restingTransform } from '../edit/element-tracks.ts';
 import { elementCategory } from '../edit/element-look.ts';

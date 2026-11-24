@@ -2,8 +2,8 @@
  * The box a clip is drawn in before its own transform, as the edits that move or size it need it.
  */
 
-import type { LayoutRect } from '../../layout/resolution.ts';
-import { REFERENCE_FRAME } from '../../layout/resolution.ts';
+import type { LayoutRect } from '../../styles/reference-frame.ts';
+import { REFERENCE_FRAME } from '../../styles/reference-frame.ts';
 import type { VideoClip } from '../edit-timeline.ts';
 import { lookKey } from '../clip-look.ts';
 import { quoted, refuse } from './draft.ts';

@@ -1,7 +1,7 @@
 // Small builders of edit time lines for the tests of `src/edit`.
 import type { AssetRef } from '../src/asset-refs.ts';
 import { ELEMENT_TYPE_INFO } from '../src/styles/element-types.ts';
-import type { LayoutRect } from '../src/layout/resolution.ts';
+import type { LayoutRect } from '../src/styles/reference-frame.ts';
 import type {
   AudioClip,
   AudioTrack,

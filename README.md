@@ -196,15 +196,15 @@ URLs), `osu-api/` (profile picture URLs and score links) and `project/` (ids,
 metadata, versions and the `.ordproject` archive of a project); the lint
 keeps the layers up to `replay/` from importing it. The video's design data
 is layered as well: `theme/` (the component theme), then `styles/` (element
-types, the style registry and option schemas), then `layout/` (placed
-elements), which `export/`, `edit/`, `scenes/`, `widgets/`, `thumbnail/`,
+types, the style registry, option schemas and the reference frame that boxes
+are placed in), which `export/`, `edit/`, `scenes/`, `widgets/`, `thumbnail/`,
 `library/` and `osu-api/` build on; `layout-preset/` (built-in and saved
 layout presets) builds on those, and only `project/` (its archive packs layout
 presets), the IPC contract and the package entry build on `layout-preset/`.
 
 `style-pack/` holds the style pack format (the manifest, its expression
 language, the validator, the evaluator) and the built-in packs; it builds on
-`styles/` and `layout/`. Every built-in info element, scene card and
+`styles/`. Every built-in info element, scene card and
 thumbnail is such a pack; only the skin's own looks, the playfield, the
 countdown and the video are drawn natively by the renderer. In the code a
 "widget" (`widgets/`) is one of the data feeds the info elements' packs read

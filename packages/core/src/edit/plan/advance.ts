@@ -7,7 +7,7 @@
 
 import type { VideoClip } from '../edit-timeline.ts';
 import type { FailureStyle } from '../play-facts.ts';
-import type { LayoutRect } from '../../layout/resolution.ts';
+import type { LayoutRect } from '../../styles/reference-frame.ts';
 import {
   readsReplay,
   replayClipOrigin,

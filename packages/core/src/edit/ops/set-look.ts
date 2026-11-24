@@ -6,7 +6,7 @@
  * also the Loop of the sound clips linked to it that play the same file.
  */
 
-import { resizedInPlace } from '../../layout/resolution.ts';
+import { resizedInPlace } from '../../styles/reference-frame.ts';
 import { isLeaderboardFilterKey } from '../../style-pack/leaderboard-filter-options.ts';
 import { acceptsValue, defaultOptions } from '../../styles/option-schema.ts';
 import type { OptionValue } from '../../styles/option-schema.ts';

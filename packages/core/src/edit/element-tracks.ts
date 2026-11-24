@@ -4,7 +4,7 @@
  * edits that add tracks lay them out the same way.
  */
 
-import type { LayoutRect } from '../layout/resolution.ts';
+import type { LayoutRect } from '../styles/reference-frame.ts';
 import type {
   AudioClip,
   AudioTrack,

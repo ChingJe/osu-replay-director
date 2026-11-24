@@ -8,7 +8,7 @@
  * read `collapsed` and have no group mode, the interface lists the clips of a group's tracks.
  */
 
-import type { Anchor, LayoutRect } from '../../layout/resolution.ts';
+import type { Anchor, LayoutRect } from '../../styles/reference-frame.ts';
 import type { OptionValue } from '../../styles/option-schema.ts';
 import type { StyleRegistry } from '../../styles/registry.ts';
 import type {

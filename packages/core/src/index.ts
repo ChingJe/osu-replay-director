@@ -217,8 +217,8 @@ export {
   REFERENCE_FRAME,
   referenceScale,
   toFrameRect,
-} from './layout/resolution.ts';
-export type { Anchor, LayoutRect } from './layout/resolution.ts';
+} from './styles/reference-frame.ts';
+export type { Anchor, LayoutRect } from './styles/reference-frame.ts';
 export { ELEMENT_TYPES, ELEMENT_TYPE_INFO, THUMBNAIL_TYPE } from './styles/element-types.ts';
 export type { StyledType } from './styles/element-types.ts';
 export { defaultOptions, resolveOptions } from './styles/option-schema.ts';

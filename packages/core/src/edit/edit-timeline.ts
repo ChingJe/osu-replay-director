@@ -13,7 +13,7 @@
  */
 
 import type { AssetRef } from '../asset-refs.ts';
-import type { Anchor, LayoutRect } from '../layout/resolution.ts';
+import type { Anchor, LayoutRect } from '../styles/reference-frame.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import type { ElementType } from '../styles/element-types.ts';
 import type { OptionValues } from '../styles/option-schema.ts';

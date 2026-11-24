@@ -23,7 +23,7 @@
  * (`resolveClipLooks`).
  */
 
-import type { LayoutRect } from '../layout/resolution.ts';
+import type { LayoutRect } from '../styles/reference-frame.ts';
 import { SET_BOXES, SET_ELEMENT_TYPES } from '../style-pack/builtin/sets/geometry.ts';
 import type { SetElementType } from '../style-pack/builtin/sets/geometry.ts';
 import type { LookId } from '../style-pack/builtin/cards/tokens.ts';

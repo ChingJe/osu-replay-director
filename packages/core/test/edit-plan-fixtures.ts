@@ -3,7 +3,7 @@ import type { AssetRef } from '../src/asset-refs.ts';
 import type { Animated, EditTimeline, Keyframe } from '../src/edit/edit-timeline.ts';
 import { framePlanAt } from '../src/edit/frame-plan.ts';
 import type { FramePlan, Layer, PlanInput } from '../src/edit/frame-plan.ts';
-import type { LayoutRect } from '../src/layout/resolution.ts';
+import type { LayoutRect } from '../src/styles/reference-frame.ts';
 import { facts } from './edit-fixtures.ts';
 
 export const FRAME = 1000 / 60;

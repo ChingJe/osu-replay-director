@@ -17,7 +17,7 @@ import {
   text,
 } from '../field-checks.ts';
 import type { Fields } from '../field-checks.ts';
-import { ANCHORS, LAYOUT_RECT_LIMITS } from '../layout/resolution.ts';
+import { ANCHORS, LAYOUT_RECT_LIMITS } from '../styles/reference-frame.ts';
 import { ELEMENT_TYPES } from '../styles/element-types.ts';
 import type { StyledType } from '../styles/element-types.ts';
 import { STYLE_ID, styleIdType } from '../styles/registry.ts';

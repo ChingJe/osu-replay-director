@@ -6,7 +6,7 @@ import { buildEditTimeline } from '../src/edit/build-timeline.ts';
 import { framePlanAt } from '../src/edit/frame-plan.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import { clipEnd } from '../src/edit/clips.ts';
-import type { LayoutRect } from '../src/layout/resolution.ts';
+import type { LayoutRect } from '../src/styles/reference-frame.ts';
 import { elementClipsOf } from '../src/edit/element-look.ts';
 import { lookKey } from '../src/edit/clip-look.ts';
 import { DEFAULT_PRESET_TRACKS } from '../src/layout-preset/builtin-layout-presets.ts';

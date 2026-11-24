@@ -7,7 +7,7 @@
  */
 
 import type { AssetRef } from '../asset-refs.ts';
-import type { LayoutRect } from '../layout/resolution.ts';
+import type { LayoutRect } from '../styles/reference-frame.ts';
 import type { OptionValues } from '../styles/option-schema.ts';
 import type { SoundChoice } from '../media/inspection.ts';
 import { AUDIO_DEFAULTS, CLIP_DEFAULTS, restingTransform } from './element-tracks.ts';

@@ -5,9 +5,9 @@
  * they have no keyframes.
  */
 
-import type { LayoutRect } from '../../layout/resolution.ts';
-import { ANCHORS, LAYOUT_RECT_LIMITS, MIN_BOX_SIDE } from '../../layout/resolution.ts';
-import type { Anchor } from '../../layout/resolution.ts';
+import type { LayoutRect } from '../../styles/reference-frame.ts';
+import { ANCHORS, LAYOUT_RECT_LIMITS, MIN_BOX_SIDE } from '../../styles/reference-frame.ts';
+import type { Anchor } from '../../styles/reference-frame.ts';
 import type { ElementClip, Vec2 } from '../edit-timeline.ts';
 import { numberAt } from '../keyframes.ts';
 import { restingTransform } from '../element-tracks.ts';

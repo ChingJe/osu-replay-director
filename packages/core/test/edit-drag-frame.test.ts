@@ -3,7 +3,7 @@
 // playfield (a failure effect, a play), or the frame's centre (a card). The drawn picture must
 // then be the picture before, scaled about the anchor, also when the clip is scaled and turned.
 import { describe, expect, it } from 'vitest';
-import type { LayoutRect } from '../src/layout/resolution.ts';
+import type { LayoutRect } from '../src/styles/reference-frame.ts';
 import type { EditContext } from '../src/edit/ops/timeline-edit.ts';
 import type { EditTimeline, VideoClip, Vec2 } from '../src/edit/edit-timeline.ts';
 import { clipLayers, framePlanAt } from '../src/edit/frame-plan.ts';

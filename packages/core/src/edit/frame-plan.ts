@@ -5,7 +5,7 @@
  */
 
 import type { StyleRegistry } from '../styles/registry.ts';
-import type { Anchor, LayoutRect } from '../layout/resolution.ts';
+import type { Anchor, LayoutRect } from '../styles/reference-frame.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import type { Crop, EditTimeline, ElementClipType, Vec2 } from './edit-timeline.ts';
 import type { FailureStyle, PlayFacts } from './play-facts.ts';
