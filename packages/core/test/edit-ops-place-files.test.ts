@@ -556,3 +556,149 @@ describe('placeMedia: several files in a row', () => {
     expect(refused(project(), row(), 0)).toMatch(/no file/);
   });
 });
+
+describe('addVideoSound: the sound of a video placed without it', () => {
+  const SOUNDS: SoundPick[] = [{ stream: 0 }, { stream: 1 }];
+
+  function soundOf(timeline: EditTimeline, videoId: string) {
+    const video = [...timeline.video.flatMap((track) => track.clips)].find(
+      (clip) => clip.id === videoId,
+    )!;
+    return { video, clips: addedFrom(timeline, video.id) };
+  }
+
+  /** The sound clips linked to `videoId`, without their ids. */
+  function addedFrom(timeline: EditTimeline, videoId: string): Omit<MediaAudioClip, 'id'>[] {
+    const link = timeline.links.find((candidate) => candidate.clips.includes(videoId));
+    return timeline.audio
+      .flatMap((track) => track.clips)
+      .filter(
+        (clip): clip is MediaAudioClip => clip.kind === 'media' && !!link?.clips.includes(clip.id),
+      )
+      .map(({ id: _id, ...rest }) => rest);
+  }
+
+  function addSound(timeline: EditTimeline, clip: string, sounds: readonly SoundPick[] = SOUNDS) {
+    return applyEdit(
+      timeline,
+      { op: 'addVideoSound', clip, asset: VIDEO_ASSET, sounds: [...sounds] },
+      CONTEXT,
+    );
+  }
+
+  /** A video placed with no sound; its clip's id. */
+  /** The video of the tests, from `inPoint` at `speed`, with the sound tracks `sounds`. */
+  function cam(sounds: readonly SoundPick[], inPoint = 0, speed = 1): FileItem {
+    return { ...video('custom-1', 20_000, sounds, inPoint), speed } as FileItem;
+  }
+
+  /** A video placed with no sound; its clip's id. */
+  function silent(inPoint = 0, speed = 1) {
+    const base = project();
+    const placedVideo = placed(base, cam([], inPoint, speed), 5000);
+    const clip = added(base, placedVideo.timeline).find(({ clip }) => clip.kind === 'element')!;
+    return { timeline: placedVideo.timeline, id: clip.clip.id };
+  }
+
+  it('makes the sound clips placing the video with its sound makes, linked to it', () => {
+    const wanted = (() => {
+      const base = project();
+      const withSound = placed(base, cam(SOUNDS, 3000, 2), 5000);
+      const picture = added(base, withSound.timeline).find(({ clip }) => clip.kind === 'element')!;
+      return soundOf(withSound.timeline, picture.clip.id).clips;
+    })();
+    const { timeline, id } = silent(3000, 2);
+    expect(wanted).toHaveLength(2);
+    expect(addedFrom(timeline, id)).toEqual([]);
+    const result = addSound(timeline, id);
+    if (!result.ok) throw new Error(result.reason);
+    expect(addedFrom(result.timeline, id)).toEqual(wanted);
+    expect(result.label).toMatch(/^Add the sound of /);
+    expect(result.notes!.soundClips).toBe(2);
+    const sounds = added(timeline, result.timeline);
+    expect(sounds.map(({ track }) => track.kind)).toEqual(['audio', 'audio']);
+    expect(sounds[0]!.track.id).not.toBe(sounds[1]!.track.id);
+    const link = result.timeline.links.find((candidate) => candidate.clips.includes(id))!;
+    expect(link.clips).toHaveLength(3);
+    expect(link.fadesLinked).toBe(true);
+  });
+
+  it('mixes the sound tracks into one clip when asked', () => {
+    const { timeline, id } = silent();
+    const result = addSound(timeline, id, soundPicks({ tracks: [0, 1], mix: true }));
+    if (!result.ok) throw new Error(result.reason);
+    expect(addedFrom(result.timeline, id)).toMatchObject([{ stream: 0, streams: [0, 1] }]);
+  });
+
+  it('plays on a track that is free for it, like a placing does', () => {
+    const { timeline, id } = silent();
+    const first = addSound(timeline, id, [{ stream: 0 }]);
+    if (!first.ok) throw new Error(first.reason);
+    const trackOf = (tl: EditTimeline) =>
+      tl.audio.find((track) => track.clips.some((clip) => clip.kind === 'media'))!.id;
+    // A later video elsewhere in time goes on the same sound track.
+    const base = first.timeline;
+    const other = placed(base, video('custom-1', 10_000) as FileItem, 40_000);
+    const picture = added(base, other.timeline).find(({ clip }) => clip.kind === 'element')!;
+    const second = addSound(other.timeline, picture.clip.id, [{ stream: 0 }]);
+    if (!second.ok) throw new Error(second.reason);
+    const tracks = second.timeline.audio.filter((track) =>
+      track.clips.some((clip) => clip.kind === 'media'),
+    );
+    expect(tracks).toHaveLength(1);
+    expect(tracks[0]!.id).toBe(trackOf(first.timeline));
+    expect(tracks[0]!.clips).toHaveLength(2);
+  });
+
+  it('joins the link the video is in already', () => {
+    const { timeline, id } = silent();
+    const logo = placed(timeline, video('custom-2', 5000), 0);
+    const logoId = added(timeline, logo.timeline)[0]!.clip.id;
+    const linked = applyEdit(logo.timeline, { op: 'link', clips: [id, logoId] }, CONTEXT);
+    if (!linked.ok) throw new Error(linked.reason);
+    const result = addSound(linked.timeline, id, [{ stream: 0 }]);
+    if (!result.ok) throw new Error(result.reason);
+    const link = result.timeline.links.find((candidate) => candidate.clips.includes(id))!;
+    expect(link.clips).toHaveLength(3);
+    expect(link.clips).toContain(logoId);
+  });
+
+  it('is refused for a video that has its sound, a picture, another file, and no sound tracks', () => {
+    const base = project();
+    const withSound = placed(base, video('custom-1', 20_000, SOUNDS), 0);
+    const picture = added(base, withSound.timeline).find(({ clip }) => clip.kind === 'element')!;
+    const again = addSound(withSound.timeline, picture.clip.id);
+    expect(again).toMatchObject({ ok: false });
+    expect(!again.ok && again.reason).toMatch(/has its sound already/);
+
+    const logo = placed(base, video('custom-2', 5000), 0);
+    const logoId = added(base, logo.timeline)[0]!.clip.id;
+    const onPicture = addSound(logo.timeline, logoId);
+    expect(!onPicture.ok && onPicture.reason).toMatch(/no video/);
+
+    const { timeline, id } = silent();
+    const other = applyEdit(
+      timeline,
+      { op: 'addVideoSound', clip: id, asset: LOGO_ASSET, sounds: SOUNDS },
+      CONTEXT,
+    );
+    expect(!other.ok && other.reason).toMatch(/does not show that file/);
+    const none = addSound(timeline, id, []);
+    expect(!none.ok && none.reason).toMatch(/no sound track/);
+  });
+
+  it('is refused when no audio track can be added for the sound, and tells those left out when some fit', () => {
+    const { timeline, id } = silent();
+    const crowded = structuredClone(timeline);
+    while (crowded.audio.length < EDIT_LIMITS.audioTracks - 1) {
+      crowded.audio.push(audioTrack(`pad-${crowded.audio.length}`, '', []));
+    }
+    const some = addSound(crowded, id);
+    if (!some.ok) throw new Error(some.reason);
+    expect(some.notes).toMatchObject({ soundClips: 1, skippedSounds: [1] });
+    const full = structuredClone(crowded);
+    full.audio.push(audioTrack('pad-last', '', []));
+    const none = addSound(full, id);
+    expect(!none.ok && none.reason).toMatch(/audio tracks/);
+  });
+});

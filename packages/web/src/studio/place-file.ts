@@ -71,6 +71,17 @@ function chosenSounds(asset: Readonly<AssetInfo>, tracks: number): SoundPick[] {
   });
 }
 
+/**
+ * The sound clips a video's sound is added with after it was placed: the tracks chosen when it was
+ * imported, or, when that choice was no sound (it was unticked), every sound track on a clip of
+ * its own, as placing it with its sound ticked makes them.
+ */
+export function soundsForVideo(asset: Readonly<AssetInfo>, tracks: number): SoundPick[] {
+  const chosen = chosenSounds(asset, tracks);
+  if (chosen.length > 0) return chosen;
+  return soundPicks({ tracks: Array.from({ length: tracks }, (_, track) => track), mix: false });
+}
+
 /** What was found out of a file (the part that takes a wait), before the project is touched. */
 export type Looked =
   | { readonly kind: 'sound'; readonly length: number }

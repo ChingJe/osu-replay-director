@@ -6,6 +6,7 @@
 import { clickedClips, clipPlaces, isWholeLink, linkOf } from '@ord/core/edit';
 import type { DropdownItem } from '../../ui/dropdown.ts';
 import type { StudioState } from '../../project/studio-state.ts';
+import { addVideoSound, soundOffer } from '../video-sound.ts';
 import { openSpeedDialog, speedBlock } from './speed-dialog.ts';
 import {
   deleteSelection,
@@ -28,6 +29,11 @@ export interface MenuHost {
   fileOf(id: string): string | null;
   /** Shows the file `sha256` selected in the project's Media list. */
   revealMedia(sha256: string): void;
+  /**
+   * Reads what the menu of the clip `id` needs of its file (a video's sound tracks); null when
+   * nothing needs waiting for, so the menu can open at once.
+   */
+  prepare(id: string): Promise<void> | null;
 }
 
 const item = (
@@ -62,6 +68,7 @@ export function clipMenu(host: MenuHost, id: string, alone = false): DropdownIte
   const allOff = clips.every((c) => places.get(c)?.clip.disabled === true);
   // A selected link (a picture and its sound) offers its clicked clip's file too.
   const file = clips.length === 1 || isWholeLink(timeline, clips) ? host.fileOf(id) : null;
+  const sound = soundOffer(timeline, id);
   return [
     item('split', 'Split at the playhead', 'scissors', () => host.split(false)),
     item('split-one', 'Split this side only', 'scissors', () => host.split(true), {
@@ -83,6 +90,17 @@ export function clipMenu(host: MenuHost, id: string, alone = false): DropdownIte
     ),
     item('link', 'Link', 'link', () => linkSelection(state), { disabled: clips.length < 2 }),
     item('unlink', 'Unlink', 'unlink', () => unlinkSelection(state), { disabled: !linked }),
+    ...(sound === null
+      ? []
+      : [
+          item(
+            'video-sound',
+            "Add the video's sound",
+            'volume-2',
+            () => addVideoSound(state, id),
+            sound.ok ? {} : { disabled: true, tip: sound.why },
+          ),
+        ]),
     ...(file === null
       ? []
       : [item('reveal', 'Reveal in Media', 'folder-open', () => host.revealMedia(file))]),

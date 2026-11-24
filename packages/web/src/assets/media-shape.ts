@@ -23,9 +23,14 @@ export interface MediaShape {
 }
 
 const shapes = new Map<string, Promise<MediaShape | null>>();
+/** The shapes that have been read, for callers that cannot wait (a menu being drawn). */
+const readShapes = new Map<string, MediaShape>();
 
 // A linked file's key stays when its original is replaced: its shape is read again.
-onAssetContentChanged((key) => shapes.delete(key));
+onAssetContentChanged((key) => {
+  shapes.delete(key);
+  readShapes.delete(key);
+});
 
 /** Reads the picture or video `sha256` of kind `type`; null when it cannot be read. */
 async function read(sha256: string, type: AssetType): Promise<MediaShape | null> {
@@ -64,9 +69,15 @@ export function mediaShape(sha256: string, type: AssetType): Promise<MediaShape 
       .then((shape) => {
         // Not kept when it could not be read: the file may be there next time.
         if (shape === null) shapes.delete(sha256);
+        else readShapes.set(sha256, shape);
         return shape;
       });
     shapes.set(sha256, pending);
   }
   return pending;
+}
+
+/** What {@link mediaShape} has read of the file `sha256` so far; null when it has not (yet). */
+export function knownShape(sha256: string): MediaShape | null {
+  return readShapes.get(sha256) ?? null;
 }

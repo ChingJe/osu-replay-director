@@ -693,6 +693,18 @@ export class StudioTimeline {
   private contextMenu(event: MouseEvent): void {
     const target = event.target as HTMLElement;
     const key = target.closest<HTMLElement>('.tl-key');
+    const clip = key ? null : target.closest<HTMLElement>('[data-clip]');
+    // A video clip's menu needs its file's sound tracks, which may take a moment to read.
+    const waiting = clip === null ? null : this.menus.prepare(clip.dataset.clip!);
+    if (waiting !== null) {
+      event.preventDefault();
+      const { clientX, clientY, altKey } = event;
+      void waiting.then(() => {
+        const items = menuFor(this.menus, target, altKey);
+        if (items !== null) openContextMenu(items, clientX, clientY, this.element);
+      });
+      return;
+    }
     const items = key ? this.keys.menu(key) : menuFor(this.menus, target, event.altKey);
     if (items === null) return;
     event.preventDefault();

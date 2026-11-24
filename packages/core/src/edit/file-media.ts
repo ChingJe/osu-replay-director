@@ -111,6 +111,7 @@ function soundClip(
   inPoint: number,
   duration: number,
   speed = 1,
+  loop = false,
 ): NewClip {
   return {
     kind: 'media',
@@ -122,10 +123,25 @@ function soundClip(
     duration,
     stream: pick.stream,
     ...(pick.streams === undefined ? {} : { streams: [...pick.streams] }),
-    loop: false,
+    loop,
     speed,
     keepPitch: true,
   };
+}
+
+/**
+ * The sound clips of a picture, video or sound file starting at video time `at`: a clip for
+ * each of its `sounds`, in a group of one clip each (the clips of one sound track go on one track).
+ * A video's sound clips play what its picture clip plays (`loop`: the clip loops).
+ */
+export function fileSoundClips(item: FileItem, at: number, loop = false): NewClip[][] {
+  const source = { kind: 'asset' as const, asset: item.asset };
+  if (item.kind === 'sound') {
+    return item.sounds.map((pick) => [soundClip(pick, source, at, item.inPoint, item.duration)]);
+  }
+  return item.sounds.map((pick) => [
+    soundClip(pick, source, at, item.inPoint, item.duration, item.speed, loop),
+  ]);
 }
 
 /**
@@ -134,13 +150,7 @@ function soundClip(
  * `null` when the type has no style that shows a file.
  */
 export function fileMediaClips(item: FileItem, at: number): FileMediaClips | null {
-  const source = { kind: 'asset' as const, asset: item.asset };
-  if (item.kind === 'sound') {
-    return {
-      video: [],
-      audio: item.sounds.map((pick) => [soundClip(pick, source, at, item.inPoint, item.duration)]),
-    };
-  }
+  if (item.kind === 'sound') return { video: [], audio: fileSoundClips(item, at) };
   const type = item.kind === 'picture' ? 'image' : 'video';
   const look = newElementLook(type, item.asset);
   if (look === null) return null;
@@ -161,8 +171,6 @@ export function fileMediaClips(item: FileItem, at: number): FileMediaClips | nul
         transform: restingTransform(item.rect ?? null),
       },
     ],
-    audio: item.sounds.map((pick) => [
-      soundClip(pick, source, at, item.inPoint, item.duration, item.speed),
-    ]),
+    audio: fileSoundClips(item, at),
   };
 }

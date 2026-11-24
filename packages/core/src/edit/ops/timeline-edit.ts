@@ -26,7 +26,8 @@ import type {
   VideoTransition,
 } from '../edit-timeline.ts';
 import type { PlayFacts } from '../play-facts.ts';
-import type { MediaItem, PlaceNotes } from '../file-media.ts';
+import type { AssetRef } from '../../asset-refs.ts';
+import type { MediaItem, PlaceNotes, SoundPick } from '../file-media.ts';
 import type { ProjectMediaParams } from '../project-media.ts';
 
 /** A clip's transform property. */
@@ -156,6 +157,13 @@ export type TimelineEdit =
       track: string | null;
       params: ProjectMediaParams;
     }
+  /**
+   * Give a video clip its sound after the fact: the sound clips of `sounds` (tracks of the file
+   * `asset` the clip shows), made as placing the file with its sound makes them (the clip's start,
+   * in-point, length and speed), on free sound tracks or new ones, and linked to the clip. Refused
+   * when the clip already has its sound linked.
+   */
+  | { op: 'addVideoSound'; clip: string; asset: AssetRef; sounds: SoundPick[] }
   | { op: 'setClip'; clip: string; patch: ClipPatch; alone: boolean }
   /**
    * Change the look of element clips (each clip's own; nothing is shared): draw them in another

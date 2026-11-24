@@ -287,6 +287,8 @@ The **Media** tab lists the pictures, videos and sounds of your project.
   track they will go on.
 - A video with several sound tracks, for example a screen recording with the desktop sound and a
   microphone, comes with a clip for each sound track you chose, all linked to the picture.
+- A video placed without its sound can get it later: right-click the video clip and choose **Add the
+  video's sound**. It is greyed out when the video has its sound already or its file has no sound track.
 
 Each file shows how the library keeps it: **Linked** means it points to the original and uses no disk
 space, **Copied** is a private copy, and **Converted** was made from another format on import.

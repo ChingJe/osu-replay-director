@@ -16,7 +16,7 @@ import type { Draft } from './draft.ts';
 import { groupTracks, removeGroup, ungroup } from './groups.ts';
 import { keyframe, setProperty, volumePoint } from './keys.ts';
 import { linkClips, unlinkClips } from './links.ts';
-import { placeMedia } from './place-media.ts';
+import { addVideoSound, placeMedia } from './place-media.ts';
 import { monitorDrag } from './monitor-drag.ts';
 import { setLinkFades, setMaster } from './mix.ts';
 import type { Outcome } from './outcome.ts';
@@ -86,6 +86,8 @@ function run(draft: Draft, edit: Readonly<TimelineEdit>): Outcome {
       return addClip(draft, edit.track, edit.clip);
     case 'placeMedia':
       return placeMedia(draft, edit);
+    case 'addVideoSound':
+      return addVideoSound(draft, edit);
     case 'setClip':
       return setClip(draft, edit);
     case 'addElement':

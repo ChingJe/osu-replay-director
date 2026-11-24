@@ -19,11 +19,13 @@
  */
 
 import { TIME_EPSILON, clipEnd } from '../clips.ts';
+import { linkOf } from '../links.ts';
 import { BEATMAP_VIDEO_TRACK, isBeatmapVideoTrack } from '../beatmap-video.ts';
 import type { AudioClip, VideoClip, VideoTrack } from '../edit-timeline.ts';
-import { elementCategory } from '../element-look.ts';
-import { fileMediaClips } from '../file-media.ts';
-import type { FileItem, MediaItem, PlaceNotes } from '../file-media.ts';
+import { elementCategory, elementClipFile, linkedSoundsOf } from '../element-look.ts';
+import { fileMediaClips, fileSoundClips } from '../file-media.ts';
+import type { FileItem, MediaItem, PlaceNotes, SoundPick } from '../file-media.ts';
+import type { AssetRef } from '../../asset-refs.ts';
 import { EDIT_LIMITS, MAX_VIDEO_MS, MIN_CLIP_MS } from '../limits.ts';
 import { ELEMENT_TYPE_INFO } from '../../styles/element-types.ts';
 import { STRUCTURE_IDS } from '../structure-tracks.ts';
@@ -35,7 +37,7 @@ import {
 } from '../project-media.ts';
 import type { MediaSort, ProjectMediaParams } from '../project-media.ts';
 import { pushClip } from './clips.ts';
-import { clipName, newId, refuse, sortLinks, snap, trackLabel } from './draft.ts';
+import { clipName, newId, placeOf, quoted, refuse, sortLinks, snap, trackLabel } from './draft.ts';
 import type { AnyTrack, Draft } from './draft.ts';
 import type { Outcome } from './outcome.ts';
 import type { NewClip } from './timeline-edit.ts';
@@ -206,7 +208,7 @@ function nameOf(clip: NewClip): string {
 function newTrack(
   draft: Draft,
   group: PlaceGroup,
-  rules: Readonly<ProjectMediaParams['rules']>,
+  rules: Readonly<ProjectMediaParams['rules']> | null,
 ): AnyTrack {
   const sort = group.sort ?? sortOf(group.clips[0]!);
   const index = group.lane === 'video' ? newVideoIndex(draft, sort) : newAudioIndex(draft, sort);
@@ -218,7 +220,7 @@ function newTrack(
   const fixed = TRACK_NAMES[sort];
   if (sort === 'beatmapVideo' && track.kind === 'video') track.beatmapVideo = true;
   // Game sound on a track of its own starts at the levels the rules give the gameplay audio.
-  if (track.kind === 'audio' && group.clips[0]?.kind === 'gameplayAudio') {
+  if (rules !== null && track.kind === 'audio' && group.clips[0]?.kind === 'gameplayAudio') {
     track.stems = { ...rules.mix.gameplay.stems };
   }
   if (fixed !== null) track.name = fixed;
@@ -328,6 +330,55 @@ function itemName(item: MediaItem, first: NewClip): string {
 }
 
 /**
+ * Puts the clips of each group of `made` on a track (see the rules at the top of this file) and
+ * tells what happened in `notes`. `pointed` is the track the item was dropped on. Refuses when
+ * not a single clip could be placed.
+ */
+function putGroups(
+  draft: Draft,
+  made: Made,
+  pointed: string | null,
+  rules: Readonly<ProjectMediaParams['rules']> | null,
+  notes: PlaceNotes,
+): { ids: string[]; owned: { id: string; owner: number }[] } {
+  const ids: string[] = [];
+  /** Each clip placed with the file it is of. */
+  const owned: { id: string; owner: number }[] = [];
+  let free = pointed;
+  for (const group of made.groups) {
+    // Only the first group of the kind the item is dropped as is dropped on the pointed track.
+    const wanted = group.lane === made.primary ? free : null;
+    if (group.lane === made.primary) free = null;
+    let track = existingTrack(draft, group, wanted);
+    const isNew = track === null;
+    // The sound tracks that fit are placed and the rest told (a file's; a project item refuses).
+    if (
+      track === null &&
+      group.stream !== null &&
+      draft.tl.audio.length >= EDIT_LIMITS.audioTracks
+    ) {
+      notes.skippedSounds.push(group.stream);
+      continue;
+    }
+    track ??= newTrack(draft, group, rules);
+    if (wanted !== null && track.id !== wanted) notes.pointedBusy = true;
+    group.clips.forEach((clip, n) => {
+      const id = pushClip(draft, track.id, clip).id;
+      ids.push(id);
+      owned.push({ id, owner: group.owners[n]! });
+    });
+    if (group.lane === 'audio') notes.soundClips += group.clips.length;
+    notes.where.push(`${trackLabel(draft.tl, track)}${isNew ? ' (new track)' : ''}`);
+  }
+  if (ids.length === 0) {
+    refuse(
+      `A time line holds at most ${EDIT_LIMITS.audioTracks} audio tracks, and there is no room for a track for this sound`,
+    );
+  }
+  return { ids, owned };
+}
+
+/**
  * Puts the clips of `item` on the time line from video time `at`: on `track` when it is free for
  * them, else as above. The clips of a file's picture and its sound tracks, and the failure
  * effect with its sound, are linked to each other; nothing else is. A sound track that has no
@@ -346,9 +397,6 @@ export function placeMedia(
   const at = Math.max(0, snap(draft, edit.at));
   const made = groupsOf(draft, edit, at);
   if (made === null) refuse('This play did not fail, so it has no failure effect');
-  const ids: string[] = [];
-  /** Each clip placed with the file it is of. */
-  const owned: { id: string; owner: number }[] = [];
   const notes: PlaceNotes = {
     where: [],
     pointedBusy: false,
@@ -356,37 +404,7 @@ export function placeMedia(
     skippedSounds: [],
     soundClips: 0,
   };
-  let pointed = edit.track;
-  for (const group of made.groups) {
-    // Only the first group of the kind the item is dropped as is dropped on the pointed track.
-    const wanted = group.lane === made.primary ? pointed : null;
-    if (group.lane === made.primary) pointed = null;
-    let track = existingTrack(draft, group, wanted);
-    const isNew = track === null;
-    // The sound tracks that fit are placed and the rest told (a file's; a project item refuses).
-    if (
-      track === null &&
-      group.stream !== null &&
-      draft.tl.audio.length >= EDIT_LIMITS.audioTracks
-    ) {
-      notes.skippedSounds.push(group.stream);
-      continue;
-    }
-    track ??= newTrack(draft, group, edit.params.rules);
-    if (wanted !== null && track.id !== wanted) notes.pointedBusy = true;
-    group.clips.forEach((clip, n) => {
-      const id = pushClip(draft, track.id, clip).id;
-      ids.push(id);
-      owned.push({ id, owner: group.owners[n]! });
-    });
-    if (group.lane === 'audio') notes.soundClips += group.clips.length;
-    notes.where.push(`${trackLabel(draft.tl, track)}${isNew ? ' (new track)' : ''}`);
-  }
-  if (ids.length === 0) {
-    refuse(
-      `A time line holds at most ${EDIT_LIMITS.audioTracks} audio tracks, and there is no room for a track for this sound`,
-    );
-  }
+  const { ids, owned } = putGroups(draft, made, edit.track, edit.params.rules, notes);
   // The clips of one file are linked to each other, never to those of another file.
   const owners = [...new Set(owned.map((entry) => entry.owner))];
   let linked = false;
@@ -409,6 +427,76 @@ export function placeMedia(
       edit.item.kind === 'project'
         ? ids
         : owners.map((owner) => owned.find((entry) => entry.owner === owner)!.id),
+    notes,
+  };
+}
+
+/**
+ * Gives the video clip `edit.clip` its sound: the sound clips placing the file with its sound
+ * would have made (`edit.sounds`, each at the video clip's start, in-point, length and speed),
+ * on a free sound track of their kind or a new one, and linked to the video clip (in the link it
+ * is in already, if any). Refused for a clip that is no video, a clip of another file than
+ * `edit.asset`, and a video that has its sound linked already.
+ */
+export function addVideoSound(
+  draft: Draft,
+  edit: { clip: string; asset: AssetRef; sounds: readonly SoundPick[] },
+): Outcome {
+  const { clip } = placeOf(draft, edit.clip);
+  if (clip.kind !== 'element' || clip.type !== 'video') {
+    refuse(`${quoted(clip)} is no video, so it has no sound to add`);
+  }
+  if (elementClipFile(clip, draft.ctx.styles) !== edit.asset.sha256) {
+    refuse(`${quoted(clip)} does not show that file`);
+  }
+  if (linkedSoundsOf(draft.tl, clip, draft.ctx.styles).length > 0) {
+    refuse(`${quoted(clip)} has its sound already`);
+  }
+  if (edit.sounds.length === 0) refuse('That file has no sound track to play');
+  const clips = fileSoundClips(
+    {
+      kind: 'video',
+      asset: edit.asset,
+      inPoint: clip.media.inPoint,
+      duration: clip.duration,
+      speed: clip.media.speed,
+      sounds: edit.sounds,
+    },
+    clip.start,
+    clip.options.loop === true,
+  );
+  const made: Made = {
+    groups: clips.map((group, n) => ({
+      lane: 'audio' as const,
+      clips: group,
+      owners: group.map(() => 0),
+      stream: edit.sounds[n]!.stream,
+    })),
+    primary: 'audio',
+    trimmedAtMax: false,
+  };
+  const notes: PlaceNotes = {
+    where: [],
+    pointedBusy: false,
+    trimmedAtMax: false,
+    skippedSounds: [],
+    soundClips: 0,
+  };
+  const { ids } = putGroups(draft, made, null, null, notes);
+  const link = linkOf(draft.tl, clip.id);
+  if (link === undefined) {
+    draft.tl.links.push({
+      id: newId(draft, `link-${clip.id}`),
+      clips: [clip.id, ...ids].sort(),
+      fadesLinked: true,
+    });
+  } else {
+    link.clips = [...link.clips, ...ids].sort();
+  }
+  sortLinks(draft);
+  return {
+    label: `Add the sound of ${quoted(clip)} to ${notes.where.join(' and ')}`,
+    select: [clip.id, ...ids],
     notes,
   };
 }

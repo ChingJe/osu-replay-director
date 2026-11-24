@@ -16,6 +16,7 @@ export {
   elementClipFile,
   elementClipsOf,
   elementFileOption,
+  linkedSoundsOf,
   linkedVideoOf,
 } from './element-look.ts';
 export type { ElementLook } from './element-look.ts';
