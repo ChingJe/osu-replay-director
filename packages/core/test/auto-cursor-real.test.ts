@@ -246,8 +246,7 @@ function naturalOnRealMaps(
   });
 }
 
-// The three easiest difficulties keep the run short.
-const DIFFICULTIES = maxCombos(realMapExpectation('realMapOsz')).slice(0, 3);
+const DIFFICULTIES = maxCombos(realMapExpectation('realMapOsz'));
 
 async function loadOsz(file: string): Promise<Map<string, ProcessedBeatmap>> {
   const result = new Map<string, ProcessedBeatmap>();
