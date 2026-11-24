@@ -282,6 +282,13 @@ function unusable(asset: AssetRef, media: Picture | VideoClip): string | null {
   return null;
 }
 
+/** One frame an element shows: the file, whether the element loops it, and the file time. */
+export interface MediaNeed {
+  readonly file: string;
+  readonly loop: boolean;
+  readonly time: number;
+}
+
 /**
  * The pictures and videos of one window: each loaded on first use and kept while elements (or an
  * export) use it.
@@ -500,50 +507,58 @@ export class AssetMedia {
   }
 
   /**
-   * Decodes the frames every animation and video in use shows at the elements' times `times`,
-   * and keeps them until the next call whatever the budget. Fails with a {@link MissingPicture}
-   * (naming the file) when a frame cannot be decoded.
+   * Decodes the frames the elements show: each need names a file (a picture's or a video's
+   * SHA-256), whether the element loops it, and the file time it shows. Only those frames are
+   * decoded and kept, until the next call, whatever the budget: a file no element of the frame
+   * shows is left alone (decoding a clip nobody sees would be the most of a far seek's time).
+   * Fails with a {@link MissingPicture} (naming the file) when a frame cannot be decoded.
    */
-  async prepare(times: readonly number[]): Promise<void> {
-    const pictures = [...this.pictures.values()].filter(
-      (picture) => picture.status === 'ready' || picture.status === 'failed',
-    );
-    const videos = [...this.videos.values()].flatMap((video) =>
-      video.status === 'ready' || video.status === 'failed'
-        ? [...video.users.keys()].map((loop) => ({ video, loop }))
-        : [],
-    );
+  async prepare(needs: readonly MediaNeed[]): Promise<void> {
+    type Wanted<T> = { owner: T; loop: boolean; time: number };
+    const pictures: Wanted<Picture>[] = [];
+    const videos: Wanted<VideoClip>[] = [];
+    for (const need of needs) {
+      const picture = this.pictures.get(need.file);
+      if (picture !== undefined && (picture.status === 'ready' || picture.status === 'failed')) {
+        pictures.push({ owner: picture, loop: need.loop, time: need.time });
+      }
+      const video = this.videos.get(need.file);
+      if (
+        video !== undefined &&
+        (video.status === 'ready' || video.status === 'failed') &&
+        video.users.has(need.loop)
+      ) {
+        videos.push({ owner: video, loop: need.loop, time: need.time });
+      }
+    }
     // The pages of the videos' indexes that tell which frames the times show.
-    for (const { video, loop } of videos) await video.warm(times, loop);
+    await Promise.all(videos.map(({ owner, loop, time }) => owner.warm([time], loop)));
     this.cache.pin([
-      ...pictures.flatMap((owner) => times.map((time) => ({ owner, index: owner.frameAt(time) }))),
-      ...videos.flatMap(({ video, loop }) =>
-        times.map((time) => ({ owner: video, index: video.frameAt(time, loop) })),
-      ),
+      ...pictures.map(({ owner, time }) => ({ owner, index: owner.frameAt(time) })),
+      ...videos.map(({ owner, loop, time }) => ({ owner, index: owner.frameAt(time, loop) })),
     ]);
     const failed = (sha256: string, kind: string, error: unknown): MissingPicture => {
       const name = this.names.get(sha256) ?? sha256.slice(0, 12);
       const why = error instanceof Error ? error.message : String(error);
       return new MissingPicture(`The ${kind} "${name}" cannot be shown: ${why}`);
     };
-    for (const picture of pictures) {
-      for (const time of times) {
-        try {
-          await picture.prepare(time);
-        } catch (error) {
-          throw failed(picture.key, 'picture', error);
-        }
+    for (const { owner, time } of pictures) {
+      try {
+        await owner.prepare(time);
+      } catch (error) {
+        throw failed(owner.key, 'picture', error);
       }
     }
-    for (const { video, loop } of videos) {
-      for (const time of times) {
+    // The videos decode on their own decoders, so the files of a frame are decoded side by side.
+    await Promise.all(
+      videos.map(async ({ owner, loop, time }) => {
         try {
-          await video.prepare(time, loop);
+          await owner.prepare(time, loop);
         } catch (error) {
-          throw failed(video.sha256, 'video', error);
+          throw failed(owner.sha256, 'video', error);
         }
-      }
-    }
+      }),
+    );
   }
 }
 

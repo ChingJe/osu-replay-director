@@ -8,6 +8,7 @@ import { Sprite, Texture } from 'pixi.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { makeMp4 } from '../../../test-support/videos.ts';
 import { sleep, until } from '../../../test-support/timing.ts';
+import { needs } from './media-needs.ts';
 import { AssetMedia } from '../src/render/media/asset-media.ts';
 import type { PictureDecoder } from '../src/render/media/asset-media.ts';
 import { DECODER_IDLE_MS, DecoderPool } from '../src/render/media/decoder-pool.ts';
@@ -175,6 +176,23 @@ const A = 'a'.repeat(64);
 const B = 'b'.repeat(64);
 
 describe('videos and their decoders', () => {
+  it('decode only the files a frame shows, not every video of the project', async () => {
+    const { backend, count } = countingBackend();
+    const media = new AssetMedia(NO_PICTURES, 1e6, backend, new DecoderPool(() => 1e9));
+    const a = media.useVideo(A, false);
+    const b = media.useVideo(B, false);
+    await Promise.all([a.loaded, b.loaded]);
+    // The frame shows A at 0 ms and nothing of B: B (whose clip is elsewhere on the time line) stays untouched.
+    await media.prepare(needs(A, [0]));
+    expect(count.opened).toBe(1);
+    expect(media.openDecoders).toBe(1);
+    // A frame that shows both decodes both.
+    await media.prepare([...needs(A, [0]), ...needs(B, [200])]);
+    expect(count.opened).toBe(2);
+    media.releaseVideo(a, false);
+    media.releaseVideo(b, false);
+  });
+
   it('open a decoder for the first frame asked for, not when loaded', async () => {
     const { backend, count } = countingBackend();
     const media = new AssetMedia(NO_PICTURES, 1e6, backend, new DecoderPool(() => 1e9));
@@ -182,7 +200,7 @@ describe('videos and their decoders', () => {
     await video.loaded;
     expect(count.opened).toBe(0);
     expect(media.decoderBytes).toBe(0);
-    await media.prepare([0]);
+    await media.prepare(needs(A, [0]));
     expect(count.opened).toBe(1);
     expect(media.openDecoders).toBe(1);
     expect(media.decoderBytes).toBe(16 * 8 * DECODER_BYTES_PER_PIXEL);
@@ -200,7 +218,7 @@ describe('videos and their decoders', () => {
     const read = async (): Promise<string[]> => {
       const seen: string[] = [];
       for (const time of times) {
-        await media.prepare([time]);
+        await media.prepare(needs(A, [time]));
         seen.push(label(video.textureAt(time, false)));
       }
       return seen;
@@ -227,7 +245,7 @@ describe('videos and their decoders', () => {
     const media = new AssetMedia(NO_PICTURES, 1e6, backend, new DecoderPool(() => 0, 0));
     const release = await media.load([{ sha256: A, type: 'mp4', name: 'a.mp4' }]);
     const video = media.useVideo(A, false);
-    await media.prepare([0, 200]);
+    await media.prepare(needs(A, [0, 200]));
     expect(media.releaseDecoders(0)).toBe(0);
     media.trim();
     expect(count.closed).toBe(0);
@@ -242,7 +260,7 @@ describe('videos and their decoders', () => {
     const media = new AssetMedia(NO_PICTURES, 1e6, backend, new DecoderPool(() => one, 0));
     const a = media.useVideo(A, false);
     await a.loaded;
-    await media.prepare([0]);
+    await media.prepare(needs(A, [0]));
     expect(media.openDecoders).toBe(1);
     // A's prefetch ends (a decoder that is decoding is not closed), then B opens its decoder.
     await sleep(40);

@@ -21,6 +21,7 @@ import type { SkinTextures } from '../src/render/skin-textures.ts';
 import type { HudState } from '../src/render/types.ts';
 import { added, videoLook } from './hud-look.ts';
 import { sleep } from '../../../test-support/timing.ts';
+import { needs } from './media-needs.ts';
 
 const WINDOWS = { hit300: 31.5, hit100: 75.5, hit50: 119.5, missAfter: 121 };
 const FULL_HD = { frame: computeLayout(1920, 1080), resolution: 1 };
@@ -145,7 +146,7 @@ describe('the pictures of the asset folder', () => {
       const picture = media.use(ANIMATION_HASH);
       await picture.loaded;
       for (const time of order) {
-        await media.prepare([time]);
+        await media.prepare(needs(ANIMATION_HASH, [time]));
         const texture = picture.textureAt(time) as Texture & { label: string };
         expect(texture.label, `${time}`).toBe(`frame ${expected[times.indexOf(time)]}`);
       }
@@ -182,7 +183,7 @@ describe('the pictures of the asset folder', () => {
     }
     // An export drawing four subframes of four frames keeps all four, past the budget.
     const times = [0, 100, 200, 300];
-    await media.prepare(times);
+    await media.prepare(needs(LONG_HASH, times));
     expect(media.frameBytes).toBe(FRAME_BYTES * 4);
     expect(times.map((time) => label(new Sprite(picture.textureAt(time)!)))).toEqual([
       'frame 0',
@@ -191,7 +192,7 @@ describe('the pictures of the asset folder', () => {
       'frame 3',
     ]);
     // The next frame's frames take their place.
-    await media.prepare([400]);
+    await media.prepare(needs(LONG_HASH, [400]));
     expect(media.frameBytes).toBeLessThanOrEqual(FRAME_BYTES * 2.5);
     expect(label(new Sprite(picture.textureAt(400)!))).toBe('frame 4');
     media.release(picture);
@@ -203,7 +204,7 @@ describe('the pictures of the asset folder', () => {
     const media = new AssetMedia(decoder);
     const release = await media.load([{ sha256: LONG_HASH, type: 'gif', name: 'walk.gif' }]);
     const picture = media.use(LONG_HASH);
-    await media.prepare([0]);
+    await media.prepare(needs(LONG_HASH, [0]));
     picture.textureAt(0);
     // The frame shown last stays while frame 1 is asked for.
     expect(label(new Sprite(picture.textureAt(150)!))).toBe('frame 0');
@@ -213,10 +214,10 @@ describe('the pictures of the asset folder', () => {
     for (let n = 0; n < 5; n++) picture.textureAt(150);
     await sleep(0);
     expect(decoder.decoded.length).toBe(asked);
-    await expect(media.prepare([150])).rejects.toThrow(
+    await expect(media.prepare(needs(LONG_HASH, [150]))).rejects.toThrow(
       /The picture "walk\.gif" cannot be shown: frame 1 is damaged/,
     );
-    await expect(media.prepare([150])).rejects.toThrow(MissingPicture);
+    await expect(media.prepare(needs(LONG_HASH, [150]))).rejects.toThrow(MissingPicture);
     media.release(picture);
     release();
   });
@@ -325,7 +326,7 @@ describe('the HUD with added elements', () => {
     // The first frame asks the pictures of the library to load; the next one draws them.
     hud.update(STATE, 0);
     await sleep(0);
-    await media.prepare([0]);
+    await media.prepare(needs(STILL_HASH, [0]));
     hud.update(STATE, 0);
     expect(hud.drawn(FULL_HD.frame)[0]).toMatchObject({
       id: all[0]!.look.key,
@@ -364,7 +365,7 @@ describe('the clock of the pictures in the preview', () => {
       // The first update asks for the picture (an export holds it before its first frame).
       hud.update(state, time);
       await sleep(0);
-      await media.prepare([at]);
+      await media.prepare(needs(ANIMATION_HASH, [at]));
       hud.update(state, time);
       const [sprite] = sprites(hud.container.children.at(-1) as Container);
       return label(sprite!) ?? '';
@@ -395,7 +396,7 @@ describe("the first frame of an export's pictures", () => {
       { sha256: STILL_HASH, type: 'png', name: 'still.png' },
       { sha256: ANIMATION_HASH, type: 'gif', name: 'walker.gif' },
     ]);
-    await media.prepare([0]);
+    await media.prepare([...needs(STILL_HASH, [0]), ...needs(ANIMATION_HASH, [0])]);
     const hud = new Hud(NO_TEXTURES, defaultSkinIni(), WINDOWS, videoLook(base, { media }));
     hud.layout(FULL_HD);
     await sleep(0);

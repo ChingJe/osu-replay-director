@@ -38,7 +38,13 @@ import type {
   MotionBlurSettings,
   SceneData,
 } from '@ord/core';
-import { FramePlanner, clipLayers, elementClipFile, lookKey } from '@ord/core/edit';
+import {
+  FramePlanner,
+  MEDIA_ELEMENT_TYPES,
+  clipLayers,
+  elementClipFile,
+  lookKey,
+} from '@ord/core/edit';
 import type { FramePlan } from '@ord/core/edit';
 import type { EditTimeline, Layer, PlanInput, PlayFacts } from '@ord/core/edit';
 import { playedBeatmapColours } from '../playback/beatmap-overrides.ts';
@@ -51,6 +57,7 @@ import { describeStyleWarning } from '../render/hud/hud.ts';
 import type { ElementLayers } from '../render/hud/element-layers.ts';
 import { styleDefaultBox } from '../render/hud/hud-styles.ts';
 import { MissingPicture, windowAssetMedia } from '../render/media/asset-media.ts';
+import type { MediaNeed } from '../render/media/asset-media.ts';
 import { GameRenderer } from '../render/renderer.ts';
 import type { HudState, PartLook } from '../render/types.ts';
 import type { SceneView } from '../scenes/scene-view.ts';
@@ -117,6 +124,8 @@ export class PlanRenderer {
   /** What the warm-up's search knows of the frames of `planner`. */
   private frameKeys: FrameKeys;
   private readonly setup: PlanRenderSetup;
+  /** The file and looping of each picture and video clip: what its frames are decoded from. */
+  private mediaOf: ReadonlyMap<string, Pick<MediaNeed, 'file' | 'loop'>>;
   private readonly run: FrameRun;
   private disposed = false;
   readonly warnings: readonly string[];
@@ -174,6 +183,7 @@ export class PlanRenderer {
       resolvedRects,
     };
     this.planner = new FramePlanner(this.input);
+    this.mediaOf = mediaSources(timeline);
     this.frameKeys = frameKeysOf(this.planner, setup.fps);
     this.compositor = new Compositor({
       game,
@@ -212,6 +222,7 @@ export class PlanRenderer {
   setTimeline(timeline: EditTimeline): void {
     this.input = { ...this.input, timeline };
     this.planner = new FramePlanner(this.input);
+    this.mediaOf = mediaSources(timeline);
     this.frameKeys = frameKeysOf(this.planner, this.setup.fps);
     // What the playbacks went through may have changed.
     this.run.invalidate();
@@ -268,17 +279,17 @@ export class PlanRenderer {
 
   /** Decodes the frames of the pictures and videos the layers show, at the file times they give. */
   private async prepareMedia(layers: readonly Layer[], wait: boolean): Promise<void> {
-    const clocks = new Set<number>();
+    const needs: MediaNeed[] = [];
     for (const layer of clipLayers(layers)) {
-      if (layer.kind === 'element' && layer.clock !== null && layer.offline === null) {
-        clocks.add(layer.clock);
-      }
+      if (layer.kind !== 'element' || layer.clock === null || layer.offline !== null) continue;
+      const source = this.mediaOf.get(layer.clipId);
+      if (source !== undefined) needs.push({ ...source, time: layer.clock });
     }
-    if (clocks.size === 0) return;
+    if (needs.length === 0) return;
     // Drawn as it is when not waiting: drawing asks the media for the frames it lacks.
     if (!wait) return;
     try {
-      await windowAssetMedia().prepare([...clocks]);
+      await windowAssetMedia().prepare(needs);
     } catch (error) {
       if (error instanceof MissingPicture) throw new ExportFailure(error.message);
       throw error;
@@ -331,6 +342,21 @@ export class PlanRenderer {
     // The parts let go of the pictures and videos they hold.
     this.elements.destroy();
   }
+}
+
+/** The file and looping of each picture and video clip of `timeline`, by clip id. */
+function mediaSources(
+  timeline: EditTimeline,
+): ReadonlyMap<string, Pick<MediaNeed, 'file' | 'loop'>> {
+  const sources = new Map<string, Pick<MediaNeed, 'file' | 'loop'>>();
+  for (const track of timeline.video) {
+    for (const clip of track.clips) {
+      if (clip.kind !== 'element' || !MEDIA_ELEMENT_TYPES.includes(clip.type)) continue;
+      const file = elementClipFile(clip, currentStyles());
+      if (file !== null) sources.set(clip.id, { file, loop: clip.options.loop === true });
+    }
+  }
+  return sources;
 }
 
 /** A playback of `play` on its own manual clock, drawing with `game`'s shot `index`. */

@@ -24,6 +24,7 @@ import type { VideoBackend } from '../src/render/media/video-clip.ts';
 import type { SkinTextures } from '../src/render/skin-textures.ts';
 import type { HudState } from '../src/render/types.ts';
 import { sleep } from '../../../test-support/timing.ts';
+import { needs } from './media-needs.ts';
 import { fakeCodec } from './fake-video-codec.ts';
 import { openMemoryFile } from './media-memory.ts';
 import { added, videoLook } from './hud-look.ts';
@@ -234,7 +235,7 @@ describe('videos in the asset media', () => {
     const times = [0, 45, 90, 400, 130, 10, 600, 300, 1000, 0];
     const shown: string[] = [];
     for (const time of times) {
-      await media.prepare([time]);
+      await media.prepare([...needs(HASH, [time], true), ...needs(HASH, [time])]);
       shown.push(
         `${label(looping.textureAt(time, true))}|${label(holding.textureAt(time, false))}`,
       );
@@ -260,7 +261,7 @@ describe('videos in the asset media', () => {
     const release = await media.load([{ sha256: HASH, type: 'mp4', name: 'clip.mp4' }]);
     const video = media.useVideo(HASH, false);
     for (const time of [0, 130, 300]) {
-      await media.prepare([time]);
+      await media.prepare(needs(HASH, [time]));
       const asked = [...codec.fed];
       expect(label(video.textureAt(time, false))).toBe(`frame ${Math.floor(time / 40)}`);
       // A prefetch would be started in the background: give it time to feed the decoder.
@@ -276,7 +277,7 @@ describe('videos in the asset media', () => {
     const media = new AssetMedia(NO_PICTURES, frame * 2, fakeBackend().backend);
     const release = await media.load([{ sha256: HASH, type: 'mp4', name: 'clip.mp4' }]);
     const video = media.useVideo(HASH, false);
-    await media.prepare([0, 40, 80, 120]);
+    await media.prepare(needs(HASH, [0, 40, 80, 120]));
     expect(media.frameBytes).toBeGreaterThanOrEqual(frame * 4);
     release();
     // The player goes on: the budget holds again.
@@ -344,7 +345,7 @@ describe('videos in the asset media', () => {
     const video = media.useVideo(HASH, false);
     await video.loaded;
     // Frames 0 to 7 are decoded and kept from an earlier visit.
-    await media.prepare([0]);
+    await media.prepare(needs(HASH, [0]));
     // The player is at frame 10 (the third group: its key frame is 8).
     await expect.poll(() => label(video.textureAt(10 * 40 + 5, false))).toBe('frame 10');
     // It seeks back to frame 8, which is not kept: until it is decoded the picture stays on
@@ -368,11 +369,11 @@ describe('videos in the asset media', () => {
     await video.loaded;
     // The player asks for frame 9, and an exact draw (another renderer's, say) takes the decoder
     // back to frame 0 before the answer is drawn, again and again: the frame must still come.
-    await media.prepare([0]);
+    await media.prepare(needs(HASH, [0]));
     for (let round = 0; round < 3; round++) {
       video.textureAt(9 * 40 + 5, false);
       await sleep(50);
-      await media.prepare([0]);
+      await media.prepare(needs(HASH, [0]));
     }
     expect(label(video.textureAt(9 * 40 + 5, false))).toBe('frame 9');
     media.releaseVideo(video, false);
@@ -396,8 +397,8 @@ describe('videos in the asset media', () => {
     const broken = new AssetMedia(NO_PICTURES, 1024 * 1024, fakeBackend(codec).backend);
     await broken.load([{ sha256: HASH, type: 'mp4', name: 'clip.mp4' }]);
     const video = broken.useVideo(HASH, false);
-    await broken.prepare([0]);
-    const failure = await broken.prepare([200]).catch((error: unknown) => error);
+    await broken.prepare(needs(HASH, [0]));
+    const failure = await broken.prepare(needs(HASH, [200])).catch((error: unknown) => error);
     expect(failure).toBeInstanceOf(MissingPicture);
     expect((failure as Error).message).toMatch(/The video "clip\.mp4" cannot be shown: .*damaged/);
     expect(video.status).toBe('failed');
@@ -459,7 +460,7 @@ describe('the video element', () => {
       [5000, 'frame 11'],
       [45, 'frame 1'],
     ] as const) {
-      await media.prepare([time]);
+      await media.prepare(needs(HASH, [time]));
       hud.update({ ...STATE, videoTime: time }, 0);
       expect(sprite.visible).toBe(true);
       expect(label(sprite.texture)).toBe(frame);
@@ -500,7 +501,7 @@ describe('the video element', () => {
       for (const child of node.children) walk(child);
     };
     walk(hud.container.children.at(-1)!);
-    await media.prepare([130, 5000]);
+    await media.prepare(needs(HASH, [130, 5000]));
     hud.update({ ...STATE, videoTime: 5000 }, 0);
     expect(label(found[0]!.texture)).toBe('frame 3');
     // An element whose clip has no file clock follows the video's time.
@@ -535,7 +536,7 @@ describe('the video element', () => {
       for (const child of node.children) walk(child);
     };
     walk(holder);
-    await media.prepare([0]);
+    await media.prepare(needs(HASH, [0]));
     hud.update({ ...STATE, videoTime: 0 }, 0);
     const sprite = found[0]!;
     expect(sprite.visible).toBe(true);
