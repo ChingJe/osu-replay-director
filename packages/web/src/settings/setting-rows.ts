@@ -376,7 +376,8 @@ export const SETTING_ROWS: readonly SettingRow[] = [
     id: 'background-dim',
     category: 'playback',
     label: 'Background dim',
-    description: 'Darkens the beatmap background behind the gameplay.',
+    description:
+      'Darkens the beatmap background behind the gameplay in the player, and is the Dim of the Background clip a new project starts with.',
     keywords: 'dim background brightness',
     help: 'settings-background-dim',
   },

@@ -74,7 +74,6 @@ export function mountPlayback(root: HTMLElement, options: PlaybackOptions): Moun
         prefs: { ...loadPrefs(), skinId: options.target.skinId },
       }),
     play.describe,
-    () => loadPrefs().playback.backgroundDim / 100,
   );
   /** The options a playback is loaded with: the player's settings, or the project's look in the studio. */
   const wanted = (studio: boolean): PlaybackOptions => {

@@ -13,7 +13,7 @@
 
 import { freeVersionName, latestVersion, newProjectId, versionNames } from '@ord/core';
 import type { ProjectMeta, ProjectPlay, ProjectSummary } from '@ord/core';
-import { DEFAULT_BACKGROUNDS, timelineEnd } from '@ord/core/edit';
+import { timelineEnd } from '@ord/core/edit';
 import type { EditContext, PlayFacts, TimelineEdit, TimelineRules } from '@ord/core/edit';
 import { assetName, knownAssets } from '../../assets/asset-catalogue.ts';
 import { mediaRows } from '../media/media-rows.ts';
@@ -125,7 +125,6 @@ export class ProjectHost {
   /** The facts of the play the state is fitted to (the latest attached). */
   private facts: Readonly<PlayFacts> | null = null;
   private readonly rules: () => Readonly<TimelineRules>;
-  private readonly backgroundDim: () => number;
   private readonly frameLength: () => number;
   private readonly scenes: SceneDefaults;
   private readonly describe: () => PlayDescription;
@@ -173,13 +172,11 @@ export class ProjectHost {
     frameMs: () => number,
     begin: Begin,
     describe: () => PlayDescription,
-    backgroundDim: () => number = () => DEFAULT_BACKGROUNDS.gameplay.dim,
   ) {
     this.begin = begin;
     this.describe = describe;
     this.scenes = scenes;
     this.rules = rules;
-    this.backgroundDim = backgroundDim;
     this.frameLength = frameMs;
     this.play = target.play;
     this.requested = target.id;
@@ -189,7 +186,6 @@ export class ProjectHost {
       ident: this.ident,
       scenes,
       rules,
-      backgroundDim,
       state: () => this.current,
       facts: () => this.facts,
       metaOf: (project) => this.metaOf(project),
@@ -447,12 +443,7 @@ export class ProjectHost {
       frameMs: this.frameLength(),
     });
     if (this.current === null) {
-      const { project, origin, notes } = projectOf(
-        this.opened,
-        this.rules(),
-        facts,
-        this.backgroundDim(),
-      );
+      const { project, origin, notes } = projectOf(this.opened, this.rules(), facts);
       const state = new StudioState(project, edit);
       state.subscribe((change) => {
         if (state.dragging || this.fitting) return;
@@ -493,7 +484,6 @@ export class ProjectHost {
       },
       this.rules(),
       facts,
-      this.backgroundDim(),
     );
     state.rebase(edit);
     if (origin !== 'kept') {
