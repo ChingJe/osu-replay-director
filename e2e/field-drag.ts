@@ -43,6 +43,30 @@ export async function allowPointerLock(page: Page, allowed: boolean): Promise<vo
   }, allowed);
 }
 
+/**
+ * A point on `field` that is on the page now: the panel is scrolled to it, and the point is checked
+ * to be the field's own (not what is over its place). A panel with many rows scrolls, and it draws
+ * its rows again when what it shows changes (the previous edit's box, a file becoming known): a
+ * point measured before that can be under another part of the window by the time the button goes
+ * down, so it is measured again until the field is under it. (Scrolled by the page itself: the
+ * panel may draw its rows again while Playwright waits for the node to be still.)
+ */
+async function pointOnField(page: Page, field: Locator): Promise<{ x: number; y: number }> {
+  for (let attempt = 0; attempt < 20; attempt++) {
+    await field.evaluate((node) => node.scrollIntoView({ block: 'nearest' }));
+    await page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    );
+    const point = await fieldCentre(field);
+    const under = await field.evaluate(
+      (node, at) => node.contains(document.elementFromPoint(at.x, at.y)),
+      point,
+    );
+    if (under) return point;
+  }
+  throw new Error('the field is not under its own middle on the page');
+}
+
 const shownValue = async (field: Locator): Promise<number> => Number(await field.inputValue());
 
 /**
@@ -57,13 +81,7 @@ export async function dragField(
 ): Promise<FieldDrag> {
   await field.waitFor({ state: 'visible' });
   await allowPointerLock(page, false);
-  // A panel with many rows scrolls: the press must land on the field, not on what is over its place.
-  // (Scrolled by the page itself: the panel may draw its rows again while Playwright waits for the node to be still.)
-  await field.evaluate((node) => node.scrollIntoView({ block: 'nearest' }));
-  await page.evaluate(
-    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
-  );
-  const { x, y } = await fieldCentre(field);
+  const { x, y } = await pointOnField(page, field);
   const before = await shownValue(field);
   await page.mouse.move(x, y);
   for (const key of keys) await page.keyboard.down(key);
