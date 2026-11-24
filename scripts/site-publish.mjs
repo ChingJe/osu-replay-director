@@ -73,7 +73,16 @@ function pushSite(remoteUrl) {
     git(['init', '-q', '-b', BRANCH], work);
     git(['add', '-A'], work);
     git(
-      ['-c', `user.name=${name}`, '-c', `user.email=${email}`, 'commit', '-q', '-m', 'Publish the manual site'],
+      [
+        '-c',
+        `user.name=${name}`,
+        '-c',
+        `user.email=${email}`,
+        'commit',
+        '-q',
+        '-m',
+        'Publish the manual site',
+      ],
       work,
     );
     git(['push', '--force', remoteUrl, `${BRANCH}:${BRANCH}`], work);
@@ -112,6 +121,9 @@ async function main() {
   return 0;
 }
 
-if (process.argv[1] !== undefined && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (
+  process.argv[1] !== undefined &&
+  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+) {
   process.exitCode = await main();
 }

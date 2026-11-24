@@ -61,8 +61,8 @@ function lockVersions(): Map<string, string> {
 describe('THIRD_PARTY_NOTICES.md', () => {
   it('lists the lock file version of every npm runtime dependency', () => {
     const versions = lockVersions();
-    const rows = tableRows(section('## Runtime dependencies')).filter(
-      (cells) => /^\d/.test(cells[1] ?? ''),
+    const rows = tableRows(section('## Runtime dependencies')).filter((cells) =>
+      /^\d/.test(cells[1] ?? ''),
     );
     expect(rows.length).toBeGreaterThan(10);
     const mismatches: string[] = [];
