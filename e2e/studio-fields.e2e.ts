@@ -28,6 +28,9 @@ async function savedRect(): Promise<{ x: number; y: number }> {
 beforeAll(async () => {
   launched = await launchApp();
   page = launched.page;
+  // Tall enough for the Transform rows to be in view: a press on a field that has scrolled to the
+  // panel's lower edge can land on the timeline under it.
+  await page.setViewportSize({ width: 1600, height: 900 });
   await openAutoStudio(launched);
   id = await addElement(page, 'text');
   await page.waitForSelector('[data-field="prop-position-x"]');
