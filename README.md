@@ -4,45 +4,18 @@ A replay video studio for osu!standard. Play stable and lazer replays or an
 Auto run, arrange every on-screen element freely, and render the result to a
 video.
 
-> **Status:** early development. The current version lists the beatmaps,
-> skins and replays of the osu! stable and osu!lazer installations on the
-> same computer (only reading them), and can also import beatmap sets
-> (`.osz`), skins (`.osk`) and replays (`.osr`), so it works without osu!
-> installed. It plays any osu!standard difficulty with Auto in one of three
-> cursor styles (the natural one with adjustable options, below) or plays a
-> replay on its difficulty, with any skin, and controls the playback (pause,
-> seek on the timeline, step frames, change the speed, hide the HUD) in a
-> 16:9 preview of the output frame. Replays are judged by the rules of the
-> client that recorded them, osu! stable's or osu!lazer's, with their mods (a
-> few lazer fun mods aside); the tests compare the results with the
-> judgement counts recorded in real replay files. Star ratings and pp come
-> from osu!'s own calculators and show in the library and, live, in the
-> player's information widgets (pp, stars, BPM, strain graph, leaderboard,
-> player). With an osu! API client of your own (entered in Settings → osu!
-> API), the library shows a beatmap's online leaderboard and downloads the
-> replay of a pasted score link.
->
-> For a video, the studio opens around the player. Its monitor draws the
-> frame as the export will, and any element in it can be picked, dragged and
-> nudged; the inspector sets the style, place and options of the selected
-> element or scene; the time line holds the tracks and clips of pictures and
-> sound, the beatmap's background picture, and the parts of the play that go
-> into the video (the intro cards (player and beatmap), the results card and
-> the failure scene included); the mixer sets the levels, fades and the
-> loudness of the sound. The Media tab adds your own pictures, videos and
-> sounds, and the thumbnail workspace designs a thumbnail and writes the
-> YouTube title and description from templates. Work is kept as projects,
-> with several versions of each play, which the library's Projects tab lists
-> and which can be moved to another computer as a `.ordproject` file. A look
-> can be saved as a layout preset, shared as an `.ordlayout` file and
-> imported elsewhere (with a preview of what it holds first).
->
-> The export dialog queues the job. A hidden window then draws the frames and
-> writes an MP4, with the built-in encoder (WebCodecs) or FFmpeg, optionally
-> with motion blur. The same export runs from the command line
-> (`osu-replay-director --export [options] <input>...`, `--help` lists the
-> options); `--layout-preset` exports a batch of replays in one layout
-> preset.
+**User guide:** <https://chingje.github.io/osu-replay-director/>
+
+> **Status:** early development. The app reads the beatmaps, skins and
+> replays of osu! stable and osu!lazer installations (read-only) or imports
+> them (`.osz`, `.osk`, `.osr`), plays Auto or a replay, judged by the rules of
+> the client that recorded it, with star ratings and pp from osu!'s own
+> calculators, and can fetch a replay with your own osu! API client. For a
+> video, the studio arranges elements, tracks, clips and sound on a time line,
+> keeps the work as projects and shareable layout presets, and exports MP4
+> with the built-in encoder or FFmpeg (also from the command line:
+> `osu-replay-director --export`, `--help` lists the options). The user guide
+> above covers every screen.
 
 ## Auto's natural cursor
 
@@ -138,6 +111,7 @@ npm run build       # build the renderer, the main process and the helper
 npm run site:dev    # the user manual site, with hot reload (site/)
 npm run site:build  # build the manual site into site/.vitepress/dist (also fails on broken links)
 npm run site:shots  # take the manual's pictures (site/public/screenshots/, not versioned) by driving the app on made-up data
+npm run site:publish # build the manual site and, with `-- --push`, force-push it to the gh-pages branch (a dry run without the flag; refuses while pictures are missing)
 npm run lint        # formatting, lint rules, package and folder boundaries, unused code, file sizes
 npm run format      # rewrite files in the project's formatting
 npm run audit:deps  # fail on known high or critical vulnerabilities in the dependencies (needs the npm registry)

@@ -4,6 +4,14 @@
   "version": "0.1.0",
   "description": "A replay video studio for osu!standard.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ChingJe/osu-replay-director.git"
+  },
+  "homepage": "https://chingje.github.io/osu-replay-director/",
+  "bugs": {
+    "url": "https://github.com/ChingJe/osu-replay-director/issues"
+  },
   "type": "module",
   "engines": {
     "node": ">=24"
@@ -34,6 +42,7 @@
     "site:build": "vitepress build site",
     "site:preview": "vitepress preview site",
     "site:shots": "node scripts/site-shots.mjs --run",
+    "site:publish": "node scripts/site-publish.mjs",
     "site:shots:missing": "node scripts/site-shots.mjs",
     "check": "npm run typecheck && npm run lint && npm run site:build && npm run audit:deps && npm run test:helper && npm test"
   },
