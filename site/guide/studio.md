@@ -3,6 +3,10 @@
 The studio is where a play becomes a video. It opens around the player: press `E`, or choose the
 **Edit video** button in the player's bottom-right controls. `E` again, or **Player view**, closes it.
 
+New to the studio? [Make your first video](/guide/first-video) is the shortest path. This page
+is the tour of the screen; [Time line](/guide/timeline), [Layout presets](/guide/layout-presets) and
+[Media](/guide/media) have the how-to.
+
 What the studio shows is what the video will be. The monitor draws the picture exactly as the
 export draws it.
 
