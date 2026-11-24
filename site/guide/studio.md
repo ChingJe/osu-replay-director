@@ -144,16 +144,55 @@ them (Global), the ones with the replay's mods (Same as replay) or the combinati
 
 ## Layout presets
 
-A **layout preset** saves a whole look: the element and sound tracks with every clip's style, options
-and place, with the cards and the colours (the tracks part is called **Elements & tracks**). The
-**Layouts** tab lists the built-in ones and your own, and applies one in a single step.
+A **layout preset** saves a whole look: the element and sound tracks with every clip's style, options,
+place and keyframes, with the cards and the colours (the tracks part is called **Elements &
+tracks**). The **Layouts** tab lists the built-in ones and your own, and applies one in a single step.
 
-- **Save current as layout preset…** keeps the current look.
+- **Save current as layout preset…** asks only for a name. Everything on the timeline goes in:
+  every element and sound track and every clip, as it is. To leave a track out, delete it or turn
+  its eye off first (a track saved with its eye off is off when the preset is applied). A link
+  between two clips is kept when both are saved. Files too big to pack are only referred to, and
+  you are told so.
+- If the name is one of your own layout presets (capitals and spaces do not count), the button reads
+  **Replace** and saving overwrites that preset. A built-in preset's name does not count.
+- **Choose parts…**, folded away until you open it, lets you leave out a whole part (the
+  cards, the export settings…) when you save, apply or export.
+- When the project differs from the layout preset it was made with, a **Modified** box lists what
+  changed. **Save to layout preset** saves back to your preset in one click, with only the parts
+  it already had; for a built-in preset it opens **Save as new…**. **Revert** applies the preset
+  again.
 - **Import layout preset…** reads an `.ordlayout` file. A preview of what it holds comes first.
-- A layout preset's menu has **Apply…**, **Rename…**, **Duplicate**, **Export…** (to share it as an
-  `.ordlayout` file) and **Delete**.
+- A layout preset's menu has **Apply…** (one question, then one step you can undo), **Rename…**,
+  **Duplicate**, **Export…** (the author's name and one click, to share it as an `.ordlayout` file)
+  and **Delete**.
 
 A saved layout preset never changes unless you save over it.
+
+### What applying does to a project you have already cut
+
+Applying a layout preset changes how the clips look, not where they are, as Paste Attributes does in a
+video editor.
+
+- Tracks are matched by their id. On a track the project and the layout preset both have, your
+  clips keep their times, cuts and transitions. Each element clip takes the style, options, anchor and
+  box of the layout preset's clip of the same type: the one that covers its start, otherwise the one
+  it overlaps most, otherwise the earliest. A clip with no clip of its type to take from (a text you
+  put on a HUD track) is left as it is.
+- The motion of a clip (Position, Scale, Rotation, Opacity, Crop) is taken from the layout preset,
+  keyframes included. A property you set keyframes on yourself stays yours, and the status line
+  says how many clips kept theirs.
+- Tracks only the layout preset has are added. Tracks only your project has are removed when they
+  hold nothing but the game's and the application's own elements (the skin's HUD and the widgets);
+  a track with any text, picture or video of yours stays, and so do the background, playfield, cards
+  and your own sound tracks.
+- The Playfield takes the layout preset's Playfield position in the same way.
+
+A new project made from a layout preset takes everything as saved.
+
+**Cutting the play before you save.** A clip you cut with Shift+Razor is saved as the pieces it
+became, each placed by its offset from the start of the play. On another replay the cuts fall at
+the same offsets, which are not that replay's cuts. Save before you cut the HUD, or delete the
+pieces you do not want kept.
 
 ## The timeline
 

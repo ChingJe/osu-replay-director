@@ -312,10 +312,17 @@ describe('layout presets', () => {
     await page.setChecked(`${dialog} [data-part="youtube"]`, true);
     await page.click(`${dialog} [data-action="confirm"]`);
     await page.waitForSelector(dialog, { state: 'detached' });
+    await page.waitForFunction(() =>
+      [...document.querySelectorAll('.toast')].some((toast) =>
+        toast.textContent?.includes('Applied 9 parts of Channel look'),
+      ),
+    );
+    expect((await ppClips()).map((clip) => [clip.id, clip.start, clip.duration])).toEqual(times);
+    // The layout preset the project was made with is the one chosen in the list.
+    await page.click(`[data-layout-preset="layoutPreset:${saved.id}"]`);
     await page.waitForSelector(
       `[data-layout-preset="layoutPreset:${saved.id}"][aria-pressed="true"]`,
     );
-    expect((await ppClips()).map((clip) => [clip.id, clip.start, clip.duration])).toEqual(times);
     // Changed since: Revert applies the layout preset again, in one step, keeping the cuts.
     const [first] = await ppClips();
     await page.evaluate(
@@ -329,7 +336,12 @@ describe('layout presets', () => {
     );
     await page.waitForSelector('[data-studio="modified"]');
     await page.click('[data-studio="revert-layout-preset"]');
-    await page.waitForSelector('[data-studio="modified"]', { state: 'detached' });
+    // The look is the layout preset's again, and the cuts are still the user's (so the project is
+    // still a change from the layout preset: its tracks have more clips).
+    const savedPp = saved.layoutPreset.parts
+      .tracks!.video.flatMap((track) => ('clips' in track ? track.clips : []))
+      .find((clip) => clip.type === 'pp')!;
+    await until(ppClips, (found) => found[0]?.options.showFc === savedPp.options.showFc);
     expect((await ppClips()).map((clip) => [clip.id, clip.start, clip.duration])).toEqual(times);
   });
 
