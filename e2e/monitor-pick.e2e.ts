@@ -737,13 +737,14 @@ describeWithFfmpeg('picking and dragging on the monitor', () => {
     await page.waitForSelector('[data-field="prop-position-y"]');
     await page.evaluate(() => {
       const input = document.querySelector('[data-field="prop-position-y"]') as HTMLInputElement;
-      input.value = String(-450);
+      // The field shows where the box's top edge is: the top of the picture.
+      input.value = String(0);
       input.dispatchEvent(new Event('change'));
     });
     // The webcam has keyframes by now: the field's value is the position at the playhead.
     await expect
       .poll(async () => Number(await page.inputValue('[data-field="prop-position-y"]')))
-      .toBe(-450);
+      .toBe(0);
     // The monitor draws the selection again a few times a second: the tag is waited for.
     const inView = async (selector: string): Promise<void> => {
       await expect
@@ -779,7 +780,7 @@ describeWithFfmpeg('picking and dragging on the monitor', () => {
     await page.keyboard.press('Control+KeyZ');
     await expect
       .poll(async () => Number(await page.inputValue('[data-field="prop-position-y"]')))
-      .not.toBe(-450);
+      .not.toBe(0);
   });
 
   it('shows the loop range in the header', async () => {

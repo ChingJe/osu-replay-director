@@ -131,9 +131,9 @@ async function playReading(
   return seen;
 }
 
-/** Scales the selected element by the corner handle of its box on the monitor, as a user drags it. */
-async function dragCornerHandle(): Promise<void> {
-  const handle = page.locator('[data-studio="selection"] [data-handle="se"]');
+/** Sizes the selected element by the handle of its box on the monitor, as a user drags it. */
+async function dragSizeHandle(): Promise<void> {
+  const handle = page.locator('[data-studio="selection"] [data-handle="size"]');
   const box = (await handle.boundingBox())!;
   const from = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   await page.mouse.move(from.x, from.y);
@@ -263,14 +263,10 @@ describeWithFfmpeg('a video element in the preview', () => {
     await editedBoxIsTheExports(await savedElementClip(page, id), 'colours', () => setBox(MOVED));
   });
 
-  it('shows a box scaled with a corner handle of the monitor at once while paused', async () => {
+  it('shows a box sized with the handle of the monitor at once while paused', async () => {
     await setBox(FIRST);
     await selectClipOnMonitor(page, id);
-    await editedBoxIsTheExports(
-      await savedElementClip(page, id),
-      'colours-handle',
-      dragCornerHandle,
-    );
+    await editedBoxIsTheExports(await savedElementClip(page, id), 'colours-handle', dragSizeHandle);
   });
 
   it('plays a video that takes work to decode: the picture goes on', async () => {

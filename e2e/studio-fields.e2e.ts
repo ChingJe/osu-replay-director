@@ -16,10 +16,13 @@ let id: string;
 
 const field = (name: string) => page.locator(`[data-field="${name}"]`);
 
-/** The clip's saved position (its offset from the box its style gives it). */
+/** The corner of the clip's box: the Position fields show it plus the clip's offset. */
+let origin = { x: 0, y: 0 };
+
+/** The clip's saved position as the fields show it (its offset from the box's corner, plus the corner). */
 async function savedRect(): Promise<{ x: number; y: number }> {
   const [x, y] = (await savedElementClip(page, id)).transform.position.value;
-  return { x, y };
+  return { x: origin.x + x, y: origin.y + y };
 }
 
 beforeAll(async () => {
@@ -28,6 +31,11 @@ beforeAll(async () => {
   await openAutoStudio(launched);
   id = await addElement(page, 'text');
   await page.waitForSelector('[data-field="prop-position-x"]');
+  // A new clip has no offset: its fields show its box's corner.
+  origin = {
+    x: Number(await field('prop-position-x').inputValue()),
+    y: Number(await field('prop-position-y').inputValue()),
+  };
 });
 
 afterAll(async () => {

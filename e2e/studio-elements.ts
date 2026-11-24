@@ -227,28 +227,38 @@ export async function choosePicture(
 /**
  * Offsets the selected clip `id`'s box to (`x`, `y`) from the place its style gives it, with the
  * inspector's Position fields, both committed at once (before the panel is drawn again, as a quick
- * typist can), then waits for the project to keep that offset.
+ * typist can), then waits for the project to keep that offset. The fields show the box's corner
+ * plus the offset, so the corner (what a field shows now, less the offset kept) is added to what
+ * is typed.
  */
 export async function placeElement(page: Page, id: string, x: number, y: number): Promise<void> {
+  const [kx, ky] = (await savedElementClip(page, id)).transform.position.value;
   await page.evaluate(
-    ([x, y]) => {
+    ([x, y, kx, ky]) => {
+      const shown = (field: string): number =>
+        Number((document.querySelector(`[data-field="${field}"]`) as HTMLInputElement).value);
+      // The corner of the box, to hundredths (what a field shows).
+      const corner = {
+        x: Math.round((shown('prop-position-x') - kx) * 100) / 100,
+        y: Math.round((shown('prop-position-y') - ky) * 100) / 100,
+      };
       for (const [field, value] of [
-        ['prop-position-x', x],
-        ['prop-position-y', y],
+        ['prop-position-x', x + corner.x],
+        ['prop-position-y', y + corner.y],
       ] as const) {
         const input = document.querySelector(`[data-field="${field}"]`) as HTMLInputElement;
         input.value = String(value);
         input.dispatchEvent(new Event('change'));
       }
     },
-    [x, y] as const,
+    [x, y, kx, ky] as const,
   );
   await savedProjectWhen(page, (saved) =>
     saved.project.timeline.video.some((track) =>
       track.clips.some((clip) => {
         if (clip.id !== id || clip.kind !== 'element') return false;
         const [px, py] = clip.transform.position.value;
-        return px === x && py === y;
+        return Math.abs(px - x) < 0.01 && Math.abs(py - y) < 0.01;
       }),
     ),
   );
@@ -284,7 +294,8 @@ export async function placeClipBox(
         input.dispatchEvent(new Event('change'));
       }
     },
-    [scale * 100, ...position] as const,
+    // The fields show the box's corner plus the offset.
+    [scale * 100, position[0] + rect.x, position[1] + rect.y] as const,
   );
   await savedProjectWhen(page, (saved) =>
     saved.project.timeline.video.some((track) =>

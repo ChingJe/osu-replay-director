@@ -108,18 +108,22 @@ it('outlines the text over the selected playfield, and a press moves the text on
     .toBe(text.id);
 });
 
-it('outlines nothing else on a handle of the selected clip, and a press there scales it', async () => {
-  const handle = page.locator('[data-studio="selection"] [data-handle="se"]');
+it('outlines nothing else on the handle of the selected element, and a press there sizes its box', async () => {
+  const handle = page.locator('[data-studio="selection"] [data-handle="size"]');
   const box = (await handle.boundingBox())!;
   const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   await page.mouse.move(at.x - 12, at.y - 12);
   await page.mouse.move(at.x, at.y);
   expect(await hover()).toBeNull();
-  const before = (await clipById(text.id)).transform.scale.value as number;
+  const before = (await clipById(text.id)).transform;
   await page.mouse.down();
   await page.mouse.move(at.x + 30, at.y + 30, { steps: 8 });
   await page.mouse.up();
-  const after = (await clipById(text.id)).transform.scale.value as number;
-  expect(after).toBeGreaterThan(before);
+  const after = (await clipById(text.id)).transform;
+  // The box grew (a size is no scale, and has no keyframe); the play was not touched.
+  expect(after.rect!.width).toBeGreaterThan(before.rect?.width ?? 0);
+  expect(after.rect!.height).toBeGreaterThan(before.rect?.height ?? 0);
+  expect(after.scale.value).toBe(before.scale.value);
+  expect(after.position.keys).toEqual(before.position.keys);
   expect((await clipById(play.id)).transform.scale.value).toBe(1);
 });
