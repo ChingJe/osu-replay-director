@@ -70,9 +70,9 @@ function deepFreeze<T>(value: T): T {
 /** The three cards of a look of the cards (`arc`, `block`, `hairline` or `arcade`), at their defaults. */
 function cardScenes(look: LookId): Required<LayoutPresetParts>['scenes'] {
   return {
-    playerCard: { styleId: `builtin:playerCard.${look}`, options: {} },
-    beatmapCard: { styleId: `builtin:beatmapCard.${look}`, options: {} },
-    results: { styleId: `builtin:results.${look}`, options: {} },
+    playerCard: [{ styleId: `builtin:playerCard.${look}`, options: {} }],
+    beatmapCard: [{ styleId: `builtin:beatmapCard.${look}`, options: {} }],
+    results: [{ styleId: `builtin:results.${look}`, options: {} }],
   };
 }
 

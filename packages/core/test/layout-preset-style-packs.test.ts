@@ -147,9 +147,9 @@ describe('the style packs of a layout preset’s scenes', () => {
   it('checks the option values of a known scene style, and let those of an unknown one pass', () => {
     // The Arc results have switches; a value of another kind is wrong, whoever made the layout preset.
     const wrong = sampleLayoutPreset();
-    Object.assign(wrong.parts.scenes!.results.options, { topPlays: 3 });
+    Object.assign(wrong.parts.scenes!.results[0]!.options, { topPlays: 3 });
     expect(checkLayoutPreset(wrong)).toBe(
-      'parts.scenes.results.options.topPlays must be a valid boolean option',
+      'parts.scenes.results[0].options.topPlays must be a valid boolean option',
     );
     // A style this version does not have: its options are not known to check.
     expect(checkLayoutPreset(withScenePack())).toBeNull();

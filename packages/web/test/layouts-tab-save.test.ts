@@ -4,7 +4,7 @@
  * applying one to a project whose clips were cut keeps their times.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BUILTIN_LAYOUT_PRESETS, DEFAULT_PRESET_TRACKS, builtinSceneChoices } from '@ord/core';
+import { BUILTIN_LAYOUT_PRESETS, DEFAULT_PRESET_TRACKS, builtinSceneLooks } from '@ord/core';
 import type { LayoutPreset, StoredLayoutPreset } from '@ord/core';
 import type { ElementClip } from '@ord/core/edit';
 import { LayoutPresetLibrary } from '../src/layout-presets/layout-preset-library.ts';
@@ -24,7 +24,7 @@ vi.mock('../src/layout-presets-ui/layout-preset-dialogs.ts', async (original) =>
 }));
 vi.mock('../src/layout-presets-ui/save-look.ts', () => ({ chooseLookToSave: asks.save }));
 
-const SCENES = builtinSceneChoices();
+const SCENES = builtinSceneLooks();
 
 interface Saved {
   id: string | null;

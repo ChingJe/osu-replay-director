@@ -62,25 +62,25 @@ describe('the files the scenes name', () => {
   })();
 
   it('are collected with the clips’, by the kinds their options accept', () => {
-    const scenes = { results: choice(FILE) };
+    const scenes = { results: [choice(FILE)] };
     expect(jobAssetTypes({ scenes }, registry).get(FILE)).toEqual(['png', 'jpeg', 'webp', 'gif']);
     expect([...jobAssetHashes({ scenes, clips: clipsWithMedia() }, registry)].sort()).toEqual([
       PICTURE,
       VIDEO,
       FILE,
     ]);
-    expect(jobAssetHashes({ scenes: { results: choice('') } }, registry).size).toBe(0);
+    expect(jobAssetHashes({ scenes: { results: [choice('')] } }, registry).size).toBe(0);
   });
 
   it('leave only the kinds a clip naming the same file accepts too', () => {
     const clips = clipsWithMedia();
     // The video clip's file takes video kinds, the card's option picture kinds: none suits both.
-    const scenes = { results: choice(VIDEO) };
+    const scenes = { results: [choice(VIDEO)] };
     expect(jobAssetTypes({ clips, scenes }, registry).get(VIDEO)).toEqual([]);
   });
 
   it('count a file named under a key the style does not have as one a preset may pack', () => {
-    const scenes = { results: { styleId: 'example:results.plain', options: { later: FILE } } };
+    const scenes = { results: [{ styleId: 'example:results.plain', options: { later: FILE } }] };
     expect(layoutAssetHashes({ scenes }, registry)).toEqual(new Set([FILE]));
     expect(jobAssetHashes({ scenes }, registry).size).toBe(0);
   });

@@ -45,9 +45,10 @@ export function partSummary(layoutPreset: Readonly<LayoutPreset>, part: LayoutPr
     case 'scenes': {
       const scenes = parts.scenes;
       if (scenes === undefined) return '';
+      const nameOf = (styleId: string): string => BUILTIN_STYLES.get(styleId)?.name ?? styleId;
       return SCENE_KINDS.map(
         (kind) =>
-          `${SCENE_NAMES[kind]}: ${BUILTIN_STYLES.get(scenes[kind].styleId)?.name ?? scenes[kind].styleId}`,
+          `${SCENE_NAMES[kind]}: ${scenes[kind].map((look) => nameOf(look.styleId)).join(', ')}`,
       ).join(' · ');
     }
     case 'timeline': {

@@ -423,7 +423,7 @@ describe('layout presets', () => {
     expect(job.look.theme).toEqual(imported.layoutPreset.parts.theme);
     for (const card of cardClipsOf(job.timeline)) {
       expect({ styleId: card.styleId, options: card.options }).toEqual(
-        imported.layoutPreset.parts.scenes![card.scene],
+        imported.layoutPreset.parts.scenes![card.scene]![0],
       );
     }
     expect(job.video).toEqual(imported.layoutPreset.parts.export!.video);

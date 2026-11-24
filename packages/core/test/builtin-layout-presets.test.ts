@@ -70,11 +70,11 @@ describe('the built-in presets', () => {
       ).toBeNull();
       expect(applied.tracks).toEqual(preset.parts.tracks);
       for (const kind of SCENE_KINDS) {
-        const style = BUILTIN_STYLES.get(applied.scenes[kind].styleId);
+        const style = BUILTIN_STYLES.get(applied.scenes[kind][0]!.styleId);
         expect(style?.type, `${preset.id} ${kind}`).toBe(kind);
         expect(
           firstProblem(() =>
-            checkOptionValues(style!.options, applied.scenes[kind].options, `scenes.${kind}`),
+            checkOptionValues(style!.options, applied.scenes[kind][0]!.options, `scenes.${kind}`),
           ),
         ).toBeNull();
       }
@@ -113,8 +113,8 @@ describe('the built-in presets', () => {
     });
     expect(clipOfTrack(show.tracks, 'leaderboard').styleId).toBe('builtin:leaderboard.avatar');
     expect(show.warnings.scenes).toEqual([]);
-    expect(show.scenes.results.styleId).toBe('builtin:results.arc');
-    expect(show.scenes.playerCard.styleId).toBe('builtin:playerCard.arc');
+    expect(show.scenes.results[0]!.styleId).toBe('builtin:results.arc');
+    expect(show.scenes.playerCard[0]!.styleId).toBe('builtin:playerCard.arc');
     expect(show.theme).toEqual(DIRECTOR_THEME);
 
     // A set: the twelve information elements, each in the pack of its type, with the cards of its look.
@@ -144,7 +144,7 @@ describe('the built-in presets', () => {
       expect(shown.warnings.scenes, tokens.id).toEqual([]);
       // The set's cards are the cards of its own look, with their options at the defaults.
       for (const kind of ['playerCard', 'beatmapCard', 'results'] as const) {
-        expect(shown.scenes[kind].styleId, `${tokens.id} ${kind}`).toBe(
+        expect(shown.scenes[kind][0]!.styleId, `${tokens.id} ${kind}`).toBe(
           `builtin:${kind}.${tokens.id}`,
         );
       }
@@ -162,13 +162,17 @@ describe('the built-in presets', () => {
     for (const preset of BUILTIN_LAYOUT_PRESETS) {
       const looks = preset.parts.scenes!;
       const made = buildEditTimeline({
-        cards: looks,
+        cards: {
+          playerCard: looks.playerCard[0]!,
+          beatmapCard: looks.beatmapCard[0]!,
+          results: looks.results[0]!,
+        },
         rules: DEFAULT_TIMELINE_RULES,
         tracks: DEFAULT_PRESET_TRACKS,
         facts: facts({}),
       });
       const now = { scenes: cardLooksOf(made, looks) };
-      const context = { structure: timelineStructure(made), frameMs: 20, timeline: made };
+      const context = { structure: timelineStructure(made), frameMs: 20 };
       expect(layoutPresetChanges({ scenes: looks }, now, context), preset.id).toEqual([]);
       const [card] = cardClipsOf(made).filter((entry) => entry.scene === 'results');
       card!.styleId =

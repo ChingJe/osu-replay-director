@@ -5,13 +5,9 @@
  * text: its element clips, its thumbnail and its time line's sound files. The layout presets, the
  * settings and the export queue are kept by the main process too (see the server's tests).
  */
+import { builtinSceneLooks } from '@ord/core';
 import { describe, expect, it, vi } from 'vitest';
-import {
-  DEFAULT_YOUTUBE_TEMPLATES,
-  builtinSceneChoices,
-  newElement,
-  newThumbnailDesign,
-} from '@ord/core';
+import { DEFAULT_YOUTUBE_TEMPLATES, newElement, newThumbnailDesign } from '@ord/core';
 import type { ThumbnailElement } from '@ord/core';
 import type { EditTimeline } from '@ord/core/edit';
 import { newState, newTimeline, SKIN_LOOK, withElement } from './project-fixtures.ts';
@@ -34,7 +30,7 @@ function savedHashes(saved: unknown): Set<string> {
 function project(timeline: EditTimeline = newTimeline()): StudioProject {
   return {
     theme: null,
-    scenes: builtinSceneChoices(),
+    scenes: builtinSceneLooks(),
     timeline,
     inOut: { in: null, out: null },
     loudness: null,

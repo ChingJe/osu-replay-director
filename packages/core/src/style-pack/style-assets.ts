@@ -23,7 +23,10 @@ export interface AssetUsers {
         Partial<
           Record<
             SceneKind,
-            { readonly styleId: string; readonly options: Readonly<Record<string, unknown>> }
+            readonly {
+              readonly styleId: string;
+              readonly options: Readonly<Record<string, unknown>>;
+            }[]
           >
         >
       >
@@ -91,7 +94,8 @@ export function assetReferences(
     }
   };
   for (const clip of users.clips ?? []) collect(clip.styleId, clip.options);
-  for (const scene of Object.values(users.scenes ?? {})) collect(scene.styleId, scene.options);
+  for (const scene of Object.values(users.scenes ?? {}).flat())
+    collect(scene.styleId, scene.options);
   if (users.thumb !== undefined) collect(users.thumb.styleId, users.thumb.options);
   return { known, possible };
 }

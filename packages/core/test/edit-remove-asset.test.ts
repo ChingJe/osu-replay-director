@@ -242,8 +242,8 @@ describe('a card whose option names a library file', () => {
     return {
       timeline: tl,
       scenes: {
-        playerCard: { styleId: style, options: { bar: true, picture } },
-        beatmapCard: { styleId: 'builtin:beatmapCard.arc', options: {} },
+        playerCard: [{ styleId: style, options: { bar: true, picture } }],
+        beatmapCard: [{ styleId: 'builtin:beatmapCard.arc', options: {} }],
       },
     };
   }
@@ -277,7 +277,7 @@ describe('a card whose option names a library file', () => {
     expect(cards[1]).toEqual(given.video.find((t) => t.id === 'cards')!.clips[1]);
     expect(clipIds(result.timeline)).toEqual(clipIds(given));
     // The look of new cards is cleared too, though it is not among the uses.
-    expect(result.scenes.playerCard).toEqual({
+    expect(result.scenes.playerCard![0]).toEqual({
       styleId: 'example:playerCard.plain',
       options: { bar: true, picture: '' },
     });
@@ -296,7 +296,7 @@ describe('a card whose option names a library file', () => {
     if (!result.ok) throw new Error(result.reason);
     expect(result.changed).toBe(true);
     expect(result.timeline).toBe(given);
-    expect(result.scenes.playerCard).toMatchObject({ options: { picture: '' } });
+    expect(result.scenes.playerCard![0]).toMatchObject({ options: { picture: '' } });
   });
 
   it('changes nothing when no card names the file', () => {

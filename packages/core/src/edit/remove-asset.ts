@@ -42,7 +42,7 @@ export interface AssetCardUse {
 }
 
 /** The look of new cards of a project: each kind's style and option values. */
-export type AssetScenes = Readonly<Partial<Record<SceneKind, SceneChoiceOptions>>>;
+export type AssetScenes = Readonly<Partial<Record<SceneKind, readonly SceneChoiceOptions[]>>>;
 
 /** Where a time line uses a file. */
 export interface AssetUses {
@@ -120,13 +120,16 @@ export function removeAssetUses(
   scenes: AssetScenes = {},
 ): AssetRemoval {
   const uses = assetUses(timeline, sha256, registry);
+  let scenesNaming = false;
   const cleared = Object.fromEntries(
-    Object.entries(scenes).map(([kind, choice]) => [
-      kind,
-      choiceWithoutAsset(choice, sha256, registry),
-    ]),
+    Object.entries(scenes).map(([kind, looks]) => {
+      const without = looks.map((choice) => choiceWithoutAsset(choice, sha256, registry));
+      const named = without.some((choice, n) => choice !== looks[n]);
+      if (named) scenesNaming = true;
+      // The list given when none of its looks names the file.
+      return [kind, named ? without : looks];
+    }),
   );
-  const scenesNaming = Object.entries(scenes).some(([kind, choice]) => cleared[kind] !== choice);
   if (uses.clips.length === 0 && uses.cards.length === 0 && !scenesNaming) {
     return { ok: true, changed: false, timeline: timeline as EditTimeline, scenes, uses };
   }

@@ -12,7 +12,7 @@
 import type { LayoutPresetParts } from './layout-preset.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import { resolveSceneLooks } from '../scenes/scene-styles.ts';
-import type { SceneChoice } from '../scenes/scene-styles.ts';
+import type { SceneLooks } from '../scenes/scene-styles.ts';
 import type { StyleRegistry, StyleWarning } from '../styles/registry.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
 import type { LayoutPresetTracks } from '../edit/preset-tracks.ts';
@@ -43,7 +43,7 @@ export function applyBuiltinLayoutPreset(
   registry: StyleRegistry,
 ): {
   tracks: LayoutPresetTracks;
-  scenes: Record<SceneKind, SceneChoice>;
+  scenes: SceneLooks;
   theme: ComponentTheme;
   warnings: BuiltinLayoutPresetWarnings;
 } {

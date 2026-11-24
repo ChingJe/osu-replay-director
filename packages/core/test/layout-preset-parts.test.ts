@@ -62,7 +62,7 @@ describe('applyLayoutPresetToJob', () => {
     expect(cards.length).toBeGreaterThan(0);
     for (const card of cards) {
       expect({ styleId: card.styleId, options: card.options }).toEqual(
-        layoutPreset.parts.scenes![card.scene],
+        layoutPreset.parts.scenes![card.scene]![0],
       );
     }
     expect(new Set(cards.map((card) => card.options)).size).toBe(cards.length);
@@ -102,7 +102,7 @@ describe('applyLayoutPresetToJob', () => {
     const pack = { id: 'example:playerCard.plain', version: '1.0.0', sha256: 'a'.repeat(64) };
     const options = { bar: false, colour: '#00ff00', size: 40 };
     const layoutPreset = sampleLayoutPreset();
-    layoutPreset.parts.scenes!.playerCard = { styleId: pack.id, options };
+    layoutPreset.parts.scenes!.playerCard = [{ styleId: pack.id, options }];
     layoutPreset.stylePacks = [pack];
     const parts = layoutPresetWithParts(layoutPreset, ['scenes']);
     const carrying = sampleJobWithScenePack('playerCard');
@@ -173,7 +173,7 @@ describe('layoutPresetChanges', () => {
     now.tracks!.video.splice(now.tracks!.video.indexOf(tracks.at(-1)!), 1);
     now.theme!.accent = '#00ff00';
     now.theme!.card.radius = 0;
-    now.scenes!.results = { ...saved.scenes!.playerCard, styleId: 'builtin:results.block' };
+    now.scenes!.results = [{ ...saved.scenes!.playerCard[0]!, styleId: 'builtin:results.block' }];
     now.timeline!.intro.beatmapCard = { enabled: true, duration: 6000 };
     now.timeline!.failure.style = 'freeze';
     now.skin!.name = 'Another';

@@ -5,7 +5,7 @@
  * project.
  */
 import { beforeEach, describe, expect, it } from 'vitest';
-import { builtinSceneChoices } from '@ord/core';
+import { builtinSceneLooks } from '@ord/core';
 import type { LayoutPresetParts, SkinInfo } from '@ord/core';
 import { skinFromParts } from '../src/layout-presets/layout-preset-look.ts';
 import { startNewProject } from '../src/layout-presets/project-start.ts';
@@ -25,7 +25,7 @@ import {
 
 beforeEach(() => forgetLayoutPreset());
 
-const SCENES = builtinSceneChoices();
+const SCENES = builtinSceneLooks();
 
 /** The settings of a player who chose another skin and a smaller cursor, and keeps the beatmap's skin out. */
 const CHOSEN: Prefs = {

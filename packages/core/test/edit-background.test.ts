@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { applyTimelineRules } from '../src/edit/apply-rules.ts';
 import { buildEditTimeline, DEFAULT_BACKGROUNDS } from '../src/edit/build-timeline.ts';
 import type { BackgroundLook } from '../src/edit/build-timeline.ts';
-import { cardClipsOf } from '../src/edit/card-look.ts';
+import { cardClipsOf, orderedCardsOf } from '../src/edit/card-look.ts';
 import { builtinSceneChoices } from '../src/scenes/scene-styles.ts';
 import type { SceneKind } from '../src/scene-kinds.ts';
 import type { SceneChoice } from '../src/scenes/scene-styles.ts';
@@ -380,17 +380,22 @@ describe('applyLayoutPresetScenes', () => {
     'builtin:beatmapCard.arc': { dim: 0.2, blur: 20, colour: '#222222' },
     'builtin:results.arc': { dim: 0.3, blur: 30, colour: '#333333' },
     'builtin:results.block': { dim: 0.4, blur: 40, colour: '#444444' },
+    'builtin:results.hairline': { dim: 0.5, blur: 50, colour: '#555555' },
   };
   const backgroundOf = (_scene: SceneKind, choice: Readonly<SceneChoice>): BackgroundLook =>
     backgrounds[choice.styleId]!;
-  const scenes = {
-    ...builtinSceneChoices(),
-    results: { styleId: 'builtin:results.block', options: { accent: 'x' } },
+  // The look of each card of a kind, in order (one each here); `scenes` is the first of each.
+  const BLOCK_X = { styleId: 'builtin:results.block', options: { accent: 'x' } };
+  const looks = {
+    playerCard: [builtinSceneChoices().playerCard],
+    beatmapCard: [builtinSceneChoices().beatmapCard],
+    results: [BLOCK_X],
   };
+  const scenes = { ...builtinSceneChoices(), results: BLOCK_X };
 
   it('puts the look of each kind on its cards and the background of that style under them', () => {
     const before = build();
-    const after = applyLayoutPresetScenes(before, scenes, backgroundOf);
+    const after = applyLayoutPresetScenes(before, looks, backgroundOf);
     const clips = backgroundTrack(after).clips as BackgroundClip[];
     expect(clips.map((clip) => [clip.id, clip.dim, clip.blur, clip.colour])).toEqual([
       ['background-player-card', 0.1, 10, '#111111'],
@@ -422,7 +427,7 @@ describe('applyLayoutPresetScenes', () => {
     second.name = 'Second';
     second.options = { accent: 'own' };
     cardsTrack(before).clips.push(second);
-    const after = applyLayoutPresetScenes(before, scenes, backgroundOf);
+    const after = applyLayoutPresetScenes(before, looks, backgroundOf);
     const twin = cardClipsOf(after).find((card) => card.id === 'results-2')!;
     expect(twin).toEqual({
       ...second,
@@ -434,6 +439,48 @@ describe('applyLayoutPresetScenes', () => {
     expect(first!.options).not.toBe(twin.options);
     // `second` has no background clip of its own and nothing else is touched for it.
     expect(backgroundTrack(after).clips).toHaveLength(4);
+  });
+
+  it('gives the n-th card of a kind the n-th look and the cards past the last the last look', () => {
+    const before = build();
+    const results = cardClipsOf(before).find((card) => card.scene === 'results')!;
+    for (const [id, start] of [
+      ['results-2', 200_000],
+      ['results-3', 300_000],
+    ] as const) {
+      cardsTrack(before).clips.push({ ...structuredClone(results), id, start });
+    }
+    const arc = { styleId: 'builtin:results.arc', options: {} };
+    const hair = { styleId: 'builtin:results.hairline', options: {} };
+    const styleIds = (value: EditTimeline) =>
+      orderedCardsOf(value, 'results').map((card) => card.styleId);
+    // Three cards, two looks: the last look is repeated.
+    expect(
+      styleIds(applyLayoutPresetScenes(before, { ...looks, results: [arc, hair] }, backgroundOf)),
+    ).toEqual(['builtin:results.arc', 'builtin:results.hairline', 'builtin:results.hairline']);
+    // Fewer cards than looks: the first looks are used, in order.
+    expect(
+      styleIds(
+        applyLayoutPresetScenes(
+          before,
+          { ...looks, results: [hair, arc, BLOCK_X, arc] },
+          backgroundOf,
+        ),
+      ),
+    ).toEqual(['builtin:results.hairline', 'builtin:results.arc', 'builtin:results.block']);
+    // By the order of the cards, whatever order they are listed in.
+    const moved = structuredClone(before);
+    cardClipsOf(moved).find((card) => card.id === 'results-3')!.start = 10_000;
+    const out = applyLayoutPresetScenes(
+      moved,
+      { ...looks, results: [arc, hair, BLOCK_X] },
+      backgroundOf,
+    );
+    expect(orderedCardsOf(out, 'results').map((card) => [card.id, card.styleId])).toEqual([
+      ['results-3', 'builtin:results.arc'],
+      ['results', 'builtin:results.hairline'],
+      ['results-2', 'builtin:results.block'],
+    ]);
   });
 
   it('is the same as building from the look', () => {
@@ -448,6 +495,6 @@ describe('applyLayoutPresetScenes', () => {
         },
       },
     });
-    expect(applyLayoutPresetScenes(build(), scenes, backgroundOf)).toEqual(built);
+    expect(applyLayoutPresetScenes(build(), looks, backgroundOf)).toEqual(built);
   });
 });

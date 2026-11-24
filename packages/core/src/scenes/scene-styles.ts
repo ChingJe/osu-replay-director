@@ -57,22 +57,30 @@ export function resolveSceneChoice(
 }
 
 /**
- * The scenes `choices` resolved against `registry` (see `resolveSceneChoice`). The warnings name
- * the scenes that fell back.
+ * Each kind of card's looks, in the order of its cards on the time line (the first card's first,
+ * at least one for every kind): what a project keeps for new cards and what a layout preset saves.
+ */
+export type SceneLooks = Record<SceneKind, SceneChoice[]>;
+
+/**
+ * `looks` resolved against `registry` (see `resolveSceneChoice`), every look of every kind. The
+ * warnings name the kinds whose looks fell back (once for each look that did).
  */
 export function resolveSceneLooks(
-  choices: Readonly<Record<SceneKind, Readonly<SceneChoice>>>,
+  looks: Readonly<Record<SceneKind, readonly Readonly<SceneChoice>[]>>,
   registry: StyleRegistry,
 ): {
-  scenes: Record<SceneKind, SceneChoice>;
+  scenes: SceneLooks;
   warnings: { scene: SceneKind; style: StyleWarning }[];
 } {
   const warnings: { scene: SceneKind; style: StyleWarning }[] = [];
-  const scenes = {} as Record<SceneKind, SceneChoice>;
+  const scenes = {} as SceneLooks;
   for (const kind of SCENE_KINDS) {
-    const resolved = resolveSceneChoice(kind, choices[kind], registry);
-    if (resolved.warning !== null) warnings.push({ scene: kind, style: resolved.warning });
-    scenes[kind] = resolved.choice;
+    scenes[kind] = looks[kind].map((given) => {
+      const resolved = resolveSceneChoice(kind, given, registry);
+      if (resolved.warning !== null) warnings.push({ scene: kind, style: resolved.warning });
+      return resolved.choice;
+    });
   }
   return { scenes, warnings };
 }
@@ -83,5 +91,15 @@ export function builtinSceneChoices(): Record<SceneKind, SceneChoice> {
     playerCard: builtinSceneChoice('playerCard', 'builtin:playerCard.arc'),
     beatmapCard: builtinSceneChoice('beatmapCard', 'builtin:beatmapCard.arc'),
     results: builtinSceneChoice('results', 'builtin:results.arc'),
+  };
+}
+
+/** The looks of a video nobody has changed: one Arc look for each kind of card. */
+export function builtinSceneLooks(): SceneLooks {
+  const first = builtinSceneChoices();
+  return {
+    playerCard: [first.playerCard],
+    beatmapCard: [first.beatmapCard],
+    results: [first.results],
   };
 }

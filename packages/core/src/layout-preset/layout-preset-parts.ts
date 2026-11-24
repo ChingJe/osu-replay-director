@@ -12,7 +12,7 @@ import { SCENE_KINDS } from '../scene-kinds.ts';
 import { resolveSceneChoice } from '../scenes/scene-styles.ts';
 import { BUILTIN_STYLES } from '../style-pack/builtin-styles.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
-import { cardClipsOf } from '../edit/card-look.ts';
+import { orderedCardsOf } from '../edit/card-look.ts';
 import { timelineAssets } from '../edit/media-assets.ts';
 import { savedElementClips } from '../edit/preset-tracks.ts';
 import { layoutAssetHashes } from '../style-pack/style-assets.ts';
@@ -49,8 +49,7 @@ export function packStyleIds(parts: Readonly<LayoutPresetParts>): Set<string> {
     ids.add(clip.styleId);
   }
   for (const kind of SCENE_KINDS) {
-    const scene = parts.scenes?.[kind];
-    if (scene !== undefined) ids.add(scene.styleId);
+    for (const look of parts.scenes?.[kind] ?? []) ids.add(look.styleId);
   }
   if (parts.thumb !== undefined) ids.add(parts.thumb.styleId);
   return new Set([...ids].filter((id) => !id.startsWith('builtin:')));
@@ -110,10 +109,13 @@ export function applyLayoutPresetToJob(
   if (parts.scenes !== undefined) {
     // The packs the job carries are the ones its cards can be drawn in.
     const styles = jobStyles(result.look.stylePacks);
-    for (const card of cardClipsOf(result.timeline)) {
-      const { choice } = resolveSceneChoice(card.scene, parts.scenes[card.scene], styles);
-      card.styleId = choice.styleId;
-      card.options = choice.options;
+    for (const kind of SCENE_KINDS) {
+      const looks = parts.scenes[kind];
+      for (const [n, card] of orderedCardsOf(result.timeline, kind).entries()) {
+        const { choice } = resolveSceneChoice(kind, looks[Math.min(n, looks.length - 1)]!, styles);
+        card.styleId = choice.styleId;
+        card.options = choice.options;
+      }
     }
   }
   if (parts.skin !== undefined) {

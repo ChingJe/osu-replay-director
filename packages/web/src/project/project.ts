@@ -29,6 +29,7 @@ import {
   readExportLoudness,
   savedElementClips,
   checkStoredScenes,
+  SCENE_KINDS,
   resolveSceneChoice,
   resolveStyle,
   sceneStyleTiming,
@@ -418,12 +419,12 @@ export function cardBackgroundOf(kind: SceneKind, choice: Readonly<SceneChoice>)
   return { ...sceneStyleTiming(resolved.styleId, installedPacks())!.background };
 }
 
-/** What the background clip under each kind of card starts with, in the looks `scenes`. */
+/** What the background clip under each kind of card starts with, in the first look `scenes` has for it (a new time line has one card of each kind). */
 export function cardBackgroundLooks(scenes: ProjectScenes): Record<SceneKind, BackgroundLook> {
   return {
-    playerCard: cardBackgroundOf('playerCard', scenes.playerCard),
-    beatmapCard: cardBackgroundOf('beatmapCard', scenes.beatmapCard),
-    results: cardBackgroundOf('results', scenes.results),
+    playerCard: cardBackgroundOf('playerCard', scenes.playerCard[0]!),
+    beatmapCard: cardBackgroundOf('beatmapCard', scenes.beatmapCard[0]!),
+    results: cardBackgroundOf('results', scenes.results[0]!),
   };
 }
 
@@ -477,7 +478,9 @@ export function projectOf(
       buildEditTimeline(
         {
           rules: opened.rules ?? rules,
-          cards: look.scenes,
+          cards: Object.fromEntries(
+            SCENE_KINDS.map((kind) => [kind, look.scenes[kind][0]!]),
+          ) as Record<SceneKind, SceneChoice>,
           tracks,
           facts,
           backgrounds: backgroundsOf(look.scenes, gameplayDim),

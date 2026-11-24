@@ -93,9 +93,9 @@ describe('projectWithout with a card that shows the file', () => {
     const base = {
       ...project([ref(CARD_PICTURE, 'card.png')]),
       scenes: {
-        playerCard: choice,
-        beatmapCard: { styleId: 'builtin:beatmapCard.arc', options: {} },
-        results: { styleId: 'builtin:results.arc', options: {} },
+        playerCard: [choice],
+        beatmapCard: [{ styleId: 'builtin:beatmapCard.arc', options: {} }],
+        results: [{ styleId: 'builtin:results.arc', options: {} }],
       },
     };
     // The card clip is in the style too (the look new cards take is a copy of it).
@@ -116,7 +116,7 @@ describe('projectWithout with a card that shows the file', () => {
     // The card clip stays, with the option emptied; so does the look new cards take.
     const cards = cardClipsOf(result.change.timeline).filter((c) => c.scene === 'playerCard');
     expect(cards.map((card) => card.options)).toEqual([emptied]);
-    expect(result.change.scenes.playerCard.options).toEqual(emptied);
+    expect(result.change.scenes.playerCard[0]!.options).toEqual(emptied);
     // The other scenes are the ones given, and no clip went.
     expect(result.change.scenes.results).toBe(base.scenes.results);
     expect(cardClipsOf(result.change.timeline)).toHaveLength(cardClipsOf(base.timeline).length);

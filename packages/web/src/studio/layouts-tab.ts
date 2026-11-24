@@ -157,7 +157,6 @@ export class LayoutsTab {
     const changes = layoutPresetChanges(saved, this.nowParts(), {
       structure: timelineStructure(project.timeline),
       frameMs: this.config.state.editContext().frameMs,
-      timeline: project.timeline,
     });
     this.lastChanges = { project, saved, skins: this.skins, prefs, changes };
     return changes;

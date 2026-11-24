@@ -8,7 +8,6 @@
  */
 
 import { SEEN_AT_TIMES } from '../edit/appearance.ts';
-import type { EditTimeline } from '../edit/edit-timeline.ts';
 import { lookKey } from '../edit/element-look.ts';
 import { resolveAnchors } from '../edit/preset-tracks.ts';
 import type {
@@ -24,13 +23,11 @@ import { sameData } from './same-data.ts';
 
 /**
  * What a layout preset's parts are compared in: the structure of the project's play and its frame
- * length (ms), and the project's time line when the comparison is to tell that the cards of one
- * kind have different looks (a layout preset keeps one look per kind).
+ * length (ms).
  */
 export interface TracksContext {
   structure: Readonly<TimelineStructure>;
   frameMs: number;
-  timeline?: Pick<EditTimeline, 'video'>;
 }
 
 type SavedTrack = LayoutPresetVideoTrack | LayoutPresetAudioTrack;

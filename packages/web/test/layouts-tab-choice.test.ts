@@ -3,7 +3,7 @@
  * applied (also by Revert), saved to, or saved as; not a layout preset that has no tracks.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_PRESET_TRACKS, builtinSceneChoices, newThumbnailDesign } from '@ord/core';
+import { DEFAULT_PRESET_TRACKS, builtinSceneLooks, newThumbnailDesign } from '@ord/core';
 import type { LayoutPresetParts, StoredLayoutPreset } from '@ord/core';
 import { LayoutPresetLibrary } from '../src/layout-presets/layout-preset-library.ts';
 import { newLayoutPreset } from '../src/layout-presets/layout-preset-look.ts';
@@ -21,7 +21,7 @@ vi.mock('../src/layout-presets-ui/save-look.ts', () => ({
   }),
 }));
 
-const SCENES = builtinSceneChoices();
+const SCENES = builtinSceneLooks();
 
 function layoutPresetOf(id: string, name: string, parts: LayoutPresetParts): StoredLayoutPreset {
   return { id, modifiedAt: 0, layoutPreset: newLayoutPreset(name, parts, '1.0.0', null) };

@@ -17,8 +17,7 @@ import type { NormalizedAutoCursor } from '../auto/auto-cursor.ts';
 import type { GameplayLook, VideoSettings } from '../export/job.ts';
 import type { LayoutPresetTracks } from '../edit/preset-tracks.ts';
 import type { TimelineRules } from '../edit/rules.ts';
-import type { SceneKind } from '../scene-kinds.ts';
-import type { SceneChoice } from '../scenes/scene-styles.ts';
+import type { SceneLooks } from '../scenes/scene-styles.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
 import type { ThumbnailDesign } from '../thumbnail/design.ts';
 import { YOUTUBE_TEMPLATE_LIMITS } from '../thumbnail/youtube-text.ts';
@@ -30,12 +29,13 @@ export const LAYOUT_PRESET_FORMAT = 'osu-replay-director/layout-preset';
  * The version of the layout preset format (not of the application). Only this version is read
  * (`readLayoutPresetJson`); any other is refused.
  */
-export const LAYOUT_PRESET_FORMAT_VERSION = 9;
+export const LAYOUT_PRESET_FORMAT_VERSION = 10;
 
 /**
  * The parts a layout preset can have:
  * - `theme`: the component theme (widget look, accent colour, fonts).
- * - `scenes`: each scene's style and the style's option values.
+ * - `scenes`: for each kind of card, the style and option values of each card of the kind on the
+ *   time line, in the order of the cards (at least one).
  * - `timeline`: the rules a new time line is laid out by: the cards' switches and lengths, the
  *   failure screen and the music of the intro and outro.
  * - `tracks`: the groups, the element tracks and the user's sound tracks with their clips (each
@@ -79,7 +79,7 @@ export interface LayoutPresetManifest {
 
 export interface LayoutPresetParts {
   theme?: ComponentTheme;
-  scenes?: Record<SceneKind, SceneChoice>;
+  scenes?: SceneLooks;
   timeline?: TimelineRules;
   tracks?: LayoutPresetTracks;
   skin?: {

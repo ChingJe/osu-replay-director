@@ -4,7 +4,7 @@
  * layout preset again.
  */
 import { beforeEach, describe, expect, it } from 'vitest';
-import { DEFAULT_PRESET_TRACKS, builtinSceneChoices } from '@ord/core';
+import { DEFAULT_PRESET_TRACKS, builtinSceneLooks } from '@ord/core';
 import type { LayoutPreset, LayoutPresetParts } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES, elementClipsOf, layoutPresetTracksOf } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts, LayoutPresetTracks, TimelineRules } from '@ord/core/edit';
@@ -31,7 +31,7 @@ import type { ProjectMemory } from './project-fixtures.ts';
 
 beforeEach(() => forgetLayoutPreset());
 
-const SCENES = builtinSceneChoices();
+const SCENES = builtinSceneLooks();
 const INPUTS = { scenes: SCENES, prefs: DEFAULT_PREFS };
 
 /** The tracks of `timeline`, all ticked, as a layout preset saves them. */

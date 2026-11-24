@@ -26,7 +26,13 @@ export { timelineStructure } from './preset-tracks.ts';
 export { layoutPresetTracksOf } from './preset-tracks-save.ts';
 export { applyTimelineRules, timelineRulesOf } from './apply-rules.ts';
 export { applyLayoutPresetScenes } from './card-backgrounds.ts';
-export { cardClipsOf, cardLookKey, cardLooksOf, styledClipsOf } from './card-look.ts';
+export {
+  cardClipsOf,
+  cardLookKey,
+  cardLooksOf,
+  newCardLooksOf,
+  styledClipsOf,
+} from './card-look.ts';
 /** @internal Not used by the application yet (only a test imports it). */
 export type { BuildInput } from './build-timeline.ts';
 export { editTimelineProblem } from './check-edit-timeline.ts';

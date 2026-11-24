@@ -5,7 +5,7 @@
  */
 
 import { classicThemeWithAccent } from '@ord/core';
-import type { ComponentTheme, SceneChoice, SceneKind } from '@ord/core';
+import type { ComponentTheme, SceneLooks } from '@ord/core';
 import { lookKey } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import type { Prefs } from '../prefs/prefs.ts';
@@ -18,7 +18,7 @@ import type {
 } from '../render/types.ts';
 
 /** The look of each kind of card: a project's look for new cards, a layout preset's `scenes` part. */
-export type ProjectScenes = Record<SceneKind, SceneChoice>;
+export type ProjectScenes = SceneLooks;
 
 /** What of a project decides how its video looks. */
 export interface ProjectVideo {

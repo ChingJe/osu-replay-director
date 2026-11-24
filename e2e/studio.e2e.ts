@@ -67,7 +67,7 @@ const shot = (name: string): Promise<unknown> =>
 async function savedProject(): Promise<{
   timeline: EditTimeline;
   layoutPresetId: string | null;
-  scenes: Record<SceneKind, { styleId: string; options: Record<string, unknown> }>;
+  scenes: Record<SceneKind, { styleId: string; options: Record<string, unknown> }[]>;
 }> {
   return (await lastProject(page)).project as never;
 }
@@ -356,7 +356,7 @@ describe('the studio', () => {
       styleId: 'builtin:results.block',
       options: { accent: 'accent', topPlays: false, ppSource: true },
     });
-    expect(project.scenes.results.styleId).toBe('builtin:results.arc');
+    expect(project.scenes.results[0]!.styleId).toBe('builtin:results.arc');
     await page.waitForSelector('[data-studio="status"] .studio-edited');
     await page.waitForSelector('[data-studio="monitor"][data-scene="Results"]');
     await page.waitForFunction(() => window.__ordTestPreview?.snapshot().exact === true);

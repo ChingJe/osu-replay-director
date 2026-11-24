@@ -6,6 +6,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   builtinSceneChoices,
+  builtinSceneLooks,
   checkExportJob,
   resolveSceneChoice,
   validateStylePack,
@@ -54,6 +55,13 @@ const SOURCE: ExportSource = {
   utcOffset: 0,
 };
 
+/** One look for each kind of card, from one choice each. */
+const asLooks = (scenes: ReturnType<typeof builtinSceneChoices>) => ({
+  playerCard: [scenes.playerCard],
+  beatmapCard: [scenes.beatmapCard],
+  results: [scenes.results],
+});
+
 const CHOICE = { styleId: 'example:playerCard.plain', options: { bar: false, size: 40 } };
 
 afterEach(() => setInstalledPacks([]));
@@ -100,7 +108,7 @@ describe('a scene chosen in an installed pack', () => {
   it('stays named in a saved layout preset after the pack is removed, as the layout’s styles do', () => {
     const scenes = { ...builtinSceneChoices(), playerCard: { ...CHOICE } };
     setInstalledPacks([installed('playerCard')]);
-    const project = loadProject('replay:1', scenes, projectMemory());
+    const project = loadProject('replay:1', asLooks(scenes), projectMemory());
     setInstalledPacks([]);
     const parts = currentParts({
       project,
@@ -108,7 +116,7 @@ describe('a scene chosen in an installed pack', () => {
       skinName: null,
       frameMs: 1000 / 60,
     });
-    expect(parts.scenes?.playerCard).toEqual(CHOICE);
+    expect(parts.scenes?.playerCard).toEqual([CHOICE]);
   });
 
   it('is drawn from the pack only when it is a scene’s pack', () => {
@@ -124,10 +132,10 @@ describe('a scene chosen in an installed pack', () => {
   it('counts the pack as used by the layout preset that has the scene', () => {
     setInstalledPacks([installed('playerCard')]);
     const scenes = { ...builtinSceneChoices(), playerCard: CHOICE };
-    expect(installedPacksUsedBy({ scenes })).toEqual([
+    expect(installedPacksUsedBy({ scenes: asLooks(scenes) })).toEqual([
       { id: 'example:playerCard.plain', version: '1.0.0', sha256: SHA },
     ]);
-    expect(installedPacksUsedBy({ scenes: builtinSceneChoices() })).toEqual([]);
+    expect(installedPacksUsedBy({ scenes: builtinSceneLooks() })).toEqual([]);
   });
 });
 
@@ -216,19 +224,19 @@ describe('the background clip under a card', () => {
     const background = { blur: 6, dim: 0.25, colour: '#102030' };
     setInstalledPacks([installed('playerCard', { background })]);
     const scenes = { ...builtinSceneChoices(), playerCard: CHOICE };
-    const looks = cardBackgroundLooks(scenes);
+    const looks = cardBackgroundLooks(asLooks(scenes));
     expect(looks.playerCard).toEqual(background);
     expect(looks.beatmapCard).toEqual({ blur: 28, dim: 0.7, colour: '#0c1220' });
     // A pack that says nothing starts with the card defaults.
     setInstalledPacks([installed('playerCard')]);
-    expect(cardBackgroundLooks(scenes).playerCard).toEqual({
+    expect(cardBackgroundLooks(asLooks(scenes)).playerCard).toEqual({
       blur: 28,
       dim: 0.7,
       colour: '#0c1220',
     });
     // The pack removed: the default card's template.
     setInstalledPacks([]);
-    expect(cardBackgroundLooks(scenes).playerCard).toEqual({
+    expect(cardBackgroundLooks(asLooks(scenes)).playerCard).toEqual({
       blur: 28,
       dim: 0.7,
       colour: '#0c1220',

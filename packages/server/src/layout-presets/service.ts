@@ -69,8 +69,7 @@ function unknownStyles(layoutPreset: Readonly<LayoutPreset>): string[] {
   const { tracks } = layoutPreset.parts;
   for (const clip of tracks === undefined ? [] : savedElementClips(tracks)) ids.add(clip.styleId);
   for (const kind of SCENE_KINDS) {
-    const scene = layoutPreset.parts.scenes?.[kind];
-    if (scene !== undefined) ids.add(scene.styleId);
+    for (const look of layoutPreset.parts.scenes?.[kind] ?? []) ids.add(look.styleId);
   }
   return [...ids]
     .filter((id) => id.startsWith('builtin:') && BUILTIN_STYLES.get(id) === undefined)

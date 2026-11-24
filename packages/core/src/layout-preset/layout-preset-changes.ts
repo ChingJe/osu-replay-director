@@ -4,8 +4,6 @@
  * is. Only the parts the layout preset has count: a part it lacks was never the layout preset's to change.
  */
 
-import { cardClipsOf, cardLookKey } from '../edit/card-look.ts';
-import type { EditTimeline } from '../edit/edit-timeline.ts';
 import type { CardRule } from '../edit/rules.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
@@ -86,19 +84,11 @@ function elementsChange(
   return { part, label, from: '', to: told.join(', ') };
 }
 
-/** How many different looks the cards of `kind` have on `timeline`. */
-function distinctCardLooks(timeline: Pick<EditTimeline, 'video'>, kind: SceneKind): number {
-  const keys = cardClipsOf(timeline)
-    .filter((card) => card.scene === kind)
-    .map(cardLookKey);
-  return new Set(keys).size;
-}
-
 /**
  * The changes from `saved` (a layout preset's parts) to `now` (the same parts of the look as it is),
  * in the order of the parts; empty when the look is the layout preset's. `registry` names the
- * styles; `tracks` says where the clips of the tracks are on this project's play and, with the
- * project's time line, lets it tell when the cards of one kind do not share a look.
+ * styles; `tracks` says where the clips of the tracks are on this project's play. The cards of each
+ * kind are compared one by one, in order: a different number of them is a change too.
  */
 export function layoutPresetChanges(
   saved: Readonly<LayoutPresetParts>,
@@ -128,8 +118,8 @@ export function layoutPresetChanges(
   }
   if (saved.scenes !== undefined && now.scenes !== undefined) {
     for (const kind of SCENE_KINDS) {
-      const before = saved.scenes[kind];
-      const after = now.scenes[kind];
+      const was = saved.scenes[kind];
+      const is = now.scenes[kind];
       // A built-in layout preset names only the options it sets; the project has every option.
       const completed = (choice: { styleId: string; options: unknown }): unknown => {
         const style = registry.get(choice.styleId);
@@ -137,20 +127,25 @@ export function layoutPresetChanges(
           ? choice.options
           : resolveOptions(style.options, choice.options).values;
       };
-      if (before.styleId !== after.styleId) {
-        push('scenes', SCENE_NAMES[kind], styleName(before.styleId), styleName(after.styleId));
-      } else if (!sameData(completed(before), completed(after))) {
+      // The cards one by one, in their order; a card is told by its number when there are several.
+      const name = SCENE_NAMES[kind];
+      if (was.length !== is.length) {
         changes.push({
           part: 'scenes',
-          label: `${SCENE_NAMES[kind]} options`,
-          from: '',
-          to: 'changed',
+          label: `${name} cards`,
+          from: String(was.length),
+          to: String(is.length),
         });
       }
-      // A layout preset keeps one look per kind of card; the others cannot be saved in it.
-      const looks = tracks.timeline === undefined ? 1 : distinctCardLooks(tracks.timeline, kind);
-      if (looks > 1) {
-        changes.push({ part: 'scenes', label: SCENE_NAMES[kind], from: '', to: `${looks} looks` });
+      for (let n = 0; n < Math.min(was.length, is.length); n++) {
+        const before = was[n]!;
+        const after = is[n]!;
+        const label = Math.max(was.length, is.length) > 1 ? `${name} ${n + 1}` : name;
+        if (before.styleId !== after.styleId) {
+          push('scenes', label, styleName(before.styleId), styleName(after.styleId));
+        } else if (!sameData(completed(before), completed(after))) {
+          changes.push({ part: 'scenes', label: `${label} options`, from: '', to: 'changed' });
+        }
       }
     }
   }

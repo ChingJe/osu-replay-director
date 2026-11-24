@@ -3,7 +3,7 @@
  * refusal leaves, collapsing that is no step, and what an edit selects.
  */
 import { describe, expect, it } from 'vitest';
-import { BUILTIN_STYLES, builtinSceneChoices } from '@ord/core';
+import { BUILTIN_STYLES, builtinSceneLooks } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES, elementClipsOf } from '@ord/core/edit';
 import type { TimelineEdit } from '@ord/core/edit';
 import type { StudioProject } from '../src/project/project.ts';
@@ -192,7 +192,7 @@ describe('the project of a replay', () => {
   const host = () =>
     new ProjectHost(
       { play: { kind: 'replay', hash: 'a'.repeat(32) } },
-      builtinSceneChoices(),
+      builtinSceneLooks(),
       () => DEFAULT_TIMELINE_RULES,
       () => 1000 / 60,
       (opened) => Promise.resolve(opened),

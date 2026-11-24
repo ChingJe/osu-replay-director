@@ -201,7 +201,7 @@ describe('a card clip owns its look', () => {
     const restyled = await savedWhen(
       (saved) => cardsOf(saved, 'playerCard')[0]?.styleId.endsWith('block') === true,
     );
-    const kept = restyled.project.scenes as Record<string, { styleId: string }>;
+    const kept = restyled.project.scenes as Record<string, { styleId: string }[]>;
     await addFromMedia('playerCard');
     const placed = await savedWhen((saved) => cardsOf(saved, 'playerCard').length === 2);
     const [first, second] = cardsOf(placed, 'playerCard');
@@ -210,7 +210,7 @@ describe('a card clip owns its look', () => {
     expect(second!.options).toEqual(first!.options);
     // The look kept for new cards is not touched by it (it changes when a layout preset is
     // applied or saved).
-    expect((placed.project.scenes as Record<string, { styleId: string }>).playerCard).toEqual(
+    expect((placed.project.scenes as Record<string, { styleId: string }[]>).playerCard).toEqual(
       kept.playerCard,
     );
   });
@@ -227,7 +227,7 @@ describe('a card clip owns its look', () => {
     await page.waitForSelector('[data-layout-preset="builtin:showcase"][aria-pressed="true"]');
     const applied = await savedWhen((saved) => saved.project.layoutPresetId === 'builtin:showcase');
     for (const card of cardsOf(applied)) {
-      expect(card.styleId, card.id).toBe(scenes[card.scene].styleId);
+      expect(card.styleId, card.id).toBe(scenes[card.scene][0]!.styleId);
     }
     // Times and cuts stay where they were.
     expect(
@@ -262,7 +262,7 @@ describe('a card clip owns its look', () => {
     const showcase = BUILTIN_LAYOUT_PRESETS.find((entry) => entry.id === 'builtin:showcase')!;
     const scenes = applyBuiltinLayoutPreset(showcase, BUILTIN_STYLES).scenes;
     const wanted =
-      scenes.playerCard.styleId === 'builtin:playerCard.hairline'
+      scenes.playerCard[0]!.styleId === 'builtin:playerCard.hairline'
         ? 'builtin:playerCard.arcade'
         : 'builtin:playerCard.hairline';
     // Both player cards together, to another style.
@@ -281,8 +281,8 @@ describe('a card clip owns its look', () => {
     await page.click('dialog[data-dialog="layout-preset-save"] [data-action="confirm"]');
     await page.waitForSelector('dialog[data-dialog="layout-preset-save"]', { state: 'detached' });
     const stored = await layoutPresetNamed(page, 'Cards look');
-    expect(stored.layoutPreset.parts.scenes!.playerCard.styleId).toBe(wanted);
-    expect(stored.layoutPreset.parts.scenes!.results.styleId).toBe(scenes.results.styleId);
+    expect(stored.layoutPreset.parts.scenes!.playerCard[0]!.styleId).toBe(wanted);
+    expect(stored.layoutPreset.parts.scenes!.results[0]!.styleId).toBe(scenes.results[0]!.styleId);
     await page.waitForSelector(
       `[data-layout-preset="layoutPreset:${stored.id}"][aria-pressed="true"]`,
     );
@@ -291,9 +291,9 @@ describe('a card clip owns its look', () => {
     const saved = await savedWhen(
       (now) => now.project.layoutPresetId === `layoutPreset:${stored.id}`,
     );
-    expect((saved.project.scenes as Record<string, { styleId: string }>).playerCard!.styleId).toBe(
-      wanted,
-    );
+    expect(
+      (saved.project.scenes as Record<string, { styleId: string }[]>).playerCard![0]!.styleId,
+    ).toBe(wanted);
     expect(await page.locator('[data-studio="status"] .studio-edited').count()).toBe(0);
   });
 });

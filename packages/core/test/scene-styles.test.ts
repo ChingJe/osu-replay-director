@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { SCENE_KINDS } from '../src/scene-kinds.ts';
+import type { SceneKind } from '../src/scene-kinds.ts';
+import type { SceneChoice } from '../src/scenes/scene-styles.ts';
+import type { StyleRegistry } from '../src/styles/registry.ts';
 import { BUILTIN_PACKS } from '../src/style-pack/builtin/index.ts';
 import {
   builtinSceneChoice,
@@ -62,7 +65,48 @@ describe('scene styles', () => {
   });
 });
 
+/** `resolveSceneLooks` of one look for each kind (the choices given), with the first look of each in `scenes`. */
+function resolveFirst(
+  choices: Record<SceneKind, SceneChoice>,
+  registry: StyleRegistry,
+): {
+  scenes: Record<SceneKind, SceneChoice>;
+  warnings: ReturnType<typeof resolveSceneLooks>['warnings'];
+} {
+  const made = resolveSceneLooks(
+    Object.fromEntries(SCENE_KINDS.map((kind) => [kind, [choices[kind]]])) as never,
+    registry,
+  );
+  return {
+    scenes: Object.fromEntries(SCENE_KINDS.map((kind) => [kind, made.scenes[kind][0]])) as never,
+    warnings: made.warnings,
+  };
+}
+
 describe('resolveSceneLooks', () => {
+  it('resolves every look of every kind, in order, with a warning for each that falls back', () => {
+    const { scenes, warnings } = resolveSceneLooks(
+      {
+        playerCard: [builtinSceneChoices().playerCard],
+        beatmapCard: [builtinSceneChoices().beatmapCard],
+        results: [
+          { styleId: 'builtin:results.block', options: {} },
+          { styleId: 'builtin:results.poster', options: {} },
+          { styleId: 'builtin:results.hairline', options: { topPlays: false } },
+        ],
+      },
+      BUILTIN_STYLES,
+    );
+    expect(scenes.results.map((look) => look.styleId)).toEqual([
+      'builtin:results.block',
+      'builtin:results.arc',
+      'builtin:results.hairline',
+    ]);
+    expect(warnings.map((warning) => [warning.scene, warning.style.problem])).toEqual([
+      ['results', 'unknown'],
+    ]);
+  });
+
   it('gives each scene its style and complete options, falling back where it must', () => {
     const choices = builtinSceneChoices();
     // The default cards are the Arc ones, every option at its default.
@@ -70,7 +114,7 @@ describe('resolveSceneLooks', () => {
       styleId: 'builtin:playerCard.arc',
       options: { accent: 'accent', cover: true, badges: true, playCount: true, facts: true },
     });
-    const { scenes, warnings } = resolveSceneLooks(
+    const { scenes, warnings } = resolveFirst(
       {
         ...choices,
         results: { styleId: 'builtin:results.poster', options: { big: true } },
@@ -92,7 +136,7 @@ describe('resolveSceneLooks', () => {
   });
 
   it('completes the options of a style and drops those it does not have', () => {
-    const { scenes, warnings } = resolveSceneLooks(
+    const { scenes, warnings } = resolveFirst(
       {
         ...builtinSceneChoices(),
         results: { styleId: 'builtin:results.block', options: { topPlays: false, extra: 1 } },
@@ -116,14 +160,14 @@ describe('resolveSceneLooks', () => {
       ...builtinSceneChoices(),
       playerCard: { styleId: 'example:playerCard.plain', options: { bar: false, extra: 1 } },
     };
-    const kept = resolveSceneLooks(choices, registry);
+    const kept = resolveFirst(choices, registry);
     expect(kept.warnings).toEqual([]);
     expect(kept.scenes.playerCard).toEqual({
       styleId: 'example:playerCard.plain',
       options: { bar: false, colour: '#ff5050', size: 96 },
     });
     // A pack of the results is not a player card's style.
-    const wrong = resolveSceneLooks(
+    const wrong = resolveFirst(
       { ...choices, playerCard: { styleId: 'example:results.plain', options: {} } },
       registry,
     );
@@ -135,7 +179,7 @@ describe('resolveSceneLooks', () => {
       ['playerCard', 'wrongType', 'builtin:playerCard.arc'],
     ]);
     // The pack is not installed (any more): the scene's default, with its options at their defaults.
-    const gone = resolveSceneLooks(choices, BUILTIN_STYLES);
+    const gone = resolveFirst(choices, BUILTIN_STYLES);
     expect(gone.scenes.playerCard).toEqual({
       styleId: 'builtin:playerCard.arc',
       options: { accent: 'accent', cover: true, badges: true, playCount: true, facts: true },
@@ -161,7 +205,7 @@ describe('resolveSceneLooks', () => {
       ...builtinSceneChoices(),
       playerCard: { styleId: 'example:playerCard.gone', options: { bar: false } },
     };
-    expect(resolveSceneLooks(lost, registry).scenes.playerCard).toEqual({
+    expect(resolveFirst(lost, registry).scenes.playerCard).toEqual({
       styleId: 'builtin:playerCard.arc',
       options: { bar: true },
     });
@@ -170,6 +214,6 @@ describe('resolveSceneLooks', () => {
       ...lost,
       playerCard: { styleId: 'builtin:playerCard.arc', options: { bar: false } },
     };
-    expect(resolveSceneLooks(own, registry).scenes.playerCard.options).toEqual({ bar: false });
+    expect(resolveFirst(own, registry).scenes.playerCard.options).toEqual({ bar: false });
   });
 });

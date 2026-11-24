@@ -466,8 +466,10 @@ export {
 } from './thumbnail/youtube-text.ts';
 export type { YoutubeTemplates, YoutubeText } from './thumbnail/youtube-text.ts';
 export { checkStoredScenes } from './scenes/check-scene-choices.ts';
-export { builtinSceneChoices, resolveSceneChoice } from './scenes/scene-styles.ts';
-export type { SceneChoice } from './scenes/scene-styles.ts';
+/** @internal Not used by the application itself (the tests build time lines with it). */
+export { builtinSceneChoices } from './scenes/scene-styles.ts';
+export { builtinSceneLooks, resolveSceneChoice } from './scenes/scene-styles.ts';
+export type { SceneChoice, SceneLooks } from './scenes/scene-styles.ts';
 export { sceneSettleAt, sceneStyleTiming } from './scenes/scene-style-timing.ts';
 export { SAMPLE_SCENE_DATA } from './scenes/sample-scene-data.ts';
 export {

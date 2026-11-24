@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_YOUTUBE_TEMPLATES,
-  builtinSceneChoices,
+  builtinSceneLooks,
   newElement,
   newThumbnailDesign,
 } from '@ord/core';
@@ -27,7 +27,7 @@ import {
 /** A layout preset id a stored project carries, which a project started afresh does not. */
 const MARKER = 'layoutPreset:9';
 
-const CENTRED = builtinSceneChoices();
+const CENTRED = builtinSceneLooks();
 
 /** A stored project that lacks its scenes. */
 function storedWithoutScenes(project: StudioProject): unknown {
@@ -37,16 +37,16 @@ function storedWithoutScenes(project: StudioProject): unknown {
 
 describe('the scenes of a project', () => {
   it('are the Arc cards for a new project', () => {
-    expect(CENTRED.playerCard.styleId).toBe('builtin:playerCard.arc');
-    expect(CENTRED.beatmapCard.styleId).toBe('builtin:beatmapCard.arc');
-    expect(CENTRED.results.styleId).toBe('builtin:results.arc');
+    expect(CENTRED.playerCard[0]!.styleId).toBe('builtin:playerCard.arc');
+    expect(CENTRED.beatmapCard[0]!.styleId).toBe('builtin:beatmapCard.arc');
+    expect(CENTRED.results[0]!.styleId).toBe('builtin:results.arc');
     // There is no scene of its own for a failure: the results come after the failure effect.
     expect(Object.keys(CENTRED).sort()).toEqual(['beatmapCard', 'playerCard', 'results']);
     const fresh = loadProject('replay:1', CENTRED, projectMemory());
     expect(fresh.scenes).toEqual(CENTRED);
     // A copy: changing the project leaves the defaults.
-    fresh.scenes.results.styleId = 'x';
-    expect(CENTRED.results.styleId).toBe('builtin:results.arc');
+    fresh.scenes.results[0]!.styleId = 'x';
+    expect(CENTRED.results[0]!.styleId).toBe('builtin:results.arc');
   });
 
   it('start the project afresh when a stored project has none', () => {
@@ -66,10 +66,12 @@ describe('the scenes of a project', () => {
     const project = loadProject('replay:1', CENTRED, store);
     const scenes = {
       ...project.scenes,
-      playerCard: {
-        styleId: 'builtin:playerCard.block',
-        options: { accent: 'accent', cover: true, badges: true, playCount: false, facts: true },
-      },
+      playerCard: [
+        {
+          styleId: 'builtin:playerCard.block',
+          options: { accent: 'accent', cover: true, badges: true, playCount: false, facts: true },
+        },
+      ],
     };
     saveProject('replay:1', { ...project, scenes }, store);
     expect(loadProject('replay:1', CENTRED, store).scenes).toEqual(scenes);
@@ -82,16 +84,15 @@ describe('the scenes of a project', () => {
     const project = loadProject('replay:1', CENTRED, store);
     const scenes = {
       ...project.scenes,
-      results: { styleId: 'builtin:results.poster', options: { big: true } },
+      results: [{ styleId: 'builtin:results.poster', options: { big: true } }],
     };
     saveProject('replay:1', { ...project, scenes }, store);
     const read = loadProject('replay:1', CENTRED, store);
     // Kept as it was: the pack may come back, and then the card is drawn in it again.
-    expect(read.scenes.results).toEqual({
-      styleId: 'builtin:results.poster',
-      options: { big: true },
-    });
-    expect(resolveSceneChoice('results', read.scenes.results, currentStyles()).choice).toEqual({
+    expect(read.scenes.results).toEqual([
+      { styleId: 'builtin:results.poster', options: { big: true } },
+    ]);
+    expect(resolveSceneChoice('results', read.scenes.results[0]!, currentStyles()).choice).toEqual({
       styleId: 'builtin:results.arc',
       options: { accent: 'accent', topPlays: true, ppSource: true },
     });
@@ -214,10 +215,10 @@ describe('presets and scenes', () => {
   });
 
   it('give the results of the preset, which a failed play shows too', () => {
-    expect(layoutPresetLook('builtin:stable-plus')!.scenes.results.styleId).toBe(
+    expect(layoutPresetLook('builtin:stable-plus')!.scenes.results[0]!.styleId).toBe(
       'builtin:results.arc',
     );
-    expect(layoutPresetLook('builtin:showcase')!.scenes.results.styleId).toBe(
+    expect(layoutPresetLook('builtin:showcase')!.scenes.results[0]!.styleId).toBe(
       'builtin:results.arc',
     );
   });
@@ -252,13 +253,13 @@ describe('presets and scenes', () => {
       {
         scenes: {
           ...state.project.scenes,
-          results: { styleId: 'builtin:results.block', options: {} },
+          results: [{ styleId: 'builtin:results.block', options: {} }],
         },
       },
       'Style of Results',
     );
     expect(state.undo()).toBe('Style of Results');
-    expect(state.project.scenes.results.styleId).toBe('builtin:results.arc');
+    expect(state.project.scenes.results[0]!.styleId).toBe('builtin:results.arc');
     state.preview({ scenes: structuredClone(state.committed.scenes) });
     state.finish('Nothing');
     expect(state.undoLabel).toBeNull();

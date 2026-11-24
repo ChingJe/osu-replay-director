@@ -14,7 +14,8 @@ import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { SceneChoice, SceneKind } from '@ord/core';
+import { SCENE_KINDS } from '@ord/core';
+import type { SceneKind, SceneLooks } from '@ord/core';
 import { cardLooksOf } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { solidPng } from '../test-support/images.ts';
@@ -57,11 +58,16 @@ function sceneClip(saved: SavedProject, id: string): { start: number; duration: 
 }
 
 /** The look of each kind of card of the saved project: that of its first card. */
-const scenesOf = (saved: SavedProject) =>
-  cardLooksOf(
+const scenesOf = (saved: SavedProject) => {
+  const looks = cardLooksOf(
     saved.project.timeline as unknown as EditTimeline,
-    saved.project.scenes as Record<SceneKind, SceneChoice>,
-  ) as Record<SceneKind, { styleId: string; options: Record<string, unknown> }>;
+    saved.project.scenes as SceneLooks,
+  );
+  return Object.fromEntries(SCENE_KINDS.map((kind) => [kind, looks[kind][0]!])) as Record<
+    SceneKind,
+    { styleId: string; options: Record<string, unknown> }
+  >;
+};
 
 /** Selects the card clip with id `id` and puts the monitor on it. */
 async function showCard(id: string): Promise<void> {
@@ -404,6 +410,6 @@ describe('a card pack with a picture of the library', () => {
       [hash, true],
     ]);
     expect(layoutPreset.stylePacks.map((pack) => pack.id)).toContain(PHOTO_ID);
-    expect(layoutPreset.parts.scenes?.playerCard.options.picture).toBe(hash);
+    expect(layoutPreset.parts.scenes?.playerCard[0]?.options.picture).toBe(hash);
   });
 });

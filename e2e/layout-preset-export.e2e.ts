@@ -119,8 +119,8 @@ function inPreset(id: string, name: string): ExportJob {
   job.timeline = editTimelineOf(PROGRAM, job, longPlayFacts(1), applied.tracks);
   job.look.theme = applied.theme;
   for (const card of cardClipsOf(job.timeline)) {
-    card.styleId = applied.scenes[card.scene].styleId;
-    card.options = structuredClone(applied.scenes[card.scene].options);
+    card.styleId = applied.scenes[card.scene][0]!.styleId;
+    card.options = structuredClone(applied.scenes[card.scene][0]!.options);
   }
   job.output.fileNameTemplate = name;
   return job;

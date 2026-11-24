@@ -156,7 +156,7 @@ export function layoutPresetWithScenePack(
   name = 'Look with a card pack',
 ): LayoutPreset {
   const layoutPreset = sampleLayoutPreset(name);
-  layoutPreset.parts.scenes!.results = { styleId: pack.id, options };
+  layoutPreset.parts.scenes!.results = [{ styleId: pack.id, options }];
   layoutPreset.stylePacks = [{ ...pack }];
   return layoutPreset;
 }

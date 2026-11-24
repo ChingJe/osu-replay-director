@@ -3,7 +3,14 @@
 // cards put in later, taking a file away, and what a layout preset's look of a kind of card does.
 import { describe, expect, it } from 'vitest';
 import { buildEditTimeline } from '../src/edit/build-timeline.ts';
-import { cardClipsOf, cardLookKey, cardLooksOf, firstCardOf } from '../src/edit/card-look.ts';
+import {
+  cardClipsOf,
+  cardLookKey,
+  cardLooksOf,
+  firstCardOf,
+  newCardLooksOf,
+  orderedCardsOf,
+} from '../src/edit/card-look.ts';
 import { editTimelineProblem } from '../src/edit/check-edit-timeline.ts';
 import type { EditTimeline, SceneClip } from '../src/edit/edit-timeline.ts';
 import { lookKey } from '../src/edit/element-look.ts';
@@ -12,7 +19,7 @@ import { resolveClipLooks } from '../src/edit/resolve-clip-looks.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import { layoutPresetChanges } from '../src/layout-preset/layout-preset-changes.ts';
 import { timelineStructure } from '../src/edit/preset-tracks.ts';
-import { builtinSceneChoices } from '../src/scenes/scene-styles.ts';
+import { builtinSceneChoices, builtinSceneLooks } from '../src/scenes/scene-styles.ts';
 import type { SceneChoice } from '../src/scenes/scene-styles.ts';
 import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
 import { DEFAULT_PRESET_TRACKS } from '../src/layout-preset/builtin-layout-presets.ts';
@@ -65,24 +72,52 @@ describe('finding the cards', () => {
     expect(firstCardOf(value, 'results')!.id).toBe('r1');
   });
 
-  it('gives the look of the first card of each kind, a copy, and the fallback for a kind with none', () => {
+  it('gives the look of every card of a kind in order, copies, and the fallback for a kind with none', () => {
     const value = cards();
     card(value, 'r1').styleId = BLOCK.styleId;
     card(value, 'r1').options = { accent: 'x' };
     card(value, 'r2').styleId = HAIRLINE.styleId;
     const fallback = {
-      ...builtinSceneChoices(),
-      beatmapCard: { styleId: 'builtin:beatmapCard.block', options: { shown: true } },
+      ...builtinSceneLooks(),
+      beatmapCard: [
+        { styleId: 'builtin:beatmapCard.block', options: { shown: true } },
+        { styleId: 'builtin:beatmapCard.arc', options: {} },
+      ],
     };
     const looks = cardLooksOf(value, fallback);
-    expect(looks.results).toEqual({ styleId: BLOCK.styleId, options: { accent: 'x' } });
-    expect(looks.playerCard.styleId).toBe('builtin:playerCard.arc');
+    // r1 starts before r2, whatever the tracks they are on.
+    expect(looks.results).toEqual([
+      { styleId: BLOCK.styleId, options: { accent: 'x' } },
+      { styleId: HAIRLINE.styleId, options: card(value, 'r2').options },
+    ]);
+    expect(looks.playerCard.map((look) => look.styleId)).toEqual(['builtin:playerCard.arc']);
     expect(looks.beatmapCard).toEqual(fallback.beatmapCard);
     // Nothing is shared with the time line or with the fallback.
-    (looks.results.options as Record<string, unknown>).accent = 'changed';
-    (looks.beatmapCard.options as Record<string, unknown>).shown = false;
+    (looks.results[0]!.options as Record<string, unknown>).accent = 'changed';
+    (looks.beatmapCard[0]!.options as Record<string, unknown>).shown = false;
     expect(card(value, 'r1').options).toEqual({ accent: 'x' });
-    expect(fallback.beatmapCard.options).toEqual({ shown: true });
+    expect(fallback.beatmapCard[0]!.options).toEqual({ shown: true });
+  });
+
+  it('orders cards by start, the lower track first when they start together', () => {
+    const value = cards();
+    card(value, 'r2').start = 4000;
+    expect(orderedCardsOf(value, 'results').map((entry) => entry.id)).toEqual(['r2', 'r1']);
+    card(value, 'r2').start = 9000;
+    expect(orderedCardsOf(value, 'results').map((entry) => entry.id)).toEqual(['r1', 'r2']);
+  });
+
+  it('gives a card put in later the look of the first card of its kind, else the first of the fallback', () => {
+    const value = cards();
+    card(value, 'r1').styleId = BLOCK.styleId;
+    const fallback = {
+      ...builtinSceneLooks(),
+      beatmapCard: [{ styleId: 'builtin:beatmapCard.block', options: {} }],
+    };
+    const looks = newCardLooksOf(value, fallback);
+    expect(looks.results.styleId).toBe(BLOCK.styleId);
+    expect(looks.beatmapCard).toEqual(fallback.beatmapCard[0]);
+    expect(looks.beatmapCard).not.toBe(fallback.beatmapCard[0]);
   });
 });
 
@@ -362,8 +397,8 @@ describe('what a layout preset says of the cards', () => {
   const structureOf = (value: EditTimeline) => ({
     structure: timelineStructure(value),
     frameMs: 20,
-    timeline: value,
   });
+  const now = (value: EditTimeline) => ({ scenes: cardLooksOf(value, builtinSceneLooks()) });
 
   it('sees no change for a project made from the look, and one for a card restyled', () => {
     const made = buildEditTimeline({
@@ -372,37 +407,39 @@ describe('what a layout preset says of the cards', () => {
       tracks: DEFAULT_PRESET_TRACKS,
       facts: FACTS,
     });
-    const saved = { scenes: cardLooksOf(made, builtinSceneChoices()) };
-    expect(
-      layoutPresetChanges(
-        saved,
-        { scenes: cardLooksOf(made, builtinSceneChoices()) },
-        structureOf(made),
-      ),
-    ).toEqual([]);
+    const saved = now(made);
+    expect(layoutPresetChanges(saved, now(made), structureOf(made))).toEqual([]);
     card(made, 'player-card').styleId = 'builtin:playerCard.block';
     card(made, 'player-card').options = {};
-    const changes = layoutPresetChanges(
-      saved,
-      { scenes: cardLooksOf(made, builtinSceneChoices()) },
-      structureOf(made),
-    );
-    expect(changes).toEqual([{ part: 'scenes', label: 'Player card', from: 'Arc', to: 'Block' }]);
+    expect(layoutPresetChanges(saved, now(made), structureOf(made))).toEqual([
+      { part: 'scenes', label: 'Player card', from: 'Arc', to: 'Block' },
+    ]);
   });
 
-  it('says how many looks a kind of card has when it has more than one, once each', () => {
+  it('is not modified right after saving a project with two different looks of one kind', () => {
     const value = cards();
-    const saved = { scenes: cardLooksOf(value, builtinSceneChoices()) };
-    const same = layoutPresetChanges(saved, saved, structureOf(value));
-    expect(same).toEqual([]);
     card(value, 'r2').styleId = HAIRLINE.styleId;
     card(value, 'r2').options = {};
-    expect(layoutPresetChanges(saved, saved, structureOf(value))).toEqual([
-      { part: 'scenes', label: 'Results', from: '', to: '2 looks' },
+    const saved = now(value);
+    expect(saved.scenes.results.map((look) => look.styleId)).toEqual([
+      'builtin:results.arc',
+      HAIRLINE.styleId,
     ]);
-    card(value, 'r1').styleId = HAIRLINE.styleId;
+    expect(layoutPresetChanges(saved, now(value), structureOf(value))).toEqual([]);
+    // One of the two cards restyled is a change, told by its place among the cards of the kind.
+    card(value, 'r1').styleId = BLOCK.styleId;
     card(value, 'r1').options = {};
-    // Both alike again: one look.
-    expect(layoutPresetChanges(saved, saved, structureOf(value))).toEqual([]);
+    expect(layoutPresetChanges(saved, now(value), structureOf(value))).toEqual([
+      { part: 'scenes', label: 'Results 1', from: 'Arc', to: 'Block' },
+    ]);
+  });
+
+  it('is modified when the number of cards of a kind is not the number of looks saved', () => {
+    const value = cards();
+    const saved = now(value);
+    const fewer = { scenes: { ...saved.scenes, results: [saved.scenes.results[0]!] } };
+    expect(layoutPresetChanges(fewer, saved, structureOf(value))).toEqual([
+      { part: 'scenes', label: 'Results cards', from: '1', to: '2' },
+    ]);
   });
 });

@@ -3,7 +3,7 @@
  * settings' values, the skin shared with the top bar, and what the settings do not touch.
  */
 import { describe, expect, it } from 'vitest';
-import { builtinSceneChoices } from '@ord/core';
+import { builtinSceneLooks } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import type { Prefs } from '../src/prefs/prefs.ts';
@@ -137,7 +137,7 @@ describe('the reset to the settings’ values', () => {
 
 describe('a new project’s Background clip', () => {
   const dimOf = (gameplayDim: number): number => {
-    const opened = openProject(builtinSceneChoices(), null);
+    const opened = openProject(builtinSceneLooks(), null);
     const { project: made } = projectOf(opened, DEFAULT_TIMELINE_RULES, FACTS, gameplayDim);
     const clips = made.timeline.video.flatMap((track) => track.clips);
     const background = clips.find((clip) => clip.id === 'background-gameplay');

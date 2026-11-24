@@ -7,7 +7,7 @@
 import { copyData } from '../field-checks.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import type { SceneKind } from '../scene-kinds.ts';
-import type { SceneChoice } from '../scenes/scene-styles.ts';
+import type { SceneChoice, SceneLooks } from '../scenes/scene-styles.ts';
 import type { EditTimeline, ElementClip, SceneClip } from './edit-timeline.ts';
 import { lookKey } from './element-look.ts';
 
@@ -35,33 +35,60 @@ export function styledClipsOf(timeline: Pick<EditTimeline, 'video'>): (ElementCl
 }
 
 /**
- * The card of `kind` that starts first (a disabled one counts, as in the time line's structure);
- * of two that start together, the one on the lower track. Null when there is none.
+ * The cards of `kind` in the order of the time line: by start (a disabled card counts, as in the
+ * time line's structure); of two that start together, the one on the lower track first.
  */
+export function orderedCardsOf(
+  timeline: Pick<EditTimeline, 'video'>,
+  kind: SceneKind,
+): SceneClip[] {
+  // Tracks are listed from the lowest and the sort is stable, so equal starts keep that order.
+  return cardClipsOf(timeline)
+    .filter((clip) => clip.scene === kind)
+    .sort((a, b) => a.start - b.start);
+}
+
+/** The card of `kind` that comes first (see `orderedCardsOf`); null when there is none. */
 export function firstCardOf(
   timeline: Pick<EditTimeline, 'video'>,
   kind: SceneKind,
 ): SceneClip | null {
-  let first: SceneClip | null = null;
-  for (const clip of cardClipsOf(timeline)) {
-    // Tracks are listed from the lowest, so a later clip only wins by starting strictly earlier.
-    if (clip.scene === kind && (first === null || clip.start < first.start)) first = clip;
-  }
-  return first;
+  return orderedCardsOf(timeline, kind)[0] ?? null;
+}
+
+/** A copy of the look of `card` or `choice` that shares nothing with it. */
+function lookOf(choice: Readonly<SceneChoice>): SceneChoice {
+  return { styleId: choice.styleId, options: copyData(choice.options) };
 }
 
 /**
- * The look of each kind of card: that of its first card (`firstCardOf`), as stored; `fallback`'s
- * for a kind with no card on the time line. Copies, sharing nothing with the time line.
+ * The looks of the cards of each kind, in the order of the cards (`orderedCardsOf`), as stored;
+ * `fallback`'s looks for a kind with no card on the time line. Copies, sharing nothing with the
+ * time line.
  */
 export function cardLooksOf(
   timeline: Pick<EditTimeline, 'video'>,
-  fallback: Readonly<Record<SceneKind, Readonly<SceneChoice>>>,
+  fallback: Readonly<Record<SceneKind, readonly Readonly<SceneChoice>[]>>,
+): SceneLooks {
+  const looks = {} as SceneLooks;
+  for (const kind of SCENE_KINDS) {
+    const cards = orderedCardsOf(timeline, kind);
+    looks[kind] = (cards.length > 0 ? cards : fallback[kind]).map(lookOf);
+  }
+  return looks;
+}
+
+/**
+ * The look a card of each kind put in later takes: that of the first card of the kind on the time
+ * line, else the first of `fallback`'s looks for it.
+ */
+export function newCardLooksOf(
+  timeline: Pick<EditTimeline, 'video'>,
+  fallback: Readonly<Record<SceneKind, readonly Readonly<SceneChoice>[]>>,
 ): Record<SceneKind, SceneChoice> {
   const looks = {} as Record<SceneKind, SceneChoice>;
   for (const kind of SCENE_KINDS) {
-    const { styleId, options } = firstCardOf(timeline, kind) ?? fallback[kind];
-    looks[kind] = { styleId, options: copyData(options) as SceneChoice['options'] };
+    looks[kind] = lookOf(firstCardOf(timeline, kind) ?? fallback[kind][0]!);
   }
   return looks;
 }

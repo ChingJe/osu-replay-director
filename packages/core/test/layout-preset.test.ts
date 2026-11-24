@@ -336,16 +336,16 @@ describe('checkLayoutPreset', () => {
         edited((p) => (p.parts.theme!.fonts.body = 'Comic Sans' as never)),
       ],
       [
-        'parts.scenes.results.styleId must be a style of the results scene',
-        edited((p) => (p.parts.scenes!.results.styleId = 'builtin:playerCard.block')),
+        'parts.scenes.results[0].styleId must be a style of the results scene',
+        edited((p) => (p.parts.scenes!.results[0]!.styleId = 'builtin:playerCard.block')),
       ],
       [
-        'parts.scenes.results must be an object with the fields styleId, options',
-        edited((p) => Object.assign(p.parts.scenes!.results, { template: {} })),
+        'parts.scenes.results[0] must be an object with the fields styleId, options',
+        edited((p) => Object.assign(p.parts.scenes!.results[0]!, { template: {} })),
       ],
       [
-        'parts.scenes.results.options.big must be a number, true, false or a text',
-        edited((p) => Object.assign(p.parts.scenes!.results.options, { big: [] })),
+        'parts.scenes.results[0].options.big must be a number, true, false or a text',
+        edited((p) => Object.assign(p.parts.scenes!.results[0]!.options, { big: [] })),
       ],
       [
         'parts.timeline.failure.effectMs must be a number from',
