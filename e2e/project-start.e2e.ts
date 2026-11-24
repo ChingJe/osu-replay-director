@@ -203,7 +203,7 @@ describeWithLocalData(
         expect(project.timeline.links.length).toBeGreaterThan(0);
         const status = await page.textContent('[data-studio="status"]');
         expect(status).toContain('Base');
-        expect(status).not.toContain('edited');
+        expect(status).not.toContain('Modified');
         await shot('project-start-second');
       });
 
@@ -211,7 +211,7 @@ describeWithLocalData(
         await openReplayStudio(page, first);
         const project = await stored(first);
         expect(clipsOfType(project.timeline, 'text')).toEqual([]);
-        expect(await page.textContent('[data-studio="status"]')).toContain('edited');
+        expect(await page.textContent('[data-studio="status"]')).toContain('Modified');
       });
 
       it('leaves a project as it is when its layout preset is deleted, and says so', async () => {
