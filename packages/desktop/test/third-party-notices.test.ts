@@ -62,19 +62,45 @@ describe('THIRD_PARTY_NOTICES.md', () => {
   it('lists the lock file version of every npm runtime dependency', () => {
     const versions = lockVersions();
     const rows = tableRows(section('## Runtime dependencies')).filter((cells) =>
-      /^\d/.test(cells[1] ?? ''),
+      (cells[0] ?? '').startsWith('['),
     );
     expect(rows.length).toBeGreaterThan(10);
-    const mismatches: string[] = [];
+    const problems: string[] = [];
     for (const cells of rows) {
+      const version = cells[1] ?? '';
+      // A row without a version of its own (bundled with Electron) says so with a dash.
+      if (version === '—') continue;
       const name = lockName(cells[0] ?? '', versions);
-      if (name === null) {
-        mismatches.push(`${cells[0]}: not found in package-lock.json`);
-      } else if (versions.get(name) !== cells[1]) {
-        mismatches.push(`${name}: notices say ${cells[1]}, lock says ${versions.get(name)}`);
+      if (!/^\d+\.\d+\.\d+$/.test(version)) {
+        problems.push(`${cells[0]}: "${version}" is neither a plain version nor a dash`);
+      } else if (name === null) {
+        problems.push(`${cells[0]}: not found in package-lock.json`);
+      } else if (versions.get(name) !== version) {
+        problems.push(`${name}: notices say ${version}, lock says ${versions.get(name)}`);
       }
     }
-    expect(mismatches).toEqual([]);
+    expect(problems).toEqual([]);
+  });
+
+  it('has a row for every runtime dependency of the packages that ship', () => {
+    const shipped = [
+      'package.json',
+      ...['core', 'server', 'web', 'desktop'].map((n) => `packages/${n}/package.json`),
+    ];
+    const needed = new Set<string>(['electron']);
+    for (const file of shipped) {
+      const manifest = JSON.parse(repoFile(file)) as { dependencies?: Record<string, string> };
+      for (const name of Object.keys(manifest.dependencies ?? {})) {
+        if (!name.startsWith('@ord/')) needed.add(name);
+      }
+    }
+    const versions = lockVersions();
+    const listed = new Set<string>();
+    for (const cells of tableRows(section('## Runtime dependencies'))) {
+      const name = lockName(cells[0] ?? '', versions);
+      if (name !== null) listed.add(name);
+    }
+    expect([...needed].filter((name) => !listed.has(name))).toEqual([]);
   });
 
   it('lists the version of the helper packages that Directory.Packages.props pins', () => {
