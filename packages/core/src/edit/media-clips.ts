@@ -5,7 +5,9 @@
  * cannot drift apart.
  */
 
+import { copyData } from '../field-checks.ts';
 import type { SceneKind } from '../scene-kinds.ts';
+import type { SceneChoice } from '../scenes/scene-styles.ts';
 import type {
   BackgroundClip,
   FailClip,
@@ -30,12 +32,20 @@ export function previewPoint(facts: Pick<PlayFacts, 'previewTime' | 'songLength'
     : 0.4 * facts.songLength;
 }
 
-export function sceneClip(scene: SceneKind, start: number, duration: number): WithoutId<SceneClip> {
+/** A card of `scene` in `look` (copied: the clip shares nothing with it). */
+export function sceneClip(
+  scene: SceneKind,
+  look: Readonly<SceneChoice>,
+  start: number,
+  duration: number,
+): WithoutId<SceneClip> {
   return {
     kind: 'scene',
     start,
     ...CLIP_DEFAULTS,
     scene,
+    styleId: look.styleId,
+    options: copyData(look.options),
     duration,
     inPoint: 0,
     transform: restingTransform(),

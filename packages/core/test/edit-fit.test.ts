@@ -1,3 +1,4 @@
+import { builtinSceneChoices } from '../src/scenes/scene-styles.ts';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PRESET_TRACKS } from '../src/layout-preset/builtin-layout-presets.ts';
 import { buildEditTimeline } from '../src/edit/build-timeline.ts';
@@ -27,6 +28,7 @@ describe('fitTimelineToPlay', () => {
   /** The default time line, with a track of its own on top for each of `extra` (element clips). */
   function built(play: Partial<PlayFacts['play']> = {}, extra: ElementClip[] = []): EditTimeline {
     const value = buildEditTimeline({
+      cards: builtinSceneChoices(),
       rules: DEFAULT_TIMELINE_RULES,
       tracks: DEFAULT_PRESET_TRACKS,
       facts: facts(play),

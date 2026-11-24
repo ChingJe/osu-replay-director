@@ -1,25 +1,26 @@
 /**
  * The checks of an edit time line's references, shared by the time line's own check and a style
  * layout preset's saved tracks: ids unique across groups, tracks, clips and links; tracks in groups of
- * their own kind; links of clips; element clips' looks and the files clips name.
+ * their own kind; links of clips; element and card clips' looks and the files clips name.
  */
 
 import type { AssetRef } from '../asset-refs.ts';
+import { assetReferences } from '../style-pack/style-assets.ts';
 import { boolean, fail, list, object } from '../field-checks.ts';
 import { checkOptionShape, checkOptionValues } from '../styles/option-schema.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import { checkId } from './check-clips.ts';
 import { MEDIA_ELEMENT_TYPES, REPLAY_ELEMENT_TYPES } from './clips.ts';
-import type { ElementClip, MediaAudioClip } from './edit-timeline.ts';
-import { elementClipFile } from './element-look.ts';
+import type { ElementClip, MediaAudioClip, SceneClip } from './edit-timeline.ts';
 import { EDIT_LIMITS } from './limits.ts';
 
 /**
- * What a time line is checked against: how strictly its element clips' looks are held, and the
+ * What a time line is checked against: how strictly its clips' looks are held, and the
  * job's files.
  * - `stored` (a project, a layout preset's tracks, possibly made by another version): a style id
- *   need only be of the id form and of the clip's type, and option values only be plain values;
- *   `resolveElementClips` resolves them with warnings when they are used.
+ *   need only be of the id form and of the clip's type (an element's type, or the card's scene),
+ *   and option values only be plain values; `resolveClipLooks` resolves them with warnings when
+ *   they are used.
  * - `resolved` (an export job): every style is one of `styles`, and every option value is one of
  *   the style's, given and valid.
  */
@@ -76,7 +77,7 @@ export function checkMembership(
   });
 }
 
-/** What clips refer to outside the time line, for {@link checkElementLooks} and {@link checkSoundRefs}. */
+/** What clips refer to outside the time line, for {@link checkClipLooks} and {@link checkSoundRefs}. */
 export interface Referable {
   context: EditCheckContext;
   assets: ReadonlyMap<string, AssetRef>;
@@ -86,17 +87,18 @@ export function referable(context: EditCheckContext): Referable {
   return { context, assets: new Map(context.assets.map((asset) => [asset.sha256, asset])) };
 }
 
+/** What {@link checkClipLooks} reads of a clip: an element clip's, or a card's. */
+type LookedClip =
+  | (Pick<ElementClip, 'type' | 'styleId' | 'options' | 'media'> & { replay: object | null })
+  | Pick<SceneClip, 'scene' | 'styleId' | 'options'>;
+
 /**
- * An element clip's look: its options as plain values (stored) or as the style's, complete (resolved,
- * with the style registered and the clip's files among the job's `assets`); it reads the replay
- * (`replay` is not null) only if its type does (`REPLAY_ELEMENT_TYPES`); a picture or video starts
- * in its file at 0 or later.
+ * A clip's look, an element's or a card's: its options as plain values (stored) or as the style's,
+ * complete (resolved, with the style registered and every file its options name among the job's
+ * `assets`). An element clip also reads the replay (`replay` is not null) only if its type does
+ * (`REPLAY_ELEMENT_TYPES`), and a picture or video starts in its file at 0 or later.
  */
-export function checkElementLooks(
-  clip: Pick<ElementClip, 'type' | 'styleId' | 'options' | 'media'> & { replay: object | null },
-  at: string,
-  refs: Referable,
-): void {
+export function checkClipLooks(clip: LookedClip, at: string, refs: Referable): void {
   const { context } = refs;
   if (context.looks === 'stored') {
     checkOptionShape(clip.options, `${at}.options`);
@@ -104,11 +106,11 @@ export function checkElementLooks(
     const style = context.styles.get(clip.styleId);
     if (style === undefined) fail(`${at}.styleId`, 'a style this version has');
     checkOptionValues(style.options, clip.options, `${at}.options`);
-    const file = elementClipFile(clip, context.styles);
-    if (file !== null && !refs.assets.has(file)) {
-      fail(`${at}.options`, "a file of the job's assets");
+    for (const file of assetReferences({ clips: [clip] }, context.styles).known.keys()) {
+      if (!refs.assets.has(file)) fail(`${at}.options`, "a file of the job's assets");
     }
   }
+  if ('scene' in clip) return;
   // Only a clip that shows no file may start its content before 0 (a trimmed-earlier clip).
   if (MEDIA_ELEMENT_TYPES.includes(clip.type) && clip.media.inPoint < 0) {
     fail(`${at}.media.inPoint`, 'at least 0 for a clip that shows a file');

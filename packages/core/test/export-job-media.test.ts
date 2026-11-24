@@ -113,9 +113,7 @@ describe('checkExportJob', () => {
       SOUND_FILE,
       { ...SOUND_FILE, sha256: 'd'.repeat(64) },
     ];
-    expect(checkExportJob(job)).toBe(
-      'look.assets[3] must be a file a clip, a scene or a sound clip uses',
-    );
+    expect(checkExportJob(job)).toBe('look.assets[3] must be a file a clip or a sound clip uses');
     job.look.assets = [{ ...VIDEO_FILE, type: 'png' }, PICTURE_FILE, SOUND_FILE];
     expect(checkExportJob(job)).toBe('look.assets[0].type must be a kind of file its option takes');
   });
@@ -141,7 +139,7 @@ describe('parseExportJob', () => {
   });
 
   it('refuses a job of another format, saying which it is and which is read', () => {
-    expect(EXPORT_JOB_VERSION).toBe(9);
+    expect(EXPORT_JOB_VERSION).toBe(10);
     for (const version of [1, 2, 4, 5, 7, 8, 99]) {
       expect(parseExportJob({ ...sampleExportJob(), version })).toEqual({
         error: `This job was made by another version of osu-replay-director (format ${version}); this version reads format ${EXPORT_JOB_VERSION}.`,

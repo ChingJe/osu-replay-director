@@ -1,3 +1,4 @@
+import { builtinSceneChoices } from '../src/scenes/scene-styles.ts';
 import { describe, expect, it } from 'vitest';
 import { buildEditTimeline } from '../src/edit/build-timeline.ts';
 import { elementCategory, elementClipsOf } from '../src/edit/element-look.ts';
@@ -25,6 +26,7 @@ function build(
   options: { rules?: TimelineRules; facts?: PlayFacts } = {},
 ): EditTimeline {
   const built = buildEditTimeline({
+    cards: builtinSceneChoices(),
     rules: options.rules ?? rules(),
     tracks,
     facts: options.facts ?? FACTS,
@@ -520,6 +522,7 @@ describe('buildEditTimeline', () => {
                 ? { end: 31_000, failTime: 31_000, clockRate: rate }
                 : { clockRate: rate };
               const value = buildEditTimeline({
+                cards: builtinSceneChoices(),
                 rules: rules((r) => {
                   r.intro.playerCard.enabled = on;
                   r.intro.beatmapCard.enabled = on;

@@ -13,6 +13,7 @@ import {
   classicThemeWithAccent,
 } from '../packages/core/src/index.ts';
 import { DEFAULT_PRESET_TRACKS } from '../packages/core/src/layout-preset/builtin-layout-presets.ts';
+import { cardClipsOf } from '../packages/core/src/edit/card-look.ts';
 import { buildEditTimeline } from '../packages/core/src/edit/build-timeline.ts';
 import { DEFAULT_TIMELINE_RULES } from '../packages/core/src/edit/rules.ts';
 import type { PlayFacts } from '../packages/core/src/edit/play-facts.ts';
@@ -65,10 +66,10 @@ export function sampleExportJob(): ExportJob {
       },
       stylePacks: [],
       theme: classicThemeWithAccent(CLASSIC_THEME.accent),
-      scenes: builtinSceneChoices(),
       assets: [],
     },
     timeline: buildEditTimeline({
+      cards: builtinSceneChoices(),
       rules: DEFAULT_TIMELINE_RULES,
       tracks: DEFAULT_PRESET_TRACKS,
       facts: SAMPLE_FACTS,
@@ -96,8 +97,8 @@ export function sampleReplayJob(): ExportJob {
 }
 
 /**
- * `job` with its `kind` scene drawn in the made-up pack of a scene (`scene-pack.ts`, made as
- * `pack` says), which the job carries; the scene's options are the pack's defaults with `options`
+ * `job` with its `kind` cards drawn in the made-up pack of a scene (`scene-pack.ts`, made as
+ * `pack` says), which the job carries; the cards' options are the pack's defaults with `options`
  * over them. Changes `job` and returns it.
  */
 export function withScenePack(
@@ -113,16 +114,17 @@ export function withScenePack(
     ...job.look.stylePacks,
     { sha256: 'a'.repeat(64), manifest, needs: result.pack.needs },
   ];
-  job.look.scenes[kind] = {
-    styleId: manifest.id,
-    options: {
+  for (const card of cardClipsOf(job.timeline)) {
+    if (card.scene !== kind) continue;
+    card.styleId = manifest.id;
+    card.options = {
       bar: true,
       colour: '#ff5050',
       size: 96,
       ...(pack.picture === true ? { picture: '' } : {}),
       ...options,
-    },
-  };
+    };
+  }
   return job;
 }
 

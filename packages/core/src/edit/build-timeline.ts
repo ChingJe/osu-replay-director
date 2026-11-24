@@ -7,6 +7,7 @@
  */
 
 import type { SceneKind } from '../scene-kinds.ts';
+import type { SceneChoice } from '../scenes/scene-styles.ts';
 import type {
   AudioClip,
   BackgroundClip,
@@ -65,6 +66,8 @@ export const DEFAULT_BACKGROUNDS: Readonly<BackgroundDefaults> = Object.freeze({
 
 export interface BuildInput {
   rules: Readonly<TimelineRules>;
+  /** The look each card starts with (the project's look for new cards); every card gets its own copy. */
+  cards: Readonly<Record<SceneKind, Readonly<SceneChoice>>>;
   /** The background clips' starting look; the defaults when left out. */
   backgrounds?: Readonly<BackgroundDefaults>;
   /**
@@ -81,14 +84,18 @@ export interface BuildInput {
  * ends. They are laid on two tracks: the cards on the cards track, the play and the failure on the
  * playfield track.
  */
-function sequenceClips(rules: Readonly<TimelineRules>, facts: Readonly<PlayFacts>) {
+function sequenceClips(
+  rules: Readonly<TimelineRules>,
+  cards: BuildInput['cards'],
+  facts: Readonly<PlayFacts>,
+) {
   const { play } = facts;
   const rate = play.clockRate;
   const clips: VideoClip[] = [];
   let at = 0;
   const card = (id: string, scene: SceneKind, rule: Readonly<CardRule>): void => {
     if (!rule.enabled) return;
-    clips.push({ id, ...sceneClip(scene, at, rule.duration) });
+    clips.push({ id, ...sceneClip(scene, cards[scene], at, rule.duration) });
     at += rule.duration;
   };
   card('player-card', 'playerCard', rules.intro.playerCard);
@@ -170,7 +177,7 @@ export function buildEditTimeline(
   if (!(playEnd(play) - play.start >= MIN_SEGMENT_MS)) {
     throw new RangeError(`The play must last at least ${MIN_SEGMENT_MS} ms`);
   }
-  const sequence = sequenceClips(rules, facts);
+  const sequence = sequenceClips(rules, input.cards, facts);
   const links: Link[] = [];
   const link = (video: VideoClip, ...others: readonly { id: string }[]): void => {
     const clips = [video.id, ...others.map((other) => other.id)].sort();

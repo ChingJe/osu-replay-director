@@ -1,6 +1,6 @@
 /**
- * A stored time line made drawable: every element clip's style one the registry has (an unknown
- * style falls back to its type's default) and its options complete and valid. What changed is
+ * A stored time line made drawable: every element and card clip's style one the registry has (an
+ * unknown style falls back to its type's default) and its options complete and valid. What changed is
  * reported once per look, so that using a layout preset made by another version can tell the user.
  */
 
@@ -9,8 +9,11 @@ import { resolveOptions } from '../styles/option-schema.ts';
 import type { OptionIssue } from '../styles/option-schema.ts';
 import { resolveStyle } from '../styles/registry.ts';
 import type { StyleRegistry, StyleWarning } from '../styles/registry.ts';
-import type { EditTimeline, ElementClip, ElementClipType } from './edit-timeline.ts';
-import { elementLookKey } from './element-look.ts';
+import { resolveSceneChoice } from '../scenes/scene-styles.ts';
+import type { StyledType } from '../styles/element-types.ts';
+import type { EditTimeline } from './edit-timeline.ts';
+import { cardLookKey } from './card-look.ts';
+import { lookKey } from './element-look.ts';
 import { removeClipsAndEmptyTracks } from './remove-clips.ts';
 
 /**
@@ -18,7 +21,7 @@ import { removeClipsAndEmptyTracks } from './remove-clips.ts';
  * and whether its clips were left out because the type has no style yet (`dropped`).
  */
 export interface ClipLookWarning {
-  type: ElementClipType;
+  type: StyledType;
   /** The style the clips stored. */
   styleId: string;
   style: StyleWarning | null;
@@ -27,13 +30,13 @@ export interface ClipLookWarning {
 }
 
 /**
- * `timeline` with each element clip's style resolved (see `resolveStyle`) and its options
+ * `timeline` with each element and card clip's style resolved (see `resolveStyle`) and its options
  * completed (see `resolveOptions`; the options of a style that fell back start from its defaults,
  * since another style's values mean nothing to it). The clips of a type that has no style yet are
  * left out (with the tracks and links they leave empty). The result passes `checkEditTimeline`
  * with `looks: 'resolved'` for the registry. The warnings are one per distinct stored look.
  */
-export function resolveElementClips(
+export function resolveClipLooks(
   timeline: Readonly<EditTimeline>,
   registry: StyleRegistry,
 ): { timeline: EditTimeline; warnings: ClipLookWarning[] } {
@@ -42,8 +45,25 @@ export function resolveElementClips(
   const gone = new Set<string>();
   for (const track of result.video) {
     for (const clip of track.clips) {
+      if (clip.kind === 'scene') {
+        // A card is never left out: every scene has a style of its own.
+        const { choice, warning, issues } = resolveSceneChoice(clip.scene, clip, registry);
+        const key = cardLookKey(clip);
+        if ((warning !== null || issues.length > 0) && !warnings.has(key)) {
+          warnings.set(key, {
+            type: clip.scene,
+            styleId: clip.styleId,
+            style: warning,
+            options: issues,
+            dropped: false,
+          });
+        }
+        clip.styleId = choice.styleId;
+        clip.options = choice.options;
+        continue;
+      }
       if (clip.kind !== 'element') continue;
-      const key = elementLookKey(clip);
+      const key = lookKey(clip);
       const { style, warning } = resolveStyle(registry, clip.type, clip.styleId);
       if (style === null) {
         gone.add(clip.id);
@@ -68,8 +88,8 @@ export function resolveElementClips(
           dropped: false,
         });
       }
-      (clip as ElementClip).styleId = style.id;
-      (clip as ElementClip).options = resolved.values;
+      clip.styleId = style.id;
+      clip.options = resolved.values;
     }
   }
   removeClipsAndEmptyTracks(result, gone);

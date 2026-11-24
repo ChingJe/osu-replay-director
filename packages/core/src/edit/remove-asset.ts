@@ -1,10 +1,11 @@
 /**
- * Taking a library file out of a project: every place the time line and the scenes use the file
- * (`assetUses`), and the time line and scenes without them (`removeAssetUses`). An element clip
+ * Taking a library file out of a project: every place the time line uses the file (`assetUses`),
+ * and the time line and the look of new cards without them (`removeAssetUses`). An element clip
  * whose style names the file is deleted, together with the sound clips linked to it that play the
  * file and the links they are in; a sound clip that plays the file itself is deleted with its
- * links. A track the removal empties goes too. A card whose style has an option that names the
- * file stays: the option is left empty, as a card without a picture is.
+ * links. A track the removal empties goes too. A card clip whose style has an option that names
+ * the file stays: the option is left empty, as a card without a picture is. So does the look new
+ * cards take (`scenes`), though it is not in the video and so not among the uses.
  */
 
 import { copyData } from '../field-checks.ts';
@@ -34,39 +35,31 @@ export interface AssetClipUse {
   readonly name: string;
 }
 
-/** A scene whose card has an option that names the file. */
-export interface AssetSceneUse {
+/** A card clip with an option that names the file. */
+export interface AssetCardUse {
+  readonly id: string;
   readonly kind: SceneKind;
 }
 
-/** The scenes of a project: each one's style and option values. */
+/** The look of new cards of a project: each kind's style and option values. */
 export type AssetScenes = Readonly<Partial<Record<SceneKind, SceneChoiceOptions>>>;
 
-/** Where a time line and the scenes' cards use a file. */
+/** Where a time line uses a file. */
 export interface AssetUses {
-  /** The cards whose options name the file, in the order of the scenes given. */
-  readonly scenes: readonly AssetSceneUse[];
+  /** The card clips whose options name the file, in the order of their tracks. */
+  readonly cards: readonly AssetCardUse[];
   /** The clips that would go with them, in the order of their tracks. */
   readonly clips: readonly AssetClipUse[];
 }
 
-/** The scenes of `scenes` whose cards name the file `sha256` (by styles `registry` has). */
-function scenesNaming(scenes: AssetScenes, sha256: string, registry: StyleRegistry): SceneKind[] {
-  return (Object.entries(scenes) as [SceneKind, SceneChoiceOptions][])
-    .filter(([kind, choice]) =>
-      jobAssetHashes({ scenes: { [kind]: choice } }, registry).has(sha256),
-    )
-    .map(([kind]) => kind);
-}
-
-/** Where `timeline` and the cards of `scenes` use the file `sha256`. */
+/** Where `timeline` uses the file `sha256`. */
 export function assetUses(
   timeline: Readonly<EditTimeline>,
   sha256: string,
   registry: StyleRegistry = BUILTIN_STYLES,
-  scenes: AssetScenes = {},
 ): AssetUses {
   const clips: AssetClipUse[] = [];
+  const cards: AssetCardUse[] = [];
   const add = (
     track: EditTimeline['video'][number] | EditTimeline['audio'][number],
     clip:
@@ -86,10 +79,10 @@ export function assetUses(
   };
   for (const track of timeline.video) {
     for (const clip of track.clips) {
-      if (clip.kind !== 'element') continue;
-      if (jobAssetHashes({ clips: [clip] }, registry).has(sha256)) {
-        add(track, clip, ELEMENT_TYPE_INFO[clip.type].name);
-      }
+      if (clip.kind !== 'element' && clip.kind !== 'scene') continue;
+      if (!jobAssetHashes({ clips: [clip] }, registry).has(sha256)) continue;
+      if (clip.kind === 'scene') cards.push({ id: clip.id, kind: clip.scene });
+      else add(track, clip, ELEMENT_TYPE_INFO[clip.type].name);
     }
   }
   for (const track of timeline.audio) {
@@ -99,10 +92,7 @@ export function assetUses(
       }
     }
   }
-  return {
-    scenes: scenesNaming(scenes, sha256, registry).map((kind) => ({ kind })),
-    clips,
-  };
+  return { cards, clips };
 }
 
 /** What taking a file out of a project came to. */
@@ -112,7 +102,7 @@ export type AssetRemoval =
       /** False when nothing used the file: the time line and scenes are the ones given. */
       readonly changed: boolean;
       readonly timeline: EditTimeline;
-      /** The scenes with the file left out of their cards' options (the ones given when none names it). */
+      /** The scenes with the file left out of the options (the ones given when none names it). */
       readonly scenes: AssetScenes;
       readonly uses: AssetUses;
     }
@@ -129,8 +119,15 @@ export function removeAssetUses(
   registry: StyleRegistry = BUILTIN_STYLES,
   scenes: AssetScenes = {},
 ): AssetRemoval {
-  const uses = assetUses(timeline, sha256, registry, scenes);
-  if (uses.clips.length === 0 && uses.scenes.length === 0) {
+  const uses = assetUses(timeline, sha256, registry);
+  const cleared = Object.fromEntries(
+    Object.entries(scenes).map(([kind, choice]) => [
+      kind,
+      choiceWithoutAsset(choice, sha256, registry),
+    ]),
+  );
+  const scenesNaming = Object.entries(scenes).some(([kind, choice]) => cleared[kind] !== choice);
+  if (uses.clips.length === 0 && uses.cards.length === 0 && !scenesNaming) {
     return { ok: true, changed: false, timeline: timeline as EditTimeline, scenes, uses };
   }
   const tracks = [...timeline.video, ...timeline.audio];
@@ -139,20 +136,21 @@ export function removeAssetUses(
     if (track.locked) return { ok: false, reason: `${use.track} is locked` };
   }
   const doomed = new Set(uses.clips.map((use) => use.id));
-  // The time line itself when no clip goes (only a card's option).
+  const cards = new Set(uses.cards.map((use) => use.id));
+  // The time line itself when nothing in it changes.
   const next =
-    doomed.size === 0 ? (timeline as EditTimeline) : (copyData(timeline) as EditTimeline);
+    doomed.size === 0 && cards.size === 0
+      ? (timeline as EditTimeline)
+      : (copyData(timeline) as EditTimeline);
+  if (next !== timeline) {
+    for (const track of next.video) {
+      for (const clip of track.clips) {
+        if (clip.kind === 'scene' && cards.has(clip.id)) {
+          clip.options = choiceWithoutAsset(clip, sha256, registry).options;
+        }
+      }
+    }
+  }
   if (doomed.size > 0) removeClipsAndEmptyTracks(next, doomed);
-  return {
-    ok: true,
-    changed: true,
-    timeline: next,
-    scenes: Object.fromEntries(
-      Object.entries(scenes).map(([kind, choice]) => [
-        kind,
-        choiceWithoutAsset(choice, sha256, registry),
-      ]),
-    ),
-    uses,
-  };
+  return { ok: true, changed: true, timeline: next, scenes: cleared, uses };
 }

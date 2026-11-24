@@ -6,7 +6,7 @@ import type { EditContext, TimelineEdit } from '../src/edit/ops/timeline-edit.ts
 import { editTimelineProblem } from '../src/edit/check-edit-timeline.ts';
 import type { EditTimeline } from '../src/edit/edit-timeline.ts';
 import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
-import { elementLookKey } from '../src/edit/element-look.ts';
+import { lookKey } from '../src/edit/element-look.ts';
 import {
   audioTrack,
   element,
@@ -28,8 +28,8 @@ export const CTX: EditContext = {
   mediaLengths: new Map(),
   resolvedRects: new Map([
     ['playfield', { x: 480, y: 0, width: 960, height: 1080 }],
-    [elementLookKey(element('x', 'video', 0, 100)), { x: 100, y: 100, width: 320, height: 180 }],
-    [elementLookKey(element('x', 'text', 0, 100)), { x: 100, y: 100, width: 320, height: 180 }],
+    [lookKey(element('x', 'video', 0, 100)), { x: 100, y: 100, width: 320, height: 180 }],
+    [lookKey(element('x', 'text', 0, 100)), { x: 100, y: 100, width: 320, height: 180 }],
   ]),
 };
 

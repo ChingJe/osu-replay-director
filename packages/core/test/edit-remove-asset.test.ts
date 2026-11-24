@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { editTimelineProblem } from '../src/edit/check-edit-timeline.ts';
 import type { EditTimeline, ElementClip } from '../src/edit/edit-timeline.ts';
 import { assetUses, removeAssetUses } from '../src/edit/index.ts';
+import type { AssetScenes } from '../src/edit/remove-asset.ts';
 import { choiceWithoutAsset } from '../src/style-pack/style-assets.ts';
-import { audioTrack, element, media, timeline, videoTrack } from './edit-fixtures.ts';
+import { audioTrack, element, media, scene, timeline, videoTrack } from './edit-fixtures.ts';
 import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
 import { packStyleDefinition } from '../src/style-pack/pack-style.ts';
 import { validateStylePack } from '../src/style-pack/validate.ts';
@@ -125,7 +126,7 @@ describe('assetUses', () => {
   });
 
   it('is empty for a file nothing uses', () => {
-    expect(assetUses(scenario(), 'e'.repeat(64))).toEqual({ scenes: [], clips: [] });
+    expect(assetUses(scenario(), 'e'.repeat(64))).toEqual({ cards: [], clips: [] });
   });
 
   it('does not take a hash written under an option that is no file for a use', () => {
@@ -215,66 +216,97 @@ describe('removeAssetUses', () => {
 });
 
 describe('a card whose option names a library file', () => {
-  /** The registry with a card pack that has a picture option, and the scenes: the player card in it. */
-  function withCard(picture: string): {
-    registry: ReturnType<typeof registryWithPacks>;
-    scenes: NonNullable<Parameters<typeof assetUses>[3]>;
-  } {
+  /** The registry with a card pack that has a picture option. */
+  function packRegistry(): ReturnType<typeof registryWithPacks> {
     const checked = validateStylePack(
       JSON.parse(JSON.stringify(scenePackManifest('playerCard', { picture: true }))),
       ['style.json'],
     );
     if (!checked.ok) throw new Error('the pack is not sound');
-    const registry = registryWithPacks(BUILTIN_STYLES, [
+    return registryWithPacks(BUILTIN_STYLES, [
       packStyleDefinition(checked.pack.manifest, checked.pack.needs, 'e'.repeat(64)),
     ]);
+  }
+
+  /** The scenario with two player cards in the pack's style (one names `picture`) and a results card. */
+  function withCards(picture: string): { timeline: EditTimeline; scenes: AssetScenes } {
+    const tl = scenario();
+    const style = 'example:playerCard.plain';
+    tl.video.push(
+      videoTrack('cards', [
+        scene('c1', 0, 3000, { styleId: style, options: { bar: true, picture } }),
+        scene('c2', 4000, 3000, { styleId: style, options: { bar: true, picture: '' } }),
+        scene('c3', 8000, 3000, { scene: 'results' }),
+      ]),
+    );
     return {
-      registry,
+      timeline: tl,
       scenes: {
-        playerCard: { styleId: 'example:playerCard.plain', options: { bar: true, picture } },
+        playerCard: { styleId: style, options: { bar: true, picture } },
         beatmapCard: { styleId: 'builtin:beatmapCard.arc', options: {} },
       },
     };
   }
 
-  it('counts as a use of the file, once for each card', () => {
-    const { registry, scenes } = withCard(PICTURE);
-    expect(assetUses(scenario(), PICTURE, registry, scenes).scenes).toEqual([
-      { kind: 'playerCard' },
-    ]);
+  it('counts as a use of the file, once for each card clip', () => {
+    const registry = packRegistry();
+    const { timeline: tl } = withCards(PICTURE);
+    expect(assetUses(tl, PICTURE, registry).cards).toEqual([{ id: 'c1', kind: 'playerCard' }]);
     // The picture clip names the same file: both are uses.
-    expect(assetUses(scenario(), PICTURE, registry, scenes).clips).toHaveLength(1);
-    expect(assetUses(scenario(), VIDEO, registry, scenes).scenes).toEqual([]);
-    // Without the scenes, none is counted.
-    expect(assetUses(scenario(), PICTURE, registry).scenes).toEqual([]);
+    expect(assetUses(tl, PICTURE, registry).clips).toHaveLength(1);
+    expect(assetUses(tl, VIDEO, registry).cards).toEqual([]);
+    // A card that names nothing is no use.
+    expect(assetUses(scenario(), PICTURE, registry).cards).toEqual([]);
   });
 
   it('is left in place with the option emptied when the file is removed', () => {
     const file = 'f'.repeat(64);
-    const { registry, scenes } = withCard(file);
-    const given = scenario();
+    const registry = packRegistry();
+    const { timeline: given, scenes } = withCards(file);
+    const before = JSON.stringify(given);
     const result = removeAssetUses(given, file, registry, scenes);
     if (!result.ok) throw new Error(result.reason);
     expect(result.changed).toBe(true);
-    // No clip goes with the card's option, so the time line is the one given, not a copy.
-    expect(result.timeline).toBe(given);
+    const cards = result.timeline.video.find((track) => track.id === 'cards')!.clips;
+    expect(cards.map((clip) => clip.id)).toEqual(['c1', 'c2', 'c3']);
+    expect(cards[0]).toMatchObject({
+      styleId: 'example:playerCard.plain',
+      options: { bar: true, picture: '' },
+    });
+    // The card that did not name the file is as it was, and so is the rest of the project.
+    expect(cards[1]).toEqual(given.video.find((t) => t.id === 'cards')!.clips[1]);
+    expect(clipIds(result.timeline)).toEqual(clipIds(given));
+    // The look of new cards is cleared too, though it is not among the uses.
     expect(result.scenes.playerCard).toEqual({
       styleId: 'example:playerCard.plain',
       options: { bar: true, picture: '' },
     });
-    // Nothing else of the project moves.
-    expect(clipIds(result.timeline)).toEqual(clipIds(scenario()));
-    expect(result.uses.scenes).toEqual([{ kind: 'playerCard' }]);
-    // The choice that names nothing is the one given.
+    expect(result.uses.cards).toEqual([{ id: 'c1', kind: 'playerCard' }]);
     expect(result.scenes.beatmapCard).toBe(scenes.beatmapCard);
+    // The timeline given is unchanged.
+    expect(JSON.stringify(given)).toBe(before);
+  });
+
+  it('clears the look of new cards even when no card clip names the file', () => {
+    const file = 'f'.repeat(64);
+    const registry = packRegistry();
+    const { scenes } = withCards(file);
+    const given = scenario();
+    const result = removeAssetUses(given, file, registry, scenes);
+    if (!result.ok) throw new Error(result.reason);
+    expect(result.changed).toBe(true);
+    expect(result.timeline).toBe(given);
+    expect(result.scenes.playerCard).toMatchObject({ options: { picture: '' } });
   });
 
   it('changes nothing when no card names the file', () => {
-    const { registry, scenes } = withCard(PICTURE);
-    const result = removeAssetUses(scenario(), 'e'.repeat(64), registry, scenes);
+    const registry = packRegistry();
+    const { timeline: tl, scenes } = withCards(PICTURE);
+    const result = removeAssetUses(tl, 'e'.repeat(64), registry, scenes);
     if (!result.ok) throw new Error(result.reason);
     expect(result.changed).toBe(false);
     expect(result.scenes).toBe(scenes);
+    expect(result.timeline).toBe(tl);
   });
 });
 

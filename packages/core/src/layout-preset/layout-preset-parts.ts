@@ -9,9 +9,10 @@ import type { ExportJob } from '../export/job.ts';
 import { jobStyles } from '../export/job-packs.ts';
 import { copyData } from '../field-checks.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
-import { resolveSceneLooks } from '../scenes/scene-styles.ts';
+import { resolveSceneChoice } from '../scenes/scene-styles.ts';
 import { BUILTIN_STYLES } from '../style-pack/builtin-styles.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
+import { cardClipsOf } from '../edit/card-look.ts';
 import { timelineAssets } from '../edit/media-assets.ts';
 import { savedElementClips } from '../edit/preset-tracks.ts';
 import { layoutAssetHashes } from '../style-pack/style-assets.ts';
@@ -88,7 +89,7 @@ export function layoutPresetWithParts(
 
 /**
  * `job` in the look of `layoutPreset`: each part the layout preset has takes the place of the job's (the
- * theme, and the scenes resolved against the application's styles and the packs the job carries; the skin, as `skinId`, and the
+ * theme, and each card clip's look resolved against the application's styles and the packs the job carries; the skin, as `skinId`, and the
  * gameplay look; Auto's cursor when Auto plays; the video settings and the file name
  * template); the parts it lacks are left as they are. The layout preset's tracks are not
  * applied here: the clips of the job's time line are cut to its play, so the job is made from the
@@ -107,8 +108,13 @@ export function applyLayoutPresetToJob(
   const { parts } = layoutPreset;
   if (parts.theme !== undefined) result.look.theme = copyData(parts.theme);
   if (parts.scenes !== undefined) {
-    // The packs the job carries are the ones its scenes can be drawn in.
-    result.look.scenes = resolveSceneLooks(parts.scenes, jobStyles(result.look.stylePacks)).scenes;
+    // The packs the job carries are the ones its cards can be drawn in.
+    const styles = jobStyles(result.look.stylePacks);
+    for (const card of cardClipsOf(result.timeline)) {
+      const { choice } = resolveSceneChoice(card.scene, parts.scenes[card.scene], styles);
+      card.styleId = choice.styleId;
+      card.options = choice.options;
+    }
   }
   if (parts.skin !== undefined) {
     result.look.skinId = skinId;

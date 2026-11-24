@@ -1,6 +1,7 @@
 // A project's tracks for the tests of saving and laying layout preset tracks: the default look
 // (the skin's HUD and the widgets in folders) with three tracks of the user's over the cards (a
 // video and two texts, in an open folder).
+import { builtinSceneChoices } from '../src/scenes/scene-styles.ts';
 import { buildEditTimeline } from '../src/edit/build-timeline.ts';
 import type { EditTimeline } from '../src/edit/edit-timeline.ts';
 import type { LayoutPresetTracks } from '../src/edit/preset-tracks.ts';
@@ -52,6 +53,7 @@ export function projectOf(
   options: { facts?: PlayFacts | undefined; rules?: TimelineRules | undefined } = {},
 ): EditTimeline {
   return buildEditTimeline({
+    cards: builtinSceneChoices(),
     rules: options.rules ?? rules(),
     tracks,
     facts: options.facts ?? FACTS,

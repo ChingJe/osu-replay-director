@@ -4,6 +4,8 @@
  * is. Only the parts the layout preset has count: a part it lacks was never the layout preset's to change.
  */
 
+import { cardClipsOf, cardLookKey } from '../edit/card-look.ts';
+import type { EditTimeline } from '../edit/edit-timeline.ts';
 import type { CardRule } from '../edit/rules.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
@@ -84,10 +86,19 @@ function elementsChange(
   return { part, label, from: '', to: told.join(', ') };
 }
 
+/** How many different looks the cards of `kind` have on `timeline`. */
+function distinctCardLooks(timeline: Pick<EditTimeline, 'video'>, kind: SceneKind): number {
+  const keys = cardClipsOf(timeline)
+    .filter((card) => card.scene === kind)
+    .map(cardLookKey);
+  return new Set(keys).size;
+}
+
 /**
  * The changes from `saved` (a layout preset's parts) to `now` (the same parts of the look as it is),
  * in the order of the parts; empty when the look is the layout preset's. `registry` names the
- * styles; `tracks` says where the clips of the tracks are on this project's play.
+ * styles; `tracks` says where the clips of the tracks are on this project's play and, with the
+ * project's time line, lets it tell when the cards of one kind do not share a look.
  */
 export function layoutPresetChanges(
   saved: Readonly<LayoutPresetParts>,
@@ -135,6 +146,11 @@ export function layoutPresetChanges(
           from: '',
           to: 'changed',
         });
+      }
+      // A layout preset keeps one look per kind of card; the others cannot be saved in it.
+      const looks = tracks.timeline === undefined ? 1 : distinctCardLooks(tracks.timeline, kind);
+      if (looks > 1) {
+        changes.push({ part: 'scenes', label: SCENE_NAMES[kind], from: '', to: `${looks} looks` });
       }
     }
   }

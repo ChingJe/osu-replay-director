@@ -1,3 +1,4 @@
+import { builtinSceneChoices } from '../src/scenes/scene-styles.ts';
 import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
 import { DEFAULT_PRESET_TRACKS } from '../src/layout-preset/builtin-layout-presets.ts';
 import { describe, expect, it } from 'vitest';
@@ -25,6 +26,7 @@ import { FACTS } from './edit-fixtures.ts';
 const VIDEO_FILE = 'f'.repeat(64);
 
 const PARAMS: ProjectMediaParams = {
+  cards: builtinSceneChoices(),
   rules: DEFAULT_TIMELINE_RULES,
   gameplayBackground: DEFAULT_BACKGROUNDS.gameplay,
 };
@@ -44,6 +46,7 @@ const BOX = { x: 100, y: 100, width: 640, height: 360 };
 
 function project(): EditTimeline {
   return buildEditTimeline({
+    cards: builtinSceneChoices(),
     rules: DEFAULT_TIMELINE_RULES,
     tracks: DEFAULT_PRESET_TRACKS,
     facts: FACTS,

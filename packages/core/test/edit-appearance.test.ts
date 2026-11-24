@@ -1,4 +1,5 @@
 /** Elements that are on screen only at times: their clips cover only those times. */
+import { builtinSceneChoices } from '../src/scenes/scene-styles.ts';
 import { DEFAULT_PRESET_TRACKS } from '../src/layout-preset/builtin-layout-presets.ts';
 import { describe, expect, it } from 'vitest';
 import { playAppearances, unseenSpans } from '../src/edit/appearance.ts';
@@ -64,6 +65,7 @@ const spans = (clips: ElementClip[]) =>
 
 function build(tracks: Readonly<LayoutPresetTracks>, appears: Appearances) {
   const timeline = buildEditTimeline({
+    cards: builtinSceneChoices(),
     rules: structuredClone(DEFAULT_TIMELINE_RULES),
     tracks,
     facts: { ...FACTS, appears },
@@ -101,6 +103,7 @@ describe('the clips of elements seen only at times', () => {
   it('follows the rate of the play when it is not 1', () => {
     const rate = facts({ clockRate: 2 }, { appears: APPEARS });
     const timeline = buildEditTimeline({
+      cards: builtinSceneChoices(),
       rules: structuredClone(DEFAULT_TIMELINE_RULES),
       tracks: DEFAULT_PRESET_TRACKS,
       facts: rate,

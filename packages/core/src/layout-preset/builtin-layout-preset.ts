@@ -36,7 +36,7 @@ export interface BuiltinLayoutPresetWarnings {
 /**
  * The tracks, scenes and theme of `preset`, the scenes resolved against `registry`: every scene
  * in a style it has, every option complete. The clips' looks are resolved once they are on a time
- * line (`resolveElementClips`). Shares nothing with the preset.
+ * line (`resolveClipLooks`). Shares nothing with the preset.
  */
 export function applyBuiltinLayoutPreset(
   preset: BuiltinLayoutPreset,

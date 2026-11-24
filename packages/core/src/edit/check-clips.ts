@@ -19,6 +19,7 @@ import {
 import type { Fields } from '../field-checks.ts';
 import { ANCHORS, LAYOUT_RECT_LIMITS } from '../layout/resolution.ts';
 import { ELEMENT_TYPES } from '../styles/element-types.ts';
+import type { StyledType } from '../styles/element-types.ts';
 import { STYLE_ID, styleIdType } from '../styles/registry.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import { TRACK_ID } from './edit-timeline.ts';
@@ -155,7 +156,7 @@ const CLIP_KEYS = ['id', 'kind', 'start', 'disabled', 'name', 'fadeInMs', 'fadeO
 const VIDEO_CLIP_KEYS = {
   background: ['duration', 'dim', 'blur', 'colour', 'transform'],
   playfield: ['inPoint', 'outPoint', 'transform'],
-  scene: ['scene', 'duration', 'inPoint', 'transform'],
+  scene: ['scene', 'styleId', 'options', 'duration', 'inPoint', 'transform'],
   fail: ['style', 'duration', 'transform'],
   element: ['type', 'styleId', 'options', 'anchor', 'duration', 'replay', 'media', 'transform'],
 } as const;
@@ -181,15 +182,20 @@ function clipFields(
 
 /**
  * An element clip's type, style id and anchor (shared with the layout preset's saved clips). The
- * options are checked with the time line (`checkElementLooks`): how strictly depends on whether the
+ * options are checked with the time line (`checkClipLooks`): how strictly depends on whether the
  * styles are a registry's.
  */
 export function checkElementIdentity(fields: Fields, path: string): void {
   const type = oneOf(fields.type, `${path}.type`, ELEMENT_TYPES);
   if (type === 'playfield') fail(`${path}.type`, 'an element type other than the playfield');
+  checkStyleOf(fields, type, path);
+  oneOf(fields.anchor, `${path}.anchor`, ANCHORS);
+}
+
+/** A clip's `styleId`: of the style id form and a style of `type` (an element type, or a card's scene). */
+export function checkStyleOf(fields: Fields, type: StyledType, path: string): void {
   const styleId = pattern(fields.styleId, `${path}.styleId`, STYLE_ID, 'a style id');
   if (styleIdType(styleId) !== type) fail(`${path}.styleId`, `a style of ${type}`);
-  oneOf(fields.anchor, `${path}.anchor`, ANCHORS);
 }
 
 function checkClipBase(fields: Fields, path: string): void {
@@ -241,8 +247,9 @@ export function checkVideoClip(
       length = ((fields.outPoint as number) - (fields.inPoint as number)) / clockRate;
       break;
     }
-    case 'scene':
-      oneOf(fields.scene, `${path}.scene`, SCENE_KINDS);
+    case 'scene': {
+      const scene = oneOf(fields.scene, `${path}.scene`, SCENE_KINDS);
+      checkStyleOf(fields, scene, path);
       length = number(
         fields.duration,
         `${path}.duration`,
@@ -251,6 +258,7 @@ export function checkVideoClip(
       );
       number(fields.inPoint, `${path}.inPoint`, 0, MAX_SOURCE_MS);
       break;
+    }
     case 'fail':
       oneOf(fields.style, `${path}.style`, FAILURE_STYLES);
       length = number(
@@ -268,7 +276,7 @@ export function checkVideoClip(
         number(replay.inPoint, `${path}.replay.inPoint`, -MAX_SOURCE_MS, MAX_SOURCE_MS);
       }
       const media = object(fields.media, `${path}.media`, ['inPoint', 'speed']);
-      // Negative only for a clip without a file; `checkElementLooks` holds the others to 0.
+      // Negative only for a clip without a file; `checkClipLooks` holds the others to 0.
       number(media.inPoint, `${path}.media.inPoint`, -MAX_SOURCE_MS, MAX_SOURCE_MS);
       number(media.speed, `${path}.media.speed`, CLIP_SPEED_LIMITS.min, CLIP_SPEED_LIMITS.max);
       break;

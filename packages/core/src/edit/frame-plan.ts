@@ -106,6 +106,8 @@ export type ClipLayer =
       clipId: string;
       track: number;
       scene: SceneKind;
+      /** The key of the card's look (`lookKey`): cards of one look are drawn by one view. */
+      look: string;
       /** ms into the card, held within `[inPoint, sceneDuration]` of its clip when the plan draws it outside the clip. */
       sceneTime: number;
       sceneDuration: number;
@@ -115,7 +117,7 @@ export type ClipLayer =
       kind: 'element';
       clipId: string;
       track: number;
-      /** What it draws, and how: the clip's type, the key of its look (`elementLookKey`) and its anchor. */
+      /** What it draws, and how: the clip's type, the key of its look (`lookKey`) and its anchor. */
       type: ElementClipType;
       look: string;
       anchor: Anchor;

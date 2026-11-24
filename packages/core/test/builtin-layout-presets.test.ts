@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { clipEnd } from '../src/edit/clips.ts';
 import type { EditTimeline, ElementClip } from '../src/edit/edit-timeline.ts';
 import { elementCategory, elementClipsOf } from '../src/edit/element-look.ts';
-import { resolveElementClips } from '../src/edit/resolve-element-clips.ts';
+import { resolveClipLooks } from '../src/edit/resolve-clip-looks.ts';
 import { savedElementClips } from '../src/edit/preset-tracks.ts';
 import type { LayoutPresetTracks } from '../src/edit/preset-tracks.ts';
 import { firstProblem } from '../src/field-checks.ts';
@@ -14,7 +14,7 @@ import { applyBuiltinLayoutPreset } from '../src/layout-preset/builtin-layout-pr
 import { checkLayoutPresetTracks } from '../src/layout-preset/check-layout-preset-tracks.ts';
 import { SETS } from '../src/style-pack/builtin/sets/index.ts';
 import { SCENE_KINDS } from '../src/scene-kinds.ts';
-import { checkJobScenes } from '../src/scenes/check-scene-choices.ts';
+import { checkOptionValues } from '../src/styles/option-schema.ts';
 import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
 import { ELEMENT_TYPE_INFO } from '../src/styles/element-types.ts';
 import { DIRECTOR_THEME, checkComponentTheme } from '../src/theme/theme.ts';
@@ -64,9 +64,15 @@ describe('the built-in presets', () => {
         ),
       ).toBeNull();
       expect(applied.tracks).toEqual(preset.parts.tracks);
-      expect(
-        firstProblem(() => checkJobScenes(applied.scenes, 'scenes', BUILTIN_STYLES)),
-      ).toBeNull();
+      for (const kind of SCENE_KINDS) {
+        const style = BUILTIN_STYLES.get(applied.scenes[kind].styleId);
+        expect(style?.type, `${preset.id} ${kind}`).toBe(kind);
+        expect(
+          firstProblem(() =>
+            checkOptionValues(style!.options, applied.scenes[kind].options, `scenes.${kind}`),
+          ),
+        ).toBeNull();
+      }
     }
   });
 
@@ -78,7 +84,7 @@ describe('the built-in presets', () => {
     for (const preset of BUILTIN_LAYOUT_PRESETS) {
       // On a time line the clips resolve with nothing to say: every style is one this version has.
       const timeline = projectOf(preset.parts.tracks);
-      const resolved = resolveElementClips(timeline, BUILTIN_STYLES);
+      const resolved = resolveClipLooks(timeline, BUILTIN_STYLES);
       expect(resolved.warnings, preset.id).toEqual([]);
       expect(
         elementClipsOf(resolved.timeline).map((clip) => clip.styleId),

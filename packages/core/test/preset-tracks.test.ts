@@ -1,3 +1,4 @@
+import { builtinSceneChoices } from '../src/scenes/scene-styles.ts';
 import { DEFAULT_PRESET_TRACKS } from '../src/layout-preset/builtin-layout-presets.ts';
 import { describe, expect, it } from 'vitest';
 import type { AssetRef } from '../src/asset-refs.ts';
@@ -21,7 +22,12 @@ function built(
 ): EditTimeline {
   const rules = structuredClone(DEFAULT_TIMELINE_RULES) as TimelineRules;
   change(rules);
-  return buildEditTimeline({ rules, tracks: DEFAULT_PRESET_TRACKS, facts: facts(play) });
+  return buildEditTimeline({
+    cards: builtinSceneChoices(),
+    rules,
+    tracks: DEFAULT_PRESET_TRACKS,
+    facts: facts(play),
+  });
 }
 
 describe('timelineStructure', () => {

@@ -7,6 +7,7 @@ import {
 } from '../../../test-support/export-job.ts';
 import { layoutPresetWithAsset, sampleLayoutPreset } from '../../../test-support/layout-presets.ts';
 import { assetTypeOfBytes } from '../src/asset-magic.ts';
+import { cardClipsOf } from '../src/edit/card-look.ts';
 import { checkExportJob } from '../src/export/validate.ts';
 import { checkLayoutPreset } from '../src/layout-preset/check-layout-preset.ts';
 import { layoutPresetChanges } from '../src/layout-preset/layout-preset-changes.ts';
@@ -55,10 +56,25 @@ describe('applyLayoutPresetToJob', () => {
     base.video = { ...base.video, fps: layoutPreset.parts.export!.video.fps };
     const job = applyLayoutPresetToJob(base, layoutPreset, 'imported:some-skin');
     expect(checkExportJob(job)).toBeNull();
-    // The time line is the job's own: its clips carry their looks.
-    expect(job.timeline).toEqual(sampleExportJob().timeline);
+    // The time line is the job's own: its clips carry their looks; only the cards take the layout
+    // preset's look of their kind (each with its own copy of the options).
+    const cards = cardClipsOf(job.timeline);
+    expect(cards.length).toBeGreaterThan(0);
+    for (const card of cards) {
+      expect({ styleId: card.styleId, options: card.options }).toEqual(
+        layoutPreset.parts.scenes![card.scene],
+      );
+    }
+    expect(new Set(cards.map((card) => card.options)).size).toBe(cards.length);
+    const own = sampleExportJob().timeline;
+    for (const card of cardClipsOf(own)) {
+      Object.assign(
+        card,
+        cards.find((made) => made.id === card.id),
+      );
+    }
+    expect(job.timeline).toEqual(own);
     expect(job.look.theme).toEqual(layoutPreset.parts.theme);
-    expect(job.look.scenes).toEqual(layoutPreset.parts.scenes);
     expect(job.look.skinId).toBe('imported:some-skin');
     expect(job.look.gameplay).toEqual(layoutPreset.parts.skin!.gameplay);
     expect(job.source.kind === 'auto' && job.source.cursor).toEqual(
@@ -91,11 +107,18 @@ describe('applyLayoutPresetToJob', () => {
     const parts = layoutPresetWithParts(layoutPreset, ['scenes']);
     const carrying = sampleJobWithScenePack('playerCard');
     const made = applyLayoutPresetToJob(carrying, parts, 'unused');
-    expect(made.look.scenes.playerCard).toEqual({ styleId: pack.id, options });
+    for (const card of cardClipsOf(made.timeline).filter((c) => c.scene === 'playerCard')) {
+      expect({ styleId: card.styleId, options: card.options }).toEqual({
+        styleId: pack.id,
+        options,
+      });
+    }
     expect(checkExportJob(made)).toBeNull();
     // A job that does not carry the pack has no way to draw it: the scene falls back to its default.
     const without = applyLayoutPresetToJob(sampleExportJob(), parts, 'unused');
-    expect(without.look.scenes.playerCard.styleId).toBe('builtin:playerCard.arc');
+    for (const card of cardClipsOf(without.timeline).filter((c) => c.scene === 'playerCard')) {
+      expect(card.styleId).toBe('builtin:playerCard.arc');
+    }
     expect(checkExportJob(without)).toBeNull();
   });
 

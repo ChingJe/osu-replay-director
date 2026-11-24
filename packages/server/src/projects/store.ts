@@ -37,7 +37,7 @@ import { WriteTracker } from '../fs/write-tracker.ts';
 import { checkedName } from './checks.ts';
 
 /** The project file format's version; a file of another version is not read. */
-const PROJECT_VERSION = 9;
+const PROJECT_VERSION = 10;
 
 /** The first line of a project file is at most this long, bytes. */
 const HEADER_BYTES = 16 * 1024;

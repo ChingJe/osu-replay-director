@@ -5,7 +5,7 @@
 import type { LayoutRect } from '../../layout/resolution.ts';
 import { REFERENCE_FRAME } from '../../layout/resolution.ts';
 import type { VideoClip } from '../edit-timeline.ts';
-import { elementLookKey } from '../element-look.ts';
+import { lookKey } from '../element-look.ts';
 import { quoted, refuse } from './draft.ts';
 import type { Draft } from './draft.ts';
 
@@ -18,9 +18,7 @@ export function boxOf(draft: Draft, clip: Readonly<VideoClip>): LayoutRect {
   if (clip.kind === 'scene' || clip.kind === 'fail' || clip.kind === 'background') {
     return REFERENCE_FRAME_RECT;
   }
-  const rect = draft.ctx.resolvedRects.get(
-    clip.kind === 'element' ? elementLookKey(clip) : 'playfield',
-  );
+  const rect = draft.ctx.resolvedRects.get(clip.kind === 'element' ? lookKey(clip) : 'playfield');
   if (rect === undefined) refuse(`${quoted(clip)} has no place on the picture to start from`);
   return rect;
 }

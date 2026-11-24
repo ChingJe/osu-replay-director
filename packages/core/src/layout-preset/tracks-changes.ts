@@ -8,7 +8,8 @@
  */
 
 import { SEEN_AT_TIMES } from '../edit/appearance.ts';
-import { elementLookKey } from '../edit/element-look.ts';
+import type { EditTimeline } from '../edit/edit-timeline.ts';
+import { lookKey } from '../edit/element-look.ts';
 import { resolveAnchors } from '../edit/preset-tracks.ts';
 import type {
   LayoutPresetAudioTrack,
@@ -21,10 +22,15 @@ import type {
 } from '../edit/preset-tracks.ts';
 import { sameData } from './same-data.ts';
 
-/** What tracks are placed on: the structure of the project's play and its frame length (ms). */
+/**
+ * What a layout preset's parts are compared in: the structure of the project's play and its frame
+ * length (ms), and the project's time line when the comparison is to tell that the cards of one
+ * kind have different looks (a layout preset keeps one look per kind).
+ */
 export interface TracksContext {
   structure: Readonly<TimelineStructure>;
   frameMs: number;
+  timeline?: Pick<EditTimeline, 'video'>;
 }
 
 type SavedTrack = LayoutPresetVideoTrack | LayoutPresetAudioTrack;
@@ -66,7 +72,7 @@ function sameClip(a: SavedClip, b: SavedClip, context: TracksContext): boolean {
   if (a.kind !== b.kind || a.disabled !== b.disabled || a.name !== b.name) return false;
   if (a.kind === 'element' && b.kind === 'element') {
     if (
-      elementLookKey(a) !== elementLookKey(b) ||
+      lookKey(a) !== lookKey(b) ||
       a.anchor !== b.anchor ||
       !sameData(a.transform, b.transform) ||
       !sameData(a.replay, b.replay)

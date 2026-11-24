@@ -131,7 +131,7 @@ export interface StyleWarning {
 
 /**
  * The style an element of `type` stored as `styleId` is drawn in, and why if it is another.
- * Resolving stored element clips (`resolveElementClips`) resolves against every style this version has; the
+ * Resolving stored element clips (`resolveClipLooks`) resolves against every style this version has; the
  * renderer resolves against those it draws.
  */
 export function resolveStyle(

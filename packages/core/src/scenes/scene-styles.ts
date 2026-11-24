@@ -9,7 +9,7 @@ import type { SceneKind } from '../scene-kinds.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import { BUILTIN_STYLES } from '../style-pack/builtin-styles.ts';
 import { defaultOptions, resolveOptions } from '../styles/option-schema.ts';
-import type { OptionValues } from '../styles/option-schema.ts';
+import type { OptionIssue, OptionValues } from '../styles/option-schema.ts';
 import { resolveStyle } from '../styles/registry.ts';
 import type { StyleRegistry, StyleWarning } from '../styles/registry.ts';
 
@@ -36,9 +36,29 @@ export function builtinSceneChoice(kind: SceneKind, styleId: string): SceneChoic
 }
 
 /**
- * The scenes `choices` resolved against `registry`: each scene in a style the registry has (a
- * style it does not have, or one of another scene, falls back to the scene's default, and its
- * options to their defaults), every option complete. The warnings name the scenes that fell back.
+ * One scene's choice resolved against `registry`: a style the registry has (a style it does not
+ * have, or one of another scene, falls back to the scene's default, and then the options start
+ * from their defaults), every option complete. `warning` says what the style fell back from; null
+ * when it did not.
+ */
+export function resolveSceneChoice(
+  kind: SceneKind,
+  choice: Readonly<SceneChoice>,
+  registry: StyleRegistry,
+): { choice: SceneChoice; warning: StyleWarning | null; issues: OptionIssue[] } {
+  const { style, warning } = resolveStyle(registry, kind, choice.styleId);
+  // Every scene has a built-in style, so `style` is never null.
+  const resolved = resolveOptions(style!.options, warning === null ? choice.options : {});
+  return {
+    choice: { styleId: style!.id, options: resolved.values },
+    warning,
+    issues: resolved.issues,
+  };
+}
+
+/**
+ * The scenes `choices` resolved against `registry` (see `resolveSceneChoice`). The warnings name
+ * the scenes that fell back.
  */
 export function resolveSceneLooks(
   choices: Readonly<Record<SceneKind, Readonly<SceneChoice>>>,
@@ -50,12 +70,9 @@ export function resolveSceneLooks(
   const warnings: { scene: SceneKind; style: StyleWarning }[] = [];
   const scenes = {} as Record<SceneKind, SceneChoice>;
   for (const kind of SCENE_KINDS) {
-    const given = choices[kind];
-    const { style, warning } = resolveStyle(registry, kind, given.styleId);
-    if (warning !== null) warnings.push({ scene: kind, style: warning });
-    // Every scene has a built-in style, so `style` is never null.
-    const options = resolveOptions(style!.options, warning === null ? given.options : {}).values;
-    scenes[kind] = { styleId: style!.id, options };
+    const resolved = resolveSceneChoice(kind, choices[kind], registry);
+    if (resolved.warning !== null) warnings.push({ scene: kind, style: resolved.warning });
+    scenes[kind] = resolved.choice;
   }
   return { scenes, warnings };
 }

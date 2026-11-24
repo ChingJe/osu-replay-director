@@ -1,3 +1,4 @@
+import { builtinSceneChoices } from '../src/scenes/scene-styles.ts';
 import { DEFAULT_PRESET_TRACKS } from '../src/layout-preset/builtin-layout-presets.ts';
 import { describe, expect, it } from 'vitest';
 import { applyTimelineRules, timelineRulesOf } from '../src/edit/apply-rules.ts';
@@ -16,7 +17,12 @@ function rules(change: (rules: TimelineRules) => void = () => {}): TimelineRules
 }
 
 function build(rule: TimelineRules = rules(), play = FACTS): EditTimeline {
-  return buildEditTimeline({ rules: rule, tracks: DEFAULT_PRESET_TRACKS, facts: play });
+  return buildEditTimeline({
+    cards: builtinSceneChoices(),
+    rules: rule,
+    tracks: DEFAULT_PRESET_TRACKS,
+    facts: play,
+  });
 }
 
 function track(timeline: EditTimeline, id: string): VideoTrack {
@@ -183,6 +189,7 @@ describe('transitions in a layout preset’s tracks', () => {
     expect(savedTrack.transitions.map((t) => t.id)).toEqual(['x1', 'x2']);
     // On another play the transitions are on the clips that were laid there.
     const other = buildEditTimeline({
+      cards: builtinSceneChoices(),
       rules: rules(),
       tracks: saved,
       facts: facts({ end: 41_000 }),

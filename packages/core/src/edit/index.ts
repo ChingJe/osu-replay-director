@@ -11,21 +11,22 @@ export type * from './ops/timeline-edit.ts';
 export { applyEdit } from './ops/apply-edit.ts';
 export { buildEditTimeline, DEFAULT_BACKGROUNDS } from './build-timeline.ts';
 export type { BackgroundDefaults, BackgroundLook } from './build-timeline.ts';
-export { resolveElementClips } from './resolve-element-clips.ts';
+export { resolveClipLooks } from './resolve-clip-looks.ts';
 export {
   elementClipFile,
   elementClipsOf,
   elementFileOption,
-  elementLookKey,
+  lookKey,
   linkedVideoOf,
 } from './element-look.ts';
-export type { ElementLook } from './element-look.ts';
+export type { ElementLook, StyledLook } from './element-look.ts';
 export { applyLayoutPresetTracks } from './preset-tracks-apply.ts';
 export type { AppliedTracks } from './preset-tracks-apply.ts';
 export { timelineStructure } from './preset-tracks.ts';
 export { layoutPresetTracksOf } from './preset-tracks-save.ts';
 export { applyTimelineRules, timelineRulesOf } from './apply-rules.ts';
-export { withCardBackgrounds } from './card-backgrounds.ts';
+export { applyLayoutPresetScenes } from './card-backgrounds.ts';
+export { cardClipsOf, cardLookKey, cardLooksOf, styledClipsOf } from './card-look.ts';
 /** @internal Not used by the application yet (only a test imports it). */
 export type { BuildInput } from './build-timeline.ts';
 export { editTimelineProblem } from './check-edit-timeline.ts';

@@ -1,12 +1,13 @@
 // The frame plan over the time lines `buildEditTimeline` makes: every frame plans, every element
 // layer points at a play layer.
+import { builtinSceneChoices } from '../src/scenes/scene-styles.ts';
 import { describe, expect, it } from 'vitest';
 import { buildEditTimeline } from '../src/edit/build-timeline.ts';
 import { framePlanAt } from '../src/edit/frame-plan.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import { clipEnd } from '../src/edit/clips.ts';
 import type { LayoutRect } from '../src/layout/resolution.ts';
-import { elementClipsOf, elementLookKey } from '../src/edit/element-look.ts';
+import { elementClipsOf, lookKey } from '../src/edit/element-look.ts';
 import { DEFAULT_PRESET_TRACKS } from '../src/layout-preset/builtin-layout-presets.ts';
 import { FACTS, facts } from './edit-fixtures.ts';
 import { FRAME, input } from './edit-plan-fixtures.ts';
@@ -16,13 +17,14 @@ const DEFAULT_BOX: LayoutRect = { x: 100, y: 100, width: 320, height: 180 };
 
 function built(playFacts = FACTS) {
   const timeline = buildEditTimeline({
+    cards: builtinSceneChoices(),
     rules: DEFAULT_TIMELINE_RULES,
     tracks: DEFAULT_PRESET_TRACKS,
     facts: playFacts,
   });
   const resolvedRects = new Map<string, LayoutRect>();
   for (const clip of elementClipsOf(timeline)) {
-    resolvedRects.set(elementLookKey(clip), clip.transform.rect ?? DEFAULT_BOX);
+    resolvedRects.set(lookKey(clip), clip.transform.rect ?? DEFAULT_BOX);
   }
   resolvedRects.set('playfield', { x: 480, y: 0, width: 960, height: 1080 });
   return input(timeline, { facts: playFacts, resolvedRects });

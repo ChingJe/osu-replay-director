@@ -9,6 +9,7 @@ import {
   readExportLoudness,
 } from '../src/index.ts';
 import type { ExportJob, OsuScore } from '../src/index.ts';
+import type { SceneKind } from '../src/scene-kinds.ts';
 import type { ElementClipType } from '../src/edit/edit-timeline.ts';
 import { newElementLook } from '../src/edit/element-look.ts';
 import { element, videoTrack } from './edit-fixtures.ts';
@@ -30,8 +31,8 @@ describe('parseExportJob', () => {
   });
 
   it('refuses a job of any other version, saying which version it is and which is read', () => {
-    expect(EXPORT_JOB_VERSION).toBe(9);
-    for (const version of [1, 2, 3, 4, 5, 6, 7, 8, 99]) {
+    expect(EXPORT_JOB_VERSION).toBe(10);
+    for (const version of [1, 2, 3, 4, 5, 6, 7, 8, 9, 99]) {
       expect(parseExportJob({ ...sampleExportJob(), version })).toEqual({
         error: `This job was made by another version of osu-replay-director (format ${version}); this version reads format ${EXPORT_JOB_VERSION}.`,
       });
@@ -261,6 +262,18 @@ function clipPath(job: ExportJob, type: ElementClipType) {
   throw new Error(`no ${type} clip`);
 }
 
+/** The first card of `scene` in a job's time line, and its path. */
+function cardPath(job: ExportJob, scene: SceneKind) {
+  for (const [t, track] of job.timeline.video.entries()) {
+    for (const [c, clip] of track.clips.entries()) {
+      if (clip.kind === 'scene' && clip.scene === scene) {
+        return { clip, path: `timeline.video[${t}].clips[${c}]` };
+      }
+    }
+  }
+  throw new Error(`no ${scene} card`);
+}
+
 /** A track of one image clip of `file` (no file when empty), at its look's defaults. */
 function pictureTrack(file: string, id = 'picture') {
   const look = newElementLook(
@@ -298,26 +311,30 @@ describe('checkExportJob', () => {
       ],
       ['look.theme.accent must be a colour', edited((job) => (job.look.theme.accent = '#FFF'))],
       [
-        'look.scenes.results.styleId must be a style of the results scene',
-        edited((job) => (job.look.scenes.results.styleId = 'builtin:playerCard.block')),
+        'styleId must be a style of results',
+        edited((job) => (cardPath(job, 'results').clip.styleId = 'builtin:playerCard.block')),
       ],
       [
-        // A job made before the cards were styles has the card's template in it: no longer valid.
-        'look.scenes.results must be an object with the fields styleId, options',
-        edited((job) => Object.assign(job.look.scenes.results, { template: {} })),
+        // The card's style is registered, like an element's.
+        'styleId must be a style this version has',
+        edited((job) => (cardPath(job, 'results').clip.styleId = 'builtin:results.neon')),
       ],
       [
-        'look.scenes.results.options.big must be an option of the style',
-        edited((job) => Object.assign(job.look.scenes.results.options, { big: true })),
+        // A job made before the cards were styles of their own has them in `look.scenes`.
+        'look must be an object with the fields',
+        edited((job) => Object.assign(job.look, { scenes: {} })),
       ],
       [
-        'look.scenes.results must be present',
-        edited((job) => Reflect.deleteProperty(job.look.scenes, 'results')),
+        '.options.big must be an option of the style',
+        edited((job) => Object.assign(cardPath(job, 'results').clip.options, { big: true })),
       ],
       [
-        // A job made before the failure card went has one: it is no longer a valid job.
-        'look.scenes must be an object with the fields playerCard, beatmapCard, results',
-        edited((job) => Object.assign(job.look.scenes, { failCard: job.look.scenes.results })),
+        'must be present',
+        edited((job) => Reflect.deleteProperty(cardPath(job, 'playerCard').clip.options, 'cover')),
+      ],
+      [
+        '.options must be present',
+        edited((job) => Reflect.deleteProperty(cardPath(job, 'results').clip, 'options')),
       ],
       [
         'look.assets[1].sha256 must be a file not listed before',
@@ -327,7 +344,7 @@ describe('checkExportJob', () => {
         }),
       ],
       [
-        'look.assets[0] must be a file a clip, a scene or a sound clip uses',
+        'look.assets[0] must be a file a clip or a sound clip uses',
         edited((job) => {
           job.look.assets = [{ sha256: 'a'.repeat(64), type: 'png', name: 'logo.png' }];
         }),

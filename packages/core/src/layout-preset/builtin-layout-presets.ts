@@ -20,7 +20,7 @@
  * and are laid out on the project's time line like any layout preset's tracks.
  *
  * A style a preset names that this version does not have shows in its type's default style
- * (`resolveElementClips`).
+ * (`resolveClipLooks`).
  */
 
 import type { LayoutRect } from '../layout/resolution.ts';

@@ -1,3 +1,4 @@
+import { builtinSceneChoices } from '../src/scenes/scene-styles.ts';
 import { DEFAULT_PRESET_TRACKS } from '../src/layout-preset/builtin-layout-presets.ts';
 import { describe, expect, it } from 'vitest';
 import type { AssetRef } from '../src/asset-refs.ts';
@@ -523,6 +524,7 @@ describe('audioSchedule: a built time line', () => {
     const rules = structuredClone(DEFAULT_TIMELINE_RULES);
     rules.intro.music = 'preview';
     const built = buildEditTimeline({
+      cards: builtinSceneChoices(),
       rules,
       tracks: DEFAULT_PRESET_TRACKS,
       facts: FACTS,
@@ -562,6 +564,7 @@ describe('audioSchedule: a built time line', () => {
 
   it('schedules each sound of the default time line once, in the length of its video', () => {
     const built = buildEditTimeline({
+      cards: builtinSceneChoices(),
       rules: DEFAULT_TIMELINE_RULES,
       tracks: DEFAULT_PRESET_TRACKS,
       facts: FACTS,

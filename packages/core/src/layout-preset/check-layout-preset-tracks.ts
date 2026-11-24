@@ -15,7 +15,7 @@ import type { CheckCounts } from '../edit/check-clips.ts';
 import { checkGroups } from '../edit/check-edit-timeline.ts';
 import { checkSavedTransitions } from '../edit/check-transitions.ts';
 import {
-  checkElementLooks,
+  checkClipLooks,
   checkLinks,
   checkMembership,
   checkSoundRefs,
@@ -235,7 +235,7 @@ export function checkLayoutPresetTracks(
   checkMembership({ video: video.map(groupOf), audio: audio.map(groupOf), groups }, path, kinds);
   const refs = referable(context);
   for (const { clip, at } of saved.elementClips) {
-    checkElementLooks(clip, at, refs);
+    checkClipLooks(clip, at, refs);
   }
   for (const { clip, at } of saved.sounds) checkSoundRefs(clip.source, `${at}.source`, refs);
   checkLinks(fields.links, `${path}.links`, saved.clips, unique);

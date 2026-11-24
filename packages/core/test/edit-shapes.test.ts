@@ -1,5 +1,6 @@
 // The shapes the later steps of the edit time line are written against: the frame plan, the audio
 // schedule, the edits and the new export job.
+import { builtinSceneChoices } from '../src/scenes/scene-styles.ts';
 import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
 import { DEFAULT_PRESET_TRACKS } from '../src/layout-preset/builtin-layout-presets.ts';
 import { describe, expect, it } from 'vitest';
@@ -17,6 +18,7 @@ import { FACTS } from './edit-fixtures.ts';
 
 const timeline = () =>
   buildEditTimeline({
+    cards: builtinSceneChoices(),
     rules: DEFAULT_TIMELINE_RULES,
     tracks: DEFAULT_PRESET_TRACKS,
     facts: FACTS,
@@ -123,7 +125,7 @@ describe('the shells of later steps', () => {
       timeline: timeline(),
       output: { ...current.output, range: { start: 10_000, end: 20_000 } },
     };
-    expect(EXPORT_JOB_VERSION).toBe(9);
+    expect(EXPORT_JOB_VERSION).toBe(10);
     expect(JSON.parse(JSON.stringify(job))).toStrictEqual(job);
   });
 });

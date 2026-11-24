@@ -465,7 +465,8 @@ export {
   youtubeText,
 } from './thumbnail/youtube-text.ts';
 export type { YoutubeTemplates, YoutubeText } from './thumbnail/youtube-text.ts';
-export { builtinSceneChoices, resolveSceneLooks } from './scenes/scene-styles.ts';
+export { checkStoredScenes } from './scenes/check-scene-choices.ts';
+export { builtinSceneChoices, resolveSceneChoice } from './scenes/scene-styles.ts';
 export type { SceneChoice } from './scenes/scene-styles.ts';
 export { sceneSettleAt, sceneStyleTiming } from './scenes/scene-style-timing.ts';
 export { SAMPLE_SCENE_DATA } from './scenes/sample-scene-data.ts';

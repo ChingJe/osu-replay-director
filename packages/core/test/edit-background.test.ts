@@ -3,12 +3,17 @@
 import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
 import { describe, expect, it } from 'vitest';
 import { applyTimelineRules } from '../src/edit/apply-rules.ts';
-import { buildEditTimeline } from '../src/edit/build-timeline.ts';
+import { buildEditTimeline, DEFAULT_BACKGROUNDS } from '../src/edit/build-timeline.ts';
+import type { BackgroundLook } from '../src/edit/build-timeline.ts';
+import { cardClipsOf } from '../src/edit/card-look.ts';
+import { builtinSceneChoices } from '../src/scenes/scene-styles.ts';
+import type { SceneKind } from '../src/scene-kinds.ts';
+import type { SceneChoice } from '../src/scenes/scene-styles.ts';
 import { checkEditTimeline } from '../src/edit/check-edit-timeline.ts';
 import { clipEnd } from '../src/edit/clips.ts';
 import type { BackgroundClip, EditTimeline } from '../src/edit/edit-timeline.ts';
 import { fitTimelineToPlay } from '../src/edit/fit-play.ts';
-import { withCardBackgrounds } from '../src/edit/card-backgrounds.ts';
+import { applyLayoutPresetScenes } from '../src/edit/card-backgrounds.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import type { TimelineRules } from '../src/edit/rules.ts';
 import { firstProblem } from '../src/field-checks.ts';
@@ -33,6 +38,7 @@ function rules(change: (rules: TimelineRules) => void = () => {}): TimelineRules
 
 function build(extra: Partial<Parameters<typeof buildEditTimeline>[0]> = {}): EditTimeline {
   return buildEditTimeline({
+    cards: builtinSceneChoices(),
     rules: rules(),
     tracks: DEFAULT_PRESET_TRACKS,
     facts: FACTS,
@@ -364,41 +370,84 @@ describe('the background follows its scenes', () => {
   });
 });
 
-describe('withCardBackgrounds', () => {
-  const looks = {
-    playerCard: { dim: 0.1, blur: 10, colour: '#111111' },
-    beatmapCard: { dim: 0.2, blur: 20, colour: '#222222' },
-    results: { dim: 0.3, blur: 30, colour: '#333333' },
+const cardsTrack = (value: EditTimeline) => value.video.find((track) => track.id === 'cards')!;
+
+describe('applyLayoutPresetScenes', () => {
+  // The background a style starts with, by style: the test's own table, as the application's comes
+  // from the style's definition.
+  const backgrounds: Record<string, BackgroundLook> = {
+    'builtin:playerCard.arc': { dim: 0.1, blur: 10, colour: '#111111' },
+    'builtin:beatmapCard.arc': { dim: 0.2, blur: 20, colour: '#222222' },
+    'builtin:results.arc': { dim: 0.3, blur: 30, colour: '#333333' },
+    'builtin:results.block': { dim: 0.4, blur: 40, colour: '#444444' },
+  };
+  const backgroundOf = (_scene: SceneKind, choice: Readonly<SceneChoice>): BackgroundLook =>
+    backgrounds[choice.styleId]!;
+  const scenes = {
+    ...builtinSceneChoices(),
+    results: { styleId: 'builtin:results.block', options: { accent: 'x' } },
   };
 
-  it('sets the clip under each card from its scene and leaves the play\u2019s alone', () => {
+  it('puts the look of each kind on its cards and the background of that style under them', () => {
     const before = build();
-    const after = withCardBackgrounds(before, looks);
+    const after = applyLayoutPresetScenes(before, scenes, backgroundOf);
     const clips = backgroundTrack(after).clips as BackgroundClip[];
     expect(clips.map((clip) => [clip.id, clip.dim, clip.blur, clip.colour])).toEqual([
       ['background-player-card', 0.1, 10, '#111111'],
       ['background-beatmap-card', 0.2, 20, '#222222'],
       ['background-gameplay', 0.7, 0, null],
-      ['background-results', 0.3, 30, '#333333'],
+      ['background-results', 0.4, 40, '#444444'],
     ]);
-    // Nothing else changed, and the timeline given is as it was.
+    expect(cardClipsOf(after).map((card) => [card.id, card.styleId, card.options])).toEqual([
+      ['player-card', 'builtin:playerCard.arc', scenes.playerCard.options],
+      ['beatmap-card', 'builtin:beatmapCard.arc', scenes.beatmapCard.options],
+      ['results', 'builtin:results.block', { accent: 'x' }],
+    ]);
+    // The timeline given is as it was.
+    expect(cardClipsOf(before).map((card) => card.styleId)).toEqual([
+      'builtin:playerCard.arc',
+      'builtin:beatmapCard.arc',
+      'builtin:results.arc',
+    ]);
     expect(backgroundTrack(before).clips.map((clip) => (clip as BackgroundClip).dim)).toEqual([
       0.7, 0.7, 0.7, 0.7,
     ]);
-    expect(after.video.filter((track) => track.id !== 'background')).toEqual(
-      before.video.filter((track) => track.id !== 'background'),
-    );
   });
 
-  it('skips a card that has no background clip of its own', () => {
+  it('restyles every card of a kind, a disabled one too, and keeps their times and places', () => {
     const before = build();
-    backgroundTrack(before).clips.splice(0, 1);
-    const after = withCardBackgrounds(before, looks);
-    expect(backgroundTrack(after).clips.map((clip) => clip.id)).toEqual([
-      'background-beatmap-card',
-      'background-gameplay',
-      'background-results',
-    ]);
-    expect((backgroundTrack(after).clips[0] as BackgroundClip).dim).toBe(0.2);
+    const results = cardClipsOf(before).find((card) => card.scene === 'results')!;
+    const second = { ...structuredClone(results), id: 'results-2', start: 200_000, disabled: true };
+    second.transform.opacity.value = 0.5;
+    second.name = 'Second';
+    second.options = { accent: 'own' };
+    cardsTrack(before).clips.push(second);
+    const after = applyLayoutPresetScenes(before, scenes, backgroundOf);
+    const twin = cardClipsOf(after).find((card) => card.id === 'results-2')!;
+    expect(twin).toEqual({
+      ...second,
+      styleId: 'builtin:results.block',
+      options: { accent: 'x' },
+    });
+    // Each card has its own options, not one object.
+    const [first] = cardClipsOf(after).filter((card) => card.scene === 'results');
+    expect(first!.options).not.toBe(twin.options);
+    // `second` has no background clip of its own and nothing else is touched for it.
+    expect(backgroundTrack(after).clips).toHaveLength(4);
+  });
+
+  it('is the same as building from the look', () => {
+    const built = build({
+      cards: scenes,
+      backgrounds: {
+        ...DEFAULT_BACKGROUNDS,
+        cards: {
+          playerCard: backgrounds['builtin:playerCard.arc']!,
+          beatmapCard: backgrounds['builtin:beatmapCard.arc']!,
+          results: backgrounds['builtin:results.block']!,
+        },
+      },
+    });
+    expect(applyLayoutPresetScenes(build(), scenes, backgroundOf)).toEqual(built);
   });
 });

@@ -4,6 +4,7 @@
 // of a group stay together; clips on locked tracks never change; a split keeps the time a track
 // covers; a move keeps lengths; a trim changes only the edge it names (and what it pushes); clips
 // an edit does not name, link with or push stay put; no edit throws.
+import { builtinSceneChoices } from '../src/scenes/scene-styles.ts';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PRESET_TRACKS } from '../src/layout-preset/builtin-layout-presets.ts';
 import { buildEditTimeline } from '../src/edit/build-timeline.ts';
@@ -432,7 +433,12 @@ function crowded(): EditTimeline {
 }
 
 const REAL = () =>
-  buildEditTimeline({ rules: DEFAULT_TIMELINE_RULES, tracks: DEFAULT_PRESET_TRACKS, facts: FACTS });
+  buildEditTimeline({
+    cards: builtinSceneChoices(),
+    rules: DEFAULT_TIMELINE_RULES,
+    tracks: DEFAULT_PRESET_TRACKS,
+    facts: FACTS,
+  });
 
 /** How many random sequences to run (ORD_PROPERTY_SEEDS for a longer search). */
 const SEEDS = Number(process.env.ORD_PROPERTY_SEEDS ?? 40);

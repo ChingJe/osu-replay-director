@@ -257,8 +257,20 @@ export interface PlayfieldClip extends ClipBase {
 
 export interface SceneClip extends ClipBase {
   kind: 'scene';
-  /** It draws the card `look.scenes[scene]`; a kind of card can be on the time line several times. */
+  /** Which card it is; a kind of card can be on the time line several times. */
   scene: SceneKind;
+  /**
+   * The style it is drawn in: `<namespace>:<scene>.<name>`, one of its `scene`. In a project it
+   * may be a style this version does not have (the card then draws in the scene's default style);
+   * in an export job it is registered (built in, or one of the job's style packs).
+   */
+  styleId: string;
+  /**
+   * The style's option values. A project keeps plain values (what is not given is the default); a
+   * job has every option, valid. An image is an asset option (the file's hash). Every card owns
+   * its options: none are shared with another card.
+   */
+  options: OptionValues;
   /** `SCENE_CLIP_LIMITS`: from 1,000 ms to the longest video. */
   duration: number;
   /**

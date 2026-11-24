@@ -3,7 +3,7 @@
  * a job file on the command line, and when the queue is read back after a restart. A job is
  * accepted only with exactly the fields of `ExportJob`, each in range; nothing is filled in or
  * clamped, so a job that is accepted renders exactly as written. A job is resolved: its element
- * clips and scenes name only styles this version has, with valid option values, and its time line
+ * and card clips name only styles this version has, with valid option values, and its time line
  * refers only to files the job has.
  *
  * Whether the files exist is not checked: a job with a missing file is valid, and the export
@@ -16,13 +16,11 @@ import type { AssetRef } from '../asset-refs.ts';
 import { checkEditTimeline } from '../edit/check-edit-timeline.ts';
 import { timelineEnd } from '../edit/clips.ts';
 import type { EditTimeline } from '../edit/edit-timeline.ts';
-import { elementClipsOf } from '../edit/element-look.ts';
+import { styledClipsOf } from '../edit/card-look.ts';
 import { MAX_VIDEO_MS } from '../edit/limits.ts';
 import { fail, firstProblem, number, object, text } from '../field-checks.ts';
 import { checkExportLoudness } from './loudness.ts';
 import { assetReferences } from '../style-pack/style-assets.ts';
-import { checkJobScenes } from '../scenes/check-scene-choices.ts';
-import { SCENE_KINDS } from '../scene-kinds.ts';
 import { checkComponentTheme } from '../theme/theme.ts';
 import {
   MAX_TEMPLATE_LENGTH,
@@ -32,17 +30,15 @@ import {
   checkVideo,
 } from './check-job-parts.ts';
 import { EXPORT_JOB_VERSION } from './job.ts';
-import type { ExportLook } from './job.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import { checkJobStylePacks, jobStyles } from './job-packs.ts';
-import type { StyleUsers } from './job-packs.ts';
 import { checkExportOnline } from './online.ts';
 
 const MAX_PATH_LENGTH = 32_767;
 
 /**
- * The styles the element clips of `timeline` name, as far as it has them (the time line is
- * checked after the packs: its clips and the scenes may name the packs' styles).
+ * The styles the element and card clips of `timeline` name, as far as it has them (the time line
+ * is checked after the packs: its clips may name the packs' styles).
  */
 function clipStyles(timeline: unknown): { styleId: string }[] {
   const video = (timeline as { video?: unknown } | null)?.video;
@@ -51,26 +47,15 @@ function clipStyles(timeline: unknown): { styleId: string }[] {
   for (const track of video as ({ clips?: unknown } | null)[]) {
     if (!Array.isArray(track?.clips)) continue;
     for (const clip of track.clips as ({ kind?: unknown; styleId?: unknown } | null)[]) {
-      if (clip?.kind === 'element' && typeof clip.styleId === 'string') {
+      if (
+        (clip?.kind === 'element' || clip?.kind === 'scene') &&
+        typeof clip.styleId === 'string'
+      ) {
         found.push({ styleId: clip.styleId });
       }
     }
   }
   return found;
-}
-
-/** What names the styles of the packs a look carries, as far as `fields` and `timeline` have them. */
-function styleUsers(fields: Record<string, unknown>, timeline: unknown): StyleUsers {
-  const scenes = (fields.scenes ?? {}) as Record<string, { styleId?: unknown } | null>;
-  return {
-    clips: clipStyles(timeline),
-    scenes: Object.fromEntries(
-      SCENE_KINDS.map((kind) => [
-        kind,
-        { styleId: typeof scenes[kind]?.styleId === 'string' ? scenes[kind].styleId : '' },
-      ]),
-    ) as StyleUsers['scenes'],
-  };
 }
 
 /** Throws at the first problem of `look` other than its files, which depend on the time line. */
@@ -79,52 +64,35 @@ function checkLook(
   path: string,
   timeline: unknown,
 ): {
-  scenes: ExportLook['scenes'];
   assets: AssetRef[];
   packs: InstalledStylePack[];
   styles: StyleRegistry;
 } {
-  const fields = object(value, path, [
-    'skinId',
-    'gameplay',
-    'stylePacks',
-    'theme',
-    'scenes',
-    'assets',
-  ]);
+  const fields = object(value, path, ['skinId', 'gameplay', 'stylePacks', 'theme', 'assets']);
   checkLibraryId(fields.skinId, `${path}.skinId`);
   checkGameplayLook(fields.gameplay, `${path}.gameplay`);
-  // The packs are checked first: the clips and the scenes may name their styles.
-  const packs = checkJobStylePacks(
-    fields.stylePacks,
-    `${path}.stylePacks`,
-    styleUsers(fields, timeline),
-  );
+  // The packs are checked first: the clips may name their styles.
+  const packs = checkJobStylePacks(fields.stylePacks, `${path}.stylePacks`, {
+    clips: clipStyles(timeline),
+  });
   const styles = jobStyles(packs);
   checkComponentTheme(fields.theme, `${path}.theme`);
-  checkJobScenes(fields.scenes, `${path}.scenes`, styles);
   checkAssetRefs(fields.assets, `${path}.assets`);
-  return {
-    scenes: fields.scenes as ExportLook['scenes'],
-    assets: fields.assets as AssetRef[],
-    packs,
-    styles,
-  };
+  return { assets: fields.assets as AssetRef[], packs, styles };
 }
 
 /**
- * The files are exactly those the job reads: each file the element clips and the scenes name,
+ * The files are exactly those the job reads: each file the element and card clips name,
  * of a kind its options take, and each file of the time line's sound clips (of any kind), each
  * once.
  */
 function checkAssetList(
-  scenes: ExportLook['scenes'],
   assets: readonly AssetRef[],
   timeline: EditTimeline,
   path: string,
   packs: readonly InstalledStylePack[],
 ): void {
-  const { known } = assetReferences({ clips: elementClipsOf(timeline), scenes }, jobStyles(packs));
+  const { known } = assetReferences({ clips: styledClipsOf(timeline) }, jobStyles(packs));
   const sounds = new Set<string>();
   for (const track of timeline.audio) {
     for (const clip of track.clips) {
@@ -136,7 +104,7 @@ function checkAssetList(
     const at = `${path}[${index}]`;
     const accepted = known.get(asset.sha256);
     if (accepted === undefined && !sounds.has(asset.sha256)) {
-      fail(at, 'a file a clip, a scene or a sound clip uses');
+      fail(at, 'a file a clip or a sound clip uses');
     }
     if (accepted !== undefined && !accepted.includes(asset.type)) {
       fail(`${at}.type`, 'a kind of file its option takes');
@@ -185,9 +153,9 @@ export function checkExportJob(value: unknown): string | null {
       fail('job.version', String(EXPORT_JOB_VERSION));
     }
     checkSource(fields.source, 'source');
-    const { scenes, assets, packs, styles } = checkLook(fields.look, 'look', fields.timeline);
+    const { assets, packs, styles } = checkLook(fields.look, 'look', fields.timeline);
     checkEditTimeline(fields.timeline, 'timeline', { looks: 'resolved', styles, assets });
-    checkAssetList(scenes, assets, fields.timeline as EditTimeline, 'look.assets', packs);
+    checkAssetList(assets, fields.timeline as EditTimeline, 'look.assets', packs);
     checkVideo(fields.video, 'video');
     checkOutput(
       fields.output,

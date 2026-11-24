@@ -9,7 +9,8 @@
 
 import { MEDIA_ELEMENT_TYPES, timelineEnd } from '../clips.ts';
 import type { VideoClip } from '../edit-timeline.ts';
-import { elementClipFile, elementLookKey } from '../element-look.ts';
+import { cardLookKey } from '../card-look.ts';
+import { elementClipFile, lookKey } from '../element-look.ts';
 import type { ClipLayer, FramePlan, Layer, Placement, PlanInput } from '../frame-plan.ts';
 import { replayClipOrigin, replaySession, replayTime } from '../replay.ts';
 import { placementOf } from './placement.ts';
@@ -93,6 +94,7 @@ export function planOfSelection(
           clipId: clip.id,
           track: index,
           scene: clip.scene,
+          look: cardLookKey(clip),
           sceneTime: clampMaxWins(clip.inPoint + (time - clip.start), 0, sceneDuration),
           sceneDuration,
           placement: place(clip),
@@ -122,7 +124,7 @@ export function planOfSelection(
           clipId: clip.id,
           track: index,
           type: clip.type,
-          look: elementLookKey(clip),
+          look: lookKey(clip),
           anchor: clip.anchor,
           placement: place(clip),
           // A file goes on from its start past its end only with the Loop option; otherwise it

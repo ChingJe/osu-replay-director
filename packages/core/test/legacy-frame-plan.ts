@@ -2,7 +2,8 @@
 // call, one frame time, everything worked out from the time line each time). The tests of the
 // planner keep it as the reference its results are compared with.
 
-import { elementClipFile, elementLookKey } from '../src/edit/element-look.ts';
+import { cardLookKey } from '../src/edit/card-look.ts';
+import { elementClipFile, lookKey } from '../src/edit/element-look.ts';
 import { MEDIA_ELEMENT_TYPES, timelineEnd } from '../src/edit/clips.ts';
 import type { FrameAdvance } from '../src/edit/plan/advance.ts';
 import type { VideoClip, VideoTrack } from '../src/edit/edit-timeline.ts';
@@ -102,6 +103,7 @@ export function legacyFramePlan(
           clipId: clip.id,
           track: index,
           scene: clip.scene,
+          look: cardLookKey(clip),
           sceneTime: clampMaxWins(clip.inPoint + (time - clip.start), 0, sceneDuration),
           sceneDuration,
           placement: place(clip),
@@ -131,7 +133,7 @@ export function legacyFramePlan(
           clipId: clip.id,
           track: index,
           type: clip.type,
-          look: elementLookKey(clip),
+          look: lookKey(clip),
           anchor: clip.anchor,
           placement: place(clip),
           clock: MEDIA_ELEMENT_TYPES.includes(clip.type)

@@ -20,8 +20,6 @@ import type { EditTimeline } from '../edit/edit-timeline.ts';
 import type { AppliedMod } from '../mods.ts';
 import type { TextToken } from '../text-template.ts';
 import type { AssetRef } from '../asset-refs.ts';
-import type { SceneKind } from '../scene-kinds.ts';
-import type { SceneChoice } from '../scenes/scene-styles.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
 import type { InstalledStylePack } from '../api-style-packs.ts';
 import type { ExportOnline } from './online.ts';
@@ -30,7 +28,7 @@ import type { ExportOnline } from './online.ts';
  * The version of the job format. `parseExportJob` reads only this version; a job of any other
  * version is rejected.
  */
-export const EXPORT_JOB_VERSION = 9;
+export const EXPORT_JOB_VERSION = 10;
 
 // ---------------------------------------------------------------------------
 // What is played
@@ -115,16 +113,14 @@ export interface ExportLook {
   skinId: string;
   gameplay: GameplayLook;
   /**
-   * The style packs the time line's element clips and the scenes use, each as it was installed when the
+   * The style packs the time line's element and card clips use, each as it was installed when the
    * job was made (see `job-packs.ts`); empty when every one is in a style of the application's own.
    */
   stylePacks: InstalledStylePack[];
   theme: ComponentTheme;
-  /** Each scene's style (the application's, or one of `stylePacks`) and its option values, every one given. */
-  scenes: Record<SceneKind, SceneChoice>;
   /**
    * Every file the job reads, each once and no others, with the name it had when it was added
-   * (shown on the placeholder of a missing file): the files the time line's element clips name
+   * (shown on the placeholder of a missing file): the files the time line's element and card clips name
    * (pictures and videos) and the files of its sound clips. The export reads them from the library by their
    * hashes. A missing file is not an error of the job: the video draws a placeholder where it
    * would show and is silent for it.

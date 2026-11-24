@@ -13,6 +13,7 @@
  */
 
 import type { SceneKind } from '../scene-kinds.ts';
+import type { SceneChoice } from '../scenes/scene-styles.ts';
 import type { BackgroundLook } from './build-timeline.ts';
 import type { AudioClip, EditTimeline, VideoClip } from './edit-timeline.ts';
 import {
@@ -62,6 +63,8 @@ export const PROJECT_MEDIA_NAMES: Readonly<Record<ProjectMedia, string>> = Objec
 export interface ProjectMediaParams {
   /** The cards' lengths, the failure effect's style and length. */
   rules: Readonly<TimelineRules>;
+  /** The look a new card of each kind takes (see `cardLooksOf`). */
+  cards: Readonly<Record<SceneKind, Readonly<SceneChoice>>>;
   /** How the background clip under the gameplay starts out. */
   gameplayBackground: Readonly<BackgroundLook>;
 }
@@ -185,7 +188,7 @@ export function projectMediaClips(
         : scene === 'playerCard'
           ? rules.intro.playerCard
           : rules.intro.beatmapCard;
-    return { video: [sceneClip(scene, at, rule.duration)], audio: [] };
+    return { video: [sceneClip(scene, params.cards[scene], at, rule.duration)], audio: [] };
   }
   switch (item) {
     case 'songPreview':

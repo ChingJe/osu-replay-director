@@ -102,10 +102,15 @@ export function scene(
     start,
     ...CLIP,
     scene: 'playerCard',
+    styleId: 'builtin:playerCard.arc',
+    options: {},
     duration,
     inPoint: 0,
   };
-  return { ...base, transform: transform(), ...extra } as SceneClip;
+  const card = { ...base, transform: transform(), ...extra } as SceneClip;
+  // A card of another scene is drawn in that scene's own default style unless a style is given.
+  if (extra.styleId === undefined) card.styleId = `builtin:${card.scene}.arc`;
+  return card;
 }
 
 export function fail(id: string, start: number, duration = 1500): FailClip {

@@ -1,4 +1,5 @@
 // The default time line with its cards, for the tests of the links of a card.
+import { builtinSceneChoices } from '../src/scenes/scene-styles.ts';
 import { buildEditTimeline } from '../src/edit/build-timeline.ts';
 import type { EditTimeline } from '../src/edit/edit-timeline.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
@@ -11,7 +12,12 @@ import { FACTS } from './edit-fixtures.ts';
 export function cards(): EditTimeline {
   const rules = structuredClone(DEFAULT_TIMELINE_RULES) as TimelineRules;
   rules.intro.music = 'preview';
-  return buildEditTimeline({ rules, tracks: DEFAULT_PRESET_TRACKS, facts: FACTS });
+  return buildEditTimeline({
+    cards: builtinSceneChoices(),
+    rules,
+    tracks: DEFAULT_PRESET_TRACKS,
+    facts: FACTS,
+  });
 }
 
 export const fades = (timeline: EditTimeline, id: string): [number, number] => {

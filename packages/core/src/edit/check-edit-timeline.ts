@@ -29,7 +29,7 @@ import {
 } from './limits.ts';
 import {
   checkLinks,
-  checkElementLooks,
+  checkClipLooks,
   checkMembership,
   checkSoundRefs,
   referable,
@@ -212,14 +212,14 @@ function checkTrack(
   return fields;
 }
 
-/** Element clips' looks and files, and the files sounds name. */
+/** Element and card clips' looks and files, and the files sounds name. */
 function checkReferences(timeline: EditTimeline, path: string, context: EditCheckContext): void {
   const refs = referable(context);
   timeline.video.forEach((track, trackIndex) => {
     track.clips.forEach((clip, index) => {
-      if (clip.kind !== 'element') return;
+      if (clip.kind !== 'element' && clip.kind !== 'scene') return;
       const at = `${path}.video[${trackIndex}].clips[${index}]`;
-      checkElementLooks(clip, at, refs);
+      checkClipLooks(clip, at, refs);
     });
   });
   timeline.audio.forEach((track, trackIndex) => {

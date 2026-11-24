@@ -1,13 +1,14 @@
 // The model of element clips that own their look: the edits that change it (setLook, addElement,
 // split), its keys and resolving, saving and laying the clips that are seen only at times, and
 // what a project changed of the layout preset it was made from.
+import { builtinSceneChoices } from '../src/scenes/scene-styles.ts';
 import { describe, expect, it } from 'vitest';
 import { buildEditTimeline } from '../src/edit/build-timeline.ts';
 import type { EditTimeline, ElementClip } from '../src/edit/edit-timeline.ts';
-import { elementClipsOf, elementLookKey } from '../src/edit/element-look.ts';
+import { elementClipsOf, lookKey } from '../src/edit/element-look.ts';
 import { layLayoutPresetTracks } from '../src/edit/preset-tracks-place.ts';
 import { layoutPresetTracksOf } from '../src/edit/preset-tracks-save.ts';
-import { resolveElementClips } from '../src/edit/resolve-element-clips.ts';
+import { resolveClipLooks } from '../src/edit/resolve-clip-looks.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import {
   BUILTIN_LAYOUT_PRESETS,
@@ -24,18 +25,16 @@ import { BARE_TRACKS, projectOf } from './project-fixtures.ts';
 const clip = (timeline: EditTimeline, id: string): ElementClip =>
   elementClipsOf(timeline).find((entry) => entry.id === id)!;
 
-describe('elementLookKey', () => {
+describe('lookKey', () => {
   it('does not depend on the order the options were written in, and tells looks apart', () => {
     const a = element('a', 'text', 0, 1000, { options: { size: 10, text: 'x' } });
     const b = element('b', 'text', 0, 1000, { options: { text: 'x', size: 10 } });
-    expect(elementLookKey(a)).toBe(elementLookKey(b));
-    expect(elementLookKey(a)).not.toBe(
-      elementLookKey(element('c', 'text', 0, 1000, { options: { size: 11, text: 'x' } })),
+    expect(lookKey(a)).toBe(lookKey(b));
+    expect(lookKey(a)).not.toBe(
+      lookKey(element('c', 'text', 0, 1000, { options: { size: 11, text: 'x' } })),
     );
-    expect(elementLookKey(a)).not.toBe(
-      elementLookKey(
-        element('d', 'text', 0, 1000, { options: a.options, styleId: 'builtin:text.other' }),
-      ),
+    expect(lookKey(a)).not.toBe(
+      lookKey(element('d', 'text', 0, 1000, { options: a.options, styleId: 'builtin:text.other' })),
     );
   });
 });
@@ -156,7 +155,7 @@ describe('splitting an element clip', () => {
     );
     expect(halves).toHaveLength(2);
     const [left, right] = halves;
-    expect(elementLookKey(left!)).toBe(elementLookKey(right!));
+    expect(lookKey(left!)).toBe(lookKey(right!));
     expect(left!.options.size).toBe(40);
     const changed = ok(split.timeline, {
       op: 'setLook',
@@ -233,7 +232,7 @@ describe('addElement', () => {
   });
 });
 
-describe('resolveElementClips', () => {
+describe('resolveClipLooks', () => {
   it('draws an unknown style in the type’s default, completes options and reports each look once', () => {
     const timeline = scenario();
     for (const id of ['e1', 'e2']) {
@@ -241,7 +240,7 @@ describe('resolveElementClips', () => {
       c.styleId = 'builtin:text.gone';
       c.options = { stale: 1 };
     }
-    const { timeline: resolved, warnings } = resolveElementClips(timeline, BUILTIN_STYLES);
+    const { timeline: resolved, warnings } = resolveClipLooks(timeline, BUILTIN_STYLES);
     expect(warnings).toHaveLength(1);
     expect(warnings[0]!.style?.problem).toBe('unknown');
     for (const id of ['e1', 'e2']) {
@@ -285,6 +284,7 @@ describe('what is seen only at times', () => {
 
   it('is laid cut to the times the play shows it, and not made where the play never shows it', () => {
     const base = buildEditTimeline({
+      cards: builtinSceneChoices(),
       rules: DEFAULT_TIMELINE_RULES,
       tracks: BARE_TRACKS,
       facts: SKIP_FACTS,

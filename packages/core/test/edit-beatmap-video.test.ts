@@ -1,3 +1,4 @@
+import { builtinSceneChoices } from '../src/scenes/scene-styles.ts';
 import type { AssetRef } from '../src/asset-refs.ts';
 import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
 import { DEFAULT_PRESET_TRACKS } from '../src/layout-preset/builtin-layout-presets.ts';
@@ -15,6 +16,7 @@ import { FACTS, facts } from './edit-fixtures.ts';
 
 const FILE = 'f'.repeat(64);
 const PARAMS: ProjectMediaParams = {
+  cards: builtinSceneChoices(),
   rules: DEFAULT_TIMELINE_RULES,
   gameplayBackground: DEFAULT_BACKGROUNDS.gameplay,
 };
@@ -32,6 +34,7 @@ const VIDEO: AssetRef = { sha256: FILE, type: 'mp4', name: 'video.mp4' };
 
 function project(play: Partial<(typeof FACTS)['play']> = {}): EditTimeline {
   return buildEditTimeline({
+    cards: builtinSceneChoices(),
     rules: DEFAULT_TIMELINE_RULES,
     tracks: DEFAULT_PRESET_TRACKS,
     facts: facts(play),

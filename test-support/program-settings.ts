@@ -8,6 +8,7 @@
  * and the links follow it. `ProgramClip` is the shape of the structure tracks the tests look for what
  * is where in (`programClipsOf` in `edit-timeline.ts`).
  */
+import { builtinSceneChoices } from '../packages/core/src/scenes/scene-styles.ts';
 import { MIN_SEGMENT_MS } from '../packages/core/src/edit/play-facts.ts';
 import type { FailureStyle } from '../packages/core/src/edit/play-facts.ts';
 import { DEFAULT_TIMELINE_RULES } from '../packages/core/src/edit/rules.ts';
@@ -220,6 +221,7 @@ export function cutEveryTrack(
 function bridgeTimeline(program: Readonly<ProgramSettings>, input: BridgeInput): EditTimeline {
   const { facts, frameMs } = input;
   let timeline = buildEditTimeline({
+    cards: builtinSceneChoices(),
     rules: rulesOf(program),
     tracks: input.tracks ?? DEFAULT_PRESET_TRACKS,
     facts,
