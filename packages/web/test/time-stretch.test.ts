@@ -373,7 +373,7 @@ describe('MusicRenderer', () => {
     const renderer = new MusicRenderer(sine(440, 20), { rate: 1.2, pitch: 1.5 });
     for (let i = 0; i < 80; i++) renderer.render(RATE / 4);
     // The frames kept for interpolation (private; read here on purpose).
-    const history = renderer.history as Float32Array[];
+    const history = renderer['history'] as Float32Array[];
     expect(history[0]!.length).toBeLessThan(4096);
   });
 });
