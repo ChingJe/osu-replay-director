@@ -8,7 +8,7 @@
 // and sounds, the replay and the player's name are all made up here (a title, an artist, a
 // difficulty name and a player that name nothing real). The osu! API is answered by a fake: no
 // request leaves the machine and no real key is typed.
-import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { ElectronApplication, Locator, Page } from 'playwright';
@@ -380,11 +380,12 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
   };
 
   steps['first-video-edit-button'] = async () => {
-    // The row of the player's bottom-right controls, with the button that opens the studio.
-    const button = page.locator('[data-player="studio"]');
+    // The bottom-right end of the player's controls, with the button that opens the studio.
+    const button = (await page.locator('[data-player="studio"]').boundingBox())!;
     await settle(['[data-player="studio"]']);
+    const left = button.x - 30;
     await save('first-video-edit-button', {
-      target: await boxOf(button, button.locator('..')),
+      target: { x: left, y: button.y, width: WINDOW.width - left, height: button.height },
       margin: 10,
     });
   };
@@ -486,11 +487,9 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
     );
     await calm();
     await settle(['[data-studio="io-controls"]', '[data-studio="timeline"]']);
+    const ruler = await rulerBox(page);
     await save('first-video-in-out', {
-      target: await boxOf(
-        page.locator('[data-studio="io-controls"]'),
-        page.locator('[data-studio="timeline"]'),
-      ),
+      target: union([(await page.locator('[data-studio="io-controls"]').boundingBox())!, ruler]),
       margin: 6,
     });
   };
@@ -514,6 +513,9 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
     await page.click('[data-studio="save-layout-preset"]');
     await page.waitForSelector(`${saveDialog}[open]`);
     await page.fill('[data-field="layout-preset-name"]', 'My channel look');
+    // The note about replacing a layout preset is hidden until the name is one that exists, but
+    // its own display setting wins over the `hidden` attribute: hide it as intended.
+    await page.addStyleTag({ content: '[data-save-note][hidden] { display: none !important; }' });
     await page.click(`${saveDialog} summary`);
     await settle([saveDialog]);
     await save('layout-presets-save', { target: page.locator(saveDialog), margin: 16 });
@@ -537,9 +539,16 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
     );
     await page.waitForSelector('[data-studio="modified"]');
     await calm();
+    await page.evaluate(() => {
+      document.querySelector('[data-studio="library"]')!.scrollTop = 0;
+    });
     await settle(['.studio-lib']);
     await save('layout-presets-modified', { target: page.locator('.studio-lib'), margin: 0 });
-    await page.click('[data-studio="revert-layout-preset"]');
+    // Back to the layout preset, so that the pictures after this one show it unchanged.
+    await page.evaluate(
+      (id) => window.__ordTestEdit!({ op: 'setEnabled', clips: [id], enabled: true, alone: true }),
+      pp!,
+    );
     await page.waitForSelector('[data-studio="modified"]', { state: 'detached' });
     await calm();
   };
@@ -570,7 +579,7 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
 
   steps['timeline-transitions'] = async () => {
     await page.click('button[data-tab="transitions"]');
-    const row = page.locator('[data-transition-row="dissolve"]');
+    const row = page.locator('[data-transition-row="crossDissolve"]');
     await row.waitFor();
     const from = (await row.boundingBox())!;
     const lane = (await page.locator('[data-lane="cards"]').first().boundingBox())!;
@@ -621,10 +630,18 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
       'title=Microphone',
       recording(),
     ]);
+    // A file written a moment ago counts as still being recorded, which blocks linking it.
+    const past = new Date(Date.now() - 3_600_000);
+    await utimes(recording(), past, past);
     await page.click('[data-tab="media"]');
     await answerImportDialog(launched.app, [recording()]);
     await page.click('[data-media-add="file"]');
     await page.waitForSelector(`${PANEL} [data-action="confirm"]`);
+    // The path of this computer's temporary folder is replaced by one that names nothing real.
+    await page.evaluate(() => {
+      const path = document.querySelector('.ip-head__path');
+      if (path !== null) path.textContent = '/home/demo/Videos/screen-recording.mp4';
+    });
     await settle([PANEL]);
     await save('media-import-panel', { target: page.locator(PANEL), margin: 16 });
     await page.click(`${PANEL} [data-action="confirm"]:not([disabled])`);
@@ -651,11 +668,26 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
     await page.waitForSelector('[role="menu"]', { state: 'detached' });
   };
 
+  /** The video clip just placed: the selected clip of an element, whatever track it is on. */
+  const placed = (): Locator => page.locator('.tl-clip[data-kind="element"][aria-selected="true"]');
+
   steps['media-on-timeline'] = async () => {
+    // Close the groups of tracks, so that the new clip and its sound show together.
+    for (let tries = 0; tries < 4; tries++) {
+      const pressed = await page.evaluate(() => {
+        const button = document.querySelector<HTMLElement>(
+          '[data-act="collapse"][aria-label^="Collapse"]',
+        );
+        button?.click();
+        return button !== null;
+      });
+      if (!pressed) break;
+      await sleep(300);
+    }
     const ruler = await rulerBox(page);
     await page.mouse.click(ruler.x + 2, ruler.y + ruler.height / 2);
     await putRowOnTimeline(page, 'screen-recording');
-    await page.waitForSelector('.tl-clip[data-kind="element"]:has-text("screen-recording")');
+    await placed().first().waitFor();
     await calm();
     await settle(['[data-studio="timeline"]']);
     await save('media-on-timeline', {
@@ -665,10 +697,7 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
   };
 
   steps['timeline-speed'] = async () => {
-    await page
-      .locator('.tl-clip[data-kind="element"]:has-text("screen-recording")')
-      .first()
-      .click({ button: 'right' });
+    await placed().first().click({ button: 'right' });
     await page.click('[role="menu"] [data-item="speed"]');
     await page.waitForSelector('dialog[data-dialog="clip-speed"][open]');
     await settle(['dialog[data-dialog="clip-speed"]']);
