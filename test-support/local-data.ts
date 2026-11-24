@@ -155,6 +155,88 @@ function osuInstall(key: 'stable' | 'lazer', description: string): LocalFile {
   return { path: folder, description, optional: false };
 }
 
+/** One difficulty of a real beatmap set, with what the tests expect of it. */
+export interface RealMapDifficulty {
+  readonly version: string;
+  /** The max combo osu-tools reports. */
+  readonly maxCombo: number;
+  /** The hit object counts (only the set the parser test checks). */
+  readonly total?: number;
+  readonly circles?: number;
+  readonly sliders?: number;
+  readonly spinners?: number;
+  readonly difficultyMultiplier?: number;
+}
+
+/** What the tests expect of a real beatmap set (the `maps.<key>` entry of the manifest). */
+export interface RealMapExpectation {
+  readonly title: string;
+  readonly artist: string;
+  readonly previewTime: number;
+  /** In the order of the manifest, easiest first. */
+  readonly difficulties: readonly RealMapDifficulty[];
+}
+
+/** What the tests expect of the real skin's `skin.ini` (the `skins.<key>` entry). */
+export interface RealSkinExpectation {
+  readonly name: string;
+  readonly author: string;
+}
+
+interface RealDataManifest {
+  files?: Record<string, { extension?: string; nameIncludes?: string }>;
+  maps?: Record<string, Partial<RealMapExpectation>>;
+  skins?: Record<string, Partial<RealSkinExpectation>>;
+}
+
+let realDataManifestCache: RealDataManifest | undefined;
+
+/**
+ * `real-data.manifest.json` of the local data folder: how to find the real beatmap sets and
+ * skin (`files.<key>`: `extension` and a lower-case `nameIncludes`) and what the tests expect of
+ * them (`maps.<key>`, `skins.<key>`). Empty when the manifest is missing, so the suites that
+ * need it are skipped (or fail with `ORD_REQUIRE_LOCAL_DATA=1`) instead of the import failing.
+ */
+function realDataManifest(): RealDataManifest {
+  if (realDataManifestCache === undefined) {
+    const file = path.join(LOCAL_DIR, 'real-data.manifest.json');
+    realDataManifestCache = existsSync(file)
+      ? (JSON.parse(readFileSync(file, 'utf8')) as RealDataManifest)
+      : {};
+  }
+  return realDataManifestCache;
+}
+
+/** The file `key` of `real-data.manifest.json`, found by the extension and name part it gives. */
+function manifestFile(key: string, description: string, optional = false): LocalFile {
+  const entry = realDataManifest().files?.[key];
+  const described = `${description} (entry "${key}" of real-data.manifest.json)`;
+  if (entry?.extension === undefined) return { path: null, description: described, optional };
+  return localFile(entry.extension, entry.nameIncludes ?? '', described, optional);
+}
+
+/** The expectations for the real beatmap set `key` (empty difficulties without the manifest). */
+export function realMapExpectation(key: string): RealMapExpectation {
+  const entry = realDataManifest().maps?.[key];
+  return {
+    title: entry?.title ?? '',
+    artist: entry?.artist ?? '',
+    previewTime: entry?.previewTime ?? 0,
+    difficulties: entry?.difficulties ?? [],
+  };
+}
+
+/** `[version, maxCombo]` of each difficulty, for `it.each`. */
+export function maxCombos(map: RealMapExpectation): [string, number][] {
+  return map.difficulties.map((difficulty) => [difficulty.version, difficulty.maxCombo]);
+}
+
+/** The expectations for the real skin `key`. */
+export function realSkinExpectation(key: string): RealSkinExpectation {
+  const entry = realDataManifest().skins?.[key];
+  return { name: entry?.name ?? '', author: entry?.author ?? '' };
+}
+
 /**
  * Every real-world file the tests use. Suites name the files they need from
  * here, so the file names and the required/optional split live in one place.
@@ -192,31 +274,17 @@ export const LOCAL_FILES = {
     'test-videos',
   ),
   /**
-   * The beatmap set "Real Artist - Real Map" (beatmapset 0000000),
-   * with the difficulties Normal, MapperA's Hard, MapperB's Insane,
-   * MapperD's Special, MapperC's DiffC and DiffD.
+   * A real beatmap set with several difficulties (`real-data.manifest.json`: `files.realMapOsz`,
+   * and what the tests expect of it in `maps.realMapOsz`).
    */
-  realMapOsz: localFile(
-    '.osz',
-    'local real map',
-    'The "Real Artist - Real Map" beatmap set (an .osz whose name contains "local real map")',
-  ),
-  /** The skin "the local real skin". */
-  realSkinOsk: localFile(
-    '.osk',
-    'the local real skin',
-    'The "the local real skin" skin (an .osk whose name contains "the local real skin")',
-  ),
+  realMapOsz: manifestFile('realMapOsz', 'The real beatmap set (an .osz)'),
+  /** A real skin (`files.realSkinOsk`; its `skin.ini` expectations in `skins.realSkinOsk`). */
+  realSkinOsk: manifestFile('realSkinOsk', 'The real skin (an .osk)'),
   /**
-   * The beatmap set "Extra Artist - Extra Map" (beatmapset 0000000), the map the
+   * A second real beatmap set (`files.realMapExtraOsz`, `maps.realMapExtraOsz`), the map the
    * natural cursor style's motion measures were first taken on. Optional.
    */
-  realMapExtraOsz: localFile(
-    '.osz',
-    'second local real map',
-    'The "Extra Artist - Extra Map" beatmap set (an .osz whose name contains "second local real map")',
-    true,
-  ),
+  realMapExtraOsz: manifestFile('realMapExtraOsz', 'The second real beatmap set (an .osz)', true),
   /** Any beatmap set: the first `.osz` in the folder. */
   anyOsz: localFile('.osz', '', 'An .osz file'),
   /** Any skin: the first `.osk` in the folder. */

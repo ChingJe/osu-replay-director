@@ -10,7 +10,7 @@
  *
  * As in stable, the song progress pie's fill is behind the skin's health bar and its border and
  * dot in front (a skin's full-window `scorebar-bg` frames the score and the pie; stable footage
- * with XooMoon shows the dot over an opaque part of `scorebar-bg`, the fill only where that is
+ * with a skin that has one shows the dot over an opaque part of `scorebar-bg`, the fill only where that is
  * translucent): a part with an underlay has the underlay at its place in the order and the
  * rest just in front of the next skin health bar.
  */

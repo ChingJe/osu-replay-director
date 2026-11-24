@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { SKIN_VERSION_LATEST, defaultSkinIni, parseSkinIni } from '../src/skin/skin-ini.ts';
-import { LOCAL_FILES, describeWithLocalData, localPath } from '../../../test-support/local-data.ts';
+import {
+  LOCAL_FILES,
+  describeWithLocalData,
+  localPath,
+  realSkinExpectation,
+} from '../../../test-support/local-data.ts';
 import { readZipTextEntries } from './zip-reader.ts';
 
 describe('parseSkinIni', () => {
@@ -148,10 +153,11 @@ describeWithLocalData(
       );
       expect(files.size).toBe(1);
       const ini = parseSkinIni([...files.values()][0]!);
+      const expected = realSkinExpectation('realSkinOsk');
 
       expect(ini.general).toEqual({
-        name: 'the local real skin',
-        author: '[SkinAuthorA] + SkinAuthorB + Various',
+        name: expected.name,
+        author: expected.author,
         version: 2.4,
         animationFramerate: -1,
         cursorCentre: true,

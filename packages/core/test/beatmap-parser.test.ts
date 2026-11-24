@@ -3,7 +3,12 @@ import { BeatmapParseError, parseBeatmap } from '../src/beatmap/parser.ts';
 import { HitSoundFlags } from '../src/beatmap/types.ts';
 import type { Beatmap, HitObjectData, SliderData } from '../src/beatmap/types.ts';
 import { SampleSet } from '../src/types.ts';
-import { LOCAL_FILES, describeWithLocalData, localPath } from '../../../test-support/local-data.ts';
+import {
+  LOCAL_FILES,
+  describeWithLocalData,
+  localPath,
+  realMapExpectation,
+} from '../../../test-support/local-data.ts';
 import { readZipTextEntries } from './zip-reader.ts';
 
 function countKinds(objects: HitObjectData[]): { circle: number; slider: number; spinner: number } {
@@ -13,9 +18,10 @@ function countKinds(objects: HitObjectData[]): { circle: number; slider: number;
 }
 
 describeWithLocalData(
-  'parseBeatmap: local real map (local data)',
+  'parseBeatmap: the local real map (local data)',
   [LOCAL_FILES.realMapOsz],
   () => {
+    const expected = realMapExpectation('realMapOsz');
     const byVersion = new Map<string, Beatmap>();
 
     beforeAll(async () => {
@@ -29,31 +35,26 @@ describeWithLocalData(
     });
 
     it('reads the preview time of every difficulty', () => {
-      // `PreviewTime: 129848` in all six files (one of them without the space).
-      expect([...byVersion.values()].map((beatmap) => beatmap.general.previewTime)).toEqual([
-        129848, 129848, 129848, 129848, 129848, 129848,
-      ]);
+      expect([...byVersion.values()].map((beatmap) => beatmap.general.previewTime)).toEqual(
+        expected.difficulties.map(() => expected.previewTime),
+      );
     });
 
-    it('finds the six difficulties', () => {
-      expect([...byVersion.keys()].sort()).toEqual([
-        "MapperA's Hard",
-        "MapperB's Insane",
-        "MapperD's Special",
-        'Normal',
-        'DiffD',
-        "MapperC's DiffC",
-      ]);
+    it('finds every difficulty', () => {
+      expect([...byVersion.keys()].sort()).toEqual(
+        expected.difficulties.map((difficulty) => difficulty.version).sort(),
+      );
     });
 
-    it.each([
-      ["MapperA's Hard", 546, 273, 270, 3],
-      ["MapperB's Insane", 822, 506, 314, 2],
-      ["MapperD's Special", 1172, 782, 389, 1],
-      ['Normal', 391, 174, 217, 0],
-      ['DiffD', 1339, 835, 503, 1],
-      ["MapperC's DiffC", 1141, 614, 525, 2],
-    ])('%s has the expected object counts', (version, total, circles, sliders, spinners) => {
+    it.each(
+      expected.difficulties.map((d): [string, number, number, number, number] => [
+        d.version,
+        d.total!,
+        d.circles!,
+        d.sliders!,
+        d.spinners!,
+      ]),
+    )('%s has the expected object counts', (version, total, circles, sliders, spinners) => {
       const beatmap = byVersion.get(version)!;
       expect(beatmap.hitObjects).toHaveLength(total);
       expect(countKinds(beatmap.hitObjects)).toEqual({
@@ -68,8 +69,8 @@ describeWithLocalData(
         expect(beatmap.formatVersion).toBe(14);
         expect(beatmap.general.mode).toBe(0);
         expect(beatmap.general.audioFilename).toBe('audio.mp3');
-        expect(beatmap.metadata.title).toBe('local real map');
-        expect(beatmap.metadata.artist).toBe('Real Artist');
+        expect(beatmap.metadata.title).toBe(expected.title);
+        expect(beatmap.metadata.artist).toBe(expected.artist);
         // One mapper made the set: every difficulty names the same host.
         expect(beatmap.metadata.creator).not.toBe('');
         expect(beatmap.metadata.creator).toBe([...byVersion.values()][0]!.metadata.creator);

@@ -85,7 +85,7 @@ const DEFAULT_SKIN = manifest(
   [
     '[General]',
     'Name: Test Skin',
-    'Author: [SkinAuthorA] + SkinAuthorB + Various',
+    'Author: Some Author + Helper + Various',
     'Version: 2.4',
     'HitCircleOverlayAboveNumer: 1',
     '[Fonts]',

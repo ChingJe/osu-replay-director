@@ -3,11 +3,17 @@ import { parseBeatmap } from '../src/beatmap/parser.ts';
 import { processBeatmap } from '../src/objects/process.ts';
 import type { ProcessedBeatmap } from '../src/objects/types.ts';
 import type { Vec2 } from '../src/types.ts';
-import { LOCAL_FILES, describeWithLocalData, localPath } from '../../../test-support/local-data.ts';
+import {
+  LOCAL_FILES,
+  maxCombos,
+  realMapExpectation,
+  describeWithLocalData,
+  localPath,
+} from '../../../test-support/local-data.ts';
 import { readZipTextEntries } from './zip-reader.ts';
 
 describeWithLocalData(
-  'processBeatmap: local real map (local data)',
+  'processBeatmap: the local real map (local data)',
   [LOCAL_FILES.realMapOsz],
   () => {
     const byVersion = new Map<string, ProcessedBeatmap>();
@@ -28,14 +34,7 @@ describeWithLocalData(
     });
 
     // Max combo reported by rosu-pp-js for each difficulty.
-    it.each([
-      ['Normal', 656],
-      ["MapperA's Hard", 985],
-      ["MapperB's Insane", 1242],
-      ["MapperD's Special", 1658],
-      ["MapperC's DiffC", 1714],
-      ['DiffD', 1925],
-    ])('%s has max combo %d', (version, maxCombo) => {
+    it.each(maxCombos(realMapExpectation('realMapOsz')))('%s has max combo %d', (version, maxCombo) => {
       const beatmap = byVersion.get(version)!;
       expect(beatmap.maxCombo).toBe(maxCombo);
 

@@ -56,9 +56,9 @@ function skinManifest(layered: boolean, paths = SKIN_SAMPLES): SkinManifest {
   return { id: 'imported:skin', files: index(paths), ini };
 }
 
-/** The sample files of the real beatmap set, plus numbered and odd ones for the other rules. */
+/** The sample files of a beatmap set, plus numbered and odd ones for the other rules. */
 const BEATMAP: BeatmapSetManifest = {
-  id: 'imported:0000000 Real Artist - Real Map',
+  id: 'imported:1234567 Some Artist - Some Title',
   files: index([
     'audio.mp3',
     'soft-hitclap.wav',
@@ -84,7 +84,7 @@ const BEATMAP: BeatmapSetManifest = {
 };
 
 const S = 'ord://imported/skins/skin';
-const B = 'ord://imported/songs/0000000%20Real%20Artist%20-%20Real%20Map';
+const B = 'ord://imported/songs/1234567%20Some%20Artist%20-%20Some%20Title';
 
 function sources(layered = true, beatmap: BeatmapSetManifest | null = BEATMAP): SampleSources {
   return createSampleSources(beatmap, createSkinResolver(skinManifest(layered), null));

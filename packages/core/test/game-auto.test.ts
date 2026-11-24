@@ -6,7 +6,13 @@ import { createGame } from '../src/game/game.ts';
 import type { GameEvent } from '../src/game/types.ts';
 import { processBeatmap } from '../src/objects/process.ts';
 import type { ProcessedBeatmap } from '../src/objects/types.ts';
-import { LOCAL_FILES, describeWithLocalData, localPath } from '../../../test-support/local-data.ts';
+import {
+  LOCAL_FILES,
+  maxCombos,
+  realMapExpectation,
+  describeWithLocalData,
+  localPath,
+} from '../../../test-support/local-data.ts';
 import { readZipTextEntries } from './zip-reader.ts';
 import { makeMap, perturbInputs, playWithAdvances, stableScoring } from './game-helpers.ts';
 import { applied } from './mods.ts';
@@ -15,17 +21,11 @@ import { applied } from './mods.ts';
 type Mod = 'NF' | 'HD' | 'DT';
 
 // Max combo reported by rosu-pp-js for each difficulty.
-const DIFFICULTIES: [string, number][] = [
-  ['Normal', 656],
-  ["MapperA's Hard", 985],
-  ["MapperB's Insane", 1242],
-  ["MapperD's Special", 1658],
-  ["MapperC's DiffC", 1714],
-  ['DiffD', 1925],
-];
+const REAL_MAP = realMapExpectation('realMapOsz');
+const DIFFICULTIES = maxCombos(REAL_MAP);
 
 describeWithLocalData(
-  'Auto on local real map (local data)',
+  'Auto on the local real map (local data)',
   [LOCAL_FILES.realMapOsz],
   () => {
     const byVersion = new Map<string, ProcessedBeatmap>();
@@ -47,20 +47,15 @@ describeWithLocalData(
       return { beatmap, game, events };
     }
 
-    it.each([
-      ['Normal', 3],
-      ["MapperA's Hard", 4],
-      ["MapperB's Insane", 4],
-      ["MapperD's Special", 4],
-      ["MapperC's DiffC", 5],
-      ['DiffD', 5],
-    ])('%s has difficulty multiplier %d', (version, multiplier) => {
+    it.each(
+      REAL_MAP.difficulties.map((d): [string, number] => [d.version, d.difficultyMultiplier!]),
+    )('%s has difficulty multiplier %d', (version, multiplier) => {
       expect(stableScoring(createGame(byVersion.get(version)!)).difficultyMultiplier).toBe(
         multiplier,
       );
     });
 
-    it('finds all six difficulties', () => {
+    it('finds every difficulty of the set', () => {
       expect([...byVersion.keys()].sort()).toEqual(DIFFICULTIES.map(([name]) => name).sort());
     });
 

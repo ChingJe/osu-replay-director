@@ -20,7 +20,7 @@ export const ACCURACY_SCALE = 0.6 * SCORE_SCALE;
  * 17, vertical 9). osu!framework applies a drawable's margin in its own
  * space, so it is scaled by the drawable's scale; the constants below are in
  * skin pixels after that scaling. Checked against stable footage at
- * 1920x1080 (XooMoon): score and accuracy digits and the pie centre within a
+ * 1920x1080 with a real skin: score and accuracy digits and the pie centre within a
  * pixel or so. The score has a horizontal margin only: its top is the top of
  * the frame.
  */

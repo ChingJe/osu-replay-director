@@ -9,7 +9,13 @@ import type { CursorMoveInput, GameInput } from '../src/game/types.ts';
 import { processBeatmap } from '../src/objects/process.ts';
 import { sliderBallPositionAt } from '../src/objects/slider.ts';
 import type { HitObject, ProcessedBeatmap } from '../src/objects/types.ts';
-import { LOCAL_FILES, describeWithLocalData, localPath } from '../../../test-support/local-data.ts';
+import {
+  LOCAL_FILES,
+  describeWithLocalData,
+  localPath,
+  maxCombos,
+  realMapExpectation,
+} from '../../../test-support/local-data.ts';
 import { readZipTextEntries } from './zip-reader.ts';
 import {
   moves,
@@ -240,14 +246,8 @@ function naturalOnRealMaps(
   });
 }
 
-const DIFFICULTIES: [string, number][] = [
-  ['Normal', 656],
-  ["MapperA's Hard", 985],
-  ["MapperB's Insane", 1242],
-  ["MapperD's Special", 1658],
-  ["MapperC's DiffC", 1714],
-  ['DiffD', 1925],
-];
+// The three easiest difficulties keep the run short.
+const DIFFICULTIES = maxCombos(realMapExpectation('realMapOsz')).slice(0, 3);
 
 async function loadOsz(file: string): Promise<Map<string, ProcessedBeatmap>> {
   const result = new Map<string, ProcessedBeatmap>();
@@ -260,7 +260,7 @@ async function loadOsz(file: string): Promise<Map<string, ProcessedBeatmap>> {
 }
 
 describeWithLocalData(
-  'Auto cursor styles on local real map (local data)',
+  'Auto cursor styles on the local real map (local data)',
   [LOCAL_FILES.realMapOsz],
   () => {
     const byVersion = new Map<string, ProcessedBeatmap>();
@@ -284,29 +284,23 @@ describeWithLocalData(
 );
 
 describeWithLocalData(
-  "Auto cursor 'natural' on local real map (local data)",
+  "Auto cursor 'natural' on the local real map (local data)",
   [LOCAL_FILES.realMapOsz],
   () => {
     naturalOnRealMaps(() => loadOsz(localPath(LOCAL_FILES.realMapOsz)), DIFFICULTIES);
   },
 );
 
-// Max combo reported by rosu-pp-js for each difficulty.
-const EXTRA_MAP_DIFFICULTIES: [string, number][] = [
-  ['DiffH', 2391],
-  ["MapperE's DiffE", 2064],
-  ['DiffF', 1703],
-  ['DiffG', 2103],
-];
+const EXTRA_DIFFICULTIES = maxCombos(realMapExpectation('realMapExtraOsz'));
 
 /**
- * Extra Artist - Extra Map. The file is optional (see `LOCAL_FILES`): the suite
+ * A second real map. The file is optional (see `LOCAL_FILES`): the suite
  * is skipped without it, also with `ORD_REQUIRE_LOCAL_DATA=1`.
  */
 describeWithLocalData(
-  "Auto cursor 'natural' on second local real map (optional local data)",
+  "Auto cursor 'natural' on the second local real map (optional local data)",
   [LOCAL_FILES.realMapExtraOsz],
   () => {
-    naturalOnRealMaps(() => loadOsz(localPath(LOCAL_FILES.realMapExtraOsz)), EXTRA_MAP_DIFFICULTIES);
+    naturalOnRealMaps(() => loadOsz(localPath(LOCAL_FILES.realMapExtraOsz)), EXTRA_DIFFICULTIES);
   },
 );

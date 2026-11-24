@@ -8,11 +8,9 @@ import { resolveImportTarget } from '../src/import/importer.ts';
 
 describe('sanitizeId', () => {
   it('keeps names almost verbatim', () => {
-    expect(sanitizeId('0000000 Real Artist - Real Map')).toBe(
-      '0000000 Real Artist - Real Map',
-    );
-    expect(sanitizeId('the local real skin ([SkinAuthorA] _ SkinAuthorB _ Various)')).toBe(
-      'the local real skin ([SkinAuthorA] _ SkinAuthorB _ Various)',
+    expect(sanitizeId('1234567 Some Artist - Some Title')).toBe('1234567 Some Artist - Some Title');
+    expect(sanitizeId('some_skin ([Author] _ Helper _ Various)')).toBe(
+      'some_skin ([Author] _ Helper _ Various)',
     );
     expect(sanitizeId('曲名 テスト #1 100% & more')).toBe('曲名 テスト #1 100% & more');
   });

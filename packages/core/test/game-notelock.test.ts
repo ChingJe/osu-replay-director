@@ -6,7 +6,13 @@ import { createGame } from '../src/game/game.ts';
 import type { GameEvent } from '../src/game/types.ts';
 import { processBeatmap } from '../src/objects/process.ts';
 import type { ProcessedBeatmap } from '../src/objects/types.ts';
-import { LOCAL_FILES, describeWithLocalData, localPath } from '../../../test-support/local-data.ts';
+import {
+  LOCAL_FILES,
+  maxCombos,
+  realMapExpectation,
+  describeWithLocalData,
+  localPath,
+} from '../../../test-support/local-data.ts';
 import { readZipTextEntries } from './zip-reader.ts';
 import {
   click,
@@ -199,17 +205,10 @@ describe('notelock: Auto and cadence (synthetic map)', () => {
 });
 
 // Max combo reported by rosu-pp-js for each difficulty.
-const DIFFICULTIES: [string, number][] = [
-  ['Normal', 656],
-  ["MapperA's Hard", 985],
-  ["MapperB's Insane", 1242],
-  ["MapperD's Special", 1658],
-  ["MapperC's DiffC", 1714],
-  ['DiffD', 1925],
-];
+const DIFFICULTIES = maxCombos(realMapExpectation('realMapOsz'));
 
 describeWithLocalData(
-  'Auto and notelock on local real map (local data)',
+  'Auto and notelock on the local real map (local data)',
   [LOCAL_FILES.realMapOsz],
   () => {
     const byVersion = new Map<string, ProcessedBeatmap>();
@@ -260,8 +259,8 @@ describeWithLocalData(
       expect(game.snapshot()).toEqual(reference.snapshot());
     });
 
-    it('DiffD: sloppy inputs get clicks locked out', () => {
-      const beatmap = byVersion.get('DiffD')!;
+    it('the hardest difficulty: sloppy inputs get clicks locked out', () => {
+      const beatmap = byVersion.get(DIFFICULTIES.at(-1)![0])!;
       const inputs = perturbInputs(generateAutoInputs(beatmap), 1);
       const game = createGame(beatmap, { mods: applied('NF') });
       const events: GameEvent[] = playWithAdvances(game, inputs, beatmapEndTime(beatmap), null);

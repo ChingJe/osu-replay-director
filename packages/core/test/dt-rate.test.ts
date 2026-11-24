@@ -8,7 +8,13 @@ import type { ProcessedBeatmap } from '../src/objects/types.ts';
 import { DOUBLE_TIME_RATE, DT_RATE_MAX, DT_RATE_MIN, clockRate } from '../src/mods.ts';
 import type { ModSettingValue } from '../src/mods.ts';
 import { modScoreMultiplier } from '../src/rules/stable/scoring.ts';
-import { LOCAL_FILES, describeWithLocalData, localPath } from '../../../test-support/local-data.ts';
+import {
+  LOCAL_FILES,
+  maxCombos,
+  realMapExpectation,
+  describeWithLocalData,
+  localPath,
+} from '../../../test-support/local-data.ts';
 import { readZipTextEntries } from './zip-reader.ts';
 import { makeMap, stableScoring } from './game-helpers.ts';
 import { applied, dt } from './mods.ts';
@@ -88,17 +94,11 @@ describe('DT rate', () => {
   });
 });
 
-const DIFFICULTIES: [string, number][] = [
-  ['Normal', 656],
-  ["MapperA's Hard", 985],
-  ["MapperB's Insane", 1242],
-  ["MapperD's Special", 1658],
-  ["MapperC's DiffC", 1714],
-  ['DiffD', 1925],
-];
+const REAL_MAP = realMapExpectation('realMapOsz');
+const DIFFICULTIES = maxCombos(REAL_MAP);
 
 describeWithLocalData(
-  'Auto with the DT rate on local real map (local data)',
+  'Auto with the DT rate on the local real map (local data)',
   [LOCAL_FILES.realMapOsz],
   () => {
     const byVersion = new Map<string, ProcessedBeatmap>();
