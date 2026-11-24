@@ -66,12 +66,19 @@ function takeTransform(transform: ClipTransform, from: Readonly<ClipTransform>):
   for (const property of ANIMATED) {
     const mine = transform[property] as Animated<unknown>;
     if (mine.keys.length > 0) {
-      if (JSON.stringify(mine) !== JSON.stringify(from[property])) kept = true;
+      if (!sameAnimation(mine, from[property] as Animated<unknown>)) kept = true;
       continue;
     }
     (transform as unknown as Record<string, unknown>)[property] = copyData(from[property]);
   }
   return kept;
+}
+
+/** Whether two animated values have the same value and keys (times, values, easing; not key ids). */
+function sameAnimation(a: Readonly<Animated<unknown>>, b: Readonly<Animated<unknown>>): boolean {
+  const plain = (animated: Readonly<Animated<unknown>>): string =>
+    JSON.stringify([animated.value, animated.keys.map((k) => [k.at, k.value, k.curve])]);
+  return plain(a) === plain(b);
 }
 
 /** A saved clip with where it is on this time line. */
@@ -129,7 +136,7 @@ function onlyHudAndInfo(track: Readonly<VideoTrack>): boolean {
  *
  * The order of the tracks is the layout preset's (the matched and the added ones, against the
  * structure tracks); a track of the project that stays is put above the track that was below it.
- * The playfield's clips take the saved playfield's box and animated properties as any clip does.
+ * Every playfield clip takes the saved playfield's box and animated properties as any clip does.
  */
 export function applyLayoutPresetTracks(
   timeline: Readonly<EditTimeline>,
@@ -194,19 +201,36 @@ export function applyLayoutPresetTracks(
       if (takeTransform(element.transform, taken.saved.transform)) keptKeyframes++;
     }
   }
-  // The playfield's clips take the saved playfield's look.
+  // Every playfield clip (a cut of the play may sit on a track of its own) takes the saved
+  // playfield's look.
   const place = tracks.video.find((entry) => 'role' in entry && entry.role === 'playfield');
-  const playfield = result.video.find((track) => track.id === structure.playfield);
-  if (place !== undefined && 'transform' in place && place.transform !== undefined && playfield) {
-    for (const clip of playfield.clips) {
-      if (clip.kind === 'playfield' && takeTransform(clip.transform, place.transform)) {
-        keptKeyframes++;
+  if (place !== undefined && 'transform' in place && place.transform !== undefined) {
+    for (const track of result.video) {
+      for (const clip of track.clips) {
+        if (clip.kind === 'playfield' && takeTransform(clip.transform, place.transform)) {
+          keptKeyframes++;
+        }
       }
     }
   }
 
+  // Folders the removed tracks emptied go with them.
+  const stillUsed = new Set(
+    result.video.flatMap((track) => (track.group === null ? [] : [track.group])),
+  );
+  const wasUsed = new Set(
+    [...timeline.video].flatMap((track) => (track.group === null ? [] : [track.group])),
+  );
+  result.groups = result.groups.filter(
+    (g) => stillUsed.has(g.id) || !wasUsed.has(g.id) || result.audio.some((t) => t.group === g.id),
+  );
+
   const before = new Set([...result.video, ...result.audio].map((track) => track.id));
-  const laid = layLayoutPresetTracks(result, tracks, context.appears, { reuse });
+  const laid = layLayoutPresetTracks(result, tracks, context.appears, {
+    reuse,
+    keepProjectGroups: true,
+    playfieldByCaller: true,
+  });
   const added = [...laid.timeline.video, ...laid.timeline.audio].filter(
     (track) => !before.has(track.id),
   ).length;

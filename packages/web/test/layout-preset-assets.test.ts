@@ -47,17 +47,13 @@ describe('the files of the tracks of a layout preset', () => {
     expect(layoutPresetSavedTo(layoutPreset, parts, assets).assets).toEqual(assets);
   });
 
-  it('are only named when the user unticks them: the layout preset stays valid', () => {
+  it('are only named when they are over the limit: the layout preset stays valid', () => {
     const parts = { tracks: tracksOf(true) };
-    const none = layoutPresetAssets(parts, LIBRARY, new Set([PICTURE.sha256]))!;
-    expect(none.map((asset) => asset.packed)).toEqual([false]);
-    const layoutPreset = newLayoutPreset('Mine', parts, '0.1.0', null, none);
-    expect(checkLayoutPreset(layoutPreset)).toBeNull();
-    // A file over the limit is named whether or not it was left out; a hash not used changes nothing.
+    expect(layoutPresetAssets(parts, LIBRARY)!.map((asset) => asset.packed)).toEqual([true]);
     const big = new Map([[PICTURE.sha256, { ...PICTURE, bytes: 301 * 1024 * 1024 }]]);
-    expect(layoutPresetAssets(parts, big)!.map((asset) => asset.packed)).toEqual([false]);
-    expect(
-      layoutPresetAssets(parts, LIBRARY, new Set(['z'.repeat(64)]))!.map((a) => a.packed),
-    ).toEqual([true]);
+    const named = layoutPresetAssets(parts, big)!;
+    expect(named.map((asset) => asset.packed)).toEqual([false]);
+    const layoutPreset = newLayoutPreset('Mine', parts, '0.1.0', null, named);
+    expect(checkLayoutPreset(layoutPreset)).toBeNull();
   });
 });

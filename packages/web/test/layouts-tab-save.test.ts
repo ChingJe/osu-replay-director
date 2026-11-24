@@ -14,9 +14,14 @@ import { LayoutsTab } from '../src/studio/layouts-tab.ts';
 import { loadProject, newState, projectMemory } from './project-fixtures.ts';
 
 const asks = vi.hoisted(() => ({
+  apply: vi.fn<(stored: StoredLayoutPreset, run: (parts: string[]) => void) => void>(),
   save: vi.fn<(input: { replaces(name: string): boolean }) => Promise<unknown>>(),
 }));
 
+vi.mock('../src/layout-presets-ui/layout-preset-dialogs.ts', async (original) => ({
+  ...(await original<object>()),
+  openApplyDialog: asks.apply,
+}));
 vi.mock('../src/layout-presets-ui/save-look.ts', () => ({ chooseLookToSave: asks.save }));
 
 const SCENES = builtinSceneChoices();
@@ -73,6 +78,7 @@ function setup(presets: StoredLayoutPreset[]) {
     saveAsNew(): Promise<void>;
     saveTo(stored: StoredLayoutPreset): Promise<void>;
     applyLayoutPreset(stored: StoredLayoutPreset): Promise<void>;
+    applyDialog(stored: StoredLayoutPreset): void;
   };
   return { tab, saved, toast, state };
 }
@@ -173,5 +179,32 @@ describe('applying a layout preset to a project', () => {
     expect(after.map((c) => [c.id, c.start])).toEqual(before.map((c) => [c.id, c.start]));
     expect((after[0] as ElementClip).duration).toBe(3000);
     expect(String(toast.mock.calls[0]![0])).toMatch(/^Applied Showcase copy/);
+  });
+
+  it('makes the project one of the layout preset when the dialog applies every part, so Save to goes there', async () => {
+    const a = stored('1', 'A', { tracks: DEFAULT_PRESET_TRACKS });
+    const b = stored('2', 'B', { tracks: BUILTIN_LAYOUT_PRESETS[1]!.parts.tracks });
+    const { tab, state, saved } = setup([a, b]);
+    state.commit({ layoutPresetId: 'layoutPreset:1' }, 'start');
+    asks.apply.mockImplementation((entry, run) => run(Object.keys(entry.layoutPreset.parts)));
+    tab.applyDialog(b);
+    await vi.waitFor(() => expect(state.project.layoutPresetId).toBe('layoutPreset:2'));
+    await tab.saveTo(b);
+    expect(saved.map((entry) => entry.id)).toEqual(['2']);
+  });
+
+  it('keeps the project’s layout preset when the dialog applies only some parts', async () => {
+    const a = stored('1', 'A', { tracks: DEFAULT_PRESET_TRACKS });
+    const b = stored('2', 'B', {
+      tracks: BUILTIN_LAYOUT_PRESETS[1]!.parts.tracks,
+      scenes: BUILTIN_LAYOUT_PRESETS[1]!.parts.scenes,
+    });
+    const { tab, state } = setup([a, b]);
+    state.commit({ layoutPresetId: 'layoutPreset:1' }, 'start');
+    asks.apply.mockImplementation((_entry, run) => run(['tracks']));
+    tab.applyDialog(b);
+    await vi.waitFor(() => expect(state.project.timeline).not.toBe(undefined));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(state.project.layoutPresetId).toBe('layoutPreset:1');
   });
 });

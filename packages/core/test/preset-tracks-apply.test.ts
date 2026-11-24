@@ -250,6 +250,15 @@ describe('the animated properties of the clips', () => {
     expect(result.keptKeyframes).toBe(1);
   });
 
+  it('are not counted as kept when they match the layout preset’s but for the key ids', () => {
+    const timeline = structuredClone(original);
+    clipsOf(timeline, 'pp')[0]!.transform.opacity = {
+      value: 1,
+      keys: [key('x1', 0, 0), key('x2', 1000, 1)],
+    };
+    expect(apply(timeline, preset).keptKeyframes).toBe(0);
+  });
+
   it('are not counted as kept when they are what the layout preset has', () => {
     const timeline = structuredClone(original);
     clipsOf(timeline, 'pp')[0]!.transform.opacity = structuredClone(
@@ -490,6 +499,22 @@ describe('the playfield', () => {
     }
   });
 
+  it('gives a cut of the play on a track of its own the same look', () => {
+    const mine = structuredClone(timeline);
+    const main = video(mine, 'playfield');
+    const play = main.clips.find((c) => c.kind === 'playfield')!;
+    mine.video.push({
+      ...structuredClone(main),
+      id: 'pip',
+      group: null,
+      clips: [{ ...structuredClone(play), id: 'pip-1' }],
+    });
+    const result = apply(mine, preset);
+    const pip = video(result.timeline, 'pip').clips[0]!;
+    expect(pip.transform.rect).toEqual(rect(40));
+    expect(pip.transform.scale.value).toBe(0.8);
+  });
+
   it('keeps the properties the user keyed', () => {
     const mine = structuredClone(timeline);
     const first = video(mine, 'playfield').clips.find((c) => c.kind === 'playfield')!;
@@ -557,5 +582,24 @@ describe('the user’s own tracks when another layout preset is applied', () => 
       expect(video(result, id)).toEqual(video(timeline, id));
     }
     expect(editTimelineProblem(result, { looks: 'stored', assets: [CLIP_FILE] })).toBeNull();
+  });
+});
+
+describe('the project’s own folders', () => {
+  it('stay, with their folded state, when their tracks stay', () => {
+    const timeline = projectOf(PROJECT_TRACKS);
+    timeline.groups.find((g) => g.id === 'overlays')!.collapsed = true;
+    const result = apply(timeline, BUILTIN_LAYOUT_PRESETS[1]!.parts.tracks).timeline;
+    expect(result.groups.find((g) => g.id === 'overlays')).toEqual(
+      timeline.groups.find((g) => g.id === 'overlays'),
+    );
+  });
+
+  it('go when applying leaves them with no track', () => {
+    const timeline = projectOf(PROJECT_TRACKS);
+    const result = apply(timeline, BUILTIN_LAYOUT_PRESETS[1]!.parts.tracks).timeline;
+    const used = new Set(result.video.map((track) => track.group));
+    expect(result.groups.every((group) => used.has(group.id))).toBe(true);
+    expect(result.groups.some((g) => g.id === 'skin-hud')).toBe(false);
   });
 });

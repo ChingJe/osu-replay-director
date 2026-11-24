@@ -117,6 +117,19 @@ export function lookFromParts(
   return look;
 }
 
+/** Applying a layout preset failed as a whole; the message is for the user and nothing was changed. */
+export class LayoutPresetApplyError extends Error {}
+
+/** Why a layout preset does not fit a time line, in words for the user. */
+function plainReason(detail: string): string {
+  const what = /\bkeys\b/.test(detail)
+    ? 'the time line would have too many keyframes'
+    : /\bwithin \d+\b/.test(detail)
+      ? 'the time line would have too many tracks or clips'
+      : 'it does not fit this time line';
+  return `The layout preset could not be applied: ${what}.`;
+}
+
 /** What applying tracks did that the user is told, besides what could not be done (see `appliedNotes`). */
 export function appliedNotes(
   applied: Pick<AppliedTracks, 'keptKeyframes' | 'added' | 'removed'>,
@@ -142,7 +155,8 @@ export function appliedNotes(
  * cards and the user's cuts of the play stay; without a tracks part the elements are not touched),
  * the theme (none of its own when it is the classic theme with the settings' accent), the scenes,
  * the time line's cards, failure screen and music, the thumbnail (whose data it shows stays the
- * project's) and the YouTube text. `warn` is told what could not be done as the layout preset has
+ * project's) and the YouTube text. Throws a `LayoutPresetApplyError`, having changed nothing, when the
+ * tracks cannot be applied. `warn` is told what could not be done as the layout preset has
  * it; `inform`, what the tracks' application did (kept keyframes, tracks added and removed).
  */
 export function projectFromParts(
@@ -170,8 +184,8 @@ export function projectFromParts(
       for (const note of appliedNotes(applied)) inform(note);
     } catch (error) {
       if (!(error instanceof RangeError)) throw error;
-      // The cards and rules applied above stay; the elements stay as they were.
-      warn(`The layout preset's tracks were not applied (${error.message}).`);
+      // Nothing is applied when a part cannot be: the caller changes nothing.
+      throw new LayoutPresetApplyError(plainReason(error.message));
     }
   }
   if (parts.scenes !== undefined) {

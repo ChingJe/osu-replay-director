@@ -21,6 +21,7 @@ import { PART_TITLES, partSummary } from '../src/layout-presets-ui/part-summarie
 import { layoutPresetIdOf, layoutPresetKey } from '../src/layout-presets/layout-preset-library.ts';
 import {
   appliedNotes,
+  LayoutPresetApplyError,
   currentParts as currentPartsOf,
   newLayoutPreset,
   prefsFromParts,
@@ -456,7 +457,7 @@ describe('a layout preset with tracks applied to a project', () => {
     expect(after.hud).toBe(after.play);
   });
 
-  it('keeps the rules, and leaves the elements as they were, when the tracks do not fit', () => {
+  it('changes nothing, and says why in plain words, when the tracks do not fit', () => {
     const base = project();
     const tracks = savedTracks(base);
     const named = tracks.video.find((entry) => 'clips' in entry)!;
@@ -464,30 +465,11 @@ describe('a layout preset with tracks applied to a project', () => {
     const layoutPreset = layoutPresetOf(base, tracks);
     layoutPreset.parts.timeline = structuredClone(DEFAULT_TIMELINE_RULES) as TimelineRules;
     layoutPreset.parts.timeline.intro.playerCard.duration = 8000;
-    const warnings: string[] = [];
     const target = project();
-    const next = {
-      ...target,
-      ...projectFromParts(
-        layoutPreset.parts,
-        target,
-        DEFAULT_PREFS,
-        newState(target).editContext(),
-        (message) => warnings.push(message),
-      ),
-    };
-    expect(warnings).toHaveLength(1);
-    expect(warnings[0]).toContain('tracks were not applied');
-    // The rules were applied; the element tracks are the project's own.
-    const play = (timeline: StudioProject['timeline']) =>
-      timeline.video
-        .find((track) => track.id === 'playfield')!
-        .clips.find((clip) => clip.kind === 'playfield')!.start;
-    expect(play(next.timeline)).toBe(play(base.timeline) + 3000);
-    expect(next.timeline.video.map((track) => track.id)).toEqual(
-      target.timeline.video.map((track) => track.id),
-    );
-    expect(next.timeline.video.some((track) => track.name === 'n'.repeat(100))).toBe(false);
+    const apply = () =>
+      projectFromParts(layoutPreset.parts, target, DEFAULT_PREFS, newState(target).editContext());
+    expect(apply).toThrow(LayoutPresetApplyError);
+    expect(apply).toThrow(/^The layout preset could not be applied: /);
   });
 
   it('keeps the times of clips the user trimmed and cut, and changes their look', () => {

@@ -53,6 +53,7 @@ import {
   skinFromParts,
   layoutPresetSavedTo,
   projectFromParts,
+  LayoutPresetApplyError,
 } from '../layout-presets/layout-preset-look.ts';
 import { chooseLookToSave } from '../layout-presets-ui/save-look.ts';
 import { attachDropdown } from '../ui/dropdown.ts';
@@ -64,6 +65,7 @@ import type { UnusedAsset } from '../project/asset-keep.ts';
 import { confirmUnused } from './media-library/library-confirm.ts';
 import { rememberLayoutPreset } from '../prefs/prefs-store.ts';
 import { layoutPresetFallbacks } from '../project/project.ts';
+import type { StudioProject } from '../project/project.ts';
 import type { StudioState } from '../project/studio-state.ts';
 import { layoutThumb } from './thumbs.ts';
 
@@ -442,6 +444,7 @@ export class LayoutsTab {
     // The tracks, the scenes and the theme, as a saved layout preset's parts are applied (the
     // background clips under the cards start as the preset's card templates say).
     const applied = this.applyParts(preset.parts, id, `Apply ${name}`);
+    if (applied === null) return;
     rememberLayoutPreset({ id, name });
     // Clips in styles this version does not draw yet are said so, not hidden.
     const fallbacks = layoutPresetFallbacks(id);
@@ -455,7 +458,7 @@ export class LayoutsTab {
 
   /**
    * Applies the parts of `parts`: those of the project as one step of its history, those of the
-   * settings to the player (the skin is the project's). Returns what the user is told besides: the skin the library lacks,
+   * settings to the player (the skin is the project's). Returns null, having changed nothing and told why, when the tracks cannot be applied; else what the user is told besides: the skin the library lacks,
    * if any, what could not be applied as the layout preset has it (clips that could not be placed),
    * and what applying the tracks did (`said`: keyframes kept, tracks added and removed).
    */
@@ -463,19 +466,27 @@ export class LayoutsTab {
     parts: LayoutPresetParts,
     layoutPresetId: string | null,
     label: string,
-  ): { missingSkin: string | null; notes: string[]; said: string[] } {
+  ): { missingSkin: string | null; notes: string[]; said: string[] } | null {
     const { state } = this.config;
     const prefs = this.config.prefs();
     const notes: string[] = [];
     const said: string[] = [];
-    const project = projectFromParts(
-      parts,
-      state.project,
-      prefs,
-      state.editContext(),
-      (message) => notes.push(message),
-      (message) => said.push(message),
-    );
+    let project: Partial<StudioProject>;
+    try {
+      project = projectFromParts(
+        parts,
+        state.project,
+        prefs,
+        state.editContext(),
+        (message) => notes.push(message),
+        (message) => said.push(message),
+      );
+    } catch (error) {
+      if (!(error instanceof LayoutPresetApplyError)) throw error;
+      // Nothing was changed: not the project, not the settings.
+      this.config.toast(error.message, 'error');
+      return null;
+    }
     // The skin is the project's: it goes in the same step as the rest of the look.
     const skin = skinFromParts(parts, this.skins);
     const change = { ...project, ...skin?.skin };
@@ -505,11 +516,24 @@ export class LayoutsTab {
     openApplyDialog(stored, (parts) => {
       const chosen = layoutPresetWithParts(stored.layoutPreset, parts).parts;
       void this.readSkins().then(() => {
+        // Every part the layout preset has: the project is then made with it (Modified, Save to and
+        // Revert refer to it); some of them: the project keeps the one it had.
+        const whole = parts.length === Object.keys(stored.layoutPreset.parts).length;
         const applied = this.applyParts(
           chosen,
-          null,
-          `Apply parts of ${stored.layoutPreset.manifest.name}`,
+          whole ? layoutPresetKey(stored.id) : null,
+          whole
+            ? `Apply ${stored.layoutPreset.manifest.name}`
+            : `Apply parts of ${stored.layoutPreset.manifest.name}`,
         );
+        if (applied === null) return;
+        if (whole) {
+          this.remember(
+            layoutPresetKey(stored.id),
+            stored.layoutPreset.manifest.name,
+            stored.layoutPreset.parts,
+          );
+        }
         this.appliedToast(
           `Applied ${parts.length} part${parts.length === 1 ? '' : 's'} of ${stored.layoutPreset.manifest.name}`,
           applied,
@@ -526,6 +550,7 @@ export class LayoutsTab {
       layoutPresetKey(stored.id),
       `Apply ${name}`,
     );
+    if (applied === null) return;
     this.remember(layoutPresetKey(stored.id), name, stored.layoutPreset.parts);
     this.appliedToast(`Applied ${name}`, applied);
   }
@@ -759,6 +784,7 @@ export class LayoutsTab {
           null,
           `Apply parts of ${layoutPreset.manifest.name}`,
         );
+        if (applied === null) return;
         this.appliedToast(
           `Applied ${choice.parts.length} part${choice.parts.length === 1 ? '' : 's'} of ${layoutPreset.manifest.name}`,
           applied,

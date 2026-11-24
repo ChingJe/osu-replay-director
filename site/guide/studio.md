@@ -179,13 +179,14 @@ video editor.
   it overlaps most, otherwise the earliest. A clip with no clip of its type to take from (a text you
   put on a HUD track) is left as it is.
 - The motion of a clip (Position, Scale, Rotation, Opacity, Crop) is taken from the layout preset,
-  keyframes included. A property you set keyframes on yourself stays yours, and the status line
-  says how many clips kept theirs.
+  keyframes included. A property you set keyframes on yourself stays yours, and the message
+  that appears after applying says how many clips kept theirs, and how many tracks were added or
+  removed.
 - Tracks only the layout preset has are added. Tracks only your project has are removed when they
   hold nothing but the game's and the application's own elements (the skin's HUD and the widgets);
   a track with any text, picture or video of yours stays, and so do the background, playfield, cards
   and your own sound tracks.
-- The Playfield takes the layout preset's Playfield position in the same way.
+- Every Playfield clip, a cut of the play on a track of its own included, takes the layout preset's Playfield position in the same way.
 
 A new project made from a layout preset takes everything as saved.
 

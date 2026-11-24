@@ -317,6 +317,10 @@ describe('layout presets', () => {
         toast.textContent?.includes('Applied 9 parts of Channel look'),
       ),
     );
+    // Every part was applied: the project is now one made with the layout preset.
+    await page.waitForSelector(
+      `[data-layout-preset="layoutPreset:${saved.id}"][aria-pressed="true"]`,
+    );
     expect((await ppClips()).map((clip) => [clip.id, clip.start, clip.duration])).toEqual(times);
     // The layout preset the project was made with is the one chosen in the list.
     await page.click(`[data-layout-preset="layoutPreset:${saved.id}"]`);

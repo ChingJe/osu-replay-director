@@ -251,14 +251,12 @@ export function layoutAssets(
 /**
  * The files `parts` name (the saved element clips', the saved sound tracks' and the thumbnail's), as a style
  * layout preset lists them (with their sizes, and whether the file is packed or, being too large for
- * a layout preset file, or left out by the user, only named: `planPacking`); null when one is not in the library (the layout preset
+ * a layout preset file, only named: `planPacking`); null when one is not in the library (the layout preset
  * cannot be saved then).
  */
 export function layoutPresetAssets(
   parts: Readonly<LayoutPresetParts>,
   assets: ReadonlyMap<string, AssetInfo> = known,
-  /** Files the user chose not to pack (they are only named, like those over the limits). */
-  unpacked: ReadonlySet<string> = new Set(),
 ): LayoutPresetAsset[] | null {
   const listed: LayoutPresetAsset[] = [];
   for (const sha256 of [...partsAssetHashes(parts, currentStyles())].sort()) {
@@ -266,6 +264,6 @@ export function layoutPresetAssets(
     if (asset === undefined) return null;
     listed.push({ sha256, type: asset.type, name: asset.name, bytes: asset.bytes, packed: true });
   }
-  const { named } = planPacking(listed, { exclude: unpacked });
+  const { named } = planPacking(listed);
   return listed.map((asset) => ({ ...asset, packed: !named.has(asset.sha256) }));
 }
