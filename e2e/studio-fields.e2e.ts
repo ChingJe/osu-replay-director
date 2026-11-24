@@ -60,9 +60,12 @@ describe('dragging a number field', () => {
     expect((await savedRect()).x).toBe(start.x + 36);
   });
 
-  it('locks the pointer on the field while it is dragged, so that the screen edge does not stop it', async () => {
-    // Chromium grants a pointer lock only to the window that has the focus, which Windows test
-    // runs otherwise never give theirs: this check takes it, once.
+  // Chromium grants a pointer lock only to the window that has the focus, and taking the focus
+  // on Windows puts the window in front of the person at the machine, which Windows test runs
+  // never do. So this check runs on Linux (a virtual display, where the focus is nobody's) and on
+  // Windows only when `ORD_E2E_ALLOW_FOCUS=1` says the machine may be disturbed.
+  const mayTakeFocus = process.platform !== 'win32' || process.env.ORD_E2E_ALLOW_FOCUS === '1';
+  it.skipIf(!mayTakeFocus)('locks the pointer on the field while it is dragged, so that the screen edge does not stop it', async () => {
     await launched.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.focus());
     await page.waitForFunction(() => document.hasFocus());
     await allowPointerLock(page, true);
