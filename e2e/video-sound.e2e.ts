@@ -165,22 +165,20 @@ describeWithLocalData('adding the sound of a video', [LOCAL_FILES.mediaSampleMan
       fileNameTemplate: 'video-sound',
     };
     // The sound clips the menu made, kept short so that they lie inside the short test video.
-    job.timeline.audio.push({
-      id: 'video-sound',
-      kind: 'audio',
-      name: '',
-      group: null,
-      locked: false,
-      muted: false,
-      volumeDb: 0,
-      stems: { musicDb: 0, hitsoundsDb: 0, effectsDb: 0 },
-      clips: added.map((clip, n) => ({
-        ...clip,
-        id: `sound-${n}`,
-        start: 0,
-        duration: 1500,
-      })),
-    });
+    // One track for each, as the menu put them (the clips start together, so one track cannot hold both).
+    for (const [n, clip] of added.entries()) {
+      job.timeline.audio.push({
+        id: `video-sound-${n}`,
+        kind: 'audio',
+        name: '',
+        group: null,
+        locked: false,
+        muted: false,
+        volumeDb: 0,
+        stems: { musicDb: 0, hitsoundsDb: 0, effectsDb: 0 },
+        clips: [{ ...clip, id: `sound-${n}`, start: 0, duration: 1500 }],
+      });
+    }
     await page.evaluate(() => localStorage.setItem('ordTestKeepMixPlan', '1'));
     const item = await runExport(page, job);
     await page.evaluate(() => localStorage.removeItem('ordTestKeepMixPlan'));
@@ -228,7 +226,9 @@ describeWithLocalData('adding the sound of a video', [LOCAL_FILES.mediaSampleMan
     expect(sounds(await savedTimeline(page), silent.id)).toEqual([]);
     await openMenu(silent.id);
     expect(await page.locator(ITEM).isDisabled()).toBe(true);
-    await page.locator(ITEM).hover();
+    expect(await page.locator(ITEM).getAttribute('data-tip')).toBe(
+      'This video has no sound track.',
+    );
     await closeMenu();
     // Nothing was added by trying.
     expect(sounds(await savedTimeline(page), silent.id)).toEqual([]);
