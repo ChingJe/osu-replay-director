@@ -52,7 +52,8 @@ export function loadProject(
   store?: ProjectMemory | null,
   facts: PlayFacts = FACTS,
 ): StudioProject {
-  return projectOf(openProject(key, scenes, store), DEFAULT_TIMELINE_RULES, facts).project;
+  return projectOf(openProject(key, scenes, store), DEFAULT_TIMELINE_RULES, facts, PLAYER_DIM)
+    .project;
 }
 
 /** The time line of a new project on `tracks` (the default look) for `facts`. */
@@ -119,3 +120,6 @@ export function newState(project: StudioProject, facts: PlayFacts = FACTS): Stud
     resolvedRects: new Map(),
   }));
 }
+
+/** The player's dimming of the background in the settings, as a new project takes it. */
+export const PLAYER_DIM = 0.7;

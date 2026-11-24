@@ -64,7 +64,6 @@ import type {
 import { PlayLoadError } from '../playback/load.ts';
 import { gameplayLook } from '../prefs/gameplay-look.ts';
 import { DEFAULT_PREFS } from '../prefs/prefs.ts';
-import { loadPrefs } from '../prefs/prefs-store.ts';
 import type { Prefs } from '../prefs/prefs.ts';
 import type { ProjectScenes } from '../playback/video-look.ts';
 import { currentStyles, installedPacks } from '../render/pack/installed-packs.ts';
@@ -465,14 +464,14 @@ export function layingNotes(laid: { unplaced: number; dropped: number }): string
  * not pass is made again from `rules`, without tracks (`rebuilt`): the project keeps its own look
  * and does not go back to a layout preset. `notes` tell what could not be done as the layout preset has it.
  * A new time line's background clips start with the dimming and blur of the cards' templates and,
- * under the gameplay, `gameplayDim` (0–1; the player's dimming in the settings when left out).
+ * under the gameplay, `gameplayDim` (0–1: the player's dimming in the settings).
  * Throws a `PlayLoadError` when no time line can be made for the play.
  */
 export function projectOf(
   opened: OpenedProject,
   rules: Readonly<TimelineRules>,
   facts: Readonly<PlayFacts>,
-  gameplayDim: number = loadPrefs().playback.backgroundDim / 100,
+  gameplayDim: number,
 ): { project: StudioProject; origin: TimelineOrigin; notes: string[] } {
   const { look, kept, tracks: laidTracks } = opened;
   let notes: string[] = opened.notice === null ? [] : [opened.notice];

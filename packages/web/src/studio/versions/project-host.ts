@@ -22,6 +22,7 @@ import type { ReplayInfo } from '@ord/core';
 import { playerLabel } from '../../library/replay-model.ts';
 import { sameLook } from '../../project/load-look.ts';
 import type { LoadLook } from '../../project/load-look.ts';
+import { playerBackgroundDim } from '../../prefs/prefs-store.ts';
 import { openProject, projectOf, projectPlay } from '../../project/project.ts';
 import { boxOnStyleChange, sizeKeepsAspect } from '../../render/hud/hud-styles.ts';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
@@ -443,7 +444,12 @@ export class ProjectHost {
       frameMs: this.frameLength(),
     });
     if (this.current === null) {
-      const { project, origin, notes } = projectOf(this.opened, this.rules(), facts);
+      const { project, origin, notes } = projectOf(
+        this.opened,
+        this.rules(),
+        facts,
+        playerBackgroundDim(),
+      );
       const state = new StudioState(project, edit);
       state.subscribe((change) => {
         if (state.dragging || this.fitting) return;
@@ -484,6 +490,7 @@ export class ProjectHost {
       },
       this.rules(),
       facts,
+      playerBackgroundDim(),
     );
     state.rebase(edit);
     if (origin !== 'kept') {

@@ -22,6 +22,7 @@ import {
   openProject,
   projectMemory,
   saveProject,
+  PLAYER_DIM,
 } from './project-fixtures.ts';
 
 /** A layout preset id a stored project carries, which a project started afresh does not. */
@@ -174,6 +175,7 @@ describe('the media list of a project', () => {
       openProject('replay:1', CENTRED, store),
       DEFAULT_TIMELINE_RULES,
       FACTS,
+      PLAYER_DIM,
     );
     expect(rebuilt.origin).toBe('rebuilt');
     expect(rebuilt.project.media).toEqual([PICTURE]);
@@ -183,6 +185,7 @@ describe('the media list of a project', () => {
       openProject('replay:1', CENTRED, store),
       DEFAULT_TIMELINE_RULES,
       longer,
+      PLAYER_DIM,
     );
     expect(fitted.origin).toBe('fitted');
     expect(fitted.project.media).toEqual([PICTURE]);
@@ -237,7 +240,7 @@ describe('presets and scenes', () => {
     }
     saveProject('replay:1', stored, store);
     const opened = openProject('replay:1', CENTRED, store);
-    const { project: read, origin } = projectOf(opened, DEFAULT_TIMELINE_RULES, FACTS);
+    const { project: read, origin } = projectOf(opened, DEFAULT_TIMELINE_RULES, FACTS, PLAYER_DIM);
     expect(origin).toBe('rebuilt');
     expect(read.scenes).toEqual(CENTRED);
     const scenes = read.timeline.video.flatMap((track) =>
@@ -286,7 +289,7 @@ describe('the stored projects', () => {
     const broken = { ...project, timeline: { ...project.timeline, audio } };
     store.set('replay:1', broken);
     const opened = openProject('replay:1', CENTRED, store);
-    const result = projectOf(opened, DEFAULT_TIMELINE_RULES, FACTS);
+    const result = projectOf(opened, DEFAULT_TIMELINE_RULES, FACTS, PLAYER_DIM);
     expect(result.origin).toBe('rebuilt');
     expect(result.project.timeline.audio.length).toBeGreaterThan(0);
   });
@@ -294,9 +297,19 @@ describe('the stored projects', () => {
   it('are kept when the time line passes, and made new when there is none', () => {
     const store = projectMemory();
     saveProject('replay:1', loadProject('replay:1', CENTRED, projectMemory()), store);
-    const kept = projectOf(openProject('replay:1', CENTRED, store), DEFAULT_TIMELINE_RULES, FACTS);
+    const kept = projectOf(
+      openProject('replay:1', CENTRED, store),
+      DEFAULT_TIMELINE_RULES,
+      FACTS,
+      PLAYER_DIM,
+    );
     expect(kept.origin).toBe('kept');
-    const none = projectOf(openProject('replay:2', CENTRED, store), DEFAULT_TIMELINE_RULES, FACTS);
+    const none = projectOf(
+      openProject('replay:2', CENTRED, store),
+      DEFAULT_TIMELINE_RULES,
+      FACTS,
+      PLAYER_DIM,
+    );
     expect(none.origin).toBe('new');
   });
 

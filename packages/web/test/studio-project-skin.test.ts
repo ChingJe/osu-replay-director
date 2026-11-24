@@ -21,6 +21,7 @@ import {
   openProject,
   projectMemory,
   saveProject,
+  PLAYER_DIM,
 } from './project-fixtures.ts';
 
 beforeEach(() => forgetLayoutPreset());
@@ -53,7 +54,7 @@ describe('the skin of a project', () => {
       { scenes: SCENES, prefs: CHOSEN },
       { source: async () => null },
     );
-    const { project } = projectOf(started, DEFAULT_TIMELINE_RULES, FACTS);
+    const { project } = projectOf(started, DEFAULT_TIMELINE_RULES, FACTS, PLAYER_DIM);
     expect(project.skinId).toBe('imported:chosen');
     expect(project.gameplay).toMatchObject({
       cursorSize: 0.8,
@@ -71,7 +72,7 @@ describe('the skin of a project', () => {
       { scenes: SCENES, prefs: CHOSEN },
       { source: async () => null },
     );
-    const made = projectOf(started, DEFAULT_TIMELINE_RULES, FACTS).project;
+    const made = projectOf(started, DEFAULT_TIMELINE_RULES, FACTS, PLAYER_DIM).project;
     saveProject('replay:1', made, store);
     // The player has another skin by now; the stored project is not started again from it.
     const later: Prefs = { ...CHOSEN, skinId: 'imported:later', showHit300: false };
@@ -80,7 +81,7 @@ describe('the skin of a project', () => {
       { scenes: SCENES, prefs: later },
       { source: async () => null },
     );
-    const project = projectOf(reopened, DEFAULT_TIMELINE_RULES, FACTS).project;
+    const project = projectOf(reopened, DEFAULT_TIMELINE_RULES, FACTS, PLAYER_DIM).project;
     expect(project.skinId).toBe('imported:chosen');
     expect(project.gameplay).toEqual(made.gameplay);
   });

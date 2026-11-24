@@ -26,6 +26,7 @@ import {
   openProject,
   projectMemory,
   saveProject,
+  PLAYER_DIM,
 } from './project-fixtures.ts';
 import type { ProjectMemory } from './project-fixtures.ts';
 
@@ -94,7 +95,7 @@ async function opened(
     source,
     forgetsGone: true,
   });
-  return projectOf(open, DEFAULT_TIMELINE_RULES, facts);
+  return projectOf(open, DEFAULT_TIMELINE_RULES, facts, PLAYER_DIM);
 }
 
 /** `project` as the user edits it: a clip moved, and a card of the time line deleted. */
@@ -294,7 +295,7 @@ describe('a new project made for a command line job', () => {
       source,
       given,
     });
-    const made = projectOf(open, DEFAULT_TIMELINE_RULES, FACTS);
+    const made = projectOf(open, DEFAULT_TIMELINE_RULES, FACTS, PLAYER_DIM);
     expect(xOf(made.project.timeline)).toBe(xOf(movedTimeline(70)));
     // Not the preset of the studio, and a layout preset from a file has no id in the library.
     expect(made.project.layoutPresetId).toBeNull();

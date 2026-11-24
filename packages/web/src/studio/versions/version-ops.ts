@@ -16,6 +16,7 @@ import {
   isBeingWritten,
   loadStoredProject,
 } from '../../project/project-files.ts';
+import { playerBackgroundDim } from '../../prefs/prefs-store.ts';
 import { openProject, projectOf } from '../../project/project.ts';
 import type { SceneDefaults, StudioProject } from '../../project/project.ts';
 import type { StudioState } from '../../project/studio-state.ts';
@@ -203,7 +204,7 @@ export class VersionOps {
         this.writeMissed(state);
         await flushProjects();
       }
-      const { project, origin } = projectOf(opened, this.h.rules(), facts);
+      const { project, origin } = projectOf(opened, this.h.rules(), facts, playerBackgroundDim());
       // A time line that cannot be used is made again, and its file set aside before that is written.
       if (origin === 'rebuilt') holdProjectWrites(() => call('projects.setAside', { id }));
       this.h.asFitting(() => state.reset(project));

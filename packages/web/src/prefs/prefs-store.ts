@@ -54,6 +54,11 @@ export function loadPrefs(): Prefs {
   return current;
 }
 
+/** How dark the player's background is in the settings now, 0–1. */
+export function playerBackgroundDim(): number {
+  return current.playback.backgroundDim / 100;
+}
+
 /** Keeps `next` and writes it a moment later. */
 export function savePrefs(next: Prefs): void {
   current = next;
