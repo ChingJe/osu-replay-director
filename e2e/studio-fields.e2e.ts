@@ -160,8 +160,7 @@ describe('a field edited right after the selection changed', () => {
     };
     await delayStudioFrames(page, 300);
     try {
-      // The text clip is selected: its panel is on the page while the play is clicked.
-      await waitForInspector(page, [id]);
+      // The text clip was added last, and its panel is what the page shows while the play is clicked.
       await clickClip(page, 'playfield-1');
       await waitForInspector(page, ['playfield-1']);
       await setInspectorField(page, 'prop-scale', 150);

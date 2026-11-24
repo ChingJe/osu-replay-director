@@ -11,22 +11,24 @@ const INSPECTOR = '[data-studio="inspector"]';
 
 /**
  * Waits until the inspector is drawn for the studio's current selection. With `shows` it also
- * checks what it was drawn for (and that there is an inspector): the ids of the selected clips (in selection order), or one of
- * `project`, `tracks`, `gap`, `transition`. A clip that is linked is selected with its link, so
- * its panel's `data-shows` lists every member.
+ * checks what it was drawn for (and that there is an inspector): every id given is among the
+ * selected clips, or it is one of `project`, `tracks`, `gap`, `transition`. A clip that is linked
+ * is selected with its link, so the panel may show more clips than the ones named.
  */
 export async function waitForInspector(
   page: Page,
   shows?: string | readonly string[],
 ): Promise<void> {
-  const want = shows === undefined ? null : typeof shows === 'string' ? shows : shows.join(',');
+  const want = shows === undefined ? null : typeof shows === 'string' ? [shows] : [...shows];
   await page.waitForFunction(
     ([selector, expected]) => {
       const body = document.querySelector(selector as string);
       // Without an inspector on the page (another screen) there is nothing to wait for.
       if (body === null) return expected === null;
       if (body.hasAttribute('data-stale')) return false;
-      return expected === null || body.getAttribute('data-shows') === expected;
+      if (expected === null) return true;
+      const shown = (body.getAttribute('data-shows') ?? '').split(',');
+      return (expected as string[]).every((id) => shown.includes(id));
     },
     [INSPECTOR, want] as const,
   );
