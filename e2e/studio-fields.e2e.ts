@@ -66,7 +66,7 @@ describe('dragging a number field', () => {
   // Windows only when `ORD_E2E_ALLOW_FOCUS=1` says the machine may be disturbed.
   const mayTakeFocus = process.platform !== 'win32' || process.env.ORD_E2E_ALLOW_FOCUS === '1';
   it.skipIf(!mayTakeFocus)(
-    'locks the pointer on the field while it is dragged, so that the screen edge does not stop it',
+    `locks the pointer on the field while it is dragged, so that the screen edge does not stop it${mayTakeFocus ? '' : ' (skipped: set ORD_E2E_ALLOW_FOCUS=1 on Windows)'}`,
     async () => {
       await launched.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.focus());
       await page.waitForFunction(() => document.hasFocus());
