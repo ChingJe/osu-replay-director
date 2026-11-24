@@ -159,6 +159,32 @@ async function dragFrom(
   return at;
 }
 
+/**
+ * What the page looks like now, for the message of a failed check: a drag that lands off its
+ * mark has been seen only in full runs, and this is what tells the cause apart (the window, the
+ * monitor, what is selected, and the transform of the two clips a field edit could have reached).
+ */
+async function pageState(): Promise<string> {
+  const timeline = await savedTimeline(page);
+  const transforms = timeline.video.flatMap((track) =>
+    track.clips
+      .filter((clip) => clip.id === webcam || clip.kind === 'playfield')
+      .map((clip) => ({
+        clip: clip.id === webcam ? 'webcam' : `${clip.kind}:${clip.id}`,
+        scale: clip.transform.scale.value,
+        rotation: clip.transform.rotation.value,
+        position: clip.transform.position.value,
+      })),
+  );
+  const box = await page.locator(MONITOR).boundingBox();
+  return JSON.stringify({
+    viewport: page.viewportSize(),
+    monitor: box,
+    selected: await selected(),
+    transforms,
+  });
+}
+
 /** The centre of the selection box, page pixels. */
 async function selectionCentre(): Promise<{ x: number; y: number }> {
   const box = (await page.locator('[data-studio="selection"]').boundingBox())!;
@@ -503,8 +529,9 @@ describeWithFfmpeg('picking and dragging on the monitor', () => {
     await page.mouse.up();
     await page.keyboard.up('Alt');
     await nextFrames(page);
-    expect(Math.abs(during.x - (start.x + 50))).toBeLessThanOrEqual(1);
-    expect(Math.abs(during.y - (start.y + 25))).toBeLessThanOrEqual(1);
+    const state = await pageState();
+    expect(Math.abs(during.x - (start.x + 50)), state).toBeLessThanOrEqual(1);
+    expect(Math.abs(during.y - (start.y + 25)), state).toBeLessThanOrEqual(1);
     const after = await selectionCentre();
     expect(Math.abs(after.x - (start.x + 50))).toBeLessThanOrEqual(1);
     expect(Math.abs(after.y - (start.y + 25))).toBeLessThanOrEqual(1);
@@ -645,7 +672,10 @@ describeWithFfmpeg('picking and dragging on the monitor', () => {
         const scaled = (await clips()).find((clip) => clip.id === right.id)!;
         return Number((scaled.transform.scale.value as number).toFixed(1));
       })
-      .toBeCloseTo(0.4, 1);
+      .toBeCloseTo(0.4, 1)
+      .catch(async (error: unknown) => {
+        throw new Error(`${String(error)}\n${await pageState()}`);
+      });
     await shots('pip');
     await setSize(size.width, size.height);
   });
