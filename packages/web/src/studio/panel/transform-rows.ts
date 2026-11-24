@@ -35,7 +35,8 @@ export function boxOfElement(ctx: PanelContext, clip: Readonly<ElementClip>): La
 /** The text of the Reset button's tip for a single clip: where it goes. */
 function resetTip(clip: Readonly<VideoClip>): string {
   const rest = '100 %, 0°, opaque, not cropped, no keyframes';
-  if (clip.kind !== 'element') return `Reset to the whole frame: ${rest}`;
+  if (clip.kind === 'playfield') return `Reset to the playfield's default place: ${rest}`;
+  if (clip.kind !== 'element') return `Reset to the whole picture: ${rest}`;
   const name = ELEMENT_TYPE_INFO[clip.type].name;
   const box = styleDefaultBox(clip);
   const place =

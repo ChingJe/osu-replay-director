@@ -126,8 +126,10 @@ export function scaleClips(
 
 /**
  * Sizes the element clip `id` by dragging the bottom-right corner of its box from `from`: the
- * pointer's move is taken along the box's own sides (through the clip's scale and turn), so the
- * corner follows the pointer, and the corner snaps to the lines of the frame and the other boxes.
+ * pointer's move is taken along the box's own sides (through the clip's scale and turn). The edit
+ * keeps the box's top-left corner where it is drawn, so for a box that is free to stretch the
+ * grabbed corner follows the pointer, whatever the scale and turn; it snaps to the lines of the
+ * frame and the other boxes (a box that keeps its proportions takes the move along its diagonal).
  * Null for a layer that has no box of its own to size or is flattened to nothing.
  */
 export function sizeClip(

@@ -217,6 +217,12 @@ describe('the size drag', () => {
     expect(Math.min(kept.width, kept.height)).toBeGreaterThanOrEqual(8 - 1e-6);
   });
 
+  it('keeps the proportions at the largest size too', () => {
+    const rect = (clipOf(drag([1e7, 1e7], KEEP).timeline, 'a') as ElementClip).transform.rect!;
+    expect(rect.width).toBeLessThanOrEqual(100_000);
+    expect(rect.width / rect.height).toBeCloseTo(320 / 180, 1);
+  });
+
   it('is refused for a clip that is not an element', () => {
     expect(
       refused(line(gameplay('p', 0, 1000, 5000)), {

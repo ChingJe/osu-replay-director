@@ -52,7 +52,7 @@ function aboutOf(draft: Draft, clip: Readonly<VideoClip>): Vec2 {
 function dragClip(draft: Draft, { clip, rel }: Dragged, drag: Drag): void {
   if (drag.kind === 'size') {
     if (clip.kind !== 'element') refuse(`${quoted(clip)} has no box to size`);
-    sizeClip(draft, clip, drag.delta);
+    sizeClip(draft, clip, drag.delta, rel);
     return;
   }
   const { position, scale } = clip.transform;

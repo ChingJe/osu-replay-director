@@ -91,7 +91,7 @@ export function linkFadesRow(ctx: PanelContext, clipId: string): HTMLElement[] {
 }
 
 /**
- * The rows of the fades of a picture clip: its Picture section, and, for a play, the Sound section
+ * The rows of the fades of a picture clip: its Picture (or Fade) section, and, for a play, the Sound section
  * of its game sound (which is linked to it) with the switch that ties the two together.
  */
 export function pictureFadeRows(
@@ -99,9 +99,11 @@ export function pictureFadeRows(
   place: Extract<ClipPlace, { kind: 'video' }>,
 ): HTMLElement[] {
   const { clip } = place;
-  const rows: HTMLElement[] = [section('Picture'), ...fadeFields(ctx, clip, 'clip')];
   const found = linkedClips(ctx, clip.id);
   const sounds = found?.partners.filter((partner) => partner.kind === 'audio') ?? [];
+  // A play has a Sound section beside it: "Picture" tells them apart; any other clip is just faded.
+  const heading = clip.kind === 'playfield' && sounds.length > 0 ? 'Picture' : 'Fade';
+  const rows: HTMLElement[] = [section(heading), ...fadeFields(ctx, clip, 'clip')];
   if (found === null || sounds.length === 0) return rows;
   if (clip.kind === 'playfield') {
     const sound = sounds[0]!.clip;

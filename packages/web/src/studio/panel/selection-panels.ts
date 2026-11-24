@@ -38,7 +38,7 @@ export function multiPanel(ctx: PanelContext, clips: readonly string[]): HTMLEle
       transformHeading(
         ctx,
         moved.map((place) => place.clip.id),
-        'Reset the transform of every selected picture to its default place',
+        'Reset the transform of the selected clips to their default place',
       ),
     );
   }

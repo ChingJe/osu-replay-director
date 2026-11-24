@@ -39,7 +39,7 @@ const SHOTS = process.env.ORD_TRANSFORM_SHOTS_DIR;
 let launched: LaunchedApp;
 let page: Page;
 
-/** A shot of the studio into `SHOTS` (the folder the notes keep), when it is set. */
+/** A shot of the studio into `SHOTS` (a folder for screenshots), when it is set. */
 async function keepShot(name: string): Promise<void> {
   if (SHOTS === undefined) return;
   await mkdir(SHOTS, { recursive: true });

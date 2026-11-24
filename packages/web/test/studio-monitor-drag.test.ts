@@ -194,6 +194,32 @@ describe('a drag of clips as edits of the time line', () => {
     expect(after.quad[2].y).toBeCloseTo(to.y, 0);
   });
 
+  for (const [scale, degrees] of [
+    [2, 0],
+    [0.5, 0],
+    [1, 30],
+    [1.5, 30],
+  ] as const) {
+    it(`keeps the top-left corner still and the grabbed one under the pointer at scale ${scale}, turned ${degrees}°`, () => {
+      const timeline = newTimeline(undefined, FACTS);
+      const pp = clipOf(timeline, 'pp');
+      pp.transform.scale.value = scale;
+      pp.transform.rotation.value = degrees;
+      const state = newState(project(timeline));
+      const targets = targetsOf(timeline);
+      const before = targets.find((t) => t.clipId === pp.id)!;
+      const grabbed = before.quad[2];
+      const session = sizeClip(targets, pp.id, T, grabbed)!;
+      const to = { x: grabbed.x + 25, y: grabbed.y + 12 };
+      expect(state.previewEdit(session.edit(to, false).edit).ok).toBe(true);
+      const after = targetsOf(state.timeline).find((t) => t.clipId === pp.id)!;
+      expect(after.quad[0].x).toBeCloseTo(before.quad[0].x, 1);
+      expect(after.quad[0].y).toBeCloseTo(before.quad[0].y, 1);
+      expect(after.quad[2].x).toBeCloseTo(to.x, 1);
+      expect(after.quad[2].y).toBeCloseTo(to.y, 1);
+    });
+  }
+
   it('reads the pointer along the sides of a scaled and turned box', () => {
     const timeline = newTimeline(undefined, FACTS);
     const pp = clipOf(timeline, 'pp');

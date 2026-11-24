@@ -62,11 +62,13 @@ export function styleRows(
     },
     onOption: (key, value) => void state.edit({ op: 'setLook', clips, option: { key, value } }),
     onReset: () => void state.edit({ op: 'setLook', clips, resetOptions: true }),
-    // The leaderboard's data settings have a section of their own.
+    // The leaderboard's data settings have a section of their own (for several clips there is none).
     hidden: (spec) =>
       // Several clips are not given one file together: a clip's file is its own.
       ((skipFiles || single === null) && spec.kind === 'asset') ||
-      (type === 'leaderboard' && (spec.key === 'order' || isLeaderboardFilterKey(spec.key))),
+      (type === 'leaderboard' &&
+        (single === null || ownsData) &&
+        (spec.key === 'order' || isLeaderboardFilterKey(spec.key))),
     before: (chosen) => {
       if (!ownsData) return [];
       const rows = leaderboardDataRows(
