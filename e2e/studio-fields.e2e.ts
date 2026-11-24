@@ -9,7 +9,7 @@ import { allowPointerLock, dragField, fieldCentre, largestPerPixel } from './fie
 import { delayStudioFrames, setInspectorField, waitForInspector } from './inspector.ts';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
-import { addElement, clickClip, openAutoStudio, savedElementClip } from './studio-elements.ts';
+import { addElement, openAutoStudio, savedElementClip } from './studio-elements.ts';
 import { savedTimeline } from './timeline-parts.ts';
 
 let launched: LaunchedApp;
@@ -161,7 +161,10 @@ describe('a field edited right after the selection changed', () => {
     await delayStudioFrames(page, 300);
     try {
       // The text clip was added last, and its panel is what the page shows while the play is clicked.
-      await clickClip(page, 'playfield-1');
+      await page.locator('[data-clip="playfield-1"]').first().click();
+      // The delay must be in effect: a moment after the click the panel is still the old one.
+      await page.waitForTimeout(100);
+      expect(await page.locator('[data-studio="inspector"][data-stale]').count()).toBe(1);
       await waitForInspector(page, ['playfield-1']);
       await setInspectorField(page, 'prop-scale', 150);
       await expect.poll(() => scaleOf('playfield-1')).toBe(1.5);
