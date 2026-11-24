@@ -12,7 +12,6 @@ import type {
   LayoutPresetTracks,
   LayoutPresetVideoTrack,
 } from '../src/edit/preset-tracks.ts';
-import { DEFAULT_PRESET_TRACKS } from '../src/layout-preset/builtin-layout-presets.ts';
 import type { TimelineRules } from '../src/edit/rules.ts';
 import type { PlayFacts } from '../src/edit/play-facts.ts';
 import { audioTrack, facts, media, transform } from './edit-fixtures.ts';

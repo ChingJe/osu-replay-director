@@ -62,6 +62,17 @@ export class LayoutPresetLibrary {
     return id === null ? null : (this.layoutPresets.find((entry) => entry.id === id) ?? null);
   }
 
+  /** The user's layout preset called `name` (case and the spaces around it do not count), if any. */
+  findByName(name: string): StoredLayoutPreset | null {
+    const wanted = name.trim().toLowerCase();
+    if (wanted === '') return null;
+    return (
+      this.layoutPresets.find(
+        (entry) => entry.layoutPreset.manifest.name.trim().toLowerCase() === wanted,
+      ) ?? null
+    );
+  }
+
   /**
    * Reads the list again, and resolves once a read that began after this call has finished: a
    * read already under way may have asked before what the caller just changed, so one more

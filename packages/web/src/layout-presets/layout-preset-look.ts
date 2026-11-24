@@ -10,7 +10,6 @@
  */
 
 import {
-  DEFAULT_PRESET_TRACKS,
   DEFAULT_SKIN_ID,
   LAYOUT_PRESET_FORMAT,
   LAYOUT_PRESET_FORMAT_VERSION,
@@ -30,13 +29,12 @@ import type {
   SkinInfo,
 } from '@ord/core';
 import {
+  applyLayoutPresetTracks,
   applyTimelineRules,
-  everythingSelected,
-  layLayoutPresetTracks,
   layoutPresetTracksOf,
   timelineRulesOf,
-  withoutLayoutPresetTracks,
 } from '@ord/core/edit';
+import type { AppliedTracks } from '@ord/core/edit';
 import type { EditContext } from '@ord/core/edit';
 import { projectTheme } from '../playback/video-look.ts';
 import type { ProjectScenes } from '../playback/video-look.ts';
@@ -69,12 +67,7 @@ export function currentParts(sources: LookSources): LayoutPresetParts {
     theme: projectTheme(project, prefs),
     scenes: project.scenes,
     timeline: timelineRulesOf(project.timeline, prefs.export.timeline),
-    tracks: layoutPresetTracksOf({
-      timeline: project.timeline,
-      selection: everythingSelected(project.timeline),
-      keepKeyframes: true,
-      context: { frameMs: sources.frameMs },
-    }).tracks,
+    tracks: layoutPresetTracksOf(project.timeline, sources.frameMs),
     cursor: { auto: prefs.auto.cursor },
     export: {
       video: prefs.export.video,
@@ -124,13 +117,33 @@ export function lookFromParts(
   return look;
 }
 
+/** What applying tracks did that the user is told, besides what could not be done (see `appliedNotes`). */
+export function appliedNotes(
+  applied: Pick<AppliedTracks, 'keptKeyframes' | 'added' | 'removed'>,
+): string[] {
+  const notes: string[] = [];
+  const { keptKeyframes, added, removed } = applied;
+  if (keptKeyframes > 0) {
+    notes.push(
+      `${keptKeyframes} clip${keptKeyframes === 1 ? '' : 's'} kept ${keptKeyframes === 1 ? 'its' : 'their'} keyframes`,
+    );
+  }
+  const n = (count: number): string => `${count} track${count === 1 ? '' : 's'}`;
+  if (added > 0 && removed > 0) notes.push(`${n(added)} added, ${removed} removed`);
+  else if (added > 0) notes.push(`${n(added)} added`);
+  else if (removed > 0) notes.push(`${n(removed)} removed`);
+  return notes;
+}
+
 /**
  * What applying the parts of `parts` changes of `project`: the time line's element and sound
- * tracks when the layout preset has tracks (they are replaced by them, the structure tracks, the
- * sound of the play and the cards and the user's cuts of the play staying; without a tracks part
- * the elements are not touched), the theme (none of its own when it is the classic theme with the
- * settings' accent), the scenes, the time line's cards, failure screen and music, the thumbnail
- * (whose data it shows stays the project's) and the YouTube text.
+ * tracks when the layout preset has tracks (`applyLayoutPresetTracks`: the clips keep their times
+ * and cuts and take the layout preset's look; the structure tracks, the sound of the play and the
+ * cards and the user's cuts of the play stay; without a tracks part the elements are not touched),
+ * the theme (none of its own when it is the classic theme with the settings' accent), the scenes,
+ * the time line's cards, failure screen and music, the thumbnail (whose data it shows stays the
+ * project's) and the YouTube text. `warn` is told what could not be done as the layout preset has
+ * it; `inform`, what the tracks' application did (kept keyframes, tracks added and removed).
  */
 export function projectFromParts(
   parts: Readonly<LayoutPresetParts>,
@@ -138,14 +151,10 @@ export function projectFromParts(
   prefs: Pick<Prefs, 'export'>,
   context: EditContext,
   warn: (message: string) => void = (message) => console.warn(message),
+  inform: (message: string) => void = () => {},
 ): Partial<StudioProject> {
   const change: Partial<StudioProject> = lookFromParts(parts, prefs);
   let timeline = project.timeline;
-  if (parts.tracks !== undefined) {
-    // The tracks of the layout preset come in place of the element and sound tracks (below), so
-    // the old ones are taken out first.
-    timeline = withoutLayoutPresetTracks(timeline);
-  }
   if (parts.timeline !== undefined) {
     const applied = applyTimelineRules(timeline, parts.timeline, context);
     if (applied.ok) timeline = applied.timeline;
@@ -153,21 +162,16 @@ export function projectFromParts(
   }
   if (parts.tracks !== undefined) {
     try {
-      const laid = layLayoutPresetTracks(timeline, parts.tracks, context.facts.appears);
-      timeline = laid.timeline;
-      for (const note of layingNotes(laid)) warn(note);
+      const applied = applyLayoutPresetTracks(timeline, parts.tracks, {
+        appears: context.facts.appears,
+      });
+      timeline = applied.timeline;
+      for (const note of layingNotes(applied)) warn(note);
+      for (const note of appliedNotes(applied)) inform(note);
     } catch (error) {
       if (!(error instanceof RangeError)) throw error;
-      // The cards and rules applied above stay; the elements have the tracks the default look
-      // gives them.
-      timeline = layLayoutPresetTracks(
-        timeline,
-        DEFAULT_PRESET_TRACKS,
-        context.facts.appears,
-      ).timeline;
-      warn(
-        `The layout preset's tracks were not applied (${error.message}); the elements have their default tracks.`,
-      );
+      // The cards and rules applied above stay; the elements stay as they were.
+      warn(`The layout preset's tracks were not applied (${error.message}).`);
     }
   }
   if (parts.scenes !== undefined) {

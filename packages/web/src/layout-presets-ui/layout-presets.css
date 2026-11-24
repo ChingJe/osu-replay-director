@@ -176,129 +176,43 @@
   font-size: var(--text-sm);
 }
 
-/* The dialog that saves the look: the tree of tracks and clips, the elements and the notes. */
-.save-section {
-  display: grid;
-  gap: var(--space-1);
-  margin-bottom: var(--space-2);
-}
-.save-section__head {
-  display: grid;
-  gap: 2px;
-}
-.save-section__head b {
-  font-weight: var(--weight-semibold);
-  color: var(--color-text);
-}
-.save-section__head small {
-  font-size: var(--text-xs);
-}
-.save-elements > summary {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-2);
-  cursor: pointer;
-}
-.save-elements > summary::before {
-  content: '▸';
-  display: inline-block;
-  width: 1em;
-  color: var(--color-text-3);
-}
-.save-elements[open] > summary::before {
-  content: '▾';
-}
-.save-elements[open] > summary {
-  margin-bottom: var(--space-1);
-}
-.save-tree {
-  display: grid;
-  gap: 1px;
-  max-height: 30vh;
-  overflow: auto;
-  padding: var(--space-1);
+/* "Choose parts…": the parts of a layout preset, folded away in the save, apply and export dialogs. */
+.layout-preset-parts-block {
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-xs, 3px);
-  background: var(--color-surface-2);
+  border-radius: var(--radius-control, 4px);
 }
-.save-group {
-  display: grid;
-  gap: 1px;
-}
-.save-row {
+.layout-preset-parts-block > summary {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  min-height: 24px;
-  padding: 0 var(--space-1-5);
-  font-size: var(--text-sm);
-}
-.save-row--group {
-  font-weight: var(--weight-medium);
-  color: var(--color-text);
-}
-.save-row--track.is-nested {
-  padding-left: var(--space-5, 20px);
-}
-.save-row--clip {
-  padding-left: var(--space-8, 40px);
+  gap: var(--space-1-5);
+  padding: var(--space-1-5) var(--space-2-5, 10px);
   color: var(--color-text-2);
+  cursor: pointer;
+  list-style: none;
+}
+.layout-preset-parts-block > summary::-webkit-details-marker {
+  display: none;
+}
+.layout-preset-parts-block > summary svg {
+  transition: transform 0.12s;
+}
+.layout-preset-parts-block[open] > summary svg {
+  transform: rotate(90deg);
+}
+.layout-preset-parts-block__count {
+  margin-left: auto;
   font-size: var(--text-xs);
 }
-.save-row--clip.is-off {
-  opacity: 0.5;
-}
-.save-row__label {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1-5);
-  min-width: 0;
-  cursor: pointer;
-}
-.save-row__label input {
+.layout-preset-parts-block .layout-preset-parts {
   margin: 0;
-  accent-color: var(--color-accent);
+  padding: 0 var(--space-1) var(--space-1);
 }
-.save-row__partner {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1-5);
-  margin-left: auto;
-  color: var(--color-text-3);
-}
-.save-row__dropped {
-  padding: 0 var(--space-1);
-  border-radius: var(--radius-xs, 3px);
-  background: var(--color-warning-soft);
-  color: var(--color-warning);
-}
-.save-keep {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1-5);
-  margin: var(--space-1) 0 var(--space-2);
-  font-size: var(--text-sm);
-  cursor: pointer;
-}
-.save-keep input {
-  accent-color: var(--color-accent);
+
+/* The dialog that saves the look: the name, what it holds and the notes. */
+.save-summary {
+  font-size: var(--text-xs);
 }
 .save-notes {
   display: grid;
   gap: var(--space-1);
-}
-.save-files {
-  display: grid;
-  gap: 2px;
-  font-size: var(--text-xs);
-  color: var(--color-text-2);
-}
-.save-files .layout-preset-file {
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
-  align-items: center;
-}
-.save-keep__hint {
-  display: block;
-  margin: 0 0 var(--space-2) calc(var(--space-1-5) + 14px);
-  font-size: var(--text-xs);
 }

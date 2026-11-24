@@ -20,6 +20,7 @@ import type { Prefs } from '../src/prefs/prefs.ts';
 import { PART_TITLES, partSummary } from '../src/layout-presets-ui/part-summaries.ts';
 import { layoutPresetIdOf, layoutPresetKey } from '../src/layout-presets/layout-preset-library.ts';
 import {
+  appliedNotes,
   currentParts as currentPartsOf,
   newLayoutPreset,
   prefsFromParts,
@@ -33,11 +34,10 @@ import type { StudioProject } from '../src/project/project.ts';
 import {
   DEFAULT_TIMELINE_RULES,
   elementClipsOf,
-  everythingSelected,
   layoutPresetTracksOf,
   timelineStructure,
 } from '@ord/core/edit';
-import type { LayoutPresetTracks, TimelineRules } from '@ord/core/edit';
+import type { ElementClip, LayoutPresetTracks, TimelineRules } from '@ord/core/edit';
 import { FACTS, loadProject, newState, projectMemory, saveProject } from './project-fixtures.ts';
 
 const SCENES = builtinSceneChoices();
@@ -288,12 +288,7 @@ describe('the difference from a layout preset', () => {
 describe('a layout preset with tracks applied to a project', () => {
   /** The tracks of a project, all ticked, as a layout preset saves them. */
   function savedTracks(base: StudioProject): LayoutPresetTracks {
-    return layoutPresetTracksOf({
-      timeline: base.timeline,
-      selection: everythingSelected(base.timeline),
-      keepKeyframes: true,
-      context: newState(base).editContext(),
-    }).tracks;
+    return layoutPresetTracksOf(base.timeline, newState(base).editContext().frameMs);
   }
 
   /** The layout preset of `base`'s tracks, for another play. */
@@ -356,14 +351,17 @@ describe('a layout preset with tracks applied to a project', () => {
       end: { to: 'sceneStart', scene: 'playerCard', offset: 0 },
     };
     const layoutPreset = layoutPresetOf(base, tracks);
+    // The project lacks that track: the layout preset adds it, and cannot place its clip.
+    const target = project();
+    target.timeline.video = target.timeline.video.filter((entry) => entry.id !== track.id);
     const warnings: string[] = [];
     const next = {
-      ...base,
+      ...target,
       ...projectFromParts(
         layoutPreset.parts,
-        base,
+        target,
         DEFAULT_PREFS,
-        newState(base).editContext(),
+        newState(target).editContext(),
         (m) => warnings.push(m),
       ),
     };
@@ -458,7 +456,7 @@ describe('a layout preset with tracks applied to a project', () => {
     expect(after.hud).toBe(after.play);
   });
 
-  it('keeps the rules, and gives the elements their default tracks, when the tracks do not fit', () => {
+  it('keeps the rules, and leaves the elements as they were, when the tracks do not fit', () => {
     const base = project();
     const tracks = savedTracks(base);
     const named = tracks.video.find((entry) => 'clips' in entry)!;
@@ -480,16 +478,57 @@ describe('a layout preset with tracks applied to a project', () => {
     };
     expect(warnings).toHaveLength(1);
     expect(warnings[0]).toContain('tracks were not applied');
-    expect(warnings[0]).toContain('default tracks');
-    // The rules were applied, the elements have tracks, none the layout preset's.
+    // The rules were applied; the element tracks are the project's own.
     const play = (timeline: StudioProject['timeline']) =>
       timeline.video
         .find((track) => track.id === 'playfield')!
         .clips.find((clip) => clip.kind === 'playfield')!.start;
     expect(play(next.timeline)).toBe(play(base.timeline) + 3000);
-    const elements = next.timeline.video.flatMap((track) => track.clips);
-    expect(elements.filter((clip) => clip.kind === 'element').length).toBeGreaterThan(0);
+    expect(next.timeline.video.map((track) => track.id)).toEqual(
+      target.timeline.video.map((track) => track.id),
+    );
     expect(next.timeline.video.some((track) => track.name === 'n'.repeat(100))).toBe(false);
+  });
+
+  it('keeps the times of clips the user trimmed and cut, and changes their look', () => {
+    const base = project();
+    const target = project();
+    // The pp clip is trimmed at both ends and cut in two.
+    const track = target.timeline.video.find((entry) =>
+      entry.clips.some((clip) => clip.kind === 'element' && clip.type === 'pp'),
+    )!;
+    const first = track.clips[0] as ElementClip;
+    const second = structuredClone(first);
+    second.id = 'pp-cut';
+    first.start += 2000;
+    first.duration = 10_000;
+    second.start = first.start + 15_000;
+    second.duration = 6000;
+    second.replay = { inPoint: first.replay!.inPoint + 15_000 };
+    track.clips.push(second);
+    const times = track.clips.map((clip) => [clip.id, clip.start, (clip as ElementClip).duration]);
+    const tracks = savedTracks(base);
+    const saved = tracks.video.find((entry) => 'id' in entry && entry.id === track.id)!;
+    if (!('clips' in saved)) throw new Error('no saved track');
+    saved.clips[0]!.transform.opacity = { value: 0.4, keys: [] };
+    const told: string[] = [];
+    const next = {
+      ...target,
+      ...projectFromParts(
+        layoutPresetOf(base, tracks).parts,
+        target,
+        DEFAULT_PREFS,
+        newState(target).editContext(),
+        undefined,
+        (message) => told.push(message),
+      ),
+    };
+    const now = next.timeline.video.find((entry) => entry.id === track.id)!;
+    expect(now.clips.map((clip) => [clip.id, clip.start, (clip as ElementClip).duration])).toEqual(
+      times,
+    );
+    for (const clip of now.clips as ElementClip[]) expect(clip.transform.opacity.value).toBe(0.4);
+    expect(told).toEqual([]);
   });
 
   it('keeps the tracks of a project when the layout preset has none', () => {
@@ -553,5 +592,20 @@ describe('the parts in words', () => {
     expect(partSummary(unnormalised, 'timeline')).toMatch(/ · master -3 dB, not normalised$/);
     expect(partSummary(layoutPresetWithParts(layoutPreset, ['theme']), 'tracks')).toBe('');
     expect(BUILTIN_LAYOUT_PRESETS.length).toBeGreaterThan(0);
+  });
+});
+
+describe('what applying tracks tells', () => {
+  it('counts the clips that kept keyframes and the tracks added and removed, when there are some', () => {
+    expect(appliedNotes({ keptKeyframes: 0, added: 0, removed: 0 })).toEqual([]);
+    expect(appliedNotes({ keptKeyframes: 1, added: 0, removed: 0 })).toEqual([
+      '1 clip kept its keyframes',
+    ]);
+    expect(appliedNotes({ keptKeyframes: 2, added: 3, removed: 1 })).toEqual([
+      '2 clips kept their keyframes',
+      '3 tracks added, 1 removed',
+    ]);
+    expect(appliedNotes({ keptKeyframes: 0, added: 1, removed: 0 })).toEqual(['1 track added']);
+    expect(appliedNotes({ keptKeyframes: 0, added: 0, removed: 4 })).toEqual(['4 tracks removed']);
   });
 });

@@ -4,7 +4,7 @@
  */
 
 import { LAYOUT_PRESET_LIMITS, LAYOUT_PRESET_PARTS } from '@ord/core';
-import type { LayoutPresetPart, StoredLayoutPreset } from '@ord/core';
+import type { LayoutPreset, LayoutPresetPart, StoredLayoutPreset } from '@ord/core';
 import { el } from '../dom.ts';
 import { confirmDialog } from '../ui/confirm-dialog.ts';
 import { openDialog } from '../ui/dialog.ts';
@@ -109,9 +109,70 @@ export function partRow(
   return { row, box };
 }
 
+/** The "Choose parts…" block of a dialog: the parts of a layout preset, folded away until asked for. */
+export interface PartsBlock {
+  element: HTMLElement;
+  /** The parts ticked, in the order of the parts. */
+  chosen(): LayoutPresetPart[];
+  /** Whether every part the layout preset has is ticked. */
+  all(): boolean;
+  /** Calls `run` whenever a tick changes. */
+  onChange(run: () => void): void;
+}
+
 /**
- * The application of `stored` to the project, part by part (all ticked): `run` applies the parts
- * ticked as one step of the project's history; the dialog closes when it is done.
+ * The parts `layoutPreset` has as ticks (all ticked) in a block that is folded until the user
+ * opens it, with how many are ticked beside its title. `notes` adds a line under a part.
+ */
+export function partsBlock(
+  layoutPreset: Readonly<LayoutPreset>,
+  notes: Partial<Record<LayoutPresetPart, string>> = {},
+): PartsBlock {
+  const rows = LAYOUT_PRESET_PARTS.filter((part) => Object.hasOwn(layoutPreset.parts, part)).map(
+    (part) =>
+      partRow(
+        part,
+        partSummary(layoutPreset, part),
+        true,
+        notes[part] === undefined ? [] : [el('small', { class: 'faint', text: notes[part] })],
+      ),
+  );
+  const count = el('span', { class: 'faint layout-preset-parts-block__count' });
+  const element = el(
+    'details',
+    { class: 'layout-preset-parts-block', attrs: { 'data-parts-block': '' } },
+    [
+      el('summary', {}, [icon('chevron-right', 'sm'), 'Choose parts…', count]),
+      el(
+        'div',
+        { class: 'layout-preset-parts' },
+        rows.map((entry) => entry.row),
+      ),
+    ],
+  );
+  const chosen = (): LayoutPresetPart[] =>
+    rows
+      .filter((entry) => entry.box.checked)
+      .map((entry) => entry.box.dataset.part as LayoutPresetPart);
+  const all = (): boolean => rows.every((entry) => entry.box.checked);
+  const listeners: (() => void)[] = [];
+  const sync = (): void => {
+    count.textContent = all() ? 'All' : `${chosen().length} of ${rows.length}`;
+  };
+  for (const entry of rows) {
+    entry.box.addEventListener('change', () => {
+      sync();
+      for (const run of listeners) run();
+    });
+  }
+  sync();
+  return { element, chosen, all, onChange: (run) => listeners.push(run) };
+}
+
+/**
+ * The application of `stored` to the project: one question (the clips keep their times, their look
+ * changes), with the parts to apply folded under "Choose parts…" (all ticked); `run` applies the
+ * parts ticked as one step of the project's history, and the dialog closes when it is done.
  */
 export function openApplyDialog(
   stored: StoredLayoutPreset,
@@ -119,54 +180,40 @@ export function openApplyDialog(
 ): void {
   const { layoutPreset } = stored;
   const dialog = openDialog({
-    title: `Apply “${layoutPreset.manifest.name}”`,
+    title: `Apply “${layoutPreset.manifest.name}”?`,
     name: 'layout-preset-apply',
     size: 'md',
   });
-  const note = (text: string): HTMLElement => el('small', { class: 'faint', text });
-  const rows = LAYOUT_PRESET_PARTS.filter((part) => Object.hasOwn(layoutPreset.parts, part)).map(
-    (part) =>
-      partRow(
-        part,
-        partSummary(layoutPreset, part),
-        true,
-        part === 'tracks'
-          ? [
-              note(
-                'Replaces this project’s element and sound tracks, their groups and links. The background, playfield and cards tracks, the game audio, the cards’ music and your cuts of the play stay.',
-              ),
-            ]
-          : [],
-      ),
-  );
+  const block = partsBlock(layoutPreset);
   dialog.body.append(
-    el('p', { text: 'Choose what to apply to this project. It is one step you can undo.' }),
-    el(
-      'div',
-      { class: 'layout-preset-parts' },
-      rows.map((entry) => entry.row),
-    ),
+    el('p', {
+      text: 'Your clips keep their times; their look changes. It is one step you can undo.',
+    }),
+    block.element,
   );
   const go = button(['Apply'], 'btn btn--primary', 'confirm', () => {
-    const parts = rows.filter((entry) => entry.box.checked).map((entry) => entry.box.dataset.part);
+    const parts = block.chosen();
     dialog.close();
-    run(parts as LayoutPresetPart[]);
+    run(parts);
   });
   const update = (): void => {
-    go.disabled = !rows.some((entry) => entry.box.checked);
+    const n = block.chosen().length;
+    go.disabled = n === 0;
+    go.textContent = block.all() ? 'Apply' : `Apply ${n} part${n === 1 ? '' : 's'}`;
   };
-  for (const entry of rows) entry.box.addEventListener('change', update);
+  block.onChange(update);
   update();
   dialog.footer.append(
     button(['Cancel'], 'btn', 'cancel', () => dialog.close()),
     go,
   );
+  go.focus();
 }
 
 /**
- * The export of `stored` as an `.ordlayout` file: the parts it has (all ticked) and the author
- * to write in it. `save` writes the file (through the save dialog) and resolves to its name, or
- * null when that dialog was cancelled.
+ * The export of `stored` as an `.ordlayout` file: the author to write in it, and the parts it
+ * has (all ticked, folded under "Choose parts…"). `save` writes the file (through the save dialog)
+ * and resolves to its name, or null when that dialog was cancelled.
  */
 export function openExportDialog(
   stored: StoredLayoutPreset,
@@ -180,19 +227,9 @@ export function openExportDialog(
     name: 'layout-preset-export',
     size: 'md',
   });
-  const rows = LAYOUT_PRESET_PARTS.filter((part) => Object.hasOwn(layoutPreset.parts, part)).map(
-    (part) =>
-      partRow(part, partSummary(layoutPreset, part), true, [
-        ...(part === 'skin'
-          ? [
-              el('small', {
-                class: 'faint',
-                text: 'Only the skin’s name is saved, never its files.',
-              }),
-            ]
-          : []),
-      ]),
-  );
+  const block = partsBlock(layoutPreset, {
+    skin: 'Only the skin’s name is saved, never its files.',
+  });
   const author = el('input', {
     attrs: {
       type: 'text',
@@ -204,21 +241,15 @@ export function openExportDialog(
     },
   });
   dialog.body.append(
-    el('p', { text: 'Makes an .ordlayout file to share or keep. Choose what to include.' }),
-    el(
-      'div',
-      { class: 'layout-preset-parts' },
-      rows.map((entry) => entry.row),
-    ),
     el('label', { class: 'layout-preset-field' }, [
       el('span', { text: 'Author' }),
       el('span', { class: 'input' }, [author]),
     ]),
+    block.element,
   );
   const go = button([icon('download'), 'Save .ordlayout…'], 'btn btn--primary', 'confirm', () => {
-    const parts = rows.filter((entry) => entry.box.checked).map((entry) => entry.box.dataset.part);
     go.disabled = true;
-    save(parts as LayoutPresetPart[], author.value).then(
+    save(block.chosen(), author.value).then(
       (fileName) => {
         go.disabled = false;
         if (fileName === null) return;
@@ -232,12 +263,13 @@ export function openExportDialog(
     );
   });
   const update = (): void => {
-    go.disabled = !rows.some((entry) => entry.box.checked);
+    go.disabled = block.chosen().length === 0;
   };
-  for (const entry of rows) entry.box.addEventListener('change', update);
+  block.onChange(update);
   update();
   dialog.footer.append(
     button(['Cancel'], 'btn', 'cancel', () => dialog.close()),
     go,
   );
+  go.focus();
 }

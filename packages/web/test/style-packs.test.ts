@@ -9,7 +9,6 @@ import type { InstalledStylePack, OptionSpec } from '@ord/core';
 import {
   applyEdit,
   elementClipsOf,
-  everythingSelected,
   layoutPresetTracksOf,
   resolveElementClips,
 } from '@ord/core/edit';
@@ -145,12 +144,7 @@ describe('the packs a layout preset lists', () => {
   it('are the installed packs the parts use, with the version and file', () => {
     setInstalledPacks([pack('2.1.0')]);
     const tracksOf = (timeline: EditTimeline) =>
-      layoutPresetTracksOf({
-        timeline,
-        selection: everythingSelected(timeline),
-        keepKeyframes: true,
-        context: editContext(),
-      }).tracks;
+      layoutPresetTracksOf(timeline, editContext().frameMs);
     expect(installedPacksUsedBy({ tracks: tracksOf(newTimeline()) })).toEqual([]);
     expect(installedPacksUsedBy({ tracks: tracksOf(timelineWithPopCombo()) })).toEqual([
       { id: 'example:combo.pop', version: '2.1.0', sha256: HASH },

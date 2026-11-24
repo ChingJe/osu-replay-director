@@ -456,18 +456,25 @@ export class LayoutsTab {
   /**
    * Applies the parts of `parts`: those of the project as one step of its history, those of the
    * settings to the player (the skin is the project's). Returns what the user is told besides: the skin the library lacks,
-   * if any, and what could not be applied as the layout preset has it (clips that could not be placed).
+   * if any, what could not be applied as the layout preset has it (clips that could not be placed),
+   * and what applying the tracks did (`said`: keyframes kept, tracks added and removed).
    */
   private applyParts(
     parts: LayoutPresetParts,
     layoutPresetId: string | null,
     label: string,
-  ): { missingSkin: string | null; notes: string[] } {
+  ): { missingSkin: string | null; notes: string[]; said: string[] } {
     const { state } = this.config;
     const prefs = this.config.prefs();
     const notes: string[] = [];
-    const project = projectFromParts(parts, state.project, prefs, state.editContext(), (message) =>
-      notes.push(message),
+    const said: string[] = [];
+    const project = projectFromParts(
+      parts,
+      state.project,
+      prefs,
+      state.editContext(),
+      (message) => notes.push(message),
+      (message) => said.push(message),
     );
     // The skin is the project's: it goes in the same step as the rest of the look.
     const skin = skinFromParts(parts, this.skins);
@@ -475,20 +482,22 @@ export class LayoutsTab {
     state.commit(layoutPresetId === null ? change : { ...change, layoutPresetId }, label);
     const next = prefsFromParts(parts, prefs);
     if (next !== prefs) this.config.applyPrefs(next);
-    return { missingSkin: skin?.missingSkin ?? null, notes };
+    return { missingSkin: skin?.missingSkin ?? null, notes, said };
   }
 
-  /** Tells what was applied, with what came of it besides (a warning when something did). */
+  /** Tells what was applied, with what came of it besides (a warning when something went wrong). */
   private appliedToast(
     text: string,
-    { missingSkin, notes }: { missingSkin: string | null; notes: string[] },
+    { missingSkin, notes, said }: { missingSkin: string | null; notes: string[]; said: string[] },
   ): void {
-    const told = [
-      text,
+    const problems = [
       ...(missingSkin === null ? [] : [`the skin “${missingSkin}” is not in the library`]),
       ...notes,
     ];
-    this.config.toast(told.join(' · '), told.length === 1 ? 'success' : 'warning');
+    this.config.toast(
+      [text, ...said, ...problems].join(' · '),
+      problems.length === 0 ? 'success' : 'warning',
+    );
   }
 
   /** The dialog that applies some of the parts of `stored` to the project. */
@@ -532,32 +541,48 @@ export class LayoutsTab {
 
   private async saveAsNew(): Promise<void> {
     try {
-      const { state } = this.config;
+      const { layoutPresets } = this.config;
       const chosen = await chooseLookToSave({
-        title: 'Save as layout preset',
-        action: 'Save',
-        name: '',
-        project: state.project,
         now: this.nowParts(),
-        context: state.editContext(),
+        appVersion: this.appVersion,
+        replaces: (name) => layoutPresets.findByName(name) !== null,
       });
       if (chosen === null) return;
       const name = chosen.name;
-      const layoutPreset = newLayoutPreset(
+      // A name the user's layout preset has: that one is replaced (it keeps its id, author and description).
+      const replaced = layoutPresets.findByName(name);
+      const made = newLayoutPreset(
         name,
         chosen.parts,
         this.appVersion,
         this.baseLayoutPreset(),
         chosen.files,
       );
-      const stored = await call('layoutPresets.save', { id: null, layoutPreset });
-      await this.config.layoutPresets.refresh();
+      const layoutPreset: LayoutPreset =
+        replaced === null
+          ? made
+          : {
+              ...made,
+              manifest: {
+                ...made.manifest,
+                author: replaced.layoutPreset.manifest.author,
+                description: replaced.layoutPreset.manifest.description,
+              },
+            };
+      const stored = await call('layoutPresets.save', {
+        id: replaced?.id ?? null,
+        layoutPreset,
+      });
+      await layoutPresets.refresh();
       this.config.state.commit(
         { layoutPresetId: layoutPresetKey(stored.id) },
-        `Save layout preset ${name}`,
+        `${replaced === null ? 'Save' : 'Replace'} layout preset ${name}`,
       );
       this.remember(layoutPresetKey(stored.id), name, chosen.parts);
-      this.config.toast(`Saved layout preset ${name}`, 'success');
+      this.config.toast(
+        `${replaced === null ? 'Saved' : 'Replaced'} layout preset ${name}`,
+        'success',
+      );
     } catch (error) {
       this.fail(error);
     }
@@ -577,27 +602,18 @@ export class LayoutsTab {
     return files;
   }
 
-  /** Saves the look in place of the parts `stored` has. */
+  /**
+   * Saves the look in place of the parts `stored` has, in one click (the whole time line, as it
+   * is now). A built-in layout preset cannot be written to: saving then asks for a name.
+   */
   private async saveTo(stored: StoredLayoutPreset): Promise<void> {
     try {
       const now = this.nowParts();
-      let layoutPreset: LayoutPreset;
-      if (stored.layoutPreset.parts.tracks === undefined) {
-        layoutPreset = layoutPresetSavedTo(stored.layoutPreset, now, await this.packedFiles(now));
-      } else {
-        // The saved tracks come from the time line as it is now: the user chooses them again.
-        const { state } = this.config;
-        const chosen = await chooseLookToSave({
-          title: `Save to “${stored.layoutPreset.manifest.name}”`,
-          action: 'Save',
-          name: null,
-          project: state.project,
-          now,
-          context: state.editContext(),
-        });
-        if (chosen === null) return;
-        layoutPreset = layoutPresetSavedTo(stored.layoutPreset, chosen.parts, chosen.files);
-      }
+      const layoutPreset = layoutPresetSavedTo(
+        stored.layoutPreset,
+        now,
+        await this.packedFiles(now),
+      );
       await call('layoutPresets.save', { id: stored.id, layoutPreset });
       await this.config.layoutPresets.refresh();
       this.remember(

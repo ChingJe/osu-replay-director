@@ -6,12 +6,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_PRESET_TRACKS, builtinSceneChoices } from '@ord/core';
 import type { LayoutPreset, LayoutPresetParts } from '@ord/core';
-import {
-  DEFAULT_TIMELINE_RULES,
-  elementClipsOf,
-  everythingSelected,
-  layoutPresetTracksOf,
-} from '@ord/core/edit';
+import { DEFAULT_TIMELINE_RULES, elementClipsOf, layoutPresetTracksOf } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts, LayoutPresetTracks, TimelineRules } from '@ord/core/edit';
 import { newLayoutPreset } from '../src/layout-presets/layout-preset-look.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
@@ -41,12 +36,7 @@ const INPUTS = { scenes: SCENES, prefs: DEFAULT_PREFS };
 
 /** The tracks of `timeline`, all ticked, as a layout preset saves them. */
 function savedTracks(base: StudioProject, timeline = base.timeline): LayoutPresetTracks {
-  return layoutPresetTracksOf({
-    timeline,
-    selection: everythingSelected(timeline),
-    keepKeyframes: true,
-    context: newState(base).editContext(),
-  }).tracks;
+  return layoutPresetTracksOf(timeline, newState(base).editContext().frameMs);
 }
 
 /** The first element clip of `timeline` that has a box of its own. */

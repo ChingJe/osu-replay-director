@@ -1,68 +1,60 @@
 /**
- * What the look saves into a layout preset when the user chooses (`chooseLookToSave`): the parts
- * of the look as it is now, and the saved tracks of the time line for the clips ticked, worked out
- * by `layoutPresetTracksOf` and shown in the save dialog before anything is written.
+ * What the look saves into a layout preset: the parts of the look as it is now, the whole time
+ * line included, with the files they use packed (those too large only referred to, as
+ * `layoutPresetAssets` plans). The save dialog (`chooseLookToSave`) asks for a name and the parts
+ * to leave out, if any.
  */
 
-import type { LayoutPresetAsset, LayoutPresetParts } from '@ord/core';
-import { layoutPresetTracksOf, savableTree } from '@ord/core/edit';
-import type { EditContext } from '@ord/core/edit';
+import type { LayoutPresetAsset, LayoutPresetPart, LayoutPresetParts } from '@ord/core';
 import { layoutPresetAssets, refreshAssets } from '../assets/asset-catalogue.ts';
-import type { StudioProject } from '../project/project.ts';
-import { packBlocks } from '../assets/pack-model.ts';
-import { orderedParts } from '../layout-presets/layout-preset-look.ts';
+import { orderedParts, newLayoutPreset } from '../layout-presets/layout-preset-look.ts';
 import { askSaveLayoutPreset } from './save-dialog.ts';
-import type { SavePreview, SaveSelection } from './save-dialog.ts';
+import type { SavePreview } from './save-dialog.ts';
 
 /** What the user chose to save, ready to be put in a layout preset. */
 export interface LookToSave {
-  /** The name typed; empty when the dialog did not ask for one. */
   name: string;
   parts: LayoutPresetParts;
   files: LayoutPresetAsset[];
 }
 
-/**
- * Works out what saving `choice` makes of `now` (the look as it is): the parts, the files they
- * name, and what the dialog tells of it; `problem` says why it cannot be saved.
- */
+/** `now` without the parts not in `chosen`. */
+function onlyParts(
+  now: Readonly<LayoutPresetParts>,
+  chosen: readonly LayoutPresetPart[],
+): LayoutPresetParts {
+  return orderedParts(
+    Object.fromEntries(
+      Object.entries(now).filter(([part]) => chosen.includes(part as LayoutPresetPart)),
+    ),
+  );
+}
+
+/** What saving `chosen` of `now` makes: the parts, the files they name and what the dialog tells of it. */
 function worked(
-  project: Pick<StudioProject, 'timeline'>,
-  now: LayoutPresetParts,
-  context: EditContext,
-  choice: SaveSelection,
+  now: Readonly<LayoutPresetParts>,
+  chosen: readonly LayoutPresetPart[],
   catalogue: Parameters<typeof layoutPresetAssets>[1],
 ): { preview: SavePreview; parts: LayoutPresetParts | null; files: LayoutPresetAsset[] } {
-  const none = { dissolved: [], droppedLinks: 0, files: [] };
-  const saved = layoutPresetTracksOf({
-    timeline: project.timeline,
-    selection: choice.selection,
-    keepKeyframes: choice.keepKeyframes,
-    context,
-  });
-  const parts = orderedParts({ ...now, tracks: saved.tracks });
-  const files = layoutPresetAssets(parts, catalogue, choice.unpacked);
+  const parts = onlyParts(now, chosen);
+  const tracks = [...(parts.tracks?.video ?? []), ...(parts.tracks?.audio ?? [])].flatMap(
+    (track) => ('clips' in track ? [track] : []),
+  );
+  const counts = {
+    tracks: tracks.length,
+    clips: tracks.reduce((sum, track) => sum + track.clips.length, 0),
+  };
+  const files = layoutPresetAssets(parts, catalogue);
   if (files === null) {
     const problem =
       'A file of the look is not in the library any more; choose it again, or remove the clip that uses it.';
-    return { preview: { problem, ...none }, parts: null, files: [] };
+    return { preview: { problem, ...counts, files: [] }, parts: null, files: [] };
   }
   return {
     preview: {
       problem: null,
-      dissolved: saved.dissolved.map((group) => group.name),
-      droppedLinks: saved.droppedLinks,
-      files: files.map(({ sha256, name, bytes, packed }) => ({
-        sha256,
-        name,
-        bytes,
-        packed,
-        block:
-          packBlocks(
-            files,
-            new Set(files.filter((file) => file.packed).map((file) => file.sha256)),
-          ).get(sha256) ?? null,
-      })),
+      ...counts,
+      files: files.map(({ name, bytes, packed }) => ({ name, bytes, packed })),
     },
     parts,
     files,
@@ -70,29 +62,24 @@ function worked(
 }
 
 /**
- * Asks what to save (`now`: the parts of the look as it is, the tracks of the project replaced by
- * the choice); resolves to it, or null when the dialog was closed. `name` is the
- * layout preset's name to suggest, null for a layout preset that has its own.
+ * Asks for the name to save `now` (the parts of the look as it is) under; resolves to what to
+ * save, or null when the dialog was closed. `replaces` says whether a layout preset of the
+ * user's has a name (the dialog then offers Replace).
  */
 export async function chooseLookToSave(input: {
-  title: string;
-  action: string;
-  name: string | null;
-  project: Pick<StudioProject, 'timeline'>;
   now: LayoutPresetParts;
-  context: EditContext;
+  appVersion: string;
+  replaces(name: string): boolean;
 }): Promise<LookToSave | null> {
-  const { project, now, context } = input;
+  const { now } = input;
   const catalogue = await refreshAssets();
   const choice = await askSaveLayoutPreset({
-    title: input.title,
-    action: input.action,
-    name: input.name,
-    entries: savableTree(project.timeline),
-    preview: (picked) => worked(project, now, context, picked, catalogue).preview,
+    draft: newLayoutPreset('', now, input.appVersion, null),
+    replaces: input.replaces,
+    preview: (chosen) => worked(now, chosen, catalogue).preview,
   });
   if (choice === null) return null;
-  const result = worked(project, now, context, choice, catalogue);
+  const result = worked(now, choice.parts, catalogue);
   if (result.parts === null) return null;
   return { name: choice.name, parts: result.parts, files: result.files };
 }

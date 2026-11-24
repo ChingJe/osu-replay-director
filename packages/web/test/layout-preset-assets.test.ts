@@ -6,7 +6,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { checkLayoutPreset } from '@ord/core';
 import type { AssetInfo } from '@ord/core';
-import { everythingSelected, layoutPresetTracksOf } from '@ord/core/edit';
+import { layoutPresetTracksOf } from '@ord/core/edit';
 import { newLayoutPreset, layoutPresetSavedTo } from '../src/layout-presets/layout-preset-look.ts';
 import { editContext, newTimeline, withElement } from './project-fixtures.ts';
 
@@ -28,12 +28,7 @@ const LIBRARY = new Map([[PICTURE.sha256, PICTURE]]);
 function tracksOf(withPicture: boolean) {
   const base = newTimeline();
   const timeline = withPicture ? withElement(base, 'image', PICTURE.sha256).timeline : base;
-  return layoutPresetTracksOf({
-    timeline,
-    selection: everythingSelected(timeline),
-    keepKeyframes: true,
-    context: editContext(),
-  }).tracks;
+  return layoutPresetTracksOf(timeline, editContext().frameMs);
 }
 
 describe('the files of the tracks of a layout preset', () => {

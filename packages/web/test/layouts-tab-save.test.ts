@@ -1,0 +1,177 @@
+/**
+ * Saving and applying from the Layouts tab: a name a layout preset of the user's has replaces it
+ * (it keeps its id), saving to one is one click and saves the whole time line as it is, and
+ * applying one to a project whose clips were cut keeps their times.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { BUILTIN_LAYOUT_PRESETS, DEFAULT_PRESET_TRACKS, builtinSceneChoices } from '@ord/core';
+import type { LayoutPreset, StoredLayoutPreset } from '@ord/core';
+import type { ElementClip } from '@ord/core/edit';
+import { LayoutPresetLibrary } from '../src/layout-presets/layout-preset-library.ts';
+import { newLayoutPreset } from '../src/layout-presets/layout-preset-look.ts';
+import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
+import { LayoutsTab } from '../src/studio/layouts-tab.ts';
+import { loadProject, newState, projectMemory } from './project-fixtures.ts';
+
+const asks = vi.hoisted(() => ({
+  save: vi.fn<(input: { replaces(name: string): boolean }) => Promise<unknown>>(),
+}));
+
+vi.mock('../src/layout-presets-ui/save-look.ts', () => ({ chooseLookToSave: asks.save }));
+
+const SCENES = builtinSceneChoices();
+
+interface Saved {
+  id: string | null;
+  layoutPreset: LayoutPreset;
+}
+
+/** The main process: keeps what `layoutPresets.save` is asked, and answers the other calls with nothing. */
+function page(saved: Saved[]): void {
+  const ord = {
+    invoke: async (channel: string, request: Saved) => {
+      if (channel === 'layoutPresets.save') {
+        saved.push(request);
+        return {
+          ok: true,
+          value: { id: request.id ?? 'new-1', modifiedAt: 0, layoutPreset: request.layoutPreset },
+        };
+      }
+      if (channel === 'app.info') return { ok: true, value: { version: '1.2.3' } };
+      if (channel === 'assets.list') return { ok: true, value: [] };
+      return { ok: true, value: [] };
+    },
+    on: () => () => {},
+  };
+  (globalThis as unknown as { window: unknown }).window = { ord, addEventListener: () => {} };
+}
+
+function stored(id: string, name: string, parts: LayoutPreset['parts']): StoredLayoutPreset {
+  const layoutPreset = newLayoutPreset(name, parts, '1.0.0', null);
+  layoutPreset.manifest.author = 'Ann';
+  layoutPreset.manifest.description = 'Mine';
+  return { id, modifiedAt: 0, layoutPreset };
+}
+
+function setup(presets: StoredLayoutPreset[]) {
+  const saved: Saved[] = [];
+  page(saved);
+  const toast = vi.fn();
+  const layoutPresets = new LayoutPresetLibrary();
+  layoutPresets.layoutPresets = presets;
+  layoutPresets.refresh = async () => {};
+  const state = newState(loadProject('replay:1', SCENES, projectMemory()));
+  const tab = new LayoutsTab({
+    state,
+    bins: { isOpen: () => true, setOpen: () => {} },
+    layoutPresets,
+    prefs: () => DEFAULT_PREFS,
+    applyPrefs: () => {},
+    toast,
+    changed: () => {},
+  }) as unknown as {
+    saveAsNew(): Promise<void>;
+    saveTo(stored: StoredLayoutPreset): Promise<void>;
+    applyLayoutPreset(stored: StoredLayoutPreset): Promise<void>;
+  };
+  return { tab, saved, toast, state };
+}
+
+beforeEach(() => {
+  asks.save.mockReset();
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  delete (globalThis as unknown as { window?: unknown }).window;
+});
+
+describe('saving the look as a new layout preset', () => {
+  it('replaces the layout preset that has the name (case and spaces do not count), keeping its id', async () => {
+    const mine = stored('7', 'Channel look', { tracks: DEFAULT_PRESET_TRACKS });
+    const { tab, saved, toast, state } = setup([mine, stored('8', 'Other', {})]);
+    let asked: ((name: string) => boolean) | null = null;
+    asks.save.mockImplementation(async (input) => {
+      asked = input.replaces;
+      return { name: 'channel LOOK', parts: { tracks: DEFAULT_PRESET_TRACKS }, files: [] };
+    });
+    await tab.saveAsNew();
+    // The dialog is told which names replace: the user's, not the built-in ones.
+    expect(asked!('CHANNEL look ')).toBe(true);
+    expect(asked!('Other')).toBe(true);
+    expect(asked!('Showcase')).toBe(false);
+    expect(asked!('')).toBe(false);
+    expect(saved).toHaveLength(1);
+    expect(saved[0]!.id).toBe('7');
+    expect(saved[0]!.layoutPreset.manifest.name).toBe('channel LOOK');
+    expect(saved[0]!.layoutPreset.manifest.author).toBe('Ann');
+    expect(saved[0]!.layoutPreset.manifest.description).toBe('Mine');
+    expect(toast.mock.calls[0]![0]).toBe('Replaced layout preset channel LOOK');
+    expect(state.project.layoutPresetId).toBe('layoutPreset:7');
+  });
+
+  it('makes a new layout preset for a name nobody has, also when a built-in one has it', async () => {
+    const { tab, saved, toast } = setup([stored('7', 'Channel look', {})]);
+    asks.save.mockResolvedValue({
+      name: BUILTIN_LAYOUT_PRESETS[0]!.name,
+      parts: { tracks: DEFAULT_PRESET_TRACKS },
+      files: [],
+    });
+    await tab.saveAsNew();
+    expect(saved[0]!.id).toBeNull();
+    expect(toast.mock.calls[0]![0]).toBe(`Saved layout preset ${BUILTIN_LAYOUT_PRESETS[0]!.name}`);
+  });
+});
+
+describe('saving to a layout preset', () => {
+  it('is one click: no dialog, the whole time line, and only the parts it had', async () => {
+    const mine = stored('7', 'Channel look', { tracks: DEFAULT_PRESET_TRACKS });
+    const { tab, saved, state } = setup([mine]);
+    // The user cut a HUD clip in two and turned a track's eye off.
+    const track = state.project.timeline.video.find((entry) =>
+      entry.clips.some((clip) => clip.kind === 'element' && clip.type === 'pp'),
+    )!;
+    const timeline = structuredClone(state.project.timeline);
+    const edited = timeline.video.find((entry) => entry.id === track.id)!;
+    const first = edited.clips[0] as ElementClip;
+    const second = structuredClone(first);
+    second.id = 'pp-cut';
+    first.duration = 4000;
+    second.start = first.start + 5000;
+    second.duration = 3000;
+    edited.clips.push(second);
+    edited.disabled = true;
+    state.commit({ timeline }, 'cut');
+    await tab.saveTo(mine);
+    expect(asks.save).not.toHaveBeenCalled();
+    expect(saved).toHaveLength(1);
+    expect(saved[0]!.id).toBe('7');
+    expect(Object.keys(saved[0]!.layoutPreset.parts)).toEqual(['tracks']);
+    const out = saved[0]!.layoutPreset.parts.tracks!.video.find(
+      (entry) => 'id' in entry && entry.id === track.id,
+    )!;
+    expect(out).toMatchObject({ disabled: true });
+    expect('clips' in out ? out.clips.map((clip) => clip.id) : []).toEqual(['pp-1', 'pp-cut']);
+  });
+});
+
+describe('applying a layout preset to a project', () => {
+  it('keeps the times of the clips the user cut and says what it did', async () => {
+    const preset = BUILTIN_LAYOUT_PRESETS.find((entry) => entry.id === 'builtin:showcase')!;
+    const mine = stored('7', 'Showcase copy', { tracks: preset.parts.tracks });
+    const { tab, state, toast } = setup([mine]);
+    const timeline = structuredClone(state.project.timeline);
+    const pp = timeline.video.find((entry) => entry.id === 'pp')!;
+    const clip = pp.clips[0] as ElementClip;
+    clip.start += 1000;
+    clip.duration = 3000;
+    state.commit({ timeline }, 'trim');
+    const before = state.project.timeline.video.find((entry) => entry.id === 'pp')!.clips;
+    await tab.applyLayoutPreset(mine);
+    const after = state.project.timeline.video.find((entry) => entry.id === 'pp')!.clips;
+    expect(after.map((c) => [c.id, c.start])).toEqual(before.map((c) => [c.id, c.start]));
+    expect((after[0] as ElementClip).duration).toBe(3000);
+    expect(String(toast.mock.calls[0]![0])).toMatch(/^Applied Showcase copy/);
+  });
+});

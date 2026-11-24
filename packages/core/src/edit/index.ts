@@ -20,7 +20,6 @@ export {
   linkedVideoOf,
 } from './element-look.ts';
 export type { ElementLook } from './element-look.ts';
-export { layLayoutPresetTracks } from './preset-tracks-place.ts';
 export { applyLayoutPresetTracks } from './preset-tracks-apply.ts';
 export type { AppliedTracks } from './preset-tracks-apply.ts';
 export { timelineStructure } from './preset-tracks.ts';
