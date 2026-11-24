@@ -4,7 +4,7 @@
  * drawing, so that the parts read plain values.
  */
 
-import type { SceneData } from '@ord/core';
+import type { LayoutRect, SceneData } from '@ord/core';
 import type { PlayFacts } from '@ord/core/edit';
 import type { FileChooser } from '../../ui/options-form.ts';
 import type { SkinDefaults } from '../../project/skin-gameplay.ts';
@@ -33,6 +33,8 @@ export interface PanelContext {
   readonly files: FileChooser;
   /** What the style picker has folded. */
   readonly styleFolds: StyleFolds;
+  /** The boxes the elements are drawn in now, by look key (the playfield's under `playfield`), reference pixels. */
+  readonly boxes: ReadonlyMap<string, LayoutRect>;
   /** The play's scene data, once the preview has it; null before (the cards' tiles show a made-up play then). */
   readonly sceneData: SceneData | null;
   /** The acronyms of the replay's mods (a leaderboard's "Same as replay"). */

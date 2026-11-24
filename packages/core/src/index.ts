@@ -211,7 +211,9 @@ export { isLeaderboardFilterKey } from './style-pack/leaderboard-filter-options.
 export * from './scenes/scene-data.ts';
 export { scenePictureUrls } from './scenes/scene-pictures.ts';
 export {
+  ANCHORS,
   LAYOUT_RECT_LIMITS,
+  MIN_BOX_SIDE,
   REFERENCE_FRAME,
   referenceScale,
   toFrameRect,

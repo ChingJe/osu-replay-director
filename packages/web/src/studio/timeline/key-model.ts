@@ -9,12 +9,19 @@ import type {
   Animated,
   ClipPlace,
   EditTimeline,
+  ElementClip,
   Keyframe,
   KeyframeAction,
   TimelineEdit,
   TransformProperty,
   VideoTrack,
 } from '@ord/core/edit';
+
+/** The element clip `id` of `timeline`; undefined for another clip or none. */
+export function elementClipOf(timeline: Readonly<EditTimeline>, id: string): ElementClip | undefined {
+  const clip = placesOf(timeline).get(id)?.clip;
+  return clip?.kind === 'element' ? clip : undefined;
+}
 
 /** Keyframe times closer than this (ms) are the same instant. */
 export const KEY_EPSILON = 1e-6;

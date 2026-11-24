@@ -295,6 +295,7 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
       setOpen: (key, open) => layout.setStyleFoldOpen(key, open),
     },
     replayMods: () => config.parts().rules.mods.map((mod) => mod.acronym),
+    boxes: () => preview.boxes(),
     sceneData: () => preview.sceneData(),
     playhead: () => playhead.time,
     seek: (ms) => hooks.seekVideo(ms),

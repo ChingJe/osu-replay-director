@@ -13,7 +13,7 @@ import { el } from '../../dom.ts';
 import { icon } from '../../ui/icons.ts';
 import { numberField } from '../../ui/options-form.ts';
 import { addKey, deleteKeys, selectionAt } from '../timeline/key-actions.ts';
-import { animatedOf, keyBase, neighbourKeyTime, CLIP_PROPERTIES } from '../timeline/key-model.ts';
+import { animatedOf, keyBase, neighbourKeyTime } from '../timeline/key-model.ts';
 import type { KeyOwner, KeyProperty } from '../timeline/key-model.ts';
 import type { PanelContext } from './context.ts';
 
@@ -186,21 +186,31 @@ function keyControls(
  * The row of `property` of `owner`: its name, the keyframe controls and one field for each
  * number of its value at the playhead. `name` is what the history calls the owner.
  */
-function propertyRow(
+export function propertyRow(
   ctx: PanelContext,
   owner: KeyOwner,
   property: KeyProperty,
   name: string,
+  /**
+   * Where the clip's box starts (reference pixels): the Position row shows the box's top-left
+   * corner plus the clip's offset, while what is stored (and keyed) stays the offset.
+   */
+  origin: Readonly<Vec2> = [0, 0],
 ): HTMLElement {
   const { state } = ctx;
   const definition = DEFINITIONS[property];
   const animated = animatedOf(state.timeline, owner, property);
   const label = LABELS[property];
   const rel = ctx.playhead - keyBase(state.timeline, owner);
-  const shown = animated === null ? [] : definition.read(animated as never, rel);
+  // The offset of a position is shown from the box's corner; the other properties have none.
+  const shift = (values: readonly number[], sign: 1 | -1): number[] =>
+    property === 'position'
+      ? values.map((value, index) => round(value + sign * origin[index]!))
+      : [...values];
+  const shown = animated === null ? [] : shift(definition.read(animated as never, rel), 1);
   const history = `${label} of ${name}`;
   const edit = (values: readonly number[]): TimelineEdit =>
-    setEdit(owner, property, ctx.playheadNow(), definition.write(values));
+    setEdit(owner, property, ctx.playheadNow(), definition.write(shift(values, -1)));
   /**
    * The value's numbers as the project has them now, at the playhead now: a field edited right
    * after another (X, then Y within one frame) builds on the one before, not on what the panel
@@ -210,9 +220,14 @@ function propertyRow(
     const current = animatedOf(state.timeline, owner, property);
     return current === null
       ? [...shown]
-      : definition.read(current as never, ctx.playheadNow() - keyBase(state.timeline, owner));
+      : shift(
+          definition.read(current as never, ctx.playheadNow() - keyBase(state.timeline, owner)),
+          1,
+        );
   };
   const fields = definition.fields.map((field, index) => {
+    const low = property === 'position' ? field.min + origin[index]! : field.min;
+    const high = property === 'position' ? field.max + origin[index]! : field.max;
     return numberField({
       value: shown[index] ?? 0,
       name: `prop-${property}${field.name === '' ? '' : `-${field.name}`}`,
@@ -220,8 +235,8 @@ function propertyRow(
       ...(field.unit === undefined ? {} : { unit: field.unit }),
       scrub: {
         perPixel: field.perPixel,
-        min: field.min,
-        max: field.max,
+        min: low,
+        max: high,
         decimals: field.decimals,
         live: (value) => {
           const next = valuesNow();
@@ -235,7 +250,7 @@ function propertyRow(
       },
       onCommit: (value) => {
         const next = valuesNow();
-        next[index] = Math.min(field.max, Math.max(field.min, value));
+        next[index] = Math.min(high, Math.max(low, value));
         state.edit(edit(next));
       },
     });
@@ -255,9 +270,4 @@ function propertyRow(
     ],
   );
   return row;
-}
-
-/** The rows of a video clip's animated properties. */
-export function clipPropertyRows(ctx: PanelContext, clip: string, name: string): HTMLElement[] {
-  return CLIP_PROPERTIES.map(({ id }) => propertyRow(ctx, { id: clip }, id, name));
 }

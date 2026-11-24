@@ -40,8 +40,8 @@ import type { PanelContext } from './context.ts';
 import { elementSourceRows, playfieldSourceRows } from './clip-replay.ts';
 import { curveRows } from './curve-rows.ts';
 import { styleRows } from './element-rows.ts';
-import { actions, button, head, note, section } from './parts.ts';
-import { clipPropertyRows } from './property-row.ts';
+import { actions, button, head, note } from './parts.ts';
+import { transformRows } from './transform-rows.ts';
 
 /** What the panel's head calls a clip: a card clip says which card. */
 function headKind(place: ClipPlace): string {
@@ -334,7 +334,7 @@ export function clipPanel(ctx: PanelContext, clipId: string): HTMLElement[] {
   else rows.push(...audioRows(ctx, place, media));
   rows.push(...linkRows(ctx, clipId));
   if (place.kind === 'video') {
-    rows.push(section('Transform'), ...clipPropertyRows(ctx, clipId, name), ...curveRows(ctx));
+    rows.push(...transformRows(ctx, place.clip as VideoClip, name), ...curveRows(ctx));
   }
   rows.push(
     actions(

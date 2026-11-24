@@ -31,6 +31,9 @@ export const LAYOUT_RECT_LIMITS = Object.freeze({
   size: { min: 1, max: 100_000 },
 });
 
+/** The smallest side an edit gives a box, reference pixels. */
+export const MIN_BOX_SIDE = 8;
+
 /** Output pixels per reference pixel in a frame `frameHeight` pixels high. */
 export function referenceScale(frameHeight: number): number {
   return frameHeight / REFERENCE_FRAME.height;

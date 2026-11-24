@@ -6,7 +6,7 @@
  */
 
 import type { LayoutRect } from '../../layout/resolution.ts';
-import { ANCHORS, LAYOUT_RECT_LIMITS } from '../../layout/resolution.ts';
+import { ANCHORS, LAYOUT_RECT_LIMITS, MIN_BOX_SIDE } from '../../layout/resolution.ts';
 import type { Anchor } from '../../layout/resolution.ts';
 import type { ElementClip, Vec2 } from '../edit-timeline.ts';
 import { restingTransform } from '../element-tracks.ts';
@@ -15,9 +15,6 @@ import { clipName, listed, placeOf, quoted, refuse, touch } from './draft.ts';
 import type { Draft } from './draft.ts';
 import type { Outcome } from './outcome.ts';
 import type { TimelineEdit } from './timeline-edit.ts';
-
-/** The smallest a box is made by an edit (reference pixels): a box of a pixel is not a thing to hold. */
-export const MIN_BOX_SIDE = 8;
 
 /** What a step is called after the clips it changes: the clip's name, or the count. */
 function subject(draft: Draft, ids: readonly string[]): string {

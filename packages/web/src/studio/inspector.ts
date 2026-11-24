@@ -5,8 +5,8 @@
  * and keyframes. Every change is one step of the studio's history.
  */
 
-import type { SceneData } from '@ord/core';
-import { isWholeLink } from '@ord/core/edit';
+import type { LayoutRect, SceneData } from '@ord/core';
+import { elementLookKey, isWholeLink } from '@ord/core/edit';
 import type { PlayFacts } from '@ord/core/edit';
 import { assetsVersion } from '../assets/asset-catalogue.ts';
 import { el } from '../dom.ts';
@@ -16,6 +16,7 @@ import type { FileChooser } from '../ui/options-form.ts';
 import type { StudioState } from '../project/studio-state.ts';
 import { isScrubbing } from '../ui/number-scrub.ts';
 import type { KeyController } from './timeline/key-controller.ts';
+import { elementClipOf } from './timeline/key-model.ts';
 import { clipPanel } from './panel/clip-panel.ts';
 import type { PanelContext } from './panel/context.ts';
 import { keepTyping } from './keep-typing.ts';
@@ -37,6 +38,8 @@ export interface InspectorConfig {
   readonly styleFolds: StyleFolds;
   /** The acronyms of the replay's mods. */
   replayMods(): readonly string[];
+  /** The boxes the elements are drawn in now (see `PlanInput.resolvedRects`). */
+  boxes(): ReadonlyMap<string, LayoutRect>;
   /** The play's scene data, once the preview has it. */
   sceneData(): SceneData | null;
   /** The playhead, video ms. */
@@ -89,6 +92,9 @@ export class Inspector {
     const { state } = this.config;
     // The playhead matters where values are read at it: the transform of a clip.
     const valued = state.clip !== null;
+    // Where the elements are drawn changes what Position and Size show (a skin loads, a style changes).
+    const boxes = this.config.boxes();
+    const drawn = valued ? boxes.get(this.drawnKey()) : undefined;
     return [
       state.settled,
       state.selected,
@@ -97,6 +103,10 @@ export class Inspector {
       state.project.inOut,
       valued ? Math.round(this.config.playhead() / this.config.frameMs()) : null,
       this.config.keys().selection,
+      drawn?.x,
+      drawn?.y,
+      drawn?.width,
+      drawn?.height,
       assetsVersion(),
       installedPacks(),
       // The project panel's Skin & gameplay section, and the settings it resets to.
@@ -137,6 +147,13 @@ export class Inspector {
     if (typing !== null) keepTyping(typing, this.body);
   }
 
+  /** The look key of the selected element clip, `playfield` for another clip. */
+  private drawnKey(): string {
+    const { state } = this.config;
+    const clip = state.clip === null ? undefined : elementClipOf(state.timeline, state.clip);
+    return clip === undefined ? 'playfield' : elementLookKey(clip);
+  }
+
   /** What the timeline's panels read of the studio now. */
   private context(): PanelContext {
     const { state } = this.config;
@@ -153,6 +170,7 @@ export class Inspector {
       files: this.config.files,
       styleFolds: this.config.styleFolds,
       replayMods: this.config.replayMods(),
+      boxes: this.config.boxes(),
       sceneData: this.config.sceneData(),
       reveal: (id) => this.config.reveal(id),
       refreshFiles: () => this.config.refreshFiles(),
