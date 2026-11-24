@@ -38,13 +38,7 @@ import type {
   MotionBlurSettings,
   SceneData,
 } from '@ord/core';
-import {
-  FramePlanner,
-  MEDIA_ELEMENT_TYPES,
-  clipLayers,
-  elementClipFile,
-  lookKey,
-} from '@ord/core/edit';
+import { FramePlanner, clipLayers, elementClipFile, lookKey } from '@ord/core/edit';
 import type { FramePlan } from '@ord/core/edit';
 import type { EditTimeline, Layer, PlanInput, PlayFacts } from '@ord/core/edit';
 import { playedBeatmapColours } from '../playback/beatmap-overrides.ts';
@@ -56,6 +50,7 @@ import { loadHudFont } from '../render/hud/font.ts';
 import { describeStyleWarning } from '../render/hud/hud.ts';
 import type { ElementLayers } from '../render/hud/element-layers.ts';
 import { styleDefaultBox } from '../render/hud/hud-styles.ts';
+import { mediaSources } from './clip-media.ts';
 import { MissingPicture, windowAssetMedia } from '../render/media/asset-media.ts';
 import type { MediaNeed } from '../render/media/asset-media.ts';
 import { GameRenderer } from '../render/renderer.ts';
@@ -342,21 +337,6 @@ export class PlanRenderer {
     // The parts let go of the pictures and videos they hold.
     this.elements.destroy();
   }
-}
-
-/** The file and looping of each picture and video clip of `timeline`, by clip id. */
-function mediaSources(
-  timeline: EditTimeline,
-): ReadonlyMap<string, Pick<MediaNeed, 'file' | 'loop'>> {
-  const sources = new Map<string, Pick<MediaNeed, 'file' | 'loop'>>();
-  for (const track of timeline.video) {
-    for (const clip of track.clips) {
-      if (clip.kind !== 'element' || !MEDIA_ELEMENT_TYPES.includes(clip.type)) continue;
-      const file = elementClipFile(clip, currentStyles());
-      if (file !== null) sources.set(clip.id, { file, loop: clip.options.loop === true });
-    }
-  }
-  return sources;
 }
 
 /** A playback of `play` on its own manual clock, drawing with `game`'s shot `index`. */

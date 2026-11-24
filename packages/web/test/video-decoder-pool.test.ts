@@ -193,6 +193,21 @@ describe('videos and their decoders', () => {
     media.releaseVideo(b, false);
   });
 
+  it('decode and pin every frame asked for in one call, of one file too', async () => {
+    const { backend } = countingBackend();
+    const media = new AssetMedia(NO_PICTURES, 16 * 8 * 4 * 2, backend, new DecoderPool(() => 1e9));
+    const a = media.useVideo(A, false);
+    await a.loaded;
+    // The two times are two frames of one file (a frame with subframes, or two clips of the file).
+    await media.prepare([...needs(A, [0]), ...needs(A, [200])]);
+    // Past the budget of two frames nothing was let go: both frames are there.
+    expect(a.textureAt(0, false)).not.toBeNull();
+    expect(a.textureAt(200, false)).not.toBeNull();
+    expect(label(a.textureAt(0, false))).toBe('frame 0');
+    expect(label(a.textureAt(200, false))).toBe(`frame ${Math.floor(200 / 40)}`);
+    media.releaseVideo(a, false);
+  });
+
   it('open a decoder for the first frame asked for, not when loaded', async () => {
     const { backend, count } = countingBackend();
     const media = new AssetMedia(NO_PICTURES, 1e6, backend, new DecoderPool(() => 1e9));
