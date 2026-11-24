@@ -9,7 +9,8 @@ export interface SegmentedConfig<T extends string> {
   /** Accessible name of the group. */
   readonly label: string;
   readonly options: readonly { readonly value: T; readonly label: string }[];
-  readonly value: T;
+  /** The option selected; null selects none (a value that differs between the things shown). */
+  readonly value: T | null;
   /** Value for automated tests (`data-segmented`). */
   readonly name: string;
   onChange(value: T): void;
@@ -19,7 +20,7 @@ export class Segmented<T extends string> {
   readonly element: HTMLElement;
   private readonly buttons: HTMLButtonElement[];
   private readonly values: readonly T[];
-  private current: T;
+  private current: T | null;
 
   constructor(config: SegmentedConfig<T>) {
     this.current = config.value;
@@ -46,7 +47,7 @@ export class Segmented<T extends string> {
       // Keeps the player's arrow keys from seeking as well.
       event.stopPropagation();
       const step = event.key === 'ArrowRight' ? 1 : -1;
-      const index = this.values.indexOf(this.current);
+      const index = this.current === null ? -1 : this.values.indexOf(this.current);
       const next = this.values[Math.min(this.values.length - 1, Math.max(0, index + step))]!;
       this.pick(next, config.onChange);
       this.buttons[this.values.indexOf(next)]?.focus();
@@ -55,7 +56,7 @@ export class Segmented<T extends string> {
   }
 
   /** Sets the value without calling `onChange`. */
-  setValue(value: T): void {
+  setValue(value: T | null): void {
     this.current = value;
     this.render();
   }
@@ -72,7 +73,7 @@ export class Segmented<T extends string> {
       const checked = this.values[index] === this.current;
       button.setAttribute('aria-checked', String(checked));
       // Roving focus: only the checked option is a tab stop.
-      button.tabIndex = checked ? 0 : -1;
+      button.tabIndex = checked || (this.current === null && index === 0) ? 0 : -1;
     });
   }
 }

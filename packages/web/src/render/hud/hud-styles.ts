@@ -283,5 +283,7 @@ export function boxOnStyleChange(
  * sizes uniformly is drawn in the smaller of the two ratios.
  */
 export function sizeKeepsAspect(type: ElementClipType, styleId: string): boolean {
-  return ELEMENT_TYPE_INFO[type].sizing === 'uniform' || hudStyleOf(styleId)?.placement === 'anchored';
+  return (
+    ELEMENT_TYPE_INFO[type].sizing === 'uniform' || hudStyleOf(styleId)?.placement === 'anchored'
+  );
 }

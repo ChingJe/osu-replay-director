@@ -64,10 +64,11 @@ export function transformHeading(
   reset.addEventListener('click', () => {
     void ctx.state.edit({ op: 'resetTransform', clips: [...clips] });
   });
-  return el('div', { class: 'studio-sec studio-sec--tools', attrs: { 'data-studio': 'transform' } }, [
-    el('span', { text: 'Transform' }),
-    reset,
-  ]);
+  return el(
+    'div',
+    { class: 'studio-sec studio-sec--tools', attrs: { 'data-studio': 'transform' } },
+    [el('span', { text: 'Transform' }), reset],
+  );
 }
 
 /** A row without keyframes: the label, an empty place where the keyframe buttons are, and the control. */
@@ -115,7 +116,10 @@ function sizeRow(ctx: PanelContext, clip: Readonly<ElementClip>, name: string): 
   const row = plainRow(
     'Size',
     'size',
-    el('div', { class: 'studio-fields studio-fields--2' }, [field('width', 'W'), field('height', 'H')]),
+    el('div', { class: 'studio-fields studio-fields--2' }, [
+      field('width', 'W'),
+      field('height', 'H'),
+    ]),
   );
   if (box === null) {
     row.inert = true;
@@ -144,7 +148,11 @@ function anchorRow(ctx: PanelContext, clip: Readonly<ElementClip>): HTMLElement 
 }
 
 /** The Transform section of the video clip `clip`: its heading and rows. */
-export function transformRows(ctx: PanelContext, clip: Readonly<VideoClip>, name: string): HTMLElement[] {
+export function transformRows(
+  ctx: PanelContext,
+  clip: Readonly<VideoClip>,
+  name: string,
+): HTMLElement[] {
   const owner = { id: clip.id };
   const element = clip.kind === 'element' ? clip : null;
   const box = element === null ? null : boxOfElement(ctx, element);

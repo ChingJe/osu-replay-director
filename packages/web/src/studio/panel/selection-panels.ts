@@ -13,6 +13,8 @@ import { formatLength, formatTenths } from '../../ui/time-format.ts';
 import { groupSelection } from '../timeline/actions.ts';
 import { trackLabel } from '../timeline/model.ts';
 import type { PanelContext } from './context.ts';
+import { styleRows } from './element-rows.ts';
+import { transformHeading } from './transform-rows.ts';
 import { actions, button, head, infoRow, withTip } from './parts.ts';
 
 /** Several clips selected (Ctrl+click): who they are, and what can be done to all of them. */
@@ -24,6 +26,22 @@ export function multiPanel(ctx: PanelContext, clips: readonly string[]): HTMLEle
     return place === undefined ? [] : [place];
   });
   const rows: HTMLElement[] = [head('Selection', `${found.length} items`)];
+  // Element clips of one type: their style and options are changed together (one step).
+  const elements = found.flatMap((place) => (place.clip.kind === 'element' ? [place.clip] : []));
+  if (elements.length === found.length && elements.every((c) => c.type === elements[0]!.type)) {
+    rows.push(...styleRows(state, elements, ctx.files, ctx.styleFolds, ctx.replayMods, true));
+  }
+  // Reset reaches every clip that has a transform; its values are not edited for several at once.
+  const moved = found.filter((place) => 'transform' in place.clip);
+  if (moved.length > 0) {
+    rows.push(
+      transformHeading(
+        ctx,
+        moved.map((place) => place.clip.id),
+        'Reset the transform of every selected picture to its default place',
+      ),
+    );
+  }
   for (const place of found) {
     rows.push(
       infoRow(

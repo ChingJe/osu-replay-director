@@ -154,7 +154,7 @@ export function openExportDialog(job: ExportJob, host: ExportDialogHost): Promis
         } else {
           draft.video.encoder = {
             kind,
-            encoder: ffmpegEncoder.value,
+            encoder: ffmpegEncoder.value!,
             audioBitrate: Number(aacBitrate.value) as (typeof AAC_BITRATES)[number],
           };
         }

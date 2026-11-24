@@ -154,7 +154,10 @@ export function sizeClip(
       // Along the box's own sides: the same corner, before and after, through the way back.
       const was = apply(inverse, corner);
       const now = apply(inverse, [goes.x, goes.y]);
-      const drag = { kind: 'size', delta: [tidy(now[0] - was[0]), tidy(now[1] - was[1])] satisfies Vec2 } as const;
+      const drag = {
+        kind: 'size',
+        delta: [tidy(now[0] - was[0]), tidy(now[1] - was[1])] satisfies Vec2,
+      } as const;
       return { edit: { op: 'monitorDrag', clips: [id], at, drag }, guides };
     },
   };

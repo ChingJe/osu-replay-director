@@ -75,7 +75,8 @@ function sizeAsked(
   const { width, height } = request;
   if (width === undefined && height === undefined) refuse('Give a width or a height');
   for (const side of [width, height]) {
-    if (side !== undefined && !(Number.isFinite(side) && side > 0)) refuse('A size must be positive');
+    if (side !== undefined && !(Number.isFinite(side) && side > 0))
+      refuse('A size must be positive');
   }
   if (!keepsAspect) return [width ?? from.width, height ?? from.height];
   if (width !== undefined) return [width, (from.height * width) / from.width];

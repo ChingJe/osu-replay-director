@@ -39,9 +39,14 @@ export interface StyleSectionInput {
   readonly type: StyledType;
   /** What a pack of a type styles, for the refusal of one of another type: `combo elements`, `the Results card`. */
   readonly describeType: (type: string) => string;
-  /** The style in use, and its option values (as stored: the form resolves them). */
-  readonly styleId: string;
+  /**
+   * The style in use, and its option values (as stored: the form resolves them). Null for
+   * several clips in different styles: no tile is selected and there are no options.
+   */
+  readonly styleId: string | null;
   readonly options: OptionValues;
+  /** The options whose values differ between the clips shown (their fields are blank). */
+  readonly mixed?: ReadonlySet<string>;
   /** The styles the picker offers, built-in ones first (the application draws them) and the installed packs'. */
   readonly styles: readonly StyleDefinition[];
   readonly folds: StyleFolds;
@@ -144,7 +149,7 @@ export function stylePicker(input: StyleSectionInput): HTMLElement {
     const view = pickerView(
       builtin.map((entry) => entry.id),
       packs.map((entry) => entry.id),
-      input.styleId,
+      input.styleId ?? '',
       styleOpen,
       packsOpen,
     );
@@ -204,10 +209,11 @@ function optionSections(
   onChange: (key: string, value: OptionValue) => void,
   files: FileChooser,
   roles: RoleColours,
+  mixed: ReadonlySet<string> | undefined,
 ): HTMLElement[] {
   return optionGroups(schema, ungrouped).flatMap(([title, specs]) => [
     section(title),
-    ...optionRows(specs, values, onChange, files, schema, roles),
+    ...optionRows(specs, values, onChange, files, schema, roles, mixed),
   ]);
 }
 
@@ -259,6 +265,7 @@ function removePackRow(state: StudioState, style: StyleDefinition): HTMLElement[
  */
 export function styleDetails(input: StyleSectionInput): HTMLElement[] {
   const { styles } = input;
+  if (input.styleId === null) return [];
   const style = styles.find((entry) => entry.id === input.styleId);
   const parts: HTMLElement[] = [];
   // A style that is not installed: it is drawn in the type's default.
@@ -276,6 +283,7 @@ export function styleDetails(input: StyleSectionInput): HTMLElement[] {
         input.onOption,
         input.files,
         roleColours(input.state),
+        input.mixed,
       ),
     );
     // Every style that has options can be put back to their defaults, whoever made it.

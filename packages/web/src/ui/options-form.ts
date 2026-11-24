@@ -286,6 +286,8 @@ function control(
   files: FileChooser | null,
   roles: RoleColours,
   onChange: (value: OptionValue) => void,
+  /** The value differs between the things shown: a choice has none selected. */
+  blank = false,
 ): HTMLElement {
   const name = `option-${spec.key}`;
   switch (spec.kind) {
@@ -320,7 +322,7 @@ function control(
         name,
         small: true,
         options: COLOUR_ROLES,
-        value: custom ? 'custom' : (value as string),
+        value: blank ? null : custom ? 'custom' : (value as string),
         onChange(role) {
           // A role keeps the colour that was on show until the form is drawn again; a custom
           // colour starts as that colour too.
@@ -337,7 +339,7 @@ function control(
           label: spec.label,
           name,
           options: spec.choices,
-          value: value as string,
+          value: blank ? null : (value as string),
           onChange,
         }).element;
       }
@@ -346,7 +348,7 @@ function control(
         name,
         small: true,
         options: spec.choices,
-        value: value as string,
+        value: blank ? null : (value as string),
         onChange,
       }).element;
     case 'boolean':
@@ -403,7 +405,7 @@ function control(
           value: font,
           label: FONT_LABELS[font] ?? font,
         })),
-        value: value as string,
+        value: blank ? null : (value as string),
         onChange,
       }).element;
     case 'packFont':
@@ -415,7 +417,7 @@ function control(
           value: font,
           label: FONT_LABELS[font] ?? font,
         })),
-        value: value as string,
+        value: blank ? null : (value as string),
         onChange,
       }).element;
     case 'image':
@@ -424,11 +426,35 @@ function control(
         name,
         small: true,
         options: spec.choices.map((id) => ({ value: id, label: id })),
-        value: String(value),
+        value: blank ? null : String(value),
         onChange,
       }).element;
     case 'asset':
       return fileControl(spec, String(value), files, onChange);
+  }
+}
+
+const NO_MIXED: ReadonlySet<string> = new Set();
+
+/**
+ * Empties the parts of a control that shows no one value that the control itself does not
+ * (choices are built with none selected): text and numbers are cleared, a switch is neither on nor
+ * off and a file shows none.
+ */
+function blankControl(control: HTMLElement): void {
+  for (const input of control.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
+    'input:not([type=color]):not([type=range]), textarea',
+  )) {
+    input.value = '';
+    input.placeholder = '—';
+  }
+  for (const node of control.querySelectorAll<HTMLElement>('[role=switch]')) {
+    node.setAttribute('aria-checked', 'mixed');
+    const text = node.nextElementSibling;
+    if (text !== null) text.textContent = '—';
+  }
+  for (const node of control.querySelectorAll<HTMLElement>('.studio-file__name')) {
+    node.textContent = '—';
   }
 }
 
@@ -462,14 +488,23 @@ export function optionRows(
   all: readonly OptionSpec[] = schema,
   /** What the theme's roles stand for, for the swatch of a colour option. */
   roles: RoleColours = NO_ROLE_COLOURS,
+  /** Options that have no one value (several clips differ): the field is blank until one is set. */
+  mixed: ReadonlySet<string> = NO_MIXED,
 ): HTMLElement[] {
   return schema.map((spec) => {
-    const row = formRow(
-      spec.label,
-      control(spec, values[spec.key] ?? spec.default, files, roles, (value) =>
-        onChange(spec.key, value),
-      ),
-    );
+    const differs = mixed.has(spec.key);
+    // A text starts empty, so that leaving the blank field commits nothing.
+    const shown =
+      differs && (spec.kind === 'text' || spec.kind === 'template')
+        ? ''
+        : (values[spec.key] ?? spec.default);
+    const built = control(spec, shown, files, roles, (value) => onChange(spec.key, value), differs);
+    if (differs) blankControl(built);
+    const row = formRow(spec.label, built);
+    if (differs) {
+      row.dataset.mixed = 'true';
+      row.dataset.tip = 'The selected clips differ: setting a value sets it for all of them';
+    }
     if (spec.help !== undefined) {
       const label = row.querySelector<HTMLElement>('.studio-row__label');
       if (label !== null) {

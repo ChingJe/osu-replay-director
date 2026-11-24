@@ -71,8 +71,7 @@ export function usesOf(project: unknown, hash: string): string[] {
       if (own !== null && depth > 0) here = { ...here, label: own };
     }
     for (const [key, child] of Object.entries(record)) {
-      const part =
-        context.part === null && (key in PARTS || key === 'timeline');
+      const part = context.part === null && (key in PARTS || key === 'timeline');
       walk(child, part ? { ...here, part: key } : here, depth + 1);
     }
   };

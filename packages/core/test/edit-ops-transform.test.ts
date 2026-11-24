@@ -61,7 +61,12 @@ describe('resetTransform', () => {
     before.options = { text: 'Hi' };
     const result = ok(line(before), { op: 'resetTransform', clips: ['a'] });
     const clip = clipOf(result.timeline, 'a') as ElementClip;
-    expect(clip).toMatchObject({ name: 'Title', options: { text: 'Hi' }, start: 0, duration: 4000 });
+    expect(clip).toMatchObject({
+      name: 'Title',
+      options: { text: 'Hi' },
+      start: 0,
+      duration: 4000,
+    });
     expect(result.label).toBe('Reset transform of Title');
   });
 
@@ -238,7 +243,11 @@ describe('setAnchor', () => {
 
   it('is refused for a clip with no anchor', () => {
     expect(
-      refused(line(gameplay('p', 0, 1000, 5000)), { op: 'setAnchor', clips: ['p'], anchor: 'left' }),
+      refused(line(gameplay('p', 0, 1000, 5000)), {
+        op: 'setAnchor',
+        clips: ['p'],
+        anchor: 'left',
+      }),
     ).toMatch(/no box/);
   });
 });

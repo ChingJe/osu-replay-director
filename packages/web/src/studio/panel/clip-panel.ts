@@ -127,7 +127,7 @@ function elementRows(
     ...elementSourceRows(ctx, place),
     ...styleRows(
       state,
-      clip,
+      [clip],
       ctx.files,
       ctx.styleFolds,
       ctx.replayMods,

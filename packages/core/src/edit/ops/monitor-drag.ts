@@ -94,8 +94,7 @@ export function monitorDrag(
     dragged.push({ clip, rel: at - clip.start });
   }
   for (const entry of dragged) dragClip(draft, entry, edit.drag);
-  const what =
-    free.length === 1 ? clipName(placeOf(draft, free[0]!).clip) : `${free.length} clips`;
+  const what = free.length === 1 ? clipName(placeOf(draft, free[0]!).clip) : `${free.length} clips`;
   return {
     label: `${{ move: 'Position', scale: 'Scale', size: 'Size' }[edit.drag.kind]} of ${what}`,
     select: free,

@@ -22,7 +22,8 @@ export interface SelectConfig<T extends string> {
   /** Faint text before the value inside the button, e.g. "Speed". */
   readonly prefix?: string;
   readonly options: readonly SelectOption<T>[];
-  readonly value: T;
+  /** The option selected; null selects none (a value that differs between the things shown). */
+  readonly value: T | null;
   readonly small?: boolean;
   /** Value for automated tests (`data-select`). */
   readonly name: string;
@@ -36,7 +37,7 @@ export class Select<T extends string> {
   private readonly list: HTMLElement;
   private readonly items: HTMLButtonElement[] = [];
   private options: readonly SelectOption<T>[] = [];
-  private current: T;
+  private current: T | null;
   private readonly onChange: (value: T) => void;
   /** Ends the listeners that close the open list; null while closed. */
   private dismiss: AbortController | null = null;
@@ -89,7 +90,7 @@ export class Select<T extends string> {
     this.setOptions(config.options);
   }
 
-  get value(): T {
+  get value(): T | null {
     return this.current;
   }
 
@@ -119,14 +120,18 @@ export class Select<T extends string> {
         return item;
       }),
     );
-    if (!options.some((option) => option.value === this.current) && options[0]) {
+    if (
+      this.current !== null &&
+      !options.some((option) => option.value === this.current) &&
+      options[0]
+    ) {
       this.current = options[0].value;
     }
     this.render();
   }
 
   /** Sets the value without calling `onChange`. */
-  setValue(value: T): void {
+  setValue(value: T | null): void {
     this.current = value;
     this.render();
   }
