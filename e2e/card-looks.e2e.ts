@@ -165,8 +165,9 @@ describe('a card clip owns its look', () => {
     expect(added.styleId).toBe('builtin:results.arc');
     // Select the first half and the new card together: no tile is lit when styles differ, here
     // both are Arc, so one is.
-    await page.click(`[data-clip="${firstHalf}"]`);
-    await page.locator(`[data-clip="${added.id}"]`).click({ modifiers: ['Control'] });
+    // Alt picks the one clip (a click on a card selects what is linked to it too).
+    await page.locator(`[data-clip="${firstHalf}"]`).click({ modifiers: ['Alt'] });
+    await page.locator(`[data-clip="${added.id}"]`).click({ modifiers: ['Control', 'Alt'] });
     await page.waitForSelector('[data-studio="style-picker"]');
     expect(await page.textContent('[data-studio="inspector"]')).toContain('2 items');
     await saveShot(page, 'card-looks-two-cards');
@@ -238,6 +239,7 @@ describe('a card clip owns its look', () => {
     // The background under each card is what its new style starts with.
     const timeline = applied.project.timeline as EditTimeline;
     const pictures = timeline.video.find((track) => track.id === 'background')!.clips;
+    let checked = 0;
     for (const card of cardsOf(applied)) {
       const own = pictures.find(
         (clip) =>
@@ -246,8 +248,12 @@ describe('a card clip owns its look', () => {
           Math.abs(clip.duration - card.duration) < 1,
       );
       const wanted = sceneStyleTiming(card.styleId, [])!.background;
+      // A card put in from the Media tab has no background clip of its own.
+      if (own === undefined) continue;
       expect(own, card.id).toMatchObject({ dim: wanted.dim, blur: wanted.blur });
+      checked++;
     }
+    expect(checked).toBeGreaterThanOrEqual(3);
     // One step: an undo gives back the cards' looks and everything else.
     await page.keyboard.press('Control+KeyZ');
     const undone = await savedWhen((saved) => saved.project.layoutPresetId !== 'builtin:showcase');
@@ -267,8 +273,8 @@ describe('a card clip owns its look', () => {
         : 'builtin:playerCard.hairline';
     // Both player cards together, to another style.
     const players = cardsOf(await savedNow(), 'playerCard');
-    await page.click(`[data-clip="${players[0]!.id}"]`);
-    await page.locator(`[data-clip="${players[1]!.id}"]`).click({ modifiers: ['Control'] });
+    await page.locator(`[data-clip="${players[0]!.id}"]`).click({ modifiers: ['Alt'] });
+    await page.locator(`[data-clip="${players[1]!.id}"]`).click({ modifiers: ['Control', 'Alt'] });
     await page.waitForSelector('[data-studio="style-picker"]');
     await pickStyle(wanted);
     await savedWhen((saved) =>

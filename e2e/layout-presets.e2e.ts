@@ -422,9 +422,10 @@ describe('layout presets', () => {
     ).toEqual(savedClips.map(({ type, styleId, options }) => ({ type, styleId, options })));
     expect(job.look.theme).toEqual(imported.layoutPreset.parts.theme);
     for (const card of cardClipsOf(job.timeline)) {
-      expect({ styleId: card.styleId, options: card.options }).toEqual(
-        imported.layoutPreset.parts.scenes![card.scene]![0],
-      );
+      const saved = imported.layoutPreset.parts.scenes![card.scene]![0]!;
+      // The job's options are complete; the layout preset's only the ones it names.
+      expect(card.styleId).toBe(saved.styleId);
+      expect(card.options).toMatchObject(saved.options);
     }
     expect(job.video).toEqual(imported.layoutPreset.parts.export!.video);
   });
