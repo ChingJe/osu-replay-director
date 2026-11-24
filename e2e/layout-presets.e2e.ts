@@ -435,6 +435,31 @@ describe('layout presets', () => {
     expect(job.video).toEqual(imported.layoutPreset.parts.export!.video);
   });
 
+  it('show the Modified box for a built-in layout preset, saving as new or reverting', async () => {
+    await page.click('[data-tab="layouts"]');
+    await page.click('[data-layout-preset="builtin:showcase"]');
+    await page.waitForSelector('[data-layout-preset="builtin:showcase"][aria-pressed="true"]');
+    expect(await page.isVisible('[data-studio="modified"]')).toBe(false);
+    // Turning off a clip changes the tracks of the built-in layout preset.
+    const [pp] = await savedClipIdsOfType(page, 'pp');
+    const refused = await page.evaluate(
+      (id) => window.__ordTestEdit!({ op: 'setEnabled', clips: [id], enabled: false, alone: true }),
+      pp!,
+    );
+    expect(refused).toBeNull();
+    await page.waitForSelector('[data-studio="modified"]');
+    expect(await page.textContent('[data-studio="modified"]')).toContain('“Showcase”');
+    expect(await page.textContent('[data-studio="status"]')).toContain('Modified');
+    // A built-in layout preset cannot be written over: Save to layout preset opens Save as new.
+    await page.click('[data-studio="save-to-layout-preset"]');
+    await page.waitForSelector('dialog[data-dialog="layout-preset-save"][open]');
+    await page.click('dialog[data-dialog="layout-preset-save"] [data-action="cancel"]');
+    await page.waitForSelector('dialog[data-dialog="layout-preset-save"]', { state: 'detached' });
+    await page.click('[data-studio="revert-layout-preset"]');
+    await page.waitForSelector('[data-studio="modified"]', { state: 'detached' });
+    expect(await page.textContent('[data-studio="status"]')).not.toContain('Modified');
+  });
+
   it('refuse a broken file, writing nothing', async () => {
     const bad = path.join(launched.tempDir, 'shared', 'broken.ordlayout');
     await writeFile(bad, makeZip([{ name: '../layout-preset.json', data: '{}' }]));

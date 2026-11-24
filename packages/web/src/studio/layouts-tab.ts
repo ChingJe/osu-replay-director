@@ -297,19 +297,33 @@ export class LayoutsTab {
             })
           : null;
     const { bins } = this.config;
+    const builtin = BUILTIN_LAYOUT_PRESETS.find((entry) => entry.id === layoutPresetId);
+    const builtinChanges = builtin === undefined ? [] : this.changesOf(builtin.parts);
+    const modifiedFrom =
+      applied !== null && applied.changes.length > 0
+        ? {
+            look: { name: applied.stored.layoutPreset.manifest.name, changes: applied.changes },
+            actions: {
+              saveTo: () => void this.saveTo(applied.stored),
+              saveAsNew: () => void this.saveAsNew(),
+              revert: () => void this.applyLayoutPreset(applied.stored),
+            },
+          }
+        : applied === null && builtin !== undefined && builtinChanges.length > 0
+          ? {
+              look: { name: builtin.name, changes: builtinChanges },
+              actions: {
+                saveTo: () => void this.saveAsNew(),
+                saveAsNew: () => void this.saveAsNew(),
+                revert: () => this.applyBuiltin(builtin.id, builtin.name),
+              },
+            }
+          : null;
     return [
       ...(this.layoutPresetGone()
         ? [unavailableBox({ saveAsNew: () => void this.saveAsNew() })]
         : []),
-      ...(applied !== null && applied.changes.length > 0
-        ? [
-            modifiedBox(applied, {
-              saveTo: () => void this.saveTo(applied.stored),
-              saveAsNew: () => void this.saveAsNew(),
-              revert: () => void this.applyLayoutPreset(applied.stored),
-            }),
-          ]
-        : []),
+      ...(modifiedFrom === null ? [] : [modifiedBox(modifiedFrom.look, modifiedFrom.actions)]),
       ...bin(bins, { id: 'layouts-builtin', title: 'Built-in', count: builtins.length }, builtins),
       ...bin(bins, { id: 'layouts-mine', title: 'Mine', count: mine.length }, [
         ...mine,

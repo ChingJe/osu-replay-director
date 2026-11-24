@@ -4,13 +4,16 @@
  * project was made with that is no longer there.
  */
 
-import type { LayoutPresetChange, StoredLayoutPreset } from '@ord/core';
+import type { LayoutPresetChange } from '@ord/core';
 import { el } from '../dom.ts';
 
 /** Most changes the Modified box lists; the rest are counted. */
 const MAX_LISTED_CHANGES = 6;
 
-/** What the buttons of the boxes do. */
+/**
+ * What the buttons of the boxes do. For a built-in layout preset, which cannot be written over,
+ * `saveTo` is "save as new" and `revert` applies the built-in one again.
+ */
 export interface ModifiedActions {
   /** Saves the look over the layout preset the project was made with. */
   saveTo(): void;
@@ -51,10 +54,10 @@ export function unavailableBox(actions: Pick<ModifiedActions, 'saveAsNew'>): HTM
 
 /** "Modified from <layout preset>": what changed, and saving or reverting it. */
 export function modifiedBox(
-  applied: { stored: StoredLayoutPreset; changes: LayoutPresetChange[] },
+  applied: { name: string; changes: LayoutPresetChange[] },
   actions: ModifiedActions,
 ): HTMLElement {
-  const { stored, changes } = applied;
+  const { name, changes } = applied;
   const listed = changes
     .slice(0, MAX_LISTED_CHANGES)
     .map((change) =>
@@ -64,7 +67,7 @@ export function modifiedBox(
   return el('div', { class: 'studio-modified', attrs: { 'data-studio': 'modified' } }, [
     el('div', { class: 'studio-modified__head' }, [
       el('b', { text: 'Modified' }),
-      ` from “${stored.layoutPreset.manifest.name}” · ${changes.length} change${changes.length === 1 ? '' : 's'}`,
+      ` from “${name}” · ${changes.length} change${changes.length === 1 ? '' : 's'}`,
     ]),
     el('ul', { class: 'studio-modified__list' }, [
       ...listed,
