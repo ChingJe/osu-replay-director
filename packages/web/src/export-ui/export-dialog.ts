@@ -225,7 +225,9 @@ function encoderSection({ draft, update }: DialogContext) {
       ffmpegEncoder.setOptions(encoders.map((encoder) => ({ value: encoder, label: encoder })));
       const current = draft.video.encoder.kind === 'ffmpeg' ? draft.video.encoder.encoder : null;
       const chosen =
-        current !== null && encoders.includes(current) ? current : (encoders[0] as FfmpegVideoEncoder);
+        current !== null && encoders.includes(current)
+          ? current
+          : (encoders[0] as FfmpegVideoEncoder);
       ffmpegEncoder.setValue(chosen);
       if (draft.video.encoder.kind === 'ffmpeg') draft.video.encoder.encoder = chosen;
     },
@@ -313,11 +315,7 @@ function pictureSection({ draft, update }: DialogContext) {
 }
 
 /** The loudness is the project's (its master bus): the dialog only says what it is. */
-function loudnessRow(
-  draft: ExportJob,
-  host: ExportDialogHost,
-  close: () => void,
-): HTMLElement {
+function loudnessRow(draft: ExportJob, host: ExportDialogHost, close: () => void): HTMLElement {
   const { master } = draft.timeline;
   const mixerLink = el('button', {
     class: 'export-loudness__link',
@@ -328,11 +326,10 @@ function loudnessRow(
     close();
     host.openMixer();
   });
-  const loudness = el(
-    'span',
-    { class: 'export-loudness', attrs: { 'data-export-loudness': '' } },
-    [master.normalize ? `Normalize to ${master.targetLufs} LUFS` : 'Off', mixerLink],
-  );
+  const loudness = el('span', { class: 'export-loudness', attrs: { 'data-export-loudness': '' } }, [
+    master.normalize ? `Normalize to ${master.targetLufs} LUFS` : 'Off',
+    mixerLink,
+  ]);
   return row('Loudness', loudness);
 }
 
