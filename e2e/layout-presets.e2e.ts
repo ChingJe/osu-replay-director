@@ -180,7 +180,7 @@ describe('layout presets', () => {
     await page.click('[data-tab="layouts"]');
     await page.waitForSelector('[data-studio="modified"]');
     expect(await page.textContent('[data-studio="modified"]')).toContain('Elements & tracks');
-    expect(await page.textContent('[data-studio="status"]')).toContain('edited');
+    expect(await page.textContent('[data-studio="status"]')).toContain('Modified');
     await shot('layout-presets-layouts-tab');
     await page.click('[data-studio="save-to-layout-preset"]');
     // One click: no dialog asks what to save.
