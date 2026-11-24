@@ -32,7 +32,6 @@ import {
   resolveSceneChoice,
   resolveStyle,
   sceneStyleTiming,
-  sameData,
   newThumbnailDesign,
 } from '@ord/core';
 import type {

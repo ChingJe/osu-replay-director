@@ -11,7 +11,7 @@
  * draw, never in the middle of one.
  */
 
-import { currentStyles, installedPacks } from '../../render/pack/installed-packs.ts';
+import { installedPacks } from '../../render/pack/installed-packs.ts';
 import type {
   AssetRef,
   ComponentTheme,
@@ -21,8 +21,7 @@ import type {
   SceneChoice,
   SceneKind,
 } from '@ord/core';
-import { resolveSceneChoice } from '@ord/core';
-import { cardClipsOf, cardLookKey, clipLayers } from '@ord/core/edit';
+import { clipLayers } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts } from '@ord/core/edit';
 import { PlanRenderer, createPlanGame, createShot, partsOf } from '../../export/plan-renderer.ts';
 import type { PlanGameInput, PlanProject } from '../../export/plan-renderer.ts';
@@ -32,6 +31,7 @@ import type { WidgetFeed } from '../../playback/widget-sources.ts';
 import type { GameRenderer } from '../../render/renderer.ts';
 import type { HudState } from '../../render/types.ts';
 import { createSceneView, scenePackOf } from '../../scenes/create-scene-view.ts';
+import { cardLookKeys, cardLooks } from './card-looks.ts';
 import { planChange } from './plan-change.ts';
 import type { MadeFrom } from './plan-change.ts';
 import type { SceneView } from '../../scenes/scene-view.ts';
@@ -72,28 +72,6 @@ export interface PreviewRendererInput {
   /** The motion blur its frames are drawn with (the export's when they are to be its frames). */
   readonly motionBlur: MotionBlurSettings;
   readonly project: PreviewProject;
-}
-
-/**
- * The looks the card clips of `timeline` have, by the key of the look as stored (`cardLookKey`,
- * which the plan's card layers carry): the scene and the look resolved against the installed styles
- * (a style this version lacks is drawn in the scene's default).
- */
-function cardLooks(
-  timeline: Readonly<EditTimeline>,
-): Map<string, { kind: SceneKind; look: SceneChoice }> {
-  const looks = new Map<string, { kind: SceneKind; look: SceneChoice }>();
-  const styles = currentStyles();
-  for (const card of cardClipsOf(timeline)) {
-    const key = cardLookKey(card);
-    if (!looks.has(key)) {
-      looks.set(key, {
-        kind: card.scene,
-        look: resolveSceneChoice(card.scene, card, styles).choice,
-      });
-    }
-  }
-  return looks;
 }
 
 export class PreviewRenderer {
@@ -374,7 +352,7 @@ export class PreviewRenderer {
 function planKey(project: PreviewProject): string {
   return JSON.stringify([
     project.theme,
-    [...cardLooks(project.timeline).keys()].sort(),
+    cardLookKeys(project.timeline),
     project.assets.map((asset) => asset.sha256),
     [...project.absent],
     [...project.offline],

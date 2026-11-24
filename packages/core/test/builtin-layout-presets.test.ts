@@ -18,6 +18,11 @@ import { checkOptionValues } from '../src/styles/option-schema.ts';
 import { BUILTIN_STYLES } from '../src/style-pack/builtin-styles.ts';
 import { ELEMENT_TYPE_INFO } from '../src/styles/element-types.ts';
 import { DIRECTOR_THEME, checkComponentTheme } from '../src/theme/theme.ts';
+import { buildEditTimeline } from '../src/edit/build-timeline.ts';
+import { cardClipsOf, cardLooksOf } from '../src/edit/card-look.ts';
+import { timelineStructure } from '../src/edit/preset-tracks.ts';
+import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
+import { layoutPresetChanges } from '../src/layout-preset/layout-preset-changes.ts';
 import { facts } from './edit-fixtures.ts';
 import { projectOf } from './project-fixtures.ts';
 
@@ -151,6 +156,30 @@ describe('the built-in presets', () => {
     expect(savedElementClips(bare.tracks).map((clip) => clip.type)).toEqual(['countdown']);
     expect(bare.warnings.scenes).toEqual([]);
     expect(bare.theme.baseId).toBe('classic');
+  });
+
+  it('make a project whose cards show no change from the preset, and one restyled card shows one', () => {
+    for (const preset of BUILTIN_LAYOUT_PRESETS) {
+      const looks = preset.parts.scenes!;
+      const made = buildEditTimeline({
+        cards: looks,
+        rules: DEFAULT_TIMELINE_RULES,
+        tracks: DEFAULT_PRESET_TRACKS,
+        facts: facts({}),
+      });
+      const now = { scenes: cardLooksOf(made, looks) };
+      const context = { structure: timelineStructure(made), frameMs: 20, timeline: made };
+      expect(layoutPresetChanges({ scenes: looks }, now, context), preset.id).toEqual([]);
+      const [card] = cardClipsOf(made).filter((entry) => entry.scene === 'results');
+      card!.styleId =
+        card!.styleId === 'builtin:results.arc' ? 'builtin:results.block' : 'builtin:results.arc';
+      card!.options = {};
+      const restyled = { scenes: cardLooksOf(made, looks) };
+      expect(
+        layoutPresetChanges({ scenes: looks }, restyled, context).map((change) => change.label),
+        preset.id,
+      ).toContain('Results');
+    }
   });
 
   it('draw nothing over their own scenes: every clip runs from the start of the play to its end', () => {

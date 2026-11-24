@@ -1,4 +1,5 @@
 // What several element clips have in common: type, style and option values, and what differs.
+import type { StyledType } from '@ord/core';
 import type { ElementClip } from '@ord/core/edit';
 import { describe, expect, it } from 'vitest';
 import { commonLook } from '../src/studio/panel/common-look.ts';
@@ -53,5 +54,35 @@ describe('the look several element clips share', () => {
   it('treats a style it does not know as having no options', () => {
     const look = commonLook([clip('score', 'gone'), clip('score', 'gone')], defaults);
     expect(look).toMatchObject({ type: 'score', styleId: 'gone', options: {} });
+  });
+});
+
+describe('the look several cards share', () => {
+  /** A card clip, as `cardStyleRows` hands it over: its scene is the type. */
+  const card = (scene: StyledType, styleId: string, options: Record<string, never> = {}) => ({
+    type: scene,
+    styleId,
+    options,
+  });
+
+  it('is the scene as the type, with the style and options of the cards when they are alike', () => {
+    const look = commonLook(
+      [card('results', 'known', { size: 40 } as never), card('results', 'known')],
+      defaults,
+    );
+    expect(look).toMatchObject({ type: 'results', styleId: 'known', options: DEFAULTS });
+  });
+
+  it('has no style when the cards are in different styles, and no type for cards of different kinds', () => {
+    expect(
+      commonLook([card('results', 'known'), card('results', 'other')], defaults).styleId,
+    ).toBeNull();
+    const mixed = commonLook([card('results', 'known'), card('playerCard', 'known')], defaults);
+    expect(mixed.type).toBeNull();
+    expect(mixed.styleId).toBeNull();
+    // Nor is a card like an element of the same style.
+    expect(
+      commonLook([card('results', 'known'), clip('score', 'known')], defaults).type,
+    ).toBeNull();
   });
 });

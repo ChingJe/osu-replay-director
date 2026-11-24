@@ -18,6 +18,7 @@ import {
 } from '../src/assets/replace-file.ts';
 import { clipMenu } from '../src/studio/timeline/menus.ts';
 import type { StudioProject } from '../src/project/project.ts';
+import { cardClipsOf } from '@ord/core/edit';
 import { editContext, newState, newTimeline, withElement } from './project-fixtures.ts';
 
 const VIDEO = 'a'.repeat(64);
@@ -277,5 +278,33 @@ describe('replacing the file of a clip, or of all of them', () => {
     expect(elementClipsOf(next).map((clip) => clip.start)).toEqual(
       elementClipsOf(timeline).map((clip) => clip.start),
     );
+  });
+});
+
+describe('replacing a file that a card names', () => {
+  const PICTURE = 'c'.repeat(64);
+  const NEW_PICTURE = 'd'.repeat(64);
+
+  it('replaces it in the options of the card clips too, and no other card', () => {
+    const timeline = newTimeline();
+    const [named, other] = cardClipsOf(timeline).filter((card) => card.scene === 'results');
+    // A made-up style with a picture option is not needed: the options are replaced by value.
+    const card = (id: string) => cardClipsOf(timeline).find((entry) => entry.id === id)!;
+    const first = card(cardClipsOf(timeline)[0]!.id);
+    first.options = { ...first.options, picture: PICTURE };
+    expect(named).toBeDefined();
+    expect(other).toBeUndefined();
+    const next = replaceEverywhere(timeline, PICTURE, {
+      sha256: NEW_PICTURE,
+      type: 'png',
+      name: 'new.png',
+    });
+    expect(cardClipsOf(next).map((entry) => entry.options.picture)).toEqual(
+      cardClipsOf(timeline).map((entry) =>
+        entry.id === first.id ? NEW_PICTURE : entry.options.picture,
+      ),
+    );
+    // The time line given is as it was.
+    expect(first.options.picture).toBe(PICTURE);
   });
 });
