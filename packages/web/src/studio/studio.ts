@@ -293,15 +293,18 @@ export class Studio {
     if (!this.open) return;
     // The panels and the status are drawn once per frame, however many changes a drag makes.
     if (this.frame !== 0) return;
+    this.inspector.setStale(true);
     this.frame = requestAnimationFrame(() => {
       this.frame = 0;
       this.updateStatus();
       this.updateMarks();
       if (this.workspaces.thumbnail) {
         this.workspaces.update();
+        this.inspector.setStale(false);
         return;
       }
       this.inspector.update();
+      this.inspector.setStale(false);
       this.library.update();
       this.timeline.update();
       this.mixer.update();

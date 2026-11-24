@@ -63,6 +63,18 @@ function same(a: readonly unknown[] | null, b: readonly unknown[]): boolean {
   return a !== null && a.length === b.length && a.every((item, index) => item === b[index]);
 }
 
+/**
+ * What the panel was drawn for, as a test reads it from the page: the ids of the selected clips,
+ * or the kind of the other things selected.
+ */
+function shownKey(selected: StudioState['selected']): string {
+  if (selected.transition !== null) return 'transition';
+  if (selected.gap !== null) return 'gap';
+  if (selected.clips.length > 0) return selected.clips.join(',');
+  if (selected.tracks.length > 0) return 'tracks';
+  return 'project';
+}
+
 export class Inspector {
   readonly element: HTMLElement;
   private readonly body: HTMLElement;
@@ -79,6 +91,16 @@ export class Inspector {
       ]),
       this.body,
     ]);
+  }
+
+  /**
+   * Marks the panel as showing an older state than the studio's: the studio draws its panels on
+   * the next frame after a change, and until then the fields on the page are the previous ones.
+   * Nothing in the studio reads this; it lets a test wait for the frame that draws the panel.
+   */
+  setStale(stale: boolean): void {
+    if (stale) this.body.dataset.stale = '';
+    else delete this.body.dataset.stale;
   }
 
   /** Draws it again even when what it shows did not change (the files' names became known). */
@@ -191,5 +213,6 @@ export class Inspector {
     else if (selected.tracks.length > 0) rows = trackPanel(ctx, selected.tracks);
     else rows = projectPanel(ctx);
     this.body.replaceChildren(...rows);
+    this.body.dataset.shows = shownKey(state.selected);
   }
 }
