@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   sampleExportJob,
   sampleJobWithScenePack,
+  withScenePack,
   sampleReplayJob,
 } from '../../../test-support/export-job.ts';
 import { layoutPresetWithAsset, sampleLayoutPreset } from '../../../test-support/layout-presets.ts';
@@ -120,6 +121,36 @@ describe('applyLayoutPresetToJob', () => {
       expect(card.styleId).toBe('builtin:playerCard.arc');
     }
     expect(checkExportJob(without)).toBeNull();
+  });
+
+  it('drops the pack only the replaced cards used, so the job still passes its check', () => {
+    // The Player card of the job is in a pack; the layout preset's is a built-in style.
+    const carrying = sampleJobWithScenePack('playerCard');
+    expect(carrying.look.stylePacks).toHaveLength(1);
+    const parts = layoutPresetWithParts(sampleLayoutPreset(), ['scenes']);
+    const made = applyLayoutPresetToJob(carrying, parts, 'unused');
+    expect(made.look.stylePacks).toEqual([]);
+    expect(checkExportJob(made)).toBeNull();
+    // The job given is as it was.
+    expect(carrying.look.stylePacks).toHaveLength(1);
+  });
+
+  it('refuses, naming the card, a look that names a file the job does not carry', () => {
+    const file = 'e'.repeat(64);
+    const layoutPreset = sampleLayoutPreset();
+    layoutPreset.parts.scenes!.results = [
+      { styleId: 'example:results.plain', options: { size: 96, picture: file } },
+    ];
+    const parts = layoutPresetWithParts(layoutPreset, ['scenes']);
+    const job = withScenePack(sampleExportJob(), 'results', {}, { picture: true });
+    expect(() => applyLayoutPresetToJob(job, parts, 'unused')).toThrow(
+      new RegExp(`card results.*${file}`),
+    );
+    // With the file in the job it is accepted.
+    job.look.assets = [{ sha256: file, type: 'png', name: 'card.png' }];
+    const made = applyLayoutPresetToJob(job, parts, 'unused');
+    expect(made.look.assets.map((asset) => asset.sha256)).toEqual([file]);
+    expect(checkExportJob(made)).toBeNull();
   });
 
   it('leaves what the layout preset lacks, and a replay its cursor', () => {

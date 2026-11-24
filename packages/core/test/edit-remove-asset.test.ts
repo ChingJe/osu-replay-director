@@ -287,6 +287,15 @@ describe('a card whose option names a library file', () => {
     expect(JSON.stringify(given)).toBe(before);
   });
 
+  it('refuses, changing nothing, when a card to change is on a locked track', () => {
+    const registry = packRegistry();
+    const { timeline: tl, scenes } = withCards(PICTURE);
+    tl.video.find((track) => track.id === 'cards')!.locked = true;
+    const result = removeAssetUses(tl, PICTURE, registry, scenes);
+    expect(result.ok).toBe(false);
+    expect(!result.ok && result.reason).toMatch(/^V\d+ is locked$/);
+  });
+
   it('clears the look of new cards even when no card clip names the file', () => {
     const file = 'f'.repeat(64);
     const registry = packRegistry();

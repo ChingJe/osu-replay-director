@@ -3,7 +3,8 @@
 // planner keep it as the reference its results are compared with.
 
 import { cardLookKey } from '../src/edit/card-look.ts';
-import { elementClipFile, lookKey } from '../src/edit/element-look.ts';
+import { elementClipFile } from '../src/edit/element-look.ts';
+import { lookKey } from '../src/edit/clip-look.ts';
 import { MEDIA_ELEMENT_TYPES, timelineEnd } from '../src/edit/clips.ts';
 import type { FrameAdvance } from '../src/edit/plan/advance.ts';
 import type { VideoClip, VideoTrack } from '../src/edit/edit-timeline.ts';

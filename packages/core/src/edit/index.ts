@@ -16,20 +16,22 @@ export {
   elementClipFile,
   elementClipsOf,
   elementFileOption,
-  lookKey,
   linkedVideoOf,
 } from './element-look.ts';
-export type { ElementLook, StyledLook } from './element-look.ts';
+export type { ElementLook } from './element-look.ts';
+export { lookKey } from './clip-look.ts';
+export type { StyledLook } from './clip-look.ts';
 export { applyLayoutPresetTracks } from './preset-tracks-apply.ts';
 export type { AppliedTracks } from './preset-tracks-apply.ts';
 export { timelineStructure } from './preset-tracks.ts';
 export { layoutPresetTracksOf } from './preset-tracks-save.ts';
 export { applyTimelineRules, timelineRulesOf } from './apply-rules.ts';
-export { applyLayoutPresetScenes } from './card-backgrounds.ts';
+export { applyLayoutPresetScenes } from './preset-scenes-apply.ts';
 export {
   cardClipsOf,
   cardLookKey,
   cardLooksOf,
+  firstLooksOf,
   newCardLooksOf,
   styledClipsOf,
 } from './card-look.ts';

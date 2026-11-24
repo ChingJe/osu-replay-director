@@ -5,7 +5,7 @@
 import type { LayoutRect } from '../../layout/resolution.ts';
 import { REFERENCE_FRAME } from '../../layout/resolution.ts';
 import type { VideoClip } from '../edit-timeline.ts';
-import { lookKey } from '../element-look.ts';
+import { lookKey } from '../clip-look.ts';
 import { quoted, refuse } from './draft.ts';
 import type { Draft } from './draft.ts';
 

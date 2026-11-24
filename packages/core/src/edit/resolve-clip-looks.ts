@@ -13,7 +13,7 @@ import { resolveSceneChoice } from '../scenes/scene-styles.ts';
 import type { StyledType } from '../styles/element-types.ts';
 import type { EditTimeline } from './edit-timeline.ts';
 import { cardLookKey } from './card-look.ts';
-import { lookKey } from './element-look.ts';
+import { lookKey } from './clip-look.ts';
 import { removeClipsAndEmptyTracks } from './remove-clips.ts';
 
 /**

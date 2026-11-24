@@ -13,7 +13,7 @@ import { checkEditTimeline } from '../src/edit/check-edit-timeline.ts';
 import { clipEnd } from '../src/edit/clips.ts';
 import type { BackgroundClip, EditTimeline } from '../src/edit/edit-timeline.ts';
 import { fitTimelineToPlay } from '../src/edit/fit-play.ts';
-import { applyLayoutPresetScenes } from '../src/edit/card-backgrounds.ts';
+import { applyLayoutPresetScenes } from '../src/edit/preset-scenes-apply.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import type { TimelineRules } from '../src/edit/rules.ts';
 import { firstProblem } from '../src/field-checks.ts';

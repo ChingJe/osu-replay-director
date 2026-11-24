@@ -134,9 +134,10 @@ export function removeAssetUses(
     return { ok: true, changed: false, timeline: timeline as EditTimeline, scenes, uses };
   }
   const tracks = [...timeline.video, ...timeline.audio];
-  for (const use of uses.clips) {
+  // A card whose option is emptied is changed in place, which a locked track does not allow either.
+  for (const use of [...uses.clips, ...uses.cards]) {
     const track = tracks.find((t) => t.clips.some((clip) => clip.id === use.id))!;
-    if (track.locked) return { ok: false, reason: `${use.track} is locked` };
+    if (track.locked) return { ok: false, reason: `${trackLabel(timeline, track)} is locked` };
   }
   const doomed = new Set(uses.clips.map((use) => use.id));
   const cards = new Set(uses.cards.map((use) => use.id));

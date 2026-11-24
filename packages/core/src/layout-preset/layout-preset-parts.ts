@@ -12,10 +12,10 @@ import { SCENE_KINDS } from '../scene-kinds.ts';
 import { resolveSceneChoice } from '../scenes/scene-styles.ts';
 import { BUILTIN_STYLES } from '../style-pack/builtin-styles.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
-import { orderedCardsOf } from '../edit/card-look.ts';
+import { cardClipsOf, orderedCardsOf, styledClipsOf } from '../edit/card-look.ts';
 import { timelineAssets } from '../edit/media-assets.ts';
 import { savedElementClips } from '../edit/preset-tracks.ts';
-import { layoutAssetHashes } from '../style-pack/style-assets.ts';
+import { jobAssetHashes, layoutAssetHashes } from '../style-pack/style-assets.ts';
 import { thumbnailAssetHashes } from '../thumbnail/check-design.ts';
 import { LAYOUT_PRESET_PARTS } from './layout-preset.ts';
 import type { LayoutPreset, LayoutPresetPart, LayoutPresetParts } from './layout-preset.ts';
@@ -87,10 +87,40 @@ export function layoutPresetWithParts(
 }
 
 /**
+ * Makes the job's packs and files the ones its clips use after its cards were restyled: a pack only
+ * the old looks used goes, and the files the new looks name must be among the job's (the layout
+ * preset brings none), else a `RangeError` names the card and the file.
+ */
+function carryWhatCardsNeed(job: ExportJob, styles: StyleRegistry): void {
+  const clips = styledClipsOf(job.timeline);
+  const used = new Set(clips.map((clip) => clip.styleId));
+  job.look.stylePacks = job.look.stylePacks.filter((pack) => used.has(pack.manifest.id));
+  const needed = jobAssetHashes({ clips }, styles);
+  const carried = new Set(job.look.assets.map((asset) => asset.sha256));
+  for (const hash of needed) {
+    if (carried.has(hash)) continue;
+    const card = cardClipsOf(job.timeline).find((clip) =>
+      jobAssetHashes({ clips: [clip] }, styles).has(hash),
+    );
+    throw new RangeError(
+      `The ${card === undefined ? 'card' : `card ${card.name ?? card.scene}`} of the layout preset uses a file (${hash}) that the job does not carry.`,
+    );
+  }
+  const sounds = new Set(
+    job.timeline.audio.flatMap((track) =>
+      track.clips.flatMap((clip) => (clip.kind === 'media' ? [clip.source.asset.sha256] : [])),
+    ),
+  );
+  job.look.assets = job.look.assets.filter(
+    (asset) => needed.has(asset.sha256) || sounds.has(asset.sha256),
+  );
+}
+
+/**
  * `job` in the look of `layoutPreset`: each part the layout preset has takes the place of the job's (the
- * theme, and each card clip's look resolved against the application's styles and the packs the job carries; the skin, as `skinId`, and the
- * gameplay look; Auto's cursor when Auto plays; the video settings and the file name
- * template); the parts it lacks are left as they are. The layout preset's tracks are not
+ * theme, and each card clip's look resolved against the application's styles and the packs the job
+ * carries; the skin, as `skinId`, and the gameplay look; Auto's cursor when Auto plays; the video
+ * settings and the file name template); the parts it lacks are left as they are. The layout preset's tracks are not
  * applied here: the clips of the job's time line are cut to its play, so the job is made from the
  * layout preset's tracks to begin with (the page that makes the job applies them). `skinId` is the library's skin of the layout preset's skin name (ignored when the layout preset has
  * no skin part).
@@ -117,6 +147,7 @@ export function applyLayoutPresetToJob(
         card.options = choice.options;
       }
     }
+    carryWhatCardsNeed(result, styles);
   }
   if (parts.skin !== undefined) {
     result.look.skinId = skinId;

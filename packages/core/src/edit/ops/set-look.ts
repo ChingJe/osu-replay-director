@@ -2,8 +2,8 @@
  * Changing the look of element and card clips (`setLook`): the style, one option, or all options
  * back to the defaults. Every clip owns its look, so the change is made to the clips named and to
  * no other, whatever their type or style share. A card is the whole picture, so a new style leaves
- * its transform alone, and the background clip under it is a clip of its own. A video's Loop is also the Loop of the sound clips
- * linked to it that play the same file.
+ * its transform alone, and the background clip under it is a clip of its own. A video's Loop is
+ * also the Loop of the sound clips linked to it that play the same file.
  */
 
 import { resizedInPlace } from '../../layout/resolution.ts';

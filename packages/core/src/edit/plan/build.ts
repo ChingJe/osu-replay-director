@@ -10,7 +10,8 @@
 import { MEDIA_ELEMENT_TYPES, timelineEnd } from '../clips.ts';
 import type { VideoClip } from '../edit-timeline.ts';
 import { cardLookKey } from '../card-look.ts';
-import { elementClipFile, lookKey } from '../element-look.ts';
+import { elementClipFile } from '../element-look.ts';
+import { lookKey } from '../clip-look.ts';
 import type { ClipLayer, FramePlan, Layer, Placement, PlanInput } from '../frame-plan.ts';
 import { replayClipOrigin, replaySession, replayTime } from '../replay.ts';
 import { placementOf } from './placement.ts';

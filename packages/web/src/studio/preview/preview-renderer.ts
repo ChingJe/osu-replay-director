@@ -32,6 +32,8 @@ import type { GameRenderer } from '../../render/renderer.ts';
 import type { HudState } from '../../render/types.ts';
 import { createSceneView, scenePackOf } from '../../scenes/create-scene-view.ts';
 import { cardLookKeys, cardLooks } from './card-looks.ts';
+import type { Making } from './make-once.ts';
+import { makeOnce } from './make-once.ts';
 import { planChange } from './plan-change.ts';
 import type { MadeFrom } from './plan-change.ts';
 import type { SceneView } from '../../scenes/scene-view.ts';
@@ -85,7 +87,7 @@ export class PreviewRenderer {
   private currentScenes: PreviewScenes | null = null;
   private sceneViews = new Map<string, SceneView>();
   /** The views being made, by key: asked for once. */
-  private readonly making = new Map<string, Promise<void>>();
+  private readonly making: Making = new Map();
   private pending: { project: PreviewProject; scenes: PreviewScenes | null } | null = null;
   /** What the parts were last made from, to tell when they must be made again. */
   private made: MadeFrom<PreviewScenes, SceneView> | null = null;
@@ -167,12 +169,12 @@ export class PreviewRenderer {
   private makeViews(project: PreviewProject, scenes: PreviewScenes): void {
     for (const { kind, look } of cardLooks(project.timeline).values()) {
       const key = this.viewKey(kind, look, project.theme);
-      if (this.sceneViews.has(key) || this.making.has(key)) continue;
-      const making = createSceneView(look, scenes.data, project.theme, {
-        avatar: scenes.avatarUrl,
-      }).then(
+      makeOnce(
+        this.making,
+        key,
+        (made) => this.sceneViews.has(made),
+        () => createSceneView(look, scenes.data, project.theme, { avatar: scenes.avatarUrl }),
         (view) => {
-          this.making.delete(key);
           if (this.disposed) {
             view.destroy();
             return;
@@ -189,12 +191,11 @@ export class PreviewRenderer {
           this.takeViews();
           if (this.showsScene) this.onViews();
         },
-        (error: unknown) => {
-          // Left unmade until the look changes: the frames show the card as missing.
+        (error) => {
+          // The frames show the card as missing; the next sync tries to make it again.
           console.error('The scene cannot be drawn in the preview:', error);
         },
       );
-      this.making.set(key, making);
     }
   }
 

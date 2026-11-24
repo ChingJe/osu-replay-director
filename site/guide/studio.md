@@ -171,12 +171,12 @@ tracks**). The **Layouts** tab lists the built-in ones and your own, and applies
 - **Import layout preset…** reads an `.ordlayout` file. A preview of what it holds comes first.
 - A layout preset keeps the **look of each card**, kind by kind in the order of the cards on the
   timeline (the earliest first; of two that start together, the lower track first). Saving takes
-  them from the timeline, so what you see is what is saved, and the **Modified** box stays empty
-  right after saving. Applying a layout preset gives the first card of a kind the first look, the
-  second card the second look and so on; cards past the last look take the last one, and a look
-  with no card is not used. The background under each card is put back to what its new style
-  starts with; the cards' times, cuts and places stay. A card count that differs from the saved
-  number of looks shows in **Modified**.
+  them from the timeline, so what you see is what is saved. Applying a layout preset gives the first
+  card of a kind the first look, the second card the second look and so on; cards past the last look
+  take the last one, and a look with no card is not used. The background under each card is put
+  back to what its new style starts with; the cards' times, cuts and places stay. Right after saving
+  or applying, the **Modified** box is empty: it lists a card only once you change its look from
+  what the preset would give it (for example "Results 2: Arc → Block").
 - A layout preset's menu has **Apply…** (one question, then one step you can undo), **Rename…**,
   **Duplicate**, **Export…** (the author's name and one click, to share it as an `.ordlayout` file)
   and **Delete**.

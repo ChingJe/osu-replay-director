@@ -4,6 +4,7 @@
  * is. Only the parts the layout preset has count: a part it lacks was never the layout preset's to change.
  */
 
+import { cardClipsOf } from '../edit/card-look.ts';
 import type { CardRule } from '../edit/rules.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
@@ -87,8 +88,9 @@ function elementsChange(
 /**
  * The changes from `saved` (a layout preset's parts) to `now` (the same parts of the look as it is),
  * in the order of the parts; empty when the look is the layout preset's. `registry` names the
- * styles; `tracks` says where the clips of the tracks are on this project's play. The cards of each
- * kind are compared one by one, in order: a different number of them is a change too.
+ * styles; `tracks` says where the clips of the tracks are on this project's play (and, with the
+ * time line, which kinds of card it has). Each card is compared with the look applying the layout
+ * preset would give it, so a project is not modified by applying or saving, only by a card changed.
  */
 export function layoutPresetChanges(
   saved: Readonly<LayoutPresetParts>,
@@ -127,20 +129,16 @@ export function layoutPresetChanges(
           ? choice.options
           : resolveOptions(style.options, choice.options).values;
       };
-      // The cards one by one, in their order; a card is told by its number when there are several.
+      // Each card, in time order, against the look applying the layout preset would give it
+      // (the n-th look for the n-th card, the last for the cards past it). A kind with no card
+      // on the time line compares nothing.
       const name = SCENE_NAMES[kind];
-      if (was.length !== is.length) {
-        changes.push({
-          part: 'scenes',
-          label: `${name} cards`,
-          from: String(was.length),
-          to: String(is.length),
-        });
-      }
-      for (let n = 0; n < Math.min(was.length, is.length); n++) {
-        const before = was[n]!;
-        const after = is[n]!;
-        const label = Math.max(was.length, is.length) > 1 ? `${name} ${n + 1}` : name;
+      const hasCards =
+        tracks.timeline === undefined || cardClipsOf(tracks.timeline).some((c) => c.scene === kind);
+      if (!hasCards) continue;
+      for (const [n, after] of is.entries()) {
+        const before = was[Math.min(n, was.length - 1)]!;
+        const label = is.length > 1 ? `${name} ${n + 1}` : name;
         if (before.styleId !== after.styleId) {
           push('scenes', label, styleName(before.styleId), styleName(after.styleId));
         } else if (!sameData(completed(before), completed(after))) {

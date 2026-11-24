@@ -13,7 +13,7 @@ import {
 } from '../src/edit/card-look.ts';
 import { editTimelineProblem } from '../src/edit/check-edit-timeline.ts';
 import type { EditTimeline, SceneClip } from '../src/edit/edit-timeline.ts';
-import { lookKey } from '../src/edit/element-look.ts';
+import { lookKey } from '../src/edit/clip-look.ts';
 import { projectMediaClips } from '../src/edit/project-media.ts';
 import { resolveClipLooks } from '../src/edit/resolve-clip-looks.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
@@ -397,6 +397,7 @@ describe('what a layout preset says of the cards', () => {
   const structureOf = (value: EditTimeline) => ({
     structure: timelineStructure(value),
     frameMs: 20,
+    timeline: value,
   });
   const now = (value: EditTimeline) => ({ scenes: cardLooksOf(value, builtinSceneLooks()) });
 
@@ -434,12 +435,39 @@ describe('what a layout preset says of the cards', () => {
     ]);
   });
 
-  it('is modified when the number of cards of a kind is not the number of looks saved', () => {
+  it('is not modified by applying: each card is compared with the look it would be given', () => {
     const value = cards();
-    const saved = now(value);
-    const fewer = { scenes: { ...saved.scenes, results: [saved.scenes.results[0]!] } };
-    expect(layoutPresetChanges(fewer, saved, structureOf(value))).toEqual([
-      { part: 'scenes', label: 'Results cards', from: '1', to: '2' },
+    // A preset with one results look and a project with two results cards (the last look repeats).
+    const one = { scenes: { ...now(value).scenes, results: [BLOCK] } };
+    for (const id of ['r1', 'r2']) {
+      card(value, id).styleId = BLOCK.styleId;
+      card(value, id).options = {};
+    }
+    expect(layoutPresetChanges(one, now(value), structureOf(value))).toEqual([]);
+    // A preset with two looks and a project with one results card: only the first look counts.
+    const two = { scenes: { ...now(value).scenes, results: [BLOCK, HAIRLINE] } };
+    value.video[0]!.clips = value.video[0]!.clips.filter((clip) => clip.id !== 'r2');
+    expect(layoutPresetChanges(two, now(value), structureOf(value))).toEqual([]);
+  });
+
+  it('names the card, with the styles, when one is restyled after applying', () => {
+    const value = cards();
+    const one = { scenes: { ...now(value).scenes, results: [BLOCK] } };
+    for (const id of ['r1', 'r2']) {
+      card(value, id).styleId = BLOCK.styleId;
+      card(value, id).options = {};
+    }
+    card(value, 'r2').styleId = HAIRLINE.styleId;
+    expect(layoutPresetChanges(one, now(value), structureOf(value))).toEqual([
+      { part: 'scenes', label: 'Results 2', from: 'Block', to: 'Hairline' },
     ]);
+  });
+
+  it('compares nothing for a kind that has no card on the time line', () => {
+    const value = cards();
+    const saved = { scenes: { ...now(value).scenes, beatmapCard: [BLOCK as SceneChoice] } };
+    // The project has no beatmap card: its look for new cards is not what the preset says, and
+    // that is no change of a card.
+    expect(layoutPresetChanges(saved, now(value), structureOf(value))).toEqual([]);
   });
 });

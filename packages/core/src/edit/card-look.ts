@@ -9,7 +9,7 @@ import { SCENE_KINDS } from '../scene-kinds.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import type { SceneChoice, SceneLooks } from '../scenes/scene-styles.ts';
 import type { EditTimeline, ElementClip, SceneClip } from './edit-timeline.ts';
-import { lookKey } from './element-look.ts';
+import { lookKey } from './clip-look.ts';
 
 /** Every card clip of the time line, track by track (enabled or not). */
 export function cardClipsOf(timeline: Pick<EditTimeline, 'video'>): SceneClip[] {
@@ -56,7 +56,7 @@ export function firstCardOf(
   return orderedCardsOf(timeline, kind)[0] ?? null;
 }
 
-/** A copy of the look of `card` or `choice` that shares nothing with it. */
+/** A copy of `choice` (a card's or a saved look) that shares nothing with it. */
 function lookOf(choice: Readonly<SceneChoice>): SceneChoice {
   return { styleId: choice.styleId, options: copyData(choice.options) };
 }
@@ -88,7 +88,27 @@ export function newCardLooksOf(
 ): Record<SceneKind, SceneChoice> {
   const looks = {} as Record<SceneKind, SceneChoice>;
   for (const kind of SCENE_KINDS) {
-    looks[kind] = lookOf(firstCardOf(timeline, kind) ?? fallback[kind][0]!);
+    looks[kind] = lookOf(firstCardOf(timeline, kind) ?? firstLookOf(fallback, kind));
   }
   return looks;
+}
+
+/** The first look `looks` has for `kind`: what a card with no card of its kind before it takes. */
+function firstLookOf(
+  looks: Readonly<Record<SceneKind, readonly Readonly<SceneChoice>[]>>,
+  kind: SceneKind,
+): Readonly<SceneChoice> {
+  return looks[kind][0]!;
+}
+
+/**
+ * The first look of each kind of card: what a new time line (which has one card of each kind) and
+ * a card put in on a time line with none of its kind take.
+ */
+export function firstLooksOf(
+  looks: Readonly<Record<SceneKind, readonly Readonly<SceneChoice>[]>>,
+): Record<SceneKind, SceneChoice> {
+  const firsts = {} as Record<SceneKind, SceneChoice>;
+  for (const kind of SCENE_KINDS) firsts[kind] = firstLookOf(looks, kind);
+  return firsts;
 }
