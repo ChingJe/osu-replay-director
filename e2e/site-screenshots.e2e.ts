@@ -241,6 +241,7 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
   }, 300_000);
 
   afterEach(async () => {
+    await page.mouse.up().catch(() => undefined);
     // A step that failed must not leave a dialog or the settings over the next one.
     await closeOpenDialogs(page).catch(() => undefined);
     if (await page.isVisible('.settings').catch(() => false)) await page.keyboard.press('Escape');
@@ -513,10 +514,14 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
     await page.click('[data-studio="save-layout-preset"]');
     await page.waitForSelector(`${saveDialog}[open]`);
     await page.fill('[data-field="layout-preset-name"]', 'My channel look');
-    // The note about replacing a layout preset is hidden until the name is one that exists, but
-    // its own display setting wins over the `hidden` attribute: hide it as intended.
-    await page.addStyleTag({ content: '[data-save-note][hidden] { display: none !important; }' });
     await page.click(`${saveDialog} summary`);
+    // The note about replacing a layout preset is meant to be hidden until the name is one that
+    // exists, but its own display setting wins over the `hidden` attribute: hide it as intended.
+    await page.evaluate(() => {
+      for (const note of document.querySelectorAll<HTMLElement>('[data-save-note][hidden]')) {
+        note.style.display = 'none';
+      }
+    });
     await settle([saveDialog]);
     await save('layout-presets-save', { target: page.locator(saveDialog), margin: 16 });
     await page.click(`${saveDialog} [data-action="confirm"]`);
@@ -581,13 +586,21 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
     await page.click('button[data-tab="transitions"]');
     const row = page.locator('[data-transition-row="crossDissolve"]');
     await row.waitFor();
+    // The time line scrolled to its top, where the Cards lane is.
+    await page.evaluate(() => {
+      document.querySelector('[data-studio="timeline-scroll"]')!.scrollTop = 0;
+    });
+    await sleep(300);
     const from = (await row.boundingBox())!;
-    const lane = (await page.locator('[data-lane="cards"]').first().boundingBox())!;
+    const lane = (await page.locator('.tl-lane[data-lane="cards"]').boundingBox())!;
     const scroll = (await page.locator('[data-studio="timeline-scroll"]').boundingBox())!;
     await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
     await page.mouse.down();
-    await page.mouse.move(scroll.x + scroll.width / 4, lane.y + lane.height / 2, { steps: 12 });
+    await page.mouse.move(scroll.x + scroll.width / 2, lane.y + lane.height / 2, { steps: 12 });
     await page.waitForSelector('.tl-zone');
+    // Onto the first place it can go.
+    const zone = (await page.locator('.tl-zone').first().boundingBox())!;
+    await page.mouse.move(zone.x + zone.width / 2, zone.y + zone.height / 2, { steps: 6 });
     await page.mouse.up();
     await page.waitForSelector('.tl-transition');
     await calm();

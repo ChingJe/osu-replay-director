@@ -214,7 +214,7 @@ The **Listen** volume under the monitor changes only what you hear, never the vi
 
 ## In and Out
 
-The **Mark In** and **Mark Out** buttons under the monitor (keys `I` and `O`) mark a part of the video.
+The **In** and **Out** buttons under the monitor (keys `I` and `O`) mark a part of the video.
 **Loop** plays that part over and over, and the [export dialog](/guide/export#writing-only-a-part)
 can write only that part. See [Time line](/guide/timeline#in-and-out).
 

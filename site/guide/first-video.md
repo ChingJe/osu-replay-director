@@ -39,11 +39,11 @@ Try a few. What they do is explained in [Layout presets](/guide/layout-presets).
 A video starts with the intro cards and ends with the results card. To write only a part of it:
 
 1. Move the playhead to where the video should start (click the time ruler, or use the arrow
-   keys) and press `I`, or choose **Mark In**.
-2. Move it to where the video should end and press `O`, or choose **Mark Out**.
+   keys) and press `I`, or choose **In** under the monitor.
+2. Move it to where the video should end and press `O`, or choose **Out**.
 
-The marks show on the timeline, and **IN**, **OUT** and the length are read out beside the buttons. **Loop** plays that part over and over, and **Clear** takes
-the marks away.
+The marks show on the ruler of the time line, and **LEN** shows the length between them. **Loop**
+plays that part over and over. The **×** button next to **Out** takes the marks away.
 
 <Shot name="first-video-in-out" caption="The In and Out marks on the timeline" />
 
