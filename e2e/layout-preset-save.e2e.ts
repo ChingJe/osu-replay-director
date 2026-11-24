@@ -1,9 +1,10 @@
 // End-to-end check of what a layout preset takes from the studio and what a new project starts
 // with. In the studio of one play a video element is added and its clip taken off the time line,
-// the health bar is dragged on the monitor, and the look is saved as a layout preset with the video left
-// out. A new project of another difficulty (never opened) then starts from that layout preset: the video
-// is nowhere (not the element, not its file), the health bar is where it was dragged to, in the
-// studio and in the player with the studio closed.
+// the health bar is dragged on the monitor, and the look is saved as a layout preset with its
+// video clip taken off. A new project of another difficulty (never opened) then starts from that
+// layout preset: the video is nowhere (not the element, not its file), the health bar is where it
+// was dragged to, in the studio and in the player with the studio closed. A video whose track is
+// hidden is saved as hidden, with its file.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { ExportJob, StoredLayoutPreset } from '@ord/core';
@@ -110,19 +111,7 @@ afterAll(async () => {
   await launched?.close();
 });
 
-/** Unticks, in the open save dialog, what it offers of `kind` (`track`, `group`) named like a video. */
-async function untickVideo(kinds: readonly string[]): Promise<void> {
-  for (const kind of kinds) {
-    for (const box of await page.locator(`${SAVE} [data-save-${kind}]`).all()) {
-      const name = (await box.locator('xpath=..').textContent()) ?? '';
-      if (/video/i.test(name) && (await box.isChecked())) {
-        await box.evaluate((input: HTMLInputElement) => input.click());
-      }
-    }
-  }
-}
-
-describeWithFfmpeg('a layout preset saved with a video left out', () => {
+describeWithFfmpeg('a layout preset saved with a video', () => {
   let bar: { x: number; y: number; width: number; height: number };
   let moved: { x: number; y: number; width: number; height: number };
   let stored: StoredLayoutPreset;
@@ -165,13 +154,11 @@ describeWithFfmpeg('a layout preset saved with a video left out', () => {
     await page.waitForSelector('.playback[data-studio]');
   });
 
-  it('saves the look as a layout preset, the video left out', async () => {
+  it('saves the look as a layout preset, its video clip deleted', async () => {
     await page.click('[data-tab="layouts"]');
     await page.click('[data-studio="save-layout-preset"]');
     await page.waitForSelector(`${SAVE}[open]`);
     await page.fill(`${SAVE} [data-field="layout-preset-name"]`, 'Moved bar');
-    // Whatever the dialog offers of the video is left unticked.
-    await untickVideo(['track', 'group']);
     await page.click(`${SAVE} [data-action="confirm"]`);
     await page.waitForSelector(SAVE, { state: 'detached' });
     stored = await layoutPresetNamed(page, 'Moved bar');
@@ -219,41 +206,37 @@ describeWithFfmpeg('a layout preset saved with a video left out', () => {
     });
   });
 
-  it('leaves out the file of a video whose clips are all unticked', async () => {
+  it('saves a video whose track is hidden as hidden, with its file', async () => {
     await page.keyboard.press('KeyE');
     await page.waitForSelector('.playback[data-studio]');
     const another = await addMediaElement(
       launched,
       path.join(launched.tempDir, 'videos', 'Colours.mp4'),
     );
-    await savedProjectWhen(
+    const saved = await savedProjectWhen(
       page,
-      (saved) => clipsOf(saved.project.timeline, (clip) => clip.id === another).length > 0,
+      (project) => clipsOf(project.project.timeline, (clip) => clip.id === another).length > 0,
     );
+    const track = saved.project.timeline.video.find((entry) =>
+      entry.clips.some((clip) => clip.id === another),
+    )!;
+    const eye = `[data-act="hide"][data-track="${track.id}"]`;
+    await page.click(eye);
+    await page.waitForSelector(`${eye}[aria-pressed="true"]`);
     await page.click('[data-tab="layouts"]');
     await page.click('[data-studio="save-layout-preset"]');
     await page.waitForSelector(`${SAVE}[open]`);
-    await page.fill(`${SAVE} [data-field="layout-preset-name"]`, 'No clips');
-    // Only its clips (its track) are unticked: the file goes with them.
-    await untickVideo(['track']);
-    // The file's sound is a clip of the element too, on a sound track, linked to its picture.
-    for (const box of await page.locator(`${SAVE} [data-save-clip]`).all()) {
-      const row = await box.locator('xpath=ancestor::div[contains(@class,"save-row--clip")]');
-      if (((await row.textContent()) ?? '').includes('↔') && (await box.isChecked())) {
-        await box.evaluate((input: HTMLInputElement) => input.click());
-      }
-    }
+    await page.fill(`${SAVE} [data-field="layout-preset-name"]`, 'Hidden video');
+    // A layout preset is saved whole: the dialog has no tick to leave the video out.
     await page.click(`${SAVE} [data-action="confirm"]`);
     await page.waitForSelector(SAVE, { state: 'detached' });
-    const layoutPreset = await layoutPresetNamed(page, 'No clips');
-    expect(
-      layoutPreset.layoutPreset.parts.tracks!.video.some(
-        (track) => 'clips' in track && track.clips.some((clip) => clip.type === 'video'),
-      ),
-    ).toBe(false);
-    expect(layoutPreset.layoutPreset.assets.map((asset) => asset.name)).not.toContain(
-      'Colours.mp4',
+    const { parts, assets } = (await layoutPresetNamed(page, 'Hidden video')).layoutPreset;
+    const kept = parts.tracks!.video.flatMap((entry) =>
+      'clips' in entry && entry.clips.some((clip) => clip.type === 'video') ? [entry] : [],
     );
+    expect(kept).toHaveLength(1);
+    expect(kept[0]!.disabled).toBe(true);
+    expect(assets.map((asset) => asset.name)).toContain('Colours.mp4');
   });
 
   it('draws the play where its clip puts it, scaled and moved, in the player with the studio closed', async () => {
