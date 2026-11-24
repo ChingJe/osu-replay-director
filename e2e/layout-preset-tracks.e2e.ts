@@ -65,8 +65,6 @@ async function shotTimeline(name: string): Promise<void> {
   await page.setViewportSize({ width: 1920, height: 1080 });
 }
 
-const tracksOf = (timeline: EditTimeline) => [...timeline.video, ...timeline.audio];
-
 /**
  * The tracks the clips added in the studio are on, by the ids the clips had then (a cut makes new
  * clips, so a track is told by its own id afterwards).
