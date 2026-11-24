@@ -12,15 +12,16 @@ import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { ElectronApplication, Locator, Page } from 'playwright';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
 import { osuFile } from '../test-support/osu-file.ts';
 import { makeFakeLibrary } from './fake-library.ts';
 import { importFiles, launchApp, sleep } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
+import { closeOpenDialogs } from './media-panel.ts';
 import { waitForPlayback } from './player.ts';
-import { selectClip } from './studio-elements.ts';
+import { waitForInspector } from './inspector.ts';
 import { autoReplayFile } from './synthetic-replay.ts';
 import { clickTrackWav } from './synthetic-map.ts';
 
@@ -31,7 +32,7 @@ const siteDir = path.join(root, 'site');
 const outDir = path.join(siteDir, 'public', 'screenshots');
 
 /** The window every picture is taken in (CSS pixels; the pictures are at 1×). */
-const WINDOW = { width: 1600, height: 900 };
+const WINDOW = { width: 1600, height: 1000 };
 
 /** The names of the `<Shot>` tags of the pages of the site. */
 async function shotNames(): Promise<string[]> {
@@ -142,7 +143,13 @@ async function save(
   await mkdir(outDir, { recursive: true });
   const file = path.join(outDir, `${name}.png`);
   if (clip === undefined) {
-    await page.screenshot({ path: file });
+    // Without the footer of the library screen, which names the folder of this computer's library.
+    const version = page.locator('span[data-field="version"]');
+    const footer = (await version.isVisible()) ? await version.locator('..').boundingBox() : null;
+    await page.screenshot({
+      path: file,
+      clip: { x: 0, y: 0, width: WINDOW.width, height: footer?.y ?? WINDOW.height },
+    });
   } else {
     const box = (await clip.target.boundingBox())!;
     const margin = clip.margin ?? 12;
@@ -168,6 +175,18 @@ async function settle(selectors: readonly string[]): Promise<void> {
   await sleep(300);
 }
 
+/**
+ * Waits until the studio is calm: no toast, no tip left from a click (the button that was
+ * pressed keeps the focus, and with it its tip), and no save under way.
+ */
+async function calm(): Promise<void> {
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.waitForSelector('.toast', { state: 'detached', timeout: 20_000 });
+  await page.waitForFunction(() => !document.body.innerText.includes('Saving…'), undefined, {
+    timeout: 20_000,
+  });
+}
+
 /** Opens a category of the settings. */
 async function openSettings(category: string): Promise<void> {
   await page.click('#settings-button');
@@ -184,6 +203,12 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
     await page.setViewportSize(WINDOW);
     await fakeApi(launched.app);
   }, 300_000);
+
+  afterEach(async () => {
+    // A step that failed must not leave a dialog or the settings over the next one.
+    await closeOpenDialogs(page).catch(() => undefined);
+    if (await page.isVisible('.settings').catch(() => false)) await page.keyboard.press('Escape');
+  });
 
   afterAll(async () => {
     await launched?.close();
@@ -208,31 +233,49 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
     await openSettings('api');
     await page.waitForSelector('[data-api="wizard"][data-step="1"]');
     await settle(['.settings']);
-    const content = page.locator('.settings');
-    const before = await content.screenshot();
+    const part = async (): Promise<Buffer> => {
+      const box = (await page.locator('.settings__content').boundingBox())!;
+      return page.screenshot({
+        clip: { x: box.x, y: box.y, width: 720, height: 320 },
+      });
+    };
+    const before = await part();
     await page.click('[data-action="api-next"]');
     await page.fill('#api-client-id', '12345');
     await page.fill('#api-secret', 'x'.repeat(40));
     await page.click('[data-action="api-next"]');
     await page.waitForSelector('[data-api="wizard"][data-step="3"]');
     await page.click('[data-action="api-connect"]');
+    await page.waitForSelector('[data-api="wizard"] [data-note="success"]');
+    await page.click('[data-action="api-finish"]');
     await page.waitForSelector('[data-api="connected"]');
     await settle(['.settings']);
-    const after = await content.screenshot();
-    const urls = [before, after].map((png) => `data:image/png;base64,${png.toString('base64')}`);
-    await page.evaluate((images) => {
-      const cover = document.createElement('div');
-      cover.id = 'site-shots-cover';
-      cover.style.cssText =
-        'position:fixed;inset:0;z-index:99999;display:flex;gap:16px;padding:16px;background:#202020;align-items:flex-start';
-      for (const src of images) {
-        const img = new Image();
-        img.src = src;
-        img.style.cssText = 'flex:1 1 0;min-width:0;width:50%;height:auto';
-        cover.append(img);
-      }
-      document.body.append(cover);
-    }, urls);
+    const after = await part();
+    const images = [
+      ['Before connecting', before],
+      ['After connecting', after],
+    ] as const;
+    await page.evaluate(
+      (pictures) => {
+        const cover = document.createElement('div');
+        cover.id = 'site-shots-cover';
+        cover.style.cssText =
+          'position:fixed;left:0;top:0;z-index:99999;display:flex;gap:20px;padding:20px;background:#17181c;color:#cfd2da;font:600 13px sans-serif';
+        for (const [label, data] of pictures) {
+          const column = document.createElement('div');
+          const caption = document.createElement('div');
+          caption.textContent = label;
+          caption.style.cssText = 'margin-bottom:8px';
+          const img = new Image();
+          img.src = `data:image/png;base64,${data}`;
+          img.style.cssText = 'display:block;width:720px;height:320px;border:1px solid #333';
+          column.append(caption, img);
+          cover.append(column);
+        }
+        document.body.append(cover);
+      },
+      images.map(([label, png]) => [label, png.toString('base64')] as const),
+    );
     await page.evaluate(async () => {
       await Promise.all(
         [...document.querySelectorAll<HTMLImageElement>('#site-shots-cover img')].map((img) =>
@@ -240,7 +283,7 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
         ),
       );
     });
-    await save('getting-started-api');
+    await save('getting-started-api', { target: page.locator('#site-shots-cover'), margin: 0 });
     await page.evaluate(() => document.getElementById('site-shots-cover')?.remove());
     await page.keyboard.press('Escape');
     await page.waitForSelector('.settings', { state: 'detached' });
@@ -276,16 +319,15 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
     expect(result.ok).toBe(true);
     await page.waitForSelector('#beatmap-sets[data-count="25"]', { timeout: 60_000 });
     // The second set of the list has several difficulties and replays.
-    const first = page.locator('#beatmap-sets [data-set-id]').nth(3);
-    await first.click();
-    await page.waitForSelector('#detail [data-md5]');
+    await page.locator('#beatmap-sets [data-set-id]', { hasText: 'Dawn Echo 3' }).click();
+    await page.locator('#detail [data-md5]', { hasText: 'Insane' }).click();
+    await page.waitForSelector('#detail [data-replay]');
     await settle(['#beatmap-sets', '#detail']);
     await save('library-overview');
   };
 
   steps['player-overview'] = async () => {
-    await page.fill('#search', 'Example Song').catch(() => undefined);
-    await page.locator('#beatmap-sets [data-set-id]').first().click();
+    await page.locator('#beatmap-sets [data-set-id]', { hasText: 'Example Song' }).click();
     await page.waitForSelector('#detail [data-replay] [data-action="play-replay"]');
     await page.click('#detail [data-replay] [data-action="play-replay"]');
     await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
@@ -293,9 +335,11 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
     await page.keyboard.press('Space');
     await waitForPlayback(page, (now) => !now.playing);
     await page.keyboard.press('Home');
-    // Into the first slider part of the play, where several objects are on the screen.
+    // Seven seconds in, then a few frames on, to a moment between two hits (a hit makes the
+    // combo number pop for a moment).
     for (let i = 0; i < 8; i++) await page.keyboard.press('ArrowRight');
-    await settle(['.playback-stage .preview-canvas']);
+    for (let i = 0; i < 17; i++) await page.keyboard.press('Period');
+    await settle(['.playback-stage canvas']);
     await save('player-overview');
   };
 
@@ -303,34 +347,58 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
     await page.keyboard.press('KeyE');
     await page.waitForSelector('.playback[data-studio]');
     await page.waitForSelector('.playback-stage .preview-canvas', { state: 'attached' });
+    // The picture of the Showcase layout preset: more elements than the default has.
+    await page.click('[data-tab="layouts"]');
+    await page.click('[data-layout-preset="builtin:showcase"]');
+    await page.waitForSelector('[data-layout-preset="builtin:showcase"][aria-pressed="true"]');
+    await calm();
     await settle(['.playback-stage .preview-canvas', '[data-studio="timeline"]']);
     await save('studio-overview');
   };
 
   steps['studio-select-element'] = async () => {
-    await page.locator('[data-lane="cards"] [data-kind="scene"]').first().click();
-    await selectClip(
-      page,
-      (await page
-        .locator('[data-lane="cards"] [data-kind="scene"]')
-        .first()
-        .getAttribute('data-clip'))!,
+    // The strain graph of the Showcase layout, at the left of the picture.
+    const box = (await page.locator('.playback-stage .preview-canvas').boundingBox())!;
+    await page.mouse.click(box.x + box.width * 0.098, box.y + box.height * 0.267);
+    await page.waitForSelector('[data-studio="selection"]:not([hidden])');
+    await waitForInspector(page);
+    console.log(
+      'selected on the monitor:',
+      await page.locator('[data-studio="inspector"] .studio-insp__kind').first().innerText(),
     );
+    await calm();
     await settle(['.playback-stage .preview-canvas']);
     await save('studio-select-element');
   };
 
   steps['studio-timeline'] = async () => {
+    await page.keyboard.press('Control+Shift+KeyA');
+    // Opens the groups of tracks, one at a time: the timeline draws its rows again as one opens.
+    for (let tries = 0; tries < 4; tries++) {
+      const pressed = await page.evaluate(() => {
+        const button = document.querySelector<HTMLElement>(
+          '[data-act="collapse"][aria-label^="Expand"]',
+        );
+        button?.click();
+        return button !== null;
+      });
+      if (!pressed) break;
+      await sleep(300);
+    }
     await settle(['[data-studio="timeline"]']);
-    await save('studio-timeline', { target: page.locator('[data-studio="timeline"]'), margin: 8 });
+    await save('studio-timeline', { target: page.locator('[data-studio="timeline"]'), margin: 0 });
   };
 
   steps['style-packs-picker'] = async () => {
+    // The player card at the start of the video: a card shows a picture of each style.
+    const card = page.locator('[data-lane="cards"] [data-kind="scene"]').first();
+    await card.click();
+    await waitForInspector(page);
     await page.waitForSelector('[data-studio="style-picker"] [data-style]');
     await settle(['[data-studio="style-picker"]']);
     await save('style-packs-picker', {
-      target: page.locator('[data-studio="style-picker"]'),
-      margin: 16,
+      target: page.locator('[data-studio="inspector"]'),
+      margin: 0,
     });
   };
 
@@ -356,7 +424,17 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
   // The steps run in the order they are written above: each leaves the app where the next begins.
   for (const name of Object.keys(steps)) {
     it(`takes ${name}`, async () => {
-      await steps[name]!();
+      try {
+        await steps[name]!();
+      } catch (error) {
+        // What the page looked like when the step failed, to see why.
+        await page
+          .screenshot({
+            path: path.join(root, 'test-results', 'e2e', `site-shots-${name}-failed.png`),
+          })
+          .catch(() => undefined);
+        throw error;
+      }
       expect(shown.has(name)).toBe(true);
     });
   }
