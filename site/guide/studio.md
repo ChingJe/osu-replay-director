@@ -44,21 +44,72 @@ preset that has a skin part applies it to the project.
 
 ## The monitor
 
-Click an element on the picture to select it. Then:
+Click an element on the picture to select it (click again on the same spot to go a layer deeper,
+or right-click to list everything under the pointer). Then:
 
-- Drag it to move it. It snaps to the frame, the safe areas and the other elements; hold Alt to place
-  it freely.
-- Drag a corner to resize it keeping its shape, an edge to scale it, or an edge with Shift to stretch
-  it. The skin's own elements keep their shape.
-- Drag the round handle to turn it.
-- With the monitor in focus (click it), the arrow keys move it by 1 px, with Shift by 10. Esc takes
-  a drag back.
+- Drag it to move it: this changes its **Position**. It snaps to the frame, the safe areas and the
+  other elements; hold Alt to place it freely. When the position has keyframes, the drag sets the one
+  at the playhead (a new one if there is none).
+- An element has one handle, at the bottom-right corner of its box. Drag it to change the **Size** of
+  the box. The skin's own elements and the elements that keep their shape (the score, the combo and
+  the like) keep their proportions; the others stretch. A size is not a scale and has no keyframes.
+  Alt turns snapping off here too.
+- The play, a card, the background and a failure effect have a handle at each corner instead: drag one
+  to **scale** the picture about the corner across.
+- With several clips selected, drag inside the shared box to move them together, or a corner of it to
+  scale them about its centre.
+- With the monitor in focus (click it), the arrow keys move the selection by 1 px, with Shift by 10.
+  Esc takes a drag back.
+
+Each drag is one step of the history, named after what it changed ("Position of Score", "Size of
+Score").
 
 To look closely at the picture, choose a zoom in the menu above the monitor, or hold Ctrl and turn
 the wheel. Space and drag, or the middle button, pans. Shift+Z goes back to Fit. A zoomed picture is
 drawn at a lower resolution while the video plays; paused, it is the exported picture.
 
 <Shot name="studio-select-element" caption="Selecting an element on the monitor" />
+
+## The inspector
+
+Select a clip and the inspector shows what belongs to it, from the top: its file (when it has one),
+**Enable**, where it lies in time, its group, the replay it reads, its **Style** and the style's
+options, its links and fades, and its **Transform**.
+
+**Transform** has these rows. **Position**, **Scale**, **Rotation**, **Opacity** and **Crop** have
+keyframe buttons (the diamond adds a keyframe at the playhead or removes the one there, the arrows
+jump to the previous and next one); **Size** and **Anchor** have none.
+
+| Row      | What it sets                                                                                                                                                                                                              |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Position | Where the top-left corner of the element's box is on the 1920 × 1080 picture. You are shown the corner; what is kept (and keyframed) is the offset from where the style puts the box.                                     |
+| Size     | The box's width and height. Where the clip has no box of its own yet, it starts from the one the style draws. Styles that keep their proportions (the skin's, and types such as the score) change the other side with it. |
+| Scale    | Scales the picture about the middle of its box.                                                                                                                                                                           |
+| Rotation | Turns it, in degrees.                                                                                                                                                                                                     |
+| Opacity  | How see-through it is.                                                                                                                                                                                                    |
+| Crop     | Cuts a share away from each side of the box.                                                                                                                                                                              |
+| Anchor   | How the box keeps its place in an output that is not 16:9: to the left, the centre or the right of the picture, or **Auto** to choose by where it is.                                                                     |
+
+A number field can be dragged sideways to change its value (hold Shift for ten times as much, Alt
+for a tenth).
+
+The button at the right of the **Transform** heading is **Reset**. It puts the clip back in the
+default place of its type: no box of its own, no offset, 100 %, not turned, fully opaque, not cropped,
+anchor Auto, and all its keyframes removed. Hover over it to see the default values. A play, a card,
+the background and a failure effect go back to the whole picture. Reset is one step of the history.
+
+### Several clips at once
+
+Select several clips (Ctrl+click on the timeline or the monitor). When they are all elements of one
+type, the inspector shows their **Style**, and a change is made to all of them in one step:
+
+- If they are in different styles, no style is marked in the picker. Choosing one gives it to all.
+- If they are in the same style, its options are shown. An option whose value differs between the
+  clips is left blank; setting it sets it for all of them.
+- Clips of different types show no Style.
+
+The **Transform** heading's Reset applies to every selected clip that has a transform. The values of
+Position, Size and the other rows are edited for one clip at a time.
 
 ## Elements and styles
 
@@ -71,7 +122,7 @@ style and place. **Text** adds your own words.
 Pictures and videos of your own are added from the **Media** tab.
 
 Select a clip, on the timeline or on the monitor, and the inspector chooses **its** Style and the
-style's options, and its transform (position, scale, turn, opacity, crop). Nothing is shared with
+style's options (see [The inspector](#the-inspector)). Nothing is shared with
 other clips: splitting a clip copies its style, options and transform, and the two halves can then
 look different. A clip shows where it lies on the timeline; to hide it, disable it (Shift+E) or
 turn its track's eye off. [Style packs](/guide/style-packs) explains how to get more.
