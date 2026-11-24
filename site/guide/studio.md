@@ -127,8 +127,15 @@ other clips: splitting a clip copies its style, options and transform, and the t
 look different. A clip shows where it lies on the timeline; to hide it, disable it (Shift+E) or
 turn its track's eye off. [Style packs](/guide/style-packs) explains how to get more.
 
-The same goes for the cards: the intro cards (the player and the beatmap), the results card and the
-failure scene each have a style.
+The same goes for the cards: the intro cards (the player and the beatmap) and the results card each
+have **their own** style and options. Select a card clip and the inspector chooses its Style, as for an
+element; select several cards of one kind (Ctrl+click) to change them together. Splitting a card
+copies its style and options, so the two halves can then look different, and a second results card
+can be in another style than the first. The failure effect is chosen on its own clip.
+
+A card you add from the **Media** tab (the **Project** items) takes the look of the first card of
+its kind on the timeline, or, when the timeline has none, the card look of the layout preset the
+project was made with. So a style you chose for the player card carries over to one you add later.
 
 The default intro cards are in the **Arc** style, a banner over a panel, in the colours and the
 type of the project's theme. The player card shows the player's cover, badges, plays per month and
@@ -162,6 +169,12 @@ tracks**). The **Layouts** tab lists the built-in ones and your own, and applies
   it already had; for a built-in preset it opens **Save as new…**. **Revert** applies the preset
   again.
 - **Import layout preset…** reads an `.ordlayout` file. A preview of what it holds comes first.
+- A layout preset keeps **one look for each kind of card**: the style and options of the first card
+  of that kind. Saving takes them from the timeline, so what you see is what is saved; when two
+  cards of one kind look different, the **Modified** box says so (for example "Results: 2 looks")
+  and only the first one's look is saved. Applying a layout preset gives **every** card of a kind the
+  preset's look for it and puts the background under each card back to what that style starts with;
+  the cards' times, cuts and places stay.
 - A layout preset's menu has **Apply…** (one question, then one step you can undo), **Rename…**,
   **Duplicate**, **Export…** (the author's name and one click, to share it as an `.ordlayout` file)
   and **Delete**.

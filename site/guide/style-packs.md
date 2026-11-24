@@ -13,6 +13,9 @@ packs** add more. A pack is one `.ordstyle` file.
    by name (a card or a thumbnail shows a picture of each).
 3. Click a style to use it.
 
+Each element or card has its own style: choosing one changes the clips you selected and no other.
+Select several cards of one kind to change them together.
+
 The style's own options appear under the list, with **Reset options** to go back to their defaults.
 
 <Shot name="style-packs-picker" caption="The Style section of the inspector, with the styles to choose from" />
@@ -56,7 +59,7 @@ before installing.
 
 Select an element that uses the pack and choose **Remove pack** in its **Style** section. If the
 project or a saved layout preset uses the pack, the dialog lists them first: those elements and cards
-fall back to the default style, and a layout preset that carries the pack will have no pack file to
+(each card clip that is drawn in it) fall back to the default style, and a layout preset that carries the pack will have no pack file to
 export. Confirm in the dialog that asks.
 
 ## Packs in layout presets
