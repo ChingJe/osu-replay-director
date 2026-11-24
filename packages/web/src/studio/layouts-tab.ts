@@ -483,7 +483,6 @@ export class LayoutsTab {
       );
     } catch (error) {
       if (!(error instanceof LayoutPresetApplyError)) throw error;
-      // Nothing was changed: not the project, not the settings.
       this.config.toast(error.message, 'error');
       return null;
     }
@@ -516,8 +515,7 @@ export class LayoutsTab {
     openApplyDialog(stored, (parts) => {
       const chosen = layoutPresetWithParts(stored.layoutPreset, parts).parts;
       void this.readSkins().then(() => {
-        // Every part the layout preset has: the project is then made with it (Modified, Save to and
-        // Revert refer to it); some of them: the project keeps the one it had.
+        // Every part: the project is then made with it; some: it keeps the one it had.
         const whole = parts.length === Object.keys(stored.layoutPreset.parts).length;
         const applied = this.applyParts(
           chosen,
