@@ -18,7 +18,7 @@ import { difficultyFromJson } from '../../model/songs.ts';
 import { isReplayRelPath } from './replay-paths.ts';
 
 /** Bump whenever the shape or the meaning of the cache changes. */
-const CACHE_FORMAT = 3;
+const CACHE_FORMAT = 1;
 
 /** A beatmap set as `osu!.db` describes it. */
 export interface StableSet {

@@ -267,7 +267,7 @@ describe('checkLayoutPreset', () => {
       ['layoutPreset.format must be', edited((p) => Object.assign(p, { format: 'zip' }))],
       [
         `layoutPreset.version must be ${LAYOUT_PRESET_FORMAT_VERSION}`,
-        edited((p) => Object.assign(p, { version: 4 })),
+        edited((p) => Object.assign(p, { version: 2 })),
       ],
       [
         'manifest.name must be a text of 1 to 80',
@@ -645,14 +645,14 @@ describe('reading layout preset JSON', () => {
   });
 
   it('refuses a layout preset of any other version, saying which version it is', () => {
-    for (const version of [1, 2, 3, 99]) {
+    for (const version of [2, 3, 99]) {
       expect(read({ ...sampleLayoutPreset(), version })).toEqual({
         error: `This layout preset was made by another version (format ${version}); this version reads format ${LAYOUT_PRESET_FORMAT_VERSION}.`,
       });
     }
-    // Whatever else it holds, an old layout preset is not read, not even to say what is wrong with it.
-    expect(read({ ...sampleLayoutPreset(), version: 1, parts: { skin: 7 } })).toEqual({
-      error: `This layout preset was made by another version (format 1); this version reads format ${LAYOUT_PRESET_FORMAT_VERSION}.`,
+    // Whatever else it holds, a layout preset of another version is not read, not even to say what is wrong with it.
+    expect(read({ ...sampleLayoutPreset(), version: 2, parts: { skin: 7 } })).toEqual({
+      error: `This layout preset was made by another version (format 2); this version reads format ${LAYOUT_PRESET_FORMAT_VERSION}.`,
     });
   });
 

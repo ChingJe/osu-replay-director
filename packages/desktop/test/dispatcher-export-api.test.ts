@@ -126,9 +126,9 @@ const INVALID: Record<string, unknown[]> = {
   'export.enqueue': [
     {},
     { job: {} },
-    { job: { ...sampleExportJob(), version: 11 } },
-    { job: { ...sampleExportJob(), version: 11 } },
-    { job: { ...sampleExportJob(), version: 11 } },
+    { job: { ...sampleExportJob(), version: 2 } },
+    { job: { ...sampleExportJob(), version: 2 } },
+    { job: { ...sampleExportJob(), version: 2 } },
     {
       job: {
         ...sampleExportJob(),

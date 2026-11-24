@@ -102,7 +102,7 @@ describe('settings channels', () => {
     await writeFile(machine, text.replace('"machine"', '"portable"'));
     expect((await handlers['settings.read']({})).notices).toHaveLength(1);
     await handlers['settings.writeMachine']({ settings: { x: 1 } });
-    await writeFile(machine, text.replace('"version": 2', '"version": 3'));
+    await writeFile(machine, text.replace('"version": 1', '"version": 2'));
     expect((await handlers['settings.read']({})).machine).toBeNull();
   });
 

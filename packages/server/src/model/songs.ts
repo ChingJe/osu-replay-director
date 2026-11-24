@@ -34,7 +34,7 @@ export function isOwnFile(relativePath: string): boolean {
 }
 
 /** Bump whenever the shape or the meaning of `meta.json` changes, to force a rescan. */
-export const META_VERSION = 3;
+export const META_VERSION = 1;
 
 /** Scan result of one beatmap set folder; the set id is the folder name and is not stored. */
 export type BeatmapSetMeta = Omit<BeatmapSetInfo, 'id'>;

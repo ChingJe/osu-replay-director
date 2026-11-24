@@ -11,12 +11,8 @@ import path from 'node:path';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { isFiniteNumber, isRecord } from '../fs/json-guards.ts';
 
-/**
- * Raised when the meaning of the stored values changes; older files are then ignored. 2: lazer
- * replays' pp against their own maximum statistics. 3: beatmaps before format v5 read as
- * osu!'s difficulty calculation reads them.
- */
-const CACHE_FORMAT = 3;
+/** Raised when the meaning of the stored values changes; files of another format are then ignored. */
+const CACHE_FORMAT = 1;
 
 export interface StarsValue {
   starRating: number;

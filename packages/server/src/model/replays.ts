@@ -35,7 +35,7 @@ import { compareCodeUnits } from '../ordering.ts';
 const INDEX_FILENAME = 'index.json';
 
 /** Bump whenever the shape or the meaning of the index changes, to force a rebuild. */
-export const REPLAY_INDEX_VERSION = 3;
+export const REPLAY_INDEX_VERSION = 1;
 
 /** Length of a replay id in hexadecimal digits (128 bits of a SHA-256). */
 const ID_LENGTH = 32;

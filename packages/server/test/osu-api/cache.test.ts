@@ -79,14 +79,15 @@ describe('ApiCache', () => {
     expect(await cache.get('user', 'k')).toBeNull();
   });
 
-  it('reads the files of an earlier format of a kind as missing, and only of that kind', async () => {
+  it('reads the files of another format of a kind as missing, and only of that kind', async () => {
     await cache.set('beatmap', 'b', { status: 'pending' });
     await cache.set('user', 'u', { name: 'x' });
-    // As the files of version 1 were: scores and layout presets had no picture address then.
+    // Files of another version, as a newer release would write them.
     for (const name of await readdir(folder)) {
       const file = path.join(folder, name);
       const entry = JSON.parse(await readFile(file, 'utf-8'));
-      await writeFile(file, JSON.stringify({ ...entry, version: 1 }));
+      if (entry.key.startsWith('user:'))
+        await writeFile(file, JSON.stringify({ ...entry, version: 2 }));
     }
     expect(await cache.get('beatmap', 'b')).not.toBeNull();
     expect(await cache.get('user', 'u')).toBeNull();
@@ -98,7 +99,7 @@ describe('ApiCache', () => {
     expect(names).toHaveLength(1);
     expect(names[0]).toMatch(/^[0-9a-f]{64}$/);
     const json = JSON.parse(await readFile(path.join(folder, names[0] as string), 'utf-8'));
-    expect(json).toEqual({ version: 2, key: 'score:score:5', storedAt: time, value: { ok: true } });
+    expect(json).toEqual({ version: 1, key: 'score:score:5', storedAt: time, value: { ok: true } });
   });
 
   it('counts a damaged or foreign file as missing', async () => {
@@ -107,13 +108,13 @@ describe('ApiCache', () => {
     const file = path.join(folder, name as string);
     for (const contents of [
       '',
-      '{"version":3,',
+      '{"version":1,',
       'null',
       JSON.stringify({ version: 2, key: 'user:k', storedAt: time, value: 1 }),
-      JSON.stringify({ version: 3, key: 'user:other', storedAt: time, value: 1 }),
-      JSON.stringify({ version: 3, key: 'user:k', storedAt: 'now', value: 1 }),
-      JSON.stringify({ version: 3, key: 'user:k', storedAt: time }),
-      `${JSON.stringify({ version: 3, key: 'user:k', storedAt: time, value: 1 })}\nbytes`,
+      JSON.stringify({ version: 1, key: 'user:other', storedAt: time, value: 1 }),
+      JSON.stringify({ version: 1, key: 'user:k', storedAt: 'now', value: 1 }),
+      JSON.stringify({ version: 1, key: 'user:k', storedAt: time }),
+      `${JSON.stringify({ version: 1, key: 'user:k', storedAt: time, value: 1 })}\nbytes`,
     ]) {
       await writeFile(file, contents);
       expect(await cache.get('user', 'k'), contents).toBeNull();

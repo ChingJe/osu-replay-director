@@ -139,17 +139,12 @@ describe('parseExportJob', () => {
   });
 
   it('refuses a job of another format, saying which it is and which is read', () => {
-    expect(EXPORT_JOB_VERSION).toBe(10);
-    for (const version of [1, 2, 4, 5, 7, 8, 99]) {
+    expect(EXPORT_JOB_VERSION).toBe(1);
+    for (const version of [0, 2, 3, 99]) {
       expect(parseExportJob({ ...sampleExportJob(), version })).toEqual({
         error: `This job was made by another version of osu-replay-director (format ${version}); this version reads format ${EXPORT_JOB_VERSION}.`,
       });
     }
-  });
-
-  it('refuses a job of the former format (a time line of segments)', () => {
-    const former = { ...sampleExportJob(), version: 5, timeline: { clips: [], spans: [] } };
-    expect('error' in parseExportJob(former)).toBe(true);
   });
 
   it('reports what is wrong with a job of the current version', () => {

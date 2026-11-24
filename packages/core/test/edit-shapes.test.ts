@@ -125,7 +125,7 @@ describe('the shells of later steps', () => {
       timeline: timeline(),
       output: { ...current.output, range: { start: 10_000, end: 20_000 } },
     };
-    expect(EXPORT_JOB_VERSION).toBe(10);
+    expect(EXPORT_JOB_VERSION).toBe(1);
     expect(JSON.parse(JSON.stringify(job))).toStrictEqual(job);
   });
 });

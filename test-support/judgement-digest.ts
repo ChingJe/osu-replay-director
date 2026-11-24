@@ -18,7 +18,7 @@ import type { GameEvent, RulesClient } from '../packages/core/src/index.ts';
 import { playReplay } from './replay-verification.ts';
 
 /** Raised when the way digests are computed changes, which makes stored ones useless. */
-export const JUDGEMENT_DIGEST_FORMAT = 2;
+export const JUDGEMENT_DIGEST_FORMAT = 1;
 
 /** The events that judge: results, slider points and ends, combo breaks, failing, the end. */
 const JUDGING_EVENTS: ReadonlySet<GameEvent['type']> = new Set([

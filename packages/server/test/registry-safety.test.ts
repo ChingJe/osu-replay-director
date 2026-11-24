@@ -88,7 +88,7 @@ describe('a registry that cannot be read', () => {
     const file = path.join(folder, 'media.json');
     const other = JSON.stringify({
       format: 'osu-replay-director/media',
-      version: 1,
+      version: 2,
       files: {
         [SHA]: { origin: 'a.mov', converted: null, sounds: { mode: 'each' }, source: null },
       },
@@ -100,12 +100,12 @@ describe('a registry that cannot be read', () => {
     expect(await readFile(file, 'utf8')).toBe(other);
     const added = await assets.links.add(await original('a.mp4'), DETAILS);
     const aside = (await readdir(folder)).filter((name) =>
-      name.startsWith('media.json.version-1-'),
+      name.startsWith('media.json.version-2-'),
     );
     expect(aside).toHaveLength(1);
     expect(await readFile(path.join(folder, aside[0]!), 'utf8')).toBe(other);
     const written = JSON.parse(await readFile(file, 'utf8')) as { version: number };
-    expect(written.version).toBe(2);
+    expect(written.version).toBe(1);
     expect([...(await library().links.links()).keys()]).toEqual([added.key]);
   });
 
@@ -149,7 +149,7 @@ describe('a registry that cannot be read', () => {
     });
     await writeFile(
       file,
-      JSON.stringify({ format: 'osu-replay-director/media', version: 2, files, links: {} }),
+      JSON.stringify({ format: 'osu-replay-director/media', version: 1, files, links: {} }),
     );
     const assets = library();
     expect((await assets.links.fileRecord(SHA))?.sounds).toEqual({ tracks: [0, 2], mix: true });
@@ -179,7 +179,7 @@ describe('a registry that cannot be read', () => {
       file,
       JSON.stringify({
         format: 'osu-replay-director/media',
-        version: 2,
+        version: 1,
         files: {},
         links: { [oddKey]: odd },
       }),
@@ -266,7 +266,7 @@ describe.skipIf(!CAN_LOCK_FOLDER)('a registry that cannot be written', () => {
     const file = path.join(folder, 'media.json');
     const other = JSON.stringify({
       format: 'osu-replay-director/media',
-      version: 1,
+      version: 2,
       files: {},
       links: {},
     });

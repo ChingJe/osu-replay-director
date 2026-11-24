@@ -142,12 +142,12 @@ describe('the MD5 of each difficulty', () => {
     );
     const current = JSON.parse(await readFile(metaPathOf('set'), 'utf-8')) as RawMeta;
     const expectedMd5 = current.difficulties[0]!.md5;
-    // What version 1 wrote: the same fields without the MD5, and a title this
-    // test can tell apart from a rescanned one.
+    // A file of another version (here also without the MD5), with a title this test can tell
+    // apart from a rescanned one.
     const { md5: _dropped, ...oldDifficulty } = current.difficulties[0]!;
     await writeFile(
       metaPathOf('set'),
-      JSON.stringify({ ...current, metaVersion: 1, title: 'old', difficulties: [oldDifficulty] }),
+      JSON.stringify({ ...current, metaVersion: 2, title: 'old', difficulties: [oldDifficulty] }),
     );
 
     const restarted = await open();
@@ -199,7 +199,7 @@ describe('meta.json', () => {
       set: Object.keys(meta).sort(),
       difficulty: Object.keys(meta.difficulties[0]!).sort(),
     }).toEqual({
-      version: 3,
+      version: 1,
       set: ['artist', 'creator', 'dateAdded', 'difficulties', 'metaVersion', 'title'],
       difficulty: [
         'ar',

@@ -271,7 +271,7 @@ describe('the index of a file', () => {
     expect(() => parseHeader(new TextEncoder().encode('{"format":"other"}'))).toThrow();
     expect(() =>
       parseHeader(
-        new TextEncoder().encode('{"format":"osu-replay-director/media-index","version":9}'),
+        new TextEncoder().encode('{"format":"osu-replay-director/media-index","version":2}'),
       ),
     ).toThrow();
   });

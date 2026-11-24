@@ -434,7 +434,7 @@ describe('PerformanceService', () => {
     await first.service.close();
     const saved = JSON.parse(await readFile(path.join(root, 'cache', 'performance.json'), 'utf8'));
     expect(saved).toMatchObject({
-      format: 3,
+      format: 1,
       calculatorVersion: '2026.1.0',
       stars: { [md5(3)]: [3, 100] },
       scores: { r1: [3.5, 108] },

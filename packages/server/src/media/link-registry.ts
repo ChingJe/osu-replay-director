@@ -11,7 +11,7 @@
  * `ok` again, a different one is `changed`; a file that cannot be found is `offline`.
  *
  * A `media.json` that is not of this version, or is not JSON of a registry at all, is read as an
- * empty registry; the first change renames it aside (`media.json.version-1-<time>`, or
+ * empty registry; the first change renames it aside (`media.json.version-2-<time>`, or
  * `media.json.damaged-<time>`) and writes a new one. Nothing is converted: the project does not
  * migrate old formats, so the linked files an old file registered are no longer known. When the
  * file cannot be set aside it is not written over either.
@@ -35,7 +35,7 @@ import { isRecord } from '../fs/json-guards.ts';
 import { OrdError } from '../errors.ts';
 
 const FORMAT = 'osu-replay-director/media';
-const VERSION = 2;
+const VERSION = 1;
 /** The file of the registry in the asset folder. */
 export const MEDIA_FILE = 'media.json';
 /** How much of each end of a file its fingerprint reads, bytes. */
@@ -229,7 +229,7 @@ interface Loaded {
   data: RegistryData;
   other: { files: Record<string, unknown>; links: Record<string, unknown> };
   /**
-   * Why the file is there but is not a registry of this version (`damaged`, `version-1`): what is
+   * Why the file is there but is not a registry of this version (`damaged`, `version-2`): what is
    * held here is empty, and the next change sets the file aside under a name that says why. Null
    * for a usable file or none.
    */

@@ -42,18 +42,15 @@ export interface CacheEntry<T> {
 /**
  * The format of each kind's files: bumped when the file layout or the shape of a kind's values
  * changes, so that files of another version count as missing (only the kinds that changed are
- * asked for again). Version 2: scores and layout presets carry the player's picture address
- * (`OsuUserSummary.avatarUrl`), and `picture` keeps where a downloaded picture is (`pictures.ts`)
- * rather than its bytes. Version 3 of users and best scores: a profile carries its cover, country
- * name and badges, and a best score its beatmap's title, difficulty and cover.
+ * asked for again).
  */
 const CACHE_VERSIONS: Readonly<Record<CacheKind, number>> = Object.freeze({
   beatmap: 1,
-  leaderboard: 2,
-  user: 3,
-  userBest: 3,
-  picture: 2,
-  score: 2,
+  leaderboard: 1,
+  user: 1,
+  userBest: 1,
+  picture: 1,
+  score: 1,
 });
 
 /** Beatmap states whose difficulties no longer change. */
