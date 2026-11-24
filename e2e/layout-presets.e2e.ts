@@ -1,6 +1,8 @@
 // End-to-end check of layout presets in the studio, on a synthetic map played by Auto: the look
 // (the Showcase preset, with an element moved) is saved as a layout preset, which then shows in the
-// Layouts tab; a change shows the "Modified from" line; the layout preset is exported as an
+// Layouts tab; a change shows the "Modified from" line, and saving to the layout preset is one
+// click; saving under a name the user's layout preset has replaces it; applying a layout preset to
+// a project whose HUD clips were trimmed and cut changes their look and not their times; the layout preset is exported as an
 // .ordlayout file (through the save dialog, answered by the test), deleted, and imported again
 // from the file with its preview (the parts it holds, the skin it names missing); applied, the
 // export job the player queues has the layout preset's look. A broken file is refused with nothing
@@ -8,17 +10,18 @@
 // Screenshots go to test-results/e2e.
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { DEFAULT_YOUTUBE_TEMPLATES } from '@ord/core';
+import { BUILTIN_LAYOUT_PRESETS, DEFAULT_YOUTUBE_TEMPLATES } from '@ord/core';
 import type { ExportJob, ExportWork, IpcResult, StoredLayoutPreset } from '@ord/core';
+import type { TimelineEdit } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
 import { osuFile } from '../test-support/osu-file.ts';
-import { answerImportDialog, invoke, launchApp } from './launch.ts';
+import { answerImportDialog, invoke, launchApp, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForPlayback } from './player.ts';
 import { elementLooksOf } from './edit-timeline.ts';
-import { savedClipIdsOfType } from './studio-elements.ts';
+import { savedClipIdsOfType, savedElementClips } from './studio-elements.ts';
 import { clickTrackWav } from './synthetic-map.ts';
 import { saveShot } from './shots.ts';
 import { layoutPresetNamed } from './saved.ts';
@@ -179,13 +182,155 @@ describe('layout presets', () => {
     expect(await page.textContent('[data-studio="status"]')).toContain('edited');
     await shot('layout-presets-layouts-tab');
     await page.click('[data-studio="save-to-layout-preset"]');
-    // The layout preset has saved tracks, so the dialog asks what to save again (all ticked).
-    await page.waitForSelector('dialog[data-dialog="layout-preset-save"][open]');
-    await page.click('dialog[data-dialog="layout-preset-save"] [data-action="confirm"]');
+    // One click: no dialog asks what to save.
     await page.waitForSelector('[data-studio="modified"]', { state: 'detached' });
+    expect(await page.isVisible('dialog[open]')).toBe(false);
     const after = (await layoutPresets()).find((entry) => entry.id === saved.id)!;
     expect(after.layoutPreset.parts.tracks).not.toEqual(saved.layoutPreset.parts.tracks);
     saved = after;
+  });
+
+  it('replace the layout preset that has the name typed, keeping its id', async () => {
+    const before = await layoutPresets();
+    // A change to save: the pp clip is on again.
+    const [pp] = await savedClipIdsOfType(page, 'pp');
+    await page.evaluate(
+      (id) => window.__ordTestEdit!({ op: 'setEnabled', clips: [id], enabled: true, alone: true }),
+      pp!,
+    );
+    await page.waitForSelector('[data-studio="modified"]');
+    await page.click('[data-studio="save-as-new"]');
+    await page.waitForSelector('dialog[data-dialog="layout-preset-save"][open]');
+    const confirm = 'dialog[data-dialog="layout-preset-save"] [data-action="confirm"]';
+    await page.fill('[data-field="layout-preset-name"]', 'Brand new');
+    expect(await page.textContent(confirm)).toBe('Save');
+    // A built-in name does not count: nothing of the user's is replaced.
+    await page.fill('[data-field="layout-preset-name"]', 'Showcase');
+    expect(await page.textContent(confirm)).toBe('Save');
+    // The user's own, in other letters and with spaces around it, does.
+    await page.fill('[data-field="layout-preset-name"]', '  channel LOOK ');
+    expect(await page.textContent(confirm)).toBe('Replace');
+    expect(await page.isVisible('[data-save-note="replace"]')).toBe(true);
+    await shot('layout-presets-save-replace');
+    await page.click(confirm);
+    await page.waitForSelector('dialog[data-dialog="layout-preset-save"]', { state: 'detached' });
+    await page.waitForSelector('[data-studio="modified"]', { state: 'detached' });
+    const after = await layoutPresets();
+    expect(after.map((entry) => entry.id).sort()).toEqual(before.map((entry) => entry.id).sort());
+    const replaced = after.find((entry) => entry.id === saved.id)!;
+    expect(replaced.layoutPreset.manifest.name).toBe('channel LOOK');
+    expect(replaced.layoutPreset.parts.tracks).not.toEqual(saved.layoutPreset.parts.tracks);
+    saved = replaced;
+    // Back to the name it had.
+    await page.click(`[data-layout-preset-menu="${saved.id}"]`);
+    await page.click('[data-item="rename"]');
+    await page.fill('[data-field="layout-preset-name"]', 'Channel look');
+    await page.click('dialog[data-dialog="layout-preset-name"] [data-action="confirm"]');
+    await page.waitForFunction(() =>
+      document.querySelector('[data-studio="status"]')?.textContent?.includes('Channel look'),
+    );
+  });
+
+  it('apply a layout preset to a project with trimmed and cut HUD clips, keeping their times', async () => {
+    await page.click('[data-layout-preset="builtin:stable-plus"]');
+    await page.waitForSelector('[data-layout-preset="builtin:stable-plus"][aria-pressed="true"]');
+    const ppClips = async () =>
+      (await savedElementClips(page)).filter((clip) => clip.type === 'pp');
+    const [pp] = await ppClips();
+    // Cut the pp clip in two, then trim the end of the first half and the start of the second.
+    const cutAt = pp!.start + 4000;
+    const cut: TimelineEdit = { op: 'split', clips: [pp!.id], at: cutAt, alone: true };
+    const trim: TimelineEdit = {
+      op: 'trim',
+      clips: [pp!.id],
+      edge: 'end',
+      to: pp!.start + 3000,
+      alone: true,
+    };
+    for (const edit of [cut, trim]) {
+      expect(await page.evaluate((e) => window.__ordTestEdit!(e), edit)).toBeNull();
+    }
+    const trimmed = await ppClips();
+    expect(trimmed).toHaveLength(2);
+    const times = trimmed.map((clip) => [clip.id, clip.start, clip.duration]);
+    const showcase = BUILTIN_LAYOUT_PRESETS.find((entry) => entry.id === 'builtin:showcase')!;
+    const wanted = showcase.parts.tracks.video
+      .flatMap((track) => ('clips' in track ? track.clips : []))
+      .find((clip) => clip.type === 'pp')!;
+    expect(trimmed[0]!.transform.rect).not.toEqual(wanted.transform.rect);
+    await page.click('[data-tab="layouts"]');
+    await page.click('[data-layout-preset="builtin:showcase"]');
+    await page.waitForSelector('[data-layout-preset="builtin:showcase"][aria-pressed="true"]');
+    const after = await until(ppClips, (found) => {
+      return found[0]?.transform.rect?.x === wanted.transform.rect?.x;
+    });
+    // The times and the cut are the user's; the look is Showcase's.
+    expect(after.map((clip) => [clip.id, clip.start, clip.duration])).toEqual(times);
+    for (const clip of after) {
+      expect([clip.styleId, clip.options, clip.anchor, clip.transform.rect]).toEqual([
+        wanted.styleId,
+        wanted.options,
+        wanted.anchor,
+        wanted.transform.rect,
+      ]);
+    }
+    // The status line says what the application did.
+    await page.waitForFunction(() =>
+      [...document.querySelectorAll('.toast')].some((toast) =>
+        toast.textContent?.includes('Applied Showcase'),
+      ),
+    );
+    // It is one step: undo gives the cut project back.
+    await page.keyboard.press('Control+KeyZ');
+    const undone = await until(ppClips, (found) => {
+      return found[0]?.transform.rect?.x === trimmed[0]!.transform.rect?.x;
+    });
+    expect(undone.map((clip) => [clip.id, clip.start, clip.duration])).toEqual(times);
+  });
+
+  it('apply asks once, with the parts folded away, and Revert keeps the cuts', async () => {
+    await page.click('[data-layout-preset="builtin:showcase"]');
+    await page.waitForSelector('[data-layout-preset="builtin:showcase"][aria-pressed="true"]');
+    const ppClips = async () =>
+      (await savedElementClips(page)).filter((clip) => clip.type === 'pp');
+    const times = (await ppClips()).map((clip) => [clip.id, clip.start, clip.duration]);
+    await page.click(`[data-layout-preset-menu="${saved.id}"]`);
+    await page.click('[data-item="apply"]');
+    const dialog = 'dialog[data-dialog="layout-preset-apply"]';
+    await page.waitForSelector(`${dialog}[open]`);
+    expect(await page.textContent(dialog)).toContain('Apply “Channel look”?');
+    expect(await page.textContent(dialog)).toContain('Your clips keep their times');
+    const block = page.locator(`${dialog} [data-parts-block]`);
+    expect(await block.getAttribute('open')).toBeNull();
+    expect(await page.textContent(`${dialog} [data-action="confirm"]`)).toBe('Apply');
+    await shot('layout-presets-apply-confirm');
+    await block.locator('summary').click();
+    await page.setChecked(`${dialog} [data-part="youtube"]`, false);
+    expect(await page.textContent(`${dialog} [data-action="confirm"]`)).toMatch(
+      /^Apply \d+ parts$/,
+    );
+    await page.setChecked(`${dialog} [data-part="youtube"]`, true);
+    await page.click(`${dialog} [data-action="confirm"]`);
+    await page.waitForSelector(dialog, { state: 'detached' });
+    await page.waitForSelector(
+      `[data-layout-preset="layoutPreset:${saved.id}"][aria-pressed="true"]`,
+    );
+    expect((await ppClips()).map((clip) => [clip.id, clip.start, clip.duration])).toEqual(times);
+    // Changed since: Revert applies the layout preset again, in one step, keeping the cuts.
+    const [first] = await ppClips();
+    await page.evaluate(
+      (id) =>
+        window.__ordTestEdit!({
+          op: 'setLook',
+          clips: [id],
+          option: { key: 'showFc', value: false },
+        }),
+      first!.id,
+    );
+    await page.waitForSelector('[data-studio="modified"]');
+    await page.click('[data-studio="revert-layout-preset"]');
+    await page.waitForSelector('[data-studio="modified"]', { state: 'detached' });
+    expect((await ppClips()).map((clip) => [clip.id, clip.start, clip.duration])).toEqual(times);
   });
 
   it('export, delete and import a layout preset with its preview, and apply it to the export', async () => {
@@ -195,7 +340,14 @@ describe('layout presets', () => {
     await page.click(`[data-layout-preset-menu="${saved.id}"]`);
     await page.click('[data-item="export"]');
     await page.waitForSelector('dialog[data-dialog="layout-preset-export"][open]');
+    // One question (the author) and one click; the parts are folded away.
+    expect(
+      await page
+        .locator('dialog[data-dialog="layout-preset-export"] [data-parts-block]')
+        .getAttribute('open'),
+    ).toBeNull();
     await page.fill('[data-field="layout-preset-author"]', 'Tester');
+    await shot('layout-presets-export-dialog');
     await page.click('dialog[data-dialog="layout-preset-export"] [data-action="confirm"]');
     await page.waitForSelector('dialog[data-dialog="layout-preset-export"]', { state: 'detached' });
     expect((await readFile(file)).subarray(0, 2).toString()).toBe('PK');

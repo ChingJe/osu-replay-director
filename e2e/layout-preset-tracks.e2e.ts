@@ -1,8 +1,8 @@
 // End-to-end check of layout presets with tracks, on real plays (local data): in the studio of a
 // real replay a video element (with its sound, linked), two texts (one trimmed to a few seconds
-// of the play) are added; the save dialog lists the tracks and clips as a tree, says which group
-// would be dissolved and which links dropped (screenshots at 1920×1080 and 1280×720), and a
-// layout preset saved without a track has neither it nor its link. The full layout preset (with one clip more,
+// of the play) are added; the save dialog asks only for a name and says what the file holds
+// (screenshots at 1920×1080 and 1280×720), and a layout preset saved with "Choose parts…" has only
+// the parts ticked. The full layout preset (with one clip more,
 // anchored to the results card) is then applied to a failed play and to a play of another
 // beatmap: the structure tracks stay, the HUD covers the replay (up to the fail of the failed
 // one), the trimmed text keeps its place relative to the start of the play, and the clip of the
@@ -113,11 +113,6 @@ async function openSaveDialog(): Promise<void> {
   await page.waitForSelector(`${SAVE}[open]`);
 }
 
-/** Ticks or unticks (`on`) the box with `selector` of the save dialog. */
-async function tick(selector: string, on: boolean): Promise<void> {
-  await page.setChecked(`${SAVE} ${selector}`, on);
-}
-
 describeWithLocalData(
   'Layout presets with tracks (local data)',
   [
@@ -136,9 +131,10 @@ describeWithLocalData(
       let trimmed = '';
       let whole = '';
       let full: StoredLayoutPreset;
+      /** A layout preset of the same, without two of its tracks. */
+      let partial: StoredLayoutPreset;
       /** How far the video's frame grid puts the end of a clip fitted to the first play from the play's end, ms. */
       let endGap = 0;
-      let partial: StoredLayoutPreset;
 
       beforeAll(async () => {
         const r1 = localPath(LOCAL_FILES.replaySetR1Manifest);
@@ -247,84 +243,52 @@ describeWithLocalData(
         expect(clip.start).toBeLessThan(span.start + 6000);
       });
 
-      it('lists the tracks and clips to save, with the links to drop and the group to dissolve', async () => {
+      it('asks only for a name, and says what the layout preset will hold', async () => {
         const timeline = await savedTimeline(page);
-        const sound = soundTrackOf(timeline, video);
-        const overlays = timeline.groups.find((group) => group.name === 'Cam')!;
         await openSaveDialog();
-        // The groups and tracks, the structure not among them.
-        for (const group of timeline.groups) {
-          await page.waitForSelector(`${SAVE} [data-save-group="${group.id}"]`);
+        // No tree of tracks and clips, no keyframes switch, no tick for each file.
+        for (const hook of [
+          '[data-save-group]',
+          '[data-save-track]',
+          '[data-save-clip]',
+          '[data-field="save-keep-keys"]',
+          '[data-save-pack]',
+        ]) {
+          expect(await page.locator(`${SAVE} ${hook}`).count(), hook).toBe(0);
         }
-        expect(await page.locator(`${SAVE} [data-save-track="playfield"]`).count()).toBe(0);
-        expect(await page.locator(`${SAVE} [data-save-track="cards"]`).count()).toBe(0);
-        expect(await page.locator(`${SAVE} [data-save-track="background"]`).count()).toBe(0);
-        expect(await page.locator(`${SAVE} [data-save-track="gameplay-audio"]`).count()).toBe(0);
-        expect(await page.locator(`${SAVE} [data-save-track="card-music"]`).count()).toBe(0);
-        expect(await page.isChecked(`${SAVE} [data-field="save-keep-keys"]`)).toBe(true);
-        // The video's clip has its sound beside it, and the files are listed.
-        const videoClip = trackOfElement(timeline, video).clips[0]!;
-        expect(
-          await page
-            .locator(`${SAVE} [data-save-clip="${videoClip.id}"]`)
-            .locator('xpath=ancestor::div[contains(@class, "save-row")][1]')
-            .textContent(),
-        ).toContain('↔');
-        await page.waitForSelector(`${SAVE} [data-save-note="files"]`);
-        expect(await page.textContent(`${SAVE} [data-save-note="files"]`)).toContain('Colours.mp4');
-        // Leave out the sound and the two texts: the link is dropped and the group dissolved.
-        await tick(`[data-save-track="${sound.id}"]`, false);
-        await page.waitForSelector(`${SAVE} [data-save-link="${videoClip.id}"]`);
-        await tick(`[data-save-track="${trackOfElement(timeline, trimmed).id}"]`, false);
-        await tick(`[data-save-track="${trackOfElement(timeline, whole).id}"]`, false);
-        await page.waitForSelector(`${SAVE} [data-save-note="dissolved"]`);
-        expect(await page.textContent(`${SAVE} [data-save-note="dissolved"]`)).toBe(
-          `‘${overlays.name}’ group will be dissolved (only 1 track saved)`,
-        );
-        expect(await page.textContent(`${SAVE} [data-save-note="links"]`)).toBe(
-          '1 link will be dropped',
-        );
+        const summary = await page.textContent(`${SAVE} [data-save-summary]`);
+        expect(summary).toMatch(/^\d+ tracks? · \d+ clips? · 1 file packed/);
+        // "Choose parts…" is folded away until asked for, with every part ticked.
+        const block = page.locator(`${SAVE} [data-parts-block]`);
+        expect(await block.getAttribute('open')).toBeNull();
+        expect(await block.locator('summary').textContent()).toContain('All');
+        expect(await page.isDisabled(`${SAVE} [data-action="confirm"]`)).toBe(true);
+        await page.fill(`${SAVE} [data-field="layout-preset-name"]`, 'A name');
+        expect(await page.textContent(`${SAVE} [data-action="confirm"]`)).toBe('Save');
         await shot('layout-preset-tracks-save', { width: 1920, height: 1080 });
         await shot('layout-preset-tracks-save', { width: 1280, height: 720 });
         await page.setViewportSize({ width: 1920, height: 1080 });
-        // A group ticked as a whole is all its tracks.
-        await tick(`[data-save-group="${overlays.id}"]`, true);
-        await page.waitForFunction(
-          (selector) => document.querySelector(selector) === null,
-          `${SAVE} [data-save-note="dissolved"]`,
-        );
-        await tick(`[data-save-group="${overlays.id}"]`, false);
-        expect(await page.isChecked(`${SAVE} [data-save-track="${sound.id}"]`)).toBe(false);
+        // The parts are there when opened; leaving one out says so.
+        await block.locator('summary').click();
+        expect(await page.locator(`${SAVE} [data-part]`).count()).toBeGreaterThan(3);
+        await page.setChecked(`${SAVE} [data-part="youtube"]`, false);
+        expect(await block.locator('summary').textContent()).toMatch(/\d+ of \d+/);
+        expect(timeline.video.length).toBeGreaterThan(0);
         await page.click(`${SAVE} [data-action="cancel"]`);
         await page.waitForSelector(SAVE, { state: 'detached' });
       });
 
-      it('saves a layout preset without the tracks left out, and without their links', async () => {
-        const timeline = await savedTimeline(page);
-        const sound = tracksOf(timeline).find(
-          (track) => track.kind === 'audio' && track.clips.some((clip) => clip.kind === 'media'),
-        )!;
-        const left = trackOfElement(timeline, whole);
+      it('saves only the parts ticked in "Choose parts…"', async () => {
         await openSaveDialog();
-        await tick(`[data-save-track="${sound.id}"]`, false);
-        await tick(`[data-save-track="${left.id}"]`, false);
-        await page.fill(`${SAVE} [data-field="layout-preset-name"]`, 'Partial');
+        await page.fill(`${SAVE} [data-field="layout-preset-name"]`, 'Without tracks');
+        await page.locator(`${SAVE} [data-parts-block] summary`).click();
+        await page.setChecked(`${SAVE} [data-part="tracks"]`, false);
         await page.click(`${SAVE} [data-action="confirm"]`);
         await page.waitForSelector(SAVE, { state: 'detached' });
-        const saved = await layoutPresetNamed(page, 'Partial');
-        partial = saved;
-        const tracks = saved.layoutPreset.parts.tracks!;
-        const ids = [...tracks.video, ...tracks.audio].flatMap((track) =>
-          'id' in track ? [track.id] : [],
-        );
-        expect(ids).not.toContain(sound.id);
-        expect(ids).not.toContain(left.id);
-        expect(ids).toContain(trackOfElement(timeline, video).id);
-        expect(ids).toContain(trackOfElement(timeline, trimmed).id);
-        expect(tracks.links).toEqual([]);
-        expect(saved.layoutPreset.assets.map((asset) => [asset.name, asset.packed])).toEqual([
-          ['Colours.mp4', true],
-        ]);
+        const saved = await layoutPresetNamed(page, 'Without tracks');
+        expect(saved.layoutPreset.parts.tracks).toBeUndefined();
+        expect(saved.layoutPreset.parts.scenes).toBeDefined();
+        expect(saved.layoutPreset.assets).toEqual([]);
       });
 
       it('saves the whole look as a layout preset, with the clips anchored to the play', async () => {
@@ -363,6 +327,22 @@ describeWithLocalData(
           start: { to: 'gameplayStart', offset: 0 },
           end: { to: 'playEnd', offset: 0 },
         });
+        // A layout preset without the sound and the whole text, and the link between the video and
+        // its sound: a play made from it lacks them, and applying the full one adds them.
+        const without = structuredClone(tracks);
+        const left = new Set([addedTracks.get(whole)!, soundTrackOf(timeline, video).id]);
+        without.video = without.video.filter((track) => !('id' in track && left.has(track.id)));
+        without.audio = without.audio.filter((track) => !('id' in track && left.has(track.id)));
+        without.links = [];
+        await invoke(page, 'layoutPresets.save', {
+          id: null,
+          layoutPreset: {
+            ...full.layoutPreset,
+            manifest: { ...full.layoutPreset.manifest, name: 'Partial' },
+            parts: { ...full.layoutPreset.parts, tracks: without },
+          },
+        });
+        partial = await layoutPresetNamed(page, 'Partial');
         // One clip more, on the results card (a failed play has it too, after its failure effect).
         const edited: LayoutPresetTracks = structuredClone(tracks);
         const copy = structuredClone(find(whole));
