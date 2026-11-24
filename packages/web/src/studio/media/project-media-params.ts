@@ -1,4 +1,4 @@
-import { newCardLooksOf, timelineRulesOf } from '@ord/core/edit';
+import { DEFAULT_BACKGROUNDS, newCardLooksOf, timelineRulesOf } from '@ord/core/edit';
 import type { ProjectMediaParams } from '@ord/core/edit';
 import type { Prefs } from '../../prefs/prefs.ts';
 import type { StudioState } from '../../project/studio-state.ts';
@@ -13,6 +13,9 @@ export function projectMediaParams(state: StudioState, prefs: Prefs): ProjectMed
   return {
     rules: timelineRulesOf(state.committed.timeline, prefs.export.timeline),
     cards: newCardLooksOf(state.committed.timeline, state.committed.scenes),
-    gameplayBackground: { dim: prefs.playback.backgroundDim / 100, blur: 0, colour: null },
+    gameplayBackground: {
+      ...DEFAULT_BACKGROUNDS.gameplay,
+      dim: prefs.playback.backgroundDim / 100,
+    },
   };
 }
