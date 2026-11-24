@@ -162,7 +162,7 @@ export function applicationArguments(argv: readonly string[], defaultApp: boolea
 
 class UsageError extends Error {}
 
-function oneOf<T extends string | number>(
+function optionOf<T extends string | number>(
   option: ValueOption,
   value: string,
   allowed: readonly T[],
@@ -193,27 +193,27 @@ function applyOption(
       overrides.name = value;
       return;
     case 'encoder':
-      overrides.encoder = oneOf(option, value, ['webcodecs', 'ffmpeg'] as const);
+      overrides.encoder = optionOf(option, value, ['webcodecs', 'ffmpeg'] as const);
       return;
     case 'codec':
-      overrides.codec = oneOf(option, value, WEBCODECS_CODECS);
+      overrides.codec = optionOf(option, value, WEBCODECS_CODECS);
       return;
     case 'ffmpeg-encoder':
-      overrides.ffmpegEncoder = oneOf(option, value, FFMPEG_VIDEO_ENCODERS);
+      overrides.ffmpegEncoder = optionOf(option, value, FFMPEG_VIDEO_ENCODERS);
       return;
     case 'resolution': {
       const sizes = OUTPUT_RESOLUTIONS.map(({ width, height }) => `${width}x${height}`);
-      const [width, height] = oneOf(option, value.toLowerCase(), sizes).split('x').map(Number);
+      const [width, height] = optionOf(option, value.toLowerCase(), sizes).split('x').map(Number);
       overrides.resolution = { width: width as number, height: height as number };
       return;
     }
     case 'fps':
-      overrides.fps = oneOf(option, value, FRAME_RATES, (text) =>
+      overrides.fps = optionOf(option, value, FRAME_RATES, (text) =>
         /^\d+$/.test(text) ? Number(text) : Number.NaN,
       );
       return;
     case 'quality':
-      overrides.quality = oneOf(option, value, QUALITY_PRESETS);
+      overrides.quality = optionOf(option, value, QUALITY_PRESETS);
       return;
     case 'motion-blur': {
       const { min, max } = MOTION_BLUR_LIMITS.frames;
