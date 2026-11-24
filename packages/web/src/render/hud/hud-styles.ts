@@ -13,6 +13,7 @@
 
 import type { Texture } from 'pixi.js';
 import {
+  boxAfterStyleChange,
   BUILTIN_PACKS,
   BUILTIN_STYLES,
   createStyleRegistry,
@@ -22,6 +23,7 @@ import {
   resolveStyle,
 } from '@ord/core';
 import type {
+  BoxOnStyleChange,
   ComponentTheme,
   HitWindows,
   LayoutRect,
@@ -255,26 +257,9 @@ export function drawnStylesOf(type: StyledType): StyleDefinition[] {
   return drawnWithPacks().drawn.stylesOf(type);
 }
 
-/**
- * What an element's box becomes when its style changes from `from` to `to`:
- * - `keep`: both place themselves, both fill their box, or both are drawn in a box of the same
- *   natural size;
- * - the new style's natural size, when both are drawn in boxes of different sizes (a key
- *   overlay's narrow column would squash a wide trail), the element staying where it is;
- * - `own`: the new style's own place, between a style that places itself and one in a box.
- */
-export function boxOnStyleChange(
-  from: string,
-  to: string,
-): 'keep' | 'own' | { readonly width: number; readonly height: number } {
-  const a = hudStyleOf(from);
-  const b = hudStyleOf(to);
-  if (a === undefined || b === undefined || a.placement !== b.placement) return 'own';
-  if (a.placement !== 'box' || b.placement !== 'box') return 'keep';
-  const { width, height } = b.defaultBox;
-  return a.defaultBox.width === width && a.defaultBox.height === height
-    ? 'keep'
-    : { width, height };
+/** What an element's box becomes when its style changes (see `boxAfterStyleChange`). */
+export function boxOnStyleChange(from: string, to: string): BoxOnStyleChange {
+  return boxAfterStyleChange(hudStyleOf(from), hudStyleOf(to));
 }
 
 /**

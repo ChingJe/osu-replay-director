@@ -8,7 +8,7 @@
  * read `collapsed` and have no group mode, the interface lists the clips of a group's tracks.
  */
 
-import type { Anchor, LayoutRect } from '../../styles/reference-frame.ts';
+import type { Anchor, BoxOnStyleChange, LayoutRect } from '../../styles/reference-frame.ts';
 import type { OptionValue } from '../../styles/option-schema.ts';
 import type { StyleRegistry } from '../../styles/registry.ts';
 import type {
@@ -252,12 +252,6 @@ export type TimelineEdit =
         | { kind: 'scale'; factor: number; anchor: Vec2 }
         | { kind: 'size'; delta: Vec2 };
     };
-
-/**
- * What happens to a clip's box when its style changes (`from` to `to`): `keep` it, take the new
- * style's own place (`own`), or take the size given, staying where it is.
- */
-export type BoxOnStyleChange = 'keep' | 'own' | { readonly width: number; readonly height: number };
 
 /** What an edit needs besides the time line. */
 export interface EditContext {

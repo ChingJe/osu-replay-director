@@ -108,3 +108,38 @@ export function resizedInPlace(
     height: size.height,
   };
 }
+
+/**
+ * What a clip's box becomes when its style changes: `keep` it, take the new style's own place
+ * (`own`), or take the size given, staying where it is.
+ */
+export type BoxOnStyleChange = 'keep' | 'own' | { readonly width: number; readonly height: number };
+
+/** How a style is placed by whoever draws it: by itself (the skin's), in a box, or filling it. */
+export type StylePlace =
+  | { readonly placement: 'anchored' }
+  | {
+      readonly placement: 'box' | 'fill';
+      readonly defaultBox: { readonly width: number; readonly height: number };
+    };
+
+/**
+ * What an element's box becomes when its style changes from `from` to `to` (a style that is not
+ * drawn is `undefined`):
+ * - `keep`: both place themselves, both fill their box, or both are drawn in a box of the same
+ *   natural size;
+ * - the new style's natural size, when both are drawn in boxes of different sizes (a key
+ *   overlay's narrow column would squash a wide trail), the element staying where it is;
+ * - `own`: the new style's own place, between a style that places itself and one in a box.
+ */
+export function boxAfterStyleChange(
+  from: StylePlace | undefined,
+  to: StylePlace | undefined,
+): BoxOnStyleChange {
+  if (from === undefined || to === undefined || from.placement !== to.placement) return 'own';
+  if (from.placement !== 'box' || to.placement !== 'box') return 'keep';
+  const { width, height } = to.defaultBox;
+  return from.defaultBox.width === width && from.defaultBox.height === height
+    ? 'keep'
+    : { width, height };
+}
