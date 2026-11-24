@@ -33,6 +33,7 @@ const CONTEXT: EditContext = {
   frameMs: 20,
   styles: BUILTIN_STYLES,
   boxOnStyleChange: () => 'keep' as const,
+  keepsAspect: () => false,
   mediaLengths: new Map([[VIDEO_FILE, 60_000]]),
   resolvedRects: new Map(),
 };

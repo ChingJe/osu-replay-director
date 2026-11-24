@@ -165,6 +165,7 @@ function editContextOf(timeline: Readonly<EditTimeline>, job: Readonly<ExportJob
   return {
     styles: BUILTIN_STYLES,
     boxOnStyleChange: () => 'keep',
+    keepsAspect: () => false,
     facts: factsOfTimeline(timeline),
     frameMs: 1000 / job.video.fps,
     mediaLengths: new Map(),

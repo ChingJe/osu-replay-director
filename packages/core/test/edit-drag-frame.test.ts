@@ -17,6 +17,7 @@ const FACTS = facts({ failTime: 40_000 });
 const CONTEXT: EditContext = {
   styles: BUILTIN_STYLES,
   boxOnStyleChange: () => 'keep' as const,
+  keepsAspect: () => false,
   facts: FACTS,
   frameMs: 20,
   mediaLengths: new Map(),

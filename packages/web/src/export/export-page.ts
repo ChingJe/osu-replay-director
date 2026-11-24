@@ -19,7 +19,7 @@ import type { EditTimeline } from '@ord/core/edit';
 import { IpcCallError, bridge, call, onEvent } from '../ipc.ts';
 import { PlayLoadError } from '../playback/load.ts';
 import { askThrough, loadPlayOnline } from '../playback/online-play.ts';
-import { boxOnStyleChange } from '../render/hud/hud-styles.ts';
+import { boxOnStyleChange, sizeKeepsAspect } from '../render/hud/hud-styles.ts';
 import { currentStyles } from '../render/pack/installed-packs.ts';
 import { leaderboardQuery } from '../playback/widget-sources.ts';
 import { timelineNeedsScenes } from './job-online.ts';
@@ -280,6 +280,7 @@ export async function startExportPage(): Promise<void> {
             frameMs: 1000 / prefs.export.video.fps,
             styles: currentStyles(),
             boxOnStyleChange,
+            keepsAspect: sizeKeepsAspect,
             mediaLengths: new Map(),
             resolvedRects: new Map(),
           }),

@@ -55,6 +55,7 @@ describe('@ord/core/edit', () => {
     const context: EditContext = {
       styles: BUILTIN_STYLES,
       boxOnStyleChange: () => 'keep',
+      keepsAspect: () => false,
       facts,
       frameMs: 20,
       mediaLengths: new Map(),

@@ -23,7 +23,7 @@ import { playerLabel } from '../../library/replay-model.ts';
 import { sameLook } from '../../project/load-look.ts';
 import type { LoadLook } from '../../project/load-look.ts';
 import { openProject, projectOf, projectPlay } from '../../project/project.ts';
-import { boxOnStyleChange } from '../../render/hud/hud-styles.ts';
+import { boxOnStyleChange, sizeKeepsAspect } from '../../render/hud/hud-styles.ts';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { call, onEvent } from '../../ipc.ts';
 import {
@@ -84,7 +84,7 @@ export function projectOfPlay(play: {
 /** What an edit needs of the page: the lengths of the files and the boxes drawn (the rest the host adds). */
 export type PageEditContext = Omit<
   EditContext,
-  'facts' | 'frameMs' | 'styles' | 'boxOnStyleChange'
+  'facts' | 'frameMs' | 'styles' | 'boxOnStyleChange' | 'keepsAspect'
 >;
 
 /** What `attach` found of the project's time line. */
@@ -442,6 +442,7 @@ export class ProjectHost {
       ...this.context!(),
       styles: currentStyles(),
       boxOnStyleChange,
+      keepsAspect: sizeKeepsAspect,
       facts,
       frameMs: this.frameLength(),
     });

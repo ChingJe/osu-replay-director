@@ -22,6 +22,7 @@ import {
 export const CTX: EditContext = {
   styles: BUILTIN_STYLES,
   boxOnStyleChange: () => 'keep' as const,
+  keepsAspect: () => false,
   facts: FACTS,
   frameMs: 20,
   mediaLengths: new Map(),

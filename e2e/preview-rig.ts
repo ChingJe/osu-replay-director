@@ -237,6 +237,7 @@ export function scenarioTimeline(base: EditTimeline): EditTimeline {
   const ctx: EditContext = {
     styles: BUILTIN_STYLES,
     boxOnStyleChange: () => 'keep',
+    keepsAspect: () => false,
     facts,
     frameMs: FRAME_MS,
     mediaLengths: new Map(),

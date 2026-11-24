@@ -23,6 +23,7 @@ import type { Outcome } from './outcome.ts';
 import { closeGap, rippleDelete } from './ripple.ts';
 import { setClip } from './set-clip.ts';
 import { setLook } from './set-look.ts';
+import { resetTransform, setAnchor, setSize } from './transform.ts';
 import { setClipSpeed } from './speed-clip.ts';
 import { splitAll, splitClips } from './split.ts';
 import type { EditContext, EditResult, TimelineEdit } from './timeline-edit.ts';
@@ -91,6 +92,12 @@ function run(draft: Draft, edit: Readonly<TimelineEdit>): Outcome {
       return addElement(draft, edit);
     case 'setLook':
       return setLook(draft, edit);
+    case 'resetTransform':
+      return resetTransform(draft, edit);
+    case 'setSize':
+      return setSize(draft, edit);
+    case 'setAnchor':
+      return setAnchor(draft, edit);
     case 'setClipSpeed':
       return setClipSpeed(draft, edit);
     case 'addTransition':

@@ -16,6 +16,7 @@ const CONTEXT: EditContext = {
   frameMs: 20,
   styles: BUILTIN_STYLES,
   boxOnStyleChange: () => 'keep' as const,
+  keepsAspect: () => false,
   mediaLengths: new Map(),
   resolvedRects: new Map(),
 };

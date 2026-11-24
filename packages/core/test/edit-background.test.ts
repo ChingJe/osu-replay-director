@@ -301,6 +301,7 @@ describe('the background follows its scenes', () => {
     frameMs: 1000 / 60,
     styles: BUILTIN_STYLES,
     boxOnStyleChange: () => 'keep' as const,
+    keepsAspect: () => false,
     mediaLengths: new Map(),
     resolvedRects: new Map(),
   };

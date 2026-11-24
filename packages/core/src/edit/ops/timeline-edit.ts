@@ -8,7 +8,7 @@
  * read `collapsed` and have no group mode, the interface lists the clips of a group's tracks.
  */
 
-import type { LayoutRect } from '../../layout/resolution.ts';
+import type { Anchor, LayoutRect } from '../../layout/resolution.ts';
 import type { OptionValue } from '../../styles/option-schema.ts';
 import type { StyleRegistry } from '../../styles/registry.ts';
 import type {
@@ -173,6 +173,20 @@ export type TimelineEdit =
   | { op: 'setLook'; clips: string[]; option: { key: string; value: OptionValue } }
   | { op: 'setLook'; clips: string[]; resetOptions: true }
   /**
+   * Put the transform of clips back to its default place: the box of the style, no offset, 100 %,
+   * not turned, opaque, not cropped, no keyframes, and an element's anchor automatic. Clips with
+   * no transform are left alone.
+   */
+  | { op: 'resetTransform'; clips: string[] }
+  /**
+   * Set the width and/or height of an element clip's box (its `rect`; no keyframe; a clip with no
+   * rectangle starts from the box drawn). A clip that keeps its proportions (`EditContext.keepsAspect`)
+   * takes the width, else the height, and the other side follows.
+   */
+  | { op: 'setSize'; clip: string; width?: number; height?: number }
+  /** Set the anchor of element clips. */
+  | { op: 'setAnchor'; clips: string[]; anchor: Anchor }
+  /**
    * Set the speed (file ms per video ms, 0.1 to 10) of video and sound-file clips, and of what they
    * are linked to unless `alone`; a link's clips get one length. `chained`: the clips keep what
    * they show of their file and their length follows; `{ duration }`: the clips are that long
@@ -226,13 +240,17 @@ export type TimelineEdit =
   /**
    * Drag one or more clips on the monitor at video time `at`: moved by `delta` on screen
    * (reference pixels), or scaled by `factor` about `anchor`. Each clip changes its own position
-   * and scale (keyed at `at` when keyed).
+   * and scale (keyed at `at` when keyed). A `size` drag moves the bottom-right corner of an
+   * element's box by `delta` along the box's own sides: its `rect` changes, with no keyframe.
    */
   | {
       op: 'monitorDrag';
       clips: string[];
       at: number;
-      drag: { kind: 'move'; delta: Vec2 } | { kind: 'scale'; factor: number; anchor: Vec2 };
+      drag:
+        | { kind: 'move'; delta: Vec2 }
+        | { kind: 'scale'; factor: number; anchor: Vec2 }
+        | { kind: 'size'; delta: Vec2 };
     };
 
 /**
@@ -247,6 +265,8 @@ export interface EditContext {
   styles: StyleRegistry;
   /** What a style change does to the box of a clip (known to the renderer, which places the styles). */
   boxOnStyleChange(from: string, to: string): BoxOnStyleChange;
+  /** Whether a box of the style keeps its proportions when it is sized (a skin's style, a type sized uniformly). */
+  keepsAspect(type: ElementClipType, styleId: string): boolean;
   facts: PlayFacts;
   /** The project's frame length, ms: edits keep times on its grid. */
   frameMs: number;

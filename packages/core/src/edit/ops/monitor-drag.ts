@@ -3,13 +3,12 @@
  * clip changes its own position and scale to show it.
  */
 
-import type { LayoutRect } from '../../layout/resolution.ts';
-import { REFERENCE_FRAME } from '../../layout/resolution.ts';
 import { TIME_EPSILON } from '../clips.ts';
 import type { Vec2, VideoClip } from '../edit-timeline.ts';
-import { elementLookKey } from '../element-look.ts';
 import { numberAt, vec2At } from '../keyframes.ts';
 import { TRANSFORM_LIMITS } from '../limits.ts';
+import { boxOf } from './drawn-box.ts';
+import { sizeClip } from './transform.ts';
 import { endOf, listed, placeOf, quoted, refuse, snap, touch } from './draft.ts';
 import type { Draft } from './draft.ts';
 import { writeValue } from './keys.ts';
@@ -28,37 +27,13 @@ interface Dragged {
 /** The scale a drag gives a clip; refuses one out of range. */
 function scaledTo(clip: Readonly<VideoClip>, rel: number, drag: Drag): number {
   const now = numberAt(clip.transform.scale, rel);
-  if (drag.kind === 'move') return now;
+  if (drag.kind !== 'scale') return now;
   const next = now * drag.factor;
   if (!(next >= TRANSFORM_LIMITS.scale.min && next <= TRANSFORM_LIMITS.scale.max)) {
     refuse('That would scale it out of range');
   }
   return next;
 }
-
-/**
- * A clip's box before its own transform: its `rect`, or the one drawn when that is null (cards,
- * failure effects and backgrounds fill the frame); refuses when the picture has no place for it.
- */
-function boxOf(draft: Draft, clip: Readonly<VideoClip>): LayoutRect {
-  if (clip.transform.rect !== null) return clip.transform.rect;
-  if (clip.kind === 'scene' || clip.kind === 'fail' || clip.kind === 'background') {
-    return REFERENCE_FRAME_RECT;
-  }
-  const rect = draft.ctx.resolvedRects.get(
-    clip.kind === 'element' ? elementLookKey(clip) : 'playfield',
-  );
-  if (rect === undefined) refuse(`${quoted(clip)} has no place on the picture to drag from`);
-  return rect;
-}
-
-/** The frame of the reference picture: the box of cards and failure effects. */
-const REFERENCE_FRAME_RECT: Readonly<LayoutRect> = Object.freeze({
-  x: 0,
-  y: 0,
-  width: REFERENCE_FRAME.width,
-  height: REFERENCE_FRAME.height,
-});
 
 /**
  * The point a clip's own scale and turn hold still, as the compositor draws it: the centre of its
@@ -73,8 +48,13 @@ function aboutOf(draft: Draft, clip: Readonly<VideoClip>): Vec2 {
   return [at.x + at.width / 2, at.y + at.height / 2];
 }
 
-/** Drags a clip by the pointer's move or scale. */
+/** Drags a clip by the pointer's move, scale or size. */
 function dragClip(draft: Draft, { clip, rel }: Dragged, drag: Drag): void {
+  if (drag.kind === 'size') {
+    if (clip.kind !== 'element') refuse(`${quoted(clip)} has no box to size`);
+    sizeClip(draft, clip, drag.delta);
+    return;
+  }
   const { position, scale } = clip.transform;
   const here: Vec2 = vec2At(position, rel);
   if (drag.kind === 'move') {
@@ -116,7 +96,7 @@ export function monitorDrag(
   for (const entry of dragged) dragClip(draft, entry, edit.drag);
   const what = free.length === 1 ? quoted(placeOf(draft, free[0]!).clip) : `${free.length} clips`;
   return {
-    label: `${edit.drag.kind === 'move' ? 'Move' : 'Scale'} ${what} on the picture`,
+    label: `${{ move: 'Move', scale: 'Scale', size: 'Size' }[edit.drag.kind]} ${what} on the picture`,
     select: free,
   };
 }

@@ -15,7 +15,12 @@ import {
 } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { installedPacksUsedBy } from '../src/layout-presets/layout-preset-look.ts';
-import { boxOnStyleChange, drawnStylesOf, resolveHudStyle } from '../src/render/hud/hud-styles.ts';
+import {
+  boxOnStyleChange,
+  drawnStylesOf,
+  resolveHudStyle,
+  sizeKeepsAspect,
+} from '../src/render/hud/hud-styles.ts';
 import {
   currentStyles,
   installedPacks,
@@ -87,7 +92,7 @@ describe('an element clip in a pack style', () => {
     const result = applyEdit(
       timeline,
       { op: 'setLook', clips: [combo.id], styleId: 'example:combo.pop' },
-      { ...editContext(), styles: currentStyles(), boxOnStyleChange },
+      { ...editContext(), styles: currentStyles(), boxOnStyleChange, keepsAspect: sizeKeepsAspect },
     );
     if (!result.ok) throw new Error(result.reason);
     const clip = elementClipsOf(result.timeline).find((entry) => entry.id === combo.id)!;

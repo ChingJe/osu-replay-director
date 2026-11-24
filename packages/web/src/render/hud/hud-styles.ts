@@ -16,6 +16,7 @@ import {
   BUILTIN_PACKS,
   BUILTIN_STYLES,
   createStyleRegistry,
+  ELEMENT_TYPE_INFO,
   registryWithPacks,
   resolveOptions,
   resolveStyle,
@@ -31,7 +32,7 @@ import type {
   StyledType,
   StyleWarning,
 } from '@ord/core';
-import type { ElementLook } from '@ord/core/edit';
+import type { ElementClipType, ElementLook } from '@ord/core/edit';
 import type { AssetMedia } from '../media/asset-media.ts';
 import { currentStyles, installedPacks } from '../pack/installed-packs.ts';
 import { PackElement } from '../pack/pack-element.ts';
@@ -274,4 +275,13 @@ export function boxOnStyleChange(
   return a.defaultBox.width === width && a.defaultBox.height === height
     ? 'keep'
     : { width, height };
+}
+
+/**
+ * Whether a box of an element of `type` in the style `styleId` keeps its proportions when it is
+ * sized: a style that places itself (the skin's) is scaled by its height, and a type the editor
+ * sizes uniformly is drawn in the smaller of the two ratios.
+ */
+export function sizeKeepsAspect(type: ElementClipType, styleId: string): boolean {
+  return ELEMENT_TYPE_INFO[type].sizing === 'uniform' || hudStyleOf(styleId)?.placement === 'anchored';
 }

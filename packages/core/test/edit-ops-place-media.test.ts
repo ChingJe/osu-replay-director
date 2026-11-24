@@ -22,6 +22,7 @@ function context(play: PlayFacts): EditContext {
   return {
     styles: BUILTIN_STYLES,
     boxOnStyleChange: () => 'keep' as const,
+    keepsAspect: () => false,
     facts: play,
     frameMs: 20,
     mediaLengths: new Map(),

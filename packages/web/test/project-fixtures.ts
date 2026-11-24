@@ -66,6 +66,7 @@ export function newTimeline(
 export const STYLE_CONTEXT = {
   styles: BUILTIN_STYLES,
   boxOnStyleChange: () => 'keep' as const,
+  keepsAspect: () => false,
 };
 
 /** An edit context for `facts` on a 60 fps grid, with no media lengths and no drawn boxes. */

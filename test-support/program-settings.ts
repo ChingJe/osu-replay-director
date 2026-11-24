@@ -111,6 +111,7 @@ function apply(timeline: EditTimeline, input: BridgeInput, edit: TimelineEdit): 
   const result = applyEdit(timeline, edit, {
     styles: BUILTIN_STYLES,
     boxOnStyleChange: () => 'keep' as const,
+    keepsAspect: () => false,
     facts: input.facts,
     frameMs: input.frameMs,
     mediaLengths: new Map(),
