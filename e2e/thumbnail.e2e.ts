@@ -549,9 +549,12 @@ describe('the thumbnail workspace', () => {
       `[data-layout-preset="layoutPreset:${stored.id}"][aria-pressed="true"] .studio-modified`,
     );
     await page.click(`[data-layout-preset="layoutPreset:${stored.id}"]`);
-    await page.waitForSelector(`[data-layout-preset="layoutPreset:${stored.id}"] .studio-modified`, {
-      state: 'detached',
-    });
+    await page.waitForSelector(
+      `[data-layout-preset="layoutPreset:${stored.id}"] .studio-modified`,
+      {
+        state: 'detached',
+      },
+    );
     await page.click('[data-segmented="studio-workspace"] [data-value="thumbnail"]');
     await page.click('.thumb-insp [data-tab="youtube"]');
     expect(await fieldValue(TITLE)).toBe('Copy {title} {acc}% typed');
