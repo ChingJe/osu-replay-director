@@ -81,7 +81,7 @@ afterAll(async () => {
 });
 
 describe('the files a saved layout preset packs', () => {
-  it('lists each file with a tick, and only names the one that is unticked', async () => {
+  it('packs the files of the look by itself, with no tick for each', async () => {
     const pictures = path.join(launched.tempDir, 'pictures');
     await mkdir(pictures, { recursive: true });
     await writeFile(path.join(pictures, 'a.png'), solidPng(64, 64, [200, 30, 30, 255]));
@@ -97,11 +97,9 @@ describe('the files a saved layout preset packs', () => {
     await page.click('[data-studio="save-layout-preset"]');
     const save = 'dialog[data-dialog="layout-preset-save"]';
     await page.waitForSelector(`${save}[open]`);
-    // Both files are ticked to start with.
-    expect(await page.locator(`${save} [data-save-pack]:checked`).count()).toBe(2);
-    await page.uncheck(`${save} [data-save-pack="${bHash}"]`);
-    expect(await page.textContent(`${save} [data-save-pack-note="${bHash}"]`)).toBe('not packed');
-    expect(await page.textContent(`${save} [data-save-pack-note="${aHash}"]`)).toBe('packed');
+    // No tick for each file: the line below the name says both are packed.
+    expect(await page.locator(`${save} [data-save-pack]`).count()).toBe(0);
+    expect(await page.textContent(`${save} [data-save-summary]`)).toContain('2 files packed');
     await shot('layout-preset-save');
     await page.fill(`${save} [data-field="layout-preset-name"]`, 'Pack test');
     await page.click(`${save} [data-action="confirm"]`);
@@ -111,7 +109,7 @@ describe('the files a saved layout preset packs', () => {
     const packed = Object.fromEntries(
       layoutPreset.layoutPreset.assets.map((a) => [a.name, a.packed]),
     );
-    expect(packed).toEqual({ 'a.png': true, 'b.png': false });
+    expect(packed).toEqual({ 'a.png': true, 'b.png': true });
   });
 });
 
