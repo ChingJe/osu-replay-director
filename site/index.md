@@ -10,10 +10,14 @@ looks, because the looks change.
 ## Start here
 
 1. [Getting started](/guide/getting-started): install, first start, how the app finds osu!
-2. [Library](/guide/library): find a beatmap or replay and play it.
-3. [Player](/guide/player): playback, the speed, the volume and the markers.
-4. [Studio](/guide/studio): arrange the picture and the timeline of a video.
-5. [Export](/guide/export): write the video, a thumbnail and a YouTube title.
+2. [Make your first video](/guide/first-video): the shortest way from a replay to a video file.
+3. [Library](/guide/library): find a beatmap or replay and play it.
+4. [Player](/guide/player): playback, the speed, the volume and the markers.
+5. [Studio](/guide/studio): the parts of the screen where a video is arranged.
+6. [Time line](/guide/timeline): cut, trim, move and link clips.
+7. [Layout presets](/guide/layout-presets): save a look and apply it to any video.
+8. [Media](/guide/media): your own pictures, videos and music.
+9. [Export](/guide/export): write the video, a thumbnail and a YouTube title.
 
 ## Also
 

@@ -41,9 +41,13 @@ export default defineConfig({
         text: 'Guide',
         items: [
           { text: 'Getting started', link: '/guide/getting-started' },
+          { text: 'Make your first video', link: '/guide/first-video' },
           { text: 'Library', link: '/guide/library' },
           { text: 'Player', link: '/guide/player' },
           { text: 'Studio', link: '/guide/studio' },
+          { text: 'Time line', link: '/guide/timeline' },
+          { text: 'Layout presets', link: '/guide/layout-presets' },
+          { text: 'Media', link: '/guide/media' },
           { text: 'Export', link: '/guide/export' },
           { text: 'Style packs', link: '/guide/style-packs' },
           { text: 'Troubleshooting and FAQ', link: '/guide/troubleshooting' },

@@ -151,150 +151,31 @@ them (Global), the ones with the replay's mods (Same as replay) or the combinati
 
 ## Layout presets
 
-A **layout preset** saves a whole look: the element and sound tracks with every clip's style, options,
-place and keyframes, with the cards and the colours (the tracks part is called **Elements &
-tracks**). The **Layouts** tab lists the built-in ones and your own, and applies one in a single step.
+A **layout preset** saves a whole look: the element and sound tracks with every clip's style,
+options, place and keyframes, with the cards and the colours. The **Layouts** tab lists the
+built-in ones and your own. Click one to apply it in a single step; your clips keep their times.
+A **Modified** badge shows when the project has changed since. A new project starts from the
+layout preset you applied last.
 
-- **Save current as layout preset…** asks only for a name. Everything on the timeline goes in:
-  every element and sound track and every clip, as it is. To leave a track out, delete it or turn
-  its eye off first (a track saved with its eye off is off when the preset is applied). A link
-  between two clips is kept when both are saved. Files too big to pack are only referred to, and
-  you are told so.
-- If the name is one of your own layout presets (capitals and spaces do not count), the button reads
-  **Replace** and saving overwrites that preset. A built-in preset's name does not count.
-- **Choose parts…**, folded away until you open it, lets you leave out a whole part (the
-  cards, the export settings…) when you save, apply or export.
-- When the project differs from the layout preset it was made with, a **Modified** box lists what
-  changed. **Save to layout preset** saves back to your preset in one click, with only the parts
-  it already had; for a built-in preset it opens **Save as new…**. **Revert** applies the preset
-  again.
-- **Import layout preset…** reads an `.ordlayout` file. A preview of what it holds comes first.
-- A layout preset keeps the **look of each card**, kind by kind in the order of the cards on the
-  timeline (the earliest first; of two that start together, the lower track first). Saving takes
-  them from the timeline, so what you see is what is saved. Applying a layout preset gives the first
-  card of a kind the first look, the second card the second look and so on; cards past the last look
-  take the last one, and a look with no card is not used. The background under each card is put
-  back to what its new style starts with; the cards' times, cuts and places stay. Right after saving
-  or applying, the **Modified** box is empty: it lists a card only once you change its look from
-  what the preset would give it (for example "Results 2: Arc → Block").
-- A layout preset's menu has **Apply…** (one question, then one step you can undo), **Rename…**,
-  **Duplicate**, **Export…** (the author's name and one click, to share it as an `.ordlayout` file)
-  and **Delete**.
-
-A saved layout preset never changes unless you save over it.
-
-### What applying does to a project you have already cut
-
-Applying a layout preset changes how the clips look, not where they are, as Paste Attributes does in a
-video editor.
-
-- Tracks are matched by their id. On a track the project and the layout preset both have, your
-  clips keep their times, cuts and transitions. Each element clip takes the style, options, anchor and
-  box of the layout preset's clip of the same type: the one that covers its start, otherwise the one
-  it overlaps most, otherwise the earliest. A clip with no clip of its type to take from (a text you
-  put on a HUD track) is left as it is.
-- The motion of a clip (Position, Scale, Rotation, Opacity, Crop) is taken from the layout preset,
-  keyframes included. A property you set keyframes on yourself stays yours, and the message
-  that appears after applying says how many clips kept theirs, and how many tracks were added or
-  removed.
-- Tracks only the layout preset has are added. Tracks only your project has are removed when they
-  hold nothing but the game's and the application's own elements (the skin's HUD and the widgets);
-  a track with any text, picture or video of yours stays, and so do the background, playfield, cards
-  and your own sound tracks.
-- Every Playfield clip, a cut of the play on a track of its own included, takes the layout preset's Playfield position in the same way.
-
-A new project made from a layout preset takes everything as saved.
-
-**Cutting the play before you save.** A clip you cut with Shift+Razor is saved as the pieces it
-became, each placed by its offset from the start of the play. On another replay the cuts fall at
-the same offsets, which are not that replay's cuts. Save before you cut the HUD, or delete the
-pieces you do not want kept.
+Saving, applying, sharing and the rest are in [Layout presets](/guide/layout-presets).
 
 ## The timeline
 
 The timeline works like a video editor's. Each **track** draws one layer of the picture, from the
-bottom up, and a **clip** is a piece of a track.
-
-- **Background** holds the beatmap's picture, one clip under each scene. Select one to set its dim and
-  blur.
-- **Playfield** holds the play, and the failure effect after a failed one.
-- The element clips (the game's HUD, the widgets) have a track each.
-- **Cards** holds the intro cards and the results.
-- **Overlays** holds your own text, pictures and videos.
-- Sound tracks hold the game's sound and your own sounds.
-
-Things to know about tracks:
-
-- The eye on a video track, and on a group of tracks, switches it on or off in the monitor and in
-  the exported video alike. Hide Playfield and the HUD and the background stay.
-- A higher track is drawn in front of a lower one, in the monitor and in the export. To put a track in
-  front, drag it up.
-
-A clip that shows the replay has its own range of it:
-
-- The inspector shows it as **Replay in**.
-- Drag the clip's edges to show another part.
-- Drag the right edge past the end to hold the last state.
+bottom up, and a **clip** is a piece of a track: **Background**, **Playfield**, the element clips
+(the game's HUD and the widgets), **Cards**, **Overlays** and the sound tracks. The eye on a video
+track switches it on or off in the monitor and in the exported video alike.
 
 <Shot name="studio-timeline" caption="The timeline with its tracks and clips" />
 
-### Editing clips
-
-The keys below are the Premiere set, the default. **Settings → Keyboard shortcuts** switches to the
-DaVinci Resolve set (shown second where it differs) and lets you rebind any key; F1 lists them all.
-The arrow keys, Home and End belong to the studio: they move the playhead, so a focused panel does
-not scroll with them.
-
-| Key or tool                                      | What it does                                                                               |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------ |
-| Ctrl+K (Resolve: Ctrl+\\ or Ctrl+B)              | Split the selected clips at the playhead                                                   |
-| Ctrl+Shift+K                                     | Cut every unlocked track at the playhead                                                   |
-| V and C (Resolve: A and B)                       | The Selection tool and the **Razor** tool; with Shift, the razor cuts every unlocked track |
-| Drag a clip's edge                               | Trim it                                                                                    |
-| I and O                                          | Set the In and Out points of the export range at the playhead                              |
-| Del                                              | Delete the selected clips, leaving a gap                                                   |
-| Shift+Del                                        | Take the time of the selected clips out of every track, and close up                       |
-| Ctrl+Z, Ctrl+Shift+Z or Ctrl+Y                   | Undo and redo                                                                              |
-| Shift+E (Resolve: D)                             | Enable or disable the selected clips                                                       |
-| Ctrl+L                                           | Link the selected clips, or take them out of their links                                   |
-| S (Resolve: N)                                   | Snapping on or off                                                                         |
-| Left and Right arrow keys                        | One frame back or on (with Shift, 5 frames)                                                |
-| Home and End                                     | Go to the start or the end of the video                                                    |
-| Up and Down arrow keys                           | Go to the previous or next edit point: where a clip starts or ends                         |
-| Ctrl+A                                           | Select every clip on the unlocked tracks                                                   |
-| P                                                | Preview the whole video                                                                    |
-| **Snap**, **Loop**, **Group**, **Zoom**, **Fit** | The tools along the top of the timeline                                                    |
-
-To select several clips, drag a box from empty space on the lanes (Shift adds, Ctrl toggles) or
-click them with Ctrl or Shift, which add a clip to the selection or take it out. Clicking a linked
-clip selects the whole link (the video and its sound), and a box, Shift or Ctrl does the same; hold
-Alt to select or act on one clip alone. A linked clip is moved, cut and deleted together with the
-clips it is linked to. A locked track is never cut or moved.
-
-Drag an intro or outro card's right edge to set its length. Drag an element's bar ends to choose
-when it shows.
+Cutting, trimming, moving, linking, snapping, transitions and speed are in
+[Time line](/guide/timeline).
 
 ## Media
 
-The **Media** tab lists the pictures, videos and sounds of your project.
-
-- **Add file…** brings a file in. A long or unusual file is looked at first, and converted if it has
-  to be.
-- A row's **+** button, or dragging the row onto a track, puts it on the timeline at the playhead or
-  where you drop it.
-- Right-click a clip that plays a file and choose **Reveal in Media** to find its row in the list.
-- You can also drag files from your desktop into the studio. Over the timeline a label says which
-  track they will go on.
-- A video with several sound tracks, for example a screen recording with the desktop sound and a
-  microphone, comes with a clip for each sound track you chose, all linked to the picture.
-- A video placed without its sound can get it later: right-click the video clip and choose **Add the
-  video's sound**. It is greyed out when the video has its sound already or its file has no sound track.
-
-Each file shows how the library keeps it: **Linked** means it points to the original and uses no disk
-space, **Copied** is a private copy, and **Converted** was made from another format on import.
-**Settings → Media** sets the defaults, including how long a picture lasts (5 seconds to start with).
-
-A replay, beatmap or skin belongs in the library, not here: a card offers **Open in Library**.
+The **Media** tab lists the pictures, videos and sounds of your project, with **Add file…** to bring
+a file in. A row's **Add** button, or dragging the row onto a track, puts it on the timeline. See
+[Media](/guide/media).
 
 ## Memory
 
@@ -310,16 +191,6 @@ never the picture on show, the sound being played or a video decoder used in the
 - A **higher** limit keeps more of a long project ready, if your computer has the memory to spare.
 - The change applies at once, with no restart. The app's other memory (the interface, the beatmap,
   the skin) is not counted, so the studio uses more than the limit in all.
-
-## Transitions
-
-A transition blends one clip into the next, or fades a clip in or out. Open the **Transitions** tab
-and drag **Cross Dissolve** or **Dip to Black** onto the timeline. While you drag, every unlocked
-video track marks where one can go: the start of a clip, its end, or the cut between two clips that
-touch.
-
-Click the transition's block to change its type, length and alignment in the inspector; Del removes
-it. A transition never changes the sound: fade a sound clip with its own fade handles.
 
 ## Mixer
 
@@ -339,8 +210,9 @@ The **Listen** volume under the monitor changes only what you hear, never the vi
 
 ## In and Out
 
-The In and Out controls under the monitor mark a part of the video. **Loop** plays that part over and
-over, and the [export dialog](/guide/export) can write only that part.
+The **Mark In** and **Mark Out** buttons under the monitor (keys `I` and `O`) mark a part of the video.
+**Loop** plays that part over and over, and the [export dialog](/guide/export#writing-only-a-part)
+can write only that part. See [Time line](/guide/timeline#in-and-out).
 
 ## Projects and saving
 
