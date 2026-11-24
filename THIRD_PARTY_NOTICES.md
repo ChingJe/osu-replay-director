@@ -6,8 +6,10 @@ own license. The full license texts ship with each package (in its
 `node_modules` folder during development, and alongside the application in
 release builds).
 
-This file is kept up to date as dependencies are added; release builds will
-include the complete license texts.
+This file holds the complete license texts and is shipped with every release
+build. A test compares the versions it lists with `package-lock.json` and
+the helper's package versions, so an update that does not touch this file
+fails the checks.
 
 ## Code ported from other projects
 
@@ -307,7 +309,7 @@ THIS SOFTWARE.
 
 | Package                                                                     | Version | License                 | Copyright                                                                                                                 |
 | --------------------------------------------------------------------------- | ------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| [Electron](https://github.com/electron/electron)                            | 44.5.1  | MIT                     | Copyright (c) Electron contributors; Copyright (c) 2013-2020 GitHub Inc.                                                  |
+| [Electron](https://github.com/electron/electron)                            | 44.9.3  | MIT                     | Copyright (c) Electron contributors; Copyright (c) 2013-2020 GitHub Inc.                                                  |
 | [Chromium](https://www.chromium.org/) (bundled with Electron)               | —       | BSD-3-Clause and others | The Chromium Authors; see `LICENSES.chromium.html` in the Electron distribution                                           |
 | [Node.js](https://nodejs.org/) (bundled with Electron)                      | —       | MIT and others          | Node.js contributors                                                                                                      |
 | [pixi.js](https://github.com/pixijs/pixijs)                                 | 8.22.0  | MIT                     | Copyright (c) 2013-2023 Mathew Groves, Chad Engler                                                                        |
