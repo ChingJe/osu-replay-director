@@ -39,8 +39,7 @@ export type ProjectWithout =
 export function projectWithout(project: Removable, sha256: string): ProjectWithout {
   const removal = removeAssetUses(project.timeline, sha256, currentStyles(), project.scenes);
   if (!removal.ok) return removal;
-  const scenes =
-    removal.uses.scenes.length === 0 ? project.scenes : (removal.scenes as Removable['scenes']);
+  const scenes = removal.scenes as Removable['scenes'];
   return {
     ok: true,
     change: {
@@ -66,7 +65,7 @@ function usesList(uses: AssetUses): HTMLElement {
         el('span', { text: `${use.kind === 'video' ? 'clip' : 'sound'} · ${range(use)}` }),
       ]),
     ),
-    ...uses.scenes.map((use) =>
+    ...uses.cards.map((use) =>
       el('li', {}, [
         el('b', { text: sceneName(use.kind) }),
         el('span', { text: 'card · the option is emptied' }),
@@ -82,7 +81,7 @@ function confirmRemoval(
   thumbnail: boolean,
   beatmapVideo: boolean,
 ): Promise<boolean> {
-  const items = uses.clips.length + uses.scenes.length;
+  const items = uses.clips.length + uses.cards.length;
   const note = thumbnail ? el('p', { class: 'faint', text: 'The thumbnail still uses it.' }) : null;
   return confirmDialog({
     title: `Remove “${asset.name}” from this project?`,
@@ -94,7 +93,7 @@ function confirmRemoval(
         el('b', {
           text: useText({
             clips: uses.clips.length,
-            cards: uses.scenes.length,
+            cards: uses.cards.length,
           }),
         }),
         ' that use it:',
@@ -136,7 +135,7 @@ export function projectWithoutAll(project: Removable, keys: readonly string[]): 
     if (!step.ok) return step;
     now = step.change;
     clips += step.uses.clips.length;
-    cards += step.uses.scenes.length;
+    cards += step.uses.cards.length;
   }
   return {
     ok: true,
@@ -187,7 +186,7 @@ export async function removeFromProject(state: StudioState, asset: AssetRef): Pr
   }
   const { uses } = first;
   const beatmapVideo = knownAssets().get(asset.sha256)?.beatmapVideo !== undefined;
-  if (uses.clips.length + uses.scenes.length > 0) {
+  if (uses.clips.length + uses.cards.length > 0) {
     if (
       !(await confirmRemoval(
         asset,

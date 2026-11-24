@@ -2,6 +2,7 @@
  * What the marks of files dragged over the timeline say: the same track and time the drop will
  * use, worked out by placing stand-ins on a copy of the project, which stays as it was.
  */
+import { builtinSceneChoices } from '@ord/core';
 import { describe, expect, it } from 'vitest';
 import { LAYOUT_RECT_LIMITS, REFERENCE_FRAME } from '@ord/core';
 import { DEFAULT_BACKGROUNDS, DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
@@ -31,7 +32,11 @@ function project(): StudioProject {
   };
 }
 
-const PARAMS = { rules: DEFAULT_TIMELINE_RULES, gameplayBackground: DEFAULT_BACKGROUNDS.gameplay };
+const PARAMS = {
+  rules: DEFAULT_TIMELINE_RULES,
+  cards: builtinSceneChoices(),
+  gameplayBackground: DEFAULT_BACKGROUNDS.gameplay,
+};
 
 function preview(
   state: ReturnType<typeof newState>,

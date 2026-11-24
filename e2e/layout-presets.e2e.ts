@@ -12,6 +12,7 @@ import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { BUILTIN_LAYOUT_PRESETS, DEFAULT_YOUTUBE_TEMPLATES } from '@ord/core';
 import type { ExportJob, ExportWork, IpcResult, StoredLayoutPreset } from '@ord/core';
+import { cardClipsOf } from '@ord/core/edit';
 import type { TimelineEdit } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -420,7 +421,11 @@ describe('layout presets', () => {
       elementLooksOf(job).map(({ type, styleId, options }) => ({ type, styleId, options })),
     ).toEqual(savedClips.map(({ type, styleId, options }) => ({ type, styleId, options })));
     expect(job.look.theme).toEqual(imported.layoutPreset.parts.theme);
-    expect(job.look.scenes).toEqual(imported.layoutPreset.parts.scenes);
+    for (const card of cardClipsOf(job.timeline)) {
+      expect({ styleId: card.styleId, options: card.options }).toEqual(
+        imported.layoutPreset.parts.scenes![card.scene],
+      );
+    }
     expect(job.video).toEqual(imported.layoutPreset.parts.export!.video);
   });
 

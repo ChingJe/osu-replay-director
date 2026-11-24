@@ -1,3 +1,4 @@
+import { builtinSceneChoices } from '@ord/core';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_TIMELINE_RULES, audioSchedule, buildEditTimeline } from '@ord/core/edit';
 import type { AudioSchedule, EditTimeline, PlayFacts } from '@ord/core/edit';
@@ -51,6 +52,7 @@ function samplesOf(action: MixSoundAction): { url: string; gain: number }[] {
 
 function timeline(facts: PlayFacts = FACTS): EditTimeline {
   return buildEditTimeline({
+    cards: builtinSceneChoices(),
     // With the song's preview under the intro cards, which the default rules do not have.
     rules: {
       ...DEFAULT_TIMELINE_RULES,
@@ -183,6 +185,7 @@ describe('planMix', () => {
   it('winds the music down in a classic failure and plays the skin’s failsound', () => {
     const failing: PlayFacts = { ...FACTS, play: { ...FACTS.play, end: 30_000, failTime: 30_000 } };
     const value = buildEditTimeline({
+      cards: builtinSceneChoices(),
       rules: {
         ...DEFAULT_TIMELINE_RULES,
         failure: { ...DEFAULT_TIMELINE_RULES.failure, style: 'classic' },

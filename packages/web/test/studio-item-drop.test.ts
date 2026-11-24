@@ -3,6 +3,7 @@
  * and track, also when the track under the pointer is busy, found by running the drop's own
  * placing on a copy of the project. Dropping on the monitor is told from the same plans.
  */
+import { builtinSceneChoices } from '@ord/core';
 import { describe, expect, it, vi } from 'vitest';
 import {
   DEFAULT_BACKGROUNDS,
@@ -70,7 +71,11 @@ function project(): StudioProject {
 const CONTEXT = {
   scene: 'gameplay',
   playhead: 3000,
-  params: { rules: DEFAULT_TIMELINE_RULES, gameplayBackground: DEFAULT_BACKGROUNDS.gameplay },
+  params: {
+    rules: DEFAULT_TIMELINE_RULES,
+    cards: builtinSceneChoices(),
+    gameplayBackground: DEFAULT_BACKGROUNDS.gameplay,
+  },
   pictureMs: 5000,
   fit: () => {},
 } as const;

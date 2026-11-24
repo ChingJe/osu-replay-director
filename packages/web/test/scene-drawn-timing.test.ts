@@ -3,7 +3,7 @@
  * scene is drawn in (the default when its pack is gone) and the words of the Length row.
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import { builtinSceneChoices, validateStylePack } from '@ord/core';
+import { validateStylePack } from '@ord/core';
 import type { InstalledStylePack, StylePackManifest } from '@ord/core';
 import { scenePackManifest } from '../../../test-support/scene-pack.ts';
 import { setInstalledPacks } from '../src/render/pack/installed-packs.ts';
@@ -22,29 +22,29 @@ function pack(natural: number, settle: number): InstalledStylePack {
 }
 
 describe('drawnSceneTiming', () => {
-  const scenes = {
-    ...builtinSceneChoices(),
-    results: { styleId: 'example:results.plain', options: {} },
-  };
+  const card = { scene: 'results', styleId: 'example:results.plain', options: {} } as const;
 
   it('is the pack’s while it is installed, and the default style’s once it is gone', () => {
     setInstalledPacks([pack(5000, 2000)]);
-    expect(drawnSceneTiming(scenes, 'results')).toMatchObject({ natural: 5000, settle: 2000 });
+    expect(drawnSceneTiming(card)).toMatchObject({ natural: 5000, settle: 2000 });
     setInstalledPacks([]);
-    const fallback = drawnSceneTiming(scenes, 'results')!;
+    const fallback = drawnSceneTiming(card)!;
     expect(fallback.natural).not.toBe(5000);
     expect(fallback).toEqual(
-      drawnSceneTiming(
-        {
-          ...scenes,
-          results: {
-            styleId: 'builtin:results.arc',
-            options: { accent: 'accent', topPlays: true, ppSource: true },
-          },
-        },
-        'results',
-      ),
+      drawnSceneTiming({
+        scene: 'results',
+        styleId: 'builtin:results.arc',
+        options: { accent: 'accent', topPlays: true, ppSource: true },
+      }),
     );
+  });
+
+  it('is the timing of the card it is asked about, not of the other cards of its scene', () => {
+    setInstalledPacks([pack(5000, 2000)]);
+    const own = drawnSceneTiming(card)!;
+    const other = drawnSceneTiming({ ...card, styleId: 'builtin:results.arc' })!;
+    expect(own.natural).toBe(5000);
+    expect(other.natural).not.toBe(5000);
   });
 });
 

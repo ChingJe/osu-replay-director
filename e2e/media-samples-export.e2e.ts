@@ -6,6 +6,7 @@
 // export draws what the file shows. With `ORD_FINGERPRINT_DIR` set, the exports also leave their
 // fingerprints for `scripts/compare-fingerprints.mjs`, which shows that a change to how media is
 // read leaves the output alone.
+import { builtinSceneChoices } from '@ord/core';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { DEFAULT_PRESET_TRACKS } from '@ord/core';
@@ -84,6 +85,7 @@ beforeAll(async () => {
   rules.intro.beatmapCard = { enabled: false, duration: 1500 };
   rules.outro.results = { enabled: false, duration: 1500 };
   base.timeline = buildEditTimeline({
+    cards: builtinSceneChoices(),
     rules,
     tracks: DEFAULT_PRESET_TRACKS,
     facts: {

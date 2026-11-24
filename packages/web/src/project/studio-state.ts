@@ -18,7 +18,6 @@ import type {
   VideoClip,
 } from '@ord/core/edit';
 import { EditHistory } from './history.ts';
-import { timelineWithCardBackgrounds } from './project.ts';
 import type { InOut, StoredLoudness, StudioProject } from './project.ts';
 
 /**
@@ -286,21 +285,10 @@ export class StudioState {
     this.notify('project');
   }
 
-  /**
-   * Makes `change` one step of the history, called `label`. With `cardScenes`, the background
-   * clips under the cards are set from those scenes' card templates (what applying a layout
-   * preset's look does).
-   */
-  commit(
-    change: Partial<StudioProject>,
-    label: string,
-    cardScenes?: StudioProject['scenes'],
-  ): void {
+  /** Makes `change` one step of the history, called `label`. */
+  commit(change: Partial<StudioProject>, label: string): void {
     this.draft = null;
     const next = { ...this.history.current, ...change };
-    if (cardScenes !== undefined) {
-      next.timeline = timelineWithCardBackgrounds(next.timeline, cardScenes);
-    }
     this.history.push(next, label);
     this.dropMissingSelection();
     this.notify('project');

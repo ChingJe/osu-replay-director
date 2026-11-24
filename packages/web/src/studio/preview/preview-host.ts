@@ -10,13 +10,12 @@
  * `changed()` says it did, and the next animation frame makes the picture and the sound follow.
  */
 
-import { resolveSceneLooks } from '@ord/core';
-import { currentStyles, installedPacks } from '../../render/pack/installed-packs.ts';
-import type { LayoutRect, SceneChoice, SceneData, SceneKind } from '@ord/core';
+import { installedPacks } from '../../render/pack/installed-packs.ts';
+import type { LayoutRect, SceneData } from '@ord/core';
 import { timelineEnd } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts } from '@ord/core/edit';
 import { assetName, hasAsset, knownAssets, layoutAssets } from '../../assets/asset-catalogue.ts';
-import { elementClipsOf } from '@ord/core/edit';
+import { styledClipsOf } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { windowAssetMedia } from '../../render/media/asset-media.ts';
 import type { PlayParts } from '../../playback/playback-setup.ts';
@@ -125,11 +124,6 @@ export class PreviewHost {
   private preparing: ReturnType<typeof setTimeout> | null = null;
   /** Whether the clips of the project last looked at have a card or a failure effect. */
   private needsScenes = false;
-  private looks: {
-    scenes: unknown;
-    packs: unknown;
-    value: Record<SceneKind, SceneChoice>;
-  } | null = null;
   /** The installed packs the picture was last made for: a pack installed or removed makes it again. */
   private packs = installedPacks();
   private result: { sources: unknown; session: unknown; value: HudState } | null = null;
@@ -459,17 +453,6 @@ export class PreviewHost {
 
   // ---- Following the project --------------------------------------------------------------
 
-  /** The scenes of the project as drawn: made again only when its scenes or the installed packs changed. */
-  private sceneLooks(): Record<SceneKind, SceneChoice> {
-    const { project } = this.config.state;
-    const packs = installedPacks();
-    if (this.looks?.scenes !== project.scenes || this.looks.packs !== packs) {
-      const value = resolveSceneLooks(project.scenes, currentStyles()).scenes;
-      this.looks = { scenes: project.scenes, packs, value };
-    }
-    return this.looks.value;
-  }
-
   /** The video's look and the files of its elements, and which of them the library lacks. */
   private lookOf(): {
     timeline: EditTimeline;
@@ -477,11 +460,7 @@ export class PreviewHost {
     absent: Set<string>;
   } {
     const { timeline } = this.config.state;
-    const assets = layoutAssets(
-      { clips: elementClipsOf(timeline), scenes: this.sceneLooks() },
-      knownAssets(),
-      timeline,
-    );
+    const assets = layoutAssets({ clips: styledClipsOf(timeline) }, knownAssets(), timeline);
     const absent = new Set(assets.filter((asset) => !hasAsset(asset.sha256)).map((a) => a.sha256));
     return { timeline, assets, absent };
   }
@@ -492,7 +471,6 @@ export class PreviewHost {
     return {
       timeline,
       theme: projectTheme(state.project, this.config.prefs()),
-      sceneLooks: this.sceneLooks(),
       assets,
       absent,
       offline: new Map([...absent].map((hash) => [hash, assetName(hash)])),

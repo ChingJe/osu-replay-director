@@ -3,6 +3,7 @@
 // channel, and played by a sound clip of an exported time line at a known place. The mix of the
 // finished video holds each tone at its place and not elsewhere; files that only look like sound
 // are refused with the reason.
+import { builtinSceneChoices } from '@ord/core';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { DEFAULT_PRESET_TRACKS } from '@ord/core';
@@ -113,6 +114,7 @@ beforeAll(async () => {
   rules.outro.results = { enabled: true, duration: 1500 };
   // The part of the play from 0.5 s to 3.5 s of the beatmap.
   base.timeline = buildEditTimeline({
+    cards: builtinSceneChoices(),
     rules,
     tracks: DEFAULT_PRESET_TRACKS,
     facts: {

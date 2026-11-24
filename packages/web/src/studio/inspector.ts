@@ -6,7 +6,7 @@
  */
 
 import type { LayoutRect, SceneData } from '@ord/core';
-import { elementLookKey, isWholeLink } from '@ord/core/edit';
+import { lookKey, isWholeLink } from '@ord/core/edit';
 import type { PlayFacts } from '@ord/core/edit';
 import { assetsVersion } from '../assets/asset-catalogue.ts';
 import { el } from '../dom.ts';
@@ -99,7 +99,6 @@ export class Inspector {
       state.settled,
       state.selected,
       state.timeline,
-      state.project.scenes,
       state.project.inOut,
       valued ? Math.round(this.config.playhead() / this.config.frameMs()) : null,
       this.config.keys().selection,
@@ -151,7 +150,7 @@ export class Inspector {
   private drawnKey(): string {
     const { state } = this.config;
     const clip = state.clip === null ? undefined : elementClipOf(state.timeline, state.clip);
-    return clip === undefined ? 'playfield' : elementLookKey(clip);
+    return clip === undefined ? 'playfield' : lookKey(clip);
   }
 
   /** What the timeline's panels read of the studio now. */

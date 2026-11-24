@@ -6,7 +6,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { validateStylePack } from '@ord/core';
 import type { AssetRef, StylePackManifest } from '@ord/core';
-import { elementClipsOf } from '@ord/core/edit';
+import { cardClipsOf, elementClipsOf } from '@ord/core/edit';
 import { scenePackManifest } from '../../../test-support/scene-pack.ts';
 import { setInstalledPacks } from '../src/render/pack/installed-packs.ts';
 import type { StudioProject } from '../src/project/project.ts';
@@ -86,17 +86,23 @@ describe('projectWithout with a card that shows the file', () => {
     const checked = validateStylePack(JSON.parse(JSON.stringify(manifest)), ['style.json']);
     if (!checked.ok) throw new Error('the pack is not sound');
     setInstalledPacks([{ sha256: 'c'.repeat(64), manifest, needs: checked.pack.needs }]);
-    return {
+    const choice = {
+      styleId: 'example:playerCard.plain',
+      options: { bar: true, colour: '#ff5050', size: 96, picture: CARD_PICTURE },
+    };
+    const base = {
       ...project([ref(CARD_PICTURE, 'card.png')]),
       scenes: {
-        playerCard: {
-          styleId: 'example:playerCard.plain',
-          options: { bar: true, colour: '#ff5050', size: 96, picture: CARD_PICTURE },
-        },
+        playerCard: choice,
         beatmapCard: { styleId: 'builtin:beatmapCard.arc', options: {} },
         results: { styleId: 'builtin:results.arc', options: {} },
       },
     };
+    // The card clip is in the style too (the look new cards take is a copy of it).
+    const [card] = cardClipsOf(base.timeline).filter((clip) => clip.scene === 'playerCard');
+    card!.styleId = choice.styleId;
+    card!.options = structuredClone(choice.options);
+    return base;
   }
 
   afterEach(() => setInstalledPacks([]));
@@ -105,16 +111,15 @@ describe('projectWithout with a card that shows the file', () => {
     const base = withCard();
     const result = projectWithout(base, CARD_PICTURE);
     if (!result.ok) throw new Error(result.reason);
-    expect(result.uses.scenes).toEqual([{ kind: 'playerCard' }]);
-    expect(result.change.scenes.playerCard.options).toEqual({
-      bar: true,
-      colour: '#ff5050',
-      size: 96,
-      picture: '',
-    });
-    // The other scenes are the ones given, and the time line is untouched.
+    expect(result.uses.cards.map((use) => use.kind)).toEqual(['playerCard']);
+    const emptied = { bar: true, colour: '#ff5050', size: 96, picture: '' };
+    // The card clip stays, with the option emptied; so does the look new cards take.
+    const cards = cardClipsOf(result.change.timeline).filter((c) => c.scene === 'playerCard');
+    expect(cards.map((card) => card.options)).toEqual([emptied]);
+    expect(result.change.scenes.playerCard.options).toEqual(emptied);
+    // The other scenes are the ones given, and no clip went.
     expect(result.change.scenes.results).toBe(base.scenes.results);
-    expect(result.change.timeline).toBe(base.timeline);
+    expect(cardClipsOf(result.change.timeline)).toHaveLength(cardClipsOf(base.timeline).length);
     expect(result.change.media).toEqual([]);
   });
 
@@ -131,9 +136,10 @@ describe('projectWithout with a card that shows the file', () => {
     const result = projectWithoutAll(base, [CARD_PICTURE, SPARE]);
     if (!result.ok) throw new Error(result.reason);
     expect(result.uses).toEqual({ clips: 0, cards: 1 });
-    expect(result.change.timeline).toBe(base.timeline);
+    expect(cardClipsOf(result.change.timeline)).toHaveLength(cardClipsOf(base.timeline).length);
     const untouched = projectWithoutAll(base, [SPARE]);
     expect(untouched.ok && untouched.change.scenes).toBe(base.scenes);
+    expect(untouched.ok && untouched.change.timeline).toBe(base.timeline);
   });
 });
 

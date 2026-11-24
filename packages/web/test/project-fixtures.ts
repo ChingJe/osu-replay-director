@@ -1,5 +1,6 @@
 // Helpers of the tests of the studio's project: the facts of a play, a project loaded or made
 // for it, and a studio state over it (its edits read the facts and a 60 fps frame).
+import { builtinSceneChoices } from '@ord/core';
 import { BUILTIN_STYLES, DEFAULT_PRESET_TRACKS } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES, applyEdit, buildEditTimeline } from '@ord/core/edit';
 import type { EditTimeline, ElementClipType, PlayFacts } from '@ord/core/edit';
@@ -59,7 +60,12 @@ export function newTimeline(
   tracks: typeof DEFAULT_PRESET_TRACKS = DEFAULT_PRESET_TRACKS,
   facts: PlayFacts = FACTS,
 ): EditTimeline {
-  return buildEditTimeline({ rules: DEFAULT_TIMELINE_RULES, tracks, facts });
+  return buildEditTimeline({
+    cards: builtinSceneChoices(),
+    rules: DEFAULT_TIMELINE_RULES,
+    tracks,
+    facts,
+  });
 }
 
 /** What an edit context needs besides the play: the styles, and what a style change does to a box. */

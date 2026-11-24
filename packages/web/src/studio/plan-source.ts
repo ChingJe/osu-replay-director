@@ -49,14 +49,7 @@ export class PlanSource {
     const { state } = this.config;
     const boxes: unknown[] = [];
     for (const [id, box] of resolved) boxes.push(id, box.x, box.y, box.width, box.height);
-    return [
-      state.timeline,
-      state.project.scenes,
-      assetsVersion(),
-      this.config.frameMs(),
-      ms,
-      ...boxes,
-    ];
+    return [state.timeline, assetsVersion(), this.config.frameMs(), ms, ...boxes];
   }
 
   /** The plan of `ms`, made once for the same project, files, boxes and time. */

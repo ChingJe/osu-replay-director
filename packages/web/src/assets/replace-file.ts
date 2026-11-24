@@ -20,8 +20,10 @@ export function replacementTypes(type: AssetType): readonly AssetType[] {
   return ['png', 'jpeg', 'webp', 'gif'];
 }
 
-/** The kinds of file that can replace the file of element clip `clip`; null for a clip without one. */
-export function clipFileTypes(clip: Readonly<ElementClip>): readonly AssetType[] | null {
+/** The kinds of file that can replace the file of an element or card clip; null for a clip without one. */
+export function clipFileTypes(
+  clip: Readonly<Pick<ElementClip, 'styleId'>>,
+): readonly AssetType[] | null {
   return elementFileOption(clip, currentStyles())?.types ?? null;
 }
 
@@ -85,7 +87,7 @@ export function replaceClipFile(
   return next;
 }
 
-/** `timeline` with every use of the file `from` (an element clip's file, a sound clip's file) replaced by `asset`. */
+/** `timeline` with every use of the file `from` (an element or card clip's file, a sound clip's file) replaced by `asset`. */
 export function replaceEverywhere(
   timeline: Readonly<EditTimeline>,
   from: string,
@@ -96,7 +98,7 @@ export function replaceEverywhere(
     video: timeline.video.map((track) => ({
       ...track,
       clips: track.clips.map((clip) => {
-        if (clip.kind !== 'element') return clip;
+        if (clip.kind !== 'element' && clip.kind !== 'scene') return clip;
         const named = Object.values(clip.options).includes(from);
         if (!named) return clip;
         const options = Object.fromEntries(
@@ -126,7 +128,8 @@ export function replacementTypesFor(
 ): readonly AssetType[] | null {
   for (const track of timeline.video) {
     for (const clip of track.clips) {
-      if (clip.kind !== 'element' || !Object.values(clip.options).includes(sha256)) continue;
+      if (clip.kind !== 'element' && clip.kind !== 'scene') continue;
+      if (!Object.values(clip.options).includes(sha256)) continue;
       const types = clipFileTypes(clip);
       if (types !== null) return types;
     }

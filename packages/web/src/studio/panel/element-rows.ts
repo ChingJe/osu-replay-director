@@ -13,6 +13,7 @@ import type { FileChooser } from '../../ui/options-form.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import type { StyleFolds } from '../style-fold.ts';
 import { commonLook } from './common-look.ts';
+import { lookEdits } from './look-edits.ts';
 import { leaderboardDataRows } from './leaderboard-data.ts';
 import { styleSection } from './style-section.ts';
 
@@ -54,14 +55,7 @@ export function styleRows(
     styles,
     folds,
     files,
-    onStyle: (styleId) => void state.edit({ op: 'setLook', clips, styleId }),
-    onInstalled: (pack) => {
-      // The clip as it is now: the dialog was open while the project could change.
-      if (pack.manifest.type !== type) return;
-      void state.edit({ op: 'setLook', clips, styleId: pack.manifest.id });
-    },
-    onOption: (key, value) => void state.edit({ op: 'setLook', clips, option: { key, value } }),
-    onReset: () => void state.edit({ op: 'setLook', clips, resetOptions: true }),
+    ...lookEdits(state, clips, type),
     // The leaderboard's data settings have a section of their own (for several clips there is none).
     hidden: (spec) =>
       // Several clips are not given one file together: a clip's file is its own.

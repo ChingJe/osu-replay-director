@@ -11,7 +11,7 @@
  * draw, never in the middle of one.
  */
 
-import { installedPacks } from '../../render/pack/installed-packs.ts';
+import { currentStyles, installedPacks } from '../../render/pack/installed-packs.ts';
 import type {
   AssetRef,
   ComponentTheme,
@@ -21,7 +21,8 @@ import type {
   SceneChoice,
   SceneKind,
 } from '@ord/core';
-import { clipLayers } from '@ord/core/edit';
+import { resolveSceneChoice } from '@ord/core';
+import { cardClipsOf, cardLookKey, clipLayers } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts } from '@ord/core/edit';
 import { PlanRenderer, createPlanGame, createShot, partsOf } from '../../export/plan-renderer.ts';
 import type { PlanGameInput, PlanProject } from '../../export/plan-renderer.ts';
@@ -43,7 +44,6 @@ export const QUICK_WARM_SECONDS = 1.5;
 export interface PreviewProject {
   readonly timeline: EditTimeline;
   readonly theme: Readonly<ComponentTheme>;
-  readonly sceneLooks: Readonly<Record<SceneKind, SceneChoice>>;
   readonly assets: readonly AssetRef[];
   /** The hashes of the files the library lacks. */
   readonly absent: ReadonlySet<string>;
@@ -74,13 +74,26 @@ export interface PreviewRendererInput {
   readonly project: PreviewProject;
 }
 
-/** The kinds of scene (the cards and the results) the clips of `timeline` show. */
-function sceneKinds(timeline: Readonly<EditTimeline>): Set<SceneKind> {
-  const kinds = new Set<SceneKind>();
-  for (const track of timeline.video) {
-    for (const clip of track.clips) if (clip.kind === 'scene') kinds.add(clip.scene);
+/**
+ * The looks the card clips of `timeline` have, by the key of the look as stored (`cardLookKey`,
+ * which the plan's card layers carry): the scene and the look resolved against the installed styles
+ * (a style this version lacks is drawn in the scene's default).
+ */
+function cardLooks(
+  timeline: Readonly<EditTimeline>,
+): Map<string, { kind: SceneKind; look: SceneChoice }> {
+  const looks = new Map<string, { kind: SceneKind; look: SceneChoice }>();
+  const styles = currentStyles();
+  for (const card of cardClipsOf(timeline)) {
+    const key = cardLookKey(card);
+    if (!looks.has(key)) {
+      looks.set(key, {
+        kind: card.scene,
+        look: resolveSceneChoice(card.scene, card, styles).choice,
+      });
+    }
   }
-  return kinds;
+  return looks;
 }
 
 export class PreviewRenderer {
@@ -174,8 +187,7 @@ export class PreviewRenderer {
   }
 
   private makeViews(project: PreviewProject, scenes: PreviewScenes): void {
-    for (const kind of sceneKinds(project.timeline)) {
-      const look = project.sceneLooks[kind];
+    for (const { kind, look } of cardLooks(project.timeline).values()) {
       const key = this.viewKey(kind, look, project.theme);
       if (this.sceneViews.has(key) || this.making.has(key)) continue;
       const making = createSceneView(look, scenes.data, project.theme, {
@@ -218,18 +230,18 @@ export class PreviewRenderer {
     this.current = project;
     this.currentScenes = scenes;
     const views = new Map<string, SceneView>();
-    const looks = new Map<SceneKind, SceneView>();
-    for (const kind of sceneKinds(project.timeline)) {
-      const key = this.viewKey(kind, project.sceneLooks[kind], project.theme);
+    const looks = new Map<string, SceneView>();
+    for (const [lookKey, { kind, look }] of cardLooks(project.timeline)) {
+      const key = this.viewKey(kind, look, project.theme);
       const view = this.sceneViews.get(key);
       if (view !== undefined) {
         views.set(key, view);
-        looks.set(kind, view);
+        looks.set(lookKey, view);
       }
     }
     const built = {
       parts: partsOf(project),
-      look: lookKey(project),
+      look: planKey(project),
       scenes,
       views,
       result: project.result,
@@ -355,13 +367,14 @@ export class PreviewRenderer {
 
 /**
  * What the parts and the compositor of a project depend on besides its clips, as a string to
- * compare: the theme, the scenes' looks and the files (which a project made again
+ * compare: the theme, the distinct looks of its cards (so restyling a card makes the plan again,
+ * while splitting, moving or trimming cards does not) and the files (which a project made again
  * from the studio's state holds in new objects, so they are compared by what they say).
  */
-function lookKey(project: PreviewProject): string {
+function planKey(project: PreviewProject): string {
   return JSON.stringify([
     project.theme,
-    Object.entries(project.sceneLooks).map(([kind, look]) => [kind, look.styleId, look.options]),
+    [...cardLooks(project.timeline).keys()].sort(),
     project.assets.map((asset) => asset.sha256),
     [...project.absent],
     [...project.offline],

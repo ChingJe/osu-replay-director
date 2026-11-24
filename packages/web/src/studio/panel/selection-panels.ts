@@ -15,6 +15,7 @@ import { trackLabel } from '../timeline/model.ts';
 import type { PanelContext } from './context.ts';
 import { styleRows } from './element-rows.ts';
 import { transformHeading } from './transform-rows.ts';
+import { cardStyleRows } from '../scene-inspector.ts';
 import { actions, button, head, infoRow, withTip } from './parts.ts';
 
 /** Several clips selected (Ctrl+click): who they are, and what can be done to all of them. */
@@ -30,6 +31,12 @@ export function multiPanel(ctx: PanelContext, clips: readonly string[]): HTMLEle
   const elements = found.flatMap((place) => (place.clip.kind === 'element' ? [place.clip] : []));
   if (elements.length === found.length && elements.every((c) => c.type === elements[0]!.type)) {
     rows.push(...styleRows(state, elements, ctx.files, ctx.styleFolds, ctx.replayMods, true));
+  }
+  // Cards of one kind: their style and options are changed together too. Cards of different kinds,
+  // or cards with other clips, have no style in common.
+  const cards = found.flatMap((place) => (place.clip.kind === 'scene' ? [place.clip] : []));
+  if (cards.length === found.length && cards.every((c) => c.scene === cards[0]!.scene)) {
+    rows.push(...cardStyleRows(ctx, cards));
   }
   // Reset reaches every clip that has a transform; its values are not edited for several at once.
   const moved = found.filter((place) => 'transform' in place.clip);

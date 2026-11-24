@@ -2,6 +2,7 @@
  * Putting a library file on the time line also puts it in the project's media list, in the same
  * step of the history.
  */
+import { builtinSceneChoices } from '@ord/core';
 import { describe, expect, it, vi } from 'vitest';
 import { MAX_ASSETS } from '@ord/core';
 import {
@@ -128,6 +129,7 @@ function project(media: AssetRef[] = []): StudioProject {
 
 const PARAMS = {
   rules: DEFAULT_TIMELINE_RULES,
+  cards: builtinSceneChoices(),
   gameplayBackground: DEFAULT_BACKGROUNDS.gameplay,
 };
 const OPTIONS = {

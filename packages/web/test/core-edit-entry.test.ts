@@ -1,4 +1,5 @@
 // The edit time line is reached through its own entry point, `@ord/core/edit`, from the renderer.
+import { builtinSceneChoices } from '@ord/core';
 import { BUILTIN_STYLES, DEFAULT_PRESET_TRACKS } from '@ord/core';
 import {
   DEFAULT_TIMELINE_RULES,
@@ -28,6 +29,7 @@ describe('@ord/core/edit', () => {
       appears: {},
     };
     const input: BuildInput = {
+      cards: builtinSceneChoices(),
       rules: DEFAULT_TIMELINE_RULES,
       tracks: DEFAULT_PRESET_TRACKS,
       facts,
@@ -48,6 +50,7 @@ describe('@ord/core/edit', () => {
       appears: {},
     };
     const timeline = buildEditTimeline({
+      cards: builtinSceneChoices(),
       rules: DEFAULT_TIMELINE_RULES,
       tracks: DEFAULT_PRESET_TRACKS,
       facts,
@@ -81,6 +84,7 @@ describe('@ord/core/edit', () => {
       appears: {},
     };
     const timeline = buildEditTimeline({
+      cards: builtinSceneChoices(),
       rules: DEFAULT_TIMELINE_RULES,
       tracks: DEFAULT_PRESET_TRACKS,
       facts,

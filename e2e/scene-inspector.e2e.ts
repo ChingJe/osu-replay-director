@@ -14,7 +14,9 @@ import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { SceneKind } from '@ord/core';
+import type { SceneChoice, SceneKind } from '@ord/core';
+import { cardLooksOf } from '@ord/core/edit';
+import type { EditTimeline } from '@ord/core/edit';
 import { solidPng } from '../test-support/images.ts';
 import { scenePackFile } from '../test-support/scene-pack.ts';
 import { answerImportDialog, invoke, launchApp } from './launch.ts';
@@ -54,9 +56,12 @@ function sceneClip(saved: SavedProject, id: string): { start: number; duration: 
   return timeline.video.flatMap((track) => track.clips).find((clip) => clip.id === id)!;
 }
 
-/** The scenes of the saved project. */
+/** The look of each kind of card of the saved project: that of its first card. */
 const scenesOf = (saved: SavedProject) =>
-  saved.project.scenes as Record<SceneKind, { styleId: string; options: Record<string, unknown> }>;
+  cardLooksOf(
+    saved.project.timeline as unknown as EditTimeline,
+    saved.project.scenes as Record<SceneKind, SceneChoice>,
+  ) as Record<SceneKind, { styleId: string; options: Record<string, unknown> }>;
 
 /** Selects the card clip with id `id` and puts the monitor on it. */
 async function showCard(id: string): Promise<void> {

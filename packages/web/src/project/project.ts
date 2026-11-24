@@ -19,7 +19,6 @@ import {
   CLASSIC_THEME,
   DEFAULT_PRESET_TRACKS,
   DEFAULT_YOUTUBE_TEMPLATES,
-  SCENE_KINDS,
   applyBuiltinLayoutPreset,
   checkAssetRefs,
   checkComponentTheme,
@@ -29,7 +28,8 @@ import {
   parseLibraryId,
   readExportLoudness,
   savedElementClips,
-  resolveSceneLooks,
+  checkStoredScenes,
+  resolveSceneChoice,
   resolveStyle,
   sceneStyleTiming,
   sameData,
@@ -53,7 +53,6 @@ import {
   fitTimelineToPlay,
   timelineAssets,
   timelineEnd,
-  withCardBackgrounds,
 } from '@ord/core/edit';
 import type {
   BackgroundDefaults,
@@ -82,7 +81,11 @@ export type StoredLoudness = ExportLoudness;
 export interface StudioProject {
   /** The component theme; null for the classic theme with the export settings' accent. */
   theme: ComponentTheme | null;
-  /** Each scene's style and options (its card is the style's template). */
+  /**
+   * The look new cards take when the time line has no card of their kind (a card put in from the
+   * media list takes the look of the first one there is). Not drawn anywhere; set by a new project
+   * and by applying or saving a layout preset.
+   */
   scenes: ProjectScenes;
   /** The library id of the skin the video is drawn with. */
   skinId: string;
@@ -155,29 +158,18 @@ function copyScenes(scenes: Readonly<ProjectScenes>): ProjectScenes {
   return structuredClone(scenes) as ProjectScenes;
 }
 
-/** A scene choice as stored, or null when `value` is not one. */
-function readChoice(value: unknown): SceneChoice | null {
-  if (typeof value !== 'object' || value === null) return null;
-  const { styleId, options } = value as Record<string, unknown>;
-  if (typeof styleId !== 'string') return null;
-  return { styleId, options: (options ?? {}) as SceneChoice['options'] };
-}
-
 /**
- * The scenes stored as `value`, resolved against the application's styles (a style it does not
- * have falls back to the scene's default); null when they are not scenes, or one is missing or
- * stored wrongly.
+ * The look of new cards stored as `value`: a style of each scene and its options as stored, not
+ * resolved (a style this version does not have is drawn in the scene's default, and comes back
+ * once its pack is installed again); null when it is not that.
  */
 function readScenes(value: unknown): ProjectScenes | null {
-  if (typeof value !== 'object' || value === null) return null;
-  const source = value as Record<string, unknown>;
-  const choices = {} as Record<SceneKind, SceneChoice>;
-  for (const kind of SCENE_KINDS) {
-    const choice = readChoice(source[kind]);
-    if (choice === null) return null;
-    choices[kind] = choice;
+  try {
+    checkStoredScenes(value, 'scenes');
+    return copyScenes(value as ProjectScenes);
+  } catch {
+    return null;
   }
-  return resolveSceneLooks(choices, currentStyles()).scenes;
 }
 
 /**
@@ -417,29 +409,23 @@ function storedTimelineProblem(stored: EditTimeline): string | null {
   return editTimelineProblem(stored, { looks: 'stored', assets });
 }
 
-/** What the background clip under each card starts with: its scene style says (a pack's `scene.background`). */
-export function cardBackgroundLooks(scenes: ProjectScenes): Record<SceneKind, BackgroundLook> {
-  const looks = resolveSceneLooks(scenes, currentStyles()).scenes;
-  const card = (kind: SceneKind): BackgroundLook => ({
-    ...sceneStyleTiming(looks[kind].styleId, installedPacks())!.background,
-  });
-  return {
-    playerCard: card('playerCard'),
-    beatmapCard: card('beatmapCard'),
-    results: card('results'),
-  };
+/**
+ * What the background clip under a card of `kind` in the look `choice` starts with: its scene
+ * style says (a pack's `scene.background`); a style this version does not have is the scene's
+ * default.
+ */
+export function cardBackgroundOf(kind: SceneKind, choice: Readonly<SceneChoice>): BackgroundLook {
+  const { choice: resolved } = resolveSceneChoice(kind, choice, currentStyles());
+  return { ...sceneStyleTiming(resolved.styleId, installedPacks())!.background };
 }
 
-/**
- * `timeline` with the background clips under its cards set from the card styles of `scenes`
- * (what a new project in that look has); the same timeline when they are so already.
- */
-export function timelineWithCardBackgrounds(
-  timeline: EditTimeline,
-  scenes: ProjectScenes,
-): EditTimeline {
-  const seeded = withCardBackgrounds(timeline, cardBackgroundLooks(scenes));
-  return sameData(seeded, timeline) ? timeline : seeded;
+/** What the background clip under each kind of card starts with, in the looks `scenes`. */
+export function cardBackgroundLooks(scenes: ProjectScenes): Record<SceneKind, BackgroundLook> {
+  return {
+    playerCard: cardBackgroundOf('playerCard', scenes.playerCard),
+    beatmapCard: cardBackgroundOf('beatmapCard', scenes.beatmapCard),
+    results: cardBackgroundOf('results', scenes.results),
+  };
 }
 
 /** The background clips of a new time line start as the cards' styles and the player's dimming say. */
@@ -492,6 +478,7 @@ export function projectOf(
       buildEditTimeline(
         {
           rules: opened.rules ?? rules,
+          cards: look.scenes,
           tracks,
           facts,
           backgrounds: backgroundsOf(look.scenes, gameplayDim),

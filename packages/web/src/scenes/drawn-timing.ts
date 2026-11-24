@@ -1,6 +1,6 @@
 /**
- * The timing of the style a scene is drawn in now (its natural length, when its entrance is
- * done): what the inspector and the timeline say of a card clip. A scene whose own style is not
+ * The timing of the style a card is drawn in now (its natural length, when its entrance is
+ * done): what the inspector and the timeline say of a card clip. A card whose own style is not
  * installed is drawn in the scene's default, and that is the timing.
  *
  * One of four scene timing modules: this one picks the style a scene is drawn in and asks `core`
@@ -8,16 +8,15 @@
  * `scene-timing.ts` here is the card's entrance and exit motion.
  */
 
-import { resolveSceneLooks, sceneClock, sceneStyleTiming } from '@ord/core';
+import { resolveSceneChoice, sceneClock, sceneStyleTiming } from '@ord/core';
 import type { ResolvedSceneTiming, SceneChoice, SceneKind } from '@ord/core';
 import { currentStyles, installedPacks } from '../render/pack/installed-packs.ts';
 
-/** The timing of scene `kind` of `scenes` as drawn; null only for a style that has none (none is). */
+/** The timing of the card `look` (a card clip's scene, style and options) as drawn; null only for a style that has none (none is). */
 export function drawnSceneTiming(
-  scenes: Readonly<Record<SceneKind, SceneChoice>>,
-  kind: SceneKind,
+  look: Readonly<SceneChoice & { scene: SceneKind }>,
 ): ResolvedSceneTiming | null {
-  const { styleId } = resolveSceneLooks(scenes, currentStyles()).scenes[kind];
+  const { styleId } = resolveSceneChoice(look.scene, look, currentStyles()).choice;
   return sceneStyleTiming(styleId, installedPacks());
 }
 

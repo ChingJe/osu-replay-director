@@ -4,8 +4,14 @@
  * keeps its pack, and the background clip a pack starts with.
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import { builtinSceneChoices, checkExportJob, validateStylePack } from '@ord/core';
+import {
+  builtinSceneChoices,
+  checkExportJob,
+  resolveSceneChoice,
+  validateStylePack,
+} from '@ord/core';
 import type { AssetInfo, ExportSource, InstalledStylePack, StylePackManifest } from '@ord/core';
+import { cardClipsOf } from '@ord/core/edit';
 import type { PlayFacts } from '@ord/core/edit';
 import {
   DEFAULT_PROGRAM_SETTINGS,
@@ -16,13 +22,9 @@ import { scenePackManifest } from '../../../test-support/scene-pack.ts';
 import type { ScenePackOptions } from '../../../test-support/scene-pack.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import { buildExportJob } from '../src/export/build-job.ts';
-import {
-  currentParts,
-  installedPacksUsedBy,
-  projectScenesOf,
-} from '../src/layout-presets/layout-preset-look.ts';
+import { currentParts, installedPacksUsedBy } from '../src/layout-presets/layout-preset-look.ts';
 import { cardBackgroundLooks } from '../src/project/project.ts';
-import { setInstalledPacks } from '../src/render/pack/installed-packs.ts';
+import { currentStyles, setInstalledPacks } from '../src/render/pack/installed-packs.ts';
 import { scenePackOf } from '../src/scenes/create-scene-view.ts';
 import { SKIN_LOOK } from './project-fixtures.ts';
 
@@ -65,10 +67,15 @@ const job = (
     { ...DEFAULT_PROGRAM_SETTINGS, segments: [] },
     { facts: FACTS, frameMs: 1000 / 60 },
   );
+  // Every card is drawn in the look its scene has in `scenes`.
+  for (const card of cardClipsOf(timeline)) {
+    card.styleId = scenes[card.scene].styleId;
+    card.options = structuredClone(scenes[card.scene].options);
+  }
   return buildExportJob({
     source: SOURCE,
     prefs: DEFAULT_PREFS,
-    project: { theme: null, scenes, ...SKIN_LOOK, timeline },
+    project: { theme: null, ...SKIN_LOOK, timeline },
     ...(assets === undefined ? {} : { assets }),
   });
 };
@@ -77,13 +84,14 @@ describe('a scene chosen in an installed pack', () => {
   it('is kept with its options when the pack is installed, and falls back to the default when it is not', () => {
     const scenes = { ...builtinSceneChoices(), playerCard: CHOICE };
     setInstalledPacks([installed('playerCard')]);
-    expect(projectScenesOf(scenes).playerCard).toEqual({
+    const drawn = () => resolveSceneChoice('playerCard', scenes.playerCard, currentStyles()).choice;
+    expect(drawn()).toEqual({
       styleId: 'example:playerCard.plain',
       // Completed with the pack's defaults.
       options: { bar: false, colour: '#ff5050', size: 40 },
     });
     setInstalledPacks([]);
-    expect(projectScenesOf(scenes).playerCard).toEqual({
+    expect(drawn()).toEqual({
       styleId: 'builtin:playerCard.arc',
       options: { accent: 'accent', cover: true, badges: true, playCount: true, facts: true },
     });
@@ -92,10 +100,7 @@ describe('a scene chosen in an installed pack', () => {
   it('stays named in a saved layout preset after the pack is removed, as the layout’s styles do', () => {
     const scenes = { ...builtinSceneChoices(), playerCard: { ...CHOICE } };
     setInstalledPacks([installed('playerCard')]);
-    const project = {
-      ...loadProject('replay:1', builtinSceneChoices(), projectMemory()),
-      scenes,
-    };
+    const project = loadProject('replay:1', scenes, projectMemory());
     setInstalledPacks([]);
     const parts = currentParts({
       project,
@@ -133,7 +138,8 @@ describe('the export job of a project with a scene in a pack', () => {
     expect(made.look.stylePacks.map((pack) => pack.manifest.id)).toEqual([
       'example:playerCard.plain',
     ]);
-    expect(made.look.scenes.playerCard).toEqual({
+    const [card] = cardClipsOf(made.timeline).filter((clip) => clip.scene === 'playerCard');
+    expect({ styleId: card!.styleId, options: card!.options }).toEqual({
       styleId: 'example:playerCard.plain',
       options: { bar: false, colour: '#ff5050', size: 40 },
     });
@@ -156,7 +162,8 @@ describe('the export job of a project with a scene in a pack', () => {
   it('draws the default card, and carries no pack, once the pack is removed', () => {
     const made = job({ ...builtinSceneChoices(), playerCard: CHOICE });
     expect(made.look.stylePacks).toEqual([]);
-    expect(made.look.scenes.playerCard.styleId).toBe('builtin:playerCard.arc');
+    const [card] = cardClipsOf(made.timeline).filter((clip) => clip.scene === 'playerCard');
+    expect(card!.styleId).toBe('builtin:playerCard.arc');
     expect(checkExportJob(made)).toBeNull();
   });
 });

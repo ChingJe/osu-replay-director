@@ -1,20 +1,21 @@
 /**
- * The inspector's part for a card clip (an intro card or the results): its length against the
+ * The inspector's part for a card clip (an intro card or the results): its length against its
  * style's natural length, then the style section it shares with the HUD elements (the style
- * picked from thumbnails, the style's options, the pack's info). Every change is one step of the
- * studio's history and shows on the monitor, which draws the scene while its clip is selected.
+ * picked from thumbnails, the style's options, the pack's info). The look is the clip's own: every
+ * change is a `setLook` of the clips shown, one step of the studio's history, and shows on the
+ * monitor, which draws the card while its clip is selected.
  */
 
 import { defaultOptions, resolveOptions } from '@ord/core';
-import type { OptionValue, SceneChoice, SceneKind, StyleDefinition } from '@ord/core';
-import type { VideoClip } from '@ord/core/edit';
+import type { SceneKind } from '@ord/core';
+import type { SceneClip, VideoClip } from '@ord/core/edit';
 import { el } from '../dom.ts';
 import { currentStyles } from '../render/pack/installed-packs.ts';
 import { drawnSceneTiming, lengthText } from '../scenes/drawn-timing.ts';
-import type { StudioState } from '../project/studio-state.ts';
-import { sceneName } from './timeline/labels.ts';
 import { infoRow, withTip } from './panel/parts.ts';
 import type { PanelContext } from './panel/context.ts';
+import { commonLook } from './panel/common-look.ts';
+import { lookEdits } from './panel/look-edits.ts';
 import { styleSection } from './panel/style-section.ts';
 import { sceneStillThumb } from './scene-still-thumb.ts';
 import { projectTheme } from '../playback/video-look.ts';
@@ -30,8 +31,8 @@ function lengthTip(naturalMs: number): string {
  * shorter, the factor the style's animations run faster by. Nothing can be typed here: the
  * clip's length is dragged on the timeline.
  */
-function lengthRow(state: StudioState, clip: Extract<VideoClip, { kind: 'scene' }>): HTMLElement {
-  const timing = drawnSceneTiming(state.project.scenes, clip.scene);
+function lengthRow(clip: Extract<VideoClip, { kind: 'scene' }>): HTMLElement {
+  const timing = drawnSceneTiming(clip);
   const text =
     timing === null ? null : lengthText(clip.duration, clip.inPoint + clip.duration, timing);
   const value = el(
@@ -44,16 +45,6 @@ function lengthRow(state: StudioState, clip: Extract<VideoClip, { kind: 'scene' 
   );
   const row = infoRow('Length', value);
   return timing === null ? row : withTip(row, lengthTip(timing.natural));
-}
-
-/** `state`'s scenes with scene `kind` in `choice`, as one step called `label`. */
-function setScene(state: StudioState, kind: SceneKind, choice: SceneChoice, label: string): void {
-  state.commit({ scenes: { ...state.project.scenes, [kind]: choice } }, label);
-}
-
-/** The choice with every option of `style` at its default. */
-function freshChoice(style: StyleDefinition): SceneChoice {
-  return { styleId: style.id, options: defaultOptions(style.options) };
 }
 
 /** What a pack of `type` styles, for the refusal of a pack of another type. */
@@ -70,55 +61,51 @@ function describeType(type: string): string {
   }
 }
 
-/** The style section of scene `kind`. */
-function sceneStyleRows(ctx: PanelContext, kind: SceneKind): HTMLElement[] {
+/**
+ * The style section of `cards`, card clips of one kind (one clip, or several selected together: a
+ * change is made to all of them in one step; see `commonLook` for what the picker and the fields
+ * show when they differ). The look belongs to each clip: nothing is shared with another card of the
+ * same kind.
+ */
+export function cardStyleRows(ctx: PanelContext, cards: readonly SceneClip[]): HTMLElement[] {
+  const first = cards[0];
+  if (first === undefined) return [];
   const { state } = ctx;
-  const choice = state.project.scenes[kind];
-  const name = sceneName(kind);
+  const kind = first.scene;
   const styles = currentStyles().stylesOf(kind);
-  /** The choice as it stands now with `key` changed: the dialog or the form may be open across edits. */
-  const withOption = (key: string, value: OptionValue): SceneChoice | null => {
-    const now = state.project.scenes[kind];
-    const style = currentStyles().get(now.styleId);
-    if (style === undefined) return null;
-    return {
-      styleId: style.id,
-      options: { ...resolveOptions(style.options, now.options).values, [key]: value },
-    };
-  };
+  const look = commonLook(
+    cards.map((card) => ({ type: card.scene, styleId: card.styleId, options: card.options })),
+    (id) => {
+      const defined = styles.find((entry) => entry.id === id);
+      return defined === undefined ? null : defaultOptions(defined.options);
+    },
+  );
+  const single = cards.length === 1 ? first : null;
+  const options = single === null ? look.options : single.options;
   return styleSection({
     state,
     type: kind,
     describeType,
-    styleId: choice.styleId,
-    options: choice.options,
+    styleId: look.styleId,
+    options,
+    mixed: look.mixed,
     styles,
     folds: ctx.styleFolds,
     files: ctx.files,
     thumb: (style) =>
       sceneStillThumb(
         style,
-        style.id === choice.styleId ? resolveOptions(style.options, choice.options).values : null,
+        style.id === look.styleId ? resolveOptions(style.options, options).values : null,
         projectTheme(state.project, loadPrefs()),
         ctx.sceneData,
       ),
-    onStyle: (styleId) => {
-      const style = currentStyles().get(styleId);
-      if (style !== undefined) setScene(state, kind, freshChoice(style), `Style of ${name}`);
-    },
-    onInstalled: (pack) => {
-      const style = currentStyles().get(pack.manifest.id);
-      if (style !== undefined) setScene(state, kind, freshChoice(style), `Style of ${name}`);
-    },
-    onOption: (key, value) => {
-      const next = withOption(key, value);
-      if (next !== null) setScene(state, kind, next, `Option of ${name}`);
-    },
-    onReset: () => {
-      const style = currentStyles().get(state.project.scenes[kind].styleId);
-      if (style !== undefined)
-        setScene(state, kind, freshChoice(style), `Reset options of ${name}`);
-    },
+    ...lookEdits(
+      state,
+      cards.map((card) => card.id),
+      kind,
+    ),
+    // Several cards are not given one file together: a card's file is its own.
+    hidden: (spec) => single === null && spec.kind === 'asset',
   });
 }
 
@@ -127,7 +114,7 @@ export function sceneRows(
   ctx: PanelContext,
   clip: Extract<VideoClip, { kind: 'scene' }>,
 ): HTMLElement[] {
-  return [lengthRow(ctx.state, clip), ...sceneStyleRows(ctx, clip.scene)];
+  return [lengthRow(clip), ...cardStyleRows(ctx, [clip])];
 }
 
 /** The kind of a card clip, for the panel's head: `Card clip · playerCard`. */

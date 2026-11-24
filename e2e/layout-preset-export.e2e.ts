@@ -9,6 +9,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { BUILTIN_LAYOUT_PRESETS, BUILTIN_STYLES, applyBuiltinLayoutPreset } from '@ord/core';
 import type { ExportJob } from '@ord/core';
+import { cardClipsOf } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
@@ -117,7 +118,10 @@ function inPreset(id: string, name: string): ExportJob {
   const job = structuredClone(base);
   job.timeline = editTimelineOf(PROGRAM, job, longPlayFacts(1), applied.tracks);
   job.look.theme = applied.theme;
-  job.look.scenes = applied.scenes;
+  for (const card of cardClipsOf(job.timeline)) {
+    card.styleId = applied.scenes[card.scene].styleId;
+    card.options = structuredClone(applied.scenes[card.scene].options);
+  }
   job.output.fileNameTemplate = name;
   return job;
 }

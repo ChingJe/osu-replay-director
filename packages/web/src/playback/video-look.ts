@@ -1,12 +1,12 @@
 /**
  * How a project's video looks, as the preview draws it and an export of it renders it: the looks
  * of the clips of its time line, its theme (the classic theme with the export settings' accent
- * when it has none of its own) and its scenes.
+ * when it has none of its own).
  */
 
 import { classicThemeWithAccent } from '@ord/core';
 import type { ComponentTheme, SceneChoice, SceneKind } from '@ord/core';
-import { elementLookKey } from '@ord/core/edit';
+import { lookKey } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import type { Prefs } from '../prefs/prefs.ts';
 import type {
@@ -17,13 +17,12 @@ import type {
   VideoLook,
 } from '../render/types.ts';
 
-/** Each scene's style and options. */
+/** The look of each kind of card: a project's look for new cards, a layout preset's `scenes` part. */
 export type ProjectScenes = Record<SceneKind, SceneChoice>;
 
 /** What of a project decides how its video looks. */
 export interface ProjectVideo {
   readonly theme: ComponentTheme | null;
-  readonly scenes: Readonly<ProjectScenes>;
   /** The time line; null before the play is loaded (the failure effect is then the default). */
   readonly timeline: EditTimeline | null;
 }
@@ -34,11 +33,7 @@ export interface ProjectVideo {
  * of the video again.
  */
 export function sameVideo(before: ProjectVideo, after: ProjectVideo): boolean {
-  return (
-    before.theme === after.theme &&
-    before.scenes === after.scenes &&
-    before.timeline === after.timeline
-  );
+  return before.theme === after.theme && before.timeline === after.timeline;
 }
 
 /** The theme of `project`: its own, or the classic theme with the export settings' accent. */
@@ -68,7 +63,7 @@ export function clipLooks(timeline: Readonly<Pick<EditTimeline, 'video'>>): Stac
   timeline.video.forEach((track, index) => {
     for (const clip of track.clips) {
       if (clip.kind !== 'element') continue;
-      const look = elementLookKey(clip);
+      const look = lookKey(clip);
       const key = `${look}@${index}`;
       if (looks.has(key)) continue;
       looks.set(key, {

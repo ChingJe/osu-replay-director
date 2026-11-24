@@ -21,6 +21,7 @@ import { PART_TITLES, partSummary } from '../src/layout-presets-ui/part-summarie
 import { layoutPresetIdOf, layoutPresetKey } from '../src/layout-presets/layout-preset-library.ts';
 import {
   appliedNotes,
+  followingSaved,
   LayoutPresetApplyError,
   currentParts as currentPartsOf,
   newLayoutPreset,
@@ -30,10 +31,10 @@ import {
   projectFromParts,
 } from '../src/layout-presets/layout-preset-look.ts';
 import type { LookSources } from '../src/layout-presets/layout-preset-look.ts';
-import { layoutPresetLook, timelineWithCardBackgrounds } from '../src/project/project.ts';
 import type { StudioProject } from '../src/project/project.ts';
 import {
   DEFAULT_TIMELINE_RULES,
+  cardClipsOf,
   elementClipsOf,
   layoutPresetTracksOf,
   timelineStructure,
@@ -55,7 +56,11 @@ const SKINS: SkinInfo[] = [
 
 /** What the tracks of a layout preset are compared on: `project`'s play. */
 function tracksContext(project: StudioProject) {
-  return { structure: timelineStructure(project.timeline), frameMs: FRAME_MS };
+  return {
+    structure: timelineStructure(project.timeline),
+    frameMs: FRAME_MS,
+    timeline: project.timeline,
+  };
 }
 
 function project(): StudioProject {
@@ -132,22 +137,18 @@ describe('a layout preset applied, and the look saved again', () => {
     const change = projectFromParts(classic, base, DEFAULT_PREFS, newState(base).editContext());
     expect(change.theme).toBeNull();
     expect(change.scenes).toEqual(base.scenes);
-    // Another results style is chosen.
-    const showcase = currentParts({
-      project: {
-        ...base,
-        scenes: { ...base.scenes, results: { styleId: 'builtin:results.block', options: {} } },
-      },
-      prefs: DEFAULT_PREFS,
-      skinName: null,
-    });
+    // Another results style is chosen: on the card (the look of new cards is not what is saved).
+    const chosen = structuredClone(base);
+    cardClipsOf(chosen.timeline).find((card) => card.scene === 'results')!.styleId =
+      'builtin:results.block';
+    const showcase = currentParts({ project: chosen, prefs: DEFAULT_PREFS, skinName: null });
     expect(
       projectFromParts(showcase, base, DEFAULT_PREFS, newState(base).editContext()).scenes!.results
         .styleId,
     ).toBe('builtin:results.block');
   });
 
-  it('sets the background clips under the cards from the new card templates', () => {
+  it('gives every card the look of its kind and the background of that style under it', () => {
     const block = BUILTIN_LAYOUT_PRESETS.find((entry) => entry.id === 'builtin:block')!;
     const base = project();
     const picturesOf = (timeline: StudioProject['timeline']) =>
@@ -163,16 +164,24 @@ describe('a layout preset applied, and the look saved again', () => {
       28,
       '#0c1220',
     ]);
-    // The parts of the project as it would look with the Block scenes.
-    const parts = currentParts({
-      project: { ...base, scenes: applyBuiltinLayoutPreset(block, BUILTIN_STYLES).scenes },
-      prefs: DEFAULT_PREFS,
-      skinName: null,
-    });
+    // A second results card, split off the first: it is a card of its own, in its own style.
+    const [results] = cardClipsOf(base.timeline).filter((card) => card.scene === 'results');
+    results!.styleId = 'builtin:results.hairline';
+    const scenes = applyBuiltinLayoutPreset(block, BUILTIN_STYLES).scenes;
     const next = {
       ...base,
-      ...projectFromParts(parts, base, DEFAULT_PREFS, newState(base).editContext()),
+      ...projectFromParts({ scenes }, base, DEFAULT_PREFS, newState(base).editContext()),
     };
+    // Every card is in the style of its kind (the card restyled by hand too), the look of new
+    // cards follows, and nothing about when the cards are changed.
+    for (const card of cardClipsOf(next.timeline)) {
+      expect({ styleId: card.styleId, options: card.options }).toEqual(scenes[card.scene]);
+    }
+    expect(next.scenes).toEqual(scenes);
+    expect(next.scenes).not.toBe(scenes);
+    expect(cardClipsOf(next.timeline).map((card) => [card.id, card.start, card.duration])).toEqual(
+      cardClipsOf(base.timeline).map((card) => [card.id, card.start, card.duration]),
+    );
     // The Block cards' values, and the play's picture as it was.
     const pictures = picturesOf(next.timeline);
     for (const card of [
@@ -183,22 +192,101 @@ describe('a layout preset applied, and the look saved again', () => {
       expect(pictures).toContainEqual([card, 0.82, 32, '#0c0c0e']);
     }
     expect(pictures).toContainEqual(['background-gameplay', 0.7, 0, null]);
-    // A layout preset without scenes leaves them alone.
-    const only = {};
-    const kept = projectFromParts(only, base, DEFAULT_PREFS, newState(base).editContext());
-    expect(picturesOf(kept.timeline ?? base.timeline)).toEqual(picturesOf(base.timeline));
+    // A layout preset without scenes leaves the cards, their backgrounds and the look of new cards alone.
+    const kept = projectFromParts({}, base, DEFAULT_PREFS, newState(base).editContext());
+    expect(kept).toEqual({});
   });
 
-  it('sets the card backgrounds for a built-in preset the studio applies by its look', () => {
+  it('applied to a new project is the project the look would have made', () => {
+    const block = BUILTIN_LAYOUT_PRESETS.find((entry) => entry.id === 'builtin:block')!;
+    const scenes = applyBuiltinLayoutPreset(block, BUILTIN_STYLES).scenes;
     const base = project();
-    const look = layoutPresetLook('builtin:block')!;
-    const timeline = timelineWithCardBackgrounds(base.timeline, look.scenes);
-    const player = timeline.video
-      .find((track) => track.id === 'background')!
-      .clips.find((clip) => clip.id === 'background-player-card');
-    expect(player).toMatchObject({ dim: 0.82, blur: 32, colour: '#0c0c0e' });
-    // Nothing to change: the same timeline comes back.
-    expect(timelineWithCardBackgrounds(timeline, look.scenes)).toBe(timeline);
+    const applied = projectFromParts({ scenes }, base, DEFAULT_PREFS, newState(base).editContext());
+    const built = loadProject('replay:1', scenes, projectMemory());
+    expect(applied.timeline).toEqual(built.timeline);
+  });
+
+  it('saves the look of the first card of each kind, and the look of new cards for a kind with none', () => {
+    const base = project();
+    const [first] = cardClipsOf(base.timeline).filter((card) => card.scene === 'playerCard');
+    first!.styleId = 'builtin:playerCard.block';
+    const track = base.timeline.video.find((entry) => entry.clips.includes(first!))!;
+    // A later card of the kind in yet another style does not count.
+    track.clips.push({
+      ...structuredClone(first!),
+      id: 'later',
+      start: first!.start + 600_000,
+      styleId: 'builtin:playerCard.hairline',
+    });
+    // No beatmap card on the time line: the look of new cards stands in for it.
+    track.clips = track.clips.filter(
+      (clip) => clip.kind !== 'scene' || clip.scene !== 'beatmapCard',
+    );
+    const parts = currentParts({
+      project: {
+        ...base,
+        scenes: {
+          ...base.scenes,
+          beatmapCard: { styleId: 'builtin:beatmapCard.block', options: {} },
+        },
+      },
+      prefs: DEFAULT_PREFS,
+      skinName: null,
+    });
+    expect(parts.scenes?.playerCard.styleId).toBe('builtin:playerCard.block');
+    expect(parts.scenes?.beatmapCard.styleId).toBe('builtin:beatmapCard.block');
+    expect(parts.scenes?.results.styleId).toBe('builtin:results.arc');
+  });
+
+  it('says a kind of card has several looks, as a layout preset can keep one', () => {
+    const block = BUILTIN_LAYOUT_PRESETS.find((entry) => entry.id === 'builtin:block')!;
+    const base = project();
+    const scenes = applyBuiltinLayoutPreset(block, BUILTIN_STYLES).scenes;
+    const made = {
+      ...base,
+      ...projectFromParts({ scenes }, base, DEFAULT_PREFS, newState(base).editContext()),
+    };
+    const saved = {
+      scenes: currentParts({ project: made, prefs: DEFAULT_PREFS, skinName: null }).scenes!,
+    };
+    const now = (project: StudioProject) =>
+      layoutPresetChanges(
+        saved,
+        { scenes: currentParts({ project, prefs: DEFAULT_PREFS, skinName: null }).scenes! },
+        tracksContext(project),
+      );
+    expect(now(made)).toEqual([]);
+    // One card restyled by hand: the first card's look is the saved one's still, but the kind has two.
+    const [results] = cardClipsOf(made.timeline).filter((card) => card.scene === 'results');
+    const track = made.timeline.video.find((entry) => entry.clips.includes(results!))!;
+    track.clips.push({
+      ...structuredClone(results!),
+      id: 'again',
+      start: results!.start + 600_000,
+      styleId: 'builtin:results.hairline',
+    });
+    expect(now(made)).toEqual([{ part: 'scenes', label: 'Results', from: '', to: '2 looks' }]);
+    // The earliest card restyled: that is a change in the style.
+    results!.styleId = 'builtin:results.arc';
+    expect(now(made).map((change) => change.label)).toEqual(['Results', 'Results']);
+  });
+
+  it('follows what was saved: the look of new cards, and the layout preset the project is made with', () => {
+    const base = project();
+    const parts = {
+      scenes: { ...base.scenes, results: { styleId: 'builtin:results.block', options: {} } },
+    };
+    expect(followingSaved(base, parts, 'layoutPreset:1')).toEqual({
+      layoutPresetId: 'layoutPreset:1',
+      scenes: parts.scenes,
+    });
+    expect(followingSaved(base, parts, null)).toEqual({ scenes: parts.scenes });
+    // Nothing to follow.
+    expect(followingSaved(base, { scenes: base.scenes }, null)).toBeNull();
+    expect(followingSaved(base, {}, null)).toBeNull();
+    expect(followingSaved(base, {}, 'layoutPreset:1')).toEqual({
+      layoutPresetId: 'layoutPreset:1',
+    });
   });
 
   it('puts the element tracks in their folders when a layout preset with tracks is applied', () => {

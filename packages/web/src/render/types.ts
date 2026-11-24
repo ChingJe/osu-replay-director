@@ -414,7 +414,7 @@ export interface PartLook extends ElementLook {
 /**
  * A look as the player's HUD stacks it: one part for each look on each track (clips of one look on
  * different tracks stand at different places in the stack). `look` is the look's key
- * (`elementLookKey`), `track` the track's place, `below`: the track is under the playfield's.
+ * (`lookKey`), `track` the track's place, `below`: the track is under the playfield's.
  */
 export interface StackedLook extends PartLook {
   readonly look: string;
@@ -460,7 +460,7 @@ export type ElementClock = (time: number) => number | null;
 
 /** An element clip as the time line shows it: its look, its placement and its opacity as drawn. */
 export interface ElementShown {
-  /** The key of the clip's look (`elementLookKey`). */
+  /** The key of the clip's look (`lookKey`). */
   readonly look: string;
   /** The place of the clip's track (`StackedLook.track`). */
   readonly track: number;

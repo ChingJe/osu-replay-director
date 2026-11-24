@@ -3,6 +3,7 @@
  * picture a card shares its link with (the background under it), and is not shown when the link
  * has no sound for the picture to follow.
  */
+import { builtinSceneChoices } from '@ord/core';
 import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_PRESET_TRACKS } from '@ord/core';
 import { buildEditTimeline, DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
@@ -33,6 +34,7 @@ const { linkFadesRow } = await import('../src/studio/panel/clip-fades.ts');
 describe('the switch that links the fades of a picture and its sounds', () => {
   const built = (): EditTimeline =>
     buildEditTimeline({
+      cards: builtinSceneChoices(),
       rules: structuredClone(DEFAULT_TIMELINE_RULES),
       tracks: DEFAULT_PRESET_TRACKS,
       facts: FACTS,

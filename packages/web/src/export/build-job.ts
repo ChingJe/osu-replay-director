@@ -1,13 +1,13 @@
 /**
  * The export job of a project: the playback's source (the replay, or Auto with its mods and
  * cursor), the studio's project (its skin and gameplay look: cursor size, hidden 300s, whether
- * the beatmap's hit sounds and colours are ignored; its theme, its scenes' styles and options, and its edit time line), the files of its pictures, what the osu! website told the preview of the
+ * the beatmap's hit sounds and colours are ignored; its theme, and its edit time line, whose element and card clips carry their styles and options), the files of its pictures, what the osu! website told the preview of the
  * play (with the players' pictures the video draws), and the export defaults (`Prefs.export`) as the export dialog left them. The dialog shows the result's
  * file name (`formatFileName`) and length (`timelineEnd`) before it is queued.
  */
 
-import { EXPORT_JOB_VERSION, SCENE_KINDS, resolveSceneLooks } from '@ord/core';
-import { elementClipsOf, resolveElementClips } from '@ord/core/edit';
+import { EXPORT_JOB_VERSION } from '@ord/core';
+import { resolveClipLooks, styledClipsOf } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import type {
   AssetInfo,
@@ -51,8 +51,8 @@ export function buildExportJob(input: ExportJobInput): ExportJob {
   const defaults = prefs.export;
   // The job names the styles the application has and the packs installed now; it carries the
   // packs its clips use, so that the export draws them as the preview does.
-  const { timeline } = resolveElementClips(project.timeline, currentStyles());
-  const scenes = resolveSceneLooks(project.scenes, currentStyles()).scenes;
+  const { timeline } = resolveClipLooks(project.timeline, currentStyles());
+  const styled = styledClipsOf(timeline);
   const online = input.online ?? NO_ONLINE;
   // A copy: the job travels and is kept, and must not share objects with the prefs or the
   // project.
@@ -62,18 +62,11 @@ export function buildExportJob(input: ExportJobInput): ExportJob {
     look: {
       skinId: project.skinId,
       gameplay: project.gameplay,
-      stylePacks: installedPacks().filter(
-        (pack) =>
-          elementClipsOf(timeline).some((clip) => clip.styleId === pack.manifest.id) ||
-          SCENE_KINDS.some((kind) => scenes[kind].styleId === pack.manifest.id),
+      stylePacks: installedPacks().filter((pack) =>
+        styled.some((clip) => clip.styleId === pack.manifest.id),
       ),
       theme: projectTheme(project, prefs),
-      scenes,
-      assets: layoutAssets(
-        { clips: elementClipsOf(timeline), scenes },
-        input.assets ?? new Map(),
-        timeline,
-      ),
+      assets: layoutAssets({ clips: styled }, input.assets ?? new Map(), timeline),
     },
     timeline,
     video: defaults.video,

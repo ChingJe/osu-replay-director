@@ -37,9 +37,8 @@ import type {
   LayoutRect,
   MotionBlurSettings,
   SceneData,
-  SceneKind,
 } from '@ord/core';
-import { FramePlanner, clipLayers, elementClipFile, elementLookKey } from '@ord/core/edit';
+import { FramePlanner, clipLayers, elementClipFile, lookKey } from '@ord/core/edit';
 import type { FramePlan } from '@ord/core/edit';
 import type { EditTimeline, Layer, PlanInput, PlayFacts } from '@ord/core/edit';
 import { playedBeatmapColours } from '../playback/beatmap-overrides.ts';
@@ -94,8 +93,8 @@ export interface PlanProject {
   readonly absent: ReadonlySet<string>;
   /** Missing files by hash, with the name the placeholder shows (`PlanInput.offline`). */
   readonly offline: ReadonlyMap<string, string>;
-  /** The scenes' views by kind (none without scene data); the caller owns them. */
-  readonly scenes: ReadonlyMap<SceneKind, SceneView>;
+  /** The cards' views by look (`lookKey`; none without scene data); the caller owns them. */
+  readonly scenes: ReadonlyMap<string, SceneView>;
   /** What the failure effect reads; null without it (a failure shows the play only). */
   readonly sceneData: SceneData | null;
   /** What elements show where the play's result is (cards, or no play). */
@@ -112,7 +111,7 @@ export class PlanRenderer {
   /** The elements' parts and the compositor of the project, made once for it. */
   private compositor: Compositor;
   private readonly elements: ElementLayers;
-  private scenes: ReadonlyMap<SceneKind, SceneView>;
+  private scenes: ReadonlyMap<string, SceneView>;
   private input: PlanInput;
   private planner: FramePlanner;
   /** What the warm-up's search knows of the frames of `planner`. */
@@ -136,7 +135,7 @@ export class PlanRenderer {
     for (const track of timeline.video) {
       for (const clip of track.clips) {
         if (clip.kind !== 'element') continue;
-        const key = elementLookKey(clip);
+        const key = lookKey(clip);
         const file = elementClipFile(clip, currentStyles());
         const look: PartLook = {
           key,
@@ -291,7 +290,7 @@ export class PlanRenderer {
    * drawn from them from now on, and the views are warmed. Nothing the playbacks go on from
    * changes, so a warm-up under way carries on.
    */
-  setScenes(scenes: ReadonlyMap<SceneKind, SceneView>, sceneData: SceneData | null): void {
+  setScenes(scenes: ReadonlyMap<string, SceneView>, sceneData: SceneData | null): void {
     this.scenes = scenes;
     this.compositor.setScenes(scenes, sceneData);
     this.warmScenes();
@@ -418,7 +417,7 @@ export function partsOf(project: Pick<PlanProject, 'timeline' | 'absent'>): stri
     for (const clip of track.clips) {
       if (clip.kind !== 'element') continue;
       const file = elementClipFile(clip, currentStyles());
-      shown.add(`${elementLookKey(clip)}${file !== null && project.absent.has(file) ? '!' : ''}`);
+      shown.add(`${lookKey(clip)}${file !== null && project.absent.has(file) ? '!' : ''}`);
     }
   }
   return [...shown].sort().join('\n');

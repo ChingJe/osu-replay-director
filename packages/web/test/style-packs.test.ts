@@ -8,9 +8,10 @@ import { BUILTIN_STYLES, builtinSceneChoices, defaultOptions, newThumbnailDesign
 import type { InstalledStylePack, OptionSpec } from '@ord/core';
 import {
   applyEdit,
+  cardClipsOf,
   elementClipsOf,
   layoutPresetTracksOf,
-  resolveElementClips,
+  resolveClipLooks,
 } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { installedPacksUsedBy } from '../src/layout-presets/layout-preset-look.ts';
@@ -130,11 +131,9 @@ describe('an element clip in a pack style', () => {
     const chosen = timelineWithPopCombo();
     const styleOf = (timeline: EditTimeline) =>
       elementClipsOf(timeline).find((clip) => clip.type === 'combo')!.styleId;
-    expect(styleOf(resolveElementClips(chosen, currentStyles()).timeline)).toBe(
-      'example:combo.pop',
-    );
+    expect(styleOf(resolveClipLooks(chosen, currentStyles()).timeline)).toBe('example:combo.pop');
     setInstalledPacks([]);
-    const resolved = resolveElementClips(chosen, currentStyles());
+    const resolved = resolveClipLooks(chosen, currentStyles());
     expect(styleOf(resolved.timeline)).toBe('builtin:combo.classic');
     expect(resolved.warnings.length).toBeGreaterThan(0);
   });
@@ -221,16 +220,25 @@ describe('removing a pack', () => {
     });
   });
 
-  it('finds the cards drawn in the pack, after the elements', () => {
-    const scenes = {
-      ...project().scenes,
-      beatmapCard: { styleId: 'example:beatmapCard.plain', options: {} },
-      results: { styleId: 'example:beatmapCard.plain', options: {} },
-    };
-    expect(packUse('example:beatmapCard.plain', { ...project(), scenes }, []).elements).toEqual([
+  it('finds the card clips drawn in the pack, after the elements', () => {
+    const base = project();
+    const cards = cardClipsOf(base.timeline);
+    const beatmap = cards.find((card) => card.scene === 'beatmapCard')!;
+    const results = cards.find((card) => card.scene === 'results')!;
+    beatmap.styleId = 'example:beatmapCard.plain';
+    // A card's own name is shown instead of its kind's.
+    results.styleId = 'example:beatmapCard.plain';
+    results.name = 'Outro';
+    expect(packUse('example:beatmapCard.plain', base, []).elements).toEqual([
       'Beatmap card',
-      'Results',
+      'Outro',
     ]);
+  });
+
+  it('does not count the look kept for new cards, which is not in the video', () => {
+    const base = project();
+    base.scenes.results = { styleId: 'example:results.plain', options: {} };
+    expect(packUse('example:results.plain', base, []).elements).toEqual([]);
   });
 
   it('finds the thumbnail drawn in the pack, after the cards', () => {

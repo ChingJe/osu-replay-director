@@ -1,3 +1,4 @@
+import { builtinSceneChoices } from '@ord/core';
 import type { AssetRef } from '@ord/core';
 import { DEFAULT_BACKGROUNDS, DEFAULT_TIMELINE_RULES, applyEdit } from '@ord/core/edit';
 import type { EditTimeline, TimelineEdit } from '@ord/core/edit';
@@ -24,6 +25,7 @@ const find = (timeline: EditTimeline, id: string) =>
 function scenario(): { before: EditTimeline; video: string; picture: string; other: string } {
   const params = {
     rules: DEFAULT_TIMELINE_RULES,
+    cards: builtinSceneChoices(),
     gameplayBackground: DEFAULT_BACKGROUNDS.gameplay,
   };
   let timeline = newTimeline();
@@ -39,7 +41,13 @@ function scenario(): { before: EditTimeline; video: string; picture: string; oth
     return result.select![0]!;
   };
   const video = place(
-    { kind: 'video', asset: FILE, inPoint: 10_000, duration: 60_000, sounds: [] },
+    {
+      kind: 'video',
+      asset: FILE,
+      inPoint: 10_000,
+      duration: 60_000,
+      sounds: [],
+    },
     100_000,
   );
   const picture = place(

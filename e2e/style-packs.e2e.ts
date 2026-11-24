@@ -5,7 +5,9 @@
 // drawn in the default style with a warning, and the pack is gone from the picker and the list.
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { elementClipsOf } from '@ord/core/edit';
+import type { SceneChoice, SceneKind } from '@ord/core';
+import { cardLooksOf, elementClipsOf } from '@ord/core/edit';
+import type { EditTimeline } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { layoutPresetArchive, sha256Hex } from '../test-support/layout-preset-archives.ts';
@@ -225,9 +227,12 @@ describe('folding the style picker', () => {
   });
 });
 
-/** Scene `kind` of a saved project: its style and options. */
-const sceneOf = (saved: SavedProject, kind: string) =>
-  (saved.project.scenes as Record<string, { styleId: string; options: unknown }>)[kind]!;
+/** The look of the first card of scene `kind` of a saved project: its style and options. */
+const sceneOf = (saved: SavedProject, kind: SceneKind) =>
+  cardLooksOf(
+    saved.project.timeline as unknown as EditTimeline,
+    saved.project.scenes as Record<SceneKind, SceneChoice>,
+  )[kind];
 
 describe('a layout preset file that carries the pack of a card', () => {
   const CARD_PACK_ID = 'example:results.plain';

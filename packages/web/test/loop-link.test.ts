@@ -1,3 +1,4 @@
+import { builtinSceneChoices } from '@ord/core';
 import {
   DEFAULT_BACKGROUNDS,
   DEFAULT_TIMELINE_RULES,
@@ -17,6 +18,7 @@ const FILE = { sha256: 'f'.repeat(64), type: 'mp4' as const, name: 'clip.mp4' };
 function placed(): EditTimeline {
   const params = {
     rules: DEFAULT_TIMELINE_RULES,
+    cards: builtinSceneChoices(),
     gameplayBackground: DEFAULT_BACKGROUNDS.gameplay,
   };
   let timeline = newTimeline();

@@ -10,7 +10,9 @@ import {
   newElement,
   newThumbnailDesign,
 } from '@ord/core';
+import { resolveSceneChoice } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
+import { currentStyles } from '../src/render/pack/installed-packs.ts';
 import { layoutPresetLook, projectOf } from '../src/project/project.ts';
 import type { StudioProject } from '../src/project/project.ts';
 import {
@@ -75,7 +77,7 @@ describe('the scenes of a project', () => {
     expect(loadProject('replay:2', CENTRED, store).scenes).toEqual(CENTRED);
   });
 
-  it('fall back to the scene’s default for a style this version does not have', () => {
+  it('are kept as stored, and fall back to the scene’s default only when drawn', () => {
     const store = projectMemory();
     const project = loadProject('replay:1', CENTRED, store);
     const scenes = {
@@ -84,7 +86,12 @@ describe('the scenes of a project', () => {
     };
     saveProject('replay:1', { ...project, scenes }, store);
     const read = loadProject('replay:1', CENTRED, store);
+    // Kept as it was: the pack may come back, and then the card is drawn in it again.
     expect(read.scenes.results).toEqual({
+      styleId: 'builtin:results.poster',
+      options: { big: true },
+    });
+    expect(resolveSceneChoice('results', read.scenes.results, currentStyles()).choice).toEqual({
       styleId: 'builtin:results.arc',
       options: { accent: 'accent', topPlays: true, ppSource: true },
     });

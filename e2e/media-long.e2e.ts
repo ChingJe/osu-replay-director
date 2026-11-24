@@ -8,6 +8,7 @@
 // main process grows by at most 250 MB while the file is added and indexed, the bytes
 // `ord://asset/` served are under a twentieth of the file, and the video's own sound (a 440 Hz
 // tone) is in the exported sound.
+import { builtinSceneChoices } from '@ord/core';
 import { appendFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -146,6 +147,7 @@ beforeAll(async () => {
   rules.intro.beatmapCard = { enabled: false, duration: 1500 };
   rules.outro.results = { enabled: false, duration: 1500 };
   base.timeline = buildEditTimeline({
+    cards: builtinSceneChoices(),
     rules,
     tracks: DEFAULT_PRESET_TRACKS,
     facts: {

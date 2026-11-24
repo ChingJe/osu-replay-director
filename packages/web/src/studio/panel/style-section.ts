@@ -251,7 +251,6 @@ function removePackRow(state: StudioState, style: StyleDefinition): HTMLElement[
         () =>
           void removeStylePack(style.id, {
             timeline: state.timeline,
-            scenes: state.project.scenes,
             thumbnail: state.project.thumbnail,
           }),
       ),

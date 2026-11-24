@@ -5,7 +5,7 @@
  * `StudioHooks`.
  */
 
-import { elementLookKey } from '@ord/core/edit';
+import { lookKey } from '@ord/core/edit';
 import type { EditTimeline, ElementClip } from '@ord/core/edit';
 import { el } from '../dom.ts';
 import type { StudioAction } from '../keys/shortcuts.ts';
@@ -279,7 +279,7 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
         const clip = elementClipById(state.timeline, clipId);
         return clip === undefined
           ? null
-          : (config.controller.current?.renderer.textLines(elementLookKey(clip), onCard) ?? null);
+          : (config.controller.current?.renderer.textLines(lookKey(clip), onCard) ?? null);
       },
     }),
     playhead: () => playhead.time,

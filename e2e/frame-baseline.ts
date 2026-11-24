@@ -342,10 +342,7 @@ export function volatileSpans(job: ExportJob): Span[] {
   for (const track of timeline.video) {
     for (const clip of track.clips) {
       if (clip.kind !== 'scene' || clip.disabled) continue;
-      const { in: inMs, out: outMs } = sceneStyleTiming(
-        job.look.scenes[clip.scene].styleId,
-        job.look.stylePacks,
-      )!;
+      const { in: inMs, out: outMs } = sceneStyleTiming(clip.styleId, job.look.stylePacks)!;
       const end = clipEnd(clip, timeline.clockRate);
       if (clip.inPoint < inMs) {
         spans.push({

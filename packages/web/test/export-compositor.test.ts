@@ -744,21 +744,25 @@ describe('the elements', () => {
 });
 
 describe('the cards', () => {
+  const cardLayer = (look: string, sceneTime: number, sceneDuration: number, track = 0) =>
+    ({
+      kind: 'scene',
+      clipId: `s${track}`,
+      track,
+      scene: 'playerCard',
+      look,
+      sceneTime,
+      sceneDuration,
+      placement: placement(),
+    }) as Layer;
+
   it('draws a scene card over the whole frame, cropped by the frame', () => {
     const own = placement({ crop: [0, 0.5, 0, 0], opacity: 0.9 });
     const view = { display: { name: 'card' }, update: vi.fn() };
     const rigged = rig({
-      scenes: new Map([['playerCard', view]]) as unknown as CompositorInput['scenes'],
+      scenes: new Map([['look-a', view]]) as unknown as CompositorInput['scenes'],
     });
-    const layer = {
-      kind: 'scene',
-      clipId: 's',
-      track: 0,
-      scene: 'playerCard',
-      sceneTime: 200,
-      sceneDuration: 1500,
-      placement: own,
-    } as Layer;
+    const layer = { ...cardLayer('look-a', 200, 1500), placement: own } as Layer;
     frame(rigged, planOf(layer));
     // The view is told the card's own time and length.
     expect(view.update).toHaveBeenCalledWith(200, 1500);
@@ -768,6 +772,45 @@ describe('the cards', () => {
       map: placementMap(own, [960, 540], PER),
       crop: croppedBox(FRAME, own.crop, PER),
     });
+  });
+
+  it('takes the view of the card’s own look, not of its scene: two looks of one scene draw apart', () => {
+    const a = { display: { name: 'a' }, update: vi.fn() };
+    const b = { display: { name: 'b' }, update: vi.fn() };
+    const rigged = rig({
+      scenes: new Map([
+        ['look-a', a],
+        ['look-b', b],
+      ]) as unknown as CompositorInput['scenes'],
+    });
+    frame(rigged, planOf(cardLayer('look-a', 100, 1000, 0), cardLayer('look-b', 300, 2000, 1)));
+    expect(callsOf('drawMapped').map((call) => call.contents)).toEqual([['a'], ['b']]);
+    expect(a.update).toHaveBeenCalledWith(100, 1000);
+    expect(b.update).toHaveBeenCalledWith(300, 2000);
+  });
+
+  it('draws two cards of one look in one frame with the time of each', () => {
+    const times: [number, number][] = [];
+    const view = {
+      display: { name: 'shared' },
+      update: vi.fn((time: number, length: number) => times.push([time, length])),
+    };
+    const rigged = rig({
+      scenes: new Map([['look-a', view]]) as unknown as CompositorInput['scenes'],
+    });
+    frame(rigged, planOf(cardLayer('look-a', 100, 1000, 0), cardLayer('look-a', 700, 900, 1)));
+    // The view is brought to each card's time just before it is drawn.
+    expect(times).toEqual([
+      [100, 1000],
+      [700, 900],
+    ]);
+    expect(callsOf('drawMapped').map((call) => call.contents)).toEqual([['shared'], ['shared']]);
+  });
+
+  it('draws nothing for a card whose look has no view (it could not be made)', () => {
+    const rigged = rig({ scenes: new Map() as unknown as CompositorInput['scenes'] });
+    frame(rigged, planOf(cardLayer('missing', 100, 1000)));
+    expect(callsOf('drawMapped')).toEqual([]);
   });
 });
 

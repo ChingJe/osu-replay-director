@@ -5,6 +5,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { validateStylePack } from '@ord/core';
 import type { AssetInfo, AssetRef, StylePackManifest } from '@ord/core';
+import { cardClipsOf } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { MAX_ASSETS } from '@ord/core';
 import { withMedia, withoutMedia } from '../src/studio/media/media-list.ts';
@@ -145,17 +146,12 @@ describe('mediaUse and useText', () => {
       const checked = validateStylePack(JSON.parse(JSON.stringify(manifest)), ['style.json']);
       if (!checked.ok) throw new Error('the pack is not sound');
       setInstalledPacks([{ sha256: 'c'.repeat(64), manifest, needs: checked.pack.needs }]);
-      return {
-        ...project([]),
-        scenes: {
-          playerCard: {
-            styleId: 'example:playerCard.plain',
-            options: { bar: true, colour: '#ff5050', size: 96, picture: CARD_PICTURE },
-          },
-          beatmapCard: { styleId: 'builtin:beatmapCard.arc', options: {} },
-          results: { styleId: 'builtin:results.arc', options: {} },
-        },
-      };
+      const base = project([]);
+      // The card clip is drawn in the pack's style, with a file.
+      const [card] = cardClipsOf(base.timeline).filter((clip) => clip.scene === 'playerCard');
+      card!.styleId = 'example:playerCard.plain';
+      card!.options = { bar: true, colour: '#ff5050', size: 96, picture: CARD_PICTURE };
+      return base;
     }
 
     afterEach(() => setInstalledPacks([]));

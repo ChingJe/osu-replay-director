@@ -3,6 +3,7 @@
  * (`ProgramSettings`: cards, kept parts, the failure screen) for a play whose facts the
  * test knows, made as the page makes a job's (`bridgeTimeline`).
  */
+import { builtinSceneChoices } from '@ord/core';
 import { BUILTIN_STYLES, defaultOptions } from '../packages/core/src/index.ts';
 import type { AssetRef, ExportJob, LayoutRect, OptionValues } from '../packages/core/src/index.ts';
 import { clipEnd, REPLAY_ELEMENT_TYPES } from '../packages/core/src/edit/clips.ts';
@@ -226,6 +227,7 @@ export function withPlacedMedia(job: Readonly<ExportJob>, file: PlacedFile): Exp
     at: start,
     track: null,
     params: {
+      cards: builtinSceneChoices(),
       rules: DEFAULT_TIMELINE_RULES,
       gameplayBackground: { dim: 0, blur: 0, colour: null },
     },

@@ -4,7 +4,8 @@
  * window's, which is never shown), and reads the pixels back for the encoder.
  */
 
-import type { SceneKind, YuvLayout } from '@ord/core';
+import type { SceneChoice, YuvLayout } from '@ord/core';
+import { cardClipsOf, cardLookKey } from '@ord/core/edit';
 import { resultHud } from '../playback/result-hud.ts';
 import type { GameRenderer } from '../render/renderer.ts';
 import { createSceneView } from '../scenes/create-scene-view.ts';
@@ -44,7 +45,7 @@ class ExportFrameRenderer implements FrameRenderer {
   private readonly host: HTMLElement;
   private readonly game: GameRenderer;
   private readonly renderer: PlanRenderer;
-  private readonly scenes: ReadonlyMap<SceneKind, SceneView>;
+  private readonly scenes: ReadonlyMap<string, SceneView>;
   private readonly size: { readonly width: number; readonly height: number };
   /** The read-back of `frameSource`. */
   private reader: FrameReader | null = null;
@@ -54,7 +55,7 @@ class ExportFrameRenderer implements FrameRenderer {
     loaded: LoadedExport,
     host: HTMLElement,
     game: GameRenderer,
-    scenes: ReadonlyMap<SceneKind, SceneView>,
+    scenes: ReadonlyMap<string, SceneView>,
   ) {
     this.host = host;
     this.game = game;
@@ -119,23 +120,26 @@ class ExportFrameRenderer implements FrameRenderer {
   }
 }
 
-/** The scenes the time line shows, drawn in the job's style, by kind. */
-async function createScenes(loaded: LoadedExport): Promise<Map<SceneKind, SceneView>> {
-  const views = new Map<SceneKind, SceneView>();
+/**
+ * The cards the time line shows, one view for each look (`lookKey`) its card clips have, drawn in
+ * the clip's style and options: cards of one look share a view.
+ */
+async function createScenes(loaded: LoadedExport): Promise<Map<string, SceneView>> {
+  const views = new Map<string, SceneView>();
   const data = loaded.scenes;
   if (data === null) return views;
   const { job } = loaded;
-  const kinds = new Set<SceneKind>();
-  for (const track of job.timeline.video) {
-    for (const clip of track.clips) if (clip.kind === 'scene') kinds.add(clip.scene);
+  const looks = new Map<string, SceneChoice>();
+  for (const card of cardClipsOf(job.timeline)) {
+    looks.set(cardLookKey(card), { styleId: card.styleId, options: card.options });
   }
   try {
-    for (const kind of kinds) {
-      const view = await createSceneView(job.look.scenes[kind], data, job.look.theme, {
+    for (const [key, look] of looks) {
+      const view = await createSceneView(look, data, job.look.theme, {
         avatar: loaded.avatarUrl,
       });
       view.layout({ width: job.video.width, height: job.video.height });
-      views.set(kind, view);
+      views.set(key, view);
     }
   } catch (error) {
     for (const view of views.values()) view.destroy();

@@ -7,7 +7,7 @@ import {
   checkExportJob,
 } from '@ord/core';
 import type { ExportSource } from '@ord/core';
-import { elementClipsOf } from '@ord/core/edit';
+import { cardClipsOf, elementClipsOf } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts } from '@ord/core/edit';
 import {
   DEFAULT_PROGRAM_SETTINGS,
@@ -52,7 +52,6 @@ function project(
 ): ProjectVideo & Pick<StudioProject, 'skinId' | 'gameplay'> & { timeline: EditTimeline } {
   return {
     theme: null,
-    scenes: builtinSceneChoices(),
     ...skinOfPrefs(DEFAULT_PREFS),
     timeline: programTimeline(
       { ...DEFAULT_PROGRAM_SETTINGS, ...program, segments },
@@ -159,8 +158,12 @@ describe('buildExportJob', () => {
       ignoreBeatmapSkin: true,
     });
     expect(job.look.theme).toEqual({ ...CLASSIC_THEME, accent: '#ff0000' });
-    expect(job.look.scenes.playerCard.styleId).toBe('builtin:playerCard.arc');
-    expect(job.look.scenes.beatmapCard.styleId).toBe('builtin:beatmapCard.arc');
+    expect(job.look).not.toHaveProperty('scenes');
+    expect(cardClipsOf(job.timeline).map((card) => card.styleId)).toEqual([
+      'builtin:playerCard.arc',
+      'builtin:beatmapCard.arc',
+      'builtin:results.arc',
+    ]);
     expect(job).not.toHaveProperty('audio');
     expect(job.timeline.master).toEqual({ volumeDb: 0, normalize: true, targetLufs: -14 });
     expect(job.video).toMatchObject({ fps: 120, quality: 'draft' });
@@ -177,29 +180,50 @@ describe('buildExportJob', () => {
     }
   });
 
-  it("takes the scenes' styles and options from the project, whatever the settings say", () => {
+  it("takes the cards' styles and options from the card clips, whatever the settings say", () => {
     const prefs: Prefs = {
       ...DEFAULT_PREFS,
       export: { ...DEFAULT_PREFS.export, accent: '#ff0000' },
     };
-    const scenes = {
-      ...builtinSceneChoices(),
-      // A style this version does not have: the scene's default, with its options.
-      results: { styleId: 'builtin:results.poster', options: { anything: true } },
-    };
-    const job = buildExportJob({
-      source: replay,
-      prefs,
-      project: { ...project(), scenes },
-    });
+    const base = project();
+    const [first, second] = cardClipsOf(base.timeline).filter((card) => card.scene === 'results');
+    // A style this version does not have: the scene's default, with its options. Another card of
+    // the same scene keeps what it has.
+    expect(second).toBeUndefined();
+    first!.styleId = 'builtin:results.poster';
+    first!.options = { anything: true };
+    const job = buildExportJob({ source: replay, prefs, project: base });
     expect(checkExportJob(job)).toBeNull();
-    expect(job.look.scenes.playerCard.styleId).toBe('builtin:playerCard.arc');
-    expect(job.look.scenes.results.styleId).toBe('builtin:results.arc');
-    expect(job.look.scenes.results.options).toEqual({
-      accent: 'accent',
-      topPlays: true,
-      ppSource: true,
+    const cards = cardClipsOf(job.timeline);
+    expect(cards.find((card) => card.scene === 'playerCard')!.styleId).toBe(
+      'builtin:playerCard.arc',
+    );
+    const results = cards.find((card) => card.scene === 'results')!;
+    expect(results.styleId).toBe('builtin:results.arc');
+    expect(results.options).toEqual({ accent: 'accent', topPlays: true, ppSource: true });
+  });
+
+  it('keeps the look each card of one scene has, and the packs and files they need', () => {
+    const base = project();
+    const [first] = cardClipsOf(base.timeline).filter((card) => card.scene === 'results');
+    // A second results card on a track of its own.
+    const home = base.timeline.video.find((entry) => entry.clips.includes(first!))!;
+    base.timeline.video.push({
+      ...structuredClone(home),
+      id: 'results-track',
+      group: null,
+      clips: [{ ...structuredClone(first!), id: 'results-2', start: first!.start + 60_000 }],
+      transitions: [],
     });
+    const second = cardClipsOf(base.timeline).find((card) => card.id === 'results-2')!;
+    second.styleId = 'builtin:results.block';
+    second.options = {};
+    const job = buildExportJob({ source: replay, prefs: DEFAULT_PREFS, project: base });
+    expect(checkExportJob(job)).toBeNull();
+    const styles = cardClipsOf(job.timeline)
+      .filter((card) => card.scene === 'results')
+      .map((card) => card.styleId);
+    expect(styles).toEqual(['builtin:results.arc', 'builtin:results.block']);
   });
 
   it('shares nothing with its input', () => {

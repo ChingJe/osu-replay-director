@@ -116,7 +116,6 @@ describe('the look of the plain player', () => {
     const look = projectVideoLook(
       {
         theme: null,
-        scenes: {} as never,
         timeline: state.timeline,
       },
       DEFAULT_PREFS,

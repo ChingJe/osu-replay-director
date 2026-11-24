@@ -3,6 +3,7 @@
  * an ordinary clip on a track of its own (no sound, dimmed on the video itself), and a new
  * project taking it only when the setting says so.
  */
+import { builtinSceneChoices } from '@ord/core';
 import { describe, expect, it, vi } from 'vitest';
 import type { AssetInfo, BeatmapSetManifest } from '@ord/core';
 import { DEFAULT_BACKGROUNDS, DEFAULT_TIMELINE_RULES, elementClipsOf } from '@ord/core/edit';
@@ -59,7 +60,11 @@ const { beatmapVideoFile } = await import('../src/studio/beatmap-video-import.ts
 const { addBeatmapVideo, placeBeatmapVideo } = await import('../src/studio/beatmap-video.ts');
 const { addBeatmapVideoToNewProject } = await import('../src/play/new-project-video.ts');
 
-const PARAMS = { rules: DEFAULT_TIMELINE_RULES, gameplayBackground: DEFAULT_BACKGROUNDS.gameplay };
+const PARAMS = {
+  rules: DEFAULT_TIMELINE_RULES,
+  cards: builtinSceneChoices(),
+  gameplayBackground: DEFAULT_BACKGROUNDS.gameplay,
+};
 const HERE: PlaceOptions = { params: () => PARAMS, gone: () => false, select: true };
 
 function project(): StudioProject {

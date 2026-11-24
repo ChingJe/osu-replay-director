@@ -24,7 +24,7 @@
 
 import { playEnd } from '@ord/core/edit';
 import { referenceScale } from '@ord/core';
-import type { ComponentTheme, LayoutRect, SceneData, SceneKind } from '@ord/core';
+import type { ComponentTheme, LayoutRect, SceneData } from '@ord/core';
 import { clipLayers } from '@ord/core/edit';
 import type {
   ClipLayer,
@@ -67,8 +67,8 @@ export interface CompositorInput {
   readonly size: { readonly width: number; readonly height: number };
   /** Makes the shot `index` of the renderer: a playback of the play on its own clock. */
   readonly makeShot: (index: number) => Shot;
-  /** The scenes' views by kind (none without scene data). */
-  readonly scenes: ReadonlyMap<SceneKind, SceneView>;
+  /** The cards' views by look (`lookKey`; none without scene data). */
+  readonly scenes: ReadonlyMap<string, SceneView>;
   /** What the failure effect reads; null without it (a failure shows the play only). */
   readonly sceneData: SceneData | null;
   readonly theme: Readonly<ComponentTheme>;
@@ -129,7 +129,7 @@ export class Compositor {
    * The scenes' views and data changed (they were made after the compositor): cards and the
    * failure effect are drawn from them from now on. Nothing the playbacks go on from changes.
    */
-  setScenes(scenes: ReadonlyMap<SceneKind, SceneView>, sceneData: SceneData | null): void {
+  setScenes(scenes: ReadonlyMap<string, SceneView>, sceneData: SceneData | null): void {
     this.input = { ...this.input, scenes, sceneData };
   }
 
@@ -450,7 +450,7 @@ export class Compositor {
 
   private drawScene(layer: SceneLayer, target: RenderTexture | null, canvas: Canvas): void {
     this.ensureBase(target, canvas);
-    const view = this.input.scenes.get(layer.scene);
+    const view = this.input.scenes.get(layer.look);
     if (view === undefined) return;
     view.update(layer.sceneTime, layer.sceneDuration);
     const { placement } = layer;

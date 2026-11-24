@@ -2,6 +2,7 @@
 // of four quadrants (red, green, blue, white) is made with the tag for each quarter turn, shown in
 // a video element of the proportions it has once turned, and the exported pictures have each
 // colour in the quadrant it belongs to. The thumbnail in the studio's file list is upright too.
+import { builtinSceneChoices } from '@ord/core';
 import { copyFile, mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { DEFAULT_PRESET_TRACKS } from '@ord/core';
@@ -83,6 +84,7 @@ beforeAll(async () => {
   rules.intro.beatmapCard = { enabled: false, duration: 1500 };
   rules.outro.results = { enabled: false, duration: 1500 };
   base.timeline = buildEditTimeline({
+    cards: builtinSceneChoices(),
     rules,
     tracks: DEFAULT_PRESET_TRACKS,
     facts: {

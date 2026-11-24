@@ -2,6 +2,7 @@
  * Putting several files on the time line at once (dropped from the desktop): one step of the
  * history, in a row or each from the playhead, and the places held for files still being imported.
  */
+import { builtinSceneChoices } from '@ord/core';
 import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_BACKGROUNDS, DEFAULT_TIMELINE_RULES, elementClipsOf } from '@ord/core/edit';
 import type { StudioProject } from '../src/project/project.ts';
@@ -60,7 +61,11 @@ function project(): StudioProject {
   };
 }
 
-const PARAMS = { rules: DEFAULT_TIMELINE_RULES, gameplayBackground: DEFAULT_BACKGROUNDS.gameplay };
+const PARAMS = {
+  rules: DEFAULT_TIMELINE_RULES,
+  cards: builtinSceneChoices(),
+  gameplayBackground: DEFAULT_BACKGROUNDS.gameplay,
+};
 const OPTIONS = {
   scene: 'gameplay',
   playhead: 0,

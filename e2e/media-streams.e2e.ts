@@ -3,6 +3,7 @@
 // a Matroska file) is played from the timeline by clips that name the track (`stream`) or mix
 // both (`streams`). Each track reaches the mixer as its own sound, the mix plan has a cue for
 // each, and each track has a waveform of its own.
+import { builtinSceneChoices } from '@ord/core';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { AssetInfo, ExportJob } from '@ord/core';
@@ -54,6 +55,7 @@ beforeAll(async () => {
   rules.intro.beatmapCard = { enabled: false, duration: 1500 };
   rules.outro.results = { enabled: false, duration: 1500 };
   base.timeline = buildEditTimeline({
+    cards: builtinSceneChoices(),
     rules,
     tracks: DEFAULT_PRESET_TRACKS,
     facts: {

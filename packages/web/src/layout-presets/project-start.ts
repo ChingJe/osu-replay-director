@@ -9,7 +9,7 @@
  */
 
 import type { LayoutPreset } from '@ord/core';
-import { lookFromParts, projectScenesOf } from './layout-preset-look.ts';
+import { lookFromParts } from './layout-preset-look.ts';
 import { layoutPresetIdOf, readLayoutPreset } from './layout-preset-library.ts';
 import type { Prefs } from '../prefs/prefs.ts';
 import { forgetLayoutPreset, selectedLayoutPreset } from '../prefs/prefs-store.ts';
@@ -45,7 +45,7 @@ export function startFromLayoutPreset(
     look: {
       ...base,
       ...lookFromParts(parts, inputs.prefs),
-      scenes: parts.scenes === undefined ? base.scenes : projectScenesOf(parts.scenes),
+      scenes: structuredClone(parts.scenes ?? base.scenes),
       layoutPresetId: id,
     },
     rules,

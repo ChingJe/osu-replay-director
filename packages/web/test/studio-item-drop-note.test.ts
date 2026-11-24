@@ -3,6 +3,7 @@
  * says so in a note. The label over the timeline carries that note, so that the ghost (already
  * where the clip really goes) does not look like a promise of the pointed place.
  */
+import { builtinSceneChoices } from '@ord/core';
 import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_BACKGROUNDS, DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import type { StudioProject } from '../src/project/project.ts';
@@ -43,7 +44,11 @@ describe('the label of a dragged element', () => {
       state,
       {
         playhead: 0,
-        params: { rules: DEFAULT_TIMELINE_RULES, gameplayBackground: DEFAULT_BACKGROUNDS.gameplay },
+        params: {
+          cards: builtinSceneChoices(),
+          rules: DEFAULT_TIMELINE_RULES,
+          gameplayBackground: DEFAULT_BACKGROUNDS.gameplay,
+        },
         pictureMs: 5000,
         fit: () => {},
       },

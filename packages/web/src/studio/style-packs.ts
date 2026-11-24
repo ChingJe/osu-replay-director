@@ -9,8 +9,6 @@
 import { ELEMENT_TYPE_INFO, SCENE_KINDS } from '@ord/core';
 import type {
   InstalledStylePack,
-  SceneChoice,
-  SceneKind,
   StoredLayoutPreset,
   StylePackInstallPreview,
   ThumbnailDesign,
@@ -19,7 +17,7 @@ import { el } from '../dom.ts';
 import { call } from '../ipc.ts';
 import { describeError } from '../messages.ts';
 import { setInstalledPacks } from '../render/pack/installed-packs.ts';
-import { elementClipsOf } from '@ord/core/edit';
+import { cardClipsOf, elementClipsOf } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { sceneName } from './timeline/labels.ts';
 import { confirmDialog } from '../ui/confirm-dialog.ts';
@@ -180,10 +178,13 @@ export interface PackUse {
   layoutPresets: string[];
 }
 
-/** What the project draws in styles: its element clips, its cards and its thumbnail. */
+/**
+ * What the project draws in styles: the element and card clips of its time line, and its
+ * thumbnail. (The look kept for new cards is not drawn anywhere, so it is not counted: a card
+ * made from it later falls back to the default.)
+ */
 export interface StyledProject {
   readonly timeline: Pick<EditTimeline, 'video'>;
-  readonly scenes: Readonly<Record<SceneKind, Pick<SceneChoice, 'styleId'>>>;
   readonly thumbnail: Pick<ThumbnailDesign, 'styleId'>;
 }
 
@@ -198,7 +199,9 @@ export function packUse(
       ...elementClipsOf(project.timeline)
         .filter((clip) => clip.styleId === id)
         .map((clip) => clip.name ?? ELEMENT_TYPE_INFO[clip.type].name),
-      ...SCENE_KINDS.filter((kind) => project.scenes[kind].styleId === id).map(sceneName),
+      ...cardClipsOf(project.timeline)
+        .filter((clip) => clip.styleId === id)
+        .map((clip) => clip.name ?? sceneName(clip.scene)),
       ...(project.thumbnail.styleId === id ? ['Thumbnail'] : []),
     ],
     layoutPresets: presets

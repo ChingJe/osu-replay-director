@@ -308,27 +308,6 @@ describe('deselecting everything', () => {
   });
 });
 
-describe('the card backgrounds of a commit', () => {
-  it('sets the background clips under the cards from the scenes it is given, in the same step', () => {
-    const state = newState(project());
-    const scenes = builtinSceneChoices();
-    const flat = { ...scenes, playerCard: { styleId: 'builtin:playerCard.block', options: {} } };
-    state.commit({}, 'Apply', flat);
-    const pictures = state.timeline.video.find((track) => track.id === 'background')!.clips;
-    expect(pictures.find((clip) => clip.id === 'background-player-card')).toMatchObject({
-      dim: 0.82,
-      blur: 32,
-    });
-    // One step: an undo takes the card backgrounds back with the rest.
-    state.undo();
-    expect(
-      state.timeline.video
-        .find((track) => track.id === 'background')!
-        .clips.find((clip) => clip.id === 'background-player-card'),
-    ).toMatchObject({ dim: 0.7, blur: 28 });
-  });
-});
-
 describe('an element clip of its own', () => {
   const elementsOf = (state: ReturnType<typeof newState>, type: string) =>
     elementClipsOf(state.timeline).filter((clip) => clip.type === type);

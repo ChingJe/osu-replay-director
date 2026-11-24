@@ -9,7 +9,7 @@ import {
   BUILTIN_STYLES,
   CLASSIC_THEME,
   classicThemeWithAccent,
-  resolveSceneLooks,
+  resolveSceneChoice,
 } from '@ord/core';
 import type { OptionValues } from '@ord/core';
 import type { FailureStyle, SceneKind } from '@ord/core';
@@ -183,8 +183,7 @@ interface SceneLook {
 
 /** The look of a scene in the style `styleId` with `options` (completed with the defaults). */
 function styledLook(kind: SceneShot['kind'], styleId: string, options: OptionValues): SceneLook {
-  const scenes = { ...BUILTIN_LAYOUT_PRESETS[0]!.parts.scenes, [kind]: { styleId, options } };
-  const choice = resolveSceneLooks(scenes, BUILTIN_STYLES).scenes[kind];
+  const choice = resolveSceneChoice(kind, { styleId, options }, BUILTIN_STYLES).choice;
   const pack = BUILTIN_PACKS.find((entry) => entry.manifest.id === choice.styleId)!;
   const manifest = { ...pack.manifest, scene: pack.manifest.scene! };
   return { pack: { manifest, sha256: null }, options: choice.options };

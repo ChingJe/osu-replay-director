@@ -1,3 +1,4 @@
+import { builtinSceneChoices } from '@ord/core';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PRESET_TRACKS, PLAY_TAIL_MS, skipTargetTime } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES, buildEditTimeline } from '@ord/core/edit';
@@ -51,6 +52,7 @@ describe('where a playback starts from the beginning', () => {
     const play = playExtent(start, 10_000, null, 1);
     expect(play).toEqual({ start: 8000, end: 10_000 + PLAY_TAIL_MS, failTime: null, clockRate: 1 });
     const timeline = buildEditTimeline({
+      cards: builtinSceneChoices(),
       rules: DEFAULT_TIMELINE_RULES,
       tracks: DEFAULT_PRESET_TRACKS,
       facts: { play, previewTime: -1, songLength: 60_000, appears: {} },

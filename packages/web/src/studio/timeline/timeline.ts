@@ -512,7 +512,7 @@ export class StudioTimeline {
       axis: new TimeAxis(this.pxPerMs),
       end: this.end(),
       visible: this.rulerSpan,
-      sceneTiming: (kind) => drawnSceneTiming(state.project.scenes, kind),
+      sceneTiming: (clip) => drawnSceneTiming(clip),
       media: {
         has: hasAsset,
         changed: (sha256) => linkStatus(sha256)?.state === 'changed',

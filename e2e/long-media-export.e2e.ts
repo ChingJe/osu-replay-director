@@ -2,6 +2,7 @@
 // a 440 Hz tone from a media file play on the time line, the export mixes them a block at a time
 // (twice, as it normalises and has no measure of the preview's), and the finished file has the
 // tone at the end of the six minutes, normalised to the target loudness.
+import { builtinSceneChoices } from '@ord/core';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { DEFAULT_PRESET_TRACKS } from '@ord/core';
@@ -64,6 +65,7 @@ beforeAll(async () => {
   rules.intro.beatmapCard = { enabled: false, duration: 1500 };
   rules.outro.results = { enabled: false, duration: 1500 };
   base.timeline = buildEditTimeline({
+    cards: builtinSceneChoices(),
     rules,
     tracks: DEFAULT_PRESET_TRACKS,
     facts: {

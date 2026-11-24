@@ -2,6 +2,7 @@
  * Adding a library item from a button or a drop: a failure is told instead of lost, and a sound
  * that is still being read is not added twice.
  */
+import { builtinSceneChoices } from '@ord/core';
 import { DEFAULT_BACKGROUNDS, DEFAULT_TIMELINE_RULES, elementClipsOf } from '@ord/core/edit';
 import { describe, expect, it, vi } from 'vitest';
 import type { StudioProject } from '../src/project/project.ts';
@@ -45,6 +46,7 @@ function project(): StudioProject {
 
 const PARAMS = {
   rules: DEFAULT_TIMELINE_RULES,
+  cards: builtinSceneChoices(),
   gameplayBackground: DEFAULT_BACKGROUNDS.gameplay,
 };
 const OPTIONS = {

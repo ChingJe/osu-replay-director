@@ -2,7 +2,7 @@
 // in, the layers the frame plan puts on the picture, and a studio state that knows where
 // everything is drawn.
 import type { LayoutRect } from '@ord/core';
-import { elementClipsOf, elementLookKey, framePlanAt } from '@ord/core/edit';
+import { elementClipsOf, lookKey, framePlanAt } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { pickTargets } from '../src/studio/monitor/monitor-pick.ts';
 import type { PickTarget } from '../src/studio/monitor/monitor-pick.ts';
@@ -20,7 +20,7 @@ export function rectsOf(timeline: EditTimeline): Map<string, LayoutRect> {
   return new Map<string, LayoutRect>([
     ['playfield', { x: 384, y: 126, width: 1152, height: 864 }],
     ...elementClipsOf(timeline).map((clip): [string, LayoutRect] => [
-      elementLookKey(clip),
+      lookKey(clip),
       clip.transform.rect ?? DEFAULT_BOX,
     ]),
   ]);

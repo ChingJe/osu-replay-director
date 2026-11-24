@@ -3,7 +3,7 @@
  * studio's project, and the player's settings for what a project does not keep), and the look a
  * layout preset's parts give.
  *
- * A project keeps the theme, the scenes, the skin and how the gameplay looks, the time line (whose
+ * A project keeps the theme, the look of new cards, the skin and how the gameplay looks, the time line (whose
  * element clips carry their own looks), the thumbnail and the YouTube text; Auto's cursor and the video export settings are the
  * player's settings, so applying a layout preset sets those there, as the player's own menus do.
  * No volume the user listens at is among them: the mix is the project's (the time line rules).
@@ -15,7 +15,6 @@ import {
   LAYOUT_PRESET_FORMAT_VERSION,
   LAYOUT_PRESET_PARTS,
   classicThemeWithAccent,
-  resolveSceneLooks,
   layoutPresetWithParts,
   packStyleIds,
   sameData,
@@ -29,7 +28,9 @@ import type {
   SkinInfo,
 } from '@ord/core';
 import {
+  applyLayoutPresetScenes,
   applyLayoutPresetTracks,
+  cardLooksOf,
   applyTimelineRules,
   layoutPresetTracksOf,
   timelineRulesOf,
@@ -39,9 +40,9 @@ import type { EditContext } from '@ord/core/edit';
 import { projectTheme } from '../playback/video-look.ts';
 import type { ProjectScenes } from '../playback/video-look.ts';
 import type { Prefs } from '../prefs/prefs.ts';
-import { layingNotes, timelineWithCardBackgrounds } from '../project/project.ts';
+import { cardBackgroundOf, layingNotes } from '../project/project.ts';
 import type { StudioProject } from '../project/project.ts';
-import { currentStyles, installedPacks } from '../render/pack/installed-packs.ts';
+import { installedPacks } from '../render/pack/installed-packs.ts';
 
 /** What of the application makes the look: the project, the settings and the project's skin's name. */
 export interface LookSources {
@@ -58,14 +59,15 @@ export interface LookSources {
 
 /**
  * Every part of the look as it is now (the skin only when its name is known). The tracks and the
- * scenes are what the project names, a style of a removed pack included (as the project keeps
- * them until it is opened again): the preset keeps what the project says.
+ * cards' looks are what the clips name, a style of a removed pack included (as the project keeps
+ * them until it is opened again): the preset keeps what the project says. Each kind of card has
+ * the look of its first card; the project's own `scenes` is the look of a kind with no card.
  */
 export function currentParts(sources: LookSources): LayoutPresetParts {
   const { project, prefs, skinName } = sources;
   const parts: LayoutPresetParts = structuredClone({
     theme: projectTheme(project, prefs),
-    scenes: project.scenes,
+    scenes: cardLooksOf(project.timeline, project.scenes),
     timeline: timelineRulesOf(project.timeline, prefs.export.timeline),
     tracks: layoutPresetTracksOf(project.timeline, sources.frameMs),
     cursor: { auto: prefs.auto.cursor },
@@ -90,9 +92,23 @@ export function orderedParts(parts: LayoutPresetParts): LayoutPresetParts {
   ) as LayoutPresetParts;
 }
 
-/** The scenes of a project from a layout preset's: each one's style and options. */
-export function projectScenesOf(scenes: NonNullable<LayoutPresetParts['scenes']>): ProjectScenes {
-  return resolveSceneLooks(scenes, currentStyles()).scenes;
+/**
+ * What a project takes from a layout preset just saved from it, to be one step: the layout preset
+ * it is now made with (`layoutPresetId`, when given) and, when the saved `parts` have the cards'
+ * look, that as the look of new cards (so that a card put in later is what was saved). Null when
+ * that changes nothing.
+ */
+export function followingSaved(
+  project: Pick<StudioProject, 'scenes'>,
+  parts: Readonly<LayoutPresetParts>,
+  layoutPresetId: string | null,
+): Partial<StudioProject> | null {
+  const change: Partial<StudioProject> = {};
+  if (layoutPresetId !== null) change.layoutPresetId = layoutPresetId;
+  if (parts.scenes !== undefined && !sameData(parts.scenes, project.scenes)) {
+    change.scenes = structuredClone(parts.scenes);
+  }
+  return Object.keys(change).length > 0 ? change : null;
 }
 
 /** The part of a project's look, besides its scenes, that a layout preset's parts give. */
@@ -189,10 +205,13 @@ export function projectFromParts(
     }
   }
   if (parts.scenes !== undefined) {
-    change.scenes = projectScenesOf(parts.scenes);
-    // The cards' backgrounds are clips: they start with what the new card templates say, as a
-    // new project in this style has them.
-    timeline = timelineWithCardBackgrounds(timeline, change.scenes);
+    // Every card takes the layout preset's look of its kind, and so does the look of new cards.
+    // The cards' backgrounds are clips: they start with what the new styles say, as a new project
+    // in this look has them.
+    const scenes = structuredClone(parts.scenes) as ProjectScenes;
+    const restyled = applyLayoutPresetScenes(timeline, scenes, cardBackgroundOf);
+    if (!sameData(restyled, timeline)) timeline = restyled;
+    change.scenes = scenes;
   }
   if (timeline !== project.timeline) change.timeline = timeline;
   return change;

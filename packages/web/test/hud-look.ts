@@ -2,7 +2,7 @@
 // line, with every clip shown as its transform places it.
 import { CLASSIC_THEME } from '@ord/core';
 import type { LayoutRect } from '@ord/core';
-import { applyEdit, clipLayers, elementClipsOf, elementLookKey, framePlanAt } from '@ord/core/edit';
+import { applyEdit, clipLayers, elementClipsOf, lookKey, framePlanAt } from '@ord/core/edit';
 import type { EditTimeline, ElementClip, ElementClipType } from '@ord/core/edit';
 import { clipLooks } from '../src/playback/video-look.ts';
 import type { ElementShown, StackedLook, VideoLook } from '../src/render/types.ts';
@@ -37,7 +37,7 @@ export function withChanges(
 
 /** The key of the look the first clip of `type` of `timeline` has. */
 export function keyOf(timeline: EditTimeline, type: ElementClipType): string {
-  return elementLookKey(elementClipsOf(timeline).find((clip) => clip.type === type)!);
+  return lookKey(elementClipsOf(timeline).find((clip) => clip.type === type)!);
 }
 
 /** The key of the part the player's HUD makes of the first clip of `type`: its look and its track. */
@@ -109,7 +109,7 @@ export function added(
   rect = { x: 100, y: 200, width: 400, height: 100 },
 ): Added {
   const look = { type, styleId, options };
-  const plain = elementLookKey(look);
+  const plain = lookKey(look);
   return { id, look: { ...look, key: `${plain}@0`, look: plain, track: 0, below: false }, rect };
 }
 

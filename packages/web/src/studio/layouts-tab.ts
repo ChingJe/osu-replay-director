@@ -40,7 +40,6 @@ import { openImportDialog } from '../layout-presets-ui/import-dialog.ts';
 import type { ImportChoice } from '../layout-presets-ui/import-dialog.ts';
 import {
   askLayoutPresetName,
-  confirmLayoutPresetDelete,
   openApplyDialog,
   openExportDialog,
 } from '../layout-presets-ui/layout-preset-dialogs.ts';
@@ -52,6 +51,7 @@ import {
   prefsFromParts,
   skinFromParts,
   layoutPresetSavedTo,
+  followingSaved,
   projectFromParts,
   LayoutPresetApplyError,
 } from '../layout-presets/layout-preset-look.ts';
@@ -60,9 +60,7 @@ import { attachDropdown } from '../ui/dropdown.ts';
 import { icon } from '../ui/icons.ts';
 import type { ToastKind } from '../messages.ts';
 import { layoutPresetAssets, refreshAssets } from '../assets/asset-catalogue.ts';
-import { newlyUnused, removeUnusedAssets, unusedAssets } from '../project/asset-keep.ts';
-import type { UnusedAsset } from '../project/asset-keep.ts';
-import { confirmUnused } from './media-library/library-confirm.ts';
+import { deleteLayoutPreset } from './layout-delete.ts';
 import { rememberLayoutPreset } from '../prefs/prefs-store.ts';
 import { layoutPresetFallbacks } from '../project/project.ts';
 import type { StudioProject } from '../project/project.ts';
@@ -159,6 +157,7 @@ export class LayoutsTab {
     const changes = layoutPresetChanges(saved, this.nowParts(), {
       structure: timelineStructure(project.timeline),
       frameMs: this.config.state.editContext().frameMs,
+      timeline: project.timeline,
     });
     this.lastChanges = { project, saved, skins: this.skins, prefs, changes };
     return changes;
@@ -562,6 +561,17 @@ export class LayoutsTab {
     );
   }
 
+  /** Makes the project follow what was saved, as one step called `label` (see `followingSaved`). */
+  private followSaved(
+    parts: LayoutPresetParts,
+    label: string,
+    layoutPresetId: string | null,
+  ): void {
+    const { state } = this.config;
+    const change = followingSaved(state.project, parts, layoutPresetId);
+    if (change !== null) state.commit(change, label);
+  }
+
   private async saveAsNew(): Promise<void> {
     try {
       const { layoutPresets } = this.config;
@@ -597,9 +607,10 @@ export class LayoutsTab {
         layoutPreset,
       });
       await layoutPresets.refresh();
-      this.config.state.commit(
-        { layoutPresetId: layoutPresetKey(stored.id) },
+      this.followSaved(
+        layoutPreset.parts,
         `${replaced === null ? 'Save' : 'Replace'} layout preset ${name}`,
+        layoutPresetKey(stored.id),
       );
       this.remember(layoutPresetKey(stored.id), name, chosen.parts);
       this.config.toast(
@@ -639,6 +650,7 @@ export class LayoutsTab {
       );
       await call('layoutPresets.save', { id: stored.id, layoutPreset });
       await this.config.layoutPresets.refresh();
+      this.followSaved(layoutPreset.parts, `Save to ${stored.layoutPreset.manifest.name}`, null);
       this.remember(
         layoutPresetKey(stored.id),
         stored.layoutPreset.manifest.name,
@@ -679,49 +691,10 @@ export class LayoutsTab {
     );
   }
 
-  private async remove(stored: StoredLayoutPreset): Promise<void> {
-    if (!(await confirmLayoutPresetDelete(stored.layoutPreset.manifest.name))) return;
-    // The unused files before the delete: what it frees is what is new afterwards, so that
-    // unrelated files nobody uses are not offered along with it.
-    let before: UnusedAsset[] | null = null;
-    try {
-      before = await unusedAssets();
-    } catch (error) {
-      // Nothing was deleted yet; the files are simply not checked.
-      console.error(error);
-    }
-    try {
-      await call('layoutPresets.delete', { id: stored.id });
-    } catch (error) {
-      this.fail(error);
-      return;
-    }
-    this.config.toast(`Deleted ${stored.layoutPreset.manifest.name}`);
-    try {
-      await this.config.layoutPresets.refresh();
-    } catch (error) {
-      // It is gone: only the list on the screen is old, which is not told as a failed delete.
-      console.error(error);
-      this.config.toast(
-        `The list of layout presets could not be updated: ${describeError(error)}`,
-        'error',
-      );
-    }
-    if (before === null) return;
-    try {
-      // The pictures only it used go with it: those of no other layout preset, project or job,
-      // listed to the user before they are removed.
-      const freed = newlyUnused(before, await unusedAssets());
-      if (freed.length > 0 && (await confirmUnused(freed))) {
-        await removeUnusedAssets(freed.map((file) => file.sha256));
-      }
-    } catch (error) {
-      console.error(error);
-      this.config.toast(
-        `${stored.layoutPreset.manifest.name} was deleted, but its files could not be checked: ${describeError(error)}`,
-        'error',
-      );
-    }
+  private remove(stored: StoredLayoutPreset): Promise<void> {
+    return deleteLayoutPreset(stored, this.config.layoutPresets, this.config.toast, (error) =>
+      this.fail(error),
+    );
   }
 
   private async pickFile(): Promise<void> {

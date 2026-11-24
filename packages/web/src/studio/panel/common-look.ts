@@ -1,15 +1,17 @@
 /**
- * What several element clips selected together have in common, for the Inspector's Style section:
- * their type (none when they differ), their style (none when they differ: the picker then has no
+ * What several clips with a look selected together (element clips, or cards) have in common, for
+ * the Inspector's Style section: their type (an element's type, or a card's scene; none when they
+ * differ), their style (none when they differ: the picker then has no
  * selected tile) and, when the style is the same, each option's value or that it differs.
  */
 
 import type { OptionValue, OptionValues } from '@ord/core';
-import type { ElementClip, ElementClipType } from '@ord/core/edit';
+import type { StyledLook } from '@ord/core/edit';
+import type { StyledType } from '@ord/core';
 
 export interface CommonLook {
   /** The type all the clips are of; null when they are not all of one type (no Style is shown). */
-  readonly type: ElementClipType | null;
+  readonly type: StyledType | null;
   /** The style all the clips are drawn in; null when they differ (nothing is selected in the picker). */
   readonly styleId: string | null;
   /** The value of each option that all the clips have the same (empty when the styles differ). */
@@ -24,7 +26,7 @@ export interface CommonLook {
  * options are then not looked at.
  */
 export function commonLook(
-  clips: readonly ElementClip[],
+  clips: readonly StyledLook[],
   defaults: (styleId: string) => OptionValues | null,
 ): CommonLook {
   const first = clips[0];

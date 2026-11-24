@@ -1,3 +1,4 @@
+import { builtinSceneChoices } from '@ord/core';
 import {
   DEFAULT_BACKGROUNDS,
   DEFAULT_TIMELINE_RULES,
@@ -180,6 +181,7 @@ describe('replacing the file of a clip, or of all of them', () => {
   function twoVideos(): { timeline: EditTimeline; first: string; second: string } {
     const params = {
       rules: DEFAULT_TIMELINE_RULES,
+      cards: builtinSceneChoices(),
       gameplayBackground: DEFAULT_BACKGROUNDS.gameplay,
     };
     let timeline = newTimeline();
@@ -224,7 +226,11 @@ describe('replacing the file of a clip, or of all of them', () => {
       editContext(),
     );
     if (!alone.ok) throw new Error(alone.reason);
-    return { timeline: alone.timeline, first: ids[0]!, second: ids[1]! };
+    return {
+      timeline: alone.timeline,
+      first: ids[0]!,
+      second: ids[1]!,
+    };
   }
 
   const filesOf = (timeline: EditTimeline) => ({

@@ -11,8 +11,8 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { BUILTIN_LAYOUT_PRESETS, layoutPresetChanges } from '@ord/core';
-import type { ExportJob, ExportWork, IpcResult } from '@ord/core';
-import { elementClipsOf, timelineStructure } from '@ord/core/edit';
+import type { ExportJob, ExportWork, IpcResult, SceneKind } from '@ord/core';
+import { cardClipsOf, elementClipsOf, timelineStructure } from '@ord/core/edit';
 import type { EditTimeline, ElementClip } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -67,7 +67,7 @@ const shot = (name: string): Promise<unknown> =>
 async function savedProject(): Promise<{
   timeline: EditTimeline;
   layoutPresetId: string | null;
-  scenes: ExportJob['look']['scenes'];
+  scenes: Record<SceneKind, { styleId: string; options: Record<string, unknown> }>;
 }> {
   return (await lastProject(page)).project as never;
 }
@@ -350,10 +350,13 @@ describe('the studio', () => {
     // Its options are a form made from the style's schema.
     await page.click('[data-studio="inspector"] [data-switch="option-topPlays"]');
     const project = await savedProject();
-    expect(project.scenes.results).toEqual({
+    // The card clip has the style; the look kept for new cards is not changed by it.
+    const results = cardClipsOf(project.timeline).find((card) => card.scene === 'results')!;
+    expect({ styleId: results.styleId, options: results.options }).toEqual({
       styleId: 'builtin:results.block',
       options: { accent: 'accent', topPlays: false, ppSource: true },
     });
+    expect(project.scenes.results.styleId).toBe('builtin:results.arc');
     await page.waitForSelector('[data-studio="status"] .studio-edited');
     await page.waitForSelector('[data-studio="monitor"][data-scene="Results"]');
     await page.waitForFunction(() => window.__ordTestPreview?.snapshot().exact === true);
@@ -364,8 +367,9 @@ describe('the studio', () => {
     await page.waitForSelector('[data-studio="monitor"]:not([data-scene])');
     // The export takes the scenes as the studio left them.
     const job = await exportedJob();
-    expect(job.look.scenes.results.styleId).toBe('builtin:results.block');
-    expect(job.look.scenes.results.options.topPlays).toBe(false);
+    const exported = cardClipsOf(job.timeline).find((card) => card.scene === 'results')!;
+    expect(exported.styleId).toBe('builtin:results.block');
+    expect(exported.options.topPlays).toBe(false);
   });
 
   it('splits at the playhead, trims and deletes a clip, and undoes it all', async () => {
