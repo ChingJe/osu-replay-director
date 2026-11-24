@@ -1,15 +1,15 @@
 /**
- * The Layouts tab of the studio's library: whole looks in one click. The built-in layout presets come
- * first, then the user's layout presets (kept in the library, each with a thumbnail of its
- * layout, its name, when it was saved and by whom, and a menu to rename, duplicate, export or
- * delete it). The look can be saved as a new layout preset, and `.ordlayout` files imported (picked,
- * or dropped on the library), with a preview before anything is written.
+ * The Layouts tab of the studio's library: whole looks in one click. The built-in layout presets
+ * come first, then the user's (kept in the library, each with a thumbnail of its tracks, its
+ * name, when it was saved and by whom, and a menu to rename, duplicate, export or delete it). The
+ * look can be saved as a new layout preset, and `.ordlayout` files imported (picked, or dropped
+ * on the library), with a preview before anything is written.
  *
- * A project made with a layout preset shows "edited" once its look differs from the layout preset, and the
- * line "Modified from <layout preset>" lists what changed, to save it to the layout preset, save it as a new
- * one, or go back to the layout preset. A layout preset is only a starting point: the project keeps its own
- * look, so deleting the layout preset changes nothing in it; the tab then says the layout preset is gone and
- * saving offers a new layout preset.
+ * A project made with a layout preset shows "Modified" once its look differs from that layout
+ * preset, and a box (see `layouts-modified.ts`) lists what changed, to save it to the layout
+ * preset, save it as a new one, or go back. A layout preset is only a starting point: the project
+ * keeps its own look, so deleting the layout preset changes nothing in it; the tab then says the
+ * layout preset is gone and saving offers a new one.
  */
 
 import {
@@ -65,10 +65,8 @@ import { rememberLayoutPreset } from '../prefs/prefs-store.ts';
 import { layoutPresetFallbacks } from '../project/project.ts';
 import type { StudioProject } from '../project/project.ts';
 import type { StudioState } from '../project/studio-state.ts';
+import { modifiedBox, unavailableBox } from './layouts-modified.ts';
 import { layoutThumb } from './thumbs.ts';
-
-/** Most changes the "Modified from" line lists; the rest are counted. */
-const MAX_LISTED_CHANGES = 6;
 
 export interface LayoutsTabConfig {
   readonly state: StudioState;
@@ -234,7 +232,9 @@ export class LayoutsTab {
           el('span', { class: 'studio-layout-preset__text' }, [
             el('span', { class: 'studio-layout-preset__name' }, [
               name,
-              current && modified ? el('span', { class: 'studio-modified', text: 'Modified' }) : null,
+              current && modified
+                ? el('span', { class: 'studio-modified', text: 'Modified' })
+                : null,
             ]),
             description === ''
               ? null
@@ -298,8 +298,18 @@ export class LayoutsTab {
           : null;
     const { bins } = this.config;
     return [
-      ...(this.layoutPresetGone() ? [this.unavailableBox()] : []),
-      ...(applied !== null && applied.changes.length > 0 ? [this.changesBox(applied)] : []),
+      ...(this.layoutPresetGone()
+        ? [unavailableBox({ saveAsNew: () => void this.saveAsNew() })]
+        : []),
+      ...(applied !== null && applied.changes.length > 0
+        ? [
+            modifiedBox(applied, {
+              saveTo: () => void this.saveTo(applied.stored),
+              saveAsNew: () => void this.saveAsNew(),
+              revert: () => void this.applyLayoutPreset(applied.stored),
+            }),
+          ]
+        : []),
       ...bin(bins, { id: 'layouts-builtin', title: 'Built-in', count: builtins.length }, builtins),
       ...bin(bins, { id: 'layouts-mine', title: 'Mine', count: mine.length }, [
         ...mine,
@@ -308,77 +318,6 @@ export class LayoutsTab {
         importButton,
       ]),
     ];
-  }
-
-  private action(label: string, name: string, run: () => void, primary = false): HTMLElement {
-    const button = el('button', {
-      class: primary ? 'btn btn--primary btn--sm' : 'btn btn--ghost btn--sm',
-      text: label,
-      attrs: { type: 'button', 'data-studio': name },
-    });
-    button.addEventListener('click', run);
-    return button;
-  }
-
-  /** The layout preset the project was made with is not available: the look stays, saving makes a new layout preset. */
-  private unavailableBox(): HTMLElement {
-    return el(
-      'div',
-      { class: 'studio-modified', attrs: { 'data-studio': 'layout-preset-unavailable' } },
-      [
-        el('div', { class: 'studio-modified__head' }, [
-          el('b', { text: 'Layout preset not available' }),
-          ' · this project was made with a layout preset that is deleted or cannot be read',
-        ]),
-        el('ul', { class: 'studio-modified__list' }, [
-          el('li', { class: 'faint', text: 'The project keeps its look as it is.' }),
-        ]),
-        el('div', { class: 'studio-modified__actions' }, [
-          this.action(
-            'Save to layout preset',
-            'save-to-layout-preset',
-            () => void this.saveAsNew(),
-            true,
-          ),
-        ]),
-      ],
-    );
-  }
-
-  /** "Modified from <layout preset>": what changed, and saving or reverting it. */
-  private changesBox(applied: {
-    stored: StoredLayoutPreset;
-    changes: LayoutPresetChange[];
-  }): HTMLElement {
-    const { stored, changes } = applied;
-    const action = (label: string, name: string, run: () => void, primary = false) =>
-      this.action(label, name, run, primary);
-    const listed = changes
-      .slice(0, MAX_LISTED_CHANGES)
-      .map((change) =>
-        el('li', {}, [`${change.label}: `, el('s', { text: change.from }), ` → ${change.to}`]),
-      );
-    const more = changes.length - listed.length;
-    return el('div', { class: 'studio-modified', attrs: { 'data-studio': 'modified' } }, [
-      el('div', { class: 'studio-modified__head' }, [
-        el('b', { text: 'Modified' }),
-        ` from “${stored.layoutPreset.manifest.name}” · ${changes.length} change${changes.length === 1 ? '' : 's'}`,
-      ]),
-      el('ul', { class: 'studio-modified__list' }, [
-        ...listed,
-        ...(more > 0 ? [el('li', { class: 'faint', text: `and ${more} more` })] : []),
-      ]),
-      el('div', { class: 'studio-modified__actions' }, [
-        action(
-          'Save to layout preset',
-          'save-to-layout-preset',
-          () => void this.saveTo(stored),
-          true,
-        ),
-        action('Save as new…', 'save-as-new', () => void this.saveAsNew()),
-        action('Revert', 'revert-layout-preset', () => void this.applyLayoutPreset(stored)),
-      ]),
-    ]);
   }
 
   private menu(stored: StoredLayoutPreset): HTMLButtonElement {
