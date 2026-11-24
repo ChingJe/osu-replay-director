@@ -541,15 +541,15 @@ describe('the thumbnail workspace', () => {
     await page.click('.thumb-insp [data-tab="youtube"]');
     expect(await fieldValue(TITLE)).toBe('Copy {title} {acc}% typed');
 
-    // A title changed from the layout preset's makes the look "edited"; applied again, it is back.
+    // A title changed from the layout preset's makes the look "Modified"; applied again, it is back.
     await page.fill(TITLE, 'Changed again');
     await page.press(TITLE, 'Tab');
     await page.click('[data-segmented="studio-workspace"] [data-value="video"]');
     await page.waitForSelector(
-      `[data-layout-preset="layoutPreset:${stored.id}"][aria-pressed="true"] .studio-edited`,
+      `[data-layout-preset="layoutPreset:${stored.id}"][aria-pressed="true"] .studio-modified`,
     );
     await page.click(`[data-layout-preset="layoutPreset:${stored.id}"]`);
-    await page.waitForSelector(`[data-layout-preset="layoutPreset:${stored.id}"] .studio-edited`, {
+    await page.waitForSelector(`[data-layout-preset="layoutPreset:${stored.id}"] .studio-modified`, {
       state: 'detached',
     });
     await page.click('[data-segmented="studio-workspace"] [data-value="thumbnail"]');

@@ -303,6 +303,6 @@ describe('a card clip owns its look', () => {
     expect(
       (saved.project.scenes as Record<string, { styleId: string }[]>).playerCard![0]!.styleId,
     ).toBe(wanted);
-    expect(await page.locator('[data-studio="status"] .studio-edited').count()).toBe(0);
+    expect(await page.locator('[data-studio="status"] .studio-modified').count()).toBe(0);
   });
 });

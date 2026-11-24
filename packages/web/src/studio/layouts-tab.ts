@@ -186,20 +186,20 @@ export class LayoutsTab {
   }
 
   /** The name of the built-in or saved layout preset the look started from, and whether it changed since. */
-  status(): { name: string | null; edited: boolean } {
+  status(): { name: string | null; modified: boolean } {
     const { layoutPresetId } = this.config.state.project;
-    if (this.layoutPresetGone()) return { name: 'Layout preset not available', edited: false };
+    if (this.layoutPresetGone()) return { name: 'Layout preset not available', modified: false };
     const applied = this.applied();
     if (applied !== null) {
       return {
         name: applied.stored.layoutPreset.manifest.name,
-        edited: applied.changes.length > 0,
+        modified: applied.changes.length > 0,
       };
     }
     const builtin = BUILTIN_LAYOUT_PRESETS.find((entry) => entry.id === layoutPresetId);
     return {
       name: builtin?.name ?? null,
-      edited: builtin !== undefined && this.changesOf(builtin.parts).length > 0,
+      modified: builtin !== undefined && this.changesOf(builtin.parts).length > 0,
     };
   }
 
@@ -207,7 +207,7 @@ export class LayoutsTab {
     const { state, layoutPresets } = this.config;
     const { layoutPresetId } = state.project;
     const applied = this.applied();
-    const { edited } = this.status();
+    const { modified } = this.status();
     const row = (
       id: string,
       name: string,
@@ -234,7 +234,7 @@ export class LayoutsTab {
           el('span', { class: 'studio-layout-preset__text' }, [
             el('span', { class: 'studio-layout-preset__name' }, [
               name,
-              current && edited ? el('span', { class: 'studio-edited', text: 'edited' }) : null,
+              current && modified ? el('span', { class: 'studio-modified', text: 'Modified' }) : null,
             ]),
             description === ''
               ? null

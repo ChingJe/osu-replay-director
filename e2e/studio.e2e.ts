@@ -81,7 +81,7 @@ function clipOfType(timeline: EditTimeline, type: ElementClip['type']): ElementC
 
 /** Whether the status line marks the project as edited from its layout preset. */
 const markedEdited = (): Promise<boolean> =>
-  page.locator('[data-studio="status"] .studio-edited').isVisible();
+  page.locator('[data-studio="status"] .studio-modified').isVisible();
 
 /** What differs between the built-in preset `id` and the project (for a failure message). */
 async function whyEdited(project: { timeline: EditTimeline }, id: string): Promise<string> {
@@ -323,7 +323,7 @@ describe('the studio', () => {
     await page.dblclick('[data-add="leaderboard"]');
     await page.dblclick('[data-add="pp"]');
     project = await savedProject();
-    await page.waitForSelector('[data-studio="status"] .studio-edited');
+    await page.waitForSelector('[data-studio="status"] .studio-modified');
     // Each is a track of its own with a clip in the type's default style.
     expect(
       elementClipsOf(project.timeline).filter((clip) => clip.type === 'leaderboard'),
@@ -357,7 +357,7 @@ describe('the studio', () => {
       options: { accent: 'accent', topPlays: false, ppSource: true },
     });
     expect(project.scenes.results[0]!.styleId).toBe('builtin:results.arc');
-    await page.waitForSelector('[data-studio="status"] .studio-edited');
+    await page.waitForSelector('[data-studio="status"] .studio-modified');
     await page.waitForSelector('[data-studio="monitor"][data-scene="Results"]');
     await page.waitForFunction(() => window.__ordTestPreview?.snapshot().exact === true);
     await shot('studio-scene-block');

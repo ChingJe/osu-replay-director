@@ -312,13 +312,13 @@ export class Studio {
   }
 
   private updateStatus(): void {
-    const { name: preset, edited } = this.library.layouts.status();
+    const { name: preset, modified } = this.library.layouts.status();
     this.status.replaceChildren(
       el('span', { text: 'Layout ' }),
       el('b', { text: preset ?? 'Default' }),
     );
-    if (edited) {
-      this.status.append(el('span', { class: 'studio-edited', text: 'edited' }));
+    if (modified) {
+      this.status.append(el('span', { class: 'studio-modified', text: 'Modified' }));
     }
     this.toolbar.update();
   }
