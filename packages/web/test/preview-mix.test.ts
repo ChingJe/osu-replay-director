@@ -5,6 +5,7 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import type { MeasureChunk } from '../src/studio/preview/audio-protocol.ts';
+import { mediaMemory } from '../src/render/media/media-memory.ts';
 import { SparsePcm } from '../src/render/media/sparse-pcm.ts';
 import { decoding } from './preview-mix-mocks.ts';
 import {
@@ -536,5 +537,120 @@ describe('the measure of a mix that reads many windows', () => {
     } finally {
       error.mockRestore();
     }
+  });
+});
+
+describe('the worker’s copies of the windows of media sounds', () => {
+  /** The windows the worker holds after the messages it was sent. */
+  function held(windows: { key: string; added: number[]; drop: number[] }[]): number[] {
+    const set = new Set<number>();
+    for (const message of windows) {
+      for (const window of message.added) set.add(window);
+      for (const window of message.drop) set.delete(window);
+    }
+    return [...set].sort((a, b) => a - b);
+  }
+
+  /** A window the mock makes is four floats. */
+  const WINDOW_BYTES = 16;
+
+  /** Sets the media memory limit so that the worker's copies may hold `windows` windows; returns what puts it back. */
+  function allowing(windows: number): () => void {
+    const before = mediaMemory.limit;
+    mediaMemory.setLimit(windows * WINDOW_BYTES * 16 + 1);
+    return () => mediaMemory.setLimit(before);
+  }
+
+  it('are counted in the media memory: what the sound is not playing from goes when over it', async () => {
+    reset();
+    const restore = allowing(4);
+    try {
+      const { mix, windows } = setUp();
+      decoding.sparse = { key: 'ord://asset/x', needed: Array.from({ length: 10 }, (_, i) => i) };
+      const first = mix.begin(0, 'seek', null);
+      await decoded('song', 'hit');
+      await first;
+      await flush();
+      // Ten windows are what the sound plays from: they stay, though over the budget.
+      expect(held(windows)).toHaveLength(10);
+      // It plays from two of them now: the rest go, the least recently needed first, down to the budget.
+      decoding.sparse.needed = [8, 9];
+      const second = mix.begin(0, 'seek', null);
+      await flush();
+      await second;
+      await flush();
+      expect(held(windows)).toEqual([6, 7, 8, 9]);
+      expect(windows.flatMap((entry) => entry.drop)).toEqual([0, 1, 2, 3, 4, 5]);
+    } finally {
+      restore();
+    }
+  });
+
+  it('are let go of at once when the limit is lowered, but for those the sound plays from', async () => {
+    reset();
+    const { mix, windows } = setUp();
+    decoding.sparse = { key: 'ord://asset/x', needed: Array.from({ length: 10 }, (_, i) => i) };
+    const first = mix.begin(0, 'seek', null);
+    await decoded('song', 'hit');
+    await first;
+    await flush();
+    decoding.sparse.needed = [8, 9];
+    const second = mix.begin(0, 'seek', null);
+    await flush();
+    await second;
+    await flush();
+    expect(held(windows)).toHaveLength(10);
+    const restore = allowing(3);
+    try {
+      await flush();
+      expect(held(windows)).toEqual([7, 8, 9]);
+      // Lowering it further changes nothing for the windows the sound plays from.
+      mediaMemory.setLimit(WINDOW_BYTES * 16 + 1);
+      await flush();
+      expect(held(windows)).toEqual([8, 9]);
+      // Raising it again does not bring any back by itself; they are sent when needed.
+      mediaMemory.setLimit(1024 * 1024 * 1024);
+      await flush();
+      expect(held(windows)).toEqual([8, 9]);
+    } finally {
+      restore();
+    }
+  });
+
+  it('are not counted for a mix that was given up', async () => {
+    reset();
+    const { mix } = setUp();
+    mix.dispose();
+    const before = mediaMemory.limit;
+    // No one listens any more: a change of the limit must not reach a mix that is gone.
+    expect(() => mediaMemory.setLimit(before - 1)).not.toThrow();
+    mediaMemory.setLimit(before);
+  });
+
+  it('are forgotten, with the sound, when its media leaves the project, and sent again when it comes back', async () => {
+    reset();
+    const { mix, windows, forgotten } = setUp();
+    decoding.sparse = { key: 'ord://asset/x', needed: [0, 1] };
+    const first = mix.begin(0, 'seek', null);
+    await decoded('song', 'hit');
+    await first;
+    await flush();
+    expect(forgotten).toEqual([]);
+    // The clip is deleted: the next mixing has no such sound.
+    decoding.sparse = null;
+    const second = mix.begin(0, 'splice', null);
+    await flush();
+    await second;
+    await flush();
+    expect(forgotten).toEqual(['ord://asset/x']);
+    // An undo brings it back: the worker has nothing of it, so it is announced and sent again.
+    const sent = windows.flatMap((entry) => entry.added).length;
+    decoding.sparse = { key: 'ord://asset/x', needed: [0] };
+    const third = mix.begin(0, 'splice', null);
+    await flush();
+    await third;
+    await flush();
+    expect(windows.flatMap((entry) => entry.added).length).toBe(sent + 1);
+    expect(forgotten).toEqual(['ord://asset/x']);
   });
 });

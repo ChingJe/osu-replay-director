@@ -201,6 +201,9 @@ self.onmessage = (event: MessageEvent<ToWorker>) => {
       for (const window of message.drop) sound.delete(window);
       return;
     }
+    case 'forget':
+      assets.samples.delete(message.key);
+      return;
     case 'link':
       stream = message.port;
       stream.onmessage = (tick: MessageEvent<Tick>) => {

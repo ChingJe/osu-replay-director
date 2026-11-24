@@ -2,7 +2,8 @@
  * The messages between the page, the mix worker and the audio worklet of the studio's preview.
  *
  *   page → worker:    `assets` (the decoded sound the plans refer to), `windows` (windows of the
- *                     sound of media files, which are sent a few at a time), `link` (a port to the
+ *                     sound of media files, which are sent a few at a time), `forget` (a media
+ *                     sound that left the project), `link` (a port to the
  *                     worklet), `begin` (what to mix), `measure` (what to measure the loudness of),
  *                     `measureChunk` (the next stretch of it, with the windows it reads), `gain`
  *                     (the loudness normalisation's gain), `stop`
@@ -42,6 +43,8 @@ export type ToWorker =
       readonly add: readonly (readonly [number, readonly Float32Array[]])[];
       readonly drop: readonly number[];
     }
+  /** The sound `key` (a media file that left the project) is let go of with all its windows. */
+  | { readonly type: 'forget'; readonly key: string }
   | { readonly type: 'link'; readonly port: MessagePort }
   | { readonly type: 'begin'; readonly start: FeedStart }
   /**

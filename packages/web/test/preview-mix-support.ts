@@ -48,6 +48,8 @@ export function setUp(
     data: [number, Float32Array[]][];
   }[] = [];
   const begun: FeedStart[] = [];
+  /** The sounds the worker was told to forget. */
+  const forgotten: string[] = [];
   const measured: unknown[] = [];
   const chunks: { id: number; chunk: MeasureChunk }[] = [];
   /** What the worker's answer to each stretch waits for, in turn (none: it answers at once). */
@@ -95,6 +97,7 @@ export function setUp(
         data: add.map(([window, channels]) => [window, [...channels]]),
       });
     },
+    forgetSound: (key: string) => forgotten.push(key),
     addAssets: (music: Pcm | null | undefined, samples: readonly [string, Pcm][]) => {
       // Handing over moves the buffers to the worker, as the page's does: a buffer moved twice throws.
       for (const sent of [music, ...samples.map(([, value]) => value)]) {
@@ -145,6 +148,7 @@ export function setUp(
     mix,
     added,
     windows,
+    forgotten,
     begun,
     measured,
     chunks,

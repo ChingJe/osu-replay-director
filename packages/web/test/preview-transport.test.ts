@@ -35,6 +35,7 @@ function fakeSound() {
     begun: [] as { gen: number }[],
     addAssets: () => void sound.added++,
     addWindows: () => {},
+    forgetSound: () => {},
     begin: (start: { gen: number; mode?: string }) => {
       sound.begun.push(start);
       sound.latest = start.gen;

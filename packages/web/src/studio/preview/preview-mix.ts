@@ -27,6 +27,7 @@ import type { MediaDecodeCache, MixedMedia, WindowNeed } from '../../export/audi
 import { mixKey, mixSources } from '../../export/audio/mix-key.ts';
 import type { MixPlan, MixSound, Pcm } from '../../export/audio/mix-types.ts';
 import { decode, sampleUrls } from '../../export/export-audio.ts';
+import { mediaMemory } from '../../render/media/media-memory.ts';
 import { SparsePcm } from '../../render/media/sparse-pcm.ts';
 import type { PlayParts } from '../../playback/playback-setup.ts';
 import type { MeasureChunk } from './audio-protocol.ts';
@@ -37,6 +38,8 @@ import { LoudnessTracker } from './loudness-tracker.ts';
 import type { Claim } from './loudness-tracker.ts';
 import type { LoudnessReading } from './loudness-status.ts';
 import { frameOfMs } from './mix-feeder.ts';
+import { WorkerWindows } from './worker-windows.ts';
+import type { Letting } from './worker-windows.ts';
 import { PREVIEW_RATE } from './preview-stream.ts';
 import type { FeedPlan, FeedStart } from './mix-feeder.ts';
 import type { PreviewSound } from './preview-audio.ts';
@@ -108,8 +111,16 @@ export class PreviewMix {
   /** The samples the worker has, by key. */
   private readonly sent = new Set<string>();
   private readonly media: MediaDecodeCache = new Map();
-  /** The media sounds the worker has been told of, and the windows it holds of each, by key. */
-  private readonly sparseSent = new Map<string, Set<number>>();
+  /**
+   * The media sounds the worker has been told of, and the windows it holds of each, by key: within
+   * the mix windows' share of the media memory (the worker's copies count in it).
+   */
+  private readonly workerWindows = new WorkerWindows(MAX_HELD_WINDOWS, () =>
+    mediaMemory.budget('mixWindows'),
+  );
+  /** The media sounds (of any kind) the worker was given: what leaves the project is forgotten. */
+  private readonly mediaSent = new Set<string>();
+  private readonly stopMemory: () => void;
   /** What the worker was told each of those sounds is like: windows of one that left the mix are still let go of. */
   private readonly sparseInfo = new Map<
     string,
@@ -154,6 +165,10 @@ export class PreviewMix {
     onProblem: (message: string) => void = () => {},
   ) {
     this.onProblem = onProblem;
+    // A lower limit takes the worker's copies over the new budget away at once.
+    this.stopMemory = mediaMemory.onChange(() => {
+      void this.inTurn(async () => this.sendLetting(this.workerWindows.trim(), null));
+    });
     this.sound = sound;
     this.play = play;
     this.project = project;
@@ -194,6 +209,7 @@ export class PreviewMix {
    */
   dispose(): void {
     this.disposed = true;
+    this.stopMemory();
     if (this.topUpTimer !== null) clearInterval(this.topUpTimer);
     this.topUpTimer = null;
     this.current = null;
@@ -221,49 +237,47 @@ export class PreviewMix {
   private async fill(media: MixedMedia, needs: readonly WindowNeed[]): Promise<void> {
     const added = new Map<string, [number, Float32Array[]][]>();
     const dropped = new Map<string, number[]>();
+    this.workerWindows.beginRound();
     try {
       await media.ready(
         needs,
         {
           needed: (key, window, channels) => {
-            const has = this.sparseSent.get(key) ?? new Set<number>();
-            this.sparseSent.set(key, has);
             // Kept in the order the windows were last needed: the oldest go first when the worker holds too many.
-            const known = has.delete(window);
-            has.add(window);
-            if (known) return;
+            const bytes = channels.reduce((sum, channel) => sum + channel.byteLength, 0);
+            if (!this.workerWindows.need(key, window, bytes)) return;
             // The page keeps the arrays it decoded: the worker gets copies it may own.
             const list = added.get(key) ?? [];
             list.push([window, channels.map((channel) => channel.slice())]);
             added.set(key, list);
           },
           dropped: (key, window) => {
-            this.sparseSent.get(key)?.delete(window);
+            this.workerWindows.lost(key, window);
             dropped.set(key, [...(dropped.get(key) ?? []), window]);
           },
         },
         true,
       );
     } finally {
-      // Also when a window could not be read: `sparseSent` has been changed as far as the reading got,
+      // Also when a window could not be read: the book has been changed as far as the reading got,
       // so the worker is told as far as that too, or the page would count as sent what it never got.
-      this.sendWindows(media, added, dropped);
+      this.sendLetting(this.workerWindows.trim(), media, added, dropped);
     }
   }
 
   /**
-   * Sends the worker what `fill` collected, and with it the windows beyond its cap as dropped: the
-   * worker holds exactly what it is told to, so that the page never counts as sent a window the
-   * worker no longer has.
+   * Sends the worker what `fill` collected, and with it the windows beyond its limits (`letting`)
+   * as dropped: the worker holds exactly what it is told to, so that the page never counts as
+   * sent a window the worker no longer has.
    */
-  private sendWindows(
-    media: MixedMedia,
-    added: Map<string, [number, Float32Array[]][]>,
-    dropped: Map<string, number[]>,
+  private sendLetting(
+    letting: Letting,
+    media: MixedMedia | null,
+    added: Map<string, [number, Float32Array[]][]> = new Map(),
+    dropped: Map<string, number[]> = new Map(),
   ): void {
-    for (const [key, has] of this.sparseSent) {
-      for (const window of [...has].slice(0, Math.max(0, has.size - MAX_HELD_WINDOWS))) {
-        has.delete(window);
+    for (const [key, windows] of letting) {
+      for (const window of windows) {
         // A window added in this same fill and dropped again was never needed to be sent.
         const list = added.get(key);
         const at = list?.findIndex(([number]) => number === window) ?? -1;
@@ -272,7 +286,7 @@ export class PreviewMix {
       }
     }
     for (const key of new Set([...added.keys(), ...dropped.keys()])) {
-      const sound = media.sounds.get(key);
+      const sound = media?.sounds.get(key);
       const info =
         sound instanceof SparsePcm
           ? { sampleRate: sound.sampleRate, frames: sound.frames, channelCount: sound.channelCount }
@@ -282,11 +296,28 @@ export class PreviewMix {
     }
   }
 
+  /**
+   * Has the worker forget the media sounds it was given that `present` (the media the project
+   * plays now) no longer has, with the windows it holds of them; they are sent again if the
+   * media comes back.
+   */
+  private forgetGone(present: ReadonlyMap<string, MixSound>): void {
+    for (const key of present.keys()) this.mediaSent.add(key);
+    for (const key of [...this.mediaSent]) {
+      if (present.has(key)) continue;
+      this.mediaSent.delete(key);
+      this.workerWindows.forget(key);
+      this.sparseInfo.delete(key);
+      this.sent.delete(key);
+      this.sound.forgetSound(key);
+    }
+  }
+
   /** Tells the worker of the media sounds that are read a window at a time (once each). */
   private announceSparse(sounds: ReadonlyMap<string, MixSound>): void {
     for (const [key, sound] of sounds) {
-      if (!(sound instanceof SparsePcm) || this.sparseSent.has(key)) continue;
-      this.sparseSent.set(key, new Set());
+      if (!(sound instanceof SparsePcm) || this.workerWindows.knows(key)) continue;
+      this.workerWindows.announce(key);
       const info = {
         sampleRate: sound.sampleRate,
         frames: sound.frames,
@@ -442,6 +473,9 @@ export class PreviewMix {
     if (gen !== this.generation || this.disposed) return;
     this.handOver(assets);
     this.announceSparse(media.sounds);
+    // Sounds whose media left the project are forgotten, in turn with the fills that may name them.
+    await this.inTurn(async () => this.forgetGone(media.sounds));
+    if (gen !== this.generation || this.disposed) return;
     // The windows the sound plays first, then the lap's (a loop turns back to its start).
     const startOf = (entry: FeedPlan): number => (entry.fromFrame * 1000) / PREVIEW_RATE;
     try {
@@ -584,10 +618,7 @@ export class PreviewMix {
         const sound = media.sounds.get(key);
         if (!(sound instanceof SparsePcm)) continue;
         for (const window of windows) {
-          if (
-            keep.get(key)?.has(window) !== true &&
-            this.sparseSent.get(key)?.has(window) !== true
-          ) {
+          if (keep.get(key)?.has(window) !== true && !this.workerWindows.holds(key, window)) {
             sound.delete(window);
           }
         }

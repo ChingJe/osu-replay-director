@@ -25,7 +25,9 @@ const SHARES = {
   /** The video decoders (the frames they work on and refer back to). */
   decoders: 5 / 16,
   /** The decoded windows of the sound tracks of media files. */
-  windows: 1 / 4,
+  windows: 3 / 16,
+  /** The copies of those windows that the studio's mix worker holds (it mixes from its own). */
+  mixWindows: 1 / 16,
   /** The pictures the style thumbnails keep (RGBA bitmaps, 192 MiB at the default limit). */
   stills: 1 / 8,
 } as const;

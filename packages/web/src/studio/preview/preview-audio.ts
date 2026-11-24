@@ -31,6 +31,8 @@ export interface PreviewSound {
     add: readonly (readonly [number, readonly Float32Array[]])[],
     drop: readonly number[],
   ): void;
+  /** Has the worker forget the sound `key` (a media file that left the project), with its windows. */
+  forgetSound(key: string): void;
   /** Mixes `start` from now on. */
   begin(start: FeedStart): void;
   /**
@@ -197,6 +199,10 @@ export class PreviewAudio implements PreviewSound {
   ): void {
     const transfer = add.flatMap(([, channels]) => channels.map((channel) => channel.buffer));
     this.toWorker({ type: 'windows', key, ...sound, add, drop }, transfer);
+  }
+
+  forgetSound(key: string): void {
+    this.toWorker({ type: 'forget', key });
   }
 
   begin(start: FeedStart): void {
