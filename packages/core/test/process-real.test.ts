@@ -34,24 +34,27 @@ describeWithLocalData(
     });
 
     // Max combo reported by rosu-pp-js for each difficulty.
-    it.each(maxCombos(realMapExpectation('realMapOsz')))('%s has max combo %d', (version, maxCombo) => {
-      const beatmap = byVersion.get(version)!;
-      expect(beatmap.maxCombo).toBe(maxCombo);
+    it.each(maxCombos(realMapExpectation('realMapOsz')))(
+      '%s has max combo %d',
+      (version, maxCombo) => {
+        const beatmap = byVersion.get(version)!;
+        expect(beatmap.maxCombo).toBe(maxCombo);
 
-      let counted = 0;
-      for (const object of beatmap.hitObjects) {
-        if (object.kind !== 'slider') {
-          counted += 1;
-          continue;
+        let counted = 0;
+        for (const object of beatmap.hitObjects) {
+          if (object.kind !== 'slider') {
+            counted += 1;
+            continue;
+          }
+          const kinds = object.events.map((event) => event.kind);
+          expect(kinds.filter((kind) => kind === 'head')).toHaveLength(1);
+          expect(kinds.filter((kind) => kind === 'tail')).toHaveLength(1);
+          expect(kinds.filter((kind) => kind === 'repeat')).toHaveLength(object.slides - 1);
+          counted += kinds.length;
         }
-        const kinds = object.events.map((event) => event.kind);
-        expect(kinds.filter((kind) => kind === 'head')).toHaveLength(1);
-        expect(kinds.filter((kind) => kind === 'tail')).toHaveLength(1);
-        expect(kinds.filter((kind) => kind === 'repeat')).toHaveLength(object.slides - 1);
-        counted += kinds.length;
-      }
-      expect(counted).toBe(maxCombo);
-    });
+        expect(counted).toBe(maxCombo);
+      },
+    );
 
     it('gives every slider a path of its declared length', () => {
       for (const [version, beatmap] of byVersion) {

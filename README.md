@@ -394,10 +394,27 @@ them; it is never committed. Its shape:
 
 ```json
 {
-  "files": { "<key>": { "extension": ".osz", "nameIncludes": "part of the file name, lower case" } },
-  "maps": { "<key>": { "title": "", "artist": "", "previewTime": 0,
-    "difficulties": [{ "version": "", "maxCombo": 0, "total": 0, "circles": 0,
-      "sliders": 0, "spinners": 0, "difficultyMultiplier": 0 }] } },
+  "files": {
+    "<key>": { "extension": ".osz", "nameIncludes": "part of the file name, lower case" }
+  },
+  "maps": {
+    "<key>": {
+      "title": "",
+      "artist": "",
+      "previewTime": 0,
+      "difficulties": [
+        {
+          "version": "",
+          "maxCombo": 0,
+          "total": 0,
+          "circles": 0,
+          "sliders": 0,
+          "spinners": 0,
+          "difficultyMultiplier": 0
+        }
+      ]
+    }
+  },
   "skins": { "<key>": { "name": "", "author": "" } }
 }
 ```
