@@ -221,3 +221,29 @@ export function timelineRows(
   add(timeline.audio, 'audio');
   return rows;
 }
+
+/**
+ * The clips a drag in progress has moved or trimmed from where the committed project has them
+ * (its partners included): the rows of their groups show as moving.
+ */
+export function movingClips(state: {
+  readonly dragging: boolean;
+  readonly timeline: Readonly<EditTimeline>;
+  readonly committed: { readonly timeline: Readonly<EditTimeline> };
+}): ReadonlySet<string> {
+  if (!state.dragging) return new Set();
+  const rate = state.timeline.clockRate;
+  const before = clipPlaces(state.committed.timeline);
+  const moving = new Set<string>();
+  for (const [id, place] of clipPlaces(state.timeline)) {
+    const was = before.get(id)?.clip;
+    if (
+      was === undefined ||
+      Math.abs(was.start - place.clip.start) > 1e-6 ||
+      Math.abs(clipEnd(was, rate) - clipEnd(place.clip, rate)) > 1e-6
+    ) {
+      moving.add(id);
+    }
+  }
+  return moving;
+}

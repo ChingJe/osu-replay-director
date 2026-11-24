@@ -6,7 +6,7 @@
  * the tool, the snapping switch and the row being renamed.
  */
 
-import { clipEnd, clipPlaces, timelineEnd } from '@ord/core/edit';
+import { timelineEnd } from '@ord/core/edit';
 import type { PlayFacts } from '@ord/core/edit';
 import { assetName, hasAsset, linkStatus, mediaLengths } from '../../assets/asset-catalogue.ts';
 import { drawnSceneTiming } from '../../scenes/drawn-timing.ts';
@@ -15,19 +15,9 @@ import type { TimelineDrag } from '../../ui/timeline-drag.ts';
 import type { MarkersContent } from '../../playback/timeline-markers.ts';
 import { openContextMenu } from '../../ui/dropdown.ts';
 import type { StudioState } from '../../project/studio-state.ts';
-import {
-  cutAllTracks,
-  deleteSelection,
-  groupSelection,
-  linkKeyUnlinks,
-  nudgeSelection,
-  splitSelection,
-  toggleCollapse,
-  toggleEnabled,
-  toggleLink,
-  ungroupSelection,
-} from './actions.ts';
-import { AXIS_PAD, TimeAxis, clampZoom, onFrame, zoomRange } from './axis.ts';
+import { linkKeyUnlinks } from './actions.ts';
+import { runAction } from './run-action.ts';
+import { AXIS_PAD, TimeAxis, clampZoom, zoomRange } from './axis.ts';
 import { CutLines } from './cut-lines.ts';
 import type { Reveal } from './follow.ts';
 import type { PanelTabs, PanelView } from './panel-tabs.ts';
@@ -37,7 +27,7 @@ import type { KeyController } from './key-controller.ts';
 import { headAction } from './head-actions.ts';
 import type { Renaming } from './renaming.ts';
 import { menuFor } from './menus.ts';
-import { followingClips, timelineRows } from './model.ts';
+import { followingClips, movingClips, timelineRows } from './model.ts';
 import type { MenuHost } from './menus.ts';
 import { SnapCache, snapAt } from './pointer.ts';
 import type { Drag, PointerHost } from './pointer.ts';
@@ -250,7 +240,7 @@ export class StudioTimeline {
     this.hotGroup = group;
     const { state } = this.config;
     const entries = timelineRows(state.timeline, this.keys.open);
-    const on = groupsMarked(entries, state.selected.clips, this.movingClips(), group);
+    const on = groupsMarked(entries, state.selected.clips, movingClips(state), group);
     for (const node of this.grid.querySelectorAll<HTMLElement>('[data-group-on]')) {
       const id = node.dataset.row === 'group' ? node.dataset.id : node.dataset.groupOf;
       if (id) node.dataset.groupOn = String(on.has(id));
@@ -479,29 +469,6 @@ export class StudioTimeline {
     };
   }
 
-  /**
-   * The clips a drag in progress has moved or trimmed from where the committed project has them
-   * (its partners included): the rows of their groups show as moving.
-   */
-  private movingClips(): ReadonlySet<string> {
-    const { state } = this.config;
-    if (!state.dragging) return new Set();
-    const rate = state.timeline.clockRate;
-    const before = clipPlaces(state.committed.timeline);
-    const moving = new Set<string>();
-    for (const [id, place] of clipPlaces(state.timeline)) {
-      const was = before.get(id)?.clip;
-      if (
-        was === undefined ||
-        Math.abs(was.start - place.clip.start) > 1e-6 ||
-        Math.abs(clipEnd(was, rate) - clipEnd(place.clip, rate)) > 1e-6
-      ) {
-        moving.add(id);
-      }
-    }
-    return moving;
-  }
-
   private model(): ViewModel {
     const { state } = this.config;
     this.marks = this.laneMarks();
@@ -521,7 +488,7 @@ export class StudioTimeline {
       },
       selection: state.selected,
       follow: followingClips(state.timeline, state.selected.clips, this.drag),
-      moving: this.movingClips(),
+      moving: movingClips(state),
       hotGroup: this.hotGroup,
       renaming: this.renaming.id,
       marks: this.marks,
@@ -729,64 +696,21 @@ export class StudioTimeline {
 
   /** Runs a timeline action of a key or a button; false when the timeline does not handle it. */
   run(action: TimelineAction, alone: boolean): boolean {
-    const { state } = this.config;
-    // The Mixer tab hides the clips: their keys (Delete, split, nudge…) must not act on them unseen.
-    if (this.view === 'mixer') {
-      state.say('The timeline’s keys work on the Timeline tab');
-      return true;
-    }
-    switch (action.type) {
-      case 'tool':
-        this.setRazor(action.tool === 'razor');
-        return true;
-      case 'split':
-        splitSelection(state, onFrame(this.playhead, this.config.frameMs()), alone);
-        return true;
-      case 'splitAll':
-        cutAllTracks(state, onFrame(this.playhead, this.config.frameMs()));
-        return true;
-      case 'delete': {
-        const transition = state.selected.transition;
-        if (transition !== null) {
-          if (state.edit({ op: 'removeTransition', transition }).ok) state.select({});
-          return true;
-        }
-        if (this.keys.deleteSelected() || this.audio.deleteSelected()) return true;
-        const gap = state.selected.gap;
-        if (gap !== null) state.edit({ op: 'closeGap', track: gap.track, at: gap.start });
-        else deleteSelection(state, action.ripple, alone);
-        return true;
-      }
-      case 'toggleEnabled':
-        toggleEnabled(state, alone);
-        return true;
-      case 'nudge':
-        nudgeSelection(state, action.frames, alone);
-        return true;
-      case 'snap':
-        this.setSnap(!this.snap);
-        return true;
-      case 'link':
-        toggleLink(state);
-        return true;
-      case 'group': {
-        // The new group's name is typed at once.
-        const id = groupSelection(state);
-        if (id !== null) this.renaming.start(id);
-        return true;
-      }
-      case 'ungroup':
-        ungroupSelection(state);
-        return true;
-      case 'collapse':
-        toggleCollapse(state);
-        return true;
-      case 'zoom':
-        this.zoom(action.mode);
-        return true;
-      default:
-        return false;
-    }
+    return runAction(
+      {
+        state: this.config.state,
+        view: this.view,
+        playhead: this.playhead,
+        frameMs: () => this.config.frameMs(),
+        setRazor: (on) => this.setRazor(on),
+        toggleSnap: () => this.setSnap(!this.snap),
+        zoom: (mode) => this.zoom(mode),
+        deleteSelectedKeys: () => this.keys.deleteSelected() || this.audio.deleteSelected(),
+        startRenaming: (id) => this.renaming.start(id),
+      },
+      action,
+      alone,
+    );
   }
 
   destroy(): void {
