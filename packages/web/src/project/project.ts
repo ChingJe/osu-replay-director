@@ -47,7 +47,6 @@ import type {
 } from '@ord/core';
 import {
   buildEditTimeline,
-  DEFAULT_BACKGROUNDS,
   firstLooksOf,
   editTimelineProblem,
   fitTimelineToPlay,
