@@ -1,0 +1,299 @@
+// End-to-end check that every card clip owns its look: a split Results card has halves that can be
+// in different styles (the job has each half's own, the first half's picture does not change when
+// the second is restyled, the second's does), two cards of one kind selected together change style in
+// one step that one undo takes back, a card put in from the Media tab takes the look of the first
+// card of its kind, applying a layout preset gives every card of a kind the preset's look (times
+// unchanged, backgrounds from the new style, one step), and saving a layout preset takes the cards'
+// look from the clips. Screenshots of the inspector for one card clip and for two selected together
+// go to test-results/e2e.
+import type { Page } from 'playwright';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import {
+  BUILTIN_LAYOUT_PRESETS,
+  BUILTIN_STYLES,
+  applyBuiltinLayoutPreset,
+  checkExportJob,
+  sceneStyleTiming,
+} from '@ord/core';
+import type { ExportJob, ExportWork, IpcResult, SceneKind } from '@ord/core';
+import { cardClipsOf } from '@ord/core/edit';
+import type { EditTimeline, SceneClip } from '@ord/core/edit';
+import { launchApp } from './launch.ts';
+import type { LaunchedApp } from './launch.ts';
+import { layoutPresetNamed, savedProjectWhen } from './saved.ts';
+import type { SavedProject } from './saved.ts';
+import { saveShot } from './shots.ts';
+import { openAutoStudio } from './studio-elements.ts';
+import { selectClipAndShow } from './timeline-parts.ts';
+
+let launched: LaunchedApp;
+let page: Page;
+
+beforeAll(async () => {
+  launched = await launchApp(undefined, () => ({ ORD_TEST_EXPORT_WORKER: '1' }));
+  page = launched.page;
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await openAutoStudio(launched);
+}, 180_000);
+
+afterAll(async () => {
+  await launched?.close();
+});
+
+/** The cards of the saved project, by start time. */
+const cardsOf = (saved: SavedProject, scene?: SceneKind): SceneClip[] =>
+  cardClipsOf(saved.project.timeline)
+    .filter((card) => scene === undefined || card.scene === scene)
+    .sort((a, b) => a.start - b.start);
+
+/** The saved project once `check` takes it. */
+const savedWhen = (check: (saved: SavedProject) => boolean): Promise<SavedProject> =>
+  savedProjectWhen(page, check, { timeoutMs: 30_000 });
+
+/** The project as saved now. */
+const savedNow = (): Promise<SavedProject> => savedWhen(() => true);
+
+/** Calls a render window channel from the main process, as the render window would. */
+async function worker<T>(channel: string, request: Record<string, unknown>): Promise<T> {
+  const result = (await launched.app.evaluate(
+    (_electron, [name, body]) =>
+      (
+        globalThis as unknown as {
+          ordTestExportWorker: (channel: string, request: unknown) => Promise<unknown>;
+        }
+      ).ordTestExportWorker(name, body),
+    [channel, request] as const,
+  )) as IpcResult<T>;
+  if (!result.ok) throw new Error(`${channel}: ${result.error.code} ${result.error.message}`);
+  return result.value;
+}
+
+/** Queues an export of what the studio shows and returns the job the render window would get. */
+async function exportedJob(): Promise<ExportJob> {
+  await page.keyboard.press('Control+KeyE');
+  await page.waitForSelector('dialog[data-dialog="export"][open]');
+  await page.click('#export-start');
+  await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
+  const work = await worker<ExportWork | null>('exportWorker.next', {});
+  expect(work).not.toBeNull();
+  await worker('exportWorker.fail', { id: work!.id, message: 'Stopped by the test.' });
+  return work!.job;
+}
+
+/** Selects the card clip `id`, with the playhead inside it. */
+async function showCard(id: string): Promise<void> {
+  await selectClipAndShow(page, `[data-clip="${id}"]`);
+  await page.waitForSelector('[data-studio="style-picker"]');
+}
+
+/** The monitor's picture hash once it is exact. */
+async function monitorHash(): Promise<string> {
+  await page.waitForFunction(() => window.__ordTestPreview?.snapshot().exact === true, undefined, {
+    timeout: 30_000,
+  });
+  return (await page.evaluate(() => window.__ordTestPreview!.snapshot().hash))!;
+}
+
+/** The picture of the card clip `id` at 40% of its length (the same time while the clip is not moved). */
+async function pictureOf(id: string): Promise<string> {
+  await showCard(id);
+  return monitorHash();
+}
+
+/** Chooses `styleId` in the style picker of the selection. */
+async function pickStyle(styleId: string): Promise<void> {
+  await page.click(`[data-studio="style-picker"] [data-style="${styleId}"]`);
+  await page.waitForSelector(
+    `[data-studio="style-picker"] [data-style="${styleId}"][aria-pressed="true"]`,
+  );
+}
+
+/** Puts a card of the Media tab's Project section on the time line (the row's Add button). */
+async function addFromMedia(item: string): Promise<void> {
+  await page.click('[data-tab="media"]');
+  await page.waitForSelector('[data-bin="media-project"]');
+  await page.hover(`[data-project="${item}"]`);
+  await page.click(`[data-project="${item}"] [data-project-add]`);
+}
+
+describe('a card clip owns its look', () => {
+  let firstHalf = '';
+  let secondHalf = '';
+
+  it('splits the results card; restyling the second half leaves the first half’s picture alone', async () => {
+    await showCard('results');
+    await saveShot(page, 'card-looks-one-card');
+    await page.keyboard.press('Control+KeyK');
+    const split = await savedWhen((saved) => cardsOf(saved, 'results').length === 2);
+    [firstHalf, secondHalf] = cardsOf(split, 'results').map((card) => card.id) as [string, string];
+    const [a, b] = cardsOf(split, 'results');
+    // Each half has its own copy of the look, whatever the other looks like later.
+    expect(a!.styleId).toBe(b!.styleId);
+    expect(a!.options).toEqual(b!.options);
+    const firstBefore = await pictureOf(firstHalf);
+    const secondBefore = await pictureOf(secondHalf);
+    await pickStyle('builtin:results.block');
+    const saved = await savedWhen(
+      (now) => cardsOf(now, 'results')[1]?.styleId.endsWith('block') === true,
+    );
+    expect(cardsOf(saved, 'results').map((card) => card.styleId)).toEqual([
+      'builtin:results.arc',
+      'builtin:results.block',
+    ]);
+    // The first half is drawn as before; the second is not.
+    expect(await pictureOf(firstHalf)).toBe(firstBefore);
+    expect(await pictureOf(secondHalf)).not.toBe(secondBefore);
+    // The job carries the look of each half, resolved, and passes the checks of a job.
+    const job = await exportedJob();
+    expect(checkExportJob(job)).toBeNull();
+    const exported = cardClipsOf(job.timeline).filter((card) => card.scene === 'results');
+    expect(exported.map((card) => [card.id, card.styleId])).toEqual([
+      [firstHalf, 'builtin:results.arc'],
+      [secondHalf, 'builtin:results.block'],
+    ]);
+    expect(job.look).not.toHaveProperty('scenes');
+  });
+
+  it('changes the style of two cards of one kind in one step, and one undo restores both', async () => {
+    // A third results card from the Media tab: it takes the look of the first (Arc).
+    await showCard(firstHalf);
+    await addFromMedia('results');
+    const placed = await savedWhen((saved) => cardsOf(saved, 'results').length === 3);
+    const added = cardsOf(placed, 'results').find(
+      (card) => card.id !== firstHalf && card.id !== secondHalf,
+    )!;
+    expect(added.styleId).toBe('builtin:results.arc');
+    // Select the first half and the new card together: no tile is lit when styles differ, here
+    // both are Arc, so one is.
+    await page.click(`[data-clip="${firstHalf}"]`);
+    await page.locator(`[data-clip="${added.id}"]`).click({ modifiers: ['Control'] });
+    await page.waitForSelector('[data-studio="style-picker"]');
+    expect(await page.textContent('[data-studio="inspector"]')).toContain('2 items');
+    await saveShot(page, 'card-looks-two-cards');
+    const before = JSON.stringify(cardsOf(placed, 'results'));
+    await pickStyle('builtin:results.hairline');
+    const changed = await savedWhen((saved) =>
+      cardsOf(saved, 'results').some(
+        (card) => card.id === added.id && card.styleId.endsWith('hairline'),
+      ),
+    );
+    expect(
+      Object.fromEntries(cardsOf(changed, 'results').map((card) => [card.id, card.styleId])),
+    ).toEqual({
+      [firstHalf]: 'builtin:results.hairline',
+      [secondHalf]: 'builtin:results.block',
+      [added.id]: 'builtin:results.hairline',
+    });
+    await page.keyboard.press('Control+KeyZ');
+    const undone = await savedWhen((saved) => JSON.stringify(cardsOf(saved, 'results')) === before);
+    expect(
+      Object.fromEntries(cardsOf(undone, 'results').map((card) => [card.id, card.styleId])),
+    ).toEqual({
+      [firstHalf]: 'builtin:results.arc',
+      [secondHalf]: 'builtin:results.block',
+      [added.id]: 'builtin:results.arc',
+    });
+  });
+
+  it('puts a card from the Media tab in the look of the first card of its kind', async () => {
+    await showCard('player-card');
+    await pickStyle('builtin:playerCard.block');
+    const restyled = await savedWhen(
+      (saved) => cardsOf(saved, 'playerCard')[0]?.styleId.endsWith('block') === true,
+    );
+    const kept = restyled.project.scenes as Record<string, { styleId: string }>;
+    await addFromMedia('playerCard');
+    const placed = await savedWhen((saved) => cardsOf(saved, 'playerCard').length === 2);
+    const [first, second] = cardsOf(placed, 'playerCard');
+    expect(first!.id).toBe('player-card');
+    expect(second!.styleId).toBe('builtin:playerCard.block');
+    expect(second!.options).toEqual(first!.options);
+    // The look kept for new cards is not touched by it (it changes when a layout preset is
+    // applied or saved).
+    expect((placed.project.scenes as Record<string, { styleId: string }>).playerCard).toEqual(
+      kept.playerCard,
+    );
+  });
+
+  it('gives every card of a kind the look of a layout preset when it is applied, in one step', async () => {
+    const showcase = BUILTIN_LAYOUT_PRESETS.find((entry) => entry.id === 'builtin:showcase')!;
+    const scenes = applyBuiltinLayoutPreset(showcase, BUILTIN_STYLES).scenes;
+    const before = await savedNow();
+    const timesBefore = Object.fromEntries(
+      cardsOf(before).map((card) => [card.id, [card.start, card.duration, card.inPoint]]),
+    );
+    await page.click('[data-tab="layouts"]');
+    await page.click('[data-layout-preset="builtin:showcase"]');
+    await page.waitForSelector('[data-layout-preset="builtin:showcase"][aria-pressed="true"]');
+    const applied = await savedWhen((saved) => saved.project.layoutPresetId === 'builtin:showcase');
+    for (const card of cardsOf(applied)) {
+      expect(card.styleId, card.id).toBe(scenes[card.scene].styleId);
+    }
+    // Times and cuts stay where they were.
+    expect(
+      Object.fromEntries(
+        cardsOf(applied).map((card) => [card.id, [card.start, card.duration, card.inPoint]]),
+      ),
+    ).toEqual(timesBefore);
+    // The background under each card is what its new style starts with.
+    const timeline = applied.project.timeline as EditTimeline;
+    const pictures = timeline.video.find((track) => track.id === 'background')!.clips;
+    for (const card of cardsOf(applied)) {
+      const own = pictures.find(
+        (clip) =>
+          clip.kind === 'background' &&
+          Math.abs(clip.start - card.start) < 1 &&
+          Math.abs(clip.duration - card.duration) < 1,
+      );
+      const wanted = sceneStyleTiming(card.styleId, [])!.background;
+      expect(own, card.id).toMatchObject({ dim: wanted.dim, blur: wanted.blur });
+    }
+    // One step: an undo gives back the cards' looks and everything else.
+    await page.keyboard.press('Control+KeyZ');
+    const undone = await savedWhen((saved) => saved.project.layoutPresetId !== 'builtin:showcase');
+    expect(JSON.stringify(cardsOf(undone))).toBe(JSON.stringify(cardsOf(before)));
+    expect(JSON.stringify(undone.project.scenes)).toBe(JSON.stringify(before.project.scenes));
+  });
+
+  it('saves the cards’ look in a layout preset, which then shows no change', async () => {
+    // Showcase again (a redo), so that every card of a kind has one look.
+    await page.keyboard.press('Control+Shift+KeyZ');
+    await savedWhen((saved) => saved.project.layoutPresetId === 'builtin:showcase');
+    const showcase = BUILTIN_LAYOUT_PRESETS.find((entry) => entry.id === 'builtin:showcase')!;
+    const scenes = applyBuiltinLayoutPreset(showcase, BUILTIN_STYLES).scenes;
+    const wanted =
+      scenes.playerCard.styleId === 'builtin:playerCard.hairline'
+        ? 'builtin:playerCard.arcade'
+        : 'builtin:playerCard.hairline';
+    // Both player cards together, to another style.
+    const players = cardsOf(await savedNow(), 'playerCard');
+    await page.click(`[data-clip="${players[0]!.id}"]`);
+    await page.locator(`[data-clip="${players[1]!.id}"]`).click({ modifiers: ['Control'] });
+    await page.waitForSelector('[data-studio="style-picker"]');
+    await pickStyle(wanted);
+    await savedWhen((saved) =>
+      cardsOf(saved, 'playerCard').every((card) => card.styleId === wanted),
+    );
+    await page.click('[data-tab="layouts"]');
+    await page.click('[data-studio="save-layout-preset"]');
+    await page.waitForSelector('dialog[data-dialog="layout-preset-save"][open]');
+    await page.fill('[data-field="layout-preset-name"]', 'Cards look');
+    await page.click('dialog[data-dialog="layout-preset-save"] [data-action="confirm"]');
+    await page.waitForSelector('dialog[data-dialog="layout-preset-save"]', { state: 'detached' });
+    const stored = await layoutPresetNamed(page, 'Cards look');
+    expect(stored.layoutPreset.parts.scenes!.playerCard.styleId).toBe(wanted);
+    expect(stored.layoutPreset.parts.scenes!.results.styleId).toBe(scenes.results.styleId);
+    await page.waitForSelector(
+      `[data-layout-preset="layoutPreset:${stored.id}"][aria-pressed="true"]`,
+    );
+    // The project follows what was saved: the look of new cards is the saved one, and the
+    // Layouts tab shows nothing changed.
+    const saved = await savedWhen(
+      (now) => now.project.layoutPresetId === `layoutPreset:${stored.id}`,
+    );
+    expect((saved.project.scenes as Record<string, { styleId: string }>).playerCard!.styleId).toBe(
+      wanted,
+    );
+    expect(await page.locator('[data-studio="status"] .studio-edited').count()).toBe(0);
+  });
+});
