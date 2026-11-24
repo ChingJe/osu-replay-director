@@ -574,9 +574,15 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
     await clip.click({ button: 'right' });
     await page.waitForSelector('[role="menu"] [data-item="ripple"]');
     await settle(['[role="menu"]']);
+    // Without the status line under the time line, which still names the last edit.
+    const status = (await page.locator('[data-studio="status"]').boundingBox())!;
+    const shown = await boxOf(
+      page.locator('[data-studio="timeline"]'),
+      page.locator('[role="menu"]'),
+    );
     await save('timeline-clip-menu', {
-      target: await boxOf(page.locator('[data-studio="timeline"]'), page.locator('[role="menu"]')),
-      margin: 6,
+      target: { ...shown, height: Math.min(shown.height, status.y - shown.y) },
+      margin: 0,
     });
     await page.keyboard.press('Escape');
     await page.waitForSelector('[role="menu"]', { state: 'detached' });
@@ -697,11 +703,17 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
       if (!pressed) break;
       await sleep(300);
     }
+    // Lower tracks, so that the video's sound tracks fit under it.
+    await page.click('button[aria-label="More tools"]');
+    await page.click('[role="menu"] [data-item="track-height"]');
     const ruler = await rulerBox(page);
     await page.mouse.click(ruler.x + 2, ruler.y + ruler.height / 2);
     await putRowOnTimeline(page, 'screen-recording');
     await placed().first().waitFor();
     await calm();
+    await page.evaluate(() => {
+      document.querySelector('[data-studio="timeline-scroll"]')!.scrollTop = 0;
+    });
     await settle(['[data-studio="timeline"]']);
     await save('media-on-timeline', {
       target: page.locator('[data-studio="timeline"]'),
@@ -713,6 +725,9 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
     await placed().first().click({ button: 'right' });
     await page.click('[role="menu"] [data-item="speed"]');
     await page.waitForSelector('dialog[data-dialog="clip-speed"][open]');
+    // Half as fast: the duration follows the speed.
+    await page.fill('dialog[data-dialog="clip-speed"] [data-field="Speed"]', '50');
+    await page.keyboard.press('Tab');
     await settle(['dialog[data-dialog="clip-speed"]']);
     await save('timeline-speed', {
       target: page.locator('dialog[data-dialog="clip-speed"]'),
