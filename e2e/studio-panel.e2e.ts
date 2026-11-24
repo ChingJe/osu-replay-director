@@ -12,6 +12,7 @@ import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeGif, solidPng } from '../test-support/images.ts';
 import { toneWav } from '../test-support/sounds.ts';
+import { waitForInspector } from './inspector.ts';
 import { dragField, largestPerPixel } from './field-drag.ts';
 import { addFileThroughPanel, putRowOnTimeline } from './media-panel.ts';
 import { answerImportDialog, launchApp } from './launch.ts';
@@ -120,6 +121,7 @@ describe('the property panel', () => {
 
   it('shows a clip with its transform, and drags a field without a jump, as one step', async () => {
     await page.locator('[data-clip="playfield-1"]').first().click();
+    await waitForInspector(page);
     await page.waitForSelector('[data-field="prop-scale"]');
     expect(await page.textContent('.studio-insp__kind')).toBe('Video clip');
     const text = await page.textContent('[data-studio="inspector"]');
@@ -240,6 +242,7 @@ describe('the property panel', () => {
     await page.mouse.click(await xOfTime(page, 2500), ruler.y + ruler.height / 2);
     await shot('monitor-card-over-background');
     await page.locator('[data-clip="background-gameplay"]').first().click();
+    await waitForInspector(page);
     await page.waitForSelector('[data-field="background-dim"]');
     expect(await page.inputValue('[data-field="background-dim"]')).toBe('70');
     expect(await page.inputValue('[data-field="background-blur"]')).toBe('0');
@@ -273,6 +276,7 @@ describe('the property panel', () => {
     );
     // The play's clip is selected again, as the tests before left it.
     await page.locator('[data-clip="playfield-1"]').click();
+    await waitForInspector(page);
   });
 
   it('shows a HUD clip with the range of the replay it reads as text and shows the result instead', async () => {
@@ -357,6 +361,7 @@ describe('the property panel', () => {
     await page.keyboard.press('Control+KeyZ');
     await savedWhen(page, (t) => clipsOf(t, 'score').length === 1);
     await page.locator('[data-clip="playfield-1"]').click();
+    await waitForInspector(page);
   });
 });
 
@@ -379,6 +384,7 @@ describe('the library', () => {
     expect(await page.textContent('[data-media] .studio-media__detail')).toContain('1.5 s');
     // Its panel: gain, fades and the file.
     await page.locator(`[data-clip="${clip.id}"]`).first().click();
+    await waitForInspector(page);
     await page.waitForSelector('[data-field="clip-gain"]');
     expect(await page.textContent('[data-file="name"]')).toBe('tone.wav');
     const gain = await dragField(page, field('clip-gain'), [4, 24]);
@@ -401,6 +407,7 @@ describe('the library', () => {
       .flatMap((track) => track.clips)
       .find((clip) => clip.kind === 'element' && clip.type === 'image')!;
     await page.locator(`[data-clip="${made.id}"]`).first().click();
+    await waitForInspector(page);
     await page.waitForSelector('[data-studio="replace-file"]');
     expect(await page.textContent('[data-file="name"]')).toBe('banner.png');
     await shot('panel-element-clip');
@@ -518,6 +525,7 @@ describe('a file that is gone', () => {
       .flatMap((track) => track.clips)
       .find((clip): clip is ElementClip => clip.kind === 'element' && clip.type === 'image')!;
     await page.locator(`[data-clip="${made.id}"]`).first().click();
+    await waitForInspector(page);
     // The playhead on the clip (a picture put on the timeline lasts 5 s from where it was put).
     const ruler = await rulerBox(page);
     await page.mouse.click(await xOfTime(page, made.start + 500), ruler.y + ruler.height / 2);

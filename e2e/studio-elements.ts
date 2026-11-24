@@ -15,6 +15,7 @@ import type { ImportedPlay } from './export-run.ts';
 import { addFileThroughPanel, putRowOnTimeline } from './media-panel.ts';
 import { waitForPlayback } from './player.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
+import { waitForInspector } from './inspector.ts';
 import { savedProject, savedProjectWhen } from './saved.ts';
 import { rulerBox, xOfTime } from './timeline-parts.ts';
 
@@ -137,7 +138,10 @@ export async function addElement(page: Page, type: 'text'): Promise<string> {
   const known = await elementClipIds(page);
   await page.click('[data-tab="elements"]');
   await page.dblclick(`[data-add-custom="${type}"]`);
-  return (await newElementClip(page, known, type)).id;
+  const { id } = await newElementClip(page, known, type);
+  // The new clip is selected: its panel is drawn on the next frame.
+  await waitForInspector(page, [id]);
+  return id;
 }
 
 /**
@@ -233,6 +237,7 @@ export async function choosePicture(
  */
 export async function placeElement(page: Page, id: string, x: number, y: number): Promise<void> {
   const [kx, ky] = (await savedElementClip(page, id)).transform.position.value;
+  await waitForInspector(page);
   await page.evaluate(
     ([x, y, kx, ky]) => {
       const shown = (field: string): number =>
@@ -282,6 +287,7 @@ export async function placeClipBox(
     Math.round(box.x + box.width / 2 - (rect.x + rect.width / 2)),
     Math.round(box.y + box.height / 2 - (rect.y + rect.height / 2)),
   ] as const;
+  await waitForInspector(page);
   await page.evaluate(
     ([percent, x, y]) => {
       for (const [field, value] of [
@@ -360,6 +366,8 @@ export async function clickClip(page: Page, id: string): Promise<void> {
     );
   }
   await clip.click();
+  // The inspector is drawn on the next frame: until then it is the previous selection's.
+  await waitForInspector(page);
 }
 
 /**
@@ -368,6 +376,7 @@ export async function clickClip(page: Page, id: string): Promise<void> {
  */
 export async function selectClip(page: Page, id: string): Promise<void> {
   await clickClip(page, id);
+  await waitForInspector(page);
   await page.waitForSelector('[data-studio="inspector"] [data-field="prop-opacity"]');
 }
 

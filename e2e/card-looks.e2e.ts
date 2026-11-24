@@ -18,6 +18,7 @@ import {
 import type { ExportJob, ExportWork, IpcResult, SceneKind } from '@ord/core';
 import { cardClipsOf } from '@ord/core/edit';
 import type { EditTimeline, SceneClip } from '@ord/core/edit';
+import { waitForInspector } from './inspector.ts';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { layoutPresetNamed, savedProjectWhen } from './saved.ts';
@@ -168,6 +169,7 @@ describe('a card clip owns its look', () => {
     // Alt picks the one clip (a click on a card selects what is linked to it too).
     await page.locator(`[data-clip="${firstHalf}"]`).click({ modifiers: ['Alt'] });
     await page.locator(`[data-clip="${added.id}"]`).click({ modifiers: ['Control', 'Alt'] });
+    await waitForInspector(page);
     await page.waitForSelector('[data-studio="style-picker"]');
     expect(await page.textContent('[data-studio="inspector"]')).toContain('2 items');
     await saveShot(page, 'card-looks-two-cards');
@@ -275,6 +277,7 @@ describe('a card clip owns its look', () => {
     const players = cardsOf(await savedNow(), 'playerCard');
     await page.locator(`[data-clip="${players[0]!.id}"]`).click({ modifiers: ['Alt'] });
     await page.locator(`[data-clip="${players[1]!.id}"]`).click({ modifiers: ['Control', 'Alt'] });
+    await waitForInspector(page);
     await page.waitForSelector('[data-studio="style-picker"]');
     await pickStyle(wanted);
     await savedWhen((saved) =>

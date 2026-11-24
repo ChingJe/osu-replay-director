@@ -1,0 +1,81 @@
+// Helpers of the end-to-end tests that read or edit the studio's inspector.
+//
+// The studio draws its panels on the frame after a change, so for a moment after a selection
+// changes the inspector on the page is still the previous selection's: its fields are there, but
+// an edit made to them reaches the clip that was selected before. The inspector marks itself
+// `data-stale` from the change to the frame that draws it, and `data-shows` names what it was
+// drawn for. A test that selects something and then touches an inspector field waits here first.
+import type { Page } from 'playwright';
+
+const INSPECTOR = '[data-studio="inspector"]';
+
+/**
+ * Waits until the inspector is drawn for the studio's current selection. With `shows` it also
+ * checks what it was drawn for (and that there is an inspector): the ids of the selected clips (in selection order), or one of
+ * `project`, `tracks`, `gap`, `transition`. A clip that is linked is selected with its link, so
+ * its panel's `data-shows` lists every member.
+ */
+export async function waitForInspector(
+  page: Page,
+  shows?: string | readonly string[],
+): Promise<void> {
+  const want = shows === undefined ? null : typeof shows === 'string' ? shows : shows.join(',');
+  await page.waitForFunction(
+    ([selector, expected]) => {
+      const body = document.querySelector(selector as string);
+      // Without an inspector on the page (another screen) there is nothing to wait for.
+      if (body === null) return expected === null;
+      if (body.hasAttribute('data-stale')) return false;
+      return expected === null || body.getAttribute('data-shows') === expected;
+    },
+    [INSPECTOR, want] as const,
+  );
+}
+
+/**
+ * Sets the inspector's number field `name` to `value` the way a typed entry does (the field's
+ * value is set and it commits), after the inspector shows the current selection.
+ */
+export async function setInspectorField(
+  page: Page,
+  name: string,
+  value: number | string,
+): Promise<void> {
+  await waitForInspector(page);
+  await page.evaluate(
+    ([field, text]) => {
+      const input = document.querySelector<HTMLInputElement>(
+        `[data-studio="inspector"] [data-field="${field}"]`,
+      );
+      if (input === null) throw new Error(`The inspector has no field ${field}`);
+      input.value = text;
+      input.dispatchEvent(new Event('change'));
+    },
+    [name, String(value)] as const,
+  );
+}
+
+/**
+ * Delays the frame the studio draws its panels on by `ms`, as a slow machine does: a test that
+ * edits the inspector right after a selection change then meets the previous panel unless it
+ * waits for it (`waitForInspector`). Only the studio's own callback is delayed (it is found by
+ * what it calls), so `nextFrames` and the page's other frames keep their pace. `0` puts the
+ * page's own `requestAnimationFrame` back.
+ */
+export async function delayStudioFrames(page: Page, ms: number): Promise<void> {
+  await page.evaluate((delay) => {
+    const holder = window as unknown as { __realRaf?: typeof requestAnimationFrame };
+    holder.__realRaf ??= window.requestAnimationFrame.bind(window);
+    const real = holder.__realRaf;
+    if (delay === 0) {
+      window.requestAnimationFrame = real;
+      return;
+    }
+    window.requestAnimationFrame = (callback) =>
+      real((time) => {
+        if (callback.toString().includes('updateStatus')) {
+          setTimeout(() => callback(time), delay);
+        } else callback(time);
+      });
+  }, ms);
+}

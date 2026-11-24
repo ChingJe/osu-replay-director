@@ -6,6 +6,7 @@
 import type { EditTimeline } from '@ord/core/edit';
 import type { Locator, Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { waitForInspector } from './inspector.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForPreview } from './preview-rig.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
@@ -201,6 +202,7 @@ describe('dropping a transition', () => {
       });
       expect(trackOf(timeline, 'cards').transitions).toHaveLength(5);
       // It is selected: the Inspector shows it.
+      await waitForInspector(page, 'transition');
       await page.waitForSelector('[data-select="transition-kind"]');
       expect(await page.locator('[data-studio="inspector"] .studio-insp__kind').textContent()).toBe(
         'Cross Dissolve',

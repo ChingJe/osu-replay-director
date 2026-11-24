@@ -19,6 +19,7 @@ import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { makePng } from '../test-support/images.ts';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
+import { waitForInspector, setInspectorField } from './inspector.ts';
 import { nextFrames, waitForStableLayout } from './layout.ts';
 import { addElement, addMediaElement, openAutoStudio, placeElement } from './studio-elements.ts';
 import { makeVideo } from './test-videos.ts';
@@ -503,17 +504,8 @@ describeWithFfmpeg('picking and dragging on the monitor', () => {
     await expect.poll(selected).toEqual([webcam]);
     // The monitor outlines a pick at once, but the inspector is drawn on the next frame: until
     // then its fields are the previous selection's (the play's), and an edit would reach that.
-    await nextFrames(page);
-    const setField = (name: string, value: number) =>
-      page.evaluate(
-        ([field, number]) => {
-          const input = document.querySelector(`[data-field="${field}"]`) as HTMLInputElement;
-          input.value = String(number);
-          input.dispatchEvent(new Event('change'));
-        },
-        [name, value] as const,
-      );
-    await page.waitForSelector('[data-field="prop-scale"]');
+    await waitForInspector(page, [webcam]);
+    const setField = (name: string, value: number) => setInspectorField(page, name, value);
     // Scaled 150 % and turned 20° (the fields are in percent and degrees).
     await setField('prop-scale', 150);
     await setField('prop-rotation', 20);
@@ -570,6 +562,7 @@ describeWithFfmpeg('picking and dragging on the monitor', () => {
     // The webcam was moved by the drags before: it is selected on the timeline.
     await page.locator(`[data-clip="${webcam}"]`).click();
     await expect.poll(selected).toEqual([webcam]);
+    await waitForInspector(page, [webcam]);
     await page.waitForSelector('[data-prop="position"] [data-act="prop-key-toggle"]');
     await page.click('[data-prop="position"] [data-act="prop-key-toggle"]');
     await expect
@@ -767,13 +760,9 @@ describeWithFfmpeg('picking and dragging on the monitor', () => {
     // monitor.
     await page.locator(`[data-clip="${webcam}"]`).click();
     await expect.poll(selected).toEqual([webcam]);
-    await page.waitForSelector('[data-field="prop-position-y"]');
-    await page.evaluate(() => {
-      const input = document.querySelector('[data-field="prop-position-y"]') as HTMLInputElement;
-      // The field shows where the box's top edge is: the top of the picture.
-      input.value = String(0);
-      input.dispatchEvent(new Event('change'));
-    });
+    await waitForInspector(page, [webcam]);
+    // The field shows where the box's top edge is: the top of the picture.
+    await setInspectorField(page, 'prop-position-y', 0);
     // The webcam has keyframes by now: the field's value is the position at the playhead.
     await expect
       .poll(async () => Number(await page.inputValue('[data-field="prop-position-y"]')))

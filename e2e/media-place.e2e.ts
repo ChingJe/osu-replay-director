@@ -20,6 +20,7 @@ import type {
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { LOCAL_DIR, LOCAL_FILES, describeWithLocalData } from '../test-support/local-data.ts';
+import { waitForInspector } from './inspector.ts';
 import { invoke, launchApp, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { addFileThroughPanel, putRowOnTimeline } from './media-panel.ts';
@@ -216,12 +217,14 @@ describeWithLocalData(
       expect(before.sounds).toEqual([false, false]);
       // The picture's Loop (an option of the element) carries to both of its sounds.
       await page.locator(`[data-clip="${video.id}"]`).click();
+      await waitForInspector(page);
       await switchOf('option-loop').click();
       await waitFor({ option: true, sounds: [true, true] });
       // A sound linked to a picture carries its Loop to the picture and to every other sound of the video.
       const first = sounds[0]!.clip.id;
       await page.locator(`[data-clip="${first}"]`).scrollIntoViewIfNeeded();
       await page.locator(`[data-clip="${first}"]`).click();
+      await waitForInspector(page);
       await switchOf('clip-loop').click();
       await waitFor({ option: false, sounds: [false, false] });
       await shot('loop-linked');

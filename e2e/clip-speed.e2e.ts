@@ -20,6 +20,7 @@ import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
+import { waitForInspector } from './inspector.ts';
 import { dragField } from './field-drag.ts';
 import { runExport } from './export-run.ts';
 import { answerImportDialog, invoke, launchApp } from './launch.ts';
@@ -386,6 +387,7 @@ describeWithFfmpeg('the clip speed', () => {
     });
     await page.locator(`.tl-clip[data-clip="${first!.id}"]`).click();
     const field = page.locator('[data-field="clip-speed"]');
+    await waitForInspector(page);
     await field.waitFor();
     await dragField(page, field, [-20, -40, -80, -120]);
     await page

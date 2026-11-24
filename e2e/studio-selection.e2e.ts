@@ -6,6 +6,7 @@
 // Screenshots go to test-results/e2e.
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { waitForInspector } from './inspector.ts';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
@@ -53,6 +54,7 @@ async function inspectorShowsSelection(): Promise<void> {
 async function selectClip(): Promise<void> {
   await page.locator('[data-lane="cards"] [data-kind="scene"]').first().click();
   await inspectorShowsSelection();
+  await waitForInspector(page);
 }
 
 async function shot(name: string): Promise<void> {

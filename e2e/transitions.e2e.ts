@@ -8,6 +8,7 @@ import path from 'node:path';
 import type { EditTimeline, VideoTrack } from '@ord/core/edit';
 import type { Locator, Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { waitForInspector } from './inspector.ts';
 import { screenshotDir, until } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import {
@@ -57,6 +58,8 @@ async function pressBlock(block: Locator): Promise<void> {
   });
   expect(point, 'a part of the block that is not under a trim handle').not.toBeNull();
   await page.mouse.click(point!.x, point!.y);
+  // The block is selected: the inspector shows it from the next frame.
+  await waitForInspector(page);
 }
 
 /** Opens the play in the studio with the marks In at `from` and Out at `from + span`. */

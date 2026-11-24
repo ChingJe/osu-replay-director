@@ -2,6 +2,7 @@
 // play, the video times of the lanes in pixels, and a drag with the mouse.
 import type { EditTimeline } from '@ord/core/edit';
 import type { Page } from 'playwright';
+import { waitForInspector } from './inspector.ts';
 import { savedProject, savedProjectWhen } from './saved.ts';
 import { until } from './launch.ts';
 
@@ -50,6 +51,7 @@ export async function xOfTime(page: Page, ms: number): Promise<number> {
  */
 export async function selectClipAndShow(page: Page, selector: string): Promise<void> {
   await page.click(selector);
+  await waitForInspector(page);
   const clip = (await page.locator(selector).first().boundingBox())!;
   const ruler = await rulerBox(page);
   await page.mouse.click(clip.x + clip.width * 0.4, ruler.y + ruler.height / 2);

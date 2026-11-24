@@ -6,9 +6,11 @@
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { allowPointerLock, dragField, fieldCentre, largestPerPixel } from './field-drag.ts';
+import { delayStudioFrames, setInspectorField, waitForInspector } from './inspector.ts';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
-import { addElement, openAutoStudio, savedElementClip } from './studio-elements.ts';
+import { addElement, clickClip, openAutoStudio, savedElementClip } from './studio-elements.ts';
+import { savedTimeline } from './timeline-parts.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -145,5 +147,28 @@ describe('dragging a number field', () => {
 
     await expect.poll(async () => (await savedRect()).x).toBe(123);
     expect(await x.inputValue()).toBe('123');
+  });
+});
+
+describe('a field edited right after the selection changed', () => {
+  it('reaches the new selection when the studio draws its panels late', async () => {
+    const scaleOf = async (clipId: string): Promise<number> => {
+      const clip = (await savedTimeline(page)).video
+        .flatMap((track) => track.clips)
+        .find((entry) => entry.id === clipId)!;
+      return clip.transform.scale.value;
+    };
+    await delayStudioFrames(page, 300);
+    try {
+      // The text clip is selected: its panel is on the page while the play is clicked.
+      await waitForInspector(page, [id]);
+      await clickClip(page, 'playfield-1');
+      await waitForInspector(page, ['playfield-1']);
+      await setInspectorField(page, 'prop-scale', 150);
+      await expect.poll(() => scaleOf('playfield-1')).toBe(1.5);
+      expect(await scaleOf(id)).toBe(1);
+    } finally {
+      await delayStudioFrames(page, 0);
+    }
   });
 });

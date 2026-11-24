@@ -14,6 +14,7 @@ import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
+import { waitForInspector } from './inspector.ts';
 import { answerImportDialog, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
@@ -251,6 +252,7 @@ describeWithFfmpeg('a layout preset saved with a video', () => {
     };
     // The playhead is where the play is, so that the inspector shows the clip's fields.
     await page.click(`[data-clip="${play.id}"]`);
+    await waitForInspector(page);
     await page.waitForSelector('[data-field="prop-scale"]');
     await page.click('[data-player="studio"]');
     await page.waitForSelector('.playback:not([data-studio])');
@@ -259,6 +261,7 @@ describeWithFfmpeg('a layout preset saved with a video', () => {
     await page.keyboard.press('KeyE');
     await page.waitForSelector('.playback[data-studio]');
     await page.click(`[data-clip="${play.id}"]`);
+    await waitForInspector(page);
     await page.waitForSelector('[data-field="prop-scale"]');
     await field('prop-scale', 50);
     await field('prop-position-x', 200);

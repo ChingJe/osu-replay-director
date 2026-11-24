@@ -8,6 +8,7 @@ import type { AudioClip, EditTimeline, PlayfieldClip, VideoClip } from '@ord/cor
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
+import { waitForInspector } from './inspector.ts';
 import type { LaunchedApp } from './launch.ts';
 import {
   comparePreviewWithExport,
@@ -124,6 +125,7 @@ describe('the fade handles of a playfield clip', () => {
     const box = (await node.boundingBox())!;
     await node.click({ position: { x: Math.min(60, box.width / 2), y: box.height / 2 } });
     // A play has a Picture section and a Sound section, and the switch that links the two.
+    await waitForInspector(page);
     await page.waitForSelector('[data-field="clip-fade-in"]');
     const sections = await page.locator('.studio-sec').allTextContents();
     expect(sections).toEqual(expect.arrayContaining(['Picture', 'Sound']));

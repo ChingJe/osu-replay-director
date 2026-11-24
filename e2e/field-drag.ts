@@ -1,5 +1,6 @@
 // Helpers of the end-to-end tests that drag the studio's number fields with the mouse.
 import type { Locator, Page } from 'playwright';
+import { waitForInspector } from './inspector.ts';
 
 /** What a drag of a field showed: the field's value after each mouse move, and the pointer's travel. */
 export interface FieldDrag {
@@ -79,6 +80,8 @@ export async function dragField(
   moves: readonly number[],
   keys: readonly ('Shift' | 'Alt' | 'Control')[] = [],
 ): Promise<FieldDrag> {
+  // A field of the inspector is the current selection's only once the inspector is drawn for it.
+  await waitForInspector(page);
   await field.waitFor({ state: 'visible' });
   await allowPointerLock(page, false);
   const { x, y } = await pointOnField(page, field);
