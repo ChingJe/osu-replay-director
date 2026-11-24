@@ -118,7 +118,7 @@ export interface StudioParts {
   readonly lifetime: AbortController;
 }
 
-/** The top bar's button that opens and closes the studio. */
+/** The button, in the player's bottom-right transport row, that opens and closes the studio. */
 function studioButton(toggle: () => void): HTMLButtonElement {
   const button = el(
     'button',

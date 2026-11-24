@@ -661,7 +661,7 @@ describe('the settings screen', () => {
     await page.click('[data-action="conflict-keep"]');
     await page.waitForSelector('[data-field="shortcut-conflicts"]');
     expect(await page.textContent('[data-field="shortcut-conflicts"]')).toContain(
-      'J is used by “Play / pause” and “Studio on / off (back to the player view)”',
+      'J is used by “Play / pause” and “Edit video on / off (back to the player view)”',
     );
     expect(await page.$$eval('.setting-key.is-conflict', (keys) => keys.length)).toBe(2);
     await shot('settings-shortcuts.png');
