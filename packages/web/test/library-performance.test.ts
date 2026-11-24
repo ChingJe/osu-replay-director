@@ -11,6 +11,7 @@ import { DEFAULT_REPLAY_SORT, queryBeatmaps, queryReplays } from '../src/library
 import type { BeatmapSort } from '../src/library/query.ts';
 import { filterFromSearch, parseSearch } from '../src/library/search-syntax.ts';
 import { difficulty, md5, replay } from './library-fixtures.ts';
+import { random } from '../../../test-support/random.ts';
 
 const NOW = Date.UTC(2026, 9, 22);
 const SET_COUNT = 3000;
@@ -18,15 +19,6 @@ const REPLAY_COUNT = 1500;
 const WORDS = ['blue', 'zenith', 'camellia', 'freedom', 'dive', 'night', 'sky', 'dream', 'ghost'];
 const VERSIONS = ['Easy', 'Normal', 'Hard', 'Insane', 'Extra', 'Expert'];
 const SOURCES = ['stable', 'lazer', 'imported'] as const;
-
-/** A deterministic pseudo-random sequence in [0, 1). */
-function random(seed: number): () => number {
-  let state = seed;
-  return () => {
-    state = (Math.imul(state, 1_664_525) + 1_013_904_223) >>> 0;
-    return state / 2 ** 32;
-  };
-}
 
 function library(): { sets: BeatmapSetInfo[]; replays: ReplayInfo[] } {
   const next = random(42);

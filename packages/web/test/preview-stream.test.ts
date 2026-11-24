@@ -1,15 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { PREVIEW_RATE, PreviewStream, SEAM_FRAMES } from '../src/studio/preview/preview-stream.ts';
 import type { JoinMode } from '../src/studio/preview/preview-stream.ts';
+import { sine as sineWave } from '../../../test-support/pcm.ts';
 
 /** A sine of `frequency` Hz from sample `from`, `count` samples long, on both channels. */
-function sine(from: number, count: number, frequency = 440, amplitude = 0.5): Float32Array {
-  const out = new Float32Array(count);
-  for (let i = 0; i < count; i++) {
-    out[i] = amplitude * Math.sin((2 * Math.PI * frequency * (from + i)) / PREVIEW_RATE);
-  }
-  return out;
-}
+const sine = (from: number, count: number, frequency = 440, amplitude = 0.5): Float32Array =>
+  sineWave({ sampleRate: PREVIEW_RATE, frequency, amplitude, from, frames: count });
 
 function chunk(video: number, data: Float32Array, mode: JoinMode, gen = 1) {
   return { gen, video, left: data, right: data.slice(), mode };

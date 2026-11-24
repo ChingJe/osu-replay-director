@@ -5,17 +5,13 @@ import { mixFinished } from '../src/export/audio/mix-finish.ts';
 import type { MixPlan, Pcm } from '../src/export/audio/mix-types.ts';
 import { mix } from '../src/export/audio/mixer.ts';
 import type { MixAssets } from '../src/export/audio/mixer.ts';
+import { sinePcm } from '../../../test-support/pcm.ts';
 
 const OUT = 48_000;
 const LEVEL: Level = { constant: 1, curves: [] };
 
-function sine(seconds: number, frequency: number, amplitude: number): Pcm {
-  const data = new Float32Array(Math.round(seconds * OUT));
-  for (let i = 0; i < data.length; i++) {
-    data[i] = amplitude * Math.sin((2 * Math.PI * frequency * i) / OUT);
-  }
-  return { sampleRate: OUT, channels: [data, data.slice()] };
-}
+const sine = (seconds: number, frequency: number, amplitude: number): Pcm =>
+  sinePcm({ sampleRate: OUT, frequency, seconds, amplitude });
 
 function click(): Pcm {
   const data = new Float32Array(2400);

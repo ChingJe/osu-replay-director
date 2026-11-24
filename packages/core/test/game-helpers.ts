@@ -11,6 +11,7 @@ import { StableScoreProcessor } from '../src/rules/stable/score-processor.ts';
 import type { RuleSet } from '../src/rules/types.ts';
 import type { ProcessedBeatmap, Slider } from '../src/objects/types.ts';
 import { DEFAULT_DIFFICULTY, osuFile } from '../../../test-support/osu-file.ts';
+import { random as seeded } from '../../../test-support/random.ts';
 
 export interface MapOptions {
   /** Defaults: HP 6, CS 4, OD 8, AR 9. */
@@ -122,18 +123,6 @@ export function sliderOf(game: Game, index = 0): Slider {
   return object;
 }
 
-/** A small deterministic random number generator (mulberry32), 0 <= value < 1. */
-function randomSource(seed: number): () => number {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
 /**
  * Makes a sloppy player out of a clean input sequence: some inputs are
  * dropped, presses and releases are shifted in time (mostly late), and cursor
@@ -141,7 +130,7 @@ function randomSource(seed: number): () => number {
  * by time.
  */
 export function perturbInputs(inputs: readonly GameInput[], seed: number): GameInput[] {
-  const random = randomSource(seed);
+  const random = seeded(seed);
   const result: GameInput[] = [];
   for (const input of inputs) {
     const roll = random();
@@ -174,7 +163,7 @@ export function playWithAdvances(
   endTime: number,
   advanceSeed: number | null,
 ): GameEvent[] {
-  const random = advanceSeed === null ? null : randomSource(advanceSeed);
+  const random = advanceSeed === null ? null : seeded(advanceSeed);
   const events: GameEvent[] = [];
   let previous = inputs[0]?.time ?? 0;
   const advances = (until: number): void => {

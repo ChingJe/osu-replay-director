@@ -3,17 +3,13 @@ import { MusicRenderer, needsStretch } from '../src/audio/music-render.ts';
 import type { MusicSpeed } from '../src/audio/music-render.ts';
 import { TempoStretcher } from '../src/audio/time-stretch.ts';
 import type { PcmSource } from '../src/audio/time-stretch.ts';
+import { sinePcm } from '../../../test-support/pcm.ts';
 
 const RATE = 44_100;
 
 /** A sine of `frequency` Hz, `seconds` long, on every channel. */
-function sine(frequency: number, seconds: number, channels = 2, amplitude = 0.5): PcmSource {
-  const length = Math.round(seconds * RATE);
-  const data = new Float32Array(length);
-  for (let i = 0; i < length; i++)
-    data[i] = amplitude * Math.sin((2 * Math.PI * frequency * i) / RATE);
-  return { channels: Array.from({ length: channels }, () => data.slice()), sampleRate: RATE };
-}
+const sine = (frequency: number, seconds: number, channels = 2, amplitude = 0.5): PcmSource =>
+  sinePcm({ sampleRate: RATE, frequency, seconds, channels, amplitude });
 
 function silence(frames: number, channels = 2): PcmSource {
   return {
@@ -377,7 +373,7 @@ describe('MusicRenderer', () => {
     const renderer = new MusicRenderer(sine(440, 20), { rate: 1.2, pitch: 1.5 });
     for (let i = 0; i < 80; i++) renderer.render(RATE / 4);
     // The frames kept for interpolation (private; read here on purpose).
-    const history = renderer['history'] as Float32Array[];
+    const history = renderer.history as Float32Array[];
     expect(history[0]!.length).toBeLessThan(4096);
   });
 });

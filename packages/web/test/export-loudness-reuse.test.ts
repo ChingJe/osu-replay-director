@@ -8,6 +8,7 @@ import { finishMix, measureLoudness } from '../src/export/audio/loudness.ts';
 import { mixKey, mixSources } from '../src/export/audio/mix-key.ts';
 import type { MixPlan, Pcm } from '../src/export/audio/mix-types.ts';
 import { reusableLoudness } from '../src/export/export-audio.ts';
+import { sinePcm } from '../../../test-support/pcm.ts';
 
 const RATE = 48_000;
 
@@ -21,13 +22,8 @@ vi.mock('../src/fetch.ts', () => ({
   },
 }));
 
-function sine(seconds: number, amplitude: number): Pcm {
-  const channel = new Float32Array(Math.round(seconds * RATE));
-  for (let i = 0; i < channel.length; i++) {
-    channel[i] = amplitude * Math.sin((2 * Math.PI * 997 * i) / RATE);
-  }
-  return { sampleRate: RATE, channels: [channel, channel.slice()] };
-}
+const sine = (seconds: number, amplitude: number): Pcm =>
+  sinePcm({ sampleRate: RATE, frequency: 997, seconds, amplitude });
 
 const plan = {
   durationMs: 5000,

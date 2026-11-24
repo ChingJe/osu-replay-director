@@ -8,18 +8,13 @@ import {
   normalizationResult,
 } from '../src/export/audio/loudness.ts';
 import type { Pcm } from '../src/export/audio/mix-types.ts';
+import { sine as sineWave } from '../../../test-support/pcm.ts';
 
 const RATE = 48_000;
 
 /** `seconds` of a sine of `frequency` Hz at `dbfs` peak on both channels. */
-function sine(seconds: number, dbfs: number, frequency = 997): Float32Array {
-  const amplitude = 10 ** (dbfs / 20);
-  const out = new Float32Array(Math.round(seconds * RATE));
-  for (let i = 0; i < out.length; i++) {
-    out[i] = amplitude * Math.sin((2 * Math.PI * frequency * i) / RATE);
-  }
-  return out;
-}
+const sine = (seconds: number, dbfs: number, frequency = 997): Float32Array =>
+  sineWave({ sampleRate: RATE, frequency, seconds, amplitude: 10 ** (dbfs / 20) });
 
 function joined(...parts: Float32Array[]): Float32Array {
   const out = new Float32Array(parts.reduce((sum, part) => sum + part.length, 0));
