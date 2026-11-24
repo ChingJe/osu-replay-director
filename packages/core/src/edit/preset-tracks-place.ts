@@ -17,144 +17,28 @@
  */
 
 import { copyData } from '../field-checks.ts';
-import type { SceneKind } from '../scene-kinds.ts';
 import { editTimelineProblem } from './check-edit-timeline.ts';
 import type {
   AudioTrack,
   EditTimeline,
-  ElementClip,
   Group,
-  MediaAudioClip,
   VideoTrack,
   VideoTransition,
 } from './edit-timeline.ts';
-import { replayVideoSpans, SEEN_AT_TIMES } from './appearance.ts';
-import { fitFades } from './clips.ts';
+import { SEEN_AT_TIMES } from './appearance.ts';
 import { clipsOf, settleTimelineTransitions } from './settle-transitions.ts';
 import { takenIds, uniqueId } from './ids.ts';
-import { EDIT_LIMITS, MIN_CLIP_MS } from './limits.ts';
+import { fillTracks } from './preset-tracks-fill.ts';
+import type { SavedClip } from './preset-tracks-fill.ts';
 import { timelineAssets } from './media-assets.ts';
-import { resolveAnchors, timelineStructure } from './preset-tracks.ts';
-import { playfieldTimeAt } from './replay.ts';
+import { timelineStructure } from './preset-tracks.ts';
 import type {
-  ClipAnchor,
   LayoutPresetElementClip,
-  LayoutPresetMediaClip,
   LayoutPresetTracks,
   TimelineStructure,
 } from './preset-tracks.ts';
 import type { Appearances } from './play-facts.ts';
 import { structureTracks } from './structure-tracks.ts';
-
-/** How long a clip is whose end cannot be found (its structure is missing), ms. */
-const UNPLACED_MS = 2000;
-
-/** The structures of a play in time order, for finding where a missing one would be. */
-const STRUCTURE_ORDER: readonly (SceneKind | 'gameplay')[] = [
-  'playerCard',
-  'beatmapCard',
-  'gameplay',
-  'results',
-];
-
-/**
- * Where an anchor to a structure the time line lacks would be: the end of the last structure that
- * comes before it in a video (the start when none), plus its offset.
- */
-function nearTime(where: Readonly<TimelineStructure>, anchor: Readonly<ClipAnchor>): number {
-  const kind = anchor.to === 'sceneStart' || anchor.to === 'sceneEnd' ? anchor.scene : 'gameplay';
-  const rank = STRUCTURE_ORDER.indexOf(kind);
-  let before = 0;
-  STRUCTURE_ORDER.forEach((entry, index) => {
-    const span = entry === 'gameplay' ? where.gameplay : where.scenes[entry as SceneKind];
-    if (index < rank && span != null) before = Math.max(before, span.end);
-  });
-  return before + (anchor.to === 'videoStart' || anchor.to === 'videoEnd' ? 0 : anchor.offset);
-}
-
-/** A saved clip's place on this time line: start, length, and whether it could not be placed. */
-export function spanOf(
-  where: Readonly<TimelineStructure>,
-  timing: LayoutPresetElementClip['timing'],
-): { start: number; length: number; placed: boolean } {
-  const whole = resolveAnchors(where, timing);
-  if (whole !== null) {
-    // Before the video's start, or too short to be a clip: kept at the start, as short as allowed.
-    const start = Math.max(0, whole.start);
-    const length = whole.end - start;
-    return { start, length: Math.max(MIN_CLIP_MS, length), placed: length >= MIN_CLIP_MS };
-  }
-  const start = Math.max(
-    0,
-    resolveAnchors(where, { start: timing.start, end: { duration: 0 } })?.start ??
-      nearTime(where, timing.start),
-  );
-  const length = 'duration' in timing.end ? timing.end.duration : UNPLACED_MS;
-  return { start, length: Math.max(MIN_CLIP_MS, length), placed: false };
-}
-
-type SavedClip = LayoutPresetElementClip | LayoutPresetMediaClip;
-
-/** A clip being placed on a track: where the layout preset's timing puts it on this time line. */
-interface Item {
-  saved: SavedClip;
-  start: number;
-  length: number;
-  /** False when the clip could not be placed (it is made disabled). */
-  placed: boolean;
-}
-
-const EPSILON = 1e-6;
-
-/**
- * Splits `items` into those that fit on one track without overlapping (first-fit in start
- * order: a clip that runs into another moves on after it) and the rest, which would end after
- * `limit` (or after where they were meant to end, when that is later).
- */
-function arrange(items: readonly Item[], limit: number): { fits: Item[]; rest: Item[] } {
-  const fits: Item[] = [];
-  const rest: Item[] = [];
-  const sorted = [...items].sort(
-    (a, b) => a.start - b.start || (a.saved.id < b.saved.id ? -1 : a.saved.id > b.saved.id ? 1 : 0),
-  );
-  for (const item of sorted) {
-    let start = item.start;
-    for (const other of fits) {
-      if (other.start + other.length <= start + EPSILON) continue;
-      if (other.start >= start + item.length - EPSILON) break;
-      start = other.start + other.length;
-    }
-    if (start + item.length > Math.max(limit, item.start + item.length) + EPSILON) {
-      rest.push(item);
-      continue;
-    }
-    fits.push({ ...item, start });
-    fits.sort((a, b) => a.start - b.start);
-  }
-  return { fits, rest };
-}
-
-/**
- * What a laid element clip reads of the replay, and how long it can read it: from where the
- * playfield is at its start plus the saved offset (from the replay's start when no playfield is
- * there), kept inside the replay. A clip that would run past the replay's end ends there (a HUD
- * over a failed replay ends at the fail, not with the failure effect); one with no room left to
- * read shows the result.
- */
-function replayOf(
-  timeline: Readonly<EditTimeline>,
-  start: number,
-  length: number,
-  saved: Readonly<{ offset: number }>,
-): { replay: { inPoint: number } | null; length: number } {
-  const extent = timeline.playExtent;
-  const rate = timeline.clockRate;
-  const wanted = (playfieldTimeAt(timeline, start) ?? extent.start) + saved.offset;
-  const inPoint = Math.max(extent.start, Math.min(wanted, extent.end));
-  const room = (extent.end - inPoint) / rate;
-  if (room < MIN_CLIP_MS) return { replay: null, length };
-  return { replay: { inPoint }, length: Math.min(length, room) };
-}
 
 /** What laying tracks gave. */
 export interface LaidTracks {
@@ -182,156 +66,80 @@ export interface LayOptions {
   playfieldByCaller: boolean;
 }
 
-/** What placing clips on tracks needs from `layLayoutPresetTracks`. */
-interface FillContext {
-  result: EditTimeline;
-  where: TimelineStructure;
-  taken: Set<string>;
-  fresh: (id: string) => string;
-  appears: Appearances;
+/** The tracks made new for a layout preset, with the saved clips to place on them. */
+type ToFill = { track: VideoTrack | AudioTrack; clips: SavedClip[] };
+
+/** What laying tracks works on, step by step. */
+interface Laying {
+  readonly tracks: Readonly<LayoutPresetTracks>;
+  readonly reuse: ReadonlySet<string> | undefined;
+  readonly keepGroups: boolean;
+  readonly playfieldByCaller: boolean;
+  /** Groups of the base that had a member track before laying. */
+  readonly hadMembers: ReadonlySet<string>;
+  /** The copy of the base the tracks are laid on. */
+  readonly result: EditTimeline;
+  /** The ids of the places of the structure tracks in `result`. */
+  readonly structure: ReturnType<typeof structureTracks>;
+  readonly where: TimelineStructure;
+  readonly taken: Set<string>;
+  /** Ids in the layout preset → ids in the time line (new ones where the layout preset's were taken). */
+  readonly rename: Map<string, string>;
+  fresh(id: string): string;
+  /** The saved groups the time line does not have yet. */
+  groups: Group[];
   videoOut: VideoTrack[];
   audioOut: AudioTrack[];
+  toFill: ToFill[];
+  /** The transitions the saved tracks have, by saved clip ids; put on the tracks the clips land on. */
+  savedTransitions: VideoTransition[];
 }
 
-/**
- * Places the saved clips on the tracks just made (`toFill`), each by its anchors: a clip that runs
- * into another moves on, one that cannot fit goes to a new track beside its own. Returns how many
- * clips are unplaced or dropped and the ids of those placed.
- */
-function fillTracks(
-  { result, where, taken, fresh, appears, videoOut, audioOut }: FillContext,
-  toFill: readonly { track: VideoTrack | AudioTrack; clips: SavedClip[] }[],
-): { unplaced: number; dropped: number; placedClips: Set<string> } {
-  let unplaced = 0;
-  let dropped = 0;
-  const placedClips = new Set<string>();
-  for (const { track, clips } of toFill) {
-    const items: Item[] = [];
-    for (const saved of clips) items.push({ saved, ...spanOf(where, saved.timing) });
-    const list: (VideoTrack | AudioTrack)[] = track.kind === 'video' ? videoOut : audioOut;
-    const room = track.kind === 'video' ? EDIT_LIMITS.videoTracks : EDIT_LIMITS.audioTracks;
-    let current = track;
-    let rest = items;
-    for (;;) {
-      const { fits, rest: left } = arrange(rest, where.videoEnd);
-      for (const item of fits) {
-        const id = fresh(item.saved.id);
-        placedClips.add(id);
-        if (!item.placed) unplaced++;
-        const disabled = item.saved.disabled || !item.placed;
-        // A shorter place holds shorter fades.
-        const fades = { fadeInMs: item.saved.fadeInMs, fadeOutMs: item.saved.fadeOutMs };
-        fitFades(fades, item.length);
-        if (item.saved.kind === 'element') {
-          const { timing: _timing, replay: savedReplay, ...saved } = item.saved;
-          const read =
-            savedReplay === null
-              ? { replay: null, length: item.length }
-              : replayOf(result, item.start, item.length, savedReplay);
-          // A shorter place holds shorter fades.
-          fitFades(fades, read.length);
-          const times = appears[saved.type];
-          if (times !== undefined && read.replay !== null) {
-            // Seen only at times: a clip over each of the stretches of the play that show it.
-            const rate = result.clockRate;
-            const spans = replayVideoSpans(
-              item.start,
-              read.replay.inPoint,
-              read.replay.inPoint + read.length * rate,
-              rate,
-              times,
-            ).filter((span) => span.end - span.start >= MIN_CLIP_MS);
-            spans.forEach((span, n) => {
-              const spanId = n === 0 ? id : uniqueId(taken, `${id}-${n + 1}`);
-              placedClips.add(spanId);
-              const spanFades = { ...fades };
-              fitFades(spanFades, span.end - span.start);
-              (current.clips as ElementClip[]).push({
-                ...copyData(saved),
-                id: spanId,
-                start: span.start,
-                disabled,
-                duration: span.end - span.start,
-                ...spanFades,
-                replay: { inPoint: read.replay!.inPoint + (span.start - item.start) * rate },
-              });
-            });
-            if (spans.length === 0) placedClips.delete(id);
-            continue;
-          }
-          (current.clips as ElementClip[]).push({
-            ...saved,
-            id,
-            start: item.start,
-            disabled,
-            duration: read.length,
-            ...fades,
-            replay: read.replay,
-          });
-        } else {
-          const { timing: _timing, ...saved } = item.saved;
-          (current.clips as MediaAudioClip[]).push({
-            ...saved,
-            id,
-            start: item.start,
-            disabled,
-            duration: item.length,
-            ...fades,
-          });
-        }
-      }
-      if (left.length === 0) break;
-      if (list.length >= room) {
-        dropped += left.length;
-        break;
-      }
-      // Beside the track it overflowed: same name, group and settings.
-      const { clips: _clips, ...settings } = copyData(current);
-      const extra = { ...settings, id: uniqueId(taken, `${track.id}-2`), clips: [] } as
-        VideoTrack | AudioTrack;
-      list.splice(list.indexOf(current) + 1, 0, extra);
-      current = extra;
-      rest = left;
-    }
-  }
-  return { unplaced, dropped, placedClips };
-}
-
-/**
- * `base` with the saved `tracks` laid on it: the places of the structure tracks are the base's
- * own (`structureTracks`); tracks of the base that are not places (a cut of the play on a track
- * of its own) stay beside the track before them. Without `options`, `base` holds none of the tracks
- * a layout preset replaces. Throws a `RangeError` when the result is not a valid time line (a limit
- * of tracks or clips, say).
- */
-export function layLayoutPresetTracks(
+/** A copy of `base` to lay on, and the names the saved structure tracks take from the base. */
+function startLaying(
   base: Readonly<EditTimeline>,
   tracks: Readonly<LayoutPresetTracks>,
-  appears: Appearances,
-  options?: LayOptions,
-): LaidTracks {
-  const reuse = options?.reuse;
-  const keepGroups = options?.keepProjectGroups === true;
-  const hadMembers = new Set(
-    [...base.video, ...base.audio].flatMap((track) => (track.group === null ? [] : [track.group])),
-  );
+  options: LayOptions | undefined,
+): Laying {
   const result = copyData(base) as EditTimeline;
   const structure = structureTracks(result);
-  const where = timelineStructure(result);
   const taken = takenIds(result);
-  /** Ids in the layout preset → ids in the time line (new ones where the layout preset's were taken). */
   const rename = new Map<string, string>();
-  const fresh = (id: string): string => {
-    const made = uniqueId(taken, id);
-    rename.set(id, made);
-    return made;
-  };
   for (const entry of [...tracks.video, ...tracks.audio]) {
     const id = 'role' in entry ? structure[entry.role] : null;
     if ('role' in entry && id !== null) rename.set(entry.id, id);
   }
+  return {
+    tracks,
+    reuse: options?.reuse,
+    keepGroups: options?.keepProjectGroups === true,
+    playfieldByCaller: options?.playfieldByCaller === true,
+    hadMembers: new Set(
+      [...base.video, ...base.audio].flatMap((track) =>
+        track.group === null ? [] : [track.group],
+      ),
+    ),
+    result,
+    structure,
+    where: timelineStructure(result),
+    taken,
+    rename,
+    fresh: (id) => {
+      const made = uniqueId(taken, id);
+      rename.set(id, made);
+      return made;
+    },
+    groups: [],
+    videoOut: [],
+    audioOut: [],
+    toFill: [],
+    savedTransitions: [],
+  };
+}
 
-  const groups: Group[] = [];
+/** The saved groups: the project's own group of the same id and kind is kept, the others are made. */
+function layGroups(laying: Laying): void {
+  const { tracks, result, rename, keepGroups } = laying;
   for (const saved of tracks.groups) {
     const have = keepGroups ? result.groups.find((g) => g.id === saved.id) : undefined;
     if (have !== undefined && have.kind === saved.kind) {
@@ -341,22 +149,21 @@ export function layLayoutPresetTracks(
       continue;
     }
     const group = copyData(saved);
-    group.id = fresh(saved.id);
-    groups.push(group);
+    group.id = laying.fresh(saved.id);
+    laying.groups.push(group);
   }
+}
 
-  const videoOut: VideoTrack[] = [];
-  const audioOut: AudioTrack[] = [];
-  const toFill: { track: VideoTrack | AudioTrack; clips: SavedClip[] }[] = [];
-  /** The transitions the saved tracks have, by saved clip ids; put on the tracks the clips land on. */
-  const savedTransitions: VideoTransition[] = [];
+/** The video tracks in the saved order: the places, the tracks kept from the base, and new ones. */
+function layVideoTracks(laying: Laying): void {
+  const { tracks, result, structure, rename, reuse, videoOut } = laying;
   for (const entry of tracks.video) {
     if ('role' in entry) {
       const found = result.video.find((track) => track.id === structure[entry.role]);
       if (found === undefined) continue;
       videoOut.push(found);
       // The playfield's clips take the saved look of the playfield.
-      if (options?.playfieldByCaller !== true && entry.transform !== undefined) {
+      if (!laying.playfieldByCaller && entry.transform !== undefined) {
         for (const clip of found.clips) {
           if (clip.kind === 'playfield') clip.transform = copyData(entry.transform);
         }
@@ -376,15 +183,20 @@ export function layLayoutPresetTracks(
     const { clips, transitions, ...rest } = copyData(entry);
     const track: VideoTrack = {
       ...rest,
-      id: fresh(entry.id),
+      id: laying.fresh(entry.id),
       group: rest.group === null ? null : (rename.get(rest.group) ?? null),
       clips: [],
       transitions: [],
     };
-    savedTransitions.push(...transitions);
+    laying.savedTransitions.push(...transitions);
     videoOut.push(track);
-    toFill.push({ track, clips });
+    laying.toFill.push({ track, clips });
   }
+}
+
+/** The audio tracks in the saved order: the places, the tracks kept from the base, and new ones. */
+function layAudioTracks(laying: Laying): void {
+  const { tracks, result, structure, rename, reuse, audioOut } = laying;
   for (const entry of tracks.audio) {
     if ('role' in entry) {
       const found = result.audio.find((track) => track.id === structure[entry.role]);
@@ -401,52 +213,58 @@ export function layLayoutPresetTracks(
     const { clips, ...rest } = copyData(entry);
     const track: AudioTrack = {
       ...rest,
-      id: fresh(entry.id),
+      id: laying.fresh(entry.id),
       group: rest.group === null ? null : (rename.get(rest.group) ?? null),
       clips: [],
     };
     audioOut.push(track);
-    toFill.push({ track, clips });
+    laying.toFill.push({ track, clips });
   }
+}
 
-  // The base's tracks that are not places stay beside the track before them (after the folder of
-  // it, when the track is not in that folder: the tracks of a folder are next to each other).
-  const stay = <T extends VideoTrack | AudioTrack>(existing: readonly T[], out: T[]): void => {
-    let before: T | null = null;
-    for (const track of existing) {
-      if (!out.includes(track)) {
-        let at = before === null ? 0 : out.indexOf(before) + 1;
-        while (
-          before?.group != null &&
-          track.group !== before.group &&
-          out[at]?.group === before.group
-        ) {
-          at++;
-        }
-        out.splice(at, 0, track);
+/**
+ * The base's tracks that are not places stay beside the track before them (after the folder of
+ * it, when the track is not in that folder: the tracks of a folder are next to each other).
+ */
+function keepOtherTracks<T extends VideoTrack | AudioTrack>(
+  existing: readonly T[],
+  out: T[],
+): void {
+  let before: T | null = null;
+  for (const track of existing) {
+    if (!out.includes(track)) {
+      let at = before === null ? 0 : out.indexOf(before) + 1;
+      while (
+        before?.group != null &&
+        track.group !== before.group &&
+        out[at]?.group === before.group
+      ) {
+        at++;
       }
-      before = track;
+      out.splice(at, 0, track);
     }
-  };
-  stay(result.video, videoOut);
-  stay(result.audio, audioOut);
+    before = track;
+  }
+}
 
-  const filled = fillTracks({ result, where, taken, fresh, appears, videoOut, audioOut }, toFill);
-  const { unplaced, dropped, placedClips } = filled;
-
-  // A track of what is seen only at times that the play never shows has no clips: it is not made.
-  for (const { track, clips } of toFill) {
+/** A track of what is seen only at times that the play never shows has no clips: it is not made. */
+function dropEmptyAppearanceTracks(laying: Laying): void {
+  for (const { track, clips } of laying.toFill) {
     if (track.kind !== 'video' || track.clips.length > 0 || clips.length === 0) continue;
     if (!(clips as LayoutPresetElementClip[]).every((clip) => SEEN_AT_TIMES.includes(clip.type))) {
       continue;
     }
-    videoOut.splice(videoOut.indexOf(track), 1);
+    laying.videoOut.splice(laying.videoOut.indexOf(track), 1);
   }
-  result.video = videoOut;
-  result.audio = audioOut;
-  // Transitions go on the track their clips were placed on; one whose clips were left out, or
-  // are no longer where it needs them, is dropped (`settleTimelineTransitions`).
-  for (const saved of savedTransitions) {
+}
+
+/**
+ * Transitions go on the track their clips were placed on; one whose clips were left out, or
+ * are no longer where it needs them, is dropped (`settleTimelineTransitions`).
+ */
+function layTransitions(laying: Laying, placedClips: ReadonlySet<string>): void {
+  const { rename, videoOut } = laying;
+  for (const saved of laying.savedTransitions) {
     const ids = clipsOf(saved.at).map((id) => rename.get(id));
     if (ids.some((id) => id === undefined || !placedClips.has(id))) continue;
     const owner = videoOut.find((track) => track.clips.some((clip) => clip.id === ids[0]));
@@ -456,9 +274,13 @@ export function layLayoutPresetTracks(
       at.left = ids[0]!;
       at.right = ids[1]!;
     } else at.clip = ids[0]!;
-    owner.transitions.push({ ...saved, id: fresh(saved.id), at });
+    owner.transitions.push({ ...saved, id: laying.fresh(saved.id), at });
   }
-  settleTimelineTransitions(result);
+}
+
+/** The groups of the result: those that still hold a track, and the saved ones in the saved order. */
+function settleGroups(laying: Laying): void {
+  const { result, groups, videoOut, audioOut, keepGroups, hadMembers, rename } = laying;
   const usedGroups = new Set(
     [...videoOut, ...audioOut].flatMap((track) => (track.group === null ? [] : [track.group])),
   );
@@ -467,25 +289,76 @@ export function layLayoutPresetTracks(
       usedGroups.has(group.id) ||
       (!groups.includes(group) && !(keepGroups && hadMembers.has(group.id))),
   );
-  if (keepGroups) {
-    // The project's own groups first, then the saved ones in the saved order, as a new time line has them.
-    const saved = tracks.groups.map((group) => rename.get(group.id));
-    const rank = (id: string): number => {
-      const at = saved.indexOf(id);
-      return at < 0 ? -1 : at;
-    };
-    result.groups.sort((a, b) => rank(a.id) - rank(b.id));
-  }
-  // A link joins the clips of it that were placed (the clips are placed by their own anchors, and
-  // one may be unplaced); fewer than two of them and it is not made.
-  for (const link of tracks.links) {
+  if (!keepGroups) return;
+  // The project's own groups first, then the saved ones in the saved order, as a new time line has them.
+  const saved = laying.tracks.groups.map((group) => rename.get(group.id));
+  const rank = (id: string): number => {
+    const at = saved.indexOf(id);
+    return at < 0 ? -1 : at;
+  };
+  result.groups.sort((a, b) => rank(a.id) - rank(b.id));
+}
+
+/**
+ * A link joins the clips of it that were placed (the clips are placed by their own anchors, and
+ * one may be unplaced); fewer than two of them and it is not made.
+ */
+function layLinks(laying: Laying, placedClips: ReadonlySet<string>): void {
+  const { result, rename } = laying;
+  for (const link of laying.tracks.links) {
     const placed = link.clips
       .map((id) => rename.get(id))
       .filter((id): id is string => id !== undefined && placedClips.has(id));
     if (placed.length < 2) continue;
-    result.links.push({ id: fresh(link.id), clips: placed.sort(), fadesLinked: link.fadesLinked });
+    result.links.push({
+      id: laying.fresh(link.id),
+      clips: placed.sort(),
+      fadesLinked: link.fadesLinked,
+    });
   }
   result.links.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+}
+
+/**
+ * `base` with the saved `tracks` laid on it: the places of the structure tracks are the base's
+ * own (`structureTracks`); tracks of the base that are not places (a cut of the play on a track
+ * of its own) stay beside the track before them. Without `options`, `base` holds none of the tracks
+ * a layout preset replaces. Throws a `RangeError` when the result is not a valid time line (a limit
+ * of tracks or clips, say).
+ */
+export function layLayoutPresetTracks(
+  base: Readonly<EditTimeline>,
+  tracks: Readonly<LayoutPresetTracks>,
+  appears: Appearances,
+  options?: LayOptions,
+): LaidTracks {
+  const laying = startLaying(base, tracks, options);
+  layGroups(laying);
+  layVideoTracks(laying);
+  layAudioTracks(laying);
+  const { result, videoOut, audioOut } = laying;
+  keepOtherTracks(result.video, videoOut);
+  keepOtherTracks(result.audio, audioOut);
+
+  const { unplaced, dropped, placedClips } = fillTracks(
+    {
+      result,
+      where: laying.where,
+      taken: laying.taken,
+      fresh: laying.fresh,
+      appears,
+      videoOut,
+      audioOut,
+    },
+    laying.toFill,
+  );
+  dropEmptyAppearanceTracks(laying);
+  result.video = videoOut;
+  result.audio = audioOut;
+  layTransitions(laying, placedClips);
+  settleTimelineTransitions(result);
+  settleGroups(laying);
+  layLinks(laying, placedClips);
   const problem = editTimelineProblem(result, { looks: 'stored', assets: timelineAssets(result) });
   if (problem !== null) throw new RangeError(`The layout preset's tracks do not fit: ${problem}`);
   return { timeline: result, unplaced, dropped };

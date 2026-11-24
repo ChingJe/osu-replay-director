@@ -23,7 +23,8 @@ import type {
   VideoTrack,
 } from './edit-timeline.ts';
 import { withoutClips } from './links.ts';
-import { layLayoutPresetTracks, spanOf } from './preset-tracks-place.ts';
+import { spanOf } from './preset-tracks-fill.ts';
+import { layLayoutPresetTracks } from './preset-tracks-place.ts';
 import { timelineStructure } from './preset-tracks.ts';
 import type {
   LayoutPresetElementClip,
