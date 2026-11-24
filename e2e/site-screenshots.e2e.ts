@@ -45,7 +45,12 @@ async function shotNames(): Promise<string[]> {
     const text = await readFile(path.join(siteDir, file), 'utf8');
     for (const tag of text.match(/<Shot\b[^>]*>/g) ?? []) {
       const name = /\sname\s*=\s*"([^"]*)"/.exec(tag)?.[1];
-      if (name !== undefined) names.push(name);
+      if (name === undefined) continue;
+      // The name becomes a file name under `site/public/screenshots`: never a path.
+      if (path.basename(name) !== name || !/^[a-z0-9][a-z0-9-]*$/.test(name)) {
+        throw new Error(`<Shot name="${name}"> in ${file} is not a plain file name`);
+      }
+      names.push(name);
     }
   }
   return names;
@@ -362,10 +367,10 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
     await page.mouse.click(box.x + box.width * 0.098, box.y + box.height * 0.267);
     await page.waitForSelector('[data-studio="selection"]:not([hidden])');
     await waitForInspector(page);
-    console.log(
-      'selected on the monitor:',
-      await page.locator('[data-studio="inspector"] .studio-insp__kind').first().innerText(),
-    );
+    // The inspector's heading names the clip that the click selected.
+    expect(
+      await page.locator('[data-studio="inspector"] .studio-insp__name').first().innerText(),
+    ).toBe('Strain graph');
     await calm();
     await settle(['.playback-stage .preview-canvas']);
     await save('studio-select-element');
